@@ -16,7 +16,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **Arduino** | Arduino Uno, Arduino Nano, Arduino Mega 2560, Arduino Leonardo | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's ATmega32U4 |
 | **Arduino** | Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython (no sketches, no C) | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
-| **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002 | a `.hex` made outside Silinx; its C can be written here | Microchip's XC8, in MPLAB X (Silinx has no PIC16 compiler) | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor |
+| **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002; PICDEM 4 (PIC16F628A) | a `.hex` made outside Silinx; its C can be written here | Microchip's XC8, in MPLAB X (Silinx has no PIC16 compiler) | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the PICDEM 2 Plus's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor; the PICDEM 4's LEDs, buttons and potentiometers |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
 | **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3, XIAO ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini and NodeMCU DevKit v1.0 (ESP8266) | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
@@ -256,14 +256,14 @@ simulated: nothing reads what they send.
 
 The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
 
-### The PICDEM 2 Plus's program
+### The PICDEMs' program
 
 Silinx cannot build a PIC16's C yet. Write it in the project if you like, build it in MPLAB X with XC8, import the `.hex` into
 the board's folder (**Import Source…**) and choose it as its **Firmware**, in its Properties: **Try it** and **Simulate** then
 run it. To load it into the real board, use MPLAB IPE with a PICkit on the board's ICD connector: Silinx does not program it.
 
-In **Try it**, hold S1 (the reset), S2 (RA4) and S3 (RB0), turn the potentiometer (RA0) and set the temperature by their − and
-+; the buzzer shows the frequency on RC2.
+In **Try it** on the PICDEM 2 Plus, hold S1 (the reset), S2 (RA4) and S3 (RB0), turn the potentiometer (RA0) and set the
+temperature by their − and +; the buzzer shows the frequency on RC2.
 
 ### The PICDEM 2 Plus's LCD
 
@@ -275,6 +275,25 @@ RS is RA3.
 RA1 to RA3 are **analog inputs after a reset**, and an analog pin reads as 0. `BSF PORTA,1` reads the whole port, changes
 one bit and writes it back, so it puts RS and R/W at 0 too, and the LCD takes a character for a command. Make them digital
 first: `ADCON1` = `0x06` (all digital), or `0x0E` when the program also reads the potentiometer on RA0.
+
+### The PICDEM 4
+
+Silinx's PICDEM 4 has a PIC16F628A in its socket of 18 pins. **Its LCD and its RS-232 port do nothing yet**: the LCD stays
+blank whatever the program sends, and the port is not joined to the device. Its other parts are live in **Try it**:
+
+| Part | Pins |
+| --- | --- |
+| LEDs D9, D11, D13, D15 (named RA0 to RA3 on the board) | RA0 to RA3, lit by a 1 |
+| LEDs D8, D10, D12, D14 (named RB4 to RB7) | RB4 to RB7, lit by a 1 |
+| S1, S3 | RA4, RB0: 0 while pressed |
+| S2 (RESET) | RA5, the reset when the configuration word's MCLRE bit is 1 |
+| Potentiometers R33, R34, R15, R12 | RA0 to RA3, 0 to 5 V, for the comparators (the device has no A/D converter) |
+
+RA0 to RA3 are **the comparators' inputs after a reset** and read as 0: `CMCON` = `0x07` makes them digital. The program's
+clock is its configuration word's choice (the data sheet's register 14-1, the bits FOSC2 to FOSC0): the device's own
+oscillator, 4 MHz (`100`, RA6 and RA7 then pins of the program), or the board's RC one, about 2 MHz (`110`, RA6 a pin). The
+bench's wires go to the prototype area's column J15, where RA6 is named OSC2 and RA7 OSC1. A serial terminal's cable is the
+device's USART, on RB2 (TX) and RB1 (RX).
 
 ## For an AI assistant
 

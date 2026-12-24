@@ -129,7 +129,7 @@ export function interfaceAdds(p, d) {
 // (each board's node kind's, by its node `n`: an FPGA's, a microcontroller's; #7846: by kind, not tested by its name)
 const ADDS = {
   fpga: (n) => [{ kind: 'uart' }, { kind: 'gpio' }, { kind: 'spi' }, { kind: 'i2c' }, ...(psOfBoard(n.board, n.variant) && !n.interfaces.some((f) => f.ps) ? [{ kind: 'uart', ps: true }] : [])],
-  mcu: (n) => { const b = mcuBoard(n.board); return [{ kind: 'gpio' }, ...(b?.network && !n.interfaces.some((f) => f.kind === 'mqtt') ? [{ kind: 'mqtt', name: 'mqtt' }] : []), ...(MCU_KINDS[boardKind(b)] ?? MCU_KINDS.avr).buses.map((k) => ({ kind: k }))]; },
+  mcu: (n) => { const b = mcuBoard(n.board); return [{ kind: 'gpio' }, ...(b?.network && !n.interfaces.some((f) => f.kind === 'mqtt') ? [{ kind: 'mqtt', name: 'mqtt' }] : []), ...(MCU_KINDS[boardKind(b)] ?? MCU_KINDS.avr).buses.filter((k) => k !== 'i2c' || !b || b.i2cs).map((k) => ({ kind: k }))]; },
 };
 
 /** The interfaces the bench `m`'s part `id` can be given for a cable (#7790: the Cable tool's menu on a board with none,

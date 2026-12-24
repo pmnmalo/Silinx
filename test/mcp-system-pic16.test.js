@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
-import { picdemHex } from './pic24-pic16-lib.mjs';
+import { picdemHex, picdem4Hex } from './pic24-pic16-lib.mjs';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-system-pic16-'); });
@@ -41,4 +41,18 @@ test('#5506 a project of a PICDEM 2 Plus by the MCP: its C with no .hex, said; i
   await bad([{ node: 'pic16', control: 'S9', on: true }], 'controls[0]: no button, potentiometer nor temperature sensor \'S9\' nor a free port pin on pic16\'s PICDEM 2 Plus (S1, S2, S3, R16, TC74, RA1…)');
   await bad([{ node: 'pic16', control: 'R16', value: 2 }], 'controls[0]: R16\'s value: its travel from 0 to 1');
   await bad([{ node: 'pic16', control: 'TC74', value: 200 }], 'controls[0]: TC74\'s value: a temperature (°C) from -40 to 125');
+});
+
+test('#10068 a project of a PICDEM 4 by the MCP: its .hex tried with S3 held and a potentiometer turned; no temperature, no LCD in its line', async () => {
+  await ok('new_project', { name: 'q', start: 'single', board: 'picdem4' });
+  assert.match((await ok('read_file', { project: 'q', path: 'picdem4/main.c' })).text, /#pragma config FOSC = INTOSCIO[\s\S]*PORTBbits\.RB5 \^= 1;/);
+  await ok('write_file', { project: 'q', path: 'picdem4/a.hex', text: picdem4Hex() });
+  await ok('edit_circuit', { project: 'q', path: BENCH, operations: [{ op: 'set', id: 'PD1', firmware: 'picdem4/a.hex' }] });
+  const c = await ok('check_drawing', { project: 'q', file: BENCH });
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  const s = await ok('try_it', { project: 'q', bench: BENCH, time_ns: 10e6, controls: [{ node: 'picdem4', control: 'S3', on: true, at_ns: 1e6 }, { node: 'picdem4', control: 'R12', value: 0.75, at_ns: 1e6 }] });
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
+  assert.ok(s.text.split('\n').includes('picdem4\'s PICDEM 4: LEDs D10 D12; held S3; R33 at 50 %, R34 at 50 %, R15 at 50 %, R12 at 75 %.'), s.text);
+  const x = await call('try_it', { project: 'q', bench: BENCH, time_ns: 1e6, controls: [{ node: 'picdem4', control: 'R16', value: 0.5 }] });
+  assert.deepEqual([x.isError, x.text], [true, 'try_it: controls[0]: no button, potentiometer nor temperature sensor \'R16\' nor a free port pin on picdem4\'s PICDEM 4 (S1, S2, S3, R33, R34, R15, R12, RA6…)']);
 });

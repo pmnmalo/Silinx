@@ -33,7 +33,7 @@ import { CompiledNode, COMPILED_FIDELITY } from './bench-sim-compiled.js';
 import { EventNode, EVENT_FIDELITY } from './bench-sim-event.js';
 import { AvrNode, AVR_FIDELITY, AVR2560_FIDELITY, AVR32U4_FIDELITY, avrFidelity, loadAvr8js } from './bench-sim-avr.js';
 import { pic24Contract, PIC24_FIDELITY } from './bench-sim-pic24.js';
-import { pic16Contract, PICDEM_FIDELITY } from './bench-sim-pic16.js';
+import { pic16Contract, PIC16_BOARD_FIDELITY } from './bench-sim-pic16.js';
 import { stm32Contract, STM32_FIDELITY } from './bench-sim-stm32.js';
 import { msp430Contract, MSP430_FIDELITY } from './bench-sim-msp430.js';
 import { rp2040Contract, replOf, loadRp2040, RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY } from './bench-sim-rp2040.js';
@@ -127,9 +127,10 @@ export const NODE_KIND_LIST = [
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {
-    // (silinx-pic24/pic16's PIC16F877A on its board behind the contract, #5506: its inputs replayed on a new engine)
+    // (silinx-pic24/pic16's PIC16F877A and PIC16F628A on their boards behind the contract, #5506, #10068: their inputs
+    // replayed on a new engine)
     id: 'mcu:pic16', kind: 'mcu', arch: 'pic16', saves: 'replay',
-    fidelity: [{ notes: PICDEM_FIDELITY }],
+    fidelity: PIC16_BOARD_FIDELITY,
     create: (n, ctx) => ({ node: pic16Contract({ board: n.board, firmware: program(n, ctx) }), terminal: null }),
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },

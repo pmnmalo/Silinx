@@ -68,6 +68,8 @@ export const BOARD_ART = {
   'explorer-1632': { w: 708, h: 510, pitch: 11.4, pin1: [501.1, 458.3] },
   // (about 6.5 x 4.5 inches, #5506, web/js/emulator-picdem2plus.js: its pin 1 the RA header's 0)
   picdem2plus: { w: 783, h: 520, pitch: 11.55, pin1: [504.85, 286] },
+  // (the same size, #10068, web/js/emulator-picdem4.js: its pin 1 its prototype area's RB0)
+  picdem4: { w: 817, h: 550, pitch: 12.15, pin1: [579.5, 265.5] },
   // (51.6 x 42 mm at 8 pixels a millimetre, #6646, web/js/emulator-microbit-art.js: plugged into an edge connector's
   // breakout, its pins a row 0.1 inch apart under the board)
   'microbit-v2': { w: 412.8, h: 384, pitch: 20.32, pin1: [3.2, 368] },
@@ -423,6 +425,15 @@ function picdem() {
   pins.push(pin(34, '5V', 'vcc', 6, -8, { supply: true, volts: 5 }), pin(35, 'GND', 'gnd', 6, -2, { supply: true }));
   // (no shield: its buttons and display are its own, core/processor-shield.js)
   return { type: 'picdem2plus', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'PD', size: artSize('picdem2plus'), shield: false, pins, bridges: power(pins) };
+}
+// the PICDEM 4 of 2003 (#10068), seen from above: its prototype area's column J15, a hole for each of the device's pins (RB0
+// to RB7, RA0 to RA7, its OSC2 RA6 and its OSC1 RA7) and the +5V and GND, which power the breadboard; their places the
+// drawing's (web/js/emulator-picdem4.js PICDEM4_HOLES)
+function picdem4() {
+  const b = mcuBoard('picdem4');
+  const pins = b.pins.map((s, i) => pin(i + 1, s, 'board', 0, Number(s[2]) + (s[1] === 'A' ? 8 : 0), { volts: b.vio }));
+  pins.push(pin(17, '5V', 'vcc', 0, 16, { supply: true, volts: 5 }), pin(18, 'GND', 'gnd', 0, 17, { supply: true }));
+  return { type: 'picdem4', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'PD', size: artSize('picdem4'), shield: false, pins, bridges: power(pins) };
 }
 // a microcontroller's pin: its direction (a board's pin; a supply's terminal; one not simulated) and what it is
 function mcuPin(b, name) {
@@ -916,7 +927,7 @@ function esp8266(id, pads) {
   const pins = pads.map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i < n ? i : 2 * n - 1 - i, i < n ? 0 : -9, mcuMore(b, s, V)));
   return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize(id), pins, bridges: power(pins) };
 }
-export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), supermini(), nanoEsp32(), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
+export const BOARD_PARTS = [uno(), nano(), mega(), leonardo(), nano33(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), supermini(), nanoEsp32(), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), picdem(), picdem4(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 /** The FPGA boards' own I/O pins added to BOARD_PARTS, from their points' table (core/board-io-table.js). */
 function addIoPins({ boardIoPoints }) {

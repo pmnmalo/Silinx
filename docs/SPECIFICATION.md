@@ -113,7 +113,7 @@ it is what its bench holds, any device kind on any bench.
 | CPU board: ESP32 | MicroPython; or C on the ESP32-C3 (#9232) | MicroPython in WebAssembly, Silinx's `machine`; the C3's C on Silinx's RISC-V emulator, `packages/silinx-riscv` | `.py` files; its C's `.hex` |
 | CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware, or its C's own | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
-| Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A) | C, built outside Silinx (Microchip's XC8) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a given `.hex` |
+| Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A; the PICDEM 4, PIC16F628A) | C, built outside Silinx (Microchip's XC8) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a given `.hex` |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Nucleo-F446RE, the Blue Pill, the Black Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: MSP430 (the G2ET LaunchPad, the FR2433 LaunchPad) | C with assembly (Silinx's msp430-elf-gcc) | Silinx's MSP430 emulator, `packages/silinx-msp430` | a `.hex` (its `.elf` kept for the debugger) |
 | CPU board: Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython | MicroPython in WebAssembly, Silinx's `machine`, its nrf port's (no Cortex-M4 emulated) | `.py` files |
@@ -199,7 +199,7 @@ nor does a vendor's tool run from Silinx; a microcontroller's: its program runs 
 | FPGA | Cyclone V | Terasic DE0-CV; Terasic DE1-SoC; Terasic DE10-Nano | VHDL; Verilog | the Silinx toolchain; Intel Quartus Prime | over JTAG |
 | Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano; Arduino Mega 2560; Arduino Leonardo | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
 | Microcontroller | PIC24 | Explorer 16/32 | C | assembled by silinx-pic24's assembler; compiled by XC16 | by a PICkit (MPLAB IPE) |
-| Microcontroller | PIC16 | PICDEM 2 Plus | C | — | by hand, with MPLAB IPE and a PICkit |
+| Microcontroller | PIC16 | PICDEM 2 Plus; PICDEM 4 | C | — | by hand, with MPLAB IPE and a PICkit |
 | Microcontroller | RP2040 (Pico) | Raspberry Pi Pico; Raspberry Pi Pico W | MicroPython; C | compiled by Silinx's clang | over its raw REPL; onto its CIRCUITPY drive; by its .uf2, copied by hand to its RPI-RP2 drive |
 | Microcontroller | ESP32 | ESP32 DevKitC; ESP32-S3-DevKitC-1; XIAO ESP32S3; Arduino Nano ESP32; LOLIN D1 mini; NodeMCU DevKit v1.0 | MicroPython | — | over its raw REPL |
 | Microcontroller | ESP32-C3 | ESP32-C3-DevKitM-1; XIAO ESP32C3; ESP32-C3 SuperMini | MicroPython; C | compiled by Silinx's clang | over its raw REPL |
@@ -1436,7 +1436,7 @@ it needs the emulation.
 Other Microchip families follow the PIC24 (#5506), on cores of Silinx's own in the same package (MIT): the mid-range first,
 the PIC16F877A its first chip, then the enhanced mid-range, the PIC18, the dsPIC33 (the PIC24's core with the DSP engine)
 and the PIC32. picsim and gpsim were weighed and are not used: their GPL and LGPL code cannot be in an MIT package. The
-PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`).
+PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`), and the PIC16F628A, on the PICDEM 4 (`picdem4`).
 
 - **The mid-range core** (`silinx-pic24/pic16`): the 35 instructions with their cycles, the four banks, the 8-level stack,
   the interrupts, Sleep, the resets, the configuration word, a `.hex` read. A program that overflows the stack, returns
@@ -1486,15 +1486,22 @@ PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`).
   timers, CCP1's PWM, the USART's asynchronous mode, the comparators and their reference, the data EEPROM, the internal
   oscillator at 4 MHz and 48 kHz. `Picdem4` is Microchip's board around one, from its user's guide (DS51337B): its LEDs,
   buttons, potentiometers, clocks and jumpers, not its LCD (the messages its second PIC takes are not in the guide) nor its
-  RS-232 port. The chip is the board's choice, the PIC16F628A its first (`pic16Contract`'s `chip` and `board`). They are no
-  board of the bench yet.
+  RS-232 port. The chip is the board's choice, the PIC16F628A its first (`pic16Contract`'s `chip` and `board`).
 - **The PICDEM 2 Plus on the bench** (`core/bench-emu-picdem.js`): its part has the ports' headers (`RA PORT` to
   `RE PORT`, numbered from 0 as its silkscreen), a hole for each of the 33 port pins at 5 V, and the prototype area's
   nearest +5V and GND, in no connector, which power the breadboard. Drawn as the red board of
   2002, its LEDs, buttons, LCD, potentiometer, thermal sensor and buzzer are live in Try it; the MCP's `simulate` sets
   S1 to S3, `R16` (0 to 1) and `TC74` (°C) by `controls` and says what the board shows. Its cables are the USART's
   UART, to the RS-232 connector's pins, and the MSSP's I²C as the master.
-- **Its program** is a given `.hex`, or C that Silinx does not build: it has no PIC16 C compiler, so its Build is not offered
+- **The PICDEM 4 on the bench** (`core/bench-emu-picdem4.js`, #10068): its part has the prototype area's column J15, a hole for
+  each of the PIC16F628A's 16 pins at 5 V (OSC2 its RA6, OSC1 its RA7), and the +5V and GND, which power the breadboard.
+  Drawn as the dark blue board of 2003, the device in its socket of 18 pins, the other sockets empty and the parts it comes
+  without as their holes; Microchip's logo and name are left out. Its eight LEDs, S1 to S3 and its four potentiometers are
+  live in Try it; the MCP's `simulate` sets `S1` to `S3`, `R33`, `R34`, `R15` and `R12` (0 to 1) by `controls`. Its LCD's
+  glass stays blank and its RS-232 port is not joined: neither is simulated, and the LCD's tip and the guide say so. Its
+  cable is the USART's UART, on RB2 and RB1, which are not its RS-232 connector's pins; the device has no I²C. The bench
+  has the PIC16F628A alone: the other two chips are the package's.
+- **Their program** is a given `.hex`, or C that Silinx does not build: it has no PIC16 C compiler, so its Build is not offered
   and the build plan says to build the C with Microchip's XC8 and give the `.hex` as the device's Firmware. A new
   project has a starter `main.c` for XC8 and no firmware. Its drawings make no code yet. Silinx does not program the real
   board: Program says to load the `.hex` with MPLAB IPE and a PICkit on its ICD connector.
@@ -1634,7 +1641,7 @@ project's devices (#5414, #5416's phase 2).
 | Device | Holds | Board |
 |---|---|---|
 | FPGA | a module of the project (HDL or a drawing) as the device's top | a Silinx board and its pins |
-| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P) and Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), the Explorer 16/32 (PIC24FJ1024GB610, #5484), the PICDEM 2 Plus (PIC16F877A, #5506), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3 and ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini, NodeMCU DevKit v1.0, Arduino Nano 33 BLE Rev2, BBC micro:bit v2, Nucleo-F401RE, Nucleo-F446RE, Blue Pill and Black Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
+| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P) and Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), the Explorer 16/32 (PIC24FJ1024GB610, #5484), the PICDEM 2 Plus (PIC16F877A, #5506) and PICDEM 4 (PIC16F628A, #10068), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3 and ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini, NodeMCU DevKit v1.0, Arduino Nano 33 BLE Rev2, BBC micro:bit v2, Nucleo-F401RE, Nucleo-F446RE, Blue Pill and Black Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
 | Circuit | a `.circ.json` (breadboards, 74xx, an Arduino on a breadboard) | — |
 | Peripheral | a model: a serial terminal, a potentiometer (ADC), an I²C sensor, an OLED, a servo, an MQTT broker, a VGA monitor | — |
 | Zynq (with its roadmap) | the PS's program and the PL's module | Zybo Z7, Arty Z7, PYNQ-Z1, PYNQ-Z2 |

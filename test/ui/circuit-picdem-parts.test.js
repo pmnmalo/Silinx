@@ -2,11 +2,11 @@
 // UI (#5506): a PICDEM 2 Plus's project, its .hex given: the red board on the bench with its own parts
 // (web/js/circuit-draw-picdem.js), its LEDs D5 to D2, S1 to S3 and R16; Try it lights D3, D4 and D5 and says its buzzer's
 // 1 kHz; S2 pressed on the drawing puts D4 out, S1 the reset; R16's − past the half puts D5 out, the TC74's + a degree more;
-// stopped, its LEDs dark and its inputs gone. In Portuguese its tips are too. No warnings.
+// stopped, its LEDs dark and its inputs gone. A PICDEM 4's the same (#10068): D8 and D10 lit, S3 held, a potentiometer turned. In Portuguese its tips are too. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { picdemHex } from '../pic24-pic16-lib.mjs';
+import { picdemHex, picdem4Hex } from '../pic24-pic16-lib.mjs';
 import { processorProject } from '../../core/processor-board.js';
 
 let env;
@@ -77,3 +77,33 @@ uiTest('#5506 the PICDEM 2 Plus\'s tips in Portuguese', E, async (page) => {
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(warnings(page), []);
 }, { timeout: 240000 });
+
+uiTest('#10068 the PICDEM 4 on the bench: its parts drawn; Try it lights D8 and D10, S3 held puts D8 out, R12 turned up lights D12; stopped, dark; its tips in Portuguese', E, async (page) => {
+  const [bench, main] = processorProject({ name: 'Picdem4' }, 'picdem4').writes, doc = JSON.parse(bench.text);
+  doc.parts.find((p) => p.type === 'picdem4').firmware = 'picdem4/a.hex';
+  await makeProject(env, { name: 'Picdem4', start: 'single', files: { [bench.path]: `${JSON.stringify(doc, null, 2)}\n`, [main.path]: main.text, 'picdem4/a.hex': picdem4Hex() } });
+  await page.openProject('Picdem4');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor((a) => document.querySelectorAll(`${a} .circ-bd-led`).length === 8, [ART], { what: 'its LEDs drawn' });
+  assert.deepEqual(await page.eval((a) => [document.querySelectorAll(`${a} .circ-bd-btn`).length, document.querySelectorAll(`${a} .circ-p2p-arrow`).length, document.querySelectorAll(`${a} [data-input]`).length], ART), [3, 4, 0]);
+  await page.click(`${ED} .circ-sim-btn`);
+  await page.waitFor((a) => document.querySelectorAll(`${a} [data-input="bd-nudge"]`).length === 8, [ART], { what: 'its potentiometers\' − and +' });
+  // (R12 and R15 half way, as R33 and R34: turned down first, their comparators at 0)
+  await press(page, '[data-input="bd-nudge"][data-res="R12"][data-lever="-1"]');
+  await press(page, '[data-input="bd-nudge"][data-res="R15"][data-lever="-1"]');
+  await untilLit(page, 'D10,D8', 'D8 and D10 lit');
+  await press(page, '[data-input="bd-btn"][data-res="S3"]', false);
+  await untilLit(page, 'D10', 'D8 out while S3 is held');
+  await letGo(page);
+  await press(page, '[data-input="bd-nudge"][data-res="R12"][data-lever="1"]');
+  await press(page, '[data-input="bd-nudge"][data-res="R12"][data-lever="1"]');
+  await untilLit(page, 'D10,D12,D8', 'D12 lit, R12 above R33');
+  await page.click(`${ED} .circ-sim-btn`);
+  await page.waitFor((ed) => !!document.querySelector(`${ed} .circ-simbar[hidden]`), [ED], { what: 'Try it off' });
+  assert.deepEqual([await lit(page), await page.eval((a) => document.querySelectorAll(`${a} [data-input]`).length, ART)], [[], 0]);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  const said = await page.eval((a) => [...document.querySelectorAll(`${a} title`)].map((t) => t.textContent), ART);
+  for (const re of [/^Botão S2 \(MCLR/, /^Potenciómetro R33 \(RA0\)/, /^LCD 16x2: ainda não simulado/]) assert.ok(said.some((t) => re.test(t)), said.join(' | '));
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual(warnings(page), []);
+}, { timeout: 300000 });

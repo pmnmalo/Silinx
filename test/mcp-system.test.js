@@ -258,7 +258,7 @@ test('#5212 simulate of a System with controls (Emulate Bench): BTN0 pressed on 
   // (with no controls: no board emulated, as before)
   assert.equal((await ok('simulate', { project: 'u', top: BENCH_PATH, time_ns: 2e6 })).data.boards, undefined);
   const bad = async (controls, message) => { const x = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, controls }); assert.deepEqual([x.isError, x.text], [true, `try_it: ${message}`]); };
-  await bad([{ node: 'term', control: 'btn0', on: true }], 'controls[0]: no FPGA node \'term\' with a board, a circuit, an Explorer 16/32 nor a PICDEM 2 Plus, on the bench');
+  await bad([{ node: 'term', control: 'btn0', on: true }], 'controls[0]: no FPGA node \'term\' with a board, a circuit, an Explorer 16/32 nor a PICDEM, on the bench');
   await bad([{ node: 'fpga', control: 'sw3', on: true }], 'controls[0]: no switch or button \'sw3\' of fpga\'s board linked to its module (btn0)');
   await bad([{ node: 'fpga', control: 'btn0', on: true, at_ns: 5e6 }], 'controls[0]: at_ns from 0 to the run\'s time');
 });
@@ -319,7 +319,7 @@ test('#5322 simulate with controls on a circuit node, the bench: its switch S1 s
   const x = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, controls: [{ node: 'bench', control: 'S9', on: true }] });
   assert.deepEqual([x.isError, x.text], [true, 'try_it: controls[0]: no switch or button \'S9\' in the circuit bench (S1)']);
   const y = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, controls: [{ node: 'term', control: 'S1', on: true }] });
-  assert.deepEqual([y.isError, y.text], [true, 'try_it: controls[0]: no FPGA node \'term\' with a board, a circuit, an Explorer 16/32 nor a PICDEM 2 Plus, on the bench']);
+  assert.deepEqual([y.isError, y.text], [true, 'try_it: controls[0]: no FPGA node \'term\' with a board, a circuit, an Explorer 16/32 nor a PICDEM, on the bench']);
 });
 
 test('#10511 an LED of the bench lit a quarter of the time: off in `leds`, how bright in `glow`; one lit all the time in `leds` alone', async () => {

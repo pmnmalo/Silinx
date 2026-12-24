@@ -184,6 +184,17 @@ const NOTES = {
     "um botão, sem ressaltos; o LCD, pronto de imediato; o TC74, com uma temperatura sempre pronta; a 24LC256, uma escrita em 5 ms",
   "S1 held (a press is one reset), the jumpers (all fitted but J7), the pins' voltages and currents":
     "S1 mantido premido (premir é um reset), os jumpers (todos colocados menos o J7), as tensões e as correntes dos pinos",
+  // a PICDEM 4 and its PIC16F628A (#10068)
+  "the PIC16F628A instruction by instruction at Fosc / 4: its ports, Timer0, Timer1 and Timer2, CCP1's PWM, the USART's asynchronous mode, the comparators and their reference, the data EEPROM, the internal oscillator at 4 MHz and 48 kHz, interrupts, Sleep, resets and configuration word, from its data sheet (DS40044G), not yet checked against MPLAB X's simulator":
+    'o PIC16F628A instrução a instrução a Fosc / 4: os seus portos, o Timer0, o Timer1 e o Timer2, o PWM do CCP1, o modo assíncrono da USART, os comparadores e a sua referência, a EEPROM de dados, o oscilador interno a 4 MHz e a 48 kHz, as interrupções, o Sleep, os resets e a palavra de configuração, da sua folha de dados (DS40044G), ainda não comparado com o simulador do MPLAB X',
+  'the comparators, ideal and at once; an EEPROM write, its typical 4 ms': 'os comparadores, ideais e imediatos; uma escrita na EEPROM, os seus 4 ms típicos',
+  "CCP1's capture and compare modes, the USART's synchronous modes, the reference's voltage on RA2 outside the device, the clock out on RA6":
+    'os modos de captura e de comparação do CCP1, os modos síncronos da USART, a tensão da referência em RA2 fora do dispositivo, a saída do relógio em RA6',
+  "the PICDEM 4 around it, from its user's guide (DS51337B): the LEDs on RA0 to RA3 and RB4 to RB7, S1, S2 and S3 with their pull-ups, the potentiometers on RA0 to RA3, the RC oscillator, Timer1's 32.768 kHz crystal":
+    'a PICDEM 4 à sua volta, do seu guia de utilizador (DS51337B): os LEDs em RA0 a RA3 e RB4 a RB7, S1, S2 e S3 com os seus pull-ups, os potenciómetros em RA0 a RA3, o oscilador RC, o cristal de 32,768 kHz do Timer1',
+  'the RC oscillator, 2 MHz; a button, with no bounce': 'o oscilador RC, 2 MHz; um botão, sem ressaltos',
+  "the LCD and the RS-232 port, S2 held as MCLR (a press is one reset), one part's load on another of its pin, the pins' voltages and currents":
+    'o LCD e a porta RS-232, S2 mantido premido como MCLR (premir é um reset), a carga de uma parte sobre outra do mesmo pino, as tensões e as correntes dos pinos',
   // an Explorer 16/32's PIC24
   "the PIC24FJ1024GB610 instruction by instruction at Fcy (its configuration words' oscillator): its ports, PPS, timers, input capture and output compare, UARTs, A/D converter, PMP, interrupts and watchdog":
     'o PIC24FJ1024GB610 instrução a instrução a Fcy (o oscilador das suas palavras de configuração): os seus portos, o PPS, os temporizadores, a captura de entrada e a comparação de saída, as UARTs, o conversor A/D, o PMP, as interrupções e o watchdog',

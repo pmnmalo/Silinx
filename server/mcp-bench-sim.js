@@ -433,11 +433,12 @@ const pinsInText = s => (s.pinsIn ? `; ${Object.entries(s.pinsIn).map(([p, v]) =
 // (one with nothing measured, its lead free: none), a channel off said
 const scopeLine = (scopes = {}) => Object.entries(scopes).map(([id, x]) => x.m.map((m, k) => { if (!m) return x.settings[`on${k + 1}`] ? '' : `; ${id} CH${k + 1} off`; const t = measureText(m); return `; ${id} CH${k + 1} f ${t.frequency}, T ${t.period}, D ${t.duty}, Vpp ${t.vpp}, Vavg ${t.mean}`; }).join('')).join('');
 // an Explorer 16/32's (#5484): its LEDs lit, its buttons held, R6, the temperature, the LCD's rows; a PICDEM 2 Plus's
-// (#5506), R16 and its buzzer
+// (#5506), R16 and its buzzer; a PICDEM 4's (#10068), its four potentiometers, no temperature and no LCD
+const TEMPS = ['TC1047A', 'TC74'];
 const ownPartsLine = (id, s, name) => `${id}'s ${name}: LEDs ${Object.entries(s.leds).filter(([, v]) => v > 0.5).map(([d]) => d).join(' ') || 'off'}`
-  + `; held ${Object.entries(s.held).filter(([, v]) => v).map(([b]) => b).join(' ') || 'none'}; ${'R6' in s.analog ? 'R6' : 'R16'} at ${Math.round((s.analog.R6 ?? s.analog.R16) * 100)} %, ${s.analog.TC1047A ?? s.analog.TC74} °C`
+  + `; held ${Object.entries(s.held).filter(([, v]) => v).map(([b]) => b).join(' ') || 'none'}; ${Object.entries(s.analog).map(([k, v]) => (TEMPS.includes(k) ? `${v} °C` : `${k} at ${Math.round(v * 100)} %`)).join(', ')}`
   + (s.buzzer ? `; buzzer ${s.buzzer.sounding ? `${s.buzzer.hz} Hz` : 'silent'}` : '')
-  + `; LCD "${s.lcd[0].trimEnd()}" / "${s.lcd[1].trimEnd()}"${pinsInText(s)}.`;
+  + `${s.lcd ? `; LCD "${s.lcd[0].trimEnd()}" / "${s.lcd[1].trimEnd()}"` : ''}${pinsInText(s)}.`;
 // a micro:bit's (#6646): its display's brightness, row after row, its pins high, its sensors and their gesture, its compass
 // and its heading (#7097), its speaker (the audio's sound playing and those played, #7098), its radio
 const microbitLine = (id, s) => `${id}'s micro:bit: display ${[0, 1, 2, 3, 4].map(r => s.brightness.slice(r * 5, r * 5 + 5).join('')).join(':')}`

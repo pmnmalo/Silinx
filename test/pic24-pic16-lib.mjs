@@ -55,3 +55,9 @@ export const picdemHex = () => writeHex({ 0: words([['BSF', 3, 5], ['MOVLW', 0xf
   ['BTFSC', 5, 4], ['BSF', 6, 2], ['BTFSS', 5, 4], ['BCF', 6, 2],
   ['MOVLW', 7], ['MOVWF', 0x21], ['DECFSZ', 0x21, 1], ['GOTO', 24], ['BSF', 0x1f, 2], ['BTFSC', 0x1f, 2], ['GOTO', 27],
   ['BTFSC', 0x1e, 7], ['BSF', 6, 3], ['BTFSS', 0x1e, 7], ['BCF', 6, 3], ['GOTO', 18]]), 0x2007: [0x3f3a] });
+
+/** A program's .hex for the PICDEM 4, on the PIC16F628A's internal oscillator: D10 (RB5) lit, D8 (RB4) while S3 (RB0) is not
+ *  pressed, the comparators' outputs (CMCON's mode 100): D12 (RB6) while R12 (RA3) is above R33 (RA0), D14 (RB7) while R15
+ *  (RA2) is above R34 (RA1). */
+export const picdem4Hex = () => writeHex({ 0: words([['BSF', 3, 5], ['MOVLW', 0x0f], ['MOVWF', 6], ['BCF', 3, 5], ['MOVLW', 4], ['MOVWF', 0x1f],
+  ['MOVF', 0x1f, 0], ['ANDLW', 0xc0], ['MOVWF', 0x20], ['BSF', 0x20, 5], ['BTFSC', 6, 0], ['BSF', 0x20, 4], ['MOVF', 0x20, 0], ['MOVWF', 6], ['GOTO', 6]]), 0x2007: [0x3f10] });
