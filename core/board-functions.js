@@ -107,7 +107,7 @@ const stm32 = (map) => (b, pin) => {
   if (map.af) at.push(...Object.values(map.af[pin] ?? {}));
   else { all(map.pins); all(Object.fromEntries(Object.entries(map.remaps).map(([per, [, pins]]) => [per, pins]))); }
   return at.map(([per, s]) => (/^TIM/.test(per) ? fn('pwm', `${per}_${s}`, 'out')
-    : fn(/^USART/.test(per) ? 'uart' : per.slice(0, 3).toLowerCase(), per, STM32_ROLE[s] ?? s.toLowerCase())));
+    : fn(/^US?ART/.test(per) ? 'uart' : per.slice(0, 3).toLowerCase(), per, STM32_ROLE[s] ?? s.toLowerCase())));
 };
 
 // an MSP430's: its ports' selections (a timer's TAx.1 and TAx.2; TAx.0 its period's, no PWM); the A modules' TXD and RXD
@@ -122,13 +122,13 @@ const msp430 = (table) => (b, pin) => {
 };
 
 // an STM32's modules its run leaves out: their registers read 0
-const stm32Left = (map) => map.other.map((o) => o.name).filter((n) => /^(SPI|I2C|ADC)\d/.test(n));
+const stm32Left = (map) => [...map.other.map((o) => o.name).filter((n) => /^(SPI|I2C|FMPI2C|ADC)\d/.test(n)), ...map.adcsLeft];
 
 // each chip's, by its name in its board's row (`mcu`), never another's of its family: `source`, its documents and the module
 // that has them; its pins' functions (`of`); its ADC's channels' pins (`an`, a PIC24's AN0-23, a PIC16F877A's AN0-7); whether an input only pin is
 // its ADC's alone (`adcOnly`, a Nano's A6 and A7); whether it has no ADC (`noAdc`: a PIC16F628A's analog pins are its comparators'); the chip's modules the bench's run leaves out (`notRun`), whose pins no
 // table here has
-const F1 = stm32Map('f1'), F4 = stm32Map('f4');
+const F1 = stm32Map('f1'), F4 = stm32Map('f4'), F411 = stm32Map('f4', 'stm32f411ce'), F446 = stm32Map('f4', 'stm32f446re');
 const ESP32 = (chip) => ({ source: `MicroPython's esp32 port, its machine module's checks for the ${chip}: core/esp32-chips.js`, of: matrix });
 const AVR = (name, sheet) => ({ source: `${AVR_CHIPS[name].name} data sheet${sheet}, alternate port functions: core/avr-chips.js; the buses: core/boards-mcu.js`, of: avr(name), adcOnly: true });
 const CHIPS = {
@@ -145,6 +145,8 @@ const CHIPS = {
   nRF52833: { source: 'MicroPython\'s micro:bit port, for the nRF52833: core/microbit-python.js, core/microbit-python-io.js', of: matrix },
   STM32F103C8: { source: 'STM32F103C8 data sheet, alternate functions, and RM0008: silinx-cortexm\'s stm32-maps.js', of: stm32(F1), notRun: stm32Left(F1) },
   STM32F401RE: { source: 'STM32F401RE data sheet, alternate functions, and RM0368: silinx-cortexm\'s stm32-maps.js', of: stm32(F4), notRun: stm32Left(F4) },
+  STM32F411CE: { source: 'STM32F411CE data sheet, alternate functions, and RM0383: silinx-cortexm\'s stm32-maps.js', of: stm32(F411), notRun: stm32Left(F411) },
+  STM32F446RE: { source: 'STM32F446RE data sheet, alternate functions, and RM0390: silinx-cortexm\'s stm32-maps.js', of: stm32(F446), notRun: stm32Left(F446) },
   MSP430G2553: { source: 'MSP430G2553 data sheet (SLAS735J), pin functions: silinx-msp430\'s ports.js', of: msp430(G2553_FUNCTIONS) },
   MSP430FR2433: { source: 'MSP430FR2433 data sheet (SLASE59F), pin functions: silinx-msp430\'s ports.js', of: msp430(FR2433_FUNCTIONS) },
 };
