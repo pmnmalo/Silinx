@@ -13,7 +13,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 
 | Device Type | Boards | Its program | Built by | Run in Silinx by |
 |---|---|---|---|---|
-| **Arduino** | Arduino Uno, Arduino Nano, Arduino Pro Mini, Arduino Mega 2560, Arduino Leonardo, SparkFun Pro Micro | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's and the Pro Micro's ATmega32U4 |
+| **Arduino** | Arduino Uno, Arduino Nano, Arduino Pro Mini, Arduino Pro Mini 3.3 V, Arduino Mega 2560, Arduino Leonardo, SparkFun Pro Micro | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz (8 MHz on the Pro Mini 3.3 V), the Mega's ATmega2560, the Leonardo's and the Pro Micro's ATmega32U4 |
 | **Arduino** | Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython (no sketches, no C) | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **Arduino** (Uno R4) | Arduino Uno R4 Minima, Arduino Uno R4 WiFi | C (`.c`, with `ra4m1.h`) or assembly; no sketch yet | Silinx's clang (in the browser too) | Silinx's Cortex-M emulator: its RA4M1 at 48 MHz |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
@@ -290,9 +290,15 @@ analog inputs, A6 and A7. Its A4 to A7 are holes inside the board: on a breadboa
   in time.
 - **A sketch can read why it started**: `MCUSR` keeps its bits.
 
-**The Pro Mini at 3.3 V and 8 MHz is another board**, not simulated, though it looks the same: its pins are at 3.3 V, so do not wire it as
-this one (5 V on a pin may damage it), and a program built for 16 MHz runs at half the speed on it. Read what is written on yours, or
-measure its VCC. Not simulated either: RAW (its regulator) and RST. Programming it was not tried on a real board, neither from the
+**The Arduino Pro Mini 3.3 V is another board**, at 8 MHz, though it looks the same: choose the one you have. Read what is written on yours, or
+measure its VCC. Its pins are at 3.3 V: 5 V on one may damage it, so its adapter is a 3.3 V one too. Its first build takes a little
+longer: the Arduino core is compiled for its clock.
+
+A program built for one and loaded on the other runs, at the wrong speed: the 5 V board's on the 3.3 V one takes twice the time (a `delay(500)`
+lasts a second), the 3.3 V board's on the 5 V one half, and the *Serial* terminal shows garbage, as the baud rate is halved or doubled
+too. Build it again for the board you have.
+
+Not simulated on either: RAW (its regulator) and RST. Programming it was not tried on a real board, neither from the
 browser nor with arduino-cli.
 
 **The SparkFun Pro Micro**, the one at 5 V and 16 MHz, has the Leonardo's ATmega32U4 and its own USB as `Serial`, on a board of 24 pins: D0 to

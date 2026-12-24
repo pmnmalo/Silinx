@@ -83,12 +83,12 @@ function nano33() {
 // header (GND, GND, VCC, RXI, TXO, DTR, half a pitch off the rows) drawn, not pins: an adapter's place
 // (which inner hole is which: inferred from SparkFun's pin data sheet's order and the chip's pins, no document names each)
 const PRO_MINI_INNER = [['A4', 4.42], ['A5', 3.42], ['A6', 8.5], ['A7', 7.51]];
-function proMini() {
-  const b = mcuBoard('arduino-pro-mini'), V = { volts: b.vio };
+function proMini(id) {   // (the one at 5 V, or at 3.3 V: the same board, its VCC its own)
+  const b = mcuBoard(id), V = { volts: b.vio };
   const names = ['D1', 'D0', 'RST', 'GND', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D13', 'A0', 'A1', 'A2', 'A3', 'VCC', 'RST', 'GND', 'RAW'];
   const pins = [...names.map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i < 12 ? i : 23 - i, i < 12 ? 0 : -6, mcuMore(b, s, V))),
     ...PRO_MINI_INNER.map(([s, x], i) => pin(25 + i, s, ...mcuPin(b, s), x, -4.81, { ...mcuMore(b, s, V), onboard: true }))];
-  return { type: 'arduino-pro-mini', title: 'Arduino Pro Mini', kind: 'board', board: b.id, vio: b.vio, prefix: 'A', dip: 24, size: artSize('arduino-pro-mini'),
+  return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'A', dip: 24, size: artSize(id),
     pins, bridges: [...power(pins), pins.filter((p) => p.name === 'RST').map((p) => p.n)] };
 }
 // a Pro Micro (#10121), a DIP-24 0.6 inch wide, seen from above, its USB socket on the left: pins 1–12 (its TXO D1, its RXI D0,
@@ -258,7 +258,7 @@ function picdem4() {
 const headerI2c = (b, name) => (name === 'SCL' || name === 'SDA' ? (b.i2cs?.Wire ?? b.headerI2c)?.[name.toLowerCase()] : null);
 // a microcontroller's pin: its direction (a board's pin; a supply's terminal; one not simulated) and what it is
 function mcuPin(b, name) {
-  if (name === '5V' || name === '3V3' || name === 'VCC') return ['vcc'];   // (VCC: a Pro Mini's and a Pro Micro's, its own 5 V)
+  if (name === '5V' || name === '3V3' || name === 'VCC') return ['vcc'];   // (VCC: a Pro Mini's and a Pro Micro's, its own voltage)
   if (name === 'GND') return ['gnd'];
   return [b.pins.includes(name) || headerI2c(b, name) ? 'board' : 'nc'];
 }
@@ -286,4 +286,4 @@ function esp8266(id, pads) {
 
 /** The processor boards as a circuit's parts, in core/circuit-boards.js BOARD_PARTS' order: the Arduinos, the ESP32s, the Picos
  *  (#5898), the micro:bit, the STM32 boards, the MSP430 LaunchPads, the Explorer 16/32 (#5484) and the PICDEMs. */
-export const MCU_BOARD_PARTS = [uno(), nano(), proMini(), mega(), leonardo(), proMicro(), nano33(), uno('uno-r4-minima'), uno('uno-r4-wifi'), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), supermini(), nanoEsp32(), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer('explorer-1632'), explorer('explorer-1632-dspic33'), explorer('explorer-1632-pic32'), picdem(), picdem4()];
+export const MCU_BOARD_PARTS = [uno(), nano(), proMini('arduino-pro-mini'), proMini('arduino-pro-mini-3v3'), mega(), leonardo(), proMicro(), nano33(), uno('uno-r4-minima'), uno('uno-r4-wifi'), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), supermini(), nanoEsp32(), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer('explorer-1632'), explorer('explorer-1632-dspic33'), explorer('explorer-1632-pic32'), picdem(), picdem4()];

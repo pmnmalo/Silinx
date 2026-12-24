@@ -10,7 +10,7 @@ In detail:
   has no USB: where it is programmed the console says that an adapter goes on its serial header, and that it does not tell which
   board is on it. Its bootloader leaves the watchdog on
   after a watchdog reset, so its program does not start again until its power is cut: the bench does the same, with a
-  warning that says what to do. The Pro Mini at 3.3 V and 8 MHz is another board, not simulated.
+  warning that says what to do. The Pro Mini at 3.3 V and 8 MHz is another board.
 - **Messages on an Arduino's circuit:** "an Arduino Mega 2560" and "an Arduino Leonardo", which said "a Arduino…".
 - **Change… to a board whose supply is called VCC (#10121):** the wires of an Uno's 5V go to a Pro Mini's VCC, and back; so do those of
   an example made on it.

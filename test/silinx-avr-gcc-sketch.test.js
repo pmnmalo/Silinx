@@ -38,7 +38,7 @@ test('#5934 a sketch\'s .ino files as one C++ file: Arduino.h, the prototypes be
 
 test('#5934 the commands: avr-gcc 7.3.0\'s for the Arduino core\'s recipes on the ATmega328P, no LTO', () => {
   assert.equal(ARDUINO_CORE, '1.8.8');
-  assert.deepEqual(Object.keys(BOARDS), ['arduino-uno', 'arduino-nano', 'arduino-pro-mini', 'arduino-mega', 'arduino-leonardo', 'pro-micro']);
+  assert.deepEqual(Object.keys(BOARDS), ['arduino-uno', 'arduino-nano', 'arduino-pro-mini', 'arduino-pro-mini-3v3', 'arduino-mega', 'arduino-leonardo', 'pro-micro']);
   const [cc, as] = compileSteps('blink.ino.cpp', 'blink.o');
   assert.equal(cc.tool, 'cc1plus');
   for (const f of ['-D__AVR_ATmega328P__', '-DF_CPU=16000000L', '-DARDUINO=10607', '-DARDUINO_AVR_UNO', '-DARDUINO_ARCH_AVR', '-mmcu=avr5', '-Os', '-std=gnu++11', '-fpermissive',

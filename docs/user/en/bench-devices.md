@@ -3,7 +3,7 @@
 [User's guide](README.md)
 
 A project is what its bench holds, and its bench may hold several devices cabled together, designed, simulated and
-tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno, Nano, Pro Mini, Mega 2560 or Leonardo, a SparkFun Pro Micro, an Explorer 16/32 with its PIC24,
+tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno, Nano, Pro Mini (5 V or 3.3 V), Mega 2560 or Leonardo, a SparkFun Pro Micro, an Explorer 16/32 with its PIC24,
 a Raspberry Pi Pico, an ESP32, an STM32, an MSP430 LaunchPad, a BBC micro:bit: every [processor board](processor-boards.md)), a Zynq board's processor and programmable logic, the parts on the
 breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its specification is
 [SPECIFICATION.md](../../SPECIFICATION.md); its roadmap is #4695.
@@ -523,7 +523,7 @@ is read back and compared. The browser edition always does so (its FPGA devices 
 Edge); with the local server, **Program** of an Arduino whose board it does not see offers **Web Serial…** in its
 *Choose the Board* window. An Arduino Mega 2560, a Leonardo and a SparkFun Pro Micro have other bootloaders: they are programmed by the local server, through arduino-cli.
 
-An Arduino Pro Mini has no USB: join a USB-serial adapter (5 V) to its serial header, the adapter's DTR to the board's, and choose
+An Arduino Pro Mini has no USB: join a USB-serial adapter of its voltage (5 V, or 3.3 V for the Pro Mini 3.3 V) to its serial header, the adapter's DTR to the board's, and choose
 the adapter's port. The console reminds you of it before programming. Silinx finds the adapter, never the board on it.
 
 A Raspberry Pi Pico's, a Pico 2's or an ESP32's MicroPython program is written on its board over MicroPython's raw REPL,

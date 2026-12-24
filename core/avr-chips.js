@@ -176,6 +176,8 @@ export const AVR_BOARDS = {
   'arduino-mega': { chip: 'atmega2560', pins: MEGA, boot: MEGA_BOOT_CYCLES, pullUps: ['D20', 'D21'] },
   'arduino-leonardo': { chip: 'atmega32u4', pins: LEONARDO, boot: CATERINA_CYCLES },
   'arduino-pro-mini': { chip: 'atmega328p', pins: { ...UNO, A6: 'ADC6', A7: 'ADC7' }, keepsWatchdog: true },
+  // (#10430: Arduino's ATmegaBOOT_168_atmega328_pro_8MHz.hex does the same: 11,109,791 cycles, 1.39 s at 8 MHz)
+  'arduino-pro-mini-3v3': { chip: 'atmega328p', pins: { ...UNO, A6: 'ADC6', A7: 'ADC7' }, keepsWatchdog: true },
   'pro-micro': { chip: 'atmega32u4', pins: PRO_MICRO, boot: CATERINA_CYCLES },
 };
 

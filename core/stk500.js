@@ -24,6 +24,7 @@ export const BOOTLOADERS = {
   'arduino-nano': { baud: 115200, chip: 'ATmega328P', signature: [0x1e, 0x95, 0x0f], page: 128, flash: 32256 },
   // (#10121: its older bootloader, ATmegaBOOT_168's, 2 KB at its top)
   'arduino-pro-mini': { baud: 57600, chip: 'ATmega328P', signature: [0x1e, 0x95, 0x0f], page: 128, flash: 30720 },
+  'arduino-pro-mini-3v3': { baud: 57600, chip: 'ATmega328P', signature: [0x1e, 0x95, 0x0f], page: 128, flash: 30720 },
 };
 
 /** The command packets, as the programmer sends them (each ends with CRC_EOP). */

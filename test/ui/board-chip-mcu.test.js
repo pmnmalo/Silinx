@@ -20,6 +20,7 @@ const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-lo
 // blinky-arduino on each board: its chip, its wires, its points, two of its wires' tips
 const BOARDS = [['arduino-uno', 'blinky-arduino', 'ATMEGA328P PDIP28', 33, 32, ['PB5 → D13', 'PB5 → L']], ['arduino-nano', 'blinky-arduino', 'ATMEGA328P TQFP32', 31, 30, ['ADC6 → A6', 'PC6 → RST button']],
   ['arduino-pro-mini', 'blinky-arduino', 'ATMEGA328P TQFP32', 32, 31, ['PB5 → LED', 'PD1 → JP1 TXO']],
+  ['arduino-pro-mini-3v3', 'blinky-arduino', 'ATMEGA328P TQFP32', 32, 31, ['PB5 → LED', 'PD1 → JP1 TXO']],
   ['arduino-mega', 'blinky-arduino', 'ATMEGA2560 TQFP100', 83, 82, ['PB7 → L', 'PA0 → D22']],
   ['arduino-leonardo', 'blinky-arduino', 'ATMEGA32U4 TQFP44', 41, 37, ['PC7 → L', 'D- → USB D-']],
   ['pro-micro', 'blinky-arduino', 'ATMEGA32U4 QFN44', 32, 28, ['PB0 → RX', 'D- → USB D-']],
@@ -49,7 +50,7 @@ const inside = (page) => page.eval((ed) => {
 async function openInside(page, name, board, template = 'blinky-arduino') {
   // (a Nano: the Uno's bench, its board's part a Nano, as Change… makes it; a Pico 2: the Pico's)
   await makeProject(env, { name, template });
-  const from = { 'arduino-nano': 'arduino-uno', 'arduino-pro-mini': 'arduino-uno', 'arduino-mega': 'arduino-uno', 'arduino-leonardo': 'arduino-uno', 'pro-micro': 'arduino-uno', pico2: 'pico', 'pico2-w': 'pico' }[board];
+  const from = { 'arduino-nano': 'arduino-uno', 'arduino-pro-mini': 'arduino-uno', 'arduino-pro-mini-3v3': 'arduino-uno', 'arduino-mega': 'arduino-uno', 'arduino-leonardo': 'arduino-uno', 'pro-micro': 'arduino-uno', pico2: 'pico', 'pico2-w': 'pico' }[board];
   if (from) {
     const at = `/api/projects/${encodeURIComponent(name)}/file?path=bench.circ.json`, text = await env.server.api('GET', at);
     await env.server.api('PUT', at, (typeof text === 'string' ? text : JSON.stringify(text)).replace(new RegExp(`"type": *"${from}"`, 'g'), `"type": "${board}"`));

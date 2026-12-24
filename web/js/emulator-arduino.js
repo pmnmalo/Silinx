@@ -51,7 +51,7 @@ function unoR4Parts(board) {
 export function arduinoArt(board) {
   if (board.id === 'arduino-mega') return megaArt(board, C);
   if (board.id === 'arduino-leonardo') return leonardoArt(board, C);
-  if (board.id === 'arduino-pro-mini') return proMiniArt(board, C);
+  if (/^arduino-pro-mini/.test(board.id)) return proMiniArt(board, C);
   if (board.id === 'pro-micro') return proMicroArt(board, C);
   const nano = board.id === 'arduino-nano', wifi = board.id === 'uno-r4-wifi', r4 = wifi || board.id === 'uno-r4-minima';
   const a = BOARD_ART[board.id], part = BOARD_PARTS.find(p => p.type === board.id);

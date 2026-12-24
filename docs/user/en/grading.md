@@ -130,7 +130,7 @@ An exercise can grade a processor board's program in place of a module (#7894). 
 
 | Boards | `program.board` | Languages | Serial port |
 |--------|-----------------|-----------|-------------|
-| Arduino Uno, Nano, Pro Mini, Mega 2560 | `arduino-uno`, `arduino-nano`, `arduino-pro-mini`, `arduino-mega` | `cpp`, `c`, `asm` | `Serial`, with a baud |
+| Arduino Uno, Nano, Pro Mini (5 V or 3.3 V), Mega 2560 | `arduino-uno`, `arduino-nano`, `arduino-pro-mini`, `arduino-pro-mini-3v3`, `arduino-mega` | `cpp`, `c`, `asm` | `Serial`, with a baud |
 | Arduino Leonardo | `arduino-leonardo` | `cpp`, `c`, `asm` | `Serial`, its chip's own USB: no baud |
 | Arduino Uno R4 Minima | `uno-r4-minima` | `c` | SCI2 (D1, D0), with a baud |
 | Arduino Uno R4 WiFi | `uno-r4-wifi` | `c` | SCI9 (its USB), with a baud |

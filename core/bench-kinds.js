@@ -31,7 +31,7 @@ import { fpgaAdc } from './bench-analog.js';
 import { chipRunner } from './circuit-live-model.js';
 import { CompiledNode, COMPILED_FIDELITY } from './bench-sim-compiled.js';
 import { EventNode, EVENT_FIDELITY } from './bench-sim-event.js';
-import { AvrNode, AVR_FIDELITY, AVR2560_FIDELITY, AVR32U4_FIDELITY, AVR_PRO_MINI_FIDELITY, AVR_PRO_MICRO_FIDELITY, avrFidelity, loadAvr8js } from './bench-sim-avr.js';
+import { AvrNode, AVR_FIDELITY, AVR2560_FIDELITY, AVR32U4_FIDELITY, AVR_PRO_MINI_FIDELITY, AVR_PRO_MINI_3V3_FIDELITY, AVR_PRO_MICRO_FIDELITY, avrFidelity, loadAvr8js } from './bench-sim-avr.js';
 import { pic24Contract, PIC24_FIDELITY } from './bench-sim-pic24.js';
 import { dspic33Contract, loadDspic33, DSPIC33_FIDELITY } from './bench-sim-dspic33.js';
 import { pic32Contract, loadPic32, PIC32_FIDELITY } from './bench-sim-pic32.js';
@@ -119,7 +119,7 @@ export const NODE_KIND_LIST = [
   {
     id: 'mcu:avr', kind: 'mcu', arch: 'avr', saves: 'replay',
     // (each chip's notes its boards' alone, `on`, #10121)
-    fidelity: [AVR_FIDELITY, AVR2560_FIDELITY, AVR32U4_FIDELITY, AVR_PRO_MINI_FIDELITY, AVR_PRO_MICRO_FIDELITY].map(notes => ({ on: b => avrFidelity(b?.id) === notes, notes })),
+    fidelity: [AVR_FIDELITY, AVR2560_FIDELITY, AVR32U4_FIDELITY, AVR_PRO_MINI_FIDELITY, AVR_PRO_MINI_3V3_FIDELITY, AVR_PRO_MICRO_FIDELITY].map(notes => ({ on: b => avrFidelity(b?.id) === notes, notes })),
     load: () => loadAvr8js(),
     // (a chip on its own has no bootloader, #9393; a Leonardo's Serial, its chip's own USB, its terminal, #10121)
     create(n, ctx) {

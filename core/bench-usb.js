@@ -27,6 +27,7 @@ export const MCU_USB = {
   'arduino-nano': [{ vendor: '0403', product: '6001' }, { vendor: '1a86', product: '7523' }],
   // (#10121: no USB of its own: the adapter's on its serial header, an FT232R (SparkFun's FTDI Basic) or a CH340)
   'arduino-pro-mini': [{ vendor: '0403', product: '6001' }, { vendor: '1a86', product: '7523' }],
+  'arduino-pro-mini-3v3': [{ vendor: '0403', product: '6001' }, { vendor: '1a86', product: '7523' }],
   // (#10121: the Mega's ATmega16U2 and the CH340 of its clones; the ids Arduino's own boards.txt gives it)
   'arduino-mega': [{ vendor: '2341', product: '0010' }, { vendor: '2341', product: '0042' }, { vendor: '2a03', product: '0010' }, { vendor: '2a03', product: '0042' }, { vendor: '2341', product: '0210' }, { vendor: '2341', product: '0242' }, { vendor: '1a86', product: '7523' }],
   // (#10121: the Leonardo's own USB, its bootloader's and its sketch's, Arduino's boards.txt's)
