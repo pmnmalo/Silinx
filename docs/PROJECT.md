@@ -204,6 +204,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   LED: its constraints are another board's (…)`, the MCP's `check_drawing` alike) and by Check Constraints at its line
   (the MCP's `check_constraints` alike); the browser edition's New Project regenerates an example's file whose pins are
   on other kinds' parts of the new board, as one whose pins are on none of its parts.
+* **An output on an input-only pin** (#10335): a Spartan-3, -3E or -3A package's input-only pins and an Intel device's dedicated
+  clock inputs have no output buffer. Check Constraints (the MCP's `check_constraints` alike, and the constraints file as it
+  is typed) says an output there as an error at its line (`y is an output and R4 is an input-only pin`), so Implement
+  stops before it starts, and an inout as a warning: one the design only reads is an input there. The Silinx toolchain
+  refuses an output or a driven inout there on the Spartan-3E before Place & Route, by its port and its pin. I/O Pin Planning
+  writes the pin it is given; its Check says it.
 * **The kinds of source each device takes** (#7863, the maintainer's): one table, `core/source-types.js` (`DEVICE_SOURCES`,
   the types New Source makes; `DEVICE_IMPORTS`, the files' ends Import Source copies), by kind of device and refined by
   board where one differs (an FPGA's constraints its family's alone; a Zynq's PS's `ps/` its `.c`, `.h`, `.s`, `.S`,

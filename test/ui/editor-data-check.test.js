@@ -67,3 +67,18 @@ uiTest('#6475 a PCF checked as typed, as a UCF: a port that is not the top\'s ma
   assert.match(await page.consoleText(), /set_io no_such_port: the top has no such port/);
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 });
+
+uiTest('#10335 a UCF with an output on an input-only pin: the error marked as typed and in Check Constraints', E, async (page) => {
+  await makeProject(env, { name: 'InputOnly', board: 'nexys2', device: { family: 'spartan3e', part: 'xc3s1200e', package: 'fg320', speed: '-4' }, top: 'inv', constraints: 'nexys2/inv.ucf',
+    files: { 'nexys2/src/inv.v': 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n', 'nexys2/inv.ucf': 'NET "a" LOC = "G18" ;\n' } });
+  await page.openProject('InputOnly');
+  await page.showMessages();
+  await open(page, 'nexys2/inv.ucf');
+  await append(page, 'NET "y" LOC = "R4" ;\n');
+  await page.waitFor(() => window.Silinx.active.editor.diagnostics().some((d) => /input-only pin/.test(d.message)), [], { what: 'the UCF\'s mark', timeout: 8000 });
+  assert.ok((await marked(page)).includes('error:2: y is an output and R4 is an input-only pin'), (await marked(page)).join(' | '));
+  await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
+  await page.waitConsole(/Process "Check Constraints" failed \(1 error\(s\)[^\n]*$/);
+  assert.match(await page.consoleText(), /ERROR:ConstraintSystem - "nexys2\/inv\.ucf" Line 2: y is an output and R4 is an input-only pin/);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+});

@@ -30,7 +30,7 @@ test('#9718 each device: the outputs and inouts at 3.3 V and 2.5 V, the inputs f
   }
 });
 
-test('#9718 no LOC: what no pad has; a pad that is none, or an input-only pad\'s output: nextpnr\'s to say', () => {
+test('#9718 no LOC: what no pad has; a pad that is none: nextpnr\'s to say; an input-only pad\'s output: outputsOnInputPads\'', () => {
   const pads = padsOf('xc3s250e-cp132'), only = Object.keys(pads).find(p => pads[p]['I:LVCMOS33'] && !pads[p]['O:LVCMOS33']);
   assert.ok(only);
   assert.deepEqual(iosWithoutBits([{ name: 'a', loc: 'Z99', iostandard: 'LVCMOS18', mode: 'O' }, { name: 'b', loc: only, iostandard: 'LVCMOS18', mode: 'O' }],
