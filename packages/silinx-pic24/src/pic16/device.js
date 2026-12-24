@@ -119,7 +119,7 @@ const F62XA_SFRS = [
   [0x1a, 'RCREG', 0x00, 0x00, 0],
   [0x1f, 'CMCON', 0x00, 0x3f, 0],      // (C2OUT and C1OUT read-only)
   [0x81, 'OPTION_REG', 0xff, 0xff, 0],
-  [0x85, 'TRISA', 0xff, 0xff, 0],
+  [0x85, 'TRISA', 0xff, 0xdf, 0],      // (RA5 an input only)
   [0x86, 'TRISB', 0xff, 0xff, 0],
   [0x8c, 'PIE1', 0x00, 0xf7, 0],
   [0x8e, 'PCON', 0x09, 0x0b, 0x03],    // (OSCF 1 after any reset: the internal oscillator at 4 MHz)
@@ -136,7 +136,10 @@ const F62XA_SFRS = [
 /** A chip: its register file (map: the 512 addresses, each the first address of what it holds, or NOWHERE; sfrs: the
  *  special function registers' addresses; por, writable, kept: its rows' columns by address; names: a register's address
  *  by its name), flashWords (a power of two: the program counter wraps around them), eepromBytes, configuration (its
- *  configuration word's kind, config.js), lvpPin (low-voltage programming's). */
+ *  configuration word's kind, config.js), lvpPin (low-voltage programming's), and where its peripherals are: ports (how
+ *  many pins each has), openDrain (its pin whose 1 is released), inputOnly, analogPins, analogBy (the register that makes them
+ *  analog), timer1 (its clock's pin, its crystal's other one), ccps, usart (its pins), adc, mssp, comparators, eeprom
+ *  (whether it is emulated), internalOscillator. */
 function chip(name, { sfrs, gpr, ...rest }) {
   const map = new Int16Array(0x200).fill(NOWHERE), writable = new Uint8Array(0x200), por = new Uint8Array(0x200);
   const kept = new Uint8Array(0x200), names = {};
@@ -148,8 +151,20 @@ function chip(name, { sfrs, gpr, ...rest }) {
   return { name, ...rest, map, sfrs: sfrs.map(([a]) => a), por, writable, kept, names };
 }
 
-const F62XA = { sfrs: F62XA_SFRS, configuration: 'F62XA', lvpPin: 'RB4' };
-export const PIC16F877A = chip('PIC16F877A', { sfrs: F877A_SFRS, gpr: F877A_GPR, flashWords: 0x2000, eepromBytes: 256, configuration: 'F87XA', lvpPin: 'RB3' });
+const F877A_IO = {
+  ports: { A: 6, B: 8, C: 8, D: 8, E: 3 }, openDrain: 'RA4', inputOnly: null, analogBy: 'ADCON1',
+  analogPins: ['RA0', 'RA1', 'RA2', 'RA3', 'RA5', 'RE0', 'RE1', 'RE2'],
+  timer1: { clock: 'RC0', crystal: 'RC1' }, ccps: [{ n: 1, pin: 'RC2' }, { n: 2, pin: 'RC1' }], usart: { tx: 'RC6', rx: 'RC7' },
+  adc: true, mssp: true, comparators: false, eeprom: false, internalOscillator: false,
+};
+// (DS40044G tables 5-1 and 5-3, register 10-1, section 7.2)
+const F62XA_IO = {
+  ports: { A: 8, B: 8 }, openDrain: 'RA4', inputOnly: 'RA5', analogBy: 'CMCON', analogPins: ['RA0', 'RA1', 'RA2', 'RA3'],
+  timer1: { clock: 'RB6', crystal: 'RB7' }, ccps: [{ n: 1, pin: 'RB3' }], usart: { tx: 'RB2', rx: 'RB1' },
+  adc: false, mssp: false, comparators: true, eeprom: true, internalOscillator: true,
+};
+const F62XA = { sfrs: F62XA_SFRS, configuration: 'F62XA', lvpPin: 'RB4', ...F62XA_IO };
+export const PIC16F877A = chip('PIC16F877A', { sfrs: F877A_SFRS, gpr: F877A_GPR, flashWords: 0x2000, eepromBytes: 256, configuration: 'F87XA', lvpPin: 'RB3', ...F877A_IO });
 // (tables 1-1 and 4-2: 224 bytes of RAM, the PIC16F648A's 256)
 export const PIC16F627A = chip('PIC16F627A', { ...F62XA, gpr: [[0x20, 0x7f], [0xa0, 0xef], [0x120, 0x14f]], flashWords: 0x400, eepromBytes: 128 });
 export const PIC16F628A = chip('PIC16F628A', { ...F62XA, gpr: [[0x20, 0x7f], [0xa0, 0xef], [0x120, 0x14f]], flashWords: 0x800, eepromBytes: 128 });

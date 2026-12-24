@@ -1,5 +1,6 @@
-// silinx-pic24 - the PIC16F877A's USART in its asynchronous mode (#5506, DS39582C section 10): the baud rate generator
-// (SPBRG, BRGH), the transmitter (TXREG, then the shift register: TXIF, TRMT) on RC6, the receiver on RC7 with its
+// silinx-pic24 - a mid-range PIC's USART in its asynchronous mode (#5506, DS39582C section 10; #10068, DS40044G section 12):
+// the baud rate generator
+// (SPBRG, BRGH), the transmitter (TXREG, then the shift register: TXIF, TRMT) on RC6 (the PIC16F62XA's RB2), the receiver on RC7 (RB1) with its
 // two-word FIFO (RCIF, FERR, OERR), the ninth bit and the address detect (ADDEN).
 //
 // The generator runs freely, from SPBRG's last write: a frame starts at its next shift clock (figure 10-2). The receiver
@@ -18,13 +19,14 @@ const TXIF = 0x10, RCIF = 0x20;
 export class Usart {
   constructor(mcu) {
     this.mcu = mcu;
+    this.pins = mcu.device.usart;
     this.clear();
     mcu.register('TXSTA', { written: (v, old) => this.writeTxsta(v, old) });
     mcu.register('RCSTA', { written: (v, old) => this.writeRcsta(v, old) });
     mcu.register('TXREG', { written: (v) => this.write(v) });
     mcu.register('RCREG', { read: () => this.read() });
     mcu.register('SPBRG', { written: () => this.restartClock() });
-    mcu.ports.onLevel('RC7', (level) => this.edge(level));
+    mcu.ports.onLevel(this.pins.rx, (level) => this.edge(level));
   }
 
   clear() {
@@ -67,7 +69,7 @@ export class Usart {
   // ---- the registers
   writeTxsta(v, old) {
     this.settle(old);
-    if (v & ~old & CSR.SYNC) this.mcu.cpu.say('warning', 'the USART\'s synchronous modes (TXSTA\'s SYNC) are not emulated: RC6 and RC7 stay ports', 'usart-sync');
+    if (v & ~old & CSR.SYNC) this.mcu.cpu.say('warning', `the USART's synchronous modes (TXSTA's SYNC) are not emulated: ${this.pins.tx} and ${this.pins.rx} stay ports`, 'usart-sync');
     if ((v ^ old) & CSR.BRGH) this.restartClock();
     const was = (old & (CSR.TXEN | CSR.SYNC)) === CSR.TXEN;
     if (was && !this.sending) this.stopTx();
@@ -84,11 +86,11 @@ export class Usart {
     this.line();
   }
 
-  // RC6: the frame's bit, or 1 between them; high impedance with the transmitter off; the port's with SPEN 0
+  // TX: the frame's bit, or 1 between them; high impedance with the transmitter off; the port's with SPEN 0
   line() {
     const { ports } = this.mcu, { frame } = this;
-    if (!(this.rcsta & RCS.SPEN) || this.txsta & CSR.SYNC) ports.override('RC6', undefined);
-    else ports.override('RC6', !this.sending ? null : frame && frame.i >= 0 ? frame.bits[frame.i] : 1);
+    if (!(this.rcsta & RCS.SPEN) || this.txsta & CSR.SYNC) ports.override(this.pins.tx, undefined);
+    else ports.override(this.pins.tx, !this.sending ? null : frame && frame.i >= 0 ? frame.bits[frame.i] : 1);
   }
 
   // ---- the transmitter (section 10.2.1)
@@ -153,7 +155,7 @@ export class Usart {
   sampleIn(cycles) { this.rx.event = this.mcu.schedule(this.mcu.cpu.now + cycles, () => this.sample()); }
 
   sample() {
-    const { rx } = this, level = this.mcu.ports.level('RC7');
+    const { rx } = this, level = this.mcu.ports.level(this.pins.rx);
     if (rx.n === 0 && level) { this.rx = null; return; }   // (no start bit: a glitch)
     if (rx.n > (rx.nine ? 9 : 8)) {
       this.rx = null;

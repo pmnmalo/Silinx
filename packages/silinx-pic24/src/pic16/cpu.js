@@ -20,7 +20,7 @@ const INTERRUPT_REGS = new Set([INTCON, PIR1, PIR2, PIE1, PIE2]);
 /** An interrupt's latency (section 14.11: 3 or 4 cycles): from its flag to the instruction at the vector. */
 const LATENCY = 3;
 /** The start-up after Sleep of a crystal's oscillator: 1024 Tosc (table 14-3), in instruction cycles. (The PIC16F62XA's
- *  internal oscillator takes 6 us, DS40044G table 14-3: not counted yet.) */
+ *  internal oscillator: mcu.js.) */
 const START_UP = 256, CRYSTAL = new Set(['LP', 'XT', 'HS']);
 const hex = (v, n = 4) => v.toString(16).toUpperCase().padStart(n, '0');
 
@@ -44,6 +44,8 @@ export class Pic16Cpu {
     this.onClrwdt = null;   // the watchdog cleared (CLRWDT, SLEEP)
     this.onSleep = null;
     this.onWake = null;
+    /** The cycles from the wake-up from Sleep to the next instruction: its oscillator's start-up. */
+    this.startUp = () => (CRYSTAL.has(this.config.oscillator) ? START_UP : 0);
     this.cycles = 0;
     this.clockEvents = [];
     this.eventAt = null;
@@ -177,7 +179,7 @@ export class Pic16Cpu {
 
   wake() {
     this.sleeping = false;
-    if (CRYSTAL.has(this.config.oscillator)) this.cycles += START_UP;
+    this.cycles += this.startUp();
     if (this.eventAt !== null) this.eventAt = this.cycles;   // (woken by the watchdog's: what follows is after it)
     if (this.irqSince !== null) this.irqSince = this.cycles;
     this.onWake?.();
