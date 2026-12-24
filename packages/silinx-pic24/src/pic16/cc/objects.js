@@ -14,7 +14,7 @@ export const resultOf = (f) => (f.type === VOID ? null : (f.result ??= { name: `
 export const inProgram = (obj) => Boolean(obj.sym?.rom);
 
 /** The objects an operation names, by their bytes or by their address. */
-const named = (op) => ['d', 'a', 'b', 'p', 'index', 'base'].flatMap((k) => { const x = op[k]; return x?.obj ? [x.obj] : x?.addr ? [x.addr] : []; });
+export const named = (op) => ['d', 'a', 'b', 'p', 'index', 'base'].flatMap((k) => { const x = op[k]; return x?.obj ? [x.obj] : x?.addr ? [x.addr] : []; });
 
 /** Every object of the program's code, and those whose addresses are the first values of one of them. */
 export function reached(codes) {

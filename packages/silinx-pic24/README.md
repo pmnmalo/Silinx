@@ -189,10 +189,16 @@ else for (const e of r.errors) console.log(`${e.file}:${e.line}: ${e.text}`);
 - **`<xc.h>`:** the registers, their bits and fields by the data sheets' names (`PORTB`, `PORTBbits.RB1`, `RB1`,
   `ADCON0bits.CHS`), `#pragma config`, `NOP()`, `CLRWDT()`, `SLEEP()`; `__delay_ms`, `__delay_us` and `_delay`, exact to the cycle.
   `<stdint.h>`, `<stddef.h>` and `<stdbool.h>` too.
-- **What it has not is an error on its line**, never other code: interrupt functions, bit-fields and values given by an index or a
-  name (`[2] = 5`), not yet; `float`, recursion, pointers to functions, `printf` and assembly.
+- **What it has not is an error on its line**, never other code: bit-fields and values given by an index or a name (`[2] = 5`),
+  not yet; `float`, recursion, pointers to functions, `printf` and assembly.
+- **The interrupt:** `void __interrupt() isr(void)`, one, with `ei()` and `di()`. It keeps W, STATUS, PCLATH, and FSR and the compiler's
+  own bytes where it changes them. A function that it and the program both call is there twice, each with its own memory.
 - **Its memory:** a function has one frame, shared with those never active at the same time; the calls one inside
-  another are counted against the chip's stack of 8.
+  another, and the interrupt's on top of them, are counted against the chip's stack of 8.
+- **Its warnings:** a comparison that is always the same, a constant that does not fit, `=` in a condition, a statement that does
+  nothing, a variable read that nothing gives a value, a function that may end without its value, a variable that the interrupt
+  changes and the program uses that is not `volatile`.
+- **For a debugger, `r.debug`:** each line's first instructions, the functions, and the variables with their addresses and types.
 
 Its C is compared with avr-gcc's, by random programs run on both chips' emulators (`test/pic24-pic16-cc-random.test.js`). It is
 not a copy of Microchip's XC8 and does not take all that XC8 takes. The names of the configuration's values are known for the

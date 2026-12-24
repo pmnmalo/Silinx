@@ -155,3 +155,27 @@ static void main1(void) {\n${statements(plain, size, 3)}}\n`;
   return { source, names: [...plain.flatMap(halves), ...arrays.flatMap((a) => Array.from({ length: 8 }, (_, i) => halves({ name: `${a.name}[${i}]`, type: a.type })).flat()), ...Array.from({ length: 8 }, (_, i) => `m[${i >> 2}][${i & 3}]`),
     ...['s0', 'sa[0]', 'sa[1]', 'sa[2]', 'sa[3]'].flatMap((s) => [...members.flatMap((x) => halves({ name: `${s}.${x.name}`, type: x.type })), `${s}.v[0]`, `${s}.v[1]`]), '(ps - sa)', ...arrays.map((a) => `(${a.p} - ${a.name})`)].filter((n) => n !== '(ps - sa)') };
 }
+
+/** rich()'s program with an interrupt that calls the program's own functions and uses all that the compiler shares: its bytes, FSR and
+ *  IRP, the reading of a const, products and divisions. It works out the same each time and counts in ibad the times that it
+ *  does not. */
+export function interrupted(seed, size) {
+  const p = rich(seed, size), f = /(\w+\*?) *(f\w+)\(const (?:volatile )?([\w ]+?) \*p, unsigned char n\)/.exec(p.source);
+  return { ...p, source: `#include <xc.h>
+${p.source}
+const ${f[3]} itable[4] = { 3, 1, 4, 5 };
+unsigned char iwhere, ifar[36];
+volatile unsigned int icount, ibad;
+unsigned long ifirst;
+static unsigned long iwork(unsigned long a, unsigned char b) { return a * b / 7 + (a % 1000) * 3 + ((long)a - 70000L) / 9; }
+void __interrupt() isr(void) {
+  unsigned long r = iwork(123456UL + iwhere, 77);
+  unsigned char own[5], i;
+  for (i = 0; i < 5; i++) own[i] = i * 3;
+  ifar[iwhere + 30] = own[4]; ifar[iwhere + 3] = 5;
+  r += ${f[2]}(itable, 4) + ifar[iwhere + 30] + own[iwhere + 2] + sf(9).i;
+  if (!icount) ifirst = r; else if (r != ifirst) ibad++;
+  icount++;
+}
+` };
+}

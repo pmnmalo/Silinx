@@ -15,7 +15,7 @@ export class Declarations extends Expressions {
   startsWord(t) { return WORDS.includes(t.t); }
   startsType(t = this.t) {
     if (t.k !== 'id') return false;
-    if (TYPE_WORDS.includes(t.t) || TAGGED.includes(t.t) || QUALIFIERS.includes(t.t)) return true;
+    if (TYPE_WORDS.includes(t.t) || TAGGED.includes(t.t) || QUALIFIERS.includes(t.t) || t.t === '__interrupt') return true;
     const s = this.find(t.t);
     return s ? s.kind === 'type' : Boolean(this.headerType(t.t));
   }
@@ -32,6 +32,13 @@ export class Declarations extends Expressions {
       const t = this.t;
       this.refuse();
       if (t.k !== 'id') break;
+      if (t.t === '__interrupt') {
+        this.i++;
+        this.need('(');
+        if (!this.take(')')) this.fail('this chip\'s interrupts have no priority: __interrupt()');
+        q.interrupt = t;
+        continue;
+      }
       if (QUALIFIERS.includes(t.t)) { q[t.t] = true; this.i++; continue; }
       if (TYPE_WORDS.includes(t.t)) {
         if (t.t === 'long' && words.includes('long')) this.fail('long long is not supported');
@@ -192,6 +199,7 @@ export class Declarations extends Expressions {
 
   /** What a variable, a member or a parameter can be. */
   object(d) {
+    if (d.interrupt) this.fail('__interrupt() is for a function', d.interrupt);
     if (d.type === VOID) this.fail(`${d.name} cannot be void`, d.at);
     if (d.type.struct && !d.type.size) this.fail(`${d.name}: ${d.type.name} is not defined`, d.at);
   }
@@ -214,7 +222,7 @@ export class Declarations extends Expressions {
     }
     if (!type.array && !type.struct) {
       const braced = this.take('{');
-      items.push({ off, type, e: cast(this.assignment(), type) });
+      items.push({ off, type, e: this.given(this.assignment(), type) });
       if (braced) { this.take(','); this.need('}'); }
       return 1;
     }

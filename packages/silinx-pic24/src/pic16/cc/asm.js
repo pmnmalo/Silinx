@@ -22,15 +22,17 @@ const status = (op, b) => ({ op, f: { sfr: STATUS }, b });
 const pclath = (op, b) => ({ op, f: { sfr: PCLATH }, b });
 
 /** functions: [{ name, fn, code (gen.js) }], main first; start: the instructions before main;
- *  tables: the objects of the program memory. { words, listing, size (the words
+ *  tables: the objects of the program memory; isr: the interrupt's function, at the vector itself. { words, listing, size (the words
  *  used), code ([{ addr, word, text, at }]) }. */
-export function assemble(device, functions, start, tables = []) {
+export function assemble(device, functions, start, { tables = [], isr = null } = {}) {
   const first = { name: 'start', fn: null, code: [...start, { op: 'GOTO', main: true }] };
-  const all = [first, ...functions];
-  banks(device, all);
-  const placed = pages(device, all), at = new Map(all.map((f) => [f.fn, f.addr]));
+  // (the start and the interrupt are both in page 0)
+  const all = [first, ...functions.filter((f) => isr && f.fn === isr), ...functions.filter((f) => !isr || f.fn !== isr)];
+  first.main = functions[0].fn;
+  banks(device, all, isr);
+  const placed = pages(device, all, isr), at = new Map(all.map((f) => [f.fn, f.addr]));
   placeTables(device, all, tables);
-  const code = [{ addr: 0, op: 'GOTO', to: first.addr }, { addr: 4, op: 'RETFIE' }];
+  const code = [{ addr: 0, op: 'GOTO', to: first.addr }, ...(isr ? [] : [{ addr: 4, op: 'RETFIE' }])];
   for (const f of placed) code.push(...resolve(f, at));
   for (const t of tables) firstBytes(t).forEach((k, i) => code.push({ addr: t.addr + i, op: 'RETLW', k, fn: t.name }));
   for (const i of code) if (i.k?.ref) i.k = addressByte(i.k);
@@ -51,11 +53,12 @@ function sees(device, addr) {
 // (what may be selected: a bit for each bank, then one for IRP at 0 and one for it at 1)
 const ANY = 15, IRP0 = 16, IRP1 = 32, EITHER = IRP0 | IRP1, bitsOf = (set) => set.reduce((m, b) => m | (1 << b), 0);
 
-function banks(device, all) {
+function banks(device, all, isr) {
   const cache = new Map(), reach = (addr) => { if (!cache.has(addr)) cache.set(addr, bitsOf(sees(device, addr))); return cache.get(addr); };
   // what may be selected at each label, at each function's start and end: it only grows, until nothing changes
   const entry = new Map(all.map((f) => [f.fn, 0])), exit = new Map(all.map((f) => [f.fn, 0]));
   entry.set(null, 1 | IRP0);   // (a reset selects bank 0, for FSR too)
+  if (isr) entry.set(isr, ANY | EITHER);   // (it comes with whatever the program has)
   const labels = new Map(all.map((f) => [f, new Map()]));
   let changed = true;
   const grow = (map, key, set) => { const old = map.get(key) ?? 0; if ((old | set) !== old) { map.set(key, old | set); changed = true; } };
@@ -81,7 +84,7 @@ function banks(device, all) {
       }
       if (now && ins.f?.sfr === STATUS && ins.b === 7 && !SKIPS.includes(ins.op)) now = (now & ANY) | (ins.op === 'BSF' ? IRP1 : IRP0) | (skipped ? now & EITHER : 0);
       if (now && ins.op === 'GOTO') {
-        if (ins.main) grow(entry, all[1].fn, now);
+        if (ins.main) grow(entry, f.main, now);
         else if (!ins.next) { grow(at, ins.l, now); if (!skipped) now = 0; }
       }
       if (now && ins.call) { grow(entry, ins.call, now); now = ins.reading ? now | EITHER : exit.get(ins.call); }
@@ -108,20 +111,20 @@ function select(now, may, out, at) {
 const length = (f, page, pageOf, pageBits) => f.code.reduce((n, i) => n + (i.label !== undefined ? 0 : i.call ? 1 + turns(page, pageOf(i.call)).length + (i.reading ? pageBits : turns(page, pageOf(i.call)).length) : i.main ? 1 + turns(page, pageOf(f.main)).length : 1), 0);
 const turns = (from, to) => [0, 1].filter((r) => ((from ^ to) >> r) & 1);
 
-function pages(device, all) {
-  const count = device.flashWords / PAGE || 1, pageBits = Math.ceil(Math.log2(Math.max(count, 1))), room = Array.from({ length: Math.ceil(count) }, (_, p) => Math.min(PAGE, device.flashWords) - (p ? 0 : 5)), lists = room.map(() => []);
+function pages(device, all, isr) {
+  const base = isr ? 4 : 5, count = device.flashWords / PAGE || 1, pageBits = Math.ceil(Math.log2(Math.max(count, 1))), room = Array.from({ length: Math.ceil(count) }, (_, p) => Math.min(PAGE, device.flashWords) - (p ? 0 : base)), lists = room.map(() => []);
   const far = count > 1 ? (from) => 3 - from : () => 0;   // (the most words a call may take)
-  all[0].main = all[1].fn;
   for (const f of all) {
-    const p = room.findIndex((free, page) => length(f, page, () => far(page), pageBits) <= free);
-    if (p < 0) throw new CompileError(f.fn?.at ?? null, `the program memory is full: ${f.name} has no room in the ${device.name}'s ${device.flashWords} words${count > 1 ? ', a function whole in a page of 2048' : ''}`);
+    const p = room.findIndex((free, page) => !(page && isr && f.fn === isr) && length(f, page, () => far(page), pageBits) <= free);
+    if (p < 0) throw new CompileError(f.fn?.at ?? null, `the program memory is full: ${f.name} has no room in the ${device.name}'s ${device.flashWords} words${isr && f.fn === isr ? ': the interrupt\'s function is whole in the first 2048' : count > 1 ? ', a function whole in a page of 2048' : ''}`);
     f.page = p;
     room[p] -= length(f, p, () => far(p), pageBits);
     lists[p].push(f);
   }
   const pageOf = new Map(all.map((f) => [f.fn, f.page]));
   lists.forEach((list, p) => {
-    let addr = p * PAGE + (p ? 0 : 5);
+    let addr = p * PAGE + (p ? 0 : base);
+    if (isr && !p) list.sort((x, y) => (y.fn === isr) - (x.fn === isr));   // (at the vector)
     for (const f of list) { f.addr = addr; addr += length(f, p, (g) => pageOf.get(g), pageBits); f.end = addr; }
   });
   for (const f of all) Object.assign(f, { pageOf, pageBits });

@@ -6,8 +6,9 @@
 import * as chips from '../device.js';
 import { writeHex } from '../hex.js';
 import { assemble } from './asm.js';
-import { SCRATCH, generate, readingCode } from './gen.js';
+import { SCRATCH, generate, interruptsOff, readingCode } from './gen.js';
 import { lowerFunction } from './lower.js';
+import { keeping, separate } from './interrupt.js';
 import { callOrder, place } from './memory.js';
 import { firstBytes, reached } from './objects.js';
 import { chipNames } from './names.js';
@@ -15,6 +16,8 @@ import { Parser } from './parse.js';
 import { preprocess } from './pre.js';
 import { READ, Runtime } from './runtime.js';
 import { CompileError, Report } from './report.js';
+import { ofFunction, ofInterrupt } from './warnings.js';
+import { debugOf } from './debug.js';
 import { configurationWord } from './config-word.js';
 
 /** The chips it compiles for. */
@@ -25,7 +28,7 @@ export const CHIPS = ['PIC16F877A', 'PIC16F627A', 'PIC16F628A', 'PIC16F648A'];
  * function's variables in a memory of their own (to find a fault: they share it otherwise). { ok, errors and warnings
  * ([{ file, line, text }]), hex (null with an error), config (the configuration word), words and ram (what it takes of the
  * program and of the data memory), listing (its instructions, with their lines), code ([{ addr, word, text, at }]),
- * variables ({ name: { addr, size } }, the program's) }.
+ * variables ({ name: { addr, size } }, the program's), debug (debug.js: a debugger's lines, routines and data) }.
  */
 export function compile({ files, chip = 'PIC16F877A', apart = false }) {
   if (!CHIPS.includes(chip)) throw new Error(`pic16-cc: no chip '${chip}' (${CHIPS.join(', ')})`);
@@ -36,7 +39,7 @@ export function compile({ files, chip = 'PIC16F877A', apart = false }) {
     report.error(e.at, e.message);
   }
   const { errors, warnings } = report, ok = errors.length === 0;
-  return { ok, errors, warnings, hex: null, config: null, words: 0, ram: 0, listing: '', code: [], variables: {}, ...(ok ? made : {}) };
+  return { ok, errors, warnings, hex: null, config: null, words: 0, ram: 0, listing: '', code: [], variables: {}, debug: { lines: [], routines: [], data: [], locals: [] }, ...(ok ? made : {}) };
 }
 
 function build(files, device, report, apart) {
@@ -57,22 +60,34 @@ function build(files, device, report, apart) {
     try { lowered.set(f, lowerFunction(f, runtime)); } catch (e) { if (!(e instanceof CompileError)) throw e; report.error(e.at, e.message); }
   }
   for (const f of runtime.made.values()) lowered.set(f, lowerFunction(f, runtime));
-  linked(functions, lowered, report);
+  linked(functions, shared.interrupt, lowered, report);
   if (report.errors.length) return null;
-  const main = shared.names.get('main');
-  const order = callOrder(main, lowered), { ram, globals, tables } = place(device, order, lowered, { apart });
-  const instructions = (f) => (f === READ ? readingCode() : f === main ? restarting(generate(lowered.get(f))) : generate(lowered.get(f)));
-  const code = order.map((f) => ({ name: f.name, fn: f, code: instructions(f) }));
-  const { words, size, code: list, listing } = assemble(device, code, startUp(globals), tables);
+  const main = shared.names.get('main'), isr = shared.interrupt ?? null;
+  for (const f of functions) for (const w of ofFunction(f, lowered.get(f))) report.warning(w.at, w.text);
+  if (isr) separate(main, isr, lowered);
+  const { order, its } = callOrder(main, isr, lowered), codes = (list) => list.map((f) => lowered.get(f).code);
+  if (isr) for (const w of ofInterrupt(codes([...its]), codes(order.filter((f) => !its.has(f) || f === READ)))) report.warning(w.at, w.text);
+  const code = order.map((f) => ({ name: f.name, fn: f, code: f === READ ? readingCode() : generate(lowered.get(f)) }));
+  let kept = [];
+  for (const f of code) {
+    if (f.fn === main) f.code = restarting(f.code, isr);
+    if (f.fn === isr) ({ code: f.code, kept } = keeping(isr, f.code, code.filter((x) => its.has(x.fn)).map((x) => x.code)));
+  }
+  const { ram, globals, tables } = place(device, order, lowered, { its, kept, apart });
+  const { words, size, code: list, listing } = assemble(device, code, startUp(globals), { tables, isr });
   return { hex: writeHex({ 0: words, [chips.CONFIG_ADDR]: [config] }), config, words: size, ram, listing, code: list,
-    variables: Object.fromEntries(globals.map((o) => [o.name, { addr: o.addr, size: o.size }])) };
+    variables: Object.fromEntries(globals.map((o) => [o.name, { addr: o.addr, size: o.size }])), debug: debugOf(list, code, globals, lowered) };
 }
 
 // every name that is used has its object, and main is there
-function linked(functions, lowered, report) {
+function linked(functions, isr, lowered, report) {
   const main = functions.find((f) => f.name === 'main');
   if (!main || main.static) report.error(main?.at ?? null, 'there is no function main: void main(void)');
-  for (const { calls } of lowered.values()) for (const [f, at] of calls) if (!f.defined) report.error(at, `${f.name} is declared and not defined: is its .c in the project?`);
+  for (const { calls } of lowered.values()) for (const [f, at] of calls) {
+    if (!f.defined) report.error(at, `${f.name} is declared and not defined: is its .c in the project?`);
+    if (f === isr) report.error(at, `${f.name} is the interrupt's function: the program does not call it`);
+  }
+  if (isr && !isr.defined) report.error(isr.named, `${isr.name} is declared and not defined: is its .c in the project?`);
   for (const { obj, at } of reached([...lowered.values()].map((x) => x.code))) if (obj.sym?.global && !obj.sym.defined) report.error(at, `${obj.name} is extern and no file defines it`);
 }
 
@@ -100,6 +115,6 @@ function startUp(globals) {
   return list;
 }
 
-// main's end is a jump to address 0, its page and its bank a reset's
-const restarting = (code) => code.flatMap((i) => (i.op !== 'RETURN' ? [i] : [
+// main's end is a jump to address 0, its page and its bank a reset's; its interrupts too: off
+const restarting = (code, isr) => code.flatMap((i, n) => (i.op !== 'RETURN' ? [i] : [...(isr ? interruptsOff(`restart ${n}`, i.at) : []),
   { op: 'CLRF', f: { sfr: chips.REG.STATUS }, at: i.at }, { op: 'CLRF', f: { sfr: chips.REG.PCLATH }, at: i.at }, { op: 'GOTO', zero: true, to: 0, at: i.at }]));

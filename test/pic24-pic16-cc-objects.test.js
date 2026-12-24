@@ -60,7 +60,7 @@ test('#10325 pointers: both memories by one const pointer, arithmetic, compariso
   assert.deepEqual(values('r1 = sum(ram, 3); r2 = sum(rom, 3); r3 = sum(ram + 1, 1); p = &ram[3]; r4 = p - ram; r5 = p > ram; r6 = *--p; r7 = p[-1]; r8 = p == &ram[2]; r9 = !p; p = 0; r10 = !p; pp = &p; *pp = ram; r11 = **pp; r12 = *p++ + *p;',
     'int ram[4] = { 1, 2, 3, 4 }; const int rom[] = { 100, 200, 300 }; int *p, **pp; int sum(const int *q, char n) { int s = 0; while (n--) s += *q++; return s; }'), [6, 600, 2, 3, 1, 3, 2, 1, 0, 1, 1, 3]);
   assert.deepEqual(values('swap(&a, &b); r1 = a; r2 = b; r3 = length("four"); copy(buf, "xyz"); r4 = buf[2]; r5 = buf[3];',
-    'int a = 1, b = 2; char buf[4] = { 1, 1, 1, 1 }; void swap(int *x, int *y) { int t = *x; *x = *y; *y = t; } int length(const char *s) { const char *q = s; while (*q) q++; return q - s; } void copy(char *d, const char *s) { while (*d++ = *s++); }'), [2, 1, 4, 122, 0]);
+    'int a = 1, b = 2; char buf[4] = { 1, 1, 1, 1 }; void swap(int *x, int *y) { int t = *x; *x = *y; *y = t; } int length(const char *s) { const char *q = s; while (*q) q++; return q - s; } void copy(char *d, const char *s) { while ((*d++ = *s++)); }'), [2, 1, 4, 122, 0]);
   assert.deepEqual(values('*p = 7; r1 = g; g = 5; *q = 9; r2 = g; a[i] += f(); r3 = a[0]; r4 = a[1]; r5 = i; a[i++]++; r6 = a[1]; r7 = i; j = 0; b[j] += k(); r8 = b[0]; r9 = b[1];',
     'int g, *p = &g, a[3] = { 10, 20, 30 }; char i; int *q = &g; int f(void) { i = 1; return 1; } char b[2] = { 10, 20 }, j; int k(void) { j = 1; return 1; }'), [7, 9, 11, 20, 1, 21, 2, 11, 20]);   // (a[i] += f(): the element read is the one written, though f changes i)
 });

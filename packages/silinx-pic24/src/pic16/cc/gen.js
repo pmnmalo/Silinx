@@ -38,6 +38,9 @@ export function generate({ code }) {
   return new Generator().run(code);
 }
 
+/** The interrupts off: GIE cleared until it reads 0 (one that comes as it is cleared would set it again as it returns). */
+export const interruptsOff = (l, at) => [{ label: l }, { op: 'BCF', f: { sfr: REG.INTCON }, b: 7, at }, { op: 'BTFSC', f: { sfr: REG.INTCON }, b: 7, at }, { op: 'GOTO', l, at }];
+
 class Generator {
   constructor() { this.out = []; this.locals = 0; this.w = []; }
   run(code) {
@@ -89,7 +92,10 @@ class Generator {
   op_jmp({ l }) { this.go(l); }
   op_ret() { this.ins('RETURN'); this.w = []; }
   op_call({ fn }) { this.ins('CALL', { call: fn }); this.w = []; }
-  op_core({ name }) { this.ins(name); }
+  op_core({ name }) {
+    if (name === 'ei') this.bit('BSF', { sfr: REG.INTCON }, 7);
+    else if (name === 'di') { this.out.push(...interruptsOff(this.local(), this.at)); this.w = []; } else this.ins(name);
+  }
   op_delay({ cycles }) { delayCode(this, cycles, scratch); this.w = []; }
 
   copy(x, a) {
@@ -116,7 +122,7 @@ class Generator {
     } else this.load(from);
     if (!base && off & 0xff) this.onW('ADDLW', off & 0xff);
     this.store(FSR);
-    if (base) this.out.push({ irp: base.addr }); else this.upper(this.byte(p, 1));
+    if (base) this.out.push({ irp: base.addr, at: this.at }); else this.upper(this.byte(p, 1));
   }
   // IRP: bit 0 of an address's high byte
   upper(x) {
@@ -223,7 +229,7 @@ class Generator {
       if (q.lit === 0xff) this.bit(not, STATUS, flag(C));
       else if ('lit' in q) { this.bit(takes, STATUS, flag(C)); this.ins('MOVLW', { k: q.lit + 1 }); } else {
         this.store(scratch[0]);
-        this.out.push({ bank: x });
+        this.out.push({ bank: x, at: this.at });
         this.bit(takes, STATUS, flag(C)); this.on('INCFSZ', scratch[0], 'W');
       }
       if (q.lit === 0xff) this.preselect(x);
@@ -232,7 +238,7 @@ class Generator {
     }
   }
   // (the bank of the byte after a skip, chosen before it)
-  preselect(x) { this.out.splice(-1, 0, { bank: x }); }
+  preselect(x) { this.out.splice(-1, 0, { bank: x, at: this.at }); }
 
   // ---- shifts by a constant
   rotate(op, d, n) {

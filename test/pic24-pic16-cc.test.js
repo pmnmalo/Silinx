@@ -14,7 +14,7 @@ test('#10325 integers: plain char unsigned, int 16 bits, the promotions, a sum\'
   assert.deepEqual(values('r1 = c + 100; r2 = (char)(c + 100); c += 100; r3 = c; r4 = s; r5 = (unsigned char)s; r6 = s >> 1; r7 = (unsigned char)s >> 1; r8 = -s; r9 = ~c;',
     'char c = 200; signed char s = -128;'), [300, 44, 44, u(-128), 128, u(-64), 64, 128, u(~44)]);
   assert.deepEqual(values('r1 = i + 1; r2 = i + 1 < i; r3 = w - 1; r4 = w < -1; r5 = (int)w < -1; r6 = c - 1 < 0; r7 = c - 1u < 0; r8 = i >> 14; r9 = (i + 1) >> 15;',
-    'int i = 32767; unsigned int w = 0; char c = 0;'), [0x8000, 1, 0xffff, 1, 0, 1, 0, 1, 0xffff]);
+    'int i = 32767; unsigned int w = 0; char c = 0;', { quiet: true }), [0x8000, 1, 0xffff, 1, 0, 1, 0, 1, 0xffff]);
   assert.deepEqual(values('r1 = 0x7fff + 0; r2 = 40000 - 39999; r3 = 1UL << 20 >> 16; r4 = 100000 / 7 % 1000; r5 = -7 / 2; r6 = -7 % 2; r7 = \'A\' + \'\\n\' + \'\\x1f\'; r8 = 0b1010 + 017 + 0x1F; r9 = sizeof(int) + sizeof c * 10; r10 = 500000UL / 1000;',
     'char c;'), [32767, 1, 16, 285, u(-3), u(-1), 65 + 10 + 31, 10 + 15 + 31, 12, 500]);
 });
@@ -31,7 +31,7 @@ test('#10325 comparisons at the ends of each type, signed and unsigned, with con
       want.push(bits(f));
     }
   }
-  for (let i = 0; i < cases.length; i += 6) assert.deepEqual(values(cases.slice(i, i + 6).join('\n'), 'int x;', { cycles: 1e6 }), want.slice(i, i + 6));
+  for (let i = 0; i < cases.length; i += 6) assert.deepEqual(values(cases.slice(i, i + 6).join('\n'), 'int x;', { cycles: 1e6, quiet: true }), want.slice(i, i + 6));
 });
 
 test('#10325 _Bool and __bit: a value made 0 or 1, or its low bit; ?:, the comma, && and || that stop early', () => {
@@ -42,7 +42,7 @@ bool b; __bit f; unsigned char n, one = 1;
 bool yes(int x) { return x; }
 __bit low(int x) { return x; }
 char zero(void) { return 0; }
-char count(void) { n++; return 0; }`), [1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 3, 5, 3, 1]);
+char count(void) { n++; return 0; }`, { quiet: true }), [1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 3, 5, 3, 1]);
 });
 
 test('#10325 the statements: if and else, while, do, for with its parts left out, break, continue, goto, nested blocks\' names', () => {
@@ -142,7 +142,6 @@ test('#10325 what is not supported is refused by its name, on its line, and what
     ['int v[3] = { [1] = 2 };', '3: v: values given by an index or a name ([2] = 5, .x = 5) are not supported yet'], ['int *p = (int *)x;', '3: a pointer made from a number that is not constant is not supported'],
   ];
   for (const [line, text] of cases) assert.deepEqual(inMain(line), [text], line);
-  assert.deepEqual(top('void __interrupt() isr(void) { }'), ['1: an interrupt function is not supported yet']);
   assert.deepEqual(top('int f(int a, ...);'), ['1: functions with a variable number of arguments are not supported']);
   assert.deepEqual(top('int (*f)(void);'), ['1: pointers to functions are not supported']);
   assert.deepEqual(top('struct s { int a : 3; };\n__eeprom char e;\nfloat f(void) { return 1; }'), ['1: bit-fields are not supported yet', '2: __eeprom is not supported', `3: float is not supported: ${milli}`]);
