@@ -85,6 +85,8 @@ const HIGHS = {
   PIC12F675: F675, PIC12F629: F675,
   // DS40039F, section 12.6, at 5 V (the same parameters) and table 1-1 (RA2 a Schmitt trigger, the others TTL); RA3 an input only
   PIC16F676: F676, PIC16F630: F676,
+  // DS41202F, section 15.5 and table 1-1: the PIC16F676's
+  PIC16F684: F676,
   // the ESP32-C3's datasheet 2.5 and the ESP32-S3's 2.2, tables 5-4, the modules' of the DevKits too
   'ESP32-C3': ESP32_C3_S3, 'ESP32-C3-MINI-1': ESP32_C3_S3, 'ESP32-S3': ESP32_C3_S3, 'ESP32-S3-WROOM-1': ESP32_C3_S3,
   // ESP8266EX datasheet 7.1, table 5-1 (VIH: 0.75 VIO; VOH: 0.8 VIO; at 3.3 V), its GPIOs' (its board's A0 an analog input alone)

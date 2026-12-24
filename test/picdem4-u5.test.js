@@ -27,7 +27,7 @@ const { t: pt, lateDictionaries } = await import('../web/js/i18n.js');
 await lateDictionaries;
 const { picdem4Art } = await import('../web/js/emulator-picdem4.js');
 
-const MS = 1e9, PIC12 = ['PIC12F675', 'PIC12F629'], PIC14 = ['PIC16F676', 'PIC16F630'], U5 = [...PIC12, ...PIC14];
+const MS = 1e9, PIC12 = ['PIC12F675', 'PIC12F629'], PIC14 = ['PIC16F676', 'PIC16F630', 'PIC16F684'], U5 = [...PIC12, ...PIC14];
 const node = (mcu, more = {}) => ({ id: 'p4', kind: 'mcu', board: 'picdem4', mcu, lang: 'c', interfaces: [], ...more });
 const sysOf = (...n) => normalizeSystem({ name: 's', nodes: n, links: [] });
 
@@ -47,15 +47,15 @@ test('#10068 the parts a chip in U5 reaches (figure A-7), each on its pin; the 1
 });
 
 test('#10068 its engine on the board meets the contract: its pins, its analog ones\' voltages, its three potentiometers; its notes in Portuguese', () => {
-  const analog = { PIC12F675: ['~GP0', '~GP1', '~GP2', '~GP4'], PIC12F629: ['~GP0', '~GP1'], PIC16F676: ['~RA0', '~RA1', '~RA2', '~RA4', '~RC0', '~RC1', '~RC2', '~RC3'], PIC16F630: ['~RA0', '~RA1'] };
+  const analog = { PIC12F675: ['~GP0', '~GP1', '~GP2', '~GP4'], PIC12F629: ['~GP0', '~GP1'], PIC16F676: ['~RA0', '~RA1', '~RA2', '~RA4', '~RC0', '~RC1', '~RC2', '~RC3'], PIC16F684: ['~RA0', '~RA1', '~RA2', '~RA4', '~RC0', '~RC1', '~RC2', '~RC3'], PIC16F630: ['~RA0', '~RA1'] };
   for (const c of U5) {
     const e = pic16Contract({ firmware: { name: 'a.hex', data: ':00000001FF\n' }, board: 'picdem4', chip: c });
     assert.deepEqual(contractProblems(e), []);
     assert.deepEqual(e.ports.map((p) => p.name), [...nodeMcuBoard(node(c)).pins, ...analog[c], '~R33', '~R34', '~R15']);
-    assert.deepEqual([[...adcPins(node(c))].map((p) => `~${p}`), memorySizes(node(c)).flash.size, memorySizes(node(c)).ram.size], [analog[c], 1024, 64]);
+    assert.deepEqual([[...adcPins(node(c))].map((p) => `~${p}`), memorySizes(node(c)).flash.size, memorySizes(node(c)).ram.size], [analog[c], ...(c === 'PIC16F684' ? [2048, 128] : [1024, 64])]);
     const notes = systemFidelity(sysOf(node(c))).p4;
     assert.ok(notes[0].text.startsWith(`the ${c} instruction by instruction`));
-    assert.equal(/A\/D converter/.test(notes.map((x) => x.text).join()), /F67[56]$/.test(c));
+    assert.equal(/A\/D converter/.test(notes.map((x) => x.text).join()), /F6(7[56]|84)$/.test(c));
     for (const x of notes) assert.notEqual(pt(x.text), x.text, x.text);
   }
 });
@@ -100,7 +100,7 @@ test('#10068 a 14-pin one\'s C built and run on the board: S3 read on RC0 lights
   const text = `#include <xc.h>\n#pragma config FOSC = INTRCIO, WDTE = OFF, MCLRE = OFF
 void main(void) { CMCON = 7; TRISC = 0x0F; TRISA = 0x3F; #ANSEL# for (;;) PORTC = RC0 ? 0x10 : 0x20; }\n`;
   for (const mcu of PIC14) {
-    const n = node(mcu, { firmware: 'p4/build/p4.hex' }), r = await buildPic16Node(n, nodePic16(n, ['p4/main.c']), async () => text.replace('#ANSEL#', mcu === 'PIC16F676' ? 'ANSEL = 0;' : ''));
+    const n = node(mcu, { firmware: 'p4/build/p4.hex' }), r = await buildPic16Node(n, nodePic16(n, ['p4/main.c']), async () => text.replace('#ANSEL#', mcu === 'PIC16F630' ? '' : 'ANSEL = 0;').replace(/CMCON|INTRCIO/g, (w) => (mcu === 'PIC16F684' ? { CMCON: 'CMCON0', INTRCIO: 'INTOSCIO' }[w] : w)));
     assert.deepEqual([r.ok, r.errors, r.warnings], [true, 0, 0], r.lines.join('\n'));
     const sys = sysOf(n), inputs = { plan: systemPlan(sys, {}), netlists: {}, firmware: { p4: { name: n.firmware, data: r.hex } } };
     const boards = emulationBoards(sys, inputs), { sim } = systemFromInputs(sys, withBoards(inputs, boards)), [b] = boards;
@@ -111,6 +111,25 @@ void main(void) { CMCON = 7; TRISC = 0x0F; TRISA = 0x3F; #ANSEL# for (;;) PORTC 
     setBoardInput(sim, b, 'S3', 1);
     assert.deepEqual([lit(2), sim.log], [['D10'], []], mcu);
   }
+});
+
+test('#10068 the PIC16F684\'s PWM on D10: its duty, 3 parts in 4; the PWM on two outputs said, in Portuguese too', async () => {
+  const n = node('PIC16F684', { firmware: 'p4/build/p4.hex' }), of = (ccp) => `#include <xc.h>\n#pragma config FOSC = INTOSCIO, WDTE = OFF, MCLRE = OFF
+void main(void) { CMCON0 = 7; ANSEL = 0; TRISC = 0x0F; PR2 = 99; CCPR1L = 75; CCP1CON = ${ccp}; T2CON = 0x04; for (;;) ; }\n`;
+  const run = async (ccp) => {
+    const r = await buildPic16Node(n, nodePic16(n, ['p4/main.c']), async () => of(ccp)), sys = sysOf(n), inputs = { plan: systemPlan(sys, {}), netlists: {}, firmware: { p4: { name: n.firmware, data: r.hex } } };
+    assert.deepEqual([r.ok, r.warnings], [true, 0], r.lines.join('\n'));
+    const boards = emulationBoards(sys, inputs), { sim } = systemFromInputs(sys, withBoards(inputs, boards));
+    watchBoards(sim, boards);
+    sim.run(3 * MS);
+    return [boardStates(sim, boards, 2 * MS, 3 * MS).p4.leds.D10, sim.log];
+  };
+  const [duty, log] = await run('0x0C');
+  assert.ok(Math.abs(duty - 0.75) < 0.02, `${duty}`);
+  assert.deepEqual(log, []);
+  const [off, [said]] = await run('0x8C');
+  assert.equal(off, 0);
+  assert.match(said.text ?? said.message ?? said, /CCP1's PWM on more than one output \(P1M 10\) is not emulated: its pins stay ports/);
 });
 
 test('#10068 the column J15: a hole its pins are on is that pin, another wired is warned of; its pins checked; no UART', () => {
