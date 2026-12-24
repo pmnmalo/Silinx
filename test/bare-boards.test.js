@@ -1,0 +1,59 @@
+// What the examples show on a board with nothing wired to it, on every FPGA board New Project offers them on (#9752, #9753,
+// #8770): recorded here, so that a new board or example, or a pin or a level changed, says what a student with the bare board
+// will see. A test that fails here is not mended by its new record alone: is what the board shows now what is meant?
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { bareBoards, onBareBoard } from './bare-boards-lib.mjs';
+import { EXAMPLES } from './examples-lib.mjs';
+
+// a letter an example, in this order: C complete on the board itself, P part of it (an LED, the display, a VGA monitor or the
+// serial port), N nothing without parts of the user's
+const ORDER = ['gates', 'traffic', 'blinky', 'pong', 'stopwatch', 'clock', 'vga', 'isqrt', 'uart', 'micro80', 'lock', 'selftest'];
+const SEES = {
+  's3e-starter': 'CPPPPPPPPPPP', basys2: 'CCCCCCCCPCCC', nexys2: 'CCCCCCCCCCCC', nexys3: 'CCCCCCCCCCCC',
+  atlys: 'CPPPPPNPPPPP', 'mimas-v2': 'CPPPPPCPPPPP', 'edge-spartan6': 'CCCCCCCCCCCC', 'cmod-s6': 'PPPPPPNPPPPP',
+  's3a-starter': 'CPPPPPCPPPPP', 's3-starter': 'CCCCCCPCCCCC', 'papilio-one': 'NNNNNNNNPNNN',
+  'elbert-v2': 'CPPPPPCPPPPP', basys3: 'CCCCCCCCCCCC', 'nexys-a7': 'CCCCCCCCCCCC', 'arty-a7': 'CPPPPPNPPPPP',
+  'cmod-a7': 'PPPPPPNPPPPP', 'arty-s7': 'PPPPPPNPPPPP', 'zybo-z7': 'CPPPPPNPPPPP', 'arty-z7': 'PPPPPPNPPPPP',
+  'pynq-z1': 'PPPPPPNPPPPP', 'pynq-z2': 'PPPPPPNPPPPP',
+  boolean: 'CCCCCCNCCCCC', urbana: 'CCCCCCNCCCCC', icebreaker: 'PPPPPPNPPPPP', 'icebreaker-vga': 'PPPPPPNPPPPP',
+  icestick: 'PPPPPPNPPPPP', 'icestick-vga': 'PPPPPPNPPPPP', upduino: 'NNNNNNNNPNNN', ulx3s: 'CPPPPPNPPPPP',
+  'ulx3s-vga': 'CPPPPPNPPPPP', orangecrab: 'NNNNNNNNNNNN', 'orangecrab-vga': 'PPPPPPNPPPPP',
+  'colorlight-i5': 'NPPPPPNPPPPP', 'step-mxo2': 'NPPPPPNPPPPP', 'step-mxo2-vga': 'NPPPPPNPPPPP',
+  'machxo3-sk': 'NPPPPPNPPPPP', 'machxo3-sk-vga': 'NPPPPPNPPPPP', 'crosslink-nx-evn': 'NPPPPPNPPPPP',
+  'crosslink-nx-evn-vga': 'NPPPPPNPPPPP', 'certus-nx-versa': 'NPPPPPNPPPPP',
+  'certus-nx-versa-vga': 'NPPPPPNPPPPP', tangnano9k: 'NNNNNNNNPNNN', 'tangnano9k-vga': 'NNNNNNNNPNNN',
+  tangnano20k: 'NPPPPPNPPPPP', tangprimer20k: 'NPPPPPNPPPPP', 'tangprimer20k-vga': 'NPPPPPNPPPPP',
+  tangprimer25k: 'NNNNNNNNPNNN', 'tangprimer25k-vga': 'NNNNNNNNPNNN', tangnano4k: 'NNNNNNNNNNNN',
+  'tangnano4k-vga': 'NNNNNNNNNNNN', tangnano1k: 'NNNNNNNNNNNN', 'tangnano1k-vga': 'NNNNNNNNNNNN',
+  'gatemate-evb': 'NPPPPPNPPPPP', 'gatemate-evb-vga': 'NPPPPPNPPPPP', 'de10-lite': 'CPPPPPPPPPPP',
+  'de0-cv': 'CPPPPPCPPPPP', 'de1-soc': 'CPPPPPCPPPPP', 'de10-nano': 'CPPPPPNPPPPP', 'de0-nano': 'CPPPPPNPPPPP',
+  'de2-115': 'CPPPPPCPPPPP',
+};
+// known faults, each with its issue: none (gates' on parts active low corrected by its inverters, #9753)
+const FAULTS = {};
+const BOARDS = bareBoards();
+
+test('what each example shows on each FPGA board with nothing wired to it: as recorded; a new board or example says it here', () => {
+  assert.deepEqual(EXAMPLES, ORDER.map(n => `${n}-fpga`));
+  assert.deepEqual(Object.fromEntries(Object.entries(BOARDS).map(([id, b]) => [id, b.sees])), SEES);
+});
+
+test('no example gives a pin twice, puts a port on another kind\'s part or reads or lights a part of the board at the wrong level, but the known ones', () => {
+  assert.deepEqual(Object.fromEntries(Object.entries(BOARDS).filter(([, b]) => Object.keys(b.faults).length).map(([id, b]) => [id, b.faults])), FAULTS);
+});
+
+test('the rules themselves: a board of its own parts, one of a header\'s, one part active low for a top without its level generic', () => {
+  const ports = [{ name: 'sw', dir: 'in', width: 1, msb: null, lsb: null }, { name: 'led', dir: 'out', width: 1, msb: null, lsb: null }];
+  const board = (sw = {}, led = {}) => ({ id: 'kit', name: 'Kit', resources: [{ name: 'sw', label: 'Switch', pins: ['A1'], dir: 'in', group: 'Switches', ...sw }, { name: 'led', label: 'LED', pins: ['A2'], dir: 'out', group: 'LEDs', ...led }] });
+  const top = (...generics) => ({ name: 'x', ports, generics }), low = { extra: { activeLow: true } };
+  assert.deepEqual(onBareBoard(board(), top()), { sees: 'C', faults: [] });
+  assert.deepEqual(onBareBoard(board({ label: 'Switch on J1 (a breadboard)' }), top()), { sees: 'P', faults: [] });
+  assert.deepEqual(onBareBoard(board({}, { label: 'LED on J1 (a breadboard)' }), top()), { sees: 'N', faults: [] });
+  assert.deepEqual(onBareBoard(board(low), top()), { sees: 'P', faults: ['sw at the wrong level'] });
+  assert.deepEqual(onBareBoard(board(low), top('SW_LOW')), { sees: 'C', faults: [] });
+  // (a header's part too: what the user is told to wire)
+  assert.deepEqual(onBareBoard(board({ label: 'Switch on J1 (a breadboard)', ...low }), top()), { sees: 'P', faults: ['sw at the wrong level'] });
+  assert.deepEqual(onBareBoard(board({ label: 'Switch on J1 (a breadboard)', ...low }), top('SW_LOW')), { sees: 'P', faults: [] });
+  assert.ok(onBareBoard(board({ pins: ['A2'] }), top()).faults.includes('led and sw both on A2'));
+});
