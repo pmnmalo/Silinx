@@ -6,11 +6,14 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, writeWs } from './harness.js';
+import { fpgaBuildSources } from '../../core/bench-plan.js';
+import { projectSystemOf, takeBuildRecord, writeBuildRecord } from '../../server/bench-plan.js';
 import { runRowItem } from './row-menu.js';
 import { BENCH_DOC, onBench } from './try-device.js';
 
 let env;
-before(async () => { env = await setupUi(); });
+// (its server's workspace this process's too: the build's record below written by the server's own functions)
+before(async () => { env = await setupUi(); Object.assign(process.env, { SILINX_WORKSPACE: env.server.workspace, SILINX_CONFIG_DIR: env.server.configDir }); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
@@ -26,6 +29,15 @@ begin
 end Structure;
 `;
 const ERR = 'ERROR: Try it: fpga: fpga\'s post-synthesis model: build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd:8: module/entity \'silinx_no_such_cell\' not found (instance \'led_0_obuf\')';
+
+// the FPGA's build in the project `name` as its flow leaves it, its post-synthesis model NETLIST: its reports, the model, the
+// record of what it was made from (without it the model is out of date: made again, a clean one, nothing to ask, #9827)
+async function built(name) {
+  await writeWs(env, name, 'build/nodes/fpga/build/reports.json', JSON.stringify({ simModels: { postsynth: { path: 'build/netgen/synthesis/uart_synthesis.vhd' } } }));
+  await writeWs(env, name, 'build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd', NETLIST);
+  const { files, model } = await projectSystemOf(name), node = model.nodes.find((n) => n.id === 'fpga');
+  await writeBuildRecord(name, node, await takeBuildRecord(name, node, fpgaBuildSources(files, node, [])));
+}
 
 // the FPGA's model chosen in the Try it Properties (the bench row's menu, #5581): its Post-Synthesis model
 async function postSynthesis(page, project) {
@@ -45,8 +57,7 @@ async function tryModel(page) {
 
 uiTest('#8135 Try it on a bench FPGA\'s model with a cell that has no model: its errors, "Run anyway?"; No: nothing opens; Yes: it runs', E, async (page) => {
   await makeProject(env, { name: 'TryAnyway', template: 'uart-avr' });
-  await writeWs(env, 'TryAnyway', 'build/nodes/fpga/build/reports.json', JSON.stringify({ simModels: { postsynth: { path: 'build/netgen/synthesis/uart_synthesis.vhd' } } }));
-  await writeWs(env, 'TryAnyway', 'build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd', NETLIST);
+  await built('TryAnyway');
   await page.openProject('TryAnyway');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length >= 3, [], { what: 'the nodes' });
   await postSynthesis(page, 'TryAnyway');
@@ -64,6 +75,7 @@ uiTest('#8135 Try it on a bench FPGA\'s model with a cell that has no model: its
   await page.waitConsole(/^Try it: fpga: not run \(fpga's post-synthesis model has errors\)\.$/m);
   assert.equal(await page.eval((d) => !!window.SilinxApp.findDoc('sysemu:bench.circ.json') || !!window.SilinxApp.findDoc(d)?.circuitEditor?.sim(), BENCH_DOC), false, 'nothing runs');
   const ls = await lines(page);
+  assert.deepEqual(ls.filter((l) => /out of date|not made yet/.test(l)), [], 'the model written here, not one made again');
   assert.equal(ls.filter((l) => l === ERR).length, 1, `its error said once: ${ls.filter((l) => /silinx_no/.test(l)).join(' / ')}`);
   await ask('Yes');
   await page.waitConsole(/^Try it: fpga on its board, its Post-Synthesis model$/m);
@@ -73,8 +85,7 @@ uiTest('#8135 Try it on a bench FPGA\'s model with a cell that has no model: its
 
 uiTest('#8135 Try it\'s "Run anyway?" in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TryAnywayPt', template: 'uart-avr' });
-  await writeWs(env, 'TryAnywayPt', 'build/nodes/fpga/build/reports.json', JSON.stringify({ simModels: { postsynth: { path: 'build/netgen/synthesis/uart_synthesis.vhd' } } }));
-  await writeWs(env, 'TryAnywayPt', 'build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd', NETLIST);
+  await built('TryAnywayPt');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.openProject('TryAnywayPt');
