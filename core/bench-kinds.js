@@ -35,6 +35,7 @@ import { AvrNode, AVR_FIDELITY, AVR2560_FIDELITY, AVR32U4_FIDELITY, avrFidelity,
 import { pic24Contract, PIC24_FIDELITY } from './bench-sim-pic24.js';
 import { pic16Contract, PIC16_BOARD_FIDELITY } from './bench-sim-pic16.js';
 import { stm32Contract, STM32_FIDELITY } from './bench-sim-stm32.js';
+import { unoR4Contract, UNO_R4_FIDELITY } from './bench-sim-ra4m1.js';
 import { msp430Contract, MSP430_FIDELITY } from './bench-sim-msp430.js';
 import { rp2040Contract, replOf, loadRp2040, RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY } from './bench-sim-rp2040.js';
 import { rp2040CContract, RP2040_C_FIDELITY } from './bench-sim-rp2040-c.js';
@@ -144,6 +145,13 @@ export const NODE_KIND_LIST = [
       const b = mcuBoard(n.board);
       return { node: stm32Contract({ part: b.chip, hse: b.hse, firmware: program(n, ctx), circuit: wiredPins(n.id, ctx) }), terminal: null };
     },
+    pull: (node, pin) => !!node.engine?.pulled?.(pin),
+  },
+  {
+    // (silinx-cortexm's RA4M1 behind the contract, #10124: an Arduino Uno R4's, its inputs replayed)
+    id: 'mcu:ra4m1', kind: 'mcu', arch: 'ra4m1', saves: 'replay',
+    fidelity: [{ notes: UNO_R4_FIDELITY }],
+    create: (n, ctx) => ({ node: unoR4Contract({ firmware: program(n, ctx), circuit: wiredPins(n.id, ctx) }), terminal: null }),
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {

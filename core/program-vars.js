@@ -18,7 +18,7 @@ import { nodePic24Assembly } from './pic24-asm-program.js';
 import { isPic24, nodeProgram } from './xc16-compile.js';
 import { pic24CDebug } from './pic24-c-debug.js';
 import { mcuBoard } from './bench-doc.js';
-import { isStm32, nodeStm32, isMsp430, nodeMsp430, isEsp32c3C, nodeEsp32c3, isRp2040C, nodeRp2040 } from './bench-plan.js';
+import { isRa4m1, isStm32, nodeArm, isMsp430, nodeMsp430, isEsp32c3C, nodeEsp32c3, isRp2040C, nodeRp2040 } from './bench-plan.js';
 import { stm32HexDebug } from './stm32-debug.js';
 import { msp430HexDebug } from './msp430-debug.js';
 
@@ -47,10 +47,10 @@ export async function programDebug(node, files, read, hex) {
   if (mcuBoard(node.board).build === 'pic16') return null;   // (a PIC16's C lines and variables: not shown yet, #10325)
   let r, file;
   try {
-    // (an STM32's C, #7068, a Raspberry Pi Pico's, #9231, an ESP32-C3's, #9232: its Build's ELF, the .hex's)
+    // (an STM32's C, #7068, an Arduino Uno R4's, #10124, a Raspberry Pi Pico's, #9231, an ESP32-C3's, #9232: its Build's ELF, the .hex's)
     const c3 = isEsp32c3C(node);
-    if (isStm32(node) || isRp2040C(node) || c3) {
-      const prog = (c3 ? nodeEsp32c3 : isStm32(node) ? nodeStm32 : nodeRp2040)(node, files);
+    if (isStm32(node) || isRa4m1(node) || isRp2040C(node) || c3) {
+      const prog = (c3 ? nodeEsp32c3 : isStm32(node) || isRa4m1(node) ? nodeArm : nodeRp2040)(node, files);
       if (prog.error || prog.hex !== node.firmware) return null;
       const d = await stm32HexDebug(node, files, read, hex, c3 ? ESP32C3_ELF : undefined);
       return d && { ...d, vars: d.data.filter(v => v.size <= VAR_MAX) };

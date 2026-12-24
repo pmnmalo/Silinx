@@ -195,4 +195,6 @@ const CPUS = {
   avr: { spec: AVR, program: avrProgram, call: callAvr }, pic24: { spec: PIC24, program: pic24Program, call: callPic24 },
   msp430: { spec: MSP430, program: async (...a) => (await import('./try-asm-msp430.js')).msp430Program(...a), call: async (...a) => (await import('./try-asm-msp430.js')).callMsp430(...a) },
   stm32: { spec: STM32, program: async (...a) => (await import('./try-asm-stm32.js')).stm32AsmProgram(...a), call: async (...a) => (await import('./try-asm-stm32.js')).callStm32(...a) },
+  // (an Arduino Uno R4's, #10124: a Cortex-M4 too, its program by clang, its SRAM at the same place)
+  ra4m1: { spec: STM32, program: async (...a) => (await import('./try-asm-stm32.js')).stm32AsmProgram(...a), call: async (...a) => (await import('./try-asm-stm32.js')).callStm32(...a) },
 };

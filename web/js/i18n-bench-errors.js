@@ -162,6 +162,10 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its board (\S+) is not a PIC16 board$/, '$1: a sua placa $2 não é uma placa PIC16'],
   [/^([A-Za-z]\w*): its board (\S+) is not an STM32 board$/, '$1: a sua placa $2 não é uma placa STM32'],
   [/^([A-Za-z]\w*): no C in its folder (\S+) \(its main\.c: write one\)$/, '$1: nenhum C na sua pasta $2 (o seu main.c: escreva um)'],
+  // (an Arduino Uno R4's, #10124; a board Silinx does not program yet, core/bench-program.js programRefusal)
+  [/^([A-Za-z]\w*): its board (\S+) is not an Arduino Uno R4$/, '$1: a sua placa $2 não é um Arduino Uno R4'],
+  [/^Silinx does not program its board yet \(its firmware is (\S+)\)$/, 'O Silinx ainda não programa a sua placa (o seu firmware é $1)'],
+  [/^([A-Za-z]\w*): Silinx does not program its board yet \(its firmware is (\S+)\)$/, '$1: o Silinx ainda não programa a sua placa (o seu firmware é $2)'],
   // (an MSP430 LaunchPad's, #6648)
   [/^([A-Za-z]\w*): its board (\S+) is not an MSP430 LaunchPad$/, '$1: a sua placa $2 não é uma LaunchPad MSP430'],
   [/^([A-Za-z]\w*): no C or assembly in its folder (\S+) \(its main\.c: write one\)$/, '$1: nenhum C nem assembly na sua pasta $2 (o seu main.c: escreva um)'],

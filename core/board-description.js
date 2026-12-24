@@ -87,6 +87,9 @@ const HIGHS = {
   PIC16F676: F676, PIC16F630: F676,
   // DS41202F, section 15.5 and table 1-1: the PIC16F676's
   PIC16F684: F676,
+  // R01DS0355EJ0110 (Rev.1.10), tables 2.4 (VIH: 0.8 VCC, 0.8 AVCC0 on P000 to P015) and 2.7 (VOH: VCC - 0.8 V at 2 mA, VCC from 4 V to
+  // 5.5 V), at an Uno R4's 5 V (#10124)
+  RA4M1: { at: 5, '': { vih: 4, voh: 4.2 } },
   // the ESP32-C3's datasheet 2.5 and the ESP32-S3's 2.2, tables 5-4, the modules' of the DevKits too
   'ESP32-C3': ESP32_C3_S3, 'ESP32-C3-MINI-1': ESP32_C3_S3, 'ESP32-S3': ESP32_C3_S3, 'ESP32-S3-WROOM-1': ESP32_C3_S3,
   // ESP8266EX datasheet 7.1, table 5-1 (VIH: 0.75 VIO; VOH: 0.8 VIO; at 3.3 V), its GPIOs' (its board's A0 an analog input alone)

@@ -21,7 +21,7 @@ export const WORKFLOW = '.github/workflows/silinx-grade.yml';
 
 // what a program's grading downloads once and keeps under ~/.silinx (server/grade-tools.js), by its board's kind: its
 // C compiler, a Pico's firmware (an ESP32's and a micro:bit's MicroPython come with Silinx)
-const COMPILER = { avr: 'avr-gcc', pic24: 'xc16', stm32: 'clang-arm', msp430: 'msp430-gcc', rp2040: 'clang-arm', esp32c3: 'clang-riscv' };
+const COMPILER = { avr: 'avr-gcc', pic24: 'xc16', stm32: 'clang-arm', ra4m1: 'clang-arm', msp430: 'msp430-gcc', rp2040: 'clang-arm', esp32c3: 'clang-riscv' };
 const FIRMWARE = ['rp2040', 'rp2350'];
 /** The folders of ~/.silinx the grading of the exercise `ex` keeps ([]: none, nothing downloaded). */
 export function keptFolders(ex) {

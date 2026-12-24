@@ -24,38 +24,38 @@ export const STM32_FIDELITY = [
   { kind: 'omits', text: 'SPI1\'s and I2C1\'s slave modes, their CRC and PEC, SMBus, the other SPIs and I²Cs, DMA, the RTC, the watchdogs, the low-power modes\' clocks: each said (the peripherals\' registers read 0)' },
 ];
 
-/** A firmware { name, data } as a program's image: an .elf or .bin (bytes), a .hex (text); an Error when it is none. */
-export function stm32Image(firmware) {
+/** A firmware { name, data } as a program's image: an .elf or .bin (bytes, a .bin's at `base`), a .hex (text); an Error when it is none. */
+export function stm32Image(firmware, base = FLASH_BASE) {
   const name = String(firmware?.name ?? ''), data = firmware?.data;
   if (/\.elf$/i.test(name)) return readElf(data instanceof Uint8Array ? data : new Uint8Array(data ?? []));
   if (/\.hex$/i.test(name)) return readHex(String(data ?? ''));
-  if (/\.bin$/i.test(name)) return readBinary(data instanceof Uint8Array ? data : new Uint8Array(data ?? []), FLASH_BASE);
+  if (/\.bin$/i.test(name)) return readBinary(data instanceof Uint8Array ? data : new Uint8Array(data ?? []), base);
   throw new Error(`${name || 'no firmware'} is not an .elf, a .hex or a .bin`);
 }
 
 // its registers in the waves, R0..R14 (R13 its SP, R14 its LR)
 const REG_NAMES = [...Array.from({ length: 13 }, (_, i) => `R${i}`), 'SP', 'LR'];
 
-/** The STM32 as an engine with the contract's run of its own (wrapped by stm32Contract). A firmware not read: the node
- *  finished at once, its message logged. */
-export class Stm32Board {
-  constructor({ part = 'stm32f401re', hse = null, firmware, circuit = [] } = {}) {
-    if (!PARTS[part]) throw new Error(`no STM32 part '${part}'`);
+/** A silinx-cortexm part as an engine with the contract's run of its own (an STM32's; an Uno R4's, core/bench-sim-ra4m1.js).
+ *  make(image): its node (soc-node.js's); analog: its pins an ADC reads; sram: its bytes; base: a .bin's address. A firmware
+ *  not read: the node finished at once, its message logged. */
+export class ArmBoard {
+  constructor({ make, analog = [], sram, base = FLASH_BASE, firmware }) {
     this.finished = null;
     this.log = [];
     let image;
     try {
-      image = stm32Image(firmware);
+      image = stm32Image(firmware, base);
     } catch (e) {
       this.finished = 'error';
       this.log.push({ kind: 'error', time: 0, text: `its firmware ${firmware?.name ?? ''}: ${e.message}` });
       image = { segments: [] };
     }
-    this.node = new Stm32Node({ part, hse, image, circuit });
+    this.node = make(image);
     // (its ADC's pins' voltages too, #9268: a circuit's, core/bench-analog.js; none given, their levels', 0 V or 3.3 V)
-    this.inputs = [...this.node.pins, ...STM32_ADC_PINS.filter(p => this.node.pins.includes(p)).map(analogPin)];
+    this.inputs = [...this.node.pins, ...analog.filter(p => this.node.pins.includes(p)).map(analogPin)];
     this.outputs = [...this.node.pins];
-    this.sram = PARTS[part].sram;
+    this.sram = sram;
     // (its program's variables, its globals of up to 4 bytes in its ELF, #7068: core/stm32-debug.js; its registers' changes;
     // its debugger: its breakpoints, its steps, its call stack; its program then run instruction by instruction, runProgram)
     this.vars = firmware?.vars ?? [];
@@ -172,6 +172,14 @@ export class Stm32Board {
   messages() {
     const own = this.log.splice(0);
     return [...own, ...this.node.messages()];
+  }
+}
+
+/** The STM32's (wrapped by stm32Contract). */
+export class Stm32Board extends ArmBoard {
+  constructor({ part = 'stm32f401re', hse = null, firmware, circuit = [] } = {}) {
+    if (!PARTS[part]) throw new Error(`no STM32 part '${part}'`);
+    super({ make: image => new Stm32Node({ part, hse, image, circuit }), analog: STM32_ADC_PINS, sram: PARTS[part].sram, firmware });
   }
 }
 

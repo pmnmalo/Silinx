@@ -8,7 +8,7 @@
 import { assembleNode, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
 import { isPic24, nodeProgram } from './xc16-compile.js';
-import { buildRecordPath, isEsp32c3C, isGivenFirmware, isMsp430, isPic16, isRp2040C, isStm32, nodeEsp32c3, nodeMsp430, nodePic16, nodeRp2040, nodeStm32 } from './bench-plan.js';
+import { buildRecordPath, isEsp32c3C, isGivenFirmware, isMsp430, isPic16, isRa4m1, isRp2040C, isStm32, nodeEsp32c3, nodeMsp430, nodePic16, nodeRa4m1, nodeRp2040, nodeStm32 } from './bench-plan.js';
 import { builtFirmwarePath } from './bench-layout.js';
 import { isPythonNode } from './python-build.js';
 import { firmwareMemory, withMemory } from './mcu-memory.js';
@@ -21,6 +21,7 @@ export function nodeProgramOf(node, files) {
   if (isEsp32c3C(node)) return of('esp32c3', nodeEsp32c3(node, files));
   if (isPythonNode(node)) return { kind: 'python', prog: { files } };
   if (isStm32(node)) return of('stm32', nodeStm32(node, files));
+  if (isRa4m1(node)) return of('ra4m1', nodeRa4m1(node, files));
   if (isMsp430(node)) return of('msp430', nodeMsp430(node, files));
   if (isPic16(node)) return of('pic16', nodePic16(node, files));
   if (isPic24(node)) {
@@ -97,5 +98,6 @@ export async function compileProgram(kind, prog, ctx) {
   if (kind === 'esp32c3') return (await import('./esp32c3-device-build.js')).buildEsp32c3Node(node, all, own.read, await tools.clangRiscv(log, signal));
   const run = await tools.clang(log, signal);
   if (kind === 'rp2040') return (await import('./rp2040-device-build.js')).buildRp2040Node(node, all, own.read, run);
+  if (kind === 'ra4m1') return (await import('./ra4m1-device-build.js')).buildRa4m1Node(node, all, own.read, run);
   return (await import('./stm32-device-build.js')).buildStm32Node(node, all, own.read, run);
 }

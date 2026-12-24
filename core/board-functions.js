@@ -13,9 +13,11 @@
 // master); an I²C's scl, sda.
 import { mcuBoard } from './boards-mcu.js';
 import { adcPins } from './bench-analog.js';
+import { UNO_R4_MINIMA_PINS } from './bench-sim-ra4m1.js';
 import { spiPinOf, i2cPinOf } from './bench-sim-rp2040-buses.js';
 import { AVR_BOARDS, AVR_CHIPS } from './avr-chips.js';
 import { stm32Map } from '../packages/silinx-cortexm/src/stm32-maps.js';
+import { PSEL as RA4M1_PSEL } from '../packages/silinx-cortexm/src/ra4m1-maps.js';
 import { uartSignal } from '../packages/silinx-cortexm/src/rp2350-io.js';
 import { pwmSignal } from '../packages/silinx-cortexm/src/rp2350-pwm.js';
 import { spiSignal } from '../packages/silinx-cortexm/src/rp2350-spi.js';
@@ -118,6 +120,23 @@ const stm32 = (map) => (b, pin) => {
     : fn(/^US?ART/.test(per) ? 'uart' : per.slice(0, 3).toLowerCase(), per, STM32_ROLE[s] ?? s.toLowerCase())));
 };
 
+// an RA4M1's (an Arduino Uno R4's, #10124), on the port pin its board has at each header pin: its SCIs' TXD and RXD the
+// engine's own table's; the rest its data sheet's pin list (R01DS0355EJ0110, section 1.7), none of it run yet: its ADC14's
+// channels, its GPT's outputs, its RSPIs' signals and its IICs' (its AGTs' outputs, its SCIs' other modes and their flow
+// control: not said)
+const RA4M1_AN = { P000: 0, P001: 1, P002: 2, P014: 9, P100: 22, P101: 21, P102: 20, P103: 19 };
+const RA4M1_GPT = { P100: '5B', P101: '5A', P102: '2B', P103: '2A', P104: '1B', P105: '1A', P106: '0B', P107: '0A', P109: '1A', P110: '1B',
+  P111: '3A', P112: '3B', P301: '4B', P302: '4A', P303: '7B', P304: '7A' };
+const RA4M1_BUS = { P100: ['SPI0 miso', 'IIC1 scl'], P101: ['SPI0 mosi', 'IIC1 sda'], P102: ['SPI0 sck'], P103: ['SPI0 ss'], P104: ['SPI0 ss'], P105: ['SPI0 ss'],
+  P106: ['SPI0 ss'], P109: ['SPI1 mosi'], P110: ['SPI1 miso'], P111: ['SPI1 sck'], P112: ['SPI1 ss'], P301: ['SPI1 ss'], P302: ['SPI1 ss'] };
+const RA4M1_PINS = { 'uno-r4-minima': UNO_R4_MINIMA_PINS };
+const ra4m1 = (b, pin) => {
+  const p = RA4M1_PINS[b.id][pin];
+  return [...(p in RA4M1_AN ? [fn('adc', `AN${String(RA4M1_AN[p]).padStart(3, '0')}`, 'in', false)] : []), ...(RA4M1_GPT[p] ? [fn('pwm', `GTIOC${RA4M1_GPT[p]}`, 'out', false)] : []),
+    ...Object.values(RA4M1_PSEL[p] ?? {}).map(([sci, s]) => fn('uart', sci, s === 'TXD' ? 'tx' : 'rx')),
+    ...(RA4M1_BUS[p] ?? []).map((x) => { const [bus, role] = x.split(' '); return fn(bus.startsWith('SPI') ? 'spi' : 'i2c', bus, role, false); })];
+};
+
 // an MSP430's: its ports' selections (a timer's TAx.1 and TAx.2; TAx.0 its period's, no PWM); the A modules' TXD and RXD
 // their SPI's SIMO and SOMI too; the 4-pin SPI's STE not run. The G2553's P2.6 its TA0.1 with P2SEL alone (SLAS735J table 21)
 const MSP_SIGNAL = { TXD: [['uart', 'tx'], ['spi', 'mosi']], RXD: [['uart', 'rx'], ['spi', 'miso']], CLK: [['spi', 'sck']], STE: [['spi', 'ss']],
@@ -164,6 +183,7 @@ const CHIPS = {
   STM32F401RE: { source: 'STM32F401RE data sheet, alternate functions, and RM0368: silinx-cortexm\'s stm32-maps.js', of: stm32(F4), notRun: stm32Left(F4) },
   STM32F411CE: { source: 'STM32F411CE data sheet, alternate functions, and RM0383: silinx-cortexm\'s stm32-maps.js', of: stm32(F411), notRun: stm32Left(F411) },
   STM32F446RE: { source: 'STM32F446RE data sheet, alternate functions, and RM0390: silinx-cortexm\'s stm32-maps.js', of: stm32(F446), notRun: stm32Left(F446) },
+  RA4M1: { source: 'RA4M1 data sheet (R01DS0355EJ0110), section 1.7; its SCIs\' pins: silinx-cortexm\'s ra4m1-maps.js; the header\'s: core/bench-sim-ra4m1.js', of: ra4m1 },
   MSP430G2553: { source: 'MSP430G2553 data sheet (SLAS735J), pin functions: silinx-msp430\'s ports.js', of: msp430(G2553_FUNCTIONS) },
   MSP430FR2433: { source: 'MSP430FR2433 data sheet (SLASE59F), pin functions: silinx-msp430\'s ports.js', of: msp430(FR2433_FUNCTIONS) },
 };

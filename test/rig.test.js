@@ -85,6 +85,7 @@ test('#1830 the cases: a processor board\'s own examples, an FPGA board\'s every
   assert.deepEqual(examplesOf('nucleo-f401re').slice(0, 2), ['blinky-nucleo', 'traffic-nucleo']);
   assert.deepEqual([examplesOf('nano-33-ble')[0], examplesOf('nano-33-ble').length], ['blinky-nano33ble', 6]);
   assert.deepEqual([examplesOf('arduino-nano').length, examplesOf('pico2')[0], examplesOf('basys2')[0]], [6, 'blinky-pico', 'gates-fpga']);
+  assert.deepEqual([examplesOf('arduino-uno')[0], examplesOf('uno-r4-minima').length, examplesOf('uno-r4-minima')[0]], ['blinky-arduino', 6, 'blinky-unor4']);   // (#10124)
   const rig = readRig(rigOf({ boards: [UNO, { id: 'e', board: 'esp32-devkitc', serial: 'E' }] }));
   assert.equal(rigCases(rig).length, 12);
   assert.deepEqual(rigCases(rig, { boards: ['e'], examples: ['uart-esp32'] }), [{ example: 'uart-esp32', board: rig.boards[1] }]);

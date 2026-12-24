@@ -45,6 +45,7 @@ test('#7863 what each kind of device takes, said from the one table', () => {
     nrf52: 'it takes .py, .txt and .csv', pic16: 'it takes .c, .h and .hex',
     nrf52840: 'it takes .py, .txt and .csv',
     pic24: PIC24,
+    ra4m1: 'it takes .c, .h, .s, .S and .hex',   // (an Uno R4's, #10124)
     stm32: 'it takes .c, .h, .s, .S, .hex, state diagrams, ASM charts, Petri nets and truth tables',
     msp430: 'it takes .c, .h, .s, .S, .hex, state diagrams, ASM charts, Petri nets and truth tables',
   });

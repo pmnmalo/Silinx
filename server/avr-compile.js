@@ -262,8 +262,8 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const why = node !== '*' && firmwareRefusal(chosen[0]);
   if (why) throw new P.HttpError(400, why);
   const { isPic24 } = await import('../core/xc16-compile.js');
-  const { isStm32, isMsp430, isPic16, isRp2040C, isEsp32c3C } = await import('../core/bench-plan.js');
-  const stms = chosen.filter(isStm32), pics = chosen.filter(isPic24), avrs = chosen.filter(n => !isPic24(n) && !isStm32(n) && !isMsp430(n) && !isPic16(n) && !isRp2040C(n) && !isEsp32c3C(n) && !isMicrobitNode(n));
+  const { isStm32, isMsp430, isPic16, isRa4m1, isRp2040C, isEsp32c3C } = await import('../core/bench-plan.js');
+  const stms = chosen.filter(n => isStm32(n) || isRa4m1(n)), pics = chosen.filter(isPic24), avrs = chosen.filter(n => !isPic24(n) && !isStm32(n) && !isMsp430(n) && !isPic16(n) && !isRa4m1(n) && !isRp2040C(n) && !isEsp32c3C(n) && !isMicrobitNode(n));
   // (a Raspberry Pi Pico's C by clang-arm in WebAssembly, #9231: server/rp2040-device-build.js)
   const R = chosen.some(isRp2040C) ? await import('./rp2040-device-build.js') : null;
   // (an ESP32-C3's C by clang-riscv in WebAssembly, #9232: server/esp32c3-device-build.js)
@@ -273,9 +273,9 @@ export async function startFirmwareCompile(name, { node } = {}) {
   // (a PIC16's C by Silinx's own compiler, #10325: server/pic16-device-build.js)
   const K = chosen.some(isPic16) ? await import('./pic16-device-build.js') : null;
   // (an STM32's C by this computer's arm-none-eabi-gcc, #6647: server/stm32-device-build.js; with none, by clang-arm in
-  // WebAssembly, installed or downloaded by its first use, #7817)
+  // WebAssembly, installed or downloaded by its first use, #7817; an Arduino Uno R4's, #10124, by clang-arm alone)
   const S = stms.length ? await import('./stm32-device-build.js') : null;
-  const gcc = S && isTrusted(sys.pj) ? await S.stm32Gcc().catch(() => null) : null;   // (a trusted project's only, #7946)
+  const gcc = chosen.some(isStm32) && isTrusted(sys.pj) ? await S.stm32Gcc().catch(() => null) : null;   // (a trusted project's only, #7946)
   // (a sketch's compiler: Silinx's avr-gcc, or the arduino-cli config.json names, #5934; an assembly program Silinx's assembler, #5933)
   const tool = avrs.some(n => !nodeAssembly(n, sys.files)) ? await sketchCompiler() : null;
   const X = pics.length ? await import('./xc16-compile.js') : null;
@@ -294,7 +294,7 @@ export async function startFirmwareCompile(name, { node } = {}) {
     const failed = [], made = [];
     every.forEach((n, i) => { if (given[i]) j.log(`${n.id}: ${given[i]}, made outside Silinx, is left as it is`); });
     for (const n of chosen) {
-      try { made.push(isMicrobitNode(n) ? await pythonOne(j, name, sys, n) : await ownBuild(name, sys, n, x => isMsp430(x) ? M.compileMsp430Node(j, name, sys, x) : isPic16(x) ? K.compilePic16Node(j, name, sys, x) : isRp2040C(x) ? R.compileRp2040Node(j, name, sys, x) : isEsp32c3C(x) ? E.compileEsp32c3Node(j, name, sys, x) : isStm32(x) ? (gcc ? S.compileStm32Node(j, name, sys, x, gcc) : S.compileStm32NodeClang(j, name, sys, x)) : isPic24(x) ? X.compilePic24(j, name, sys, x, xc16) : compileOne(j, name, sys, x, tool?.kind === 'arduino-cli' ? tool.path : null))); }
+      try { made.push(isMicrobitNode(n) ? await pythonOne(j, name, sys, n) : await ownBuild(name, sys, n, x => isMsp430(x) ? M.compileMsp430Node(j, name, sys, x) : isPic16(x) ? K.compilePic16Node(j, name, sys, x) : isRp2040C(x) ? R.compileRp2040Node(j, name, sys, x) : isEsp32c3C(x) ? E.compileEsp32c3Node(j, name, sys, x) : isStm32(x) || isRa4m1(n) ? (gcc && isStm32(n) ? S.compileStm32Node(j, name, sys, x, gcc) : S.compileStm32NodeClang(j, name, sys, x)) : isPic24(x) ? X.compilePic24(j, name, sys, x, xc16) : compileOne(j, name, sys, x, tool?.kind === 'arduino-cli' ? tool.path : null))); }
       catch (e) { if (e?.name === 'JobCancelled') throw e; failed.push(n.id); j.log(`ERROR: ${n.id}: ${e.message}`); }
     }
     await setMadeFirmwares(j, name, sys, made);

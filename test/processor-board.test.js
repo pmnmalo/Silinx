@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, isMultiDevice, AVR_BLINK_HEX, PROCESSOR_BOARDS } from '../core/processor-board.js';
 import { ON_BENCH, oneDevice, systemOnBench } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
-import { readBenchModel, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
+import { mcuBoard, readBenchModel, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { migrateToBench } from '../core/bench-migrate.js';
 import { projectDeviceInfo } from '../core/project-device-info.js';
 import { newProjectJson } from '../core/project-defaults.js';
@@ -27,7 +27,7 @@ test('#9168 no processor board\'s starter names the retired Emulate Node: each C
       assert.doesNotMatch(w.text, /Emulate Node|emulate it/, `${b.id}: ${w.path}`);
       // (a PICDEM 2 Plus's: tried on its board; Silinx programs none, #5506)
       if (b.arch === 'pic16') assert.match(w.text, /then try it on its board\n \* \(Try it\)\. \*\//);
-      else if (/\.c$/.test(w.path)) assert.match(w.text, /then try it on its board \(Try it\) or program the board\. \*\//, `${b.id}: ${w.path}`);
+      else if (/\.c$/.test(w.path)) assert.match(w.text, mcuBoard(b.id).build === 'ra4m1' ? /then try it on its board \(Try it\)\. \*\// : /then try it on its board \(Try it\) or program the board\. \*\//, `${b.id}: ${w.path}`);
     }
   }
 });
@@ -66,6 +66,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
     ['nucleo-f446re', true, 'nucleo-f446re', 'nucleof446', 'nucleof446/build/nucleof446.hex', ['bench.circ.json', 'nucleof446/main.c'], [['nucleof446', 'mcu', 'nucleo-f446re', 'nucleof446/build/nucleof446.hex']], 0],
     ['bluepill', true, 'bluepill', 'bluepill', 'bluepill/build/bluepill.hex', ['bench.circ.json', 'bluepill/main.c'], [['bluepill', 'mcu', 'bluepill', 'bluepill/build/bluepill.hex']], 0],
     ['blackpill', true, 'blackpill', 'blackpill', 'blackpill/build/blackpill.hex', ['bench.circ.json', 'blackpill/main.c'], [['blackpill', 'mcu', 'blackpill', 'blackpill/build/blackpill.hex']], 0],
+    ['uno-r4-minima', true, 'uno-r4-minima', 'unor4', 'unor4/build/unor4.hex', ['bench.circ.json', 'unor4/main.c'], [['unor4', 'mcu', 'uno-r4-minima', 'unor4/build/unor4.hex']], 0],
     ['msp-exp430g2et', true, 'msp-exp430g2et', 'g2et', 'g2et/build/g2et.hex', ['bench.circ.json', 'g2et/main.c'], [['g2et', 'mcu', 'msp-exp430g2et', 'g2et/build/g2et.hex']], 0],
     ['msp-exp430fr2433', true, 'msp-exp430fr2433', 'fr2433', 'fr2433/build/fr2433.hex', ['bench.circ.json', 'fr2433/main.c'], [['fr2433', 'mcu', 'msp-exp430fr2433', 'fr2433/build/fr2433.hex']], 0],
   ]);
@@ -91,7 +92,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
   // (its nodes, as the Design pane and project_info read them)
   assert.deepEqual(projectDeviceInfo(r.project, { files: [BENCH_PATH, 'pico/main.py'], texts: { [BENCH_PATH]: r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']], ['bench', 'circuit', [BENCH_PATH]]]);
   // (refused: no such board, an FPGA board, another board's runtime)
-  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, explorer-1632, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, msp-exp430g2et, msp-exp430fr2433)' });
+  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, explorer-1632, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, msp-exp430g2et, msp-exp430fr2433)' });
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
   assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Single device project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
   // (the Explorer 16/32's starter, #7896: its main.c blinking its LED D3 by __delay_ms, built by Silinx's XC16)

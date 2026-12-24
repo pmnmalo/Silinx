@@ -90,9 +90,9 @@ async function pic24InPage(d, node, path, name, args) {
   return tryPic24Function({ build: o => buildPic24Try(run, node, prog, read, o.harness), board: node.board, files: { [relInNode(path, node.id)]: d.editor.getValue() }, file: relInNode(path, node.id), fn: name, args });
 }
 
-// an STM32's program (#7081, #7288) or a Raspberry Pi Pico's (#9231) or an ESP32-C3's (#9232, by clang-riscv: `pkg`; `programOf` its nodeStm32, nodeRp2040 or nodeEsp32c3): its node's sources as the editors have them (this one's text, the others' saved), clang
+// an STM32's program (#7081, #7288) or a Raspberry Pi Pico's (#9231) or an ESP32-C3's (#9232, by clang-riscv: `pkg`; `programOf` its nodeArm, an Arduino Uno R4's too, #10124, nodeRp2040 or nodeEsp32c3): its node's sources as the editors have them (this one's text, the others' saved), clang
 // run in the page's worker, as its Build runs it (web/js/open-flow-browser.js runBrowserClang)
-async function clangProgram(d, node, path, programOf = 'nodeStm32', pkg = 'clang-arm') {
+async function clangProgram(d, node, path, programOf = 'nodeArm', pkg = 'clang-arm') {
   const plan = await import('/core/bench-plan.js');
   const { runBrowserClang } = await import('./open-flow-browser.js');
   const prog = plan[programOf](node, filesState.diskTree || filesState.fileTree || []);
@@ -121,7 +121,7 @@ const clangC = (programOf, load, pkg) => ({
     return tryFunction({ build: o => build(node, p.prog, p.read, p.run, o.harness), board: node.board, files: { [relInNode(path, node.id)]: d.editor.getValue() }, file: relInNode(path, node.id), fn: name, args: a.args });
   },
 });
-const STM32_C = clangC('nodeStm32', async () => { const m = await import('/core/try-c-stm32.js'); return { build: m.buildStm32Try, tryFunction: m.tryStm32Function }; });
+const STM32_C = clangC('nodeArm', async () => { const m = await import('/core/try-c-stm32.js'); return { build: m.buildStm32Try, tryFunction: m.tryStm32Function }; });
 const RP2040_C = clangC('nodeRp2040', async () => { const m = await import('/core/try-c-rp2040.js'); return { build: m.buildRp2040Try, tryFunction: m.tryRp2040Function }; });
 const ESP32C3_C = clangC('nodeEsp32c3', async () => { const m = await import('/core/try-c-esp32c3.js'); return { build: m.buildEsp32c3Try, tryFunction: m.tryEsp32c3Function }; }, 'clang-riscv');
 
@@ -211,7 +211,7 @@ export async function toggleTryRoutine(d, el, path, btn) {
   const node = nodeOf(path);
   if (!node) { logError(`Try it: ${path} is in no processor node's folder`); return; }
   const build = mcuBoard(node.board)?.build;
-  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : build === 'stm32' ? STM32_ASM : ASM) : /\.py$/i.test(path) ? PY : isPic24(node) ? PIC24_C : build === 'stm32' ? STM32_C : build === 'rp2040' ? RP2040_C : build === 'esp32c3' ? ESP32C3_C : build === 'msp430' ? MSP430_C : C;
+  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : build === 'stm32' || build === 'ra4m1' ? STM32_ASM : ASM) : /\.py$/i.test(path) ? PY : isPic24(node) ? PIC24_C : build === 'stm32' || build === 'ra4m1' ? STM32_C : build === 'rp2040' ? RP2040_C : build === 'esp32c3' ? ESP32C3_C : build === 'msp430' ? MSP430_C : C;
   const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });
   const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: kind.title[1] });
   const out = h('div', { class: 'try-routine-out' });

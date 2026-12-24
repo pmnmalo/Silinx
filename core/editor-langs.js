@@ -61,7 +61,7 @@ export function editorLangOf(path, { cpu = null } = {}) {
   if (!lang.startsWith('asm-')) return lang;
   if (cpu === 'pic24') return 'asm-pic24';
   if (cpu === 'msp430') return /\.asm$/i.test(p) ? 'text' : 'asm-msp430';   // (#6648)
-  if (cpu === 'ps' || cpu === 'stm32') return /\.asm$/i.test(p) ? 'text' : 'asm-arm';   // (an STM32's GNU as Thumb, #6647)
+  if (cpu === 'ps' || cpu === 'stm32' || cpu === 'ra4m1') return /\.asm$/i.test(p) ? 'text' : 'asm-arm';   // (an STM32's GNU as Thumb, #6647)
   if (cpu === 'avr') return /\.asm$/i.test(p) ? 'asm-avr' : /\.S$/.test(p) ? 'asm-avr-gnu' : 'text';   // (a .s: not compiled, #6094)
   return lang;
 }

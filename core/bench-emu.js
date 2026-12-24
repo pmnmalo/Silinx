@@ -94,6 +94,11 @@ const EMU_BOARDS = {
     const b = mcuBoard(n.board), btn = Object.entries(b.buttons ?? {}).map(([name, pin]) => ({ pin, kind: 'btn', activeLow: true, name, ...(b.pullups?.includes(name) === false ? { float: true } : {}) }));
     return { id: n.id, kind: 'mcu', board: b, header: true, inputs: [...headerInputs(n, b, used, btn.map(x => x.pin)), ...btn], outputs: [...b.pins], led: b.led, ledOn: b.ledOn ?? 1, rest: btn.filter(x => !x.float).map(x => x.pin) };
   },
+  // (an Arduino Uno R4 Minima's pins, its LED L on D13, its TX and RX LEDs, on at 0, on pins of its part on no header, #10124)
+  'mcu:ra4m1': (n, { used }) => {
+    const b = mcuBoard(n.board), leds = Object.entries(b.leds).map(([name, [pin, colour]]) => ({ name, pin, colour, on: b.ledsOn }));
+    return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins, ...leds.map(x => x.pin)], led: b.led, leds };
+  },
   // (an MSP430 LaunchPad's header pins, its LEDs (the G2ET's D1, D2 and RGB D3; the FR2433's LED1 and LED2) and its buttons:
   // the G2ET's S1 pulled up by the board (R6: at 1 until pressed), the FR2433's S1 and S2 by the program's own pull-ups
   // (released: floating), #6648)
@@ -208,7 +213,7 @@ export function boardStates(sim, boards, t0, t1, prev = {}, { more = false, vga 
       const level = (p, at = 1) => (span > 0 ? onTime(trace(p), t0, t1, at) / span : Number(trace(p).at(-1) === at));
       out[b.id] = { pins: { ...Object.fromEntries(b.outputs.map(p => [p, trace(p).at(-1)])), ...b.pinsIn }, ...(b.pinsIn && Object.keys(b.pinsIn).length ? { pinsIn: { ...b.pinsIn } } : {}), ...(b.led ? { led: level(b.led, b.ledOn ?? 1) } : {}),
         // (a board of several LEDs, each its brightness by its name: an MSP430 LaunchPad's, #6648)
-        ...(b.leds ? { lights: Object.fromEntries(b.leds.map(x => [x.name, level(x.pin)])) } : {}) };
+        ...(b.leds ? { lights: Object.fromEntries(b.leds.map(x => [x.name, level(x.pin, x.on ?? 1)])) } : {}) };
     }
     for (const p of b.outputs) { const tr = trace(p), v = tr.at(-1); tr.length = 0; tr.push(t1, v); }
   }

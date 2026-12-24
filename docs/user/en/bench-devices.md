@@ -142,7 +142,8 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   done, a warning for what could not be kept. A version of the project is kept first, and one Undo brings it all back. A
   lone board changes the same way (its folder renamed with its board, as Design Properties does). A
   **processor board** changes the same way, its dialog New Project's fields for one (Device Type, Evaluation Development
-  Board, a Pico's Python Firmware): another board of its type (an Arduino Uno a Nano, or a Mega 2560 or a Leonardo, whose chip needs its program built again, a Pico a Pico W or a Pico 2), or,
+  Board, a Pico's Python Firmware): another board of its type (an Arduino Uno a Nano, or a Mega 2560 or a Leonardo, whose chip needs its program built again, a Pico a Pico W or a Pico 2;
+  its program in C, only one of the same processor architecture: not an Uno an Uno R4), or,
   its program in MicroPython, a board of another type that runs it (an ESP32, a micro:bit), the console saying its pins
   differ. Its program is kept; its UARTs, SPI and I²C buses become the new board's of their kind in order, their cables
   following (a Pico's UART0 an ESP32's UART2); its name, when it is its board's default (uno), follows the new board (nano),
@@ -158,7 +159,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   by its data sheet (a Blue Pill's PB6, a Pico 2's GP1) has no warning: its tip says on what condition it does. The other
   way, a 3.3 V output on a 5 V input, it warns when the data sheets say the input may not read it high (a Basys2's 2.9 V
   on an Uno or a Mega 2560, which need 3 V; a Leonardo needs 1.9 V, and has no warning;
-  a PICDEM 2 Plus needs 2 V on RB0 to RB7, 4 V on RD0 to RD7; a PICDEM 4 2 V on RB0 to RB7, 4 V on RA0 to RA7).
+  a PICDEM 2 Plus needs 2 V on RB0 to RB7, 4 V on RD0 to RD7; a PICDEM 4 2 V on RB0 to RB7, 4 V on RA0 to RA7; an Arduino Uno R4 Minima 4 V on every pin).
 - **GPIO** joins pins one to one: **+ GPIO** on a board adds its interface, its pins (an FPGA's module ports, a bus's
   bit as `led<0>`; an Arduino's D2, A0…) and its direction, then a cable joins it to another board's GPIO with as many
   pins. Its check: two outputs on one wire, two inputs (nothing drives the wire), a pin cabled twice, and the 5 V output

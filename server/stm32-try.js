@@ -7,7 +7,7 @@
 // no trust is asked.
 import * as P from './projects.js';
 import { relInNode } from '../core/bench-layout.js';
-import { nodeStm32 } from '../core/bench-plan.js';
+import { nodeArm } from '../core/bench-plan.js';
 import { isStm32Board, buildStm32Try, tryStm32Function, TRY_STM32_CYCLES } from '../core/try-c-stm32.js';
 import { buildStm32Asm } from '../core/try-asm-stm32.js';
 import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';
@@ -18,14 +18,14 @@ import { clangHere } from './stm32-device-build.js';
  * (numbers): tryStm32Function's result with its node ({ node, …, lines } or { node, error }). Throws an HttpError when
  * it cannot be tried: no STM32 node's file, not a .c, its node's program not buildable.
  */
-// the STM32 node of the file and its program (`unit` the file's kind, its error's words `what`): { node, prog }
+// the STM32 or Arduino Uno R4 (#10124) node of the file and its program (`unit` the file's kind, its error's words `what`): { node, prog }
 async function nodeProgram(name, file, unit, what) {
   const { projectSystemOf } = await import('./bench-plan.js');
   const { model } = await projectSystemOf(name);
   const node = model.nodes.find(n => isStm32Board(n.board) && relInNode(file, n.id) != null);
   if (!node) throw new P.HttpError(400, `${file} is in no STM32 node's folder of the project '${name}'`);
   if (!unit.test(file)) throw new P.HttpError(400, `${file}: an STM32's ${what}`);
-  const prog = nodeStm32(node, await P.fileTree(name));
+  const prog = nodeArm(node, await P.fileTree(name));
   if (prog.error) throw new P.HttpError(400, prog.error);
   if (!prog.sources.includes(file)) throw new P.HttpError(404, `no file '${file}' in the project '${name}'`);
   return { node, prog };

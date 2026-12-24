@@ -82,9 +82,9 @@ uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alo
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#5756 New Project: an Arduino Uno alone (the Arduino type: its boards), its blink\'s source opened; an ESP32\'s type its one board', E, async (page) => {
+uiTest('#5756 New Project: an Arduino Uno alone (the Arduino type: its six boards), its blink\'s source opened; an ESP32\'s type its one board', E, async (page) => {
   await toSettings(page, 'UnoB', L.en, 'avr');
-  assert.deepEqual(await offered(page), ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'nano-33-ble']);
+  assert.deepEqual(await offered(page), ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'nano-33-ble', 'uno-r4-minima']);
   assert.deepEqual(await shownLabels(page), ['Evaluation Development Board:']);
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');

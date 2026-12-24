@@ -24,6 +24,8 @@ export const deviceByKey = (devices, key) => devices.find(d => boardKey(d, devic
 /** Why a plan's entry is not programmed, or null (Program Node's, the Implement tree's tip of a node Silinx does not program). */
 export function programRefusal(e) {
   if (['circuitpy', 'repl'].includes(e.programmer) && !e.image) return 'it has no program (a .py of its folder, its Program)';
+  // (a firmware for a board Silinx does not program yet: an Arduino Uno R4's, #10124, an ESP32-C3's C, #9232)
+  if (!e.programmer && e.image) return `Silinx does not program its board yet (its firmware is ${e.image})`;
   if (!e.programmer) return `it has nothing to program (${e.reason || e.state})`;
   if (e.state === 'not built') return `not built yet (${e.reason}): Build All first`;
   if (e.state === 'not buildable') return `it cannot be programmed: ${e.reason}`;

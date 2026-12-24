@@ -63,6 +63,10 @@ async function buildOne(job, name, sys, n, e, { clang, gcc }) {
     const { compileEsp32c3Node } = await import('./esp32c3-device-build.js');
     return compileEsp32c3Node(job, name, sys, n);
   }
+  if (e.build === 'ra4m1') {
+    // (an Arduino Uno R4's C by clang-arm in WebAssembly, #10124: nothing native runs)
+    return (await import('./stm32-device-build.js')).compileStm32NodeClang(job, name, sys, n, clang ?? undefined);
+  }
   if (e.build === 'stm32') {
     const S = await import('./stm32-device-build.js');
     // (this computer's arm-none-eabi-gcc for a trusted project, as Build; else clang-arm in WebAssembly)

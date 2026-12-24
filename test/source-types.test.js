@@ -13,7 +13,7 @@ import * as DEVICE_VIEWS_MODULE from '../core/source-types.js';
 const WIZARDS = ['clock_manager', 'block_memory', 'xadc'];   // (their own tools in the MCP server: New Source's Wizard >)
 
 test('the table: every kind of device, every type a source New Source makes (or a wizard of an FPGA), no constraints file', () => {
-  assert.deepEqual(Object.keys(DEVICE_SOURCES), ['fpga', 'design', 'bench', 'library', 'avr', 'pic24', 'pic16', 'rp2040', 'esp32', 'esp32c3', 'rp2350', 'nrf52', 'nrf52840', 'stm32', 'msp430']);   // (the bench's, #7427; the Library's, #7428)
+  assert.deepEqual(Object.keys(DEVICE_SOURCES), ['fpga', 'design', 'bench', 'library', 'avr', 'pic24', 'pic16', 'rp2040', 'esp32', 'esp32c3', 'rp2350', 'nrf52', 'nrf52840', 'stm32', 'ra4m1', 'msp430']);   // (the bench's, #7427; the Library's, #7428)
   assert.deepEqual(Object.keys(DEVICE_IMPORTS), Object.keys(DEVICE_SOURCES));
   for (const [kind, types] of Object.entries(DEVICE_SOURCES)) {
     assert.equal(new Set(types).size, types.length, kind);
@@ -33,11 +33,12 @@ test('the table: every kind of device, every type a source New Source makes (or 
   // (an STM32 board's, #6647, and an MSP430 LaunchPad's, #6648: C, headers, assembly, and their drawings, #7842)
   assert.deepEqual(DEVICE_SOURCES.stm32, ['c_source', 'c_header', 'assembly', 'fsm', 'asm', 'petri', 'boolean']);
   assert.deepEqual(DEVICE_SOURCES.msp430, DEVICE_SOURCES.stm32);
+  assert.deepEqual(DEVICE_SOURCES.ra4m1, ['c_source', 'c_header', 'assembly']);   // (an Uno R4's, #10124: no drawing generates its C yet)
   // (#6093: a PIC24's C, assembly and headers, XC16's, and its drawings)
   assert.deepEqual(DEVICE_SOURCES.pic24, ['c_source', 'assembly', 'c_header', 'fsm', 'asm', 'petri', 'boolean']);
   // (an FPGA: no microcontroller's program; a microcontroller: no HDL, no schematic, no HLS)
   for (const t of ['sketch', 'c_source', 'cpp_source', 'assembly', 'python']) assert.ok(!DEVICE_SOURCES.fpga.includes(t), t);
-  for (const k of ['avr', 'rp2040', 'esp32', 'esp32c3', 'rp2350', 'nrf52', 'nrf52840', 'pic24', 'pic16', 'stm32', 'msp430']) for (const t of ['module', 'test_bench', 'schematic', 'circuit', 'c', 'cpp']) assert.ok(!DEVICE_SOURCES[k].includes(t), `${k}: ${t}`);
+  for (const k of ['avr', 'rp2040', 'esp32', 'esp32c3', 'rp2350', 'nrf52', 'nrf52840', 'pic24', 'pic16', 'ra4m1', 'stm32', 'msp430']) for (const t of ['module', 'test_bench', 'schematic', 'circuit', 'c', 'cpp']) assert.ok(!DEVICE_SOURCES[k].includes(t), `${k}: ${t}`);
   assert.deepEqual(sourceTypesOf('nope'), []);
   assert.deepEqual(sourceTypesOf(null), []);
   assert.deepEqual(sourceTypesOf('__proto__'), []);
@@ -46,7 +47,7 @@ test('the table: every kind of device, every type a source New Source makes (or 
 test('deviceKind: an FPGA, a design node, each microcontroller board by its architecture, an ESP32-C3\'s by its chip (#9232); none for a terminal, a circuit, an unknown board', () => {
   assert.equal(deviceKind({ kind: 'fpga' }), 'fpga');
   assert.equal(deviceKind({ kind: 'design' }), 'design');
-  const want = { 'arduino-uno': 'avr', 'arduino-nano': 'avr', 'arduino-mega': 'avr', 'arduino-leonardo': 'avr', 'explorer-1632': 'pic24', picdem2plus: 'pic16', picdem4: 'pic16', pico: 'rp2040', 'pico-w': 'rp2040', pico2: 'rp2350', 'pico2-w': 'rp2350', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32', 'xiao-esp32c3': 'esp32c3', 'xiao-esp32s3': 'esp32', 'esp32c3-supermini': 'esp32c3', 'nano-esp32': 'esp32', 'd1-mini': 'esp32', 'nodemcu-v1': 'esp32', 'microbit-v2': 'nrf52', 'nano-33-ble': 'nrf52840', 'nucleo-f401re': 'stm32', 'nucleo-f446re': 'stm32', bluepill: 'stm32', blackpill: 'stm32', 'msp-exp430g2et': 'msp430', 'msp-exp430fr2433': 'msp430' };
+  const want = { 'arduino-uno': 'avr', 'arduino-nano': 'avr', 'arduino-mega': 'avr', 'arduino-leonardo': 'avr', 'uno-r4-minima': 'ra4m1', 'explorer-1632': 'pic24', picdem2plus: 'pic16', picdem4: 'pic16', pico: 'rp2040', 'pico-w': 'rp2040', pico2: 'rp2350', 'pico2-w': 'rp2350', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32', 'xiao-esp32c3': 'esp32c3', 'xiao-esp32s3': 'esp32', 'esp32c3-supermini': 'esp32c3', 'nano-esp32': 'esp32', 'd1-mini': 'esp32', 'nodemcu-v1': 'esp32', 'microbit-v2': 'nrf52', 'nano-33-ble': 'nrf52840', 'nucleo-f401re': 'stm32', 'nucleo-f446re': 'stm32', bluepill: 'stm32', blackpill: 'stm32', 'msp-exp430g2et': 'msp430', 'msp-exp430fr2433': 'msp430' };
   assert.deepEqual(Object.fromEntries(MCU_BOARDS.map(b => [b.id, deviceKind({ kind: 'mcu', board: b.id })])), want);
   for (const n of [{ kind: 'terminal' }, { kind: 'circuit' }, { kind: 'broker' }, { kind: 'mcu', board: 'nope' }, { kind: 'mcu' }, null, undefined]) assert.equal(deviceKind(n), null);
 });

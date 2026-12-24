@@ -28,7 +28,8 @@ test('#5496 each processor board: its pins once each, its level, its clock, and 
       for (const [role, pin] of Object.entries(pins)) assert.ok(b.pins.includes(pin), `${b.id} ${name} ${role} ${pin}`);
       assert.equal(new Set(Object.values(pins)).size, Object.keys(pins).length, `${b.id} ${name}`);
     }
-    for (const pin of [...(b.inputOnly ?? []), ...(b.led ? [b.led] : []), ...Object.values(b.leds ?? {}).map(([p]) => p)]) assert.ok(b.pins.includes(pin), `${b.id} ${pin}`);
+    for (const pin of [...(b.inputOnly ?? []), ...(b.led ? [b.led] : []), ...Object.values(b.leds ?? {}).map(([p]) => p)]) assert.ok(b.pins.includes(pin) || b.onBoard?.includes(pin), `${b.id} ${pin}`);
+    assert.ok((b.onBoard ?? []).every((p) => !b.pins.includes(p)), `${b.id}: a pin on a header and on none`);   // (the Uno R4's TX and RX LEDs', #10124)
     if (b.usbUart) assert.ok(b.uarts[b.usbUart], b.id);
   }
 });

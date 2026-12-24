@@ -12,7 +12,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { mcuBoard } from '../core/bench-doc.js';
-import { nodeStm32 } from '../core/bench-plan.js';
+import { isRa4m1, nodeArm, nodeStm32 } from '../core/bench-plan.js';
 import { stm32Program } from '../core/stm32-compile.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { firmwareMemory, memoryLines } from '../core/mcu-memory.js';
@@ -21,6 +21,7 @@ import { takeBuildRecord, writeBuildRecord } from './bench-plan.js';
 import { writeMemoryReport } from './mcu-memory.js';
 import { listedCode, withListed } from '../core/listed-code.js';
 import { buildStm32Node } from '../core/stm32-device-build.js';
+import { buildRa4m1Node } from '../core/ra4m1-device-build.js';
 import { clangArm } from './clang-arm.js';
 
 const decoder = new TextDecoder();
@@ -80,9 +81,10 @@ export async function compileStm32Node(job, name, sys, node, gcc) {
 }
 
 /** The node `node` of the project `name` (its System `sys`: { files, preferred }) built by clang and ld.lld in WebAssembly
- *  (`run`: clangHere, a test's), as compileStm32Node builds it by gcc (#7787): compileOne's result. */
+ *  (`run`: clangHere, a test's), as compileStm32Node builds it by gcc (#7787), or an Arduino Uno R4's (#10124: by clang alone):
+ *  compileOne's result. */
 export async function compileStm32NodeClang(job, name, sys, node, run = clangRunner((l) => job.log(l))) {
-  const prog = nodeStm32(node, sys.files);
+  const prog = nodeArm(node, sys.files);
   if (prog.error) throw new Error(prog.error);
   const listed = await listedCode(node, sys.files, (f) => P.readFile(name, f), sys.preferred);
   for (const l of [...listed.lines, ...listed.errors]) job.log(l);
@@ -90,7 +92,7 @@ export async function compileStm32NodeClang(job, name, sys, node, run = clangRun
   const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, [...prog.sources, ...listed.units.map((u) => u.from)]);
   // (the modules it lists: their C beside its own, #7842)
   const own = withListed(node.id, prog.sources, (f) => P.readFile(name, f), listed.units);
-  const r = await buildStm32Node(node, { ...prog, sources: own.sources }, own.read, run, { where: 'in WebAssembly on this computer' });
+  const r = await (isRa4m1(node) ? buildRa4m1Node : buildStm32Node)(node, { ...prog, sources: own.sources }, own.read, run, { where: 'in WebAssembly on this computer' });
   job.checkCancelled?.();
   for (const l of r.lines) job.log(l);
   if (!r.ok) throw new Error(`${node.id}: ${r.error}`);

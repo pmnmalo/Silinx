@@ -167,6 +167,19 @@ export function nodeStm32(node, files) {
   return { part: b.chip, sources, hex: fw || builtFirmwarePath(node.id, node.id) };
 }
 
+/** Whether the node (a System's) is on an Arduino Uno R4 (#10124: its RA4M1's program in C). */
+export const isRa4m1 = node => mcuBoard(node?.board)?.build === 'ra4m1';
+/** The node's program: { part, sources, hex (its firmware: <id>/build/<id>.hex, or the node's own .hex) } or { error }, as an STM32's. */
+export function nodeRa4m1(node, files) {
+  if (!isRa4m1(node)) return { error: `${node?.id}: its board ${node?.board} is not an Arduino Uno R4` };
+  const sources = stm32Sources(files, node.id);
+  if (!sources.some(f => STM32_UNIT.test(f) && /\.c$/.test(f))) return { error: `${node.id}: no C in its folder ${node.id}/ (its main.c: write one)` };
+  const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
+  return { part: 'ra4m1', sources, hex: fw || builtFirmwarePath(node.id, node.id) };
+}
+/** The program of a node on an STM32 board or on an Arduino Uno R4: nodeStm32's or nodeRa4m1's. */
+export const nodeArm = (node, files) => (isRa4m1(node) ? nodeRa4m1 : nodeStm32)(node, files);
+
 /** Whether the node (a System's) is a Raspberry Pi Pico's C program (#9231: a board that takes C, its node's language C). */
 export const isRp2040C = node => nodeArch(node) === 'rp2040' && node?.lang === 'c';
 /** Why the node's MQTT link cannot run, or null: a Pico W's program in C (its Wi-Fi is its MicroPython's here, #9231). */
@@ -230,7 +243,7 @@ export const microbitSources = (n, files) => files.filter(f => { const r = relIn
 const withDrawings = (sources, n, files) => [...new Set([...sources, ...listedDrawings(n, files).drawings])];
 
 // the programs of C and assembly alone, by their boards' build
-const C_PROGRAMS = { stm32: nodeStm32, msp430: nodeMsp430, pic16: nodePic16 };
+const C_PROGRAMS = { stm32: nodeStm32, ra4m1: nodeRa4m1, msp430: nodeMsp430, pic16: nodePic16 };
 
 // a microcontroller node's entry
 function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
@@ -267,7 +280,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     return { ...e, programmer: 'repl', image: program, sources: py, state: 'nothing to build', reason: py.length ? 'a MicroPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };
   }
   if (C_PROGRAMS[b.build]) {
-    // (an STM32 board's C, #6647: built by arm-none-eabi-gcc or the browser's clang; an MSP430 LaunchPad's C and assembly,
+    // (an STM32 board's C, #6647: built by arm-none-eabi-gcc or the browser's clang; an Arduino Uno R4's, #10124, by clang; an MSP430 LaunchPad's C and assembly,
     // #6648: by TI's msp430-elf-gcc in WebAssembly, on the local server and in the browser alike; into <id>/build/<id>.hex
     // (#7787); a PIC16's C, #10325, by Silinx's own compiler; else an .elf or a .hex made elsewhere)
     const prog = C_PROGRAMS[b.build](n, files), programmer = archProgrammer(boardKind(b));

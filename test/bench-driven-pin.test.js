@@ -15,7 +15,9 @@ import { avrAssemble, avrNames } from '../core/avr-asm.js';
 import { hexOf } from './pic24-node-lib.mjs';
 import { writeHex } from '../packages/silinx-pic24/src/pic16/index.js';
 import { words } from './pic24-pic16-lib.mjs';
-import { buildClang } from './stm32-lib.mjs';
+import { buildClang, clangRun } from './stm32-lib.mjs';
+import { ra4m1Program } from '../core/ra4m1-compile.js';
+import { stm32ClangBuild } from '../core/stm32-clang.js';
 
 await import('../server/rp2040-firmware.js');
 
@@ -72,6 +74,11 @@ const stm = async (part, rcc, port_, bit, v) => {
   assert.deepEqual([r.errors, r.warnings], [[], []]);
   return r.elf;
 };
+const ra4m1 = async (body) => {
+  const r = await stm32ClangBuild(ra4m1Program(['p/main.c'], { dir: 'p', name: 'p' }), { 'p/main.c': `#include "ra4m1.h"\nint main(void) { ${body} for (;;); }\n` }, clangRun);
+  assert.deepEqual([r.errors, r.warnings], [[], []]);
+  return r.elf;
+};
 const avr = (v) => avrAssemble(['ldi r16, 1', 'out 0x0A, r16', `ldi r17, ${v}`, 'out 0x0B, r17', 'end: rjmp end']).hex;
 const M2560 = await avrNames('ATmega2560');
 const mega = (port, bit, v) => avrAssemble(['.include "m2560def.inc"', `ldi r16, ${1 << bit}`, `ldi r17, ${v << bit}`, `sts ${M2560.REGISTERS[`DDR${port}`] + (M2560.REGISTERS[`DDR${port}`] < 0x40 ? 0x20 : 0)}, r16`,
@@ -94,6 +101,8 @@ const DRIVES = {
   'nucleo-f446re': { PA3: async v => ['p/out/p.elf', await stm('stm32f446re', 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN', 'GPIOA', 3, v)] },
   bluepill: { PA10: async v => ['p/out/p.elf', await stm('stm32f103c8', 'RCC->APB2ENR |= RCC_APB2ENR_IOPAEN', 'GPIOA', 10, v)] },
   blackpill: { PA10: async v => ['p/out/p.elf', await stm('stm32f411ce', 'RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN', 'GPIOA', 10, v)] },
+  // (D0 is P301: PCNTR1's PODR and PDR)
+  'uno-r4-minima': { D0: async v => ['p/out/p.elf', await ra4m1(`R_PORT3->PODR = ${v ? 2 : 0}; R_PORT3->PDR = 2;`)] },
   'msp-exp430g2et': { P1_1: v => ['p/p.hex', msp(0xc000, 0x0120, 0x0022, 0x0021, 2, v)] },
   'msp-exp430fr2433': { P1_5: v => ['p/p.hex', msp(0xc400, 0x01cc, 0x0204, 0x0202, 0x20, v, FR)], P2_5: v => ['p/p.hex', msp(0xc400, 0x01cc, 0x0205, 0x0203, 0x20, v, FR)] },
 };
@@ -128,8 +137,8 @@ test('#9642 the boards whose UART\'s RX the bench holds idle: each here, or its 
 for (const [board, pins] of Object.entries(DRIVES)) {
   test(`#9642 ${board}: ${Object.keys(pins).join(', ')}, held at 1 from outside, driven to 0 and to 1 by its program`, async () => {
     for (const [pin, program] of Object.entries(pins)) for (const v of [0, 1]) {
-      // (the Picos' UARTs, the PICDEMs', the FR2433's second one, a Mega's Serial1 to Serial3, a Leonardo's Serial1: no USB serial port's; an STM32 says the USB chip's 1 is shorted)
-      const idle = /^pico/.test(board) || pin === 'P2_5' || pin === 'RC7' || pin === 'RB1' || /^D1[579]$/.test(pin) || board === 'arduino-leonardo', short = v === 0 && /^PA/.test(pin);
+      // (the Picos' UARTs, the PICDEMs', the FR2433's second one, a Mega's Serial1 to Serial3, a Leonardo's Serial1: no USB serial port's; an STM32 and an Uno R4 say the USB chip's 1 is shorted)
+      const idle = /^pico/.test(board) || pin === 'P2_5' || pin === 'RC7' || pin === 'RB1' || /^D1[579]$/.test(pin) || board === 'arduino-leonardo', short = v === 0 && (/^PA/.test(pin) || board === 'uno-r4-minima');
       assert.deepEqual(await shown(board, pin, await program(v)), { idle, start: idle ? 1 : null, level: v, drawn: v,
         warnings: short ? [`p: ${pin} driven to 0 by the part and to 1 from outside: a short circuit on the board`] : [] }, `${pin} driven to ${v}`);
     }
