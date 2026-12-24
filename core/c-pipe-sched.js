@@ -479,6 +479,12 @@ export const pipelineSchedMethods = {
       budget: this.pipeTiming.budget, family: this.pipeTiming.family, asked, ii, plan, loc: p.loc ?? b.loc ?? null });
     return this.pipeMachine(b, { ops, updates, exitNode, plan, ii, latched, vals, free });
   },
+  /** Whether any of some bits is 1: a tree of ORs, as the synthesis makes it, not a chain of one a stage (#10197). */
+  anyOf(bits) {
+    if (bits.length < 2) return bits[0] ?? this.F;
+    const half = bits.length >> 1;
+    return this.or(this.anyOf(bits.slice(0, half)), this.anyOf(bits.slice(half)));
+  },
   /** The state of a pipeline scheduled: its valid bits, its pipeline registers, its accesses and next values. */
   pipeMachine(b, { ops, updates, exitNode, plan, ii, latched, vals, free = new Set() }) {
     const g = this.g, p = b.pipe, D = plan.depth, pre = `ap_pipe${b.num}`;
@@ -571,8 +577,7 @@ export const pipelineSchedMethods = {
       updatesOut.set(reg.name, reg.t === BOOL && /_vld_reg$/.test(reg.name) ? this.and(v, x) : this.mux(v, x, r, reg.t));
     }
     // the loop's end
-    let next = st(b.num), busy = this.F;
-    for (let k = 0; k < last; k++) busy = this.or(busy, valid[k]);
+    let next = st(b.num), busy = last ? this.or(this.anyOf(valid.slice(1, last)), v0) : this.F;
     if (!p.fn) {
       const ending = this.or(stop, endNow);
       const leave = this.and(ending, this.not(busy));
@@ -597,8 +602,7 @@ export const pipelineSchedMethods = {
       next = this.mux(stall, st(b.num), next, this.stateT);
     }
     if (p.fn) {
-      let any = start;
-      for (let k = 1; k <= last; k++) any = this.or(any, valid[k]);
+      const any = this.or(this.anyOf(valid.slice(1)), start);
       // (idle: no call in it, and a new one taken at once: at a II over 1, not before the last one's II cycles, #10108)
       this.freeRun = { ready: v0, done: valid[last], idle: ii > 1 ? this.and(this.not(any), ph0) : this.not(any), state: b.num };
     }
