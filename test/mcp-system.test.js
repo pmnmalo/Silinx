@@ -322,6 +322,23 @@ test('#5322 simulate with controls on a circuit node, the bench: its switch S1 s
   assert.deepEqual([y.isError, y.text], [true, 'try_it: controls[0]: no FPGA node \'term\' with a board, a circuit, an Explorer 16/32 nor a PICDEM 2 Plus, on the bench']);
 });
 
+test('#10511 an LED of the bench lit a quarter of the time: off in `leds`, how bright in `glow`; one lit all the time in `leds` alone', async () => {
+  const { intelHex, avrAssemble } = await import('./avr-asm.mjs');
+  // the Uno: D3 high, D2 high a quarter of each millisecond (a delay: 256 turns of 3 clock cycles, 48 us at 16 MHz)
+  const wait = (n, k) => [`ldi r18, ${n}`, `${k}:`, 'dec r19', `brne ${k}`, 'dec r18', `brne ${k}`];
+  await write('fw/dim.hex', intelHex(avrAssemble(['ldi r16, 0x0c', 'ldi r17, 0x08', 'ldi r19, 0', 'out 0x0a, r16', 'loop:', 'out 0x0b, r16', ...wait(5, 'high'), 'out 0x0b, r17', ...wait(15, 'low'), 'rjmp loop'])));
+  const circ = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl',
+    parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'D1', type: 'led', x: 20, y: -5, color: 'red' }, { id: 'D2', type: 'led', x: 20, y: -9, color: 'red' }],
+    wires: [{ id: 'w1', points: [[16, 0], [20, -5]], color: 'blue' }, { id: 'w2', points: [[21, -5], [3, 0]], color: 'black' }, { id: 'w3', points: [[15, 0], [20, -9]], color: 'blue' }, { id: 'w4', points: [[21, -9], [3, 0]], color: 'black' }] };
+  writeBench(system({ nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/dim.hex', interfaces: [] }, { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', x: 300, y: 0 }] }), circ);
+  const r = await ok('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 20e6 });
+  const { leds, glow, lit } = r.data.boards.bench;
+  assert.deepEqual({ leds, lit }, { leds: { D1: 'off', D2: 'on' }, lit: ['D2'] });
+  assert.deepEqual(Object.keys(glow), ['D1']);
+  assert.ok(Math.abs(glow.D1 - 0.25) <= 0.03, `${glow.D1}`);
+  assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
+});
+
 test('#5342 simulate with a control on a circuit\'s temperature sensor: its value (°C) at its time, its OS; a value that is no temperature refused', async () => {
   const uno = (name) => ({ D2: [16, 0], GND: [3, 0], '5V': [5, 19] })[name];
   // the LM75 powered by the Uno, its OS pulled up

@@ -4349,7 +4349,8 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
   bar's, a shield's) at the share of the circuit's time in the frame that it was lit, as a board's; a 7-segment display's
   segments by the time any of the display was lit, seen for 25 ms of the circuit's time after it was last lit, as the
   Multi-function Shield's digits: a multiplexed display's digits all show, as bright as one always on. With no time gone
-  by, each as it is now. The time is counted when a level changes: a circuit whose levels stay costs the run nothing (#10482).
+  by, each as it is now. The report of `try_it` says each on or off (`leds`), and how bright (`glow`, 0 to 1) for the parts with
+  a lamp lit part of the time alone (#10511). The time is counted when a level changes: a circuit whose levels stay costs the run nothing (#10482).
 - **The checks before it runs**, every Try it the same: every file saved, the drawings' code made, each FPGA's Check
   Syntax, its pins (I/O Pin Planning offered when none are set), constraints made for another board regenerated, its
   model made, the processors' firmware built; then it runs, and runs again when a design or its pins change, its
