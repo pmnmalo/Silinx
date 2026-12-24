@@ -159,6 +159,33 @@ test('hard6: a hex value\'s bits; INIT and SRVAL as wide as their ports; an inst
   assert.deepEqual(dsp.bits.sort(), at('MACCSITE2_X18Y28', ['22,-133', '23,-127']));
 });
 
+test('#9905 a block RAM\'s clock on the falling edge sets none of its pin\'s bits, on either port or both, in both of a RAMB8BWER\'s slots, on the three devices', () => {
+  const parts = { xc6slx9: 'xc6slx9csg324-3', xc6slx16: 'xc6slx16csg324-3', xc6slx45: 'xc6slx45csg324-3' };
+  for (const [name, part] of Object.entries(parts)) {
+    const db = JSON.parse(fs.readFileSync(new URL(`../packages/silinx-fpga/bitdb/s6/${name}-hard.json`, import.meta.url), 'utf8'));
+    const d = s6Device(part).device, format = S6_DEVICES[name];
+    for (const [type, a, b] of [['RAMB16BWER', 'CLKA', 'CLKB'], ['RAMB8BWER', 'CLKAWRCLK', 'CLKBRDCLK']]) {
+      const sites = d.sites().filter(s => s.type === type);
+      for (const [k, slot] of db[type].slots.entries()) {
+        const site = type === 'RAMB16BWER' ? sites[0] : sites.find(s => +s.name.match(/Y(\d+)$/)[1] % 2 === k), [f0, b0] = gridRegion(d, format, site.tileName);
+        // the bits of the clock pins `nets` have, those of `falling` inverted, over the same block's with no clock
+        const own = (nets, falling) => {
+          const inst = f => ({ type, site: site.name, tile: site.tileName, placed: true, cfg: hardBase(type).map(([attr, value]) => ({ attr, name: '', value: f.some(p => attr === `${p}INV`) ? `${value}_B` : value })) });
+          const none = predictHard(inst([]), d, format, db), r = predictHard(inst(falling), d, format, db, new Set(nets)), before = new Set(none.bits);
+          assert.deepEqual([r.unknown, none.bits.filter(x => !r.bits.includes(x))], [[], []]);
+          return r.bits.filter(x => !before.has(x)).sort();
+        };
+        const pins = (...ps) => ps.flatMap(p => slot.pins[p]).map(o => { const [f, x] = o.split(',').map(Number); return `${f0 + f},${b0 + x}`; }).sort();
+        const what = `${name} ${site.name}`;
+        assert.equal(pins(a, b).length, type === 'RAMB16BWER' ? 4 : 2, what);
+        assert.deepEqual(own([a, b], []), pins(a, b), what);
+        assert.deepEqual([own([a], [a]), own([b], [b]), own([a, b], [a, b])], [[], [], []], what);
+        assert.deepEqual([own([a, b], [a]), own([a, b], [b])], [pins(b), pins(a)], what);
+      }
+    }
+  }
+});
+
 test('#7066 gen-brampins6: a block RAM at its type\'s first and last sites, its clock on port A, B or both; an unused RAMB16BWER port of width 0, its pins unconnected', () => {
   const ds = bramPinDesigns('xc6slx9csg324-3');
   assert.equal(ds.length, 18);

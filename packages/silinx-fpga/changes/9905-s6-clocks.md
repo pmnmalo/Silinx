@@ -13,4 +13,4 @@ In detail:
 - **Two clocks (#9905):** a clock input without a pin in the constraints file takes a clock pin whose global line reaches the whole
   device in Silinx's bit database, not the first one.
 - **A clock made by the logic, or on a pad that is no clock pin (#9905),** is refused at the first placement, saying which and why.
-  Tests: s6-inverted-clocks, s6-clock-lines.
+  Tests: s6-inverted-clocks, s6-clock-lines, s6-hard.
