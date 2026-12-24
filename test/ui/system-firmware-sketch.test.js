@@ -28,7 +28,7 @@ const said = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)
 const compile = (page) => page.treeRow('#procs', 'Build', { exact: true, dbl: true });
 const nth = (page, text, n) => page.waitFor((t, k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length >= k, [text, n], { what: `${text} (${n})`, timeout: 240000 });
 const DONE = 'Process "Build (uno)" completed successfully';
-const BY = 'uno: its sketch uno/hello.ino (1 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.2.1).';
+const BY = 'uno: its sketch uno/hello.ino (1 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.3.0).';
 
 uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-cli: its .hex, its warning and error by line; the browser edition builds it; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SketchFw', template: 'uart-avr' });

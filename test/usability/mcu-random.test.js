@@ -28,7 +28,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const BUILD = ['Started : "Build (uno)".',
-  "uno: its sketch uno/blinky.ino (1 file(s) of uno/) for arduino-uno, by Silinx's avr-gcc 7.3.0 (Arduino's toolchain in WebAssembly, @silinx/avr-gcc 0.2.1).",
+  "uno: its sketch uno/blinky.ino (1 file(s) of uno/) for arduino-uno, by Silinx's avr-gcc 7.3.0 (Arduino's toolchain in WebAssembly, @silinx/avr-gcc 0.3.0).",
   'uno: its firmware uno/build/blinky.hex, 4412 bytes of the flash.', 'Memory of uno (ATmega328P, Arduino Uno):', '  Flash: 4412 of 32256 bytes (14%)',
   '  RAM: 147 of 2048 bytes (7%), its static data (its global variables)', 'Process "Build (uno)" completed successfully'];
 

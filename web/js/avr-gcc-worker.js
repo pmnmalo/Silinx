@@ -1,5 +1,5 @@
 // Arduino's avr-gcc in the browser edition's Web Worker (#5934; the page's side: web/js/avr-gcc-browser.js): the package
-// @silinx/avr-gcc pinned (core/avr-gcc-pin.js), its tarball (10 MB: the tools, the sysroot, the Arduino core) downloaded by
+// @silinx/avr-gcc pinned (core/avr-gcc-pin.js), its tarball (11 MB: the tools, the sysroot, the Arduino core) downloaded by
 // the first sketch's build from npm's registry, its SHA-512 checked, kept in Cache Storage; its files in memory, read by the
 // package's driver (packages/silinx-avr-gcc/src), each tool a WebAssembly instance of its own, as the local server runs them
 // (server/avr-gcc.js). In a worker: the tools' modules are run from their text, which the page's policy does not allow.

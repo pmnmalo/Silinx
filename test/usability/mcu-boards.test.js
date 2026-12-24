@@ -48,7 +48,7 @@ const JSPI = (board, dev) => `Try it: bench: ${board} ${dev}: MicroPython on thi
 // and Try it's after its first three
 const FAMILIES = [
   { id: 'arduino', omits: NOT_SIMULATED.avr, made: 'uno/build/blinky.hex', device: 'uno', file: 'uno/blinky.ino', board: 'Arduino Uno', build: [
-    'uno: its sketch uno/blinky.ino (1 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.2.1).',
+    'uno: its sketch uno/blinky.ino (1 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.3.0).',
     'uno: its firmware uno/build/blinky.hex, 4410 bytes of the flash.',
     ...MEM('uno', 'ATmega328P', 'Arduino Uno', '4410 of 32256 bytes (14%)', '145 of 2048 bytes (7%), its static data (its global variables)')] },
   { id: 'pico', device: 'pico', file: 'pico/main.py', board: 'Raspberry Pi Pico', build: PY('pico', 'Raspberry Pi Pico', 'RP2040', '3393 of 1441792 bytes (0%), 1 file(s)', 270336) },

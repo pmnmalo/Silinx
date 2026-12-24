@@ -143,7 +143,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "@silinx/avr-gcc",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "license": "GPL-3.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND AGPL-3.0-only",
     "url": "https://github.com/pmnmalo/Silinx/tree/main/packages/silinx-avr-gcc",
     "ported": true
