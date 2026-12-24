@@ -220,7 +220,7 @@ export function withOldLanguage(r) {
  * { text, kept (bits on a pin of the same name), auto (bits Auto-assign placed), unassigned (bits on no pin) }.
  */
 export function remapConstraints({ text = null, fromDevice = null, from = null, to, connectors = new Map(), top, ports, generics = [] }) {
-  const pins = {};
+  const pins = {}, auto = planPins({ device: to.device, board: to, top, ports, generics, auto: true });
   if (text != null && fromDevice) {
     let a = {};
     try { a = readPins(fromDevice, text, { ports }).assignments ?? {}; } catch { a = {}; }
@@ -243,11 +243,12 @@ export function remapConstraints({ text = null, fromDevice = null, from = null, 
       const r = old ? { res: old, idx: old.before.indexOf(loc) } : from ? resourceOfPin(from, loc, net) : null;
       if (r && both.has(r.res.name)) continue;
       const res = r && to.resources.find((y) => lc(y.name) === lc(r.res.name));
-      if (res?.pins[r.idx]) put(net, UP(res.pins[r.idx]));
+      // (a header's whose board's own come first, `first`: the pin Auto-assign gives that bit, at the level of the top's generics, #10451)
+      const own = res?.first && auto.assignments[`${lc(r.res.name)}<${r.idx}>`]?.loc;
+      if (own || res?.pins[r.idx]) put(net, UP(own || res.pins[r.idx]));
     }
   }
   // (Auto-assign for the others: its pins taken by a kept bit given up)
-  const auto = planPins({ device: to.device, board: to, top, ports, generics, auto: true });
   const taken = new Set(Object.values(pins));
   const off = Object.fromEntries(Object.entries(auto.assignments).filter(([net, x]) => !Object.hasOwn(pins, net) && taken.has(UP(x.loc))).map(([net]) => [net, '']));
   const r = planPins({ device: to.device, board: to, top, ports, generics, auto: true, pins: { ...off, ...pins } });

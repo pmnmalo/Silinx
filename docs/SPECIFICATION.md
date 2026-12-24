@@ -1671,7 +1671,7 @@ project's devices (#5414, #5416's phase 2).
   `delete_folders` moves the folder to the workspace's `.trash` instead. A device changed for another board (#7604, its
   Change…, the MCP's `change_device`, `core/device-change.js`): its part replaced in place, its interfaces on the same
   connectors (else the first free Pmod, else removed with their cables), its wires on the pins of the same names, its
-  constraints remapped by its pins' names and Auto-assign, in the new format; its top's clock and levels, the defaults of its
+  constraints remapped by its pins' names and Auto-assign, in the new format, its `led` on the new board's own LEDs first where a new project's is (#10451); its top's clock and levels, the defaults of its
   generics, the new board's, in a project of one device or of several (#3710, #9804), a warning
   for a value the user wrote that it overwrites (not the old board's) and for one it keeps (no literal); a name that is the old board's default
   following the new one, its folder with it. Changed for its own chip (board none: a part, a package): on another

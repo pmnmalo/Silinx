@@ -14,6 +14,9 @@ import { partPins } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { compile, elaborate } from '../core/compile.js';
 import { readPins } from '../core/constraints-format.js';
+import { boardConstraintsFile, boardOfProject } from '../core/board-constraints.js';
+import { resolveBoard } from '../core/devices.js';
+import { boardAutoAssign } from '../packages/silinx-fpga/src/parts.js';
 
 const EX = new URL('../examples/uart-fpga-pico/', import.meta.url);
 const bench = () => normalizeCircuit(JSON.parse(fs.readFileSync(new URL('bench/bench.circ.json', EX), 'utf8')));
@@ -195,4 +198,15 @@ test('#8078 chipPinsLines: its pins chosen by Silinx, said; the bits left on no 
   assert.deepEqual(C.chipPinsLines('fpga', 'fpga/top.ucf', c, device), ['fpga: fpga/top.ucf written for the XC6SLX9 TQG144: 2 I/O(s) on pins chosen by Silinx among its free I/O pins (its pins of before another package\'s); change them in I/O Pin Planning']);
   assert.deepEqual(C.chipPinsLines('fpga', 'fpga/top.pcf', { ...c, missing: ['q<0>', 'q<1>'] }, device, 'fpga/top.ucf').slice(1), [
     'WARNING: fpga: no pin Silinx knows of the XC6SLX9 TQG144 for q<0>, q<1> (I/O Pin Planning)', 'fpga: fpga/top.ucf kept, no longer its constraints file']);
+});
+
+test('#10451 led<0..7> on the new board\'s own LEDs first, as a new project\'s, for a top with LED_LOW, and for one without, on its header\'s: the pins Auto-assign gives', () => {
+  const boardOf = (id) => boardOfProject({ board: id, device: resolveBoard(id).device }), from = boardOf('basys2');
+  const ports = [{ name: 'led', dir: 'out', width: 8, msb: 7, lsb: 0 }], locs = (a) => Object.entries(a).filter(([, x]) => x.loc).map(([net, x]) => `${net} ${x.loc.toUpperCase()}`).sort();
+  const text = boardConstraintsFile('top', ports, from).text;
+  for (const id of ['colorlight-i5', 'machxo3-sk', 'step-mxo2', 'tangprimer20k', 'gatemate-evb']) for (const generics of [['LED_LOW'], []]) {
+    const to = boardOf(id), r = C.remapConstraints({ text, fromDevice: from.device, from, to, top: 'top', ports, generics });
+    assert.deepEqual(locs(readPins(to.device, r.text, { ports }).assignments), locs(boardAutoAssign(ports, to, { byDirection: true, generics }).assignments), `${id} ${generics}`);
+    assert.deepEqual([r.kept.length, r.unassigned], [8, []], id);
+  }
 });
