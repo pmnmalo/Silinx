@@ -68,7 +68,8 @@ const periodPs = (p) => {
  *   board: the board with the modules on its headers (core/emulate-headers.js withHeaderModules), the one to draw. A board's
  *   own LED lights by what its pin carries, whatever the port's name. On a pin of two resources (#8770: the Tang Nano 20K's
  *   J5, its display's anodes and a breadboard's LD2..LD5; its LED2..LED5's lines, its anodes' `before`) a bit is on the one its port
- *   is named after, else on both (onDisplay)
+ *   is named after, else on both (onDisplay); on a pin of the board's own LED and a display's line (#10299: the Tang Nano 4K's DP,
+ *   the 1K's AN0..AN2) on both, the LED lit by the pin whatever the port
  */
 export function boardWiring({ ports, assignments = {}, board: given }) {
   // (the modules the design's ports make on the board's headers, #5641: the board the emulator draws, wiring.board)
@@ -92,7 +93,8 @@ export function boardWiring({ ports, assignments = {}, board: given }) {
       if (!hits) { unmapped.push({ port: port.name, bit: b.name, dir: port.dir, loc }); continue; }
       for (const hit of hits) {
         const entry = { port: port.name, dir: port.dir, sig: port.sig, pos: b.pos, bit: b.name, res: hit.res, idx: hit.idx, kind: kindOf(hit.res), loc, ...(hit.before ? { before: true } : {}) };
-        if (hits.length > 1 && hit.res.shares && portKind(port.name) === 'an') continue;   // (a digit's, no LED of the breadboard's)
+        if (hits.length > 1 && hit.res.shares && hit.res.place && portKind(port.name) === 'an') continue;   // (a digit's, no LED of the breadboard's)
+        if (hits.length > 1 && entry.kind !== 'led' && portKind(port.name) === 'led') continue;   // (an LED's, no line of a display or a VGA)
         if (entry.kind === 'led') entry.led = leds[hit.res.name] + hit.idx;   // (its number among the board's LEDs)
         bits.push(entry);
         if (entry.kind === 'clk' && port.dir === 'in') clocks.push({ ...entry, period: periodPs(hit.res.extra?.period) });
@@ -103,9 +105,11 @@ export function boardWiring({ ports, assignments = {}, board: given }) {
   return { bits: onDisplay(bits, byPin), clocks, unmapped, board };
 }
 
-// the bits with, of those on a display's anode and on an LED too, the display's only: none with no display in the design (no
+// the bits with, of those on a display's point and on an LED too (#10299: the Tang Nano 4K's), the point's only for a port named
+// dp or with a display in the design; of those on a display's anode and on an LED too, the display's only: none with no display in the design (no
 // segment), else those of the ports named an, else (a display of other names) those on its pins now, else on its pins before
-function onDisplay(bits, byPin) {
+function onDisplay(all, byPin) {
+  const bits = all.some(b => b.kind === 'seg') ? all : all.filter(b => b.kind !== 'dp' || byPin.get(b.loc).length < 2 || portKind(b.port) === 'dp');
   const both = bits.filter(b => b.kind === 'an' && byPin.get(b.loc).length > 1);
   if (!both.length) return bits;
   const named = both.filter(b => portKind(b.port) === 'an'), now = both.filter(b => !b.before && !portKind(b.port));

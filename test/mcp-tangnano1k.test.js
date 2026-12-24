@@ -46,3 +46,18 @@ test('#6984 new_project on the Tang Nano 1K; set_design_properties: an example\'
   const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('g1'), 'bench.circ.json'), 'utf8'));
   assert.deepEqual(bench.parts.filter(p => /^fpga-/.test(p.type)).map(p => p.type), ['fpga-tangnano1k']);
 });
+
+// (#10299) the board's own LEDs in the MCP's try_it: by the constraints, whatever the port's name
+test('#10299 a design on the Tang Nano 1K\'s RGB LED: check_constraints, try_it', async () => {
+  await ok('new_project', { name: 'own', board: 'tangnano1k' });
+  await ok('write_file', { project: 'own', path: 'tangnano1k/src/own.vhd', text: `library ieee; use ieee.std_logic_1164.all;
+entity own is port (count : out std_logic_vector(2 downto 0)); end own;
+architecture rtl of own is begin count <= "101"; end rtl;
+` });
+  await ok('set_top', { project: 'own', top: 'own' });
+  await ok('write_file', { project: 'own', path: 'tangnano1k/constraints/own.cst', text: [9, 11, 10].map((p, i) => `IO_LOC "count[${i}]" ${p};\nIO_PORT "count[${i}]" IO_TYPE=LVCMOS33;\n`).join('') });
+  assert.doesNotMatch((await ok('check_constraints', { project: 'own' })).text, /WARNING|ERROR/);
+  const r = await ok('try_it', { project: 'own', device: 'tangnano1k', time_ns: 1e6 });
+  assert.deepEqual(Array.from(r.data.boards.tangnano1k.leds, (v) => v ?? null), [...Array(8).fill(null), 0, 1, 0]);
+  assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
+});

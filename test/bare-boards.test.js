@@ -24,8 +24,8 @@ const SEES = {
   'crosslink-nx-evn-vga': 'NPPPPPNPPPPP', 'certus-nx-versa': 'NPPPPPNPPPPP',
   'certus-nx-versa-vga': 'NPPPPPNPPPPP', tangnano9k: 'NNNNNNNNPNNN', 'tangnano9k-vga': 'NNNNNNNNPNNN',
   tangnano20k: 'NPPPPPNPPPPP', tangprimer20k: 'NPPPPPNPPPPP', 'tangprimer20k-vga': 'NPPPPPNPPPPP',
-  tangprimer25k: 'NNNNNNNNPNNN', 'tangprimer25k-vga': 'NNNNNNNNPNNN', tangnano4k: 'NNNNNNNNNNNN',
-  'tangnano4k-vga': 'NNNNNNNNNNNN', tangnano1k: 'NNNNNNNNNNNN', 'tangnano1k-vga': 'NNNNNNNNNNNN',
+  tangprimer25k: 'NNNNNNNNPNNN', 'tangprimer25k-vga': 'NNNNNNNNPNNN', tangnano4k: 'PNNNNNNNNNNN',
+  'tangnano4k-vga': 'PPPPPPNPPPPP', tangnano1k: 'NNNNNNNNNNNN', 'tangnano1k-vga': 'PPPPPPNPPPPP',
   'gatemate-evb': 'NPPPPPNPPPPP', 'gatemate-evb-vga': 'NPPPPPNPPPPP', 'de10-lite': 'CPPPPPPPPPPP',
   'de0-cv': 'CPPPPPCPPPPP', 'de1-soc': 'CPPPPPCPPPPP', 'de10-nano': 'CPPPPPNPPPPP', 'de0-nano': 'CPPPPPNPPPPP',
   'de2-115': 'CPPPPPCPPPPP',
@@ -56,4 +56,9 @@ test('the rules themselves: a board of its own parts, one of a header\'s, one pa
   assert.deepEqual(onBareBoard(board({ label: 'Switch on J1 (a breadboard)', ...low }), top()), { sees: 'P', faults: ['sw at the wrong level'] });
   assert.deepEqual(onBareBoard(board({ label: 'Switch on J1 (a breadboard)', ...low }), top('SW_LOW')), { sees: 'P', faults: [] });
   assert.ok(onBareBoard(board({ pins: ['A2'] }), top()).faults.includes('led and sw both on A2'));
+  // (a display's point on an LED's pin: a fault, unless the board's data says the LED shares that line, #10299)
+  const point = (led) => onBareBoard({ id: 'kit', name: 'Kit', resources: [{ name: 'dp', label: 'Point on J1 (a breadboard)', pins: ['A2'], dir: 'out', group: 'Display' }, { name: 'led_board', label: 'LED', pins: ['A2'], dir: 'out', group: 'LEDs', ...led }] }, { name: 'x', ports: [{ name: 'dp', dir: 'out', width: 1, msb: null, lsb: null }], generics: [] });
+  assert.deepEqual(point({}).faults, ['dp on led_board<0>']);
+  assert.deepEqual(point({ shares: 'an' }).faults, ['dp on led_board<0>']);
+  assert.deepEqual(point({ shares: 'dp' }), { sees: 'N', faults: [] });
 });

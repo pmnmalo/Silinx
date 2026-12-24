@@ -4,8 +4,8 @@
   "note": "SHA-256 of each example's routed design without its src attributes (test/gowin-routed-sha.mjs; nextpnr-himbaechel-gowin 0.11.825, seed 1, on the Tang Nano 4K, GW1NSR-LV4CQN48PC6/I5; vga on the Tang Nano 4K + VGA) and of the .fs Apicula's gowin_pack 0.32 writes for it (-d GW1NS-4), #6961",
   "examples": {
     "gates-fpga": {
-      "routed": "fc720fe72cffa97cf20ea7fe363d0230a7cf80f2d11c18d93050d5d1da8a150c",
-      "fs": "d89f657faababccb4a2809ccc2aff6b6a9b1403efa21f10511e346d667f99f62",
+      "routed": "fd84ae6cff2a26a0116ca57be10eccaaa20df96af705ee074ffea960fc4f967d",
+      "fs": "a3cc0b23771f272ba8103feed0e4977781e51d30b38a50c3b0acd2ae65acff05",
       "fsBytes": 1167294
     },
     "traffic-fpga": {

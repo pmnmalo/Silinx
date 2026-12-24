@@ -70,7 +70,8 @@ test('#8356 misplacedPorts: a port on another kind\'s part, never on its own, on
 // ---------------------------------------------------------------------------------------------- every board
 
 test('#8356 every FPGA board, each variant: no package pin on two of its parts, but what a resource says it shares; its kinds those of its names', () => {
-  // (#8770: the Tang Nano 20K's J5's LEDs on its display's anodes, `shares`: the one board with any, its four pins)
+  // (`shares`: the Tang Nano 20K's J5's LEDs on its display's anodes, #8770; the Tang Nano 4K's LED on its display's point or
+  // its VGA's green, the 1K's RGB LED on its display's anodes, #10299; no other board)
   const shared = [];
   for (const { id, variant, r } of variants) {
     const seen = new Map();
@@ -83,7 +84,8 @@ test('#8356 every FPGA board, each variant: no package pin on two of its parts, 
       seen.set(key, `${res.name}<${k}>`);
     }
   }
-  assert.deepEqual(shared, ['tangnano20k 42 led an<0>', 'tangnano20k 41 led an<1>', 'tangnano20k 56 led an<2>', 'tangnano20k 54 led an<3>']);
+  assert.deepEqual(shared, ['tangnano20k 42 led an<0>', 'tangnano20k 41 led an<1>', 'tangnano20k 56 led an<2>', 'tangnano20k 54 led an<3>',
+    'tangnano4k 10 led_board dp<0>', 'tangnano4k-vga 10 led_board vga_green<1>', 'tangnano1k 9 rgb_n an<0>', 'tangnano1k 11 rgb_n an<1>', 'tangnano1k 10 rgb_n an<2>']);
 });
 
 test('#8356 every board drawn with its chip (Show inside): each point a part of its I/O list (its resource, its pin)', () => {

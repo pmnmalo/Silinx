@@ -304,14 +304,16 @@ test('#3884 the stopwatch\'s display from a VHDL test bench, on the Basys2 and t
 // LEDs simulated at both levels: the one the complement of the other, at every sample
 test('#8481 the LEDs\' level: LED_LOW true on the boards whose own LEDs come first, active low; the led resource\'s on every board', () => {
   const LOW = ['colorlight-i5', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'tangnano20k', 'tangprimer20k', 'tangprimer20k-vga', 'gatemate-evb', 'gatemate-evb-vga', 'crosslink-nx-evn', 'crosslink-nx-evn-vga', 'certus-nx-versa', 'certus-nx-versa-vga'];
+  // (the Tang Nano 4K's, first too, active high, #10299)
+  const HIGH = ['tangnano4k', 'tangnano4k-vga'];
   for (const b of BOARDS) {
     const r = resolveBoard(b.id), led = r.resources.find(x => x.name === 'led');
     if (!led) continue;
     assert.equal(boardGenericValues(r).LED_LOW, LOW.includes(b.id), b.id);
-    // (the board's own LEDs it puts first active low, the header active high as it is, a top without LED_LOW's)
-    if (led.first) assert.deepEqual([r.resources.find(x => x.name === led.first).extra.activeLow, led.extra.activeHigh], [true, true], b.id);
+    // (the board's own LEDs it puts first active low but those, the header active high as it is, a top without LED_LOW's)
+    if (led.first) assert.deepEqual([r.resources.find(x => x.name === led.first).extra.activeLow, led.extra.activeHigh], [HIGH.includes(b.id) ? undefined : true, true], b.id);
   }
-  assert.deepEqual(BOARDS.filter(b => resolveBoard(b.id).resources.find(x => x.name === 'led')?.first).map(b => b.id).sort(), [...LOW].sort());
+  assert.deepEqual(BOARDS.filter(b => resolveBoard(b.id).resources.find(x => x.name === 'led')?.first).map(b => b.id).sort(), [...LOW, ...HIGH].sort());
   assert.deepEqual(boardGenericValues({ resources: [{ name: 'led', pins: ['A1'], dir: 'out', group: 'LEDs', extra: { activeLow: true } }] }), { LED_LOW: true });
   assert.deepEqual(boardGenericValues({ resources: [{ name: 'led', pins: ['A1'], dir: 'out', group: 'LEDs' }] }), { LED_LOW: false });
 });

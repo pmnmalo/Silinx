@@ -29,7 +29,7 @@ begin
   led <= "000" & sw(0) & not btn;
 end rtl;
 `;
-// (the + VGA board, no LEDs: its buttons and SW0 on its VGA's syncs)
+// (the + VGA board, no header's LEDs: its buttons and SW0 on its VGA's syncs)
 const NANO_VGA = `library ieee; use ieee.std_logic_1164.all;
 entity nano is
   port (clk : in std_logic; sw : in std_logic_vector(3 downto 0); btn : in std_logic_vector(3 downto 0);
@@ -52,13 +52,13 @@ async function tryOn(page, board, name) {
 const noWarnings = (page) => assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 const MAKERS = /sipeed|gowin|bouffalo|puya/i;
 
-// each board: its drawing's size (the board alone), its keys A and B, no LED, switch nor digit of its own; the + VGA's module
+// each board: its drawing's size (the board alone), its keys A and B, its RGB LED's colours (#10299), no switch nor digit of its own; the + VGA's module
 for (const [board, vga] of [['tangnano1k', 0], ['tangnano1k-vga', 1]]) {
   uiTest(`#6984 the ${board} drawn on the bench: its PCB, its keys, its VGA module`, E, async (page) => {
     const node = await tryOn(page, board, `Emu-${board}`);
     const g = await boardGeometry(page, node), art = await boardArtOf(page, node);
     assert.deepEqual([g.W, g.H], [871, 318]);
-    assert.deepEqual(await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-sw"]', '[data-input="bd-btn"]', '[data-part^="an"]'].map((x) => document.querySelectorAll(`${s} ${x}`).length), art), [0, 0, 2, 0]);
+    assert.deepEqual(await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-sw"]', '[data-input="bd-btn"]', '[data-part^="an"]'].map((x) => document.querySelectorAll(`${s} ${x}`).length), art), [3, 0, 2, 0]);
     assert.equal(await page.eval((s) => document.querySelector(s).parentElement.querySelectorAll('.circ-vga').length, art), vga);
     noWarnings(page);
   });
@@ -117,6 +117,39 @@ uiTest('#6984 the Tang Nano 1K in Portuguese: its drawing\'s silkscreen as on th
   assert.deepEqual(await boardArtTexts(page, node), en);
   await setLang('en');
   noWarnings(page);
+});
+
+// (#10299: before, neither its drawing nor Board Resources had the board's own LED's colours) a design of the user's, its port named as they
+// like, on the pins of them; held by a key, active low
+const OWN = `library ieee; use ieee.std_logic_1164.all;
+entity own is port (btn : in std_logic_vector(0 downto 0); count : out std_logic_vector(2 downto 0)); end own;
+architecture rtl of own is begin count <= btn(0) & not btn(0) & btn(0); end rtl;
+`;
+const OWN_CST = [['btn[0]', 13, 'LVCMOS33'], ...[9, 11, 10].map((p, i) => [`count[${i}]`, p, 'LVCMOS33'])].map(([n, p, std]) => `IO_LOC "${n}" ${p};\nIO_PORT "${n}" IO_TYPE=${std}${n === 'btn[0]' ? ' PULL_MODE=UP' : ''};\n`).join('');
+
+uiTest('#10299 the Tang Nano 1K: its own LED\'s colours lit by a design\'s port of any name; Board Resources lists them apart from the breadboard\'s; Portuguese', E, async (page) => {
+  const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
+  await makeProject(env, { name: 'Own', board: 'tangnano1k', device: resolveBoard('tangnano1k').device, files: { 'src/own.vhd': OWN, 'tangnano1k/constraints/own.cst': OWN_CST }, top: 'own' });
+  await page.openProject('Own');
+  await page.menu('Tools', 'I/O Pin Planning');
+  const PP = '.doc:not([hidden]) .pin-planner';
+  await page.waitFor((p) => document.querySelector(`${p} .pp-status`)?.textContent === '4/4 I/Os assigned', [PP], { what: 'the planner' });
+  const names = () => page.eval((p) => [...document.querySelectorAll(`${p} .pp-grp h3`)].map((h) => h.textContent).filter((t) => /LEDs/.test(t)), PP);
+  assert.deepEqual(await names(), ['LEDs', 'LEDs on P5 (a breadboard)']);
+  await setLang('pt');
+  await page.waitFor(() => document.documentElement.lang === 'pt');
+  assert.deepEqual(await names(), ['LEDs', 'LEDs em P5 (uma placa de ensaio)']);
+  await setLang('en');
+  const node = await tryOwnOnBench(page), art = await boardArtOf(page, node);
+  const lit = (want) => page.waitFor((s, w, parts) => JSON.stringify(parts.map((k) => +document.querySelector(`${s} [data-part="${k}"]`).classList.contains('circ-bd-on'))) === w, [art, JSON.stringify(want), ['rgb_n0', 'rgb_n1', 'rgb_n2']], { what: `its own LEDs ${want}` });
+  await lit([0, 1, 0]);
+  const release = await clickOnBoard(page, art, 'btn0', { hold: true });
+  await lit([1, 0, 1]);
+  await page.screenshot(`${env.shotDir}/tangnano1k-own-led.png`);
+  await release();
+  await lit([0, 1, 0]);
+  noWarnings(page);
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
 });
 
 const ED = '.doc:not([hidden]) .circuit-editor';

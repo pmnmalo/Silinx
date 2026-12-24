@@ -75,16 +75,63 @@ for (const board of BOARDS) {
     assert.deepEqual([b.unmatched, b.wiring.unmapped, b.diags], [[], [], []]);
     assert.deepEqual(b.wiring.bits.map((x) => [x.bit, x.kind]).sort(), [['led<0>', 'led'], ['led<1>', 'led'], ['sw<0>', 'sw'], ['sw<1>', 'sw'], ['sw<2>', 'sw'], ['sw<3>', 'sw']]);
     assert.equal(b.cb.clock, null);
+    // (led<0> the Tang Nano 4K's own LED, its number after the breadboard's eight, #10299)
+    const lit = b.wiring.bits.filter((x) => x.kind === 'led').map((x) => x.led).sort((x, y) => x - y);
+    assert.deepEqual(lit, board === 'tangnano4k' ? [1, 8] : [0, 1]);
     for (let n = 0; n < 16; n++) {
       b.force('sw', BigInt(n));
       const st = b.window(4);
       const prime = [2, 3, 5, 7, 11, 13].includes(n) ? 1 : 0;
-      assert.deepEqual(st.ev.prev.leds.slice(0, 2), [prime, prime], `${n}: the event-driven engine`);
+      assert.deepEqual(lit.map((i) => st.ev.prev.leds[i]), [prime, prime], `${n}: the event-driven engine`);
       alike(st, `${n}: the compiled engine`);
     }
     assert.deepEqual(b.cb.log, []);
   });
 }
+
+// (#10299) the Tang Nano 4K's LED (pin 10, active high) and the 1K's RGB LED (pins 9, 11 and 10, active low), each on a display's
+// line too: lit by what the pin carries, whatever the port's name. Before, a display's point or digits alone
+const OUT = (port, w, value, more = '', body = '') => `library ieee; use ieee.std_logic_1164.all;
+entity d is port (${more}${port} : out std_logic_vector(${w - 1} downto 0)); end d;
+architecture rtl of d is begin ${port} <= "${value}"; ${body} end rtl;
+`;
+const pinned = (port, locs) => locs.map((p, i) => [`${port}<${i}>`, { loc: p }]);
+for (const [board, pins, res, low] of [['tangnano4k', ['10'], 'led_board', 0], ['tangnano4k-vga', ['10'], 'led_board', 0], ['tangnano1k', ['9', '11', '10'], 'rgb_n', 1], ['tangnano1k-vga', ['9', '11', '10'], 'rgb_n', 1]]) {
+  test(`#10299 the ${board}: a port of any name on its own LED's pins lights it, each at its level, on both engines`, async () => {
+    const w = pins.length;
+    for (const port of ['count', 'led', res]) for (let v = 0; v < 1 << w; v++) {
+      const value = v.toString(2).padStart(w, '0'), what = `${port} ${value}`;
+      const b = await engines({ sources: [{ path: 'd.vhd', text: OUT(port, w, value) }], top: 'd', board: boardOf(board), assignments: Object.fromEntries(pinned(port, pins)) });
+      assert.deepEqual(b.wiring.unmapped, [], what);
+      const own = b.wiring.bits.filter((x) => x.kind === 'led').sort((x, y) => x.led - y.led);
+      assert.deepEqual(own.map((x) => [x.bit, x.res.name, x.idx]), pins.map((_, i) => [`${port}<${i}>`, res, i]), what);
+      // (no display in the design: no digit, no point)
+      assert.deepEqual(b.wiring.bits.filter((x) => x.kind === 'an' || x.kind === 'dp'), [], what);
+      const st = b.window(4);
+      assert.deepEqual(own.map((x) => st.ev.prev.leds[x.led]), pins.map((_, i) => (v >> i & 1) ^ low), what);
+      alike(st, what);
+    }
+  });
+}
+
+test('#10299 a display on the Tang Nano 4K and 1K, as in a project made before: its digits and points the same, the board\'s own LEDs lit by its lines', async () => {
+  // [the board, seg's pins, dp's, an's, the anodes' and the point's levels, what it shows, its own LEDs]
+  for (const [board, seg, dp, an, digits, point, shows, own] of [
+    ['tangnano4k', ['44', '46', '43', '42', '41', '40', '39'], '10', ['35', '34', '32', '31'], '1110', '0', '   0.', [0]],
+    ['tangnano4k', ['44', '46', '43', '42', '41', '40', '39'], '10', ['35', '34', '32', '31'], '1110', '1', '   0', [1]],
+    ['tangnano1k', ['16', '17', '18', '22', '23', '24', '27'], '45', ['9', '11', '10', '15'], '1110', '1', '   0', [1, 0, 0]],
+    ['tangnano1k', ['16', '17', '18', '22', '23', '24', '27'], '45', ['9', '11', '10', '15'], '1011', '1', ' 0  ', [0, 0, 1]],
+  ]) for (const [s, p, a] of [['seg', 'dp', 'an'], ['cath', 'point', 'dig']]) {
+    const what = `${board} ${s} ${p} ${a} ${digits} ${point}`;
+    const text = OUT(s, 7, '1000000', `${p} : out std_logic; ${a} : out std_logic_vector(3 downto 0); `, `${p} <= '${point}'; ${a} <= "${digits}";`);
+    const b = await engines({ sources: [{ path: 'd.vhd', text }], top: 'd', board: boardOf(board), assignments: Object.fromEntries([...pinned(s, seg), [p, { loc: dp }], ...pinned(a, an)]) });
+    assert.deepEqual(b.wiring.unmapped, [], what);
+    const st = b.window(4);
+    assert.equal(digitsOf(st.ev), shows, what);
+    assert.deepEqual(b.wiring.bits.filter((x) => x.kind === 'led').sort((x, y) => x.led - y.led).map((x) => st.ev.prev.leds[x.led]), own, what);
+    alike(st, what);
+  }
+});
 
 // (#8481, #8479's regression) gates, a schematic with no level generic, on the boards whose own parts come first only for a
 // top with one: its switches and LEDs the header's, active high as they are; each switch on at its pin's level, a prime

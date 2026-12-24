@@ -685,6 +685,13 @@ test('#8481 boardAutoAssign: led on the board\'s own LEDs before the header\'s, 
   assert.equal(own('machxo3-sk'), 'led_n led_n led_n led_n led_n led_n led_n led_n');
   assert.equal(own('gatemate-evb'), 'led_n led_n led_n led_n led_n led_n led_n led_n');
   assert.equal(own('colorlight-i5'), 'led_n led led led led led led led');
+  // (#10299: the Tang Nano 4K's LED at its header's level, active high: first with the generic or not, where no display's point is
+  // on its pin, nor a port of its own name)
+  const T4 = resolveBoard('tangnano4k'), LD0 = T4.resources.find((r) => r.name === 'led').pins[0];
+  const led0 = (...more) => [[], ['LED_LOW']].map((generics) => boardAutoAssign([...ports, ...more.map((name) => ({ name, dir: 'out', width: 1 }))], T4, { byDirection: true, generics }).assignments['led<0>'].loc);
+  assert.deepEqual([led0(), led0('dp'), led0('led_board'), led0('other')], [['10', '10'], [LD0, LD0], [LD0, LD0], ['10', '10']]);
+  // (the 1K's RGB LED no LED of its header's led)
+  assert.equal(own('tangnano1k'), 'led led led led led led led led');
   // (a design that names the board's LEDs too: those its own, led the header's whole)
   const b = resolveBoard('tangprimer20k'), both = boardAutoAssign([...ports, { name: 'led_n', dir: 'out', width: 6, msb: 5, lsb: 0 }], b, { generics: ['LED_LOW'] });
   assert.deepEqual(Object.keys(both.assignments).filter((k) => k.startsWith('led<')).map((k) => both.assignments[k].loc), b.resources.find((r) => r.name === 'led').pins);

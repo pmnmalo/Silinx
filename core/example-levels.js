@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // gates-fpga on a board whose switches read '0' when on (the Mimas V2's, the Elbert V2's and the Certus-NX Versa's DIP
-// switches, the iCEstick's and the UPduino's on their headers, #9752) or whose LEDs light at '0' (the OrangeCrab + VGA's, its RGB LED's), #9753. The other examples take the levels as
+// switches, the iCEstick's and the UPduino's on their headers, #9752) or whose LEDs light at '0' (the OrangeCrab + VGA's and the Tang Nano 1K + VGA's, their RGB LEDs, #10299), #9753. The other examples take the levels as
 // generics, SW_LOW and LED_LOW (core/board-generics.js); gates is a schematic, which has none: its drawing gets a 4-bit
 // inverter, inv_sw, between its port sw and its gates (the net sw_on), and a 2-bit one, inv_led, between its gates and its
 // port led (the net led_on), each on its own, placed by hand in the drawing's own layout, within the sheet's frame (the switches' upright on the bus, above its first tap: at the port's left its name crossed the frame, #10112); its test bench and its Try it

@@ -278,10 +278,11 @@ export const TANGPRIMER25K_BOARDS = [
 // 14 and 15 pulled up, at 1.8 V, the HDMI's pairs), its pinout diagram (its wiki's Tang_nano_4K_0813.jpg: the two headers' 22
 // pins each, the banks' voltages: banks 0 and 1 at 3.3 V, bank 2 at 2.5 V, bank 3 at 1.8 V) and LiteX's board
 // (litex-hub/litex-boards sipeed_tang_nano_4k.py: its headers P6 and P7). The board's own resources: the 27 MHz clock, the keys
-// KEY1 and KEY2 (active low). No UART: the BL702 is its JTAG alone. Its headers' pins that are no configuration pin (the MSPI's
+// KEY1 and KEY2 (active low), the LED (active high: its anode on the pin, its cathode to GND by 330 ohm, the schematic in its
+// wiki's Blink LED page, #10299). No UART: the BL702 is its JTAG alone. Its headers' pins that are no configuration pin (the MSPI's
 // flash, the JTAG's, JTAGSEL_N, DONE) are 26, the LED's 10 one of them, and the examples need 26 of them with the keys their BTN0
-// and BTN1 (active low: BTN2 and BTN3 on P6 to GND, pulled up): their display on P7 (its DP the LED's line: the LED lights
-// with it), their LEDs, switches (to P6's 1V8), BTN2 and BTN3 on P6; each pin at its bank's voltage (a breadboard, as the Tang
+// and BTN1 (active low: BTN2 and BTN3 on P6 to GND, pulled up): their display on P7 (its DP, active low, the LED's line: the
+// LED lights while the point is off), their LEDs (the board's own first when the design leaves its pin free: gates, #10299), switches (to P6's 1V8), BTN2 and BTN3 on P6; each pin at its bank's voltage (a breadboard, as the Tang
 // Nano 9K's headers). Four switches only: not isqrt nor micro80 (8 switches), nor uart (no UART); vga's VGA on P7's pins 1..10
 // (tangnano4k-vga). None verified on a board. Its .fs from gowin_pack (Silinx's port, Apicula's GW1NS-4).
 /** Its headers, pin 1 (at the HDMI's end) first, as LiteX's sipeed_tang_nano_4k.py: P6 along the edge of KEY2, P7 along KEY1's;
@@ -301,8 +302,10 @@ const header4k = (what, where, pins, dir = 'out') => {
 const NANO4K_OWN = [
   { name: 'clk', label: '27 MHz oscillator', pins: ['45'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '37.037 ns' } },
 ];
+// its LED, on P7_5, which a display's or a VGA's line `shares` is on too (#10299)
+const nano4kLed = (shares) => ({ name: 'led_board', label: 'LED (active high)', pins: [P7(5)], dir: 'out', iostandard: 'LVCMOS33', verified: false, group: 'LEDs', shares, extra: { activeHigh: true } });
 const NANO4K_BREADBOARD = [
-  { ...header4k('LEDs LD0..LD7 (active high)', 'P6', [1, 2, 3, 4, 5, 6, 7, 8].map(P6)), name: 'led', place: 'P6', group: 'LEDs', extra: { activeHigh: true } },
+  { ...header4k('LEDs LD0..LD7 (active high; LD0 the board\'s LED when the design leaves its pin free)', 'P6', [1, 2, 3, 4, 5, 6, 7, 8].map(P6)), name: 'led', place: 'P6', first: 'led_board', group: 'LEDs', extra: { activeHigh: true } },
   { ...header4k('Switches SW0..SW3 (to 1V8)', 'P6', [9, 10, 11, 12].map(P6), 'in'), name: 'sw', group: 'Switches' },
   // KEY1 and KEY2 the first two (Sipeed's key_blink.cst: PULL_MODE=UP, at 1.8 V), BTN2 and BTN3 on P6
   { ...header4k('Push buttons BTN0, BTN1 (KEY1, KEY2), BTN2, BTN3 (active low)', 'P6 (to GND)', ['14', '15', P6(13), P6(16)], 'in'), name: 'btn', pull: 'up', group: 'Buttons', extra: { activeLow: true } },
@@ -323,7 +326,7 @@ export const TANGNANO4K_BOARDS = [
   {
     id: 'tangnano4k', name: 'Sipeed Tang Nano 4K', ...NANO4K_BOARD,
     resources: [
-      ...NANO4K_OWN, ...NANO4K_BREADBOARD,
+      ...NANO4K_OWN, nano4kLed('dp'), ...NANO4K_BREADBOARD,
       { ...header4k('7-segment cathodes CA..CG (active low)', 'P7', [15, 14, 10, 9, 8, 7, 6].map(P7)), name: 'seg', group: '7-segment', extra: { activeLow: true } },
       { ...header4k('7-segment decimal point (active low; the board\'s LED on its line)', 'P7', [P7(5)]), name: 'dp', group: '7-segment', extra: { activeLow: true } },
       { ...header4k('7-segment anodes AN0..AN3 (active low)', 'P7', [4, 3, 2, 1].map(P7)), name: 'an', group: '7-segment', extra: { activeLow: true } },
@@ -333,7 +336,7 @@ export const TANGNANO4K_BOARDS = [
     // the Tang Nano 4K with a VGA connector on P7's pins 1..10 (3/3/2 bits of colour through resistors): the display's pins
     id: 'tangnano4k-vga', name: 'Sipeed Tang Nano 4K + VGA', ...NANO4K_BOARD,
     resources: [
-      ...NANO4K_OWN, ...NANO4K_BREADBOARD,
+      ...NANO4K_OWN, nano4kLed('vga_green'), ...NANO4K_BREADBOARD,
       { ...header4k('VGA red R0..R2', 'P7', [1, 2, 3].map(P7)), name: 'vga_red', group: 'VGA' },
       { ...header4k('VGA green G0..G2', 'P7', [4, 5, 6].map(P7)), name: 'vga_green', group: 'VGA' },
       { ...header4k('VGA blue B0..B1', 'P7', [7, 8].map(P7)), name: 'vga_blue', group: 'VGA' },
@@ -346,8 +349,8 @@ export const TANGNANO4K_BOARDS = [
 // (#6984) Sipeed's Tang Nano 1K (GW1NZ-LV1QN48C6/I5, both banks at 3.3 V). Its pins from Sipeed's schematic (Tang_Nano_6100-SCH:
 // its headers P4 and P5, 1 x 20 each, pin 1 at the LCD connector's end), its pinout diagram (its wiki's 1k-pin.png) and constraint
 // files (sipeed/TangNano-1K-examples led_prj.cst, Apicula's tangnano1k.cst: the 27 MHz clock 47, the RGB LED's R, G, B on 9, 11,
-// 10, active low, the keys KEY_A 13 and KEY_B 44, pulled up). The board's own resources: the 27 MHz clock, the keys (active low).
-// No UART: the BL702 is its JTAG, three of its GPIO on P5 (BL_IO23, 26, 27: drawn, not the FPGA's). Its headers hold 23 of the
+// 10, active low, the keys KEY_A 13 and KEY_B 44, pulled up). The board's own resources: the 27 MHz clock, the keys and
+// the RGB LED (active low). No UART: the BL702 is its JTAG, three of its GPIO on P5 (BL_IO23, 26, 27: drawn, not the FPGA's). Its headers hold 23 of the
 // FPGA's pins that are no clock, key or LED (READY and DONE among them: its pack writes them as GPIO, as the Tang Primer 25K's),
 // and the examples need 26: their display's anodes AN0..AN2 on the RGB LED's lines (active low, as the LEDs: R, G and B light with
 // their digits), AN3, the segments, DP, BTN2 and BTN3 on P4, their LEDs and four switches on P5, BTN0 and BTN1 the keys (active
@@ -364,6 +367,9 @@ const header1k = (what, where, dir = 'out') => ({ dir, iostandard: 'LVCMOS33', v
 const NANO1K_OWN = [
   { name: 'clk', label: '27 MHz oscillator', pins: ['47'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '37.037 ns' } },
 ];
+// its RGB LED (common anode: its wiki's Blink led page's schematic and Sipeed's led.v, #10299); no example's LEDs: those of a top
+// with LED_LOW have a display, its anodes on these pins (`shares`)
+const nano1kRgb = (more = {}) => ({ name: 'rgb_n', label: 'RGB LED: red, green, blue (active low)', pins: ['9', '11', '10'], dir: 'out', iostandard: 'LVCMOS33', verified: false, group: 'LEDs', ...more, extra: { activeLow: true } });
 const NANO1K_SW = headerPull({ ...header1k('Switches SW0..SW3', 'P5', 'in'), name: 'sw', pins: [9, 10, 11, 12].map(P5), group: 'Switches' });
 // KEY_A and KEY_B the first two (Sipeed's led_prj.cst: PULL_MODE=UP), BTN2 and BTN3 on a header
 const btn1k = (where, pins) => ({ ...header1k('Push buttons BTN0, BTN1 (KEY_A, KEY_B), BTN2, BTN3 (active low)', `${where} (to GND)`, 'in'), name: 'btn', pins: ['13', '44', ...pins], pull: 'up', group: 'Buttons', extra: { activeLow: true } });
@@ -383,7 +389,7 @@ export const TANGNANO1K_BOARDS = [
   {
     id: 'tangnano1k', name: 'Sipeed Tang Nano 1K', ...NANO1K_BOARD,
     resources: [
-      ...NANO1K_OWN,
+      ...NANO1K_OWN, nano1kRgb({ shares: 'an' }),
       { ...header1k('LEDs LD0..LD7 (active high)', 'P5'), name: 'led', place: 'P5', pins: [1, 2, 3, 4, 5, 6, 7, 8].map(P5), group: 'LEDs', extra: { activeHigh: true } },
       NANO1K_SW, btn1k('P4', [P4(1), P4(13)]),
       { ...header1k('7-segment cathodes CA..CG (active low)', 'P4'), name: 'seg', pins: [4, 5, 6, 7, 8, 9, 2].map(P4), group: '7-segment', extra: { activeLow: true } },
@@ -396,7 +402,7 @@ export const TANGNANO1K_BOARDS = [
     // BTN2 and BTN3 on P5's first two, the LEDs' (no LEDs)
     id: 'tangnano1k-vga', name: 'Sipeed Tang Nano 1K + VGA', ...NANO1K_BOARD,
     resources: [
-      ...NANO1K_OWN, NANO1K_SW, btn1k('P5', [P5(1), P5(2)]),
+      ...NANO1K_OWN, nano1kRgb(), NANO1K_SW, btn1k('P5', [P5(1), P5(2)]),
       { ...header1k('VGA red R0..R2', 'P4'), name: 'vga_red', pins: [1, 2, 3].map(P4), group: 'VGA' },
       { ...header1k('VGA green G0..G2', 'P4'), name: 'vga_green', pins: [4, 5, 6].map(P4), group: 'VGA' },
       { ...header1k('VGA blue B0..B1', 'P4'), name: 'vga_blue', pins: [7, 8].map(P4), group: 'VGA' },

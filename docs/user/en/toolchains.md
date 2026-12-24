@@ -207,7 +207,7 @@ two LEDs are on the FPGA's READY and DONE pins, which its `.fs` makes I/O pins.
 And **the Sipeed Tang Nano 4K** (Gowin GW1NSR-4C, #6961): the same tools (its `.fs` Apicula's byte for byte on the examples), loaded
 by openFPGALoader -b tangnano4k (the board's BL702; not from the browser). Its banks are at 1.8 V (the left header's pins, the keys),
 2.5 V (the HDMI's pins) and 3.3 V, and its constraints give each pin its bank's I/O standard. The examples run on it with their display
-on its header P7 (its DP on the line of the board's LED), their LEDs, four switches, BTN2 and BTN3 on P6, BTN0 and BTN1 its keys KEY1
+on its header P7 (its DP on the line of the board's LED, which lights while the point is off), their LEDs (gates' first one the board's own), four switches, BTN2 and BTN3 on P6, BTN0 and BTN1 its keys KEY1
 and KEY2 (active low); vga on the **Sipeed Tang Nano 4K + VGA**; not isqrt nor micro80 (8 switches), nor uart (the board has no
 UART). Programming it is not verified yet.
 

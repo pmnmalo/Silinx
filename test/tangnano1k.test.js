@@ -24,7 +24,7 @@ const DEVICE = { family: 'gowin', part: 'gw1nz-1', package: 'qn48', speed: '-6' 
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const KEYS = ['13', '44'], RGB = ['9', '11', '10'];
 
-test('the Tang Nano 1K in the board data: its clock, its keys, its RGB LED the display\'s anodes, the breadboard\'s on P4 and P5, the VGA on P4', () => {
+test('the Tang Nano 1K in the board data: its clock, its keys, its RGB LED on the display\'s anodes\' lines, the breadboard\'s on P4 and P5, the VGA on P4', () => {
   const b = findBoard('tangnano1k');
   assert.equal(b.name, 'Sipeed Tang Nano 1K');
   assert.deepEqual(b.device, DEVICE);
@@ -37,8 +37,11 @@ test('the Tang Nano 1K in the board data: its clock, its keys, its RGB LED the d
   const pins = Object.fromEntries(b.resources.map(r => [r.name, r.pins]));
   const breadboard = { led: P5.slice(0, 8), sw: P5.slice(8, 12) };
   // (BTN3 on P4_13, CG on P4_2: an input on pin 27 nextpnr routes by a clock's wires, a warning)
-  assert.deepEqual(pins, { clk: ['47'], ...breadboard, btn: [...KEYS, P4[0], P4[12]], seg: ['16', '17', '18', '22', '23', '24', '27'], dp: ['45'], an: [...RGB, P4[2]] });
-  assert.equal(new Set(Object.values(pins).flat()).size, Object.values(pins).flat().length);
+  assert.deepEqual(pins, { clk: ['47'], rgb_n: RGB, ...breadboard, btn: [...KEYS, P4[0], P4[12]], seg: ['16', '17', '18', '22', '23', '24', '27'], dp: ['45'], an: [...RGB, P4[2]] });
+  // (its RGB LED, active low, and the display's AN0..AN2 on the same three pins, #10299; no other pin twice)
+  assert.equal(new Set(Object.values(pins).flat()).size, Object.values(pins).flat().length - 3);
+  const own = (x) => { const r = x.resources.find(q => q.name === 'rgb_n'); return [r.pins, r.extra, r.group, r.shares]; };
+  assert.deepEqual(own(b), [RGB, { activeLow: true }, 'LEDs', 'an']);
   for (const n of ['seg', 'dp', 'an', 'btn']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
   assert.equal(b.resources.find(r => r.name === 'led').extra.activeHigh, true);
   for (const r of b.resources) assert.equal(r.iostandard, 'LVCMOS33', r.name);
@@ -46,7 +49,8 @@ test('the Tang Nano 1K in the board data: its clock, its keys, its RGB LED the d
   const v = findBoard('tangnano1k-vga');
   assert.deepEqual([v.name, v.device], ['Sipeed Tang Nano 1K + VGA', DEVICE]);
   const vpins = Object.fromEntries(v.resources.map(r => [r.name, r.pins]));
-  assert.deepEqual(vpins, { clk: ['47'], sw: breadboard.sw, btn: [...KEYS, P5[0], P5[1]], vga_red: P4.slice(0, 3), vga_green: P4.slice(3, 6), vga_blue: P4.slice(6, 8),
+  assert.deepEqual(own(v), [RGB, { activeLow: true }, 'LEDs', undefined]);
+  assert.deepEqual(vpins, { clk: ['47'], rgb_n: RGB, sw: breadboard.sw, btn: [...KEYS, P5[0], P5[1]], vga_red: P4.slice(0, 3), vga_green: P4.slice(3, 6), vga_blue: P4.slice(6, 8),
     vga_hsync: [P4[8]], vga_vsync: [P4[12]] });
   // (verified: none but the clock; not: the breadboard's parts and the keys' levels)
   for (const r of [...b.resources, ...v.resources]) assert.equal(r.verified, r.name === 'clk', r.name);
@@ -113,6 +117,9 @@ test('a project on the Tang Nano 1K: its .fs the GW1NZ-1\'s, Apicula\'s byte for
 test('the Board Emulator\'s places on the Tang Nano 1K: the power switch, the keys KEY_A and KEY_B, each wired to its button', async () => {
   const { tangnano1kPlaces } = await import('../web/js/emulator-tangnano1k.js');
   const q = tangnano1kPlaces(findBoard('tangnano1k'));
+  // (its own LEDs colours, #10299: numbered after the breadboard's eight)
+  assert.deepEqual(q.filter(p => p.kind === 'led').map(p => [p.part, p.k, p.colour]), [['rgb_n0', 0, 'red'], ['rgb_n1', 1, 'green'], ['rgb_n2', 2, 'blue']]);
+  assert.deepEqual(q.filter(p => p.kind === 'led').map(p => p.num), [8, 9, 10]);
   assert.deepEqual(q.filter(p => p.kind === 'btn').map(p => [p.part, p.k]), [['btn0', 0], ['btn1', 1]]);
   assert.deepEqual(q.filter(p => p.kind === 'port').map(p => [p.res, p.k]), [['btn', 0], ['btn', 1]]);
   // (KEY_B by P5, the top edge; KEY_A by P4, the bottom; both at the USB-C's end, the left)
