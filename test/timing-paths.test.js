@@ -123,6 +123,56 @@ test('stageCells: the cells of the pin\'s lane (the Spartan-3E\'s F / X and G / 
   assert.deepEqual(stageCells(undefined, 'X'), []);
 });
 
+test('#10364 stageCells through a Spartan-3E slice\'s wide multiplexers: the LUT the path enters the F5 by and the multiplexer, not the F LUT of X\'s lane; a setup\'s register is FFX, FFY when the G LUT feeds it', () => {
+  const cfg = s => s.split(' ').map(x => { const [attr, name, value] = x.split(':'); return { attr, name, value }; });
+  const slice = more => ({ name: 's', cfg: cfg(`F:f0:#LUT G:g0:#LUT F5MUX:m5: BXINV::BX ${more}`) });
+  const x = slice('FXMUX::F5 FFY:fy:#FF DYMUX::0');
+  assert.deepEqual([stageCells(x, 'X', 'G2'), stageCells(x, 'X', 'F4'), stageCells(x, 'X', 'BX')], [['g0', 'm5'], ['f0', 'm5'], ['m5']]);
+  assert.deepEqual([stageCells(x, 'F5', 'G1'), stageCells(slice('F5USED::0'), 'F5', 'F1')], [['g0', 'm5'], ['f0', 'm5']], 'out by F5 to the next multiplexer');
+  const d = slice('FXMUX::F5 FFX:fx:#FF DXMUX::1 FFY:fy:#FF DYMUX::0');
+  assert.deepEqual([stageCells(d, 'G3'), stageCells(d, 'F3'), stageCells(d, 'BX')], [['g0', 'm5', 'fx'], ['f0', 'm5', 'fx'], ['m5', 'fx']]);
+  assert.deepEqual(stageCells(slice('FXMUX::F5 FFX:fx:#FF DXMUX::1 GYMUX::G FFY:fy:#FF DYMUX::1'), 'G3'), ['g0', 'm5', 'fx', 'fy']);
+  // the F6 multiplexer above it: no LUT of its slice is on the way
+  const w = { name: 's', cfg: cfg('F:f0:#LUT G:g0:#LUT F5MUX:m5: F5USED::0 F6MUX:m6: BYINV::BY GYMUX::FX FFY:fy:#FF DYMUX::1') };
+  assert.deepEqual([stageCells(w, 'Y', 'FXINA'), stageCells(w, 'FX', 'FXINB'), stageCells(w, 'Y', 'BY'), stageCells(w, 'FXINB'), stageCells(w, 'F5', 'F1')], [['m6'], ['m6'], ['m6'], ['m6', 'fy'], ['f0', 'm5']]);
+  // the others as before: a register's output, its bypass, a setup into the other half's, a LUT that leaves by Y, no way in given
+  assert.deepEqual([stageCells(x, 'YQ'), stageCells(x, 'BY'), stageCells(x, 'G2'), stageCells(x, 'Y', 'G2'), stageCells(x, 'X')], [['g0', 'fy'], ['g0', 'fy'], ['g0', 'fy'], ['g0', 'fy'], ['f0']]);
+  assert.deepEqual(stageCells(slice('FXMUX::F5 FFX:fx:#FF DXMUX::0'), 'BX'), ['f0', 'fx']);
+  assert.deepEqual(stageCells({ name: 's', cfg: cfg('F:f0:#LUT G:g0:#LUT FXMUX::F') }, 'X', 'F2'), ['f0']);
+});
+
+test('#10364 timingPaths through an F5 multiplexer: its F LUT a constant the flow made, in no netlist, the stage has the G LUT\'s source and the multiplexer\'s signal; the register of a setup by G, in the paths and between registers', () => {
+  const cell = (conns, dirs, src) => ({ attributes: src ? { src } : {}, connections: conns, port_directions: dirs });
+  const netlist = { modules: { t: { attributes: { top: '1' }, cells: {
+    ffa: cell({ D: [9], Q: [1] }, { D: 'input', Q: 'output' }), lut0: cell({ I0: [1], O: [2] }, { I0: 'input', O: 'output' }, 't_syn.v:10.3-12.6'),
+    m5: cell({ I0: [2], S: [8], O: [3] }, { I0: 'input', S: 'input', O: 'output' }), ffb: cell({ D: [3], Q: [4] }, { D: 'input', Q: 'output' }),
+    ffc: cell({ D: [9], Q: [5] }, { D: 'input', Q: 'output' }) },
+  netnames: { 'u.a': { bits: [1] }, 'u.sel': { bits: [3] }, 'u.b': { bits: [4] }, 'u.c': { bits: [5] } } } } };
+  const cfg = s => s.split(' ').map(x => { const [attr, name, value] = x.split(':'); return { attr, name, value }; });
+  const design = { insts: [{ name: 'sa', site: 'S0', cfg: cfg('FFX:ffa:#FF') },
+    { name: 'sm', site: 'S1', cfg: cfg('F:m5$I1:#LUT G:lut0:#LUT F5MUX:m5: FXMUX::F5 FFX:ffb:#FF DXMUX::1 FFY:ffc:#FF DYMUX::0') }], nets: [] };
+  const out = { kind: 'clock-to-out', inst: 'sa', pin: 'XQ', delay: 1, arrival: 1 }, net = { kind: 'net', inst: 'sm', pin: 'G2', delay: 1, arrival: 2 };
+  const logic = { clock: 'clk', delay: 3, period: 3, half: false, path: [out, net, { kind: 'logic', inst: 'sm', pin: 'X', delay: 1, arrival: 3 }] };
+  const setup = { clock: 'clk', delay: 2.5, period: 2.5, half: false, path: [out, net, { kind: 'setup', inst: 'sm', pin: 'G2', delay: 0.5, arrival: 2.5 }] };
+  const r = timingPaths({ paths: () => [logic, setup] }, design, { netlist, synText: SYN, top: 't' });
+  const last = r.paths.map(p => p.stages.at(-1));
+  assert.deepEqual(last.map(s => s.sources.map(x => `${x.file}:${x.line}`)), [['src/t.vhd:12'], ['src/t.vhd:12']]);
+  assert.deepEqual(last.map(s => s.signals), [['u.sel'], ['u.sel', 'u.b']]);
+  const b = timingPaths({ paths: () => [setup], pins: () => ({ starts: [{ inst: 'sa', pin: 'XQ' }] }) }, design, { netlist, top: 't', between: true });
+  assert.deepEqual(b.pairs.map(p => [p.from, p.to]), [['u.a', 'u.b']], 'not u.c, the register beside the G LUT');
+});
+
+test('#10364 cellSources: a LUT\'s block found up to twelve cells on; past the fourth, not through a register', () => {
+  const chain = (n, type = () => 'LUT4') => {
+    const cells = {};
+    for (let i = 0; i < n; i++) cells[`l${i}`] = { type: type(i), attributes: {}, connections: { I: [10 + i], O: [11 + i] }, port_directions: { I: 'input', O: 'output' } };
+    cells.end = { type: 'FDRE', attributes: { src: 't_syn.v:10.3-12.6' }, connections: { D: [10 + n], Q: [2] }, port_directions: { D: 'input', Q: 'output' } };
+    return cellSources({ modules: { t: { attributes: { top: '1' }, cells, netnames: {} } } }, SYN, 't')('l0').length;
+  };
+  assert.deepEqual([1, 4, 5, 12, 13].map(n => chain(n)), [1, 1, 1, 1, 0]);
+  for (const ff of ['FDRE', 'SB_DFFSR', 'TRELLIS_FF', 'DFFR', 'CC_DFF', 'RAMB16BWER']) assert.deepEqual([6, 3].map(n => chain(n, i => (i === 1 ? ff : 'LUT4'))), [0, 1], ff);
+});
+
 // a -> b -> c on one clock, a -> d into a falling-edge flip-flop (half a period), on a family's arcs (the Spartan-6's way)
 function smallGraph() {
   const inst = name => ({ name, type: 'X', site: `S_${name}`, placed: true, cfg: name === 'd' ? [{ attr: 'CLKINV', name: '', value: 'CLK_B' }] : [] });
@@ -216,7 +266,7 @@ test('timingPaths: the stages with their sites and nets, the slack against the P
 const SRC_LINE = /process|<=|always|assign|=/i;
 
 // the open flow's paths.json against its timing report (the critical path's steps, the period), the stages' source lines
-async function checkExample(name, srcLine, { allTraced = true } = {}) {
+async function checkExample(name, srcLine) {
   const ex = example(name);
   const r = await flow({ top: ex.project.top, steps: ['synth', 'translate', 'map', 'par', 'trce'] }, ex.design, ex.sim, exampleUcf(name, { board: 'basys2', variant: '250' }).text);
   assert.ok(r.ok, r.lines.join('\n'));
@@ -246,7 +296,7 @@ async function checkExample(name, srcLine, { allTraced = true } = {}) {
     }
   }
   const logic = paths.paths.flatMap(p => p.stages).filter(s => s.kind !== 'net'), traced = logic.filter(s => s.sources.length);
-  if (allTraced) for (const s of logic) assert.ok(s.sources.length, `${s.inst}.${s.pin} traced back`);
+  for (const s of logic) assert.ok(s.sources.length, `${s.inst}.${s.pin} traced back`);
   return { ...r, logic: logic.length, traced: traced.length };
 }
 
@@ -271,8 +321,10 @@ test('the open flow: blinky\'s (VHDL, a Verilog counter) paths.json, the timing 
 });
 
 test('the open flow: pong\'s (Verilog) paths.json, every path back to an always block or an assignment', { timeout: 300000 }, async () => {
-  const r = await checkExample('pong-fpga', SRC_LINE, { allTraced: false });
-  // (its LUTs whose cone leads to no block within four levels: their stages name their instance only)
-  assert.ok(r.traced >= 0.9 * r.logic, `${r.traced} of ${r.logic} stages traced back`);
+  // (every stage: those through an F5 multiplexer's G LUT, and the LUTs whose block is more than four cells on, #10364)
+  const r = await checkExample('pong-fpga', SRC_LINE);
+  assert.ok(r.logic > 100 && r.traced === r.logic);
+  // between its registers: each one's signal, but for one at the end of a carry chain (#10426)
+  assert.ok(JSON.parse(r.store['open/paths.json']).points.filter(p => p.startsWith('$')).length <= 1);
   assert.deepEqual(r.lines.filter(l => /WARNING/.test(l)), []);
 });
