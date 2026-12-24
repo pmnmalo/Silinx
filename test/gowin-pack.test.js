@@ -14,6 +14,7 @@ import { gowinPack } from '../packages/silinx-fpga/src/fpga/gowin/pack.js';
 import { nextpnrGowinNode, installedPackageFile } from '../packages/silinx-fpga/src/nextpnr-gowin-node.js';
 import { apyculaDatabase } from '../packages/silinx-fpga/src/fpga/gowin/gowin-files.js';
 import { gowinResourcePart } from '../packages/silinx-fpga/src/nextpnr-gowin-io.js';
+import { routedSha } from './gowin-routed-sha.mjs';
 
 const FIX = new URL('./fixtures/gowin-pack/', import.meta.url);
 const REF = JSON.parse(fs.readFileSync(new URL('apicula-0.32.json', FIX), 'utf8'));
@@ -67,7 +68,7 @@ test('the package\'s files: Apicula\'s wheel in its resources, the GW1N-9C\'s da
 
 test('gowin_pack on the gates example\'s routed design: Apicula 0.32\'s .fs, byte for byte; its text\'s shape', async () => {
   const routed = fs.readFileSync(new URL('gates.routed.json', FIX));
-  assert.equal(sha(routed), REF.examples['gates-fpga'].routed);
+  assert.equal(routedSha(routed), REF.examples['gates-fpga'].routed);
   const fsText = gowinPack(JSON.parse(routed), loadChipdb(await database()));
   assert.equal(fsText.length, REF.examples['gates-fpga'].fsBytes);
   assert.equal(sha(fsText), REF.examples['gates-fpga'].fs);
