@@ -8,6 +8,7 @@ import { megaArt } from './emulator-arduino-mega.js';
 import { leonardoArt } from './emulator-arduino-leonardo.js';
 import { UNO_R4_WIFI_L, UNO_R4_WIFI_ON, unoR4WifiParts } from './emulator-arduino-r4-wifi.js';
 import { proMiniArt } from './emulator-arduino-pro-mini.js';
+import { proMicroArt } from './emulator-arduino-pro-micro.js';
 
 const C = { pcb: '#00748a', edge: '#004f5e', metal: '#b9bec2', metalEdge: '#7d8286', black: '#151515', dark: '#202020', silk: '#eaf6f8' };
 // an Uno's headers, [first, last, row] on the grid (its power header's first pin not connected)
@@ -51,6 +52,7 @@ export function arduinoArt(board) {
   if (board.id === 'arduino-mega') return megaArt(board, C);
   if (board.id === 'arduino-leonardo') return leonardoArt(board, C);
   if (board.id === 'arduino-pro-mini') return proMiniArt(board, C);
+  if (board.id === 'pro-micro') return proMicroArt(board, C);
   const nano = board.id === 'arduino-nano', wifi = board.id === 'uno-r4-wifi', r4 = wifi || board.id === 'uno-r4-minima';
   const a = BOARD_ART[board.id], part = BOARD_PARTS.find(p => p.type === board.id);
   const W = a.w, H = a.h, xy = (dx, dy) => ({ x: a.pin1[0] + dx * a.pitch, y: a.pin1[1] + dy * a.pitch });

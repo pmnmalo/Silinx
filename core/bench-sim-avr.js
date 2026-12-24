@@ -461,8 +461,14 @@ export const AVR32U4_FIDELITY = [
   { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs at their circuit\'s voltages, else 0 V or VCC, their pins\' levels; a USART, SPI or TWI byte begun before a deep sleep, whole on its pins; the USB\'s packets at their length\'s time, its computer there from the start with the serial port open' },
   { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator, timer 4\'s fault from it too; the USB\'s suspend and resume, its isochronous endpoints, a keyboard\'s or a mouse\'s reports (nothing reads them); its TX and RX LEDs; JTAG' },
 ];
+/** The Pro Micro's (#10121): the Leonardo's chip, on its own pins; its RX LED its program's. */
+export const AVR_PRO_MICRO_FIDELITY = [
+  { kind: 'models', text: 'the ATmega32U4 at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 3 (the input capture of timer 1 on D4), its fast timer 4 with its PLL, dead times and fault input, sleep modes, watchdog (its interrupt, its reset), USART, SPI, TWI, ADC (its 9 channels on the board\'s pins and their differences, with their gain), EEPROM and USB (its endpoints, their banks, its interrupts): the computer reads its descriptors and opens its serial port; MCUSR and the watchdog as its bootloader (Caterina) leaves them, both 0' },
+  AVR32U4_FIDELITY[1],
+  { kind: 'omits', text: 'the Pro Micro at 3.3 V and 8 MHz, another board: its pins are not at 5 V, nor its times these; SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator, timer 4\'s fault from it too; the USB\'s suspend and resume, its isochronous endpoints, a keyboard\'s or a mouse\'s reports (nothing reads them); its TX LED; JTAG' },
+];
 /** The fidelity notes of the AVR board `id`: its chip's. */
-export const avrFidelity = (id) => ({ 'arduino-mega': AVR2560_FIDELITY, 'arduino-leonardo': AVR32U4_FIDELITY, 'arduino-pro-mini': AVR_PRO_MINI_FIDELITY }[id] ?? AVR_FIDELITY);
+export const avrFidelity = (id) => ({ 'arduino-mega': AVR2560_FIDELITY, 'arduino-leonardo': AVR32U4_FIDELITY, 'arduino-pro-mini': AVR_PRO_MINI_FIDELITY, 'pro-micro': AVR_PRO_MICRO_FIDELITY }[id] ?? AVR_FIDELITY);
 
 /** An AVR node behind the node contract (core/bench-contract.js): `opts` AvrNode's ({ board, firmware }), its pins at
  *  its board's I/O level (5 V). */

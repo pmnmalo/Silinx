@@ -92,6 +92,10 @@ const BOARD_ROWS = [
   // its ICSP header alone, its Wire on D2 and D3; opening its serial port does not restart it)
   { id: 'arduino-leonardo', name: 'Arduino Leonardo', arch: 'avr', mcu: 'ATmega32U4', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(6), 'MISO', 'SCK', 'MOSI'], firmwares: ['hex', 'elf'], usbCdc: 'Serial',
     uarts: { Serial1: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'SCK', mosi: 'MOSI', miso: 'MISO', ss: 'D10' } }, i2cs: { Wire: { scl: 'D3', sda: 'D2' } } },
+  // (SparkFun's Pro Micro at 5 V and 16 MHz, #10121, DEV-12640: the Leonardo's chip on a DIP-24, D11, D12, D13, A4 and A5 on no pin
+  // of its; its program's LED its RX LED, D17, on no header, lit at 0)
+  { id: 'pro-micro', name: 'SparkFun Pro Micro', arch: 'avr', mcu: 'ATmega32U4', clockHz: 16e6, vio: 5, pins: [...digital(11), 'D14', 'D15', 'D16', 'D17', ...analog(4)], led: 'D17', ledOn: 0, firmwares: ['hex', 'elf'], usbCdc: 'Serial',
+    uarts: { Serial1: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D15', mosi: 'D16', miso: 'D14', ss: 'D10' } }, i2cs: { Wire: { scl: 'D3', sda: 'D2' } } },
   { id: 'explorer-1632', name: 'Explorer 16/32', arch: 'pic24', mcu: 'PIC24FJ1024GB610', clockHz: 8e6, vio: 3.3, pins: pic24Pins(), firmwares: ['hex'], uarts: { UART: { tx: 'RF5', rx: 'RF4' } },
     spiMapped: true, spis: { mikroBUS_A: { sck: 'RG6', mosi: 'RG8', miso: 'RG7', ss: 'RG9' }, mikroBUS_B: { sck: 'RB0', mosi: 'RF8', miso: 'RD2', ss: 'RB2' } }, i2cs: { I2C1: { scl: 'RA14', sda: 'RA15' } } },
   // (the same board with the dsPIC33EP512MU810's module, MA330025-1, #5506: core/explorer-boards.js. RG2 and RG3, its USB's pins, are

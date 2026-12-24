@@ -57,7 +57,7 @@ function megaRoutes() {
   return out;
 }
 const portNames = (board) => new Map(Object.entries(AVR_BOARDS[board].pins).map(([name, port]) => [port, name]));
-const MEGA_PINS = portNames('arduino-mega'), LEONARDO_PINS = portNames('arduino-leonardo');
+const MEGA_PINS = portNames('arduino-mega'), LEONARDO_PINS = portNames('arduino-leonardo'), PRO_MICRO_PINS = portNames('pro-micro');
 
 // the ATmega32U4's TQFP-44 (the Leonardo's), its datasheet's pins (Atmel-7766J, figure 1-1)
 const ATMEGA32U4_TQFP44 = ['PE6', 'UVCC', 'D-', 'D+', 'UGND', 'UCAP', 'VBUS', 'PB0', 'PB1', 'PB2', 'PB3', 'PB7', 'RESET', 'VCC', 'GND', 'XTAL2', 'XTAL1', 'PD0', 'PD1', 'PD2', 'PD3', 'PD5',
@@ -386,6 +386,18 @@ export const MCU_CHIP = {
     },
     // (the matrix's: each down a lane of its own, right of the resistors, the lowest's the outermost)
     route: Object.fromEntries(MATRIX_PINS.map((p, i) => [`MATRIX ${i}`, { exit: { P204: 'top', P205: 'top', P206: 'top', P212: 'right', P213: 'right' }[p] ?? 'bottom', via: [...(/^P21/.test(p) ? [{ v: 175 + 2 * (i - 9) }] : []), { v: 429 + 1.1 * i }] }])),
+  },
+  // (its chip turned 45 degrees, its pin 1 toward the USB socket, as SparkFun's picture has it: a QFN-44, its pins the TQFP-44's; its RX
+  // and TX LEDs' places by the chip's pins' sides, the picture names neither; HWB tied to GND)
+  'pro-micro': {
+    device: 'ATMEGA32U4', package: 'QFN44', form: 'qfp', names: () => ATMEGA32U4_TQFP44,
+    chip: { x: 146, y: 51, w: 66, h: 66, rot: -45 }, as: (s) => PRO_MICRO_PINS.get(s) ?? null,
+    to: { PB0: ['RX'], PD5: ['TX'], 'D-': ['USB D-'], 'D+': ['USB D+'], VBUS: ['USB 5V'], UVCC: ['USB 5V'], XTAL1: ['XTAL1'], XTAL2: ['XTAL2'], RESET: ['RST'], VCC: ['VCC'], AVCC: ['VCC'], GND: ['GND'], UGND: ['GND'], PE2: ['GND'] },
+    points: {
+      RX: { x: 265, y: 125, dir: 'out' }, TX: { x: 265, y: 43, dir: 'out' }, 'USB D-': { x: 36, y: 78, dir: 'io' }, 'USB D+': { x: 36, y: 86, dir: 'io' }, 'USB 5V': { x: 36, y: 70, dir: 'pwr' },
+      XTAL1: { x: 274, y: 92, dir: 'in' }, XTAL2: { x: 274, y: 76, dir: 'in' },
+    },
+    route: {},
   },
   pico: pico(false),
   'pico-w': pico(true),

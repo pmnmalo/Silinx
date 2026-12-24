@@ -21,6 +21,8 @@ export const BOARDS = {
   'arduino-pro-mini': { chip: 'atmega328p', define: 'ARDUINO_AVR_PRO', variant: 'eightanaloginputs', flash: 30720, ram: 2048 },
   'arduino-mega': { chip: 'atmega2560', define: 'ARDUINO_AVR_MEGA2560', variant: 'mega', flash: 253952, ram: 8192 },
   'arduino-leonardo': { chip: 'atmega32u4', define: 'ARDUINO_AVR_LEONARDO', variant: 'leonardo', flash: 28672, ram: 2560, usb: { vid: '0x2341', pid: '0x8036', maker: 'Unknown', product: 'Arduino Leonardo' } },
+  // (SparkFun's, on Arduino's own core: built as a Leonardo, the same chip, pins' numbers and LEDs' levels)
+  'pro-micro': { chip: 'atmega32u4', define: 'ARDUINO_AVR_LEONARDO', variant: 'leonardo', flash: 28672, ram: 2560, usb: { vid: '0x2341', pid: '0x8036', maker: 'Unknown', product: 'Arduino Leonardo' } },
 };
 /** A board's chip (CHIPS's). */
 export const chipOf = (board) => CHIPS[BOARDS[board].chip];

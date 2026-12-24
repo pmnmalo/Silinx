@@ -80,7 +80,7 @@ const EMU_BOARDS = {
     return { id: n.id, kind: 'circuit', model: c.model, inputs: ins, outputs: [] };
   },
   // (an Arduino's)
-  'mcu:avr': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: b.pins.filter(p => !/^A[67]$/.test(p)), led: 'D13' }; },
+  'mcu:avr': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: b.pins.filter(p => !/^A[67]$/.test(p)), led: b.led ?? 'D13', ledOn: b.ledOn ?? 1 }; },   // (a Pro Micro's its RX LED, lit at 0, #10121)
   // (an Explorer 16/32's, its LEDs, buttons, potentiometer and LCD: core/bench-emu-explorer.js, #5484)
   'mcu:pic24': (n, { driven, used }) => explorerBoard(n, mcuBoard(n.board), driven, used),
   'mcu:dspic33': (n, { driven, used }) => explorerBoard(n, mcuBoard(n.board), driven, used),

@@ -13,7 +13,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 
 | Device Type | Boards | Its program | Built by | Run in Silinx by |
 |---|---|---|---|---|
-| **Arduino** | Arduino Uno, Arduino Nano, Arduino Pro Mini, Arduino Mega 2560, Arduino Leonardo | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's ATmega32U4 |
+| **Arduino** | Arduino Uno, Arduino Nano, Arduino Pro Mini, Arduino Mega 2560, Arduino Leonardo, SparkFun Pro Micro | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's and the Pro Micro's ATmega32U4 |
 | **Arduino** | Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython (no sketches, no C) | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **Arduino** (Uno R4) | Arduino Uno R4 Minima, Arduino Uno R4 WiFi | C (`.c`, with `ra4m1.h`) or assembly; no sketch yet | Silinx's clang (in the browser too) | Silinx's Cortex-M emulator: its RA4M1 at 48 MHz |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
@@ -294,6 +294,18 @@ analog inputs, A6 and A7. Its A4 to A7 are holes inside the board: on a breadboa
 this one (5 V on a pin may damage it), and a program built for 16 MHz runs at half the speed on it. Read what is written on yours, or
 measure its VCC. Not simulated either: RAW (its regulator) and RST. Programming it was not tried on a real board, neither from the
 browser nor with arduino-cli.
+
+**The SparkFun Pro Micro**, the one at 5 V and 16 MHz, has the Leonardo's ATmega32U4 and its own USB as `Serial`, on a board of 24 pins: D0 to
+D10, D14 to D16 (its SPI: MISO, SCK, MOSI) and A0 to A3. A sketch is built for it as for a Leonardo. Mind two things:
+
+- **`LED_BUILTIN` lights nothing**: there is no LED on D13. Use its RX LED: `pinMode(17, OUTPUT); digitalWrite(17, LOW);` lights it,
+  `HIGH` turns it off. What comes by USB lights it too. The Language Templates blink the Leonardo's LED: change it there too.
+- **D11, D12, D13, A4 and A5 are on no pin**: a sketch for the Uno that uses them needs other pins, the examples' too, which are not
+  offered on it.
+
+**The Pro Micro at 3.3 V and 8 MHz is another board**, not simulated, though it looks the same: do not wire it as this one (5 V on a pin
+may damage it), nor load a program built for this one on it. Not simulated either: RAW (its regulator), RST and its TX LED. The real board is programmed by the local
+server, through arduino-cli, as a Leonardo; this was not tried on a real board.
 
 The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
 

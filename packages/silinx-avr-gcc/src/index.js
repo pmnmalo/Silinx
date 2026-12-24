@@ -1,4 +1,4 @@
-// @silinx/avr-gcc (#5934): an Arduino Uno's, Nano's, Pro Mini's, Mega 2560's or Leonardo's sketch built to its .hex in the browser or in Node, by Arduino's own
+// @silinx/avr-gcc (#5934): an Arduino Uno's, Nano's, Pro Mini's, Mega 2560's or Leonardo's, or a Pro Micro's sketch built to its .hex in the browser or in Node, by Arduino's own
 // avr-gcc 7.3.0 and binutils compiled to WebAssembly (the package's dist/tools/), with Arduino's sysroot (dist/sysroot/) and
 // its AVR core, Wire and SPI precompiled (dist/arduino/). Isomorphic, no dependency: the caller gives the package's files
 // (`read(path)`: a dist/ file's bytes, as Silinx's loader keeps them), each tool runs in a WebAssembly instance of its own

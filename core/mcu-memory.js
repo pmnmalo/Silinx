@@ -17,7 +17,7 @@ import { mcuBoard, nodeMcuBoard } from './bench-doc.js';
 // #6644, the ESP32's 2 MiB partition)
 const AVR = (flash, ram = 2048) => ({ flash: { size: flash, unit: 'bytes' }, ram: { size: ram, unit: 'bytes' }, stack: true });
 const MEMORIES = {
-  'arduino-uno': AVR(32256), 'arduino-nano': AVR(30720), 'arduino-mega': AVR(253952, 8192), 'arduino-leonardo': AVR(28672, 2560), 'arduino-pro-mini': AVR(30720),
+  'arduino-uno': AVR(32256), 'arduino-nano': AVR(30720), 'arduino-mega': AVR(253952, 8192), 'arduino-leonardo': AVR(28672, 2560), 'arduino-pro-mini': AVR(30720), 'pro-micro': AVR(28672, 2560),
   // (the PIC16F877A's 8192 program words, 368 bytes of RAM, DS39582C's first page, #5506)
   picdem2plus: { flash: { size: 8192, unit: 'program words' }, ram: { size: 368, unit: 'bytes' } },
   // (the PIC16F628A's, DS40044G's first page, #10068)

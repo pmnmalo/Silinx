@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A single device project for a processor board alone (roadmap #5753, its phase 3 #5756): an Arduino (Uno, Nano, Pro Mini, Mega 2560, Leonardo), the Explorer
+// A single device project for a processor board alone (roadmap #5753, its phase 3 #5756): an Arduino (Uno, Nano, Pro Mini, Mega 2560, Leonardo, SparkFun's Pro Micro), the Explorer
 // 16/32 (PIC24), a Raspberry Pi Pico (W), an ESP32 or a BBC micro:bit (#6646), its firmware built, emulated and programmed as a System's node is
 // (core/bench-*.js), with nothing else in the project. Its System that one microcontroller node, read from its bench
 // (bench.circ.json, holding the board's part alone till Add Bench, #6539; no System document since #7735: the machinery's,
@@ -50,7 +50,7 @@ export const processorBoardOf = pj => (systemOnBench(pj) && mcuBoard(pj?.board) 
 export const isMultiDevice = pj => systemOnBench(pj) && !processorBoardOf(pj);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'arduino-pro-mini': 'mini', 'explorer-1632': 'pic', 'explorer-1632-dspic33': 'dspic', 'explorer-1632-pic32': 'pic32', picdem2plus: 'pic16', picdem4: 'picdem4', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'uno-r4-minima': 'unor4', 'uno-r4-wifi': 'unor4wifi', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'arduino-pro-mini': 'mini', 'pro-micro': 'micro', 'explorer-1632': 'pic', 'explorer-1632-dspic33': 'dspic', 'explorer-1632-pic32': 'pic32', picdem2plus: 'pic16', picdem4: 'picdem4', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'uno-r4-minima': 'unor4', 'uno-r4-wifi': 'unor4wifi', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -81,7 +81,9 @@ inner:
 const AVR_MEGA_ASM = AVR_ASM.replace('ATmega328P', 'ATmega2560').replace('PB5', 'PB7').replace('0x20 ', '0x80 ');
 // (a Leonardo's: its D13 is PC7)
 const AVR_LEONARDO_ASM = AVR_ASM.replace('ATmega328P', 'ATmega32U4').replace('PB5', 'PC7').replace('0x20 ', '0x80 ').replace('DDRB', 'DDRC').replace('0x04', '0x07').replace('0x05', '0x08').replace('PORTB', 'PORTC');
-const AVR_ASMS = { 'arduino-mega': AVR_MEGA_ASM, 'arduino-leonardo': AVR_LEONARDO_ASM };
+// (a Pro Micro's, #10121: it has no LED on D13: its RX LED, D17, PB0, lit at 0)
+const AVR_PRO_MICRO_ASM = AVR_ASM.replace('ATmega328P', 'ATmega32U4').replace('LED L (D13, PB5)', 'RX LED (D17, PB0, lit at 0)').replace('0x20 ', '0x01 ').replaceAll('D13', 'D17');
+const AVR_ASMS = { 'arduino-mega': AVR_MEGA_ASM, 'arduino-leonardo': AVR_LEONARDO_ASM, 'pro-micro': AVR_PRO_MICRO_ASM };
 /** The AVR starter's program, as an Intel HEX: what its build makes of AVR_ASM (test/processor-board.test.js assembles it
  *  and runs it; none shipped, #7787). */
 export const AVR_BLINK_HEX = ':1000000000E204B920E0202725B945E150E060E096\n:0E0010006A95F1F75A95D9F74A95C1F7F4CFE2\n:00000001FF\n';

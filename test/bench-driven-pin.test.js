@@ -95,6 +95,7 @@ const DRIVES = {
   'arduino-mega': Object.fromEntries([['D0', 'E', 0], ['D19', 'D', 2], ['D17', 'H', 0], ['D15', 'J', 0]].map(([p, k, b]) => [p, v => ['p/p.hex', mega(k, b, v)]])),
   // (its D0 PD2)
   'arduino-leonardo': { D0: v => ['p/p.hex', avrAssemble(['ldi r16, 4', 'out 0x0A, r16', `ldi r17, ${v << 2}`, 'out 0x0B, r17', 'end: rjmp end']).hex] },
+  'pro-micro': { D0: v => ['p/p.hex', avrAssemble(['ldi r16, 4', 'out 0x0A, r16', `ldi r17, ${v << 2}`, 'out 0x0B, r17', 'end: rjmp end']).hex] },
   // (ANSF, LATF and TRISF)
   'explorer-1632': { RF4: v => ['p/p.hex', hexOf(['clr 0x06ce', `mov #${v ? 0x10 : 0}, w0`, 'mov w0, 0x06ca', 'mov #0xffef, w0', 'mov w0, 0x06c6', 'end: bra end'])] },
   // (LATF and TRISF, #5506)
@@ -146,8 +147,8 @@ test('#9642 the boards whose UART\'s RX the bench holds idle: each here, or its 
 for (const [board, pins] of Object.entries(DRIVES)) {
   test(`#9642 ${board}: ${Object.keys(pins).join(', ')}, held at 1 from outside, driven to 0 and to 1 by its program`, async () => {
     for (const [pin, program] of Object.entries(pins)) for (const v of [0, 1]) {
-      // (the Picos' UARTs, the PICDEMs', the FR2433's second one, a Mega's Serial1 to Serial3, a Leonardo's Serial1, an Uno R4 WiFi's SCI2: no USB serial port's; an STM32 and an Uno R4 say the USB chip's 1 is shorted)
-      const idle = /^pico/.test(board) || pin === 'P2_5' || pin === 'RC7' || pin === 'RB1' || /^D1[579]$/.test(pin) || board === 'arduino-leonardo' || (board === 'uno-r4-wifi' && pin === 'D0'), short = v === 0 && (/^PA/.test(pin) || board === 'uno-r4-minima' || pin === 'P110');
+      // (the Picos' UARTs, the PICDEMs', the FR2433's second one, a Mega's Serial1 to Serial3, a Leonardo's and a Pro Micro's Serial1, an Uno R4 WiFi's SCI2: no USB serial port's; an STM32 and an Uno R4 say the USB chip's 1 is shorted)
+      const idle = /^pico/.test(board) || pin === 'P2_5' || pin === 'RC7' || pin === 'RB1' || /^D1[579]$/.test(pin) || ['arduino-leonardo' || (board === 'uno-r4-wifi' && pin === 'D0'), 'pro-micro'].includes(board), short = v === 0 && (/^PA/.test(pin) || board === 'uno-r4-minima' || pin === 'P110');
       assert.deepEqual(await shown(board, pin, await program(v)), { idle, start: idle || pin === 'P110' ? 1 : null, level: v, drawn: v,
         warnings: short ? [`p: ${pin} driven to 0 by the part and to 1 from outside: a short circuit on the board`] : [] }, `${pin} driven to ${v}`);
     }

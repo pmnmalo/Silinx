@@ -3,7 +3,7 @@
 [User's guide](README.md)
 
 A project is what its bench holds, and its bench may hold several devices cabled together, designed, simulated and
-tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno, Nano, Pro Mini, Mega 2560 or Leonardo, an Explorer 16/32 with its PIC24,
+tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno, Nano, Pro Mini, Mega 2560 or Leonardo, a SparkFun Pro Micro, an Explorer 16/32 with its PIC24,
 a Raspberry Pi Pico, an ESP32, an STM32, an MSP430 LaunchPad, a BBC micro:bit: every [processor board](processor-boards.md)), a Zynq board's processor and programmable logic, the parts on the
 breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its specification is
 [SPECIFICATION.md](../../SPECIFICATION.md); its roadmap is #4695.
@@ -186,7 +186,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   CircuitPython's `busio.SPI(board.GP18, MOSI=board.GP19, MISO=board.GP16)` and `busio.I2C(board.GP5, board.GP4)` do.
 - **Parts between the boards**: the boards are drawn as Try it draws them, at the circuit's scale, with their
   real pins (D0…D13, A0…; an FPGA board's Pmod pins JA1…, each with its package pin in its tip; the Explorer 16/32's I/O
-  pin access headers J46 and J48, each hole a PIC24 pin: P17 is RA0). A Nano sits across a breadboard's channel, as a Pro Mini, whose A4 to
+  pin access headers J46 and J48, each hole a PIC24 pin: P17 is RA0). A Nano sits across a breadboard's channel, as a Pro Micro and a Pro Mini, whose A4 to
   A7 are inside the board, each for a wire; an ESP32
   DevKitC's two headers 1 inch apart, one on each breadboard. A board's 5V, 3V3 and GND power the breadboard; wire its
   other pins to the bench's LEDs, buttons, switches or sensors, and they are the bench's: an Arduino's both ways, an
@@ -521,7 +521,7 @@ An Arduino Uno's, Nano's or Pro Mini's firmware can also be loaded from the brow
 Safari, nor the iPad): its `.hex` (or `.elf`) goes through the board's bootloader (STK500, as the Arduino IDE does), then
 is read back and compared. The browser edition always does so (its FPGA devices are programmed over WebUSB, in Chrome and
 Edge); with the local server, **Program** of an Arduino whose board it does not see offers **Web Serial…** in its
-*Choose the Board* window. An Arduino Mega 2560 and a Leonardo have other bootloaders: they are programmed by the local server, through arduino-cli.
+*Choose the Board* window. An Arduino Mega 2560, a Leonardo and a SparkFun Pro Micro have other bootloaders: they are programmed by the local server, through arduino-cli.
 
 An Arduino Pro Mini has no USB: join a USB-serial adapter (5 V) to its serial header, the adapter's DTR to the board's, and choose
 the adapter's port. The console reminds you of it before programming. Silinx finds the adapter, never the board on it.

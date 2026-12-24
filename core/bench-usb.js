@@ -31,6 +31,8 @@ export const MCU_USB = {
   'arduino-mega': [{ vendor: '2341', product: '0010' }, { vendor: '2341', product: '0042' }, { vendor: '2a03', product: '0010' }, { vendor: '2a03', product: '0042' }, { vendor: '2341', product: '0210' }, { vendor: '2341', product: '0242' }, { vendor: '1a86', product: '7523' }],
   // (#10121: the Leonardo's own USB, its bootloader's and its sketch's, Arduino's boards.txt's)
   'arduino-leonardo': [{ vendor: '2341', product: '0036' }, { vendor: '2341', product: '8036' }, { vendor: '2a03', product: '0036' }, { vendor: '2a03', product: '8036' }],
+  // (#10121: the Pro Micro's own USB, its bootloader's and its sketch's, SparkFun's pin data sheet's; its sketch's built as a Leonardo's)
+  'pro-micro': [{ vendor: '1b4f', product: '9205' }, { vendor: '1b4f', product: '9206' }, { vendor: '2341', product: '8036' }],
   // (#8492: its PKOB4, any Microchip product but the MCP2221A's 00dd, the board's USB-UART, which is not its debugger)
   'explorer-1632': [{ vendor: '04d8', product: null, not: ['00dd'] }],
   'explorer-1632-dspic33': [{ vendor: '04d8', product: null, not: ['00dd'] }],

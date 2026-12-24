@@ -417,8 +417,8 @@ async function saidShown(shown, image = null) {
   return shown;
 }
 
-// a microcontroller's LED of its program's by its pin (an Arduino's L, a Pro Mini's with no name, #10121, a Pico's on GP25); an ESP32 DevKitC has none (#5882)
-const LED_NAMES = { D13: 'LED L', GP25: 'LED (GP25)' };
+// a microcontroller's LED of its program's by its pin (an Arduino's L, a Pro Mini's with no name, a Pro Micro's RX LED, #10121, a Pico's on GP25); an ESP32 DevKitC has none (#5882)
+const LED_NAMES = { D13: 'LED L', D17: 'RX LED (D17)', GP25: 'LED (GP25)' };
 const ledText = (b, s) => (s.lights ? `LEDs ${Object.entries(s.lights).filter(([, v]) => v > 0.5).map(([n]) => n).join(', ') || 'off'}; `   // (a board of several, by their names: an MSP430 LaunchPad's, #6648)
   : b?.led && s.led != null ? `${(b.board?.id !== 'arduino-pro-mini' && LED_NAMES[b.led]) || `LED (${b.led})`} ${s.led > 0.5 ? 'on' : 'off'}; ` : '');
 // (an Arduino Uno R4 WiFi's LED matrix, #10124: its LEDs' brightness in digits, 0 to 9, row after row)
