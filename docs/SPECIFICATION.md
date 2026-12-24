@@ -2989,6 +2989,10 @@ A write to a part of a part (#10399) reaches the bits its source names, and no o
 at a variable index. An index past its part writes nothing, never the next field; a slice partly past it, its bits in the part (#10400: the test benches' simulation too). The synthesis, the compiled simulator and Verify read one description of
 the design, so the three agree.
 
+A concatenation assigned with a part at a variable position (#10406), `{q[k], q[7]} <= x`, is built as it is simulated: its parts assigned in its order, a blocking
+one's value taken before any of them. A blocking one with an index that an earlier part of it assigns, `{k, q[k]} = x`, synthesis refuses, by a message that says to
+assign the parts one by one.
+
 ## What Verify reads
 
 Verify proves what is built (#9837). The lines between `synthesis translate_off` and `synthesis translate_on` (also `pragma`

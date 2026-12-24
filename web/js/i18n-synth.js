@@ -80,6 +80,7 @@ export const SYNTH_PT_PATTERNS = [
   [/^'(.*)' cannot be synthesized$/, "'$1' não pode ser sintetizado"],
   [/^'(.*)' cannot be synthesized here \(only one clock edge or sensitivity list per process\)$/, "'$1' não pode ser sintetizado aqui (só um flanco de relógio ou uma lista de sensibilidade por processo)"],
   [/^assignment target '(.*)' not supported by synthesis$/, "destino de atribuição '$1' não suportado pela síntese"],
+  [/^a concatenation assigned with an index that an earlier part of it assigns cannot be synthesized: assign the parts one by one$/, 'uma concatenação atribuída com um índice que uma parte anterior dela atribui não pode ser sintetizada: atribua as partes uma a uma'],
   [/^statement '(.*)' not supported by synthesis$/, "instrução '$1' não suportada pela síntese"],
   [/^(.*) outside a loop$/, '$1 fora de um ciclo'],
   [/^procedure (.*): return inside a procedure is not supported by synthesis$/, 'procedimento $1: return dentro de um procedimento não é suportado pela síntese'],
