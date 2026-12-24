@@ -8,6 +8,7 @@
 import { at, atLine, cannot, intOf, intRangeBits, reservedInVerilog, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
 import { walkItems } from './util.js';
 import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, convertOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
+import { arrayAssigns, arrayCompare, arrayNamed } from './translate-ver-arrays.js';
 import { chosenOf, functionsOf } from './translate-vhdl-types.js';
 import { vhdlTypes } from './vhdl-types-of.js';
 
@@ -347,7 +348,7 @@ function itemV(cx, it, regs) {
   switch (it.kind) {
     case 'assign': {
       // (its lint suppression ending its first line, as a process's, #4436)
-      const out = it.delay ? delayedV(cx, it) : [`assign ${exprV(cx, it.target).c} = ${givenV(cx, it.value, typeOfTarget(cx, it.target))};`];
+      const out = it.delay ? delayedV(cx, it) : assignsV(cx, it, '=').map(l => `assign ${l}`);
       if (out.length) out[0] += pragmaOf(cx, it);
       return out;
     }
@@ -498,6 +499,11 @@ const blockV = (cx, x, o) => {
   // (a lone if keeps begin … end: an else after it is not its)
   return l.length === 1 && stmtsOf(x)[0]?.kind !== 'if' ? { open: '', lines: indent(l), close: [] } : { open: ' begin', lines: indent(l), close: ['end'] };
 };
+// an assignment s, its operator op: one, or one for each element of an array of vectors (#10476)
+function assignsV(cx, s, op, blocking = false) {
+  const each = arrayNamed(cx, s.target) ? arrayAssigns(cx, s.target, s.value, blocking, s) : [s];
+  return each.map(({ target, value }) => `${exprV(cx, target).c} ${op} ${givenV(cx, value, typeOfTarget(cx, target))};`);
+}
 function stmtV(cx, s, o) {
   atLine(s);
   switch (s.kind) {
@@ -506,7 +512,7 @@ function stmtV(cx, s, o) {
     case 'assign': {
       if (s.delay && o.mode !== 'tb') cannot('an assignment with a delay (after)', s);
       const op = s.delay ? `<= #${timeV(cx, s.delay)}` : s.nonblocking && o.mode === 'clocked' ? '<=' : '=';
-      return [`${exprV(cx, s.target).c} ${op} ${givenV(cx, s.value, typeOfTarget(cx, s.target))};`];
+      return assignsV(cx, s, op, op === '=');
     }
     case 'if': return ifV(cx, s, o);
     case 'case': {
@@ -866,6 +872,8 @@ const VOPS = { mod: '%', rem: '%', sll: '<<', srl: '>>', sla: '<<<', sra: '>>>' 
 // A chain of binary operators (a + b + c …, its left operands nesting as deep as it is long) in a loop (#3375): each
 // operator translates its left operand first, so the deepest one's, then each operator up with the one below it
 function binaryV(cx, e) {
+  const each = arrayCompare(cx, e), side = x => wrap(exprV(cx, x), UNARY);
+  if (each) return leaf({ c: `(${each.pairs.map(p => `${side(p.a)} ${each.same ? '==' : '!='} ${side(p.b)}`).join(each.same ? ' && ' : ' || ')})`, p: ATOM, t: 'bool' }, bits(1), false);
   const chain = [e];
   while (chain[chain.length - 1].a?.op === 'binary') chain.push(chain[chain.length - 1].a);
   let a = exprV(cx, chain[chain.length - 1].a);
