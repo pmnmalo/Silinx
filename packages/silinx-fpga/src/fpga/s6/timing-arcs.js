@@ -11,11 +11,9 @@ export const ARC_DEFAULTS = { Tilo: 0.235, TiloMux: 0.261, Topab: 0.45, Topcyb: 
   TregA: 1.06, TregB: 1.08, TregC: 1.1, TregD: 1.16, Treg31: 0.93, TshckoRam: 0.9, TshckoRamF7: 1.06, TshckoRamF8: 1.08,
   TiloRamF7: 0.36, TiloRamF8: 0.39, TdsSrl: 0.07, TdsRam: 0.04, TdsRamX: 0.2, TdsRamDX: 0.32, TdsRamBtoA: 0.49, TdsRamDtoA: 0.58, Tiopi: 0.79, Tioop: 2.3 };
 
-/** The median of a family of trce's arc types (names matching re), undefined when none. */
-function familyMedian(types = {}, re) {
-  const v = Object.entries(types).filter(([k]) => re.test(k)).map(([, x]) => x).sort((a, b) => a - b);
-  return v.length ? v[Math.floor(v.length / 2)] : undefined;
-}
+// the chain's delays of a model without them (research/s6/carry-arcs6.mjs's table: here every arc of a kind alike)
+const alike = (d, cout) => ({ ...Object.fromEntries('abcd'.split('').map(s => [s, [d, d, d, d]])), cout: [cout, cout, cout, cout] });
+const CARRY_DEFAULTS = { op: alike(0.6, 0.38), o5: alike(0.6, 0.38), x: alike(0.4, 0.2), init: alike(0.45, 0.23), cin: [0.34, 0.34, 0.34, 0.34], byp: 0.08, mux: 0, cy: 0.07 };
 
 /** The inputs a LUT's equation reads (its pins A1 … A6 as the slice's L1 … L6), [] for a LUT not used. */
 export function lutInputs(eq, L) {
@@ -37,15 +35,19 @@ export function sliceArcs6(inst, T = ARC_DEFAULTS, ins = []) {
   const o6 = L => lutInputs(m.get(`${L}6LUT`), L), o5 = L => lutInputs(m.get(`${L}5LUT`), L);
   // the carry: stage j's select (its O6) and data (its O5 or bypass, CY0); an XOR at stage k reads the selects at and
   // below k and the data below it, a CY (stage k's carry out) and COUT the data at k too; each from CIN as well
-  const di = L => (m.get(`${L}CY0`) === 'O5' ? o5(L).map(p => [p, 'op']) : m.get(`${L}CY0`) === `${L}X` ? [[`${L}X`, 'x']] : []);
-  const chainIn = (k, own) => LETTERS.slice(0, k + 1).flatMap((L, j) => [...o6(L).map(p => [p, 'op', j]), ...(j < k || own ? di(L).map(([p, t]) => [p, t, j]) : [])]);
-  const ty = (name, family, d) => T.types?.[name] ?? familyMedian(T.types, family) ?? d;
-  const l = j => 'abcd'[j];
-  // an arc of the chain from an input (kind 'op' a LUT pin, 'x' a bypass) of stage j to the output of stage k (or COUT)
-  const chainDelay = (t, j, k) => (k === 'cout' ? (t === 'op' ? ty(`Topcy${l(j)}`, /^Topcy/, T.Topcyb) : ty(`T${l(j)}xcy`, /^T[a-d]xcy$/, T.Tbyp))
-    : t === 'op' ? ty(`Top${l(j)}${l(k)}`, /^Top[a-d][a-d]$/, T.Topab) : ty(`T${l(j)}x${l(k)}`, /^T[a-d]x[a-d]$/, T.Tdick));
+  // (a chain that begins in the slice may take its first carry from AX: PRECYINIT)
+  const di = L => (m.get(`${L}CY0`) === 'O5' ? o5(L).map(p => [p, 'o5']) : m.get(`${L}CY0`) === `${L}X` ? [[`${L}X`, 'x']] : []);
+  const init = m.get('PRECYINIT') === 'AX' ? [['AX', 'init', 0]] : [];
+  const chainIn = (k, own) => init.concat(LETTERS.slice(0, k + 1).flatMap((L, j) => [...o6(L).map(p => [p, 'op', j]), ...(j < k || own ? di(L).map(([p, t]) => [p, t, j]) : [])]));
+  // the chain's arcs into stage k's flip-flop, its setup in them (T.carry, trce's by the tile: research/s6/carry-arcs6.mjs):
+  // from an input of stage j (a LUT's that selects, one that is data through O5, a bypass, the first carry), from CIN; the
+  // stage's own data reaches its carry alone (CY), counted as from the stage below, or as the select's
+  const C = T.carry ?? CARRY_DEFAULTS, at = (t, j, k) => C[t]['abcd'[j]][k] ?? C.op['abcd'[j]][k];
+  const chain = (k, cy) => [...chainIn(k, cy).map(([p, t, j]) => [p, at(t, j, k) + (cy ? C.cy : 0)]), ['CIN', C.cin[k] + (cy ? C.cy : 0)]];
+  const isChain = v => v === 'XOR' || v === 'CY';
+  // an output multiplexer's or a flip-flop's source: its inputs' delays to the multiplexer's output
   const source = (v, L, k) => (v === 'O6' ? o6(L).map(p => [p, T.TiloMux]) : v === 'O5' ? o5(L).map(p => [p, T.TiloMux])
-    : v === 'XOR' || v === 'CY' ? [...chainIn(k, v === 'CY').map(([p, t, j]) => [p, chainDelay(t, j, k)]), ['CIN', ty(`Tcin${l(k)}`, /^Tcin[a-d]$/, T.Tcinb)]]
+    : isChain(v) ? chain(k, v === 'CY').map(([p, d]) => [p, d - C.mux])
     : /^F[78]$/.test(v ?? '') ? [...LETTERS.flatMap(o6), ...LETTERS.map(x => `${x}X`)].map(p => [p, T.TiloMux + T.Tilo]) : [[`${L}X`, T.Tdick]]);
   let clocked = false;
   LETTERS.forEach((L, k) => {
@@ -61,11 +63,12 @@ export function sliceArcs6(inst, T = ARC_DEFAULTS, ins = []) {
     if (/^#(AND2L|OR2L)$/.test(ff)) { for (const [p] of [...data, ...(m.has('SRUSED') ? [['SR']] : [])]) comb.push([p, `${L}Q`, T.Tito]); return; }
     clocked = true;
     clkToOut.push([`${L}Q`, T.Tcko]);
-    // into the flip-flop: the setup (Tas, Tdick) after the chain's arc to the stage's output, less its output mux
-    for (const [p, d] of data) setup.push([p, fm === 'XOR' || fm === 'CY' ? T.TasXor + Math.max(0, d - T.TiloMux) : fm === 'O6' || fm === 'O5' ? T.Tas : T.Tdick]);
+    // into the flip-flop: the chain's arc, its setup in it; the LUT's (Tas) or the bypass's (Tdick)
+    if (isChain(fm)) setup.push(...chain(k, fm === 'CY'));
+    else for (const [p] of data) setup.push([p, fm === 'O6' || fm === 'O5' ? T.Tas : T.Tdick]);
   });
   if (memArcs(m, T, ins, { comb, setup, clkToOut })) clocked = true;
-  if (m.has('COUTUSED')) { for (const [p, t, j] of chainIn(3, true)) comb.push([p, 'COUT', chainDelay(t, j, 'cout')]); comb.push(['CIN', 'COUT', T.Tbyp]); }
+  if (m.has('COUTUSED')) { for (const [p, t, j] of chainIn(3, true)) comb.push([p, 'COUT', C[t].cout[j]]); comb.push(['CIN', 'COUT', C.byp]); }
   if (clocked && m.has('CEUSED')) setup.push(['CE', T.Tceck]);
   if (clocked && m.has('SRUSED')) setup.push(['SR', T.Tsrck]);
   return { comb, setup, clkToOut };
