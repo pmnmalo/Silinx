@@ -23,6 +23,7 @@ import { migrateToBench } from './bench-migrate.js';
 import { VIEW_RE } from './view-hdl.js';
 import { reservedRenames } from './reserved-names.js';
 import { renameDeviceSettings } from './project-entries.js';
+import { stimuliRenamed } from './bench-stimulus-rename.js';
 import { newerProject, PROJECT_VERSION } from './doc-format.js';
 import { libraryPlan, libraryLines } from './library-migrate.js';
 import { benchFromProject, DEVICE_FIELDS, settingsPart, formatSix } from './device-settings.js';
@@ -109,7 +110,8 @@ async function reservedStep(io) {
   const r = reservedRenames(await io.read(BENCH_PATH).catch(() => ''), io.files, BENCH_PATH);
   if (!r?.renames.length) return r ? { migrated: [], removed: [], refused: null, moved: r.lines.join('\n') } : null;
   await io.keepVersion();
-  // (what the project keeps by their names, #9826)
+  // (what the project keeps by their names, #9826; its stimulus files, before their folders move, #10016)
+  for (const s of await stimuliRenamed(io.files, io.read, r.renames)) await io.writeFile(s.path, s.text);
   const kept = renameDeviceSettings(io.project, r.renames, (JSON.parse(r.text).cables ?? []).map((c) => c.id));
   if (kept !== io.project) await io.writeProject(kept, { kept: true });
   for (const { from, to } of r.renames) {

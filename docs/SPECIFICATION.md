@@ -1425,7 +1425,9 @@ project's devices (#5414, #5416's phase 2).
   Properties or by the MCP's `edit_circuit`) renames its folder, its files' entries, the drawings' cables and its cables'
   ends following (#6683), and what the project's settings keep by its name (#9826, `core/project-entries.js`
   renameDeviceSettings): its tick and its model in the Try it Properties, its tick, its real board, its triggers and its
-  breakpoints in the Simulation Properties; a change of board that renames it, the same; a part removed keeps its folder on the disk and in the Files view, its sources out of the
+  breakpoints in the Simulation Properties; and the project's stimulus files, which name it (#10016,
+  `core/bench-stimulus-rename.js`): their steps' devices and terminals, a board's own too (`uno.usb`), the rest of each file as it
+  was written, one that is no stimulus file this version reads left as it is; a change of board that renames it, the same; a part removed keeps its folder on the disk and in the Files view, its sources out of the
   project (#7570, the maintainer's decision: a question naming them first, one Undo; Add to Project, or a device of the
   folder's name placed again, brings them back, its top its folder's one root; `core/device-remove.js`; a lone device's
   the same, its top and test bench unset with them, #7588); the MCP's
@@ -2132,7 +2134,7 @@ same run, the longer of the two; Restart clicked before it leaves the bench at i
   `{ "format": "silinx-stimulus", "version": 1, "controls": [{ "node", "control", "on" | "value", "at_ns" }], "type": [{
   "terminal", "text", "at_ns" }], "expect": [{ "node", "pin", "value", "at_ns" } | { "terminal", "text", "at_ns" }] }`. A step's `node` is a device's
   id on the bench (`basys2`, `uno`): the file's key stays `node`, as the examples' files and the reader have it, where the
-  MCP's parameters say `device` (#8940).
+  MCP's parameters say `device` (#8940). It follows a device or a terminal renamed (#10016).
   - Its controls are the MCP try_it's: a board's switch or button, a circuit's part, an Explorer 16/32's button or R6
     (`core/bench-controls.js`), a processor board's free header pin (0, 1 or `"z"`).
   - Its typed text goes into a terminal at its time.

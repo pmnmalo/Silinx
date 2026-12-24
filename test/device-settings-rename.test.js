@@ -111,7 +111,7 @@ test('#9826 the browser edition\'s store: a lone device\'s folder renamed, its m
   await make('M', [board('F1', 'fpga-basys2', 'basys2'), board('A1', 'arduino-uno', 'uno')], { emulate: { nodes: ['basys2'] }, simulate: { triggers: [{ kind: 'uart', on: 'serial_basys2' }] } }, cables);
   await ops.renameFile('M', 'basys2', 'lab');
   assert.deepEqual((await ops.project('M')).system.emulate, { nodes: ['basys2'] }, 'its name on the bench, not its folder\'s');
-  const page = { readProject: (n) => ops.project(n), updateProject: async (n, fn) => ops.saveProject(n, fn(await ops.project(n))) };
+  const page = { readProject: (n) => ops.project(n), fileTree: async (n) => (await ops.project(n)).fileTree, readFile: (n, f) => ops.readFile(n, f), updateProject: async (n, fn) => ops.saveProject(n, fn(await ops.project(n))) };
   await renameSettingsIn(page, 'M', [{ from: 'basys2', to: 'lab' }], { cables });
   assert.deepEqual((await ops.project('M')).system, { emulate: { nodes: ['lab'] }, simulate: { triggers: [{ kind: 'uart', on: 'serial_lab' }] } });
 });

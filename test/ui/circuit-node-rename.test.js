@@ -27,8 +27,17 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
   const kept = (n) => ({ emulate: { nodes: [n], models: { fpga: 'postsynth' } }, simulate: { nodes: [n], triggers: [{ kind: 'edge', on: `${n}.D13`, edge: 'rising' }, { kind: 'uart', on: `serial_${n}` }] } });
   await env.server.api('PUT', '/api/projects/BenchRename', { ...pj0, system: kept('uno') });
   const settings = async (n) => { for (let i = 0; i < 150 && JSON.stringify((await env.server.api('GET', '/api/projects/BenchRename')).system) !== JSON.stringify(kept(n)); i++) await new Promise((r) => setTimeout(r, 100)); assert.deepEqual((await env.server.api('GET', '/api/projects/BenchRename')).system, kept(n)); };
+  // (and its stimulus file, which names it, #10016: open in its editor, a change not saved yet, saved first and followed)
+  const stim = (n, note = '') => `{ "format": "silinx-stimulus", "version": 1,${note}\n  "controls": [{ "node": "${n}", "control": "D2", "value": 1, "at_ns": 100 }] }\n`;
+  await env.server.api('PUT', '/api/projects/BenchRename/file?path=a.stim.json', stim('uno'));
+  const stimulus = async (n) => {
+    for (let i = 0; i < 150 && await readWs(env, 'BenchRename', 'a.stim.json') !== stim(n, ' "note": "mine",'); i++) await new Promise((r) => setTimeout(r, 100));
+    assert.equal(await readWs(env, 'BenchRename', 'a.stim.json'), stim(n, ' "note": "mine",'));
+    await page.waitFor((t) => { const d = window.Silinx.docs.find((x) => x.path === 'a.stim.json'); return d.editor.getValue() === t && !d.dirty; }, [stim(n, ' "note": "mine",')], { what: `its open editor, ${n}` });
+  };
   await page.setViewport(1440, 900);
   await page.openProject('BenchRename');
+  await page.eval(() => window.SilinxApp.openFile('a.stim.json'));
   await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), BENCH_PATH);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=M1]`), [ED], { what: 'the bench' });
   const ed = (fn, ...a) => page.eval(fn, ...a);
@@ -66,12 +75,14 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
   assert.equal(await idIn(), 'uno');
 
   // renamed: its label, its firmware's path, its cable's end; its folder moved when saved (on its own, then Save All)
+  await ed((t) => window.Silinx.docs.find((x) => x.path === 'a.stim.json').editor.setValue(t), stim('uno', ' "note": "mine",'));
   await setId('avr');
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'M1').label === 'avr', [], { what: 'renamed' });
   assert.equal((await uno()).firmware, 'avr/build/hello.hex');
   assert.deepEqual(await cable(), ['avr.Serial fpga.uart']);
   await onDisk('avr');
   await settings('avr');
+  await stimulus('avr');
   await page.waitFor(() => window.Silinx.project.system?.emulate?.nodes?.[0] === 'avr', [], { what: 'the page\'s project with it' });
   // Undo: uno again, its folder back when saved; Redo: avr
   await ed(() => window.Silinx.active.circuitEditor.undo());
@@ -80,6 +91,7 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
   assert.deepEqual(await cable(), ['uno.Serial fpga.uart']);
   await onDisk('uno');
   await settings('uno');
+  await stimulus('uno');
   await ed(() => window.Silinx.active.circuitEditor.redo());
   assert.equal((await uno()).label, 'avr');
   assert.equal(await ed(() => window.SilinxApp.saveAll()), true);
