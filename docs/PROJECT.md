@@ -1151,11 +1151,12 @@ a workspace folder. A folder of the workspace with no `silinx.json` is no projec
 (#9801). A new project whose files cannot all be written in a workspace folder of the browser edition leaves no folder.
 
 While a project opens, the page's commands wait until its files are read (#9934, `web/js/project-gate.js`): the menus', the
-toolbar's, the palette's, the panes' menus, keys, tags and drops. One chosen in the project before is not done on the new
-one, and is said. From the moment the new project is the open one nothing of the one before is left in the Design and Files
-panes. The commands that choose, make or leave a project, and those of the view alone, do not wait. A project that cannot be
-read leaves the one before open; one that fails once it has taken its place is said, and no project is open then: the Start
-page is shown.
+toolbar's, the palette's, the panes' menus, keys, tags and drops, and the processes run from their rows. In a project just
+made from an example they wait until its board's constraints are written too (#10309). One chosen in the project before is
+not done on the new one, and is said. From the moment the new project is the open one nothing of the one before is left in
+the Design and Files panes. The commands that choose, make or leave a project, and those of the view alone, do not wait. A
+project that cannot be read leaves the one before open; one that fails once it has taken its place is said, and no project
+is open then: the Start page is shown.
 
 Leaving a project saves its open documents without asking, each in its own project; one that cannot be saved is asked about,
 No keeping the project open. What a save leaves to do is waited for too, in the project it belongs to: a device just placed on

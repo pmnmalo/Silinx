@@ -12,8 +12,8 @@
 //   projectLeft(), projectsLeft()   a project is being left; how many were (a renamed one is not)
 //
 // What goes through it: the commands of the page's runner (web/js/app.js: the menus, the toolbar, the palette, the panes'
-// menus and keys), the rows' tags ([Add], [I/O Pins]) and the Design pane's drops. ANYTIME's do not wait: they choose, make
-// or leave a project, or change the view alone.
+// menus and keys), the rows' tags ([Add], [I/O Pins]), the Design pane's drops and the processes' rows
+// (a double-click, Enter, #10309). ANYTIME's do not wait: they choose, make or leave a project, or change the view alone.
 
 const ANYTIME = /^(New Project|Open Project|Import Project|Keep a Copy|Close Project|Clear Recent Projects|Open from GitHub Repository|Open Workspace Folder|Reopen |Use Browser Storage|Print|Help|About|Keyboard Shortcuts|Check for Updates|Language|Theme|Interface|Zoom)/;
 
