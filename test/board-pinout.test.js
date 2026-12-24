@@ -80,7 +80,7 @@ test('#9710 a board placed now, on wires already there or in another\'s place: i
 // edge (Pmod Interface Specification 1.2.0, figure 5). Each connector's edge: the one of the board's outline nearest to it
 test('#9710 #10440 a Digilent board\'s Pmods, each on its edge: pins 1–6 the row away from it, pin 1 at the right seen from outside', () => {
   const edges = {};
-  for (const id of ['basys3', 'nexys-a7', 'zybo-z7', 'arty-z7', 'pynq-z1', 'arty-a7', 'arty-s7', 'nexys3', 'atlys']) {
+  for (const id of ['basys3', 'nexys-a7', 'zybo-z7', 'arty-z7', 'pynq-z1', 'cora-z7', 'arty-a7', 'arty-s7', 'nexys3', 'atlys']) {
     const d = PARTS[`fpga-${id}`], s = d.size;
     for (const conn of new Set(d.pins.filter((p) => p.conn).map((p) => p.conn))) {
       const at = (no) => { const p = d.pins.find((q) => q.conn === conn && q.no === no); return [p.dx, p.dy]; };
@@ -95,8 +95,8 @@ test('#9710 #10440 a Digilent board\'s Pmods, each on its edge: pins 1–6 the r
       }
     }
   }
-  assert.deepEqual(Object.entries(edges).filter(([k]) => /zybo|atlys|nexys3 JA|arty-.7 JA/.test(k)).map((e) => e.join(' ')),
-    ['zybo-z7 JE bottom', 'zybo-z7 JD bottom', 'zybo-z7 JC bottom', 'zybo-z7 JA right', 'arty-z7 JA top', 'arty-a7 JA top', 'arty-s7 JA top', 'nexys3 JA top', 'atlys JA bottom']);
+  assert.deepEqual(Object.entries(edges).filter(([k]) => /zybo|cora|atlys|nexys3 JA|arty-.7 JA/.test(k)).map((e) => e.join(' ')),
+    ['zybo-z7 JE bottom', 'zybo-z7 JD bottom', 'zybo-z7 JC bottom', 'zybo-z7 JA right', 'arty-z7 JA top', 'cora-z7 JA right', 'cora-z7 JB right', 'arty-a7 JA top', 'arty-s7 JA top', 'nexys3 JA top', 'atlys JA bottom']);
 });
 
 test('#9712 a Cmod A7\'s Pmod JA: its pins named as its silkscreen, on the bench and inside', () => {
