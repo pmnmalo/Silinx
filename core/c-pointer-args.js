@@ -7,6 +7,7 @@
 // What does not resolve so is said, with the rule. Isomorphic ES module: no DOM and no Node APIs.
 //
 //   pointerToPointer(funcs, synth, top, report)   pointerArgsMoved(funcs, synth, report)
+//   argumentType(arg, param, lookup, cpp) -> { message, severity } | null: an argument of another element type (#10205)
 
 const num = (v, loc) => ({ kind: 'num', value: BigInt(v), text: String(v), loc });
 const id = (name, loc) => ({ kind: 'id', name, loc });
@@ -92,4 +93,42 @@ export function pointerArgsMoved(funcs, synth, report) {
       f.body.items.unshift({ kind: 'decl', vars: [{ kind: 'var', name: off, type: { kind: 'int', name: 'int', signed: true, bits: 32 }, init: num(0, pa.loc), static: false, const: false, loc: pa.loc }], loc: pa.loc });
     }
   }
+}
+
+/** The type of the elements of an array, a pointer or a stream, whatever its dimensions; null: none of them. */
+const elementOf = (t) => {
+  if (!t || !['array', 'ptr', 'stream'].includes(t.kind)) return null;
+  let e = t;
+  while (e && (e.kind === 'array' || e.kind === 'ptr' || e.kind === 'stream')) e = e.of ?? e.to;
+  return e || null;
+};
+
+/** The type of an expression that names objects in memory: its elements' (a scalar's own, with `&` or for a reference). */
+function objectOf(e, lookup, scalar = false) {
+  if (e.kind === 'id') { const t = lookup(e.name)?.type; return elementOf(t) ?? (scalar && t ? t : null); }
+  if (e.kind === 'index') return objectOf(e.e, lookup);   // (not a bit of an ap_int)
+  if (e.kind === 'unary' && e.op === '&') return objectOf(e.e, lookup, true);
+  if (e.kind === 'binary' && (e.op === '+' || e.op === '-')) return objectOf(e.l, lookup) ?? objectOf(e.r, lookup);
+  if (e.kind === 'cast') return elementOf(e.type);
+  return null;
+}
+
+const floatOf = (t) => t.base ?? t.name;   // (a typedef's: its base)
+const nameOf = (t) => (t.fixed ? `${t.name}<${t.bits}, ${t.ibits}>` : t.ap ? `${t.name}<${t.bits}>` : t.kind === 'float' && floatOf(t) !== t.name ? `${t.name} (${floatOf(t)})` : t.name);
+const known = (t) => t && (t.kind === 'float' || (t.kind === 'int' && Number.isInteger(t.bits)));
+const same = (a, b) => a.kind === b.kind && (a.kind === 'float' ? floatOf(a) === floatOf(b)
+  : a.bits === b.bits && a.signed === b.signed && !!a.ap === !!b.ap && !!a.fixed === !!b.fixed && a.ibits === b.ibits);
+
+/** What is wrong with a call's argument (#10205): { message, severity }, or null. An array, a pointer, a reference or a
+ *  stream given to a parameter (param) whose elements are of another type: a C++ compiler refuses it, and the values would
+ *  be converted on the way in and out, which no C does. A C compiler only warns, and its function reads the same bytes:
+ *  right for integers that differ in their sign alone, a warning here too. lookup(name) -> { type } | null. The types are
+ *  compared by what they hold (kind, width, sign, point): `long` and `long long`, or a typedef and its type, are the same. */
+export function argumentType(arg, param, lookup, cpp) {
+  const to = elementOf(param?.type), from = to && objectOf(arg, lookup, !!param.type.ref);
+  if (!known(to) || !known(from) || same(from, to)) return null;
+  // (a constant reference takes a value of another type: a copy converted)
+  if (param.type.ref && to.const) return null;
+  const message = `'${param.name}' takes ${param.type.ref ? 'a reference to' : 'elements of type'} ${nameOf(to)}, not ${nameOf(from)}`;
+  return { message, severity: !cpp && from.kind === 'int' && to.kind === 'int' && from.bits === to.bits ? 'warning' : 'error' };
 }

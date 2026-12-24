@@ -226,6 +226,8 @@ structs is an array per member; a member array of an array of structs is one arr
    parameter of a function the top calls, resolved at compile time (each call passes `&q`, `q` a pointer; read
    through only, `**pp`); a pointer argument moved by arithmetic (`p += n`, `p++`, `p = p + n`), then indexed from
    its new base. A pointer compared, or one that does not resolve so, is refused, with the rule.
+   An array, a pointer, a reference or a stream given to a parameter whose elements are of another type is an error that
+   names both types, as a C++ compiler's (#10205); in C, integers that differ in their sign alone are a warning.
 5. No undefined behaviour Silinx can see.
 
 Each refused construct has its own message, at its line and column, saying what is not possible

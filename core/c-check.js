@@ -14,7 +14,8 @@
 // The synthesized code is the top function and the functions it calls; main() and what only it calls are the
 // test bench, checked for names and calls only.
 import { pointerArithmetic, pointerVariables } from './c-pointer.js';
-import { pointerToPointer, pointerArgsMoved } from './c-pointer-args.js';
+import { isCpp } from './cpp-lex.js';
+import { argumentType, pointerToPointer, pointerArgsMoved } from './c-pointer-args.js';
 import { parse, parseExpression } from './c-parse.js';
 import { DEEP_MESSAGE, isStackOverflow, MAX_ARRAY_ELEMENTS, arrayMessage } from './c-limits.js';
 import { checkPragmas, tripcountArgs, addDirectives, constArgs } from './c-pragma.js';
@@ -205,7 +206,7 @@ function checkSource(source, file, opts) {
   for (const f of funcs.values()) {
     if (!f.body) continue;
     const hw = synth.has(f.name);
-    checkFunction(f, { hw, funcs, globals, consts, report, loops, typeOk, textFits, dataflow: hasDataflow(f) });   // (a region's streams: any function's, its C simulation; the hardware the top's, core/c-processes.js)
+    checkFunction(f, { hw, funcs, globals, consts, report, loops, typeOk, textFits, dataflow: hasDataflow(f), cpp: isCpp(file) });   // (a region's streams: any function's, its C simulation; the hardware the top's, core/c-processes.js)
   }
   // (ap_float, hls::autorestart: the test bench's, core/cpp-hls-lib.js, #1891)
   const simulated = new Set();
@@ -228,7 +229,7 @@ function checkSource(source, file, opts) {
 export const hasDataflow = (f) => !!f?.body?.items.some((st) => st.kind === 'pragma' && (st.pragma.name === 'DATAFLOW' || st.pragma.name === 'TASK'));   // (an hls::task's region too, #1721)
 
 function checkFunction(f, ctx) {
-  const { funcs, globals, consts, report, loops, typeOk, textFits, dataflow } = ctx;
+  const { funcs, globals, consts, report, loops, typeOk, textFits, dataflow, cpp } = ctx;
   let { hw } = ctx;
   const scopes = [new Map()];
   for (const pa of f.params) {
@@ -340,6 +341,7 @@ function checkFunction(f, ctx) {
     const fn = funcs.get(name);
     if (fn) {
       if (fn.params.length !== e.args.length) report(e.loc, `'${name}' takes ${fn.params.length} argument(s), not ${e.args.length}`);
+      e.args.forEach((a, k) => { const t = argumentType(a, fn.params[k], lookup, cpp); if (t) report(a.loc ?? e.loc, `'${name}': ${t.message}`, t.severity); });
       e.args.forEach((a, k) => expr(a, { arg: fn.params[k]?.type?.kind === 'ptr' || fn.params[k]?.type?.kind === 'array' }));
       if (name === 'main' && hw) report(e.loc, 'main() is the test bench: the synthesized code cannot call it');
       return;
