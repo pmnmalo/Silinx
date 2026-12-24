@@ -82,6 +82,8 @@ export function normalizeWarning(w) {
     .replace(/\s+/g, ' ').trim()
     .replace(/(?:\/[^\s:'"/]+)*\/\.cache\/designs-corpus\/[^/\s]+\/[0-9a-f]{40}\//g, '')
     .replace(/(?:[A-Za-z]:)?(?:[\\/][^\s:'"\\/]+)+[\\/]([^\s:'"\\/]+)/g, '$1')
+    // (the Verilog written for the synthesis, <top>_syn.v: its lines move with any change of the front end, #10293)
+    .replace(/(_syn\.v):\d+/g, '$1')
     .replace(/\$(auto|abc|techmap|flatten|opt|memory|proc)\$[^\s']*?(\$\d+)+/g, '$$$1')
     .replace(/\$(\w+)\$\d+/g, '$$$1')
     .slice(0, 300);

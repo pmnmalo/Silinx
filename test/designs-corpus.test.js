@@ -125,6 +125,14 @@ test('warnings: one line, no absolute paths or cache folders, no Yosys numbers; 
   assert.equal(normalizeWarning('Warning: /tmp/build/a/b.v:3: x'), 'Warning: b.v:3: x');
   assert.equal(normalizeWarning('Warning: Replacing memory \\m with list of registers. $auto$proc_rom.cc:155:do_switch$1234'), 'Warning: Replacing memory \\m with list of registers. $auto');
   assert.equal(normalizeWarning('driver $techmap$add$22 and $flatten$7'), 'driver $techmap and $flatten');
+  // the Verilog written for the synthesis: its lines move with any change of the front end (#10293), a design's own file's stay
+  const memory = lines => `Warning: Replacing memory \\p2_v0 with list of registers. See ${lines.map(l => `b12_syn.v:${l}`).join(', ')}`;
+  assert.equal(normalizeWarning(memory([247, 243])), 'Warning: Replacing memory \\p2_v0 with list of registers. See b12_syn.v, b12_syn.v');
+  assert.equal(normalizeWarning(memory([319, 315])), normalizeWarning(memory([247, 243])));
+  assert.notEqual(normalizeWarning(memory([247])), normalizeWarning(memory([247, 243])));
+  assert.equal(normalizeWarning("Warning: Latch inferred for signal `l3' from process `\\top.$top_syn.v:36$proc$10'"),
+    "Warning: Latch inferred for signal `l3' from process `\\top.$top_syn.v$proc'");
+  assert.equal(normalizeWarning('Warning: Replacing memory \\m with list of registers. See rtl/fifo.v:12'), 'Warning: Replacing memory \\m with list of registers. See rtl/fifo.v:12');
   // (CodeQL js/redos: a path's parts never contain '/', so no part of the pattern matches the same text two
   // ways) many '/'-separated parts are cut at once
   const t0 = Date.now();
