@@ -693,6 +693,29 @@ pad-to-pad figures.
   feat_mult's outputs stay 0.26 ns short (long wires, eastward from the multiplier: #10069); feat_const_bram's hold, 0.35 long, is
   into a block RAM, whose hold margin the model does not have (0). Pad to pad has no data sheet in these designs: it is the
   sum of parts each checked, 0.2 (LVCMOS25) to 0.4 ns (LVCMOS33) more than before.
+- **Other standards, drives and slews, and a block RAM's hold (#10164, 2026-12-24)**, from trce's reports of seven more routings
+  (six of them in test/fixtures/fpga/trce, `pads-10164-*`). An element's delay is one figure in every report, so none is fitted:
+  Tioop by standard, drive and slew (`model.pad.std`, `drives`: 2.572 ns for LVCMOS25, 12 mA, FAST; 7.982 for LVTTL, 2 mA, SLOW),
+  Tiopi 1.726 for LVTTL, 2.280, 1.928 and 1.564 for LVCMOS18, 15 and 12. A block RAM's pins have hold margins of their own
+  (`model.bram.hold`), what is left of trce's holds with ISE's own wires: ADDR -0.09, DI -0.08, SSR 0.47, WE 0.71. EN's, about 0.3,
+  is left out: with the model's wires it made one hold 0.19 ns shorter than trce's. Model - trce, ns, mean / the largest:
+
+  | | setup | hold | clock to pad |
+  |---|---|---|---|
+  | LVCMOS33 and LVTTL, every drive: before | -0.290 / -1.006 | 0.303 / 0.926 | -1.118 / -4.839 |
+  | now | -0.077 / -0.580 | 0.090 / 0.500 | -0.069 / -0.410 |
+  | LVCMOS25, every drive: before | -0.064 / -0.462 | 0.078 / 0.394 | -0.924 / -3.471 |
+  | now | the same | the same | -0.023 / -0.481 |
+  | inputs of 1.8, 1.5 and 1.2 V: before | -0.674 / -1.423 | 0.697 / 1.362 | -0.106 / -0.376 |
+  | now | -0.050 / -0.443 | 0.073 / 0.382 | the same |
+  | a block RAM, LVCMOS33: before | -0.005 / -0.509 | -0.014 / 0.886 | -0.049 / -0.493 |
+  | now | the same | 0.007 / 0.721 | the same |
+  | a block RAM, LVCMOS25: before | 0.071 / -0.508 | -0.093 / 0.697 | -0.026 / -0.589 |
+  | now | the same | -0.056 / 0.408 | the same |
+  | lock-fpga on LVCMOS33, in no fit: before and now | -0.022 / -0.309 | 0.068 / 0.285 | 0.074 / 0.185 |
+
+  What is left is the wires' (#10069). trce gives no pad-to-pad total here either: added from ISE's own delays of the parts, 69
+  paths are 0.15 ns longer in the model on average (-0.46 to 0.66).
 - **Setup uses the clock's earliest arrival, clock-to-pad its latest.** With one arrival for both, pad to pad did not
   close: it predicted 5.27 ns over the model's paths, and trce measures 4.51.
 - (Until #10075.) `Tiopi` = 1.253 ns and `Tioop` = 3.257 ns solve the three together: setup (Tiopi - minScale x Tgclk = -1.034),

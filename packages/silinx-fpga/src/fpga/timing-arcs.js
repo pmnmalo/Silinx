@@ -5,11 +5,12 @@ import { SPEED_4 } from './timing.js';
 // ------------------------------------------------------------------ logic
 const F_PINS = ['F1', 'F2', 'F3', 'F4'], G_PINS = ['G1', 'G2', 'G3', 'G4'];
 
-/** A pad's delays in the model by its I/O standard (its IOATTRBOX): { Tiopi, early (Tiopi at its earliest), Tioop }, ns. */
+/** A pad's delays in the model by its I/O standard, drive and slew (its IOATTRBOX, DRIVEATTRBOX and SLEW): { Tiopi, early
+ *  (Tiopi at its earliest), Tioop }, ns. */
 export function padDelays(inst, model = SPEED_4) {
-  const { std, early = 0, ...pad } = model.pad, own = std?.[inst.cfg?.find(c => c.attr === 'IOATTRBOX')?.value];
-  const { Tiopi, Tioop } = own ?? pad;
-  return { Tiopi, early: Tiopi - early, Tioop };
+  const { std, early = 0, ...pad } = model.pad, of = attr => inst.cfg?.find(c => c.attr === attr)?.value;
+  const { Tiopi, Tioop, drives } = std?.[of('IOATTRBOX')] ?? pad;
+  return { Tiopi, early: Tiopi - early, Tioop: drives?.[of('DRIVEATTRBOX')]?.[of('SLEW') === 'FAST' ? 1 : 0] ?? Tioop };
 }
 
 /**
@@ -131,16 +132,16 @@ export function instArcs(inst, model = SPEED_4) {
 
 /** A block RAM: synchronous, the output latches change after the clock edge (CLKA / CLKB). */
 function bramArcs(inst, model, out) {
-  const B = model.bram;
+  const B = model.bram, h = B.hold ?? {};
   const ports = ['A', 'B'].filter(x => inst.cfg.some(c => c.attr === `PORT${x}_ATTR`));
   out.clock = ports.length > 0;
   for (const x of ports) {
     for (let k = 0; k < 32; k++) out.clkToOut.push([`DO${x}${k}`, B.Tbcko]);
     for (let k = 0; k < 4; k++) out.clkToOut.push([`DOP${x}${k}`, B.Tbcko]);
-    for (let k = 0; k < 14; k++) out.setup.push([`ADDR${x}${k}`, B.Tback]);
-    for (let k = 0; k < 32; k++) out.setup.push([`DI${x}${k}`, B.Tbdck]);
-    for (let k = 0; k < 4; k++) out.setup.push([`DIP${x}${k}`, B.Tbdck]);
-    out.setup.push([`EN${x}`, B.Tbeck], [`WE${x}`, B.Tbwck], [`SSR${x}`, B.Tbrck]);
+    for (let k = 0; k < 14; k++) out.setup.push([`ADDR${x}${k}`, B.Tback, h.ADDR]);
+    for (let k = 0; k < 32; k++) out.setup.push([`DI${x}${k}`, B.Tbdck, h.DI]);
+    for (let k = 0; k < 4; k++) out.setup.push([`DIP${x}${k}`, B.Tbdck, h.DI]);
+    out.setup.push([`EN${x}`, B.Tbeck], [`WE${x}`, B.Tbwck, h.WE], [`SSR${x}`, B.Tbrck, h.SSR]);
   }
   return out;
 }
