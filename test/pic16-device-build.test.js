@@ -1,7 +1,7 @@
 // A PIC16 node's Build (#10325, core/pic16-device-build.js): its C compiled by Silinx's own compiler into its .hex, its
 // console lines exact, in English and in Portuguese; its errors and warnings by the project's file and line; its headers in
-// folders; the memory report. The build plan: a .hex given with its C left as it is by Build All and by a run, made again by
-// the device's own Build. The same in the browser edition and on the local server, and by the MCP; Check Syntax; an exercise's.
+// folders; the memory report. The build plan: a .hex given with its C left as it is by Build All and by a run, and by
+// the device's own Build, which makes another beside it. The same in the browser edition and on the local server, and by the MCP; Check Syntax; an exercise's.
 import './ui/core-hooks.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,7 +61,7 @@ test('#10325 its errors and its warnings on the project\'s file and line; one of
   assert.match(small.lines[1], /^ERROR: pic(\/main\.c:\d+)?: /);
 });
 
-test('#10325 its plan: built into its build/, its record; a .hex given with its C left by Build All and by a run, its own Build\'s; no C, said', () => {
+test('#10325 its plan: built into its build/, its record; a .hex given with its C left by Build All and by a run; no C, said', () => {
   const plan = (files, n = {}, records = {}) => systemBuildPlan({ nodes: [node('picdem2plus', n)] }, { files, records });
   const first = plan(['pic/main.c', 'pic/lamp.h']);
   assert.equal(planLine(first.nodes[0]), 'pic: not built (no pic/build/pic.hex yet); compiled by Silinx\'s PIC16 C compiler to pic/build/pic.hex, programmed by hand, with MPLAB IPE and a PICkit');
@@ -69,7 +69,7 @@ test('#10325 its plan: built into its build/, its record; a .hex given with its 
   const given = plan(['pic/main.c', 'pic/xc8.hex'], { firmware: 'pic/xc8.hex' }), e = given.nodes[0];
   assert.equal(planLine(e), 'pic: given (its .hex pic/xc8.hex, made outside Silinx); its image pic/xc8.hex, programmed by hand, with MPLAB IPE and a PICkit');
   assert.deepEqual([needsBuild(e), needsBuild(e, true), firmwareFirst(given)], [false, true, []]);
-  // (built once here: Silinx's from then on; the record of another .hex, its build/'s before, is not this one's)
+  // (Silinx's last build made it: Silinx's; the record of another .hex, its build/'s before, is not this one's)
   assert.equal(plan(['pic/main.c', 'pic/xc8.hex'], { firmware: 'pic/xc8.hex' }, { pic: { node: { firmware: 'pic/xc8.hex' }, sources: {} } }).nodes[0].state, 'out of date');
   assert.equal(plan(['pic/main.c', 'pic/xc8.hex', 'pic/build/pic.hex'], { firmware: 'pic/xc8.hex' }, { pic: { node: { firmware: 'pic/build/pic.hex' }, sources: {} } }).nodes[0].state, 'given');
   assert.deepEqual(plan(['pic/xc8.hex'], { firmware: 'pic/xc8.hex' }).nodes.map((x) => [x.state, x.build, x.reason]), [['given', null, 'its firmware pic/xc8.hex, no C to build']]);
@@ -82,7 +82,7 @@ test('#10325 its plan: built into its build/, its record; a .hex given with its 
   assert.deepEqual(check('pic/build/pic.hex'), [[], []]);
 });
 
-test('#10325 the local server\'s Build and Build All, and the browser edition\'s: the same .hex, record and lines; a .hex given left by Build All, made again by its own Build', async () => {
+test('#10325 the local server\'s Build and Build All, and the browser edition\'s: the same .hex, record and lines; a .hex given left by Build All and by its own Build, which makes another its firmware', async () => {
   const { startSystemBuild } = await import('../server/bench-build-all.js');
   const { startFirmwareCompile } = await import('../server/avr-compile.js');
   const { buildDeviceProgram } = await import('../web/js/bench-firmware-build.js');
@@ -119,8 +119,42 @@ test('#10325 the local server\'s Build and Build All, and the browser edition\'s
   assert.equal(failed.status, 'error');
   assert.equal(await P.readFile('p', 'picdem4/xc8.hex'), ':00000001FF\n');
   await P.writeFile('p', 'picdem4/main.c', main);
-  assert.equal((await waitJob(jobs, (await startSystemBuild('p', { node: 'picdem4' })).id)).status, 'ok');
-  assert.equal(await P.readFile('p', 'picdem4/xc8.hex'), hex);
+  // (built: its own .hex in build/, its firmware from then on; XC8's as it was, and up to date after)
+  const NOW = 'picdem4: its firmware is now picdem4/build/picdem4.hex; picdem4/xc8.hex, made outside Silinx, is left as it is';
+  const XC8 = ':00000001FF\n', bench = await P.readFile('p', 'bench.circ.json'), firmwareOf = (text) => readBenchModel(text, { path: 'bench.circ.json', project: 'p' }).system.nodes.find((n) => n.id === 'picdem4').firmware;
+  assert.equal(firmwareOf(bench), 'picdem4/xc8.hex');
+  for (const start of [() => startSystemBuild('p', { node: 'picdem4' }), () => startFirmwareCompile('p', { node: 'picdem4' })]) {
+    await P.writeFile('p', 'bench.circ.json', bench);
+    await P.deleteFile('p', 'picdem4/build/picdem4.hex');
+    const own = await waitJob(jobs, (await start()).id);
+    assert.equal(own.status, 'ok', own.lines.join('\n'));
+    assert.deepEqual(own.lines.filter((l) => /its firmware/.test(l)), [`picdem4: its firmware picdem4/build/picdem4.hex, ${one.lines.join('\n').match(/, (\d+) program word/)[1]} program word(s).`, NOW]);
+    if (own.kind === 'build') assert.equal(own.lines.at(-2), 'picdem4: built, picdem4/build/picdem4.hex.');
+    assert.deepEqual([await P.readFile('p', 'picdem4/xc8.hex'), await P.readFile('p', 'picdem4/build/picdem4.hex')], [XC8, hex]);
+    assert.equal(firmwareOf(await P.readFile('p', 'bench.circ.json')), 'picdem4/build/picdem4.hex');
+    assert.equal((await waitJob(jobs, (await startSystemBuild('p', { node: '*' })).id)).lines.at(-1), 'Build: 0 node(s) built, 0 failed, 1 left as they were (picdem4).');
+  }
+  assert.equal(tLines(NOW), 'picdem4: o seu firmware é agora picdem4/build/picdem4.hex; picdem4/xc8.hex, feito fora do Silinx, fica como está');
+  // the page's: the same, its list of files not read since the .hex came
+  const listed = Object.keys(files);
+  Object.assign(files, { 'picdem4/xc8.hex': XC8, 'bench.circ.json': bench });
+  const record = files['build/nodes/picdem4/firmware/built-from.json'];
+  const here = (names) => { lines.length = 0; return buildDeviceProgram({ project: 'p', file: 'bench.circ.json', node: model(), files: names, read: async (f) => { if (!(f in files)) throw new Error(`no ${f}`); return files[f]; }, write: async (f, x) => { files[f] = x; }, log: (l) => lines.push(l) }); };
+  for (const names of [listed, Object.keys(files)]) {
+    for (const rec of [record, 'not JSON']) {
+      Object.assign(files, { 'bench.circ.json': bench, 'build/nodes/picdem4/firmware/built-from.json': rec });
+      assert.deepEqual(await here(names), { ok: true, hex: 'picdem4/build/picdem4.hex' });
+      assert.deepEqual([files['picdem4/xc8.hex'], firmwareOf(files['bench.circ.json']), lines.at(-1)], [XC8, 'picdem4/build/picdem4.hex', NOW]);
+      assert.equal(JSON.parse(files['build/nodes/picdem4/firmware/built-from.json']).node.firmware, 'picdem4/build/picdem4.hex');
+    }
+  }
+  // (a firmware outside build/ not there yet is made where it says, and made again: Silinx's own)
+  files['bench.circ.json'] = bench.replace('picdem4/xc8.hex', 'picdem4/mine.hex');
+  for (const was of [undefined, 'old']) {
+    if (was) files['picdem4/mine.hex'] = was;
+    assert.deepEqual(await here(Object.keys(files)), { ok: true, hex: 'picdem4/mine.hex' });
+    assert.deepEqual([files['picdem4/mine.hex'], firmwareOf(files['bench.circ.json']), lines.filter((l) => /left as it is|set to/.test(l))], [hex, 'picdem4/mine.hex', []]);
+  }
 });
 
 test('#10325 no variable nor line of a PIC16\'s program is said to a debugger yet; its folder\'s .asm never read as an AVR\'s', async () => {

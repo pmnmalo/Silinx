@@ -74,6 +74,8 @@ const KINDS = [
   { board: 'nucleo-f401re', build: 'stm32', hex: 'nucleo/build/nucleo.hex' },
   { board: 'pico', c: true, build: 'rp2040', hex: 'pico/build/pico.hex' },
   { board: 'esp32-c3-devkitm', c: true, build: 'esp32c3', hex: 'esp32c3/build/esp32c3.hex' },
+  // (Silinx's own compiler, #10325; the .hex given is XC8's there; the PICDEM 4's in test/pic16-device-build.test.js)
+  { board: 'picdem2plus', build: 'pic16', hex: 'pic16/build/pic16.hex' },
 ];
 
 for (const { board, c, build, hex, files, without, lang } of KINDS) {

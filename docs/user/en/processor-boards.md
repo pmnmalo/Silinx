@@ -268,8 +268,9 @@ It is not XC8: it has no `float`, no `printf`, no recursion, no pointers to func
 uses one. The debugger does not show the C's lines yet.
 
 **If you have XC8,** build in MPLAB X, import the `.hex` into the board's folder (**Import Source…**) and choose it as its
-**Firmware**, in its Properties. Try it, Simulate and Build All run it as it is, even with C beside it; only the board's own
-**Build** writes over it.
+**Firmware**, in its Properties. Try it, Simulate and Build All leave it as it is, even with C beside it. The
+board's own **Build** does too: it makes its own `.hex` in the folder's `build/`, makes that one the Firmware and says so in the
+console. To run XC8's again, choose it in Properties.
 
 To load it into the real board, use MPLAB IPE with a PICkit on the board's ICD connector: Silinx does not program it.
 

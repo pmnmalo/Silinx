@@ -1547,10 +1547,10 @@ PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`), and t
   results are compared with avr-gcc's by random programs run on both chips' emulators; the package's README says what
   it takes and what it warns of.
 - **Their program** is C, every `.c` file of the device's folder (`core/pic16-device-build.js`), or a given `.hex`. Its Build
-  makes `<id>/build/<id>.hex`, or the `.hex` the device's Firmware names; the console has each error and warning on its file and
+  makes `<id>/build/<id>.hex`, or the `.hex` the device's Firmware names, when Silinx makes it; the console has each error and warning on its file and
   line, and the memory used: the program words, and the RAM with the functions' own variables in it. Try it, Simulate and the
-  MCP's build it first when it has changed. **A `.hex` made elsewhere** (XC8's), outside the folder's `build/`, stays as it is
-  for them and for Build All, even beside the C: only the device's own Build writes it. A new project has a starter `main.c`
+  MCP's build it first when it has changed. **A `.hex` made elsewhere** (XC8's), with C beside
+  it, is never written over, as any microcontroller's (#10453, below: a firmware made outside Silinx). A new project has a starter `main.c`
   that XC8 reads too. Check Syntax warns of a header the compiler does not have. Its drawings make no code yet, and the
   debugger does not show its C's lines nor its variables yet. Silinx does not program the real
   board: Program says to load the `.hex` with MPLAB IPE and a PICkit on its ICD connector.
