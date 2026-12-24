@@ -3,7 +3,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { avrValues, built, errorsOf, ran, values } from './pic24-pic16-cc-lib.mjs';
+import { compile } from '../packages/silinx-pic24/src/pic16/cc/index.js';
+import { avrValues, built, errorsOf, ran, said, values } from './pic24-pic16-cc-lib.mjs';
 
 const S = 'struct f { unsigned a : 1; unsigned b : 3; unsigned char c : 4; unsigned d : 8; _Bool e : 1; unsigned g : 7; };\n';
 const run = (globals, body, names) => { const x = ran(`${globals}\nunsigned char done;\nvoid main(void) {\n${body}\ndone = 1;\nfor (;;);\n}`); assert.deepEqual(x.log, []); return names.map(x.get); };
@@ -101,6 +102,27 @@ void main(void) {
   di(); done = 1; for (;;);
 }`, { cycles: 2e5 });
   assert.deepEqual([x.get('seen'), x.get('came') - x.get('seen') <= 1, x.log], [40, true, []]);
+});
+
+test('#10325 a bit-field of several bits in a byte that the interrupt writes too: warned of on the program\'s line, once; not what cannot be lost', () => {
+  const both = (inIsr, inMain, before = '') => said(compile({ files: { 'main.c': `#include <xc.h>
+struct s { unsigned a : 1; unsigned n : 3; unsigned m : 2; unsigned : 0; unsigned z : 5; }; volatile union { struct s in; unsigned char all; } u;
+volatile struct s f, v[3]; volatile struct { struct s p, q; } o; volatile unsigned char i, k; ${before}
+void __interrupt() isr(void) { INTF = 0; ${inIsr} }
+void main(void) { ei(); for (;;) {
+${inMain}
+} }` } }).warnings);
+  const text = (name, other, line = 6) => [`${line}: ${name} is changed by reading its byte and writing it back, and the interrupt changes ${other}, in the same byte, too: what the interrupt writes in between is lost: di() before and ei() after, or the two in different bytes`];
+  assert.deepEqual(both('f.m = k;', 'f.n = k;'), text('f.n', 'f.m'));
+  assert.deepEqual(both('f.a = 1;', 'f.n = k; f.n++; f.n = 2;'), text('f.n', 'f.a'));
+  assert.deepEqual(both('f.m = k;', 'f.n = k;\nf.n = i;'), text('f.n', 'f.m'));
+  assert.deepEqual(both('f.n++;', 'f.n = k;'), ['6: f.n is changed by reading its byte and writing it back, and the interrupt changes it too: what the interrupt writes in between is lost: di() before and ei() after, or a variable of its own']);
+  assert.deepEqual([both('v[1].a = 1;', 'v[1].n = k;'), both('v[i].a = 1;', 'v[2].n = k;'), both('v[1].a = 1;', 'v[i].n = k;')], [text('v[].n', 'v[].a'), text('v[].n', 'v[].a'), text('v[].n', 'v[].a')]);
+  assert.deepEqual([both('u.all = 0;', 'u.in.n = k;'), both('g();', 'f.n = k;', 'void g(void) { f.m++; }')], [text('u.in.n', 'u'), text('f.n', 'f.m')]);
+  // (one instruction; another byte, element or variable; read alone; the interrupts off)
+  for (const [inIsr, inMain] of [['f.m = k;', 'f.a = k;'], ['f.m = k;', 'f.n = 0; f.n = 7; f.n |= 2; f.n &= 5; f.n ^= 3;'], ['f.z = k;', 'f.n = k;'], ['v[1].a = 1;', 'v[2].n = k;'], ['v[i].z = k;', 'v[i].n = k;'], ['v[0].m = k;', 'f.n = k;'],
+    ['k = f.m;', 'f.n = i;'], ['f.m = k;', 'k = f.n;'], ['o.p.m = k;', 'o.q.n = k;'], ['f.m = k;', 'di(); f.n = k; ei();'], ['f.m = k;', 'di(); f.n = k; f.n++; ei();']]) assert.deepEqual(both(inIsr, inMain), [], `${inIsr} / ${inMain}`);
+  for (const line of ['if (k) di(); f.n = k;', 'di(); ei(); f.n = k;', 'di(); if (k) ei(); f.n = k;', 'di(); h(); f.n = k;']) assert.deepEqual(both('f.m = k;', line, 'void h(void) { ei(); }'), text('f.n', 'f.m'), line);
 });
 
 test('#10325 the errors and the warnings of a bit-field, each on its line', () => {
