@@ -285,6 +285,31 @@ export function bindVlogCall(E, e, expect, loc) {
   return bindCall(E, entry, e.args, name, loc);
 }
 
+// The VHDL type of a bound vector's expression, for the choice of an overload: { s: signed, mark: 'std_logic_vector' |
+// 'bit_vector', none for unsigned and signed }, or null where its operands do not say (a literal, an & of bits). An
+// operator's node has its value's width and sign alone, so its type is its operands' (#10477): `not x`, `x and y` and
+// `x & y` are of x's type, with std_logic_unsigned or std_logic_signed `x + y` too; a function's result is of the declared
+// one, a conversion of its own. (With a stack of its own: a chain of thousands of operators nests as deep, #3375.)
+function argType(n) {
+  const todo = [n];
+  let found = null;
+  while (todo.length) {
+    const x = todo.pop(), t = x.t;
+    if (t.kind !== 'logic' || t.scalar) continue;
+    if (t.mark) return { s: false, mark: t.mark };
+    if (x.k === 'c' && x.src) todo.push(x.src);   // (a constant expression)
+    else if (x.k === 'un' || (x.k === 'conv' && x.strong && t === x.a.t)) todo.push(x.a);   // (to_x01(x) is of x's type)
+    else if (x.k === 'bin') todo.push(x.b, x.a);
+    else if (x.k === 'cat') todo.push(...x.parts);
+    else if (x.k === 'slice' || x.k === 'pslice' || x.k === 'dslice') todo.push(x.base);
+    else if (x.k === 'call' && x.fn.retType?.mark) return { s: false, mark: x.fn.retType.mark };
+    else if (x.k !== 'c' || x.strText === undefined || t.s) found ??= { s: !!t.s };
+  }
+  return found;
+}
+
+const sameType = (t, pt) => !!t?.s === !!pt.s && (t?.mark || '') === (pt.mark || '');
+
 // VHDL overloaded subprogram: the alternative whose parameter types fit the actuals (first
 // exactly - signedness, type marks -, then by kind of type); the last declared one otherwise.
 export function pickOverload(E, entry, rawArgs, loc) {
@@ -306,7 +331,8 @@ export function pickOverload(E, entry, rawArgs, loc) {
     switch (pt.kind) {
       case 'logic':
         if (pt.scalar ? !(at.w === 1 && at.scalar) : at.scalar) return false;
-        return !strict || pt.scalar || (!!at.s === !!pt.s && (at.mark || '') === (pt.mark || ''));
+        if (!strict || pt.scalar) return true;
+        return sameType(argType(n), pt);
       case 'enum': return at.name === pt.name;
       case 'array': return !strict || !pt.name || at.name === pt.name;
       default: return true;
@@ -508,7 +534,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
     let retOpen = false, retArray = false;
     if (decl.returnType) {
       let rt = elabType(FE, decl.returnType, true);
-      FE.retArray = rt;   // (as declared: an & returned, #10396)
+      FE.retArray = fn.retType = rt;   // (as declared: an & returned, #10396; an overload's argument, #10477)
       if (rt.unconstrained) {
         // provisional (recursive calls): refined from the return statements below
         retOpen = rt.kind === 'logic';
