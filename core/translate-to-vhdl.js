@@ -68,14 +68,15 @@ export function moduleToVhdl(source, { modules = [], unit = 'ns' } = {}) {
   for (const d of mod.decls || []) {
     if (d.kind === 'const') decls.push(`constant ${cx.name(d.name)} : ${typeText(cx, cx.type(d.name))} := ${valueOfType(cx, d.value, cx.type(d.name), d)};`);
     else if (d.kind === 'signal' && cx.names.has(d.name) && !vars.has(d.name)) (usesConst(cx, d.name, d.init) ? late : decls).push(signalDecl(cx, d.name, d.init));
-    else if (d.kind === 'function') decls.push(...functionH(cx, d));
+    else if (d.kind === 'function') for (const l of functionH(cx, d)) decls.push(l);
   }
-  decls.push(...late);
+  for (const l of late) decls.push(l);
   for (const n of readOuts) decls.push(signalDecl(cx, n, (mod.ports.find(p => p.name === n) || {}).default));
   const body = [...readOuts.map(n => `${vhdlName(cx, n)} <= ${cx.name(n)};`), ...(readOuts.length ? [''] : [])];
   for (const it of mod.items || []) {
     const l = itemH(cx, it, vars);
-    if (l.length) body.push(...(body.length && body[body.length - 1] !== '' ? [''] : []), ...l);
+    if (l.length && body.length && body[body.length - 1] !== '') body.push('');
+    for (const x of l) body.push(x);
   }
   const arch = [`architecture Behavioral of ${name} is`, ...indent([...cx.arrays, ...decls, ...cx.extra]), 'begin', ...indent(body), 'end Behavioral;'];
   return { text: ['library IEEE;', 'use IEEE.STD_LOGIC_1164.ALL;', 'use IEEE.NUMERIC_STD.ALL;', '', ...entity, '', ...arch].join('\n'), renamed: cx.renamed };
@@ -357,7 +358,7 @@ function intermediate(cx, base, T, value, before, k = null) {
   declare(cx, name, 'signal', T, { vhdl: name });
   const lines = assignH(cx, { op: 'ref', name }, value, { mode: 'concurrent', vars: new Set() }, k); // (the ones inside it first)
   cx.extra.push(`signal ${name} : ${typeText(cx, T)};`);
-  before.push(...lines);
+  for (const l of lines) before.push(l);
   return name;
 }
 function instanceH(cx, it) {
@@ -448,7 +449,7 @@ function generateForH(cx, g, vars) {
   const outer = cx.extra, own = cx.extra = [];
   let decls, items;
   try { [decls, items] = generateBody(cx, g, vars); } finally { cx.extra = outer; }
-  decls.push(...own);
+  for (const l of own) decls.push(l);
   return [`${cx.vname(g.label || `gen_${g.var}`)}: for ${cx.name(g.var)} in ${r} generate`, ...(decls.length ? [...indent(decls), 'begin'] : []), ...indent(items), 'end generate;'];
 }
 // an if generate, else if branches and else included (#3501): VHDL-93 has neither elsif nor else generates (XST
@@ -621,9 +622,9 @@ function stmtH(cx, s, o) {
     case 'if': {
       const out = [];
       for (let cur = s, kw = 'if'; cur; kw = 'elsif') {
-        out.push(`${kw} ${condH(cx, cur.cond).c} then`, ...indent(stmtsH(cx, stmtsOf(cur.then), o)));
+        for (const l of [`${kw} ${condH(cx, cur.cond).c} then`, ...indent(stmtsH(cx, stmtsOf(cur.then), o))]) out.push(l);
         if (cur.else?.kind === 'if') { cur = cur.else; continue; }
-        if (cur.else) out.push('else', ...indent(stmtsH(cx, stmtsOf(cur.else), o)));
+        if (cur.else) for (const l of ['else', ...indent(stmtsH(cx, stmtsOf(cur.else), o))]) out.push(l);
         break;
       }
       return [...out, 'end if;'];
@@ -681,7 +682,7 @@ function caseSubtype(cx, w) {
 // signed if they all are (IEEE 1364-2005 9.5): one that is no value of the selector there, -1 for 3 bits, never matches and
 // is left out (null), as one given before it, the first of the two taken (#9781)
 function choiceAt(cx, types, T, int) {
-  const k = { w: Math.max(...types.map(t => t.w)), s: types.every(t => t.s), all: true }, seen = new Set(), w = T.w ?? types[0].w;
+  const k = { w: types.reduce((w, t) => Math.max(w, t.w), 0), s: types.every(t => t.s), all: true }, seen = new Set(), w = T.w ?? types[0].w;
   return c => {
     const own = ownType(cx, c), r = exprH(cx, c), v = valueAt(constantOf(cx, c, k), k);
     if (v == null) {
@@ -702,7 +703,7 @@ function chainH(cx, s, o) {
   let rest = s.default;
   for (const b of caseBranches(cx, s)) {
     if (b.cond == null) { rest = b.body; break; }
-    out.push(`${out.length ? 'elsif' : 'if'} ${b.cond} then`, ...indent(body(b.body)));
+    for (const l of [`${out.length ? 'elsif' : 'if'} ${b.cond} then`, ...indent(body(b.body))]) out.push(l);
   }
   if (!out.length) return rest ? body(rest) : ['null;'];
   return [...out, ...(rest ? ['else', ...indent(body(rest))] : []), 'end if;'];
@@ -711,7 +712,7 @@ function caseH(cx, s, o) {
   if (needsChain(cx, s)) return chainH(cx, s, o);
   // (an operator's selector: at the width of the widest of it and the choices)
   const types = [s.expr, ...s.items.flatMap(i => i.choices)].map(e => ownType(cx, e)), known = types.every(t => t.w != null);
-  const k = known && (s.expr.op === 'binary' || s.expr.op === 'unary') ? contextOf({ w: Math.max(...types.map(t => t.w)), s: types.every(t => t.s) }, null) : null;
+  const k = known && (s.expr.op === 'binary' || s.expr.op === 'unary') ? contextOf({ w: types.reduce((w, t) => Math.max(w, t.w), 0), s: types.every(t => t.s) }, null) : null;
   const sel = exprH(cx, s.expr, k?.w ?? null, k);
   // choices of integers (localparams of no width): the selector as an integer
   const byInt = sel.t === 'int' || s.items.some(i => i.choices.some(c => exprH(cx, c).t === 'int' && c.op !== 'int'));
@@ -722,9 +723,9 @@ function caseH(cx, s, o) {
   const out = [`case ${selC} is`], choice = known ? choiceAt(cx, types, T, sel.t === 'int') : c => toType(exprH(cx, c), T).c;
   for (const it of s.items) {
     const choices = it.choices.map(choice).filter(c => c != null);
-    if (choices.length) out.push(...indent([`when ${choices.join(' | ')} =>`, ...indent(stmtsH(cx, stmtsOf(it.body), o))]));
+    if (choices.length) for (const l of indent([`when ${choices.join(' | ')} =>`, ...indent(stmtsH(cx, stmtsOf(it.body), o))])) out.push(l);
   }
-  out.push(...indent(['when others =>', ...indent(s.default ? stmtsH(cx, stmtsOf(s.default), o) : ['null;'])]));
+  for (const l of indent(['when others =>', ...indent(s.default ? stmtsH(cx, stmtsOf(s.default), o) : ['null;'])])) out.push(l);
   return [...out, 'end case;'];
 }
 function callStmtH(cx, s) {

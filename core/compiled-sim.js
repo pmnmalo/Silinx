@@ -139,7 +139,7 @@ export function segmentsOf(blocks, rate, maxLen = 400) {
   for (let j = m; j > 0; j = from[j]) {
     const bl = blocks.slice(from[j], j);
     // (two unguarded segments side by side: one)
-    if (!guarded[j] && segs.length && !segs[0].keys) segs[0].blocks.unshift(...bl);
+    if (!guarded[j] && segs.length && !segs[0].keys) segs[0].blocks = bl.concat(segs[0].blocks);
     else segs.unshift({ blocks: bl, keys: guarded[j] ? new Set(bl.flatMap(b => b.keys)) : null });
   }
   segs.cost = best[m];

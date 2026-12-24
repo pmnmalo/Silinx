@@ -116,7 +116,7 @@ function ctorInits(m, def, fields, own, report) {
       if (!i && !mb.struct.ctors?.length) continue;
       if (mb.base || !i || args.length !== 1) { report(at, `'${mb.name}': ${mb.struct.name} has no constructor of ${args.length} argument(s)`); continue; }
     } else if (mb.struct && !i && hasDefaultCtor(mb.struct)) { report(at, `the member array '${mb.name}' of objects whose constructor is not of constants: not supported yet`); continue; }
-    if (i) out.push(...self, L(at, '='), L(at, '('), ...body(i.value, fields, def, own), L(at, ')'), L(at, ';'));
+    if (i) for (const x of [...self, L(at, '='), L(at, '('), ...body(i.value, fields, def, own), L(at, ')'), L(at, ';')]) out.push(x);
   }
   return out;
 }
@@ -133,7 +133,7 @@ export function methodFunctions(def, report) {
     const self = [...(m.isConst ? [L(t, 'const', 'id')] : []), L(t, def.name, 'id'), L(t, '&'), L(t, 'ap_this', 'id')];
     out.push(...m.ret, L(t, m.fn, 'id'), L(t, '('), ...m.params, ...(m.params.length ? [L(t, ',')] : []), ...self, L(t, ')'), L(t, '{'));
     if (m.ctor) out.push(...ctorInits(m, def, fields, own, report));
-    out.push(...body(m.body, fields, def, own), L(t, '}'));
+    for (const x of [...body(m.body, fields, def, own), L(t, '}')]) out.push(x);
   }
   return out;
 }

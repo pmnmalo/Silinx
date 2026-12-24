@@ -125,7 +125,7 @@ export function technologyNetlist(json, { top, groups } = {}) {
       for (const [g, v] of votes) if (v > n) { best = g; n = v; }
       if (n) { next[i] = best; changed = true; }
     });
-    group.splice(0, group.length, ...next);
+    next.forEach((g, i) => { group[i] = g; });
   }
   for (let i = 0; i < group.length; i++) if (group[i] === undefined) group[i] = null;
   // a top level with many cells of its own (the logic of the top module): its cells grouped by the
@@ -148,7 +148,7 @@ export function technologyNetlist(json, { top, groups } = {}) {
         for (const [g, v] of votes) if (v > n) { best = g; n = v; }
         if (n) { next[i] = best; changed = true; }
       });
-      sub.splice(0, sub.length, ...next);
+      next.forEach((g, i) => { sub[i] = g; });
     }
     // blocks of a few cells stay on the top level
     const size = new Map();

@@ -160,9 +160,9 @@ export function hdlToC(design, { name = design.top.name } = {}) {
   for (const s of design.signals) if (!top.ports.some((p) => p.sig === s)) out.push(`  ${decl(s)}`);
   for (const l of locals) out.push(`  ${ctype(l.w)} ${l.name};`);
   out.push(`} ${T};`, '');
-  out.push(...fnTexts);
+  for (const l of fnTexts) out.push(l);
   for (const f of funcs) {
-    out.push(`/* ${f.label}${f.line ? `, line ${f.line}` : ''}${f.clocked ? ': clocked' : ''} */`, `static void ${f.name}(${T} *s, ${T} *nx) {`, ...f.body, '}', '');
+    for (const l of [`/* ${f.label}${f.line ? `, line ${f.line}` : ''}${f.clocked ? ': clocked' : ''} */`, `static void ${f.name}(${T} *s, ${T} *nx) {`, ...f.body, '}', '']) out.push(l);
   }
   const init = [];
   const val = (v, w) => hex(v?.x ? BigInt(v.v ?? 0n) & ~BigInt(v.x) : v?.v ?? 0n, w);
@@ -171,7 +171,7 @@ export function hdlToC(design, { name = design.top.name } = {}) {
     init.push(`  s->${field.get(s)} = ${val(s.val, s.t.w)};`);
   }
   for (const l of locals) init.push(`  s->${l.name} = ${val(l.init, l.w)};`);
-  out.push(`void ${F}_init(${T} *s) {`, '  memset(s, 0, sizeof *s);', ...init, '}', '');
+  for (const l of [`void ${F}_init(${T} *s) {`, '  memset(s, 0, sizeof *s);', ...init, '}', '']) out.push(l);
   const comb = funcs.filter((f) => !f.clocked), seq = funcs.filter((f) => f.clocked);
   out.push(`/* the combinational logic settled: delta cycles until nothing changes */`, `void ${F}_eval(${T} *s) {`,
     '  for (int ap_d = 0; ap_d < 1000; ap_d++) {', `    ${T} ap_old = *s, ap_nx = *s;`, ...comb.map((f) => `    ${f.name}(s, &ap_nx);`),

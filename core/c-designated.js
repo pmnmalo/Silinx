@@ -149,7 +149,7 @@ function memberStatements(ts) {
     if (op(ts[k], '{') || op(ts[k], '(') || op(ts[k], '[')) {
       const e = closing(ts, k);
       const fn = op(ts[k], '{') && (op(ts[k - 1], ')') || isId(ts[k - 1], 'const'));
-      out.at(-1).push(...ts.slice(k, e + 1));
+      for (const x of ts.slice(k, e + 1)) out.at(-1).push(x);
       k = e;
       if (fn) out.push([]);
       continue;
@@ -296,7 +296,7 @@ export function cDesignated(input, report) {
       if (v !== null) consts.set(input[r.next].v, v);
     }
     if (!isId(input[r.next]) && !op(input[r.next], '*') && !op(input[r.next], '&')) return k;
-    out.push(...input.slice(k, r.next));
+    for (const x of input.slice(k, r.next)) out.push(x);
     const e = declarators(r.next, r.type);
     if (e > r.next) return e;
     out.length -= r.next - k;
@@ -326,13 +326,13 @@ export function cDesignated(input, report) {
           // (the sizes as numbers: an enum's constant, a const int; a [] the number of elements written, #2185)
           const w = written(ty, ts, name);
           const sizes = dims.flatMap((d, k) => { const v = d.length ? constOf(d, consts) : k ? null : BigInt(splitTop(w.slice(1, -1)).length); return [L(name, '['), ...(v === null ? d : [L(name, String(v), 'num')]), L(name, ']')]; });
-          out.push(...input.slice(j, input.indexOf(name, j) + 1), ...sizes, L(input[i], '='), ...w);
+          for (const x of [...input.slice(j, input.indexOf(name, j) + 1), ...sizes, L(input[i], '='), ...w]) out.push(x);
           changed = true;
-        } else out.push(...input.slice(j, end + 1));
+        } else for (const x of input.slice(j, end + 1)) out.push(x);
         i = end + 1;
       } else {
-        out.push(...input.slice(j, i));
-        if (eq) { const e = valueEnd(i + 1); out.push(...input.slice(i, e)); i = e; }
+        for (const x of input.slice(j, i)) out.push(x);
+        if (eq) { const e = valueEnd(i + 1); for (const x of input.slice(i, e)) out.push(x); i = e; }
       }
       j = i;
       if (!op(input[j], ',')) break;

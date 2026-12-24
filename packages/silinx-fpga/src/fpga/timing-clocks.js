@@ -95,7 +95,7 @@ export function derivedSkew(design, derived, clockPin, { wire, lut, buffer, line
   const source = t => (!t.kind ? 0 : arrival(t.from, t.pin) + (t.kind === 'lut' ? lut(t.out.inst, t.pin.pin, t.out.pin) : buffer));
   const arrival = (net, load) => { const t = trace(net); return source(t) + (t.kind === 'buffer' ? line : wire)(nets.get(net), load); };
   for (const [net, d] of derived) {
-    const t = trace(d.clock), ref = t.kind === 'buffer' ? source(t) : Math.min(...loadsOf(d.clock).map(p => arrival(d.clock, p)));
+    const t = trace(d.clock), ref = t.kind === 'buffer' ? source(t) : loadsOf(d.clock).reduce((m, p) => Math.min(m, arrival(d.clock, p)), Infinity);
     let skew = -Infinity;
     const loads = loadsOf(net);
     for (const p of loads) {

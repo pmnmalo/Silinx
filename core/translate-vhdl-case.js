@@ -123,7 +123,7 @@ function equals(e, a, b, k) {
 export function caseBranches(cx, s) {
   const all = [s.expr, ...s.items.flatMap(i => i.choices)], types = all.map(e => ownType(cx, e));
   if (types.some(t => t.w == null)) cannot('a case with an item that is not a constant, on a width not known', s);
-  const k = { w: Math.max(...types.map(t => t.w)), s: types.every(t => t.s), all: true };
+  const k = { w: types.reduce((w, t) => Math.max(w, t.w), 0), s: types.every(t => t.s), all: true };
   // (a signed vector in an unsigned case: its bits)
   const value = e => {
     const T = !k.s && e.op === 'ref' && cx.type(e.name), r = exprH(cx, e, k.w, T && T.t === 'sgn' ? { ...k, s: true } : k);

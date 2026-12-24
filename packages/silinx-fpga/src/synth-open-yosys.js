@@ -172,7 +172,7 @@ export function quietLines(log, quiet = true) {
     const msg = [m[1]];
     if (m[1].endsWith(':')) while (i + 1 < lines.length && /^\s/.test(lines[i + 1])) msg.push(lines[++i]);
     const key = [m[2], ...msg.slice(1)].join('\n');
-    if (!quiet || !said.has(key)) { said.add(key); out.push(...msg); }
+    if (!quiet || !said.has(key)) { said.add(key); for (const l of msg) out.push(l); }
   }
   return out;
 }

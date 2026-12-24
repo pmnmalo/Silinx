@@ -88,7 +88,7 @@ export function cppStl(toks, report) {
       if (isId(name) && op(toks[e + 2], '(')) {
         const c = closing(toks, e + 2);
         dists.add(name.v);
-        out.push(...toks.slice(j + 2, e), name, L(t, '['), L(t, '2', 'num'), L(t, ']'), L(t, '='), L(t, '{'), ...toks.slice(e + 3, c), L(t, '}'));
+        for (const x of [...toks.slice(j + 2, e), name, L(t, '['), L(t, '2', 'num'), L(t, ']'), L(t, '='), L(t, '{'), ...toks.slice(e + 3, c), L(t, '}')]) out.push(x);
         k = c;
         continue;
       }

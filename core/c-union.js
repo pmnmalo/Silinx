@@ -128,7 +128,7 @@ function layout(members, union) {
 function statements(ts) {
   const out = [[]];
   for (let k = 0; k < ts.length; k++) {
-    if (op(ts[k], '{') || op(ts[k], '(') || op(ts[k], '[')) { const e = closing(ts, k); out.at(-1).push(...ts.slice(k, e + 1)); k = e; continue; }
+    if (op(ts[k], '{') || op(ts[k], '(') || op(ts[k], '[')) { const e = closing(ts, k); for (const x of ts.slice(k, e + 1)) out.at(-1).push(x); k = e; continue; }
     if (op(ts[k], ';')) { out.push([]); continue; }
     out.at(-1).push(ts[k]);
   }
@@ -179,7 +179,7 @@ function bitFieldMembers(body, ctx, h) {
       const e = closing(body, k);
       const sub = op(body[k], '{') && (isId(body[k - 1], 'struct') || isId(body[k - 2], 'struct'));
       const sh = holder(isId(body[k - 1]) && !isId(body[k - 1], 'struct') ? body[k - 1].v : h.name);
-      out.push(...(sub ? [body[k], ...bitFieldMembers(body.slice(k + 1, e), ctx, sh), body[e]] : body.slice(k, e + 1)));
+      for (const x of sub ? [body[k], ...bitFieldMembers(body.slice(k + 1, e), ctx, sh), body[e]] : body.slice(k, e + 1)) out.push(x);
       if (sub && (sh.members.size || sh.anon.size)) for (let j = e + 1; j < body.length && !op(body[j], ';'); j++) if (isId(body[j]) && !op(body[j - 1], '[')) h.members.set(body[j].v, wrapHolder(sh, null));
       k = e;
       continue;
@@ -220,7 +220,7 @@ export function cUnions(input, report, cpp = false) {
   const look = (name) => { for (let i = vars.length - 1; i >= 0; i--) if (vars[i].name === name) return vars[i]; return null; };
   for (let k = 0; k < input.length; k++) {
     const t = input[k];
-    if (t.uinit) { const e = closing(input, k); out.push(...rewrite(input.slice(k, e + 1))); k = e; continue; }
+    if (t.uinit) { const e = closing(input, k); for (const x of rewrite(input.slice(k, e + 1))) out.push(x); k = e; continue; }
     if (op(t, '{')) depth++;
     if (op(t, '}')) { depth--; while (vars.length && vars.at(-1).depth > depth) vars.pop(); }
     if (op(t, ';') && depth === 0) while (vars.length && vars.at(-1).depth > 0) vars.pop();   // (a prototype's parameters)
@@ -243,13 +243,13 @@ export function cUnions(input, report, cpp = false) {
           const W = wrapHolder(h, tag ?? alias);
           if (tag) { ctx.unions.set(`struct ${tag}`, W); if (cpp) ctx.unions.set(tag, W); }
           if (alias) ctx.unions.set(alias, W);
-          out.push(...input.slice(k, open + 1), ...methodBodies(fields, h), input[end]);
+          for (const x of [...input.slice(k, open + 1), ...methodBodies(fields, h), input[end]]) out.push(x);
           k = end;
           // (struct S { … } a, b;: its variables)
           if (!td && isId(input[end + 1])) k = declarators(input, end + 1, { ...W, word: () => [] }, t, true);
           continue;
         }
-        out.push(...input.slice(k, open + 1), ...fields, input[end]);
+        for (const x of [...input.slice(k, open + 1), ...fields, input[end]]) out.push(x);
         k = end;
         continue;
       }
@@ -329,7 +329,7 @@ export function cUnions(input, report, cpp = false) {
       if (op(ts[j], '=')) {
         const e = exprEnd(ts, j + 1);
         out.push(ts[j]);
-        out.push(...rewrite(ts.slice(j + 1, e)));
+        for (const x of rewrite(ts.slice(j + 1, e))) out.push(x);
         j = e;
       }
       if (!stmt || !op(ts[j], ',')) return j - 1;
@@ -371,12 +371,12 @@ export function cUnions(input, report, cpp = false) {
   function methodBodies(toks, h) {
     const r = [];
     for (let k = 0; k < toks.length; k++) {
-      if (op(toks[k], '(') || op(toks[k], '[')) { const e = closing(toks, k); r.push(...toks.slice(k, e + 1)); k = e; continue; }
+      if (op(toks[k], '(') || op(toks[k], '[')) { const e = closing(toks, k); for (const x of toks.slice(k, e + 1)) r.push(x); k = e; continue; }
       if (op(toks[k], '{') && (op(toks[k - 1], ')') || isId(toks[k - 1], 'const'))) {
         const e = closing(toks, k);
         const mark = vars.length;
         pushMembers(h, Infinity);
-        r.push(...rewrite(toks.slice(k, e + 1)));
+        for (const x of rewrite(toks.slice(k, e + 1))) r.push(x);
         vars.length = mark;
         k = e;
         continue;
@@ -482,7 +482,7 @@ export function cUnions(input, report, cpp = false) {
     for (let k = 0; k < ts.length; k++) {
       const t = ts[k];
       const v = isId(t) && !op(ts[k - 1], '.') && !op(ts[k - 1], '->') ? look(t.v) : null;
-      if (t.uinit) { const e = closing(ts, k); out.push(...initList(ts.slice(k, e + 1), t)); k = e; continue; }
+      if (t.uinit) { const e = closing(ts, k); for (const x of initList(ts.slice(k, e + 1), t)) out.push(x); k = e; continue; }
       if (v && (v.field || op(ts[k + 1], '.') || op(ts[k + 1], '->') || op(ts[k + 1], '['))) { k = use(ts, k, v) - 1; continue; }
       out.push(t);
     }

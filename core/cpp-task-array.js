@@ -59,7 +59,7 @@ export function taskArrays(toks, report, later = false) {
       const e = op(toks[k + 1], '(') ? closing(toks, k + 1) : -1;
       if (e > 0 && isId(toks[k + 2]) && op(toks[e + 1], ';') && !singles.get(t.v)) {
         singles.set(t.v, true);
-        out.push(L(t, 'hls', 'id'), L(t, '::'), L(t, 'task', 'id'), ...toks.slice(k, e + 2));
+        for (const x of [L(t, 'hls', 'id'), L(t, '::'), L(t, 'task', 'id'), ...toks.slice(k, e + 2)]) out.push(x);
         k = e + 1;
         continue;
       }
@@ -72,12 +72,12 @@ export function taskArrays(toks, report, later = false) {
     // for (int i = a; i < b; i++) { #pragma HLS unroll  t[i](f, a…); … }
     if (isId(t, 'for') && op(toks[k + 1], '(')) {
       const loop = unrolled(toks, k, arrays, consts, start);
-      if (loop) { out.push(...loop.toks); k = loop.end - 1; continue; }
+      if (loop) { for (const x of loop.toks) out.push(x); k = loop.end - 1; continue; }
     }
     // t[k](f, a…);
     if (isId(t) && arrays.has(t.v) && op(toks[k + 1], '[')) {
       const s = start(k);
-      if (s) { out.push(...s.toks); k = s.end - 1; continue; }
+      if (s) { for (const x of s.toks) out.push(x); k = s.end - 1; continue; }
     }
     // (any other use: said, its statement dropped)
     if (isId(t) && arrays.has(t.v) && !op(toks[k - 1], '.') && !op(toks[k - 1], '->')) {

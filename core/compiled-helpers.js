@@ -7,6 +7,16 @@ export class CompileError extends Error {}
 
 // ------------------------------------------------------------------ parameters, constants
 export const isConst = b => typeof b !== 'number';   // (a constant bit: '0', '1', 'x', 'z')
+/** The highest net number of a Yosys JSON module (its ports', cells' and net names' bits; 0: none), from which new nets are
+ *  numbered. With a loop: a list as long as the design is too many arguments for one call (Math.max(...bits), #10352). */
+export function highestBit({ ports, cells, netnames }) {
+  let top = 0;
+  const see = bits => { for (const b of bits) if (typeof b === 'number' && b > top) top = b; };
+  for (const p of Object.values(ports || {})) see(p.bits);
+  for (const c of Object.values(cells || {})) for (const bits of Object.values(c.connections || {})) see(bits);
+  for (const n of Object.values(netnames || {})) see(n.bits);
+  return top;
+}
 export const int = s => (typeof s === 'number' ? s : parseInt(String(s).replace(/[xz]/gi, '0'), 2));
 // a parameter's bits, least significant first (x / z as 0)
 export const pbits = s => (typeof s === 'number' ? s.toString(2) : String(s)).split('').reverse().map(c => (c === '1' ? 1 : 0));

@@ -109,7 +109,7 @@ export function cppTestBench(toks, report) {
       kept.push(L(t, 'ap_tb_call', 'id'), L(t, '('), t, L(t, ','), L(t, toks[k + 2].v, 'str'), ...(args.length ? [L(t, ',')] : []));
       // (its arguments may call the objects too)
       const inner = cppCalls(args, objects, free);
-      kept.push(...inner, toks[c]);
+      for (const x of [...inner, toks[c]]) kept.push(x);
       k = c;
       continue;
     }

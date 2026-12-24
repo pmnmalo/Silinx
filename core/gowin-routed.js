@@ -10,6 +10,7 @@
 //     RAM's port B (its port A's), the distributed RAM's CE (1), an output buffer's BOTTOM_IO_PORT_A / B (0): left out.
 //
 // Isomorphic ES module (browser + Node), no DOM.
+import { highestBit } from './compiled-helpers.js';
 import { GOWIN_VHDL } from './gowin-prims.js';
 import { vhdlModels } from './vhdl-models.js';
 
@@ -37,7 +38,7 @@ function bsramType(c) {
 export function gowinRoutedCells(routedJson) {
   const j = JSON.parse(text(routedJson)), models = ports();
   for (const m of Object.values(j.modules || {})) {
-    let next = Math.max(1, ...Object.values(m.netnames || {}).flatMap((n) => n.bits.filter((b) => typeof b === 'number'))) + 1;
+    let next = Math.max(1, highestBit({ netnames: m.netnames })) + 1;
     for (const c of Object.values(m.cells || {})) {
       const type = bsramType(c), model = models.get(type);
       if (!model) continue;

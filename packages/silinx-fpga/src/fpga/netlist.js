@@ -21,6 +21,17 @@
 
 import { bitName } from '../ucf.js';
 
+/** The highest net number of a Yosys JSON module (its ports', cells' and net names' bits; 0: none), from which new nets are
+ *  numbered. With a loop: a list as long as the design is too many arguments for one call (Math.max(...bits), #10352). */
+export function highestBit({ ports, cells, netnames }) {
+  let top = 0;
+  const see = bits => { for (const b of bits) if (typeof b === 'number' && b > top) top = b; };
+  for (const p of Object.values(ports || {})) see(p.bits);
+  for (const c of Object.values(cells || {})) for (const bits of Object.values(c.connections || {})) see(bits);
+  for (const n of Object.values(netnames || {})) see(n.bits);
+  return top;
+}
+
 /** The bits of a parameter value, least significant first (x / z read as 0). */
 export function paramBits(v) {
   const s = String(v ?? '').trim();

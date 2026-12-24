@@ -99,7 +99,7 @@ export function vhdlSeq(name, src, ports, m, agg) {
   if (chain) L.push("  signal ap_done_reg : std_logic := '0';");
   L.push('begin');
   vhdlNodes(nodes, g, L);
-  L.push(...(agg?.vhdl || []));
+  for (const l of agg?.vhdl || []) L.push(l);
   for (const inst of m.instances || []) {
     L.push(`  ${inst.name} : entity work.${inst.module} port map (${inst.ports.map((p) => `${p.name} => ${linked(p) ? p.name : wire(inst, p)}`).join(', ')});`);
     for (const p of inst.ports) if (!linked(p) && p.node != null) { const v = sig(g.get(p.node)); L.push(`  ${wire(inst, p)} <= ${p.w === 1 ? `${v}(0)` : `std_logic_vector(${v})`};`); }
@@ -172,10 +172,10 @@ export function verilogSeq(name, src, ports, m, agg) {
   for (const x of m.mems || []) {
     L.push(`  ${x.style ? `(* ${x.rom ? 'rom' : 'ram'}_style = "${x.style}" *) ` : ''}reg [${x.t.w - 1}:0] ap_m_${hdlName(x.name)} [0:${depth(x) - 1}];`, `  reg ${x.t.s ? 'signed ' : ''}[${x.t.w - 1}:0] ap_m_${hdlName(x.name)}_q0;`);
     if (x.storage === 't2p') L.push(`  reg ${x.t.s ? 'signed ' : ''}[${x.t.w - 1}:0] ap_m_${hdlName(x.name)}_q1;`);
-    if (x.init) L.push('  initial begin', ...words(x).map((v, k) => `    ap_m_${hdlName(x.name)}[${k}] = ${x.t.w}'b${bin(v, x.t.w)};`), '  end');
+    if (x.init) for (const l of ['  initial begin', ...words(x).map((v, k) => `    ap_m_${hdlName(x.name)}[${k}] = ${x.t.w}'b${bin(v, x.t.w)};`), '  end']) L.push(l);
   }
   verilogNodes(nodes, g, L);
-  L.push(...(agg?.verilog || []));
+  for (const l of agg?.verilog || []) L.push(l);
   for (const inst of m.instances || []) {
     L.push(`  ${inst.module} ${inst.name} (${inst.ports.map((p) => `.${p.name}(${linked(p) ? p.name : wire(inst, p)})`).join(', ')});`);
     for (const p of inst.ports) if (!linked(p) && p.node != null) L.push(`  assign ${wire(inst, p)} = ${sig(g.get(p.node))};`);
