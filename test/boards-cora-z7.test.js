@@ -4,6 +4,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import './ui/core-hooks.js';
 import { scratchEnv, writeConfig } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { rewrite } from './mcp-rewrite-helper.js';
@@ -83,4 +84,27 @@ test('#4692 uart-zynq on the Cora Z7: checked, simulated (its hello on the termi
   assert.deepEqual([s.data.warnings, s.data.errors, s.data.terminals], [[], [], { term: 'Hello from the Cortex-A9 of Digilent Cora Z7\r\n' }]);
   const b = await ok('run_process', { project: 'uz', process: 'bitstream', node: 'zybo' });
   assert.deepEqual([b.data.errors, b.data.warnings], [[], []]);
+});
+
+test('#4692 its drawing names its Pmods\' pins as the board does: 1 by pin 1, GND in line with pins 5 and 11, VCC with 6 and 12', async () => {
+  const { coraZ7Art } = await import('../web/js/emulator-cora-z7.js');
+  const { BOARD_ART, CORA_Z7_PMODS, pmodPlace } = await import('../core/circuit-boards.js');
+  const { partDefOf } = await import('../core/circuit-parts.js');
+  const A = BOARD_ART['cora-z7'], svg = coraZ7Art(B);
+  const texts = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)</g)].map(([, x, y, t]) => ({ x: +x, y: +y, t }));
+  const pad = (at, n) => { const [dx, dy] = pmodPlace(at, Math.floor((n - 1) / 6), (n - 1) % 6); return [A.pin1[0] + dx * A.pitch, A.pin1[1] + dy * A.pitch]; };
+  for (const [id, at] of Object.entries(CORA_Z7_PMODS)) {
+    for (const [name, inner, outer] of [['GND', 5, 11], ['VCC', 6, 12]]) {
+      const [x, y] = pad(at, inner);
+      assert.equal(pad(at, outer)[1], y, `${id}${outer} beside ${id}${inner}`);
+      const near = texts.filter((t) => t.t === name && t.x < x && x - t.x < A.pitch && Math.abs(t.y - 2 - y) < A.pitch / 2);
+      assert.equal(near.length, 1, `${name} by ${id}${inner}`);
+    }
+    const [x, y] = pad(at, 1);
+    assert.equal(texts.filter((t) => t.t === '1' && Math.hypot(t.x - x, t.y - y) < A.pitch).length, 1, `1 by ${id}1`);
+  }
+  // the bench's part has the same power pins there
+  const power = partDefOf({ type: 'fpga-cora-z7' }).pins.filter((p) => p.supply);
+  assert.deepEqual(power.map((p) => [p.conn.toLowerCase(), p.no, p.name, p.dx, p.dy]), Object.entries(CORA_Z7_PMODS).flatMap(([id, at]) =>
+    [5, 6, 11, 12].map((n) => [id, n, n % 6 ? 'GND' : '3V3', ...pmodPlace(at, Math.floor((n - 1) / 6), (n - 1) % 6)])));
 });

@@ -11,10 +11,12 @@ import { BOARD_ART, CORA_Z7_PMODS } from '/core/circuit-boards.js';
 const A = BOARD_ART['cora-z7'], { w: W, h: H } = A, DARK = '#141414';
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 // a Pmod (2 x 6 right-angle header) on the right edge, its pins on the board beside it, on the circuit's grid (pmodPads),
-// its name over them
+// its name over them; the board's own names beside them: 1 by pin 1 (JA's over it), GND by pins 5 and 11, VCC by 6 and 12
 const pmodSide = (id, name) => {
-  const at = CORA_Z7_PMODS[id], yc = gridXY(A, at.dx, at.dy)[1] + 2.5 * A.pitch;
-  return `<rect x="${W - 48}" y="${yc - 57}" width="48" height="114" rx="2" fill="${DARK}"/>` + pmodPads(A, at) + text(W - 24, yc - 63, name, { size: 10 });
+  const at = CORA_Z7_PMODS[id], [x1, y1] = gridXY(A, at.dx, at.dy), yc = y1 + 2.5 * A.pitch;
+  const names = (id === 'ja' ? text(x1, y1 - 7, '1', { size: 7 }) : text(x1 - 11, y1 + 3, '1', { size: 7 }))
+    + ['GND', 'VCC'].map((t, i) => text(x1 - 8, y1 + (4 + i) * A.pitch + 2, t, { size: 7, anchor: 'end' })).join('');
+  return `<rect x="${W - 48}" y="${yc - 57}" width="48" height="114" rx="2" fill="${DARK}"/>` + pmodPads(A, at) + names + text(W - 24, yc - 63, name, { size: 10 });
 };
 // a header's sockets, rows of n, 0.1 inch apart, from the first's centre
 const header = (x, y, n, rows = 1) => `<rect x="${x - 9}" y="${y - 9}" width="${n * 18}" height="${rows * 18}" rx="1" fill="${DARK}"/>`
