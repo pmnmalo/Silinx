@@ -26,7 +26,7 @@ test('#5480 silinx-pic24: a workspace package, published (#5509), MIT, its own v
   assert.match(pkg.version, /^0\.\d+\.\d+$/, 'its own semver, 0.x');
   assert.equal(pkg.dependencies, undefined);
   assert.equal(pkg.peerDependencies, undefined);
-  assert.deepEqual(pkg.exports, { '.': './src/index.js', './pic16': './src/pic16/index.js' });
+  assert.deepEqual(pkg.exports, { '.': './src/index.js', './pic16': './src/pic16/index.js', './pic16-cc': './src/pic16/cc/index.js' });
   assert.deepEqual(lock.packages['node_modules/silinx-pic24'], { resolved: 'packages/silinx-pic24', link: true });
   assert.deepEqual(lock.packages['packages/silinx-pic24'], { version: pkg.version, license: 'MIT' });
 });
@@ -72,6 +72,12 @@ test('#5506 silinx-pic24/pic16, the mid-range PIC\'s core: an entry of its own, 
   const cpu = new api.Pic16Cpu([0x3005]);   // MOVLW 5
   assert.deepEqual([cpu.step(), cpu.w, api.device.PIC16F877A.name], [1, 5, 'PIC16F877A']);
   for (const f of sources('packages/silinx-pic24/src/pic16')) {
-    for (const [, spec] of read(path.join(ROOT, f)).matchAll(/\bfrom\s+'([^']+)'/g)) assert.ok(spec.startsWith('./') || ['../ihex.js', '../lcd.js'].includes(spec), `${f}: ${spec}`);
+    for (const [, spec] of read(path.join(ROOT, f)).matchAll(/\bfrom\s+'([^']+)'/g)) assert.ok(spec.startsWith('./') || (f.includes('/cc/') ? ['../device.js', '../hex.js'] : ['../ihex.js', '../lcd.js']).includes(spec), `${f}: ${spec}`);
   }
+});
+
+test('#10325 silinx-pic24/pic16-cc, the PIC16 C compiler: an entry of its own, that the emulator does not load', async () => {
+  const { compile, CHIPS } = await import('../packages/silinx-pic24/src/pic16/cc/index.js');
+  assert.deepEqual([compile({ files: { 'a.c': 'void main(void) {}' } }).ok, CHIPS.length], [true, 4]);
+  for (const f of sources('packages/silinx-pic24/src').filter((x) => !x.includes('/cc/'))) assert.ok(!/\/cc\//.test(read(path.join(ROOT, f)).replace(/\/\/.*/g, '')), f);
 });

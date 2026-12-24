@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.js",
-    "./pic16": "./src/pic16/index.js"
+    "./pic16": "./src/pic16/index.js",
+    "./pic16-cc": "./src/pic16/cc/index.js"
   },
   "files": [
     "src",
