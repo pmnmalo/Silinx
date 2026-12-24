@@ -16,7 +16,9 @@ export const SCRATCH = [0x70, 0x71, 0x72, 0x73];
 const scratch = SCRATCH.map((a) => ({ sfr: a }));
 const STATUS = { sfr: REG.STATUS }, FSR = { sfr: REG.FSR }, INDF = { sfr: 0 };
 const flag = (m) => Math.log2(m);
-const stays = (x) => x.sfr === undefined && !x.obj?.sym?.volatile;
+const stays = (x) => x.sfr === undefined && !x.volatile && !x.obj?.sym?.volatile;
+// (what Z tells of: the result of these, in W or in their byte; W itself, among what `z` lists)
+const TO_Z = ['ADDWF', 'SUBWF', 'ANDWF', 'IORWF', 'XORWF', 'MOVF', 'COMF', 'INCF', 'DECF', 'CLRF', 'ADDLW', 'SUBLW', 'ANDLW', 'IORLW', 'XORLW'], W = { w: true };
 const same = (x, y) => (x.sfr !== undefined ? x.sfr === y.sfr : x.obj !== undefined && x.obj === y.obj && x.off === y.off);
 
 /** The reading of a byte of either memory (runtime.js READ): its address in the first two of the compiler's bytes, the byte in
@@ -42,7 +44,7 @@ export function generate({ code }) {
 export const interruptsOff = (l, at) => [{ label: l }, { op: 'BCF', f: { sfr: REG.INTCON }, b: 7, at }, { op: 'BTFSC', f: { sfr: REG.INTCON }, b: 7, at }, { op: 'GOTO', l, at }];
 
 class Generator {
-  constructor() { this.out = []; this.locals = 0; this.w = []; }
+  constructor() { this.out = []; this.locals = 0; this.w = []; this.z = []; }
   run(code) {
     for (const op of code) {
       this.at = op.at;
@@ -55,13 +57,23 @@ class Generator {
 
   // ---- what is written, and what W holds since ({ lit } or a byte of an object; a register's or a volatile variable's may
   // change by itself: read each time)
-  ins(op, o = {}) { this.out.push({ op, at: this.at, ...o }); }
-  label(l) { this.out.push({ label: l }); this.w = []; }
+  ins(op, o = {}) { this.flags(op, o); this.out.push({ op, at: this.at, ...o }); }
+  label(l) { this.out.push({ label: l }); this.w = []; this.z = []; }
+  // the bytes that are 0 when Z is 1 (after a skip nothing is known of an instruction's result)
+  flags(op, { f, d, b }) {
+    const to = !f || d === 'W' ? W : f, maybe = SKIPS.includes(this.out.at(-1)?.op), known = to === W || stays(to);
+    if (TO_Z.includes(op)) { this.z = maybe || !known ? [] : [to]; return; }
+    if (['BTFSC', 'BTFSS', 'GOTO', 'NOP', 'CLRWDT'].includes(op)) return;
+    if (['CALL', 'RETURN', 'SLEEP'].includes(op) || (f?.sfr === REG.STATUS && b !== flag(C) && b !== flag(IRP))) { this.z = []; return; }
+    if (op === 'MOVWF' && !maybe && known && this.z.includes(W)) { this.z.push(to); return; }
+    this.z = f?.sfr === INDF.sfr && to !== W ? this.z.filter((x) => x === W) : this.z.filter((x) => x !== to && !same(x, to));
+  }
+  zeroSaid(x) { return stays(x) && this.z.some((y) => same(x, y)); }
   local() { return `.${++this.locals}`; }
   // (a byte written: W's copies of it are old; by INDF, of any variable)
   wrote(x) { this.w = this.w.filter((y) => 'lit' in y || (x.sfr !== INDF.sfr && !same(x, y))); }
   holds(x) { return this.w.some((y) => ('lit' in x ? y.lit === x.lit : same(x, y))); }
-  byte(a, i) { return a.addr ? (i > 1 || i >= a.size ? { lit: 0 } : { ref: a.addr, off: a.off, part: i }) : 'lit' in a ? { lit: Math.floor(a.lit / 2 ** (8 * i)) & 0xff } : i >= a.size ? { lit: 0 } : a.sfr !== undefined ? { sfr: a.sfr } : { obj: a.obj, off: a.off + i }; }
+  byte(a, i) { return a.addr ? (i > 1 || i >= a.size ? { lit: 0 } : { ref: a.addr, off: a.off, part: i }) : 'lit' in a ? { lit: Math.floor(a.lit / 2 ** (8 * i)) & 0xff } : i >= a.size ? { lit: 0 } : a.sfr !== undefined ? { sfr: a.sfr } : { obj: a.obj, off: a.off + i, volatile: a.volatile }; }
 
   load(x) {
     if (this.holds(x)) return;
@@ -94,9 +106,9 @@ class Generator {
   op_call({ fn }) { this.ins('CALL', { call: fn }); this.w = []; }
   op_core({ name }) {
     if (name === 'ei') this.bit('BSF', { sfr: REG.INTCON }, 7);
-    else if (name === 'di') { this.out.push(...interruptsOff(this.local(), this.at)); this.w = []; } else this.ins(name);
+    else if (name === 'di') { this.out.push(...interruptsOff(this.local(), this.at)); this.w = []; this.z = []; } else this.ins(name);
   }
-  op_delay({ cycles }) { delayCode(this, cycles, scratch); this.w = []; }
+  op_delay({ cycles }) { delayCode(this, cycles, scratch); this.w = []; this.z = []; }
 
   copy(x, a) {
     if (same(x, a)) { if (!stays(x)) this.on('MOVF', x, 'F'); return; }   // (PORTB = PORTB: read and written)
@@ -219,7 +231,7 @@ class Generator {
   // d = a, then b added to it (or taken from it) in place. The carry goes into b's byte before it is added; where that gives
   // 256, nothing is added and the carry stays as it is
   long(op, d, a, b, n) {
-    this.op_mov({ d, a, n });
+    if (!same(this.byte(d, 0), this.byte(a, 0))) this.op_mov({ d, a, n });
     const carry = op === 'ADDWF', takes = carry ? 'BTFSC' : 'BTFSS', not = carry ? 'BTFSS' : 'BTFSC';   // (a borrow is C at 0)
     for (let i = 0; i < n; i++) {
       const x = this.byte(d, i), q = this.byte(b, i);
@@ -246,10 +258,26 @@ class Generator {
     for (const i of op === 'RLF' ? list : list.reverse()) this.on(op, this.byte(d, i), 'F');
   }
   op_shl({ d, a, k, n }) {
-    const bytes = k >> 3;
-    for (let i = n - 1; i >= 0; i--) this.copy(this.byte(d, i), i < bytes ? { lit: 0 } : this.byte(a, i - bytes));
+    const bytes = k >> 3, from = (i) => (i < bytes ? { lit: 0 } : this.byte(a, i - bytes)), first = (k & 7) > 0 && this.elsewhere(d, a, n);
+    if (first && n - bytes === 1) {
+      this.leftFrom(this.byte(d, n - 1), from(n - 1), k & 7);
+      for (let i = 0; i < n - 1; i++) this.clear(this.byte(d, i));
+      return;
+    }
+    if (first) {
+      this.bit('BCF', STATUS, flag(C));
+      for (let i = 0; i < n; i++) if (i < bytes) this.clear(this.byte(d, i)); else this.turned('RLF', this.byte(d, i), from(i));
+    } else for (let i = n - 1; i >= 0; i--) this.copy(this.byte(d, i), from(i));
     if (n - bytes === 1) { this.byteLeft(this.byte(d, n - 1), k & 7); return; }
-    for (let j = 0; j < (k & 7); j++) { this.bit('BCF', STATUS, flag(C)); this.rotate('RLF', d, n); }
+    for (let j = first ? 1 : 0; j < (k & 7); j++) { this.bit('BCF', STATUS, flag(C)); this.rotate('RLF', d, n); }
+  }
+  // whether a shift may read its bytes where they are and write them, turned, in another place
+  elsewhere(d, a, n) { return !('lit' in a) && !same(this.byte(d, 0), this.byte(a, 0)) && [...Array(n).keys()].every((i) => !this.byte(a, i).lit); }
+  turned(op, x, from) {
+    if ('lit' in from) { this.clear(x); this.on(op, x, 'F'); } else { this.on(op, from, 'W'); this.store(x); }
+  }
+  leftFrom(x, from, k) {
+    if (k >= 4) { this.on('SWAPF', from, 'W'); this.onW('ANDLW', 0xf0); this.store(x); this.byteLeft(x, k - 4); } else { this.bit('BCF', STATUS, flag(C)); this.turned('RLF', x, from); this.byteLeft(x, k - 1); }
   }
   // (one byte: by 4 its halves exchanged)
   byteLeft(x, k) {
@@ -257,14 +285,19 @@ class Generator {
     for (let j = 0; j < (k & 3); j++) { this.bit('BCF', STATUS, flag(C)); this.on('RLF', x, 'F'); }
   }
   op_shr({ d, a, k, n }) {
-    this.op_mov({ d, a, n });
     let left = k;
-    if (n === 1 && k >= 4) { const x = this.byte(d, 0); this.on('SWAPF', x, 'F'); this.load({ lit: 0x0f }); this.on('ANDWF', x, 'F'); left -= 4; }
+    if (n === 1 && k >= 4) { this.on('SWAPF', this.byte(a, 0), 'W'); this.onW('ANDLW', 0x0f); this.store(this.byte(d, 0)); left -= 4; } else if (this.elsewhere(d, a, n)) { this.rightFrom(d, a, n, false); left--; } else this.op_mov({ d, a, n });
     for (let j = 0; j < left; j++) this.once(d, n, false);
   }
   op_sar({ d, a, k, n }) {
-    this.op_mov({ d, a, n });
-    for (let j = 0; j < k; j++) this.once(d, n, true);
+    // (the first byte is read twice)
+    const first = this.elsewhere(d, a, n) && a.size >= n && stays(this.byte(a, n - 1));
+    if (first) this.rightFrom(d, a, n, true); else this.op_mov({ d, a, n });
+    for (let j = first ? 1 : 0; j < k; j++) this.once(d, n, true);
+  }
+  rightFrom(d, a, n, signed) {
+    if (signed) this.on('RLF', this.byte(a, n - 1), 'W'); else this.bit('BCF', STATUS, flag(C));
+    for (let i = n - 1; i >= 0; i--) this.turned('RRF', this.byte(d, i), this.byte(a, i));
   }
   // one place to the right, its sign kept or a 0 in
   once(d, n, signed) {
@@ -344,7 +377,7 @@ class Generator {
   }
   equal(cc, a, b, n, l) {
     if (b.lit === 0) {   // (Z of all its bytes together)
-      this.on('MOVF', this.byte(a, 0), 'W');
+      if (n > 1 || !this.zeroSaid(this.byte(a, 0))) this.on('MOVF', this.byte(a, 0), 'W');
       for (let i = 1; i < n; i++) if (!('lit' in this.byte(a, i))) this.on('IORWF', this.byte(a, i), 'W');
       this.ifFlag(Z, cc === 'eq'); this.go(l);
       return;
@@ -366,8 +399,8 @@ class Generator {
       const p = this.byte(a, i), q = this.byte(b, i);
       if (i === n - 1 && signed) this.signs(p, q);
       else {
-        this.load(q);
-        if ('lit' in p) this.onW('SUBLW', p.lit); else this.on('SUBWF', p, 'W');
+        if (q.lit && this.holds(p)) this.onW('ADDLW', 256 - q.lit);
+        else { this.load(q); if ('lit' in p) this.onW('SUBLW', p.lit); else this.on('SUBWF', p, 'W'); }
       }
       if (i > 0) { this.ifFlag(Z, false); this.go(low); }
     }
@@ -377,7 +410,9 @@ class Generator {
   signs(p, q) {
     const turn = (x) => { if ('lit' in x) this.load({ lit: x.lit ^ 0x80 }); else { this.load(x); this.onW('XORLW', 0x80); } };
     if ('lit' in p) { turn(q); this.onW('SUBLW', p.lit ^ 0x80); return; }
-    turn(p); this.store(scratch[0]);
+    turn(p);
+    if ('lit' in q && q.lit !== 0x80) { this.onW('ADDLW', 256 - (q.lit ^ 0x80)); return; }   // (C: no borrow, as SUBWF's)
+    this.store(scratch[0]);
     turn(q); this.on('SUBWF', scratch[0], 'W');
   }
 }
@@ -390,11 +425,22 @@ function aroundJump(code, i) {
   for (let j = i + 2; code[j]?.label !== undefined; j++) if (code[j].label === code[i].l) return true;
   return false;
 }
+// a jump to a jump goes where that one does
+function threaded(code) {
+  const next = new Map();
+  for (let i = code.length - 1, to = null; i >= 0; i--) {
+    if (code[i].label === undefined) to = code[i].op === 'GOTO' && !code[i].next ? code[i].l : null;
+    else if (to !== null) next.set(code[i].label, to);
+  }
+  const last = (l) => { const seen = new Set(); while (next.has(l) && !seen.has(l)) { seen.add(l); l = next.get(l); } return l; };
+  return code.map((i) => (i.op === 'GOTO' && !i.next ? { ...i, l: last(i.l) } : i));
+}
 /** The code that no jump reaches taken out, and a jump to the next instruction (but after a skip, which needs one). */
 function tidy(list) {
   let code = list, before;
   do {
     before = code.length;
+    code = threaded(code);
     const targets = new Set(code.filter((i) => i.op === 'GOTO').map((i) => i.l));
     const out = [];
     let dead = false;

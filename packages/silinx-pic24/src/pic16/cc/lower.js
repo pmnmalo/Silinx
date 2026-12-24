@@ -24,19 +24,42 @@ const sized = (a, n) => ('lit' in a ? lit(Number(BigInt.asUintN(8 * n, BigInt(a.
 const isBool = (e) => ['rel', 'not', 'and', 'or'].includes(e.op) || Boolean(e.type.bool);
 const signedOf = (v, n) => Number(BigInt.asIntN(8 * n, BigInt(v)));
 const power = (v) => (v > 0 && Number.isInteger(Math.log2(v)) ? Math.log2(v) : -1);
+const whole = (n) => (n === 3 ? 4 : n);   // (the runtime's functions: of 1, 2 or 4 bytes)
 const sameObject = (d, a) => Boolean(d?.obj) && d.obj === a.obj;
 
 // how many bytes hold a value that is never negative, by its type and what it is made of; 0 when it may be negative
 function bytesOf(e) {
   if (isConst(e)) return e.v < 0 ? 0 : e.v < 256 ? 1 : e.v < 65536 ? 2 : 4;
   if (e.op === 'cast' && !e.type.bool && !e.type.bit && !e.type.field && e.e.type.size < e.type.size) { const n = bytesOf(e.e); if (n) return n; }
-  if (e.op === 'bin' && e.o === '&') { const n = bytesOf(e.r); if (n) return n; }
+  if (['rel', 'not', 'and', 'or'].includes(e.op)) return 1;
+  if (e.op === 'bin') {
+    const l = bytesOf(e.l), r = bytesOf(e.r);
+    if (e.o === '&' && (l || r)) return Math.min(l || 4, r || 4);
+    if (e.o === '>>' && l) return l;
+    if (l && r && ['/', '%', '|', '^'].includes(e.o)) return Math.max(l, r);
+    if (l && r && e.o === '+' && Math.max(l, r) < e.type.size) return Math.max(l, r) + 1;
+  }
   return e.type.signed ? 0 : e.type.size;
+}
+// ... and how many hold it with a sign
+function signedBytesOf(e) {
+  if (isConst(e)) return [1, 2].find((i) => signedOf(e.v, i) === e.v) ?? 4;
+  if (e.op === 'cast' && e.type.signed && e.e.type.signed && e.e.type.size < e.type.size) return signedBytesOf(e.e);
+  const n = bytesOf(e);
+  return n ? Math.min(n + 1, e.type.size) : e.type.size;
 }
 // an expression that changes nothing and calls nothing: what is read before it is the same after
 function still(e) {
   if (!e || typeof e !== 'object') return true;
   return !['assign', 'call', 'delay', 'core'].includes(e.op) && [e.e, e.l, e.r, e.c].every(still);
+}
+
+// whether an expression names a variable's object, or may reach it by a pointer or in a call
+function named(e, obj) {
+  if (!e || typeof e !== 'object') return false;
+  if (e.op === 'const') return false;
+  if (e.op === 'var') return e.sym.obj === obj;
+  return !['rel', 'not', 'and', 'or', 'bin', 'un', 'cast', 'sfr', 'bit'].includes(e.op) || [e.e, e.l, e.r].some((x) => named(x, obj));
 }
 
 const countsOf = (t) => (t.of.array ? `${t.count} x ${countsOf(t.of)}` : t.count);
@@ -250,17 +273,18 @@ class Lowering {
   }
 
   shift(e, want, d) {
-    const left = e.o === '<<', full = e.type.size, n = left ? want : full;
+    // (what is never negative is shifted to the right in the bytes that hold it)
+    const left = e.o === '<<', few = left ? 0 : bytesOf(e.l), signed = !few && e.type.signed, n = left ? want : few || e.type.size;
     const a = this.solid(this.value(e.l, n));
     if (e.r.op === 'const') {
       const k = e.r.v;
       if (k === 0) return a;
       if ('lit' in a) {   // (a part of the expression that is always the same: x & 0)
-        const v = !left && e.type.signed ? signedOf(a.lit, n) : a.lit;
+        const v = signed ? signedOf(a.lit, n) : a.lit;
         return sized(lit(left ? v * 2 ** k : Math.floor(v / 2 ** k)), n);
       }
       if (left && k >= 8 * n) return lit(0);
-      if (!left && !e.type.signed) {
+      if (!left && !signed) {
         const bytes = k >> 3;
         if (bytes >= a.size) return lit(0);
         const high = { ...a, off: a.off + bytes, size: a.size - bytes }, rest = k & 7;
@@ -275,7 +299,7 @@ class Lowering {
       return t;
     }
     const count = this.solid(this.value(e.r, 1)), t = this.temp(n);
-    this.emit({ o: left ? 'shlv' : e.type.signed ? 'sarv' : 'shrv', d: t, a, b: count, n });
+    this.emit({ o: left ? 'shlv' : signed ? 'sarv' : 'shrv', d: t, a, b: count, n });
     return t;
   }
   overlaps(d, a) { return d.obj === a.obj && d.off !== a.off; }
@@ -297,6 +321,14 @@ class Lowering {
   // 1 or 0
   truth(e, want, d) {
     const yes = this.label(), no = this.label(), end = this.label(), t = d ?? this.temp(want);
+    if (!d || d.obj.temp || !named(e, d.obj)) {   // (0 before the condition, which does not read it)
+      const low = { ...t, size: 1 };
+      this.emit({ o: 'mov', d: t, a: lit(0), n: want });
+      this.branch(e, yes, end, yes);
+      this.put(yes); this.emit({ o: 'add', d: low, a: low, b: lit(1), n: 1 });
+      this.put(end);
+      return t;
+    }
     this.branch(e, yes, no, yes);
     this.put(yes); this.emit({ o: 'mov', d: t, a: lit(1), n: want }); this.jump(end);
     this.put(no); this.emit({ o: 'mov', d: t, a: lit(0), n: want });
@@ -324,9 +356,10 @@ class Lowering {
         break;
       case 'bin': if (this.bitTest(e, to)) return; break;
       case 'rel': {
-        const { type } = e.l, n = type.size;
+        // (compared in the bytes that hold both)
+        const { type } = e.l, plain = bytesOf(e.l) && bytesOf(e.r), n = plain ? Math.max(bytesOf(e.l), bytesOf(e.r)) : type.signed ? Math.max(signedBytesOf(e.l), signedBytesOf(e.r)) : type.size;
         const x = this.solid(this.value(e.l, n)), y = this.solid(this.value(e.r, n)), [cc, turned] = RELATION[e.o];
-        to(cc, { a: turned ? y : x, b: turned ? x : y, n, signed: type.signed });
+        to(cc, { a: turned ? y : x, b: turned ? x : y, n, signed: type.signed && !plain });
         return;
       }
       // (a register or a volatile variable: each of its bytes read once by the test itself)
@@ -343,7 +376,7 @@ class Lowering {
     const k = power(sized(lit(e.r.v), e.type.size).lit);
     let x = e.l;
     while (x.op === 'cast' && !x.type.bool && !x.type.bit && !x.type.field && k < 8 * x.e.type.size) x = x.e;
-    if (k < 0 || k >= 8 * x.type.size || !['var', 'sfr'].includes(x.op) || x.sym?.volatile || x.sym?.rom) return false;
+    if (k < 0 || k >= 8 * x.type.size || !['var', 'sfr'].includes(x.op) || x.sym?.rom) return false;
     const a = x.op === 'sfr' ? { sfr: x.addr, size: 1 } : refOf(objectOf(x.sym, this.f));
     to('ne', { a: a.obj ? { ...a, off: k >> 3, size: 1 } : a, bit: k & 7 });
     return true;
@@ -355,7 +388,7 @@ class Lowering {
     if (target.op === 'bit') return this.assignBit(e, needed);
     const n = target.type.size, sfr = target.op === 'sfr';
     if (!sfr && !isDirect(target)) return this.through(e, needed);
-    const x = sfr ? { sfr: target.addr, size: 1 } : this.location(target).direct, plain = !sfr && !qualsOf(target).volatile && !x.obj.sym?.volatile;
+    const place = sfr ? { sfr: target.addr, size: 1 } : this.location(target).direct, plain = !sfr && !qualsOf(target).volatile && !place.obj.sym?.volatile, x = plain || sfr ? place : { ...place, volatile: true };
     const old = e.post && needed ? (plain ? this.move(this.temp(n), x, n) : this.value(target, n)) : null;
     if (e.o && !needed && !plain && n === 1 && IN_PLACE.includes(e.o) && !target.type.bool && !target.type.bit) {
       // (PORTB ^= 2: one instruction reads it, changes it and writes it)
@@ -431,9 +464,10 @@ class Lowering {
       if (n >= 0) return n === 0 ? this.value(l, want, d) : this.shift({ op: 'bin', o: '<<', type: e.type, l, r: constant(n, I16, e.at), at: e.at }, want, d);
     }
     // (the second is the one counted down to 0: the shorter)
-    let a = this.value(l, want), b = this.value(r, want);
+    const n = whole(want);
+    let a = this.value(l, n), b = this.value(r, n);
     if (!('lit' in b) && a.size < b.size) [a, b] = [b, a];
-    const fn = this.runtime.get('multiply', want);
+    const fn = this.runtime.get('multiply', n);
     return this.enter(fn, [a, b], e.at, resultOf(fn), want, d);
   }
   quotient(e, want, d) {
@@ -444,7 +478,7 @@ class Lowering {
       return rest ? this.operate('and', this.value(e.l, want), sized(lit(e.r.v - 1), want), want, d)
         : this.shift({ op: 'bin', o: '>>', type: unsigned, l: { ...e.l, type: unsigned }, r: constant(k, I16, e.at), at: e.at }, want, null);
     }
-    const size = n && m ? Math.max(n, m) : e.type.size, a = this.value(e.l, size), b = this.value(e.r, size);
+    const size = n && m ? whole(Math.max(n, m)) : e.type.size, a = this.value(e.l, size), b = this.value(e.r, size);
     const fn = this.runtime.get(n && m ? 'divide' : 'divideSigned', size);
     return sized(this.enter(fn, [a, b, lit(0)], e.at, rest ? objectOf(fn.params[2], fn) : resultOf(fn), size, null), want);
   }
@@ -482,7 +516,7 @@ class Lowering {
   point({ p, base, index, off }) { this.emit({ o: 'point', p, base, index, off }); }
   read(e, want, d) {
     const place = this.location(e), n = d ? want : e.type.size;
-    if (place.direct) return e.type.struct || !(qualsOf(e).volatile || place.direct.obj.sym?.volatile) ? place.direct : this.move(d ?? this.temp(n), place.direct, n);
+    if (place.direct) return e.type.struct || !(qualsOf(e).volatile || place.direct.obj.sym?.volatile) ? place.direct : this.move(d ?? this.temp(n), { ...place.direct, volatile: true }, n);
     const t = d ?? this.temp(n);
     if (place.a) {
       if (!this.calls.has(READ)) this.calls.set(READ, e.at);

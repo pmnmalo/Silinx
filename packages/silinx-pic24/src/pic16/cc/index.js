@@ -9,6 +9,7 @@ import { assemble } from './asm.js';
 import { SCRATCH, generate, interruptsOff, readingCode } from './gen.js';
 import { lowerFunction } from './lower.js';
 import { keeping, separate } from './interrupt.js';
+import { withoutCopies } from './copies.js';
 import { callOrder, place } from './memory.js';
 import { firstBytes, reached } from './objects.js';
 import { chipNames } from './names.js';
@@ -67,13 +68,14 @@ function build(files, device, report, apart) {
   if (isr) separate(main, isr, lowered);
   const { order, its } = callOrder(main, isr, lowered), codes = (list) => list.map((f) => lowered.get(f).code);
   if (isr) for (const w of ofInterrupt(codes([...its]), codes(order.filter((f) => !its.has(f) || f === READ)))) report.warning(w.at, w.text);
+  for (const f of order) { const x = lowered.get(f); lowered.set(f, { ...x, code: withoutCopies(x.code, f) }); }
   const code = order.map((f) => ({ name: f.name, fn: f, code: f === READ ? readingCode() : generate(lowered.get(f)) }));
   let kept = [];
   for (const f of code) {
     if (f.fn === main) f.code = restarting(f.code, isr);
     if (f.fn === isr) ({ code: f.code, kept } = keeping(isr, f.code, code.filter((x) => its.has(x.fn)).map((x) => x.code)));
   }
-  const { ram, globals, tables } = place(device, order, lowered, { its, kept, apart });
+  const { ram, globals, tables } = place(device, order, lowered, { its, kept, apart, codes: code.map((f) => f.code) });
   const { words, size, code: list, listing } = assemble(device, code, startUp(globals), { tables, isr });
   return { hex: writeHex({ 0: words, [chips.CONFIG_ADDR]: [config] }), config, words: size, ram, listing, code: list,
     variables: Object.fromEntries(globals.map((o) => [o.name, { addr: o.addr, size: o.size }])), debug: debugOf(list, code, globals, lowered) };

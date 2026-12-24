@@ -42,15 +42,16 @@ export function callOrder(main, isr, lowered) {
 /** An object with more bytes than this is placed before the others. */
 const BIG = 8;
 
-/** The address of each object of the data memory, in its `addr`; its: the interrupt's functions; kept: the bytes it takes (interrupt.js); apart: no function shares its memory with another. { ram (the bytes used),
+/** The address of each object of the data memory, in its `addr`; its: the interrupt's functions; kept: the bytes it takes (interrupt.js); apart: no function shares its memory with another; codes: the functions' instructions (gen.js). { ram (the bytes used),
  *  globals (the program's), tables (those of the program memory, placed by asm.js) }. */
-export function place(device, order, lowered, { its, kept, apart = false }) {
+export function place(device, order, lowered, { its, kept, apart = false, codes = [] }) {
   const every = reached(order.map((f) => lowered.get(f).code)).map((x) => x.obj), objects = every.filter((o) => !inProgram(o));
   const runs = freeRuns(device, kept), most = Math.max(...runs.map(([lo, hi]) => hi - lo + 1)), shared = new Set(), taken = new Map(order.map((f) => [f, new Set()])), all = new Set(), together = reach(order, lowered, its);
   // (the big ones first, from the last banks, where they find their bytes together; then the functions', the callers' before
   // what they call: the shared bytes are theirs; then the program's)
   const big = objects.filter((o) => o.size > BIG).sort((x, y) => y.size - x.size), small = objects.filter((o) => o.size <= BIG);
-  for (const o of [...big, ...order.flatMap((f) => small.filter((x) => x.fn === f)), ...small.filter((x) => !x.fn)]) {
+  const beside = besideOthers(device, codes), first = small.filter((o) => beside.has(o)).sort((x, y) => beside.get(y) / y.size - beside.get(x) / x.size), then = small.filter((o) => !beside.has(o));
+  for (const o of [...big, ...first, ...order.flatMap((f) => then.filter((x) => x.fn === f)), ...then.filter((x) => !x.fn)]) {
     // (the runtime's functions have no line of the program's)
     const { at, name } = o.fn?.runtime ? o.fn : { at: o.sym?.at ?? o.fn?.at, name: o.name };
     if (o.size > most) throw new CompileError(at, `${name} has ${o.size} bytes, and the ${device.name} has ${most} together at most`);
@@ -61,6 +62,15 @@ export function place(device, order, lowered, { its, kept, apart = false }) {
     for (let i = 0; i < o.size; i++) { all.add(addr + i); if (o.fn) taken.get(o.fn).add(addr + i); else shared.add(addr + i); }
   }
   return { ram: all.size + kept.length, globals: objects.filter((o) => !o.fn), tables: every.filter(inProgram) };
+}
+// how often each object is used next to a register that is not in bank 0: the bytes that every bank sees are for these first
+function besideOthers({ map }, codes) {
+  const times = new Map(), far = (f) => f?.sfr >= 0x80 && f.sfr < 0x200 && map[f.sfr & 0x7f] !== map[f.sfr];
+  for (const code of codes) {
+    const list = code.filter((i) => i.f && i.f.sfr !== 0);
+    list.forEach(({ f }, i) => { if (f.obj && (far(list[i - 1]?.f) || far(list[i + 1]?.f))) times.set(f.obj, (times.get(f.obj) ?? 0) + 1); });
+  }
+  return times;
 }
 function fits(runs, size, busy) {
   for (const [lo, hi] of runs) for (let a = lo, n = 0; a <= hi; a++) { n = busy(a) ? 0 : n + 1; if (n === size) return a - size + 1; }
