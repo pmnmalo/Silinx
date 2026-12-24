@@ -112,6 +112,7 @@ test('#2080 every operation of the graph has a delay in each family: <= counts a
   }
 });
 
-test('#2080 a device family\'s delays: the Spartan-3E its own; another family, or none, the Artix-7\'s', () => {
-  assert.deepEqual(['spartan3e', 'spartan6', 'virtex4', undefined, null, 'constructor'].map(familyOf), ['spartan3e', 'artix7', 'artix7', 'artix7', 'artix7', 'artix7']);
+test('#2080 a device family\'s delays: the Spartan-3E its own; another family, or none, the Artix-7\'s, with LUTs of 4 inputs where it has them (#10238)', () => {
+  assert.deepEqual(['spartan3e', 'spartan6', 'virtex4', undefined, null, 'constructor'].map(familyOf), ['spartan3e', 'artix7', 'lut4', 'artix7', 'artix7', 'artix7']);
+  assert.equal(FAMILIES.lut4, FAMILIES.artix7);
 });

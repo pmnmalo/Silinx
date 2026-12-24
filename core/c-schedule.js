@@ -26,7 +26,7 @@ import { placeLate } from './c-schedule-late.js';
 import { BOOL } from './c-types.js';
 import { mulBlocks } from './c-mul-blocks.js';
 import { fewer, logicOf, notUnrolled, overLuts, regBits } from './c-area.js';
-import { DEFAULT_CLOCK, UNCERTAINTY, nodeDelay, over } from './c-timing.js';
+import { DEFAULT_CLOCK, UNCERTAINTY, lutsOf, nodeDelay, over } from './c-timing.js';
 
 // (its loops unrolled past twice the LUTs, marked: core/c-hdl.js goes back to that limit when the whole module is too large)
 const roomyOf = (m) => ({ ...m, banked: m.banked?.map((at) => ({ ...at, roomy: true })) });
@@ -49,14 +49,14 @@ export function scheduled(checked, opts = {}, timing = {}) {
     const p = machine(checked, { ...opts, banks }, timing);
     return { ...p, diagnostics: [...p.diagnostics, ...not.map(({ file, line, col }) => ({ file, line, col, message: notUnrolled(why), severity: 'warning' }))] };
   };
-  const inLuts = mults === null && luts !== null, now = logicOf(m, inLuts);
-  const was = logicOf(machine(checked, { ...opts, banks: false }, { ...timing, observe: null }), inLuts);
+  const how = { inLuts: mults === null && luts !== null, ...lutsOf(timing.family) }, now = logicOf(m, how);
+  const was = logicOf(machine(checked, { ...opts, banks: false }, { ...timing, observe: null }), how);
   if (now > 2 * was) {
     // (roomy: the loops pipelined by their pragma up to half the device's LUTs, the whole module's, core/c-hdl.js; those
     // pipelined automatically up to twice the LUTs without any, by what they alone add, #2454)
     const twice = `about ${now} LUTs, ${was} without`, auto = m.banked.filter((at) => at.auto), most = luts === null ? Infinity : luts / 2;
     if (!roomy || auto.length === m.banked.length) return instead(twice);
-    const own = auto.length ? logicOf(machine(checked, { ...opts, banks: 'pragma' }, { ...timing, observe: null }), inLuts) : now, adds = now - own > was;
+    const own = auto.length ? logicOf(machine(checked, { ...opts, banks: 'pragma' }, { ...timing, observe: null }), how) : now, adds = now - own > was;
     if (now <= most && !adds) return roomyOf(m);
     return auto.length && own <= most ? roomyOf(instead(adds ? twice : overLuts(now, luts), 'pragma', auto)) : instead(overLuts(now, luts));
   }
@@ -85,7 +85,7 @@ function machine(checked, opts, { clock = DEFAULT_CLOCK, family = 'artix7', mult
     const ii = l.ii + more, n = l.trip ?? l.max;
     return { ...l, ii, cycles: n === null ? null : Math.ceil(n / (typeof l.unroll === 'number' ? l.unroll : 1)) * ii + 1 };
   });
-  return { ...m, loops, subStates, ...(mults !== null ? { made: mulBlocks(m), logic: { luts: logicOf(m), regs: regBits(m) } } : {}) };
+  return { ...m, loops, subStates, ...(mults !== null ? { made: mulBlocks(m), logic: { luts: logicOf(m, lutsOf(family)), regs: regBits(m) } } : {}) };
 }
 
 // (a state that accesses a stream: next is "this state again while it waits, else where it goes", core/c-fsmd.js; the value

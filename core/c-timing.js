@@ -46,6 +46,14 @@ export const FAMILIES = {
     shift: (w) => 1.4 * Math.ceil(Math.log2(w + 1) / 2),   // (a LUT and its F5 mux: two bits of the amount)
   }),
 };
+/** The devices' families of 4-input LUTs with no delays of their own: the Artix-7's, and LUTs counted as theirs (#10238). */
+const LUT4_FAMILIES = ['spartan3', 'spartan3a', 'spartan3adsp', 'virtex4', 'ice40', 'ecp5', 'gowin', 'gatemate', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx', 'max10', 'cyclone4e'];
+FAMILIES.lut4 = FAMILIES.artix7;
+
+/** A family's LUTs, for the estimate of how many a module takes (core/c-area.js, #10238): their inputs, and whether its
+ *  synthesis narrows a value to its range (an exponent counted down in 32 bits): the 7-series' does, the Spartan-3E's not. */
+const LUTS = new Map([['artix7', { inputs: 6, ranges: true }], ['spartan3e', { inputs: 4, ranges: false }], ['lut4', { inputs: 4, ranges: false }]]);
+export const lutsOf = (family = 'artix7') => LUTS.get(family);
 
 /** The blocks one after another a multiplication's path goes through (#10197): the 17-bit limbs of its wider operand, a float's
  *  24 x 24 bits in 128 two, and one more when both are wider than a block's wider side (block; its other products added). */
@@ -85,7 +93,7 @@ export function pathDelay(graph, family = 'artix7') {
  *  uncertainty. */
 /** The delays of a device family (a project's, spartan3e…): its own, else the Artix-7's (#2080). */
 export function familyOf(deviceFamily) {
-  return Object.hasOwn(FAMILIES, deviceFamily) ? deviceFamily : 'artix7';
+  return Object.hasOwn(FAMILIES, deviceFamily) ? deviceFamily : LUT4_FAMILIES.includes(deviceFamily) ? 'lut4' : 'artix7';
 }
 
 export function fitsClock(graph, clock = DEFAULT_CLOCK, family = 'artix7') {
