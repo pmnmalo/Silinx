@@ -22,3 +22,10 @@ export async function untrash(name, trashed, rel) {
 
 /** `fn(P)` run on the project `name`, `P` its store: all it writes or nothing. `store`: another command's, this one part of it. */
 export const wholeCommand = (name, fn, store = null) => allOrNothing(store ?? { ...projects, untrash }, name, fn);
+
+/** An error's message saying that the bench was not written: after its own words, its first line, before what was taken
+ *  back, on a line of its own (core/take-back.js). */
+export function benchNotWritten(e) {
+  const [own, ...takenBack] = e.message.split('\n');
+  return [`${own} (the bench not written)`, ...takenBack].join('\n');
+}

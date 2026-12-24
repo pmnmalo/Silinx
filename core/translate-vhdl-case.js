@@ -59,7 +59,10 @@ function hasWild(cx, c, variant) {
 export function patternOf(cx, c, k, variant) {
   if (notConstant(cx, c) != null) return null;
   const l = literalOf(cx, c);
-  if (l && /[xz]/.test(l.bits)) return extended(l, k.w, k.s).replace(variant === 'casex' ? /[xz]/g : variant === 'casez' ? /z/g : /-/g, '-');
+  if (l && /[xz]/.test(l.bits)) {
+    const bits = extended(l, k.w, k.s);
+    return variant === 'casex' ? bits.replace(/[xz]/g, '-') : variant === 'casez' ? bits.replace(/z/g, '-') : bits;   // (a plain case: compared as they are)
+  }
   if (hasWild(cx, c, variant)) return cannot(`a ${variant} item with don't-care bits inside an expression`, c);
   const v = valueAt(constantOf(cx, c, k), k);
   return v == null ? null : BigInt.asUintN(k.w, v).toString(2).padStart(k.w, '0');

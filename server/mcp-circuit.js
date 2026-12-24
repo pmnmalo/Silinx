@@ -8,11 +8,9 @@ import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, viewSourcesOf } from './mcp-util.js';
 import { isNodePart } from '../core/bench-doc.js';
 import { benchTexts } from './bench-texts.js';
-import { wholeCommand } from './command-store.js';
+import { benchNotWritten, wholeCommand } from './command-store.js';
 
 const SERVER = P;   // (the store of a function given none: no command's, #9369)
-// (after the error's own words, before what was taken back, on a line of its own: core/take-back.js)
-const benchNotWritten = (e) => e.message.replace(/\n|$/, (end) => ` (the bench not written)${end}`);
 
 // the bench's change of the project `name` (#6906, core/bench-shape.js), its bench `before` its text, `after` its model
 async function benchShapeChange(name, before, after) {

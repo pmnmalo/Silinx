@@ -29,7 +29,7 @@ before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-device-take-
 after(() => { Object.assign(fsp, REAL); fs.rmSync(tmp, { recursive: true, force: true }); });
 const SP = await import('../server/projects.js');
 const { applyNodeFolders } = await import('../server/bench-folders.js');
-const { wholeCommand } = await import('../server/command-store.js');
+const { benchNotWritten, wholeCommand } = await import('../server/command-store.js');
 const { handle } = await import('../server/mcp.js');
 const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, isError: r.isError }; };
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
@@ -294,4 +294,13 @@ for (const kind of ['workspace folder', 'browser storage']) test(`#9369 ${kind}:
   const as = (await ops.project(name, { asIs: true })).fileTree;
   assert.ok(as.includes('lights/src/top.vhd') && !as.some((f) => f.startsWith('basys2/')), as.join(' '));
   assert.ok((await ops.project(name)).fileTree.includes('basys2/lights/src/top.vhd'));
+});
+
+test('#10365 the bench not written, said after the error\'s own words, before what was taken back', () => {
+  const said = (message) => benchNotWritten(new Error(message));
+  assert.equal(said("'mcu' already exists"), "'mcu' already exists (the bench not written)");
+  assert.equal(said('disk full\nNothing was changed: what was done before the error was taken back.'),
+    'disk full (the bench not written)\nNothing was changed: what was done before the error was taken back.');
+  assert.equal(said('a\nb\nc'), 'a (the bench not written)\nb\nc', 'the first line alone');
+  assert.equal(said(''), ' (the bench not written)');
 });
