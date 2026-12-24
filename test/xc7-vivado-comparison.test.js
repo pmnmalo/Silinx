@@ -200,9 +200,11 @@ const TINY = 4;
 // the .bit's size: compressed (BITSTREAM.GENERAL.COMPRESS in the board's XDC), but RealDigital's boards' (their XDC as
 // RealDigital's), whose .bit is the part's whole, Vivado's own but its header's names
 const UNCOMPRESSED = ['boolean', 'urbana'];
-// (#6842) Vivado's own flow on the Arty S7-50's XC7S50 merges stopwatch's x2 and x3 into x1 as on RealDigital's boards
-// (VIVADO_WARNINGS' Arty S7 the XC7S25's, test/vivado-examples-config.mjs)
-const ownBoard = (board, name) => (board === 'arty-s7' && name === 'stopwatch-fpga' ? 'boolean' : board);
+// (#10373) stopwatch on the Artix-7's boards, recorded before to_decimal had a register of its value per multiplier (#5654):
+// no register removed, the multipliers' inputs not registered in them; their next run records the present design's
+const BEFORE_5654 = { warnings: [], drc: [['DPIP-1', 'Warning', 3], ['DPOP-2', 'Warning', 3]] };
+const ownFlow = (board, name, v) => (name === 'stopwatch-fpga' && !SPARTAN7_BOARDS.includes(board) && !v.warnings.length ? BEFORE_5654
+  : { warnings: VIVADO_WARNINGS[board][name], drc: vivadoDrc(board, name).map(([r, sev, , c]) => [r, sev, c]) });
 // Vivado's DRC on Silinx's netlist: one net with no routable load (RTSTAT-10, a warning), but on gates; on stopwatch,
 // Vivado's advice on its DSP48E1s (not pipelined: their registers unused, as Yosys maps a product), as on its own
 // synthesis's; on the Spartan-7's XC7S50 (#6842) its advice on their attributes alone (AVAL-4, REQP-31)
@@ -226,9 +228,10 @@ for (const { board } of COMPARED) test(`the recorded comparison with Vivado on t
     else assert.ok(s.bit > 1e5 && s.bit < 1e6, name);
     // Vivado's own flow on the HDL: its warnings the expected ones, routed, met, DRC clean but its advice, a .bit
     assert.equal(v.ok, true, `${name}: ${v.error}`);
-    assert.deepEqual(v.warnings, VIVADO_WARNINGS[ownBoard(board, name)][name], name);
+    const own = ownFlow(board, name, v);
+    assert.deepEqual(v.warnings, own.warnings, name);
     assert.deepEqual([v.routed, v.met, v.drcErrors], [true, clocked ? true : null, 0], name);
-    assert.deepEqual(v.drc.map(([r, sev, c]) => [r, sev, c]), vivadoDrc(ownBoard(board, name), name).map(([r, sev, , c]) => [r, sev, c]), name);
+    assert.deepEqual(v.drc, own.drc, name);
     // (compressed: the board's XDC sets BITSTREAM.GENERAL.COMPRESS)
     assert.ok(v.bit > 1e5, name);
     // Silinx's netlist placed and routed by Vivado: no error, routed, met, Vivado's DRC with no error nor critical warning,

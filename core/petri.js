@@ -304,14 +304,15 @@ export function generatePetri(model, lang, { source } = {}) {
     L.push('`timescale 1ns / 1ps', '', ...vlogModule(m.name, { ports: ps, kind: 'wire' }), '');
     for (const p of m.places) L.push(`  reg ${vlogRange(W(p))}${reg(p)} = ${num(p.tokens, W(p))};`);
     for (const t of m.transitions) if (Object.keys(t.outputs).length) L.push(`  reg ${fr(t)} = 1'b0;`);
-    for (const p of m.places) L.push(`  reg [8:0] v_${p.name}, add_${p.name};`);
+    // (as wide as the place's register, #10375: neither passes its capacity, and the sums compared below are of 32 bits)
+    for (const p of m.places) L.push(`  reg ${vlogRange(W(p))}v_${p.name}, add_${p.name};`);
     const pulsed = m.transitions.filter(t => Object.keys(t.outputs).length);
     if (pulsed.length) L.push(`  reg ${pulsed.map(t => `go_${t.name}`).join(', ')};`);
     // the step, combinational (blocking assignments, #5113): v_ what is left to take, add_ what is put, go_ a transition
     // that fires; the clocked block below only registers the new marking (non-blocking)
     const step = m.places.length || m.transitions.length;
     if (step) L.push('', '  always @(*) begin');
-    for (const p of m.places) L.push(`    v_${p.name} = ${reg(p)};`, `    add_${p.name} = 9'd0;`);
+    for (const p of m.places) L.push(`    v_${p.name} = ${reg(p)};`, `    add_${p.name} = ${num(0, W(p))};`);
     for (const t of pulsed) L.push(`    go_${t.name} = 1'b0;`);
     for (const t of m.transitions) {
       const pre = preset(m, t.id), post = postset(m, t.id);
