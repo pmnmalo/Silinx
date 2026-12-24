@@ -82,7 +82,7 @@ for (const [name, [source, want]] of Object.entries(TAKEN)) {
 const COPIED = 'an array expression assigned to an array (only a constant, another array or a slice of one)';
 const SIMULATED = {
   'a function\'s unconstrained parameter, of elements alone': [vhdl("function f (w : words) return std_logic_vector is begin return w(w'left) & w(w'right) & w(0) & w(1); end;",
-    'a <= f(x & K0(1));'), 'b234b234', 'an & of arrays used as a whole value'],
+    'a <= f(x & K0(1));'), 'b234b234', 'a concatenation of arrays used as a whole value'],
   'a function\'s result': [vhdl('function f (p, n : std_logic_vector(7 downto 0)) return words is begin return p & n; end;', `q <= f(x, x"01") & K0; ${OUT}`), 'b2011234', COPIED],
   'a comparison, on either side': [vhdl('', 'q <= x & K0 & x; a <= x"12345678" when q = x & K0 & x and x & x"12" = q(0 to 1) and q /= x & x & K0 else x"00000000";'), '12345678',
     'array q used as a whole value'],
@@ -124,7 +124,7 @@ test('#10396 an operand that is neither an array of the type nor an element: sai
   assert.deepEqual(said('', 'q <= x(3 downto 0) & K0 & x;'), ["operand 1 of '&' has elements of 4 bits, and the array's have 8"]);
   assert.deepEqual(said('type ints is array (natural range <>) of integer; signal i : ints(0 to 2);', 'q <= K0 & K1; i <= 5 & K0;'),
     ["operand 2 of '&' is neither an array of the result's type nor an element of it"]);
-  assert.throws(() => synthesisInput(elab(vhdl('', `q <= x & K0; ${OUT}`))), /an & of 3 elements assigned to an array of 4/);
+  assert.throws(() => synthesisInput(elab(vhdl('', `q <= x & K0; ${OUT}`))), /a concatenation of 3 elements assigned to an array of 4/);
 });
 
 test('#10396 #10456 shift registers of vectors, a signal and variables, both ways: Yosys\'s netlist as the source', async () => {
