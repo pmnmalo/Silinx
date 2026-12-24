@@ -110,7 +110,7 @@ const placedPin = (device, inst, pin) => (inst?.placed !== false && inst?.site ?
  * Each connection's delay (timingGraph's conns, ns): the wire model on its routed path; a connection not routed (or
  * not found) by an estimate (S6_ESTIMATE: base + per tile of Manhattan distance).
  */
-function connDelaysS6(design, device, tg, model = S6_SPEED_3) {
+export function connDelaysS6(design, device, tg, model = S6_SPEED_3) {
   const delay = connDelayS6(design, device, model);
   return Float64Array.from(tg.conns, c => delay(c.net, c.fromPin, c.toPin));
 }
