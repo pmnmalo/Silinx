@@ -9,6 +9,8 @@
 import { Rtl } from './c-axi-rtl.js';
 import { liteMap, litePorts, liteSlave } from './c-axi-lite.js';
 import { masterBus, masterPorts, busWidth, wordBytes, BURST } from './c-axi-master.js';
+import { DEFAULT_CLOCK, over } from './c-timing.js';
+import { isRouted, routedPeriod } from './c-routed.js';
 
 const modeOf = (a) => String(a.mode || Object.keys(a).find((k) => /^(ap_|s_axi|m_axi|axis|bram)/.test(k)) || '').toLowerCase();
 
@@ -47,7 +49,11 @@ export function axiPlan(fn, consts = new Map()) {
 
 const HS = ['ap_start', 'ap_done', 'ap_idle', 'ap_ready'];
 
-export function axiWrap(gen, plan, { name, src, lang, file }) {
+// (how much over the clock the masters' path is estimated before it is said, #10350: the estimate is up to 9 %
+// too long on the Artix-7 and 14 % on the Spartan-3E, for the smallest, and one placement differs from another by 10 % or so)
+const SURE = 1.25;
+
+export function axiWrap(gen, plan, { name, src, lang, file, family = 'artix7', clock = DEFAULT_CLOCK }) {
   const core = gen.ports, has = (n) => core.some((p) => p.name === n);
   const r = new Rtl();
   const diagnostics = [...gen.diagnostics];
@@ -122,6 +128,8 @@ export function axiWrap(gen, plan, { name, src, lang, file }) {
   const rst_n = r.in('ap_rst_n', 1);
   if (has('ap_rst')) r.out(net('ap_rst'), 1, r.not(rst_n));
   for (const [p, v] of [...given].filter(([k]) => has(k))) r.out(net(p), core.find((x) => x.name === p).w, r.ext(v, core.find((x) => x.name === p).w));
+  // (the masters' own longest path once routed, said when it misses the clock, #10350: they wait for no schedule)
+  const busNs = stalled && buses.length && isRouted(family) ? routedPeriod(r.g, r.ends(), family) : 0;
   const module = gen.top, top = name;
   const ports = [{ name: 'ap_clk', dir: 'in', w: 1 }, { name: 'ap_rst_n', dir: 'in', w: 1 }, ...(ctl ? [{ name: 'interrupt', dir: 'out', w: 1 }] : []), ...direct, ...clients.filter((c) => c.m.offset === 'direct').map((c) => ({ name: c.key, dir: 'in', w: 64 })), ...maps.flatMap((m) => litePorts(m.bundle, m.aw)), ...buses.flatMap((b) => masterPorts(b.bundle, b.w))];
   const map = core.map((p) => [p.name, p.name === 'ap_clk' || (direct.includes(p) && !gated.includes(p) && !held.includes(p)) ? p.name : net(p.name)]);
@@ -129,6 +137,6 @@ export function axiWrap(gen, plan, { name, src, lang, file }) {
   // what the co-simulation drives: the function's ports, through a bus's model (core/c-axi-bfm.js)
   const view = core.filter((p) => !HS.includes(p.name) && !['ap_clk', 'ap_rst', 'ap_ce'].includes(p.name));
   const vlds = maps.flatMap((m) => m.regs.filter((g) => g.dir === 'out' && !g.ret && !g.vld).map((g) => ({ name: `${g.port}_ap_vld`, dir: 'out', w: 1, role: 'arg_vld', param: g.param })));
-  return { ...gen, top, ports, hdl: `${gen.hdl}\n${wrapper}`, diagnostics: diagnostics.sort((a, b) => a.line - b.line || a.col - b.col),
+  return { ...gen, top, ports, ...(over(busNs, clock * SURE) ? { report: { ...gen.report, busNs } } : {}), hdl: `${gen.hdl}\n${wrapper}`, diagnostics: diagnostics.sort((a, b) => a.line - b.line || a.col - b.col),
     axi: { lite: maps, buses: buses.map((b) => ({ bundle: b.bundle, w: b.w, clients: b.clients.map(({ name, mem, key, w, bytes, off, stride, n, read, written, offset }) => ({ name, mem, key, w, bytes, off, stride, n, read, written, offset })) })), ret: ctl ? retB : null, core: module, view: { ...gen, top: 'silinx_axi_bfm', ports: [{ name: 'ap_clk', dir: 'in', w: 1 }, { name: 'ap_rst', dir: 'in', w: 1 }, ...(has('ap_start') ? core.filter((p) => HS.includes(p.name)) : []), ...view, ...vlds] } } };
 }

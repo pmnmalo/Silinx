@@ -118,7 +118,7 @@ function toHdl(source, opts) {
     const name = portOf(checked.top);
     const gen = fitted(fromChecked(source, checked, { ...opts, module: `${name}_core`, stall: axi.masters.size > 0, wide: [...axi.masters.keys()], taken: new Set([...axi.masters].flatMap(([p, m]) => [p, m.of])) }));
     if (gen.plain) return gen.plain;
-    const wrapped = gen.ok ? axiWrap(gen, axi, { name: names.size ? `${name}_axi` : name, src: file.split('/').pop(), lang, file }) : gen;
+    const wrapped = gen.ok ? axiWrap(gen, axi, { name: names.size ? `${name}_axi` : name, src: file.split('/').pop(), lang, file, family: opts.family, clock: opts.clock }) : gen;
     return wrapped.ok && names.size ? axisTop(wrapped, names, lang, side()) : wrapped;
   }
   if (!names.size) { const gen = fitted(fromChecked(source, checked, opts)); return gen.plain ?? gen; }

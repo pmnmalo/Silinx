@@ -123,3 +123,27 @@ test('#10292 a product alone between registers is not said to miss the clock; th
   assert.ok(period(product(32), 'artix7') > 9);
   assert.deepEqual([[10.9, 'artix7'], [11.1, 'artix7'], [10, 'spartan3e'], [10.1, 'spartan3e']].map(([ns, family]) => missesClock(ns, 10, family)), [false, true, false, true]);
 });
+
+test('#10350 an AXI master whose own path misses the clock is said to, as an estimate; within a quarter of the clock, or in a family not measured, nothing', () => {
+  // (routed on the Artix-7 for 10 ns: masters of single elements 16.0 ns, estimated 17.4; of arrays 25 to 36.6, estimated 23.4; on
+  // the Spartan-3E for 20 ns: 26.8, 27.1, 41.1, 42.9 and 55.0 ns, estimated 25.5, 30.8, 40.0, 40.0 and 40.0)
+  const src = (n) => `void f(int *a, int *b) {\n#pragma HLS INTERFACE m_axi port=a depth=${n} bundle=g\n#pragma HLS INTERFACE m_axi port=b depth=${n} bundle=g\n  for (int i = 0; i < ${n}; i++) b[i] = a[i] + 1;\n}\n`;
+  const said = (text, o, lang = 'verilog') => {
+    const g = cToHdl(text, { file: 'a.cpp', top: 'f', lang, ...o });
+    assert.deepEqual(g.diagnostics, []);
+    return [g.hdl, cReportLines(g, { path: 'a.cpp', lang, clock: o.clock ?? 10, clockFrom: 'the default' }).warnings];
+  };
+  const text = (ns, clock) => `WARNING:SilinxC - "a.cpp": the function's AXI master (m_axi) may not reach the ${clock} ns clock: a path of about ${ns} ns in one cycle once placed and routed (an estimate, often too low); the implementation's timing report gives the ap_clk it needs`;
+  for (const lang of ['vhdl', 'verilog']) {
+    assert.deepEqual(said(src(40), { family: 'artix7', clock: 10 }, lang)[1], [text(23, 10)], lang);
+    assert.deepEqual(said(src(1), { family: 'artix7', clock: 10 }, lang)[1], [text(17, 10)], lang);
+  }
+  assert.deepEqual(said(src(40), {})[1], [text(23, 10)]);   // (no clock given: the default's)
+  assert.deepEqual([20, 40].map((clock) => said(src(40), { family: 'spartan3e', clock })[1].filter((l) => /AXI master/.test(l))), [[text(40, 20)], []]);
+  // (18.7 ns, and a quarter more, are 23.4: said just under it, not just over)
+  assert.deepEqual([18, 19, 40].map((clock) => said(src(40), { family: 'artix7', clock })[1]), [[text(23, 18)], [], []]);
+  assert.deepEqual(said(src(40), { family: 'lut4', clock: 10 })[1].filter((l) => /AXI master/.test(l)), []);
+  // (registers over s_axilite alone: no master, nothing of it)
+  const lite = 'int f(int a) {\n#pragma HLS INTERFACE s_axilite port=a\n#pragma HLS INTERFACE s_axilite port=return\n  return a + 1;\n}\n';
+  assert.deepEqual(said(lite, { family: 'artix7', clock: 5 })[1], []);
+});

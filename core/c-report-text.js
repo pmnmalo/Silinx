@@ -62,5 +62,7 @@ export function cReportLines(r, { path, lang, clock, clockFrom }) {
     warnings.push(l.routed ? `${at} may not reach the ${clock} ns clock: a path of about ${(Math.ceil(l.ns * 10 - 1e-6) / 10).toFixed(1)} ns in one cycle once placed and routed${l.unstaged ? ` ${stages}` : ''}; an ap_clk of that period, or longer, makes it fit`
       : `${at}'s iteration does not fit the ${clock} ns clock: a path of about ${l.ns.toFixed(1)} ns in one cycle ${stages}; a slower clock, or #pragma HLS PIPELINE off, makes it fit`);
   }
+  // (an AXI master's path, #10350: an estimate, too low by up to a third for the larger ones: whole ns, and no clock advised by it)
+  if (rep.busNs) warnings.push(`WARNING:SilinxC - "${path}": the function's AXI master (m_axi) may not reach the ${clock} ns clock: a path of about ${Math.floor(rep.busNs)} ns in one cycle once placed and routed (an estimate, often too low); the implementation's timing report gives the ap_clk it needs`);
   return { lines: L, warnings };
 }

@@ -602,8 +602,9 @@ longer than the clock said in View C Synthesis Report, #2080, when it cannot be 
 the devices scheduled by the Artix-7's delays, the report counts each pipelined loop's longest path again as it will be
 once placed and routed, its wires included, and warns of one longer than the clock (#10292): *this pipelined loop may not
 reach the 10 ns clock: a path of about 11.9 ns in one cycle once placed and routed*. It is an estimate: the schedule stays
-the same, a loop just over the clock may go unsaid, and the paths outside the loop (an AXI master's adapter) are not
-counted. The implementation's timing report has the last word. The top function's `PIPELINE` makes the whole function so, its machine one pipeline: a new call
+the same, and a loop just over the clock may go unsaid. An AXI master (`m_axi`) is warned of apart (#10350): *the function's
+AXI master (m_axi) may not reach the 10 ns clock: a path of about 23 ns in one cycle once placed and routed (an estimate,
+often too low)*; one within a quarter of the clock goes unsaid. The implementation's timing report has the last word. The top function's `PIPELINE` makes the whole function so, its machine one pipeline: a new call
 whenever `ap_start` finds the first stage free (`ap_ready`, ahead of `ap_done`), its loops unrolled, the report's
 `pipeline` its II and depth; one with a stream, or that cannot be made so, runs its calls one after the other, with a
 warning saying why. A function the top calls is inlined: its pragma has no effect (a warning). A top that fits the clock
