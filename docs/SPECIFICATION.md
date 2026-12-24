@@ -3364,7 +3364,9 @@ Simulate Node, its own Try it nor a row in the Simulation and Try it Properties'
 `runnableNodes`): it runs with its boards. The bench's Try it draws it beside the boards as the Circuit editor draws it
 (#5322): its LEDs lit from the run, a click on a switch or a DIP switch's lever turning it, a button held down while
 pressed; the MCP's `try_it` takes its switches and buttons as controls (`S1`, a lever `DIP1:2`) and says which of its
-lamps are lit. Its SPI parts' clock (`spiHz`, #5384) is the bench's own setting, in its Properties (SPI clock).
+lamps are lit. An FPGA board's own switches and buttons are those its description has as Switches or Buttons, whatever
+their names (#10328: the MachXO3LF Starter Kit's DIP switch `sw_n`, the Elbert V2's `dip`): off until used, at the level the
+board gives them, each a control by its name and number (`sw_n0`). Its SPI parts' clock (`spiHz`, #5384) is the bench's own setting, in its Properties (SPI clock).
 
 **A new project starts on its bench** (#6328's third step): Multi-device's empty start is its bench alone (its circuit
 `bench.circ.json`, empty: `core/bench-doc.js` `newSystemFiles`, both stores and the MCP's `new_project`). A board

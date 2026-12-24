@@ -255,3 +255,14 @@ test('#8051 phase 4 try_it: each FPGA that runs through its Check Syntax first, 
   assert.match(r.text, /^Try it: basys2: 0\.1 ms simulated\.$/m);
   assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
 });
+
+test('#10328 try_it: isqrt-fpga on the MachXO3LF Starter Kit, its DIP switch sw_n off until used, then a control', async () => {
+  assert.equal((await call('new_project_from_example', { example: 'isqrt-fpga', name: 'mx3', board: 'machxo3-sk' })).isError, false);
+  const run = async (controls) => { const r = await ok({ project: 'mx3', device: 'machxo3_sk', time_ns: 9e6, ...(controls ? { controls } : {}) }); return [boardLine(r.text, 'machxo3_sk'), r.data.warnings, r.data.errors]; };
+  const shows = (d) => [`machxo3_sk's board: LEDs off; display ${d}.`, [], []];
+  // (before: 0306, the root of 15 and its rest, its four positions read as on)
+  assert.deepEqual(await run(), shows('0000'));
+  const on = (...ks) => ks.map((k) => ({ node: 'machxo3_sk', control: `sw_n${k}`, on: true, at_ns: 1e5 }));
+  assert.deepEqual(await run(on(0)), shows('0100'));
+  assert.deepEqual(await run(on(0, 1, 2, 3)), shows('0306'));
+});
