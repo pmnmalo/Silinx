@@ -69,6 +69,10 @@ export const SYNTH_PT_PATTERNS = [
   // the operators, the values and the functions (synth-operators.js, synth-values.js, synth-tables.js)
   [/^operator (.*) not supported by synthesis$/, 'operador $1 não suportado pela síntese'],
   [/^expression '(.*)' not supported by synthesis$/, "expressão '$1' não suportada pela síntese"],
+  [/^the array (.*), (\d+) bits, is made of flip-flops because of its start values, not of MLABs, which start at 0: start it at 0, or with no value \(elements of std_logic_vector\)(, or read it into a register on the clock edge)?$/,
+    (_, n, b, clk) => `o array ${n}, ${b} bits, é feito de flip-flops por causa dos seus valores iniciais, e não de MLABs, que começam a 0: comece-o a 0, ou sem valor (elementos std_logic_vector)${clk ? ', ou leia-o para um registo no flanco do relógio' : ''}`],
+  [/^a variable's array \((.*)\), (\d+) bits, is made of flip-flops because of its start values, not of MLABs, which start at 0: start it at 0, or with no value \(elements of std_logic_vector\)(, or read it into a register on the clock edge)?$/,
+    (_, n, b, clk) => `o array de uma variável (${n}), ${b} bits, é feito de flip-flops por causa dos seus valores iniciais, e não de MLABs, que começam a 0: comece-o a 0, ou sem valor (elementos std_logic_vector)${clk ? ', ou leia-o para um registo no flanco do relógio' : ''}`],
   [/^an & of (.*) elements assigned to an array of (.*)$/, 'um & de $1 elementos atribuído a um array de $2'],
   [/^array (.*) used as a whole value$/, 'array $1 usado como um todo, não elemento a elemento'],
   [/^function (.*): the variables of the enclosing process \('(.*)'\) cannot be used in a function by synthesis$/, "função $1: as variáveis do processo que a contém ('$2') não podem ser usadas numa função pela síntese"],

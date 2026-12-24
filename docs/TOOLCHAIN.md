@@ -496,6 +496,12 @@ inversion fields put where they are (Ravenslofty/mistral#24, #9218). The `.rbf` 
 Quartus's (a different
 bitstream of the same design): the examples' check is that each builds, at the board's pins, its clock met.
 
+The Cyclone V's small arrays (#10492, `cyclone5-mlab.js`): an MLAB, 32 words of 20 bits read asynchronously, starts at 0 in Silinx's
+bitstream, whatever the design's start values, since nextpnr-mistral writes its contents so. An array that starts all at 0 (integers
+from 0, a declared `(others => x"00")`) or unknown goes into MLABs. One that starts otherwise and would have fitted them is made of
+flip-flops, with a warning that names it, its bits and its reason, and says how to avoid it: a start at 0, no start value, or, from 512
+bits, a read into a register on the clock edge, which an M10K takes with its start values.
+
 Every example builds on the three boards with no warning, its clock at the boards' 50 MHz met by nextpnr's estimate
 (`test/examples-cyclone5.test.js`; nextpnr-mistral 0.4.0, seed 1; each build 4–16 s on an Apple
 M-series laptop, about 2.9 GB of memory at most, the sx120f's). The ALUTs and flip-flops are Yosys's count; the `.rbf` is
