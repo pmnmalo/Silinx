@@ -1139,7 +1139,9 @@ and 4.1 % on the Atlys, 2.9 % on both. Most of that is the seeds' spread, not th
 There was nothing to fix on Silinx's side, or in the fork, for the size or the speed. `test/examples-nextpnr-s6-pack.test.js`
 (the Nexys3) and `test/examples-nextpnr-s6-pack-atlys.test.js` (the Atlys) build every example with both Maps, on one
 synthesis, and check nextpnr's against Silinx's: no warning, the same slices, LUTs and flip-flops, each example's period
-within 15 % and the board's within 5 % on average (the best of 3 seeds: 4.1 % on the Atlys today).
+within 15 % and the board's within 5 % on average (the best of 3 seeds: 4.1 % on the Atlys today). An example beyond its
+15 % gets six more seeds with each Map, and the mean of nine is within 10 %: pong on the Nexys3 was 20 % longer by the best of
+three and 4.0 % by the mean of nine (#10392; without its delays 14.3 % and 3.2 %, one seed routed otherwise).
 
 ISE's verdict is checked on the ISE machine with the ISE tests (`test/ise/examples.test.js`) and
 `SILINX_S6_MAP=nextpnr`, which gives the Spartan-6's open-flow checks nextpnr's Map, one design and one ISE

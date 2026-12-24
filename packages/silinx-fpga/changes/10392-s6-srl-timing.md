@@ -19,4 +19,5 @@ In detail:
   otherwise: over 24 examples and boards, three placements each, 22 periods are longer, 22 shorter and 28 the same (0.9 % longer on
   average, within chance). micro80-fpga's best of three is longer on its four boards (9.42 ns on the Atlys, 9.90 on the Nexys3, 10.93
   on the Mimas V2, 11.52 on the EDGE Spartan 6; 8.68, 9.49, 10.72 and 11.06 before).
-  Tests: s6-srl-timing, s6-inverted-clocks.
+  Tests: s6-srl-timing, s6-inverted-clocks; examples-nextpnr-s6-pack and s6-nextpnr-parity (an example's best of three seeds beyond
+  the limit is judged on nine seeds).

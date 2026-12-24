@@ -4,7 +4,7 @@
 // its own rules; Silinx routes them with nextpnr, checks the routing and writes the bitstream. Each one routed on every
 // seed, its PERIOD met, the routing check passed, every feature of the design in the bit database, its board's warnings
 // alone (the Mimas V2's pins, #7337); its slices, LUTs and flip-flops those of Silinx's Map, its period (the best of
-// nextpnr's seeds) within PERIOD_NOISE of Silinx's Map's, and the board's examples within PARITY of it on average (the
+// nextpnr's seeds) within PERIOD_NOISE of Silinx's Map's, else the mean of nine seeds within NINE_NOISE of it, and the board's examples within PARITY of it on average (the
 // geometric mean of the ratios: one example's period moves by up to 20 % from seed to seed, both Maps alike, #2798). The
 // figures in
 // packages/silinx-fpga/research/s6/README.md (#3139).
@@ -21,15 +21,31 @@ import { S6_EXAMPLES, targetName, exampleProject, expectedWarnings, isNotMet } f
 // seeds differ); and one example's own, its seeds' spread (micro80 on the Nexys3 13 %)
 export const PARITY = 1.05;
 export const PERIOD_NOISE = 1.15;
+// Beyond it, chance or a slower Map? The best of three seeds cannot say: pong on the Nexys3, nine seeds each, 6.806 to 8.372 ns
+// with Silinx's Map and 7.045 to 8.891 with nextpnr's, the best of three from 9 % better to 20 % worse, the means 4 % apart
+// (#10392: 14 ps on one arc, off the longest path, routed one seed otherwise and took it from 14 % to 20 %). So six more
+// seeds with each Map, and the mean of the nine within this.
+export const NINE_NOISE = 1.10;
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+
+/** An example's period with nextpnr's Map over Silinx's Map's, each { period, seeds }: { ratio, limit, seeds: how many of each it is from }.
+ *  The best of three seeds'; beyond PERIOD_NOISE, the mean of nine's: more(map) gives six more of that Map's. */
+export async function periodRatio(silinx, nextpnr, more) {
+  const ratio = nextpnr.period / silinx.period;
+  if (ratio <= PERIOD_NOISE) return { ratio, limit: PERIOD_NOISE, seeds: 3 };
+  const ours = [...silinx.seeds, ...await more('silinx')], theirs = [...nextpnr.seeds, ...await more('nextpnr')];
+  assert.deepEqual([ours.length, theirs.length], [9, 9], 'nine seeds with each Map');
+  return { ratio: mean(theirs) / mean(ours), limit: NINE_NOISE, seeds: 9 };
+}
 
 /** The board's average of nextpnr's Map's periods over Silinx's Map's: the geometric mean of the examples' ratios. */
 export const meanRatio = ratios => Math.exp(ratios.reduce((s, r) => s + Math.log(r), 0) / ratios.length);
 
 // the application's open flow on a project folder (its synthesis kept with synthUpToDate: the second Map reads the first's netlist)
-async function flow(dir, project, steps, synthUpToDate = false) {
+async function flow(dir, project, steps, synthUpToDate = false, seed = 1) {
   const { createJob } = await import('../server/jobs.js');
   const { runOpenImplementation } = await import('../server/open-flow.js');
-  const job = createJob('example', j => runOpenImplementation(j, { project, projectDir: dir, steps, synthUpToDate }));
+  const job = createJob('example', j => runOpenImplementation(j, { project, projectDir: dir, steps, synthUpToDate, seed }));
   while (job.status === 'running') await new Promise(r => setTimeout(r, 200));
   return job;
 }
@@ -77,8 +93,18 @@ export function packTests(t, examples = S6_EXAMPLES) {
         assert.ok(nextpnr.slices > 0);
         assert.deepEqual({ slices: nextpnr.slices, luts: nextpnr.luts, ffs: nextpnr.ffs }, { slices: silinx.slices, luts: silinx.luts, ffs: silinx.ffs });
         if (example !== 'gates-fpga') {
-          const ratio = nextpnr.period / silinx.period;
-          assert.ok(ratio <= PERIOD_NOISE, `${example}: ${nextpnr.period} ns with nextpnr's Map, ${silinx.period} ns with Silinx's`);
+          const more = async s6Map => {
+            const got = [];
+            for (const seed of [4, 7]) {   // (three seeds from it)
+              const run = await flow(dir, { ...project, impl: { ...project.impl, s6Map } }, ['translate', 'map', 'par'], true, seed);
+              assert.equal(run.status, 'ok', linesOf(run).filter(l => /ERROR|nextpnr, seed/.test(l)).join('\n'));
+              got.push(...figures(linesOf(run)).seeds);
+            }
+            ctx.diagnostic(`${example} ${targetName(t)}: seeds 4 to 9 with the Map ${s6Map}: ${got.join(' / ')}`);
+            return got;
+          };
+          const { ratio, limit, seeds: n } = await periodRatio(silinx, nextpnr, more);
+          assert.ok(ratio <= limit, `${example}: ${((ratio - 1) * 100).toFixed(1)} % longer with nextpnr's Map than with Silinx's, ${n} seeds each (the first three: ${nextpnr.seeds.join(' / ')} ns, ${silinx.seeds.join(' / ')} ns)`);
           ratios.set(example, ratio);
         }
         ctx.diagnostic(`${example} ${targetName(t)}: ${nextpnr.slices} slices (Silinx's Map ${silinx.slices}), ${sites} sites, best period ${nextpnr.period.toFixed(3)} ns (seeds ${nextpnr.seeds.join(' / ')}; Silinx's Map ${silinx.period.toFixed(3)} ns)`);
