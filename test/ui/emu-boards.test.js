@@ -526,7 +526,7 @@ uiTest('#3745 the Cmod S6 drawn as the real board: a DIP module, its parts where
   assert.deepEqual(await silkOf(page), ['LD3(P4)', 'LD2(N4)', 'LD1(P3)', 'LD0(N3)', 'BTN1(P9)', 'BTN0(P8)']);
   // the DIP pins along both long edges (48), the board's name, the FPGA; no maker's name
   const xs = await artTexts(page);
-  for (const t of ['Cmod S6', 'SPARTAN-6', 'XC6SLX4', 'POWER', 'J4', '8MHz', 'QSPI', '1', '24', '25', '48']) assert.ok(t in xs, t);
+  for (const t of ['Cmod S6', 'REV A', 'SPARTAN-6', 'XC6SLX4', 'IC3', 'LD5', 'POWER', 'J4', '1', '24', '25', '48']) assert.ok(t in xs, t);
   assert.ok(xs['24'][0] < xs['1'][0] && xs['1'][1] < xs['48'][1] && xs['25'][0] < xs['48'][0]);
   assert.equal(await page.eval(() => document.querySelectorAll(window.__art + ' .emu-pcb-art circle[r="9"]').length), 48);
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
