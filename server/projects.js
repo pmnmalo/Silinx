@@ -32,7 +32,7 @@ import { UNRECORDED } from '../core/trust.js';
 import * as trustStore from './trust-store.js';
 import * as backupStore from './backup-store.js';
 import { parseDescription, damagedMessage, damagedText, readDescription } from '../core/project-json.js';
-import { currentWorkspace } from './workspace-folder.js';
+import { currentWorkspace, refuseUserWorkspaceInTests } from './workspace-folder.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const EXAMPLES_DIR = path.join(HERE, '..', 'examples');
@@ -67,7 +67,7 @@ export function exampleFiles(given) {
   return { project: parseDescription(fsSync.readFileSync(path.join(dir, PROJECT_FILE), 'utf8')), files };
 }
 
-export function workspaceDir() { return currentWorkspace(); }   // (SILINX_WORKSPACE, else the one chosen, else the default, #8876)
+export function workspaceDir() { refuseUserWorkspaceInTests(); return currentWorkspace(); }   // (SILINX_WORKSPACE, else the one chosen, else the default, #8876)
 
 const projectFile = async dir => path.join(dir, PROJECT_FILE);
 
