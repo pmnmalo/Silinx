@@ -207,7 +207,7 @@ function assocLiteral(n, ev) {
   const kt = n.t.key, m = new Map();
   n.keys.forEach((k, i) => {
     const kv = ev(k), key = keyText(kv, kt);
-    if (key !== null) m.set(key, [kt && kt.kind !== 'class' && kv.str === undefined ? V.resize(kv, kt.w, kt.s) : kv, fit(ev(n.vals[i]), n.t.elem)]);
+    if (key !== null) m.set(key, [keyValue(kv, kt), fit(ev(n.vals[i]), n.t.elem)]);
   });
   if (n.ad) m[DFLT] = fit(ev(n.ad), n.t.elem);
   return m;
@@ -218,6 +218,15 @@ function keyText(v, kt) {
   if (v.x) return null;
   return `n${V.toBig(kt && kt.kind !== 'str' ? V.resize(v, kt.w, kt.s) : v)}`;
 }
+/** The key i (its value) of an element written in part, m[i].n = v or m[i][3:0] = v (L its node), as a write's elem: its text,
+ *  its value at the key's type and the value of an element that m has not; null for an unknown key (#10467). */
+export function assocAt(L, i) {
+  const kt = L.base.t.key, key = keyText(i, kt);
+  return key === null ? null : { key, val: keyValue(i, kt), dflt: L.dflt, toString: () => key };
+}
+/** The associative array m with its element at `at` (assocAt's) made f(its value). */
+export const assocWith = (m, at, f) => keep(new Map(m).set(at.key, [at.val, f(m.has(at.key) ? m.get(at.key)[1] : m[DFLT] ?? at.dflt)]), m);
+const keyValue = (v, kt) => (kt && kt.kind !== 'class' && v.str === undefined ? V.resize(v, kt.w, kt.s) : v);
 function keyOrder([a], [b]) {
   if (a === b) return 0;
   if (a[0] === 'n' && b[0] === 'n') return BigInt(a.slice(1)) < BigInt(b.slice(1)) ? -1 : 1;
@@ -234,7 +243,7 @@ function evalAssoc(n, ctx, m, ev) {
     case 'aset': {
       if (key === null) return m;
       const kv = ev(n.args[1]);
-      return keep(new Map(m).set(key, [kt && kt.kind !== 'class' && kv.str === undefined ? V.resize(kv, kt.w, kt.s) : kv, fit(ev(n.args[2]), et)]), m);
+      return keep(new Map(m).set(key, [keyValue(kv, kt), fit(ev(n.args[2]), et)]), m);
     }
     case 'anum': case 'asize': return V.fromInt(m.size);
     case 'aexists': return V.fromInt(key !== null && m.has(key) ? 1 : 0);

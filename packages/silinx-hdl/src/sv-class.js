@@ -34,7 +34,7 @@ export { processSelf } from './sv-process.js';   // (process::self(), #8665)
 export { bindStream, bindUnstream } from './sv-stream.js';   // (streaming concatenations, #8665)
 // (dynamic arrays, queues, associative arrays, #8782, and a string's methods: loaded with the classes, off the start-up,
 // #9074)
-export { assocForeach, bindQueue, bindQueueExpr, evalSvq, queueElem, queueQuery, queueSlice, queueType } from './sv-queue.js';
+export { assocAt, assocForeach, assocWith, bindQueue, bindQueueExpr, evalSvq, queueElem, queueQuery, queueSlice, queueType } from './sv-queue.js';
 export { bindString } from './sv-string.js';
 export { enumMethod, typeName } from './sv-enum.js';   // (an enumeration's methods, $typename, #8665)
 export { bindScan, bindPlusargs } from './sv-scan.js';   // ($sscanf, #8665; $test$plusargs, $value$plusargs, #9118)

@@ -36,8 +36,9 @@ function resolve(L, ctx, out) {
       resolve(L.base, ctx, base);
       const b = base[0];
       const i = evalE(L.index, ctx);
-      if (i.x) { out.push({ ...b, invalid: true, w: L.t.w }); return; }
-      const wr = { ...b, elem: V.toNum(i) - L.base.t.lo, lo: 0, w: L.t.w, whole: false, ...(L.t.two ? TWO : {}) };
+      const at = L.base.t.kind === 'assoc' ? svClasses(SimError).assocAt(L, i) : i.x ? null : V.toNum(i) - L.base.t.lo;   // (its key, #10467)
+      if (at === null) { out.push({ ...b, invalid: true, w: L.t.w }); return; }
+      const wr = { ...b, elem: at, lo: 0, w: L.t.w, whole: false, ...(L.t.two ? TWO : {}) };
       if (L.chk && (wr.elem < 0 || wr.elem >= L.base.t.len)) throw indexError(V.toNum(i), L.base.t);
       // element of an element (arrays of arrays, records): the outer indices form a path
       if (b.elem != null) wr.path = [...(b.path || []), b.elem];
@@ -113,6 +114,11 @@ export function applyWrite(cur, wr, val, inPlace = false) {
     const str = toStr(cur);
     if (wr.chr < 0 || wr.chr >= str.length) throw new SimError(`index ${wr.chr + 1} out of range for a string of length ${str.length}`);
     return { str: str.slice(0, wr.chr) + String.fromCharCode(Number(val.v & 255n)) + str.slice(wr.chr + 1) };
+  }
+  // (an associative array's element, or a part of one: the array with it, one it has not made from the default, #10467)
+  if (cur instanceof Map && (wr.path || wr.elem != null)) {
+    const [k, ...rest] = wr.path ?? [wr.elem];
+    return svClasses(SimError).assocWith(cur, k, old => (wr.path ? applyWrite(old, { ...wr, path: rest.length ? rest : null }, val) : applyElem(old, wr, val)));
   }
   if (wr.path) {   // nested element: copy the containers along the path (they may be shared)
     const [k, ...rest] = wr.path;
