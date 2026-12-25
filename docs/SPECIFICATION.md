@@ -1725,10 +1725,11 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module; no board has it ye
   reset's address or bytes outside the chip. A handler that raises an exception at its first instruction stops the run, said.
 - **The PIC32MX360F512L's peripherals:** the interrupt controller, the ports with their SET, CLR and INV registers and their
   change notification, the clocks (the PLL, the configuration words' choice, a change of clock by the program, the lock of
-  SYSKEY), the five timers, the two UARTs and the two SPI modules, bit by bit on their pins, the A/D converter, the watchdog
+  SYSKEY), the five timers, the two UARTs and the two SPI modules, bit by bit on their pins, the A/D converter, the parallel
+  master port with its strobes, its waits and its multiplexed addresses on the pins, the watchdog
   and the resets, Idle and Sleep. The memories' and the flash's timing registers are kept, with no effect. **Not emulated**, said
   when the program touches one of their registers (it reads 0 and ignores writes): the I2C modules, the input captures and the
-  output compares, the parallel master port, the DMA, the comparators and their reference, the real-time clock, the flash's
+  output compares, the parallel port as a slave, the DMA, the comparators and their reference, the real-time clock, the flash's
   programming, the CRC; of those emulated, the UARTs' infrared, measure of the bauds, simplex RTS and automatic addresses, and
   the SPI's framed mode.
 - **Said too**, each once: a clock outside the data sheet's limits (the PLL's input, 80 MHz, the converter's 65 ns), an oscillator

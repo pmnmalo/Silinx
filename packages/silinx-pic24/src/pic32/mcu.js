@@ -1,6 +1,7 @@
 // silinx-pic24 - a PIC32MX with a program (#5506): its core on its memories, a .hex in its flash, and its
 // peripherals on their registers (sfr.js): the clocks, the interrupt controller, the ports, the change notification, the
-// timers, the UARTs, the SPI modules, the A/D converter, the watchdog. A register of another reads 0 and ignores writes, said once.
+// timers, the UARTs, the SPI modules, the A/D converter, the parallel master port, the watchdog. A register of another reads 0
+// and ignores writes, said once.
 
 import { RAM_BASE, FLASH_BASE, SFR_BASE, BOOT_BASE, PIC32MX360F512L } from './device.js';
 import { Bus } from './bus.js';
@@ -15,6 +16,7 @@ import { Timers } from './timers.js';
 import { createUarts } from './uart.js';
 import { createSpis } from './spi.js';
 import { Adc } from './adc.js';
+import { ParallelPort } from './pmp.js';
 import { Resets, CAUSES } from './reset.js';
 import { defineSystem } from './system.js';
 
@@ -45,9 +47,10 @@ export class Pic32Mcu {
     this.uarts = createUarts(this);
     this.spis = createSpis(this);
     this.adc = new Adc(this);
+    this.pmp = new ParallelPort(this);
     this.resets = new Resets(this);
     defineSystem(this);
-    this.peripherals = [this.interrupts, this.clock, this.ports, this.notify, this.timers, ...this.uarts, ...this.spis, this.adc, this.resets];
+    this.peripherals = [this.interrupts, this.clock, this.ports, this.notify, this.timers, ...this.uarts, ...this.spis, this.adc, this.pmp, this.resets];
     this.ports.onLevel((name, level) => { const n = INT_PINS.indexOf(name); if (n >= 0 && level !== null) this.interrupts.external(n, level); });
     this.asleep = null;          // in WAIT: 'idle' or 'sleep'
     this.cpu.onWait = (on) => this.power(on ? (this.clock.sleepOnWait ? 'sleep' : 'idle') : null);

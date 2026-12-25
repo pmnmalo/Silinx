@@ -389,6 +389,8 @@ The chip's peripherals, each register with its CLR, SET and INV:
   as a master or a slave in its four modes; a character or a word can be given and taken whole too (`onTransmit`, `receive`,
   `onTransfer`);
 - **the A/D converter**: its triggers, its clock, the scan, the two buffers, the alternate inputs, the external references, the formats;
+- **the parallel master port**: both strobes' modes, 8 and 16 bits, the chip selects, the waits, the address on the data's pins, its
+  steps, each access on the pins cycle by cycle;
 - **the watchdog and the resets** (`pic.reset('EXTR')`), RCON's causes.
 
 What it does not do, or assumes:
@@ -396,9 +398,9 @@ What it does not do, or assumes:
 - an instruction takes 1 cycle and an interrupt's entry 1 more. A product waits 1 or 2 for its result, a division 12, 19, 26
   or 33 by its dividend's size (the data sheet's table 3-1). The flash's wait states, the prefetch cache and the clock that an
   instruction waits for the load just before it are not modelled: the registers that set them (CHECON, the bus matrix's) are kept only;
-- not there, said when the program touches one of their registers: I2C, input capture, output compare, the parallel master port, DMA,
+- not there, said when the program touches one of their registers: I2C, input capture, output compare, DMA,
   the comparators and their reference, the real-time clock, the flash's programming, the CRC. Not there and said when set: the
-  UARTs' infrared, ABAUD, simplex RTS and ADM_EN, the SPI's framed mode;
+  UARTs' infrared, ABAUD, simplex RTS and ADM_EN, the SPI's framed mode, the parallel port's slave modes;
 - an oscillator starts and the PLL locks in their nominal times; the FRC and the LPRC have no error;
 - the request of the change notification comes back while a pin differs from what the program last read of its port, as the manual
   has it read before the flag is cleared; a port's pin that is analog reads 0 (the ports' section; the converter's own text of
@@ -418,7 +420,7 @@ What it does not do, or assumes:
   instructions and what each does, the multiply / divide unit's latencies. (For a division the manual says 12, 20, 28 or 35 clocks:
   the data sheet's, the chip's own, are used.)
 - the manual's sections of the peripherals: oscillators (DS61112H), I/O ports (DS61120D), timers (DS61105F), UART (DS61107G), SPI
-  (DS61106G), A/D converter (DS61104E), resets (DS61118E), watchdog (DS61114E), power saving (DS61130F), memories and prefetch
+  (DS61106G), A/D converter (DS61104E), parallel master port (DS60001128H), resets (DS61118E), watchdog (DS61114E), power saving (DS61130F), memories and prefetch
   (DS61115E, DS61119E), with the data sheet's register map, pins, interrupt numbers and limits. Some are of later chips of the family
   too: where one differs from the data sheet, the data sheet's is used.
 
