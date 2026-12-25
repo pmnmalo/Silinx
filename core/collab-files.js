@@ -11,7 +11,7 @@
 // What the owner never takes: a new file over one of its folder's that is not shared (too large, unreadable), a change of
 // a file an editor does not change as text (a drawing's generated HDL, a drawing edited live), what the gate refuses.
 import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, FILE_MAX } from './collab-doc.js';
-import { liveDrawing, VIEW_RE, drawingIndent } from './drawing-kinds.js';
+import { liveDrawing, VIEW_RE, drawingText } from './drawing-kinds.js';
 import { addToProject, removeFromProject } from './project-entries.js';
 import { drawingModel, putDrawing } from './collab-model.js';
 import { textTag } from './text-tag.js';
@@ -150,7 +150,7 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
   for (const [path, d] of linked) {
     const live = liveDrawing(path) ? drawingModel(doc, path) : null;
     if (live) { putDrawing(doc, path, { ...live.model, generatedFile: to }, { base: live.model }); await store.drawing(path); }
-    else await store.write(path, JSON.stringify({ ...d, generatedFile: to }, null, drawingIndent(path)));
+    else await store.write(path, drawingText(path, { ...d, generatedFile: to }));
   }
   return gated;
 }

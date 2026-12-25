@@ -29,7 +29,7 @@ import { libraryPlan, libraryLines } from './library-migrate.js';
 import { benchFromProject, DEVICE_FIELDS, settingsPart, formatSix } from './device-settings.js';
 import { benchHdlStep } from './bench-hdl-migrate.js';
 import { constraintsMigration } from './top-constraints.js';
-import { drawingIndent } from './drawing-kinds.js';
+import { drawingText } from './drawing-kinds.js';
 
 // the files a System document's migration reads (its document, circuits, stimuli, constraints)
 const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf|pdc)$/i;
@@ -124,7 +124,7 @@ async function reservedStep(io) {
       try { d = JSON.parse(t); } catch { continue; }
       if (!d?.generatedFile?.startsWith(`${from}/`)) continue;
       d.generatedFile = to + d.generatedFile.slice(from.length);
-      await io.writeFile(f, JSON.stringify(d, null, drawingIndent(f)));
+      await io.writeFile(f, drawingText(f, d));
     }
   }
   await io.writeFile(BENCH_PATH, r.text);

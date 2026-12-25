@@ -29,7 +29,7 @@ import { normalizeModel as normalizeAsm } from './asm.js';
 import { normalizePetri } from './petri.js';
 import { normalizeDoc } from './schdoc.js';
 import { normalizeCircuit } from './circuit.js';
-import { drawingKind, liveDrawing, VIEW_FIELDS, viewFields, withoutView, withView } from './drawing-kinds.js';
+import { drawingKind, liveDrawing, VIEW_FIELDS, viewFields, withoutView, withView, drawingText } from './drawing-kinds.js';
 export { drawingKind, liveDrawing };
 
 // the truth table's shape (#3183): its outputs a collection keyed by their names (two participants adding one output
@@ -79,7 +79,7 @@ const schModel = sh => normalizeDoc(ordered(sh, SCH_KEYS));
  *  settings that are lists, not written when empty; view:
  *  its settings that are how a participant sees it, not the drawing (#4239: the wires' style), never in the structure. */
 // (the view settings moved to the light drawing-kinds.js, which the start-up reads without Yjs, #8442)
-export { viewFields, withoutView, withView };
+export { viewFields, withoutView, withView, drawingText };
 const DRAWING_KINDS = Object.freeze({
   fsm: { collections: ['states', 'transitions'], refs: { transitions: { from: 'states', to: 'states' } }, setRefs: { initial: 'states' }, shape: normalizeFsm, model: normalizeFsm, ownIds: true },
   tt: { collections: ['outputs'], refs: {}, setRefs: {}, shape: ttShape, model: ttModel, ownIds: false, rows: 'inputs' },
@@ -166,8 +166,6 @@ function setFields(om, base, next) {
   }
 }
 
-/** A drawing's file text, as its editor saves it (a schematic indented by one space, the others by two). */
-export const drawingText = (path, model) => JSON.stringify(model, null, drawingKind(path) === 'sch' ? 1 : 2);
 /** Whether two models are the same, whatever their keys' order. */
 export const sameModel = (a, b) => canon(a) === canon(b);
 /** Whether two drawing texts hold the same drawing, whatever their keys' order and spacing (false: one is not JSON). */

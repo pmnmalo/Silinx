@@ -13,7 +13,7 @@ import { allOrNothing } from '/core/take-back.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { S, openFile, flushDoc, closeDoc } from './app.js';   // (read inside the functions only: no cycle at load time)
-import { VIEW_RE, drawingIndent } from '/core/drawing-kinds.js';
+import { VIEW_RE, drawingText } from '/core/drawing-kinds.js';
 
 const $ = id => document.getElementById(id);
 
@@ -97,7 +97,7 @@ export async function moveFolder(dir, to, { whole = false } = {}) {
         try { d = JSON.parse(await P.readFile(name, at)); } catch { continue; }
         if (d.generatedFile && d.generatedFile.startsWith(`${dir}/`)) {
           d.generatedFile = remap(d.generatedFile);
-          await P.writeFile(name, at, JSON.stringify(d, null, drawingIndent(at)));
+          await P.writeFile(name, at, drawingText(at, d));
         }
       }
     });
