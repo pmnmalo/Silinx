@@ -21,7 +21,7 @@ const NEXYS2_UCF = 'Digilent Nexys2_500General.ucf / Nexys2_1200General.ucf';
 const NEXYS3_UCF = 'Digilent Nexys3_Master.ucf (rev B board)';
 const ATLYS_UCF = 'Digilent AtlysGeneral.ucf (rev C board)';
 const MIMASV2_UCF = 'Numato Lab MimasV2.ucf (numato/samplecode)';
-const CMODS6_UCF = 'Cmod S6 UCF from ZipCPU/s6soc (derived from Digilent\'s Cmod S6 UCF)';
+const CMODS6_SCH = 'Digilent Cmod S6 schematic 500-282 (rev. A.0, 4 sheets)';
 const S3A_UCF = 'Xilinx UG334 Spartan-3A/3AN Starter Kit UCF listings';
 const S3_UCF = 'Xilinx UG130 Spartan-3 Starter Kit board pin tables';
 const PAPILIO_UCF = 'Gadget Factory BPC3003_2.03+.ucf (Papilio_One.ucf)';
@@ -434,10 +434,10 @@ export const BOARDS = [
     name: 'Digilent Cmod S6',
     vendor: 'Digilent',
     device: { family: 'spartan6', part: 'xc6slx4', package: 'cpg196', speed: '-2' },
-    deviceNotes: 'Device/speed grade taken from the board description; not cross-checked against Digilent\'s reference manual (the digilent.com reference site could not be fetched).',
-    speedVerified: false,
+    deviceNotes: 'The FPGA, XC6SLX4-2CPG196, by Digilent\'s schematic (sheet 3).',
+    speedVerified: true,
     jtagChain: [{ name: 'xc6slx4', role: 'fpga' }],
-    flash: { type: 'spi', part: null, xcf: false, verified: false, note: 'Quad-SPI configuration flash (part number not verified).' },
+    flash: { type: 'spi', part: 'S25FL128S', sizeMbit: 128, xcf: false, verified: true, note: 'Spansion S25FL128SAGNFI00, 128 Mbit quad-SPI configuration flash (IC4; the schematic\'s sheet 3).' },
     programmer: {
       preferred: 'djtgcfg',
       tools: {
@@ -446,12 +446,14 @@ export const BOARDS = [
         openFPGALoader: { cable: 'digilent', position: 0, onboard: false, verified: false, note: 'Not in openFPGALoader\'s board list; untested.' },
       },
     },
-    source: CMODS6_UCF,
-    sourceUrl: 'https://github.com/ZipCPU/s6soc/blob/master/cmod.ucf (derived from Digilent\'s Cmod S6 master UCF; not the official file)',
+    source: CMODS6_SCH,
+    sourceUrl: 'https://digilent.com/reference/_media/reference/programmable-logic/cmod-s6/cmods6_sch.pdf',
+    // (by the schematic: the FPGA's pins on its sheet 3; the clock the USB controller IC3's output, its crystal X1 8 MHz, on sheet 2;
+    // the LEDs to GND and the buttons to 3.3 V, each 10 kohm to GND, on sheet 1: active high, no pull of the FPGA's needed)
     resources: [
-      { name: 'clk', label: '8 MHz oscillator (FPGA_GCLK)', pins: ['N8'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', verified: false, extra: { period: '125 ns' } },
-      { name: 'led', label: 'LEDs LD0..LD3', pins: ['N3', 'P3', 'N4', 'P4'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', verified: false },
-      { name: 'btn', label: 'Push buttons BTN0..BTN1', pins: ['P8', 'P9'], dir: 'in', iostandard: 'LVCMOS33', group: 'Buttons', verified: false },
+      { name: 'clk', label: '8 MHz clock from the USB controller (FPGA-GCLK)', pins: ['N8'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '125 ns' } },
+      { name: 'led', label: 'LEDs LD0..LD3', pins: ['N3', 'P3', 'N4', 'P4'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs' },
+      { name: 'btn', label: 'Push buttons BTN0..BTN1 (pressed = 1, pull-downs on board)', pins: ['P8', 'P9'], dir: 'in', iostandard: 'LVCMOS33', group: 'Buttons' },
     ],
   },
   {

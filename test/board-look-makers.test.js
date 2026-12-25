@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { normalizeCircuit } from '../core/circuit.js';
 import { circuitNets } from '../core/circuit-net.js';
 import { checkCircuit } from '../core/circuit-check.js';
+import { boardConstraintsFile } from '../core/board-constraints.js';
 import { findBoard } from '../server/devices.js';
 
 const { cmodS6Art, cmodS6Places } = await import('../web/js/emulator-cmod-s6.js');
@@ -71,4 +72,17 @@ test('#10827 #10725 a circuit saved before: its wires on BTN1, the clock, F1 and
     assert.deepEqual(normalizeCircuit(m), m, type);
     assert.deepEqual(checkCircuit(m).map((d) => d.message), wires.map((w, i) => `The wire w${i}'s end (${300 + i},300) joins nothing`), type);
   }
+});
+
+test('#10827 the Cmod S6\'s description by Digilent\'s schematic 500-282: its FPGA, clock, LEDs, buttons and flash marked verified, the programmer\'s names not; the UCF of a new project as it was, no pull in it', () => {
+  const b = findBoard('cmod-s6');
+  assert.deepEqual([b.device, b.speedVerified], [{ family: 'spartan6', part: 'xc6slx4', package: 'cpg196', speed: '-2' }, true]);
+  assert.match(b.source, /500-282/);
+  assert.deepEqual(b.resources.map((r) => [r.name, r.pins.join(), r.verified, r.pull]), [['clk', 'N8', true, undefined], ['led', 'N3,P3,N4,P4', true, undefined], ['btn', 'P8,P9', true, undefined]]);
+  assert.deepEqual([b.flash.type, b.flash.part, b.flash.sizeMbit, b.flash.verified], ['spi', 'S25FL128S', 128, true]);
+  assert.deepEqual([b.programmer.tools.djtgcfg.verified, b.programmer.tools.openFPGALoader.verified], [false, false]);
+  const port = (name, dir, width) => ({ name, dir, width, msb: width > 1 ? width - 1 : null, lsb: width > 1 ? 0 : null });
+  const { text } = boardConstraintsFile('top', [port('clk', 'in', 1), port('led', 'out', 4), port('btn', 'in', 2)], b);
+  assert.deepEqual(text.split('\n').filter((l) => l && !l.startsWith('#')), ['NET "clk"    LOC = "N8" ;', 'NET "led<0>" LOC = "N3" ;', 'NET "led<1>" LOC = "P3" ;', 'NET "led<2>" LOC = "N4" ;',
+    'NET "led<3>" LOC = "P4" ;', 'NET "btn<0>" LOC = "P8" ;', 'NET "btn<1>" LOC = "P9" ;', 'NET "clk" TNM_NET = "clk" ;', 'TIMESPEC "TS_clk" = PERIOD "clk" 125 ns HIGH 50% ;']);
 });
