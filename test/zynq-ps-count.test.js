@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { simulateC, Stop } from '../core/c-interp.js';
-import { countingLoop, turnsWhile } from '../core/c-interp-count.js';
+import { countingLoop, countPass, turnsWhile } from '../core/c-interp-count.js';
 import { checkC } from '../core/c-check.js';
 import { prepareZynqPs, setZynqPsSpawner, ZynqPsNode } from '../core/bench-sim-zynq.js';
 import { psOfBoard } from '../core/zynq-ps.js';
@@ -25,7 +25,7 @@ function run(body, { pass = false, room = Infinity, maxSteps = 5e6, globals = ''
   const out = [];
   let checks = 0, passed = 0;
   const clock = { every: EVERY, fn: () => { checks++; } };
-  if (pass) clock.pass = (steps, per, most) => { const n = Math.min(most, room); passed += n; return n; };
+  if (pass) clock.pass = countPass((steps, per, most) => { const n = Math.min(most, room); passed += n; return n; });
   const mmio = { read: (a, n, steps) => { out.push(['read', a, steps]); return a === 0x44 ? 7n : 0n; }, write: (a, n, v, steps) => out.push([v, steps]) };
   const r = simulateC(`#include <stdint.h>\n#define OUT (*(volatile uint32_t *)0x40)\n#define IN (*(volatile uint32_t *)0x44)\n${globals}\nint main(void) { ${body} }`, { program: true, mmio, clock, maxSteps });
   return { same: { out, steps: r.steps, exit: r.exitCode, error: r.error, diagnostics: r.diagnostics, ok: r.ok }, checks, passed };
