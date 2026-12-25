@@ -14,7 +14,7 @@
 // names are someone else's: shown as text only.
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
-import { appText, trustAction } from './console.js';
+import { trustAction } from './console.js';
 // (Merge Contribution's lines: the collaboration's, under Design, #4729)
 import { collabLog } from './collab-log.js';
 import { S } from './app.js';
@@ -35,7 +35,7 @@ const STATES = {
 const stateOf = f => (f.state === 'merged' && !DRAWING_RE.test(f.path) ? 'lines' : f.state);
 const textChoice = v => ['mine', 'theirs', 'both'].includes(v) || (!!v && typeof v === 'object' && typeof v.text === 'string');
 const folderName = files => (files[0]?.webkitRelativePath || '').split('/')[0];
-const err = text => collabLog(`ERROR: Merge Contribution: ${text}`, 'err', { draw: appText });
+const err = text => collabLog(`ERROR: Merge Contribution: ${text}`, 'err');
 const key = s => s.replace(/[^\w-]/g, '_');
 
 // the contribution of the files picked or dropped: a .zip's entries (none inflated), its Silinx project found in them
@@ -178,7 +178,7 @@ async function merge(name, zip, label, resolve) {
   try { r = await api.mergeContribution(name, zip, resolve, label); } catch (e) { err(e.message); return null; }
   // (the merge's line with Undo Merge's button; the project made untrusted: its line with Trust Project's, as when it opens)
   const lines = r.untrusted ? r.lines.slice(0, -1) : r.lines;
-  lines.forEach((l, i) => (l.startsWith('WARNING') ? collabLog(l, 'warn', { draw: appText }) : collabLog(l, 'ok', i === lines.length - 1 && r.taken.length ? { action: { label: 'Undo Merge', run: () => undoMerge() } } : undefined)));
+  lines.forEach((l, i) => (l.startsWith('WARNING') ? collabLog(l, 'warn') : collabLog(l, 'ok', i === lines.length - 1 && r.taken.length ? { action: { label: 'Undo Merge', run: () => undoMerge() } } : undefined)));
   if (r.untrusted) collabLog(r.lines.at(-1), 'info', { action: trustAction(name) });
   if (S.project?.name === name) {
     const changes = [...r.written, ...r.regenerated].map(f => ({ path: f, kind: filesState.diskTree?.includes(f) ? 'changed' : 'added' })).concat([...r.removed, ...(r.renamed || []).map(x => x.from)].map(f => ({ path: f, kind: 'removed' })), (r.renamed || []).map(x => ({ path: x.to, kind: 'added' })));

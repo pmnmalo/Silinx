@@ -97,6 +97,8 @@ export const CONSOLE_PT_PATTERNS = [
     (m, c, p, r, a, b) => `${c ? 'Juntar Contribuição: ' : ''}${p}: ${r}: ${a} → ${b}: o seu endereço já estava ocupado aqui; um programa que o use pelo número tem de o acompanhar.`],
   [/^Merge Contribution: (\S.*): the merge is not a valid drawing: (\w+): no free address left in the map for its (\d+) byte\(s\), and (0x\w+) is taken$/,
     'Juntar Contribuição: $1: a junção não é um desenho válido: $2: não há no mapa nenhum endereço livre para os seus $3 byte(s), e $4 está ocupado'],
+  // (Merge Contribution's other warnings and errors, #10710: their own text after the command's name; one with no Portuguese left whole)
+  [/^Merge Contribution: (.+?)(\.?)$/, (m, x, dot) => (t(x) === x ? m : `Juntar Contribuição: ${t(x)}${dot}`)],
   // (the bench holding the project's device, not deleted, #7923: core/device-settings.js)
   [/^bench\.circ\.json holds the project's device \(its board, device and settings\): not deleted; take the device off the bench first$/, 'bench.circ.json tem o dispositivo do projeto (a sua placa, dispositivo e definições): não apagado; retire primeiro o dispositivo da bancada'],
   // (a module's constraints files deleted with it, #8302: core/top-constraints.js constraintsDeletedMessage)

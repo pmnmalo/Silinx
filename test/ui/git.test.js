@@ -191,7 +191,11 @@ uiTest('#3195 the Design pane\'s project menu: the Git commands (the Silinx inte
   assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid label')].map((l) => l.textContent).join('|')), 'Mensagem:');
   await page.dialogButton('Cancelar');
   await page.menu('Ficheiro', 'Verificações do GitHub (Checks)');
-  await page.waitConsole(/GitHub's checks of 'fresh'…\nERROR: the repository has no remote \(origin\)\nHint: Store Project in a GitHub Repository… with the repository's address sets it\.\nGitHub's checks of 'fresh'…\nERROR: the repository has no remote/);
+  // (#10710: the command's line in Portuguese, the one before redrawn too; the error whole in English, with its hint)
+  await page.waitConsole(/As verificações do GitHub de 'fresh'…\nERROR: the repository has no remote \(origin\)\nHint: Store Project in a GitHub Repository… with the repository's address sets it\.\nAs verificações do GitHub de 'fresh'…\nERROR: the repository has no remote/);
+  // (the repository made before, said in English then: redrawn in Portuguese)
+  assert.match(await page.consoleText(), /^(\[?[\d:]+\]? )?Repositório feito para 'fresh'; \.gitignore escrito\.$/m);
+  assert.doesNotMatch(await page.consoleText(), /^(\[?[\d:]+\]? )?Repository made for /m);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(warnings(page), []);
 });

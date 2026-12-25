@@ -221,8 +221,8 @@ uiTest('#4256 Sign out of GitHub in Portuguese: the dialog of each way translate
     const mark = await page.consoleText();
     await page.dialogButton('Terminar Sessão');
     await page.waitNoDialog();
-    await page.waitConsole(/Signed out of GitHub: this browser no longer keeps the sign-in, whose authorization/);
-    assert.deepEqual(await linesSince(page, mark), [OUT_DEVICE]);
+    await page.waitConsole(/Sessão terminada no GitHub: este navegador já não guarda a sessão, cuja autorização/);   // (#10710)
+    assert.deepEqual(await linesSince(page, mark), ['Sessão terminada no GitHub: este navegador já não guarda a sessão, cuja autorização continua no GitHub até ser revogada em https://github.com/settings/applications.']);
     assert.deepEqual(await kept(page), [null, null, null, null]);
     await tabState(page, 'Iniciar sessão no GitHub…');
   } finally {

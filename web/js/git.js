@@ -10,7 +10,7 @@
 import { api } from './api.js';
 import { h, dialog, toast } from './ui.js';
 import { collabLog } from './collab-log.js';
-import { appText, dropRun } from './console.js';
+import { dropRun } from './console.js';
 import { S } from './app.js';
 import { openProject, reloadProject, renderStartPage } from './project.js';
 import { renderTeachingPage } from './teaching-page.js';
@@ -43,8 +43,8 @@ export const gitOff = () => enabled === false;
 // a failure, in the console: git's line, then its hint (`run`: the command's own run, its errors dropped when it is made
 // again, #9332)
 export function logGitError(e, { run } = {}) {
-  collabLog(`ERROR: ${e.message}`, 'err', { run });
-  if (e.hint) collabLog(`Hint: ${e.hint}`, 'info');
+  collabLog(`ERROR: ${e.message}`, 'err', { run, draw: null });   // (in English with its hint, never one of the two: #10714)
+  if (e.hint) collabLog(`Hint: ${e.hint}`, 'info', { draw: null });
 }
 /** The run of a Git command (`what`) about to be made: its last one's errors and warnings dropped from their tabs (#9342),
  *  another command's kept. Its lines' options, { run }: logGitError's, collabLog's. */
@@ -280,7 +280,7 @@ async function gitPull({ resolve = null } = {}) {
     const p = await api.gitPull(name, resolve ? { resolve } : {});
     collabLog(pullText(p), 'ok');
     for (const l of pullMergeLines(p)) collabLog(l, 'info');
-    for (const l of movedLines(p.moved)) collabLog(l, 'warn', { ...run, draw: appText });   // (in the interface's language)
+    for (const l of movedLines(p.moved)) collabLog(l, 'warn', run);
     for (const w of p.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);
     if (!p.upToDate) await rereadFiles(name, p.files, 'pull');
     return p;
