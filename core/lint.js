@@ -428,8 +428,10 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
   // ===================================================================== multiple drivers
   // an error, as XST's (#309, #10415: core/lint-drivers.js; checked as the other rules, not turned off with the design checks)
   // (a process of a test bench, and one that is no logic, drives nothing here)
+  // (nor does a primitive that a test bench places)
+  const placedBy = (i) => { while (isPrim(i) && i.parent) i = i.parent; return i; };
   if (rules) driverChecks({ add, fileOf, insts, readers, lint, spare, simulation: isSimInst(design.top), clocked: p => pinfo.get(p).clocked,
-    procs: procs.filter(p => !pinfo.get(p).sim && !simModel(p) && p.kind !== 'native' && p.mode !== 'initial' && !(p.kind === 'process' && p.mode === 'loop' && !pinfo.get(p).clocked)) });
+    procs: procs.filter(p => !pinfo.get(p).sim && !isSimInst(placedBy(p.inst)) && !simModel(p) && p.mode !== 'initial' && !(p.kind === 'process' && p.mode === 'loop' && !pinfo.get(p).clocked)) });
 
   if (!lint) return out;
 
