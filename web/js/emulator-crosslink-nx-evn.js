@@ -24,14 +24,14 @@ function header40() {
   return `<rect x="${x0 - 10}" y="${y0 - 10}" width="${x1 - x0 + 20}" height="${y1 - y0 + 20}" rx="2" fill="${C.black}" stroke="#000"/>${pads}`
     + `${text(x0 - 2, y0 - 16, 'JP5', { size: 9, anchor: 'start' })}${text(x1 + 22, (y0 + y1) / 2, 'RASPBERRY PI AND USER I/O', { size: 9, rotate: true })}`;
 }
-// a Pmod (2 x 6, right-angle, its opening at the right edge): pins 1–6 in its outer column top to bottom, 7–12 in its inner
-// one, `dy` its pin 1's row (core/circuit-boards.js NEXUS_PMODS)
+// a Pmod (2 x 6, right-angle, its opening at the right edge): pins 1–6 in its inner column top to bottom, 7–12 in its outer
+// one (#10762), `dy` its pin 1's row (core/circuit-boards.js NEXUS_PMODS)
 function pmod(name, label, dy) {
-  const [xo, y0] = at(56, dy), [xi, y1] = at(55, dy + 5);
-  const pads = [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => { const [x, y] = at(56 - row, dy + i); return pad(x, y, !row && !i); })).join('');
+  const [xi, y0] = at(53, dy), [xo, y1] = at(54, dy + 5);
+  const pads = [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => { const [x, y] = at(53 + row, dy + i); return pad(x, y, !row && !i); })).join('');
   return `<rect x="${xi - 9}" y="${y0 - 10}" width="${W - xi + 9}" height="${y1 - y0 + 20}" rx="2" fill="${C.black}" stroke="#000"/>${pads}`
     + `${text(xi - 16, (y0 + y1) / 2, label, { size: 9, rotate: true })}${text(xi - 8, y0 - 14, name, { size: 8, anchor: 'start' })}`
-    + `${text(xo + 10, y0 + 3, '1', { size: 7, anchor: 'start' })}${text(xi - 10, y0 + 3, '7', { size: 7, anchor: 'end' })}`;
+    + `${text(xi - 10, y0 + 3, '1', { size: 7, anchor: 'end' })}${text(xo + 10, y0 + 3, '7', { size: 7, anchor: 'start' })}`;
 }
 const holes = [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12" fill="${C.gold}"/><circle cx="${x}" cy="${y}" r="7" fill="#050505"/>`).join('');
 // a row of 0.1 inch pads (upright when `down`), a 2-row header
@@ -95,7 +95,7 @@ function middle(board) {
 // its right part: the Pmods, the ADC's and the FMC configuration's headers, the potentiometer, the board's name
 function rightArt() {
   return `
-    ${pmod('J17', 'PMOD0', -8)}${pmod('J18', 'PMOD1', 0)}${pmod('J19', 'PMOD2', 8)}
+    ${pmod('J17', 'PMOD0', -7)}${pmod('J18', 'PMOD1', 2)}${pmod('J19', 'PMOD2', 11)}
     ${pins01(870, 580, 4, true)}${text(870, 566, 'J26', { size: 8 })}${text(892, 610, 'ADC', { size: 7, rotate: true })}
     ${header(930, 580, 7, true)}${text(939, 566, 'J27', { size: 8 })}${text(984, 640, 'FMC CONFIG', { size: 7, rotate: true })}
     <rect x="${W - 62}" y="${H - 68}" width="40" height="40" rx="3" fill="#2b5fd0" stroke="#173a86"/><circle cx="${W - 42}" cy="${H - 48}" r="11" fill="#e9e9e9"/>${text(W - 42, H - 74, 'POT', { size: 7 })}
