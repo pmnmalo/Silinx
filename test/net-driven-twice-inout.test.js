@@ -46,3 +46,14 @@ test('#10844 a bit driven twice through an inout stays an error, said once, on t
   assert.deepEqual(errors(`${TOP}\nIOBUF u (.I(a), .T(en), .O(q[0]), .IO(y[0]));\nIOBUF v (.I(b), .T(e2), .O(q[1]), .IO(y[0]));\nendmodule`), twice(3, 't', 'y', '2 and 3'), 'two IOBUFs');
   assert.deepEqual(errors(VHDL('  y(0) <= b;')), twice(11, 't', 'y', '10 and 11'), 'in VHDL');
 });
+
+test('#10863 a module that always drives a bit, beside one with its Z: refused in either order and two levels down; two with their Z are a bus', () => {
+  const [D0, P1] = ['d u (a, y[0]);', 'pad v (b, e2, q[1], y[0]);'], MID = 'module m(input i, inout [1:0] p);\nd x (i, p[1]);\nendmodule\n';
+  for (const [name, body] of [['d, pad', `${D0}\n${P1}`], ['pad, d', `${P1}\n${D0}`]]) assert.deepEqual(errors(`${PAD}${DRIVES}${TOP}\n${body}\nendmodule`), twice(10, 't', 'y', '9 and 10'), name);
+  assert.deepEqual(errors(`${PAD}${DRIVES}${MID}${TOP}\nm u (a, y[1:0]);\npad v (b, e2, q[1], y[1]);\nendmodule`), twice(13, 't', 'y', '12 and 13'), 'two levels down');
+  assert.deepEqual(errors(`${PAD}${DRIVES}${TOP}\nd u (a, y[0]);\nassign y[0] = e2 ? 1'bz : b;\nendmodule`), twice(10, 't', 'y', '9 and 10'), 'beside a tri-state assignment');
+  const vhdl = VHDL('  y(0) <= \'Z\' when e2 = \'1\' else b;');
+  assert.deepEqual(errors(vhdl), [], 'in VHDL, a bus');
+  assert.deepEqual(errors(vhdl.replace("io <= 'Z' when t = '1' else i;", 'io <= i;')), twice(11, 't', 'y', '10 and 11'), 'in VHDL, one with no Z');
+  assert.deepEqual(errors(`${PAD}${TOP}\npad u (a, en, q[0], y[0]);\npad v (b, e2, q[1], y[0]);\nassign y[0] = 1'bz;\nendmodule`), [], 'a bus');
+});
