@@ -2925,6 +2925,9 @@ including file's messages name the including file.
   named as the Xilinx primitive it instantiates is one of these, and is told so ("module 'bufg' contains itself: instance 'g' is
   this module, not the primitive BUFG (rename the module)"). One in a generate that does not end it is refused once, at
   the limit ("module 'g' contains itself more than 64 levels deep: no generate ends it").
+- **The files a Verilog source includes** (#10643): at most 32 768 ("`include 'a.vh': more than 32768 files included"),
+  16 777 216 characters in all ("`include 'a.vh': the files included exceed 16777216 characters"), 17 levels deep: a file
+  that includes itself is refused once ("`include nested too deeply").
 - **Calls and constants** (#9055, #8665): a call whose function is pure (it reads and writes no signal, delays and
   waits for nothing, and calls no system task, no class's operation and no impure function) and whose arguments are
   constants is worked out once, at elaboration; any other runs each time it is called. A Verilog subprogram's body is

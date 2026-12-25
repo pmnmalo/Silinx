@@ -4,7 +4,7 @@
 // it) and `at` (its offset in the source: tokenText gives its text, for a message; only numbers are
 // kept in the tokens, #189).
 
-import { tokenText } from '../util.js';
+import { MAX_INCLUDES, MAX_INCLUDE_TEXT, includesMessage, includeTextMessage, tokenText } from '../util.js';
 export { tokenText };   // (core/util.js's: the source text of a token on one line, for a message, from its offset, #189)
 
 export const KEYWORDS = new Set(`module endmodule macromodule input output inout wire reg logic integer genvar parameter localparam
@@ -62,7 +62,7 @@ export function tokenize(src, file, errors, opts = {}) {
   const timeUnit = (v, l0, c0) => { const u = (ch(i + 3), unitOf(src.slice(i, i + 3))); if (!u) return false; for (let k = u.length; k > 0; k--) adv(); toks.push({ t: 'time', v, unit: u, line: l0, col: c0 }); return true; };
   // the expansions under way: where each body ends in the expanded text (less `shift`, the length
   // the later expansions added before it), the innermost last; the macros' text, over all the files (halt: a limit reached)
-  const open = [], budget = opts.budget || { text: 0, halt: false };
+  const open = [], budget = opts.budget || { text: 0, includes: 0, included: 0, halt: false };
   let shift = 0;
 
   function adv(n = 1) {
@@ -164,14 +164,16 @@ export function tokenize(src, file, errors, opts = {}) {
         const text = m && opts.include ? opts.include(m[1]) : null;
         if (!m) err('bad `include', l0, c0);
         else if (text == null) err(`\`include file '${m[1]}' not found in the project`, l0, c0);
-        else if ((opts.depth || 0) > 16) err('`include nested too deeply', l0, c0);
+        else if ((opts.depth || 0) > 16) { err('`include nested too deeply', l0, c0); budget.halt = true; break; }
+        else if (++budget.includes > MAX_INCLUDES) { err(includesMessage(m[1]), l0, c0); budget.halt = true; break; }
+        else if ((budget.included += text.length) > MAX_INCLUDE_TEXT) { err(includeTextMessage(m[1]), l0, c0); budget.halt = true; break; }
         else {
           // (its errors and its tokens name it: the project's path of it, or its name as written, #8884)
           const inFile = opts.include.path?.(m[1]) ?? m[1];
           const sub = tokenize(text, inFile, errors, { ...opts, name: m[1], defines, timescale, budget, depth: (opts.depth || 0) + 1 });
           if (sub.timescale) timescale = sub.timescale;
           for (const t of sub.tokens) if (t.t !== 'eof') { t.file ??= inFile; toks.push(t); }
-          if (budget.halt) break;   // (a limit of the expansions: its one error)
+          if (budget.halt) break;   // (a limit's one error)
         }
       } else if (['default_nettype', 'resetall', 'celldefine', 'endcelldefine', 'unconnected_drive', 'nounconnected_drive'].includes(name)) {
         restOfLine();

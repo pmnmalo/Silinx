@@ -60,6 +60,8 @@ const HDL_PT_PATTERNS = [
   [/^'([)\]}])' closes no '(.)'$/, "'$1' não fecha nenhum '$2'"],
   [/^'(.)' expected, to close the '(.)' of line (\d+), not '(.)'$/, "esperava-se '$1', para fechar o '$2' da linha $3, não '$4'"],
   [/^';' expected before the end of the file$/, "esperava-se ';' antes do fim do ficheiro"],
+  [/^`include '(.*)': more than (\d+) files included$/, "`include '$1': mais de $2 ficheiros incluídos"],
+  [/^`include '(.*)': the files included exceed (\d+) characters$/, "`include '$1': os ficheiros incluídos excedem $2 caracteres"],
   [/^expression nested more than (\d+) levels deep \(parentheses, calls, unary operators\)$/, 'expressão com mais de $1 níveis de encaixe (parênteses, chamadas, operadores unários)'],
   [/^statement nested more than (\d+) levels deep \(blocks, if, case, loops, generates\)$/, 'instrução com mais de $1 níveis de encaixe (blocos, if, case, ciclos, generates)'],
   [/^calls nested more than (\d+) levels deep \(a function calling another, that calls another…\)$/, 'chamadas com mais de $1 níveis de encaixe (uma função que chama outra, que chama outra…)'],
