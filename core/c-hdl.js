@@ -444,7 +444,7 @@ export function vhdlNodes(nodes, g, L) {
     switch (n.op) {
       case 'const': L.push(`  ${X} <= "${bin(n.k, n.w)}";`); break;
       case 'reg': L.push(`  ${X} <= ${n.port.name};`); break;
-      case 'in': L.push(n.w === 1 ? `  ${X}(0) <= ${n.port.name};` : `  ${X} <= ${n.s ? 'signed' : 'unsigned'}(${n.port.name});`); break;
+      case 'in': L.push(n.w === 1 && !n.port.vector ? `  ${X}(0) <= ${n.port.name};` : `  ${X} <= ${n.s ? 'signed' : 'unsigned'}(${n.port.name});`); break;
       case 'ext':
         if (n.w <= a.w) L.push(`  ${X} <= ${n.s ? 'signed' : 'unsigned'}(${sig(a)}(${n.w - 1} downto 0));`);
         else L.push(`  ${X} <= ${n.s ? 'signed' : 'unsigned'}(resize(${sig(a)}, ${n.w}));`);

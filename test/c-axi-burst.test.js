@@ -9,7 +9,8 @@ import { cToHdl } from '../core/c-hdl.js';
 import { cosimulate } from '../core/c-cosim.js';
 import { nothingAtOnce, readBuffer } from '../core/c-axi-master.js';
 import { Rtl } from '../core/c-axi-rtl.js';
-import { simulate } from '../core/compile.js';
+import { compile, elaborate, simulate } from '../core/compile.js';
+import { designChecks } from '../core/lint.js';
 
 const LANGS = ['vhdl', 'verilog'];
 const big = (k, v) => (typeof v === 'bigint' ? `${v}` : v);
@@ -317,4 +318,15 @@ test('#2613 the bus\'s reads and writes at once, in the C\'s order: 30 loops dra
     const r = cosimulate(drawn(seed), { file: 'a.cpp', lang, top: 'f', busDelays });
     assert.deepEqual([r.errors, r.pass], [[], true], `seed ${seed}, ${lang}: ${JSON.stringify(r.mismatches, big)}\n${drawn(seed)}`);
   }
+});
+
+test("#10903 the write buffer's strobes in a memory one bit wide: its VHDL gives a std_logic no vector", () => {
+  const src = COPY(64), gen = cToHdl(src, { file: 'a.cpp', lang: 'vhdl', top: 'f' });
+  assert.deepEqual(gen.errors ?? [], []);
+  const strobes = [...gen.hdl.matchAll(/signal (ap_m_\w*_wst\w*_q0) : unsigned\(0 downto 0\);/g)].map((m) => m[1]);
+  assert.ok(strobes.length > 0, 'a memory of strobes one bit wide');
+  for (const s of strobes) assert.match(gen.hdl, new RegExp(`^  \\w+ <= unsigned\\(${s}\\);`, 'm'));
+  for (const s of strobes) assert.doesNotMatch(gen.hdl, new RegExp(`\\(0\\) <= ${s};`));
+  const lib = compile([{ path: 'a.vhd', lang: 'vhdl', text: gen.hdl }]), design = elaborate(lib, 'f');
+  assert.deepEqual(designChecks(lib, design, { sources: [{ path: 'a.vhd', lang: 'vhdl', text: gen.hdl }] }).filter((d) => d.severity === 'error').map((d) => d.message), []);
 });

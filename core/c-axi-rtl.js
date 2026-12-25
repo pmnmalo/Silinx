@@ -29,7 +29,7 @@ export class Rtl {
       read: (at) => {
         const sg = `${m.sg}_q${m.reads.length}`;
         m.reads.push({ sg, at });
-        return this.g.add('in', [], U(w), { port: { key: `mem:${sg}`, name: sg } });
+        return this.g.add('in', [], U(w), { port: { key: `mem:${sg}`, name: sg, vector: true } });   // (its signal a vector, of one bit too)
       },
       write: (on, at, d) => { m.put = { on, at, d }; },
     };
