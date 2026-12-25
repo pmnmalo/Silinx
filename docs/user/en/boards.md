@@ -28,7 +28,7 @@ another processor board is built and loaded as [processor boards](processor-boar
 | MAX 10, Cyclone IV E, Cyclone V (each an experimental family) | Terasic DE10-Lite; DE0-Nano, DE2-115; DE0-CV, DE1-SoC, DE10-Nano | Intel Quartus Prime Lite, which you install yourself (the local server), or, on the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano, the Silinx toolchain (nextpnr-mistral, [the toolchains](toolchains.md)); programmed with openFPGALoader through the on-board USB-Blaster |
 | the other families of Xilinx ISE 14.7 (Spartan-3, Spartan-3A, Virtex-4, Virtex-5, Virtex-6) | the other Digilent, Xilinx and Numato boards, or a device alone; the Papilio One (Spartan-3E, its VQ100 package), the Pano Logic G1 (Spartan-3E, XC3S1600E) and the Cmod S6 (Spartan-6, XC6SLX4) too | none: design and simulation only (Silinx no longer runs ISE's XST) |
 
-The **Pano Logic G1**, a thin client with a Spartan-3E XC3S1600E, is [Quiddle11](https://github.com/Quiddle11)'s board, who ran a blinky on a real
+The **Pano Logic G1**, a thin client with a Spartan-3E XC3S1600E, is [Martijn Vervoort (Quiddle11)](https://github.com/Quiddle11)'s board, who ran a blinky on a real
 one. Silinx has its pins; the Silinx toolchain does not offer its chip yet, and the bench shows the chip alone.
 
 *Design Properties* chooses the board. A project with no device on its bench has no board: it designs and simulates

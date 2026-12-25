@@ -10,7 +10,7 @@ import { EXAMPLES } from './examples-lib.mjs';
 // serial port), N nothing without parts of the user's
 const ORDER = ['gates', 'traffic', 'blinky', 'pong', 'stopwatch', 'clock', 'vga', 'isqrt', 'uart', 'micro80', 'lock', 'selftest'];
 const SEES = {
-  's3e-starter': 'CPPPPPPPPPPP', basys2: 'CCCCCCCCPCCC', nexys2: 'CCCCCCCCCCCC', nexys3: 'CCCCCCCCCCCC',
+  's3e-starter': 'CPPPPPPPPPPP', 'panologic-g1': 'PPPPPPNPPPPP', basys2: 'CCCCCCCCPCCC', nexys2: 'CCCCCCCCCCCC', nexys3: 'CCCCCCCCCCCC',
   atlys: 'CPPPPPNPPPPP', 'mimas-v2': 'CPPPPPCPPPPP', 'edge-spartan6': 'CCCCCCCCCCCC', 'cmod-s6': 'PPPPPPNPPPPP',
   's3a-starter': 'CPPPPPCPPPPP', 's3-starter': 'CCCCCCPCCCCC', 'papilio-one': 'NNNNNNNNPNNN',
   'elbert-v2': 'CPPPPPCPPPPP', basys3: 'CCCCCCCCCCCC', 'nexys-a7': 'CCCCCCCCCCCC', 'arty-a7': 'CPPPPPNPPPPP',

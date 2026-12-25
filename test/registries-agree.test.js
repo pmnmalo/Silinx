@@ -58,8 +58,9 @@ test('#6053 each open back end takes the parts its family\'s profile says, all o
 const LAYOUTS = Object.keys(ART_OF).filter(id => FPGA_DRAWINGS[ART_OF[id]]);
 // the boards drawn as rows of their parts, no drawing of their own yet (#5636: a board as faithful as it can be); the
 // list only shrinks (the GateMate Evaluation Board drawn, #6748; the Arty S7 and the EDGE Spartan 6, #6750; the DE10-Lite, the
-// DE0-CV and the DE0-Nano, #6755; the DE1-SoC, the DE10-Nano and the DE2-115, #6758; the GateMate + VGA, its base board's, #6760: none left)
-const ROWS = [];
+// DE0-CV and the DE0-Nano, #6755; the DE1-SoC, the DE10-Nano and the DE2-115, #6758; the GateMate + VGA, its base board's, #6760; the Pano Logic G1's, its
+// chip alone on the bench, waits for photos of its board, #10099)
+const ROWS = ['panologic-g1'];
 
 test('#6053 every FPGA board has its drawing on the bench, but those drawn as rows (listed); no drawing of no board', () => {
   const ids = BOARDS.map(b => b.id);
