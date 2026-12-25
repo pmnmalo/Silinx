@@ -1,6 +1,6 @@
 # Performance audit (December 2026)
 
-Whether Silinx is fast enough in use, measured on `main` of 2026-12-25 (`15810217f` to `770f359fb`, #10586): Try it of the examples, their
+Whether Silinx is fast enough in use, measured on `main` of 2026-12-25 (`15810217f` to `5c93a352a`, #10586): Try it of the examples, their
 test benches, large projects, the page's start-up and the repository's own tests. Each cause given was found by profiling;
 where none was looked for, it says so. The clear faults have a pull request or an issue; a change of design is a proposal for the
 maintainer.
@@ -19,35 +19,35 @@ Contents:
 
 ## Summary
 
-Nothing measured stops Silinx from being used, and large projects are handled well. The weak side is **Try it's speed**, and the night's fixes
-change it. The page is what the user sees, and it runs a bench at the real board's speed at most. On a quiet computer, with the fixes of #10560 and #10520
-in `main` (`770f359fb`), these are at real time in the page: stopwatch, traffic, clock, uart, lock, selftest, isqrt and vga. The Arduino Uno (0.92 of it) and
-the STM32 (0.83) are near. The MSP430 (0.51) and the Raspberry Pi Pico in MicroPython (0.24) lose most of their time to one clear fault (#10653), and
-with its fix run at 0.92 and 0.47. micro80 is at 0.36; adc-xadc, adc-pmod and the Zynq's benches at 0.11 or less. The PIC24, micro:bit, Nano 33 BLE,
-ESP32, ESP32-C3 and ESP8266 boards and blinky-fpga were not measured in the page on this commit: on `72f6cf610` they were at real time, and in Node they are
-faster since, but pong shows that this does not prove it.
+Nothing measured stops Silinx from being used, and large projects are handled well. The weak side was **Try it's speed**, and the fixes of the same
+day change it. The page is what the user sees, and it runs a bench at the real board's speed at most. In the page of a quiet computer, with the fixes
+below, these are at real time: every FPGA example measured but micro80, the PIC24, micro:bit, Nano 33 BLE, ESP32, ESP32-C3 and ESP8266 boards, and
+two Zynq examples, uart-zynq and regs-zynq. The Arduino Uno and the MSP430 (0.92) and the STM32 (0.83) are near. The Raspberry Pi Pico in MicroPython
+(0.47) and micro80 (0.43) are not, and adc-xadc (0.13) and adc-pmod (0.010) are far from it.
 
-One fix brought a fault, **still open**: in the page pong-fpga fell from about 0.9 to 0.4 with #10520 (#10655), though in Node it got faster.
+**What the audit teaches:** a figure of Node alone does not hold for the page when a generated function is large. #10520 made pong-fpga faster in Node and, in
+Chrome, two times slower (#10655): Chrome refused to optimize its code, and Node did not. A change of the compiled engine has to be measured in the page.
 
-Try it's figures in this table are the quiet computer's, in Node, on `main` at `770f359fb` (#10560 and #10520 in it); the Zynq's on `72f6cf610`.
+Try it's figures in this table are the quiet computer's. In Node they are of `main` at `770f359fb` (#10560 and #10520 in it), the Zynq's of `72f6cf610`; the
+page's are of the commits said in [Try it](#1-try-it).
 
 | What | Measured | Adequate | Cause | Issue |
 |---|---|---|---|---|
-| Try it, PIC24, micro:bit, Nano 33 BLE, ESP32, ESP32-C3, ESP8266 | 20.6, 3.4, 1.8, 1.7, 1.6, 1.2 × real time | yes | | #10560, #10520 (fixed) |
-| Try it, FPGA: gates, blinky, stopwatch, vga | over 20, 2.4, 1.8, 1.26 × | yes | | #10520 (fixed) |
-| Try it, FPGA: pong | 1.58 ×; in the page 0.4 | no | the lit times' counts kept from one run to the next | #10655 |
+| Try it, PIC24, micro:bit, Nano 33 BLE, ESP32, ESP32-C3, ESP8266 | 20.6, 3.4, 1.8, 1.7, 1.6, 1.2 × real time; in the page 1.0 | yes | | #10560, #10520 (fixed) |
+| Try it, FPGA: gates, blinky, stopwatch, vga | over 20, 2.4, 1.8, 1.26 ×; in the page 1.0 (gates not measured there) | yes | | #10520 (fixed) |
+| Try it, FPGA: pong | 1.58 ×; in the page 1.0, 0.4 before its fix | yes | Chrome refused to optimize its code | #10655 (fixed), #10683 |
 | Try it, FPGA: isqrt | 0.91 ×; in the page 1.0 | yes | | #10520 (fixed) |
-| Try it, FPGA: micro80 | 0.41 ×; in the page 0.36 | no | the design's size: all the time in its own compiled code | see [proposals](#7-proposals) |
+| Try it, FPGA: micro80 | 0.41 ×; in the page 0.43 | no | the design's size: all the time in its own compiled code | see [proposals](#7-proposals) |
 | Try it, Arduino Uno, STM32 | 1.04, 0.94 ×; in the page 0.92, 0.83 | nearly | 1000 windows of the bench for each simulated ms | #10395 |
-| Try it, MSP430 | 0.59 ×; in the page 0.51 | in part | at each window every pin asked whether it is pulled, 48 % of the time | #10653 (fix ready), #10395 |
-| Try it, Pico in MicroPython | 0.28 ×; in the page 0.24 | no | the same, 65 % of the time | #10653 (fix ready), #10395 |
-| Try it, adc-pmod (an SPI converter) | 0.006 × | no | 49,000 windows for each ms, and every node of the circuit worked out at each change | #10571 (fix ready), #10395 |
-| Try it, adc-xadc | 0.10 × | no | the FPGA's code, and every node of the circuit worked out at each change | #10571 (fix ready) in part |
-| Try it, a Zynq's PS program | 0.003 to 0.03 × | no | the program's delay and polling loops, run turn by turn | #10589 |
-| Try it, memory over a run | +0.2 to +0.9 MB in 22 to 150 s; blinky-arduino +5.5 MB in 12 s, adc-pmod +51 MB in 0.13 s | in part | every node's inputs and every link's changes kept | #10577 (fix ready) |
+| Try it, MSP430 | 0.59 ×; in the page 0.51, 0.92 with the fix | nearly | at each window every pin asked whether it is pulled, 48 % of the time | #10653 (fixed), #10395 |
+| Try it, Pico in MicroPython | 0.28 ×; in the page 0.24, 0.47 with the fix | no | the same, 65 % of the time | #10653 (fixed), #10395 |
+| Try it, adc-pmod (an SPI converter) | 0.006 ×; in the page 0.010 with the fixes | no | 49,000 windows for each ms, and every node of the circuit worked out at each change | #10571 (fixed), #10395 |
+| Try it, adc-xadc | 0.10 ×; in the page 0.13 with the fixes | no | the FPGA's code, and every node of the circuit worked out at each change | #10571 (fixed) in part |
+| Try it, a Zynq's PS program | 0.003 to 0.03 ×; in the page uart-zynq and regs-zynq 0.03, 1.0 with the fix | in part | the program's delay and polling loops, run turn by turn | #10589 (delays fixed; polling open) |
+| Try it, memory over a run | +0.2 to +0.9 MB in 22 to 150 s; blinky-arduino +5.5 MB in 12 s, adc-pmod +51 MB in 0.13 s | in part | every node's inputs and every link's changes kept | #10577 (fixed) |
 | Test benches | 6 ms to 0.7 s; micro80 11.7 s, vga over 12 s | in part | garbage 35 to 41 % of the time | #10578 |
 | Large source, schematic, circuit | about linear; under 0.4 s but for one | yes | | |
-| Project commands, 1000 files | under 2.1 s | in part | each file opened up to 3 times | #10596 (fix ready) |
+| Project commands, 1000 files | under 2.1 s | in part | each file opened up to 3 times | #10596 (fixed) |
 | The page with a large project | no long task over 135 ms | yes | | |
 | Long waveform | 112 bytes and 0.9 µs for each change | yes | | |
 | Page's start-up | 630 modules (limit 636), 1,188 KiB compressed | yes | | |
@@ -61,6 +61,7 @@ The computer is an Apple silicon Mac with 18 cores. Two sets of figures, each sa
   in the second half. One bench at a time. In Node 22, 4 s of the clock for each figure, the start and its first 40 % left out. The clock was compared
   with the CPU time run by run: never more than 1.6 % behind, but for one run of pong-fpga, repeated (gpio-zynq's CPU time was too coarse to compare).
   Rounds of one bench differ by up to 17 % (blinky-esp32c3), most by under 5 %. In the page, 8 s of its own "emulation at …× real time", read each second;
+  the later set there, B, is the median of the last 6 of the 8 readings;
 - **loaded**: other sessions at work, the load average between 45 and 70. CPU time of the process, one or two runs: about half the quiet
   speed, and a difference under about 10 % means nothing. The order between the rows holds.
 
@@ -115,9 +116,10 @@ in blinky-esp32 and 6 % in blinky-microbit, about 40 % in the Nano 33 BLE's and 
 46 to 74 %: there the Worker is probably woken late, so these boards should lose the most on a busy computer.
 
 **The Zynq.** Its program's delay is a loop of 20 million turns, run one by one by the C interpreter; the bench itself gives it only
-about 10 commands for each ms. gpio-zynq, the slowest, copies a switch to an LED in a loop with no pause. The compiled engine
-(`psEngine: 'arm'`) is faster but not enough: uart-zynq 0.057 (interpreted 0.019), regs-zynq 0.051 (0.019), crc-zynq 0.095 (0.042),
-gpio-zynq 0.016 (0.001). The profiles are in #10589.
+about 10 commands for each ms. Those turns are now passed many at a time (#10589's first part): in the page uart-zynq and regs-zynq
+went from 0.03 to 1.0, the same run by its hash. gpio-zynq, the slowest, copies a switch to an LED in a loop with no pause. The compiled engine
+(`psEngine: 'arm'`), where a delay is still run turn by turn, was faster than the interpreter but not enough: uart-zynq 0.057
+(interpreted 0.019), regs-zynq 0.051 (0.019), crc-zynq 0.095 (0.042), gpio-zynq 0.016 (0.001). The profiles are in #10589.
 
 **Where Try it ends up. Quiet**, in Node, × real time, the versions in turn. Each column is a commit: **before**, `1e25aa9ad`; **#10560**, `main` at `72f6cf610`;
 **#10520**, `main` at `770f359fb`, #10560 in it too; **#10571**, its fix on `main` at `91bce4417`; **#10653**, its fix over that. The first two are medians of three rounds,
@@ -125,24 +127,26 @@ the others means of two for the processor boards and medians of three for the FP
 
 | Bench | Before | #10560 | #10520 | **In the page**, #10520 | #10571 | #10653 | The processor's own share then | With #10395, at most about |
 |---|---|---|---|---|---|---|---|---|
-| PIC24 | 16.8 | 16.6 | 20.6 | not measured | 19.5 | 20.5 | 58 % | 35 |
-| micro:bit | 1.35 | 2.1 | 3.4 | not measured | 3.3 | 3.4 | 9 % | far past real time |
-| Nano 33 BLE | 1.00 | 1.4 | 1.80 | not measured | 1.86 | 1.87 | 52 % | 3.6 |
-| ESP32 | 0.80 | 1.28 | 1.72 | not measured | 1.68 | 1.72 | 20 % | 8 |
-| ESP32-C3 | 0.99 | 1.29 | 1.57 | not measured | 1.68 | 1.67 | 45 % | 3.7 |
-| ESP8266 (D1 mini) | 0.94 | 1.04 | 1.20 | not measured | 1.31 | 1.32 | 62 % | 2.1 |
+| PIC24 | 16.8 | 16.6 | 20.6 | 1.0 ² | 19.5 | 20.5 | 58 % | 35 |
+| micro:bit | 1.35 | 2.1 | 3.4 | 1.0 ² | 3.3 | 3.4 | 9 % | far past real time |
+| Nano 33 BLE | 1.00 | 1.4 | 1.80 | 1.0 ² | 1.86 | 1.87 | 52 % | 3.6 |
+| ESP32 | 0.80 | 1.28 | 1.72 | 1.0 ² | 1.68 | 1.72 | 20 % | 8 |
+| ESP32-C3 | 0.99 | 1.29 | 1.57 | 1.0 ² | 1.68 | 1.67 | 45 % | 3.7 |
+| ESP8266 (D1 mini) | 0.94 | 1.04 | 1.20 | 0.99 to 1.0 ² | 1.31 | 1.32 | 62 % | 2.1 |
 | Arduino Uno | 0.55 | 0.84 | 1.04 | 0.92 | 1.05 | 1.04 | 23 % | 4 |
 | STM32 (Nucleo-F401RE) | 0.56 | 0.72 | 0.94 | 0.83 | 0.94 | 0.94 | 40 % | 2.4 |
 | MSP430 (FR2433) | 0.44 | 0.52 | 0.59 | 0.51; 0.92 with #10653 | 0.60 | 1.08 | 26 % | 4 |
 | Raspberry Pi Pico, MicroPython | 0.127 | 0.25 | 0.28 | 0.24; 0.47 with #10653 | 0.28 | 0.57 | 17 % | 3 |
-| blinky-fpga | | 2.2 | 2.4 | not measured | 2.4 | | | |
+| blinky-fpga | | 2.2 | 2.4 | 1.0 ² | 2.4 | | | |
 | stopwatch-fpga | | 1.53 | 1.76 | 1.0 | 1.78 | | | |
-| pong-fpga | | 1.16 | 1.58 | **0.39** (#10655) | 1.59 | | | |
+| pong-fpga | | 1.16 | 1.58 | 0.39; 1.0 ² | 1.59 | | | |
 | isqrt-fpga | | 0.69 | 0.91 | 1.0 | 0.91 | | 100 % | |
 | vga-fpga | | 0.48 | 1.26 | 1.0 | 1.25 | | 100 % | |
-| micro80-fpga | | 0.15 | 0.41 | 0.36 | 0.41 | | 100 % | |
+| micro80-fpga | | 0.15 | 0.41 | 0.36; 0.43 ² | 0.41 | | 100 % | |
 | adc-xadc | 0.095 | 0.098 | 0.099 | 0.11 (`72f6cf610`); 0.13 with #10571 and #10653 | 0.121 | | 67 % (its FPGA) | 0.18 |
 | adc-pmod | 0.006 | 0.006 | 0.006 | 0.0054 (`72f6cf610`); 0.010 with #10571 and #10653 | 0.011 | | 3 % (its FPGA) | 0.4 |
+
+² On `71ca22f8f`, with #10655's and #10683's corrections: the table of the page, below.
 
 The last column is an estimate, not a measurement: the speed if only the processor's (or the FPGA's) own run were left, by the call stacks of one profile
 of 4 s with all the fixes, and everything the windows cost were gone. It is the most #10395 could add without a faster processor engine; the real gain
@@ -156,29 +160,37 @@ will be less.
   pin at each window, whether it is pulled (#10653); in the Uno 17 %, in the STM32 6 %. The fix makes the answer cheap and gives the same run, by its hash. It is
   still asked at every window: about half of the Pico's time after it.
 
-**In the page, quiet**, the bench held at real time, on `770f359fb` but where said:
+**In the page, quiet**, the bench held at real time. Two sets: **A**, `770f359fb`, 05:00 to 05:56 UTC; **B**, the commit `71ca22f8f`, #10683's correction on `main` at
+`5c93a352a`, before it was in `main`, 09:20 to 09:55 UTC, the load average 1.5 to 4.2 in the audit's own runs, two rounds of each.
 
-| Bench | × real time |
-|---|---|
-| stopwatch, traffic, clock, uart, lock, selftest; isqrt, vga | 1.0 |
-| PIC24, micro:bit, Nano 33 BLE, ESP32, ESP32-C3, ESP8266, blinky-fpga | not measured in the page on this commit; 1.0 on `72f6cf610` |
-| Arduino Uno | 0.92 (0.77 on `72f6cf610`) |
-| STM32 | 0.83 (0.69) |
-| MSP430 | 0.51 (0.45); 0.92 with #10653 |
-| Raspberry Pi Pico | 0.24 (0.22); 0.47 with #10653 |
-| pong | **0.39** (0.75 to 1.0): #10655 |
-| micro80 | 0.36 (0.15) |
-| adc-xadc, adc-pmod | 0.11, 0.0054 (`72f6cf610`); 0.13, 0.010 with #10571 |
+| Bench | × real time | Set |
+|---|---|---|
+| stopwatch, traffic, clock, uart, lock, selftest; isqrt, vga | 1.0 | A; stopwatch, clock, lock and vga in B too |
+| PIC24, micro:bit, Nano 33 BLE, ESP32, ESP32-C3, blinky-fpga | 1.0 | B |
+| ESP8266 (D1 mini) | 0.99 to 1.0 | B |
+| uart-zynq, regs-zynq | 0.027 to 0.028, 0.027 to 0.029; **1.0, 1.0** with #10589's first part | B |
+| Arduino Uno | 0.92 (0.77 on `72f6cf610`) | A |
+| STM32 | 0.83 (0.69) | A |
+| MSP430 | 0.51 (0.45); 0.92 with #10653 | A |
+| Raspberry Pi Pico | 0.24 (0.22); 0.47 with #10653 | A |
+| pong | 0.39 (0.75 to 1.0 on `72f6cf610`); **1.0** | A; B |
+| micro80 | 0.36 (0.15); 0.28 with #10655's first correction; **0.43** with #10683's | A; B |
+| adc-xadc, adc-pmod | 0.11, 0.0054 (`72f6cf610`); 0.13, 0.010 with #10571 and #10653 | A |
 
-Each bench starts in 0.9 to 2.2 s, and the page kept 60 frames a second in every one. The processor boards run 5 to 20 % slower in the page than in Node.
+Each bench starts in 0.9 to 2.2 s, and the page kept 60 frames a second in every one the audit ran. The Uno, the STM32, the MSP430 and the Pico run 10 to 20 %
+slower in the page than in Node.
 
-**pong-fpga in the page** (#10655, open). #10520 keeps the count of the cycles each LED and digit is lit from one run to the next. Closed at the end of each run again,
-pong is back at 1.0 and the others lose 5 to 10 %. Why Chrome runs that loop slower, and in this design only, is not known. A change of the compiled engine has
-to be measured in the page too.
+With Chrome's processor throttling at 4 times, pong is at 0.83 and micro80 at 0.29. The throttling does not slow the engine 4 times, so these figures stand
+for no given laptop.
+
+**pong-fpga in the page** (#10655, #10683). Since #10520 the compiled engine keeps all of a design's values in the registers of one function, 273 for pong. Chrome
+refuses to optimize a function whose stack frame is too large, and for good; it met that limit when it replaced the function while it ran, as the
+frame then holds the interpreter's registers too. Node's V8 does not refuse. The first correction held 160 values at most, which cost micro80 a quarter of its
+speed; #10683's runs a design of many values in calls of 400 clock cycles, too short to be replaced midway, with all its values in registers.
 
 **Memory.** The heap after a collection: clock-pic24 62.2 to 62.8 MB in 150 s simulated; spi-avr 67.8 to 68.7 in 22 s; uart-avr 68.8 to 69.0
 in 30 s; blinky-fpga 67.8 to 68.0 in 40 s; blinky-arduino 67.7 to 73.2 in 12 s; adc-pmod 99 to 150 in 0.13 s. The last two grow because
-every node keeps the inputs it was given, to save a state that Try it never saves, and every link its changes (#10577). With its fix, adc-pmod
+every node keeps the inputs it was given, to save a state that Try it never saves, and every link its changes (#10577, fixed). With its fix, adc-pmod
 stays at 74 to 78.
 
 ## 2. The test benches
@@ -245,7 +257,7 @@ From `test/timings.json`: 3071 files, 98,497 s in all. None is over the 15 minut
 | schbeautify-sheet-micro80-columns | 702 |
 | synth-goal | 700 |
 
-One test depends on the computer's speed: "#8523 the host: a run with a budget of 1 ms" failed 3 times in 25 on an unchanged `main` (#10576).
+One test depends on the computer's speed: "#8523 the host: a run with a budget of 1 ms" failed 3 times in 25 on an unchanged `main` (#10576, fixed).
 
 ## 6. Not measured
 
@@ -255,12 +267,16 @@ One test depends on the computer's speed: "#8523 the host: a run with a budget o
 
 ## 7. Proposals
 
-For the maintainer to decide, in order of what they give:
+For the maintainer to decide:
 
-1. **Longer windows while the bench is quiet** (#10395): each node says until when it will change nothing. Every processor board
-   could reach real time with it; the table above gives the most it could add to each family. It changes the scheduler all the benches share.
-2. **A Zynq's delay loops passed to their end** (#10589), as an ESP32-C3's are, or `usleep` in the examples in their place.
-3. **The simulator's statements without generators** (#10578): 8 to 19 % on three of the four benches measured, for a second way of running them.
-4. **A faster engine for large FPGA designs** (micro80): there the time is the design's own compiled code, so nothing in the bench helps.
+1. **The simulator's statements without generators** (#10578): 8 to 19 % on three of the four benches measured, for a second way of running them.
+2. **A faster engine for large FPGA designs** (micro80): there the time is the design's own compiled code, so nothing in the bench helps.
    What it would take: only the processes whose inputs changed evaluated at each clock edge, or the model compiled to WebAssembly. micro80 needs
-   2.5 times. Neither was tried.
+   2.3 times in the page. Neither was tried.
+
+Already decided, and open work:
+
+- **Longer windows while the bench is quiet** (#10395): each node says until when it will change nothing. Every processor board could reach real time
+  with it; the table of [Try it](#1-try-it) gives the most it could add to each family. It changes the scheduler all the benches share.
+- **The rest of a Zynq's loops** (#10589, its plan in the issue): the delays in the compiled engine, and the loops that poll a register or a switch, as
+  gpio-zynq's.
