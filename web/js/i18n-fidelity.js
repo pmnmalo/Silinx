@@ -426,6 +426,17 @@ const WARNINGS = {
   "EEADR 0x{} is past the {}'s {} bytes of EEPROM: it reads as 0 and is not written": 'EEADR 0x{1} está para lá dos {3} bytes de EEPROM do {2}: lê-se 0 e não é escrita',
   "the configuration word's oscillator is {}, which needs {}: the PICDEM 4 has none as it comes, and the real one would not run": 'o oscilador da palavra de configuração é {1}, que precisa de {2}: a PICDEM 4 não o traz de origem, e a real não correria',
   "the configuration word's oscillator is RC, which needs the jumper J14 on: the real PICDEM 4 would not run": 'o oscilador da palavra de configuração é RC, que precisa do jumper J14 posto: a PICDEM 4 real não correria',
+  // the PIC18F452
+  "PC 0x{}: the instruction's second word, 0x{}, does not start with 1111": 'PC 0x{1}: a segunda palavra da instrução, 0x{2}, não começa por 1111',
+  'PC 0x{}: the 31-level stack is full: the device is reset (STVREN)': 'PC 0x{1}: a pilha de 31 níveis está cheia: o dispositivo faz reset (STVREN)',
+  'PC 0x{}: the 31-level stack is full: the return address is lost': 'PC 0x{1}: a pilha de 31 níveis está cheia: o endereço de retorno perde-se',
+  'PC 0x{}: a return with nothing on the stack: the device is reset (STVREN)': 'PC 0x{1}: um retorno com a pilha vazia: o dispositivo faz reset (STVREN)',
+  'PC 0x{}: a return with nothing on the stack: to address 0': 'PC 0x{1}: um retorno com a pilha vazia: para o endereço 0',
+  "PC 0x{}: the program runs past the {}'s program memory": 'PC 0x{1}: o programa passa para lá do fim da memória de programa do {2}',
+  'PC 0x{}: MOVFF cannot write PCL, TOSU, TOSH or TOSL: nothing is written': 'PC 0x{1}: MOVFF não pode escrever PCL, TOSU, TOSH nem TOSL: nada é escrito',
+  'PC 0x{}: MOVFF writes an interrupt control register with the interrupts enabled: the device may misbehave (DS39564C section 8.0)': 'PC 0x{1}: MOVFF escreve um registo de controlo das interrupções com as interrupções ligadas: o dispositivo pode comportar-se mal (DS39564C secção 8.0)',
+  "{} byte(s) outside the {}'s memories ignored": '{1} byte(s) fora das memórias do {2} ignorado(s)',
+  'no configuration bytes (0x300000) in the .hex: the unprogrammed ones are used (the RC oscillator, the watchdog on, RB5 kept for low-voltage programming)': 'nenhum byte de configuração (0x300000) no .hex: são usados os não programados (o oscilador RC, o watchdog ligado, RB5 reservado para a programação de baixa tensão)',
   // packages/silinx-msp430/src
   'reset: {}': 'reset: {1}',
   '{} has no bit clock (its clock {} stopped): its START waits': '{1} não tem relógio de bit (o seu relógio {2} parado): o seu START espera',
