@@ -143,7 +143,7 @@ core/          lint, quick fixes, rename;
 packages/silinx-hdl/   the HDL front end: VHDL and Verilog parsers, elaborator, simulator, flat Verilog (core/'s
                old paths re-export it, #1710)
 packages/silinx-fpga/  the Silinx toolchain: Yosys, nextpnr's pack, place and route, timing, bitstream (docs/TOOLCHAIN.md)
-packages/silinx-pic24/ the PIC24's and the PIC16's emulator, and a PIC16 C compiler (MIT, on npm)
+packages/silinx-pic24/ the PIC24's and the PIC16's emulator, the PIC18's core, and a PIC16 C compiler (MIT, on npm)
 packages/silinx-cortexm/ the Cortex-M emulator, the STM32 boards' (MIT, not on npm yet, #6647)
 packages/silinx-cortexa/ the Cortex-A9 emulator (MIT; for a Zynq's PS programs, not used yet, #4690)
 packages/silinx-msp430/ the MSP430's emulator (MIT; the TI LaunchPads', #6648)

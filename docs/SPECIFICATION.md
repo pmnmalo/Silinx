@@ -1527,6 +1527,22 @@ PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`), and t
   the programs, the script that makes the traces and the comparison are ready (`test/fixtures/pic16-mplab/`), no trace
   has been made yet.
 
+**The PIC18** (#5506), the PIC18F452 its first chip, has its core alone so far (`silinx-pic24/pic18`, MIT): no peripherals, and
+no device of the bench yet.
+
+- **The core**: the 75 instructions of the plain 16-bit set with their cycles (a skip over a two-word instruction takes 3),
+  the hardware multiplier, the 1536 bytes of data memory by bank or by the access bank, the three FSRs' five ways in, the
+  31-level stack and the fast register stack, the table reads (the program memory, the ID locations, the configuration, the
+  device ID) and the table writes' holding registers, the interrupts' two priorities or the one of the mid-range's, Sleep,
+  the resets by their causes, the configuration registers, a `.hex` read. The extended instruction set is not the
+  PIC18F452's: its opcodes are none.
+- **What it warns of**, each once, and goes on as the device would: the stack full or empty (a reset with STVREN, else an
+  address lost or a return to 0), erased memory run or an address past the memory, an opcode the family has not (a NOP),
+  a two-word instruction with no second word, `MOVFF` to PCL or to the top of the stack, which the instruction may not
+  write (nothing is written), or to an interrupt control register while the interrupts are enabled, which the data sheet
+  says not to do. A `.hex` with no configuration bytes takes the unprogrammed ones, said.
+- **Its reference** is the PIC18FXX2's data sheet (DS39564C), and it is checked against that only.
+
 ### The general model's risks
 
 - **Licences:** Microchip's XC16 and MPLAB X are proprietary, installed by the user and never shipped; Silinx's
