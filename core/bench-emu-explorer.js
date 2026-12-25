@@ -1,5 +1,5 @@
-// Silinx - the System Emulator's Explorer 16/32 (#5484, core/bench-emu.js): a PIC24 node's board, its parts as on the
-// bench (silinx-pic24's EXPLORER_1632): its LEDs D3 to D10 (RA0 to RA7, lit by a 1), its buttons S3 to S6 (a press pulls
+// Silinx - the System Emulator's Explorer 16/32 (#5484, core/bench-emu.js): its node's board, whatever its module (#5506), its
+// parts as on the bench (core/explorer-boards.js, the pins here the PIC24's): its LEDs D3 to D10 (RA0 to RA7, lit by a 1), its buttons S3 to S6 (a press pulls
 // RD6, RD13, RA7, RD7 to 0, through the node's pins: the node contract's inputs), its potentiometer R6 (AN5) and its
 // temperature sensor (AN4) set on the board's model, and its 16x2 LCD's rows as they are at the window's end.
 //
@@ -7,21 +7,21 @@
 //   explorerState(sim, b, lit)  setExplorerInput(sim, b, 'S3', 1)
 //
 // Isomorphic ES module, no DOM.
-import { EXPLORER_1632 } from '../packages/silinx-pic24/src/index.js';
-import { explorerOf } from './bench-sim-pic24.js';
+import { explorerOf, explorerOfBoard } from './explorer-boards.js';
 import { headerInputs } from './bench-emu-pins.js';
 
 /** The potentiometer's and the temperature sensor's ranges: R6 a share of its travel, the TC1047A in °C. */
 export const EXPLORER_ANALOG = { R6: { kind: 'pot', min: 0, max: 1, rest: 0.5 }, TC1047A: { kind: 'temp', min: -40, max: 125, rest: 25 } };
 
-/** The Explorer 16/32 of a PIC24 node to emulate: its buttons whose pins no link drives, its analog parts; its outputs
+/** The Explorer 16/32 of a node to emulate: its buttons whose pins no link drives, its analog parts; its outputs
  *  its LEDs' pins (watched). */
 export function explorerBoard(n, b, driven, used = driven) {
-  const inputs = Object.entries(EXPLORER_1632.buttons).filter(([, pin]) => !driven.has(`${n.id}.${pin}`)).map(([name, pin]) => ({ pin: name, kind: 'button', nodePin: pin }))
+  const { buttons, leds } = explorerOfBoard(b.id).parts;
+  const inputs = Object.entries(buttons).filter(([, pin]) => !driven.has(`${n.id}.${pin}`)).map(([name, pin]) => ({ pin: name, kind: 'button', nodePin: pin }))
     .concat(Object.entries(EXPLORER_ANALOG).map(([name, a]) => ({ pin: name, kind: a.kind, min: a.min, max: a.max })))
     // (its port pins no wire uses, its buttons' not: inputs from its PICtail Plus headers, #5885)
-    .concat(headerInputs(n, b, used, Object.values(EXPLORER_1632.buttons)));
-  return { id: n.id, kind: 'mcu', arch: 'pic24', board: b, leds: { ...EXPLORER_1632.leds }, inputs, outputs: [...new Set(Object.values(EXPLORER_1632.leds))],
+    .concat(headerInputs(n, b, used, Object.values(buttons)));
+  return { id: n.id, kind: 'mcu', arch: b.arch, board: b, leds: { ...leds }, inputs, outputs: [...new Set(Object.values(leds))],
     held: {}, analog: Object.fromEntries(Object.entries(EXPLORER_ANALOG).map(([k, a]) => [k, a.rest])) };
 }
 

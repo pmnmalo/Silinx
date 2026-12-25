@@ -13,10 +13,10 @@ import { partTip, tipped } from './circuit-draw-tips.js';
 // (their values at rest: R6 half way, 25 °C; core/bench-emu-explorer.js EXPLORER_ANALOG's)
 const REST = { R6: 0.5, TC1047A: 25 };
 
-/** The Explorer 16/32's parts drawn into `art` (its drawing's group), `live` what it shows on the bench's run, or null. */
-export function drawExplorerParts(art, live = null) {
+/** The parts of the Explorer 16/32 `id` drawn into `art` (its drawing's group), `live` what it shows on the bench's run, or null. */
+export function drawExplorerParts(art, id, live = null) {
   for (const q of EXPLORER_PLACES) {
-    const { x, y, w, h } = q, tip = partTip('explorer-1632', q.part);
+    const { x, y, w, h } = q, tip = partTip(id, q.part);
     if (q.kind === 'led') {
       const v = live?.leds?.[q.part] ?? 0;
       art.append(tipped(sv('rect', { x: x - w / 2, y, width: w, height: h, rx: 1, 'data-part': q.part,

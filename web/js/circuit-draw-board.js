@@ -20,6 +20,7 @@ import { drawMcuChip } from './circuit-draw-mcu-chip.js';
 import { hasMcuChip } from '/core/board-chip-mcu.js';
 import { BOARD_ART, VGA_OVER } from '/core/circuit-boards.js';
 import { mcuBoard, nodeMcuBoard, mcuType } from '/core/bench-doc.js';
+import { explorerOfBoard } from '/core/explorer-boards.js';
 import { BOARDS } from '/core/boards.js';
 import { svgEl } from './emulator-pcb.js';
 import { arduinoArt } from './emulator-arduino.js';
@@ -199,11 +200,11 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
     if (sig) art.append(...headerSignals(d, (loc) => sig[loc] ?? null, boardObstacles(d)));
     // (Show inside, #8225: its chip, its I/O's connection points, the constraints' wires)
     if (inside && hasBoardChip(d)) drawBoardChip(art, d, places, sig, device);
-  } else if (d.board === 'explorer-1632') {
+  } else if (explorerOfBoard(d.board)) {
     // (the Explorer 16/32's: the System Emulator's drawing, #5484; its LEDs, buttons, LCD, R6 and TC1047A where they are,
     // live on the bench's run, #8362)
-    art.append(svgEl(a.w, a.h, explorerArt()));
-    drawExplorerParts(art, live);
+    art.append(svgEl(a.w, a.h, explorerArt(explorerOfBoard(d.board).mark)));
+    drawExplorerParts(art, d.board, live);
     if (inside && hasMcuChip(d)) drawMcuChip(art, d);
   } else if (MCU_ART[id]?.picdemArt) {
     // (the PICDEM 2 Plus's and the PICDEM 4's, their parts live on the bench's run, #5506, #10068)

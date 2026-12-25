@@ -149,7 +149,7 @@ function withFakeDom(fn) {
 
 test('#8362 the Explorer 16/32 drawn on the bench: at rest, and as it shows on the bench\'s run', async () => {
   const { drawExplorerParts } = await import('../web/js/circuit-draw-explorer.js');
-  const draw = (live) => withFakeDom(() => { const g = new FakeEl('g'); drawExplorerParts(g, live); return g.all; });
+  const draw = (live) => withFakeDom(() => { const g = new FakeEl('g'); drawExplorerParts(g, 'explorer-1632', live); return g.all; });
   const of = (els, f) => els.filter(f);
   // (at rest: its LEDs dark, its buttons up and not inputs, R6 half way, no row on its LCD, no − and +)
   const rest = draw(null);
