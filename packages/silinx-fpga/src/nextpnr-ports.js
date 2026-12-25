@@ -10,6 +10,19 @@ export function portBits(netlistText, top) {
     : [{ name, bit: `${name}[${p.offset || 0}]` }])).map(b => (typeof b === 'string' ? { name: b } : b));
 }
 
+// the pad's pin of the pad cells that nextpnr builds on a free pin when no port is on it (ECP5's and MachXO2's; the iCE40's)
+const PADS = { TRELLIS_IO: 'B', SB_IO: 'PACKAGE_PIN', SB_GB_IO: 'PACKAGE_PIN', SB_IO_OD: 'PACKAGEPIN' };
+/** (#10835) The error of the netlist's pad cells on no port of the top, or null: each would be built on a pin that the design does not
+ *  name, and drive what a board has there. */
+export function padsOfNoPort(netlistText, top) {
+  const mods = JSON.parse(netlistText).modules || {}, mod = mods[top] || Object.values(mods).find(m => m.attributes?.top) || {};
+  const bits = new Set(Object.values(mod.ports || {}).flatMap(p => p.bits));
+  const lost = Object.entries(mod.cells || {}).filter(([, c]) => PADS[c.type] && !bits.has(c.connections?.[PADS[c.type]]?.[0]));
+  if (!lost.length) return null;
+  const names = lost.slice(0, 3).map(([n, c]) => `${n} (${c.type})`).join(', ') + (lost.length > 3 ? '…' : '');
+  return `${lost.length === 1 ? 'a pad cell is' : `${lost.length} pad cells are`} on no port of <${top}>: ${names}. A pin that the design does not name would be used: connect the pad to a port of the top module`;
+}
+
 /** (#2518) The constraints' names as nextpnr's: a one-bit port's btn[0] (a board's constraints name every bus's bits so) as btn. */
 export function nextpnrNames(model, bits) {
   const rename = new Map(bits.filter(b => b.bit && !model.assignments?.[b.name] && model.assignments?.[b.bit]).map(b => [b.bit, b.name]));

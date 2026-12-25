@@ -4,7 +4,7 @@
 // (nextpnr-ice40-io.js: YoWASP's package, @yowasp/nextpnr-ice40).
 import { scriptSynthesis } from './synth-script.js';
 import { PCF } from './pcf.js';
-import { portBits, nextpnrNames } from './nextpnr-ports.js';
+import { portBits, padsOfNoPort, nextpnrNames } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { bestOfSeeds, netlistCells, seedPlan } from './nextpnr-seeds.js';
@@ -43,6 +43,8 @@ function mountIce40(ctx) {
     if (!ICE40_PARTS.includes(part)) throw new StepError(`${spec.device}: not an iCE40 part of nextpnr-ice40 (ice40${ICE40_PARTS.join(', ice40')})`, [], '');
     const t = now();
     const bits = portBits(netlistText(), top);
+    const lost = padsOfNoPort(netlistText(), top);
+    if (lost) throw new StepError(lost, [], '');
     const read = constraints(), pcf = read && nextpnrNames(read, bits);
     const pins = pcf?.assignments || {};
     const free = bits.map(b => b.name).filter(p => !pins[p]?.loc);
