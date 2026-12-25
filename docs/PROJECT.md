@@ -211,9 +211,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   as `SW_LOW`, and a bit with only buttons of the other level left has no pin (the iCEBreaker + VGA: `sw<0>` on BTN_N, active low,
   with `SW_LOW` true for pong, stopwatch, clock, vga, lock and selftest-fpga; `sw<0>` up on BTN1..BTN3 and never on BTN_N for the
   others); **a port the board has no part for is left unconnected**, its bits commented out in
-  the file as before, and the console says it (`WARNING: s3e_starter/constraints/digital_clock.ucf: the Xilinx Spartan-3E
-  Starter Kit (Digilent, rev D) has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a
-  connector's pins)`), the MCP's `new_project_from_example` alike (its `warnings` too); the browser edition's Update
+  the file as before, and the console says it (`WARNING: evb/constraints/digital_clock.ccf: the Cologne Chip GateMate FPGA Evaluation Board + VGA
+  has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a
+  connector's pins)`), but on a board whose description has free header pins of no use of its own (`Headers`: the Mimas V2's,
+  the Spartan-3A and Spartan-3E Starter Kits'), where it goes on them, an input pulled to off, and its line in the file and
+  the build say which pin; a header that `holds` a display (the Spartan-3E Starter Kit's J1, J2 and J4, 12 pins that take a
+  wire, #8997) is a display's while the design has one, the upper switches then on its FX2 connector, the MCP's `new_project_from_example` alike (its `warnings` too); the browser edition's Update
   Constraints its own line as before. A constraints file that puts a port on another kind's part (another board's,
   kept when the board changed: an LED on the Nexys3's VGA VSYNC, a digit's anode on the Spartan-3E Starter Kit's RS-232 DTE
   port) is drawn as it is (Show inside wires what the constraints say) and said: by Design Properties when the board

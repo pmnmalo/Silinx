@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { boardAutoAssign, generateUcf } from '../packages/silinx-fpga/src/parts.js';
+import { findBoard } from '../core/devices.js';
 import { S3A_HEADER_BITS, s3aHeaderWarnings } from './s3a-header-warnings.mjs';
 
 const BOARD = {
@@ -112,6 +113,28 @@ test('#3741 ISE\'s build of the examples on the Elbert V2: only an<3> (and the u
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+// (#8997) a header that holds a display, the Spartan-3E Starter Kit's J1, J2 and J4: its ports' even after others in the order of
+// the ports, which go on the other headers while a display's port is left without a pin; with none, on the first header
+test('#8997 the Starter Kit\'s FX2 pins by their signals\' names (UG230, table 15-1), one for each', () => {
+  const by = Object.fromEntries(findBoard('s3e-starter').resources.filter(r => r.names).map(r => [r.name, Object.fromEntries(r.names.map((n, i) => [n, r.pins[i]]))]));
+  assert.deepEqual(Object.keys(by), ['fx2_io', 'fx2_clk']);
+  assert.deepEqual([by.fx2_io.FX2_IO21, by.fx2_io.FX2_IO30, by.fx2_io.FX2_IO34, by.fx2_io.FX2_IO39], ['A13', 'C4', 'G9', 'C3']);
+  assert.deepEqual(by.fx2_clk, { FX2_CLKIN: 'E10', FX2_CLKOUT: 'D10', FX2_CLKIO: 'D9' });
+  for (const r of findBoard('s3e-starter').resources) if (r.names) assert.equal(r.names.length, r.pins.length, r.name);
+});
+
+test('#8997 a header that holds a display: the design\'s display on it, the other ports on the other headers, on it when they are full', () => {
+  const held = { ...BOARD, resources: [...BOARD.resources.slice(0, 2), { name: 'j', pins: ['J1', 'J2'], dir: 'inout', group: 'Headers', holds: 'display' }, { name: 'fx', pins: ['F1', 'F2'], dir: 'inout', group: 'Headers' }] };
+  const bus = (name, dir, width) => ({ name, dir, width, msb: width - 1, lsb: 0 });
+  const locs = ports => Object.fromEntries(Object.entries(boardAutoAssign(ports, held).assignments).map(([n, a]) => [n, a.loc]));
+  assert.deepEqual(locs([bus('sw', 'in', 1), bus('an', 'out', 2)]), { 'sw<0>': 'F1', 'an<0>': 'J1', 'an<1>': 'J2' });
+  assert.deepEqual(locs([bus('sw', 'in', 2)]), { 'sw<0>': 'J1', 'sw<1>': 'J2' });
+  // (three switches: the third on the display's header, the first digit on the pin left there, the second on none)
+  const r = boardAutoAssign([bus('sw', 'in', 3), bus('an', 'out', 2)], held);
+  assert.deepEqual(Object.values(r.assignments).map(a => a.loc), ['F1', 'F2', 'J1', 'J2']);
+  assert.deepEqual(r.unmatched, ['an[1..]']);
 });
 
 // (#3872) the Spartan-3A Starter Kit has no seven-segment display: its 6-pin headers J18 and J20 and its FX2 connector

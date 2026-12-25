@@ -2,6 +2,7 @@
 // Our own drawing, after the board's photos and figures in its user guide (UG230): each part where it is, as it is
 // turned, in proportion (1 px = 0.16 mm, the board 860 x 736), with its silkscreen names.
 import { holes4, svgText as text, ic } from './emulator-pcb.js';
+import { S3E_HEADERS } from '/core/circuit-boards.js';
 
 const W = 860, H = 736, SILK = '#eef3ec';
 // a D-sub on the top edge, seen from above: the metal shell's front plate, the black body, the screw locks
@@ -11,9 +12,10 @@ const dsub = (x, w, name, desig) => `<rect x="${x}" y="0" width="${w}" height="1
   + [x + 8, x + w - 8].map((cx) => `<rect x="${cx - 7}" y="14" width="14" height="38" rx="2" fill="#c3c7cd" stroke="#6b7079"/><circle cx="${cx}" cy="44" r="3.5" fill="#6b7079"/>`).join('')
   + text(x + w / 2, 78, name) + text(x + w / 2, 89, desig, { size: 7, weight: 'normal' });
 // a 6-pin header (Digilent's peripheral module connector), upright, along the right edge
-const header6 = (x, y, name) => `<rect x="${x}" y="${y}" width="20" height="68" rx="2" fill="#141414"/>`
+// (where the circuit's S3E Starter has its pins, #8997: core/circuit-boards.js)
+const header6 = (id, name) => { const { dx, dy } = S3E_HEADERS[id], x = dx * 10.5 - 10, y = dy * 10.5 - 8; return `<rect x="${x}" y="${y}" width="20" height="68" rx="2" fill="#141414"/>`
   + Array.from({ length: 6 }, (_, i) => `<rect x="${x + 7}" y="${y + 5 + i * 10.5}" width="6" height="6" fill="#c9a94a"/>`).join('')
-  + text(x + 10, y + 80, name);
+  + text(x + 10, y + 80, name); };
 
 // where the parts are (their centres)
 const KNOB = [180, 645], N = [182, 588], S = [182, 708], WEST = [108, 645], EAST = [254, 645];
@@ -44,7 +46,7 @@ export function s3eArt(board) {
     <rect x="800" y="132" width="56" height="362" rx="3" fill="#141414"/><rect x="812" y="140" width="30" height="346" fill="#0b0b0b"/>
     ${Array.from({ length: 50 }, (_, i) => `<rect x="${i % 2 ? 829 : 814}" y="${143 + i * 6.8}" width="11" height="3" fill="#c9a94a"/>`).join('')}
     ${text(780, 316, 'FX2', { rotate: true, size: 10 })}${text(792, 316, 'J3', { rotate: true, size: 8, weight: 'normal' })}
-    ${header6(780, 500, 'J4')}${header6(832, 500, 'J1')}${header6(832, 600, 'J2')}
+    ${header6('j4_io', 'J4')}${header6('j1_io', 'J1')}${header6('j2_io', 'J2')}
     ${ic(398, 118, 58, 102, ['DDR', 'SDRAM'], 8)}${ic(236, 154, 44, 44, ['SPI', 'FLASH'], 7)}${ic(569, 214, 40, 26, ['XCF04S'], 7)}
     ${ic(611, 147, 58, 50, ['XC2C64A', 'CPLD'], 7)}${ic(378, 471, 104, 74, ['NOR', 'FLASH'], 8)}
     ${ic(162, 352, 48, 48, ['ETH', 'PHY'], 8)}${ic(170, 452, 70, 72)}${ic(40, 518, 96, 66, ['IC4'], 8)}

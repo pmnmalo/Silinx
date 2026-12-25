@@ -62,6 +62,10 @@ export const S3_CHIPS = {
       btn_north: { y: 0, exit: 'bottom' }, btn_west: { y: 0, exit: 'bottom' }, btn_east: { y: 0, exit: 'bottom' },
       btn_south: { dx: -11, y: 11, exit: 'bottom', via: [{ v: 140 }] },
       led: { dx: -6, y: 0 }, sw: { dx: -16, y: 2 },
+      // (the FX2 connector J3's contacts, by UG230's table 15-1: FX2_IO<21..34> on 26 to 39, FX2_IO<39> on 44, its clocks on
+      // 46, 47 and 48)
+      ...Object.fromEntries([...Array.from({ length: 14 }, (_, k) => 26 + k), 44, 46, 47, 48].map((n, k) => [k < 15 ? `fx2_io ${k}` : `fx2_clk ${k - 15}`,
+        { x: n % 2 ? 819.5 : 834.5, y: Math.round((144.5 + (n - 1) * 6.8) * 2) / 2 }])),
     },
   },
   'papilio-one': {

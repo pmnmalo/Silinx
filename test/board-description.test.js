@@ -193,7 +193,9 @@ test('#5496 the connectors as the boards\' documents have them, and none named o
   // (Nologo Tech's schematic: H1 from GPIO5, at the socket, H2 from GPIO0, at the antenna)
   assert.deepEqual([conns('esp32c3-supermini').H1.pins[0], conns('esp32c3-supermini').H2.pins[0]].map((p) => [p.no, p.name]), [[1, 'GPIO5'], [1, 'GPIO0']]);
   assert.deepEqual(conns('msp-exp430g2et').J2.pins.map((p) => p.no), [20, 19, 18, 17, 16, 15, 14, 13, 12, 11]);
-  for (const id of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble', 'uno-r4-minima', 'pico', 'bluepill', 'microbit-v2', 'cmod-a7', 's3e-starter']) assert.deepEqual(names(id), [], id);
+  for (const id of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble', 'uno-r4-minima', 'pico', 'bluepill', 'microbit-v2', 'cmod-a7']) assert.deepEqual(names(id), [], id);
+  // (UG230, figs. 15-8 to 15-11: #8997)
+  assert.deepEqual(names('s3e-starter'), ['J1', 'J2', 'J4']);
   assert.deepEqual([names('esp32-devkitc'), names('orangecrab'), names('papilio-one'), names('nexys2')], [['J2', 'J3'], ['J2', 'J1'], ['A', 'B', 'C'], ['JA', 'JB', 'JC']]);
   for (const [id, c] of [['esp32-devkitc', 'J2'], ['orangecrab', 'J1'], ['msp-exp430g2et', 'J3'], ['ulx3s', 'J1']]) assert.ok(conns(id)[c].pins.every((p) => p.no === null), `${id} ${c}`);
 });

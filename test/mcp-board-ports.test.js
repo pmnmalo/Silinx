@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The MCP's lines of a port on another kind's part of its board, or on none (#8356, core/board-constraints.js), as the
 // interface says them: new_project_from_example on the Spartan-3E Starter Kit (clock-fpga's four buttons on its four, its
-// display left unconnected, said); set_design_properties onto the Nexys3 with its Basys2 constraints kept (the dialog's No:
+// display on its headers, nothing said, #8997) and on the GateMate EVB + VGA (its display left unconnected, said); set_design_properties onto the Nexys3 with its Basys2 constraints kept (the dialog's No:
 // the ports on its VGA connector's, its PS/2's, its buttons' pins said), then check_drawing (Check Circuit's warnings, at the
 // board part) and check_constraints (each at its line); with update_constraints, none; on its own board, none.
 import { test, before, after } from 'node:test';
@@ -25,15 +25,21 @@ const OTHER = 'its constraints are another board\'s (Update Constraints, or I/O 
 const N3 = ['an<2> on M13, its DP, not a digit\'s anode', 'an<3> on K14, its PS2_MOUSE_DATA, not a digit\'s anode', 'clk on B8, its BTN0, not a clock', 'led<2> on P7, its VGA_VSYNC, not an LED',
   'seg<3> on N11, its LED5, not a display\'s segment', 'seg<5> on L13, its PS2_MOUSE_CLK, not a display\'s segment'];
 
-test('#8356 new_project_from_example on the Spartan-3E Starter Kit: clock-fpga\'s buttons on its four, its display left unconnected, said; its bench checked with no warning', async () => {
+test('#8356 new_project_from_example on the Spartan-3E Starter Kit: clock-fpga\'s buttons on its four, its display on its headers, nothing said; on a board with no pin for it, left unconnected, said; their benches checked with no warning', async () => {
   const r = await ok('new_project_from_example', { example: 'clock-fpga', name: 'S3e', board: 's3e-starter' });
-  const W = 'WARNING: s3e_starter/constraints/digital_clock.ucf: the Xilinx Spartan-3E Starter Kit (Digilent, rev D) has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a connector\'s pins)';
-  assert.equal(lines(r.text).at(-1), W);
-  assert.deepEqual(r.data.warnings, [W]);
+  assert.deepEqual(r.data.warnings, []);
+  assert.doesNotMatch(r.text, /WARNING/);
   const c = await ok('check_drawing', { project: 'S3e', file: 'bench.circ.json', inside: true });
   assert.match(c.text, /btn<0> at BTN_EAST \(H13\), btn<1> at BTN_NORTH \(V4\), btn<2> at BTN_SOUTH \(K17\), btn<3> at BTN_WEST \(D18\), /);
   assert.match(c.text, /H13 → BTN_EAST \(btn<0>\), V4 → BTN_NORTH \(btn<1>\), K17 → BTN_SOUTH \(btn<2>\), D18 → BTN_WEST \(btn<3>\), /);
+  // (#8997: its display's twelve on the headers J1, J2 and J4, in its ports' order)
+  for (const x of ['B4 → J1_1 (seg<0>)', 'E7 → J2_3 (seg<6>)', 'F7 → J2_4 (an<0>)', 'D7 → J4_1 (an<1>)', 'C7 → J4_2 (an<2>)', 'F8 → J4_3 (an<3>)', 'E8 → J4_4 (dp)']) assert.ok(c.text.includes(x), x);
   assert.equal(lines(c.text).at(-1), 'Process "Check Circuit" of bench.circ.json completed successfully.', 'no warnings');
+  const e = await ok('new_project_from_example', { example: 'clock-fpga', name: 'Evb', board: 'gatemate-evb-vga' });
+  const W = 'WARNING: gatemate_evb_vga/constraints/digital_clock.ccf: the Cologne Chip GateMate FPGA Evaluation Board + VGA has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a connector\'s pins)';
+  assert.equal(lines(e.text).at(-1), W);
+  assert.deepEqual(e.data.warnings, [W]);
+  assert.equal(lines((await ok('check_drawing', { project: 'Evb', file: 'bench.circ.json', inside: true })).text).at(-1), 'Process "Check Circuit" of bench.circ.json completed successfully.', 'no warnings');
   // (on its own board, the Basys2: every port on its part, nothing said)
   const own = await ok('new_project_from_example', { example: 'clock-fpga', name: 'Own' });
   assert.deepEqual(own.data.warnings, []);
