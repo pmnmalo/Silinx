@@ -1,4 +1,4 @@
-// Portuguese of the design checks' messages (#9995): the texts of core/lint.js and core/lint-design.js (in XST's style: latch
+// Portuguese of the design checks' messages (#9995): the texts of core/lint.js, core/lint-design.js and core/lint-drivers.js (in XST's style: latch
 // inferred, incomplete sensitivity list…), and of the other checks Check Syntax makes of a source (core/hdl-check.js,
 // core/reserved.js). Part of the diagnostics' dictionary (web/js/i18n-hdl.js, which loads it with the language, never in
 // English). XST's own lines stay as XST wrote them. test/i18n-hdl-checks.test.js reads the texts from the code: a new one
@@ -26,6 +26,11 @@ export const HDL_CHECKS_PT_PATTERNS = [
   [/^Target <(.*)> of concurrent assignment or output port connection should be a net type\.$/, 'O destino <$1> de uma atribuição concorrente ou da ligação de um porto de saída tem de ser de um tipo net (wire).'],
   [/^Multi-source in Unit <(.*)> on signal <(.*)>; this signal is connected to multiple drivers \((.*)\)\.$/,
     (m, u, s, at) => `Várias fontes na unidade <${u}> no sinal <${s}>; este sinal é comandado em mais do que um sítio (${drivers(at)}).`],
+  [/^Signal <(.*)> of Unit <(.*)> is driven twice \((.*)\), by the same thing: one of the two is enough\.$/,
+    (m, s, u, at) => `O sinal <${s}> da unidade <${u}> é comandado duas vezes (${drivers(at)}), pela mesma coisa: uma das duas basta.`],
+  [/^Signal <(.*)> of Unit <(.*)> is driven twice \((.*)\), and nothing reads it\.$/,
+    (m, s, u, at) => `O sinal <${s}> da unidade <${u}> é comandado duas vezes (${drivers(at)}), e nada o lê.`],
+  [/^Invalid use of input signal <(.*)> as target\.$/, 'Uso inválido do sinal de entrada <$1> como destino.'],
   // latches, sensitivity lists (core/lint.js)
   [/^Found (\d+)-bit latch for signal <(.*)>\. Latches may be generated from incomplete case or if statements\.$/,
     (m, n, s) => `Encontrado um latch de ${n} bit${n === '1' ? '' : 's'} para o sinal <${s}>. As instruções case ou if incompletas podem gerar latches.`],

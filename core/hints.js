@@ -142,7 +142,7 @@ export const HINTS = [
       fix: "Iguale as larguras: atribua uma fatia (v(3 downto 0)), estenda com resize(unsigned(x), $1) ou '0' & x, ou corrija a gama declarada de um dos sinais." },
   },
   {
-    id: 'mode-in', check: 'mode-in', re: /^Object <([^>]+)> of mode IN can not be updated/,
+    id: 'mode-in', check: 'mode-in', re: /^(?:Object|Invalid use of input signal) <([^>]+)> (?:of mode IN can not be updated|as target)/,
     en: { explain: "'$1' is an input port (mode in): its value comes from outside the module, so the module can only read it, never assign it.",
       fix: "If the module must produce this value, declare the port as 'out'. If you need an internal copy you can change, declare a signal (signal $1_int : …) and assign that one instead." },
     pt: { explain: "'$1' é um porto de entrada (modo in): o seu valor vem de fora do módulo, por isso o módulo só o pode ler, nunca atribuir.",
@@ -310,6 +310,13 @@ export const HINTS = [
       fix: "Assign '$2' in one process / always block only: put all the assignments of '$2' together (use if / case to choose the value), or use a different signal for each place and combine them (e.g. with a multiplexer)." },
     pt: { explain: "'$2' é atribuído em mais do que um sítio ($3): dois process / blocos always, ou um process e uma atribuição concorrente, ou a saída de uma instância e uma atribuição. No hardware isso são duas saídas ligadas uma à outra (um curto-circuito); na simulação o valor fica X. O ISE para com um erro.",
       fix: "Atribua '$2' num único process / bloco always: junte todas as atribuições de '$2' (use if / case para escolher o valor), ou use um sinal diferente em cada sítio e combine-os (p. ex. com um multiplexador)." },
+  },
+  {
+    id: 'driven-twice', check: 'multi-driver', re: /^Signal <([^>]+)> of Unit <([^>]+)> is driven twice \((.+)\)/,
+    en: { explain: "'$1' is assigned in two places ($3). Here it does no harm, as both give it the same value or nothing reads it, and ISE builds it; but it is nearly always a mistake, a line copied or left behind.",
+      fix: "Delete one of the two assignments of '$1', or give the second one the signal it was meant for." },
+    pt: { explain: "'$1' é atribuído em dois sítios ($3). Aqui não faz mal, porque os dois lhe dão o mesmo valor ou nada o lê, e o ISE constrói o projeto; mas é quase sempre um engano, uma linha copiada ou esquecida.",
+      fix: "Apague uma das duas atribuições de '$1', ou dê à segunda o sinal a que se destinava." },
   },
   {
     id: 'comb-loop', check: 'comb-loop', re: /form a combinatorial loop: (.+)\.$/,

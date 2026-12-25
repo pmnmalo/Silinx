@@ -74,7 +74,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 - **Beginner help for messages and design checks**: the common errors (missing `;` / `end`,
   undeclared signal, std_logic vs std_logic_vector, widths, input assigned / output read in
   VHDL-93, missing `use ieee.numeric_std.all`, unknown module, port map, a signal with several
-  drivers (an error, as XST's *Multi-source*)…) keep their ISE-style
+  drivers (an error, as XST's *Multi-source*; a warning when the two are the same thing written twice, or nothing reads
+  the signal)…) keep their ISE-style
   message and get an *Explanation* and *How to fix* (English / Portuguese), expandable in the
   Errors / Warnings tabs and in the editor tooltip. With the interface in Portuguese, the messages are in
   Portuguese too (syntax errors, the elaboration's and the simulator's errors, the design checks), the English original in the

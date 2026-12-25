@@ -1,4 +1,4 @@
-// The design checks in Portuguese (#9995, web/js/i18n-hdl-checks.js): every message of core/lint.js and core/lint-design.js, and
+// The design checks in Portuguese (#9995, web/js/i18n-hdl-checks.js): every message of core/lint.js, core/lint-design.js and core/lint-drivers.js, and
 // of a source's other checks (core/hdl-check.js, core/reserved.js), read from the code; a new one with no Portuguese fails.
 // Real designs' warnings, exactly; how they are drawn (web/js/diaghelp.js: the message, its help with the English original).
 import { test } from 'node:test';
@@ -42,7 +42,7 @@ function messages(src) {
   }
   return out;
 }
-const FILES = ['lint.js', 'lint-design.js', 'hdl-check.js', 'reserved.js'];
+const FILES = ['lint.js', 'lint-design.js', 'lint-drivers.js', 'hdl-check.js', 'reserved.js'];
 const texts = () => FILES.flatMap((f) => messages(fs.readFileSync(path.join(ROOT, 'core', f), 'utf8')).map((m) => ({ ...m, f })));
 
 test('#9995 every design check\'s message has its Portuguese, its names kept', () => {

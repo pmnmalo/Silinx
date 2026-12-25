@@ -1,6 +1,6 @@
 // Design checks (lint) for beginners, run by Check Syntax and live in the editor.
 //
-//   designChecks(lib, design, { lint = true, rules = true, sources = [] }) -> diagnostics (sources: those compiled,
+//   designChecks(lib, design, { lint = true, rules = true, sources = [], spare = null }) -> diagnostics (sources: those compiled,
 //     the VHDL-2008 ones marked vhdl2008, core/preferred-language.js withStandards: none marked, VHDL-93's rules)
 //
 // It works on the elaborated design (core/elaborate.js) and reports, with file and line:
@@ -27,8 +27,9 @@ import * as V from './values.js';
 import { clocksOf } from './schematic.js';
 import { walk } from './bound-walk.js';
 import { readsOf } from './elaborate.js';
-import { synthesisSkips } from './translate-off.js';
+import { simulationBranch, synthesisSkips } from './translate-off.js';
 import { mountDesignRules } from './lint-design.js';
+import { driverChecks } from './lint-drivers.js';
 
 export const LINT_CHECKS = ['latch', 'sensitivity', 'comb-loop', 'unassigned-output', 'unused-input', 'unused-inout', 'unused-signal',
   'unassigned-signal', 'clock-as-data', 'data-as-clock', 'blocking', 'nonblocking', 'case-default', 'name-case', 'integer-range'];
@@ -260,7 +261,7 @@ function caseComplete(n) {
 }
 
 // ------------------------------------------------------------------------- main
-export function designChecks(lib, design, { lint = true, rules = true, sources = [] } = {}) {
+export function designChecks(lib, design, { lint = true, rules = true, sources = [], spare = null } = {}) {
   if (!design || !design.top) return [];
   if ([...(lib?.errors || []), ...(design.diags || [])].some(d => d.severity === 'error')) return [];
   const parsed = lib?.parsed || [];
@@ -299,6 +300,8 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
   // (a process between translate_off and translate_on is the simulation's, as a test bench's: no logic, no driver, #9692)
   const skips = new Map([...texts].map(([f, t]) => [f, synthesisSkips(t)]));
   const simOnly = p => !!skips.get(p.file || p.inst.file)?.(p.loc?.line);
+  const branches = new Map([...texts].map(([f, t]) => [f, simulationBranch(t)]));
+  const simModel = p => !!branches.get(p.file || p.inst.file)?.(p.loc?.line);   // (a circuit's, in Verilog: drives nothing in the device)
   const procs = design.procs.filter(p => p.inst);
   const pinfo = new Map();
   for (const p of procs) {
@@ -402,6 +405,11 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
         }
         const netOf = (sig) => (portNet.has(sig) ? portNet.get(sig) : sig.kind === 'var' ? 'reg' : sig.net === 'reg' ? 'reg' : sig.kind === 'signal' ? 'wire' : null);
         const sv = /\.sv$/i.test(i.file || '');
+        // (an input driven from inside, #10415: XST's error, a test bench's module apart)
+        if (!isSimInst(i)) for (const port of i.ports) if (port.dir === 'in') for (const p of own) {
+          const line = p.writes.has(port.sig) && !pinfo.get(p).sim && !simModel(p) ? lineOfStmt(p, s => writesPort(s, port), null) : null;
+          if (line != null) add('mode-in', 'error', fileOf(p), line, `Invalid use of input signal <${port.name}> as target.`, 'Xst:871');
+        }
         for (const p of own) {
           if (p.kind === 'process') {
             eachStmt(p.body, (s) => {
@@ -418,38 +426,10 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
     }
   }
   // ===================================================================== multiple drivers
-  // an error, as XST's (#309: ERROR:Xst:528 Multi-source; checked as the other rules, not turned off with the
-  // design checks); tri-state drivers and inout nets apart
-  if (rules) {
-    const drivers = new Map();   // sig -> [{ proc, bits, line }]
-    const inoutSigs = new Set(insts.flatMap(i => (i.ports || []).filter(pt => pt.dir === 'inout').map(pt => pt.sig)));
-    const tristate = new Set();
-    for (const p of procs) {
-      const inf = pinfo.get(p);
-      if (inf.sim || p.kind === 'native' || p.mode === 'initial' || (p.kind === 'process' && p.mode === 'loop' && !inf.clocked)) continue;
-      const per = new Map();
-      eachStmt(p.body, (s) => {
-        if (s.k !== 'asg') return;
-        if (contains(s.value, x => isC(x) && (x.val.x & x.val.v) !== 0n)) for (const tb of targetBits(s.target)) tristate.add(tb.sig);
-        for (const tb of targetBits(s.target)) {
-          if (!per.has(tb.sig)) per.set(tb.sig, { bits: tb.bits ? new Set(tb.bits) : null, line: s.loc?.line ?? p.loc?.line });
-          else { const cur = per.get(tb.sig); if (cur.bits && tb.bits) for (const b of tb.bits) cur.bits.add(b); else cur.bits = null; }
-        }
-      });
-      for (const [sig, d] of per) push(drivers, sig, { proc: p, ...d });
-    }
-    for (const [sig, ds] of drivers) {
-      // (memories written from two clocked processes are dual-port RAMs)
-      if (ds.length < 2 || tristate.has(sig) || inoutSigs.has(sig) || sig.wired || sig.t?.kind === 'array') continue;
-      let clash = null;
-      for (let a = 0; a < ds.length && !clash; a++) for (let b = a + 1; b < ds.length && !clash; b++) if (overlap(ds[a].bits, ds[b].bits)) clash = [ds[a], ds[b]];
-      if (!clash) continue;
-      const [d1, d2] = clash;
-      const unit = sig.inst?.module || d2.proc.inst.module;
-      const lines = fileOf(d1.proc) === fileOf(d2.proc) ? `lines ${d1.line} and ${d2.line}` : `${fileOf(d1.proc)} line ${d1.line} and ${fileOf(d2.proc)} line ${d2.line}`;
-      add('multi-driver', 'error', fileOf(d2.proc), d2.line, `Multi-source in Unit <${unit}> on signal <${short(sig)}>; this signal is connected to multiple drivers (${lines}).`, 'Xst:528');
-    }
-  }
+  // an error, as XST's (#309, #10415: core/lint-drivers.js; checked as the other rules, not turned off with the design checks)
+  // (a process of a test bench, and one that is no logic, drives nothing here)
+  if (rules) driverChecks({ add, fileOf, insts, readers, lint, spare, simulation: isSimInst(design.top), clocked: p => pinfo.get(p).clocked,
+    procs: procs.filter(p => !pinfo.get(p).sim && !simModel(p) && p.kind !== 'native' && p.mode !== 'initial' && !(p.kind === 'process' && p.mode === 'loop' && !pinfo.get(p).clocked)) });
 
   if (!lint) return out;
 

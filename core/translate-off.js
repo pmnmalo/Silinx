@@ -26,3 +26,22 @@ export function synthesisSkips(text) {
   const lines = String(text).split('\n'), kept = synthesisText(text).split('\n');
   return (line) => !!lines[line - 1]?.trim() && !kept[line - 1];
 }
+
+/** Whether a line (1-based) of a Verilog text is in a branch that only the simulation compiles (#10415): that of an `ifdef
+ *  whose macro is defined between translate_off and translate_on alone, as a digital circuit's model. */
+export function simulationBranch(text) {
+  if (!PRAGMA.test(String(text ?? ''))) return () => false;
+  const names = (s) => new Set([...s.matchAll(/^\s*`define\s+(\w+)/gm)].map((m) => m[1]));
+  const kept = names(synthesisText(text)), only = new Set([...names(String(text))].filter((n) => !kept.has(n)));
+  if (!only.size) return () => false;
+  const open = [], sim = new Set();   // open: { own: the macro is the simulation's, on: this branch is where it is defined }
+  String(text).split('\n').forEach((l, i) => {
+    const m = /^\s*`(ifdef|ifndef|elsif|else|endif)\b\s*(\w*)/.exec(l), top = open[open.length - 1];
+    if (!m) { if (open.some((o) => o.own && o.on)) sim.add(i + 1); return; }
+    if (m[1] === 'endif') open.pop();
+    else if (m[1] === 'else') { if (top) top.on = !top.on; }
+    else if (m[1] === 'elsif') { if (top) Object.assign(top, { own: only.has(m[2]), on: true }); }
+    else open.push({ own: only.has(m[2]), on: m[1] === 'ifdef' });
+  });
+  return (line) => sim.has(line);
+}

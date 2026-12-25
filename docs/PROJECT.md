@@ -587,6 +587,19 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   between `// synthesis translate_off` and `translate_on` that follows, in simulation, the data of a load held and a
   control still held as another is released. A clear alone needs none. The design checks leave a process between the two
   pragmas out (its latch, its second driver), as a test bench's.
+* **A net driven twice** (#10415, the maintainer's decision of 2026-12-25; XST's answers are the reference,
+  `core/lint-drivers.js`): two processes, assignments or instances that drive one signal, a record's field or an array's
+  element at once are an error, "Multi-source in Unit <u> on signal <s>; this signal is connected to multiple drivers
+  (lines a and b).", in the design checks and in the build of the Silinx toolchain, which stops, with Check Syntax run
+  before it or not; an input driven from inside its module too ("Invalid use of input signal <a> as target."). So are an
+  `inout` driven twice with no `Z`, and a tri-state beside a driver with none; under a test bench these two are simulated,
+  the language's resolution being right there. A tri-state bus whose every driver has its `Z`, a `wand` / `wor`, slices
+  apart and a memory that two processes write are no error. What XST builds is a warning, "Signal <s> of Unit <u> is driven twice (lines a
+  and b), by the same thing: one of the two is enough." or "…, and nothing reads it.": the same constant, input, expression or
+  clocked process written twice in one unit (in two instances: the error), and a net that nothing reads; the build
+  takes one of the two. A net that only the netlist drives twice, in a design with no tri-state, stops the synthesis:
+  "synthesis failed: the net '<n>' of the netlist is driven twice, in a design with no tri-state: the netlist is not the
+  design's".
 * **SystemVerilog's verification language is simulated** in test benches (docs/SPECIFICATION.md): classes (#8804),
   mailboxes, semaphores and program blocks (#8814), a class's `rand` / `randc` properties and `constraint` blocks (#8821),
   covergroups (#8829), virtual interfaces (#8836) and the DPI's C functions, `import "DPI-C"` / `export "DPI-C"` (#8852).
