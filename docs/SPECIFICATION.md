@@ -266,7 +266,8 @@ analog input also carries that net's voltage. A device's analog inputs are its A
 A0…A7, a Mega 2560's A0…A15, a Leonardo's A0…A5, D4, D6, D8, D9, D10 and D12), a Pico's GP26…GP28 (a Pico 2's too), an ESP32's ADC pins (its chip's), a micro:bit's P0…P4 and P10, an STM32's
 PA0…PA7, PB0, PB1 and PC0…PC5, an MSP430's P1.0…P1.7 (A0…A7), a PIC24's RB0…RB15 (AN0…AN15), a
 PIC16F877A's RA0…RA3, RA5 and RE0…RE2 (AN0…AN7), a PIC16F88's RA0…RA4, RB6 and RB7 (AN0…AN6), a PIC16F627A's, PIC16F628A's or
-PIC16F648A's RA0…RA3 (its comparators': it has no ADC), a Nano 33 BLE's
+PIC16F648A's RA0…RA3 (its comparators': it has no ADC), a PIC12F675's GP0, GP1, GP2 and GP4 (AN0…AN3), a PIC12F629's
+GP0 and GP1 (its comparator's: it has no ADC), a Nano 33 BLE's
 analog pins (its chip's), an ESP8266 board's A0. On an FPGA board, they are
 its analog header's pins, the XADC's VAUXP and VAUXN: the Basys 3's JXADC (XA1 VAUX6, XA2 VAUX14, XA3 VAUX7, XA4 VAUX15).
 
