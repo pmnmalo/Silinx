@@ -18,7 +18,7 @@ export const zynqParts = board => Object.fromEntries(zynqTargets(board).map(t =>
 // the warnings of the examples below the 125 MHz clock (#4877): nextpnr's own, then the timing's. The clocks' net names
 // are Yosys's: any. Since #4877 stopwatch and pong meet it with registers of their own (stopwatch's block RAM and its
 // multipliers in two cycles, pong's next period and the ball's ends kept in registers), but pong on the Arty Z7 (its
-// placement: 106-124 MHz) and micro80 (its light8080 core's paths, kept as they are: 108-115 MHz; nextpnr's placement,
+// placement: 106-124 MHz) and micro80 (its light8080 core's paths, kept as they are: 108-114 MHz; nextpnr's placement,
 // #3803).
 export const FMAX = /^WARNING:Place - Max frequency for clock '.+': [\d.]+ MHz \(FAIL at 125\.00 MHz\)$/;
 export const SLOW = /^WARNING:Timing - the clock clk reaches [\d.]+ MHz, not the 125 MHz of its constraint \(nextpnr's estimate\)\.$/;

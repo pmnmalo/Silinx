@@ -113,7 +113,7 @@ time (#3825). The `.bit` is compressed when the XDC sets `BITSTREAM.GENERAL.COMP
 instead of 2.19 MB on the Basys 3 (#3876). The Zynq-7000's programmable logic goes the same way on **the Digilent
 Zybo Z7-20 / 10** (XC7Z020 / XC7Z010-CLG400, #4680), AMD Vivado still the local server's default; its processing system,
 the Cortex-A9, runs a bare-metal C program (below). Every example builds on both with no warning, its clock at the board's 125 MHz,
-but micro80, which reaches 106–109 MHz on nextpnr's estimate (#4877; Vivado meets 125 MHz on it) and says so. So does
+but micro80, which reaches 113–114 MHz on nextpnr's estimate (#4877; Vivado meets 125 MHz on it) and says so. So does
 **the Digilent Arty Z7-20 / 10** (#4682; its programmable logic, the same parts), its examples' display and extra switches
 on its Pmods and its shield header, micro80 and pong below 125 MHz there (106–124 MHz), and
 **the Digilent PYNQ-Z1** and **the TUL PYNQ-Z2** (#4692), their XC7Z020 and the examples' pins the Arty Z7-20's: the same builds; and **the Digilent Cora Z7-10** (#4692), its XC7Z010 with the examples' display, switches and LEDs past its two RGB ones on its Pmods and its shield header. The Spartan-7's XC7S50 (CSGA324,
