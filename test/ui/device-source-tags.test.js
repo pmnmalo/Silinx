@@ -185,7 +185,7 @@ uiTest('#6093 #6417 a PIC24 node: [Add Source], its C, assembly, headers and dra
   await makeSource(page, 'pic', 'Assembly', 'blink');
   await page.waitConsole(/Created Assembly/);
   const file = (p) => env.server.api('GET', `/api/projects/TagsPic/file?path=${encodeURIComponent(p)}`, undefined, { text: true });
-  assert.match(await file('pic/blink.s'), /^; blink\.s: a PIC24 assembly program \(xc16-as\)\.\n    \.include "p24FJ1024GB610\.inc"\n    \.global __reset\n/);
+  assert.match(await file('pic/blink.s'), /^; blink\.s: a PIC24 assembly program \(xc16-as\)\.\n    \.include "p24FJ1024GB610\.inc"\n    config __FWDT, FWDTEN_OFF   ; the watchdog off\n    \.global __reset\n/);
   await makeSource(page, 'pic', 'C Header', 'io');
   await page.waitConsole(/Created C Header/);
   assert.equal(await file('pic/io.h'), '// io.h: a C header of the program.\n#ifndef IO_H\n#define IO_H\n\n#endif\n');

@@ -3,41 +3,72 @@
 // (each driver has its Z). Two that are the same thing written twice in one unit, and those of a net that nothing reads,
 // XST builds: a warning, as it is nearly always a mistake, and the build takes one of them.
 import * as V from './values.js';
+import { bitpos, psliceLo } from './interp.js';
+import { fold } from './elaborate.js';
 import { eachStmt, readBits, short } from './lint.js';   // (used inside functions only: the two modules import each other)
 import { walk } from './bound-walk.js';
 
 const isC = n => n?.k === 'c' && n.val && typeof n.val === 'object' && 'w' in n.val;
 const SKIP = new Set(['sig', 't', 'fn', 'val', 'loc', 'triggers', 'inst']);
 
-/** What a target writes: [{ sig, path: [an element's or a field's index], bits: Set | null (all), any: an index that is not
- *  constant, on an array: a memory's, t: the type of what the path names }]. */
-function writesOf(L, out = []) {
+/** The number of a constant expression (a `+:`'s base worked out from parameters and genvars too), or null. */
+const numberOf = (n) => { const c = fold(n); return isC(c) && !(c.val.x ?? 0n) ? V.toNum(c.val) : null; };
+/** The position of a select n in its base: a number, or null when it is not constant. */
+function placeOf(n) {
+  if (n.k === 'slice') return n.lo;
+  const [a, b] = (n.k === 'bit' ? [n.index] : n.k === 'pslice' ? [n.start] : [n.left, n.right]).map(numberOf), { t } = n.base;
+  if (a == null || b === null) return null;
+  if (n.k === 'pslice') return psliceLo(t, a, n.t.w, n.dir);
+  return n.k === 'bit' ? bitpos(t, a) : Math.min(bitpos(t, a), bitpos(t, b));
+}
+/** Whether a bit's index may be any of `w`: a signal wide enough, or a slice of one, by itself; not a loop's variable (`written`: what the process writes). */
+function anyOf(index, w, written) {
+  let n = index;
+  while (n.k === 'conv' || (n.k === 'call' && n.args?.length === 1)) n = n.k === 'conv' ? n.a : n.args[0];
+  const of = n.k === 'slice' ? n.base : n;
+  if (of.k !== 'sig' || written.has(of.sig)) return false;
+  return n.t.kind === 'int' ? !(n.t.rhi - n.t.rlo + 1 < w) : 2 ** n.t.w >= w;   // (an integer's range; none: all of it)
+}
+
+/** What a target writes: [{ sig, path: [an element's or a field's index], lo, w: its bits in what the path names, some: only
+ *  some of them, which is not known (a loop's index), moving: at an index of the circuit, any: an index that is not constant, on an
+ *  array: a memory's }]. A select out of its base's range writes nothing. */
+function writesOf(L, written, out = []) {
   if (!L) return out;
-  if (L.k === 'cat') { for (const p of L.parts) writesOf(p, out); return out; }
-  const path = [];
-  let bits = null, any = false, n = L, t = L.t;
-  if (n.base && n.k !== 'elem') {
-    const b = n.base.t;
-    if (n.k === 'bit' && isC(n.index)) { const i = V.toNum(n.index.val); bits = new Set([b.desc ? i - b.right : b.right - i]); }
-    else if (n.k === 'slice' && typeof n.lo === 'number') bits = new Set(Array.from({ length: n.t.w }, (_, k) => n.lo + k));
-    if (b?.kind === 'array') { any = true; bits = null; }
-    t = b;
-    n = n.base;
-    while (n.base && n.k !== 'elem') { bits = null; t = n.base.t; n = n.base; }   // (a slice of a slice: all of it)
+  if (L.k === 'cat') { for (const p of L.parts) writesOf(p, written, out); return out; }
+  const down = [];   // from the signal to the part written
+  let n = L;
+  for (; n.base; n = n.base) down.unshift(n);
+  if (n.k !== 'sig') return out;
+  const W = { sig: n.sig, path: [], lo: 0, w: n.t?.w ?? n.sig.t?.w ?? 1, some: false, moving: false, any: false };
+  for (const s of down) {
+    if (s.k === 'elem') {
+      const i = numberOf(s.index);
+      if (i == null) W.any = true; else W.path.push(i);
+      Object.assign(W, { lo: 0, w: s.t?.w ?? 1 });
+    } else if (s.base.t?.kind === 'array') W.any = true;
+    else if (W.some) continue;   // (a part of one that is not known)
+    else if (!['bit', 'slice', 'dslice', 'pslice'].includes(s.k)) W.some = true;
+    else {
+      const at = placeOf(s);
+      if (at == null) { if (s.k === 'bit' && anyOf(s.index, W.w, written)) W.moving = true; else W.some = true; continue; }
+      const lo = Math.max(at, 0), hi = Math.min(at + (s.t?.w ?? 1), W.w);
+      if (hi <= lo) return out;
+      W.lo += lo; W.w = hi - lo;
+    }
   }
-  for (; n.base; n = n.base) {
-    if (n.k === 'elem' && isC(n.index)) path.unshift(V.toNum(n.index.val));
-    else if (n.base.t?.kind === 'array') any = true;
-    else { bits = null; t = n.base.t; }
-  }
-  if (n.k === 'sig') out.push({ sig: n.sig, path, bits, any, t });
+  out.push(W);
   return out;
 }
+/** Whether two writes surely share a bit. */
 const overlap = (x, y) => {
   if (x.any || y.any) return false;
   const n = Math.min(x.path.length, y.path.length);
   for (let k = 0; k < n; k++) if (x.path[k] !== y.path[k]) return false;
-  return x.path.length !== y.path.length || !x.bits || !y.bits || [...x.bits].some(b => y.bits.has(b));
+  if (x.path.length !== y.path.length) return true;
+  const covers = (a, b) => a.lo <= b.lo && a.lo + a.w >= b.lo + b.w;
+  if (x.some || y.some) return !(x.some && y.some) && (x.some ? covers(y, x) : covers(x, y));
+  return x.lo < y.lo + y.w && y.lo < x.lo + x.w;
 };
 
 // an expression or a statement as a text, the same of two that are written alike: its signals and functions by number
@@ -97,10 +128,11 @@ const nameOf = (sig, path) => {
 export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simulation, lint, spare }) {
   const drivers = new Map(), assigned = [];   // sig -> [{ proc, writes, line, z }]
   for (const p of procs) {
-    const per = new Map();
+    const per = new Map(), written = new Set();   // (what it writes itself: a loop's variable among them)
+    eachStmt(p.body, (s) => { if (s.k === 'asg' && s.target.k === 'sig') written.add(s.target.sig); });
     eachStmt(p.body, (s) => {
       if (s.k !== 'asg') return;
-      for (const w of writesOf(s.target)) {
+      for (const w of writesOf(s.target, written)) {
         // (a VHDL shared variable that is an array: a memory of two ports)
         if (w.sig.t?.kind === 'array' && p.inst.lang === 'vhdl' && !s.vh) continue;
         if (!per.has(w.sig)) per.set(w.sig, { proc: p, sig: w.sig, writes: [], values: [], line: s.loc?.line ?? p.loc?.line });
@@ -133,8 +165,9 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
     if (a.proc.kind !== 'assign' || b.proc.kind !== 'assign' || x.k !== 'asg' || y.k !== 'asg' || a.writes.length !== 1 || b.writes.length !== 1) return false;
     const [p, q] = [a.writes[0], b.writes[0]];
     if (p.sig.t?.kind !== 'logic' || x.target.k === 'cat' || y.target.k === 'cat') return false;
-    const all = w => w.bits ?? new Set(Array.from({ length: w.sig.t.w }, (_, k) => k)), P = all(p), Q = all(q), lp = Math.min(...P), lq = Math.min(...Q);
-    return [...P].filter(k => Q.has(k)).every(k => sameSource(sourceOf(x.value, k - lp), sourceOf(y.value, k - lq)));
+    if ([p, q].some(w => w.some || w.moving)) return false;
+    for (let k = Math.max(p.lo, q.lo); k < Math.min(p.lo + p.w, q.lo + q.w); k++) if (!sameSource(sourceOf(x.value, k - p.lo), sourceOf(y.value, k - q.lo))) return false;
+    return true;
   };
   for (const [sig, ds] of drivers) {
     if (ds.length < 2 || sig.wired) continue;
