@@ -243,4 +243,64 @@ for (const kind of Object.keys(STORES)) {
     assert.deepEqual([now.top, now.description], ['mine', 'theirs']);
     assert.equal(await raw.readFile(s.name, 'src/theirs.vhd'), 't\n');
   });
+
+  // (#10532: another writer's, while the command runs: its own in the list, the command's step without it)
+  test(`#10532 ${kind}: Undo and Redo keep a source another writer added, and leave out one it removed, while the command ran; the command's own go and come`, async () => {
+    const s = await STORES[kind](), raw = { ...s.api }, p = page(s.name, s.api);
+    const pj = async () => { const { fileTree, ...j } = await raw.project(s.name); return j; };   // eslint-disable-line no-unused-vars
+    const listed = async () => (await pj()).files.map(f => f.path).sort(), start = await listed();
+    const has = (...l) => [...start, ...l].sort();
+    for (const f of ['a', 'b', 'kept', 'gone']) await raw.writeFile(s.name, `src/${f}.vhd`, `${f}\n`);
+    await p.run('Remove', async () => {
+      await raw.writeFile(s.name, 'src/theirs1.vhd', '1\n');
+      // (the page's own: a file deleted, one written, one dropped from the list by the description it saves)
+      await s.api.deleteFile(s.name, 'src/a.vhd'); await s.api.writeFile(s.name, 'src/mine.vhd', 'm\n');
+      const mine = await s.api.project(s.name); delete mine.fileTree;
+      await s.api.saveProject(s.name, { ...mine, files: mine.files.filter(f => f.path !== 'src/b.vhd'), excluded: [...(mine.excluded || []), 'src/b.vhd'] });
+      await raw.writeFile(s.name, 'src/theirs2.vhd', '2\n'); await raw.deleteFile(s.name, 'src/gone.vhd');
+    });
+    const after = has('src/kept.vhd', 'src/mine.vhd', 'src/theirs1.vhd', 'src/theirs2.vhd');
+    assert.deepEqual(await listed(), after);
+    assert.ok(await p.undo());
+    assert.deepEqual(await listed(), has('src/a.vhd', 'src/b.vhd', 'src/kept.vhd', 'src/theirs1.vhd', 'src/theirs2.vhd'));
+    assert.deepEqual((await pj()).excluded || [], []);
+    assert.ok(await p.redo());
+    assert.deepEqual(await listed(), after);
+    assert.deepEqual((await pj()).excluded, ['src/b.vhd']);
+    assert.deepEqual([await raw.readFile(s.name, 'src/theirs1.vhd'), await raw.readFile(s.name, 'src/theirs2.vhd')], ['1\n', '2\n']);
+    assert.deepEqual(p.asked, []);
+  });
+
+  test(`#10532 ${kind}: a command that changes nothing while another writer adds a source leaves no step; one that fails whole keeps the source`, async () => {
+    const s = await STORES[kind](), raw = { ...s.api }, p = page(s.name, s.api);
+    const listed = async () => (await raw.project(s.name)).files.map(f => f.path);
+    await raw.writeFile(s.name, 'src/a.vhd', 'a\n');
+    await p.run('Nothing', () => raw.writeFile(s.name, 'src/theirs.vhd', 't\n'));
+    assert.equal(p.h.canUndo(), false);
+    await assert.rejects(p.h.run('Change', async () => { await s.api.deleteFile(s.name, 'src/a.vhd'); await raw.writeFile(s.name, 'src/late.vhd', 'l\n'); throw new Error('no'); }, { whole: true }), /^Error: no/);
+    for (const f of ['src/a.vhd', 'src/theirs.vhd', 'src/late.vhd']) assert.ok((await listed()).includes(f), f);
+  });
+
+  test(`#10532 ${kind}: a folder renamed that a listed file is missing from: its entry goes and comes with the rename`, async () => {
+    const s = await STORES[kind](), raw = { ...s.api }, p = page(s.name, s.api);
+    const pj = async () => { const { fileTree, ...j } = await raw.project(s.name); return j; };   // eslint-disable-line no-unused-vars
+    await raw.writeFile(s.name, 'rtl/a.vhd', 'a\n');
+    const j = await pj(); await raw.saveProject(s.name, { ...j, files: [...j.files, { path: 'rtl/lost.vhd', lang: 'vhdl' }] });
+    const listed = async () => (await pj()).files.map(f => f.path).filter(f => /rtl/.test(f)).sort();
+    assert.deepEqual(await listed(), ['rtl/a.vhd', 'rtl/lost.vhd']);
+    await p.run('Rename', () => s.api.renameFile(s.name, 'rtl', 'rtl2'));
+    assert.deepEqual(await listed(), ['rtl2/a.vhd', 'rtl2/lost.vhd']);
+    assert.ok(await p.undo());
+    assert.deepEqual(await listed(), ['rtl/a.vhd', 'rtl/lost.vhd']);
+  });
+
+  test(`#10532 ${kind}: what a command has the server do (a KiCad import, a pull) is the command's, as before`, async () => {
+    const s = await STORES[kind](), raw = { ...s.api };
+    s.api.kicadImport = () => raw.writeFile(s.name, 'src/part.vhd', 'p\n');
+    const p = page(s.name, s.api), listed = async () => (await raw.project(s.name)).files.map(f => f.path);
+    await p.run('Import', () => s.api.kicadImport(s.name, {}));
+    assert.ok((await listed()).includes('src/part.vhd'));
+    assert.ok(await p.undo());
+    assert.ok(!(await listed()).includes('src/part.vhd'));
+  });
 }

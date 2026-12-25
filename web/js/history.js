@@ -17,6 +17,8 @@
 // back as them (#9291: core/file-bytes.js).
 // The project's settings another writer changed since the command (the MCP server, another tab) stay: the step's own
 // changes alone are taken back or made again (#9325), as a page's save merges its own (core/project-desc-merge.js).
+// Those it changes while the command runs stay too, in the list of files (#10532): a path is the command's when its writes
+// touch it or a description it saves adds or drops it; what the command has the server do (SERVER) is the command's whole.
 // A command run whole (`whole`, #9369: Change Device) that fails is undone at once: web/js/history-whole.js.
 // The documents' own saves (autosave) are not part of a command; the build folder is not either.
 //
@@ -30,6 +32,60 @@ import { wholeCommands } from './history-whole.js';
 const MAX = 100;
 // (settings compared whatever the order of their keys)
 const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x));
+
+// the api's calls whose writes the server makes for the command (a KiCad import, a pull, a merge, a version restored)
+const SERVER = ['kicadImport', 'kicadCataloguePart', 'gitPull', 'gitSwitch', 'gitMerge', 'restoreVersion', 'mergeContribution', 'undoMerge', 'syncXise'];
+const listedIn = pj => new Set((pj?.files || []).map(f => f.path));
+
+/** The settings `before` a command (JSON) with the files of the list that another writer added or removed while it ran, as
+ *  `after` it (JSON) has them (#10532): the paths neither among its files and folders `touched` nor its own, `own`: { added, dropped }. */
+function withOthers(before, after, touched, own) {
+  const was = JSON.parse(before), now = JSON.parse(after), a = listedIn(was), b = listedIn(now);
+  const its = p => touched.some(t => within(p, t));   // (a folder's file missing on the disk goes with it)
+  const added = new Set([...b].filter(p => !a.has(p) && !its(p) && !own.added.has(p)));
+  const dropped = new Set([...a].filter(p => !b.has(p) && !its(p) && !own.dropped.has(p)));
+  if (!added.size && !dropped.size) return before;
+  was.files = [...(was.files || []).filter(f => !dropped.has(f.path)), ...now.files.filter(f => added.has(f.path))];
+  const out = [...(was.excluded || []).filter(p => !added.has(p)), ...(now.excluded || []).filter(p => dropped.has(p) && !(was.excluded || []).includes(p))];
+  if (was.excluded || out.length) was.excluded = out;
+  return JSON.stringify(was);
+}
+
+/** The settings' part of the step of the command `e`, `after` its settings now (JSON): { before, after }, or null: none its
+ *  own (another writer's files alone, #10532). */
+function settingsStep(e, after) {
+  if (!e.pj || !after || after === e.pj) return null;
+  const before = e.own.server ? e.pj : withOthers(e.pj, after, [...e.files.keys()], e.own);
+  return before !== e.pj && canon(JSON.parse(before)) === canon(JSON.parse(after)) ? null : { before, after };
+}
+
+/** The api's calls that tell the command's own changes of the list of files (#10532), `raw` the api's as they were;
+ *  `command(name)`: the command being recorded in the project, or null. */
+function listCalls(api, raw, command) {
+  const calls = {
+    async saveProject(name, pj) {
+      const e = command(name);
+      if (e) {
+        const had = e.own.list ?? listedIn(JSON.parse(e.pj || '{}')), list = listedIn(pj);
+        for (const p of list) if (!had.has(p)) e.own.added.add(p);
+        for (const p of had) if (!list.has(p)) e.own.dropped.add(p);
+        e.own.list = list;
+      }
+      return raw.saveProject(name, pj);
+    },
+    // (what the page reads while a command runs: another writer's files in it are not the command's when it saves them)
+    async project(name, ...rest) {
+      const e = command(name), pj = await raw.project(name, ...rest);
+      if (e) e.own.list = listedIn(pj);
+      return pj;
+    },
+  };
+  for (const k of SERVER) {
+    const f = api[k];
+    if (typeof f === 'function') calls[k] = (name, ...rest) => { const e = command(name); if (e) e.own.server = true; return f(name, ...rest); };
+  }
+  return calls;
+}
 
 /** A step's renames made again (side 'after', in their order) or undone ('before', the last first), through `ops`
  *  (renameFile), on the project's files `tree` (a Set of paths, kept up to date) (#9289). A folder goes whole when it
@@ -135,8 +191,8 @@ export function createHistory(api, hooks) {
       for (const f of inside) { e.tree.delete(f); e.tree.add(movedPath(f, a, b)); }
       return r;
     },
-    saveProject: async (name, pj) => raw.saveProject(name, pj),
   };
+  Object.assign(wrapped, listCalls(api, raw, name => (recorded(name) ? cur : null)));
   Object.assign(api, wrapped);
 
   // the queued commands waiting (#9184): how many, and the end of the line (the last one's turn)
@@ -165,7 +221,8 @@ export function createHistory(api, hooks) {
     if (!name) return fn();
     if (name !== project) { project = name; reset(); }
     // (the project settings as the command starts: renaming or deleting a file changes them too)
-    const entry = cur = { label: String(label || 'Change').replace(/…$/, ''), project: name, files: new Map(), pj: null, at: Date.now(), dirs: { before: [], after: [] }, moves: [], tree: new Set(hooks.files()) };
+    const entry = cur = { label: String(label || 'Change').replace(/…$/, ''), project: name, files: new Map(), pj: null, at: Date.now(), dirs: { before: [], after: [] }, moves: [], tree: new Set(hooks.files()),
+      own: { list: null, added: new Set(), dropped: new Set(), server: false } };
     let done;
     const end = pending = entry.end = new Promise(r => { done = r; });
     try {
@@ -195,7 +252,7 @@ export function createHistory(api, hooks) {
     }
     let pjAfter = null;
     if (e.pj) { try { pjAfter = await settingsOf(e.project); } catch { /* the project was deleted */ } }
-    const settings = e.pj && pjAfter && pjAfter !== e.pj ? { before: e.pj, after: pjAfter } : null;
+    const settings = settingsStep(e, pjAfter);
     if (!files.length && !settings) return;
     // (none when they left every file where it was: a rename the command put back itself)
     const moves = files.some(f => f.before === null || f.after === null) ? e.moves : [];
