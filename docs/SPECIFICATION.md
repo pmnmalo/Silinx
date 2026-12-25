@@ -1591,6 +1591,8 @@ phases: the core, the chip around it, its board on the bench. The core and the c
 - **The dsPIC33EP512MU810's memory map:** 175,104 flash words, registers to 0x0FFF, 52 Kbytes of RAM from 0x1000 (the Y data space
   from 0x9000), the interrupt controller at 0x0800; an address with no memory reads 0. W15, and W14 while its frame is
   active, never go through a page. A pointer that leaves its page does not change DSRPAG or DSWPAG, as the device's does.
+  The assembler places a program's data from 0x1000 to 0x7FFF at most and its stack after it, to the end of the RAM
+  (`__SPLIM_init` 0xDFF0), as XC16's linker does for this device.
 - **The dsPIC33EP512MU810 around the core** (`createMu810`): its configuration words at 0xF80004 (an absent one erased: the FRC
   over FRCDIV, the watchdog and the JTAG port on); its oscillator, the FRC at 7.37 MHz with OSCTUN, the PLL of PLLPRE, PLLDIV and
   PLLPOST, whose input, VCO and output out of the data sheet's ranges are said; the clock's registers kept through any reset but

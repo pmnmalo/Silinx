@@ -99,7 +99,6 @@ export function dspFlowOps(ops) {
   // a PIC24's handler, its cycles for a change of the PC (or a table read) the dsPIC33E's
   const taking = (t, cycles) => { const f = ops[t]; ops[t] = (cpu, op) => { f(cpu, op); if (cpu.cyc === 2) cpu.cyc = cycles; }; };
   for (let t = 0x30; t < 0x40; t++) taking(t, TAKEN);
-  for (let t = 0x0c; t < 0x10; t++) taking(t, TAKEN);
   taking(0x04, TAKEN);
   taking(0xba, 5);
   // RETLW, RETURN, RETFIE: SFA back from bit 0 of the return address, the last word they pop

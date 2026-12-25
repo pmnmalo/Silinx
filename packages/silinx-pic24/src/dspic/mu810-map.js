@@ -2,6 +2,10 @@
 // 4-3, table 4-4): its flash, its registers to 0x0FFF, its 52 Kbytes of RAM, the Y data space from 0x9000, its
 // interrupt controller's registers. Its device ID is not in the data sheet: none.
 
+/** The linker's places for the data and the stack (gb610-names.js's LINK has the PIC24's), as XC16 v2.10's linker takes them: a .bss below
+ *  0x8000, the stack from its end to the RAM's, its limit a guard of 16 bytes below. */
+export const MU810_LINK = { DATA_BASE: 0x1000, DATA_END: 0x7fff, STACK_END: 0xdfff, STACK_GUARD: 16 };
+
 /** new DspCPU(program, { chip: MU810 }) */
 export const MU810 = {
   flashEnd: 0x0557fe, sfrEnd: 0x0fff, ramStart: 0x1000, dataBytes: 0xe000, devid: null, corcon: 0x0020, ySpace: [0x9000, 0xdfff],

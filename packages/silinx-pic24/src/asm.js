@@ -366,7 +366,7 @@ const dataSection = (env) => env.dsecs.get(env.dsec);
 // (each section's start in the data memory, and their end)
 function placeData(env) {
   const at = {};
-  let end = LINK.DATA_BASE;
+  let end = env.link.DATA_BASE;
   const list = [...env.dsecs].map(([name, d]) => ({ name, ...d, padded: Math.ceil(d.size / d.align) * d.align }));
   list.sort((a, b) => (b.near - a.near) || (b.padded - a.padded) || (a.order - b.order));
   for (const d of list) { end = Math.ceil(end / d.align) * d.align; at[d.name] = end; end += d.padded; }
@@ -374,7 +374,7 @@ function placeData(env) {
 }
 // the linker's names of the stack (#10685), as XC16's gives them: its start after the data sections, its limit a guard
 // below its end
-const stackNames = (env) => ({ __SP_init: env.data.end, __SPLIM_init: LINK.STACK_END + 1 - LINK.STACK_GUARD });
+const stackNames = (env) => ({ __SP_init: env.data.end, __SPLIM_init: env.link.STACK_END + 1 - env.link.STACK_GUARD });
 const DIRECTIVES = {
   '.word': (r, env, put) => { for (const e of split(r).map((o) => o.expr ?? r)) put(range(value(e, env), -32768, 0xffff, '.word') & 0xffff); },
   '.pword': (r, env, put) => { for (const e of split(r).map((o) => o.expr ?? r)) put(value(e, env)); },
@@ -491,9 +491,10 @@ function statement(s, raw, env, put) {
  * warnings } (each { file, line, message }, the line counted from 1). Every line is assembled though an earlier one
  * failed; a label defined twice is an error at its second line, naming the first (#5893). Its names: the device's
  * (gb610-names.js) and `symbols`. `.org` an offset from `section` (a linked program's section's start, as xc16-as's
- * object's, #7895; 0: an address). `extension`: a family's own instructions (dspExtension, dspic/asm.js, #5506).
+ * object's, #7895; 0: an address). `extension`: a family's own instructions, `link`: its data's and its
+ * stack's places (dspExtension, dspic/asm.js, #5506).
  */
-export function assemble(lines, { org = 0, section = 0, symbols = {}, file = '', extension = null } = {}) {
+export function assemble(lines, { org = 0, section = 0, symbols = {}, file = '', extension = null, link = LINK } = {}) {
   const src = (Array.isArray(lines) ? lines : String(lines).split('\n'));
   const own = Object.fromEntries(Object.entries(symbols).map(([k, v]) => [k.toUpperCase(), v]));
   // (the registers also as the linker script names them, _NAME; a name the .inc gives a bit field too its field's, #6025)
@@ -501,7 +502,7 @@ export function assemble(lines, { org = 0, section = 0, symbols = {}, file = '',
   const linker = Object.fromEntries(Object.entries(regs).map(([k, v]) => [`_${k}`, v]));
   const fields = Object.fromEntries(Object.entries(FIELD_NAMES).map(([k, [v]]) => [k, v]));
   const base = { ...REGISTERS, ...BITS, ...SYMBOLS, ...linker, ...fields, ...own };
-  const env = { labels: {}, pass: 1, dataNames: new Set(), code: {}, extension };
+  const env = { labels: {}, pass: 1, dataNames: new Set(), code: {}, extension, link };
   const where = {}, errors = [], warnings = [];
   const error = (line, message) => errors.push({ file, line, message });
   let words;
@@ -519,7 +520,7 @@ export function assemble(lines, { org = 0, section = 0, symbols = {}, file = '',
         if (env.pass === 1) {
           if (m[1] in where) error(i + 1, `the label '${m[1]}' is defined twice: at line ${where[m[1]]} and at line ${i + 1}`);
           else if (env.section === 'text') { where[m[1]] = i + 1; env.labels[m[1]] = env.pc; }
-          else { where[m[1]] = i + 1; env.labels[m[1]] = LINK.DATA_BASE; env.dataNames.add(m[1]); }
+          else { where[m[1]] = i + 1; env.labels[m[1]] = link.DATA_BASE; env.dataNames.add(m[1]); }
         }
         if (env.section !== 'text' && env.dataNames.has(m[1]) && where[m[1]] === i + 1) env.dataAt[m[1]] = [env.dsec, dataSection(env).size];
         s = s.slice(m[0].length);
@@ -532,7 +533,7 @@ export function assemble(lines, { org = 0, section = 0, symbols = {}, file = '',
     // (the data labels at their sections' places)
     env.data = placeData(env);
     for (const [n, [sec, off]] of Object.entries(env.dataAt)) env.labels[n] = env.data.at[sec] + off;
-    if (env.pass === 2 && env.data.end > LINK.DATA_END + 1) error(src.length, `the data memory overflowed: .bss reaches 0x${env.data.end.toString(16)}, past 0x${LINK.DATA_END.toString(16)}`);
+    if (env.pass === 2 && env.data.end > link.DATA_END + 1) error(src.length, `the data memory overflowed: .bss reaches 0x${env.data.end.toString(16)}, past 0x${link.DATA_END.toString(16)}`);
   }
   // (the data memory's labels, each its bytes to the next one of its section or to the section's end: a debugger's variables)
   const at0 = [...env.dataNames].filter((n) => n in env.dataAt).map((n) => [n, env.labels[n], env.dataAt[n][0]]).sort((a, b) => a[1] - b[1]);

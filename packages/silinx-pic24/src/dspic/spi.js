@@ -14,7 +14,11 @@ const SPIS = [{ n: 1, base: 0x0240, tx: 10, gen: 9 }, { n: 2, base: 0x0260, tx: 
 
 class DspSpi extends Spi {
   constructor(mcu, unit, { set, sdi }) {
-    super(mcu, unit, { sdi, out: (sig, level, t) => (level === undefined || t <= mcu.time ? set(sig, level) : mcu.schedule(t, () => set(sig, level))) });
+    super(mcu, unit, { sdi, out: (sig, level, t) => {
+      if (level !== undefined && t > mcu.time) return mcu.schedule(t, () => set(sig, level));
+      set(sig, level);
+      return undefined;
+    } });
   }
 
   setUp(mcu, base) {
