@@ -5,6 +5,7 @@
 // "a std_logic_vector", "an unsigned or signed", "a character literal"
 const KINDS = { 'character literal': 'literal de carácter', 'string literal': 'literal de texto', aggregate: 'agregado' };
 const kind = s => `um ${KINDS[s.replace(/^an? /, '')] ?? s.replace(/^an? /, '').replaceAll(' or ', ' ou ')}`;
+const count = (n, unit) => `${n} ${unit === 'bit' ? 'bit' : 'elemento'}${n === '1' ? '' : 's'}`;
 const subject = s => (s === 'this' ? 'isto' : s);
 
 const FIXES = [
@@ -69,6 +70,12 @@ const WHOLE = [
     (m, w) => `O XST do ISE para numa escolha com uma constante cujo valor está no corpo do package, ${w}: escreva um literal, ou dê à constante o seu literal no package`],
   [/^Choice (.+) is not in the range (\S+ \w+ \S+) of (.+): an aggregate with others takes the indexes of its target$/,
     (m, c, r, w) => `A escolha ${c} não está na gama ${r} ${w === 'its target' ? 'do seu destino' : `de ${w}`}: um agregado com others usa os índices do seu destino`],
+  [/^(?:(Port )(\S+)|(.+?)) of (\S+) has (\d+) (bit|element)s?, and (.+) has (\d+): connect \d+ (?:bit|element)s?$/,
+    (m, port, p, part, of, n, unit, w, k) => `${port ? `O porto ${p}` : part} de ${of} tem ${count(n, unit)}, e ${w === 'what is connected to it' ? 'o que lhe está ligado' : w} tem ${k}: ligue ${count(n, unit)}`],
+  [/^Port (\S+) of (\S+) has (\d+) (bit|element)s? in its component, and (.+) has (\d+): connect \d+ (?:bit|element)s?, or declare the component as the entity is, with (\d+)$/,
+    (m, p, of, n, unit, w, k, e) => `O porto ${p} de ${of} tem ${count(n, unit)} no seu componente, e ${w === 'what is connected to it' ? 'o que lhe está ligado' : w} tem ${k}: ligue ${count(n, unit)}, ou declare o componente como está a entidade, com ${e}`],
+  [/^Port (\S+) of (\S+) has (\d+) (bit|element)s? in its entity, and (\d+) in its component: declare the component as the entity is$/,
+    (m, p, of, n, unit, k) => `O porto ${p} de ${of} tem ${count(n, unit)} na sua entidade, e ${k} no seu componente: declare o componente como está a entidade`],
   [/^A range goes over whole numbers or the values of an enumeration, not (an? .+)$/, (m, k) => `Um intervalo percorre números inteiros ou os valores de uma enumeração, não ${kind(k)}`],
   [/^A range's two bounds are of one type, and these are (an? .+) and (an? .+)$/, (m, l, r) => `Os dois limites de um intervalo são do mesmo tipo, e estes são ${kind(l)} e ${kind(r)}`],
 ];

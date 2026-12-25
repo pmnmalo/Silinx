@@ -2,23 +2,24 @@
 // design, one of designChecks' rules (core/lint.js), so in Check Syntax, the live check, the flows, the grader, the labs and
 // the MCP server.
 import { checkVhdlTypes } from './vhdl-types.js';
+import { portLengthFindings } from './lint-port-lengths.js';
 import { suppressed } from './lint.js';   // (used inside a function only: the two modules import each other)
 
-const checked = new WeakMap();   // lib -> { key: its files' standards, r: checkVhdlTypes' result }
+const checked = new WeakMap();   // lib -> { key: its files' standards, findings, passes }
 
-/** The findings on every VHDL file of a compiled library, made once: Check Syntax of a file elaborates each of its modules.
- *  `sources`: those compiled, the VHDL-2008 ones marked vhdl2008 (core/preferred-language.js withStandards). */
-function findingsOf(lib, sources) {
+/** The findings on every VHDL file of a compiled library, and the passes that read them, made once: Check Syntax of a file elaborates
+ *  each of its modules. `sources`: those compiled, the VHDL-2008 ones marked vhdl2008 (core/preferred-language.js withStandards). */
+function checkedOf(lib, sources) {
   const std = new Map(sources.map(s => [s.path, s.vhdl2008 ? '2008' : '93']));
   // (not Silinx's own libraries, nor the VHDL Silinx HLS makes under its C file's name: nothing is said of either)
   const files = (lib.parsed || []).filter(p => p.lang === 'vhdl' && !String(p.file).startsWith('<') && !/\.(c|cpp|cc|cxx)$/i.test(p.file));
   const key = files.map(p => `${p.file} ${std.get(p.file)}`).join('\n'), had = checked.get(lib);
-  if (had?.key === key) return had.findings;
-  const { findings } = checkVhdlTypes(files.map(p => ({ path: p.file, text: p.text, standard: std.get(p.file) || '93' })));
+  if (had?.key === key) return had;
+  const { findings, passes } = checkVhdlTypes(files.map(p => ({ path: p.file, text: p.text, standard: std.get(p.file) || '93' })));
   // (a file whose standard is not said: only what is wrong in both)
-  const said = findings.filter(f => !f.in2008 || std.has(f.file));
-  checked.set(lib, { key, findings: said });
-  return said;
+  const made = { key, findings: findings.filter(f => !f.in2008 || std.has(f.file)), passes };
+  checked.set(lib, made);
+  return made;
 }
 
 /** The VHDL files of a design: its instances', their architectures' and the packages' these name, and those they name. */
@@ -39,22 +40,22 @@ function filesOf(lib, insts) {
   return files;
 }
 
-const CHECK = { 'mixed-logic': 'operator-brackets', 'choice-static': 'static-choice', 'choice-range': 'aggregate-range', 'choice-select': 'literal-choice', 'choice-deferred': 'literal-choice' };
+const CHECK = { 'mixed-logic': 'operator-brackets', 'choice-static': 'static-choice', 'choice-range': 'aggregate-range', 'choice-select': 'literal-choice', 'choice-deferred': 'literal-choice', 'port-length': 'port-length', 'component-length': 'port-length' };
 const checkOf = rule => CHECK[rule] || 'expression-type';
 /** The rule's errors and warnings added (`add`: designChecks'), but on a line where another rule has said an error already:
  *  one mistake, one message. `insts`: the design's instances; `lint`: its warnings too; `taken(file, line)`. */
 export function vhdlTypeRules(lib, insts, { add, lint, sources, taken }) {
-  const all = findingsOf(lib, sources);
-  if (!all.length) return;
+  const { findings: all, passes } = checkedOf(lib, sources), lengths = portLengthFindings(insts, passes);
+  if (!all.length && !lengths.length) return;
   const files = filesOf(lib, insts);
-  for (const f of all) {
+  for (const f of [...all, ...lengths]) {
     if (!files.has(f.file) || (f.severity !== 'error' && !lint) || taken(f.file, f.line)) continue;
     add(checkOf(f.rule), f.severity, f.file, f.line, f.message, 'HDLCompiler', f.col);
   }
 }
 
 const textOf = (lib, file) => lib.parsed.find(p => p.file === file)?.text;
-const diagnostics = (lib, { sources, lint = false }, wanted) => findingsOf(lib, sources).filter(f => wanted(f.file) && (f.severity === 'error' || lint) && !suppressed(textOf(lib, f.file), f.line, checkOf(f.rule)))
+const diagnostics = (lib, { sources, lint = false }, wanted, more = []) => [...checkedOf(lib, sources).findings, ...more].filter(f => wanted(f.file) && (f.severity === 'error' || lint) && !suppressed(textOf(lib, f.file), f.line, checkOf(f.rule)))
   .map(f => ({ file: f.file, line: f.line, col: f.col, severity: f.severity, message: f.message, tool: 'HDLCompiler', check: checkOf(f.rule), source: 'lint' }));
 
 /** The findings on one file by itself, as diagnostics: a file of packages alone, no module of it elaborated. */
@@ -67,5 +68,6 @@ export function vhdlTypeErrors(lib, design) {
   const insts = [], left = [design.top];
   while (left.length) { const i = left.pop(); insts.push(i); left.push(...(i.children || [])); }
   const files = filesOf(lib, insts);
-  return diagnostics(lib, { sources: [] }, f => files.has(f));
+  const found = diagnostics(lib, { sources: [] }, f => files.has(f), portLengthFindings(insts, checkedOf(lib, []).passes));
+  return found.filter((d, k) => d.check !== 'port-length' || !found.some((x, j) => j < k && x.check !== 'port-length' && x.file === d.file && x.line === d.line));
 }

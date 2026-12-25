@@ -611,11 +611,19 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     the other choices that are not locally static (in a `case`, a generic, a constant whose value is not a literal, a
     function call; a generate's or a function's parameter), nor of a range that is not a known number, of an aggregate with no `others`
     (its range is its own) and of one in a conditional generate.
+  - The **lengths** of a port map's vectors (#10048, `core/lint-port-lengths.js`): a vector connected to a port of another
+    length, longer or shorter, whole or in parts (`p(3 downto 2) => v(0 downto 0)`), of any direction, a literal or a constant
+    too, is an error at its place in the port map. For an instance of a component it is the **component's** port that counts, as in
+    XST; a component whose port has another length than its entity's is an error too, of its own, said where what is connected
+    is as long as the component's port (one port, one message). The lengths are the elaborated design's, each instance with its
+    generics' values, a component's own defaults among them. Nothing is said of a length that is not known, of a port with no
+    length of its own (`std_logic_vector` alone: it takes its actual's), nor of a port map of a Verilog module or in a
+    Verilog file (Verilog cuts and fills). A component with no entity has the one error it had, that it is not found.
   - Each file in its own standard (SPECIFICATION.md, withStandards): `if a` of a `std_logic` is VHDL-93's error, whose
     message says VHDL-2008 accepts it, and is legal in VHDL-2008.
   - What the check does not know it says nothing of; one mistake has one message (a line another check has said an error
     of gets no second); `-- silinx: ignore expression-type`, `operator-brackets`, `static-choice`,
-    `aggregate-range` or `literal-choice` silences a line.
+    `aggregate-range`, `literal-choice` or `port-length` silences a line.
   - It reads the files the design uses, its packages' too, and is run by Check Syntax, the check as one types, a
     simulation's start, Synthesize and Implement (a bench's devices' too), the labs, the grader (a **CE**), `silinx check`
     and `silinx sim`, and the MCP's `check_syntax`, `simulate` and `run_process`, which build nothing with an error: a

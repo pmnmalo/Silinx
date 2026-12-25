@@ -12,7 +12,8 @@
 // A statement (sequential and concurrent): { k, line, … } with k: if { branches: [{ c, decls, body }] }, case { e,
 //   alts: [{ ch, decls, body }], matching }, for { v, r, decls, body }, while { c, body }, asg { t, alts: [{ e: [waves],
 //   c }], after }, selasg { e, t, alts: [{ e, ch }] }, call { p }, wait { c, t }, assert { c, msg, sev }, report,
-//   return { e }, exit { c }, process { decls, body }, block { decls, items, c }, inst { unit, name, generics, ports }.
+//   return { e }, exit { c }, process { decls, body }, block { decls, items, c }, inst { unit, name, generics, ports,
+//   label, from: its label's line }.
 import { Reader, VhdlSyntax } from './vhdl-types-expr.js';
 
 export { VhdlSyntax };
@@ -416,10 +417,11 @@ class VhdlFile extends Reader {
     return out;
   }
   concurrent() {
-    const label = this.label();
+    const start = this.tok, label = this.label();
     this.accept('postponed');
     const t = this.tok;
     const s = this.concurrentAt(t, label);
+    if (s?.k === 'inst') Object.assign(s, { label, from: start.line });
     this.expect(';');
     return s;
   }

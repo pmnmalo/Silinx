@@ -5,7 +5,8 @@
 //   checkVhdlTypes([{ path, text, standard?: '93' | '2008' }], { standard: '93' })
 //     -> { findings: [{ file, line, col, rule, severity, message, in2008?: legal in VHDL-2008 }],
 //          unread: [{ file, why }],                  the files this pass cannot read (nothing is said of them)
-//          count: { values, unknown } }              the expressions typed, and those whose type is not known
+//          count: { values, unknown },               the expressions typed, and those whose type is not known
+//          passes: [Pass] }                          the pass of each standard, with the instances it read
 //
 // Nothing is said of an expression whose type is not known (a package that is not here, an external name, a Verilog
 // module's port): a false error on correct code is worse than a missed one. The design checks call it
@@ -44,6 +45,7 @@ export class Pass {
     this.file = null;
     this.declarer = new Declarer(this);
     this.resolver = new Resolver(this);
+    this.instances = [];   // (each instance read, with its declarations, for core/lint-port-lengths.js)
     this.maybe = 0;   // (in how many conditional generates: what they hold may not be in the design)
     this.units = new Map();
     for (const f of files) for (const u of f.units) if (u.k === 'package' || u.k === 'entity') { const key = `${u.k} ${u.name}`; if (!this.units.has(key)) this.units.set(key, { u, file: f.path }); }
@@ -233,8 +235,9 @@ export class Pass {
     if (!found.length) this.badCall(p.k === 'call' ? p : { k: 'call', p, args, line: p.line, col: p.col }, fns, scope);
   }
 
-  /** An instance: its generics' and ports' actuals with the component's, or the entity's, declarations. */
-  instance(s, scope) {
+  /** The declarations an instance's maps are of, the component's or the entity's: { io: { generics, ports }, formals: their
+   *  scope }, both null when it is not known. */
+  formalsOf(s, scope) {
     let io = null, formals = null;
     if (s.unit === 'component') {
       const c = scope.lookup(s.name)[0];
@@ -249,6 +252,12 @@ export class Pass {
       formals = this.entityScope(s.name);
       io = formals && this.units.get(`entity ${s.name}`).u;
     }
+    return { io, formals };
+  }
+  /** An instance: its generics' and ports' actuals with the component's, or the entity's, declarations. */
+  instance(s, scope) {
+    const { io, formals } = this.formalsOf(s, scope);
+    this.instances.push({ s, scope, io, formals, file: this.file });
     for (const [list, args, rule] of [[io?.generics, s.generics, 'generic'], [io?.ports, s.ports, 'port']]) {
       args.forEach((a, k) => {
         if (!a.e || this.isRange(a.e, scope)) return;
@@ -301,11 +310,12 @@ export function checkVhdlTypes(sources, { standard = '93' } = {}) {
     });
     return p;
   };
-  const findings = [], count = { values: 0, unknown: 0 };
+  const findings = [], count = { values: 0, unknown: 0 }, passes = [];
   for (const std of ['93', '2008']) {
     const list = files.filter(f => f.std === std);
     if (!list.length) continue;
     const p = run(std, list);
+    passes.push(p);
     count.values += p.count.values; count.unknown += p.count.unknown;
     // (what VHDL-93 refuses and VHDL-2008 takes: said as such)
     const with93 = std === '93' ? list.filter(f => p.findings.some(x => x.file === f.path)) : [];
@@ -318,5 +328,5 @@ export function checkVhdlTypes(sources, { standard = '93' } = {}) {
   }
   const order = new Map(sources.map((s, k) => [s.path, k]));
   findings.sort((a, b) => order.get(a.file) - order.get(b.file) || a.line - b.line || a.col - b.col);
-  return { findings, unread, count };
+  return { findings, unread, count, passes };
 }
