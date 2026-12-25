@@ -126,7 +126,7 @@ export function analyzePetri(model, { maxStates = MAX_STATES } = {}) {
   const tInvariants = tinv && tinv.map(x => named(x, T));
   // the most tokens in a place are known when the graph is whole, or when a place reached the net's greatest capacity
   const most = Math.max(0, ...bound), mostKnown = !truncated || most >= Math.max(0, ...cap);
-  const covered = pinv ? P.every((_, i) => pinv.some(y => y[i] > 0)) : false;
+  const covered = pinv ? P.every((_, i) => pinv.some(y => y[i] > 0)) : null;   // (the invariants too many to compute: unknown, #10826)
   return {
     states: states.map(s => ({ marking: marking(s.m), succ: s.succ.map(([j, to]) => ({ transition: T[j].id, to })), ...(s.partial ? { partial: true } : {}) })),
     truncated, maxStates,

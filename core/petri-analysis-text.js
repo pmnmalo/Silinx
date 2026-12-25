@@ -23,7 +23,7 @@ export function analysisText(model, a) {
       { name: 'Deadlocks', ...(part && !a.deadlockCount ? { ok: null, text: 'none in the markings explored (partial graph)' } : a.deadlockCount ? { ok: false, text: `${part ? 'at least ' : ''}${a.deadlockCount} reachable marking${a.deadlockCount === 1 ? '' : 's'} where no transition can fire` } : { ok: true, text: 'none' }) },
       { name: 'Live', ...(a.truncated ? { ok: null, text: 'unknown (partial graph)' } : a.live ? { ok: true, text: 'yes: every transition can always fire again' } : { ok: false, text: model.transitions.length ? 'no' : 'no: the net has no transitions' }) },
       { name: 'Reversible', ...(a.reversible == null ? { ok: null, text: 'unknown (partial graph)' } : a.reversible ? { ok: true, text: 'yes: the initial marking can always be reached again' } : { ok: false, text: 'no' }) },
-      { name: 'Conservative', ...(a.conservative ? { ok: true, text: 'yes: every place is in a P-invariant' } : { ok: null, text: 'no' }) },
+      { name: 'Conservative', ...(a.conservative ? { ok: true, text: 'yes: every place is in a P-invariant' } : a.conservative == null ? { ok: null, text: 'unknown (too many invariants to compute)' } : { ok: null, text: 'no' }) },
     ],
     places: model.places.map(p => {
       const b = a.bounds[p.id], more = part && b < p.capacity ? ' or more' : '';   // (at its capacity, no more)
