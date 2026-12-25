@@ -127,7 +127,7 @@ export const BOARD_ART = {
   // (#8365) the iCEstick alone, its USB plug on the left: J1's pin 1 (3.3 V), the right end of its top edge's header
   icestick: { w: 1000, h: 236, pitch: 23.7, pin1: [965, 15] },
   'step-mxo2': { w: 1040, h: 360, pitch: 50.8, pin1: [38, 28] },
-  'machxo3-sk': { w: 762, h: 762, pitch: 25.4, pin1: [600, 657] },
+  'machxo3-sk': { w: 762, h: 762, pitch: 25.4, pin1: [634, 622] },
   // (#9212: the CrossLink-NX Evaluation Board, about 150 x 108 mm a 7 pixels; its pin 1 JP5's 1, the top of its left edge's
   // Raspberry Pi header, its Pmods 56 pitches right of it on its right edge)
   'crosslink-nx-evn': { w: 1050, h: 756, pitch: 17.78, pin1: [28, 300] },

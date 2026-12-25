@@ -98,13 +98,13 @@ export const OTHER_CHIPS = {
     },
   },
   'machxo3-sk': {
-    chip: { x: 392, y: 262, w: 156, h: 156 },
+    chip: { x: 377, y: 311, w: 143, h: 146 },
     points: {
       // (its 12 MHz oscillator X1's right edge; the LEDs', the DIP switch's and SW1's left sides)
-      'clk 0': { x: 334, y: 451, exit: 'left' },
-      ...row(pinsOf('led_n', 8), 705, 172, 0, 27, { exit: 'right' }),
-      ...row(pinsOf('sw_n', 4), 691, 548, 0, 20, { exit: 'right' }),
-      'btn_n 0': { x: 701, y: 632, exit: 'right' },
+      'clk 0': { x: 128, y: 371, exit: 'left' },
+      ...row(pinsOf('led_n', 8), 719, 82, 0, 15.1, { exit: 'right' }),
+      ...row(pinsOf('sw_n', 4), 712, 571, 0, -26.4, { exit: 'right' }),
+      'btn_n 0': { x: 692, y: 640, exit: 'right' },
     },
   },
   // (#9212: the CrossLink-NX Evaluation Board's 12 MHz oscillator X1's left edge; its LEDs' tops, D3 (led_n 0) the right;

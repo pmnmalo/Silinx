@@ -32,7 +32,7 @@ export const BOARD_IO = {
   'gatemate-evb': 'clk:UmKS led_n:VC9aVC9DVC8rVC8UVC86VC7lVC7OVC70 btn_n:VkBM led:Ej5vE_5vFH5vFq5vG65vGO5vGx5vHD5v sw:EjI9E-I9FGI9FqI9G5I9GNI9GxI9HDI9 btn:EjIRE-IRFGIRFqIR rx:G5IR tx:GNIR',
   icebreaker: 'clk:3e3e led:QK7wPQ7wRE7wQK6wQK8w btn:TK54Ts7UTKAq ledr_n:3aBe ledg_n:3aAu btn_n:1YBQ rx:8G7C tx:8G7e',
   icestick: 'clk:7424 led:PI2GQI3-PI58OS3iPS3- rx:AW3c tx:Ae42 irda_tx:Ta38 irda_rx:TU3g irda_sd:TO4C',
-  'machxo3-sk': 'clk:ASE6 led_n:M25OM26EM274M27wM28mM29cM2ASM2BI sw_n:LcH8LcHmLcIOLcJ0 btn_n:LwJm',
+  'machxo3-sk': 'clk:40Bc led_n:MU2aMU32MU3WMU3_MU4TMU4xMU5PMU5t sw_n:MGHsMGH1MGGCMGFO btn_n:LeK0',
   'mimas-v2': 'clk:Iq9g led:E4DGF0DGFyDGGuDGHqDGImDGJiDGKeDG sw:R4F6QOF6PiF6P0F6OKF6NeF6MyF6MGF6 btn:KwB0QABON4D4N48yKw7QQA72 seg:30Ag3wAg4qAg5kAg6eAg7YAg8SAg dp:9MAg an:8sDm6SDm42Dm audio:J63GJs3G vga_red:Ae2KB42KBW2K vga_green:By2KCO2KCq2K vga_blue:DG2KDi2K vga_hsync:E82K vga_vsync:Ea2K uart_tx:1a90 io_p6:3YG33YGX49G349GX4mG34mGX5NG35NGX io_p7:8QG38QGX91G391GX9eG39eGXAFG3AFGX io_p8:DIG3DIGXDvG3DvGXEWG3EWGXF7G3F7GX io_p9:IAG3IAGXInG3InGXJOG3JOGXJ_G3J_GX',
   'nexys-a7': 'clk:AK6W led:PSK-NwK-MNK-KrK-JIK-HmK-GEK-EhK-D9K-BcK-A4K-8YK-6_K-5TK-3wK-2OK- sw:QMM4OqM4NHM4LlM4KCM4IgM4H8M4FbM4E3M4CWM4A-M49SM47vM46NM44qM43IM4 btn:MAFeLeD6J6FeMAHeNeF6 cpu_resetn:JA9u seg:4oHi4oHy4oIC4oIS4oIi4oIy4oJC dp:4oJS an:IyHkHAHkFOHkDcHkBGHk9UHk7iHk5wHk vga_red:H82OHm2OIO2O vga_green:J02OJe2OKG2O vga_blue:Ku2OLW2O vga_hsync:M82O vga_vsync:Mm2O uart_rx:145q uart_tx:1468 ps2_clk:8S20 ps2_data:9420',
   nexys2: 'clk:HwBe clk1:7zBe led:DtJSCXJSBAJS9pJS8TJS76JS5mJS4PJS sw:EnK-DRK-C4K-AjK-9NK-80K-6gK-5JK- btn:LXLSJtLSIELSGbLS seg:FZIcFZIsFZJ6FZJMFZJcFZJsFZK6 dp:FZKM an:LBIaJXIaHuIaGFIa vga_red:434Y434s435A vga_green:435U435o4366 vga_blue:436Q436k vga_hsync:4372 vga_vsync:437M ps2_clk:3fK0 ps2_data:3fKE rs232_rx:43Cq rs232_tx:43D8',
@@ -70,6 +70,7 @@ export const BOARD_IO_WAS = {
   tangprimer20k: [[160, 114], 26, 'dip_n:T67oT68YT69IT6A2', true],
   'elbert-v2': [[0, 0], 22, 'clk:5q9- led:NuDOMwDOLyDOK-DOK0DOJ2DOI4DOH6DO dip:QYAqQYBUQYC8QYCoQYDSQYE6QYEmQYFQ btn:MO3uQY3UOK5wQY76OK9KMO7W seg:A6BuA6CEA6CaA6CwA6DGA6DcA6Dy dp:A6EI an:8wBk6aBk4CBk vga_red:D424DQ24Dm24 vga_green:E624ES24Eo24 vga_blue:F824FU24 vga_hsync:Fq24 vga_vsync:GA24 audio:Ji1-KO1- io_p1:M7G1MpG1NVG1OBG1M7GjMpGjNVGjOBGj io_p2:CRG1D7G1DpG1EVG1CRGjD7GjDpGjEVGj io_p4:7fG18LG191G19jG17fGj8LGj91Gj9jGj io_p5:3LHx4jHx5PHx3LId41Id4jId io_p5_in:41Hx5PId io_p6:HLG1I1G1IjG1JPG1HLGjI1GjIjGjJPGj'],
   'cmod-s6': [[0, 0], 36, 'clk:AS4g btn:NW2qQC2q'],
+  'machxo3-sk': [[600, 657], 25.4, 'clk:ASE6 led_n:M25OM26EM274M27wM28mM29cM2ASM2BI sw_n:LcH8LcHmLcIOLcJ0 btn_n:LwJm', true],
   ulx3s: [[13, 62.8], 25.4, 'btn:388K708K'],
 };
 

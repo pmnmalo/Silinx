@@ -967,11 +967,12 @@ a schematic symbol's `mirror`; absent when not, a file without it as before; nev
 breadboard's); the part's other pins follow from its description. `on` is a switch's position as saved (the simulation
 starts there). `pinout: 2` is a Basys 3's, a Nexys A7's (#9710), a Zybo Z7's, an Arty Z7's, A7's or S7's, a Nexys 3's,
 an Atlys's (#10440), a Nexys2's (#10497), a CrossLink-NX Evaluation Board's (#10762) or a Tang Primer 20K's (#10727)
-whose Pmods' pins are where the board has them, and a Papilio One's whose wings' are (#10720): Silinx writes it, and
+whose Pmods' pins are where the board has them, and a Papilio One's whose wings' are (#10720), and a MachXO3LF Starter Kit's
+whose J8's are (#10763): Silinx writes it, and
 moves the wires' ends of a circuit without it, saved before, onto their pins as it reads it; a circuit written by hand
 with the pins' places of now has it. A board's own I/O whose place moved when its drawing was corrected (the Nexys2's,
 the Basys2's UCLK, #10498; the Elbert V2's, #10721) needs no mark: a saved wire that ends where the I/O was moves onto it as the circuit is
-read; the Papilio One's and the Tang Primer 20K's (its DIP switch), moved with their headers' pins, move by their
+read; the Papilio One's, the MachXO3LF Starter Kit's and the Tang Primer 20K's (its DIP switch), moved with their headers' pins, move by their
 mark. `generatedFile` is a Library circuit's HDL file only (a circuit of the bench has none, #8219). The reader
 (`core/circuit.js`) keeps the fields it knows and drops the others; besides those above, the circuit's `standard` (its VHDL
 standard), `wireStyle` (when not Direct), `description`, `spiHz`, `system`, `module` (a bench with no device: its top

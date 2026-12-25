@@ -3990,7 +3990,9 @@ dimensions' figure and schematic have it, #10721: its headers P1, P2, P4 and P6 
 upper right one, its LED0 the leftmost, D8, its DPSwitch0 the DIP switch's top one, 8), the Mimas V2 and
 the Cmod S6 (#6612: no pins either; by Digilent's schematic, #10827: its connector J4's six pads, pin 1 at the top, BTN1 beside them, its USB
 controller IC3, which its 8 MHz clock comes from, its status LED LD5 by the USB), the Cmod A7 (#6636: a DIP-48 that straddles a breadboard's channel as the Nano, its
-pins 1–48 Digilent's pio, its Pmod JA past its end drawn, its pins named as its silkscreen, JA1–JA4 and JA7–JA10, #9712), the iCEBreaker, the ULX3S (its LEDs D0–D7 red, orange, green, blue and again, as on the board, #10725), the STEP-MXO2, the MachXO3LF Starter Kit and the
+pins 1–48 Digilent's pio, its Pmod JA past its end drawn, its pins named as its silkscreen, JA1–JA4 and JA7–JA10, #9712), the iCEBreaker, the ULX3S (its LEDs D0–D7 red, orange, green, blue and again, as on the board, #10725), the STEP-MXO2, the MachXO3LF Starter Kit (by
+Lattice's guide FPGA-EB-02036, #10763: J8 four rows under J6 on the grid, 3.7 on the board, SW2's position 1 at the bottom, each
+header's balls printed beside it) and the
 Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, their headers' pins from
 `core/circuit-boards.js`, the ULX3S's J1's and the MachXO3LF Starter Kit's J6's and J8's with their connectors' 3V3 and
 GND, #10771; the Tang Nano 9K's each at its bank's voltage, J7's 79 to 86 at 1.8 V, bank 3's, #9709), the CrossLink-NX Evaluation Board (#9212: its Raspberry Pi header JP5 upright on its left edge,

@@ -180,8 +180,8 @@ test('#6617 the Lattice and Gowin boards alone: their headers\' pins from core/c
   assert.deepEqual(at('fpga-step-mxo2', 'P1_2', 'P1_19', 'P2_2', 'P2_19'), [[1, 0, 'P13'], [18, 0, 'B2'], [18, 6, 'B8'], [1, 6, 'P12']]);
   assert.deepEqual(PARTS['fpga-step-mxo2'].pins.filter((p) => p.supply).map((p) => [p.name, p.dx, p.dy]), [['GND', 0, 0], ['3V3', 19, 0], ['GND', 19, 6], ['3V3', 0, 6]]);
   // (the MachXO3LF Starter Kit's J6 and J8 pins whose balls its user guide gives: pin n (n - 1) / 2 columns left of pin
-  // 1, the odd ones on the upper row; J8 two rows under J6)
-  assert.deepEqual(at('fpga-machxo3-sk', 'J6_3', 'J6_4', 'J6_28', 'J8_3', 'J8_16'), [[-1, 0, 'T12'], [-1, 1, 'T14'], [-13, 1, 'R8'], [-1, 2, 'H6'], [-7, 3, 'J2']]);
+  // 1, the odd ones on the upper row; J8 four rows under J6)
+  assert.deepEqual(at('fpga-machxo3-sk', 'J6_3', 'J6_4', 'J6_28', 'J8_3', 'J8_16'), [[-1, 0, 'T12'], [-1, 1, 'T14'], [-13, 1, 'R8'], [-1, 4, 'H6'], [-7, 5, 'J2']]);   // (J8 four rows under J6, #10763)
   assert.equal(PARTS['fpga-machxo3-sk'].pins.length, 44);   // (its 3V3 and GND, #10771)
   // (the CrossLink-NX Evaluation Board's JP5 upright on its left edge, its odd pins in its outer column; its Pmods upright on
   // its right edge, 53 pitches right, pins 1–6 in their inner column, 9 pitches from one to the next, #9212, #10762)
