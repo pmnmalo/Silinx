@@ -31,6 +31,7 @@ async function psProblemsOf(b) {
 export function mountCircuitSignals({ bench, M, render }) {
   let ps = null, shown = null, devices = null, pins = {}, key = null, sys0 = null, turn = 0;
   const show = (s, p = null) => { if (JSON.stringify([s, p]) !== JSON.stringify([shown, ps])) { shown = s; ps = p; render(); } };
+  // the bench read; its parts' pins as this read them, whatever read is under way after it (undefined: nothing read)
   async function read(force = false) {
     const b = bench?.();
     const parts = (M().parts ?? []).filter((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)).map((p) => [p.id, p.label ?? null, p.type]);
@@ -47,11 +48,13 @@ export function mountCircuitSignals({ bench, M, render }) {
       if (t != null) texts[f] = t; else if (b.texts?.[f] != null) texts[f] = b.texts[f];
     }
     const wrong = await psProblemsOf(b).catch(() => null);
-    if (my !== turn) return;   // (a later read under way)
-    devices = Object.fromEntries((M().parts ?? []).flatMap((p) => { const n = sys.nodes.find((x) => x.id === boardNodeId(p)); return n?.device ? [[p.id, n.device]] : []; }));
     const pinned = withNodePins(sys, texts).system;
-    pins = Object.fromEntries((M().parts ?? []).map((p) => [p.id, pinned.nodes.find((x) => x.id === boardNodeId(p))?.pins ?? {}]));
+    const own = Object.fromEntries((M().parts ?? []).map((p) => [p.id, pinned.nodes.find((x) => x.id === boardNodeId(p))?.pins ?? {}]));
+    if (my !== turn) return own;   // (a later read under way: what is shown is its)
+    devices = Object.fromEntries((M().parts ?? []).flatMap((p) => { const n = sys.nodes.find((x) => x.id === boardNodeId(p)); return n?.device ? [[p.id, n.device]] : []; }));
+    pins = own;
     show(partSignals(pinned, M()), wrong);
+    return own;
   }
   const again = () => { read(true).catch(() => {}); };
   for (const e of EVENTS) addEventListener(e, again);
@@ -59,7 +62,7 @@ export function mountCircuitSignals({ bench, M, render }) {
     shown: () => shown,
     devices: () => devices,
     device: () => ps,
-    pins: async (id) => { await read(true).catch(() => {}); return pins[id] ?? {}; },
+    pins: async (id) => ((await read(true).catch(() => null)) ?? pins)[id] ?? {},
     refresh: () => { read().catch(() => {}); },
     destroy: () => { for (const e of EVENTS) removeEventListener(e, again); },
   };
