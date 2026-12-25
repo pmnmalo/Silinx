@@ -454,26 +454,36 @@ Read only: nothing was changed there. What is out of date:
 
 ## 7. Questions for the maintainer
 
-Each with what this audit recommends.
+Each with what this audit recommends. The maintainer answered them on 2026-12-25: every recommendation taken, but the first question's.
 
 1. **The areas of section 4.** Write their specification, or name guide pages as the reference, as CIRCUITS.md does with
    circuits-reference.md? *Recommended:* name `grading.md` and `classroom.md` now, which are written as references already; write a
    short section for each of the others when it is next changed.
+   *Answer:* no: all of it written now, an area at a time, grading and the class first (#10784).
 2. **`node`, `nodes` and `system`, the old names "kept one release".** They came with 16.0.0, and 16.0.3 still has them.
    *Recommended:* remove them, and the words, at the next minor release.
+   *Answer:* yes, at the next minor release (#10767).
 3. **Should the microcontrollers leave reset together, after the FPGAs?** The text said so; nothing does it, and each starts once it
    is programmed. *Recommended:* leave it; the text was corrected.
+   *Answer:* left as it is; the decision is in SPECIFICATION.md (#10765).
 4. **A register map's MicroPython module.** The text offers it beside the `.h`; only the `.h` is made, even for a device in
    MicroPython. *Recommended:* make it; the text was left as it is.
+   *Answer:* yes, to be made.
 5. **Examples for the PICDEM 2 Plus and the PICDEM 4.** They are the only processor boards with none. *Recommended:* after their C is
    built in Silinx (#10543).
+   *Answer:* done: they have examples in C (#10325).
 6. **The ULX3S and the MachXO3LF Starter Kit do not power the breadboard**: their parts have no supply pin, though the text says every
    board does. *Recommended:* add the pins from the makers' documents, with #10013.
+   *Answer:* yes, to be added.
 7. **"Two questions go to Microchip" about XC16.** The compiler is published and is the default. Were they sent, or answered?
    *Recommended:* delete the sentence if they no longer matter.
+   *Answer:* deleted (#10765).
 8. **A lone device's Try it: its run's lines say `Try it: bench: …`**, where the MCP's name the device. *Recommended:* the device's name.
+   *Answer:* yes (#10766).
 9. **Notes in side panels.** "No hint in a side panel" (UI-GUIDELINES.md), but the ASM chart's panel has three paragraphs, some fields
    have a note on their format ("Empty: always"), and the schematic's status line explains Try it. *Recommended:* allow a field's format
    note, say so, and remove the rest.
+   *Answer:* yes (#10766).
 10. **A lone FPGA's top may be a module of the bench** (`set_top`, the Design pane), which is refused with several devices.
     *Recommended:* refuse it too, offering to move the module.
+    *Answer:* yes, to be refused.

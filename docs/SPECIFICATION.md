@@ -1748,10 +1748,7 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module; no board has it ye
 - **Licences:** Microchip's XC16 and MPLAB X are proprietary, installed by the user and never shipped; Silinx's
   `@silinx/xc16`, built from XC16's GPL source, is not shipped either but downloaded from npm on first use
   (`core/xc16-pin.js`); a clang in WebAssembly is
-  heavy. For XC16 built from its GPL source (#5491), two questions go to Microchip: whether the device headers
-  (`p24FJ1024GB610.h`), the linker scripts, `libpic30` and the peripheral libraries may be redistributed (if not, the
-  browser downloads Microchip's device pack, the DFP, itself on first use), and whether parts of the optimiser are
-  missing from the GPL source.
+  heavy.
 - **Fidelity** is said per device (#5499): what its engine models, approximates and leaves out. One source: the engine's
   own notes, its `…_FIDELITY` list, by kind of device in `core/bench-kinds.js` (`fidelity`: one list an engine, a Pico's
   MicroPython, CircuitPython and C apart, an ESP32-C3's MicroPython and C; an ESP32 and an ESP32-S3 have MicroPython's
@@ -6074,6 +6071,8 @@ release never shows it as it starts.
 - The boards' drawings are Silinx's own; there is no project kind (#7925): New Project's start only chooses what a
   project begins with (#5041).
 - One scheduler serves the circuit's Arduino, the bench's devices and the Zynq's processors.
+- The FPGAs are configured first, then the microcontrollers start one after another, each once it is programmed; they do not
+  leave reset together (the maintainer's decision, 2026-12-25).
 - The ESP32 runs MicroPython in WebAssembly, with a virtual time per line through `sys.settrace`, under JSPI or in a
   Worker of its own. The Pico runs MicroPython's real firmware on rp2040js and comes first in phase 4.
 - Implement Bench builds every FPGA device of the bench (phase 3, done).

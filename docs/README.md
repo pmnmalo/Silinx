@@ -26,6 +26,7 @@ AI agents alike, and [ONBOARDING.md](../ONBOARDING.md) is the maintainer's sessi
 | [PROJECT.md](PROJECT.md) | the project model and its API |
 | [DRAWINGS.md](DRAWINGS.md) | the drawing editors: what schematics, state diagrams, ASM charts, truth tables and Petri nets accept, check and generate |
 | [SPECIFICATION.md](SPECIFICATION.md) | the bench (roadmap #4695, #7925): FPGA and microcontroller boards on a bench, cabled, simulated and tried together, the devices' interfaces |
+| [circuits-reference.md](user/en/circuits-reference.md) | the specification of the circuits, in the user's guide |
 | [HISTORY.md](HISTORY.md) | who started Silinx, why, and how it grew |
 
 The files at the top of `docs/` whose names are in capitals and that hold one line (GETTING-STARTED,
