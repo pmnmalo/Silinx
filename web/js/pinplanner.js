@@ -25,7 +25,7 @@ import { icons } from './icons.js';
 import { h, toast, confirmDlg, popupMenu } from './ui.js';
 import { bitName, boardAutoAssign, deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { compile, elaborate } from '/core/compile.js';
-import { deviceSources } from '/core/device-sources.js';
+import { deviceSources, nodeSources } from '/core/device-sources.js';
 import { boardRemove, groupTitle, resourceOfPin } from '/core/pin-board.js';
 import { S, app, setDirty } from './app.js';
 import { statusLine } from './status-line.js';
@@ -51,7 +51,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
 
   // ports of the top module (elaborated to get real widths)
   // (a bench's device's: its own folder's module, #10308)
-  const hdl = (designState.sources || []).filter(s => s.lang === 'vhdl' || s.lang === 'verilog'), own = deviceSources(hdl, target?.node ?? null);
+  const hdl = (designState.sources || []).filter(s => s.lang === 'vhdl' || s.lang === 'verilog'), own = target?.node != null ? deviceSources(hdl, target.node) : nodeSources(S.project, hdl);
   const design = elaborate(own !== hdl ? compile(own) : designState.lib, top);
   // a top the project does not have (its source removed), or one that does not elaborate: said so,
   // not an empty table (#253)

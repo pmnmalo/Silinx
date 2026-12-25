@@ -6,6 +6,7 @@ import { h, confirmDlg, popupMenu, removeItems } from './ui.js';   // (removeIte
 import { compile, elaborate } from '/core/compile.js';
 import { viewHdl, drawnHdlPath, drawnHdlClash, modelLanguage, whyNotMade } from '/core/view-hdl.js';
 import { drawingChoice, modelLanguageId, withProjectStandard } from '/core/preferred-language.js';
+import { projectLib } from './top-sources.js';
 import { deviceScopes, inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { benchDrawingOf, fileDevices } from './design-bench.js';
@@ -690,7 +691,7 @@ export function refreshSyncBanner(path) {
 // the top's ports as parseUcf takes them (undefined when the design does not elaborate: parseUcf then
 // treats any name[i] as a bus bit, as before)
 export function topUcfPorts() {
-  try { const d = designState.lib && S.project?.top ? elaborate(designState.lib, S.project.top) : null; return d?.top ? d.top.ports.map(ucfPort) : undefined; } catch { return undefined; }
+  try { const d = designState.lib && S.project?.top ? elaborate(projectLib(), S.project.top) : null; return d?.top ? d.top.ports.map(ucfPort) : undefined; } catch { return undefined; }
 }
 
 // (a top port as the constraints read it: core/board-constraints.js, the MCP's too, #4732)

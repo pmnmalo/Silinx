@@ -62,7 +62,7 @@ async function captureSpecOf(name, pj) {
   const { findPart } = await import('./devices.js');
   if (!pj.capture) throw new Error(`the project '${name}' has no capture (capture_settings sets one, then Implement and program the board)`);
   if (!pj.top) throw new Error(`the project '${name}' has no top module`);
-  const srcs = await viewSourcesOf(name, pj, false);
+  const srcs = (await import('../core/device-sources.js')).nodeSources(pj, await viewSourcesOf(name, pj, false));   // (its device's modules, #10562)
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   const design = elaborate(lib, pj.top);
   const family = findPart(pj.device?.part)?.family || 'spartan3e';

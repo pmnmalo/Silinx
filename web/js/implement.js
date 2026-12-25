@@ -26,6 +26,7 @@ import { downloadUrl } from './download.js';
 import { runState } from './state-run.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
+import { projectLib } from './top-sources.js';
 import { procState } from './state-proc.js';
 
 // Live per-step status from run.sh's "=== SILINX STEP <step> ===" markers and ISE WARNING/ERROR lines.
@@ -132,7 +133,7 @@ export function constraintsData(target = null) {
   let ports = [];
   if (pj.top && designState.lib) {
     try {
-      const design = elaborate(designState.lib, pj.top);
+      const design = elaborate(projectLib(), pj.top);
       if (design.top) ports = design.top.ports.map(ucfPort);
     } catch { /* no port data */ }
   }
@@ -221,7 +222,7 @@ export async function boardConstraints(board, { emulate = false, quiet = false, 
 export async function regenerateUcf(board = projectBoard()) {
   const pj = S.project;
   if (!board || !pj.top) return false;
-  const design = elaborate(designState.lib, pj.top);
+  const design = elaborate(projectLib(), pj.top);
   if (!design.top) return false;
   // (core/board-constraints.js: the file the MCP's set_top update_constraints writes, #4732)
   const { text, matched, unmatched } = boardConstraintsFile(pj.top, design.top.ports.map(ucfPort), board, design.top.params.map(g => g.name));

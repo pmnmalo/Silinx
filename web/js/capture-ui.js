@@ -21,6 +21,7 @@ import { field, select } from './wizards.js';
 import { boardClockOf, boardClockText, captureClockText } from '/core/ila-insert.js';
 import { clocksOf } from '/core/schematic.js';
 import { designState } from './state-design.js';
+import { nodeSources } from '/core/device-sources.js';
 
 // the logic analyzer's lines: the board's, Implementation's (#4729), whatever process ran last
 const uiLog = (text, cls = '', opts = {}) => consoleUiLog(text, cls, { ...opts, src: 'impl' });   // (in the interface's language, #6274)
@@ -34,7 +35,7 @@ function implDesign() {
   const pj = S.project;
   if (!pj?.top) return null;
   try {
-    const srcs = designState.sources.filter(s => inView(s.role, false) && (s.lang === 'vhdl' || s.lang === 'verilog'));
+    const srcs = nodeSources(pj, designState.sources.filter(s => inView(s.role, false) && (s.lang === 'vhdl' || s.lang === 'verilog')));
     const d = elaborate(compile(withPrimitives(srcs)), pj.top);
     return d.top ? d : null;
   } catch { return null; }
