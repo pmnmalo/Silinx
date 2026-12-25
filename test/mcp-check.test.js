@@ -43,6 +43,17 @@ test('check_drawing: the examples\' charts clean; a Petri net with an error, one
   const e = await check('basys2/src/ctl.pn.json');
   assert.equal(e.text, 'ERROR: transition start: guard \'go &\': unexpected end of expression\nProcess "Check Petri Net" of ctl.pn.json failed (1 error(s), 0 warning(s)).');
   assert.deepEqual(e.data.errors, [{ message: 'transition start: guard \'go &\': unexpected end of expression', item: 't1' }]);
+  // (a guard on a name the net has not, an else, an arc drawn twice, #10793: what the module's file cannot be made of)
+  pn.transitions[0].guard = 'zz';
+  pn.transitions[1].guard = 'else';
+  pn.arcs.push({ ...pn.arcs[0], id: 'a9' });
+  await ok('write_file', { project: 't', path: 'basys2/src/ctl.pn.json', text: JSON.stringify(pn) });
+  assert.deepEqual((await check('basys2/src/ctl.pn.json')).data.errors, [
+    { message: 'transition start: \'zz\' in the guard \'zz\' is not an input', item: 't1' },
+    { message: 'transition done: \'else\' is not a guard: leave it empty to fire whatever the inputs', item: 't2' },
+    { message: 'transition start takes tokens from place idle by 2 arcs: draw one arc, of weight 2', item: 't1' }]);
+  pn.arcs.pop();
+  pn.transitions[1].guard = '!go';
   pn.transitions[0].guard = 'go';
   pn.arcs = pn.arcs.filter(a => a.id !== 'a4');   // (done no longer puts the token back)
   await ok('write_file', { project: 't', path: 'basys2/src/ctl.pn.json', text: JSON.stringify(pn) });

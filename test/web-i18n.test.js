@@ -760,6 +760,9 @@ test('#5185 the Petri net\'s and the circuit\'s Check messages in Portuguese', a
       arcs: [A('a1', 'p1', 'p2'), A('a2', 't1', 'p2', { inhibitor: true }), A('a3', 't2', 'p3'), A('a4', 'p3', 't3', { weight: 2 }), A('a5', 't3', 'p2', { weight: 2 })] },
     { name: 'signal' }, { name: 'context', places: [P('p1')], transitions: [P('t1')], arcs: [A('a1', 'p1', 't1')] },
     { name: 'net', places: [P('p1', { tokens: 1 }), P('p2')], transitions: [P('t1')], arcs: [A('a1', 'p1', 't1'), A('a2', 't1', 'p2')] },
+    // (#10793: its guards' names, an else, a value too wide, arcs doubled)
+    { name: 'net', inputs: [{ name: 'go' }], outputs: [{ name: 'z' }], places: [P('p1', { tokens: 1, outputs: { z: '2' } }), P('p2')], transitions: [P('t1', { guard: 'go && zz' }), P('t2', { guard: 'z' }), P('t3', { guard: 'else' })],
+      arcs: [A('a1', 'p1', 't1'), A('a2', 'p1', 't1'), A('a3', 't1', 'p2'), A('a4', 't1', 'p2'), A('a5', 'p2', 't2'), A('a6', 'p2', 't3')] },
   ].flatMap(petri))];
   // every English part of the messages' templates (and of their plain strings) in one of the messages
   const src = (f, from, to) => { const s = fs.readFileSync(new URL(`../core/${f}`, import.meta.url), 'utf8'); const i = s.indexOf(from); return s.slice(i, to ? s.indexOf(to, i) : undefined); };
@@ -770,15 +773,20 @@ test('#5185 the Petri net\'s and the circuit\'s Check messages in Portuguese', a
   };
   for (const [k, list] of Object.entries({ circuit: CIRCUIT, petri: PETRI })) {
     assert.deepEqual(English[k].filter((x) => !list.some((m) => m.includes(x))), [], `${k}: the parts no message has`);
-    assert.deepEqual(list.map((m) => [m, t(m)]).filter(([m, pt]) => pt === m || English[k].some((x) => x.length > 5 && pt.includes(x))), [], `${k}: English left`);
+    assert.deepEqual(list.map((m) => [m, t(m)]).filter(([m, pt]) => pt === m || English[k].some((x) => x.length > 5 && x !== 'bit(s)' && pt.includes(x))), [], `${k}: English left`);   // (bit(s): the same in Portuguese)
   }
-  assert.deepEqual([CIRCUIT.length, PETRI.length], [106, 22]);
+  assert.deepEqual([CIRCUIT.length, PETRI.length], [106, 28]);
   // (the issue's, exactly; a guard's error and Try it's reason are the parser's and the simulator's own, as they come)
   const T = {
     'the net can reach a deadlock, no transition able to fire: after fail1, fail2, fail3': 'a rede pode chegar a um bloqueio, sem nenhuma transição capaz de disparar: depois de fail1, fail2, fail3',
     'U2 pin 1 (1A) is floating: a 74LS input reads high': 'U2 pino 1 (1A) está a flutuar: uma entrada 74LS lê 1',
     'Short circuit: the supply\'s + and − are joined (U1 pin 14 (VCC), U1 pin 7 (GND), …)': 'Curto-circuito: o + e o − da fonte estão ligados (U1 pino 14 (VCC), U1 pino 7 (GND), …)',
     '\'x\' is used twice (place and transition)': '\'x\' é usado duas vezes (lugar e transição)',
+    'transition t1: \'zz\' in the guard \'go && zz\' is not an input': 'transição t1: \'zz\' na guarda \'go && zz\' não é uma entrada',
+    'transition t2: \'z\' is an output; guards can only test inputs': 'transição t2: \'z\' é uma saída; as guardas só podem testar entradas',
+    'transition t3: \'else\' is not a guard: leave it empty to fire whatever the inputs': 'transição t3: \'else\' não é uma guarda: deixe-a vazia para disparar sejam quais forem as entradas',
+    'transition t1 takes tokens from place p1 by 2 arcs: draw one arc, of weight 2': 'transição t1 tira marcas do lugar p1 por 2 arcos: desenhe um só arco, de peso 2',
+    'p1: the value 2 of z does not fit in 1 bit(s)': 'p1: o valor 2 de z não cabe em 1 bit(s)',
     'transition t1: guard \'go &\': unexpected end of expression': 'transição t1: guarda \'go &\': fim inesperado da expressão',
   };
   for (const [en, pt] of Object.entries(T)) assert.equal(t(en), pt, en);

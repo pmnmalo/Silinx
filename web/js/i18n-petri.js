@@ -93,6 +93,13 @@ export const PETRI_PT_PATTERNS = [
   // (a name used twice: i18n-wizards.js's, the same message)
   [/^place (\S+): (\d+) initial tokens, more than its capacity (\d+)$/, 'lugar $1: $2 marcas iniciais, mais do que a sua capacidade $3'],
   [/^transition (\S+): guard '(.*?)': ([\s\S]+)$/, (m, n, g, r) => `transição ${n}: guarda '${g}': ${exprReason(r)}`],   // (the parser's error translated, #5196)
+  // (its guard's names, an else, arcs doubled, a value too wide, #10793)
+  [/^transition (\S+): '(.*)' is not a guard: leave it empty to fire whatever the inputs$/, "transição $1: '$2' não é uma guarda: deixe-a vazia para disparar sejam quais forem as entradas"],
+  [/^transition (\S+): '(\w+)' is an output; guards can only test inputs$/, "transição $1: '$2' é uma saída; as guardas só podem testar entradas"],
+  [/^transition (\S+): '(\w+)' in the guard '(.*)' is not an input$/, "transição $1: '$2' na guarda '$3' não é uma entrada"],
+  [/^transition (\S+) (takes tokens from|puts tokens into) place (\S+) by (\d+) arcs: draw one arc, of weight (\d+)$/,
+    (m, x, w, p, n, k) => `transição ${x} ${w === 'takes tokens from' ? 'tira marcas do' : 'põe marcas no'} lugar ${p} por ${n} arcos: desenhe um só arco, de peso ${k}`],
+  [/^(\w+): the value (.*) of (\S+) does not fit in (\d+) bit\(s\)$/, '$1: o valor $2 de $3 não cabe em $4 bit(s)'],
   [/^transition (\S+) is not connected$/, 'transição $1 não está ligada'], [/^place (\S+) is not connected$/, 'lugar $1 não está ligado'],
   [/^transition (\S+) takes no token: it fires on every clock edge while its guard is true$/, 'transição $1 não tira marcas: dispara em cada flanco do relógio enquanto a sua guarda for verdadeira'],
   [/^transition (\S+) never fires: it (takes|puts) (\d+) tokens (?:from|into) place (\S+), whose capacity is (\d+)$/,

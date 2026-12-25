@@ -16,7 +16,7 @@
 
 import { modelStandard } from './preferred-language.js';
 import { portExprCoder, isIdentifier, reservedIn, reservedWarning } from './asm.js';
-import { parseCond, evalCond, parseOutputs, constValue } from './fsm.js';
+import { parseCond, evalCond, condNames, isElseWord, constValue } from './fsm.js';
 import { clone } from './util.js';
 import { pnmlTag, pnmlStartTag, pnmlAttr, pnmlElements, pnmlPosition } from './pnml-scan.js';
 import { escXml } from './escape.js';
@@ -85,6 +85,9 @@ const transOf = (m, id) => m.transitions.find(t => t.id === id) || null;
 export function preset(m, tid) { return m.arcs.filter(a => a.to === tid && placeOf(m, a.from)).map(a => ({ place: a.from, weight: a.weight, inhibitor: !!a.inhibitor })); }
 export function postset(m, tid) { return m.arcs.filter(a => a.from === tid && placeOf(m, a.to)).map(a => ({ place: a.to, weight: a.weight })); }
 
+// a guard as the HDL's coder reads it (`always`, no name of a signal: 1, as the token game plays it, #10793)
+const guardText = t => (/^\s*always\s*$/i.test(t.guard) ? '1' : t.guard);
+
 /** Errors and warnings: [{ severity, message, ref? }]. */
 export function validatePetri(model) {
   const m = normalizePetri(model);
@@ -108,10 +111,20 @@ export function validatePetri(model) {
     name(p.name, 'place', { kind: 'place', id: p.id }, true);
     if (p.tokens > p.capacity) add('error', `place ${p.name}: ${p.tokens} initial tokens, more than its capacity ${p.capacity}`, { kind: 'place', id: p.id });
   }
+  const inNames = new Set(m.inputs.map(i => i.name)), outNames = new Set(m.outputs.map(o => o.name));
   for (const t of m.transitions) {
-    name(t.name, 'transition', { kind: 'transition', id: t.id }, true);
-    try { portExprCoder(m, lang).cond(t.guard || '1'); } catch (e) { add('error', `transition ${t.name}: guard '${t.guard}': ${e.message}`, { kind: 'transition', id: t.id }); }
     const ref = { kind: 'transition', id: t.id };
+    name(t.name, 'transition', ref, true);
+    // the guard (#10793): no otherwise (a state's, among its transitions; a net has none), the names it reads inputs
+    if (isElseWord(t.guard)) add('error', `transition ${t.name}: '${t.guard.trim()}' is not a guard: leave it empty to fire whatever the inputs`, ref);
+    else {
+      try { portExprCoder(m, lang).cond(guardText(t) || '1'); } catch (e) { add('error', `transition ${t.name}: guard '${t.guard}': ${e.message}`, ref); }
+      for (const n of condNames(parseCond(t.guard).ast)) {
+        if (inNames.has(n)) continue;
+        if (outNames.has(n)) add('error', `transition ${t.name}: '${n}' is an output; guards can only test inputs`, ref);
+        else add('error', `transition ${t.name}: '${n}' in the guard '${t.guard}' is not an input`, ref);
+      }
+    }
     if (!m.arcs.some(a => a.from === t.id || a.to === t.id)) add('warning', `transition ${t.name} is not connected`, ref);
     else if (!preset(m, t.id).some(a => !a.inhibitor)) add('warning', `transition ${t.name} takes no token: it fires on every clock edge while its guard is true`, ref);
     // (an arc's weight past its place's capacity: the transition can never take, or put, that many tokens, #2803)
@@ -120,16 +133,24 @@ export function validatePetri(model) {
       if (p && a.weight > p.capacity) add('warning', `transition ${t.name} never fires: it ${what} ${a.weight} tokens ${what === 'takes' ? 'from' : 'into'} place ${p.name}, whose capacity is ${p.capacity}`, ref);
     }
   }
-  const outNames = new Set(m.outputs.map(o => o.name));
+  const outWidth = widthOfFn(m);
   for (const x of [...m.places, ...m.transitions]) for (const [o, v] of Object.entries(x.outputs)) {
     const ref = { kind: m.places.includes(x) ? 'place' : 'transition', id: x.id };
     if (!outNames.has(o)) add('error', `${x.name}: '${o}' is not an output of the net`, ref);
     else if (constValue(v) == null) add('error', `${x.name}: ${o} = ${v} is not a constant`, ref);
+    else if (BigInt(constValue(v)) >> BigInt(outWidth(o))) add('warning', `${x.name}: the value ${v} of ${o} does not fit in ${outWidth(o)} bit(s)`, ref);
   }
   for (const a of m.arcs) {
     const p2t = placeOf(m, a.from) && transOf(m, a.to), t2p = transOf(m, a.from) && placeOf(m, a.to);
     if (!p2t && !t2p) add('error', 'an arc joins a place to a transition or a transition to a place', { kind: 'arc', id: a.id });
     if (a.inhibitor && !p2t) add('error', 'an inhibitor arc goes from a place to a transition', { kind: 'arc', id: a.id });
+  }
+  // (two arcs that take, or put, between the same two, #10793: each looked at alone, more tokens taken than there are)
+  for (const t of m.transitions) for (const [list, what] of [[preset(m, t.id).filter(a => !a.inhibitor), 'takes tokens from'], [postset(m, t.id), 'puts tokens into']]) {
+    for (const id of new Set(list.map(a => a.place))) {
+      const same = list.filter(a => a.place === id);
+      if (same.length > 1) add('error', `transition ${t.name} ${what} place ${placeOf(m, id).name} by ${same.length} arcs: draw one arc, of weight ${same.reduce((s, a) => s + a.weight, 0)}`, { kind: 'transition', id: t.id });
+    }
   }
   const unused = m.places.filter(p => !m.arcs.some(a => a.from === p.id || a.to === p.id));
   for (const p of unused) add('warning', `place ${p.name} is not connected`, { kind: 'place', id: p.id });
@@ -205,11 +226,13 @@ export function clockStepBy(m, marking, guardTrue) {
 /** No transition can fire (whatever the inputs): a deadlock. */
 export const isDeadlock = (model, marking) => enabledTransitions(model, marking, null).length === 0;
 
-/** The outputs at a marking (Moore, from the places that hold tokens) and after the fired transitions (pulses): { name: BigInt }. */
+/** The outputs at a marking (Moore, from the places that hold tokens) and after the fired transitions (pulses), each cut
+ *  at its width as the module's (#10793): { name: BigInt }. */
 export function outputsOf(model, marking, fired = []) {
   const m = normalizePetri(model);
   const out = Object.fromEntries(m.outputs.map(o => [o.name, 0n]));
-  const or = (o, v) => { if (o in out) out[o] |= BigInt(constValue(v) ?? 0n); };
+  const widthOf = widthOfFn(m);
+  const or = (o, v) => { if (o in out) out[o] |= BigInt.asUintN(widthOf(o), BigInt(constValue(v) ?? 0n)); };
   for (const p of m.places) if ((marking[p.id] || 0) > 0) for (const [o, v] of Object.entries(p.outputs)) or(o, v);
   for (const id of fired) for (const [o, v] of Object.entries(transOf(m, id)?.outputs || {})) or(o, v);
   return out;
@@ -265,7 +288,7 @@ export function generatePetri(model, lang, { source } = {}) {
       const pre = preset(m, t.id), post = postset(m, t.id);
       const P = id => placeOf(m, id);
       const conds = [];
-      if (t.guard.trim()) conds.push(`(${coder.cond(t.guard)})`);
+      if (t.guard.trim()) conds.push(`(${coder.cond(guardText(t))})`);
       for (const a of pre) conds.push(a.inhibitor ? `(o_${P(a.place).name} < ${a.weight})` : `(v_${P(a.place).name} >= ${a.weight})`);
       for (const a of post) {
         const back = pre.filter(b => b.place === a.place && !b.inhibitor).reduce((s2, b) => s2 + b.weight, 0);
@@ -318,7 +341,7 @@ export function generatePetri(model, lang, { source } = {}) {
       const pre = preset(m, t.id), post = postset(m, t.id);
       const P = id => placeOf(m, id);
       const conds = [];
-      if (t.guard.trim()) conds.push(`(${coder.cond(t.guard)})`);
+      if (t.guard.trim()) conds.push(`(${coder.cond(guardText(t))})`);
       for (const a of pre) conds.push(a.inhibitor ? `(${reg(P(a.place))} < ${a.weight})` : `(v_${P(a.place).name} >= ${a.weight})`);
       for (const a of post) {
         const back = pre.filter(b => b.place === a.place && !b.inhibitor).reduce((s, b) => s + b.weight, 0);
