@@ -54,6 +54,8 @@ export const SYNTH_PT = {
 
 export const SYNTH_PT_PATTERNS = [
   // the line that carries one, its tag kept by the console
+  [/^the net '(.+)' of the netlist is driven twice, in a design with no tri-state: the netlist is not the design's$/, "a net '$1' da netlist tem dois drivers, num projeto sem tri-state: a netlist não é a do projeto"],
+  [/^(\d+) nets of the netlist are driven twice, (.+), in a design with no tri-state: the netlist is not the design's$/, '$1 nets da netlist têm dois drivers, $2, num projeto sem tri-state: a netlist não é a do projeto'],
   [/^synthesis failed: ([\s\S]+)$/, (m, e) => `a síntese falhou: ${t(e)}`],
   // the processes and the instances (synth-module.js, synth-verilog.js)
   [/^SystemVerilog's program '(.*)' cannot be synthesized: it belongs to a test bench$/, `o program '$1' de SystemVerilog não pode ser sintetizado: ${BENCH}`],

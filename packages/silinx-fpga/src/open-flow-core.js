@@ -32,6 +32,7 @@ import { UCF, readConstraints } from './constraints.js';
 import { readYosysJson } from './fpga/netlist.js';
 import { backendOf } from './open-flow-backends.js';
 import { memoryStyled } from './synth-mem-style.js';
+import { netsDrivenTwice, twiceMessage } from './net-drivers.js';
 
 // without the HDL front end (io.frontEnd): the sources are the flat Verilog given to Yosys, its top module `top` (#1675)
 function flatVerilog(srcs, top) {
@@ -112,6 +113,8 @@ export async function runFlow(spec, io) {
       for (const l of e.lines || []) if (/ERROR/.test(l)) log(l);
       throw new StepError(`synthesis failed: ${e.message}`);
     }
+    const twice = netsDrivenTwice(r.files[`${r.top}_syn.v`] ?? '', r.warnings);   // (#10415)
+    if (twice.length) throw new StepError(`synthesis failed: ${twiceMessage(twice)}`);
     // (Area: the two netlists' sizes, #2470)
     if (r.area) {
       const n = x => (x.slices != null ? `${x.slices} slices, ${x.luts} LUTs` : `${x.luts} LUTs`);

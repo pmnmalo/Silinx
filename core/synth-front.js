@@ -9,6 +9,7 @@ import { compile, elaborate } from './compile.js';
 import { primitiveSources } from './unisim.js';
 import { synthesisSources } from './translate-off.js';
 import { toVerilog } from './synth-verilog.js';
+import { designChecks } from './lint.js';
 import { gateAssignments, synthesizeVerilog } from '../packages/silinx-fpga/src/index.js';
 
 // the flat Verilog (text, its top module), the front end's warnings, the arrays of registers written as shift
@@ -32,6 +33,9 @@ export function flowFrontEnd(sources, top, { generics } = {}) {
   const srcs = synthesisSources(sources);
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   const design = generics ? elaborate(lib, top, { generics }) : elaborate(lib, top);
-  const errors = [...lib.errors, ...design.diags].filter(d => d.severity === 'error').map(e => `${e.file}:${e.line} ${e.message}`);
-  return { errors, input: () => synthesisInput(design) };
+  // (a signal driven twice, or an input driven, #10415: refused here too, with its lines, for a build with no Check Syntax
+  // before it; of two drivers that are the same thing the synthesis gets one)
+  const spare = new Set(), driven = designChecks(lib, design, { lint: false, sources: srcs, spare }).filter(d => d.check === 'multi-driver' || d.check === 'mode-in');
+  const errors = [...lib.errors, ...design.diags, ...driven].filter(d => d.severity === 'error').map(e => `${e.file}:${e.line} ${e.message}`);
+  return { errors, input: () => synthesisInput(spare.size ? { ...design, procs: design.procs.filter(p => !spare.has(p)) } : design) };
 }
