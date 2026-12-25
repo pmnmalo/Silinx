@@ -2647,6 +2647,12 @@ back end, above).
   - The window follows the fastest cable: a sixteenth of a UART bit (`UART_DIV`), a sixteenth of an SPI or I²C
     clock period, 1 µs for a GPIO (`FINE`; `core/bench-links.js` `lookahead`). The
     user does not see it.
+  - A circuit's wires answer in 1 µs, or in a sixteenth of an SPI clock's period (`spiHz`; 3.125 MHz by default: 20 ns) when
+    an SPI clock is wired on it, so that the answer is back before the clock's next edge (`circuitLatency`, #5384, #10759). An
+    SPI clock is a pin named SCK or SCLK, of an SPI part (a Pmod AD1 or DA2, an SD card), whatever pin of the device drives
+    it, or of a board (a Leonardo's ICSP header, an OrangeCrab's SCK). With nothing on the pin, or only a probe or a meter, it
+    does not count: a board by itself keeps the 1 µs. Two devices whose SPI is wired by pins with other names (an Uno's
+    D13) keep it too: their SPI cable, or the bench's SPI clock, gives them the shorter one.
   - The measured limit: a UART at 9600 baud gives the right result up to a 10 µs window and goes wrong at 100 µs.
   - **A device with nothing to do sleeps** (#10395): a circuit settled, a terminal nobody types at, a broker with nothing to
     send. The windows go on at the same edges for the other devices alone, for up to 100 µs at a time (`WIDE`), and end early
@@ -5470,7 +5476,7 @@ What it is for, and what is planned:
    `pic/build/lcd_uart.hex` by Silinx's XC16 when it first runs (#7787). It teaches PPS, a UART polled while it sends (its 4-byte receive buffer) and a character LCD through the PMP.
 8. **`adc-pmod`** (#5384). A Basys 2 reads a Digilent Pmod AD1 on its JA header over SPI and shows the 12-bit code in
    hexadecimal on its four displays, its top 8 bits on its LEDs. The AD1 and a potentiometer on its A0 are a circuit
-   device, the board one of its parts; turn the potentiometer while it runs. A circuit with an SPI part makes its wires
+   device, the board one of its parts; turn the potentiometer while it runs. A circuit with an SPI part's clock wired makes its wires
    answer in a sixteenth of the SPI clock (3.125 MHz by default: 20 ns, said in the console), so that the FPGA reads each
    bit as the converter puts it out; a faster SCK is the circuit device's SPI clock, in its Properties (`spiHz`). It
    teaches SPI, an A/D converter's code (⌊VIN × 4096 / VCC⌋) and multiplexed displays.
