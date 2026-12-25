@@ -72,11 +72,16 @@ export function attachPorts(cpu) {
   const fnOut = new Map(), driven = new Map(), levels = new Map(), changeFns = [], levelFns = [];
   let locked = x, lockEvent = null;
   const names = ports.flatMap((p) => [...Array(8).keys()].filter((b) => (p.mask >> b) & 1).map((b) => `P${p.n}.${b}`));
+  const parsed = new Map();   // (each pin's name read once: asked at every window of a bench, #10653)
   const parse = (pin) => {
+    const known = parsed.get(pin);
+    if (known) return known;
     const m = /^P(\d)\.(\d)$/.exec(String(pin).toUpperCase());
     const p = m && ports.find((q) => q.n === +m[1]);
     if (!p || !((p.mask >> +m[2]) & 1)) throw new Error(`the ${cpu.device.name} has no pin ${pin}`);
-    return [p, +m[2]];
+    const at = [p, +m[2]];
+    parsed.set(pin, at);
+    return at;
   };
   const bit = (p, r, b) => ((p.v[r] ?? 0) >> b) & 1;
   const code = (p, b) => bit(p, 'sel', b) | (bit(p, 'sel2', b) << 1);
@@ -163,7 +168,7 @@ export function attachPorts(cpu) {
     level(pin) { const [p, b] = parse(pin); return levelOf(p, b); },
     driven(pin) { const [p, b] = parse(pin); return drive(p, b); },
     /** Whether a pin is pulled, not driven: its resistor (PxREN) sets its level, nothing drives it from outside. */
-    pulled(pin) { const [p, b] = parse(pin); return drive(p, b) === null && p.inputs[b] === null && !!bit(p, 'ren', b) && !bit(p, 'dir', b); },
+    pulled(pin) { const [p, b] = parse(pin); return !!bit(p, 'ren', b) && !bit(p, 'dir', b) && p.inputs[b] === null && drive(p, b) === null; },
     selected(pin) { const [p, b] = parse(pin); const f = selectedFn(p, b); return f ? f.io ?? (bit(p, 'dir', b) ? f.out : f.in) ?? null : null; },
     onChange(fn) { changeFns.push(fn); },
     onLevel(fn) { levelFns.push(fn); },

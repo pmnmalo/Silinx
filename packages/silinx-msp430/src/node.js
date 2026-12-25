@@ -12,7 +12,8 @@
 import { Msp430 } from './cpu.js';
 
 // a pin's name in a System (P1_0) and the device's (P1.0)
-const sysPin = (p) => p.replace('.', '_'), devPin = (p) => String(p).replace('_', '.');
+const sysPin = (p) => p.replace('.', '_'), devPins = new Map();
+const devPin = (p) => { let d = devPins.get(p); if (d === undefined) devPins.set(p, d = String(p).replace('_', '.')); return d; };
 // a reset that says the program went wrong (an error); the others (the watchdog's, a password's) warnings
 const ERROR = /^reset: (an illegal instruction|the PC out of range)/;
 
