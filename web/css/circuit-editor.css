@@ -156,6 +156,8 @@
 .circuit-editor .circ-bd-cap-dark { fill: #3a3a3a; }
 .circuit-editor .circ-bd-btn-grey { fill: #c9ccd1; stroke: #7b8088; }
 .circuit-editor .circ-bd-cap-grey { fill: #2a2a2a; }
+.circuit-editor .circ-bd-btn-white { fill: #1d1d1d; stroke: #1d1d1d; }
+.circuit-editor .circ-bd-cap-white { fill: #f0f0ee; }
 /* (the Nexys A7's CPU RESET, #6602) */
 .circuit-editor .circ-bd-btn-red { fill: #c9ccd1; stroke: #7b8088; }
 .circuit-editor .circ-bd-cap-red { fill: #c8302a; }
