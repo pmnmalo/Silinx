@@ -17,7 +17,9 @@ const { launchTarget, redirectPage, sweepPages, PAGE_TTL } = await import('../se
 const { tightenConfigFolder, tightenedMessage } = await import('../server/config-folder.js');
 const { saveConfig } = await import('../server/toolchain.js');
 const POSIX = process.platform !== 'win32';
-const CODE = 'Zq3-one_time_code_abcdefghij';
+// (its mark, Zq3~, holds a character the page's random name, base64url, cannot: 'Zq3' alone came up in one by chance, #10659)
+const CODE = 'Zq3~one_time_code_abcdefghij';
+const SECRET = /code=|token=|Zq3~|abcdefghijklmnop/;
 const URL_ = `http://127.0.0.1:8642/#code=${CODE}`;
 const mode = f => fs.statSync(f).mode & 0o777;
 
@@ -28,7 +30,7 @@ test('#3409 the opener\'s arguments hold no code and no token: the path of a pag
       const [c, args] = openerCommand(url, { platform, target: u => launchTarget(u, { dir }) });
       assert.equal(c, cmd);
       const all = args.join(' ');
-      assert.doesNotMatch(all, /code=|token=|Zq3|abcdefghijklmnop/, `${platform}: ${all}`);
+      assert.doesNotMatch(all, SECRET, `${platform}: ${all}`);
       const page = args[args.length - 1];
       assert.equal(path.dirname(page), dir);
       assert.match(path.basename(page), /^open-[A-Za-z0-9_-]+\.html$/);
@@ -38,6 +40,11 @@ test('#3409 the opener\'s arguments hold no code and no token: the path of a pag
   }
   // (an address with neither: as it is)
   assert.deepEqual(openerCommand('http://127.0.0.1:8642/', { platform: 'darwin', target: u => launchTarget(u, { dir }) }), ['open', ['http://127.0.0.1:8642/']]);
+});
+
+test('#10659 the check finds the code and the token in an argument, and not in a page\'s random name', () => {
+  for (const leak of [URL_, CODE, 'http://127.0.0.1:8642/#token=abcdefghijklmnopqrstuvwx']) assert.match(leak, SECRET);
+  assert.doesNotMatch('/tmp/pages/open-EScqkUgCFZq3VC4s.html', SECRET);   // (the name that failed)
 });
 
 test('#4743 Windows: the page opened through url.dll\'s handler, one argument, no cmd to re-read `&`, `^` or `%` in its path', () => {
