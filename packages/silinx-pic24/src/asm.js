@@ -21,10 +21,10 @@ export const SYMBOLS = {
 };
 const BRA_COND = { OV: 0, C: 1, GEU: 1, Z: 2, N: 3, LE: 4, LT: 5, LEU: 6, NOV: 8, NC: 9, LTU: 9, NZ: 10, NN: 11, GT: 12, GE: 13, GTU: 14 };
 
-function fail(msg) { throw new Error(msg); }
+export function fail(msg) { throw new Error(msg); }
 
 // an operand's parse: { kind: 'w', n } | { kind: 'mem', mode, n, wb?, off? } | { kind: 'lit', expr } | { kind: 'expr', expr }
-function operand(text) {
+export function operand(text) {
   const t = text.trim();
   let m;
   // (WREG: the f address 0, never a W register, as xc16-as reads it; an f form's destination WREG too, #7910)
@@ -47,7 +47,7 @@ function operand(text) {
 
 // a number: decimal, 0x hex, 0b binary, a label, a symbol, '-' before; a sum of them with + and -
 // an expression's value (asm-expr.js): its names a label, an .equ's, the device's (gb610-names.js), else in the first pass 0
-function value(expr, env) {
+export function value(expr, env) {
   return evaluate(expr, {
     pc: env.pc,
     // (a label in tblpage(), tbloffset(), handle(): the program's, not the data memory's; a handle()'s its jump table's
@@ -75,7 +75,7 @@ function value(expr, env) {
   });
 }
 
-function range(v, lo, hi, what) { if (v < lo || v > hi) fail(`${what} ${v} not in ${lo}..${hi}`); return v; }
+export function range(v, lo, hi, what) { if (v < lo || v > hi) fail(`${what} ${v} not in ${lo}..${hi}`); return v; }
 
 // ---- the encoders: (ctx) -> [words]; ctx = { m (mnemonic), sfx (suffixes but .W), wide (.W written), ops (operands), env, pc }
 const B = (c) => (c.sfx.includes('B') ? 1 : 0);
@@ -454,6 +454,9 @@ function statement(s, raw, env, put) {
   [, head, rest] = /^([^\s,]*)(?:,|\s*)(.*)$/s.exec(s);
   if (/^\s*,/.test(rest)) fail(`${raw.trim()}: rest of line ignored; first ignored character is \`,'`);
   const [mn, ...sfx] = head.toUpperCase().split('.');
+  // (a family's own instructions, dspic/asm.js's: their words, or null for one of the PIC24's, #5506)
+  const own = env.extension?.({ mn, sfx, rest, env, pc: env.pc, raw });
+  if (own) { env.repeat = false; for (const w of own) put(w); return; }
   const enc = TABLE[mn] ?? fail(`no instruction ${mn}: ${raw}`);
   const takes = SUFFIXES[mn] ?? ['', 'B', 'W'];
   if (!takes.map((x) => (x ? `.${x}` : '')).includes(head.slice(mn.length).toUpperCase())) {
@@ -482,9 +485,9 @@ function statement(s, raw, env, put) {
  * warnings } (each { file, line, message }, the line counted from 1). Every line is assembled though an earlier one
  * failed; a label defined twice is an error at its second line, naming the first (#5893). Its names: the device's
  * (gb610-names.js) and `symbols`. `.org` an offset from `section` (a linked program's section's start, as xc16-as's
- * object's, #7895; 0: an address).
+ * object's, #7895; 0: an address). `extension`: a family's own instructions (dspExtension, dspic/asm.js, #5506).
  */
-export function assemble(lines, { org = 0, section = 0, symbols = {}, file = '' } = {}) {
+export function assemble(lines, { org = 0, section = 0, symbols = {}, file = '', extension = null } = {}) {
   const src = (Array.isArray(lines) ? lines : String(lines).split('\n'));
   const own = Object.fromEntries(Object.entries(symbols).map(([k, v]) => [k.toUpperCase(), v]));
   // (the registers also as the linker script names them, _NAME; a name the .inc gives a bit field too its field's, #6025)
@@ -492,7 +495,7 @@ export function assemble(lines, { org = 0, section = 0, symbols = {}, file = '' 
   const linker = Object.fromEntries(Object.entries(regs).map(([k, v]) => [`_${k}`, v]));
   const fields = Object.fromEntries(Object.entries(FIELD_NAMES).map(([k, [v]]) => [k, v]));
   const base = { ...REGISTERS, ...BITS, ...SYMBOLS, ...linker, ...fields, ...own };
-  const env = { labels: {}, pass: 1, dataNames: new Set(), code: {} };
+  const env = { labels: {}, pass: 1, dataNames: new Set(), code: {}, extension };
   const where = {}, errors = [], warnings = [];
   const error = (line, message) => errors.push({ file, line, message });
   let words;

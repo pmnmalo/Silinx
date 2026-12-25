@@ -385,6 +385,8 @@ const WARNINGS = {
   "OSWEN: clock switching is disabled (FOSC's FCKSM)": 'OSWEN: a troca de relógio está desativada (FCKSM de FOSC)',
   "an EDS access at 0x{} with the EPMP off (PMCON1's PMPEN, MODE 11): nothing there": 'um acesso ao EDS em 0x{1} com o EPMP desligado (PMPEN de PMCON1, MODE 11): não há lá nada',
   "DIV executed {} times, not 18 (as REPEAT #17's target): its result is the 18 iterations'": 'DIV executado {1} vezes, não 18 (como alvo de REPEAT #17): o seu resultado é o das 18 iterações',
+  'an X prefetch at 0x{}, in the Y data space: it reads 0': 'uma leitura antecipada (prefetch) de X em 0x{1}, no espaço de dados Y: lê-se 0',
+  'a Y prefetch at 0x{}, outside the Y data space: it reads 0': 'uma leitura antecipada (prefetch) de Y em 0x{1}, fora do espaço de dados Y: lê-se 0',
   'TBLWT to the configuration space: not allowed (table reads only)': 'TBLWT para o espaço de configuração: não permitido (só leituras de tabela)',
   "BOOTSWP: the dual partitions' swap is not emulated": 'BOOTSWP: a troca das partições duplas não é emulada',
   "a timer's external clock input (TECS 01, 11): not emulated, it counts nothing": 'a entrada de relógio externo de um temporizador (TECS 01, 11): não emulada, não conta nada',
@@ -570,6 +572,10 @@ const WARNING_PARTS = {
   'a write at 0x{} in the EDS window with DSWPAG 0': 'uma escrita em 0x{1} na janela do EDS com DSWPAG 0',
   'an instruction fetched at 0x{}, outside the program memory': 'uma instrução lida em 0x{1}, fora da memória de programa',
   'a divide by zero': 'uma divisão por zero',
+  // (a dsPIC33's, #5506)
+  'accumulator {} overflowed into its guard bits': 'o acumulador {1} transbordou para os seus bits de guarda',
+  'accumulator {} overflowed its 40 bits': 'o acumulador {1} transbordou os seus 40 bits',
+  'SFTAC by {}, not -16 to 16': 'SFTAC de {1}, não de -16 a 16', 'a DO loop in {} others': 'um ciclo DO dentro de outros {1}',
   'oscillator failure': 'falha do oscilador', 'address error': 'erro de endereço', 'general hardware error': 'erro geral de hardware', 'stack error': 'erro da pilha', 'math error': 'erro aritmético', 'general software error': 'erro geral de software',
   "{} is not in the PIC16F87XA's instruction set": '{1} não está no conjunto de instruções do PIC16F87XA', 'no instruction has this opcode': 'nenhuma instrução tem este código',
   // a PIC16's MSSP: its modes not emulated, why the bus collided

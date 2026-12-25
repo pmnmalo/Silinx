@@ -21,7 +21,7 @@ const CARRIERS = {
   'refuse': (x) => `BusFault at 0x08000100: bus error: write to 0x08000000: ${x}`,
   'nocp': (x) => `UsageFault at 0x08000100: ${x} 0xEE00 0x0A00`, 'undefined32': (x) => `UsageFault at 0x08000100: ${x} 0xEE00 0x0A00`,
   'forceHard': (x) => `lockup: a fault where a HardFault cannot be taken (${x})`, 'debugEvent': (x) => `lockup: a fault where a HardFault cannot be taken (${x})`,
-  'deviceReset': (x) => `PC 0x000200: ${x}: the device resets`, 'trap': (x) => `PC 0x000200: ${x}: address error trap`, 'expire': (x) => `${x} (18 ms): the device resets`,
+  'deviceReset': (x) => `PC 0x000200: ${x}: the device resets`, 'trap': (x) => `PC 0x000200: ${x}: address error trap`, 'mathTrap': (x) => `PC 0x000200: ${x}: math error trap`, 'expire': (x) => `${x} (18 ms): the device resets`,
   'requestReset': (x) => `reset: ${x}`, 'violation': (x) => `a flash access violation (ACCVIFG): ${x}`,
 };
 // an ESP32-C3's lines of the same calls, and its own (#9232)
@@ -184,6 +184,13 @@ test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s re
     'BusFault at 0x08000102: bus error: read of 0x30000000: no memory or device there': 'BusFault em 0x08000102: erro de barramento: leitura de 0x30000000: não há aí memória nem dispositivo',
     'lockup: a fault where a HardFault cannot be taken (BKPT #0 with no debugger)': 'bloqueio (lockup): uma falha onde não se pode entrar num HardFault (BKPT #0 sem depurador)',
     'PC 0x000200: a divide by zero: math error trap (PC 0x200)': 'PC 0x000200: uma divisão por zero: trap de erro aritmético (PC 0x200)',
+    // (a dsPIC33's core, #5506)
+    'an X prefetch at 0x9000, in the Y data space: it reads 0': 'uma leitura antecipada (prefetch) de X em 0x9000, no espaço de dados Y: lê-se 0',
+    'a Y prefetch at 0x1000, outside the Y data space: it reads 0 (PC 0x200)': 'uma leitura antecipada (prefetch) de Y em 0x1000, fora do espaço de dados Y: lê-se 0 (PC 0x200)',
+    'PC 0x000200: accumulator A overflowed into its guard bits: math error trap': 'PC 0x000200: o acumulador A transbordou para os seus bits de guarda: trap de erro aritmético',
+    'PC 0x000200: accumulator B overflowed its 40 bits: math error trap': 'PC 0x000200: o acumulador B transbordou os seus 40 bits: trap de erro aritmético',
+    'PC 0x000200: SFTAC by -17, not -16 to 16: math error trap': 'PC 0x000200: SFTAC de -17, não de -16 a 16: trap de erro aritmético',
+    'PC 0x000200: a DO loop in 4 others: general software error trap': 'PC 0x000200: um ciclo DO dentro de outros 4: trap de erro geral de software',
     "RB6 is the in-circuit debugger's in the configuration word: the program does not drive it": 'RB6 está reservado na palavra de configuração (o depurador no circuito (ICD)): o programa não o controla',
     "the A/D converter's clock is too fast: TAD 0.4 us (Fosc / 2), 1.6 us at least": 'o relógio do conversor A/D é rápido demais: TAD de 0.4 us (Fosc / 2), no mínimo 1.6 us',
     'an A/D conversion of RA0 4.5 us after its channel was selected: it needs 10 us at least to acquire it': 'uma conversão A/D de RA0 4.5 us depois de escolhido o seu canal: precisa de pelo menos 10 us para o adquirir',

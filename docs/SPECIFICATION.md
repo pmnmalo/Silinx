@@ -1574,6 +1574,19 @@ no device of the bench yet.
   says not to do. A `.hex` with no configuration bytes takes the unprogrammed ones, said.
 - **Its reference** is the PIC18FXX2's data sheet (DS39564C), and it is checked against that only.
 
+### The dsPIC33
+
+The dsPIC33 (#5506) runs on the PIC24's core grown by the DSP engine, in the same package (`silinx-pic24/dspic`, MIT), in three
+phases: the core, the chip around it, its board on the bench. The core is there; no board has it yet.
+
+- **The core:** the PIC24's instructions, and the DSP engine's: two 40-bit accumulators, the products with their prefetches
+  and write-back, MUL.xx to an accumulator, the saturation, rounding, fractional and integer modes, DO in hardware (four loops deep), modulo and
+  bit-reversed addressing, the arithmetic error traps. A fifth DO in four is a software trap and enters no loop. An X
+  prefetch in the Y data space, or a Y one outside it, reads 0 and is said once.
+- **The PIC24 is not changed by it:** the DSP instructions are illegal on it, as on the device, and it loads none of them.
+- Its reference is the Programmer's Reference Manual (DS70000157) and its worked examples, its registers and addressing the
+  dsPIC33EP512MU810's data sheet (DS70616); its encodings are checked against xc16-as.
+
 ### The general model's risks
 
 - **Licences:** Microchip's XC16 and MPLAB X are proprietary, installed by the user and never shipped; Silinx's

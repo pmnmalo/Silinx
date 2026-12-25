@@ -44,12 +44,12 @@ function slit10(op, B) {
 function movOffset(cpu, op) {
   const B = bOf(op), d = dOf(op), s = sOf(op), off = slit10(op, B);
   if (op & 0x080000) {
-    const ea = (cpu.ptr(d, false) + off) & 0xffff;
+    const ea = cpu.offset(d, cpu.ptr(d, false), off);
     if (d === 15) cpu.stackCheck(ea);
     cpu.wr(ea, B ? cpu.mem[s] & 0xff : cpu.mem[s], B);
   } else {
     cpu.psvCost = 1;
-    const ea = (cpu.ptr(s, true) + off) & 0xffff;
+    const ea = cpu.offset(s, cpu.ptr(s, true), off);
     if (s === 15) cpu.stackCheck(ea);
     const v = cpu.rd(ea, B);
     if (B) cpu.setWB(d, v); else cpu.setW(d, v);
