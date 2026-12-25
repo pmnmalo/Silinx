@@ -1603,8 +1603,9 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module; no board has it ye
 - **Its program** is a given `.hex` first. A C build would need a clang with a MIPS back end, which Silinx has not.
 - **Checked against** Microchip's documents: coprocessor 0, the modes and a reset's values (DS61113E), the interrupts' vectors and
   register sets (DS61108E), the memories, the instructions' names and effects and the divider's latencies (DS61143H; the manual's
-  figures for a division differ, and the data sheet's, the chip's own, are used). **Not checked:** the instructions' encodings and
-  MIPS16e, which only MIPS's manuals give; nothing yet with MPLAB X's simulator or a device.
+  figures for a division differ, and the data sheet's, the chip's own, are used). MIPS32's encodings agree with
+  the tests of LLVM's assembler (`llvm/test/MC/Mips`, `llvmorg-23.1.8`). **Not checked:** the encodings of EXT, MOVZ, MOVN, RDPGPR,
+  WRPGPR and MIPS16e, which have no bytes there and none in Microchip's documents; nothing yet with MPLAB X's simulator or a device.
 
 ### The general model's risks
 

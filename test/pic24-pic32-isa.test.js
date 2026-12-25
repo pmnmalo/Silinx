@@ -15,6 +15,12 @@ test('#5506 the tables\' words are those of known MIPS code', () => {
     [0x03e00008, 'JR', { s: 31 }], [0x3c1d8000, 'LUI', { t: 29, i: 0x8000 }], [0x00851021, 'ADDU', { d: 2, s: 4, t: 5 }], [0x40026000, 'MFC0', { t: 2, d: 12 }],
     [0x42000018, 'ERET'], [0x41606000, 'DI'], [0x41606020, 'EI'], [0x42000020, 'WAIT'], [0x7c03e83b, 'RDHWR', { t: 3, d: 29 }], [0x0000000d, 'BREAK'], [0x0000000c, 'SYSCALL'],
     [0x000000c0, 'SLL', { a: 3 }], [0x0000000f, 'SYNC'], [0x70851002, 'MUL', { d: 2, s: 4, t: 5 }], [0x0085001a, 'DIV', { s: 4, t: 5 }], [0x00001012, 'MFLO', { d: 2 }],
+    // (one or two of each group, their fields put together by hand; their groups' encodings agree with LLVM's assembler's tests)
+    [0x002511c2, 'ROTR', { d: 2, t: 5, a: 7 }], [0x00851046, 'ROTRV', { d: 2, t: 5, s: 4 }], [0x7c825904, 'INS', { t: 2, s: 4, a: 4, m: 11 }], [0x7c051420, 'SEB', { d: 2, t: 5 }],
+    [0x7c051620, 'SEH', { d: 2, t: 5 }], [0x7c0510a0, 'WSBH', { d: 2, t: 5 }], [0x70821020, 'CLZ', { d: 2, t: 2, s: 4 }], [0x70850000, 'MADD', { s: 4, t: 5 }],
+    [0x70850005, 'MSUBU', { s: 4, t: 5 }], [0x0491fffe, 'BGEZAL', { s: 4, i: 0xfffe }], [0x048efffe, 'TNEI', { s: 4, i: 0xfffe }], [0x00850034, 'TEQ', { s: 4, t: 5 }],
+    [0xc0850008, 'LL', { s: 4, t: 5, i: 8 }], [0xe0850008, 'SC', { s: 4, t: 5, i: 8 }], [0xa8850003, 'SWL', { s: 4, t: 5, i: 3 }], [0xb8850003, 'SWR', { s: 4, t: 5, i: 3 }],
+    [0x7000003f, 'SDBBP'], [0x4200001f, 'DERET'],
   ];
   for (const [w, name, fields] of known) assert.equal(m32(name, fields).toString(16), w.toString(16), name);
 });
@@ -81,6 +87,20 @@ test('#5506 HI and LO: the products, the accumulator, the divisions, against Big
     }
   }
   assert.deepEqual(texts(one(m32('DIV', { s: 4, t: 5 }), { a: 1 })), ['warning: a division by zero: the result in HI and LO is not defined']);
+});
+
+test('#5506 HI and LO moved to and from; CACHE, PREF and SYNCI, with no cache, change nothing and say nothing', () => {
+  const cpu = cpuWith({ [AT]: bytes32([m32('MTHI', { s: 4 }), m32('MTLO', { s: 5 }), m32('MFHI', { d: 2 }), m32('MFLO', { d: 3 })]) });
+  cpu.r[4] = -7; cpu.r[5] = 0x1234567;
+  steps(cpu, 4);
+  assert.deepEqual([cpu.hi, cpu.lo, cpu.r[2], cpu.r[3], cpu.log], [-7, 0x1234567, -7, 0x1234567, []]);
+  for (const [name, fields] of [['CACHE', { s: 4, t: 0x15 }], ['PREF', { s: 4, t: 1 }], ['SYNCI', { s: 4 }]]) {
+    const c = cpuWith({ [AT]: bytes32([m32(name, fields)]), [DATA]: [1, 2, 3, 4] });
+    c.r[4] = DATA;
+    const before = [...c.r];
+    steps(c, 1);
+    assert.deepEqual([[...c.r], word(c, DATA), c.pc, c.log], [before, 0x04030201, AT + 4, []], name);
+  }
 });
 
 test('#5506 the loads and stores, whole and in parts, at each byte of a word', () => {

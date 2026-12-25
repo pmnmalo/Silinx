@@ -8,4 +8,5 @@ In detail:
   `writeHex`): MIPS32 release 2's integer instructions with their delay slots, MIPS16e, coprocessor 0, the exceptions, an
   external interrupt controller's vectors with the shadow register set, the fixed mapping of the addresses, WAIT, the
   `.hex` with its configuration words. Its registers, exceptions, vectors and memories are checked against
-  Microchip's manuals; the instructions' encodings, MIPS16e's above all, are not yet checked against MIPS's.
+  Microchip's manuals; MIPS32's encodings agree with LLVM's assembler's tests, but for EXT, MOVZ, MOVN, RDPGPR and WRPGPR,
+  which have none there. Those five and MIPS16e's are checked against no other source.

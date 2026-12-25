@@ -46,6 +46,9 @@ test('#5506 the exceptions an instruction raises: their codes, BadVAddr, what is
     [m32('SW', { s: 4, t: 5 }), { 4: 0xbfc00000 }, 7, ['write to the physical address 0x1FC00000: the boot flash is read-only']],
     [0x44000000, {}, 11, ['the PIC32MX has no coprocessor 1 (floating point): 0x44000000'], 0, 1],
     [0x48000000, {}, 11, ['the PIC32MX has no coprocessor 2: 0x48000000'], 0, 2],
+    // (release 2's COP1X, a sum of products and an indexed load: the floating point's too, not a coprocessor 3's)
+    [0x4c483120, {}, 11, ['the PIC32MX has no coprocessor 1 (floating point): 0x4C483120'], 0, 1],
+    [0x4c850100, {}, 11, ['the PIC32MX has no coprocessor 1 (floating point): 0x4C850100'], 0, 1],
     [m32('DERET'), {}, 10, ['DERET outside debug mode']],
   ];
   for (const [w, regs, c, said, bad = 0, unit = 0] of cases) {
