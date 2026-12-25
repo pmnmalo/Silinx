@@ -19,7 +19,7 @@ import { PARTS } from '../core/circuit-parts.js';
 import { MCU_CHIP } from '../core/board-chip-mcu.js';
 import { processorProject, processorProjectText } from '../core/processor-board.js';
 import { MX360_PIM_PINS, EXPLORER_1632_MX360 } from '../packages/silinx-pic24/src/explorer1632-pins.js';
-import { fw, SHOW, ECHO, SPI } from './pic32-node-lib.mjs';
+import { fw, SHOW, ECHO, SPI } from './pic24-pic32-node-lib.mjs';
 
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
 const { t, lateDictionaries } = await import('../web/js/i18n.js');

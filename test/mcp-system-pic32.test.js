@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { processorProject } from '../core/processor-board.js';
-import { fw, SHOW } from './pic32-node-lib.mjs';
+import { fw, SHOW } from './pic24-pic32-node-lib.mjs';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-system-pic32-'); });
