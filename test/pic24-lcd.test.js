@@ -60,6 +60,26 @@ test('#5481 the LCD\'s 4-bit mode: each byte two nibbles on D7-D4, the high one 
   assert.equal(lcd.lines()[0], 'OK␀             ');
 });
 
+test('#10684 regression: in 4-bit mode a character read back is one character\'s two nibbles, the address moved once, after the low one', () => {
+  const { lcd, clock, said } = lcdAt();
+  const nib = (rs, v) => { lcd.write(rs, v & 0xf0); lcd.write(rs, (v << 4) & 0xf0); clock.t += 2e9; };
+  const read = (rs) => lcd.read(rs) | (lcd.read(rs) >> 4);
+  lcd.write(0, 0x20); clock.t += 1e8;
+  nib(0, 0x28); nib(0, 0x0c); nib(0, 0x06); nib(0, 0x01);
+  for (const c of 'Hi!') nib(1, c.charCodeAt(0));
+  nib(0, 0x80);
+  // ("I", 0x49, on the old code: the low nibble the next character's)
+  assert.deepEqual([read(1), read(0), read(1), read(0)], [0x48, 0x01, 0x69, 0x02]);
+  // (the CGRAM's too, the address going down)
+  nib(0, 0x40); nib(1, 0x15); nib(1, 0x0a);
+  nib(0, 0x04); nib(0, 0x41);
+  assert.deepEqual([read(1), read(1)], [0x0a, 0x15]);
+  // (8-bit mode: a character a read, as before)
+  nib(0, 0x30); lcd.write(0, 0x06); clock.t += 2e9; lcd.write(0, 0x80); clock.t += 2e9;
+  assert.deepEqual([lcd.read(1), lcd.read(1), lcd.read(0)], [0x48, 0x69, 0x02]);
+  assert.deepEqual(said, []);
+});
+
 // the EPMP in master mode with CS1 at EDS 0x020000 (PMCS1BS 0x0200): EA 0x8000 with DSxPAG 4 is RS 0, 0x8001 RS 1
 const PMP_ON = ['mov #0x0200, w0', 'mov w0, 0x0132', 'mov #0x8300, w0', 'mov w0, 0x0128', 'mov #4, w0', 'mov w0, 0x0032', 'mov w0, 0x0034', 'mov #0x8000, w1'];
 const SEND = (v, rs) => [`mov #${v}, w0`, 'call busy', `mov.b w0, [w1+${rs}]`];
