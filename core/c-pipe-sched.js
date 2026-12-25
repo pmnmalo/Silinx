@@ -373,7 +373,8 @@ export const pipelineSchedMethods = {
       if (p.step) this.stmt({ kind: 'expr', e: p.step, loc: p.loc }, this.T);
       lr.brk = brk;
       exitNode = lr.brk;
-      if (p.cond) exitNode = this.or(exitNode, this.not(this.bool(this.expr(p.cond, this.T))));
+      // (its condition's effects, k-- or a call's: not in the iteration a break ended, #10666)
+      if (p.cond) exitNode = this.or(exitNode, this.not(this.bool(this.expr(p.cond, this.guard(this.T)))));
     }
     // the next values: of the variables, but those of the body's own and of the memories' reads, gone with their iteration
     const updates = [], vals = new Map(), together = [], element = new Map();

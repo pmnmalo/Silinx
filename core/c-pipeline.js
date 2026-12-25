@@ -239,13 +239,16 @@ export const pipelineMethods = {
       cur.term = { goto: head };
       info.blocks = [...sts, head];
     } else if (overlap) {
-      const ahead = () => ({ kind: 'if', cond, then: { kind: 'block', items: [...first.stmts], loc: s.loc }, else: null, loc: s.loc });
+      // (a condition with an effect, k-- or a call's, worked out once: out by a break, not by the condition again, #10666)
+      const effect = written(cond, (n) => this.fifoOp(n)).size > 0;
+      const ahead = () => ({ kind: 'if', cond, then: { kind: 'block', items: [...first.stmts], loc: s.loc }, else: effect ? { kind: 'break', loc: s.loc } : null, loc: s.loc });
+      const on = () => (effect ? { goto: sts[1] } : { cond, t: sts[1], f: exit });
       const pro = mk(L);
       pro.gate = true;
       pro.stmts.push(ahead());
-      pro.term = { cond, t: sts[1], f: exit };
+      pro.term = on();
       last.stmts.push(ahead());
-      last.term = { cond, t: sts[1], f: exit };
+      last.term = on();
       cur.term = { goto: pro };
       info.blocks = sts.slice(1);
     } else {
