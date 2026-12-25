@@ -4,10 +4,11 @@
 import { asmLayout } from './asm-from-hdl.js';
 import { MAX_PATHS, exprToString, normalizeModel as normalizeAsm, parseAction, parseCaseChoices } from './asm.js';
 import {
-  clone, condNames, constValue, evalCond, fsmKind, inputCombos, isOtherwise, nameOf, normalizeFsm, parseCond, placeNew, stateById,
+  clone, condNames, constValue, evalCond, fsmEncoding, fsmKind, inputCombos, isOtherwise, nameOf, normalizeFsm, parseCond, placeNew, stateById,
   transitionsFrom
 } from './fsm.js';
 import { sortedOutputs } from './fsm-hdl.js';
+import { USER_ENCODING } from './fsm-codes.js';
 import { writeCond } from './cond-notation.js';
 
 // ---------------------------------------------------------------------------------------
@@ -15,6 +16,15 @@ import { writeCond } from './cond-notation.js';
 // ---------------------------------------------------------------------------------------
 
 const actionsOf = (m, outs) => sortedOutputs(m, outs).map(([o, v]) => `${o.name} = ${v}`);
+
+/** What the chart of the diagram (fsmToAsm) does not keep, said by the commands that make it: the user-defined codes, a
+ *  chart having none of its own, when they are not the binary ones it gives (#10798). */
+export function fsmToAsmWarnings(model) {
+  const m = normalizeFsm(model);
+  if (m.encoding !== USER_ENCODING) return [];
+  const bits = (x) => fsmEncoding(x).map((e) => e.bits).join();
+  return bits(m) === bits({ ...m, encoding: 'binary' }) ? [] : ['the user-defined state codes are not kept, an ASM chart having none of its own; the chart encodes the states in binary'];
+}
 
 /** The ASM chart (core/asm.js model) of the diagram: one decision box per condition, in priority order. */
 export function fsmToAsm(model) {

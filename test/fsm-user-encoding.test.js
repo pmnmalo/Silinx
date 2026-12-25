@@ -8,8 +8,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizeFsm, validateFsm, generateFsm, fsmEncoding, encodedTable, truthTablesOf, setEncoding, setStateCode, FSM_ALL_ENCODINGS, FSM_ENCODINGS,
-  transitionTable, stateTable,
+  transitionTable, stateTable, fsmToAsm, fsmToAsmWarnings,
 } from '../core/fsm.js';
+import { generate as generateAsm } from '../core/asm.js';
 import { compile, elaborate } from '../core/compile.js';
 import { randomVectors, runHdl, runModel } from './fsm-sim.js';
 
@@ -139,3 +140,24 @@ for (const lang of ['vhdl', 'verilog']) {
     assert.deepEqual(runHdl(g.code, lang, m, vectors), want);
   });
 }
+
+test('#10798 Convert to ASM chart: the user-defined codes not kept, said; the chart\'s HDL the same machine; in Portuguese', () => {
+  const W = 'the user-defined state codes are not kept, an ASM chart having none of its own; the chart encodes the states in binary';
+  const m = machine();
+  assert.deepEqual(fsmToAsmWarnings(m), [W]);
+  // (nothing lost: the binary codes typed, or the codes of another encoding kept in the file)
+  assert.deepEqual(fsmToAsmWarnings(machine({}, { a: '00', b: '01', c: '10' })), []);
+  for (const encoding of FSM_ENCODINGS) assert.deepEqual(fsmToAsmWarnings(machine({ encoding })), [], encoding);
+  // the chart: binary, its HDL compiled with no warnings, its outputs the diagram's
+  const asm = fsmToAsm(m);
+  assert.equal(asm.encoding, 'binary');
+  for (const lang of ['vhdl', 'verilog']) {
+    const g = generateAsm(asm, lang), lib = compile([{ path: g.filename, text: g.code }]);
+    assert.deepEqual([...lib.errors, ...elaborate(lib, 'ue').diags].map((d) => d.message), [], lang);
+    const v = randomVectors(m, 40, 5);
+    assert.deepEqual(runHdl(g.code, lang, m, v), runModel(m, v), lang);
+  }
+  const PT = 'os códigos de estado definidos pelo utilizador não são mantidos: um fluxograma ASM não tem códigos próprios; o fluxograma codifica os estados em binário';
+  assert.equal(t(W), PT);
+  assert.equal(t(`src/ue_asm.asm.json: ${W}`), `src/ue_asm.asm.json: ${PT}`);
+});

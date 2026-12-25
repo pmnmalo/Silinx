@@ -310,7 +310,7 @@ export async function convertToFsm(mod) {
 
 // "Convert to ASM chart": a new (unlinked) ASM chart of the machine
 async function fsmToAsmChart(fsmPath) {
-  const { fsmToAsm, fsmErrors, normalizeFsm } = await import('/core/fsm.js');
+  const { fsmToAsm, fsmToAsmWarnings, fsmErrors, normalizeFsm } = await import('/core/fsm.js');
   const m = normalizeFsm(await fsmModel(fsmPath));
   const errs = fsmErrors(m);
   if (errs.length) { commandError('Convert to ASM chart', errs.map(x => x.message)); return; }
@@ -321,6 +321,7 @@ async function fsmToAsmChart(fsmPath) {
   const target = `${dir}/${name}.asm.json`;
   await api.writeFile(S.project.name, target, JSON.stringify(asm, null, 2));
   uiLog(`State diagram '${fsmPath}' -> ASM chart ${target} (module '${name}'; not linked to the diagram).`, 'ok');
+  for (const w of fsmToAsmWarnings(m)) uiLog(`WARNING: ${target}: ${w}`, 'warn');
   await reloadProject(false);
   openAsm(target);
 }

@@ -152,3 +152,20 @@ test('the converters\' refusals', async () => {
   await fails('convert_drawing', { project: 'd', path: 'basys2/src/traffic_asm.asm.json', to: 'boolean' }, 'basys2/src/traffic_asm.asm.json: a state diagram (.fsm.json) becomes an ASM chart or Boolean algebra');
   await fails('convert_drawing', { project: 'd', path: 'basys2/src/none.fsm.json', to: 'asm' }, 'no drawing \'basys2/src/none.fsm.json\' in the project \'d\'');
 });
+
+test('#10798 convert_drawing: the user-defined state codes, which an ASM chart does not keep, said', async () => {
+  await ok('new_project_from_example', { name: 'codes', example: 'traffic-fpga' });
+  const path = 'basys2/src/traffic.fsm.json';
+  await ok('set_fsm', { action: 'encoding', project: 'codes', path, encoding: 'gray' });
+  await ok('set_fsm', { action: 'encoding', project: 'codes', path, encoding: 'user' });   // (the Gray codes, now the user's)
+  const r = await ok('convert_drawing', { project: 'codes', path, to: 'asm' });
+  const W = 'the user-defined state codes are not kept, an ASM chart having none of its own; the chart encodes the states in binary';
+  assert.deepEqual(r.text.split('\n'), [`State diagram '${path}' -> ASM chart basys2/src/traffic_asm.asm.json (module 'traffic_asm'; not linked to the diagram).`, `WARNING: basys2/src/traffic_asm.asm.json: ${W}`]);
+  assert.deepEqual(r.data.warnings, [W]);
+  assert.equal(JSON.parse(read('codes', 'basys2/src/traffic_asm.asm.json')).encoding, 'binary');
+  assert.equal((await ok('check_syntax', { project: 'codes', top: 'traffic_asm' })).text, 'Process "Check Syntax" of <traffic_asm> completed successfully (8 signals, 3 processes).');
+  // (the diagram's own codes as they were; in binary, nothing to say)
+  assert.equal(JSON.parse(read('codes', path)).encoding, 'user');
+  await ok('set_fsm', { action: 'encoding', project: 'codes', path, encoding: 'binary' });
+  assert.deepEqual((await ok('convert_drawing', { project: 'codes', path, to: 'asm' })).data.warnings, []);
+});
