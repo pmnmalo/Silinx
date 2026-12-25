@@ -564,7 +564,7 @@ class Parser {
     const union = this.isWord('union');   // a packed union: every member at bit 0
     this.next();
     if (union && this.isWord('tagged')) { this.error('tagged unions are not supported'); throw new Sync(); }
-    this.isWord('packed') && this.next();
+    const packed = this.isWord('packed') && !!this.next();
     const signed = !!this.accept('signed');
     this.accept('unsigned');
     this.expect('{');
@@ -578,7 +578,7 @@ class Parser {
     }
     this.expect('}');
     const dims = this.packedDims();
-    return { kind: 'struct', fields, signed, loc, ...(union ? { union: true } : {}), ...(dims.length ? { dims } : {}) };
+    return { kind: 'struct', fields, signed, loc, ...(packed ? { packed } : {}), ...(union ? { union: true } : {}), ...(dims.length ? { dims } : {}) };
   }
 
   // enum [base type] { A, B = 5, C } : the names are constants of the base type (int by

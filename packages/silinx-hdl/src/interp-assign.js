@@ -91,7 +91,7 @@ function resolve(L, ctx, out) {
       }
       // (within: the bits of the part it is of, and of the parts that one is of)
       const [from, to] = b.within ?? [-Infinity, Infinity], within = b.part && [Math.max(from, b.lo), Math.min(to, b.lo + b.w)];
-      out.push({ ...b, lo: b.lo + lo, w, whole: false, sub: false, bitsOf: b.whole ? null : b, part: true, ...(within && { within }) });
+      out.push({ ...b, lo: b.lo + lo, w, whole: false, sub: false, bitsOf: b.whole ? null : b, part: true, ...(L.t.two ? TWO : {}), ...(within && { within }) });
       return;
     }
   }
