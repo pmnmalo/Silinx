@@ -75,7 +75,9 @@ folder copied into a project, as *Add Source*'s *Import Files* / *Add Copy to Pr
 a device of the bench by `node`, in its folder), `find_in_project` (*Find in
 Project*: every source's lines and every drawing's texts; its Replace All), `quick_fix` (a Check Syntax message's *Fix: …*, as the
 Errors / Warnings tabs and the editor's Ctrl+. offer it: `check_syntax` lists each message's fixes, `quick_fix` lists a line's
-and applies one, the file written and checked again; none on a drawing's generated HDL, whose drawing is edited), `open_in_editor` (*Open in VS Code*: a file at a
+and applies one, the file written and checked again; none on a drawing's generated HDL, whose drawing is edited), `rename_symbol` (a signal, port, constant, type… of an HDL source renamed
+everywhere it means the same object, as the editor's *Rename Symbol…*, F2: a port in its module's instances and a package's
+declaration in the files that use it, unless `this_file`; a version of the project kept first), `open_in_editor` (*Open in VS Code*: a file at a
 line, or the project's folder, in the user's editor on this computer), `link` (by `action`: `make` and `open`, a project's
 link, the project inside it, opening Try it or the simulation, for slides; a project made from such a link
 or from an example's, one that differs never replaced; `list` and `delete`, *File ▸ Short Links…*: the

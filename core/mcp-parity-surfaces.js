@@ -89,6 +89,16 @@ export const SURFACE_PARITY = {
     '⋮ > Indentation > Spaces: 2': V, '⋮ > Indentation > Spaces: 4': V, '⋮ > Indentation > Tabs': V,
     '⋮ > Indentation > Show Whitespace': V, '⋮ > Indentation > Indent Guides': V, '⋮ > Indentation > Word Wrap': V,
     '⋮ > Indentation > Format Document': ['format_file'],
+    // (its right-click menu, #10605: an HDL source's, a drawing's generated HDL's, a constraints file's, a C source's)
+    'Menu > Undo': ED, 'Menu > Redo': ED, 'Menu > Cut': ED, 'Menu > Copy': ED, 'Menu > Paste': ED, 'Menu > Select All': ED, 'Menu > Toggle Comment': ED,
+    'Menu > Find…': V, 'Menu > Go to Definition': V, 'Menu > Go to Symbol…': V,
+    'Menu > Format Document': ['format_file'],
+    'Menu > Rename Symbol…': ['rename_symbol'],
+    'Menu > Quick Fix…': ['quick_fix'],
+    'Menu > Language Templates > *': ED, 'Menu > Device Primitives > *': ED, 'Menu > Instantiate module > *': ED,
+    'Menu > Check Syntax': ['check_syntax', 'check_constraints'],
+    'Menu > I/O Pin Planning': ['pin_planning'],
+    'Menu > Open *': { view: VIEW, tools: ['read_file'] },   // (the drawing a generated file is made from)
     // (its right-click menu on a function of a Zynq's PS program, on its driver and on its HLS source, #9246)
     'Menu > Move Function to the PL': ['move_function'], 'Menu > Move Function Back to the PS': ['move_function'],
     'Menu > Compare Function in the PS and the PL': ['compare_function'],

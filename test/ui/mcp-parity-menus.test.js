@@ -30,7 +30,8 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const D = '.doc:not([hidden])';
 
 // an item that holds a name: the net of a pin's menu, a module of the FPGA View's colours, as `*`
-const generic = (a) => a.replace(/^(Pin Planning > Menu > Remove) \S+ (from its pin)$/, '$1 * $2').replace(/^(FPGA View > ⋮ > Colour by) > .+$/, '$1 > *');
+const generic = (a) => a.replace(/^(Pin Planning > Menu > Remove) \S+ (from its pin)$/, '$1 * $2').replace(/^(FPGA View > ⋮ > Colour by) > .+$/, '$1 > *')
+  .replace(/^(Text > Menu > (?:Language Templates|Device Primitives|Instantiate module)) > .+$/, '$1 > *').replace(/^(Text > Menu > Open) .+$/, '$1 *');
 const known = (seen, what) => {
   const unknown = [...seen].map(generic).filter((a) => !SURFACE_PARITY[a]);
   assert.deepEqual(unknown, [], `${what} with neither a tool nor a reason in core/mcp-parity-surfaces.js:\n${unknown.join('\n')}`);
@@ -63,6 +64,22 @@ uiTest('#8949 the editors\' right-click menus have their MCP tools or their reas
   await page.setView('impl');
   known(seen, 'right-click menu items');
   for (const a of ['Schematic > Menu > Rename…', 'Truth table > Menu > Rename Input…', 'ISim > Menu > Add to Wave Window', 'ISim > Menu > Force Constant...']) assert.ok(seen.has(a), `${a} not reached (${seen.size} items: ${[...seen].join(', ')})`);
+}, { timeout: 300000 });
+
+uiTest('#10605 the text editor\'s right-click menu has its MCP tools or its reason: a VHDL and a Verilog source, a drawing\'s generated HDL, a C source, a constraints file', E, async (page) => {
+  await makeProject(env, { name: 'TextMenus', template: 'lock-fpga' });
+  await page.setViewport(1440, 900);
+  await page.openProject('TextMenus');
+  const seen = new Set();
+  for (const f of ['basys2/src/debounce.vhd', 'basys2/src/sevenseg.v', 'basys2/src/sync.vhd', 'basys2/src/penalty.c', 'basys2/constraints/top.ucf']) {
+    await page.eval((p) => window.SilinxApp.openFile(p), f);
+    await opened(page, '.cm-content', f);
+    const items = await menuItems(page, 'Text', ['.cm-content']);
+    assert.ok(items.length, `${f}: its menu reached`);
+    for (const a of items) seen.add(a);
+  }
+  known(seen, 'the text editor\'s right-click menu items');
+  for (const a of ['Rename Symbol…', 'Quick Fix…', 'Format Document', 'I/O Pin Planning']) assert.ok(seen.has(`Text > Menu > ${a}`), `${a} not reached (${[...seen].join(', ')})`);
 }, { timeout: 300000 });
 
 uiTest('#8949 the bench\'s Cable on a board: its interfaces\' menu has its MCP tools', E, async (page) => {
