@@ -150,7 +150,8 @@ test('#10609 New Project, on the server and in the browser edition: vga_clock.vh
   assert.deepEqual(browser.json.files, pj.files);
   for (const f of at) assert.equal(await P.readFile('v', f), browser.files[f], f);
   assert.match(await P.readFile('v', at[2]), /CLK_HZ  : integer := 10_000_000;/);
-  const s = await ok('simulate', { project: 'v', time_ns: 30e6 });
+  // (a limit of its own: a slow machine takes more than simulate's own 60 s for the two frames)
+  const s = await ok('simulate', { project: 'v', time_ns: 30e6, timeout_s: 500 });
   assert.match(s.text, /Simulation finished OK/);
   assert.doesNotMatch(s.text, /WARNING|ERROR/);
 });
