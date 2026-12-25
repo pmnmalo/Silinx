@@ -689,6 +689,7 @@ export const REPO_WIDE = [
   'test/errors-tab-entries.test.js',    // 0.2 s: web/js: a failed or stopped job's lines written in one place (#9493)
   'test/family-conditions.test.js',     // 0.2 s: web/js's conditions on a family's name
   'test/hex-colours.test.js',           // 0.2 s: web/js's hex colours, each file under its limit (#4763)
+  'test/i18n-engine-warnings.test.js',  // 0.6 s: the emulators' packages' src/, each warning translated (#10637)
   'test/i18n-templates.test.js',        // 0.2 s: web/js's template-literal labels translated (#4748)
   'test/ident-escape.test.js',          // 1 s: the identifier rules', XML and RegExp escapes' copies, none written again (#4772):
                                         // it imports no module it scans (#8392)

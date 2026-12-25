@@ -496,6 +496,16 @@ test('#9518 related tests: a change to a dictionary runs the tests that scan the
   for (const n of ['base64', 'bench-name', 'kind-conditions', 'proto-names', 'web-i18n-templates', 'web-toasts']) assert.ok(all.unit.includes(`test/${n}.test.js`), n);
 });
 
+// #10637: the engines' warnings, read from the packages' folders: a change selects their test only when the test names the
+// file (its samples), never a new module's (the PIC18's core broke it on main, its pull request's check green)
+test('#10637 related tests: a change to an engine\'s module runs the test of its warnings\' Portuguese', () => {
+  const repo = sources(), warnings = 'test/i18n-engine-warnings.test.js';
+  const pic18 = relatedTests(repo, ['packages/silinx-pic24/src/pic18/cpu.js']);
+  assert.ok(!pic18.unit.includes(warnings), 'not named there, nor imported');
+  assert.ok(withRepoWide(pic18, repo).unit.includes(warnings));
+  assert.ok(REPO_WIDE.includes(warnings), 'every other engine\'s too');
+});
+
 // #5951: a change to an MCP tool's module selects the MCP tests that call its tools by name, through server/mcp.js
 test('#5951 related tests: an MCP tool module\'s change selects the MCP tests that call its tools', () => {
   assert.deepEqual(mcpTools("export const T = [{\n    name: 'new_source', title: 'New Source',\n  }, { name: 'a_b2',\n title: 'A' }];\n"
