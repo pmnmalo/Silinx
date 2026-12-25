@@ -40,7 +40,7 @@ export function s3StarterArt(board) {
     <rect x="190" y="190" width="9" height="18" fill="#9bd36a"/>${text(196, 222, 'DONE', { size: 8 })}
     ${ic(151, 342, 18, 52, [], 7)}
     ${pins(140, 406, 1, 2)}${text(128, 418, 'J1', { size: 7, anchor: 'end' })}
-    ${pins(330, 62, 2, 1)}${text(358, 72, 'J8', { size: 7, anchor: 'start' })}${pins(330, 98, 3, 3)}${text(346, 140, 'M0 M1 M2', { size: 6, weight: 'normal' })}
+    ${pins(330, 62, 2, 1)}${pins(330, 98, 3, 2)}${text(368, 113, 'J8', { size: 7, anchor: 'start' })}${text(347, 130, 'M0 M1 M2', { size: 6, weight: 'normal' })}
     ${pins(410, 58, 7, 1)}${text(452, 82, 'J7', { size: 7 })}
     ${pins(398, 136, 7, 2)}${text(438, 172, 'J5', { size: 7 })}
     ${pins(762, 62, 3, 1)}${text(778, 86, 'JP1', { size: 7 })}

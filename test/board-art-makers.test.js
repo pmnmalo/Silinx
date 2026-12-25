@@ -1,5 +1,5 @@
 // The processor boards' own parts drawn where their makers' photos and drawings have them (#9766, #9767, #9768, #9769, #9775,
-// #5636), and the Nexys2's and the Basys2's (#10498, #10499): their order along and across the board, written here from the makers' documents, against the points Show inside
+// #5636), the Nexys2's and the Basys2's (#10498, #10499), and Xilinx's Starter Kits' (#10530, #10535, #10536): their order along and across the board, written here from the makers' documents, against the points Show inside
 // wires (core/board-chip-mcu.js) and the drawings (web/js/emulator-*.js), which must agree with each other.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -195,4 +195,48 @@ test('#10499 the Basys2: JP4\'s and the IC6 socket\'s holes 0.1 inch apart, the 
   const steps = (l) => l.slice(1).map(([x], i) => Math.round((x - l[i][0]) / pitch * 10) / 10);
   assert.deepEqual([steps(jp4), steps(ic6.slice(0, 4)), steps(ic6.slice(4)), Math.round((ic6[4][1] - ic6[0][1]) / pitch * 10) / 10], [[1, 1], [1, 1, 1], [1, 1, 1], 3]);
   for (const n of ['mclk 0', 'uclk 0']) { const p = S3_CHIPS.basys2.points[n]; assert.ok(drawn(art, [p.x, p.y]), `${n}: on its part's drawing`); }
+});
+
+// a chip of a drawing by its marking's first line: its middle, in the board's width and height
+const chipAt = (art, name, W, H) => {
+  const m = new RegExp(`<rect x="([\\d.]+)" y="([\\d.]+)" width="([\\d.]+)" height="([\\d.]+)" rx="2" fill="#141414" stroke="#2c2c2c"/><text [^>]*>${name}<`).exec(art);
+  return m && [(Number(m[1]) + m[3] / 2) / W, (Number(m[2]) + m[4] / 2) / H];
+};
+// the gold pins drawn within a header's body, its middle and its number of columns and rows given by them
+const grid = (art, x0, y0, x1, y1) => {
+  const pins = [...art.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="[\d.]+" height="[\d.]+" fill="#c9a94a"/g)].map((m) => [Number(m[1]), Number(m[2])]).filter(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1);
+  return [new Set(pins.map(([x]) => x.toFixed(1))).size, new Set(pins.map(([, y]) => y.toFixed(1))).size, pins.length];
+};
+
+test('#10530 the Spartan-3 Starter Board: J8 is the mode header, three columns of two pins (UG130, table 9-1, figure 10-2)', async () => {
+  const { s3StarterArt } = await import('../web/js/emulator-s3-starter.js');
+  const art = s3StarterArt(resolveBoard('s3-starter'));
+  const [x, y] = said(art, 'J8'), [mx, my] = said(art, 'M0 M1 M2');
+  assert.ok(y > 98 && y < my && x > mx, 'J8 beside the mode header, over its names\' line');
+  assert.deepEqual([...art.matchAll(/<rect x="330" y="(\d+)" width="(\d+)" height="(\d+)" fill="#141414"/g)].map((m) => m.slice(1).map(Number)), [[62, 24, 14], [98, 34, 24]]);
+});
+
+test('#10535 the Spartan-3E Starter Kit: its Ethernet PHY, flashes and DONE LED where the board has them (UG230, figures 2-3, 4-1, 4-2, 14-1)', async () => {
+  const { s3eArt } = await import('../web/js/emulator-s3e.js');
+  const art = s3eArt(resolveBoard('s3e-starter')), at = (n) => chipAt(art, n, 860, 736);
+  for (const [n, want] of [['ETH', [0.22, 0.51]], ['SPI', [0.30, 0.24]], ['XCF04S', [0.68, 0.31]], ['XC2C64A', [0.75, 0.24]], ['IC4', [0.10, 0.75]]]) near(at(n), want, n, 0.03);
+  const done = said(art, 'DONE'), [cx] = at('XC2C64A'), [px, py] = at('XCF04S');
+  assert.ok(done[0] / 860 < cx && Math.abs(done[0] / 860 - px) < 0.03 && done[1] / 736 < py, 'DONE left of the CPLD, over the Platform Flash');
+});
+
+test('#10536 the Spartan-3A Starter Kit: its headers\' pins, converters, flashes and status LEDs as its guide shows them (UG334)', async () => {
+  const { s3aArt } = await import('../web/js/emulator-s3a.js');
+  const art = s3aArt(resolveBoard('s3a-starter')), at = (n) => chipAt(art, n, 820, 890);
+  // J2 and J15: 2 x 17 (tables 15-2, 15-3); J21 and J22: six pins (figures 9-1, 10-1)
+  assert.deepEqual([grid(art, 366, 190, 595, 220), grid(art, 364, 660, 590, 688), grid(art, 9, 400, 22, 482), grid(art, 34, 400, 47, 482)], [[17, 2, 34], [17, 2, 34], [1, 6, 6], [1, 6, 6]]);
+  // the chips (figures 4-1, 9-1, 10-1): the converters under the Ethernet connector, the NOR flash on the right, the SPI
+  // flashes over J2, the Platform Flash by the power supplies
+  for (const [n, want] of [['ADC', [0.14, 0.47]], ['DAC', [0.12, 0.54]], ['AMP', [0.19, 0.53]], ['NOR', [0.87, 0.65]], ['SPI', [0.43, 0.14]], ['XCF04S', [0.31, 0.18]]]) near(at(n), want, n, 0.03);
+  assert.equal([...art.matchAll(/>SPI</g)].length, 2, 'the two SPI flashes');
+  // the status LEDs (figure 2-14): INIT, DONE, AWAKE left to right, in a row under PROG_B
+  const [prog, ...leds] = ['PROG_B', 'INIT', 'DONE', 'AWAKE'].map((t) => said(art, t));
+  assert.ok(leds[0][0] < leds[1][0] && leds[1][0] < leds[2][0] && leds.every(([, y]) => y === leds[0][1] && y > prog[1]), 'in a row under PROG_B');
+  // the mode header's rows (figure 1-2), and the name on the board (figure 15-1; the FPGA's marking apart)
+  const m = ['M0', 'M1', 'M2', 'J26'].map((t) => said(art, t)[1]);
+  assert.deepEqual([m, m.toSorted((a, b) => a - b), !!said(art, 'SPARTAN-3')], [m, m, true]);
 });

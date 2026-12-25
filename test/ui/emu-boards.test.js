@@ -409,7 +409,7 @@ uiTest('#3745 the Spartan-3A Starter Kit drawn as the real board: its parts wher
   // the connectors on their edges: VGA, PS/2, RS-232 DCE, RS-232 DTE, AUDIO along the top, left to right; ETHERNET over
   // USB on the left edge; the FX2 connector, J20 over J18 on the right edge
   const xs = await artTexts(page);
-  for (const t of ['SPARTAN-3A', 'XC3S700A', 'POWER', '5V DC', 'SUSPEND', 'DDR2', 'PROG', 'DONE', '50 MHz', 'AUX CLK', 'SMA', 'J2', 'J15', 'J19', 'J26', 'LED7', 'LED0', 'LOGIC 1']) assert.ok(t in xs, t);
+  for (const t of ['SPARTAN-3A', 'SPARTAN-3', 'XC3S700A', 'POWER', '5V DC', 'SUSPEND', 'DDR2', 'PROG_B', 'INIT', 'DONE', 'AWAKE', '50 MHz', 'AUX CLK', 'SMA', 'J2', 'J15', 'J19', 'J21', 'J22', 'J26', 'M0', 'LED7', 'LED0', 'LOGIC 1']) assert.ok(t in xs, t);
   assert.ok(['VGA', 'PS/2', 'RS-232 DCE', 'RS-232 DTE', 'AUDIO'].every((t, i, a) => xs[t][1] < g.H * 0.1 && (!i || xs[a[i - 1]][0] < xs[t][0])), JSON.stringify(xs));
   assert.ok(xs.ETHERNET[0] < g.W * 0.1 && xs.USB[0] < g.W * 0.15 && xs.ETHERNET[1] < xs.USB[1]);
   assert.ok(xs.FX2[0] > g.W * 0.85 && xs.J20[0] > g.W * 0.85 && xs.J18[0] > g.W * 0.85 && xs.J20[1] < xs.J18[1] && xs.FX2[1] < xs.J20[1]);

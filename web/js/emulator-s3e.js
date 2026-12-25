@@ -45,9 +45,9 @@ export function s3eArt(board) {
     ${Array.from({ length: 50 }, (_, i) => `<rect x="${i % 2 ? 829 : 814}" y="${143 + i * 6.8}" width="11" height="3" fill="#c9a94a"/>`).join('')}
     ${text(780, 316, 'FX2', { rotate: true, size: 10 })}${text(792, 316, 'J3', { rotate: true, size: 8, weight: 'normal' })}
     ${header6(780, 500, 'J4')}${header6(832, 500, 'J1')}${header6(832, 600, 'J2')}
-    ${ic(398, 118, 58, 102, ['DDR', 'SDRAM'], 8)}${ic(300, 196, 52, 40, ['SPI', 'FLASH'], 7)}${ic(560, 150, 40, 26, ['XCF04S'], 7)}
+    ${ic(398, 118, 58, 102, ['DDR', 'SDRAM'], 8)}${ic(236, 154, 44, 44, ['SPI', 'FLASH'], 7)}${ic(569, 214, 40, 26, ['XCF04S'], 7)}
     ${ic(611, 147, 58, 50, ['XC2C64A', 'CPLD'], 7)}${ic(378, 471, 104, 74, ['NOR', 'FLASH'], 8)}
-    ${ic(170, 452, 70, 72, ['USB'], 8)}${ic(40, 518, 96, 66, ['ETH', 'PHY'], 8)}
+    ${ic(162, 352, 48, 48, ['ETH', 'PHY'], 8)}${ic(170, 452, 70, 72)}${ic(40, 518, 96, 66, ['IC4'], 8)}
     <rect x="387" y="294" width="88" height="88" rx="3" fill="#121212" stroke="#333"/>
     ${text(431, 334, 'SPARTAN-3E', { size: 9, fill: '#ddd' })}${text(431, 350, (board.device?.part || 'XC3S500E').toUpperCase(), { size: 8, weight: 'normal', fill: '#bbb' })}
     ${text(560, 404, 'SPARTAN-3E', { size: 22, weight: '900', family: 'Arial Black, Arial' })}
@@ -55,7 +55,7 @@ export function s3eArt(board) {
     <rect x="622" y="316" width="36" height="52" rx="2" fill="#1a1a1a"/>${Array.from({ length: 8 }, (_, i) => `<circle cx="${i < 4 ? 629 : 651}" cy="${325 + (i % 4) * 11}" r="2.5" fill="#c9a94a"/>`).join('')}${text(664, 346, 'AUX CLK', { size: 7, anchor: 'start' })}
     <circle cx="702" cy="423" r="11" fill="#d9b54a" stroke="#8a6d1d" stroke-width="2"/><circle cx="702" cy="423" r="4" fill="#8a6d1d"/>${text(702, 448, 'SMA', { size: 8 })}
     <rect x="718" y="156" width="26" height="26" rx="2" fill="#c9ccd1" stroke="#7b8088"/><circle cx="731" cy="169" r="7" fill="#e9e9e9"/>${text(731, 196, 'PROG', { size: 8 })}
-    <rect x="542" y="110" width="6" height="9" fill="#d18a1a"/>${text(545, 132, 'DONE', { size: 7 })}
+    <rect x="585" y="145" width="9" height="6" fill="#d18a1a"/>${text(589, 161, 'DONE', { size: 7 })}
     ${[N, S, WEST, EAST].map(tact).join('')}
     <rect x="${KNOB[0] - 30}" y="${KNOB[1] - 30}" width="60" height="60" rx="3" fill="#b6bac0" stroke="#6b7079"/>
     <rect x="${LCD.x}" y="${LCD.y}" width="${LCD.w}" height="${LCD.h}" rx="3" fill="#3f8a2f" stroke="#245a1a" stroke-width="2"/>

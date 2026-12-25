@@ -1,5 +1,5 @@
 // Silinx - Board Emulator: the Xilinx Spartan-3A / 3AN Starter Kit drawn as the real board (#3745). Our own drawing,
-// after the board's photos in its user guide (UG334, figures 1-1, 2-1, 2-5, 2-12, 3-1, 15-1): each part where it is, as
+// after the board's photos in its user guide (UG334, figures 1-1, 1-2, 2-1, 2-5, 2-12, 2-14, 3-1, 4-1, 9-1, 10-1, 15-1): each part where it is, as
 // it is turned, in proportion (the board 820 x 890), with its silkscreen names.
 import { holes4, svgText as text, ic, gridXY, pmodPads } from './emulator-pcb.js';
 import { BOARD_ART, S3A_HEADERS } from '/core/circuit-boards.js';
@@ -14,9 +14,9 @@ const dsub = (x, w, name, desig, body = '#151515') => `<rect x="${x}" y="0" widt
   + `<rect x="${x + 14}" y="16" width="${w - 28}" height="46" rx="2" fill="${body}"/>`
   + [x + 8, x + w - 8].map((cx) => `<rect x="${cx - 7}" y="14" width="14" height="38" rx="2" fill="#c3c7cd" stroke="#6b7079"/><circle cx="${cx}" cy="44" r="3.5" fill="#6b7079"/>`).join('')
   + text(x + w / 2, 78, name) + (desig ? text(x + w / 2, 89, desig, { size: 7, weight: 'normal' }) : '');
-// a 2 x 20 stake-pin header (the differential headers J2, J15), its name on its left
-const header40 = (x, y, name) => `<rect x="${x}" y="${y}" width="200" height="22" rx="1" fill="#141414"/>`
-  + Array.from({ length: 40 }, (_, i) => `<rect x="${x + 4 + (i >> 1) * 9.8}" y="${y + (i % 2 ? 13 : 4)}" width="5" height="5" fill="#c9a94a"/>`).join('')
+// a 2 x 17 stake-pin header (the differential headers J2, J15: UG334's tables 15-2, 15-3), its name on its left
+const header34 = (x, y, name) => `<rect x="${x}" y="${y}" width="220" height="22" rx="1" fill="#141414"/>`
+  + Array.from({ length: 34 }, (_, i) => `<rect x="${x + 4 + (i >> 1) * 12.9}" y="${y + (i % 2 ? 13 : 4)}" width="5" height="5" fill="#c9a94a"/>`).join('')
   + text(x - 8, y + 15, name, { anchor: 'end' });
 // a 6-pin accessory header, right-angle, its body on the right edge, its name on its left
 // (its pins where the circuit's part has them, #6610: core/circuit-boards.js S3A_HEADERS, pins 1–6 top to bottom)
@@ -27,6 +27,17 @@ const header6 = (id, name) => {
 };
 // the unfitted header J19's pads, left of J20, on the circuit's grid
 const header = (id) => Array.from({ length: 6 }, (_, i) => gridXY(A, S3A_HEADERS[id].dx, S3A_HEADERS[id].dy + i)).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#d8c67e"/>`).join('');
+
+// a converter's 6-pin stake header (J21 the DAC's, J22 the ADC's), upright, under the Ethernet connector
+const stake6 = (x, y, name) => `<rect x="${x}" y="${y}" width="12" height="76" rx="1" fill="#141414"/>`
+  + Array.from({ length: 6 }, (_, i) => `<rect x="${x + 3.5}" y="${y + 3.5 + i * 12.9}" width="5" height="5" fill="#c9a94a"/>`).join('') + text(x + 6, y + 86, name, { size: 7 });
+// the mode header J26: a row of two pins for each of M0, M1 and M2, its jumpers on M1 and M2 (as delivered, figure 1-2)
+const modeHeader = (x, y) => ['M0', 'M1', 'M2'].map((m, i) => text(x - 4, y + 7 + i * 12, m, { size: 6, anchor: 'end', weight: 'normal' })
+  + (i ? `<rect x="${x}" y="${y + i * 12}" width="26" height="10" rx="1" fill="#2a6fd1"/>`
+    : [4, 17].map((dx) => `<rect x="${x + dx}" y="${y + 2.5}" width="5" height="5" fill="#c9a94a"/>`).join(''))).join('') + text(x + 13, y + 45, 'J26', { size: 7 });
+// the three status LEDs under PROG_B, each under its name: INIT red and AWAKE yellow (unlit), DONE green (lit: configured)
+const statusLeds = () => [['INIT', 637, '#7a2a22'], ['DONE', 656, '#9bd36a'], ['AWAKE', 677, '#8a7a2a']]
+  .map(([t, x, fill]) => `<rect x="${x - 3}" y="253" width="6" height="10" fill="${fill}"/>` + text(x, 249, t, { size: 5, weight: 'normal' })).join('');
 
 // where the parts are (their centres)
 const POWER = [44, 114];
@@ -60,23 +71,22 @@ export function s3aArt(board) {
     ${text(78, 573, 'USB', { anchor: 'start' })}
     <rect x="${W - 58}" y="255" width="54" height="350" rx="3" fill="#141414"/><rect x="${W - 46}" y="263" width="30" height="334" fill="#0b0b0b"/>
     ${Array.from({ length: 48 }, (_, i) => `<rect x="${i % 2 ? W - 29 : W - 44}" y="${266 + i * 6.8}" width="11" height="3" fill="#c9a94a"/>`).join('')}
-    ${text(W - 66, 430, 'FX2', { rotate: true, size: 10 })}${text(W - 78, 430, 'J17', { rotate: true, size: 8, weight: 'normal' })}
-    <rect x="700" y="300" width="12" height="240" fill="#c9a94a" opacity=".55"/>${text(694, 420, 'J34', { rotate: true, size: 7, weight: 'normal' })}
+    ${text(W - 66, 500, 'FX2', { rotate: true, size: 10 })}${text(W - 78, 500, 'J17', { rotate: true, size: 8, weight: 'normal' })}
+    <rect x="722" y="266" width="12" height="178" fill="#c9a94a" opacity=".55"/>${text(716, 355, 'J34', { rotate: true, size: 7, weight: 'normal' })}
     ${header('j19_io')}${text(772, 646, 'J19', { size: 7 })}
     ${header6('j20_io', 'J20')}${header6('j18_io', 'J18')}
-    ${header40(364, 228, 'J2')}${header40(364, 660, 'J15')}
+    ${header34(371, 194, 'J2')}${header34(366, 665, 'J15')}${stake6(9, 404, 'J22')}${stake6(34, 404, 'J21')}
     ${ic(425, 400, 100, 100, [], 9)}${text(475, 446, 'SPARTAN-3A', { size: 10, fill: '#ddd' })}${text(475, 462, (board.device?.part || 'XC3S700A').toUpperCase(), { size: 8, weight: 'normal', fill: '#bbb' })}
-    ${ic(215, 430, 56, 74, ['DDR2', 'SDRAM'], 8)}${ic(292, 180, 42, 28, ['XCF04S'], 7)}${ic(250, 320, 44, 32, ['SPI', 'FLASH'], 7)}
-    ${ic(130, 410, 54, 66, ['NOR', 'FLASH'], 7)}${ic(110, 300, 50, 50, ['ETH', 'PHY'], 7)}${ic(100, 600, 66, 62, ['JTAG'], 8)}${ic(200, 600, 52, 52, ['CPLD'], 7)}
-    ${ic(160, 200, 48, 40, ['DAC'], 7)}${ic(160, 120, 48, 40, ['ADC'], 7)}
-    ${text(253, 288, 'Platform Flash', { size: 8, weight: 'normal' })}
+    ${ic(215, 430, 56, 74, ['DDR2', 'SDRAM'], 8)}${ic(237, 150, 42, 28, ['XCF04S'], 7)}${ic(339, 106, 28, 44, ['SPI'], 7)}${ic(397, 114, 50, 46, ['SPI', 'FLASH'], 7)}
+    ${ic(692, 562, 38, 38, ['NOR', 'FLASH'], 7)}${ic(110, 300, 50, 50, ['ETH', 'PHY'], 7)}${ic(100, 600, 66, 62, ['JTAG'], 8)}${ic(200, 600, 52, 52, ['CPLD'], 7)}
+    ${ic(82, 469, 32, 22, ['DAC'], 7)}${ic(104, 410, 26, 20, ['ADC'], 7)}${ic(138, 456, 32, 30, ['AMP'], 7)}
+    ${text(262, 254, 'Platform Flash', { size: 8, weight: 'normal' })}
     <rect x="485" y="308" width="24" height="18" rx="2" fill="#d8dbe0" stroke="#7b8088"/>${text(497, 340, '50 MHz', { size: 7 })}
     <rect x="446" y="582" width="36" height="44" rx="4" fill="#c3c7cd" stroke="#6b7079"/>${text(464, 608, '133', { size: 8, fill: '#333' })}${text(490, 608, 'AUX CLK', { size: 7, anchor: 'start' })}
-    <rect x="296" y="584" width="26" height="34" rx="2" fill="#2a6fd1"/>${text(309, 576, 'J26', { size: 7 })}${text(309, 630, 'MODE', { size: 7, weight: 'normal' })}
+    ${modeHeader(309, 587)}
     <circle cx="507" cy="722" r="11" fill="#d9b54a" stroke="#8a6d1d" stroke-width="2"/><circle cx="507" cy="722" r="4" fill="#8a6d1d"/>${text(524, 726, 'SMA', { size: 8, anchor: 'start' })}
-    <rect x="622" y="232" width="26" height="26" rx="2" fill="#c9ccd1" stroke="#7b8088"/><circle cx="635" cy="245" r="7" fill="#e9e9e9"/>${text(635, 272, 'PROG', { size: 8 })}
-    <rect x="667" y="236" width="6" height="9" fill="#d18a1a"/>${text(670, 258, 'DONE', { size: 7, anchor: 'start' })}
-    ${text(612, 540, 'SPARTAN-3A', { size: 18, weight: '900', family: 'Arial Black, Arial' })}
+    <rect x="651" y="201" width="26" height="26" rx="2" fill="#c9ccd1" stroke="#7b8088"/><circle cx="664" cy="214" r="7" fill="#444"/>${text(664, 238, 'PROG_B', { size: 7 })}${statusLeds()}
+    ${text(636, 468, 'SPARTAN-3', { size: 18, weight: '900', family: 'Arial Black, Arial' })}
     ${[N, S, WEST, EAST].map(tact).join('')}
     <rect x="${KNOB[0] - 30}" y="${KNOB[1] - 30}" width="60" height="60" rx="3" fill="#b6bac0" stroke="#6b7079"/>
     <rect x="${LCD.x}" y="${LCD.y}" width="${LCD.w}" height="${LCD.h}" rx="3" fill="#3f8a2f" stroke="#245a1a" stroke-width="2"/>
