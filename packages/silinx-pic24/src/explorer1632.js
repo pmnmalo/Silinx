@@ -43,14 +43,22 @@ export class Explorer1632 {
     for (const b of Object.keys(pins.buttons)) this.release(b);
     this.setPotentiometer(0.5);
     this.setTemperature(25);
-    // the LCD on the PMP: no chip select (its E the write strobe of any cycle), RS on PMA0
     const { mcu } = dev;
     this.lcd = new CharacterLcd({ now: () => mcu.time, say: (t) => mcu.cpu.say('warning', t, 'lcd-busy') });
-    dev.pmp.attach('any', { write: (a, v) => this.lcd.write(a & 1, v), read: (a) => this.lcd.read(a & 1) });
-    // the 25LC256 on SPI: it hears an SPI module whose SCK, SDO and SDI the program maps to its pins (PPS), while CS
-    // (RG0, the PIM's jumpers as they come) is low
+    this.connectLcd();
     this.eeprom = new Eeprom25lc256({ now: () => mcu.time });
-    const { cs } = pins.eeprom;
+    this.connectEeprom();
+  }
+
+  // the LCD on the PMP: no chip select (its E the write strobe of any cycle), RS on PMA0
+  connectLcd() {
+    this.dev.pmp.attach('any', { write: (a, v) => this.lcd.write(a & 1, v), read: (a) => this.lcd.read(a & 1) });
+  }
+
+  // the 25LC256 on SPI: it hears an SPI module whose SCK, SDO and SDI the program maps to its pins (PPS), while CS
+  // (RG0, the PIM's jumpers as they come) is low
+  connectEeprom() {
+    const { dev } = this, { cs } = this.pins.eeprom;
     dev.ports.setInput(cs, 1);   // (the board's pull-up)
     dev.ports.onLevel((pin, level) => { if (pin === cs) { if (level === 0) this.eeprom.select(); else this.eeprom.end(); } });
     for (const spi of dev.spis) spi.onTransfer((word, bits) => {
