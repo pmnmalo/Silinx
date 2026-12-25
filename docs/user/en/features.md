@@ -454,7 +454,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   gate filters, the setup checks), with Silinx's own models of the
   UNISIM / SIMPRIM primitives (functional): LUTs, flip-flops, latches, carry
   logic, SRLs, distributed and block RAM, multipliers, clock buffers and DCMs (CLK0/90/180/270,
-  CLK2X, CLKDV and CLKFX at their real frequencies).
+  CLK2X, CLKDV and CLKFX at their real frequencies). The iCE40's PLL and the GateMate's run at their real frequencies too.
   A design's own MMCME2_BASE (7-series) or EHXPLLJ (MachXO2, MachXO3) simulates too: its outputs' frequencies, phases and
   duty cycles, its lock and its resets; what of it is not modelled is a warning.
 - **Programming** (iMPACT-like): the FPGA (volatile) or the board's Platform Flash PROM (boots at

@@ -57,9 +57,12 @@ async function circuitCopy(json, given, { marks, asGiven }) {
 
 // an example's top with the board's values as its generics' defaults (its clock, its buttons' and switches' levels,
 // core/board-generics.js, #3710), and gates-fpga, a schematic with no generic, with an inverter where the levels ask for
-// one (core/example-levels.js, #9753): `json` and `files` changed
+// one (core/example-levels.js, #9753), and vga-fpga with a PLL for its pixels' clock where the board's is slower than it
+// (core/example-clock.js, #10609): `json` and `files` changed
 async function forBoard(json, files) {
   const board = resolveBoard(json.board, { part: json.device?.part });
+  const c = (await import('./example-clock.js')).clockForBoard(json, files, board);
+  if (c) { Object.assign(files, c.files); json.files = c.list; }
   const top = topForBoard(hdlOf(json).filter((f) => typeof files[f.path] === 'string').map((f) => ({ path: f.path, lang: f.lang, text: files[f.path] })), json.top, board);
   if (top) files[top.path] = top.text;
   const g = await (await import('./example-levels.js')).gatesForBoard(json, files, board);

@@ -20,12 +20,14 @@
 //     Not X_OBUFT, X_TRI and the pulls.
 //
 //   - the Spartan-6 primitives (#720): core/compiled-prims-s6.js (CARRY4, SRLC32E, DSP48A1, RAMB8BWER / RAMB16BWER,
-//     BUFIO2…; PLL_BASE's clocks: pllWaves, #845).
+//     BUFIO2…; PLL_BASE's clocks: pllWaves, #845);
+//   - the iCE40's and the GateMate's PLLs (#10609): core/compiled-prims-pll.js.
 //
 // Isomorphic ES module (browser + Node), no DOM.
 
 import { PRIMITIVE_MODELS_S6, BWER_MEMORIES, PLL_OUTPUTS } from './compiled-prims-s6.js';
 import { XADC } from './compiled-prims-xadc.js';
+import { PRIMITIVE_MODELS_PLL, pllCell } from './compiled-prims-pll.js';
 import { hex2 } from './util.js';
 
 const BRAM_W = { 1: [1, 0, 14], 2: [2, 0, 13], 4: [4, 0, 12], 9: [8, 1, 11], 18: [16, 2, 10], 36: [32, 4, 9] };   // data, parity, address bits (as unisim.js)
@@ -320,6 +322,7 @@ export const PRIMITIVE_MODELS = {
   ...Object.fromEntries(LATCHES.flatMap(([b, p]) => [false, true].map((i) => [`${b}${i ? '_1' : ''}`, latch(b, p, i)]))),
   ...SIMPRIM_MODELS,
   ...PRIMITIVE_MODELS_S6,
+  ...PRIMITIVE_MODELS_PLL,
   // (the 7-series XADC, #9252: core/compiled-prims-xadc.js)
   XADC,
 };
@@ -399,6 +402,7 @@ function pllWaves(P, input, name) {
 export const CLOCK_CELLS = new Map([
   ...['DCM_SP', 'DCM'].map((t) => [t, { kind: 'DCM', outputs: DCM_OUTPUTS, waves: dcmWaves }]),
   ['PLL_BASE', { kind: 'PLL', outputs: PLL_OUTPUTS, waves: pllWaves }],
+  ['SILINX_PLL', pllCell({ F, add, mul, reg, num })],
 ]);
 
 // a waveform's changes before `end` (a number of cycles), as [t, v]

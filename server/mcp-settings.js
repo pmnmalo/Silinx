@@ -311,6 +311,8 @@ export const SETTINGS_TOOLS = [
         // (the lines said before it, a constraints file's, at their new place)
         for (const [i, w] of warnings.entries()) warnings[i] = w.split(`${move.from}/`).join(`${move.to}/`);
       }
+      // (vga-fpga's pixels' clock, made by the new board's PLL or its own again, #10609)
+      if (changed && nextBoard && nextBoard !== (pj.board || null)) languageLines.push(...await (await import('../core/example-clock.js')).clockOfProject(P, name, D.resolveBoard(nextBoard, { part: next.part })));
       const after = await P.readProject(name);
       // (its bench's board the new one's, #6838: core/project-bench.js benchForTarget, as the dialog does)
       if (changed && (await P.fileTree(name)).includes('bench.circ.json')) {

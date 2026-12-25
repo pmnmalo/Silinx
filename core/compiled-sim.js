@@ -250,7 +250,7 @@ export function compileNetlist(json, { top, clock = null, wide = false, watch = 
 
   // ---- the main clock's edges, the settling, what each cycle counts (compiled-watch.js)
   const { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, settleCode, uartCode, vgaCode, watched } = mountWatch({
-    watch, async, asyncEls, commit, derived, main, mainPort, pol, sample, sig, src
+    watch, async, asyncEls, commit, derived, main, mainPort, pol, sample, sched, sig, src
   });
 
   // ---- the loop's steps and the template of the code (compiled-steps.js)

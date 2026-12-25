@@ -7,7 +7,7 @@ import { fix32, lit } from './compiled-helpers.js';
 /** { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, settleCode, uartCode, vgaCode, watched } of compileNetlist. */
 export function mountWatch(ctx) {
   const {
-    watch, async, asyncEls, commit, derived, main, mainPort, pol, sample, sig, src
+    watch, async, asyncEls, commit, derived, main, mainPort, pol, sample, sched, sig, src
   } = ctx;
 
   // (the main clock's edges: their commits flag what changed, @@changes <edge>@@ and @@set m<memory>@@, as
@@ -48,7 +48,7 @@ export function mountWatch(ctx) {
   ].join('\n')}\n}`;
   const flush = `FL(R${watched.map(v => `, l${v}`).join('')});`;
   const count = W => `${watched.length ? `if (${watched.map(v => `v${v} !== l${v}`).join(' || ')}) { ${flush} R = 0; ${watched.map(v => `l${v} = v${v};`).join(' ')} }\n` : ''}R += ${W};`;
-  const vgaCode = watch?.vga ? VGA_CODE(sig([watch.vga.hs], 'n'), sig([watch.vga.vs], 'n'), sig(watch.vga.rgb, 'n')) : '';
+  const vgaCode = watch?.vga ? VGA_CODE(sig([watch.vga.hs], 'n'), sig([watch.vga.vs], 'n'), sig(watch.vga.rgb, 'n'), !!sched) : '';
   const edgeCode = edges.map((w, i) => `{ const e = ${sig([w.bit], 'n')}; if (e${i} === 1 && e === 0) EV.push(cy, ${sig(w.capture, 'n')}); e${i} = e; }`).join('\n');
 
   // the serial port's TX (#2536): each change, its cycle from the start (UB: the cycles of the runs before) and its level

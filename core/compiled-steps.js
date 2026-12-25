@@ -1,7 +1,7 @@
 // Silinx - the compiled simulator's loop (#405: out of compileNetlist in core/compiled-sim.js): its steps (the main
 // clock's edges, the DCMs' schedules) and the template of the code, run() and its state.
 import { SETTLE_LIMIT, bigOf, lit, pbits } from './compiled-helpers.js';
-import { VGA_H, VGA_STATE, VGA_W } from './compiled-vga.js';
+import { VGA_H, VGA_STATE, VGA_STEP_CODE, VGA_W } from './compiled-vga.js';
 
 // the oscilloscope's probes (#5383), where run()'s variables are, once a cycle and at the end of a run: each probe's net now
 // (its runs [var, offset, length, position…] of PR[k], its constant bits PC[k]), a change pushed with its cycle, its slot and
@@ -67,6 +67,7 @@ export function mountSteps(ctx) {
         if (r) break st;
         tk = nt;
       }` : ''}
+      ${vgaCode ? `if (nt < ${T}) ${VGA_STEP_CODE(vgaCode, `nt / ${T}`)}` : ''}
       if (nt === ${T}) {
         ${probeCode}
         if (cy === n) { ${endCount} break run; }

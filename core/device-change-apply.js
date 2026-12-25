@@ -65,8 +65,9 @@ const hdlOf = (texts) => Object.entries(texts).filter(([f]) => !/\.json$/i.test(
 
 // a multi-device project's device's top for its new board (#9804), as a single device's (Design Properties', #3710): the
 // board's clock and its parts' levels the defaults of its generics; gates-fpga's drawing, which has none, the inverters of
-// its switches and its LEDs (#9753); its folder's files, said; { sw?, led? } the inverters drawn (true) or taken away
+// its switches and its LEDs (#9753); vga-fpga's pixels' clock (#10609); its folder's files, said; { sw?, led? } the inverters drawn (true) or taken away
 async function nodeLevels(P, name, folder, top, from, board, H) {
+  H.say(...await (await import('./example-clock.js')).clockOfProject(P, name, board, folder));
   const texts = await deviceTexts(P, name, folder), sources = hdlOf(texts), g = topForBoard(sources, top, board);
   H.say(...handWrittenLines(sources, top, from, board));
   if (g) { await P.writeFile(name, g.path, g.text); H.say(topForBoardText(g, board.name)); }

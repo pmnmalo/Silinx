@@ -379,6 +379,29 @@ test('a PLL_BASE: every output (CLKFBOUT, CLKOUT0-5), both edges, duty cycles an
     await same(fixture('pll.vhd'), 'pll_vhd', { p: 0.2, generics, cycles: 300 });
   }
 });
+// (#10609: the iCE40's and the GateMate's, core/compiled-prims-pll.js: clocks both edges, the lock, the iCE40's reset by a button)
+const PLL_TOP = (made) => [{ path: 'p.v', lang: 'verilog', text: `module p(input clk, input rst, output lock, output [7:0] q, output [7:0] f, output [7:0] m);
+  wire c; ${made}
+  reg [7:0] a = 0, b = 0, d = 0; always @(posedge c) a <= a + 1; always @(negedge c) b <= b + 3; always @(posedge clk) d <= d + a;
+  assign q = a; assign f = b; assign m = d; endmodule` }];
+const ICE = (cell, ref, divs, reset, more = '') => `${cell} #(.FEEDBACK_PATH("SIMPLE"), ${divs}${more}) u(.${ref}(clk), .PLLOUTCORE(c), .RESETB(${reset}), .BYPASS(1'b0), .LOCK(lock));`;
+test('#10609 the iCE40\'s PLL (SB_PLL40_CORE, SB_PLL40_PAD) and the GateMate\'s (CC_PLL) compiled: their clock, both edges, their lock, as the event-driven simulator\'s; a mode with no compiled model is said', async () => {
+  for (const [made, inputs] of [
+    [ICE('SB_PLL40_CORE', 'REFERENCECLK', '.DIVR(4\'d0), .DIVF(7\'d66), .DIVQ(3\'d5)', "1'b1")],
+    [ICE('SB_PLL40_PAD', 'PACKAGEPIN', '.DIVR(4\'d2), .DIVF(7\'d9), .DIVQ(3\'d1)', "1'b1")],
+    [ICE('SB_PLL40_CORE', 'REFERENCECLK', '.DIVR(4\'d0), .DIVF(7\'d2), .DIVQ(3\'d2)', '~rst'), { p: 0.05 }],
+    // (the event-driven simulator's clock is 50 MHz here: the GateMate's reference)
+    ["CC_PLL #(.REF_CLK(\"50.0\"), .OUT_CLK(\"80.0\")) u(.CLK_REF(clk), .CLK_FEEDBACK(1'b0), .USR_CLK_REF(1'b0), .USR_LOCKED_STDY_RST(1'b0), .CLK0(c), .USR_PLL_LOCKED(lock));"],
+    ["CC_PLL #(.REF_CLK(\"50.0\"), .OUT_CLK(\"12.5\")) u(.CLK_REF(clk), .CLK_FEEDBACK(1'b0), .USR_CLK_REF(1'b0), .USR_LOCKED_STDY_RST(1'b0), .CLK90(c), .USR_PLL_LOCKED(lock));"],
+  ]) {
+    const sim = await compileDesign(designOf(PLL_TOP(made), 'p'), { run: yosysNode });
+    assert.deepEqual([sim.warnings, sim.model.stats.dcms], [[], 1], made);
+    await same(PLL_TOP(made), 'p', { cycles: 300, p: 0, ...inputs });
+  }
+  for (const made of [ICE('SB_PLL40_CORE', 'REFERENCECLK', '.DIVF(7\'d3)', "1'b1", ', .PLLOUT_SELECT("GENCLK_HALF")'),
+    "CC_PLL #(.REF_CLK(\"50.0\"), .OUT_CLK(\"80.0\"), .CLK180_DOUB(1)) u(.CLK_REF(clk), .CLK180(c), .USR_PLL_LOCKED(lock));"])
+    await assert.rejects(compileDesign(designOf(PLL_TOP(made), 'p'), { run: yosysNode }), /the PLL '.*' is in a mode the compiled simulator has no model of/);
+});
 test('PLL_BASEs reset by an active-low button and by a register of a PLL\'s clock, a DCM_SP on a PLL\'s clock, BUFIO2s inverted and bypassed, a BUFGCE (Verilog)', async () => {
   const sim = await compileDesign(designOf(fixture('pll_rst.v'), 'pll_rst_v'), { run: yosysNode });
   assert.deepEqual(sim.warnings, []);
