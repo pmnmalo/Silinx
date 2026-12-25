@@ -30,10 +30,9 @@ export const S6_SPEED_3 = {
     "TiloRamF8": 0.393,
     "TdsSrl": 0.065,
     "TdsRam": 0.044,
-    "TdsRamX": 0.204,
-    "TdsRamDX": 0.317,
+    "TdsRamX": 0.208,
+    "TdsRamDX": 0.308,
     "TdsRamBtoA": 0.486,
-    "TdsRamDtoA": 0.58,
     "dsp": {
       "own": {
         "A0REG": 0.073,
@@ -307,6 +306,17 @@ export const S6_SPEED_3 = {
         }
       }
     },
+    "TdsRamDtoA": 0.585,
+    "TasRam": [
+      -0.215,
+      -0.226,
+      -0.046,
+      0.034,
+      0.047,
+      0.279
+    ],
+    "TasRamBX": 0.114,
+    "TasRamCX": 0.181,
     "types": {
       "Tcko": 0.408,
       "Tilo": 0.259,
