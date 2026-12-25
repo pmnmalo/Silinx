@@ -49,6 +49,8 @@ for (const lang of ['en', 'pt']) {
       await shows(page, l, 'basys2', []);
       await shows(page, l, 'tangprimer25k', NO_UART);
       await shows(page, l, 'tangnano9k', ['vga-fpga']);
+      // (the same board chosen with its VGA: the picture is there, #10891)
+      await shows(page, l, 'tangnano9k-vga', []);
       // (vga-fpga on a clock slower than a pixel's: why there is no picture)
       await shows(page, { ...l, mark: l.slow }, 'crosslink-nx-evn-vga', ['vga-fpga']);
       await shows(page, l, 'tangnano9k', ['vga-fpga']);

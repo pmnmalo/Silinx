@@ -24,7 +24,7 @@ const markedOf = r => r.data.examples.filter(e => e.showsNothing).map(e => e.nam
 test('#9792 list_examples with a board: each FPGA example that shows nothing on it alone marked, none left out; the others\' no mark at all', async () => {
   const plain = await ok('list_examples');
   assert.ok(!plain.text.includes(SAID) && plain.data.examples.every(e => !('showsNothing' in e)));
-  for (const [board, want] of [['tangnano1k', EXAMPLE_ORDER], ['tangnano4k', EXAMPLE_ORDER.filter(n => n !== 'gates-fpga')], ['tangprimer25k', EXAMPLE_ORDER.filter(n => n !== 'uart-fpga')], ['tangnano9k', ['vga-fpga']], ['nexys2', []]]) {
+  for (const [board, want] of [['tangnano1k', EXAMPLE_ORDER], ['tangnano4k', EXAMPLE_ORDER.filter(n => n !== 'gates-fpga')], ['tangprimer25k', EXAMPLE_ORDER.filter(n => n !== 'uart-fpga')], ['tangnano9k', ['vga-fpga']], ['tangnano9k-vga', []], ['nexys2', []]]) {
     const r = await ok('list_examples', { board });
     assert.deepEqual([markedOf(r), saidOf(r)], [want, want], board);
     assert.deepEqual(r.data.examples.map(e => e.name), plain.data.examples.map(e => e.name), board);
@@ -48,7 +48,7 @@ test('#9792 list_examples\' board: an unknown one and a processor board refused'
 });
 
 test('#9792 new_project_from_example says it of the project it makes, on that board alone', async () => {
-  for (const [name, example, board, nothing] of [['On4K', 'blinky-fpga', 'tangnano4k', true], ['On9K', 'blinky-fpga', 'tangnano9k', false], ['Vga9K', 'vga-fpga', 'tangnano9k-vga', true]]) {
+  for (const [name, example, board, nothing] of [['On4K', 'blinky-fpga', 'tangnano4k', true], ['On9K', 'blinky-fpga', 'tangnano9k', false], ['Vga9K', 'vga-fpga', 'tangnano9k', true], ['Vga9KV', 'vga-fpga', 'tangnano9k-vga', false]]) {
     const r = await ok('new_project_from_example', { name, example, board });
     assert.deepEqual([r.data.board, r.data.showsNothing, r.text.includes(`It ${SAID}.`)], [board, nothing, nothing], r.text);
   }

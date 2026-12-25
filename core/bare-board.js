@@ -57,13 +57,16 @@ function placed(name, id) {
   return { board, pins: Object.entries(boardAutoAssign(ports, board, { byDirection: true, generics }).assignments).map(([net, a]) => [net.toLowerCase().replace(/<.*/, ''), a.loc]) };
 }
 
+// a board chosen with its VGA, the "+ VGA" ones (their ids end so): its module is there, a picture seen on it (#10891)
+const withVga = (board, r) => /-vga$/.test(board) && r.name.startsWith('vga');
+
 /** Whether the FPGA example `name` shows nothing on the board `id` alone; false for a board or an example that is not an FPGA's. */
 export function showsNothing(name, id) {
   const p = placed(name, id);
   if (!p) return false;
   const { board, pins } = p;
   const own = new Map();
-  for (const x of board.resources) x.pins.forEach((p, i) => { if (isOwnPart(id, x, i)) own.set(String(p).toUpperCase(), [...own.get(String(p).toUpperCase()) ?? [], x]); });
+  for (const x of board.resources) x.pins.forEach((p, i) => { if (isOwnPart(id, x, i) || withVga(id, x)) own.set(String(p).toUpperCase(), [...own.get(String(p).toUpperCase()) ?? [], x]); });
   const seen = new Set(pins.filter(([port, loc]) => own.get(String(loc ?? '').toUpperCase())?.some((x) => isKind(port, x))).map(([port]) => port));
   return !(seen.has('led') || (seen.has('seg') && seen.has('an')) || seen.has('vga_red') || seen.has('tx'));
 }
