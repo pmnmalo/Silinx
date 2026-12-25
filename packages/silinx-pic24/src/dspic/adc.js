@@ -33,19 +33,19 @@ class DspAdc {
     Object.assign(this, { mcu, analog, n, base, irq, inputs, event: null });
     const reg = (off, mask, write) => mcu.register(base + off, { reset: 0, mask, write });
     reg(CON1, n === 1 ? 0xb7ff : 0xb3ff, (v, old) => this.writeCon1(v, old));
-    reg(CON2, n === 1 ? 0xe77f : 0xe73f, (v) => { if (v & CHPS && this.bits === 10) this.say('CHPS, its channels 1 to 3', 'only channel 0 is converted'); });
+    reg(CON2, n === 1 ? 0xe77f : 0xe73f, (v) => { if (v & CHPS && this.bits === 10) this.say(`ADC${n}'s channels 1 to 3 (CHPS): not emulated, only channel 0 is converted`); });
     reg(CON3, 0x9fff);
     reg(CHS123, 0x0707);
     reg(CHS0, 0x9f9f);
     if (n === 1) reg(CSSH, 0xffff);
     reg(CSSL, 0xffff);
-    reg(CON4, 0x0107, (v) => { if (v & ADDMAEN) this.say('ADDMAEN, the DMA', 'its results go to the buffers'); });
+    reg(CON4, 0x0107, (v) => { if (v & ADDMAEN) this.say(`ADC${n}'s DMA (ADDMAEN): not emulated, its results go to the buffers`); });
     for (let i = 0; i < BUFS; i++) reg(2 * i, 0);
     this.restart();
     mcu.attach(this);
   }
 
-  say(what, then) { this.mcu.cpu.say('warning', `ADC${this.n}: ${what}: not emulated, ${then}`, `adc${this.n} ${what}`); }
+  say(text) { this.mcu.cpu.say('warning', text, text); }
   get(off) { return this.mcu.get(this.base + off); }
   set(off, v) { this.mcu.set(this.base + off, v); }
   get bits() { return this.get(CON1) & AD12B ? 12 : 10; }
@@ -69,7 +69,7 @@ class DspAdc {
     if (v & DONE && !(old & DONE)) this.set(CON1, v & ~DONE);
     if (!(v & ADON)) { this.mcu.cancel(this.event); this.event = null; return; }
     if (!(old & ADON)) { this.restart(); this.set(CON2, this.get(CON2) & ~BUFS_BIT); }
-    if (this.source === null) this.say('SSRC, a trigger of the PWM\'s', 'no conversion starts');
+    if (this.source === null) this.say(`ADC${this.n}'s PWM trigger (SSRC): not emulated, no conversion starts`);
     const rises = (bit) => v & bit && !(old & bit && old & ADON);
     if (rises(SAMP) || (rises(ASAM) && !this.event)) this.sample();
     else if (this.source === 0 && old & SAMP && !(v & SAMP)) this.start();

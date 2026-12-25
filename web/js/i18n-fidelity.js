@@ -380,7 +380,7 @@ const WARNINGS = {
   "{}'s cascaded 32-bit mode (IC32) is not emulated: a 16-bit module": 'o modo de 32 bits em cascata do {1} (IC32) não é emulado: um módulo de 16 bits',
   "{}'s Trigger mode (ICTRIG) is not emulated: synchronised to its source": 'o modo Trigger do {1} (ICTRIG) não é emulado: sincronizado com a sua fonte',
   "the oscillator {} gives no clock (FOSC's POSCMD: the primary oscillator disabled)": 'o oscilador {1} não dá relógio (POSCMD de FOSC: o oscilador primário desativado)',
-  "Fosc {} MHz, above the device's 32 MHz": 'Fosc a {1} MHz, acima dos 32 MHz do dispositivo',
+  "Fosc {} MHz, above the device's {} MHz": 'Fosc a {1} MHz, acima dos {2} MHz do dispositivo',
   "the oscillator's {} MHz is above the device's 32 MHz": 'os {1} MHz do oscilador estão acima dos 32 MHz do dispositivo',
   "OSWEN: clock switching is disabled (FOSC's FCKSM)": 'OSWEN: a troca de relógio está desativada (FCKSM de FOSC)',
   "an EDS access at 0x{} with the EPMP off (PMCON1's PMPEN, MODE 11): nothing there": 'um acesso ao EDS em 0x{1} com o EPMP desligado (PMPEN de PMCON1, MODE 11): não há lá nada',
@@ -395,6 +395,15 @@ const WARNINGS = {
   'the LCD is written with its power off ({} is not 1): the write is ignored': 'o LCD é escrito com a sua alimentação desligada ({1} não está a 1): a escrita é ignorada',
   'the LCD was written while busy (its busy flag set): the write is ignored': 'o LCD foi escrito enquanto estava ocupado (a sua flag busy a 1): a escrita é ignorada',
   "{} program word(s) beyond the flash's end (0x{}) ignored": '{1} palavra(s) de programa para lá do fim da flash (0x{2}) ignorada(s)',
+  // the dsPIC33EP512MU810 (#5506, dspic/osc.js, adc.js, mu810.js)
+  "CLKDIV's PLLPOST is 10, a reserved value": 'PLLPOST de CLKDIV é 10, um valor reservado',
+  "the PLL's input after PLLPRE is {} MHz: the data sheet's range is 0.8 to 8 MHz": 'a entrada da PLL depois de PLLPRE é de {1} MHz: a gama da folha de dados é de 0.8 a 8 MHz',
+  "the PLL's VCO is at {} MHz: the data sheet's range is 120 to 340 MHz": 'o VCO da PLL está a {1} MHz: a gama da folha de dados é de 120 a 340 MHz',
+  'OSWEN: no direct switch between FRCPLL and PRIPLL, through the FRC first: the clock unchanged': 'OSWEN: não há troca direta entre FRCPLL e PRIPLL, passa-se primeiro pelo FRC: o relógio não muda',
+  "a timer's external clock input (TCS with TxCK): not emulated, it counts nothing": 'a entrada de relógio externo de um temporizador (TCS com TxCK): não emulada, não conta nada',
+  "{}'s channels 1 to 3 (CHPS): not emulated, only channel 0 is converted": 'os canais 1 a 3 do {1} (CHPS): não emulados, só o canal 0 é convertido',
+  "{}'s DMA (ADDMAEN): not emulated, its results go to the buffers": 'o DMA do {1} (ADDMAEN): não emulado, os seus resultados vão para os buffers',
+  "{}'s PWM trigger (SSRC): not emulated, no conversion starts": 'o disparo do {1} pelo PWM (SSRC): não emulado, nenhuma conversão começa',
   // the PIC16F877A
   "the USART's synchronous modes (TXSTA's SYNC) are not emulated: {} and {} stay ports": 'os modos síncronos da USART (SYNC de TXSTA) não são emulados: {1} e {2} continuam portos',
   "Timer1's own crystal (T1CON's T1OSCEN) is not emulated: its clock is {}'s level, given from outside": 'o cristal próprio do Timer1 (T1OSCEN de T1CON) não é emulado: o seu relógio é o nível de {1}, dado de fora',
@@ -576,6 +585,12 @@ const WARNING_PARTS = {
   'accumulator {} overflowed into its guard bits': 'o acumulador {1} transbordou para os seus bits de guarda',
   'accumulator {} overflowed its 40 bits': 'o acumulador {1} transbordou os seus 40 bits',
   'SFTAC by {}, not -16 to 16': 'SFTAC de {1}, não de -16 a 16', 'a DO loop in {} others': 'um ciclo DO dentro de outros {1}',
+  // its peripherals that are not emulated, by the bit that turns each on (mu810-rest.js)
+  'the motor control PWM': 'o PWM de controlo de motores', 'quadrature encoder {}': 'o descodificador de quadratura {1}',
+  'the data converter interface': 'a interface de conversores de dados (DCI)', 'the USB': 'o USB', 'CAN {}': 'o CAN {1}',
+  'the parallel master port': 'a porta paralela (PMP)', 'the CRC generator': 'o gerador de CRC', 'the real-time clock': 'o relógio de tempo real',
+  'the reference clock output': 'a saída do relógio de referência', 'the auxiliary PLL': 'a PLL auxiliar', "the program's writes to the flash": 'as escritas do programa na flash',
+  'comparator {}': 'o comparador {1}', 'DMA channel {}': 'o canal {1} do DMA',
   'oscillator failure': 'falha do oscilador', 'address error': 'erro de endereço', 'general hardware error': 'erro geral de hardware', 'stack error': 'erro da pilha', 'math error': 'erro aritmético', 'general software error': 'erro geral de software',
   "{} is not in the PIC16F87XA's instruction set": '{1} não está no conjunto de instruções do PIC16F87XA', 'no instruction has this opcode': 'nenhuma instrução tem este código',
   // a PIC16's MSSP: its modes not emulated, why the bus collided
@@ -645,6 +660,8 @@ export const FIDELITY_PT_PATTERNS = [
   ...Object.entries(WARNINGS).map(([en, pt]) => warningPattern(en, pt)),
   // (an ESP32-C3's: a peripheral's name may have spaces)
   warningPattern('{} is not modelled: its registers read 0 and ignore writes', 'não modelado: {1}; os seus registos leem 0 e ignoram as escritas', '(.+?)'),
+  // (a dsPIC33's, by its register's bit)
+  warningPattern("{}'s {}, {}: not emulated on the dsPIC33EP512MU810, its registers are memory", '{2} de {1}, {3}: não emulado no dsPIC33EP512MU810, os seus registos são memória', '(\\w+)'),
   warningPattern('{} at {}: {}', '{1} em {2}: {3}', EXCEPTION),
   warningPattern('{}: {}', '{1}: {2}', EXCEPTION),
 ];

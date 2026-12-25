@@ -21,14 +21,13 @@
 
 import { Timebase } from './timebase.js';
 
-const OC_BASE = 0x0230, OC_STRIDE = 0x0a, IC_BASE = 0x0200, IC_STRIDE = 8;
 const OC_IRQ = [2, 6, 25, 26, 41, 42], IC_IRQ = [1, 5, 37, 38, 39, 40];
 // ICTSEL / OCTSEL: the clock's timer (111 the system clock)
 const IC_CLOCK = ['T3', 'T2', 'T4', 'T5', 'T1'], OC_CLOCK = ['T2', 'T3', 'T4', 'T5', 'T1'];
 const ICOV = 0x0010, ICBNE = 0x0008;
 
 // a SYNCSEL's source: { timer: 'T1' } | { oc: n } | { ccp: n } | null (none, free-running) | undefined (not emulated)
-function syncOf(s, self) {
+function gb610Sync(s, self) {
   if (s === 0) return null;
   if (s >= 1 && s <= 3) return { oc: s };
   if (s >= 4 && s <= 0x0a) return { ccp: s - 3 };
@@ -36,12 +35,16 @@ function syncOf(s, self) {
   if (s === 0x1f && self === 'oc') return { own: true };
   return undefined;
 }
+// the PIC24FJ1024GB610's modules: a dsPIC33's its own (#5506). oc, ic: the first one's address, each one's IRQ; con2: OCxCON2's writable bits;
+// sync: a SYNCSEL's source
+const GB610_ICOC = { oc: { base: 0x0230, irqs: OC_IRQ, con2: 0xf7ff }, ic: { base: 0x0200, irqs: IC_IRQ }, sync: gb610Sync };
+const OC_STRIDE = 0x0a, IC_STRIDE = 8;
 const bin = (v, n) => v.toString(2).padStart(n, '0');
 
 // the part both share: a timer on its clock, its period from SYNCSEL
 class Dedicated {
-  constructor(mcu, timers, kind, n) {
-    Object.assign(this, { mcu, timers, kind, n, sync: null });
+  constructor(mcu, timers, kind, n, spec) {
+    Object.assign(this, { mcu, timers, kind, n, spec, sync: null });
     this.tb = new Timebase(mcu, { onPeriod: (t, first) => this.period(first) });
     this.listeners = [];
   }
@@ -59,7 +62,7 @@ class Dedicated {
     const tb = this.tb;
     tb.stop();
     tb.held = 0;
-    let sync = syncOf(syncsel, this.kind);
+    let sync = this.spec.sync(syncsel, this.kind);
     if (sync === undefined) {
       this.mcu.cpu.say('warning', `${this.name}'s sync source (SYNCSEL ${bin(syncsel, 5)}) is not emulated: free-running`, `${this.kind}-sync`);
       sync = null;
@@ -80,17 +83,17 @@ class Dedicated {
 }
 
 class OutputCompare extends Dedicated {
-  constructor(mcu, timers, n, drive) {
-    super(mcu, timers, 'oc', n);
+  constructor(mcu, timers, n, drive, spec) {
+    super(mcu, timers, 'oc', n, spec);
     this.drive = drive;
-    this.base = OC_BASE + OC_STRIDE * (n - 1);
-    this.irq = OC_IRQ[n - 1];
+    this.base = spec.oc.base + OC_STRIDE * (n - 1);
+    this.irq = spec.oc.irqs[n - 1];
     this.pending = new Set();
     this.out = 0;
     this.r = this.rs = 0;
     const b = this.base, conf = () => this.configure();
     mcu.register(b, { mask: 0x3fff, write: conf });
-    mcu.register(b + 2, { reset: 0x000c, mask: 0xf7ff, write: (v, old) => { if ((v ^ old) & 0x00ff || (v ^ old) & 0x0100) conf(); else this.drivePin(); } });
+    mcu.register(b + 2, { reset: 0x000c, mask: spec.oc.con2, write: (v, old) => { if ((v ^ old) & 0x00ff || (v ^ old) & 0x0100) conf(); else this.drivePin(); } });
     mcu.register(b + 4, { write: () => this.compareWritten() });   // OCxRS
     mcu.register(b + 6, { write: () => this.compareWritten() });   // OCxR
     mcu.register(b + 8, { read: () => this.tb.value(), write: (v) => { this.tb.write(v); this.replan(); } });
@@ -191,10 +194,10 @@ class OutputCompare extends Dedicated {
 }
 
 class InputCapture extends Dedicated {
-  constructor(mcu, timers, n) {
-    super(mcu, timers, 'ic', n);
-    this.base = IC_BASE + IC_STRIDE * (n - 1);
-    this.irq = IC_IRQ[n - 1];
+  constructor(mcu, timers, n, spec) {
+    super(mcu, timers, 'ic', n, spec);
+    this.base = spec.ic.base + IC_STRIDE * (n - 1);
+    this.irq = spec.ic.irqs[n - 1];
     this.fifo = [];
     const b = this.base;
     mcu.register(b, { mask: 0x3c67, write: () => this.configure() });
@@ -262,11 +265,11 @@ class InputCapture extends Dedicated {
   }
 }
 
-/** IC1-6 and OC1-6: drive(n, level) OCn's output; their sync wired (OCs' periods to each other, sync(src) from the
+/** The device's ICs and OCs (the PIC24FJ1024GB610's IC1-6 and OC1-6): drive(n, level) OCn's output; their sync wired (OCs' periods to each other, sync(src) from the
  *  timers and the CCP modules). */
-export function createIcOc(mcu, timers, drive) {
-  const ocs = [1, 2, 3, 4, 5, 6].map((n) => new OutputCompare(mcu, timers, n, (level) => drive(n, level)));
-  const ics = [1, 2, 3, 4, 5, 6].map((n) => new InputCapture(mcu, timers, n));
+export function createIcOc(mcu, timers, drive, spec = GB610_ICOC) {
+  const ocs = spec.oc.irqs.map((_, i) => new OutputCompare(mcu, timers, i + 1, (level) => drive(i + 1, level), spec));
+  const ics = spec.ic.irqs.map((_, i) => new InputCapture(mcu, timers, i + 1, spec));
   const all = [...ocs, ...ics];
   const sync = (src) => { for (const m of all) m.synced(src); };
   for (const oc of ocs) oc.listeners.push(() => sync({ oc: oc.n }));

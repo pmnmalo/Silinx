@@ -15,6 +15,7 @@ import { Ports } from '../gpio.js';
 import { Pps } from '../pps.js';
 import { Timers } from '../timers.js';
 import { createUarts } from '../uart.js';
+import { createIcOc } from '../icoc.js';
 import { ExternalInterrupts } from '../extint.js';
 
 const CONFIG_START = 0xf80004, CONFIG_END = 0xf80012;
@@ -83,10 +84,23 @@ const UARTS = {
   sta: 0xece2, rxen: 0, admd: false,
 };
 
+// SYNCSEL: OC1-9, Timer1-5; the captures', the comparators', the A/D's and the pins' not emulated; an OC's 11111 taken as the PIC24's, its own
+// period, OCxRS (the data sheet: no source)
+function syncOf(s, self) {
+  if (s >= 1 && s <= 9) return { oc: s };
+  if (s >= 0x0b && s <= 0x0f) return { timer: `T${s - 0x0a}` };
+  if (s === 0x1f && self === 'oc') return { own: true };
+  return s === 0 || s === 0x0a || (self === 'ic' && s >= 0x1d) ? null : undefined;
+}
+const ICOC = {
+  oc: { base: 0x0900, irqs: [2, 6, 25, 26, 41, 42, 43, 44, 92, 124, 126, 128, 134, 136, 138, 140], con2: 0xf1ff },
+  ic: { base: 0x0140, irqs: [1, 5, 37, 38, 39, 40, 22, 23, 93, 125, 127, 129, 135, 137, 139, 141] }, sync: syncOf,
+};
+
 /** An Intel HEX's words for createMu810: hex.js's parseHex to this flash's end. */
 export const parseMu810Hex = (text) => parseHex(text, MU810.flashEnd);
 
-/** The device: { mcu, cpu, osc, wdt, ports, timers, uarts (UART1-4), pps, adcs (ADC1, 2), analog (their inputs: set('AN5', volts)) }. opts: createGb610's (program, config: the words from
+/** The device: { mcu, cpu, osc, wdt, ports, timers, uarts (UART1-4), pps, adcs (ADC1, 2), analog (their inputs: set('AN5', volts)), ocs, ics (OC1-16, IC1-16) }. opts: createGb610's (program, config: the words from
  *  0xF80004, an absent one erased; primaryHz, log, fcy). */
 export function createMu810({ config = new Map(), fcy, ...opts } = {}) {
   const erased = [];
@@ -101,7 +115,10 @@ export function createMu810({ config = new Map(), fcy, ...opts } = {}) {
   const pps = new Pps(mcu, ports, osc, PPS);
   new ExternalInterrupts(mcu, ports, pps);
   const { adcs, analog, trigger } = createAdcs(mcu, ports);
-  mcu.timerPeriod = trigger;
+  // the captures and the compares, all through PPS; the timers' matches their sync and the A/D's triggers
+  const { ocs, ics, sync } = createIcOc(mcu, timers, (n, level) => pps.output(`OC${n}`, level), ICOC);
+  for (const ic of ics) pps.watch(`IC${ic.n}`, (level) => ic.input(level));
+  mcu.timerPeriod = (name) => { trigger(name); sync({ timer: name }); };
   for (const u of uarts) {
     // (a bit scheduled ahead dropped when its frame was, as gb610.js's)
     u.onTxBits((b, t) => { const g = u.txGen; if (t <= mcu.time) pps.output(`U${u.n}TX`, b); else mcu.schedule(t, () => { if (u.txGen === g) pps.output(`U${u.n}TX`, b); }); });
@@ -116,5 +133,5 @@ export function createMu810({ config = new Map(), fcy, ...opts } = {}) {
     } });
   }
   mcu.powerOn();
-  return { mcu, cpu: mcu.cpu, osc, wdt, ports, timers, uarts, pps, adcs, analog };
+  return { mcu, cpu: mcu.cpu, osc, wdt, ports, timers, uarts, pps, adcs, analog, ocs, ics };
 }

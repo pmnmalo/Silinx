@@ -186,7 +186,7 @@ test('#5506 the watchdog: FWDTEN\'s and the software\'s, its periods, its window
 test('#5506 a peripheral that is not emulated: said once when it is turned on, not when its register is written with it off; a flash write ends at once', () => {
   const NAME = /: not emulated on the dsPIC33EP512MU810, its registers are memory$/;
   const d = chip();
-  for (const [a, off, on] of [[0x280, 0x0020, 0x8000], [0x400, 0x0480, 0x0000], [0x140, 0x0400, 0x0001], [0x99a - 4, 0, 6], [0x206, 0x1000, 0x9000], [0x2c0, 0, 0x8000], [0xbe0, 0, 0x8000], [0xa94, 0, 0x8000]]) {
+  for (const [a, off, on] of [[0x280, 0x0020, 0x8000], [0x400, 0x0480, 0x0000], [0x1c0, 0x0400, 0x8000], [0x206, 0x1000, 0x9000], [0x2c0, 0, 0x8000], [0xbe0, 0, 0x8000], [0xa94, 0, 0x8000]]) {
     const n = d.texts().length;
     d.w(a, off); assert.equal(d.texts().length, n, a.toString(16));
     d.w(a, on); d.w(a, on); assert.equal(d.texts().length, n + 1, a.toString(16));

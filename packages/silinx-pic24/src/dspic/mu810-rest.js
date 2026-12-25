@@ -6,8 +6,6 @@
 const each = (n, at, step, mask, name) => Array.from({ length: n }, (_, i) => ({ at: at + i * step, mask, name: name(i + 1) }));
 
 export const NOT_EMULATED = [
-  ...each(16, 0x0140, 8, 0x0007, (n) => `IC${n}CON1's ICM, input capture ${n}`),
-  ...each(16, 0x0900, 0xa, 0x0007, (n) => `OC${n}CON1's OCM, output compare ${n}`),
   { at: 0x0c00, mask: 0x8000, name: 'PTCON\'s PTEN, the motor control PWM' },
   { at: 0x01c0, mask: 0x8000, name: 'QEI1CON\'s QEIEN, quadrature encoder 1' },
   { at: 0x05c0, mask: 0x8000, name: 'QEI2CON\'s QEIEN, quadrature encoder 2' },
