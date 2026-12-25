@@ -12,7 +12,8 @@ In detail:
   at 15 or 12.5 kHz. The design is in reset until that clock is locked. The other boards' projects are unchanged. Changing a project's board puts it in or takes it away, and the
   console says so (`core/example-clock.js`). Tests: example-clock, examples-gatemate, ise/examples (the Elbert V2's).
 - **The compiled engine (#10609)** has models of SB_PLL40_CORE, SB_PLL40_PAD and CC_PLL (`core/compiled-prims-pll.js`), and in a
-  design with a PLL or a DCM its VGA monitor samples at each step of the clocks, not once a cycle of the board's. Tests:
+  design with a PLL's or a DCM's clock faster than the board's its VGA monitor samples at each step of the clocks, not once a
+  cycle of the board's; in any other it is as it was. Tests:
   compiled-sim, example-clock.
 - **GateMate primitives in a design (#10692):** a CC_PLL, a CC_BUFG… instantiated in a design is synthesized: it was refused as a
   netlist's.

@@ -12,7 +12,7 @@
 export const VGA_W = 640, VGA_H = 480, VGA_TOTAL_W = 800, VGA_BEFORE_X = 144, VGA_BEFORE_Y = 35;
 /** The monitor's state (core/vga.js reads it): the cycle, the HSYNC / VSYNC levels and edges, the measures. */
 export const VGA_STATE = ['ct', 'hp', 'hr', 'hf', 'hhi', 'hlo', 'lead', 'L', 'kx', 'row', 'vp', 'vr', 'vf', 'vhi', 'vlo', 'vlead', 'frames', 'fp', 'hsw', 'vsw'];
-// steps: a design with a PLL or a DCM (#10609), whose pixels' clock may be faster than the main clock: the levels are looked
+// steps: a design with a PLL's or a DCM's clock faster than the main clock (#10609), as its pixels' may be: the levels are looked
 // at before each step of the cycle, not once a cycle, as those since the step before it (ct, then a fraction of a cycle too).
 export const VGA_CODE = (hs, vs, rgb, steps = false) => `{
   const hs = ${hs}, vs = ${vs};
