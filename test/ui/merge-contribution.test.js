@@ -306,7 +306,7 @@ uiTest('#10555 Merge Contribution…: a register map both changed, by its regist
   await fs.copyFile(await waitDownload(page, 'Regs-silinx.zip'), copy);
   await openImport(page);
   await page.setFiles(FILE, [copy]);
-  await page.setField('Project name', 'RegsRui');
+  await page.fill('.dlg-overlay input[type=text]', 'RegsRui');
   await page.dialogButton('Import');
   await page.waitFor(() => window.Silinx.project?.name === 'RegsRui' && document.querySelector('#hier .row'), [], { what: 'the copy open', timeout: 30000 });
   await edit('RegsRui', add('rui', 7));
@@ -323,7 +323,7 @@ uiTest('#10555 Merge Contribution…: a register map both changed, by its regist
   await page.setFiles(FILE, [back]);
   await page.dialogButton('Compare');
   await page.waitFor(() => document.querySelector('.dlg-overlay .merge-files'), [], { what: 'the comparison' });
-  assert.equal(await page.eval((p) => document.querySelector(`.dlg-overlay .merge-file[data-path="${p}"] .merge-state`).textContent, MAP), 'Changed on both sides: merged');
+  assert.equal(await page.eval((p) => document.querySelector(`.dlg-overlay .merge-file[data-path="${p}"] .merge-state`).textContent, MAP), 'Changed on both sides: merged by its objects');
   await page.dialogButton('Merge');
   await page.waitNoDialog();
   await page.waitConsole(/^Merged regs-rui\.zip into 'Regs'/m);
@@ -334,7 +334,6 @@ uiTest('#10555 Merge Contribution…: a register map both changed, by its regist
   await page.openProject('Regs');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    const from = (await page.consoleText()).length;
     await page.menu('Projeto', 'Juntar Contribuição…');
     await page.waitDialog('Juntar Contribuição');
     await page.setFiles(FILE, [back]);
@@ -345,8 +344,9 @@ uiTest('#10555 Merge Contribution…: a register map both changed, by its regist
     await page.click(`.dlg-overlay .merge-object[data-id="registers/${name}"] .merge-theirs input`);
     await page.dialogButton('Juntar');
     await page.waitNoDialog();
-    await page.waitConsole(/rui: 0x10 → 0x14: o seu endereço já estava ocupado aqui; um programa que o use pelo número tem de o acompanhar\./);
-    assert.ok((await lines(page, from)).some((l) => l.includes(`Juntar Contribuição: ${MAP}: rui: 0x10 → 0x14`)));
+    // (the first merge's line too, drawn again in Portuguese)
+    await page.waitFor(() => (document.querySelector('#console-log').textContent.match(/Juntar Contribuição: zybo\/cnt_regs\.regs\.json: rui: 0x10 → 0x14: o seu endereço já estava ocupado aqui; um programa que o use pelo número tem de o acompanhar\./g) || []).length === 2, [], { what: 'the move said again, in Portuguese' });
+    assert.equal(JSON.parse(await readWs(env, 'Regs', MAP)).registers[0].width, 7);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
