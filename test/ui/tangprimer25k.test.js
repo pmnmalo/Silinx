@@ -64,7 +64,7 @@ uiTest('#6642 the Tang Primer 25K drawn as the real board on the bench: the Dock
   assert.ok(g.led_dock0.x < 300 && g.led_dock0.y < g.led_dock1.y && g.led_dock1.y < 250, JSON.stringify([g.led_dock0, g.led_dock1]));
   const xs = await boardArtTexts(page, node);
   for (const t of ['GW5A-LV25', 'MG121NC1/I0', 'XT25F64F', 'TANG', '25K', 'MODE', 'POWER', 'READY', 'DONE', 'S1', 'S2', '1', '2', '39', '40', 'USB1.1-Host', 'Default',
-    'BL616C50', '24MHz', 'USB-Debugger', 'CK 220'])
+    'BL616C50', '26.000', 'USB-Debugger', 'CK 220'])
     assert.ok(t in xs, t);
   // (J3's pin numbers at its ends, along the top; POWER, READY, DONE down the left; S1 over S2 on the right of the SoM)
   assert.ok(xs['1'][0] < xs['39'][0] && xs['2'][1] < xs['1'][1] && xs['1'][1] < xs['POWER'][1]);
