@@ -8,6 +8,8 @@
 // (--delays: also the input delays at random, IFD_DELAY_VALUE 0-6 / IBUF_DELAY_VALUE 0-12, written as
 // ISE's map writes each value: setDelay)
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const argv = process.argv.slice(2);
 const delays = argv.includes('--delays');
@@ -56,7 +58,7 @@ export function setDelay(cfg, value) {
 // of IFD_DELAY_VALUE as 0)
 export const PRE_IFD = 5, PRE_IBUF = 8;
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/^.*\//, ''))) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const text = fs.readFileSync(src, 'utf8');
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(`${out}/BASE.xdl`, text);

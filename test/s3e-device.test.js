@@ -1283,7 +1283,9 @@ test('research scripts: the command line recognised on Windows too (#1877: not `
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
   const files = execFileSync('git', ['ls-files', 'research', 'packages/silinx-fpga/research'], { cwd: root, encoding: 'utf8' }).split('\n').filter(f => /\.mjs$/.test(f));
   assert.ok(files.length > 50);
-  const old = files.filter(f => fs.readFileSync(path.join(root, f), 'utf8').includes('import.meta.url === `file://${process.argv[1]}`'));
+  // (nor its name cut at '/', #10652: of a C:\\ path the whole of it)
+  const forms = ['import.meta.url === `file://${process.argv[1]}`', "process.argv[1].replace(/^.*\\//, '')"];
+  const old = files.filter(f => { const text = fs.readFileSync(path.join(root, f), 'utf8'); return forms.some(x => text.includes(x)); });
   assert.deepEqual(old, []);
 });
 
