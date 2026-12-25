@@ -624,8 +624,8 @@ export async function openFile(path, line, col) {
     let text;
     try { text = await api.readFile(pj, path); }
     catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
-    // (the editor, CodeMirror, loaded when a text file is first opened, not at the page's start: #5093)
-    const { createEditor, viewMenu, tryButton, tryHdlButton } = await import('./editor.js');
+    // (the editor, CodeMirror, loaded when a text file is first opened, not at the page's start: #5093; Rename Symbol with it, #10526)
+    const [{ createEditor, viewMenu, tryButton, tryHdlButton }] = await Promise.all([import('./editor.js'), import('./refactor.js')]);
     if (S.project?.name !== pj) return;   // another project opened during the read (or the editor's load): not its file (#1231)
     // (an assembly program, a JSON or TOML file: checked as it is typed, by its own checker, #6465, #6475)
     const own = await ownChecker(path);

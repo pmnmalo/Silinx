@@ -44,6 +44,8 @@ import { bootSize, eagerSize, pageScripts, why } from '../scripts/boot-size.mjs'
 // at 3,636 for now, for the boards and the HLS estimate already on their way, whose table rows add KiB and no module
 // then View C Model (web/js/c-model.js, core/c-model.js) loaded on first use (#10264, for an entity's architectures and
 // VHDL's configurations, the parser's): 632 modules, 3,536 KiB, the budget kept as it was
+// on 2026-12-25 main at 636 modules, its limit, and 3,594 KiB: Rename Symbol (web/js/refactor.js, core/rename.js) loaded
+// with the HDL editor (#10526): 630 modules, 3,567 KiB, the budget kept as it was, for the changes on their way
 const BUDGET = { modules: 636, eagerKiB: 3636 };
 
 const size = bootSize();
@@ -246,6 +248,19 @@ test('#9987 the circuits\' HDL generator and what only it needs load with the fi
   const r = await size, closure = [...r.graph.keys()];
   // (circuit-kicad-hdl.js: the KiCad parts' models, the parts' and the check's)
   assert.deepEqual(closure.filter((f) => /^core\/circuit-(hdl|digital)/.test(f)), ['core/circuit-hdl-lazy.js']);
+});
+
+test('#10526 Rename Symbol loads with the HDL editor, before F2 can be pressed, not at start-up', async () => {
+  const r = await size;
+  for (const late of ['web/js/refactor.js', 'core/rename.js', 'core/scopes.js', 'core/scopes-vhdl.js']) {
+    assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
+  }
+  // (what starts it does, and the page loads it as it loads the editor: its import() then waits for no download)
+  assert.ok(why(r.graph, 'web/js/rename.js'));
+  const of = (f, kind) => r.metafile.inputs[f].imports.filter((i) => i.kind === kind).map((i) => i.path);
+  assert.ok(of('web/js/app.js', 'dynamic-import').includes('web/js/refactor.js'));
+  assert.match(fs.readFileSync(new URL('../web/js/app.js', import.meta.url), 'utf8'), /await Promise\.all\(\[import\('\.\/editor\.js'\), import\('\.\/refactor\.js'\)\]\)/);
+  assert.ok(of('web/js/rename.js', 'dynamic-import').includes('web/js/refactor.js'));
 });
 
 test('#9844 the circuits\' live models load as a circuit is opened, not at start-up', async () => {

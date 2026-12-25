@@ -2,7 +2,6 @@
 // module it defines) with everything that refers to it updated: instances, the drawings' links, the constraints.
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
-import { renameSymbolAtCursor, applyEdits } from './refactor.js';
 import { S, activateDoc, circuitsReady, closeDoc, compileProject, openFile, saveViewState } from './app.js';
 import { keepCursor } from './doc-cursor.js';
 import { orderTabs } from './tab-order.js';
@@ -34,7 +33,8 @@ export function renameSymbolIn(d, lang, path) {
     const files = [m.file, ...designState.lib.parsed.filter(p => p.file !== m.file && declares(p, m.name)).map(p => p.file)], home = moduleOwner(files, m.file)(placeOfFile(path));
     return { ...m, file: files.find(f => placeOfFile(f).toLowerCase() === home) ?? m.file };
   };
-  return renameSymbolAtCursor({
+  // (loaded with the HDL editor, web/js/app.js's openFile, not at the page's start-up, #10526)
+  return import('./refactor.js').then(({ renameSymbolAtCursor, applyEdits }) => renameSymbolAtCursor({
     editor: d.editor, lang, path,
     // (not the HDL generated from a drawing, with a file of its own or not: it follows the drawing, read-only, #1176)
     sources: () => designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && !s.view && !designState.hdlToSch?.[s.path]).map(s => ({ ...s, text: docsState.docs.find(o => o.path === s.path && o.editor)?.editor.getValue() ?? s.text })),
@@ -51,7 +51,7 @@ export function renameSymbolIn(d, lang, path) {
       await circuitsReady();
       compileProject();
     },
-  });
+  }));
 }
 
 // ---- rename a source (file and/or the module it defines), updating everything that refers to it
