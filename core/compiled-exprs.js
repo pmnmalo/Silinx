@@ -25,7 +25,7 @@ export function mountExpressions(ctx) {
       else runs.push({ v: s[0], off: s[1], len: 1, pos: i });
     });
     const parts = [];
-    let cst = 0n, shifted = false;
+    let cst = 0n, shifted = false;   // (shifted: an int32, by an operator)
     for (const r of runs) {
       if (r.c) { cst |= bigOf(r.c) << BigInt(r.pos); continue; }
       const vk = vars[r.v].kind, vw = vars[r.v].w, name = `v${r.v}`, len = r.rep ? 1 : r.len;
@@ -39,8 +39,11 @@ export function mountExpressions(ctx) {
         if (r.off + len < vw) e = `(${e} & ${(1n << BigInt(len)) - 1n}n)`;
         if (kind === 'n') e = `Number(${e})`;
       }
-      // (a bit repeated, as a sign extension: 0 or all ones)
-      if (r.rep) e = kind === 'b' ? `(-${e} & ${(1n << BigInt(r.len)) - 1n}n)` : `(-${e} & ${2 ** r.len - 1})`;
+      // (a bit repeated, as a sign extension: 0 or all ones; 32 times, the int32 -1: made unsigned below, #10627)
+      if (r.rep) {
+        e = kind === 'b' ? `(-${e} & ${(1n << BigInt(r.len)) - 1n}n)` : `(-${e} & ${2 ** r.len - 1})`;
+        if (r.len >= 32) shifted = true;
+      }
       if (r.pos) { e = kind === 'b' ? `(${e} << ${r.pos}n)` : `(${e} << ${r.pos})`; shifted = true; }
       parts.push(e);
     }
