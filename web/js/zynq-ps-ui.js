@@ -4,7 +4,8 @@
 // and warnings in the console as a run of its own, by file and line; its ELF in the build folder, which #4687's next part
 // loads over JTAG: Run PS Program, the local server's OpenOCD (server/zynq-ps-run.js, POST /projects/:p/ps-run), loaded
 // and started on CPU 0. The browser edition compiles it with clang and lld in WebAssembly (#5904, web/js/api-local-ps.js);
-// it does not load it: Run PS Program says a server is needed.
+// it does not load it: Run PS Program says a server is needed. There, Download BOOT.bin gives the boot image the compile
+// made (#4692: core/zynq-ps-boot.js), which the local server leaves in the project's build folder.
 import { S } from './app.js';
 import { api, followJob } from './api.js';
 import { logError, startRun } from './console.js';
@@ -15,6 +16,7 @@ import { saveAll } from './processes.js';
 import { isPsPath, psOfBoard, psNodeRoot } from '/core/zynq-ps.js';
 import { deviceDir } from '/core/import-source.js';
 import { relInNode } from '/core/bench-layout.js';
+import { downloadBlob } from './download.js';
 
 const RUNS = {
   // (the browser edition's: clang and lld in this browser, web/js/api-local-ps.js, #5904)
@@ -44,8 +46,17 @@ function psTarget(sel) {
 export const psProcesses = sel => {
   const t = psTarget(sel);
   return t ? [{ id: 'ps-compile', label: RUNS.compile.name, ico: 'process', run: () => runPs(t.node, 'compile') },
-    { id: 'ps-run', label: RUNS.run.name, ico: 'board', run: () => runPs(t.node, 'run') }] : [];
+    { id: 'ps-run', label: RUNS.run.name, ico: 'board', run: () => runPs(t.node, 'run') },
+    ...(api.standalone ? [{ id: 'ps-boot', label: 'Download BOOT.bin', ico: 'process', run: () => downloadBoot(t.node) }] : [])] : [];
 };
+
+// the boot image of the last Compile PS Program downloaded (the browser edition's: its build is in the page)
+async function downloadBoot(node) {
+  const { psBootPath } = await import('/core/zynq-ps-boot.js');
+  const bytes = await api.buildFile(S.project.name, psBootPath({ id: node ?? deviceDir(S.project) ?? 'fpga' }));
+  if (!bytes) { logError('Download BOOT.bin: no boot image yet: compile the PS program first (Compile PS Program)'); return; }
+  downloadBlob('BOOT.bin', new Blob([bytes], { type: 'application/octet-stream' }));
+}
 
 /** The PS program of the node `node` (a System's Zynq node's id; null: a single device project's) compiled ('compile') or
  *  loaded and started ('run'); whether it ended well. One run at a time, as an implementation. */

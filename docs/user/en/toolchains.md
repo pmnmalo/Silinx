@@ -139,8 +139,15 @@ On these **Zynq-7000 boards** (#4679):
 - **The program's memory:** the on-chip memory's 192 KB, or, on the Arty Z7 and the Cora Z7, the board's DDR (the device's
   Properties, *PS program's memory*): compile the program again after changing it. *Run PS Program* sets the DDR up, trains it
   and tries it before it loads the program, and says so if it does not work. **It was not tried on a real board yet.**
-- **What is not there yet:** the DDR of the Zybo Z7 and the PYNQ boards, a boot image (BOOT.bin) for the SD
-  card or the QSPI flash, interrupts from the programmable logic (#4692), and debugging the program on the board (#4691).
+- **Started from an SD card:** *Compile PS Program* also makes a boot image, `BOOT.bin`, in the project's
+  `build/nodes/<device>/ps/out/` (in the browser, *Download BOOT.bin*). Copy it to the root of a microSD card whose first partition
+  is FAT (its other files stay), eject the card properly, set the board's boot jumper to SD and turn the board on: the program starts with no computer. It does not
+  configure the programmable logic, and the program must fit in 192 KB, even one that runs in the DDR. If the clocks or the DDR do
+  not start, the program does not either, and nothing is said. A wrong or damaged `BOOT.bin` may start nothing, or
+  a broken program; Silinx's part of it changes nothing that lasts on the board (not its flash, not its fuses), so the way back
+  is the jumper on JTAG, or the card taken out, and the board turned off and on. What your own program does is its own. **It was not tried on a real board yet.**
+- **What is not there yet:** the DDR of the Zybo Z7 and the PYNQ boards, a boot image with the programmable logic's
+  bitstream, interrupts from the programmable logic (#4692), and debugging the program on the board (#4691).
 - **Timing:** the boards' clock is 125 MHz (the Ethernet PHY's); micro80 (its light8080 core) and pong on the Arty Z7 and the PYNQ boards
   are below it by nextpnr's estimate and say so (#4877, #3803); Vivado meets it.
 It takes **the Radiona ULX3S-12f / 25f / 45f / 85f** too (Lattice ECP5, LFE5U in CABGA381): Yosys's `synth_ecp5`, nextpnr-ecp5
