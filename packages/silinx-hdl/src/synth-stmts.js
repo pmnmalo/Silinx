@@ -5,6 +5,7 @@
 import * as V from './values.js';
 import { bitpos, opposed, psliceLo } from './interp.js';
 import { lengthOf } from './elab-sign.js';
+import { leaveFlags, leaves, mountLeave } from './synth-leave.js';
 import { lit, sameExpr, sized, sumWidth, within } from './synth-verilog.js';
 
 // A chain of more than CHAIN_SPLIT branches (#3374: an if … else if, an elsif chain, a case of ranges): Yosys's front
@@ -70,16 +71,6 @@ const partly = (b, { base: { t }, start, t: { w } }, lo, up) => {
 // a target's write; a part-select partly past its part (#10400): its bits in it, at each such position
 const write = (L, to, val, ind) => `${ind}${(L.partly ?? []).map(p => `if (${p.at}) ${p.x} ${to} ${p.w}'((${val}) >> ${p.sh});\n${ind}else `).join('')}${L.x} ${to} ${val};\n`;
 
-function mayLeave(s) {
-  if (!s) return false;
-  switch (s.k) {
-    case 'ret': case 'exit': case 'next': return true;
-    case 'blk': return s.stmts.some(mayLeave);
-    case 'if': for (; s?.k === 'if'; s = s.else) if (mayLeave(s.then)) return true; return mayLeave(s);   // (#2577)
-    case 'case': return s.items.some(it => mayLeave(it.body)) || mayLeave(s.def);
-    default: return false;
-  }
-}
 // a value kept in a variable of its own, of w bits, before what it reads is written: its name, and the statement
 function keep(ctx, val, w, ind) {
   const name = `${ctx.base}__kept${ctx.keptN = (ctx.keptN ?? -1) + 1}`;
@@ -94,7 +85,6 @@ function writeMoving({ moving: { b, lo, len } }, to, val, ctx, ind) {
   for (let k = 0; k < w; k++) out += `${ind}if (${m.name}[${k}]) ${partOf(b, k, 1, k).x} ${to} ${v.name}[${k}];\n`;
   return out;
 }
-const leaveFlags = (ctx, loop) => [ctx.fn ? '__ret' : null, loop?.brk, loop?.cont].filter(Boolean).join(' || ');
 
 /** { stmt } of toVerilog. */
 // a unique, unique0 or priority case's attributes for Yosys (IEEE 1800-2017 12.5.3, #8034): unique full and parallel,
@@ -105,7 +95,7 @@ const caseAttrs = s => CASE_ATTRS[s.q] ?? '';
 export function mountStatements(ctx) {
   const {
     name, S, e, fail, firstWrites, fit, formal, frameCtx, isMem, localName, nullVec, packVal, place, startWords, placeText, posExpr,
-    sigName, truth, wOf, wiredDrv
+    sigName, truth, warn, wOf, wiredDrv
   } = ctx;
 
   // ---------------- statements
@@ -180,7 +170,7 @@ export function mountStatements(ctx) {
     return out;
   }
 
-  let flagN = 0;
+  const leave = mountLeave({ e, fail, fit, isMem, keep, localName, stmt, truth, warn, wOf });
   // mode: 'proc' | 'fn'; returns text. Control flow out of the middle of a block (return, exit,
   // next) becomes a flag that guards the rest of the block (synthesis needs structured code).
   function stmt(s, ctx, ind, mode, loop = null) {
@@ -193,7 +183,7 @@ export function mountStatements(ctx) {
           const t = stmt(x, ctx, guard ? `${ind}  ` : ind, mode, loop);
           if (!t) continue;
           out += guard ? `${ind}if (!(${guard})) begin\n${t}${ind}end\n` : t;
-          if (!guard && mayLeave(x)) guard = leaveFlags(ctx, loop);
+          if (!guard && leaves(x).size) guard = leaveFlags(ctx, loop);
         }
         return out;
       }
@@ -288,33 +278,10 @@ export function mountStatements(ctx) {
         if (s.def) out +=`${ind}${first ? '' : 'else '}begin\n${stmt(s.def, ctx, `${ind}  `, mode, loop)}${ind}end\n`;
         return out;
       }
-      case 'forrange': {
-        if (s.from.k !== 'c' || s.to.k !== 'c') fail('a loop whose bounds are not constant', s);
-        const a = V.toNum(s.from.val), b = V.toNum(s.to.val);
-        const v = localName(ctx, s.var, { kind: 'int', w: 32, s: true });
-        const lp = { brk: `__brk${flagN++}`, cont: `__cont${flagN++}` };
-        ctx.flags.push(lp.brk, lp.cont);
-        const body = stmt(s.body, ctx, `${ind}    `, mode, lp);
-        const usesFlags = body.includes(lp.brk) || body.includes(lp.cont);
-        return `${ind}${usesFlags ? `${lp.brk} = 0;\n${ind}` : ''}for (${v} = ${a}; ${s.down ? `${v} >= ${b}` : `${v} <= ${b}`}; ${v} = ${v} ${s.down ? '-' : '+'} 1) begin\n${usesFlags ? `${ind}  ${lp.cont} = 0;\n${ind}  if (!${lp.brk}) begin\n${body}${ind}  end\n` : body}${ind}end\n`;
-      }
-      case 'for': {
-        // Verilog for: init / cond / step on a loop variable, unrolled by Yosys
-        const init = stmt(s.init, ctx, '', mode).trim().replace(/;$/, '');
-        const step = stmt(s.step, ctx, '', mode).trim().replace(/;$/, '');
-        return `${ind}for (${init}; ${truth(s.cond, ctx)}; ${step}) begin\n${stmt(s.body, ctx, `${ind}  `, mode, loop)}${ind}end\n`;
-      }
-      case 'exit': case 'next': {
-        if (!loop) fail(`${s.k} outside a loop`, s);
-        const flag = s.k === 'exit' ? loop.brk : loop.cont;
-        return s.cond ? `${ind}if (${truth(s.cond, ctx)}) ${flag} = 1;\n` : `${ind}${flag} = 1;\n`;
-      }
-      case 'ret': {
-        if (mode !== 'fn') fail('return outside a function', s);
-        if (!s.value) return `${ind}__ret = 1;\n`;
-        const v = e(s.value, ctx), rw = wOf(ctx.fn.retT);
-        return `${ind}${ctx.base} = ${fit(v.x, v.w, v.s, rw)};\n${ind}__ret = 1;\n`;
-      }
+      case 'forrange': return leave.forrange(s, ctx, ind, mode, loop);
+      case 'for': return leave.vlogFor(s, ctx, ind, mode, loop);
+      case 'exit': case 'next': return leave.exit(s, ctx, ind, loop);
+      case 'ret': return leave.ret(s, ctx, ind, mode, loop);
       case 'null': case 'report': case 'textio': return '';   // (messages: not synthesized)
       // (an assertion: for the formal verification only, a VHDL note's a message; in a function, not checked)
       case 'assert':
@@ -339,9 +306,9 @@ export function mountStatements(ctx) {
   function inlineTask(s, ctx, ind, mode, loop) {
     const f = s.fn;
     if (!f?.body) fail(`procedure ${s.name || ''} cannot be synthesized (no body)`, s);
-    if (mayLeave(f.body)) fail(`procedure ${f.name}: return inside a procedure is not supported by synthesis`, s);
-    const sub = { proc: ctx.proc, fn: ctx.fn, locals: new Map(), base: `${ctx.base}_${(f.name || 'proc').replace(/[^\w]/g, '_')}${taskN++}`, flags: ctx.flags, subst: new Map(), parent: ctx, level: f.level };
-    let pre = '', post = '';
+    const left = leave.procedure(f, ctx, ind);   // (its returns, #10732)
+    const sub = { proc: ctx.proc, fn: ctx.fn, locals: new Map(), base: `${ctx.base}_${(f.name || 'proc').replace(/[^\w]/g, '_')}${taskN++}`, flags: ctx.flags, subst: new Map(), parent: ctx, level: f.level, ret: left.ret };
+    let pre = left.pre, post = '';
     f.params.forEach((p, k) => {
       if (p.alias) return;   // (a signal parameter: its actual itself, in the body, #10272)
       const a = s.args[k], out = s.outTargets?.[k];
@@ -358,9 +325,11 @@ export function mountStatements(ctx) {
         post += copyWords(T, { ...O, from: p.t, to: out.t }, p.t.len, '=', ind, wOf);
       } else if (out) sub.subst.set(p.i, { lv: out, rv: p.dir === 'inout' ? out : null, ctx });
     });
-    const body = stmt(f.body, sub, ind, mode, loop);
+    const init0 = f.frameInit ? f.frameInit() : [];
+    pre += leave.starts(s, init0, ctx, ind, mode);
+    const body = stmt(f.body, sub, ind, mode);
     // the procedure's own variables start at their declared values on every call
-    const init0 = f.frameInit ? f.frameInit() : [], params = new Set(f.params.map(p => p.i));
+    const params = new Set(f.params.map(p => p.i));
     for (const [i, l] of sub.locals) {
       if (typeof i === 'number' && !params.has(i)) for (const x of startWords(l.name, init0[i], l.t)) pre += `${ind}${x}\n`;
     }

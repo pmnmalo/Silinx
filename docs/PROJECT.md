@@ -492,6 +492,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   bounds (`return v(n downto 0)`) reads and writes it so, and its result has the length of what it returns (#10547). A
   function given a value of a run-time length does not know that length: what it returns of the whole of it is compared by
   its value, as is the result of one that writes a signal or an outer variable.
+* **Statements that leave others** (#10732, #10742): a `return` leaves its function or procedure from inside its loops too, an
+  `exit` its loop, a `next` its turn, or the loop its label names, with `when` on its condition alone; nothing after them is
+  done, nor in the loop's later turns, in the synthesis as in the simulation: a priority encoder gives its first match.
+  An `out` parameter that a path through its procedure does not assign has its type's first value after the call, as VHDL has
+  it, not the variable's value before it; the synthesis warns of it, at the call's line.
+  SystemVerilog's `return` (a task's too), `break` and `continue` the same. The synthesis refuses `while`, `repeat` and
+  `forever` loops and Verilog's `disable`, with their line.
 * **The sign of a Verilog operator's result** is IEEE 1364-2005's (5.5), at one bit too: `~`, `&`, `|` and `^` of `signed`
   operands are signed, and a wider expression extends them with their sign (#9962).
 * **An HDL source translated to the other language** (`core/translate.js`, #2693: the Design pane's read-only view of a

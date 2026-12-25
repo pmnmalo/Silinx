@@ -1,0 +1,7 @@
+{
+  "description": "Loops left early (VHDL, #10732, #10742): a priority encoder, a function that returns from its loop; the leading zeros counted with exit when; a procedure that returns, in a register",
+  "device": { "family": "spartan3e", "part": "xc3s250e", "package": "cp132", "speed": "-4" },
+  "top": "priority",
+  "files": ["priority.vhd"],
+  "sim": { "clock": "clk", "period": 20000, "cycles": 300 }
+}

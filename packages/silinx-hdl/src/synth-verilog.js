@@ -131,6 +131,8 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   const where = n => (n?.loc ? ` (line ${n.loc.line})` : '');
   const fail = (msg, n, file) => { throw new SynthError(msg + where(n), n?.loc, file); };
 
+  const warn = (msg, n) => { const m = msg + where(n); if (!warnings.includes(m)) warnings.push(m); };
+
   // ---------------- primitives instantiated by name
   // An instance of a module of Silinx's own UNISIM library (core/unisim.js, file <silinx>/…) is a
   // Xilinx primitive (or a Gowin one, gowin-prims.js, #3498, or an iCE40 or ECP5 one, ice40-prims.js, ecp5-prims.js, #2299): Yosys knows it as a cell, so it stays an instance, with the generics the
@@ -284,7 +286,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   // ---------------- statements (synth-stmts.js)
   const { stmt } = mountStatements({
     name, S, e, fail, firstWrites, fit, formal, frameCtx, isMem, localName, nullVec, packVal, startWords, place, placeText, posExpr,
-    sigName, truth, wOf, wiredDrv
+    sigName, truth, warn, wOf, wiredDrv
   });
 
   // ---------------- processes (synth-module.js)

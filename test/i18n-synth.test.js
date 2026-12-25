@@ -124,3 +124,11 @@ test('#9654 the flow front end gives the refusal its line names', () => {
   assert.deepEqual(fe.errors, []);
   assert.throws(() => fe.input(), (e) => t(e.message) === 'uma lista de eventos que mistura flancos e níveis (linha 2)');
 });
+
+test('#10732 the warnings of an out parameter not assigned on every path, in Portuguese, with their line', () => {
+  for (const [en, pt] of [["its type's first value", 'fica então com o primeiro valor do seu tipo, não com o que tinha antes da chamada'],
+    ['its value of the last call in the simulation', 'fica então, na simulação, com o valor da última chamada, não com o que tinha antes da chamada']]) {
+    assert.equal(t(`procedure p: its out parameter 'r' is not assigned on every path: it is then ${en}, not the one it had before the call (line 11)`),
+      `procedimento p: o seu parâmetro out 'r' não é atribuído em todos os caminhos: ${pt} (linha 11)`);
+  }
+});

@@ -55,7 +55,7 @@ for (const name of EXAMPLES) {
 const DESIGNS = path.join(ROOT, 'test/fixtures/designs');
 // (their warnings; the tristate's inout port and its tristate output as pads, #4709: test/compiled-inout.test.js)
 const FIXTURES = {
-  adder: [], blinky: [], bram_dp: [], bram_sp: [], cpu8: [], dram: [], fsm: [], mult: [], srl: [],
+  adder: [], blinky: [], bram_dp: [], bram_sp: [], cpu8: [], dram: [], fsm: [], mult: [], priority: [], srl: [],
   latch: ["latch inferred for 'l3'", "latch inferred for 'l2'", "latch inferred for 'l1'"],
   bram_prim: [], bufgmux: [], dcm: [],
   tristate: [],

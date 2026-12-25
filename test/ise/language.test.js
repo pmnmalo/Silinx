@@ -15,8 +15,10 @@ import { compile, elaborate } from '../../core/compile.js';
 import { primitiveSources } from '../../core/unisim.js';
 import { scalarizeNetlist } from '../../core/netlist-hier.js';
 import { Simulator } from '../../core/simulator.js';
+import * as V from '../../core/values.js';
 import { resolveBoard } from '../../server/devices.js';
 import { iseExamplesConfig } from '../ise-examples-config.mjs';
+import { VHDL_CASES, vhdlOf, wrongOf } from '../leave-designs.mjs';
 
 const IMAGE = process.env.SILINX_ISE_IMAGE || 'xilinx/ise:14.7';
 const enabled = process.env.SILINX_ISE_TESTS === '1';
@@ -105,4 +107,50 @@ test('#9727 XST: its netlist gives the same bits', { skip, timeout: 30 * 60000 }
   assert.deepEqual(job.lines.filter((l) => /^WARNING/.test(l)), [NO_LOC]);
   const model = fs.readFileSync(path.join(dir, job.result.reports.simModels.postsynth.path), 'utf8');
   assert.deepEqual(reported('agg_order_synthesis.vhd', scalarizeNetlist(model)), AGG_VALUES);
+});
+
+// The 64 values of the output y<i> of a design's text `leave`: no error nor warning.
+function leaveValues(text, i) {
+  const all = [{ path: 'leave.vhd', lang: 'vhdl', text }], lib = compile([...primitiveSources(all), ...all]), d = elaborate(lib, 'leave');
+  assert.deepEqual([...lib.errors, ...d.diags].filter((x) => !/redefined/.test(x.message)).map((x) => `${x.severity} ${x.file}:${x.line} ${x.message}`), []);
+  const s = new Simulator(d), ports = new Map(d.top.ports.map((p) => [p.name.toLowerCase(), p.sig]));
+  return Array.from({ length: 64 }, (_, c) => {
+    s.force(ports.get('c'), V.fromInt(BigInt(c), 6, false));
+    s.run((c + 1) * 2e8);   // (past the netlist's power-up reset, its first 100 ns)
+    return parseInt(V.toBin(ports.get(`y${i}`).val), 2);
+  });
+}
+const wrongLeave = (text, i) => { const got = leaveValues(text, i); return wrongOf([VHDL_CASES[i]], (c) => got[c]); };
+
+test('#10732 #10742 Silinx: what a return, an exit and a next leave, for every input, a design of each', () => {
+  for (const i of VHDL_CASES.keys()) assert.deepEqual(wrongLeave(vhdlOf([i]), i), []);
+});
+
+// each form a design of its own, one job after another (never two on the machine): one refused hides no other
+// (XST refuses a return in a procedure, Xst:822, and one beside an exit, Xst:823: limits of its own, for which it is no
+// reference: those forms' values stand on the simulator's comparison alone, in test/synth-leave.test.js)
+test('#10732 #10742 XST: each form\'s netlist gives the same values, or the error XST refuses it with', { skip, timeout: 60 * 60000 }, async (t) => {
+  const { createJob } = await import('../../server/jobs.js');
+  const { runImplementation } = await import('../../server/ise.js');
+  for (const [i, [body, , { xst } = {}]] of VHDL_CASES.entries()) await t.test(`y${i}: ${body}`, async () => {
+    const dir = path.join(tmp, `leave${i}`), text = vhdlOf([i]);
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, 'leave.vhd'), text);
+    const project = { name: `leave${i}`, top: 'leave', device: resolveBoard('basys2', { variant: '250' }).device, files: [{ path: 'leave.vhd', lang: 'vhdl', role: 'design' }] };
+    const job = createJob('language', (j) => runImplementation(j, { project, projectDir: dir, steps: ['synth', 'postsynth'] }));
+    while (job.status === 'running') await new Promise((r) => setTimeout(r, 1000));
+    const errors = job.lines.filter((l) => /^ERROR:\w+:\d+/.test(l));
+    if (xst) {
+      assert.equal(job.status === 'ok', false, 'XST takes it now');
+      assert.equal(errors.length, 1, errors.join('\n'));
+      assert.ok(errors[0].startsWith(`ERROR:${xst[0]} `) && errors[0].includes(xst[1]), errors[0]);
+      return;
+    }
+    assert.equal(job.status, 'ok', job.lines.filter((l) => /ERROR/.test(l)).join('\n'));
+    assert.deepEqual(wrongLeave(scalarizeNetlist(fs.readFileSync(path.join(dir, job.result.reports.simModels.postsynth.path), 'utf8')), i), []);
+    // (no board: its ports on no pin, of which Silinx warns; the bits of c that y0 and y5 do not read)
+    const unread = { 0: 'c<0>', 5: 'c<2>' }[i];
+    assert.deepEqual(job.lines.filter((l) => /^WARNING/.test(l) && !/port bit\(s\) have no LOC constraint/.test(l)), unread
+      ? [`WARNING:Xst:647 - Input <${unread}> is never used. This port will be preserved and left unconnected if it belongs to a top-level block or it belongs to a sub-block and the hierarchy of this sub-block is preserved.`] : []);
+  });
 });

@@ -93,5 +93,6 @@ export const SYNTH_PT_PATTERNS = [
   [/^a concatenation assigned with an index that an earlier part of it assigns cannot be synthesized: assign the parts one by one$/, 'uma concatenação atribuída com um índice que uma parte anterior dela atribui não pode ser sintetizada: atribua as partes uma a uma'],
   [/^statement '(.*)' not supported by synthesis$/, "instrução '$1' não suportada pela síntese"],
   [/^(.*) outside a loop$/, '$1 fora de um ciclo'],
-  [/^procedure (.*): return inside a procedure is not supported by synthesis$/, 'procedimento $1: return dentro de um procedimento não é suportado pela síntese'],
+  [/^procedure (.*): its out parameter '(.*)' is not assigned on every path: it is then its type's first value, not the one it had before the call$/, "procedimento $1: o seu parâmetro out '$2' não é atribuído em todos os caminhos: fica então com o primeiro valor do seu tipo, não com o que tinha antes da chamada"],
+  [/^procedure (.*): its out parameter '(.*)' is not assigned on every path: it is then its value of the last call in the simulation, not the one it had before the call$/, "procedimento $1: o seu parâmetro out '$2' não é atribuído em todos os caminhos: fica então, na simulação, com o valor da última chamada, não com o que tinha antes da chamada"],
 ];
