@@ -40,7 +40,7 @@ export function mountSystemSim(host, opts) {
   let lost = opts.lost ?? [];
   const gone = new AbortController();   // (the view closed: what it makes ready still, given up, #9248)
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
-  const runBtn = btn('▶ Run', 'Run the bench until Pause', () => (timer ? pauseRun() : runFor(Infinity)), 'sys-run');
+  const runBtn = btn('▶ Run', 'Run the bench until Pause', () => (timer || landing() ? pauseRun() : runFor(Infinity)), 'sys-run');
   // (its run's time the Simulation Properties', 100 ms by default, #5581; `name` what the run is called: Simulate Bench,
   // Simulate Node <id>)
   const ms = () => opts.ms?.() ?? 100, NAME = () => opts.name?.() ?? 'Simulate Bench';
@@ -152,10 +152,15 @@ export function mountSystemSim(host, opts) {
     return true;
   }
   let starting = null, asked = 0;   // (a run about to go on, until it does; how long it is asked for)
+  // (the bench whose slices are being run, until the last one has landed; paused, its last slice still in the worker, #10668)
+  let looping = null;
+  const landing = () => !timer && !!ready && looping === ready;
   /** Run for `ps` from now (Infinity: until Pause), in slices. Asked again before it goes on (a click while the bench is
-   *  made ready): one run, the longer of the two; Pause or Restart before it goes on: it does not (#10201). */
+   *  made ready): one run, the longer of the two; Pause or Restart before it goes on: it does not (#10201). Asked while the
+   *  last slice before a Pause is in the worker: the same run on from there (#10668). */
   async function runFor(ps, { mode = 'continue', line = null } = {}) {
     if (timer) return;
+    if (landing()) { timer = true; target = report.now + ps; return; }
     if (starting) { asked = Math.max(asked, ps); return; }
     asked = ps;
     const mine = starting = {};
@@ -164,7 +169,7 @@ export function mountSystemSim(host, opts) {
     if (!on) return;
     target = report.now + asked;
     runBtn.textContent = '⏸ Pause';
-    const run = ready;
+    const run = looping = ready;
     while (timer && !destroyed && ready === run) {
       // (not seen, its When hidden Pause: held, on from where it was when seen again)
       if (seen.held()) { run.hold?.(); await new Promise(r => { wake = r; }); continue; }
@@ -198,7 +203,7 @@ export function mountSystemSim(host, opts) {
   // node's lamps, #5215)
   const busLines = rep => rep.lines.filter(l => l.startsWith('circuit ') || [...(rep.spi || []), ...(rep.i2c || []), ...(rep.regs || [])].some(x => l.startsWith(`${x.link} (`)));
   function stop() {
-    timer = null; runBtn.textContent = '▶ Run';
+    timer = looping = null; runBtn.textContent = '▶ Run';
     ready?.hold?.();   // (its real boards' wall clock, #9248)
     if (!report) return;
     flush();
@@ -231,7 +236,7 @@ export function mountSystemSim(host, opts) {
 
   return {
     runFor, pause, restart, refresh, step,
-    state: () => (report ? { ...report, running: !!timer, stopped } : null),
+    state: () => (report ? { ...report, running: !!timer || landing(), stopped } : null),
     /** Its breakpoints by address (#4690), or those of the run before not said yet. */
     addresses: () => [...new Set([...lost, ...setAddresses()])],
     /** Whether its run is held now (not seen, its When hidden Pause). */
