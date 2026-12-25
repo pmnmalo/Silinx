@@ -4079,7 +4079,9 @@ as a device of the run of its own, `<id>_ps` (the plan's `ps`, `core/bench-build
 between two steps and go on later, so the program runs in a Worker of its own (`core/zynq-ps-engine.js`; the page's
 `web/js/zynq-ps-worker.js`, Device's `server/zynq-ps-worker.js`). It runs up to 100 µs ahead of the
 scheduler (#10198), waiting for it at each read of the PL (a register, an EMIO input), and what it did ahead is taken in the
-scheduler's own windows: the run, its times and its messages are those of one in lockstep. It works through the
+scheduler's own windows: the run, its times and its messages are those of one in lockstep. A `for` or a `while` that only
+counts one variable, a delay, is passed many turns at a time (#10589, `core/c-interp-count.js`), the variable and the time
+left as those turns would leave them. It works through the
 ESP32's shared buffer (`core/esp32-link.js`), so the run is deterministic, and needs the page cross-origin isolated, as
 an ESP32 does. The device's pins are:
 - `tx`: its UART's frames, 8N1 at the baud the program sets, on the PS UART's cable to its terminal;
