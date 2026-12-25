@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Identify's signs of the microcontroller boards (#8232, phase 2; the FPGA boards': core/identify-design.js). An Arduino
-// Uno's, Nano's, Mega 2560's or Leonardo's: a reset by its serial port's DTR (the maintainer's decision B), its bootloader flashing its L LED, its
+// Uno's, Nano's or Mega 2560's (a Leonardo's USB is its chip's own, whose port restarts nothing: none, #10566): a reset by its serial port's DTR (the maintainer's decision B), its bootloader flashing its L LED, its
 // sketch untouched and started again. An STM32 board's (Nucleo-F401RE, Blue Pill, Black Pill): OpenOCD over its ST-Link picked by
 // its serial number, its program halted, its user LED blinked the candidate's number of times (three rounds) by writes
 // to its GPIO's registers, its program then reset and run again; its flash untouched. An MSP430 LaunchPad's eZ-FET
@@ -29,7 +29,7 @@ const ROUNDS = 3;
 /** How the board `board` (MCU_BOARDS' id) signals: 'reset' (an Arduino's DTR), 'openocd' (an STM32's LED), 'ipecmd' (a
  *  PIC24's reset by its PKOB4), or null. */
 export function mcuIdentifyHow(board) {
-  if (AVR_FQBN[board]) return 'reset';
+  if (AVR_FQBN[board] && mcuBoard(board)?.portResets) return 'reset';
   if (STM32_LEDS[board]) return 'openocd';
   if (PIC24_TOOLS[board]) return 'ipecmd';
   return null;

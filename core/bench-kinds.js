@@ -62,6 +62,8 @@ export const ESP32_REFUSAL = 'an ESP32 node\'s state cannot be saved: its MicroP
 export const RP2350_REFUSAL = 'a Pico 2 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
 /** Why a micro:bit's state is not saved (#6646): its engine the ESP32's. */
 export const MICROBIT_REFUSAL = 'a micro:bit node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
+/** Why a Nano 33 BLE's state is not saved (#10124, #10566): its engine the ESP32's. */
+const NANO33_REFUSAL = 'a Nano 33 BLE node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
 /** Why a Zynq PS's state is not saved. */
 export const PS_REFUSAL = 'a Zynq PS node\'s state cannot be saved: its program runs in a Worker of its own, its engine made once';
 
@@ -235,11 +237,11 @@ export const NODE_KIND_LIST = [
   },
   {
     // (an Arduino Nano 33 BLE Rev2, #10124: the ESP32's node with MicroPython's nrf port's machine)
-    id: 'mcu:nrf52840', kind: 'mcu', arch: 'nrf52840', saves: ESP32_REFUSAL, repl: true,
+    id: 'mcu:nrf52840', kind: 'mcu', arch: 'nrf52840', saves: NANO33_REFUSAL, repl: true,
     fidelity: [{ notes: NRF52840_FIDELITY }],
     load: (nodes, { esp32 = null } = {}) => prepareEsp32(nodes.map(n => n.id), { backend: esp32 }),
     create(n, ctx) {
-      const node = new AdapterNode({ make: () => new Esp32Node({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files }), refusal: ESP32_REFUSAL });
+      const node = new AdapterNode({ make: () => new Esp32Node({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files }), refusal: NANO33_REFUSAL });
       return { node, terminal: terminalView(node) };
     },
   },

@@ -58,6 +58,8 @@ test('#8232 how each microcontroller board signals, what it shows, why one canno
   assert.equal(mcuIdentifyRefusal('explorer-1632'), null);
   assert.equal(mcuIdentifySign('explorer-1632', 2), 'its program started again (its PIC24 held in reset by its PKOB4, then released): its LEDs and LCD restart');
   assert.equal(mcuIdentifyRefusal('arduino-nano'), null);
+  // (a Leonardo's serial port is its chip's own USB: opening it restarts nothing, so no sign was shown, #10566; a Mega's does)
+  assert.deepEqual([mcuIdentifyHow('arduino-mega'), mcuIdentifyHow('arduino-leonardo'), mcuIdentifyRefusal('arduino-leonardo')], ['reset', null, 'the Arduino Leonardo gives no Identify sign yet: tell its boards apart by their serial numbers or ports']);
   assert.equal(mcuIdentifyRefusal('msp-exp430fr2433'), 'mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one MSP-EXP430FR2433 at a time');
   assert.equal(mcuIdentifyRefusal('pico'), 'the Raspberry Pi Pico gives no Identify sign yet: tell its boards apart by their serial numbers or ports');
   assert.equal(mcuIdentifySign('arduino-uno', 2), 'L LED flashing (reset: its bootloader starts), then its sketch running again');

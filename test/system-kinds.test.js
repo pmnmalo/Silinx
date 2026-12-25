@@ -66,6 +66,7 @@ test('#6183 every node kind of the document and every microcontroller architectu
   }
   assert.equal(nodeKind('mcu:esp32').saves, ESP32_REFUSAL);
   assert.equal(nodeKind('mcu:nrf52').saves, MICROBIT_REFUSAL);
+  assert.match(nodeKind('mcu:nrf52840').saves, /^a Nano 33 BLE node's state cannot be saved: /);   // (not an ESP32's, #10566)
   assert.equal(nodeKind('zynq-ps').saves, PS_REFUSAL);
   assert.equal(nodeKind('zynq-ps-arm').saves, 'replay');
   assert.equal(nodeKind('real').saves, EXTERNAL_REFUSAL);
