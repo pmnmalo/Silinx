@@ -49,10 +49,13 @@ export function sliceArcs6(inst, T = ARC_DEFAULTS, ins = []) {
   const C = T.carry ?? CARRY_DEFAULTS, at = (t, j, k) => C[t]['abcd'[j]][k] ?? C.op['abcd'[j]][k];
   const chain = (k, cy) => [...chainIn(k, cy).map(([p, t, j]) => [p, at(t, j, k) + (cy ? C.cy : 0)]), ['CIN', C.cin[k] + (cy ? C.cy : 0)]];
   const isChain = v => v === 'XOR' || v === 'CY';
+  // a wide multiplexer's inputs (#10647): the F7 of A its LUTs A and B, selected by AX, the F7 of C (F7BMUX) C and D by CX;
+  // the F8 both F7s', selected by BX
+  const wide = (v, L) => (v === 'F8' ? [...LETTERS.flatMap(o6), 'AX', 'BX', 'CX'] : [...(L === 'A' ? ['A', 'B'] : ['C', 'D']).flatMap(o6), `${L}X`]);
   // an output multiplexer's or a flip-flop's source: its inputs' delays to the multiplexer's output
   const source = (v, L, k) => (v === 'O6' ? o6(L).map(p => [p, T.TiloMux]) : v === 'O5' ? o5(L).map(p => [p, T.TiloMux])
     : isChain(v) ? chain(k, v === 'CY').map(([p, d]) => [p, d - C.mux])
-    : /^F[78]$/.test(v ?? '') ? [...LETTERS.flatMap(o6), ...LETTERS.map(x => `${x}X`)].map(p => [p, T.TiloMux + T.Tilo]) : [[`${L}X`, T.Tdick]]);
+    : /^F[78]$/.test(v ?? '') ? wide(v, L).map(p => [p, T.TiloMux + T.Tilo]) : [[`${L}X`, T.Tdick]]);
   const into = (ff, p, d) => setup.push([p, d, undefined, undefined, ff]);
   let clocked = false;
   LETTERS.forEach((L, k) => {
