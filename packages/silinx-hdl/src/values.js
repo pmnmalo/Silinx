@@ -314,6 +314,32 @@ export function real(x) {
   return { ...fromInt(v, 64, true), real: x };
 }
 export const toReal = a => a.real ?? Number(toBig(a));
+// A real's text of so many digits, C's: JavaScript's `text`, but a value just between two (0.25 with one) goes to the even one,
+// as C does it, not away from 0; full: the same text with 30 digits more
+function even(text, full) {
+  const rest = full.slice(text.length).replace('.', '');
+  return /^50*$/.test(rest) && /[13579]$/.test(text) ? full.slice(0, text.length) : text;
+}
+const notFinite = x => (Number.isFinite(x) ? null : Number.isNaN(x) ? 'nan' : x < 0 ? '-inf' : 'inf');
+/** A real as C's %.<p>f writes it. */
+export function realFixed(x, p) {
+  if (!Number.isFinite(x)) return notFinite(x);
+  if (Math.abs(x) >= 1e21) return `${BigInt(x)}${p ? `.${'0'.repeat(p)}` : ''}`;
+  return p > 70 ? x.toFixed(Math.min(p, 100)) : even(x.toFixed(p), x.toFixed(p + 30));
+}
+/** A real as C's %.<p>e writes it, its exponent of two digits at least. */
+export function realExp(x, p) {
+  if (!Number.isFinite(x)) return notFinite(x);
+  const [m, e] = x.toExponential(Math.min(p, 100)).split('e'), [M, E] = x.toExponential(Math.min(p + 30, 100)).split('e');
+  return `${e === E ? even(m, M) : m}e${e[0]}${e.slice(1).padStart(2, '0')}`;
+}
+/** A real as C's %g writes it, `digits` significant ones: how $display writes one with no format of its own (#10558). */
+export function realText(x, digits = 6) {
+  if (!Number.isFinite(x)) return notFinite(x);
+  if (x === 0) return Object.is(x, -0) ? '-0' : '0';
+  const n = digits || 1, [m, e] = realExp(x, n - 1).split('e'), bare = t => (t.includes('.') ? t.replace(/\.?0+$/, '') : t);
+  return +e < -4 || +e >= n ? `${bare(m)}e${e}` : bare(realFixed(x, n - 1 - e));
+}
 
 // ---- formatting ----
 export function toBin(a) {
@@ -371,6 +397,7 @@ export function svText(v, t) {
     const num = k => k[0] === 'n', order = ([a], [b]) => (num(a) && num(b) ? (BigInt(a.slice(1)) < BigInt(b.slice(1)) ? -1 : 1) : a < b ? -1 : 1);
     return `'{${[...v].sort(order).map(([, [k, e]]) => `${svText(k, t?.key)}:${svText(e, t?.elem)}`).join(', ')}}`;
   }
+  if (v?.real !== undefined) return realText(v.real);
   return v?.w !== undefined ? toDec(v, t?.s ?? v.s) : String(v);
 }
 /** Whether type t is a test bench's string, queue, dynamic or associative array (svText's values, #8782). */

@@ -63,21 +63,25 @@ export function formatDisplay(args, ctx, defaultRadix = 'd') {
       }
     } else {
       const { v, t } = nextVal();
-      out += fmtOne(v, t, defaultRadix, '', ctx);
+      out += isReal(v, t) ? V.realText(V.toReal(v)) : fmtOne(v, t, defaultRadix, '', ctx);   // (a real: as %g, whatever the task's radix, #10558)
     }
   }
   return out;
 }
+
+// (a real's value, or one of its type that was never written: 0, with no `real`)
+const isReal = (v, t) => v.real !== undefined || t?.kind === 'real';
 
 function fmtOne(v, t, spec, width, ctx, prec = '') {
   if (isStr(v)) return v.str;
   if (V.isObj(v)) return V.svText(v);   // (a class handle, #8804: its class and object's number, or null)
   if (Array.isArray(v)) return toStr(v, t);
   let s;
-  if ((spec === 'f' || spec === 'e' || spec === 'g') || (t && t.kind === 'real' && spec === 'd')) {
+  if ((spec === 'f' || spec === 'e' || spec === 'g') || (isReal(v, t) && (spec === 'p' || spec === 'd'))) {
     const x = V.toReal(v), p = prec === '' ? 6 : +prec;
+    // (%d of a real: the nearest integer, a half away from 0, as Icarus rounds it; %p as %g, IEEE 1800-2017 21.2.1)
     // %e: C-style exponent with at least two digits (1.500000e+00)
-    s = spec === 'e' ? x.toExponential(p).replace(/e([+-])(\d)$/, 'e$10$2') : spec === 'g' ? String(x) : x.toFixed(spec === 'd' ? 0 : p);
+    s = spec === 'e' ? V.realExp(x, p) : spec === 'g' || spec === 'p' ? V.realText(x, p) : spec === 'd' ? String(V.toBig(v)) : V.realFixed(x, p);
     return width !== '' && width !== '0' ? s.padStart(+width, ' ') : s;
   }
   switch (spec) {
