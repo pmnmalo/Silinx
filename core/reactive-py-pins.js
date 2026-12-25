@@ -1,8 +1,10 @@
 // Silinx - the pins of a synchronous reactive model's ports on a MicroPython board (#5487, core/reactive-py.js): the
-// ESP32 DevKit's GPIOs or the Raspberry Pi Pico's, one per bit, bit 0 first; those the user gives, the others the next
-// free ones (on the ESP32 neither its strapping pins nor its serial port's, its flash's or its inputs-only ones). In the
-// program a pin is its GPIO number, machine.Pin's on both boards.
+// GPIOs of an ESP32 or ESP8266 board (each its own, #10564) or the Raspberry Pi Pico's, one per bit, bit 0 first; those the
+// user gives, the others the next free ones (on an ESP neither its strapping pins nor its serial port's, its USB's, its
+// flash's or its inputs-only ones). In the program a pin is its GPIO number, machine.Pin's on every one of them.
 // Isomorphic ES module: no DOM and no Node APIs.
+
+import { MCU_BOARDS } from './boards-mcu.js';
 
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
@@ -14,6 +16,22 @@ export const PY_BOARDS = {
   },
   pico: { name: 'Raspberry Pi Pico', prefix: 'GP', vio: 3.3, gpios: [...range(0, 22), ...range(26, 28)], free: [...range(2, 22), ...range(26, 28)], serial: [], flash: [], inputOnly: [] },
 };
+// a chip's GPIOs never given on their own: its strapping pins (read as it starts) and its own USB's (Espressif's data sheets:
+// the ESP32-C3's section 3, the ESP32-S3's section 3, the ESP8266EX's section 2)
+const KEPT = { esp32c3: [2, 8, 9, 18, 19], esp32s3: [0, 3, 19, 20, 45, 46], esp8266: [0, 2, 15] };
+// the boards whose USB serial port, or whose firmware's console, is a UART: its GPIOs (the others' is the chip's own USB)
+const CONSOLE = { 'esp32-c3-devkitm': [20, 21], 'esp32c3-supermini': [20, 21], 'esp32-s3-devkitc': [43, 44], 'd1-mini': [1, 3], 'nodemcu-v1': [1, 3] };
+const NO_PAD = { 'xiao-esp32s3': [21] };   // (its LED's, on none of its pads)
+// (the other ESP boards, #10564: each its own GPIOs, core/boards-mcu.js's)
+for (const b of MCU_BOARDS) {
+  if (!KEPT[b.chip]) continue;
+  const gpios = b.pins.map((p) => /^GPIO(\d+)$/.exec(p)?.[1]).filter((n) => n != null).map(Number).sort((x, y) => x - y), serial = CONSOLE[b.id] ?? [];
+  const not = new Set([...KEPT[b.chip], ...serial, ...(NO_PAD[b.id] ?? [])]);
+  PY_BOARDS[b.id] = { name: b.name, prefix: 'GPIO', vio: b.vio, gpios, free: gpios.filter((n) => !not.has(n)), serial, flash: [], inputOnly: [] };
+}
+/** The row of PY_BOARDS a node's board has ('esp32' the ESP32 DevKitC's, 'pico' every Pico's, another ESP board's its id), or
+ *  null: no board, one that runs no MicroPython, or one whose pins a drawing's program is not made for (a micro:bit's). */
+export const pyBoardOf = (board) => { const b = String(board ?? '').toLowerCase(); return PY_BOARDS[b] ? b : /^esp32/.test(b) ? 'esp32' : /pico|rp2040/.test(b) ? 'pico' : null; };
 export const PY_BOARD = 'esp32';   // the default: the co-design's MicroPython board (docs/SPECIFICATION.md)
 
 /** A pin's GPIO number on the board (GPIO4, IO4, GP4, 4), or null when the board has no such GPIO. */

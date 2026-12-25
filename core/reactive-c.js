@@ -15,7 +15,7 @@
 import { validateReactive, reactiveType } from './reactive.js';
 import { exprReads } from './reactive-expr.js';
 import { cConst, cExpr, cType, cValue } from './reactive-c-expr.js';
-import { assignPins, apiPin } from './reactive-c-pins.js';
+import { analogNumber, assignPins, apiPin } from './reactive-c-pins.js';
 
 export const TICK_MS = 10;   // the default tick, ms
 
@@ -32,14 +32,16 @@ export const C_TAKEN = [...C_WORDS, ...OWN];
  * core/reactive-c-pic24.js, #5552; the STM32's and the MSP430's, #7842) has the same members, and may have start(pins) and
  * end(pins): the init's lines before the pins' modes and after them.
  */
-const ARDUINO_HAL = {
+const ARDUINO_HAL = arduinoHal(null);
+/** The Arduino's HAL on the board `board` (MCU_BOARDS' id, #10564; none: the Uno's). */
+export function arduinoHal(board = null) { return {
   taken: new Set([...C_TAKEN, ...ARDUINO]), api: 'the Arduino API', init: 'setup()\'s',
   caller: (name) => `the node's sketch calls it every tick, its setup() ${name}_init()`,
-  assign: (model, given) => assignPins([...model.inputs, ...model.outputs], given),
+  assign: (model, given) => assignPins([...model.inputs, ...model.outputs], given, board),
   include: ['#include <Arduino.h>'],
   // (a unit's: A0 by its number, C's initializer a constant; its names static, its node's other units' apart)
   declare(p, pins, name, unit) {
-    const ps = pins.map((x) => (unit && x[0] === 'A' ? `${14 + Number(x.slice(1))} /* ${x} */` : apiPin(x)));
+    const ps = pins.map((x) => (unit && x[0] === 'A' ? `${analogNumber(x, board)} /* ${x} */` : apiPin(x)));
     const st = unit ? 'static ' : '';
     return [p.width === 1 ? `${st}const uint8_t ${name} = ${ps[0]};` : `${st}const uint8_t ${name}[${p.width}] = { ${ps.join(', ')} };`];
   },
@@ -54,7 +56,7 @@ const ARDUINO_HAL = {
   read: (i, c, name) => [i.width === 1 ? `  ${c} = digitalRead(${name}) == HIGH;` : `  ${c} = readBits(${name}, ${i.width});`],
   write: (o, c, name) => [o.width === 1 ? `  digitalWrite(${name}, ${c} ? HIGH : LOW);` : `  writeBits(${name}, ${o.width}, ${c});`],
   mode: (p, out, name) => [p.width === 1 ? `  pinMode(${name}, ${out ? 'OUTPUT' : 'INPUT'});` : `  for (uint8_t i = 0; i < ${p.width}; i++) pinMode(${name}[i], ${out ? 'OUTPUT' : 'INPUT'});`],
-};
+}; }
 
 const lines = (body, ind) => body.map((l) => (l ? ind + l : l));
 const bitsOf = (w) => `${w} bit${w === 1 ? '' : 's'}`;

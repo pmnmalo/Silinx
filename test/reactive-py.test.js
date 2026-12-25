@@ -185,7 +185,7 @@ test('the names: a port named as a word of Python, a builtin, or as the program\
   const bad = timerModel(); bad.initial = 'NOPE';
   assert.deepEqual(generateMicroPython(bad), { errors: ["The initial state 'NOPE' is not a state"] });
   assert.deepEqual(generateMicroPython(timerModel(), { tickMs: 0 }), { errors: ['The tick is 0 ms: a whole number of milliseconds, 1 or more'] });
-  assert.deepEqual(generateMicroPython(timerModel(), { board: 'uno' }), { errors: ["'uno' is not a MicroPython board: esp32, pico"] });
+  assert.deepEqual(generateMicroPython(timerModel(), { board: 'uno' }), { errors: [`'uno' is not a MicroPython board: ${Object.keys(PY_BOARDS).join(', ')}`] });
   assert.deepEqual(generateMicroPython(timerModel(), { pins: { go: 'X9' } }), { errors: ["'X9' is not a GPIO of the ESP32 DevKit (GPIO0 to GPIO39)"] });
   assert.match(generateMicroPython(timerModel(), { tickMs: 250 }).code, /\nTICK_MS = 250  # the tick's period\n/);
 });

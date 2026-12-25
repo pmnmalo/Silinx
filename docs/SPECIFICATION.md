@@ -445,8 +445,9 @@ A value is at most 32 bits on a CPU (a wider one is refused).
 - the expressions carry only the masks and casts their widths need, the same on the AVR (an `int` of 16 bits) and on a
   computer.
 
-The ports' pins (`core/reactive-c-pins.js`) are the user's, the others the next free ones: D2 to D13, then A0 to A5. D0
-and D1 are the USB serial port's, and a port given them is warned about. A port named as a word of C or of the Arduino
+The ports' pins (`core/reactive-c-pins.js`) are the user's, the others the next free ones: D2 to D13, then A0 to A5; on a
+Mega 2560 D2 to D13, A0 to A15, then D22 to D49 (its other serial ports', Wire's and SPI's pins only when given, #10564). D0
+and D1 are the USB serial port's, and a port given them is warned about (but on a Leonardo, whose USB is its chip's own). A port named as a word of C or of the Arduino
 API (`delay`, `int`) is renamed (`delay_v`) with a warning. The tests compile each drawing's sketch with the computer's
 C compiler, as C and as C++, against a mock of the Arduino API (`test/fixtures/arduino-mock`), and run it tick by tick
 against the model; on the local server, the device's Build (Implement's, #6542) compiles the sketch to the `.hex` the AVR runs
@@ -458,7 +459,7 @@ by tick against the model; and a device's sketch of two drawings, its ticks time
 one sketch. In a device, a drawing is a unit of the device's program (`generateUnit`): its own file, `<module>.c` (`.cpp`
 in a C++ device), its every name `static` but its two functions, `<module>_init()` (the pins' modes, the reset state) and
 `<module>_tick()` (one tick), its state type its own (`<module>_State`: one definition of a type per program in C++)
-and its A pins by their numbers (`14 /* A0 */`: in C an initializer is a constant). The device's program is the user's
+and its A pins by their board's numbers (`14 /* A0 */` on an Uno and a Nano, 54 on a Mega 2560, 18 on a Leonardo, #10564: in C an initializer is a constant). The device's program is the user's
 (#7197), set as its top (Set as Top Module on it): an `.ino` (a PIC24's `main.c`) that calls each drawing's
 `<module>_init()` in `setup()` and its `<module>_tick()` every few milliseconds in `loop()`, the C ones declared
 `extern "C"` in a C++ sketch. Silinx makes no sketch from the drawings: a sketch it made before (its first line says
@@ -485,7 +486,7 @@ on the Pico, its HAL MicroPython's `machine.Pin` and `time.ticks_ms`, with the s
 
 The ports' pins (`core/reactive-py-pins.js`) are GPIO numbers: on the ESP32 DevKit the user's (GPIO1 and GPIO3, the USB
 serial port's, warned about; GPIO6 to GPIO11, the flash's, refused; GPIO34 to GPIO39 inputs only), the others the next
-free ones (GPIO4, 13, 14, 16 to 19, 21 to 23, 25 to 27, 32, 33: not the strapping pins); on the Pico GP2 to GP22, then
+free ones (GPIO4, 13, 14, 16 to 19, 21 to 23, 25 to 27, 32, 33: not the strapping pins; another ESP board's its own, #10564); on the Pico GP2 to GP22, then
 GP26 to GP28. A port named as a word of Python, a builtin or a name of the program's (`pass`, `len`, `state`) is renamed
 (`pass_v`) with a warning. The tests run each drawing's program on the computer's Python (`py_compile`, its warnings
 errors) with a mock of `machine` and `time` (`test/fixtures/micropython-mock/run.py`), tick by tick against the model;
@@ -507,7 +508,9 @@ first form: its unit). The pins of its ports are its
 device's GPIO interfaces named as the ports (their pins, bit 0 first), the others the board's next free ones; its ports are
 the device contract's typed ports (`core/bench-ports.js`, at the board's 5 V). A schematic, a circuit and a register map
 are refused in a CPU device, with their messages. In a MicroPython device (#5487) the drawing's file is its MicroPython
-program, `<node>/<module>.py`, in the same way, its ports at 3.3 V. A device whose language changes from C to MicroPython, or back, gets its drawings' other file, the old one
+program, `<node>/<module>.py`, in the same way, its ports at 3.3 V, on its own board's GPIOs (`core/reactive-py-pins.js`, #10564:
+a Pico's, an ESP32's, each other ESP board's, from the boards' table, its strapping pins, its USB's and its serial port's only
+when given); for a micro:bit and a Nano 33 BLE it is not made yet, said so. A device whose language changes from C to MicroPython, or back, gets its drawings' other file, the old one
 removed.
 On the Design pane (`web/js/design-cpu.js`) such a drawing's row, under its device, is named after its module: its
 drawing's badge first (the base), its device's language's last, `[C]` (or `[C++]`, `[Py]`), its code, opened from it; marked when

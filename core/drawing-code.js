@@ -16,12 +16,12 @@ import { compile } from './compile.js';
 import { modulesFromLibrary } from './schdoc.js';
 import { definesModule, viewHdl } from './view-hdl.js';
 import { SCHEMATIC_ON_CPU, drawingKind, reactiveFromFile } from './reactive-from.js';
-import { generateUnit } from './reactive-c.js';
+import { arduinoHal, generateUnit } from './reactive-c.js';
 import { generatePic24Unit } from './reactive-c-pic24.js';
 import { generateStm32Unit } from './reactive-c-stm32.js';
 import { generateMsp430Unit } from './reactive-c-msp430.js';
 import { generateMicroPython } from './reactive-py.js';
-import { PY_BOARDS } from './reactive-py-pins.js';
+import { PY_BOARDS, pyBoardOf } from './reactive-py-pins.js';
 import { PLAN_KINDS, mcuBoard } from './bench-doc.js';
 import { baseLang, inLibrary, nodeOfPath, relInNode } from './bench-layout.js';
 import { DEVICE_CLASSES } from './device-classes.js';
@@ -156,9 +156,9 @@ const REGISTER_C = {
 const reactivePorts = (model, volts = UNO_VOLTS) => [...model.inputs.map((i) => port({ name: i.name, dir: 'in', volts, width: i.width })),
   ...model.outputs.map((o) => port({ name: o.name, dir: 'out', volts, width: o.width }))];
 
-/** A node's board as a MicroPython board of core/reactive-py-pins.js (esp32, pico), or null (none, or another). */
-/** The MicroPython board whose pins a drawing's code is made for ('esp32', 'pico'), by a node's board; null for another. */
-export const pyBoardOf = (board) => (/^esp32/i.test(board ?? '') ? 'esp32' : /pico|rp2040/i.test(board ?? '') ? 'pico' : null);
+export { pyBoardOf };   // (the MicroPython board whose pins a drawing's code is made for: core/reactive-py-pins.js)
+/** Why a drawing's MicroPython is not made for the board `board`, one that runs it (a micro:bit), or null (#10564). */
+export const pyNotMade = (board) => { const b = pyBoardOf(board) ? null : mcuBoard(board); return b?.langs.includes('micropython') ? `a drawing's MicroPython for the ${b.name} is not made yet: only an ESP32's and a Pico's are` : null; };
 
 /**
  * A drawing's code on a CPU node, its C or its MicroPython: { path, lang, text, module, target (its .c, .cpp or .py), errors,
@@ -174,6 +174,7 @@ export function drawingC(path, text, { lang = 'c', pins = {}, board = null, tick
   const reg = b ? REGISTER_C[b.arch] : null;
   if (b && b.arch !== 'avr' && !reg) return fail(null, [`a drawing's C for the ${b.name}'s ${b.mcu} is not made yet: only an Arduino's, a PIC24's, an STM32's and an MSP430's are`], true);
   if (reg && lang === 'cpp') return fail(null, [`the ${b.name}'s ${b.mcu} runs C (${reg.compiler}): its node's language is C, not C++`], true);
+  if (lang === 'micropython' && pyNotMade(board)) return fail(null, [pyNotMade(board)], true);
   const r = reactiveFromFile(path, text);
   if (r.errors) return fail(null, r.errors.map((d) => d.message));
   const py = lang === 'micropython';
@@ -183,7 +184,7 @@ export function drawingC(path, text, { lang = 'c', pins = {}, board = null, tick
   // (a port its node names but not the drawing: not the drawing's)
   const own = notPy ? {} : Object.fromEntries(Object.entries(pins).filter(([p]) => [...r.model.inputs, ...r.model.outputs].some((x) => x.name === p)));
   const opts = { pins: own, ...(tickMs ? { tickMs } : {}) };
-  const g = py ? generateMicroPython(r.model, { ...opts, board: pyBoard || 'esp32' }) : reg ? reg.unit(r.model, own, b.id) : generateUnit(r.model, { pins: own, lang });
+  const g = py ? generateMicroPython(r.model, { ...opts, board: pyBoard || 'esp32' }) : reg ? reg.unit(r.model, own, b.id) : generateUnit(r.model, { pins: own, lang, hal: arduinoHal(b?.id) });
   if (g.errors) return fail(r.model.name, g.errors);
   const warnings = [...(notPy ? [notPy] : []), ...g.warnings].map((w) => `${path}: ${w}`);
   return { path, lang, text: g.code, module: r.model.name, target: drawnCodePath(path, r.model.name, codeExt(lang)), errors: [], warnings, pins: g.pins, ports: reactivePorts(r.model, py ? PY_BOARDS[g.board].vio : reg ? b.vio : UNO_VOLTS) };
