@@ -184,6 +184,10 @@ address bits a block RAM's port of 16 or 18 bits, or an SDPB's write port of 32 
 (`src/gowin-unused-address.js`, #10551; its 188bf1c, 2026-11-30); a RAM the packer would divide into two is divided first, for its halves'
 bits. These faults of the chips are nextpnr's authors' finding, on their boards: Silinx's models do not show them, and no board was tried
 for Silinx.
+An SDPB written in 16 or 32 bits and read in fewer than 16 has its write data moved to the chip's pins (`src/gowin-write-data.js`, #10597):
+a port of 16 or 32 bits passes over every ninth data pin, and nextpnr, which numbers the write port's by the read port's width, put its bits
+8 and up on the wrong ones, with no message (its 188bf1c still does). The routed design's pins are held to the chip's order for each pair of
+widths, and its simulation to the source's; no board was tried.
 The GateMate is the fourth (#2431, `src/open-flow-gatemate.js`, `src/ccf.js`): `@yowasp/nextpnr-himbaechel-gatemate` the same way
 (4 MB packed), `io.nextpnr.gatemate` with gmpack (`pack(config)`), the routed design Project Peppercorn's text configuration
 (`open/routed.cfg`), the bitstream `<top>.bit`; its constraints Cologne Chip's CCF (`NET` / `Pin_in` / `Pin_out` / `Pin_inout`,

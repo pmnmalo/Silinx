@@ -1,11 +1,10 @@
 // The Gowin's block RAMs routed and held to their source, for the tests of what Silinx changes in the netlist it gives nextpnr
-// (#9864, #10551): `route` takes a Verilog module t through the flow to its routed design, with the netlist as Yosys wrote it (own) and
-// as nextpnr was given it (given); `same` simulates the source and the routed design (Silinx's models of its cells) side by side.
+// (#9864, #10551, #10597): `route` takes a Verilog module t through the flow to its routed design, with the netlist as Yosys wrote it (own) and
+// as nextpnr was given it (given); `same` simulates the source and the routed design (its Post-Place & Route model, by the product's own function) side by side.
 import assert from 'node:assert/strict';
 import { runFlow, yosysNode } from '../packages/silinx-fpga/src/node.js';
 import { nextpnrGowinNode } from '../packages/silinx-fpga/src/nextpnr-gowin-node.js';
-import { gowinRoutedCells } from '../core/gowin-routed.js';
-import { routedVerilog } from '../core/netlist-verilog.js';
+import { routedModel } from '../core/flow-models-nextpnr.js';
 import { primitiveSources } from '../core/unisim.js';
 import { simulate } from '../core/compile.js';
 
@@ -33,7 +32,7 @@ export const count = (json, re) => cells(json).filter(c => re.test(c.type)).leng
 export async function same(text, routedJson, inputs, outputs, watched) {
   const j = JSON.parse(typeof routedJson === 'string' ? routedJson : new TextDecoder().decode(routedJson));
   if (j.modules.t) { j.modules.top = j.modules.t; delete j.modules.t; }   // (Yosys's netlist, its module as nextpnr names it)
-  const net = { path: 'r.v', lang: 'verilog', text: await routedVerilog(gowinRoutedCells(JSON.stringify(j)), yosysNode, 'r') };
+  const net = { path: 'r.v', lang: 'verilog', text: await routedModel(JSON.stringify(j), { family: 'gowin', run: yosysNode, name: 'r' }) };
   const src = { path: 't.v', lang: 'verilog', text }, ins = Object.keys(inputs), n = ins.length, w = outputs.indexOf(watched);
   const inst = (mod, u, o) => `${mod} ${u} (.clk(clk), ${ins.map((p, k) => `.${p}(i[${k}])`).join(', ')}, ${outputs.map((p, k) => `.${p}(${o}[${k}])`).join(', ')});`;
   const tb = { path: 'tb.v', lang: 'verilog', text: `module tb;
