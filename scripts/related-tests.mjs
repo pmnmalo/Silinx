@@ -203,9 +203,9 @@ export const HUBS = ['ui', 'dom', 'app', 'api', 'console', 'prefs', 'wizards', '
 /** The page scripts that import each hub, at least (HUBS; test/related-tests.test.js checks it on the repository). */
 export const HUB_IMPORTERS = 15;
 
-/** The boards' descriptions and drawings (#8382): core/'s boards and their art (core/circuit-boards.js), the circuit
+/** The boards' descriptions and drawings (#8382): core/'s boards and their art (core/circuit-boards.js and its -grid and -mcu), the circuit
  *  editor's board drawings and the emulators' (web/js/emulator-*.js), which the circuit editor draws a board with. */
-export const BOARD_LOOKS = /^(?:core\/(?:boards[^/]*|circuit-boards)\.js|web\/js\/(?:circuit-draw-(?:board|explorer|shield|mcu)[^/]*|emulator-[^/]+)\.js)$/;
+export const BOARD_LOOKS = /^(?:core\/(?:boards[^/]*|circuit-boards(?:-(?:grid|mcu))?)\.js|web\/js\/(?:circuit-draw-(?:board|explorer|shield|mcu)[^/]*|emulator-[^/]+)\.js)$/;
 
 /** The UI tests that draw every board and count its parts (#5366's circuit-board-look and its parts, the Parts panel's
  *  drawings). */
