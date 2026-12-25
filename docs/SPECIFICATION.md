@@ -3465,6 +3465,10 @@ cycles (`core/c-margin.js`):
 The choice is one for the whole design, with its sub-modules and its region's processes. The other families, and a function with
 no device given, have the first schedule alone. The guide has the rest: [c-to-hdl.md](user/en/c-to-hdl.md).
 
+**A struct on an AXI master of Silinx HLS** (#10760): when the members of an `m_axi` argument's structs are memories of their
+own, each is addressed where C lays it out in the caller's memory (`offsetof`, `sizeof`), member arrays and nested structs
+included.
+
 ## A part of a part, synthesized
 
 A write to a part of a part (#10399) reaches the bits its source names, and no others, in the netlist as in the simulation: a bit or a slice of a record's field

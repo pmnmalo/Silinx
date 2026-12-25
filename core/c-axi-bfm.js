@@ -110,8 +110,16 @@ function masterModel(b, slots, P, late) {
   // (a beat's elements, each its client's: from the address; a burst's beats a bus's width each, #2276)
   const beat = (c) => `${c}e_${T} = ${c}a_${T}[${c}h_${T}][35:0] + (${c}i_${T} << ${c}s_${T}[${c}h_${T}]); ${c}e_${T} = ${c}e_${T} - ${c}e_${T} % ${BY};`;
   const each = (c, x, text) => {
-    const e = `(${c}e_${T} + ${c}b_${T})`, at = `${e} / ${x.stride}`;
-    return `if (${c}a_${T}[${c}h_${T}][39:36] == ${slots.get(x.key)}) for (${c}b_${T} = 0; ${c}b_${T} < ${BY}; ${c}b_${T} = ${c}b_${T} + ${x.bytes}) if (${e} % ${x.stride} == ${x.off}${x.n ? ` && ${at} < ${x.n}` : ''}) begin ${text(at)} end`;
+    // (the element at a byte of the array: each array of the struct, the outermost first, takes its number and leaves the rest)
+    const e = `(${c}e_${T} + ${c}b_${T})`, steps = [...(x.steps ?? [])].reverse(), rest = [`(${e} - ${x.off})`], within = [`${e} >= ${x.off}`];
+    let at = null;
+    [...steps.map((s) => s.stride), x.stride].forEach((s, k) => {
+      const num = `(${rest.at(-1)} / ${s})`;
+      if (k) within.push(`${num} < ${steps[k - 1].n}`);
+      at = at === null ? num : `(${at} * ${steps[k - 1].n} + ${num})`;
+      rest.push(`(${rest.at(-1)} % ${s})`);
+    });
+    return `if (${c}a_${T}[${c}h_${T}][39:36] == ${slots.get(x.key)}) for (${c}b_${T} = 0; ${c}b_${T} < ${BY}; ${c}b_${T} = ${c}b_${T} + ${x.bytes}) if (${within.join(' && ')} && ${rest.at(-1)} == 0${x.n ? ` && ${at} < ${x.n}` : ''}) begin ${text(at)} end`;
   };
   const reads = b.clients.filter((x) => x.read).map((x) => `        ${each('r', x, (at) => `${M('RDATA')} = ${M('RDATA')} | ((${W1}'d0 | mem_${x.mem}[${at}]) << (rb_${T} * 8));`)}`);
   const writes = b.clients.filter((x) => x.written).map((x) => {
