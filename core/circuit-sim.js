@@ -262,6 +262,8 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     nets, run, set, drive: driveOutside,
     /** the simulated time moved on by `ns` (a clock's half period between its ticks), the circuit run meanwhile */
     advance(ns) {
+      // (nothing to come and no capacitor to move: only the time, #10520; most of a bench's microseconds)
+      if (!queue.length && !an) { changes.fill(0); const start = time; time += ns; return { quiet: true, time, start, oscillating: [] }; }
       const r = run({ maxNs: ns, steps: true });
       if (r.quiet) { time = r.start + ns; if (an) update(); }   // (an analog circuit's capacitors moved on to it too, #5382)
       return { ...r, time };

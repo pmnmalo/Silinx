@@ -177,3 +177,42 @@ test('prepCommands keeps a behavioural design\'s names, purges a netlist of logi
   for (const p of [['LUT4'], ['FDRE'], ['CARRY4', 'FD'], ['X_LUT4'], ['X_FF', 'X_LUT2'], ['MUXF7'], ['SRL16E'], ['RAM32X1S'], ['RAM64M'], ['LDCE']]) assert.equal(logicCells(p), true, p.join());
   for (const p of [[], ['BUFG'], ['DCM_SP', 'RAMB16_S9'], ['MMCME2_ADV', 'XADC'], ['IBUFG', 'OBUF']]) assert.equal(logicCells(p), false, p.join());
 });
+
+// (#10520: a bench's FPGA runs a microsecond at a time)
+test('the watched levels\' and pairs\' counts are the same however the cycles are split in runs, and a net\'s own values\' sum', async () => {
+  const json = await netlist(), bitsOf = json.modules.cnt.ports, q = bitsOf.q.bits, y = bitsOf.y.bits[0];
+  const watch = { levels: [{ bit: q[0], on: 1 }, { bit: q[3], on: 0 }, { bit: y, on: 1 }], pairs: [[{ bit: q[1], on: 1 }, { bit: y, on: 1 }]], probes: true };
+  const model = compileNetlist(json, { top: 'cnt', clock: 'clk', watch });
+  const splits = { whole: [100], halves: [50, 50], ones: new Array(100).fill(1), uneven: [27, 0, 1, 0, 45, 27] };
+  for (const [name, split] of Object.entries(splits)) {
+    const cs = new CompiledSim(model), ref = new CompiledSim(model);
+    // (an input changed between two runs: seen from the next run on, the time before it at its level before)
+    const got = [], want = [];
+    for (const a of [0, 1, 3, 7]) {
+      cs.set('a', a); ref.set('a', a);
+      for (const n of split) cs.cycle(n);
+      got.push(cs.take().counts);
+      // (the reference: the nets read cycle by cycle, half a cycle before the first rising edge, half after the last)
+      const sum = [0, 0, 0, 0];
+      ref.cycle(0);
+      for (let c = 0; c <= 100; c++) {
+        if (c) ref.cycle(1);
+        const v = Number(ref.get('q')), p = Number(ref.get('y')), w = c === 0 || c === 100 ? 0.5 : 1;
+        [v & 1, 1 - ((v >> 3) & 1), p, (v >> 1) & p & 1].forEach((x, i) => { sum[i] += x * w; });
+      }
+      want.push(sum);
+    }
+    assert.deepEqual(got, want, name);
+    assert.deepEqual(cs.take().counts, [0, 0, 0, 0], `${name}: taken once`);
+  }
+});
+
+test('the probes add no function that reads run()\'s variables, which would keep them all out of the registers (#10520)', async () => {
+  const json = await netlist();
+  for (const probes of [false, true]) {
+    const { code } = compileNetlist(json, { top: 'cnt', clock: 'clk', watch: { pins: [json.modules.cnt.ports.odd.bits[0]], probes } });
+    const run = code.slice(code.indexOf('function run(n)') + 15, code.indexOf('\nfunction take()'));
+    assert.ok(run.length > 200);
+    assert.doesNotMatch(run, /function|=>/, `probes ${probes}`);
+  }
+});

@@ -231,6 +231,7 @@ export function evaluateDevice(ic, { powered, level, now, drive, wake, input, an
 
 /** The devices as the simulation's API shows them. now() (ns); evaluate(ic) and update(): the simulation's. */
 export function deviceViews(ics, { now, evaluate, update }) {
+  let warners = null;
   return {
     /** each character LCD's display: { on, lines, cursor, blink } (#5330) */
     lcds: () => Object.fromEntries(ics.filter((x) => x.lcd).map((x) => [x.part.id, x.lcd.state()])),
@@ -242,7 +243,8 @@ export function deviceViews(ics, { now, evaluate, update }) {
     serials: () => Object.fromEntries(ics.filter((x) => x.serial).map((x) => [x.part.id, Object.fromEntries(x.serial.map((s) => [s.name, s.rx.state()]))])),
     /** each Pmod DA2's DACs and Pmod AD1's ADCs (#5384): { code, pd, writes } and { code, samples } */
     pmods: () => Object.fromEntries(ics.filter((x) => x.da2 || x.ad1).map((x) => [x.part.id, (x.da2 ?? x.ad1).map((c) => c.state())])),
-    servoWarnings: () => ics.filter((x) => x.servo || x.buzzer || x.mfs || x.sonar || x.dht || x.stepper || x.sd?.card).flatMap((x) => (x.servo || x.buzzer || x.mfs?.buzzer || x.sonar || x.dht || x.stepper || x.sd.card).warnings.map((w) => `${x.part.id}: ${w.text}`)),
+    // (those that can warn found once, #10520: read at each of a bench's windows)
+    servoWarnings: () => (warners ??= ics.filter((x) => x.servo || x.buzzer || x.mfs || x.sonar || x.dht || x.stepper || x.sd?.card)).flatMap((x) => (x.servo || x.buzzer || x.mfs?.buzzer || x.sonar || x.dht || x.stepper || x.sd.card).warnings.map((w) => `${x.part.id}: ${w.text}`)),
     /** each buzzer's state now: { sounding, hz, how } (#5454) */
     /** each stepper motor's state: { steps, angle, coils } (#5476) */
     /** each SD card's state: { stage, written, last } (#5477) */
