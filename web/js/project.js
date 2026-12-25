@@ -3,6 +3,7 @@
 import { api } from './api.js';
 import { icon } from './icons.js';
 import { h, closeMenus, confirmDlg, toast, popupMenu } from './ui.js';
+import { showPage } from './dom.js';
 import * as wiz from './wizards.js';
 import { PRODUCT, VERSION_LABEL } from '/core/version.js';
 import { loadBoardIo } from '/core/circuit-boards.js';
@@ -435,9 +436,8 @@ export async function renderStartPage() {
   if (S.project) host.dataset.project = ''; else delete host.dataset.project;
   // kept when it is the same: a page rebuilt between a press and its release (another close's render
   // finishing late) lost the click on a recent project (#494)
-  if (host.firstElementChild?.outerHTML === page.outerHTML) return;
   // replaced, not appended: two renders at once (the page shown again while a project closes) list it once
-  host.replaceChildren(page);
+  showPage(host, page);
 }
 // a recent project's menu (#4641)
 function recentMenu(e, name) {

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { esc, sv } from '../web/js/dom.js';
+import { esc, showPage, sv } from '../web/js/dom.js';
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 
@@ -17,6 +17,27 @@ test('#489 esc: the five HTML characters, each once, the rest as it is', () => {
   // what the browser reads back is the text given (an independent reference: the entities' meaning)
   const unesc = s => s.replace(/&(lt|gt|quot|#39|amp);/g, (_, e) => ({ lt: '<', gt: '>', quot: '"', '#39': "'", amp: '&' }[e]));
   for (const s of ['a & b', '&amp;', `"'<>`, 'x" onerror="y', '&#39;']) assert.equal(unesc(esc(s)), s);
+});
+
+test('#494 #10832 showPage: the page shown kept while the new one is drawn the same, translated since or not; replaced when it changed, or is no longer there', () => {
+  const host = { firstElementChild: null, times: 0, replaceChildren(p) { this.firstElementChild = p; this.times++; } };
+  const page = (s) => ({ outerHTML: `<div class="page">${s}</div>` });
+  const first = page('Commit…');
+  assert.equal(showPage(host, first), true);
+  assert.equal(showPage(host, page('Commit…')), false);
+  // the interface in Portuguese: the page shown is translated in its place, the new one is not yet
+  first.outerHTML = '<div class="page">Submeter…</div>';
+  assert.equal(showPage(host, page('Commit…')), false);
+  assert.equal(host.firstElementChild, first);
+  const second = page('Commit… Push');
+  assert.equal(showPage(host, second), true);
+  assert.equal(host.firstElementChild, second);
+  assert.equal(showPage(host, page('Commit…')), true);
+  // emptied by another: drawn again; another host's is its own
+  host.firstElementChild = null;
+  assert.equal(showPage(host, page('Commit…')), true);
+  assert.equal(host.times, 4);
+  assert.equal(showPage({ ...host, firstElementChild: null }, page('Commit…')), true);
 });
 
 test('#489 esc: numbers and other values as text, null and undefined as nothing', () => {

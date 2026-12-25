@@ -502,6 +502,54 @@ uiTest('#4215 the Collaboration tab on a narrow screen', E, async (page) => {
   await noWarnings(page);
 });
 
+// (#10832) in Portuguese the page shown is translated: drawn again with nothing changed, it was replaced each time, and a
+// click whose press came before and whose release came after was lost (#494, in English only)
+uiTest('#10832 in Portuguese the Collaboration, Start and Teaching pages drawn again with nothing changed are kept, and a click is not lost; the language switched both ways', E, async (page) => {
+  await page.setViewport(1366, 768);
+  await makeProject(env, { name: 'KeptPages', template: 'gates-fpga' });
+  await page.openProject('KeptPages');
+  await page.leftTab('collab');
+  await waitBox(page, 'Git Repository', [SERVER_GITHUB, 'The project is not in a git repository.', 'Open from GitHub Repository…', 'Store Project in a GitHub Repository…'], 'a project');
+  const texts = () => page.eval(async () => { await window.SilinxApp.renderStartPage(); (await import('/js/teaching-page.js')).renderTeachingPage(); await new Promise((r) => setTimeout(r, 50));
+    return ['collab-page', 'start-page', 'teach-page'].map((id) => [...document.querySelectorAll(`#${id} h3, #${id} .entry`)].map((e) => e.textContent)); });
+  const english = await texts();
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor(() => document.querySelector('#collab-page .collab-repo h3')?.textContent === 'Repositório Git', [], { what: 'Portuguese' });
+    const kept = await page.eval(async () => {
+      const { renderTeachingPage } = await import('/js/teaching-page.js'), { renderCollabPage } = await import('/js/collab-tab.js');
+      const out = {};
+      for (const [id, draw] of [['collab-page', renderCollabPage], ['start-page', window.SilinxApp.renderStartPage], ['teach-page', renderTeachingPage]]) {
+        const host = document.getElementById(id);
+        await draw();
+        await new Promise((r) => setTimeout(r, 50));   // (translated by the page's observer)
+        const was = host.firstElementChild;
+        await draw();
+        out[id] = [!!was, host.firstElementChild === was];
+      }
+      return out;
+    });
+    assert.deepEqual(kept, { 'collab-page': [true, true], 'start-page': [true, true], 'teach-page': [true, true] });
+    const pt = await texts();
+    assert.deepEqual(pt.map((p) => p[0]), ['Partilha', 'Comandos do Projeto', 'Laboratórios e Exercícios']);
+    assert.deepEqual(pt.map((p) => p.length), english.map((p) => p.length));
+    // git's status read between the press and the release
+    const at = await page.point('#collab-page .collab-repo .entry a:not(.disabled)');
+    await page.mouse('mouseMoved', at.x, at.y);
+    await page.mouse('mousePressed', at.x, at.y);
+    await page.eval(() => { dispatchEvent(new CustomEvent('silinx:git-status')); });
+    await page.mouse('mouseReleased', at.x, at.y);
+    await page.waitFor(() => !!document.querySelector('.dlg-overlay'), [], { what: 'Open from GitHub Repository…' });
+    await page.key('Escape');
+    await page.waitNoDialog();
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  // (back in English: every text as it was, the pages kept or not)
+  assert.deepEqual(await texts(), english);
+  await noWarnings(page);
+});
+
 // the sections' order (#4636): Sharing first, then Git Repository (the relay's box between them is the browser edition's:
 // test/ui/collab-no-project.test.js), with no project open and with one, in Portuguese too; no warnings
 uiTest('#4636 the Collaboration tab: Sharing first, above Git Repository, with no project and with one', E, async (page) => {
