@@ -160,7 +160,7 @@ end a;
   assert.throws(() => toVerilog(d), /a slice whose length is known at run time only among the targets of an aggregate cannot be synthesized/);
 });
 
-test('the width warnings: none where the length is known at run time only, one where a function takes its slice at a wrong width (#10547)', () => {
+test('no width warning where a length is known at run time only, in a function too (#10547); one where both are known', () => {
   const said = (body, stmt) => elaborate(compile([{ path: 'w.vhd', lang: 'vhdl', text: `library ieee;
 use ieee.std_logic_1164.all;
 entity w is port (c : in std_logic_vector(4 downto 0); k : in integer range 0 to 2; q : out std_logic_vector(2 downto 0)); end w;
@@ -177,9 +177,10 @@ begin
   end process;
 end a;
 ` }]), 'w').diags.map((x) => x.message);
-  const slice = 'return v(n downto 0);', wide = (t, v) => [`width mismatch: target is ${t} bits, value is ${v} bits`];
+  const slice = 'return v(n downto 0);';
   for (const s of ['q(k downto 0) <= c(k downto 0);', 'q(k downto 0) <= not c(k downto 0);', 'q <= c(k downto 0);', 'q(k downto 0) <= c;']) assert.deepEqual(said(slice, s), [], s);
-  for (const s of ['q <= f(c, k);', 'q <= not f(c, k);', 'q(k downto 0) <= f(c, k);']) assert.deepEqual(said(slice, s), wide(3, 1), s);
-  for (const b of ['r := v(n downto 0); return r;', 'r := not v(n downto 0); return r;']) assert.deepEqual(said(b, 'q <= f(c, k);'), wide(3, 1), b);
-  assert.deepEqual(said('r(n downto 0) := v(2 downto 0); return r;', 'q <= f(c, k);'), wide(1, 3));
+  for (const s of ['q <= f(c, k);', 'q <= not f(c, k);', 'q(k downto 0) <= f(c, k);']) assert.deepEqual(said(slice, s), [], s);
+  for (const b of ['r := v(n downto 0); return r;', 'r := not v(n downto 0); return r;', 'r(n downto 0) := v(2 downto 0); return r;']) assert.deepEqual(said(b, 'q <= f(c, k);'), [], b);
+  // (a constant argument: the length is known)
+  assert.deepEqual(said(slice, 'q <= f(c, 1);'), ['width mismatch: target is 3 bits, value is 2 bits']);
 });

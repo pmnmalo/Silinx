@@ -11,7 +11,7 @@ import * as V from './values.js';
 import { asText, bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
-import { besideSigned, castSlice, hasLength, lengthOf, markOf, noLength, ofLength, resultType, withLength } from './elab-sign.js';
+import { besideSigned, castSlice, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, resultType, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
@@ -456,7 +456,8 @@ export function bindCall(E, entry, rawArgs, name, loc) {
   // are assigned when it returns
   const outs = decl.params.map((p, k) => (p.dir === 'out' || p.dir === 'inout') && argExprs[k] && isLvalueExpr(argExprs[k]) ? bindLvalue(E, argExprs[k], loc) : null);
   if (outs.some(Boolean)) return { k: 'call', fn, args, t: resultType(fn, args), outTargets: outs, loc };
-  return fold({ k: 'call', fn, args, t: resultType(fn, args) });
+  const len = fn.lengthFn && fold({ k: 'call', fn: fn.lengthFn, args, t: INT });   // (its result's length, #10547)
+  return fold({ k: 'call', fn, args, t: resultType(fn, args), ...(len && { len }) });
 }
 
 // Bound function / procedure for these argument types (cached per argument types).
@@ -481,15 +482,15 @@ export function boundFunction(entry, args, loc, sigActuals = null) {
   }
   if (!sigActuals && entry.cache.has(key)) {
     const fn = entry.cache.get(key);
-    if (!fn.needsConsts) return fn;
+    if (!fn.needsConsts && !(consts.size && fn.lengthFn)) return fn;
   } else if (consts.size) {
     // try the generic binding; on errors, fall back to the per-constant one
     const diags = entry.E.ctx.design.diags, n0 = diags.length;
     let fn = null;
     try { fn = bindSubprogram(entry, args, key, sigActuals, null); } catch (e) { if ((!(e instanceof ElabError) && !(e instanceof SimError)) || e.callNesting) throw e; }
-    if (fn && !diags.slice(n0).some(d => d.severity === 'error')) return fn;
-    diags.length = n0;
-    if (!sigActuals) entry.cache.set(key, { needsConsts: true });
+    const good = fn && !diags.slice(n0).some(d => d.severity === 'error');
+    if (good && !fn.lengthFn) return fn;   // (one whose result's length is its arguments': bound with their values, #10547)
+    if (!good) { diags.length = n0; if (!sigActuals) entry.cache.set(key, { needsConsts: true }); }
   } else {
     return bindSubprogram(entry, args, key, sigActuals, null);
   }
@@ -556,6 +557,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
         sc.def(decl.retVar, { kind: 'loc', i: fn.retSlot, t: rt, lvl: fb.level });
       }
     }
+    const open = [];   // (an unconstrained vector's returned values)
     const body = () => {
       for (const d of decl.decls) bindDecl(FE, d);
       fn.body = bindBlock(FE, decl.body, decl.loc);
@@ -563,9 +565,8 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
       if (retOpen) {
         // unconstrained return type (VHDL): the width of the returned values, when they agree, with the declared type's sign and mark (#9955)
         const ws = new Set();
-        let moving = false;   // (a returned slice of run-time bounds)
-        walk(fn.body, x => { if (x.k === 'ret' && x.value && x.value.t) moving ||= !!x.value.t.moving, ws.add(x.value.t.kind === 'logic' ? x.value.t.w : -1); });
-        if (ws.size === 1 && !ws.has(-1)) fn.retT = { ...vecT([...ws][0], !!FE.retArray.s), ...(moving ? { moving, probed: true } : markOf(FE.retArray)) };
+        walk(fn.body, x => { if (x.k === 'ret' && x.value && x.value.t) open.push(x.value), ws.add(x.value.t.kind === 'logic' ? x.value.t.w : -1); });
+        if (ws.size === 1 && !ws.has(-1)) fn.retT = { ...vecT([...ws][0], !!FE.retArray.s), ...markOf(open.some(x => x.t.moving) ? { moving: true } : FE.retArray) };
       }
       if (retArray) {
         // (an unconstrained array's: the first returned one's bounds, the others' elements left to right with its, #10271)
@@ -575,6 +576,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
         for (const x of rets) x.value = turnTo(x.value, fn.retT);
       }
       finishFn(fn, fb, fail);
+      if (open.some(hasLength) && open.every(x => x.t.kind === 'logic')) movingResult(fn, open, FE.retArray);
     };
     if (callDepth > DEFER_DEPTH && DE.lang === 'verilog' && !sigActuals && !consts) {
       fn.pending = fn.impure = true;   // (folded by no constant expression while it waits)

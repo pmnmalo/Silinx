@@ -494,16 +494,17 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   // VHDL, a slice whose bounds come from a signal or a variable (not a loop's), probed at its initial value (an unknown
   // one is 0: `u(k + 3 downto k)` was of 1 bit, #9734; `l(w - 1 downto 0)` with w's integer'low, #4358): its width is known at run time only; its type
   // has the prefix's, and its value keeps the run-time width (an assignment takes the target's)
-  // (not in a function: its result's width is the slice's, and a constant argument binds it again with its value, #4476)
+  // (in a function too, #10547; one that returns such a slice gives its length beside it, elab-sign.js's lengthFn, and is
+  // bound again with its constant arguments' values, #4476)
   let moving = false;
   if (vdir && [left, right].some(varBound)) {
     // (unless its width does not depend on them: a 1-bit `par(a * 1 + 0 downto a * 1)` with a at integer'low, #4487)
     const fw = fixedWidth(E, left, right, vdir);
     moving = fw == null;
-    if (moving && !(E.inFunction && !E.inTask)) return { k: 'dslice', base, left, right, t: { ...vecT(base.t.w, base.t.s), ...markOf({ ...base.t, moving: false }), moving }, dir: vdir, dyn: true };
-    if (!(E.inFunction && !E.inTask)) w = fw;
+    if (moving) return { k: 'dslice', base, left, right, t: { ...vecT(base.t.w, base.t.s), ...markOf({ ...base.t, moving: false }), moving }, dir: vdir, dyn: true };
+    w = fw;
   }
-  return { k: 'dslice', base, left, right, t: { ...vecT(w, E.lang === 'vhdl' && base.t.s), ...(moving ? { moving, probed: true } : markOf(base.t)) }, ...(vdir ? { dir: vdir } : {}) };   // (VHDL: its prefix's type, #9952)
+  return { k: 'dslice', base, left, right, t: { ...vecT(w, E.lang === 'vhdl' && base.t.s), ...markOf(base.t) }, ...(vdir ? { dir: vdir } : {}) };   // (VHDL: its prefix's type, #9952)
 }
 
 // A slice of an array (`mem(0 to 3)` of an array of vectors, #11): the elements of a constant

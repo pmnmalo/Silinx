@@ -2,7 +2,7 @@
 // string literal beside a signed is a signed (c = "1000", c + "111"), a concatenation with a signed among its parts is
 // one, and one of literals and bits alone (a & "000") is what its neighbour is. Out of elab-expr.js, which calls them.
 import * as V from './values.js';
-import { BIT, BOOL, ElabError, INT, fold, vecT } from './elaborate.js';
+import { BIT, BOOL, ElabError, INT, collectRW, containsKind, fold, vecT, walk } from './elaborate.js';
 
 /** A bit; Verilog's `reg signed s` a signed one, which a wider expression extends with its sign (#9962). */
 export const bitOf = s => (s ? { ...BIT, s: true } : BIT);
@@ -20,7 +20,7 @@ export function besideSigned(n, other) {
  *  std_logic_signed's operators read a std_logic_vector as a signed by it), `made` of others'. One made of a slice of
  *  run-time bounds has none and is `moving` as the slice is: its type's width is not its length. */
 export function markOf(...ts) {
-  if (ts.some(t => t.moving)) return { moving: true, ...(ts.some(t => t.probed) && { probed: true }) };   // (probed: a function's slice, its width that of its parameter's initial value, #10547)
+  if (ts.some(t => t.moving)) return { moving: true };
   const m = ts.find(t => t.kind === 'logic' && !t.scalar && t.mark)?.mark;
   return m && { mark: m, made: true };
 }
@@ -112,6 +112,46 @@ function movingConcat(parts, w) {
     at = plus(at, lengthOf(p));
   }
   return all;
+}
+
+// ---- a function that returns such a value (#10547): its result has the greatest width of those it returns, and a second
+// function, the same body returning each one's length, gives the call its `len`
+
+// the statements s with every return's value made f(value), its messages left to the function itself
+function withReturns(s, f) {
+  if (Array.isArray(s)) return s.map(x => withReturns(x, f));
+  if (s.k === 'ret') return { ...s, value: f(s.value) };
+  if (s.k === 'report' || s.k === 'assert') return { k: 'null', loc: s.loc };
+  const n = { ...s };
+  for (const key in s) if (key !== 't' && key !== 'fn' && key !== 'loc' && key !== 'sig' && s[key] && typeof s[key] === 'object' && containsKind(s[key], ['ret', 'report', 'assert'])) n[key] = withReturns(s[key], f);
+  return n;
+}
+
+// whether n is made of a parameter whose actual has a run-time length, which the function does not know (but a slice of it)
+function ofMoving(n) {
+  let found = false;
+  walk(n, x => {
+    if (x.dyn) { found ||= ofMoving([x.left, x.right]); return false; }
+    if (x.k === 'loc' && x.t.moving) found = true;
+    return !found;
+  });
+  return found;
+}
+
+/** The type of the result of the VHDL function fn, bound, whose returned values `rets` have a run-time length, one at
+ *  least, of its declared type `t`; fn.lengthFn, the function of the same arguments that gives its length. None for one
+ *  whose second run would change something, or that returns what it was given of a run-time length: compared by its value. */
+export function movingResult(fn, rets, t) {
+  fn.retT = { ...vecT(Math.max(...rets.map(x => x.t.w)), !!t.s), ...markOf({ ...t, moving: false }), moving: true };
+  let again = fn.outer == null && !collectRW(fn.body).writes.size && !containsKind(fn.body, ['sys', 'textio', 'svc', 'delay', 'wait', 'event']);
+  walk(fn.body, x => {
+    if ((x.k === 'call' || x.k === 'task') && x.fn?.impure) again = false;
+    // (a signed slice: its bits, then its sign copied past its length)
+    if (x.k === 'ret' && x.value.dyn && x.value.t.s) { const v = x.value; x.value = castSlice({ ...v, t: { ...v.t, s: false } }, vecT(v.t.w, true)); }
+  });
+  if (!again || rets.some(ofMoving)) return;
+  const { _rw, _part, _low, ...same } = fn;
+  fn.lengthFn = { ...same, name: `${fn.name}_length`, body: withReturns(fn.body, lengthOf), retT: INT, retType: INT, lengthOf: fn };
 }
 
 /** The refusal of the operator or function `o` of such a value. */
