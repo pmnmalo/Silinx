@@ -38,7 +38,7 @@ function resolve(L, ctx, out) {
       const i = evalE(L.index, ctx);
       const at = L.base.t.kind === 'assoc' ? svClasses(SimError).assocAt(L, i) : i.x ? null : V.toNum(i) - L.base.t.lo;   // (its key, #10467)
       if (at === null) { out.push({ ...b, invalid: true, w: L.t.w }); return; }
-      const wr = { ...b, elem: at, lo: 0, w: L.t.w, whole: false, ...(L.t.two ? TWO : {}) };
+      const wr = { ...b, elem: at, grow: L.base.t.kind === 'queue' && !L.base.t.dyn ? L.base.t : null, lo: 0, w: L.t.w, whole: false, ...(L.t.two ? TWO : {}) };
       if (L.chk && (wr.elem < 0 || wr.elem >= L.base.t.len)) throw indexError(V.toNum(i), L.base.t);
       // element of an element (arrays of arrays, records): the outer indices form a path
       if (b.elem != null) wr.path = [...(b.path || []), b.elem];
@@ -128,6 +128,8 @@ export function applyWrite(cur, wr, val, inPlace = false) {
     return arr;
   }
   if (wr.elem != null) {
+    // (a queue's element after its last one, q[$+1] = v: appended, IEEE 1800-2017 7.10.1, #10527)
+    if (wr.grow && !wr.part && Array.isArray(cur) && wr.elem === cur.length) return svClasses(SimError).queueAppend(cur, val, wr.grow);
     if (!Array.isArray(cur) || wr.elem < 0 || wr.elem >= cur.length) return cur;
     const arr = inPlace ? cur : cur.slice();
     arr[wr.elem] = applyElem(arr[wr.elem], wr, val);

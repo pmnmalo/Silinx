@@ -98,7 +98,7 @@ test("a random sequence of a queue's operations against a JavaScript array", () 
       case 3: lines.push(`q.delete(${i});`); if (i >= 0 && i < ref.length) ref.splice(i, 1); break;
       case 4: lines.push(`x = q.pop_front(); $display("f %0d", x);`); expect.push(`f ${ref.length ? ref.shift() : 0}`); break;
       case 5: lines.push(`x = q.pop_back(); $display("b %0d", x);`); expect.push(`b ${ref.length ? ref.pop() : 0}`); break;
-      case 6: lines.push(`q[${i}] = ${v};`); if (i >= 0 && i < ref.length) ref[i] = v; break;
+      case 6: lines.push(`q[${i}] = ${v};`); if (i >= 0 && i <= ref.length) ref[i] = v; break;   // (at its size: appended, IEEE 1800-2017 7.10.1, #10527)
     }
     lines.push('$display("%0d %0d %0d", q.size(), q[0], q[$]);');
     // (an empty queue's pop and a missing element: int's default, 0, IEEE 1800-2017 7.10.1, 6.8, #8805)
