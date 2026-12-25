@@ -211,7 +211,11 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   the hardware does (every enabled transition whose guard is true, in priority order); its *Analysis* (bounded,
   deadlocks, live, reversible, conservative, the reachability graph) and PNML import and export in the ⋮ menu. Its HDL,
   VHDL or Verilog, is generated from it (a register per place, a counter where a place holds more than one token), and
-  it converts to a state diagram.
+  it converts to a state diagram. A guard reads the net's inputs only: a name that is no input, an output and an `else`
+  (`others`, `default`, `otherwise`: a net's transition has no otherwise) are errors, and so are two arcs of the same
+  direction between the same place and transition (one arc, its weight their sum; an arc and an inhibitor arc may join
+  the same two); a value that does not fit in its output's width is a warning, cut at that width in Try it as in the
+  module (#10793).
 - **Boolean Algebra / Karnaugh Map** (it was Truth Table; *Tools ▸ Boolean Algebra / Karnaugh Map…*, Add Source ▸
   *Boolean Algebra (.bool.json)*): name 1–16 inputs (a table of more than 256 rows scrolls in its own box, its rows drawn as they
   come into view; a very long expression shown in part; the divider between the table and its expressions dragged left or right) and any number of outputs, click the cells (0 → 1 → X don't care)

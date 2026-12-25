@@ -248,3 +248,67 @@ test('#2803 the Check: the validation, then the token game\'s transitions that n
   assert.deepEqual(checkPetri(ending(), { maxStates: 2 }), []);
   assert.deepEqual(checkPetri(normalizePetri({ name: 'empty', places: [], transitions: [], arcs: [] })), []);
 });
+
+// #10793: a net of a guard, its second place's output's value (as conflict's test bench: the inputs go and k)
+const guarded = (guard, value = '1') => normalizePetri({
+  name: 'gated', inputs: [{ name: 'go', width: 1 }, { name: 'k', width: 2 }], outputs: [{ name: 'z', width: 1 }, { name: 'w', width: 2 }],
+  places: [{ id: 'p', name: 'p', tokens: 1 }, { id: 'q', name: 'q', outputs: { z: value, w: value } }],
+  transitions: [{ id: 't', name: 't', guard }, { id: 'u', name: 'u' }],
+  arcs: [{ id: 'a1', from: 'p', to: 't' }, { id: 'a2', from: 't', to: 'q' }, { id: 'a3', from: 'q', to: 'u' }, { id: 'a4', from: 'u', to: 'p' }],
+});
+
+test('#10793 a guard on a name that is no input, on an output, an otherwise: errors, no HDL made', () => {
+  for (const [guard, ...want] of [
+    ['zz', "error: transition t: 'zz' in the guard 'zz' is not an input [t]"],
+    ['go && (a || b[1])', "error: transition t: 'a' in the guard 'go && (a || b[1])' is not an input [t]", "error: transition t: 'b' in the guard 'go && (a || b[1])' is not an input [t]"],
+    ['GO', "error: transition t: 'GO' in the guard 'GO' is not an input [t]"],
+    ['clk', "error: transition t: 'clk' in the guard 'clk' is not an input [t]"],
+    ['z & go', "error: transition t: 'z' is an output; guards can only test inputs [t]"],
+    ...['else', '@else', 'others', 'default', 'otherwise', ' Else '].map(g => [g, `error: transition t: '${g.trim()}' is not a guard: leave it empty to fire whatever the inputs [t]`]),
+  ]) for (const lang of ['vhdl', 'verilog']) {
+    const m = { ...guarded(guard), lang };
+    assert.deepEqual(said(validatePetri(m)), want, `${guard} ${lang}`);
+    assert.deepEqual(said(checkPetri(m)), want, `${guard} ${lang}: Check`);
+    assert.throws(() => generatePetri(m, lang), new RegExp(`^Error: The Petri net 'gated' has ${want.length} error\\(s\\)`), `${guard} ${lang}`);
+  }
+});
+
+const run = (m, vectors, lang) => {
+  const r = simulate([{ path: lang === 'vhdl' ? 'dut.vhd' : 'dut.v', text: generatePetri(m, lang).code }, { path: 'tb.v', text: testbench(m, vectors, lang === 'vhdl') }], 'tb', { until: 1e8 });
+  return [r.errors, r.sim?.log.map(e => String(e.text).trim()).filter(s => /^[01xz_]+$/.test(s))];
+};
+
+test('#10793 the guards that are always true (always, true, 1, none) and those on the inputs: no message, the HDL simulates like the net', () => {
+  const vectors = Array.from({ length: 30 }, () => ({ go: rnd() % 2, k: rnd() % 4 }));
+  for (const guard of ['', '1', 'true', 'always', 'Always', 'go', '!go && k == 2', 'k[1] | go']) {
+    const m = guarded(guard);
+    assert.deepEqual(checkPetri(m), [], guard);
+    for (const lang of ['vhdl', 'verilog']) assert.deepEqual(run(m, vectors, lang), [[], model(m, vectors)], `${guard} ${lang}`);
+  }
+});
+
+test('#10793 an output\'s value wider than its port: a warning, cut in the net\'s outputs as in the module', () => {
+  const m = guarded('go', '6');
+  assert.deepEqual(said(checkPetri(m)), ['warning: q: the value 6 of z does not fit in 1 bit(s) [q]', 'warning: q: the value 6 of w does not fit in 2 bit(s) [q]']);
+  assert.deepEqual(outputsOf(m, { p: 0, q: 1 }), { z: 0n, w: 2n });
+  const pulse = guarded('go'); pulse.transitions[0].outputs = { w: "4'b0111" };
+  assert.deepEqual(said(checkPetri(pulse)), ["warning: t: the value 4'b0111 of w does not fit in 2 bit(s) [t]"]);
+  const vectors = Array.from({ length: 30 }, () => ({ go: rnd() % 2, k: 0 }));
+  for (const net of [m, pulse]) for (const lang of ['vhdl', 'verilog']) assert.deepEqual(run(net, vectors, lang), [[], model(net, vectors)], lang);
+  assert.deepEqual(checkPetri(guarded('go', "4'b0001")), [], 'its value fits, whatever its literal\'s width');
+});
+
+test('#10793 two arcs of the same direction between the same place and transition: an error, no HDL; an arc and an inhibitor arc are not', () => {
+  const m = guarded('go');
+  m.arcs.push({ id: 'a5', from: 'p', to: 't', weight: 2 }, { id: 'a6', from: 't', to: 'q' }, { id: 'a7', from: 't', to: 'q' });
+  assert.deepEqual(said(validatePetri(m)).filter(s => /^error/.test(s)), [
+    'error: transition t takes tokens from place p by 2 arcs: draw one arc, of weight 3 [t]',
+    'error: transition t puts tokens into place q by 3 arcs: draw one arc, of weight 3 [t]']);
+  assert.throws(() => generatePetri(m, 'vhdl'), /has 2 error\(s\)/);
+  // (from a PNML file, a hand-written one: the same)
+  assert.deepEqual(said(validatePetri(fromPnml(toPnml(m)))), said(validatePetri(m)));
+  // a place read both ways: a token taken while it holds fewer than 2 (a loop, and an arc back, are no doubles either)
+  const both = guarded('go');
+  both.arcs.push({ id: 'a5', from: 'p', to: 't', weight: 2, inhibitor: true }, { id: 'a6', from: 't', to: 'p' });
+  assert.deepEqual(said(validatePetri(normalizePetri(both))), []);
+});
