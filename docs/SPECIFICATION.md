@@ -4380,7 +4380,8 @@ In **Simulate and Try it** (#4689, part 5b; `core/bench-sim-zynq.js`), a Zynq FP
 as a device of the run of its own, `<id>_ps` (the plan's `ps`, `core/bench-build.js`). The interpreter cannot stop
 between two steps and go on later, so the program runs in a Worker of its own (`core/zynq-ps-engine.js`; the page's
 `web/js/zynq-ps-worker.js`, Device's `server/zynq-ps-worker.js`). It runs up to 100 µs ahead of the
-scheduler (#10198), waiting for it at each read of the PL (a register, an EMIO input), and what it did ahead is taken in the
+scheduler (#10198), waiting for it at a read of the PL (a register, an EMIO input): once in each of the scheduler's windows for an
+input's line or an `ro` register, whose value changes only between two (#10589), at each read for the others. What it did ahead is taken in the
 scheduler's own windows: the run, its times and its messages are those of one in lockstep. A `for` or a `while` that only
 counts one variable, a delay, is passed many turns at a time (#10589, `core/c-interp-count.js`), the variable and the time
 left as those turns would leave them. It works through the
