@@ -20,12 +20,12 @@ export class Pic24Node {
     this.logN = 0;
     let config = new Map(), prog = program ?? [];
     if (hex != null) {
-      const h = parseHex(hex);
+      const h = this.parse(hex);
       prog = h.program;
       config = h.config;
       for (const w of h.warnings) this.log.push({ kind: 'warning', cycle: 0, text: w });
     }
-    this.device = createGb610({ program: prog, config, primaryHz, fcy, log: this.log });
+    this.device = this.create({ program: prog, config, primaryHz, fcy, log: this.log });
     this.mcu = this.device.mcu;
     this.cpu = this.mcu.cpu;
     this.config = this.mcu.config;
@@ -37,6 +37,10 @@ export class Pic24Node {
     // the ports' pins: their outputs' changes are run()'s, an input event a pin's level from outside
     this.device.ports.onChange((pin, driven) => this.drive(pin, driven));
   }
+
+  /** The node's chip and its HEX files' reader: the PIC24FJ1024GB610's (a dsPIC33's node its own, dspic/node.js, #5506). */
+  create(opts) { return createGb610(opts); }
+  parse(hex) { return parseHex(hex); }
 
   /** The node's time (ps): its cycles at Fcy (Fcy as the oscillator sets it, as it changes). */
   get time() { return this.mcu.time; }

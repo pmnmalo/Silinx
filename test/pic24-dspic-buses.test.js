@@ -113,7 +113,8 @@ test('#5506 the parallel port: writes and reads on PMDIN1, the read before\'s gi
   d.w(0x608, 0x41);
   assert.deepEqual([d.r(0x602) >> 15, d.irq(45)], [1, 0]);
   d.wait(2); assert.deepEqual([d.r(0x602) >> 15, d.irq(45), cells.get(0), d.r(0x604)], [0, 1, 0x41, 1]);
-  d.w(0x604, 2);
+  d.w(0x602, 0x2200 | (15 << 2)); d.w(0x608, 0x42); d.w(0x604, 9); d.wait(2); assert.equal(d.r(0x604), 9, 'an address written during a cycle stays');
+  d.w(0x602, 0x2a00 | (15 << 2)); d.w(0x604, 2);
   const got = [0, 1, 2].map(() => { const v = d.r(0x608); d.wait(2); return v; });
   assert.deepEqual([got.slice(1), d.r(0x604)], [[0x77, 0x88], 5]);
   assert.deepEqual(other, []);

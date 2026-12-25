@@ -103,6 +103,7 @@ const node = new Pic24Node({ hex });
 engine: an entry of its own, that the PIC24's does not load. `createMu810(parseMu810Hex(text))` is the dsPIC33EP512MU810: its memory
 map, clock and PLL, ports, pin select, timers, UARTs, external interrupts, watchdog, A/D converters, output compares, input captures, the SPI
 and I2C masters and the parallel port (master modes); its other peripherals are not emulated yet, and said when a program turns one on.
+`DspicNode({ hex })` runs a program as `Pic24Node` does, and `DspicExplorer1632(node.device)` is the Explorer 16/32 with the MA330025-1 PIM.
 
 ```js
 import { DspCPU, dspAssemble } from 'silinx-pic24/dspic';
