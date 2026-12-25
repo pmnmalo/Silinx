@@ -2066,7 +2066,8 @@ are:
     connectors' pins as the bench writes them; a port dragged from its Ports panel onto a part (an LED, a switch, a
     button, a digit: a box over it, ringed when a bit is on it, its tip the pin and the bit) is placed there, and a
     part's right-click menu takes the bit off its pin (`web/js/pinplanner-board.js`). What the drawing has no part for
-    is dropped on Board Resources' rows.
+    is dropped on Board Resources' rows. With no board, or on a board the bench has no drawing of (the Pano Logic G1,
+    #10667), the view's button is disabled, its tip saying why; the Table and Text views are as on any board.
   - Board Resources lists the board's pins by group. The LEDs a board has of its own are under "LEDs"; those the examples
     expect on a header or a Pmod, which the board does not have, are under their own heading, "LEDs on J5 (a breadboard)"
     (#8770, the same words on every board: `groupTitle` of `core/pin-board.js`, the resource's `place`).

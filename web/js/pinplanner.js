@@ -27,7 +27,7 @@ import { h, toast, confirmDlg, popupMenu } from './ui.js';
 import { bitName, boardAutoAssign, deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { compile, elaborate } from '/core/compile.js';
 import { deviceSources, nodeSources } from '/core/device-sources.js';
-import { boardRemove, groupTitle, resourceOfPin } from '/core/pin-board.js';
+import { boardDrawn, boardRemove, groupTitle, resourceOfPin } from '/core/pin-board.js';
 import { S, app, setDirty } from './app.js';
 import { statusLine } from './status-line.js';
 import { logError, logWarning } from './console.js';
@@ -144,9 +144,10 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   // the view shown: the table, the board (its drawing loaded the first time: the bench's, #8372) or the text (#5642)
   let view = 'table', boardView = null;
   const viewBtn = (id, label, title) => h('button', { type: 'button', class: 'asm-btn asm-wide pp-view', 'data-view': id, title, onclick: () => setView(id) }, label);
-  const viewBtns = [viewBtn('table', 'Table', 'The assignments as a table'), viewBtn('board', 'Board', board ? 'Drag the ports onto the parts of the board' : 'Select a board in Design Properties'),
+  const viewBtns = [viewBtn('table', 'Table', 'The assignments as a table'), viewBtn('board', 'Board',
+    !board ? 'Select a board in Design Properties' : boardDrawn(board) ? 'Drag the ports onto the parts of the board' : 'Silinx has no drawing of this board yet'),
     viewBtn('text', 'Text', 'The constraints file as text')];
-  viewBtns[1].disabled = !board;
+  viewBtns[1].disabled = !boardDrawn(board);
   async function setView(id) {
     if (view === 'text' && id !== 'text') textView.sync();
     if (id === 'board' && !boardView) {
