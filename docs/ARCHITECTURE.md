@@ -95,7 +95,7 @@ Where each part sits, what exists today and what is planned (its phase and issue
 
 - **The PIC24 emulator** is Silinx's own in JS (#5480): a monorepo package of its own, `packages/silinx-pic24`, as
   `silinx-fpga` is (its own changelog and npm releases, importing nothing from `core/` or `web/`), under the MIT
-  licence (decided, Pedro, 2026-11-24). Its adapter sits in `core/` (`bench-sim-pic24.js`; the PIC16F877A's `bench-sim-pic16.js`, #5506) as the other engines'
+  licence (decided, Pedro, 2026-11-24). Its adapter sits in `core/` (`bench-sim-pic24.js`; the PIC16F877A's `bench-sim-pic16.js` and the PIC32MX's `bench-sim-pic32.js`, #5506) as the other engines'
   adapters do, behind the node contract.
 - **The dsPIC33's core** (#5506) is the PIC24's with the DSP engine, an entry of that package (`silinx-pic24/dspic`) that the
   PIC24's modules do not load. Nothing of the IDE uses it yet.

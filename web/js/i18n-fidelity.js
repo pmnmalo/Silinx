@@ -226,6 +226,19 @@ const NOTES = {
   'the RC oscillator, 2 MHz; a button, with no bounce': 'o oscilador RC, 2 MHz; um botão, sem ressaltos',
   "the LCD and the RS-232 port, S2 held as MCLR (a press is one reset), one part's load on another of its pin, the pins' voltages and currents":
     'o LCD e a porta RS-232, S2 mantido premido como MCLR (premir é um reset), a carga de uma parte sobre outra do mesmo pino, as tensões e as correntes dos pinos',
+  // a PIC32MX360F512L's (#5506)
+  "the PIC32MX360F512L instruction by instruction at its system clock (MIPS32 release 2 and MIPS16e): its interrupt controller, ports and change notification, oscillators and PLL, Timer1 to Timer5, UARTs, SPI modules, A/D converter, parallel master port, watchdog, resets, Idle and Sleep, from its data sheet (DS61143H) and the PIC32 family's manual, not yet checked against MPLAB X's simulator":
+    'o PIC32MX360F512L instrução a instrução ao seu relógio de sistema (MIPS32 release 2 e MIPS16e): o seu controlador de interrupções, os portos e a sua notificação de mudança, os osciladores e a PLL, Timer1 a Timer5, as UARTs, os módulos SPI, o conversor A/D, a porta paralela como mestre, o watchdog, os resets, Idle e Sleep, da sua folha de dados (DS61143H) e do manual da família PIC32, ainda não comparado com o simulador do MPLAB X',
+  "an instruction, one cycle: the flash's wait states, the prefetch cache and the wait for a load's value are not counted":
+    'uma instrução, um ciclo: os estados de espera da flash, a cache de prefetch e a espera pelo valor de um load não são contados',
+  "an oscillator's start and the PLL's lock, their nominal times; the internal oscillators, with no error":
+    'o arranque de um oscilador e a sincronização da PLL, os seus tempos nominais; os osciladores internos, sem erro',
+  'the A/D converter, ideal, its input sampled at once':
+    'o conversor A/D, ideal, a sua entrada amostrada de imediato',
+  "the I²C modules, the input captures, the output compares, the DMA, the comparators and their reference, the real-time clock, the CRC, the flash's programming; the UARTs' infrared and measure of the bauds, the SPI's framed mode, the parallel port as a slave":
+    'os módulos I²C, as capturas de entrada, as comparações de saída, o DMA, os comparadores e a sua referência, o relógio de tempo real, o CRC, a programação da flash; os infravermelhos e a medida dos bauds das UARTs, o modo com tramas do SPI, a porta paralela como periférico',
+  "the MCLR pin, the JTAG and trace ports, the pins' voltages and currents":
+    'o pino MCLR, as portas JTAG e de trace, as tensões e as correntes dos pinos',
   // an Explorer 16/32's PIC24
   "the PIC24FJ1024GB610 instruction by instruction at Fcy (its configuration words' oscillator): its ports, PPS, timers, input capture and output compare, UARTs, A/D converter, PMP, interrupts and watchdog":
     'o PIC24FJ1024GB610 instrução a instrução a Fcy (o oscilador das suas palavras de configuração): os seus portos, o PPS, os temporizadores, a captura de entrada e a comparação de saída, as UARTs, o conversor A/D, o PMP, as interrupções e o watchdog',

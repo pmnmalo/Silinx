@@ -142,7 +142,7 @@ export class Pic32Cpu {
     this.enter(t.code, 0x180, c.ess);
     if (this.pc === pc) {
       this.stuck = { reason: t.text ?? 'exception', pc };
-      this.say('error', `the exception handler at 0x${hex(pc)} raises an exception at its first instruction: the program goes no further`);
+      this.say('error', `the exception handler at 0x${hex(pc)} raises an exception at its first instruction: the program goes no further`, `stuck-${pc}`);
     }
   }
 
@@ -233,8 +233,16 @@ export class Pic32Cpu {
       if (this.sleeping) { this.sleeping = false; this.onWait?.(false); }
       if (this.enabled) { this.enterInterrupt(); this.tick(); return this.cycles - c0; }
     }
-    if (this.sleeping) this.cycles = Math.max(c0 + 1, Math.min(c0 + limit, this.clockEvents[0]?.at ?? 0));
-    else this.instruction();
+    if (this.sleeping) return this.idle(limit);
+    this.instruction();
+    this.tick();
+    return this.cycles - c0;
+  }
+
+  /** The time to the next clock event passed with no instruction (`limit` cycles at most, 1 with neither): its cycles. */
+  idle(limit = Infinity) {
+    const c0 = this.cycles, to = Math.min(c0 + limit, this.clockEvents[0]?.at ?? Infinity);
+    this.cycles = Math.max(c0 + 1, Number.isFinite(to) ? to : 0);
     this.tick();
     return this.cycles - c0;
   }

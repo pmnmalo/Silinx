@@ -4,6 +4,7 @@
 
 export { Pic32Cpu } from './cpu.js';
 export { Pic32Mcu } from './mcu.js';
+export { Pic32Node } from './node.js';
 export { Bus, BusError } from './bus.js';
 export { parseHex, writeHex } from './hex.js';
 export * as device from './device.js';

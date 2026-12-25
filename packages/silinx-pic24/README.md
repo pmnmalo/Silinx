@@ -365,6 +365,20 @@ pic.run(80000);                                                            // th
 pic.cpu.r[2]; pic.cpu.log;                                                 // v0; what it had to say
 ```
 
+As a node of a simulation, its time in ps and its pins, each run given the inputs' changes and giving the outputs':
+
+```js
+import { Pic32Node } from 'silinx-pic24/pic32';
+
+const node = new Pic32Node({ hex, crystals: { posc: 8e6, sosc: 32768 } });
+const { outputs, t } = node.run(1e9, [{ pin: 'RD6', t: 5e8, value: 0 }]);   // outputs: [{ pin, t, value }]
+node.setAnalog('RB5', 1.2);
+node.messages();                                                            // [{ kind, time, text }]
+```
+
+An input changes at its own cycle, whatever instruction is under way; the outputs have the pull-ups' 1 too
+(`node.mcu.ports.pulled(pin)`). When a program goes no further the peripherals run on, the watchdog among them.
+
 The core:
 
 - **MIPS32 release 2's integer instructions**, the branches' and jumps' delay slots, the likely branches, the multiply /
