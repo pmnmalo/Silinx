@@ -143,9 +143,10 @@ export function mountExprs(G) {
         }
         // (bounds known at run time: its bits from the lower position, as many as the bounds say, at its type's width; a
         // VHDL null slice has none)
-        if (n.dyn && n.t.s) fail('a signed slice of a width known at run time only cannot be modelled', n);
         const d = dynSlice(n.base.t, n.left, n.right, ctx);
-        const x = `ap_dsl(${E(n.base, ctx)}, ${d.p1}, ${d.p2}, ${n.t.w})`;
+        const bits = `ap_dsl(${E(n.base, ctx)}, ${d.p1}, ${d.p2}, ${n.t.w})`;
+        // (a signed one: its sign copied past its length, #10716)
+        const x = n.dyn && n.t.s ? `ap_x(${bits}, (int)((${d.p1}) < (${d.p2}) ? (${d.p2}) - (${d.p1}) : (${d.p1}) - (${d.p2})) + 1, ${n.t.w}, 1)` : bits;
         return n.dir ? `(${idx(n.left, ctx)} ${n.dir === 'to' ? '<=' : '>='} ${idx(n.right, ctx)} ? ${x} : 0)` : x;
       }
       case 'pslice': {

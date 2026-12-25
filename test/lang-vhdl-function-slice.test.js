@@ -52,6 +52,8 @@ const CASES = [
   [fn('return v(w - 1 downto 0);', { decl: 'variable w : natural := 4;' }), '"0000" & f(c, k)', (c) => c & 15],
   [`function g(${VN}) return ${SLV} is begin return v(n downto 0); end g; ${fn('return g(v, n);')}`, wide('f(c, k)'), low],
   [`impure ${fn('return c(n downto 0);', { sig: 'n : natural' })}`, wide("f(k) & '1'"), (c, k) => low(c, k) * 2 + 1],
+  // two parameters its bounds (#10716)
+  [fn('return v(a downto b);', { sig: 'v : std_logic_vector; a, b : natural' }), wide('f(c, k + 1, k / 2)'), (c, k) => (c >> (k >> 1)) & ones(k + 2 - (k >> 1))],
   // what it does with one inside
   [fn('r(n downto 0) := v(n downto 0); return r;', { decl: R8 }), 'f(c, k)', low],
   [fn('r := x"FF"; r(n + 1 downto 1) := v(n downto 0); return r;', { decl: R8 }), 'f(c, k)', (c, k) => (255 & ~(ones(k + 1) << 1)) | (low(c, k) << 1)],
