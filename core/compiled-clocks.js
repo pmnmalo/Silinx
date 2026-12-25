@@ -110,7 +110,9 @@ export function mountClocks(ctx) {
     // (the groups' steps in the same ticks: the least common multiple of their ticks per cycle)
     const T = groups.reduce((t, g) => lcm(t, g.sched.T), 2);
     if (T * 64 > 2 ** 31) throw new CompileError(`the DCMs' clocks have no common time step: not compiled`);
-    sched = { T };
+    // (fast: a clock that rises twice in a cycle of the main one, #10609: the VGA monitor looks at each step, compiled-vga.js)
+    const twice = (steps) => steps.some((a, i) => a.sets.some(([v, x]) => x && steps.some((b, j) => j > i && b.sets.some(([w, y]) => y && w === v))));
+    sched = { T, fast: groups.some((g) => g.chans.length > 0 && g.sched.cycles.some(twice)) };
   }
   const asyncEls = elems.filter(e => async(e));
 

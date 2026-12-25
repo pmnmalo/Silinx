@@ -67,7 +67,7 @@ export function mountSteps(ctx) {
         if (r) break st;
         tk = nt;
       }` : ''}
-      ${vgaCode ? `if (nt < ${T}) ${VGA_STEP_CODE(vgaCode, `nt / ${T}`)}` : ''}
+      ${vgaCode && sched.fast ? `if (nt < ${T}) ${VGA_STEP_CODE(vgaCode, `nt / ${T}`)}` : ''}
       if (nt === ${T}) {
         ${probeCode}
         if (cy === n) { ${endCount} break run; }

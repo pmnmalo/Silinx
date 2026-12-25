@@ -17,7 +17,7 @@ import { topForBoard } from '../core/board-generics.js';
 import { VGA_CLOCKS, clockForBoard, clockForBoardLine } from '../core/example-clock.js';
 import { newProject } from '../core/project-create.js';
 import { Simulator } from '../core/simulator.js';
-import { netlistOf } from '../core/compiled-sim.js';
+import { CompiledSim, compileNetlist, netlistOf, portBit } from '../core/compiled-sim.js';
 import { CompiledBoard } from '../core/emulate-compiled.js';
 import { boardWiring, emulatorClocks } from '../core/emulate.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
@@ -118,6 +118,27 @@ for (const board of Object.keys(MADE)) {
     assert.deepEqual([wrong.length, wrong.slice(0, 3)], [0, []], JSON.stringify(v.widths));
   });
 }
+
+// (Try it again runs a large design in short calls, #10683: the monitor's cycle, a fraction of it too, goes on from one to the next)
+test('#10609 the monitor in pieces of a few cycles of the board: every pixel and every measure as in one run, on a PLL faster than the board\'s clock and on a DCM slower than it', { timeout: 300000 }, async () => {
+  const slow = `module vga(input clk, output reg vga_hsync = 1, vga_vsync = 1, output reg [7:0] rgb = 0); wire fx, c; reg [9:0] x = 0, y = 0;
+    DCM_SP #(.CLKFX_MULTIPLY(2), .CLKFX_DIVIDE(4)) u (.CLKIN(clk), .RST(1'b0), .CLKFX(fx)); BUFG b (.I(fx), .O(c));
+    always @(posedge c) begin if (x == 799) begin x <= 0; y <= y == 524 ? 0 : y + 1; end else x <= x + 1;
+      vga_hsync <= ~(x >= 656 && x < 752); vga_vsync <= ~(y >= 490 && y < 492); rgb <= x < 640 && y < 480 ? x[7:0] ^ y[7:0] : 0; end endmodule`;
+  for (const [design, cycles] of [[designOf(onBoard('gatemate-evb-vga'), 'vga'), 400000], [designOf([{ path: 'v.v', lang: 'verilog', text: slow }], 'vga'), 1800000]]) {
+    const { json, top } = await netlistOf(design, { run: yosysNode }), bit = (n, i = 0) => portBit(json, top, n, i), out = design.top.ports.map((p) => p.name);
+    const rgb = out.includes('rgb') ? [...Array(8).keys()].map((i) => bit('rgb', i)) : [['vga_red', 3], ['vga_green', 3], ['vga_blue', 2]].flatMap(([n, w]) => [...Array(w).keys()].map((i) => bit(n, i)));
+    const made = () => new CompiledSim(compileNetlist(json, { top, watch: { vga: { hs: bit('vga_hsync'), vs: bit('vga_vsync'), rgb } } }));
+    const whole = made(), pieces = made();
+    // (looked at at each step only where a clock is faster than the board's: the others' code as it was)
+    assert.equal(whole.model.code.includes('Math.floor(g_ct)'), cycles === 400000);
+    whole.cycle(cycles);
+    for (let done = 0, k = 0; done < cycles; k++) { const n = Math.min(1 + (k % 7), cycles - done); pieces.cycle(n); done += n; }
+    assert.ok(new Set(whole.vga.fb).size >= 8);
+    assert.deepEqual([...pieces.vga.state], [...whole.vga.state]);
+    assert.equal(Buffer.compare(Buffer.from(pieces.vga.fb.buffer), Buffer.from(whole.vga.fb.buffer)), 0);
+  }
+});
 
 test('#10609 New Project, on the server and in the browser edition: vga_clock.vhd in the project, the test bench passes with no warning', { timeout: 600000 }, async () => {
   const files = { ...TEXTS, 'constraints/vga.ucf': '' };
