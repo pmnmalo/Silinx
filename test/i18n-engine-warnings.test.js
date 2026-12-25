@@ -26,7 +26,9 @@ const CARRIERS = {
 };
 // an ESP32-C3's lines of the same calls, and its own (#9232)
 const RISCV = { ...CARRIERS, 'new BusError': (x) => `load access fault: read of 0x20005000: ${x}, at 0x40380000`, 'new Trap': (x) => `${x}, at 0x40380000`, 'restart': (x) => `the chip was reset: ${x}` };
-const CALL = new RegExp(`(?<![\\w])(${Object.keys(RISCV).map((k) => k.replace('.', '\\.')).join('|')})(?:\\?\\.)?\\(`, 'g');
+// a PIC32's (#5506): its exceptions, a bus error's reason after its access
+const PIC32 = { ...CARRIERS, 'new BusError': (x) => `exception: read of the physical address 0x40000000: ${x}`, 'new Trap': (x) => `exception: ${x}`, 'overflow': (x) => `exception: ${x}'s result does not fit in 32 bits` };
+const CALL = new RegExp(`(?<![\\w])(${[...new Set([...Object.keys(RISCV), ...Object.keys(PIC32)])].map((k) => k.replace('.', '\\.')).join('|')})(?:\\?\\.)?\\(`, 'g');
 
 /** The literal (', " or `) at i of the code: its end. */
 function literalEnd(code, i) {
@@ -116,6 +118,10 @@ const SAMPLES = {
     'SCL at 0 in a stop', 'SDA at 0 after a stop', 'SDA at 0 while the MSSP sends a 1', 'SDA at 0 while the MSSP does not acknowledge'] },
   'silinx-pic24/src/pic16/picdem2plus.js': { power: 'RD7' },
   'silinx-pic24/src/pic16/ports.js': { name: 'RB3', 'this.taken[name]': ['low-voltage programming (LVP)', 'the in-circuit debugger'] },
+  'silinx-pic24/src/pic32/bus.js': { 'r.name': ['the program flash', 'the boot flash'] },
+  'silinx-pic24/src/pic32/cpu.js': { 't.text': ["0xFFFFFFFF is no instruction of the PIC32MX's", 'write to the physical address 0x1D000000: the program flash is read-only'] },
+  'silinx-pic24/src/pic32/exec.js': { "typeof op === 'number' ? hex(op) : op": ['0xFFFFFFFF', '0x3801 (MIPS16e)'], what: 'ADDI', "unit === 1 ? ' (floating point)' : ''": ['', ' (floating point)'] },
+  'silinx-pic24/src/pic32/hex.js': { 'device.name': 'PIC32MX360F512L', "missing.sort().join(', ')": ['DEVCFG0', 'DEVCFG0, DEVCFG1'], 'hex(BOOT_BASE)': '0x1FC00000' },
   'silinx-riscv/src/bus.js': { 'r.name': RISCV_MEMORIES },
   'silinx-riscv/src/cpu.js': { 'r.name': ['the RTC memory', "the chip's ROM", 'the ADC'], 't.message': ['illegal instruction 0x0000', 'store access fault: write to 0x00000000: no memory or device there'],
     'this.stuck.reason': ['no memory there', "the instruction's second half, at 0x50001FFE, is in no memory"].map((x) => `the exception handler at 0x00000000 raises an exception at its first instruction (instruction access fault: ${x})`) },
@@ -131,7 +137,7 @@ const SAMPLES = {
 /** Every line that the packages' code can say: { file, text }. */
 function* said(dir) {
   for (const f of fs.readdirSync(new URL(`../packages/${dir}`, import.meta.url), { recursive: true }).map((x) => String(x).replace(/\\/g, '/')).filter((x) => x.endsWith('.js')).sort()) {
-    const file = `${dir}/${f}`, sample = SAMPLES[file] ?? {}, carriers = dir.includes('riscv') ? RISCV : CARRIERS;
+    const file = `${dir}/${f}`, sample = SAMPLES[file] ?? {}, carriers = dir.includes('riscv') ? RISCV : f.startsWith('pic32/') ? PIC32 : CARRIERS;
     // (its comments out: a line of its own, or after the code)
     const code = fs.readFileSync(new URL(`../packages/${file}`, import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).map((l) => l.replace(/\s\/\/ .*$/, '')).join('\n');
     for (const m of code.matchAll(CALL)) {
@@ -147,7 +153,7 @@ function* said(dir) {
 
 test('#9830 every warning, fault, lockup, trap and reset that the engines say, in Portuguese', () => {
   // (fewer: the code no longer read as it is written)
-  const AT_LEAST = { 'silinx-cortexm/src': 130, 'silinx-pic24/src': 60, 'silinx-msp430/src': 45, 'silinx-riscv/src': 80 };
+  const AT_LEAST = { 'silinx-cortexm/src': 130, 'silinx-pic24/src': 80, 'silinx-msp430/src': 45, 'silinx-riscv/src': 80 };
   const wrong = [];
   for (const [dir, n] of Object.entries(AT_LEAST)) {
     const all = [...said(dir)];

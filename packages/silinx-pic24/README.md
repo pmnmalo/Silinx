@@ -277,10 +277,59 @@ off, or when RD is set right after a write of EEADR; an instruction skipped when
 reads above 0x1FFFFF; the MSSP's BF flag cleared by some instructions when BSR is 0x0F; DAW clearing a carry that was set; a GOTO
 at address 0 not executed after a reset.
 
+## The PIC32MX
+
+`silinx-pic24/pic32` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is the core of Microchip's PIC32MX, a MIPS32
+release 2 one (MIPS's M4K), in the PIC32MX360F512L's memories. It is the core alone so far: the chip's peripherals are not
+there, their registers read 0 and ignore writes, said once.
+
+```js
+import { Pic32Mcu } from 'silinx-pic24/pic32';
+
+const pic = new Pic32Mcu(hex);
+pic.run(80000);                      // the core's clocks
+pic.cpu.r[2]; pic.cpu.log;           // v0; what it had to say
+```
+
+- **MIPS32 release 2's integer instructions**, the branches' and jumps' delay slots, the likely branches, the multiply /
+  divide unit's HI and LO, LL and SC;
+- **MIPS16e**: its 16-bit instructions, EXTEND, SAVE and RESTORE, JALX and the jumps by an address's bit 0 between both sets;
+- **coprocessor 0**: Status, Cause, EPC, BadVAddr, EBase, IntCtl, SRSCtl, Count and Compare, the configuration registers;
+- **the exceptions**, each at its vector, with EPC and BD right in a delay slot, those a program did not ask for said; the
+  interrupts as an external controller asks for them (`cpu.request(level, vector, set)`), their vectors' spacing, the
+  shadow register set, WAIT;
+- **the fixed mapping** of the addresses (kseg0, kseg1, kuseg), user mode, a bus error where there is no memory;
+- **the `.hex`** by physical or virtual address, its configuration words.
+
+What it does not do, or assumes:
+
+- an instruction takes 1 cycle and an interrupt's entry 1 more. A product waits 1 or 2 for its result, a division 12, 19, 26
+  or 33 by its dividend's size (the data sheet's table 3-1). The flash's wait states, the prefetch cache and the clock that an
+  instruction waits for the load just before it are not modelled;
+- a write to coprocessor 0 is seen by the next instruction: the device may need others between (its hazards), not said;
+- CACHE, PREF, SYNC and SYNCI do nothing; the trace registers, and Status's RE (the bytes reversed in user mode), are not
+  emulated, said; of the debug exceptions there is SDBBP's only;
+- where the instruction set leaves a result undefined (a division by 0, a jump in a delay slot) it is said, and one result given;
+- the register values that a reset leaves undefined are 0 at the start.
+
+**What it is checked against** (Microchip's own documents, read by hand):
+
+- the *PIC32 Family Reference Manual*, section 2, the M4K core (DS61113E): coprocessor 0's registers, their bits and their values
+  after a reset, the modes, the interrupts' conditions, the multiply unit;
+- its section 8, the interrupts (DS61108E): the vectors' addresses, the register sets, what ends WAIT;
+- the *PIC32MX3XX/4XX* data sheet (DS61143H): the memories and the configuration words' addresses, the names of the
+  instructions and what each does, the multiply / divide unit's latencies. (For a division the manual says 12, 20, 28 or 35 clocks:
+  the data sheet's, the chip's own, are used.)
+
+**What it is not checked against:** none of the three gives an instruction's encoding, nor MIPS16e's instructions. Those are MIPS's
+manuals', not read: the encodings in the tests were written for them. Nor was it run with a compiler's program, or compared with
+MPLAB X's simulator or a device.
+
 ## The package
 
 It imports nothing of Silinx and no npm package (`test/silinx-pic24-package.test.js`). Its tests are Silinx's,
-`test/pic24-*.test.js` (the mid-range's `test/pic24-pic16-*.test.js`, the PIC18's `test/pic24-pic18-*.test.js`).
+`test/pic24-*.test.js` (the mid-range's `test/pic24-pic16-*.test.js`, the PIC18's `test/pic24-pic18-*.test.js`, the PIC32's
+`test/pic24-pic32-*.test.js`).
 
 It is published on npm (`npm install silinx-pic24`), with npm's provenance, from its own tags
 ([#5509](https://github.com/pmnmalo/Silinx/issues/5509)). A release: `node scripts/changelog-release.mjs X --package

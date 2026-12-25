@@ -26,7 +26,7 @@ test('#5480 silinx-pic24: a workspace package, published (#5509), MIT, its own v
   assert.match(pkg.version, /^0\.\d+\.\d+$/, 'its own semver, 0.x');
   assert.equal(pkg.dependencies, undefined);
   assert.equal(pkg.peerDependencies, undefined);
-  assert.deepEqual(pkg.exports, { '.': './src/index.js', './dspic': './src/dspic/index.js', './pic16': './src/pic16/index.js', './pic16-cc': './src/pic16/cc/index.js', './pic18': './src/pic18/index.js' });
+  assert.deepEqual(pkg.exports, { '.': './src/index.js', './dspic': './src/dspic/index.js', './pic16': './src/pic16/index.js', './pic16-cc': './src/pic16/cc/index.js', './pic18': './src/pic18/index.js', './pic32': './src/pic32/index.js' });
   assert.deepEqual(lock.packages['node_modules/silinx-pic24'], { resolved: 'packages/silinx-pic24', link: true });
   assert.deepEqual(lock.packages['packages/silinx-pic24'], { version: pkg.version, license: 'MIT' });
 });
@@ -81,6 +81,14 @@ test('#5506 silinx-pic24/pic18, the PIC18\'s core: an entry of its own, that loa
   const cpu = new api.Pic18Cpu([0x0e05]);   // MOVLW 5
   assert.deepEqual([cpu.step(), cpu.w, cpu.pc, api.device.PIC18F452.name], [1, 5, 2, 'PIC18F452']);
   for (const f of sources('packages/silinx-pic24/src/pic18')) {
+    for (const [, spec] of read(path.join(ROOT, f)).matchAll(/\bfrom\s+'([^']+)'/g)) assert.ok(spec.startsWith('./') || spec === '../ihex.js', `${f}: ${spec}`);
+  }
+});
+
+test('#5506 silinx-pic24/pic32, the PIC32MX\'s core: an entry of its own, that loads nothing of the others\' but the Intel HEX records', async () => {
+  const api = await import('../packages/silinx-pic24/src/pic32/index.js');
+  assert.deepEqual([typeof api.Pic32Cpu, api.device.PIC32MX360F512L.name], ['function', 'PIC32MX360F512L']);
+  for (const f of sources('packages/silinx-pic24/src/pic32')) {
     for (const [, spec] of read(path.join(ROOT, f)).matchAll(/\bfrom\s+'([^']+)'/g)) assert.ok(spec.startsWith('./') || spec === '../ihex.js', `${f}: ${spec}`);
   }
 });
