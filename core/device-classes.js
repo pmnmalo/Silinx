@@ -79,6 +79,9 @@ export const DEVICE_CLASSES = {
       pic24: { text: 'a PIC24', type: 'PIC24', buses: BUSES, usbUart: 'UART', firmware: 'firmware: a .hex of the project (XC16\'s)',
         builds: ['pic24-asm', 'xc16'], programmers: ['pickit'], langs: ['c'], sources: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
         imports: ['.c', '.h', '.s', '.asm', '.hex', DRAWING], exts: GNU_ASM },
+      // (its C written here, built outside Silinx: no dsPIC33 C compiler of Silinx's yet, #5506; no I²C bus of its board's)
+      dspic33: { text: 'a dsPIC33', type: 'dsPIC33', buses: ['spi'], usbUart: 'UART', firmware: 'firmware: a .hex of the project (made outside Silinx: XC16\'s)', outside: 'XC16',
+        builds: [], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
       // (its C by Silinx's own compiler, #10325, or a .hex made elsewhere, XC8's, #5506; no SPI in its engine yet)
       pic16: { text: 'a PIC16', type: 'PIC16', buses: ['i2c'], firmware: 'firmware: a .hex of the project (its Build\'s or XC8\'s)',
         builds: ['pic16'], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
@@ -179,7 +182,7 @@ export const compiles = (kind, lang) => classOf(kind) === 'mcu' && rowOf(kind).b
   && (!runsPython(kind) || lang === 'c');
 
 /** What programs a device, by its id (a build plan's `programmer`): `said`, as the console says it;
- *  `tool`, what does it, as a failed step names it; `port`: it reaches its board by its serial port, not by its serial
+ *  `own`, of a board with its own debugger (its row's `pickit`, #5506); `tool`, what does it, as a failed step names it; `port`: it reaches its board by its serial port, not by its serial
  *  number (avrdude, a MicroPython board's raw REPL, #8945). */
 export const PROGRAMMERS = {
   jtag: { said: 'over JTAG', tool: 'the board\'s JTAG programmer' },
@@ -190,15 +193,18 @@ export const PROGRAMMERS = {
   microbit: { said: 'onto its MICROBIT drive', tool: 'a copy to MICROBIT' },
   stlink: { said: 'by an ST-Link (SWD)', tool: 'OpenOCD (ST-Link)' },
   mspdebug: { said: 'by its eZ-FET (Spy-Bi-Wire)', tool: 'mspdebug or MSP430Flasher (eZ-FET)' },
-  ipe: { said: 'by hand, with MPLAB IPE and a PICkit', tool: 'MPLAB IPE' },
+  ipe: { said: 'by hand, with MPLAB IPE and a PICkit', own: 'by hand, with MPLAB IPE and its PKOB4', tool: 'MPLAB IPE' },
   uf2: { said: 'by its .uf2, copied by hand to its RPI-RP2 drive', tool: 'its .uf2' },
 };
 
 /** An FPGA board's own way when it is not JTAG, by what its USB reaches (its programmer's `webusb`, core/usb-program.js
  *  usbOf, #9909): the iCE40 boards' SPI flash, the OrangeCrab's DFU bootloader. */
 export const USB_WAYS = { spi: 'into its SPI flash, over its USB', dfu: 'by its DFU bootloader, over its USB' };
-/** How a build plan's entry, or a step of Program, says its device is programmed (`usb`: an FPGA board's own way, or none). */
-export const programmedSaid = ({ programmer, usb }) => USB_WAYS[usb] ?? PROGRAMMERS[programmer].said;
+/** How a build plan's entry, or a step of Program, says its device is programmed (`usb`: an FPGA board's own way, or none;
+ *  `pickit`: a microcontroller board's own debugger, or none). */
+export const programmedSaid = ({ programmer, usb, pickit }) => USB_WAYS[usb] ?? ((pickit && PROGRAMMERS[programmer].own) || PROGRAMMERS[programmer].said);
 
+/** The compiler outside Silinx that builds a kind's C ('XC16'), when Silinx has none for it, or null (#5506). */
+export const outsideCompiler = (kind) => (classOf(kind) === 'mcu' ? rowOf(kind).outside ?? null : null);
 /** The programmer of the boards of the kind `kind`, its default; null: none. */
 export const archProgrammer = (kind) => (classOf(kind) === 'mcu' ? rowOf(kind).programmers[0] ?? null : null);

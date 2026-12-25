@@ -17,6 +17,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **Arduino** | Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython (no sketches, no C) | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **Arduino** (Uno R4) | Arduino Uno R4 Minima | C (`.c`, with `ra4m1.h`) or assembly; no sketch yet | Silinx's clang (in the browser too) | Silinx's Cortex-M emulator: its RA4M1 at 48 MHz |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
+| **dsPIC33** | Explorer 16/32 (dsPIC33EP512MU810) | a `.hex` made outside Silinx; its C can be written here | Microchip's XC16, in MPLAB X (Silinx does not build it yet) | Silinx's own dsPIC33 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, temperature sensor and EEPROM |
 | **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002; PICDEM 4 (PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630 or PIC16F684) | C (`.c`), or a `.hex` | Silinx's own PIC16 C compiler (in the browser too, nothing to download); or Microchip's XC8, outside Silinx | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the PICDEM 2 Plus's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor; the PICDEM 4's LEDs, buttons and potentiometers |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
 | **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3, XIAO ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini and NodeMCU DevKit v1.0 (ESP8266) | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
@@ -265,6 +266,19 @@ are analog inputs too (`A6` to `A11`). Its LED L is PC7, for a program that writ
 simulated: nothing reads what they send.
 
 The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
+
+### The Explorer 16/32 with a dsPIC33
+
+The Explorer 16/32 takes its processor on a plug-in module. Silinx has two of them as boards: the PIC24FJ1024GB610's
+(**Explorer 16/32**) and the dsPIC33EP512MU810's (**Explorer 16/32 (dsPIC33EP512MU810)**, module MA330025-1). The board around them is the same, but the
+device's pins on the headers J46 and J48 are not: hole P25 is RB10 with the PIC24 and RB0 with the dsPIC33.
+
+Silinx cannot build a dsPIC33's C yet. Build it in MPLAB X with XC16, import the `.hex` into the board's folder (**Import
+Source…**) and choose it as its **Firmware**, in its Properties: **Try it** and **Simulate** then run it. To load it into the real
+board, use MPLAB IPE and the board's own debugger (PKOB4): Silinx does not program it.
+
+With this module the mikroBUS sockets have **no I²C** (their SCL and SDA are on RG2 and RG3, which are inputs only) and socket B
+has **no SPI** (its MISO is on VBUS, not a port): Check Bench gives an error for either. Socket A's SPI works.
 
 ### The PICDEMs' program
 

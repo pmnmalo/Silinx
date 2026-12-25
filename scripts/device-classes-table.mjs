@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BUILDS, DEVICE_CLASSES, MCU_KINDS, PROGRAMMERS, USB_WAYS } from '../core/device-classes.js';
+import { BUILDS, DEVICE_CLASSES, MCU_KINDS, PROGRAMMERS, USB_WAYS, programmedSaid } from '../core/device-classes.js';
 import { BOARDS, FAMILIES, partsOfFamily, resolveBoard } from '../core/devices.js';
 import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 import { MCU_BOARDS, boardKind } from '../core/bench-doc.js';
@@ -50,7 +50,7 @@ export function classesTable() {
         names(mcu ? MCU_BOARDS.filter((b) => boardKind(b) === sub).map((b) => b.name) : familyBoards(sub).map((b) => b.name)),
         names((r.langs ?? c.langs).map((l) => LANG_NAMES[l])),
         mcu ? names(r.builds.map((b) => BUILDS[b].said)) : familyBuilds(sub),
-        mcu ? names(r.programmers.map((p) => PROGRAMMERS[p].said)) : familyProgrammed(sub, c)]);
+        mcu ? names([...new Set(r.programmers.flatMap((p) => MCU_BOARDS.filter((b) => boardKind(b) === sub).map((b) => programmedSaid({ programmer: p, pickit: b.pickit }))))]) : familyProgrammed(sub, c)]);
     }
   }
   const line = (cells) => `| ${cells.join(' | ')} |`;

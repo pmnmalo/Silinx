@@ -11,16 +11,17 @@
 //   const node = pic24Contract({ firmware: { name: 'pic/blink.hex', data: text } });   // a contract node
 //
 // Isomorphic ES module, no DOM: silinx-pic24 has no dependency (node_modules nor an import map needed).
-import { Pic24Node, Explorer1632, EXPLORER_1632, Ports } from '../packages/silinx-pic24/src/index.js';
+import { Pic24Node, Explorer1632, Ports } from '../packages/silinx-pic24/src/index.js';
 import { adcPins, analogPin, runWithVolts } from './bench-analog.js';
 import { ContractNode, countPulls } from './bench-contract.js';
 import { mcuBoard } from './bench-doc.js';
+import { explorerOfBoard } from './explorer-boards.js';
 import { ProgramDebug, memoryRows } from './bench-debug.js';
 import { RAM_START, RAM_END } from '../packages/silinx-pic24/src/device.js';
 
 const BOARD = 'explorer-1632';
 // the pins the board pulls up: its buttons' (20 kΩ, S3-S6) and its EEPROM's CS (5.1 kΩ), its schematic's
-const BOARD_PULLED = new Set([...Object.values(EXPLORER_1632.buttons), EXPLORER_1632.eeprom.cs]);
+const boardPulled = ({ parts }) => new Set([...Object.values(parts.buttons), parts.eeprom.cs]);
 
 /** What silinx-pic24 models and what it does not (the node contract's fidelity notes, #5499). */
 export const PIC24_FIDELITY = [
@@ -32,23 +33,28 @@ export const PIC24_FIDELITY = [
 ];
 
 /** The PIC24 on its board as an engine with the contract's run of its own (wrapped by pic24Contract). firmware:
- *  { name, data } (a .hex's text). A firmware not read: the node finished at once, its message logged. */
+ *  { name, data } (a .hex's text). A firmware not read: the node finished at once, its message logged. Another chip on the
+ *  same board is this engine with its own node, board and data memory (chip, #5506: core/bench-sim-dspic33.js). */
 export class Pic24Board {
+  /** Its architecture and its name, its node and its board (silinx-pic24's), its RAM's first and last bytes. */
+  get chip() { return { arch: 'pic24', name: 'PIC24', Node: Pic24Node, Board: Explorer1632, ram: [RAM_START, RAM_END] }; }
+
   constructor({ board = BOARD, firmware } = {}) {
-    const b = mcuBoard(board);
-    if (b?.arch !== 'pic24') throw new Error(`no PIC24 board '${board}'`);
+    const b = mcuBoard(board), { arch, name, Node, Board } = this.chip;
+    if (b?.arch !== arch) throw new Error(`no ${name} board '${board}'`);
     this.board = b;
+    this.pulledUp = boardPulled(explorerOfBoard(b.id));
     this.finished = null;
     this.log = [];
     this.logN = 0;
     let node;
     try {
       if (!/\.hex$/i.test(String(firmware?.name ?? ''))) throw new Error(`${firmware?.name ?? 'no firmware'} is not a .hex`);
-      node = new Pic24Node({ hex: String(firmware.data ?? ''), primaryHz: 8e6 });
+      node = new Node({ hex: String(firmware.data ?? ''), primaryHz: 8e6 });
     } catch (e) {
       this.finished = 'error';
       this.log.push({ kind: 'error', time: 0, text: `its firmware ${firmware?.name ?? ''}: ${e.message}` });
-      node = new Pic24Node({ program: [], primaryHz: 8e6 });
+      node = new Node({ program: [], primaryHz: 8e6 });
     }
     this.pic = node;
     this.pulls = countPulls(this.pic.device.ports, 'update', p => b.pins.filter(x => x[1] === p), pin => this.pulled(pin));
@@ -62,7 +68,7 @@ export class Pic24Board {
     this.hit = null;
     const plain = this.pic.runTo.bind(this.pic);
     this.pic.runTo = t => (this.onVar || this.onReg || this.dbg.active || this.dbg.halted ? this.runProgram(t) : plain(t));
-    this.explorer = new Explorer1632(node.device);
+    this.explorer = new Board(node.device);
     // (its ADC's pins' voltages too, AN0..AN15 on RB0..RB15, #9268: a circuit's, core/bench-analog.js; null: its pin's level's)
     this.inputs = [...b.pins, ...adcPins({ kind: 'mcu', board: b.id }).map(analogPin)];
     this.outputs = [...b.pins];
@@ -84,7 +90,7 @@ export class Pic24Board {
   pulled(pin) {
     const ports = this.pic.device.ports, p = Ports.parse(pin);
     if (!p || ports.driven(pin) != null) return false;
-    return BOARD_PULLED.has(pin) || !!(((ports.reg(p.port, 'IOCPU') | ports.reg(p.port, 'IOCPD')) >> p.bit) & 1);
+    return this.pulledUp.has(pin) || !!(((ports.reg(p.port, 'IOCPU') | ports.reg(p.port, 'IOCPD')) >> p.bit) & 1);
   }
 
   /** The same as long as no pin of its began or ceased to be only pulled (core/bench-sim.js, #10395). */
@@ -114,8 +120,8 @@ export class Pic24Board {
   runProgram(t) {
     const mcu = this.pic.mcu, cpu = mcu.cpu, m = cpu.mem, dbg = this.dbg;
     if (dbg.halted) return;
-    // (the return address on top of the stack, which grows up: its low word, then its high one's 7 bits)
-    const retAt = () => m[(m[15] - 4) >> 1] | ((m[(m[15] - 2) >> 1] & 0x7f) << 16);
+    // (the return address on top of the stack, which grows up: its low word, whose bit 0 is a dsPIC33's SFA, then its high one's 7 bits)
+    const retAt = () => (m[(m[15] - 4) >> 1] & 0xfffe) | ((m[(m[15] - 2) >> 1] & 0x7f) << 16);
     while (mcu.time < t) {
       const where = dbg.active ? dbg.check(cpu.pc) : null;
       if (where) { this.halt(where); return; }
@@ -151,8 +157,8 @@ export class Pic24Board {
   /** Where it stopped, for the debugger's panels (#6609): its call stack and its data memory's rows (its labels', its
    *  stack's top). */
   debugState() {
-    const m = this.pic.cpu.mem;
-    return { stack: this.dbg.stack(this.pic.cpu.pc), memory: memoryRows(a => (m[a >> 1] >> ((a & 1) * 8)) & 0xff, { labels: this.data, sp: m[15], down: false, start: RAM_START, end: RAM_END }) };
+    const m = this.pic.cpu.mem, [start, end] = this.chip.ram;
+    return { stack: this.dbg.stack(this.pic.cpu.pc), memory: memoryRows(a => (m[a >> 1] >> ((a & 1) * 8)) & 0xff, { labels: this.data, sp: m[15], down: false, start, end }) };
   }
 
   /** Its registers in a Simulate run's waves (#6651): [name, width] each, W0..W15, SR (its PC left out: it changes at

@@ -111,7 +111,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^its stimulus file: ([\s\S]*)$/, (m, e) => `o seu ficheiro de estímulos: ${t(e)}`],
   // its run's warnings and refusals (core/bench-build.js, bench-alone.js, bench-check.js, bench-circuit.js: the tail of
   // "Emulate Bench: …", "Simulate Bench: …", Check Bench's lines, #6428)
-  [/^([A-Za-z]\w*): no (firmware|program): a \.(hex|py)(?: or an \.elf)? of the project(?: \((.+)\))?( or an \.elf)?$/, (m, id, w, ext, x, own) => `${id}: sem ${w === 'firmware' ? 'firmware' : 'programa'}: um .${ext}${m.includes(' or an .elf of') ? ' ou um .elf' : ''} do projeto${x ? ` (${x.replace("XC16's", 'do XC16').replace("XC8's", 'do XC8').replace("its Build's", 'o do seu Construir').replace(' or ', ' ou ')})` : ''}${own ? ' ou um .elf' : ''}`],
+  [/^([A-Za-z]\w*): no (firmware|program): a \.(hex|py)(?: or an \.elf)? of the project(?: \((.+)\))?( or an \.elf)?$/, (m, id, w, ext, x, own) => `${id}: sem ${w === 'firmware' ? 'firmware' : 'programa'}: um .${ext}${m.includes(' or an .elf of') ? ' ou um .elf' : ''} do projeto${x ? ` (${x.replace('made outside Silinx', 'feito fora do Silinx').replace("XC16's", 'do XC16').replace("XC8's", 'do XC8').replace("its Build's", 'o do seu Construir').replace(' or ', ' ou ')})` : ''}${own ? ' ou um .elf' : ''}`],
   // (an Arduino's USART's and its sleep's, #10192: core/bench-sim-avr*.js; a UART cable's: core/bench-decode.js)
   [/^([A-Za-z]\w*): (\w+) \(RX\): a framing error \(no stop bit\) at (\d+) baud$/, '$1: $2 (RX): um erro de trama (sem bit de paragem) a $3 baud'],
   [/^([A-Za-z]\w*): (\w+) \(RX\): a byte lost \(the one before it not read\)$/, '$1: $2 (RX): um byte perdido (o anterior não foi lido)'],
@@ -209,6 +209,9 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   // (an MSP430's, #10565)
   [/^([A-Za-z]\w*): (.+) is its (.+) already, and one module is one of them at a time: remove its (.+) first$/, (m, id, x, is, first) => `${id}: ${x} já é ${{ UART: 'a UART', 'SPI bus': 'o barramento SPI', 'I²C bus': 'o barramento I²C' }[is] ?? is} dela, e um módulo é um só de cada vez: retire primeiro ${first === 'cable' ? 'o seu cabo' : 'a sua interface'}`],
   [/^([A-Za-z]\w*): an interface named '(.+)' is there already$/, "$1: já há uma interface chamada '$2'"],
+  // (an Explorer 16/32's bus its module cannot serve, #5506)
+  [/^([A-Za-z]\w*): the (.+) has no (SPI|I²C) bus (\w+): its MISO is on VBUS, no port of the (\w+)$/, '$1: a $2 não tem barramento $3 $4: o seu MISO está em VBUS, que não é um porto do $5'],
+  [/^([A-Za-z]\w*): the (.+) has no (SPI|I²C) bus (\w+): its sockets' SCL and SDA are on (\w+) and (\w+), inputs only on the (\w+)$/, '$1: a $2 não tem barramento $3 $4: SCL e SDA dos seus sockets estão em $5 e $6, só entradas no $7'],
   [/^([A-Za-z]\w*): a microcontroller's (UARTs are|SPI bus is|I²C bus is) its board's \((.+)\)$/,
     (m, id, w, l) => `${id}: ${{ 'UARTs are': 'as UARTs de um microcontrolador são', 'SPI bus is': 'o barramento SPI de um microcontrolador é', 'I²C bus is': 'o barramento I²C de um microcontrolador é' }[w]} os da sua placa (${l === 'none' ? 'nenhum' : l})`],
   [/^([A-Za-z]\w*): a serial terminal has one UART, its own$/, '$1: um terminal série tem uma UART, a sua'],

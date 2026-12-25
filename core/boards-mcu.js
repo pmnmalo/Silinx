@@ -55,6 +55,8 @@ const G2ET_J2 = ['P2_6', 'P2_7', 'P1_7', 'P1_6', 'P2_5', 'P2_4', 'P2_3'];
 const FR2433_J1 = ['P1_0', 'P1_5', 'P1_4', 'P1_6', 'P1_7', 'P2_4', 'P2_7', 'P1_3', 'P1_2'];
 const FR2433_J2 = ['P1_1', 'P2_2', 'P3_2', 'P2_6', 'P2_5', 'P3_1', 'P2_1', 'P2_0'];
 const pic24Pins = () => Object.entries(PIC24_PINS).flatMap(([p, bits]) => bits.map(b => `R${p}${b}`));
+// (the dsPIC33EP512MU810's, its 100-pin package's: the PIC24's but RF7, no port of it, its VUSB, #5506)
+const dspic33Pins = () => pic24Pins().filter(p => p !== 'RF7');
 // (a PIC16F877A's port pins: RA0..RA5, RB0..RB7, RC0..RC7, RD0..RD7, RE0..RE2)
 const pic16Pins = () => [['A', 6], ['B', 8], ['C', 8], ['D', 8], ['E', 3]].flatMap(([p, n]) => Array.from({ length: n }, (_, k) => `R${p}${k}`));
 // an 8-pin PIC12 on the PICDEM 4 (#10068), in the upper pins of its other socket, U5: silinx-pic24's PICDEM_4.u5; no USART, GP3 an input only
@@ -63,7 +65,7 @@ const PIC12_U5 = { lines: { RA0: 'GP0', RA1: 'GP1', RA2: 'GP2', RA5: 'GP3', RA6:
 const PIC14_U5 = { lines: { RA0: 'RA0', RA1: 'RA1', RA2: 'RA2', RA5: 'RA3', RA6: 'RA4', RA7: 'RA5', RB0: 'RC0', RB1: 'RC1', RB2: 'RC2', RB3: 'RC3', RB4: 'RC4', RB5: 'RC5' },
   pins: ['RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'RA5', 'RC0', 'RC1', 'RC2', 'RC3', 'RC4', 'RC5'], inputOnly: ['RA3'], uarts: {} };
 
-/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32, nrf52 (the micro:bit) and nrf52840, MicroPython in WebAssembly; stm32 and ra4m1, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
+/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, dspic33 and pic16, silinx-pic24's; rp2040, rp2040js's; esp32, nrf52 (the micro:bit) and nrf52840, MicroPython in WebAssembly; stm32 and ra4m1, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
  *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
  *  takes (`langs`, its kind's, the first its default), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
  *  ({ name: { scl, sda } }). The Explorer 16/32's UART is its USB-UART's pins (the MCP2221A's: the device's TX RF5, its
@@ -85,6 +87,12 @@ const BOARD_ROWS = [
     uarts: { Serial1: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'SCK', mosi: 'MOSI', miso: 'MISO', ss: 'D10' } }, i2cs: { Wire: { scl: 'D3', sda: 'D2' } } },
   { id: 'explorer-1632', name: 'Explorer 16/32', arch: 'pic24', mcu: 'PIC24FJ1024GB610', clockHz: 8e6, vio: 3.3, pins: pic24Pins(), firmwares: ['hex'], uarts: { UART: { tx: 'RF5', rx: 'RF4' } },
     spiMapped: true, spis: { mikroBUS_A: { sck: 'RG6', mosi: 'RG8', miso: 'RG7', ss: 'RG9' }, mikroBUS_B: { sck: 'RB0', mosi: 'RF8', miso: 'RD2', ss: 'RB2' } }, i2cs: { I2C1: { scl: 'RA14', sda: 'RA15' } } },
+  // (the same board with the dsPIC33EP512MU810's module, MA330025-1, #5506: core/explorer-boards.js. RG2 and RG3, its USB's pins, are
+  // inputs only, and both sockets' I²C is there; socket B's MISO is on its VBUS, no port: neither bus, `noBus` says why)
+  { id: 'explorer-1632-dspic33', name: 'Explorer 16/32 (dsPIC33EP512MU810)', arch: 'dspic33', mcu: 'dsPIC33EP512MU810', clockHz: 8e6, vio: 3.3, pins: dspic33Pins(), inputOnly: ['RG2', 'RG3'], firmwares: ['hex'],
+    programmer: 'ipe', pickit: 'the board\'s own debugger (PKOB4)', uarts: { UART: { tx: 'RF5', rx: 'RF4' } },
+    spis: { mikroBUS_A: { sck: 'RG6', mosi: 'RG8', miso: 'RG7', ss: 'RG9' } }, i2cs: {},
+    noBus: { mikroBUS_B: 'its MISO is on VBUS, no port of the dsPIC33EP512MU810', I2C1: 'its sockets\' SCL and SDA are on RG2 and RG3, inputs only on the dsPIC33EP512MU810' } },
   // (Microchip's PICDEM 2 Plus of 2002, #5506: its PIC16F877A at the 4 MHz of its canned oscillator, 5 V; its UART the
   // USART's pins, its RS-232 connector's; its I²C bus the MSSP's, its EEPROM's and its thermal sensor's too;
   // no SPI bus: the MSSP's is not simulated)
@@ -241,6 +249,10 @@ const BOARD_ROWS = [
 export const MCU_BOARDS = BOARD_ROWS.map(b => ({ ...b, langs: archLangs(mcuKind(b.arch, b.chip)) }));
 /** A microcontroller's board by its id, or null. */
 export const mcuBoard = id => MCU_BOARDS.find(b => b.id === id) || null;
+/** A board's name with its chip, said once where the name has it (an Explorer 16/32 (dsPIC33EP512MU810)). */
+export const boardWithChip = b => (b.name.endsWith(`(${b.mcu})`) ? b.name : `${b.name} (${b.mcu})`);
+/** What programs a board loaded by hand with MPLAB IPE (`programmer` 'ipe', #5506): its own debugger, else a PICkit on it. */
+export const pickitOf = b => b?.pickit ?? 'a PICkit on the board\'s ICD connector';
 /** The kind of a microcontroller's board, whose row its sources, languages and builds are (core/device-classes.js mcuKind: its
  *  architecture, or its chip's when it has a row of its own), or null. What runs it and what draws it go by nodeArch. */
 export const boardKind = b => (b ? mcuKind(b.arch, b.chip) : null);

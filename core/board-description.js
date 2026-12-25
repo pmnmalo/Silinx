@@ -18,6 +18,9 @@ import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 const TOLERANCE = {
   PIC24FJ1024GB610: { source: 'DS30010074H, table 11-2 (RC12 in neither row)', when: 'as a digital input',
     yes: 'RA0-5 RA14-15 RC1-3 RD0-5 RD8-15 RE0-3 RE5-8 RF0-8 RF12-13 RG0-1 RG12-15', no: 'RA6-7 RA9-10 RB0-15 RC4 RC13-15 RD6-7 RE4 RE9 RG2-3 RG6-9' },
+  // (its shaded pins; up to 5.5 V while VDD is 3 V or more, the condition said)
+  dsPIC33EP512MU810: { source: 'DS70616G, the 100-pin TQFP\'s pin diagram and section 32\'s absolute maximum ratings', when: 'while its board is powered',
+    yes: 'RA0-5 RA14-15 RD0-5 RD8-15 RF0-5 RF8 RF12-13 RG0-1 RG12-15', no: 'RA6-7 RA9-10 RB0-15 RC1-4 RC12-15 RD6-7 RE0-9 RG2-3 RG6-9' },
   RP2350: { source: 'RP2350 datasheet, tables 1673, 1674 and 1680 (its ADC\'s pins do not)', when: 'while its board is powered', yes: 'GP0-25', no: 'GP26-28' },
   STM32F103C8: { source: 'DS5319 Rev 20, tables 5 (FT), 6 and 36', when: 'while its board is powered, with its internal pull-up and pull-down off',
     yes: 'PA8-15 PB2-4 PB6-15', no: 'PA0-7 PB0-1 PB5 PC13-15' },

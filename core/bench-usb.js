@@ -31,6 +31,7 @@ export const MCU_USB = {
   'arduino-leonardo': [{ vendor: '2341', product: '0036' }, { vendor: '2341', product: '8036' }, { vendor: '2a03', product: '0036' }, { vendor: '2a03', product: '8036' }],
   // (#8492: its PKOB4, any Microchip product but the MCP2221A's 00dd, the board's USB-UART, which is not its debugger)
   'explorer-1632': [{ vendor: '04d8', product: null, not: ['00dd'] }],
+  'explorer-1632-dspic33': [{ vendor: '04d8', product: null, not: ['00dd'] }],
   // (#6647: the Nucleo's ST-Link/V2-1, with or without its mass storage; the Blue Pill's ST-Link V2 dongle, its programmer)
   'nucleo-f401re': [{ vendor: '0483', product: '374b' }, { vendor: '0483', product: '3752' }],
   'nucleo-f446re': [{ vendor: '0483', product: '374b' }, { vendor: '0483', product: '3752' }],   // (#10122: its ST-Link the F401RE's)
@@ -70,7 +71,7 @@ const bootsel = (node, devices) => {
 
 // (#9395: the boards whose serial port is not on the USB device they are programmed through: the Explorer 16/32's USB-UART,
 // its MCP2221A, beside its PKOB4; the Blue Pill's and the Black Pill's ST-Link V2 dongle has none, their UART through an adapter of any kind)
-const MCU_SERIAL_USB = { 'explorer-1632': [{ vendor: '04d8', product: '00dd' }], bluepill: [], blackpill: [], 'uno-r4-minima': [] };
+const MCU_SERIAL_USB = { 'explorer-1632': [{ vendor: '04d8', product: '00dd' }], 'explorer-1632-dspic33': [{ vendor: '04d8', product: '00dd' }], bluepill: [], blackpill: [], 'uno-r4-minima': [] };
 /** The USB ids of the node's serial port when it is a USB device of its own, not the one its board is programmed through
  *  ([{ vendor, product }]; [] when it is an adapter, any), or null: its board's own USB device has it. */
 export const nodeSerialIds = node => (Object.hasOwn(MCU_SERIAL_USB, node?.board ?? '') ? MCU_SERIAL_USB[node.board] : null);

@@ -13,6 +13,7 @@ import { api } from './api.js';
 import { nodeNamed, shownSystem, systemTaskTree } from './design-bench.js';
 import { nodeConstraintsProcs } from './bench-constraints-ui.js';
 import { mcuBoard, nodeArch } from '/core/bench-doc.js';
+import { pickitOf } from '/core/boards-mcu.js';
 import { runsPython } from '/core/device-classes.js';
 import { PLAN_KINDS, planLine, programRefusal } from '/core/bench-plan.js';
 import { psAlone } from '/core/project-devices.js';
@@ -81,7 +82,7 @@ export function unprogrammed(n, e) {
   const by = n.kind === 'mcu' ? programmerOf(n, e) : 'jtag';
   // (a micro:bit's, #6646, and a MicroPython node's, #8945: its plan's refusal, its .hex not built yet, no program; a PIC16's,
   // programmed outside Silinx, #5506)
-  if (by === 'ipe' && !e) return `${n.id}: Silinx does not program its board: use MPLAB IPE, a PICkit on the board's ICD connector`;   // (its plan not read yet)
+  if (by === 'ipe' && !e) return `${n.id}: Silinx does not program its board: use MPLAB IPE, ${pickitOf(mcuBoard(n.board))}`;   // (its plan not read yet)
   if (['microbit', 'repl', 'ipe'].includes(by)) return e && programRefusal(e) ? `${n.id}: ${programRefusal(e)}` : null;
   return null;
 }

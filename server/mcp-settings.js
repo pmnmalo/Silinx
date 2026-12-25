@@ -15,6 +15,7 @@ import { intelOrderingCode } from '../core/devices-intel.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from './mcp-util.js';
 import { DESIGN_ONLY_MESSAGES, systemOnBench, oneFpga, noDevice } from '../core/project-devices.js';
 import { benchFileOf, readBenchModel, mcuBoard, mcuType } from '../core/bench-doc.js';
+import { boardWithChip } from '../core/boards-mcu.js';
 import { processorBoardOf } from '../core/processor-board.js';
 import { DEVICE_CLASSES, classOf } from '../core/device-classes.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/bench-alone.js';
@@ -169,7 +170,7 @@ export const SETTINGS_TOOLS = [
       // (the processor boards, #5756: a single device project's alone, new_project's board; listed last, no family)
       const { PROCESSOR_BOARDS } = await import('../core/processor-board.js');
       const processorBoards = family ? [] : PROCESSOR_BOARDS.map(b => ({ id: b.id, name: b.name, class: classOf(b.arch), mcu: b.mcu, ...(b.mcus ? { mcus: Object.keys(b.mcus) } : {}), type: mcuType(b) }));   // (its Board Type, New Project's)
-      if (processorBoards.length) text.push('Processor boards (each alone on a bench: new_project board):', ...processorBoards.map(b => `  ${b.id}: ${b.name} (${b.mcus ? b.mcus.join(', ') : b.mcu})`));
+      if (processorBoards.length) text.push('Processor boards (each alone on a bench: new_project board):', ...processorBoards.map(b => `  ${b.id}: ${b.mcus ? `${b.name} (${b.mcus.join(', ')})` : boardWithChip(b)}`));
       return { text: text.join('\n'), data: { ...(family ? {} : { boards, processorBoards }), families } };
     },
   },
