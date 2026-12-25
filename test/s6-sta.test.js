@@ -49,6 +49,14 @@ test('sta6: the flip-flops: data by the input mux, the second flip-flop, CE and 
   assert.deepEqual(sliceArcs6(slice({ A6LUT: '#LUT:O6=A1', CEUSED: '0' }), T).setup, []);
 });
 
+test('#10647 a wide multiplexer\'s arcs: an F7 from its own two LUTs and its select, the F8 from the four and the three selects, out of the slice and into a flip-flop', () => {
+  const luts = Object.fromEntries([...'ABCD'].map((L, i) => [`${L}6LUT`, `#LUT:O6=A${i + 1}`]));
+  const a = sliceArcs6(slice({ ...luts, AOUTMUX: 'F7', BOUTMUX: 'F8', COUTMUX: 'F7' }), T), to = pin => pins(a.comb.filter(x => x[1] === pin)).map(x => x.split('>')[0]);
+  assert.deepEqual([to('AMUX'), to('CMUX'), to('BMUX')], [['A1', 'AX', 'B2'], ['C3', 'CX', 'D4'], ['A1', 'AX', 'B2', 'BX', 'C3', 'CX', 'D4']]);
+  const ff = L => sliceArcs6(slice({ ...luts, [`${L}FF`]: '#FF', [`${L}FFMUX`]: L === 'B' ? 'F8' : 'F7' }), T).setup.map(x => x[0]).sort();
+  assert.deepEqual([ff('A'), ff('C'), ff('B')], [to('AMUX'), to('CMUX'), to('BMUX')]);
+});
+
 test('sta6: a block RAM\'s and a DSP48A1\'s arcs on the pins in use; the site class', () => {
   const ram = hardArcs6({ type: 'RAMB8BWER', cfg: [] }, ['ADDRAWRADDR4', 'DIADI0', 'CLKAWRCLK'], ['DOBDO3'], { ...T, types: { Trcko_DOB: 1.85 } });
   assert.deepEqual(ram.clkToOut, [['DOBDO3', 1.85]]);
