@@ -2,15 +2,16 @@
 // twice its byte address over two: each instruction word takes four bytes, its low, middle and high bytes and a
 // phantom 0, so the HEX's byte address is the program address * 2.
 
-import { FLASH_WORDS, FLASH_END, ERASED } from './device.js';
+import { FLASH_END, ERASED } from './device.js';
 import { hexBytes } from './ihex.js';
 
 /** The HEX's program words: { program (the flash's words, erased where it has none), config (the words at or above
- *  0x800000 by address), words (how many it set), warnings }. Throws on a malformed record. */
-export function parseHex(text) {
+ *  0x800000 by address), words (how many it set), warnings }. Throws on a malformed record. flashEnd: the flash's last word's
+ *  address (the PIC24FJ1024GB610's; a dsPIC33's its own, #5506). */
+export function parseHex(text, flashEnd = FLASH_END) {
   const bytes = hexBytes(text);
   // the bytes by word: four HEX bytes a program word (the fourth, the phantom byte, ignored)
-  const program = new Uint32Array(FLASH_WORDS).fill(ERASED), config = new Map(), warnings = [];
+  const program = new Uint32Array((flashEnd >> 1) + 1).fill(ERASED), config = new Map(), warnings = [];
   const seen = new Map();
   for (const [a, b] of bytes) {
     const word = Math.floor(a / 4), k = a % 4;
@@ -20,11 +21,11 @@ export function parseHex(text) {
   let outside = 0;
   for (const [word, v] of seen) {
     const addr = word * 2;
-    if (addr <= FLASH_END) program[word] = v >>> 0;
+    if (addr <= flashEnd) program[word] = v >>> 0;
     else if (addr >= 0x800000) config.set(addr, v >>> 0);
     else outside++;
   }
-  if (outside) warnings.push(`${outside} program word(s) beyond the flash's end (0x${FLASH_END.toString(16).toUpperCase()}) ignored`);
+  if (outside) warnings.push(`${outside} program word(s) beyond the flash's end (0x${flashEnd.toString(16).toUpperCase()}) ignored`);
   return { program, config, words: seen.size, warnings };
 }
 

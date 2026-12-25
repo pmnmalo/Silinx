@@ -1,12 +1,14 @@
 // silinx-pic24/dspic - the dsPIC33EP512MU810 assembled (#5506): the dsPIC33's core with its memory map (mu810-map.js) and the PIC24's
 // peripherals (gpio.js, pps.js, timers.js, uart.js, extint.js, wdt.js) on this chip's registers and pins, the 100-pin TQFP's. The tables
-// are DS70616G's: 4-36 to 4-41 and 4-46 to 4-66, 11-2 and 11-3. A peripheral not emulated is memory, said when the program turns it on.
+// are DS70616G's: 4-25, 4-36 to 4-41 and 4-46 to 4-66, 11-2 and 11-3. A peripheral not emulated is memory, said when the program turns it on.
 
 import { DspCPU } from './cpu.js';
 import { MU810 } from './mu810-map.js';
 import { readMu810Config, SOSC_HZ } from './config.js';
 import { DspOscillator } from './osc.js';
+import { createAdcs } from './adc.js';
 import { NOT_EMULATED } from './mu810-rest.js';
+import { parseHex } from '../hex.js';
 import { Pic24Mcu } from '../mcu.js';
 import { Watchdog } from '../wdt.js';
 import { Ports } from '../gpio.js';
@@ -81,7 +83,10 @@ const UARTS = {
   sta: 0xece2, rxen: 0, admd: false,
 };
 
-/** The device: { mcu, cpu, osc, wdt, ports, timers, uarts (UART1-4), pps }. opts: createGb610's (program, config: the words from
+/** An Intel HEX's words for createMu810: hex.js's parseHex to this flash's end. */
+export const parseMu810Hex = (text) => parseHex(text, MU810.flashEnd);
+
+/** The device: { mcu, cpu, osc, wdt, ports, timers, uarts (UART1-4), pps, adcs (ADC1, 2), analog (their inputs: set('AN5', volts)) }. opts: createGb610's (program, config: the words from
  *  0xF80004, an absent one erased; primaryHz, log, fcy). */
 export function createMu810({ config = new Map(), fcy, ...opts } = {}) {
   const erased = [];
@@ -95,6 +100,8 @@ export function createMu810({ config = new Map(), fcy, ...opts } = {}) {
   const uarts = createUarts(mcu, UARTS);
   const pps = new Pps(mcu, ports, osc, PPS);
   new ExternalInterrupts(mcu, ports, pps);
+  const { adcs, analog, trigger } = createAdcs(mcu, ports);
+  mcu.timerPeriod = trigger;
   for (const u of uarts) {
     // (a bit scheduled ahead dropped when its frame was, as gb610.js's)
     u.onTxBits((b, t) => { const g = u.txGen; if (t <= mcu.time) pps.output(`U${u.n}TX`, b); else mcu.schedule(t, () => { if (u.txGen === g) pps.output(`U${u.n}TX`, b); }); });
@@ -109,5 +116,5 @@ export function createMu810({ config = new Map(), fcy, ...opts } = {}) {
     } });
   }
   mcu.powerOn();
-  return { mcu, cpu: mcu.cpu, osc, wdt, ports, timers, uarts, pps };
+  return { mcu, cpu: mcu.cpu, osc, wdt, ports, timers, uarts, pps, adcs, analog };
 }

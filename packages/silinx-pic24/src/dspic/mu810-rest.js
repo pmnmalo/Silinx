@@ -14,8 +14,6 @@ export const NOT_EMULATED = [
   { at: 0x0206, mask: 0x8000, reset: 0x1000, name: 'I2C1CON\'s I2CEN, I2C1' },
   { at: 0x0216, mask: 0x8000, reset: 0x1000, name: 'I2C2CON\'s I2CEN, I2C2' },
   ...[0x0240, 0x0260, 0x02a0, 0x02c0].map((at, i) => ({ at, mask: 0x8000, name: `SPI${i + 1}STAT's SPIEN, SPI${i + 1}` })),
-  { at: 0x0320, mask: 0x8000, name: 'AD1CON1\'s ADON, A/D converter 1' },
-  { at: 0x0360, mask: 0x8000, name: 'AD2CON1\'s ADON, A/D converter 2' },
   { at: 0x0280, mask: 0x8000, name: 'DCICON1\'s DCIEN, the data converter interface' },
   { at: 0x0490, mask: 0x0001, name: 'U1PWRC\'s USBPWR, the USB' },
   { at: 0x0400, mask: 0x0700, off: 0x0400, reset: 0x0480, name: 'C1CTRL1\'s REQOP, CAN 1' },
