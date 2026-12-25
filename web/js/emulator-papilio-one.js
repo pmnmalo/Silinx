@@ -2,25 +2,22 @@
 // in its datasheet: each part where it is, in proportion (the board 800 x 782), with its silkscreen names. The board has
 // no LEDs, switches or buttons of its own: its wings' pins carry the design's ports, named beside them.
 import { svgText as text, ic } from './emulator-pcb.js';
-import { BOARD_ART, PAPILIO_WINGS } from '/core/circuit-boards.js';
+import { BOARD_ART, PAPILIO_WINGS, wingPlace } from '/core/circuit-boards.js';
 
 // (its size and its wings' pins where the circuit's Papilio One has them, #6610: core/circuit-boards.js)
 const A = BOARD_ART['papilio-one'], { w: W, h: H } = A;
-// the wing headers' rows, top to bottom: GND, 2V5, 3V3, 5V, then pins 0..7, 5V, 3V3, 2V5, GND, then pins 8..15
-const ROW_Y = (r) => A.pin1[1] + r * A.pitch, ROW = (n) => ROW_Y(n + (n < 8 ? 4 : 8));
-const POWER_ROWS = [0, 1, 2, 3, 12, 13, 14, 15];
-// a wing header: two columns of 24 holes, the signals on its outer one (x), its 16 pins numbered beside it
-const wing = (x, inner) => Array.from({ length: 48 }, (_, i) => {
-  const cx = x + (i % 2) * inner, cy = ROW_Y(Math.floor(i / 2));
-  return `<rect x="${cx - 9}" y="${cy - 9}" width="18" height="18" rx="2" fill="#e8d0a0"/><circle cx="${cx}" cy="${cy}" r="5" fill="#2a1a10"/>`;
-}).join('');
+// a wing's pin `r` (0..15, or a supply by its pin `k`) on the board, where the circuit's Papilio One has it (#10720)
+const { wing_a: WA, wing_b: WB, wing_c: WC } = PAPILIO_WINGS, POWER_PINS = [0, 1, 2, 3, 8, 9, 10, 11];
+const at = (w, r, k) => { const [dx, dy] = wingPlace(w, r, k); return [A.pin1[0] + dx * A.pitch, A.pin1[1] + dy * A.pitch]; };
+// a wing header: its column of 16 signals, its supplies beside it
+const wing = (w) => [...Array(16).keys()].map((k) => at(w, k)).concat(POWER_PINS.map((k) => at(w, '', k))).map(([cx, cy]) =>
+  `<rect x="${cx - 9}" y="${cy - 9}" width="18" height="18" rx="2" fill="#e8d0a0"/><circle cx="${cx}" cy="${cy}" r="5" fill="#2a1a10"/>`).join('');
 const holes = [[8, 390], [8, 560], [792, 300], [792, 510]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#f2f2f2"/>`).join('');
 
 // where the parts are (their centres)
 const POWER = [196, 74];
-// the signal columns: C (Wing2, left edge), B and A (Wing1, right edge), where the circuit's Papilio One has its wings'
-// pins (#6610: core/circuit-boards.js PAPILIO_WINGS, on the grid from A's top hole)
-const WING_X = { c: A.pin1[0] + PAPILIO_WINGS.wing_c.dx * A.pitch, b: A.pin1[0] + PAPILIO_WINGS.wing_b.dx * A.pitch, a: A.pin1[0] + PAPILIO_WINGS.wing_a.dx * A.pitch };
+// the signal columns: C (Wing2, left edge), B and A (Wing1, right edge)
+const [X_C, X_B, X_A] = [WC, WB, WA].map((w) => at(w, 0)[0]);
 
 /** Its drawing (the circuit editor's Papilio One too, #6610: web/js/circuit-draw-board.js). */
 export function papilioOneArt(board) {
@@ -43,26 +40,23 @@ export function papilioOneArt(board) {
     ${text(330, 396, 'S3E', { size: 12, anchor: 'start' })}
     ${ic(226, 690, 60, 64, [], 7)}${text(256, 680, 'U7', { size: 9 })}
     ${text(400, 660, 'Papilio One', { size: 18 })}${text(400, 680, 'BPC3003', { size: 10, weight: 'normal' })}
-    ${wing(WING_X.c, 24)}${wing(WING_X.b - 24, 24)}${wing(WING_X.a - 24, 24)}
-    ${text(52, 268, 'C', { size: 14 })}${text(WING_X.b - 12, 268, 'B', { size: 14 })}${text(WING_X.a - 12, 268, 'A', { size: 14 })}
-    ${text(52, 762, 'WING2', { size: 11 })}${text(WING_X.b + 12, 762, 'WING1', { size: 11 })}
-    ${POWER_ROWS.map((r, i) => text(98, ROW_Y(r) + 4, ['GND', '2V5', '3V3', '5V', '5V', '3V3', '2V5', 'GND'][i], { size: 8, anchor: 'start', weight: 'normal' })).join('')}`;
+    ${wing(WC)}${wing(WB)}${wing(WA)}
+    ${text(X_C, 268, 'C', { size: 14 })}${text(X_B, 268, 'B', { size: 14 })}${text(X_A, 268, 'A', { size: 14 })}
+    ${text(X_C, 762, 'WING2', { size: 11 })}${text((X_A + X_B) / 2, 762, 'WING1', { size: 11 })}
+    ${POWER_PINS.map((k) => text(at(WC, '', k)[0] - 13, at(WC, '', k)[1] + 4, ['GND', '2V5', '3V3', '5V'][k % 4], { size: 8, anchor: 'end', weight: 'normal' })).join('')}`;
 }
 
 /** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): the power switch, the wings' pins
  *  numbered, the design's ports beside them. */
 export function papilioOnePlaces(board) {
-  const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
+  const out = [], put = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright by the jack, its LED the PWR LED
-  at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'pap-power'] });
+  put('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'pap-power'] });
   // the wings' pins 0..15, each numbered, the design's port on it beside it, inside the board (A's left of B's)
-  for (let i = 0; i < 16; i++) {
-    const k = 15 - i, y = ROW(k) - 7;
-    at('silk', 90, y, { text: `${k}` });
-    at('port', 128, y, { res: 'wing_c', k });
-    at('silk', 648, y, { text: `${k}` });
-    at('port', 610, y, { res: 'wing_b', k });
-    at('port', 548, y, { res: 'wing_a', k });
+  for (let k = 15; k >= 0; k--) for (const [res, w, silk, port] of [['wing_c', WC, 108, 146], ['wing_b', WB, 632, 602], ['wing_a', WA, 768, 540]]) {
+    const y = at(w, k)[1] - 7;
+    put('silk', silk, y, { text: `${k}` });
+    put('port', port, y, { res, k });
   }
   return out;
 }

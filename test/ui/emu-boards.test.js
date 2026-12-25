@@ -637,10 +637,11 @@ uiTest('#3745 the Papilio One drawn as the real board: its wings with the design
   const ports = await page.eval(() => [...document.querySelectorAll(window.__art + ' .circ-bd-port')].map((e) => [e.querySelector('title')?.textContent ?? e.textContent, e.classList.contains('nc')]));
   assert.equal(ports.length, 48);
   assert.deepEqual(ports.filter(([, nc]) => !nc).map(([t]) => t).sort(), Array.from({ length: 16 }, (_, k) => `wing_a<${k}>`).sort());
-  assert.equal((await silkOf(page)).length, 32);
+  assert.equal((await silkOf(page)).length, 48);   // (each wing's own: A's pin 0 at the bottom, B's at the top, #10720)
   const xs = await artTexts(page);
   for (const t of ['Papilio One', 'SPARTAN-3E', 'XC3S500E', 'PWR', 'USB', 'X1', 'RX', 'TX', 'TMS', 'REF', 'VCCO', '32MHz', 'OSC', 'U7', 'WING1', 'WING2', 'A', 'B', 'C']) assert.ok(t in xs, t);
   assert.ok(xs.C[0] < 100 && xs.B[0] > 650 && xs.A[0] > xs.B[0] && xs.USB[1] < 80);
+  assert.ok(xs.A[0] - xs.B[0] < 0.05 * g.W && xs.B[0] - xs.C[0] > 0.7 * g.W, 'A beside B, C across the board (#10720)');
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t) || /gadget/i.test(t)), []);
   noWarnings(page);
 });

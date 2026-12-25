@@ -25,6 +25,16 @@ const saved = (type, points, rot = 0) => ({ parts: [{ id: 'F1', type, x: 100, y:
   wires: points.map((p, i) => { const [x, y] = turned(p, rot); return { id: `w${i}`, points: [near([100 + x, 50 + y]), [300 + i, 300]] }; }) });
 const names = (m) => m.wires.map((w) => circuitNets(m).nets.find((n) => n.wires.includes(w.id)).pins.map((p) => p.name).join());
 
+test('#10720 the Papilio One\'s wings as its MegaWings plug into them: 16 signals in a row, the supplies beside them, A up and B down', () => {
+  const wing = (r) => findBoard('papilio-one').resources.find((x) => x.name === r).pins, sup = ['GND', '2V5', '3V3', '5V'];
+  // (rows 1–4 and 9–12 by C and B, 5–8 and 13–16 by A in the opposite order; B0 beside A15, B15 beside A0)
+  const down = Array.from({ length: 16 }, (_, r) => (r % 8 < 4 ? sup[r % 4] : '-')), up = [...down].reverse();
+  const [a, b, c] = ['wing_a', 'wing_b', 'wing_c'].map(wing);
+  assert.deepEqual(seen('fpga-papilio-one', -23, -22, 0, 15), down.map((s, r) => `${s} ${c[r]}`));
+  assert.deepEqual(seen('fpga-papilio-one', -2, 1, 0, 15), down.map((s, r) => `${s} ${b[r]} ${a[15 - r]} ${up[r]}`));
+  assert.deepEqual([[b[0], a[15]], [b[15], a[0]]], [['P85', 'P86'], ['P22', 'P18']]);
+});
+
 test('#10727 the Tang Primer 20K Dock\'s Pmods by its schematic: PMOD3 to PMOD0 from the left, each its 3V3 and GND at its left end; its DIP switch SW5 at the top', () => {
   const pmod = (x) => seen('fpga-tangprimer20k', x, x + 5, 0, 1);
   assert.deepEqual(pmod(0), ['3V3 GND N8 N7 D11 B11', '3V3 GND L9 N9 N6 A11']);
@@ -38,6 +48,8 @@ test('#10727 the Tang Primer 20K Dock\'s Pmods by its schematic: PMOD3 to PMOD0 
 // the places before, by hand: [the board, each pin's name and place]
 const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const BEFORE = {
+  'fpga-papilio-one': [['A', 0], ['B', -3], ['C', -37]].flatMap(([w, x]) => [...range(16, (k) => [`${w}${k}`, x, k < 8 ? 4 + k : 8 + k]),
+    ...['GND', '2V5', '3V3', '5V'].flatMap((s, i) => [[s, x, i], [s, x, 15 - i]])]),
   'fpga-tangprimer20k': [0, 7, 14, 23].flatMap((x, g) => range(12, (i) => [i % 6 < 4 ? `PMOD${g}_${i + 1}` : i % 6 === 4 ? 'GND' : '3V3', x + (i % 6), i < 6 ? 0 : 1])),
 };
 
@@ -59,6 +71,7 @@ test('#10720 #10762 #10727 a circuit saved before: each wire on its pin still, t
 test('#10727 #10720 the boards\' own I/O saved before: the Dock\'s DIP switch\'s wires on the same switches, though each is now where another was; the Papilio One\'s clock and UART; read again, the same', () => {
   // (in grid steps from the drawing's pin 1 then: the Dock's (160, 114), 26 a pitch; the Papilio One's (757.8, 283), 19.4)
   for (const [type, x0, y0, pitch, at] of [['fpga-tangprimer20k', 160, 114, 26, range(4, (k) => [`DIP_N${k}`, boardIoPoints('tangprimer20k')['dip_n 0'][0], boardIoPoints('tangprimer20k')['dip_n 3'][1] + 24 * (k + 1)])],
+    ['fpga-papilio-one', 757.8, 283, 19.4, ['clk', 'uart_rx', 'uart_tx'].map((n) => [n.toUpperCase(), ...boardIoPoints('papilio-one')[`${n} 0`]])],
   ]) {
     for (const rot of [0, 1, 2, 3]) {
       const m = normalizeCircuit(saved(type, at.map(([, x, y]) => near([(x - x0) / pitch, (y - y0) / pitch])), rot));
@@ -71,6 +84,7 @@ test('#10727 #10720 the boards\' own I/O saved before: the Dock\'s DIP switch\'s
 
 test('#10720 #10762 #10727 an LED wired by the corrected places checks with no warning', () => {
   for (const [type, led, gnd] of [
+    ['fpga-papilio-one', 'A0', 'GND'],
     ['fpga-tangprimer20k', 'PMOD0_1', 'GND'],
   ]) {
     const q = (n) => { const p = PARTS[type].pins.find((x) => x.name === n); return [p.dx, p.dy]; };
