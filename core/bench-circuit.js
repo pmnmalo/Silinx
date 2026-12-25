@@ -149,22 +149,33 @@ export function circuitNodePins(sys, n, m, { ports = null, nodePorts = {}, level
 /** (Hz) the SCK a circuit node's SPI part is taken to run at when its node gives none (#5384): 50 MHz / 16, its wires'
  *  latency a sixteenth of its period, 20 ns (an SPI link's, core/bench-links.js lookahead) */
 const CIRCUIT_SPI_HZ = 3125000;
-const isSpiPart = (d) => !!d && (d.spi || d.pins.some((q) => /^(SCK|SCLK)$/.test(q.name)));
+const spiClocks = (d) => (d?.pins ?? []).filter((q) => /^(SCK|SCLK)$/.test(q.name));
+
+// (the parts whose SPI clock something is wired to, #10759: an answer has to be back before its next edge; one with nothing
+// on it, a Leonardo's ICSP header's, or only an instrument that reads it, clocks nothing)
+function spiParts(m) {
+  const all = (m?.parts ?? []).filter((p) => spiClocks(partDefOf(p)).length);
+  if (!all.length) return all;
+  const { nets, pinNet } = circuitNets(m), reads = new Set(m.parts.filter((p) => READERS.has(partDefOf(p)?.kind)).map((p) => p.id));
+  return all.filter((p) => spiClocks(partDefOf(p)).some((q) => nets[pinNet.get(`${p.id}.${q.n}`)]?.pins.some((x) => !(x.part === p.id && x.n === q.n) && !reads.has(x.part))));
+}
 
 /**
  * The latency of a circuit node's wires (#5384): { latency (ps; null: a wire's own, 1 µs), hz (the SCK it is taken from),
- * parts (its SPI parts' ids), set (whether its node's spiHz gave it), said (the console's line) }. A part with an SPI's clock (the Pmod AD1, the DA2,
- * a part with an SCK or SCLK pin) makes its wires answer within a sixteenth of the SCK's period, as an SPI link's do, so
- * that a converter's bit is read on the clock edge that asks for it: the node's spiHz (the bus's SCK, set in its
- * Properties), else CIRCUIT_SPI_HZ. A circuit with no such part keeps a wire's 1 µs (unless its spiHz is set).
+ * parts (its SPI parts' ids, the boards' whose own SCK is wired too), set (whether its node's spiHz gave it), said (the
+ * console's line) }. A part with an SPI's clock wired (the Pmod AD1, the DA2, an SD card, a Leonardo's ICSP header: an SCK or
+ * SCLK pin with something on it, #10759) makes its wires answer within a sixteenth of the SCK's period, as an SPI link's do,
+ * so that a converter's bit is read on the clock edge that asks for it: the node's spiHz (the bus's SCK, set in its
+ * Properties), else CIRCUIT_SPI_HZ. A circuit with no such clock keeps a wire's 1 µs (unless its spiHz is set).
  */
 export function circuitLatency(n, m) {
-  const parts = (m?.parts ?? []).filter((p) => isSpiPart(partDefOf(p))).map((p) => p.id);
+  const spi = spiParts(m), parts = spi.map((p) => p.id), isBoard = (p) => !!partDefOf(p).board;
   const set = Number(n.spiHz) > 0;
   if (!parts.length && !set) return { latency: null, hz: null, parts, set };
   const hz = set ? Number(n.spiHz) : CIRCUIT_SPI_HZ;
   const latency = Math.max(1, Math.round(1e12 / hz / 16));
-  const said = `${n.id}: its wires answer in ${nsText(latency)}, a sixteenth of ${set ? 'its SPI clock' : `an SPI clock of ${hzText(hz)}`}${set ? ` (${hzText(hz)})` : `, for its SPI part${parts.length > 1 ? 's' : ''} ${parts.join(', ')}`}${set ? '' : ': a faster one, its SPI clock in its Properties'}`;
+  const ics = spi.filter((p) => !isBoard(p)).map((p) => p.id), whose = ics.length ? `its SPI part${ics.length > 1 ? 's' : ''} ${ics.join(', ')}` : `the SCK wired on ${spi.filter(isBoard).map(boardNodeId).join(', ')}`;
+  const said = `${n.id}: its wires answer in ${nsText(latency)}, a sixteenth of ${set ? 'its SPI clock' : `an SPI clock of ${hzText(hz)}`}${set ? ` (${hzText(hz)})` : `, for ${whose}`}${set ? '' : ': a faster one, its SPI clock in its Properties'}`;
   return { latency, hz, parts, set, said };
 }
 const nsText = (ps) => (ps >= 1e6 ? `${+(ps / 1e6).toPrecision(3)} µs` : ps >= 1e3 ? `${+(ps / 1e3).toPrecision(3)} ns` : `${ps} ps`);
