@@ -15,10 +15,11 @@ import { analyzeTiming, instArcs } from '../packages/silinx-fpga/src/fpga/timing
 const TRCE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'packages', 'silinx-fpga', 'test', 'fixtures', 'fpga', 'trce');
 
 // trce's delays (ISE 14.7, XC3S250E -4) read from the setup paths of nine routings of blinky and stopwatch
-// (research/s3e-route/ff-hold.mjs's reports): [SLICEL, SLICEM]; null where trce's reports had none
+// (research/s3e-route/ff-hold.mjs's reports), the SLICEL's XB from those of two more designs (#10388): [SLICEL, SLICEM]; null
+// where trce's reports had none
 const TRCE_DELAYS = {
   Topx: [1.060, 1.118], Topgy: [1.231, 1.288], Topy: [1.641, 1.732], Topcyf: [1.162, 1.162], Topcyg: [1.001, 1.131],
-  Tdick: [0.308, 0.360], Tbxy: [null, 1.676], Tcinxb: [null, 0.495], Topxb: [null, 1.344], TopxbDI: [null, 1.135], Tbxxb: [null, 1.288],
+  Tdick: [0.308, 0.360], Tbxy: [null, 1.676], Tcinxb: [0.404, 0.495], Topxb: [1.176, 1.344], TopxbDI: [0.967, 1.135], Tbxxb: [null, 1.288],
 };
 
 const slice = (k, cfg) => ({
@@ -37,13 +38,13 @@ test('#2286 a slice\'s ways through the carry\'s XORs, its carry out and XB: trc
     assert.deepEqual(arc(add, 'F1', 'Y'), [want('Topy')]);
     assert.deepEqual(arc(add, 'F1', 'COUT'), [want('Topcyf')]);
     assert.deepEqual(arc(add, 'G1', 'COUT'), [want('Topcyg')]);
-    // (on the SLICEM only in trce's reports: the SLICEL's taken the same)
-    assert.deepEqual(arc(add, 'CIN', 'XB'), [TRCE_DELAYS.Tcinxb[1]]);
-    assert.deepEqual(arc(add, 'F1', 'XB'), [TRCE_DELAYS.Topxb[1]]);
+    assert.deepEqual(arc(add, 'CIN', 'XB'), [want('Tcinxb')]);
+    assert.deepEqual(arc(add, 'F1', 'XB'), [want('Topxb')]);
     // the carry's data input on a LUT pin (CY0F = F2) and on BX
     const di = instArcs(slice(k, { F: '#LUT:D=A1', FXMUX: 'FXOR', CYINIT: 'CIN', CY0F: 'F2' }));
-    assert.deepEqual(arc(di, 'F2', 'XB'), [TRCE_DELAYS.TopxbDI[1]]);
+    assert.deepEqual(arc(di, 'F2', 'XB'), [want('TopxbDI')]);
     const bx = instArcs(slice(k, { F: '#LUT:D=A1', G: '#LUT:D=A1', GYMUX: 'GXOR', CYINIT: 'CIN', CY0F: 'BX' }));
+    // (on the SLICEM only in trce's reports: the SLICEL's taken the same)
     assert.deepEqual(arc(bx, 'BX', 'XB'), [TRCE_DELAYS.Tbxxb[1]]);
     if (k) assert.deepEqual(arc(bx, 'BX', 'Y'), [want('Tbxy')]);
     // BX straight into the flip-flop
@@ -67,6 +68,28 @@ test('#10132 a slice\'s carry out on YB: trce\'s delays, later than on COUT from
     const a = g(k, { F: '#LUT:D=A1', CY0F: 'BX', CY0G: 'G2' });
     for (const pin of ['F1', 'G1', 'G2', 'BX', 'CIN']) assert.ok(arc(a, pin, 'YB')[0] > arc(a, pin, 'COUT')[0], `${pin}, ${k ? 'SLICEM' : 'SLICEL'}`);
   }
+});
+
+// trce's, on the SLICEL (#10388): CIN -> YB and the LUT pins' ways to YB, read from its setup paths of lock-fpga on LVCMOS33 and of a
+// design of carry chains left by XB and YB
+test('#10388 a SLICEL\'s carry out on YB: trce\'s delays, from CIN 0.077 ns later than the SLICEM\'s', () => {
+  const near = (a, b, what) => assert.ok(a.length === 1 && Math.abs(a[0] - b) < 1e-9, `${what}: ${a} against ${b}`);
+  const of = k => instArcs(slice(k, { F: '#LUT:D=A1', G: '#LUT:D=A1', CYINIT: 'CIN', CY0F: '#OFF', CY0G: '#OFF' }));
+  near(arc(of(0), 'CIN', 'YB'), 0.542, 'CIN -> YB, SLICEL');
+  near(arc(of(1), 'CIN', 'YB'), 0.465, 'CIN -> YB, SLICEM');
+  for (const k of [0, 1]) near(arc(of(k), 'F1', 'YB'), 1.314, 'F1 -> YB');
+  near(arc(of(0), 'G1', 'YB'), 1.153, 'G1 -> YB, SLICEL');
+  near(arc(of(1), 'G1', 'YB'), 1.283, 'G1 -> YB, SLICEM');
+});
+
+test('#10388 the period of lock-fpga on LVCMOS33, its critical path out of a SLICEL\'s chain by YB as trce\'s: within 0.2 % of it', () => {
+  const d = parseXdl(zlib.gunzipSync(fs.readFileSync(path.join(TRCE, 'pads-10164-lock33.xdl.gz'))).toString('utf8'));
+  const [c] = analyzeTiming(d, loadDeviceCache('xc3s250ecp132-4')).clocks;
+  // 9.748 ns before, by XB of that slice; trce: 9.724, by its YB
+  assert.equal(+c.period.toFixed(3), 9.713);
+  assert.ok(Math.abs(c.period - 9.724) / 9.724 < 0.002, `${c.period} against trce's 9.724`);
+  const site = new Map(d.insts.map(i => [i.name, i.site]));
+  assert.ok(c.path.some((s, j) => s.pin === 'YB' && site.get(s.inst) === 'SLICE_X19Y49' && c.path[j - 1]?.pin === 'CIN'), c.path.map(s => s.pin).join(' '));
 });
 
 test('#10132 the period of isqrt-fpga, its critical path through CIN -> YB: no shorter than trce\'s, and within 2 %', () => {

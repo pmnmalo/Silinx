@@ -12,7 +12,7 @@ export const NET = { base: 0.47, perLog2: 0.08, ff: 0.85 };
 // The carry chain (#5698), by trce's arcs of the slice (fpga/timing.js, the SLICEL's): a LUT into its MUXCY's S, then the
 // slice's COUT: Topcyf 1.162 (F, through the G stage's MUXCY too) and Topcyg 1.00-1.13 (G), so s 0.40 after the LUT's
 // 0.70; a stage of the chain, CIN -> COUT, Tbyp 0.118 a slice of two stages: ci 0.06 a MUXCY; the chain left for logic
-// (its MUXCY's O into another slice: on XB, CIN -> XB Tcinxb 0.495): exit 0.44 more; a LUT into its XORCY, Topx 1.06-1.12
+// (its MUXCY's O into another slice: on XB or YB, Tcinxb 0.404 and Tcinyb 0.542, #10388): exit 0.44 more; a LUT into its XORCY, Topx 1.06-1.12
 // (F) and Togy 1.23-1.29 (G): li 0.50 after the LUT; the chain into the XORCY, Tcinx 0.46 (F) and Tciny 0.87 (G, through
 // the F stage): xorCi 0.46; the chain's carry in from logic (BX, Tbxcy 1.10, Tbxxor 1.0): bx 1.0. The model before #5698
 // (s 0.25, ci 0.12, li 0.15, no exit, bx 0.12 or 0.46) was 0.21 ns short at each entry and 0.4 at each exit: lock's

@@ -325,7 +325,8 @@ the XC3S250E. The model less reportgen -delay, ns:
 With each pin's own slope the mean is nearer zero at every number of branches, but the periods come out shorter than trce's
 (clock-fpga 1.8 %): a critical path collects the wires the model has short.
 
-**A carry out on YB (#10132)** was timed as COUT: trce has CIN -> YB 0.465 (COUT: 0.130), and BX, BY -> YB 0.152 more than
+**A carry out on YB (#10132)** was timed as COUT: trce has CIN -> YB 0.465 on the SLICEM (COUT: 0.130) and 0.542 on the SLICEL
+(COUT: 0.118, #10388), and BX, BY -> YB 0.152 more than
 to COUT. **The wires of a block RAM's parity** (`BRAM_DOPA`, `BRAM_DIPA_B`…, no number in their names) fell in the class
 `other`: those out of it, 0.31 ns long, are `hard_out` now, those into it `hard_in`.
 
@@ -661,7 +662,8 @@ pad-to-pad figures.
   setup paths of the nine routings of #2224 (their "Maximum Data Path"): Topx 1.060 / 1.118, Togy (trce's Topgy) 1.231
   / 1.288, Topy 1.641 / 1.732, Topcyf 1.162, Topcyg 1.001 / 1.131 (from a LUT pin; the model had 0.953 / 0.888 there),
   Tdick 0.308 / 0.360, Tbxy 1.676 (SLICEM); XB (#591): Tcinxb 0.495 (the model had half of CIN -> COUT, 0.065), Topxb
-  1.344, from the carry's data input 1.135 (a LUT pin) / 1.288 (BX), on the SLICEM, the SLICEL's taken the same. The
+  1.344, from the carry's data input 1.135 (a LUT pin) / 1.288 (BX), on the SLICEM; on the SLICEL (#10388) Tcinxb 0.404,
+  Topxb 1.176, from the data input on a LUT pin 0.967, BX's taken the SLICEM's. The
   periods of designs with carry chains follow trce's: blinky routed by Silinx 6.607 -> 7.037 ns (trce 7.075), by
   nextpnr 6.659 -> 7.089 (7.051); stopwatch's unchanged.
 - **The hold check of two flip-flops** (#2226) is trce's hold path: the data's earliest arrival at the end's pin plus

@@ -31,8 +31,9 @@ test('#5698 CARRY: a chain\'s entry, stages, exit, XORCY and carry in as trce\'s
   assert.ok(LUT + CARRY.s >= s.Topcyg - 0.06 && LUT + CARRY.s <= SPEED_4.slice.Topcyg[1] + 0.06, 'G1-4 -> COUT');
   // a slice's two stages of the chain, CIN -> COUT
   close(2 * CARRY.ci, s.Tbyp, 'CIN -> COUT', 0.01);
-  // the chain left for logic: CIN -> XB
-  close(CARRY.ci + CARRY.exit, s.Tcinxb, 'CIN -> XB', 0.01);
+  // the chain left for logic: between CIN -> XB, one stage on, and CIN -> YB, two (the SLICEL's, #10388)
+  const out = 1.5 * CARRY.ci + CARRY.exit;
+  assert.ok(out >= s.Tcinxb && out <= s.Tcinyb, `CIN -> XB, YB: ${out}`);
   // a LUT into its XORCY: between the F stage's (Topx) and the G stage's (Togy)
   assert.ok(LUT + CARRY.li >= s.Topx && LUT + CARRY.li <= s.Togy, 'F1-4 -> X, G1-4 -> Y through the XOR');
   close(CARRY.xorCi, s.Tcinx, 'CIN -> X', 0.01);
