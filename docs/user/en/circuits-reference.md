@@ -134,9 +134,8 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   it, a line a board after the signals' (`Inside basys2 (Digilent Basys2): XC3S250E CP132, its pins wired to the board's
   I/O: B8 → MCLK (clk), …; 35 of the board's I/O with no port`), and gives each board's chip, I/O and wires in its data
   (`inside`).
-  A microcontroller board on the bench (#8225, `core/board-chip-mcu.js`, `web/js/circuit-draw-mcu-chip.js`; the Arduino Uno,
-  Nano, Mega 2560 and Leonardo, the ESP32 DevKitC, C3-DevKitM-1 and S3-DevKitC-1, the Pico, the Pico W, the Pico 2 and the Pico 2 W, the Nucleo-F401RE, the Nucleo-F446RE, the Blue Pill and the Black Pill, the MSP-EXP430G2ET and MSP-EXP430FR2433, the Explorer 16/32, `MCU_CHIP`'s, the other boards
-  next) shows its microcontroller in its real package over the drawing's chip (the
+  A microcontroller board on the bench (#8225, `core/board-chip-mcu.js`, `web/js/circuit-draw-mcu-chip.js`; every one but the
+  PICDEM 2 Plus, the PICDEM 4 and the BBC micro:bit v2: `MCU_CHIP`'s) shows its microcontroller in its real package over the drawing's chip (the
   Uno's ATmega328P PDIP-28, its pin 1 at its bottom row's left; the Nano's TQFP-32, its four sides from pin 1 counter-
   clockwise; the Mega's ATmega2560 TQFP-100, its wires to D22…D53 between the double header's pads; the Leonardo's ATmega32U4 a TQFP-44), and the board's fixed wiring: a wire from each pin to each header pin and part the board ties it to (PD0 to
   D0 and, on the Uno, its USB serial chip 16U2; PB5 to D13 and the LED L; PC6 to RESET and the reset button; PB6 and PB7
@@ -508,7 +507,7 @@ CORS header), so the local server does (`server/kicad-libraries.js`):
   after a day, and the one kept is used offline.
 
 **The KiCad catalogue** (#4305): the Parts panel's last group, *KiCad catalogue*, folded at first and opened by a
-search, lists KiCad parts by their part number, not by their library. It covers KiCad 9.0.0's 74xx and 4xxx (298 on their DIPs: their 265
+search, lists KiCad parts by their part number, not by their library. It covers KiCad 9.0.0's 74xx and 4xxx (298 on their DIPs: their 289
 parts that behave as Silinx's ICs, and those drawn only, #4397), KiCad's own basic parts (#4385: an LED, a resistor,
 capacitors, a diode, a potentiometer, the 2N3904, 2N3906, BC547 and BC557, the 7805, a DIP switch, a 7-segment display,
 each with a through-hole footprint Silinx picks for it, written as its `Silinx.Footprint` when it is imported) and
@@ -686,7 +685,7 @@ on a screen of 10 × 8 divisions. Its front panel is a bench scope's (#6803, #87
 on the first row, the trigger's source, slope and mode on the second, then a row a channel: its key (CH1, CH2), its
 VERTICAL scale and its POSITION.
 
-- **Its time base:** 1 µs to 1 s a division, between its − and +.
+- **Its time base:** 10 ns to 1 s a division, between its − and +.
 - **Each channel (#8799):** its scale, 10 mV to 5 V a division, between its − and + (CH2's CH1's until it is set); on or
   off by its key, lit while it is on (off, no trace and nothing measured); its position, its 0 V from 0 to 8 divisions
   above the screen's bottom (two at first), half a division by its ▼ and ▲, marked at the screen's left with its number.
@@ -758,7 +757,8 @@ console each voltmeter's reading (with Silinx's beside it) and each oscilloscope
 A circuit's Check (and every change, as the other drawings') says in the console, a click on a message selecting the
 part or wire:
 
-- **errors:** a short circuit (two outputs, or the supply's two terminals, driving opposite levels on one net: the parts
+- **errors:** a circuit or a bus whose names cannot be ports: a bus with a bit missing, with inputs and outputs mixed, or with
+  another port's name; a circuit that holds its own module, or itself through other circuits; a short circuit (two outputs, or the supply's two terminals, driving opposite levels on one net: the parts
   named; an open collector output with a totem pole one, or on the + rail; a contact joining the supply's + and − while
   closed); an IC not powered or powered the wrong way (its VCC and GND pins' nets); an output driving a supply rail; two
   parts on the same holes (a shield's pins on its board's header pins of the same name are its header, #6321); a label
@@ -769,7 +769,10 @@ part or wire:
   whenever they differ; its joining the supply's + and − is an error, #9237); an I²C part's SCL or SDA with no pull-up, the same two ways;
   an LED that can never light (its anode and cathode on the same net, or reversed between the rails), a display's
   common on the wrong rail; a shield on no board it fits; a part or a wire end
-  that joins nothing; an IC whose gates are partly unused is not warned (their inputs unwired are the bench's habit),
+  that joins nothing; a 3-state output on a net something else drives; a part with a supply of its own (an LCD, a servo, a sensor, an
+  SD card…) not powered, or with a signal it needs driven by nothing; the LCD's RW not on GND; a KiCad part drawn only; a pin a
+  microcontroller reads as it starts held at the level that keeps its program from running (#10123); a Nucleo's pin that reaches
+  only the ST-LINK until its solder bridges are changed; a design's port on another kind's part of its board (#8356); an IC whose gates are partly unused is not warned (their inputs unwired are the bench's habit),
   but their outputs are left out of the HDL.
 
 A guided lab's step checks a circuit the same way (#3901, `core/circuit-check-project.js`): its check `{ "check": "drawing",

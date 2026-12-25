@@ -15,7 +15,7 @@ another processor board is built and loaded as [processor boards](processor-boar
 
 | Family | Boards | Built by |
 |---|---|---|
-| Spartan-3E | Basys2-100 / 250, Nexys2-500 / 1200 | the Silinx toolchain |
+| Spartan-3E | Basys2-100 / 250, Nexys2-500 / 1200, Spartan-3E Starter Kit (gates-fpga only: it has no 7-segment display) | the Silinx toolchain |
 | Spartan-6 | Nexys3, Atlys, Mimas V2 (its display's fourth digit on a header pin), EDGE Spartan 6 | the Silinx toolchain |
 | iCE40 | iCEBreaker, iCEstick; UPduino v3 (gates-fpga only: no room for a display) | the Silinx toolchain |
 | ECP5 | ULX3S; OrangeCrab r0.2 (a Feather board: the examples on its headers, the ports it has no pin for warned); Colorlight i5 (in its extension board) | the Silinx toolchain |
@@ -24,11 +24,11 @@ another processor board is built and loaded as [processor boards](processor-boar
 | Gowin | Tang Nano 9K; Tang Nano 20K; Tang Nano 4K; Tang Nano 1K; Tang Primer 20K; Tang Primer 25K (each its SoM on its Dock) | the Silinx toolchain |
 | GateMate | Cologne Chip GateMate FPGA Evaluation Board (not programmed from Silinx) | the Silinx toolchain |
 | 7-series (an experimental family) | Basys 3, Nexys A7, Arty A7-35 / 100, Cmod A7-35T / 15T (Artix-7; the Cmod A7, a 48-pin DIP module, sits on a circuit's breadboard; its -15T AMD Vivado's alone); Zybo Z7-20 / 10, Arty Z7-20 / 10, PYNQ-Z1, PYNQ-Z2, Cora Z7-10 / 07S (Zynq-7000: their programmable logic; the Cora Z7 has two RGB LEDs and two buttons, no switches: a design's other LEDs, its switches and its display go on its Pmods and its shield header; their Cortex-A9's bare-metal C program compiled, loaded over JTAG and simulated, see [A bench of several devices](bench-devices.md)) | the Silinx toolchain, or AMD Vivado |
-| 7-series | Arty S7; RealDigital Boolean Board, Urbana (Spartan-7: their two 4-digit displays, 16 LEDs and switches, 4 buttons and 2 RGB LEDs) | AMD Vivado |
+| 7-series (an experimental family) | Arty S7-50 / 25 (the -25 AMD Vivado's alone); RealDigital Boolean Board, Urbana (Spartan-7: their two 4-digit displays, 16 LEDs and switches, 4 buttons and 2 RGB LEDs) | the Silinx toolchain, or AMD Vivado |
 | MAX 10, Cyclone IV E, Cyclone V (each an experimental family) | Terasic DE10-Lite; DE0-Nano, DE2-115; DE0-CV, DE1-SoC, DE10-Nano | Intel Quartus Prime Lite, which you install yourself (the local server), or, on the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano, the Silinx toolchain (nextpnr-mistral, [the toolchains](toolchains.md)); programmed with openFPGALoader through the on-board USB-Blaster |
-| the other families of Xilinx ISE 14.7 (Spartan-3, Spartan-3A, Virtex-4 to Virtex-7) | the other Digilent, Xilinx and Numato boards, or a device alone | none: design and simulation only (Silinx no longer runs ISE's XST) |
+| the other families of Xilinx ISE 14.7 (Spartan-3, Spartan-3A, Virtex-4, Virtex-5, Virtex-6) | the other Digilent, Xilinx and Numato boards, or a device alone; the Papilio One (Spartan-3E, its VQ100 package) and the Cmod S6 (Spartan-6, XC6SLX4) too | none: design and simulation only (Silinx no longer runs ISE's XST) |
 
-*Design Properties* chooses the board. A **design and simulation project** has no board: it designs and simulates
+*Design Properties* chooses the board. A project with no device on its bench has no board: it designs and simulates
 only.
 
 ## Building

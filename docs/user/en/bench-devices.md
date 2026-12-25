@@ -4,7 +4,7 @@
 
 A project is what its bench holds, and its bench may hold several devices cabled together, designed, simulated and
 tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno, Nano, Mega 2560 or Leonardo, an Explorer 16/32 with its PIC24,
-a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, ESP32-C3-DevKitM-1 or ESP32-S3-DevKitC-1, a XIAO ESP32C3 or ESP32S3, an ESP32-C3 SuperMini, an Arduino Nano ESP32, a D1 mini, a NodeMCU, an Arduino Nano 33 BLE Rev2, an MSP430 LaunchPad), a Zynq board's processor and programmable logic, the parts on the
+a Raspberry Pi Pico, an ESP32, an STM32, an MSP430 LaunchPad, a BBC micro:bit: every [processor board](processor-boards.md)), a Zynq board's processor and programmable logic, the parts on the
 breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its specification is
 [SPECIFICATION.md](../../SPECIFICATION.md); its roadmap is #4695.
 
@@ -42,8 +42,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   for its own processes (an FPGA's Check Syntax, RTL schematic, and Synthesize, Implement Design and Generate
   Programming File on its own board, built in `build/nodes/<id>/`, #5446). Each row's **[Add]** adds a source there: the
   bench's own modules, a device's, the Library's ([Add Source](designing.md)).
-- **Place the boards** from the Parts panel's **Boards**: an FPGA board, an Arduino Uno, Nano, Mega 2560 or Leonardo, an Explorer 16/32, a
-  Raspberry Pi **Pico** or **Pico W**, an **ESP32** DevKitC, a Zynq board; and from its **Instruments**, a **Terminal**
+- **Place the boards** from the Parts panel's **Boards**: an FPGA board, a [processor board](processor-boards.md), a Zynq board; and from its **Instruments**, a **Terminal**
   (a computer's serial terminal) or an **MQTT Broker**. Its **Chips** place a bare chip as a device of its own: an FPGA
   in one of its packages, or an ATmega328P, an RP2040 or an MSP430G2553, which runs as its board's microcontroller (an
   Arduino Uno's, a Pico's, an MSP-EXP430G2ET's), named after its part. Each placed board is labelled with its device's name, said in the
@@ -232,7 +231,7 @@ by its number. When the map has no free address left, nothing is merged and the 
 
 ## A function of a Zynq's program in its programmable logic
 
-On a Zynq board (Zybo Z7, Arty Z7, PYNQ-Z1), a C function of the program its processors run (the PS) can be moved into the
+On a Zynq board (Zybo Z7, Arty Z7, PYNQ-Z1, PYNQ-Z2, Cora Z7), a C function of the program its processors run (the PS) can be moved into the
 programmable logic (the PL). Silinx HLS makes its hardware, and the program goes on calling it as before.
 
 - **To the PL:** in the program (`zybo/ps/main.c`), right-click the function and choose **Move Function to the PL**. Its C
