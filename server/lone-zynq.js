@@ -6,8 +6,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
-import { BENCH_PATH } from '../core/bench-doc.js';
+import { BENCH_PATH, benchFileOf } from '../core/bench-doc.js';
+import { LONE_RECORD, loneEntry, loneRecord, loneZynq } from '../core/lone-build-record.js';
 import { LONE_TOP_DIR, loneBuild, loneNode, lonePsProblems, loneToolchainRefusal } from '../core/zynq-pl-build.js';
+import { psBootPath } from '../core/zynq-ps-boot.js';
+import { fileHashes } from './bench-plan.js';
 import { portsOf } from './bench-implement.js';
 
 export const refusal = loneToolchainRefusal;
@@ -30,4 +33,30 @@ export async function prepare(job, name, project, steps) {
 export async function problems(name, project, benchText) {
   const node = loneNode(project, benchText);
   return lonePsProblems(node, await P.fileTree(name), node?.psMap ? { [node.psMap]: await text(name, node.psMap) || null } : null);
+}
+
+// the project's lone Zynq device now: { project, node, now (its record) }, or null
+async function current(name) {
+  const project = await P.readProject(name), files = await P.fileTree(name), bench = benchFileOf(files);
+  const node = loneZynq(project, files, bench ? await text(name, bench) : null);
+  return node && { project, node, now: await loneRecord(project, node, { files, hash: (fs) => fileHashes(name, fs) }) };
+}
+
+/** An implementation `run` of the project `name` by `steps`, what it was built from recorded when its device is a Zynq alone
+ *  (#4692, core/lone-build-record.js): the record and the boot image of before gone as it starts, the record written once done. */
+export async function recorded(name, steps, run) {
+  const c = steps.includes('synth') ? await current(name) : null;
+  if (!c) return run();
+  const at = (f) => P.safeJoin(P.projectDir(name), f);
+  for (const f of [LONE_RECORD, psBootPath(c.node)]) await fs.rm(at(f), { force: true });
+  const r = await run();
+  await fs.writeFile(at(LONE_RECORD), JSON.stringify(c.now, null, 2) + '\n');
+  return r;
+}
+
+/** The project's lone Zynq device's entry, as its build plan's (loneEntry's); null: not such a project. */
+export async function entry(name) {
+  const c = await current(name), at = (f) => P.safeJoin(P.projectDir(name), f);
+  return c && loneEntry(c.project, c.node, { was: await fs.readFile(at(LONE_RECORD), 'utf8').catch(() => null), now: c.now,
+    there: (f) => fs.stat(at(f)).then((s) => s.isFile(), () => false) });
 }

@@ -12,6 +12,7 @@ import { collectReports, normalizeSteps } from './ise.js';
 import { runVivado, isVivadoDevice, vivadoSteps, collectVivadoReports } from './vivado.js';
 import { runQuartus, isQuartusDevice, quartusSteps } from './quartus.js';
 import { collectQuartusReports } from './quartus-reports.js';
+import { psOfBoard } from '../core/zynq-ps.js';
 import { DESIGN_ONLY_MESSAGES, builtTop, flowTop, noDevice, psTopped } from '../core/project-devices.js';
 import { deviceFamily, experimentalDevice, familyName, noFlowMessage, noOpenFlowMessage, openFlowDevice, openFamilyOf, openOnlyDevice, bitstreamExtOf, quartusDevice } from '../packages/silinx-fpga/src/parts.js';
 import { runOpenImplementation, openStatus, openSteps, buildDeviceJob, reportPart } from './open-flow.js';
@@ -193,6 +194,8 @@ export async function startImplementation(name, body = {}) {
   if (!topOf(project) || (!project.top && steps.some(s => /^post(synth|trans|map|par)$/.test(s)))) throw bad('set the top module of the project before implementing');
   // (an experimental family with no back end: its flows to come; the 7-series' is Vivado's, #1649, the Silinx toolchain's #3146)
   if (experimentalDevice(project.device) && !isVivadoDevice(project.device) && !isQuartusDevice(project.device)) throw bad(noFlowMessage(project.device));
+  // (a lone Zynq's build records what it was built from, for its boot image, #4692)
+  const recorded = async (builds, run) => (builds && psOfBoard(project.board, project.boardVariant) ? (await import('./lone-zynq.js')).recorded(name, steps, run) : run());
   // one ISE run per project: two runs would share (and wipe) the same build/ folder
   const key = name.toLowerCase();   // case-insensitive file systems: one folder
   const running = implJobs.get(key);
@@ -229,7 +232,7 @@ export async function startImplementation(name, body = {}) {
     try { steps = vivadoSteps(steps); } catch (e) { throw bad(e.message); }
     if (!isTrusted(project)) throw bad(untrustedMessage(name, 'AMD Vivado', project), 403);
     const board = project.board ? resolveBoard(project.board, { variant: project.boardVariant, part: project.device?.part })?.board || null : null;
-    const job = createJob('implement', j => { captureLeftOut(j, project, 'AMD Vivado'); return runVivado(j, { project, projectDir, steps, board, generateOnly: !!body.generateOnly }); }, { meta: { project: name, steps, toolchain: 'vivado' } });
+    const job = createJob('implement', j => { captureLeftOut(j, project, 'AMD Vivado'); return recorded(!body.generateOnly, () => runVivado(j, { project, projectDir, steps, board, generateOnly: !!body.generateOnly })); }, { meta: { project: name, steps, toolchain: 'vivado' } });
     implJobs.set(key, job.id);
     return job;
   }
@@ -238,7 +241,7 @@ export async function startImplementation(name, body = {}) {
   // (the synthesis up to date, #280: the run starts at Translate from its netlist)
   const synthUpToDate = !!body.synthUpToDate && !lone;   // (a lone Zynq's top is written at each build)
   try { steps = openSteps(body.steps, { synthUpToDate, family: openFamilyOf(deviceFamily(project.device)) }); } catch (e) { throw bad(e.message); }
-  const job = createJob('implement', async j => runOpenImplementation(j, { project: lone ? await lone.prepare(j, name, project, steps) : project, projectDir, steps, synthUpToDate }), { meta: { project: name, steps, toolchain: 'silinx' } });
+  const job = createJob('implement', j => recorded(true, async () => runOpenImplementation(j, { project: lone ? await lone.prepare(j, name, project, steps) : project, projectDir, steps, synthUpToDate })), { meta: { project: name, steps, toolchain: 'silinx' } });
   implJobs.set(key, job.id);
   return job;
 }

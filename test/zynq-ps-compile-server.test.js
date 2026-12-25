@@ -89,7 +89,7 @@ test('#4687 a single device project on the Zybo Z7: its zybo_z7/ps/ compiled to 
   assert.deepEqual(j.lines, [
     'zybo_z7: its PS program (2 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by arm-none-eabi-gcc, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.',
     'zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
-    'zybo_z7: its boot image build/nodes/zybo_z7/ps/out/BOOT.bin, 2880 bytes: in the root of a microSD card (FAT), the board\'s boot jumper on SD, it starts the program at power-on (not proved on a board yet).',
+    'zybo_z7: its boot image build/nodes/zybo_z7/ps/out/BOOT.bin, 3072 bytes: in the root of a microSD card (FAT), the board\'s boot jumper on SD, it starts the program at power-on (not proved on a board yet).',
   ]);
   assert.deepEqual(j.result, { node: 'zybo_z7', elf: 'build/nodes/zybo_z7/ps/out/zybo_z7.elf', boot: 'build/nodes/zybo_z7/ps/out/BOOT.bin', entry: 0, size: 8, memsz: 16392, warnings: 0 });
   const dir = at(name, 'build/nodes/zybo_z7/ps');
@@ -97,7 +97,7 @@ test('#4687 a single device project on the Zybo Z7: its zybo_z7/ps/ compiled to 
   assert.deepEqual([fs.readFileSync(path.join(dir, 'silinx/startup.S'), 'utf8'), fs.readFileSync(path.join(dir, 'silinx/ps.ld'), 'utf8'), fs.readFileSync(path.join(dir, 'src/uart.h'), 'utf8')], [PS_STARTUP, PS_LINKER_SCRIPT, '#define X 1\n']);
   // (its boot image, #4692: the program's 8 bytes at 0x900, after the header)
   const boot = fs.readFileSync(path.join(dir, 'out/BOOT.bin'));
-  assert.deepEqual([boot.length, boot.readUInt32LE(0x24), [...boot.subarray(0x900, 0x908)]], [2880, 0x584C4E58, [0xfe, 0xff, 0xff, 0xea, 0xfe, 0xff, 0xff, 0xea]]);
+  assert.deepEqual([boot.length, boot.readUInt32LE(0x24), [...boot.subarray(0x900, 0x908)]], [3072, 0x584C4E58, [0xfe, 0xff, 0xff, 0xea, 0xfe, 0xff, 0xff, 0xea]]);
   // (the build folder's files, and the record of what was compiled, the header too: each source's hash, SHA-256's first 16 digits, #4690)
   assert.deepEqual(fs.readdirSync(dir).sort(), ['args.json', 'built-from.json', 'out', 'silinx', 'src']);
   const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
@@ -112,7 +112,7 @@ test('#4687 a System\'s Zynq node: its zybo/ps/ compiled to build/nodes/zybo/ps/
   assert.deepEqual(j.lines, [
     'zybo: its PS program (2 C and assembly file(s) of zybo/ps/) for the Cortex-A9, by arm-none-eabi-gcc, with its zybo/ps/startup.S and its zybo/ps/mine.ld, in build/nodes/zybo/ps/.',
     'zybo: its PS program build/nodes/zybo/ps/out/zybo.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
-    'zybo: its boot image build/nodes/zybo/ps/out/BOOT.bin, 2880 bytes: in the root of a microSD card (FAT), the board\'s boot jumper on SD, it starts the program at power-on (not proved on a board yet).',
+    'zybo: its boot image build/nodes/zybo/ps/out/BOOT.bin, 3072 bytes: in the root of a microSD card (FAT), the board\'s boot jumper on SD, it starts the program at power-on (not proved on a board yet); it does not configure the PL: it has no bitstream yet: run Generate Programming File, then Compile PS Program.',
   ]);
   assert.deepEqual(JSON.parse(fs.readFileSync(at(name, 'build/nodes/zybo/ps/args.json'), 'utf8')).slice(FLAGS.length), ['-T', 'src/mine.ld', 'src/main.c', 'src/startup.S', '-o', 'out/zybo.elf', '-Wl,-Map=out/zybo.map']);
 });
@@ -198,7 +198,7 @@ test('#6019 arm-none-eabi-gcc in its image in this computer\'s Docker (armGcc.mo
       'zybo: its PS program (1 C and assembly file(s) of zybo/ps/) for the Cortex-A9, by arm-none-eabi-gcc in the image silinx/arm-none-eabi:12.2 in this computer\'s Docker, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo/ps/.',
       'WARNING: zybo/ps/main.c:1:2: #warning check the clock',
       'zybo: its PS program build/nodes/zybo/ps/out/zybo.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
-      'zybo: its boot image build/nodes/zybo/ps/out/BOOT.bin, 2880 bytes: in the root of a microSD card (FAT), the board\'s boot jumper on SD, it starts the program at power-on (not proved on a board yet).',
+      'zybo: its boot image build/nodes/zybo/ps/out/BOOT.bin, 3072 bytes: in the root of a microSD card (FAT), the board\'s boot jumper on SD, it starts the program at power-on (not proved on a board yet); it does not configure the PL: it has no bitstream yet: run Generate Programming File, then Compile PS Program.',
     ]);
     const calls = fs.readFileSync(dlog, 'utf8').trim().split('\n');
     assert.deepEqual(calls.map((c) => c.split(' ')[0]), ['image', 'image', 'run'], calls.join('\n'));
@@ -231,7 +231,7 @@ test('#4687 arm-none-eabi-gcc in its image on the ISE machine: the build folder 
       'zybo: its PS program (1 C and assembly file(s) of zybo/ps/) for the Cortex-A9, by arm-none-eabi-gcc in the image silinx/arm-none-eabi:12.2 on the ISE machine, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo/ps/.',
       'WARNING: zybo/ps/main.c:1:2: #warning check the clock',
       'zybo: its PS program build/nodes/zybo/ps/out/zybo.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
-      'zybo: its boot image build/nodes/zybo/ps/out/BOOT.bin, 2880 bytes: in the root of a microSD card (FAT), the board\'s boot jumper on SD, it starts the program at power-on (not proved on a board yet).',
+      'zybo: its boot image build/nodes/zybo/ps/out/BOOT.bin, 3072 bytes: in the root of a microSD card (FAT), the board\'s boot jumper on SD, it starts the program at power-on (not proved on a board yet); it does not configure the PL: it has no bitstream yet: run Generate Programming File, then Compile PS Program.',
     ]);
     const rdir = `silinx-build/${name}.zybo.arm`;
     const calls = fs.readFileSync(log, 'utf8').trim().split('\n');

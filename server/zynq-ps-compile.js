@@ -15,7 +15,7 @@ import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { benchFileOf } from '../core/bench-doc.js';
 import { textOfBytes } from '../core/file-bytes.js';
-import { psBootImage, psBootLine, psBootPath } from '../core/zynq-ps-boot.js';
+import { bootBitstream, psBootImage, psBootLines, psBootPath } from '../core/zynq-ps-boot.js';
 import { nodePs } from '../core/zynq-ps-clocks.js';
 import { ARM_GCC_IMAGE, psBuildDir, psCommand, psDoneLine, psElf, psFileOf, psLinkerScript, psMessages, psNodeOfProject, psProgram, psRecord, psRecordPath, psScript, psStartLine, psStartup } from '../core/zynq-ps-compile.js';
 import { localImage, runInImage, runInLocalImage } from './image-remote.js';
@@ -102,6 +102,15 @@ async function buildDir(name, node, prog) {
   return root;
 }
 
+// the bitstream for the node's boot image, or why none (#4692): its entry in the bench's build plan, a lone device's own
+async function bitstreamOf(name, node) {
+  let entry;
+  try {
+    entry = await (await import('./lone-zynq.js')).entry(name) ?? (await (await import('./bench-plan.js')).readBuildPlan(name)).nodes.find((e) => e.id === node.id);
+  } catch (e) { return { why: `whether its bitstream is up to date could not be read: ${e.message}` }; }
+  return bootBitstream(node, entry, (f) => fs.readFile(P.safeJoin(P.projectDir(name), f)));
+}
+
 /** One node's PS program compiled (`gcc`: arm-none-eabi-gcc's path): its lines logged; its result { node, elf (its
  *  path in the project), boot (its boot image's, or null), entry, size, memsz, warnings }. */
 async function compilePs(job, name, files, node, tool) {
@@ -142,10 +151,10 @@ async function compilePs(job, name, files, node, tool) {
   await fs.writeFile(P.safeJoin(P.projectDir(name), psRecordPath(node)), JSON.stringify(record, null, 2) + '\n');
   job.log(psDoneLine(node, at, elf, prog.memory));
   // (and as a boot image, for an SD card, #4692)
-  const boot = psBootImage({ elf, ps: nodePs(node) });
+  const { bit, why } = await bitstreamOf(name, node), boot = psBootImage({ elf, ps: nodePs(node), bit }), said = psBootLines(node, boot, why);
   if (!boot.error) await fs.writeFile(P.safeJoin(P.projectDir(name), psBootPath(node)), boot.bytes);
-  job.log(psBootLine(node, boot));
-  return { node: node.id, elf: at, boot: boot.error ? null : psBootPath(node), entry: elf.entry, size: elf.size, memsz: elf.memsz, warnings: warnings.length };
+  for (const l of said) job.log(l);
+  return { node: node.id, elf: at, boot: boot.error ? null : psBootPath(node), entry: elf.entry, size: elf.size, memsz: elf.memsz, warnings: warnings.length + said.length - 1 };
 }
 
 /**

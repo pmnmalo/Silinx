@@ -55,7 +55,8 @@ test('#9245 gpio-zynq made with the MCP server: listed, checked with no warning,
   if (process.platform === 'win32') return;
   await P.updateProject('gz', (x) => ({ ...x, trusted: true }));
   const p = await ok('run_process', { project: 'gz', process: 'ps' });
-  assert.deepEqual([p.data.errors ?? [], p.data.warnings ?? []], [[], []], p.text);
+  // (its PL not built yet: its boot image without it, said, #4692)
+  assert.deepEqual([p.data.errors ?? [], p.data.warnings ?? []], [[], ['WARNING: zybo: its boot image does not configure the PL, which this program uses: it has no bitstream yet: run Generate Programming File, then Compile PS Program.']], p.text);
 });
 
 for (const lang of ['vhdl', 'verilog']) {

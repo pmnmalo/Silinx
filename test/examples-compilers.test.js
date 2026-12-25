@@ -51,6 +51,8 @@ test('#6019 the examples\' processors\' nodes: the Zynq\'s with a PS program, th
 const shows = (r) => r.seen[1].text.length > 0 || !!r.seen[1].lcd.join('').trim() || r.seen[1].leds.length > 0;
 
 const errorsAndWarnings = (j) => j.lines.filter((l) => /^(ERROR|WARNING)/.test(l));
+// (its boot image with no bitstream, none being built here: a warning for a program that uses the PL alone, #4692)
+const NO_PL = (n) => (n.psMap || n.psFn || n.psEmio ? [`WARNING: ${n.id}: its boot image does not configure the PL, which this program uses: it has no bitstream yet: run Generate Programming File, then Compile PS Program.`] : []);
 
 test('#6019 every Zynq example\'s PS program linked by arm-none-eabi-gcc with no warning, its ELF in the on-chip memory', { skip: skipWithout(gcc, 'arm-none-eabi-gcc'), timeout: 600000 }, async () => {
   assertThere(gcc, 'arm-none-eabi-gcc');
@@ -59,8 +61,8 @@ test('#6019 every Zynq example\'s PS program linked by arm-none-eabi-gcc with no
     await P.createProject({ name, template: ex });
     const j = await waitJob(jobs, (await startPsCompile(name, systemOnBench(await P.readProject(name)) ? { node: n.id } : {})).id, { timeoutMs: 280000 });
     assert.equal(j.status, 'ok', `${ex}: ${j.lines.join('\n')}`);
-    assert.deepEqual(errorsAndWarnings(j), [], `${ex}: no warning`);
-    assert.match(j.lines.at(-2), new RegExp(`^${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
+    assert.deepEqual(errorsAndWarnings(j), NO_PL(n), `${ex}: no other warning`);
+    assert.match(j.lines.at(-2 - NO_PL(n).length), new RegExp(`^${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
   }
 });
 
@@ -111,9 +113,9 @@ test('#5904 every Zynq example\'s PS program compiled by clang and lld in WebAss
   for (const [ex, n] of ZYNQ) {
     const { job, elf } = await clangJob(ex, n.id);
     assert.equal(job.status, 'ok', `${ex}: ${job.error} ${job.lines.join('\n')}`);
-    assert.deepEqual(errorsAndWarnings(job), [], `${ex}: no warning`);
+    assert.deepEqual(errorsAndWarnings(job), NO_PL(n), `${ex}: no other warning`);
     assert.match(job.lines[0], /by clang and lld \(LLVM 22\.1\.0, in WebAssembly\) in this browser/, ex);
-    assert.match(job.lines.at(-2), new RegExp(`^${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
+    assert.match(job.lines.at(-2 - NO_PL(n).length), new RegExp(`^${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
     const { entry, sections } = allocSections(elf);
     assert.equal(entry, 0, ex);
     assert.deepEqual(sections.map(([name]) => name), sectionsOf(ex), ex);
