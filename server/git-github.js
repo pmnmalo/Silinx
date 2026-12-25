@@ -68,7 +68,7 @@ export async function moveGithubMeta(from, to) {
   // (through another name: a change of case alone is the same file on a case-insensitive file system)
   await fsp.rename(a, `${a}.renaming`);
   await fsp.rm(b, { force: true });
-  await fsp.rename(`${a}.renaming`, b);
+  try { await fsp.rename(`${a}.renaming`, b); } catch (e) { await fsp.rename(`${a}.renaming`, a).catch(() => {}); throw e; }   // (e is what is said)
 }
 
 function backend({ madeBy = null } = {}) {

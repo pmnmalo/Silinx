@@ -287,7 +287,7 @@ export const SOURCE_TOOLS = [
       const { sharedHere } = await import('./mcp-collab.js');
       let r;
       try { r = await renameProjectChecked(name, to, { shared: sharedHere }); } catch (e) { throw toolError(e.message); }
-      return { text: r.message, data: { project: to, renamed: name } };
+      return { text: [r.message, r.warning].filter(Boolean).join('\n'), data: { project: to, renamed: name, ...(r.warning && { warning: r.warning }) } };
     },
   },
 ];

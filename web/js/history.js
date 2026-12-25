@@ -109,6 +109,9 @@ async function applyMoves(moves, side, { ops, name, tree, known }) {
   }
 }
 
+/** The console's warning of a file that an Undo or a Redo of `label` should have removed, still there (#10854). */
+export const notRemovedLine = (label, path, why) => `WARNING: ${label}: ${path} could not be removed (${why}): it stays in the project's folder.`;
+
 /**
  * api: the backend (patched here: its writes are recorded while a command runs).
  * hooks: { project() → the open project's name, files() → the project's file paths,
@@ -119,6 +122,7 @@ async function applyMoves(moves, side, { ops, name, tree, known }) {
  *   step merged into the project as it is now (core/history-merge.js mergeStep), conflict(entry, side, conflicts) →
  *   say an Undo / Redo refused, regenerate(paths) → the drawings' HDL made again, written(paths) → the open documents of
  *   the files a command wrote shown them (#7541), converted(path, char) → say that a file in Latin-1 is UTF-8 now (#9321),
+ *   notRemoved(label, path, why) → say that a file an Undo / Redo should have removed is still there (#10854),
  *   place() → how many projects were left so far, refused(label) → say a command not done, its project left (#9938) }
  *
  * In a project others edit too (#5739), an Undo / Redo reverts (or makes again) the step's own changes only, merged
@@ -308,12 +312,16 @@ export function createHistory(api, hooks) {
   // files removed, to the .trash; never by a name that another file answers to: one of the project's, or one the step
   // then writes (`write`), spelled in another case (#9289)
   async function removeFiles(e, paths, ops, tree, write) {
+    const left = [];
     for (const p of paths) {
       if (tree && otherSpelling(p, tree)) continue;
       const twin = otherSpelling(p, [...write.keys()]);
       if (twin && !tree?.has(twin)) continue;
-      try { await ops.deleteFile(e.project, p, { trash: true }); tree?.delete(p); } catch { /* gone */ }
+      try { await ops.deleteFile(e.project, p, { trash: true }); tree?.delete(p); } catch (x) { left.push([p, x.message]); }
     }
+    // (one gone already is as wanted; one still there is said, #10854)
+    const now = left.length ? await treeNow(e.project) : null;
+    for (const [p, why] of left) if (!now || now.has(p)) hooks.notRemoved?.(e.label, p, why);
   }
 
   // the folders renamed that the side written has not (the deepest first), each one if it holds no file now (#7411), its
@@ -325,7 +333,7 @@ export function createHistory(api, hooks) {
     if (!Array.isArray(tree)) return;
     for (const d of [...new Set(dirs)].sort((a, b) => b.split('/').length - a.split('/').length)) {
       const n = foldName(d);
-      if (!tree.some(f => within(foldName(f), n))) { try { await raw.deleteFile(name, d, { trash: true }); } catch { /* gone */ } }
+      if (!tree.some(f => within(foldName(f), n))) { try { await raw.deleteFile(name, d, { trash: true }); } catch { /* gone, or an empty folder stays: nothing of the project's */ } }
     }
   }
 

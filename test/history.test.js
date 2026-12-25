@@ -3,7 +3,7 @@
 // commands; the documents' saves and the build folder left out; files changed since: asked first.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHistory } from '../web/js/history.js';
+import { createHistory, notRemovedLine } from '../web/js/history.js';
 
 function backend() {
   const files = new Map([['src/a.vhd', 'A'], ['src/b.v', 'B'], ['lib/x.vhd', 'X'], ['lib/y.vhd', 'Y']]);
@@ -451,4 +451,36 @@ test('#9328 a write\'s precondition (If-Match) reaches the backend, recorded in 
   await b.api.writeFile('P', 'src/a.vhd', 'A2', { ifMatch: 't-1' });
   await h.run('Rename…', () => b.api.writeFile('P', 'src/a.vhd', 'A3', { ifMatch: 't-2' }));
   assert.deepEqual(sent, [{ ifMatch: 't-1' }, { ifMatch: 't-2' }]);
+});
+
+test('#10854 a file that an Undo or a Redo cannot remove is said, the rest done; one gone already is not', async () => {
+  const b = backend(), remove = b.api.deleteFile, said = [];
+  let refuse = null;
+  b.api.deleteFile = async (n, p) => { if (refuse) await refuse(p); return remove(n, p); };
+  const h = createHistory(b.api, { project: () => 'P', files: () => [...b.files.keys()], flush: async () => {}, before: async () => true, notRemoved: (...a) => said.push(notRemovedLine(...a)) });
+  const locked = async () => { throw new Error('resource busy or locked'); };
+  await h.run('New Source…', async () => {
+    await b.api.writeFile('P', 'src/new.vhd', 'N');
+    await b.api.saveProject('P', { ...b.pj(), files: ['src/a.vhd', 'src/b.v', 'src/new.vhd'] });
+  });
+  refuse = locked;
+  await h.undo();
+  assert.deepEqual(said, ['WARNING: New Source: src/new.vhd could not be removed (resource busy or locked): it stays in the project\'s folder.']);
+  assert.deepEqual([b.files.get('src/new.vhd'), b.pj().files], ['N', ['src/a.vhd', 'src/b.v']], 'the rest is undone');
+  // done again and undone with nothing in the way: nothing said
+  refuse = null;
+  await h.redo();
+  await h.undo();
+  assert.equal(b.files.has('src/new.vhd'), false);
+  // a Redo's; and one that another program removed meanwhile
+  await h.run('Remove', async () => { await b.api.deleteFile('P', 'src/b.v'); });
+  await h.undo();
+  refuse = locked;
+  await h.redo();
+  assert.deepEqual(said.slice(1), ['WARNING: Remove: src/b.v could not be removed (resource busy or locked): it stays in the project\'s folder.']);
+  refuse = null;
+  await h.undo();
+  refuse = async (p) => { b.files.delete(p); throw new Error('not found'); };
+  await h.redo();
+  assert.deepEqual([said.length, b.files.has('src/b.v')], [2, false]);
 });
