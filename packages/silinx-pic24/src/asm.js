@@ -454,9 +454,15 @@ function statement(s, raw, env, put) {
   [, head, rest] = /^([^\s,]*)(?:,|\s*)(.*)$/s.exec(s);
   if (/^\s*,/.test(rest)) fail(`${raw.trim()}: rest of line ignored; first ignored character is \`,'`);
   const [mn, ...sfx] = head.toUpperCase().split('.');
-  // (a family's own instructions, dspic/asm.js's: their words, or null for one of the PIC24's, #5506)
+  // (a family's own instructions, dspic/asm.js's: their words, or null for one of the PIC24's, #5506; one a REPEAT cannot
+  // repeat refused as below)
   const own = env.extension?.({ mn, sfx, rest, env, pc: env.pc, raw });
-  if (own) { env.repeat = false; for (const w of own) put(w); return; }
+  if (own) {
+    if (env.repeat && own.notRepeated) fail(`${head.toLowerCase()} cannot follow a REPEAT`);
+    env.repeat = mn === 'REPEAT';
+    for (const w of own) put(w);
+    return;
+  }
   const enc = TABLE[mn] ?? fail(`no instruction ${mn}: ${raw}`);
   const takes = SUFFIXES[mn] ?? ['', 'B', 'W'];
   if (!takes.map((x) => (x ? `.${x}` : '')).includes(head.slice(mn.length).toUpperCase())) {
