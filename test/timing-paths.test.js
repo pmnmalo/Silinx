@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { SPEED_4, timingGraph } from '../packages/silinx-fpga/src/fpga/timing.js';
 import { S6_CLOCK_PIN, arcsS6 } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
 import { S6_SPEED_3 } from '../packages/silinx-fpga/src/fpga/s6/timing-model.js';
-import { synBlocks, cellSources, stageCells, timingPaths, pathsText, pathHighlight, betweenPaths } from '../packages/silinx-fpga/src/fpga/timing-paths.js';
+import { synBlocks, cellSources, stageCells, timingPaths, pathsText, pathHighlight, betweenPaths, keptPairs, PAIRS } from '../packages/silinx-fpga/src/fpga/timing-paths.js';
 import { PATHS } from '../packages/silinx-fpga/src/open-flow-reports.js';
 import { flow } from './timesim-lib.mjs';
 import { example, exampleUcf } from './examples-lib.mjs';
@@ -279,6 +279,29 @@ test('timingPaths between: the registers (a flip-flop\'s signal, else its instan
   assert.deepEqual(betweenPaths({ paths: [] }, 'a'), [], 'an older analysis: no pairs');
   assert.equal(pathsText({ paths: betweenPaths(t, 'a') })[0], 'path 1: a -> c (a.Q -> c.D), clock clk: 3.500 ns (no PERIOD constraint)');
   assert.equal(timingPaths(r, design).pairs, undefined, 'only when asked');
+});
+
+test('#10706 keptPairs: all up to the most; of more, each register\'s slowest from it and into it first, in the same order', () => {
+  const all = [];
+  for (let i = 0; i < 30; i++) for (let j = 0; j < 30; j++) all.push({ from: `r${i}`, to: `r${j}`, q: { period: ((i * 37 + j * 101) % 97) + i / 100 } });
+  assert.equal(keptPairs(all, 900), all, 'as many as the most: all, untouched');
+  assert.equal(keptPairs(all).length, 900);
+  const kept = keptPairs(all, 100), has = new Set(kept);
+  assert.deepEqual([kept.length, kept], [100, all.filter(p => has.has(p))]);
+  const worst = xs => xs.reduce((a, b) => (b.q.period > a.q.period ? b : a));
+  for (let i = 0; i < 30; i++) for (const end of ['from', 'to']) assert.ok(has.has(worst(all.filter(p => p[end] === `r${i}`))), `${end} r${i}`);
+  // (fewer than the registers: the slowest of all is there, the count still held)
+  const few = keptPairs(all, 5);
+  assert.deepEqual([few.length, few.includes(worst(all))], [5, true]);
+  assert.deepEqual([keptPairs([], 5), PAIRS], [[], 5000]);
+});
+
+test('#10706 timingPaths between, more pairs than the most: the slowest kept, every register listed, the others counted; else no count', () => {
+  const { design, r } = twoStarts();
+  const t = timingPaths(r, design, { between: true, maxPairs: 1 }), all = timingPaths(r, design, { between: true });
+  assert.deepEqual([t.pairs, t.points, t.pairsLeft], [all.pairs.filter(p => p.from === 'e'), ['a', 'c', 'e'], 1]);
+  assert.deepEqual([all.pairs.length, 'pairsLeft' in all], [2, false]);
+  assert.deepEqual(timingPaths(r, design, { between: true, maxPairs: 2 }), all);
 });
 
 test('timingPaths: the stages with their sites and nets, the slack against the PERIOD (half of it between the edges); the text; the highlight', () => {

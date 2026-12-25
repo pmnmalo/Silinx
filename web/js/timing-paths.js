@@ -98,8 +98,11 @@ export async function mountTimingPaths(d, el, host) {
   function choose() {
     shown = !from.value && !to.value ? r.paths : betweenPaths(r, from.value, to.value);
     sel = 0;
-    none.textContent = from.value || to.value ? 'No path between these registers.' : 'No path between two flip-flops of a clock to time.';
-    list.hidden = !shown.length; none.hidden = !!shown.length;
+    // (a large design's analysis keeps each register's slowest paths alone, #10706: a list may miss some, an empty one a path)
+    const cut = r.pairsLeft > 0 && (from.value || to.value) && !(from.value && to.value && shown.length);
+    none.textContent = cut ? 'A large design: only the slowest paths of each register are kept.'
+      : from.value || to.value ? 'No path between these registers.' : 'No path between two flip-flops of a clock to time.';
+    list.hidden = !shown.length; none.hidden = !!shown.length && !cut;
     renderList(); renderDetail();
   }
   side.append(...[between, list, none, detail].filter(Boolean));

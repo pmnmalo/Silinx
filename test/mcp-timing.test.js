@@ -96,6 +96,15 @@ test('timing_paths: the list, one path\'s stages and highlight, count; none befo
   await fails('timing_paths', { project: 't1', from: 'cnt' }, 'from: \'cnt\' is several registers: u_a.cnt, u_b.cnt');
   await fails('timing_paths', { project: 't1', to: 'nope' }, 'to: no register \'nope\' (the registers: u_a.cnt, u_a.q, u_b.cnt)');
   await fails('timing_paths', { project: 't1', from: 'u_a.cnt', path: 3 }, 'path: from 1 to 2');
+  // (a large design's analysis, some pairs left out, #10706: said where a list may miss one, not where the pair asked for is there)
+  const CUT = 'A large design: only the slowest paths of each register are kept.';
+  fs.writeFileSync(path.join(P.projectDir('t1'), 'build', 'open', 'paths.json'), JSON.stringify({ ...PAIRS, pairsLeft: 7 }));
+  const some = await ok('timing_paths', { project: 't1', from: 'u_a.cnt' });
+  assert.deepEqual([some.data.pairsLeft, some.data.paths.length, some.text.split('\n').at(-1)], [7, 2, CUT]);
+  assert.equal((await ok('timing_paths', { project: 't1', from: 'u_b.cnt', to: 'u_b.cnt' })).text, `No path from u_b.cnt to u_b.cnt among those kept of 't1'. ${CUT}`);
+  for (const q of [{ from: 'u_b.cnt', to: 'u_a.q' }, {}]) assert.ok(!(await ok('timing_paths', { project: 't1', ...q })).text.includes(CUT), JSON.stringify(q));
+  fs.writeFileSync(path.join(P.projectDir('t1'), 'build', 'open', 'paths.json'), JSON.stringify(PAIRS));
+  assert.deepEqual([fromA.data.pairsLeft, fromA.text.includes(CUT)], [undefined, false], 'none left out: nothing said');
   // (the slowest paths as before when neither is given)
   assert.equal((await ok('timing_paths', { project: 't1', from: '' })).data.paths.length, 2);
   // an older analysis: no registers

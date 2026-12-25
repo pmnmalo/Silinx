@@ -9,7 +9,8 @@
 //   pathsText(r)                                            // the paths as text (the MCP's timing_paths)
 //   pathHighlight(r.paths[i])                               // what Show Path highlights: { files, insts, sites, nets }
 //   (between: true) r.points [the registers: a flip-flop's named signal], r.pairs [the worst path of each two, as r.paths'
-//              with from, to]; betweenPaths(r, from, to)  // those from a register and / or into one, slowest first
+//              with from, to; at most PAIRS, r.pairsLeft the others' number]; betweenPaths(r, from, to)  // those from a
+//              register and / or into one, slowest first
 //
 // Back to the source: an instance of the routed design (a slice, a block RAM, a multiplier) holds Yosys's cells (its
 // cfg's `F:<cell>:#LUT`, `FFY:<cell>:#FF`, the names' ':' written '_'); a cell's `src` attribute points into the flat
@@ -213,11 +214,27 @@ function signalCells(inst, s, cells) {
   return own.length ? own : cells;
 }
 
+// The most pairs of registers whose path is kept (#10706): a large design has one between almost any two of its registers
+// (95,000 of 1,300 registers, a file of 500 MB, longer than a string can be)
+export const PAIRS = 5000;
+
+/** The pairs kept of all ([{ from, to, q: { period } }]), in their order: all of them up to max; of more, the slowest from
+ *  each register and into each first, then the second slowest of each, and so on, up to max. */
+export function keptPairs(all, max = PAIRS) {
+  if (all.length <= max) return all;
+  const from = new Map(), to = new Map();
+  const nth = (m, k) => { const n = (m.get(k) || 0) + 1; m.set(k, n); return n; };
+  const ranked = [...all].sort((a, b) => b.q.period - a.q.period).map(p => ({ p, rank: Math.min(nth(from, p.from), nth(to, p.to)) }));
+  // (a stable sort: the slowest first within a rank)
+  const kept = new Set(ranked.sort((a, b) => a.rank - b.rank).slice(0, max).map(x => x.p));
+  return all.filter(p => kept.has(p));
+}
+
 /**
  * The n slowest paths (sta.paths(n), the worst into each end) as stages, back to the source. opts: { n (10), periods
- * (checkPeriods' results: each clock's PERIOD), netlist (Yosys's JSON), synText (<top>_syn.v), top }.
+ * (checkPeriods' results: each clock's PERIOD), netlist (Yosys's JSON), synText (<top>_syn.v), top, between, maxPairs }.
  */
-export function timingPaths(sta, design, { n = 10, periods = [], netlist = null, synText = '', top = '', between = false } = {}) {
+export function timingPaths(sta, design, { n = 10, periods = [], netlist = null, synText = '', top = '', between = false, maxPairs = PAIRS } = {}) {
   const insts = new Map(design.insts.map(i => [i.name, i]));
   const netInto = new Map();
   for (const net of design.nets) for (const p of net.inpins) netInto.set(`${p.inst}\u0000${p.pin}`, net.name);
@@ -260,13 +277,15 @@ export function timingPaths(sta, design, { n = 10, periods = [], netlist = null,
     return memo.get(k);
   };
   const starts = new Set(sta.pins ? sta.pins().starts.flatMap(pointsOf) : []);
-  const pairs = [];
+  const all = [];
   for (const a of [...starts].sort()) {
     const worst = new Map();
     for (const q of sta.paths(Infinity, { from: x => pointsOf(x).includes(a), registers: true })) for (const b of pointsOf(q.path.at(-1))) if (!worst.has(b) || q.period > worst.get(b).period) worst.set(b, q);
-    for (const [b, q] of [...worst].sort((x, y) => y[1].period - x[1].period)) pairs.push({ from: a, to: b, ...asPath(q) });
+    for (const [b, q] of [...worst].sort((x, y) => y[1].period - x[1].period)) all.push({ from: a, to: b, q });
   }
-  return { top, paths, points: [...new Set(pairs.flatMap(p => [p.from, p.to]))].sort(), pairs };
+  const kept = keptPairs(all, maxPairs);
+  return { top, paths, points: [...new Set(all.flatMap(p => [p.from, p.to]))].sort(), pairs: kept.map(({ from, to, q }) => ({ from, to, ...asPath(q) })),
+    ...(kept.length < all.length ? { pairsLeft: all.length - kept.length } : {}) };
 }
 
 /** The paths between two registers (#3178, timingPaths' pairs: their worst paths, from `from` and into `to`, either ''

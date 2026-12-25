@@ -87,14 +87,16 @@ export const TIMING_TOOLS = [
       const a = from === undefined || from === '' ? '' : register(r, 'from', from, name);
       const b = to === undefined || to === '' ? '' : register(r, 'to', to, name);
       const all = a || b ? betweenPaths(r, a, b) : r.paths;
-      const head = { project: name, toolchain: tc, available: true, ...(r.points ? { registers: r.points } : {}), ...(a ? { from: a } : {}), ...(b ? { to: b } : {}) };
+      // (a large design's analysis keeps each register's slowest paths alone, #10706)
+      const cut = r.pairsLeft > 0 && (a || b) && !(a && b && all.length) ? 'A large design: only the slowest paths of each register are kept.' : null;
+      const head = { project: name, toolchain: tc, available: true, ...(r.points ? { registers: r.points } : {}), ...(r.pairsLeft ? { pairsLeft: r.pairsLeft } : {}), ...(a ? { from: a } : {}), ...(b ? { to: b } : {}) };
       if (path !== undefined && (!Number.isInteger(path) || path < 1 || path > all.length)) {
         throw toolError(all.length ? `path: from 1 to ${all.length}` : a || b ? `path: no path ${[a && `from ${a}`, b && `to ${b}`].filter(Boolean).join(' ')}` : `path: '${name}' has no path between two flip-flops to time`);
       }
-      if (!all.length) return { text: a || b ? `No path ${[a && `from ${a}`, b && `to ${b}`].filter(Boolean).join(' ')} in '${name}'.` : `No path between two flip-flops of a clock to time in '${name}'.`, data: { ...head, paths: [] } };
+      if (!all.length) return { text: a || b ? `No path ${[a && `from ${a}`, b && `to ${b}`].filter(Boolean).join(' ')} ${cut ? `among those kept of '${name}'. ${cut}` : `in '${name}'.`}` : `No path between two flip-flops of a clock to time in '${name}'.`, data: { ...head, paths: [] } };
       const list = { ...r, paths: all.slice(0, count) };
       if (path === undefined) {
-        return { untrusted: PATHS, text: pathsText(list).join('\n'), data: { ...head, paths: list.paths.map(({ stages, from: fr, to: t, ...p }) => ({ ...p, ...(fr ? { fromRegister: fr, toRegister: t } : {}), from: `${stages[0].inst}.${stages[0].pin}`, to: `${stages.at(-1).inst}.${stages.at(-1).pin}` })) } };
+        return { untrusted: PATHS, text: [...pathsText(list), ...(cut ? [cut] : [])].join('\n'), data: { ...head, paths: list.paths.map(({ stages, from: fr, to: t, ...p }) => ({ ...p, ...(fr ? { fromRegister: fr, toRegister: t } : {}), from: `${stages[0].inst}.${stages[0].pin}`, to: `${stages.at(-1).inst}.${stages.at(-1).pin}` })) } };
       }
       const p = all[path - 1];
       const highlight = pathHighlight(p);
