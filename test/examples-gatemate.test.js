@@ -48,7 +48,7 @@ describe('the examples on the GateMate\'s board', { concurrency: 2 }, () => {
         const clocked = /^# create_clock -period 100\.000 \[get_ports \{clk\}\]$/m.test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'));
         assert.equal(clocked, name !== 'gates-fpga');
         // (vga's pixels' clock, made by the PLL, by its name in vga_clock: judged against its own 25.2 MHz, #10609)
-        if (clocked) assert.match(log, name === 'vga-fpga' ? /Clock \S+: [\d.]+ MHz \(met, 25\.2 MHz asked\)/ : /Clock clk: [\d.]+ MHz \(met, 10 MHz asked\)/);
+        if (clocked) assert.match(log, name === 'vga-fpga' ? /^Clock made\.clock\.fast: [\d.]+ MHz \(met, 25\.2 MHz asked\)$/m : /Clock clk: [\d.]+ MHz \(met, 10 MHz asked\)/);
         assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), WARNINGS[name] || []);
         // the bitstream read back: nextpnr's configuration
         // (read where gmunpack does not trap, #8582)
