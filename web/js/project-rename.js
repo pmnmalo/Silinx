@@ -74,7 +74,8 @@ export async function renameProjectDialog(from = S.project?.name) {
 export async function renameOpenProject(from, to) {
   const open = S.project?.name === from;
   if (open) { if (!await saveAll()) return false; stopWatching(); }
-  try { await api.renameProject(from, to); } catch (e) {
+  let r;
+  try { r = await api.renameProject(from, to); } catch (e) {
     if (open) watchProject(from);
     uiLog(`ERROR: Rename Project: ${e.message}`, 'err');
     return false;
@@ -88,6 +89,7 @@ export async function renameOpenProject(from, to) {
   }
   if (!document.querySelector('.left-page[data-page=start]')?.hidden) renderStartPage();
   log(renamedMessage(from, to), 'ok');
+  if (r?.warning) uiLog(r.warning, 'warn');   // (its versions not moved, #10557)
   dispatchEvent(new CustomEvent('silinx:project-renamed', { detail: { from, to } }));
   return true;
 }

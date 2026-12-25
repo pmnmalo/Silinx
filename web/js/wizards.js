@@ -170,7 +170,8 @@ async function removeExistingProject(name) {
   const pname = sameProject(await api.projects(), name)?.name;
   if (!pname) return;
   if (S.project?.name === pname) await app.closeProject();
-  await api.deleteProject(pname);
+  const r = await api.deleteProject(pname);
+  if (r?.warning) appLog(r.warning, 'warn');   // (its versions not deleted, #10557)
   appLog(`Project '${pname}' replaced${deletesProjects() ? '' : ' (the old one is in the workspace .trash folder)'}.`, 'info');
 }
 

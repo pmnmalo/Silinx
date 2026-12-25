@@ -27,7 +27,7 @@
 // aside, never overwritten, and rebuilt from the versions' own objects and the entries that survive, said (`warning`);
 // a version's number is never given again. Its changes are one at a time across processes too (`lock`: the local
 // server's project lock, the browser's Web Locks). Isomorphic.
-//   versionStore(backend) -> { save, list, read, forget }
+//   versionStore(backend) -> { save, list, read, forget, rename }
 //   restorePlan(target, now, { path }) -> { write, remove, json }     what a restore writes (the project's own id, name,
 //                                                                     origin and trust kept)
 //   await restoreVersion(storage, versions, name, id, { path, author }) -> { written, removed, changes, json, version,
@@ -247,6 +247,9 @@ export function versionStore(backend, { limits = VERSION_LIMITS, lock = null } =
       return { version: row(v), json: JSON.parse(await text(v.json)), files, ...(bytes ? { bytes } : {}), ...(v.left?.length ? { left: v.left } : {}) };
     },
     forget: name => serial(name, () => backend.forget(name)),
+    /** The versions given to the project's new name (a backend that has it: the browser edition's), after a change of them
+     *  under way. */
+    rename: (from, to) => serial(from, async () => backend.rename(from, to)),
   };
 }
 

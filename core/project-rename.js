@@ -18,6 +18,8 @@ export function renameProblem(from, to, names) {
 
 /** The console's line of a rename done. */
 export const renamedMessage = (from, to) => `Project '${from}' renamed to '${to}'.`;
+/** The console's warning of a rename whose versions could not be moved (the browser's storage refused it, #10557). */
+export const versionsNotMoved = (from, to, why) => `WARNING: the versions of '${from}' were not moved to '${to}' (${why}): '${to}' has none of them, and a new project named '${from}' would get them.`;
 /** Why a project is not renamed now: a process of it running, it shared live or followed. */
 export const runningProblem = name => `'${name}' is not renamed while a process of it runs: stop it (or wait for it to finish) first`;
 export const sharedProblem = name => `'${name}' is not renamed while it is shared live: stop sharing it first`;

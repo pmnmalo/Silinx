@@ -7,6 +7,10 @@
 /** The console's line of a project deleted. */
 export const deletedMessage = (name, { trash = true } = {}) => `Project '${name}' deleted${trash ? ' (moved to the workspace\'s .trash folder)' : ''}.`;
 
+/** The console's warning of a deletion whose versions stayed (the browser's storage refused it, #10557); `alone`: no
+ *  project can have them, else a new one of that name would. */
+export const versionsNotDeleted = (name, why, { alone = false } = {}) => `WARNING: the versions of '${name}' were not deleted (${why}): ${alone ? 'they still take room in this browser\'s storage, and no project has them' : `a new project named '${name}' would get them`}.`;
+
 /** Why a project is not deleted now: a process of it running, it shared live or followed. */
 export const runningProblem = name => `'${name}' is not deleted while a process of it runs: stop it (or wait for it to finish) first`;
 export const sharedProblem = name => `'${name}' is not deleted while it is shared live: stop sharing it first`;
