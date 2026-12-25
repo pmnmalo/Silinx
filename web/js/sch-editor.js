@@ -145,7 +145,7 @@ export function mountSchEditor(container, opts = {}) {
   // (the toolbar's buttons and their clicks: sch-toolbar.js)
   // Rearrange Wires / Rearrange Schematic (#1481, #1730, sch-beautify.js)
   const { rearrangeWires, rearrangeSheet } = mountSchBeautify({ doc: () => doc, edit: (...a) => edit(...a), fit: (...a) => fit(...a), flash: (...a) => flash(...a), modules: () => modules, sel: () => sel, snapshot: (...a) => snapshot(...a) });
-  const handwrittenSchematic = () => import('./sch-ink.js').then(m => m.handwrittenSchematicInto({ doc: () => doc, replace: parts => edit(() => { doc = { ...doc, ...parts }; }), fit: () => fit() }));   // (#1067: the toolbar's menu's, every build's, #9160)
+  const handwrittenSchematic = () => import('./sch-ink.js').then(m => m.handwrittenSchematicInto({ doc: () => doc, replace: parts => edit(() => { doc = { ...doc, ...parts }; }), fit: () => fit(), message: (text) => message(text) }));   // (#1067: the toolbar's menu's, every build's, #9160)
   const { optBox } = mountSchToolbar({
     branchBox, rearrangeWires, rearrangeSheet, handwritten: handwrittenSchematic, container, btn, canSim, wireItems: curve.items, deleteSel: (...a) => deleteSel(...a), enterSim: (...a) => enterSim(...a),
     fit: (...a) => fit(...a), showHops, setHops, keepBox,
