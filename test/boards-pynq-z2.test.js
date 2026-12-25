@@ -52,7 +52,10 @@ test('#4692 all that enters a build is the Arty Z7-20\'s: the part, every exampl
   const arty = dev.resolveBoard('arty-z7', { variant: '20' });
   assert.deepEqual(Z2.device, arty.device);
   assert.deepEqual(boardGenericValues(dev.resolveBoard('pynq-z2')), boardGenericValues(arty));
-  assert.deepEqual(psOfBoard('pynq-z2'), psOfBoard('arty-z7'));
+  // (but its DDR: no maker's figures were found for the PYNQ-Z2's, core/zynq-ps-ddr.js)
+  const { ddr, ...artyPs } = psOfBoard('arty-z7');
+  assert.ok(ddr);
+  assert.deepEqual(psOfBoard('pynq-z2'), artyPs);
   const lines = (board, variant, name) => exampleUcf(name, { board, variant }).text.split('\n').filter((l) => l && !l.startsWith('#'));
   for (const name of EXAMPLES) assert.deepEqual(lines('pynq-z2', undefined, name), lines('arty-z7', '20', name), name);
 });

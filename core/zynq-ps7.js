@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The Zynq-7000's processing system configured from Silinx (#4686, roadmap #4679 phase b): Silinx's own ps7_init, the
 // register writes that set the PS up from its board's description (core/boards-vivado.js `ps`), with no Vivado block
-// design and no DDR (a program runs in the on-chip memory, OCM): the MIO pins of its UART and of its PS LEDs and buttons,
+// design and no DDR (a program runs in the on-chip memory, OCM; the DDR's own set-up: core/zynq-ps-ddr.js): the MIO pins of its UART and of its PS LEDs and buttons,
 // the ARM and IO PLLs, the CPU's, the UART's and the PL's clock FCLK0, the AMBA peripherals' clocks; then, once the PL
 // is configured, its post-configuration: the PS-PL level shifters on, the PL's resets released.
 //
@@ -19,8 +19,12 @@ const SLCR = 0xF8000000;
 const R = {
   SLCR_LOCK: 0x004, SLCR_UNLOCK: 0x008,
   ARM_PLL_CTRL: 0x100, IO_PLL_CTRL: 0x108, PLL_STATUS: 0x10C, ARM_PLL_CFG: 0x110, IO_PLL_CFG: 0x118,
+  DDR_PLL_CTRL: 0x104, DDR_PLL_CFG: 0x114, DDR_CLK_CTRL: 0x124, DCI_CLK_CTRL: 0x128,   // (core/zynq-ps-ddr.js's)
   ARM_CLK_CTRL: 0x120, APER_CLK_CTRL: 0x12C, UART_CLK_CTRL: 0x154, FPGA0_CLK_CTRL: 0x170, CLK_621_TRUE: 0x1C4,
   FPGA_RST_CTRL: 0x240, MIO_PIN_00: 0x700, LVL_SHFTR_EN: 0x900,
+  DDRIOB_ADDR0: 0xB40, DDRIOB_ADDR1: 0xB44, DDRIOB_DATA0: 0xB48, DDRIOB_DATA1: 0xB4C, DDRIOB_DIFF0: 0xB50, DDRIOB_DIFF1: 0xB54,
+  DDRIOB_CLOCK: 0xB58, DDRIOB_DRIVE_SLEW_ADDR: 0xB5C, DDRIOB_DRIVE_SLEW_DATA: 0xB60, DDRIOB_DRIVE_SLEW_DIFF: 0xB64,
+  DDRIOB_DRIVE_SLEW_CLOCK: 0xB68, DDRIOB_DDR_CTRL: 0xB6C, DDRIOB_DCI_CTRL: 0xB70, DDRIOB_DCI_STATUS: 0xB74,
 };
 export const SLCR_UNLOCK_KEY = 0xDF0D, SLCR_LOCK_KEY = 0x767B;
 // PLL_CFG of an FDIV (UG585's "PLL Frequency Control Settings"): [PLL_CP, PLL_RES, LOCK_CNT], the rows checked against
@@ -41,6 +45,8 @@ const reg = (name) => SLCR + R[name];
 const write = (name, value) => ({ op: 'write', addr: reg(name), mask: 0xFFFFFFFF, value: value >>> 0, reg: name });
 const mask = (name, m, value, addr = reg(name)) => ({ op: 'mask', addr, mask: m >>> 0, value: (value & m) >>> 0, reg: name });
 const poll = (name, m) => ({ op: 'poll', addr: reg(name), mask: m >>> 0, value: m >>> 0, reg: name });
+/** The operations on an SLCR register, by its name. */
+export const slcrOps = { write, mask, poll };
 const mioReg = (pin) => SLCR + R.MIO_PIN_00 + 4 * pin;
 
 /** Whether `pins` [rx, tx] are UART `id`'s on the MIO (UG585's MIO table). */
@@ -55,6 +61,16 @@ export function divisors(n) {
   for (let d1 = Math.floor(Math.sqrt(n)); d1 >= 1; d1--) if (n % d1 === 0 && n / d1 <= 63) return [n / d1, d1];
   return null;
 }
+
+/** A PLL (`x`: ARM, DDR, IO; `bit`: its lock's in PLL_STATUS) programmed (UG585: its CFG, `row` [PLL_CP, PLL_RES, LOCK_CNT],
+ *  and its FDIV, bypassed, reset and released, its lock polled, the bypass released). */
+export const pllOps = (x, fdiv, bit, [cp, res, lock] = PLL_CFG[fdiv]) => [
+  mask(`${x}_PLL_CFG`, 0x003FFFF0, (lock << 12) | (cp << 8) | (res << 4)),
+  mask(`${x}_PLL_CTRL`, 0x0007F000, fdiv << 12),
+  mask(`${x}_PLL_CTRL`, 0x10, 0x10), mask(`${x}_PLL_CTRL`, 0x1, 0x1), mask(`${x}_PLL_CTRL`, 0x1, 0x0),
+  poll('PLL_STATUS', 1 << bit),
+  mask(`${x}_PLL_CTRL`, 0x10, 0x0),
+];
 
 /**
  * The PS's configuration from a board's `ps` description: { init, post, clocks } (init: the writes before the program,
@@ -88,15 +104,6 @@ export function ps7Init(ps) {
   // an MIO pin's MIO_PIN_xx: TRI_ENABLE (an input), its signal's selects, IO_Type, PULLUP (the UART's)
   const mio = (pin, { tri, l3 = 0, io, pullup }) => mask(`MIO_PIN_${String(pin).padStart(2, '0')}`, 0x3FFF,
     (tri ? 1 : 0) | (l3 << 5) | (IO_TYPE[io] << 9) | (pullup ? 1 << 12 : 0), mioReg(pin));
-  // a PLL programmed (UG585: its CFG and FDIV, bypassed, reset and released, its lock polled, the bypass released)
-  const [cp, res, lock] = [0, 1, 2];
-  const pllOps = (x, fdiv, bit) => [
-    mask(`${x}_PLL_CFG`, 0x003FFFF0, (PLL_CFG[fdiv][lock] << 12) | (PLL_CFG[fdiv][cp] << 8) | (PLL_CFG[fdiv][res] << 4)),
-    mask(`${x}_PLL_CTRL`, 0x0007F000, fdiv << 12),
-    mask(`${x}_PLL_CTRL`, 0x10, 0x10), mask(`${x}_PLL_CTRL`, 0x1, 0x1), mask(`${x}_PLL_CTRL`, 0x1, 0x0),
-    poll('PLL_STATUS', 1 << bit),
-    mask(`${x}_PLL_CTRL`, 0x10, 0x0),
-  ];
   const init = [
     write('SLCR_UNLOCK', SLCR_UNLOCK_KEY),
     // the MIO: the UART's TX and RX (an input: its driver off), in the pins' order; the PS's LEDs and buttons (GPIO,
@@ -125,5 +132,5 @@ export function ps7Init(ps) {
 
 /** The writes as text, a line each (a report's, a console's): `mask 0xF8000110 0x003FFFF0 0x000FA220  ARM_PLL_CFG`. */
 export function ps7Listing(ops) {
-  return ops.map((o) => `${o.op.padEnd(5)} ${hex(o.addr)} ${hex(o.mask)} ${o.op === 'poll' ? '          ' : hex(o.value)}  ${o.reg}`).join('\n');
+  return ops.map((o) => `${o.op.padEnd(5)} ${hex(o.addr)} ${hex(o.mask)} ${o.op === 'poll' && o.value === o.mask ? '          ' : hex(o.value)}  ${o.reg}`).join('\n');
 }

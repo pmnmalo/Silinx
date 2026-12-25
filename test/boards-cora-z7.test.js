@@ -44,7 +44,9 @@ test('#4692 the Cora Z7-10: the XDC\'s pins, each once, an IOB of a 3.3 V bank o
 });
 
 test('#4692 its processing system the Arty Z7\'s, its programmer Digilent\'s cable (openFPGALoader has no board of its name)', () => {
-  assert.deepEqual(psOfBoard('cora-z7'), psOfBoard('arty-z7'));
+  // (its DDR but for the memory's part, by Digilent's board files)
+  const arty = psOfBoard('arty-z7');
+  assert.deepEqual(psOfBoard('cora-z7'), { ...arty, ddr: { ...arty.ddr, memory: 'MT41K256M16' } });
   const t = B.programmer.tools.openFPGALoader;
   assert.deepEqual([t.board, t.cable, t.webusb], [undefined, 'digilent', 'digilent']);
   assert.deepEqual(buildCommands('program', { tool: 'openFPGALoader', cable: t.cable, fpgaBoard: t.board, bitfile: 'top.bit' }), [{ cmd: 'openFPGALoader', args: ['-c', 'digilent', 'top.bit'] }]);
