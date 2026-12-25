@@ -27,6 +27,7 @@ import { baseLang, inLibrary, nodeOfPath, relInNode } from './bench-layout.js';
 import { DEVICE_CLASSES } from './device-classes.js';
 import { psOfBoard, isPsPath, psNodeRoot } from './zynq-ps.js';
 import { projectBenchModel } from './project-bench-model.js';
+import { loneDevice } from './import-source.js';
 import { port } from './bench-ports.js';
 
 /** A CPU node's base languages: the microcontrollers' (core/device-classes.js). */
@@ -91,7 +92,7 @@ export const modulesOfSources = (sources) => { try { return modulesFromLibrary(c
 /**
  * Whose a file is on a bench of several devices (#10308): two devices may each have a module of one name, a drawing's or an
  * HDL file's. `files`, `texts` as drawingNode's. { foreign(path): whether a device's own project (core/bench-fpga-project.js
- * nodeProject) leaves the file to another device; ids: the devices' (none: one alone); near(sources, path): the sources but those of another device's folder, or
+ * nodeProject) leaves the file to another device; ids: the devices', an FPGA's alone on its bench too (#10562; none: a processor board alone); near(sources, path): the sources but those of another device's folder, or
  * of the Library's to a device's (and back): where a module of the drawing's name is its HDL file, or a clash;
  * modulesAt(sources, shared, make): path => the modules the drawing at `path` sees, its folder's before the Library's before
  * the others' (make's of the sources in that order, once a folder; `shared` when no name is declared twice);
@@ -99,8 +100,9 @@ export const modulesOfSources = (sources) => { try { return modulesFromLibrary(c
  * '' one of them (a device alone, a file of no device), null none }. */
 export function deviceScopes(pj, { files = [], texts = {} } = {}) {
   const { model, implicit } = projectBenchModel(pj, { files, texts });
-  const ids = implicit || !model ? [] : model.nodes.filter((n) => PLAN_KINDS.includes(n.kind)).map((n) => n.id), others = pj?.otherDevices ?? [];
-  const of = (path) => (ids.length < 2 ? null : nodeOfPath(path, ids) ?? (inLibrary(path) ? 'lib/' : null));
+  const alone = loneDevice(pj), nodes = implicit || !model ? [] : model.nodes.filter((n) => PLAN_KINDS.includes(n.kind)).map((n) => n.id), others = pj?.otherDevices ?? [];
+  const ids = alone != null ? [alone] : nodes.length < 2 ? [] : nodes;
+  const of = (path) => (!ids.length ? null : nodeOfPath(path, ids) ?? (inLibrary(path) ? 'lib/' : null));
   const near = (sources, path) => {
     const at = of(path);
     return at == null ? sources : sources.filter((s) => { const o = of(s.path); return o == null || o === at; });
@@ -114,7 +116,7 @@ export function deviceScopes(pj, { files = [], texts = {} } = {}) {
     };
   };
   const modulesAt = (sources, shared, make = modulesOfSources) => {
-    if (ids.length < 2 || !declaredTwice(sources)) return () => shared;
+    if (!ids.length || !declaredTwice(sources)) return () => shared;
     const made = new Map();
     return (path) => {
       const at = of(path);
@@ -125,7 +127,7 @@ export function deviceScopes(pj, { files = [], texts = {} } = {}) {
       return made.get(at);
     };
   };
-  return { ids: ids.length < 2 ? [] : ids, foreign: (path) => others.length > 0 && nodeOfPath(path, others) != null, near, modulesAt, hdlFile };
+  return { ids, foreign: (path) => others.length > 0 && nodeOfPath(path, others) != null, near, modulesAt, hdlFile };
 }
 /** Why a C source cannot be compiled by Silinx HLS (it is a CPU node's, a Zynq's PS's), or null. */
 export const hlsRefusal = (path, inCpu) => {

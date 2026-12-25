@@ -8,9 +8,9 @@ import { reservedError } from './reserved.js';
 import { withBoardPs } from './zynq-ps.js';
 import { CONSTRAINTS_FORMATS } from '../packages/silinx-fpga/src/parts.js';
 import { isName } from './ident.js';
-import { inLibrary } from './bench-layout.js';
+import { inLibrary, relInNode } from './bench-layout.js';
 import { nameTaken, takenMessage } from './module-names.js';
-import { systemOnBench } from './project-devices.js';
+import { devicesOnBench, noDevice, systemOnBench } from './project-devices.js';
 
 /** The associations of a copy: All, Implementation only, Simulation only (Import Test Bench's). */
 export const IMPORT_SOURCE_ROLES = [['design', 'All (Implementation + Simulation)'], ['impl', 'Implementation only'], ['sim', 'Simulation only']];
@@ -120,6 +120,14 @@ export function deviceDir(pj) {
   // (the Library's files and the bench's own, lib/ and the root's src/ and sim/, in no device's folder: not counted, #7733)
   const ds = (pj?.files ?? []).filter((f) => !/^(lib|src|sim)\//i.test(String(f.path))).map((f) => of(f.path));
   return ds.length && ds.every((d) => d && d === ds[0]) ? ds[0] : null;
+}
+
+/** The device of a project `pj` whose bench holds one FPGA alone (#10562): its folder, or null (several devices, a processor
+ *  board, none, or a project of before, its files at its root). */
+export function loneDevice(pj) {
+  if (!pj || pj.otherDevices || systemOnBench(pj) || noDevice(pj)) return null;
+  const has = (id) => id != null && (pj.files ?? []).some((f) => relInNode(f.path, id) != null);
+  return [devicesOnBench(pj)?.[0]?.id, deviceDir(pj)].find(has) ?? null;
 }
 
 /** Where a new file of the sub-folder `dir` (src, sim, constraints, ps) goes in the project `pj`: its device's folder's

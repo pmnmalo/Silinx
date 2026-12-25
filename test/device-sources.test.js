@@ -8,6 +8,7 @@ import { deviceScopes } from '../core/drawing-code.js';
 import { sourcesOfTop, devicesWith, withoutTwins, declaredNames, deviceSources, nodeSources, filesDeclaring, deviceModuleFile } from '../core/device-sources.js';
 import { listedFiles } from '../core/bench-fpga-project.js';
 import { projectModules } from '../core/rename-module.js';
+import { loneDevice } from '../core/import-source.js';
 import { systemPlan } from '../core/bench-build.js';
 import { checkSystem } from '../core/bench-check.js';
 import { normalizeSystem } from '../core/bench-doc.js';
@@ -158,23 +159,28 @@ test('#10308 each node\'s own ports in the bench\'s plan and check, before those
   assert.deepEqual(systemPlan(sys, { nodePorts }).fpga.map((f) => [f.id, f.clock.port]), [['fa', 'clk'], ['fb', 'mclk']]);
 });
 
-test('#10308 a module run by its name: its own device\'s sources, several of that name the last one\'s, one of no device all', () => {
+test('#10308 a module run by its name: its own device\'s sources, several of that name the last one\'s, one of the bench\'s own the bench\'s', () => {
   const v = (path, ...mods) => ({ path, lang: 'verilog', text: mods.map((m) => `module ${m}; endmodule`).join('\n') });
   const all = [v('fa/top.v', 'top'), v('fa/tb.v', 'fa_tb'), v('fb/top.v', 'top'), v('fb/tb.v', 'fb_tb'), v('sim/both.v', 'both')], ids = ['fa', 'fb'];
   const of = (mod, at = ids) => sourcesOfTop(all, mod, at).map((s) => s.path);
   assert.deepEqual(of('fa_tb'), ['fa/top.v', 'fa/tb.v', 'fb/tb.v', 'sim/both.v']);
   assert.deepEqual(of('FB_TB'), ['fa/tb.v', 'fb/top.v', 'fb/tb.v', 'sim/both.v']);
   assert.deepEqual(of('top'), of('fb_tb'));
-  assert.equal(sourcesOfTop(all, 'both', ids), all);
+  // (the bench's own, #10562: its own `top` first, wherever it is among them; with none, the last device's, as a library keeps)
+  assert.deepEqual(of('both'), ['fa/tb.v', 'fb/top.v', 'fb/tb.v', 'sim/both.v']);
+  for (const list of [[v('src/top.v', 'top'), ...all], [...all, v('src/top.v', 'top')]]) {
+    assert.deepEqual(sourcesOfTop(list, 'both', ids).map((s) => s.path).sort(), ['fa/tb.v', 'fb/tb.v', 'sim/both.v', 'src/top.v']);
+    assert.ok(sourcesOfTop(list, 'fa_tb', ids).some((s) => s.path === 'fa/top.v'));
+  }
   assert.equal(sourcesOfTop(all, 'none', ids), all);
   assert.equal(sourcesOfTop(all, 'fa_tb', []), all);   // (a device alone)
   assert.deepEqual([devicesWith(all, 'top', ids), devicesWith(all, 'both', ids)], [['fa', 'fb'], []]);
 });
 
-test('#10308 "redefined" is not said of two devices\' modules, nor of a device\'s and the Library\'s; of one folder\'s it is', () => {
+test('#10308 "redefined" is not said of two devices\' modules, nor of a device\'s and the Library\'s or the bench\'s; of one folder\'s it is', () => {
   const e = (file, was) => ({ file, message: `module 'top' redefined (previous in ${was})` });
-  const errors = [e('fb/top.v', 'fa/top.v'), e('lib/top.v', 'fa/top.v'), e('fa/top2.v', 'fa/top.v'), e('src/top.v', 'fa/top.v'), { file: 'fb/top.v', message: 'another' }];
-  assert.deepEqual(withoutTwins(errors, ['fa', 'fb']), errors.slice(2));
+  const errors = [e('fb/top.v', 'fa/top.v'), e('lib/top.v', 'fa/top.v'), e('fa/top2.v', 'fa/top.v'), e('src/top2.v', 'src/top.v'), { file: 'fb/top.v', message: 'another' }, e('src/top.v', 'fa/top.v')];
+  assert.deepEqual(withoutTwins(errors, ['fa', 'fb']), errors.slice(2, 5));
   assert.equal(withoutTwins(errors, []), errors);
 });
 
@@ -197,4 +203,20 @@ test('#10308 deviceScopes: a drawing sees its folder\'s module, then the Library
   const own = deviceScopes({ ...pj, otherDevices: ['fb', 'fc'] }, { files: [], texts: {} });
   assert.deepEqual(['fa/x.sch.json', 'fb/x.sch.json', 'lib/x.sch.json'].map(own.foreign), [false, true, false]);
   assert.equal(S.foreign('fb/x.sch.json'), false);
+});
+
+test('#10562 one FPGA alone on its bench: its folder\'s module before the bench\'s of its name, in its build, its drawings and a run by name', () => {
+  const src = (path, name) => ({ path, lang: 'verilog', text: `module ${name}; endmodule` });
+  const all = [src('basys2/src/sub.v', 'sub'), src('src/sub.v', 'sub'), src('src/other.v', 'other')], files = all.map((s) => ({ path: s.path, lang: 'verilog' }));
+  const alone = { name: 'p', board: 'basys2', constraints: 'basys2/constraints/top.ucf', files, onBench: [{ id: 'basys2', kind: 'fpga', board: 'basys2', type: null }] };
+  assert.equal(loneDevice(alone), 'basys2');
+  assert.deepEqual(nodeSources(alone, all).map((s) => s.path), ['basys2/src/sub.v', 'src/other.v']);
+  assert.deepEqual(nodeSources({ ...alone, constraints: 'top.ucf' }, all).map((s) => s.path), ['basys2/src/sub.v', 'src/other.v']);   // (its constraints elsewhere)
+  const S = deviceScopes(alone, {});
+  assert.deepEqual(S.ids, ['basys2']);
+  const at = S.modulesAt(all, 'shared', (l) => l.at(-1).path);
+  assert.deepEqual(['basys2/src/top.sch.json', 'src/x.sch.json'].map(at), ['basys2/src/sub.v', 'shared']);
+  // (none: a project of before at its root, a bench of no device, of several, of a processor board)
+  const none = [{ ...alone, constraints: 'constraints/top.ucf', files: files.slice(1) }, { ...alone, onBench: [] }, { ...alone, onBench: [...alone.onBench, { id: 'fb', kind: 'fpga', board: 'basys2', type: null }] }, { ...alone, onBench: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', type: null }] }, null];
+  assert.deepEqual(none.map(loneDevice), none.map(() => null));
 });

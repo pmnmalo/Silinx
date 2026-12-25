@@ -128,7 +128,7 @@ async function deviceChangeMessages(name, pj, next) {
     try {
       const { compile, elaborate } = await import('../core/compile.js');
       const { primitiveSources } = await import('../core/unisim.js');
-      const srcs = await viewSourcesOf(name, pj, false);
+      const srcs = (await import('../core/device-sources.js')).nodeSources(pj, await viewSourcesOf(name, pj, false));
       const top = elaborate(compile([...primitiveSources(srcs), ...srcs]), pj.top).top;
       instances = R.primitiveInstances(top);
       ports = (top?.ports || []).reduce((n, p) => n + (p.sig?.t?.w || 1), 0);

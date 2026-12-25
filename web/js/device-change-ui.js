@@ -20,6 +20,7 @@ import { field, select } from './wizards.js';
 import { boardOptions, devicePicker } from './device-picker.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
+import { projectLib } from './top-sources.js';
 import { benchNow } from './bench-now.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { systemOnBench } from '/core/project-devices.js';
@@ -39,7 +40,7 @@ const wasLang = () => (systemOnBench(S.project) ? null : languageOf(S.project));
 // the top module `top`'s ports, as I/O Pin Planning reads them, and its generics' names (#8481): { ports, generics }; null
 // when it does not elaborate
 function portsOf(top) {
-  const d = top ? elaborate(designState.lib, top) : null;
+  const d = top ? elaborate(projectLib(), top) : null;
   return d?.top ? { ports: d.top.ports.map((p) => { const w = p.sig.t, bus = w.w > 1 || (w.kind === 'logic' && !w.scalar); return { name: p.name, dir: p.dir, width: w.w, msb: bus ? w.left : null, lsb: bus ? w.right : null, bus }; }), generics: d.top.params.map((g) => g.name) } : null;
 }
 

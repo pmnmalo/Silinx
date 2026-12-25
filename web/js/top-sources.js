@@ -1,13 +1,29 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The project's sources a module is run, checked, drawn or proved from in the page (#10308): on a bench of several devices
-// its own device's modules before others of their names (core/device-sources.js). Loaded on first use.
-import { deviceSources, sourcesOfTop, withoutTwins } from '/core/device-sources.js';
+// its own device's modules before others of their names (core/device-sources.js), a project of one FPGA's too (#10562).
+// Loaded on first use.
+import { compile } from '/core/compile.js';
+import { designState } from './state-design.js';
+import { deviceSources, nodeSources, sourcesOfTop, withoutTwins } from '/core/device-sources.js';
 import { PLAN_KINDS } from '/core/bench-doc.js';
 import { shownDevices } from './design-bench.js';
+import { loneDevice } from '/core/import-source.js';
+import { S } from './app.js';
 
-const ids = () => { const n = shownDevices()?.nodes.filter((x) => PLAN_KINDS.includes(x.kind)).map((x) => x.id) ?? []; return n.length < 2 ? [] : n; };
+const ids = () => { const alone = loneDevice(S.project); if (alone != null) return [alone]; const n = shownDevices()?.nodes.filter((x) => PLAN_KINDS.includes(x.kind)).map((x) => x.id) ?? []; return n.length < 2 ? [] : n; };
 
 /** `srcs` as the module `mod` is run from them: the device `device`'s, none given its own's. */
 export const topSources = (srcs, mod, device = null) => (device == null ? sourcesOfTop(srcs, mod, ids()) : deviceSources(srcs, device));
+// (its last: made again when the design changed)
+let own = null;
+/** The library the project's top is read from: the project's (designState.lib), but on a bench of one FPGA with a module of
+ *  one name in its folder and in the bench's own: its device's sources compiled (#10562). */
+export function projectLib() {
+  if (own?.of === designState.lib && own.project === S.project) return own.lib;
+  const hdl = (designState.sources || []).filter((s) => s.lang === 'vhdl' || s.lang === 'verilog'), its = nodeSources(S.project, hdl);
+  if (its === hdl) return designState.lib;
+  own = { of: designState.lib, project: S.project, lib: compile(its) };
+  return own.lib;
+}
 /** The library `lib`, no message of a module of one name in two devices' folders: legal. */
 export const quietTwins = (lib) => { lib.errors = withoutTwins(lib.errors, ids()); return lib; };

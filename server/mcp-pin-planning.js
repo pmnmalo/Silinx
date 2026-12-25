@@ -20,8 +20,8 @@ export async function topPorts(name, pj, top, node = null) {
   const { compile, elaborate } = await import('../core/compile.js');
   const { primitiveSources } = await import('../core/unisim.js');
   const { viewSourcesOf } = await import('./mcp-util.js');
-  const { deviceSources } = await import('../core/device-sources.js');
-  const design = deviceSources(await viewSourcesOf(name, pj, false), node).filter(x => (x.role || 'design') === 'design');
+  const { deviceSources, nodeSources } = await import('../core/device-sources.js');
+  const every = await viewSourcesOf(name, pj, false), design = (node != null ? deviceSources(every, node) : nodeSources(pj, every)).filter(x => (x.role || 'design') === 'design');
   const lib = compile([...primitiveSources(design), ...design]);
   const d = elaborate(lib, top);
   if (!d.top) throw toolError(`The ports of '${top}' cannot be read: ${(d.diags || []).find(x => x.severity === 'error')?.message || 'it does not elaborate'}.`);

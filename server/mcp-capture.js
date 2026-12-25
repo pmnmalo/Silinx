@@ -4,6 +4,7 @@
 // and width, the core's block RAMs against the device's), shown, changed or cleared; and the capture on the board
 // (server/ila-board.js captureProject: armed, its trigger waited for, read, saved in build/capture.json).
 import * as P from './projects.js';
+import { nodeSources } from '../core/device-sources.js';
 import { toolError, readProject, viewSourcesOf, PROJECT } from './mcp-util.js';
 import { CAPTURE_TIMEOUT_S } from './http-errors.js';
 
@@ -14,7 +15,7 @@ async function designOf(name, pj) {
   if (!pj.top) throw toolError(`the project '${name}' has no top module (set_top): the capture's signals are the top's`);
   const { compile, elaborate } = await import('../core/compile.js');
   const { primitiveSources } = await import('../core/unisim.js');
-  const srcs = await viewSourcesOf(name, pj, false);
+  const srcs = nodeSources(pj, await viewSourcesOf(name, pj, false));   // (its device's modules, #10562)
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   const design = elaborate(lib, pj.top);
   const errs = [...lib.errors, ...design.diags].filter(d => d.severity === 'error');

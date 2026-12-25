@@ -4,6 +4,7 @@
 // then the rest of the project's; the other modules of those files stay. Isomorphic module (browser + Node).
 import { inLibrary, nodeOfPath, relInNode } from './bench-layout.js';
 import { ON_BENCH } from './project-devices.js';
+import { loneDevice } from './import-source.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
 const VHDL = /\b(?:(entity)\s+(\w+)\s+is\b|(package)\s+(body\s+)?(\w+)\s+is\b|(architecture|configuration)\s+(\w+)\s+of\s+(\w+)\s+is\b)/gi;
@@ -68,10 +69,17 @@ function without(s, code, out) {
  *  that name give way, each alone: its file's other modules stay, on their lines; a file with none left is left out. (By the
  *  text, not by an order: a library joins to an entity the architectures of every file, and Verilog's directives go from a
  *  file to the next.) A unit with no end is left, its error said. The same array when nothing gives way (or no `id`: a device alone). */
-export function deviceSources(sources, id) {
-  if (id == null) return sources;
+export const deviceSources = (sources, id) => (id == null ? sources : ownFirst(sources, (s) => relInNode(s.path, id) != null));
+
+// whether a file is the bench's own: of no device's folder (`ids`) nor the Library's
+const onBench = (path, ids) => nodeOfPath(path, ids) == null && !inLibrary(path);
+/** The sources a module of the bench's own is run from (#10562), as deviceSources: the bench's modules before the Library's
+ *  before the devices' (`ids`) of their names. */
+const benchSources = (sources, ids) => ownFirst(sources, (s) => onBench(s.path, ids));
+
+function ownFirst(sources, own) {
   // (the rest of the project's: each folder of its own, another device's, the last one first)
-  const rank = (s) => (relInNode(s.path, id) != null ? 0 : inLibrary(s.path) ? 1 : 2);
+  const rank = (s) => (own(s) ? 0 : inLibrary(s.path) ? 1 : 2);
   const read = sources.map((s) => { const code = codeOf(s.lang, String(s.text ?? '')); return { s, code, rank: rank(s), units: unitsOf(s.lang, code), out: [] }; });
   const folder = (r) => (r.rank < 2 ? r.rank : lc(r.s.path).split('/').slice(0, -1)[0] ?? '');
   const groups = [...new Set(read.map(folder))].filter((f) => typeof f === 'string').reverse();
@@ -85,8 +93,9 @@ export function deviceSources(sources, id) {
 }
 
 /** The design sources ([{ path, lang, text }]) of a project a device is built as (core/bench-fpga-project.js nodeProject's:
- *  its folder's files and the Library's it lists), as its run's (deviceSources). Another project's: as they are. */
-export const nodeSources = (project, sources) => (project.otherDevices ? deviceSources(sources, project[ON_BENCH][0].id) : sources);
+ *  its folder's files and the Library's it lists), as its run's (deviceSources); a project of one FPGA alone too, the bench's
+ *  modules among its files (#10562). Another project's: as they are. */
+export const nodeSources = (project, sources) => deviceSources(sources, project.otherDevices ? project[ON_BENCH][0].id : loneDevice(project));
 
 /** The files that declare the module `mod` among `sources` ([{ path, lang, text }]). */
 export const filesDeclaring = (sources, mod) => sources.filter((s) => declaredNames(s).has(lc(mod))).map((s) => s.path);
@@ -102,15 +111,19 @@ export const devicesWith = (sources, mod, ids) => [...new Set(filesDeclaring(sou
 
 /** The sources the module `mod` is run from, by its name alone (a test bench, a module simulated, checked, drawn or tried):
  *  its device's (deviceSources), a test bench of a device's running that device's modules; several devices with one of that
- *  name: the last one's, the one a library keeps. `ids` the bench's devices. */
-export const sourcesOfTop = (sources, mod, ids) => (ids.length ? deviceSources(sources, devicesWith(sources, mod, ids).at(-1) ?? null) : sources);
+ *  name: the last one's, the one a library keeps; the bench's own when no device has it (benchSources). `ids` the bench's devices. */
+export function sourcesOfTop(sources, mod, ids) {
+  if (!ids.length) return sources;
+  const files = filesDeclaring(sources, mod), device = files.map((f) => nodeOfPath(f, ids)).filter((x) => x != null).at(-1);
+  return device != null ? deviceSources(sources, device) : files.some((f) => onBench(f, ids)) ? benchSources(sources, ids) : sources;
+}
 
-/** A library's messages without those of a module of one name in two devices' folders, or in a device's and the Library
- *  ("module 'top' redefined"): legal on a bench, each device its own. */
+/** A library's messages without those of a module of one name in two places, two devices' folders, the Library, the bench's own
+ *  ("module 'top' redefined"): legal on a bench, each its own. */
 export const withoutTwins = (errors, ids) => {
-  const of = (f) => nodeOfPath(f, ids) ?? (inLibrary(f) ? 'lib/' : null);
+  const of = (f) => nodeOfPath(f, ids) ?? (inLibrary(f) ? 'lib/' : '');
   return ids.length ? errors.filter((e) => {
     const was = /\bredefined \(previous in (.*)\)$/.exec(e.message)?.[1], a = was && of(was), b = was && of(e.file);
-    return !(a && b && a !== b);
+    return !(was && a !== b);
   }) : errors;
 };

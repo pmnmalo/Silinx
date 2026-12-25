@@ -311,8 +311,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     and the Library's modules it lists alone, in the same order. Only the module (entity with its architectures, package) whose
     name is taken gives way: the others of its file stay, so that no flow is given two of one name. A module run by its name (a test bench simulated, a regression's check, Verify,
     a mutation check, the Test Bench Wizard, the RTL schematic, Try it of a file) is run with the modules of the device whose
-    folder has it. Two devices' drawings may make a module of one name too: each has its own HDL file, and a schematic's
-    symbols are its own device's modules. An exercise's bench is graded the same way. It is legal, and nothing is said of it:
+    folder has it, and one of the bench's own with the bench's modules, then the Library's, then the devices' (#10562). Two devices' drawings may make a module of one name too: each has its own HDL file, and a schematic's
+    symbols are its own device's modules. An FPGA alone on its bench follows the same rule (#10562): its folder's module is
+    built, run, checked and planned, never the bench's of its name; a module only the bench has is read as before. An exercise's bench is graded the same way. It is legal, and nothing is said of it:
     no "redefined" warning, no marked row. The MCP's `set_top`, `simulate` and `check_syntax` of a name two devices have ask
     which (`node`).
   - **Add Source** asks neither place nor language (#7592, #7615, the maintainer's): one panel, *New or Imported Source*

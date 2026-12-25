@@ -14,6 +14,7 @@ import { appLog } from './console.js';
 import { loadPrimitives } from '/core/unisim-lazy.js';
 import { inView } from './design.js';
 import { designState } from './state-design.js';
+import { nodeSources } from '/core/device-sources.js';
 
 /** The issues of the project's design on the device `next` ({ family, part, package }): their messages ([] when
  *  it fits, or the part is not in the database). db: the device database (S.devices). */
@@ -27,7 +28,7 @@ async function deviceChangeMessages(pj, next, db) {
   let instances = [], ports = 0;
   if (pj.top) {
     try {
-      const srcs = designState.sources.filter(s => inView(s.role, false) && (s.lang === 'vhdl' || s.lang === 'verilog'));
+      const srcs = nodeSources(pj, designState.sources.filter(s => inView(s.role, false) && (s.lang === 'vhdl' || s.lang === 'verilog')));
       const top = elaborate(compile(withPrimitives(srcs)), pj.top).top;
       instances = primitiveInstances(top);
       ports = (top?.ports || []).reduce((n, p) => n + (p.sig?.t?.w || 1), 0);

@@ -248,7 +248,7 @@ export async function viewSourcesOf(name, project, sim, failed = null, { of = nu
   const all = await allSourcesOf(name, project, sim, failed, opts);
   return of == null ? all : (await import('../core/device-sources.js')).sourcesOfTop(all, of, await benchIds(name, project));
 }
-// the devices of a bench of several, each with its folder (none: a device alone)
+// the devices of a bench, each with its folder: of several, or an FPGA alone (#10562; none: a processor board alone)
 export async function benchIds(name, project) {
   const { benchFileOf } = await import('../core/bench-doc.js');
   const files = await P.fileTree(name), bench = benchFileOf(files);
