@@ -1006,6 +1006,11 @@ double 0.119 → 0.154, quad 0.122 → 0.091. Each of the seven judged by a fit 
 | a block RAM column | 7,208 | -0.033 → -0.003 | 0.068 → 0.033 | 13.3 → 0.6 % |
 | the clocks' | 2,896 | 0.005 → -0.003 | 0.056 → 0.039 | 3.0 → 0.9 % |
 
+Four designs kept out, named before any report and read once with both fits closed (this one and the pads', #10781), 11,803 connections, three designs on
+the XC6SLX9 and one on the XC6SLX16; more than 0.1 ns under, before → after: over a block RAM column 11.6 → 0.1 % (mean -0.031 → 0.000, rms 0.064 → 0.029), over
+the clocks' 2.6 → 1.6 % (rms 0.052 → 0.037), over none 0.2 → 0.2 %. The XC6SLX16's are as good as the XC6SLX9's (rms 0.031 and 0.034): the terms are the
+grade's, not the part's. Not settled: the 26 of the XC6SLX16's that pass over columns of two kinds, 27 % of them still more than 0.1 ns under.
+
 A tile's X is that of its column of switches, by its place in the grid: the tiles of the edges are named in another count, and a wire that turned
 back there was charged for columns it does not pass over (0.6 ns on a net of the pads' designs), at both grades.
 
