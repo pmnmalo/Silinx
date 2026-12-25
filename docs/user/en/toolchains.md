@@ -98,6 +98,11 @@ Known limit: on the Spartan-6 boards (Nexys3, Atlys, Mimas V2, EDGE Spartan 6) t
 tri-state or bidirectional pin, as an I²C bus's SDA. *Implement Design* ends with the error "Failed to route arc" and makes no
 bitstream (#10755). Plain inputs and outputs build.
 
+Known limit: the Silinx toolchain does not synthesize an instance whose `inout` is connected to one bit or a
+slice of a bus (`pad u (d, en, io[0]);`), an `IOBUF`'s `IO` too: *expression 'resx' not supported by synthesis* (#10874).
+Connect it to a whole bus or to a one-bit port, or write the tri-state in the language, bit by bit, in a generate loop too:
+`assign io[i] = en ? q[i] : 1'bz;`. On the Spartan-6 none of these routes (above).
+
 With nextpnr (every family here but the Spartans), the timing report judges each clock against its own constraint: the one of
 your constraints file, or, for a PLL's or an oscillator's output, its own frequency; two clocks of different periods, each at its
 own. A clock you give no constraint shows its
