@@ -4,6 +4,7 @@
 // (Verilog), an integer without a range (VHDL): their findings, exactly.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { compile, elaborate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
 import { mountDesignRules } from '../core/lint-design.js';

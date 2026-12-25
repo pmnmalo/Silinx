@@ -3,6 +3,7 @@
 // source nests too deep"). Each is given here one longer than that, and its result checked against the values it was made of.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { wordLevel } from '../core/compiled-words.js';
 import { splitPads } from '../core/compiled-inout.js';
 import { highestBit } from '../core/compiled-helpers.js';

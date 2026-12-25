@@ -11,6 +11,7 @@ import { S, app } from './app.js';
 import { applyViewState } from './view-state.js';
 import { applyLayout } from './tasks.js';
 import { loadCircuitHdl, needsCircuitHdl } from '/core/circuit-hdl-lazy.js';   // (#9987)
+import { loadCHdl, needsCHdl } from '/core/c-hdl-lazy.js';
 import { TRY_DRAWING, decodeDesign, decodeUi, designZip, freeName, onBoard, parseLink, sameFiles, tryBench, tryDrawing, viewProblem } from '/core/design-link.js';
 import { browserCodec, textOf } from '/core/zip.js';
 import { gateMessages, gateZip } from '/core/import-gate.js';
@@ -116,6 +117,7 @@ export async function openFromLink(opts, { prepare = null } = {}) {
     const d = await designOf(source);
     if (!d) { app.log('Open from a link: cancelled.', 'info'); return false; }
     if (needsCircuitHdl(Object.keys(d.files || {}))) await loadCircuitHdl();   // (viewProblem, tryDrawing)
+    if (needsCHdl(Object.keys(d.files || {}))) await loadCHdl();
     if (d.project) {   // (a zip's: its view checked once it is open)
       // (a single device's top on its bench's part, #7191: the link's project read as it is)
       const problem = viewProblem((await import('/core/device-settings.js')).projectFromBench(d.project, d.files?.['bench.circ.json'] ?? null), d.files || {}, { view, top });
@@ -140,6 +142,7 @@ export async function openFromLink(opts, { prepare = null } = {}) {
     if (!d.project) {   // (a zip's: its drawings and HDL read now, for its view)
       d.files = Object.fromEntries(await Promise.all((filesState.fileTree || []).filter(p => TRY_DRAWING.test(p) || /\.(vhdl?|s?v)$/i.test(p)).map(async p => [p, await api.readFile(d.name, p)])));
       if (needsCircuitHdl(Object.keys(d.files))) await loadCircuitHdl();
+      if (needsCHdl(Object.keys(d.files))) await loadCHdl();
       const problem = viewProblem(S.project, d.files, { view, top });
       if (problem) throw fail(problem);
     }

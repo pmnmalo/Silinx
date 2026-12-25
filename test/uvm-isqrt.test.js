@@ -5,6 +5,7 @@
 // scoreboard's errors a wrong answer by an independent reference (the integer square root of JavaScript's Math).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import fs from 'node:fs';
 import { simulate } from '../core/compile.js';
 import { uvmSources } from '../core/uvm-lib.js';

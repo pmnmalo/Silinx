@@ -121,6 +121,7 @@ const HLS_ACTIONS = [
         return { text: JSON.stringify(r.model, null, 2), data: { project: name, path: rel, what, module: r.model.name } };
       }
       if (what !== 'hdl') throw toolError('what: hdl or asm');
+      await import('../core/c-hdl-ready.js');
       const { viewHdl } = await import('../core/view-hdl.js');
       const r = viewHdl(rel, c.text, { lang: c.lang, clock: c.clock, family: c.family, hls: c.hls, mults: c.mults, luts: c.luts });
       if (!r.text) throw toolError(r.errors.join('; ') || `${rel} makes no HDL`);

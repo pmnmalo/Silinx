@@ -16,6 +16,7 @@ import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { projectNameError } from '../core/project-name.js';
 import { QR_MAX_BYTES, qrSvg } from '../core/qr.js';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { loadCircuitHdl, needsCircuitHdl } from '../core/circuit-hdl-lazy.js';   // (#9987)
 import { BOARD_RE, MODULE_RE, LINK_LIMITS, LINK_VIEWS, SITE_URL, decodeDesign, encodeDesign, makeLink, parseLink, sameFiles, viewProblem } from '../core/design-link.js';
 

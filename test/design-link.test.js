@@ -5,6 +5,7 @@
 // are not names (markup).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';

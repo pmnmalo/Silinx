@@ -11,7 +11,7 @@ import { generate as generateAsm, validate as validateAsm } from './asm.js';
 import { generateFsm, fsmErrors, normalizeFsm } from './fsm.js';
 import { generateTableHdl, validateTable, normalizeTable } from './logic.js';
 import { generatePetri, petriErrors, normalizePetri } from './petri.js';
-import { cToHdl } from './c-hdl.js';
+import { cHdlCompiler, cHdlError } from './c-hdl-lazy.js';   // (loaded on first use: viewHdl's callers await loadCHdl())
 import { roleOfPath } from './file-kinds.js';
 import { VIEW_RE } from './bench-layout.js';
 import { generateCircuit } from './circuit-hdl-lazy.js';   // (loaded on first use, #9987: viewHdl's callers await loadCircuitHdl())
@@ -64,6 +64,11 @@ export function viewHdl(path, text, { modules = {}, linked = null, lang = 'vhdl'
 // (hls: the project's RTL blackboxes, core/c-blackbox.js, #1903; diagnostics: its errors, each in its own file, a
 // blackbox's description's its own, #2995)
 function cHdl(path, text, lang, clock, family, hls, mults, luts) {
+  const cToHdl = cHdlCompiler();
+  if (!cToHdl) {
+    const message = cHdlError();
+    return { path, lang: lang === 'verilog' ? 'verilog' : 'vhdl', text: '', module: null, errors: [`${path}: ${message}`], diagnostics: [{ file: path, line: 1, col: 1, severity: 'error', message }], sequential: false, notLoaded: true };
+  }
   const r = cToHdl(String(text ?? ''), { file: path, lang: lang === 'verilog' ? 'verilog' : 'vhdl', clock, family, mults, luts, ...(hls || {}) });
   const diagnostics = r.diagnostics.filter((d) => d.severity === 'error').map((d) => ({ ...d, file: d.file || path }));
   const errors = diagnostics.map((d) => `${path}: line ${d.line}: ${d.message}`);

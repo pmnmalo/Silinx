@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkVhdlTypes } from '../core/vhdl-types.js';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { viewHdl, isView, isCSource } from '../core/view-hdl.js';
 import { loadCircuitHdl } from '../core/circuit-hdl-lazy.js';   // (#9987)
 import { CACHE, sourceDir } from './fetch-design-corpus.mjs';

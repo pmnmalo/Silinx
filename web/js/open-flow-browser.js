@@ -18,6 +18,7 @@ import { vendorFlash } from '/core/vendor-flash.js';
 import { hierarchySources, leftOutWarning, notBuiltLine } from '/core/top-hierarchy.js';
 import { loadPrimitives, primitivesLoaded } from '/core/unisim-lazy.js';
 import { loadCircuitHdl, needsCircuitHdl } from '/core/circuit-hdl-lazy.js';   // (#9987)
+import { loadCHdl, needsCHdl } from '/core/c-hdl-lazy.js';
 import { scriptBlobUrl, trustedScriptUrl } from '/core/trusted-types.js';
 
 // the devices whose device description and bit database are published (packages/silinx-fpga/devices,
@@ -181,6 +182,7 @@ export async function runBrowserFlow({ project, files, steps, resources = null, 
   const viewPaths = Object.keys(files).filter(p => isGeneratedSource(p) && !excluded.has(p) && !p.startsWith('build/') && typeof files[p] === 'string' && !cpu(p) && !scopes.foreign(p));
   if (viewPaths.length) {
     if (needsCircuitHdl(viewPaths)) await loadCircuitHdl();
+    if (needsCHdl(viewPaths)) await loadCHdl();
     let modules = {};
     try { modules = modulesFromLibrary(compile(sources), { sources: Object.fromEntries(sources.map(s => [s.path, s.text])) }); } catch { /* none */ }
     const hdlMods = new Set(Object.keys(modules).map(n => n.toLowerCase()));   // (a module an HDL file defines: that file)

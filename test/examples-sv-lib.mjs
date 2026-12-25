@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { compile, elaborate } from '../core/compile.js';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { isCSource, viewHdl } from '../core/view-hdl.js';
 import { synthesisSources } from '../core/translate-off.js';
 import { exampleBoard, exampleProject, silinxFlow, targetName, targetsFor } from './examples-lib.mjs';

@@ -26,6 +26,7 @@ import { textOfBytes } from '../core/file-bytes.js';
 import { exportCSources, exportIseSchematics, exportXise } from './xise.js';
 import { iseSvWarnings } from '../core/xise.js';
 import { ISE_ONLY_OUTPUT, SILINX_ONLY, describesFiles, projectFile, silinxJsonOf } from '../core/project-software.js';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { isCSource } from '../core/view-hdl.js';
 import { ISE_OUTPUT, NODE_CODEC, importXiseProject } from './impl-routes.js';
 import { parseDescription } from '../core/project-json.js';
