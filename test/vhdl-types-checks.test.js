@@ -35,17 +35,17 @@ const PLUS = "error t.vhd:5 expression-type No '+' takes a std_logic_vector and 
 const IF = "error t.vhd:5 expression-type A condition is a boolean, and a is a std_logic: write a = '1'. (VHDL-2008 accepts it)";
 const MIXED = "error t.vhd:5 operator-brackets 'and' and 'or' have the same precedence in VHDL: put brackets, as in (a and b) or c.";
 const LITERAL = "error t.vhd:5 expression-type unsigned(…) does not convert a string literal: write unsigned'(…), with an apostrophe.";
-const AGGREGATE = "warning t.vhd:5 expression-type unsigned(…) does not convert an aggregate: write unsigned'(…), with an apostrophe.";
+const AGGREGATE = "error t.vhd:5 expression-type unsigned(…) does not convert an aggregate: write unsigned'(…), with an apostrophe.";
 const plus = design(`q <= v + 1; ${Y}`), cond = design(`y <= b when a else c; ${Q}`), mixed = design(`y <= a and b or c; ${Q}`);
 const aggregate = design(`q <= std_logic_vector(unsigned(('0', '1', '0', '1')) + unsigned(v)); ${Y}`);
 
-test('illegal VHDL is an error, with its line; the conversion of an aggregate a warning, off with the warnings; correct code has nothing said', () => {
+test('illegal VHDL is an error, with its line; the conversion of an aggregate too, with the warnings off; correct code has nothing said', () => {
   assert.deepEqual(checks([src(design(`${Q} ${Y}`))]), []);
   assert.deepEqual(checks([src(plus)]), [PLUS]);
   assert.deepEqual(checks([src(mixed)]), [MIXED]);
   assert.deepEqual(checks([src(design(`q <= std_logic_vector(unsigned("0101") + unsigned(v)); ${Y}`))]), [LITERAL]);
   assert.deepEqual(checks([src(aggregate)]), [AGGREGATE]);
-  assert.deepEqual(checks([src(aggregate)], 't', { lint: false }), []);
+  assert.deepEqual(checks([src(aggregate)], 't', { lint: false }), [AGGREGATE]);
   assert.deepEqual(checks([src(plus)], 't', { lint: false }), [PLUS], 'an error stays with the warnings off');
   assert.deepEqual(checks([src(plus)], 't', { rules: false }), [], 'no rules asked for');
 });
@@ -92,7 +92,7 @@ test('the live check, the labs and the grader refuse it, and take it corrected',
 test('the open flow\'s front end refuses what is wrong in both standards, by its file and line; not what VHDL-2008 takes, its sources not saying their standards', () => {
   assert.deepEqual(flowFrontEnd([src(plus)], 't').errors, [`t.vhd:5 ${PLUS.split('expression-type ')[1]}`]);
   assert.deepEqual(flowFrontEnd([src(design(`${Q} ${Y}`))], 't').errors, []);
-  assert.deepEqual(flowFrontEnd([src(aggregate)], 't').errors, [], 'a warning stops nothing');
+  assert.deepEqual(flowFrontEnd([src(aggregate)], 't').errors, [`t.vhd:5 ${AGGREGATE.split('expression-type ')[1]}`]);
   for (const s of [src(cond), src(cond, { vhdl2008: true })]) assert.deepEqual(flowFrontEnd([s], 't').errors, []);
 });
 

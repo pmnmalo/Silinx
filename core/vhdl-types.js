@@ -17,12 +17,11 @@ import { Declarer, Scope } from './vhdl-types-scope.js';
 import { valueMethods } from './vhdl-types-values.js';
 import { typeMessage } from './vhdl-types-messages.js';
 
-/** Each rule's severity (#9697, the maintainer's decision): an error is what the language does not allow. One is a
- *  warning until an ISE run says whether XST refuses it: the conversion of an aggregate (that of a string literal, and
- *  and / or mixed or nand chained, are errors: XST's HDLParsers:3329 and :164). */
+/** Each rule's severity (#9697, the maintainer's decision): an error is what the language does not allow, the
+ *  conversion of an aggregate too, whatever a synthesizer makes of it. */
 export const TYPE_SEVERITY = {
   condition: 'error', operator: 'error', 'mixed-logic': 'error', argument: 'error', 'argument-count': 'error', conversion: 'error', 'conversion-literal': 'error',
-  'conversion-aggregate': 'warning', qualified: 'error', port: 'error', generic: 'error', choice: 'error', index: 'error', indexed: 'error', range: 'error', element: 'error', value: 'error',
+  'conversion-aggregate': 'error', qualified: 'error', port: 'error', generic: 'error', choice: 'error', index: 'error', indexed: 'error', range: 'error', element: 'error', value: 'error',
 };
 export const TYPE_RULES = Object.keys(TYPE_SEVERITY);
 

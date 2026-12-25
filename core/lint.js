@@ -8,7 +8,7 @@
 //    port read in VHDL-93, std_logic vs std_logic_vector (and unsigned vs std_logic_vector) type
 //    errors, numeric_std / std_logic_1164 functions or types used without their use clause, the types
 //    of VHDL's expressions (#9697, core/lint-vhdl-types.js: a condition, an operator's operands, a
-//    call's arguments, a port map…; the conversion of an aggregate a warning), a
+//    call's arguments, a port map…), a
 //    procedural assignment to a Verilog wire, a continuous assignment to a Verilog reg;
 //  - lint warnings: latch inferred, incomplete sensitivity list, multiple drivers, combinational
 //    loop, output never assigned, input never used, inout neither read nor driven, signal assigned

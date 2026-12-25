@@ -56,12 +56,24 @@ test("if '1' then: an error in VHDL-93, nothing said in VHDL-2008, nor that VHDL
   }
 });
 
-test('each rule has its severity: errors, but the conversion of an aggregate, a warning', () => {
-  assert.deepEqual(Object.keys(TYPE_SEVERITY).filter(r => TYPE_SEVERITY[r] !== 'error'), ['conversion-aggregate']);
+test('each rule has its severity: all are errors', () => {
+  assert.deepEqual(Object.keys(TYPE_SEVERITY).filter(r => TYPE_SEVERITY[r] !== 'error'), []);
   const severities = (body, opts) => ['93', '2008'].map(std => check(design(body, opts), std).map(f => `${f.rule} ${f.severity}`).join(' '));
   for (const [body, want] of [[proc('if v then null; end if;'), 'condition error'], ['y <= 1;', 'value error'],
-    ['y <= a and b or c;', 'mixed-logic error'], ['y <= a nand b nand c;', 'mixed-logic error'], ['q <= std_logic_vector(unsigned("0101"));', 'conversion-literal error'], ["q <= std_logic_vector(unsigned(('0', '1', '0', '1')));", 'conversion-aggregate warning']]) {
+    ['y <= a and b or c;', 'mixed-logic error'], ['y <= a nand b nand c;', 'mixed-logic error'], ['q <= std_logic_vector(unsigned("0101"));', 'conversion-literal error'], ["q <= std_logic_vector(unsigned(('0', '1', '0', '1')));", 'conversion-aggregate error']]) {
     assert.deepEqual(severities(body), [want, want], body);
+  }
+});
+
+test('an aggregate converted, with no apostrophe, is an error to any array type, however it is written; qualified, it is right', () => {
+  const decl = 'type own is array (natural range <>) of std_logic; signal o4 : own(3 downto 0); signal s4 : signed(3 downto 0);';
+  for (const [target, type, agg] of [['s4', 'signed', "('0', '1', '0', '1')"], ['u', 'unsigned', "('0', '1', '0', '1')"], ['s4', 'signed', "(3 => '1', 2 downto 0 => '0')"],
+    ['q', 'std_logic_vector', "('0', '1', '0', '1')"], ['o4', 'own', "('0', '1', '0', '1')"], ['q', 'std_logic_vector', '(a, b, a, b)']]) {
+    for (const std of ['93', '2008']) {
+      const said = body => check(design(body, { decl }), std).map(f => `${f.rule} ${f.severity} ${f.message}`);
+      assert.deepEqual(said(`${target} <= ${type}(${agg});`), [`conversion-aggregate error ${type}(…) does not convert an aggregate: write ${type}'(…), with an apostrophe.`], `${type} ${agg}`);
+      assert.deepEqual(said(`${target} <= ${type}'${agg};`), [], `${type}' ${agg}`);
+    }
   }
 });
 

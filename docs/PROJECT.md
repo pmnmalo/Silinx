@@ -581,7 +581,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (`v + 1` of a `std_logic_vector` with numeric_std alone), a call's arguments, a conversion or a qualified expression, a
   port map's and a generic map's values, a `case`'s choices, an index, an index of what is no array (`e(0)` of a `std_logic`), a range, an aggregate's elements, an assigned or
   returned value; `and` and `or` mixed, or `nand` chained, with no brackets; the conversion of a string literal
-  (`unsigned("0101")`). The conversion of an aggregate is a **warning** (off with *Edit ▸ Design Checks*'s).
+  (`unsigned("0101")`) or of an aggregate (`unsigned(('0', '1', '0', '1'))`): both are written with an apostrophe, `unsigned'(…)`.
   - Each file in its own standard (SPECIFICATION.md, withStandards): `if a` of a `std_logic` is VHDL-93's error, whose
     message says VHDL-2008 accepts it, and is legal in VHDL-2008.
   - What the check does not know it says nothing of; one mistake has one message (a line another check has said an error
