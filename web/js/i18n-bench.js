@@ -52,6 +52,9 @@ export const SYSTEM_PT = {
   '+ PS UART': '+ UART do PS', 'PS UART': 'UART do PS',
   "Add its processing system's UART: the board's USB serial port, for a serial terminal": 'Acrescentar a UART do seu sistema de processamento: a porta série USB da placa, para um terminal série',
   'AXI4-Lite (Zynq PS)': 'AXI4-Lite (PS do Zynq)', 'Base address': 'Endereço base',   // (a register map on AXI4-Lite, #4688)
+  'Interrupt': 'Interrupção', 'Its port': 'O seu porto',   // (an AXI4-Lite map's, #4692)
+  "An interrupt of the PL's module to the PS: a high level on IRQ_F2P[0]": 'Uma interrupção do módulo da PL ao PS: um nível alto em IRQ_F2P[0]',
+  "The module's output that asks for the interrupt (1 bit, high until the program answers it)": 'A saída do módulo que pede a interrupção (1 bit, alta até o programa a atender)',
   "The base address of its 4 KB window on the PS's M_AXI_GP0 (0x40000000 to 0x7FFFF000)": 'O endereço base da sua janela de 4 KB no M_AXI_GP0 do PS (0x40000000 a 0x7FFFF000)',
   "Write the program's header of the map (its addresses, a read and a write for each register): an Arduino's in its node's folder, a Zynq PS's in its ps/": 'Escrever o cabeçalho do programa do mapa (os seus endereços, uma leitura e uma escrita por registo): o de um Arduino na pasta do seu nó, o do PS de um Zynq na sua ps/',
   'View Synthesis Report': 'Ver o Relatório de Síntese', 'View Static Timing Report': 'Ver o Relatório de Temporização Estática', 'Bench File:': 'Ficheiro da Bancada:',   // (a node's reports, #5632)

@@ -2186,6 +2186,21 @@ taken when its address and data are both valid, byte by byte as WSTRB says, ever
 PS's (`core/regmap-c.js`: `volatile uint32_t` words at `<NAME>_BASE` + their offsets, a read and a write for each),
 which the editor's Header writes into the Zynq device's `ps/`.
 
+An AXI4-Lite map may have **one interrupt** (#4692), `irq`: the name of an output of the student's module, 1 bit, high while it asks
+for the program's attention. Its editor has it in its Properties (**Interrupt**, then **Its port**); a map without one, and all that is
+made from it, is as before. The name is checked: a port's, and no register's, strobe's nor `clk`. It is no port of the slave.
+- One line, IRQ_F2P[0]: the shared interrupt 61 of the PS's interrupt controller (UG585), a high level. The PL's top wires the
+  port to the PS7's `IRQF2P[0]`, the other 19 low; it adds no synchronizer. A module with no such output refuses the build.
+- The header adds `<name>_irq_enable()` (the interrupt 61 a high level, to CPU 0, on; the controller and the CPU's interrupts on)
+  and `<name>_irq_disable()` (61 off), and declares `void <name>_irq(void)`, which the program defines.
+- Silinx's startup code (`core/zynq-ps-compile.js` `psProgramIrq`) then has a handler of the IRQ, with a 4 KB stack of its own and the vectors'
+  address in VBAR: it acknowledges the interrupt (ICCIAR), calls `<name>_irq` for 61 and ends it (ICCEOIR). The function
+  makes the module lower its request, by a register of the map; else it is called again. A program without the function does not
+  link, said by its name; one with its own `startup.S` handles the IRQ itself.
+- A compiled program is out of date once that function changes (the interrupt given, taken off, the map renamed): neither run nor loaded, said.
+- Simulate Bench and Try it refuse a device whose map has an interrupt, for now, with either engine: they do not have it yet.
+- Built by the Silinx toolchain (its line routed to the PS7), its handler run on Silinx's Cortex-A9 emulator; not tried on a board.
+
 The Zynq device's **PL top** (#4688, part 2, `core/zynq-pl-top.js`) is written by Silinx, as Vivado's processing_system7
 wrapper and a block design would, with no block design. It holds:
 - the PS7, its fixed IO (`FIXED_IO_mio`, `FIXED_IO_ps_*`, `DDR_*`) brought out through BIBUFs, and FCLK_CLK0 through a
@@ -4228,7 +4243,7 @@ startup code, linker script and options, its messages the console's lines as gcc
   there to `out/<id>.elf`. Beside it, `built-from.json` records what it was compiled from (#4690: each file of the `ps/` it
   took, with its hash), in the local server and in the browser edition alike: a run of the compiled program checks it (below).
 - Bare metal on CPU 0, in the on-chip memory (or the DDR, when the device asks for it: "The PS's DDR", below): Silinx's startup code (the vectors at 0, the Supervisor mode with
-  the interrupts off, the stack, the `.bss` zeroed, `main` called) and linker script (the OCM's low 192 KB,
+  the interrupts off, the stack, the `.bss` zeroed, `main` called; a handler of the IRQ when its register map has an interrupt, #4692) and linker script (the OCM's low 192 KB,
   0x00000000–0x0002FFFF, where the boot ROM leaves it after a reset; its 16 KB stack at the top), unless `ps/` has its own
   `startup.S` (or `crt0.S`) or a `.ld`.
 - The options: `-mcpu=cortex-a9 -marm -mfloat-abi=soft -mno-unaligned-access -O2 -g -Wall -ffreestanding -nostartfiles

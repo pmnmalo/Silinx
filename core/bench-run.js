@@ -89,6 +89,7 @@ export async function systemInputs(sys, { ports = {}, nodePorts = {}, netlist, f
     let r;
     try { r = readRegmap(await firmware(n.psMap)); } catch (e) { return { error: `${n.id}: its PS–PL register map ${n.psMap} cannot be read: ${e.message}` }; }
     if (r.error) return { error: `${n.id}: its PS–PL register map ${n.psMap}: ${r.error}` };
+    if (r.regmap.irq) return { error: `${n.id}: its register map ${n.psMap} has an interrupt (${r.regmap.irq}), which the simulation does not have yet: its program runs on the board alone` };   // (#4692)
     psMaps[n.id] = r.regmap;
   }
   // (a function of its program in the PL, its psFn, #9246: made by Silinx HLS as its build makes it, its netlist its PS node's)

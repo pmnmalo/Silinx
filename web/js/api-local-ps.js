@@ -7,7 +7,7 @@
 // up to date (`bitEntry`); in a workspace folder, written there too.
 import { benchFileOf } from '../../core/bench-doc.js';
 import { withBenchDevices } from '../../core/bench-shape.js';
-import { psBuildDir, psDoneLine, psElf, psFileOf, psNodeOfProject, psProgram, psRecord, psRecordPath, psStartLine } from '../../core/zynq-ps-compile.js';
+import { psBuildDir, psDoneLine, psElf, psFileOf, psNodeOfProject, psProgramIrq, psRecord, psRecordPath, psStartLine } from '../../core/zynq-ps-compile.js';
 import { nodePs } from '../../core/zynq-ps-clocks.js';
 import { CLANG_LLVM, psClangMessages, psClangSteps, psClangTree } from '../../core/zynq-ps-clang.js';
 
@@ -28,7 +28,7 @@ export function localPsProgram({ store, load = (name) => store().load(name), add
     // (the project read with its bench's devices, #7925: what it is, its bench's)
     const r = psNodeOfProject(name, withBenchDevices(p.json, sys ? p.files[sys] : null), paths, sys ? { [sys]: p.files[sys] } : {}, node, TOOL);
     if (r.error) throw new Error(r.error);
-    const prog = psProgram(r.node, paths);
+    const prog = await psProgramIrq(r.node, paths, (f) => p.files[f] ?? '');
     if (prog.error) throw new Error(prog.error);
     const job = addJob({ id: jobId(), kind: 'ps', status: 'running', lines: [], next: 0, error: null });
     const push = (l) => { job.lines.push(l); job.next = job.lines.length; };

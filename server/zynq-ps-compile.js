@@ -17,7 +17,7 @@ import { benchFileOf } from '../core/bench-doc.js';
 import { textOfBytes } from '../core/file-bytes.js';
 import { bootBitstream, psBootImage, psBootLines, psBootPath } from '../core/zynq-ps-boot.js';
 import { nodePs } from '../core/zynq-ps-clocks.js';
-import { ARM_GCC_IMAGE, psBuildDir, psCommand, psDoneLine, psElf, psFileOf, psLinkerScript, psMessages, psNodeOfProject, psProgram, psRecord, psRecordPath, psScript, psStartLine, psStartup } from '../core/zynq-ps-compile.js';
+import { ARM_GCC_IMAGE, psBuildDir, psCommand, psDoneLine, psElf, psFileOf, psLinkerScript, psMessages, psNodeOfProject, psProgramIrq, psRecord, psRecordPath, psScript, psStartLine, psStartup } from '../core/zynq-ps-compile.js';
 import { localImage, runInImage, runInLocalImage } from './image-remote.js';
 
 const GCC = 'arm-none-eabi-gcc';
@@ -96,7 +96,7 @@ async function buildDir(name, node, prog) {
     await fs.copyFile(P.safeJoin(P.projectDir(name), f), to);
   }
   await fs.mkdir(path.join(root, 'silinx'), { recursive: true });
-  await fs.writeFile(path.join(root, 'silinx', 'startup.S'), psStartup(prog.memory));
+  await fs.writeFile(path.join(root, 'silinx', 'startup.S'), psStartup(prog.memory, prog.irq));
   await fs.writeFile(path.join(root, 'silinx', 'ps.ld'), psLinkerScript(prog.memory));
   await fs.mkdir(path.join(root, 'out'), { recursive: true });
   return root;
@@ -114,7 +114,7 @@ async function bitstreamOf(name, node) {
 /** One node's PS program compiled (`gcc`: arm-none-eabi-gcc's path): its lines logged; its result { node, elf (its
  *  path in the project), boot (its boot image's, or null), entry, size, memsz, warnings }. */
 async function compilePs(job, name, files, node, tool) {
-  const prog = psProgram(node, files);
+  const prog = await psProgramIrq(node, files, (f) => P.readFile(name, f));
   if (prog.error) throw new Error(prog.error);
   const root = await buildDir(name, node, prog);
   const units = prog.units.map((f) => `src/${f.slice(prog.dir.length + 1)}`);
@@ -164,7 +164,7 @@ async function compilePs(job, name, files, node, tool) {
  */
 export async function startPsCompile(name, { node } = {}) {
   const { files, node: n } = await psNodeOf(name, node);
-  const prog = psProgram(n, files);
+  const prog = await psProgramIrq(n, files, (f) => P.readFile(name, f));
   if (prog.error) throw new P.HttpError(400, prog.error);
   const tool = await detectArmGcc();
   if (!tool.available) throw new P.HttpError(400, `Compile PS Program needs ${GCC} on the local server or the ISE machine: ${tool.reason}`);

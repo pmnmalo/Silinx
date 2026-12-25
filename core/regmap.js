@@ -5,7 +5,7 @@
 // Isomorphic module (browser + Node).
 //
 //   { format: 'silinx-regmap', version: 1, name, bus: 'spi' | 'i2c' | 'axi', address (I²C: 7 bits), base (AXI: its window's),
-//     registers: [ { name, addr, width, access: 'rw' | 'ro' | 'wo', reset, strobe } ] }
+//     irq (AXI, optional: the module's interrupt output), registers: [ { name, addr, width, access: 'rw' | 'ro' | 'wo', reset, strobe } ] }
 //
 // A register takes ceil(width / 8) byte addresses from addr, its bytes the least significant first. `rw`: an output of
 // the module, the value the program wrote, read back; `ro`: an input of the module, its logic's, read; `wo`: an output,
@@ -16,7 +16,9 @@
 //     the address incremented after each byte.
 //   AXI4-Lite (#4688, a Zynq's PL seen by its PS, core/regmap-axi.js): each register a 32-bit word at a word's offset in a
 //     4 KB window at `base` (M_AXI_GP0's 0x40000000 to 0x7FFFFFFF, 0x43C00000 by default as Vivado's), written byte by byte
-//     as WSTRB says; its program side volatile words at base + offset.
+//     as WSTRB says; its program side volatile words at base + offset. `irq` (#4692): an output of the user's module, one
+//     bit, high while it asks for the PS (a level), on the PS's IRQ_F2P[0] through the PL's top (core/zynq-pl-top.js): not a
+//     port of the slave, whose logic is the same with it; the program's side in core/regmap-c.js.
 import { modelStandard } from './preferred-language.js';
 
 const REGMAP_FORMAT = 'silinx-regmap';
@@ -62,7 +64,7 @@ const normalReg = r => {
 export function normalizeRegmap(m) {
   const bus = String(m?.bus ?? 'spi');
   return { format: REGMAP_FORMAT, version: REGMAP_VERSION, name: String(m?.name ?? 'regs'), bus,
-    ...(bus === 'i2c' ? { address: m?.address ?? 0x42 } : {}), ...(bus === 'axi' ? { base: m?.base ?? AXI_BASE } : {}),
+    ...(bus === 'i2c' ? { address: m?.address ?? 0x42 } : {}), ...(bus === 'axi' ? { base: m?.base ?? AXI_BASE, ...(m?.irq ? { irq: String(m.irq) } : {}) } : {}),
     registers: Array.isArray(m?.registers) ? m.registers.map(normalReg) : [],
     // (as a drawing's: its HDL's language, its HDL file, #5288)
     ...(m?.lang ? { lang: m.lang === 'verilog' ? 'verilog' : 'vhdl' } : {}), ...modelStandard(m), ...(m?.generatedFile ? { generatedFile: String(m.generatedFile) } : {}) };
@@ -129,6 +131,14 @@ export function checkRegmap(m) {
     }
   }
   if (names.has(m.name.toLowerCase())) err(`the map's name ${m.name} is a register's: the module and its port one name`);
+  // (the interrupt, #4692: a port of the module beside the registers' and the strobes')
+  if (m.irq) {
+    const lc = m.irq.toLowerCase(), strobe = m.registers.find(r => r.strobe && `${r.name}_wr`.toLowerCase() === lc);
+    if (!IDENT.test(m.irq) || RESERVED.has(lc)) err(`the interrupt '${m.irq}' is not a port's name: a letter, then letters, digits and single _`);
+    else if (names.has(lc)) err(`the interrupt ${m.irq} is a register's name: one port of the module for both`);
+    else if (strobe) err(`the interrupt ${m.irq} is ${strobe.name}'s strobe's name: one port of the module for both`);
+    else if (lc === 'clk') err(`the interrupt ${m.irq} is the module's clock's name`);
+  }
   for (const r of m.registers) if (r.strobe && names.has(`${r.name}_wr`.toLowerCase())) err(`${r.name}'s strobe ${r.name}_wr and the register ${names.get(`${r.name}_wr`.toLowerCase()).name}: one port's name`);
   return out;
 }

@@ -113,6 +113,24 @@ uiTest('#4688 a register map on AXI4-Lite: its words, its base address, its HDL 
   await page.click(`${ED} .regs-header`);
   await waitFile('AxiRegs', 'ps/pwm_regs.h', (t) => t.includes('#define PWM_REGS_BASE 0x43C10000u'));
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.trim() === 'Wrote ps/pwm_regs.h, the header of pwm_regs.regs.json.'), [], { what: 'the header\'s line' });
+  // its interrupt (#4692): ticked, its port named, a register's name said in the Errors; the header's functions; off again
+  const irq = () => page.eval((ed) => { const q = (s) => document.querySelector(`${ed} ${s}`); return [q('.regs-irq-on').checked, q('.regs-irq-field').hidden ? null : q('.regs-irq').value]; }, ED);
+  const setIrq = (v) => page.eval((ed, v) => { const i = document.querySelector(`${ed} .regs-irq`); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); }, ED, v);
+  assert.deepEqual([await irq(), 'irq' in await model(page)], [[false, null], false]);
+  await page.click(`${ED} .regs-irq-on`);
+  await page.waitFor(() => window.Silinx.active.regsEditor.getModel().irq === 'irq', [], { what: 'the interrupt' });
+  assert.deepEqual(await irq(), [true, 'irq']);
+  await setIrq('count');
+  const E3 = 'the interrupt count is a register\'s name: one port of the module for both';
+  await page.waitFor((e) => window.SilinxApp.S.diags.some((d) => d.message === e), [E3], { what: 'the interrupt in the Errors' });
+  await setIrq('done');
+  await page.waitFor(() => !window.SilinxApp.S.diags.some((d) => d.tool === 'Register Map'), [], { what: 'no problems' });
+  await waitFile('AxiRegs', 'zybo_z7/src/pwm_regs.regs.json', (t) => JSON.parse(t).irq === 'done');
+  await page.click(`${ED} .regs-header`);
+  await waitFile('AxiRegs', 'ps/pwm_regs.h', (t) => t.includes('static inline void pwm_regs_irq_enable(void) {'));
+  await page.click(`${ED} .regs-irq-on`);
+  await page.waitFor(() => !('irq' in window.Silinx.active.regsEditor.getModel()), [], { what: 'no interrupt' });
+  assert.deepEqual(await irq(), [false, null]);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((ed) => document.querySelector(`${ed} .regs-base-label`)?.textContent === 'Endereço base', [ED], { what: 'Portuguese' });
@@ -144,7 +162,7 @@ uiTest('#8604 a register map: its bus and addresses in its Properties panel, no 
   // the bus changed from the panel: AXI4-Lite, its base address shown instead of the I²C address
   await page.eval((ed) => { const s = document.querySelector(`${ed} .asm-side .regs-bus`); s.value = 'axi'; s.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
   await page.waitFor(() => window.Silinx.active.regsEditor.getModel().bus === 'axi', [], { what: 'AXI4-Lite' });
-  assert.deepEqual((await look()).props, [['Protocol', 'regs-bus'], ['Base address', 'regs-base']]);
+  assert.deepEqual((await look()).props, [['Protocol', 'regs-bus'], ['Base address', 'regs-base'], ['Interrupt', 'regs-irq-on']]);
   // folded to a strip and back, as every side panel
   await page.click(`${ED} .asm-side .asm-fold`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('props-folded'), [ED], { what: 'folded' });
@@ -154,7 +172,7 @@ uiTest('#8604 a register map: its bus and addresses in its Properties panel, no 
   try {
     await page.waitFor((ed) => document.querySelector(`${ed} .asm-side .asm-cap`).textContent === 'Propriedades', [ED], { what: 'Portuguese' });
     const P = await look();
-    assert.deepEqual([P.fields, P.props, P.last], [0, [['Protocolo', 'regs-bus'], ['Endereço base', 'regs-base']], true]);
+    assert.deepEqual([P.fields, P.props, P.last], [0, [['Protocolo', 'regs-bus'], ['Endereço base', 'regs-base'], ['Interrupção', 'regs-irq-on']], true]);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

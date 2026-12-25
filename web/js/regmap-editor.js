@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The register map editor (#5288, docs/SPECIFICATION.md): a System's register map (<name>.regs.json, core/regmap.js), its
 // registers in a table, a row each (its address, name, width, access, reset, strobe), its bus in its Properties panel
-// (SPI, I²C at its address, AXI4-Lite at its base address: the document's settings, never its toolbar's, #8604). Its HDL file is made from it (core/view-hdl.js, as a drawing's); its Header button writes the
+// (SPI, I²C at its address, AXI4-Lite at its base address, its interrupt's port, #4692: the document's settings, never its toolbar's, #8604). Its HDL file is made from it (core/view-hdl.js, as a drawing's); its Header button writes the
 // Arduino's header (core/regmap-c.js). No hint line: its counts in its status line; its problems (`onProblems`, after
 // every change: core/regmap.js checkRegmap) and its messages go to the console (#2718). Its Try it (#8654,
 // web/js/regmap-try.js): its bus transactions stepped in a panel below the table, each said in the console (`onMessage`).
@@ -46,14 +46,20 @@ export function mountRegmapEditor(container, opts = {}) {
   const base = h('input', { type: 'text', class: 'asm-input mono regs-base', title: 'The base address of its 4 KB window on the PS\'s M_AXI_GP0 (0x40000000 to 0x7FFFF000)' });
   base.addEventListener('change', () => { const v = Number(base.value.trim()); edit({ ...M, base: Number.isInteger(v) ? v : base.value.trim() }); });
   const baseLabel = h('span', { class: 'regs-base-label' }, 'Base address');
+  // (its interrupt, #4692: a tick, and the name of the module's port it is)
+  const irqOn = h('input', { type: 'checkbox', class: 'regs-irq-on', disabled: readOnly, title: 'An interrupt of the PL\'s module to the PS: a high level on IRQ_F2P[0]' });
+  irqOn.addEventListener('change', () => edit({ ...M, irq: irqOn.checked ? 'irq' : undefined }));
+  const irq = h('input', { type: 'text', class: 'asm-input mono regs-irq', title: 'The module\'s output that asks for the interrupt (1 bit, high until the program answers it)' });
+  irq.addEventListener('change', () => edit({ ...M, irq: irq.value.trim() || undefined }));
   const address = h('input', { type: 'text', class: 'asm-input mono regs-address', title: 'The I²C address of the FPGA (7 bits: 0x08 to 0x77)' });
   address.addEventListener('change', () => { const v = Number(address.value.trim()); edit({ ...M, address: Number.isInteger(v) ? v : address.value.trim() }); });
   const addrLabel = h('span', { class: 'regs-address-label' }, 'Address');
   // (its Properties: the map's bus, its fields as every editor's side panel's)
   const field = (label, input, cls = '') => h('label', { class: `asm-field ${cls}` }, label, input);
   const addrField = field(addrLabel, address, 'regs-address-field'), baseField = field(baseLabel, base, 'regs-base-field');
+  const irqOnField = field(h('span', {}, 'Interrupt'), irqOn, 'regs-irq-on-field'), irqField = field(h('span', {}, 'Its port'), irq, 'regs-irq-field');
   const side = h('aside', { class: 'asm-side regs-side' }, h('div', { class: 'asm-cap' }, 'Properties'),
-    h('section', { class: 'asm-section regs-bus-section' }, h('h3', {}, 'Bus'), field(h('span', {}, 'Protocol'), bus), addrField, baseField));
+    h('section', { class: 'asm-section regs-bus-section' }, h('h3', {}, 'Bus'), field(h('span', {}, 'Protocol'), bus), addrField, baseField, irqOnField, irqField));
   const toolbar = h('div', { class: 'asm-toolbar' },
     ...(readOnly ? [] : [btn('+ Register', 'Add a register after the last one', () => addRegister(), 'asm-wide regs-add'),
       btn('Remove', 'Remove the selected register', () => removeRegister(), 'regs-remove'), h('span', { class: 'asm-sep' })]),
@@ -92,6 +98,11 @@ export function mountRegmapEditor(container, opts = {}) {
     baseField.hidden = base.hidden = M.bus !== 'axi';
     base.value = M.bus === 'axi' ? (Number.isInteger(M.base) ? `0x${M.base.toString(16).toUpperCase().padStart(8, '0')}` : String(M.base ?? '')) : '';
     base.disabled = readOnly;
+    irqOnField.hidden = M.bus !== 'axi';
+    irqField.hidden = !M.irq;
+    irqOn.checked = !!M.irq;
+    irq.value = M.irq ?? '';
+    irq.disabled = readOnly;
     table.replaceChildren(h('tr', {}, ...['Address', 'Name', 'Width', 'Access', 'Reset value', 'Strobe'].map(c => h('th', {}, c))),
       ...M.registers.map(r => {
         const access = h('select', { class: 'asm-input regs-access', disabled: readOnly }, ...ACCESS.map(([v, l]) => h('option', { value: v, selected: r.access === v }, l)));
