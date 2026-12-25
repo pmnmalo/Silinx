@@ -333,7 +333,7 @@ const KIT_BOARDS = [
   kitBoard('ulx3s', 'Radiona ULX3S', Array.from({ length: 14 }, (_, n) => [[`GP${n}`, 0, ULX3S_ROW(n), ULX3S_GP[n], 3.3, 'J1'], [`GN${n}`, 1, ULX3S_ROW(n), ULX3S_GN[n], 3.3, 'J1']]).flat()),
   kitBoard('step-mxo2', 'STEP-MXO2 V1.1', [...STEP_P1.map(([t, b], j) => [`P1_${j + 1}`, j, 0, b ?? t]), ...STEP_P2.map(([t, b], j) => [`P2_${j + 1}`, 19 - j, 6, b ?? t])]),
   kitBoard('machxo3-sk', 'Lattice MachXO3LF Starter Kit', [['J6', MACHXO3_J6, 0], ['J8', MACHXO3_J8, 2]].flatMap(([J, balls, dy]) =>
-    balls.map((b, i) => b && [`${J}_${i + 1}`, MACHXO3_PIN(i + 1)[0], MACHXO3_PIN(i + 1)[1] + dy, b]).filter(Boolean))),
+    balls.map((b, i) => b && [`${J}_${i + 1}`, MACHXO3_PIN(i + 1)[0], MACHXO3_PIN(i + 1)[1] + dy, b]).filter(Boolean)).concat([['J6', [1, 2, 11, 12, 21, 22], 0], ['J8', [1, 2, 11, 12], 2]].flatMap(([J, ns, dy]) => ns.map((n) => [`${J}_${n}`, MACHXO3_PIN(n)[0], MACHXO3_PIN(n)[1] + dy, n < 3 ? '3V3' : 'GND'])))),
   // (#9212: JP5 upright on its left edge, its odd pins in its outer column; its Pmods upright on its right edge, pins 1–6 in
   // their inner column, #10762)
   kitBoard('crosslink-nx-evn', 'Lattice CrossLink-NX Evaluation Board', [...NEXUS_JP5.map((loc, i) => [`JP5_${i + 1}`, i % 2, Math.floor(i / 2), loc]),

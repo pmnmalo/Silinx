@@ -3813,7 +3813,8 @@ Starter and the Elbert V2 no pins, their headers drawn, not in their description
 the Cmod S6 (#6612: no pins either), the Cmod A7 (#6636: a DIP-48 that straddles a breadboard's channel as the Nano, its
 pins 1–48 Digilent's pio, its Pmod JA past its end drawn, its pins named as its silkscreen, JA1–JA4 and JA7–JA10, #9712), the iCEBreaker, the ULX3S, the STEP-MXO2, the MachXO3LF Starter Kit and the
 Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, their headers' pins from
-`core/circuit-boards.js`; the Tang Nano 9K's each at its bank's voltage, J7's 79 to 86 at 1.8 V, bank 3's, #9709), the CrossLink-NX Evaluation Board (#9212: its Raspberry Pi header JP5 upright on its left edge,
+`core/circuit-boards.js`, the MachXO3LF Starter Kit's J6's and J8's with their connectors' 3V3 and GND,
+#10771; the Tang Nano 9K's each at its bank's voltage, J7's 79 to 86 at 1.8 V, bank 3's, #9709), the CrossLink-NX Evaluation Board (#9212: its Raspberry Pi header JP5 upright on its left edge,
 JP5_1…JP5_40, its odd pins in its outer column, and its Pmods PMOD0..PMOD2 (J17..J19) upright on its right edge, J17_1…J19_12,
 pins 1–6 in their inner column, pin 1 at the top, 9 pitches from one to the next (#10762), each its FPGA's ball; its 5V, 3V3 and GND the breadboard's power; its + VGA board's VGA over
 PMOD0 and PMOD1; its own LEDs D3..D16, DIP switch SW1 and buttons PB0, PB1 and GSRN drawn where they are and tried on the
@@ -3875,7 +3876,7 @@ is saved or changed on disk (I/O Pin Planning, its text editor, the MCP; `web/js
 led<0> at LED0 (M5), …, x<0> at JA1 (B2)`), and in its data's `signals` ({ part: { package pin: port } }). An
 Arduino's pins are its board's (`MCU_BOARDS`: D0…D13, A0…; the Uno's SDA and SCL joined to A4 and A5 inside it, the Mega's to D20 and D21; the
 Nano a DIP-30 across a breadboard's channel; the DevKitC's J2 and J3 1 inch apart, its flash's pins and EN not connected); an FPGA board's are its Pmod connectors' (JA1…, each with its package pin
-from `core/boards.js`: the Basys2's JA2 and JA3 its UART's). A board powers the breadboard: its 5V, 3V3 and GND drive a
+from `core/boards.js`: the Basys2's JA2 and JA3 its UART's). A board powers the breadboard: its 5V, 3V3 and GND, those its connectors have, drive a
 1 and a 0, as the supply's terminals, in Try it, the checks and the HDL. Its other pins drive nothing in a circuit
 alone; on the bench they are its design's when the bench is tried (Try it, below).
 

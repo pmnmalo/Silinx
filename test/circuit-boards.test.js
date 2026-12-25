@@ -167,7 +167,7 @@ test('#6617 the Lattice and Gowin boards alone: their headers\' pins from core/c
   // (the MachXO3LF Starter Kit's J6 and J8 pins whose balls its user guide gives: pin n (n - 1) / 2 columns left of pin
   // 1, the odd ones on the upper row; J8 two rows under J6)
   assert.deepEqual(at('fpga-machxo3-sk', 'J6_3', 'J6_4', 'J6_28', 'J8_3', 'J8_16'), [[-1, 0, 'T12'], [-1, 1, 'T14'], [-13, 1, 'R8'], [-1, 2, 'H6'], [-7, 3, 'J2']]);
-  assert.equal(PARTS['fpga-machxo3-sk'].pins.length, 34);
+  assert.equal(PARTS['fpga-machxo3-sk'].pins.length, 44);   // (its 3V3 and GND, #10771)
   // (the CrossLink-NX Evaluation Board's JP5 upright on its left edge, its odd pins in its outer column; its Pmods upright on
   // its right edge, 53 pitches right, pins 1–6 in their inner column, 9 pitches from one to the next, #9212, #10762)
   assert.deepEqual(at('fpga-crosslink-nx-evn', 'JP5_3', 'JP5_8', 'JP5_40', 'J17_1', 'J17_7', 'J18_1', 'J18_10', 'J19_4'),
@@ -692,7 +692,7 @@ test('#5484 the Explorer 16/32\'s pins: J46 and J48 as its schematic has them, e
 
 test('#6753 the + VGA boards: their base board\'s drawing, its pins but those their VGA module covers, the VGA\'s pins all among those', () => {
   const part = (b) => BOARD_PARTS.find((d) => d.board === b);
-  const want = { 'icebreaker-vga': 0, 'ulx3s-vga': 12, 'step-mxo2-vga': 30, 'machxo3-sk-vga': 24, 'tangnano9k-vga': 38, 'crosslink-nx-evn-vga': 52, 'certus-nx-versa-vga': 18, 'gatemate-evb-vga': 0, 'orangecrab-vga': 14, 'tangprimer20k-vga': 32, 'tangprimer25k-vga': 64, 'tangnano4k-vga': 32, 'tangnano1k-vga': 27 };
+  const want = { 'icebreaker-vga': 0, 'ulx3s-vga': 12, 'step-mxo2-vga': 30, 'machxo3-sk-vga': 32, 'tangnano9k-vga': 38, 'crosslink-nx-evn-vga': 52, 'certus-nx-versa-vga': 18, 'gatemate-evb-vga': 0, 'orangecrab-vga': 14, 'tangprimer20k-vga': 32, 'tangprimer25k-vga': 64, 'tangnano4k-vga': 32, 'tangnano1k-vga': 27 };
   assert.deepEqual(Object.keys(VGA_OVER), Object.keys(want));
   for (const [id, { over, module }] of Object.entries(VGA_OVER)) {
     const d = part(id), base = part(d.art), b = BOARDS.find((x) => x.id === id);
