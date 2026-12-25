@@ -87,7 +87,7 @@ test('#1679 the command line: the parts it builds, the files it reads', async ()
   const first = async (argv) => { const r = await run(argv); return [r.code, r.err[0]]; };
   assert.deepEqual(await first(['build', v, '--part', 'xc3s250e-xx132-4']), [2, 'silinx-fpga: --part xc3s250e-xx132-4: not a part (xc3s250e-cp132-4)']);
   assert.deepEqual(await first(['build', v, '--part', 'xc6slx16-csg324-3']), [2, 'silinx-fpga: --part xc6slx16-csg324-3: the Silinx toolchain builds Spartan-3E parts']);
-  assert.deepEqual(await first(['build', v, '--part', 'xc3s1600e-fg320-4']), [2, 'silinx-fpga: --part xc3s1600e-fg320-4: no device description or bit database of xc3s1600efg320 (the Basys2\'s and the Nexys2\'s parts have them)']);
+  assert.deepEqual(await first(['build', v, '--part', 'xc3s1600e-fg320-4']), [2, 'silinx-fpga: --part xc3s1600e-fg320-4: nextpnr has no chip database for the xc3s1600e yet (only for the Basys2\'s and the Nexys2\'s parts)']);
   assert.deepEqual(await first(['build', path.join(dir, 'none.v'), '--part', 'xc3s250e-cp132-4']), [1, `silinx-fpga: ${path.join(dir, 'none.v')}: no such file`]);
   assert.deepEqual(await first(['build', v, '--part', 'xc3s250e-cp132-4', '--ucf', path.join(dir, 'none.ucf')]), [1, `silinx-fpga: ${path.join(dir, 'none.ucf')}: no such file`]);
   assert.deepEqual(await first(['build', vhd, '--part', 'xc3s250e-cp132-4']), [1, `silinx-fpga: ${vhd}: VHDL needs Silinx's front end; give Verilog or a Yosys JSON netlist`]);

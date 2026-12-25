@@ -151,6 +151,7 @@ const PT_PATTERNS = [
   [/^The ports of the top-level module '(.+)' cannot be read: (.+)\.$/, (m, top, why) => `Os portos do módulo de topo '${top}' não podem ser lidos: ${diagText(t(why))}.`],
   [/^Silinx toolchain for (\S+): (available|not available)$/, (m, p, a) => `Toolchain Silinx para ${p}: ${a === 'available' ? 'disponível' : 'não disponível'}`],
   [/^(\S+): device description \((shipped with Silinx|built from your ISE)\) and bit database$/, (m, p, w) => `${p}: descrição do dispositivo (${w === 'built from your ISE' ? 'construída a partir do seu ISE' : 'fornecida com o Silinx'}) e base de dados de bits`],
+  [/^nextpnr has no chip database for the (\S+) yet \(only for the (.+)\)$/, 'o nextpnr ainda não tem base de dados do chip $1 (só dos $2)'],
   [/^no bit database for (\S+) yet \(only the (.+)\)$/, 'ainda não há base de dados de bits para o $1 (só para o $2)'],
   [/^no bit database for the pads of the (\S+) in the (\S+) package yet \((?:only (.+)|no package yet)\)$/, (m, d, p, o) => `ainda não há base de dados de bits para os pinos do ${d} no encapsulamento ${p} (${o ? `só ${o}` : 'nenhum encapsulamento ainda'})`],
   [/^no device description of (\S+) ships with Silinx \(the Silinx toolchain supports the (.+)\)$/, 'o Silinx não inclui a descrição do dispositivo $1 (a toolchain Silinx suporta o $2)'],

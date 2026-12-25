@@ -24,7 +24,7 @@ import fss from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deviceFamily, isIseFamily, vivadoDevice, openFlowDevice, openFamilyOf, noOpenFlowMessage, backendOf, orderSteps, ICE40_PARTS, ECP5_PARTS, GOWIN_DEVICES, GATEMATE_PARTS, MISTRAL_PARTS, MACHXO2_PARTS, MACHXO3_PARTS, machxo2Device, CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_SPEEDS, nexusDevice, resourcesOf, OPEN_STEPS, orderOpenSteps, synthEffort, synthGoal, findDeviceGraph, shippedDevicePath, buildDeviceCache, devicesDir, SHIPPED_DEVICES_DIR, S3E_DEVICES, S3E_NOT_OFFERED, s6OpenStatus, DB_DIR, hasBitDb, dbPackages, xc7Parts, XILINX_STEPS } from '../packages/silinx-fpga/src/node.js';
+import { deviceFamily, isIseFamily, vivadoDevice, openFlowDevice, openFamilyOf, noOpenFlowMessage, backendOf, orderSteps, ICE40_PARTS, ECP5_PARTS, GOWIN_DEVICES, GATEMATE_PARTS, MISTRAL_PARTS, MACHXO2_PARTS, MACHXO3_PARTS, machxo2Device, CROSSLINKNX_PARTS, CERTUSNX_PARTS, NEXUS_SPEEDS, nexusDevice, resourcesOf, OPEN_STEPS, orderOpenSteps, synthEffort, synthGoal, findDeviceGraph, shippedDevicePath, buildDeviceCache, devicesDir, SHIPPED_DEVICES_DIR, S3E_DEVICES, S3E_NOT_OFFERED, s3eNotOfferedReason, s6OpenStatus, DB_DIR, hasBitDb, dbPackages, xc7Parts, XILINX_STEPS } from '../packages/silinx-fpga/src/node.js';
 import { findPart, findBoard } from './devices.js';
 import { vendorFlash, vendorFlashText } from '../core/vendor-flash.js';
 import { ownPackage, ownPresent } from './nextpnr-ice40-fetch.js';
@@ -115,7 +115,8 @@ export function openStatus(device, { dbDir = BIT_DB_DIR } = {}) {
     const pkgs = dbPackages(dev, dbDir);
     out.reason = hasBitDatabase(dev, null, dbDir)
       ? `no bit database for the pads of the ${dev} in the ${pkg} package yet (${pkgs.length ? `only ${pkgs.join(', ')}` : 'no package yet'})`
-      : `no bit database for ${dev} yet (only the ${supported(dbDir)})`;
+      : S3E_NOT_OFFERED.includes(dev) ? s3eNotOfferedReason(dev, supported(dbDir))
+        : `no bit database for ${dev} yet (only the ${supported(dbDir)})`;
     return out;
   }
   if (!out.graph) {

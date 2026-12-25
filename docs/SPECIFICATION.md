@@ -232,6 +232,11 @@ nor does a vendor's tool run from Silinx; a microcontroller's: its program runs 
 
 <!-- the end of the device classes' table -->
 
+One Spartan-3E part is not offered by the Silinx toolchain yet: the XC3S1600E, the Pano Logic G1's. Its bit database and device
+description are in the repository, but no release of nextpnr has its chip database. A project on it designs and simulates;
+each process that implements it ends with an error that says what is missing: "nextpnr has no chip database for the xc3s1600e
+yet", with the parts offered (#10862). The browser edition and the `silinx-fpga` command say the same.
+
 Each device has its own base language. Languages mix only where the toolchain joins them naturally: C with assembly,
 C with C++. A device is a **folder** of the one project, its label the folder's name, never a sub-project, and the Design pane groups the
 project's files by device (#5488). A module two devices share lives in the project's **Library**, `lib/` (#7428): each device

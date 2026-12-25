@@ -33,5 +33,5 @@ test('#10099 the Pano Logic G1: New Project\'s constraints, each port on its par
 test('#10099 the Pano Logic G1: the Silinx toolchain says its chip is not offered yet', () => {
   const s = openStatus(b.device);
   assert.equal(s.available, false);
-  assert.equal(s.reason, 'no bit database for xc3s1600e yet (only the XC3S100E (CP132), XC3S250E (CP132), XC3S500E (FG320), XC3S1200E (FG320))');
+  assert.equal(s.reason, 'nextpnr has no chip database for the xc3s1600e yet (only for the XC3S100E (CP132), XC3S250E (CP132), XC3S500E (FG320), XC3S1200E (FG320))');
 });
