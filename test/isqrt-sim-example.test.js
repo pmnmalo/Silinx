@@ -5,6 +5,7 @@
 // independent reference (the integer square root of JavaScript's Math). Its UVM test bench: test/uvm-isqrt.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import fs from 'node:fs';
 import { SIM_ORDER, CIRCUIT_ORDER, CIRCUIT_EXAMPLES, NO_DEVICE_EXAMPLES, simulationExample, exampleStarts, exampleBoardType, orderExamples, exampleName } from '../core/examples.js';
 import { createRefusal } from '../core/project-start.js';

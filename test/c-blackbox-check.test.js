@@ -5,6 +5,7 @@
 // C source declares, a warning of the project. The errors and the warnings exact.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { checkC } from '../core/c-check.js';
 import { blackboxChecks, blackboxesIn, undeclaredBlackboxes } from '../core/c-blackbox.js';
 import { viewHdl } from '../core/view-hdl.js';

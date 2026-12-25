@@ -20,6 +20,7 @@ import { elaborate } from '../core/compile.js';
 import { clocksOf, latchGates } from '../core/schematic.js';
 import { primitiveSources } from '../core/unisim.js';
 import { hierarchySources, leftOutWarning, notBuiltLine } from '../core/top-hierarchy.js';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { isSystemVerilog, iseSvMessage } from '../core/xise.js';
 import { loadPrimitives } from '../core/unisim-lazy.js';
 import { loadCircuitHdl, needsCircuitHdl } from '../core/circuit-hdl-lazy.js';   // (#9987)

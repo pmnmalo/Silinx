@@ -6,6 +6,7 @@
 // from Vitis HLS's rules (no C compiler knows them).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { cToHdl } from '../core/c-hdl.js';
 import { binaryType, compareType, literalType, wrap } from '../core/c-types.js';
 import { noCC, rng, mask, values, runHdl, against, COMB } from './c-helpers.js';

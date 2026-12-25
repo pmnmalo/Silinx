@@ -3,6 +3,7 @@
 // and in Verilog, against a Verilog and a VHDL module; the warnings exact.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { loadBlackboxes, blackboxesIn } from '../core/c-blackbox.js';
 import { simulateC } from '../core/c-interp.js';
 import { cToHdl } from '../core/c-hdl.js';

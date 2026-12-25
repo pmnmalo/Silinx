@@ -41,6 +41,7 @@ import { relayMeeting } from '../core/collab-meet-relay.js';
 import { meetOwner } from '../core/collab-meet.js';
 import { shareMode, withPaths, MODE_WORDS } from '../core/collab-paths.js';
 import { MODULE_RE, viewProblem } from '../core/design-link.js';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { loadCircuitHdl, needsCircuitHdl } from '../core/circuit-hdl-lazy.js';   // (#9987)
 import { qrSvg } from '../core/qr.js';
 import { followedUi, followedDesign, activityLines } from '../core/collab-channels.js';

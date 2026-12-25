@@ -5,6 +5,7 @@
 // Syntax says what HLS will refuse. The simulation's C (a test bench's, one of SystemVerilog's DPI, core/view-hdl.js
 // isSimC): no HLS source, its HDL never made: checked as the DPI's C interpreter takes it (core/sv-dpi-c.js).
 // Isomorphic.
+import './c-hdl-ready.js';   // (viewHdl's, loaded with this)
 import { checkC } from './c-check.js';
 import { blackboxChecks } from './c-blackbox.js';
 import { isSimC, viewHdl } from './view-hdl.js';

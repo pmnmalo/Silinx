@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { compile, elaborate } from '../core/compile.js';
 import { boardAutoAssign, boardConstraintsText, constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { resolveBoard } from '../server/devices.js';
+import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { isCSource, viewHdl } from '../core/view-hdl.js';
 import { topGenerics } from '../core/board-constraints.js';
 import { topForBoard } from '../core/board-generics.js';

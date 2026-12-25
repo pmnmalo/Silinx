@@ -318,7 +318,11 @@ function cModule(path, text) {
   const key = `${path}\0${text}`;
   if (!C_MODULES.has(key)) {
     let m = null;
-    try { const r = viewHdl(path, String(text)); m = r && !r.errors.length ? r.module : null; } catch { /* not C */ }
+    try {
+      const r = viewHdl(path, String(text));
+      if (r?.notLoaded) return null;   // (asked again once the compiler is loaded, not kept)
+      m = r && !r.errors.length ? r.module : null;
+    } catch { /* not C */ }
     if (C_MODULES.size > 64) C_MODULES.clear();
     C_MODULES.set(key, m);
   }

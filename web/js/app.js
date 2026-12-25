@@ -24,8 +24,8 @@ import { createHistory } from './history.js';
 import { sharedUndo } from './history-shared.js';
 import { riskyReason } from './versions-risky.js';
 import { roleIn, viewHdl, whyNotMade } from '/core/view-hdl.js';
-import { circuitHdlLoaded, loadCircuitHdl } from '/core/circuit-hdl-lazy.js';   // (#9987)
-import { circuitsMade, simBench } from '/core/circuit.js';
+import { hdlReady } from '/core/c-hdl-lazy.js';   // (#9987, #5093)
+import { simBench } from '/core/circuit.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { deviceScopes, inCpuNode, modulesOfSources } from '/core/drawing-code.js';
 import { isConstraintsFile } from '/core/file-kinds.js';
@@ -173,9 +173,9 @@ function sayNotLoaded(circuits) {
   notLoadedSaid = text;
   notLoadedModules = [...circuits.values()].map(r => String(r.module).toLowerCase());
 }
-/** The circuits' HDL generator loaded (core/circuit-hdl-lazy.js), when a project of the drawings `texts` has a circuit
- *  whose HDL compileProject() makes: awaited just before it, with the texts it compiles (#9987). */
-export async function circuitsReady(texts = designState.viewTexts) { if (!circuitHdlLoaded() && circuitsMade(S.project, texts).length) await loadCircuitHdl(); }
+/** The circuits' HDL generator and the C to HDL compiler loaded (core/c-hdl-lazy.js), when a project of the sources `texts` has
+ *  a circuit or a C source whose HDL compileProject() makes: awaited just before it, with the texts it compiles (#9987). */
+export async function circuitsReady(texts = designState.viewTexts) { await hdlReady(S.project, texts); }
 // (its callers await circuitsReady() too)
 export function compileProject() {
   if (!S.project) return;

@@ -16,6 +16,7 @@ import { S, app } from './app.js';
 import { writeClip } from './clipboard.js';
 import { LINK_LIMITS, encodeDesign, encodeUi, linkModules, makeLink, viewProblem } from '/core/design-link.js';
 import { loadCircuitHdl, needsCircuitHdl } from '/core/circuit-hdl-lazy.js';   // (#9987)
+import { loadCHdl, needsCHdl } from '/core/c-hdl-lazy.js';
 import { currentViewState } from './view-state.js';
 import { layoutNow } from './tasks.js';
 import { browserCodec, textOf } from '/core/zip.js';
@@ -48,6 +49,7 @@ export async function copyLinkDialog({ module = null, view = null, shown = null 
   try { entries = (await gateZip(new Uint8Array(await (await api.exportZip(name, 'silinx', { copy: true })).blob.arrayBuffer()), browserCodec())).files.filter(e => e.path !== ANCESTOR_FILE); } catch (e) { collabLog(`ERROR: ${action}: ${e.message}`, 'err'); return null; }
   const files = Object.fromEntries(entries.filter(e => e.path !== 'silinx.json').map(e => [e.path, textOf(e)]));
   if (needsCircuitHdl(Object.keys(files))) await loadCircuitHdl();   // (linkModules, viewProblem)
+  if (needsCHdl(Object.keys(files))) await loadCHdl();
   // (the KiCad part files no drawing uses left out, #4573; a design too large for a link: an ERROR, red in the window too)
   let design = null, encodeError = null, partsLeft = [];
   try { ({ design, parts: partsLeft } = await encodeDesign(entries)); } catch (e) { encodeError = e.message; collabLog(`ERROR: ${action}: no link of '${name}': ${e.message}.`, 'err'); }

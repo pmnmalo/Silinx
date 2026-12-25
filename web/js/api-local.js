@@ -20,6 +20,7 @@ import { resourcesOf, openOnlyDevice, experimentalDevice, vivadoDevice, openFlow
 import { exportCSources, exportXise, importXise, importIseSchematics, iseModuleSymbols, exportIseSchematics, iseSvWarnings } from '../../core/xise.js';
 import EXAMPLES from 'silinx-examples';
 import { isCSource } from '../../core/view-hdl.js';
+import { loadCHdl, needsCHdl } from '../../core/c-hdl-lazy.js';
 import { orderExamples, exampleName } from '../../core/examples.js';
 import { createZip, browserCodec, textOf } from '../../core/zip.js';
 import { GATE_LIMITS, gateEntries, gateMessages, gateZip } from '../../core/import-gate.js';
@@ -706,6 +707,7 @@ export const api = {
     for (const [k, v] of Object.entries(p.files)) if (/\.sch\.json$/i.test(k)) { try { docs[k] = JSON.parse(v); } catch { /* skip */ } }
     const sch = exportIseSchematics(p.json, docs, p.files);
     // C sources go out as their HDL (#2320)
+    if (needsCHdl(Object.keys(p.files))) await loadCHdl();
     const c = exportCSources(p.json, Object.fromEntries(Object.entries(p.files).filter(([k]) => isCSource(k))), p.files);
     const sources = { ...p.files, ...Object.fromEntries(c.files.map(f => [f.path, f.text])) };
     const xml = exportXise(p.json, { sources, schematics: sch.schematics, extraFiles: [...sch.extraFiles, ...c.extraFiles], exists: f => f in p.files });
