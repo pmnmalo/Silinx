@@ -1588,6 +1588,10 @@ phases: the core, the chip around it, its board on the bench. The core is there;
   its cycles: 4 for a change of the PC, 5 for a CPBxx taken and a table read, 6 for a return (5 with an exception pending), 4
   more for a program word read as data, 1 more for a read of a register outside the CPU's. An exception's entry takes the PIC24's
   4 cycles and clears that bit: neither is in the two manuals it is made from.
+- **The dsPIC33EP512MU810's memory map:** 175,104 flash words, registers to 0x0FFF, 52 Kbytes of RAM from 0x1000 (the Y data space
+  from 0x9000), the interrupt controller at 0x0800; an address with no memory reads 0. W15, and W14 while its frame is
+  active, never go through a page. A pointer that leaves its page does not change DSRPAG or DSWPAG, as the device's does.
+  Its peripherals, clock and configuration are still to come.
 - **The PIC24 is not changed by it:** the DSP instructions are illegal on it, as on the device, and it loads none of them.
 - Its reference is the Programmer's Reference Manual (DS70000157) and its worked examples, its registers and addressing the
   dsPIC33EP512MU810's data sheet (DS70616); its encodings are checked against xc16-as.
