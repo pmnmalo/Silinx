@@ -103,7 +103,10 @@ export function loadUf2(uf2, flash) {
 }
 
 // a GPIO's number from its pin's name (GP0..GP29), or null
-const gpOf = name => { const m = /^GP(\d+)$/.exec(String(name).toUpperCase()); return m ? Number(m[1]) : null; };
+// (asked of every pin at every window's end: each name read once)
+const gps = new Map();
+const readGp = name => { const m = /^GP(\d+)$/.exec(String(name).toUpperCase()); return m ? Number(m[1]) : null; };
+const gpOf = name => { let gp = gps.get(name); if (gp === undefined) gps.set(name, gp = readGp(name)); return gp; };
 const UART_FUNC = 2;
 const BANNER_END = 'Type "help()" for more information.\r\n';
 // (what MicroPython says as it is soft-reset: Ctrl-D at its REPL, machine.soft_reset() typed there)
@@ -598,7 +601,8 @@ export class Rp2040Node {
       if (e.value !== this.last.get(p)) { this.last.set(p, e.value); this.out.push({ pin: p, t: e.t, value: e.value }); }
     }
     for (const s of this.uarts) {
-      // (its TX pin's frames up to t)
+      // (its TX pin's frames up to t; its pin looked for only with a bit due)
+      if (!(s.tx.bits.length && s.tx.bits[0].t <= t)) continue;
       const gp = this.pins.map(gpOf).find(g => { const u = this.uartOf(g); return u?.s === s && u.role === 'tx'; });
       while (s.tx.bits.length && s.tx.bits[0].t <= t) {
         const b = s.tx.bits.shift();
