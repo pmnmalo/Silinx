@@ -13,7 +13,7 @@
 // Kept only what makes no clock slower, no path at a pad longer and no hold time shorter than none; the design given is not changed.
 import { PIP_ROUTETHRU } from '../device.js';
 import { netTree } from '../timing.js';
-import { CLASSES6, PIN_KINDS, nodeWire, pinKind, speedModelS6, timedS6, analyzeTimingS6, wireClass6, wireType } from './timing.js';
+import { CLASSES6, PIN_KINDS, nodeType, nodeWire, pinKind, speedModelS6, timedS6, analyzeTimingS6, wireClass6 } from './timing.js';
 import { routingResources } from './route-nets.js';
 import { columnDelay } from './wire-columns.js';
 
@@ -167,7 +167,7 @@ export function fasterPinsS6(design, device, { allow = () => true, model = speed
   if (!now.clocks.length) return same;
   const before = periods(now.clocks), limits = limitsOf(now, tg.pads(delay, clk.late));
   const costs = new Float64Array(device.nodeCount).fill(NaN);
-  const cost = n => { if (Number.isNaN(costs[n])) { const name = nodeWire(device, n)[1]; costs[n] = (w.classes[CLASSES6[wireClass6(name)]] ?? 0) + (w.types[wireType(name)] ?? w.other); } return costs[n]; };
+  const cost = n => { if (Number.isNaN(costs[n])) costs[n] = (w.classes[CLASSES6[wireClass6(nodeWire(device, n)[1])]] ?? 0) + (w.types[nodeType(device, n)] ?? w.other); return costs[n]; };
   const column = columnDelay(device, w), classes = new Int8Array(device.nodeCount).fill(-1);
   const classOf = n => CLASSES6[classes[n] < 0 ? (classes[n] = wireClass6(nodeWire(device, n)[1])) : classes[n]];
   const over = (n, from) => (from < 0 ? null : column.of(classOf(n), from));
