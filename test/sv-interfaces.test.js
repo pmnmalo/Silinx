@@ -209,3 +209,14 @@ test('#8034 the refusals\' message names the construct and says what to write in
   // (rand as a module's name, an instance of it: no refusal)
   assert.deepEqual(errorsOf([sv('r.v', 'module rand (input a); endmodule\nmodule t; wire w; rand u (w); endmodule')]), []);
 });
+
+test('#10599 an interface\'s refused signal in its clocking block, used through a virtual interface: the refusal alone, no internal error', () => {
+  const bus = (decl, cb) => `interface bus_if (input logic clk);\n  logic x; ${decl}\n  clocking cb @(posedge clk); ${cb} endclocking\nendinterface\n`;
+  const tb = (use) => `class D; virtual bus_if v;\n  task go; ${use} endtask\nendclass\nmodule tb; logic clk = 0; bus_if b (clk); D d;\n  initial begin d = new; d.v = b; d.go(); end\nendmodule`;
+  const errors = (text) => simulate([sv('x.sv', text)], 'tb', { until: 20 }).errors.map((e) => `${e.line}: ${e.message}`);
+  const refused = '2: interface bus_if: a signal with a value given in its declaration is not supported (assign it in a module)';
+  for (const use of ['v.cb.y <= 1;', '$display("%b", v.cb.y);', 'v.y = 1;']) assert.deepEqual(errors(bus('logic y = 0;', 'input x; output y;') + tb(use)), [refused], use);
+  assert.deepEqual(errors(bus('logic y;', 'input x; output y;') + tb('v.cb.y <= 1;')), []);
+  // (one the interface does not have: each error said in words)
+  assert.deepEqual(errors(bus('', 'input x; output z;') + tb('v.cb.z <= 1;')).filter((e) => /internal error|undefined/.test(e)), []);
+});

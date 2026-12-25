@@ -176,8 +176,10 @@ function readInterface(file, src, toks, i, errors) {
     const parts = split(toks, a, b);
     let type = null;
     for (const [x, y] of parts) {
-      if (toks.slice(x, y).some(t => t.v === '=')) { errors.push(err(file, toks[x], `interface ${name}: a signal with a value given in its declaration is not supported (assign it in a module)`)); continue; }
-      const d = declName(src, toks, x, y);
+      // (refused, and kept as a signal of its type: what names it, a clocking block's or a modport's, has no error of its own)
+      const eq = toks.slice(x, y).findIndex(t => t.v === '=');
+      if (eq >= 0) errors.push(err(file, toks[x], `interface ${name}: a signal with a value given in its declaration is not supported (assign it in a module)`));
+      const d = declName(src, toks, x, eq >= 0 ? x + eq : y);
       if (!d) { errors.push(err(file, toks[x], `interface ${name}: a declaration it cannot read`)); continue; }
       if (type == null) type = text(src, toks, x, d.nameAt);
       iface.signals.set(d.name, { type, dims: d.dims });
@@ -205,7 +207,10 @@ function readInterface(file, src, toks, i, errors) {
   k++;
   if (toks[k]?.v === ':' && toks[k + 1]?.t === 'id') k += 2;   // (endinterface : bus_if)
   iface.end = tokEnd(src, toks[k - 1]);
-  for (const cb of iface.clockings.values()) for (const v of cb.vars) if (!iface.signals.has(v.sig)) errors.push(err(file, v.tok, `interface ${name}: clocking block ${cb.name}: '${v.sig}' is not a signal of the interface`));
+  for (const cb of iface.clockings.values()) {
+    for (const v of cb.vars) if (!iface.signals.has(v.sig)) errors.push(err(file, v.tok, `interface ${name}: clocking block ${cb.name}: '${v.sig}' is not a signal of the interface`));
+    cb.vars = cb.vars.filter(v => iface.signals.has(v.sig));   // (none with no type: its use through a virtual interface)
+  }
   for (const [mp, list] of iface.modports) {
     // (a modport's clocking blocks: their signals, with their directions, and their events' (inputs), carried)
     const cbs = list.filter(x => x.clocking);
