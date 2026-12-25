@@ -324,7 +324,7 @@ const repoLabel = repo => repo.replace(/^https:\/\//, '').replace(/\.git$/, '');
 const HOW = {
   'yosys-tests': 'with the Yosys update: `YOSYS_TESTS_PIN` (the tag and its commit), `npm run test:corpus -- --update`, test/corpus/README.md',
   commit: 'test/designs-corpus/manifest.json (the commit), then `npm run fetch:designs` and `npm run test:designs`; review the changes, `--update` records them',
-  mcc: 'test/diagram-corpus/mcc.json (url, sha256, file, expected: the contest\'s consensus), `npm run fetch:diagrams`, `npm run test:diagrams`',
+  mcc: 'test/diagram-corpus/mcc.json (url, sha256, file, fileSha256, expected: the contest\'s consensus), `npm run fetch:diagrams`, `npm run test:diagrams`',
   release: 'the release\'s URL in the package.json (its tag and its file name), `npm install`, then the package\'s tests and the comparison of its pull request',
 };
 // (a declared pin's way, when it gives none of its own)

@@ -6,6 +6,7 @@
       "url": "https://mcc.lip6.fr/2026/archives/Philosophers-pnml.tar.gz",
       "sha256": "8ae4bd95fa6ffef2664af1ebd40bfd9c31026d99e96a647974a6c267e49cac79",
       "file": "Philosophers/PT/Philosophers-5.pnml",
+      "fileSha256": "add07262588b389aa8677a247f5b8b95bfcc2f1fb374221199f9c7c23fc14930",
       "places": 25,
       "transitions": 25,
       "expected": {
@@ -23,6 +24,7 @@
       "url": "https://mcc.lip6.fr/2026/archives/ResAllocation-pnml.tar.gz",
       "sha256": "0edd7b18e74a7398d4c2a6f6a7c5f815d6f56ac0a55f81501ab1f41a34c04cd8",
       "file": "ResAllocation/PT/RAS-R-3.pnml",
+      "fileSha256": "866df8f5d950ea994b210e37fe9b9ade3a8bb6c6cc0352934126341a58ea2375",
       "places": 12,
       "transitions": 8,
       "expected": {
@@ -40,6 +42,7 @@
       "url": "https://mcc.lip6.fr/2026/archives/ERK-pnml.tar.gz",
       "sha256": "3029ae8b5ec7d0a0a19ec20f9bd99c6b97d97a4c609e8107bfc522b2acd16096",
       "file": "ERK/PT/erk-000001.pnml",
+      "fileSha256": "c71d172d2e8484feeaf5d3952ef07b5d196617127e7bd186e1d456b05f267c75",
       "places": 11,
       "transitions": 11,
       "expected": {
@@ -57,6 +60,7 @@
       "url": "https://mcc.lip6.fr/2026/archives/Eratosthenes-pnml.tar.gz",
       "sha256": "1b1005227023759f4a0df2986d80075a3b652f810d290b9ee2203ee58a08c7ba",
       "file": "Eratosthenes/PT/eratosthenes-010.pnml",
+      "fileSha256": "a136ee94035b5d9b536e7bc8c9847c5bc7a8c5eccf4e06ddb689d480e8ff80ef",
       "places": 9,
       "transitions": 8,
       "expected": {
@@ -74,6 +78,7 @@
       "url": "https://mcc.lip6.fr/2026/archives/DatabaseWithMutex-pnml.tar.gz",
       "sha256": "094d1a43b0a4027626d74d27c6135ec7a0de6f7b2682f288c47c6f00e3e0f6ae",
       "file": "DatabaseWithMutex/PT/database2UNFOLD.pnml",
+      "fileSha256": "ef2b1e5a62f91153c1351ba084e0d70fd4ef5441d072b3f6f7d508b4802672b0",
       "places": 38,
       "transitions": 32,
       "expected": {
@@ -91,6 +96,7 @@
       "url": "https://mcc.lip6.fr/2026/archives/LamportFastMutEx-pnml.tar.gz",
       "sha256": "22008e611037eefe3a363e96303d614cb8194a5bcbc507676ddc9f8a29a9014a",
       "file": "LamportFastMutEx/PT/lamport_fmea-2.pnml",
+      "fileSha256": "26831822adfe1aba0773ddcb700f91ca28500f202d80ec12286807a842f901c5",
       "places": 69,
       "transitions": 96,
       "expected": {
@@ -108,6 +114,7 @@
       "url": "https://mcc.lip6.fr/2026/archives/NeoElection-pnml.tar.gz",
       "sha256": "af22b382f30d111cec8164c9ff7d89d705eb6fa93ce4b64eb277964ca5e5783e",
       "file": "NeoElection/PT/neoelection-2.unf.pnml",
+      "fileSha256": "3cd242d56d3b1f7af1d132a4439adee71adf45168e0ee5e1b55bffb2d37b6ecd",
       "places": 438,
       "transitions": 357,
       "expected": {
@@ -125,6 +132,7 @@
       "url": "https://mcc.lip6.fr/2026/archives/SharedMemory-pnml.tar.gz",
       "sha256": "7dbb1ea7a653e2a6b3f5446fee96f59d3fef112017615dea3406b3910b3eb5b1",
       "file": "SharedMemory/PT/shared_memory-pt-5.pnml",
+      "fileSha256": "0a99477d2aef48d5b5d90e97fd4aaab4f24dcf26d8f3573e27d5d17ba7028e6b",
       "places": 41,
       "transitions": 55,
       "expected": {
@@ -142,6 +150,7 @@
       "url": "https://mcc.lip6.fr/2026/archives/CircularTrains-pnml.tar.gz",
       "sha256": "9064d9ef7693f5f611499d28dc5e94c203ba2b6d7e63186ec5954f7484e83273",
       "file": "CircularTrains/PT/CircularTrain-012.pnml",
+      "fileSha256": "bcda9c38e8eb0e2dd2fd19b4aeda9c5a6051d85cc1e93e3d854df7bcbad6c25b",
       "places": 24,
       "transitions": 12,
       "expected": {
@@ -159,6 +168,7 @@
       "url": "https://mcc.lip6.fr/2026/archives/RobotManipulation-pnml.tar.gz",
       "sha256": "87a6d36c3233458c66f7a3746d52d7b2855f9327d1c430fe7f7af4da4a9a66d3",
       "file": "RobotManipulation/PT/robot-manipulation-1.pnml",
+      "fileSha256": "882766c656476ec4e7ed114794373dc764557e53ca0405d8889e457be48f387d",
       "places": 15,
       "transitions": 11,
       "expected": {
@@ -176,6 +186,7 @@
       "url": "https://mcc.lip6.fr/2026/archives/FMS-pnml.tar.gz",
       "sha256": "7108b8ebdb6cc649eb484f57a2354f8c91c36d92c90e0766c1e3e846c8a42471",
       "file": "FMS/PT/FMS-2.pnml",
+      "fileSha256": "47e455192c65da3265a5274a1c892af6ef58a290aa27b20d43a651a612bc7ca5",
       "places": 22,
       "transitions": 20,
       "expected": {
@@ -193,6 +204,7 @@
       "url": "https://mcc.lip6.fr/2026/archives/CryptoMiner-pnml.tar.gz",
       "sha256": "424960eead7c67fe048fd1c3fa20fc135a932c73ca95a3b62d6533cd40a625e5",
       "file": "CryptoMiner/PT/CryptoMinerB-PT-D3N10.pnml",
+      "fileSha256": "cf2ceb6c20c883c34da7f9ea84e76f6d6d3174b7e995f1e87c195d1368c08f83",
       "places": 12,
       "transitions": 12,
       "expected": {
