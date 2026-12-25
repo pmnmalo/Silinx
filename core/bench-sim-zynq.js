@@ -27,7 +27,7 @@
 // Isomorphic ES module, no DOM.
 import { esp32Buffer, hostLink } from './esp32-link.js';
 import { isolationProblem } from './cross-origin.js';
-import { sigPins, PlFunction } from './bench-ps-pl.js';
+import { IRQ_PIN, sigPins, PlFunction } from './bench-ps-pl.js';
 import { workerFrom } from './worker-assets.js';
 import { emioPin } from './zynq-ps-map.js';
 
@@ -75,7 +75,7 @@ const PS_FIDELITY = [
  *  took(), and returns why it could not (an Error), or null. */
 export class PsNode {
   /** id: the node's (`<fpga id>_ps`); ps: the board's PS (nodePs); fidelity: its engine's notes;
-   *  pl: its PS–PL registers, { regs: the map's registers, fclkHz } (core/bench-ps-pl.js), or null, `fn` its
+   *  pl: its PS–PL registers, { regs: the map's registers, fclkHz, irq: whether it has an interrupt } (core/bench-ps-pl.js), or null, `fn` its
    *  program's function in the PL's { name, base, regs, node: its hardware's CompiledNode }; emio: its GPIO's lines
    *  over EMIO on its board's pins, [{ line, dir }]. */
   constructor({ id, ps, pl = null, emio = [], fidelity }) {
@@ -93,9 +93,10 @@ export class PsNode {
     this.fclkPs = pl?.fclkHz ? Math.round(1e12 / pl.fclkHz) : null;
     this.emio = new Map(emio.map((x) => [x.line, x.dir]));
     const lines = (not) => emio.filter((x) => x.dir !== not).map((x) => emioPin(x.line));
-    this.inVals = new Map([...this.regIn, ...lines('out')].map((p) => [p, 0]));
+    this.irqIn = pl?.irq ? [IRQ_PIN] : [];
+    this.inVals = new Map([...this.regIn, ...this.irqIn, ...lines('out')].map((p) => [p, 0]));
     this.saidOff = new Set();
-    this.inputs = ['rx', ...this.regIn, ...lines('out')];
+    this.inputs = ['rx', ...this.regIn, ...this.irqIn, ...lines('out')];
     this.outputs = ['tx', ...this.leds.map((g) => g.name), ...this.regOut, ...lines('in')];
     this.now = 0;
     this.out = [];

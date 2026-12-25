@@ -18,7 +18,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   Arduino and the `uart-fpga` example's FPGA cabled by UART), **spi-avr**, **i2c-avr** and **regs-avr** (an Arduino and
   an FPGA over SPI and I²C, the last through a register map), **uart-fpga-pic24** (the Explorer 16/32 and an FPGA),
   **adc-pmod** (a Basys2 reading a Pmod AD1 and a potentiometer on its bench), **adc-xadc** (a Basys 3 reading a potentiometer with its XADC, on its JXADC header), **uart-fpga-pico** (a Pico in
-  CircuitPython), **uart-fpga-esp32** (an ESP32 in MicroPython), **uart-fpga-microbit** (a BBC micro:bit in MicroPython), **uart-zynq**, **gpio-zynq**, **regs-zynq** and **crc-zynq** (a Zybo Z7 alone: its
+  CircuitPython), **uart-fpga-esp32** (an ESP32 in MicroPython), **uart-fpga-microbit** (a BBC micro:bit in MicroPython), **uart-zynq**, **gpio-zynq**, **regs-zynq**, **irq-zynq** and **crc-zynq** (a Zybo Z7 alone: its
   Cortex-A9's C program and its programmable logic, the second reading a switch and driving an LED over EMIO, the third through
   a register map on AXI4-Lite, the fourth with a function to move into the logic), **uart-two-fpga**
   (a Basys2 sending to a Nexys2 over a UART cable, the UART receiver and the display the project's Library modules,
@@ -235,8 +235,9 @@ D2..D7.
 **An interrupt from a Zynq's PL.** On an AXI4-Lite map (a Zynq's), tick **Interrupt** in the editor's Properties and give **Its port**: a 1-bit
 output of your module, high while it asks for the program's attention. Write the **Header** again. The program defines `void <name>_irq(void)`,
 called while the output is high, and calls `<name>_irq_enable()` once. That function must make your module lower the output, by writing a
-register (a strobe, for example), or it is called again and again. **Compile PS Program** adds the rest to the startup code. For now
-Simulate Bench does not run a bench with such a map, and says so; and it was not tried on a real board yet.
+register (a strobe, for example), or it is called again and again. **Compile PS Program** adds the rest to the startup code. Simulate
+Bench and Try it run it once **PS program simulated as** is Compiled ARM code (the interrupt reaches the program 1 µs late); with Interpreted C
+they refuse, and say so. The **irq-zynq** example has all of it. It was not tried on a real board yet.
 
 The editor's **Try it** tries the map with no board and no HDL (a map of the bench too): its panel below the table shows
 each register's value, an ro register's as an input to set (its logic's value); choose **Write** or **Read**, a register

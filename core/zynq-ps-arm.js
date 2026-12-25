@@ -9,7 +9,8 @@
 // Where a program sees more than the interpreter's: an access of a byte or a halfword of a register. A read takes its
 // bytes of the word's; a write is the UART's FIFO's only (a byte, its low one), another ends the run: the model's
 // registers are written whole. What it does not model: the memory's contents after a reset (here 0: on the chip they are
-// not defined), the DDR's controller and its times, the caches, the interrupts and the PS's other peripherals.
+// not defined), the DDR's controller and its times, the caches, the interrupts but the PL's IRQ_F2P[0] (`irq`, #4692:
+// core/zynq-ps-gic.js), and the PS's other peripherals.
 //
 //   const run = new PsArm({ ps: nodePs(n), elf, pl, emio });
 //   run.runTo(1e9);              // to 1 ms, in ps: run.model's uart.bytes, gpio, emio, pl
@@ -21,6 +22,7 @@ import { Stop } from './c-interp.js';
 import { UART_BASE } from './zynq-ps.js';
 import { psElf } from './zynq-ps-compile.js';
 import { OCM, psMemory } from './zynq-ps-memory.js';
+import { PsGic } from './zynq-ps-gic.js';
 import { modelWatch, psModel } from './zynq-ps-sim.js';
 
 /** The OCM's last block, high after a reset (the boot ROM keeps CPU 1 waiting there: not in it here). */
@@ -30,11 +32,13 @@ const hex = (a) => `0x${(a >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
 
 export class PsArm {
   /** ps: the board's PS (nodePs); elf: its program's bytes (an error thrown when it is not one of its memory's: the OCM, the DDR); pl, emio:
-   *  the PL's registers and lines, psModel's; pass: its waits passed without running each turn (#10589), or not (a test's reference). */
-  constructor({ ps, elf, pl = null, emio = null, pass = true }) {
+   *  the PL's registers and lines, psModel's; pass: its waits passed without running each turn (#10589), or not (a test's reference);
+   *  irq: { trip }, its register map's interrupt (PsGic's; its line interrupt()), or null: none. */
+  constructor({ ps, elf, pl = null, emio = null, pass = true, irq = null }) {
     const mem = psMemory(ps), e = mem.error ? mem : psElf(elf, mem);
     if (e.error) throw new Error(e.error);
-    const m = this.model = psModel(ps, { pl, emio }), fifo = UART_BASE[ps.uart.id] + FIFO;
+    const gic = this.gic = irq && new PsGic(irq);
+    const m = this.model = psModel(ps, { pl: gic && pl ? this.told(pl) : pl, emio, gic }), fifo = UART_BASE[ps.uart.id] + FIFO;
     this.error = null;
     this.said = 0;
     const bus = new Bus(), watch = modelWatch(m);
@@ -50,12 +54,14 @@ export class PsArm {
       read: (off, size) => {
         const a = base + off, word = a - (a % 4), v = Number(m.read(word, 4, this.cpu.cycles));
         watch.read(word, this.cpu.cycles);
+        if (gic) this.ask();
         return size === 4 ? v : (v >>> (8 * (a % 4))) & (size === 2 ? 0xffff : 0xff);
       },
       write: (off, size, value) => {
         const a = base + off;
         if (size !== 4 && a !== fifo && !m.inDdr(a)) throw new Stop(`the program writes ${size === 1 ? 'a byte' : 'a halfword'} at ${hex(a)}: the PS's model has its registers written as words only (but its UART's FIFO)`);
         m.write(a, size, BigInt(value), this.cpu.cycles);
+        if (gic) this.ask();
       },
     });
     registers('the PS\'s registers', OCM.end, mem.id ? mem.start : OCM_HIGH);
@@ -64,12 +70,34 @@ export class PsArm {
     this.idle = pass ? new Idle(this.cpu, watch) : null;
   }
 
+  // the PL's registers, a write of the program's told to the interrupt controller
+  told(pl) {
+    return { read: (off, t) => pl.read(off, t), write: (off, value, t) => { pl.write(off, value, t); this.gic.wrote(t, this.cpu.psr.i); } };
+  }
+
+  // the CPU's IRQ line as the interrupt controller has it now
+  ask() { this.cpu.irq = this.gic.asks(this.time); }
+
+  /** The PL's interrupt's level from now on (IRQ_F2P[0]). */
+  interrupt(high) { this.gic.set(high); this.ask(); }
+
   /** Its time, in ps. */
   get time() { return Math.round(this.cpu.cycles * this.model.cyclePs); }
 
   /** Runs to `t` (ps) or until its error; the program's end is a wait for ever, as on the chip. `each` (a debugger's): called
    *  before each instruction, or each stretch of sleep, true to stop there; `then`: after it. */
   runTo(t, each = null, then = null) {
+    // (the PL's line looked at again from a time on the way: run to it first)
+    const at = this.gic?.until ?? 0;
+    if (at > this.time && at < t) {
+      this.runOn(at, each, then);
+      if (this.time < at) return;   // (stopped before it)
+    }
+    if (this.gic) this.ask();
+    this.runOn(t, each, then);
+  }
+
+  runOn(t, each, then) {
     const cpu = this.cpu, n = Math.ceil(t / this.model.cyclePs) - cpu.cycles;
     if (this.error || n <= 0) return;
     try {

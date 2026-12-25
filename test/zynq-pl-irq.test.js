@@ -4,7 +4,7 @@
 // the header, core/zynq-ps-compile.js the startup code's handler) compiled by the browser edition's clang and run by the
 // Cortex-A9 emulator against an interrupt controller of this test's, written from UG585's registers: the function called
 // once a request, what it interrupted unharmed, the interrupt ended, off when disabled. A program compiled before the
-// map's interrupt not run. The bench does not simulate it yet: refused, said. On a board it was not tried.
+// map's interrupt not run. Its C interpreted refused; its simulation: test/zynq-ps-gic.test.js. On a board it was not tried.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkRegmap, normalizeRegmap, readRegmap, writeRegmap } from '../core/regmap.js';
@@ -156,11 +156,12 @@ test('#4692 a program compiled before its map had its interrupt, or of a map tha
   assert.equal(t(no), `zybo: o programa compilado do seu PS está desatualizado (a interrupção de ${RM} mudou): Compilar o Programa do PS e correr outra vez`);
 });
 
-test('#4692 a bench whose map has an interrupt is not simulated yet: said, in Portuguese too', async () => {
+test('#4692 a bench whose map has an interrupt: its C interpreted refused, the setting said, in Portuguese too; the instruction engine not', async () => {
   const run = (psEngine) => systemInputs({ nodes: [{ ...NODE, ...(psEngine ? { psEngine } : {}) }], links: [] }, { ports: { ticker: PORTS }, firmware: reader({ [MAIN]: 'int main(void) { return 0; }', [RM]: writeRegmap(MAP()) }) });
-  const no = `zybo: its register map ${RM} has an interrupt (tick), which the simulation does not have yet: its program runs on the board alone`;
-  assert.deepEqual([(await run()).error, (await run('arm')).error], [no, no]);
-  assert.equal(t(no), `zybo: o seu mapa de registos ${RM} tem uma interrupção (tick), que a simulação ainda não tem: o seu programa só corre na placa`);
+  const no = `zybo: its register map ${RM} has an interrupt (tick), which its C interpreted cannot take: set PS program simulated as to Compiled ARM code in its Properties`;
+  assert.equal((await run()).error, no);
+  assert.equal(t(no), `zybo: o seu mapa de registos ${RM} tem uma interrupção (tick), que o seu C interpretado não pode receber: defina Programa do PS simulado como Código ARM compilado nas suas Propriedades`);
+  assert.doesNotMatch(String((await run('arm').catch((e) => ({ error: e.message }))).error), /interrupt/);
 });
 
 // the interrupt controller as UG585 (mpcore) has it, the shared interrupt 61 alone and the secure state, and a PL whose

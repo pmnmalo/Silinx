@@ -134,7 +134,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns 
       if (q && (psMaps[n.id] || fn)) {
         const r = psPlPlan(n, psMaps[n.id] ?? null, nodePorts[n.id] ?? ports[n.module] ?? [], q.id, fn);
         errors.push(...r.errors);
-        q.pl = { regs: r.regs, fclkHz: r.fclkHz, ...(fn ? { fn: { name: fn.name, base: fn.base, regs: fn.regs } } : {}) };
+        q.pl = { regs: r.regs, fclkHz: r.fclkHz, ...(r.irq ? { irq: true } : {}), ...(fn ? { fn: { name: fn.name, base: fn.base, regs: fn.regs } } : {}) };
         wires.push(...r.wires);
         for (const p of r.reads) outs.get(n.id).add(p);
         if (r.fclk && r.fclk === clock.port) clock = { port: clock.port, period: Math.round(1e12 / r.fclkHz), hz: r.fclkHz };
