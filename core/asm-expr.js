@@ -111,7 +111,7 @@ function tokenize(src, cond = false) {
       throw new ExprError(`bit-string literal ${m[0]} may only contain 0, 1 and _`);
     } else if ((m = at(T_ID))) {
       const low = m[0].toLowerCase();
-      if (WORD_OPS[low]) toks.push({ t: 'op', v: WORD_OPS[low], pos: i });
+      if (WORD_OPS[low]) toks.push({ t: 'op', v: WORD_OPS[low], pos: i, ...(low === 'and' ? { bool: true } : {}) });
       else if (low === 'true' || low === 'false') toks.push({ t: 'lit', v: { k: 'lit', v: low === 'true' ? 1n : 0n, w: 1, base: 'b' }, pos: i });
       else toks.push({ t: 'id', v: m[0], pos: i });
     } else {
@@ -121,6 +121,7 @@ function tokenize(src, cond = false) {
       m = [op];
     }
     i += m[0].length;
+    toks[toks.length - 1].end = i;
   }
   toks.push({ t: 'eof', v: '', pos: src.length });
   if (cond) boolPlus(toks);
@@ -255,6 +256,53 @@ export function parseCondition(src) {
   }
 }
 
+/** A valid condition's warnings (#10820): an XOR or a | that is, with no parentheses, an operand of an AND in the Boolean
+ *  notation (. · ∧ and), looser here than it is in a truth table: a ^ b.c is (a ^ b).c in a condition, and a ^ (b.c) in a
+ *  truth table. && and & are read as in C and Verilog: not said. A message for each chain of ANDs, with both readings of its
+ *  text. cond false: an action's value (its only Boolean AND the word). */
+export function looseAndWarnings(src, cond = true) {
+  const text = cond ? overlineToSlash(String(src ?? '')) : String(src ?? ''), out = [];
+  const chain = () => ({ ands: [], ors: [], xors: [], bits: [], from: null, to: null });   // (its operators, its first and last characters)
+  const paren = (s, ranges) => ranges.reduceRight((r, [a, b]) => `${r.slice(0, a)}(${r.slice(a, b)})${r.slice(b)}`, s);
+  // the text between the operators `ops` of the chain c: [from, to, the operators inside]
+  const parts = (c, ops) => {
+    const at = [...ops].sort((a, b) => a.pos - b.pos), all = [...c.ands, ...c.ors, ...c.xors, ...c.bits];
+    return Array.from({ length: at.length + 1 }, (_, k) => {
+      let from = k ? at[k - 1].end : c.from, to = k < at.length ? at[k].pos : c.to;
+      while (/\s/.test(text[from])) from++;
+      while (/\s/.test(text[to - 1])) to--;
+      return { from, to, in: all.filter((o) => o.pos >= from && o.pos < to) };
+    });
+  };
+  const close = (c) => {
+    if (!c.xors.length && !c.ors.length || !c.ands.some((o) => o.v === '.' || o.bool)) return;
+    const has = (p, list) => p.in.some((o) => list.includes(o)), and = parts(c, c.ands), ops = [...c.ands].sort((a, b) => a.pos - b.pos);
+    const bool = (o) => !!o && (o.v === '.' || !!o.bool);
+    if (!and.some((p, k) => (has(p, c.xors) || has(p, c.ors)) && (bool(ops[k - 1]) || bool(ops[k])))) return;
+    const s = text.slice(c.from, c.to), rel = (list) => list.map((p) => [p.from - c.from, p.to - c.from]);
+    const read = paren(s, rel(and.filter((p) => has(p, c.xors) || has(p, c.ors))));
+    const table = paren(s, rel(parts(c, [...c.ors, ...c.xors]).filter((p) => p.in.length)));
+    out.push([c.from, `${s} is read as ${read} here; in a truth table it is ${table}: write the parentheses`]);
+  };
+  const open = [chain()];
+  for (const tk of tokenize(text, cond)) {
+    const c = open[open.length - 1], op = tk.t === 'op' ? tk.v : null;
+    if (tk.t === 'eof' || op === ')' || op === ']' || op === '||' || tk.or) {
+      close(c);
+      if (op === ')' || op === ']') { open.pop(); open[open.length - 1].to = tk.end; } else open[open.length - 1] = chain();
+      continue;
+    }
+    c.from ??= tk.pos;
+    c.to = tk.end;
+    if (op === '(' || op === '[') open.push(chain());
+    else if (op === '&&' || op === '.') c.ands.push(tk);
+    else if (op === '|') c.ors.push(tk);
+    else if (op === '^') c.xors.push(tk);
+    else if (op === '&') c.bits.push(tk);
+  }
+  return out.sort((a, b) => a[0] - b[0]).map(([, m]) => m);
+}
+
 // a bit string's characters, MSB first: { v, x, w } (X, x and - a don't care)
 function bitsConst(bits) {
   let v = 0n, x = 0n;
@@ -311,6 +359,12 @@ export function parseAction(src, { isName } = {}) {
     if (e instanceof ExprError) return { error: e.message };
     throw e;
   }
+}
+
+/** The warnings of a valid action's value (looseAndWarnings): y = a xor b and c. A don't care ("1X0") has none. */
+export function actionWarnings(src) {
+  const value = /^\s*[A-Za-z_][A-Za-z0-9_]*\s*(?:<=|:=|=)(.*)$/s.exec(String(src ?? ''))?.[1].trim() ?? '';
+  return dontCareConst(value) ? [] : looseAndWarnings(value, false);
 }
 
 /** Neutral-syntax text of an AST (used in comments). */

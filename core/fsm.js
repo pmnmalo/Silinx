@@ -37,7 +37,7 @@
 // taken in the current cycle.
 
 import { modelStandard } from './preferred-language.js';
-import { parseCondition, isIdentifier, reservedIn, reservedWarning, portExprCoder } from './asm.js';
+import { looseAndWarnings, parseCondition, isIdentifier, reservedIn, reservedWarning, portExprCoder } from './asm.js';
 import { asmFromHdl } from './asm-from-hdl.js';
 import { asmToFsm, fsmToAsm } from './fsm-asm.js';
 import { generateFsm } from './fsm-hdl.js';
@@ -486,6 +486,7 @@ export function validateFsm(model) {
         try { for (const lang of ['vhdl', 'verilog']) portExprCoder(m, lang).cond(t.cond); } catch (e) { ok = false; add('error', `${where}: ${e.message}`, ref); }
       }
       if (ok) parsed.set(t.id, p.ast);
+      if (p.ast) for (const w of looseAndWarnings(t.cond)) add('warning', `${where}: ${w}`, ref);
     }
     checkOutputs(t.outputs, where, ref);
   }

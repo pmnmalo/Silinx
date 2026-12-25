@@ -39,7 +39,7 @@ import { SIM_PT, SIM_PT_PATTERNS } from './i18n-sim.js';
 import { COVERAGE_PT, COVERAGE_PT_PATTERNS } from './i18n-coverage.js';
 import { PROJECT_PT, PROJECT_PT_PATTERNS } from './i18n-project.js';
 import { VERSIONS_PT, VERSIONS_PT_PATTERNS } from './i18n-versions.js';
-import { EXPR_PT_PATTERNS, ASM_EXPR_PT_PATTERNS } from './i18n-expr.js';
+import { EXPR_PT_PATTERNS, EXPR_WARNING_PT_PATTERNS, ASM_EXPR_PT_PATTERNS } from './i18n-expr.js';
 import { PT } from './i18n-general.js';   // (moved, #4765)
 import { prefKey } from './prefs.js';
 
@@ -525,7 +525,7 @@ keep(SIM_PT, SIM_PT_PATTERNS);   // the simulation's application lines: the Cons
 keep(COVERAGE_PT, COVERAGE_PT_PATTERNS);   // a simulation's coverage: its report, its console's lines (#8661)
 keep(PROJECT_PT, PROJECT_PT_PATTERNS);   // the project's lifecycle's application lines (#5254)
 keep(VERSIONS_PT, VERSIONS_PT_PATTERNS);   // a project's versions (#5740)
-keep({}, [...EXPR_PT_PATTERNS, ...ASM_EXPR_PT_PATTERNS]);
+keep({}, [...EXPR_PT_PATTERNS, ...EXPR_WARNING_PT_PATTERNS, ...ASM_EXPR_PT_PATTERNS]);
    // the drawings' expression parser's errors, alone and in an ASM chart's checks (#5196)
 // (each late dictionary's place: the patterns unshifted after it, #7555)
 const lateAhead = new Map(lateAt.map(({ name, mark }) => [name, PT_PATTERNS.length - mark]));

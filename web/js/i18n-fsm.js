@@ -153,6 +153,7 @@ export const FSM_PT_PATTERNS = [
   [/^'(.*)' is not an output assignment \(write output=value, e\.g\. z=1\)$/, "'$1' não é uma atribuição de saída (escreva saída=valor, p.ex. z=1)"],
   [/^A transition starts or ends at a state that does not exist$/, 'Uma transição começa ou acaba num estado que não existe'],
   [/^Transition (.+) → (.+): the condition '(.*)' is not valid \((.*)\)$/, (m, a, b, c, r) => `Transição ${a} → ${b}: a condição '${c}' não é válida (${exprReason(r)})`],   // (#5196)
+  [/^Transition (.+?) → (.+?): (.+ is read as .+: write the parentheses)$/, (m, a, b, r) => `Transição ${a} → ${b}: ${exprReason(r)}`],
   [/^the condition '(.*)' is not valid \((.*)\)$/, (m, c, r) => `a condição '${c}' não é válida (${exprReason(r)})`],
   [/^Transition (.+) → (.+): '(.*)' is an output; conditions can only test inputs$/, "Transição $1 → $2: '$3' é uma saída; as condições só podem testar entradas"],
   [/^Transition (.+) → (.+): '(.*)' in the condition '(.*)' is not an input$/, "Transição $1 → $2: '$3' na condição '$4' não é uma entrada"],
