@@ -6,6 +6,7 @@
 //   expect(e, type, scope, …)   e where a value of `type` is wanted
 import { boundsOfElement, boundsOfField, choiceOutside } from './vhdl-types-static.js';
 import { markBounds } from './vhdl-types-width.js';
+import { declaredOperator } from './vhdl-types-declared.js';
 import { AGG, ANY, UINT, UREAL, converts, goes, isAny, isDiscrete, isInt, isVector, strOf, unify } from './vhdl-types-ops.js';
 
 const LOGICAL = new Set(['and', 'or', 'xor', 'xnor', 'nand', 'nor']);
@@ -242,6 +243,7 @@ export const valueMethods = {
     const out = [];
     if (unknown) { if (RELATION.has(o)) out.push(this.standard.bool); }
     else for (const a of l) for (const b of r) out.push(...this.predefined.binary(o, a, b));
+    this.uncalled(o, [l, r], at.op, scope);
     for (const f of this.operatorsOf(o, 2, scope)) if (goes(l, f.params[0].t) && goes(r, f.params[1].t)) out.push(f.ret);
     // (an operand not known: the result is, but for a comparison's)
     if (unknown) return RELATION.has(o) && !scope.open ? uniq(out) : [ANY];
@@ -253,10 +255,16 @@ export const valueMethods = {
     const set = this.value(e.e, scope);
     if (isAny(set)) return e.o === '??' ? [this.standard.bool] : [ANY];
     const out = set.flatMap(t => this.predefined.unary(e.o, t));
+    this.uncalled(e.o, [set], e, scope);
     for (const f of this.operatorsOf(e.o, 1, scope)) if (goes(set, f.params[0].t)) out.push(f.ret);
     if (out.length) return uniq(out);
     if (!scope.open) this.report('operator', e, { o: e.o, l: set, r: null, left: e.e, scope });
     return [ANY];
+  },
+  /** An operator of the design's own, which the front end does not call (#10469). */
+  uncalled(o, sets, at, scope) {
+    const f = declaredOperator(sets, this.operatorsOf(o, sets.length, scope));
+    if (f) this.once('declared-operator', at, { o, file: f.file, line: f.node.line, here: this.file });
   },
   operatorsOf(o, n, scope) {
     const key = `${o} ${n}`;

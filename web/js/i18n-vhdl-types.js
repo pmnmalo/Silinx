@@ -57,6 +57,7 @@ const PLACES = [
 const WANTED = new RegExp(`^(.+? (?:is|takes|returns|on)) ${A}( here)?, and (.+?) is ${A}: (.+)$`);
 
 const WHOLE = [
+  [/^The design's operator "(\S+)", declared at (?:(\S.*) )?line (\d+), is not called: Silinx would use VHDL's own\. Declare it as a function with a name, and call that$/, (m, o, f, n) => `O operador "${o}" do projeto, declarado na linha ${n}${f ? ` de ${f}` : ''}, não é chamado: o Silinx usaria o do VHDL. Declare-o como uma função com nome, e chame-a`],
   [/^'(\w+)' and '(\w+)' have the same precedence in VHDL: put brackets, as in (.+)$/, "'$1' e '$2' têm a mesma precedência em VHDL: use parênteses, como em $3"],
   [/^'(\w+)' does not chain in VHDL: put brackets, as in (.+)$/, "'$1' não se encadeia em VHDL: use parênteses, como em $2"],
   [/^No (\S+) takes one argument: see their number and their names in its declaration$/, 'Nenhum $1 aceita um só argumento: veja o seu número e os seus nomes na declaração'],
