@@ -139,6 +139,7 @@ test('validateDevice accepts every family and rejects bad package / speed / part
 });
 
 test('boards: devices exist with that package and speed, pins are unique, programmer + flash info', () => {
+  const NO_FLASH = ['cora-z7'];
   const ids = dev.BOARDS.map(b => b.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ['nexys3', 'atlys', 'mimas-v2', 'cmod-s6', 's3a-starter', 's3-starter', 'papilio-one', 'elbert-v2', 'edge-spartan6']) assert.ok(dev.findBoard(id), id);
@@ -167,11 +168,16 @@ test('boards: devices exist with that package and speed, pins are unique, progra
     assert.ok(b.resources.some(r => r.group === 'Clock' && r.extra?.period), `${b.id} has no clock with a period`);
     assert.ok(b.programmer?.preferred && b.programmer.tools[b.programmer.preferred], `${b.id} programmer`);
     for (const t of Object.keys(b.programmer.tools)) assert.ok(['openFPGALoader', 'xc3sprog', 'djtgcfg', 'impact', 'adepttool'].includes(t), `${b.id}: unknown tool ${t}`);
-    assert.ok(b.flash && ['xcf', 'spi', 'bpi', 'internal'].includes(b.flash.type), `${b.id} flash`);   // (internal: the MAX 10's own flash, #5376)
-    assert.equal(b.flash.xcf, b.flash.type === 'xcf', `${b.id} flash.xcf`);
+    // (a board with no configuration flash is named here: the Cora Z7 boots from its SD card, #4692; internal: the MAX 10's
+    // own flash, #5376)
+    if (NO_FLASH.includes(b.id)) assert.equal(b.flash, undefined, `${b.id}: no flash`);
+    else {
+      assert.ok(b.flash && ['xcf', 'spi', 'bpi', 'internal'].includes(b.flash.type), `${b.id} flash`);
+      assert.equal(b.flash.xcf, b.flash.type === 'xcf', `${b.id} flash.xcf`);
+    }
     if (b.device.family === 'ice40') { assert.equal(b.jtagChain, undefined, `${b.id}: the iCE40 is configured over SPI, no JTAG chain`); continue; }
     assert.ok(b.jtagChain.some(c => c.role === 'fpga'), `${b.id} jtag chain`);
-    assert.equal(b.jtagChain.some(c => c.role === 'prom'), b.flash.type === 'xcf', `${b.id}: PROM in chain iff Platform Flash`);
+    assert.equal(b.jtagChain.some(c => c.role === 'prom'), b.flash?.type === 'xcf', `${b.id}: PROM in chain iff Platform Flash`);
   }
 });
 
