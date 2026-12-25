@@ -131,3 +131,15 @@ uiTest('#9171 Petri net: a transition\'s name clear of its arcs, with a halo', E
   assert.deepEqual(await page.eval((ed) => { const s = getComputedStyle(document.querySelector(`${ed} .pn-trans .pn-name`)); return [s.paintOrder, s.strokeWidth]; }, ED), ['stroke', '3px']);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
+
+uiTest('#10794 the net\'s Reset field says asynchronous when its file does, in Portuguese too', E, async (page) => {
+  await makeProject(env, { name: 'PnReset', top: '', files: { 'xc3s250e/src/ctl.pn.json': JSON.stringify({ ...newPetri('ctl', 'vhdl'), reset: { name: 'rst', active: 'high', sync: false } }, null, 2) } });
+  await page.openProject('PnReset');
+  await page.eval(() => window.SilinxApp.openPetri('xc3s250e/src/ctl.pn.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'pn:xc3s250e/src/ctl.pn.json' && document.querySelector(`${ed} .pn-net .asm-label`), [ED], { what: 'the Petri net editor' });
+  const reset = () => page.eval((ed) => [...document.querySelectorAll(`${ed} .pn-net .asm-label`)].map((l) => l.textContent).find((x) => /^Reset/.test(x)), ED);
+  assert.equal(await reset(), 'Reset (asynchronous, to the initial marking)');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  assert.equal(await reset(), 'Reset (assíncrono, para a marcação inicial)');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+});

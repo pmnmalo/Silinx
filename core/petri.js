@@ -11,7 +11,8 @@
 // true fires, in priority order (a transition takes tokens only if they are still there after the
 // higher-priority ones took theirs; the tokens put by the transitions arrive at the end of the step).
 // generatePetri() makes that controller in VHDL / Verilog: one register per place (a counter when the
-// place may hold more than one token), synchronous, with a reset to the initial marking.
+// place may hold more than one token), synchronous, with a reset to the initial marking (synchronous, or
+// asynchronous when the net's reset says `sync: false`, #10794).
 // PNML (ISO/IEC 15909-2) import and export for the other Petri net tools.
 
 import { modelStandard } from './preferred-language.js';
@@ -241,7 +242,8 @@ export function outputsOf(model, marking, fired = []) {
 // ------------------------------------------------------------------ HDL
 /**
  * The synchronous controller of the net: { filename, code }. One register per place (std_logic /
- * a 1-bit reg when its capacity is 1, else a counter), reset to the initial marking; on each clock edge
+ * a 1-bit reg when its capacity is 1, else a counter), reset to the initial marking (at the clock edge, or at once: the
+ * net's `reset.sync`, #10794); on each clock edge
  * the clock step above; the outputs: the OR of the values of the places that hold tokens (Moore) and
  * of the transitions that fired at the last edge (registered pulses).
  */
@@ -266,7 +268,7 @@ export function generatePetri(model, lang, { source } = {}) {
   L.push(`${c} Generator   : Silinx Petri net editor (edit the net, not this file)`,
     `${c} Semantics   : on each rising edge of ${m.clock} the enabled transitions whose guard is true fire,`,
     `${c}               in priority order (a transition takes its tokens only if they are still there);`,
-    `${c}               reset (${m.reset.name}, active-${m.reset.active}, synchronous) restores the initial marking.`,
+    `${c}               reset (${m.reset.name}, active-${m.reset.active}, ${m.reset.sync ? 'synchronous' : 'asynchronous'}) restores the initial marking.`,
     `${c} Places      : ${m.places.map(p => `${p.name}${p.tokens ? ` (${p.tokens} token${p.tokens > 1 ? 's' : ''})` : ''}${p.capacity > 1 ? ` [capacity ${p.capacity}]` : ''}`).join(', ')}`,
     `${c} Transitions : ${m.transitions.map(t => `${t.name}${t.guard ? ` [${t.guard}]` : ''}`).join(', ')}`, rule, '');
   const ins = [m.clock, m.reset.name], inW = n => m.inputs.find(p => p.name === n)?.width || 1;
@@ -276,13 +278,15 @@ export function generatePetri(model, lang, { source } = {}) {
     L.push('library ieee;', 'use ieee.std_logic_1164.all;', 'use ieee.numeric_std.all;', '', ...vhdlEntity(m.name, { ports: ps }), '', `architecture petri of ${m.name} is`);
     for (const p of m.places) L.push(`  signal ${reg(p)} : ${W(p) === 1 ? 'std_logic' : `unsigned(${W(p) - 1} downto 0)`} := ${num(p.tokens, W(p))};`);
     for (const t of m.transitions) if (Object.keys(t.outputs).length) L.push(`  signal ${fr(t)} : std_logic := '0';`);
-    L.push('begin', `  process (${m.clock})`);
+    L.push('begin', `  process (${m.clock}${m.reset.sync ? '' : `, ${m.reset.name}`})`);
     // o_: the marking at the edge (inhibitors read it), v_: what is left to take, add_: what is put
     if (m.places.length) L.push(`    variable ${m.places.map(p => `o_${p.name}, v_${p.name}, add_${p.name}`).join(", ")} : unsigned(8 downto 0);`);
-    L.push('  begin', `    if rising_edge(${m.clock}) then`, `      if ${rstOn} then`);
+    L.push('  begin');
+    const at = L.length;
+    L.push(`      if ${rstOn} then`);
     for (const p of m.places) L.push(`        ${reg(p)} <= ${num(p.tokens, W(p))};`);
     for (const t of m.transitions) if (Object.keys(t.outputs).length) L.push(`        ${fr(t)} <= '0';`);
-    L.push('      else');
+    L.push(m.reset.sync ? '      else' : `      elsif rising_edge(${m.clock}) then`);
     for (const p of m.places) L.push(`        o_${p.name} := ${W(p) === 1 ? `unsigned'("00000000" & ${reg(p)})` : `resize(${reg(p)}, 9)`};`, `        v_${p.name} := o_${p.name};`, `        add_${p.name} := (others => '0');`);
     for (const t of m.transitions) {
       const pre = preset(m, t.id), post = postset(m, t.id);
@@ -304,7 +308,10 @@ export function generatePetri(model, lang, { source } = {}) {
       L.push(`        v_${p.name} := v_${p.name} + add_${p.name};`);
       L.push(W(p) === 1 ? `        ${reg(p)} <= v_${p.name}(0);` : `        ${reg(p)} <= resize(v_${p.name}, ${W(p)});`);
     }
-    L.push('      end if;', '    end if;', '  end process;', '');
+    L.push('      end if;');
+    // (the reset and the step: inside the clock's edge, or the edge the reset's other branch)
+    if (m.reset.sync) { L.splice(at, 0, `    if rising_edge(${m.clock}) then`); L.push('    end if;'); } else for (let i = at; i < L.length; i++) L[i] = L[i].slice(2);
+    L.push('  end process;', '');
     // the outputs: the OR of the values of the marked places and of the transitions fired at the last edge
     const sens = [...m.places.map(reg), ...m.transitions.filter(t => Object.keys(t.outputs).length).map(fr)];
     if (m.outputs.length) {
@@ -354,7 +361,8 @@ export function generatePetri(model, lang, { source } = {}) {
       L.push('    end');
     }
     if (step) L.push('  end');
-    L.push('', `  always @(posedge ${m.clock}) begin`, `    if (${rstOn}) begin`);
+    const edge = m.reset.sync ? '' : ` or ${m.reset.active === 'low' ? 'negedge' : 'posedge'} ${m.reset.name}`;
+    L.push('', `  always @(posedge ${m.clock}${edge}) begin`, `    if (${rstOn}) begin`);
     for (const p of m.places) L.push(`      ${reg(p)} <= ${num(p.tokens, W(p))};`);
     for (const t of pulsed) L.push(`      ${fr(t)} <= 1'b0;`);
     L.push('    end else begin');

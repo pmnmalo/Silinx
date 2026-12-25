@@ -83,7 +83,8 @@ export function mountPetriSide(ctx) {
       field('Module name', moduleNameInput(M().name, 'asm-input mono')),   // (renamed by the Design pane's Rename… only, #5718)
       ports('in'), ports('out'),
       field('Clock', named(() => M().clock, 'pn-clk')),
-      field('Reset (synchronous, to the initial marking)', named(() => M().reset.name, 'pn-rst')),
+      field(M().reset.sync ? 'Reset (synchronous, to the initial marking)' : 'Reset (asynchronous, to the initial marking)',   // (as the net's file says, #10794)
+         named(() => M().reset.name, 'pn-rst')),
       field('Description', (() => { const ta = h('textarea', { class: 'asm-input', rows: 2 }, M().description || ''); ta.addEventListener('change', () => { M().description = ta.value; commit(); }); return ta; })()));
     // its problems: to the console (#2718), when they changed
     if (checked && checked.net !== JSON.stringify(M())) checked = null;

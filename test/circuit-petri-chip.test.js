@@ -15,7 +15,7 @@ import { compile } from '../core/compile.js';
 const ROOT = path.join(import.meta.dirname, '..');
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }; }
 
-function compare(model, label, steps = 200) {
+function compare(model, label, { steps = 200, resetAt = (k) => k < 3 || (k > 90 && k < 94) } = {}) {
   const m = normalizePetri(model);
   for (const lang of ['vhdl', 'verilog']) {
     const { code } = generatePetri(model, lang);
@@ -31,7 +31,7 @@ function compare(model, label, steps = 200) {
         ins = {};
         for (const p of m.inputs) for (let i = 0; i < p.width; i++) ins[p.width === 1 ? p.name.toLowerCase() : `${p.name.toLowerCase()}[${i}]`] = r() < 0.5 ? '1' : '0';
       }
-      const rst = k < 3 || (k > 90 && k < 94) ? on : off;
+      const rst = resetAt(k) ? on : off;
       const inputs = { ...ins, [m.clock.toLowerCase()]: k % 2 ? '1' : '0', [m.reset.name.toLowerCase()]: rst };
       assert.deepEqual(mine.run(inputs), ref.run(inputs), `${label} (${lang}) step ${k}: ${JSON.stringify(inputs)}`);
     }
@@ -70,4 +70,20 @@ const RICH = {
 
 test('#7194 a net with a capacity, a weight, an inhibitor, guards, a pulse and a reset active low: as its HDL', () => {
   compare(RICH, 'rich');
+});
+
+// #10794: the net's `reset.sync`: at the clock's edge, or at once; pulsed while the clock is low (an even step), over an edge
+test('#10794 a synchronous and an asynchronous reset, active low and high, pulsed between the edges: as its HDL', () => {
+  for (const active of ['low', 'high']) for (const sync of [true, false]) {
+    const m = { ...RICH, reset: { name: 'rst_n', active, sync } };
+    compare(m, `rich ${active} ${sync}`, { resetAt: (k) => k < 2 || k % 14 === 8 || k % 46 === 21 });
+  }
+  // the pulse alone, between two edges: the asynchronous one restores the marking, the synchronous one does not
+  const after = (sync) => {
+    const c = petriChipModel({ ...RICH, reset: { name: 'rst', active: 'high', sync } });
+    const at = (clk, rst) => c.run({ clk, rst, go: '1', 'k[0]': '0', 'k[1]': '0' });
+    at('0', '0'); at('1', '0'); at('0', '0');
+    return at('0', '1').busy;
+  };
+  assert.deepEqual([after(true), after(false), after(undefined)], ['1', '0', '1'], 'a net with no field: synchronous, as before');
 });

@@ -250,9 +250,9 @@ export function tableChipModel(model) {
 
 /** A Petri net (`model`, its JSON's object: .pn.json) as a live model (#7194, core/petri.js, its Simulate panel's clock
  *  step: the net's synchronous controller): its marking from its initial one; on its clock pin's rising edge its
- *  enabled transitions whose guard is true fire in priority order, or its reset (synchronous) restores the initial
- *  marking; its outputs those of its marked places and of the transitions fired at the last edge (registered pulses);
- *  unknown inputs that change what fires: X until a reset. Or { reason } (errors). */
+ *  enabled transitions whose guard is true fire in priority order, or its reset (at the edge; at once when the net's is
+ *  asynchronous, #10794) restores the initial marking; its outputs those of its marked places and of the transitions
+ *  fired at the last edge (registered pulses); unknown inputs that change what fires: X until a reset. Or { reason } (errors). */
 export function petriChipModel(model) {
   let m;
   try { m = normalizePetri(model); } catch (e) { return { reason: e.message }; }
@@ -263,13 +263,11 @@ export function petriChipModel(model) {
   return {
     run(inputs) {
       const { env, hi, x } = pinValues(m.inputs, inputs);
-      const clk = inputs[lcName(m.clock)];
-      if (clk0 === '0' && clk === '1') {
-        if (inputs[lcName(m.reset.name)] === active) { marking = initialMarking(m); fired = []; unknown = false; }
-        else if (!unknown) {
-          const a = clockStep(m, marking, env), b = x ? clockStep(m, marking, hi) : a;
-          if (key(a) === key(b)) ({ marking, fired } = a); else unknown = true;
-        }
+      const clk = inputs[lcName(m.clock)], rst = inputs[lcName(m.reset.name)] === active, edge = clk0 === '0' && clk === '1';
+      if (rst && (edge || !m.reset.sync)) { marking = initialMarking(m); fired = []; unknown = false; }
+      else if (edge && !unknown) {
+        const a = clockStep(m, marking, env), b = x ? clockStep(m, marking, hi) : a;
+        if (key(a) === key(b)) ({ marking, fired } = a); else unknown = true;
       }
       clk0 = clk;
       return outputLevels(m.outputs, unknown ? null : { outputs: outputsOf(m, marking, fired) }, unknown ? null : { outputs: outputsOf(m, marking, fired) });
