@@ -2947,7 +2947,10 @@ including file's messages name the including file.
   `e_t'({<< bit {arr}})` casts a stream to an enumeration. `v <= x` to a variable writes it in the NBA region, after
   `#0` (UVM's `uvm_wait_for_nba_region`). `%m` in a package's subprogram is `p::f`. A fork's variables, `fork automatic
   int j = k; … join_none`, are made each time it starts, their initializers run then, by the process that starts it,
-  before its threads, which share them (#9062). An enumeration with no base type has `int`'s, 2-state: its variables
+  before its threads, which share them (#9062). A struct's 2-state members beside 4-state ones (#10529; IEEE 1800-2017 6.8,
+  7.2): an unpacked struct's members each start at their own type's default, at any depth; a packed one starts at x, its
+  2-state members read as 0; an x or z written to a 2-state member is 0. A synthesized register's start value is the
+  same, a packed struct's 2-state members 0. An enumeration with no base type has `int`'s, 2-state: its variables
   are 0 before any write (#9063). No warning for a package's function that writes a package's variable (its variables
   are static variables), nor for `wait (0)` (it waits for ever, on purpose).
 - **What a UVM test bench needs** (#9087, #8665's part 4; IEEE 1800-2017 26.3, 8.25, 6.21, 9.7, 23.3.2): a package's

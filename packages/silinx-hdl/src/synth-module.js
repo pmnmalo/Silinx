@@ -258,6 +258,7 @@ export function writeModule(ctx) {
   const initOf = (sg, w) => {
     let v = startVal(sg);
     if (Array.isArray(v) && isRec(sg.t)) v = packVal(v, sg.t);   // (a record: its fields packed)
+    if (sg.t?.members && !sg.hasInit && !initVal.has(sg) && allX(v)) v = V.mk(w, 0n, V.startX(sg.t, true));   // (a packed struct's 2-state members: 0, as they read, #10529)
     return v && !Array.isArray(v) && v.str === undefined && !allX(v) ? ` = ${lit(V.resize(v, w), w)}` : '';
   };
   const portDecl = [];

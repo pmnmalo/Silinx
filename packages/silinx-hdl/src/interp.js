@@ -118,7 +118,10 @@ export function evalE(n, ctx) {
       if (k < 0 || k >= arr.length) { if (n.chk && !ctx.probe) throw indexError(V.toNum(i), n.base.t); return V.allX(et.w, et.s); }
       return arr[k];
     }
-    case 'slice': return { ...V.getBits(evalE(n.base, ctx), n.lo, n.t.w), s: n.t.s };
+    case 'slice': {
+      const v = V.getBits(evalE(n.base, ctx), n.lo, n.t.w);
+      return { ...(n.t.two && v.x ? V.twoState(v) : v), s: n.t.s };   // (a 2-state member of a 4-state struct, IEEE 1800-2017 7.2.1, #10529)
+    }
     case 'aslice': {   // a slice of an array (#11): its elements (unknown outside the array)
       const arr = evalE(n.base, ctx), et = n.t.elem;
       return Array.from({ length: n.t.len }, (_, j) => arr[n.off + j] ?? (et.kind === 'array' ? [] : V.allX(et.w, et.s)));

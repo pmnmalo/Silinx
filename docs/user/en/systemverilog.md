@@ -62,6 +62,10 @@ A variable of a 2-state type (`bit`, `byte`, `shortint`, `int`, `longint`, or a 
 block's variables. An x or a z written to it becomes 0. The 4-state types (`logic`, `reg`, `integer`) start at x. In
 synthesis a 2-state register starts at 0 too, its flip-flops' initial value, as the simulation shows it.
 
+In a struct with 2-state and 4-state members, an `int` is 2-state as well: it starts at 0, in a struct inside a struct
+too, and an x written to it is 0. The `logic` beside it starts at x. A `packed` struct with a 4-state member is 4-state as
+a whole: it starts at x, and its `int` reads as 0.
+
 ## Interfaces and modports
 
 Interfaces and modports are simulated and synthesized. An interface instance `bus` is its signals, which the waveforms

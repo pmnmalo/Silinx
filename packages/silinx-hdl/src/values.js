@@ -19,6 +19,14 @@ export const allX = (w, s = false) => mk(w, 0n, mask(w), s);
 // an array's elements each
 // a packed struct's or union's 2-state mark: a 2-state type's when all its members (fields: { t }) are (IEEE 1800-2017 7.2.1)
 export const twoOf = fields => (fields.length && fields.every(f => f.t.two) ? { two: true } : {});
+// the unknown bits of a vector's start value (IEEE 1800-2017 6.8, 7.2, #10529): a 2-state type's none, a 4-state one's all; an
+// unpacked struct's (loose) each member's own; deep: a packed struct's too, whose 2-state members read 0 (7.2.1)
+// (a union's bits: x where one of its members is)
+export function startX(t, deep) {
+  if (t.two) return 0n;
+  if (t.members && (t.loose || deep)) return t.members.reduce((x, m) => x | startX(m.t, deep) << BigInt(m.lo), 0n);
+  return mask(t.w);
+}
 export const twoState = a => (Array.isArray(a) ? a.map(twoState) : typeof a?.v === 'bigint' && a.x && a.real === undefined ? mk(a.w, a.v & ~a.x, 0n, a.s) : a);
 // a with the weak bits h and the '-' bits d (none: a itself, strong)
 export function weak(a, h, d = 0n) {

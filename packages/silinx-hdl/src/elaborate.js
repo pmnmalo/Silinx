@@ -475,7 +475,7 @@ function typeOf(E, ts, allowUnconstrained) {
       let lo = fields.reduce((a, f) => a + f.t.w, 0);
       const w = lo;
       const members = fields.map(f => { lo -= f.t.w; return { name: f.name, t: f.t, lo }; });
-      return { kind: 'logic', w, s: !!ts.signed, left: w - 1, right: 0, desc: true, members, ...V.twoOf(fields) };
+      return { kind: 'logic', w, s: !!ts.signed, left: w - 1, right: 0, desc: true, members, ...V.twoOf(fields), ...(ts.packed ? {} : { loose: true }) };
     }
     case 'svenum': {
       // the names are constants of the base type (int by default): each one more than the one
@@ -658,7 +658,7 @@ export const scalarBounds = t => (t.rleft !== undefined ? [t.rleft, t.rright]
 
 export function defaultValue(t, lang, net) {
   switch (t.kind) {
-    case 'logic': return t.two ? V.mk(t.w, 0n, 0n, t.s) : V.allX(t.w, t.s);   // (a 2-state type's: 0, IEEE 1800-2017 6.8, #8805)
+    case 'logic': return V.mk(t.w, 0n, t.loose ? V.startX(t) : t.two ? 0n : V.mask(t.w), t.s);   // (a 2-state type's: 0, IEEE 1800-2017 6.8, #8805)
     case 'int': {
       if (lang === 'verilog') return t.two ? V.fromInt(0, 32, true) : V.allX(32, true);
       return V.fromInt(scalarBounds(t)[0], 32, true);   // T'left
