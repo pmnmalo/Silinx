@@ -241,15 +241,15 @@ uiTest('#6627 #8051 #8503 Try it\'s Pause (on the bench): the processor stopped 
   // Pause: stopped where it runs, said; its panels and its steps
   const n = (await stacks(page)).length;
   await page.click(`${D} .sysemu-run`);
-  await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: bench: Call stack: /.test(l.textContent)).length > 0, [n], { what: 'stopped by Pause', timeout: 30000 });
-  assert.match((await lines(page)).find((l) => /^Try it: bench: uno stopped at /.test(l)), /^Try it: bench: uno stopped at uno\/blink\.asm:(11|12|13|14|15|16|17|18|19|20), at .+\.$/);
+  await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: uno: Call stack: /.test(l.textContent)).length > 0, [n], { what: 'stopped by Pause', timeout: 30000 });
+  assert.match((await lines(page)).find((l) => /^Try it: uno: uno stopped at /.test(l)), /^Try it: uno: uno stopped at uno\/blink\.asm:(11|12|13|14|15|16|17|18|19|20), at .+\.$/);
   await page.waitFor((d) => !document.querySelector(`${d} .sysemu-dbg-cap`).hidden && !!document.querySelector(`${d} .sysemu-dbg .sys-frame`) && !document.querySelector(`${d} .sys-step`).hidden, [D], { what: 'its panels and steps' });
   assert.equal(await page.eval((d) => document.querySelector(`${d} .sysemu-dbg .sys-mem-row[data-addr="256"] .sys-mem-labels`)?.textContent.trim(), D), 'cnt+0 buf+1');
   assert.ok(await page.eval((d) => !!document.querySelector(`${d} .sysemu-dbg .sys-reg-v[data-reg="PC"]`), D));
   // Step Into: one line on, stopped again
-  const k = (await lines(page)).filter((l) => /^Try it: bench: Call stack: /.test(l)).length;
+  const k = (await lines(page)).filter((l) => /^Try it: uno: Call stack: /.test(l)).length;
   await page.click(`${D} .sys-step`);
-  await page.waitFor((j) => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: bench: Call stack: /.test(l.textContent)).length > j, [k], { what: 'a step', timeout: 30000 });
+  await page.waitFor((j) => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: uno: Call stack: /.test(l.textContent)).length > j, [k], { what: 'a step', timeout: 30000 });
   // Run: on in real time, its panels gone
   await page.click(`${D} .sysemu-run`);
   await page.waitFor((d) => document.querySelector(`${d} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(`${d} .sysemu-dbg-cap`).hidden, [D], { what: 'running again' });

@@ -12,8 +12,9 @@ import { signalNameField } from './signal-field.js';
 export function mountInspector(ctx) {
   const { M, sel, selSection, machineBody, btn, nodeById, caseExits, caseWidth, commit, deleteSelection, renameSignal = null, say = () => {} } = ctx;
 
-  function field(label, input, hintText) {
-    return h('label', { class: 'asm-field' }, h('span', { class: 'asm-label' }, label), input, hintText ? h('small', { class: 'asm-fhint' }, hintText) : null);
+  // (`note`: the format its value takes, the only text a side panel has beside its fields, #10766; `tip`: what it is, the field's tip)
+  function field(label, input, note, tip = null) {
+    return h('label', { class: 'asm-field', ...(tip ? { title: tip } : {}) }, h('span', { class: 'asm-label' }, label), input, note ? h('small', { class: 'asm-fhint' }, note) : null);
   }
   const put = (...kids) => selSection.append(...kids.filter((k) => k != null));
   function renderInspector() {
@@ -36,7 +37,6 @@ export function mountInspector(ctx) {
     }
     if (sel().nodes.size > 1) {
       put(h('h3', {}, `${sel().nodes.size} boxes selected`),
-        h('p', { class: 'asm-muted' }, 'Drag to move them together, or delete them.'),
         btn('Delete selection', 'Delete (Del)', () => deleteSelection(), 'asm-danger'));
       return;
     }
@@ -56,17 +56,14 @@ export function mountInspector(ctx) {
     } else if (n.type === 'always') {
       put(h('h3', {}, 'Every-cycle block'));
       put(field('Name', h('input', { class: 'asm-input', value: n.name, spellcheck: 'false', 'data-focus': '1',
-        oninput: (ev) => { n.name = ev.target.value.trim(); commit(`name:${n.id}`); } }), 'Used in the generated code comments.'));
+        oninput: (ev) => { n.name = ev.target.value.trim(); commit(`name:${n.id}`); } }), null, 'Used in the generated code comments.'));
       put(field('Actions on every cycle (one per line)', actionsArea(n),
-        'e.g. tc = 0, cnt = cnt + 1. Assign registers, registered outputs (next value) or combinational outputs.'));
-      put(h('p', { class: 'asm-muted' }, 'Connect the exit to decision and conditional output boxes: they are evaluated on every clock cycle, ' +
-        'in parallel with the states. Leave the last exits unconnected (end of the block); paths may join again but must not loop or reach a state. ' +
-        'An assignment of the current state to the same target takes priority.'));
+        'e.g. tc = 0, cnt = cnt + 1'));
     } else if (n.type === 'decision') {
       put(h('h3', {}, 'Decision'));
       put(field('Condition', h('input', { class: 'asm-input mono', value: condAsText(n.cond), spellcheck: 'false', 'data-focus': '1',
         oninput: (ev) => { n.cond = condAsText(ev.target.value); commit(`cond:${n.id}`); } }),
-      'e.g. go, !done, cnt == 9, x && (mode == 2\'b01), (1 << n) > cnt. Exit 1 = true, 0 = false.'));
+      'e.g. go, !done, cnt == 9, x && (mode == 2\'b01), (1 << n) > cnt'));
       put(h('label', { class: 'asm-check' },
         h('input', { type: 'checkbox', checked: !!n.flip, onchange: (ev) => { if (ev.target.checked) n.flip = true; else delete n.flip; commit(); } }),
         ' 0-exit on the left side'));
@@ -78,7 +75,7 @@ export function mountInspector(ctx) {
       put(h('h3', {}, 'Case'));
       put(field('Value tested', h('input', { class: 'asm-input mono', value: n.expr, spellcheck: 'false', 'data-focus': '1',
         oninput: (ev) => { n.expr = ev.target.value; commit(`expr:${n.id}`); } }),
-      'An input, register or registered output, or a bit slice (e.g. opcode, opcode[4:3]). Generated as a case statement.'));
+      'An input, register or registered output, or a bit slice (e.g. opcode, opcode[4:3])'));
       const list = h('div', { class: 'asm-case-list' });
       for (const e of caseExits(n.id)) {
         const t = nodeById(e.to);
@@ -88,7 +85,7 @@ export function mountInspector(ctx) {
           h('span', { class: 'asm-muted' }, `→ ${t ? (t.type === 'state' ? t.name : t.type === 'decision' ? t.cond : t.type === 'case' ? t.expr : 'output') : '?'}`),
           btn('✕', 'Delete this exit', () => { M().edges = M().edges.filter((x) => x.id !== e.id); commit(); renderInspector(); }, 'asm-small asm-danger')));
       }
-      put(field('Exits (value → box)', list, 'Drag from the ○ port on the right of the box to a box to add an exit (it gets the next free value). ' +
+      put(field('Exits (value → box)', list, null, 'Drag from the ○ port on the right of the box to a box to add an exit (it gets the next free value). ' +
         "Without an 'others' exit the values must cover every case."));
     } else {
       put(h('h3', {}, 'Conditional output'));
@@ -172,7 +169,6 @@ export function mountInspector(ctx) {
           onchange: (ev) => { p.registered = ev.target.checked; commit(); } })),
         removeCell(M().outputs, i)],
       '+ output', 'Add an output port', () => ({ name: freshName('out', M().outputs.length), width: 1, default: '0', registered: false })));
-    machineBody.append(h('small', { class: 'asm-fhint' }, 'Combinational outputs take their default unless assigned. Registered outputs (Reg) hold their value, reset to the default and can be read in conditions, e.g. cnt = cnt + 1.'));
     const regs = M().registers || [];
     machineBody.append(table('Registers', 'regs', [['Name'], ['Width'], ['Reset', 'Reset (initial) value']], regs,
       (r, i) => [signalCell(() => M().registers, i, `r-n:${i}`), regWidthCell(r, `r-w:${i}`),
@@ -189,8 +185,6 @@ export function mountInspector(ctx) {
         removeCell(gens, i)],
       '+ generic', 'Add an integer generic / parameter', () => ({ name: freshName('N', gens.length + 1), default: 1 }),
       (l) => { M().generics = l; }));
-    machineBody.append(h('small', { class: 'asm-fhint' }, 'Registers are internal: assign them like registered outputs (next value at the clock edge, they hold otherwise) ' +
-      'and read them anywhere. Generics are integer VHDL generics / Verilog parameters, usable in expressions (e.g. cnt == N - 1) and in the registers\' widths (e.g. clog2(N)).'));
   }
 
   return { renderInspector, renderMachine };

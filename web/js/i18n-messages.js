@@ -40,7 +40,6 @@ export const MESSAGES_PT = {
   'The clock period must be at least 2 ns.': 'O período do relógio tem de ser pelo menos 2 ns.',
   'The settling time must be at least 1 ns.': 'O tempo de estabilização tem de ser pelo menos 1 ns.',
   // plain elements' texts and textContent (asm-inspector.js, console.js, impact.js, pinplanner.js, tbwizard*.js)
-  'Drag to move them together, or delete them.': 'Arraste para os mover juntos, ou apague-os.',
   'asynchronous': 'assíncrono', 'synchronous': 'síncrono', 'default': 'predefinido', 'No messages.': 'Sem mensagens.',
   '(no board / generic JTAG)': '(sem placa / JTAG genérico)',
   'The wizard writes a self-checking test bench: it applies input vectors to the module and compares its outputs with the expected values, reporting each mismatch and TEST PASSED / TEST FAILED at the end.':

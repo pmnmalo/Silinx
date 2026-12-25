@@ -19,7 +19,7 @@ const AVR = ['.dseg', 'cnt: .byte 1', 'buf: .byte 3', '.cseg', 'ldi r16, 0x08', 
   'main: rcall blink', 'lds r18, cnt', 'rjmp main', 'blink: out 0x03, r17', 'call wait', 'ret', 'wait: lds r18, cnt', 'inc r18', 'sts cnt, r18', 'ret'];
 const BAR = '.doc:not([hidden]) .circ-simbar';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
-const STACK = /^Try it: bench: Call stack: /;
+const STACK = /^Try it: uno: Call stack: /;
 const stacks = (page) => lines(page).then((ls) => ls.filter((l) => STACK.test(l)));
 // a stop after `n` stacks said: the next one's
 const stopAfter = async (page, n, what) => {
@@ -58,7 +58,7 @@ uiTest('#8372 the debugger on the bench\'s Try it: Pause stops the processor, it
   const n = (await stacks(page)).length;
   await page.click(`${BAR} .sysemu-run`);
   await stopAfter(page, n, 'stopped by Pause');
-  assert.match((await lines(page)).find((l) => /^Try it: bench: uno stopped at /.test(l)), /^Try it: bench: uno stopped at uno\/blink\.asm:(11|12|13|14|15|16|17|18|19|20), at .+\.$/);
+  assert.match((await lines(page)).find((l) => /^Try it: uno: uno stopped at /.test(l)), /^Try it: uno: uno stopped at uno\/blink\.asm:(11|12|13|14|15|16|17|18|19|20), at .+\.$/);
   await page.waitFor((b) => !document.querySelector(`${b} .circ-run-panels .sysemu-dbg-cap`).hidden && !!document.querySelector(`${b} .circ-run-panels .sys-frame`) && !document.querySelector(`${b} .sys-step`).hidden, [BAR], { what: 'its panels and steps' });
   // (its ⋮ by its name, When hidden's, #8476, #8521)
   assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .try-bar button`)].filter((x) => x.getClientRects().length).map((x) => x.textContent.trim() || `[${x.getAttribute('aria-label')}]`), BAR),

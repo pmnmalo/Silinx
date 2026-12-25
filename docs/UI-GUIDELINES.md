@@ -100,8 +100,12 @@ answer here.
   editor's tool tip at the left of its status line, as it was, the tool's alone: a read-only schematic's none, the
   notice the toolbar's; and the Symbol Editor's, at the same place, the maintainer's exception of 2026-12-19, #8964, #9040; no
   other editor's; and the Design Summary page's last line, its tip on running a process, #8556); the zoom is the zoom tools'; a status message is
-  the console's. No hint in a side panel or a box either (#8955): the sheet's Properties say nothing more when nothing is
-  selected, and Try it's bus value box says what it takes in its field's tip.
+  the console's. While a schematic is tried out, its status line has no tip.
+- **No hint in a side panel or a box** (#8955, #10766): a field may have a note on its format, under it (what is typed there:
+  `e.g. go, !done, cnt == 9`, `18 bits, hexadecimal`, `empty: the width of its net`), and nothing else is written there: no
+  paragraph, no explanation of what a thing is or of what the mouse does. What a field is for is its tip; how a drawing works
+  is the user guide's. The sheet's Properties say nothing more when nothing is selected, and Try it's bus value box says what
+  it takes in its field's tip.
 - **Try it** (#3924, #4067, #5194, #8138): a drawing is tried out by its toolbar's **Try it** (not Simulate: Simulate is
   the project's test bench, the Design pane's), in every drawing editor; a processor's program by its editor's Try it; an HDL module by the code editor's too, which
   opens its RTL schematic with Try it on (#9243), the panel that schematic's, none under the code.

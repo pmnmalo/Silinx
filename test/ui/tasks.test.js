@@ -1138,11 +1138,11 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
   await page.click('#task-view [data-act="console"]');   // (the messages open again: one arrangement for every tab, #8545)
   await page.waitFor(() => document.documentElement.dataset.console === 'open', [], { what: 'the messages open' });
   await tryOwnOnBench(page);
-  await page.waitConsole(/^Try it: bench: basys2 ready/m, { timeout: 30000 });
+  await page.waitConsole(/^Try it: basys2: basys2 ready/m, { timeout: 30000 });
   assert.equal((await state(page)).task, 'edit');
   assert.deepEqual(await pressed(page), ['check']);
   lines = await shownLines(page);
-  assert.ok(lines.length && lines.every(([src]) => ['check', 'app'].includes(src)) && lines.some(([src, t]) => src === 'check' && /^Try it: bench: basys2 ready/.test(t)), JSON.stringify(lines));
+  assert.ok(lines.length && lines.every(([src]) => ['check', 'app'].includes(src)) && lines.some(([src, t]) => src === 'check' && /^Try it: basys2: basys2 ready/.test(t)), JSON.stringify(lines));
   assert.ok(!(await shown(page, '.doc:not([hidden]) :is(.emu-log, .circ-simbar .emu-log)')), 'no Messages box in Try it');
   // Implement: Synthesis and Implementation; the command line outside ISim: the command palette
   await page.implementation();

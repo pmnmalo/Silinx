@@ -20,7 +20,8 @@ export function mountPetriSide(ctx) {
   let said = null;   // (the problems last said)
   let checked = null;   // (Check's, the token game's too, #2803: { net, diags } until the net changes)
   // ---------------------------------------------------------------- side panel
-  const field = (label, input, hintText) => h('label', { class: 'asm-field' }, h('span', { class: 'asm-label' }, label), input, hintText ? h('span', { class: 'asm-fhint' }, hintText) : null);
+  // (`note`: the format its value takes; `tip`: what it is, #10766)
+  const field = (label, input, note, tip = null) => h('label', { class: 'asm-field', ...(tip ? { title: tip } : {}) }, h('span', { class: 'asm-label' }, label), input, note ? h('span', { class: 'asm-fhint' }, note) : null);
   const text = (value, onChange, cls = '') => { const i = h('input', { type: 'text', class: `asm-input ${cls}`, value: value ?? '', spellcheck: 'false' }); i.addEventListener('change', () => onChange(i.value)); return i; };
   const number = (value, min, max, onChange) => { const i = h('input', { type: 'number', class: 'asm-input', value: String(value), min: String(min), max: String(max) }); i.addEventListener('change', () => onChange(Math.max(min, Math.min(max, Math.round(+i.value || min))))); return i; };
   // a signal's name (an input's, an output's, the clock's, the reset's): renamed everywhere when it is left (#7644)
@@ -69,13 +70,13 @@ export function mountPetriSide(ctx) {
       if (t) selSection.append(h('h3', {}, `Transition ${t.name}`),
         field('Name', text(t.name, v => { t.name = v.trim() || t.name; commit(); }, 'mono')),
         field('Guard', text(t.guard, v => { t.guard = v.trim(); commit(); }, 'mono'), 'a condition on the inputs, e.g. go & !stop (empty: always)'),
-        field('Pulses when it fires', text(formatOutputs(t.outputs), v => { const o = parseOutputs(v); if (o.error) status(o.error, true); else { t.outputs = o.outputs; commit(); } }, 'mono'), '1 during the clock cycle after it fired'),
+        field('Pulses when it fires', text(formatOutputs(t.outputs), v => { const o = parseOutputs(v); if (o.error) status(o.error, true); else { t.outputs = o.outputs; commit(); } }, 'mono'), null, '1 during the clock cycle after it fired'),
         h('div', { class: 'asm-label' }, `Priority ${pos + 1} of ${M().transitions.length} (in a conflict, the first takes the tokens)`),
         h('div', { class: 'asm-row' }, btn('▲ Higher', 'Fire before the others', () => move(-1), 'asm-small'), btn('▼ Lower', 'Fire after the others', () => move(1), 'asm-small')));
     } else {
       const a = M().arcs.find(x => x.id === sel().id);
       if (a) selSection.append(h('h3', {}, `Arc ${nodeOf(a.from)?.name ?? '?'} → ${nodeOf(a.to)?.name ?? '?'}`),
-        field('Weight', number(a.weight, 1, 255, v => { a.weight = v; commit(); }), a.inhibitor ? 'the transition fires while the place holds fewer tokens than this' : placeOf(a.from) ? 'the tokens it takes' : 'the tokens it puts'),
+        field('Weight', number(a.weight, 1, 255, v => { a.weight = v; commit(); }), null, a.inhibitor ? 'the transition fires while the place holds fewer tokens than this' : placeOf(a.from) ? 'the tokens it takes' : 'the tokens it puts'),
         ...(placeOf(a.from) ? [h('label', { class: 'asm-check' }, (() => { const c = h('input', { type: 'checkbox', checked: !!a.inhibitor }); c.addEventListener('change', () => { if (c.checked) a.inhibitor = true; else delete a.inhibitor; commit(); }); return c; })(), ' Inhibitor arc')] : []));
     }
     // the net

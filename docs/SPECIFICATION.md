@@ -4956,7 +4956,7 @@ is no change of the design after it), the drawings' missing code made, each FPGA
 ("Pins not set", I/O Pin Planning one click away) and its constraints its board's (another board's: said, their
 regeneration offered); then the firmware and the models made, as before. It runs again when the design changes (a
 source saved with a change, a drawing, its pins): "Try it: the design changed: run again." (the bench's "Try it: bench:
-…", its pins read again, the constraints' as they are then, #8456), its checks first and quietly, its engines and its rate kept, the document in front kept in front (one the person brings
+…", a device's "Try it: basys2: …", its pins read again, the constraints' as they are then, #8456), its checks first and quietly, its engines and its rate kept, the document in front kept in front (one the person brings
 forward while it runs stays there, #8175); the project read again is no change: Try it takes the design once it is read
 (#9537); a netlist model's
 run is not, said once ("the design changed — the <model> model tried is the one before; try it again to update it.").
@@ -5309,7 +5309,9 @@ for the MCP. The MCP's
 - The bench's **Try it** runs the devices the project's **Try it Properties** tick (`silinx.json`'s `system.emulate.nodes`,
   its key kept, #8051's D5; every device when none is ticked off), on the bench's drawing. Its lines say `Try it: bench: …`.
 - A device's **Try it** runs that device alone (a processor board with its bench, #5898), on the bench's drawing too (#8372): the
-  console says `Try it: fpga on its board`, what is said as the run is prepared starts `Try it: fpga: …`, and the run's own lines `Try it: bench: …`.
+  console says `Try it: fpga on its board`, and every line of the run, as it is prepared and as it runs, starts with the
+  device's name, `Try it: fpga: fpga ready, 1 board(s).`, a lone device's as a bench's, in the page and in the MCP's
+  `try_it` alike (#10766).
 - The bench is cut to those devices. A cable to a device that does not run has its open end replaced:
   - a UART's end becomes a serial terminal named after the cable, at its baud and frame;
   - a GPIO input is held at 0; a GPIO output, an SPI or an I²C end is left open;

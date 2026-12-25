@@ -71,7 +71,7 @@ async function centre(page, sel) {
   return { x: at.x, y: at.y };
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const readies = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: bench: .+ ready, /.test(l.textContent)).length);
+const readies = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: \S+: .+ ready, /.test(l.textContent)).length);
 // let go: within a second and a half (a second's hold, a frame's slack); before #8134: a minute or more
 const LET_GO_MS = 1500;
 async function letGo(page, what) {
@@ -95,7 +95,7 @@ async function tryOn(page, board, name) {
     const g = document.querySelector(`${b} .sysemu-engine`); g.value = 'event'; g.dispatchEvent(new Event('change', { bubbles: true }));
   }, BAR);
   await page.waitFor((b) => document.querySelector(`${b} .sysemu-engine`)?.value === 'event' && /Pause/.test(document.querySelector(`${b} .sysemu-run`)?.textContent ?? '')
-    && [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: bench: .+ ready, /.test(l.textContent)).length === 2, [BAR],
+    && [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: \S+: .+ ready, /.test(l.textContent)).length === 2, [BAR],
   { what: 'run again on the event-driven engine', timeout: 90000 });
   assert.equal(await readies(page), 2);
   await sleep(1200);   // (running a second: its rate measured)

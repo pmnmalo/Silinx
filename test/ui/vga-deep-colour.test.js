@@ -64,7 +64,7 @@ const slowRuns = (page) => page.eval(() => {
     }
   };
 });
-const SLOW = /^WARNING: Try it: bench: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up$/;
+const SLOW = /^WARNING: Try it: \S+: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up$/;
 const boardTime = (page) => page.eval(() => window.Silinx.active.circuitEditor.sim().time);   // (ns)
 
 uiTest('#8499 #8502 the DE2-115\'s 24-bit VGA on the bench\'s Try it, each run given a fixed cost of 100 ms: its run length grows past it; no palette in its frames; its colour, blue too', E, async (page) => {

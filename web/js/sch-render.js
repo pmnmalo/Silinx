@@ -196,7 +196,7 @@ export function mountRender(ctx) {
   function updateStatus() {
     const { doc, nl, live, tool, cursor, view } = state();
     const n = doc.symbols.length;
-    const tip = live ? 'Try it: click the inputs (switches, bus values, clocks), hover a wire or pin to see its value, drag to pan. Esc stops.' : readOnly ? '' : ((doc.wireStyle === 'curved' && CURVED_HINT[tool]) || (doc.wireStyle === 'direct' && DIRECT_HINT[tool]) || TOOL_HINT[tool] || '');
+    const tip = live || readOnly ? '' : ((doc.wireStyle === 'curved' && CURVED_HINT[tool]) || (doc.wireStyle === 'direct' && DIRECT_HINT[tool]) || TOOL_HINT[tool] || '');
     // (its errors and warnings are the console's, #2784)
     status.set([`${n} symbol${n === 1 ? '' : 's'}, ${nl ? nl.nets.length : 0} nets`, { text: `X ${snap(cursor.x)} Y ${snap(cursor.y)}`, cls: 'xy' },
       { text: `${Math.round(view.s * 100)}%`, cls: 'zoom' }], tip);

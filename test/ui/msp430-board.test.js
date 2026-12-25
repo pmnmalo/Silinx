@@ -145,7 +145,7 @@ uiTest('#9537 Try it started while the project is read again: not run again for 
     api.readFile = async (...a) => {
       if (window.__half === 'asked' && /reloadProjectNow/.test(new Error().stack)) {
         window.__half = 'half';
-        for (let k = 0; k < 100 && !said('Try it: bench: compiling…'); k++) await wait(20);
+        for (let k = 0; k < 100 && !said('Try it: g2et: compiling…'); k++) await wait(20);
       }
       else if (!window.__half && a[1] === 'bench.circ.json' && said('Try it: g2et on its board')) { window.__half = 'asked'; P.reloadProject(); while (window.__half !== 'half') await wait(5); }
       return read(...a);

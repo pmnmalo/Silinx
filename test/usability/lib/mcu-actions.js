@@ -13,11 +13,11 @@ const linesFrom = (page, n) => page.eval((k) => [...document.querySelectorAll('#
 
 /** The emulation slowed down to keep up (core/emulation-load.js slowWarning): this computer's speed, not the program's
  *  (test/ui/bench-firmware-trust.test.js's SLOW); its console's line and its Warnings tab's, in English and Portuguese. */
-export const SLOW = /^(WARNING|AVISO)(:Silinx - |: )(Try it|Experimentar): (bench|bancada): (the emulation runs at [\d.]+× real time \(\d+ devices?\), slowed down to keep up|a emulação corre a [\d.]+× o tempo real \(\d+ dispositivos?\), abrandada para acompanhar)/;
+export const SLOW = /^(WARNING|AVISO)(:Silinx - |: )(Try it|Experimentar): [\w$]+: (the emulation runs at [\d.]+× real time \(\d+ devices?\), slowed down to keep up|a emulação corre a [\d.]+× o tempo real \(\d+ dispositivos?\), abrandada para acompanhar)/;
 
 /** Try it paused on a processor's board: the time, where its program stopped (a source's line, or its PC between two) and its call stack (any: the moment's), in
  *  English or Portuguese. */
-const BENCH = '(Try it: bench|Experimentar: bancada)';
+const BENCH = '(Try it: [\\w$]+|Experimentar: [\\w$]+)';   // (the bench's, or a device's own Try it's, #10766)
 export const PAUSED = [new RegExp(`^${BENCH}: (paused at|em pausa a) [\\d.]+ m?s\\.$`), new RegExp(`^${BENCH}: (\\S+) (stopped at|parado em) (\\S+:\\d+|PC 0x[0-9a-f]+), (at|aos) [\\d.]+ m?s\\.$`),
   new RegExp(`^${BENCH}: (Call stack|Pilha de chamadas): .+\\.$`)];
 

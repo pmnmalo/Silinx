@@ -28,7 +28,7 @@ uiTest('#8386 the console\'s tabs: All, Design, Simulation, Implementation (Engl
   await setLang(page, 'en');
   // Try it: its lines Design's, shown in the Design task's filter
   await tryOwnOnBench(page);
-  await page.waitConsole(/^Try it: bench: basys2 ready/m, { timeout: 30000 });
+  await page.waitConsole(/^Try it: basys2: basys2 ready/m, { timeout: 30000 });
   await page.showMessages();
   let ls = await tryLines(page);
   assert.ok(ls.length >= 2 && ls.every(([src, shown]) => src === 'check' && shown), JSON.stringify(ls));

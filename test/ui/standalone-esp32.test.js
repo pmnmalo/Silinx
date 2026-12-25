@@ -67,14 +67,14 @@ uiTest('#7784 regression: the browser edition\'s Try it runs an ESP32 on JSPI, i
   await page.waitFor(() => window.Silinx.project?.name === 'WebEsp' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'esp32'), [], { what: 'WebEsp open' });
   const before = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
   // (its board's Try it: the board with its bench, #5898; Emulate Node's before #8051 phase 5; on the bench's drawing, #8372)
-  // (its run's lines the bench's, Try it: bench, #8372)
+  // (its run's lines its device's, Try it: esp32, #10766)
   await page.treeRow('#hier', 'esp32');
   await runRowItem(page, '#hier', 'esp32', 'Try it');   // (its row's menu's: no Try it row of its Processes, #8444)
   await page.waitFor(`(${BOARDS})()?.some((b) => b.pins)`, [], { what: 'the board', timeout: 60000 });
   // (LD0's pin, GPIO13, high then low: the knight rider runs)
   for (const level of [1, 0]) await page.waitFor(`(${BOARDS})()?.some((b) => b.pins?.GPIO13 === ${level})`, [], { what: `GPIO13 ${level ? 'high' : 'low'}`, timeout: 60000 });
   const lines = await page.eval((n) => [...document.querySelectorAll('#console-log .ln')].slice(n).map((l) => l.textContent.trim()), before);
-  assert.ok(lines.includes('Try it: bench: ESP32 esp32: MicroPython on this thread (JSPI).'), lines.join('\n'));
+  assert.ok(lines.includes('Try it: esp32: ESP32 esp32: MicroPython on this thread (JSPI).'), lines.join('\n'));
   // (no error; a warning only the emulation's rate where the machine is loaded, #7199: the run slowed down, said once)
   const problems = lines.filter((l) => /^(WARNING|ERROR)/.test(l));
   assert.ok(problems.length <= 1 && problems.every((l) => /^WARNING: Try it: (esp32|bench): the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster$/.test(l)), problems.join('\n'));
@@ -85,7 +85,7 @@ uiTest('#7784 regression: the browser edition\'s Try it runs an ESP32 on JSPI, i
 
 // the lines a run adds to the console from `n`
 const linesFrom = (page, n) => page.eval((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).map((l) => l.textContent.trim()), n);
-const RATE = /^WARNING: Try it: bench: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster$/;
+const RATE = /^WARNING: Try it: \S+: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster$/;
 // an example opened by its link (#2826) and its device tried on the bench: the console's lines from before
 async function tryExample(page, query, example, device) {
   await page.goto(`${site.url}?${query}#open=example:${example}`);
@@ -107,7 +107,7 @@ uiTest('#8559 regression: the browser edition: clock-esp32\'s Try it on the Work
   await page.waitFor(`(${BOARDS})()?.some((b) => b.pins && 'GPIO13' in b.pins)`, [], { what: 'the board', timeout: 60000 });
   await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).some((l) => /MicroPython in a Worker/.test(l.textContent)), [n], { what: 'its engine\'s line', timeout: 60000 });
   const lines = await linesFrom(page, n);
-  assert.ok(lines.includes('Try it: bench: ESP32 esp32: MicroPython in a Worker (Atomics).'), lines.join('\n'));
+  assert.ok(lines.includes('Try it: esp32: ESP32 esp32: MicroPython in a Worker (Atomics).'), lines.join('\n'));
   const problems = lines.filter((l) => /^(WARNING|ERROR)/.test(l));
   assert.ok(problems.length <= 1 && problems.every((l) => RATE.test(l)), problems.join('\n'));
   // (its MicroPython from the site's assets)
@@ -120,7 +120,7 @@ uiTest('#8560 #8581 regression: the browser edition: clock-pico\'s Try it runs i
   // (the bench runs, its board's GP0 set by the program: before, "a Pico runs with Silinx on your computer", #8560)
   await page.waitFor(`(${BOARDS})()?.some((b) => b.pins && 'GP0' in b.pins)`, [], { what: 'the board\'s GP0', timeout: 180000 });
   const lines = await linesFrom(page, n);
-  assert.ok(lines.includes('Try it: bench: pico, bench ready, 2 board(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Try it: pico: pico, bench ready, 2 board(s).'), lines.join('\n'));
   const problems = lines.filter((l) => /^(WARNING|ERROR)/.test(l));
   assert.ok(problems.length <= 1 && problems.every((l) => RATE.test(l)), problems.join('\n'));
   // (its MicroPython and the RP2040's bootrom from the site's assets' versioned folder, #8581; no other firmware)

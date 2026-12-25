@@ -80,7 +80,7 @@ uiTest('#5383 Try it\'s oscilloscope: a signal\'s trace, its frequency and duty 
 const TIPS = [0, 1].map((k) => `The signal on CH${k + 1} (${k ? 'cyan' : 'yellow'}): a one-bit signal of the design or a vector's bit, by its name from the top; a Watch row's CH${k + 1} puts its signal here too. On the compiled engine, its value after each rising edge of the clock.`);
 uiTest('#5383 Try it\'s compiled engine: the oscilloscope on its probes, the same trace and measurements, its tips say so; Portuguese', E, async (page) => {
   const node = await tryTick8(page, 'EmuScopeC', 'compiled');
-  await page.waitConsole(new RegExp(`^Try it: bench: ${node}: the design is compiled`, 'm'), { timeout: 120000 });
+  await page.waitConsole(new RegExp(`^Try it: ${node}: ${node}: the design is compiled`, 'm'), { timeout: 120000 });
   assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} select`)].map((s) => [s.disabled, s.title]), D), TIPS.map((t) => [false, t]));
   // CH1 on tick, 100 ns a division: 12.5 MHz, half the time high, as on the event-driven engine
   await page.eval((d) => { const s = document.querySelector(`${d} .emu-scope-ch1`); s.value = [...s.options].find((o) => /(^|\.)tick$/.test(o.textContent)).value; s.dispatchEvent(new Event('change')); }, D);

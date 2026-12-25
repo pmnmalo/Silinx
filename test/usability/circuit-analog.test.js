@@ -114,10 +114,10 @@ uiTest('usability: analog circuits: an RC drawn, its oscilloscope, its time cons
 
 // adc-pmod's Try it: the Basys2's lines (its design checked, then the bench's run), its potentiometer read
 const TRIED = ['Started : "Check Syntax".', 'Parsing VHDL file "fpga/adc_display.vhd" into library work', 'Elaborating top module <adc_display>: 16 signals, 9 processes.',
-  'Process "Check Syntax" completed successfully', 'Try it: adc_display on its board', 'Try it: bench: compiling…', NOT_SIMULATED.compiled('fpga'), NOT_SIMULATED.circuit('bench'),
-  'Try it: bench: fpga: Clock clk: 50 MHz on the board',
-  'Try it: bench: fpga, bench ready, 2 board(s).',
-  'Try it: bench: fpga: the design is compiled (its netlist, by Yosys) and runs at up to the board\'s clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design\'s messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.'];
+  'Process "Check Syntax" completed successfully', 'Try it: adc_display on its board', 'Try it: fpga: compiling…', NOT_SIMULATED.compiled('fpga'), NOT_SIMULATED.circuit('bench'),
+  'Try it: fpga: fpga: Clock clk: 50 MHz on the board',
+  'Try it: fpga: fpga, bench ready, 2 board(s).',
+  'Try it: fpga: fpga: the design is compiled (its netlist, by Yosys) and runs at up to the board\'s clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design\'s messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.'];
 // (the code ⌊VIN × 4096 / VCC⌋, the wiper at 1 − pos of VCC: its + towards its end 3, GND; the LEDs its top 8 bits)
 const code = (pos) => Math.floor((1 - pos / 100) * 4096);
 const shows = (pos) => ({ display: code(pos).toString(16).toUpperCase().padStart(4, '0'), leds: (code(pos) >> 4).toString(2).padStart(8, '0') });

@@ -139,7 +139,7 @@ for (const [board, name] of [['basys2', 'Basys2'], ['nexys2', 'Nexys2']]) {
   uiTest(`Try it (RTL) on the ${name}: switches and buttons drive the LEDs and the 7-segment display`, E, async (page) => {
     const id = await emulatorProject(page, `Emu_${board}`, board, { 'src/emu.vhd': EMU_7SEG }, 'emu');
     assert.equal(await page.eval((e) => document.querySelector(`${e} .sysemu-engine`).value, EMU), 'compiled', 'the design compiles: the compiled engine runs it');
-    assert.ok((await lines(page)).some((l) => new RegExp(`^Try it: bench: ${id}: Clock clk: 50 MHz on the board`).test(l)), (await lines(page)).join('\n'));
+    assert.ok((await lines(page)).some((l) => new RegExp(`^Try it: ${id}: ${id}: Clock clk: 50 MHz on the board`).test(l)), (await lines(page)).join('\n'));
     for (let k = 0; k < 8; k++) assert.ok(await led(page, id, k) < 0.5, `LD${k} off at start`);
     // the digit shows 0 (segments a..f on, g off)
     await waitDigit(page, id, 'a', 'digit 0 lit');

@@ -60,12 +60,12 @@ uiTest('#8051 phase 4 a single FPGA project\'s Try it: the pins and Check Syntax
   assert.equal(await page.eval((d) => Object.keys(window.SilinxApp.findDoc(d).circuitEditor.sim().boards()).length, BENCH_DOC), 1);
   await page.waitConsole(/^Try it: inv on its board$/m);
   // a save with no change: nothing run again; with a change: run again, said once, the source kept in front
-  const AGAIN = /^Try it: bench: the design changed: run again\.$/;
+  const AGAIN = /^Try it: basys2: the design changed: run again\.$/;
   await save(page, SRC, INV);
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(await count(page, AGAIN), 0, 'a save with no change');
   await save(page, SRC, INV.replace('led <= not sw;', 'led <= sw;'));
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'Try it: bench: the design changed: run again.'), [], { what: 'run again', timeout: 60000 });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'Try it: basys2: the design changed: run again.'), [], { what: 'run again', timeout: 60000 });
   assert.equal(await count(page, AGAIN), 1);
   assert.equal(await page.eval(() => window.Silinx.active.id), `file:${SRC}`, 'the source still in front');
   await page.waitFor((d) => window.SilinxApp.findDoc(d)?.circuitEditor?.simulating(), [BENCH_DOC], { what: 'its board again', timeout: 60000 });
@@ -78,7 +78,7 @@ uiTest('#8051 phase 4 a single FPGA project\'s Try it: the pins and Check Syntax
     await onBench(page, { what: 'its board in Portuguese' });
     await page.waitConsole(/^Experimentar: inv na sua placa$/m);
     await save(page, SRC, INV);
-    await page.waitConsole(/^Experimentar: bancada: o projeto mudou: corre de novo\.$/m, { timeout: 60000 });
+    await page.waitConsole(/^Experimentar: basys2: o projeto mudou: corre de novo\.$/m, { timeout: 60000 });
     await stopBench(page);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual((await lines(page)).filter((l) => /^WARNING/.test(l)), []);

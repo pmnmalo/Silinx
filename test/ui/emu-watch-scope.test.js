@@ -80,14 +80,14 @@ uiTest('#6812 Try it: signals by their name from the top; a Watch row\'s CH1, CH
   const node = await open(page);
   assert.deepEqual((await rows(page)).map((r) => r[0]), ['tick', 'cnt']);
   assert.deepEqual(await probes(page), ['CH1 tick', 'CH2 cnt(2)']);
-  await page.waitConsole(new RegExp(`^WARNING: Try it: bench: ${node}: the Watch's signals 'gone': no longer in the design, left out\\.$`, 'm'));
+  await page.waitConsole(new RegExp(`^WARNING: Try it: ${node}: ${node}: the Watch's signals 'gone': no longer in the design, left out\\.$`, 'm'));
   await meas(page, 0, /^CH1 f 12\.5 MHz/);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((w) => document.querySelector(`${w} .emu-watch-ch1`)?.title === 'Mostrar este sinal no CH1 do osciloscópio', [W], { what: 'Portuguese' });
   assert.equal(await page.eval((d) => document.querySelector(`${d} .emu-scope-ch1`).title, D), 'O sinal no CH1 (amarelo): um sinal de um bit do projeto ou um bit de um vetor, pelo seu nome a partir do topo; o CH1 de uma linha do Observar também põe aqui o seu sinal.');
   assert.equal(await page.eval((d) => document.querySelector(`${d} .emu-scope-ch1 option`).textContent, D), 'CH1: escolha um sinal…');
-  assert.match(await page.consoleText(), new RegExp(`^WARNING: Experimentar: bancada: ${node}: os sinais 'gone' do Observar: já não estão no projeto, deixados de fora\\.$`, 'm'));
+  assert.match(await page.consoleText(), new RegExp(`^WARNING: Experimentar: ${node}: ${node}: os sinais 'gone' do Observar: já não estão no projeto, deixados de fora\\.$`, 'm'));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await setEngine(page, null);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);

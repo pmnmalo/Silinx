@@ -19,8 +19,8 @@ const INV = ['library ieee;', 'use ieee.std_logic_1164.all;', '', 'entity lamps 
   'architecture rtl of lamps is', 'begin', '  led <= not sw & \'0\';', 'end rtl;', ''].join('\n');
 const UCF = 'NET "sw" LOC = "P11";\nNET "led<0>" LOC = "M5";\nNET "led<1>" LOC = "M11";\n';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
-const AGAIN = 'Try it: bench: the design changed: run again.';
-const BEFORE = 'WARNING: Try it: bench: the design changed — the Post-Synthesis model tried is the one before; try it again to update it.';
+const AGAIN = 'Try it: basys2: the design changed: run again.';
+const BEFORE = 'WARNING: Try it: basys2: the design changed — the Post-Synthesis model tried is the one before; try it again to update it.';
 
 // the project opened, LD1 lit with SW0 off; the source changed outside to light LD0, its notice held back, and Try it (on
 // `model`) at once; the notice let go once the console says `taken` (the design taken as run), then a check of the design
@@ -53,10 +53,10 @@ const warned = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERRO
 const pageWarnings = (page) => assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 
 uiTest('#10378 regression: a source saved outside and Try it at once: the change runs, once', E, async (page) => {
-  await tryChanged(page, 'OutTry', null, /^Try it: bench: compiling…$/m);
+  await tryChanged(page, 'OutTry', null, /^Try it: basys2: compiling…$/m);
   await checked(page);
   const l = await lines(page);
-  assert.deepEqual([l.filter((x) => x === AGAIN).length, l.filter((x) => x === 'Try it: bench: compiling…').length], [0, 1]);
+  assert.deepEqual([l.filter((x) => x === AGAIN).length, l.filter((x) => x === 'Try it: basys2: compiling…').length], [0, 1]);
   await untilBenchLeds(page, await boardOf(page), (v) => v.slice(0, 2).join() === '1,0', { what: 'LD0 lit, the change' });
   assert.deepEqual(await warned(page), []);
   pageWarnings(page);

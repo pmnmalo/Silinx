@@ -73,7 +73,7 @@ for (const seed of seeds([9253])) {
     });
     await s.act('Try it', {}, () => m.tryIt('uno'), {
       want: { active: 'circ:bench.circ.json' }, ignore: [SLOW],
-      lines: ['Try it: uno on its board', 'Try it: bench: compiling…', NOT_SIMULATED.avr('uno'), NOT_SIMULATED.circuit('bench'), 'Try it: bench: uno, bench ready, 2 board(s).'],
+      lines: ['Try it: uno on its board', 'Try it: uno: compiling…', NOT_SIMULATED.avr('uno'), NOT_SIMULATED.circuit('bench'), 'Try it: uno: uno, bench ready, 2 board(s).'],
     });
     const st = model();
     let got;
