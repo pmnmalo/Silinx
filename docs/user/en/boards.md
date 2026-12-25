@@ -29,7 +29,8 @@ another processor board is built and loaded as [processor boards](processor-boar
 | the other families of Xilinx ISE 14.7 (Spartan-3, Spartan-3A, Virtex-4, Virtex-5, Virtex-6) | the other Digilent, Xilinx and Numato boards, or a device alone; the Papilio One (Spartan-3E, its VQ100 package), the Pano Logic G1 (Spartan-3E, XC3S1600E) and the Cmod S6 (Spartan-6, XC6SLX4) too | none: design and simulation only (Silinx no longer runs ISE's XST) |
 
 The **Pano Logic G1**, a thin client with a Spartan-3E XC3S1600E, is [Martijn Vervoort (Quiddle11)](https://github.com/Quiddle11)'s board, who ran a blinky on a real
-one. Silinx has its pins; the Silinx toolchain does not offer its chip yet, and the bench shows the chip alone.
+one. Silinx has its pins, and the bench shows the chip alone. The Silinx toolchain does not offer its chip yet: Silinx has the chip's bit
+database, but no release of nextpnr, which places and routes, has its chip database. Synthesis and implementation say so.
 
 *Design Properties* chooses the board. A project with no device on its bench has no board: it designs and simulates
 only.

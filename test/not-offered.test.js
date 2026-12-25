@@ -7,9 +7,11 @@ import fs from 'node:fs';
 import './ui/core-hooks.js';
 import { notOffered } from '../scripts/not-offered.mjs';
 import { S3E_DEVICES, S3E_NOT_OFFERED } from '../packages/silinx-fpga/src/index.js';
-import { hasBitDatabase } from '../server/open-flow.js';
+import { hasBitDatabase, openStatus } from '../server/open-flow.js';
 
 globalThis.SILINX_ASSETS = 'https://example.test/assets/';
+// (the interface in Portuguese: i18n.js reads its language as it loads)
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true });
 const { browserOpenStatus, BROWSER_DEVICES } = await import('../web/js/open-flow-browser.js');
 
 const DATA = 'packages/silinx-fpga';
@@ -38,5 +40,16 @@ test('the XC3S1600E: its bitstream format known, and offered by neither edition'
   assert.ok(!Object.keys(BROWSER_DEVICES).some(k => k.startsWith('xc3s1600e')));
   const s = browserOpenStatus({ family: 'spartan3e', part: 'xc3s1600e', package: 'fg320', speed: '-4' });
   assert.equal(s.available, false);
-  assert.match(s.reason, /^no device description of the xc3s1600e in the fg320 package yet \(only /);
+  // (#10862: what is missing, nextpnr's chip database; not the bit database nor the device description, which are there)
+  assert.match(s.reason, /^nextpnr has no chip database for the xc3s1600e yet \(only for the xc3s100e cp132, .+\)$/);
+  assert.doesNotMatch(s.reason, /bit database|device description/);
+});
+
+test('#10862 the refusal of the XC3S1600E in Portuguese: in the server\'s words and in the browser edition\'s', async () => {
+  const { t, lateDictionaries } = await import('../web/js/i18n.js');
+  await lateDictionaries;
+  const device = { family: 'spartan3e', part: 'xc3s1600e', package: 'fg320', speed: '-5' };
+  assert.equal(t(openStatus(device).reason), 'o nextpnr ainda não tem base de dados do chip xc3s1600e (só dos XC3S100E (CP132), XC3S250E (CP132), XC3S500E (FG320), XC3S1200E (FG320))');
+  assert.match(t(browserOpenStatus(device).reason), /^o nextpnr ainda não tem base de dados do chip xc3s1600e \(só dos xc3s100e cp132, .+\)$/);
+  assert.match(t(`the Silinx toolchain cannot implement this design: ${openStatus(device).reason}.`), /^a Toolchain Silinx não pode implementar este projeto: o nextpnr ainda não tem base de dados do chip xc3s1600e /);
 });
