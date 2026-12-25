@@ -24,11 +24,16 @@ export const EXPR_PT_PATTERNS = [
   [/^expected '=' after '(.*)'$/, "esperava-se '=' depois de '$1'"],
 ];
 
-/** A parser's error in Portuguese, its "column N: " too (the state diagram's); another text as it is. */
+// a valid condition's warning, not an error of the parser's (#10820: core/asm-expr.js looseAndWarnings)
+export const EXPR_WARNING_PT_PATTERNS = [
+  [/^(?!Transition .+ → |Decision '|transition \S+: guard '|(?:State|Every-cycle block) '.*' action '|Conditional output action ')(.+) is read as (.+) here; in a truth table it is (.+): write the parentheses$/, '$1 é lido aqui como $2; numa tabela de verdade é $3: escreva os parênteses'],
+];
+
+/** A parser's error, or its warning, in Portuguese, its "column N: " too (the state diagram's); another text as it is. */
 export function exprReason(text) {
   const m = /^column (\d+): ([\s\S]*)$/.exec(text);
   const [col, reason] = m ? [`coluna ${m[1]}: `, m[2]] : ['', text];
-  const p = EXPR_PT_PATTERNS.find(([re]) => re.test(reason));
+  const p = [...EXPR_PT_PATTERNS, ...EXPR_WARNING_PT_PATTERNS].find(([re]) => re.test(reason));
   return p ? col + reason.replace(p[0], p[1]) : text;
 }
 

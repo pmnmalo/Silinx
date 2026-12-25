@@ -85,13 +85,13 @@ import {
   dcAt, vhAssign, vhBool, vhExpr, vhLitW, vhNot, vhTruth, vlAssign, vlExpr, vlLitW, vlNot
 } from './asm-emit.js';
 import {
-  dontCareConst, exprToString, parseAction, parseCondition
+  actionWarnings, dontCareConst, exprToString, looseAndWarnings, parseAction, parseCondition
 } from './asm-expr.js';
 import { mountGraphChecks } from './asm-graph.js';
 import { condAsText } from './cond-notation.js';
 import { registerWidth, widthValue } from './asm-width.js';
 export {
-  exprToString, parseAction, parseCondition
+  exprToString, looseAndWarnings, parseAction, parseCondition
 };
 export {
   vhAssign, vhBool, vhExpr, vhLitW, vhNot, vhTruth, vlAssign, vlExpr, vlLitW, vlNot
@@ -826,6 +826,7 @@ export function analyze(model) {
       const r = parseCondition(n.cond);
       if (r.error) { err(`${where}: ${r.error}`, n.id); continue; }
       parsedConds.set(n.id, r.ast);
+      for (const w of looseAndWarnings(n.cond)) warn(`${where}: ${w}`, n.id);
       vhTruth(r.ast, makeCtx(n.id, where));
     } else {
       const list = [];
@@ -849,6 +850,7 @@ export function analyze(model) {
         if (assigned.has(r.target)) warn(`${where}: '${r.target}' is assigned more than once in the same box (the last assignment wins)`, n.id);
         assigned.set(r.target, true);
         vhAssign('x', s.width, r.ast, makeCtx(n.id, where), s.p);
+        for (const w of actionWarnings(a)) warn(`${where}: ${w}`, n.id);
         list.push({ target: r.target, ast: r.ast, text: a });
       }
       parsedActions.set(n.id, list);

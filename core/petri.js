@@ -18,6 +18,7 @@
 import { modelStandard } from './preferred-language.js';
 import { portExprCoder, isIdentifier, reservedIn, reservedWarning } from './asm.js';
 import { parseCond, evalCond, condNames, isElseWord, constValue } from './fsm.js';
+import { looseAndWarnings } from './asm-expr.js';
 import { clone } from './util.js';
 import { pnmlTag, pnmlStartTag, pnmlAttr, pnmlElements, pnmlPosition } from './pnml-scan.js';
 import { escXml } from './escape.js';
@@ -120,11 +121,13 @@ export function validatePetri(model) {
     if (isElseWord(t.guard)) add('error', `transition ${t.name}: '${t.guard.trim()}' is not a guard: leave it empty to fire whatever the inputs`, ref);
     else {
       try { portExprCoder(m, lang).cond(guardText(t) || '1'); } catch (e) { add('error', `transition ${t.name}: guard '${t.guard}': ${e.message}`, ref); }
-      for (const n of condNames(parseCond(t.guard).ast)) {
+      const { ast } = parseCond(t.guard);
+      for (const n of condNames(ast)) {
         if (inNames.has(n)) continue;
         if (outNames.has(n)) add('error', `transition ${t.name}: '${n}' is an output; guards can only test inputs`, ref);
         else add('error', `transition ${t.name}: '${n}' in the guard '${t.guard}' is not an input`, ref);
       }
+      if (ast) for (const w of looseAndWarnings(t.guard)) add('warning', `transition ${t.name}: guard '${t.guard}': ${w}`, ref);   // (#10820)
     }
     if (!m.arcs.some(a => a.from === t.id || a.to === t.id)) add('warning', `transition ${t.name} is not connected`, ref);
     else if (!preset(m, t.id).some(a => !a.inhibitor)) add('warning', `transition ${t.name} takes no token: it fires on every clock edge while its guard is true`, ref);
