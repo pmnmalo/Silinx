@@ -11,7 +11,7 @@ import { foldName } from '../core/fold-name.js';
 import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf, spelledPath } from '../core/project-read.js';
 import { deleteIn, newNameRefusal, renameIn } from '../core/project-move.js';
 import { nameRefusal, savedOver, writeDescription, writeOver, writeRefusal } from '../core/project-write.js';
-import { fsFailure } from './fs-error.js';
+import { fileOnTheWay, fsFailure } from './fs-error.js';
 import { mapLimit, filesOf } from './concurrent.js';
 import { PROJECT_NAME_RE, projectNameError } from '../core/project-name.js';
 import { exampleName } from '../core/examples.js';
@@ -722,7 +722,12 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
         noteRemoved(full);
         try {
           if (await there()) aside = await toTrash(dir, full, key);
-          else await fs.rm(full, { recursive: true, force: true });   // (nothing to do; inside a file: refused)
+          else {
+            // (inside a file: refused here, `force` passing over it on Windows, whose error is ENOENT, #10652)
+            const file = await fileOnTheWay(dir, full);
+            if (file) fail(400, `'${file}' is a file, not a folder`);
+            await fs.rm(full, { recursive: true, force: true });   // (nothing to do)
+          }
         } catch (e) { throw await fsHttpError(e, dir, full); }
         return trash ? aside : null;
       },

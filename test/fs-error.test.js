@@ -23,6 +23,8 @@ test('fsFailure: each code by the project\'s path; a file on the way named; othe
       ['EEXIST', at('src', 'b.v'), { status: 409, message: "'src/b.v' already exists" }],
       ['EISDIR', at('src'), { status: 400, message: "'src' is a folder, not a file" }],
       ['ENOENT', at('src', 'none.v'), { status: 404, message: "no file or folder 'src/none.v'" }],
+      // (Windows's inside a file, #10652)
+      ['ENOENT', at('src', 'a.v', 'b', 'c.v'), { status: 400, message: "'src/a.v' is a file, not a folder" }],
       ['EACCES', at('src', 'a.v'), { status: 403, message: "'src/a.v': permission denied" }],
       ['EPERM', at('src', 'a.v'), { status: 403, message: "'src/a.v': permission denied" }],
       ['ENAMETOOLONG', at('src', 'x.v'), { status: 400, message: "'src/x.v': name too long" }],

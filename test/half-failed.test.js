@@ -81,6 +81,22 @@ test('#9761 deleting what is not there, with no need of it: nothing to do; insid
   assert.deepEqual(await disk(), was);
 });
 
+// (Windows says ENOENT inside a file, where the others say ENOTDIR, and `force` passes over it)
+test('#10652 deleting inside a file is refused on Windows as on the others', async (t) => {
+  const { ops, disk } = await filled(PLACES.server()), was = await disk();
+  for (const name of ['rm', 'lstat', 'stat']) {
+    const real = fs.promises[name];
+    t.mock.method(fs.promises, name, (p, o) => real.call(fs.promises, p, o).catch((e) => {
+      if (e.code !== 'ENOTDIR') throw e;
+      if (name === 'rm' && o?.force) return;
+      throw Object.assign(new Error(e.message.replace('ENOTDIR', 'ENOENT')), { code: 'ENOENT', syscall: e.syscall, path: e.path });
+    }));
+  }
+  for (const rel of ['src/a.vhd/x', 'src/a.vhd/x/y']) await assert.rejects(ops.remove('p', rel, { mustExist: false }), { status: 400, message: "'src/a.vhd' is a file, not a folder" });
+  assert.deepEqual(await ops.remove('p', 'src/no.vhd', { mustExist: false }), { trashed: null });
+  assert.deepEqual(await disk(), was);
+});
+
 // the picked folder, its handles' `removeEntry` replaced for one entry's name, once
 async function picked(name, instead) {
   const place = await filled(folderPlace()), proto = Object.getPrototypeOf(fakeDirectory('x')), real = proto.removeEntry;
