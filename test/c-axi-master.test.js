@@ -133,6 +133,64 @@ int main() { int a[4] = { 1, 2, 3, 4 }, b[4]; f(a, b); return b[3] == 5 ? 0 : 1;
   assert.deepEqual(g.axi.buses.map((b) => b.bundle), ['gmem0', 'gmem1']);
 });
 
+// (a vector copied, from the last to the first: read over one bus, written over the other)
+const VEC = (type, n, port = '') => `#include "hls_vector.h"
+#include <complex>
+typedef hls::vector<${type}, ${n}> V;
+void f(V *a, V *c) {
+#pragma HLS INTERFACE m_axi port=a depth=4 bundle=g0${port}
+#pragma HLS INTERFACE m_axi port=c depth=4 bundle=g1${port}
+  for (int i = 0; i < 4; i++) c[i] = a[3 - i];
+}
+int main() {
+  static V a[4], c[4];
+  for (int i = 0; i < 4; i++) for (int j = 0; j < ${n}; j++) a[i][j] = ${/complex/.test(type) ? `${type}(i, j)` : 'i * 2 + j % 3'};
+  f(a, c); f(c, a);
+  return 0;
+}
+`;
+const buses = (g) => g.axi.buses.map((b) => b.w);
+
+test("#2454 an hls::vector's bus is as wide as the vector, as Vitis HLS's, its elements a memory of their own or not; 1024 bits at most", () => {
+  const own = (m) => ['a', 'c'].map((x) => `4 warning: the struct argument '${x}': its members are memories of their own (${m.map((s) => `${x}_ap_d${s}`).join(', ')}); Vitis HLS makes one memory of them (not yet: a member not an integer)`);
+  for (const [type, n, w, warnings] of [['float', 4, 128, [...own(['']), AUTO(7, 4, 'a_ap_d', 4)]], ['float', 3, 128, [...own(['']), AUTO(7, 3, 'a_ap_d', 3)]],
+    ['std::complex<float>', 2, 128, [...own(['_ap_re', '_ap_im']), AUTO(7, 2, 'a_ap_d_ap_re', 2)]], ['int', 4, 128, []]]) {
+    const g = cosim(VEC(type, n), warnings, 'f');
+    assert.deepEqual(buses(g), [w, w], `${type} ${n}`);
+  }
+  const w = (...a) => buses(cToHdl(VEC(...a), { file: 'a.cpp', top: 'f' }));
+  assert.deepEqual(w('float', 64), [1024, 1024]);
+  assert.deepEqual(w('float', 1), [32, 32]);
+  assert.deepEqual(w('float', 2, ' max_widen_bitwidth=512'), [512, 512]);
+  assert.deepEqual(w('float', 16, ' max_widen_bitwidth=64'), [512, 512]);
+  // (an array in a struct of one's own, and a vector in one: the bus as it was)
+  for (const S of ['float d[4];', 'hls::vector<float, 4> v;']) {
+    const g = cToHdl(VEC('float', 4).replace('typedef hls::vector<float, 4> V;', `struct V { ${S} };`).replace(/int main[\s\S]*/, ''), { file: 'a.cpp', top: 'f' });
+    assert.deepEqual(buses(g), [32, 32], S);
+  }
+});
+
+test('#2454 a DATAFLOW process that streams vectors from the bus: as wide as the vector too, of integers or not', () => {
+  for (const type of ['int', 'float']) {
+    const g = cToHdl(`#include "hls_vector.h"
+#include "hls_stream.h"
+typedef hls::vector<${type}, 8> V;
+void load(V *a, hls::stream<V> &s) { for (int i = 0; i < 4; i++) s.write(a[i]); }
+void store(hls::stream<V> &s, V *c) { for (int i = 0; i < 4; i++) { c[i] = s.read(); } }
+void f(V *a, V *c) {
+#pragma HLS INTERFACE m_axi port=a depth=4
+#pragma HLS INTERFACE m_axi port=c depth=4
+#pragma HLS DATAFLOW
+  hls::stream<V> s;
+  load(a, s);
+  store(s, c);
+}
+`, { file: 'a.cpp', top: 'f' });
+    assert.deepEqual(g.diagnostics.filter((d) => d.severity === 'error'), [], type);
+    assert.deepEqual(buses(g), [256], type);
+  }
+});
+
 // ------------------------------------------------------------------ the corpus (when fetched: npm run test:hls)
 const manifest = JSON.parse(fs.readFileSync(new URL('./hls-corpus/manifest.json', import.meta.url), 'utf8'));
 const vitis = JSON.parse(fs.readFileSync(new URL('./hls-corpus/vitis.json', import.meta.url), 'utf8'));
