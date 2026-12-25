@@ -181,6 +181,8 @@ uiTest('open mode: Generate Text Power Report of blinky without ISE: the estimat
   // the report opened, as ISE's XPower report is
   await page.waitFor(() => window.SilinxApp.findDoc('text:top.pwr'), [], { what: 'the power report', timeout: 30000 });
   const pwr = await page.eval(() => document.querySelector('.doc:not([hidden]) .report-text').textContent);
+  // (its status line, its last line, #10568)
+  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .report-text').parentElement.lastElementChild.matches('.doc-status') && document.querySelector('.doc:not([hidden]) .doc-status').textContent), `${pwr.replace(/\n$/, '').split('\n').length} line(s)`);
   assert.match(pwr, /^Silinx toolchain - estimated power \(not Xilinx XPower\)\n/);
   assert.match(pwr, /\| Supply Power \(mW\) \|/);
   assert.equal(await readWs(env, 'OpenPower', 'build/top.pwr'), pwr);

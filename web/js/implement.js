@@ -6,7 +6,8 @@ import { boardConstraintsFile, misplacedPorts } from '/core/board-constraints.js
 import { constraintsFileDiagnostics } from '/core/constraints-diagnostics.js';
 import { noFlowWarning } from './device-picker.js';
 import { api, followJob } from './api.js';
-import { h, confirmDlg } from './ui.js';
+import { confirmDlg } from './ui.js';
+import { textReport } from './status-line.js';
 import { elaborate } from '/core/compile.js';
 import { severityOf } from '/core/log-severity.js';
 import { builtTop, flowTop } from '/core/project-devices.js';
@@ -432,7 +433,7 @@ export async function showTextDoc(title, text) {
   const id = `text:${title}`;
   const old = findDoc(id);
   if (old) await closeDoc(old);
-  openDoc({ id, title, icon: 'report', create(el) { el.append(h('pre', { class: 'report-text', style: { margin: 0, padding: '8px', overflow: 'auto', height: '100%', boxSizing: 'border-box', font: '12px var(--mono)' } }, text)); } });
+  openDoc({ id, title, icon: 'report', create(el) { el.append(textReport(text)); } });
 }
 
 // Stop the running implementation (kills the ISE tool / container run.sh via the job manager).

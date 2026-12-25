@@ -173,6 +173,7 @@ uiTest('#2834 a C source: its HDL and its synthesis report beside, the report\'s
   assert.deepEqual(await show(page, 'isqrt.c', 'Show C Synthesis Report Beside', 'crep:basys2/src/isqrt.c'), ['a:file:basys2/src/isqrt.c*', 'b:crep:basys2/src/isqrt.c']);
   assert.match(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'crep:basys2/src/isqrt.c').el.textContent), /isqrt/);
   await page.click(await tab(page, 'isqrt (C Synthesis Report)'));
+  assert.match(await page.eval(() => document.querySelector('.report-text').parentElement.lastElementChild.textContent), /^\d+ line\(s\)Clock: [\d.]+ ns$/);   // (its status line, #10568)
   assert.deepEqual(await beside(page, 'isqrt (C Synthesis Report)'), ['Show C Source Beside', 'Show VHDL Beside', 'Show ASM Chart Beside']);
   await page.closeMenus();
   assert.deepEqual(await show(page, 'isqrt (C Synthesis Report)', 'Show VHDL Beside', 'chdl:basys2/src/isqrt.c'), ['a:chdl:basys2/src/isqrt.c', 'b:crep:basys2/src/isqrt.c*']);
