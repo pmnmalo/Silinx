@@ -1,0 +1,167 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// vga-fpga on a board whose clock is slower than a pixel's, 25 MHz (#10609): its pixels' clock made by the FPGA's own PLL or
+// DCM. The project gets one more source, vga_clock.vhd, beside vga.vhd (each family's own: its clock manager is another
+// primitive), and vga.vhd clocks its pixels with it where CLK_HZ, the board's clock, is under 25 MHz: the example's test
+// bench, which gives 50 MHz, simulates the same design with the clock past it. Until that clock is locked the design is in
+// reset: vga_sync.vhd's counters at the picture's start, the monitor's pulses at rest and its colour black. On another board
+// the project is the example's, byte for byte. Only the example's own vga.vhd and vga_sync.vhd are changed: with one whose
+// lines the user changed there, both are left as they are.
+// The pixels' clock: 640x480 at 60 Hz has 25.175 MHz, 0.5 % more or less (the pixel clock's tolerance in VESA's safe mode
+// timing document, SMT640): 25.049 to 25.301 MHz.
+// Used where gates-fpga's inverters are (core/example-levels.js). Isomorphic module.
+
+const TITLE = '-- Silinx example: a picture on a VGA monitor (640x480 at 60 Hz)';
+
+// vga.vhd's and vga_sync.vhd's lines, the example's and the ones with the pixels' clock made
+const EDITS = { 'vga.vhd': [
+  ["    signal swOn  : STD_LOGIC_VECTOR (0 downto 0);\nbegin\n", `    signal swOn  : STD_LOGIC_VECTOR (0 downto 0);
+    -- the pixels' clock: the board's own, or, when that is slower than a pixel's 25 MHz, made from it (vga_clock.vhd)
+    signal pclk  : STD_LOGIC;
+    signal rst   : STD_LOGIC;                      -- '1' until the made clock is locked
+begin
+    made: if CLK_HZ < 25_000_000 generate
+        clock: entity work.vga_clock port map (clk => clk, pclk => pclk, rst => rst);
+    end generate;
+    own: if CLK_HZ >= 25_000_000 generate
+        pclk <= clk;
+        rst  <= '0';
+    end generate;
+
+`],
+  ['port map (clk => clk, pixel => pixel,', 'port map (clk => pclk, rst => rst, pixel => pixel,'],
+  ["    -- the square: moved once a frame, after the picture, while a button is held\n    process (clk)\n", "    -- the square: moved once a frame, after the picture, while a button is held\n    process (pclk)\n"],
+  ["        if rising_edge(clk) then\n            sync1 <= btnOn;", "        if rising_edge(pclk) then\n            sync1 <= btnOn;"],
+  ["registered together (one pixel later)\n    process (clk)\n", "registered together (one pixel later)\n    process (pclk)\n"],
+  ["        if rising_edge(clk) then\n            if pixel = '1' then\n                hs <= hsync;",
+    "        if rising_edge(pclk) then\n            if rst = '1' then\n                hs <= '1';\n                vs <= '1';\n                rgb <= \"00000000\";\n            elsif pixel = '1' then\n                hs <= hsync;"],
+], 'vga_sync.vhd': [
+  ["    Port ( clk    : in  STD_LOGIC;\n", "    Port ( clk    : in  STD_LOGIC;\n           rst    : in  STD_LOGIC;                 -- '1': the counters at the picture's start\n"],
+  ["            if half = '1' then\n                if hc = H_TOTAL - 1 then\n",
+    "            if rst = '1' then\n                pace <= 0;\n                half <= '0';\n                hc <= 0;\n                vc <= 0;\n                hvis <= '1';\n                vvis <= '1';\n                vis  <= '1';\n            elsif half = '1' then\n                if hc = H_TOTAL - 1 then\n"],
+] };
+
+// (rst: '1' until LOCKED, then two edges of the made clock more; back to '1' at once when the lock is lost)
+const source = ({ what, how, library, decls = '', body }) => `----------------------------------------------------------------------------------
+-- Silinx example (vga): the pixels' clock, made by the ${what}: the board's clock is
+-- slower than the 25.175 MHz of a pixel of 640x480 at 60 Hz.
+${how.map((l) => `--   ${l}`).join('\n')}
+----------------------------------------------------------------------------------
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+${library}
+
+entity vga_clock is
+    Port ( clk  : in  STD_LOGIC;                   -- the board's clock
+           pclk : out STD_LOGIC;                   -- the pixels' clock
+           rst  : out STD_LOGIC );                 -- '1' until it is locked, and two of its edges more
+end vga_clock;
+
+architecture Behavioral of vga_clock is
+${decls}    signal fast, locked : STD_LOGIC;
+    signal ready : STD_LOGIC_VECTOR (1 downto 0) := "00";
+begin
+${body}
+    process (fast, locked)
+    begin
+        if locked = '0' then
+            ready <= "00";
+        elsif rising_edge(fast) then
+            ready <= ready(0) & '1';
+        end if;
+    end process;
+    rst  <= not ready(1);
+    pclk <= fast;
+end Behavioral;
+`;
+
+// the iCE40's PLL: its clock from the pad beside it (SB_PLL40_PAD) or from any other (SB_PLL40_CORE)
+const ice40 = (cell, pin) => ({ mhz: 25.125, text: source({
+  what: "iCE40's PLL",
+  how: ['12 MHz x (DIVF + 1) / 2 ** DIVQ = 12 x 67 / 32 = 25.125 MHz: a line of 800 pixels every 31.84 us (31.41 kHz)'],
+  library: 'library sb_ice40_components_syn;\nuse sb_ice40_components_syn.components.all;',
+  body: `    pll: ${cell}
+        generic map ( FEEDBACK_PATH => "SIMPLE", DIVR => "0000", DIVF => "1000010", DIVQ => "101", FILTER_RANGE => "001" )
+        port map ( ${pin} => clk, PLLOUTGLOBAL => fast, LOCK => locked, RESETB => '1', BYPASS => '0' );
+` }) });
+
+/** The boards whose vga-fpga makes its pixels' clock: { mhz: its frequency, text: vga_clock.vhd }. */
+export const VGA_CLOCKS = {
+  'icebreaker-vga': ice40('SB_PLL40_PAD', 'PACKAGEPIN'),
+  'icestick-vga': ice40('SB_PLL40_CORE', 'REFERENCECLK'),
+  'gatemate-evb-vga': { mhz: 25.2, text: source({
+    what: "GateMate's PLL",
+    how: ['10 MHz to 25.2 MHz: a line of 800 pixels every 31.75 us (31.5 kHz)'],
+    library: 'library cc_lib;\nuse cc_lib.components.all;',
+    body: `    pll: CC_PLL
+        generic map ( REF_CLK => "10.0", OUT_CLK => "25.2", PERF_MD => "SPEED", CI_FILTER_CONST => 2, CP_FILTER_CONST => 4 )
+        port map ( CLK_REF => clk, CLK_FEEDBACK => '0', USR_CLK_REF => '0', USR_LOCKED_STDY_RST => '0', USR_PLL_LOCKED => locked, CLK0 => fast );
+` }) },
+  'elbert-v2': { mhz: 25.2, text: source({
+    what: "Spartan-3A's DCM",
+    how: ['12 MHz x CLKFX_MULTIPLY / CLKFX_DIVIDE = 12 x 21 / 10 = 25.2 MHz: a line of 800 pixels every 31.75 us (31.5 kHz)'],
+    library: 'library UNISIM;\nuse UNISIM.VComponents.all;',
+    decls: '    signal clk_in, fx : STD_LOGIC;\n',
+    body: `    pin: IBUFG port map ( I => clk, O => clk_in );
+    dcm: DCM_SP
+        generic map ( CLKFX_MULTIPLY => 21, CLKFX_DIVIDE => 10, CLKIN_PERIOD => 83.333, CLK_FEEDBACK => "NONE" )
+        port map ( CLKIN => clk_in, CLKFB => '0', RST => '0', DSSEN => '0', PSCLK => '0', PSEN => '0', PSINCDEC => '0', CLKFX => fx, LOCKED => locked );
+    net: BUFG port map ( I => fx, O => fast );
+` }) },
+};
+
+const swap = (name, text, k) => {   // k 0: the example's lines to the made clock's; 1: back. null: a line is not there
+  let out = text;
+  for (const e of EDITS[name]) {
+    if (out.split(e[k]).length !== 2) return null;
+    out = out.replace(e[k], () => e[1 - k]);
+  }
+  return out;
+};
+
+/** A project made from vga-fpga for a board (resolveBoard's result, or the board itself): `texts` { path: text } its files, `project` its
+ *  silinx.json. { files: { path: text } what to write, list: its silinx.json's new `files`, drop: its source of the pixels'
+ *  clock that it has no more (or null), path: vga.vhd's, clock: the source's path, mhz (null: the board's own clock) }, or
+ *  null: nothing to change. */
+export function clockForBoard(project, texts, resolved) {
+  const path = Object.keys(texts).find((f) => /(^|\/)vga\.vhd$/i.test(f) && String(texts[f]).includes(TITLE));
+  if (!path || !resolved) return null;
+  const made = VGA_CLOCKS[(resolved.board ?? resolved).id], clock = path.replace(/vga\.vhd$/i, 'vga_clock.vhd'), list = project.files || [];
+  const has = list.some((f) => f.path === clock) || clock in texts, files = {};
+  let done = true;   // (changed there already: made again only for another family's clock)
+  for (const [f, name] of [[path, 'vga.vhd'], [path.replace(/vga\.vhd$/i, 'vga_sync.vhd'), 'vga_sync.vhd']]) {
+    if (texts[f] == null) return null;
+    const text = texts[f].replace(/\r\n/g, '\n'), changed = swap(name, text, made ? 0 : 1);
+    if (changed !== null) { files[f] = eolOf(texts[f])(changed); done = false; } else if (!(made && has && swap(name, text, 1) !== null)) return null;   // (the user's own lines: left)
+  }
+  if (!made) return result({ files, path, clock, mhz: null, drop: has ? clock : null }, list);
+  const text = eolOf(texts[path])(made.text);
+  if (done && texts[clock] === text) return null;
+  return result({ files: { ...files, [clock]: text }, path, clock, mhz: made.mhz, drop: null }, list);
+}
+const eolOf = (text) => (t) => (text.includes('\r\n') ? t.replace(/\n/g, '\r\n') : t);
+const result = (r, list) => ({ ...r, list: listWith(list, r) });
+
+// a project's sources with the clock's (before vga.vhd, which has it as an instance) or without it
+function listWith(list, r) {
+  const others = list.filter((f) => f.path !== r.clock);
+  return r.mhz ? others.flatMap((f) => (f.path === r.path ? [{ path: r.clock, lang: 'vhdl', role: 'design' }, f] : [f])) : others;
+}
+
+/** The console's line of it. */
+export const clockForBoardLine = (r, boardName) => (r.mhz
+  ? `${r.path}: its pixels' clock, ${r.mhz} MHz, made from the ${boardName}'s, slower than a pixel's 25 MHz, by ${r.clock}.`
+  : `${r.path}: its pixels' clock from the ${boardName}'s own again${r.drop ? `; ${r.drop} taken away` : ''}.`);
+
+/** The same in a project's files, its device's board changed to `board` (resolveBoard's result): the project `name` of the
+ *  store `P` (readProject, fileTree, readFile, writeFile, deleteFile, updateProject), a multi-device project's device's in its
+ *  `folder`. The console's lines of it, none when nothing changes. */
+export async function clockOfProject(P, name, board, folder = null) {
+  const texts = {};
+  for (const f of (await P.fileTree(name)).filter((x) => /(^|\/)vga(_clock|_sync)?\.vhd$/i.test(x) && (!folder || x.startsWith(`${folder}/`)))) texts[f] = await P.readFile(name, f);
+  const r = clockForBoard(await P.readProject(name), texts, board);
+  if (!r) return [];
+  for (const [f, text] of Object.entries(r.files)) await P.writeFile(name, f, text);
+  await P.updateProject(name, (p) => ({ ...p, files: listWith(p.files || [], r) }));
+  if (r.drop) await P.deleteFile(name, r.drop, { trash: true });
+  return [clockForBoardLine(r, (board.board ?? board).name)];
+}

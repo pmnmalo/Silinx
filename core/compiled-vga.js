@@ -12,7 +12,9 @@
 export const VGA_W = 640, VGA_H = 480, VGA_TOTAL_W = 800, VGA_BEFORE_X = 144, VGA_BEFORE_Y = 35;
 /** The monitor's state (core/vga.js reads it): the cycle, the HSYNC / VSYNC levels and edges, the measures. */
 export const VGA_STATE = ['ct', 'hp', 'hr', 'hf', 'hhi', 'hlo', 'lead', 'L', 'kx', 'row', 'vp', 'vr', 'vf', 'vhi', 'vlo', 'vlead', 'frames', 'fp', 'hsw', 'vsw'];
-export const VGA_CODE = (hs, vs, rgb) => `{
+// steps: a design with a PLL or a DCM (#10609), whose pixels' clock may be faster than the main clock: the levels are looked
+// at before each step of the cycle, not once a cycle, as those since the step before it (ct, then a fraction of a cycle too).
+export const VGA_CODE = (hs, vs, rgb, steps = false) => `{
   const hs = ${hs}, vs = ${vs};
   // (the first cycle: the levels, no edge)
   if (g_vp < 0) { g_vp = vs; g_hp = hs; }
@@ -34,8 +36,10 @@ export const VGA_CODE = (hs, vs, rgb) => `{
     g_hp = hs;
   }
   if (g_row >= 0 && g_row < ${VGA_H} && g_L > 0) {
-    const x = ((g_ct - g_lead) * g_kx | 0) - ${VGA_BEFORE_X};
+    const x = ((g_ct - g_lead) * g_kx${steps ? ' + 1e-6' : ''} | 0) - ${VGA_BEFORE_X};
     if (x >= 0 && x < ${VGA_W}) FB[g_row * ${VGA_W} + x] = ${rgb};
   }
-  g_ct++;
+  ${steps ? 'g_ct = Math.floor(g_ct) + 1;' : 'g_ct++;'}
 }`;
+/** Before a step at the fraction `at` of the cycle (steps): the same, up to it. */
+export const VGA_STEP_CODE = (code, at) => `{ const ct = Math.floor(g_ct) + ${at}; if (ct > g_ct) { ${code} g_ct = ct; } }`;

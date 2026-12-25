@@ -156,6 +156,10 @@ export const PROJECT_PT_PATTERNS = [
   [/^WARNING: (\S+): (\w+) was (\w+)(?:, not the (.+)'s (\w+))?: it is now the (.+)'s, (\w+)\.$/, (m, f, n, v, was, w, now, x) =>
     `WARNING: ${f}: ${n} era ${v}${was ? `, não o da ${was}, ${w}` : ''}: é agora o da ${now}, ${x}.`],
   [/^WARNING: (\S+): (\w+) is (\S+), kept as written: the (.+)'s is (\w+)\.$/, 'WARNING: $1: $2 é $3, mantido como está escrito: o da $4 é $5.'],
+  // (vga-fpga's pixels' clock: core/example-clock.js clockForBoardLine, #10609)
+  [/^(\S+): its pixels' clock, ([\d.]+) MHz, made from the (.+)'s, slower than a pixel's 25 MHz, by (\S+)\.$/, '$1: o relógio dos seus píxeis, $2 MHz, feito a partir do da $3, mais lento do que os 25 MHz de um píxel, por $4.'],
+  [/^(\S+): its pixels' clock from the (.+)'s own again; (\S+) taken away\.$/, '$1: o relógio dos seus píxeis é de novo o da $2; $3 retirado.'],
+  [/^(\S+): its pixels' clock from the (.+)'s own again\.$/, '$1: o relógio dos seus píxeis é de novo o da $2.'],
   // (gates-fpga on a board whose switches read '0' when on or whose LEDs light at '0', #9753: core/example-levels.js)
   [/^(\S+): an inverter, (\w+), after the switches, which read '0' when on on the (.+); its test bench and its stimuli inverted with it\.$/,
     "$1: um inversor, $2, a seguir aos interruptores, que na $3 dão '0' quando ligados; a sua bancada de teste e os seus estímulos invertidos com ele."],

@@ -111,7 +111,7 @@ export function yosysCell(name, ports) {
 }
 
 // the libraries whose primitives Yosys knows as cells (an instance of one stays an instance)
-const CELL_LIBS = new Set(['<silinx>/unisim.vhd', '<silinx>/gowin.vhd', '<silinx>/ice40.vhd', '<silinx>/ecp5.vhd', '<silinx>/nexus.vhd', '<silinx>/machxo.vhd', '<silinx>/intel.vhd']);
+const CELL_LIBS = new Set(['<silinx>/unisim.vhd', '<silinx>/gowin.vhd', '<silinx>/ice40.vhd', '<silinx>/ecp5.vhd', '<silinx>/nexus.vhd', '<silinx>/machxo.vhd', '<silinx>/intel.vhd', '<silinx>/gatemate.vhd']);
 
 export function toVerilog(design, { name, tables = true, simprim = null, formal = false } = {}) {
   let shiftMems = Object.assign(new Set(), { srcs: new Set() });   // the arrays that are shift chains (findShiftMems), their tap wires

@@ -134,6 +134,15 @@ test('ISE builds example clock-fpga for the elbert-v2, with the expected warning
   for (const [net, loc] of [['seg<0>', 'P117'], ['seg<6>', 'P110'], ['dp', 'P114'], ['an<0>', 'P124'], ['an<2>', 'P120']]) assert.match(ucf, new RegExp(`^NET "${net}"\\s+LOC = "${loc}"`, 'm'), net);
 });
 
+// (#10609) the vga example on the Elbert V2: its pixels' clock, 25.2 MHz, by the Spartan-3A's DCM_SP from the board's 12 MHz
+test('ISE builds example vga-fpga for the elbert-v2, its pixels\' clock from a DCM_SP, with no warning and its timing met', { skip, timeout: 30 * 60000 }, async () => {
+  const job = await iseBuild('vga-fpga', { board: 'elbert-v2' }, []);
+  assert.deepEqual(job.lines.filter(l => /^WARNING: /.test(l)), []);
+  const par = fs.readFileSync(path.join(job.result.buildDir, 'vga.par'), 'utf8');
+  assert.match(par, /Number of DCMs\s+1 out of/);
+  assert.match(par, /All constraints were met/);
+});
+
 // (#3869) the clock on the Spartan-3 Starter Board, an XC3S200 (a Spartan-3, ISE only): its bitgen takes the .ut's
 // options (its ConfigRate from 3 MHz; the Elbert V2's, a Spartan-3A, has no DCMShutdown: the test above), no warning
 test('ISE builds example clock-fpga for the s3-starter, with the expected warnings', { skip, timeout: 30 * 60000 }, async () => {

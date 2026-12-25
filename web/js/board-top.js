@@ -8,7 +8,7 @@ import { topForBoard, topForBoardText } from '/core/board-generics.js';
 /** pj: the project; board: its board (projectBoard(), with its resources); log: the console's. True when written. */
 export async function boardTop(pj, board, log) {
   if (!board || !pj.top) return false;
-  const gates = await boardGates(pj, board, log);
+  const gates = await boardClock(pj, board, log) || await boardGates(pj, board, log);
   const sources = [];
   for (const f of pj.files || []) {
     if (f.role === 'sim' || !/^(vhdl|verilog)$/.test(f.lang)) continue;
@@ -19,6 +19,15 @@ export async function boardTop(pj, board, log) {
   await api.writeFile(pj.name, top.path, top.text);
   log(topForBoardText(top, board.name), 'info');
   return true;
+}
+
+// (vga-fpga: its pixels' clock made by the board's PLL, or the board's own again, #10609) true when written
+async function boardClock(pj, board, log) {
+  if (!(pj.files || []).some((f) => /(^|\/)vga\.vhd$/i.test(f.path))) return false;
+  const [{ clockOfProject }, { pageStore }] = [await import('/core/example-clock.js'), await import('./page-store.js')];
+  const lines = await clockOfProject(pageStore(), pj.name, board);
+  for (const l of lines) log(l, 'info');
+  return lines.length > 0;
 }
 
 // (gates-fpga, a schematic with no generic: the inverters of its switches and its LEDs drawn or taken away, its test bench and its stimuli

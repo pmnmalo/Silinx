@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { EXAMPLES, GATEMATE_TARGETS, exampleBoard, targetName, exampleProject, exampleUcf, silinxFlow } from './examples-lib.mjs';
+import { designOf } from './compiled-diff.js';
+import { toVerilog } from '../core/synth-verilog.js';
 import { runGmunpack } from '@yowasp/nextpnr-himbaechel-gatemate';
 import { compareConfigs, gmunpackRead, GMUNPACK_SHIFTS } from '../scripts/gatemate-measure.mjs';
 
@@ -45,7 +47,8 @@ describe('the examples on the GateMate\'s board', { concurrency: 2 }, () => {
         // a clocked example: the board's 10 MHz met
         const clocked = /^# create_clock -period 100\.000 \[get_ports \{clk\}\]$/m.test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'));
         assert.equal(clocked, name !== 'gates-fpga');
-        if (clocked) assert.match(log, /Clock clk: [\d.]+ MHz \(met, 10 MHz asked\)/);
+        // (vga's pixels' clock, made by the PLL, by its name in vga_clock: judged against its own 25.2 MHz, #10609)
+        if (clocked) assert.match(log, name === 'vga-fpga' ? /Clock \S+: [\d.]+ MHz \(met, 25\.2 MHz asked\)/ : /Clock clk: [\d.]+ MHz \(met, 10 MHz asked\)/);
         assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), WARNINGS[name] || []);
         // the bitstream read back: nextpnr's configuration
         // (read where gmunpack does not trap, #8582)
@@ -54,6 +57,23 @@ describe('the examples on the GateMate\'s board', { concurrency: 2 }, () => {
         assert.deepEqual([back.lost.filter(s => !/FF_INIT/.test(s)), back.added], [[], []], name);
       });
     }
+  }
+});
+
+// (#10692) one of the family's primitives in a design, in VHDL and in Verilog: it stays an instance for Yosys, as the other families'
+test('#10692 a CC_PLL and a CC_BUFG instantiated in a design are synthesized, in VHDL and in Verilog', async () => {
+  const vhdl = `library IEEE; use IEEE.STD_LOGIC_1164.ALL; library cc_lib; use cc_lib.components.all;
+entity t is port (clk : in std_logic; q : out std_logic); end t;
+architecture a of t is signal c, g : std_logic; signal r : std_logic := '0'; begin
+  p: CC_PLL generic map (REF_CLK => "10.0", OUT_CLK => "25.2") port map (CLK_REF => clk, CLK_FEEDBACK => '0', USR_CLK_REF => '0', USR_LOCKED_STDY_RST => '0', CLK0 => c);
+  b: CC_BUFG port map (I => c, O => g);
+  process (g) begin if rising_edge(g) then r <= not r; end if; end process; q <= r; end a;`;
+  const verilog = `module t(input clk, output q); wire c, g; reg r = 0;
+  CC_PLL #(.REF_CLK("10.0"), .OUT_CLK("25.2")) p(.CLK_REF(clk), .CLK_FEEDBACK(1'b0), .USR_CLK_REF(1'b0), .USR_LOCKED_STDY_RST(1'b0), .CLK0(c));
+  CC_BUFG b(.I(c), .O(g)); always @(posedge g) r <= ~r; assign q = r; endmodule`;
+  for (const [lang, text] of [['vhdl', vhdl], ['verilog', verilog]]) {
+    const { text: v, warnings } = toVerilog(designOf([{ path: `t.${lang}`, lang, text }], 't'));
+    assert.deepEqual([warnings, /\bCC_PLL\b/.test(v), /\bCC_BUFG\b/.test(v)], [[], true, true], lang);
   }
 });
 

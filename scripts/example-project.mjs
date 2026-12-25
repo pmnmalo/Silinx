@@ -12,6 +12,7 @@ import { isCSource, viewHdl } from '../core/view-hdl.js';
 import { topGenerics } from '../core/board-constraints.js';
 import { topForBoard } from '../core/board-generics.js';
 import { gatesChange } from '../core/example-levels.js';
+import { clockForBoard } from '../core/example-clock.js';
 import { synthesisSources } from '../core/translate-off.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,9 +52,12 @@ const ucfPort = p => {
 };
 
 /** An example's design's HDL on a board: gates-fpga's with the inverters its drawing gets there (they say which LEDs are its,
- *  #9792), any other's as it is (its levels are generics). */
+ *  #9792), vga-fpga's with the PLL of its pixels' clock (#10609), any other's as it is (its levels are generics). */
 export function exampleDesign(name, { board, variant }) {
-  const ex = example(name), g = board === ex.project.board ? null : gatesChange(ex.project, gatesTexts(ex.dir, ex.project), resolveBoard(board, { variant }));
+  const ex = example(name), r = resolveBoard(board, { variant });
+  const c = clockForBoard(ex.project, Object.fromEntries(ex.design.map(f => [f.path, f.text])), r);
+  if (c) return c.list.filter(f => f.role !== 'sim').map(f => ({ ...f, text: c.files[f.path] ?? ex.design.find(x => x.path === f.path).text }));
+  const g = board === ex.project.board ? null : gatesChange(ex.project, gatesTexts(ex.dir, ex.project), r);
   return g ? ex.design.map(f => (g.files[f.path] ? { ...f, text: g.files[f.path] } : f)) : ex.design;
 }
 
@@ -78,7 +82,11 @@ export function exampleProject(name, target, into) {
   const project = { ...ex.project, device, board: target.board, boardVariant: target.variant };
   // (another board than the example's: its clock and its inputs' levels as the top's generics, as New Project does, #3710)
   if (target.board !== ex.project.board) {
-    const top = topForBoard(ex.design, ex.project.top, resolveBoard(target.board, { variant: target.variant }));
+    // (vga's pixels' clock by a PLL, #10609: a source more)
+    const c = clockForBoard(project, Object.fromEntries(ex.design.map(f => [f.path, f.text])), resolveBoard(target.board, { variant: target.variant }));
+    for (const [f, text] of Object.entries(c?.files ?? {})) fs.writeFileSync(path.join(dir, f), text);
+    if (c) project.files = c.list;
+    const top = topForBoard(exampleDesign(name, target), ex.project.top, resolveBoard(target.board, { variant: target.variant }));
     if (top) fs.writeFileSync(path.join(dir, top.path), top.text);
     // (gates, a schematic with no generic: an inverter after switches that read '0' when on, before LEDs that light at '0', #9753)
     const g = gatesChange(project, gatesTexts(dir, project), resolveBoard(target.board, { variant: target.variant }));
