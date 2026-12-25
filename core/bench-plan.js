@@ -364,6 +364,18 @@ export function planLine(e) {
 /** The plan's lines, the console's (Build Plan's, Build All's first, check_drawing's last): none when it has no node. */
 export const planLines = plan => (plan.nodes.length ? ['Build plan (the FPGA nodes first, then the microcontrollers):', ...plan.nodes.map(e => `  ${planLine(e)}`)] : []);
 
+/** Why a plan's entry is not programmed, or null (Program Node's, the Implement tree's tip of a node Silinx does not program). */
+export function programRefusal(e) {
+  if (['circuitpy', 'repl'].includes(e.programmer) && !e.image) return 'it has no program (a .py of its folder, its Program)';
+  // (a firmware for a board Silinx does not program yet: an Arduino Uno R4's, #10124, an ESP32-C3's C, #9232)
+  if (!e.programmer && e.image) return `Silinx does not program its board yet (its firmware is ${e.image})`;
+  if (!e.programmer) return `it has nothing to program (${e.reason || e.state})`;
+  if (e.state === 'not built') return `not built yet (${e.reason}): Build All first`;
+  if (e.state === 'not buildable') return `it cannot be programmed: ${e.reason}`;
+  if (e.programmer === 'ipe') return `Silinx does not program its board: load ${e.image} with MPLAB IPE, a PICkit on the board's ICD connector`;   // (#5506)
+  return null;
+}
+
 /** Which lines of a Build All's (or a device's Build's) are Silinx's own, said in the interface's language (#9265), the
  *  others a tool's output, as it wrote them: a function of each line in turn. The plan's, each device's (`devices`: their
  *  ids, a device's own Build's, #9463; the plan names its own), a drawing's unit its program does not call, a memory
