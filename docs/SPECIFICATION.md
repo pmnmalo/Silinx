@@ -4574,7 +4574,8 @@ and ROT_B in quadrature, a detent's four states 1000 of its clock's cycles each)
 it sends not shown; on: its design started again from now, its registers as after configuration, its LCD blank; the
 event-driven engine's goes on as it was, the console saying so) are the worker's (`core/bench-emu-fpga-io.js`;
 `core/bench-host.js`' `sequence`, each board's sequences queued in the run's time, and `power`); the modules on its
-headers (#5641) drawn and driven as the board's own parts. The MCP's `try_it` (and a stimulus file's) `controls` take an
+headers (#5641) drawn and driven as the board's own parts, its buttons, switches, LEDs and digit enables at the level the
+design's top is given (its generics `BTN_LOW`, `SW_LOW`, `LED_LOW` and `AN_LOW`), as the bench's parts are (#10608). The MCP's `try_it` (and a stimulus file's) `controls` take an
 FPGA board's `rot` (`value`: detents, clockwise above 0), `rx` (`value`: a line sent with a CR, `baud`, 9600 by default)
 and `power` (`on`); a board switched off said "power off". Decided (#8051, for the maintainer to revisit): phase 3c in
 two parts, 3c the inputs above, 3d the XADC, Watch and the oscilloscope (the worker reading a design's own signals).

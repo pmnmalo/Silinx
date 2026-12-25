@@ -15,6 +15,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { boardWiring, lcdState, lcdText } from './emulate.js';
+import { designLevels } from './emulate-headers.js';
 import { eventDesign } from './bench-engines.js';
 import { resolveBoard } from './devices.js';
 import { mcuBoard } from './bench-doc.js';
@@ -115,7 +116,8 @@ const EMU_BOARDS = {
     const r = resolveBoard(n.board, { variant: n.variant });
     if (!r) return null;
     const assignments = Object.fromEntries(Object.entries(n.pins || {}).map(([k, loc]) => [k, { loc }]));
-    const wiring = boardWiring({ ports, assignments, board: r });
+    const levels = inputs.netlists[n.id] ? inputs.netlists[n.id].levels : inputs.designs?.[n.id] ? designLevels(eventDesign(inputs.designs[n.id]).top.params) : {};
+    const wiring = boardWiring({ ports, assignments, board: r, levels });
     // (its rotary encoder's ROT_A and ROT_B, at rest at 1, and its serial port's RX, idle at 1, too: driven by the host's
     // `sequence`, #8051 phase 3c)
     const rx = uartPins(wiring)?.rx ?? null;

@@ -10,7 +10,9 @@ import { example, exampleUcf, exampleBoard } from './examples-lib.mjs';
 import { designOf } from './compiled-diff.js';
 import { engines, boardOf, shown } from './emulate-lib.js';
 import { boardWiring } from '../core/emulate.js';
-import { withHeaderModules } from '../core/emulate-headers.js';
+import { withHeaderModules, designLevels } from '../core/emulate-headers.js';
+import { netlistOf } from '../core/compiled-sim.js';
+import { yosysNode } from '../packages/silinx-fpga/src/node.js';
 
 const { readPins } = await import('../web/js/constraints-format.js');
 
@@ -57,6 +59,36 @@ test('#5641 boardWiring: a module\'s switches and buttons wired as switches and 
   assert.deepEqual(w.board.resources.map((r) => r.name), ['clk', 'led', 'ja', 'ck_io', 'pmod_led', 'pmod_sw', 'pmod_btn']);
   // (a board with no header: itself)
   assert.equal(boardWiring({ ports, assignments: {}, board: boardOf('basys3') }).board.resources.length, boardOf('basys3').resources.length);
+});
+
+test('#10608 withHeaderModules: a module at the level the design is given, low or high; a kind it does not say at its default', () => {
+  const ports = [port('led', 'out', 1), port('sw', 'in', 1), port('btn', 'in', 1), port('an', 'out', 1), port('seg', 'out', 1)];
+  const pins = asg({ led: 'A1', sw: 'A2', btn: 'A3', an: 'A4', seg: 'S0' });
+  const at = (levels) => Object.fromEntries(withHeaderModules(BOARD, ports, pins, levels).resources.filter((r) => r.extra?.module)
+    .map((r) => [r.name, [!!r.extra.activeLow, !!r.extra.activeHigh]]));
+  const LOW = [true, false], HIGH = [false, true], none = { pmod_led: HIGH, pmod_sw: [false, false], pmod_btn: HIGH, an: LOW, seg: LOW };
+  assert.deepEqual(at({}), none);
+  assert.deepEqual(at(undefined), none);
+  assert.deepEqual(at({ btn: true, sw: true, led: true, an: false }), { pmod_led: LOW, pmod_sw: LOW, pmod_btn: LOW, an: HIGH, seg: LOW });
+  assert.deepEqual(at({ btn: false, sw: false }), { ...none, pmod_sw: HIGH });
+  // (boardWiring passes them on; the board's own LED keeps its own level)
+  const w = boardWiring({ ports: [port('led', 'out', 2)], assignments: asg({ 'led<0>': 'L0', 'led<1>': 'A1' }), board: BOARD, levels: { led: true } });
+  assert.deepEqual(w.bits.map((b) => [b.bit, !!b.res.extra.activeLow]), [['led<1>', true], ['led<0>', false]]);
+});
+
+test('#10608 designLevels: a top\'s levels by its generics, in VHDL and in Verilog; its netlist carries them; none with no such generic', async () => {
+  assert.deepEqual(designLevels(null), {});
+  assert.deepEqual(designLevels([{ name: 'CLK_HZ', value: 5 }, { name: 'btn_low', value: true }, { name: 'AN_LOW', value: { v: 0n } }, { name: 'MY_SW_LOW', value: 1 }]), { btn: true, an: false });
+  const VHDL = `library ieee; use ieee.std_logic_1164.all;
+entity t is generic (BTN_LOW : boolean := true; SW_LOW : boolean := false); port (btn : in std_logic; led : out std_logic); end t;
+architecture a of t is begin led <= not btn when BTN_LOW else btn; end a;`;
+  const VERILOG = 'module t #(parameter BTN_LOW = 1, parameter SW_LOW = 0) (input btn, output led); assign led = BTN_LOW ? ~btn : btn; endmodule';
+  for (const [lang, text] of [['vhdl', VHDL], ['verilog', VERILOG]]) {
+    const d = designOf([{ path: `t.${lang === 'vhdl' ? 'vhd' : 'v'}`, lang, text }], 't');
+    assert.deepEqual(designLevels(d.top.params), { btn: true, sw: false }, lang);
+    const n = await netlistOf(d, { run: yosysNode });
+    assert.deepEqual([n.levels, n.warnings], [{ btn: true, sw: false }, []], lang);
+  }
 });
 
 // each port's bits' pins in the constraints' text, read by a regular expression: { port: [pin of bit 0, bit 1, …] }

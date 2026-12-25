@@ -63,6 +63,7 @@ const periodPs = (p) => {
  * @param ports        design.top.ports ({ name, dir, sig })
  * @param assignments  parseUcf(...).assignments: { 'opcode<3>': { loc: 'B4' }, ... }
  * @param board        board definition with `resources` ({ name, group, pins, dir, extra })
+ * @param levels       the design's levels (core/emulate-headers.js designLevels), those of its modules on headers
  * @returns {{ bits: Array, clocks: Array, unmapped: Array, board }}
  *   bits: every port bit on a board resource { port, sig, pos, bit, res, kind, idx, loc } (an LED's: its number, led);
  *   board: the board with the modules on its headers (core/emulate-headers.js withHeaderModules), the one to draw. A board's
@@ -71,9 +72,9 @@ const periodPs = (p) => {
  *   is named after, else on both (onDisplay); on a pin of the board's own LED and a display's line (#10299: the Tang Nano 4K's DP,
  *   the 1K's AN0..AN2) on both, the LED lit by the pin whatever the port
  */
-export function boardWiring({ ports, assignments = {}, board: given }) {
+export function boardWiring({ ports, assignments = {}, board: given, levels = {} }) {
   // (the modules the design's ports make on the board's headers, #5641: the board the emulator draws, wiring.board)
-  const board = withHeaderModules(given, ports, assignments);
+  const board = withHeaderModules(given, ports, assignments, levels);
   const byPin = new Map();
   for (const r of board?.resources || []) r.pins.forEach((pin, idx) => {
     // (on two only when one `shares` the other's; else the last, a module on a header over the header's own pins)

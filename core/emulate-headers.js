@@ -25,6 +25,21 @@ const KINDS = {
   vga_hsync: { name: 'vga_hsync', label: 'VGA HSYNC', group: 'VGA', dir: 'out', extra: {} },
   vga_vsync: { name: 'vga_vsync', label: 'VGA VSYNC', group: 'VGA', dir: 'out', extra: {} },
 };
+// a header has no level of its own: its module is at the one the design is given for the port, where it takes it as a
+// generic (#10608: BTN_LOW on the DE10-Lite, whose own buttons, active low, are on the same bus), else at KINDS'
+const LEVELS = ['btn', 'sw', 'led', 'an'];
+const atLevel = (extra, low) => (low === undefined ? extra : low ? { activeLow: true } : { activeHigh: true });
+
+/** The levels a top is given as generics (`params`: its elaborated ones, or their values by name): { btn, sw, led, an },
+ *  true: active low; only those it declares (BTN_LOW, SW_LOW, LED_LOW, AN_LOW; core/board-generics.js). */
+export function designLevels(params) {
+  const out = {};
+  for (const p of params || []) {
+    const port = /^(btn|sw|led|an)_low$/i.exec(p.name)?.[1].toLowerCase();
+    if (port) out[port] = Number(p.value?.v ?? p.value) !== 0;
+  }
+  return out;
+}
 const ALIASES = { leds: 'led', ld: 'led', switches: 'sw', switch: 'sw', sws: 'sw', buttons: 'btn', btns: 'btn', button: 'btn',
   segments: 'seg', sseg: 'seg', anodes: 'an', anode: 'an' };
 const kindOfPort = (name) => { const k = String(name).toLowerCase(); return KINDS[k] ? k : ALIASES[k] || null; };
@@ -40,8 +55,9 @@ const headerName = (r) => /^Pmod (\w+)/.exec(r.label || '')?.[1] || (/^Shield/i.
  * VGA's the boards' own names (seg, dp, an, vga_red…).
  * @param ports        design.top.ports ({ name, dir, sig })
  * @param assignments  the constraints' assignments ({ 'led<4>': { loc: 'N15' }, … })
+ * @param levels       the design's levels (designLevels): its buttons', switches', LEDs' and digit enables' modules at them
  */
-export function withHeaderModules(board, ports, assignments = {}) {
+export function withHeaderModules(board, ports, assignments = {}, levels = {}) {
   const res = board?.resources || [];
   // (made once: a board given with its modules is kept as it is)
   if (res.some((r) => r.extra?.module)) return board;
@@ -65,7 +81,7 @@ export function withHeaderModules(board, ports, assignments = {}) {
   const modules = [...found].map(([kind, bits]) => {
     const k = KINDS[kind], sorted = bits.sort((x, y) => x.index - y.index), on = [...new Set(sorted.map((b) => b.on))];
     return { name: k.name, label: `${k.label} on ${on.join(', ')}`, pins: sorted.map((b) => b.pin),
-      dir: k.dir, iostandard: 'LVCMOS33', group: k.group, extra: { ...k.extra, module: true, on, first: sorted[0].index } };
+      dir: k.dir, iostandard: 'LVCMOS33', group: k.group, extra: { ...(LEVELS.includes(kind) ? atLevel(k.extra, levels?.[kind]) : k.extra), module: true, on, first: sorted[0].index } };
   });
   return { ...board, resources: [...res, ...modules] };
 }

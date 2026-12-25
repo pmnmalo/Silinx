@@ -13,6 +13,7 @@ import * as V from './values.js';
 import { parsePin } from './bench-sim.js';
 import { ContractNode } from './bench-contract.js';
 import { boardWiring, boardOutputs, lcdFeed } from './emulate.js';
+import { designLevels } from './emulate-headers.js';
 import { analogPin, isAnalogPin, pinOfAnalog } from './bench-analog.js';
 import { XadcHeader, xadcInputs, setXadcInput } from './emulate-xadc.js';
 
@@ -162,7 +163,7 @@ export class EventNode {
 class EventBoard {
   constructor(node, { assignments, res }) {
     this.node = node;
-    this.wiring = boardWiring({ ports: node.design.top.ports, assignments, board: res });
+    this.wiring = boardWiring({ ports: node.design.top.ports, assignments, board: res, levels: designLevels(node.design.top.params) });
     const keep = new Set([...this.wiring.bits.filter((b) => b.dir !== 'in').map((b) => b.sig), ...node.out.map((o) => o.sig)]);
     for (const s of node.design.signals) if (!keep.has(s) && s.wave) s.wave = null;
     this.sigs = [...keep].filter((s) => s.wave && !node.out.some((o) => o.sig === s));
