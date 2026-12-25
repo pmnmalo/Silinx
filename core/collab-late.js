@@ -10,7 +10,7 @@
 //   lateEdits(doc, { bases, write, say, warn, kept }) -> { take, written, synced, snapshot, off }
 import * as Y from 'yjs';
 import { docFile, putFile, editFile, editablePath, watchDoc, textBefore } from './collab-doc.js';
-import { liveDrawing, drawingKind } from './collab-kinds.js';
+import { liveDrawing, drawingKind, VIEW_KINDS } from './drawing-kinds.js';
 import { drawingModel, drawingText, drawingClashes, drawingPathsOf, putDrawing, pruneDrawing } from './collab-model.js';
 import { generatedFiles } from './collab-files.js';
 import { keepBoth } from './collab-both.js';
@@ -44,9 +44,10 @@ export function apartText(path, text) {
   return drawingText(path, m);
 }
 
+const NAMED = new RegExp(`^(.*?)((?:\\.(?:${VIEW_KINDS}))?\\.[^./]+)?$`, 'is');   // (a file's stem and extension, a drawing's two)
 /** The path of a late change kept apart: src/top.late.vhd, src/m.late.fsm.json, then .late-2 … (`has(path)`: taken). */
 export function latePath(path, has) {
-  const [, stem, ext] = /^(.*?)((?:\.(?:sch|asm|tt|bool|fsm|pn|circ|regs))?\.[^./]+)?$/is.exec(path);
+  const [, stem, ext] = NAMED.exec(path);
   for (let n = 1; ; n++) { const p = `${stem}.late${n > 1 ? `-${n}` : ''}${ext ?? ''}`; if (!has(p)) return p; }
 }
 

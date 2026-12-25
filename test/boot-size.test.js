@@ -26,7 +26,7 @@ import { bootSize, eagerSize, pageScripts, why } from '../scripts/boot-size.mjs'
 // static closure in one bundle, its dynamic imports out, not tree-shaken, rather than the split bundle's eager chunks,
 // whose names esbuild renamed in a race, 3,650 or 3,651 KiB on one commit): 3,736 KiB, the budget its 6 KiB above as before;
 // on 2026-12-17 Yjs off the start-up (#8442: a drawing's editor and its view settings read without the live binding,
-// collab-editor.js and core/collab-kinds.js): 682 → 645 modules, 3,736 → 3,623 KiB, the budget lowered with the same
+// collab-editor.js and core/drawing-kinds.js): 682 → 645 modules, 3,736 → 3,623 KiB, the budget lowered with the same
 // headroom; then main at 3,626 KiB, the diagnostics' help (core/hints.js) loaded after start-up (#8785): 643 modules,
 // 3,570 KiB, the budget kept as it was, for the HDL front end's SystemVerilog test benches (#8664) and PSL (#8774);
 // then main at 646 modules and 3,627 KiB, the About dialog and the components' list (web/js/about-dialog.js,
@@ -193,7 +193,7 @@ test('#8442 Yjs loads with a shared or followed project, not at start-up: the li
   for (const late of ['node_modules/yjs/dist/yjs.mjs', 'web/js/collab-drawing.js', 'core/collab-model.js']) assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
   assert.ok(why(r.graph, 'web/js/collab-editor.js'), 'collab-editor.js: project-watch.js\'s, at start-up');
   // (the modules they moved out of still export them, the same functions)
-  const [model, kinds] = await Promise.all([import('../core/collab-model.js'), import('../core/collab-kinds.js')]);
+  const [model, kinds] = await Promise.all([import('../core/collab-model.js'), import('../core/drawing-kinds.js')]);
   for (const k of ['viewFields', 'withoutView', 'withView']) assert.equal(model[k], kinds[k], k);
   assert.deepEqual([kinds.viewFields('a.sch.json'), kinds.viewFields('b.circ.json'), kinds.viewFields('c.fsm.json'), kinds.viewFields('d.vhd')], [['wireStyle'], ['wireStyle'], [], []]);
   assert.deepEqual(kinds.withView('a.sch.json', { wires: [], wireStyle: 'curved' }, '{"wireStyle":"direct"}'), { wires: [], wireStyle: 'direct' });

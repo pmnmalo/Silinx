@@ -7,9 +7,9 @@ import * as P from './projects.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, projectText, noGatesRefusal } from './mcp-util.js';
 import { notationSetting } from './mcp-notation.js';
 import { withProjectStandard } from '../core/preferred-language.js';
+import { VIEW_RE } from '../core/drawing-kinds.js';
 
 // (a drawing: every kind, a circuit's and a register map's too, core/view-hdl.js's, #6159)
-const VIEW_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
 const dirOf = p => (p.includes('/') ? p.replace(/\/[^/]*$/, '') : 'src');
 
 // the project's HDL sources with their roles, the drawn ones (no HDL file of their own) among them

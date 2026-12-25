@@ -14,9 +14,10 @@ import { DRAWING_RE } from '../core/drawing-merge.js';
 import { drawingConflicts, resolveConflict } from '../core/git-resolve.js';
 import { mergeText, resolveText, checkTextChoice } from '../core/text-merge.js';
 import { syncDrawing } from './drawing-sync.js';
+import { DRAWING_KINDS } from '../core/drawing-kinds.js';
 
 const MARK = '# Silinx (#3197): the drawings are merged by their objects, never as text';
-const DRAWING_ATTRIBUTES = `${MARK}\n${['sch', 'asm', 'fsm', 'tt', 'bool', 'pn', 'circ', 'regs'].map(k => `*.${k}.json merge=binary`).join('\n')}\n`;
+const DRAWING_ATTRIBUTES = `${MARK}\n${Object.keys(DRAWING_KINDS).map(k => `*.${k}.json merge=binary`).join('\n')}\n`;
 // Silinx's lines as an older Silinx wrote them (the circuit's missing, #4203, or the register map's, #10555): replaced
 const OLD_LINES = new RegExp(`${MARK.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\n(?:\\*\\.\\w+\\.json merge=binary\n)*`);
 

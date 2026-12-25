@@ -7,6 +7,7 @@
 import { instancesOf, instanceOrder, naturalCompare, placeOf } from './hier-order.js';
 import { findModule, usedArchitectures } from './elaborate.js';
 import { deviceKind } from './source-types.js';
+import { VIEW_RE } from './drawing-kinds.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
 const CHIP = /^module:(.+)$/;
@@ -107,7 +108,7 @@ export function usedModules(lib, tops = []) {
 }
 
 // a drawing's own module: its file's name (traffic.fsm.json: traffic)
-const drawnModule = (path) => lc(String(path).split('/').pop().replace(/\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i, ''));
+const drawnModule = (path) => lc(String(path).split('/').pop().replace(VIEW_RE, ''));
 
 /** Whether the module `m` ({ name, file }) is the project's own (#7397): its source one of `files` (the project's paths),
  *  and, in a drawing's generated HDL (`drawingOf(file)`: its drawing, or null), the drawing's own module: one more there, an

@@ -21,6 +21,7 @@ import { hiddenName, nativeRealOf, realOf } from './paths.js';
 import { configDir } from './toolchain.js';
 import { deviceDir } from '../core/import-source.js';
 import { benchTexts } from './bench-texts.js';
+import { VIEW_RE } from '../core/drawing-kinds.js';
 
 const KINDS = { xilinx: 'a Xilinx ISE project', silinx: 'a Silinx project' };
 const MAX_FILES = 5000;
@@ -259,7 +260,7 @@ export const TRANSFER_TOOLS = [
       // (the project's modules: a copy declaring a name its place or the Library has refused, #7732, #9242, as the interface's)
       const { libraryModules } = await import('../core/import-source.js');
       const drawn = new Map();   // (a drawing's HDL file: its drawing)
-      for (const f of tree.filter((x) => /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(x))) { try { const g = JSON.parse(await P.readFile(name, f)).generatedFile; if (g) drawn.set(g, f); } catch { /* not a drawing */ } }
+      for (const f of tree.filter((x) => VIEW_RE.test(x))) { try { const g = JSON.parse(await P.readFile(name, f)).generatedFile; if (g) drawn.set(g, f); } catch { /* not a drawing */ } }
       const { mods: named, devices } = await (await import('../core/module-names.js')).projectNames(P, name);
       const library = [...named.filter((m) => m.kind !== 'package').map((m) => ({ ...m, drawing: drawn.get(m.file) })), ...libraryModules(tree.filter((f) => /\.json$/i.test(f)).map((path) => ({ path })))];
       for (const full of srcs) {
@@ -284,7 +285,7 @@ export const TRANSFER_TOOLS = [
       await P.updateProject(name, p => assignImported(p, written, role, tree, at, { ps }));
       // a drawing: its HDL file made (#3184), as the interface does when it reads the project again
       const { adoptDrawing, syncDrawing } = await import('./drawing-sync.js');
-      for (const f of written.filter(f => /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(f))) {
+      for (const f of written.filter(f => VIEW_RE.test(f))) {
         const sync = await syncDrawing(P, name, f) || await adoptDrawing(P, name, f);
         lines.push(...(sync?.messages || []));
       }

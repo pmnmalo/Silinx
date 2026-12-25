@@ -13,6 +13,7 @@ import { prepareAsmSim, asmSimReset, asmSimEval, asmSimStep, asmResetActive } fr
 import { normalizeTable, validateTable, madeColumns } from './logic.js';
 import { normalizePetri, petriErrors, initialMarking, clockStep, outputsOf } from './petri.js';
 import { schChipModel, schContext } from './sch-chip.js';
+import { TABLE_RE } from './drawing-kinds.js';
 
 /** A step of a module's simulation after its inputs change (ps): long enough for its own `after` delays to mature. */
 const MODEL_STEP_PS = 50_000;
@@ -393,7 +394,7 @@ export function instanceDefs(lib, files = {}) {
   };
 }
 const CHIP_MODELS = { fsm: { re: /\.fsm\.json$/i, make: (m) => fsmChipModel(m) }, asm: { re: /\.asm\.json$/i, make: (m) => asmChipModel(m) },
-  table: { re: /\.(tt|bool)\.json$/i, make: (m) => tableChipModel(m) }, petri: { re: /\.pn\.json$/i, make: (m) => petriChipModel(m) },
+  table: { re: TABLE_RE, make: (m) => tableChipModel(m) }, petri: { re: /\.pn\.json$/i, make: (m) => petriChipModel(m) },
   circuit: { re: /\.circ\.json$/i, nested: true }, sch: { re: /\.sch\.json$/i } };
 // (a circuit's chip's model, #7195: core/circuit-chip.js circuitChipModel, set when it loads, with the circuit simulation
 // that runs it, core/circuit-sim.js: not at the page's start-up)

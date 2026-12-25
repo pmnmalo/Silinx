@@ -29,7 +29,7 @@ import { normalizeModel as normalizeAsm } from './asm.js';
 import { normalizePetri } from './petri.js';
 import { normalizeDoc } from './schdoc.js';
 import { normalizeCircuit } from './circuit.js';
-import { drawingKind, liveDrawing, VIEW_FIELDS, viewFields, withoutView, withView } from './collab-kinds.js';
+import { drawingKind, liveDrawing, VIEW_FIELDS, viewFields, withoutView, withView } from './drawing-kinds.js';
 export { drawingKind, liveDrawing };
 
 // the truth table's shape (#3183): its outputs a collection keyed by their names (two participants adding one output
@@ -71,14 +71,14 @@ const SCH_KEYS = ['version', 'name', 'lang', 'sheet', ...SCH_COLLS, 'description
 const schShape = m => { const d = normalizeDoc(m); return { ...d, graphics: arr(d.graphics) }; };
 const schModel = sh => normalizeDoc(ordered(sh, SCH_KEYS));
 
-/** The structure of the drawings edited live (core/collab-kinds.js), by kind: their collections, the fields of an
+/** The structure of the drawings edited live (core/drawing-kinds.js), by kind: their collections, the fields of an
  *  object that name another (refs, in a collection or one of several: a connection goes with what it connects, #3183), the settings that do (setRefs),
  *  shape (a model as its settings and collections, normalized) and model (back, as its editor has it); ownIds: a
  *  participant's new objects' ids made its own (ids that are names, a truth table's outputs, are not); seqIds: a new
  *  object's id another one has in the structure already made the next free one of its sequence (a circuit's); lists: its
  *  settings that are lists, not written when empty; view:
  *  its settings that are how a participant sees it, not the drawing (#4239: the wires' style), never in the structure. */
-// (the view settings moved to the light collab-kinds.js, which the start-up reads without Yjs, #8442)
+// (the view settings moved to the light drawing-kinds.js, which the start-up reads without Yjs, #8442)
 export { viewFields, withoutView, withView };
 const DRAWING_KINDS = Object.freeze({
   fsm: { collections: ['states', 'transitions'], refs: { transitions: { from: 'states', to: 'states' } }, setRefs: { initial: 'states' }, shape: normalizeFsm, model: normalizeFsm, ownIds: true },

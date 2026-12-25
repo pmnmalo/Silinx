@@ -25,6 +25,7 @@ import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, hdlOf, languageName
 import { folderForTarget, folderMovedLine, renamedBenchDevice, renamedBenchPaths } from '../core/device-folder.js';
 import { followLinks } from './bench-folders.js';
 import { wholeCommand } from './command-store.js';
+import { VIEW_RE } from '../core/drawing-kinds.js';
 
 // a project with its Preferred Language, if one is given (#6147)
 const withLanguageIf = (pj, language) => (language ? withLanguage(pj, language) : pj);
@@ -440,7 +441,7 @@ export const SETTINGS_TOOLS = [
       const tree = await P.fileTree(name);
       let drawing = null;
       if (tree.includes(rel) && await S.drawingLanguage(P, name, rel)) drawing = rel;
-      else for (const f of tree.filter(f => /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(f))) {
+      else for (const f of tree.filter(f => VIEW_RE.test(f))) {
         try { if (JSON.parse(await P.readFile(name, f)).generatedFile === rel && await S.drawingLanguage(P, name, f)) { drawing = f; break; } } catch { /* not a drawing */ }
       }
       const said = (path, id) => `${path}: ${languageName(id)}${choice ? '' : ' (the project\'s Preferred Language)'}`;

@@ -9,6 +9,7 @@
 
 import { isName } from './ident.js';
 import { DEVICE_CLASSES } from './device-classes.js';
+import { VIEW_RE } from './drawing-kinds.js';
 
 /** The base languages of each node kind (a device's its class's, core/device-classes.js), its default first (a kind with none has no sources of its own: a terminal, a
  *  circuit, whose drawing is its own). */
@@ -189,7 +190,7 @@ export const LIB_SIM = 'lib/sim';
 export const inLibrary = (path) => /^lib\//i.test(String(path ?? ''));
 
 /** A drawing's file. */
-export const VIEW_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
+export { VIEW_RE };
 // a drawing's module by its file's name (traffic.fsm.json: traffic), as a module's drawing is named
 const moduleOf = (path) => String(path).split('/').pop().replace(VIEW_RE, '');
 

@@ -8,6 +8,7 @@
 import * as projects from './projects.js';
 import { nodeDir } from '../core/bench-layout.js';
 import { VIEW_RE } from '../core/view-hdl.js';
+import { drawingIndent } from '../core/drawing-kinds.js';
 
 /** The drawings linked to an HDL file of the renamed folder `a` (now `b`) follow it (as rename_file's, server/mcp-sources.js;
  *  a device's folder renamed with its board's, #7410). */
@@ -17,7 +18,7 @@ export async function followLinks(name, a, b, P = projects) {
     try { d = JSON.parse(await P.readFile(name, f)); } catch { continue; }
     if (!d?.generatedFile?.startsWith(`${a}/`)) continue;
     d.generatedFile = b + d.generatedFile.slice(a.length);
-    await P.writeFile(name, f, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(f) ? 2 : 1));
+    await P.writeFile(name, f, JSON.stringify(d, null, drawingIndent(f)));
   }
 }
 

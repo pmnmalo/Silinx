@@ -18,6 +18,7 @@ import { pageStore, serialDrawings } from './page-store.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
+import { VIEW_RE, drawingIndent } from '/core/drawing-kinds.js';
 
 // (whether a file as it was read declares the module `name`)
 const declares = (p, name) => p.units.some(u => u.kind === 'module' && u.name.toLowerCase() === String(name).toLowerCase());
@@ -55,7 +56,7 @@ export function renameSymbolIn(d, lang, path) {
 }
 
 // ---- rename a source (file and/or the module it defines), updating everything that refers to it
-const extOf = p => (/\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.exec(p) || /\.[^./]+$/.exec(p) || [''])[0];
+const extOf = p => (VIEW_RE.exec(p) || /\.[^./]+$/.exec(p) || [''])[0];
 const dirOf = p => (p.includes('/') ? p.replace(/\/[^/]*$/, '/') : '');
 
 export async function renameDialog(file, mod = null) {
@@ -184,10 +185,10 @@ async function renameSource(from, to, oldMod, newMod) {
   try {
     if (to && to !== from) {
       moved.set(from, to);
-      for (const f of filesState.fileTree.filter(f => /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(f))) {
+      for (const f of filesState.fileTree.filter(f => VIEW_RE.test(f))) {
         let d;
         try { d = JSON.parse(await api.readFile(pj.name, f)); } catch { continue; }
-        if (d.generatedFile === from && !api.following) { d.generatedFile = to; changed.set(f, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(f) ? 2 : 1)); }
+        if (d.generatedFile === from && !api.following) { d.generatedFile = to; changed.set(f, JSON.stringify(d, null, drawingIndent(f))); }
       }
     }
     reopen = await closeTouched(new Set(changed.keys()), moved);

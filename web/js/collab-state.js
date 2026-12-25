@@ -3,7 +3,7 @@
 // #3182, its drawings edited live too, #3183), and the follower's notice.
 import { h } from './dom.js';
 import { editablePath } from '/core/collab-shared-paths.js';
-import { liveDrawing } from '/core/collab-kinds.js';
+import { liveDrawing } from '/core/drawing-kinds.js';
 
 export const collab = {
   role: null,      // 'owner' | 'follower' | null

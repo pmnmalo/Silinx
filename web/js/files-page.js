@@ -13,6 +13,7 @@ import { allOrNothing } from '/core/take-back.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { S, openFile, flushDoc, closeDoc } from './app.js';   // (read inside the functions only: no cycle at load time)
+import { VIEW_RE, drawingIndent } from '/core/drawing-kinds.js';
 
 const $ = id => document.getElementById(id);
 
@@ -76,7 +77,7 @@ async function renameFolder(dir) {
 export async function moveFolder(dir, to, { whole = false } = {}) {
   const name = S.project.name, left = () => S.project?.name !== name;   // (another project opened meanwhile: nothing of it touched, #9391)
   const remap = p => (p && p.startsWith(`${dir}/`) ? to + p.slice(dir.length) : p);
-  const views = filesState.fileTree.filter(f => /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(f));
+  const views = filesState.fileTree.filter(f => VIEW_RE.test(f));
   const refused = why => { if (whole) throw new Error(`cannot rename folder ${dir}: ${why}`); return false; };
   // the editors of moved files are closed and reopened at their new paths
   const reopen = [];
@@ -96,7 +97,7 @@ export async function moveFolder(dir, to, { whole = false } = {}) {
         try { d = JSON.parse(await P.readFile(name, at)); } catch { continue; }
         if (d.generatedFile && d.generatedFile.startsWith(`${dir}/`)) {
           d.generatedFile = remap(d.generatedFile);
-          await P.writeFile(name, at, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(at) ? 2 : 1));
+          await P.writeFile(name, at, JSON.stringify(d, null, drawingIndent(at)));
         }
       }
     });

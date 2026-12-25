@@ -18,12 +18,12 @@ import { normalizeTable, validateTable, outputForm } from './logic.js';
 import { lowerCond } from './reactive-expr.js';
 import { asmToReactive } from './reactive-asm.js';
 import { REACTIVE_VERSION } from './reactive.js';
+import { VIEW_RE as DRAWING_RE } from './drawing-kinds.js';
 export { asmToReactive } from './reactive-asm.js';
 
 /** The drawings the model takes, by their files' kind (`<name>.<kind>.json`: core/view-hdl.js's VIEW_RE; tt: a
  *  Boolean algebra's before #2065). */
 export const REACTIVE_KINDS = ['fsm', 'asm', 'pn', 'bool', 'tt'];
-const DRAWING_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
 /** Why a schematic has no CPU code. */
 export const SCHEMATIC_ON_CPU = 'A schematic is hardware: it cannot run on a CPU. Draw the module as a state diagram, an ASM chart, a Petri net or a truth table, or write its code.';
 

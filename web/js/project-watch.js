@@ -12,7 +12,7 @@ import { currentProject, reloadProject } from './project.js';
 import { restoreImplStatus, saveImplStatus } from './processes.js';
 import { collab, editsDrawingHere } from './collab-state.js';
 import { editorOf, modelOf } from './collab-editor.js';
-import { withView } from '/core/collab-kinds.js';
+import { withView, VIEW_RE } from '/core/drawing-kinds.js';
 import { changedUnder, textTag } from '/core/text-tag.js';
 import { runState } from './state-run.js';
 import { designState } from './state-design.js';
@@ -182,7 +182,7 @@ export async function applyChanges({ project, changes = [], by = null, tab = fal
     await reloadProject();
     // (a drawing, its symbol or an HDL file changed on disk: the drawings' HDL files and symbols checked once the folder
     // is quiet, the drawing winning, #5872; after the open editors were reloaded or the user chose theirs)
-    if (!by && files.some(c => c.kind !== 'deleted' && /\.(sch|asm|tt|bool|fsm|pn|circ|regs|sym)\.json$|\.(vhdl?|s?v)$/i.test(c.path))) (await import('./drawing-check.js')).checkWhenQuiet();
+    if (!by && files.some(c => c.kind !== 'deleted' && (VIEW_RE.test(c.path) || /\.sym\.json$|\.(vhdl?|s?v)$/i.test(c.path)))) (await import('./drawing-check.js')).checkWhenQuiet();
   }
   if (by || left()) return;   // (a project followed: its runs are its owner's, not shared)
   if (procState.busy || runState.currentJob) return;   // (a run of the page's own: its marks are its own)

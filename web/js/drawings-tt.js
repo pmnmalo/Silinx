@@ -18,6 +18,7 @@ import { syncState } from './state-sync.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
 import { schMessage } from './sch-messages.js';
+import { TABLE_RE } from '/core/drawing-kinds.js';
 
 // ---- truth tables (.bool.json, .tt.json): table -> HDL module, synchronized like ASM charts
 // The generated HDL module is linked by generatedFile: every change of the table rewrites it (its HDL
@@ -128,7 +129,7 @@ export async function openTtSchematic(ttPath) {
   const { mountSchEditor } = await import('./sch-editor.js');
   const first = await ttSchematicDoc(model);
   openDoc({
-    id, title: `${ttPath.split('/').pop().replace(/\.(tt|bool)\.json$/i, '')} (Schematic)`, icon: 'schematic',
+    id, title: `${ttPath.split('/').pop().replace(TABLE_RE, '')} (Schematic)`, icon: 'schematic',
     create(el, d) {
       const host = h('div', { class: 'doc-body' });
       el.append(host);

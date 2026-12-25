@@ -20,8 +20,8 @@ import { moduleConstraintsFiles } from './top-constraints.js';
 import { allOrNothing } from './take-back.js';
 import { BENCH, LIBRARY, moduleOwner, placeOfFile } from './module-places.js';
 import { deviceDir } from './import-source.js';
+import { VIEW_RE as VIEW, drawingIndent } from './drawing-kinds.js';
 
-const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 const extOf = p => (VIEW.exec(p) || /\.[^./]+$/.exec(p) || [''])[0];
 const dirOf = p => (p.includes('/') ? p.replace(/\/[^/]*$/, '/') : '');
 const baseOf = p => p.slice(dirOf(p).length, p.length - extOf(p).length);
@@ -128,7 +128,7 @@ async function rename(P, name, oldName, newName, { to = null, before = null, fil
   if (to && to !== from) {
     moved.set(from, to);
     for (const [f, d] of Object.entries(views)) {
-      if (d.generatedFile === from) { d.generatedFile = to; changed.set(f, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(f) ? 2 : 1)); }
+      if (d.generatedFile === from) { d.generatedFile = to; changed.set(f, JSON.stringify(d, null, drawingIndent(f))); }
     }
   }
   // its symbol (#3829): the module's name in it, the file named after the module following it and its file

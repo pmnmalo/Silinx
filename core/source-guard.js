@@ -15,6 +15,7 @@ import { nodeOfPath, relInNode, inLibrary, baseLang } from './bench-layout.js';
 import { deviceDir } from './import-source.js';
 import { BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard, benchFileOf } from './bench-doc.js';
 import { isPsPath, PS_IMPORTS } from './zynq-ps.js';
+import { TABLE_RE } from './drawing-kinds.js';
 
 // a drawing's file and its source type (New Source's name), its kind in a sentence and in a list
 const DRAWINGS = [
@@ -22,7 +23,7 @@ const DRAWINGS = [
   [/\.fsm\.json$/i, 'fsm', 'a state diagram', 'state diagrams'],
   [/\.asm\.json$/i, 'asm', 'an ASM chart', 'ASM charts'],
   [/\.pn\.json$/i, 'petri', 'a Petri net', 'Petri nets'],
-  [/\.(bool|tt)\.json$/i, 'boolean', 'a truth table', 'truth tables'],
+  [TABLE_RE, 'boolean', 'a truth table', 'truth tables'],
   [/\.circ\.json$/i, 'circuit', 'a circuit', 'circuits'],
   [/\.regs\.json$/i, 'regmap', 'a register map', 'register maps'],
   [/\.lab\.json$/i, 'lab', 'a guided lab', 'guided labs'],

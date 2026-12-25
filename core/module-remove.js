@@ -8,11 +8,11 @@
 import { deleteItems } from './circuit-group.js';
 import { setNodeProps } from './bench-node.js';
 import { BENCH_PATH } from './bench-doc.js';
+import { VIEW_RE as VIEW } from './drawing-kinds.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
 const eq = (a, b) => lc(a) === lc(b);
 const CHIP = /^module:(.+)$/;
-const VIEW = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
 
 /** A Library file's module: its drawing's name, else its HDL file's (lib/bool.fsm.json, lib/bool.vhd: bool). */
 export const libraryModuleOf = (file) => String(file).split('/').pop().replace(VIEW, '').replace(/\.[^.]*$/, '');

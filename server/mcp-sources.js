@@ -11,8 +11,8 @@ import { renamedPath } from '../core/import-source.js';
 import { inBench, inLibrary } from '../core/bench-layout.js';
 import { NODE_UNSET_REFUSAL } from '../core/bench-top.js';
 import { addToProject, addsToProject, addedMessage, declares, drawnHdlOf, missingTops, removeFromProject, removedMessage } from '../core/project-entries.js';
+import { VIEW_RE, drawingIndent } from '../core/drawing-kinds.js';
 
-const VIEW_RE = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 // a used Library module's Remove, asked (#8231)
 const IN_USE = { type: 'string', enum: ['remove', 'copy'], description: 'A Library module with uses: remove (its uses on the bench removed with it, its instances then shown missing) or copy (Make Local Copy at each place that uses it, then removed); refused without when it has uses (#8231).' };
 
@@ -206,7 +206,7 @@ export const SOURCE_TOOLS = [
         const np = remap(d.generatedFile);
         if (!np) continue;
         d.generatedFile = np;
-        await P.writeFile(name, f, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(f) ? 2 : 1));
+        await P.writeFile(name, f, JSON.stringify(d, null, drawingIndent(f)));
         links.push(f);
       }
       return { text: `Rename: ${a} → ${b}${links.length ? ` (the link of ${links.join(', ')} updated)` : ''}.`, data: { project: name, from: a, to: b, links } };

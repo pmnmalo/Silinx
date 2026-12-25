@@ -15,8 +15,8 @@ import { nodeConstraintsPath, pinsText } from './bench-constraints.js';
 import { systemOnBench } from './project-devices.js';
 import { sourceTypesOf } from './source-types.js';
 import { allOrNothing } from './take-back.js';
+import { VIEW_RE as VIEW } from './drawing-kinds.js';
 
-const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 const LANGS = { vhdl: 'vhdl', verilog: 'verilog' };
 
 /**

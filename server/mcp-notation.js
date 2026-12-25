@@ -15,6 +15,7 @@ import { toolError, readProject, projectText, PROJECT, STR } from './mcp-util.js
 import { NOTATIONS, NOTATION_IDS, notationOf } from '../core/expr-notation.js';
 import { SYMBOL_STANDARDS, SYMBOL_STANDARD_IDS, symbolStandardOf } from '../core/symbol-standard.js';
 import { DEVICE_LANGUAGE_KINDS, deviceLanguagesOf, deviceLanguagesError } from '../core/device-languages.js';
+import { TABLE_RE } from '../core/drawing-kinds.js';
 
 /** The notation set (config.json's), the default when none is. */
 export async function notationSetting() {
@@ -84,7 +85,7 @@ const name = (id) => { const [, n, ex] = NOTATIONS.find(([x]) => x === id); retu
 async function tableNotation(project, rel, notation) {
   if (project === undefined || rel === undefined) throw toolError('a table\'s notation: its project and its path');
   await readProject(project);
-  if (!/\.(tt|bool)\.json$/i.test(rel)) throw toolError(`${rel}: a truth table (.bool.json, .tt.json) has a notation of its own`);
+  if (!TABLE_RE.test(rel)) throw toolError(`${rel}: a truth table (.bool.json, .tt.json) has a notation of its own`);
   const doc = JSON.parse(await projectText(project, rel, `no file '${rel}' in the project '${project}'`));
   const said = async id => (id ? name(id) : `as the settings, ${name(await notationSetting())}`);
   const was = NOTATION_IDS.includes(doc.notation) ? doc.notation : null;

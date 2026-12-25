@@ -2,9 +2,10 @@
 // the same function): its indentation and spaces set right, its code never rewritten; the file written when it changed.
 import * as P from './projects.js';
 import { toolError, readProject, projectText, STR, PROJECT } from './mcp-util.js';
+import { VIEW_KINDS } from '../core/drawing-kinds.js';
 
 // (a drawing, a project's own file, a build's output: not a source to format)
-const NOT_SOURCE = /\.(sch|asm|tt|bool|fsm|pn|circ|regs|sys|sym|exercise)\.json$|(^|\/)silinx\.json$|^build\//i;
+const NOT_SOURCE = new RegExp(`\\.(${VIEW_KINDS}|sys|sym|exercise)\\.json$|(^|\\/)silinx\\.json$|^build\\/`, 'i');
 
 export const FORMAT_TOOLS = [
   {

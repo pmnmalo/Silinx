@@ -6,6 +6,7 @@
 
 import { hdlLangOf, roleOfPath, isConstraintsFile } from './file-kinds.js';
 import { systemOnBench } from './project-devices.js';
+import { VIEW_RE as DRAWING_RE } from './drawing-kinds.js';
 
 /** An HDL source's entry as Add to Project makes it ({ path, lang, role }); null for another file. */
 export function fileEntry(path) {
@@ -28,7 +29,6 @@ export function addToProject(pj, path, { hdl = null } = {}) {
 }
 
 // a drawing's file (core/view-hdl.js VIEW_RE's kinds: not imported, the stores load this module)
-const DRAWING_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
 /** The HDL file a drawing `path` (its JSON `text`) is linked to, when it is one of `disk` (the project folder's paths) and
  *  out of the project (`pj`'s files): the one Add to Project brings back with it (#7530); else null. */
 export function drawnHdlOf(pj, path, text, disk) {

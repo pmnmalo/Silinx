@@ -30,8 +30,8 @@ const removeSources = (...a) => import('./design-remove.js').then(m => m.removeS
 import { inLibrary } from '/core/bench-layout.js';
 import { BENCH, LIBRARY, movePlaces, placeOfFile, placeText } from '/core/module-places.js';
 import { deviceDir } from '/core/import-source.js';
+import { VIEW_RE as VIEW_FILE } from '/core/drawing-kinds.js';
 
-const VIEW_FILE = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 // the commands of a module's own drawing (its view, not a block of a drawing's HDL), or none
 function ownDrawingCommands(mod, file) {
   const v = VIEW_FILE.test(file) ? file : viewOfModule(mod, file);   // (a drawing of the bench its module's file, #8219)

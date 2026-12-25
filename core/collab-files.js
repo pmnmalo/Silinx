@@ -11,7 +11,7 @@
 // What the owner never takes: a new file over one of its folder's that is not shared (too large, unreadable), a change of
 // a file an editor does not change as text (a drawing's generated HDL, a drawing edited live), what the gate refuses.
 import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, FILE_MAX } from './collab-doc.js';
-import { liveDrawing } from './collab-kinds.js';
+import { liveDrawing, VIEW_RE, drawingIndent } from './drawing-kinds.js';
 import { addToProject, removeFromProject } from './project-entries.js';
 import { drawingModel, putDrawing } from './collab-model.js';
 import { textTag } from './text-tag.js';
@@ -133,7 +133,7 @@ export function generatedFiles(doc) {
 async function renameOnDisk(doc, [from, to], tree, store, gated) {
   const linked = [];   // (the drawings of the disk whose HDL it is; a drawing is no other's HDL)
   for (const path of /\.json$/i.test(from) ? [] : tree) {
-    if (!/\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(path)) continue;
+    if (!VIEW_RE.test(path)) continue;
     let d = null;
     try { d = JSON.parse(await store.text(path)); } catch { continue; }
     if (d?.generatedFile === from) linked.push([path, d]);
@@ -150,7 +150,7 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
   for (const [path, d] of linked) {
     const live = liveDrawing(path) ? drawingModel(doc, path) : null;
     if (live) { putDrawing(doc, path, { ...live.model, generatedFile: to }, { base: live.model }); await store.drawing(path); }
-    else await store.write(path, JSON.stringify({ ...d, generatedFile: to }, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(path) ? 2 : 1));
+    else await store.write(path, JSON.stringify({ ...d, generatedFile: to }, null, drawingIndent(path)));
   }
   return gated;
 }
