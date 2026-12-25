@@ -10,7 +10,7 @@ import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { configDir, saveConfig, workspaceSetting } from './toolchain.js';
+import { configDir, ownInTests, saveConfig, workspaceSetting } from './toolchain.js';
 
 /** The default workspace folder (no SILINX_WORKSPACE, none chosen). */
 export const defaultWorkspace = (home = os.homedir()) => path.join(home, 'Silinx-projects');
@@ -23,6 +23,13 @@ function workspaceSource(env = process.env) {
 
 /** The workspace folder: SILINX_WORKSPACE, else the one chosen, else ~/Silinx-projects. */
 export const currentWorkspace = (env = process.env) => env.SILINX_WORKSPACE || workspaceSetting() || defaultWorkspace();
+
+/** A test run never has the user's own workspace (#10624), the default one of their account's home or the one chosen in their
+ *  own configuration: a test that forgot its scratch set-up made its projects there. `dir`: the workspace in use. */
+export function refuseUserWorkspaceInTests({ env = process.env, dir = currentWorkspace(env), config = configDir(), ...run } = {}) {
+  if (ownInTests('Silinx-projects', dir, { env, ...run }) || (workspaceSource(env) === 'chosen' && ownInTests('.silinx', config, { env, ...run })))
+    throw new Error(`a test run does not use the user's own workspace (${dir}): set SILINX_WORKSPACE to a temporary folder (test/server-helpers.js scratchEnv, awaited)`);
+}
 
 /** What GET /api/workspace and the MCP's workspace_folder say: { folder, source, changeable }. */
 export function workspaceInfo(env = process.env) {

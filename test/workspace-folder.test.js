@@ -11,7 +11,11 @@ import { scratchEnv, writeConfig, startApp } from './server-helpers.js';
 
 let tmp, envWs;
 // (native: Windows's long names, as the server's fs.realpath gives them, never os.tmpdir()'s 8.3 ones, RUNNER~1, #9148)
-before(async () => { tmp = fs.realpathSync.native(await scratchEnv('silinx-workspace-folder-')); envWs = process.env.SILINX_WORKSPACE; });
+// (a home of the file's own: the default workspace is in it, never the user's, #10624)
+before(async () => {
+  tmp = fs.realpathSync.native(await scratchEnv('silinx-workspace-folder-')); envWs = process.env.SILINX_WORKSPACE;
+  process.env.HOME = process.env.USERPROFILE = path.join(tmp, 'home'); fs.mkdirSync(process.env.HOME);
+});
 after(() => { process.env.SILINX_WORKSPACE = envWs; fs.rmSync(tmp, { recursive: true, force: true }); });
 
 const W = await import('../server/workspace-folder.js');

@@ -101,18 +101,24 @@ function configFile() {
   return value;
 }
 
-/** A test run (node --test, or a *.test.js file run alone) never writes the user's own configuration (#3420): a test
- *  that saves settings without its own SILINX_CONFIG_DIR (or HOME) wrote its placeholder ssh host, user, port and
- *  settings script into the developer's ~/.silinx/config.json. The user's own: their account's home's .silinx (not
- *  HOME's, which a test may point elsewhere); SILINX_TEST_REAL_CONFIG=1 allows it. */
-export function refuseUserConfigInTests({ env = process.env, execArgv = process.execArgv, script = process.argv[1] || '', dir = configDir() } = {}) {
+/** Whether `dir` is the folder `name` of the user's own home (their account's: not HOME's, which a test may point elsewhere)
+ *  and this is a test run (node --test, or a *.test.js file run alone), which leaves it alone; SILINX_TEST_REAL_CONFIG=1
+ *  allows it. */
+export function ownInTests(name, dir, { env = process.env, execArgv = process.execArgv, script = process.argv[1] || '' } = {}) {
   const testing = env.NODE_TEST_CONTEXT || execArgv.includes('--test') || /\.test\.[cm]?js$/.test(script);
-  if (!testing || env.SILINX_TEST_REAL_CONFIG === '1') return;
+  if (!testing || env.SILINX_TEST_REAL_CONFIG === '1') return false;
   let home;
-  try { home = os.userInfo().homedir; } catch { return; }   // (no account's home: none to protect)
+  try { home = os.userInfo().homedir; } catch { return false; }   // (no account's home: none to protect)
   const canon = p => { try { return fss.realpathSync.native(p); } catch { return path.resolve(p); } };
-  const own = canon(path.join(home, '.silinx')), at = canon(dir);
-  if (at === own || (process.platform !== 'linux' && at.toLowerCase() === own.toLowerCase()))
+  const own = canon(path.join(home, name)), at = canon(dir);
+  return at === own || (process.platform !== 'linux' && at.toLowerCase() === own.toLowerCase());
+}
+
+/** A test run never writes the user's own configuration (#3420): a test
+ *  that saves settings without its own SILINX_CONFIG_DIR (or HOME) wrote its placeholder ssh host, user, port and
+ *  settings script into the developer's ~/.silinx/config.json (ownInTests). */
+export function refuseUserConfigInTests({ dir = configDir(), ...run } = {}) {
+  if (ownInTests('.silinx', dir, run))
     throw new Error(`a test run does not write the user's own configuration (${path.join(dir, 'config.json')}): set SILINX_CONFIG_DIR to a temporary folder`);
 }
 

@@ -71,6 +71,9 @@ test('#8876 workspace_folder: changed as Change Folder… changes it, its refusa
 
 test('#8876 #8918 new_project and new_project_from_example make the project in the folder workspace_folder chose (the Start page\'s Change Folder…)', async () => {
   delete process.env.SILINX_WORKSPACE;
+  // (a home of the test's own: the default workspace is in it, never the user's, #10624)
+  const homes = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+  process.env.HOME = process.env.USERPROFILE = path.join(tmp, 'home-located'); fs.mkdirSync(process.env.HOME);
   try {
     const d = path.join(tmp, 'location'); fs.mkdirSync(d);
     await ok('workspace_folder', { folder: d });
@@ -79,6 +82,7 @@ test('#8876 #8918 new_project and new_project_from_example make the project in t
     assert.deepEqual(['located', 'locatedgates'].map((n) => fs.existsSync(path.join(d, n, 'silinx.json'))), [true, true]);
     assert.deepEqual((await ok('list_projects')).data.projects.map((p) => p.name).sort(), ['located', 'locatedgates']);
   } finally {
+    for (const [n, v] of Object.entries(homes)) if (v === undefined) delete process.env[n]; else process.env[n] = v;
     process.env.SILINX_WORKSPACE = envWs;
     await writeConfig({});
   }
