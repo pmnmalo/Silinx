@@ -225,7 +225,7 @@ for (const [lang, files] of Object.entries(SHARED)) {
       const r = await ok('run_process', { project: name, process: 'synthesize', node });
       assert.doesNotMatch(r.text, /^(WARNING|ERROR)/m);
       // (the sources its toolchain reads: one mux; its netlist below the run's levels)
-      const dir = path.join(P.projectDir(name), 'build/nodes', node, 'build'), src = fs.readdirSync(path.join(dir, 'src'), { recursive: true }).map(String).filter((x) => /\.(v|vhd)$/.test(x)).sort();
+      const dir = path.join(P.projectDir(name), 'build/nodes', node, 'build'), src = fs.readdirSync(path.join(dir, 'src'), { recursive: true }).map((x) => String(x).split(path.sep).join('/')).filter((x) => /\.(v|vhd)$/.test(x)).sort();
       levels[node] = [src, src.map((x) => fs.readFileSync(path.join(dir, 'src', x), 'utf8').match(lang === 'v' ? /^module mux\b/gm : /^entity mux\b/gm)?.length ?? 0).reduce((n, x) => n + x, 0)];
     }
     assert.deepEqual(levels, { fa: [[`fa/top.${lang}`, `lib/utils.${lang}`], 1], fb: [[`fb/top.${lang}`, `lib/utils.${lang}`], 1] });
