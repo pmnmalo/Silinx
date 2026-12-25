@@ -81,7 +81,7 @@ test('#1919 the parent of an innermost loop of the threshold\'s count or fewer p
   // (the threshold 3: the inner loop's 4 iterations more, the inner loop pipelined; the outer as it was)
   const inner = run(NEST(), { pipelineLoops: 3 });
   // (its iteration over three cycles, #2182: was 5 cycles a call, 51 in all)
-  assert.deepEqual(inner.loops, [{ line: 5, unroll: null, pipeline: null, ii: 4, cycles: 25 }, { line: 7, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 6 }]);
+  assert.deepEqual(inner.loops, [{ line: 5, unroll: null, pipeline: null, ii: 4, cycles: 55 }, { line: 7, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 6 }]);
   assert.equal(inner.cycles, 57);
   assert.deepEqual(inner.messages, []);
   // a loop's own PIPELINE unrolls its inner loops too (#1919: before, "a loop is in it")
@@ -276,6 +276,8 @@ test('#2126 a loop copying a struct whose member array has few elements: pipelin
   assert.deepEqual(cond.messages, [`5 warning: ${AUTO}: II=8 made (it accesses a memory in a branch, an access a state); ${OFF}`]);
   // (a member array of more than 64 elements: copied in a loop, as before)
   const big = run(COPY('    A tmp = arr[i];\n    sum += tmp.foo[0] + tmp.foo[69] + tmp.bar;', 70), { file: 't.cpp' });
-  assert.deepEqual(big.loops, [{ line: 5, unroll: null, pipeline: null, ii: 9, cycles: 91 }, { line: 6, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 71 }]);
+  assert.deepEqual(big.loops, [{ line: 5, unroll: null, pipeline: null, ii: 9, cycles: 781 }, { line: 6, unroll: null, pipeline: 1, auto: true, ii: 1, cycles: 71 }]);
+  // (the function's, measured: its loop's and its first and last)
+  assert.equal(big.cycles, 783);
   assert.deepEqual(big.messages, []);
 });

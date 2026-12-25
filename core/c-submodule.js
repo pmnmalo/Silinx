@@ -225,7 +225,8 @@ export function latencyOf(m, callLatency) {
     // (a pipeline's iterations started every II cycles, the last one done its depth later, #8007; with no depth, its II states,
     // and the cycle that finds it over, but in a loop of several states left from a later one than its first, #10752)
     // (one that keeps a loop in it, not unrolled, starts no iteration before the last one's end: its states' paths, #10752)
-    const tested = c.set.size === 1 || [entry.term?.goto, entry.term?.t, entry.term?.f].some((x) => x?.num && !c.set.has(x.num)) ? 1 : 0;
+    // (one state of accesses, `gate`: tested at its end, for the next turn, no cycle more, #10752)
+    const tested = (c.set.size === 1 && !entry.gate) || (c.set.size > 1 && [entry.term?.goto, entry.term?.t, entry.term?.f].some((x) => x?.num && !c.set.has(x.num))) ? 1 : 0;
     if (c.l.pipeline && c.l.ii && !loops.some((x) => x !== c && x.set.size < c.set.size && [...x.set].every((s) => c.set.has(s)))) { const n = count(c.l, which); return n > 0 ? (n - 1) * c.l.ii + (c.l.depth ?? c.l.ii + tested) : n === 0 ? 1 : NaN; }
     return count(c.l, which) * region(c.set, entry, which) + 1;
   };

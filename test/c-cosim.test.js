@@ -362,3 +362,18 @@ test('#10060 a combinational function with no output, with arguments or none: it
     }
   }
 });
+
+test('#10752 the cycles the report gives a loop with others in it: the inner loops\' turns counted, the function\'s less its first and last', () => {
+  const OFF = '#pragma HLS PIPELINE off\n';
+  // (each loop's line and cycles; the function's, co-simulated)
+  for (const [body, loops, cycles] of [
+    [`for (int i = 0; i < 5; i++) {\n${OFF}x += i;\nfor (int j = 0; j < 7; j++) {\n${OFF}x += d[j]; } }`, [[3, 161], [6, 29]], 163],
+    ['for (int i = 0; i < 5; i++) {\nx += i;\nfor (int j = 0; j < 7; j++) {\n#pragma HLS PIPELINE\nx += d[j]; }\nd[i] = x; }', [[3, 61], [5, 8]], 63],
+    ['for (int i = 0; i < 3; i++) {\nfor (int j = 0; j < 7; j++) x += d[j];\nfor (int j = 0; j < 4; j++) x ^= d[j + i];\nd[i] = x; }', [[3, 55], [4, 8], [5, 5]], 57],
+    ['for (int i = 0; i < 3; i++) {\nd[i] = x;\nfor (int j = 0; j < 2; j++) {\nd[j + 3] = x;\nfor (int k = 0; k < 4; k++) x += d[k]; } }', [[3, 61], [5, 17], [7, 5]], 63],
+  ]) for (const lang of ['vhdl', 'verilog']) {
+    const r = cosimulate(`int f(int d[16]) {\nint x = 0;\n${body}\nreturn x;\n}\nint main() { int d[16]; for (int i = 0; i < 16; i++) d[i] = i * 3; f(d); return 0; }\n`, { file: 'a.cpp', top: 'f', lang });
+    assert.deepEqual([r.errors, r.pass, r.latency.max, r.gen.report.latency.max], [[], true, cycles, cycles], lang);
+    assert.deepEqual(r.gen.report.loops.map((l) => [l.line, l.cycles]), loops, lang);
+  }
+});

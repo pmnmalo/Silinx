@@ -365,7 +365,10 @@ function hierarchyReport(m) {
       ...(r.functions || []).map((x) => ({ ...x, of: x.of ?? i.callee }))];
   });
   const called = (k) => (m.loopStates?.[k] || []).some((s) => m.states.find((x) => x.id === s)?.call);
-  return { latency: { min: lat.min, max: lat.max }, functions, ...(functions.length ? { loops: m.loops.map((l, k) => (called(k) ? { ...l, cycles: lat.loops[k] } : l)) } : {}) };
+  // (a loop with another in it: its states' paths, the inner loop's iterations counted, not its states once each, #10752)
+  const sets = m.loops.map((_, k) => new Set(m.loopStates?.[k] || []));
+  const outer = (k) => sets.some((x, j) => j !== k && x.size && x.size < sets[k].size && [...x].every((s) => sets[k].has(s)));
+  return { latency: { min: lat.min, max: lat.max }, functions, loops: m.loops.map((l, k) => (called(k) || outer(k) ? { ...l, cycles: lat.loops[k] } : l)) };
 }
 
 // (the multiplications a combinational module holds, #1961)
