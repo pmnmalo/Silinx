@@ -14,8 +14,8 @@ const setTop = (page, mod, sim) => page.eval(async (m, s) => (await import('/js/
 
 uiTest('#4733 Set as Top Module: a module with errors set; a name no source declares refused, the MCP\'s words', E, async (page) => {
   await makeProject(env, { name: 'TopRule', top: 'good', files: {
-    'src/good.vhd': 'entity good is port (y : out bit); end;\narchitecture a of good is begin y <= \'1\'; end;\n',
-    'src/bad.vhd': 'entity bad is port (y : out bit); end;\narchitecture a of bad is begin y <= nope; end;\n',
+    'xc3s250e/src/good.vhd': 'entity good is port (y : out bit); end;\narchitecture a of good is begin y <= \'1\'; end;\n',
+    'xc3s250e/src/bad.vhd': 'entity bad is port (y : out bit); end;\narchitecture a of bad is begin y <= nope; end;\n',
     'sim/tb_good.vhd': 'entity tb_good is end;\narchitecture a of tb_good is begin end;\n' } });
   await page.openProject('TopRule');
   await page.waitFor(() => window.Silinx.modules?.some((m) => m.name === 'bad'), [], { what: 'the modules' });

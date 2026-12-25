@@ -5,6 +5,7 @@
 // translated by its own pattern here. Merged into the dictionary of i18n.js.
 import { t, diagText } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 import { reasons, theBoards } from './i18n-bench.js';
+import { moveIntoPt } from './i18n-wizards.js';
 
 // a data sheet's condition on a pin that takes 5 V (core/board-description.js TOLERANCE)
 const when5V = (when) => when.replace('as a digital input', 'como entrada digital').replace('while its board is powered', 'com a sua placa alimentada').replace('not in analog mode', 'fora do modo analógico').replace('with its internal pull-up and pull-down off', 'com o pull-up e o pull-down internos desligados');
@@ -240,7 +241,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^'(.+)' is the top module of no FPGA board of the bench: (.+)$/, (m, mod, why) => `'${mod}' não é o módulo de topo de nenhuma placa FPGA da bancada: ${t(why)}`],
   // (a device's top chosen by its row, a Library module's too, #8228)
   [/^no board '(\S+)' on the bench \((.+)\)$/, "nenhuma placa '$1' na bancada ($2)"],
-  [/^'(.+)' is neither in (\S+)'s folder nor in the Library$/, "'$1' não está na pasta de $2 nem na Biblioteca"],
+  [/^'(.+)' is neither in (\S+)'s folder nor in the Library(; (?:move it into|a circuit) .+)?$/, (m, mod, n, move) => `'${mod}' não está na pasta de ${n} nem na Biblioteca${moveIntoPt(move)}`],
   [/^'(.+)' is a Library module: say which board's top it is \((.+)\)$/, (m, a, b) => `'${a}' é um módulo da Biblioteca: diga de que placa é o topo (${b === 'none lists it' ? 'nenhuma o lista' : b})`],
   [/^'(.+)' is the top module of (.+): say which board's top it is no longer$/, "'$1' é o módulo de topo de $2: diga de que placa deixa de o ser"],
   [/^'(.+)' is not (\S+)'s top module \(it is (.+)'s\)$/, "'$1' não é o módulo de topo de $2 (é o de $3)"],

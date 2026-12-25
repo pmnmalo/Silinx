@@ -22,7 +22,7 @@ uiTest('the Design Summary\'s tip: the Silinx toolchain\'s, Intel Quartus Prime\
   assert.equal(await tip(page), 'Tip: double-click a process of the Implementation tab to run it. Simulation runs entirely inside Silinx; synthesis and implementation use the Silinx toolchain (no ISE): Toolchain Settings (the gear in the toolbar).');
   assert.equal(await version(page), '(Silinx toolchain, no ISE)');
   await makeProject(env, { name: 'TipIntel', board: 'de10-lite', device: { family: 'max10', part: '10m50da', package: 'f484', speed: 'c7g' }, top: 'top',
-    files: { 'src/top.v': 'module top(input clk, input [1:0] sw, output reg [1:0] led);\n  always @(posedge clk) led <= sw;\nendmodule\n' } });
+    files: { 'de10_lite/src/top.v': 'module top(input clk, input [1:0] sw, output reg [1:0] led);\n  always @(posedge clk) led <= sw;\nendmodule\n' } });
   await page.openProject('TipIntel');
   await page.eval(() => window.SilinxApp.openSummary());
   const intel = 'Tip: double-click a process of the Implementation tab to run it. Simulation runs entirely inside Silinx; synthesis and implementation of the Intel FPGAs use Intel Quartus Prime Lite (Toolchain Settings (the gear in the toolbar)).';

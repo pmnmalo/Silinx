@@ -22,7 +22,7 @@ const check = (page, what, name, diags) => page.eval((w, n, d) => {
 }, what, name, diags);
 
 uiTest('#4728 a drawing\'s Check run again replaces its own entries: fixed, the tab empty; twice, listed once; another run\'s kept', E, async (page) => {
-  await makeProject(env, { name: 'RunsPj', top: 'blink', files: { 'src/blink.v': BLINK } });
+  await makeProject(env, { name: 'RunsPj', top: 'blink', files: { 'xc3s250e/src/blink.v': BLINK } });
   await page.openProject('RunsPj');
   const ERR = { severity: 'error', message: 'The input a of g1 is not connected' };
   const WARN = { severity: 'warning', message: 'The net n3 drives nothing' };
@@ -45,7 +45,7 @@ uiTest('#4728 a drawing\'s Check run again replaces its own entries: fixed, the 
 });
 
 uiTest('#4728 an implementation stopped by Check Syntax: its errors listed once, its "stopped" line no entry; a refusal said twice listed once', E, async (page) => {
-  await makeProject(env, { name: 'StopPj', top: 'blink', files: { 'src/blink.v': BAD } });
+  await makeProject(env, { name: 'StopPj', top: 'blink', files: { 'xc3s250e/src/blink.v': BAD } });
   await page.openProject('StopPj');
   await page.eval(async () => (await import('/js/processes.js')).checkSyntax('blink'));
   await page.waitConsole(/Process "Check Syntax" failed/);

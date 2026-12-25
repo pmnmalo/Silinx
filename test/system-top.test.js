@@ -46,7 +46,7 @@ test('#5583 a module of a multi-device project as the top: its FPGA node\'s top 
   // (its top already, whatever its case: nothing to write)
   assert.deepEqual(nodeTop(sys, 'uart', 'fpga/uart.vhd'), { system: null, node: 'fpga', text: '\'uart\' is already fpga\'s top module' });
   // refused: a module in no node's folder, in a microcontroller's
-  assert.deepEqual(nodeTop(sys, 'blinky', 'src/blinky.vhd'), { error: '\'blinky\' is in no board\'s folder of the bench: with several devices on the bench the project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
+  assert.deepEqual(nodeTop(sys, 'blinky', 'src/blinky.vhd'), { error: '\'blinky\' is in no board\'s folder of the bench: with several devices on the bench the project\'s top is its bench, and an FPGA board\'s top module is a module of its folder; move it into fpga first (its row\'s Move to ▸ fpga; the MCP\'s move_module)', into: ['fpga'] });
   assert.deepEqual(nodeTop(sys, 'blinky', null), { error: '\'blinky\' is in no board\'s folder of the bench: with several devices on the bench the project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
   assert.deepEqual(nodeTop(sys, 'ctl', 'uno/ctl.vhd'), { error: 'uno/ctl.vhd is no program of uno (an .ino, a C or C++ source, or an assembly program)' });
   assert.equal(NODE_UNSET_REFUSAL, 'with several devices on the bench the project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module');
@@ -116,7 +116,7 @@ test('#8228 a Library module as a board\'s top: the board said (its row\'s) sets
   assert.deepEqual(nodeUntop(sys, 'top', 'lib/top.vhd', { node: 'fpga' }), { error: '\'top\' is not fpga\'s top module (it is basys2\'s)' });
   assert.deepEqual(nodeTop(sys, 'top', 'lib/top.vhd', { node: 'nexys9' }), { error: 'no board \'nexys9\' on the bench (basys2, fpga, uno)' });
   assert.deepEqual(nodeTop(sys, 'knight', 'basys2/src/knight.vhd', { node: 'fpga' }), { error: '\'knight\' is neither in fpga\'s folder nor in the Library' });
-  assert.deepEqual(nodeTop(sys, 'lone', 'src/lone.vhd', { node: 'fpga' }), { error: '\'lone\' is neither in fpga\'s folder nor in the Library' });
+  assert.deepEqual(nodeTop(sys, 'lone', 'src/lone.vhd', { node: 'fpga' }), { error: '\'lone\' is neither in fpga\'s folder nor in the Library; move it into fpga first (its row\'s Move to ▸ fpga; the MCP\'s move_module)', into: ['fpga'] });
   assert.deepEqual(nodeTop(a.system, 'top', 'lib/top.vhd'), { error: '\'top\' is a Library module: say which board\'s top it is (basys2, fpga)' });
   assert.deepEqual(nodeTop(sys, 'shared', 'lib/shared.vhd'), { error: '\'shared\' is a Library module: say which board\'s top it is (none lists it)' });
 });

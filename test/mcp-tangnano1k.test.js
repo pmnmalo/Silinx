@@ -32,7 +32,7 @@ test('#6984 list_devices: the Tang Nano 1K and its + VGA board, their GW1NZ-1; t
 test('#6984 new_project on the Tang Nano 1K; set_design_properties: an example\'s constraints a CST from its pins, at 3.3 V', async () => {
   const r = await ok('new_project', { name: 'tn1', board: 'tangnano1k' });
   assert.deepEqual((await P.readProject('tn1')).device, { family: 'gowin', part: 'gw1nz-1', package: 'qn48', speed: '-6' });
-  assert.match(r.text, /^Empty project 'tn1' made: tangnano1k \(gw1nz-1qn48-6\)\. Write its sources with write_file, then set_top\./);
+  assert.match(r.text, /^Empty project 'tn1' made: tangnano1k \(gw1nz-1qn48-6\)\. Write its sources with write_file in tangnano1k\/src\/, then set_top\./);
   await ok('new_project_from_example', { name: 'g1', example: 'gates-fpga' });
   const s = await ok('set_design_properties', { project: 'g1', board: 'tangnano1k', update_constraints: true });
   assert.equal(s.text, "WARNING: this device's constraints are CST: tangnano1k/constraints/gates.cst is the project's now, tangnano1k/constraints/gates.ucf was not converted.\n"

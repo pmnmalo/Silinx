@@ -286,10 +286,10 @@ uiTest('#3831 an exercise authored from the project: Reference from the Project,
 
 uiTest('#3841 an exercise packaged for the students: Export Student Copy and Classroom Template… saved, nothing hidden in them; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'pack', board: 'basys2', top: 'counter4',
-    files: { 'src/counter4.vhd': RIGHT, 'counter4.exercise.json': read('counter4.exercise.json'), 'tests/count.vec': read('tests/count.vec'), 'ref/counter4.vhd': RIGHT, 'tb/tb_counter4.vhd': read('tb/tb_counter4.vhd') } });
+    files: { 'basys2/src/counter4.vhd': RIGHT, 'counter4.exercise.json': read('counter4.exercise.json'), 'tests/count.vec': read('tests/count.vec'), 'ref/counter4.vhd': RIGHT, 'tb/tb_counter4.vhd': read('tb/tb_counter4.vhd') } });
   const pj = await env.server.api('GET', '/api/projects/pack');
   delete pj.fileTree;
-  pj.files = pj.files.filter((f) => f.path === 'src/counter4.vhd');
+  pj.files = pj.files.filter((f) => f.path === 'basys2/src/counter4.vhd');
   await env.server.api('PUT', '/api/projects/pack', pj);
   await page.openProject('pack');
   await page.menu('Project', 'Exercise…');

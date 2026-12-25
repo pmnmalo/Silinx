@@ -20,7 +20,7 @@ const drawn = (page) => page.eval(async () => {
 uiTest('#10009 a circuit with library chips the first thing opened after a reload', () => env, async (page) => {
   assert.ok(PARTS['7442'].core?.vhdl && !PARTS['7442'].core.verilog);   // (a chip that is translated)
   const model = { ...msiBench('7442'), name: 'one_chip', lang: 'verilog' };
-  await makeProject(env, { name: 'LazyCirc', board: 'basys2', preferredLanguage: 'verilog', top: 'one_chip', files: { 'src/one_chip.circ.json': JSON.stringify(model, null, 2) } });
+  await makeProject(env, { name: 'LazyCirc', board: 'basys2', preferredLanguage: 'verilog', files: { 'src/one_chip.circ.json': JSON.stringify(model, null, 2) } });
   await page.reload();
   await page.booted();
   await page.openProject('LazyCirc');
@@ -35,7 +35,7 @@ uiTest('#10009 a circuit with library chips the first thing opened after a reloa
 uiTest('#10009 the translator that cannot be loaded: the project opens, the cause said, no fault of the circuit\'s; made once it loads', () => env, async (page) => {
   const model = { ...msiBench('7446'), name: 'one_chip', lang: 'verilog' };
   await makeProject(env, { name: 'LazyFail', board: 'basys2', preferredLanguage: 'verilog', top: 'plain', files: {
-    'src/plain.v': 'module plain(input a, output y);\n  assign y = a;\nendmodule\n', 'src/one_chip.circ.json': JSON.stringify(model, null, 2) } });
+    'basys2/src/plain.v': 'module plain(input a, output y);\n  assign y = a;\nendmodule\n', 'src/one_chip.circ.json': JSON.stringify(model, null, 2) } });
   // (a Circuit project, its bench the circuit: a design module of the simulation, #9135)
   await makeProject(env, { name: 'LazyBench', start: 'circuit', preferredLanguage: 'verilog', files: { 'bench.circ.json': JSON.stringify({ ...msiBench('7449'), lang: 'verilog' }, null, 2) } });
   let refused = 0;

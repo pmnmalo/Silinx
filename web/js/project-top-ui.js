@@ -30,6 +30,15 @@ async function unsetProjectTop() {
   uiLog(`Top-level module '${old}' unset: the project has no top module (Set as Top Module makes one).`, 'info');
 }
 
+// a module of the bench refused as an FPGA's top (#10770: `into` the FPGAs it may move into, core/bench-top.js): Move to ▸'s
+// move into one asked; whether it is there then, its top to be
+async function moveAsked(mod, into) {
+  const { dialog, h } = await import('./ui.js');
+  const text = `${mod} is a module of the bench. Move it into ${into.join(' or ')} and make it its top module?`;
+  const to = await dialog({ title: 'Set as Top Module', width: 460, body: h('div', { class: 'msg msg-question' }, h('div', { class: 'msg-icon' }, '?'), h('div', { class: 'msg-text' }, text)), buttons: [...into.map((id, i) => ({ label: `Move to ${id}`, value: id, primary: !i })), { label: 'Cancel', value: null }] });
+  return !!to && (await import('./bench-top-offer.js')).moveIntoFpga(mod, to);
+}
+
 /** Set as Top Module of the module `mod`: the project's top (`sim`: its simulation top), or in a multi-device project the
  *  device `node`'s (its row's, #8228), else that of the device whose folder holds it. */
 export async function setTop(mod, sim, node = null) {
@@ -41,7 +50,17 @@ export async function setTop(mod, sim, node = null) {
   if (refusal) { uiLog(`ERROR: Set as Top Module: ${refusal}.`, 'err'); return; }
   // (a module of a multi-device project: the top module of the FPGA node whose folder holds it, the System still the project's
   // top, #5583)
-  if (!sim && devicesInFolders()) return (await import('./bench-top-ui.js')).makeNodeTop(mod, (node == null ? null : (await import('/core/device-sources.js')).deviceModuleFile(designState.sources || [], mod, node)) ?? moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null, node);
+  if (!sim && devicesInFolders()) {
+    const r = await (await import('./bench-top-ui.js')).makeNodeTop(mod, (node == null ? null : (await import('/core/device-sources.js')).deviceModuleFile(designState.sources || [], mod, node)) ?? moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null, node);
+    return r?.into && await moveAsked(mod, r.into) ? setTop(mod, sim) : undefined;
+  }
+  // (a lone FPGA's: a module of its folder, or the Library's, #10770: the move into it offered)
+  if (!sim) {
+    const { loneTopRefusal, topFiles } = await import('/core/bench-top.js');
+    const failed = Object.entries(cState.cFailed || {}).filter(([, c]) => same(c.module)).map(([f]) => f);
+    const lone = loneTopRefusal(S.project, mod, topFiles(mod, designState.sources || [], filesState.fileTree || [], [moduleInfo(mod)?.file, ...failed]));
+    if (lone) { uiLog(`ERROR: Set as Top Module: ${lone.error}.`, 'err'); return lone.into && await moveAsked(mod, lone.into) ? setTop(mod, sim) : undefined; }
+  }
   // (a lone FPGA's constraints file its top's, #8302: core/top-constraints.js, the MCP's set_top's; its current one renamed
   // when it is named after no module)
   // (loaded when needed: the start-up's budget, #5093)

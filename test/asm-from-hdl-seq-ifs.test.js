@@ -170,11 +170,11 @@ async function ok(name, args) {
 
 test('#3582 MCP: convert_module of 30 sequential ifs to an ASM chart, checked with no errors', async () => {
   await ok('new_project', { name: 'q' });
-  await ok('write_file', { project: 'q', path: 'src/seq.vhd', text: handWritten(30, 'vhdl') });
+  await ok('write_file', { project: 'q', path: 'xc3s250e/src/seq.vhd', text: handWritten(30, 'vhdl') });
   await ok('set_top', { project: 'q', top: 'seq' });
   const t = performance.now();
-  assert.equal((await ok('convert_module', { project: 'q', module: 'seq', to: 'asm' })).text, '\'seq\' converted to the ASM chart src/seq.asm.json; it stays in sync with src/seq.vhd.');
+  assert.equal((await ok('convert_module', { project: 'q', module: 'seq', to: 'asm' })).text, '\'seq\' converted to the ASM chart xc3s250e/src/seq.asm.json; it stays in sync with xc3s250e/src/seq.vhd.');
   assert.ok(performance.now() - t < 20000);
-  const c = await ok('check_drawing', { project: 'q', file: 'src/seq.asm.json' });
+  const c = await ok('check_drawing', { project: 'q', file: 'xc3s250e/src/seq.asm.json' });
   assert.deepEqual([c.text, c.data.errors, c.data.warnings], ['Process "Validate" of seq.asm.json completed successfully.', [], []]);
 });

@@ -18,7 +18,7 @@ const E = () => env;
 // (Cmd on a Mac, whose Ctrl+click is the right button's; CDP's modifier bits: 2 Ctrl, 4 Meta, 8 Shift)
 const CTRL = process.platform === 'darwin' ? 4 : 2, SHIFT = 8;
 const vhdl = (name) => `library ieee; use ieee.std_logic_1164.all;\nentity ${name} is port (x : in std_logic; y : out std_logic); end ${name};\narchitecture rtl of ${name} is begin y <= x; end rtl;\n`;
-const make = (name) => makeProject(env, { name, top: 'a', files: { 'src/a.vhd': vhdl('a') } });
+const make = (name) => makeProject(env, { name, top: 'a', files: { 'xc3s250e/src/a.vhd': vhdl('a') } });
 const there = (name) => fs.existsSync(path.join(env.server.workspace, name));
 const trashed = (name) => fs.readdirSync(path.join(env.server.workspace, '.trash')).filter((n) => n.startsWith(`${name}-`)).length;
 const consoleLines = async (page, re) => (await page.consoleText()).split('\n').filter((l) => re.test(l));

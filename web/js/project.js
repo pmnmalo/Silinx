@@ -203,6 +203,7 @@ async function openProjectNow(name, { startup = false, read = () => {}, finish =
   warnReservedNames();
   // (a file its device does not take: said, left as it is, #7863)
   await (await import('./source-guard-ui.js')).warnMisplaced().catch(() => {});
+  await offerMoves();
   // (a multi-device project whose System cannot be read, said: one made before its nodes were folders, #5488, or damaged)
   const sysError = (await import('./design-bench.js')).systemProblem();
   if (sysError) logError(sysError);
@@ -246,8 +247,12 @@ export async function trustProject(name) {
   if (S.project?.name === name) { delete S.project.trusted; delete S.project.madeBy; }
   for (const b of document.querySelectorAll('#console-log .ln-trust, #console-errors .ln-trust')) if (b.dataset.trust === name) b.disabled = true;
   uiLog(`Project "${name}" trusted: ${OUTSIDE_SANDBOX} may run for it.`, 'ok');
+  if (S.project?.name === name) await offerMoves();
   return true;
 }
+
+// An FPGA's top on the bench, a project saved before it was refused: its move offered (#10770)
+const offerMoves = () => import('./bench-top-offer.js').then((m) => m.offerBenchTops()).catch(() => {});
 
 // The modules named with a reserved word of VHDL or Verilog (#679), said when the project is opened
 function warnReservedNames() {

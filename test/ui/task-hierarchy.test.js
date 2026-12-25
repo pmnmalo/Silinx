@@ -46,7 +46,7 @@ async function noWarnings(page) {
 const task = (page, t) => page.task(t);   // (impl: Design's Implementation tab, #8388)
 
 uiTest('#5789 Implement: the project, its device, the top (no badge) and its processes; Simulate: the project\'s row (#9129), the test benches under it, each naming the module it tests (#9131), its unit under test under it (#8875); Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Hier', board: 'basys2', top: 'top', files: { 'src/top.v': TOP, 'src/inv.v': INV, 'sim/tb_top.v': TB }, roles: { 'sim/tb_top.v': 'sim' } });
+  await makeProject(env, { name: 'Hier', board: 'basys2', top: 'top', files: { 'basys2/src/top.v': TOP, 'basys2/src/inv.v': INV, 'sim/tb_top.v': TB }, roles: { 'sim/tb_top.v': 'sim' } });
   await tasksInterface(page);
   await page.openProject('Hier');
   // Implement: its processes under the top, under the device, under the project
@@ -92,7 +92,7 @@ uiTest('#5789 Implement: the project, its device, the top (no badge) and its pro
 });
 
 uiTest('#5789 Simulate with no test bench: the project\'s row, the prompts under it (#9129; #8875: no device\'s row; no hierarchy, #8840); a Circuit project\'s test benches under its row too', E, async (page) => {
-  await makeProject(env, { name: 'HierNoTb', board: 'basys2', top: 'top', files: { 'src/top.v': TOP, 'src/inv.v': INV } });
+  await makeProject(env, { name: 'HierNoTb', board: 'basys2', top: 'top', files: { 'basys2/src/top.v': TOP, 'basys2/src/inv.v': INV } });
   await tasksInterface(page);
   await page.openProject('HierNoTb');
   await task(page, 'sim');
@@ -126,7 +126,7 @@ const TBNONE = 'module tb_none;\n  initial #10 $finish;\nendmodule\n';
 const LEVELS = ['Levels', '  tb_inv : inv', '    x : inv', '  tb_mid : mid', '    dut : mid', '      i1 : inv', '  tb_none', '  tb_top : top', '    uut : top', '      m1 : mid', '        i1 : inv', '      u2 : inv'];
 
 uiTest('#8840 #8875 #9131 the Simulation tab: the test benches under the project\'s row, each naming the module it tests, its unit under test and its instances under it, one with none listed too; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Levels', board: 'basys2', top: 'top', files: { 'src/top.v': TOP3, 'src/mid.v': MID, 'src/inv.v': INV, 'src/spare.v': SPARE, 'sim/tb_top.v': TB3, 'sim/tb_mid.v': TBMID, 'sim/tb_inv.v': TBINV, 'sim/tb_none.v': TBNONE },
+  await makeProject(env, { name: 'Levels', board: 'basys2', top: 'top', files: { 'basys2/src/top.v': TOP3, 'basys2/src/mid.v': MID, 'basys2/src/inv.v': INV, 'src/spare.v': SPARE, 'sim/tb_top.v': TB3, 'sim/tb_mid.v': TBMID, 'sim/tb_inv.v': TBINV, 'sim/tb_none.v': TBNONE },
     roles: { 'sim/tb_top.v': 'sim', 'sim/tb_mid.v': 'sim', 'sim/tb_inv.v': 'sim', 'sim/tb_none.v': 'sim' } });
   await tasksInterface(page);
   await page.openProject('Levels');

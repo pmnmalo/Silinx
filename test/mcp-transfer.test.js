@@ -206,7 +206,7 @@ test('export_project / import_project: the exchange folder only, its symbolic li
 test('#2981 a project the MCP server makes is untrusted: no programming for it until the user trusts it, its messages saying who made it', async () => {
   const UNTRUSTED = ' It is untrusted, as every project an assistant makes: AMD Vivado, Intel Quartus Prime and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.';
   let r = await ok('new_project', { name: 'byai' });
-  assert.equal(r.text, "Empty project 'byai' made: no board (xc3s250ecp132-4). Write its sources with write_file, then set_top." + UNTRUSTED);
+  assert.equal(r.text, "Empty project 'byai' made: no board (xc3s250ecp132-4). Write its sources with write_file in xc3s250e/src/, then set_top." + UNTRUSTED);
   r = await ok('new_project_from_example', { name: 'byai2', example: 'blinky-fpga' });
   assert.ok(r.text.endsWith(UNTRUSTED), r.text);
   for (const name of ['byai', 'byai2']) {

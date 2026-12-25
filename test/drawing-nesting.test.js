@@ -196,8 +196,8 @@ test('#3559 MCP: check_drawing names the transition\'s error, convert_module dra
   assert.deepEqual(c.data.errors, [{ message, item: 't1' }]);
   assert.deepEqual(c.data.warnings, []);
   await ok('new_project', { name: 'x' });
-  await ok('write_file', { project: 'x', path: 'src/top.v', text: verilogTop(`assign y = ${Array.from({ length: 10000 }, (_, i) => (i % 2 ? 'a' : 'b')).join(' ^ ')};`)[0].text });
+  await ok('write_file', { project: 'x', path: 'xc3s250e/src/top.v', text: verilogTop(`assign y = ${Array.from({ length: 10000 }, (_, i) => (i % 2 ? 'a' : 'b')).join(' ^ ')};`)[0].text });
   await ok('set_top', { project: 'x', top: 'top' });
   const r = await ok('convert_module', { project: 'x', module: 'top', to: 'schematic' });
-  assert.equal(r.text, '\'top\' converted to the schematic src/top.sch.json (0 symbols drawn, 1 HDL block keeping the HDL that is not drawn): it is now the module\'s base, src/top.v generated from it.');
+  assert.equal(r.text, '\'top\' converted to the schematic xc3s250e/src/top.sch.json (0 symbols drawn, 1 HDL block keeping the HDL that is not drawn): it is now the module\'s base, xc3s250e/src/top.v generated from it.');
 });

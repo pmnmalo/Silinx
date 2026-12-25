@@ -6,14 +6,18 @@
 // multi-device project sets the top module of the FPGA node whose folder holds it, the System staying the project's top (#5583:
 // before, it made the project an FPGA project again). One rule and one set of
 // messages for the interface and the MCP server. Isomorphic module (browser + Node).
-import { systemOnBench, noDevice } from './project-devices.js';
+import { systemOnBench, noDevice, ON_BENCH } from './project-devices.js';
 import { asSystemProject } from './project-start.js';
 import { changeNode, NODE_KIND_NAMES } from './bench-edit.js';
-import { nodeOfPath, builtFirmwarePath, inLibrary } from './bench-layout.js';
+import { nodeOfPath, builtFirmwarePath, inLibrary, VIEW_RE } from './bench-layout.js';
 import { mcuBoard } from './bench-doc.js';
 import { isCByChoice } from './bench-plan.js';
 import { topConstraints } from './top-constraints.js';
 import { nodeDevice } from './bench-fpga-project.js';
+import { isFpga } from './bench-constraints.js';
+import { deviceDir } from './import-source.js';
+import { placeOfFile, BENCH } from './module-places.js';
+import { filesDeclaring } from './device-sources.js';
 
 /** Why the project `pj` cannot have a System as its top, or null. */
 export function systemTopRefusal(pj) {
@@ -76,7 +80,10 @@ function topNode(sys, mod, file, node) {
   if (node != null) {
     const n = sys.nodes.find(x => same(x.id, node));
     if (!n) return { error: `no board '${node}' on the bench (${sys.nodes.filter(x => TOPS[x.kind]).map(x => x.id).join(', ') || 'none'})` };
-    if ((at && !same(at, n.id)) || (!at && !inLibrary(file))) return { error: `'${mod || file}' is neither in ${n.id}'s folder nor in the Library` };
+    if ((at && !same(at, n.id)) || (!at && !inLibrary(file))) {
+      const out = wayOut(!at && mod && isFpga(n) ? [n.id] : [], file);   // (a module of the bench: the move offered, #10770)
+      return { ...(out.into && { into: out.into }), error: `'${mod || file}' is neither in ${n.id}'s folder nor in the Library${out.way}` };
+    }
     return n;
   }
   if (at) return sys.nodes.find(x => x.id === at);
@@ -85,8 +92,62 @@ function topNode(sys, mod, file, node) {
     if (users.length === 1) return users[0];
     return { error: `'${mod}' is a Library module: say which board's top it is (${users.map(x => x.id).join(', ') || 'none lists it'})` };
   }
-  return { error: `'${mod || file}' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder` };
+  return offBoards(mod || file, mod && file ? sys.nodes.filter(isFpga).map((x) => x.id) : [], file);
 }
+
+/** The files of the project that have the module `mod`: the HDL's of `sources` ([{ path, lang, text }]) that declare it, and
+ *  the drawings of `files` (its paths) named after it (one of the bench has no HDL file, #8219); `known`: files known to
+ *  have it (a C source's module, declared by no HDL; undefined ones left out). */
+export const topFiles = (mod, sources, files = [], known = []) => [...new Set([...known.filter(Boolean), ...filesDeclaring(sources, mod), ...files.filter((f) => VIEW_RE.test(f) && same(f.split('/').pop().replace(VIEW_RE, ''), mod))])];
+
+// whether the bench alone has the module whose files are `at` (topFiles): none of a device's folder nor the Library's
+const benchOnly = (at) => at.length > 0 && at.every((f) => placeOfFile(f) === BENCH);
+// the way out of a bench's module (its file `file`) refused as a top of the FPGAs `ids`: { into, way (the message's end) }, Move
+// to ▸ into one of them; a circuit's, no source of an FPGA (#8042), the schematic made of it, no move to offer
+const wayOut = (ids, file) => {
+  const to = ids.join(' or ');
+  if (!to) return { way: '' };
+  if (isCircuit(file)) return { way: `; a circuit is no source of an FPGA: its Convert to Schematic (the MCP's convert_drawing) makes a schematic, which can move into ${to}` };
+  return { into: ids, way: `; move it into ${to} first (its row's Move to ▸ ${to}; the MCP's move_module)` };
+};
+const isCircuit = (file) => /\.circ\.json$/i.test(String(file ?? ''));
+const circuitOf = (at) => at.find(isCircuit) ?? at[0];
+// a module of no board's folder refused, several devices on the bench; `into` the FPGAs a module of the bench may move into
+const offBoards = (mod, into = [], file = null) => {
+  const out = wayOut(into, file);
+  return { ...(out.into && { into: out.into }), error: `'${mod}' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder${out.way}` };
+};
+// the folder of the FPGA alone on the bench of `pj`, or null: no such FPGA, or a project of before, its files at its root
+const loneFolder = (pj) => { const devs = pj?.[ON_BENCH] ?? []; return devs.length === 1 && (isFpga(devs[0]) || devs[0].kind === 'chip') ? deviceDir(pj) : null; };
+
+/** Why the module `mod` (its files `at`, topFiles) cannot be the top of the FPGA alone on the bench of `pj` (#10770, the
+ *  maintainer's decision: as with several devices): the bench alone has it: { error, into (its folder, where Move to ▸ puts
+ *  it; none for a circuit, which no FPGA takes) }, or null. */
+export function loneTopRefusal(pj, mod, at) {
+  const dir = benchOnly(at) ? loneFolder(pj) : null;
+  if (!dir) return null;
+  const out = wayOut([dir], circuitOf(at));
+  return { ...(out.into && { into: out.into }), error: `'${mod}' is in no board's folder of the bench: an FPGA board's top module is a module of its folder${out.way}` };
+}
+
+/** Why the FPGA node `node` of a bench of several devices is not built (#10770): its top module (its files `at`, topFiles)
+ *  the bench's alone, a project saved so when it was alone; or null. */
+export const benchTopError = (node, at) => (node.module && benchOnly(at) ? offBoards(node.module, [node.id], circuitOf(at)).error : null);
+
+/** The FPGAs whose top is the bench's in a project saved before #10770 (when it was alone), each top left as it is: [{ top,
+ *  to (its FPGA, where Move to ▸ puts it; null for a circuit, which it takes none of), text (the warning that says what to do) }]. `sources`, `files`: the project's;
+ *  `nodes` its bench's, several devices there. */
+export function benchTops(pj, sources, files, nodes = []) {
+  const dir = loneFolder(pj), tops = dir ? [[dir, pj.top]] : systemOnBench(pj) ? nodes.filter(isFpga).map((n) => [n.id, n.module]) : [];
+  return tops.flatMap(([id, top]) => {
+    const at = top ? topFiles(top, sources, files) : [];
+    if (!benchOnly(at)) return [];
+    const file = circuitOf(at), circuit = isCircuit(file);
+    return [{ top, to: circuit ? null : id, text: `${file}: '${top}', the top module of ${id}, is a module of the bench: an FPGA board's top module is a module of its folder (left as it is, ${dir ? 'and still built' : 'but not built with several devices on the bench'}: ${circuit ? `a circuit is no source of an FPGA, its Convert to Schematic makes a schematic, which can move into ${id}` : `move it into ${id}, its row's Move to ▸ ${id}`})` }];
+  });
+}
+/** Their warnings alone (the MCP's project_info). */
+export const benchTopWarnings = (...a) => benchTops(...a).map((x) => x.text);
 
 /**
  * Set as Top Module of the module `mod` (its file `file`) in a multi-device project (#5583): the FPGA node whose folder holds it

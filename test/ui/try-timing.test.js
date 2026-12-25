@@ -33,7 +33,7 @@ end rtl;
 const ready = (page) => lines(page).then((ls) => ls.filter((l) => /^Try it: .+ ready, /.test(l)).length);
 
 uiTest('#8135 Try it\'s timing generics divided by the FPGA box\'s Timing list: run again, said; real again; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TryTiming', board: 'basys2', files: { 'src/cnt.vhd': COUNT }, top: 'cnt' });
+  await makeProject(env, { name: 'TryTiming', board: 'basys2', files: { 'basys2/src/cnt.vhd': COUNT }, top: 'cnt' });
   await page.setViewport(1440, 900);
   await page.openProject('TryTiming');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');

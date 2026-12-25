@@ -33,14 +33,14 @@ const REG = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity reg1 is\n  po
 
 test('#3828 #3870 export_project / import_project: reg(3:0) with its module\'s symbol of its own, to ISE and back (as reg_1(3:0))', async () => {
   await ok('new_project', { name: 'arr' });
-  await ok('write_file', { project: 'arr', path: 'src/reg1.vhd', text: REG });
-  await ok('write_file', { project: 'arr', path: 'src/top.vhd', text: 'entity top is end top;\narchitecture a of top is begin end a;\n' });
+  await ok('write_file', { project: 'arr', path: 'xc3s250e/src/reg1.vhd', text: REG });
+  await ok('write_file', { project: 'arr', path: 'xc3s250e/src/top.vhd', text: 'entity top is end top;\narchitecture a of top is begin end a;\n' });
   const marker = (mid, n, dir, width, x, y) => ({ id: mid, name: n, dir, width, x, y });
-  const doc = { version: 4, name: 'top', lang: 'vhdl', generatedFile: 'src/top.vhd', sheet: { w: 1700, h: 1100 }, symbols: [], wires: [], labels: [],
+  const doc = { version: 4, name: 'top', lang: 'vhdl', generatedFile: 'xc3s250e/src/top.vhd', sheet: { w: 1700, h: 1100 }, symbols: [], wires: [], labels: [],
     ports: [marker('P1', 'd', 'in', 4, 100, 100), marker('P2', 'ce', 'in', 1, 100, 200), marker('P3', 'clk', 'in', 1, 100, 300), marker('P4', 'q', 'out', 4, 700, 100)] };
-  await ok('write_file', { project: 'arr', path: 'src/top.sch.json', text: JSON.stringify(doc) });
+  await ok('write_file', { project: 'arr', path: 'xc3s250e/src/top.sch.json', text: JSON.stringify(doc) });
   await ok('edit_symbol', { project: 'arr', module: 'reg1', pins: [{ name: 'q', side: 'W' }, { name: 'ce', side: 'W' }, { name: 'd', side: 'N' }, { name: 'c', side: 'S' }] });
-  await ok('place_instance', { project: 'arr', path: 'src/top.sch.json', module: 'reg1', name: 'reg(3:0)', x: 300, y: 200, connect: { d: 'd', ce: 'ce', c: 'clk', q: 'q' } });
+  await ok('place_instance', { project: 'arr', path: 'xc3s250e/src/top.sch.json', module: 'reg1', name: 'reg(3:0)', x: 300, y: 200, connect: { d: 'd', ce: 'ce', c: 'clk', q: 'q' } });
   await ok('set_top', { project: 'arr', top: 'top' });
   await ok('write_file', { project: 'arr', path: 'constraints/top.ucf', text: '# no pins yet\n' });
   assert.doesNotMatch((await ok('check_syntax', { project: 'arr' })).text, /ERROR|WARNING/);
@@ -48,24 +48,24 @@ test('#3828 #3870 export_project / import_project: reg(3:0) with its module\'s s
   // to ISE: the schematic and the module's .sym (its pins on their sides), no Silinx-only file
   const x = await ok('export_project', { project: 'arr', path: out('arr.zip') });
   const entries = await readZip(fs.readFileSync(out('arr.zip')), NODE_CODEC);
-  assert.deepEqual(entries.map(e => e.path).sort(), ['arr.xise', 'constraints/top.ucf', 'src/reg1.sym', 'src/reg1.vhd', 'src/top.sch', 'src/top.vhd']);
+  assert.deepEqual(entries.map(e => e.path).sort(), ['arr.xise', 'constraints/top.ucf', 'xc3s250e/src/reg1.sym', 'xc3s250e/src/reg1.vhd', 'xc3s250e/src/top.sch', 'xc3s250e/src/top.vhd']);
   // (reg, a reserved word, written as reg_1: ISE's sch2hdl refuses it, #3870)
-  assert.deepEqual(x.data.warnings, ["src/top.sch: instance 'reg(3:0)' written as 'reg_1(3:0)': 'reg' is a reserved word of Verilog, which ISE's schematic refuses as a block's name",
-    "src/top.sch: 'reg1': project module — ISE uses its HDL source and the reg1.sym symbol (or regenerate it with Create Schematic Symbol)"]);
+  assert.deepEqual(x.data.warnings, ["xc3s250e/src/top.sch: instance 'reg(3:0)' written as 'reg_1(3:0)': 'reg' is a reserved word of Verilog, which ISE's schematic refuses as a block's name",
+    "xc3s250e/src/top.sch: 'reg1': project module — ISE uses its HDL source and the reg1.sym symbol (or regenerate it with Create Schematic Symbol)"]);
   const text = name => new TextDecoder().decode(entries.find(e => e.path === name).data);
-  assert.match(text('src/top.sch'), /<block symbolname="reg1" name="reg_1\(3:0\)">/);
-  assert.match(text('src/reg1.sym'), /<pin polarity="Input" x="\d+" y="-\d+" name="d" \/>/);
+  assert.match(text('xc3s250e/src/top.sch'), /<block symbolname="reg1" name="reg_1\(3:0\)">/);
+  assert.match(text('xc3s250e/src/reg1.sym'), /<pin polarity="Input" x="\d+" y="-\d+" name="d" \/>/);
 
   // and back: arrayed, drawn with the symbol, its .sym.json made, nothing out of date
   const i = await ok('import_project', { name: 'arr_x', from: out('arr.zip') });
   assert.deepEqual([i.data.kind, i.data.missing, i.data.warnings], ['xilinx', [], []]);
-  const sym = JSON.parse((await ok('read_file', { project: 'arr_x', path: 'src/reg1.sym.json' })).text);
+  const sym = JSON.parse((await ok('read_file', { project: 'arr_x', path: 'xc3s250e/src/reg1.sym.json' })).text);
   assert.deepEqual(sym.pins, [{ name: 'q', side: 'W' }, { name: 'ce', side: 'W' }, { name: 'd', side: 'N' }, { name: 'c', side: 'S' }]);
-  const back = JSON.parse((await ok('read_file', { project: 'arr_x', path: 'src/top.sch.json' })).text);
+  const back = JSON.parse((await ok('read_file', { project: 'arr_x', path: 'xc3s250e/src/top.sch.json' })).text);
   const s = back.symbols.find(q => q.type === 'module');
   assert.deepEqual([s.name, s.params.ports.map(q => `${q.name}:${q.side}`)], ['reg_1(3:0)', ['q:W', 'ce:W', 'd:N', 'c:S']]);
-  assert.equal((await ok('update_symbols', { project: 'arr_x', path: 'src/top.sch.json' })).text, 'src/top.sch.json: no symbol out of date');
-  const hdl = (await ok('read_file', { project: 'arr_x', path: 'src/top.vhd' })).text;
+  assert.equal((await ok('update_symbols', { project: 'arr_x', path: 'xc3s250e/src/top.sch.json' })).text, 'xc3s250e/src/top.sch.json: no symbol out of date');
+  const hdl = (await ok('read_file', { project: 'arr_x', path: 'xc3s250e/src/top.vhd' })).text;
   assert.deepEqual(hdl.match(/reg_1_\d : entity work\.reg1/g), ['reg_1_3 : entity work.reg1', 'reg_1_2 : entity work.reg1', 'reg_1_1 : entity work.reg1', 'reg_1_0 : entity work.reg1']);
   assert.doesNotMatch((await ok('check_syntax', { project: 'arr_x' })).text, /ERROR|WARNING/);
 });

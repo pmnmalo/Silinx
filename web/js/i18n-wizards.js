@@ -1,6 +1,11 @@
 // Portuguese strings of the FSM, ASM, Petri net and Boolean Algebra wizards of New Source (#2082, #2140, #2149:
 // web/js/chart-wizards.js, template-page.js, tt-wizard.js, core/chart-templates.js; merged into the
 // dictionary of i18n.js); a project's name and Replace Project (New Project's, the imports', #3538); Rename Project… (#4641).
+/** The way out of a bench's module refused as an FPGA's top (`move`: core/bench-top.js moveInto's words, or none), #10770. */
+export const moveIntoPt = (move) => (move ?? '')
+  .replace(/^; a circuit is no source of an FPGA: its Convert to Schematic \(the MCP's convert_drawing\) makes a schematic, which can move into (.+)$/, (m, to) => `; um circuito não é código de uma FPGA: o seu Converter em Esquema (convert_drawing do MCP) faz um esquema, que pode ir para ${to.replaceAll(' or ', ' ou ')}`)
+  .replace(/^; move it into (.+) first \(its row's Move to ▸ .+; the MCP's move_module\)$/, (m, to) => { const x = to.replaceAll(' or ', ' ou '); return `; mova-o primeiro para ${x} (Mover para ▸ ${x} da sua linha; move_module do MCP)`; });
+
 export const WIZARDS_PT = {
   'Check for updates at start-up is off (Help menu); Help > Check for Updates… checks now.': 'A procura de atualizações no arranque está desligada (menu Ajuda); Ajuda > Procurar Atualizações… procura agora.',   // (#6274)
   // the browser edition's first run: a workspace folder offered (#4962, web/js/storage-offer.js)
@@ -170,8 +175,16 @@ export const WIZARDS_PT_PATTERNS = [
   [/^(Set as Top Module: )?'(.+)' is now (\S+)'s top module \(the bench stays the project's top\)\.?$/,
     (m, p, mod, n) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' é agora o módulo de topo de ${n} (a bancada continua o topo do projeto)${m.endsWith('.') ? '.' : ''}`],
   [/^(Set as Top Module: )?'(.+)' is already (\S+)'s top module\.?$/, (m, p, mod, n) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' já é o módulo de topo de ${n}${m.endsWith('.') ? '.' : ''}`],
-  [/^'(.+)' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder$/,
-    "'$1' não está na pasta de nenhuma placa da bancada: com vários dispositivos na bancada o topo do projeto é a sua bancada, e o módulo de topo de uma placa FPGA é um módulo da sua pasta"],
+  [/^'(.+)' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder(; (?:move it into|a circuit) .+)?$/,
+    (m, mod, move) => `'${mod}' não está na pasta de nenhuma placa da bancada: com vários dispositivos na bancada o topo do projeto é a sua bancada, e o módulo de topo de uma placa FPGA é um módulo da sua pasta${moveIntoPt(move)}`],
+  // (a lone FPGA's top, #10770: refused, the move offered; a project saved with one on the bench)
+  [/^'(.+)' is in no board's folder of the bench: an FPGA board's top module is a module of its folder(; (?:move it into|a circuit) .+)$/,
+    (m, mod, move) => `'${mod}' não está na pasta de nenhuma placa da bancada: o módulo de topo de uma placa FPGA é um módulo da sua pasta${moveIntoPt(move)}`],
+  // (its move offered when the project opens, web/js/bench-top-offer.js)
+  [/^(\S+) left on the bench: not said again when this project opens\.$/, '$1 deixado na bancada: não volta a ser dito quando este projeto abre.'],
+  [/^(\w+) is a module of the bench\. Move it into (.+) and make it its top module\?$/, (m, mod, to) => `${mod} é um módulo da bancada. Movê-lo para ${to.replaceAll(' or ', ' ou ')} e fazer dele o seu módulo de topo?`],
+  [/^(\S+): '(.+)', the top module of (\S+), is a module of the bench: an FPGA board's top module is a module of its folder \(left as it is, (and still built|but not built with several devices on the bench): (move it into \S+, its row's Move to ▸ \S+|a circuit is no source of an FPGA, its Convert to Schematic makes a schematic, which can move into \S+)\)$/,
+    (m, f, mod, d, built, way) => `${f}: '${mod}', o módulo de topo de ${d}, é um módulo da bancada: o módulo de topo de uma placa FPGA é um módulo da sua pasta (deixado como está, ${built === 'and still built' ? 'e ainda construído' : 'mas não construído com vários dispositivos na bancada'}: ${way.startsWith('a circuit') ? `um circuito não é código de uma FPGA, o seu Converter em Esquema faz um esquema, que pode ir para ${d}` : `mova-o para ${d}, Mover para ▸ ${d} da sua linha`})`],
   [/^'(.+)' is in the folder of (\S+), a (.+) node: only an FPGA node has a top module, a microcontroller a program$/,
     (m, mod, n, k) => `'${mod}' está na pasta de ${n}, um nó ${{ Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k] ?? k}: só um nó FPGA tem módulo de topo, um microcontrolador um programa`],
   // (a microcontroller's program as its top, #7197)

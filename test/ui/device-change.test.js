@@ -45,7 +45,7 @@ const issues = () => [...document.querySelectorAll('.dlg-overlay .device-change-
 const paragraphs = () => [...document.querySelectorAll('.dlg-overlay .dlg-body p')].map((p) => p.textContent);
 
 uiTest('Design Properties: a Spartan-3E design to a Spartan-6 part: the modules using MULT18X18SIO and RAMB16_S9 named with their equivalents; Change Device changes it, the issues in the console (#796)', E, async (page) => {
-  await makeProject(env, { name: 'DevS6', device: S250, files: { 'src/top.v': S3E_DESIGN }, top: 'top' });
+  await makeProject(env, { name: 'DevS6', device: S250, files: { 'xc3s250e/src/top.v': S3E_DESIGN }, top: 'top' });
   await page.openProject('DevS6');
   await chooseDevice(page, 'spartan6', 'xc6slx4');
   await page.waitDialog('Device Change');
@@ -64,7 +64,7 @@ uiTest('Design Properties: a Spartan-3E design to a Spartan-6 part: the modules 
 });
 
 uiTest('Design Properties: a smaller part than the last synthesis needs: the block RAMs over its count said; Cancel keeps the device; in Portuguese too (#796)', E, async (page) => {
-  await makeProject(env, { name: 'DevSmall', device: S250, files: { 'src/top.v': S3E_DESIGN }, top: 'top' });
+  await makeProject(env, { name: 'DevSmall', device: S250, files: { 'xc3s250e/src/top.v': S3E_DESIGN }, top: 'top' });
   // the last synthesis (the Silinx toolchain's report): 5 block RAMs on the XC3S250E
   await writeWs(env, 'DevSmall', 'build/reports.json', JSON.stringify({ source: 'open', top: 'top', synthesis: { utilization: [
     { id: 'ramb16', name: 'Number of RAMB16s', used: 5, total: 12, percent: 42 }, { id: 'mult18x18', name: 'Number of MULT18X18SIOs', used: 2, total: 12, percent: 17 }] },

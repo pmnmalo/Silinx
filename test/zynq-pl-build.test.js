@@ -47,7 +47,7 @@ for (const lang of ['vhdl', 'verilog']) {
     await call('new_project', { name, board: 'zybo-z7' });
     const t = zynqPlTop({ module: { name: 'counter', ports: PORTS }, map: MAP, lang, fixedIo: false }), s = generateRegmap(MAP, { lang });
     const ext = lang === 'vhdl' ? 'vhd' : 'v';
-    for (const [p, x] of [[`src/${s.file}`, s.code], [`src/counter.${ext}`, COUNTER[lang]], [`src/${t.file}`, t.code]]) assert.equal((await call('write_file', { project: name, path: p, text: x })).isError, false);
+    for (const [p, x] of [[`zybo-z7/src/${s.file}`, s.code], [`zybo-z7/src/counter.${ext}`, COUNTER[lang]], [`zybo-z7/src/${t.file}`, t.code]]) assert.equal((await call('write_file', { project: name, path: p, text: x })).isError, false);
     assert.equal((await call('set_top', { project: name, top: 'counter_zynq', update_constraints: true })).isError, false);
     const r = await call('run_process', { project: name, process: 'bitstream', toolchain: 'silinx' });
     assert.equal(r.isError, false, r.content[0].text);

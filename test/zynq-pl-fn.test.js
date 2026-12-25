@@ -127,7 +127,7 @@ for (const lang of LANGS) {
     await call('new_project', { name, board: 'zybo-z7' });
     const small = moveToPl(SMALL, 'gcd', { lang });
     assert.deepEqual(small.errors, []);
-    for (const f of filesOf(lang, MAP, small)) assert.equal((await call('write_file', { project: name, path: `src/${f.path}`, text: f.text })).isError, false);
+    for (const f of filesOf(lang, MAP, small)) assert.equal((await call('write_file', { project: name, path: `zybo-z7/src/${f.path}`, text: f.text })).isError, false);
     assert.equal((await call('set_top', { project: name, top: 'leds_zynq', update_constraints: true })).isError, false);
     const xdc = ['M14', 'M15', 'G14', 'D18'].map((pin, i) => `set_property -dict { PACKAGE_PIN ${pin} IOSTANDARD LVCMOS33 } [get_ports {led[${i}]}]`).join('\n');
     const files = (await P.fileTree(name)).filter((f) => f.endsWith('.xdc'));

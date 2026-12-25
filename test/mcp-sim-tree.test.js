@@ -27,9 +27,9 @@ const treeLines = (text) => { const l = text.split('\n'), i = l.indexOf(HEAD); r
 test('#8840 project_info: the Simulation tab\'s list, each test bench with its unit under test', async () => {
   await ok('new_project', { name: 'st', board: 'basys2' });
   const files = {
-    'src/inv.v': 'module inv(input a, output y); assign y = ~a; endmodule\n',
-    'src/mid.v': 'module mid(input a, output y); inv i1(.a(a), .y(y)); endmodule\n',
-    'src/top.v': 'module top(input a, output y, output z); mid m1(.a(a), .y(y)); inv u2(.a(a), .y(z)); endmodule\n',
+    'basys2/src/inv.v': 'module inv(input a, output y); assign y = ~a; endmodule\n',
+    'basys2/src/mid.v': 'module mid(input a, output y); inv i1(.a(a), .y(y)); endmodule\n',
+    'basys2/src/top.v': 'module top(input a, output y, output z); mid m1(.a(a), .y(y)); inv u2(.a(a), .y(z)); endmodule\n',
     'sim/tb_top.v': 'module tb_top; reg a; wire y, z; top uut(.a(a), .y(y), .z(z)); endmodule\n',
   };
   for (const [path, text] of Object.entries(files)) await ok('write_file', { project: 'st', path, text });
@@ -51,7 +51,7 @@ test('#8840 project_info: the Simulation tab\'s list, each test bench with its u
 
 test('#8650 project_info: no Simulation tab\'s tree with no test bench', async () => {
   await ok('new_project', { name: 'nt', board: 'basys2' });
-  await ok('write_file', { project: 'nt', path: 'src/top.v', text: 'module top(input a, output y); assign y = a; endmodule\n' });
+  await ok('write_file', { project: 'nt', path: 'basys2/src/top.v', text: 'module top(input a, output y); assign y = a; endmodule\n' });
   await ok('set_top', { project: 'nt', top: 'top' });
   const info = await ok('project_info', { project: 'nt' });
   assert.equal(info.data.simulationTree, undefined);
@@ -60,7 +60,7 @@ test('#8650 project_info: no Simulation tab\'s tree with no test bench', async (
 
 test('#8875 project_info: each test bench names the module it tests; a Circuit project\'s list too', async () => {
   await ok('new_project', { name: 'cst', start: 'circuit' });
-  await ok('write_file', { project: 'cst', path: 'src/inv.v', text: 'module inv(input a, output y); assign y = ~a; endmodule\n' });
+  await ok('write_file', { project: 'cst', path: 'basys2/src/inv.v', text: 'module inv(input a, output y); assign y = ~a; endmodule\n' });
   await ok('write_file', { project: 'cst', path: 'sim/tb_inv.v', text: 'module tb_inv; reg a; wire y; inv uut(.a(a), .y(y)); endmodule\n' });
   const info = await ok('project_info', { project: 'cst' });
   assert.deepEqual(treeLines(info.text), under('cst', ['    tb_inv : inv (test bench)', '      uut : inv (unit under test)']));

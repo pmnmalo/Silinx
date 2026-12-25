@@ -28,7 +28,7 @@ async function waitSaved(name, top) {
 }
 
 uiTest('#1220 Unset as Top Module: on the top\'s menu, the project without a top, Set as Top Module again; a drawing too; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'UnsetPj', top: 'a', files: { 'src/a.vhd': A, 'src/b.v': B } });
+  await makeProject(env, { name: 'UnsetPj', top: 'a', files: { 'xc3s250e/src/a.vhd': A, 'xc3s250e/src/b.v': B } });
   await page.openProject('UnsetPj');
   await page.leftTab('design');
   assert.deepEqual(await rowMenu(page, 'a'), ['Unset as Top Module']);

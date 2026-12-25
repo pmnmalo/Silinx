@@ -66,7 +66,7 @@ test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA n
   assert.equal(sysText().nodes[1].module, 'uart');
   // refused: a module in no node's folder; unset_top (the test bench's still unset)
   await ok('write_file', { project: 's2', path: 'lone.vhd', text: ent('lone') });
-  await fails('set_top', { project: 's2', top: 'lone' }, '\'lone\' is in no board\'s folder of the bench: with several devices on the bench the project\'s top is its bench, and an FPGA board\'s top module is a module of its folder');
+  await fails('set_top', { project: 's2', top: 'lone' }, '\'lone\' is in no board\'s folder of the bench: with several devices on the bench the project\'s top is its bench, and an FPGA board\'s top module is a module of its folder; move it into fpga first (its row\'s Move to ▸ fpga; the MCP\'s move_module)');
   await fails('unset_top', { project: 's2' }, 'top: the FPGA board\'s top module to unset (with several devices on the bench the project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module)');
   const u = await ok('unset_top', { project: 's2', simulation: true });
   assert.equal(u.text, 'The project \'s2\' has no test bench: nothing to unset.');

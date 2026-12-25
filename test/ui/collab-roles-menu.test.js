@@ -38,7 +38,7 @@ async function join(link, name) {
 }
 
 uiTest('#4849 the toolbar\'s Sharing menu: each follower\'s Viewer | Editor, the menu kept open; in sync with the Collaboration tab both ways; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'MenuRoles', top: 'top', files: { 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'MenuRoles', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('MenuRoles');
   const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.sharedLink(); });
   const rp = await join(link, 'Rui');

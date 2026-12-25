@@ -43,7 +43,7 @@ endmodule
 test('a project instantiating SB_PLL40_PAD and SB_HFOSC on the iCEBreaker: set_top, check_syntax and simulate, its synthesis (#2299)', { timeout: 600000 }, async () => {
   await ok('new_project', { name: 'pll' });
   await ok('set_design_properties', { project: 'pll', board: 'icebreaker' });
-  await ok('write_file', { project: 'pll', path: 'src/top.v', text: PLL_TOP });
+  await ok('write_file', { project: 'pll', path: 'icebreaker/src/top.v', text: PLL_TOP });
   await ok('write_file', { project: 'pll', path: 'sim/tb_top.v', text: PLL_TB });
   await ok('set_top', { project: 'pll', top: 'top', sim_top: 'tb_top' });
   assert.match((await ok('check_syntax', { project: 'pll' })).text, /^Process "Check Syntax" of <top> completed successfully \(\d+ signals?, \d+ process(?:es)?\)\.$/);
