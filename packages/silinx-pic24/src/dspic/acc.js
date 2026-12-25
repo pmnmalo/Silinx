@@ -8,7 +8,7 @@ import { TRAP } from '../device.js';
 
 // the SFRs' words of the DSP engine (their address / 2)
 const ACC_W = [0x22 >> 1, 0x28 >> 1];
-const SRW = 0x42 >> 1, CORW = 0x44 >> 1, INTCON1W = 0x80 >> 1;
+const SRW = 0x42 >> 1, CORW = 0x44 >> 1;
 
 // SR's upper byte: the accumulators' overflow (the guard bits in use), their sticky saturation, DA (a DO loop active)
 export const OA = 0x8000, OB = 0x4000, SA = 0x2000, SB = 0x1000, OAB = 0x0800, SAB = 0x0400, DA = 0x0200;
@@ -63,7 +63,7 @@ export function putAcc(cpu, n, v) {
   if (s) sr |= n ? SB : SA;
   cpu.mem[SRW] = combined(sr);
   if (o || lost) {
-    const en = cpu.mem[INTCON1W];
+    const en = cpu.mem[cpu.chip.ints.INTCON1 >> 1];
     const why = (o && en & (n ? OVBTE : OVATE) ? (n ? OVBERR : OVAERR) : 0) | (lost && en & COVTE ? (n ? COVBERR : COVAERR) : 0);
     if (why) mathTrap(cpu, why, `accumulator ${n ? 'B' : 'A'} overflowed${lost ? ' its 40 bits' : ' into its guard bits'}`);
   }
@@ -71,7 +71,7 @@ export function putAcc(cpu, n, v) {
 
 /** The arithmetic error trap, its cause's flag in INTCON1. */
 export function mathTrap(cpu, flag, why) {
-  cpu.mem[INTCON1W] |= flag;
+  cpu.mem[cpu.chip.ints.INTCON1 >> 1] |= flag;
   cpu.trap(TRAP.MATHERR, why);
 }
 

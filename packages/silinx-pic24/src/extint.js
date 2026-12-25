@@ -2,7 +2,6 @@
 // to INT4 on the pins PPS maps them to (RPINR0-2); an edge of their pin's level as INTCON2's INTxEP selects (0 the rising
 // one, 1 the falling one) sets their flag (INT0 IRQ 0, INT1 20, INT2 29, INT3 53, INT4 54).
 
-const INTCON2 = 0x0082;
 const IRQS = [0, 20, 29, 53, 54];
 
 export class ExternalInterrupts {
@@ -14,7 +13,7 @@ export class ExternalInterrupts {
 
   edge(n, level) {
     if (level == null) return;
-    const falling = (this.mcu.get(INTCON2) >> n) & 1;
+    const falling = (this.mcu.get(this.mcu.cpu.chip.ints.INTCON2) >> n) & 1;
     if (level === (falling ? 0 : 1)) this.mcu.cpu.raise(IRQS[n]);
   }
 }

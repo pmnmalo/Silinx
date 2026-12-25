@@ -7,7 +7,6 @@ import { CPU } from './cpu.js';
 import { readConfig } from './config.js';
 
 // RCON's reset flags (DS30010074 register 7-1), by the reset's cause
-const RCON = 0x0110;
 export const RCON_BITS = { TRAPR: 0x8000, IOPUWR: 0x4000, CM: 0x0200, EXTR: 0x0080, SWR: 0x0040, SWDTEN: 0x0020, WDTO: 0x0010, SLEEP: 0x0008, IDLE: 0x0004, BOR: 0x0002, POR: 0x0001 };
 const CAUSE_FLAG = (cause) => {
   if (cause === 'power-on') return RCON_BITS.POR | RCON_BITS.BOR;
@@ -18,13 +17,17 @@ const CAUSE_FLAG = (cause) => {
   return 0;
 };
 
+const PIC24_MCU = { cpu: (program, opts) => new CPU(program, opts), readConfig, rcon: 0x0110, rconMask: 0x3bff };
+
 export class Pic24Mcu {
   /** program: the program words (index = address / 2); config: the configuration space's words (a HEX's); fcy: the
-   *  instruction clock forced (Hz), else the oscillator's; primaryHz: the primary oscillator's crystal. */
-  constructor({ program = [], config = new Map(), primaryHz, log } = {}) {
-    this.cpu = new CPU(program, { log });
+   *  instruction clock forced (Hz), else the oscillator's; primaryHz: the primary oscillator's crystal; chip: its core, its
+   *  configuration's reader, RCON's address and its writable bits (a dsPIC33's its own, #5506). */
+  constructor({ program = [], config = new Map(), primaryHz, log, chip = PIC24_MCU } = {}) {
+    this.cpu = chip.cpu(program, { log });
+    this.rconAt = chip.rcon;
     for (const [a, v] of config) this.cpu.configSpace.set(a, v);
-    this.config = readConfig((a) => this.cpu.progWord(a), { primaryHz });
+    this.config = chip.readConfig((a) => this.cpu.progWord(a), { primaryHz });
     this.primaryHz = primaryHz;
     this.regs = new Map();      // addr -> { reset, mask, read, write, keep }
     this.peripherals = [];
@@ -32,7 +35,7 @@ export class Pic24Mcu {
     // the time: ps at the last change of the clock, and since then cyclePs a cycle
     this.base = { cycle: 0, ps: 0 };
     this.cyclePs = 1e12 / this.config.oscillator.fcy;
-    this.register(RCON, { reset: 0, mask: 0x3bff, write: (v) => { this.rcon = v; } });
+    this.register(chip.rcon, { reset: 0, mask: chip.rconMask, write: (v) => { this.rcon = v; } });
     this.cpu.onReset = (cause) => this.resetSfrs(cause);
     // PWRSAV's Sleep or Idle and the wake-up from it, to every peripheral (sleep(mode), wake(mode))
     this.cpu.onPwrsav = (mode) => { for (const p of this.peripherals) p.sleep?.(mode); };
@@ -69,7 +72,7 @@ export class Pic24Mcu {
     for (const [addr, r] of this.regs) this.cpu.mem[addr >> 1] = r.reset;
     // RCON's flags kept through a reset (but a power-on's), its cause's flag set; SWDTEN cleared
     this.rcon = (cause === 'power-on' ? 0 : this.rcon & ~RCON_BITS.SWDTEN) | CAUSE_FLAG(cause);
-    this.cpu.mem[RCON >> 1] = this.rcon;
+    this.cpu.mem[this.rconAt >> 1] = this.rcon;
     for (const p of this.peripherals) p.reset?.(cause);
   }
 

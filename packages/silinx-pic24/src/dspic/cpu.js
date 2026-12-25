@@ -22,7 +22,7 @@ export const DSP_SFR = {
   MODCON: 0x46, XMODSRT: 0x48, XMODEND: 0x4a, YMODSRT: 0x4c, YMODEND: 0x4e, XBREV: 0x50,
 };
 const SRW = SFR.SR >> 1, CORW = SFR.CORCON >> 1, DCW = DSP_SFR.DCOUNT >> 1, DSW = DSP_SFR.DOSTARTL >> 1, DEW = DSP_SFR.DOENDL >> 1;
-const DO_LEVELS = 4, INTCON3W = 0x84 >> 1, DOOVR = 0x0010;
+const DO_LEVELS = 4, DOOVR = 0x0010;
 const CPU_SFR_END = 0x59;   // (the CPU's own registers: read in one cycle, any other SFR in two)
 const s16 = (v) => (v << 16) >> 16;
 
@@ -79,7 +79,7 @@ export class DspCPU extends CPU {
   }
   // a fifth loop in four: the loops as they were, the DO stack's overflow a software trap
   doOverflow() {
-    this.mem[INTCON3W] |= DOOVR;
+    this.mem[this.chip.ints.INTCON3 >> 1] |= DOOVR;
     this.trap(TRAP.SOFT, `a DO loop in ${DO_LEVELS} others`);
   }
   // the innermost loop's last instruction done: again from its start, or out of it, back to the outer one's registers
@@ -132,7 +132,7 @@ export class DspCPU extends CPU {
     return this.rd(ea, 0);
   }
 
-  divideByZero() { this.mem[SFR.INTCON1 >> 1] |= DIV0ERR; super.divideByZero(); }
+  divideByZero() { this.mem[this.chip.ints.INTCON1 >> 1] |= DIV0ERR; super.divideByZero(); }
 
   // ---- the registers
   get sr() { return this.mem[SRW]; }
@@ -151,7 +151,7 @@ export class DspCPU extends CPU {
       case DSP_SFR.XMODEND: case DSP_SFR.YMODEND: m[w] = v | 1; break;
       case DSP_SFR.XBREV: m[w] = v; break;
       case SFR.SR: {
-        const keep = RA | DA | (m[SFR.INTCON1 >> 1] & NSTDIS ? IPL_MASK : 0);
+        const keep = RA | DA | (m[this.chip.ints.INTCON1 >> 1] & NSTDIS ? IPL_MASK : 0);
         let nv = (v & ~keep) | (old & keep);
         if (old & SAB && !(v & SAB)) nv &= ~(SA | SB);
         if (old & OAB && !(v & OAB)) nv &= ~(OA | OB);

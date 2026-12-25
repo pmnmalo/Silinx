@@ -58,3 +58,14 @@ export const TRAP = { OSCFAIL: 0, ADDRERR: 1, HARD: 2, STKERR: 3, MATHERR: 4, SO
 export const IRQS = 118;
 export const IVT_BASE = 0x000014;
 export const irqVector = (n) => IVT_BASE + 2 * n;
+
+/** The chip as the core reads it (cpu.chip, #5506): its memories' sizes, its device ID, its CORCON at a reset and its
+ *  interrupt controller's registers. A dsPIC33's its own (dspic/mu810.js). */
+export const GB610 = {
+  flashEnd: FLASH_END, sfrEnd: SFR_END, ramStart: RAM_START, dataBytes: DATA_BYTES, devid: DEVID, corcon: PSV,
+  // ints: the registers' addresses, the IFSx (and IECx) words, the requests, INTCON4's writable bits, the IPCx at a reset
+  ints: {
+    INTCON1: SFR.INTCON1, INTCON2: SFR.INTCON2, INTCON3: 0x0084, INTCON4: SFR.INTCON4, INTTREG: SFR.INTTREG,
+    IFS0: SFR.IFS0, IEC0: SFR.IEC0, IPC0: SFR.IPC0, words: 8, irqs: IRQS, intcon4: 0x0003, ipc: new Array(30).fill(0x4444),
+  },
+};

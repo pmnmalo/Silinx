@@ -20,7 +20,7 @@ export class Watchdog {
     cpu.onClrwdt = () => this.clear(true);
     mcu.attach(this);
     // RCON's SWDTEN written: the software's enable
-    const rcon = mcu.regs.get(0x0110), w = rcon.write;
+    const rcon = mcu.regs.get(mcu.rconAt), w = rcon.write;
     rcon.write = (v, old, ...rest) => { w(v, old, ...rest); if ((v ^ old) & RCON_BITS.SWDTEN) this.restart(); };
   }
 
@@ -41,7 +41,7 @@ export class Watchdog {
   // PWRSAV: RCON's SLEEP or IDLE, the count cleared; and again on the wake-up
   sleep(mode) {
     this.mcu.rcon |= mode === 'sleep' ? RCON_BITS.SLEEP : RCON_BITS.IDLE;
-    this.mcu.set(0x0110, this.mcu.rcon);
+    this.mcu.set(this.mcu.rconAt, this.mcu.rcon);
     this.restart();
   }
   wake() { this.restart(); }
@@ -69,7 +69,7 @@ export class Watchdog {
     const cpu = this.mcu.cpu;
     if (cpu.sleeping) {
       this.mcu.rcon |= RCON_BITS.WDTO;
-      this.mcu.set(0x0110, this.mcu.rcon);
+      this.mcu.set(this.mcu.rconAt, this.mcu.rcon);
       cpu.wake();
       return;
     }
