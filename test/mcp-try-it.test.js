@@ -57,7 +57,7 @@ test('#7785 try_it: a drawing, a program\'s routine, a bench\'s devices, the ben
   // a single device project's device (blinky-fpga's): its board shown
   assert.equal((await call('new_project_from_example', { example: 'blinky-fpga', name: 'tg' })).isError, false);
   const info = (await call('project_info', { project: 'tg' })).structuredContent;
-  const dev = info.nodes?.[0]?.id ?? 'fpga';
+  const dev = info.deviceDetails?.[0]?.id ?? 'fpga';
   const g = await ok({ project: 'tg', device: dev, time_ns: 1e6 });
   assert.ok(g.data.boards[dev]?.leds, 'its board shown');
   assert.deepEqual([g.data.warnings, g.data.errors], [[], []]);
@@ -65,7 +65,7 @@ test('#7785 try_it: a drawing, a program\'s routine, a bench\'s devices, the ben
   // a device with no clock (gates-fpga's, combinational, #7808): run at its board's clock's steps, as the Board Emulator
   // runs it; its LEDs its test bench's prime function of the switches (ABCD = sw3…sw0: 3 a prime, 15 not)
   assert.equal((await call('new_project_from_example', { example: 'gates-fpga', name: 'tc' })).isError, false);
-  const gd = (await call('project_info', { project: 'tc' })).structuredContent.nodes?.[0]?.id ?? 'fpga';
+  const gd = (await call('project_info', { project: 'tc' })).structuredContent.deviceDetails?.[0]?.id ?? 'fpga';
   const sw = (on) => ({ project: 'tc', device: gd, time_ns: 1000, controls: on.map((c) => ({ node: gd, control: c, on: true, at_ns: 100 })) });
   const c3 = await ok(sw(['sw0', 'sw1']));
   assert.deepEqual(c3.data.boards[gd].leds, [1, 1]);
@@ -110,7 +110,7 @@ test('#8049 try_it: a device with no board runs as its chip on its bench, from i
   const ok = async (args) => { const r = await call('try_it', args); assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
   const err = async (args) => { const r = await call('try_it', args); assert.equal(r.isError, true, r.content[0].text); return r.content[0].text; };
   assert.equal((await call('new_project_from_example', { example: 'gates-fpga', name: 'chip', board: 'none' })).isError, false);
-  const dev = (await call('project_info', { project: 'chip' })).structuredContent.nodes?.[0]?.id;
+  const dev = (await call('project_info', { project: 'chip' })).structuredContent.deviceDetails?.[0]?.id;
   assert.equal(dev, 'xc3s250e');
   const sw1 = { time_ns: 1e5, controls: [{ node: 'bench', control: 'S2', on: true, at_ns: 100 }] };   // (S2: sw[1]; a circuit's wire answers in 1 µs, #5384)
   const lit = (r) => [r.data.circuits.bench, r.data.boards.bench.leds, r.data.warnings, r.data.errors];
@@ -178,7 +178,7 @@ test('#8135 try_it timing: an FPGA\'s timing generics divided as chosen (said), 
   const err = async (args) => { const r = await call('try_it', args); assert.equal(r.isError, true, r.content[0].text); return r.content[0].text; };
   assert.equal((await call('new_project_from_example', { example: 'blinky-fpga', name: 'tt' })).isError, false);
   // (blinky's base tick a timing generic of its own: CLK_HZ / 80)
-  const dev = (await call('project_info', { project: 'tt' })).structuredContent.nodes?.[0]?.id ?? 'fpga';
+  const dev = (await call('project_info', { project: 'tt' })).structuredContent.deviceDetails?.[0]?.id ?? 'fpga';
   const top = await P.readFile('tt', `${dev}/src/top.vhd`);
   await P.writeFile('tt', `${dev}/src/top.vhd`, top.replace(/DIV {6}: integer := 0;/, 'DIV      : integer := 625_000;'));
   const said = (r) => r.text.split('\n').filter((l) => /timing generics divided/.test(l));

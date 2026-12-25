@@ -70,7 +70,7 @@ test('#8875 project_info: each test bench names the module it tests; a Circuit p
 test('#8875 project_info: a bench of several devices\' test benches under each device, each naming the module it tests', async () => {
   await ok('new_project', { name: 'mst', start: 'multi' });
   await ok('edit_circuit', { project: 'mst', path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0] }, { op: 'add', type: 'fpga-basys2', at: [100, 0] }] });
-  const ids = (await ok('project_info', { project: 'mst' })).data.nodes.filter((n) => n.kind === 'fpga').map((n) => n.id);
+  const ids = (await ok('project_info', { project: 'mst' })).data.deviceDetails.filter((n) => n.kind === 'fpga').map((n) => n.id);
   assert.equal(ids.length, 2, String(ids));
   for (const [id, m] of [[ids[0], 'alpha'], [ids[1], 'beta']]) {
     await ok('write_file', { project: 'mst', path: `${id}/src/${m}.v`, text: `module ${m}(input a, output y); assign y = a; endmodule\n` });

@@ -164,7 +164,7 @@ test('#7604 change_device: a processor board\'s refusals', async () => {
 test('#7657 change_device to a device\'s own chip in a multi-device project: its node kept (its chip, its module, its folder), its tree\'s row; back to a board', async () => {
   await ok('new_project_from_example', { example: 'uart-fpga-pic24', name: 'Ch' });
   await ok('change_device', { project: 'Ch', device: 'fpga', board: 'none', part: 'xc3s250e', package: 'cp132', speed: '-4' });
-  const node = async () => (await ok('project_info', { project: 'Ch' })).data.nodes.find((n) => n.id === 'fpga');
+  const node = async () => (await ok('project_info', { project: 'Ch' })).data.deviceDetails.find((n) => n.id === 'fpga');
   const n = await node();
   assert.deepEqual([n?.kind, n?.board, n?.chip, n?.module, n?.folder], ['fpga', null, 'xc3s250e-cp132', 'uart', 'fpga']);
   // (its modules under its row, as a board's)

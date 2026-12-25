@@ -19,7 +19,7 @@ before(async () => {
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const no = async (name, args, text) => { const r = await call(name, args); assert.deepEqual([r.isError, r.text], [true, text]); };
-const example = async (name, ex, more = {}) => { await ok('new_project_from_example', { name, example: ex, ...more }); return (await ok('project_info', { project: name })).data.nodes[0].id; };
+const example = async (name, ex, more = {}) => { await ok('new_project_from_example', { name, example: ex, ...more }); return (await ok('project_info', { project: name })).data.deviceDetails[0].id; };
 const json = (name) => JSON.parse(fs.readFileSync(path.join(tmp, 'ws', name, 'silinx.json'), 'utf8'));
 const FIRST = (run, id, m) => `Try it: ${run}: ${id}'s ${m} model was not made yet: its flow made it first.`;
 const AGAIN = (run, id, m) => `Try it: ${run}: ${id}'s ${m} model was out of date: its flow made it again.`;
@@ -84,6 +84,6 @@ test('#8118 a clocked example on its models: blinky-fpga\'s post-map LEDs its RT
 
 test('#8118 a family with no model of a kind: refused, its models named', async () => {
   await ok('new_project', { name: 'n', board: 'icebreaker' });
-  const id = (await ok('project_info', { project: 'n' })).data.nodes[0].id;
+  const id = (await ok('project_info', { project: 'n' })).data.deviceDetails[0].id;
   await no('try_it', { project: 'n', device: id, model: 'postmap' }, `try_it: model: ${id}'s models are rtl, postsynth, postpar`);
 });

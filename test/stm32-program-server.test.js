@@ -134,14 +134,14 @@ test('#6647 MCP: program_board with an STM32 node, by OpenOCD; a Blue Pill\'s ST
   await made('nu3');
   devices([STLINK]);
   const tool = TOOLS.find(t => t.name === 'program_board');
-  const r = await tool.run({ project: 'nu3', node: 'nucleo' });
+  const r = await tool.run({ project: 'nu3', device: 'nucleo' });
   assert.equal(r.isError, false, r.text);
   assert.equal(r.text.split('\n')[0], 'Programmed nucleo: 1 node(s) programmed (nucleo), 0 failed, 0 not programmed.');
-  assert.deepEqual(r.data.nodes.map(n => [n.id, n.status, n.programmer, n.board]), [['nucleo', 'programmed', 'OpenOCD (ST-Link)', 'USB 0483:374b, serial 066DFF555 (STM32 STLink)']]);
+  assert.deepEqual(r.data.devices.map(n => [n.id, n.status, n.programmer, n.board]), [['nucleo', 'programmed', 'OpenOCD (ST-Link)', 'USB 0483:374b, serial 066DFF555 (STM32 STLink)']]);
   // (a Blue Pill: its ST-Link V2 dongle's USB id; its IDCODE not checked)
   await made('bp3', 'bluepill');
   devices([{ vendor: '0483', product: '3748', serial: '37FF', name: 'STM32 STLink' }]);
-  const b = await tool.run({ project: 'bp3', node: 'bluepill' });
+  const b = await tool.run({ project: 'bp3', device: 'bluepill' });
   assert.equal(b.isError, false, b.text);
   const tcl = JSON.parse(fs.readFileSync(path.join(P.projectDir('bp3'), 'build/nodes/bluepill/openocd/args.json'), 'utf8')).tcl;
   assert.match(tcl, /^set CPUTAPID 0\nsource \[find target\/stm32f1x\.cfg\]$/m);

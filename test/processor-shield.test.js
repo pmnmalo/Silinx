@@ -102,7 +102,7 @@ async function wired(name, board, inPin, outPin, py) {
   c.parts.push({ id: 'S1', type: 'logic-switch', x: ix, y: iy + 4 }, { id: 'D1', type: 'led', x: 40, y: B.y + 6 });
   c.wires.push({ id: 'w10', points: [[ix, iy], [ix, iy + 4]] }, { id: 'w11', points: [[ox, oy], [ox, B.y + 6], [40, B.y + 6]] }, { id: 'w12', points: [[41, B.y + 6], [41, B.y + 9], [gx, B.y + 9], [gx, gy]] });
   await P.writeFile(name, SHIELD_PATH, JSON.stringify(c, null, 2));
-  const node = (await ok('project_info', { project: name })).data.nodes.find(n => n.kind === 'mcu');
+  const node = (await ok('project_info', { project: name })).data.deviceDetails.find(n => n.kind === 'mcu');
   await P.writeFile(name, node.files[0], py);
   return s;
 }

@@ -802,8 +802,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   file), else the top's; `save_wave_config` replaces the top's own without `overwrite`. Stimuli drawn on a test bench are
   still not kept (#1380).
 * **Program asks which device** (#7925, the maintainer's decisions): on a bench of devices each in its folder, Program with
-  no device chosen (the toolbar's and the menu's Configure Target Device, the MCP's `program_board` with no `device`, `node` its old
-  name)
+  no device chosen (the toolbar's and the menu's Configure Target Device, the MCP's `program_board` with no `device`)
   programs the device alone on the bench; with several it asks which (a dialog: each device, or every one, Program All;
   the MCP refuses with `device: which device to program: …` and lists them), and never takes one of them on its own; with
   none it says so. Program All (`device` `*`) stays the explicit choice of every device. A lone FPGA whose project holds its

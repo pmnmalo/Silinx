@@ -51,7 +51,7 @@ test('#6644 the Pico\'s examples made on the Pico 2: its node\'s board and its b
   for (const n of PICO) {
     const p = await made(n);
     const info = await ok('project_info', { project: p.name });
-    assert.deepEqual(info.data.nodes.map(x => [x.id, x.kind, x.board ?? null]), [['pico', 'mcu', 'pico2'], ['bench', 'circuit', null]], n);
+    assert.deepEqual(info.data.deviceDetails.map(x => [x.id, x.kind, x.board ?? null]), [['pico', 'mcu', 'pico2'], ['bench', 'circuit', null]], n);
     const c = await ok('check_drawing', { project: p.name, file: p.sys });
     assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`Bench ${n.replace(/-/g, '_')}: 1 device, 0 cables`, [], []], n);
   }

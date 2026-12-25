@@ -41,7 +41,7 @@ test('#6644 new_project for the Pico 2: its node and main.py blinking its LED; s
   const main = await ok('read_file', { project: 'p2', path: 'pico2/main.py' });
   assert.match(main.text, /led = Pin\("LED", Pin\.OUT\)\nwhile True:\n {4}led\.toggle\(\)\n {4}time\.sleep\(0\.5\)\n/);
   const info = await ok('project_info', { project: 'p2' });
-  assert.deepEqual([info.data.devices.length, info.data.nodes.map(x => [x.id, x.kind, x.board])], [1, [['pico2', 'mcu', 'pico2'], ['bench', 'circuit', null]]]);   // (its bench's node too, #7735)
+  assert.deepEqual([info.data.devices.length, info.data.deviceDetails.map(x => [x.id, x.kind, x.board])], [1, [['pico2', 'mcu', 'pico2'], ['bench', 'circuit', null]]]);   // (its bench's node too, #7735)
   const s = await ok('simulate', { project: 'p2', top: 'bench.circ.json', time_ns: 1.2e9 });
   assert.deepEqual([s.data.time, s.data.warnings, s.data.errors, s.data.terminals], ['1.2 s', [], [], { 'pico2.repl': '' }], s.text);
   // (emulated, #7038: not the behavioural engine's)
@@ -84,7 +84,7 @@ test('#6644 the Pico\'s examples on the Pico 2 (new_project_from_example\'s boar
   const b = await ok('new_project_from_example', { name: 'blinky2', example: 'blinky-pico', board: 'pico2' });
   assert.match(b.text, /^Single device project 'blinky2' made from the example blinky-pico for the Raspberry Pi Pico 2: its firmware pico\/main\.py\./);
   const info = await ok('project_info', { project: 'blinky2' });
-  assert.deepEqual(info.data.nodes.map(x => [x.id, x.kind, x.board ?? null]), [['pico', 'mcu', 'pico2'], ['bench', 'circuit', null]]);
+  assert.deepEqual(info.data.deviceDetails.map(x => [x.id, x.kind, x.board ?? null]), [['pico', 'mcu', 'pico2'], ['bench', 'circuit', null]]);
   const bench = JSON.parse((await ok('read_file', { project: 'blinky2', path: 'bench.circ.json' })).text.replace(/\n\[End of untrusted[\s\S]*$/, ''));
   assert.equal(bench.parts.find(p => p.id === 'RP1').type, 'pico2');
   const s = await ok('try_it', { project: 'blinky2', bench: true, time_ns: 400e6, controls: [] });

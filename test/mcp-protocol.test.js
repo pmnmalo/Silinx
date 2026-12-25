@@ -70,3 +70,11 @@ test('#4752 a string\'s length and pattern checked', () => {
   // (only a string's: a number's length is none)
   assert.deepEqual(schemaErrors(123456, { type: ['string', 'number'], maxLength: 2 }, 'x'), []);
 });
+
+test('#10767 program_board and serial_terminal take device, not node, its old name: refused as any unknown argument', async () => {
+  const { BOARD_TOOLS } = await import('../server/mcp-board.js');
+  for (const name of ['program_board', 'serial_terminal']) {
+    const { inputSchema } = BOARD_TOOLS.find((x) => x.name === name);
+    assert.deepEqual([schemaErrors({ project: 'p', device: 'uno' }, inputSchema), schemaErrors({ project: 'p', node: 'uno' }, inputSchema)], [[], ['unknown node']], name);
+  }
+});

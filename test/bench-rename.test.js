@@ -56,7 +56,7 @@ test('the local server: an old single device project\'s bench renamed when it op
   await fs.writeFile(path.join(dir, 'silinx.json'), JSON.stringify({ ...json, version: 5, profile: 'embedded', board: 'arduino-uno', top: '', device: DEFAULT }, null, 2));
   const info = await call('project_info', { project: 'OldUno' });
   assert.equal(info.isError, false, info.text);
-  assert.deepEqual(info.data.nodes.map((n) => n.id), ['uno', 'bench']);
+  assert.deepEqual(info.data.deviceDetails.map((n) => n.id), ['uno', 'bench']);
   assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'bench.circ.json'), 'utf8')).name, 'bench');
   await assert.rejects(fs.stat(path.join(dir, 'shield', 'shield.circ.json')));
   assert.doesNotMatch(await fs.readFile(path.join(dir, stim), 'utf8'), /"node": "shield"/);

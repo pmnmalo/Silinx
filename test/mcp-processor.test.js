@@ -31,7 +31,7 @@ test('#5756 new_project with an Arduino Uno: a single device project of it alone
   assert.ok(['uno/blink.asm', 'bench.circ.json'].every(f => fs.existsSync(path.join(P.projectDir('u1'), f))));
   assert.ok(!fs.existsSync(path.join(P.projectDir('u1'), 'uno/build/blink.hex')), 'no .hex shipped');
   const info = (await ok('project_info', { project: 'u1' })).data;
-  assert.deepEqual([info.devices.length, info.board, info.nodes.map(n => [n.id, n.kind, n.board, n.files])], [1, 'arduino-uno', [['uno', 'mcu', 'arduino-uno', ['uno/build/blink.hex']], ['bench', 'circuit', null, ['bench.circ.json']]]]);   // (its bench's node too, #7735)
+  assert.deepEqual([info.devices.length, info.board, info.deviceDetails.map(n => [n.id, n.kind, n.board, n.files])], [1, 'arduino-uno', [['uno', 'mcu', 'arduino-uno', ['uno/build/blink.hex']], ['bench', 'circuit', null, ['bench.circ.json']]]]);   // (its bench's node too, #7735)
   assert.equal((await ok('list_projects', {})).data.projects.find(p => p.name === 'u1').devices.length, 1);
   const c = await ok('check_drawing', { project: 'u1', file: 'bench.circ.json' });
   assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['Bench u1: 1 device, 0 cables', [], []]);

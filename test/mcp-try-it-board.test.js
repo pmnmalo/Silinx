@@ -204,7 +204,7 @@ test('#8051 phase 3c try_it controls: an FPGA board\'s rotary encoder (rot), a l
 test('#8051 phase 3c try_it: the modules on a board\'s headers (stopwatch-fpga on the Arty S7: its display on the Pmods)', async () => {
   assert.equal((await call('new_project_from_example', { name: 'sa', example: 'stopwatch-fpga', board: 'arty-s7' })).isError, false);
   const info = (await call('project_info', { project: 'sa' })).structuredContent;
-  const d = info.nodes.find((n) => n.board)?.id;
+  const d = info.deviceDetails.find((n) => n.board)?.id;
   const still = await ok({ project: 'sa', device: d, time_ns: 2e6 });
   const going = await ok({ project: 'sa', device: d, time_ns: 400e6, controls: [{ node: d, control: 'btn0', on: true, at_ns: 1e6 }, { node: d, control: 'btn0', on: false, at_ns: 60e6 }] });
   const shown = (r) => /; display (.*?)\.?$/.exec(boardLine(r.text, d))?.[1];

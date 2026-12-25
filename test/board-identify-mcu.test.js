@@ -151,11 +151,11 @@ test('#8232 an MSP430 LaunchPad\'s Identify refused, said; the MCP\'s program_bo
   await assert.rejects(I.startIdentify('msp', { node: id, number: 1 }), { message: `${id}: mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one MSP-EXP430G2ET at a time` });
   boards([N1, N2]);
   const pb = TOOLS.find(t => t.name === 'program_board');
-  assert.equal((await pb.run({ project: 'nucleos', node: 'nucleo', identify: true })).text, [
+  assert.equal((await pb.run({ project: 'nucleos', device: 'nucleo', identify: true })).text, [
     'nucleo (Nucleo-F401RE): 2 connected board(s) of its kind. identify N makes board N signal; use <serial> stores the one picked.',
     '  1: USB 0483:374b, serial 066DFF551 (STM32 STLink): LED LD2 blinking 1 time, 3 rounds, then its program running again',
     '  2: USB 0483:374b, serial 066DFF552 (STM32 STLink): LED LD2 blinking 2 times, 3 rounds, then its program running again'].join('\n'));
-  const sig = await pb.run({ project: 'nucleos', node: 'nucleo', identify: 1 });
+  const sig = await pb.run({ project: 'nucleos', device: 'nucleo', identify: 1 });
   assert.equal(sig.isError, false);
   assert.equal(sig.text.split('\n')[0], 'nucleo: board 1 (serial 066DFF551) signals: LED LD2 blinking 1 time, 3 rounds, then its program running again. use \'066DFF551\' stores it as nucleo\'s board.');
   assert.match(tclOf('nucleo-f401re'), /^adapter serial 066DFF551$/m);
@@ -220,11 +220,11 @@ test('#8492 two Explorer 16/32s: board 2 reset by ipecmd over its PKOB4 picked b
   delete process.env.STUB_IPECMD_NO_TOOL;
   // (the MCP's identify: listed, board 1 signalled)
   const pb = TOOLS.find(t => t.name === 'program_board');
-  assert.equal((await pb.run({ project: 'explorers', node: 'pic', identify: true })).text, [
+  assert.equal((await pb.run({ project: 'explorers', device: 'pic', identify: true })).text, [
     'pic (Explorer 16/32): 2 connected board(s) of its kind. identify N makes board N signal; use <serial> stores the one picked.',
     `  1: USB 04d8:abcd, serial BUR214500001 (PKOB4): ${SIGN}`,
     `  2: USB 04d8:abcd, serial BUR214500002 (PKOB4): ${SIGN}`].join('\n'));
-  const sig = await pb.run({ project: 'explorers', node: 'pic', identify: 1 });
+  const sig = await pb.run({ project: 'explorers', device: 'pic', identify: 1 });
   assert.equal(sig.isError, false, sig.text);
   assert.equal(sig.text.split('\n')[0], `pic: board 1 (serial BUR214500001) signals: ${SIGN}. use 'BUR214500001' stores it as pic's board.`);
   // (no ipecmd here: refused, said)
