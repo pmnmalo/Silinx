@@ -640,7 +640,7 @@ test('#8382 related tests: a board\'s description or drawing selects the UI test
   assert.deepEqual(relatedTests(files, ['web/js/emulator-yboard.js']).ui, [...looks, 'test/ui/emu-yboard.test.js'].sort());
   // another page script: none of them
   assert.deepEqual(relatedTests(files, ['web/js/other.js']).ui, []);
-  for (const f of ['core/boards.js', 'core/boards-ulx3s.js', 'core/circuit-boards.js', 'web/js/circuit-draw-board-chip.js', 'web/js/circuit-draw-explorer.js', 'web/js/emulator-pcb.js'])
+  for (const f of ['core/boards.js', 'core/boards-ulx3s.js', 'core/circuit-boards.js', 'core/circuit-boards-grid.js', 'core/circuit-boards-mcu.js', 'web/js/circuit-draw-board-chip.js', 'web/js/circuit-draw-explorer.js', 'web/js/emulator-pcb.js'])
     assert.match(f, BOARD_LOOKS, f);
   for (const f of ['core/board-constraints.js', 'web/js/circuit-draw-wires.js', 'web/js/emulator-pcb.css']) assert.doesNotMatch(f, BOARD_LOOKS, f);
   assert.doesNotMatch('test/ui/circuit-wires.test.js', BOARD_LOOK_TESTS);

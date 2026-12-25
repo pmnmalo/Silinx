@@ -3793,7 +3793,7 @@ a circuit of a design) has Wire and no Cable, as before. The MCP's `edit_circuit
 views, so its `cable` and `reshape` operations are not restricted (#2674: the views are how the interface shows that
 model).
 
-**The boards as the circuit's parts** (#5215, `core/circuit-boards.js`): the Circuit editor's Parts panel has a Boards
+**The boards as the circuit's parts** (#5215, `core/circuit-boards.js`; the processor boards' `core/circuit-boards-mcu.js`): the Circuit editor's Parts panel has a Boards
 group, the Arduino Uno, Nano, Leonardo (#10121: `web/js/emulator-arduino-leonardo.js`, its ICSP header's six pins the part's too) and Mega 2560 (#10121: `web/js/emulator-arduino-mega.js` draws it, its headers the Uno's and more, so the
 Multi-function Shield fits it), the ESP32 DevKitC (#5495), the Raspberry Pi Pico, Pico W and Pico 2 (#5898, #6644: a DIP-40 across a
 breadboard's channel, its pins 1–20 and 40–21 0.7 inch apart; `web/js/emulator-pico.js` draws it; the
