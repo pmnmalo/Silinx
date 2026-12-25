@@ -90,13 +90,14 @@ function sourceOf(n, b) {
 }
 const sameSource = (x, y) => !!x && !!y && (Array.isArray(x) ? Array.isArray(y) && x[0] === y[0] && x[1] === y[1] : x === y);
 
-const hasZ = (n, z) => {
+// (seen: the functions whose body is looked at already, one that calls itself or many times called: once, #10892)
+const hasZ = (n, z, seen = new Set()) => {
   let found = false;
   walk(n, x => {
     if (found) return false;
     if (isC(x) && (x.val.x & x.val.v) !== 0n) found = true;
     else if ((x.k === 'sig' || x.k === 'resx') && z.has(x.sig)) found = true;
-    else if (x.k === 'call' && x.fn?.body) eachStmt(x.fn.body, s => { if (s.value && hasZ(s.value, z)) found = true; });
+    else if (x.k === 'call' && x.fn?.body && !seen.has(x.fn)) { seen.add(x.fn); eachStmt(x.fn.body, s => { if (s.value && hasZ(s.value, z, seen)) found = true; }); }
     return !found;
   }, SKIP);
   return found;
