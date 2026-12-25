@@ -170,3 +170,60 @@ test('#10415 the design checks\' new messages in Portuguese, and their help', ()
   assert.match(hintText({ check: 'multi-driver', message: 'Signal <y> of Unit <t> is driven twice (lines 4 and 5), by the same thing: one of the two is enough.' }).fix, /^Delete one of the two assignments of 'y'/);
   assert.match(hintText({ check: 'mode-in', message: 'Invalid use of input signal <a> as target.' }).explain, /^'a' is an input port/);
 });
+
+// #10744: the bits that a part of a vector is: [what, source, the bits refused or not]
+const Z = 'output [7:0] z', IN = 'input clk, a, b, input [1:0] s, input [7:0] w';
+const S7 = (body, out = Z) => [{ path: 't.sv', lang: 'verilog', text: `module inv(input [1:0] d, output [1:0] q); assign q = ~d; endmodule\nmodule t(${IN}, ${out});\n${body}\nendmodule\n` }];
+const H7 = (body, decl = '') => [{ path: 't.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;\nentity t is generic (g : integer := 4); port (clk, a, b : in std_logic; s : in std_logic_vector(1 downto 0); w : in std_logic_vector(7 downto 0); z : out std_logic_vector(7 downto 0)); end;\narchitecture r of t is ${decl} begin\n${body}\nend;\n` }];
+const each = 'always @(posedge clk)', REG = 'output reg [7:0] z', PAIR = 'typedef struct packed { logic [3:0] h, l; } st; st q; assign z = q;', TWO = 'logic [1:0][3:0] q; assign z = q;';
+const NIBBLES = 'type n is array (0 to 1) of std_logic_vector(3 downto 0); signal q : n;';
+const APART = [
+  ['+: at a constant, by an instance', S7('assign z[1:0] = {2{a}}; assign z[7:4] = 0;\ninv u(.d(z[0 +: 2]), .q(z[2 +: 2]));')],
+  ['-: at a constant', S7('assign z[7 -: 4] = w[3:0];\nassign z[3 -: 4] = w[7:4];')],
+  ['+: at a genvar', S7('assign z[1:0] = {2{a}};\ngenvar i; generate for (i = 0; i < 3; i = i + 1) begin : g assign z[2 * (i + 1) +: 2] = ~z[2 * i +: 2]; end endgenerate')],
+  ['-: at a genvar, by an instance', S7('assign z[1:0] = {2{a}};\ngenvar i; generate for (i = 0; i < 3; i = i + 1) begin : g inv u(.d(z[2 * i + 1 -: 2]), .q(z[2 * i + 3 -: 2])); end endgenerate')],
+  ['+: at a parameter and a function', S7('localparam P = 4; function integer f(input integer n); f = n * 2; endfunction\nassign z[P +: 4] = w[3:0];\nassign z[0 +: f(2)] = w[7:4];')],
+  ['ascending', S7('wire [0:7] q; assign z = q;\nassign q[0 +: 4] = w[3:0];\nassign q[7 -: 4] = w[7:4];')],
+  ['a range that does not start at 0', S7('wire [11:4] q; assign z = q;\nassign q[4 +: 4] = w[3:0];\nassign q[11 -: 4] = w[7:4];')],
+  ['a loop\'s bits beside others', S7(`integer i;\n${each} for (i = 0; i < 4; i = i + 1) z[i] <= w[i];\n${each} z[7:4] <= w[7:4];`, REG)],
+  ['two loops of +:', S7(`integer i, j;\n${each} for (i = 0; i < 2; i = i + 1) z[2 * i +: 2] <= w[2 * i +: 2];\n${each} for (j = 2; j < 4; j = j + 1) z[2 * j +: 2] <= w[2 * j +: 2];`, REG)],
+  ['an index of 2 bits beside the upper half', S7(`${each} z[s] <= a;\n${each} z[7:4] <= w[7:4];`, REG)],
+  ['parts of a packed array\'s element', S7(`${TWO}\nassign q[0][1:0] = w[1:0];\nassign q[0][2 +: 2] = w[3:2];\nassign q[1] = w[7:4];`)],
+  ['a packed array\'s element in a loop', S7(`${TWO}\nalways_comb for (int i = 0; i < 1; i++) q[i] = w[3:0];\nassign q[1] = w[7:4];`)],
+  ['parts of a packed structure\'s field', S7(`${PAIR}\nassign q.h = w[7:4];\nassign q.l[1:0] = w[1:0];\nassign q.l[2 +: 2] = w[3:2];`)],
+  ['a structure\'s field in a loop', S7(`${PAIR}\nalways_comb for (int i = 0; i < 4; i++) q.l[i] = w[i];\nassign q.h = w[7:4];`)],
+  ['parts of an unpacked array\'s element', S7('logic [3:0] q [0:1]; assign z = {q[1], q[0]};\nassign q[0][0 +: 2] = w[1:0];\nassign q[0][2 +: 2] = w[3:2];\nassign q[1] = w[7:4];')],
+  ['VHDL, slices at a generic', H7('z(g - 1 downto 0) <= w(3 downto 0);\nz(7 downto g) <= w(7 downto 4);')],
+  ['VHDL, slices at a generate\'s index', H7('l : for i in 0 to 3 generate z(2 * i + 1 downto 2 * i) <= w(2 * i + 1 downto 2 * i); end generate;')],
+  ['VHDL, a loop\'s bits beside others', H7(`${clk('for i in 0 to 3 loop z(i) <= w(i); end loop;')}\n${clk('z(7 downto 4) <= w(7 downto 4);')}`)],
+  ['VHDL, a loop\'s slices beside others', H7('process(w) begin for i in 0 to 1 loop z(2 * i + 1 downto 2 * i) <= w(2 * i + 1 downto 2 * i); end loop; end process;\nz(7 downto 4) <= w(7 downto 4);')],
+  ['VHDL, a slice of a slice', H7('z(7 downto 4)(7 downto 6) <= w(7 downto 6);\nz(5 downto 0) <= w(5 downto 0);')],
+  ['VHDL, slices of an alias', H7('h(3 downto 2) <= w(7 downto 6);\nh(1 downto 0) <= w(5 downto 4);\nz(3 downto 0) <= w(3 downto 0);', 'alias h : std_logic_vector(3 downto 0) is z(7 downto 4);')],
+  ['VHDL, slices of an array\'s element', H7('z <= q(1) & q(0);\nq(0)(1 downto 0) <= w(1 downto 0);\nq(0)(3 downto 2) <= w(3 downto 2);\nq(1) <= w(7 downto 4);', NIBBLES)],
+];
+const SHARED = [
+  ['+: over a bit', S7('assign z[0 +: 4] = w[3:0];\nassign z[3 +: 5] = ~w[7:3];'), ['z', 3, 4]],
+  ['-: over a bit', S7('assign z[7 -: 4] = w[3:0];\nassign z[4 -: 5] = w[7:3];'), ['z', 3, 4]],
+  ['+: at a genvar, each over the next', S7('genvar i;\ngenerate for (i = 0; i < 3; i = i + 1) begin : g assign z[2 * i +: 3] = {3{w[i]}}; end endgenerate'), ['z', 4, 4]],
+  ['+: and the whole', S7('assign z = w;\nassign z[2 +: 2] = ~w[1:0];'), ['z', 3, 4]],
+  ['a loop\'s bits and the whole', S7(`integer i;\n${each} for (i = 0; i < 4; i = i + 1) z[i] <= w[i];\n${each} z <= ~w;`, REG), ['z', 4, 5]],
+  ['an index of 3 bits, twice', S7(`${each} z[w[2:0]] <= a;\n${each} z[w[5:3]] <= b;`, REG), ['z', 3, 4]],
+  ['parts of a packed array\'s element', S7(`${TWO}\nassign q[1] = w[7:4];\nassign q[0][2:0] = w[2:0];\nassign q[0][2 +: 2] = ~w[3:2];`), ['q', 5, 6]],
+  ['a packed structure\'s field', S7(`${PAIR}\nassign q.l = w[3:0];\nassign q.h = w[7:4];\nassign q.h[1 +: 2] = ~w[5:4];`), ['q', 5, 6]],
+  ['VHDL, slices at a generic', H7('z(g downto 0) <= not w(4 downto 0);\nz(7 downto g) <= w(7 downto 4);'), ['z', 4, 5]],
+  ['VHDL, an index of 3 bits and the whole', H7(`${clk('z(to_integer(unsigned(w(2 downto 0)))) <= a;')}\n${clk('z <= w;')}`), ['z', 4, 5]],
+];
+
+test('#10744 parts of a vector apart are no net driven twice: +:, -:, a genvar\'s, a loop\'s, a part of a part, in the checks and in the build', () => {
+  for (const [what, src] of APART) {
+    assert.deepEqual(checks(src), [], what);
+    assert.deepEqual(flowFrontEnd(src, 't').errors, [], `${what}: the build`);
+  }
+});
+
+test('#10744 those that share a bit are refused, with both lines', () => {
+  for (const [what, src, [net, l1, l2]] of SHARED) {
+    assert.deepEqual(checks(src), ERR(net, l1, l2), what);
+    assert.deepEqual(flowFrontEnd(src, 't').errors, [`${src[0].path}:${l2} ${multi(net, `lines ${l1} and ${l2}`)}`], `${what}: the build`);
+  }
+});
