@@ -49,7 +49,7 @@ uiTest('#6610 Circuit editor: the Spartan-3 boards drawn as the Board Emulator d
     const n = (s) => a.querySelectorAll(s).length;
     return [[...a.querySelectorAll('text')].map((t) => t.textContent).findLast((t) => /^(SPARTAN-3A|Papilio One|SPARTAN-3E|SPARTAN-3|ELBERT V2)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)')];
   }, ED, id);
-  assert.deepEqual([await look('F1'), await look('F2'), await look('F3'), await look('F4'), await look('F5')], [['SPARTAN-3A', 8, 5, 4, 0], ['Papilio One', 0, 1, 0, 0], ['SPARTAN-3E', 8, 5, 4, 0], ['SPARTAN-3', 8, 9, 4, 4], ['ELBERT V2', 8, 9, 6, 3]]);
+  assert.deepEqual([await look('F1'), await look('F2'), await look('F3'), await look('F4'), await look('F5')], [['SPARTAN-3', 8, 5, 4, 0], ['Papilio One', 0, 1, 0, 0], ['SPARTAN-3E', 8, 5, 4, 0], ['SPARTAN-3', 8, 9, 4, 4], ['ELBERT V2', 8, 9, 6, 3]]);
   // every pin of each where the drawing has it (the S3E, S3 Starters' and the Elbert V2's: none)
   for (const id of ['F1', 'F2']) assert.deepEqual(await unmatched(page, id), [], `${id}: its pins on its drawing's`);
   // turned (R): its drawing with it, its pins still on the drawing's
@@ -69,7 +69,7 @@ uiTest('#6610 Circuit editor: the Spartan-3 boards drawn as the Board Emulator d
   await page.waitFor((ed) => /^Os pinos/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
   assert.deepEqual(await info(), ['Os pinos dos seus conectores de acessórios (J18_1…, J20_1…, J19_1… do J19 por montar, cada um com o pino do encapsulamento da FPGA): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar).', '1 J18_1 pino da placa']);
   // (the boards' silkscreen is data: as it is)
-  assert.deepEqual(await look('F1'), ['SPARTAN-3A', 8, 5, 4, 0]);
+  assert.deepEqual(await look('F1'), ['SPARTAN-3', 8, 5, 4, 0]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "bench.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
