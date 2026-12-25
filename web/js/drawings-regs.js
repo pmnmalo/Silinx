@@ -2,7 +2,7 @@
 // A System's register maps (#5288, docs/SPECIFICATION.md): a map (.regs.json, core/regmap.js) opened in its editor
 // (web/js/regmap-editor.js) and kept in sync with its HDL module, the FPGA's slave (the map its base, as a drawing's:
 // core/view-hdl.js); its problems in the console's Errors and Warnings as it is edited, its Check's lines as the MCP
-// server's check_drawing says them; its Header button the Arduino's header (core/regmap-c.js) written where
+// server's check_drawing says them; its Header button the program's header (core/regmap-c.js) or Python module (core/regmap-py.js) written where
 // core/regmap-header.js says, as the MCP's related_view header writes it (#8948).
 import { S, activateDoc, findDoc, openDoc, setDirty } from './app.js';
 import { h, popupMenu, removeItems } from './ui.js';   // (removeItems: its one Remove, #7625)
@@ -60,13 +60,16 @@ export async function openRegs(path) {
   });
 }
 
-// the Arduino's header written where core/regmap-header.js says (the MCP's related_view header's too, #8948); a map in
+// the program's header or module written where core/regmap-header.js says (the MCP's related_view header's too, #8948); a map in
 // error: none, said why
 async function writeHeader(path, m) {
   const { regmapHeaderToWrite } = await import('/core/regmap-header.js');
   const h = await regmapHeaderToWrite(m, path, S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
   if (h.error) { logError(h.error); return; }
-  await api.writeFile(S.project.name, h.file, h.code);
+  const pj = S.project.name;
+  await api.writeFile(pj, h.file, h.code);
+  // (a new file: its row in the Design pane, and a run's, which takes the device's modules from the project's files, #10769)
+  if (S.project?.name === pj && !filesState.fileTree?.includes(h.file)) await (await import('./project.js')).reloadProject();
   uiLog(h.message, 'ok');
 }
 

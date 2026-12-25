@@ -11,6 +11,7 @@ import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { readRegmap, writeRegmap } from '../core/regmap.js';
 import { regmapHeader } from '../core/regmap-c.js';
+import { regmapModule } from '../core/regmap-py.js';
 
 
 let tmp;
@@ -66,4 +67,32 @@ test('#8948 related_view header: written in the bench\'s microcontroller\'s fold
     assert.deepEqual([h.data.file, h.data.name], [file, file.split('/').pop()]);
     assert.equal(fs.readFileSync(path.join(tmp, 'ws', ex, file), 'utf8'), code);
   }
+});
+
+// #10769: a bench whose microcontroller runs Python: related_view header writes the map's module, as the Header button
+test('#10769 related_view header: a Python device\'s module, its runtime\'s, in its folder; a name it cannot have refused, nothing written', async () => {
+  await ok('new_project_from_example', { name: 'rpy', example: 'regs-avr' });
+  const at = (f) => path.join(tmp, 'ws', 'rpy', f), circ = JSON.parse(fs.readFileSync(at('bench.circ.json'), 'utf8'));
+  await ok('read_file', { project: 'rpy', path: 'bench.circ.json' });
+  const mcu = circ.parts.find((p) => p.type === 'arduino-uno'), map = readRegmap(fs.readFileSync(at('fpga/pwm_regs.regs.json'), 'utf8')).regmap;
+  const { lang, ...part } = mcu;   // eslint-disable-line no-unused-vars
+  // (the map's own file, its newline at its end too, #10852: the module written beside it changes nothing of it)
+  const own = writeRegmap(map);
+  assert.ok(own.endsWith('}\n'));
+  await ok('read_file', { project: 'rpy', path: 'fpga/pwm_regs.regs.json' });
+  await ok('write_file', { project: 'rpy', path: 'fpga/pwm_regs.regs.json', text: own });
+  for (const [runtime, said] of [[undefined, 'MicroPython'], ['circuitpython', 'CircuitPython']]) {
+    const pico = { ...part, type: 'pico', firmware: '', ...(runtime ? { runtime } : {}), interfaces: [{ name: 'SPI1', kind: 'spi', hz: 125000, mode: 0 }] };
+    await ok('write_file', { project: 'rpy', path: 'bench.circ.json', text: JSON.stringify({ ...circ, parts: circ.parts.map((p) => (p === mcu ? pico : p)), cables: [] }) });
+    const h = await ok('related_view', { project: 'rpy', path: 'fpga/pwm_regs.regs.json', view: 'header' });
+    const { code } = regmapModule(map, { board: 'pico', runtime, bus: 'SPI1' });
+    assert.equal(h.text, `Wrote uno/pwm_regs.py, the ${said} module of pwm_regs.regs.json.\n${code}`);
+    assert.deepEqual([h.data.file, h.data.name, h.data.text], ['uno/pwm_regs.py', 'pwm_regs.py', code]);
+    assert.equal(fs.readFileSync(at('uno/pwm_regs.py'), 'utf8'), code);
+    assert.equal(fs.readFileSync(at('fpga/pwm_regs.regs.json'), 'utf8'), own);
+  }
+  await ok('write_file', { project: 'rpy', path: 'fpga/random.regs.json', text: writeRegmap({ ...map, name: 'random', generatedFile: undefined }) });
+  const r = await call('related_view', { project: 'rpy', path: 'fpga/random.regs.json', view: 'header' });
+  assert.deepEqual([r.isError, r.text], [true, 'related_view: random.regs.json: \'random\' is a module of a board\'s own Python or its program: a program would not import the map\'s: no module written']);
+  assert.equal(fs.existsSync(at('uno/random.py')), false);
 });

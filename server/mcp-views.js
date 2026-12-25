@@ -3,7 +3,7 @@
 // nothing written: an HDL source's translation to the other language (core/translate.js, #2711), a state diagram's ASM
 // chart and an ASM chart's state diagram (core/fsm-asm.js), a Petri net's state machine (core/petri-fsm.js, #2696), a
 // truth table's schematic (core/logic.js, #694), a state diagram's (its gate-level implementation, core/fsm-schematic.js,
-// #4910) and a truth table's results, the editor's results panel (#2927); a register map's Arduino header (core/regmap-c.js,
+// #4910) and a truth table's results, the editor's results panel (#2927); a register map's header or Python module (core/regmap-header.js,
 // #5288), what its editor's Header button writes, written by write_file; a Petri net's Analysis (core/petri-analysis.js, #8613);
 // a module's C model, View C Model (core/c-model.js, #8644). The others are read_file's (a drawing's HDL), c_generated's and
 // c_synthesis_report's (a C source's).
@@ -28,9 +28,9 @@ const json = (text, rel) => { try { return JSON.parse(text); } catch (e) { throw
 export const VIEW_TOOLS = [
   {
     name: 'related_view', title: 'A read-only view related to a source',
-    description: 'A read-only view beside a source: translation (an HDL source in its other language), asm (a state diagram\'s ASM chart, JSON), fsm (an ASM chart\'s state diagram, a Petri net\'s state machine; JSON), schematic (a truth table\'s or circuit\'s logic drawn, a state diagram\'s in gates and D flip-flops; JSON), results (a truth table\'s per output, as its editor: least-gates, least-delay, Karnaugh, Quine-McCluskey\'s, canonical, XOR, NAND, NOR forms, minterms, maxterms, gates; the logic set_output_logic sets), header (a register map\'s .h, written where its Header button writes it), analysis (a Petri net\'s Analysis: markings, bounds, deadlocks, liveness, invariants), c (a module\'s C model, View C Model).',
+    description: 'A read-only view beside a source: translation (an HDL source in its other language), asm (a state diagram\'s ASM chart, JSON), fsm (an ASM chart\'s state diagram, a Petri net\'s state machine; JSON), schematic (a truth table\'s or circuit\'s logic drawn, a state diagram\'s in gates and D flip-flops; JSON), results (a truth table\'s per output, as its editor: least-gates, least-delay, Karnaugh, Quine-McCluskey\'s, canonical, XOR, NAND, NOR forms, minterms, maxterms, gates; the logic set_output_logic sets), header (a register map\'s .h or .py, written as by its Header button), analysis (a Petri net\'s Analysis: markings, bounds, deadlocks, liveness, invariants), c (a module\'s C model, View C Model).',
     inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('A .vhd, .v or a drawing (.fsm.json, .asm.json, .pn.json, .bool.json, .circ.json, .regs.json).'), view: { type: 'string', enum: VIEWS, description: 'The view.' }, notation: { type: 'string', enum: NOTATIONS, description: 'results, fsm: the expressions\' notation (default: the table\'s own, else set_notation\'s Boolean Notation, else engineering, a̅.b + c).' }, module: STR('c: a module of the file (default: its only one, or the one named as the file).') }, required: ['project', 'path', 'view'], additionalProperties: false },
-    annotations: { readOnlyHint: false, destructiveHint: false },   // (header writes the map's .h, as its Header button, #8948)
+    annotations: { readOnlyHint: false, destructiveHint: false },   // (header writes the map's .h or .py, as its Header button, #8948, #10769)
     // (every view holds the source's names, a translation its text: labelled, #4174)
     async run(args) { return { ...await relatedView(args), untrusted: `the view of ${args.path}, which holds its names and text` }; },
   },

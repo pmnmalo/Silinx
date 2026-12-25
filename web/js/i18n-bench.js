@@ -56,7 +56,7 @@ export const SYSTEM_PT = {
   "An interrupt of the PL's module to the PS: a high level on IRQ_F2P[0]": 'Uma interrupção do módulo da PL ao PS: um nível alto em IRQ_F2P[0]',
   "The module's output that asks for the interrupt (1 bit, high until the program answers it)": 'A saída do módulo que pede a interrupção (1 bit, alta até o programa a atender)',
   "The base address of its 4 KB window on the PS's M_AXI_GP0 (0x40000000 to 0x7FFFF000)": 'O endereço base da sua janela de 4 KB no M_AXI_GP0 do PS (0x40000000 a 0x7FFFF000)',
-  "Write the program's header of the map (its addresses, a read and a write for each register): an Arduino's in its node's folder, a Zynq PS's in its ps/": 'Escrever o cabeçalho do programa do mapa (os seus endereços, uma leitura e uma escrita por registo): o de um Arduino na pasta do seu nó, o do PS de um Zynq na sua ps/',
+  "Write the program's header of the map (its addresses, a read and a write for each register): a microcontroller's in its folder, a module (.py) where it runs Python; a Zynq PS's in its ps/": 'Escrever o cabeçalho do programa do mapa (os seus endereços, uma leitura e uma escrita por registo): o de um microcontrolador na sua pasta, um módulo (.py) onde corre Python; o do PS de um Zynq na sua ps/',
   'View Synthesis Report': 'Ver o Relatório de Síntese', 'View Static Timing Report': 'Ver o Relatório de Temporização Estática', 'Bench File:': 'Ficheiro da Bancada:',   // (a node's reports, #5632)
   'Compile PS Program': 'Compilar o Programa do PS', 'Run PS Program': 'Correr o Programa do PS', 'Download BOOT.bin': 'Transferir o BOOT.bin',   // (a Zynq's, #4687)
   'Build': 'Construir', 'View Memory Report': 'Ver Relatório de Memória', 'A process is already running (use Stop to cancel it)': 'Já está um processo em curso (use Parar para o cancelar)',   // (a processor node's Implement: its program to its .hex, #5503, #6542)
@@ -305,6 +305,11 @@ export const SYSTEM_PT_PATTERNS = [
   [/^Download BOOT\.bin: no boot image yet: compile the PS program first \(Compile PS Program\)$/, 'Transferir o BOOT.bin: ainda não há imagem de arranque: compile primeiro o programa do PS (Compilar o Programa do PS)'],   // (#4692)
   // (the register map's Header, its map in error: web/js/drawings-regs.js)
   [/^([^:]+): (.+): no header written$/, '$1: $2: cabeçalho não escrito'],
+  // (a Python device's module, a name it cannot have, #10769)
+  [/^([^:]+): '(\w+)' is a word of Python: no program can import it: no module written$/, "$1: '$2' é uma palavra do Python: nenhum programa o pode importar: módulo não escrito"],
+  [/^([^:]+): '(\w+)' is a module of a board's own Python or its program: a program would not import the map's: no module written$/,
+    "$1: '$2' é um módulo do próprio Python de uma placa ou o seu programa: um programa não importaria o do mapa: módulo não escrito"],
+  [/^([^:]+): (\S+) is (\S+)'s program: no module written$/, '$1: $2 é o programa de $3: módulo não escrito'],
   [/^(\d+) registers? · (\d+) bytes?$/, (m, n, b) => `${n} ${n === '1' ? 'registo' : 'registos'} · ${b} byte${b === '1' ? '' : 's'}`],
   [/^(\d+) wires? · (\d+) links?$/, (m, n, l) => `${n} ${n === '1' ? 'fio' : 'fios'} · ${l} ${l === '1' ? 'ligação' : 'ligações'}`],
   [/^(\d+) nodes? · (\d+) links?$/, (m, n, l) => `${n} ${n === '1' ? 'nó' : 'nós'} · ${l} ${l === '1' ? 'ligação' : 'ligações'}`],
