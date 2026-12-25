@@ -136,7 +136,10 @@ On these **Zynq-7000 boards** (#4679):
   loads it over JTAG, on the local server, through OpenOCD, which you install. A register map on AXI4-Lite joins it to the
   programmable logic, and Simulate and Try it run both sides together, its UART on a serial terminal (the examples
   `uart-zynq` and `regs-zynq`; [a bench of several devices](bench-devices.md)).
-- **What is not there yet:** the DDR memory (the program runs in the on-chip memory), a boot image (BOOT.bin) for the SD
+- **The program's memory:** the on-chip memory's 192 KB, or, on the Arty Z7 and the Cora Z7, the board's DDR (the device's
+  Properties, *PS program's memory*): compile the program again after changing it. *Run PS Program* sets the DDR up, trains it
+  and tries it before it loads the program, and says so if it does not work. **It was not tried on a real board yet.**
+- **What is not there yet:** the DDR of the Zybo Z7 and the PYNQ boards, a boot image (BOOT.bin) for the SD
   card or the QSPI flash, interrupts from the programmable logic (#4692), and debugging the program on the board (#4691).
 - **Timing:** the boards' clock is 125 MHz (the Ethernet PHY's); micro80 (its light8080 core) and pong on the Arty Z7 and the PYNQ boards
   are below it by nextpnr's estimate and say so (#4877, #3803); Vivado meets it.

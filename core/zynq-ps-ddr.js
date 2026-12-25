@@ -1,16 +1,16 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The Zynq-7000's DDR controller set up from Silinx (#4692, the DDR's first phase): the register writes that bring up a
-// board's DDR3 from its description (core/boards-vivado.js `ps.ddr`), as data, core/zynq-ps7.js's operations. Nothing runs
-// them yet: a PS program still runs in the on-chip memory. Not tried on a board, nor compared with a ps7_init of Vivado's
-// for these boards.
+// The Zynq-7000's DDR controller set up from Silinx (#4692): the register writes that bring up a board's DDR3 from its
+// description (core/boards-vivado.js `ps.ddr`), as data, core/zynq-ps7.js's operations, and the words that try the memory
+// once it is up (ddrTest). A PS program linked in the DDR (core/zynq-ps-memory.js) is loaded after both
+// (core/zynq-ps-load.js). Not tried on a board, nor compared with a ps7_init of Vivado's for these boards.
 //
 // Each value is worked out here from two documents:
 //   UG585, the Zynq-7000 Technical Reference Manual (v1.15): the order of the set-up, what each field holds and its formula
 //     ("DDR Memory Controller", "Register Details": ddrc and slcr), the PLL's settings, the training's starting points;
 //   the memory's datasheet, Micron's "4Gb: x4, x8, x16 DDR3L SDRAM" (Rev. P, 5/17): the times, the mode registers. The
 //     1.5 V part's own (4Gb_DDR3_SDRAM, Rev. N) was read for its speed grades and its addressing, the same.
-// Two kinds are not worked out, and are named: DRIVE_SLEW, Xilinx's values, and DDR_DEFAULTS, fields for which UG585 has
-// no rule, left at its reset value. Isomorphic module (browser + Node).
+// Two kinds are not worked out, UG585 giving no rule for them, and are named: DRIVE_SLEW and PHY_FIELDS, Xilinx's own values,
+// from its MIT-licensed files. Isomorphic module (browser + Node).
 import { divisors, pllOps, slcrOps, SLCR_UNLOCK_KEY, SLCR_LOCK_KEY } from './zynq-ps7.js';
 
 const { write, mask, poll } = slcrOps;
@@ -20,19 +20,21 @@ export const DDRC_WINDOW = [0xF8006000, 0xF8007000];
 export const DDR_START = 0x00100000;
 
 // The DDR I/Os' drive strength and slew rate. UG585 gives no fields for these four registers: their value is Xilinx's tool's,
-// "Values other than the one computed by EDK are not supported". They are Xilinx's own for DDR3, the only values here taken
-// from a file: Xilinx/embeddedsw, lib/sw_apps/zynq_fsbl/misc/zc702/ps7_init.c, commit 2652c6eb12f01b1c131ae1ad12fc340fabbbcc1c,
+// "Values other than the one computed by EDK are not supported". They are Xilinx's own for DDR3, taken, with
+// PHY_FIELDS below, from a file: Xilinx/embeddedsw, lib/sw_apps/zynq_fsbl/misc/zc702/ps7_init.c, commit 2652c6eb12f01b1c131ae1ad12fc340fabbbcc1c,
 // Copyright (c) 2010 - 2020 Xilinx, Inc., MIT (NOTICE, THIRD-PARTY-NOTICES.md); its ZC706's and ZedBoard's are the same.
 // None known for DDR3L.
 export const DRIVE_SLEW = {
   DDR3: { DDRIOB_DRIVE_SLEW_ADDR: 0x0018C61C, DDRIOB_DRIVE_SLEW_DATA: 0x00F9861C, DDRIOB_DRIVE_SLEW_DIFF: 0x00F9861C, DDRIOB_DRIVE_SLEW_CLOCK: 0x00F9861C },
 };
 
-/** The fields UG585 gives no way to work out for a board, at its reset values: to be settled before a board is programmed. */
-export const DDR_DEFAULTS = {
-  weToRe: 2,         // reg_phy_rdc_we_to_re_delay: "depends upon total delay in the system for read operation"
-  localOdt: 0,       // reg_phy_idle / wr / rd_local_odt: the value for a strength is not given
-  dllLockDiff: 0,    // reg_phy_dll_lock_diff: the taps the master DLL may vary by, no value recommended
+/** The PHY's fields UG585 gives no way to work out for a board: Xilinx's own for its ZedBoard (a DDR3 at 533 MHz), its
+ *  misc/zed/ps7_init.c beside the file above, the same commit, copyright and licence (MIT); its ZC702's and ZC706's are the same. */
+export const PHY_FIELDS = {
+  weToRe: 8,         // reg_phy_rdc_we_to_re_delay: "depends upon total delay in the system for read operation"
+  localOdt: 3,       // reg_phy_idle_local_odt and reg_phy_wr_local_odt: the value for a strength is not given
+  rdLocalOdt: 0,     // (reg_phy_rd_local_odt: 0 in that file, UG585's reset value too)
+  dllLockDiff: 15,   // reg_phy_dll_lock_diff: the taps the master DLL may vary by, no value recommended
 };
 
 // The PLL's settings of the DDR's FDIV, [PLL_CP, PLL_RES, LOCK_CNT] (UG585, "PLL Frequency Control Settings")
@@ -110,7 +112,7 @@ export function ddrModeRegisters({ cl, cwl }, writeRecovery) {
 // the DDR controller's registers' writes: [offset, name, word]
 function ddrcWords(ddr, m, mhz) {
   const ck = (t) => clocks(t, mhz), us = (t) => Math.ceil(t * mhz / 1024 - 1e-6);   // (us: in 1024 clocks, rounded up)
-  const { cl, cwl } = m, wr = ck(m.tWR), half = ddr.busBits === 16, lanes = ddr.busBits / 8, D = DDR_DEFAULTS;
+  const { cl, cwl } = m, wr = ck(m.tWR), half = ddr.busBits === 16, lanes = ddr.busBits / 8, D = PHY_FIELDS;
   const mr = ddrModeRegisters(m, wr), map = ddrAddressMap(m, ddr.busBits), start = ddrTrainingStart(ddr, mhz);
   const each = (offset, name, of) => [0, 1, 2, 3].map((i) => [offset + 4 * i, `${name}${i}`, of(i, i < lanes)]);
   return [
@@ -134,7 +136,7 @@ function ddrcWords(ddr, m, mhz) {
     [0x034, 'DRAM_burst8_rdwr', word([[us(500), 25, 16, 'post_cke_x1024'], [us(700), 13, 4, 'pre_cke_x1024'], [4, 3, 0, 'burst_rdwr']])],
     [0x038, 'DRAM_disable_DQ', 0],
     [0x03C, 'DRAM_addr_map_bank', map.bank], [0x040, 'DRAM_addr_map_col', map.col], [0x044, 'DRAM_addr_map_row', map.row],
-    [0x048, 'DRAM_ODT_reg', word([[D.localOdt, 17, 16, 'idle_local_odt'], [D.localOdt, 15, 14, 'wr_local_odt'], [D.localOdt, 13, 12, 'rd_local_odt'],
+    [0x048, 'DRAM_ODT_reg', word([[D.localOdt, 17, 16, 'idle_local_odt'], [D.localOdt, 15, 14, 'wr_local_odt'], [D.rdLocalOdt, 13, 12, 'rd_local_odt'],
       [1, 11, 9, 'reserved'], [1, 8, 6, 'reserved'], [1, 5, 3, 'rank0_wr_odt'], [1, 2, 0, 'rank0_rd_odt']])],
     // (8 samples a step, recommended)
     [0x050, 'phy_cmd_timeout_rddata_cpt', word([[8, 31, 28, 'wrlvl_num_of_dq0'], [8, 27, 24, 'gatelvl_num_of_dq0'], [1, 16, 16, 'use_fixed_re'], [D.weToRe, 11, 8, 'rdc_we_to_re_delay']])],
@@ -170,6 +172,19 @@ function ddrcWords(ddr, m, mhz) {
     [0x000, 'ddrc_ctrl', word([[4, 13, 7, 'rdwr_idle_gap'], [half ? 1 : 0, 3, 2, 'data_bus_width'], [0, 0, 0, 'soft_rstb']])],
   ];
 }
+
+/** The words that try a DDR once it is set up, [address, value] each, all written before the first is read back: each of a
+ *  word's bits alone, at DDR_START (each data line of each byte lane, high among low ones); a word of its own at each address
+ *  with one bit more than DDR_START's, up to `bytes` (two addresses the same place in the memory, a line of the address, the
+ *  bank or the column wrong, do not keep both). */
+export function ddrTest(bytes) {
+  const out = Array.from({ length: 32 }, (_, i) => [DDR_START + 4 * i, 2 ** i]);
+  for (let bit = 128; bit < bytes; bit *= 2) if (bit !== DDR_START) out.push([DDR_START + bit, (0xA5000000 + Math.log2(bit) * 0x00010101) >>> 0]);
+  return out.filter(([a]) => a < bytes);
+}
+
+/** The byte lanes (`busBits` / 8 of them) where a word read back differs from the one written. */
+export const wrongLanes = (got, want, busBits) => [...new Set([0, 1, 2, 3].filter((i) => ((got ^ want) >>> (8 * i)) & 0xff).map((i) => i % (busBits / 8)))].sort();
 
 /**
  * The DDR's set-up for a board's `ps`: { init (the operations, in order), clocks: { ddrPll, ddr3x (the DRAM's), ddr2x, dci },

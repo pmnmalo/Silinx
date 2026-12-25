@@ -148,6 +148,7 @@ export const PROPERTY_PARITY = {
   'Variant': { setting: 'variant', tools: ['edit_circuit'] },
   'PS program': { setting: 'ps', tools: ['edit_circuit'] },
   'PS program simulated as': { setting: 'psEngine', tools: ['edit_circuit'] },
+  'PS program\'s memory': { setting: 'psMem', tools: ['edit_circuit'] },
   'PS register map': { setting: 'psMap', tools: ['edit_circuit'] },
   'PL function': { setting: 'psFn', tools: ['edit_circuit'] },
   'HDL language': { setting: 'lang', tools: ['edit_circuit', 'set_device_languages'] },

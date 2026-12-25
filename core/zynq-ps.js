@@ -56,6 +56,9 @@ export function psProblems(n, files = null) {
   // (its PS's clocks of its own, #5896: made by its board's PLLs or said)
   const clocks = n?.psClocks && psClocksError(n.psClocks, psOfBoard(n.board, n.variant));
   if (clocks) out.push(`${n.id}: ${clocks}`);
+  // (its program's memory, #4692: a DDR its board has, or said)
+  const mem = n?.psMem && psOfBoard(n.board, n.variant) && psMemError(n.psMem, psOfBoard(n.board, n.variant));
+  if (mem) out.push(`${n.id}: ${mem}`);
   if (!n?.ps) return out;
   const ps = nodePs(n);
   if (n.board && !ps) out.push(`${n.id}: the board ${n.board} has no processing system (its PS's program ${n.ps})`);
@@ -73,12 +76,19 @@ export const PS_ENGINES = Object.freeze([['arm', 'Compiled ARM code']]);
 /** Why `v` is no `psEngine`, or null. */
 export const psEngineError = (v) => (PS_ENGINES.some(([id]) => id === v) ? null : `its PS's engine is 'arm' (its compiled program's instructions), or '' (its C, interpreted), not '${v}'`);
 
+/** Where a PS's program is linked, loaded and run (#4692), by the device's `psMem`: [its value, its name]; none set: the
+ *  on-chip memory. */
+export const PS_MEMORIES = Object.freeze([['ddr', 'DDR']]);
+/** Why `v` is no `psMem` of board PS `ps`, or null. */
+export const psMemError = (v, ps) => (!PS_MEMORIES.some(([id]) => id === v) ? `its PS program's memory is 'ddr' (its board's DDR), or '' (the on-chip memory), not '${v}'`
+  : !ps ? 'its board has no processing system' : !ps.ddr ? 'its board\'s DDR is not described in Silinx: its PS program runs in the on-chip memory' : null);
+
 const mhz = (hz) => `${Math.round(hz / 1e5) / 10} MHz`;
 /** The PS of FPGA node `n` in a few words (describeSystem's): its program, its CPU's clock, its UART on the MIO; or null. */
 export function psSummary(n) {
   if (!n?.ps) return null;
   const ps = nodePs(n), init = ps && ps7Init(ps);
-  const by = n.psEngine === 'arm' ? ', simulated as compiled ARM code' : '';
+  const by = `${ps?.mem === 'ddr' ? ', in the DDR' : ''}${n.psEngine === 'arm' ? ', simulated as compiled ARM code' : ''}`;
   if (!ps || init.error) return `its PS's program ${n.ps}${by}`;
   return `its PS's program ${n.ps}: the Cortex-A9 at ${mhz(init.clocks.cpu)}, UART${ps.uart.id} on MIO ${ps.uart.tx} (TX) and ${ps.uart.rx} (RX), FCLK0 ${mhz(init.clocks.fclk0)}${by}`;
 }

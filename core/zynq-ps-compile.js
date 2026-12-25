@@ -2,16 +2,19 @@
 // A Zynq board's PS program compiled (#4687, part 1; the PS: core/zynq-ps.js, #4686): what the local server's Compile PS
 // Program needs besides the compiler (server/zynq-ps-compile.js): the program's sources (the node's ps/: its C, its
 // headers, its assembly; a single device project's ps/ at its root), Silinx's startup code and linker script (the program bare
-// metal on CPU 0 in the on-chip memory, no DDR), the command that makes its ELF (arm-none-eabi-gcc compiles and links),
-// the ELF checked (in the OCM's low 192 KB, where it is loaded over JTAG), and the compiler's messages as the console
+// metal on CPU 0 in the on-chip memory, or in the DDR when its device asks for it, #4692: core/zynq-ps-memory.js), the command
+// that makes its ELF (arm-none-eabi-gcc compiles and links), the ELF checked (in that memory, where it is loaded over JTAG), and the compiler's messages as the console
 // says them, by the project's file and line.
 //
 // The memory as UG585 has it after a reset: the OCM's first three 64 KB blocks at 0x00000000–0x0002FFFF, its last one at
 // 0xFFFF0000 (where the boot ROM keeps CPU 1 waiting: not the program's). The program starts at _start, 0x00000000 (its
 // vectors), in the Supervisor mode, its stack at the top of the 192 KB; its .data is loaded where it runs (no copy), its
-// .bss zeroed by the startup. A ps/ startup.S (or crt0.S) of the user's replaces Silinx's, a ps/ .ld its linker script.
+// .bss zeroed by the startup. In the DDR it is the same from 0x00100000 on, where every master sees the DDR, and the startup
+// gives the core its vectors' address (VBAR): the reset's, 0, is the on-chip memory's. A ps/ startup.S (or crt0.S) of the user's replaces Silinx's, a ps/ .ld its linker script.
 // Isomorphic ES module, no DOM.
-import { psOfBoard, isPsPath, psNodeRoot, zynqBoardsSaid } from './zynq-ps.js';
+import { psOfBoard, psMemError, isPsPath, psNodeRoot, zynqBoardsSaid } from './zynq-ps.js';
+import { nodePs } from './zynq-ps-clocks.js';
+import { OCM, OCM_MEMORY, memorySize, psMemory } from './zynq-ps-memory.js';
 import { relInNode } from './bench-layout.js';
 import { projectBenchModel } from './project-bench-model.js';
 import { isTrusted, untrustedMessage } from './trust.js';
@@ -27,9 +30,9 @@ export const ARM_GCC_IMAGE = 'silinx/arm-none-eabi:12.2';
 export const PINNED = [{ kind: 'reported', name: 'arm-none-eabi-gcc (a Zynq\'s PS programs\' compiler, its Docker image)', current: ARM_GCC_IMAGE,
   note: 'Debian bookworm\'s gcc-arm-none-eabi and libnewlib-arm-none-eabi; the image built again from a newer Debian' }];
 
-/** The OCM's low part, where the program is linked and loaded: [start, end). */
-export const OCM = { start: 0x00000000, end: 0x00030000 };
-/** The stack's size in bytes (at the top of the OCM's low part). */
+/** The OCM's low part, where the program is linked and loaded with no DDR: [start, end). */
+export { OCM };
+/** The stack's size in bytes (after the program and its data). */
 export const STACK = 0x4000;
 /** The compiler's options: the Cortex-A9 in the ARM state, no floating-point unit used (the startup does not turn the
  *  VFP on), no unaligned access made for a packed structure's fields (the startup leaves the MMU off: the memory is then
@@ -41,10 +44,11 @@ const SOURCE = /\.(c|h|s|S|ld)$/;
 const UNIT = /\.(c|s|S)$/;
 const STARTUP = /^(startup|crt0)\.S$/i;
 
-/** Silinx's startup code (GNU assembler, ARM state): the vectors at 0, the Supervisor mode with interrupts off, the
- *  stack, the .bss zeroed, main called; its return a wait for ever. */
-export const PS_STARTUP = [
-  '/* Silinx\'s startup code of a Zynq\'s PS program (#4687): CPU 0, bare metal, in the on-chip memory. */',
+/** Silinx's startup code (GNU assembler, ARM state) of a program in memory `m`: the vectors at its start, the Supervisor mode
+ *  with interrupts off, in the DDR the vectors' address in VBAR, the stack, the .bss zeroed, main called; its return a wait
+ *  for ever. */
+export const psStartup = (m = OCM_MEMORY) => [
+  `/* Silinx's startup code of a Zynq's PS program (#4687): CPU 0, bare metal, in ${m.name}. */`,
   '  .syntax unified',
   '  .arm',
   '  .section .vectors, "ax"',
@@ -62,6 +66,7 @@ export const PS_STARTUP = [
   '  .text',
   '_reset:',
   '  cpsid if, #0x13     /* the Supervisor mode, IRQ and FIQ off */',
+  ...(m.start ? ['  ldr r0, =_start', '  mcr p15, 0, r0, c12, c0, 0   /* VBAR: its vectors, not address 0 */'] : []),
   '  ldr sp, =__stack_top',
   '  ldr r0, =__bss_start',
   '  ldr r1, =__bss_end',
@@ -76,38 +81,47 @@ export const PS_STARTUP = [
   '  b 2b',
   '',
 ].join('\n');
+/** The on-chip memory's. */
+export const PS_STARTUP = psStartup();
 
 const hex = (n) => `0x${n.toString(16).toUpperCase().padStart(8, '0')}`;
 
-/** Silinx's linker script: the program in the OCM's low 192 KB, its vectors first, its stack at the top. */
-export const PS_LINKER_SCRIPT = [
-  '/* Silinx\'s linker script of a Zynq\'s PS program (#4687): the on-chip memory\'s low 192 KB, no DDR. */',
+/** Silinx's linker script of a program in memory `m`: its vectors first, its stack after its data. */
+export const psLinkerScript = (m = OCM_MEMORY) => [
+  m.id ? `/* Silinx's linker script of a Zynq's PS program (#4692): the DDR, from ${hex(m.start)}. */`
+    : '/* Silinx\'s linker script of a Zynq\'s PS program (#4687): the on-chip memory\'s low 192 KB, no DDR. */',
   'ENTRY(_start)',
   'MEMORY',
   '{',
-  `  OCM (rwx) : ORIGIN = ${hex(OCM.start)}, LENGTH = ${hex(OCM.end - OCM.start)}`,
+  `  ${m.region} (rwx) : ORIGIN = ${hex(m.start)}, LENGTH = ${hex(m.end - m.start)}`,
   '}',
   'SECTIONS',
   '{',
-  '  .text : { KEEP(*(.vectors)) *(.text .text.*) } > OCM',
+  `  .text : { KEEP(*(.vectors)) *(.text .text.*) } > ${m.region}`,
   '  /DISCARD/ : { *(.ARM.exidx*) *(.ARM.extab*) }',   // (no unwinding in C on bare metal: gcc makes none, clang one per function, #5904)
-  '  .rodata : { *(.rodata .rodata.*) } > OCM',
-  '  .data : { *(.data .data.*) } > OCM',
-  '  .bss (NOLOAD) : { . = ALIGN(4); __bss_start = .; *(.bss .bss.*) *(COMMON) . = ALIGN(4); __bss_end = .; } > OCM',
-  `  .stack (NOLOAD) : { . = ALIGN(8); . = . + ${hex(STACK)}; __stack_top = .; } > OCM`,
+  `  .rodata : { *(.rodata .rodata.*) } > ${m.region}`,
+  `  .data : { *(.data .data.*) } > ${m.region}`,
+  `  .bss (NOLOAD) : { . = ALIGN(4); __bss_start = .; *(.bss .bss.*) *(COMMON) . = ALIGN(4); __bss_end = .; } > ${m.region}`,
+  `  .stack (NOLOAD) : { . = ALIGN(8); . = . + ${hex(STACK)}; __stack_top = .; } > ${m.region}`,
   '}',
   '',
 ].join('\n');
+/** The on-chip memory's. */
+export const PS_LINKER_SCRIPT = psLinkerScript();
 
 /**
  * The PS program of the node `node` (a System's FPGA node, a single device project's too: its device's folder, #7200's step 3), `files`
  * the project's: { dir (its ps/ folder's path in the project), sources (its C, headers, assembly and linker script), units
  * (those compiled), startup (the user's startup, or null: Silinx's), script (the user's linker script, or null: Silinx's),
- * elf (its ELF's path in the build folder) } or { error }.
+ * elf (its ELF's path in the build folder), memory (where it is linked, core/zynq-ps-memory.js) } or { error }.
  */
 export function psProgram(node, files = []) {
   const id = node?.id;
   if (!psOfBoard(node?.board, node?.variant)) return { error: `${id}: its board ${node?.board || '(none)'} has no processing system (a Zynq board's: ${zynqBoardsSaid()})` };
+  const noMem = node.psMem && psMemError(node.psMem, psOfBoard(node.board, node.variant));
+  if (noMem) return { error: `${id}: ${noMem}` };
+  const memory = psMemory(nodePs(node));
+  if (memory.error) return { error: `${id}: ${memory.error}` };
   // (its node's folder's ps/, a single device's its device's folder, #7013, #7309; a project of before, its files at its
   // root, not moved yet: its ps/ there)
   const own = psNodeRoot(node, files);
@@ -119,7 +133,7 @@ export function psProgram(node, files = []) {
   const scripts = sources.filter((f) => /\.ld$/.test(f));
   if (scripts.length > 1) return { error: `${id}: two linker scripts in its ${dir}/ (${scripts.join(', ')}): one, or none for Silinx's` };
   const startup = units.find((f) => STARTUP.test(f.split('/').pop())) || null;
-  return { dir, sources, units, startup, script: scripts[0] || null, elf: `out/${id}.elf` };
+  return { dir, sources, units, startup, script: scripts[0] || null, elf: `out/${id}.elf`, memory };
 }
 
 /**
@@ -155,12 +169,17 @@ export const psBuildDir = (node) => `build/nodes/${node.id}/ps`;
 export const psRecordPath = (node) => `${psBuildDir(node)}/built-from.json`;
 
 /** The record of the program `prog` (psProgram's) compiled from its sources (`read(path)`: a source's text as
- *  the stores read it, its byte order mark left out here if it has one): { sources: { path: hash } }. */
+ *  the stores read it, its byte order mark left out here if it has one): { sources: { path: hash }, memory: 'ddr' (when
+ *  it is linked there) }. */
 export async function psRecord(prog, read) {
   const sources = {};
   for (const f of prog.sources) sources[f] = await hashText(withoutMark(await read(f)));
-  return { sources };
+  return { sources, ...(prog.memory?.id ? { memory: prog.memory.id } : {}) };
 }
+
+/** Why the program compiled with the record `record` (psRecord's; null: none) is not one for the memory of `prog`, or null. */
+export const psOtherMemory = (record, prog) => ((record?.memory ?? '') === (prog.memory?.id ?? '') ? null
+  : `was compiled for ${record?.memory ? 'the DDR' : 'the on-chip memory'}, not for ${prog.memory.name}`);
 
 /**
  * The node `node`'s compiled PS program for a run (#4690): { name (its ELF's path), data (its bytes) }, or { error }: not
@@ -177,6 +196,8 @@ export async function psBuilt(node, files, read) {
   if (!data?.length) return no('is not there yet');
   try { record = JSON.parse(await read(psRecordPath(node))); } catch { /* none */ }
   if (!record?.sources) return no('has no record of its sources');
+  const other = psOtherMemory(record, prog);
+  if (other) return no(other);
   const now = (await psRecord(prog, read)).sources, was = record.sources;
   for (const f of prog.sources) if (now[f] !== was[f]) return no(`is out of date (${f} ${f in was ? 'changed' : 'is new'})`);
   const gone = Object.keys(was).find((f) => !(f in now));
@@ -198,11 +219,11 @@ const whoOf = (node) => `${node.id}`;   // (a single device's node's too, #7200'
 
 /** The job's first line: the program, its compiler (`by`), its startup code and linker script, its build folder. */
 export const psStartLine = (node, prog, by) => `${whoOf(node)}: its PS program (${prog.units.length} C and assembly file(s) of ${prog.dir}/) for the Cortex-A9, by ${by}, `
-  + `with ${prog.startup ? `its ${prog.startup}` : 'Silinx\'s startup code'} and ${prog.script ? `its ${prog.script}` : 'Silinx\'s linker script (the on-chip memory)'}, in ${psBuildDir(node)}/.`;
+  + `with ${prog.startup ? `its ${prog.startup}` : 'Silinx\'s startup code'} and ${prog.script ? `its ${prog.script}` : `Silinx's linker script (${prog.memory.name})`}, in ${psBuildDir(node)}/.`;
 
-/** The job's last line: its ELF (`at`, its path in the project; `elf` psElf's), its size and entry. */
-export const psDoneLine = (node, at, elf) => `${whoOf(node)}: its PS program ${at}, ${elf.size} bytes loaded in the on-chip memory (${elf.memsz} of its `
-  + `${(OCM.end - OCM.start) / 1024} KB used, its .bss and stack included), its entry 0x${elf.entry.toString(16).padStart(8, '0')}.`;
+/** The job's last line: its ELF (`at`, its path in the project; `elf` psElf's) in memory `m`, its size and entry. */
+export const psDoneLine = (node, at, elf, m = OCM_MEMORY) => `${whoOf(node)}: its PS program ${at}, ${elf.size} bytes loaded in ${m.name} (${elf.memsz} of its `
+  + `${memorySize(m)} used, its .bss and stack included), its entry 0x${elf.entry.toString(16).padStart(8, '0')}.`;
 
 const sh = (s) => (/^[\w./=,:+-]+$/.test(s) ? s : `'${String(s).replace(/'/g, `'\\''`)}'`);
 
@@ -226,28 +247,28 @@ export function psFileOf(p, dir, prog) {
   return f.startsWith('src/') ? `${prog.dir}/${f.slice(4)}` : f.startsWith('silinx/') ? `Silinx's ${f.slice(7)}` : null;
 }
 
-// the linker's `region 'OCM' overflowed by N bytes` and `will not fit in region` lines
-const OVERFLOW = /region [`']OCM' overflowed by (\d+) bytes/;
+// the linker's `region 'OCM' overflowed by N bytes` and `will not fit in region` lines (the DDR's, 'DDR')
+const OVERFLOW = /region [`'](?:OCM|DDR)' overflowed by (\d+) bytes/;
 
 /** The compiler's output (`text`) as the console's lines: gcc's, the assembler's and the linker's errors and warnings,
- *  by the project's file (`fileOf`); the OCM overflowed said as such. { errors, warnings }. */
-export function psMessages(text, fileOf = () => null) {
+ *  by the project's file (`fileOf`); its memory `mem` overflowed said as such. { errors, warnings }. */
+export function psMessages(text, fileOf = () => null, mem = OCM_MEMORY) {
   const m = xc16Messages(text, fileOf);
   const o = OVERFLOW.exec(String(text));
-  if (o) m.errors.push(`ERROR: the program does not fit in the on-chip memory's ${(OCM.end - OCM.start) / 1024} KB (its stack's ${STACK / 1024} KB included): ${o[1]} bytes too many`);
+  if (o) m.errors.push(`ERROR: the program does not fit in ${mem.name}'s ${memorySize(mem)} (its stack's ${STACK / 1024} KB included): ${o[1]} bytes too many`);
   return m;
 }
 
 /**
  * The program's ELF (`bytes`) checked: { entry, segments, size, memsz } (core/elf32.js's) or { error }: an ARM
- * executable, its segments in the OCM's low part, its entry there.
+ * executable, its segments in memory `m` (the OCM's low part, or the DDR), its entry there.
  */
-export function psElf(bytes) {
+export function psElf(bytes, m = OCM_MEMORY) {
   const e = readElf32(bytes);
   if (e.error) return { error: `its ELF: ${e.error}` };
   if (!e.segments.length) return { error: 'its ELF: nothing to load' };
-  const out = e.segments.find((s) => s.addr < OCM.start || s.addr + s.memsz > OCM.end);
-  if (out) return { error: `its ELF: a segment at ${hex(out.addr)}–${hex(out.addr + out.memsz - 1)}, outside the on-chip memory's ${hex(OCM.start)}–${hex(OCM.end - 1)} (its linker script)` };
-  if (e.entry < OCM.start || e.entry >= OCM.end) return { error: `its ELF: its entry point ${hex(e.entry)} is outside the on-chip memory` };
+  const out = e.segments.find((s) => s.addr < m.start || s.addr + s.memsz > m.end);
+  if (out) return { error: `its ELF: a segment at ${hex(out.addr)}–${hex(out.addr + out.memsz - 1)}, outside ${m.name}'s ${hex(m.start)}–${hex(m.end - 1)} (its linker script)` };
+  if (e.entry < m.start || e.entry >= m.end) return { error: `its ELF: its entry point ${hex(e.entry)} is outside ${m.name}` };
   return e;
 }

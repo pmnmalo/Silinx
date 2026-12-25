@@ -8,7 +8,7 @@ import { runsPython } from './device-classes.js';
 import { nodeLangs, langError, LANG_NAMES, relInNode, renamedPath, reservedNameError } from './bench-layout.js';
 import { usbError } from './usb-id.js';
 import { RUNTIME_NAMES } from './boards-mcu.js';
-import { psEngineError, psOfBoard, psProgramError, psSummary, zynqBoardsSaid } from './zynq-ps.js';
+import { psEngineError, psMemError, psOfBoard, psProgramError, psSummary, zynqBoardsSaid } from './zynq-ps.js';
 import { psClocksError } from './zynq-ps-clocks.js';
 import { psMapError, psMapSummary, psFnError, psFnSummary, editEmio, psEmioSummary } from './zynq-ps-map.js';
 
@@ -97,7 +97,7 @@ function renameEnds(sys, { node, to, iface = null, toIface = null }) {
 export function changeNode(sys, id, fields = {}) {
   const out = copy(sys), n = nodeOf(out, id);
   if (!n) return { error: `no device '${id}' on the bench` };
-  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psEngine', 'psClocks', 'psMap', 'psFn', 'psEmio', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
+  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psEngine', 'psClocks', 'psMem', 'psMap', 'psFn', 'psEmio', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
     ...(nodeLangs(n.kind).length ? ['lang'] : [])];
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})` };
   if (fields.id != null && fields.id !== n.id) {
@@ -182,6 +182,15 @@ export function changeNode(sys, id, fields = {}) {
       const why = !psOfBoard(board, fields.variant ?? n.variant) ? `the board ${board ?? '(none)'} has no processing system` : psEngineError(fields.psEngine);
       if (why) return { error: `${id}: ${why}` };
       n.psEngine = 'arm';
+    }
+  }
+  // (where its PS's program is, #4692: 'ddr', its board's DDR; null or '' the on-chip memory)
+  if (fields.psMem !== undefined) {
+    if (!fields.psMem) delete n.psMem;
+    else {
+      const why = psMemError(fields.psMem, psOfBoard(fields.board ?? n.board, fields.variant ?? n.variant));
+      if (why) return { error: `${id}: ${why}` };
+      n.psMem = 'ddr';
     }
   }
   // (its PS's clocks of its own, #5896: { cpu, fclk0 } Hz, merged; null or '' removing one, or them all)

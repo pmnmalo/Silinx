@@ -9,6 +9,9 @@ import { psOpenocdScript, blockBytes, openocdMessages, OPENOCD_KHZ } from '../co
 import { psLoadPlan, loadPs } from '../core/zynq-ps-load.js';
 import { psElf } from '../core/zynq-ps-compile.js';
 import { psOfBoard } from '../core/zynq-ps.js';
+import { DDR_START } from '../core/zynq-ps-ddr.js';
+import { psMemory } from '../core/zynq-ps-memory.js';
+import { nodePs } from '../core/zynq-ps-clocks.js';
 import { Adept, Djtg, Chain } from '../core/adept.js';
 import { simZynqBoard, SimZynqDap } from './fixtures/zynq-dap-sim.js';
 import { writeElf32 } from './fixtures/arm-gcc-stub/elf.mjs';
@@ -30,7 +33,7 @@ test('#4687 the script: the Digilent cable, zynq_7000.cfg, CPU 0 halted with its
   const ops = lines.filter((l) => /^(mww|mmw|silinx_poll) /.test(l));
   assert.equal(ops.length, p.init.length);
   assert.deepEqual([ops[0], ops.at(-1)], ['mww 0xF8000008 0x0000DF0D', 'mww 0xF8000004 0x0000767B']);
-  assert.deepEqual(ops.filter((l) => l.startsWith('silinx_poll')), ['silinx_poll 0xF800010C 0x00000001 PLL_STATUS', 'silinx_poll 0xF800010C 0x00000004 PLL_STATUS']);
+  assert.deepEqual(ops.filter((l) => l.startsWith('silinx_poll')), [1, 4].map((bit) => `silinx_poll 0xF800010C 0x0000000${bit} 0x0000000${bit} 100 {ps7_init: PLL_STATUS never read 0x0000000${bit} in its bits 0x0000000${bit} (a PLL not locked?)}`));
   assert.ok(ops.every((l) => /^\S+ 0xF8000[0-9A-F]{3} /.test(l)), 'every write a register of the SLCR');
   assert.deepEqual(files.map((f) => [f.name, f.bytes.length]), [['ps-0.bin', 3000]]);
   assert.deepEqual([...blockBytes(new Uint32Array([0x04030201, 0xdeadbeef]))], [1, 2, 3, 4, 0xef, 0xbe, 0xad, 0xde]);
@@ -51,7 +54,8 @@ function runScript(tcl, files, dap) {
     const n = (s) => Number(s) >>> 0;
     if (cmd === 'mww') dap.ahbWrite(n(a[0]), n(a[1]));
     if (cmd === 'mmw') dap.ahbWrite(n(a[0]), ((dap.ahbRead(n(a[0])) & ~n(a[2])) | n(a[1])) >>> 0);
-    if (cmd === 'silinx_poll') assert.equal(dap.ahbRead(n(a[0])) & n(a[1]), n(a[1]));
+    if (cmd === 'silinx_poll') assert.equal((dap.ahbRead(n(a[0])) & n(a[1])) >>> 0, n(a[2]));
+    if (cmd === 'silinx_check') assert.equal(dap.ahbRead(n(a[0])), n(a[1]), l);
     if (cmd === 'load_image') { const b = file[a[0]]; for (let i = 0; i < b.length; i += 4) dap.ahbWrite(n(a[1]) + i, (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0); }
   }
 }
@@ -67,6 +71,25 @@ test('#4687 the script\'s writes the engine\'s: the same SLCR and OCM on two sim
   await loadPs(chain, p);
   assert.deepEqual([...byScript.slcr.entries()].sort(), [...sim.dap.slcr.entries()].sort());
   assert.deepEqual([...byScript.ocm], [...sim.dap.ocm]);
+});
+
+test('#4692 a program in the DDR: the script\'s set-up, test and writes the engine\'s, the same SLCR, DDR controller and DDR', async () => {
+  const ps = nodePs({ board: 'arty-z7', variant: '20', psMem: 'ddr' });
+  const e = psElf(writeElf32([{ addr: DDR_START, bytes: Uint8Array.from({ length: 3000 }, (_, i) => (i * 13) & 0xff) }], { entry: DDR_START }), psMemory(ps));
+  const p = psLoadPlan({ elf: e, ps }), { tcl, files } = psOpenocdScript(p), lines = tcl.split('\n');
+  assert.ok(lines.includes('load_image ps-0.bin 0x00100000 bin') && lines.includes('resume 0x00100000') && lines.includes('# the program: its segments into the DDR, read back'));
+  assert.deepEqual(lines.filter((l) => /^silinx_poll .*mode_sts_reg/.test(l)), ['silinx_poll 0xF8006054 0x00000007 0x00000001 1000 {the DDR\'s set-up: mode_sts_reg never read 0x00000001 in its bits 0x00000007 (the DDR not started or not trained?)}']);
+  // (every word of the test written, then every one read back, before the program)
+  const at = (re) => lines.map((l, i) => (re.test(l) ? i : -1)).filter((i) => i >= 0), checks = at(/^silinx_check /);
+  assert.equal(checks.length, p.ddr.test.length);
+  assert.ok(at(/^mww /).at(-1) < checks[0] && checks.at(-1) < at(/^load_image /)[0]);
+  const byScript = new SimZynqDap();
+  runScript(tcl, files, byScript);
+  const sim = simZynqBoard(), chain = new Chain(new Djtg(await new Adept(sim.board).open(), 0));
+  await chain.init();
+  await loadPs(chain, p);
+  for (const k of ['slcr', 'ddrc', 'ddrWords']) assert.deepEqual([...byScript[k].entries()].sort((a, b) => a[0] - b[0]), [...sim.dap[k].entries()].sort((a, b) => a[0] - b[0]), k);
+  assert.equal(psOpenocdScript(plan()).tcl.includes('DDR'), false, 'nothing of it for a program in the on-chip memory');
 });
 
 test('#4687 OpenOCD\'s messages: its errors and warnings, once each; its other lines none', () => {

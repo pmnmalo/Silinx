@@ -14,6 +14,8 @@
 //     the PL's inputs, not the outputs: `emio` gives them (emio.read(bank, t), 32 lines), low with none;
 //   - M_AXI_GP0's window, 0x40000000 to 0x7FFFFFFF: the PL's registers, each read and write given to `pl` (pl.read(off,
 //     t), pl.write(off, value, t): the PL's simulation, part 5c) or, with none, kept (a read the last value written);
+//   - the DDR's addresses, when the PS's program is linked there (`ps.mem`, #4692: core/zynq-ps-memory.js): bytes kept as
+//     written, 0 before (on the chip, anything); its controller's registers are none of the model's: ps7_init has set it up;
 //   - any other address: the run stops there, said (its address, that the PS's model has no register there).
 // Isomorphic ES module, no DOM.
 //
@@ -23,6 +25,7 @@
 import { simulateC, Stop } from './c-interp.js';
 import { ps7Init } from './zynq-ps7.js';
 import { UART_BASE } from './zynq-ps.js';
+import { SparseMemory, psMemory } from './zynq-ps-memory.js';
 
 export const GP0_BASE = 0x40000000, GP0_END = 0x80000000;
 const GPIO_BASE = 0xE000A000, FIFO_DEPTH = 64;
@@ -40,6 +43,9 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
   const banks = [2, 3].map((id) => ({ id, out: 0, dirm: 0, oen: 0, o: 0, tn: 0 }));
   const m = { cyclePs, uart: u, gpio: [], emio: [], pl: [], plRegs: new Map(), error: null };
   const now = (steps) => Math.round(steps * cyclePs);
+  // (the DDR's: its bounds, its bytes; none with a program in the on-chip memory)
+  const mem = psMemory(ps), ddr = mem.id === 'ddr' ? new SparseMemory() : null;
+  m.inDdr = (a) => ddr !== null && a >= mem.start && a < mem.end;
   m.baud = () => clocks.uart / (u.brgr * (u.bdiv + 1));
   // (the bytes go out one after another, their times increasing: those not started yet at t are the last ones, at most
   // the FIFO's, and the line is busy while the last one is, #6261: not every byte sent scanned at each SR read)
@@ -66,6 +72,8 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
     throw new Stop(m.error.message);
   };
   m.read = (addr, bytes, steps) => {
+    // (eight bytes: two words, a Number holding 53 bits)
+    if (m.inDdr(addr)) return bytes > 4 ? BigInt(ddr.read(addr, 4)) | (BigInt(ddr.read(addr + 4, bytes - 4)) << 32n) : BigInt(ddr.read(addr, bytes));
     const t = now(steps);
     if (addr >= GP0_BASE && addr < GP0_END) {
       const off = addr - GP0_BASE, value = pl ? BigInt(pl.read(off, t)) : (m.plRegs.get(off) ?? 0n);
@@ -94,6 +102,11 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
     }
   };
   m.write = (addr, bytes, value, steps) => {
+    if (m.inDdr(addr)) {
+      ddr.write(addr, Math.min(bytes, 4), Number(BigInt.asUintN(32, value)));
+      if (bytes > 4) ddr.write(addr + 4, bytes - 4, Number(BigInt.asUintN(32, value >> 32n)));
+      return;
+    }
     const t = now(steps), v = Number(BigInt.asUintN(32, value));
     if (addr >= GP0_BASE && addr < GP0_END) {
       const off = addr - GP0_BASE;

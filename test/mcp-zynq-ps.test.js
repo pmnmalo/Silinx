@@ -77,6 +77,21 @@ test('#4686 new_source ps: a single device project on a Zynq board, its PS progr
   assert.equal((await call('read_file', { project: 'b3', path: 'ps/main.c' })).isError, true);
 });
 
+test('#4692 edit_circuit: a Zynq node\'s PS program in its board\'s DDR (psMem), check_drawing says it; refused on a board with none described, nothing written', async () => {
+  await zynqBench('d');
+  await ok('edit_circuit', { project: 'd', path: BENCH, operations: [{ op: 'add', type: 'fpga-arty-z7', at: [0, 160], label: 'arty' }, { op: 'set', id: 'F3', module: 'uart', variant: '20', ps: 'arty/ps/main.c', psMem: 'ddr' }] });
+  const part = (id) => JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'd', BENCH), 'utf8')).parts.find((p) => p.id === id);
+  assert.equal(part('F3').psMem, 'ddr');
+  const lines = async () => (await ok('check_drawing', { project: 'd', file: BENCH })).text.split('\n').filter((l) => l.startsWith('node arty: '));
+  assert.match((await lines())[0], /FCLK0 [\d.]+ MHz, in the DDR$/);
+  const bad = await call('edit_circuit', { project: 'd', path: BENCH, operations: [{ op: 'set', id: 'F1', psMem: 'ddr' }] });
+  assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (set): zybo: its board\'s DDR is not described in Silinx: its PS program runs in the on-chip memory (nothing written)']);
+  assert.equal('psMem' in part('F1'), false);
+  await ok('edit_circuit', { project: 'd', path: BENCH, operations: [{ op: 'set', id: 'F3', psMem: '' }] });
+  assert.equal('psMem' in part('F3'), false);
+  assert.doesNotMatch((await lines())[0], /DDR/);
+});
+
 test('#5896 edit_circuit: a Zynq node\'s PS clocks (psClocks, Hz), check_drawing says them; one the PLLs cannot make refused, nothing written', async () => {
   await zynqBench('c');
   await ok('edit_circuit', { project: 'c', path: BENCH, operations: [{ op: 'set', id: 'F1', ps: 'zybo/ps/main.c', psClocks: { cpu: 444444444, fclk0: 100e6 } }] });

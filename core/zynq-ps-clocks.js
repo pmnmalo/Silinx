@@ -6,7 +6,7 @@
 // -1 speed grade's 667 MHz (DS187); FCLK0 the IO PLL divided by two divisors of 1 to 63 each. A frequency they cannot make
 // is refused with the nearest ones they can; one within 100 ppm of one they make is that one (142.857 MHz: the IO PLL's
 // 1000 MHz / 7). Isomorphic module (browser + Node).
-import { psOfBoard } from './zynq-ps.js';
+import { psMemError, psOfBoard } from './zynq-ps.js';
 import { divisors } from './zynq-ps7.js';
 
 /** The CPU's highest clock: the Zynq-7000's -1 speed grade's (DS187), the boards' parts'. */
@@ -57,8 +57,13 @@ export function withPsClocks(ps, psClocks) {
   return out;
 }
 
-/** FPGA node `n`'s PS: its board's, with the node's own clocks (`psClocks`) when they can be made; null with no PS. */
+/** FPGA node `n`'s PS: its board's, with the node's own clocks (`psClocks`) when they can be made, and `mem: 'ddr'` when its
+ *  program is in the DDR (`psMem`, #4692) and its board has one; null with no PS. */
 export function nodePs(n) {
+  const ps = clockedPs(n);
+  return ps && n?.psMem && !psMemError(n.psMem, ps) ? { ...ps, mem: n.psMem } : ps;
+}
+function clockedPs(n) {
   const ps = psOfBoard(n?.board, n?.variant);
   return ps && n?.psClocks && !psClocksError(n.psClocks, ps) ? withPsClocks(ps, n.psClocks) : ps;
 }

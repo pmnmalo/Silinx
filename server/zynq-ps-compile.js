@@ -5,7 +5,7 @@
 // installer's (/Applications/ArmGNUToolchain/<version>/arm-none-eabi/bin). The program's sources (core/zynq-ps-compile.js:
 // the node's ps/, a single device project's at its root) are copied into its build folder's src/ (build/nodes/<id>/ps/, a Board
 // project's build/ps/), Silinx's startup code and linker script into its silinx/ (when the user has none), and linked
-// there to out/<id>.elf (a single device project's out/ps.elf), checked to be in the on-chip memory, where #4687's next part loads
+// there to out/<id>.elf (a single device project's out/ps.elf), checked to be in its memory (the on-chip one, or the DDR, #4692), where #4687's next part loads
 // it over JTAG. The compiler's errors and warnings are the job's ERROR and WARNING lines, by the project's file and line.
 import fs from 'node:fs/promises';
 import fss from 'node:fs';
@@ -15,7 +15,7 @@ import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { benchFileOf } from '../core/bench-doc.js';
 import { textOfBytes } from '../core/file-bytes.js';
-import { ARM_GCC_IMAGE, PS_LINKER_SCRIPT, PS_STARTUP, psBuildDir, psCommand, psDoneLine, psElf, psFileOf, psMessages, psNodeOfProject, psProgram, psRecord, psRecordPath, psScript, psStartLine } from '../core/zynq-ps-compile.js';
+import { ARM_GCC_IMAGE, psBuildDir, psCommand, psDoneLine, psElf, psFileOf, psLinkerScript, psMessages, psNodeOfProject, psProgram, psRecord, psRecordPath, psScript, psStartLine, psStartup } from '../core/zynq-ps-compile.js';
 import { localImage, runInImage, runInLocalImage } from './image-remote.js';
 
 const GCC = 'arm-none-eabi-gcc';
@@ -94,8 +94,8 @@ async function buildDir(name, node, prog) {
     await fs.copyFile(P.safeJoin(P.projectDir(name), f), to);
   }
   await fs.mkdir(path.join(root, 'silinx'), { recursive: true });
-  await fs.writeFile(path.join(root, 'silinx', 'startup.S'), PS_STARTUP);
-  await fs.writeFile(path.join(root, 'silinx', 'ps.ld'), PS_LINKER_SCRIPT);
+  await fs.writeFile(path.join(root, 'silinx', 'startup.S'), psStartup(prog.memory));
+  await fs.writeFile(path.join(root, 'silinx', 'ps.ld'), psLinkerScript(prog.memory));
   await fs.mkdir(path.join(root, 'out'), { recursive: true });
   return root;
 }
@@ -123,7 +123,7 @@ async function compilePs(job, name, files, node, tool) {
     code = await runCommand(quiet, cmd, args, { cwd: root, echo: false, onLine });
   }
   job.checkCancelled();
-  const { errors, warnings } = psMessages(text.join('\n'), (p) => psFileOf(p, root, prog));
+  const { errors, warnings } = psMessages(text.join('\n'), (p) => psFileOf(p, root, prog), prog.memory);
   for (const l of [...errors, ...warnings]) job.log(l);
   if (code !== 0) {
     if (tool.via !== 'local' && text.some((l) => /No such image|Unable to find image/i.test(l))) job.log(`ERROR: the image ${tool.image} is not ${tool.via === 'docker' ? 'in this computer\'s Docker' : 'on the ISE machine'} (build it there from Debian's gcc-arm-none-eabi and libnewlib-arm-none-eabi)`);
@@ -132,13 +132,13 @@ async function compilePs(job, name, files, node, tool) {
   }
   const bytes = await fs.readFile(path.join(root, prog.elf)).catch(() => null);
   if (!bytes) throw new Error(`${GCC} made no ${prog.elf}`);
-  const elf = psElf(new Uint8Array(bytes));
+  const elf = psElf(new Uint8Array(bytes), prog.memory);
   if (elf.error) throw new Error(elf.error);
   const at = `${psBuildDir(node)}/${prog.elf}`;
   // (what it was compiled from, the copies in src/, read as the project's files are, in whatever encoding: a run of the compiled program checks it, #4690)
   const record = await psRecord(prog, async (f) => textOfBytes(await fs.readFile(path.join(root, 'src', f.slice(prog.dir.length + 1)))));
   await fs.writeFile(P.safeJoin(P.projectDir(name), psRecordPath(node)), JSON.stringify(record, null, 2) + '\n');
-  job.log(psDoneLine(node, at, elf));
+  job.log(psDoneLine(node, at, elf, prog.memory));
   return { node: node.id, elf: at, entry: elf.entry, size: elf.size, memsz: elf.memsz, warnings: warnings.length };
 }
 

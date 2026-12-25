@@ -19,6 +19,8 @@ const hotPT = (node, rail) => (node ? `de ${node}, ` : rail ? 'uma alimentação
 const KIND = { 'an FPGA node': 'um nó FPGA', 'a design node': 'um nó de projeto', 'a microcontroller node': 'um nó microcontrolador', 'a terminal node': 'um nó terminal',
   'a circuit node': 'um nó circuito' };
 const kind = k => KIND[k] ?? k;
+// where a PS's program is (core/zynq-ps-memory.js)
+const PS_MEM = { 'the DDR': 'a DDR', 'the on-chip memory': 'a memória interna do chip' };
 const IFACE = { 'a UART': 'uma UART', GPIO: 'GPIO', 'an SPI bus': 'um barramento SPI', 'an I²C bus': 'um barramento I²C', 'an MQTT interface': 'uma interface MQTT' };
 const iface = k => IFACE[k] ?? k;
 const NODE_KIND = { FPGA: 'FPGA', microcontroller: 'microcontrolador', 'serial terminal': 'terminal série', circuit: 'circuito', 'MQTT broker': 'broker MQTT', design: 'projeto' };
@@ -68,6 +70,13 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
     (m, id, at) => `${id}: os pontos de paragem do programa do seu PS (${at}) não são usados: o seu C é interpretado. Escolha Código ARM compilado em Programa do PS simulado como, nas suas Propriedades`],
   [/^([A-Za-z]\w*): its PS's engine is 'arm' \(its compiled program's instructions\), or '' \(its C, interpreted\), not '([^']*)'$/,
     "$1: o motor do seu PS é 'arm' (as instruções do seu programa compilado) ou '' (o seu C, interpretado), não '$2'"],
+  // (its program's memory, #4692: core/zynq-ps.js psMemError; core/zynq-ps-compile.js psBuilt)
+  [/^([A-Za-z]\w*): its PS program's memory is 'ddr' \(its board's DDR\), or '' \(the on-chip memory\), not '([^']*)'$/,
+    "$1: a memória do programa do seu PS é 'ddr' (a DDR da sua placa) ou '' (a memória interna do chip), não '$2'"],
+  [/^([A-Za-z]\w*): its board's DDR is not described in Silinx: its PS program runs in the on-chip memory$/,
+    '$1: a DDR da sua placa não está descrita no Silinx: o programa do seu PS corre na memória interna do chip'],
+  [/^([A-Za-z]\w*): its PS's compiled program was compiled for (the DDR|the on-chip memory), not for (the DDR|the on-chip memory): Compile PS Program, then run it again$/,
+    (m, id, a, b) => `${id}: o programa compilado do seu PS foi compilado para ${PS_MEM[a]}, não para ${PS_MEM[b]}: Compilar o Programa do PS e correr outra vez`],
   [/^([A-Za-z]\w*): its PS–PL register map (\S+): ([\s\S]*)$/, (m, id, p, e) => `${id}: o seu mapa de registos PS–PL ${p}: ${t(e)}`],
   // (a Zynq's program's function in the PL, #9246: core/zynq-ps-map.js, core/zynq-pl-fn.js, core/zynq-pl-slaves.js)
   [/^([A-Za-z]\w*): its PL function's source (\S+): ([\s\S]*)$/, (m, id, p, e) => `${id}: a fonte da sua função na PL ${p}: ${t(e)}`],

@@ -64,6 +64,31 @@ test('#4687 Run PS Program on a single device project: the ELF loaded by OpenOCD
   } finally { delete process.env.STUB_OPENOCD_NO_BOARD; }
 });
 
+test('#4692 a single device\'s PS program in its board\'s DDR: linked, set up and loaded there; compiled for the other memory, refused', { skip: WIN }, async () => {
+  const name = await boardProject({ compile: false, board: 'arty-z7' }), bench = path.join(P.projectDir(name), 'bench.circ.json');
+  const setMem = (v) => { const b = JSON.parse(fs.readFileSync(bench, 'utf8')); for (const p of b.parts) if (p.type === 'fpga-arty-z7') { if (v) p.psMem = v; else delete p.psMem; } fs.writeFileSync(bench, JSON.stringify(b)); };
+  const compile = async () => waitJob(jobs, (await startPsCompile(name, {})).id);
+  setMem('ddr');
+  // (an ELF linked at 0, as by a linker script of the user's: refused)
+  const at0 = await compile();
+  assert.deepEqual([at0.status, at0.lines.filter((l) => l.startsWith('ERROR'))], ['error', ['ERROR: its ELF: a segment at 0x00000000–0x00000007, outside the DDR\'s 0x00100000–0x1FFFFFFF (its linker script)']]);
+  process.env.STUB_ADDR = '0x00100000';
+  try {
+    const c = await compile(), dir = path.join(P.projectDir(name), 'build/nodes/arty_z7/ps');
+    assert.equal(c.status, 'ok', c.lines.join('\n'));
+    assert.match(c.lines.at(-1), /8 bytes loaded in the DDR \(16392 of its 511 MB used, its \.bss and stack included\), its entry 0x00100000\.$/);
+    assert.match(fs.readFileSync(path.join(dir, 'silinx/ps.ld'), 'utf8'), /DDR \(rwx\) : ORIGIN = 0x00100000/);
+    assert.match(fs.readFileSync(path.join(dir, 'silinx/startup.S'), 'utf8'), /mcr p15, 0, r0, c12, c0, 0/);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'built-from.json'), 'utf8')).memory, 'ddr');
+    const j = await run(name);
+    assert.equal(j.status, 'ok', j.lines.join('\n'));
+    assert.match(j.lines[0], /after ps7_init \(\d+ register operations of the SLCR\) and the DDR's set-up \(\d+, not proved on a board yet\), CPU 0 started at 0x00100000; its script /);
+    assert.deepEqual([j.result.entry, JSON.parse(fs.readFileSync(path.join(dir, 'run/args.json'), 'utf8')).images], [0x00100000, [{ file: 'ps-0.bin', addr: '0x00100000', size: 8 }]]);
+  } finally { delete process.env.STUB_ADDR; }
+  setMem('');
+  await assert.rejects(startPsRun(name, {}), { message: 'build/nodes/arty_z7/ps/out/arty_z7.elf was compiled for the DDR, not for the on-chip memory: compile the PS program again (Compile PS Program)' });
+});
+
 test('#4687 the refusals before OpenOCD runs: no ELF, an old one, a board with no PS, an untrusted project, no OpenOCD', { skip: WIN }, async () => {
   const refused = (name, args, message) => assert.rejects(startPsRun(name, args), { message });
   const fresh = await boardProject({ compile: false });

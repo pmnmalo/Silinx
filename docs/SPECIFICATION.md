@@ -3966,7 +3966,7 @@ startup code, linker script and options, its messages the console's lines as gcc
   #7200; a project of before not moved yet, its root's), copied into its build folder (`build/nodes/<id>/ps/`) and linked
   there to `out/<id>.elf`. Beside it, `built-from.json` records what it was compiled from (#4690: each file of the `ps/` it
   took, with its hash), in the local server and in the browser edition alike: a run of the compiled program checks it (below).
-- Bare metal on CPU 0, in the on-chip memory (no DDR): Silinx's startup code (the vectors at 0, the Supervisor mode with
+- Bare metal on CPU 0, in the on-chip memory (or the DDR, when the device asks for it: "The PS's DDR", below): Silinx's startup code (the vectors at 0, the Supervisor mode with
   the interrupts off, the stack, the `.bss` zeroed, `main` called) and linker script (the OCM's low 192 KB,
   0x00000000–0x0002FFFF, where the boot ROM leaves it after a reset; its 16 KB stack at the top), unless `ps/` has its own
   `startup.S` (or `crt0.S`) or a `.ld`.
@@ -3974,9 +3974,9 @@ startup code, linker script and options, its messages the console's lines as gcc
   --specs=nosys.specs` (no floating-point unit: the startup does not turn the VFP on; no unaligned access for a packed
   structure's fields: with the MMU off, as the startup leaves it, the architecture allows none; newlib's stubs, no operating
   system).
-- Its ELF is checked: an ARM executable, its segments and its entry in the OCM. Loading it over JTAG and the PS's UART in
+- Its ELF is checked: an ARM executable, its segments and its entry in its memory (the OCM, or the DDR). Loading it over JTAG and the PS's UART in
   the console are below.
-- Its errors and warnings are the job's ERROR and WARNING lines, by the project's file and line; the OCM overflowed is said
+- Its errors and warnings are the job's ERROR and WARNING lines, by the project's file and line; its memory overflowed is said
   as such.
 
 ### Loading a Zynq board's PS program over JTAG
@@ -4006,20 +4006,33 @@ check them against Vivado's ps7_init of the ZedBoard, the MicroZed and the ZC702
 Z7's): the same frequencies, the same divisors' product. Vivado's pair differs by version (those N x 1, the Zybo Z7's 2018
 preset 5 x 4, Silinx's rule). A PL design that takes FCLK0 as its clock is for later.
 
-**The PS's DDR** (#4692) is opt-in: a PS program runs in the on-chip memory unless its device asks for the DDR. What there
-is now is its set-up alone, `ddrInit` (`core/zynq-ps-ddr.js`): the register writes that bring up the DDR3 of a board that
-describes one (`ps.ddr`: the Arty Z7 and the Cora Z7, 512 MB on 16 bits at 525 MHz; the Zybo Z7's DDR3L later; none is
-known for the PYNQ boards). Nothing in the interface or the MCP server runs them yet: the program linked and loaded into the
-DDR, at 0x00100000, is the next step.
+**The PS's DDR** (#4692) is opt-in: a PS program runs in the on-chip memory unless its device asks for the DDR, `psMem:
+'ddr'`, set in the device's Properties (PS program's memory, shown for a board whose DDR is described) or through the MCP's
+`edit_circuit` (`psMem`; `''` removes it). A board describes its DDR as `ps.ddr`: the Arty Z7 and the Cora Z7, 512 MB on 16
+bits at 525 MHz; the Zybo Z7's DDR3L later; none is known for the PYNQ boards. On another board the setting is refused, with
+that reason. With it (`core/zynq-ps-memory.js`):
+
+- the program is linked from 0x00100000, where every master sees the DDR, to the DDR's end; the startup code gives CPU 0 its
+  vectors' address (VBAR), as address 0 is still the on-chip memory's. The compiled program's record says which memory it
+  is for: run in the other, it is refused, compile it again;
+- the load, after ps7_init, sets the DDR up (`ddrInit`, `core/zynq-ps-ddr.js`: writes of the SLCR's and the DDR controller's
+  registers), waits for its I/Os' calibration and its training, then tries it (`ddrTest`): each data bit alone, and a word at
+  each address bit, all written before the first is read back. A training that does not end, or a word that reads wrong
+  (with its byte lane, in Silinx's own loader), is said, and the program is neither written nor started. The guard then lets writes into the
+  DDR and those registers, not into the on-chip memory;
+- Simulate and Try it, by either engine, have the DDR's bytes, 0 where nothing was written (on the board, anything), not its
+  controller nor its times.
+
+Its values:
 
 - Every value is worked out from AMD's manual, UG585, and the memory's datasheet (Micron's, the 1066 grade's times, CL 7,
   which the boards' -125 parts are compatible with); none is copied from a ps7_init under the GPL.
-- Four are not, the I/Os' drive strengths (`DDRIOB_DRIVE_SLEW_*`): the manual gives them no fields, so they are Xilinx's for
-  DDR3, from its embeddedsw (MIT; the file and the commit in the code and in NOTICE). No other value comes from its files.
+- Seven are not, Xilinx's for DDR3, from its embeddedsw (MIT; the files and the commit in the code and in NOTICE), as the
+  manual gives no rule for them: the I/Os' four drive strengths (`DDRIOB_DRIVE_SLEW_*`), and of the PHY (`PHY_FIELDS`) the
+  read's write-enable delay (8), its own termination while idle and writing (3) and how much the DLL's lock may vary (15).
+  No other value comes from its files.
 - The board's figures (the memory, the clock, the traces' delays) are Digilent's board files'.
-- The write termination, 60 ohm, is a choice among the manual's 120, 60 and 40. Three fields have no rule in the manual and stay
-  at its reset values (`DDR_DEFAULTS`): the read's write-enable delay, the I/Os' own termination while idle, writing and
-  reading, and how much the DLL's lock may vary.
+- The write termination, 60 ohm, is a choice among the manual's 120, 60 and 40.
 - It was not tried on a board, nor compared with Vivado's output for these boards; the tests check each field against a value
   worked out by hand.
 
@@ -5454,7 +5467,7 @@ What is done is marked so; the rest is still to do.
      a board's `ps` description (`core/boards-vivado.js`: the Zybo Z7's, the Arty Z7's, the PYNQ boards' and the Cora Z7's PS_CLK, PLLs, CPU, UART on the
      MIO, FCLK0), with no DDR (a program in the OCM): the MIO, the ARM and IO PLLs, the clocks, then after the PL is
      configured the level shifters and the PL's resets; data the JTAG loader runs through the ARM DAP (#4687); the DDR's own
-     writes worked out for the Arty Z7 and the Cora Z7 (#4692, `core/zynq-ps-ddr.js`), not run yet;
+     writes for the Arty Z7 and the Cora Z7 (#4692, `core/zynq-ps-ddr.js`), run after it for a program in the DDR;
    - a Zynq board as a co-design device (roadmap #5412; #4686, part 2): no device kind of its own (Pedro's model) but an
      FPGA device on a board with a `ps` (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7), its PL built as any FPGA board's (the Cora Z7-07S's
      XC7Z007S, #4692, with the XC7Z010's databases, its die's, under its own ID code, a design past its own LUTs, registers, block RAMs
