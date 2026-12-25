@@ -6,6 +6,13 @@
 //
 // Isomorphic ES module (browser + Node), no DOM.
 import { bitName, periodNs } from '../packages/silinx-fpga/src/parts.js';
+import { BOARD_ART, BOARD_PARTS } from './circuit-boards.js';
+
+/** Whether the bench has a drawing of this FPGA board, what the Board view shows (the Pano Logic G1 has none yet, #10667). */
+export function boardDrawn(board) {
+  const d = BOARD_PARTS.find((x) => x.type === `fpga-${board?.id}`);
+  return !!d && !!BOARD_ART[d.art ?? d.board];
+}
 
 /** The nets of a port ({ name, width, msb, lsb, bus }), its lowest bit first: [{ net, bit }]; of one bit of a bus
  *  (portBit), that bit. */

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARDS } from '../server/boards.js';
-import { groupTitle, portNets, portBit, pinLabels, resourceOfPin, digitTarget, boardDrop, boardRemove } from '../core/pin-board.js';
+import { boardDrawn, groupTitle, portNets, portBit, pinLabels, resourceOfPin, digitTarget, boardDrop, boardRemove } from '../core/pin-board.js';
 import { generateUcf, parseUcf } from '../packages/silinx-fpga/src/parts.js';
 
 const board = (id) => BOARDS.find((b) => b.id === id);
@@ -13,6 +13,11 @@ const port = (name, dir, width = 1, downto = true) => (width === 1 && downto !==
   ? { name, dir, width, msb: null, lsb: null, bus: false }
   : { name, dir, width, msb: downto ? width - 1 : 0, lsb: downto ? 0 : width - 1, bus: true });
 const locs = (changes) => Object.fromEntries(Object.entries(changes).map(([n, a]) => [n, a.loc ?? null]));
+
+test('#10099 boardDrawn: every FPGA board but the Pano Logic G1, which waits for its drawing; no board, an unknown one', () => {
+  assert.deepEqual(BOARDS.filter((b) => !boardDrawn(b)).map((b) => b.id), ['panologic-g1']);
+  assert.deepEqual([null, undefined, {}, { id: 'none' }].map(boardDrawn), [false, false, false, false]);
+});
 
 test('portNets: a bit, a bus downto and to, lowest bit first; a 1-bit vector is x<0>', () => {
   assert.deepEqual(portNets(port('y', 'out')), [{ net: 'y', bit: null }]);

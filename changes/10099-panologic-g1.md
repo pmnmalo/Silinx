@@ -7,4 +7,5 @@ In short:
 In detail:
 
 - **The Pano Logic G1 (#10099):** `panologic-g1` (`core/boards.js`), Quiddle11's entry, its three LEDs one resource as the
-  other boards' are. No drawing of it on the bench yet.
+  other boards' are. No drawing of it on the bench yet (#10667).
+- **I/O Pin Planning on a board with no drawing (#10099):** its Board view is disabled, its tip saying why, in place of an empty view.

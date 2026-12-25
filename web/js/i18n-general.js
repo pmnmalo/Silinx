@@ -215,6 +215,7 @@ export const PT = {
   'I/O Name': 'Nome de E/S', 'Board Resource': 'Recurso da Placa', 'Board Resources': 'Recursos da Placa', '☰ Board Resources': '☰ Recursos da Placa', 'Show / hide the board resources panel': 'Mostrar / esconder o painel dos recursos da placa', 'Remove every pin assignment': 'Remover todas as atribuições de pinos', 'Collapse the Board Resources panel': 'Recolher o painel dos recursos da placa', 'Expand the Board Resources panel': 'Expandir o painel dos recursos da placa', 'Site (LOC)': 'Pino (LOC)', 'I/O Std.': 'Norma de E/S', 'Drive': 'Corrente',
   'Slew': 'Slew', 'Pull': 'Pull', 'Clock period (ns)': 'Período do relógio (ns)', 'Input': 'Entrada', 'Output': 'Saída', 'Bidir': 'Bidir.',
   'Select a board in Design Properties': 'Selecione uma placa nas Propriedades do Desenho',
+  'Silinx has no drawing of this board yet': 'O Silinx ainda não tem um desenho desta placa',
   'Match port names with board resources (clk, led, sw, btn, seg, an…)': 'Associar nomes de portos aos recursos da placa (clk, led, sw, btn, seg, an…)',
   'No board selected. Choose one in Project ▸ Design Properties to see the board resources and auto-assign pins.': 'Nenhuma placa selecionada. Escolha uma em Projeto ▸ Propriedades do Desenho para ver os recursos da placa e atribuir pinos automaticamente.',
   // iMPACT
