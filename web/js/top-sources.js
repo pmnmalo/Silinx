@@ -1,7 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The project's sources a module is run, checked, drawn or proved from in the page (#10308): on a bench of several devices
 // its own device's modules before others of their names (core/device-sources.js), a project of one FPGA's too (#10562).
-// Loaded on first use.
 import { compile } from '/core/compile.js';
 import { designState } from './state-design.js';
 import { deviceSources, nodeSources, sourcesOfTop, withoutTwins } from '/core/device-sources.js';

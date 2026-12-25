@@ -9,7 +9,7 @@ The reference: the Silinx toolchain, AMD Vivado and Intel Quartus Prime, and pro
 
 The Xilinx families are implemented by the Silinx toolchain, with no Xilinx tool. Silinx no longer synthesizes with Xilinx
 ISE 14.7 (XST): a project that chose XST builds with the Silinx toolchain, its console saying so when it opens, and a device
-only XST implemented (the Spartan-3, the Spartan-3A, the Virtex-4 to Virtex-7, the Spartan-6's -T parts) is for design and
+only XST implemented (the Spartan-3, the Spartan-3A, the Virtex-4, -5 and -6, the Spartan-6's -T parts) is for design and
 simulation, with no implementation.
 
 **The Silinx toolchain:** the synthesis (*Synthesize - Yosys*)
@@ -204,8 +204,8 @@ nextpnr did not check the timing of a dual-port block RAM's second address; as S
 dual-port memory may now report a lower clock frequency than it did, or a timing violation that was hidden before: the design has not
 changed, the report was wrong.
 It takes **the Sipeed Tang Nano 20K** too (Gowin GW2AR-18C, #6641), the same way (its `.fs` byte for byte Apicula's on the examples):
-the examples' LEDs and switches on its header J5, their display on J6 (its anodes on the lines of its LED2…LED5, which light with
-their digits), BTN0 and BTN1 its S1 and S2; not vga (its HDMI is not a VGA). Programming it (openFPGALoader -b tangnano20k) is not verified yet.
+the examples' first six LEDs are its own LED0…LED5, the last two on its header J5; their switches are on J5 (the last on J6), their
+display's segments on J6 and its anodes on J5 (pins 42, 41, 56 and 54), BTN0 and BTN1 its S1 and S2; not vga (its HDMI is not a VGA). Programming it (openFPGALoader -b tangnano20k) is not verified yet.
 
 It takes **the Sipeed Tang Primer 20K** too (Gowin GW2A-18C, its SoM on its Dock, #6642): the same tools (its `.fs` Apicula's byte
 for byte on the examples), loaded by openFPGALoader -b tangprimer20k or the browser over WebUSB (the Dock's BL702). The examples run
@@ -221,14 +221,14 @@ And **the Sipeed Tang Nano 4K** (Gowin GW1NSR-4C, #6961): the same tools (its `.
 by openFPGALoader -b tangnano4k (the board's BL702; not from the browser). Its banks are at 1.8 V (the left header's pins, the keys),
 2.5 V (the HDMI's pins) and 3.3 V, and its constraints give each pin its bank's I/O standard. The examples run on it with their display
 on its header P7 (its DP on the line of the board's LED, which lights while the point is off), their LEDs (gates' first one the board's own), four switches, BTN2 and BTN3 on P6, BTN0 and BTN1 its keys KEY1
-and KEY2 (active low); vga on the **Sipeed Tang Nano 4K + VGA**; not isqrt nor micro80 (8 switches), nor uart (the board has no
+and KEY2 (active low); vga on the **Sipeed Tang Nano 4K + VGA**; not isqrt, micro80 nor selftest (8 switches), nor uart (the board has no
 UART). Programming it is not verified yet.
 
 And **the Sipeed Tang Nano 1K** (Gowin GW1NZ-1, #6984): the same tools (its `.fs` Apicula's byte for byte on the examples), loaded
 by openFPGALoader -b tangnano1k (the board's BL702; not from the browser). The GW1NZ-1 has no DSP (Yosys puts the multipliers in the
 logic) and 1152 LUTs. The examples run on it with their LEDs and four switches on its header P5, their display, BTN2 and BTN3 on P4,
 the display's AN0..AN2 on the lines of the board's RGB LED (which lights with their digits), BTN0 and BTN1 its keys A and B (active
-low); vga on the **Sipeed Tang Nano 1K + VGA**; not isqrt nor micro80 (8 switches), nor uart (the
+low); vga on the **Sipeed Tang Nano 1K + VGA**; not isqrt, micro80 nor selftest (8 switches), nor uart (the
 board has no UART). Programming it is not verified yet.
 It takes **the Cologne Chip GateMate FPGA Evaluation Board** too (Cologne Chip GateMate CCGM1A1): Yosys's `synth_gatemate`,
 nextpnr-himbaechel-gatemate and gmpack (Project Peppercorn), to `build/<top>.bit`, its pins written as a CCF, its Post-Synthesis
@@ -309,7 +309,7 @@ too, above, #6842), the **Zynq-7000** (XC7Z007S to XC7Z030; the Digilent **Zybo 
 Z7**-20 / -10: their programmable logic, the .bit over JTAG, and their processing system's program, above; the XC7Z007S, XC7Z010 and XC7Z020
 the Silinx toolchain's too, above) and the **Kintex-7** (XC7K70T, XC7K160T; no board). The Kintex-7's and the other
 Spartan-7 and Zynq-7000 parts' Synthesis Tool is Vivado alone. The examples' display, LEDs and switches these boards
-lack are on their Pmods. The Virtex-7 is no free edition's: design and simulation only (ISE 14.7's flow before XST went).
+lack are on their Pmods. The Virtex-7, no free edition's, is not among the devices.
 
 ## The Intel boards with Intel Quartus Prime
 

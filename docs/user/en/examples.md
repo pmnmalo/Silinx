@@ -82,9 +82,10 @@ On a board that has not all an FPGA example uses (a Tang Nano 20K has no switche
 bench has the missing parts beside the board, wired to its header pins; Try it on the bench shows and uses them.
 
 They run on every board of the Silinx toolchain: the Basys2-100 / 250 and Nexys2-500 / 1200 (Spartan-3E), the Nexys3
-and the Atlys (Spartan-6), the iCEBreaker, the ULX3S, the OrangeCrab (its display, LEDs, switches and buttons on its Feather headers, its first LEDs its RGB LED; led<3..7>, btn<2..3>, sw<4..7> and the UART warned), the Colorlight i5 (its LEDs, display, switches and buttons on its extension
+the Atlys, the Mimas V2 and the EDGE Spartan 6 (Spartan-6), the iCEBreaker, the ULX3S, the OrangeCrab (its display, LEDs, switches and buttons on its Feather headers, its first LEDs its RGB LED; led<3..7>, btn<2..3>, sw<4..7> and the UART warned), the Colorlight i5 (its LEDs, display, switches and buttons on its extension
 board's Pmods), the STEP-MXO2 and the MachXO3LF Starter Kit, the CrossLink-NX Evaluation Board (on its Raspberry Pi header and its Pmods), the Certus-NX Versa (on its own switches, buttons and UART and its Pmods), the Tang Nano 9K, the Tang Nano 20K (not vga), the Tang Nano 4K (on its headers and its keys; not isqrt, uart nor micro80), the Tang Nano 1K (on its headers, its keys and its RGB LED; not isqrt, uart nor micro80), the Tang Primer 20K (on its Dock's Pmods), the Tang Primer 25K (on its Dock's Pmods and header J3), the GateMate evaluation board, the Basys 3 and
-the Nexys A7, the Arty A7, the Cmod A7-35T (its display, LEDs and switches on its DIP pins), the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2 and the Cora Z7 ([boards and toolchains](boards.md)). What a board lacks (a display,
+the Nexys A7, the Arty A7, the Cmod A7-35T (its display, LEDs and switches on its DIP pins), the Arty S7-50, the Boolean Board and the Urbana, the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2 and the Cora Z7, and the Cyclone V's
+DE0-CV, DE1-SoC and DE10-Nano ([boards and toolchains](boards.md)). The Spartan-3E Starter Kit, with no 7-segment display, runs gates-fpga only. What a board lacks (a display,
 switches) is on its Pmods or its headers, as the constraints say; vga needs a VGA connector (on the iCEBreaker, a PmodVGA). The
 UPduino v3, a DIP module on a breadboard, has room for the LEDs, switches and buttons only: gates-fpga runs on
 it, not the examples with a display or vga. On the iCEstick and the UPduino v3 wire the switches and the buttons to GND
@@ -100,6 +101,43 @@ harmless.
 
 The examples' sources are in the repository, in [examples/](../../../examples/): each top file's first lines say what
 the design does and what each button, switch and LED is.
+
+## The processor boards' examples
+
+Six programs, made for the [processor boards](processor-boards.md) and
+named with the board's suffix: `blinky-arduino`, `blinky-pico`, `uart-esp32`… Each has its board, its breadboard and its parts wired on
+the bench. The Explorer 16/32 and the PICDEM 2 Plus have the first five, not uart; the PICDEM 4 has blinky, traffic and lock.
+
+| Example | What it teaches |
+|---|---|
+| **blinky-…** | the LEDs and the time: blinky-fpga's knight rider, in a program |
+| **traffic-…** | a state machine in a program: the pedestrian crossing |
+| **stopwatch-…** | a time counted and shown while the buttons are read |
+| **clock-…** | a clock set with its buttons |
+| **lock-…** | the combination lock, its code and its penalty |
+| **uart-…** | a serial port: each character received sent back and shown |
+
+## The multi-device examples
+
+A project of several devices, or of a Zynq board's two sides, on one bench ([a bench of several devices](bench-devices.md)):
+
+| Example | On its bench | What it teaches |
+|---|---|---|
+| **uart-avr** | an Arduino Uno and a Basys2 | a UART between a program and an FPGA |
+| **spi-avr** | an Arduino Uno and a Basys2 | an SPI master in a program, its slave in the FPGA |
+| **i2c-avr** | an Arduino Uno and a Basys2 | the same over I²C, its address and its pull-ups |
+| **regs-avr** | an Arduino Uno and a Basys2 | an FPGA's registers written and read by a program, from one register map |
+| **uart-fpga-pic24** | an Explorer 16/32 and an FPGA board | a PIC24's UART and its character LCD |
+| **uart-fpga-pico** | a Raspberry Pi Pico (CircuitPython) and an FPGA board | a UART from CircuitPython |
+| **uart-fpga-esp32** | an ESP32 DevKitC (MicroPython) and an FPGA board | a UART from MicroPython |
+| **uart-fpga-microbit** | a BBC micro:bit v2 (MicroPython) and an FPGA board | a UART from the micro:bit |
+| **adc-pmod** | a Basys 2, a Pmod AD1 and a potentiometer | an A/D converter read over SPI |
+| **adc-xadc** | a Basys 3 and a potentiometer | an FPGA's own A/D converter, the XADC (built by AMD Vivado) |
+| **uart-zynq** | a Zybo Z7 | a Zynq's two sides, its program's serial port |
+| **gpio-zynq** | a Zybo Z7 | a pin of the logic driven by the processor |
+| **regs-zynq** | a Zybo Z7 | registers in the logic, over AXI4-Lite |
+| **crc-zynq** | a Zybo Z7 | a C function in the processor or in the logic, compared |
+| **uart-two-fpga** | a Basys2 and a Nexys2 | two FPGAs over a UART, the modules both use in the Library |
 
 ## The guided labs
 
