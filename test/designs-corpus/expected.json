@@ -414,15 +414,15 @@
   "flow": "complete",
   "warnings": {
    "synth": [
-    "Warning: Replacing memory \\p2_v0 with list of registers. See b12_syn.v, b12_syn.v"
+    "Warning: Replacing memory \\p2_v0 with list of registers. See b12_syn.v, b12_syn.v, b12_syn.v"
    ]
   },
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 178,
-   "luts": 354,
+   "slices": 183,
+   "luts": 364,
    "ffs": 119,
-   "period": 9.347
+   "period": 8.975
   }
  },
  "itc99-b13": {
@@ -470,15 +470,15 @@
     "WARNING:Silinx:646 (unused-signal) - b15.vhd:51: Signal <nonaligned> is assigned but never used. This unconnected signal will be trimmed during the optimization process."
    ],
    "synth": [
-    "Warning: Replacing memory \\p1_v0 with list of registers. See b15_syn.v, b15_syn.v"
+    "Warning: Replacing memory \\p1_v0 with list of registers. See b15_syn.v, b15_syn.v, b15_syn.v"
    ]
   },
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 1245,
-   "luts": 2479,
+   "slices": 1331,
+   "luts": 2650,
    "ffs": 546,
-   "period": 21.906
+   "period": 18.978
   }
  },
  "itc99-b17": {
@@ -493,9 +493,9 @@
     "WARNING:Silinx:646 (unused-signal) - b17.vhd:51: Signal <nonaligned> is assigned but never used. This unconnected signal will be trimmed during the optimization process."
    ],
    "synth": [
-    "Warning: Replacing memory \\p10_v0 with list of registers. See b17_syn.v, b17_syn.v",
-    "Warning: Replacing memory \\p13_v0 with list of registers. See b17_syn.v, b17_syn.v",
-    "Warning: Replacing memory \\p7_v0 with list of registers. See b17_syn.v, b17_syn.v"
+    "Warning: Replacing memory \\p10_v0 with list of registers. See b17_syn.v, b17_syn.v, b17_syn.v",
+    "Warning: Replacing memory \\p13_v0 with list of registers. See b17_syn.v, b17_syn.v, b17_syn.v",
+    "Warning: Replacing memory \\p7_v0 with list of registers. See b17_syn.v, b17_syn.v, b17_syn.v"
    ],
    "flow": [
     "WARNING:Silinx (timing) - PERIOD 20 ns on clock not met"
@@ -503,10 +503,10 @@
   },
   "quality": {
    "part": "xc3s500efg320-4",
-   "slices": 3734,
-   "luts": 7435,
+   "slices": 3736,
+   "luts": 7438,
    "ffs": 1380,
-   "period": 22.704
+   "period": 23.219
   }
  },
  "itc99-b20": {
@@ -801,7 +801,6 @@
     "WARNING:Silinx:647 (unused-input) - neorv32_imem.vhd:31: Input <req_ben_i> is never used."
    ],
    "synth": [
-    "Warning: Drivers conflicting with a constant 1'0 driver:",
     "Warning: Replacing memory \\neorv32_top_inst.bus_gateway_inst.port_req with list of registers. See neorv32_test_setup_approm_syn.v",
     "Warning: Replacing memory \\neorv32_top_inst.bus_gateway_inst.port_rsp with list of registers. See neorv32_test_setup_approm_syn.v",
     "Warning: Replacing memory \\neorv32_top_inst.core_complex_gen[0].core_complex_inst.cpu_inst.cnts_enabled.cpu_counters_inst.cnt_we with list of registers. See neorv32_test_setup_approm_syn.v",
@@ -827,10 +826,10 @@
   },
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 1630,
-   "luts": 3249,
-   "ffs": 1298,
-   "period": 15.953
+   "slices": 1628,
+   "luts": 3247,
+   "ffs": 1300,
+   "period": 15.58
   }
  },
  "picorv32": {
