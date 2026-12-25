@@ -413,7 +413,8 @@ export const stmtMethods = {
       return { op: 'concat', parts };
     }
     const name = this.hierName();
-    return this.postfix(this.hierPath ? { op: 'ref', name, path: this.hierPath } : { op: 'ref', name });
+    const e = this.postfix(this.hierPath ? { op: 'ref', name, path: this.hierPath } : { op: 'ref', name });
+    return e.op === 'index' ? this.selectChain(e) : e;   // (m[1][0].n = v, as it is read, #10528)
   },
 
   // a name, or a hierarchical name: a.b.c, blk[2].x, blk[i - 1].x (an instance of a generate loop,
