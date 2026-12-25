@@ -128,7 +128,7 @@ so its hardware is the C's:
   an array argument it is refused, as C++ does (the argument is a pointer).
 - **`hls::stream<T>`** arguments: the `ap_fifo` interface (`_dout`, `_empty_n`, `_read`; `_din`, `_full_n`,
   `_write`), each access a state of its own that waits while the FIFO is empty or full. A **stream of a struct**
-  (`hls::stream<S>`, #1662): `write`, `<<`, `read()` in a declaration, an assignment or a `return`, `read(v)`, `>>`,
+  (`hls::stream<S>`, #1662): `write`, `<<`, `read()` in a declaration, an assignment or a `return` (also a loop's or an `if`'s only statement, with no braces, #10768), `read(v)`, `>>`,
   `empty`, `full`, passed to a function, named by a pragma. The top's is one `ap_fifo` of the struct's words (#1668,
   below), a word a struct read or written; an `ap_axis`'s side channels are members of its words, on `axis`'s ports of
   their own (below, #1894).

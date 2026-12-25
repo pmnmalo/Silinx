@@ -173,3 +173,41 @@ int main() {
   const errs = (s) => cToHdl(s, { file: 'e.cpp' }).diagnostics.filter((d) => d.severity === 'error').map((d) => `${d.line} ${d.message}`);
   assert.deepEqual(errs('#include "ap_axi_sdata.h"\nint f(int x) { hls::axis_user<8> p; p.user = x; return p.last; }\n'), ["2 'last' is not a member of axis_user_8_64_0_0"]);
 });
+
+test('#10768 a struct read from a stream as the only statement of a for, a while, an if, an else or a do, no braces: the hardware of the same with braces', () => {
+  const src = (type, body) => `#include "hls_stream.h"
+#include "hls_vector.h"
+struct P { int x; int y; };
+typedef hls::vector<int, 2> V;
+void store(hls::stream<${type}> &s, ${type} c[4]) {
+  int i = 0;
+  ${type} v;
+  ${body}
+}
+int main() {
+  hls::stream<${type}> s;
+  ${type} c[4];
+  for (int i = 0; i < 4; i++) { ${type} p; ${type === 'P' ? 'p.x = i + 1; p.y = 10 - i;' : 'p[0] = i + 1; p[1] = 10 - i;'} s.write(p); c[i] = p; }
+  store(s, c);
+  for (int i = 0; i < 4; i++) if (${type === 'P' ? 'c[i].x != i + 1 || c[i].y != 10 - i' : 'c[i][0] != i + 1 || c[i][1] != 10 - i'}) return 1;
+  return 0;
+}
+`;
+  const bodies = {
+    for: ['for (i = 0; i < 4; i++) c[i] = s.read();', 'for (i = 0; i < 4; i++) { c[i] = s.read(); }'],
+    'a for in a for': ['for (int j = 0; j < 2; j++) for (i = 0; i < 2; i++) c[j * 2 + i] = s.read();', 'for (int j = 0; j < 2; j++) for (i = 0; i < 2; i++) { c[j * 2 + i] = s.read(); }'],
+    'a for with an if': ['for (i = 0; i < 4; i++) if (i < 4) c[i] = s.read();', 'for (i = 0; i < 4; i++) if (i < 4) { c[i] = s.read(); }'],
+    'a for with an else': ['for (i = 0; i < 4; i++) if (i > 3) i = 0; else c[i] = s.read();', 'for (i = 0; i < 4; i++) if (i > 3) i = 0; else { c[i] = s.read(); }'],
+    'a for into a variable': ['for (i = 0; i < 4; i++) v = s.read();\n  c[3] = v;', 'for (i = 0; i < 4; i++) { v = s.read(); }\n  c[3] = v;'],
+    while: ['while (i++ < 4) c[i - 1] = s.read();', 'while (i++ < 4) { c[i - 1] = s.read(); }'],
+    do: ['do c[i] = s.read(); while (++i < 4);', 'do { c[i] = s.read(); } while (++i < 4);'],
+  };
+  for (const type of ['P', 'V']) for (const [name, [bare, braces]] of Object.entries(bodies)) for (const lang of ['vhdl', 'verilog']) {
+    const [a, b] = [bare, braces].map((x) => cToHdl(src(type, x), { file: 'a.cpp', top: 'store', lang })), what = `${type} ${name} ${lang}`;
+    assert.deepEqual(a.diagnostics.filter((d) => d.severity === 'error'), [], what);
+    assert.equal(a.hdl, b.hdl, what);
+    assert.deepEqual(a.diagnostics.map((d) => [d.line, d.message]), b.diagnostics.map((d) => [d.line, d.message]), what);
+    const r = cosimulate(src(type, bare), { file: 'a.cpp', top: 'store', lang });
+    assert.deepEqual([r.errors, r.pass], [[], true], what);
+  }
+});

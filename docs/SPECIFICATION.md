@@ -3579,6 +3579,9 @@ cycles (`core/c-margin.js`):
 The choice is one for the whole design, with its sub-modules and its region's processes. The other families, and a function with
 no device given, have the first schedule alone. The guide has the rest: [c-to-hdl.md](user/en/c-to-hdl.md).
 
+**A struct read from a stream in Silinx HLS** (#10768): `x = s.read();` of a struct or an `hls::vector` means the same with braces
+around it or without them, where it is the only statement of a `for`, a `while`, a `do`, an `if` or an `else`.
+
 **A struct on an AXI master of Silinx HLS** (#10760): when the members of an `m_axi` argument's structs are memories of their
 own, each is addressed where C lays it out in the caller's memory (`offsetof`, `sizeof`), member arrays and nested structs
 included.
