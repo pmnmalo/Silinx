@@ -1181,7 +1181,7 @@ timing, Optimization Fast) of the best of nextpnr's three seeds → of the seed 
 | blinky | 4.722 → 4.005 | 4.451 → 3.945 | 5.495 → 4.550 | 4.915 → 3.934 |
 | traffic | 6.160 → 5.326 | 6.211 → 5.260 | 8.418 → 7.051 | 6.123 → 4.999 |
 | pong | 7.999 → 5.904 | 8.360 → 5.669 | 9.418 → 6.881 | 8.687 → 7.094 |
-| stopwatch | 5.796 → 4.963 | 6.402 → 5.382 | 7.325 → 6.045 | 7.606 → 6.029 |
+| stopwatch | 5.593 → 5.150 | 6.538 → 5.382 | 7.325 → 6.231 | 7.441 → 6.101 |
 | clock | 6.802 → 5.830 | 6.691 → 5.475 | 7.477 → 5.906 | 7.037 → 5.877 |
 | vga | 7.049 → 5.771 | 6.809 → 5.588 | 7.446 → 6.313 | 7.145 → 5.426 |
 | isqrt | 4.904 → 3.752 | 5.088 → 3.647 | 5.626 → 4.197 | 5.836 → 4.389 |
@@ -1190,7 +1190,7 @@ timing, Optimization Fast) of the best of nextpnr's three seeds → of the seed 
 | selftest | 4.961 → 3.965 | 4.942 → 4.201 | 5.251 → 4.605 | 5.697 → 5.041 |
 | micro80 | 9.411 → 8.418 | 9.423 → 7.523 | 10.690 → 9.005 | 10.662 → 8.845 |
 
-On average (the geometric mean) 18.8 % shorter: 10.6 to 32.2 %. micro80 meets the Mimas V2's 10 ns with it (#9940), by ISE's
+On average (the geometric mean) 18.6 % shorter: 7.9 to 32.2 % (stopwatch with its DSP48A1s' delays, #10488). micro80 meets the Mimas V2's 10 ns with it (#9940), by ISE's
 trce too: 9.068 ns, and 11.222 from the same placement and nextpnr routing without the step, both with a clean DRC and ISE's bitstream byte
 for byte. (trce's periods here are its advanced analysis's, `-a`, which reads no constraint of the design: the minimum period is what
 counts, not its "All constraints were met".)
@@ -1198,7 +1198,7 @@ counts, not its "All constraints were met".)
 These periods are by Silinx's delays, fitted on ISE's own routings: a step that picks the routes this model likes best may gain
 from its errors, so ISE's trce decides. What was asked of it was written before its figures came: no DRC error or warning the
 routing without the step does not have, and the bitstream byte for byte ISE's; no design slower by more than 1 %; 3 % gained on
-average at least; a design with no gain explained. Seven designs, each with the step and without it from the same placement and
+average at least; a design with no gain explained. Eight designs (seven, then stopwatch with the DSP48A1's delays, #10488), each with the step and without it from the same placement and
 nextpnr routing, the period by trce (ns):
 
 | Design | Without | With | |
@@ -1207,13 +1207,14 @@ nextpnr routing, the period by trce (ns):
 | clock, Atlys | 7.183 | 5.946 | −17.2 % |
 | micro80, Nexys3 | 9.374 | 8.428 | −10.1 % |
 | micro80, Atlys | 11.297 | 7.880 | −30.2 % |
+| stopwatch, Nexys3 | 5.755 | 5.187 | −9.9 % |
 | LUT RAMs | 5.034 | 3.730 | −25.9 % |
 | SRLs | 3.756 | 3.162 | −15.8 % |
 | LUTs with both outputs | 3.201 | 2.757 | −13.9 % |
 
-All 14 have no DRC error or warning, and their `.bit` and PROM files are byte for byte ISE's. The average is −18.1 %. micro80's on the Atlys is
+All 16 have no DRC error or warning, and their `.bit` and PROM files are byte for byte ISE's. The average is −17.1 %. micro80's on the Atlys is
 more than a user gains: without the step another seed would be kept, and by Silinx's timing the gain there is 20.2 %
-(9.423 → 7.523), which makes the average about −17 %. Silinx's periods on the Atlys are under trce's by 5 to 8 % (#10540: the
+(9.423 → 7.523), which makes the average about −16 %. Silinx's periods on the Atlys are under trce's by 5 to 8 % (#10540: the
 wires over a block RAM's column and the centre's), with the step.
 
 A first comparison (2026-12-24), before the delays of a LUT RAM's and a shift register's paths were ISE's (#9905, #10392) and the
