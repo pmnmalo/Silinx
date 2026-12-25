@@ -1,6 +1,6 @@
 // The Processes panel (#405: out of app.js): the processes of the selected source and what runs them, Check Syntax
 // and the elaboration's diagnostics, and the processes' status kept in the project's build folder.
-import { rowBadges, rowMeta } from './tree-badges.js';
+import { rowBadges, rowMeta, rowTags } from './tree-badges.js';
 import { treeMove } from './tree-keys.js';
 import { openFocused } from './doc-focus.js';
 import { openFlowDevice, openOnlyDevice, quartusDevice, vivadoDevice } from '/packages/silinx-fpga/src/parts.js';
@@ -236,16 +236,6 @@ async function chooseTop() {
 }
 
 /** The tree of the processes `defs` drawn in `host`: each with its state, run by a double-click, its menu. */
-// a row's tags ([I/O Pins], #5878: { id, text, title, run }), after its name, or nothing
-function rowTags(tags) {
-  if (!tags?.length) return null;
-  return h('span', { class: 'row-tags' }, ...tags.map(t => {
-    const b = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: t.title, 'data-tag': t.id }, t.text);
-    b.addEventListener('click', e => { e.stopPropagation(); throughGate(t.title, t.run); });
-    b.addEventListener('dblclick', e => e.stopPropagation());
-    return b;
-  }));
-}
 // (from the keyboard, #9398, as the Design tree: web/js/tree-keys.js; Enter runs the process, as a double-click, the
 // document it opens taking the keyboard (#5300) but at the end of a flow's run, minutes later; Tab reaches the selected
 // row's badges and tags. Drawn again at each change of state, the tree keeps the focus.)

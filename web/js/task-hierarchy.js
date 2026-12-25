@@ -9,8 +9,7 @@
 import { h } from './ui.js';
 import { icon } from './icons.js';
 import { filesState } from './state-files.js';
-import { throughGate } from './project-gate.js';
-import { rowBadges, rowMeta } from './tree-badges.js';
+import { rowBadges, rowMeta, rowTags } from './tree-badges.js';
 import { BENCH_PATH } from '../../core/bench-doc.js';
 import { noDevice } from '../../core/project-devices.js';
 import { BOARDS } from '../../core/boards.js';
@@ -44,18 +43,6 @@ export function projectDef(pj, rows, task) {
 }
 /** The top module `top`'s row (no source's badge), its processes `procs` under it. */
 export const topDef = (top, procs, task) => row(`${task}-top`, top, 'moduleTop', procs);
-
-// a row's tags (#9129: the Simulation tab's top row's [Add], as the Design pane's: { id, text, title, run }), after its
-// name, its badges and its meta
-function rowTags(tags) {
-  if (!tags?.length) return null;
-  return h('span', { class: 'row-tags' }, ...tags.map(t => {
-    const b = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: t.title, 'data-tag': t.id }, t.text);
-    b.addEventListener('click', e => { e.stopPropagation(); throughGate(t.title, t.run); });
-    b.addEventListener('dblclick', e => e.stopPropagation());
-    return b;
-  }));
-}
 
 /** Rows ({ label, ico, children, cls, raw, badges, meta, tags, row(el) }: row decorates the row drawn) drawn as a tree's
  *  items: a group folded and unfolded by its twisty (`folded`: the set of its folded labels' paths, kept across drawings). */
