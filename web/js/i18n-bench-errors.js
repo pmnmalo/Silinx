@@ -241,6 +241,8 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^'(.+)' is the top module of no FPGA board of the bench: (.+)$/, (m, mod, why) => `'${mod}' não é o módulo de topo de nenhuma placa FPGA da bancada: ${t(why)}`],
   // (a device's top chosen by its row, a Library module's too, #8228)
   [/^no board '(\S+)' on the bench \((.+)\)$/, "nenhuma placa '$1' na bancada ($2)"],
+  // (an Implement's refusal, its device before it: its top module on the bench, #10770)
+  [/^([A-Za-z]\w*): ('.+' is in no board's folder of the bench: .+)$/, (m, id, why) => `${id}: ${t(why)}`],
   [/^'(.+)' is neither in (\S+)'s folder nor in the Library(; (?:move it into|a circuit) .+)?$/, (m, mod, n, move) => `'${mod}' não está na pasta de ${n} nem na Biblioteca${moveIntoPt(move)}`],
   [/^'(.+)' is a Library module: say which board's top it is \((.+)\)$/, (m, a, b) => `'${a}' é um módulo da Biblioteca: diga de que placa é o topo (${b === 'none lists it' ? 'nenhuma o lista' : b})`],
   [/^'(.+)' is the top module of (.+): say which board's top it is no longer$/, "'$1' é o módulo de topo de $2: diga de que placa deixa de o ser"],

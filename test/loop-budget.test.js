@@ -93,9 +93,9 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 test('#3525 MCP: check_syntax\'s error of a constant function\'s loop; simulate stopped at its timeout_s inside a process\'s run', async () => {
   assert.equal((await call('new_project', { name: 'b' })).isError, false);
-  assert.equal((await call('write_file', { project: 'b', path: 'src/t.vhd', text: vhdl("integer'high").text })).isError, false);
+  assert.equal((await call('write_file', { project: 'b', path: 'xc3s250e/src/t.vhd', text: vhdl("integer'high").text })).isError, false);
   const diagText = d => `ERROR:${d.tool} - "${d.file}" Line ${d.line}: ${d.message}`;
-  const errors = `ERROR:HDLCompiler - "src/t.vhd" Line 6: ${MSG}; ERROR:HDLCompiler - "src/t.vhd" Line 13: 'c' is not declared`;
+  const errors = `ERROR:HDLCompiler - "xc3s250e/src/t.vhd" Line 6: ${MSG}; ERROR:HDLCompiler - "xc3s250e/src/t.vhd" Line 13: 'c' is not declared`;
   // (set_top sets a module with errors, as the interface's Set as Top Module, #4733: check_syntax says them)
   const st = await call('set_top', { project: 'b', top: 't' });
   assert.deepEqual([st.isError, st.text], [false, 'b: top t, test bench (none).']);

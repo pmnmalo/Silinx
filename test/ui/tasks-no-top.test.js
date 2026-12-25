@@ -27,7 +27,7 @@ const note = (page) => page.eval(() => {
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].filter((e) => e.getClientRects().length).map((e) => e.textContent));
 
 uiTest('#1224 Tasks ▸ Implement with no top module: said so, Set Top Module… chooses one; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'NoTop', top: '', files: { 'src/inv.vhd': INV, 'src/top.vhd': TOP, 'src/other.v': OTHER } });
+  await makeProject(env, { name: 'NoTop', top: '', files: { 'xc3s250e/src/inv.vhd': INV, 'xc3s250e/src/top.vhd': TOP, 'xc3s250e/src/other.v': OTHER } });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('NoTop');
@@ -86,7 +86,7 @@ uiTest('#9162 Implementation with no device on the bench: the reason, no Set Top
 // Top Module…, until the Emulate task went, #8051: Implement's says it, above); Implement's Set Top Module… chooses one,
 // its Try it then on, in Implement's tree too
 uiTest('#1422 #8051 Tasks: no Emulate task; with no top module the device\'s Try it is off, Set Top Module… turns it on', E, async (page) => {
-  await makeProject(env, { name: 'NoTopEmu', top: '', files: { 'src/inv.vhd': INV, 'src/top.vhd': TOP } });
+  await makeProject(env, { name: 'NoTopEmu', top: '', files: { 'xc3s250e/src/inv.vhd': INV, 'xc3s250e/src/top.vhd': TOP } });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('NoTopEmu');
