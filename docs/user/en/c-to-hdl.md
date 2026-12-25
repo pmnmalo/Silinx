@@ -601,8 +601,8 @@ reads, the exit). A loop with a stream, a memory of structs, a `return` or a `go
 longer than the clock said in View C Synthesis Report, #2080, when it cannot be made in stages). On the Spartan-3E, and on
 the devices scheduled by the Artix-7's delays, the report counts each pipelined loop's longest path again as it will be
 once placed and routed, its wires included, and warns of one longer than the clock (#10292): *this pipelined loop may not
-reach the 10 ns clock: a path of about 11.9 ns in one cycle once placed and routed*. It is an estimate: the schedule stays
-the same, and a loop just over the clock may go unsaid. An AXI master (`m_axi`) is warned of apart (#10350): *the function's
+reach the 10 ns clock: a path of about 11.9 ns in one cycle once placed and routed*. It is an estimate: no schedule is
+made by it, and a loop just over the clock may go unsaid. An AXI master (`m_axi`) is warned of apart (#10350): *the function's
 AXI master (m_axi) may not reach the 10 ns clock: a path of about 23 ns in one cycle once placed and routed (an estimate,
 often too low)*; one within a quarter of the clock goes unsaid. The implementation's timing report has the last word. The top function's `PIPELINE` makes the whole function so, its machine one pipeline: a new call
 whenever `ap_start` finds the first stage free (`ap_ready`, ahead of `ap_done`), its loops unrolled, the report's
@@ -610,6 +610,14 @@ whenever `ap_start` finds the first stage free (`ap_ready`, ahead of `ap_done`),
 warning saying why. A function the top calls is inlined: its pragma has no effect (a warning). A top that fits the clock
 with no state is combinational, whatever its pragma. `BIND_STORAGE` is not made, so a memory has one port even where
 Vitis's `ram_2p` has two.
+
+**Room for the wires** (#10292). A schedule fills the clock's period less 27 % (Vitis HLS's own uncertainty), which some
+paths, once placed and routed, do not fit. For a known device whose delays are the Artix-7's (the 7-series boards), the function is
+scheduled a second time with half the period left for the wires, and that design is the one made when it costs almost nothing:
+the same ports and the same II of its loops, no warning more, at most 3 % more cycles (its region's interval and its tasks' too),
+at most a quarter more register bits (or 128 bits more, in a small function) and at most a tenth more LUTs, by the estimates.
+Otherwise, and when the latency is not known, the design is the first. The choice is one for the whole design, its sub-modules
+and its region's processes (`core/c-margin.js`). On the other families, and with no device known, there is no second schedule.
 
 **Loops pipelined automatically** (#1919), as Vitis HLS's default (UG1399): with no `PIPELINE` pragma, an innermost
 loop of more than 64 iterations is pipelined (II=1 aimed at); one of 64 or fewer has its parent pipelined instead,
