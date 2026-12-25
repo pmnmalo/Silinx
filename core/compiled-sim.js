@@ -38,7 +38,7 @@ import { scriptTopError } from '../packages/silinx-fpga/src/parts.js';
 import { PRIMITIVE_MODELS, bramInit, simprimCell } from './compiled-prims.js';
 import { gateModel } from './compiled-tables.js';
 import { designLevels } from './emulate-headers.js';
-import { CompileError, CHUNK, CUT_GAIN, FF, GUARD, HELPERS, PIECE, PMAX, PROFILE, SPLIT, WORTH } from './compiled-helpers.js';
+import { CompileError, CHUNK, CUT_GAIN, FF, GUARD, HELPERS, PIECE, PMAX, PROFILE, SHORT, SPLIT, WIDE, WORTH } from './compiled-helpers.js';
 import { mountCells } from './compiled-cells.js';
 import { splitPads } from './compiled-inout.js';
 import { mountExpressions } from './compiled-exprs.js';
@@ -375,12 +375,19 @@ export class CompiledSim {
     // (#650: in pieces of PIECE cycles, the same values and counts: V8 optimizes a run() called again and again by
     // its calls, with Turbofan; a run() of millions of cycles, by on-stack replacement of its loop, which in Chrome
     // leaves a large one in Maglev, 2 to 3 times slower)
-    for (let k = n; k > PIECE; k -= PIECE) this.inst.run(PIECE);
-    this.inst.run(n > PIECE ? (n - 1) % PIECE + 1 : n);
+    // (#10683: a design of many values, in calls short enough for V8 never to replace run() while it runs: it asks for
+    // that after about 500 run()s' worth of code in one call (--invocation-count-for-osr), and since October 2026 (v8's
+    // ea2f03dfff2d) refuses it, for good, when the stack frame is over 4 KB, "Function is too big to be optimized".
+    // Replacing a running run() needs room for the interpreter's own registers too; a compilation used from the next
+    // call does not. Node 22's V8 has no such limit)
+    const piece = this.model.vars.length > WIDE ? SHORT : PIECE;
+    for (let k = n; k > piece; k -= piece) this.inst.run(piece);
+    this.inst.run(n > piece ? (n - 1) % piece + 1 : n);
     this.cycles += n;
   }
   /** What the cycles counted since the last take (compileNetlist's watch): { counts: [levels…, pairs…],
-   *  edges: [cycle, captured, cycle, captured…] } (the cycles counted from the start of each run). */
+   *  edges: [cycle, captured, cycle, captured…] } (the cycles counted from the start of each call of run(), of which
+   *  cycle(n) makes several: only the captured values are read, core/emulate-board-watch.js). */
   take() { return this.inst.take(); }
   /** The VGA monitor (compileNetlist's watch.vga): { state: VG (VGA_STATE's values), fb } or null. */
   get vga() { return this.inst.vga || null; }
