@@ -555,7 +555,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
           writeProject: (j, o) => saveJson(name, j, o), writeFile: (f, t) => S().writeFile(name, f, t),
           // (onto its empty place, the device's folder's src/ a new project made: that place removed first, as the server's,
           // server/bench-migrate.js, #7298; difference 23, #9761)
-          renameFile: async (from, to) => { await S().removeIfEmpty?.(name, to); return ops.renameFile(name, from, to); }, deleteFile: (f) => S().removePath(name, f),
+          renameFile: async (from, to) => { await S().removeIfEmpty?.(name, to); return ops.renameFile(name, from, to, { kept: true }); }, deleteFile: (f) => S().removePath(name, f),
           // (the project as it is now, after a step of the opening: #8302's constraints step in the same opening)
           refresh: async () => { const q = await loaded(name, { fresh: true }); return { project: q.json, files: treeOf(q.files), read: async (f) => q.files[f] ?? '' }; },
         }).catch(async e => { if (!e?.unsettled) throw e; p = await loaded(name, { fresh: true }); return null; });   // (no version kept, the project changing: migrated at its next opening, #9931)
@@ -605,7 +605,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       }, path, data, text, { ifMatch });
       return { ok: true, tag: textTag(text), ...(converted ? { converted } : {}) };
     },
-    renameFile: async (name, from, to) => {
+    renameFile: async (name, from, to, { kept = false } = {}) => {   // (kept: its version kept already, as the server's, #10610)
       const asked = { from, to };
       const p = await loaded(name);
       from = notDescriptor(await spelled(p, cleanPath(from)), 'cannot be renamed'); to = notDescriptor(await spelled(p, cleanPath(to), { last: false }), 'cannot be renamed');
@@ -619,7 +619,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         names: namesOf(p.files),
         move: (a, b) => movePath(S(), name, a, b),
         project: () => clone(p.json),
-        save: async json => { await saveJson(name, json); return clone(json); },
+        save: async json => { await saveJson(name, json, { kept }); return clone(json); },
       }, from, to, asked);
     },
     // (trash: into the folder's .trash, where the store keeps one, the folder's: keepsTrash, #3364)

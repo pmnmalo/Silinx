@@ -78,6 +78,7 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project "(.+)": its files moved into its device's folder, (\S+)\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os seus ficheiros foram movidos para a pasta do seu dispositivo, $2/ ($3), guardada antes a sua versão.'],
   // (a move that failed, undone, #7925: core/project-open.js moveIntoFolder)
   [/^ERROR: Project "(.+)": its files not moved into its device's folder, (\S+)\/ \((.+)\): left as they were, its version before kept\.$/, 'ERROR: Projeto "$1": os seus ficheiros não foram movidos para a pasta do seu dispositivo, $2/ ($3): ficaram como estavam, guardada antes a sua versão.'],
+  [/^ERROR: Project "(.+)": its files not moved into its device's folder, (\S+)\/ \((.+?)\): not all put back, (.+), its version before kept\.$/, 'ERROR: Projeto "$1": os seus ficheiros não foram movidos para a pasta do seu dispositivo, $2/ ($3): nem tudo foi reposto, $4, guardada antes a sua versão.'],
   // (its bench moved to its root, format 4's, #7426; the modules its devices list moved into its Library, #7428)
   // (Move to Library, Make Local Copy: what was done, their refusals, #7430: core/library-moves.js)
   // (a module and its sub-modules, #8229: its question, what was done)
@@ -136,6 +137,7 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project "(.+)": its description in format 6, what it is \(its top, profile, board and device\) read from its bench, (\S+), its version before kept\.$/, 'Projeto "$1": a sua descrição no formato 6, o que é (o seu topo, perfil, placa e dispositivo) lido da sua bancada, $2, guardada antes a sua versão.'],
   [/^WARNING: Project "(.+)": its silinx\.json said (.+), which its bench, (\S+), does not hold: what it holds kept \((.+)\)\.$/, 'WARNING: Projeto "$1": o seu silinx.json dizia $2, que a sua bancada, $3, não tem: mantido o que ela tem ($4).'],
   [/^ERROR: Project "(.+)": its description not written in format 6 \((.+)\): left as it was, its version before kept\.$/, 'ERROR: Projeto "$1": a sua descrição não foi escrita no formato 6 ($2): ficou como estava, guardada antes a sua versão.'],
+  [/^ERROR: Project "(.+)": its description not written in format 6 \((.+?)\): not all put back, (.+), its version before kept\.$/, 'ERROR: Projeto "$1": a sua descrição não foi escrita no formato 6 ($2): nem tudo foi reposto, $3, guardada antes a sua versão.'],
   [/^Project "(.+)": the modules its devices list moved into its Library, lib\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os módulos que os seus dispositivos listam foram movidos para a sua Biblioteca, lib/ ($2), guardada antes a sua versão.'],
   // (its device's folder renamed with its board, #7410: core/device-folder.js folderMovedLine)
   [/^Its device's folder (\S+)\/ renamed (\S+)\/ with its (board|device)\.$/, (m, a, b, w) => `A pasta do seu dispositivo, ${a}/, mudou de nome para ${b}/ com ${w === 'board' ? 'a sua placa' : 'o seu dispositivo'}.`],

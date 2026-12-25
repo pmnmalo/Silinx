@@ -663,7 +663,8 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
 /** Move/rename a project file (or folder), keeping the project's file list and constraints path. */
 // checkName: the new name by the import gate's rules for a name (the interface's Rename and MCP rename_file alike,
 // #2973); false only to put a file back at the name it had (a rename undone)
-export async function renameFile(name, from, to, { checkName = true } = {}) {
+// (kept: the project's version kept already, core/project-open.js, #10610: none kept by this write)
+export async function renameFile(name, from, to, { checkName = true, kept = false } = {}) {
   const dir = projectDir(name);
   const src = await spelledJoin(dir, from), dst = await spelledJoin(dir, to, { last: false });
   if (src === dir || dst === dir) throw new HttpError(400, 'cannot rename the project folder itself');
@@ -691,7 +692,7 @@ export async function renameFile(name, from, to, { checkName = true } = {}) {
         } catch (e) { throw await fsHttpError(e, dir, now); }
       },
       project: () => readProject(name),
-      save: pj => writeProjectUnlocked(name, pj),
+      save: pj => writeProjectUnlocked(name, pj, { kept }),
     }, fromKey, toKey, { from, to });
   });
 }

@@ -38,9 +38,9 @@ const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|
  * removed: [its System document's], refused (why not, or null), moved (a single device's files moved into its folder: the
  * line that says it, #7013; an ERROR line when they could not be, the project left as it was) }, or null (nothing to do).
  * `io`: { name, project, files, read(path) → its text, older() → whether its silinx.json is in an older format
- * (its own version kept by its first write then), keepVersion() (a version of it as it is, 'before-migrate'),
+ * (its own version kept by its first write then, when that is its description's), keepVersion() (a version of it as it is, 'before-migrate'),
  * writeProject(pj, { kept }) (kept: its version kept already, none by the write), writeFile(path, text), renameFile(from,
- * to), deleteFile(path), migrated?({ from, to }) (the System documents removed, recorded) }.
+ * to) (none kept by it), deleteFile(path), migrated?({ from, to }) (the System documents removed, recorded) }.
  */
 export async function openMigration(io) {
   const pj = io.project;
@@ -143,8 +143,8 @@ async function layoutSteps(io) {
   // first)
   const plan = bench || !system ? await folderPlan(io, bench) : null;
   if (bench || plan) {
-    // (an older description rewritten by the move: its own version, as it was, before anything moved; else ours)
-    if (!(plan && await io.older())) await io.keepVersion();
+    // (before anything moves, an older description's too: its first write comes with the first folder moved, #10610)
+    await io.keepVersion();
     if (bench) await io.writeFile(bench.path, bench.text);
     const failed = plan ? await moveIntoFolder(io, plan) : null;
     return { migrated: bench ? [bench.path] : [], removed: [], refused: null, ...(plan ? { moved: failed ?? deviceFolderLine(io.name, plan) } : {}) };
@@ -161,21 +161,35 @@ async function layoutSteps(io) {
   return { migrated: r.writes.map((w) => w.path), removed: r.removes, refused: null };
 }
 
+// what an ERROR line of a step that failed says of the project once put back: as it was, or (`left`) what could not be, each
+// with why (#10610); `undo(what, back)` puts one thing back, true when it did
+const putBack = () => {
+  const left = [];
+  const undo = async (what, back) => { try { await back(); return true; } catch (e) { left.push(`${what} (${e?.message || e})`); return false; } };
+  return { undo, said: (as) => `${left.length ? `not all put back, ${left.join(', ')}` : as}, its version before kept.` };
+};
+
 // a single device's files moved into its folder (`plan`: singleDeviceLayout's, its `texts` the files' texts before): null when
 // done, else the ERROR line that says why not, every move undone and every file rewritten put back as it was (#7925: a
 // project that cannot move left as it was)
 async function moveIntoFolder(io, plan) {
-  const done = [], back = (f) => plan.moves.reduce((g, m) => (g === m.to || g.startsWith(`${m.to}/`) ? m.from + g.slice(m.to.length) : g), f);
+  const done = [], wrote = new Set([BENCH_PATH]), back = (f) => plan.moves.reduce((g, m) => (g === m.to || g.startsWith(`${m.to}/`) ? m.from + g.slice(m.to.length) : g), f);
   try {
     for (const m of plan.moves) { await io.renameFile(m.from, m.to); done.push(m); }
-    for (const w of plan.writes) await io.writeFile(w.path, w.text);
+    for (const w of plan.writes) { wrote.add(w.path); await io.writeFile(w.path, w.text); }
     // (its description last, #7191: a single device's settings then put on its bench's part as written)
-    await io.writeProject(plan.project);
+    await io.writeProject(plan.project, { kept: true });
     return null;
   } catch (e) {
-    for (const m of done.reverse()) await io.renameFile(m.to, m.from).catch(() => {});
-    for (const w of plan.writes) { const f = back(w.path); if (plan.texts[f] != null) await io.writeFile(f, plan.texts[f]).catch(() => {}); }
-    return `ERROR: Project "${io.name}": its files not moved into its device's folder, ${plan.folder}/ (${e?.message || e}): left as they were, its version before kept.`;
+    const { undo, said } = putBack(), stayed = [];
+    for (const m of done.reverse()) if (!await undo(`${m.to} → ${m.from}`, () => io.renameFile(m.to, m.from))) stayed.push(m.from);
+    // (what was written, and the bench, which a move writes too; a file of a folder that stayed where it was moved: as
+    // rewritten there, never a second one at its place of before)
+    for (const w of plan.writes) {
+      const f = back(w.path);
+      if (wrote.has(w.path) && plan.texts[f] != null && !stayed.some((d) => f === d || f.startsWith(`${d}/`))) await undo(f, () => io.writeFile(f, plan.texts[f]));
+    }
+    return `ERROR: Project "${io.name}": its files not moved into its device's folder, ${plan.folder}/ (${e?.message || e}): ${said('left as they were')}`;
   }
 }
 
@@ -225,8 +239,9 @@ async function formatStep(io) {
     if (plan.bench) { await io.writeFile(BENCH_PATH, plan.bench); wrote = true; }
     await io.writeProject(plan.json, { kept: true });
   } catch (e) {
-    if (wrote) await io.writeFile(BENCH_PATH, before).catch(() => {});
-    return { migrated: [], removed: [], refused: null, moved: `ERROR: Project "${io.name}": its description not written in format 6 (${e?.message || e}): left as it was, its version before kept.` };
+    const { undo, said } = putBack();
+    if (wrote) await undo(BENCH_PATH, () => io.writeFile(BENCH_PATH, before));
+    return { migrated: [], removed: [], refused: null, moved: `ERROR: Project "${io.name}": its description not written in format 6 (${e?.message || e}): ${said('left as it was')}` };
   }
   const lines = [`Project "${io.name}": its description in format 6, what it is (its top, profile, board and device) read from its bench, ${BENCH_PATH}, its version before kept.`];
   if (plan.dropped.length) lines.push(`WARNING: Project "${io.name}": its silinx.json said ${plan.dropped.join(', ')}, which its bench, ${BENCH_PATH}, does not hold: what it holds kept (${plan.holds}).`);
@@ -269,9 +284,10 @@ async function constraintsStep(io, { force = false } = {}) {
     const at = io.project?.constraints && plan.renames.find((r) => r.from.toLowerCase() === String(io.project.constraints).toLowerCase());
     await io.writeProject({ ...seven, ...(at ? { constraints: at.to } : {}) }, { kept: true });
   } catch (e) {
-    for (const r of done.reverse()) await io.renameFile(r.to, r.from).catch(() => {});
-    await io.writeFile(BENCH_PATH, before).catch(() => {});
-    return { migrated: [], removed: [], refused: null, moved: `ERROR: Project "${io.name}": its constraints files not named after their tops (${e?.message || e}): left as they were, its version before kept.` };
+    const { undo, said } = putBack();
+    for (const r of done.reverse()) await undo(`${r.to} → ${r.from}`, () => io.renameFile(r.to, r.from));
+    await undo(BENCH_PATH, () => io.writeFile(BENCH_PATH, before));
+    return { migrated: [], removed: [], refused: null, moved: `ERROR: Project "${io.name}": its constraints files not named after their tops (${e?.message || e}): ${said('left as they were')}` };
   }
   io.files = io.files.map((f) => plan.renames.find((r) => r.from === f)?.to ?? f);
   return { migrated: [], removed: [], refused: null, moved: plan.lines.map((l) => (l.startsWith('WARNING: ') ? `WARNING: Project "${io.name}": ${l.slice(9)}` : `Project "${io.name}": ${l}, its version before kept.`)).join('\n') };

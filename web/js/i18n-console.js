@@ -113,6 +113,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Project "(.+)": (\S+): its constraints file (\S+) is not named after its top, (\S+), whose file (\S+) is there too: (\S+) kept as its constraints file \(Set as Top Module on (\S+) takes (\S+)\)$/,
     'Projeto "$1": $2: o seu ficheiro de restrições $3 não tem o nome do seu topo, $4, cujo ficheiro $5 também lá está: $6 mantido como o seu ficheiro de restrições (Definir como Módulo de Topo em $7 escolhe $8)'],
   [/^Project "(.+)": its constraints files not named after their tops \((.+)\): left as they were, its version before kept\.$/, 'Projeto "$1": os seus ficheiros de restrições não ficaram com o nome dos seus topos ($2): ficaram como estavam, guardada antes a sua versão.'],
+  [/^Project "(.+)": its constraints files not named after their tops \((.+?)\): not all put back, (.+), its version before kept\.$/, 'Projeto "$1": os seus ficheiros de restrições não ficaram com o nome dos seus topos ($2): nem tudo foi reposto, $3, guardada antes a sua versão.'],
   // (a microcontroller's firmware built before it runs, #7787: web/js/firmware-first.js; its plan's reason, core/bench-plan.js)
   [/^Building (\S+)'s firmware first \((.+)\)$/, (m, id, why) => `A construir primeiro o firmware de ${id} (${t(why)})`],
   [/^no (\S+) yet$/, 'ainda não há $1'],

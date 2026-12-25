@@ -40,7 +40,7 @@ async function migrate(P, name) {
     writeProject: (j, o) => P.writeProject(name, j, o), writeFile: (f, t) => P.writeFile(name, f, t),
     // (a folder moved onto its empty place, the device's folder's src/ a new project made, never in its file tree: that
     // place removed first, else the move failed and the project was moved again, a version kept, each time it opened, #7298)
-    renameFile: async (from, to) => { await removeIfEmpty(P.projectDir(name), to); return P.renameFile(name, from, to); },
+    renameFile: async (from, to) => { await removeIfEmpty(P.projectDir(name), to); return P.renameFile(name, from, to, { kept: true }); },
     deleteFile: (f) => P.deleteFile(name, f),
     // (the document's name kept, out of the project's files: a tool given it reads the bench, mcp-util.js systemFileArg)
     migrated: (m) => writeOwn(P.projectDir(name), MIGRATED, JSON.stringify(m)),

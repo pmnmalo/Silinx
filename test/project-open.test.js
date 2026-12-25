@@ -90,10 +90,10 @@ test('#7201 a single device project of before: its bench made, its files moved i
   assert.equal(JSON.parse(run.files['basys2/src/traffic.fsm.json']).generatedFile, 'basys2/src/traffic.vhd');
   assert.deepEqual(JSON.parse(run.files[BENCH_PATH]).parts.filter((p) => p.type === 'fpga-basys2').map((p) => p.label), ['basys2']);
   assert.ok(!Object.keys(run.files).some((f) => /^(src|sim|constraints)\//.test(f)), Object.keys(run.files).join(', '));
-  // (its silinx.json older: its first write keeps that version, ours none)
+  // (its silinx.json older: its version kept before anything moves too, once, #10610)
   const older = memIo('T', old.json, old.texts, { older: true });
   await openMigration(older.io);
-  assert.ok(!older.log.includes('version'), older.log.join(', '));
+  assert.deepEqual([older.log[0], older.log.filter((l) => l === 'version').length], ['version', 1]);
 });
 
 test('#7925 a move that fails: every move undone, every file rewritten put back, its version kept, an ERROR line that says why; opened again, moved', async () => {

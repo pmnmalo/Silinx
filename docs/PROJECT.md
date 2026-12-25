@@ -114,7 +114,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   project of before, its files at its root, moves into it when it opens (`server/bench-migrate.js`, the browser
   edition's store, the MCP's first tool on it: `core/project-open.js`, `core/device-folder.js` singleDeviceLayout; its
   list, constraints and drawings' links following, its bench's part named by the folder), one version of it as it was
-  kept first (`before-migrate`), the console saying it once; a project not trusted is left as it is. That is a project
+  kept before anything moves (`before-migrate`, #10610), the console saying it once; a move that fails is put back, its ERROR
+  line naming what could not be (as when naming the constraints files or writing format 6 fails); a project not trusted is left as it is. That is a project
   of before format 4, or one of any format whose one FPGA's constraints file is at its root, outside its folder (made
   where the device folders were off, before #7925); a root `src/` alone, with the FPGA's files in its folder, stays the
   bench's (#7426); a project of format 4 or later whose FPGA's folder is still empty (a new one, its files not written
