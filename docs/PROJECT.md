@@ -669,7 +669,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   write are no error. Two drivers are in conflict only where they surely share a bit (#10744):
   a part's bits are worked out wherever its bounds are constant (a slice, `+:`, `-:`, at a parameter, a generic or a genvar, a part of
   a part, a packed element or field); of a part at a loop's index, or at one too narrow to reach them all, only a driver of all the bits it may take is. A module's `inout` on a bit
-  or a slice of a bus drives it as the module drives the port, with its `Z`, and not at all when the module only reads it (#10844, #10863). What XST builds is a warning, "Signal <s> of Unit <u> is driven twice (lines a
+  or a slice of a bus drives it as the module drives the port, with its `Z`, and not at all when the module only reads it (#10844, #10863); on a
+  concatenation, or in a VHDL port map by elements, each part as what drives its own bits of the port does (#10881). What XST builds is a warning, "Signal <s> of Unit <u> is driven twice (lines a
   and b), by the same thing: one of the two is enough." or "…, and nothing reads it.": the same constant, input, expression or
   clocked process written twice in one unit (in two instances: the error), and a net that nothing reads; the build
   takes one of the two. A net that only the netlist drives twice, in a design with no tri-state, stops the synthesis:

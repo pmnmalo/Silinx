@@ -58,11 +58,26 @@ const CASES = {
   'VHDL, a bit': [VHDL('  u : entity work.pad port map (a, en, q(0), y(0));'), 1n],
   'VHDL, a loop': [VHDL('  g : for k in 0 to 3 generate\n    u : entity work.pad port map (a, en, q(k), y(k));\n  end generate;'), 15n],
 };
+// (#10881: a concatenation, and VHDL's port associated by elements: a pair of copies for each part)
+const PAD2 = pad("assign io = t ? 2'bz : {i, ~i};\nassign o = ^io;", 'inout [1:0] io'), VHDL2 = (map) => VHDL(`  u : entity work.pad port map (${map});`)
+  .replace('io : inout std_logic)', 'io : inout std_logic_vector(1 downto 0))').replace("io <= 'Z' when t = '1' else i;\n  o <= io;", "io <= \"ZZ\" when t = '1' else i & not i;\n  o <= io(1) xor io(0);");
+const CONCAT = {
+  'a concatenation': [PAD2 + top('pad u (a, en, q[0], {y[3], y[0]});'), 1n],
+  'a concatenation of slices, crossed': [pad("assign io = t ? 4'bz : {i, ~i, i, 1'b1};\nassign o = ^io;", 'inout [3:0] io') + top('pad u (a, en, q[0], {y[1:0], y[3:2]});'), 1n],
+  'one nested, with a whole net': [pad("assign io = t ? 3'bz : {i, ~i, i};\nassign o = ^io;", 'inout [2:0] io') + top('wire n;\npad u (a, 1\'b0, q[0], {{y[3], n}, y[0]});\nassign q[1] = ~n;'), 3n],
+  'one inside a module, two levels down': [PAD2 + 'module m(input i, t, output o, inout [2:0] p);\npad x (i, t, o, {p[0], p[2]});\nendmodule\n' + top('m u (a, en, q[0], y[3:1]);'), 1n],
+  'IOBUFs inside': [pad('wire n;\nIOBUF x (.I(i), .T(t), .O(o), .IO(io[0]));\nIOBUF v (.I(~i), .T(~t), .O(n), .IO(io[1]));', 'inout [1:0] io') + top('pad u (a, en, q[0], {y[3], y[0]});'), 1n],
+  'an array of instances on one': [Z + top('pad u [1:0] (a, en, q[1:0], {y[3], y[0]});'), 3n],
+  'two modules, each its own': [PAD2 + top('pad u (a, en, q[0], {y[3], y[0]});\npad v (b, e2, q[1], {y[1], y[2]});'), 3n],
+  'one that only reads it': [pad('assign o = ^io ^ i;', 'inout [1:0] io') + top("assign y[0] = en ? 1'bz : a;\npad u (b, en, q[0], {y[3], y[0]});"), 1n],
+  'VHDL, by elements': [VHDL2('i => a, t => en, o => q(0), io(1) => y(3), io(0) => y(0)'), 1n],
+  'VHDL, by a slice': [VHDL2('i => a, t => en, o => q(0), io(1 downto 0) => y(2 downto 1)'), 1n],
+};
 /** The case's text, the bits of q it does not drive at 0 (Yosys warns of a wire with no driver). */
 const tied = (text, q) => [0, 1, 2, 3].filter(k => !(q >> BigInt(k) & 1n))
   .reduce((t, k) => (/^library/.test(t) ? t.replace(/\nend;$/, `\n  q(${k}) <= '0';\nend;`) : t.replace(/\nendmodule\n$/, `\nassign q[${k}] = 1'b0;\nendmodule\n`)), text);
-for (const [name, [text, q]] of Object.entries(CASES)) {
-  test(`#10874 a module's inout on a part of a bus, ${name}: the netlist does what the source does`, { timeout: 300000 }, async () => {
+for (const [name, [text, q]] of [...Object.entries(CASES), ...Object.entries(CONCAT)]) {
+  test(`${name in CONCAT ? '#10881' : '#10874'} a module's inout on a part of a bus, ${name}: the netlist does what the source does`, { timeout: 300000 }, async () => {
     const r = await built(tied(text, q));
     assert.equal(r.differs, null);
     assert.equal(r.known & q, q, 'what the design reads is known at times');
