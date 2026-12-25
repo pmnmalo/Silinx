@@ -3,7 +3,8 @@
 // interrupts at its own registers, and what is not emulated said. The figures are DS70616G's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMu810, dspAssemble } from '../packages/silinx-pic24/src/dspic/index.js';
+import { createMu810, dspAssemble, parseMu810Hex } from '../packages/silinx-pic24/src/dspic/index.js';
+import { writeHex } from '../packages/silinx-pic24/src/index.js';
 
 const OSCCON = 0x742, CLKDIV = 0x744, PLLFBD = 0x746, OSCTUN = 0x748, RCON = 0x740;
 const CONFIG = { FOSCSEL: 0xf80006, FOSC: 0xf80008, FWDT: 0xf8000a, FICD: 0xf8000e };
@@ -185,7 +186,7 @@ test('#5506 the watchdog: FWDTEN\'s and the software\'s, its periods, its window
 test('#5506 a peripheral that is not emulated: said once when it is turned on, not when its register is written with it off; a flash write ends at once', () => {
   const NAME = /: not emulated on the dsPIC33EP512MU810, its registers are memory$/;
   const d = chip();
-  for (const [a, off, on] of [[0x320, 0x0020, 0x8000], [0x400, 0x0480, 0x0000], [0x140, 0x0400, 0x0001], [0x99a - 4, 0, 6], [0x206, 0x1000, 0x9000], [0x2c0, 0, 0x8000], [0xbe0, 0, 0x8000], [0xa94, 0, 0x8000]]) {
+  for (const [a, off, on] of [[0x280, 0x0020, 0x8000], [0x400, 0x0480, 0x0000], [0x140, 0x0400, 0x0001], [0x99a - 4, 0, 6], [0x206, 0x1000, 0x9000], [0x2c0, 0, 0x8000], [0xbe0, 0, 0x8000], [0xa94, 0, 0x8000]]) {
     const n = d.texts().length;
     d.w(a, off); assert.equal(d.texts().length, n, a.toString(16));
     d.w(a, on); d.w(a, on); assert.equal(d.texts().length, n + 1, a.toString(16));
@@ -193,6 +194,27 @@ test('#5506 a peripheral that is not emulated: said once when it is turned on, n
   d.w(0x728, 0xc001);
   assert.equal(d.r(0x728), 0x4001);
   assert.ok(d.texts().every((t) => NAME.test(t)));
-  assert.equal(d.texts()[0], 'AD1CON1\'s ADON, A/D converter 1: not emulated on the dsPIC33EP512MU810, its registers are memory');
+  assert.equal(d.texts()[0], 'DCICON1\'s DCIEN, the data converter interface: not emulated on the dsPIC33EP512MU810, its registers are memory');
   assert.equal(d.texts().at(-1), 'NVMCON\'s WR, the program\'s writes to the flash: not emulated on the dsPIC33EP512MU810, its registers are memory');
+});
+
+test('#5506 a HEX file: its program and its configuration words run at 70 MIPS, the DSP engine\'s MAC on UART1; what is past the flash\'s end said', () => {
+  const lines = [
+    'mov #0x3000, w0', 'mov w0, 0x0744', 'mov #68, w0', 'mov w0, 0x0746',
+    'mov #0x0743, w1', 'mov #0x78, w2', 'mov #0x9a, w3', 'mov #3, w0', 'mov.b w2, [w1]', 'mov.b w3, [w1]', 'mov.b w0, [w1]',
+    'mov #0x0742, w1', 'mov #0x46, w2', 'mov #0x57, w3', 'mov #1, w0', 'mov.b w2, [w1]', 'mov.b w3, [w1]', 'mov.b w0, [w1]',
+    'w: btst 0x0742, #5', 'bra z, w',
+    'mov #0x0100, w0', 'mov w0, 0x0692', 'mov #37, w0', 'mov w0, 0x0228', 'mov #0x8000, w0', 'mov w0, 0x0220', 'mov #0x0400, w0', 'mov w0, 0x0222',
+    'bset 0x0044, #0', 'mov #6, w4', 'mov #7, w5', 'clr A', 'mac w4*w5, A', 'mac w4*w5, A', 'mov 0x0022, w6', 'mov w6, 0x0224', 'e: bra e',
+  ];
+  const hex = (words, at) => writeHex(words, at).replace(':00000001FF\n', ''), end = ':00000001FF\n';
+  const text = hex([0x040200, 0], 0) + hex(dspAssemble(lines, { org: 0x200 }).words, 0x200) + hex([0x78, 0x5a, 0x7f, 0xff, 0xdf], 0xf80006) + end;
+  const { program, config, warnings } = parseMu810Hex(text);
+  assert.deepEqual([program.length, warnings, [...config.keys()].map((a) => a.toString(16))], [0x2ac00, [], ['f80006', 'f80008', 'f8000a', 'f8000c', 'f8000e']]);
+  const d = createMu810({ program, config }), sent = [];
+  assert.equal(d.osc.source, 'FRC');
+  d.uarts[0].onTransmit((b, t) => sent.push([b, t]));
+  d.mcu.runTo(300e6);
+  assert.deepEqual([d.mcu.fcy, sent.map(([b]) => b), d.pps.outputPins('U1TX'), d.cpu.log], [70e6, [84], ['RF5'], []]);
+  assert.deepEqual(parseMu810Hex(hex([1], 0x55800) + end).warnings, ['1 program word(s) beyond the flash\'s end (0x557FE) ignored']);
 });
