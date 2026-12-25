@@ -6016,6 +6016,209 @@ text again from the table. `pin_planning` writes it again too, as follows.
 - **`check_constraints`** checks the project's file, or `file`. It refuses another kind of file, and one that is not there.
 - **`constraints_wizard`** is deprecated: it runs `pin_planning` with `auto`, and warns.
 
+## Silinx HLS
+
+Silinx HLS makes one C or C++ function, the **top function**, into one VHDL or Verilog module. How to use it is in the
+user guide: [Silinx HLS](user/en/hls.md) and [C to HDL](user/en/c-to-hdl.md). Which C is Silinx HLS's is in
+[the project model](PROJECT.md); the room for the wires in [The schedule of a C function](#the-schedule-of-a-c-function).
+
+### The source and its top function
+
+- A source is a `.c` or a `.cpp` file. A C source that includes `svdpi.h` is not Silinx HLS's.
+- The top function is the last one defined other than `main()`. `#pragma HLS TOP name=<function>` chooses another; a name
+  that is not defined is an error: `the top function 'zz' is not defined`.
+- A source with no function but `main()` is an error: `no function to synthesize: …`.
+- `main()` is the test bench. It is never made into hardware, and may do what hardware cannot (files, `malloc`).
+- The module has the function's name. A project's header is read in place where it is included.
+- `__SYNTHESIS__` is defined for the hardware and not for the C simulation.
+- A header that is neither the project's nor known is an error: `the header 'x.h' is not one of Silinx HLS's (…)`.
+- Known in C and C++: `ap_int.h` `ap_fixed.h` `stdint.h` `stdbool.h` `stdio.h` `stdlib.h` `string.h` `math.h` `stddef.h`
+  `limits.h` `assert.h` `malloc.h`. In C++ only: `hls_stream.h` `hls_task.h` `hls_vector.h` `hls_streamofblocks.h`
+  `hls_np_channel.h` `hls_burst_maxi.h` `hls_fir.h` `hls_fft.h` `ap_axi_sdata.h` `ap_float.h` `cstdint` `cmath` `complex`
+  `vector` `algorithm` `random` `map` `chrono` `iostream` `fstream` `sstream` `iomanip`.
+
+### Types and widths
+
+- `bool` has 1 bit, `char` 8 (signed), `short` 16, `int` 32; `long`, `long long` and `size_t` 64; `float` 32, `double` 64;
+  `ap_int<W>` and `ap_uint<W>` W, from 1 to 1024.
+- Integers follow C: its promotions, its conversions, and results that wrap at their width.
+- A value made a `bool` is 1 when it is not 0.
+- `ap_int` results are wide enough for their value: 8 + 8 bits give 9, an unsigned 8 by a signed 4 gives a signed 12.
+- `ap_fixed` truncates and wraps by default; `AP_RND` and `AP_SAT` round and saturate. Its port carries its raw bits.
+- Not made, each an error: a 64-bit integer converted to a `float`; a `float` converted to an `ap_fixed`.
+
+### The C and C++ refused
+
+An error names its line, and no module is made.
+
+| In the synthesized code | Message |
+|---|---|
+| Recursion | `recursion is not possible in hardware (Silinx HLS, as Vitis HLS): f → f` |
+| `malloc`, `free` | `malloc: dynamic memory is not possible in hardware (…: fixed sizes; use an array)` |
+| `exit`, `rand`, `time`, `system`, `fopen` | `… is a system call: not possible in the synthesized code (…)` |
+| `goto` | `'goto' is not supported in Silinx HLS (use loops, 'break' and 'continue')` |
+| A virtual function | `… is not possible in hardware (Vitis HLS: no virtual functions)` |
+| A function declared only | `'g' is declared but not defined` |
+| A constant index out of its array | `the index 7 is outside 't' (0 to 3)` |
+| A constant division by 0; a shift past the width | `division by zero`; `a shift by 40 of a 32-bit value is undefined in C` |
+| A pointer set to another kind of value | `the pointer 'q': set to something other than an array, &x, &a[i] or a + i: …` |
+| A `switch` that accesses a memory | `a 'switch' that accesses a memory is not supported yet in a sequential module (…)` |
+| A memory write with `++`, `=` or a call in it | `a write of the memory 'a' with another side effect in it (…): …` |
+| A large local array initialized and written | `'t': a memory initialized with { … } and written: make it static (…) …` |
+
+- `new`, `delete`, `try`, `throw`, lambdas, pointers to functions and two functions of one name are errors too.
+- `printf`, `puts` and `fprintf` are left out with a warning, `… is ignored by synthesis (it only prints in C simulation)`;
+  so is `assert`, `… is ignored by synthesis (the C simulation checks it)`.
+- Templates of functions and classes, namespaces, `constexpr`, default arguments, references, classes with constructors
+  and methods, unions and bit-fields are made.
+
+### Limits
+
+An array has at most 4,194,304 elements and, in the hardware, 8,388,608 bits; parentheses and statements nest 255 deep; a
+chain has 1,024 operators; an expanded macro 65,536 tokens, macros nested 256 deep. Past a limit there is one error.
+
+### Clock, reset and block protocol
+
+- A function is **combinational** or **sequential**. The clock can decide: one function can be combinational for a slow
+  clock and sequential for a fast one. A function that keeps a value between calls (a `static`, a global) is sequential.
+- A sequential module has `ap_clk`; its registers change at its rising edge. A combinational one has no clock, except
+  with `ap_ctrl_chain` or an `s_axilite` interface.
+- The reset is `ap_rst`, synchronous and active high. With an `axis`, `s_axilite` or `m_axi` interface it is `ap_rst_n`,
+  active low. A `static` and a global take their initial value at the reset, and keep their value between calls.
+
+| Protocol (`INTERFACE … port=return`) | Ports |
+|---|---|
+| `ap_ctrl_hs`, the default | `ap_start` in; `ap_done`, `ap_idle`, `ap_ready` out |
+| `ap_ctrl_chain` | the same, and `ap_continue` in: `ap_done` is held until it is 1 |
+| `ap_ctrl_none` | none; combinational: the data ports only; with streams: `ap_clk` and the reset only |
+
+- `ap_idle` is 1 between calls. With no pipeline, `ap_done` and `ap_ready` are 1 together, for one cycle.
+- In a combinational module `ap_done` and `ap_ready` are `ap_start`, in its cycle, and `ap_return` follows the inputs.
+- In a pipelined function `ap_start` held at 1 gives a call every II cycles, each taken when `ap_ready` is 1; `ap_idle` is
+  1 only when a call is taken at once.
+- `ap_ctrl_none` on a sequential function that needs its protocol gives a warning, and `ap_ctrl_hs` is made.
+
+### Ports of the arguments
+
+| Argument `p` | Ports |
+|---|---|
+| A scalar | `p` in |
+| A pointer or a reference | read: `p` in; written: `p` out, `p_ap_vld`; both: `p_i` in, `p_o` out, `p_o_ap_vld` |
+| The returned value | `ap_return` out |
+| An array | `p_address0`, `p_ce0`; `p_we0`, `p_d0` when written; `p_q0` when read |
+| `hls::stream` | read: `p_dout`, `p_empty_n` in, `p_read` out; written: `p_din`, `p_write` out, `p_full_n` in |
+| A stream of `ap_axiu` | `p_TDATA`, `p_TVALID`, `p_TREADY`; `_TKEEP`, `_TSTRB`, `_TUSER`, `_TLAST` if not 0 wide |
+| A struct | as a scalar or a pointer, its members packed each at its C size |
+
+- An array is one memory, whatever its dimensions, its last index the fastest; its address is as wide as its size needs.
+- A pointer used with an index is a memory. Its size is `depth=` of its `INTERFACE`; with none, 1024 and a warning.
+- A pointer the call does not write keeps the caller's value.
+- A stream is read or written, not both: the other is an error.
+- A name that is a reserved word of VHDL or Verilog takes `_r` (`in` → `in_r`), with a warning.
+
+| `INTERFACE` mode | Effect |
+|---|---|
+| `ap_none`, `ap_hs` on a pointer | no `_ap_vld`; `_ap_vld` and `_ap_ack` |
+| `ap_fifo` on a pointer or an array | the ports of a stream; elements used out of order are an error |
+| `axis` on an array | an AXI stream, when it is read or written once, in order, in one loop; else a warning, a memory |
+| `bram` | `_Addr_A` (32 bits), `_EN_A`, `_WEN_A`, `_Din_A`, `_Dout_A`, `_Clk_A`, `_Rst_A` |
+| `s_axilite` | the argument a register of `s_axi_<bundle>_*`, `control` with no `bundle=` |
+| `m_axi` | `m_axi_<bundle>_*`, `gmem` with no `bundle=` |
+
+- `s_axilite`: arguments start at 0x10, a 64-bit one in two words; `offset=` places one. With `port=return` the protocol is
+  in the control register and `interrupt` is a port; without it, the protocol keeps its ports. `ap_done` is cleared when
+  read. An array keeps its memory, with a warning.
+- `m_axi`: addresses have 64 bits; the data bus has 32 bits or more, a power of 2 of bytes, `max_widen_bitwidth=` if that is
+  more, and an `hls::vector`'s is as wide as the vector (#2454). A struct's members are where C has them (#10760).
+- An `m_axi` argument's base address is a multiple of its element's size: a register of an `s_axilite` bundle; with
+  `offset=direct` a 64-bit port; with `offset=off` none.
+- `ap_ack` and `ap_stable` give a warning, `… is not made yet: ignored (its default interface made)`.
+
+### Pragmas
+
+Names are not case-sensitive. A loop's pragma is inside the loop.
+
+| `#pragma HLS` | Effect |
+|---|---|
+| `PIPELINE II=n`, `off` | the loop, or the top function, starts an iteration (a call) every n cycles; `off`: not a pipeline |
+| `UNROLL`, `factor=n` | the loop's copies made side by side: all, or n |
+| `ARRAY_PARTITION` | `complete`: registers, of a local array; `cyclic`, `block`: `factor` memories (`p_0_…`, `p_1_…`) |
+| `ARRAY_RESHAPE` `cyclic` | one memory of wider words |
+| `BIND_STORAGE type=ram_2p`, `ram_t2p` | on an argument, a second port, `p_address1`… |
+| `BIND_OP op=mul impl=fabric` | the variable's multiplications without multiplier blocks |
+| `ALLOCATION operation instances=mul limit=n` | at most n multipliers, in more cycles |
+| `INLINE off` | a module of its own, its instances `<function>_U0`…; with no pragma, inlined |
+| `DATAFLOW` | each call of the region is a process, a module that runs beside the others |
+| `STREAM depth=n` | the depth of a stream between processes |
+| `LOOP_TRIPCOUNT` | the bounds of the loop's iterations, in the report only |
+| `LATENCY min=n` | wait states added; `max=n` only gives a warning when the function takes more |
+
+- Unknown: warning `#pragma HLS FOO is not a pragma Silinx knows: ignored`.
+- `RESOURCE`, `OCCURRENCE`, `PROTOCOL`, `STABLE`, `RESET`, `SHARED`, `ALIAS`, `CACHE` and `PERFORMANCE`: warning
+  `… is accepted and ignored: Silinx does not make it`. Any other `#pragma`: warning `… is ignored (only #pragma HLS)`.
+- `UNROLL factor=0`, `PIPELINE II=0` and `ARRAY_PARTITION` with no variable are errors.
+- With no pragma, an innermost loop is a pipeline of II = 1 where it can be, and an inner loop of at most 64 iterations is
+  unrolled in the loop around it.
+- `DATAFLOW`: a stream's depth is its pragma's, else its type's, else 2. An array between two processes is a buffer: its
+  reader starts once its writer is done. A stream has one writer and one reader, else an error. A region with other
+  statements and no stream is made sequential, with a warning.
+
+### An RTL module called from C
+
+A JSON description of the project makes a C function an existing Verilog or VHDL module. The C simulation runs the C model,
+the hardware and the co-simulation the module, one instance a call. A wrong description is an error that starts with
+`syn.blackbox:` and names what to correct.
+
+### The schedule and the report
+
+- The target clock is the board's oscillator, or 20 ns with no board. The report says which.
+- Operations take the delays of the device's family, and multiplications stay within its multiplier blocks.
+- **II** is the cycles from an iteration to the next. An II above the one asked for is made with a warning. Where the
+  report calls an II the least, it gives the reason: a memory's ports, or a value the next iteration needs.
+- A pipelined loop of N iterations takes (N − 1) × II + its depth.
+- **Latency** is in cycles, a bound from the shortest to the longest path, so its minimum can be one no call takes. It
+  leaves out the waits on streams and on an `m_axi` bus. A loop whose iterations are not known gives a warning.
+- A warning that a loop `may not reach` the clock comes from an estimate of the delay once placed and routed.
+- View C Synthesis Report lists the module, its protocol, states and register bits, the target clock, the ports, and, where
+  there are any, the loops, the sub-modules with their calls, the processes and the AXI masters: each bus's width, the
+  multiple each argument's address asks.
+
+### C simulation
+
+- It runs `main()`, shows its output and ends with `main() returned N; K call(s) of 'top'.`. A value other than 0 is shown
+  and does not fail the process.
+- It fails on: an index out of its array, a division by 0, an undefined shift, a false `assert`, a read of an empty stream,
+  no `main()`, or an endless loop (the limit of steps).
+- A test bench opens only the project's files; a path out of the project is an error. What it writes stays in memory.
+  `system()` runs only `diff`.
+
+### C/RTL co-simulation
+
+- It runs the C simulation, then replays each call `main()` made of the top function on the VHDL or the Verilog.
+- After each call it compares `ap_return`, the outputs, the words of the memories and those of the streams.
+- All equal: `C/RTL co-simulation PASS: K call(s), the same results`, whatever `main()` returned. Any difference is a
+  FAIL, each with its call, its port, the C's value and the HDL's.
+- It fails too when the C simulation fails, when `main()` never calls the top function, and when a call does not end:
+  `a call did not end in N cycles`.
+- It gives the measured latency, least, greatest and average, of a sequential module.
+
+### The generated HDL
+
+- The HDL is made in memory from the C, in VHDL or Verilog, and is read-only: `Read-only, generated from mac.c`. It is made
+  again when the C, or a file of its RTL module, is saved. Its first line says to edit the C source.
+- The module's row in the Design pane has the badges `C*` or `C++*`, `ASM` when it is sequential, and its language. A C with
+  an error has the badge `No HDL`.
+- A sequential module's state machine is shown as a read-only ASM chart.
+
+### The MCP tool
+
+`hls` takes `project`, `path` and `action`.
+
+- `simulation`: the output, what `main()` returned, the calls. `synthesis_report`: the report and its warnings.
+- `cosimulation`: PASS or FAIL, the mismatches, the latency; `language` is `vhdl` or `verilog`, else the project's.
+- `generated`: with `what`, `hdl` or `asm`.
+- A C with an error gives an error result with the interface's messages: `ERROR:SilinxC - "<path>" line N: …`.
+
 ## Where each part runs
 
 | Part | Browser | Local server | Outside tools |
