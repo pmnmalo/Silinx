@@ -34,7 +34,7 @@ export class ZynqPsArmNode extends PsNode {
     super({ ...o, fidelity: PS_ARM_FIDELITY });
     const pl = this.pl && { read: (off, t) => BigInt(this.plRead(off, t)), write: (off, value, t) => this.plWrite(off, value, t) };
     // (what the program drove before it reads its lines: one both ways reads its own)
-    const emio = this.emio.size ? { still: true, read: (bank, t) => { this.take(t); return this.emioRead(bank, t); } } : null;
+    const emio = this.emio.size ? { until: () => Infinity, read: (bank, t) => { this.take(t); return this.emioRead(bank, t); } } : null;
     this.sent = 0;
     // (its program's variables and registers in the waves; its debugger: its program then run instruction by instruction)
     this.vars = program?.vars ?? [];

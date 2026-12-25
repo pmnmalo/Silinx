@@ -18,7 +18,7 @@
 import { mailbox } from './esp32-link.js';
 import { countPass } from './c-interp-count.js';
 import { simulateC, Stop } from './c-interp.js';
-import { psModel } from './zynq-ps-sim.js';
+import { modelWatch, psModel } from './zynq-ps-sim.js';
 
 // (the target checked every STEPS steps of the interpreter: a 150 ns grain at 666.7 MHz)
 const STEPS = 100;
@@ -72,8 +72,8 @@ export function runZynqPsEngine({ sab, ready = () => {}, pass = true, keep = tru
     write: (off, value, t) => { writes.push({ off, value: Number(value), t }); },
     read: (off, t) => BigInt(ask(off, { off }, t)),
   };
-  const emio = { read: (bank, t) => Number(ask(`emio ${bank}`, { emio: bank }, t)) };
-  // the turns of a delay passed (core/c-interp-count.js, #10589): those before the first check of the time that would do more than
+  const emio = { read: (bank, t) => Number(ask(`emio ${bank}`, { emio: bank }, t)), until: (bank) => kept.get(`emio ${bank}`)?.until ?? 0 };
+  // the turns of a delay or of a wait passed (core/c-interp-count.js, #10589): those before the first check of the time that would do more than
   // note it, the target's (none while something waits to be handed over); the last check passed noted
   const passTurns = (steps, per, most) => {
     if (some(did()) || many >= MANY) return 0;
@@ -93,8 +93,9 @@ export function runZynqPsEngine({ sab, ready = () => {}, pass = true, keep = tru
       since = vt;
       while (vt >= target || (many >= MANY && vt >= need)) pause();
     } };
-    if (pass) clock.pass = countPass(passTurns);
-    const r = simulateC(String(first.program?.source ?? ''), { file: first.program?.file ?? 'main.c', program: true, mmio: m, clock, maxSteps: Infinity });
+    const watch = modelWatch(m);
+    if (pass) clock.pass = countPass(passTurns, watch);
+    const r = simulateC(String(first.program?.source ?? ''), { file: first.program?.file ?? 'main.c', program: true, mmio: { read: (addr, bytes, steps) => { const v = m.read(addr, bytes, steps); watch.read(addr, steps); return v; }, write: m.write }, clock, maxSteps: Infinity });
     vt = Math.max(vt, Math.round(r.steps * m.cyclePs));
     const error = m.error?.message ?? (r.error ? `${r.error.line ? `line ${r.error.line}: ` : ''}${r.error.message}` : r.ok ? null : r.diagnostics.filter((d) => d.severity === 'error').map((d) => `line ${d.line}: ${d.message}`).join('; '));
     end = error ? { error } : { exit: r.stopped ? null : r.exitCode };

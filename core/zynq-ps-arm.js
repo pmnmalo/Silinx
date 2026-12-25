@@ -21,7 +21,7 @@ import { Stop } from './c-interp.js';
 import { UART_BASE } from './zynq-ps.js';
 import { psElf } from './zynq-ps-compile.js';
 import { OCM, psMemory } from './zynq-ps-memory.js';
-import { psModel } from './zynq-ps-sim.js';
+import { modelWatch, psModel } from './zynq-ps-sim.js';
 
 /** The OCM's last block, high after a reset (the boot ROM keeps CPU 1 waiting there: not in it here). */
 const OCM_HIGH = 0xFFFF0000;
@@ -37,7 +37,7 @@ export class PsArm {
     const m = this.model = psModel(ps, { pl, emio }), fifo = UART_BASE[ps.uart.id] + FIFO;
     this.error = null;
     this.said = 0;
-    const bus = new Bus();
+    const bus = new Bus(), watch = modelWatch(m);
     bus.memory('the on-chip memory', OCM.start, OCM.end - OCM.start);
     bus.memory('the on-chip memory\'s last block', OCM_HIGH, 0x10000);
     // (in the DDR, the megabytes the program takes, its .bss and stack in them; the others are the model's, kept as written)
@@ -49,7 +49,7 @@ export class PsArm {
       // (the word read whole, the core taking its bytes)
       read: (off, size) => {
         const a = base + off, word = a - (a % 4), v = Number(m.read(word, 4, this.cpu.cycles));
-        if (this.holds > 0) this.holds = Math.min(this.holds, m.until(word, this.cpu.cycles));
+        watch.read(word, this.cpu.cycles);
         return size === 4 ? v : (v >>> (8 * (a % 4))) & (size === 2 ? 0xffff : 0xff);
       },
       write: (off, size, value) => {
@@ -61,13 +61,7 @@ export class PsArm {
     registers('the PS\'s registers', OCM.end, mem.id ? mem.start : OCM_HIGH);
     if (mem.id) registers('the PS\'s registers past the program', ddrEnd, OCM_HIGH);
     this.cpu = new Cpu({ bus, pc: e.entry });
-    // (a turn of a loop looked at: the clocks the registers it read hold for, the model's state before it)
-    this.holds = 0;
-    let state = null;
-    this.idle = pass ? new Idle(this.cpu, {
-      look: () => { this.holds = Infinity; state = m.state(); },
-      still: () => { const h = this.holds; this.holds = 0; return m.state().every((v, i) => v === state[i]) ? h : 0; },
-    }) : null;
+    this.idle = pass ? new Idle(this.cpu, watch) : null;
   }
 
   /** Its time, in ps. */

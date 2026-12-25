@@ -4408,7 +4408,8 @@ scheduler (#10198), waiting for it at a read of the PL (a register, an EMIO inpu
 input's line or an `ro` register, whose value changes only between two (#10589), at each read for the others. What it did ahead is taken in the
 scheduler's own windows: the run, its times and its messages are those of one in lockstep. A `for` or a `while` that only
 counts one variable, a delay, is passed many turns at a time (#10589, `core/c-interp-count.js`), the variable and the time
-left as those turns would leave them. It works through the
+left as those turns would leave them. So is one that waits (`core/c-interp-wait.js`): it touches registers at constant
+addresses alone, a turn of it left them as they were, and what it read holds its value. It works through the
 ESP32's shared buffer (`core/esp32-link.js`), so the run is deterministic, and needs the page cross-origin isolated, as
 an ESP32 does. The device's pins are:
 - `tx`: its UART's frames, 8N1 at the baud the program sets, on the PS UART's cable to its terminal;

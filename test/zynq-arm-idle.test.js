@@ -65,7 +65,7 @@ test('#10589 a store that leaves the memory as it was is a wait\'s; a wait of an
   assert.ok((await same(asm(' ldr r1, =0x20000\n mov r0, #7\n str r0, [r1]\nloop: str r0, [r1]\n b loop'), windows(10, 1e7))).passed > 1000);
   const body = asm(' ldr r1, =0xE000A000\nloop: ldr r0, [r1, #0x68]\n tst r0, #2\n beq loop\n mov r5, #1\nend: b end');
   // (the line moves between windows: at the fifth one)
-  const line = (still) => () => { let reads = 0; return { emio: { ...(still ? { still } : {}), read: (bank, t) => { reads++; return bank === 2 && t >= 5e7 ? 2 : 0; } } }; };
+  const line = (still) => () => { let reads = 0; return { emio: { ...(still ? { until: () => Infinity } : {}), read: (bank, t) => { reads++; return bank === 2 && t >= 5e7 ? 2 : 0; } } }; };
   const steps = Array(10).fill(1e7);
   assert.ok((await same(body, steps, line(true))).passed > 1000);
   const loose = await same(body, steps, line(false));
