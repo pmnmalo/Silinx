@@ -1,5 +1,5 @@
 // The processor boards' own parts drawn where their makers' photos and drawings have them (#9766, #9767, #9768, #9769, #9775,
-// #5636), the Nexys2's and the Basys2's (#10498, #10499), and Xilinx's Starter Kits' (#10530, #10535, #10536): their order along and across the board, written here from the makers' documents, against the points Show inside
+// #5636), the Nexys2's and the Basys2's (#10498, #10499), and Xilinx's Starter Kits' (#10530, #10535, #10536), and Numato's Mimas V2 (#10538): their order along and across the board, written here from the makers' documents, against the points Show inside
 // wires (core/board-chip-mcu.js) and the drawings (web/js/emulator-*.js), which must agree with each other.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -240,4 +240,33 @@ test('#10536 the Spartan-3A Starter Kit: its headers\' pins, converters, flashes
   // the mode header's rows (figure 1-2), and the name on the board (figure 15-1; the FPGA's marking apart)
   const m = ['M0', 'M1', 'M2', 'J26'].map((t) => said(art, t)[1]);
   assert.deepEqual([m, m.toSorted((a, b) => a - b), !!said(art, 'SPARTAN-3')], [m, m, true]);
+});
+
+test('#10538 the Mimas V2: 120 x 73 mm, its headers\' pins, names and FW UP as Numato\'s figure of its dimensions has them', async () => {
+  const { mimasV2Art } = await import('../web/js/emulator-mimas-v2.js');
+  const { boardIoPoints } = await import('../core/board-io-table.js');
+  const { w, h, pitch } = BOARD_ART['mimas-v2'], art = mimasV2Art(resolveBoard('mimas-v2')), io = boardIoPoints('mimas-v2');
+  assert.ok(Math.abs(w / h - 120 / 73) < 0.005 && Math.abs(pitch - (2.54 * w) / 120) < 0.01, `${w} x ${h}, ${pitch}`);
+  // its mounting holes 112 x 65 mm apart, 4 mm from the edges
+  const holes = [...art.matchAll(/<circle cx="(\d+)" cy="(\d+)" r="10"/g)].map((m) => [m[1] / 7.5, m[2] / 7.5].map((v) => Math.round(v)));
+  assert.deepEqual(holes, [[4, 4], [116, 4], [4, 69], [116, 69]]);
+  // P6..P9: the first pin 9.58 mm from the holes' column, 2.54 mm apart, 7.99 mm between two headers; two rows of six
+  const pins = [...art.matchAll(/<rect class="mv2-hpin" x="([\d.]+)" y="(\d+)" width="7"/g)].map((m) => [Number(m[1]) + 3.5, Number(m[2])]);
+  assert.equal(pins.length, 48);
+  const names = [...art.matchAll(/<text x="([\d.]+)" y="[\d.]+"[^>]*rotate\(-90[^>]*>(3V3|GND)</g)].map((m) => [Number(m[1]), m[2]]);
+  for (let n = 0; n < 4; n++) {
+    const x0 = (4 + 9.58 + n * (5 * 2.54 + 7.99)) * 7.5, cols = pins.slice(n * 12, n * 12 + 6).map(([x]) => x);
+    cols.forEach((x, i) => assert.ok(Math.abs(x - (x0 + i * 19.05)) < 2, `P${6 + n} column ${i}: ${x}`));
+    // 3V3 (pins 11, 12) and GND (9, 10) over the two left columns; the I/O 0..7 on pins 1..8: 1 at the upper right, 2 under it
+    const own = names.slice(n * 2, n * 2 + 2);
+    assert.deepEqual(own.map(([, t]) => t), ['3V3', 'GND']);
+    own.forEach(([x], i) => assert.ok(Math.abs(x - cols[i]) < 5, `P${6 + n} ${own[i][1]}`));
+    for (let k = 0; k < 8; k++) {
+      const [x, y] = io[`io_p${6 + n} ${k}`];
+      assert.ok(Math.abs(x - cols[5 - (k >> 1)]) < 1 && (y > 470) === !!(k & 1), `P${6 + n} pin ${k + 1}: ${x}, ${y}`);
+    }
+  }
+  // P3, FW UP: two pins under the ICSP header's first two
+  assert.deepEqual([...art.matchAll(/<rect class="mv2-p3" x="([\d.]+)"/g)].map((m) => Number(m[1])), [107, 126.05]);
+  assert.ok(said(art, 'P2')[1] < said(art, 'P3')[1] && said(art, 'P3')[0] < said(art, 'FW UP')[0]);
 });

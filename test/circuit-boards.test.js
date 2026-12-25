@@ -141,7 +141,7 @@ test('#6610 the Spartan-3 boards: the S3A Starter\'s accessory headers, the Papi
 
 test('#6612 the Mimas V2 and the Cmod S6: no pins (their headers\' and DIP pins not placed by their descriptions), their bodies their drawings\'', () => {
   assert.deepEqual(['mimas-v2', 'cmod-s6'].map((id) => { const d = PARTS[`fpga-${id}`]; return [d.title, d.pins.length, d.bridges.length, d.size]; }),
-    [['Numato Mimas V2', 0, 0, { x0: 0, y0: 0, x1: 46.15, y1: 30.77 }], ['Digilent Cmod S6', 0, 0, { x0: 0, y0: 0, x1: 26, y1: 7 }]]);
+    [['Numato Mimas V2', 0, 0, { x0: 0, y0: 0, x1: 47.24, y1: 28.77 }], ['Digilent Cmod S6', 0, 0, { x0: 0, y0: 0, x1: 26, y1: 7 }]]);
   assert.match(partInfo('fpga-mimas-v2').about, /^Its headers \(P6…P9\) drawn, not pins of the part/);
   assert.match(partInfo('fpga-cmod-s6').about, /^Its DIP pins drawn, not pins of the part/);
 });

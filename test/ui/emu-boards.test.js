@@ -109,7 +109,7 @@ uiTest('#2478 #8540 every board drawn on the bench by its drawing\'s module (the
 // frame's strip of the design's ports under the Terasic boards, their drawings' own height)
 for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexys2', [826, 744], [8, 8, 4, 4]], ['s3e-starter', [860, 736], [8, 4, 5, 0]],
   ['nexys3', [900, 930], [8, 8, 5, 4]], ['atlys', [1100, 780], [8, 8, 6, 4]], ['basys3', [900, 600], [16, 16, 5, 4]], ['nexys-a7', [900, 820], [16, 16, 6, 8]],
-  ['s3a-starter', [820, 890], [8, 4, 5, 0]], ['mimas-v2', [900, 600], [8, 8, 6, 3]], ['s3-starter', [900, 565], [8, 8, 4, 4]],
+  ['s3a-starter', [820, 890], [8, 4, 5, 0]], ['mimas-v2', [900, 548], [8, 8, 6, 3]], ['s3-starter', [900, 565], [8, 8, 4, 4]],
   ['cmod-s6', [936, 252], [4, 0, 2, 0]], ['icebreaker-vga', [1010, 493], [7, 0, 4, 0]],
   ['ulx3s', [940, 508], [8, 4, 7, 0]], ['ulx3s-vga', [940, 508], [8, 4, 7, 0]],
   ['tangnano9k', [1100, 380], [6, 0, 2, 0]], ['tangnano9k-vga', [1100, 380], [6, 0, 2, 0]], ['tangnano20k', [806, 340], [6, 0, 2, 0]], ['tangnano4k', [895, 341], [1, 0, 2, 0]], ['tangnano1k', [871, 318], [3, 0, 2, 0]],
@@ -420,7 +420,7 @@ uiTest('#3745 the Spartan-3A Starter Kit drawn as the real board: its parts wher
 uiTest('#3745 the Mimas V2 drawn as the real board: its parts where they are, as they are turned', E, async (page) => {
   await emulatorOn(page, 'mimas-v2', 'Emu-mimas-real');
   const g = await geometry(page);
-  assert.deepEqual([g.W, g.H], [900, 600]);   // (the board's proportions, after Numato's connection diagram)
+  assert.deepEqual([g.W, g.H], [900, 548]);   // (the board's proportions, 120 x 73 mm, by Numato's figure of its dimensions, #10538)
   // no power switch on the board: the emulator's on the left edge, under the USB, upright, its LED under it
   // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
   assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
@@ -441,7 +441,7 @@ uiTest('#3745 the Mimas V2 drawn as the real board: its parts where they are, as
   // the connectors on their edges: JTAG, VGA, AUDIO, MICRO SD along the top, left to right; the DC jack over the mini USB
   // on the left edge; the headers P6..P9 along the bottom, left to right
   const xs = await artTexts(page);
-  for (const t of ['MIMAS V2', 'SPARTAN-6', 'XC6SLX9', 'LPDDR', 'P4', 'K1', 'SW7', 'ICSP', '100MHz', 'DIP SWITCH', 'a(A3)', 'h(A5)']) assert.ok(t in xs, t);
+  for (const t of ['MIMAS V2', 'SPARTAN-6', 'XC6SLX9', 'LPDDR', 'P3', 'FW UP', 'P4', 'P5', 'K1', 'SW7', 'ICSP', '100MHz', 'DIP SWITCH', 'a(A3)', 'h(A5)']) assert.ok(t in xs, t);
   assert.ok(['JTAG', 'VGA', 'AUDIO', 'MICRO SD'].every((t, i, a) => xs[t][1] < g.H * 0.35 && (!i || xs[a[i - 1]][0] < xs[t][0])), JSON.stringify(xs));
   assert.ok(xs['DC JACK'][0] < g.W * 0.1 && xs['USB MINI'][0] < g.W * 0.1 && xs['DC JACK'][1] < xs['USB MINI'][1]);
   assert.ok(['P6', 'P7', 'P8', 'P9'].every((t, i, a) => xs[t][1] > g.H * 0.8 && (!i || xs[a[i - 1]][0] < xs[t][0])), JSON.stringify(xs));

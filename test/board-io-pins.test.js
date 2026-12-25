@@ -235,7 +235,7 @@ test('#10498 a board whose I/O points moved, its drawing corrected: a saved circ
   assert.deepEqual(circuitNets(normalizeCircuit(w)).nets.filter((n) => n.wires.length).map((n) => [n.wires[0], n.pins.map((p) => p.name).join()]).sort(), [['w1', 'CLK'], ['w2', 'LED0']]);
   for (const id of Object.keys(BOARD_IO_WAS)) {
     const type = `fpga-${id}`, moved = BOARD_PARTS.find((d) => d.type === type).pins.filter((p) => p.moved);
-    assert.equal(moved.length, id === 'nexys2' ? 48 : id === 'basys2' ? 1 : moved.length, id);
+    assert.equal(moved.length, { basys2: 1, 'mimas-v2': 79, nexys2: 48 }[id] ?? moved.length, id);
     for (const rot of [0, 1, 2, 3]) for (const p of moved) {
       let [x, y] = p.moved;
       for (let k = 0; k < rot; k++) [x, y] = [-y, x];

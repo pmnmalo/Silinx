@@ -60,25 +60,25 @@ export const S6_CHIPS = {
     },
   },
   'mimas-v2': {
-    chip: { x: 473, y: 219, w: 113, h: 112 },
+    chip: { x: 474, y: 165, w: 114, h: 113 },
     points: {
       // (the display's segment lines at their names over it, from lanes over the digits; its anodes on its digits'
       // bottoms, from lanes under them)
-      ...row([...pinsOf('seg', 7), 'dp 0'], 96, 341, 29, 0, { exit: 'left', via: (i) => [{ v: 318 + 2 * i }] }),
-      an: { y: 92, exit: 'bottom', via: [{ v: 430, d: 3 }, { v: 452, d: 3 }] },
+      ...row([...pinsOf('seg', 7), 'dp 0'], 101, 288, 29, 0, { exit: 'left', via: (i) => [{ v: 274 + 1.5 * i }] }),
+      an: { y: 92, exit: 'bottom', via: [{ v: 430, d: 3 }, { v: 399, d: 3 }] },
       led: { dx: 0, y: -1 }, sw: { dx: 0, y: -1 },
       // (the push buttons' left sides, SW6's top and SW2's bottom past the others)
-      'btn 4': { x: 669, y: 237, exit: 'right' }, 'btn 3': { x: 738, y: 286, exit: 'right' },
-      'btn 0': { x: 669, y: 352, exit: 'right' }, 'btn 2': { x: 738, y: 418, exit: 'right' },
-      'btn 5': { x: 837, y: 225, exit: 'right', via: [{ v: 210 }] }, 'btn 1': { x: 837, y: 364, exit: 'right', via: [{ v: 392 }] },
+      'btn 4': { x: 674, y: 185, exit: 'right' }, 'btn 3': { x: 741, y: 232, exit: 'right' },
+      'btn 0': { x: 674, y: 299, exit: 'right' }, 'btn 2': { x: 741, y: 366, exit: 'right' },
+      'btn 5': { x: 837, y: 173, exit: 'right', via: [{ v: 158 }] }, 'btn 1': { x: 837, y: 311, exit: 'right', via: [{ v: 339 }] },
       // (its 100 MHz oscillator's left edge; the audio jack's and the VGA connector's bottom edges; the USB's right one)
-      'clk 0': { x: 602, y: 309 },
-      'audio 0': { x: 611, y: 104, exit: 'top' }, 'audio 1': { x: 635, y: 104, exit: 'top' },
-      ...row(VGA8, 340, 74, 14, 0, { exit: 'top' }),
-      'uart_tx 0': { x: 50, y: 288 },
-      // (the headers P6…P9: each one's eight I/O on its middle pads, the top row's and the bottom row's in turn)
-      ...Object.fromEntries([81, 237, 393, 549].flatMap((hx, h) => Array.from({ length: 8 }, (_, k) =>
-        [`io_p${6 + h} ${k}`, { x: hx + 12.5 + ((k >> 1) + 1) * 19.5, y: k & 1 ? 528.5 : 513.5, exit: 'bottom' }]))),
+      'clk 0': { x: 511, y: 313, exit: 'bottom' },
+      'audio 0': { x: 610, y: 79, exit: 'top' }, 'audio 1': { x: 634, y: 79, exit: 'top' },
+      ...row(VGA8, 341, 120, 14, 0, { exit: 'top' }),
+      'uart_tx 0': { x: 50, y: 237 },
+      // (the headers P6…P9: each one's eight I/O on its pins 1…8, from its right, the odd ones over the even ones, #10538)
+      ...Object.fromEntries([91, 247, 402, 557].flatMap((hx, h) => Array.from({ length: 8 }, (_, k) =>
+        [`io_p${6 + h} ${k}`, { x: hx + 10.5 + (5 - (k >> 1)) * 19.05, y: k & 1 ? 477.5 : 460, exit: 'bottom' }]))),
     },
   },
   'cmod-s6': {

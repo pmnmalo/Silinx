@@ -971,7 +971,7 @@ whose Pmods' pins are where the board has them, and a Papilio One's whose wings'
 whose J8's are (#10763): Silinx writes it, and
 moves the wires' ends of a circuit without it, saved before, onto their pins as it reads it; a circuit written by hand
 with the pins' places of now has it. A board's own I/O whose place moved when its drawing was corrected (the Nexys2's,
-the Basys2's UCLK, #10498; the Elbert V2's, #10721) needs no mark: a saved wire that ends where the I/O was moves onto it as the circuit is
+the Basys2's UCLK, #10498; the Elbert V2's, #10721; the Mimas V2's, #10538) needs no mark: a saved wire that ends where the I/O was moves onto it as the circuit is
 read; the Papilio One's, the MachXO3LF Starter Kit's and the Tang Primer 20K's (its DIP switch), moved with their headers' pins, move by their
 mark. `generatedFile` is a Library circuit's HDL file only (a circuit of the bench has none, #8219). The reader
 (`core/circuit.js`) keeps the fields it knows and drops the others; besides those above, the circuit's `standard` (its VHDL
