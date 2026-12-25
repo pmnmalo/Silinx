@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import './ui/core-hooks.js';
 import { nodeRefusal } from '../core/bench-fpga-project.js';
+import { benchTopError } from '../core/bench-top.js';
 import { benchFpgaModel } from '../core/bench-fpga-build.js';
 import { readRegmap, writeRegmap } from '../core/regmap.js';
 import { zynqPlTop } from '../core/zynq-pl-top.js';
@@ -73,7 +74,7 @@ const REAL = {
 };
 // a reason another module gives, named or not by its device or file: tested below
 const PASSED = ['${n.id}: ${e.message}', 'ERROR: ${n.id}: ${e.message}'];
-const PASSED_EXPR = ['m.error', 'why', 'l', 'ps.said'];
+const PASSED_EXPR = ['m.error', 'why', 'l', 'ps.said', 'off'];   // (off: a top module on the bench, core/bench-top.js benchTopError, #10770)
 
 const inPortuguese = (l) => { const pt = t(l); assert.notEqual(pt, l, `no Portuguese: ${l}`); return pt; };
 
@@ -111,6 +112,8 @@ test('#9611 the reasons other modules give an Implement, its device named before
   for (const x of [{ id: '2 x' }, { kind: 'mcu' }, { module: '' }, { board: '' }, { board: '', chip: 'xc3s100e' }, { board: 'none' }, { board: 'none', variant: null }, { pins: {} }]) {
     inPortuguese(`fpga: ${nodeRefusal({ ...n, ...x })}`);
   }
+  // (its top a module of the bench alone, a drawn circuit too, #10770)
+  for (const f of ['src/m.vhd', 'src/m.circ.json']) assert.match(inPortuguese(`fpga: ${benchTopError(n, [f])}`), /^fpga: 'm' não está na pasta de nenhuma placa da bancada: .*(mova-o primeiro para fpga|Converter em Esquema)/);
   let refused = 0;
   for (const part of ['xc3s50', 'xc4vlx25', 'xc5vlx50', 'xc7k70t']) { const why = pageFlowRefusal({ part }); if (why) { refused++; inPortuguese(`fpga: ${why}`); } }
   assert.ok(refused, 'no family refused');

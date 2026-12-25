@@ -47,7 +47,7 @@ uiTest('#4732 Update Constraints and Check Constraints: the interface\'s and the
       if (example) await mcp('new_project_from_example', { name, example, board });
       else {
         await mcp('new_project', { name, board });
-        await mcp('write_file', { project: name, path: 'src/g.vhd', text: GATE });
+        await mcp('write_file', { project: name, path: 'basys2/src/g.vhd', text: GATE });
         await mcp('set_top', { project: name, top: 'g' });
       }
       const top = (await readProject(name)).top;
@@ -75,7 +75,7 @@ uiTest('#5765 Update Constraints: a port named after a button by its number goes
   const { readFile, readProject } = await P();
   const KEYS = 'library ieee; use ieee.std_logic_1164.all;\nentity k is port (btn0, btn3, a : in std_logic; led0, y : out std_logic); end k;\narchitecture r of k is begin led0 <= btn0 and not btn3; y <= a; end r;\n';
   await mcp('new_project', { name: 'keys5765', board: 'basys2' });
-  await mcp('write_file', { project: 'keys5765', path: 'src/k.vhd', text: KEYS });
+  await mcp('write_file', { project: 'keys5765', path: 'basys2/src/k.vhd', text: KEYS });
   await mcp('set_top', { project: 'keys5765', top: 'k' });
   await page.openProject('keys5765');
   const ui = await uiUpdate(page, 'keys5765');
