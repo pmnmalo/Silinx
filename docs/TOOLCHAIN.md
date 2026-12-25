@@ -651,8 +651,9 @@ default of 12 mA too) is said the same way, with the bank.
 **The Spartan-6's tri-state and bidirectional pins** (#10755) do not route yet with the Silinx toolchain: nextpnr's chip database is made
 without the routing switches whose bits Silinx does not know, and those of the way to a pad's T were among them. Silinx has them now, ISE's, on
 every pad of its three dies (`bitdb/s6/s6-pips-flow.json`); a pad's data and its enable are two nets through the pad's one OLOGIC2 (D1 -> OQ
-and T1 -> TQ), which the routing check takes. The next chip database, a release of nextpnr's package, brings them. The timing analysis has the
-delay of a pad's data, not of its enable: a path that ends at an enable is not in its report.
+and T1 -> TQ), which the routing check takes. The next chip database, a release of nextpnr's package, brings them. In the timing
+report a path to a pad's enable is an output's as one to its data: the pad's own delay is the same (trce's Tiotp and Tioop), by I/O standard,
+drive and slew, and the wires to T are timed as ISE's.
 
 **Constraints that change nothing are said** (#9400 to #9405), each a warning naming the port, the clock or the command: an XDC command
 Silinx does not read (a `set_property -dict` keeps the properties it knows; a line ending in a backslash goes on in the next); on the

@@ -1019,6 +1019,16 @@ back there was charged for columns it does not pass over (0.6 ns on a net of the
 Eight designs, four on the XC6SLX9 at -2 and four on the XC6SLX16 at -3, with inputs and outputs on the four edges, in LVCMOS25 or in every
 standard, drive and slew the grade's table has. One of each four was held out: read once, when the fits (these and #10782's) were closed.
 
+- **The output enable** (#10755, `fit-tristate6.mjs`, 25 December 2026): four designs implemented by ISE, every pad tri-state (three of the
+  XC6SLX16 at -3, at 3.3, 2.5 and 1.8 V, one of the XC6SLX9 at -2). trce's Tiotp is Tioop, to the ps, on all 884 pads, of every standard,
+  drive and slew there; 327 of them were read only once that was the rule. The wires to T were too fast in the model, the master pad's most
+  (its OLOGIC2's TQ takes 0.25 ns more than the slave's at -3, 0.30 at -2): their own types were fitted on every second pad, the rest unchanged.
+  A way to T has one TQ wire and one pin wire (`_T#_PINW`), always together, so only their sum is measured: the split is the fit's, and
+  `TQ_OLOGIC_SITE_S`'s 0.0025 ns at -3 is no delay of that wire alone (the same amount moved from every pin wire to both TQs changes no path).
+  Pads kept out, more than 0.1 ns too fast: 87 of 228 before and 2 after at -3 (mean -0.023, then -0.008), 70 of 98 and 4 at -2 (-0.231, then
+  0.030). Clock to pad, a pad's data and enable together, against trce's data sheet: 1, 1 and 4 of 229 pads over 0.1 ns too fast at -3 (52, 52 and
+  51 with the data alone), 11 of 197 at -2 (50), the worst (1.149 ns) an enable from an ILOGIC2's flip-flop, which Silinx never makes.
+- **LVCMOS33 at 24 mA**, from the same runs: SLOW 2.271, FAST 1.641, QUIETIO 2.581 at -3; 2.612, 1.982 and 2.922 at -2 (16 mA's stood for it).
 - **The wires** (`fit-pads6.mjs`): the model's error to or from a pad is a fixed amount by edge, so only the pads' own wire types change. The
   connections over no hard column are fitted; those over one are a check. On the held-out designs, ns:
 
@@ -1410,6 +1420,7 @@ Silinx toolchain's Spartan-6 bitstream writer reads them there.
 | `check-bitgen6.mjs` | The Silinx toolchain's .bit of each routed XDL against ISE's bitgen's, byte for byte (#732); `--record`, ISE's .bit as its header and SHA-256 (#6198) |
 | `fit-model6.mjs` | The timing model of the Silinx toolchain fitted on routed designs: `packages/silinx-fpga/src/fpga/s6/timing-model.js` (#732); `--grade=2`, the -2 grade's from -3's, `timing-model-2.js` (#7328) |
 | `wire-columns6.mjs` | The wire model corrected and its terms for the hard columns, from reportgen's delays; `--write` puts them in the models, `--write-2` in -2's alone, `--check` compares a model with designs (#10540) |
+| `fit-tristate6.mjs` | The wires to a pad's T fitted to trce's delays, every second pad kept out; Tiotp against Tioop (#10755) |
 | `fit-pads6.mjs` | The wires to and from the pads fitted to reportgen's delays, edge by edge; prints the figures (#10781) |
 | `pad-arcs6.mjs` | The pads' Tiopi and Tioop by I/O standard, drive and slew, that `fit-model6.mjs` puts in the models (#10777) |
 | `mem-arcs6.mjs` | The shift registers' and LUT RAMs' delays read from trce's reports by output, pin and memory, and the table of them that `fit-model6.mjs` puts in the models (#10392) |

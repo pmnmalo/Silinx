@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { s6Device } from './s6-lib.mjs';
 import { arcsS6, clockArrivalsS6, nodeType, nodeWire, padDelaysS6, pathCounts, speedModelS6, timedS6, wireDelay } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
 import { fitPads6, padWires6 } from '../packages/silinx-fpga/research/s6/fit-pads6.mjs';
+import { fitTristate6 } from '../packages/silinx-fpga/research/s6/fit-tristate6.mjs';
 import { PAD_ARCS } from '../packages/silinx-fpga/research/s6/pad-arcs6.mjs';
 
 const PARTS = { '-2': 'xc6slx9csg324-2', '-3': 'xc6slx16csg324-3' }, model = g => speedModelS6(PARTS[g]);
@@ -33,6 +34,26 @@ const ROUTES = [
   ['-2 both R', 44, 49, 'RIOB_IBUF0_PINW RIOI_IOB_IBUF0 D_ILOGIC_IDATAIN_IODELAY D_ILOGIC_SITE FABRICOUT_ILOGIC_SITE IOI_INTER_LOGICOUT0 LOGICOUT0 NN4E0 NN4E0 NN4E0 WR1E1 GFAN0 LOGICIN_B45 L_C1', 1, 3.556],
 ];
 
+// the same to a pad's T (#10755), from pads kept out of the fit: a master and a slave of each edge and grade (but -2's left slave,
+// whose wire turns at the edge)
+const ENABLES = [
+  ['-2 enable T', 30, 4, 'M_AQ LOGICOUT14 NE2M0 LOGICIN_B45 T1_OLOGIC_SITE_S TQ_OLOGIC_SITE_S TIOB_T3 TIOB_T3_PINW', 2, 1.905],
+  ['-2 enable T', 28, 3, 'XX_AMUX LOGICOUT1 SE2B2 NE2M2 NL1E1 LOGICIN_B24 T1_OLOGIC_SITE TQ_OLOGIC_SITE TIOB_T0 TIOB_T0_PINW', 2, 2.284],
+  ['-2 enable R', 37, 4, 'M_CQ LOGICOUT20 ER1E_N3 ER1B0 SL1B0 LOGICIN_B24 T1_OLOGIC_SITE TQ_OLOGIC_SITE RIOI_IOB_T0 RIOB_T0_PINW', 2, 2.132],
+  ['-2 enable R', 39, 32, 'L_AQ LOGICOUT14 SE2B0 NN4E0 NR1E0 LOGICIN_B45 T1_OLOGIC_SITE_S TQ_OLOGIC_SITE_S RIOI_IOB_T1 RIOB_T1_PINW', 2, 2.214],
+  ['-2 enable L', 6, 14, 'X_CQ LOGICOUT8 NN2E2 NW2E2 NL1E1 LOGICIN_B24 T1_OLOGIC_SITE TQ_OLOGIC_SITE LIOB_T0 LIOB_T0_PINW', 2, 2.241],
+  ['-2 enable B', 6, 68, 'X_CQ LOGICOUT8 SR1B3 SR1B0 LOGICIN_B24 T1_OLOGIC_SITE TQ_OLOGIC_SITE BIOI_OUTER_T0 BIOB_T3_PINW', 2, 1.986],
+  ['-2 enable B', 28, 69, 'L_CQ LOGICOUT20 SW2B2 FAN_B LOGICIN_B51 LOGICIN_B45 T1_OLOGIC_SITE_S TQ_OLOGIC_SITE_S BIOI_OUTER_T1 BIOB_T2_PINW', 2, 2.265],
+  ['-3 enable T', 47, 4, 'M_AQ LOGICOUT14 NR1E0 LOGICIN_B45 T1_OLOGIC_SITE_S TQ_OLOGIC_SITE_S TIOB_T3 TIOB_T3_PINW', 2, 1.355],
+  ['-3 enable T', 36, 3, 'M_AMUX LOGICOUT13 NL1E1 EL1B0 LOGICIN_B24 T1_OLOGIC_SITE TQ_OLOGIC_SITE TIOB_T0 TIOB_T0_PINW', 2, 1.518],
+  ['-3 enable L', 8, 4, 'X_AQ LOGICOUT2 WW2E0 SS4B0 SS2B0 LOGICIN_B24 T1_OLOGIC_SITE TQ_OLOGIC_SITE LIOB_T0 LIOB_T0_PINW', 2, 1.725],
+  ['-3 enable R', 56, 28, 'L_CQ LOGICOUT20 NE2M2 NN4E2 NN4E2 NN4E2 NN2E2 NL1E1 LOGICIN_B24 T1_OLOGIC_SITE TQ_OLOGIC_SITE RIOI_IOB_T0 RIOB_T0_PINW', 2, 2.307],
+  ['-3 enable R', 56, 28, 'L_AMUX LOGICOUT13 ER1E_N3 ER1B0 WR1E0 LOGICIN_B45 T1_OLOGIC_SITE_S TQ_OLOGIC_SITE_S RIOI_IOB_T1 RIOB_T1_PINW', 2, 1.553],
+  ['-3 enable L', 6, 32, 'XX_CQ LOGICOUT8 WR1E3 SR1B3 LOGICIN_B45 T1_OLOGIC_SITE_S TQ_OLOGIC_SITE_S LIOB_T1 LIOB_T1_PINW', 2, 1.413],
+  ['-3 enable B', 38, 59, 'L_CQ LOGICOUT20 SS4B2 SL1B2 SR1B3 SS2B3 SR1B0 LOGICIN_B24 T1_OLOGIC_SITE TQ_OLOGIC_SITE BIOI_INNER_T0 BIOB_T0_PINW', 2, 2.098],
+  ['-3 enable B', 28, 68, 'XX_AQ LOGICOUT2 SW2B0 WW2E0 SW2B0 LOGICIN_B45 T1_OLOGIC_SITE_S TQ_OLOGIC_SITE_S BIOI_OUTER_T1 BIOB_T2_PINW', 2, 1.821],
+];
+
 /** The nodes of a route from the wire named in the tile at a column and row, by its wires' names. */
 function route(dev, col, row, names) {
   const [first, ...rest] = names.split(' ');
@@ -55,6 +76,15 @@ test('a wire to or from a pad of each edge takes ISE\'s delay, at -2 and at -3',
   }
 });
 
+test('a wire to a pad\'s T takes ISE\'s delay, the master\'s and the slave\'s of each edge, at -2 and at -3 (#10755)', () => {
+  assert.equal(ENABLES.length, 15);
+  for (const [what, col, row, names, fanout, ise] of ENABLES) {
+    const g = what.slice(0, 2), dev = s6Device(PARTS[g]).device, c = pathCounts(dev, route(dev, col, row, names)), ours = wireDelay(model(g).wires, { ...c, fanout });
+    assert.deepEqual(c.columns, [], what);
+    assert.ok(Math.abs(ours - ise) < 0.12, `${what}: ${ours.toFixed(3)} ns, ISE's ${ise}`);
+  }
+});
+
 const cfg = o => Object.entries(o).map(([attr, value]) => ({ attr, name: '', value }));
 const out = (OSTANDARD, DRIVEATTRBOX, SLEW) => ({ name: 'o', type: 'IOB', cfg: cfg({ ISTANDARD: '#OFF', OSTANDARD, DRIVEATTRBOX, SLEW }) });
 const inp = ISTANDARD => ({ name: 'i', type: 'IOB', cfg: cfg({ ISTANDARD, OSTANDARD: '#OFF', DRIVEATTRBOX: '#OFF', SLEW: '#OFF' }) });
@@ -72,21 +102,42 @@ test('a setting with no figure: LVCMOS25\'s for another standard, the highest dr
     assert.deepEqual([m.pad.Tiopi, m.pad.Tioop], [std.LVCMOS25.Tiopi, std.LVCMOS25.Tioop[0][4]]);
     assert.equal(padDelaysS6(out('SSTL18_II', '12', 'SLOW'), m).Tioop, m.pad.Tioop);
     assert.equal(padDelaysS6(inp('SSTL18_II'), m).Tiopi, m.pad.Tiopi);
-    assert.equal(padDelaysS6(out('LVCMOS33', '24', 'FAST'), m).Tioop, std.LVCMOS33.Tioop[1][5]);
+    assert.equal(padDelaysS6(out('LVCMOS33', '24', 'FAST'), m).Tioop, std.LVCMOS33.Tioop[1][6]);
+    assert.equal(padDelaysS6(out('LVTTL', '24', 'SLOW'), m).Tioop, std.LVTTL.Tioop[0][5]);
     assert.equal(padDelaysS6(out('LVCMOS15', '12', 'SLOW'), m).Tioop, std.LVCMOS15.Tioop[0][3]);
     assert.equal(padDelaysS6(out('LVCMOS33', '8', '#OFF'), m).Tioop, std.LVCMOS33.Tioop[0][3]);
   }
 });
 
-test('the models have the tables measured: six standards, three slews, the drives to 16 mA (to 8 of 1.2 and 1.5 V)', () => {
+test('the models have the tables measured: six standards, three slews, the drives to 16 mA (to 8 of 1.2 and 1.5 V, to 24 of LVCMOS33)', () => {
   for (const g of [2, 3]) {
     assert.deepEqual(model(`-${g}`).pad.std, PAD_ARCS[g]);
     assert.deepEqual(Object.keys(PAD_ARCS[g]), ['LVCMOS12', 'LVCMOS15', 'LVCMOS18', 'LVCMOS25', 'LVCMOS33', 'LVTTL']);
     for (const [s, { Tioop }] of Object.entries(PAD_ARCS[g])) {
-      assert.deepEqual(Tioop.map(r => r.length), Array(3).fill(/1[25]$/.test(s) ? 4 : 6), s);
+      assert.deepEqual(Tioop.map(r => r.length), Array(3).fill(/1[25]$/.test(s) ? 4 : s === 'LVCMOS33' ? 7 : 6), s);
       Tioop[0].forEach((v, k) => assert.ok(Tioop[1][k] < v && v < Tioop[2][k], `${s} ${k}: FAST, SLOW, QUIETIO`));
     }
   }
+});
+
+test('LVCMOS33 at 24 mA has its own delays, trce\'s (#10755)', () => {
+  for (const [g, ns] of [['-3', [2.271, 1.641, 2.581]], ['-2', [2.612, 1.982, 2.922]]])
+    assert.deepEqual(['SLOW', 'FAST', 'QUIETIO'].map(slew => padDelaysS6(out('LVCMOS33', '24', slew), model(g)).Tioop), ns, g);
+});
+
+test('a pad\'s enable is an output of the analysis, with its data\'s delay as trce\'s Tiotp; an open drain\'s alone (#10755)', () => {
+  const net = (name, pin) => ({ name, outpins: [], inpins: [{ inst: 'o', pin }] }), of = (nets, ...o) => arcsS6({ insts: [], nets }, model('-2'))(out(...o)).output;
+  assert.deepEqual(of([net('d', 'O'), net('t', 'T')], 'LVCMOS33', '8', 'FAST'), [['O', 2.402], ['T', 2.402]]);
+  assert.deepEqual(of([net('t', 'T')], 'LVCMOS33', '24', 'QUIETIO'), [['T', 2.922]]);
+});
+
+test('fitTristate6: what is left goes to the wires of the way to T alone, the master\'s and the slave\'s apart; nothing over a hard column', () => {
+  const wires = { base: 0, classes: {}, fanout: 0, pins: {}, types: { EE4B: 0.3 }, other: 0.1 };
+  const s = (half, edge, delay, columns = []) => ({ counts: [], wires: ['EE4B', `TQ_OLOGIC_SITE${half}`, `${edge}IOB_T#_PINW`], columns, fanout: 1, pin: 0, delay });
+  const r = fitTristate6([s('', 'L', 0.9), s('_S', 'L', 0.7), s('', 'R', 1), s('_S', 'R', 0.8), s('', 'L', 9, [['ram', 'quad']])], wires);
+  assert.deepEqual(Object.keys(r), ['LIOB_T#_PINW', 'RIOB_T#_PINW', 'TQ_OLOGIC_SITE', 'TQ_OLOGIC_SITE_S']);
+  const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-3, `${x}, ${y} expected`);
+  near(r.TQ_OLOGIC_SITE - r.TQ_OLOGIC_SITE_S, 0.2); near(r['RIOB_T#_PINW'] - r['LIOB_T#_PINW'], 0.1); near(r.TQ_OLOGIC_SITE + r['LIOB_T#_PINW'], 0.6);
 });
 
 test('the arcs and the clock\'s arrival read each pad\'s own', () => {
