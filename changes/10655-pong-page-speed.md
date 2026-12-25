@@ -4,7 +4,6 @@ In short:
 
 In detail:
 
-- Chrome gave up optimizing the compiled engine's code of a design with many values, pong-fpga's 273 (#10655, since #10520):
-  its loop held them all in registers, "Function is too big to be optimized", and ran two times slower; Node's engine took it.
-  The loop now holds 160 at most, those used most. In the page, on a Mac: pong at 1.0 of real time (0.4 before, 0.9 before
-  #10520), blinky, stopwatch and vga at 1.0 as before; micro80 on the Nexys2 at 0.27 (0.37 before, 0.14 before #10520).
+- Chrome refuses, since October 2026, to optimize a function whose stack frame is over 4 KB, and for good. It met that limit on
+  the compiled engine's code of pong-fpga (273 values, all in registers since #10520) when it replaced it while it ran, as the
+  frame then holds the interpreter's registers too; the code stayed two times slower (#10655). Corrected with #10683.
