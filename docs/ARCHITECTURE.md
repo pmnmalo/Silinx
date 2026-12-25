@@ -107,7 +107,7 @@ Where each part sits, what exists today and what is planned (its phase and issue
 - **XC16** is the user's (proprietary, as ISE is): the local server runs it; in the browser alone the student gives a
   `.hex`. Built from its GPL source for WebAssembly (`cc1`, `as`, `ld` with Emscripten and a driver of Silinx's own,
   as Yosys is) it would run in the browser too: an experiment first (#5491), a phase of its own if it succeeds.
-- **The MCP server** gets a tool for every new node kind and action (#2674), in `server/mcp-system*.js`.
+- **The MCP server** gets a tool for every new node kind and action (#2674), in `server/mcp-bench*.js` and the tool's own module.
 
 ### The drawings
 
@@ -231,7 +231,7 @@ and the board's Platform Flash: in the browser over WebUSB, with Silinx's own JT
   headless Chrome (`test/ui/harness.js`), Firefox and WebKit.
 - **The examples are the test designs** (`examples/`, `test/examples-lib.mjs`): each runs on every board of the
   Silinx toolchain (`TARGETS`; the Spartan-3E Starter Kit's `S3E_KIT_TARGETS`, gates alone, the board having no seven-segment display, #8958; the iCEBreaker's and the UPduino v3's `ICE40_TARGETS`, the ULX3S's (its four sizes) and the OrangeCrab's `ECP5_TARGETS`, the Tang Nano 9K's, Tang Nano 4K's, Tang Nano 1K's, Tang Primer 20K's and Tang Primer 25K's
-  `GOWIN_TARGETS`, the 7-series' `XC7_TARGETS`), and by Vivado on its boards (`VIVADO_TARGETS`); the Spartan-3E's also build with ISE with no warnings (but micro80's XST warnings on the light8080 core, #2544, and selftest's Xst:2677 on `mode_3`, XST's trim of its one-hot mode register, #8431).
+  `GOWIN_TARGETS`, the CrossLink-NX's and Certus-NX's `NEXUS_TARGETS`, the 7-series' `XC7_TARGETS`), and by Vivado on its boards (`VIVADO_TARGETS`); the Spartan-3E's also build with ISE with no warnings (but micro80's XST warnings on the light8080 core, #2544, and selftest's Xst:2677 on `mode_3`, XST's trim of its one-hot mode register, #8431).
 - **The oracles**: ISE 14.7 for the toolchain (bitstream, DRC) and XST's Spartan-3E behaviour for the language; the C
   itself for Silinx HLS, Vitis HLS for its ports and interfaces; planned, MPLAB X's simulator for the PIC24 emulator
   (the same `.hex`, traces compared, #5483) and the official XC16 for an XC16 built for WebAssembly (the same `.hex`,

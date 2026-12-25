@@ -363,8 +363,8 @@ $display("%0.2f%%", c1.get_coverage());
 `option.auto_bin_max` and `option.weight` set how bins count, and `option.detect_overlap = 1` warns of bins that share a
 value. `get_inst_coverage()` is one instance's coverage, `get_coverage()` its type's (the mean of its instances; with
 `type_option.merge_instances = 1`, of their bins merged), `$get_coverage()` every covergroup's; `stop()` and `start()` pause
-its sampling. With **Coverage** on, the Coverage report lists each covergroup's coverpoints, their bins hit and never hit,
-and the console warns of the bins never hit.
+its sampling. The **Coverage Report** lists each covergroup's coverpoints, their bins hit and never hit; opening it warns of
+the bins never hit in the console.
 
 A **cross** counts the combinations of its coverpoints' bins, one bin per pair (or triple…), and `binsof` selects
 some of them to merge, ignore or forbid:

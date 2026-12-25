@@ -251,7 +251,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   * an STM32, an MSP430: `.c`, `.h`, `.s`, `.S`, `.hex`, and the same drawings, their C made (#7842); the drawings a
     microcontroller takes are one list, `CPU_DRAWINGS`, its row switched on when its generator is;
   * an ESP32, a Pico (RP2040, RP2350): MicroPython (`.py`) and its file system's data files (`.toml`, `.txt`, `.csv`),
-    the drawings; a Pico (RP2040, #9231) and an ESP32-C3 (#9232) in C too: `.c`, `.h`, `.s`, `.S`, `.hex`; a micro:bit (nRF52): `.py`, `.txt`, `.csv`, no drawing (no code of one made for it).
+    the drawings; a Pico (RP2040, #9231) and an ESP32-C3 (#9232) in C too: `.c`, `.h`, `.s`, `.S`, `.hex`; a micro:bit and an Arduino Nano 33 BLE (nRF52): `.py`, `.txt`, `.csv`, no drawing (no code of one made for it).
 
   Every way a source enters a device goes through one guard, `core/source-guard.js` (a file judged by its kind: a
   drawing's, else its name's end; a file that is no device's source, a note or a symbol, not judged): New Source and its
@@ -327,7 +327,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     File name under it, apart from it, a wizard's steps on its left (#7794); its place the `[Add Source]` row's, else the selected
     row's, else the default (`web/js/design-bench.js` newSourcePlace), its language the place's (its device's, else the
     project's Preferred Language and VHDL standard; a bench's or the Library's drawing none of its own, #7483). The MCP's
-    `new_source` keeps its optional `location` and `language`.
+    `new_source` keeps its optional `location` and `language` (`language` a device's source's alone: refused for the bench's
+    and the Library's).
   - **Moves** (#7430, `core/library-moves.js`): Move to Library (a module, its drawing, HDL file, symbol and `tb_` test
     benches into `lib/`, its device listing it; a module that instantiates other modules of its place, through every
     level, asks first, #8229: **Move All to Library** (they go too, its device listing each), **Only This Module**, or
@@ -814,7 +815,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (the root's `src/` and `sim/`), simulated and never built: New Project offers them under Circuit, after the Circuit
   examples, and opens one on its test bench (its `simTop`'s file, `core/first-document.js`); `list_examples` gives them
   `starts: ["circuit"]` and `simulation: true` (an example's, not a type of project); another start is refused,
-  `isqrt-sim is a simulation-only example, with no device: a circuit starts from it (start circuit)`. The page says whether the open project's bench holds no device by `<html
+  `isqrt-sim is a simulation-only example, with no device: a circuit starts from it (start circuit)` (the MCP's
+  `new_project_from_example`: `isqrt-sim is not a single example (it starts with circuit)`). The page says whether the open project's bench holds no device by `<html
   data-no-device>` (`web/js/project-device-flag.js`, the editors hiding a device's primitives there), never by a kind.
   New Project's Multi-device card and Project Properties of a bench of several devices with no top say `Several devices
   on its bench, each its own board: each FPGA with its pins, each microcontroller with its firmware; the project has no
@@ -1480,13 +1482,13 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | GET | /workspace | `{ folder, source, changeable }`: where the projects are kept (#1297; the Start page's Where Projects Are Kept); `source` `environment` (`SILINX_WORKSPACE`: `changeable` false), `chosen` (config.json's) or `default` (#8876) |
 | PUT | /workspace | `{ folder }` -> `{ folder, source, changeable, was }`: the Start page's Change Folder… (#8876), the folder checked and kept in config.json; from this computer only; 409 when `SILINX_WORKSPACE` sets it |
 | GET | /workspace/folders?path=... | `{ path, parent, home, folders }`: the folder browser's (#8876), a folder's folders (no file, hidden folder or link), its real path; default the workspace folder; from this computer only |
-| GET | /devices | the parts of every ISE 14.7 WebPACK family (Spartan-3, -3E, -3A / 3AN, -3A DSP, Spartan-6, Virtex-4, -5, -6), the 7-series families AMD Vivado builds (Artix-7, Spartan-7, Kintex-7, Zynq-7000), the iCE40, ECP5, Gowin GW1N, GateMate, MachXO2 and MachXO3 families and Intel's MAX 10, Cyclone IV E and Cyclone V + boards database (`core/devices.js` getDeviceDb: `families`, `allParts`, `allBoards`, `parts`, `boards`, `packages`…; server/devices.js) |
+| GET | /devices | the parts of every ISE 14.7 WebPACK family (Spartan-3, -3E, -3A / 3AN, -3A DSP, Spartan-6, Virtex-4, -5, -6), the 7-series families AMD Vivado builds (Artix-7, Spartan-7, Kintex-7, Zynq-7000), the iCE40, ECP5, CrossLink-NX, Certus-NX, Gowin, GateMate, MachXO2 and MachXO3 families and Intel's MAX 10, Cyclone IV E and Cyclone V + boards database (`core/devices.js` getDeviceDb: `families`, `allParts`, `allBoards`, `parts`, `boards`, `packages`…; server/devices.js) |
 | GET | /toolchain | detected toolchains (`?project=`: also `open`, whether the Silinx toolchain implements its device): `{ platform, config, configPath, ise, silinx, iseRun, vivado, quartus, deviceBuilder, programmers, helpers, dockerImage, redact }` |
 | PUT | /toolchain | save toolchain settings (`~/.silinx/config.json`) -> as GET |
 | POST | /toolchain/build-device | `{ part }` or `{ project }` -> `{ job, part }`: a device's description built from the user's own ISE (developers only, #8) |
 | GET | /projects/:p/open-status | the Silinx toolchain for the project's device: `{ available, reason, part, device, graph, shipped, bitDb, canBuild, steps? }` |
 | POST | /projects/:p/implement | `{ steps?: ['synth','translate','map','par','trce','bitgen','prombit'], toolchain?: 'silinx' or 'vivado' or 'quartus', synthUpToDate?, generateOnly?, node? }` -> `{ job }` (`node`: a bench's FPGA device, or `'*'`, #5446; the body checked as `run_process` takes it, #4753) |
-| POST | /projects/:p/firmware | `{ node }` -> `{ job }`: an Arduino device's firmware compiled by arduino-cli (`'*'` every one, #5503) |
+| POST | /projects/:p/firmware | `{ node }` -> `{ job }`: a microcontroller's Build: its C, C++ or assembly by its compiler (an Arduino's Silinx's avr-gcc, or arduino-cli), a Python program checked (`'*'` every one Build All builds, #5503) |
 | POST | /projects/:p/try-c | `{ file, fn, args?, text? }` -> the result `{ …, lines }` or `{ error }`: a PIC24 device's C function tried, built by XC16 (#6652) |
 | POST | /projects/:p/ps | `{ node? }` -> `{ job }`: a Zynq board's PS program compiled by arm-none-eabi-gcc (#4687) |
 | POST | /projects/:p/ps-run | `{ node? }` -> `{ job }`: the PS program loaded over JTAG and started by OpenOCD (#4687) |
@@ -1514,7 +1516,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /import-zip?name= | a project's zip (the body) imported as the project `name` (`/projects/import-zip`: kept) |
 | POST | /import-xise | `{ name, xise, files }` (`/projects/import-xise`: kept) |
 | POST | /projects/:p/merge-preview | the contribution's zip (the body, or `{ zip (base64) }`) -> each file's state, the conflicts, the texts (#4206) |
-| POST | /projects/:p/merge | `{ zip (base64), resolve?, label? }` -> `{ written, removed, regenerated, taken, untrusted, lines }`: Merge Contribution… (the zip as the body with `?label=` and `X-Silinx-Resolve`: kept) |
+| POST | /projects/:p/merge | `{ zip (base64), resolve?, label? }` -> `{ written, removed, renamed, regenerated, taken, untrusted, lines }`: Merge Contribution… (the zip as the body with `?label=` and `X-Silinx-Resolve`: kept) |
 | POST | /projects/:p/undo-merge | the last merge undone |
 | GET | /projects/:p/versions | `{ versions, warning? }`: the project's versions, newest first (#5740); `?path=`: those that changed that file, each with its state (#6529); `warning`: a damaged index's repair (#5908) |
 | POST | /projects/:p/versions | `{ label?, author?, reason?, editor? }` -> `{ version, saved }`: Save Version… (`reason`: `manual`, or `before-…` before one of the page's risky commands) |

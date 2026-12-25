@@ -96,7 +96,7 @@ answer here.
 - **No hint line** under the document (#2735): what the mouse does is in the tools' tips and the Help (the Schematic
   editor's tool tip at the left of its status line, as it was, the tool's alone: a read-only schematic's none, the
   notice the toolbar's; and the Symbol Editor's, at the same place, the maintainer's exception of 2026-12-19, #8964, #9040; no
-  other editor's); the zoom is the zoom tools'; a status message is
+  other editor's; and the Design Summary page's last line, its tip on running a process, #8556); the zoom is the zoom tools'; a status message is
   the console's. No hint in a side panel or a box either (#8955): the sheet's Properties say nothing more when nothing is
   selected, and Try it's bus value box says what it takes in its field's tip.
 - **Try it** (#3924, #4067, #5194, #8138): a drawing is tried out by its toolbar's **Try it** (not Simulate: Simulate is
@@ -398,7 +398,7 @@ viewer of its own:
   `mountAsmEditor` and `mountFsmEditor`, `setBanner` of the schematic editor). Out of sync, it is also
   `.out-of-sync` (red).
 - **The tools that change it are hidden**, not disabled: add, delete, arrange, validate, the language and the
-  encoding, the Problems panel (which goes to the console, #2718). Zoom, pan, select, Tables and Simulate stay. Its properties are shown, their text
+  encoding, the Problems panel (which goes to the console, #2718). Zoom, pan, select, Tables and Try it stay. Its properties are shown, their text
   fields read only, the others disabled.
 - **Copy stays** (#5732, #5733, #5736): its selection copied by Edit ▸ Copy, the toolbar's Copy, Ctrl+C and its context
   menu, through the app's clipboard (`web/js/clipboard.js`), so that it pastes into another document; Cut, Paste and
@@ -552,8 +552,8 @@ and their places (`test/ui/emu-boards.test.js`).
   Redo and Find in Project, the others in its More tools (⋯) menu (`web/js/phone-toolbar.js`); a menu is the whole
   width, a dialog the whole screen. An editor opened there is read only, with "Read-only on a phone" at the right end of
   its toolbar (`phoneOnly` / `phoneNotice` of `web/js/phone-readonly.js`): a new editor takes it as it takes a followed
-  project's read-only mode. A side panel kept in the workspace (Simulate's) is the Panels pane too, its document the
-  Document pane. Try it's board is fitted to the width there, and each FPGA board's switches and buttons are repeated,
+  project's read-only mode. The Simulation tab is in the Panels pane, as every page of the side panel; its waves are in the
+  Document pane (#8545). Try it's board is fitted to the width there, and each FPGA board's switches and buttons are repeated,
   large for a finger, in its box of the Try it panel (#8520, `web/js/circuit-try-touch.js`): a tap there sets the input a
   tap on the drawing sets, and both show the same state. The Try it panel takes at least 55% of the drawing's height
   there, its bar wrapping. A desktop's or a tablet's Try it has no such strip.
