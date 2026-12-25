@@ -46,6 +46,8 @@ import { bootSize, eagerSize, pageScripts, why } from '../scripts/boot-size.mjs'
 // VHDL's configurations, the parser's): 632 modules, 3,536 KiB, the budget kept as it was
 // on 2026-12-25 main at 636 modules, its limit, and 3,594 KiB: Rename Symbol (web/js/refactor.js, core/rename.js) loaded
 // with the HDL editor (#10526): 630 modules, 3,567 KiB, the budget kept as it was, for the changes on their way
+// then main at 637: programming a bench's boards (core/bench-program.js, core/bench-usb.js and the USB programmers) loaded
+// with the first Program (#10741): nine modules fewer, the budget kept as it was, for the changes on their way
 const BUDGET = { modules: 636, eagerKiB: 3636 };
 
 const size = bootSize();
@@ -261,6 +263,15 @@ test('#10526 Rename Symbol loads with the HDL editor, before F2 can be pressed, 
   assert.ok(of('web/js/app.js', 'dynamic-import').includes('web/js/refactor.js'));
   assert.match(fs.readFileSync(new URL('../web/js/app.js', import.meta.url), 'utf8'), /await Promise\.all\(\[import\('\.\/editor\.js'\), import\('\.\/refactor\.js'\)\]\)/);
   assert.ok(of('web/js/rename.js', 'dynamic-import').includes('web/js/refactor.js'));
+});
+
+test('#10741 programming a bench\'s boards loads with the first Program, not at start-up; why a device is not programmed does', async () => {
+  const r = await size;
+  for (const late of ['core/bench-program.js', 'core/bench-usb.js', 'core/usb-program.js', 'core/adept.js']) {
+    assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
+  }
+  assert.ok(why(r.graph, 'core/bench-plan.js'));
+  assert.equal((await import('../core/bench-program.js')).programRefusal, (await import('../core/bench-plan.js')).programRefusal);
 });
 
 test('#9844 the circuits\' live models load as a circuit is opened, not at start-up', async () => {

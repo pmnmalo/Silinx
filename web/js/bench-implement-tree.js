@@ -14,8 +14,7 @@ import { nodeNamed, shownSystem, systemTaskTree } from './design-bench.js';
 import { nodeConstraintsProcs } from './bench-constraints-ui.js';
 import { mcuBoard, nodeArch } from '/core/bench-doc.js';
 import { runsPython } from '/core/device-classes.js';
-import { PLAN_KINDS, planLine } from '/core/bench-plan.js';
-import { programRefusal } from '/core/bench-program.js';
+import { PLAN_KINDS, planLine, programRefusal } from '/core/bench-plan.js';
 import { psAlone } from '/core/project-devices.js';
 import { firmwareRefusal } from '/core/avr-compile.js';
 import { nodeStepReports, nodeSummaryRow } from './bench-device-reports.js';
@@ -76,7 +75,7 @@ export const buildRow = (n, file, { id, report }) => ({ id, label: 'Build', ico:
 export const programRow = (node, id, refused = null) => ({ id, label: 'Program', ico: 'board',
   ...(refused ? { disabled: true, title: refused } : { run: async () => (await import('./bench-program-ui.js')).runProgramNodes(node, 'Program') }) });
 
-/** Why Silinx does not program the node `n` (a micro:bit's or a MicroPython node's with no program: core/bench-program.js),
+/** Why Silinx does not program the node `n` (a micro:bit's or a MicroPython node's with no program: core/bench-plan.js),
  *  its plan's entry `e` if known, or null: its Program Node disabled, its tip this. A PIC24's is programmed since #8492. */
 export function unprogrammed(n, e) {
   const by = n.kind === 'mcu' ? programmerOf(n, e) : 'jtag';

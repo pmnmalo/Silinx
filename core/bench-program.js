@@ -16,22 +16,12 @@
 // Isomorphic ES module, no DOM.
 import { deviceText, boardKey, fitsUsbId } from './bench-usb.js';
 import { PROGRAMMERS, programmedSaid } from './device-classes.js';
-import { ownBuildLines } from './bench-plan.js';
+import { ownBuildLines, programRefusal } from './bench-plan.js';
+
+export { programRefusal } from './bench-plan.js';   // (its module's: what the page loads at start-up, #10741)
 
 /** The connected board `key` names (a serial number, or a serial port's address) among `devices`, or null. */
 export const deviceByKey = (devices, key) => devices.find(d => boardKey(d, devices) === key) || devices.find(d => d.port === key) || null;
-
-/** Why a plan's entry is not programmed, or null (Program Node's, the Implement tree's tip of a node Silinx does not program). */
-export function programRefusal(e) {
-  if (['circuitpy', 'repl'].includes(e.programmer) && !e.image) return 'it has no program (a .py of its folder, its Program)';
-  // (a firmware for a board Silinx does not program yet: an Arduino Uno R4's, #10124, an ESP32-C3's C, #9232)
-  if (!e.programmer && e.image) return `Silinx does not program its board yet (its firmware is ${e.image})`;
-  if (!e.programmer) return `it has nothing to program (${e.reason || e.state})`;
-  if (e.state === 'not built') return `not built yet (${e.reason}): Build All first`;
-  if (e.state === 'not buildable') return `it cannot be programmed: ${e.reason}`;
-  if (e.programmer === 'ipe') return `Silinx does not program its board: load ${e.image} with MPLAB IPE, a PICkit on the board's ICD connector`;   // (#5506)
-  return null;
-}
 
 /**
  * The programming steps (`plan`: systemBuildPlan's; `match`: matchBoards's; `devices`: the connected ones): one a node of

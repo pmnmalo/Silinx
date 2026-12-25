@@ -91,7 +91,7 @@ test('#6053 every microcontroller board has its engine, its bench run\'s board a
     const emu = emulationBoards(sys, { plan: { wires: [] }, netlists: {} });
     assert.deepEqual(emu.map(e => [e.id, e.kind]), [['m', 'mcu']], `${b.id}: its board in the bench's run`);
     const plan = systemBuildPlan(sys, { files: ['m/main.py', 'm/m.ino', 'm/main.c'], exists: new Set() }).nodes[0];
-    // (a board Silinx builds for and does not program yet: said, core/bench-program.js programRefusal)
+    // (a board Silinx builds for and does not program yet: said, core/bench-plan.js programRefusal)
     if (UNPROGRAMMED.includes(b.id)) { assert.equal(plan.programmer, null, b.id); continue; }
     assert.ok(Object.hasOwn(PROGRAMMERS, plan.programmer), `${b.id}: its programmer (${plan.programmer}) one of ${Object.keys(PROGRAMMERS).join(', ')}`);
   }
