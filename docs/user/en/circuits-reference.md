@@ -395,8 +395,8 @@ constraints file (wire each of the chip's pins to one of the board's pins first:
 named); the module moves into the device as Move to ▸ moves it (#7724): its files into the device's folder, one the
 bench still uses asked about first (a copy `<module>_<device>` left, or the Library instead), a Library module listed in
 the device's Modules; a microcontroller gets the module's file in its folder, its drawing
-with it, its code made in the device's language. A drawing goes into any device; a hand-written VHDL or Verilog module only
-into an FPGA. The device's top is not changed: instantiate the module in it. The MCP's `implement_in` does the same.
+with it, its code made in the device's language. A drawing goes into any device that takes its kind (a register map only into an
+FPGA, #10556); a hand-written VHDL or Verilog module only into an FPGA. The device's top is not changed: instantiate the module in it. The MCP's `implement_in` does the same.
 
 The Project modules group lists the project's own modules alone (#7488, `core/circuit-modules.js` moduleParts): a
 schematic's palette block's module (a counter, an adder drawn from the palette, its HDL Silinx's, made for its symbol)

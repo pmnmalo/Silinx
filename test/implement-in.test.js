@@ -158,3 +158,33 @@ test('#7724 the MCP\'s implement_in of a module the bench still uses: refused wi
     assert.equal(bad.isError, true);
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
 });
+
+// a register map is a drawing (its HDL made from it): said so by the guard's words, not a hand-written module's
+test('#10556 the MCP\'s implement_in of a register map\'s chip: refused by the Arduino as a register map, nothing written; into the FPGA the map moved, its HDL made in the FPGA\'s language', async () => {
+  const fs = await import('node:fs/promises');
+  const { scratchEnv } = await import('./server-helpers.js');
+  const tmp = await scratchEnv('silinx-implement-in-regs-');
+  try {
+    const { handle } = await import('../server/mcp.js');
+    let id = 0;
+    const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
+    const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+    const B = 'bench.circ.json', ws = `${tmp}/ws/rr`;
+    const all = async () => { const out = {}; for (const f of (await fs.readdir(ws, { recursive: true, withFileTypes: true })).filter((e) => e.isFile() && !/(^|\/)\./.test(e.parentPath.slice(ws.length)))) out[f.name] = await fs.readFile(`${f.parentPath}/${f.name}`, 'utf8'); return out; };
+    await ok('new_project', { name: 'rr', start: 'multi' });
+    await ok('edit_circuit', { project: 'rr', path: B, operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'fpga' }, { op: 'add', type: 'arduino-uno', at: [0, 80], label: 'uno' }] });
+    await ok('write_file', { project: 'rr', path: 'src/m.regs.json', text: JSON.stringify({ format: 'silinx-regmap', version: 1, name: 'm', bus: 'spi', registers: [{ name: 'ctrl', addr: 0, width: 2, access: 'rw', reset: 0 }], lang: 'verilog' }) });
+    const pins = [1, 2, 3, 4, 6, 7, 8], at = ['JA1', 'JA2', 'JA3', 'JA4', 'JB1', 'JB2', 'JB3'];
+    await ok('edit_circuit', { project: 'rr', path: B, operations: [{ op: 'add', type: 'module:m', at: [10, 40] }, ...pins.map((p, i) => ({ op: 'wire', from: `U1.${p}`, to: `F1.${at[i]}` }))] });
+    const before = await all();
+    const uno = await call('implement_in', { project: 'rr', chip: 'U1', device: 'uno' });
+    assert.equal(uno.isError, true);
+    assert.match(uno.text, /^implement_in: uno\/m\.regs\.json: a register map is not a source of an AVR \(Arduino\): it takes /);
+    assert.deepEqual(await all(), before, 'nothing written');
+    const r = await ok('implement_in', { project: 'rr', chip: 'U1', device: 'fpga' });
+    assert.deepEqual(r.text.split('\n'), ['U1 (m) implemented in fpga: removed from the bench with 7 wire(s); instantiate m in fpga\'s top to use it',
+      'Move to fpga: m (src/m.regs.json → fpga/src/m.regs.json); its HDL now in VHDL, fpga\'s language; fpga/src/m.vhd generated from fpga/src/m.regs.json.',
+      'fpga/fpga.ucf: clk on B2, sck on A3, mosi on J3, ss on B5, ctrl<0> on C6, ctrl<1> on B6, miso on C5']);
+    assert.equal(JSON.parse(await fs.readFile(`${ws}/fpga/src/m.regs.json`, 'utf8')).lang, 'vhdl');
+  } finally { await fs.rm(tmp, { recursive: true, force: true }); }
+});
