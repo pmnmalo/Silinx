@@ -17,7 +17,7 @@ import { reservedNameDiags } from './processes.js';
 import { countEvent } from './analytics.js';
 import { confirmDeviceChange, folderWithBoard } from './device-change.js';
 import { boardTop } from './board-top.js';
-import { DEVICES_NOTE, startFields, openNewSystem, syncTemplates } from './project-start-ui.js';
+import { DEVICES_NOTE, startFields, openNewSystem, syncTemplates, markExamples } from './project-start-ui.js';
 import { simulationExample } from '/core/examples.js';
 import { startStep } from './project-start-step.js';
 import { addProcessorBoards, processorFields, processorSummary, createProcessorProject } from './processor-new.js';
@@ -223,6 +223,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const syncStart = () => {
     // (each start its examples, #4702, #5757: a Circuit project's the drawings-only ones; a single device project's its Board Type's, #5874)
     syncTemplates(tplSel, starts.start(), starts.boardType(), boardSel.value);
+    markExamples(tplSel, starts.start() === 'single' && starts.boardType() === 'fpga' ? boardSel.value || null : null);
     nameFromTemplate();   // (another start's examples: Empty project chosen again, the example's name gone)
     fpgaFields();
     systemNote.style.display = starts.multi() ? '' : 'none';

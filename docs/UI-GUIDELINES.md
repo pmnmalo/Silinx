@@ -29,6 +29,9 @@ answer here.
   Verilog and SystemVerilog disabled (its standard alone). New Project and Design Properties choose the project's own: the four after the first,
   VHDL-93 by default (#6416, `core/preferred-language.js` DEFAULT_LANGUAGE: New Project preselects it, the MCP's
   `new_project` writes it when none is given).
+- **New Project marks an example, it hides none for what the board lacks** (#9792, the maintainer's decision): with an FPGA board
+  chosen, one that shows nothing on it alone has `(shows nothing on this board alone)` after its name in the *Example:* list
+  (vga-fpga on a clock too slow, with none made for its pixels, `(no picture: its 12 MHz clock is slower than a pixel's)`), offered as any; the mark follows the board, and no hint or dialog repeats it (`web/js/project-start-ui.js` markExamples).
 - **A drawing editor's tools** (#3971): its select arrow is the toolbar's first tool and the default one; an add tool
   stays on (pressed, a crosshair) and adds at each click until another tool, the arrow or Esc (`web/js/editor-tools.js`,
   the state diagram's, the ASM chart's and the Petri net's). A box dragged on the empty canvas with the arrow selects the

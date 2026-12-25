@@ -143,6 +143,8 @@ const PT_PATTERNS = [
   [/^(\d+) Silinx projects side by side \((.+)\): choose one, its own folder or its \.zip\.$/, '$1 projetos Silinx lado a lado ($2): escolha um, a sua própria pasta ou o seu .zip.'],
   [/^(.+): not a zip Silinx reads \((.+)\)$/, '$1: não é um zip que o Silinx leia ($2)'],
   [/^Balanced \((Speed|Area)\)$/, (m, g) => `Equilibrado (${g === 'Speed' ? 'Velocidade' : 'Área'})`],
+  [/^Example: (\S+) \(shows nothing on this board alone\)$/, 'Exemplo: $1 (não mostra nada só com esta placa)'],
+  [/^Example: (\S+) \(no picture: its ([\d.]+) MHz clock is slower than a pixel's\)$/, 'Exemplo: $1 (sem imagem: o relógio de $2 MHz da placa é mais lento do que o de um píxel)'],
   [/^Example: (.*)$/, 'Exemplo: $1'],
   [/^Settings file: (.*)$/, 'Ficheiro de definições: $1'],
   // the Silinx toolchain: the status of the project's device

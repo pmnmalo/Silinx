@@ -880,6 +880,16 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   Made with the project only, by New Project (the local server's, the browser edition's) and the MCP's
   `new_project_from_example` alike (`core/board-example-bench.js`), and said in the console; the user changes it as any
   bench. A board that has all of it has its bench as before, the board alone.
+  **An FPGA example that shows nothing on the board alone** (the maintainer's decision, #9792: none of its LEDs, its display, its
+  VGA outputs nor its serial output on a part of the board's own, so nothing is seen until the user wires parts to the headers)
+  is offered as any other, never hidden, and marked: New Project's *Example:* list, with a board chosen, says after its name
+  `(shows nothing on this board alone)`; the MCP's `list_examples` with a `board` says it on its line and in its data
+  (`showsNothing`, `mark`), and `new_project_from_example` of the project it makes. vga-fpga on a board whose VGA outputs have pins (a connector's, a
+  Pmod module's) and whose clock is under a pixel's 25 MHz, with none made there for its pixels (#10609, below: the CrossLink-NX Evaluation Board + VGA
+  alone), is marked for that instead, `(no picture: its 12 MHz clock is slower than a pixel's)`:
+  no part wired to the board gives it a picture. No mark with no board, on a processor board, nor
+  on an example that shows only a part of itself. One rule for all, `core/bare-board.js` aloneMark, computed from the board's
+  table (the pins its constraints give the example's ports, its clock), never a list kept by hand.
   When the project's board is changed (Design Properties, Change…, the MCP's `set_design_properties` and `change_device`) and its
   constraints are written for the new board, a bench that is still the one made for the old board, its device's name and settings
   aside, is made again for the new one, those kept, with no warning. A bench the user has changed, or one whose constraints are

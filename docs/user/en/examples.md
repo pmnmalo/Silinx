@@ -81,6 +81,13 @@ LEDs and the 4-digit display are the design's.
 On a board that has not all an FPGA example uses (a Tang Nano 20K has no switches and no 7-segment display), the new project's
 bench has the missing parts beside the board, wired to its header pins; Try it on the bench shows and uses them.
 
+With a board chosen, New Project's *Example:* list says **(shows nothing on this board alone)** after an example whose LEDs,
+display and other outputs are all on the board's headers: it works, but nothing is seen until you wire parts to them (its bench
+shows which). They are every example on the Tang Nano 1K, every one but gates-fpga on the Tang Nano 4K, every one but uart-fpga (its serial port) on the Tang Primer
+25K and the Papilio One, and vga-fpga on a board with no VGA connector of its own.
+On the CrossLink-NX Evaluation Board + VGA, whose clock is slower than the 25 MHz of a pixel, vga-fpga says **(no picture: its 12 MHz clock is slower than a
+pixel's)** instead: no part you wire gives it a picture.
+
 They run on every board of the Silinx toolchain: the Basys2-100 / 250 and Nexys2-500 / 1200 (Spartan-3E), the Nexys3
 the Atlys, the Mimas V2 and the EDGE Spartan 6 (Spartan-6), the iCEBreaker, the ULX3S, the OrangeCrab (its display, LEDs, switches and buttons on its Feather headers, its first LEDs its RGB LED; led<3..7>, btn<2..3>, sw<4..7> and the UART warned), the Colorlight i5 (its LEDs, display, switches and buttons on its extension
 board's Pmods), the STEP-MXO2 and the MachXO3LF Starter Kit, the CrossLink-NX Evaluation Board (on its Raspberry Pi header and its Pmods), the Certus-NX Versa (on its own switches, buttons and UART and its Pmods), the Tang Nano 9K, the Tang Nano 20K (not vga), the Tang Nano 4K (on its headers and its keys; not isqrt, uart nor micro80), the Tang Nano 1K (on its headers, its keys and its RGB LED; not isqrt, uart nor micro80), the Tang Primer 20K (on its Dock's Pmods), the Tang Primer 25K (on its Dock's Pmods and header J3), the GateMate evaluation board, the Basys 3 and
