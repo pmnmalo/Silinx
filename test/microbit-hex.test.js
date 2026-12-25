@@ -53,11 +53,12 @@ test('#6646 the firmware: downloaded once, checked; its flash regions (the SoftD
   assert.deepEqual([t.pageSize, t.fsStart, t.fsEnd, t.version], [4096, 0x6d000, 0x73000, 'micro:bit v2.1.2+0697c6d on 2023-10-30; MicroPython v1.18 on 2023-10-30']);
   // (a download whose bytes are not the pinned ones: refused, said)
   const bad = { ...MICROBIT_FIRMWARE, file: 'x.hex', sha256: '0'.repeat(64) };
+  const kept = process.env.SILINX_MICROBIT_CACHE;
   process.env.SILINX_MICROBIT_CACHE = path.join(os.tmpdir(), `silinx-microbit-bad-${process.pid}`);
   try {
     await assert.rejects(microbitFirmwarePath('x.hex', { f: bad, fetch: async () => new Response('nope') }), /is not the one Silinx expects \(its SHA-256 [0-9a-f]{64}, not 0{64}\): not used$/);
     await assert.rejects(microbitFirmwarePath('x.hex', { f: bad, fetch: async () => new Response('', { status: 404 }) }), /could not be downloaded from .* \(HTTP 404\): a micro:bit's \.hex needs it once$/);
-  } finally { process.env.SILINX_MICROBIT_CACHE = path.join(os.tmpdir(), 'silinx-microbit'); }
+  } finally { process.env.SILINX_MICROBIT_CACHE = kept; }
 });
 
 test('#6646 its chunks as microbit-fs\'s: one byte short of a full chunk, a full chunk that takes the next, just over one', async () => {

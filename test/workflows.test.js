@@ -364,6 +364,29 @@ test('workflows: one setup for the jobs that run the repository\'s code, the act
   assert.ok(n >= 15, `${n} jobs`);
 });
 
+test('workflows: the firmwares the tests download from GitHub\'s cache: every job that runs the tests by file, and main\'s fills it; saved whole only (#10693)', () => {
+  const action = fs.readFileSync(path.join(ROOT, '.github/actions/setup/action.yml'), 'utf8');
+  const at = s => { const i = action.indexOf(s); assert.ok(i > 0, s); return i; };
+  // (its key made of the files that hold the pins; restored, checked by the fetch, then saved: nothing saved that was not checked)
+  assert.ok(at('actions/cache/restore@') < at('run: node scripts/fetch-firmwares.mjs') && at('run: node scripts/fetch-firmwares.mjs') < at('actions/cache/save@'));
+  const pins = /key: firmwares-\$\{\{ runner\.os \}\}-\$\{\{ hashFiles\((.+)\) \}\}/.exec(action)[1].match(/[\w./-]+\.js/g);
+  assert.deepEqual(pins, ['core/rp2040-firmware.js', 'core/microbit-firmware.js', 'core/uvm-lib.js']);
+  for (const f of pins) assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /sha256: '[0-9a-f]{64}'/, f);
+  assert.match(action, /- if: inputs\.firmwares == 'true' && steps\.firmwares\.outputs\.cache-hit != 'true' && steps\.fetched\.outputs\.complete == 'true'\n {6}uses: actions\/cache\/save@/);
+  const users = FILES.flatMap(f => Object.entries(jobs(read(f))).filter(([, l]) => /uses: \.\/\.github\/actions\/setup\n\s+with:\n\s+firmwares: 'true'/.test(l.join('\n'))).map(([name]) => `${f}:${name}`));
+  assert.deepEqual(users, ['ci.yml:unit', 'ci.yml:ui', 'dev-release.yml:firmwares', 'pr-tests.yml:tests']);
+  // (no older cache taken for a changed pin's; main's job reads the repository and nothing else, looks the same key up and
+  // stops there when it is kept, and neither its time nor its failure is the publishing's)
+  assert.doesNotMatch(action, /restore-keys/);
+  const dev = jobs(read('dev-release.yml')), body = dev.firmwares.join('\n'), key = /key: (firmwares-.+)/;
+  assert.deepEqual(permissions(dev.firmwares), { contents: 'read' });
+  assert.doesNotMatch(body, /secrets\.|github\.token|restore-keys/);
+  assert.equal(key.exec(body)[1], key.exec(action)[1]);
+  assert.match(body, /lookup-only: true\n {6}- if: steps\.kept\.outputs\.cache-hit != 'true'\n {8}uses: \.\/\.github\/actions\/setup\n/);
+  assert.ok(dev.firmwares.includes('    continue-on-error: true') && dev.firmwares.includes("    if: github.ref == 'refs/heads/main'"));
+  assert.deepEqual(Object.values(dev).flatMap(l => l.filter(x => /^ {4}needs:/.test(x))), ['    needs: build']);
+});
+
 test('workflows: every action pinned by its commit, its version in a comment, all of one version (#414)', () => {
   const action = '.github/actions/setup/action.yml';
   const uses = [];

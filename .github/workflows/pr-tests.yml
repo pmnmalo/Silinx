@@ -86,6 +86,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+        with:
+          firmwares: 'true'
       - run: >-
           node scripts/related-tests.mjs "origin/$BASE" HEAD --shard "$SHARD/$PARTS"
           --test-reporter=tap --test-reporter-destination=stdout
