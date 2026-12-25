@@ -30,14 +30,19 @@ const RPINR0 = 0x0790, RPOR0 = 0x07d4;
 // the RPINR registers the device has (its SFR map), their reset values
 const RPINRS = { 0: 0x3f3f, 1: 0x3f3f, 2: 0x3f3f, 3: 0x3f3f, 4: 0x3f3f, 5: 0x3f3f, 6: 0x3f3f, 7: 0x3f3f, 8: 0x003f, 11: 0x3f3f, 12: 0x3f3f, 14: 0x3f3f, 15: 0x003f, 17: 0x3f00, 18: 0x3f3f, 19: 0x3f3f, 20: 0x3f3f, 21: 0x3f3f, 22: 0x3f3f, 23: 0x3f3f, 25: 0x3f3f, 27: 0x3f3f, 28: 0x3f3f, 29: 0x003f };
 
+// the PIC24FJ1024GB610's: a dsPIC33's its own (#5506). pins: an RPn's (RPIn's) number -> its pin; outs: each RPORx's two RPn, its low
+// byte's first; field: an RPINRx function's bits
+const GB610_PPS = { pins: RP_PINS, inputs: INPUTS, outputs: OUTPUTS, rpinr0: RPINR0, rpor0: RPOR0, rpinrs: RPINRS, field: 0x3f, outs: Object.fromEntries([...Array(16).keys()].map((n) => [n, [2 * n, 2 * n + 1]])) };
+
 export class Pps {
-  constructor(mcu, ports, osc) {
-    Object.assign(this, { mcu, ports, osc });
+  constructor(mcu, ports, osc, spec = GB610_PPS) {
+    Object.assign(this, { mcu, ports, osc, spec });
+    const { rpinr0, rpor0, field } = spec;
     this.levels = new Map();       // an output function's level (undefined: not driving)
     this.mapped = new Map();       // pin -> its output function
     this.watchers = new Map();     // input function -> [fn(level)]
-    for (const [n, reset] of Object.entries(RPINRS)) mcu.register(RPINR0 + 2 * n, { reset, mask: 0x3f3f, write: (v, old) => this.locked(RPINR0 + 2 * n, old) });
-    for (let n = 0; n < 16; n++) mcu.register(RPOR0 + 2 * n, { reset: 0, mask: 0x3f3f, write: (v, old) => { if (!this.locked(RPOR0 + 2 * n, old)) this.remap(); } });
+    for (const [n, reset] of Object.entries(spec.rpinrs)) mcu.register(rpinr0 + 2 * n, { reset, mask: field * 0x101, write: (v, old) => this.locked(rpinr0 + 2 * n, old) });
+    for (const n of Object.keys(spec.outs)) mcu.register(rpor0 + 2 * n, { reset: 0, mask: 0x3f3f, write: (v, old) => { if (!this.locked(rpor0 + 2 * n, old)) this.remap(); } });
     ports.onLevel((pin, level) => {
       for (const [fn, list] of this.watchers) if (this.inputPin(fn) === pin) for (const w of list) w(level);
     });
@@ -54,10 +59,10 @@ export class Pps {
 
   /** An input function's pin ('U2RX': 'RF4'), or null (RPINR 63, an unimplemented pin: Vss). */
   inputPin(fn) {
-    const at = INPUTS[fn];
+    const { inputs, pins, rpinr0, field } = this.spec, at = inputs[fn];
     if (!at) throw new Error(`no PPS input function '${fn}'`);
-    const n = (this.mcu.get(RPINR0 + 2 * at[0]) >> (8 * at[1])) & 0x3f;
-    return RP_PINS[n] ?? null;
+    const n = (this.mcu.get(rpinr0 + 2 * at[0]) >> (8 * at[1])) & field;
+    return pins[n] ?? null;
   }
   /** An input function's level: its pin's (Vss, 0, when none). */
   input(fn) { const pin = this.inputPin(fn); return pin ? this.ports.level(pin) ?? 0 : 0; }
@@ -83,10 +88,11 @@ export class Pps {
   remap() {
     const before = new Map(this.mapped);
     this.mapped.clear();
-    for (let rp = 0; rp < 32; rp++) {
-      const f = OUTPUTS[(this.mcu.get(RPOR0 + 2 * (rp >> 1)) >> (8 * (rp & 1))) & 0x3f] ?? null;
-      if (f) this.mapped.set(RP_PINS[rp], f);
-    }
+    const { outs, outputs, pins, rpor0 } = this.spec;
+    for (const [n, rps] of Object.entries(outs)) rps.forEach((rp, k) => {
+      const f = outputs[(this.mcu.get(rpor0 + 2 * n) >> (8 * k)) & 0x3f] ?? null;
+      if (f) this.mapped.set(pins[rp], f);
+    });
     for (const [pin] of before) if (!this.mapped.has(pin)) this.ports.override(pin, null, undefined);
     for (const [pin, f] of this.mapped) this.ports.override(pin, f, this.levels.get(f));
   }

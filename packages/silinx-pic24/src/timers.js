@@ -17,6 +17,14 @@ const PAIRS = [
   { lo: 4, hi: 5, TMRlo: 0x01a4, HLD: 0x01a6, TMRhi: 0x01a8, PRlo: 0x01aa, PRhi: 0x01ac, CONlo: 0x01ae, CONhi: 0x01b0, irqLo: 27, irqHi: 28 },
 ];
 
+// the PIC24FJ1024GB610's timers: a dsPIC33's its own (#5506). masks: T1CON's, an even timer's, an odd one's writable bits;
+// source: a TxCON with TCS set: its clock (Hz), or null, what its pin counts not emulated (its warning, none)
+const GB610_TIMERS = {
+  t1: T1, pairs: PAIRS, masks: { t1: 0xa376, even: 0xa37a, odd: 0xa372 },
+  source: (con) => [SOSC_HZ, null, LPRC_HZ, null][(con >> 8) & 3],
+  none: 'a timer\'s external clock input (TECS 01, 11): not emulated, it counts nothing',
+};
+
 // a counter: its value at t0 (ps), its rate, its period (PR) and width, its interrupt
 class Counter {
   constructor(mcu, irq, width, name) {
@@ -62,21 +70,23 @@ class Counter {
 }
 
 export class Timers {
-  constructor(mcu) {
+  constructor(mcu, spec = GB610_TIMERS) {
     this.mcu = mcu;
+    this.spec = spec;
+    const T1 = spec.t1;
     this.t1 = new Counter(mcu, 3, 16, 'T1');
     mcu.register(T1.TMR, { reset: 0, read: () => this.t1.value(), write: (v) => this.t1.origin(v) });
     mcu.register(T1.PR, { reset: 0xffff, write: (v) => { this.t1.count0 = this.t1.value(); this.t1.t0 = mcu.time; this.t1.pr = v; this.t1.schedule(); } });
-    mcu.register(T1.CON, { reset: 0, mask: 0xa376, write: () => this.configure1() });
-    this.pairs = PAIRS.map((p) => this.pair(p));
+    mcu.register(T1.CON, { reset: 0, mask: spec.masks.t1, write: () => this.configure1() });
+    this.pairs = spec.pairs.map((p) => this.pair(p));
     this.changeListeners = [];
     mcu.attach(this);
   }
 
   // Timer1's TCS and TECS: the peripheral clock, the SOSC or the LPRC; its prescaler
   configure1() {
-    const con = this.mcu.get(T1.CON), c = this.t1, was = c.value();
-    c.tickPs = 1e12 / this.clockOf(con) * PRESCALE[(con >> 4) & 3];
+    const T1 = this.spec.t1, con = this.mcu.get(T1.CON), c = this.t1, was = c.value();
+    c.tickPs = 1e12 / this.clockOf(con, 1) * PRESCALE[(con >> 4) & 3];
     c.pr = this.mcu.get(T1.PR);
     c.async = (con & 2) !== 0 && ((con >> 8) & 3) === 0 && !(con & 4);
     c.running = (con & 0x8000) !== 0;
@@ -84,24 +94,24 @@ export class Timers {
     this.changed();
   }
 
-  /** A timer's clock, its prescaler's output: { running, tickPs } ('T1'-'T5'; Timer2 / 3's, 4 / 5's the pair's in its
+  /** A timer's clock, its prescaler's output: { running, tickPs } ('T1', 'T2'…; Timer2 / 3's, 4 / 5's the pair's in its
    *  32-bit mode). */
   clock(name) {
     if (name === 'T1') return { running: this.t1.running && !this.t1.paused, tickPs: this.t1.tickPs };
-    const s = this.pairs[name === 'T2' || name === 'T3' ? 0 : 1];
-    const c = s.t32() ? s.wide : name === 'T2' || name === 'T4' ? s.lo : s.hi;
+    const n = +name.slice(1), s = this.pairs[(n >> 1) - 1];
+    const c = s.t32() ? s.wide : n & 1 ? s.hi : s.lo;
     return { running: c.running && !c.paused, tickPs: c.tickPs };
   }
   /** fn() after a timer's TxCON (its clock, its TON) changed. */
   onChange(fn) { this.changeListeners.push(fn); }
   changed() { for (const fn of this.changeListeners) fn(); }
 
-  clockOf(con) {
+  // timer n's clock (Hz)
+  clockOf(con, n) {
     if (!(con & 2)) return this.mcu.fpb;
-    const tecs = (con >> 8) & 3;
-    if (tecs === 0) return SOSC_HZ;
-    if (tecs === 2) return LPRC_HZ;
-    this.mcu.cpu.say('warning', 'a timer\'s external clock input (TECS 01, 11): not emulated, it counts nothing', 'tecs');
+    const hz = this.spec.source(con, n, this.mcu);
+    if (hz) return hz;
+    this.mcu.cpu.say('warning', this.spec.none, 'tecs');
     return 1e-9;
   }
 
@@ -125,8 +135,8 @@ export class Timers {
     };
     mcu.register(p.PRlo, { reset: 0xffff, write: prs });
     mcu.register(p.PRhi, { reset: 0xffff, write: prs });
-    mcu.register(p.CONlo, { reset: 0, mask: 0xa37a, write: () => this.configure(s) });
-    mcu.register(p.CONhi, { reset: 0, mask: 0xa372, write: () => this.configure(s) });
+    mcu.register(p.CONlo, { reset: 0, mask: this.spec.masks.even, write: () => this.configure(s) });
+    mcu.register(p.CONhi, { reset: 0, mask: this.spec.masks.odd, write: () => this.configure(s) });
     s.lo.pr = s.hi.pr = 0xffff; s.wide.pr = 0xffffffff;
     return s;
   }
@@ -134,9 +144,9 @@ export class Timers {
   // a pair's TxCONs: the 32-bit mode from the first (its TON, TCKPS, TCS), else each its own
   configure(s) {
     const mcu = this.mcu, { p } = s, lo = mcu.get(p.CONlo), hi = mcu.get(p.CONhi);
-    const set = (c, con) => {
+    const set = (c, con, n) => {
       const was = c.value();
-      c.tickPs = 1e12 / this.clockOf(con) * PRESCALE[(con >> 4) & 3];
+      c.tickPs = 1e12 / this.clockOf(con, n) * PRESCALE[(con >> 4) & 3];
       c.running = (con & 0x8000) !== 0;
       c.origin(was);
     };
@@ -144,11 +154,11 @@ export class Timers {
       if (!s.wasWide) s.wide.count0 = ((s.hi.value() << 16) | s.lo.value()) >>> 0;
       s.lo.stop(); s.hi.stop();
       s.lo.running = s.hi.running = false;
-      set(s.wide, lo);
+      set(s.wide, lo, p.lo);
     } else {
       if (s.wasWide) { const v = s.wide.value(); s.wide.stop(); s.lo.count0 = v & 0xffff; s.hi.count0 = v >>> 16; }
       s.wide.running = false; s.wide.schedule();
-      set(s.lo, lo); set(s.hi, hi);
+      set(s.lo, lo, p.lo); set(s.hi, hi, p.hi);
     }
     s.wasWide = (lo & 8) !== 0;
     this.changed();
@@ -172,7 +182,7 @@ export class Timers {
   sleep(mode) {
     const idleStop = (con) => mode === 'idle' && con & 0x2000;
     const pause = (c, con) => { if (c.running && (mode === 'sleep' ? !c.async : idleStop(con))) { c.count0 = c.value(); c.paused = true; c.schedule(); } };
-    pause(this.t1, this.mcu.get(T1.CON));
+    pause(this.t1, this.mcu.get(this.spec.t1.CON));
     for (const s of this.pairs) for (const c of [s.lo, s.hi, s.wide]) pause(c, this.mcu.get(c === s.hi ? s.p.CONhi : s.p.CONlo));
   }
   wake() {

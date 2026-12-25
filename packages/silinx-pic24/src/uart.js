@@ -19,11 +19,14 @@ const UARTS = [
 ];
 const MODE = 0, STA = 2, TXREG = 4, RXREG = 6, BRG = 8, ADMD = 10;
 const UARTEN = 0x8000, LPBACK = 0x0040, BRGH = 0x0008;
-const URXEN = 0x1000, UTXEN = 0x0400, UTXBF = 0x0200, TRMT = 0x0100, RIDLE = 0x0010, PERR = 0x0008, FERR = 0x0004, OERR = 0x0002, URXDA = 0x0001;
+// the PIC24FJ1024GB610's: a dsPIC33's its own (#5506). sta: UxSTA's writable bits; rxen: its receiver's enable (0: UARTEN alone); admd:
+// UxADMD there
+const GB610_UARTS = { uarts: UARTS, sta: 0xfce2, rxen: 0x1000, admd: true };
+const UTXEN = 0x0400, UTXBF = 0x0200, TRMT = 0x0100, RIDLE = 0x0010, PERR = 0x0008, FERR = 0x0004, OERR = 0x0002, URXDA = 0x0001;
 
 class Uart {
-  constructor(mcu, { n, base, rx, tx, err }) {
-    Object.assign(this, { mcu, n, base, irq: { rx, tx, err } });
+  constructor(mcu, { n, base, rx, tx, err }, spec) {
+    Object.assign(this, { mcu, n, base, rxen: spec.rxen, irq: { rx, tx, err } });
     this.txq = [];
     this.rxq = [];
     this.shifting = null;       // the character in the shift register: { v, end }
@@ -31,11 +34,11 @@ class Uart {
     this.bitListeners = [];     // fn(level, t): the TX line's bits (pps.js puts them on a pin)
     this.txGen = 0;             // (#6260: one more each time a frame is dropped: its bits scheduled ahead not put on the pin)
     mcu.register(base + MODE, { reset: 0, mask: 0xbbff, write: (v, old) => this.writeMode(v, old) });
-    mcu.register(base + STA, { reset: TRMT | RIDLE, mask: 0xfce2, read: () => this.status(), write: (v, old) => this.writeSta(v, old) });
+    mcu.register(base + STA, { reset: TRMT | RIDLE, mask: spec.sta, read: () => this.status(), write: (v, old) => this.writeSta(v, old) });
     mcu.register(base + TXREG, { reset: 0, mask: 0x01ff, write: (v) => this.write(v) });
     mcu.register(base + RXREG, { reset: 0, mask: 0, read: () => this.read() });
     mcu.register(base + BRG, { reset: 0 });
-    mcu.register(base + ADMD, { reset: 0 });
+    if (spec.admd) mcu.register(base + ADMD, { reset: 0 });
     mcu.attach(this);
   }
 
@@ -43,6 +46,8 @@ class Uart {
   get sta() { return this.mcu.get(this.base + STA); }
   setSta(v) { this.mcu.set(this.base + STA, v); }
   get enabled() { return (this.mode & UARTEN) !== 0; }
+  /** Its receiver on: UARTEN, and URXEN where there is one. */
+  get receiving() { return this.enabled && (this.sta & this.rxen) === this.rxen; }
   get name() { return `UART${this.n}`; }
 
   /** Its baud: Fcy / (16 · (UxBRG + 1)), with BRGH / 4. */
@@ -81,7 +86,7 @@ class Uart {
   /** The RX line's level changed (the UxRX pin's, through PPS): a start bit (a fall, idle) starts a frame, sampled at
    *  each bit's middle; its stop bit 0 a framing error. rxLevel() reads the line. */
   rxEdge(level) {
-    if (level !== 0 || this.rxBusy || !this.enabled || !(this.sta & URXEN) || !this.rxLevel) return;
+    if (level !== 0 || this.rxBusy || !this.receiving || !this.rxLevel) return;
     this.rxBusy = true;
     this.setSta(this.sta & ~RIDLE);
     const t0 = this.mcu.time, bit = this.bitPs, pd = (this.mode >> 1) & 3, data = pd === 3 ? 9 : 8, par = pd === 1 || pd === 2;
@@ -147,7 +152,7 @@ class Uart {
 
   /** A character received (its frame ended now): to the receive buffer, or lost when it is full (OERR). */
   receive(v, { framingError = false, parityError = false } = {}) {
-    if (!this.enabled || !(this.sta & URXEN)) return false;
+    if (!this.receiving) return false;
     if (this.sta & OERR) return false;
     if (this.rxq.length >= 4) {
       this.setSta(this.sta | OERR);
@@ -174,5 +179,5 @@ class Uart {
   reset() { this.stopTx(); this.rxq.length = 0; this.rxBusy = false; this.line(); }
 }
 
-/** The six UARTs. */
-export function createUarts(mcu) { return UARTS.map((u) => new Uart(mcu, u)); }
+/** The device's UARTs (the PIC24FJ1024GB610's six). */
+export function createUarts(mcu, spec = GB610_UARTS) { return spec.uarts.map((u) => new Uart(mcu, u, spec)); }
