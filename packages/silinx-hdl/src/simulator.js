@@ -6,6 +6,7 @@
 // transactions, and inertial delay also rejects pulses shorter than the reject limit.
 import * as V from './values.js';
 import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, sameDeep, locFrame, newBudget } from './interp.js';
+import { resolveTarget } from './interp-assign.js';
 import { directOf, interpretAll } from './sim-direct.js';
 
 class Heap {
@@ -87,6 +88,16 @@ function resolve(sig, except) {
   return V.weak(V.mk(w, v, x, sig.t.s), ((W | H | L) & D) | ((cur.h || 0n) & und), dash | ((cur.d || 0n) & und));
 }
 
+// The bits of a net that a process may drive (#10896): a continuous assignment's or a connection's target, its place a constant; all of them
+// when its place is not, or when it is another kind of process (a native model)
+function mayDrive(p, sig) {
+  const all = V.mask(sig.t.w), fixed = L => (L.k === 'cat' ? L.parts.every(fixed) : [L.index, L.start, L.left, L.right].every(i => i == null || typeof i !== 'object' || i.k === 'c') && (!L.base || fixed(L.base)));
+  if (p.body?.k !== 'asg' || !fixed(p.body.target)) return all;
+  const out = [];
+  resolveTarget(p.body.target, {}, out);
+  return out.reduce((m, wr) => (wr.sig !== sig || wr.invalid ? m : wr.whole ? all : m | (V.mask(wr.lo + wr.w) & ~V.mask(Math.max(wr.lo, 0)) & all)), 0n);
+}
+
 // a SystemVerilog program's initial procedure (its threads share it): reactive, and the simulation's end when all have ended
 const isProgram = p => p.mode === 'initial' && !p.init && !!p.inst?.mod?.program;
 const sameVal = (a, b) => (Array.isArray(a) || Array.isArray(b) ? a === b : V.same(a, b) && a.real === b.real);
@@ -161,16 +172,17 @@ export class Simulator {
     // Resolved signals: a logic signal with several drivers (VHDL processes / concurrent
     // statements, Verilog continuous assignments and port connections; all the procedural code of
     // a Verilog module counts as one driver) keeps one value per driver and resolves them.
-    const drivers = new Map();
+    const drivers = new Map(), nets = new Map();   // (nets: the bits of each Verilog net that a driver may write)
     for (const p of this.design.procs) {
       for (const sig of p.writes || []) {
+        if (sig.netZ) nets.set(sig, (nets.get(sig) ?? 0n) | mayDrive(p, sig));
         if (!drivers.has(sig)) drivers.set(sig, new Set());
         drivers.get(sig).add(driverKey(p));
       }
     }
     for (const s of this.design.signals) {
-      // a Verilog net starts at z when nothing drives it, else at x (its drivers' initial value)
-      if (s.netZ && drivers.has(s)) { s.val = V.allX(s.t.w, s.t.s); if (s.wave) s.wave.v[0] = s.val; }
+      // a Verilog net starts at x (its drivers' initial value) on the bits that something drives, at z on the others
+      if (s.netZ && drivers.has(s)) { const z = V.mask(s.t.w) & ~nets.get(s); s.val = V.mk(s.t.w, z, V.mask(s.t.w), s.t.s); if (s.wave) s.wave.v[0] = s.val; }
       // (a Verilog reg's initializer is its procedural driver's value, #4360: `reg c = 1` on an inout port)
       if (s.net === 'reg' && s.hasInit && drivers.has(s)) drivers.get(s).add('vproc');
       s.res = !Array.isArray(s.init) && s.t.kind === 'logic' && (drivers.get(s)?.size > 1 || s.bidir || (s.wired && drivers.get(s)?.size)) ? new Map() : null;

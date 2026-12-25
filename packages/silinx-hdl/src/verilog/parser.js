@@ -381,6 +381,7 @@ class Parser {
       if (p.net === 'supply0' || p.net === 'supply1') mod.items.push({ kind: 'assign', target: { op: 'ref', name: p.name }, value: lit1(p.net === 'supply1' ? '1' : '0'), delay: null, loc: p.loc });
       // output wire y = e: a continuous assignment (a net declaration assignment)
       if (p.default && p.dir === 'out' && p.isNet) { mod.items.push({ kind: 'assign', target: { op: 'ref', name: p.name }, value: p.default, delay: null, loc: p.loc }); p.default = null; }
+      if (p.isNet && p.dir !== 'in' && p.net === 'wire' && !p.default) p.floats = true;   // (its bits that nothing drives are z, #10896)
       delete p.isNet;
     }
     return mod;
