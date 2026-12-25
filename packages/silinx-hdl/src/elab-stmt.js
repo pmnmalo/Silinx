@@ -432,6 +432,14 @@ function locTriggers(E, n) {
   return [...[...seen.values()].map(x => ({ dyn: x, edge: 'any', pos: null })), ...evs];
 }
 
+/** The target of a write to the value that node n reads (a hierarchical name's, q[0].n): an element read of a queue, of a
+ *  dynamic or of an associative array (sv-queue.js's get and aget) made the element written, k its key's (#10467). */
+export function writeTarget(n) {
+  if (n.k === 'svq' && (n.op === 'get' || n.op === 'aget')) return { k: 'elem', base: writeTarget(n.args[0]), index: n.args[1], t: n.t, ...(n.op === 'aget' ? { dflt: n.dflt } : {}) };
+  const base = n.base && writeTarget(n.base);
+  return base === n.base ? n : { ...n, base };
+}
+
 // ---------------- an associative array's element assigned (#8782, #8665; here, not in sv-queue.js: every Verilog
 // assignment asks, its queues loaded with the classes, #9074)
 // the type of target L when it is an element of an associative array by name, through its keys (m[a], m[a][b]: each

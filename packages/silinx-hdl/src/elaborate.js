@@ -17,7 +17,7 @@ import { declaredNames, interfaceNames, labelErrors, declarationErrors } from '.
 import {
   BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, packedElem, positional, sliceNode,
 } from './elab-expr.js';
-import { atEntry, bindBlock, cI } from './elab-stmt.js';
+import { atEntry, bindBlock, cI, writeTarget } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, newSignal, setSigAttr } from './elab-instance.js';
 export { bindBlock, cI } from './elab-stmt.js';
@@ -881,7 +881,7 @@ export function bindLvalue(E, e, loc) {
       let entry = E.lang === 'verilog' ? lookupScoped(E, e.name, loc) : E.sc.lookup(e.name);   // (p::x, T::x, #8665)
       if (!entry && E.lang === 'verilog' && (e.path || e.name.includes('.'))) {
         const r = hierResolve(E, e.name, e.path, loc);
-        if (r?.node) return r.node;
+        if (r?.node) return writeTarget(r.node);
         entry = r?.entry || null;
       }
       if (!entry) {
@@ -896,6 +896,7 @@ export function bindLvalue(E, e, loc) {
     }
     case 'index': {
       const base = bindLvalue(E, e.base, loc);
+      if (base.t.kind === 'assoc') return writeTarget(svClasses(ElabError, loc).queueElem(E, base, e.index, loc));   // (m[k][3:0] = v, #10467)
       const index = vsize(E, bindExpr(base.t.kind === 'queue' ? { ...E, dollar: base } : E, e.index, null, loc));   // ($: a queue's last, #8782)
       const chk = E.lang === 'vhdl' ? { chk: true } : {};
       if (base.t.packed) return packedElem(base, index);

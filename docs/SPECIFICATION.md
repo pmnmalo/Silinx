@@ -2720,7 +2720,7 @@ including file's messages name the including file.
   text too (`P.len()` 3, #9052). A Verilog-2001 design may still name a net `string`.
 - **Dynamic arrays and queues** (IEEE 1800 7.5, 7.10): `T d[]` and `T q[$]`, bounded `T q[$:max]`, empty at first. An
   element is read and written by index, `$` the last one (`q[$]`, `q[$-1]`); a read outside gives the element's default,
-  a write outside changes nothing. `q[a:b]` is a slice; `{}`, `{q, x}` and `{x, q}` build a queue; `new[n]` and
+  a write outside changes nothing. A part of an element is written as a fixed array's: a struct's member, `q[0].n = 9`, `q[i].n++`, a vector's bits (#10467). `q[a:b]` is a slice; `{}`, `{q, x}` and `{x, q}` build a queue; `new[n]` and
   `new[n] (d)` size a dynamic array (its first elements kept, the rest the default; a negative size a run-time error).
   A dynamic array's methods are `size` and `delete()`; a queue's also `delete(i)`, `push_back`, `push_front`,
   `insert(i, x)`, `pop_front` and `pop_back` (a pop of an empty queue gives the default; alone, a statement, it drops
@@ -2736,7 +2736,8 @@ including file's messages name the including file.
   property may be one: `h.succ[k] = 1`, `foreach (h.m[k])`. `foreach (m[k])` runs over the keys in that order. An associative array's
   elements may be associative arrays, queues or structs (#9032): `m[a][b] = v` writes through its keys (adding them),
   `m[a][b]` reads (the default where a key is missing, none added), and an element's methods and fields are its own,
-  `m[a][b].exists(k)`, `m[a].delete(k)`, `w[a].push_back(x)` of `int w[string][$]`, `s[k].state`. Synthesis refuses them.
+  `m[a][b].exists(k)`, `m[a].delete(k)`, `w[a].push_back(x)` of `int w[string][$]`, `s[k].state`. A write to a part of one, `s[k].state = 1`, `m[k][3:0] = 9`, adds a
+  key it has not, the element's other parts the default's (#10467). Synthesis refuses them.
 - **Assignment patterns** (#8665, IEEE 1800 10.9, 7.9.11): `'{…}`, typed by what it is assigned to (a variable, an
   argument, a function's value: `return '{…};` its return type's, as a queue's `return {a, b};`, #9157): a queue's or a dynamic array's elements in order, `'{1, 2, 3}` (`'{}` empty); an
   associative array's entries, `'{k: v, …}`, and `default: v`, the value it reads for a key it has not (kept by its
