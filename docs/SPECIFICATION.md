@@ -5528,7 +5528,10 @@ What it is for, and what is planned:
 The processor boards alone have examples of their own (#5874, `core/examples.js` `PROCESSOR_EXAMPLES`): the FPGA
 examples' designs (blinky, traffic, stopwatch, clock, lock) with the same behaviour on the board's own parts, projects
 of one board (its one microcontroller device on its bench, `core/processor-board.js`), listed by New Project's Board
-Type and the MCP's `list_examples` `board_type`, and made on any board of their type (`exampleOnBoard`). The Explorer
+Type and the MCP's `list_examples` `board_type`, and made on any board of their type that has their pins (`exampleOnBoard`): the Uno's six on the Nano, the Mega 2560 and the
+Leonardo, the Pico's six on the Pico W, the Pico 2 and the Pico 2 W, each wire on that board's pin of the same name:
+as it is where the pin is in the same place (the Mega 2560, the Leonardo, the Picos), moved as Change… moves it where it is not (the
+Nano, #10449). The Explorer
 16/32's (`blinky-pic24` … `lock-pic24`) are C (`pic/<name>.c` and `pic/explorer.c`), built by XC16 when they first
 run (#7787: no `.hex` ships); each runs on a 10 ms tick of Timer1, its buttons S3..S6 standing for the FPGA boards' buttons and switches, R6 for
 the lock's switches. **On a board with no shield** (#9790) the others' switches and buttons read off: each program pulls

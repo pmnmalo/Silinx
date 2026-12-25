@@ -18,10 +18,12 @@ import { PROCESSOR_EXAMPLES, PROCESSOR_ORDER, exampleBoardType, exampleStarts, o
 import { createRefusal } from '../core/project-start.js';
 import { oneDevice } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
-import { BOARD_TYPES, boardType, processorBoardOf, processorExampleText } from '../core/processor-board.js';
+import { BOARD_TYPES, boardType, boardsOfType, examplesFit, processorBoardOf, processorExampleText } from '../core/processor-board.js';
 import { exampleOnBoard } from '../core/processor-example.js';
 import { readBenchModel, isSystemFile, systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
+import { normalizeCircuit } from '../core/circuit.js';
+import { circuitNets } from '../core/circuit-net.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-processor-examples-'); });
@@ -107,6 +109,34 @@ test('#5874 #7898 each example: a single device project of its board alone (its 
     assert.deepEqual([built.code, built.log, typeof built.hex], [0, '', 'string'], n);
     assert.ok(!fs.existsSync(path.join(EX(n), firmwareOf(n))), `${n}: no .hex shipped (#7787)`);
   }
+});
+
+test('#10449 an example on each other board that takes it: its wires on that board\'s pins of the same names, the same nets as on its own; where they are already, its bench as it is', () => {
+  // (each net's pins by name; but the names one board has and another has not, no example's: a Uno's SCL is its A5's too)
+  const netsOf = (m) => {
+    const c = normalizeCircuit(m), board = c.parts.find((p) => partDef(p.type)?.kind === 'board').id;
+    const name = (p, id = p.part?.id ?? p.part) => (id !== board ? `${id}.${p.n}` : /^(SCL|SDA|AREF|IOREF|RESET|RST|RUN)$/.test(p.name) ? null : `${id}.${p.name}`);
+    return [c.wires.length, circuitNets(c).nets.map((x) => [...new Set(x.pins.map((p) => name(p)).filter(Boolean))].sort().join(' ')).filter((x) => x.includes(' ')).sort()];
+  };
+  // (the boards whose header has the example's pins where its own board has them: no wire of theirs moved; a Nano's elsewhere)
+  const seen = {}, moved = { 'arduino-nano': 28 };
+  for (const n of Object.values(PROCESSOR_EXAMPLES).flat()) {
+    const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8')), text = fs.readFileSync(path.join(EX(n), EX_BENCH), 'utf8'), m = JSON.parse(text);
+    const boards = boardsOfType(boardType(pj.board)).map((b) => b.id).filter((b) => b !== pj.board && examplesFit(pj.board, b));
+    if (!boards.length) continue;
+    const want = netsOf(m);
+    assert.ok(want[1].length > 20, `${n}: ${want[1].length} nets`);
+    for (const b of boards) {
+      const r = exampleOnBoard(pj, { path: BENCH_PATH, text }, b), got = JSON.parse(r.writes[0].text);
+      assert.deepEqual([r.project.board, got.parts.find((p) => partDef(p.type)?.kind === 'board').type], [b, b], n);
+      assert.deepEqual(netsOf(got), want, `${n} on ${b}`);
+      assert.deepEqual([got.wires.length, got.wires.filter((w, i) => JSON.stringify(w) !== JSON.stringify(m.wires[i])).length], [m.wires.length, moved[b] ?? 0], `${n} on ${b}: its wires moved`);
+      assert.deepEqual({ ...got, wires: null, parts: got.parts.map((p) => (p.type === b ? { ...p, type: pj.board } : p)) }, { ...m, wires: null }, `${n} on ${b}: the rest as it was`);
+      (seen[b] ??= []).push(n);
+    }
+  }
+  const { avr, rp2040 } = PROCESSOR_EXAMPLES, uno = avr.filter((n) => n.endsWith('-arduino'));
+  assert.deepEqual(seen, { 'arduino-nano': uno, 'arduino-mega': uno, 'arduino-leonardo': uno, 'pico-w': rp2040, pico2: rp2040, 'pico2-w': rp2040 });
 });
 
 test('#5874 exampleOnBoard: an example on another board of its type (its node\'s board, its silinx.json\'s); its own board as it is; another type\'s refused', () => {

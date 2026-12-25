@@ -38,9 +38,9 @@ const EX = name => path.join(ROOT, 'examples', name);
 const UNO = PROCESSOR_EXAMPLES.avr.filter(n => n.endsWith('-arduino'));   // (the Nano 33 BLE Rev2's and the Uno R4's their own tests, #10124)
 // (its System file: its shield's or its bench's, #6477)
 const sysName = n => exampleSystem(n).file;
-async function made(example) {
+async function made(example, board) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
-  await ok('new_project_from_example', { name, example });
+  await ok('new_project_from_example', { name, example, ...(board ? { board } : {}) });
   return { name, sys: sysName(example) };
 }
 const P = await import('../server/projects.js');
@@ -121,6 +121,19 @@ test('#6171 uart-arduino: its Simulation Properties\' stimulus types "Hi" on its
   const s = await ok('simulate', { project: p.name, top: p.sys });
   assert.deepEqual([s.data.time, s.data.stimulus, s.data.terminals], ['600 ms', 'uart.stim.json', { 'uno.usb': 'HiHello from Silinx!\r\n' }]);
   // ('i', 0x69: LD0, LD3, LD5, LD6)
+  assert.deepEqual(Object.entries(s.data.circuits.bench).filter(([, v]) => v.on).map(([k]) => k), ['LD0', 'LD3', 'LD5', 'LD6']);
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
+});
+
+test('#10449 blinky-arduino and uart-arduino made on the Nano: checked, their LEDs, their LCD and their terminal as on the Uno, no warning', async () => {
+  const p = await made('blinky-arduino', 'arduino-nano');
+  const c = await ok('check_drawing', { project: p.name, file: p.sys });
+  assert.deepEqual([c.data.errors, c.data.warnings, (await P.readProject(p.name)).board], [[], [], 'arduino-nano']);
+  assert.deepEqual(await emulate(p, 1300), [['LD3'], ['Knight rider    ', 'Steps 0003  sp 5']]);
+  assert.deepEqual(await emulate(p, 1300, [['SW1', 100]]), [['LD0', 'LD1'], ['Binary counter  ', 'Steps 0003  sp 5']]);
+  assert.deepEqual(await emulate(p, 1300, [...press('BTN1', 200), ['BTN1', 400]]), [['LD4'], ['Knight rider    ', 'Steps 0010  sp 3']]);
+  const u = await made('uart-arduino', 'arduino-nano'), s = await ok('simulate', { project: u.name, top: u.sys });
+  assert.deepEqual([s.data.time, s.data.stimulus, s.data.terminals], ['600 ms', 'uart.stim.json', { 'uno.usb': 'HiHello from Silinx!\r\n' }]);
   assert.deepEqual(Object.entries(s.data.circuits.bench).filter(([, v]) => v.on).map(([k]) => k), ['LD0', 'LD3', 'LD5', 'LD6']);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
 });
