@@ -144,22 +144,36 @@ const isCell = c => c.name && /^#(LUT|FF|LATCH|RAM|ROM)/.test(c.value || '') || 
 // The cells of a stage through a Spartan-3E slice's wide multiplexers (#10364), null of any other. The F5MUX takes both LUTs and
 // leaves by X, or by F5 to the next one: its LUT is the one the path enters by (from: F1-F4, G1-G4; BX, the select: none), not the F of
 // X's lane; a setup's (pin = from) register is FFX, and FFY when the G LUT feeds it too. The F6MUX (FXINA, FXINB, BY) leaves by Y or
-// FX, no LUT of the slice before it, its register FFY
-function muxCells(inst, pin, from) {
+// FX, no LUT of the slice before it, its register FFY. ff: the register a setup ends in, when known (#10426): that one alone; by a G
+// pin into FFY, not through the F5MUX
+function muxCells(inst, pin, from, ff = null) {
   const cfg = a => inst?.cfg?.find(c => c.attr === a), is = (a, v) => cfg(a)?.value === v;
   const side = /^([FG])[1-4]$/.exec(from || '')?.[1], wide = /^(FXIN[AB]|BY)$/.test(from || '');
-  const [mux, out, own, to, ff, d] = wide ? [cfg('F6MUX'), 'Y', 'FX', is('GYMUX', 'FX'), cfg('FFY'), 'DYMUX'] : [cfg('F5MUX'), 'X', 'F5', is('FXMUX', 'F5'), cfg('FFX'), 'DXMUX'];
-  if (!mux?.name || !(side || wide || from === 'BX')) return null;
-  const into = pin === from && to && ff?.name && !is(d, '0');
+  const [mux, out, own, to, reg, d] = wide ? [cfg('F6MUX'), 'Y', 'FX', is('GYMUX', 'FX'), cfg('FFY'), 'DYMUX'] : [cfg('F5MUX'), 'X', 'F5', is('FXMUX', 'F5'), cfg('FFX'), 'DXMUX'];
+  if (!mux?.name || !(side || wide || from === 'BX') || (ff === 'FFY' && side === 'G')) return null;
+  const into = pin === from && to && reg?.name && !is(d, '0');
   if (!into && !(pin === own || (pin === out && to))) return null;
-  const ffy = into && side === 'G' && !is('DYMUX', '0') && /^(G|undefined)$/.test(cfg('GYMUX')?.value) ? cfg('FFY') : null;
-  return [side && cfg(side), mux, into && ff, ffy].filter(c => c?.name).map(c => c.name);
+  const ffy = !ff && into && side === 'G' && !is('DYMUX', '0') && /^(G|undefined)$/.test(cfg('GYMUX')?.value) ? cfg('FFY') : null;
+  return [side && cfg(side), mux, into && reg, ffy].filter(c => c?.name).map(c => c.name);
+}
+
+// The cells of a setup by a Spartan-3E slice's carry into a flip-flop of another lane than its pin's (#10426), null of any other:
+// by an F pin, BX or CIN through the F stage's carry and the G XOR into FFY; by CIN through the F XOR into FFX
+function carryCells(inst, pin, ff) {
+  const to = belLane(ff ?? ''), lane = pinLane(pin);
+  if (!to || lane === to || !(lane === 'X' || pin === 'CIN')) return null;
+  const way = to === 'Y' ? ['CYMUXF', 'XORG', 'FFY'] : ['XORF', 'FFX'];
+  if (/^F/.test(pin)) way.unshift('F');
+  return way.map(a => inst?.cfg?.find(c => c.attr === a)).filter(c => c?.name).map(c => c.name);
 }
 
 /** The cells of an instance a stage goes through (the ones of its pin's lane; all of them when the pin has no lane or
- *  none of its lane is used); from: the pin its path enters the instance by (a setup's: pin itself). */
-export function stageCells(inst, pin, from = pin) {
-  const wide = muxCells(inst, pin, from);
+ *  none of its lane is used); from: the pin its path enters the instance by (a setup's: pin itself); ff: the flip-flop a
+ *  setup ends in (the timing analysis's: FFX, FFY), when known. */
+export function stageCells(inst, pin, from = pin, ff = null) {
+  const carry = carryCells(inst, pin, ff);
+  if (carry?.length) return carry;
+  const wide = muxCells(inst, pin, from, ff);
   if (wide) return wide;
   const cells = (inst?.cfg || []).filter(isCell);
   const lane = pinLane(pin);
@@ -196,7 +210,7 @@ export function timingPaths(sta, design, { n = 10, periods = [], netlist = null,
       const stage = { kind: s.kind, inst: s.inst, pin: s.pin, site: inst?.site || null, delay: r3(s.delay), arrival: r3(s.arrival) };
       if (s.kind === 'net') stage.net = netInto.get(`${s.inst}\u0000${s.pin}`) || null;
       const seen = new Set();
-      const cellsOf = s.kind === 'net' ? [] : stageCells(inst, s.pin, p.path[i - 1]?.inst === s.inst ? p.path[i - 1].pin : s.pin);
+      const cellsOf = s.kind === 'net' ? [] : stageCells(inst, s.pin, p.path[i - 1]?.inst === s.inst ? p.path[i - 1].pin : s.pin, s.ff);
       stage.sources = cellsOf.flatMap(sourcesOf).filter(x => { const k = `${x.file}:${x.line}`; return !seen.has(k) && seen.add(k); });
       stage.signals = [...new Set(signalCells(inst, s, cellsOf).flatMap(sourcesOf.signals))];
       return stage;
@@ -211,11 +225,11 @@ export function timingPaths(sta, design, { n = 10, periods = [], netlist = null,
   // the paths between two points (#3178): a point is a register, the named signal of a flip-flop (its instance's name
   // when it has none); the worst path from each to each other it reaches
   const memo = new Map();
-  const pointsOf = ({ inst, pin }) => {
-    const k = `${inst}\u0000${pin}`;
+  const pointsOf = ({ inst, pin, ff }) => {
+    const k = `${inst}\u0000${pin}\u0000${ff ?? ''}`;
     if (!memo.has(k)) {
       const i = insts.get(inst), lane = pinLane(pin), wide = muxCells(i, pin, pin);
-      const flops = (i?.cfg || []).filter(c => c.name && isFlop(c) && (wide ? wide.includes(c.name) : !lane || belLane(c.attr) === lane)).map(c => c.name);
+      const flops = (i?.cfg || []).filter(c => c.name && isFlop(c) && (ff ? c.attr === ff : wide ? wide.includes(c.name) : !lane || belLane(c.attr) === lane)).map(c => c.name);
       const sigs = [...new Set(flops.flatMap(sourcesOf.signals))];
       memo.set(k, sigs.length ? sigs : [inst]);
     }
@@ -225,7 +239,7 @@ export function timingPaths(sta, design, { n = 10, periods = [], netlist = null,
   const pairs = [];
   for (const a of [...starts].sort()) {
     const worst = new Map();
-    for (const q of sta.paths(Infinity, { from: x => pointsOf(x).includes(a) })) for (const b of pointsOf(q.path.at(-1))) if (!worst.has(b) || q.period > worst.get(b).period) worst.set(b, q);
+    for (const q of sta.paths(Infinity, { from: x => pointsOf(x).includes(a), registers: true })) for (const b of pointsOf(q.path.at(-1))) if (!worst.has(b) || q.period > worst.get(b).period) worst.set(b, q);
     for (const [b, q] of [...worst].sort((x, y) => y[1].period - x[1].period)) pairs.push({ from: a, to: b, ...asPath(q) });
   }
   return { top, paths, points: [...new Set(pairs.flatMap(p => [p.from, p.to]))].sort(), pairs };
