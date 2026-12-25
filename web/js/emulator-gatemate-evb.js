@@ -14,7 +14,7 @@ const MM = 7;                                                   // (pixels a mil
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 // its colours: the blue PCB, its white silkscreen, the gold pads, the black connectors; the breadboards'
 const C = { pcb: '#1f56a8', pcb2: '#1a4b95', edge: '#0f2f63', silk: '#f3f5f8', gold: '#d2b45a', hole: '#3a3010', black: '#161616', grey: '#c3c7cd', dark: '#55595f',
-  red: '#e0306a', blue: '#1e4fd0', jumper: '#202020', pin: '#888888', board: '#ebe6d6', bbEdge: '#b7ae94', bbHole: '#a59c82', bbText: '#55503f' };
+  red: '#e0306a', redCap: '#c8302a', blue: '#1e4fd0', jumper: '#202020', pin: '#888888', board: '#ebe6d6', bbEdge: '#b7ae94', bbHole: '#a59c82', bbText: '#55503f' };
 const A = BOARD_ART['gatemate-evb'];
 
 // the Pmods J17A and J17B on the top edge (right-angle sockets, their openings at the edge): pins 1–6 on the inner row,
@@ -86,7 +86,7 @@ function leftArt() {
     ${silkBox(36, 222, 112, 50)}${[0, 1, 2, 3].map((i) => `<rect x="44" y="${226 + i * 11.5}" width="10" height="6" fill="${C.silk}" stroke="${C.pin}"/>`).join('')}${lines(62, 232, ['PWR', 'PWR GOOD', 'VCORE', 'PWR FTDI'], { step: 11.5 })}
     ${silkBox(156, 226, 120, 40)}${[0, 1, 2].map((i) => `<rect x="164" y="${230 + i * 11.5}" width="10" height="6" fill="${C.silk}" stroke="${C.pin}"/>`).join('')}${lines(182, 236, ['RESET', 'CFG DONE', 'CFG FAILED'], { step: 11.5 })}
     ${pins01(222, 300, 2, true)}${jumper(222, 298, C.jumper)}${pins01(248, 300, 2, true)}${jumper(248, 298, C.jumper)}${text(212, 326, 'JP11', { size: 7, anchor: 'end' })}${text(258, 326, 'JP10', { size: 7, anchor: 'start' })}
-    ${tact(31, 340)}${text(31, 376, 'SW2', { size: 8 })}${silkBox(58, 346, 36, 13)}${text(76, 356, 'Reset', { size: 8, fill: C.pcb })}
+    ${tact(31, 340)}<circle cx="31" cy="340" r="11" fill="${C.redCap}" stroke="${C.black}"/>${text(31, 376, 'SW2', { size: 8 })}${silkBox(58, 346, 36, 13)}${text(76, 356, 'Reset', { size: 8, fill: C.pcb })}
     ${usb(461, 'PROG')}
     ${ic(116, 392, 20, 14)}${text(126, 386, 'X4', { size: 7 })}${ic(139, 431, 63, 65, ['FT2232H'], 7)}${ic(150, 400, 18, 14)}${text(172, 410, 'U8', { size: 7, anchor: 'start' })}
     ${ic(225, 441, 30, 43)}${text(240, 436, 'U13', { size: 7 })}${ic(125, 510, 50, 32)}${text(150, 552, 'U14', { size: 7 })}${ic(186, 522, 24, 20)}${text(198, 552, 'U15', { size: 7 })}
