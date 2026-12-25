@@ -5,17 +5,12 @@
 // reset modes; the other RAMs' netlists are not touched.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runFlow, yosysNode } from '../packages/silinx-fpga/src/node.js';
-import { nextpnrGowinNode } from '../packages/silinx-fpga/src/nextpnr-gowin-node.js';
 import { gowinDualPortRegisters } from '../packages/silinx-fpga/src/gowin-dual-port.js';
-import { gowinRoutedCells } from '../core/gowin-routed.js';
-import { routedVerilog } from '../core/netlist-verilog.js';
-import { primitiveSources } from '../core/unisim.js';
-import { simulate } from '../core/compile.js';
+import { route, same, count } from './gowin-ram-lib.mjs';
 
-const nextpnr = nextpnrGowinNode();
 const PINS = { clk: 52, wa: 25, wb: 26, cea: 27, ceb: 28, ocea: 29, oceb: 30, ra: 33, rb: 34, s: 40, qa: 35, qb: 41 };
-const CST = Object.entries(PINS).map(([p, n]) => `IO_LOC "${p}" ${n};\n`).join('');
+const often = (a, b) => `x[${a}] | x[${b}]`;
+const INPUTS = { wa: 'x[4]', wb: 'x[3]', s: 'x[2]', cea: often(17, 18), ceb: often(15, 16), ra: '&x[14:12] & x[1]', rb: '&x[7:5] & x[0]', ocea: often(10, 11), oceb: often(8, 9) };
 // both ports on the same words, their data and addresses of shift registers fed by s; the two words read out as their parities and a bit
 const design = ({ type = 'DPB', width = 8, reset = 'SYNC', a = 1, b = 1 }) => {
   const w = type === 'DPB' ? 16 : 18;
@@ -32,68 +27,22 @@ endmodule
 `;
 };
 
-async function route(text) {
-  const files = {}, log = [];
-  let given;
-  const io = { ...nextpnr, run: (args, f, onLine) => { given = f['netlist.json']; return nextpnr.run(args, f, onLine); } };
-  const r = await runFlow({ top: 't', family: 'gowin', device: 'gw1nr-9c', pkg: 'qn88', speed: '-6', steps: ['synth', 'translate', 'par'] }, {
-    log: l => log.push(l), sources: () => [{ path: 't.v', lang: 'verilog', text }], ucf: CST, ucfName: 't.cst', yosys: yosysNode, nextpnr: { gowin: io },
-    write: (n, x) => { files[n] = x; return `build/${n}`; }, read: n => files[n] ?? null, save: () => {} });
-  return { r, log, files, given };
-}
-const cells = json => Object.values(JSON.parse(json).modules.t.cells);
-const count = (json, re) => cells(json).filter(c => re.test(c.type)).length;
-
-// the source and the routed design side by side, their inputs at random, their outputs compared before each clock edge
-async function same(text, routedJson) {
-  const net = { path: 'r.v', lang: 'verilog', text: await routedVerilog(gowinRoutedCells(routedJson), yosysNode, 'r') };
-  const src = { path: 't.v', lang: 'verilog', text };
-  const tb = { path: 'tb.v', lang: 'verilog', text: `module tb;
-  reg clk = 0; reg [8:0] i = 9'b110011000; integer n, bad = 0, ones = 0, changes = 0; reg last = 0; reg [31:0] x = 32'h1234ABCD;
-  wire a0, b0, a1, b1;
-  t u0 (.clk(clk), .wa(i[0]), .wb(i[1]), .cea(i[3]), .ceb(i[4]), .ocea(i[7]), .oceb(i[8]), .ra(i[5]), .rb(i[6]), .s(i[2]), .qa(a0), .qb(b0));
-  r u1 (.clk(clk), .wa(i[0]), .wb(i[1]), .cea(i[3]), .ceb(i[4]), .ocea(i[7]), .oceb(i[8]), .ra(i[5]), .rb(i[6]), .s(i[2]), .qa(a1), .qb(b1));
-  initial begin
-    for (n = 0; n < 600; n = n + 1) begin
-      #10 x = {x[30:0], x[31] ^ x[21] ^ x[1] ^ x[0]};
-      i = {x[8] | x[9], x[10] | x[11], x[0] & x[5] & x[6] & x[7], x[1] & x[12] & x[13] & x[14], x[15] | x[16], x[17] | x[18], x[2], x[3], x[4]};
-      #10 if (a0 !== a1 || b0 !== b1) bad = bad + 1;
-      if (b0) ones = ones + 1;
-      if (b0 !== last) changes = changes + 1;
-      last = b0;
-      #10 clk = 1; #10 clk = 0;
-    end
-    $display("bad %0d", bad);
-    if (ones > 30 && changes > 30) $display("port B alive");
-  end
-endmodule
-` };
-  const s = simulate([...primitiveSources([net, src]), net, src, tb], 'tb', { until: 1e9 });
-  assert.deepEqual([...s.lib.errors, ...s.design.diags].map(d => d.message), []);
-  return s.sim.log.map(e => e.text);
-}
-
 for (const c of [{ width: 8 }, { width: 8, reset: 'ASYNC' }, { type: 'DPX9B', width: 9 }, { width: 1 }]) {
   test(`#9864 both output registers on, ${c.type || 'DPB'} of ${c.width} bit(s), ${c.reset || 'SYNC'} reset: routed, no warning, the source's behaviour`, async () => {
-    const text = design(c), { r, log, files, given } = await route(text);
+    const text = design(c), { r, log, files, given } = await route(text, PINS);
     assert.ok(r.ok, `${r.error}\n${log.slice(-10).join('\n')}`);
     assert.deepEqual(log.filter(l => /warning/i.test(l)), []);
     assert.equal(count(given, c.reset === 'ASYNC' ? /^DFFCE$/ : /^DFFRE$/), c.width, 'port B\'s flip-flops');
-    assert.deepEqual(await same(text, files['open/routed.json']), ['bad 0', 'port B alive']);
+    assert.deepEqual(await same(text, files['open/routed.json'], INPUTS, ['qa', 'qb'], 'qb'), ['bad 0', 'qb alive']);
   });
 }
 
 test('#9864 the package pinned still has the fault: Yosys\'s own netlist stops nextpnr (it routes: nextpnr has 6458893, and gowin-dual-port.js goes)', async () => {
-  let own, args;
-  const io = { ...nextpnr, run: async (a, f, onLine) => { args = [a, f]; return nextpnr.run(a, f, onLine); } };
-  const files = {};
-  const r = await runFlow({ top: 't', family: 'gowin', device: 'gw1nr-9c', pkg: 'qn88', speed: '-6', steps: ['synth', 'translate', 'par'] }, {
-    log: () => {}, sources: () => [{ path: 't.v', lang: 'verilog', text: design({}) }], ucf: CST, ucfName: 't.cst', yosys: yosysNode, nextpnr: { gowin: io },
-    write: (n, x) => { files[n] = x; if (n === 'open/t.json') own = x; return `build/${n}`; }, read: n => files[n] ?? null, save: () => {} });
+  const { r, files, own, again } = await route(design({}), PINS);
   assert.ok(r.ok, r.error);
   assert.ok(own, Object.keys(files).join(', '));
   const lines = [];
-  await assert.rejects(nextpnr.run(args[0], { ...args[1], 'netlist.json': own }, l => lines.push(l)));
+  await assert.rejects(again(own, l => lines.push(l)));
   assert.ok(lines.some(l => /^ERROR: .*missing on cell 'ram_cache_dff\$/.test(l)), lines.slice(-5).join('\n'));
 });
 
