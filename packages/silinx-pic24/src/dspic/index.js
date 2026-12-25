@@ -3,3 +3,4 @@
 
 export { DspCPU, DSP_SFR } from './cpu.js';
 export { dspAssemble, dspExtension } from './asm.js';
+export { MU810 } from './mu810-map.js';

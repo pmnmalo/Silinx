@@ -2,10 +2,10 @@
 // dsPIC33E's own ones and its cycles (flow.js), the DO loop in hardware, the X and Y data spaces and their modulo and bit-reversed addressing (agu.js), and the CPU's
 // registers they add. A PIC24 loads the same cpu.js and none of this.
 //
-//   const cpu = new DspCPU(program, { ySpace: [0x8000, 0x8fff] });
+//   const cpu = new DspCPU(program, { chip: MU810 });
 //
-// ySpace: the Y data space's first and last byte addresses (a chip's; none: no check): there an X prefetch reads 0,
-// and outside it a Y one.
+// chip: its memory map (mu810-map.js; none: the PIC24FJ1024GB610's). ySpace: the Y data space's first and last byte
+// addresses (the chip's; none: no check): there an X prefetch reads 0, and outside it a Y one.
 
 import { CPU } from '../cpu.js';
 import { OPS } from '../decode.js';
@@ -24,7 +24,7 @@ export const DSP_SFR = {
 const SRW = SFR.SR >> 1, CORW = SFR.CORCON >> 1, DCW = DSP_SFR.DCOUNT >> 1, DSW = DSP_SFR.DOSTARTL >> 1, DEW = DSP_SFR.DOENDL >> 1;
 const DO_LEVELS = 4, DOOVR = 0x0010;
 const CPU_SFR_END = 0x59;   // (the CPU's own registers: read in one cycle, any other SFR in two)
-const s16 = (v) => (v << 16) >> 16;
+const s16 = (v) => (v << 16) >> 16, hex = (v, n = 4) => v.toString(16).toUpperCase().padStart(n, '0');
 
 // DO #lit15, end (0x08, op<15> 0) and DO Wn, end (0x088000): two words, the second the end's offset; the loop's
 // instructions count + 1 times
@@ -42,15 +42,18 @@ dspFlowOps(DSP_OPS);
 DSP_OPS[0x08] = doLoop;
 
 export class DspCPU extends CPU {
-  constructor(program = [], { ySpace = null, ...opts } = {}) {
+  constructor(program = [], { ySpace, ...opts } = {}) {
     super(program, opts);
+    const { flashEnd, sfrEnd, ramStart, dataBytes, ints } = this.chip;
+    Object.assign(this, { flashEnd, sfrEnd, ramStart, dataBytes, intsLo: Math.min(ints.IFS0, ints.INTCON1), intsHi: ints.INTTREG });
     this.ops = DSP_OPS;
-    this.ySpace = ySpace;
+    this.ySpace = ySpace ?? this.chip.ySpace ?? null;
   }
 
   reset(cause) {
     this.doStack = [];       // the outer DO loops: { count, start, end }
     this.edt = false;
+    this.framed = false;     // the address being used is W15's, or W14's while SFA: never paged
     this.agu = null;         // the modulo and bit-reversed addressing, while on (agu.js)
     super.reset(cause);
     this.mem[CORW] = SATDW;
@@ -91,6 +94,7 @@ export class DspCPU extends CPU {
   }
 
   step() {
+    this.framed = false;
     this.npc = -1;           // (an exception's entry, or a cycle asleep, runs no instruction)
     if (!(this.mem[SRW] & DA)) return super.step();
     const end = (this.mem[DEW + 1] << 16) | this.mem[DEW], last = this.pc === end;
@@ -103,9 +107,20 @@ export class DspCPU extends CPU {
   // a return finds it in the last it pops
   push(v) {
     if (this.npc === -1) { this.npc = -2; v |= takeSfa(this); }
+    this.framed = true;
     super.push(v);
+    this.framed = false;
   }
-  pop() { return (this.popped = super.pop()); }
+  pop() {
+    this.framed = true;
+    this.popped = super.pop();
+    this.framed = false;
+    return this.popped;
+  }
+  stackCheck(ea) {
+    if ((this.splimSet && ea > this.mem[SFR.SPLIM >> 1]) || ea < this.ramStart)
+      this.trap(TRAP.STKERR, `the stack pointer at 0x${hex(ea)} (SPLIM 0x${hex(this.mem[SFR.SPLIM >> 1])})`);
+  }
 
   // ---- the cycles the memories take: a program memory's word read as data 4 more, an SFR outside the CPU's 1 more
   get psvCost() { return 4; }
@@ -113,6 +128,48 @@ export class DspCPU extends CPU {
   rdSfr(a) {
     if (a > CPU_SFR_END) this.stall++;
     return super.rdSfr(a);
+  }
+
+  // ---- the data bus on the chip's map: its registers and its RAM; above 0x7FFF the page DSRPAG or DSWPAG names, page 1
+  // for W15 and a frame's W14 (DS70616G 4.4); an address with no memory reads 0
+  ptr(n, source) {
+    this.framed = n === 15 || (n === 14 && (this.mem[CORW] & SFA) !== 0);
+    return super.ptr(n, source);
+  }
+  rd(ea, B) {
+    ea &= 0xffff;
+    if (!B && ea & 1) { this.trap(TRAP.ADDRERR, `a word read at the odd address 0x${hex(ea)}`); return 0; }
+    if (ea & 0x8000 && !this.framed) return this.rdEds(ea, B);
+    const v = ea <= this.sfrEnd ? this.rdSfr(ea & 0xfffe) : ea < this.dataBytes ? this.mem[ea >> 1] : 0;
+    return B ? (ea & 1 ? v >> 8 : v & 0xff) : v;
+  }
+  rdEds(ea, B) {
+    if (this.mem[SFR.DSRPAG >> 1] !== 1) return super.rdEds(ea, B);
+    const v = ea < this.dataBytes ? this.mem[ea >> 1] : 0;
+    return B ? (ea & 1 ? v >> 8 : v & 0xff) : v;
+  }
+  wr(ea, v, B) {
+    ea &= 0xffff;
+    if (!B && ea & 1) { this.trap(TRAP.ADDRERR, `a word write at the odd address 0x${hex(ea)}`); return; }
+    if (ea & 0x8000 && !this.framed && this.mem[SFR.DSWPAG >> 1] !== 1) { this.wrEds(ea, v, B); return; }
+    const mask = B ? (ea & 1 ? 0xff00 : 0x00ff) : 0xffff, val = B ? (ea & 1 ? (v & 0xff) << 8 : v & 0xff) : v & 0xffff;
+    if (ea <= this.sfrEnd) this.wrSfr(ea & 0xfffe, val, mask);
+    else if (ea < this.dataBytes) this.mem[ea >> 1] = (this.mem[ea >> 1] & ~mask) | val;
+  }
+  wrSfr(a, val, mask) {
+    if (a < 0x56) { super.wrSfr(a, val, mask); return; }
+    const old = this.mem[a >> 1], nv = (old & ~mask) | val, h = this.writeHooks[a];
+    if (h && h(nv, old, a, mask)) return;
+    // (IFSx, IECx, IPCx and INTCONx: the controller's addresses, which are the chip's)
+    if (a >= this.intsLo && a <= this.intsHi) this.wrInt(a, nv); else this.mem[a >> 1] = nv;
+  }
+
+  // ---- the program memory: the flash; past it, 0
+  progWord(addr) { return addr <= this.flashEnd ? this.prog[addr >> 1] : this.configSpace.get(addr & 0xfffffe) ?? 0; }
+  fetch(pc) {
+    if (pc <= this.flashEnd) return this.prog[pc >> 1];
+    this.trap(TRAP.ADDRERR, `an instruction fetched at 0x${hex(pc, 6)}, outside the program memory`);
+    return 0;
   }
 
   // ---- the addresses: a pointer's step, or an offset from it, as modulo and bit-reversed addressing have them
@@ -142,7 +199,7 @@ export class DspCPU extends CPU {
     const w = a >> 1, m = this.mem;
     switch (a) {
       case DSP_SFR.ACCAU: case DSP_SFR.ACCBU: m[w] = (v << 24) >> 24; return;
-      case DSP_SFR.ACCAL: case DSP_SFR.ACCAH: case DSP_SFR.ACCBL: case DSP_SFR.ACCBH: case DSP_SFR.DCOUNT: m[w] = v; return;
+      case DSP_SFR.ACCAL: case DSP_SFR.ACCAH: case DSP_SFR.ACCBL: case DSP_SFR.ACCBH: case DSP_SFR.DCOUNT: case SFR.RCOUNT: m[w] = v; return;
       // (DOSTART is read-only: the default's)
       case DSP_SFR.DOENDL: m[w] = v & 0xfffe; return;
       case DSP_SFR.DOENDH: m[w] = v & 0x3f; return;

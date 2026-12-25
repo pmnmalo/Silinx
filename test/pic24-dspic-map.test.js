@@ -1,0 +1,109 @@
+// The dsPIC33EP512MU810's memory map under the dsPIC33's core (#5506, packages/silinx-pic24/src/dspic/mu810-map.js, cpu.js):
+// the reset values, the RAM's and the flash's ends, the pages above 0x7FFF, which W15 and a frame's W14 never go through, the
+// Y data space, the interrupt controller at its own addresses. The figures are DS70616G's.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DspCPU, MU810, dspAssemble } from '../packages/silinx-pic24/src/dspic/index.js';
+
+function chip(lines, regs = {}, vectors = {}) {
+  const { words, labels } = dspAssemble(lines, { org: 0x200 }), program = new Array(0x100).fill(0);
+  for (const [a, l] of Object.entries(vectors)) program[a >> 1] = labels[l];
+  words.forEach((w, i) => { program[0x100 + i] = w; });
+  const cpu = new DspCPU(program, { chip: MU810 });
+  cpu.pc = 0x200; cpu.winit = 0xffff;
+  for (const [k, v] of Object.entries(regs)) { if (k[0] === 'W') cpu.mem[+k.slice(1)] = v; else cpu.mem[k >> 1] = v; }
+  return { cpu, labels, run: (n) => { for (let i = 0; i < n; i++) cpu.step(); return cpu; } };
+}
+const texts = (cpu) => cpu.log.map((l) => l.text);
+
+test('#5506 at a reset: W15 at the RAM\'s start, CORCON, the pages, the interrupts enabled, each IPCx as the data sheet has it', () => {
+  const cpu = new DspCPU([], { chip: MU810 });
+  assert.deepEqual([cpu.W(15), cpu.mem[0x44 >> 1], cpu.mem[0x32 >> 1], cpu.mem[0x34 >> 1], cpu.mem[0x8c2 >> 1]], [0x1000, 0x0020, 1, 1, 0x8000]);
+  const ipc = (n) => cpu.mem[(0x840 >> 1) + n].toString(16).padStart(4, '0');
+  assert.deepEqual(Array.from({ length: 36 }, (_, n) => ipc(n)).map((v, n) => (v === '4444' ? '' : `${n}:${v}`)).filter(Boolean),
+    ['15:0444', '16:4440', '18:4040', '19:0000', '20:4440', '21:4400', '25:0000', '26:0000', '27:0000', '28:0000', '29:4400', '33:4404', '35:0444']);
+  assert.deepEqual([cpu.mem[0x80 >> 1], cpu.mem[0x82 >> 1], cpu.mem[0xa8 >> 1]], [0, 0, 0], 'the PIC24\'s controller not there');
+});
+
+test('#5506 the RAM from 0x1000 to 0xDFFF, words and bytes; past it nothing kept and 0 read; a register at 0x0FFE takes 2 cycles, the RAM 1', () => {
+  for (const [a, kept] of [[0x1000, 1], [0x7ffe, 1], [0x8000, 1], [0x9000, 1], [0xdffe, 1], [0xe000, 0], [0xfffe, 0]]) {
+    const { cpu } = chip(['mov w1, [w2]', 'mov [w2], w3', 'mov.b w4, [w5]', 'mov.b [w5], w6'], { W1: 0x1234, W2: a, W3: 7, W4: 0xab, W5: a + 1, W6: 0 });
+    const n = [cpu.step(), cpu.step(), cpu.step(), cpu.step()];
+    assert.deepEqual([cpu.W(3), cpu.W(6), n, texts(cpu)], [kept ? 0x1234 : 0, kept ? 0xab : 0, [1, 1, 1, 1], []], a.toString(16));
+  }
+  assert.deepEqual([chip(['mov [w1], w2'], { W1: 0x0ffe }).cpu.step(), chip(['mov [w1], w2'], { W1: 0x1000 }).cpu.step()], [2, 1]);
+});
+
+test('#5506 a stack and a frame above 0x7FFF while the program reads its constants through PSV: W15 and, after LNK, W14 not paged; any other register, and W14 with no frame, paged', () => {
+  const { cpu, run } = chip(['movpag #0x200, DSRPAG', 'push w1', 'lnk #4', 'mov w2, [w14]', 'mov [w14], w3', 'mov [w4], w5', 'mov [w14+2], w6', 'ulnk', 'mov [w14], w7', 'pop w8', 'push w1', 'mov [--w15], w9'],
+    { W1: 0x1111, W2: 0x2222, W4: 0x8200, W14: 0x8202, W15: 0x9000 });
+  const word = (a) => cpu.prog[a >> 1] & 0xffff;
+  run(12);
+  assert.deepEqual([cpu.W(3), cpu.W(5), cpu.W(7), cpu.W(8), cpu.W(9), cpu.W(15)], [0x2222, word(0x200), word(0x202), 0x1111, 0x1111, 0x9000]);
+  assert.equal(cpu.mem[0x9004 >> 1], 0x2222, 'the frame\'s word in the RAM');
+  assert.deepEqual(texts(cpu), []);
+});
+
+test('#5506 page 0: an address error, but for the stack; the pages\' reads 5 cycles from the program memory', () => {
+  for (const [line, regs, want] of [['mov [w1], w2', { W1: 0x9000, 0x32: 0 }, 'a read at 0x9000 in the EDS window with DSRPAG 0'], ['mov w2, [w1]', { W1: 0x9000, 0x34: 0 }, 'a write at 0x9000 in the EDS window with DSWPAG 0']]) {
+    const { cpu } = chip([line], regs);
+    cpu.step();
+    assert.deepEqual(texts(cpu), [`PC 0x000200: ${want}: address error trap`]);
+  }
+  const { cpu } = chip(['push w1', 'pop w2'], { W1: 5, W15: 0x9000, 0x32: 0, 0x34: 0 });
+  cpu.step(); cpu.step();
+  assert.deepEqual([cpu.W(2), texts(cpu)], [5, []]);
+  assert.equal(chip(['mov [w1], w2'], { W1: 0x8200, 0x32: 0x200 }).cpu.step(), 5);
+});
+
+test('#5506 the flash to 0x0557FE: past it a table read gives 0 and an instruction an address error; the stack error below 0x1000', () => {
+  const { cpu, run } = chip(['tblrdl [w1], w2', 'tblrdl [w3], w4', 'movpag #6, TBLPAG', 'goto 0x55800'], { W1: 0x57fe, W2: 1, W3: 0x5800, W4: 1, 0x54: 5 });
+  assert.equal(cpu.prog.length, 175104);
+  cpu.prog[0x557fe >> 1] = 0x123456;
+  run(4);
+  assert.deepEqual([cpu.W(2), cpu.W(4), cpu.pc], [0x3456, 0, 0x55800]);
+  cpu.step();
+  assert.deepEqual(texts(cpu), ['PC 0x055800: an instruction fetched at 0x055800, outside the program memory: address error trap']);
+  const s = chip(['pop w1'], { W15: 0x1000 }).cpu;
+  s.step();
+  assert.deepEqual(texts(s), ['PC 0x000200: the stack pointer at 0x0FFE (SPLIM 0x0000): stack error trap']);
+});
+
+test('#5506 the X and Y data spaces are the chip\'s: a prefetch on its own side reads, on the other 0, said once', () => {
+  const { cpu } = chip(['movsac a, [w8], w4, [w10], w5'], { W8: 0x8ffe, W10: 0x9000, 0x8ffe: 0x11, 0x9000: 0x22 });
+  cpu.step();
+  assert.deepEqual([cpu.W(4), cpu.W(5), texts(cpu)], [0x11, 0x22, []]);
+  const b = chip(['movsac a, [w8], w4, [w10], w5'], { W8: 0x9000, W10: 0x8ffe, 0x8ffe: 0x11, 0x9000: 0x22 }).cpu;
+  b.step();
+  assert.deepEqual([b.W(4), b.W(5), texts(b)], [0, 0, ['an X prefetch at 0x9000, in the Y data space: it reads 0', 'a Y prefetch at 0x8ffe, outside the Y data space: it reads 0']]);
+});
+
+test('#5506 the interrupts at the chip\'s registers: the first request, the last of the ninth word; INTTREG; a disabled one not taken; DISI; no request past 142', () => {
+  for (const n of [0, 3, 127, 128, 142]) {
+    const { cpu, labels } = chip(['nop', 'nop', 'isr: nop', 'retfie'], {}, { [0x14 + 2 * n]: 'isr' });
+    cpu.raise(n); cpu.step();
+    assert.equal(cpu.pc, 0x202, 'not enabled');
+    cpu.wr(0x820 + 2 * (n >> 4), 1 << (n & 15), 0);
+    cpu.step();
+    assert.deepEqual([cpu.pc, cpu.mem[0x8c8 >> 1], cpu.ipl], [labels.isr, 0x400 | (n + 8), 4], `IRQ ${n}`);
+    cpu.wr(0x800 + 2 * (n >> 4), 0, 0);
+    cpu.step(); cpu.step();
+    assert.deepEqual([cpu.pc, cpu.ipl], [0x202, 0]);
+  }
+  const { cpu } = chip(['disi #3', ...new Array(8).fill('nop')]);
+  cpu.step();
+  assert.equal(cpu.mem[0x8c2 >> 1], 0xc000);
+  for (let i = 0; i < 6; i++) cpu.step();
+  assert.equal(cpu.mem[0x8c2 >> 1], 0x8000);
+  assert.throws(() => cpu.raise(143), /no interrupt request 143/);
+});
+
+test('#5506 the traps\' flags in the chip\'s INTCON1 and INTCON3: a divide by zero, a fifth DO; the PIC24\'s addresses left alone', () => {
+  const { cpu, run } = chip(['repeat #17', 'div.u w2, w3', 'nop'], { W2: 5, W3: 0 });
+  run(3);
+  assert.equal(cpu.mem[0x8c0 >> 1] & 0x50, 0x50);
+  const d = chip(['do #1, e', 'do #1, e', 'do #1, e', 'do #1, e', 'do #1, e', 'nop', 'e: nop']);
+  d.run(5);
+  assert.equal(d.cpu.mem[0x8c4 >> 1], 0x0010);
+  for (const c of [cpu, d.cpu]) assert.deepEqual([c.mem[0x80 >> 1], c.mem[0x84 >> 1]], [0, 0]);
+});
