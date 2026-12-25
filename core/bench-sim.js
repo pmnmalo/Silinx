@@ -147,6 +147,7 @@ export class SystemSim {
       hold: hold ?? (bit ? 20 * bit : 16 * (this.fine ?? fine ?? FINE)),
       level: undefined, lag: null, last: -Infinity, delivered: 0, activeUntil: -Infinity,
       sent: [], trace: [],   // the changes at the source's times, and at the other ends': [t, value, t, value…]
+      dropped: 0,            // (the oldest of `sent` no longer kept, in entries: forget(), #10577)
     };
     this.links.set(name, link);
     this.bounds = null;
@@ -358,6 +359,16 @@ export class SystemSim {
   async runAsync(until, { deadline = null, clock = () => performance.now() } = {}) {
     const steps = this.windows(until, deadline == null ? null : { deadline, clock });
     for (let r = steps.next(); ; r = steps.next(await r.value)) if (r.done) return r.value;
+  }
+
+  /** The oldest changes of each link dropped once it keeps more than twice `keep`, its last `keep` left (#10577: Try it's
+   *  run, which has no end; a Simulate run keeps them all, its waves'); not those of `except` (names). */
+  forget(keep, except = new Set()) {
+    for (const l of this.links.values()) {
+      if (except.has(l.name)) continue;
+      if (l.sent.length > 4 * keep) { const n = l.sent.length - 2 * keep; l.sent.splice(0, n); l.dropped += n; }
+      if (l.trace.length > 4 * keep) l.trace.splice(0, l.trace.length - 2 * keep);
+    }
   }
 
   /** Whether a node runs asynchronously (runAsync then). */
