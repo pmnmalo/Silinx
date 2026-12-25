@@ -94,6 +94,7 @@ board's Pmods), the STEP-MXO2 and the MachXO3LF Starter Kit, the CrossLink-NX Ev
 the Nexys A7, the Arty A7, the Cmod A7-35T (its display, LEDs and switches on its DIP pins), the Arty S7-50, the Boolean Board and the Urbana, the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2 and the Cora Z7, and the Cyclone V's
 DE0-CV, DE1-SoC and DE10-Nano ([boards and toolchains](boards.md)). The Spartan-3E Starter Kit, with no 7-segment display, runs gates-fpga only. What a board lacks (a display,
 switches) is on its Pmods or its headers, as the constraints say; vga needs a VGA connector (on the iCEBreaker, a PmodVGA). The
+iCEBreaker with its PmodVGA has no switches: the examples' first ones are the buttons they leave free, on while held. The
 UPduino v3, a DIP module on a breadboard, has room for the LEDs, switches and buttons only: gates-fpga runs on
 it, not the examples with a display or vga. On the iCEstick and the UPduino v3 wire the switches and the buttons to GND
 (active low): their FPGA has pull-ups only. A project made there by an earlier Silinx reads a switch or a button not wired as on:

@@ -206,7 +206,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   what it reads and lights is what it means; not a board's own part on a global clock's pin, where nextpnr routes a button
   through the clock network and warns (the Tang Primer 25K Dock's S1: its buttons the Pmod's); a design with a port named after the board's own part too, `dip_n` beside `sw`: that port on the
   board's part and the other on the whole header, never a pin twice), the ports left by direction on the free switches, buttons and LEDs only when they
-  are of no kind or a switch's or a button's; **a port the board has no part for is left unconnected**, its bits commented out in
+  are of no kind or a switch's or a button's; **a switch bus on a board's buttons keeps one level** (#10607): on a board with
+  no switches, an example's `sw` goes on the buttons its `btn` leaves, every bit at the first one's level, which its top is given
+  as `SW_LOW`, and a bit with only buttons of the other level left has no pin (the iCEBreaker + VGA: `sw<0>` on BTN_N, active low,
+  with `SW_LOW` true for pong, stopwatch, clock, vga, lock and selftest-fpga; `sw<0>` up on BTN1..BTN3 and never on BTN_N for the
+  others); **a port the board has no part for is left unconnected**, its bits commented out in
   the file as before, and the console says it (`WARNING: s3e_starter/constraints/digital_clock.ucf: the Xilinx Spartan-3E
   Starter Kit (Digilent, rev D) has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a
   connector's pins)`), the MCP's `new_project_from_example` alike (its `warnings` too); the browser edition's Update

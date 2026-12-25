@@ -547,10 +547,15 @@ export function boardAutoAssign(ports, board, { byDirection = false, generics = 
     const width = p.width || 1, bus = !(width === 1 && (p.msb === null || p.msb === undefined));
     const lo = bus ? Math.min(p.msb, p.lsb) : 0;
     const nets = [];
+    // (a switch bus on the board's buttons: all of it at the level of its first bit's, the one its top is given, SW_LOW; the
+    // iCEBreaker + VGA's BTN_N, active low, never beside its BTN1..BTN3, #10607)
+    const oneLevel = ((Object.hasOwn(ALIASES, name.toLowerCase()) && ALIASES[name.toLowerCase()]) || name.toLowerCase()) === 'sw';
+    let low = null;
     for (let i = 0; i < width; i++) {
-      let s;
-      while ((s = pool.shift()) && used.has(String(s.pin).toUpperCase()));
-      if (!s) break;
+      const at = pool.findIndex(x => !used.has(String(x.pin).toUpperCase()) && (!oneLevel || low === null || !!x.r.extra?.activeLow === low));
+      if (at < 0) break;
+      const [s] = pool.splice(at, 1);
+      low ??= !!s.r.extra?.activeLow;
       used.add(String(s.pin).toUpperCase());
       const net = bus ? bitName(p.name, lo + i) : bitName(p.name);
       const a = { loc: s.pin };
