@@ -275,7 +275,8 @@ whose Zynq has a PS program.
   board's PS UART as in the example `uart-zynq`. `gpio-zynq` shows a switch and an LED on EMIO lines.
 - `allow.languages` needs `c` beside the HDL.
 - A program with an error is a Compile Error at its line. The program is one C file, with none of your own headers. A register
-  map that does not fit the module is an Interface Error.
+  map that does not fit the module is an Interface Error. A map with an interrupt is not graded: the program's C is interpreted
+  here, which takes no interrupt.
 - A submission may have no module of its own and do everything in its C program, on EMIO lines, even when the exercise's device
   has a module. It is graded by what its pins do. If the exercise is about the module, ask for it in the statement, and look at
   the project. Without a module, a submission that lacks its program or its EMIO lines is a Compile Error that says which.

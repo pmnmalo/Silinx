@@ -146,6 +146,7 @@ A project of several devices, or of a Zynq board's two sides, on one bench ([a b
 | **uart-zynq** | a Zybo Z7 | a Zynq's two sides, its program's serial port |
 | **gpio-zynq** | a Zybo Z7 | a pin of the logic driven by the processor |
 | **regs-zynq** | a Zybo Z7 | registers in the logic, over AXI4-Lite |
+| **irq-zynq** | a Zybo Z7 | an interrupt from the logic to the processor's program |
 | **crc-zynq** | a Zybo Z7 | a C function in the processor or in the logic, compared |
 | **uart-two-fpga** | a Basys2 and a Nexys2 | two FPGAs over a UART, the modules both use in the Library |
 

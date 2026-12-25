@@ -16,6 +16,7 @@
 //     t), pl.write(off, value, t): the PL's simulation, part 5c) or, with none, kept (a read the last value written);
 //   - the DDR's addresses, when the PS's program is linked there (`ps.mem`, #4692: core/zynq-ps-memory.js): bytes kept as
 //     written, 0 before (on the chip, anything); its controller's registers are none of the model's: ps7_init has set it up;
+//   - with a register map's interrupt (`gic`, core/zynq-ps-gic.js, #4692), the interrupt controller's registers of the PL's IRQ_F2P[0];
 //   - any other address: the run stops there, said (its address, that the PS's model has no register there).
 // Isomorphic ES module, no DOM.
 //
@@ -33,7 +34,7 @@ const hex = (a) => `0x${a.toString(16).toUpperCase().padStart(8, '0')}`;
 
 /** The PS's registers as the program sees them, at the times its steps make (cyclePs: one step, in ps); the hooks of
  *  simulateC's mmio (read, write). */
-export function psModel(ps, { pl = null, emio = null } = {}) {
+export function psModel(ps, { pl = null, emio = null, gic = null } = {}) {
   const clocks = ps7Init(ps).clocks;
   const cyclePs = 1e12 / clocks.cpu, uartBase = UART_BASE[ps.uart.id];
   // (the UART's registers at their reset values: CR 0x128, BRGR 0x28B, BDIV 15)
@@ -96,6 +97,8 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
     const e = emioRegs.get(addr);
     // (a MASK_DATA's low half the data's, its mask written only)
     if (e) return BigInt(e[1] === 'ro' ? (emio?.read(e[0].id, t) ?? 0) >>> 0 : e[1] === 'lsw' ? e[0].out & 0xffff : e[1] === 'msw' ? e[0].out >>> 16 : e[0][e[1]]);
+    const held = gic?.read(addr, t) ?? null;
+    if (held !== null) { did++; return BigInt(held); }
     switch (addr) {
       case GPIO_BASE + 0x40: return BigInt(g.out);
       case GPIO_BASE + 0x60: return BigInt(g.driven);
@@ -147,6 +150,7 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
       driveEmio(b, t);
       return;
     }
+    if (gic?.write(addr, v)) { did++; return; }
     switch (addr) {
       case GPIO_BASE + 0x40: g.out = v; break;
       case GPIO_BASE + 0x00: g.out = ((g.out & 0xffff0000) | half(g.out & 0xffff)) >>> 0; break;

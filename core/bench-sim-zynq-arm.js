@@ -10,6 +10,7 @@
 //   const node = new ZynqPsArmNode({ id: 'zybo_ps', ps: nodePs(n), program: { name: '….elf', data: bytes }, pl, emio });
 //
 // Isomorphic ES module, no DOM.
+import { IRQ_PIN, irqTrip } from './bench-ps-pl.js';
 import { PsNode } from './bench-sim-zynq.js';
 import { PsArm } from './zynq-ps-arm.js';
 import { PsCalls } from './zynq-ps-debug.js';
@@ -19,9 +20,9 @@ import { psMemory } from './zynq-ps-memory.js';
 
 /** What the emulated PS models and what it does not (the node contract's fidelity notes, #5499). */
 export const PS_ARM_FIDELITY = [
-  { kind: 'models', text: 'a Zynq\'s processing system: the program\'s compiled ARM and Thumb instructions run one by one on a Cortex-A9, in the on-chip memory (or its board\'s DDR, its bytes only), with its modes and exceptions; its memory-mapped registers the PS\'s model\'s (its UART, GPIO banks 0, 2 and 3, M_AXI_GP0\'s window), the PS as Silinx\'s ps7_init sets it up' },
-  { kind: 'approximates', text: 'the program\'s timing: each instruction one clock of the Cortex-A9, not its real cycles; the UART\'s frames at the baud its registers make; a function in the PL cycle by cycle at FCLK0, the AXI transfers of its registers taking no time' },
-  { kind: 'omits', text: 'the floating-point and NEON instructions (one stops the run, said), the caches, the MMU and the DDR\'s controller, interrupts, the second core, the UART\'s receiver, the PS\'s other peripherals (an access to one stops the run, said)' },
+  { kind: 'models', text: 'a Zynq\'s processing system: the program\'s compiled ARM and Thumb instructions run one by one on a Cortex-A9, in the on-chip memory (or its board\'s DDR, its bytes only), with its modes and exceptions; its memory-mapped registers the PS\'s model\'s (its UART, GPIO banks 0, 2 and 3, M_AXI_GP0\'s window, the interrupt controller\'s of the PL\'s IRQ_F2P[0]), the PS as Silinx\'s ps7_init sets it up' },
+  { kind: 'approximates', text: 'the program\'s timing: each instruction one clock of the Cortex-A9, not its real cycles; the UART\'s frames at the baud its registers make; a function in the PL cycle by cycle at FCLK0, the AXI transfers of its registers taking no time; the PL\'s interrupt reaching the program 1 µs late' },
+  { kind: 'omits', text: 'the floating-point and NEON instructions (one stops the run, said), the caches, the MMU and the DDR\'s controller, the other interrupts, the second core, the UART\'s receiver, the PS\'s other peripherals (an access to one stops the run, said)' },
 ];
 
 // its registers in the waves, R0..R14 (R13 its SP, R14 its LR), those of the mode it is in
@@ -45,7 +46,7 @@ export class ZynqPsArmNode extends PsNode {
     this.elf = program?.data ?? null;
     this.code = null;   // (its instructions, read when it first stops: psCode())
     this.hit = null;
-    try { this.run = new PsArm({ ps: this.ps, elf: program?.data, pl, emio, pass }); } catch (e) {
+    try { this.run = new PsArm({ ps: this.ps, elf: program?.data, pl, emio, pass, irq: this.pl?.irq ? { trip: irqTrip(this.pl.fclkHz) } : null }); } catch (e) {
       this.finished = 'error';
       this.log.push({ kind: 'error', time: 0, text: `its program ${program?.name ?? '(none)'}: ${e.message}` });
     }
@@ -58,6 +59,12 @@ export class ZynqPsArmNode extends PsNode {
     this.sent = m.uart.bytes.length;
     m.pl.length = 0;
     this.took([{ bytes, gpio: m.gpio.splice(0), emio: m.emio.splice(0), writes: [], end, vt: this.run.time }], t);
+  }
+
+  /** PsNode's; its PL's interrupt too (#4692), at the time it is given. */
+  setPin(name, value) {
+    super.setPin(name, value);
+    if (name === IRQ_PIN) this.run?.interrupt(!!value);
   }
 
   engineTo(t) {

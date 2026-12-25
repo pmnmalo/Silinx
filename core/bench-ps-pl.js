@@ -7,8 +7,11 @@
 // The plan's part (core/bench-build.js systemPlan). And a function of the PS's program in the PL (#9246): its registers and
 // its hardware in the PS node itself (PlFunction, below). Isomorphic ES module, no DOM.
 //
+// A map's interrupt (#4692) is a wire of its own, from the module's output to the PS node's IRQ_PIN.
+//
 //   const r = psPlPlan(n, map, ports, psId)
-//   r -> { wires: [{ name, link, kind, from, to }], reads: [module's output pins], fclkHz, regs, errors }
+//   r -> { wires: [{ name, link, kind, from, to }], reads: [module's output pins], fclkHz, regs, irq, errors }
+import { lookahead } from './bench-links.js';
 import { plTopWiring } from './zynq-pl-top.js';
 import { fnErrors, unfinished } from './zynq-pl-slaves.js';
 import { ps7Init } from './zynq-ps7.js';
@@ -17,6 +20,12 @@ import { psAloneName } from './project-devices.js';
 
 /** A register's signal's pins (the slave's port, or a module's): its name alone at 1 bit, name[i] each bit else. */
 export const sigPins = (name, width) => (width === 1 ? [name] : Array.from({ length: width }, (_, i) => `${name}[${i}]`));
+
+/** The PS node's input of its map's interrupt. */
+export const IRQ_PIN = 'IRQ_F2P[0]';
+/** The time from a write of the program's to the interrupt's level that answers it (ps): the write's wire there and the interrupt's back, each of a
+ *  wire's fixed latency (core/bench-links.js), and two clocks of the module at `fclkHz`. */
+export const irqTrip = (fclkHz) => 2 * lookahead() + Math.round(2e12 / fclkHz);
 
 /** The wires of FPGA node `n`'s map `map` (null: none; its module's ports `ports`) between its PS node `psId` and its module;
  *  `fn` its program's function in the PL (core/zynq-pl-fn.js), checked beside them. */
@@ -35,8 +44,12 @@ export function psPlPlan(n, map, ports, psId, fn = null) {
       if (out) reads.push(pl[i]);
     });
   }
+  if (w.irq) {
+    wires.push({ name: `${n.id}_irq_f2p`, link: `${n.id}.regs`, kind: 'wire', from: `${n.id}.${w.irq}`, to: `${psId}.${IRQ_PIN}` });
+    reads.push(w.irq);
+  }
   const fclkHz = w.fclk || fn ? ps7Init(nodePs(n)).clocks.fclk0 : null;
-  return { wires, reads, fclk: w.fclk, fclkHz, regs: map?.registers ?? [], errors };
+  return { wires, reads, fclk: w.fclk, fclkHz, regs: map?.registers ?? [], irq: !!w.irq, errors };
 }
 
 /** The registers of a function in the PL (Silinx HLS's s_axilite: ap_start and ap_done at 0, ap_return, the arguments) and

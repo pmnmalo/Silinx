@@ -2246,7 +2246,11 @@ made from it, is as before. The name is checked: a port's, and no register's, st
   makes the module lower its request, by a register of the map; else it is called again. A program without the function does not
   link, said by its name; one with its own `startup.S` handles the IRQ itself.
 - A compiled program is out of date once that function changes (the interrupt given, taken off, the map renamed): neither run nor loaded, said.
-- Simulate Bench and Try it refuse a device whose map has an interrupt, for now, with either engine: they do not have it yet.
+- Simulate Bench and Try it run it on the instruction engine (`psEngine: 'arm'`), with the interrupt controller's registers of the
+  interrupt 61 (`core/zynq-ps-gic.js`; an access to another, or 61 made a FIQ, stops the run, said). The C interpreter has no
+  modes nor vectors: a device whose map has an interrupt is refused there, the message naming the setting to change.
+- The bench's wires take 1 µs each way, which on the chip are some clocks. So the line is not looked at from a write of the PL made with the interrupt off or in its
+  handler until that write's answer is back (two wires and two clocks of the module): a request answered calls the function once, one never answered over and over.
 - Built by the Silinx toolchain (its line routed to the PS7), its handler run on Silinx's Cortex-A9 emulator; not tried on a board.
 
 **Its Python module** (#10769, `core/regmap-py.js`) takes the header's place for a microcontroller in MicroPython or CircuitPython.
@@ -4069,7 +4073,7 @@ device of the bench, its Arduino Uno (A1, labelled uno)`); a part already labell
 `renamedInBench`, said: `bench.circ.json: its boards and cables follow uno → avr`) and its folder.
 
 **The examples on a bench** (#6328's fourth step): the bench examples (uart-avr, spi-avr, i2c-avr, regs-avr,
-uart-fpga-esp32, uart-fpga-microbit, uart-fpga-pic24, uart-fpga-pico, adc-pmod, adc-xadc, uart-zynq, gpio-zynq, regs-zynq, crc-zynq, uart-two-fpga) hold their boards and instruments on
+uart-fpga-esp32, uart-fpga-microbit, uart-fpga-pic24, uart-fpga-pico, adc-pmod, adc-xadc, uart-zynq, gpio-zynq, regs-zynq, irq-zynq, crc-zynq, uart-two-fpga) hold their boards and instruments on
 their bench (`bench.circ.json`), their cables its cables (the System document's old links' ids). `check_drawing`
 describes the cables among the bench's devices.
 
@@ -5624,13 +5628,18 @@ What it is for, and what is planned:
     top, `counter_zynq` (the PS7, its M_AXI_GP0 on the map's slave, the counter); Simulate runs both sides, the counts
     on the terminal (#4689: with a shorter period and delay, as its tests do). It teaches memory-mapped
     registers between a processor and the logic, the Zynq's way.
-16. **`crc-zynq`** (#9246). A Zybo Z7 alone, its PS's program with a function to move into the PL. The program
+16. **`irq-zynq`** (#4692). regs-zynq's counter interrupting the PS's program instead of being asked. Each step of the PL
+    (`zybo/counter.vhd`) raises `tick`, its map's interrupt, until the program strobes `ack`. The program (`zybo/ps/main.c`, with the map's
+    header `cnt_regs.h`) sleeps in a `wfi`; its `cnt_regs_irq` reads the count and acknowledges, and the program prints it. Its PS's program is
+    simulated as compiled ARM code, so it is compiled first (Compile PS Program). It teaches an interrupt: who asks, who
+    answers, and why it must. Not tried on a board.
+17. **`crc-zynq`** (#9246). A Zybo Z7 alone, its PS's program with a function to move into the PL. The program
     (`zybo/ps/main.c`) prints the CRC-32 of "123456789" on the USB serial port, `CBF43926`, the published check value; its
     function `crc_byte` (a byte more in the CRC, a bit at a time) is in the PS as the example is made. **Move Function to
     the PL** makes its hardware, **Compare Function in the PS and the PL** gives both versions' figures, and the
     terminal shows the same line with it on either side. Its PL (`zybo/blink.vhd`) only blinks LD3; once the function is there, the
     device's Implement builds Silinx's top, `blink_zynq`. It teaches the choice of what runs in software and what in hardware.
-17. **`uart-two-fpga`** (#7431). Two FPGA boards joined by a UART cable: a Basys2 (`sender/`, uart-avr's FPGA module:
+18. **`uart-two-fpga`** (#7431). Two FPGA boards joined by a UART cable: a Basys2 (`sender/`, uart-avr's FPGA module:
     BTN0 sends "Hello from Silinx!") and a Nexys2 (`receiver/show.vhd`: each byte received on its LEDs, the count and
     the byte on its display). The modules both use, the UART receiver and the display, are the project's Library
     modules (`lib/uart_rx.vhd`, `lib/sevenseg.vhd`), each board listing them in its modules: one file built into both.
