@@ -20,6 +20,16 @@ const GLYPHS = { '0000000': ' ', '1111110': '0', '0110000': '1', '1101101': '2',
  *  digit: ' 3.97' (a dark digit a space). */
 export const displayText = (digits) => [...digits].reverse().map((d) => (d ? `${GLYPHS[d.seg] ?? '?'}${d.dp === '1' ? '.' : ''}` : ' ')).join('');
 
+/** The earliest number a display's digits can show, its point left out ('0.83' read as 83). A digit that changed in the frame
+ *  shows the numbers it had blended, each segment at the share of the time it was lit (docs/SPECIFICATION.md, What an FPGA
+ *  board shows in a frame): a 3 and a 4 together look a 9 (#10928). Each digit is the least one that has every segment lit
+ *  all the time (`all`) and none that was never lit (`any`), so what this gives is never past what the design counts. */
+export const earliestNumber = (digits) => Number([...digits].reverse().map((d) => {
+  if (!d) return 0;
+  const can = Object.entries(GLYPHS).filter(([seg, g]) => /\d/.test(g) && [...seg].every((s, i) => (s === '1' ? d.any[i] === '1' : d.all[i] === '0'))).map(([, g]) => Number(g));
+  return can.length ? Math.min(...can) : 0;
+}).join(''));
+
 /** `drawn`: the board's drawing's selector (boardArtOf's) when Try it was opened by the test itself, not by open(). */
 export function emuActions(page, drawn = null) {
   const view = (fn, ...a) => page.eval(fn, ...a);
@@ -80,8 +90,10 @@ export function emuActions(page, drawn = null) {
       const p = document.querySelector(`${d} [data-part="an${k}"]`), s = p?.tagName.toLowerCase() === 'svg' ? p : p?.querySelector('svg');
       if (!s) return null;
       const lit = (e) => (Number(e.getAttribute('opacity')) > 0.5 ? '1' : '0');
-      const seg = [...s.querySelectorAll('path')].map(lit).join(''), dp = lit(s.querySelector('circle'));
-      return seg === '0000000' && dp === '0' ? null : { seg, dp };
+      const paths = [...s.querySelectorAll('path')], seg = paths.map(lit).join(''), dp = lit(s.querySelector('circle'));
+      // (the segments lit at all, a dark one drawn at 0.08, and those lit all the time: earliestNumber's)
+      const over = (v) => paths.map((e) => (Number(e.getAttribute('opacity')) > v ? '1' : '0')).join('');
+      return seg === '0000000' && dp === '0' ? null : { seg, dp, any: over(0.09), all: over(0.99) };
     }), art),
     /** A line typed in the Serial terminal (its FPGA's box's) and Enter. */
     async typeLine(text) {

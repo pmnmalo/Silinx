@@ -13,7 +13,7 @@ import { Session, RUN } from './lib/session.js';
 import { drawKit } from './lib/draw-kit.js';
 import { fsmActions } from './lib/fsm-actions.js';
 import { touchActions, viewOfTransform } from './lib/touch-actions.js';
-import { emuActions, displayText } from './lib/emu-actions.js';
+import { emuActions, displayText, earliestNumber } from './lib/emu-actions.js';
 import { consoleCount } from './lib/project-actions.js';
 import { sameLines } from './lib/hier-kit.js';
 import { tr } from './lib/hdl-actions.js';
@@ -181,9 +181,10 @@ uiTest('usability: tablet: the stopwatch on Try it by taps: Engine ▸ Compiled 
   // BTN0: the time runs
   const t1 = await press(0, 1500);
   assert.ok(hundredths(t1) > 0, `started: ${t1}`);
+  const from1 = earliestNumber(await a.digits());   // (a digit caught as it changes shows two numbers at once, a 3 and a 4 as a 9, #10928)
   // BTN0 again: stopped; the time kept while the board runs on
   const t2 = await press(0, 300);
-  assert.ok(hundredths(t2) > hundredths(t1), `stopped at ${t2}, after ${t1}`);
+  assert.ok(hundredths(t2) > from1, `stopped at ${t2}, after ${t1} (${from1} hundredths or more)`);
   await run();
   await sleep(1000);
   await pause();
