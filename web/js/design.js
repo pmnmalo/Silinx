@@ -35,6 +35,7 @@ import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
 import { inBench, inLibrary, nodeOfPath } from '/core/bench-layout.js';
+import { drawingKind, VIEW_RE } from '/core/drawing-kinds.js';
 import { deviceDir } from '/core/import-source.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { treeName } from './i18n.js';
@@ -121,7 +122,7 @@ export function renderHierarchy() {
     // "label - module" like ISE; just the name when the instance is labelled with the module name
     const label = instName && instName.toLowerCase() !== String(modName).toLowerCase() ? `${instName} : ${modName}` : modName;
     // a drawn source without an HDL file (#177): the module is the drawing itself
-    const drawn = info && /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(file) ? file : null;
+    const drawn = info && VIEW_RE.test(file) ? file : null;
     const sch = drawn || (info && viewOfModule(info.name, file));
     // (what its device shows beside a drawing, #6157: an FPGA its gate-level schematic and its HDL, a design project its
     // schematic, a microcontroller its program, a node that is no device (a shield) its drawing alone)
@@ -228,24 +229,24 @@ export function renderHierarchy() {
     const it = treeItem({ label: p.name, meta: `(${p.file.split('/').pop()})`, ico: 'vhdl', key: `pkg:${p.name}`, source: { file: p.file, pair: false }, onSelect: () => select({ type: 'file', file: p.file }), onOpen: () => openFile(p.file, p.loc?.line), onContext: e => fileContextMenu(e, p.file) });
     it.setLeaf(); under(p.file).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => /\.sch\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f))) {
+  for (const f of (filesState.fileTree || []).filter(f => drawingKind(f) === 'sch' && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f))) {
     const owned = null;
     const it = treeItem({ label: f.split('/').pop(), meta: owned ? `(→ ${owned.split('/').pop()})` : '', ico: 'schematic', key: `sch:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'sch', file: f }), onOpen: () => openSch(f), onContext: e => schContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => /\.asm\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
+  for (const f of (filesState.fileTree || []).filter(f => drawingKind(f) === 'asm' && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
     const it = treeItem({ label: f.split('/').pop(), ico: 'asm', key: `asm:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'asm', file: f }), onOpen: () => openAsm(f), onContext: e => asmContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => /\.(tt|bool)\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
+  for (const f of (filesState.fileTree || []).filter(f => isTt(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
     const it = treeItem({ label: f.split('/').pop(), ico: 'algebra', key: `tt:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'tt', file: f }), onOpen: () => openTt(f), onContext: e => ttContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => /\.fsm\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
+  for (const f of (filesState.fileTree || []).filter(f => isFsm(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
     const it = treeItem({ label: f.split('/').pop(), ico: 'fsm', key: `fsm:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'fsm', file: f }), onOpen: () => openFsm(f), onContext: e => fsmContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => /\.pn\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
+  for (const f of (filesState.fileTree || []).filter(f => isPn(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
     const it = treeItem({ label: f.split('/').pop(), ico: 'petri', key: `pn:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'pn', file: f }), onOpen: () => openPetri(f), onContext: e => petriContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
@@ -378,7 +379,7 @@ function clashBadge(f) {
 export function moduleBadges(name) {
   const info = moduleInfo(name);
   if (!info) return [];
-  const drawn = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(info.file) ? info.file : null;
+  const drawn = VIEW_RE.test(info.file) ? info.file : null;
   const sch = drawn || viewOfModule(info.name, info.file);
   const wz = !sch ? wizardLabelOf(info.file) : null;
   if (isC(info.file)) return [{ text: cBadge(info.file), base: true }, ...(cSequential(info.file) ? [{ text: 'ASM' }] : []), { text: hdlBadge(info.lang) }];   // (#1531, #1575)
@@ -391,7 +392,7 @@ export function moduleBadges(name) {
 export function openModuleSource(name) {
   const info = moduleInfo(name);
   if (!info) return;
-  const drawn = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(info.file) ? info.file : null;
+  const drawn = VIEW_RE.test(info.file) ? info.file : null;
   const sch = drawn || viewOfModule(info.name, info.file);
   const wz = !sch ? wizardLabelOf(info.file) : null;
   return sch ? openView(sch) : wz ? openWizardModule(info.file) : openFile(info.file, info.line);

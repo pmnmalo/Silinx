@@ -1,4 +1,5 @@
 // Silinx — the main application shell of an open digital and embedded systems lab in the browser.
+import { VIEW_RE } from '/core/drawing-kinds.js';
 import { convertedLine } from '/core/file-bytes.js';
 import { api, followJob } from './api.js';
 import { icons, icon } from './icons.js';
@@ -560,7 +561,7 @@ export async function flushDoc(doc, opts) {
     // as it has no errors (#207)
     const vp = docPath(doc);
     if (isLabFile(vp) && S.project) import('./lab-view.js').then(m => m.labFileSaved(vp)).catch(() => {});   // (a guided lab checked as it is edited, #3179)
-    if (vp && /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(vp) && !designState.schOwners?.[vp] && S.project) {
+    if (vp && VIEW_RE.test(vp) && !designState.schOwners?.[vp] && S.project) {
       try {
         designState.viewTexts = { ...(designState.viewTexts || {}), [vp]: await api.readFile(S.project.name, vp) };
         await circuitsReady();   // (the text saved: a bench's first chip, #9987)
@@ -603,15 +604,9 @@ export function closeDocByPath(path) { for (const d of [...docsState.docs]) if (
 // #1332)
 export async function openFile(path, line, col) {
   if (!S.project) return;
-  if (path.endsWith('.asm.json')) return openAsm(path);
-  if (path.endsWith('.sch.json')) return openSch(path);
-  if (/\.(tt|bool)\.json$/.test(path)) return openTt(path);
-  if (path.endsWith('.fsm.json')) return openFsm(path);
-  if (path.endsWith('.pn.json')) return openPetri(path);
-  if (path.endsWith('.circ.json')) return (await import('./drawings.js')).openCircuit(path);   // (a digital circuit, #3897)
+  if (VIEW_RE.test(path)) return openView(path);   // (a drawing, its name in any case, #10707)
   // (a System document of before, not migrated onto a bench, #6678: a text file, the console saying why)
   if (path.endsWith('.sys.json') && !findDoc(`file:${path}`)) import('./bench-doc-note.js').then(m => m.noteSystemDoc(path));
-  if (path.endsWith('.regs.json')) return (await import('./drawings-regs.js')).openRegs(path);   // (a System's register map, #5288)
   if (/\.sym\.json$/i.test(path)) return (await import('./symbol-doc.js')).openSymbol(path);   // (a module's symbol, #3755)
   if (/\.silinx-part\.json$/i.test(path)) return (await import('./part-doc.js')).openPart(path);   // (a part package, the Part editor, #6394)
   if (path.endsWith('.exercise.json')) return (await import('./exercise-view.js')).openExercise(path);   // (#3192)

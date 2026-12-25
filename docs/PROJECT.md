@@ -451,7 +451,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     stepped, docs/SPECIFICATION.md). Rename, Duplicate and Remove take the drawing alone (the
     MCP's `rename_module`, `rename_file` `copy`, `remove_from_project`); the Command Palette lists it. A command that changes
     only a drawing's link to its HDL file (`generatedFile`) writes the drawing with the indentation its editor saves it with
-    (a schematic's 1 space, any other's 2), so git shows that line alone (#10704, `core/drawing-kinds.js`). A hand-written HDL
+    (a schematic's 1 space, any other's 2), so git shows that line alone (#10704, `core/drawing-kinds.js`). A drawing's file is one by its
+    name's ending (`.sch.json`, `.fsm.json`…) in any case, for the page as for the commands and the MCP: `X.FSM.JSON` has its
+    row, its HDL file and its editor (#10707). A hand-written HDL
     file of the bench stays HDL, with its file's badge, and may have its HDL test bench. **A bench's drawing has no HDL test
     bench**: its simulation is Try it's; the Test Bench Wizard and New Source's Test Bench refuse a drawing's module of
     the bench, saying why (`<module> is a module of the
