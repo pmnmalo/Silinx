@@ -144,14 +144,27 @@ async function deviceChangeMessages(name, pj, next) {
   return R.deviceChangeIssues({ from, to, pkg: next.package, familyName, instances, used, ports }).messages;
 }
 
+// list_devices of one board (#5496): what it is given checked, then described (server/mcp-board-pins.js)
+async function describedBoard(D, { family, board, variant, mcu }) {
+  if (family !== undefined) throw toolError('board and family: give one');
+  const b = mcuBoard(board), f = D.BOARDS.find((x) => x.id === board);
+  if (!b && !f) throw toolError(`unknown board '${board}' (list_devices)`);
+  const variants = (f?.variants ?? []).map((v) => v.id), mcus = Object.keys(b?.mcus ?? {});
+  if (variant !== undefined && !variants.includes(variant)) throw toolError(variants.length ? `the ${(b ?? f).name} has no variant '${variant}' (${variants.join(', ')})` : `the ${(b ?? f).name} has no variants`);
+  if (mcu !== undefined && !mcus.includes(mcu)) throw toolError(mcus.length ? `the ${b.name} takes no chip '${mcu}' (${mcus.join(', ')})` : `the ${(b ?? f).name} has no socket for another chip`);
+  return (await import('./mcp-board-pins.js')).boardPins(board, { variant, mcu });
+}
+
 export const SETTINGS_TOOLS = [
   {
     name: 'list_devices', title: 'The devices and boards',
-    description: 'The boards (variants, devices) and the devices (part, packages, speed grades, by family) a project can target, as Design Properties and New Project offer them, each with its class (fpga, codesign, mcu).',
-    inputSchema: { type: 'object', properties: { family: STR('Only this family\'s devices (e.g. spartan3e).') }, additionalProperties: false },
+    description: 'The boards (variants, devices) and the devices (part, packages, speed grades, by family) a project can target, as Design Properties and New Project offer them, each with its class (fpga, codesign, mcu). board: that board alone, its clocks, connectors and pins (level, 5 V, functions).',
+    inputSchema: { type: 'object', properties: { family: STR('Only this family\'s devices (e.g. spartan3e).'), board: STR('Only this board, described.'), variant: STR('With board: its variant.'), mcu: STR('With board: the chip in its socket (a PICDEM\'s).') }, additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ family }) {
+    async run({ family, board, variant, mcu }) {
       const D = await devices();
+      if (board !== undefined) return describedBoard(D, { family, board, variant, mcu });
+      if (variant !== undefined || mcu !== undefined) throw toolError(`${variant !== undefined ? 'variant' : 'mcu'}: only with board`);
       const fams = family ? [D.findFamily(family)].filter(Boolean) : D.FAMILIES;
       if (family && !fams.length) throw toolError(`unknown family '${family}' (${D.FAMILIES.map(f => f.id).join(', ')})`);
       // (an experimental family's boards and devices, #3142: listed and marked, as the dialogs show them; the 7-series' flow
