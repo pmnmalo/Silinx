@@ -43,7 +43,8 @@ test('real variables: arithmetic, comparisons, conversion when assigned to integ
     $display("%0d %0d", x < y, x == 1.5);`,
   `real x, y; integer i; reg [7:0] v;`));
   // 3.25 -> 3; 4.5 -> 5 (round half away from zero)
-  assert.deepEqual(r, ['3.250000 1.63', '3 5', '1 1']);
+  // (1.625, just between two, goes to the even one, 1.62, as in C, #10558)
+  assert.deepEqual(r, ['3.250000 1.62', '3 5', '1 1']);
 });
 
 test('parameters with a range or a type, localparam expressions, parameters in widths and loops', () => {
