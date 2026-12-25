@@ -54,11 +54,11 @@ export function tangprimer25kArt() {
     <rect x="0" y="192" width="156" height="204" rx="4" fill="${METAL}" stroke="${EDGE}"/><rect x="20" y="222" width="104" height="144" rx="3" fill="#9da2a9"/>
     ${tag(166, 372, 'USB1.1-Host', { size: 11, anchor: 'start' })}${tag(166, 387, 'Default', { size: 11, anchor: 'start' })}
     <rect x="320" y="109" width="341" height="281" rx="16" fill="${GOLD}"/><rect x="330" y="119" width="321" height="261" rx="10" fill="#0e0e0e"/>
-    ${ic(375, 190, 120, 110, ['GW5A-LV25', 'MG121NC1/I0'], 11)}${ic(545, 190, 80, 80, ['XT25F64F'], 8)}
+    <g transform="rotate(45 435 245)">${ic(385, 195, 100, 100, ['GW5A-LV25', 'MG121NC1/I0'], 10)}</g>${ic(545, 190, 80, 80, ['XT25F64F'], 8)}
     ${tag(450, 360, 'TANG', { size: 30 })}<rect x="528" y="336" width="60" height="30" rx="3" fill="none" stroke="${SILK}" stroke-width="2"/>${tag(558, 358, '25K', { size: 18 })}
     ${Array.from({ length: 8 }, (_, i) => `<circle cx="${700 + (i % 4) * 30}" cy="${122 + Math.floor(i / 4) * 30}" r="9" fill="${GOLD}"/>`).join('')}
     ${KEY_Y.map((y, i) => `<rect x="${KEY_X - 26}" y="${y - 20}" width="52" height="40" rx="3" fill="#e9e9e9" stroke="#9a9a9a"/>${tag(KEY_X + 46, y + 5, `S${i + 1}`, { size: 13, rotate: -90 })}`).join('')}
-    ${ic(720, 205, 50, 34, ['24MHz'], 7)}${ic(722, 255, 76, 76, ['BL616C50'], 8)}
+    ${ic(720, 205, 50, 34, ['26.000', 'MHz'], 7)}${ic(722, 255, 76, 76, ['BL616C50'], 8)}
     <rect x="898" y="243" width="102" height="141" rx="12" fill="${METAL}" stroke="${EDGE}"/><rect x="918" y="262" width="62" height="103" rx="10" fill="#55595f"/>
     ${tag(870, 312, 'USB-Debugger', { size: 11, rotate: -90 })}
     ${[0, 1, 2].map(pmodBottom).join('')}${cap(297, 432)}${cap(661, 432)}`;
