@@ -46,6 +46,9 @@ A file's text can be written inside the exercise (`{ "path", "text" }`) or kept 
 }
 ```
 
+A `synthesis` or an `equivalence` test has at least 120 s and 1024 MB, whatever the exercise's `limits` say, unless the test
+has `limits` of its own. In `allow.languages`, `verilog` takes SystemVerilog (`.sv`) too.
+
 A test is hidden unless it has `"visible": true`. Each test is worth `points` (1 when not given).
 
 ### Kinds of test
@@ -449,7 +452,7 @@ classroom template`).
 
 A submission is untrusted.
 
-- Only its files are read: inside its folder, no symbolic link, at most 2 MB a file and 20 MB in all (a zip too).
+- Only its files are read: inside its folder, no symbolic link, at most 2 MB a file, 20 MB and 2000 files in all (a zip too).
 - Each submission is graded in a Node process of its own:
   - Node's permission model limits it to reading Silinx's own files, and it writes none;
   - its heap is limited by `memoryMb`;
