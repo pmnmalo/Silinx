@@ -11,8 +11,8 @@ import { unlabelled } from './mcp-label.js';
 import { draftProblems } from '../core/part-edit.js';
 import { partCheck } from '../core/part-try.js';
 
-let tmp;
-before(async () => { tmp = await scratchEnv('silinx-mcp-part-try-'); });
+// (here, not in a before: two of a file's top level start together, and the next one's calls need the workspace, #10624)
+const tmp = await scratchEnv('silinx-mcp-part-try-');
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
