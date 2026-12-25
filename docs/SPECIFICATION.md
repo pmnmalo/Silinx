@@ -697,9 +697,11 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
 
 - **Its engine** is MicroPython's WebAssembly port (MIT, npm's `@micropython/micropython-webassembly-pyscript`, its
   `settrace` build), with a `machine` (Pin, UART) and a `time` of Silinx's (`core/esp32-python.js`) put into its
-  `sys.modules`. Each line of the program takes 1 µs, charged at its start (`sys.settrace`, the program's own frames
-  only), and a sleep takes its time: the device's time is the program's, never the wall clock. Its folder's other files
-  (its modules, `lib/` too, its data) are written on its MicroPython's file system before the program, untimed (#6098).
+  `sys.modules`. Each line of the program takes 1 µs, charged at its start (`sys.settrace`), and so does each
+  line of the device's own modules (#10772), a `while` loop's each check of its condition; a sleep takes its time: the
+  device's time is the program's, never the wall clock. MicroPython's own modules and Silinx's take none. Its folder's
+  other files (its modules, `lib/` too, its data) are written on its MicroPython's file system before the program, in no
+  time (#6098). A breakpoint, a step and a watched variable are the program's, never a module's.
 - **One contract, two back ends** (Pedro's decision): the device is in lockstep with the scheduler, `advanceTo(t)` running
   the program until its time reaches t. The **Worker + Atomics** back end is built: the engine (`core/esp32-engine.js`)
   runs in a Worker of its own and blocks on a SharedArrayBuffer (`core/esp32-link.js`) between windows; the device blocks
@@ -2205,7 +2207,7 @@ It has the header's names: a constant for each address (`PWM_REGS_DUTY`), `<name
 first lines say how, for its board and the interface it has on that bus (its first with none). It is made for the device's
 Python: MicroPython's `machine` (an ESP8266's I²C `SoftI2C`), CircuitPython's `busio`, a micro:bit's `microbit`; after a change of
 language or runtime, Header is pressed again. On SPI it holds SS high for 1 µs after each transaction in MicroPython, so that the FPGA sees it
-(an imported module's lines take no time on a behavioural board, #10772). A map whose name is a word of Python, a module of the
+whatever runs the module (Silinx's engine at 1 µs a line, #10772, or a board's real firmware at its own speed). A map whose name is a word of Python, a module of the
 boards' own Python (`random`, `machine`), `main`, `code` or `boot`, or the device's program itself has no module: said, nothing
 written. On AXI4-Lite the program is a Zynq PS's, in C: always a header. So is a map with an interrupt, which AXI4-Lite alone has (#4692): no
 Python module has one. A header or a module written for the first time has its

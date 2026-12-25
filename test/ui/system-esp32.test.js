@@ -169,8 +169,8 @@ async function runOn(page, backend, until = { term: 'esp32.repl', end: 'done\n' 
   return { run: { traffic: s.traffic.map((t) => ({ wire: t.wire, bytes: t.bytes })), terminals: s.terminals, warnings: s.warnings, errors: s.errors }, said };
 }
 // a project of the first test's bench (its ESP32 esp32 cabled to a terminal) and this program
-async function benchProject(page, name, program) {
-  await systemProject(name, { [FILE]: await readWs(env, 'EspSys', FILE), 'esp32/main.py': program });
+async function benchProject(page, name, program, files = {}) {
+  await systemProject(name, { [FILE]: await readWs(env, 'EspSys', FILE), 'esp32/main.py': program, ...files });
   await page.openProject(name);
 }
 
@@ -201,6 +201,22 @@ uiTest('#5495 #5658 an ESP32\'s Timer, PWM, SPI and I²C on JSPI and in a Worker
   assert.deepEqual([jspi.said, worker.said], [['Simulate Bench: ESP32 esp32: MicroPython on this thread (JSPI).'], ['Simulate Bench: ESP32 esp32: MicroPython in a Worker (Atomics).']]);
   // (the SPI read from its 7th line, 160 µs; the I²C START, address and STOP, 110 µs; the Timer's each ms, its callback's line 1 µs)
   assert.equal(jspi.run.terminals['esp32.repl'], "spi b'\\xff\\xff' 167\ni2c [Errno 19] ENODEV 282\ntimer [1005, 2005, 3005]\ndone\n");
+  assert.deepEqual([jspi.run.warnings, jspi.run.errors], [[], []]);
+  assert.deepEqual(worker.run, jspi.run);
+  await page.eval(() => history.replaceState(null, '', `${location.pathname}${location.hash}`));
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { timeout: 300000 });
+
+// #10772: a module of the device's folder, its lines a time each on both back ends: imported (its three lines), its `while` loop
+// waiting (a line a check) while a Timer's callback, due at 1007 µs, runs; the loop ends at 2006 µs, the print 2 µs later
+uiTest('#10772 an ESP32\'s own module on JSPI and in a Worker: its lines\' time, its wait, a Timer\'s callback meanwhile: the same run', E, async (page) => {
+  await benchProject(page, 'EspMod', ['from machine import Timer', 'import time, w', 't = time.ticks_us()', 'k = Timer(0, mode=Timer.ONE_SHOT, period=1, callback=lambda x: w.done.append(time.ticks_us()))',
+    'w.wait(t + 2000)', 'print("wait", t, w.done, time.ticks_us())', 'print("done")', ''].join('\n'),
+  { 'esp32/w.py': ['import time', 'done = []', 'def wait(t):', '    while time.ticks_us() < t:', '        pass', ''].join('\n') });
+  const jspi = await runOn(page, null);
+  const worker = await runOn(page, 'worker');
+  assert.deepEqual([jspi.said, worker.said], [['Simulate Bench: ESP32 esp32: MicroPython on this thread (JSPI).'], ['Simulate Bench: ESP32 esp32: MicroPython in a Worker (Atomics).']]);
+  assert.equal(jspi.run.terminals['esp32.repl'], 'wait 6 [1008] 2008\ndone\n');
   assert.deepEqual([jspi.run.warnings, jspi.run.errors], [[], []]);
   assert.deepEqual(worker.run, jspi.run);
   await page.eval(() => history.replaceState(null, '', `${location.pathname}${location.hash}`));

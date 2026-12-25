@@ -50,7 +50,8 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   the device, and its folder with it (its choices in Try it Properties and in the Simulation Properties are kept).
   - An **ESP32** runs MicroPython, behavioural: its Python runs in a WebAssembly MicroPython with its `machine`'s Pin,
     UART, Timer, PWM, ADC, SPI and I2C (example **uart-fpga-esp32**); its program is a `.py` of its folder (which imports
-    its folder's other `.py` modules, `lib/` too, and reads its data files, as on the board, #6098). `asyncio` runs too
+    its folder's other `.py` modules, `lib/` too, and reads its data files, as on the board, #6098). Each line of
+    the program, and of the modules of its folder, takes 1 µs of the simulation's time. `asyncio` runs too
     (tasks, `sleep`, `gather`, `Event`, `Lock`), its waits the simulation's time. As on the board, GPIO34 to GPIO39 are input
     only.
   - **What an ESP32 does not simulate** (a Pico 2 without its firmware the same): interrupts (`Pin.irq`); a UART's `deinit`,

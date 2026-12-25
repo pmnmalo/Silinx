@@ -14,8 +14,8 @@ const DRAWING = new RegExp(`\\.(${VIEW_KINDS}|lab)\\.json$`, 'i');
  *  .txt, .json or .csv, not a drawing nor its build folder's. */
 export const isNodeFile = rel => /\.(py|toml|txt|json|csv)$/i.test(rel) && !DRAWING.test(rel) && !/^build\//i.test(rel);
 
-// a file's text (its bytes read as UTF-8)
-const textOf = d => (typeof d === 'string' ? d : new TextDecoder().decode(d ?? new Uint8Array()));
+/** A file's text (its bytes read as UTF-8). */
+export const textOf = d => (typeof d === 'string' ? d : new TextDecoder().decode(d ?? new Uint8Array()));
 // a Python string literal of `s`, ASCII only (\u and \U escapes: the raw REPL is typed byte by byte)
 const pyString = s => JSON.stringify(s).replace(/[^\x00-\x7f]/gu, c => {
   const n = c.codePointAt(0);
