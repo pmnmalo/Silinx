@@ -501,6 +501,8 @@ const WARNINGS = {
   "the A/D converter's clock period (ADCS) is {} ns: the data sheet asks for 65 ns at least": 'o período do relógio do conversor A/D (ADCS) é de {1} ns: a folha de dados pede no mínimo 65 ns',
   "the watchdog's {} ms have passed: it wakes the program": 'passaram os {1} ms do watchdog: acorda o programa',
   "the watchdog's {} ms have passed: a reset": 'passaram os {1} ms do watchdog: um reset',
+  "the parallel port's slave modes (PMMODE's MODE 0 and 1) are not emulated: it does nothing": 'os modos escravo da porta paralela (MODE 0 e 1 de PMMODE) não são emulados: ela não faz nada',
+  "PMDIN is written with the parallel port busy (PMMODE's BUSY): ignored, the data is lost": 'PMDIN escrito com a porta paralela ocupada (BUSY de PMMODE): ignorado, os dados perdem-se',
   "{}: the framed mode (FRMEN) is not emulated: it works without its frame's pulse": '{1}: o modo com trama (FRMEN) não é emulado: funciona sem o impulso da trama',
   '{}: {} is written with a word still waiting (SPITBE 0): the new one is lost': '{1}: {2} escrito com uma palavra ainda à espera (SPITBE 0): a nova perde-se',
   '{}: IREN, its infrared coder, is not emulated': '{1}: IREN, o seu codificador de infravermelhos, não é emulado',
