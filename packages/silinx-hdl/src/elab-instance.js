@@ -256,6 +256,7 @@ function elabPort(E, p, conn) {
     // (tri0 / tri1: pulled to 0 / 1 while nothing drives it)
     if (!p.default && (p.wired === 'tri0' || p.wired === 'tri1')) sig.init = sig.val = p.wired === 'tri0' ? V.zero(t.w) : V.mk(t.w, V.mask(t.w));
   }
+  if (E.lang === 'verilog' && p.floats && !p.wired && t.kind === 'logic') sig.netZ = true;   // (its bits that nothing drives at z, #10896)
   if (p.default && E.lang === 'verilog' && !lateInit) sig.hasInit = true;   // (input [3:0] d = 10, output logic q = 1)
   if (lateInit) initOnce(sig);
   E.sc.def(p.name, { kind: 'sig', sig, t });
