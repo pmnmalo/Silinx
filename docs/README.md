@@ -24,6 +24,7 @@ AI agents alike, and [ONBOARDING.md](../ONBOARDING.md) is the maintainer's sessi
 | [UI-GUIDELINES.md](UI-GUIDELINES.md) | the interface's rules for its editors and viewers |
 | [IR.md](IR.md) | the HDL parsers' intermediate representation |
 | [PROJECT.md](PROJECT.md) | the project model and its API |
+| [DRAWINGS.md](DRAWINGS.md) | the drawing editors: what schematics, state diagrams, ASM charts, truth tables and Petri nets accept, check and generate |
 | [SPECIFICATION.md](SPECIFICATION.md) | the bench (roadmap #4695, #7925): FPGA and microcontroller boards on a bench, cabled, simulated and tried together, the devices' interfaces |
 | [HISTORY.md](HISTORY.md) | who started Silinx, why, and how it grew |
 
