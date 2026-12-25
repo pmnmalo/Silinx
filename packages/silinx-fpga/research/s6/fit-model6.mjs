@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { loadDesigns, fitTiming } from './sta6.mjs';
 import { connections } from './timing-fit6.mjs';
 import { MEM_ARCS } from './mem-arcs6.mjs';
+import { PAD_ARCS } from './pad-arcs6.mjs';
 import { withCarry } from './carry-arcs6.mjs';
 import { DSP_ARCS } from './dsp-arcs6.mjs';
 import { CLASSES6, PIN_KINDS, wireDelay, analyzeTimingS6 } from '../../src/fpga/s6/timing.js';
@@ -35,7 +36,7 @@ export function speedModel({ T, model, cw, cin, cout, tiopi, tioop }) {
   };
   const { Tiopi, Tioop, ...arcs } = T;
   const { types, classes, ...own } = arcs;   // (the memories', the chain's and the DSP48A1s' arcs, measured apart: mem-arcs6.mjs, carry-arcs6.mjs, dsp-arcs6.mjs)
-  return round({ arcs: withCarry({ ...own, ...MEM_ARCS[3], dsp: DSP_ARCS[3], types, classes }, 3), pad: { Tiopi: tiopi ?? Tiopi, Tioop: tioop ?? Tioop }, wires, clock: { net: cw, early: cin, late: cout, minScale: 1, hold: 0, uncertainty: UNCERTAINTY } });
+  return round({ arcs: withCarry({ ...own, ...MEM_ARCS[3], dsp: DSP_ARCS[3], types, classes }, 3), pad: { Tiopi: tiopi ?? Tiopi, Tioop: tioop ?? Tioop, std: PAD_ARCS[3] }, wires, clock: { net: cw, early: cin, late: cout, minScale: 1, hold: 0, uncertainty: UNCERTAINTY } });
 }
 
 // the clock's uncertainty trce adds (#10699): to a path between registers, a system jitter of 0.070 ns halved; at a pad, 0.050 halved
@@ -71,7 +72,7 @@ function gradeModel(designs, base = S6_SPEED_3, grade = 2) {
   const measured = Object.fromEntries(Object.keys(baseArcs).filter(a => types[a] !== undefined || (a === 'Tito' && types.Tito_logic !== undefined) || (/^Tas/.test(a) && types.Tas !== undefined)).map(a => [a, arcs[a]]));
   const model = round({
     arcs: withCarry({ ...mapValues(baseArcs, v => v * ratio), ...measured, ...MEM_ARCS[grade], dsp: DSP_ARCS[grade], types: { ...mapValues(baseTypes, v => v * ratio), ...types }, classes }, grade),
-    pad: { Tiopi: tiopi ?? base.pad.Tiopi * ratio, Tioop: tioop ?? base.pad.Tioop * ratio },
+    pad: { Tiopi: tiopi ?? base.pad.Tiopi * ratio, Tioop: tioop ?? base.pad.Tioop * ratio, ...(PAD_ARCS[grade] ? { std: PAD_ARCS[grade] } : {}) },
     wires: scaledWires(base.wires, k),
     clock: { net: cw, early: cin, late: cout, minScale: 1, hold: 0, uncertainty: UNCERTAINTY },
   });

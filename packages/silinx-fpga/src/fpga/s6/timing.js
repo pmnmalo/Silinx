@@ -63,10 +63,16 @@ export function nodeWire(device, n) {
 /** A wire's type: its name without its index (EE4B#, LOGICIN_B#, …) and its tile kind's prefix. */
 export const wireType = name => name.replace(/\d+/g, '#').replace(/^(CLEX[LM]|INT_INTERFACE|IOI)_/, '');
 
+/** A node's wire type: its wire's, and the left and right edges' own for the output of a pair's first ILOGIC2, used when both its pads are inputs (#10781). */
+export function nodeType(device, n) {
+  const [tile, name] = nodeWire(device, n), edge = name === 'FABRICOUT_ILOGIC_SITE' && /^[LR]IOI/.exec(tile)?.[0];
+  return edge ? `${edge}_${name}` : wireType(name);
+}
+
 /** A path's nodes (the driver's first) counted by class, their wires' types, its load pin's kind and the hard columns it passes over: { counts, wires, pin, columns }. */
 export function pathCounts(device, nodes) {
   const counts = new Array(CLASSES6.length).fill(0), wires = [], classes = [null];
-  for (const n of nodes.slice(1)) { const w = nodeWire(device, n)[1], c = wireClass6(w); counts[c]++; wires.push(wireType(w)); classes.push(CLASSES6[c]); }
+  for (const n of nodes.slice(1)) { const w = nodeWire(device, n)[1], c = wireClass6(w); counts[c]++; wires.push(nodeType(device, n)); classes.push(CLASSES6[c]); }
   return { counts, wires, pin: pinKind(nodeWire(device, nodes.at(-1))[1]), columns: columnsCrossed(device, nodes, classes) };
 }
 
@@ -85,6 +91,18 @@ export function wireDelay(w, c) {
   return Math.max(0, d);
 }
 
+const SLEWS = ['SLOW', 'FAST', 'QUIETIO'], DRIVES = [2, 4, 6, 8, 12, 16];
+
+/**
+ * A pad's delays by its I/O standard, drive and slew (its IOB's ISTANDARD, OSTANDARD, DRIVEATTRBOX and SLEW, #10777): { Tiopi,
+ * Tioop }, ns. A standard with no figure: LVCMOS25's; a drive above those measured: the highest one's (a stronger one is faster).
+ */
+export function padDelaysS6(inst, model = S6_SPEED_3) {
+  const { std = {}, ...pad } = model.pad, of = attr => inst?.cfg?.find(c => c.attr === attr && c.value !== '#OFF')?.value;
+  const row = std[of('OSTANDARD')]?.Tioop[Math.max(0, SLEWS.indexOf(of('SLEW')))], k = DRIVES.indexOf(+(of('DRIVEATTRBOX') ?? 12));
+  return { Tiopi: std[of('ISTANDARD')]?.Tiopi ?? pad.Tiopi, Tioop: row ? row[k] ?? row.at(-1) : pad.Tioop };
+}
+
 /**
  * The arcs function of a design for timingGraph (instArcs's shape: { comb, setup, clkToOut, input, output, clock }):
  * a slice's by its settings and site class, a block RAM's and a DSP48A1's on their pins in use, an IOB's input (I,
@@ -98,8 +116,8 @@ export function arcsS6(design, model = S6_SPEED_3, { lutRams = true, limits = fa
   return inst => {
     const out = { comb: [], setup: [], clkToOut: [], input: [], output: [], clock: false };
     if (inst.type === 'IOB') {
-      if ((outs.get(inst.name) ?? []).includes('I')) out.input.push(['I', model.pad.Tiopi]);
-      if ((ins.get(inst.name) ?? []).includes('O')) out.output.push(['O', model.pad.Tioop]);
+      if ((outs.get(inst.name) ?? []).includes('I')) out.input.push(['I', padDelaysS6(inst, model).Tiopi]);
+      if ((ins.get(inst.name) ?? []).includes('O')) out.output.push(['O', padDelaysS6(inst, model).Tioop]);
       return out;
     }
     const a = /^SLICE/.test(inst.type) ? sliceArcs6(inst, { ...model.arcs, ...(model.arcs.classes?.[siteClass(inst)] ?? {}) }, lutRams ? ins.get(inst.name) : [])
@@ -137,6 +155,16 @@ function connDelayS6(design, device, model) {
   };
 }
 
+// an input pad's Tiopi at its earliest in the slow corner over its latest: trce's of LVCMOS25 and LVCMOS33 at both grades, 0.863 to 0.87, and
+// the difference between the two standards, 0.442 of 0.520 ns (#10777)
+const TIOPI_EARLY = 0.85;
+
+/** What a clock's own pad adds to its arrival, by its I/O standard (#10777): its Tiopi less LVCMOS25's, that of model.clock.late and early; 0 for a buffer no pad drives. */
+function clockPadExtra(design, inst, buffer, model) {
+  const src = design.nets.find(n => n.inpins.some(p => p.inst === buffer.name && /^I[01]?$/.test(p.pin)))?.outpins[0], pad = src && inst.get(src.inst);
+  return pad?.type === 'IOB' ? padDelaysS6(pad, model).Tiopi - model.pad.Tiopi : 0;
+}
+
 /** The derived clocks (another clock through a LUT, #9892) in a design's arrivals (clockArrivalsS6's), as timing.js's addDerivedClocks. */
 function addDerivedClocksS6(clk, design, device, tg, model) {
   const wire = connDelayS6(design, device, model), arcs = arcsS6(design, model), inst = new Map(design.insts.map(i => [i.name, i]));
@@ -148,13 +176,14 @@ function addDerivedClocksS6(clk, design, device, tg, model) {
     buffer: la - model.pad.Tiopi,
     line: (n, load) => (S6_CLOCK_PIN.test(load.pin) && clk.net.has(load.inst) ? clk.net.get(load.inst) : wire(n.name, n.outpins[0], load)),
   });
-  // (a clock on a global buffer: its loads' arrivals from the pad, by the same line of the model)
-  const global = new Set(design.nets.filter(n => /^BUF[GH]$/.test(inst.get(n.outpins[0]?.inst)?.type)).map(n => n.name));
+  // (a clock on a global buffer: its loads' arrivals from the pad, by the same line of the model, its pad's own in them)
+  const global = new Map(design.nets.filter(n => /^BUF[GH]$/.test(inst.get(n.outpins[0]?.inst)?.type)).map(n => [n.name, clockPadExtra(design, inst, inst.get(n.outpins[0].inst), model)]));
   for (const c of d.clocks) for (const p of design.nets.find(n => n.name === c.net).inpins) {
     const v = S6_CLOCK_PIN.test(p.pin) && d.inst.get(p.inst);
     if (v === false || v === undefined) continue;
     clk.net.set(p.inst, v);
-    if (global.has(c.clock)) { clk.late.set(p.inst, la + lb * v); clk.late.early.set(p.inst, ea + eb * v); }
+    const extra = global.get(c.clock);
+    if (extra !== undefined) { clk.late.set(p.inst, la + lb * v + extra); clk.late.early.set(p.inst, ea + eb * v + TIOPI_EARLY * extra); }
   }
   return d.clocks;
 }
@@ -163,7 +192,7 @@ function addDerivedClocksS6(clk, design, device, tg, model) {
  * The global clocks' arrivals (a net driven by a BUFG, or a BUFH's region of it): { net: Map inst -> ns from its global buffer (the
  * skew of the period's paths), late: Map inst -> ns from the clock's pad (OFFSET OUT), with late.early (OFFSET IN) }.
  * The net's: model.clock.net (a + b × the nodes of its routed path); from the pad: model.clock.late / early
- * (a + b × the net's), fitted on trce's OFFSET paths.
+ * (a + b × the net's), fitted on trce's OFFSET paths, and the clock's pad's own (clockPadExtra).
  */
 export function clockArrivalsS6(design, device, model = S6_SPEED_3) {
   const inst = new Map(design.insts.map(i => [i.name, i])), net = new Map(), late = new Map(), early = new Map();
@@ -171,11 +200,11 @@ export function clockArrivalsS6(design, device, model = S6_SPEED_3) {
   for (const n of design.nets) {
     const src = n.outpins[0], d = src && inst.get(src.inst);
     if (!d || !/^BUF[GH]$/.test(d.type)) continue;
-    const s = placedPin(device, d, src.pin), tree = s >= 0 && n.pips?.length ? netTree(n.pips, [s], device) : null;
+    const s = placedPin(device, d, src.pin), tree = s >= 0 && n.pips?.length ? netTree(n.pips, [s], device) : null, extra = clockPadExtra(design, inst, d, model);
     for (const p of n.inpins) {
       if (!S6_CLOCK_PIN.test(p.pin)) continue;
       const k = placedPin(device, inst.get(p.inst), p.pin), nodes = tree && k >= 0 ? treePath(tree, k) : null, v = na + nb * (nodes ? nodes.length - 1 : 0);
-      net.set(p.inst, v); late.set(p.inst, la + lb * v); early.set(p.inst, ea + eb * v);
+      net.set(p.inst, v); late.set(p.inst, la + lb * v + extra); early.set(p.inst, ea + eb * v + TIOPI_EARLY * extra);
     }
   }
   late.early = early;

@@ -1014,6 +1014,38 @@ grade's, not the part's. Not settled: the 26 of the XC6SLX16's that pass over co
 A tile's X is that of its column of switches, by its place in the grid: the tiles of the edges are named in another count, and a wire that turned
 back there was charged for columns it does not pass over (0.6 ns on a net of the pads' designs), at both grades.
 
+### The pads by edge, I/O standard, drive and slew (#10781, #10777, 2026-12-25)
+
+Eight designs, four on the XC6SLX9 at -2 and four on the XC6SLX16 at -3, with inputs and outputs on the four edges, in LVCMOS25 or in every
+standard, drive and slew the grade's table has. One of each four was held out: read once, when the fits (these and #10782's) were closed.
+
+- **The wires** (`fit-pads6.mjs`): the model's error to or from a pad is a fixed amount by edge, so only the pads' own wire types change. The
+  connections over no hard column are fitted; those over one are a check. On the held-out designs, ns:
+
+| | connections | mean, before → after | rms | more than 0.1 ns under |
+|---|---|---|---|---|
+| to a pad, -2 | 91 | -0.450 → 0.010 | 0.463 → 0.035 | 100 → 0 % |
+| from a pad, -2 | 109 | -0.160 → -0.011 | 0.239 → 0.063 | 39.4 → 11.0 % |
+| to a pad, -3 | 112 | -0.043 → -0.003 | 0.114 → 0.031 | 27.7 → 0.9 % |
+| from a pad, -3 | 120 | 0.014 → 0.005 | 0.047 → 0.041 | 0.8 → 0.8 % |
+
+- **Both pads of a pair inputs** (at -2). An input alone in its pair goes through the pair's second ILOGIC2 (the wires with `_S`), whichever pad it is
+  on; the first is used only when both pads are inputs. None of the fit's left and right pairs had two, and in the held-out design their inputs
+  through the first were 0.11 ns short. Two designs more on the XC6SLX9, both pads of a pair inputs or both outputs by turns, each with the
+  inputs where the other has outputs, one fitted and one held out: the output wire of the first ILOGIC2 has a type of its own at the left and at
+  the right edge (`nodeType`), 0.321 and 0.357 ns, 0.214 at the top and bottom. On the one held out, the 28 inputs of those two edges go from -0.111 to
+  0.014 ns on average, those more than 0.1 ns under from 75 to 0 %; all 97 inputs, from -0.030 to 0.006. At -3 the held-out design showed no such
+  error (-0.015 on the 17 of those two edges): one figure for the four.
+- **Not right yet**: a route that turns back at the top edge (the wires `IOI_TTERM_*`, which have no figure): 0.57 ns too long on the one there is
+  in the designs held out. The fits leave them out.
+- **The pads' own delays** (`pad-arcs6.mjs`): Tioop from the data sheet's clock-to-pad of each output, less the clock's arrival, Tcko and the net's
+  delay in the `.dly`: 192 combinations of grade, standard, drive and slew, the same figure on every pad of each. Tiopi from the paths' tables, or
+  (LVCMOS15 and LVCMOS18 at -2, LVCMOS15 at -3) from the setup times, to about 0.01 ns. A standard not measured has LVCMOS25's, as before.
+- **The clock's pad** adds its Tiopi less LVCMOS25's to its arrival (0.52 ns for LVCMOS33), 0.85 of it to the earliest.
+- **The pads' times** on the two held-out designs, mean error in ns: OFFSET OUT -1.889 → -0.015 at -2 and -1.545 → -0.016 at -3; OFFSET IN -0.157 → 0.032 and
+  -0.086 → 0.020. The largest OFFSET OUT error goes from 4.44 to 0.15.
+- **Not done**: nextpnr's database has neither the pads' delays nor the two edges' own type.
+
 ### The clock's uncertainty (#10699, 2026-12-25)
 
 trce's period is the data path less the clock's skew plus the clock's uncertainty: half of the system jitter (0.070 ns between registers, 0.050
@@ -1378,6 +1410,8 @@ Silinx toolchain's Spartan-6 bitstream writer reads them there.
 | `check-bitgen6.mjs` | The Silinx toolchain's .bit of each routed XDL against ISE's bitgen's, byte for byte (#732); `--record`, ISE's .bit as its header and SHA-256 (#6198) |
 | `fit-model6.mjs` | The timing model of the Silinx toolchain fitted on routed designs: `packages/silinx-fpga/src/fpga/s6/timing-model.js` (#732); `--grade=2`, the -2 grade's from -3's, `timing-model-2.js` (#7328) |
 | `wire-columns6.mjs` | The wire model corrected and its terms for the hard columns, from reportgen's delays; `--write` puts them in the models, `--write-2` in -2's alone, `--check` compares a model with designs (#10540) |
+| `fit-pads6.mjs` | The wires to and from the pads fitted to reportgen's delays, edge by edge; prints the figures (#10781) |
+| `pad-arcs6.mjs` | The pads' Tiopi and Tioop by I/O standard, drive and slew, that `fit-model6.mjs` puts in the models (#10777) |
 | `mem-arcs6.mjs` | The shift registers' and LUT RAMs' delays read from trce's reports by output, pin and memory, and the table of them that `fit-model6.mjs` puts in the models (#10392) |
 | `carry-arcs6.mjs` | The carry chain's delays from trce's reports, by speed grade, tile, stage and input, that `fit-model6.mjs` puts in the models (#10432) |
 | `gen-hard6.mjs` | The block RAM's and DSP48A1's designs: base, ids, variants, contents by code, width pairs (#728) |
