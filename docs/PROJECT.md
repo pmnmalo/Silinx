@@ -693,6 +693,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   takes one of the two. A net that only the netlist drives twice, in a design with no tri-state, stops the synthesis:
   "synthesis failed: the net '<n>' of the netlist is driven twice, in a design with no tri-state: the netlist is not the
   design's".
+* **A pin that a pad cell drives and that is read directly too** (#10882), on the Spartan-3E and the Spartan-6 with the Silinx toolchain: a pin with an
+  instantiated `OBUFT` or `IOBUF` that the design reads itself (logic, a clock, an output that copies it) is read through the pad's input buffer. The
+  `OBUFT` is built as an `IOBUF` of the same name, parameters and attributes; an `IOBUF`'s readers take its `O`, whether the design uses it or not, with no
+  warning. ISE does not do the same in that last case: its Map ends with PhysDesignRules:368 and leaves the reader with no source. An output that copies the
+  pin has its `OBUF`. A pin with an instantiated `IBUF` or `IBUFG` that something else reads too, or with two of them, stops the synthesis, at the
+  buffer's line, as XST does (Xst:2035): "Port <a> has illegal connections. This port is connected to an input buffer (x, IBUF) and other components: read
+  the output of the buffer (line 2)". A `PULLUP`, `PULLDOWN` or `KEEPER` on the pin is no reader.
 * **A pad cell on no port** (#10835): on the ECP5, the MachXO2 / MachXO3 and the iCE40 with the Silinx toolchain, an instance of a pad primitive
   (`OB`, `OBZ`, `BB`, `IB`, `TRELLIS_IO`, `SB_IO`…) whose pad is on a net inside the design stops Place & Route, named: "a pad cell is on no port of
   <t>: u (TRELLIS_IO). …"; nextpnr would build it on a pin that the design does not name. Only a port gives a pad its pin.

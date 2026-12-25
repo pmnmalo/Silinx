@@ -132,3 +132,8 @@ test('#10732 the warnings of an out parameter not assigned on every path, in Por
       `procedimento p: o seu parâmetro out 'r' não é atribuído em todos os caminhos: ${pt} (linha 11)`);
   }
 });
+
+test('#10882 an input buffer\'s pin read elsewhere, refused in Portuguese with its line', () => {
+  assert.equal(t('synthesis failed: Port <io[2]> has illegal connections. This port is connected to an input buffer (u_x, IBUFG) and other components: read the output of the buffer (line 3)'),
+    'a síntese falhou: O porto <io[2]> tem ligações ilegais. Está ligado a um buffer de entrada (u_x, IBUFG) e a outros componentes: leia a saída do buffer (linha 3)');
+});
