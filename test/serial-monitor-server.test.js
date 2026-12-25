@@ -129,3 +129,19 @@ test('#5449 MCP: serial_terminal on a node\'s board, its text and data; on a por
   assert.equal(monitorArgs()[4], 'baudrate=57600,bits=8,parity=none,stop_bits=1');
   await assert.rejects(tool.run({ project: 'mser', device: 'fpga' }), { toolError: true });
 });
+
+test('serial_terminal on a device of a project not trusted: refused, no port opened; a port alone, and the project once trusted, opened', { skip: POSIX_ONLY }, async () => {
+  await P.createProject({ name: 'out', template: 'uart-avr' });
+  boards([ADEPT], [port('A1', '/dev/cu.usbmodem101')]);
+  const tool = TOOLS.find(t => t.name === 'serial_terminal'), args = { project: 'out', device: 'uno', send: 'hi\n', listen_ms: 300 };
+  fs.rmSync(cfgFile('monitor.json'), { force: true });
+  for (const [madeBy, from] of [[undefined, 'came from outside (imported)'], ['mcp', 'was made through the MCP server (by an assistant)']]) {
+    await P.updateProject('out', pj => ({ ...pj, trusted: false, madeBy }));
+    const message = `project 'out' ${from}: a real board's serial port runs only once you trust it (Trust Project, in the console when the project opens); or give the port alone, without the project`;
+    for (const more of [{}, { port: '/dev/cu.usbmodem101' }]) await assert.rejects(tool.run({ ...args, ...more }), { toolError: true, message });
+  }
+  assert.equal(fs.existsSync(cfgFile('monitor.json')), false, 'no port opened');
+  assert.equal((await tool.run({ port: '/dev/cu.usbmodem101', listen_ms: 300 })).data.port, '/dev/cu.usbmodem101');
+  await P.updateProject('out', ({ trusted, madeBy, ...pj }) => pj);
+  assert.equal((await serialPortOf({ project: 'out', node: 'uno' })).port, '/dev/cu.usbmodem101');
+});

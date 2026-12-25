@@ -640,9 +640,11 @@ export const api = {
   // the logic analyzer's capture (#3176): the core's spec and probes the page made (web/js/capture-ui.js, as Implement
   // inserts it), over the board's Adept USB; the capture kept as this session's build/capture.json
   capture: async (name, { spec, probes, top, clock, arm = true, timeoutS = 10 } = {}) => usbJob('capture', async log => {
+    const pjc = await projectJson(name).catch(() => null);
+    if (pjc && !isTrusted(pjc)) refuseFirst(log, name, pjc, 'the logic analyzer\'s capture');   // (as the local server's, #6921)
     if (!spec) fail('the capture\'s settings do not fit the design: Logic Analyzer Settings');
     if (captureLinkError(spec.family)) fail(captureLinkError(spec.family));
-    const notDriven = notDrivenText(findBoard((await projectJson(name).catch(() => null))?.board), 'capture its signals');   // (#8494)
+    const notDriven = notDrivenText(findBoard(pjc?.board), 'capture its signals');   // (#8494)
     if (notDriven) fail(notDriven);
     const link = await adeptLink(await adeptDevice(), spec, { log });
     let cap;
