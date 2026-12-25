@@ -24,7 +24,9 @@ the code and the lessons learnt.
 - **Every change keeps the specification current** (#7841): every change to the product's behaviour, and every decision
   of the maintainer on how it behaves, is written in the specification in the same pull request: `docs/PROJECT.md` (the
   project model, the Design pane, the modules' places and moves), `docs/SPECIFICATION.md` (benches, their devices, cables, the
-  devices' interfaces), `docs/CIRCUITS.md` (circuits: the reference it points to, `docs/user/en/circuits-reference.md`)
+  devices' interfaces), `docs/CIRCUITS.md` (circuits: the reference it points to, `docs/user/en/circuits-reference.md`),
+  `docs/DRAWINGS.md` (the drawing editors: schematics and symbols, state diagrams, ASM charts, truth tables, Boolean algebra,
+  Petri nets, and what is written by hand)
   and `docs/UI-GUIDELINES.md` (the interface's rules). The specification says what the product does now: a decision
   that changes an earlier one replaces its text, never stacks a contradiction under it. The rest of the user guide
   (`docs/user/`) follows it, but is not the specification.
