@@ -92,7 +92,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   push into with a double-click. **Try it**, in the code editor of a VHDL or Verilog source, opens the RTL schematic of the
   module at the cursor with Try it on: its inputs set by hand, its values on the wires (#9243).
 - **Schematic editor** (ISE Schematic Editor style): gates, muxes, adders/comparators, counters,
-  flip-flops and registers, bus slices/joins, constants, I/O markers and any project module as a
+  flip-flops (of a *Width* above 1, a register), bus slices/joins, constants, I/O markers and any project module as a
   symbol (symbols and I/O markers rotated and mirrored: Ctrl+R / Ctrl+M); wires, buses and net
   names; Check Schematic. A rectangle dragged with the Add I/O Marker tool gives every open pin in it a marker (`in1`…,
   `out1`…, `io1`…, #4000). An instance's *Width* (Properties) makes it an array of copies, as ISE's (8: `r(7:0)`, drawn
@@ -104,11 +104,11 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   IEEE Std 91-1984's distinctive shapes (the default, as ISE) or IEC 60617-12's rectangles (`&`, `≥1`, `=1`, `1`, a
   bubble for a negation), here and in the RTL and technology schematics: the pins where they are, the files the
   same. A schematic always has its VHDL/Verilog file,
-  generated from it: the schematic is the base, and an edit of the HDL updates the schematic (the
-  drawing is kept when the structure does not change). Any HDL module can be converted to a schematic
+  generated from it: the schematic is the base, its HDL file read-only and made again when the
+  schematic changes. Any HDL module can be converted to a schematic
   (*Convert to Schematic*), with processes and other behavioural code kept as HDL blocks: its HDL is
   then generated from the schematic and compiles and simulates as the module did.
-- **Tri-state buffers** (palette category *Tri-State*): BUFE (enable E active high, O = E ? I : Z)
+- **Tri-state buffers** (palette category *Buffers*): BUFE (enable E active high, O = E ? I : Z)
   and BUFT (T active low, as in Xilinx), 1 bit or a bus of any width, a pin per bit as an option (BUFE4,
   BUFT8… as in Xilinx). Several tri-state outputs
   (and inout markers / inout pins of modules) may drive the same net, a bus; an ordinary output
@@ -119,7 +119,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   two buffers driving different values as X (red).
 - **Symbol Info** (like the ISE Symbol Info / Libraries Guide pages): a datasheet for every symbol
   of the schematic library and its presets (gates and inverted-input gates, muxes, demuxes,
-  decoders, encoders, tri-state buffers (function table with Z), ADD/SUB/COMP, constants, FD*/FT*/FJK* flip-flops, registers, counters, bus
+  decoders, encoders, tri-state buffers (function table with Z), ADD/SUB/COMP, constants, FD*/FT*/FJK* flip-flops, counters, bus
   taps/joins, modules, HDL blocks), in English or Portuguese: description, symbol drawing, pin table,
   parameters, truth table computed by simulating the symbol's own HDL (compact form with X, or
   representative rows for wide symbols), Xilinx-style mode table for sequential symbols, equivalent
@@ -128,7 +128,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   box, or the Properties panel; change parameters in the dialog to watch the tables update.
 - **Edit Symbol**: a module's symbol in the Symbol Editor (its toolbar's *Edit Symbol:*): click a pin to select it, drag
   it to another place or side; *◀ Earlier* / *Later ▶* or the arrow keys move it along its side.
-- **Live schematic simulation** (Logisim style): *Simulate* in the schematic editor runs the drawing
+- **Live schematic simulation** (Logisim style): *Try it* in the schematic editor runs the drawing
   itself. Click the input markers: 1-bit inputs are switches, buses open a value editor (hex /
   binary / decimal, +1 / −1), clock inputs step one cycle or run at 1 Hz … 1 kHz; *Reset* power-cycles.
   Wires are coloured by value (green 1, dark green 0, red X/U, blue Z), buses show their value,
@@ -150,7 +150,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   from outside (click: Z → 0 → 1; a bus opens the value editor, *Z* releases it) — the circuit
   drives it through tri-state buffers (BUFE / BUFT) or a module symbol with an inout port.
 - **Graphical ASM state-machine editor** (state, decision, case and conditional-output boxes)
-  that generates synthesizable VHDL or Verilog (2/3-process style, binary/gray/one-hot/enum
+  that generates synthesizable VHDL or Verilog (three processes; binary/gray/one-hot/enum
   encoding, chosen in the toolbar's ⋮ menu, #4055) and adds it to the project. Its toolbar starts with a select arrow,
   and an add tool (state, decision, case…) stays on until Escape or the arrow (#3971). A *case* box is a multi-way decision on the value of a
   signal (e.g. an `opcode`), one exit per value (`00100`, `0|1`, `others`), generated as a
@@ -160,7 +160,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   rate; *Back* undoes one), and see the present state, the decisions tested and the exits followed, the conditional
   outputs reached and the next state drawn on the chart, its Moore and Mealy outputs, its registers and their next
   values, and the last cycles, exactly as its generated HDL behaves.
-  The chart always has its HDL file, generated from it (an edit of the HDL updates the chart), and
+  The chart always has its HDL file, generated from it and read-only, and
   an HDL state machine (1/2/3-process, VHDL or Verilog) can be converted to a chart (*Convert to
   State Machine*).
   A chart can also hold the data path of a small controller: integer generics, internal
@@ -189,14 +189,14 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   Plain-language checks: unreachable states, states with no exit, overlapping conditions (two
   transitions true at once: the first listed wins), incomplete conditions (the machine stays),
   transitions never taken, outputs never set, invalid names and expressions. *Tables*: transition
-  table, classic state table and, for binary/gray, the encoded transition table (state bits, next
+  table, classic state table and, for the binary, gray and user-defined codes, the encoded transition table (state bits, next
   state bits, outputs; unused codes as don't cares). The transition table is also an editor: a
   row's condition (kept as typed), next state and outputs changed in place, a row (a transition)
   added or removed, a state added or renamed, its code typed under a User-defined encoding, each change
   undone like a drawn one — CSV export and *Create Boolean Algebra* of the
   next-state bits and outputs for the K-map exercise. Its HDL: readable VHDL or Verilog (2- or
-  3-process style; changing the language in the editor makes it again in that one) kept in sync
-  both ways like ASM charts (an HDL edit that is no longer a plain state machine shows the reason); *Convert to State Diagram (FSM)* reads an HDL module or an
+  3-process style; changing the language in the editor makes it again in that one), read-only,
+  made from the diagram; *Convert to State Diagram (FSM)* reads an HDL module or an
   ASM chart, *Convert to ASM chart* goes the other way; *Try it* steps through the diagram (set
   the inputs, clock edges, current state and the transition about to be taken highlighted).
 - **FSM Wizard** and **ASM Wizard** (*Add Source ▸ Finite State Machine (FSM) / Algorithmic State Machine (ASM) ▸
@@ -242,7 +242,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   the canonical SOP and POS, each with its Σm / ΠM list beside its name and in full under it (the sum of the minterms, the product of the
   maxterms); each with its terms, literals and gates (named as its schematic draws them, `1 AND2B1, 2 AND3, 1 OR3`: an
   inverted input of an AND, OR, NAND or NOR, not a NOT gate, #4091) and its circuit (SdP / PdS in Portuguese). Each table's map can also be shown in 3D
-  (3 inputs on a cylinder, 4 on a torus). After them come the *XOR form*, when it is simpler than both (fewer literals, or as many and fewer
+  (3 inputs on a cylinder, 4 on a torus, 5 and 6 in layers). After them come the *XOR form*, when it is simpler than both (fewer literals, or as many and fewer
   two-input operators): `a ⊕ b ⊕ c`, a full adder's carry `a.b + c.(a ⊕ b)`, a comparator's
   `/(a1 ⊕ b1)./(a0 ⊕ b0)`, `a ⊕ b·c` (sums of products of literals and XOR / XNOR factors, or a
   variable XOR one; up to 6 inputs, don't cares used, checked on the whole table); and the *NAND
@@ -252,10 +252,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   each result picks that output's logic in the module and the schematic (its *HDL logic*; the least gates' by default):
   the least gates or delay, the Karnaugh map's SOP or POS, Quine-McCluskey's SOP or POS, the canonical SOP or POS, the XOR form where it is simpler
   (`xor` / `xnor`, `^` / `~^`), NAND gates only (`a nand b`, `~(a & b)`), NOR gates only. The table always has its HDL module, made with it in the project's
-  preferred language, kept in sync with the table both ways (like ASM charts: editing the table
-  rewrites it; editing and saving the HDL updates the table by exhaustive simulation, don't cares
-  kept in its comments; a module that no longer fits — sequential, too many inputs — shows the
-  reason in the editor banners).
+  preferred language, read-only and made again when the table changes.
   Its schematic is always drawn from it, in that logic (AND / OR / NOT gates, XOR / XNOR gates,
   NAND or NOR gates only): the *Schematic* badge of the table's row in the Design pane opens it
   (read-only, redrawn whenever the table changes). *Try it*, in the toolbar, tries the table in its editor: its inputs set
