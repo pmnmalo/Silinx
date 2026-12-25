@@ -217,6 +217,7 @@ node research/s6/fit-model6.mjs --grade=2 ~/s6-lx9-night1/impl-mimas-v2/* ~/s6-l
   report at -2 is -3's × 1.167, the median ratio of the types both have.
 - **The wires and the clock net** are -3's × 1.1655, the least squares fit of trce's 298 net delays (each net of the
   reports' paths, found on the routed XDL) on -3's wire model: the median error of a net 4.9% (15% unscaled).
+  Since #10540 the wires are fitted on -2's own reportgen delays (below, "The wires over the hard columns").
 - **The minimum periods** (`analyzeTimingS6` on ISE's routed XDL against trce's "Minimum period"), 22 designs with a
   clock: -2's model within 3.1% (median; mean +1.8%), -3's 14.4% too fast (mean -11.3%). Off by more: breadboard (trce's
   2.666 ns is its BUFG's component limit, Tbcper_I; its data paths 1.57 ns), stopwatch (+55%: its worst path ends at a
@@ -933,6 +934,43 @@ XDL designs with no nets, every RAMB16BWER, RAMB8BWER or DSP48A1 site of the par
   designs of RAMB8BWERs or DSP48A1s also set minors 16 to 19 of two SLICEM columns' clock row words in the top row
   (`outside`; in no design ISE implemented).
 
+### The wires over the hard columns (#10540, 2026-12-25)
+
+A wire that passes over a column of block RAMs, of DSP48A1s or of the clocks (the centre's) is longer than the same wire over
+slices. The wire model gave both one delay, by the wire's type, which had shared the columns' among all: over slices 0.02 ns too
+long, over a block RAM column 0.08 ns too short, over the clocks' 0.15. `wire-columns6.mjs` corrects the types and adds a term for
+each kind of column by the class of the wire over it, on reportgen's delay of every connection:
+
+| ns at -3 (at -2) | single | double | quad |
+|---|---|---|---|
+| block RAM | 0.128 (0.077) | 0.135 (0.119) | 0.062 (0.122) |
+| DSP48A1 | 0.032 (0.043) | 0.015 (0.015) | 0.028 (0.032) |
+| clocks | 0.194 (0.225) | 0.233 (0.270) | 0.114 (0.146) |
+
+- **The designs**: five of flip-flops placed so that most of their nets cross one hard column (XC6SLX9 at -2, XC6SLX16 and
+  XC6SLX45 at -3), and 40 of #10488's; 39,752 connections at -3, 27,168 at -2.
+- **Where a wire is left** is the switch that drives the next one. Two wires can share two tiles (a double's middle and the single
+  that goes back), and by the tiles alone a way there and back over the column was not seen: up to 0.45 ns.
+- **-2 is not -3 by one factor**: by the factor alone (1.13, mostly the DSP48A1s' inputs) the other nets were 0.04 ns under ISE's.
+  Its factor is now of what does not end at a DSP48A1 (1.158), then corrected on its own designs as -3's is. A term seen
+  fewer than 100 times at -2 is -3's by the factor (the clocks' single and double).
+- **Checked on designs not in the fit** (model less ISE, rms; the share more than 0.1 ns under ISE's):
+
+| | Connections | Before | After |
+|---|---|---|---|
+| 58 designs at -3, read once, the model closed | 23,530 | 0.079 ns, 4.0 % | 0.035 ns, 0.2 % |
+| 37 designs at -2 (read after each of the last two fits) | 17,013 | 0.136 ns, 4.6 % | 0.059 ns, 1.9 % |
+| the three made for it and held out (read after each fit) | 14,026 | 0.084 ns, 8.4 % | 0.035 ns, 1.0 % |
+
+- **The periods** of 42 designs routed the same, against trce's: 1.35 % off on average (2.10 before), from -3.7 to +3.8 % (-7.9 to
+  +6.7). They are 0.7 % under on average: trce adds 0.035 ns of clock uncertainty, which the analysis does not count (#10699).
+- **The critical connections routed again** (#10332, below) count the terms too: the column a wire passes over depends on the switch it is
+  left by, so the search adds it at the step from one wire to the next, and its delay of a connection is the analysis's. By trce the
+  routes it picks are 2.1 to 2.5 % faster than those picked without them: micro80 on the Mimas V2 9.068 → 8.870 ns, on the Nexys3
+  8.428 → 8.221, clock on the Atlys 5.946 → 5.819; DRC clean, bitstreams ISE's byte for byte. Silinx's periods of the three (8.830,
+  8.145, 5.664) are still under trce's, by 0.5, 0.9 and 2.7 %.
+- **Not done**: nextpnr has one delay a wire, wherever it is left, so its database, and its routing, have none of these terms.
+
 ## The order of the work
 
 1. **Without ISE** (night 0, this one): the plan and the issues; the simulation models of the Spartan-6
@@ -1174,24 +1212,24 @@ Silinx's Map instead (its checks alone: `--test-name-pattern="for the (nexys3|at
 The packer gives a LUT's nets to its pins in order (A1, A2 …) and nextpnr routes to the pins it is given, though a LUT's inputs are
 interchangeable and some are reached sooner. `fpga/s6/faster-pins.js`, after nextpnr's routing of each seed, moves the
 connections of the slowest paths to the pins and the routes that make the period the shortest. The period (ns, by Silinx's
-timing, Optimization Fast) of the best of nextpnr's three seeds → of the seed kept after the step:
+timing with the hard columns' delays, #10540, Optimization Fast) of the best of nextpnr's three seeds → of the seed kept after the step:
 
 | Example | Nexys3 | Atlys | Mimas V2 | EDGE Spartan 6 |
 |---|---|---|---|---|
-| blinky | 4.722 → 4.005 | 4.451 → 3.945 | 5.495 → 4.550 | 4.915 → 3.934 |
-| traffic | 6.160 → 5.326 | 6.211 → 5.260 | 8.418 → 7.051 | 6.123 → 4.999 |
-| pong | 7.999 → 5.904 | 8.360 → 5.669 | 9.418 → 6.881 | 8.687 → 7.094 |
-| stopwatch | 5.593 → 5.150 | 6.538 → 5.382 | 7.325 → 6.231 | 7.441 → 6.101 |
-| clock | 6.802 → 5.830 | 6.691 → 5.475 | 7.477 → 5.906 | 7.037 → 5.877 |
-| vga | 7.049 → 5.771 | 6.809 → 5.588 | 7.446 → 6.313 | 7.145 → 5.426 |
-| isqrt | 4.904 → 3.752 | 5.088 → 3.647 | 5.626 → 4.197 | 5.836 → 4.389 |
-| uart | 6.188 → 4.818 | 6.008 → 5.047 | 6.889 → 5.413 | 6.590 → 5.101 |
-| lock | 6.031 → 4.803 | 6.243 → 5.152 | 7.140 → 5.881 | 6.531 → 5.574 |
-| selftest | 4.961 → 3.965 | 4.942 → 4.201 | 5.251 → 4.605 | 5.697 → 5.041 |
-| micro80 | 9.411 → 8.418 | 9.423 → 7.523 | 10.690 → 9.005 | 10.662 → 8.845 |
+| blinky | 4.639 → 3.997 | 4.430 → 3.915 | 5.530 → 4.680 | 4.901 → 4.082 |
+| traffic | 6.043 → 5.179 | 6.128 → 5.214 | 8.440 → 7.098 | 6.163 → 5.091 |
+| pong | 7.953 → 5.820 | 8.064 → 5.949 | 9.315 → 6.791 | 8.526 → 7.230 |
+| stopwatch | 5.534 → 5.144 | 6.378 → 5.392 | 7.349 → 6.219 | 7.549 → 6.313 |
+| clock | 6.726 → 5.766 | 6.890 → 5.664 | 7.454 → 6.122 | 7.102 → 5.804 |
+| vga | 6.915 → 5.670 | 6.744 → 5.505 | 7.517 → 6.177 | 7.001 → 5.454 |
+| isqrt | 4.811 → 3.726 | 4.958 → 3.615 | 5.779 → 4.446 | 5.750 → 4.246 |
+| uart | 6.126 → 4.746 | 5.896 → 4.963 | 6.993 → 5.690 | 6.429 → 5.083 |
+| lock | 5.927 → 4.757 | 6.143 → 4.864 | 7.018 → 5.849 | 6.419 → 5.504 |
+| selftest | 4.906 → 3.936 | 4.866 → 4.137 | 5.350 → 4.693 | 5.788 → 5.069 |
+| micro80 | 9.284 → 8.145 | 9.125 → 7.426 | 10.616 → 8.830 | 10.773 → 8.738 |
 
-On average (the geometric mean) 18.6 % shorter: 7.9 to 32.2 % (stopwatch with its DSP48A1s' delays, #10488). micro80 meets the Mimas V2's 10 ns with it (#9940), by ISE's
-trce too: 9.068 ns, and 11.222 from the same placement and nextpnr routing without the step, both with a clean DRC and ISE's bitstream byte
+On average (the geometric mean) 18.0 % shorter: 7.0 to 27.1 % (18.6 % by the delays before #10540). micro80 meets the Mimas V2's 10 ns with it (#9940), by ISE's
+trce too, routed by the delays before #10540: 9.068 ns, and 11.222 from the same placement and nextpnr routing without the step, both with a clean DRC and ISE's bitstream byte
 for byte. (trce's periods here are its advanced analysis's, `-a`, which reads no constraint of the design: the minimum period is what
 counts, not its "All constraints were met".)
 
@@ -1214,8 +1252,8 @@ nextpnr routing, the period by trce (ns):
 
 All 16 have no DRC error or warning, and their `.bit` and PROM files are byte for byte ISE's. The average is −17.1 %. micro80's on the Atlys is
 more than a user gains: without the step another seed would be kept, and by Silinx's timing the gain there is 20.2 %
-(9.423 → 7.523), which makes the average about −16 %. Silinx's periods on the Atlys are under trce's by 5 to 8 % (#10540: the
-wires over a block RAM's column and the centre's), with the step.
+(9.423 → 7.523), which makes the average about −16 %. Silinx's periods of the four Atlys designs were 5 to 8 % under
+trce's; with the delays over the hard columns (#10540) they are 2.4 to 3.7 % under.
 
 A first comparison (2026-12-24), before the delays of a LUT RAM's and a shift register's paths were ISE's (#9905, #10392) and the
 carry chain's (#10432), gave −8.3 % on average and nothing on the LUT RAMs and on micro80: the step shortened paths that were not the slowest.
@@ -1285,6 +1323,7 @@ Silinx toolchain's Spartan-6 bitstream writer reads them there.
 | `gen-flowdrop6.mjs` | The PIPs of the open flow's designs not in the databases, each dropped alone in context for ISE (#732) |
 | `check-bitgen6.mjs` | The Silinx toolchain's .bit of each routed XDL against ISE's bitgen's, byte for byte (#732); `--record`, ISE's .bit as its header and SHA-256 (#6198) |
 | `fit-model6.mjs` | The timing model of the Silinx toolchain fitted on routed designs: `packages/silinx-fpga/src/fpga/s6/timing-model.js` (#732); `--grade=2`, the -2 grade's from -3's, `timing-model-2.js` (#7328) |
+| `wire-columns6.mjs` | The wire model corrected and its terms for the hard columns, from reportgen's delays; `--write` puts them in the models, `--check` compares a model with designs (#10540) |
 | `mem-arcs6.mjs` | The shift registers' and LUT RAMs' delays read from trce's reports by output, pin and memory, and the table of them that `fit-model6.mjs` puts in the models (#10392) |
 | `carry-arcs6.mjs` | The carry chain's delays from trce's reports, by speed grade, tile, stage and input, that `fit-model6.mjs` puts in the models (#10432) |
 | `gen-hard6.mjs` | The block RAM's and DSP48A1's designs: base, ids, variants, contents by code, width pairs (#728) |

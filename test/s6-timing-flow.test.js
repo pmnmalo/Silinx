@@ -63,14 +63,16 @@ test('s6/timing: the model of a part\'s speed grade (#7066): -2\'s the Mimas V2\
   assert.ok(Object.keys(S6_SPEED_3.arcs.types).every(t => S6_SPEED_2.arcs.types[t] > 0), 'every -3 arc type');
   assert.ok(Object.keys(S6_SPEED_3.arcs).filter(a => typeof S6_SPEED_3.arcs[a] === 'number').every(a => S6_SPEED_2.arcs[a] > 0));
   assert.ok(S6_SPEED_2.pad.Tiopi > 0 && S6_SPEED_2.pad.Tioop > 0);
-  // its wires and clock net -3's scaled by one factor (the fit's 1.1655), every weight; the clock from its pad fitted
+  // its wires -3's by one factor, its wire types and hard columns then corrected on its own designs (#10540); its clock net -3's by
+  // the factor of its first fit (1.1655, #7066); the clock from its pad fitted
   const k = S6_SPEED_2.wires.base / S6_SPEED_3.wires.base;
   assert.ok(k > 1.1 && k < 1.25, String(k));
   const near = (a, b) => Math.abs(a - b) <= 2e-4 + 1e-3 * Math.abs(b);
   const w2 = S6_SPEED_2.wires, w3 = S6_SPEED_3.wires;
-  for (const g of ['classes', 'pins', 'types']) for (const [n, v] of Object.entries(w3[g])) assert.ok(near(w2[g][n], k * v), `${g} ${n}: ${w2[g][n]} vs ${k * v}`);
+  for (const g of ['classes', 'pins']) for (const [n, v] of Object.entries(w3[g])) assert.ok(near(w2[g][n], k * v), `${g} ${n}: ${w2[g][n]} vs ${k * v}`);
   assert.ok(near(w2.fanout, k * w3.fanout) && near(w2.other, k * w3.other));
-  assert.ok(S6_SPEED_2.clock.net.every((v, i) => near(v, k * S6_SPEED_3.clock.net[i])));
+  assert.deepEqual(Object.keys(w3.types).filter(t => !(w2.types[t] >= 0)), []);
+  assert.ok(S6_SPEED_2.clock.net.every((v, i) => near(v, 1.1655 * S6_SPEED_3.clock.net[i])));
   assert.equal(S6_SPEED_2.clock.early.length, 2);
   assert.equal(S6_SPEED_2.clock.late.length, 2);
   // nextpnr's netlist (its cells' TMG, the arcs in ps): the part's grade's delays, a SLICEX's clock-to-out -2's

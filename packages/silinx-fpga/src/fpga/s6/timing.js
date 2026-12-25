@@ -2,7 +2,7 @@
 // clocks' periods, the pads' paths, the paths between clocks) on the Spartan-6's arcs (fpga/s6/timing-arcs.js) and
 // delays, the model fitted to ISE's trce and reportgen on routed designs (fpga/s6/timing-model.js; the -2 grade's
 // timing-model-2.js, #7066; research/s6): a connection's delay by its routed path's nodes (their classes and wire
-// types, its load pin's kind, its fanout), the clock's arrival at each flip-flop from its global buffer's routed tree, the pads' Tiopi and Tioop.
+// types, the block RAM, DSP48A1 and clock columns it passes over, its load pin's kind, its fanout), the clock's arrival at each flip-flop from its global buffer's routed tree, the pads' Tiopi and Tioop.
 //
 //   analyzeTimingS6(design, device, opts) -> analyzeTiming's result (fpga/timing.js): { period, clocks, cross, crit,
 //     slack, conns, pads }
@@ -11,6 +11,7 @@ import { derivedSkew, isConstNet } from '../timing-clocks.js';
 import { sliceArcs6, hardArcs6, siteClass } from './timing-arcs.js';
 import { S6_SPEED_3 } from './timing-model.js';
 import { S6_SPEED_2 } from './timing-model-2.js';
+import { columnsCrossed } from './wire-columns.js';
 
 // a connection not routed (or not found): base + perTile x the Manhattan distance in tiles (ns; a -3 part's order of
 // magnitude, DS162: the estimate of Silinx's placer, fpga/s6/place-timing.js, removed with it, #4776)
@@ -62,11 +63,11 @@ export function nodeWire(device, n) {
 /** A wire's type: its name without its index (EE4B#, LOGICIN_B#, …) and its tile kind's prefix. */
 export const wireType = name => name.replace(/\d+/g, '#').replace(/^(CLEX[LM]|INT_INTERFACE|IOI)_/, '');
 
-/** A path's nodes (the driver's first) counted by class, their wires' types and its load pin's kind: { counts, wires, pin }. */
+/** A path's nodes (the driver's first) counted by class, their wires' types, its load pin's kind and the hard columns it passes over: { counts, wires, pin, columns }. */
 export function pathCounts(device, nodes) {
-  const counts = new Array(CLASSES6.length).fill(0), wires = [];
-  for (const n of nodes.slice(1)) { const w = nodeWire(device, n)[1]; counts[wireClass6(w)]++; wires.push(wireType(w)); }
-  return { counts, wires, pin: pinKind(nodeWire(device, nodes.at(-1))[1]) };
+  const counts = new Array(CLASSES6.length).fill(0), wires = [], classes = [null];
+  for (const n of nodes.slice(1)) { const w = nodeWire(device, n)[1], c = wireClass6(w); counts[c]++; wires.push(wireType(w)); classes.push(CLASSES6[c]); }
+  return { counts, wires, pin: pinKind(nodeWire(device, nodes.at(-1))[1]), columns: columnsCrossed(device, nodes, classes) };
 }
 
 /** A connection's features: base, each class's count, the fanout beyond one, its load pin's kind (one of PIN_KINDS). */
@@ -75,11 +76,12 @@ export const features = c => [1, ...c.counts, Math.max(0, c.fanout - 1), ...PIN_
 /** The clock pins of the Spartan-6's sites: a slice's CLK, a block RAM's CLKAWRCLK / CLKBRDCLK (RAMB8) or CLKA / CLKB. */
 export const S6_CLOCK_PIN = /^(CLK|CLKAWRCLK|CLKBRDCLK|CLKA|CLKB)$/;
 
-/** A connection's delay by the wire model (model.wires): its base, classes, fanout, load pin's kind and wire types (ns, not below 0). */
+/** A connection's delay by the wire model (model.wires): its base, classes, fanout, load pin's kind, wire types and hard columns (#10540; ns, not below 0). */
 export function wireDelay(w, c) {
   let d = w.base + w.fanout * Math.max(0, c.fanout - 1) + (w.pins[PIN_KINDS[c.pin]] ?? 0);
   c.counts.forEach((n, j) => { d += n * (w.classes[CLASSES6[j]] ?? 0); });
   for (const t of c.wires) d += w.types[t] ?? w.other;
+  for (const [k, by] of c.columns ?? []) d += w.columns?.[k]?.[by] ?? 0;
   return Math.max(0, d);
 }
 

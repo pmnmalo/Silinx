@@ -7,6 +7,7 @@
 // report: its arcs, pads and clock from its pad fitted to its trce as -3's; its wires and clock net -3's scaled by one
 // factor, the least squares fit of trce's net delays on -3's model (wireScale), written as timing-model-<grade>.js
 // (S6_SPEED_<grade>); each design's minimum period by the model against trce's, -3's model's beside it.
+// Either run writes the wires without the terms of the hard columns: wire-columns6.mjs adds them after (#10540).
 //   node research/s6/fit-model6.mjs --grade=2 <dir> …   (each with top.xdl and top.twr: night 1's impl-mimas-v2/* and edif-mimas-v2/*)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,8 +47,8 @@ function wireScale(designs, wires) {
 }
 
 /** A wire model scaled by k (every weight). */
-const scaledWires = (w, k) => ({ base: w.base * k, classes: mapValues(w.classes, v => v * k), fanout: w.fanout * k,
-  pins: mapValues(w.pins, v => v * k), types: mapValues(w.types, v => v * k), other: w.other * k });
+export const scaledWires = (w, k) => ({ base: w.base * k, classes: mapValues(w.classes, v => v * k), fanout: w.fanout * k,
+  pins: mapValues(w.pins, v => v * k), types: mapValues(w.types, v => v * k), other: w.other * k, ...(w.columns ? { columns: mapValues(w.columns, o => mapValues(o, v => v * k)) } : {}) });
 
 /**
  * Another grade's model from designs routed by ISE at that grade (loadDesigns's, no .dly) and -3's (base): the arcs
