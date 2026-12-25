@@ -13,7 +13,7 @@ import { rewriteCarryChains, GATE_MIN, ADDER_MIN } from './carry-chain.js';
 import { sliceEstimate } from './slice-estimate.js';
 import { fsmProbeCommands, fsmChosen, fsmExtracted, fsmExtractCommands, fsmForceCommands, fsmInits, fsmRestCommands, markWires, setInits, oldStateInits, refusedForUsers, quietForced, FSM_PRE_FILE, FSM_MARKED_FILE, FSM_POST_FILE, FSM_ENC_FILE, FSM_DETECT_FILE, FSM_FORCED_FILE } from './synth-fsm.js';
 import { asText } from './synth-open-yosys.js';
-import { scriptTopError } from './top-name.js';
+import { scriptTopError, tellRecursion } from './top-name.js';
 import {
   DEEP_RULE, criticalDelay, deepDesign, domainDelays, logicLevels, pathEnds
 } from './synth-open-path.js';
@@ -497,6 +497,7 @@ export const FAST_SYNTH = { effort: 'normal', depth: false, speed: false, abc9: 
  * their cones read through the MUXF5s (#652, muxf5Result): r.depth.muxf5 { rounds, changed, ns, luts, slices, kept }.
  */
 export async function synthesizeVerilog(input, options = {}) {
+  if (input.recursive?.length) options = { ...options, run: tellRecursion(options.run, input.recursive) };
   const r = await chosenSynthesis(input, options);
   // the netlist chosen of all, its critical LUTs made shallower through its MUXF5s (#652): last, so that it changes no choice
   const { family = 'spartan3e', depth = true, speed = true, resynth = true } = options;

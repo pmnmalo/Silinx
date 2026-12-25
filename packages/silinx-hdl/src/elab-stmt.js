@@ -9,7 +9,7 @@ import { bindLengths, chooseCall, loopSpan, ownRange } from './elab-length.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
-  ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, containsKind, ctxSize, defaultValue, diag, evalRange, fitVal, isConstNode,
+  ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, constOf, containsKind, ctxSize, defaultValue, diag, evalRange, fitVal, isConstNode,
   lroot, packageScope, rangeCheck, readsOf, stdTypeName, strVec, triggersOfReads, vsize, walk
 } from './elaborate.js';
 
@@ -38,8 +38,22 @@ export function atEntry(E, d, t, fixed = false) {
   if (fixed) ent.fixed = true;   // (assigned by nothing else)
 }
 
+// A turn of a function that calls itself, bound for the lengths and the values of that turn (E.turn, #10695, #10811): of an
+// if whose condition is constant there, the branch taken alone, as the others would call the function again without end (what
+// they have wrong is said by the function's binding for any value, made first)
+function bindTurnIf(E, s, loc) {
+  const c = bindExpr(E, s.cond, null, loc);
+  if (!isConstNode(c)) return bindIf(E, s, loc);
+  const taken = V.truth(constOf(E, c, loc)) === 1 ? s.then : s.else;
+  return taken ? bindStmt(E, taken, loc) : { k: 'null', loc };
+}
+const returns = n => n?.k === 'ret' || (n?.k === 'blk' && returns(n.stmts.at(-1)));
+
 export function bindBlock(E, stmts, loc) {
-  return { k: 'blk', stmts: stmts.map(s => bindStmt(E, s, loc)).filter(Boolean), loc };
+  if (!E.turn) return { k: 'blk', stmts: stmts.map(s => bindStmt(E, s, loc)).filter(Boolean), loc };
+  const out = [];
+  for (const s of stmts) { const n = bindStmt(E, s, loc); if (n) out.push(n); if (returns(n)) break; }   // (a turn's: none after its return, #10695)
+  return { k: 'blk', stmts: out, loc };
 }
 
 function bindStmt(E, s, ploc) {
@@ -160,7 +174,7 @@ function bindStmt0(E, s, loc) {
       if (root.k === 'svc' && root.op === 'cbvar') return svClasses(ElabError, loc).clockingDrive(asg, root, loc);   // (cb.x <= v, #8836)
       return asg;
     }
-    case 'if': return bindIf(E, s, loc);
+    case 'if': return E.turn ? bindTurnIf(E, s, loc) : bindIf(E, s, loc);
     case 'case': {
       const sel = bindExpr(E, s.expr, null, loc);
       if (E.lang === 'vhdl' && sel.t.kind === 'logic' && !caseStatic(E, s.expr)) {
@@ -201,7 +215,8 @@ function bindStmt0(E, s, loc) {
       const init = r.from.k === 'c' ? fitVal(r.from.val, INT) : V.fromInt(0);
       const i = E.fb.alloc(INT, init, s.var);
       sc.def(s.var, { kind: 'loc', i, t: INT, lvl: E.fb.level, loop: true });
-      const LE = { ...E, sc }, span = E.lang === 'vhdl' && (r.from.k !== 'c' || r.to.k !== 'c') ? loopSpan(E, r.from, r.to, r.down) : null;
+      const LE = { ...E, sc, loops: [...(E.loops ?? []), { fb: E.fb, i, from: r.from, to: r.to }] };   // (its variable's values: elab-length.js rangeOf)
+      const span = E.lang === 'vhdl' && (r.from.k !== 'c' || r.to.k !== 'c') ? loopSpan(E, r.from, r.to, r.down) : null;
       return { k: 'forrange', var: i, varT: INT, from: r.from, to: r.to, down: r.down, ...(span && { span }), body: bindStmt(LE, s.body, loc), loc, file: E.file, label: s.label };
     }
     // (file: a loop's own, a package's, for the error past the budget of iterations, #3525)

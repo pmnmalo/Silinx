@@ -20,10 +20,11 @@ test('#1674 synthesisInput: the flat Verilog, its top and warnings as toVerilog 
   for (const name of ['gates-fpga', 'traffic-fpga', 'pong-fpga']) {
     const design = designOf(name);
     const v = toVerilog(design), input = synthesisInput(design);
-    assert.deepEqual(Object.keys(input), ['text', 'top', 'warnings', 'shiftArrays', 'instances', 'gates'], name);
+    assert.deepEqual(Object.keys(input), ['text', 'top', 'warnings', 'recursive', 'shiftArrays', 'instances', 'gates'], name);
     assert.equal(input.text, v.text, name);
     assert.equal(input.top, v.top, name);
     assert.deepEqual(input.warnings, [], name);
+    assert.deepEqual(input.recursive, [], name);   // (none calls itself, #10695)
     assert.deepEqual(input.shiftArrays, v.shiftArrays ?? [], name);
     assert.equal(input.gates, gateAssignments(design), name);
   }

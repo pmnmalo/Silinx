@@ -4,7 +4,7 @@
 // Where the body needs the length as a constant (a variable of v'range, an alias), or calls itself with a part of what it
 // was given, it is bound once for each length the slice can have, and the call takes the one of its length.
 import * as V from './values.js';
-import { BIT, BOOL, ElabError, INT, fold, locNode, probeCtx, vecT, walk } from './elaborate.js';
+import { BIT, BOOL, ElabError, INT, diag, fold, locNode, probeCtx, vecT, walk } from './elaborate.js';
 import { evalE, locFrame } from './interp.js';
 import { castSlice, hasLength, lengthOf, ofLength } from './elab-sign.js';
 import { sliceNode } from './elab-expr.js';
@@ -149,11 +149,12 @@ export function overSpan(s) {
 
 const MAX_LENGTHS = 128;
 
-/** The subprogram bound for `args` (open(k): whether its parameter k takes its actual's length): bind(args) for one that knows its lengths at run time; its `lengths` ([{ is, fn, args }],
+/** The subprogram bound for `args` (open(k): whether its parameter k takes its actual's length; turns(args):
+ *  bound for one with none, bindTurns): bind(args) for one that knows its lengths at run time; its `lengths` ([{ is, fn, args }],
  *  the longest first, `is` the condition of the others') where its body needs them constant. */
-export function bindLengths(E, args, bind, open, diags) {
+export function bindLengths(E, args, bind, open, diags, turns = a => ({ fn: bind(a), args: a })) {
   const k = args.findIndex((a, i) => ownLength(a) && open(i));
-  if (k < 0) return { fn: bind(args), args };
+  if (k < 0) return turns(args);
   const n0 = diags.length;
   let fn = null, error = null;   // (fn.fixed: its body needs them constant, as found at its first call)
   try { fn = bind(args); } catch (e) { if (!(e instanceof ElabError) || e.callNesting) throw e; error = e; }
@@ -166,7 +167,7 @@ export function bindLengths(E, args, bind, open, diags) {
   for (let len = w; len >= 0; len--) {
     const n1 = diags.length, a = args.map((x, i) => (i === k ? ofKnown(x, len) : x));
     let one = null;
-    try { one = bindLengths(E, a, bind, open, diags); } catch (e) { if (!(e instanceof ElabError) || e.callNesting) throw e; }
+    try { one = bindLengths(E, a, bind, open, diags, turns); } catch (e) { if (!(e instanceof ElabError) || e.callNesting) throw e; }
     const good = one && !(len < w && one.fn?.recursive) && !diags.slice(n1).some(d => d.severity === 'error');
     // (a length its body cannot have, v(v'length - 2) of 1 bit, or with which it calls itself without end: the longest's; its messages are the longest's alone)
     if (!good || len < w) diags.length = n1;
@@ -182,6 +183,63 @@ function ofKnown(a, len) {
   const right = known(b.right) ?? (known(l) === null ? 0 : known(l) + (b.desc ? 1 - len : len - 1));
   const n = fold({ k: 'conv', a: isSlice(a) && a.t.s ? { ...a, t: { ...a.t, s: false } } : a, ext: false, t });
   return { ...n, t: { ...t, right, left: b.desc ? right + len - 1 : right - len + 1, desc: b.desc } };
+}
+
+// ---- a function that calls itself (#10695): bound once for each value of its integer arguments, so that each turn has the
+// lengths of its own, and ends at the one whose condition returns
+
+const MAX_TURNS = 128;
+
+// the least and the greatest value of the integer n; null when it has no known ones, or more than MAX_TURNS
+function rangeOf(E, n) {
+  const of = (lo, hi) => (hi >= lo && hi - lo < MAX_TURNS ? [lo, hi] : null);
+  if (n.k === 'c') return n.val.x ? null : of(V.toNum(n.val), V.toNum(n.val));
+  if (n.k === 'bin' && (n.o === '+' || n.o === '-')) {
+    const a = rangeOf(E, n.a), b = rangeOf(E, n.b);
+    return a && b && (n.o === '+' ? of(a[0] + b[0], a[1] + b[1]) : of(a[0] - b[1], a[1] - b[0]));
+  }
+  if (n.k === 'conv' && n.a.t.kind === 'logic' && n.a.t.w < 8) return n.a.t.s ? of(-(2 ** (n.a.t.w - 1)), 2 ** (n.a.t.w - 1) - 1) : of(0, 2 ** n.a.t.w - 1);
+  if (n.k === 'conv' && n.a.t.kind === 'int') return rangeOf(E, n.a);
+  const loop = n.k === 'loc' && !n.up && E.loops?.find(l => l.fb === E.fb && l.i === n.i);
+  if (loop) {
+    const a = rangeOf(E, loop.from), b = rangeOf(E, loop.to);
+    return a && b && of(Math.min(a[0], b[0]), Math.max(a[1], b[1]));
+  }
+  return n.t.kind === 'int' && n.t.rlo !== undefined ? of(n.t.rlo, n.t.rhi) : null;
+}
+
+/** The function bound for `args`, with bind(args); one that calls itself, or that calls such a one with its own arguments
+ *  (fn.turns), with exact(args), its integer arguments constants: its `lengths`, as bindLengths's, of their values. As bind
+ *  gives it when their values are not known: with a warning when what it returns has not one length. */
+export function bindTurns(E, args, bind, exact, diags, loc) {
+  const n0 = diags.length, fn = bind(args), plain = { fn, args };
+  if (!fn.recursive && !fn.turns) return plain;
+  const ints = args.flatMap((a, k) => (a.t.kind === 'int' ? [k] : [])), moving = ints.filter(k => args[k].k !== 'c');
+  if (!fn.differs && args.every(a => a.k === 'c')) return plain;   // (a constant: evaluated)
+  const spans = moving.map(k => rangeOf(E, args[k])), all = [];
+  const ends = one => one.body && !one.recursive && !one.turns;
+  const left = spans.some(x => !x) || !ints.length ? 0 : spans.reduce((n, [lo, hi]) => n * (hi - lo + 1), 1);
+  const first = left && left <= MAX_TURNS ? diags.splice(n0) : [];
+  const each = (k, as, is) => {
+    if (k < moving.length) {
+      for (let v = spans[k][0]; v <= spans[k][1]; v++) {
+        const it = op('==', int(args[moving[k]]), cint(v), BOOL);
+        each(k + 1, as.map((a, i) => (i === moving[k] ? { ...cint(v), t: a.t } : a)), is ? op('&', is, it, BOOL) : it);
+      }
+      return;
+    }
+    const n1 = diags.length;
+    let one = null;
+    try { one = exact(as); } catch (e) { if (!(e instanceof ElabError)) throw e; }
+    if (one && ends(one) && !diags.slice(n1).some(d => d.severity === 'error')) all.push({ is, fn: one, args: as });
+    else diags.length = n1;
+  };
+  if (left && left <= MAX_TURNS) each(0, args, null);
+  if (all.length) return moving.length ? { lengths: all } : all[0];
+  diags.push(...first);
+  if (E.boundFn) { if (fn.body) E.boundFn.turns = true; }
+  else if (fn.differs) diag(E, `'${fn.name}' calls itself a number of times that is not known: the length of what it returns, and its value, may be wrong (give its integer argument a range of ${MAX_TURNS} values at most)`, loc, 'warning');
+  return plain;
 }
 
 /** The value of a call bound so: call(one) for each length, the one of its actual's. */

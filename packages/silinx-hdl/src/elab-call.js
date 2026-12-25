@@ -11,7 +11,7 @@ import * as V from './values.js';
 import { asText, bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
-import { bindLengths, chooseLength, ownKey, ownSlots } from './elab-length.js';
+import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { besideSigned, castSlice, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, resultType, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
@@ -450,6 +450,7 @@ export function bindCall(E, entry, rawArgs, name, loc) {
   checkCallNesting(E, loc);
   if (E.lang === 'vhdl' && args.some(hasLength)) return withLengthsOf(E, entry, args, loc);
   const fn = boundFunction(entry, args, loc);
+  if (E.lang === 'vhdl' && (fn.recursive || fn.turns)) return withLengthsOf(E, entry, args, loc);   // (#10695)
   args.forEach((a, k) => { args[k] = turnTo(a, fn.params[k]?.t); });
   if (decl.kind === 'task' || !fn.retT) throw new ElabError(`'${name}' is a procedure/task, not a function`, loc);
   // (a value for a string parameter: its text, as an assignment's, #8812)
@@ -464,7 +465,8 @@ export function bindCall(E, entry, rawArgs, name, loc) {
 
 // a VHDL function's call with an actual of a run-time length, which its parameter knows (#10694)
 function withLengthsOf(E, entry, args, loc) {
-  const { decl } = entry, bound = bindLengths(E, args, a => boundFunction(entry, a, loc), openParam(entry), entry.E.ctx.design.diags);
+  const { decl } = entry, diags = entry.E.ctx.design.diags;
+  const bound = bindLengths(E, args, a => boundFunction(entry, a, loc), openParam(entry), diags, a => bindTurns(E, a, x => boundFunction(entry, x, loc), x => boundFunction(entry, x, loc, null, true), diags, loc));
   const call = ({ fn, args: as }) => {
     if (decl.kind === 'task' || !fn.retT) throw new ElabError(`'${decl.name}' is a procedure/task, not a function`, loc);
     const own = as.map((a, k) => turnTo(a, fn.params[k]?.t));
@@ -490,7 +492,8 @@ const argTypeKey = t => `${t.kind}${t.w}${t.s ? 's' : ''}${t.moving ? 'm' : ''}`
   + (t.kind === 'array' ? `[${t.left}:${t.right}${t.desc ? 'd' : ''}x${t.len}]{${t.elem ? argTypeKey(t.elem) : ''}}`
     : t.kind === 'logic' && t.left !== undefined ? `[${t.left}:${t.right}${t.desc ? 'd' : ''}]` : '');
 
-export function boundFunction(entry, args, loc, sigActuals = null) {
+/** (exact: bound for the values of its constant integer arguments, whatever its generic binding.) */
+export function boundFunction(entry, args, loc, sigActuals = null, exact = false) {
   const decl = entry.decl;
   const key = args.map(a => argTypeKey(a.t) + (entry.E.lang === 'vhdl' ? ownKey(a) : '')).join(',');
   const consts = new Map();
@@ -500,11 +503,11 @@ export function boundFunction(entry, args, loc, sigActuals = null) {
       if (!sigActuals?.[k] && a && a.k === 'c' && a.t.kind === 'int' && p.dir !== 'out' && p.dir !== 'inout' && String(p.class || '').toLowerCase() !== 'variable') consts.set(k, a.val);
     });
   }
-  if (!sigActuals && entry.cache.has(key)) {
+  if (!exact && !sigActuals && entry.cache.has(key)) {
     const fn = entry.cache.get(key);
-    if (!fn.needsConsts && !fn.body) fn.recursive = true;   // (called while it is bound)
+    if (!fn.needsConsts && !fn.body) fn.recursive = true;   // (called while it is bound; the synthesis tells it, synth-tables.js)
     if (!fn.needsConsts && !(consts.size && fn.lengthFn)) return fn;
-  } else if (consts.size) {
+  } else if (consts.size && !exact) {
     // try the generic binding; on errors, fall back to the per-constant one
     const diags = entry.E.ctx.design.diags, n0 = diags.length;
     let fn = null;
@@ -512,16 +515,20 @@ export function boundFunction(entry, args, loc, sigActuals = null) {
     const good = fn && !diags.slice(n0).some(d => d.severity === 'error');
     if (good && !fn.lengthFn) return fn;   // (one whose result's length is its arguments': bound with their values, #10547)
     if (!good) { diags.length = n0; if (!sigActuals) entry.cache.set(key, { needsConsts: true }); }
-  } else {
+  } else if (!exact) {
     return bindSubprogram(entry, args, key, sigActuals, null);
   }
   if (!consts.size) return entry.cache.get(key);
   const ckey = key + '|' + [...consts].map(([k, v]) => `${k}=${V.toDec(v, true)}`).join(',');
-  if (!sigActuals && entry.cache.has(ckey)) return entry.cache.get(ckey);
-  return bindSubprogram(entry, args, ckey, sigActuals, consts);
+  if (!sigActuals && entry.cache.has(ckey)) {
+    const fn = entry.cache.get(ckey);
+    if (!fn.body) fn.recursive = true;
+    return fn;
+  }
+  return bindSubprogram(entry, args, ckey, sigActuals, consts, exact);
 }
 
-function bindSubprogram(entry, args, key, sigActuals, consts) {
+function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
   const decl = entry.decl;
   const DE = entry.E;
   const fb = new FrameBuilder(DE.outerFb);
@@ -531,6 +538,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
     // (an automatic one's static variables, static T m;: one per declaration, every binding's, #9093)
     autoStatics: DE.lang === 'verilog' && decl.automatic ? (entry.autoStatics ??= new Map()) : null };
   const fn = { name: decl.name, params: [], body: null, retSlot: null, retT: null, impure: false, level: fb.level, loc: decl.loc, file: DE.file };
+  if (DE.lang === 'vhdl') { FE.boundFn = fn; FE.turn = exact || !!entry.turn; }   // (a turn of one that calls itself: elab-stmt.js)
   if (DE.inPackage) fn.scope = `${DE.inst.path}::${decl.name}`;   // (its %m: p::f, UVM's uvm_instance_scope, #8665)
   // a Verilog task or function that is not automatic: its variables are static (the simulator keeps
   // them from one call to the next; one set per declaration, so per instance of its module)
@@ -539,6 +547,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
   const fail = () => { if (!sigActuals && entry.cache.get(key) === fn) entry.cache.delete(key); };
   let ok = false;
   callDepth++;
+  entry.turn = (entry.turn ?? 0) + 1;
   try {
     const lengths = [];   // (the lengths and bounds known at run time only, after the parameters, #10694)
     decl.params.forEach((p, k) => {
@@ -590,6 +599,8 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
         // unconstrained return type (VHDL): the width of the returned values, when they agree, with the declared type's sign and mark (#9955)
         const ws = new Set();
         walk(fn.body, x => { if (x.k === 'ret' && x.value && x.value.t) open.push(x.value), ws.add(x.value.t.kind === 'logic' ? x.value.t.w : -1); });
+        // (its calls of itself had the provisional width)
+        if (fn.recursive && (ws.size > 1 || !ws.has(fn.retT.w))) fn.differs = true;
         if (ws.size === 1 && !ws.has(-1)) fn.retT = { ...vecT([...ws][0], !!FE.retArray.s), ...markOf(open.some(x => x.t.moving) ? { moving: true } : FE.retArray) };
       }
       if (retArray) {
@@ -612,6 +623,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
     throw e;
   } finally {
     callDepth--;
+    entry.turn--;
     if (!callDepth && !draining && (deferred.length || dirty.length)) { if (ok) drainDeferred(); else abandon(); }
   }
   return fn;

@@ -126,7 +126,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   const uniq = n => { let k = n, i = 1; while (used.has(k)) k = `${n}_${i++}`; used.add(k); return k; };
   const portOf = new Map(top.ports.map(p => [p.sig, p]));
 
-  const decls = [], blocks = [], funcs = [];
+  const decls = [], blocks = [], funcs = [], recursive = [];   // (recursive: the functions written as calling themselves, said if Yosys crashes, #10695)
   const funcName = new Map();    // fn -> Verilog function name
   const where = n => (n?.loc ? ` (line ${n.loc.line})` : '');
   const fail = (msg, n, file) => { throw new SynthError(msg + where(n), n?.loc, file); };
@@ -234,7 +234,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
 
   // ---------------- expressions of few input bits, as tables (synth-tables.js)
   const { call, romRef, tabulate } = mountTables({
-    name, tables, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt: (...a) => stmt(...a),
+    name, tables, recursive, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt: (...a) => stmt(...a),
     uniq, wOf
   });
 
@@ -296,7 +296,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   // ---------------- processes (synth-module.js)
   return writeModule({
     design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, startWords, portOf, prefix, primDriven,
-    prims, localName, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where,
+    prims, recursive, localName, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where,
     wiredDrv, setShiftMems: (v) => { shiftMems = v; }
   });
 }

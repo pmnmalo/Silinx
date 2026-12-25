@@ -15,7 +15,7 @@ const GOWIN_NAMES = new Map([...GOWIN_CELLS].map(n => [n.toUpperCase(), n]));
 export function writeModule(ctx) {
   const {
     design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, startWords, portOf, prefix, primDriven,
-    prims, localName, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where, wiredDrv, setShiftMems
+    prims, recursive, localName, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where, wiredDrv, setShiftMems
   } = ctx;
 
   // an array's words at the values it starts with, an initial block (none: no known value, #10465)
@@ -310,5 +310,5 @@ export function writeModule(ctx) {
   // the shift-chain arrays read at a variable tap (#5), and those a port of the other direction is copied
   // to, element by element (#10268): their names as Yosys writes them (\name)
   const shiftArrays = [...tapWires.keys(), ...[...sigName.keys()].filter(sg => sg.turned && isMem(sg.t))].map(sg => { const n = sigName.get(sg); return n.startsWith('\\') ? n.trim() : `\\${n}`; });
-  return { text, top: mod.trim(), warnings, shiftArrays, instances, primitives: [...new Set(prims.map(pr => (cellOf(pr.inst)?.name || pr.inst.module.toUpperCase())))] };
+  return { text, top: mod.trim(), warnings, recursive, shiftArrays, instances, primitives: [...new Set(prims.map(pr => (cellOf(pr.inst)?.name || pr.inst.module.toUpperCase())))] };
 }

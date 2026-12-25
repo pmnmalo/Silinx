@@ -72,6 +72,8 @@ const HDL_PT_PATTERNS = [
     'limite de iterações excedido: mais de $1 iterações e chamadas numa só avaliação (uma constante, ou um processo até esperar)'],
   [/^'(.+)' of a slice whose length is known at run time only is not supported \(give the slice bounds a constant apart\)$/,
     "'$1' de uma fatia cujo comprimento só se conhece durante a execução não é suportado (dar à fatia limites a uma distância constante)"],
+  [/^'(.+)' calls itself a number of times that is not known: the length of what it returns, and its value, may be wrong \(give its integer argument a range of (.+) values at most\)$/,
+    "'$1' chama-se a si própria um número de vezes que não é conhecido: o comprimento do que devolve, e o seu valor, podem estar errados (dar ao seu argumento inteiro uma gama de $2 valores no máximo)"],
   [/^array too large \((.*) elements\)$/, 'array demasiado grande ($1 elementos)'],
   // Silinx's own fault, its words as they are (compile.js, simulator.js)
   [/^internal error reading this file: ([\s\S]*)$/, 'erro interno ao ler este ficheiro: $1'],

@@ -81,6 +81,10 @@ export const SYNTH_PT_PATTERNS = [
   [/^array (.*) used as a whole value$/, 'array $1 usado como um todo, não elemento a elemento'],
   [/^function (.*): the variables of the enclosing process \('(.*)'\) cannot be used in a function by synthesis$/, "função $1: as variáveis do processo que a contém ('$2') não podem ser usadas numa função pela síntese"],
   [/^function (.*): output arguments of a function called in an expression cannot be synthesized$/, 'função $1: os argumentos de saída de uma função chamada numa expressão não podem ser sintetizados'],
+  // (what a crash of Yosys on functions that call themselves says, one after another: synth-tables.js, #10695)
+  [/^('.+ calls itself more times than .+ at most); ('.+ calls itself more times than .+ at most)$/, (m, a, b) => `${t(a)}; ${t(b)}`],
+  [/^'((?:(?! calls itself ).)+)'( \((?:(?! calls itself ).)*:\d+\))? calls itself more times than the synthesis can tell: write it with a loop, or give its integer argument a range of (\d+) values at most$/,
+    (m, f, at, n) => `'${f}'${at || ''} chama-se a si própria mais vezes do que a síntese consegue determinar: escreva-a com um ciclo, ou dê ao seu argumento inteiro uma gama de ${n} valores no máximo`],
   [/^(function|procedure) (.*) cannot be synthesized \(no body\)$/, (m, w, f) => `${w === 'function' ? 'a função' : 'o procedimento'} ${f} não pode ser ${w === 'function' ? 'sintetizada' : 'sintetizado'} (sem corpo)`],
   [/^SystemVerilog's imported C function (.*) \(import "DPI-C"\) cannot be synthesized: it belongs to a test bench$/, `a função C importada $1 (import "DPI-C") de SystemVerilog não pode ser sintetizada: ${BENCH}`],
   [/^SystemVerilog's clocking block (.*) cannot be synthesized: it belongs to a test bench$/, `o clocking block $1 de SystemVerilog não pode ser sintetizado: ${BENCH}`],

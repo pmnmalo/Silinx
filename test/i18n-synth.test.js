@@ -125,6 +125,25 @@ test('#9654 the flow front end gives the refusal its line names', () => {
   assert.throws(() => fe.input(), (e) => t(e.message) === 'uma lista de eventos que mistura flancos e níveis (linha 2)');
 });
 
+test('#10695 the functions that call themselves, as a crash of Yosys names them, in Portuguese: one, two and three', () => {
+  const f = (n) => `function ${n}(v : std_logic_vector; n : natural) return std_logic_vector is begin if n = 0 then return v; end if; return ${n}(v(0) & v(v'left downto 1), n - 1); end ${n};`;
+  const design = elaborate(compile([{ path: 'a.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity m is port (c : in std_logic_vector(3 downto 0); k : in std_logic_vector(9 downto 0); y, z : out std_logic_vector(3 downto 0)); end m;
+architecture a of m is
+${f('f')}
+${f('g')}
+signal j : integer;
+begin
+j <= to_integer(unsigned(k)); y <= f(c, j); z <= g(c, j);
+end a;` }]), 'm');
+  const { recursive } = toVerilog(design), rest = 'calls itself more times than the synthesis can tell: write it with a loop, or give its integer argument a range of 128 values at most';
+  assert.deepEqual(recursive, [`'f' (a.vhd:4) ${rest}`, `'g' (a.vhd:5) ${rest}`]);
+  const pt = 'chama-se a si própria mais vezes do que a síntese consegue determinar: escreva-a com um ciclo, ou dê ao seu argumento inteiro uma gama de 128 valores no máximo';
+  assert.equal(t(recursive[0]), `'f' (a.vhd:4) ${pt}`);
+  assert.equal(t(`synthesis failed: ${recursive.join('; ')}`), `a síntese falhou: 'f' (a.vhd:4) ${pt}; 'g' (a.vhd:5) ${pt}`);
+  assert.equal(t([...recursive, recursive[0]].join('; ')), `'f' (a.vhd:4) ${pt}; 'g' (a.vhd:5) ${pt}; 'f' (a.vhd:4) ${pt}`);
+});
+
 test('#10732 the warnings of an out parameter not assigned on every path, in Portuguese, with their line', () => {
   for (const [en, pt] of [["its type's first value", 'fica então com o primeiro valor do seu tipo, não com o que tinha antes da chamada'],
     ['its value of the last call in the simulation', 'fica então, na simulação, com o valor da última chamada, não com o que tinha antes da chamada']]) {
