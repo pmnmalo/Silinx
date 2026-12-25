@@ -83,7 +83,8 @@ takes the pin of its LUT, and the route on switches no other net has and the bit
 shortest by Silinx's timing; the net that was on the pin takes the one left; the LUT's O6 and O5 equations are rewritten by the
 same permutation. A RAM's, a shift register's and a route-through's pins stay, and A6 under an O5. A change is kept only when no clock's
 period, path between clocks, path at a pad or hold time is worse than nextpnr's routing left it. The seed kept is the
-fastest after this step; the routing check, the timing, the bitstream and the models read its routed design.
+fastest after this step; the routing check, the timing, the bitstream and the models read its routed design. The figures, by Silinx's
+timing and by ISE's trce: [research/s6](../packages/silinx-fpga/research/s6/README.md).
 
 There is no fallback: where nextpnr cannot start (its chip database not downloaded yet, offline) Place & Route fails,
 saying so. **nextpnr replaced Silinx's placer and router** (decided in #2131; parity in #2135, #2797; removed in #2137, the

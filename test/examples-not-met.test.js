@@ -1,4 +1,4 @@
-// The examples' tests' one known clock not met (#9940, micro80-fpga on the Mimas V2; test/examples-lib.mjs's
+// The examples' tests' known clocks not met (#9940, micro80-fpga on the Mimas V2 until #10332; test/examples-lib.mjs's
 // expectedWarnings), on an entry of the test's own: exactly as expected, and anything else fails: met,
 // another period, another constraint, one more warning.
 // Copyright 2026 Pedro Maló
