@@ -15,7 +15,7 @@ const SEES = {
   's3a-starter': 'CPPPPPCPPPPP', 's3-starter': 'CCCCCCPCCCCC', 'papilio-one': 'NNNNNNNNPNNN',
   'elbert-v2': 'CPPPPPCPPPPP', basys3: 'CCCCCCCCCCCC', 'nexys-a7': 'CCCCCCCCCCCC', 'arty-a7': 'CPPPPPNPPPPP',
   'cmod-a7': 'PPPPPPNPPPPP', 'arty-s7': 'PPPPPPNPPPPP', 'zybo-z7': 'CPPPPPNPPPPP', 'arty-z7': 'PPPPPPNPPPPP',
-  'pynq-z1': 'PPPPPPNPPPPP', 'pynq-z2': 'PPPPPPNPPPPP',
+  'pynq-z1': 'PPPPPPNPPPPP', 'pynq-z2': 'PPPPPPNPPPPP', 'cora-z7': 'PPPPPPNPPPPP',
   boolean: 'CCCCCCNCCCCC', urbana: 'CCCCCCNCCCCC', icebreaker: 'PPPPPPNPPPPP', 'icebreaker-vga': 'PPPPPPNPPPPP',
   icestick: 'PPPPPPNPPPPP', 'icestick-vga': 'PPPPPPNPPPPP', upduino: 'NNNNNNNNPNNN', ulx3s: 'CPPPPPNPPPPP',
   'ulx3s-vga': 'CPPPPPNPPPPP', orangecrab: 'NNNNNNNNNNNN', 'orangecrab-vga': 'PPPPPPNPPPPP',
