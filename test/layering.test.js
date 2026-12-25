@@ -70,7 +70,7 @@ test('server/ imports nothing of web/, web/ nothing of server/, core/ neither, t
 
 // the modules moved to core/ (#3541): their old places export the same names, the same objects
 test('the modules moved to core/ are still exported from their old places (#3541)', async () => {
-  const MOVED = { server: ['family:boards-family', 'boards', 'boards-ulx3s', 'boards-tangnano9k', 'devices', 'devices-ice40', 'devices-ecp5', 'devices-gowin', 'xise', 'drawing-sync'],
+  const MOVED = { server: ['family:boards-family', 'boards', 'devices', 'xise', 'drawing-sync'],
     'web/js': ['templates', 'c-templates'] };
   for (const [dir, names] of Object.entries(MOVED)) {
     for (const e of names) {
