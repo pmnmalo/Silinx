@@ -16,6 +16,10 @@ const ED = '.doc:not([hidden]) .circuit-editor';
 const CIRC = { ...newCircuit('boards'), parts: [{ id: 'X1', type: 'explorer-1632', x: 0, y: 0 }, { id: 'A1', type: 'arduino-uno', x: 0, y: 60 },
   { id: 'M1', type: 'msp-exp430g2et', x: 40, y: 60 }, { id: 'N1', type: 'nucleo-f401re', x: 70, y: 60 }], wires: [] };
 
+// (the Explorer's D10, on S5's pin: why it is lit at rest, #5506)
+const D10 = { en: 'LED D10 (RA7, S5\'s pin too: while the pin is an input, S5\'s pull-up shows it lit; the real one is almost dark)',
+  pt: 'LED D10 (RA7, também o pino de S5: enquanto o pino é uma entrada, o pull-up de S5 mostra-o aceso; o verdadeiro fica quase apagado)' };
+
 // each board's parts' tips (a part's data-part, or its drawing's LED's place: `led`, `power`), as the drawing has them
 const tips = (page) => page.eval((ed) => {
   const of = (id) => document.querySelector(`${ed} [data-id=${id}] .circ-board-art`);
@@ -39,7 +43,7 @@ uiTest('#8517 the processor boards\' parts on the bench\'s drawing: their tips, 
   await partsView(page);
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 4, [ED], { what: 'the boards drawn' });
   assert.deepEqual(await tips(page), {
-    explorer: ['LED D3 (RA0)', 'LED D10 (RA7)', 'Button S3 (RD6)', 'Button S5 (RA7)',
+    explorer: ['LED D3 (RA0)', D10.en, 'Button S3 (RD6)', 'Button S5 (RA7)',
       'LCD 16x2 (the PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)', 'Potentiometer R6 (AN5): 0 to 3.3 V', 'Temperature sensor TC1047A (AN4), °C'],
     uno: ['LED L (D13)', 'Power'],
     launchpad: ['D1 (P1.0)', 'D3 red (P2.1)', 'S1 (P1.3, 0 while pressed)'],
@@ -49,7 +53,7 @@ uiTest('#8517 the processor boards\' parts on the bench\'s drawing: their tips, 
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=X1] [data-part="D3"] > title`)?.textContent === 'LED D3 (RA0)'
     && document.querySelector(`${ed} [data-id=X1] [data-part="S3"] > title`)?.textContent === 'Botão S3 (RD6)', [ED], { what: 'Portuguese' });
   assert.deepEqual(await tips(page), {
-    explorer: ['LED D3 (RA0)', 'LED D10 (RA7)', 'Botão S3 (RD6)', 'Botão S5 (RA7)',
+    explorer: ['LED D3 (RA0)', D10.pt, 'Botão S3 (RD6)', 'Botão S5 (RA7)',
       'LCD 16x2 (o PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)', 'Potenciómetro R6 (AN5): 0 a 3,3 V', 'Sensor de temperatura TC1047A (AN4), °C'],
     uno: ['LED L (pino D13)', 'Alimentação'],
     launchpad: ['D1 (pino P1.0)', 'D3 vermelho (pino P2.1)', 'S1 (P1.3, 0 enquanto premido)'],

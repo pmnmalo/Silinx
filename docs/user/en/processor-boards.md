@@ -282,6 +282,9 @@ board, use MPLAB IPE and the board's own debugger (PKOB4): Silinx does not progr
 With this module the mikroBUS sockets have **no I²C** (their SCL and SDA are on RG2 and RG3, which are inputs only) and socket B
 has **no SPI** (its MISO is on VBUS, not a port): Check Bench gives an error for either. Socket A's SPI works.
 
+LED D10 is on the same pin as button S5 (RA7), whose pull-up shows it lit while the program leaves the pin an input. That is no
+fault of the program; on the real board the pull-up gives it so little current that it is almost dark.
+
 ### The Explorer 16/32 with a PIC32
 
 Silinx cannot build a PIC32's C yet. Build it in MPLAB X with XC32, import the `.hex` into the board's folder (**Import
