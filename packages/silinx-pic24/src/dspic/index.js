@@ -7,4 +7,4 @@ export { MU810 } from './mu810-map.js';
 export { createMu810, parseMu810Hex } from './mu810.js';
 export { DspicNode } from './node.js';
 export { DspicExplorer1632 } from './explorer1632.js';
-export { MU810_PIM_PINS, EXPLORER_1632_MU810 } from './explorer1632-pins.js';
+export { MU810_PIM_PINS, EXPLORER_1632_MU810 } from '../explorer1632-pins.js';
