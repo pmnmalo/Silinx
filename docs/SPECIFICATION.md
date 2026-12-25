@@ -641,7 +641,7 @@ its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/boards-mcu.js`).
   off a firmware of the other language, and its Python firmware with C (`core/bench-node.js`); Change… keeps it on a Pico W
   and refuses the boards that take no C. New Project makes it in C when that is the default (its Python firmware's row
   hidden, as an Arduino has none; the MCP's `runtime` wins). New Project's starter in C (`picoCStarter`,
-  `core/processor-board.js`) blinks its LED (GP25; the Pico W's, on its wireless chip, an LED on GP15) every half second and
+  `core/processor-starters.js`) blinks its LED (GP25; the Pico W's, on its wireless chip, an LED on GP15) every half second and
   prints a hello on UART0.
 - **Its build** (`core/rp2040-compile.js`, `core/rp2040-device-build.js`; the local server's `server/rp2040-device-build.js`,
   the browser's flow worker the same) is clang and lld in WebAssembly (`@silinx/clang-arm`, its `thumb/v6-m/nofp`
@@ -910,7 +910,7 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   MicroPython. In the devices' registry the chip has a row of its own in its architecture's (`core/device-classes.js`).
   - **Its program** is its folder's `.c`, `.h`, `.s` and `.S`, its firmware the Intel HEX its Build makes,
     `<id>/build/<id>.hex` (`nodeEsp32c3`, `core/bench-plan.js`), or a `.hex` of its folder given. Check Bench refuses the
-    firmware of the other language. New Project's starter in C (`core/processor-board.js`) blinks an LED on GPIO2, the
+    firmware of the other language. New Project's starter in C (`core/processor-starters.js`) blinks an LED on GPIO2, the
     board's own being an addressable RGB one, and prints a hello.
   - **Its build** (`core/esp32c3-device-build.js`, the local server and the browser alike) is clang and lld for the RISC-V in
     WebAssembly (`@silinx/clang-riscv`), downloaded by the first build that needs it.
