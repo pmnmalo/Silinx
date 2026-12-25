@@ -112,18 +112,26 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     nodeOf.forEach((k, i) => nodeNets[k].push(i));
     an?.regroup(nodeOf);
     stamps = stamps.map((x) => x + 1);
+    allMoved = true;
   }
   // (a net's stamp, #10021: another once a driver of its node changed, or the closed contacts)
   let stamps = new Array(N).fill(0);
-  const stamp = (d) => { for (const net of nodeNets[nodeOf[d.net]]) stamps[net]++; };
-  // a node's level and whether it is a short: its strongest drivers' level
+  const stamp = (d) => { const k = nodeOf[d.net]; moved.add(k); for (const net of nodeNets[k]) stamps[net]++; };
+  // the nodes a driver of which changed since the last update, or all of them: the others' levels are as they were
+  const moved = new Set();
+  let allMoved = true, resolved = [], worked = 0;
+  // a node's level and whether it is a short: its strongest drivers' level (X: they differ)
   function resolveNode(k) {
-    const strong = new Set(), weak = new Set();
-    for (const net of nodeNets[k]) for (const d of byNet[net]) if (d.value !== 'Z') (d.strength === 's' ? strong : weak).add(d.value);
-    const pick = (s) => (s.size === 1 ? [...s][0] : 'X');
-    if (strong.size) return { level: pick(strong), short: strong.has('0') && strong.has('1'), strong: true };
-    if (weak.size) return { level: pick(weak), short: false };
-    return { level: 'Z', short: false };
+    let strong = null, weak = null, low = false, high = false;
+    for (const net of nodeNets[k]) for (const d of byNet[net]) {
+      const v = d.value;
+      if (v === 'Z') continue;
+      if (d.strength !== 's') { weak = weak === null || weak === v ? v : 'X'; continue; }
+      strong = strong === null || strong === v ? v : 'X';
+      if (v === '0') low = true; else if (v === '1') high = true;
+    }
+    if (strong !== null) return { level: strong, short: low && high, strong: true };
+    return { level: weak ?? 'Z', short: false };
   }
   let levels = new Array(N).fill('Z'), shorted = new Array(N).fill(false);
   const queue = [];                         // [{ t, d, v, gen }], by time (a stable order for equal times)
@@ -166,20 +174,29 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     const at = time + an.dtNs;
     if (at < anaAt) { anaAt = at; wake({ analog: ++anaGen }, at); }
   }
-  // the levels after a change of drivers: every node again, and the ICs that read a net that changed evaluated (an
+  // the levels after a change of drivers: the nodes whose drivers changed (every one after the contacts did, or with a
+  // chip's switches, which spread an unknown level from node to node), and the ICs that read a net that changed evaluated (an
   // analog node's level its voltage's, #5382, its capacitors moved on to now first)
   function update() {
     const touched = new Set();
     an?.at(time * 1e-9);
-    const node = nodeNets.map((_, k) => (an?.has(k) ? { level: an.resolve(k, levels[nodeNets[k][0]]), short: resolveNode(k).short, strong: true } : resolveNode(k)));
-    spreadUnknown(node, nodeOf, gates);   // (a switch neither open nor closed, #9237)
-    for (let k = 0; k < nodeNets.length; k++) {
-      const r = node[k];
+    const all = allMoved || gates.size > 0, n = nodeNets.length;
+    if (allMoved) resolved = new Array(n);
+    for (let k = 0; k < n; k++) {
+      if (all || moved.has(k)) { resolved[k] = resolveNode(k); worked++; }
+      if (an?.has(k)) resolved[k] = { level: an.resolve(k, levels[nodeNets[k][0]]), short: resolved[k].short, strong: true };
+    }
+    spreadUnknown(resolved, nodeOf, gates);   // (a switch neither open nor closed, #9237)
+    for (let k = 0; k < n; k++) {
+      if (!all && !moved.has(k) && !an?.has(k)) continue;
+      const r = resolved[k];
       for (const net of nodeNets[k]) {
         shorted[net] = r.short;
         if (levels[net] !== r.level) { levels[net] = r.level; changes[net]++; lastChange[net] = time; onLevel?.(net, r.level, time); for (const ic of readers[net]) touched.add(ic); }
       }
     }
+    allMoved = false;
+    moved.clear();
     for (const ic of touched) evaluate(ic);
     for (const ic of comparators) evaluate(ic);
     scheduleAnalog();
@@ -274,6 +291,8 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     probes: () => Object.fromEntries(m.parts.filter((p) => p.type === 'probe').map((p) => [p.id, levels[netOfPin(p.id, 1)]])),
     get time() { return time; },
     level: (net) => levels[net],
+    /** the nodes whose level was worked out from their drivers so far (its cost, #10571) */
+    nodesWorked: () => worked,
     /** the analog side's time steps so far (0 with none, #10266) */
     analogSteps: () => an?.steps ?? 0,
     /** a net's stamp: the same, its voltage has not changed (#10021); NaN, never the same, on an analog net, whose
