@@ -25,7 +25,7 @@ test('#7894 each processor board\'s starter program is found, by its kind; a fol
     const n = node(b.id), files = starterFiles(b.id, n.id).files.map((f) => f.path);
     return [b.id, nodeProgramOf(n, files)?.kind];
   }));
-  assert.deepEqual(kinds, { 'arduino-uno': 'avr-asm', 'arduino-nano': 'avr-asm', 'arduino-mega': 'avr-asm', 'arduino-leonardo': 'avr-asm', 'explorer-1632': 'pic24-c', 'explorer-1632-dspic33': undefined /* its C built outside Silinx, #5506 */, picdem2plus: 'pic16', picdem4: 'pic16', pico: 'python', 'pico-w': 'python', pico2: 'python', 'pico2-w': 'python',
+  assert.deepEqual(kinds, { 'arduino-uno': 'avr-asm', 'arduino-nano': 'avr-asm', 'arduino-mega': 'avr-asm', 'arduino-leonardo': 'avr-asm', 'explorer-1632': 'pic24-c', 'explorer-1632-dspic33': undefined /* its C built outside Silinx, #5506 */, 'explorer-1632-pic32': undefined /* its C too */, picdem2plus: 'pic16', picdem4: 'pic16', pico: 'python', 'pico-w': 'python', pico2: 'python', 'pico2-w': 'python',
     'esp32-devkitc': 'python', 'esp32-c3-devkitm': 'python', 'esp32-s3-devkitc': 'python', 'xiao-esp32c3': 'python', 'xiao-esp32s3': 'python', 'esp32c3-supermini': 'python', 'nano-esp32': 'python', 'd1-mini': 'python', 'nodemcu-v1': 'python', 'microbit-v2': 'python', 'nano-33-ble': 'python', 'nucleo-f401re': 'stm32', 'nucleo-f446re': 'stm32', bluepill: 'stm32', blackpill: 'stm32', 'uno-r4-minima': 'ra4m1', 'msp-exp430g2et': 'msp430', 'msp-exp430fr2433': 'msp430' });
   assert.equal(nodeProgramOf(node('arduino-uno'), ['uno/a.ino', 'uno/b.cpp']).kind, 'sketch');
   assert.equal(nodeProgramOf(node('explorer-1632'), ['pic/a.s']).kind, 'pic24-asm');

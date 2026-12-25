@@ -351,7 +351,7 @@ at address 0 not executed after a reset.
 ## The PIC32MX
 
 `silinx-pic24/pic32` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is the core of Microchip's PIC32MX, a MIPS32
-release 2 one (MIPS's M4K), in the PIC32MX360F512L: its memories and its peripherals. No board has it yet.
+release 2 one (MIPS's M4K), in the PIC32MX360F512L: its memories and its peripherals, and the Explorer 16/32 around it.
 
 ```js
 import { Pic32Mcu } from 'silinx-pic24/pic32';
@@ -378,6 +378,16 @@ node.messages();                                                            // [
 
 An input changes at its own cycle, whatever instruction is under way; the outputs have the pull-ups' 1 too
 (`node.mcu.ports.pulled(pin)`). When a program goes no further the peripherals run on, the watchdog among them.
+
+The Explorer 16/32 with the PIC32MX360F512L's module, around a node:
+
+```js
+import { Pic32Explorer1632 } from 'silinx-pic24/pic32';
+
+const board = new Pic32Explorer1632(node);
+board.press('S3'); board.setPotentiometer(0.2); board.setTemperature(30);
+board.leds(); board.lcd.lines(); board.eeprom.mem;                          // { D3: true, … }; its two rows; its bytes
+```
 
 The core:
 

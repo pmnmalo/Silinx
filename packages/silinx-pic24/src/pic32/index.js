@@ -5,6 +5,8 @@
 export { Pic32Cpu } from './cpu.js';
 export { Pic32Mcu } from './mcu.js';
 export { Pic32Node } from './node.js';
+export { Pic32Explorer1632 } from './explorer1632.js';
+export { MX360_PIM_PINS, EXPLORER_1632_MX360 } from '../explorer1632-pins.js';
 export { Bus, BusError } from './bus.js';
 export { parseHex, writeHex } from './hex.js';
 export * as device from './device.js';

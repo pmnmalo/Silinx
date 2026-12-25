@@ -20,7 +20,7 @@ export const pinOfAnalog = (name) => name.slice(1);
 // (each architecture's ADC pins, those of its board's pins: an Uno's A0..A5, a Nano's A0..A7, a Mega 2560's A0..A15, a Leonardo's A0..A5 and its
 // A6..A11, D4, D6, D8, D9, D10 and D12; a Pico's GP26..GP28 (a
 // Pico 2's GP29 too, none on its board); an STM32's PA0..PA7, PB0, PB1, PC0..PC5; an MSP430's P1.0..P1.7 (its bench pins
-// P1_0…); a PIC24's AN0..AN15 on RB0..RB15, a dsPIC33EP512MU810's AN0..AN31 on RB0..RB15, RC1..RC4, RE8, RE9, RA6, RA7 and RE0..RE7; a PIC16F877A's
+// P1_0…); a PIC24's AN0..AN15 on RB0..RB15, a dsPIC33EP512MU810's AN0..AN31 on RB0..RB15, RC1..RC4, RE8, RE9, RA6, RA7 and RE0..RE7, a PIC32MX360F512L's AN0..AN15 on RB0..RB15; a PIC16F877A's
 // AN0..AN7 on RA0..RA3, RA5, RE0..RE2, a PIC16F62XA's comparators' RA0..RA3 (it has no ADC), a PIC16F88's AN0..AN6 on RA0..RA4, RB6 and RB7, a PIC16F818's and PIC16F819's AN0..AN4 on RA0..RA4, a PIC12F675's AN0..AN3 on GP0..GP2 and GP4, a PIC12F629's comparator's GP0 and GP1, a PIC16F676's and PIC16F684's AN0..AN7 on RA0..RA2, RA4 and RC0..RC3, a PIC16F630's comparator's RA0 and RA1; an ESP32's by its chip, core/esp32-chips.js; a micro:bit's P0..P4, P10)
 const RANGE = (pre, a, b) => Array.from({ length: b - a + 1 }, (_, k) => `${pre}${a + k}`);
 const PIC16_ADC = { PIC16F877A: [...RANGE('RA', 0, 3), 'RA5', ...RANGE('RE', 0, 2)], PIC16F88: [...RANGE('RA', 0, 4), 'RB6', 'RB7'], PIC16F819: RANGE('RA', 0, 4), PIC16F818: RANGE('RA', 0, 4), PIC12F675: ['GP0', 'GP1', 'GP2', 'GP4'], PIC12F629: ['GP0', 'GP1'],
@@ -33,6 +33,7 @@ const ADC = {
   msp430: () => RANGE('P1_', 0, 7),
   pic24: () => RANGE('RB', 0, 15),
   dspic33: () => [...RANGE('RB', 0, 15), ...RANGE('RC', 1, 4), 'RE8', 'RE9', 'RA6', 'RA7', ...RANGE('RE', 0, 7)],
+  pic32: () => RANGE('RB', 0, 15),
   pic16: (b) => PIC16_ADC[b.mcu] ?? RANGE('RA', 0, 3),
   nrf52840: (b) => esp32Chip(b.chip).adc.map((g) => `P${g}`),
   nrf52: () => ['P0', 'P1', 'P2', 'P3', 'P4', 'P10'],

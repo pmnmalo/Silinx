@@ -22,8 +22,9 @@ const CPU_C = {
   pic24: { name: 'XC16 C', compiler: 'XC16', build: 'Build', headers: ['xc.h', 'libpic30.h', /^p24\w+\.h$/i] },
   // (a PIC16's, #10325: Silinx's own compiler, the C library's headers it has)
   pic16: { name: 'PIC16 C', compiler: 'Silinx\'s PIC16 C compiler', build: 'Build', lib: ['stdbool.h', 'stddef.h', 'stdint.h', 'stdio.h', 'string.h'], headers: ['xc.h'] },
-  // (a dsPIC33's, #5506: built outside Silinx)
+  // (a dsPIC33's and a PIC32's, #5506: built outside Silinx)
   dspic33: { name: 'XC16 C', compiler: 'XC16', build: 'MPLAB X', headers: ['xc.h', 'libpic30.h', 'dsp.h', /^p33\w+\.h$/i] },
+  pic32: { name: 'XC32 C', compiler: 'XC32', build: 'MPLAB X', headers: ['xc.h', 'cp0defs.h', 'sys/attribs.h', 'sys/kmem.h', /^p32\w+\.h$/i] },
   avr: { name: 'Arduino C/C++', compiler: 'avr-gcc', build: 'Build',
     headers: ['Arduino.h', 'HardwareSerial.h', 'Print.h', 'Stream.h', 'WString.h', 'pins_arduino.h', 'Wire.h', 'SPI.h', 'EEPROM.h', 'SoftwareSerial.h',
       /^avr\/\w+\.h$/, /^util\/\w+\.h$/] },

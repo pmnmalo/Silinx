@@ -13,7 +13,7 @@ import * as api from '../packages/silinx-pic24/src/index.js';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('#6117 the pins\' tables: the same ones through explorer1632.js and the entry', () => {
-  assert.deepEqual(Object.keys(pins).sort(), ['EXPLORER_1632', 'EXPLORER_1632_MU810', 'EXPLORER_NETS', 'MU810_PIM_PINS', 'PIM_PINS', 'explorerWith']);
+  assert.deepEqual(Object.keys(pins).sort(), ['EXPLORER_1632', 'EXPLORER_1632_MU810', 'EXPLORER_1632_MX360', 'EXPLORER_NETS', 'MU810_PIM_PINS', 'MX360_PIM_PINS', 'PIM_PINS', 'explorerWith']);
   for (const k of ['EXPLORER_1632', 'PIM_PINS']) { assert.equal(board[k], pins[k], k); assert.equal(api[k], pins[k], k); }
 });
 
@@ -32,6 +32,14 @@ test('#5506 one table of the board\'s nets: through the PIC24\'s module, its boa
   const { A, B } = pins.EXPLORER_1632_MU810.mikrobus;
   assert.deepEqual(A, { AN: 'RB0', RST: 'RG14', CS: 'RG9', SCK: 'RG6', MISO: 'RG7', MOSI: 'RG8', PWM: 'RD0', INT: 'RA15', RX: 'RF2', TX: 'RF3', SCL: 'RG2', SDA: 'RG3' });
   assert.deepEqual(B, { AN: 'RB1', RST: 'RE9', CS: 'RB2', SCK: 'RD0', MISO: null, MOSI: 'RF8', PWM: 'RD3', INT: 'RE8', RX: 'RF4', TX: 'RF5', SCL: 'RG2', SDA: 'RG3' });
+});
+
+test('#5506 the PIC32\'s module: each of its pins the chip\'s own of that number, every port once; every line of the sockets on one', () => {
+  const { A, B } = pins.EXPLORER_1632_MX360.mikrobus, p = pins.MX360_PIM_PINS;
+  assert.deepEqual([Object.keys(p).length, new Set(Object.values(p)).size, p[54], p[55], p[25], p[13], p[86]], [85, 85, 'RF7', 'RF6', 'RB0', undefined, undefined]);
+  assert.deepEqual(A, { AN: 'RB0', RST: 'RG14', CS: 'RG9', SCK: 'RG6', MISO: 'RG7', MOSI: 'RG8', PWM: 'RD0', INT: 'RA15', RX: 'RF2', TX: 'RF3', SCL: 'RG2', SDA: 'RG3' });
+  assert.deepEqual(B, { AN: 'RB1', RST: 'RE9', CS: 'RB2', SCK: 'RF6', MISO: 'RF7', MOSI: 'RF8', PWM: 'RD3', INT: 'RE8', RX: 'RF4', TX: 'RF5', SCL: 'RG2', SDA: 'RG3' });
+  assert.equal(pins.EXPLORER_1632_MX360.eeprom.cs, 'RD12');
 });
 
 test('#6117 the pins\' module imports nothing (no emulator behind it)', () => {

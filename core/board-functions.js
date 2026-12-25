@@ -84,7 +84,8 @@ function dspic33(b, pin) {
   return [...(DSPIC33_RP.includes(pin) ? [] : [...(out ? [fn('pwm', null, 'out')] : []), fn('uart', null, role), fn('spi', null, role)]),
     ...(pwm < 0 ? [] : [fn('pwm', `PWM${(pwm >> 1) + 1}${pwm & 1 ? 'H' : 'L'}`, 'out', false)]), ...(DSPIC33_OWN[pin] ?? [])];
 }
-const DSPIC33_AN = [...Array.from({ length: 16 }, (_, i) => `RB${i}`), 'RC1', 'RC2', 'RC3', 'RC4', 'RE8', 'RE9', 'RA6', 'RA7', ...Array.from({ length: 8 }, (_, i) => `RE${i}`)];
+const RB_AN = Array.from({ length: 16 }, (_, i) => `RB${i}`);
+const DSPIC33_AN = [...RB_AN, 'RC1', 'RC2', 'RC3', 'RC4', 'RE8', 'RE9', 'RA6', 'RA7', ...Array.from({ length: 8 }, (_, i) => `RE${i}`)];
 
 // a PIC16's: every function on a pin of its own, its engine's by its data sheet (the PIC16F877A's DS39582C, table 1-3; the
 // PIC16F627A's, PIC16F628A's and PIC16F648A's DS40044G, table 3-2; the PIC16F88's DS30487D, table 1-2; the PIC16F819's and PIC16F818's DS39598F, table 1-2;
@@ -153,6 +154,17 @@ const ra4m1 = (b, pin) => {
     ...(RA4M1_BUS[p] ?? []).map((x) => { const [bus, role] = x.split(' '); return fn(bus.startsWith('SPI') ? 'spi' : 'i2c', bus, role, false); })];
 };
 
+// a PIC32MX360F512L's (DS61143H, table 1-1): each peripheral on pins of its own; its output compares and its I²C modules, which its run
+// leaves out; its UARTs' flow control and its SPIs' slave selects run
+const PIC32_BUSES = { uart: { UART1: { rx: 'RF2', tx: 'RF3', cts: 'RD14', rts: 'RD15' }, UART2: { rx: 'RF4', tx: 'RF5', cts: 'RF12', rts: 'RF13' } },
+  spi: { SPI1: { sck: 'RF6', miso: 'RF7', mosi: 'RF8', ss: 'RB2' }, SPI2: { sck: 'RG6', miso: 'RG7', mosi: 'RG8', ss: 'RG9' } },
+  i2c: { I2C1: { scl: 'RG2', sda: 'RG3' }, I2C2: { scl: 'RA2', sda: 'RA3' } } };
+function pic32(b, pin) {
+  const oc = ['RD0', 'RD1', 'RD2', 'RD3', 'RD4'].indexOf(pin);
+  return [...(oc < 0 ? [] : [fn('pwm', `OC${oc + 1}`, 'out', false)]),
+    ...Object.entries(PIC32_BUSES).flatMap(([kind, all]) => Object.entries(all).flatMap(([name, pins]) => Object.entries(pins).filter(([, p]) => p === pin).map(([role]) => fn(kind, name, role, kind !== 'i2c'))))];
+}
+
 // an MSP430's: its ports' selections (a timer's TAx.1 and TAx.2; TAx.0 its period's, no PWM); the A modules' TXD and RXD
 // their SPI's SIMO and SOMI too; the 4-pin SPI's STE not run. The G2553's P2.6 its TA0.1 with P2SEL alone (SLAS735J table 21)
 const MSP_SIGNAL = { TXD: [['uart', 'tx'], ['spi', 'mosi']], RXD: [['uart', 'rx'], ['spi', 'miso']], CLK: [['spi', 'sck']], STE: [['spi', 'ss']],
@@ -182,6 +194,7 @@ const CHIPS = {
   ATmega328P: AVR('atmega328p', ''), ATmega2560: AVR('atmega2560', ' (DS40002211A)'), ATmega32U4: AVR('atmega32u4', ' (Atmel-7766J)'),
   PIC24FJ1024GB610: { source: 'PIC24FJ1024GB610 data sheet (DS30010074: the peripheral pin select, the A/D converter, OC4-6\'s, MCCP1-3\'s, UART5-6\'s and I2C1-3\'s own pins): silinx-pic24', of: pic24, an: AN_PINS },
   dsPIC33EP512MU810: { source: 'dsPIC33EP512MU810 data sheet (DS70616G), the 100-pin TQFP\'s diagram: core/board-functions.js', of: dspic33, an: DSPIC33_AN },
+  PIC32MX360F512L: { source: 'PIC32MX3XX/4XX data sheet (DS61143H), table 1-1: core/board-functions.js', of: pic32, an: RB_AN },
   PIC16F877A: { source: 'PIC16F877A data sheet (DS39582C), table 1-3: core/board-functions.js; its A/D converter\'s pins and its CCPs\': silinx-pic24\'s pic16/device.js', of: pic16(PIC16F877A, F877A_SPI), an: PIC16F877A.analogPins },
   PIC16F627A: F62XA(PIC16F627A), PIC16F628A: F62XA(PIC16F628A), PIC16F648A: F62XA(PIC16F648A),
   PIC16F88: { source: 'PIC16F88 data sheet (DS30487D), table 1-2: core/board-functions.js; its A/D converter\'s pins and its CCP\'s: silinx-pic24\'s pic16/device.js', of: pic16(PIC16F88, F88_SSP), an: PIC16F88.analogPins },

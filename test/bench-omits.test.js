@@ -19,6 +19,7 @@ import { BrokerNode } from '../core/bench-mqtt.js';
 import { undrivenClocks } from '../core/bench-build.js';
 import { systemFidelity, partFidelity, nodeKindOf } from '../core/bench-kinds.js';
 import { loadDspic33 } from '../core/bench-sim-dspic33.js';
+import { loadPic32 } from '../core/bench-sim-pic32.js';
 import { loadRp2350 } from '../core/bench-sim-rp2350-emu.js';
 import { MCU_BOARDS, mcuBoard } from '../core/bench-doc.js';
 import { SystemSim } from '../core/bench-sim.js';
@@ -184,11 +185,12 @@ test('#10220 a run says what every processor board\'s engine leaves out, as Chec
   await loadRp2040(['micropython', 'circuitpython']);
   await loadRp2350(['micropython', 'circuitpython']);
   await loadDspic33();
+  await loadPic32();
   const nodes = MCU_BOARDS.filter((b) => !['esp32', 'nrf52', 'nrf52840'].includes(b.arch)).flatMap((b) => {
     const n = { id: b.id, kind: 'mcu', board: b.id, interfaces: [] };
     return /^rp2/.test(b.arch) ? [n, { ...n, id: `${b.id}-cp`, runtime: 'circuitpython' }, ...(b.arch === 'rp2040' ? [{ ...n, id: `${b.id}-c`, lang: 'c' }] : [])] : [n];
   });
-  assert.deepEqual([...new Set(nodes.map((n) => mcuBoard(n.board).arch))].sort(), ['avr', 'dspic33', 'msp430', 'pic16', 'pic24', 'ra4m1', 'rp2040', 'rp2350', 'stm32']);
+  assert.deepEqual([...new Set(nodes.map((n) => mcuBoard(n.board).arch))].sort(), ['avr', 'dspic33', 'msp430', 'pic16', 'pic24', 'pic32', 'ra4m1', 'rp2040', 'rp2350', 'stm32']);
   const sim = new SystemSim();
   for (const n of nodes) {
     const python = /^rp2/.test(mcuBoard(n.board).arch) && n.lang !== 'c';

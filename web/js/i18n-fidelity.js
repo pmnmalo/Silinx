@@ -227,6 +227,8 @@ const NOTES = {
   "the LCD and the RS-232 port, S2 held as MCLR (a press is one reset), one part's load on another of its pin, the pins' voltages and currents":
     'o LCD e a porta RS-232, S2 mantido premido como MCLR (premir é um reset), a carga de uma parte sobre outra do mesmo pino, as tensões e as correntes dos pinos',
   // a PIC32MX360F512L's (#5506)
+  "the Explorer 16/32 around it, by its PIC32MX360F512L module's pins (DS61147B): its buttons' pull-ups, the potentiometer (AN5), the temperature sensor (AN4), the 16x2 LCD on its pins, the 25LC256 EEPROM on SPI2":
+    'a Explorer 16/32 à sua volta, pelos pinos do seu módulo do PIC32MX360F512L (DS61147B): os pull-ups dos seus botões, o potenciómetro (AN5), o sensor de temperatura (AN4), o LCD 16x2 nos seus pinos, a EEPROM 25LC256 no SPI2',
   "the PIC32MX360F512L instruction by instruction at its system clock (MIPS32 release 2 and MIPS16e): its interrupt controller, ports and change notification, oscillators and PLL, Timer1 to Timer5, UARTs, SPI modules, A/D converter, parallel master port, watchdog, resets, Idle and Sleep, from its data sheet (DS61143H) and the PIC32 family's manual, not yet checked against MPLAB X's simulator":
     'o PIC32MX360F512L instrução a instrução ao seu relógio de sistema (MIPS32 release 2 e MIPS16e): o seu controlador de interrupções, os portos e a sua notificação de mudança, os osciladores e a PLL, Timer1 a Timer5, as UARTs, os módulos SPI, o conversor A/D, a porta paralela como mestre, o watchdog, os resets, Idle e Sleep, da sua folha de dados (DS61143H) e do manual da família PIC32, ainda não comparado com o simulador do MPLAB X',
   "an instruction, one cycle: the flash's wait states, the prefetch cache and the wait for a load's value are not counted":

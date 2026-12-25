@@ -27,8 +27,8 @@ test('#9168 no processor board\'s starter names the retired Emulate Node: each C
       assert.doesNotMatch(w.text, /Emulate Node|emulate it/, `${b.id}: ${w.path}`);
       // (a PICDEM 2 Plus's: tried on its board; Silinx programs none, #5506)
       if (b.arch === 'pic16') assert.match(w.text, /then try it on its board\n \* \(Try it\)\. \*\//);
-      // (a dsPIC33's, built by XC16, #5506)
-      else if (b.arch === 'dspic33') assert.match(w.text, /then try it on its board \(Try it\)\. \*\//);
+      // (a dsPIC33's, built by XC16, or a PIC32's, by XC32, #5506)
+      else if (['dspic33', 'pic32'].includes(b.arch)) assert.match(w.text, /then try it on its board \(Try it\)\. \*\//);
       else if (/\.c$/.test(w.path)) assert.match(w.text, mcuBoard(b.id).build === 'ra4m1' ? /then try it on its board \(Try it\)\. \*\// : /then try it on its board \(Try it\) or program the board\. \*\//, `${b.id}: ${w.path}`);
     }
   }
@@ -48,6 +48,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
     ['arduino-leonardo', true, 'arduino-leonardo', 'leonardo', 'leonardo/build/blink.hex', ['bench.circ.json', 'leonardo/blink.asm'], [['leonardo', 'mcu', 'arduino-leonardo', 'leonardo/build/blink.hex']], 0],
     ['explorer-1632', true, 'explorer-1632', 'pic', 'pic/build/pic.hex', ['bench.circ.json', 'pic/main.c'], [['pic', 'mcu', 'explorer-1632', 'pic/build/pic.hex']], 0],
     ['explorer-1632-dspic33', true, 'explorer-1632-dspic33', 'dspic', null, ['bench.circ.json', 'dspic/main.c'], [['dspic', 'mcu', 'explorer-1632-dspic33', null]], 0],
+    ['explorer-1632-pic32', true, 'explorer-1632-pic32', 'pic32', null, ['bench.circ.json', 'pic32/main.c'], [['pic32', 'mcu', 'explorer-1632-pic32', null]], 0],
     ['picdem2plus', true, 'picdem2plus', 'pic16', 'pic16/build/pic16.hex', ['bench.circ.json', 'pic16/main.c'], [['pic16', 'mcu', 'picdem2plus', 'pic16/build/pic16.hex']], 0],
     ['picdem4', true, 'picdem4', 'picdem4', 'picdem4/build/picdem4.hex', ['bench.circ.json', 'picdem4/main.c'], [['picdem4', 'mcu', 'picdem4', 'picdem4/build/picdem4.hex']], 0],
     ['pico', true, 'pico', 'pico', 'pico/main.py', ['bench.circ.json', 'pico/main.py'], [['pico', 'mcu', 'pico', 'pico/main.py']], 0],
@@ -95,7 +96,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
   // (its nodes, as the Design pane and project_info read them)
   assert.deepEqual(projectDeviceInfo(r.project, { files: [BENCH_PATH, 'pico/main.py'], texts: { [BENCH_PATH]: r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']], ['bench', 'circuit', [BENCH_PATH]]]);
   // (refused: no such board, an FPGA board, another board's runtime)
-  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, explorer-1632, explorer-1632-dspic33, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, msp-exp430g2et, msp-exp430fr2433)' });
+  assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, explorer-1632, explorer-1632-dspic33, explorer-1632-pic32, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, msp-exp430g2et, msp-exp430fr2433)' });
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
   assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
   // (the Explorer 16/32's starter, #7896: its main.c blinking its LED D3 by __delay_ms, built by Silinx's XC16)

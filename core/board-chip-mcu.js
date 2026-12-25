@@ -220,6 +220,8 @@ const GB610_TQFP100 = [
   'RA7', 'RE0', 'RE1', 'RG14', 'RG12', 'RG13', 'RE2', 'RE3', 'RE4'];
 // the dsPIC33EP512MU810's TQFP-100 (DS70616G's pin diagram): the same package's, but its pin 54 its VBUS and 86 a VDD (#5506)
 const MU810_TQFP100 = GB610_TQFP100.map((s, i) => ({ 53: 'VBUS', 85: 'VDD' }[i] ?? s));
+// the PIC32MX360F512L's (DS61143H's): its pins 54 and 55 SPI1's ports, 86 its regulator's ENVREG (#5506)
+const MX360_TQFP100 = GB610_TQFP100.map((s, i) => ({ 53: 'RF7', 54: 'RF6', 85: 'ENVREG' }[i] ?? s));
 // (an Explorer 16/32's: each device pin to the I/O pin access headers' pins its module puts it on, its row's `pim`, and to
 // the board's parts, its row's `parts`; its supply's the PIM's, its MCLR on the PIM's pin 13)
 const explorerTo = (id) => {
@@ -396,6 +398,7 @@ export const MCU_CHIP = {
   },
   'explorer-1632': explorerChip('explorer-1632', () => GB610_TQFP100),
   'explorer-1632-dspic33': explorerChip('explorer-1632-dspic33', () => MU810_TQFP100),
+  'explorer-1632-pic32': explorerChip('explorer-1632-pic32', () => MX360_TQFP100),
   'esp32-devkitc': {
     device: 'ESP32-WROOM-32', package: 'module', form: 'module', names: () => WROOM32, sides: [['bottom', 14], ['right', 10], ['top', 14]],
     chip: { x: 66, y: 47, w: 177, h: 170 }, as: esp32Pin([3, 1], 'EN', { SENSOR_VP: 'GPIO36', SENSOR_VN: 'GPIO39' }),

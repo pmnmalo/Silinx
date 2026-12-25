@@ -115,6 +115,7 @@ it is what its bench holds, any device kind on any bench.
 | CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware, or its C's own | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
 | Microcontroller: dsPIC33 (the Explorer 16/32 with its dsPIC33EP512MU810 module) | C, built outside Silinx (Microchip's XC16) | Silinx's dsPIC33 emulator, `packages/silinx-pic24`'s `dspic` (#5506) | a given `.hex` |
+| Microcontroller: PIC32 (the Explorer 16/32 with its PIC32MX360F512L module) | C, built outside Silinx (Microchip's XC32) | Silinx's PIC32MX emulator, `packages/silinx-pic24`'s `pic32` (#5506) | a given `.hex` |
 | Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A; the PICDEM 4, PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630 or PIC16F684) | C (Silinx's own compiler, #10325) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC8's) |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Nucleo-F446RE, the Blue Pill, the Black Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
 | Microcontroller: RA4M1 (the Arduino Uno R4 Minima, #10124) | C with assembly (Silinx's clang) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
@@ -131,7 +132,7 @@ it is what its bench holds, any device kind on any bench.
 | Class | Its sub-classes | Its devices |
 |---|---|---|
 | FPGA | its families: the Spartan-3E, the iCE40, the ECP5, the Artix-7… | the FPGA boards, an FPGA's own chip |
-| Microcontroller | its architectures: AVR, PIC24, dsPIC33, PIC16, RP2040, RP2350, ESP32, nRF52, nRF52840, STM32, MSP430 | the processor boards, their chips |
+| Microcontroller | its architectures: AVR, PIC24, dsPIC33, PIC32, PIC16, RP2040, RP2350, ESP32, nRF52, nRF52840, STM32, MSP430 | the processor boards, their chips |
 | Co-design device | the Zynq-7000 | the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7, a Zynq's own chip |
 
 A board or a chip names its sub-class, and so its class; a new family or architecture is a row of the registry. A
@@ -144,7 +145,7 @@ FPGAs: Silinx offers nothing for their processor. The bench and the Library hold
 classes.
 
 A class has its base languages, the first its default: VHDL and Verilog for an FPGA and a co-design device's fabric; C,
-C++ and MicroPython for a microcontroller, of which each architecture takes some (an AVR C or C++; a PIC24, a dsPIC33, a PIC16, an STM32 and
+C++ and MicroPython for a microcontroller, of which each architecture takes some (an AVR C or C++; a PIC24, a dsPIC33, a PIC32, a PIC16, an STM32 and
 an MSP430 C; an ESP32, an RP2350, an nRF52 and an nRF52840 MicroPython; an RP2040 MicroPython or C).
 
 The registry also has what New Source makes and Import Source takes for each kind of device and each place, and whether
@@ -170,7 +171,7 @@ with no name (an Uno's headers) is not listed, one whose numbering no source giv
 
 Which pins of a 3.3 V processor board take 5 V is there too, pin by pin and not by chip, from the chip's data sheet,
 named with the condition it gives (`tolerance`): the PIC24's by its table of input levels, as digital inputs; the
-dsPIC33EP512MU810's shaded in its data sheet's pin diagram (37 of its 83 port pins), while the board is powered; the Pico
+dsPIC33EP512MU810's shaded in its data sheet's pin diagram (37 of its 83 port pins) and the PIC32MX360F512L's in its own (63 of its 85), while the board is powered; the Pico
 2's GP0 to GP25, while the board is powered; the Blue Pill's, the Black Pill's and the Nucleos' marked FT, their
 internal pull-ups and pull-downs off, an F4's not in analog mode (all but the Black Pill's PA0 and PB5 and the
 Nucleo-F446RE's PA4 and PA5). The ESP32s', the ESP8266's, the nRF52840's (a Nano 33 BLE's) and the MSP430s' take none.
@@ -186,7 +187,7 @@ What each pin of a processor board can do is told once too (`core/board-function
 UARTs', SPIs' and I²Cs' signals, read from the tables the bench's engines run by, each chip's its own, from its
 documents, named there: a Mega 2560's PWM pins are the ATmega2560's and a Leonardo's the ATmega32U4's, not an Uno's; a
 chip with no table there has none said. A function the chip has and the bench's run does not do is there and says so
-(a Pico's CTS and RTS, a PIC24's AN16 to AN23, a dsPIC33's motor control PWM, a PIC16F877A's SPI, an MSP430's STE, an Uno R4
+(a Pico's CTS and RTS, a PIC24's AN16 to AN23, a dsPIC33's motor control PWM, a PIC32's output compares and I²C, a PIC16F877A's SPI, an MSP430's STE, an Uno R4
 Minima's ADC, PWM, SPI and I²C, #10124), one it has not is not (a PICDEM
 4's PIC16F628A has no ADC, RA0 to RA3 its comparators', and its RA5 is an input only, so that Check Bench refuses it
 as a GPIO's output), and an STM32's modules that are not run are named (SPI2, I2C2…). An FPGA board's pins do what its
@@ -228,6 +229,7 @@ its pins, each with its level, whether it takes 5 V, where it is on them and, a 
 | Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano; Arduino Mega 2560; Arduino Leonardo | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
 | Microcontroller | PIC24 | Explorer 16/32 | C | assembled by silinx-pic24's assembler; compiled by XC16 | by its PKOB4 (MPLAB IPE) |
 | Microcontroller | dsPIC33 | Explorer 16/32 (dsPIC33EP512MU810) | C | — | by hand, with MPLAB IPE and its PKOB4 |
+| Microcontroller | PIC32 | Explorer 16/32 (PIC32MX360F512L) | C | — | by hand, with MPLAB IPE and the board's own debugger |
 | Microcontroller | PIC16 | PICDEM 2 Plus; PICDEM 4 | C | compiled by Silinx's PIC16 C compiler | by hand, with MPLAB IPE and a PICkit |
 | Microcontroller | RP2040 (Pico) | Raspberry Pi Pico; Raspberry Pi Pico W | MicroPython; C | compiled by Silinx's clang | over its raw REPL; onto its CIRCUITPY drive; by its .uf2, copied by hand to its RPI-RP2 drive |
 | Microcontroller | ESP32 | ESP32 DevKitC; ESP32-S3-DevKitC-1; XIAO ESP32S3; Arduino Nano ESP32; LOLIN D1 mini; NodeMCU DevKit v1.0 | MicroPython | — | over its raw REPL |
@@ -254,7 +256,7 @@ lists it among its **Modules** (its bench part's `modules`), an FPGA building it
 drawing's code made for its own pins; Move to Library and Make Local Copy move a module between a device and the Library
 (#7430, docs/PROJECT.md's two scopes), Move to ▸ between the devices, the bench and the Library, both ways (#7603).
 
-A processor board runs its own languages alone (`langs`, `core/boards-mcu.js`): an Arduino C and C++ (#9619), a PIC24, a dsPIC33, a PIC16, an
+A processor board runs its own languages alone (`langs`, `core/boards-mcu.js`): an Arduino C and C++ (#9619), a PIC24, a dsPIC33, a PIC32, a PIC16, an
 STM32 and an MSP430 C, an ESP32, a Pico 2 and a micro:bit MicroPython, a Pico and an ESP32-C3 MicroPython or C. Another is refused when
 it is given, by its Properties and by `edit_circuit`. A bench that has one already opens as it is, nothing in it changed:
 Check Bench gives an error, and its Build and the build plan say which languages its board runs.
@@ -277,7 +279,7 @@ Verilog mix, Silinx HLS makes its C in either, and a Zynq's PS program, in `ps/`
 analog input also carries that net's voltage. A device's analog inputs are its ADC's pins: an Uno's A0…A5 (a Nano's
 A0…A7, a Mega 2560's A0…A15, a Leonardo's A0…A5, D4, D6, D8, D9, D10 and D12), a Pico's GP26…GP28 (a Pico 2's too), an ESP32's ADC pins (its chip's), a micro:bit's P0…P4 and P10, an STM32's
 PA0…PA7, PB0, PB1 and PC0…PC5, an MSP430's P1.0…P1.7 (A0…A7), a PIC24's RB0…RB15 (AN0…AN15), a
-dsPIC33EP512MU810's RB0…RB15, RC1…RC4, RE8, RE9, RA6, RA7 and RE0…RE7 (AN0…AN31), a PIC16F877A's RA0…RA3, RA5 and RE0…RE2 (AN0…AN7), a PIC16F88's RA0…RA4, RB6 and RB7 (AN0…AN6), a PIC16F627A's, PIC16F628A's or
+dsPIC33EP512MU810's RB0…RB15, RC1…RC4, RE8, RE9, RA6, RA7 and RE0…RE7 (AN0…AN31), a PIC32MX360F512L's RB0…RB15 (AN0…AN15), a PIC16F877A's RA0…RA3, RA5 and RE0…RE2 (AN0…AN7), a PIC16F88's RA0…RA4, RB6 and RB7 (AN0…AN6), a PIC16F627A's, PIC16F628A's or
 PIC16F648A's RA0…RA3 (its comparators': it has no ADC), a PIC12F675's GP0, GP1, GP2 and GP4 (AN0…AN3), a PIC12F629's
 GP0 and GP1 (its comparator's: it has no ADC), a PIC16F818's or PIC16F819's RA0…RA4 (AN0…AN4), a PIC16F676's or PIC16F684's
 RA0, RA1, RA2, RA4 and RC0…RC3 (AN0…AN7), a PIC16F630's RA0 and RA1 (its comparator's: it has no ADC), a Nano 33 BLE's
@@ -317,7 +319,7 @@ and the port kinds it joins, `lookahead`, `endsProblem`), the contract `core/ben
 `ContractNode`, an engine behind it, its state its inputs, restored by replaying them on a new engine; `StimulusNode`, a
 device's test bench; the fidelity notes, `[{ kind, text }]`, #5499: **Fidelity**, below). Each engine has a factory that puts it
 behind the contract, with its notes: `compiledContract`, `eventContract`, `avrContract`, `circuitContract`,
-`terminalContract`, the PIC24's `pic24Contract`, the dsPIC33's `dspic33Contract`, the PIC16s' `pic16Contract`, the RP2040's `rp2040Contract` and, for its
+`terminalContract`, the PIC24's `pic24Contract`, the dsPIC33's `dspic33Contract`, the PIC32's `pic32Contract`, the PIC16s' `pic16Contract`, the RP2040's `rp2040Contract` and, for its
 program in C, `rp2040CContract`, the RP2350's `rp2350Contract`, the STM32s' `stm32Contract`, the MSP430s' `msp430Contract`,
 an ESP32-C3's in C `esp32c3Contract` and a real board's `externalContract`. A bench's run builds every device
 through its kind (`core/bench-build.js`, #6189), each kind registered once (`core/bench-kinds.js`, #6183:
@@ -1735,7 +1737,7 @@ phases: the core, the chip around it, its board on the bench. All three are ther
 
 The PIC32MX runs on a MIPS32 core of Silinx's own, in the same package (#5506), not on QEMU: in the browser, with nothing
 to install. The PIC32MZ is not decided; the Cortex-M ones (PIC32CM, PIC32CX) are for `silinx-cortexm`. Its first chip is the
-PIC32MX360F512L, on the Explorer 16/32 by its plug-in module; no board has it yet, and nothing of it shows in the interface.
+PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
 
 - **The core** (`silinx-pic24/pic32`): MIPS32 release 2's integer instructions with their delay slots, MIPS16e, coprocessor
   0, the exceptions and the external interrupt controller's vectors, the shadow register set, the fixed mapping of the
@@ -1761,8 +1763,25 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module; no board has it ye
   input changes at its own cycle of the system clock, and the time follows the clock as the program changes it. A pin only
   pulled up is a weak 1; a port's open drain at 0 shorts nothing. A firmware that is not read stops the device at once,
   said. A program whose exception handler fails goes no further, but the peripherals run on, so its watchdog's reset starts
-  it again. The bench has no kind for it yet.
-- **Its program** is a given `.hex` first. A C build would need a clang with a MIPS back end, which Silinx has not.
+  it again.
+- **Its board on the bench** (`explorer-1632-pic32`): the Explorer 16/32 with the PIC32MX360F512L's plug-in module, named
+  "Explorer 16/32 (PIC32MX360F512L)", a board of its own as the dsPIC33's (`core/explorer-boards.js`). It has the chip's 85 port pins at
+  3.3 V, the USB-UART on RF5 (TX) and RF4 (RX), and an SPI bus on each mikroBUS socket: `mikroBUS_A` (SPI2: SCK RG6, MOSI RG8,
+  MISO RG7, SS RG9) and `mikroBUS_B` (SPI1: SCK RF6, MOSI RF8, MISO RF7, SS RB2). Its LCD, LEDs, buttons, potentiometer,
+  temperature sensor and EEPROM are the PIC24's board's, by this module's pins (each its chip's pin of the same number,
+  DS61147B), and so are its drawing, its headers (P25 RB0, P17 RA0) and the MCP's `controls`.
+- **Its LCD is on the pins:** it takes RS and R/W as E rises and a write's data as E falls, whether the parallel port moves them or
+  the program does. The EEPROM hears SPI2's words while its CS (RD12) is low; one of 16 or 32 bits is its bytes, the highest first.
+- **No I²C yet:** the sockets' SCL and SDA are on RG2 and RG3 (I2C1), which work on the real board, but the emulator has no I²C
+  module: an I²C interface is an error of Check Bench that says so.
+- **LEDs D3, D4, D7 and D8** are on the JTAG port's pins (RA0, RA1, RA4, RA5): the program clears DDPCON's JTAGEN first, or
+  a warning says that the port does not drive them. The starter does.
+- **63 of its port pins take 5 V** while the board is powered, as its data sheet's pin diagram marks them; RB0 to RB15, RA9,
+  RA10 and RC12 to RC15 do not.
+- **Its program** is a given `.hex`, or C that Silinx does not build yet: a new project has a starter `main.c` for Microchip's
+  XC32 (its LED D3 blinked, by the core's timer at the FRC's 8 MHz) and no firmware. A C build would need a clang with a MIPS
+  back end, which Silinx has not. Its drawings make no code yet, and it is not graded. Silinx does not program the real board:
+  Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
 - **Checked against** Microchip's documents: coprocessor 0, the modes and a reset's values (DS61113E), the interrupts' vectors and
   register sets (DS61108E), the memories, the instructions' names and effects and the divider's latencies (DS61143H; the manual's
   figures for a division differ, and the data sheet's, the chip's own, are used). MIPS32's encodings agree with
@@ -1900,7 +1919,7 @@ project's devices (#5414, #5416's phase 2).
 | Device | Holds | Board |
 |---|---|---|
 | FPGA | a module of the project (HDL or a drawing) as the device's top | a Silinx board and its pins |
-| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P), Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), Arduino Uno R4 Minima (RA4M1, #10124), the Explorer 16/32 (PIC24FJ1024GB610, #5484; with its dsPIC33EP512MU810 module, #5506), the PICDEM 2 Plus (PIC16F877A, #5506) and PICDEM 4 (PIC16F628A, #10068), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3 and ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini, NodeMCU DevKit v1.0, Arduino Nano 33 BLE Rev2, BBC micro:bit v2, Nucleo-F401RE, Nucleo-F446RE, Blue Pill and Black Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
+| Microcontroller | its program: C, C++, an Arduino sketch or assembly built by its toolchain (Build), MicroPython or CircuitPython (`.py`), or a given `.hex` / `.elf` / `.uf2` | Arduino Uno / Nano (ATmega328P), Mega 2560 (ATmega2560, #10121), Leonardo (ATmega32U4, #10121), Arduino Uno R4 Minima (RA4M1, #10124), the Explorer 16/32 (PIC24FJ1024GB610, #5484; with its dsPIC33EP512MU810 or its PIC32MX360F512L module, #5506), the PICDEM 2 Plus (PIC16F877A, #5506) and PICDEM 4 (PIC16F628A, #10068), Raspberry Pi Pico, Pico W, Pico 2 and Pico 2 W, ESP32 DevKitC, ESP32-C3 and ESP32-S3, XIAO ESP32C3 and ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini, NodeMCU DevKit v1.0, Arduino Nano 33 BLE Rev2, BBC micro:bit v2, Nucleo-F401RE, Nucleo-F446RE, Blue Pill and Black Pill (STM32), MSP-EXP430G2ET and MSP-EXP430FR2433 (`core/bench-doc.js` MCU_BOARDS) |
 | Circuit | a `.circ.json` (breadboards, 74xx, an Arduino on a breadboard) | — |
 | Instrument | a serial terminal, an MQTT broker (a potentiometer, a sensor, an OLED or a servo is a part of the bench's circuit) | — |
 | Zynq (with its roadmap) | the PS's program and the PL's module | Zybo Z7, Arty Z7, PYNQ-Z1, PYNQ-Z2, Cora Z7 |
