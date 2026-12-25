@@ -57,7 +57,7 @@ const VALUES = {
 };
 // the calls whose text is all made elsewhere, checked there: a message passed on, the limits', a refusal's, a pure function's
 // (none: a skip() with no reason, an assertion's node)
-const PASSED = new Set(['', 'null', 'message', 'b.unsupported', 'msg', 'm', 'e.message', 'NESTING_MESSAGE', 'STMT_NESTING_MESSAGE', "refusedMessage(word, word === 'import' || word === 'export' ? `${word} \"${this.peek().v}\"` : word)"]);
+const PASSED = new Set(['', 'null', 'message', 'b.unsupported', 'msg', 'm', 'e.message', 'NESTING_MESSAGE', 'STMT_NESTING_MESSAGE', 'includesMessage(m[1])', 'includeTextMessage(m[1])', "refusedMessage(word, word === 'import' || word === 'export' ? `${word} \"${this.peek().v}\"` : word)"]);
 // (a declaration's word: never the end of the file, nor a literal)
 const NEVER = /^declaration (?!')/;
 const NUMBERS = /^(?:MAX_\w+|n \+ 1|mac\.params\.length|base)$/;

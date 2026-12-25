@@ -67,6 +67,13 @@ export const widthMessage = (what, n) => `${what} is ${n} bits wide, more than t
 // minute; a for and a repeat never, and nested loops multiplied it.)
 export const MAX_ITERATIONS = 2 ** 22;
 export const ITERATIONS_MESSAGE = `loop iteration limit exceeded: more than ${MAX_ITERATIONS} iterations and calls in one evaluation (a constant, or a process until it waits)`;
+// The files a Verilog source includes (#10643), each `include counted, those of the files it includes too: a file that
+// includes itself twice doubled them at each of 17 levels. UVM's library, the largest read, includes 168 files, 2.7
+// million characters: 2**15 files (195 times as many), and 2**24 characters, about 5 s at UVM's pace.
+export const MAX_INCLUDES = 2 ** 15;
+export const MAX_INCLUDE_TEXT = 2 ** 24;
+export const includesMessage = name => `\`include '${name}': more than ${MAX_INCLUDES} files included`;
+export const includeTextMessage = name => `\`include '${name}': the files included exceed ${MAX_INCLUDE_TEXT} characters`;
 // The branches of a generate if … else if chain, of a case generate (#3500): the node, then each else if / elsif / next
 // alternative, the same construct in the same scope (elseChain: its else is that one generate_if), listed in a loop:
 // a chain is not nesting, thousands of branches are read, elaborated and translated without recursing per branch.
