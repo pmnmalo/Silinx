@@ -8,6 +8,7 @@
 // pane's every row, the project's files and sources, the bench's devices and cables (lib/bench-project.js), the
 // console's lines exactly, no warning nor error. In Portuguese too (SILINX_USABILITY_LANG=pt).
 import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from '../ui/harness.js';
 import { BenchSession } from './lib/bench-project.js';
 
@@ -113,11 +114,16 @@ uiTest('usability: project model: uart-two-fpga\'s Library and devices: a versio
   await s.act('Change…', { row: 'receiver', board: 'nexys3' }, () => s.a.changeDevice('receiver', 'nexys3'), {
     want: { rows: localRows.map((r) => r.replace('(Digilent Nexys2)', '(Digilent Nexys3)')), tree: local, devices: ['sender:fpga-basys2', 'receiver:fpga-nexys3'], cables: ['sender.uart-receiver.uart'] },
     lines: ['receiver: its Digilent Nexys2 the Digilent Nexys3 now, where it was',
-      'receiver: receiver/show.ucf written for the Digilent Nexys3: 22 I/O(s) on the pins of the same names, 0 by Auto-assign from Board'],
+      'receiver: receiver/show.ucf written for the Digilent Nexys3: 22 I/O(s) on the pins of the same names, 0 by Auto-assign from Board',
+      "receiver/show.vhd: CLK_HZ = 100_000_000, the Digilent Nexys3's clock and inputs (the defaults of its generics)."],   // (#10496)
   });
+  // (the receiver's show.vhd written too, its clock the Nexys3's, #10496: one more file for the version to put back)
+  const show = () => page.eval(async () => (await (await import('/js/api.js')).api.readFile('UsabTwo', 'receiver/show.vhd')).match(/CLK_HZ\s*:\s*\w+\s*:=\s*([\d_]+)/)?.[1]);
+  assert.equal(await show(), '100_000_000');
   // (Change… kept a version first, version 2)
   // version 1 restored: the project as it came
   await s.act('Versions… ▸ Restore Project', { version: 1 }, () => s.a.restoreVersion('UsabTwo', 1), {
-    want: had(start), lines: ['Restored UsabTwo as version 1 had it: 4 file(s) written, 2 removed; the project before it kept as version 3 (restore it to undo).'],
+    want: had(start), lines: ['Restored UsabTwo as version 1 had it: 5 file(s) written, 2 removed; the project before it kept as version 3 (restore it to undo).'],
   });
+  assert.equal(await show(), '50_000_000');
 }, { timeout: 300000 });
