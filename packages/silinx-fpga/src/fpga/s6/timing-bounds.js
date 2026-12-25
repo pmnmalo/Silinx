@@ -29,7 +29,7 @@ function nodeCosts(device, w) {
 
 /** arcsS6 with each of a slice's arcs the shortest of the kinds of site there are. */
 function shortestArcs(design, model) {
-  const { classes, ...plain } = model.arcs, kinds = [{}, ...Object.values(classes ?? {})].map(c => arcsS6(design, { ...model, arcs: { ...plain, ...c } }));
+  const { classes, ...plain } = model.arcs, kinds = [{}, ...Object.values(classes ?? {})].map(c => arcsS6(design, { ...model, arcs: { ...plain, ...c } }, { limits: true }));
   return inst => {
     const [first, ...others] = kinds.map(f => f(inst)), out = { ...first };
     // (where each has its delay: a setup's flip-flop comes after it, #10584)
@@ -48,7 +48,7 @@ export function periodBoundsS6(design, device, sta, model = speedModelS6(design.
   const clocks = together(design, device, evenClocks(sta), model);
   if (!clocks.length) return [];
   const w = model.wires, fanout = new Map(design.nets.map(n => [n.name, w.fanout * Math.max(0, n.inpins.length - 1)]));
-  const graph = timingGraph(design, model, { arcs: arcsS6(design, model), clockPin: S6_CLOCK_PIN });
+  const graph = timingGraph(design, model, { arcs: arcsS6(design, model, { limits: true }), clockPin: S6_CLOCK_PIN });
   return boundsBy(design, device, clocks, {
     cost: nodeCosts(device, w), end: n => w.pins[PIN_KINDS[pinKind(nodeWire(device, n)[1])]] ?? 0,
     base: w.base, extra: c => fanout.get(c.net),

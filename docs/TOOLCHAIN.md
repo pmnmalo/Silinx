@@ -697,6 +697,12 @@ DSP48A1 below has a wire to them. Map refuses, saying what to use instead: a cas
 `CARRYOUT` to `CARRYIN`: not implemented, #10487), a `PCIN` or a `CARRYIN` driven by the logic or read with nothing on it, and
 `PCOUT`, `CARRYOUT` or `BCOUT` taken to the logic.
 
+**A DSP48A1's timing** (#10488, `src/fpga/s6/dsp-arcs.js`): its delays go by the registers it has and by its operation (the
+multiplier, the pre-adder, both inputs of the post-adder: `OPMODE`'s constant bits, the slowest operation where a bit is a signal),
+measured by ISE at -3 and -2. The least period between two registers inside it counts in the design's period and in its lower
+bounds, as ISE's component switching limits. With `MREG` and `PREG` off and `OPMODEREG` on, the path from the input registers
+through the multiplier to `P` counts too, which ISE's report leaves out: the period is then longer than ISE's.
+
 **A Spartan-6 block RAM's settings** (#10413, `src/fpga/s6/xdl.js`): every one is written in the XDL; a parameter the source leaves
 out is Xilinx's default (a port's width 0, the port unused; `EN_RSTRAM` TRUE, `RST_PRIORITY` CE, `RSTTYPE` SYNC, `WRITE_MODE`
 WRITE_FIRST, `RAM_MODE` TDP), as in the simulator.

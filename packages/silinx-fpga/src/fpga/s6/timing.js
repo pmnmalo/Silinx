@@ -7,7 +7,7 @@
 //   analyzeTimingS6(design, device, opts) -> analyzeTiming's result (fpga/timing.js): { period, clocks, cross, crit,
 //     slack, conns, pads }
 import { netTree, treePath, timingGraph } from '../timing.js';
-import { derivedSkew } from '../timing-clocks.js';
+import { derivedSkew, isConstNet } from '../timing-clocks.js';
 import { sliceArcs6, hardArcs6, siteClass } from './timing-arcs.js';
 import { S6_SPEED_3 } from './timing-model.js';
 import { S6_SPEED_2 } from './timing-model-2.js';
@@ -86,11 +86,13 @@ export function wireDelay(w, c) {
 /**
  * The arcs function of a design for timingGraph (instArcs's shape: { comb, setup, clkToOut, input, output, clock }):
  * a slice's by its settings and site class, a block RAM's and a DSP48A1's on their pins in use, an IOB's input (I,
- * Tiopi) and output (O, Tioop). lutRams false: without the LUT RAMs' (nextpnr's netlist, nextpnr.js).
+ * Tiopi) and output (O, Tioop). lutRams false: without the LUT RAMs' (nextpnr's netlist, nextpnr.js). limits: with
+ * the least periods inside a DSP48A1 (#10488), for a period: no pin has them.
  */
-export function arcsS6(design, model = S6_SPEED_3, { lutRams = true } = {}) {
-  const ins = new Map(), outs = new Map(), add = (m, i, p) => (m.get(i) ?? m.set(i, []).get(i)).push(p);
+export function arcsS6(design, model = S6_SPEED_3, { lutRams = true, limits = false } = {}) {
+  const ins = new Map(), outs = new Map(), consts = new Map(), add = (m, i, p) => (m.get(i) ?? m.set(i, []).get(i)).push(p);
   for (const n of design.nets) { for (const p of n.inpins) add(ins, p.inst, p.pin); for (const p of n.outpins) add(outs, p.inst, p.pin); }
+  for (const n of design.nets) if (isConstNet(n)) for (const p of n.inpins) (consts.get(p.inst) ?? consts.set(p.inst, new Map()).get(p.inst)).set(p.pin, /^[vp]/i.test(n.type) ? 1 : 0);
   return inst => {
     const out = { comb: [], setup: [], clkToOut: [], input: [], output: [], clock: false };
     if (inst.type === 'IOB') {
@@ -99,7 +101,9 @@ export function arcsS6(design, model = S6_SPEED_3, { lutRams = true } = {}) {
       return out;
     }
     const a = /^SLICE/.test(inst.type) ? sliceArcs6(inst, { ...model.arcs, ...(model.arcs.classes?.[siteClass(inst)] ?? {}) }, lutRams ? ins.get(inst.name) : [])
-      : hardArcs6(inst, ins.get(inst.name) ?? [], outs.get(inst.name) ?? [], model.arcs);
+      : hardArcs6(inst, ins.get(inst.name) ?? [], outs.get(inst.name) ?? [], model.arcs, consts.get(inst.name));
+    // (a limit: a path from the register to itself, on a pin of its name, whatever the routing)
+    if (limits) for (const [name, d] of a.limits ?? []) { a.clkToOut.push([name, d]); a.setup.push([name, 0]); }
     return { ...out, ...a, clock: a.setup.length + a.clkToOut.length > 0 };
   };
 }
@@ -184,7 +188,7 @@ export function clockArrivalsS6(design, device, model = S6_SPEED_3) {
  */
 export function analyzeTimingS6(design, device, opts = {}) {
   const model = opts.model || speedModelS6(design.part);
-  const tg = timingGraph(design, model, { arcs: arcsS6(design, model), clockPin: S6_CLOCK_PIN });
+  const tg = timingGraph(design, model, { arcs: arcsS6(design, model, { limits: true }), clockPin: S6_CLOCK_PIN });
   const connDelay = connDelaysS6(design, device, tg, model), clk = clockArrivalsS6(design, device, model);
   const derived = addDerivedClocksS6(clk, design, device, tg, model);
   const r = tg.analyze(connDelay, clk.net);
