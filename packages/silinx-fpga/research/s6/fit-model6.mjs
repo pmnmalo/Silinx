@@ -35,8 +35,11 @@ export function speedModel({ T, model, cw, cin, cout, tiopi, tioop }) {
   };
   const { Tiopi, Tioop, ...arcs } = T;
   const { types, classes, ...own } = arcs;   // (the memories', the chain's and the DSP48A1s' arcs, measured apart: mem-arcs6.mjs, carry-arcs6.mjs, dsp-arcs6.mjs)
-  return round({ arcs: withCarry({ ...own, ...MEM_ARCS[3], dsp: DSP_ARCS[3], types, classes }, 3), pad: { Tiopi: tiopi ?? Tiopi, Tioop: tioop ?? Tioop }, wires, clock: { net: cw, early: cin, late: cout, minScale: 1, hold: 0 } });
+  return round({ arcs: withCarry({ ...own, ...MEM_ARCS[3], dsp: DSP_ARCS[3], types, classes }, 3), pad: { Tiopi: tiopi ?? Tiopi, Tioop: tioop ?? Tioop }, wires, clock: { net: cw, early: cin, late: cout, minScale: 1, hold: 0, uncertainty: UNCERTAINTY } });
 }
+
+// the clock's uncertainty trce adds (#10699): to a path between registers, a system jitter of 0.070 ns halved; at a pad, 0.050 halved
+const UNCERTAINTY = { path: 0.035, pad: 0.025 };
 
 /** The factor of a grade's wires over a model's: the least squares fit (through 0) of trce's net delays (the designs'
  *  paths, loadDesigns's) on the model's; { k, conns, error: the median relative error once scaled }. */
@@ -70,7 +73,7 @@ function gradeModel(designs, base = S6_SPEED_3, grade = 2) {
     arcs: withCarry({ ...mapValues(baseArcs, v => v * ratio), ...measured, ...MEM_ARCS[grade], dsp: DSP_ARCS[grade], types: { ...mapValues(baseTypes, v => v * ratio), ...types }, classes }, grade),
     pad: { Tiopi: tiopi ?? base.pad.Tiopi * ratio, Tioop: tioop ?? base.pad.Tioop * ratio },
     wires: scaledWires(base.wires, k),
-    clock: { net: cw, early: cin, late: cout, minScale: 1, hold: 0 },
+    clock: { net: cw, early: cin, late: cout, minScale: 1, hold: 0, uncertainty: UNCERTAINTY },
   });
   return { model, k, ratio, scale };
 }

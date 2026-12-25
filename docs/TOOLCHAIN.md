@@ -699,7 +699,9 @@ RAM's only judge the routings, nextpnr is not given them. So is the carry chain 
 tile, a flip-flop's setup in the arcs that end at it (`packages/silinx-fpga/research/s6/carry-arcs6.mjs`, #10432). A wire that passes over a
 column of block RAMs, of DSP48A1s or of the clocks is longer than the same wire over slices, by the column and by the wire's class
 (single, double, quad): the analysis counts it from where the route's switches are (`src/fpga/s6/wire-columns.js`, #10540), at each speed
-grade; nextpnr, which has one delay a wire, does not, and the step that routes the critical connections again (#10332) does. The bit database lacks the bits of some switches
+grade; nextpnr, which has one delay a wire, does not, and the step that routes the critical connections again (#10332) does.
+The clock's uncertainty is trce's (#10699, `clock.uncertainty` in the models): 0.035 ns in a path between registers, 0.025 at a pad, none in a component's own limit
+or a hold check; the timing report has it on a line of its own. The bit database lacks the bits of some switches
 of the clock network, which nextpnr's chip database then leaves out: a line may reach a part of the device only (`lineMisses`), so
 a clock input without a LOC takes a clock pin whose line reaches most of it; and neither the logic nor a pad that is no clock pin
 has a way to a global buffer, so a clock made by the logic (gated, divided) is refused, with the reason and what to write instead.

@@ -546,7 +546,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
       eFrom.push(pid(src.inst, src.pin)); eTo.push(pid(p.inst, p.pin)); eDelay.push(0); eConn.push(c);
     }
   }
-  const starts = [], ends = [];   // [pin, ns, clock, edge (0 rising, 1 falling)]; an end's fifth: its hold margin (#2226), its sixth: its flip-flop in the slice (#10426)
+  const starts = [], ends = [];   // [pin, ns, clock, edge (0 rising, 1 falling)]; an end's fifth: its hold margin (#2226), its sixth: its flip-flop in the slice (#10426), its seventh: whether it ends a component's own limit
   const padIns = [], padOuts = [];   // [pin, ns]: an input pad's I (its delay from the pad, and its earliest), an output pad's O1 (to the pad)
   for (const inst of design.insts) {
     const a = arcs(inst, model);
@@ -559,7 +559,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     // (an IOB's register pins, a block RAM's ports': their own clock pin's net and edge)
     const at = (p, pin) => { const cp = pin ?? ownClockPins(inst, p).find(x => clockAt.has(`${inst.name}\u0000${x}`)) ?? ioClockPin(p); return cp ? own(clockAt.get(`${inst.name}\u0000${cp}`) || clk, edgeAt(inst, cp)) : own(clk, edge); };
     for (const [o, d] of a.clkToOut) starts.push([pid(inst.name, o), d, ...at(o)]);
-    for (const [i, d, h, cp, ff] of a.setup) ends.push([pid(inst.name, i), d, ...at(i, cp), h ?? 0, ff]);
+    for (const [i, d, h, cp, ff, limit] of a.setup) ends.push([pid(inst.name, i), d, ...at(i, cp), h ?? 0, ff, limit]);
   }
   const P = pinName.length, E = eFrom.length;
   // edges by from-pin, and a topological order (Kahn; pins on a combinational loop are left out)
@@ -578,6 +578,10 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     // (a pin with a clock pin of its own, on a clock not derived: no skew of the other's)
     return cp && derived.size ? m.pin.get(`${inst}\u0000${cp}`) ?? (m.pin.has(`${inst}\u0000${cp === 'CLKA' ? 'CLKB' : 'CLKA'}`) ? 0 : m.get(inst) ?? 0) : m?.get(inst) ?? 0;
   };
+
+  // the clock's uncertainty in a path to a register, and at a pad (#10699, model.clock.uncertainty: the Spartan-6's), as trce adds it: none
+  // in a component's own limit
+  const uncertain = model.clock?.uncertainty ?? { path: 0, pad: 0 }, unsure = end => (end[6] ? 0 : uncertain.path);
 
   function analyze(connDelay, clockAt = null) {
     // (clockAt: the clock's arrival at each instance, its skew in the paths: later at a start, earlier at an end)
@@ -620,18 +624,18 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
         const into = new Map();
         for (const end of ends) {
           if (end[2] === clk || arr[end[0]] === -Infinity) continue;
-          const k = `${end[2]}\u0000${end[3]}`, t = arr[end[0]] + end[1] - at(end[0]);
+          const k = `${end[2]}\u0000${end[3]}`, t = arr[end[0]] + end[1] - at(end[0]) + unsure(end);
           if (!into.has(k) || t > into.get(k).t) into.set(k, { t, end });
         }
         for (const { t, end } of into.values()) cross.push({ from: clk, launch, to: end[2], capture: end[3], delay: t, path: traceBack(arr, end) });
         let worst = -Infinity, wEnd = null;
         for (const end of ends) {
           if (end[2] !== clk || arr[end[0]] === -Infinity) continue;
-          const t = (arr[end[0]] + end[1] - at(end[0])) * (end[3] === launch ? 1 : 2);
+          const t = (arr[end[0]] + end[1] - at(end[0]) + unsure(end)) * (end[3] === launch ? 1 : 2);
           if (t > worst) { worst = t; wEnd = end; }
         }
         if (!wEnd || (best && best.period >= worst)) continue;
-        best = { clock: clk, period: worst, path: traceBack(arr, wEnd), half: wEnd[3] !== launch };
+        best = { clock: clk, period: worst, path: traceBack(arr, wEnd), half: wEnd[3] !== launch, uncertainty: unsure(wEnd) };
       }
       if (best) perClock.push(best);
     }
@@ -639,7 +643,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     // required times against the worst period (half of it at the other edge)
     for (const c of passes) {
       req.fill(Infinity);
-      for (const [p, d, k, ed] of ends) { const r = (ed === c.launch ? period : period / 2) - d + at(p); if (k === c.clock && r < req[p]) req[p] = r; }
+      for (const end of ends) { const [p, d, k, ed] = end, r = (ed === c.launch ? period : period / 2) - d + at(p) - unsure(end); if (k === c.clock && r < req[p]) req[p] = r; }
       for (let j = order.length - 1; j >= 0; j--) {
         const p = order[j];
         for (let x = outStart[p]; x < outStart[p + 1]; x++) { const e = outEdge[x], t = req[eTo[e]] - delay[e]; if (t < req[p]) req[p] = t; }
@@ -667,7 +671,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
       for (const c of own) {
         for (const end of ends) {
           if (end[2] !== c.clock || c.arr[end[0]] === -Infinity || (to && !to(pinName[end[0]]))) continue;
-          const half = end[3] !== c.launch, delay = c.arr[end[0]] + end[1] - at(end[0]), per = delay * (half ? 2 : 1);
+          const half = end[3] !== c.launch, delay = c.arr[end[0]] + end[1] - at(end[0]) + unsure(end), per = delay * (half ? 2 : 1);
           const k = `${end[0]}\u0000${end[2]}\u0000${registers && end[5] || ''}`;
           if (!worst.has(k) || per > worst.get(k).period) worst.set(k, { clock: c.clock, delay, period: per, half, end, c });
         }
@@ -677,7 +681,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     };
     // (the flip-flops' clock-to-out pins and setup pins: the points the paths go between)
     const pins = () => ({ starts: starts.map(s => pinName[s[0]]), ends: ends.map(e => pinName[e[0]]) });
-    return { period, clocks: perClock.map(c => ({ clock: c.clock, period: c.period, path: c.path, half: c.half })), cross, crit, slack, paths, pins };
+    return { period, clocks: perClock.map(c => ({ clock: c.clock, period: c.period, path: c.path, half: c.half, ...(c.uncertainty && { uncertainty: c.uncertainty }) })), cross, crit, slack, paths, pins };
   }
 
   // The paths at the pads and the hold check (#26), apart from the period: clockArr (Map instance -> the arrival of
@@ -740,7 +744,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
         let w = null, hold = -Infinity;
         for (const [e, su, c, , h] of dataEnds) {
           if (c !== clk || !Number.isFinite(arr[e]) || !known(e)) continue;
-          const ca = clockArr.get(pinName[e].inst), t = arr[e] + su - (clockArr.early?.get(pinName[e].inst) ?? sc * ca);
+          const ca = clockArr.get(pinName[e].inst), t = arr[e] + su - (clockArr.early?.get(pinName[e].inst) ?? sc * ca) + uncertain.pad;
           if (!w || t > w.t) w = { t, e, su };
           hold = Math.max(hold, (clockArr.hold?.get(pinName[e].inst) ?? ca) - (byKind ? first[e] + h : sc * first[e] - Th));
         }
@@ -750,7 +754,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     }
     for (const clk of clocks) {
       run(starts.filter(([p, , c]) => c === clk && known(p)).map(([p, d]) => [p, clockArr.get(pinName[p].inst) + d]));
-      for (const [o, d2] of padOuts) if (Number.isFinite(arr[o])) out.outputs.push({ pad: pinName[o].inst, clock: clk, delay: arr[o] + d2, path: trace(o, 'pad', d2, 'clock-to-out') });
+      for (const [o, d2] of padOuts) if (Number.isFinite(arr[o])) out.outputs.push({ pad: pinName[o].inst, clock: clk, delay: arr[o] + d2 + uncertain.pad, path: trace(o, 'pad', d2, 'clock-to-out') });
       // hold: the shortest path, per launching edge, into the flip-flops of that edge
       // (#2224: a clock's detour through general routing, clockArr.skew, later at the launch and at the capture)
       const sk = p => clockValue(clockArr.skew, p);
