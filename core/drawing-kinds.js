@@ -4,12 +4,13 @@
 // structure is core/collab-model.js's. A light module that imports none, read by the pages at start-up.
 
 /** The kinds, by their files' names (`<name>.<kind>.json`): `indent`, the indentation its editor saves it with, kept
- *  by a command of the project that rewrites it (#10704); `live`, the kind it is edited live as (a Boolean function as the truth table it is), if any. */
+ *  by a command of the project that rewrites it (#10704); `newline`, whether that editor ends it with one (#10852);
+ *  `live`, the kind it is edited live as (a Boolean function as the truth table it is), if any. */
 export const DRAWING_KINDS = Object.freeze({
   sch: { indent: 1, live: 'sch' }, asm: { indent: 2, live: 'asm' }, fsm: { indent: 2, live: 'fsm' },
   tt: { indent: 2, live: 'tt' }, bool: { indent: 2, live: 'tt' },
   pn: { indent: 2, live: 'pn' }, circ: { indent: 2, live: 'circ' },
-  regs: { indent: 2 },
+  regs: { indent: 2, newline: true },
 });
 /** The kinds as a pattern's alternatives, sch|asm|…: for a pattern that has others beside them. */
 export const VIEW_KINDS = Object.keys(DRAWING_KINDS).join('|');
@@ -18,8 +19,8 @@ export const VIEW_RE = new RegExp(`\\.(${VIEW_KINDS})\\.json$`, 'i');
 /** A truth table's file, or a Boolean function's. */
 export const TABLE_RE = /\.(tt|bool)\.json$/i;
 const rowOf = path => DRAWING_KINDS[VIEW_RE.exec(String(path))?.[1].toLowerCase()];
-/** The indentation of the drawing at `path` when a command rewrites it (another file's: 1). */
-export const drawingIndent = path => rowOf(path)?.indent ?? 1;
+/** The text of the drawing `d` at `path` when a command rewrites it, as its editor saves it (another file's: 1 space). */
+export const drawingText = (path, d) => { const k = rowOf(path); return JSON.stringify(d, null, k?.indent ?? 1) + (k?.newline ? '\n' : ''); };
 
 /** The kind of the drawing at `path` that is edited live (null: none). */
 export const drawingKind = path => rowOf(path)?.live ?? null;

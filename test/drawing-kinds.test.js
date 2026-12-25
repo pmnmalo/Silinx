@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { DRAWING_KINDS, TABLE_RE, VIEW_KINDS, VIEW_RE, drawingIndent, drawingKind, liveDrawing } from '../core/drawing-kinds.js';
+import { writeRegmap } from '../core/regmap.js';
+import { DRAWING_KINDS, TABLE_RE, VIEW_KINDS, VIEW_RE, drawingKind, drawingText, liveDrawing } from '../core/drawing-kinds.js';
 import * as layout from '../core/bench-layout.js';
 import * as merge from '../core/drawing-merge.js';
 import { FIND_DRAWING } from '../core/find.js';
@@ -29,22 +30,22 @@ test('the table\'s patterns are the ones written by hand before it, on every nam
   const LIVE = { fsm: /\.fsm\.json$/i, tt: /\.(bool|tt)\.json$/i, asm: /\.asm\.json$/i, pn: /\.pn\.json$/i, sch: /\.sch\.json$/i, circ: /\.circ\.json$/i };
   assert.ok(names.filter(n => VIEW.test(n)).length > 100, 'the repository has drawings');
   for (const n of names) {
-    assert.deepEqual([VIEW_RE.test(n), VIEW_RE.exec(n)?.[1], drawingIndent(n), SILINX_ONLY.test(n)], [VIEW.test(n), VIEW.exec(n)?.[1], INDENT.test(n) ? 2 : 1, ONLY.test(n)], n);
+    assert.deepEqual([VIEW_RE.test(n), VIEW_RE.exec(n)?.[1], drawingText(n, { a: 1 }), SILINX_ONLY.test(n)], [VIEW.test(n), VIEW.exec(n)?.[1], `{\n${INDENT.test(n) ? '  ' : ' '}"a": 1\n}${/\.regs\.json$/i.test(n) ? '\n' : ''}`, ONLY.test(n)], n);
     const live = Object.keys(LIVE).find(k => LIVE[k].test(n)) ?? null;
     assert.deepEqual([drawingKind(n), liveDrawing(n)], [live, live !== null], n);
     const [, stem, ext] = NAMED.exec(n);
     assert.equal(latePath(n, () => false), `${stem}.late${ext ?? ''}`, n);
   }
-  for (const v of [undefined, null, 5]) assert.deepEqual([VIEW_RE.test(v), drawingIndent(v), drawingKind(v)], [false, 1, null]);
+  for (const v of [undefined, null, 5]) assert.deepEqual([VIEW_RE.test(v), drawingText(v, { a: 1 }), drawingKind(v)], [false, '{\n "a": 1\n}', null]);
 });
 
 test('a command that moves a drawing\'s HDL file changes that line of it alone, as its editor saves it (#10704)', () => {
   const kinds = new Set();
   for (const f of names.filter(n => VIEW_RE.test(n) && fs.existsSync(path.join(ROOT, n)))) {
-    const kind = VIEW_RE.exec(f)[1], text = fs.readFileSync(path.join(ROOT, f), 'utf8').trimEnd();
+    const kind = VIEW_RE.exec(f)[1], end = kind === 'regs' ? '\n' : '', text = fs.readFileSync(path.join(ROOT, f), 'utf8').trimEnd() + end;
     let d;
     try { d = JSON.parse(text); } catch { continue; }   // (a fixture that does not read)
-    if (typeof d.generatedFile !== 'string' || JSON.stringify(d, null, kind === 'sch' ? 1 : 2) !== text) continue;   // (written by hand)
+    if (typeof d.generatedFile !== 'string' || JSON.stringify(d, null, kind === 'sch' ? 1 : 2) + end !== text) continue;   // (written by hand)
     const was = text.split('\n'), now = relinked(f, text, [{ from: d.generatedFile, to: 'moved/x.vhd' }]).split('\n');
     assert.deepEqual([now.length, now.filter((l, i) => l !== was[i]).map(l => l.trim().replace(/,$/, ''))], [was.length, ['"generatedFile": "moved/x.vhd"']], f);
     kinds.add(kind);
@@ -53,8 +54,11 @@ test('a command that moves a drawing\'s HDL file changes that line of it alone, 
   // each kind, a circuit's too: a schematic's 1, the others' 2
   for (const k of KINDS) {
     const d = { name: 'a', generatedFile: 'a.vhd', parts: [{ id: 'x' }] }, n = k === 'sch' ? 1 : 2;
-    assert.equal(relinked(`a.${k}.json`, JSON.stringify(d, null, n), [{ from: 'a.vhd', to: 'b.vhd' }]), JSON.stringify({ ...d, generatedFile: 'b.vhd' }, null, n), k);
+    assert.equal(relinked(`a.${k}.json`, JSON.stringify(d, null, n), [{ from: 'a.vhd', to: 'b.vhd' }]), JSON.stringify({ ...d, generatedFile: 'b.vhd' }, null, n) + (k === 'regs' ? '\n' : ''), k);
   }
+  // a register map as its editor writes it, its last newline kept (#10852)
+  const map = writeRegmap({ name: 'pwm', generatedFile: 'src/pwm.vhd', registers: [] });
+  assert.equal(relinked('src/pwm.regs.json', map, [{ from: 'src/pwm.vhd', to: 'lib/pwm.vhd' }]), map.replace('src/pwm.vhd', 'lib/pwm.vhd'));
 });
 
 test('the kinds, and one pattern under the names its modules export', () => {

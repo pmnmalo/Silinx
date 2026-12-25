@@ -18,7 +18,7 @@ import { isSymbolFile, renameSymbolFile } from './symbol-layout.js';
 import { addToProject } from './project-entries.js';
 import { storeRefusal } from './source-guard.js';
 import { sameEncoding } from './file-bytes.js';
-import { VIEW_RE as VIEW, drawingIndent as indent } from './drawing-kinds.js';
+import { VIEW_RE as VIEW, drawingText } from './drawing-kinds.js';
 
 // (not copied: what is not text)
 const BINARY = /\.(png|jpe?g|gif|bmp|ico|webp|pdf|zip|gz|bit|bin|mcs|rbf|fs|elf|hex|wav|mp3|mp4|xlsx?|docx?|pptx?)$/i;
@@ -124,7 +124,7 @@ export async function duplicateSource(P, name, path, { to = null, module = null,
     const d = { ...structuredClone(drawing), name: p.ren.get(olds[0]) };
     if (p.hdlTo) d.generatedFile = p.hdlTo; else delete d.generatedFile;
     if (p.hdlTo) { await P.writeFile(name, p.hdlTo, await like(hdl, rename(await P.readFile(name, hdl), langOf(hdl)))); written.push(p.hdlTo); }
-    await P.writeFile(name, p.path, JSON.stringify(d, null, indent(p.path)));
+    await P.writeFile(name, p.path, drawingText(p.path, d));
     written.push(p.path);
   } else {
     const text = await P.readFile(name, src);

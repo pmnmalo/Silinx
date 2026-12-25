@@ -4,7 +4,7 @@
 // core/mode-change.js when Change Mode's plans went (#7925 A3). Isomorphic module (browser + Node).
 import { isSystemFile } from './bench-doc.js';
 import { VIEW_RE } from './view-hdl.js';
-import { drawingIndent } from './drawing-kinds.js';
+import { drawingText } from './drawing-kinds.js';
 
 // the files and folders at a project's root that stay there when its node gets a folder: its silinx.json, its builds, its
 // hidden folders (git's, Silinx's), its labs (a System's are at its root: core/bench-layout.js sourcePlace), its read-me,
@@ -43,5 +43,5 @@ export function relinked(path, text, moves) {
   const g = d?.generatedFile;
   if (typeof g !== 'string' || moved(g, moves) === g) return null;
   d.generatedFile = moved(g, moves);
-  return JSON.stringify(d, null, drawingIndent(path));
+  return drawingText(path, d);
 }

@@ -23,7 +23,7 @@ import { instanceTree } from './module-uses.js';
 import { placeOfFile, placeText, devicesOf } from './module-places.js';
 import { allOrNothing } from './take-back.js';
 import { moduleOf, projectNames, takenMessage } from './module-names.js';
-import { drawingIndent as indent } from './drawing-kinds.js';
+import { drawingText } from './drawing-kinds.js';
 
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 const base = (p) => String(p).split('/').pop();
@@ -166,7 +166,7 @@ async function localCopy(P, name, module, node) {
     let d;
     try { d = JSON.parse(await P.readFile(name, f)); } catch { continue; }
     if (!renameModuleInSchematic(d, mod, copy, { linked: false })) continue;
-    await P.writeFile(name, f, JSON.stringify(d, null, indent(f)));
+    await P.writeFile(name, f, drawingText(f, d));
     changed.push(f);
     if (d.generatedFile) await syncDrawing(P, name, f, null, { own: true });
   }
