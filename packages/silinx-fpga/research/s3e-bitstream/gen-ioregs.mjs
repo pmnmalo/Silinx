@@ -9,6 +9,8 @@
 // routed by router.mjs (ISE clears the settings of a pin with no net); a use that does not route is left to another design. solve-ioregs.mjs reads the bitstreams.
 //   PART=… node gen-ioregs.mjs dev.xdlrc.gz outdir predicted.json [max=200]
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadGraph } from './xdlrc-graph.mjs';
 import { makeRouter } from './router.mjs';
 import { PART, splitPart, readDbFiles, loadDb } from './db.mjs';
@@ -58,7 +60,7 @@ export function use(inOnly) {
   return { pin, both: !!both, cfg, features: [`${both ? 'IO' : output ? 'O' : 'I'}:${std}`, ...iobRegFeatures(val)] };
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/^.*\//, ''))) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const g = loadGraph(xdlrc), { device, pkg } = splitPart(PART), db = loadDb();
   // only switches whose bits are known: another's would differ with no pad to explain it
   const types = g.tiles.map(x => db.types[tileOf(x.name, db)?.type]);

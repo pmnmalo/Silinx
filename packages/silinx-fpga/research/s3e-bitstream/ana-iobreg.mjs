@@ -14,6 +14,8 @@
 // the settings the database lacks on a pad are solved, the writer writing the others (#759: the second flip-flop alone,
 // whose settings occur only there), their bits against what it writes (a bit a new setting clears: "!frame,bit")
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { readBit, diffFrames } from '../../src/fpga/bitstream.js';
 import { parseXdl } from '../../src/xdl.js';
 import { frameData, iobRegFeatures, IOB_REG_ATTRS as REG_ATTRS } from '../../src/fpga/bitgen.js';
@@ -27,7 +29,7 @@ export const padRegFeatures = iobRegFeatures;
 const PRIORITY = [/^IFD:/, /^IBUF:/, /^OMUX:/, /^TMUX:/, /^R:(IFF|OFF|TFF)[12]:#FF/, /^R:/];
 const rank = f => { const i = PRIORITY.findIndex(re => re.test(f)); return i < 0 ? PRIORITY.length : i; };
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/^.*\//, ''))) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const opt = k => { const i = args.indexOf(k); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
   const padsFile = opt('--pads');

@@ -10,12 +10,14 @@
 // The XC3S1200E's four side DCMs (DCM_H_…, measured the same way: sv-dcmh-a = bottom left + top right,
 // every value; sv-dcmh-b = top left + bottom right, a subset) are the same four images.
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // (the mirror functions are packages/silinx-fpga/src/fpga/bitdb.js's, shared with the browser)
 import { MIRRORS, mirrorFeatures } from '../../src/fpga/bitdb.js';
 export { MIRRORS, mirrorFeatures };
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/^.*\//, ''))) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const tl = JSON.parse(fs.readFileSync(new URL('../../bitdb/s3e-tiles.json', import.meta.url), 'utf8')).types.DCM_TL_CENTER.features;
   const args = process.argv.slice(2);
   if (args[0] === '--check') {
