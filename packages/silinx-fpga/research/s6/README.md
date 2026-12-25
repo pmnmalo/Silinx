@@ -631,6 +631,16 @@ id designs (output and input, the pads whose index has bit j: which pad each bit
 - **The pulls and a bidirectional pad's input** (#10866, the same designs): a pull has the bits it has on an input, on an output, a tristate one
   and a bidirectional pad alike; so has the standard of a bidirectional pad's input; a tristate output has none of its own. ISE's map warns of a
   pull on a plain output (PhysDesignRules:781, "on an active net") and writes it.
+- **The way to a pad's T** (#10755, `ana-tristate6.mjs`, 25 December 2026): four PIPs a pad, `IOI_LOGICINB24` (the slave's 45) ->
+  `T1_OLOGIC_SITE[_S]` -> `TQ_OLOGIC_SITE[_S]` (a route-through of the OLOGIC2) -> the IOB tile's T wire -> its pin wire, 60 in all by tile type,
+  none known before, so none in nextpnr's chip database. From ISE's runs of tri-state outputs on every pad of the XC6SLX16, XC6SLX45 and
+  XC6SLX9: two bits, T1 -> TQ's, the same on every side and part, the master's 27,44 and 28,41, the slave's 27,62 and 28,22; the other three
+  PIPs none. With them the three designs are byte-identical to ISE's, the CRC on and off. Two designs read only afterwards (197 bidirectional pads
+  with their own registers on the XC6SLX9, an I²C-like pair on the XC6SLX16) have no bit wrong of theirs: what is left over, 5 and 4 bits, is
+  an ILOGIC2's input flip-flop's, which Silinx never makes (#7218). ISE's runs have the master alone tri-state in its tile on three tile
+  types, the slave nowhere: six designs routed here with one pad of each two tri-state, written by ISE's bitgen, have each alone on every tile
+  type, and the bits are as given. Those and seven more routed here (every pad tri-state or bidirectional, an I²C-like pair; the XC6SLX9 in both
+  packages, the XC6SLX16, the XC6SLX45) pass ISE's DRC with no warning, and their bitstreams are ISE's.
 - One bit (frame 734, bit 988: the corner's of the residual) is set by any pad in use: the I/O's, not a pad's.
 - **The XC6SLX45** (the same 41 designs, 10 minutes: `db/xc6slx45-iob.json`): its 218 pads as the XC6SLX16's, 6 and
   9 bits, the same variants; its globals also the top clock row's 8 bits (minors 16 to 19 of two columns, bit 527)
@@ -1358,4 +1368,5 @@ Silinx toolchain's Spartan-6 bitstream writer reads them there.
 | `gen-iologic6.mjs` | The I/O logic's route-throughs on every site (they set no bits without a net) (#727) |
 | `ana-iob6.mjs` | The pads' bits: `db/<device>-iob.json` (#727) |
 | `ana-iob-pairs6.mjs` | The pads' settings together (`gen-iob6.mjs --pairs`), against the bitstream writer's; what bitgen refuses by bank (#10865) |
+| `ana-tristate6.mjs` | The way to a tri-state pad's T: its PIPs' bits, by the tile's two pads (#10755) |
 | `check-writer6.mjs` | ISE's `.bit` files written again by `packages/silinx-fpga/src/fpga/s6/bitstream.js`, compared byte for byte; `--json` writes `measured/format.json` |

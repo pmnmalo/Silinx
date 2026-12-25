@@ -45,8 +45,10 @@ export function checkRoutingS6(routed, device) {
         problems.push(`net ${net.name}: through ${site} (${owner.name}), which is not configured for it (${rt.from} -> ${rt.to})`);
       }
       if (owner !== src) {
-        if (rtNet.has(site) && rtNet.get(site) !== net.name) problems.push(`${site}: the route-throughs of ${rtNet.get(site)} and ${net.name}`);
-        rtNet.set(site, net.name);
+        // (an OLOGIC2 takes two nets, a tri-state pad's data by D1 -> OQ and its enable by T1 -> TQ, as ISE routes them: #10755)
+        const way = owner.type === 'OLOGIC2' ? `${site} ${rt.to}` : site;
+        if (rtNet.has(way) && rtNet.get(way) !== net.name) problems.push(`${site}: the route-throughs of ${rtNet.get(way)} and ${net.name}`);
+        rtNet.set(way, net.name);
       }
     }
   }
