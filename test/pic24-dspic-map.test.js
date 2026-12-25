@@ -107,3 +107,17 @@ test('#5506 the traps\' flags in the chip\'s INTCON1 and INTCON3: a divide by ze
   assert.equal(d.cpu.mem[0x8c4 >> 1], 0x0010);
   for (const c of [cpu, d.cpu]) assert.deepEqual([c.mem[0x80 >> 1], c.mem[0x84 >> 1]], [0, 0]);
 });
+
+test('#5506 the linker\'s names of the stack (#10685) on this device: after the data, to the end of its RAM, as XC16\'s linker gives them; New Source\'s start-up run', () => {
+  // (the starter's lines, core/new-source-text.js, but the PIC24's own two: its .inc, its watchdog's configuration word)
+  const start = ['.global __reset', '.text', '__reset:', 'mov #__SP_init, w15', 'mov #__SPLIM_init, w0', 'mov w0, SPLIM', 'loop:', 'bra loop'];
+  // (each .bss's size and the stack's start, measured with XC16 v2.10's linker for the 33EP512MU810)
+  for (const [size, sp] of [[0, 0x1000], [1, 0x1002], [3, 0x1004], [10, 0x100a], [0x6000, 0x7000], [0x7000, 0x8000]]) {
+    const { cpu, labels } = chip([...(size ? ['.bss', `v: .space ${size}`, '.text'] : []), ...start]);
+    assert.deepEqual([...cpu.prog.slice(0x100, 0x103)], [0x20000f | (sp << 4), 0x2dff00, 0x880100], `${size}`);
+    if (size) assert.equal(labels.v, 0x1000);
+    for (let i = 0; i < 6; i++) cpu.step();
+    assert.deepEqual([cpu.mem[15], cpu.mem[0x20 >> 1], cpu.pc], [sp, 0xdff0, labels.loop], `${size}: W15 and SPLIM`);
+  }
+  assert.throws(() => dspAssemble(['.bss', 'v: .space 0x7002', '.text', 'nop']), /the data memory overflowed: \.bss reaches 0x8002, past 0x7fff/);
+});

@@ -6,6 +6,7 @@
 
 import { assemble, asmMessage, operand, value, range, fail } from '../asm.js';
 import { DSP_SFR } from './cpu.js';
+import { MU810_LINK } from './mu810-map.js';
 
 const PAIRS = { '4*5': 0, '4*6': 1, '4*7': 2, '5*6': 4, '5*7': 5, '6*7': 6 };
 const FLAGS = { OA: 0x0c, OB: 0x0d, SA: 0x0e, SB: 0x0f };
@@ -172,7 +173,7 @@ export function dspExtension({ mn, sfx, rest, env, pc, raw }) {
 
 /** A dsPIC33 source's words (from program address `org`) and its labels' addresses; its first error thrown. */
 export function dspAssemble(lines, options = {}) {
-  const r = assemble(lines, { ...options, symbols: { ...DSP_SFR, ...options.symbols }, extension: dspExtension });
+  const r = assemble(lines, { ...options, symbols: { ...DSP_SFR, ...options.symbols }, extension: dspExtension, link: MU810_LINK });
   if (r.errors.length) throw new Error(asmMessage(r.errors[0]));
   return { words: r.words, labels: r.labels };
 }
