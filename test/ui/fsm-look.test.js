@@ -167,17 +167,17 @@ for (const lang of ['vhdl', 'verilog']) {
   });
 }
 
-uiTest('#3883 FSM: a file\'s look not valid drawn with the default look, its error in the console; the Look\'s labels in Portuguese', E, async (page) => {
+uiTest('#3883 FSM: a file\'s look not valid drawn with the default look, a warning in the console (#10797); the Look\'s labels in Portuguese', E, async (page) => {
   const m = machine('vhdl');
   m.states[1].look = { fill: 'yellow', fontSize: 20 };
   await makeProject(env, { name: 'FsmLookBad', files: { 'xc3s250e/src/lk.fsm.json': JSON.stringify(m, null, 2) } });
   await page.openProject('FsmLookBad');
   await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/lk.fsm.json'));
   await page.waitFor(() => window.Silinx.active?.id === 'fsm:xc3s250e/src/lk.fsm.json' && window.Silinx.active.fsmEditor?.fitted(), [], { what: 'the editor, fitted' });
-  const err = 'State B: the fill colour \'yellow\' is not a colour: #rrggbb (e.g. #ffcc00)';
-  await page.waitFor((e) => [...document.querySelectorAll('#console-errors .diag')].some((d) => d.textContent.includes(e)), [err], { what: 'the error' });
+  const said = 'State B: the fill colour \'yellow\' is not a colour: #rrggbb (e.g. #ffcc00)';
+  await page.waitFor((e) => [...document.querySelectorAll('#console-warnings .diag')].some((d) => d.textContent.includes(e)), [said], { what: 'the warning' });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-errors .diag, #console-warnings .diag')].map((d) => d.textContent)),
-    [`ERROR:FSM - "xc3s250e/src/lk.fsm.json": ${err}`]);
+    [`WARNING:FSM - "xc3s250e/src/lk.fsm.json": ${said}`]);
   // (the fill: the theme's, as A's; the valid size drawn)
   assert.deepEqual(await page.eval((ed) => {
     const c = (s) => getComputedStyle(document.querySelector(`${ed} [data-state=${s}] .fsm-circle`)).fill;

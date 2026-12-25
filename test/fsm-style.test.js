@@ -1,11 +1,13 @@
 // A state's or a transition's look in a state diagram (core/fsm-style.js, #3883): each value checked and made
 // canonical (colours, sizes, widths, the lists), its messages; the defaults left out (an old drawing unchanged, no
-// `look` written); a file's values not valid kept and reported by Check as errors, drawn with the default look; the
+// `look` written); a file's values not valid kept and reported by Check as warnings (#10797), drawn with the default look; the
 // file's round trip; the HDL the same with or without looks (VHDL and Verilog); the text's CSS.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { normalizeFsm, validateFsm, generateFsm, newFsm, sameFsm, fsmErrors } from '../core/fsm.js';
+import { compile, elaborate } from '../core/compile.js';
+import { randomVectors, runHdl, runModel } from './fsm-sim.js';
 import { styleValue, normalizeStyle, styleProblems, styleOf, setStyle, styleText, textCss, STYLE_KEYS, STYLE_DEFAULTS } from '../core/fsm-style.js';
 
 const TRAFFIC = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
@@ -123,22 +125,32 @@ test('#3883 the HDL made from a diagram is the same with looks or without, in VH
   }
 });
 
-test('#3883 Check: a file\'s look not valid is an error of its state or transition (its other problems the same)', () => {
+test('#3883 Check: a file\'s look not valid is a warning of its state or transition (#10797) (its other problems the same)', () => {
   const m = clone(TRAFFIC);
   m.states[6].look = { fill: 'blue', fontSize: 100 };
   m.transitions[0].look = { dash: 'wavy', fill: '#fff' };
   m.transitions[1].look = 'red';
   const d = validateFsm(m), base = validateFsm(TRAFFIC);
   assert.deepEqual(d.filter((x) => !base.some((y) => y.message === x.message)), [
-    { severity: 'error', message: "State NIGHT: the fill colour 'blue' is not a colour: #rrggbb (e.g. #ffcc00)", state: 's7' },
-    { severity: 'error', message: 'State NIGHT: the text size 100 must be a whole number from 6 to 48', state: 's7' },
-    { severity: 'error', message: "Transition CARS → NIGHT: the line style 'wavy' must be one of solid, dashed, dotted", transition: 't1' },
-    { severity: 'error', message: "Transition CARS → NIGHT: 'fill' is not a property of a transition's look (stroke, strokeWidth, dash, color, fontSize, textStyle, font)", transition: 't1' },
-    { severity: 'error', message: 'Transition CARS → CARS_YELLOW: its look must be an object { stroke, strokeWidth, dash, color, fontSize, textStyle, font }', transition: 't2' },
+    { severity: 'warning', message: "State NIGHT: the fill colour 'blue' is not a colour: #rrggbb (e.g. #ffcc00)", state: 's7' },
+    { severity: 'warning', message: 'State NIGHT: the text size 100 must be a whole number from 6 to 48', state: 's7' },
+    { severity: 'warning', message: "Transition CARS → NIGHT: the line style 'wavy' must be one of solid, dashed, dotted", transition: 't1' },
+    { severity: 'warning', message: "Transition CARS → NIGHT: 'fill' is not a property of a transition's look (stroke, strokeWidth, dash, color, fontSize, textStyle, font)", transition: 't1' },
+    { severity: 'warning', message: 'Transition CARS → CARS_YELLOW: its look must be an object { stroke, strokeWidth, dash, color, fontSize, textStyle, font }', transition: 't2' },
   ]);
   // the example's own: no errors and no warnings, as before
   assert.deepEqual(base.filter((x) => x.severity !== 'info'), []);
-  assert.equal(fsmErrors(m).length, 5);
+  assert.deepEqual(fsmErrors(m), []);
+  // #10797: the HDL is the diagram's with the default look, compiled with no warnings; the look kept in the file
+  for (const lang of ['vhdl', 'verilog']) {
+    const g = generateFsm({ ...m, lang }, lang);
+    assert.deepEqual(g, generateFsm({ ...TRAFFIC, lang }, lang), lang);
+    const lib = compile([{ path: g.filename, text: g.code }]);
+    assert.deepEqual([...lib.errors, ...elaborate(lib, TRAFFIC.name).diags].map((d) => d.message), [], lang);
+    const v = randomVectors(normalizeFsm(TRAFFIC), 40, 3);
+    assert.deepEqual(runHdl(g.code, lang, normalizeFsm(TRAFFIC), v), runModel(normalizeFsm(TRAFFIC), v), lang);
+  }
+  assert.deepEqual(normalizeFsm(m).states[6].look, { fill: 'blue', fontSize: 100 });
 });
 
 function clone(x) { return JSON.parse(JSON.stringify(x)); }

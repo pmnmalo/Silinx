@@ -84,7 +84,7 @@ export function normalizeStyle(kind, st) {
   return Object.keys(sorted).length ? sorted : null;
 }
 
-/** Why the look `st` of a `kind` object is not valid: a message per value refused (Check's errors). */
+/** Why the look `st` of a `kind` object is not valid: a message per value refused (Check's warnings, #10797). */
 export function styleProblems(kind, st) {
   if (st == null) return [];
   if (typeof st !== 'object' || Array.isArray(st)) return [`its look must be an object { ${STYLE_KEYS[kind].join(', ')} }`];

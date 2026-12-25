@@ -497,9 +497,9 @@ export function validateFsm(model) {
     }
   }
   const hasErrors = out.some((d) => d.severity === 'error');
-  // (a look's values not valid, #3883: drawn with the default look, the HDL not concerned; after hasErrors, the analysis made)
-  for (const s of m.states) for (const e of styleProblems('state', s.look)) add('error', `State ${s.name || '?'}: ${e}`, { state: s.id });
-  for (const t of m.transitions) for (const e of styleProblems('trans', t.look)) add('error', `Transition ${nameOf(m, t.from)} → ${nameOf(m, t.to)}: ${e}`, { transition: t.id });
+  // (a look's values not valid, #3883: warnings, drawn with the default look, the HDL not concerned, #10797)
+  for (const s of m.states) for (const e of styleProblems('state', s.look)) add('warning', `State ${s.name || '?'}: ${e}`, { state: s.id });
+  for (const t of m.transitions) for (const e of styleProblems('trans', t.look)) add('warning', `Transition ${nameOf(m, t.from)} → ${nameOf(m, t.to)}: ${e}`, { transition: t.id });
 
   // reachability (only transitions whose condition can be true)
   const W = (n) => widthOf.get(n) ?? 1;
