@@ -18,7 +18,7 @@ import { saveAll } from './processes.js';
 import { renderHierarchy } from './design.js';
 import { field } from './wizards.js';
 import { applyChanges } from './project-watch.js';
-import { commitText, pushText, pullText, cloneText, initText, pullMergeLines } from '/core/git-messages.js';
+import { commitText, pushText, pullText, cloneText, initText, pullMergeLines, movedLines } from '/core/git-messages.js';
 import { checksLines } from '/core/github-checks.js';
 import { keptBothText } from '/core/git-clone-exists.js';
 import { repoList } from './git-repo-list.js';
@@ -280,6 +280,7 @@ async function gitPull({ resolve = null } = {}) {
     const p = await api.gitPull(name, resolve ? { resolve } : {});
     collabLog(pullText(p), 'ok');
     for (const l of pullMergeLines(p)) collabLog(l, 'info');
+    for (const l of movedLines(p.moved)) collabLog(l, 'warn', run);
     for (const w of p.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);
     if (!p.upToDate) await rereadFiles(name, p.files, 'pull');
     return p;

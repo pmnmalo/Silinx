@@ -206,7 +206,7 @@ export function restGit({ client, projects, meta }) {
     return path !== null && projects.bytes?.() ? mergeable(path, data) : textOf(data);
   };
   /** Pull GitHub's commits into the project (a merge of its files): { branch, upToDate, files, resolved, merged,
-   *  renamed }; a conflict left (a drawing's objects, a text file's hunks, a file removed on one side and changed on the
+   *  renamed, moved (the registers given another address, #10555) }; a conflict left (a drawing's objects, a text file's hunks, a file removed on one side and changed on the
    *  other) pulls nothing and is a GitError with its files, the drawings' and the text files' conflicts still to choose
    *  (`drawings`, `texts`) and whether they can be (`resolvable`). resolve: { path: { id: 'mine' | 'theirs' } } for a
    *  drawing, { path: { hunk: 'mine' | 'theirs' | 'both' | { text } } } for a text file. */
@@ -290,10 +290,11 @@ export function restGit({ client, projects, meta }) {
     for (const p of theirs) if (!paths[p] && after[p] !== undefined && (take.includes(p) || now[p] === head.blobs[p].sha)) paths[p] = { remote: head.blobs[p].sha, local: after[p] };
     for (const [p, l] of Object.entries(theirsLocal)) paths[p] = { remote: head.blobs[p].sha, local: l };
     await meta.set(name, { ...m, commit: head.commit, tree: head.tree, paths, gitignore: !!head.blobs['.gitignore'] });
+    const moved = merge.drawings.flatMap(d => d.out.moved.map(x => ({ path: d.path, ...x })));
     const resolved = merge.drawings.map(d => d.path), merged = merge.texts.map(t => t.path);
     return {
       project: name, branch: m.branch, upToDate: false, files: [...new Set([...take.filter(p => files[p] !== undefined), ...drop, ...resolved, ...merged, ...merge.generated])].sort(),
-      ...(resolved.length ? { resolved } : {}), ...(merged.length ? { merged } : {}), ...(renamed.length ? { renamed: renamed.map(r => ({ from: r.from, to: r.path, side: r.side })) } : {}), ...(warnings.length ? { warnings } : {}),
+      ...(resolved.length ? { resolved } : {}), ...(merged.length ? { merged } : {}), ...(renamed.length ? { renamed: renamed.map(r => ({ from: r.from, to: r.path, side: r.side })) } : {}), ...(moved.length ? { moved } : {}), ...(warnings.length ? { warnings } : {}),
     };
   }
 

@@ -23,6 +23,7 @@ import { saveAll } from './processes.js';
 import { field, zipFolderSelection } from './wizards.js';
 import { projectChooser, zipNames } from './project-chooser.js';
 import { contributionProject } from '/core/project-merge.js';
+import { DRAWING_RE } from '/core/drawing-merge.js';
 import { applyChanges } from './project-watch.js';
 import { filesState } from './state-files.js';
 
@@ -31,8 +32,7 @@ const STATES = {
   merged: 'Changed on both sides: merged by its objects', generated: 'Made again from its drawing', conflict: 'Changed on both sides: choose',
   lines: 'Changed on both sides: merged by its lines', renamed: 'Renamed: its changes merged into the new file',
 };
-const DRAWING = /\.(sch|asm|fsm|tt|bool|pn|circ)\.json$/i;
-const stateOf = f => (f.state === 'merged' && !DRAWING.test(f.path) ? 'lines' : f.state);
+const stateOf = f => (f.state === 'merged' && !DRAWING_RE.test(f.path) ? 'lines' : f.state);
 const textChoice = v => ['mine', 'theirs', 'both'].includes(v) || (!!v && typeof v === 'object' && typeof v.text === 'string');
 const folderName = files => (files[0]?.webkitRelativePath || '').split('/')[0];
 const err = text => collabLog(`ERROR: Merge Contribution: ${text}`, 'err');

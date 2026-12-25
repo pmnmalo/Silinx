@@ -81,7 +81,7 @@ test('different objects changed on both sides: merged at once, the HDL made agai
   assert.equal(m.states[0].x, readJson(path.join(ROOT, 'examples', 'traffic-fpga', FSM)).states[0].x + 20);
   assert.equal(readStamp(fs.readFileSync(path.join(dir, m.generatedFile), 'utf8')).body, viewHdl(FSM, JSON.stringify(m), { linked: () => false }).text);   // (its silinx-sync line aside, #5872)
   // (git never merged the JSON as text: Silinx's attributes; the merge committed, nothing left to commit)
-  assert.match(fs.readFileSync(path.join(dir, '.git', 'info', 'attributes'), 'utf8'), /^# Silinx \(#3197\)[^\n]*\n\*\.sch\.json merge=binary\n(?:\*\.\w+\.json merge=binary\n)*\*\.circ\.json merge=binary\n/);
+  assert.match(fs.readFileSync(path.join(dir, '.git', 'info', 'attributes'), 'utf8'), /^# Silinx \(#3197\)[^\n]*\n\*\.sch\.json merge=binary\n(?:\*\.\w+\.json merge=binary\n)*\*\.circ\.json merge=binary\n\*\.regs\.json merge=binary\n/);
   assert.equal(sh(dir, 'log', '-1', '--format=%P').trim().split(' ').length, 2);
   assert.deepEqual((await G.gitStatus('traffic')).files, []);
   await G.gitPush('traffic');
@@ -233,7 +233,7 @@ test('#4203: an older Silinx\'s attributes (no circuit) made the current ones, t
   const f = path.join(gitDir, 'info', 'attributes');
   fs.writeFileSync(f, '*.png binary\n# Silinx (#3197): the drawings are merged by their objects, never as text\n*.sch.json merge=binary\n*.asm.json merge=binary\n*.fsm.json merge=binary\n*.tt.json merge=binary\n*.bool.json merge=binary\n*.pn.json merge=binary\n*.vhd text\n');
   assert.equal(await ensureDrawingAttributes(gitDir), true);
-  assert.equal(fs.readFileSync(f, 'utf8'), `*.png binary\n# Silinx (#3197): the drawings are merged by their objects, never as text\n${['sch', 'asm', 'fsm', 'tt', 'bool', 'pn', 'circ'].map((k) => `*.${k}.json merge=binary\n`).join('')}*.vhd text\n`);
+  assert.equal(fs.readFileSync(f, 'utf8'), `*.png binary\n# Silinx (#3197): the drawings are merged by their objects, never as text\n${['sch', 'asm', 'fsm', 'tt', 'bool', 'pn', 'circ', 'regs'].map((k) => `*.${k}.json merge=binary\n`).join('')}*.vhd text\n`);
   assert.equal(await ensureDrawingAttributes(gitDir), false);
   // (git itself says a circuit is merged as binary)
   sh(tmp, 'init', '--quiet', 'attrs-repo');

@@ -23,7 +23,7 @@ const clone = (o) => structuredClone(o);
 const collsOf = (d) => Object.entries(d).filter(([, v]) => Array.isArray(v) && v.length && v.every((o) => o && (o.id ?? o.name) !== undefined)).map(([k]) => k);
 
 test('drawingKind: a drawing\'s kind by its name', () => {
-  assert.deepEqual(['a.sch.json', 'src/x.asm.json', 'X.FSM.JSON', 't.tt.json', 'f.bool.json', 'n.pn.json', 'b.circ.json', 'a.json', 'a.vhd', null].map(drawingKind), ['sch', 'asm', 'fsm', 'tt', 'bool', 'pn', 'circ', null, null, null]);
+  assert.deepEqual(['a.sch.json', 'src/x.asm.json', 'X.FSM.JSON', 't.tt.json', 'f.bool.json', 'n.pn.json', 'b.circ.json', 'm.regs.json', 'a.json', 'a.vhd', null].map(drawingKind), ['sch', 'asm', 'fsm', 'tt', 'bool', 'pn', 'circ', 'regs', null, null, null]);
   assert.ok(DRAWINGS.length >= 15, DRAWINGS.length);
   assert.deepEqual([...new Set(DRAWINGS.map(drawingKind))].sort(), ['asm', 'bool', 'circ', 'fsm', 'pn', 'sch']);
 });

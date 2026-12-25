@@ -20,14 +20,15 @@
 import { modelStandard } from './preferred-language.js';
 
 const REGMAP_FORMAT = 'silinx-regmap';
-const REGMAP_VERSION = 1;
+export const REGMAP_VERSION = 1;
 const REGMAP_BUSES = ['spi', 'i2c', 'axi'];
 /** An AXI4-Lite map's window: its base by default (Vivado's first AXI peripheral's), the M_AXI_GP0's range, its size. */
 export const AXI_BASE = 0x43C00000;
-const AXI_GP0 = [0x40000000, 0x80000000], AXI_WINDOW = 0x1000;
+const AXI_GP0 = [0x40000000, 0x80000000];
+export const AXI_WINDOW = 0x1000;
 const REG_ACCESS = ['rw', 'ro', 'wo'];
 /** The highest byte address (7 bits: SPI's command byte has the R bit). */
-const REG_ADDR_MAX = 127;
+export const REG_ADDR_MAX = 127;
 /** The bus's ports of the generated module: a register's name is none of them. */
 const BUS_PORTS = { spi: ['clk', 'sck', 'mosi', 'miso', 'ss'], i2c: ['clk', 'scl', 'sda'],
   axi: ['s_axi_aclk', 's_axi_aresetn', ...['awaddr', 'awvalid', 'awready', 'wdata', 'wstrb', 'wvalid', 'wready', 'bresp', 'bvalid', 'bready', 'araddr', 'arvalid', 'arready', 'rdata', 'rresp', 'rvalid', 'rready'].map(s => `s_axi_${s}`)] };
@@ -44,7 +45,7 @@ const hex32 = v => `0x${(Number(v) >>> 0).toString(16).toUpperCase().padStart(8,
 export const isRegmapFile = path => /\.regs\.json$/i.test(String(path || ''));
 
 /** A register's bytes (its addresses). */
-const regBytes = r => Math.max(1, Math.ceil(Number(r.width) / 8));
+export const regBytes = r => Math.max(1, Math.ceil(Number(r.width) / 8));
 // the bytes a register takes in its map's addresses: an AXI register a word
 
 /** A new register map named `name`, on SPI, with one register (lang: its HDL's). */

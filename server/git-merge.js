@@ -16,8 +16,8 @@ import { mergeText, resolveText, checkTextChoice } from '../core/text-merge.js';
 import { syncDrawing } from './drawing-sync.js';
 
 const MARK = '# Silinx (#3197): the drawings are merged by their objects, never as text';
-const DRAWING_ATTRIBUTES = `${MARK}\n${['sch', 'asm', 'fsm', 'tt', 'bool', 'pn', 'circ'].map(k => `*.${k}.json merge=binary`).join('\n')}\n`;
-// Silinx's lines as an older Silinx wrote them (the circuit's missing, #4203): replaced
+const DRAWING_ATTRIBUTES = `${MARK}\n${['sch', 'asm', 'fsm', 'tt', 'bool', 'pn', 'circ', 'regs'].map(k => `*.${k}.json merge=binary`).join('\n')}\n`;
+// Silinx's lines as an older Silinx wrote them (the circuit's missing, #4203, or the register map's, #10555): replaced
 const OLD_LINES = new RegExp(`${MARK.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\n(?:\\*\\.\\w+\\.json merge=binary\n)*`);
 
 /** The repository's info/attributes with Silinx's lines (once; what else it holds kept; an older Silinx's lines made
@@ -32,7 +32,7 @@ export async function ensureDrawingAttributes(gitDir) {
   return true;
 }
 
-/** The unmerged files of a pull ({ files: the project's paths }): { done: true, resolved, merged } (the drawings and
+/** The unmerged files of a pull ({ files: the project's paths }): { done: true, resolved, merged, moved } (the drawings and
  *  the text files written, the drawings' HDL made again: the caller adds and commits), or { done: false, drawings (each one's
  *  conflicts still to choose), texts (the text files whose conflicts are still to choose: { path, base, mine, theirs,
  *  hunks }), others (the files that can be neither) }; written: the HDL files made again (and removed); a resolution
@@ -61,9 +61,10 @@ export async function resolveOnPull({ run, prefix, name, files, resolve = null }
     if (m.conflicts.some(id => !checkTextChoice(resolve?.[f]?.[id]))) waiting.push({ path: f, ...v, hunks: m.hunks.filter(h => h.kind === 'conflict') });
   }
   if (pending.length || waiting.length || others.length) return { done: false, drawings: pending, texts: waiting, others };
-  const dir = P.projectDir(name);
+  const dir = P.projectDir(name), moved = [];
   for (const d of drawings) {
     const r = await resolveConflict(d.path, d.v.base, d.v.mine, d.v.theirs, resolve?.[d.path] || {});
+    moved.push(...r.moved.map(x => ({ path: d.path, ...x })));
     await P.writeAtomic(P.safeJoin(dir, d.path), r.text, dir);   // (whole or not at all, #4758)
   }
   // (the HDL files: mine first, as they were, then each made from its drawing: one whose drawing has errors stays mine)
@@ -72,5 +73,5 @@ export async function resolveOnPull({ run, prefix, name, files, resolve = null }
   // (an HDL file made again that was in no conflict: in the merge commit too)
   const written = [];
   for (const d of drawings) { const r = await syncDrawing(P, name, d.path); for (const f of [r?.written, r?.removed]) if (f) written.push(f); }
-  return { done: true, resolved: drawings.map(d => d.path), merged: texts.map(t => t.path), written };
+  return { done: true, resolved: drawings.map(d => d.path), merged: texts.map(t => t.path), moved, written };
 }

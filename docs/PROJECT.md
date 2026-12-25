@@ -1079,6 +1079,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (`web/js/wizards.js` zipFolderSelection), its comparison's window, the conflicts, Undo Merge. The MCP's
   `contribution` takes the same: a .zip or a folder of the exchange folder.
 
+**A register map both changed** (#10555) is merged by its registers, as a drawing by its objects, in Merge Contribution…, a
+pull and Merge Branch…; a register added there at an address used here moves to the next free one, with a warning in the
+console and in the MCP's result (`moved`). The rules: SPECIFICATION.md, "Two versions of a map merged".
+
 **Undo Merge after a merge that stopped halfway** (#9323, `core/merge-undo.js`; a file that cannot be written, a crash):
 a finished merge is undone whole, and refused when the project changed since. One that did not finish, or an undo that did
 not, is undone file by file: what is still as the merge left it is put back, and a file made, changed or deleted since

@@ -18,7 +18,7 @@ import { gitCloneChoosing } from './git-clone.js';
 import { mcpCloneOf } from './mcp-clones.js';
 import { filterRepositories, repoLine } from '../core/github-repos.js';
 import { compareCommits } from '../core/git-compare.js';
-import { betweenText, cloneText, initText, commitText, pushText, pullText, fileLines, changesFirst, conflictCount, shortCommit as short, hunkLines, pullMergeLines, branchesText, newBranchText, switchText, mergeBranchText } from '../core/git-messages.js';
+import { movedLines, betweenText, cloneText, initText, commitText, pushText, pullText, fileLines, changesFirst, conflictCount, shortCommit as short, hunkLines, pullMergeLines, branchesText, newBranchText, switchText, mergeBranchText } from '../core/git-messages.js';
 
 // the back end: the system's git, or GitHub's API (SILINX_GIT=github, #3196)
 const B = () => (GH.githubBackend() ? GH : Git);
@@ -158,7 +158,7 @@ const GIT_ACTIONS = [
     async run({ project, resolve }) {
       await readProject(project);
       const r = await run(() => B().gitPull(project, { resolve: choicesOf(resolve) }));
-      return { text: [pullText(r), ...pullMergeLines(r), ...(r.warnings || []).map(w => `WARNING: ${w}`)].join('\n'), data: r,
+      return { text: [pullText(r), ...pullMergeLines(r), ...movedLines(r.moved), ...(r.warnings || []).map(w => `WARNING: ${w}`)].join('\n'), data: r,
         untrusted: r.upToDate && !r.warnings?.length ? undefined : 'the pulled files\' names and the warnings, which name them' };
     },
   },
@@ -272,7 +272,7 @@ const GIT_ACTIONS = [
       await readProject(project);
       await clonePushedAllowed(project);
       const r = await run(() => B().gitMerge(project, branch, { resolve: choicesOf(resolve) }));
-      return { text: [mergeBranchText(r), ...pullMergeLines(r), ...(r.warnings || []).map(w => `WARNING: ${w}`)].join('\n'), data: r,
+      return { text: [mergeBranchText(r), ...pullMergeLines(r), ...movedLines(r.moved), ...(r.warnings || []).map(w => `WARNING: ${w}`)].join('\n'), data: r,
         untrusted: r.upToDate && !r.warnings?.length ? undefined : 'the merged files\' names and the warnings, which name them' };
     },
   },
