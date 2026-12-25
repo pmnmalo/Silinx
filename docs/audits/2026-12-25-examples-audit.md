@@ -1,0 +1,231 @@
+# Audit of the examples on every board (25 December 2026)
+
+Whether each example New Project offers works on each board it is offered for, as a student with that board sees it.
+It was made by running the examples in Silinx's Board Emulator and bench, not by reading them, and no real board was
+used.
+
+The marks are of `main` at `caae2a9d2`, but for two boards run again on later code, with their corrections: the Arduino Nano
+(#10449) and the Arduino Leonardo (#10917). The audit's first runs, on earlier commits, found what has been corrected since: the summary
+says it.
+
+Contents:
+
+- [Sumário executivo](#sumário-executivo)
+- [Executive summary](#executive-summary)
+- [1. How it was checked](#1-how-it-was-checked)
+- [2. The FPGA boards](#2-the-fpga-boards)
+- [3. The processor boards](#3-the-processor-boards)
+- [4. Parts proposed](#4-parts-proposed)
+- [5. What was not checked](#5-what-was-not-checked)
+
+---
+
+## Sumário executivo
+
+**Veredicto.** Nas placas FPGA, 478 dos 744 pares de exemplo e placa funcionam por completo e 246 funcionam com menos
+(menos LEDs, sem mostrador ou com menos interruptores). Em 19 não se vê nada: são todos o `vga-fpga`, em placas sem
+conector VGA ou, na Pano Logic G1, sem as cores dele. Um está errado: o `vga-fpga` na CrossLink-NX com VGA, cujo relógio
+é lento demais para uma imagem, e o Novo Projeto di-lo. A auditoria encontrou três causas de erro, todas corrigidas:
+
+1. **Botões do conector com o nível trocado** (9 pares: DE10-Lite, DE10-Nano e DE0-Nano): #10608.
+2. **`vga-fpga` sem imagem com relógios de 10 e 12 MHz** (8 pares): o exemplo faz o relógio com o PLL ou o DCM da placa,
+   em sete; na CrossLink-NX não (#10609).
+3. **iCEBreaker com VGA: um interruptor lido como ligado em repouso** (5 pares): #10607.
+
+Nas placas de processador, os 169 pares funcionam por completo. Doze só com uma correção encontrada nesta auditoria: os seis da
+Arduino Nano, que ficavam às escuras (#10449), e os seis da Arduino Leonardo, com o mostrador apagado e um curto-circuito
+ao premir BTN0 (#10917).
+
+---
+
+## Executive summary
+
+**Verdict.** On the FPGA boards, 478 of the 744 pairs of an example and a board work in full and 246 work reduced (fewer
+LEDs, no display, or fewer switches). 19 show nothing, all of them `vga-fpga`, on a board with no VGA connector or, on the
+Pano Logic G1, none of its colours. One is wrong: `vga-fpga` on the CrossLink-NX + VGA, whose clock is too slow for a
+picture; New Project says so. The audit found three causes of wrong pairs, all corrected:
+
+| Cause | Pairs | State |
+|---|---|---|
+| Buttons on a header pressed at the wrong level (DE10-Lite, DE10-Nano, DE0-Nano: `clock`, `lock`, `selftest`) | 9 | corrected, #10608: all nine work |
+| `vga-fpga` gives no picture from a 10 or 12 MHz clock | 8 | corrected on seven, #10609: the FPGA's PLL or DCM makes the pixels' clock; the CrossLink-NX + VGA is left as it is, and said |
+| iCEBreaker + VGA: a switch on an active-low button reads on at rest | 5 | corrected, #10607 |
+
+On the processor boards, all 169 pairs work in full, twelve of them only with a correction of what this audit met: the Arduino
+Nano's six, which stayed dark (#10449), and the Arduino Leonardo's six, their display dark and a short circuit when BTN0 is
+pressed (#10917).
+
+---
+
+## 1. How it was checked
+
+Each pair was made as New Project makes it, on the board alone or with the parts New Project puts on its bench. Try it
+then ran the design, pressed its buttons, moved its switches, and compared what the board showed with what the example
+promises: the LEDs that move and their order, the digits read from the display, the serial text, the picture's lines and
+frames, and the speed a person sees. The warnings were kept too.
+
+A pair has one of four marks:
+
+- **●** works in full;
+- **◐** works reduced: the board has no part for some of the example's ports, and the rest does what it should;
+- **○** shows nothing;
+- **✕** wrong: it does something else than it promises.
+
+The mark is about behaviour in the emulator, not about the build. The Spartan-3E Starter Kit showed the difference: its
+examples ran reduced, but the Silinx toolchain refused to build 11 of the 12, because some of their ports had no pin. With
+its headers in its description (#8997) all twelve build and work in full.
+
+## 2. The FPGA boards
+
+The 62 boards and the 12 examples. A board's last column says what the examples together ask for and it has not; one
+example may need only part of it.
+
+| Board | gates | traffic | blinky | pong | stopwatch | clock | vga | isqrt | uart | micro80 | lock | selftest | What it lacks |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| `s3e-starter` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing, with the display and switches 4–7 on its headers |
+| `basys2` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `nexys2` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `panologic-g1` | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ○ | ◐ | ◐ | ◐ | ◐ | ◐ | LEDs 3–7; buttons 1–3; switches 0–7; the display; serial; the VGA colours |
+| `nexys3` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `atlys` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `mimas-v2` | ● | ● | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ● | ◐ | ◐ | the fourth digit |
+| `edge-spartan6` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `cmod-s6` | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ○ | ◐ | ◐ | ◐ | ◐ | ◐ | LEDs 4–7; buttons 2–3; switches 0–7; the display; serial; a VGA connector |
+| `s3a-starter` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `s3-starter` | ● | ● | ● | ● | ● | ● | ◐ | ● | ● | ● | ● | ● | VGA colours past 1 bit each |
+| `papilio-one` | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ○ | ◐ | ◐ | ◐ | ◐ | ◐ | LEDs 0–7; buttons 0–3; switches 0–7; the display; a VGA connector |
+| `elbert-v2` | ● | ● | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ● | ◐ | ◐ | the fourth digit |
+| `basys3` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `nexys-a7` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `arty-a7` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `cmod-a7` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `arty-s7` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `zybo-z7` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `arty-z7` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `pynq-z1` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `pynq-z2` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `cora-z7` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `boolean` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `urbana` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `icebreaker` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ○ | ◐ | ◐ | ◐ | ◐ | ◐ | LEDs 5–7; buttons 3; switches 4–7; a VGA connector |
+| `icebreaker-vga` | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | LEDs 5–7; buttons 3; switches 1–7; the display |
+| `icestick` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ○ | ● | ◐ | ◐ | ◐ | ◐ | LEDs 5–7; a VGA connector |
+| `icestick-vga` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ◐ | ◐ | ◐ | LEDs 5–7; the display |
+| `upduino` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ○ | ◐ | ◐ | ◐ | ◐ | ◐ | the display; a VGA connector |
+| `ulx3s` | ● | ● | ● | ● | ● | ● | ○ | ◐ | ● | ◐ | ● | ◐ | switches 4–7; a VGA connector |
+| `ulx3s-vga` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ◐ | ◐ | ◐ | switches 4–7; the display |
+| `orangecrab` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ○ | ◐ | ◐ | ◐ | ◐ | ◐ | LEDs 3–7; buttons 2–3; switches 4–7; serial; a VGA connector |
+| `orangecrab-vga` | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ◐ | ◐ | ◐ | LEDs 3–7; switches 1–7; the display; serial |
+| `colorlight-i5` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `step-mxo2` | ● | ● | ● | ● | ● | ● | ○ | ◐ | ● | ◐ | ● | ◐ | switches 4–7; a VGA connector |
+| `step-mxo2-vga` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ◐ | ◐ | ◐ | switches 4–7; the display |
+| `machxo3-sk` | ● | ● | ● | ● | ● | ● | ○ | ● | ● | ● | ● | ● | a VGA connector |
+| `machxo3-sk-vga` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ◐ | ◐ | ◐ | the display |
+| `crosslink-nx-evn` | ● | ● | ● | ● | ● | ● | ○ | ● | ● | ● | ● | ● | a VGA connector |
+| `crosslink-nx-evn-vga` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ✕ | ◐ | ◐ | ◐ | ◐ | ◐ | the display |
+| `certus-nx-versa` | ● | ● | ● | ● | ● | ● | ○ | ● | ● | ● | ● | ● | a VGA connector |
+| `certus-nx-versa-vga` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ◐ | ◐ | ◐ | the display |
+| `tangnano9k` | ● | ● | ● | ● | ● | ● | ○ | ● | ● | ● | ● | ● | a VGA connector |
+| `tangnano9k-vga` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ◐ | ◐ | ◐ | the display |
+| `tangnano20k` | ● | ● | ● | ● | ● | ● | ○ | ● | ● | ● | ● | ● | a VGA connector |
+| `tangprimer20k` | ● | ● | ● | ● | ● | ● | ○ | ● | ● | ● | ● | ● | a VGA connector |
+| `tangprimer20k-vga` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ◐ | ◐ | ◐ | the display |
+| `tangprimer25k` | ● | ● | ● | ● | ● | ● | ○ | ● | ● | ● | ● | ● | a VGA connector |
+| `tangprimer25k-vga` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ◐ | ◐ | ◐ | the display |
+| `tangnano4k` | ● | ● | ● | ● | ● | ● | ○ | ◐ | ◐ | ◐ | ● | ◐ | switches 4–7; serial; a VGA connector |
+| `tangnano4k-vga` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ◐ | ◐ | ◐ | switches 4–7; the display; serial |
+| `tangnano1k` | ● | ● | ● | ● | ● | ● | ○ | ◐ | ◐ | ◐ | ● | ◐ | switches 4–7; serial; a VGA connector |
+| `tangnano1k-vga` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ◐ | ◐ | ◐ | LEDs 3–7; switches 4–7; the display; serial |
+| `gatemate-evb` | ● | ● | ● | ● | ● | ● | ○ | ● | ● | ● | ● | ● | a VGA connector |
+| `gatemate-evb-vga` | ● | ◐ | ◐ | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ◐ | ◐ | ◐ | the display |
+| `de10-lite` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `de0-cv` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `de1-soc` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `de10-nano` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `de0-nano` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+| `de2-115` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | nothing |
+
+**The Tang Primer 20K Dock's switches.** Its 20 pairs that read the board's own DIP switch are ● here and expected to be wrong on
+the board. By Sipeed's schematics a switch that is on reads 1; Silinx's description says 0, so the examples would read each
+switch reversed (#9770). The emulator follows the description and cannot show it. They are all the examples but `gates-fpga`
+and `uart-fpga`, on the board with and without the VGA connector.
+
+**The Spartan-3E Starter Kit's `vga-fpga`.** Its connector has one bit for each colour, and the example drives each colour
+fully on or off, so the picture is the whole one.
+
+**`vga-fpga` through a connector.** On boards such as the Arty A7, the Arty Z7 or the Cora Z7 its picture comes out on the
+Pmods, for a VGA adapter the user has. It is ● here, because the picture is right there; New Project says that the example
+shows nothing on the board alone. It says so no longer on the boards chosen with their VGA
+("+ VGA", #10891).
+
+**The Pano Logic G1's `vga-fpga`.** Its description has the connector's synchronism and not its colours, so the picture is
+black. New Project says which ports have no pin.
+
+**The display of three digits.** The Mimas V2 and the Elbert V2 have three digits, and the examples use four: they are
+marked reduced where the fourth digit matters.
+
+**`vga-fpga`'s frame rate.** Five boards give a picture away from 60 Hz: 57.1 Hz on the OrangeCrab + VGA and 64.3 Hz on the
+Tang boards + VGA with a 27 MHz clock. All were counted as working; whether a given monitor takes them was not tried.
+
+**The boards with no build here.** The Silinx toolchain does not implement the devices of six boards: the Cmod S6, the
+Papilio One, the Spartan-3 and Spartan-3A Starter Kits, the Elbert V2 and the Pano Logic G1. Their 72 pairs were only simulated.
+
+## 3. The processor boards
+
+New Project offers 169 pairs on 29 boards, and all work in full, the Arduino Nano's and the Leonardo's with their
+corrections. With them, no run gave a warning.
+
+| Board | Pairs run | Result |
+|---|---|---|
+| Arduino Uno, Uno R4 Minima, Mega 2560, Nano 33 BLE Rev2 | 6 of 6 each | all work |
+| Arduino Nano | 6 of 6 | all work with the correction of #10449; none did before |
+| Arduino Leonardo | 6 of 6 | all work with the correction of #10917; none did without it, on `7cb2d2ce9` |
+| Raspberry Pi Pico, Pico W, Pico 2, Pico 2 W | 6 of 6 each | all work |
+| ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3, XIAO ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32 | 6 of 6 each | all work |
+| LOLIN D1 mini, NodeMCU DevKit v1.0 | 6 of 6 each | all work |
+| Nucleo-F401RE, Nucleo-F446RE, Blue Pill, Black Pill | 6 of 6 each | all work |
+| MSP-EXP430G2ET, MSP-EXP430FR2433 | 6 of 6 each | all work |
+| Explorer 16/32, PICDEM 2 Plus, PICDEM 4 | 5, 5 and 3: all they have | all work, by their own tests |
+| BBC micro:bit v2 | 6 of 6 | all work, by its own tests |
+
+The last four boards were not run as the others: the audit's checks do not read their benches, and the examples' own tests
+press their buttons and read their LEDs and displays. These tests were run for the audit, and pass.
+
+**Two marks of the first runs were the checks', not the examples'.** `blinky` seemed a step late on the Uno and the Picos:
+its steps come every 0.4 s or a little more, from when the program starts, and a check fell on the edge of one. `uart`
+on the boards in MicroPython that read a line shows the line's end typed after `Hi`, as their console does.
+
+**The Arduino Leonardo.** Its header's SDA and SCL were simulated as the Uno's A4 and A5, and on a Leonardo they are D2 and
+D3. So A4, a line of the display, was joined to D2, which is BTN0's: the display stayed dark, and pressing BTN0 gave a short
+circuit. It came with the commit `8985a636c`, which the audit's first run of `blinky` there, that passed, did not have. The
+six were run again on the correction's commit (`1e3de51d5`), before it was merged. The Mega 2560 had the same fault, which
+its six examples do not show. The board was also slow to simulate, corrected too (#10759).
+
+**The Arduino Nano.** New Project made the Uno's example on it by changing the board's type alone. The wires kept the places
+of the Uno's pins, which are other pins on a Nano, and nothing said so. The correction puts each wire on the Nano's pin of
+the same name, and the six pass with it. A project made before it stays dark: the example must be made again.
+
+## 4. Parts proposed
+
+The maintainer's rule (2026-12-25): where a board lacks what an example uses, parts are added on its free header pins, on
+the bench, as far as that restores the example. Pins come from the maker's own document, the board's own parts are used
+first, and no pin is shared with something the example uses. These are proposals until their pull requests:
+
+| Part | Pins | Boards |
+|---|---|---|
+| A four-digit display | 12 | the boards "+ VGA" with that many free, the UPduino |
+| Switches 4–7, the serial port | 4 and 2 | ULX3S, STEP-MXO2, Tang Nano 4K, and the Tang Nano 1K where its pins allow |
+| The missing LEDs and buttons | up to 7 | iCEstick, iCEBreaker, OrangeCrab, as their free pins allow |
+| Everything | up to 48 | the Papilio One, which has no part of its own |
+| A VGA connector | 10 | UPduino, Tang Nano 20K, Papilio One |
+
+Four boards stay reduced: the Mimas V2 and the Elbert V2, whose three digits are their own, and the iCEBreaker + VGA and the
+GateMate EVB + VGA, with no free pin.
+
+## 5. What was not checked
+
+- **A real board.** Everything here is the emulator's.
+- **The builds, pair by pair.** Only samples were built; the examples' own tests build the pairs of the toolchain's boards.
+- **ISE, Vivado and Quartus.** None was run.
+- **On the processor boards, the alarm of `lock` at the third wrong code.** It comes after the 10 s a Try it run can last;
+  the longer wait after the second wrong code is checked instead.
