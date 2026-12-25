@@ -38,6 +38,7 @@ import { adeptLink, runCapture, captureRecord, captureLinkError } from '../../co
 import { promAdept, PROM_OPS } from '../../core/xcf.js';
 import { noWebUsb, usbError } from '../../core/webusb-support.js';
 import { browserGit } from './git-browser.js';
+import { SILINX_ONLY } from '../../core/project-software.js';
 import { renamedMessage } from '../../core/project-rename.js';
 import { defaultUcf } from '../../core/import-source.js';
 import { backupKey, backupRecord, sawProject, recordProjectBackup, moveProjectBackup, forgetProjectBackup } from './backup-record.js';
@@ -707,13 +708,13 @@ export const api = {
     // (XST does not parse VHDL-2008's process(all): the VHDL with its sensitivity lists written out, #6870)
     const { explicitSensitivity, hdlOf } = await import('../../core/xst-sensitivity.js');
     const forXst = explicitSensitivity(hdlOf(sources));
-    const xst = (path, data) => ({ path, data: forXst.has(path) ? forXst.get(path) : /\.circ\.json$/i.test(path) || added.has(path) ? data : dataOf(path, data) });
+    const xst = (path, data) => ({ path, data: forXst.has(path) ? forXst.get(path) : added.has(path) ? data : dataOf(path, data) });
     const generated = [...sch.files, ...c.files];
     const added = new Set(generated.map(f => f.path));
-    // Xilinx ISE project: no Silinx-only files (silinx.json, ASM charts, Silinx schematics)
+    // Xilinx ISE project: no Silinx-only files (silinx.json, the drawings, the bench: SILINX_ONLY)
     const entries = [{ path: `${name}.xise`, data: xml },
       ...generated.map(f => xst(f.path, f.text)),
-      ...Object.entries(p.files).filter(([k]) => k !== `${name}.xise` && !added.has(k) && !isCSource(k) && !/(^|\/)[^/]+\.(asm|sch|tt|bool|fsm|sym|regs)\.json$/i.test(k)).map(([path, data]) => xst(path, withoutSerials(path, data)))];
+      ...Object.entries(p.files).filter(([k]) => k !== `${name}.xise` && !added.has(k) && !isCSource(k) && !SILINX_ONLY.test(k)).map(([path, data]) => xst(path, data))];
     return { blob: new Blob([await createZip(entries, browserCodec())], { type: 'application/zip' }), filename: `${name}.zip`, warnings: [...iseSvWarnings(p.json), ...sch.warnings, ...c.warnings] };   // (#8034)
   },
   // the zip's entries as a project (project-store.js projectFromZip: every path inside the project,

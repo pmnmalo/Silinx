@@ -1452,7 +1452,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /jtag/scan | `{ tool?, cable? }` -> `{ job }` |
 | POST | /projects/:p/editor/open | `{ path?, line? }`: Open in VS Code -> `{ opened, editor, path }` or `{ url, editor, path }` (`POST /editor/open` with `project`: kept) |
 | GET | /editor | `{ available, label?, reason?, warning? }`: the editor Open in VS Code starts (#4017) |
-| GET | /projects/:p/export.zip | the project as a zip (`?kind=xilinx`, the default, a Xilinx ISE project; `?kind=silinx` the Silinx project, `&copy=1` a copy given out, #4205, `&backup=1` its back-up, #4971), of one moment, else a 409 (#9937); `X-Silinx-Warnings` |
+| GET | /projects/:p/export.zip | the project as a zip (`?kind=xilinx`, the default, a Xilinx ISE project, without the files only Silinx reads: `silinx.json`, the drawings, the bench, stimuli, labs and exercises, #10553; `?kind=silinx` the Silinx project, `&copy=1` a copy given out, #4205, `&backup=1` its back-up, #4971), of one moment, else a 409 (#9937); `X-Silinx-Warnings` |
 | GET | /projects/:p/export.xise | the project's ISE `.xise`, nothing written (#1432) |
 | POST | /projects/:p/sync-xise | `{ direction?: 'auto' or 'import' or 'export' }` -> `{ direction, file, project, skipped?, warnings? }`: the `.xise` beside the project written or read back |
 | POST | /import-zip?name= | a project's zip (the body) imported as the project `name` (`/projects/import-zip`: kept) |

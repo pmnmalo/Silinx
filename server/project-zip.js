@@ -25,9 +25,9 @@ import { readProjectWhole } from './whole-read.js';
 import { textOfBytes } from '../core/file-bytes.js';
 import { exportCSources, exportIseSchematics, exportXise } from './xise.js';
 import { iseSvWarnings } from '../core/xise.js';
-import { ISE_ONLY_OUTPUT, describesFiles, projectFile, silinxJsonOf } from '../core/project-software.js';
+import { ISE_ONLY_OUTPUT, SILINX_ONLY, describesFiles, projectFile, silinxJsonOf } from '../core/project-software.js';
 import { isCSource } from '../core/view-hdl.js';
-import { ISE_OUTPUT, NODE_CODEC, SILINX_ONLY, importXiseProject } from './impl-routes.js';
+import { ISE_OUTPUT, NODE_CODEC, importXiseProject } from './impl-routes.js';
 import { parseDescription } from '../core/project-json.js';
 import { explicitSensitivity, hdlOf } from '../core/xst-sensitivity.js';
 
