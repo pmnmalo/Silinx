@@ -22,14 +22,14 @@ const hierLines = text => text.split('\n').filter(l => /hierarchy/.test(l));
 test('#3819 project_info: the hierarchy\'s roots, the top first, then x_1, x_2, x_10 (not x_1, x_10, x_2)', async () => {
   await ok('new_project', { name: 'h', board: 'basys2' });
   // (the modules written in the order x_10, x_2, x_1: the order is the names', not the files')
-  for (const n of ['x_10', 'x_2', 'x_1']) await ok('write_file', { project: 'h', path: `src/${n}.v`, text: leaf(n) });
-  await ok('write_file', { project: 'h', path: 'src/top.v', text: 'module top(input a, output y); wire w; x_1 u_1(.a(a), .y(w)); x_2 u_2(.a(w), .y(y)); endmodule\n' });
+  for (const n of ['x_10', 'x_2', 'x_1']) await ok('write_file', { project: 'h', path: `basys2/src/${n}.v`, text: leaf(n) });
+  await ok('write_file', { project: 'h', path: 'basys2/src/top.v', text: 'module top(input a, output y); wire w; x_1 u_1(.a(a), .y(w)); x_2 u_2(.a(w), .y(y)); endmodule\n' });
   await ok('write_file', { project: 'h', path: 'sim/tb_top.v', text: 'module tb_top; reg a; wire y; top uut(.a(a), .y(y)); endmodule\n' });
   await ok('set_top', { project: 'h', top: 'top' });
   let info = await ok('project_info', { project: 'h' });
   assert.deepEqual(info.data.hierarchy, { implementation: ['top', 'x_10'], simulation: ['tb_top', 'x_10'] });
   // the top instantiating none: the other roots after it, in natural order
-  await ok('write_file', { project: 'h', path: 'src/top.v', text: 'module top(input a, output y); assign y = a; endmodule\n' });
+  await ok('write_file', { project: 'h', path: 'basys2/src/top.v', text: 'module top(input a, output y); assign y = a; endmodule\n' });
   info = await ok('project_info', { project: 'h' });
   assert.deepEqual(info.data.hierarchy, { implementation: ['top', 'x_1', 'x_2', 'x_10'], simulation: ['tb_top', 'x_1', 'x_2', 'x_10'] });
   assert.deepEqual(hierLines(info.text), ['  implementation hierarchy: top, x_1, x_2, x_10', '  simulation hierarchy: tb_top, x_1, x_2, x_10']);

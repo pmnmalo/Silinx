@@ -40,7 +40,7 @@ test('export_project in a design project: a Silinx project by default, an ISE pr
   assert.equal(r.data.kind, 'silinx', JSON.stringify(r.data));
   await fails('export_project', { project: 'e1', kind: 'xilinx', path: 'e1-ise.zip' }, 'the project \'e1\' has no device on its bench: it is exported as a Silinx project, not as an ISE project');
   await ok('new_project', { name: 'e2', board: 'basys2' });
-  await ok('write_file', { project: 'e2', path: 'src/traffic.fsm.json', text: FSM });
+  await ok('write_file', { project: 'e2', path: 'basys2/src/traffic.fsm.json', text: FSM });
   await ok('set_top', { project: 'e2', top: 'traffic' });
   assert.equal((await ok('export_project', { project: 'e2', path: 'e2.zip' })).data.kind, 'xilinx');
 });

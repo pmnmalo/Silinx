@@ -28,6 +28,6 @@ export async function refusedRename(title, from, to) {
  *  project's not: its owner's to move, as its pins are, #3181; its follower cannot, #7887). */
 export async function warnMisplaced() {
   if (!S.project || following()) return;
-  const lines = misplacedSources(...(({ pj, ...o }) => [pj, o])(await context()));
+  const { pj, ...o } = await context(), lines = misplacedSources(pj, o);
   if (lines.length) commandWarning('Open Project', lines);
 }

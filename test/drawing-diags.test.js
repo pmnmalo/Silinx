@@ -43,17 +43,19 @@ for (const [design, proc, message] of [
   [false, 'Check Syntax', `its HDL cannot be made: ${WHY}. Fix src/traffic.fsm.json (its HDL is then made).`],
   [true, 'Check Syntax', `its HDL cannot be made: ${WHY}. Fix src/traffic.fsm.json (its HDL is then made).`],   // (#7892)
 ]) {
+  // (an FPGA's top in its folder, #10770)
+  const dir = design ? 'src' : 'xc3s250e/src';
   test(`check_syntax of a drawing that makes no module (${design ? 'a design project' : 'an FPGA project'}): its errors on the drawing, as the interface's`, async () => {
     const name = design ? 'dd' : 'df';
     await ok('new_project', design ? { name, start: 'circuit' } : { name });
     // (its top set while it was correct)
-    await ok('write_file', { project: name, path: 'src/traffic.fsm.json', text: (() => { const m = JSON.parse(FSM); delete m.generatedFile; return JSON.stringify(m, null, 2); })() });
+    await ok('write_file', { project: name, path: `${dir}/traffic.fsm.json`, text: (() => { const m = JSON.parse(FSM); delete m.generatedFile; return JSON.stringify(m, null, 2); })() });
     await ok('set_top', { project: name, top: 'traffic' });
-    await call('delete_file', { project: name, path: 'src/traffic.vhd' });
-    await ok('write_file', { project: name, path: 'src/traffic.fsm.json', text: BAD });
+    await call('delete_file', { project: name, path: `${dir}/traffic.vhd` });
+    await ok('write_file', { project: name, path: `${dir}/traffic.fsm.json`, text: BAD });
     const r = await call('check_syntax', { project: name });
-    assert.equal(r.text, `ERROR:Silinx - "src/traffic.fsm.json": ${message}\nProcess "${proc}" of <traffic> failed (1 error(s), 0 warning(s)).`);
-    assert.deepEqual(r.data.errors.map(e => [e.file, e.tool, e.message]), [['src/traffic.fsm.json', 'Silinx', message]]);
+    assert.equal(r.text, `ERROR:Silinx - "${dir}/traffic.fsm.json": ${message.replace('src', dir)}\nProcess "${proc}" of <traffic> failed (1 error(s), 0 warning(s)).`);
+    assert.deepEqual(r.data.errors.map(e => [e.file, e.tool, e.message]), [[`${dir}/traffic.fsm.json`, 'Silinx', message.replace('src', dir)]]);
   });
 }
 

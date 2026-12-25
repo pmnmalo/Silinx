@@ -1098,7 +1098,7 @@ uiTest('#2830 an imported project waits for the user\'s trust: the console line 
 });
 
 uiTest('#2981 a project the MCP server made waits for the user\'s trust too: the console line says so, Trust Project', E, async (page) => {
-  await makeProject(env, { name: 'ByMcp', top: 'top', files: { 'src/top.vhd': 'entity top is end;\narchitecture rtl of top is begin end;\n' } });
+  await makeProject(env, { name: 'ByMcp', top: 'top', files: { 'xc3s250e/src/top.vhd': 'entity top is end;\narchitecture rtl of top is begin end;\n' } });
   // (its silinx.json as the MCP server writes it: server/mcp-projects.js, createProject's madeBy)
   const file = path.join(env.server.workspace, 'ByMcp', 'silinx.json');
   await fs.writeFile(file, JSON.stringify({ ...JSON.parse(await fs.readFile(file, 'utf8')), trusted: false, madeBy: 'mcp' }, null, 2));

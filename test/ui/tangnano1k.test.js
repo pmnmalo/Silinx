@@ -44,7 +44,7 @@ end rtl;
 
 /** The project on `board` tried on the bench's drawing: its board's node. */
 async function tryOn(page, board, name) {
-  await makeProject(env, { name, board, device: resolveBoard(board).device, files: { 'src/nano.vhd': /-vga$/.test(board) ? NANO_VGA : NANO }, top: 'nano' });
+  await makeProject(env, { name, board, device: resolveBoard(board).device, files: { [`${board.replaceAll('-', '_')}/src/nano.vhd`]: /-vga$/.test(board) ? NANO_VGA : NANO }, top: 'nano' });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   return tryOwnOnBench(page);
@@ -129,7 +129,7 @@ const OWN_CST = [['btn[0]', 13, 'LVCMOS33'], ...[9, 11, 10].map((p, i) => [`coun
 
 uiTest('#10299 the Tang Nano 1K: its own LED\'s colours lit by a design\'s port of any name; Board Resources lists them apart from the breadboard\'s; Portuguese', E, async (page) => {
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
-  await makeProject(env, { name: 'Own', board: 'tangnano1k', device: resolveBoard('tangnano1k').device, files: { 'src/own.vhd': OWN, 'tangnano1k/constraints/own.cst': OWN_CST }, top: 'own' });
+  await makeProject(env, { name: 'Own', board: 'tangnano1k', device: resolveBoard('tangnano1k').device, files: { 'tangnano1k/src/own.vhd': OWN, 'tangnano1k/constraints/own.cst': OWN_CST }, top: 'own' });
   await page.openProject('Own');
   await page.menu('Tools', 'I/O Pin Planning');
   const PP = '.doc:not([hidden]) .pin-planner';

@@ -13,6 +13,7 @@ import { openFamilyOf, deviceFamily } from '../packages/silinx-fpga/src/parts.js
 import { benchFpgaModel, benchFpgaNodes } from '../core/bench-fpga-build.js';
 import { benchFileOf } from '../core/bench-doc.js';
 import { nodeConstraints, nodeProject, nodeRefusal, listedFiles } from '../core/bench-fpga-project.js';
+import { benchTopError, topFiles } from '../core/bench-top.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { relInNode } from '../core/bench-layout.js';
 import { fpgaBuildSources } from '../core/bench-plan.js';
@@ -82,6 +83,8 @@ export async function portsOf(name, pj, node) {
 export async function implementOne(job, name, pj, node, steps) {
   const why = nodeRefusal(node);
   if (why) throw new Error(why);
+  const off = node.module ? benchTopError(node, topFiles(node.module, await P.readSources(name), await P.fileTree(name))) : null;   // (its top the bench's, #10770)
+  if (off) throw new Error(off);
   // (its constraints file as it is, #5581; a document of before, its pins in it: a file made from them, as before)
   // (no module, a Zynq's EMIO lines alone, #9657: a file of its own, of theirs, one left of a module not read)
   const file = nodeConstraintsPath(node), has = !!node.module && await fs.stat(P.safeJoin(P.projectDir(name), file)).then(st => st.isFile(), () => false);

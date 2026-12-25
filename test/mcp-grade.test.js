@@ -33,7 +33,7 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 
 async function counterProject(name, text) {
   await ok('new_project', { name, board: 'basys2' });
-  await ok('write_file', { project: name, path: 'src/counter4.v', text });
+  await ok('write_file', { project: name, path: 'basys2/src/counter4.v', text });
   await ok('set_top', { project: name, top: 'counter4' });
 }
 
@@ -85,7 +85,7 @@ test('grade: a wrong submission\'s first difference; wrong arguments', { timeout
   await counterProject('w', COUNTER_V.replace('else if (en) q', 'else q'));
   await ok('write_file', { project: 'w', path: 'counter4.exercise.json', text: JSON.stringify(counterExercise()) });
   const r = await ok('grade', { project: 'w', visible: true });
-  assert.equal(r.text.split('\n').slice(1, 5).join('\n'), 'w: 0 / 30 points (Wrong Answer), the visible tests\n  WARNING: "src/counter4.v" Line 1: Input <en> is never used.\n  - count (Counting): WA Wrong Answer, 0 / 30\n      cycle 3 (vectors line 6): q is 0011, expected 0010');
+  assert.equal(r.text.split('\n').slice(1, 5).join('\n'), 'w: 0 / 30 points (Wrong Answer), the visible tests\n  WARNING: "basys2/src/counter4.v" Line 1: Input <en> is never used.\n  - count (Counting): WA Wrong Answer, 0 / 30\n      cycle 3 (vectors line 6): q is 0011, expected 0010');
   const err = async (args, text) => { const x = await call('grade', args); assert.deepEqual([x.isError, x.text], [true, text]); };
   await err({ project: 'nope' }, 'grade: no project \'nope\' in the workspace');
   await err({ project: 'w', action: 'fly' }, 'grade: action: one of run, check, ports, reference, expected, student_copy, template, results, new');
@@ -113,9 +113,9 @@ test('#3831 grade reference and expected: the exercise\'s reference the project\
   await counterProject('teach', COUNTER_V);
   await ok('grade', { project: 'teach', action: 'new' });
   const ref = await ok('grade', { project: 'teach', action: 'reference' });
-  assert.equal(ref.text, 'counter4.exercise.json: the reference, the project\'s design: src/counter4.v');
+  assert.equal(ref.text, 'counter4.exercise.json: the reference, the project\'s design: basys2/src/counter4.v');
   const read = async () => JSON.parse((await ok('read_file', { project: 'teach', path: 'counter4.exercise.json' })).text);
-  assert.deepEqual((await read()).reference, { files: [{ path: 'src/counter4.v', file: 'src/counter4.v' }] });
+  assert.deepEqual((await read()).reference, { files: [{ path: 'basys2/src/counter4.v', file: 'basys2/src/counter4.v' }] });
   // the teacher writes the inputs only
   const ex = await read();
   ex.tests[0].vectors = 'rst en | q\n1 0\n0 1\n0 1\n0 0\n';
@@ -137,9 +137,9 @@ test('#3831 grade reference and expected: the exercise\'s reference the project\
   await err({ project: 'teach', action: 'expected', test: 'nope' }, 'grade: test: \'nope\' is not a vectors test of counter4.exercise.json (vectors, more)');
   await ok('write_file', { project: 'teach', path: 'counter4.exercise.json', text: JSON.stringify({ ...ex, reference: undefined }) });
   await err({ project: 'teach', action: 'expected', test: 'vectors' }, 'grade: test vectors: the exercise has no reference design (Reference from the Project makes it of the project\'s)');
-  await ok('write_file', { project: 'teach', path: 'src/counter4.v', text: 'module counter4(' });
+  await ok('write_file', { project: 'teach', path: 'basys2/src/counter4.v', text: 'module counter4(' });
   await ok('grade', { project: 'teach', action: 'reference' });
-  await err({ project: 'teach', action: 'expected', test: 'vectors' }, 'grade: test vectors: the reference: "src/counter4.v" Line 1: expected identifier but found \'eof\'\ntest vectors: the reference: "" Line 1: top module \'counter4\' not found');
+  await err({ project: 'teach', action: 'expected', test: 'vectors' }, 'grade: test vectors: the reference: "basys2/src/counter4.v" Line 1: expected identifier but found \'eof\'\ntest vectors: the reference: "" Line 1: top module \'counter4\' not found');
 });
 
 test('#3841 grade template: the Classroom template in a new folder of the exchange folder, its starter from the statement in the project\'s language; graded as the workflow grades it', { timeout: 120000 }, async () => {

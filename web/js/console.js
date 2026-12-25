@@ -314,14 +314,15 @@ export function logInfo(text) {
  *  command's name and each message translated apart. `run`: a run of its own its entries are of, dropped (dropRun) by the
  *  command done again (#9277). */
 export function commandError(title, message, { run } = {}) { commandLines('ERROR', 'err', title, message, run); bringForward('errors'); }
-/** A command's warning (#4747): `WARNING: <command>: <message>`, the Warnings tab in front. */
-export function commandWarning(title, message) { commandLines('WARNING', 'warn', title, message); bringForward('warnings'); }
+/** A command's warning (#4747): `WARNING: <command>: <message>`, the Warnings tab in front; with its `action` (log's: the last
+ *  line's buttons), the console, which shows them all. */
+export function commandWarning(title, message, { action = null } = {}) { commandLines('WARNING', 'warn', title, message, undefined, action); bringForward(action ? 'console' : 'warnings'); }
 /** Why a command does nothing (#4747): `INFO: <command>: <message>`, the console in front. */
 export function commandInfo(title, message) { commandLines('INFO', 'info', title, message); bringForward('console'); }
-function commandLines(tag, cls, title, message, run) {
+function commandLines(tag, cls, title, message, run, action = null) {
   const lines = (Array.isArray(message) ? message : String(message ?? '').split('\n')).map(m => String(m).trim()).filter(Boolean);
   // (its English the message's text, #4749: drawn translated, the command's name and the message apart)
-  for (const m of lines.length ? lines : ['']) log(`${tag}: ${title}: ${m}`.replace(/: $/, ''), cls, { src: 'app', run, draw: () => `${tag}: ${t(title)}: ${t(m)}`.replace(/: $/, '') });
+  (lines.length ? lines : ['']).forEach((m, i, all) => log(`${tag}: ${title}: ${m}`.replace(/: $/, ''), cls, { src: 'app', run, action: i === all.length - 1 ? action : null, draw: () => `${tag}: ${t(title)}: ${t(m)}`.replace(/: $/, '') }));
 }
 export function showConsolePage(page) {
   // (a tab of the console only: the keyboard's focus stays where it is, an editor's typing goes on)

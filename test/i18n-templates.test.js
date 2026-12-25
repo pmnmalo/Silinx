@@ -292,6 +292,10 @@ const ERROR_EXAMPLES = {
   "${action}: which ${what}? (${what})": 'remove_node: which node? (node)',
   "node ${wrong.id}: ${langError(wrong.kind, wrong.lang)}": "node fpga: 'c' is not an FPGA node's base language: vhdl, verilog",
   '${k}: a list': 'controls: a list',
+  // (a module of the bench refused as an FPGA's top, #10770)
+  "'${mod || file}' is neither in ${n.id}'s folder nor in the Library${out.way}": "'inv' is neither in fpga's folder nor in the Library; move it into fpga first (its row's Move to ▸ fpga; the MCP's move_module)",
+  "'${mod}' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder${out.way}": "'inv' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder; move it into fpga first (its row's Move to ▸ fpga; the MCP's move_module)",
+  "'${mod}' is in no board's folder of the bench: an FPGA board's top module is a module of its folder${out.way}": "'two' is in no board's folder of the bench: an FPGA board's top module is a module of its folder; a circuit is no source of an FPGA: its Convert to Schematic (the MCP's convert_drawing) makes a schematic, which can move into basys2",
   // (a System document not made a bench, #9590)
   '${doc}: ${r.error}: kept as it is': 'top.sys.json: not a System document (no version): kept as it is',
   "${doc}: ${r.warnings.join('; ')}: kept as it is": 'top.sys.json: fpga: its board old has no part to place on the bench: kept as it is',

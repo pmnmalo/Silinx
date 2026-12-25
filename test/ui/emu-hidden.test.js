@@ -70,10 +70,10 @@ const timers = (page, ms) => page.eval(async (t) => {
 }, ms);
 /** The project's counter on the Basys2 in Try it, running (its source opened first, another document tab). */
 async function tryCounter(page, name) {
-  await makeProject(env, { name, board: 'basys2', files: { 'src/cnt.vhd': COUNTER }, top: 'cnt' });
+  await makeProject(env, { name, board: 'basys2', files: { 'basys2/src/cnt.vhd': COUNTER }, top: 'cnt' });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
-  await page.eval(() => window.SilinxApp.openFile('src/cnt.vhd'));
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/cnt.vhd'));
   await tryOwnOnBench(page);
   await advances(page, 'running');
 }

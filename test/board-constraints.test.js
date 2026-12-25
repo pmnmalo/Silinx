@@ -49,7 +49,7 @@ test('boardConstraintsFile: the ports no board name matches, by direction (input
 
 test('#4732 set_top update_constraints: a student\'s a, b, y get pins as the interface\'s Update Constraints gives them', async () => {
   await ok('new_project', { name: 'stu', board: 'basys2' });
-  await ok('write_file', { project: 'stu', path: 'src/g.vhd', text: GATE });
+  await ok('write_file', { project: 'stu', path: 'basys2/src/g.vhd', text: GATE });
   const r = await ok('set_top', { project: 'stu', top: 'g', update_constraints: true });
   const pj = await P.readProject('stu');
   assert.equal(r.text, `stu: top g, test bench (none); ${pj.constraints} written from the basys2's pins.`);
@@ -85,7 +85,7 @@ test('constraintsFileDiagnostics: each format by its name, as checkUcf and const
 test('#5765 set_top update_constraints: a port named after a button by its number goes on that button', async () => {
   const KEYS = 'library ieee; use ieee.std_logic_1164.all;\nentity k is port (btn0, btn3, a : in std_logic; led0, y : out std_logic); end k;\narchitecture r of k is begin led0 <= btn0 and not btn3; y <= a; end r;\n';
   await ok('new_project', { name: 'keys', board: 'basys2' });
-  await ok('write_file', { project: 'keys', path: 'src/k.vhd', text: KEYS });
+  await ok('write_file', { project: 'keys', path: 'basys2/src/k.vhd', text: KEYS });
   const r = await ok('set_top', { project: 'keys', top: 'k', update_constraints: true });
   const pj = await P.readProject('keys');
   assert.equal(r.text, `keys: top k, test bench (none); ${pj.constraints} written from the basys2's pins.`);

@@ -30,7 +30,7 @@ test('#6641 list_devices: the Tang Nano 20K, its GW2AR-18C', async () => {
 test('#6641 new_project on the Tang Nano 20K; set_design_properties: an example\'s constraints a CST from its pins', async () => {
   const r = await ok('new_project', { name: 'tn', board: 'tangnano20k' });
   assert.deepEqual((await P.readProject('tn')).device, { family: 'gowin', part: 'gw2ar-18c', package: 'qn88', speed: '-8' });
-  assert.match(r.text, /^Empty project 'tn' made: tangnano20k \(gw2ar-18cqn88-8\)\. Write its sources with write_file, then set_top\./);
+  assert.match(r.text, /^Empty project 'tn' made: tangnano20k \(gw2ar-18cqn88-8\)\. Write its sources with write_file in tangnano20k\/src\/, then set_top\./);
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const s = await ok('set_design_properties', { project: 'b1', board: 'tangnano20k', update_constraints: true });
   assert.equal(s.text, "WARNING: this device's constraints are CST: tangnano20k/constraints/top.cst is the project's now, tangnano20k/constraints/top.ucf was not converted.\n"

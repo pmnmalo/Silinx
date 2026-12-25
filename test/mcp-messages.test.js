@@ -50,11 +50,11 @@ end;
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-messages-');
   await ok('new_project', { name: 'w' });
-  await ok('write_file', { project: 'w', path: 'src/top.vhd', text: LATCH });
+  await ok('write_file', { project: 'w', path: 'xc3s250e/src/top.vhd', text: LATCH });
   await ok('write_file', { project: 'w', path: 'sim/tb.vhd', text: TB });
   await ok('set_top', { project: 'w', top: 'top', sim_top: 'tb' });
   await ok('new_project', { name: 'e' });
-  await ok('write_file', { project: 'e', path: 'src/bad.v', text: BAD });
+  await ok('write_file', { project: 'e', path: 'xc3s250e/src/bad.v', text: BAD });
   await ok('set_top', { project: 'e', top: 'bad' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -69,7 +69,7 @@ test('#4749 check_syntax: its messages, the check\'s, each with its location, th
     assert.equal(m.source, 'check');
     assert.equal(m.process, 'Check Syntax');
     assert.equal(m.severity, 'warning');
-    assert.equal(m.location.file, 'src/top.vhd');
+    assert.equal(m.location.file, 'xc3s250e/src/top.vhd');
     assert.equal(m.action, null);
     assert.equal(m.run, null);
   }
@@ -88,7 +88,7 @@ test('#4749 check_syntax: a failure\'s messages, its errors and its result error
   assert.equal(r.data.ok, false);
   assert.deepEqual(ms.map((m) => m.severity), [...r.data.errors.map(() => 'error'), ...r.data.warnings.map(() => 'warning'), 'error']);
   assert.ok(r.data.errors.length >= 1);
-  assert.deepEqual(ms[0].location, { file: 'src/bad.v', line: r.data.errors[0].line, ...(r.data.errors[0].col ? { col: r.data.errors[0].col } : {}) });
+  assert.deepEqual(ms[0].location, { file: 'xc3s250e/src/bad.v', line: r.data.errors[0].line, ...(r.data.errors[0].col ? { col: r.data.errors[0].col } : {}) });
   assert.match(ms.at(-1).text, /^Process "Check Syntax" of <bad> failed \(\d+ error\(s\), 0 warning\(s\)\)\.$/);
   for (const m of ms) assert.deepEqual(pick(consoleOf(m, [], m.location)), pick(m), m.text);
 });

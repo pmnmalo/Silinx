@@ -118,7 +118,7 @@ for (const lang of ['vhdl', 'verilog']) {
     const name = `emio_${lang}`;
     await call('new_project', { name, board: 'zybo-z7' });
     const t = zynqPlTop({ module: MODULE, emio: EMIO, pins: PINS, lang, fixedIo: false });
-    for (const [p, x] of [[`src/blink.${ext(lang)}`, SRC[lang]], [`src/${t.file}`, t.code]]) assert.equal((await call('write_file', { project: name, path: p, text: x })).isError, false);
+    for (const [p, x] of [[`zybo-z7/src/blink.${ext(lang)}`, SRC[lang]], [`zybo-z7/src/${t.file}`, t.code]]) assert.equal((await call('write_file', { project: name, path: p, text: x })).isError, false);
     assert.equal((await call('set_top', { project: name, top: 'blink_zynq', update_constraints: true })).isError, false);
     const xdc = Object.entries({ clk: 'K17', led: 'M15', emio_0: 'M14', emio_1: 'G15', emio_33: 'V12' }).map(([port, pin]) => `set_property -dict { PACKAGE_PIN ${pin} IOSTANDARD LVCMOS33 } [get_ports ${port}]`).join('\n');
     const files = (await P.fileTree(name)).filter((f) => f.endsWith('.xdc'));

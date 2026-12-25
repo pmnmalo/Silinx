@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { folderBase } from '../../core/import-source.js';
 import { newDoc } from '../../core/schdoc.js';
 
 let env;
@@ -37,7 +38,7 @@ for (const [board, device] of [
     doc.symbols.push({ id: 'S1', type: 'bufg', x: 300, y: 200, rot: 0, mirror: false, name: 'U1', params: {} });
     if (device.family === 'spartan3e') doc.symbols.push({ id: 'S2', type: 'ramb16_s', x: 700, y: 200, rot: 0, mirror: false, name: 'U2', params: { portWidth: '9' } });
     const name = `Prim_${board}`;
-    await makeProject(env, { name, top: 'mem', board, device, files: { 'src/mem.sch.json': JSON.stringify(doc), 'src/clk_top.v': VLOG, 'src/dcm_top.vhd': VHDL } });
+    await makeProject(env, { name, top: 'mem', board, device, files: Object.fromEntries([['mem.sch.json', JSON.stringify(doc)], ['clk_top.v', VLOG], ['dcm_top.vhd', VHDL]].map(([f, x]) => [`${folderBase(board ?? device.part)}/src/${f}`, x])) });
     const before = (await warnings(page)).length;   // (the machine's own: no ISE, no programmer)
     await page.openProject(name);
     const want = ['u1 : BUFG (primitive)', ...(device.family === 'spartan3e' ? ['u2 : RAMB16_S9 (primitive)'] : []), 'ub : BUFG (primitive)', 'ux : gone (missing)', 'ud : DCM_SP (primitive)'];

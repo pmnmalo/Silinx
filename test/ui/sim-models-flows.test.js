@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { folderBase } from '../../core/import-source.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -26,7 +27,7 @@ const POST = ['Simulate Post-Synthesis Model', 'Simulate Post-Translate Model', 
 const PROJECTS = [['SmIce', { device: UP5K }, [0, 3]], ['SmGw', { board: 'tangnano9k' }, [0, 3]], ['SmB3', { board: 'basys3' }, []],
   ['SmB3S', { board: 'basys3', synthTool: 'silinx' }, [0, 3]], ['SmB2', { board: 'basys2' }, [0, 1, 2, 3]]];
 const make = async (name, { synthTool, ...o }) => {
-  const pj = await makeProject(env, { name, ...o, files: { 'src/sm.vhd': TOP }, top: 'sm' });
+  const pj = await makeProject(env, { name, ...o, files: { [`${folderBase(o.board ?? o.device.part)}/src/sm.vhd`]: TOP }, top: 'sm' });
   // (the project's synthesis tool: the Artix-7's Silinx toolchain, #4362)
   if (synthTool) await env.server.api('PUT', `/api/projects/${name}`, { ...pj, synthTool });
 };

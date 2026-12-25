@@ -56,7 +56,7 @@ uiTest('#6641 New Project: the Tang Nano 20K in the board list, its device the G
 });
 
 uiTest('#6641 the bench\'s Try it: the Tang Nano 20K drawn as the real board; a design on it; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'EmuTn20', board: 'tangnano20k', device: resolveBoard('tangnano20k').device, files: { 'src/tn.vhd': TN }, top: 'tn' });
+  await makeProject(env, { name: 'EmuTn20', board: 'tangnano20k', device: resolveBoard('tangnano20k').device, files: { 'tangnano20k/src/tn.vhd': TN }, top: 'tn' });
   await page.openProject('EmuTn20');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   const node = await tryOwnOnBench(page);
@@ -108,7 +108,7 @@ architecture rtl of six is begin count <= (others => btn(0)); end rtl;
 const SIX_CST = ['btn[0] 88', ...[15, 16, 17, 18, 19, 20].map((p, i) => `count[${i}] ${p}`)].map((l) => { const [n, p] = l.split(' '); return `IO_LOC "${n}" ${p};\nIO_PORT "${n}" IO_TYPE=LVCMOS33;\n`; }).join('');
 
 uiTest('#8770 the Tang Nano 20K: a design driving pins 15 to 20 low lights its six LEDs; Board Resources lists them, J5\'s LEDs a breadboard\'s; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'SixTn20', board: 'tangnano20k', device: resolveBoard('tangnano20k').device, files: { 'src/six.vhd': SIX, 'tangnano20k/constraints/six.cst': SIX_CST }, top: 'six' });
+  await makeProject(env, { name: 'SixTn20', board: 'tangnano20k', device: resolveBoard('tangnano20k').device, files: { 'tangnano20k/src/six.vhd': SIX, 'tangnano20k/constraints/six.cst': SIX_CST }, top: 'six' });
   await page.openProject('SixTn20');
   await page.menu('Tools', 'I/O Pin Planning');
   const P = '.doc:not([hidden]) .pin-planner';

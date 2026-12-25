@@ -37,7 +37,7 @@ async function nodeTopEdit(title, f) {
   const r0 = readBenchModel(old, { path: sysFile, project: pj.name });
   if (r0.error) return commandError(title, `${sysFile}: ${r0.error}`);
   const r = f(r0.system);
-  if (r.error) return commandError(title, r.error);
+  if (r.error) { commandError(title, r.error); return r; }   // (its `into`: the move asked, web/js/project-top-ui.js, #10770)
   if (r.system) {
     // (its constraints file renamed after its new top first, #8302: core/top-constraints.js; its rename refused, nothing done)
     if (r.rename) { try { await api.renameFile(pj.name, r.rename.from, r.rename.to); } catch (e) { return commandError(title, e.message); } }

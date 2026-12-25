@@ -11,6 +11,7 @@ import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../../cor
 import { listedFiles, nodeConstraints, nodeDevice, nodeProject, nodeRefusal } from '../../core/bench-fpga-project.js';
 import { deviceLibraryFiles, withLibraryFiles } from '../../core/library-hdl.js';
 import { nodeConstraintsPath } from '../../core/bench-constraints.js';
+import { benchTopError, topFiles } from '../../core/bench-top.js';
 import { relInNode } from '../../core/bench-layout.js';
 import { buildRecord, buildRecordPath, fpgaBuildSources } from '../../core/bench-plan.js';
 import { textHashes } from '../../core/bench-plan-read.js';
@@ -95,6 +96,8 @@ export async function implementOne({ name, p, paths, steps, push, signal, source
   const why = nodeRefusal(node) || pageFlowRefusal(nodeDevice(node));
   if (why) throw new Error(why);
   let srcs = null;
+  const off = node.module ? benchTopError(node, topFiles(node.module, (srcs ||= await sources(name)), paths)) : null;   // (its top the bench's, #10770)
+  if (off) throw new Error(off);
   const ports = async () => portsOf(node, srcs ||= await sources(name));
   // (its constraints file as it is, #5581; a document of before, its pins in it: a file made from them, as before)
   // (no module, a Zynq's EMIO lines alone, #9657: a file of its own, of theirs, one left of a module not read)

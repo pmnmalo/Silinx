@@ -12,6 +12,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
+import { folderBase } from '../../core/import-source.js';
 import { tryOwnOnBench, boardArtOf } from './try-device.js';
 
 let env;
@@ -82,7 +83,7 @@ async function letGo(page, what) {
 // the design tried on its board, on the event-driven engine (its FPGA's box in Try it's panel), at Max speed
 async function tryOn(page, board, name) {
   const [file, text] = CONSTRAINTS[board] ?? [];
-  await makeProject(env, { name, board, device: resolveBoard(board).device, files: { 'src/btns.vhd': DESIGN, ...(file ? { [`constraints/${file}`]: text } : {}) }, top: 'btns', ...(file ? { constraints: `constraints/${file}` } : {}) });
+  await makeProject(env, { name, board, device: resolveBoard(board).device, files: { [`${folderBase(board)}/src/btns.vhd`]: DESIGN, ...(file ? { [`${folderBase(board)}/constraints/${file}`]: text } : {}) }, top: 'btns', ...(file ? { constraints: `${folderBase(board)}/constraints/${file}` } : {}) });
   await page.openProject(name);
   if (!file) assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   const node = await tryOwnOnBench(page, { timeout: 60000 }), art = await boardArtOf(page, node);

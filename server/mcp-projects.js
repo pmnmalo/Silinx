@@ -34,9 +34,10 @@ import { mcuBoard, nodeMcuBoard } from '../core/bench-doc.js';
 import { loadConfig } from './toolchain.js';
 import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
+import { benchTopWarnings, loneTopRefusal, topFiles } from '../core/bench-top.js';
 import { makeSystemTop, makeNodeTop, nodeTopFile } from './mcp-bench-top.js';
 import { firstDocument, opensText } from '../core/first-document.js';
-import { isSystemFile, isSystemSource, benchFileOf, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
+import { isSystemFile, isSystemSource, benchFileOf, readBenchModel, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { findBoard } from '../core/devices.js';
 import { projectDeviceInfo, benchTree, treeRows, treeText } from '../core/project-device-info.js';
 import { projectAssemblies } from '../core/project-assembly.js';
@@ -435,7 +436,7 @@ export const PROJECT_TOOLS = [
       // (its bench, #6834: core/project-bench.js; its data's, project_info's tree)
       const bench = (await P.fileTree(name)).includes(BENCH_PATH) ? BENCH_PATH : null;
       if (designOnly) return { text: `Empty project '${name}' made: no device on its bench. Add its drawings with new_source, then set_top.`, data: { project: name, board: null, device: null, bench, devices: [], trusted: false } };
-      return { text: `Empty project '${name}' made: ${pj.board || 'no board'} (${deviceName(pj.device)}). Write its sources with write_file, then set_top.${UNTRUSTED}`, data: { project: name, board: pj.board || null, device: pj.device, bench, ...more, trusted: false } };
+      return { text: `Empty project '${name}' made: ${pj.board || 'no board'} (${deviceName(pj.device)}). Write its sources with write_file in ${deviceDir(pj) ? `${deviceDir(pj)}/src/` : 'src/'}, then set_top.${UNTRUSTED}`, data: { project: name, board: pj.board || null, device: pj.device, bench, ...more, trusted: false } };
     },
   },
   {
@@ -465,6 +466,9 @@ export const PROJECT_TOOLS = [
         const same = a => String(a || '').toLowerCase() === String(mod).toLowerCase();
         const refusal = topRefusal(mod, sim, () => mods.some(m => same(m.name)) || failed.some(v => same(v.module)));
         if (refusal) throw toolError(refusal);
+        // (a lone FPGA's: a module of its folder, or the Library's, #10770: core/bench-top.js)
+        const lone = sim ? null : loneTopRefusal(before, mod, topFiles(mod, srcs, await P.fileTree(name), [...mods.filter(m => same(m.name)).map(m => m.file), ...failed.filter(v => same(v.module)).map(v => v.path)]));
+        if (lone) throw toolError(lone.error);
         if (!sim) { topFile = await nodeTopFile(name, before, srcs, mod, node) ?? mods.find(m => same(m.name))?.file ?? failed.find(v => same(v.module))?.path ?? null; topMods = mods.map(m => m.name); }
       }
       // (a module of a multi-device project: its FPGA node's top module, the System still the project's top, #5583)
@@ -491,14 +495,14 @@ export const PROJECT_TOOLS = [
       // (shared live by share_project, #4643: its mode, its followers and their paths)
       // (where it is kept and its last back-up, #4971: the application's own, as its Start page's)
       // (a file its device does not take: said, as the interface says it when the project opens, left as it is, #7863)
-      const G = await import('../core/source-guard.js'), misplaced = await G.guardContext(P, name).then(({ pj: p, ...g }) => G.misplacedSources(p, g).map(w => `WARNING: ${w}`));
+      const sources = await P.readSources(name).catch(() => null);   // (once for the views below, #9842)
+      const G = await import('../core/source-guard.js'), misplaced = await G.guardContext(P, name).then(async ({ pj: p, ...g }) => [...G.misplacedSources(p, g), ...benchTopWarnings(p, sources ?? [], g.files, readBenchModel(g.texts[BENCH_PATH] ?? '', { path: BENCH_PATH, project: name }).system?.nodes)].map(w => `WARNING: ${w}`));
       const said = r => (misplaced.length ? Object.assign(r, { text: [r.text, ...misplaced].join('\n'), data: Object.assign(r.data, { misplaced }) }) : r);
       const shared = async r => (await import('./mcp-collab.js')).withSharing(name, withBackup(name, await withFormats(name, pj, said(r))));
       // (its nodes, #5414, #5416: one for an FPGA or a design project, a System's node like any other, #7200; a System's, each with its files; and its
       // System, the model of a System document, implicit for those: #5416's phase 3)
       // (its benches, #6314, #6466: a circuit holding its boards, the devices on it)
       const { system, nodes, benches, tree } = await systemOf(name, pj);
-      const sources = await P.readSources(name).catch(() => null);   // (once for the views below, #9842)
       if (noDevice(pj)) {
         const r = designProjectInfo(name, pj, await P.fileTree(name));
         Object.assign(r.data, { devices: devicesOf(pj), ...benchKeys(nodes, system), benches, ...(tree ? { tree } : {}) });
@@ -580,7 +584,7 @@ export const PROJECT_TOOLS = [
   {
     name: 'write_file', title: 'Write a file of a project',
     description: 'Write (create or replace) a project file. One already there: read_file it first; refused when it changed since. A new HDL file is added (in sim/ or named tb_…: a simulation source). A drawing (.sch, .asm, .fsm, .tt, .bool, .pn .json) makes its HDL (a C node\'s: its C) again; with errors it leaves it as it was; its HDL file taken, none (said). A truth table\'s "kmapOrder": "rows" lays its Karnaugh maps\' variables out MSB → LSB by rows, then columns (default: columns, then rows). A state diagram\'s transition "bend" (px, signed) and self-loop "angle" (degrees) change no HDL. A schematic instance with an empty "name" gets the next free inst_n. An open editor keeps its text until reopened.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The file\'s path in the project, e.g. src/counter.vhd.'), text: STR('The whole text of the file.') }, required: ['project', 'path', 'text'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The file\'s path in the project, e.g. basys2/src/counter.vhd (a device\'s folder; src/ is the bench\'s, no FPGA\'s top there).'), text: STR('The whole text of the file.') }, required: ['project', 'path', 'text'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     async run({ project: name, path: rel, text }) {
       await readProject(name);

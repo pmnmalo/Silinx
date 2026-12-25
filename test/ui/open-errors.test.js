@@ -15,7 +15,7 @@ const errorsTab = (page) => page.eval(() => [...document.querySelectorAll('#cons
 const toasts = (page) => page.eval(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent));
 
 uiTest('a drawing that is not JSON, and a file that is gone: ERROR lines of the console, the Errors tab in front, no toast (#3540)', E, async (page) => {
-  await makeProject(env, { name: 'OpenErr', top: 'blink', files: { 'src/blink.v': BLINK, 'notes/bad.json': '{ not json' } });
+  await makeProject(env, { name: 'OpenErr', top: 'blink', files: { 'xc3s250e/src/blink.v': BLINK, 'notes/bad.json': '{ not json' } });
   await page.openProject('OpenErr');
   await page.eval(async () => (await import('/js/console.js')).showConsolePage('console'));
   assert.equal(await front(page), 'console');

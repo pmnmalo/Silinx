@@ -52,7 +52,7 @@ test('#9135 a Circuit project: its bench listed, simulated, its test bench made 
 
 test('#9135 a project whose bench holds no circuit: no bench among the modules to simulate', async () => {
   await ok('new_project', { name: 'nb', board: 'basys2' });
-  await ok('write_file', { project: 'nb', path: 'src/top.v', text: 'module top(input a, output y); assign y = a; endmodule\n' });
+  await ok('write_file', { project: 'nb', path: 'basys2/src/top.v', text: 'module top(input a, output y); assign y = a; endmodule\n' });
   await ok('set_top', { project: 'nb', top: 'top' });
   const info = await ok('project_info', { project: 'nb' });
   assert.deepEqual(info.data.simulationModules, [{ module: 'top', name: 'top' }]);

@@ -23,7 +23,7 @@ const busyRun = (page) => page.eval(async () => {
 });
 
 uiTest('#3591 a busy refusal, a menu action\'s error, Stop with nothing running: lines of the console, no toast', E, async (page) => {
-  await makeProject(env, { name: 'MsgPj', top: 'blink', files: { 'src/blink.v': BLINK } });
+  await makeProject(env, { name: 'MsgPj', top: 'blink', files: { 'xc3s250e/src/blink.v': BLINK } });
   await page.openProject('MsgPj');
   await toConsole(page);
   assert.equal(await front(page), 'console');
@@ -57,7 +57,7 @@ uiTest('#3591 a busy refusal, a menu action\'s error, Stop with nothing running:
 });
 
 uiTest('#3591 in Portuguese: the busy refusal and Stop\'s line in the interface\'s language, no toast', E, async (page) => {
-  await makeProject(env, { name: 'MsgPt', top: 'blink', files: { 'src/blink.v': BLINK } });
+  await makeProject(env, { name: 'MsgPt', top: 'blink', files: { 'xc3s250e/src/blink.v': BLINK } });
   await page.openProject('MsgPt');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
@@ -81,7 +81,7 @@ architecture rtl of top is begin zz <= 'Z'; end rtl;
 `;
 
 uiTest('#3591 I/O Pin Planning\'s Auto-assign that assigns nothing: a WARNING line, the Warnings tab in front, no toast', E, async (page) => {
-  await makeProject(env, { name: 'MsgPins', board: 'basys2', files: { 'src/top.vhd': ODD }, top: 'top' });
+  await makeProject(env, { name: 'MsgPins', board: 'basys2', files: { 'basys2/src/top.vhd': ODD }, top: 'top' });
   await page.openProject('MsgPins');
   await toConsole(page);
   await page.menu('Tools', 'I/O Pin Planning');

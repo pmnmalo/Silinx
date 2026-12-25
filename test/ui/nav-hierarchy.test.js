@@ -60,7 +60,7 @@ uiTest('#8840 #8874 the main toolbar\'s project buttons (Import, Export, no Shar
   assert.deepEqual(await startCommands(page), ['Novo Projeto…', 'Abrir Projeto…', 'Importar Projeto…']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // a project open: Export and Close on, the toolbar's Close Project closes it
-  await makeProject(env, { name: 'NavOn', board: 'basys2', top: 'top', files: { 'src/top.v': TOP } });
+  await makeProject(env, { name: 'NavOn', board: 'basys2', top: 'top', files: { 'basys2/src/top.v': TOP } });
   await page.openProject('NavOn');
   await page.waitFor(() => !document.querySelector('#toolbar .tb-btn[data-cmd=exportProject]').disabled && !document.querySelector('#toolbar .tb-btn[data-cmd=closeProject]').disabled, [], { what: 'Export and Close on' });
   // (no Start tab with a project open, #8874: Close Project the toolbar's and the File menu's; the Start page back)
@@ -71,12 +71,12 @@ uiTest('#8840 #8874 the main toolbar\'s project buttons (Import, Export, no Shar
 });
 
 uiTest('#8840 the document brought to the front chooses the tab: a design source Design, the test bench Simulation, the Design Summary Implementation; none from Files', E, async (page) => {
-  await makeProject(env, { name: 'NavTabs', board: 'basys2', top: 'top', files: { 'src/top.v': TOP, 'sim/tb_top.v': TB }, roles: { 'sim/tb_top.v': 'sim' } });
+  await makeProject(env, { name: 'NavTabs', board: 'basys2', top: 'top', files: { 'basys2/src/top.v': TOP, 'sim/tb_top.v': TB }, roles: { 'sim/tb_top.v': 'sim' } });
   await page.openProject('NavTabs');
   await page.showSide();
   const open = (p) => page.eval((x) => window.SilinxApp.openFile(x), p);
   const activate = (id) => page.eval((x) => window.SilinxApp.activateDoc(window.Silinx.docs.find((d) => d.id === x)), id);
-  await open('src/top.v');
+  await open('basys2/src/top.v');
   assert.equal(await leftPage(page), 'design');
   await open('sim/tb_top.v');
   await page.waitFor(() => document.getElementById('left')?.dataset.page === 'sim', [], { what: 'the test bench: Simulation' });
@@ -101,12 +101,12 @@ uiTest('#8840 the document brought to the front chooses the tab: a design source
 // #8871, #8874: with a project open there is no Start tab (#8874): the Start page asked for gives the Design page, and
 // a document's tab chosen from there brings its own tab forward, as from Design, Simulation or Implementation
 uiTest('#8871 #8874 a project open: the Start page asked for is the Design page; the document brought to the front chooses the tab: a design source Design, a test bench Simulation, the Design Summary Implementation', E, async (page) => {
-  await makeProject(env, { name: 'NavStart', board: 'basys2', top: 'top', files: { 'src/top.v': TOP, 'sim/tb_top.v': TB }, roles: { 'sim/tb_top.v': 'sim' } });
+  await makeProject(env, { name: 'NavStart', board: 'basys2', top: 'top', files: { 'basys2/src/top.v': TOP, 'sim/tb_top.v': TB }, roles: { 'sim/tb_top.v': 'sim' } });
   await page.openProject('NavStart');
   await page.showSide();
   const open = (p) => page.eval((x) => window.SilinxApp.openFile(x), p);
   const activate = (id) => page.eval((x) => window.SilinxApp.activateDoc(window.Silinx.docs.find((d) => d.id === x)), id);
-  await open('src/top.v');
+  await open('basys2/src/top.v');
   await open('sim/tb_top.v');
   await front(page, () => window.SilinxApp.openSummary(), 'impl', 'the Design Summary: Implementation');
   const ids = await page.eval(() => window.Silinx.docs.map((d) => d.id));

@@ -20,7 +20,7 @@ const warnings = (page) => page.eval(() => [...document.querySelectorAll('#conso
 const project = (page) => page.eval(() => { const p = window.Silinx.project; return [(p.onBench ?? []).map((d) => d.kind).join(), p.board, p.top]; });
 
 uiTest('#5402 #6714 #7925 the Files view\'s menu of a System document of before in an FPGA project: no Set as Top Module, in Portuguese too; Design Properties with no Top-Level Source Type (#5786)', E, async (page) => {
-  await makeProject(env, { name: 'SysTop', board: 'basys2', top: 'blink', files: { 'src/blink.vhd': BLINK, 'lab.sys.json': JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', nodes: [], links: [] }) } });
+  await makeProject(env, { name: 'SysTop', board: 'basys2', top: 'blink', files: { 'basys2/src/blink.vhd': BLINK, 'lab.sys.json': JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', nodes: [], links: [] }) } });
   await page.openProject('SysTop');
   await page.waitFor(() => window.Silinx.modules.some((m) => m.name === 'blink'), [], { what: 'its module' });
   await page.leftTab('files');
@@ -92,9 +92,12 @@ uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(await project(page), before);
   // a module in no node's folder: refused, the System still its top
-  await page.eval(() => window.SilinxApp.setTop('lone', false));
-  await page.waitConsole(/^ERROR: Set as Top Module: 'lone' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder$/m);
+  // (the move into the FPGA offered, #10770: not taken)
+  await page.eval(() => { window.SilinxApp.setTop('lone', false); });
+  await page.waitFor(() => [...document.querySelectorAll('.msg-text')].some((x) => x.textContent === 'lone is a module of the bench. Move it into fpga and make it its top module?'), [], { what: 'the question' });
+  await page.dialogButton('Cancel');
+  await page.waitConsole(/^ERROR: Set as Top Module: 'lone' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder; move it into fpga first \(its row's Move to ▸ fpga; the MCP's move_module\)$/m);
   assert.deepEqual(await project(page), before);
-  assert.deepEqual(await warnings(page), ['ERROR: Set as Top Module: \'lone\' is in no board\'s folder of the bench: with several devices on the bench the project\'s top is its bench, and an FPGA board\'s top module is a module of its folder']);
+  assert.deepEqual(await warnings(page), ['ERROR: Set as Top Module: \'lone\' is in no board\'s folder of the bench: with several devices on the bench the project\'s top is its bench, and an FPGA board\'s top module is a module of its folder; move it into fpga first (its row\'s Move to ▸ fpga; the MCP\'s move_module)']);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

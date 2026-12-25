@@ -100,7 +100,7 @@ test('the MCP: list_devices has the iCEstick and its VGA board, the HX1K in TQ14
   const pj = await P.readProject('stick');
   assert.deepEqual([pj.board, pj.device], ['icestick', { family: 'ice40', part: 'ice40hx1k', package: 'tq144', speed: '' }]);
   // a top with the board's ports: its constraints/top.pcf from the board's pins
-  await ok('write_file', { project: 'stick', path: 'src/top.v', text: TOP });
+  await ok('write_file', { project: 'stick', path: 'icestick/src/top.v', text: TOP });
   const r = await ok('set_top', { project: 'stick', top: 'top', update_constraints: true });
   assert.match(r.text, /constraints\/top\.pcf written from the icestick's pins\.$/);
   const pcf = fs.readFileSync(path.join(P.projectDir('stick'), (await P.readProject('stick')).constraints), 'utf8');

@@ -27,6 +27,9 @@ async function passes(project, time_ns, log) {
   assert.deepEqual([s.data.log.map(l => l.text), s.data.warnings, s.data.failed], [log, [], false]);
 }
 
+// (a case's design file in the FPGA's folder, where its top is, #10770)
+const inFpga = (f) => (f.startsWith('src/') ? `xc3s250e/${f}` : f);
+
 before(async () => { tmp = await scratchEnv('silinx-mcp-convert-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -51,12 +54,12 @@ test('convert_module to a schematic: stopwatch\'s and blinky\'s top, the schemat
 test('convert_module to a schematic (#2901): a ripple-carry adder whose instances drive bits of vectors, every instance drawn', async () => {
   const c = CASES.find(x => x.name === 'vhdl-inst-bits');
   await ok('new_project', { name: 'r' });
-  for (const [f, text] of Object.entries(c.files)) await ok('write_file', { project: 'r', path: f, text });
+  for (const [f, text] of Object.entries(c.files)) await ok('write_file', { project: 'r', path: inFpga(f), text });
   await ok('set_top', { project: 'r', top: 'add4', sim_top: 'tb_add4' });
   await passes('r', 6000, []);
   assert.equal((await ok('convert_module', { project: 'r', module: 'add4', to: 'schematic' })).text,
-    '\'add4\' converted to the schematic src/add4.sch.json (13 symbols drawn, 0 HDL blocks keeping the HDL that is not drawn): it is now the module\'s base, src/add4.vhd generated from it.');
-  const doc = JSON.parse(read('r', 'src/add4.sch.json'));
+    '\'add4\' converted to the schematic xc3s250e/src/add4.sch.json (13 symbols drawn, 0 HDL blocks keeping the HDL that is not drawn): it is now the module\'s base, xc3s250e/src/add4.vhd generated from it.');
+  const doc = JSON.parse(read('r', 'xc3s250e/src/add4.sch.json'));
   assert.deepEqual(doc.symbols.filter(s => s.type === 'module').map(s => s.name).sort(), ['U0', 'U1', 'U2', 'U3']);
   assert.match((await ok('check_syntax', { project: 'r' })).text, /^Process "Check Syntax" of <add4> completed successfully \(\d+ signals?, \d+ process(?:es)?\)\.$/);
   await passes('r', 6000, []);
@@ -66,10 +69,10 @@ test('convert_module to a schematic (#2903): internal vectors not from 0, c(3 do
   for (const [name, n, log] of [['vhdl-vec-not-0', 'z', []], ['verilog-vec-not-0', 'zv', ['simulation finished ($finish) at 160 ns']]]) {
     const c = CASES.find(x => x.name === name);
     await ok('new_project', { name: n });
-    for (const [f, text] of Object.entries(c.files)) await ok('write_file', { project: n, path: f, text });
+    for (const [f, text] of Object.entries(c.files)) await ok('write_file', { project: n, path: inFpga(f), text });
     await ok('set_top', { project: n, top: c.module, sim_top: c.tb });
     await passes(n, 200, log);
-    const hdl = c.file, sch = hdl.replace(/\.(vhd|v)$/, '.sch.json');
+    const hdl = inFpga(c.file), sch = hdl.replace(/\.(vhd|v)$/, '.sch.json');
     assert.equal((await ok('convert_module', { project: n, module: c.module, to: 'schematic' })).text,
       `'${c.module}' converted to the schematic ${sch} (9 symbols drawn, 1 HDL block keeping the HDL that is not drawn): it is now the module's base, ${hdl} generated from it.`);
     const doc = JSON.parse(read(n, sch));
@@ -85,10 +88,10 @@ test('convert_module to a schematic (#2961): ports not from 0, a(4 downto 1) and
     ['verilog-port-not-0', 'pzv', ['simulation finished ($finish) at 160 ns'], /^ {2}input wire \[4:1\] a,$/m]]) {
     const c = CASES.find(x => x.name === name);
     await ok('new_project', { name: n });
-    for (const [f, text] of Object.entries(c.files)) await ok('write_file', { project: n, path: f, text });
+    for (const [f, text] of Object.entries(c.files)) await ok('write_file', { project: n, path: inFpga(f), text });
     await ok('set_top', { project: n, top: c.module, sim_top: c.tb });
     await passes(n, 200, log);
-    const hdl = c.file, sch = hdl.replace(/\.(vhd|v)$/, '.sch.json');
+    const hdl = inFpga(c.file), sch = hdl.replace(/\.(vhd|v)$/, '.sch.json');
     assert.equal((await ok('convert_module', { project: n, module: c.module, to: 'schematic' })).text,
       `'${c.module}' converted to the schematic ${sch} (9 symbols drawn, 1 HDL block keeping the HDL that is not drawn): it is now the module's base, ${hdl} generated from it.`);
     assert.match(read(n, hdl), decl);
