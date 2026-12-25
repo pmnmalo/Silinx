@@ -387,11 +387,11 @@ test('#10584 the Spartan-6\'s registers in the paths between registers: by their
   const t = timingPaths(r, design, { netlist, top: 't', between: true });
   assert.deepEqual(t.pairs.map(p => `${p.from} > ${p.to}`).sort(), ['a > sum0', 'a > sum1', 'a > sum3', 'a5 > two']);
   assert.deepEqual(t.points, ['a', 'a5', 'sum0', 'sum1', 'sum3', 'two'], 'none by its slice\'s name');
-  // each with its own delay: the chain's to its stage
+  // each with its own delay: the chain's to its stage (and the clock's uncertainty, #10699)
   const setup = Object.fromEntries(arcsS6(design)(design.insts[1]).setup.filter(x => x[0] === 'A1').map(x => [x[4], x[1]])), out = arcsS6(design)(design.insts[0]).clkToOut.find(x => x[0] === 'AQ')[1];
   assert.deepEqual(Object.keys(setup), ['AFF', 'BFF', 'DFF']);
   const of = to => t.pairs.find(p => p.to === to).delay;
-  for (const [to, ff] of [['sum0', 'AFF'], ['sum1', 'BFF'], ['sum3', 'DFF']]) assert.equal(of(to), +(out + 1 + setup[ff]).toFixed(3), to);
+  for (const [to, ff] of [['sum0', 'AFF'], ['sum1', 'BFF'], ['sum3', 'DFF']]) assert.equal(of(to), +(out + 1 + setup[ff] + S6_SPEED_3.clock.uncertainty.path).toFixed(3), to);
   assert.deepEqual(t.pairs.find(p => p.to === 'sum3').stages.at(-1).signals, ['sum3']);
 });
 

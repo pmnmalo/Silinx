@@ -942,6 +942,10 @@ export const S6_SPEED_2 = {
       1.2278
     ],
     "minScale": 1,
-    "hold": 0
+    "hold": 0,
+    "uncertainty": {
+      "path": 0.035,
+      "pad": 0.025
+    }
   }
 };

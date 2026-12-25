@@ -105,7 +105,7 @@ export function arcsS6(design, model = S6_SPEED_3, { lutRams = true, limits = fa
     const a = /^SLICE/.test(inst.type) ? sliceArcs6(inst, { ...model.arcs, ...(model.arcs.classes?.[siteClass(inst)] ?? {}) }, lutRams ? ins.get(inst.name) : [])
       : hardArcs6(inst, ins.get(inst.name) ?? [], outs.get(inst.name) ?? [], model.arcs, consts.get(inst.name));
     // (a limit: a path from the register to itself, on a pin of its name, whatever the routing)
-    if (limits) for (const [name, d] of a.limits ?? []) { a.clkToOut.push([name, d]); a.setup.push([name, 0]); }
+    if (limits) for (const [name, d] of a.limits ?? []) { a.clkToOut.push([name, d]); a.setup.push([name, 0, 0, undefined, undefined, true]); }
     return { ...out, ...a, clock: a.setup.length + a.clkToOut.length > 0 };
   };
 }

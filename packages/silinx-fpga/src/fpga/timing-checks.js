@@ -322,6 +322,7 @@ export function timingReport(r, checks = [], clockName = shownClock) {
   for (const c of r.clocks) {
     lines.push(`clock ${clockName(c.clock)}: minimum period ${c.period.toFixed(3)} ns (${(1000 / c.period).toFixed(1)} MHz)`);
     for (const s of c.path) lines.push(step(s));
+    if (c.uncertainty) lines.push(`  ${'uncertainty'.padEnd(12)} ${c.uncertainty.toFixed(3).padStart(7)}  the clock's, as ISE's timing analyzer adds it${c.half ? ' (in half a period)' : ''}`);
   }
   // (#2224: a global clock's loads reached off its global lines, their skew in the periods and the hold check)
   const skewed = new Set();

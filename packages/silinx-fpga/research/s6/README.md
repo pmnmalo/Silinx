@@ -963,13 +963,25 @@ each kind of column by the class of the wire over it, on reportgen's delay of ev
 | the three made for it and held out (read after each fit) | 14,026 | 0.084 ns, 8.4 % | 0.035 ns, 1.0 % |
 
 - **The periods** of 42 designs routed the same, against trce's: 1.35 % off on average (2.10 before), from -3.7 to +3.8 % (-7.9 to
-  +6.7). They are 0.7 % under on average: trce adds 0.035 ns of clock uncertainty, which the analysis does not count (#10699).
+  +6.7). They are 0.7 % under on average, most of it
+  the 0.035 ns of clock uncertainty trce adds, counted since #10699 (the next section).
 - **The critical connections routed again** (#10332, below) count the terms too: the column a wire passes over depends on the switch it is
   left by, so the search adds it at the step from one wire to the next, and its delay of a connection is the analysis's. By trce the
   routes it picks are 2.1 to 2.5 % faster than those picked without them: micro80 on the Mimas V2 9.068 → 8.870 ns, on the Nexys3
   8.428 → 8.221, clock on the Atlys 5.946 → 5.819; DRC clean, bitstreams ISE's byte for byte. Silinx's periods of the three (8.830,
   8.145, 5.664) are still under trce's, by 0.5, 0.9 and 2.7 %.
 - **Not done**: nextpnr has one delay a wire, wherever it is left, so its database, and its routing, have none of these terms.
+
+### The clock's uncertainty (#10699, 2026-12-25)
+
+trce's period is the data path less the clock's skew plus the clock's uncertainty: half of the system jitter (0.070 ns between registers, 0.050
+at a pad), its input jitter, discrete jitter and phase error 0. In 413 reports (XC6SLX9, LX16 and LX45, at -3 and -2) it is 0.035 ns in
+each of 200,116 paths between registers and 0.025 in each of 2,039 at a pad. A path between the clock's two edges has it in
+half a period: 2 × (3.024 + 0.021 of skew + 0.035) = 6.160 ns, trce's. A component switching limit has none.
+
+On 141 designs routed the same, the median of Silinx's period against trce's goes from -0.30 to +0.18 %, those under trce's from 90 to
+58. OFFSET IN's mean error goes from -0.025 to 0.000 ns (139 designs); OFFSET OUT's from -0.178 to -0.153 (141), the rest the pads' I/O
+standard (#10777). A clock made by a DCM or a PLL may have more: none of these designs has one.
 
 ## The order of the work
 
