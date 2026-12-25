@@ -95,8 +95,9 @@ export function cellSources(netlist, synText, top) {
     return found;
   };
   const cache = new Map();
-  // (the XDL's names of a cell's parts: a block RAM's `laps_ram.0.0.RAMB16`, a carry's `….muxcy$s`)
-  const cellOf = n => cells.get(n) ?? cells.get(n.replace(/\$[a-z]+$/, '')) ?? cells.get(n.replace(/\.[^.]*$/, ''));
+  // (the XDL's names of a cell's parts: a block RAM's `laps_ram.0.0.RAMB16`, a carry's `….muxcy$s`, a wide memory's
+  // LUTs' and multiplexers' `ram/B5`, `ram/F7A`; the Spartan-6's XDL keeps the ':', #10584)
+  const cellOf = name => { const n = xdlName(name).replace(/\/([A-D]5?|F[78][AB]?)$/, ''); return cells.get(n) ?? cells.get(n.replace(/\$[a-z]+$/, '')) ?? cells.get(n.replace(/\.[^.]*$/, '')); };
   // the sources of the cells one feeds: forward, breadth first, up to some levels, the first level that finds any; stop(cell):
   // not on from it
   const ahead = (c, levels, stop = () => false) => {
@@ -139,7 +140,7 @@ function belLane(bel) {
   const m = /^([A-D])(6LUT|5LUT|FF|5FF)$/.exec(bel);
   return m ? m[1] : null;
 }
-const isCell = c => c.name && /^#(LUT|FF|LATCH|RAM|ROM)/.test(c.value || '') || (c.name && /^(RAMB|MULT|DSP|CARRY4|XOR[FG]|CYMUX[FG])/.test(c.attr));
+const isCell = c => c.name && /^#(LUT|FF|LATCH|RAM|ROM)/.test(c.value || '') || (c.name && /^(RAMB|MULT|DSP|CARRY4|XOR[FG]|CYMUX[FG]|[A-D]5FF$|F7[AB]MUX|F8MUX)/.test(c.attr));
 
 // The cells of a stage through a Spartan-3E slice's wide multiplexers (#10364), null of any other. The F5MUX takes both LUTs and
 // leaves by X, or by F5 to the next one: its LUT is the one the path enters by (from: F1-F4, G1-G4; BX, the select: none), not the F of
@@ -167,10 +168,31 @@ function carryCells(inst, pin, ff) {
   return way.map(a => inst?.cfg?.find(c => c.attr === a)).filter(c => c?.name).map(c => c.name);
 }
 
+// The cells of a stage through a Spartan-6 slice (#10584), null of any other: by the multiplexer before the output it leaves by
+// (pin), or before the flip-flop a setup ends in (ff), the LUT of the pin it enters by (from; O6, O5, both when both read
+// it), the carry or the wide multiplexers, and that flip-flop; a clock-to-out on AMUX … DMUX of the second flip-flop: it
+function s6Cells(inst, pin, from, ff) {
+  const cfg = a => inst?.cfg?.find(c => c.attr === a), is = a => cfg(a)?.value;
+  if (!/^SLICE[LMX]$/.test(inst?.type ?? '') || !cfg('A6LUT')) return null;
+  const L = (ff ?? pin)[0], mux = `${L}MUX` === pin ? is(`${L}OUTMUX`) : null;
+  if (!ff && pin === from) return mux === `${L}5Q` ? [cfg(`${L}5FF`)?.name].filter(Boolean) : null;
+  if (!ff && !/^([A-D](MUX|Q)?|COUT)$/.test(pin)) return null;
+  const by = ff ? (/5FF$/.test(ff) ? 'O5' : is(`${L}FFMUX`)) : pin === 'COUT' ? 'CY' : pin === L ? 'O6' : pin === `${L}Q` ? is(`${L}FFMUX`) : mux;
+  const chain = by === 'XOR' || by === 'CY', wide = /^F[78]$/.test(by ?? ''), [, lane, k] = /^([A-D])([1-6])$/.exec(from) ?? [];
+  const reads = a => (is(a) ?? '').includes(`A${k}`);
+  const luts = !lane ? [] : [...(by === 'O5' ? [] : [`${lane}6LUT`]), ...(by === 'O5' || chain ? [`${lane}5LUT`] : [])];
+  const way = [...(luts.length > 1 ? luts.filter(reads) : luts), ...(chain ? ['CARRY4'] : wide ? [/[AB]/.test(from[0]) ? 'F7AMUX' : 'F7BMUX', ...(by === 'F8' ? ['F8MUX'] : [])] : []), ...(ff ? [ff] : [])];
+  // (a LUT of the slice's own, a constant or a pass-through: no cell of the netlist, named by the slice)
+  const names = way.map(cfg).filter(c => c?.name && !c.name.startsWith(`${inst.name}.`)).map(c => c.name);
+  return names.length ? [...new Set(names)] : null;
+}
+
 /** The cells of an instance a stage goes through (the ones of its pin's lane; all of them when the pin has no lane or
  *  none of its lane is used); from: the pin its path enters the instance by (a setup's: pin itself); ff: the flip-flop a
- *  setup ends in (the timing analysis's: FFX, FFY), when known. */
+ *  setup ends in (the timing analysis's: FFX, FFY; the Spartan-6's AFF … D5FF), when known. */
 export function stageCells(inst, pin, from = pin, ff = null) {
+  const s6 = s6Cells(inst, pin, from, ff);
+  if (s6) return s6;
   const carry = carryCells(inst, pin, ff);
   if (carry?.length) return carry;
   const wide = muxCells(inst, pin, from, ff);
@@ -183,7 +205,7 @@ export function stageCells(inst, pin, from = pin, ff = null) {
 }
 // the cells whose signals a stage drives: a clock-to-out's flip-flop (the register it reads, not the LUT beside it), a
 // logic stage's cells but the flip-flops (it goes through the LUT), a setup's all (the logic before the register, and it)
-const isFlop = c => /^#(FF|LATCH)/.test(c.value || '');
+const isFlop = c => /^#(FF|LATCH)/.test(c.value || '') || /^[A-D]5FF$/.test(c.attr);   // (a 5FF's setting: its name alone)
 function signalCells(inst, s, cells) {
   if (s.kind === 'setup') return cells;
   const flop = new Set((inst?.cfg || []).filter(c => c.name && isFlop(c)).map(c => c.name));
@@ -229,6 +251,8 @@ export function timingPaths(sta, design, { n = 10, periods = [], netlist = null,
     const k = `${inst}\u0000${pin}\u0000${ff ?? ''}`;
     if (!memo.has(k)) {
       const i = insts.get(inst), lane = pinLane(pin), wide = muxCells(i, pin, pin);
+      // (a Spartan-6's start: its first flip-flop on AQ, its second on AMUX, #10584)
+      if (!ff && /^[A-D](Q|MUX)$/.test(pin)) ff = pin.endsWith('Q') ? `${lane}FF` : `${lane}5FF`;
       const flops = (i?.cfg || []).filter(c => c.name && isFlop(c) && (ff ? c.attr === ff : wide ? wide.includes(c.name) : !lane || belLane(c.attr) === lane)).map(c => c.name);
       const sigs = [...new Set(flops.flatMap(sourcesOf.signals))];
       memo.set(k, sigs.length ? sigs : [inst]);

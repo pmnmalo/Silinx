@@ -4,6 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPEED_4, timingGraph } from '../packages/silinx-fpga/src/fpga/timing.js';
+import { S6_CLOCK_PIN, arcsS6 } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
+import { S6_SPEED_3 } from '../packages/silinx-fpga/src/fpga/s6/timing-model.js';
 import { synBlocks, cellSources, stageCells, timingPaths, pathsText, pathHighlight, betweenPaths } from '../packages/silinx-fpga/src/fpga/timing-paths.js';
 import { PATHS } from '../packages/silinx-fpga/src/open-flow-reports.js';
 import { flow } from './timesim-lib.mjs';
@@ -364,4 +366,45 @@ test('the open flow: pong\'s (Verilog) paths.json, every path back to an always 
   // between its registers: each one's signal, but for one at the end of a carry chain (#10426)
   assert.ok(JSON.parse(r.store['open/paths.json']).points.filter(p => p.startsWith('$')).length <= 1);
   assert.deepEqual(r.lines.filter(l => /WARNING/.test(l)), []);
+});
+
+// a Spartan-6 slice of an adder: sa's register into A1 of sb, whose sums go to its A, B (its second flip-flop beside it) and D
+// flip-flops, the names with the ':' the Spartan-6's XDL keeps
+function s6Design() {
+  const cfg = o => Object.entries(o).map(([attr, v]) => { const [name, value] = v.split('|'); return { attr, name, value }; });
+  const lut = { A6LUT: '$lut:a|#LUT:O6=A1', B6LUT: '$lut:b|#LUT:O6=A1', D6LUT: '$lut:d|#LUT:O6=A1', B5LUT: '$lut:b5|#LUT:O5=A2' };
+  const insts = [{ name: 'sa', type: 'SLICEX', site: 'SLICE_X0Y0', tile: 'CLEXL_X1Y0', cfg: cfg({ A6LUT: '|#OFF', AFF: '$ff:a|#FF', AFFMUX: '|AX', A5FF: '$ff:a5|', AOUTMUX: '|A5Q' }) },
+    { name: '$ff:s0', type: 'SLICEL', site: 'SLICE_X2Y0', tile: 'CLEXL_X2Y0', cfg: cfg({ ...lut, CARRY4: '$add:c|', ACY0: '|AX', BCY0: '|BX', AFF: '$ff:s0|#FF', AFFMUX: '|XOR', BFF: '$ff:s1|#FF', BFFMUX: '|XOR', B5FF: '$ff:t|', DFF: '$ff:s3|#FF', DFFMUX: '|XOR' }) }];
+  const at = s => { const [inst, pin] = s.split('.'); return { inst, pin }; };
+  const nets = [['clk', 'g.O', 'sa.CLK $ff:s0.CLK'], ['q', 'sa.AQ', '$ff:s0.A1'], ['q5', 'sa.AMUX', '$ff:s0.B2']].map(([name, o, i]) => ({ name, outpins: [at(o)], inpins: i.split(' ').map(at) }));
+  const regs = { '$ff:a': 'a', '$ff:a5': 'a5', '$ff:s0': 'sum0', '$ff:s1': 'sum1', '$ff:t': 'two', '$ff:s3': 'sum3' }, names = Object.keys(regs);
+  const cells = Object.fromEntries(names.map((n, i) => [n, { type: 'FDRE', attributes: {}, connections: { Q: [i + 1] }, port_directions: { Q: 'output' } }]));
+  return { design: { insts, nets }, netlist: { modules: { t: { attributes: { top: '1' }, cells, netnames: Object.fromEntries(names.map((n, i) => [regs[n], { bits: [i + 1] }])) } } } };
+}
+
+test('#10584 the Spartan-6\'s registers in the paths between registers: by their signals\' names, each a setup ends in through the carry chain, a second flip-flop too', () => {
+  const { design, netlist } = s6Design(), tg = timingGraph(design, S6_SPEED_3, { arcs: arcsS6(design), clockPin: S6_CLOCK_PIN }), r = tg.analyze(tg.conns.map(() => 1));
+  const t = timingPaths(r, design, { netlist, top: 't', between: true });
+  assert.deepEqual(t.pairs.map(p => `${p.from} > ${p.to}`).sort(), ['a > sum0', 'a > sum1', 'a > sum3', 'a5 > two']);
+  assert.deepEqual(t.points, ['a', 'a5', 'sum0', 'sum1', 'sum3', 'two'], 'none by its slice\'s name');
+  // each with its own delay: the chain's to its stage
+  const setup = Object.fromEntries(arcsS6(design)(design.insts[1]).setup.filter(x => x[0] === 'A1').map(x => [x[4], x[1]])), out = arcsS6(design)(design.insts[0]).clkToOut.find(x => x[0] === 'AQ')[1];
+  assert.deepEqual(Object.keys(setup), ['AFF', 'BFF', 'DFF']);
+  const of = to => t.pairs.find(p => p.to === to).delay;
+  for (const [to, ff] of [['sum0', 'AFF'], ['sum1', 'BFF'], ['sum3', 'DFF']]) assert.equal(of(to), +(out + 1 + setup[ff]).toFixed(3), to);
+  assert.deepEqual(t.pairs.find(p => p.to === 'sum3').stages.at(-1).signals, ['sum3']);
+});
+
+test('#10584 stageCells of a Spartan-6 slice: the LUT a path enters by, the carry or the wide multiplexers, the flip-flop it ends in; none of the slice\'s own LUTs', () => {
+  const sb = s6Design().design.insts[1], set = (o) => ({ ...sb, cfg: [...sb.cfg.filter(c => !(c.attr in o)), ...Object.entries(o).map(([attr, v]) => { const [name, value] = v.split('|'); return { attr, name, value }; })] });
+  assert.deepEqual([stageCells(sb, 'A1', 'A1', 'DFF'), stageCells(sb, 'CIN', 'CIN', 'BFF'), stageCells(sb, 'B2', 'B2', 'B5FF')],
+    [['$lut:a', '$add:c', '$ff:s3'], ['$add:c', '$ff:s1'], ['$lut:b5', '$ff:t']]);
+  // out: O6 (its LUT), the carry's sum and carry out, a pin that both LUTs of a position have or one alone
+  const out = set({ DOUTMUX: '|XOR' });
+  assert.deepEqual([stageCells(out, 'A', 'A1'), stageCells(out, 'DMUX', 'A1'), stageCells(out, 'COUT', 'B1'), stageCells(out, 'COUT', 'B2')],
+    [['$lut:a'], ['$lut:a', '$add:c'], ['$lut:b', '$add:c'], ['$lut:b5', '$add:c']]);
+  const wide = set({ F7AMUX: '$m:7a|', F7BMUX: '$m:7b|', F8MUX: '$m:8|', AOUTMUX: '|F7', BFFMUX: '|F8' });
+  assert.deepEqual([stageCells(wide, 'AMUX', 'B1'), stageCells(wide, 'AMUX', 'AX'), stageCells(wide, 'D1', 'D1', 'BFF')], [['$lut:b', '$m:7a'], ['$m:7a'], ['$lut:d', '$m:7b', '$m:8', '$ff:s1']]);
+  // a LUT that ties the carry, named by the slice: not the cell the slice is named by
+  assert.deepEqual(stageCells(set({ A5LUT: '$ff:s0.A5LUT|#LUT:O5=A1', A6LUT: '|#OFF' }), 'A1', 'A1', 'BFF'), ['$add:c', '$ff:s1']);
 });

@@ -32,7 +32,8 @@ function shortestArcs(design, model) {
   const { classes, ...plain } = model.arcs, kinds = [{}, ...Object.values(classes ?? {})].map(c => arcsS6(design, { ...model, arcs: { ...plain, ...c } }));
   return inst => {
     const [first, ...others] = kinds.map(f => f(inst)), out = { ...first };
-    for (const k of ['comb', 'setup', 'clkToOut']) out[k] = first[k].map((a, i) => [...a.slice(0, -1), Math.min(a.at(-1), ...others.map(o => o[k][i].at(-1)))]);
+    // (where each has its delay: a setup's flip-flop comes after it, #10584)
+    for (const [k, at] of [['comb', 2], ['setup', 1], ['clkToOut', 1]]) out[k] = first[k].map((a, i) => a.map((x, j) => (j === at ? Math.min(x, ...others.map(o => o[k][i][at])) : x)));
     return out;
   };
 }
