@@ -72,10 +72,11 @@ export class Pps {
     if (level === undefined) this.levels.delete(fn); else this.levels.set(fn, level ? 1 : 0);
     for (const pin of this.outputPins(fn)) this.ports.override(pin, fn, this.levels.get(fn));
   }
-  /** An output function's level at time t (ps; now or later). */
+  /** An output function's level at time t (ps; now or later): the edge to come, for mcu.cancel(); none when it is now. */
   outputAt(fn, level, t) {
-    if (t <= this.mcu.time) this.output(fn, level);
-    else this.mcu.schedule(t, () => this.output(fn, level));
+    if (t > this.mcu.time) return this.mcu.schedule(t, () => this.output(fn, level));
+    this.output(fn, level);
+    return null;
   }
 
   // RPORx: each RPn's output function

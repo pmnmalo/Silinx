@@ -22,7 +22,7 @@ const CON1L = 0x0, CON1H = 0x2, CON2L = 0x4, STATL = 0x8, STATH = 0xa, BUFL = 0x
 const SPIEN = 0x8000, MSTEN = 0x0020, CKP = 0x0040, CKE = 0x0100, SMP = 0x0200, SPIRBF = 0x0001, SPITBF = 0x0002, SPITBE = 0x0008, SPIRBE = 0x0020, SPIROV = 0x0040, SPIBUSY = 0x0800;
 
 class Spi {
-  /** pins: { out(signal, level, t): SCK's or SDO's level ('SCK', 'SDO'; undefined: not driven) from time t (ps) on,
+  /** pins: { out(signal, level, t): SCK's or SDO's level ('SCK', 'SDO'; undefined: not driven) from time t (ps) on, its event when it is to come,
    *  sdi(): SDI's pin's level now (0, 1, null floating), undefined when no pin is SDI's } (gb610.js: PPS's). */
   constructor(mcu, { n, base, rx, tx, gen }, pins = { out() {}, sdi() {} }) {
     Object.assign(this, { mcu, n, base, irq: { rx, tx, gen }, pins });
@@ -30,7 +30,7 @@ class Spi {
     this.devices = [];      // fn(word, bits) -> reply, or undefined (not selected)
     this.rxWord = 0;
     this.busy = null;
-    this.events = [];       // the word's SDI readings to come
+    this.events = [];       // the word's SDI readings and pins' edges to come (a module turned off drives them no more, #10639)
     mcu.register(base + CON1L, { reset: 0, mask: 0xbf7f, write: (v, old) => {
       if (!(v & SPIEN) && old & SPIEN) this.stop();
       if (v & SPIEN && !(v & MSTEN)) mcu.cpu.say('warning', `${this.name}: the slave mode (SPIxCON1L's MSTEN 0) is not emulated: it shifts nothing`, `${this.name}-slave`);
@@ -92,9 +92,7 @@ class Spi {
     this.samples = [];
     for (let i = 0; i < bits; i++) {
       const bit = Number((BigInt(word) >> BigInt(bits - 1 - i)) & 1n), lead = t0 + (2 * i + 1) * half, trail = lead + half;
-      this.pins.out('SDO', bit, cke ? lead - half : lead);
-      this.pins.out('SCK', 1 - cpol, lead);
-      this.pins.out('SCK', cpol, trail);
+      this.events.push(this.pins.out('SDO', bit, cke ? lead - half : lead), this.pins.out('SCK', 1 - cpol, lead), this.pins.out('SCK', cpol, trail));
       const at = late ? trail - half / 4 : cke ? lead : trail - half / 8;
       this.events.push(this.mcu.schedule(at, () => this.samples.push(this.pins.sdi())));
     }
