@@ -103,6 +103,7 @@ ${fire(negMain, 'f')}
     return lit(e ? e.init : 0n, vars[i].kind);
   };
   const temps = elems.flatMap(e => (e.type === '$memwr' ? [`n${e.id} = ${lit(0, e.mem.kind)}`, `a${e.id} = 0`, `w${e.id} = ${lit(0, e.mem.kind)}`] : e.q != null ? [`n${e.id} = ${lit(0, vk(e))}`] : []));
+  const num = (i, x) => (vars[i].kind === 'b' ? x : vars[i].w < 32 ? `${x} | 0` : `${x} >>> 0`);
   const templateOf = OUT => `"use strict";
 ${V.map(i => `let ${OUT ? 'v' : 'V'}${i} = ${initOf(i)};`).join('\n')}
 ${memInit.join('\n')}
@@ -121,7 +122,7 @@ ${counted ? `${flushFn}
 // change or by take(), not at each run's end, #10520: a bench's runs of a microsecond, each LED and digit's count)
 let R_ = 0${watched.map(v => `, L${v} = ${OUT ? 'v' : 'V'}${v}`).join('')};` : ''}
 function run(n) {
-  ${V.length && !OUT ? `let ${V.map(i => `v${i} = V${i}`).join(', ')};` : ''}
+  ${V.length && !OUT ? `let ${V.map(i => `v${i} = ${num(i, `V${i}`)}`).join(', ')};` : ''}
   ${mems.map(m => `const m${m.k} = M${m.k};`).join(' ')}
   ${dlist.length ? `let ${dlist.map(d => `p${d.k} = P${d.k}, f${d.k} = 0`).join(', ')};` : ''}
   ${temps.length ? `let ${temps.join(', ')};` : ''}
@@ -131,7 +132,7 @@ function run(n) {
   ${watch?.ws2812 ? 'let w_d = W_D;' : ''}
   ${pins.length ? `let ${pins.map((_, i) => `q${i} = Q${i}`).join(', ')};` : ''}
   let ph = 0, cy = 0, it = 0, ch = false@@decl@@;${dcmLocals}@@fns@@
-  ${counted ? `let R = R_${watched.map(v => `, l${v} = L${v}`).join('')};` : ''}
+  ${counted ? `let R = +R_${watched.map(v => `, l${v} = ${num(v, `L${v}`)}`).join('')};` : ''}
   run: for (;;) {
 @@comb@@
     ch = false;

@@ -69,6 +69,7 @@ export const CUT_GAIN = 0.25;   // (#670) a cut changing more often than this pa
 export const DETECT = 1.5;      // (#670) a cut's test of its changes, as cells
 export const SPLIT = 80000;     // the characters of code above which run() is split (#629: compileNetlist)
 export const CHUNK = 40000;     // the characters of a function of its combinational code, at most
+export const LOCALS = 160;      // the values run() holds in its registers at most (#10655: compiled-generate.js)
 export const PIECE = 10000;     // the cycles of a call of run() at most (#650: CompiledSim.cycle)
 
 // Statements (strings) in consecutive groups of `max` characters at most (a longer one alone), joined by lines.
