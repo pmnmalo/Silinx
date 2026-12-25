@@ -4443,7 +4443,9 @@ Spartan-3E's and a Spartan-6's timing report, by the Silinx toolchain, ends with
 with its logic as packed (each connection the shortest of its kind on the device), bounds proved by the period's own delays, never an
 estimate; a clock with a skew of its own (off the global lines, through a LUT) has none; `reports.json` has them too
 (`timing.clocks[].leastNs`). A Spartan-6's Place & Route routes the critical connections of nextpnr's routing again on their LUTs'
-faster pins (#10332, [TOOLCHAIN.md](TOOLCHAIN.md)), no path worse than it was: its console has the period before and after. A
+faster pins (#10332, [TOOLCHAIN.md](TOOLCHAIN.md)), no path worse than it was: its console has the period before and after. On a
+Spartan-6 an output with an enable, a tri-state or a bidirectional pin, does not route: Place & Route ends with nextpnr's
+error, "Failed to route arc", and no bitstream is made (#10755); plain inputs and outputs build. A
 report not made yet is said in the console. An open device summary is read again after the device's run. The MCP's
 `get_report` takes `node`, reading the same summary and reports (`GET /projects/:p/reports?node=<id>`).
 

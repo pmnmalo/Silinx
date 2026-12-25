@@ -94,6 +94,10 @@ On the Spartan-6 the Silinx toolchain needs every clock to come in by a clock pi
 clock and use an enable instead: `if rising_edge(clk) then if enable = '1' then …`, `always @(posedge clk) if (enable) …`. Both edges
 of a clock can be used, by flip-flops, LUT RAMs and block RAMs alike.
 
+Known limit: on the Spartan-6 boards (Nexys3, Atlys, Mimas V2, EDGE Spartan 6) the Silinx toolchain does not route a
+tri-state or bidirectional pin, as an I²C bus's SDA. *Implement Design* ends with the error "Failed to route arc" and makes no
+bitstream (#10755). Plain inputs and outputs build.
+
 With nextpnr (every family here but the Spartans), the timing report judges each clock against its own constraint: the one of
 your constraints file, or, for a PLL's or an oscillator's output, its own frequency; two clocks of different periods, each at its
 own. A clock you give no constraint shows its
