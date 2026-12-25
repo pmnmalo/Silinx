@@ -64,7 +64,7 @@ export const TRY_C_BODY = {
 };
 export const PS_BODY = {
   type: 'object', additionalProperties: false,
-  properties: { node: { type: 'string' } },   // (a System's Zynq node, its id; none in a single device project: server/zynq-ps-compile.js, #4687)
+  properties: { node: { type: 'string' } },   // (a System's Zynq node, its id; none in a single device project: server/zynq-ps-compile.js, #4687, server/pynq-overlay.js, #9247)
 };
 export const PROGRAM_SYSTEM_BODY = {
   type: 'object', additionalProperties: false, required: ['node'],

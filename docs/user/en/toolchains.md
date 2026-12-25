@@ -161,6 +161,15 @@ On these **Zynq-7000 boards** (#4679):
   If the clocks, the programmable logic or the DDR do not start, the program does not either, and nothing is said. A wrong or damaged `BOOT.bin` may start nothing, or
   a broken program; Silinx's part of it changes nothing that lasts on the board (not its flash, not its fuses), so the way back
   is the jumper on JTAG, or the card taken out, and the board turned off and on. What your own program does is its own. **It was not tried on a real board yet.**
+- **From Python, with PYNQ:** on a board that runs [PYNQ](https://github.com/Xilinx/PYNQ) (its makers publish images for the PYNQ-Z1 and the PYNQ-Z2),
+  a design with a PS–PL register map can be used from a Jupyter notebook instead of a C program. Run *Generate Programming
+  File*, then **Write PYNQ Overlay**: it writes four files in the project's `build/nodes/<device>/pynq/` (in the browser, a zip to
+  download): the bitstream, its description (`.hwh`), a Python driver and a starter notebook. Copy the four into one
+  folder of the board's Jupyter and open the notebook: `load()` configures the programmable logic, and each register has its `read_…()`
+  and `write_…(value)`. The PS's C program is not used, and a function moved to the programmable logic, the EMIO lines and the
+  register map's interrupt are not described to PYNQ: the notebook reads and writes the registers, and is not interrupted.
+  It was tried with PYNQ 2.7's and 3.0.1's own Python on a computer, memory in place of the board: they read the registers, their addresses and
+  the clock as the design has them, and the driver and the notebook run. **Neither the bitstream nor the driver has run on a real board yet.**
 - **What is not there yet:** the DDR of the Zybo Z7 and the PYNQ boards, a boot image with a bitstream
   larger than the 192 KB hold, interrupts from the programmable logic (#4692), and debugging the program on the board (#4691).
 - **Timing:** the boards' clock is 125 MHz (the Ethernet PHY's); micro80 (its light8080 core) and pong on the Arty Z7 and the PYNQ boards

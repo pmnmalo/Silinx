@@ -226,10 +226,9 @@ export const psBootPath = (node) => `${psBuildDir(node)}/out/BOOT.bin`;
 /**
  * The bitstream for a node's boot image, by its entry `entry` of the build plan (core/bench-plan.js systemBuildPlan's; null: none)
  * and `read(path)` (a build's file's bytes): { bit: { bytes, device } }, or { why }: only one built from the current sources, as
- * the card is used days later.
+ * the card is used days later. `again`: what to run to have one.
  */
-export async function bootBitstream(node, entry, read) {
-  const again = 'run Generate Programming File, then Compile PS Program';
+export async function bootBitstream(node, entry, read, again = 'run Generate Programming File, then Compile PS Program') {
   if (entry?.state === 'out of date') return { why: `its bitstream is out of date (${entry.reason}): ${again}` };
   const bytes = entry?.state === 'up to date' && await Promise.resolve().then(() => read(entry.image)).catch(() => null);
   return bytes?.length ? { bit: { bytes, device: nodeDevice(node).part } } : { why: `it has no bitstream yet: ${again}` };

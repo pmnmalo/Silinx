@@ -102,11 +102,15 @@ async function buildDir(name, node, prog) {
   return root;
 }
 
-// the bitstream for the node's boot image, or why none (#4692): its entry in the bench's build plan, a lone device's own
+/** The entry of the Zynq device `node` in its bench's build plan, a lone device's own (its bitstream, whether it is up to date). */
+export const bitEntry = async (name, node) => await (await import('./lone-zynq.js')).entry(name)
+  ?? (await (await import('./bench-plan.js')).readBuildPlan(name)).nodes.find((e) => e.id === node.id);
+
+// the bitstream for the node's boot image, or why none (#4692)
 async function bitstreamOf(name, node) {
   let entry;
   try {
-    entry = await (await import('./lone-zynq.js')).entry(name) ?? (await (await import('./bench-plan.js')).readBuildPlan(name)).nodes.find((e) => e.id === node.id);
+    entry = await bitEntry(name, node);
   } catch (e) { return { why: `whether its bitstream is up to date could not be read: ${e.message}` }; }
   return bootBitstream(node, entry, (f) => fs.readFile(P.safeJoin(P.projectDir(name), f)));
 }

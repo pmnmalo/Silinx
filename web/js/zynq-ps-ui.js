@@ -16,13 +16,15 @@ import { saveAll } from './processes.js';
 import { isPsPath, psOfBoard, psNodeRoot } from '/core/zynq-ps.js';
 import { deviceDir } from '/core/import-source.js';
 import { relInNode } from '/core/bench-layout.js';
-import { downloadBlob } from './download.js';
+import { downloadBlob, downloadUrl } from './download.js';
 
 const RUNS = {
   // (the browser edition's: clang and lld in this browser, web/js/api-local-ps.js, #5904)
   compile: { name: 'Compile PS Program', call: (p, n) => api.psProgram(p, n), browser: null },
   run: { name: 'Run PS Program', call: (p, n) => api.psRun(p, n),
     browser: 'a Zynq\'s PS program is loaded and started by the local server\'s OpenOCD for now (the browser edition compiles it, it does not load it): run Silinx\'s server' },
+  // (its PL as a PYNQ overlay, #9247: core/pynq-overlay.js; the browser edition's downloaded, a zip of its files)
+  pynq: { name: 'Write PYNQ Overlay', call: (p, n) => api.pynqOverlay(p, n), browser: null },
 };
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 
@@ -42,12 +44,13 @@ function psTarget(sel) {
   return null;
 }
 
-/** Its process (Compile PS Program), or none. */
+/** Its processes (Compile PS Program…), or none. */
 export const psProcesses = sel => {
   const t = psTarget(sel);
   return t ? [{ id: 'ps-compile', label: RUNS.compile.name, ico: 'process', run: () => runPs(t.node, 'compile') },
     { id: 'ps-run', label: RUNS.run.name, ico: 'board', run: () => runPs(t.node, 'run') },
-    ...(api.standalone ? [{ id: 'ps-boot', label: 'Download BOOT.bin', ico: 'process', run: () => downloadBoot(t.node) }] : [])] : [];
+    ...(api.standalone ? [{ id: 'ps-boot', label: 'Download BOOT.bin', ico: 'process', run: () => downloadBoot(t.node) }] : []),
+    { id: 'ps-pynq', label: RUNS.pynq.name, ico: 'process', run: () => runPs(t.node, 'pynq') }] : [];
 };
 
 // the boot image of the last Compile PS Program downloaded (the browser edition's: its build is in the page)
@@ -58,8 +61,8 @@ async function downloadBoot(node) {
   downloadBlob('BOOT.bin', new Blob([bytes], { type: 'application/octet-stream' }));
 }
 
-/** The PS program of the node `node` (a System's Zynq node's id; null: a single device project's) compiled ('compile') or
- *  loaded and started ('run'); whether it ended well. One run at a time, as an implementation. */
+/** The PS program of the node `node` (a System's Zynq node's id; null: a single device project's) compiled ('compile'),
+ *  loaded and started ('run'), or its PL written as a PYNQ overlay ('pynq'); whether it ended well. One run at a time, as an implementation. */
 async function runPs(node = null, kind = 'compile') {
   const { name: NAME, call, browser } = RUNS[kind];
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
@@ -79,6 +82,7 @@ async function runPs(node = null, kind = 'compile') {
     const res = await followJob(job, line => R.log(line, cls(line)));
     if (runState.stopRequested) { R.stopped(); return false; }
     const ok = res.status === 'ok';
+    if (ok && res.download) downloadUrl(res.download.url, res.download.filename);
     if (ok) R.log(`\nProcess "${what}" completed successfully`, 'ok');
     else R.failed(res.error);
     return ok;

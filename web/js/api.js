@@ -193,6 +193,7 @@ export const api = {
   tryC: (name, body) => req('POST', `/api/projects/${enc(name)}/try-c`, body),   // (a PIC24's C function tried, XC16's, #6652)
   psProgram: (name, node) => req('POST', `/api/projects/${enc(name)}/ps`, node ? { node } : {}),   // (a Zynq's PS program, #4687)
   psRun: (name, node) => req('POST', `/api/projects/${enc(name)}/ps-run`, node ? { node } : {}),   // (… loaded over JTAG and started)
+  pynqOverlay: (name, node) => req('POST', `/api/projects/${enc(name)}/pynq`, node ? { node } : {}),   // (… its PL as a PYNQ overlay, #9247)
   buildPlan: name => req('GET', `/api/projects/${enc(name)}/build-plan`),   // (a System's, #5489)
   connectedBoards: name => req('GET', `/api/projects/${enc(name)}/boards`),   // (a System's nodes and their boards, #5489)
   programPlan: (name, node) => req('GET', `/api/projects/${enc(name)}/program-plan?node=${enc(node)}`),   // (a System's, #5489)

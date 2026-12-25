@@ -323,6 +323,8 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
   api.post('/projects/:p/ps', checkBody(PS_BODY), wrap(async req => ({ job: (await (await import('./zynq-ps-compile.js')).startPsCompile(req.params.p, req.body)).id })));
   // (… loaded over JTAG and started by OpenOCD: server/zynq-ps-run.js, #4687)
   api.post('/projects/:p/ps-run', checkBody(PS_BODY), wrap(async req => ({ job: (await (await import('./zynq-ps-run.js')).startPsRun(req.params.p, req.body)).id })));
+  // (… and its PL as a PYNQ overlay: server/pynq-overlay.js, #9247)
+  api.post('/projects/:p/pynq', checkBody(PS_BODY), wrap(async req => ({ job: (await (await import('./pynq-overlay.js')).startPynqOverlay(req.params.p, req.body)).id })));
 
   // (a System built by its plan, the FPGA nodes first: server/bench-build-all.js and server/bench-plan.js, #5489)
   api.get('/projects/:p/build-plan', wrap(async req => (await import('./bench-plan.js')).readBuildPlan(req.params.p)));

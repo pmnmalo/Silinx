@@ -169,6 +169,12 @@ export const BUILD_PT_PATTERNS = [
   [/^Silinx toolchain failed(?: in step '(\S+)')?: see the messages above\.$/, (m, s) => `a Toolchain Silinx falhou${s ? ` no passo '${s}'` : ''}: veja as mensagens acima.`],
   [/^Silinx toolchain failed(?:: ([\s\S]+))?$/, (m, e) => `a Toolchain Silinx falhou${e ? `: ${t(e)}` : ''}`],   // (the browser edition's)
   [/^(ISE|Vivado|Quartus) flow failed(?: in step '(\S+)')? \(exit code (-?\w+)\)$/, (m, w, s, c) => `o fluxo do ${w} falhou${s ? ` no passo '${s}'` : ''} (código de saída ${c})`],
+  // (Write PYNQ Overlay's refusals, #9247: core/pynq-overlay.js, core/zynq-ps-boot.js bootBitstream)
+  [/^([A-Za-z]\w*): no PYNQ overlay: ([\s\S]+)$/, (m, id, why) => `${id}: sem overlay PYNQ: ${t(why)}`],
+  [/^it has no PS register map \(its properties' PS register map, an AXI4-Lite one\): the overlay's Python reads and writes its registers$/,
+    'não tem mapa de registos do PS (nas suas propriedades, Mapa de registos do PS, um em AXI4-Lite): o Python do overlay lê e escreve os seus registos'],
+  [/^it has no bitstream yet: run Generate Programming File, then Write PYNQ Overlay$/, 'ainda não tem bitstream: corra Gerar Ficheiro de Programação e depois Escrever o Overlay PYNQ'],
+  [/^its bitstream is out of date \((.+)\): run Generate Programming File, then Write PYNQ Overlay$/, (m, why) => `o seu bitstream está desatualizado (${t(why)}): corra Gerar Ficheiro de Programação e depois Escrever o Overlay PYNQ`],
   [/^its PS program did not compile \((\d+) error\(s\), (\d+) warning\(s\)\)$/, 'o seu programa do PS não compilou ($1 erro(s), $2 aviso(s))'],
   [/^its PS program was not started \(is the board connected and on, its boot jumper on JTAG\?\)$/, 'o seu programa do PS não arrancou (a placa está ligada ao computador e à corrente, com o jumper de arranque em JTAG?)'],
   [/^Process failed: ([\s\S]+)$/, (m, e) => `O processo falhou: ${e === 'see log' ? 'ver o registo' : t(e)}`],

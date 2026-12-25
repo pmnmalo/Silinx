@@ -208,7 +208,7 @@ export const SURFACE_PARITY = {
     // (a multi-device project's, a processor's)
     'Check Bench': ['check_drawing'], 'Implement Bench': ['run_process'], 'Build Plan': ['check_drawing'], 'Build': ['run_process'],
     'Build All': ['run_process'], 'Connected Boards': ['program_board'], 'Program': ['program_board'], 'Program Node': ['program_board'],
-    'Program All': ['program_board'], 'Compile PS Program': ['run_process'], 'Run PS Program': ['program_board'], 'Download BOOT.bin': ['run_process'],
+    'Program All': ['program_board'], 'Compile PS Program': ['run_process'], 'Run PS Program': ['program_board'], 'Download BOOT.bin': ['run_process'], 'Write PYNQ Overlay': ['run_process'],
     'Simulate Bench': ['simulate'], 'Simulate Node': ['simulate'], 'Simulation Properties…': ['set_process_properties'],
     'Try it Properties…': ['set_process_properties'],   // (no Try it row: no process tree has one, #8444, #8966; its row's menu's)
     'Firmware: *': { view: VIEW, tools: ['project_info'] },   // (a firmware made outside Silinx: nothing to build, its file said)
