@@ -182,7 +182,8 @@ beginners. *Edit ▸ Design Checks* turns the warnings off; a comment `-- silinx
 
 After *Implement Design*, the **Static Timing Report** (the Silinx toolchain's or AMD Vivado's) gives
 the slowest paths against the clock's PERIOD constraint. Its **Paths** panel draws each path's stages as bars (the
-clock-to-out, the nets, the logic, the setup), or the worst path between two registers chosen (From, To). **Show
+clock-to-out, the nets, the logic, the setup), or the worst path between two registers chosen (From, To); of a
+design with more than 5000 pairs of registers, each register's slowest paths are kept, and the panel says so. **Show
 Path** marks the source lines the path's logic comes from, in their editors; the elements of the drawings those lines
 are generated from; and its sites and nets in the FPGA view when it is open. A slow path leads back to the line, or
 the state, that makes it slow.

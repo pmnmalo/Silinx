@@ -42,6 +42,7 @@ export const FPGA_PT = {
   'From the timing analysis before this edit': 'Da análise temporal anterior a esta edição',
   'Any register': 'Qualquer registo', 'The register the paths start from': 'O registo onde os caminhos começam',
   'The register the paths end in': 'O registo onde os caminhos terminam', 'No path between these registers.': 'Nenhum caminho entre estes registos.',
+  'A large design: only the slowest paths of each register are kept.': 'Um projeto grande: só são guardados os caminhos mais lentos de cada registo.',
   "Mark the source lines of the path's logic, and the path in the FPGA view when it is open": 'Marcar as linhas de código da lógica do caminho, e o caminho na vista da FPGA quando estiver aberta',
   'Open the FPGA view on the path: its sites and its nets': 'Abrir a vista da FPGA no caminho: os seus sítios e as suas redes',
 };

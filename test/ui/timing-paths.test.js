@@ -253,6 +253,24 @@ uiTest('#3178 the Paths panel between two registers: From and To choose the pair
   assert.equal((await look(page)).rows.length, 3);
 });
 
+uiTest('#10706 the Paths panel of a large design, some pairs left out: said beside a register\'s paths and in place of "No path"', E, async (page) => {
+  await timedProject('PathsCut');
+  await fs.writeFile(path.join(env.server.workspace, 'PathsCut', 'build', 'open', 'paths.json'), JSON.stringify({ ...PATHS, pairsLeft: 4 }));
+  await page.setViewport(1600, 800);
+  await page.openProject('PathsCut');
+  await openReport(page);
+  const choose = (from, to) => page.eval((r, v) => { document.querySelectorAll(`${r} .tp-pick`).forEach((s, i) => { s.value = v[i]; s.dispatchEvent(new Event('change')); }); }, R, [from, to]);
+  const said = () => page.eval((r) => { const n = document.querySelector(`${r} .tp-none`); return [n.hidden ? null : n.textContent, document.querySelectorAll(`${r} .tp-row`).length]; }, R);
+  const CUT = 'A large design: only the slowest paths of each register are kept.';
+  assert.deepEqual(await said(), [null, 3], 'the slowest paths: complete, nothing said');
+  await choose('u1.r', '');
+  assert.deepEqual(await said(), [CUT, 1]);
+  await choose('u1.r', 'u1.q');
+  assert.deepEqual(await said(), [null, 1], 'the pair asked for is there');
+  await choose('', 'u1.r');
+  assert.deepEqual(await said(), [CUT, 0]);
+});
+
 // ISE's report (#3178): its Paths panel beside build/<top>.twr, trce's paths (blinky's, ISE 14.7's: test/fixtures/trce)
 // back to the project's HDL by XST's names; Show Path marks the prescaler's always block
 uiTest('#3178 the Paths panel beside ISE\'s timing report: trce\'s paths, Show Path in the HDL back through XST\'s names', E, async (page) => {
