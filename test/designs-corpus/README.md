@@ -80,7 +80,8 @@ The EPFL benchmarks are also measured against the competition's best-known LUT-6
 `research/epfl-records` (#367), its table in [docs/QUALITY.md](../../docs/QUALITY.md).
 
 `wrappers/` holds Silinx's own glue: `mcu80_hello.vhd` (light8080's SoC with its 'hello' program
-as a top without an array generic) and `vtr_memories.v` (behavioural models of VTR's
+as a top without an array generic), `neorv32_imem_image.vhd` (neorv32's program: a byte stored at each offset of
+a word and read back on its outputs, #10650) and `vtr_memories.v` (behavioural models of VTR's
 `single_port_ram` / `dual_port_ram` hard blocks).
 
 ## The stages (`run.mjs`)
@@ -220,7 +221,7 @@ stage, repeats counted. The I/O wrapper, the times and the cell counts of Yosys 
 | serv | Verilog | ISC | pass | - | pass | pass | complete | XC3S250E | 191 | 338 | 355 | 11.652 | 20 (frontend 20) |
 | picorv32 | Verilog | ISC | pass | - | pass | pass | complete | XC3S250E | 702 | 1401 | 767 | 12.082 | 33 (frontend 28, synth 5) |
 | femtorv32-quark | Verilog | BSD-3-Clause | pass | - | pass | pass | complete | XC3S250E | 409 | 815 | 224 | 16.365 | 0 |
-| neorv32 | VHDL | BSD-3-Clause | pass | - | pass | pass | complete | XC3S250E | 1630 | 3249 | 1298 | 15.953 | 69 (frontend 47, synth 22) |
+| neorv32 | VHDL | BSD-3-Clause | pass | - | pass | pass | complete | XC3S250E | 1628 | 3247 | 1300 | 15.580 | 68 (frontend 47, synth 21) |
 | light8080 | VHDL | LGPL-2.1 | pass | pass | pass | pass | complete | XC3S250E | 517 | 1031 | 236 | 17.057 | 5 (frontend 5) |
 | t80 | VHDL | BSD-3-Clause-style | pass | - | pass | pass | complete | XC3S250E | 1026 | 2043 | 233 | 18.689 | 5 (frontend 5) |
 | verilog-uart | Verilog | MIT | pass | - | pass | pass | complete | XC3S250E | 109 | 215 | 79 | 7.832 | 0 |
@@ -270,11 +271,11 @@ stage, repeats counted. The I/O wrapper, the times and the cell counts of Yosys 
 | itc99-b09 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 19 | 38 | 28 | 5.611 | 0 |
 | itc99-b10 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 21 | 41 | 24 | 5.367 | 0 |
 | itc99-b11 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 88 | 171 | 36 | 8.558 | 0 |
-| itc99-b12 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 178 | 354 | 119 | 9.347 | 1 (synth 1) |
+| itc99-b12 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 183 | 364 | 119 | 8.975 | 1 (synth 1) |
 | itc99-b13 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 42 | 82 | 64 | 5.889 | 0 |
 | itc99-b14 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 648 | 1287 | 334 | 34.203 | 1 (flow 1) |
-| itc99-b15 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 1245 | 2479 | 546 | 21.906 | 3 (frontend 2, synth 1) |
-| itc99-b17 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S500E | 3734 | 7435 | 1380 | 22.704 | 6 (frontend 2, synth 3, flow 1) |
+| itc99-b15 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 1331 | 2650 | 546 | 18.978 | 3 (frontend 2, synth 1) |
+| itc99-b17 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S500E | 3736 | 7438 | 1380 | 23.219 | 6 (frontend 2, synth 3, flow 1) |
 | itc99-b20 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 1377 | 2735 | 492 | 35.363 | 1 (flow 1) |
 | itc99-b21 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 1370 | 2727 | 492 | 36.941 | 1 (flow 1) |
 | itc99-b22 | VHDL | ITC'99 notice | pass | - | pass | pass | complete | XC3S250E | 2014 | 4002 | 706 | 37.843 | 2 (frontend 1, flow 1) |
