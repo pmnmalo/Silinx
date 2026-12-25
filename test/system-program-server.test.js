@@ -160,10 +160,7 @@ test('#5489 the refusals: an untrusted project, no such node, a node not built; 
   assert.deepEqual([r.data.programmed, r.data.warnings, r.data.errors], [['uno'], [], []]);
   // (its node's outcome and what avrdude said, #6651)
   assert.deepEqual(r.data.devices, [{ id: 'uno', status: 'programmed', image: 'uno/build/hello.hex', programmer: 'arduino-cli upload', board: 'USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', said: ['avrdude: 2 bytes of flash verified'], error: null }]);
-  // (node, device's old name, kept one release, #7926: the same; data.node and data.nodes the same as device and devices)
-  const o = await tool.run({ project: 'mc', node: 'uno' });
-  assert.deepEqual([o.text.split('\n')[0], o.data.device, o.data.node, o.data.nodes], [r.text.split('\n')[0], 'uno', 'uno', r.data.devices]);
-  await assert.rejects(tool.run({ project: 'mc', device: 'uno', node: 'fpga' }), { message: 'device or node (its old name), not both' });
+  assert.deepEqual([r.data.device, 'node' in r.data, 'nodes' in r.data], ['uno', false, false]);   // (node and nodes, their old names, gone, #10767)
   const h = await tool.run({ project: 'mc', device: 'uno', connected: 'A1' });
   assert.deepEqual(h.data.warnings, ['uno: its board chosen by hand: USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)']);
   const all = await tool.run({ project: 'mc', device: '*' });
@@ -219,7 +216,7 @@ test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark
   const sys = await TOOLS.find(t => t.name === 'check_drawing').run({ project: 'pic', file: 'bench.circ.json' });
   assert.deepEqual(sys.data.plan.nodes.map(e => [e.id, e.state]), [['fpga', 'not built'], ['pic', 'given']]);
   boards([ADEPT], []);
-  const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'pic', node: 'pic' });
+  const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'pic', device: 'pic' });
   assert.equal(r.isError, true);
   // (a PIC24 programmed by MPLAB IPE since #8492: no PKOB4 connected, said)
   assert.deepEqual(r.data.errors, ['pic: not programmed: no board connected for it (Explorer 16/32, USB 04d8)', 'the device(s) pic not programmed']);
@@ -247,7 +244,7 @@ test('#5697 a CircuitPython node: its program as code.py and its folder\'s other
     assert.equal(fs.readFileSync(path.join(drive, 'lib/util.py'), 'utf8'), 'def double(x):\n    return 2 * x\n');
     assert.deepEqual(fs.readdirSync(drive).sort(), ['boot_out.txt', 'code.py', 'lib']);
     // MCP: the same
-    const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'cpy', node: 'pico' });
+    const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'cpy', device: 'pico' });
     assert.equal(r.isError, false, r.text);
     assert.deepEqual([r.data.programmed, r.data.warnings, r.data.errors], [['pico'], [], []]);
   } finally { delete process.env.SILINX_CIRCUITPY; }

@@ -142,7 +142,7 @@ test('#5874 new_project_from_example: a processor board\'s example made; the ref
   assert.deepEqual(lines(a.text), ['Single device project \'n1\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/build/clock.hex.']);   // (its board alone on its bench: opened on its program, #6788)
   assert.deepEqual(a.data, { project: 'n1', board: 'explorer-1632', node: 'pic', firmware: 'pic/build/clock.hex', system: 'bench.circ.json', opens: null, trusted: false });
   const info = (await ok('project_info', { project: 'n1' })).data;
-  assert.deepEqual([info.devices.length, info.board, info.nodes.map(n => [n.id, n.board])], [1, 'explorer-1632', [['pic', 'explorer-1632'], ['bench', null]]]);
+  assert.deepEqual([info.devices.length, info.board, info.deviceDetails.map(n => [n.id, n.board])], [1, 'explorer-1632', [['pic', 'explorer-1632'], ['bench', null]]]);
   await fails('new_project_from_example', { name: 'r1', example: 'clock-pic24', board: 'pico' }, 'board: \'pico\' is not a board of its type, PIC24 (explorer-1632)');
   await fails('new_project_from_example', { name: 'r2', example: 'blinky-pic24', start: 'multi' }, 'blinky-pic24 is not a multi example (it starts with single)');
   await fails('new_project_from_example', { name: 'r3', example: 'blinky-pic24', start: 'circuit' }, 'blinky-pic24 is not a circuit example (it starts with single)');

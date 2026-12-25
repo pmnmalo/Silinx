@@ -58,10 +58,8 @@ test('a design project: its drawings, Check Syntax, no HDL test bench (#8219); p
   const info = await ok('project_info', { project: 'd1' });
   // (where it is stored and its last back-up, #4971)
   assert.equal(info.text, 'd1: no device on its bench, top traffic, test bench (none)\n  bench.circ.json\n  src/traffic.fsm.json\n  tree (the rows of the Design pane: its bench its top, #6834):\n    d1 (bench.circ.json)\n  instances (the Design pane\'s Hierarchy):\n    d1 (bench.circ.json)\n      traffic\n  modules to simulate (the Simulation tab\'s list): traffic\n  stored in the folder <workspace>/d1 on the disk; last back-up: none recorded');
-  // (its old keys, nodes and system, the same values for one release, #7926)
-  const { nodes: oldNodes, system: oldSystem, ...data } = info.data;
-  assert.deepEqual([oldNodes, oldSystem], [data.deviceDetails, data.benchModel]);
-  assert.deepEqual(data, { project: 'd1', top: 'traffic', simTop: null, simulationModules: [{ module: 'traffic', name: 'traffic' }], device: null, board: null, constraints: null, files: ['bench.circ.json', 'src/traffic.fsm.json'], untrusted: info.data.untrusted, devices: [],   // (its mode, #5754; the devices on its bench, #7892)
+  assert.deepEqual(info.data, {   // (no nodes nor system, the old keys, #10767)
+    project: 'd1', top: 'traffic', simTop: null, simulationModules: [{ module: 'traffic', name: 'traffic' }], device: null, board: null, constraints: null, files: ['bench.circ.json', 'src/traffic.fsm.json'], untrusted: info.data.untrusted, devices: [],   // (its mode, #5754; the devices on its bench, #7892)
     deviceDetails: [{ id: 'design', kind: 'design', board: null, module: 'traffic', lang: 'vhdl', files: [] }],   // (its one node, #5414: no implicit one, its files at its root no folder, #7200's step 3)
     benchModel: { format: 'silinx-system', version: 2, name: 'd1', links: [], nodes: [{ id: 'design', kind: 'design', module: 'traffic', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }] },   // (its System, derived, #5416)
     benches: [],   // (none: no circuit holding boards, #6314, #6466)

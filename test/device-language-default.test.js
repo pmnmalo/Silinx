@@ -30,7 +30,7 @@ test('#7629 edit_circuit set: a device\'s language taken off (its (default), the
   let id = 0;
   const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return r; };
   const part = async () => JSON.parse(await P.readFile('Ld', 'bench.circ.json')).parts.find((p) => p.label === 'fpga');
-  const node = async () => (await call('project_info', { project: 'Ld' })).structuredContent.nodes.find((n) => n.id === 'fpga');
+  const node = async () => (await call('project_info', { project: 'Ld' })).structuredContent.deviceDetails.find((n) => n.id === 'fpga');
   await call('new_project_from_example', { example: 'uart-fpga-pico', name: 'Ld' });
   // (the project's VHDL-93; the device's own VHDL-2008)
   await P.updateProject('Ld', (pj) => { const { vhdlStandard, ...rest } = pj; return rest; });

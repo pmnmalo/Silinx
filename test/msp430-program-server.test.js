@@ -197,7 +197,7 @@ test('#9287 two LaunchPads connected: refused, by their serial numbers too, with
     assert.ok(!fs.existsSync(path.join(P.projectDir('pads'), `${tool.toLowerCase()}-args.json`)), 'the tool not run');
   }
   await config({ mspdebug: MSPDEBUG });
-  const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'pads', node: 'pad2' });
+  const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'pads', device: 'pad2' });
   assert.equal(r.isError, true);
   assert.ok(r.text.includes(why('mspdebug')), r.text);
   // (a node with no serial number: not asked which board it is, the tool could not take the answer)
@@ -223,10 +223,10 @@ test('#6648 MCP: program_board with an MSP430 node, by mspdebug', { skip: POSIX_
   await made('lp4');
   devices([EZFET]);
   const tool = TOOLS.find(t => t.name === 'program_board');
-  const r = await tool.run({ project: 'lp4', node: 'g2et' });
+  const r = await tool.run({ project: 'lp4', device: 'g2et' });
   assert.equal(r.isError, false, r.text);
   assert.equal(r.text.split('\n')[0], 'Programmed g2et: 1 node(s) programmed (g2et), 0 failed, 0 not programmed.');
-  assert.deepEqual(r.data.nodes.map(n => [n.id, n.status, n.programmer, n.board]), [['g2et', 'programmed', 'mspdebug (eZ-FET)', 'USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver)']]);
+  assert.deepEqual(r.data.devices.map(n => [n.id, n.status, n.programmer, n.board]), [['g2et', 'programmed', 'mspdebug (eZ-FET)', 'USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver)']]);
 
   // (toolchain_info says which programs it here)
   const info = await TOOLS.find(t => t.name === 'toolchain_info').run({});

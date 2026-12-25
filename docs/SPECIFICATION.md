@@ -377,7 +377,7 @@ editor (#6590): its components and its parts and wires. The System editor, the l
 - The order: the FPGAs first, then the microcontrollers one after another, each starting once it is programmed.
 - Boards are told apart by their USB id (vendor, product, serial number), each matched to its device.
 - **Program All** and **Program Node**, one line a device in the console (`uno: programmed.`); the MCP's
-  `program_board` with `device` (`node` its old name, kept one release, #7926).
+  `program_board` with `device`.
 
 **Analog** is roadmap #5387: behavioural first (sensor curves, a potentiometer on an ADC, PWM through an RC filter),
 real circuits with ngspice (#5386) later.
@@ -2385,7 +2385,7 @@ characters, so a long run (the bench's Try it has no end) costs the same at each
 circuit's file beside it), its boards under it, the other devices under the project, in the bench's order; a processor
 board alone on its bench its Bench (or its board) under the project, with no row of its shield. One description makes them all (`core/project-device-info.js` `benchTree`, the MCP's `project_info`'s
 `tree` too; its `deviceDetails`, each device with its files and folder, and its `benchModel`, the model the engine reads the
-bench as, #7926: their old keys `nodes` and `system` kept one release, then removed). Each puts its own runs under those rows; a device with none there (a terminal, a circuit on the Implementation tab)
+bench as, #7926; no `nodes` nor `system`, their old keys, #10767). Each puts its own runs under those rows; a device with none there (a terminal, a circuit on the Implementation tab)
 keeps its row, disabled, its tip why. One device alone on its bench keeps under its top only Simulation Properties…,
 Build Plan and Connected Boards: its board's own Try it, Simulate Node, Build and Program run the whole project with its
 bench.
@@ -4623,7 +4623,7 @@ configured as the Spartan-3E is; neither board has been tried yet.
   `uno: failed, …: <why>`, `pic: not programmed: <why>`) and `Program: 2 device(s) programmed (fpga, uno), 0 failed, 0 not
   programmed.`; a device that fails, the next goes on. The job's result has each device's outcome (`devices`: its status, image,
   programmer, board, what its programmer said, its error), kept when the job fails. The MCP's `program_board` with `device`
-  (`*` Program All; its `data.devices` those outcomes; `node` and `data.nodes` their old names, kept one release, #7926) and `connected` (its board by hand: a serial number or a port). The browser edition programs an FPGA
+  (`*` Program All; its `data.devices` those outcomes) and `connected` (its board by hand: a serial number or a port). The browser edition programs an FPGA
   device over WebUSB and a microcontroller over Web Serial, as below (#7984). Not done: the microcontrollers leaving reset together (each upload resets its own board).
 
 
@@ -5407,7 +5407,7 @@ Arduino's USB ids, `MCU_USB`; the Explorer 16/32's USB-UART, its MCP2221A, 04d8:
 shows the board's bytes as the simulation's text (`bytesText`), so a class compares the simulation, the emulation and the
 board, and the line typed goes to the board; Disconnect, or the board unplugged (said), gives it back to the emulation.
 The local server does the same for the MCP's `serial_terminal` (`server/serial-monitor.js`) through arduino-cli's monitor
-(no serial library of Silinx's): a device's board (`device`; `node` its old name, kept one release, #7926) matched by its USB id as Program Node's and Program's, or a port given. An Explorer 16/32's port is its USB-UART's, its PKOB4
+(no serial library of Silinx's): a device's board (`device`) matched by its USB id as Program Node's and Program's, or a port given. An Explorer 16/32's port is its USB-UART's, its PKOB4
 connected or not; with none connected, several, or two Explorers on the bench and one USB-UART, it is refused, said: the
 port is given.
 

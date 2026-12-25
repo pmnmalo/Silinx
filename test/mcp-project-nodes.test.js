@@ -30,7 +30,7 @@ async function call(name, args = {}) {
 test('#5414 project_info of a multi-device project: its nodes, each with its board, module and files, its folder\'s (#5488), an FPGA\'s VHDL standard (#7544); a line of them', async () => {
   await P.createProject({ name: 'ua', template: 'uart-avr' });
   const r = await call('project_info', { project: 'ua' });
-  assert.deepEqual(r.data.nodes, [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', module: null, lang: 'c', files: ['uno/build/hello.hex'], folder: 'uno', inFolder: ['uno/hello.asm'] },
+  assert.deepEqual(r.data.deviceDetails, [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', module: null, lang: 'c', files: ['uno/build/hello.hex'], folder: 'uno', inFolder: ['uno/hello.asm'] },
     { id: 'fpga', kind: 'fpga', board: 'basys2', variant: '250', module: 'uart', lang: 'vhdl', vhdlStandard: '2008', files: ['fpga/uart.ucf'],
     folder: 'fpga', inFolder: ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd'] },
     { id: 'bench', kind: 'circuit', board: null, module: null, files: ['bench.circ.json'] }]);   // (the bench's at the root: no folder of its own, #7426)
@@ -40,12 +40,12 @@ test('#5414 project_info of a multi-device project: its nodes, each with its boa
 test('#5414 project_info of an FPGA project and of a design project: its one node (no implicit one, #7200\'s step 3); no nodes line', async () => {
   await P.createProject({ name: 'bl', template: 'blinky-fpga' });
   const f = await call('project_info', { project: 'bl' });
-  assert.deepEqual(f.data.nodes.map(n => [n.id, n.kind, 'implicit' in n, n.board, n.module, n.files, n.folder]), [['basys2', 'fpga', false, 'basys2', 'top', ['basys2/constraints/top.ucf'], 'basys2']]);
-  assert.ok(f.data.nodes[0].inFolder.includes('basys2/constraints/top.ucf'), String(f.data.nodes[0].inFolder));
+  assert.deepEqual(f.data.deviceDetails.map(n => [n.id, n.kind, 'implicit' in n, n.board, n.module, n.files, n.folder]), [['basys2', 'fpga', false, 'basys2', 'top', ['basys2/constraints/top.ucf'], 'basys2']]);
+  assert.ok(f.data.deviceDetails[0].inFolder.includes('basys2/constraints/top.ucf'), String(f.data.deviceDetails[0].inFolder));
   assert.doesNotMatch(f.text, /nodes:/);
   await P.createProject({ name: 'dl', start: 'circuit' });
   const d = await call('project_info', { project: 'dl' });
-  assert.deepEqual(d.data.nodes, [{ id: 'design', kind: 'design', board: null, module: null, lang: 'vhdl', files: [] }]);
+  assert.deepEqual(d.data.deviceDetails, [{ id: 'design', kind: 'design', board: null, module: null, lang: 'vhdl', files: [] }]);
   assert.doesNotMatch(d.text, /nodes:/);
 });
 
@@ -57,7 +57,7 @@ test('#5414 #7925 project_info of a multi-device project with no System document
   const file = path.join(P.projectDir('sx'), 'silinx.json');
   fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), version: 5, profile: 'system' }, null, 2));
   const r = await call('project_info', { project: 'sx' });
-  assert.deepEqual(r.data.nodes, [{ id: 'fpga', kind: 'fpga', board: null, module: null, lang: 'vhdl', files: [] }]);
+  assert.deepEqual(r.data.deviceDetails, [{ id: 'fpga', kind: 'fpga', board: null, module: null, lang: 'vhdl', files: [] }]);
   assert.equal(fs.existsSync(path.join(P.projectDir('sx'), 'bench.circ.json')), false);
   assert.deepEqual(r.text.split('\n'), ['sx: top (none), test bench (none), no board (no device), constraints (none)', '  stored in the folder <workspace>/sx on the disk; last back-up: none recorded']);
 });
@@ -65,19 +65,19 @@ test('#5414 #7925 project_info of a multi-device project with no System document
 test('#5416 project_info\'s system: a multi-device project\'s document, an FPGA project\'s and a design project\'s implicit; nothing written', async () => {
   const ua = await call('project_info', { project: 'ua' });
   // (its System document migrated onto its bench when the MCP opened it, #6477: its System its bench's, its name its document's kept)
-  assert.deepEqual([ua.data.system.name, ua.data.system.nodes.map((n) => n.id)], ['uart_avr', ['uno', 'fpga', 'bench']]);
+  assert.deepEqual([ua.data.benchModel.name, ua.data.benchModel.nodes.map((n) => n.id)], ['uart_avr', ['uno', 'fpga', 'bench']]);
   // (its device its bench part's, format 5, #7892: read as the project is)
   const read = await P.readProject('bl');
   const before = fs.readdirSync(P.projectDir('bl'), { recursive: true }).sort();
   const desc = fs.readFileSync(path.join(P.projectDir('bl'), 'silinx.json'), 'utf8');
   const bl = await call('project_info', { project: 'bl' });
-  assert.deepEqual(bl.data.system, { format: 'silinx-system', version: 2, name: 'bl', links: [], nodes: [{ id: 'basys2', kind: 'fpga', module: 'top', board: 'basys2', variant: '250',
+  assert.deepEqual(bl.data.benchModel, { format: 'silinx-system', version: 2, name: 'bl', links: [], nodes: [{ id: 'basys2', kind: 'fpga', module: 'top', board: 'basys2', variant: '250',
     device: read.device, constraints: 'basys2/constraints/top.ucf', lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }] });
   assert.deepEqual([fs.readdirSync(P.projectDir('bl'), { recursive: true }).sort(), fs.readFileSync(path.join(P.projectDir('bl'), 'silinx.json'), 'utf8')], [before, desc]);
   const dl = await call('project_info', { project: 'dl' });
-  assert.deepEqual(dl.data.system.nodes.map(n => [n.id, n.kind, 'implicit' in n, n.board]), [['design', 'design', false, null]]);
+  assert.deepEqual(dl.data.benchModel.nodes.map(n => [n.id, n.kind, 'implicit' in n, n.board]), [['design', 'design', false, null]]);
   const sx = await call('project_info', { project: 'sx' });   // (no bench: one FPGA's, #7925)
-  assert.deepEqual([sx.data.system.nodes.map((n) => [n.id, n.kind, n.board]), sx.data.system.links], [[['fpga', 'fpga', null]], []]);
+  assert.deepEqual([sx.data.benchModel.nodes.map((n) => [n.id, n.kind, n.board]), sx.data.benchModel.links], [[['fpga', 'fpga', null]], []]);
 });
 
 test('#6314 project_info\'s benches (#6466): a circuit holding boards, the devices on it; a line of them; none for the others', async () => {
@@ -120,16 +120,20 @@ test('#6537 project_info: a System\'s and a single device project\'s tree, the r
   assert.match(bl.text, /\n {2}tree \(the rows of the Design pane and of Simulate and Implement\):\n {4}bl \(bench\.circ\.json\)\n {6}Basys2 \(xc3s250e-4-cp132\)\n/);
 });
 
-test('#7926 project_info: the devices in detail as deviceDetails, the bench\'s model as benchModel; nodes and system, their old keys, the same values for one release', async () => {
+test('#10767 new_project start multi: its bench as bench, no system, its old key', async () => {
+  const r = await call('new_project', { name: 'empty-bench', start: 'multi' });
+  assert.deepEqual(r.data, { project: 'empty-bench', board: null, bench: 'bench.circ.json', devices: [], trusted: false });
+});
+
+test('#7926 project_info: the devices in detail as deviceDetails, the bench\'s model as benchModel; no nodes nor system, their old keys (#10767)', async () => {
   await P.createProject({ name: 'ua7926', template: 'uart-avr' });
   const { data } = await call('project_info', { project: 'ua7926' });
   assert.deepEqual(data.deviceDetails.find((n) => n.id === 'uno')?.kind, 'mcu');
-  assert.deepEqual(data.nodes, data.deviceDetails);
   assert.equal(data.benchModel.name, 'uart_avr');
-  assert.deepEqual(data.system, data.benchModel);
+  assert.deepEqual(['nodes' in data, 'system' in data], [false, false]);
   // (a project with no device: the same keys)
   await call('new_project', { name: 'nd7926', start: 'circuit' });
   const nd = (await call('project_info', { project: 'nd7926' })).data;
   assert.ok('deviceDetails' in nd && 'benchModel' in nd);
-  assert.deepEqual(nd.nodes, nd.deviceDetails);
+  assert.deepEqual(['nodes' in nd, 'system' in nd], [false, false]);
 });

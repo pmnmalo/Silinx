@@ -153,9 +153,8 @@ async function systemOf(name, pj) {
   const tree = apart && model ? benchTree({ name: model.name, nodes, assemblies: benches, board: processorBoardOf(pj) }) : bench;
   return { system: model, nodes, benches, tree };
 }
-// project_info's devices in detail and the bench's model (#7926, decided at night 2026-12-13): deviceDetails and benchModel;
-// their old keys, nodes and system, kept one release for the MCP's clients (the same values), then removed
-const benchKeys = (nodes, system) => ({ deviceDetails: nodes, benchModel: system, nodes, system });
+// project_info's devices in detail and the bench's model (#7926, decided at night 2026-12-13): deviceDetails and benchModel
+const benchKeys = (nodes, system) => ({ deviceDetails: nodes, benchModel: system });
 // the project's modules with their uses and its instances under its bench (#7198, core/module-uses.js): { modules: [{ name,
 // file, uses }], instances (the tree with them, or null) }; none when its sources do not compile
 // (`roots`: a Circuit project's modules, its Design pane's roots: on its bench's row after its chips, those no chip uses, #8223)
@@ -426,7 +425,7 @@ export const PROJECT_TOOLS = [
         if (board || variant || language !== undefined) throw toolError('start multi: a new project begins with an empty bench; place its devices on it (edit_circuit add), not board, variant or language');
         try { await P.createProject({ name, start, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
         // (its bench alone, its System's, #6477)
-        return { text: `Empty project '${name}' made: no device on its bench ${BENCH_PATH} yet. Place its boards on the bench (edit_circuit add: each a board of the bench), join them with cables (edit_circuit cable), write their modules and firmware (write_file), then set each board's (edit_circuit set: module, firmware, interfaces).${UNTRUSTED}`, data: { project: name, board: null, system: BENCH_PATH /* (bench's old key, kept one release, #7926) */, bench: BENCH_PATH, devices: [], trusted: false } };
+        return { text: `Empty project '${name}' made: no device on its bench ${BENCH_PATH} yet. Place its boards on the bench (edit_circuit add: each a board of the bench), join them with cables (edit_circuit cable), write their modules and firmware (write_file), then set each board's (edit_circuit set: module, firmware, interfaces).${UNTRUSTED}`, data: { project: name, board: null, bench: BENCH_PATH, devices: [], trusted: false } };
       }
       const designOnly = start === 'circuit';
       if (designOnly && (board || variant)) throw toolError('start circuit: a new project begins with no device; give start circuit or a board, not both');

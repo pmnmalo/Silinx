@@ -27,7 +27,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.error, false, r.text); return r; };
 const SYS = 'uart_fpga_esp32.sys.json', BENCH = 'bench.circ.json';
 // a project's nodes as project_info says them (a bench-only project's, its bench's parts then the bench, #6477)
-const nodesOf = async (project) => (await ok('project_info', { project })).data.nodes.map((n) => [n.id, n.kind, n.board ?? null]);
+const nodesOf = async (project) => (await ok('project_info', { project })).data.deviceDetails.map((n) => [n.id, n.kind, n.board ?? null]);
 
 test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wires; refused; deleted', async () => {
   // (the example on its bench, #6328: its cable serial deleted, the bench its two boards alone)

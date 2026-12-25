@@ -52,7 +52,7 @@ const benchOnly = (name) => {
 };
 
 // what a System's check and run say, the parts compared
-const nodesOf = (d) => d.nodes.map((n) => `${n.id}:${n.kind}`).sort();
+const nodesOf = (d) => d.deviceDetails.map((n) => `${n.id}:${n.kind}`).sort();
 const wiresOf = (d) => d.wires.map((w) => `${w.link} ${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`).sort();
 const trafficOf = (d) => (d.traffic ?? []).map((t) => `${t.link} ${t.from} ${t.to} ${(t.bytes ?? []).map((b) => b.byte).join(',')}`);
 
@@ -101,7 +101,7 @@ test('#6433 a bench-only project\'s node settings set by edit_circuit on its par
   assert.match(r.text, /^M1 \(node uno\): firmware "uno\/other\.hex"$/m);
   const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('set_node'), BENCH_PATH), 'utf8'));
   assert.equal(bench.parts.find((p) => p.label === 'uno').firmware, 'uno/other.hex');
-  assert.equal((await ok('project_info', { project: 'set_node' })).data.nodes.find((n) => n.id === 'uno').files.includes('uno/other.hex'), true);   // (its firmware among its files, as a document's node's)
+  assert.equal((await ok('project_info', { project: 'set_node' })).data.deviceDetails.find((n) => n.id === 'uno').files.includes('uno/other.hex'), true);   // (its firmware among its files, as a document's node's)
   const c = await ok('check_drawing', { project: 'set_node', file: BENCH_PATH });
   assert.ok(c.data.errors.some((e) => /other\.hex/.test(e.message)), JSON.stringify(c.data.errors));
   // (refused as the System's check says it, nothing written)
@@ -115,7 +115,7 @@ test('#6433 a bench-only project\'s node settings set by edit_circuit on its par
   // (a board placed on its bench: its node the part, no System document written)
   await ok('edit_circuit', { project: 'set_node', path: BENCH_PATH, operations: [{ op: 'add', type: 'terminal', at: [80, 0] }] });
   assert.deepEqual(fs.readdirSync(P.projectDir('set_node')).filter((f) => f.endsWith('.sys.json')), []);
-  assert.ok((await ok('project_info', { project: 'set_node' })).data.nodes.some((n) => n.kind === 'terminal'));
+  assert.ok((await ok('project_info', { project: 'set_node' })).data.deviceDetails.some((n) => n.kind === 'terminal'));
 });
 
 test('#6433 an FPGA board\'s interfaces on its pins: uart-avr\'s UART on JA2 and JA3, its ports found by its constraints; the same check and run', { timeout: 300000 }, async () => {

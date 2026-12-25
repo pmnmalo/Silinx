@@ -26,14 +26,14 @@ const write = (project, f, m) => { const p = path.join(P.projectDir(project), f)
 
 test('#7716 project_info: a bench\'s sub-circuits\' devices among the nodes, a Library one\'s per placement', async () => {
   await P.createProject({ name: 'sc', template: 'uart-fpga-esp32' });
-  const before = (await ok('project_info', { project: 'sc' })).data.nodes.map((n) => n.id);
+  const before = (await ok('project_info', { project: 'sc' })).data.deviceDetails.map((n) => n.id);
   write('sc', 'lib/station.circ.json', circ('station', [{ id: 'X1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'T1', type: 'terminal', x: 30, y: 0, label: 'term' }],
     [{ id: 'C1', a: 'uno.Serial', b: 'term.serial' }]));
   write('sc', 'probe.circ.json', circ('probe', [{ id: 'X1', type: 'pico', x: 0, y: 0, label: 'pi' }]));
   const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('sc'), 'bench.circ.json'), 'utf8'));
   bench.parts.push({ id: 'U1', type: 'module:station', x: 0, y: 60 }, { id: 'U2', type: 'module:station', x: 0, y: 90 }, { id: 'U3', type: 'module:probe', x: 0, y: 120 });
   write('sc', 'bench.circ.json', bench);
-  const nodes = (await ok('project_info', { project: 'sc' })).data.nodes.map((n) => [n.id, n.kind]);
+  const nodes = (await ok('project_info', { project: 'sc' })).data.deviceDetails.map((n) => [n.id, n.kind]);
   const bench0 = before.filter((x) => x !== 'bench');
   assert.deepEqual(nodes.map(([n]) => n), [...bench0, 'U1_uno', 'U1_term', 'U2_uno', 'U2_term', 'pi', 'bench']);
   assert.deepEqual(nodes.filter(([n]) => !bench0.includes(n)).map(([, k]) => k), ['mcu', 'terminal', 'mcu', 'terminal', 'mcu', 'circuit']);
@@ -64,7 +64,7 @@ test('#7716 edit_circuit in the bench\'s circuits: devices named and cabled; a c
   assert.deepEqual([uno.error, uno.text], [true, "edit_circuit: operation 0 (add): Arduino Uno: only the project's bench (bench.circ.json) and its circuits hold boards, shields and instruments, not a device's circuit (x.circ.json) (nothing written)"]);
   // (the System: each placement's devices, the Library's named after it)
   const info = await ok('project_info', { project: 'se' });
-  assert.deepEqual(info.data.nodes.map((n) => [n.id, n.within ?? null]), [['esp', null], ['fpga', null], ['U1_uno', 'U1'], ['U1_term', 'U1'], ['U2_uno', 'U2'], ['U2_term', 'U2'], ['esp32', 'U3'], ['bench', null]]);
+  assert.deepEqual(info.data.deviceDetails.map((n) => [n.id, n.within ?? null]), [['esp', null], ['fpga', null], ['U1_uno', 'U1'], ['U1_term', 'U1'], ['U2_uno', 'U2'], ['U2_term', 'U2'], ['esp32', 'U3'], ['bench', null]]);
   // (its text says where each is, as the Design pane's row's meta)
   assert.match(info.text, /U1_uno \(mcu, arduino-uno, in U1; U1_uno\/: 0 file\(s\)\)/);
   assert.match(info.text, /esp32 \(mcu, esp32-devkitc, in U3; esp32\/: 0 file\(s\)\)/);
@@ -106,7 +106,7 @@ test('#7772 a circuit whose devices are all in its sub-circuits: placed by edit_
   assert.equal(placed.text, 'U1 (module:rack) added\nProcess "Check Circuit" of bench.circ.json completed successfully.');
   const now = JSON.parse(read('bench.circ.json'));
   write('rk', 'bench.circ.json', { ...now, cables: bench.cables.map((k) => ({ ...k, a: k.a.replace(/^pico\./, 'U1_U2_pico.') })) });
-  const nodes = (await ok('project_info', { project: 'rk' })).data.nodes.map((n) => [n.id, n.within ?? null]);
+  const nodes = (await ok('project_info', { project: 'rk' })).data.deviceDetails.map((n) => [n.id, n.within ?? null]);
   assert.deepEqual(nodes, [['fpga', null], ['U1_U1_pico', 'U1/U1'], ['U1_U2_pico', 'U1/U2'], ['bench', null]]);
   const run = await ok('try_it', { project: 'rk', bench: true, time_ns: 300e6 });
   assert.deepEqual(Object.keys(run.data.boards).sort(), ['U1_U1_pico', 'U1_U2_pico', 'bench', 'fpga']);
@@ -126,6 +126,6 @@ test('#9695 a chain of six circuits with no HDL file, a Pico in the first: each 
   assert.deepEqual(listed, ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']);
   const placed = await ok('edit_circuit', { project: 'dp', path: 'bench.circ.json', operations: [{ op: 'add', type: 'module:c6', at: [0, 100] }] });
   assert.equal(placed.text, 'U1 (module:c6) added\nProcess "Check Circuit" of bench.circ.json completed successfully.');
-  const deep = (await ok('project_info', { project: 'dp' })).data.nodes.find((n) => n.id === 'deep');
+  const deep = (await ok('project_info', { project: 'dp' })).data.deviceDetails.find((n) => n.id === 'deep');
   assert.deepEqual([deep?.kind, deep?.within], ['mcu', 'U1/U1/U1/U1/U1/U1']);
 });

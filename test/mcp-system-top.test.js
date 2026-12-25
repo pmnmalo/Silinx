@@ -99,7 +99,7 @@ test('#6477 set_top in a bench-only multi-device project: its FPGA board part\'s
 
 test('#5402 #5786 new_project mode system: a multi-device project, its System its top', async () => {
   const r = await ok('new_project', { name: 's3', start: 'multi' });
-  assert.deepEqual(['kind' in r.data, r.data.system], [false, 'bench.circ.json']);   // (its System its bench's, #6477)
+  assert.deepEqual(['kind' in r.data, r.data.bench, 'system' in r.data], [false, 'bench.circ.json', false]);   // (its System its bench's, #6477; system, its old key, gone, #10767)
   assert.equal('topSourceType' in await P.readProject('s3'), false);
 });
 

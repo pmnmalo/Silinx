@@ -50,7 +50,7 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const tree = async p => (await P.fileTree(p)).filter(f => f !== 'silinx.json' && f !== '.gitignore').sort();
 const UA = ['bench.circ.json', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uno/hello.asm'];
 const checked = async (project, file = 'bench.circ.json') => (await ok('check_drawing', { project, file })).text.split('\n').filter(l => /^(WARNING|ERROR)/.test(l));
-const nodes = async (project) => (await ok('project_info', { project })).data.nodes.map(n => [n.id, n.folder, n.inFolder]);
+const nodes = async (project) => (await ok('project_info', { project })).data.deviceDetails.map(n => [n.id, n.folder, n.inFolder]);
 const NODES = [['uno', 'uno', ['uno/hello.asm']], ['fpga', 'fpga', ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd']], ['bench', undefined, undefined]];   // (the bench's at the root: no folder of its own, #7426)
 // (a clone of the example, format 3's: not trusted, left as it is, its bench in bench/, #7426)
 const OLD = (f) => (f === 'bench.circ.json' ? 'bench/bench.circ.json' : f);
