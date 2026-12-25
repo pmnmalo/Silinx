@@ -1169,35 +1169,55 @@ node --test --test-name-pattern="for the (nexys3|atlys) with nextpnr's Map" test
 Since #3140 nextpnr's Map is the default: the ISE tests check it with no variable, and `SILINX_S6_MAP=silinx` gives
 Silinx's Map instead (its checks alone: `--test-name-pattern="for the (nexys3|atlys) with Silinx's Map"`).
 
-### The critical connections on faster LUT pins (#10332, 2026-12-24)
+### The critical connections on faster LUT pins (#10332, 2026-12-25)
 
 The packer gives a LUT's nets to its pins in order (A1, A2 …) and nextpnr routes to the pins it is given, though a LUT's inputs are
 interchangeable and some are reached sooner. `fpga/s6/faster-pins.js`, after nextpnr's routing of each seed, moves the
-connections of the slowest paths to the pins and the routes that make the period the shortest. The period (ns, Silinx's timing model's,
-Optimization Fast) of the best of nextpnr's three seeds → of the seed kept after the step:
+connections of the slowest paths to the pins and the routes that make the period the shortest. The period (ns, by Silinx's
+timing, Optimization Fast) of the best of nextpnr's three seeds → of the seed kept after the step:
 
 | Example | Nexys3 | Atlys | Mimas V2 | EDGE Spartan 6 |
 |---|---|---|---|---|
-| blinky | 4.774 → 3.988 | 4.419 → 3.884 | 5.445 → 4.458 | 4.824 → 3.866 |
-| traffic | 6.167 → 5.114 | 5.983 → 5.126 | 8.710 → 7.230 | 5.704 → 4.899 |
-| pong | 8.039 → 6.155 | 7.462 → 5.769 | 9.608 → 6.810 | 8.479 → 7.037 |
-| stopwatch | 5.813 → 4.991 | 6.386 → 5.416 | 7.587 → 5.687 | 7.341 → 5.961 |
-| clock | 7.039 → 6.067 | 6.628 → 5.381 | 7.340 → 5.990 | 6.766 → 5.686 |
-| vga | 7.022 → 6.027 | 6.554 → 5.553 | 7.456 → 6.281 | 6.974 → 5.366 |
-| isqrt | 4.869 → 3.627 | 5.165 → 3.637 | 5.588 → 4.133 | 5.576 → 4.083 |
-| uart | 6.220 → 4.628 | 5.993 → 4.898 | 6.847 → 5.544 | 5.928 → 4.937 |
-| lock | 6.217 → 4.863 | 6.341 → 4.929 | 7.139 → 5.745 | 6.688 → 5.493 |
-| selftest | 5.031 → 3.930 | 4.907 → 4.157 | 5.270 → 4.517 | 5.619 → 4.559 |
-| micro80 | 8.221 → 7.440 | 8.383 → 7.117 | 10.128 → 8.640 | 10.078 → 8.428 |
+| blinky | 4.722 → 4.005 | 4.451 → 3.945 | 5.495 → 4.550 | 4.915 → 3.934 |
+| traffic | 6.160 → 5.326 | 6.211 → 5.260 | 8.418 → 7.051 | 6.123 → 4.999 |
+| pong | 7.999 → 5.904 | 8.360 → 5.669 | 9.418 → 6.881 | 8.687 → 7.094 |
+| stopwatch | 5.796 → 4.963 | 6.402 → 5.382 | 7.325 → 6.045 | 7.606 → 6.029 |
+| clock | 6.802 → 5.830 | 6.691 → 5.475 | 7.477 → 5.906 | 7.037 → 5.877 |
+| vga | 7.049 → 5.771 | 6.809 → 5.588 | 7.446 → 6.313 | 7.145 → 5.426 |
+| isqrt | 4.904 → 3.752 | 5.088 → 3.647 | 5.626 → 4.197 | 5.836 → 4.389 |
+| uart | 6.188 → 4.818 | 6.008 → 5.047 | 6.889 → 5.413 | 6.590 → 5.101 |
+| lock | 6.031 → 4.803 | 6.243 → 5.152 | 7.140 → 5.881 | 6.531 → 5.574 |
+| selftest | 4.961 → 3.965 | 4.942 → 4.201 | 5.251 → 4.605 | 5.697 → 5.041 |
+| micro80 | 9.411 → 8.418 | 9.423 → 7.523 | 10.690 → 9.005 | 10.662 → 8.845 |
 
-On average (the geometric mean) 18.9 % shorter: 9.5 to 29.6 %, in 0.4 to 8 s a seed. These periods are by Silinx's delays, fitted on
-ISE's own routings: a step that picks the routes this model likes best may gain from its errors, so ISE's trce decides. What
-is asked of it, written before its figures came: seven designs (clock and micro80 on the Nexys3 and the Atlys, one with LUT RAMs,
-one with SRLs, one of LUTs with both outputs), each with the step and without it from the same placement and nextpnr routing.
-- Any DRC error or warning the routing without it does not have, or a bitstream not byte for byte ISE's: the step does not go in.
-- A design slower by trce by more than 1 %, or less than 3 % gained on average: it does not go in as it is; the model of the LUT
-  pins is fitted again first, on these routings too.
-- A gain on average, but one design with none (within 1 %): the step is limited to where trce confirms it, or that design explained.
+On average (the geometric mean) 18.8 % shorter: 10.6 to 32.2 %. micro80 meets the Mimas V2's 10 ns with it (#9940), by ISE's
+trce too: 9.068 ns, and 11.222 from the same placement and nextpnr routing without the step, both with a clean DRC and ISE's bitstream byte
+for byte. (trce's periods here are its advanced analysis's, `-a`, which reads no constraint of the design: the minimum period is what
+counts, not its "All constraints were met".)
+
+These periods are by Silinx's delays, fitted on ISE's own routings: a step that picks the routes this model likes best may gain
+from its errors, so ISE's trce decides. What was asked of it was written before its figures came: no DRC error or warning the
+routing without the step does not have, and the bitstream byte for byte ISE's; no design slower by more than 1 %; 3 % gained on
+average at least; a design with no gain explained. Seven designs, each with the step and without it from the same placement and
+nextpnr routing, the period by trce (ns):
+
+| Design | Without | With | |
+|---|---|---|---|
+| clock, Nexys3 | 6.795 | 5.851 | −13.9 % |
+| clock, Atlys | 7.183 | 5.946 | −17.2 % |
+| micro80, Nexys3 | 9.374 | 8.428 | −10.1 % |
+| micro80, Atlys | 11.297 | 7.880 | −30.2 % |
+| LUT RAMs | 5.034 | 3.730 | −25.9 % |
+| SRLs | 3.756 | 3.162 | −15.8 % |
+| LUTs with both outputs | 3.201 | 2.757 | −13.9 % |
+
+All 14 have no DRC error or warning, and their `.bit` and PROM files are byte for byte ISE's. The average is −18.1 %. micro80's on the Atlys is
+more than a user gains: without the step another seed would be kept, and by Silinx's timing the gain there is 20.2 %
+(9.423 → 7.523), which makes the average about −17 %. Silinx's periods on the Atlys are under trce's by 5 to 8 % (#10540: the
+wires over a block RAM's column and the centre's), with the step.
+
+A first comparison (2026-12-24), before the delays of a LUT RAM's and a shift register's paths were ISE's (#9905, #10392) and the
+carry chain's (#10432), gave −8.3 % on average and nothing on the LUT RAMs and on micro80: the step shortened paths that were not the slowest.
 
 ## Trying the parts that exist
 
