@@ -28,7 +28,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // them, its sizes and times, are the toolchain's tests')
 const BUILD = [
   'Started : "Build All".',
-  'Build plan (the FPGA nodes first, then the microcontrollers):',
+  'Build plan (the FPGA devices first, then the microcontrollers):',
   '  fpga: not built (no build/nodes/fpga/build/uart.bit yet); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG',
   '  uno: not built (no uno/build/hello.hex yet); assembled by Silinx\'s AVR assembler to uno/build/hello.hex, programmed by avrdude (arduino-cli upload)',
   'fpga: building (not built).',
@@ -38,7 +38,7 @@ const BUILD = [
   'uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.',
   'uno: its firmware uno/build/hello.hex, 148 bytes of the flash.',
   'uno: built, uno/build/hello.hex.',
-  'Build: 2 node(s) built (fpga, uno), 0 failed, 0 left as they were.',
+  'Build: 2 device(s) built (fpga, uno), 0 failed, 0 left as they were.',
   'Process "Build All" completed successfully',
 ];
 const own = (l) => /^(Started : |Iniciado : |Build|Plano de construção|Construção: |  (fpga|uno): |fpga: |uno: |Process |Processo )/.test(l);

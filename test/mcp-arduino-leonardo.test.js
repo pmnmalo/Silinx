@@ -21,7 +21,7 @@ const lines = (t) => t.split('\n').filter((l) => !/^\[End of untrusted/.test(l) 
 
 test('#10121 new_project with a Leonardo: its starter assembled for the ATmega32U4, checked and simulated, its LED blinking under try_it', async () => {
   const r = await ok('new_project', { name: 'l1', board: 'arduino-leonardo' });
-  assert.deepEqual(lines(r.text), ['Single device project \'l1\' made for the Arduino Leonardo: its program leonardo/blink.asm, which blinks its LED: Implement\'s Build makes its firmware leonardo/build/blink.hex.']);
+  assert.deepEqual(lines(r.text), ['Project \'l1\' made for the Arduino Leonardo: its program leonardo/blink.asm, which blinks its LED: Implement\'s Build makes its firmware leonardo/build/blink.hex.']);
   const c = await ok('check_drawing', { project: 'l1', file: 'bench.circ.json' });
   assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['Bench l1: 1 device, 0 cables', [], []]);
   const s = await ok('simulate', { project: 'l1', top: 'bench.circ.json', time_ns: 1e6 });

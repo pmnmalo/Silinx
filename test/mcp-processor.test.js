@@ -26,7 +26,7 @@ const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l
 
 test('#5756 new_project with an Arduino Uno: a single device project of it alone, its blink program, checked and simulated, its .hex built first (#7787)', async () => {
   const r = await ok('new_project', { name: 'u1', board: 'arduino-uno' });
-  assert.deepEqual(lines(r.text), ['Single device project \'u1\' made for the Arduino Uno: its program uno/blink.asm, which blinks its LED: Implement\'s Build makes its firmware uno/build/blink.hex.']);
+  assert.deepEqual(lines(r.text), ['Project \'u1\' made for the Arduino Uno: its program uno/blink.asm, which blinks its LED: Implement\'s Build makes its firmware uno/build/blink.hex.']);
   assert.deepEqual(r.data, { project: 'u1', board: 'arduino-uno', devices: [{ id: 'A1', name: 'uno', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' }], bench: 'bench.circ.json', node: 'uno', system: 'bench.circ.json', firmware: 'uno/build/blink.hex', trusted: false });
   assert.ok(['uno/blink.asm', 'bench.circ.json'].every(f => fs.existsSync(path.join(P.projectDir('u1'), f))));
   assert.ok(!fs.existsSync(path.join(P.projectDir('u1'), 'uno/build/blink.hex')), 'no .hex shipped');
@@ -49,7 +49,7 @@ test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusal
   assert.match(fs.readFileSync(path.join(P.projectDir('p1'), 'pico/code.py'), 'utf8'), /^# code\.py: the starter program of a Raspberry Pi Pico's project \(CircuitPython\)/);
   const e = await ok('new_project', { name: 'x1', board: 'explorer-1632' });
   // (its starter main.c, #7896: built by Silinx's XC16, test/xc16-open.test.js)
-  assert.deepEqual([e.data.firmware, lines(e.text)[0]], ['pic/build/pic.hex', 'Single device project \'x1\' made for the Explorer 16/32: its program pic/main.c, which blinks its LED: Implement\'s Build makes its firmware pic/build/pic.hex.']);
+  assert.deepEqual([e.data.firmware, lines(e.text)[0]], ['pic/build/pic.hex', 'Project \'x1\' made for the Explorer 16/32: its program pic/main.c, which blinks its LED: Implement\'s Build makes its firmware pic/build/pic.hex.']);
   assert.match(fs.readFileSync(path.join(P.projectDir('x1'), 'pic/main.c'), 'utf8'), /^\/\* main\.c: the starter program of an Explorer 16\/32 project/);
   const d = await ok('list_devices', {});
   assert.deepEqual(d.data.processorBoards.map(b => [b.id, b.type]), [['arduino-uno', 'avr'], ['arduino-nano', 'avr'], ['arduino-mega', 'avr'], ['arduino-leonardo', 'avr'], ['explorer-1632', 'pic24'], ['explorer-1632-dspic33', 'dspic33'], ['picdem2plus', 'pic16'], ['picdem4', 'pic16'], ['pico', 'rp2040'], ['pico-w', 'rp2040'], ['pico2', 'rp2040'], ['pico2-w', 'rp2040'], ['esp32-devkitc', 'esp32'], ['esp32-c3-devkitm', 'esp32'], ['esp32-s3-devkitc', 'esp32'], ['xiao-esp32c3', 'esp32'], ['xiao-esp32s3', 'esp32'], ['esp32c3-supermini', 'esp32'], ['nano-esp32', 'esp32'], ['d1-mini', 'esp32'], ['nodemcu-v1', 'esp32'], ['microbit-v2', 'nrf52'], ['nano-33-ble', 'avr'], ['nucleo-f401re', 'stm32'], ['nucleo-f446re', 'stm32'], ['bluepill', 'stm32'], ['blackpill', 'stm32'], ['uno-r4-minima', 'avr'], ['msp-exp430g2et', 'msp430'], ['msp-exp430fr2433', 'msp430']]);

@@ -63,5 +63,5 @@ test('#10122 new_project_from_example: a Blue Pill\'s on it refused, its own nam
   const no = await call('new_project_from_example', { name: 'n1', example: 'blinky-bluepill', board: BOARD });
   assert.deepEqual([no.isError, no.text], [true, 'new_project_from_example: board: blinky-bluepill is wired to the Blue Pill\'s pins, not the Black Pill\'s: its own is blinky-blackpill']);
   const s = await ok('new_project_from_example', { name: 'n2', example: 'blinky-blackpill' });
-  assert.match(lines(s.text)[0], /^Single device project 'n2' made from the example blinky-blackpill for the Black Pill: its (firmware|program) /);
+  assert.match(lines(s.text)[0], /^Project 'n2' made from the example blinky-blackpill for the Black Pill: its (firmware|program) /);
 });

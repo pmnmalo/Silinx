@@ -15,7 +15,7 @@ export const STARTS = Object.freeze([
     about: 'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.',
     short: 'no device' },
   { id: 'single', label: 'Single device',
-    about: 'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its emulator and its programming.',
+    about: 'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its Try it and its programming.',
     short: 'one device, the default' },
   { id: 'multi', label: 'Multi-device',
     about: 'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.',

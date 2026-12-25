@@ -65,7 +65,7 @@ uiTest('#6647 New Project: the STM32 Board Type, its two boards, its summary; th
   await page.waitFor(() => window.Silinx.project?.name === 'NuB' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'main.c'), [], { what: 'NuB open, its main.c' });
   assert.deepEqual(await page.eval(() => [window.Silinx.project.board, (window.Silinx.project.onBench ?? []).map((d) => d.kind).join()]), ['nucleo-f401re', 'mcu']);   // (format 6, #7925: a processor board's single device read from its bench, its profile System's)
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.c/.test(t.textContent)), [], { what: 'its main.c open' });
-  assert.ok((await page.consoleText()).includes('Single device project \'NuB\' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement\'s Build makes its firmware nucleo/build/nucleo.hex.'));
+  assert.ok((await page.consoleText()).includes('Project \'NuB\' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement\'s Build makes its firmware nucleo/build/nucleo.hex.'));
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -79,7 +79,7 @@ uiTest('#6647 New Project in Portuguese: a Blue Pill\'s Board project, its line'
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'BpPt', [], { what: 'BpPt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'BpPt' criado para a Blue Pill: o seu programa bluepill\/main\.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware bluepill\/build\/bluepill\.hex\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto 'BpPt' criado para a Blue Pill: o seu programa bluepill\/main\.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware bluepill\/build\/bluepill\.hex\./.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

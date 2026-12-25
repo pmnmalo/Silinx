@@ -78,7 +78,7 @@ uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alo
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });
   await page.treeRow('#hier', 'pico');
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(e => e.textContent === 'Simulate Node'), [], { what: 'its processes' });   // (no Try it row, #8444)
-  assert.ok((await page.consoleText()).includes('Single device project \'PicoB\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.'));
+  assert.ok((await page.consoleText()).includes('Project \'PicoB\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.'));
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -120,7 +120,7 @@ uiTest('#5756 in Portuguese: the Board Type, the Python firmware\'s label, the c
     await page.dialogButton(L.pt.finish);
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'PicoPt', [], { what: 'PicoPt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'PicoPt' criado para a Raspberry Pi Pico W: o seu firmware picow\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto 'PicoPt' criado para a Raspberry Pi Pico W: o seu firmware picow\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
     assert.ok((await page.consoleText()).includes('Projeto "PicoPt" aberto (a placa Raspberry Pi Pico W).'));
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
@@ -140,7 +140,7 @@ uiTest('#7735 em português: a new Pico project bench only, no System document; 
     await page.dialogButton(L.pt.finish);
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'PicoBench', [], { what: 'PicoBench open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'PicoBench' criado para a Raspberry Pi Pico: o seu firmware pico\/code\.py/.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto 'PicoBench' criado para a Raspberry Pi Pico: o seu firmware pico\/code\.py/.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
     await env.server.api('PUT', '/api/toolchain', { languages: { fpga: 'vhdl-93', python: 'micropython', c: 'c' } });
@@ -155,8 +155,8 @@ uiTest('#7735 em português: a new Pico project bench only, no System document; 
 
 uiTest('#6104 #7896 New Project: an Explorer 16/32 alone, its starter main.c: the console\'s line says its Build makes its firmware; Portuguese', E, async (page) => {
   for (const [l, name, line] of [
-    [L.en, 'PicB', 'Single device project \'PicB\' made for the Explorer 16/32: its program pic/main.c, which blinks its LED: Implement\'s Build makes its firmware pic/build/pic.hex.'],
-    [L.pt, 'PicPt', 'Projeto de dispositivo único \'PicPt\' criado para a Explorer 16/32: o seu programa pic/main.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware pic/build/pic.hex.'],
+    [L.en, 'PicB', 'Project \'PicB\' made for the Explorer 16/32: its program pic/main.c, which blinks its LED: Implement\'s Build makes its firmware pic/build/pic.hex.'],
+    [L.pt, 'PicPt', 'Projeto \'PicPt\' criado para a Explorer 16/32: o seu programa pic/main.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware pic/build/pic.hex.'],
   ]) {
     if (l === L.pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {

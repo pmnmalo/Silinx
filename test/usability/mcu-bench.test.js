@@ -43,12 +43,12 @@ uiTest('usability: processor boards: Device Languages, C++ and CircuitPython, ta
     // (an Arduino: C++, its starter its assembly program, Build making its .hex)
     await s.act('New Project: Single device, Arduino', { name: 'UsabUnoCpp', type: 'avr' }, () => s.a.newProject({ start: 'single', name: 'UsabUnoCpp', type: 'avr' }), {
       want: { rows: ['UsabUnoCpp [Circuit*]', '  ▲uno [C++] (Arduino Uno)', '    blink.asm', '    blink.hex'], tree: ['bench.circ.json', 'uno/blink.asm'], files: [], devices: ['uno:arduino-uno'], cables: [], top: '', active: 'file:uno/blink.asm' },
-      lines: ['Project "UsabUnoCpp" opened (the Arduino Uno board).', "Single device project 'UsabUnoCpp' made for the Arduino Uno: its program uno/blink.asm, which blinks its LED: Implement's Build makes its firmware uno/build/blink.hex."],
+      lines: ['Project "UsabUnoCpp" opened (the Arduino Uno board).', "Project 'UsabUnoCpp' made for the Arduino Uno: its program uno/blink.asm, which blinks its LED: Implement's Build makes its firmware uno/build/blink.hex."],
     });
     // (a Pico: CircuitPython, its code.py)
     await s.act('New Project: Single device, Pico', { name: 'UsabPicoCp', type: 'rp2040' }, () => s.a.newProject({ start: 'single', name: 'UsabPicoCp', type: 'rp2040' }), {
       want: { rows: ['UsabPicoCp [Circuit*]', '  ▲pico [CircuitPython] (Raspberry Pi Pico)', '    code.py'], tree: ['bench.circ.json', 'pico/code.py'], files: [], devices: ['pico:pico'], cables: [], top: '', active: 'file:pico/code.py' },
-      lines: ['Project "UsabPicoCp" opened (the Raspberry Pi Pico board).', "Single device project 'UsabPicoCp' made for the Raspberry Pi Pico: its firmware pico/code.py, which blinks its LED."],
+      lines: ['Project "UsabPicoCp" opened (the Raspberry Pi Pico board).', "Project 'UsabPicoCp' made for the Raspberry Pi Pico: its firmware pico/code.py, which blinks its LED."],
       expect: async () => {
         const t = await m.text();
         if (!/^# code\.py: the starter program of a Raspberry Pi Pico's project \(CircuitPython\)/.test(t) || !t.includes('import digitalio')) throw new Error(`the Pico's starter: ${t}`);
@@ -57,7 +57,7 @@ uiTest('usability: processor boards: Device Languages, C++ and CircuitPython, ta
     // (a Nucleo: a board of C alone, C++ not taken)
     await s.act('New Project: Single device, Nucleo', { name: 'UsabNucleoC', type: 'stm32' }, () => s.a.newProject({ start: 'single', name: 'UsabNucleoC', type: 'stm32' }), {
       want: { rows: ['UsabNucleoC [Circuit*]', '  ▲nucleo [C] (Nucleo-F401RE)', '    main.c', '    nucleo.hex'], tree: ['bench.circ.json', 'nucleo/main.c'], files: [], devices: ['nucleo:nucleo-f401re'], cables: [], top: '', active: 'file:nucleo/main.c' },
-      lines: ['Project "UsabNucleoC" opened (the Nucleo-F401RE board).', "Single device project 'UsabNucleoC' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement's Build makes its firmware nucleo/build/nucleo.hex."],
+      lines: ['Project "UsabNucleoC" opened (the Nucleo-F401RE board).', "Project 'UsabNucleoC' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement's Build makes its firmware nucleo/build/nucleo.hex."],
     });
     await s.act('Device Languages…: C, MicroPython', { python: 'micropython', c: 'c' }, () => m.deviceLanguages({ python: 'micropython', c: 'c' }), {
       changes: false, lines: [LANGS('MicroPython', 'C')],
@@ -86,7 +86,7 @@ uiTest('usability: processor boards: an Arduino\'s Add Bench, an LED and a butto
   const rows = (...more) => ['UsabUnoBench [Circuit*]', '  ▲uno [C] (Arduino Uno)', '    blink.asm', ...more, '    blink.hex'];
   await s.act('New Project: Single device, Arduino', { name: 'UsabUnoBench', type: 'avr' }, () => s.a.newProject({ start: 'single', name: 'UsabUnoBench', type: 'avr' }), {
     want: { rows: rows(), tree: ['bench.circ.json', 'uno/blink.asm'], devices: ['uno:arduino-uno'], active: 'file:uno/blink.asm' },
-    lines: ['Project "UsabUnoBench" opened (the Arduino Uno board).', "Single device project 'UsabUnoBench' made for the Arduino Uno: its program uno/blink.asm, which blinks its LED: Implement's Build makes its firmware uno/build/blink.hex."],
+    lines: ['Project "UsabUnoBench" opened (the Arduino Uno board).', "Project 'UsabUnoBench' made for the Arduino Uno: its program uno/blink.asm, which blinks its LED: Implement's Build makes its firmware uno/build/blink.hex."],
   });
   await s.act('Add Bench', {}, () => s.a.rowMenu('uno', 'Add Bench'), {
     want: { active: 'circ:bench.circ.json' },

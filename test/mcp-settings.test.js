@@ -46,7 +46,7 @@ test('list_devices: the boards with their variants, the devices by family', asyn
 test('set_design_properties: another board and its variant, its pins written into the constraints', async () => {
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'nexys2', variant: '1200', update_constraints: true });
-  assert.equal(r.text, 'Its device\'s folder basys2/ renamed nexys2/ with its board.\nits bench bench.circ.json: its Digilent Basys2 the Digilent Nexys2 now, where it was\nDevice set to xc3s1200e-4-fg320 (board nexys2); synthesis tool of Toolchain Settings; nexys2/constraints/top.ucf written from the nexys2\'s pins.');
+  assert.equal(r.text, 'Its device\'s folder basys2/ renamed nexys2/ with its board.\nits bench bench.circ.json: its Digilent Basys2 the Digilent Nexys2 now, where it was\nDevice set to xc3s1200e-4-fg320 (board nexys2); synthesis tool its device\'s default; nexys2/constraints/top.ucf written from the nexys2\'s pins.');
   assert.deepEqual(r.data.warnings, []);
   const pj = await P.readProject('b1');
   assert.equal(pj.board, 'nexys2');
@@ -56,7 +56,7 @@ test('set_design_properties: another board and its variant, its pins written int
   // the board's default variant; its constraints kept, the Nexys2's: their ports on the Basys2's parts of another kind said (#8356)
   const d = await ok('set_design_properties', { project: 'b1', board: 'basys2' });
   const kept = 'WARNING: basys2/constraints/top.ucf puts 3 port(s) on parts of the Digilent Basys2 of another kind: led<0> on J14, its VGA_HSYNC, not an LED; led<3> on K14, its AN3, not an LED; seg<4> on G14, its VGA_GREEN2, not a display\'s segment: its pins are another board\'s (Update Constraints, or I/O Pin Planning)';
-  assert.equal(d.text, `Its device's folder nexys2/ renamed basys2/ with its board.\nits bench bench.circ.json: its Digilent Nexys2 the Digilent Basys2 now, where it was\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings.\n${kept}`);
+  assert.equal(d.text, `Its device's folder nexys2/ renamed basys2/ with its board.\nits bench bench.circ.json: its Digilent Nexys2 the Digilent Basys2 now, where it was\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool its device's default.\n${kept}`);
   assert.deepEqual(d.data.warnings, [kept]);
 });
 

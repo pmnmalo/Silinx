@@ -34,7 +34,7 @@ test('#10124 list_devices and circuit_parts: the Nano 33 BLE Rev2, of the type a
 
 test('#10124 new_project: its node and starter, project_info, checked; tried, its LED off then on, no warning', async () => {
   const r = await ok('new_project', { name: 'x', board: BOARD });
-  assert.deepEqual(lines(r.text), ['Single device project \'x\' made for the Arduino Nano 33 BLE Rev2: its firmware nano33ble/main.py, which blinks its LED.']);
+  assert.deepEqual(lines(r.text), ['Project \'x\' made for the Arduino Nano 33 BLE Rev2: its firmware nano33ble/main.py, which blinks its LED.']);
   assert.deepEqual(r.data, { project: 'x', board: BOARD, devices: [{ id: 'A1', name: 'nano33ble', kind: 'mcu', board: BOARD, type: BOARD }], bench: 'bench.circ.json', node: 'nano33ble', system: 'bench.circ.json', firmware: 'nano33ble/main.py', trusted: false });
   const py = fs.readFileSync(path.join(P.projectDir('x'), 'nano33ble/main.py'), 'utf8');
   assert.ok(py.startsWith('# main.py: the starter program of an Arduino Nano 33 BLE Rev2\'s project (MicroPython)'), py);
@@ -57,5 +57,5 @@ test('#10124 new_project_from_example: its own on it; the Arduino Uno\'s refused
   await no('blinky-arduino', BOARD, 'blinky-arduino is wired to the Arduino Uno\'s pins, not the Arduino Nano 33 BLE Rev2\'s: its own is blinky-nano33ble');
   await no('blinky-nano33ble', 'arduino-uno', 'blinky-nano33ble is wired to the Arduino Nano 33 BLE Rev2\'s pins, not the Arduino Uno\'s: its own is blinky-arduino');
   const s = await ok('new_project_from_example', { name: 'n2', example: 'blinky-nano33ble' });
-  assert.equal(lines(s.text)[0], 'Single device project \'n2\' made from the example blinky-nano33ble for the Arduino Nano 33 BLE Rev2: its firmware nano33ble/main.py. New Project opens it on bench.circ.json.');
+  assert.equal(lines(s.text)[0], 'Project \'n2\' made from the example blinky-nano33ble for the Arduino Nano 33 BLE Rev2: its firmware nano33ble/main.py. New Project opens it on bench.circ.json.');
 });

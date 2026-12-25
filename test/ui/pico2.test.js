@@ -65,8 +65,8 @@ uiTest('#6644 New Project: the Raspberry Pi Pico 2 among the Picos; its summary;
       assert.deepEqual(await page.eval(() => [window.Silinx.project.board, (window.Silinx.project.onBench ?? []).map((d) => d.kind).join()]), ['pico2', 'mcu']);
       await page.waitFor((n) => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === `${n},pico2,main.py`, [name], { what: 'its rows' });
       await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });
-      const said = l === L.en ? `Single device project '${name}' made for the Raspberry Pi Pico 2: its firmware pico2/main.py, which blinks its LED.`
-        : `Projeto de dispositivo único '${name}' criado para a Raspberry Pi Pico 2: o seu firmware pico2/main.py, que faz piscar o seu LED.`;
+      const said = l === L.en ? `Project '${name}' made for the Raspberry Pi Pico 2: its firmware pico2/main.py, which blinks its LED.`
+        : `Projeto '${name}' criado para a Raspberry Pi Pico 2: o seu firmware pico2/main.py, que faz piscar o seu LED.`;
       assert.ok((await page.consoleText()).includes(said), await page.consoleText());
     } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   }
@@ -88,7 +88,7 @@ uiTest('#7038 New Project: a Pico 2 on CircuitPython (its Python Firmware), its 
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'PicoDoisCp' && [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'PicoDoisCp,pico2,code.py', [], { what: 'its rows' });
     await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /code\.py/.test(t.textContent)), [], { what: 'its code.py open' });
-    assert.ok((await page.consoleText()).includes('Projeto de dispositivo único \'PicoDoisCp\' criado para a Raspberry Pi Pico 2: o seu firmware pico2/code.py, que faz piscar o seu LED.'), await page.consoleText());
+    assert.ok((await page.consoleText()).includes('Projeto \'PicoDoisCp\' criado para a Raspberry Pi Pico 2: o seu firmware pico2/code.py, que faz piscar o seu LED.'), await page.consoleText());
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(await warnings(page), []);
 }, { timeout: 240000 });
@@ -113,7 +113,7 @@ uiTest('#7038 the Pico 2 W: New Project in Portuguese (MicroPython alone), its m
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'PicoDoisW' && [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'PicoDoisW,pico2w,main.py', [], { what: 'its rows' });
     await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });
-    await page.waitFor(() => document.querySelector('#console-log')?.textContent.includes('Projeto de dispositivo único \'PicoDoisW\' criado para a Raspberry Pi Pico 2 W: o seu firmware pico2w/main.py, que faz piscar o seu LED.'), [], { what: 'the console\'s line' });
+    await page.waitFor(() => document.querySelector('#console-log')?.textContent.includes('Projeto \'PicoDoisW\' criado para a Raspberry Pi Pico 2 W: o seu firmware pico2w/main.py, que faz piscar o seu LED.'), [], { what: 'the console\'s line' });
     await page.treeRow('#hier', 'pico2w');
     // (its processes: no Experimentar row, #8444, its menu's; Emulate Node's before #8051 phase 5)
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(x => x.textContent.trim() === 'Simular o Nó'), [], { what: 'its processes' });

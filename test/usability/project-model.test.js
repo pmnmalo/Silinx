@@ -34,7 +34,7 @@ uiTest('usability: project model: New Project as a Circuit, as a Pico, as Multi-
   // a single device, a Raspberry Pi Pico: its folder, its starter program open, its device the top
   await s.act('New Project: Single device', { name: 'UsabPico', type: 'rp2040' }, () => s.a.newProject({ start: 'single', name: 'UsabPico', type: 'rp2040' }), {
     want: { rows: ['UsabPico [Circuit*]', '  ▲pico [MicroPython] (Raspberry Pi Pico)', '    main.py'], tree: ['bench.circ.json', 'pico/main.py'], files: [], devices: ['pico:pico'], cables: [], active: 'file:pico/main.py' },
-    lines: ['Project "UsabPico" opened (the Raspberry Pi Pico board).', "Single device project 'UsabPico' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED."],
+    lines: ['Project "UsabPico" opened (the Raspberry Pi Pico board).', "Project 'UsabPico' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED."],
   });
   // Multi-device: an empty bench; a Basys2 (a lone FPGA's row: its board's short name, its device), then an Arduino Uno
   // (each device's row its name, its board)
@@ -68,7 +68,7 @@ uiTest('usability: project model: a single Pico device renamed in its Properties
   await s.start();
   await s.act('New Project: Single device', { name: 'UsabPicoName', type: 'rp2040' }, () => s.a.newProject({ start: 'single', name: 'UsabPicoName', type: 'rp2040' }), {
     want: { tree: ['bench.circ.json', 'pico/main.py'], devices: ['pico:pico'] },
-    lines: ['Project "UsabPicoName" opened (the Raspberry Pi Pico board).', "Single device project 'UsabPicoName' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED."],
+    lines: ['Project "UsabPicoName" opened (the Raspberry Pi Pico board).', "Project 'UsabPicoName' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED."],
   });
   await s.act('Properties…: Id', { row: 'pico', to: 'blinker' }, () => s.a.renameDevice('pico', 'blinker'), {
     want: { rows: ['UsabPicoName [Circuit*]', '  ▲blinker [MicroPython] (Raspberry Pi Pico)', '    main.py'], tree: ['bench.circ.json', 'blinker/main.py'], devices: ['blinker:pico'] },

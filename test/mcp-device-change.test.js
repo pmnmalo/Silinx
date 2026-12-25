@@ -70,7 +70,7 @@ test('#7604 change_device: a single device\'s board, its device, folder and cons
   const r = await ok('change_device', { project: 'Sd', board: 'nexys2' });
   assert.equal(r.text, ['basys2: its Digilent Basys2 the Digilent Nexys2 (500) now, where it was',
     'Its device\'s folder basys2/ renamed nexys2/ with its board.',
-    'Device set to xc3s500e-4-fg320 (board nexys2); synthesis tool of Toolchain Settings.',
+    'Device set to xc3s500e-4-fg320 (board nexys2); synthesis tool its device\'s default.',
     'nexys2: nexys2/constraints/gates.ucf written for the Digilent Nexys2: 6 I/O(s) on the pins of the same names, 0 by Auto-assign from Board'].join('\n'));
   const pj = await P.readProject('Sd');
   assert.equal(pj.board, 'nexys2');
@@ -183,7 +183,7 @@ test('#8078 change_device to a bare chip of another package: its pins chosen by 
   await ok('new_project_from_example', { example: 'gates-fpga', name: 'Gp' });
   const r = await ok('change_device', { project: 'Gp', board: 'none', part: 'xc6slx9', package: 'tqg144', speed: '-2' });
   assert.equal(r.text, ['basys2: its Digilent Basys2 the XC6SLX9 TQG144 now, where it was', 'Its device\'s folder basys2/ renamed xc6slx9/ with its device.',
-    'Device set to xc6slx9-2-tqg144; synthesis tool of Toolchain Settings.',
+    'Device set to xc6slx9-2-tqg144; synthesis tool its device\'s default.',
     'xc6slx9: xc6slx9/constraints/gates.ucf written for the XC6SLX9 TQG144: 6 I/O(s) on pins chosen by Silinx among its free I/O pins (its pins of before another package\'s); change them in I/O Pin Planning'].join('\n'));
   assert.deepEqual(r.data.warnings, []);
   const pj = await P.readProject('Gp'), text = await P.readFile('Gp', pj.constraints);

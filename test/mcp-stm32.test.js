@@ -51,7 +51,7 @@ test('#6647 list_devices\' STM32 boards; list_examples\' Board Type stm32: each 
 
 test('#6647 new_project with a Nucleo-F401RE: its starter; simulated once built, LD2 blinking, B1 read by the program', async () => {
   const r = await ok('new_project', { name: 'nu1', board: 'nucleo-f401re' });
-  assert.deepEqual(lines(r.text), ['Single device project \'nu1\' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement\'s Build makes its firmware nucleo/build/nucleo.hex.']);
+  assert.deepEqual(lines(r.text), ['Project \'nu1\' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement\'s Build makes its firmware nucleo/build/nucleo.hex.']);
   assert.deepEqual(r.data, { project: 'nu1', board: 'nucleo-f401re', devices: [{ id: 'NU1', name: 'nucleo', kind: 'mcu', board: 'nucleo-f401re', type: 'nucleo-f401re' }], bench: 'bench.circ.json', node: 'nucleo', system: 'bench.circ.json', firmware: 'nucleo/build/nucleo.hex', trusted: false });
   const info = await ok('project_info', { project: 'nu1' });
   assert.equal(lines(info.text)[0], 'nu1: one device on its bench, the Nucleo-F401RE (STM32F401RE)');

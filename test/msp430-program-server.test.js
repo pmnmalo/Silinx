@@ -104,7 +104,7 @@ test('#6648 a G2ET\'s Program: its eZ-FET by its USB id, mspdebug programs and v
   assert.equal(j.status, 'ok', j.error);
   const hex = path.join(P.projectDir('lp1'), 'g2et/build/g2et.hex');
   assert.deepEqual(own(j), [
-    'Program plan (the FPGA nodes first, then the microcontrollers):',
+    'Program plan (the FPGA devices first, then the microcontrollers):',
     '  g2et: g2et/build/g2et.hex on USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver), by mspdebug or MSP430Flasher over its eZ-FET',
     'WARNING: g2et: out of date (its last build left no record of its sources): its last build is programmed',   // (its .hex written here, not built)
     'g2et: programming g2et/build/g2et.hex.',
@@ -114,7 +114,7 @@ test('#6648 a G2ET\'s Program: its eZ-FET by its USB id, mspdebug programs and v
     'Verifying  128 bytes at c000 [section: .text]...', 'Verifying   32 bytes at ffe0 [section: __interrupt_vector_1]...',
     'g2et: programmed.',
     'Program summary (each board in turn):', '  g2et: programmed, g2et/build/g2et.hex by mspdebug (eZ-FET) on USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver)',
-    'Program: 1 node(s) programmed (g2et), 0 failed, 0 not programmed.']);
+    'Program: 1 device(s) programmed (g2et), 0 failed, 0 not programmed.']);
   // (its path, with a space and quotes, quoted in mspdebug's commands; split by mspdebug's parser, each command's path is
   // the .hex's, which it found)
   assert.match(hex, / .*".*'/);
@@ -225,7 +225,7 @@ test('#6648 MCP: program_board with an MSP430 node, by mspdebug', { skip: POSIX_
   const tool = TOOLS.find(t => t.name === 'program_board');
   const r = await tool.run({ project: 'lp4', device: 'g2et' });
   assert.equal(r.isError, false, r.text);
-  assert.equal(r.text.split('\n')[0], 'Programmed g2et: 1 node(s) programmed (g2et), 0 failed, 0 not programmed.');
+  assert.equal(r.text.split('\n')[0], 'Programmed g2et: 1 device(s) programmed (g2et), 0 failed, 0 not programmed.');
   assert.deepEqual(r.data.devices.map(n => [n.id, n.status, n.programmer, n.board]), [['g2et', 'programmed', 'mspdebug (eZ-FET)', 'USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver)']]);
 
   // (toolchain_info says which programs it here)

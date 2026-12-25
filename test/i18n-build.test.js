@@ -30,7 +30,7 @@ test('#10453 a firmware made outside Silinx, left as it is: its lines in Portugu
 
 test('#9265 uart-avr: Build Plan and Build All in Portuguese, exactly', () => {
   const said = [
-    ['Build plan (the FPGA nodes first, then the microcontrollers):', 'Plano de construção (primeiro as FPGAs, depois os microcontroladores):'],
+    ['Build plan (the FPGA devices first, then the microcontrollers):', 'Plano de construção (primeiro as FPGAs, depois os microcontroladores):'],
     ['  fpga: not built (no build/nodes/fpga/build/uart.bit yet); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG',
       '  fpga: não construído (ainda não há build/nodes/fpga/build/uart.bit); construído pelo toolchain do Silinx para build/nodes/fpga/build/uart.bit, programado por JTAG'],
     ['  uno: not built (no uno/build/hello.hex yet); assembled by Silinx\'s AVR assembler to uno/build/hello.hex, programmed by avrdude (arduino-cli upload)',
@@ -40,8 +40,8 @@ test('#9265 uart-avr: Build Plan and Build All in Portuguese, exactly', () => {
     ['fpga: built, build/nodes/fpga/build/uart.bit.', 'fpga: construído, build/nodes/fpga/build/uart.bit.'],
     ['uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'uno: o seu programa uno/hello.asm para arduino-uno, pelo assembler AVR do Silinx.'],
     ['uno: its firmware uno/build/hello.hex, 148 bytes of the flash.', 'uno: o seu firmware uno/build/hello.hex, 148 bytes da flash.'],
-    ['Build: 2 node(s) built (fpga, uno), 0 failed, 0 left as they were.', 'Construção: 2 dispositivo(s) construído(s) (fpga, uno), 0 falhado(s), 0 deixado(s) como estava(m).'],
-    ['Build: 0 node(s) built, 1 failed (uno), 1 left as they were (fpga).', 'Construção: 0 dispositivo(s) construído(s), 1 falhado(s) (uno), 1 deixado(s) como estava(m) (fpga).'],
+    ['Build: 2 device(s) built (fpga, uno), 0 failed, 0 left as they were.', 'Construção: 2 dispositivo(s) construído(s) (fpga, uno), 0 falhado(s), 0 deixado(s) como estava(m).'],
+    ['Build: 0 device(s) built, 1 failed (uno), 1 left as they were (fpga).', 'Construção: 0 dispositivo(s) construído(s), 1 falhado(s) (uno), 1 deixado(s) como estava(m) (fpga).'],
   ];
   assert.deepEqual(said.map(([en]) => t(en)), said.map(([, pt]) => pt));
 });
@@ -109,12 +109,12 @@ test('#9265 a build\'s own lines: each compiler\'s program, its firmware, its me
 
 test('#9265 Build All\'s own lines, drawn in the interface\'s language, told from the toolchains\' output', () => {
   const own = ownBuildLines();
-  const OURS = ['Build plan (the FPGA nodes first, then the microcontrollers):', '  fpga: not built (no x.bit yet)', '  uno: up to date', 'fpga: building (not built).',
+  const OURS = ['Build plan (the FPGA devices first, then the microcontrollers):', '  fpga: not built (no x.bit yet)', '  uno: up to date', 'fpga: building (not built).',
     'fpga: its module uart on basys2 (250), its constraints fpga/uart.ucf, built in build/nodes/fpga/.'];
   const TOOLS = ['Silinx implementation with the Silinx toolchain (no ISE): P top=uart device=xc3s250ecp132-4', 'Device: xc3s250ecp132-4: device description', '=== SILINX STEP synth ===',
     '  Number of IOs: 24 out of 92 26%', 'Bitstream: build/uart.bit (169287 bytes, every feature in the bit database)', 'WARNING: fpga/uart.vhd:3: a tool\'s', ''];
   const THEN = ['fpga: built, build/nodes/fpga/build/uart.bit.', 'ERROR: uno: no sketch in its folder', 'Memory of uno (ATmega328P, Arduino Uno):', '  Flash: 2 of 32256 bytes (0%)', '  RAM: 0 of 2048 bytes (0%)',
-    'Build: 1 node(s) built (fpga), 1 failed (uno), 0 left as they were.'];
+    'Build: 1 device(s) built (fpga), 1 failed (uno), 0 left as they were.'];
   const said = [...OURS, ...TOOLS, ...THEN];
   assert.deepEqual(said.filter(l => own(l)), [...OURS, ...THEN]);
 });

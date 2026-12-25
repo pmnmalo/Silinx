@@ -59,7 +59,7 @@ test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V,
   assert.deepEqual(rest0, { project: 'u', file: BENCH_PATH, ok: true, errors: [], warnings: [], signals: { F1: { J3: 'rx', A3: 'tx' } },
     notSimulated: [FPGA_OMITS] });
   // (its build plan, Build Plan's, #5489: its FPGA node not built yet)
-  assert.deepEqual(plan0.lines, ['Build plan (the FPGA nodes first, then the microcontrollers):',
+  assert.deepEqual(plan0.lines, ['Build plan (the FPGA devices first, then the microcontrollers):',
     '  fpga: not built (no build/nodes/fpga/build/uart.bit yet); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG']);
   // (its wires, the Wiring view's, #5216: each end's pin, package pin, levels and what the board says the pin is)
   assert.deepEqual(w0[0], { link: 'console', kind: 'uart', signal: 'TX', warnings: [],

@@ -545,7 +545,7 @@ export const PROJECT_TOOLS = [
         ...Object.entries(hierarchy).filter(([, r]) => r.length).map(([v, r]) => `  ${v} hierarchy: ${r.join(', ')}`),
         ...(simTree ? [SIM_TREE_LINE, ...simBenchLines(simTree.benches, { top: simTree.top }).map(l => `    ${l}`)] : []),
         ...(simModules?.length ? [simModulesLine(simModules)] : []),
-        ...(flow.length ? [`  implementation and emulation files: ${flow.map(f => `${f.path} (${f.kind})`).join(', ')}`] : []),
+        ...(flow.length ? [`  implementation and Try it files: ${flow.map(f => `${f.path} (${f.kind})`).join(', ')}`] : []),
         ...(devicesApart(pj) ? [`  nodes: ${nodes.map(nodeText).join('; ') || '(none)'}`] : []),
         ...(benches.length ? [`  benches: ${benches.map(benchText).join('; ')}`] : []),
         ...(tree ? ['  tree (the rows of the Design pane and of Simulate and Implement):', ...treeLines(tree, name)] : []),

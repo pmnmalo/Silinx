@@ -32,16 +32,16 @@ const said = (r) => r.data.log;
 test('#9231 a Pico in C: its project made, built to its .hex with no warning; its error said, its .hex of before kept', async () => {
   await ok('set_device_languages', { languages: { python: 'c' } });
   const made = await ok('new_project', { name: 'blink', board: 'pico' });
-  assert.ok(made.text.includes('Single device project \'blink\' made for the Raspberry Pi Pico: its program pico/main.c, which blinks its LED: Implement\'s Build makes its firmware pico/build/pico.hex.'), made.text);
+  assert.ok(made.text.includes('Project \'blink\' made for the Raspberry Pi Pico: its program pico/main.c, which blinks its LED: Implement\'s Build makes its firmware pico/build/pico.hex.'), made.text);
   const starter = await P.readFile('blink', 'pico/main.c');
   assert.match(starter, /#include "pico\.h"/);
   const b = await ok('run_process', { project: 'blink', process: 'build' });
   assert.deepEqual([b.data.ok, b.data.warnings, b.data.errors], [true, [], []]);
-  assert.deepEqual(said(b).map((l) => l.replace(/\b\d+ (byte\(s\)|of \d+)/, 'N $1')), ['Build plan (the FPGA nodes first, then the microcontrollers):',
+  assert.deepEqual(said(b).map((l) => l.replace(/\b\d+ (byte\(s\)|of \d+)/, 'N $1')), ['Build plan (the FPGA devices first, then the microcontrollers):',
     '  pico: not built (no pico/build/pico.hex yet); compiled by Silinx\'s clang to pico/build/pico.hex, programmed by its .uf2, copied by hand to its RPI-RP2 drive', 'pico: building (not built).',
     'pico: its program (1 C and assembly file(s) of pico/) for the RP2040 (Raspberry Pi Pico), by clang and lld in WebAssembly on this computer.',
     'pico: its firmware pico/build/pico.hex, N byte(s) of flash.', 'Memory of pico (RP2040, Raspberry Pi Pico):', '  Flash: N of 2097152 bytes (0%)',
-    '  RAM: N of 270336 bytes (0%), its static data (its global variables)', 'pico: built, pico/build/pico.hex.', 'Build: 1 node(s) built (pico), 0 failed, 0 left as they were.']);
+    '  RAM: N of 270336 bytes (0%), its static data (its global variables)', 'pico: built, pico/build/pico.hex.', 'Build: 1 device(s) built (pico), 0 failed, 0 left as they were.']);
   const hex = await P.readFile('blink', 'pico/build/pico.hex');
   assert.deepEqual([...readHex(hex).segments[0].bytes.subarray(0, 256)], [...boot2Bytes()]);
   // Implement's Build of the device alone (the interface's, POST …/firmware): the same firmware
@@ -85,13 +85,13 @@ test('#9231 program_board: its firmware built first, its .uf2 made in build/, no
   assert.equal(r.text.split('\n').find((l) => l.startsWith('Not written')), 'Not written on the board: picow/build/picow.uf2 made in the project\'s folder, for the user to copy to the board\'s RPI-RP2 drive.');
   assert.deepEqual([r.data.ok, r.data.programmed, r.data.given, r.data.warnings, r.data.errors], [true, [], [{ device: 'picow', file: 'picow/build/picow.uf2' }], [], []]);
   assert.deepEqual(r.data.devices.map(({ id, status, image, programmer, board, error }) => [id, status, image, programmer, board, error]), [['picow', 'given', 'picow/build/picow.uf2', null, null, null]]);
-  assert.deepEqual(r.data.log.slice(r.data.log.indexOf('Program plan (the FPGA nodes first, then the microcontrollers):') + 1), [
+  assert.deepEqual(r.data.log.slice(r.data.log.indexOf('Program plan (the FPGA devices first, then the microcontrollers):') + 1), [
     '  picow: picow/build/picow.uf2 made from picow/build/picow.hex, for you to copy to its RPI-RP2 drive',
     `picow: picow/build/picow.uf2 made (${n} blocks of 256 bytes): Silinx does not write it on the board, you copy it there.`,
     'picow: hold the board\'s BOOTSEL button while you plug in its USB cable, then copy picow.uf2 to the RPI-RP2 drive that appears: the board starts the program.',
     'picow: the program takes the place of the board\'s MicroPython or CircuitPython, if it has one: copying that one\'s own .uf2 the same way puts it back.',
     'Program summary (each board in turn):', '  picow: picow/build/picow.uf2 made, not written on its board: copy it to its RPI-RP2 drive',
-    'Program: 0 node(s) programmed, 0 failed, 0 not programmed, 1 given as a .uf2 (picow).']);
+    'Program: 0 device(s) programmed, 0 failed, 0 not programmed, 1 given as a .uf2 (picow).']);
   const image = readUf2(fs.readFileSync(uf2)), hex = readHex(await P.readFile('drop', 'picow/build/picow.hex'));
   assert.deepEqual([[...image.families], image.segments.length], [[0xe48bff56], 1]);
   assert.deepEqual([...image.segments[0].bytes.subarray(0, hex.segments[0].bytes.length)], [...hex.segments[0].bytes]);

@@ -50,5 +50,5 @@ test('#6645 new_project_from_example: the DevKitC\'s on the C3\'s refused, its o
   const r = await call('new_project_from_example', { name: 'x1', example: 'blinky-esp32', board: 'esp32-c3-devkitm' });
   assert.deepEqual([r.isError, r.text], [true, 'new_project_from_example: board: blinky-esp32 is wired to the ESP32 DevKitC\'s pins, not the ESP32-C3-DevKitM-1\'s: its own is blinky-esp32c3']);
   const s = await ok('new_project_from_example', { name: 'x2', example: 'lock-esp32s3' });
-  assert.equal(lines(s.text)[0], 'Single device project \'x2\' made from the example lock-esp32s3 for the ESP32-S3-DevKitC-1: its firmware esp32s3/main.py. New Project opens it on bench.circ.json.');
+  assert.equal(lines(s.text)[0], 'Project \'x2\' made from the example lock-esp32s3 for the ESP32-S3-DevKitC-1: its firmware esp32s3/main.py. New Project opens it on bench.circ.json.');
 });

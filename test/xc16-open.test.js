@@ -113,7 +113,7 @@ test('#7896 an Explorer 16/32\'s new project (the MCP\'s new_project): its start
   const { Pic24Node } = await import('../packages/silinx-pic24/src/index.js');
   const n = await tool('new_project').run({ name: 'pstart', board: 'explorer-1632' });
   assert.ok(!n.isError, n.text);
-  assert.ok(n.text.startsWith('Single device project \'pstart\' made for the Explorer 16/32: its program pic/main.c, which blinks its LED: Implement\'s Build makes its firmware pic/build/pic.hex.'), n.text);
+  assert.ok(n.text.startsWith('Project \'pstart\' made for the Explorer 16/32: its program pic/main.c, which blinks its LED: Implement\'s Build makes its firmware pic/build/pic.hex.'), n.text);
   assert.equal(n.data.firmware, 'pic/build/pic.hex');
   await P.trustProject('pstart');   // (a project the MCP made: its build the user's to trust, #2830)
   const r = await tool('run_process').run({ project: 'pstart', process: 'firmware', node: 'pic' });

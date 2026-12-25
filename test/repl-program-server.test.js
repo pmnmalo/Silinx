@@ -44,7 +44,7 @@ test('#8945 Program Node of a Pico in MicroPython: its program as main.py, its l
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   const main = fs.readFileSync(path.join(P.projectDir('mp'), 'pico/main.py'), 'utf8');
   assert.deepEqual(own(j), [
-    'Program plan (the FPGA nodes first, then the microcontrollers):',
+    'Program plan (the FPGA devices first, then the microcontrollers):',
     '  pico: pico/main.py as main.py on USB 2e8a:0005, serial E661 (port /dev/cu.usbmodem2101), over its raw REPL',
     'pico: programming pico/main.py.',
     'pico: writing pico/main.py as main.py, lib/lcd.py on /dev/cu.usbmodem2101 over its raw REPL (115200 baud).',
@@ -54,7 +54,7 @@ test('#8945 Program Node of a Pico in MicroPython: its program as main.py, its l
     'pico: programmed.',
     'Program summary (each board in turn):',
     '  pico: programmed, pico/main.py by its raw REPL (arduino-cli monitor) on USB 2e8a:0005, serial E661 (port /dev/cu.usbmodem2101)',
-    'Program: 1 node(s) programmed (pico), 0 failed, 0 not programmed.',
+    'Program: 1 device(s) programmed (pico), 0 failed, 0 not programmed.',
   ]);
   assert.deepEqual(j.lines.filter(l => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
   assert.deepEqual(board(), { files: { 'main.py': main, 'lib/lcd.py': 'def init():\n    pass\n' }, resets: 1 });

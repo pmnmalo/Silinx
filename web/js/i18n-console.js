@@ -179,14 +179,14 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): its folder's sources (.+) back in the project(?:, (\S+) its top module)?(\.?)$/, (m, id, files, top, dot) => `${id}: as fontes da sua pasta ${files} de volta ao projeto${top ? `, ${top} o seu módulo de topo` : ''}${dot}`],
   // (New Project's lines of a processor board's project, #5756: from web/js/i18n-wizards.js, off the start-up's bundle, #7541)
   // (core/processor-board.js processorProjectText)
-  [/^Single device project '(.+)' made for the (.+): its firmware (\S+), which blinks its LED\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu firmware $3, que faz piscar o seu LED."],
+  [/^Project '(.+)' made for the (.+): its firmware (\S+), which blinks its LED\.$/, "Projeto '$1' criado para a $2: o seu firmware $3, que faz piscar o seu LED."],
   // (a dsPIC33's, #5506: its C built outside Silinx)
-  [/^Single device project '(.+)' made for the (.+): its program (\S+), which blinks its LED: build it with (XC\d+) \(in MPLAB X\) and give the \.hex as its Firmware\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu programa $3, que faz piscar o seu LED: construa-o com o $4 (no MPLAB X) e dê o .hex como o seu Firmware."],
+  [/^Project '(.+)' made for the (.+): its program (\S+), which blinks its LED: build it with (XC\d+) \(in MPLAB X\) and give the \.hex as its Firmware\.$/, "Projeto '$1' criado para a $2: o seu programa $3, que faz piscar o seu LED: construa-o com o $4 (no MPLAB X) e dê o .hex como o seu Firmware."],
   // (an STM32 board's, #6647, an MSP430's, an AVR's, #7787: its program, its .hex its Build's)
-  [/^Single device project '(.+)' made for the (.+): its program (\S+), which blinks its LED: Implement's Build makes its firmware (\S+)\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu programa $3, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware $4."],
-  [/^Single device project '(.+)' made for the (.+): its firmware (\S+), which beats a heart on its display\.$/, "Projeto de dispositivo único '$1' criado para a $2: o seu firmware $3, que faz bater um coração no seu ecrã."],   // (#6646)
+  [/^Project '(.+)' made for the (.+): its program (\S+), which blinks its LED: Implement's Build makes its firmware (\S+)\.$/, "Projeto '$1' criado para a $2: o seu programa $3, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware $4."],
+  [/^Project '(.+)' made for the (.+): its firmware (\S+), which beats a heart on its display\.$/, "Projeto '$1' criado para a $2: o seu firmware $3, que faz bater um coração no seu ecrã."],   // (#6646)
   // (from a processor board's example, #5874: core/processor-board.js processorExampleText)
-  [/^Single device project '(.+)' made from the example (\S+) for the (.+): its firmware (\S+)\.$/, "Projeto de dispositivo único '$1' criado a partir do exemplo $2 para a $3: o seu firmware $4."],
+  [/^Project '(.+)' made from the example (\S+) for the (.+): its firmware (\S+)\.$/, "Projeto '$1' criado a partir do exemplo $2 para a $3: o seu firmware $4."],
   // (a processor at a breakpoint, one not kept, #6565)
   // (a microcontroller's drawing its program does not call, #7197: core/device-units.js)
   // (an FPGA node's modules from outside its folder, #7197: server/bench-implement.js)

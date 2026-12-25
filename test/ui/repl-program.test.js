@@ -59,7 +59,7 @@ uiTest('#8945 a Pico\'s Program: on; over Web Serial, its program written as mai
     `pico: main.py written (${main.length} bytes, read back the same).`,
     'pico: the board soft-reset: MicroPython runs its main.py.',
     'Program summary (each board in turn):', '  pico: programmed, pico/main.py by its raw REPL (Web Serial)',
-    'Program: 1 node(s) programmed (pico), 0 failed, 0 not programmed.', 'Process "Program (pico)" completed successfully']);
+    'Program: 1 device(s) programmed (pico), 0 failed, 0 not programmed.', 'Process "Program (pico)" completed successfully']);
   assert.deepEqual(await page.eval(() => [window.__board.text('main.py'), window.__board.resets, window.__asked]), [main, 1, { filters: [{ usbVendorId: 0x2e8a, usbProductId: 0x0005 }] }]);
 
   // a board with no MicroPython: why said

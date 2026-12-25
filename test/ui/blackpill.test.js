@@ -79,7 +79,7 @@ uiTest('#10122 New Project in Portuguese: a Black Pill\'s, its own examples alon
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'BlackPt', [], { what: 'BlackPt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'BlackPt' criado para a Black Pill: o seu programa blackpill\/main\.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware blackpill\/build\/blackpill\.hex\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto 'BlackPt' criado para a Black Pill: o seu programa blackpill\/main\.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware blackpill\/build\/blackpill\.hex\./.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

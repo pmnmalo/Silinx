@@ -225,7 +225,7 @@ export const SETTINGS_TOOLS = [
       if (noDevice(pj)) {
         const later = ['part', 'package', 'speed', 'synth_tool', 'toolchain', 'preferred_language'].filter(k => args[k] !== undefined);
         if (!(board && board !== 'none') && !part) throw toolError(DESIGN_ONLY_MESSAGES.flow(name));
-        if (later.length) throw toolError(`${later.join(', ')}: the project '${name}' is a circuit: give its board first (or place it on its bench, edit_circuit), then ${later.length > 1 ? 'these' : 'it'}`);
+        if (later.length) throw toolError(`${later.join(', ')}: the project '${name}' has no device: give its board first (or place it on its bench, edit_circuit), then ${later.length > 1 ? 'these' : 'it'}`);
         return boardOnBench(name, board, variant);
       }
       const D = await devices(), R = await parts();
@@ -363,7 +363,7 @@ export const SETTINGS_TOOLS = [
       // (after the device, as the dialog's console says it)
       const noFlow = experimental && !vivado && !quartus ? [`WARNING: ${R.noFlowMessage(next)}.`] : iseOnlyDevice(next) ? [`WARNING: ${iseOnlyMessage(next)}.`] : [];
       warnings.push(...noFlow);
-      const text = [...warnings.filter(w => !pins.includes(w) && !languageLines.includes(w) && !noFlow.includes(w)), ...languageLines, `Device set to ${R.deviceLabel(next)}${nextBoard ? ` (board ${nextBoard})` : ''}; synthesis tool ${after.synthTool || 'of Toolchain Settings'}${constraints ? `; ${after.constraints} written from the ${nextBoard}'s pins` : ''}.`, ...pins, ...noFlow];
+      const text = [...warnings.filter(w => !pins.includes(w) && !languageLines.includes(w) && !noFlow.includes(w)), ...languageLines, `Device set to ${R.deviceLabel(next)}${nextBoard ? ` (board ${nextBoard})` : ''}; synthesis tool ${after.synthTool || 'its device\'s default'}${constraints ? `; ${after.constraints} written from the ${nextBoard}'s pins` : ''}.`, ...pins, ...noFlow];
       return { text: text.join('\n'), data: { project: name, board: nextBoard, device: next, synthTool: after.synthTool || null, preferredLanguage: hdlLanguageOf(after), language: languageOf(after), constraints: after.constraints || null, constraintsUpdated: constraints, generics: generics ? { file: generics.path, ...generics.values } : null, warnings } };
     }, store),
   },

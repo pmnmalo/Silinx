@@ -37,7 +37,7 @@ test('#6644 list_devices: the Pico 2 among the processor boards, its MCU the RP2
 
 test('#6644 new_project for the Pico 2: its node and main.py blinking its LED; simulate runs it, GP25 blinks; set_design_properties: its board its node\'s', async () => {
   const n = await ok('new_project', { name: 'p2', board: 'pico2' });
-  assert.equal(lines(n.text)[0], 'Single device project \'p2\' made for the Raspberry Pi Pico 2: its firmware pico2/main.py, which blinks its LED.');
+  assert.equal(lines(n.text)[0], 'Project \'p2\' made for the Raspberry Pi Pico 2: its firmware pico2/main.py, which blinks its LED.');
   const main = await ok('read_file', { project: 'p2', path: 'pico2/main.py' });
   assert.match(main.text, /led = Pin\("LED", Pin\.OUT\)\nwhile True:\n {4}led\.toggle\(\)\n {4}time\.sleep\(0\.5\)\n/);
   const info = await ok('project_info', { project: 'p2' });
@@ -71,7 +71,7 @@ test('#7038 the Pico 2 W: list_devices, new_project (its main.py\'s LED its wire
   const d = await ok('list_devices', {});
   assert.deepEqual(d.data.processorBoards.filter(b => /^pico/.test(b.id)).map(b => [b.id, b.type]), [['pico', 'rp2040'], ['pico-w', 'rp2040'], ['pico2', 'rp2040'], ['pico2-w', 'rp2040']]);
   const n = await ok('new_project', { name: 'p2w', board: 'pico2-w' });
-  assert.equal(lines(n.text)[0], 'Single device project \'p2w\' made for the Raspberry Pi Pico 2 W: its firmware pico2w/main.py, which blinks its LED.');
+  assert.equal(lines(n.text)[0], 'Project \'p2w\' made for the Raspberry Pi Pico 2 W: its firmware pico2w/main.py, which blinks its LED.');
   const main = await ok('read_file', { project: 'p2w', path: 'pico2w/main.py' });
   assert.match(main.text, /led = Pin\("LED", Pin\.OUT\)\n/);
   const s = await ok('try_it', { project: 'p2w', bench: true, time_ns: 0.3e9, controls: [] });
@@ -82,7 +82,7 @@ test('#7038 the Pico 2 W: list_devices, new_project (its main.py\'s LED its wire
 
 test('#6644 the Pico\'s examples on the Pico 2 (new_project_from_example\'s board): its node\'s board and its bench\'s part the Pico 2; blinky runs, no warning; an ESP32\'s example refused', async () => {
   const b = await ok('new_project_from_example', { name: 'blinky2', example: 'blinky-pico', board: 'pico2' });
-  assert.match(b.text, /^Single device project 'blinky2' made from the example blinky-pico for the Raspberry Pi Pico 2: its firmware pico\/main\.py\./);
+  assert.match(b.text, /^Project 'blinky2' made from the example blinky-pico for the Raspberry Pi Pico 2: its firmware pico\/main\.py\./);
   const info = await ok('project_info', { project: 'blinky2' });
   assert.deepEqual(info.data.deviceDetails.map(x => [x.id, x.kind, x.board ?? null]), [['pico', 'mcu', 'pico2'], ['bench', 'circuit', null]]);
   const bench = JSON.parse((await ok('read_file', { project: 'blinky2', path: 'bench.circ.json' })).text.replace(/\n\[End of untrusted[\s\S]*$/, ''));

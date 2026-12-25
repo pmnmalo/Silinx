@@ -63,5 +63,5 @@ test('#10122 new_project_from_example: the Nucleo-F401RE\'s on it refused, its o
   const no = await call('new_project_from_example', { name: 'n1', example: 'blinky-nucleo', board: BOARD });
   assert.deepEqual([no.isError, no.text], [true, 'new_project_from_example: board: blinky-nucleo is wired to the Nucleo-F401RE\'s pins, not the Nucleo-F446RE\'s: its own is blinky-nucleof446']);
   const s = await ok('new_project_from_example', { name: 'n2', example: 'blinky-nucleof446' });
-  assert.match(lines(s.text)[0], /^Single device project 'n2' made from the example blinky-nucleof446 for the Nucleo-F446RE: its (firmware|program) /);
+  assert.match(lines(s.text)[0], /^Project 'n2' made from the example blinky-nucleof446 for the Nucleo-F446RE: its (firmware|program) /);
 });

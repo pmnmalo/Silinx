@@ -33,7 +33,7 @@ test('#10123 list_devices and circuit_parts: the ESP32-C3 SuperMini, of the type
 
 test('#10123 new_project: its node and starter, project_info, checked; tried, GPIO8 1 then 0, its LED on, no warning', async () => {
   const r = await ok('new_project', { name: 'x', board: BOARD });
-  assert.deepEqual(lines(r.text), ['Single device project \'x\' made for the ESP32-C3 SuperMini: its firmware supermini/main.py, which blinks its LED.']);
+  assert.deepEqual(lines(r.text), ['Project \'x\' made for the ESP32-C3 SuperMini: its firmware supermini/main.py, which blinks its LED.']);
   assert.deepEqual(r.data, { project: 'x', board: BOARD, devices: [{ id: 'E1', name: 'supermini', kind: 'mcu', board: BOARD, type: BOARD }], bench: 'bench.circ.json', node: 'supermini', system: 'bench.circ.json', firmware: 'supermini/main.py', trusted: false });
   const main = path.join(P.projectDir('x'), 'supermini/main.py'), py = fs.readFileSync(main, 'utf8');
   assert.ok(py.startsWith('# main.py: the starter program of an ESP32-C3 SuperMini\'s project (MicroPython): its LED on GPIO8 on and off every half second.\n'), py);
@@ -49,5 +49,5 @@ test('#10123 new_project_from_example: its own on it; the ESP32-C3-DevKitM-1\'s 
   assert.deepEqual([r.isError, r.text], [true, 'new_project_from_example: board: blinky-esp32c3 is wired to the ESP32-C3-DevKitM-1\'s pins, not the ESP32-C3 SuperMini\'s: its own is blinky-supermini']);
   assert.ok(!(await P.listProjects()).some((x) => x.name === 'n1'));
   const s = await ok('new_project_from_example', { name: 'n2', example: 'blinky-supermini' });
-  assert.equal(lines(s.text)[0], 'Single device project \'n2\' made from the example blinky-supermini for the ESP32-C3 SuperMini: its firmware supermini/main.py. New Project opens it on bench.circ.json.');
+  assert.equal(lines(s.text)[0], 'Project \'n2\' made from the example blinky-supermini for the ESP32-C3 SuperMini: its firmware supermini/main.py. New Project opens it on bench.circ.json.');
 });

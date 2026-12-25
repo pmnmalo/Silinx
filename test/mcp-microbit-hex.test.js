@@ -81,17 +81,17 @@ test('#9397 Build All: the micro:bit\'s .hex, as its own Build\'s, then nothing 
   assert.deepEqual([r.data.errors, r.data.warnings], [[], []]);
   const said = lines(r.text);
   assert.ok(said.includes('microbit: built, microbit/build/microbit.hex.'), r.text);
-  assert.ok(said.includes('Build: 1 node(s) built (microbit), 0 failed, 0 left as they were.'), r.text);
+  assert.ok(said.includes('Build: 1 device(s) built (microbit), 0 failed, 0 left as they were.'), r.text);
   assert.deepEqual(files(read('mba', 'microbit/build/microbit.hex')), [['main.py', read('mba', 'microbit/main.py')]]);
   const all = read('mba', 'microbit/build/microbit.hex');
   await ok('run_process', { project: 'mba', process: 'firmware', node: 'microbit' });
   assert.equal(read('mba', 'microbit/build/microbit.hex'), all, 'the same file as its own Build\'s');
   // (up to date: not built again)
   const again = await ok('run_process', { project: 'mba', process: 'build' });
-  assert.ok(lines(again.text).includes('Build: 0 node(s) built, 0 failed, 1 left as they were (microbit).'), again.text);
+  assert.ok(lines(again.text).includes('Build: 0 device(s) built, 0 failed, 1 left as they were (microbit).'), again.text);
   await P.writeFile('mba', 'microbit/main.py', 'def f(:\n');
   const bad = await call('run_process', { project: 'mba', process: 'build' });
   assert.equal(bad.isError, true);
-  assert.ok(lines(bad.text).includes('Build: 0 node(s) built, 1 failed (microbit), 0 left as they were.'), bad.text);
+  assert.ok(lines(bad.text).includes('Build: 0 device(s) built, 1 failed (microbit), 0 left as they were.'), bad.text);
   assert.ok(bad.data.errors.length && !/sketch|\.ino/.test(bad.text), bad.text);
 });

@@ -71,7 +71,7 @@ uiTest('#10123 New Project in Portuguese: a NodeMCU DevKit v1.0\'s, its own exam
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'NodeMcuPt' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'nodemcu'), [], { what: 'NodeMcuPt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'NodeMcuPt' criado para a NodeMCU DevKit v1.0: o seu firmware nodemcu\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto 'NodeMcuPt' criado para a NodeMCU DevKit v1.0: o seu firmware nodemcu\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

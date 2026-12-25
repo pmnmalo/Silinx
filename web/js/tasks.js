@@ -62,7 +62,7 @@ const STEP = { ...taskField('step'), sim: SIM_DEF?.step };
 const ACTION = { ...taskField('action'), sim: SIM_DEF?.action };
 const NO_BENCH = 'The project has no test bench yet: create one with the wizard, or choose a module to simulate with stimuli drawn in SSim.';
 // (a multi-device project's, #5581: its tree's Simulate Bench and Simulate Node)
-const SYSTEM_SIM = 'Simulate the bench: Simulate Bench runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.';
+const SYSTEM_SIM = 'Simulate the bench: Simulate Bench runs its devices together, a device\'s Simulate Node that device alone; the run opens here.';
 // (the Implementation and Collaboration tabs in front: their own pages, as Start's, Design's and Simulate's, #8872)
 const HINT = { ...taskField('hint'), sim: SIM_DEF?.hint, impl: 'Run the implementation\'s processes from the Implementation panel.',
   collab: 'Share the project, live or as a copy, or keep it in a Git repository, from the Collaboration panel.' };

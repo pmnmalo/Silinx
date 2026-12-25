@@ -53,8 +53,8 @@ const PROGRAM_LINES = [
   [/^([A-Za-z]\w*): programmed, (.+)$/, (m, id, h) => `${id}: programado, ${done(h)}`],
   [/^([A-Za-z]\w*): failed, (.+?): ([\s\S]+)$/, (m, id, h, r) => `${id}: falhou, ${done(h)}: ${t(r)}`],
   [/^([A-Za-z]\w*): (\S+) made, not written on its board: copy it to its RPI-RP2 drive$/, '$1: $2 feito, não escrito na sua placa: copie-o para a sua unidade RPI-RP2'],
-  [/^Program: (\d+) node\(s\) programmed( \(.+?\))?, (\d+) failed( \(.+?\))?, (\d+) not programmed( \(.+?\))?(?:, (\d+) given as a \.uf2( \(.+?\)))?\.$/,
-    (m, a, al = '', f, fl = '', r, rl = '', g, gl = '') => `Programar: ${a} nó(s) programado(s)${al}, ${f} falhado(s)${fl}, ${r} não programado(s)${rl}${g ? `, ${g} dado(s) como .uf2${gl}` : ''}.`],
+  [/^Program: (\d+) device\(s\) programmed( \(.+?\))?, (\d+) failed( \(.+?\))?, (\d+) not programmed( \(.+?\))?(?:, (\d+) given as a \.uf2( \(.+?\)))?\.$/,
+    (m, a, al = '', f, fl = '', r, rl = '', g, gl = '') => `Programar: ${a} dispositivo(s) programado(s)${al}, ${f} falhado(s)${fl}, ${r} não programado(s)${rl}${g ? `, ${g} dado(s) como .uf2${gl}` : ''}.`],
   [/^([A-Za-z]\w*): (out of date \(.+\): its last build is programmed|its board chosen by hand: USB .+)$/, (m, id, w) => `${id}: ${t(w)}`],
   [/^(its board chosen by hand: .+?); (out of date .+)$/, (m, a, b) => `${t(a)}; ${t(b)}`],
   [/^its board chosen by hand: (USB .+)$/, (m, d) => `a sua placa escolhida à mão: ${usb(d)}`],
@@ -80,7 +80,7 @@ const PROGRAM_LINES = [
   [/^([A-Za-z]\w*): (\S+) written \((\d+) bytes, read back the same\)\.$/, '$1: $2 escrito ($3 bytes, relidos iguais).'],
   [/^([A-Za-z]\w*): the board soft-reset: MicroPython runs its main\.py\.$/, '$1: a placa reiniciada (soft reset): o MicroPython corre o seu main.py.'],
   [/^([A-Za-z]\w*): ((?:no|\d+) (?:CIRCUITPY|MICROBIT) drives? mounted[\s\S]*|(?:OpenOCD|mspdebug|MSP430Flasher|ipecmd) did not program it [\s\S]*|arduino-cli upload failed [\s\S]*)$/, (m, id, r) => `${id}: ${t(r)}`],
-  [/^(?:no (\w+) drive mounted|(\d+) (\w+) drives mounted \((.+)\): connect only the node's (Pico|micro:bit)): (copy .+)$/, (m, a, n, b, l, w, h) => `${a ? `nenhuma unidade ${a} montada` : `${n} unidades ${b} montadas (${l}): ligue só o ${w} do nó`}: ${t(h)}`],
+  [/^(?:no (\w+) drive mounted|(\d+) (\w+) drives mounted \((.+)\): connect only the device's (Pico|micro:bit)): (copy .+)$/, (m, a, n, b, l, w, h) => `${a ? `nenhuma unidade ${a} montada` : `${n} unidades ${b} montadas (${l}): ligue só o ${w} do dispositivo`}: ${t(h)}`],
   [/^copy (\S+) as code\.py(?:, and (.+) at their places in its folder,)? to the Pico's CIRCUITPY drive \(the Pico running CircuitPython, connected by USB\)$/, (m, p, o) => `copie ${p} como code.py${o ? `, e ${o} para os seus lugares na sua pasta,` : ''} para a unidade CIRCUITPY do Pico (o Pico a correr CircuitPython, ligado por USB)`],
   [/^copy (\S+) to the micro:bit's MICROBIT drive \(the micro:bit connected by its USB cable\), or drag it there$/, 'copie $1 para a unidade MICROBIT do micro:bit (o micro:bit ligado pelo seu cabo USB), ou arraste-o para lá'],
   [/^(OpenOCD|mspdebug|MSP430Flasher|ipecmd) did not program it \(exit code (.+?)\)(: [\s\S]+)?$/, (m, w, c, e = '') => `o ${w} não o programou (código de saída ${c})${e}`],
@@ -100,7 +100,7 @@ const PROGRAM_LINES = [
 
 export const TOOLS_PT = {
   'nothing to build': 'nada para construir',
-  'Program plan (the FPGA nodes first, then the microcontrollers):': 'Plano de programação (primeiro as FPGAs, depois os microcontroladores):',
+  'Program plan (the FPGA devices first, then the microcontrollers):': 'Plano de programação (primeiro as FPGAs, depois os microcontroladores):',
   'Program summary (each board in turn):': 'Resumo da programação (cada placa por sua vez):',
   'it has no program (a .py of its folder, its Program)': 'não tem programa (um .py da sua pasta, o seu Programa)',
   'No USB device connected.': 'Nenhum dispositivo USB ligado.', "The bench's devices:": 'Os dispositivos da bancada:',

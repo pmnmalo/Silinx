@@ -56,7 +56,7 @@ for (const { board, lang, sketch, build, by } of KINDS) {
     assert.deepEqual(j.result, { built: [e.id], failed: [], skipped: [] });
     assert.deepEqual(j.lines.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
     assert.ok(j.lines.includes(by), j.lines.join('\n'));
-    assert.equal(j.lines.at(-1), `Build: 1 node(s) built (${e.id}), 0 failed, 0 left as they were.`);
+    assert.equal(j.lines.at(-1), `Build: 1 device(s) built (${e.id}), 0 failed, 0 left as they were.`);
     assert.match(await P.readFile(name, e.image), /^:[0-9A-F]{10,}/);
     const [now] = (await readBuildPlan(name)).nodes;
     assert.match(planLine(now), /: up to date; /);

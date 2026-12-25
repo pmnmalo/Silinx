@@ -101,7 +101,7 @@ uiTest('#7988 the browser edition: a bench\'s Build Plan and Build All, a device
   await marked(page, { fpga: ['', `fpga: not built (no ${BIT} yet); `], uno: ['', `uno: not built (no ${HEX} yet); `], mb: ['', 'mb: not built (no '] }, 'nothing built');
   // Build Plan, then Build All
   const plan = await ran(page, 'Build Plan');
-  assert.equal(plan[0], 'Build plan (the FPGA nodes first, then the microcontrollers):');
+  assert.equal(plan[0], 'Build plan (the FPGA devices first, then the microcontrollers):');
   assert.deepEqual(plan.slice(1, 4), Object.values(await marks(page)).map(([, tip]) => tip));
   assert.equal(plan.at(-1), 'Process "Build Plan" completed successfully');
   const all = await ran(page, 'Build All'), after = all.slice(4);
@@ -110,14 +110,14 @@ uiTest('#7988 the browser edition: a bench\'s Build Plan and Build All, a device
     'uno: building (not built).', 'uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', `uno: its firmware ${HEX}, 148 bytes of the flash.`, `uno: built, ${HEX}.`]);
   assert.equal(after[7], 'mb: building (not built).');
   assert.deepEqual(after.slice(8), ['mb: its MicroPython program (1 file(s) of mb/) for the BBC micro:bit v2, checked by MicroPython\'s compiler (a Python program is not compiled: the board runs it as it is).',
-    MB_WARNING, `ERROR: ${MB_WHY.replace(/its \.hex needs MicroPython's firmware: /, '')}`, `ERROR: mb: ${MB_WHY}`, 'Build: 2 node(s) built (fpga, uno), 1 failed (mb), 0 left as they were.', 'ERROR: the device(s) mb failed', 'Process failed: the device(s) mb failed']);
+    MB_WARNING, `ERROR: ${MB_WHY.replace(/its \.hex needs MicroPython's firmware: /, '')}`, `ERROR: mb: ${MB_WHY}`, 'Build: 2 device(s) built (fpga, uno), 1 failed (mb), 0 left as they were.', 'ERROR: the device(s) mb failed', 'Process failed: the device(s) mb failed']);
   await marked(page, { fpga: ['ok', 'fpga: up to date; '], uno: ['ok', 'uno: up to date; '], mb: ['', 'mb: not built '] }, 'two built');
   // an edit: its device alone out of date; a build that fails leaves it so, the others as they were
   await edit(page, 'uno/hello.asm', '\n', '\n  bogus r1\n');
   await page.implementation();
   await marked(page, { fpga: ['ok', 'fpga: up to date; '], uno: ['stale', 'uno: out of date (uno/hello.asm changed since its last build); '] }, 'the edit');
   const bad = await ran(page, 'Build All');
-  assert.deepEqual(bad.filter((l) => /^(Build:|Process)/.test(l)), ['Build: 0 node(s) built, 2 failed (uno, mb), 1 left as they were (fpga).', 'Process failed: the device(s) uno, mb failed']);
+  assert.deepEqual(bad.filter((l) => /^(Build:|Process)/.test(l)), ['Build: 0 device(s) built, 2 failed (uno, mb), 1 left as they were (fpga).', 'Process failed: the device(s) uno, mb failed']);
   assert.ok(bad.some((l) => /^ERROR: .*uno\/hello\.asm.*bogus/i.test(l)), bad.join('\n'));
   await marked(page, { fpga: ['ok', 'fpga: up to date; '], uno: ['stale', 'uno: out of date '] }, 'the failed build');
   // mended: the text it was built from, up to date with no build

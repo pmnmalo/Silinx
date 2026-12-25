@@ -97,7 +97,7 @@ export async function simulationProperties() {
     ...(files.includes(made) ? [] : [h('option', { value: `new:${made}` }, `New: ${made}`)]));
   // (what is wrong, beside its fields, docs/UI-GUIDELINES.md)
   const why = h('div', { class: 'dlg-err', hidden: true });
-  const body = h('div', { class: 'sys-sim-props' }, h('label', {}, 'The nodes Simulate Bench runs:'),
+  const body = h('div', { class: 'sys-sim-props' }, h('label', {}, 'The devices Simulate Bench runs:'),
     ...boxes.map(b => h('label', { class: 'check' }, b, h('span', { 'data-no-i18n': '' }, b.value))),
     h('label', {}, 'Run time (ms):'), time, h('label', {}, 'Stimulus file:'), stim, why);
   const check = () => {

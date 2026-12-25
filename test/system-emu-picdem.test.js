@@ -169,7 +169,7 @@ test('#5506 its build and its programming: its .hex given, left as it is; its C\
   const r = processorProject({ name: 'p' }, 'picdem2plus');
   assert.deepEqual([r.node, r.firmware, r.writes.map((w) => w.path)], ['pic16', 'pic16/build/pic16.hex', ['bench.circ.json', 'pic16/main.c']]);
   assert.match(r.writes[1].text, /#include <xc\.h>[\s\S]*#pragma config LVP = OFF[\s\S]*PORTBbits\.RB1 \^= 1;/);
-  assert.equal(processorProjectText('p', 'picdem2plus', r.firmware), 'Single device project \'p\' made for the PICDEM 2 Plus: its program pic16/main.c, which blinks its LED: Implement\'s Build makes its firmware pic16/build/pic16.hex.');
+  assert.equal(processorProjectText('p', 'picdem2plus', r.firmware), 'Project \'p\' made for the PICDEM 2 Plus: its program pic16/main.c, which blinks its LED: Implement\'s Build makes its firmware pic16/build/pic16.hex.');
 });
 
 test('#5506 its part: the headers\' 33 pins at 5 V, +5V and GND its supply, each where its drawing has its hole', async () => {

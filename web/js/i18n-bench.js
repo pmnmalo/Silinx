@@ -99,9 +99,9 @@ export const SYSTEM_PT = {
   'Power-cycle the boards: restart the bench from time 0 (its modules compiled again)': 'Desligar e ligar as placas: recomeçar a bancada do tempo 0 (os seus módulos compilados de novo)',
   'The emulation\'s rate against real time': 'O ritmo da emulação face ao tempo real',
   // (the Simulate task's tree of a System, #5581: web/js/bench-simulate-ui.js)
-  'Simulate the bench: Simulate Bench runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.': 'Simular a Bancada: Simular a Bancada corre os seus nós juntos, Simular o Nó de um nó corre esse nó sozinho; a execução abre aqui.',
+  'Simulate the bench: Simulate Bench runs its devices together, a device\'s Simulate Node that device alone; the run opens here.': 'Simular a Bancada: Simular a Bancada corre os seus dispositivos juntos, Simular o Nó de um dispositivo corre-o sozinho; a execução abre aqui.',
   'Simulate Bench': 'Simular a Bancada', 'Simulate Node': 'Simular o Nó', 'Simulation Properties…': 'Propriedades da Simulação…',
-  'Simulation Properties': 'Propriedades da Simulação', 'The nodes Simulate Bench runs:': 'Os nós que Simular a Bancada corre:',
+  'Simulation Properties': 'Propriedades da Simulação', 'The devices Simulate Bench runs:': 'Os dispositivos que Simular a Bancada corre:',
   'Run time (ms):': 'Tempo de execução (ms):', 'Stimulus file:': 'Ficheiro de estímulos:',
   // (a System's bench rows, #5581, its Try it Properties, #8051: web/js/bench-emulate-ui.js)
   'Open Bench': 'Abrir a Bancada', 'Add Bench': 'Criar Bancada', 'Try it Properties…': 'Propriedades do Experimentar…', 'Try it Properties': 'Propriedades do Experimentar',
@@ -199,10 +199,10 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+) has no interface to join, and its board takes no (UART|GPIO|SPI|I²C|MQTT|PS UART) interface a cable could join$/, '$1 não tem nenhuma interface para ligar, e a sua placa não aceita nenhuma interface $2 que um cabo possa ligar'],
   [/^(\S+) has no interface to join: add one of the kinds its board takes( for this cable)? \(([^)]*)\)(?:, not '([^']*)')?$/, (_, n, c, k, x) => `${n} não tem nenhuma interface para ligar: acrescente uma, de um dos tipos que a sua placa aceita${c ? ' para este cabo' : ''} (${k})${x ? `, não '${x}'` : ''}`],
   // (Program All / Program Node's board picked by hand, #5489: web/js/bench-program-ui.js)
-  [/^The board to program the node (\w+) on:$/, 'A placa onde programar o nó $1:'],
+  [/^The board to program (\w+) on:$/, 'A placa onde programar $1:'],
   [/^(\w+): its board \(serial (.+)\) is not connected; another of its kind is:$/, '$1: a sua placa (número de série $2) não está ligada; outra do seu tipo está:'],
   [/^the (.+) gives no Identify sign yet: tell its boards apart by their serial numbers or ports$/, 'a $1 ainda não dá nenhum sinal de Identificar: distinga as suas placas pelos números de série ou portas'],
-  [/^How to program the node (\w+) from this browser:$/, 'Como programar o nó $1 a partir deste navegador:'],
+  [/^How to program (\w+) from this browser:$/, 'Como programar $1 a partir deste navegador:'],
   // (an FPGA device of the bench programmed from the browser, #7984: web/js/bench-fpga-program.js)
   [/^(\w+): program its (\S+) on the (.+) over its USB\?$/, '$1: programar o seu $2 na $3 através da sua USB?'],
   [/^(\w+): the local server does not see its board: program it from this browser\?$/, '$1: o servidor local não vê a sua placa: programá-la a partir deste navegador?'],

@@ -88,7 +88,7 @@ uiTest('#6645 New Project in Portuguese: the ESP32 type\'s three boards, the Dev
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'EspC3Pt' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'esp32c3'), [], { what: 'EspC3Pt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'EspC3Pt' criado para a ESP32-C3-DevKitM-1: o seu firmware esp32c3\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto 'EspC3Pt' criado para a ESP32-C3-DevKitM-1: o seu firmware esp32c3\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

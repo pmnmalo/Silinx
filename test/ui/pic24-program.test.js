@@ -77,7 +77,7 @@ uiTest('#8492 an Explorer\'s Program: the local server\'s ipecmd on its PKOB4; w
     '  pic: pic/build/pic.hex on USB 04d8:abcd, serial BUR214500001 (PKOB4), by MPLAB IPE (ipecmd) over its PKOB4',
     'Connecting to MPLAB PKOB 4...', 'Target device PIC24FJ1024GB610 found.', 'Program Succeeded.', 'Verify Succeeded.', 'Release from reset',
     '  pic: programmed, pic/build/pic.hex by MPLAB IPE (ipecmd) on USB 04d8:abcd, serial BUR214500001 (PKOB4)',
-    'Program: 1 node(s) programmed (pic), 0 failed, 0 not programmed.']);
+    'Program: 1 device(s) programmed (pic), 0 failed, 0 not programmed.']);
   assert.deepEqual(all.filter((l) => /^(ERROR|WARNING|NOTE)/.test(l)), ['WARNING: pic: out of date (its last build left no record of its sources): its last build is programmed']);
   // (no ipecmd here: said, its .hex offered and downloaded)
   config({ ipecmd: path.join(dir, 'no-ipecmd') });
@@ -146,7 +146,7 @@ uiTest('#8492 the browser edition: an Explorer\'s Program refused (no PKOB4 from
     assert.deepEqual(await downloads(page), [{ name: 'pic.hex', text: HEX }]);
     const why = 'the browser edition reaches no PKOB4 (its protocol is Microchip\'s own): load its pic/build/pic.hex with MPLAB IPE, or program it from the local server';
     assert.deepEqual((await lines(page)).filter((l) => /^(ERROR|  pic:|Program:)/.test(l)), [
-      `ERROR: pic: not programmed: ${why}`, `  pic: not programmed: ${why}`, 'Program: 0 node(s) programmed, 0 failed, 1 not programmed (pic).']);
+      `ERROR: pic: not programmed: ${why}`, `  pic: not programmed: ${why}`, 'Program: 0 device(s) programmed, 0 failed, 1 not programmed (pic).']);
   } finally { await page.eval(browserEdition, false); }
   assert.deepEqual(warnings(page), []);
 }, { timeout: 180000 });

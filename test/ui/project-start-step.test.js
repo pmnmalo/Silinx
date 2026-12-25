@@ -46,7 +46,7 @@ const openWizard = async (page, l) => {
 // (the three starts, #5754, #7925 A3: Circuit, Single device, Multi-device, each its start, its drawing)
 const EN_CARDS = [
   ['circuit', true, 'Circuit', 'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.', null, false, false],
-  ['single', true, 'Single device', 'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its emulator and its programming.', null, true, false],
+  ['single', true, 'Single device', 'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its Try it and its programming.', null, true, false],
   ['multi', true, 'Multi-device', 'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.', null, false, false],
 ];
 const PT_CARDS = [
