@@ -194,7 +194,8 @@ Every family and architecture, with the boards Silinx has of it, the languages i
 what builds its image and what programs it. A chip with a row of its own in its architecture's (the ESP32-C3, #9232)
 follows it, its boards there alone; its programmer is its MicroPython's: nothing writes its C on a board yet. An FPGA's `—` in Built by: the Silinx toolchain implements none of its parts,
 nor does a vendor's tool run from Silinx; a microcontroller's: its program runs as it is, nothing built. The MCP's
-`list_devices` says each board's and each family's class.
+`list_devices` says each board's and each family's class; with `board`, that board alone (#5496): its clocks, its connectors and
+its pins, each with its level, whether it takes 5 V, where it is on them and, a processor board's, what it can do.
 
 <!-- the device classes' table: made by `node scripts/device-classes-table.mjs --write`; do not edit by hand -->
 
