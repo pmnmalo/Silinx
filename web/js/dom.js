@@ -34,6 +34,18 @@ export function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+const drawn = new WeakMap();   // host -> { page, html }: its page, and its HTML as it was drawn
+/** The page shown in `host`, drawn again: the one there kept when the new one is the same, as a page replaced between a
+ *  press and its release loses the click (#494). Compared as each was drawn: in Portuguese the page shown is translated,
+ *  the new one not yet (#10832). True when it was replaced. */
+export function showPage(host, page) {
+  const html = page.outerHTML, was = drawn.get(host);
+  if (was && was.html === html && host.firstElementChild === was.page) return false;
+  drawn.set(host, { page, html });
+  host.replaceChildren(page);
+  return true;
+}
+
 /** An SVG element: attributes (null / false left out) and children (nodes, or text) (#1406: the drawing editors'). */
 export const sv = (tag, attrs = {}, ...kids) => {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);

@@ -17,6 +17,7 @@
 // having no GitHub commands of its own.
 import { icon } from './icons.js';
 import { h } from './ui.js';
+import { showPage } from './dom.js';
 import { api } from './api.js';
 import { S, showLeftPage } from './app.js';
 import { gitMenuItems, gitMarks, gitOff, hasGit, openFromRepositoryDialog } from './git.js';
@@ -56,7 +57,7 @@ function changesCmd(it) {
   return e;
 }
 
-/** The tab shown or hidden with git, and its page drawn (#collab-page); kept when it is the same, as the Teaching page. */
+/** The tab shown or hidden with git, and its page drawn (#collab-page); kept when it is the same (showPage). */
 export function renderCollabPage() {
   const host = document.getElementById('collab-page');
   if (!host) return;
@@ -65,8 +66,7 @@ export function renderCollabPage() {
   if (tab) tab.hidden = none;
   if (none && panes.leftPage === 'collab') showLeftPage(S.project ? 'design' : 'start');   // (no project: no Design page, #5284)
   const page = h('div', { class: 'page' }, ...boxes());
-  if (host.firstElementChild?.outerHTML === page.outerHTML) return;
-  host.replaceChildren(page);
+  showPage(host, page);
 }
 
 // (live sharing in this edition: a server's relay, or the browser edition's own page)

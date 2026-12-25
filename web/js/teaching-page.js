@@ -5,6 +5,7 @@
 // (#10119, web/js/teaching-class.js). The tab is the development build's alone (#10119, core/teaching-tab.js).
 import { icon } from './icons.js';
 import { h } from './ui.js';
+import { showPage } from './dom.js';
 import { S } from './app.js';
 import { teachingOn } from '/core/teaching-tab.js';
 
@@ -33,6 +34,5 @@ export function renderTeachingPage() {
       ['Class Results…', 'report', tool('classResults'), true]]));
   if (S.project) host.dataset.project = ''; else delete host.dataset.project;
   // kept when it is the same (a click between a press and its release, as the Start page's, #494)
-  if (host.firstElementChild?.outerHTML === page.outerHTML) return;
-  host.replaceChildren(page);
+  showPage(host, page);
 }
