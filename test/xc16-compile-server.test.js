@@ -193,7 +193,7 @@ test('#5482 a node with no firmware gets the one made, <id>/build/<id>.hex (#778
   assert.equal(readBenchModel(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'pic').firmware, 'pic/build/pic.hex');
   // (the build plan: up to date, compiled by XC16)
   const c = await tool('check_drawing').run({ project: name, file });
-  assert.equal(c.data.plan.lines.find(l => /^ {2}pic:/.test(l)), '  pic: up to date; compiled by XC16 to pic/build/pic.hex, programmed by a PICkit (MPLAB IPE)');
+  assert.equal(c.data.plan.lines.find(l => /^ {2}pic:/.test(l)), '  pic: up to date; compiled by XC16 to pic/build/pic.hex, programmed by its PKOB4 (MPLAB IPE)');
 });
 
 test('#5482 the refusals: no C nor assembly in the node\'s folder, no XC16 anywhere', { skip: WIN }, async () => {
@@ -307,7 +307,7 @@ test('#5482 MCP: run_process firmware on a PIC24 node, its errors, warnings and 
   assert.equal(e.isError, true);
   assert.deepEqual(e.data.errors, ['ERROR: pic/main.c:2:2: #error nope', 'ERROR: pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the device(s) pic failed']);
   assert.deepEqual(e.data.warnings, []);
-  await assert.rejects(tool('run_process').run({ project: name, process: 'firmware', node: 'pic', toolchain: 'ise' }), { message: 'toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler): no toolchain to choose' });
+  await assert.rejects(tool('run_process').run({ project: name, process: 'firmware', node: 'pic', toolchain: 'ise' }), { message: 'toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler; a PIC16\'s C by Silinx\'s own compiler): no toolchain to choose' });
   const t = await tool('toolchain_info').run({});
   assert.equal(t.text.split('\n').find(l => l.startsWith('XC16')), 'XC16 2.10 (a PIC24\'s Build): available, on this computer: XC16 2.10 installed here.');
   assert.deepEqual(t.data.xc16, { available: true, via: 'local', version: '2.10', reason: 'XC16 2.10 installed here', local: 'XC16 2.10 installed here', remote: 'not used (config.json\'s xc16.mode is local)' });
@@ -349,7 +349,7 @@ test('#5552 a drawing in the pic node: its C made (MCP write_file), compiled wit
   assert.deepEqual(args.filter(a => a.startsWith('src/')), ['src/lock.c', 'src/main.c']);
   const c = await tool('check_drawing').run({ project: name, file: 'bench.circ.json' })   // (migrated onto its bench when the MCP opened it, #6477);
   assert.deepEqual(c.data.plan.nodes.find(e => e.id === 'pic').sources, ['pic/lock.c', 'pic/lock.fsm.json', 'pic/main.c']);
-  assert.equal(c.data.plan.lines.find(l => /^ {2}pic:/.test(l)), '  pic: up to date; compiled by XC16 to pic/build/lcd_uart.hex, programmed by a PICkit (MPLAB IPE)');
+  assert.equal(c.data.plan.lines.find(l => /^ {2}pic:/.test(l)), '  pic: up to date; compiled by XC16 to pic/build/lcd_uart.hex, programmed by its PKOB4 (MPLAB IPE)');
   // (the drawing, its C and the main.c deleted: nothing left to compile but its assembly)
   for (const f of ['pic/lock.fsm.json', 'pic/lock.c', 'pic/main.c']) await tool('delete_file').run({ project: name, path: f });
   const j = await run(name);
