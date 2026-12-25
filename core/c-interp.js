@@ -450,14 +450,13 @@ class Machine {
     f.scopes.push(new Map());
     try {
       if (s.kind === 'for' && s.init) this.stmt(s.init);
-      for (let first = true; ; first = false) {
-        if ((s.kind !== 'do' || !first) && s.cond && !this.truth(this.eval(s.cond))) break;
+      for (;;) {
+        if (s.kind !== 'do' && s.cond && !this.truth(this.eval(s.cond))) break;
         const r = this.stmt(s.body);
         if (r === BREAK) break;
         if (r instanceof Return) return r;
         if (s.kind === 'for' && s.step) this.eval(s.step);
-        if (s.kind === 'do' && !this.truth(this.eval(s.cond))) break;
-        if (s.kind === 'do') first = true;   // (its condition just tested)
+        if (s.kind === 'do' && !this.truth(this.eval(s.cond))) break;   // (its condition: here alone, once a turn, #10664)
       }
     } finally { f.scopes.pop(); }
     return undefined;
