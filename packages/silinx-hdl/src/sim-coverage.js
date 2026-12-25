@@ -88,7 +88,7 @@ class SimCoverage {
         for (let i = kids.length - 1; i >= 0; i--) if (kids[i]) stack.push([kids[i], f]);
       }
       // (the functions, procedures and tasks it calls: walked after its own statements, the first caller's)
-      walk(top, x => { if (x.k === 'call' && x.fn?.body) calls.push(x.fn); }, SKIP);
+      walk(top, x => { if (x.k === 'call' && x.fn?.body && !x.fn.lengthOf) calls.push(x.fn); }, SKIP);   // (lengthOf: that gives a result's length, #10547)
       for (const fn of calls) if (!seen.has(fn)) { seen.add(fn); body(fn.body, fn.file ?? file, unit); }
     };
     for (const p of this.sim.design?.procs ?? []) {

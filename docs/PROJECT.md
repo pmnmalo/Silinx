@@ -480,12 +480,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   A slice whose length is known at run time only, assigned (`x(k downto 0) <= c(k downto 0)`), writes its own bits alone, the
   others kept, and nothing when it is null; the synthesis refuses one among the targets of an aggregate (#10628). A slice of
   an ascending vector (`z(k to k + 3)`) is at its own bits whatever its bounds (#10632). An assignment with a slice of a
-  run-time length does not warn of a width mismatch, but where a function takes the slice (#10547).
-  **What is made of a slice whose length is known at run time only** (#9963) has the length VHDL gives it: `not`, `-`, `abs`, a
-  shift, a cast and a bitwise operator the slice's, a concatenation its parts' together, a sum its longer operand's, a product
-  both operands', a quotient the dividend's, a remainder the divisor's; a comparison, `resize` and `to_integer` read it so. A
-  rotation of one is refused, with its line. What a function of the design returns for one has no known length: it is compared
-  by its value (#10517).
+  run-time length does not warn of a width mismatch.
+  **What is made of a slice whose length is known at run time only** (#9963) has the length VHDL gives it: `not`, `-`,
+  `abs`, a shift, a cast and a bitwise operator the slice's, a concatenation its parts' together, a sum its longer
+  operand's, a product both operands', a quotient the dividend's, a remainder the divisor's; a comparison, `resize` and
+  `to_integer` read it so. A rotation of one is refused, with its line. A function that takes a slice of its parameters'
+  bounds (`return v(n downto 0)`) reads and writes it so, and its result has the length of what it returns (#10547). A
+  function given a value of a run-time length does not know that length: what it returns of the whole of it is compared by
+  its value, as is the result of one that writes a signal or an outer variable.
 * **The sign of a Verilog operator's result** is IEEE 1364-2005's (5.5), at one bit too: `~`, `&`, `|` and `^` of `signed`
   operands are signed, and a wider expression extends them with their sign (#9962).
 * **An HDL source translated to the other language** (`core/translate.js`, #2693: the Design pane's read-only view of a
