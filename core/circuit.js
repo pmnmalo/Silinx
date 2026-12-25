@@ -69,12 +69,12 @@ export function normalizeCircuit(m = {}) {
   // (a wire's end on a board's own I/O pin, #9079, off the grid: kept there; one on the grid point that pin had before,
   // a saved wire's, moved onto it, unless another pin is there; one where that pin was before its board's drawing was
   // corrected, #10498, follows it)
-  const io = onboardPoints({ parts }), was = new Map([...io].map(([at, g]) => [g, at])), ioMoved = movedOnboard({ parts });
+  const io = onboardPoints({ parts }), was = new Map([...io].map(([at, g]) => [g, at])), ioMoved = movedOnboard({ parts: parts.map((p, i) => ({ ...p, pinout: given[i].pinout })) });
   const pinAt = was.size ? new Set(parts.flatMap((p) => partPins(p).filter((q) => !q.onboard).map((q) => `${q.x},${q.y}`))) : null;
   const point = ([x, y], end) => {
     const h = [hundredth(Number(x)), hundredth(Number(y))], k = `${h[0]},${h[1]}`;
+    if (end && ioMoved.has(k) && !pinAt.has(k)) return [...ioMoved.get(k)];   // (first: it may be another's place now, #10727)
     if (end && io.has(k)) return h;
-    if (end && ioMoved.has(k) && !pinAt.has(k)) return [...ioMoved.get(k)];
     const to = end && moved.get(`${int(x)},${int(y)}`);
     if (to) return [...to];
     const g = [int(x), int(y)], at = end && was.get(`${g[0]},${g[1]}`);

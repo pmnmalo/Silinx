@@ -3832,7 +3832,9 @@ JP7 along its top and bottom edges, its Arduino header's IO0..IO15 and RESET ins
 Feather board across a breadboard's channel, its J2 and J1 0.8 inch apart, their pins named as its silkscreen, its VUSB,
 3V3 and GND the breadboard's power), the Colorlight i5 (#6899: its extension board's headers P2…P6, 2 x 15, pad
 by pad as its pinout gives them, numbered as a ribbon cable's, its 5V, 3V3 and GND the breadboard's power; P1, the
-Ethernet's, drawn, not pins), the Tang Primer 20K and 25K (#6902: their Docks' Pmods, pins 1–12 each, and the 25K's
+Ethernet's, drawn, not pins), the Tang Primer 20K and 25K (#6902: their Docks' Pmods, pins 1–12 each, the 20K's from PMOD3 at the left to
+PMOD0 at the right, each one's 3V3 and GND at its left end, its pins numbered as a Pmod's, not as Sipeed's schematic
+numbers its connectors, its DIP switch's SW5 at the top (#10727), and the 25K's
 40-pin header J3; their 3V3 and GND the breadboard's power; a + VGA board's VGA board over its two headers' pins), RealDigital's
 Boolean Board and Urbana (#6883: their Pmod+ headers upright on their edges, the Boolean's JA..JD, the Urbana's JA, JB
 and JAB's 6 pins; their 3V3 and GND the breadboard's power),

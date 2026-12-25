@@ -628,10 +628,10 @@ const SUPPLY = { GND: ['gnd'], '3V3': ['vcc', 3.3], '3.3V': ['vcc', 3.3], '5V': 
 // (a board's other supplies, the Tang Nano 4K's 1V8 and 2V5, #6961, and the Tang Nano 1K's BL702's GPIO, BL_IO23…, #6984:
 // drawn, not pins)
 const DRAWN = new Set(['1V8', '2V5', 'BL_IO23', 'BL_IO26', 'BL_IO27']);
-// (a pin's volts: its bank's, when the list gives it, #6961; else 3.3; its connector its name's, or the list's `conn`)
+// (a pin's volts: its bank's, when the list gives it, #6961; else 3.3; its connector its name's, or the list's `conn`; `was`, its place before it moved)
 function kitBoard(id, title, list) {
-  const pins = list.map(([name, dx, dy, loc, volts, conn], i) => {
-    const sup = SUPPLY[loc], on = conn ? { conn } : connOf(name);
+  const pins = list.map(([name, dx, dy, loc, volts, conn, was], i) => {
+    const sup = SUPPLY[loc], on = { ...(conn ? { conn } : connOf(name)), ...(was ? { was } : {}) };
     if (DRAWN.has(loc)) return null;
     return sup ? pin(i + 1, loc === '3.3V' ? '3V3' : loc, sup[0], dx, dy, { supply: true, ...(sup[1] ? { volts: sup[1] } : {}), ...on })
       : pin(i + 1, name, 'board', dx, dy, { loc, volts: volts ?? 3.3, ...on });
@@ -708,11 +708,14 @@ const de0NanoGpio = (k) => { const ins = resPins('de0-nano', `gpio_${k}_in`), io
 const header = (J, locs, xy) => locs.map((loc, i) => loc && [`${J}_${i + 1}`, ...xy(i + 1), loc]).filter(Boolean);
 const odd = (n) => n % 2, col = (n) => Math.floor((n - 1) / 2);
 // (#6902) the Tang Primer Docks, seen from above: a Pmod's pins 1–6 in one row from column c0 (1–4 its FPGA pins, 5 GND,
-// 6 3V3), 7–12 in the row under it; the 20K's four Pmods along its top edge (PMOD0_1…PMOD3_12, Pmod 0's pin 1 the part's);
+// 6 3V3), 7–12 in the row under it; the 20K's four Pmods along its top edge (PMOD0_1…PMOD3_12) from Pmod 3 at the left, each
+// with its 3V3 at its left end, pins 1–6 the upper row of Pmods 0 and 1, the lower one of 2 and 3 (its schematic, #10727; the
+// places before, `was`: Pmod 0 first, columns 0, 7, 14, 23, pin 1 at the left of the upper row);
 // the 25K's 40-pin header J3 along its top edge (its odd pins the inner row, pin 1 the part's; 11 and 12 drawn, not pins)
 // and its Pmods J4, J5, J6 along its bottom edge, 9 rows down. Which end of a Pmod its pin 1 is: not verified on a board
 const dockPmod = (J, locs, c0, r0) => [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`${J}_${row * 6 + i + 1}`, c0 + i, r0 + row, i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3']));
-const tangPrimer20k = () => kitBoard('tangprimer20k', 'Sipeed Tang Primer 20K', PRIMER20K_PMODS.flatMap((locs, g) => dockPmod(`PMOD${g}`, locs, PRIMER20K_PMOD_COLS[g], 0)));
+const tangPrimer20k = () => kitBoard('tangprimer20k', 'Sipeed Tang Primer 20K', PRIMER20K_PMODS.flatMap((locs, g) => dockPmod(`PMOD${g}`, locs, [0, 7, 14, 23][g], 0)
+  .map(([name, x, y, loc], j) => [name, PRIMER20K_PMOD_COLS[g] + 5 - (j % 6), g > 1 ? 1 - y : y, loc, undefined, undefined, [x, y]])));
 const tangPrimer25k = () => kitBoard('tangprimer25k', 'Sipeed Tang Primer 25K', [...header('J3', PRIMER25K_J3, (n) => [col(n), odd(n) ? 0 : -1]),
   ...PRIMER25K_PMODS.flatMap((locs, g) => dockPmod(`J${4 + g}`, locs, PRIMER25K_PMOD_AT.cols[g], PRIMER25K_PMOD_AT.row))]);
 // (#8365) the iCEstick, seen from above, its USB plug on the left: J1 along its top edge and J3 along its bottom edge (9
@@ -812,7 +815,7 @@ const VGA_BOARDS = [
   ['gatemate-evb-vga', 'gatemate-evb', { x0: 0, x1: 14, y0: -1, y1: 0 }, 'VGA'],   // (its VGA board over both Pmods, J17A and J17B, #6760)
   ['orangecrab-vga', 'orangecrab', { x0: 4, x1: 13, y0: 0, y1: 0 }, 'VGA'],   // (J2's A0..A5, SCK, MOSI, MISO and 0, #6893)
   // (#6902: Pmod 2's pins 7..10 and Pmod 3; J6's pins 7..10 and J3's 1..6)
-  ['tangprimer20k-vga', 'tangprimer20k', [{ x0: 14, x1: 17, y0: 1, y1: 1 }, { x0: 23, x1: 28, y0: 0, y1: 1 }], 'VGA'],
+  ['tangprimer20k-vga', 'tangprimer20k', [{ x0: 10, x1: 13, y0: 0, y1: 0 }, { x0: 0, x1: 5, y0: 0, y1: 1 }], 'VGA'],
   ['tangprimer25k-vga', 'tangprimer25k', [{ x0: 16, x1: 19, y0: 10, y1: 10 }, { x0: 0, x1: 2, y0: -1, y1: 0 }], 'VGA'],
   ['tangnano4k-vga', 'tangnano4k', { x0: -9, x1: 0, y0: 0, y1: 0 }, 'VGA'],   // (P7_1..P7_10, #6961)
   ['tangnano1k-vga', 'tangnano1k', [{ x0: -8, x1: 0, y0: 7, y1: 7 }, { x0: -12, x1: -12, y0: 7, y1: 7 }], 'VGA'],   // (P4_1..P4_9 and P4_13, #6984)
@@ -884,7 +887,7 @@ export function nearestFree(x, y, taken) {
 
 /** The I/O pins of the board part `d`, each at its own standard's level (#5496; none given: the board's) (its definition, its connectors' pins in `d.pins`; `art` its drawing's BOARD_ART
  *  entry; `points` core/board-io-table.js boardIoPoints): [{ n, name (LED0, SW3, MCLK: its resource's, as Show inside names it), dir: 'board', dx, dy, loc, volts,
- *  onboard: true, grid: [x, y] (its grid point before #9079), moved: [x, y] (its place before its drawing was corrected, #10498) }], dx, dy its place on the board (in grid steps from pin 1,
+ *  onboard: true, grid: [x, y] (its grid point before #9079), moved: [x, y] (its place before its drawing was corrected, #10498), marked: true (when its header's pins moved with it, #10727) }], dx, dy its place on the board (in grid steps from pin 1,
  *  to a hundredth), numbered after its other pins; none for a board whose drawing places no I/O. */
 export function ioPins(d, art, boardIoPoints, boardIoWas) {
   const points = boardIoPoints(d?.art ?? d?.board), before = boardIoWas?.(d?.art ?? d?.board), board = BOARDS.find((b) => b.id === d?.board);
@@ -901,7 +904,7 @@ export function ioPins(d, art, boardIoPoints, boardIoWas) {
       names.add(name);
       const x = (p[0] - art.pin1[0]) / art.pitch, y = (p[1] - art.pin1[1]) / art.pitch, grid = nearestFree(x, y, taken);
       taken.add(`${grid[0]},${grid[1]}`);
-      out.push({ n: ++n, name, dir: 'board', dx: r2(x), dy: r2(y), loc, volts: ioVolts(r.pinIostandards?.[loc] || r.iostandard) ?? d.vio ?? 3.3, onboard: true, grid, ...(w ? { moved: w.map(r2) } : {}) });
+      out.push({ n: ++n, name, dir: 'board', dx: r2(x), dy: r2(y), loc, volts: ioVolts(r.pinIostandards?.[loc] || r.iostandard) ?? d.vio ?? 3.3, onboard: true, grid, ...(w ? { moved: w.slice(0, 2).map(r2), ...(w[2] ? { marked: true } : {}) } : {}) });
     });
   }
   return out;
