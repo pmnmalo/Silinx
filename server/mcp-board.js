@@ -287,7 +287,7 @@ export const BOARD_TOOLS = [
   },
   {
     name: 'serial_terminal', title: 'A real board\'s serial terminal',
-    description: 'A real board\'s USB serial port, as a bench\'s terminal\'s Real Board: send text, read the answer for listen_ms (default 2000). The port: given, or a device\'s board by USB id (a terminal: its cable\'s board), at its UART\'s baud and frame. Through arduino-cli\'s monitor.',
+    description: 'A real board\'s USB serial port, as a bench\'s terminal\'s Real Board: send text, read the answer for listen_ms (default 2000). The port: given, or a device\'s board by USB id (a terminal: its cable\'s board; a trusted project\'s), at its UART\'s baud and frame. Through arduino-cli\'s monitor.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, device: STR('A device of the bench (its label).'), port: STR('A port address (COM3).'), baud: { type: 'integer', minimum: 1 }, frame: { type: 'string', pattern: '^[5-8][NEOneo][12]$' },
       send: STR('Text sent (\\n: Enter).'), send_after_ms: { type: 'integer', minimum: 0, maximum: 30000 }, listen_ms: { type: 'integer', minimum: 0, maximum: 30000 },

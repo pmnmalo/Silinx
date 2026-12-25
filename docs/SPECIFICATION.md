@@ -5928,6 +5928,9 @@ The local server does the same for the MCP's `serial_terminal` (`server/serial-m
 (no serial library of Silinx's): a device's board (`device`) matched by its USB id as Program Device's and Program's, or a port given. An Explorer 16/32's port is its USB-UART's, its PKOB4
 connected or not; with none connected, several, or two Explorers on the bench and one USB-UART, it is refused, said: the
 port is given.
+A device of a project not trusted (imported, made by an assistant) is refused until the user trusts it, as programming a board is. A port
+given alone, without a project, is the caller's own choice and is opened. **Real Board…** in the page asks for no trust: the user
+picks the port in the browser's chooser at each click.
 
 **Hardware in the loop** (#9248, `core/bench-real.js`): each device of a Simulate run is either simulated or real: its
 Properties' **In Simulate Bench** on the bench (Simulated, Real board), kept in the Simulation Properties

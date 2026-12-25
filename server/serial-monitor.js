@@ -15,6 +15,7 @@ import { monitorConfig, serialOptions, terminalPeer } from '../core/serial-line.
 import { bytesText } from '../core/bench-run.js';
 import { deviceText, fitsUsbId, matchBoards, nodeSerialIds } from '../core/bench-usb.js';
 import { usbIdText } from '../core/usb-id.js';
+import { isTrusted, untrustedMessage } from '../core/trust.js';
 
 // (the most a session listens, ms)
 const MAX_LISTEN_MS = 30000;
@@ -125,7 +126,8 @@ function usbUartPort(n, ids, model, devices) {
  * The port and the link of a session: `port` given, or the board of the System node `node` of the project `project` (an
  * Arduino's or an FPGA board's matched by its USB id, as Program Device's; an Explorer 16/32's USB-UART by its own, #9395; a
  * terminal node: the board at its link's other end); its baud and frame given, else the node's UART's (the terminal's),
- * else 9600 8N1. { port, link: { baud, frame }, node (the board's node, or null) }; throws why there is none.
+ * else 9600 8N1. { port, link: { baud, frame }, node (the board's node, or null) }; throws why there is none, and for a
+ * device of a project not trusted.
  */
 export async function serialPortOf({ project, node, port, baud, frame } = {}) {
   const pick = u => ({ baud: baud ?? u?.baud ?? 9600, frame: String(frame ?? u?.frame ?? '8N1').toUpperCase() });
@@ -138,7 +140,8 @@ export async function serialPortOf({ project, node, port, baud, frame } = {}) {
   }
   if (!project) throw new Error('node: a device of a project\'s bench, with its project');
   const { projectSystemOf } = await import('./bench-plan.js');
-  const { model } = await projectSystemOf(project);
+  const { model, pj } = await projectSystemOf(project);
+  if (!isTrusted(pj)) throw new Error(`${untrustedMessage(project, 'a real board\'s serial port', pj)}; or give the port alone, without the project`);
   let n = model.nodes.find(x => x.id === node);
   if (!n) throw new Error(`no device '${node}' on the bench of '${project}' (${model.nodes.map(x => x.id).join(', ') || 'none'})`);
   const link = pick((n.interfaces || []).find(i => i.kind === 'uart'));

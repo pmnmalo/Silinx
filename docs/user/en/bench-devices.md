@@ -476,7 +476,7 @@ Properties…** (the bench's row) chooses the devices the bench's Try it runs an
   (its MCP2221A, not the PKOB4 that programs it), or an FPGA board's, a Blue Pill's or a Black Pill's USB-UART adapter. The port
   opens at the cable's baud and frame; the terminal shows what the board sends, as the simulation shows it, and the line
   typed goes to the board. **Disconnect** gives the terminal back to the emulation. The MCP server's `serial_terminal`
-  does the same on the local server, through arduino-cli's monitor.
+  does the same on the local server, through arduino-cli's monitor: a device of a project you trust, or a port given alone.
 
 The status line shows the time, the bench's devices and how fast they run against real time: *6 devices: emulation at
 0.3× real time*. A bench too heavy for the computer is slowed down, never refused; when it stays below half its rate
