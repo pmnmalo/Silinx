@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, readWs } from './harness.js';
+import '../git-env.js';   // (git's own variables taken out, #10549)
 
 let env;
 const TOKEN = 'gho_faketokenofthetests0123456789';   // (test/fake-github.mjs's)

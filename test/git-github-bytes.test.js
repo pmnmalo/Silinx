@@ -9,6 +9,7 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { fakeGitHub } from './fake-github.mjs';
 import { GIT_PT_PATTERNS } from '../web/js/i18n-git.js';
+import './git-env.js';   // (git's own variables taken out, #10549)
 
 const GH = await import('../server/git-github.js');
 const P = await import('../server/projects.js');

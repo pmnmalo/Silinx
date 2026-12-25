@@ -37,6 +37,7 @@ import { MICROPYTHON_JSPI_RELEASE } from '../../core/micropython-jspi.js';
 import { RP2040_FILES, RP2350_FILES, RP2040_FIRMWARE_RELEASE } from '../../core/rp2040-firmware.js';
 import { UVM_RELEASE } from '../../core/uvm-lib.js';
 import os from 'node:os';
+import '../git-env.js';   // (git's own variables taken out, #10549)
 import { BENCH_DOC } from './try-device.js';
 import { runRowItem } from './row-menu.js';
 

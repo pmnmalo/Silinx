@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import './git-env.js';   // (git's own variables taken out, #10549)
 import { isWorkflowFile, workflowFiles, checkoutLayout, plainScalarProblems } from './workflows-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

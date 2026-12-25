@@ -3,8 +3,13 @@
 // automatic maintenance off (#10195): a push or a commit starts it in the background, where it packs the loose objects and
 // removes them, and a clone of that repository made meanwhile fails ("failed to copy file … No such file or directory").
 // In the file, not in GIT_CONFIG_COUNT: a push does not give those variables to the repository it goes to.
+// A test that makes a repository of its own imports this module, for its first effect alone if nothing else: the variables
+// that name another repository, a git hook's or a script's, are taken out of the process's environment, or the test's git
+// init and commits would go to that one (#10549).
 import fs from 'node:fs';
 import path from 'node:path';
+
+for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR']) delete process.env[k];
 
 const NO_MAINTENANCE = '[maintenance]\n\tauto = false\n';
 

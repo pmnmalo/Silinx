@@ -10,6 +10,7 @@ import { memStorage } from './fixtures/mem-storage.js';
 import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
 import { browserGit } from '../web/js/git-browser.js';
 import { textOfBytes } from '../core/file-bytes.js';
+import './git-env.js';   // (git's own variables taken out, #10549)
 
 const PNG = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 255, 254, 0x81), PNG2 = Uint8Array.of(...PNG, 1, 2, 3);
 const latin = t => Uint8Array.from(Buffer.from(t, 'latin1'));

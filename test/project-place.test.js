@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import './git-env.js';   // (git's own variables taken out, #10549)
 import { STORED_LABEL, placeLines, placeText } from '../core/project-place.js';
 
 test('placeLines / placeText: the storage, then the GitHub repository', () => {

@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import './git-env.js';   // (git's own variables taken out, #10549)
 import express from 'express';
 import { markTeachingBuild, mountTeachingTab, teachingBuild } from '../server/teaching-build.js';
 import { createApp } from '../server/server.js';

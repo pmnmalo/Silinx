@@ -2,12 +2,14 @@
 // git init. The tests' own git (test/git-env.js) reads a file of its own; no test names os.devNull for git again.
 // #10195 regression: git's maintenance, started in the background by a push or a commit, removed the loose objects a test's
 // clone was copying: off in every test that writes git's configuration.
+// #10549 regression: with GIT_DIR and GIT_WORK_TREE set, a test's git init and its commits went to the repository they name,
+// the developer's own.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { gitAuthor, gitEnv } from './git-env.js';
 import { ROOT } from './server-helpers.js';
 
@@ -70,4 +72,33 @@ test('#10195 a test that clones or pushes a repository of its own has git\'s mai
   const uses = files.filter(f => /\b(?:sh|git)\((?:[^()'"]*,\s*)?'(?:clone|push)'|'git', \['(?:clone|push)'/.test(read(f)));
   assert.ok(uses.length >= 20, `${uses.length} files`);
   assert.deepEqual(uses.filter(f => !/\bgit(?:Author|Env)\(|maintenance\.auto=false/.test(read(f))), []);
+});
+
+test('#10549 with GIT_DIR and the others set, a test\'s repository is its own: the one they name is left as it was', { timeout: 120000 }, () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-git-dir-'));
+  try {
+    // (the repository the variables name: another throwaway one, never this one)
+    const named = path.join(tmp, 'named'), work = path.join(tmp, 'work'), git = (...args) => execFileSync('git', args, { cwd: named, stdio: 'pipe', encoding: 'utf8', env: gitEnv(tmp) });
+    fs.mkdirSync(named); fs.mkdirSync(work);
+    git('init', '--quiet', '-b', 'main');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '--quiet', '--allow-empty', '-m', 'named');
+    const state = () => [fs.readFileSync(path.join(named, '.git', 'config'), 'utf8'), git('for-each-ref'), git('status', '--porcelain')];
+    const was = state(), dir = path.join(named, '.git');
+    const env = { ...process.env, GIT_DIR: dir, GIT_WORK_TREE: work, GIT_INDEX_FILE: path.join(dir, 'index'), GIT_COMMON_DIR: dir };
+    delete env.NODE_TEST_CONTEXT;   // (a run of its own, not a part of this one)
+    // the test that did it, its first history scan
+    const out = spawnSync(process.execPath, ['--test', '--test-name-pattern', '#3366', path.join(ROOT, 'test', 'private-data.test.js')], { cwd: work, encoding: 'utf8', env });
+    assert.deepEqual(state(), was, 'the repository named is as it was');
+    assert.equal(out.status, 0, out.stdout.slice(-2000));
+    assert.match(out.stdout, /^(?:# |ℹ )pass [1-9]/m);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+});
+
+test('#10549 every test that makes a repository takes git\'s variables out: it imports test/git-env.js', () => {
+  const files = execFileSync('git', ['ls-files', '-z', '--', 'test', 'packages'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(f => /(?:^|\/)test\/.*\.m?js$/.test(f) && fs.existsSync(path.join(ROOT, f)));
+  // (a helper's call of git: sh(dir, 'init', …), git('init', …), git(dir, ['init', …]), execFileSync('git', ['init', …]); Silinx's own: gitInit(…),
+  // gitClone(…), its MCP tool's { action: 'init' })
+  const makes = files.map(f => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]).filter(([, s]) => /\b(?:sh|git)\((?:[^()'"]|path\.join\([^()]*\))*'init'|'git', \['init'|\bgit(?:Init|Clone)\(|action: '(?:init|clone)'/.test(s));
+  assert.ok(makes.length >= 45, `${makes.length} files`);
+  assert.deepEqual(makes.filter(([, s]) => !/^import .*['"](?:\.\.?\/)+git-env\.js['"]/m.test(s)).map(([f]) => f), []);
 });

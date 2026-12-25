@@ -7,6 +7,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
+import '../git-env.js';   // (git's own variables taken out, #10549)
 import { ROOT } from './harness.js';
 
 // (a pushed tag's CI: its GITHUB_REF would make the build the release's, #1354)
