@@ -1586,8 +1586,8 @@ phases: the core, the chip around it, its board on the bench. The core is there;
 - **The dsPIC33E's own CPU:** CALL.L, GOTO.L, CPBxx, MOVPAG, MULW, REPEAT's 15 bits and its whole Wn; its own words for the
   computed RCALL, GOTO and BRA and for CPSxx; the Stack Frame Active bit through LNK, ULNK, calls, exceptions and returns;
   its cycles: 4 for a change of the PC, 5 for a CPBxx taken and a table read, 6 for a return (5 with an exception pending), 4
-  more for a program word read as data, 1 more for a read of a register outside the CPU's. An exception's entry takes the PIC24's
-  4 cycles and clears that bit: neither is in the two manuals it is made from.
+  more for a program word read as data, 1 more for a read of a register outside the CPU's. An exception's entry takes 13 cycles, or 9
+  with CORCON's VAR set (9 to 13 on the device, DS70000600), and clears that bit, which no manual read says.
 - **The dsPIC33EP512MU810's memory map:** 175,104 flash words, registers to 0x0FFF, 52 Kbytes of RAM from 0x1000 (the Y data space
   from 0x9000), the interrupt controller at 0x0800; an address with no memory reads 0. W15, and W14 while its frame is
   active, never go through a page. A pointer that leaves its page does not change DSRPAG or DSWPAG, as the device's does.
@@ -1599,12 +1599,13 @@ phases: the core, the chip around it, its board on the bench. The core is there;
   to INT4; ADC1 and ADC2 on channel 0, by the program, INT0, Timer3, Timer5 or auto-convert, with the scan, ALTS and BUFM (channels 1 to 3, the
   PWM's triggers and the DMA are said; ADC2's scan register is taken at ADC1's offset, 0x0370, where the data sheet prints 0x0270);
   output compare 1 to 16 and input capture 1 to 16, all their pins through the pin select, their period by SYNCSEL from Timer1 to Timer5 or
-  OC1 to OC9 (the other sources are said; an output compare's 11111 is taken as its own period, OCxRS, as the PIC24's, where the data sheet says no
-  source: not settled); its watchdog and window, on 32 kHz as the data sheet counts its periods. Not modelled: the oscillators' start-up and
+  OC1 to OC9 (the other sources are said; an output compare's 11111 is its own period, OCxRS, as the family's manual, DS70358, has it, where the data
+  sheet says no source); SPI1 to SPI4 as masters, 8 or 16 bits, SPI2 on its own pins (the framed modes and the enhanced buffer are said), no word received after an overflow until SPIROV is cleared; I2C1 and I2C2 as
+  masters, on the pins FPOR's ALTI2Cx chooses (I2C1's standard ones are not in the package: said; the bit rate Fcy / (I2CxBRG + 2), the
+  pins' delay of 110 to 130 ns not counted); the parallel port in its master modes, a read of PMDIN1 giving the cycle before's; its watchdog and window, on 32 kHz as the data sheet counts its periods. Not modelled: the oscillators' start-up and
   the PLL's lock times, the fail-safe clock monitor, two-speed start-up, ROI, a timer's external clock pin, the Peripheral Module
   Disable registers.
-- **What it does not emulate yet is said:** a program that turns on SPI, I2C, the
-  parallel master port, CAN, USB, DMA, the PWM, an encoder, the DCI, the CRC, the clock-calendar, a comparator, the auxiliary PLL or
+- **What it does not emulate yet is said:** a program that turns on CAN, USB, DMA, the PWM, an encoder, the DCI, the CRC, the clock-calendar, a comparator, the auxiliary PLL or
   the reference clock is told once; their registers are memory. A flash write ends at once and changes nothing.
 - **The PIC24 is not changed by it:** the DSP instructions are illegal on it, as on the device, and it loads none of them.
 - Its reference is the Programmer's Reference Manual (DS70000157) and its worked examples, its registers and addressing the

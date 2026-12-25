@@ -107,6 +107,7 @@ const SAMPLES = {
   'silinx-pic24/src/cpu.js': { cause: 'illegal instruction 0xFF0000', why: 'a divide by zero', 'TRAPS[n].name': ['oscillator failure', 'address error', 'general hardware error', 'stack error', 'math error', 'general software error'] },
   'silinx-pic24/src/i2c.js': { 'this.name': 'I2C1' },
   'silinx-pic24/src/wdt.js': { why: ['the watchdog timed out', "CLRWDT before the watchdog's window"] },
+  'silinx-pic24/src/dspic/spi.js': { 'this.name': 'SPI1' },
   'silinx-pic24/src/dspic/mu810.js': { name: NOT_EMULATED.map((x) => x.name) },
   'silinx-pic24/src/pic16/exec.js': { what: ["TRIS PORTA is not in the PIC16F87XA's instruction set", 'no instruction has this opcode'] },
   'silinx-pic24/src/pic16/ccp.js': { what: ['a reserved', 'the capture', 'the compare'], 'this.pin': ['RC2', 'RB3'], 'this.port': ['TRISC', 'TRISB'] },

@@ -89,7 +89,7 @@ export function enterException(cpu, e) {
     cpu.mem[ints.INTTREG >> 1] = (e.priority << 8) | (e.irq + 8);
   }
   cpu.pc = cpu.progWord(e.vector) & 0x7ffffe;
-  cpu.cycles += ENTRY_CYCLES;
+  cpu.cycles += cpu.entryCycles ?? ENTRY_CYCLES;   // (a dsPIC33E's its own, #5506)
   cpu.intDirty = true;
 }
 

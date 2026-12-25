@@ -101,8 +101,8 @@ const node = new Pic24Node({ hex });
 
 `silinx-pic24/dspic` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is the PIC24's core with the dsPIC33's DSP
 engine: an entry of its own, that the PIC24's does not load. `createMu810(parseMu810Hex(text))` is the dsPIC33EP512MU810: its memory
-map, clock and PLL, ports, pin select, timers, UARTs, external interrupts, watchdog and A/D converters; its other peripherals are not emulated yet, and said
-when a program turns one on.
+map, clock and PLL, ports, pin select, timers, UARTs, external interrupts, watchdog, A/D converters, output compares, input captures, the SPI
+and I2C masters and the parallel port (master modes); its other peripherals are not emulated yet, and said when a program turns one on.
 
 ```js
 import { DspCPU, dspAssemble } from 'silinx-pic24/dspic';

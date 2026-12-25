@@ -21,7 +21,8 @@ const SPIS = [
 const CON1L = 0x0, CON1H = 0x2, CON2L = 0x4, STATL = 0x8, STATH = 0xa, BUFL = 0xc, BUFH = 0xe, BRGL = 0x10, IMSK1 = 0x14, IMSK2 = 0x16;
 const SPIEN = 0x8000, MSTEN = 0x0020, CKP = 0x0040, CKE = 0x0100, SMP = 0x0200, SPIRBF = 0x0001, SPITBF = 0x0002, SPITBE = 0x0008, SPIRBE = 0x0020, SPIROV = 0x0040, SPIBUSY = 0x0800;
 
-class Spi {
+/** An SPI module: the PIC24FJ1024GB610's, the base of a dsPIC33's (dspic/spi.js, #5506), with its own registers (setUp, con, sck). */
+export class Spi {
   /** pins: { out(signal, level, t): SCK's or SDO's level ('SCK', 'SDO'; undefined: not driven) from time t (ps) on, its event when it is to come,
    *  sdi(): SDI's pin's level now (0, 1, null floating), undefined when no pin is SDI's } (gb610.js: PPS's). */
   constructor(mcu, { n, base, rx, tx, gen }, pins = { out() {}, sdi() {} }) {
@@ -31,6 +32,11 @@ class Spi {
     this.rxWord = 0;
     this.busy = null;
     this.events = [];       // the word's SDI readings and pins' edges to come (a module turned off drives them no more, #10639)
+    this.setUp(mcu, base);
+    mcu.attach(this);
+  }
+
+  setUp(mcu, base) {
     mcu.register(base + CON1L, { reset: 0, mask: 0xbf7f, write: (v, old) => {
       if (!(v & SPIEN) && old & SPIEN) this.stop();
       if (v & SPIEN && !(v & MSTEN)) mcu.cpu.say('warning', `${this.name}: the slave mode (SPIxCON1L's MSTEN 0) is not emulated: it shifts nothing`, `${this.name}-slave`);
@@ -45,7 +51,6 @@ class Spi {
     mcu.register(base + BRGL, { reset: 0, mask: 0x1fff });
     mcu.register(base + IMSK1, { reset: 0 });
     mcu.register(base + IMSK2, { reset: 0 });
-    mcu.attach(this);
   }
 
   get con() { return this.mcu.get(this.base + CON1L); }
@@ -108,8 +113,14 @@ class Spi {
     if (reply === undefined && this.samples.length === bits && this.samples.some((v) => v !== undefined)) {
       reply = this.samples.reduce((w, v) => w * 2 + (v === 0 ? 0 : 1), 0);
     }
-    if (this.full) this.mcu.set(this.base + STATL, this.mcu.get(this.base + STATL) | SPIROV);
-    else { this.rxWord = (reply ?? mask) >>> 0; this.full = true; }
+    const lost = this.full || !!this.deaf;
+    if (!lost) { this.rxWord = (reply ?? mask) >>> 0; this.full = true; }
+    this.received(lost);
+  }
+
+  // a word in (lost: the buffer was full): SPIROV, its interrupts
+  received(lost) {
+    if (lost) this.mcu.set(this.base + STATL, this.mcu.get(this.base + STATL) | SPIROV);
     const cpu = this.mcu.cpu, imsk = this.mcu.get(this.base + IMSK1);
     cpu.raise(this.irq.rx);
     cpu.raise(this.irq.tx);

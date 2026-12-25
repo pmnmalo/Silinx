@@ -7,6 +7,8 @@ import { MU810 } from './mu810-map.js';
 import { readMu810Config, SOSC_HZ } from './config.js';
 import { DspOscillator } from './osc.js';
 import { createAdcs } from './adc.js';
+import { createDspSpis } from './spi.js';
+import { DspPmp } from './pmp.js';
 import { NOT_EMULATED } from './mu810-rest.js';
 import { parseHex } from '../hex.js';
 import { Pic24Mcu } from '../mcu.js';
@@ -16,6 +18,7 @@ import { Pps } from '../pps.js';
 import { Timers } from '../timers.js';
 import { createUarts } from '../uart.js';
 import { createIcOc } from '../icoc.js';
+import { createI2cs } from '../i2c.js';
 import { ExternalInterrupts } from '../extint.js';
 
 const CONFIG_START = 0xf80004, CONFIG_END = 0xf80012;
@@ -84,8 +87,8 @@ const UARTS = {
   sta: 0xece2, rxen: 0, admd: false,
 };
 
-// SYNCSEL: OC1-9, Timer1-5; the captures', the comparators', the A/D's and the pins' not emulated; an OC's 11111 taken as the PIC24's, its own
-// period, OCxRS (the data sheet: no source)
+// SYNCSEL: OC1-9, Timer1-5; the captures', the comparators', the A/D's and the pins' not emulated; an OC's 11111 its own
+// period, OCxRS (DS70358 13.3.2; the data sheet: no source)
 function syncOf(s, self) {
   if (s >= 1 && s <= 9) return { oc: s };
   if (s >= 0x0b && s <= 0x0f) return { timer: `T${s - 0x0a}` };
@@ -97,10 +100,35 @@ const ICOC = {
   ic: { base: 0x0140, irqs: [1, 5, 37, 38, 39, 40, 22, 23, 93, 125, 127, 129, 135, 137, 139, 141] }, sync: syncOf,
 };
 
+// SPI2's own pins; the others' through the pin select. The I2C's by FPOR's ALTI2Cx (1, an erased FPOR: the standard ones, which I2C1 has not
+// in this package)
+const SPI2_PINS = { SCK: 'RG6', SDI: 'RG7', SDO: 'RG8' };
+const i2cOf = (fpor) => ({
+  units: [
+    { n: 1, base: 0x0200, irq: 17, ...(fpor & 0x10 ? {} : { scl: 'RD10', sda: 'RD9' }) },
+    { n: 2, base: 0x0210, irq: 50, ...(fpor & 0x20 ? { scl: 'RF5', sda: 'RF4' } : { scl: 'RA2', sda: 'RA3' }) },
+  ],
+  // (Fscl: the data sheet's SCL times, TCY / 2 · (BRG + 2) low and as much high; the 110 to 130 ns of DS70000195's delay not counted)
+  at: { STAT: 0x8, ADD: 0xa, MSK: 0xc }, brg: 0x01ff, divider: (brg) => brg + 2,
+});
+
+// SPIn's pins: set(signal, level) now, sdi() (dspic/spi.js)
+function spiPins(ports, pps, n) {
+  if (n !== 2) {
+    const fn = (sig) => (sig === 'SCK' ? `SCK${n}OUT` : `SDO${n}`);
+    return {
+      set: (sig, level) => pps.output(fn(sig), level),
+      sdi: () => { const pin = pps.inputPin(`SDI${n}`); return pin ? ports.level(pin) : undefined; },
+    };
+  }
+  return { set: (sig, level) => ports.override(SPI2_PINS[sig], `${sig}2`, level), sdi: () => ports.level(SPI2_PINS.SDI) };
+}
+
 /** An Intel HEX's words for createMu810: hex.js's parseHex to this flash's end. */
 export const parseMu810Hex = (text) => parseHex(text, MU810.flashEnd);
 
-/** The device: { mcu, cpu, osc, wdt, ports, timers, uarts (UART1-4), pps, adcs (ADC1, 2), analog (their inputs: set('AN5', volts)), ocs, ics (OC1-16, IC1-16) }. opts: createGb610's (program, config: the words from
+/** The device: { mcu, cpu, osc, wdt, ports, timers, uarts (UART1-4), pps, adcs (ADC1, 2), analog (their inputs: set('AN5', volts)), ocs, ics (OC1-16, IC1-16), spis (SPI1-4), i2cs
+ *  (I2C1, 2), pmp }. opts: createGb610's (program, config: the words from
  *  0xF80004, an absent one erased; primaryHz, log, fcy). */
 export function createMu810({ config = new Map(), fcy, ...opts } = {}) {
   const erased = [];
@@ -119,6 +147,9 @@ export function createMu810({ config = new Map(), fcy, ...opts } = {}) {
   const { ocs, ics, sync } = createIcOc(mcu, timers, (n, level) => pps.output(`OC${n}`, level), ICOC);
   for (const ic of ics) pps.watch(`IC${ic.n}`, (level) => ic.input(level));
   mcu.timerPeriod = (name) => { trigger(name); sync({ timer: name }); };
+  const spis = createDspSpis(mcu, (n) => spiPins(ports, pps, n));
+  const i2cs = createI2cs(mcu, ports, i2cOf(mcu.config.words.FPOR));
+  const pmp = new DspPmp(mcu);
   for (const u of uarts) {
     // (a bit scheduled ahead dropped when its frame was, as gb610.js's)
     u.onTxBits((b, t) => { const g = u.txGen; if (t <= mcu.time) pps.output(`U${u.n}TX`, b); else mcu.schedule(t, () => { if (u.txGen === g) pps.output(`U${u.n}TX`, b); }); });
@@ -133,5 +164,5 @@ export function createMu810({ config = new Map(), fcy, ...opts } = {}) {
     } });
   }
   mcu.powerOn();
-  return { mcu, cpu: mcu.cpu, osc, wdt, ports, timers, uarts, pps, adcs, analog, ocs, ics };
+  return { mcu, cpu: mcu.cpu, osc, wdt, ports, timers, uarts, pps, adcs, analog, ocs, ics, spis, i2cs, pmp };
 }
