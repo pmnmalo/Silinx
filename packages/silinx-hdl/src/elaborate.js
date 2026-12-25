@@ -627,6 +627,7 @@ function evalRange0(E, r) {
   }
   if (r.of) {
     const n = bindExpr(E, r.of, null);
+    if (n.own) throw new ElabError('range is not constant', r.of.loc);   // (a parameter's of a run-time length, #10694)
     const t = n.t;
     // a string of a known length (a constant's, string(1 to n)): 1 to its length (#2548)
     const slen = t.kind !== 'str' ? null : t.slen ?? (n.k === 'c' && typeof n.val?.str === 'string' ? n.val.str.length : null);

@@ -5,6 +5,7 @@
 import * as V from './values.js';
 import { bitpos, opposed, psliceLo } from './interp.js';
 import { lengthOf } from './elab-sign.js';
+import { overSpan } from './elab-length.js';
 import { leaveFlags, leaves, mountLeave } from './synth-leave.js';
 import { lit, sameExpr, sized, sumWidth, within } from './synth-verilog.js';
 
@@ -279,7 +280,7 @@ export function mountStatements(ctx) {
         if (s.def) out +=`${ind}${first ? '' : 'else '}begin\n${stmt(s.def, ctx, `${ind}  `, mode, loop)}${ind}end\n`;
         return out;
       }
-      case 'forrange': return leave.forrange(s, ctx, ind, mode, loop);
+      case 'forrange': return leave.forrange(overSpan(s), ctx, ind, mode, loop);
       case 'for': return leave.vlogFor(s, ctx, ind, mode, loop);
       case 'exit': case 'next': return leave.exit(s, ctx, ind, loop);
       case 'ret': return leave.ret(s, ctx, ind, mode, loop);

@@ -107,7 +107,10 @@ export function evalE(n, ctx) {
       const b = evalE(n.base, ctx), i = evalE(n.index, ctx);
       if (i.x) return V.X1;
       const p = bitpos(n.base.t, V.toNum(i));
-      if (n.chk && (p < 0 || p >= b.w) && !ctx.probe) throw indexError(V.toNum(i), n.base.t);
+      if (n.chk && (p < 0 || p >= b.w) && !ctx.probe) {
+        const [at, left, right] = n.own ? [n.own.index, n.own.left, n.own.right].map(x => V.toNum(evalE(x, ctx))) : [];
+        throw n.own ? indexError(at, { left, right, desc: n.own.desc }) : indexError(V.toNum(i), n.base.t);
+      }
       return V.getBits(b, p, 1);
     }
     case 'elem': {

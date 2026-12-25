@@ -515,9 +515,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `abs`, a shift, a cast and a bitwise operator the slice's, a concatenation its parts' together, a sum its longer
   operand's, a product both operands', a quotient the dividend's, a remainder the divisor's; a comparison, `resize` and
   `to_integer` read it so. A rotation of one is refused, with its line. A function that takes a slice of its parameters'
-  bounds (`return v(n downto 0)`) reads and writes it so, and its result has the length of what it returns (#10547). A
-  function given a value of a run-time length does not know that length: what it returns of the whole of it is compared by
-  its value, as is the result of one that writes a signal or an outer variable.
+  bounds (`return v(n downto 0)`) reads and writes it so, and its result has the length of what it returns (#10547); the
+  result of one that writes a signal or an outer variable is compared by its value.
+  A function or procedure given a value of a run-time length knows it (#10694): its parameter's `'length`, its bounds, its
+  `'range`, its indexes and what is made of it are the slice's. In the synthesis a loop over them goes over every index the
+  parameter can have, its body where the slice has it; a body that needs the length as a constant (a variable of
+  `v'range`, an alias), or that calls itself with a part of what it was given, is made once for each length the slice can
+  have, up to 128 bits.
 * **Statements that leave others** (#10732, #10742): a `return` leaves its function or procedure from inside its loops too, an
   `exit` its loop, a `next` its turn, or the loop its label names, with `when` on its condition alone; nothing after them is
   done, nor in the loop's later turns, in the synthesis as in the simulation: a priority encoder gives its first match.

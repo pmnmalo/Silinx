@@ -2,8 +2,10 @@
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
 import { SimError, bitpos } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTo, bindTextio, boundFunction, checkCallNesting, hierResolve, lookupScoped, notDeclared, pickOverload } from './elab-expr.js';
-import { THIS_CALLS, joins, paramDefault, recvMethod, stringOf, svMethod, textActual, thisCall, turnTo } from './elab-call.js';
+import { THIS_CALLS, joins, openParam, paramDefault, recvMethod, stringOf, svMethod, textActual, thisCall, turnTo } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
+import { hasLength } from './elab-sign.js';
+import { bindLengths, chooseCall, loopSpan, ownRange } from './elab-length.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
@@ -199,8 +201,8 @@ function bindStmt0(E, s, loc) {
       const init = r.from.k === 'c' ? fitVal(r.from.val, INT) : V.fromInt(0);
       const i = E.fb.alloc(INT, init, s.var);
       sc.def(s.var, { kind: 'loc', i, t: INT, lvl: E.fb.level, loop: true });
-      const LE = { ...E, sc };
-      return { k: 'forrange', var: i, varT: INT, from: r.from, to: r.to, down: r.down, body: bindStmt(LE, s.body, loc), loc, file: E.file, label: s.label };
+      const LE = { ...E, sc }, span = E.lang === 'vhdl' && (r.from.k !== 'c' || r.to.k !== 'c') ? loopSpan(E, r.from, r.to, r.down) : null;
+      return { k: 'forrange', var: i, varT: INT, from: r.from, to: r.to, down: r.down, ...(span && { span }), body: bindStmt(LE, s.body, loc), loc, file: E.file, label: s.label };
     }
     // (file: a loop's own, a package's, for the error past the budget of iterations, #3525)
     case 'while': return { k: 'while', cond: vsize(E, bindExpr(E, s.cond, null, loc)), body: bindStmt(E, s.body, loc), loc, file: E.file, label: s.label };
@@ -264,6 +266,8 @@ export function vhdlMech(E, s) {
 
 function evalRangeDyn(E, r, loc) {
   if (r.of) {
+    const own = E.lang === 'vhdl' && !(r.of.op === 'ref' && E.sc.lookup(r.of.name)?.kind === 'type') && !stdTypeName(r.of.name) && ownRange(bindExpr(E, r.of, null, loc), r.reverse);
+    if (own) return own;   // (a parameter's of a run-time length, #10694)
     const er = evalRange(E, r);
     return { from: cI(er.left), to: cI(er.right), down: er.desc };
   }
@@ -385,7 +389,17 @@ export function bindCallStmt(E, s, loc) {
     });
   }
   checkCallNesting(E, loc);
-  const fn = boundFunction(entry, s.args.map((a, k) => args[k] || bindLvalue(E, a, loc)), loc, sigActuals);
+  const actuals = s.args.map((a, k) => args[k] || bindLvalue(E, a, loc));
+  if (E.lang === 'vhdl' && args.some((a, k) => a && !sigActuals?.[k] && hasLength(a))) {   // (an actual of a run-time length, #10694)
+    const bound = bindLengths(E, actuals, as => boundFunction(entry, as, loc, sigActuals), k => !sigActuals?.[k] && openParam(entry)(k), entry.E.ctx.design.diags);
+    const one = ({ fn, args: as }) => taskNode(E, s, decl, fn, as.map((a, k) => (k < args.length && !args[k] ? null : a)), sigActuals, loc);
+    return bound.lengths ? chooseCall(bound, one, loc) : one(bound);
+  }
+  return taskNode(E, s, decl, boundFunction(entry, actuals, loc, sigActuals), args, sigActuals, loc);
+}
+
+// the call of the procedure or task fn, bound for its actuals
+function taskNode(E, s, decl, fn, args, sigActuals, loc) {
   const outTargets = s.args.map((a, k) => (decl.params[k] && decl.params[k].dir !== 'in' && !sigActuals?.[k] ? bindLvalue(E, a, loc) : null));
   if (sigActuals) args.forEach((_, k) => { if (sigActuals[k]) args[k] = null; });
   args.forEach((a, k) => { if (a) args[k] = turnTo(a, fn.params[k]?.t); });
