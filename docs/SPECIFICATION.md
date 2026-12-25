@@ -3842,7 +3842,10 @@ XC16, on the local server and in the browser edition alike: xc16-as's syntax (`.
 __reset`, `config __FWDT, FWDTEN_OFF`, the registers and bits by name, XC16's own), linked as XC16's linker places it with the
 device's linker script (#7895): the reset vector, the vector table (0x004 to 0x0FE), then from 0x100 the jump table of the
 labels `handle()` names, the linker's `__DefaultInterrupt` (BREAK, RESET) unless the program has its own `.global` one, and
-the code; the data sections near ones first, then the largest first; the configuration words. Its words are XC16's, word
+the code; the data sections near ones first, then the largest first; the configuration words. The linker's `__SP_init` (the
+stack's start, the first address after the data sections, so it moves as they grow) and `__SPLIM_init` (its limit, 16 bytes
+below 0x8000) are known by name (#10685), and a program whose data leaves the stack less than 32 bytes is refused, as XC16's
+linker refuses it. New Source's Assembly sets the stack by these two names and turns the watchdog off. Its words are XC16's, word
 for word (`.org` an offset from the code's start, `.align`'s fill NOPs, `tblpage()` of a label, `clr WREG`), and it refuses
 what xc16-as refuses after a REPEAT, and an operand more than an instruction's form takes (`cp w1, w2, w3`: `one operand too
 many, its form takes 2 (xc16-as refuses it)`, #8401), never ignoring it, and a suffix a mnemonic or its form does not take,

@@ -108,5 +108,6 @@ export const CONFIG_SETTINGS = {
 export const CONFIG_ADDRESSES = Object.fromEntries(Object.entries(CONFIG_WORDS).map(([k, v]) => [`__${k}`, v]));
 
 /** The linker's places (XC16's p24FJ1024GB610.gld): the code's start, after the vector table (0x004-0x0FE: no
- *  alternate table there, #7895), and the data memory's. */
-export const LINK = { CODE_BASE: 0x000100, DATA_BASE: 0x0800, DATA_END: 0x87ff };
+ *  alternate table there, #7895), the data memory's, and the stack's (#10685): its end (a stack is below 0x8000, where the
+ *  data space's paged window starts), the guard its limit leaves below that end and the least a program must leave it, bytes. */
+export const LINK = { CODE_BASE: 0x000100, DATA_BASE: 0x0800, DATA_END: 0x87ff, STACK_END: 0x7fff, STACK_GUARD: 16, STACK_MIN: 32 };

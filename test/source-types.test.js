@@ -114,7 +114,7 @@ test('#6093 a PIC24\'s new sources: its assembly a .s (xc16-as\'s), its main.c X
   assert.equal(await sourceText('c_source', { file: 'util', device: 'pic24' }), '// util.c: a C source of the PIC24\'s program (XC16).\n#include <xc.h>\n');
   assert.equal(await sourceText('c_source', { file: 'main', device: 'avr' }), '// main.c: a C source of the program.\n');
   const s = await sourceText('assembly', { file: 'blink', device: 'pic24' });
-  assert.match(s, /^; blink\.s: a PIC24 assembly program \(xc16-as\)\.\n    \.include "p24FJ1024GB610\.inc"\n    \.global __reset\n    \.text\n__reset:\n/);
+  assert.match(s, /^; blink\.s: a PIC24 assembly program \(xc16-as\)\.\n    \.include "p24FJ1024GB610\.inc"\n    config __FWDT, FWDTEN_OFF   ; the watchdog off\n    \.global __reset\n    \.text\n__reset:\n/);
   assert.match(await sourceText('assembly', { file: 'blink' }), /avra/);
   assert.equal(await sourceText('c_header', { file: 'lcd-io', device: 'pic24' }), '// lcd-io.h: a C header of the program.\n#ifndef LCD_IO_H\n#define LCD_IO_H\n\n#endif\n');
 });

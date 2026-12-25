@@ -69,6 +69,7 @@ function value(expr, env) {
       }
       if (up in env.symbols) return env.symbols[up];
       if (env.pass === 1) return 0;
+      if (t === '__SP_init' || t === '__SPLIM_init') return stackNames(env)[t];
       return fail(`unknown symbol: ${t}`);
     },
   });
@@ -371,6 +372,9 @@ function placeData(env) {
   for (const d of list) { end = Math.ceil(end / d.align) * d.align; at[d.name] = end; end += d.padded; }
   return { at, end };
 }
+// the linker's names of the stack (#10685), as XC16's gives them: its start after the data sections, its limit a guard
+// below its end
+const stackNames = (env) => ({ __SP_init: env.data.end, __SPLIM_init: LINK.STACK_END + 1 - LINK.STACK_GUARD });
 const DIRECTIVES = {
   '.word': (r, env, put) => { for (const e of split(r).map((o) => o.expr ?? r)) put(range(value(e, env), -32768, 0xffff, '.word') & 0xffff); },
   '.pword': (r, env, put) => { for (const e of split(r).map((o) => o.expr ?? r)) put(value(e, env)); },
@@ -525,7 +529,7 @@ export function assemble(lines, { org = 0, section = 0, symbols = {}, file = '' 
   const at0 = [...env.dataNames].filter((n) => n in env.dataAt).map((n) => [n, env.labels[n], env.dataAt[n][0]]).sort((a, b) => a[1] - b[1]);
   const endOf = (sec) => env.data.at[sec] + env.dsecs.get(sec).size;
   const data = at0.map(([name, addr, sec], i) => ({ name, addr, size: (i + 1 < at0.length && at0[i + 1][2] === sec ? at0[i + 1][1] : endOf(sec)) - addr })).filter((v) => v.size > 0);
-  return { words: Uint32Array.from(words), labels: env.labels, data, code: env.code, globals: [...env.globals], handles: env.handles, textAlign: env.textAlign, config: Object.fromEntries(env.config), errors, warnings, where };
+  return { words: Uint32Array.from(words), labels: env.labels, data, dataEnd: env.data.end, code: env.code, globals: [...env.globals], handles: env.handles, textAlign: env.textAlign, config: Object.fromEntries(env.config), errors, warnings, where };
 }
 
 /**
@@ -561,6 +565,9 @@ export function assembleProgram(lines, { file = '', symbols = {} } = {}) {
   const warnings = [...r.warnings], errors = [...r.errors];
   let words = [...r.words];
   if (probe) {
+    // (as XC16's linker, whether the program names its stack or not, #10685; past the data memory's end said already)
+    const free = Math.max(LINK.STACK_END + 1 - r.dataEnd, 0);
+    if (free < LINK.STACK_MIN && r.dataEnd <= LINK.DATA_END + 1) errors.push({ file, line: src.length, message: `not enough memory for the stack after .bss: ${LINK.STACK_MIN} bytes needed, ${free} available (XC16's linker refuses it)` });
     const at = (name) => r.where[name] ?? 1;
     if (!('__reset' in r.labels)) errors.push({ file, line: 1, message: '__reset is .global but not defined: the program\'s entry' });
     else if (!r.globals.includes('__reset')) warnings.push({ file, line: at('__reset'), message: '__reset is not .global: XC16\'s linker would not see the entry' });

@@ -60,8 +60,8 @@ export async function sourceText(kind, { file, lang = 'vhdl', pj = {}, entity, a
 const pic24C = file => (file === 'main'
   ? `// main.c: the PIC24's program (XC16).\n#include <xc.h>\n\n#pragma config JTAGEN = OFF   // the JTAG port off: RA0, RA1, RA4, RA5 free for the LEDs D3, D4, D7, D8\n#pragma config FWDTEN = OFF   // the watchdog off\n\nint main(void) {\n    ANSA = 0;                  // port A digital\n    TRISA = 0xff00;            // RA0-RA7 outputs: the LEDs D3-D10\n    LATA = 0x00ff;\n    while (1) {\n    }\n}\n`
   : `// ${file}.c: a C source of the PIC24's program (XC16).\n#include <xc.h>\n`);
-// a PIC24's assembly program in xc16-as's syntax (#6093, #5931): its device's names, its entry __reset, the stack (no
-// configuration word: xc16-as's config directive is deprecated, a warning; `config __FWDT, FWDTEN_OFF` turns the watchdog off)
+// a PIC24's assembly program in xc16-as's syntax (#6093, #5931): its device's names, its entry __reset, the stack, the
+// watchdog off as main.c's (silinx-pic24's assembler builds it, #5932; xc16-as warns that its config directive is deprecated)
 // an STM32's assembly (#6647): GNU as's unified Thumb syntax, a function its C calls (a startup of its own is startup.s)
 const stm32Asm = file => `@ ${file}.s: an assembly source of the program (GNU as, Thumb). A function C calls: int add1(int x).
     .syntax unified
@@ -73,7 +73,7 @@ add1:
     adds r0, r0, #1
     bx lr
 `;
-const pic24Asm = file => `; ${file}.s: a PIC24 assembly program (xc16-as).\n    .include "p24FJ1024GB610.inc"\n    .global __reset\n    .text\n__reset:\n    mov #__SP_init, w15     ; the stack\n    mov #__SPLIM_init, w0\n    mov w0, SPLIM\nloop:\n    bra loop\n`;
+const pic24Asm = file => `; ${file}.s: a PIC24 assembly program (xc16-as).\n    .include "p24FJ1024GB610.inc"\n    config __FWDT, FWDTEN_OFF   ; the watchdog off\n    .global __reset\n    .text\n__reset:\n    mov #__SP_init, w15     ; the stack\n    mov #__SPLIM_init, w0\n    mov w0, SPLIM\nloop:\n    bra loop\n`;
 // an MSP430's assembly (#6648): msp430-elf-as's syntax, a function C calls (msp430-gcc's ABI: its argument and its result
 // in R12)
 const msp430Asm = file => `; ${file}.s: an assembly source of the program (msp430-elf-as). A function C calls: int add1(int x).

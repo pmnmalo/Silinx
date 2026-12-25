@@ -40,6 +40,8 @@ test('the addresses and numbers: the data sheets\'; wordInfo (an assembly\'s in 
   assert.equal(wordInfo('T1CON', 'asm-pic24').detail, 'SFR 0x0194');
   assert.equal(wordInfo('TON', 'asm-pic24').detail, 'bit 15');
   assert.equal(wordInfo('MOV', 'asm-pic24').label, 'mov');
+  // (the linker's names of the stack, #10685)
+  assert.deepEqual(['__SP_init', '__SPLIM_init'].map((w) => wordInfo(w, 'asm-pic24')), [{ label: '__SP_init', type: 'constant', detail: 'linker: W15, after .bss' }, { label: '__SPLIM_init', type: 'constant', detail: 'linker: SPLIM 0x7ff0' }]);
   assert.deepEqual(wordInfo('LATAbits', 'c', 'pic24'), { label: 'LATAbits', type: 'register', detail: 'SFR 0x0666' });
   assert.equal(wordInfo('_T1Interrupt', 'c', 'pic24').type, 'vector');
   assert.equal(wordInfo('volatile', 'c').type, 'keyword');
@@ -52,7 +54,7 @@ test('every register and bit of an assembly\'s vocabulary is a name its assemble
   const avr = vocabularyOf('asm-avr').filter((w) => (w.type === 'register' && !/^r\d+$/.test(w.label)) || w.type === 'bit' || w.type === 'vector');
   const src = avr.map((w) => `.equ X_${w.label} = ${w.label}`).join('\n');
   assert.deepEqual(avrAssemble(src, { file: 'v.asm' }).errors, []);
-  const pic = vocabularyOf('asm-pic24').filter((w) => w.type === 'register' && !/^W\d+$/.test(w.label));
+  const pic = vocabularyOf('asm-pic24').filter((w) => (w.type === 'register' && !/^W\d+$/.test(w.label)) || w.type === 'constant');
   const r = assembleProgram(`    .global __reset\n__reset:\n${pic.map((w) => `    .equ X_${w.label}, ${w.label}`).join('\n')}\n    bra __reset\n`, { file: 'v.s' });
   assert.deepEqual(r.errors, []);
 });

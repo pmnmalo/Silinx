@@ -506,7 +506,7 @@ const XC16_REFUSES_FORM = {
   'c': ['btst.c var, #3', 'btsts.c var, #6'],
   'z': ['btst.z var, #3', 'btsts.z var, #6'],
   'u': [],
-  'd': ['mov.d #-128, w1', 'mov.d var', 'mov.d var, WREG', 'mov.d var, w1', 'mov.d w1, var', 'mov.d WREG, var', 'mov.d w2, TRISA', 'mov.d PORTA, w3', 'mov.d #0x1234, w1', 'mov.d #-1, w1', 'mov.d #var, w2', 'mov.d #0x12, w1', "mov.d #'A', w1", 'mov.d #tblpage(table), w0', 'mov.d #tbloffset(table), w1', 'mov.d #handle(sub), w2', 'mov.d [w1+4], w2', 'mov.d w2, [w1-4]', 'mov.d [w1+1022], w2', 'mov.d [w1+3], w2', 'mov.d w2, [w1-511]', 'mov.d w1, w2', 'mov.d [w1++], [w2--]', 'mov.d [--w1], [++w2]', 'mov.d [w1+w3], w2', 'mov.d w2, [w1+w3]', 'mov.d [w1+w3], [w2+w3]', 'push.d var', 'pop.d var', 'push.d w1', 'pop.d w1', 'push.d [w1++]', 'pop.d [w1]', 'push.d', 'pop.d'],
+  'd': ['mov.d #__SP_init, w15', 'mov.d #__SPLIM_init, w0', 'mov.d w0, SPLIM', 'mov.d #-128, w1', 'mov.d var', 'mov.d var, WREG', 'mov.d var, w1', 'mov.d w1, var', 'mov.d WREG, var', 'mov.d w2, TRISA', 'mov.d PORTA, w3', 'mov.d #0x1234, w1', 'mov.d #-1, w1', 'mov.d #var, w2', 'mov.d #0x12, w1', "mov.d #'A', w1", 'mov.d #tblpage(table), w0', 'mov.d #tbloffset(table), w1', 'mov.d #handle(sub), w2', 'mov.d [w1+4], w2', 'mov.d w2, [w1-4]', 'mov.d [w1+1022], w2', 'mov.d [w1+3], w2', 'mov.d w2, [w1-511]', 'mov.d w1, w2', 'mov.d [w1++], [w2--]', 'mov.d [--w1], [++w2]', 'mov.d [w1+w3], w2', 'mov.d w2, [w1+w3]', 'mov.d [w1+w3], [w2+w3]', 'push.d var', 'pop.d var', 'push.d w1', 'pop.d w1', 'push.d [w1++]', 'pop.d [w1]', 'push.d', 'pop.d'],
   'sw': [],
   'sd': [],
   'uw': [],
@@ -517,12 +517,12 @@ const XC16_REFUSES_FORM = {
   'uu': ['mul.uu var'],
   'b.b': [],
   'w': ['add.w #-1, w1', 'retlw.w #-1, w0', 'btst.w w1, #3', 'btst.w w1, w2', 'btst.w [w1], w2', 'btsts.w w1, #6', 'mov.w [w1+3], w2', 'mov.w w2, [w1-511]', 'push.w var', 'pop.w var', 'push.w', 'pop.w', 'mul.w w2, w3, w4', 'mul.w w2, [w3], w4', 'mul.w w2, [w3++], w4', 'mul.w w2, #31, w4', 'mul.w w2, #5, w4'],
-  'b': ['bset.b var+1, #12', 'add.b #1023, w1', 'xor.b #0x3ff, w2', 'ior.b #0x100, w2', 'sl.b w1, w2, w3', 'sl.b w1, #15, w3', 'lsr.b w1, w2, w3', 'lsr.b w1, #4, w3', 'asr.b w1, w2, w3', 'asr.b w1, #1, w3', 'bset.b var, #15', 'bclr.b w1, #12', 'btg.b var, #9', 'btst.b w1, #3', 'btst.b w1, w2', 'btst.b [w1], w2', 'btsts.b w1, #6', 'btss.b w1, #10', 'btsc.b var, #11', 'btsc.b [w1], #0', 'mov.b var, w1', 'mov.b w1, var', 'mov.b w2, TRISA', 'mov.b PORTA, w3', 'mov.b #0x1234, w1', 'mov.b #tblpage(table), w0', 'mov.b #tbloffset(table), w1', 'mov.b #handle(sub), w2', 'mov.b [w1+1022], w2', 'mul.b w2, w3, w4', 'mul.b w2, [w3], w4', 'mul.b w2, [w3++], w4', 'mul.b w2, #31, w4', 'mul.b w2, #5, w4', 'retlw.b #1023, w0'],
+  'b': ['mov.b w0, SPLIM', 'bset.b var+1, #12', 'add.b #1023, w1', 'xor.b #0x3ff, w2', 'ior.b #0x100, w2', 'sl.b w1, w2, w3', 'sl.b w1, #15, w3', 'lsr.b w1, w2, w3', 'lsr.b w1, #4, w3', 'asr.b w1, w2, w3', 'asr.b w1, #1, w3', 'bset.b var, #15', 'bclr.b w1, #12', 'btg.b var, #9', 'btst.b w1, #3', 'btst.b w1, w2', 'btst.b [w1], w2', 'btsts.b w1, #6', 'btss.b w1, #10', 'btsc.b var, #11', 'btsc.b [w1], #0', 'mov.b var, w1', 'mov.b w1, var', 'mov.b w2, TRISA', 'mov.b PORTA, w3', 'mov.b #0x1234, w1', 'mov.b #tblpage(table), w0', 'mov.b #tbloffset(table), w1', 'mov.b #handle(sub), w2', 'mov.b [w1+1022], w2', 'mul.b w2, w3, w4', 'mul.b w2, [w3], w4', 'mul.b w2, [w3++], w4', 'mul.b w2, #31, w4', 'mul.b w2, #5, w4', 'retlw.b #1023, w0'],
   '': ['add #-1, w1', 'retlw #-1, w0', 'mov [w1+3], w2', 'mov w2, [w1-511]', 'push', 'pop', 'mul w2, w3, w4', 'mul w2, [w3], w4', 'mul w2, [w3++], w4', 'mul w2, #31, w4', 'mul w2, #5, w4'],
 };
-// (xc16-as leaves a .bss label's address in a byte's literal to XC16's linker, which refuses it, "relocation truncated to
+// (xc16-as leaves a .bss label's address, and the linker's names of the stack (#10685), in a byte's literal to XC16's linker, which refuses it, "relocation truncated to
 // fit": the data memory's from 0x800; Silinx's assembler, which links too, refuses it at once, #8910)
-const LINKER_REFUSES = { b: ['mov.b #var, w2'] };
+const LINKER_REFUSES = { b: ['mov.b #var, w2', 'mov.b #__SP_init, w15', 'mov.b #__SPLIM_init, w0'] };
 const everyForm = () => {
   const lines = fs.readFileSync(new URL('fixtures/pic24-oracle/every-form.s', import.meta.url), 'utf8').split('\n');
   const code = (l) => l.replace(/;.*/, '').trim().replace(/^[\w.$]+:\s*/, '');
@@ -646,4 +646,26 @@ test('#8911 a bit instruction\'s odd file register taken as written, with no suf
   const r = program('bset var+1, #2', '    .bss\nvar: .space 2\n');
   assert.deepEqual([r.errors, r.warnings], [[], []]);
   assert.equal(r.words[0x104 / 2], 0xa84000 | (r.labels.var + 1));
+});
+
+test('#10685 the linker\'s __SP_init and __SPLIM_init, as XC16\'s gives them: the stack after the data, moving as it grows; its limit; too little left refused', () => {
+  // (each .bss and its stack's start and limit, measured with XC16 v2.10's linker, @silinx/xc16's, its device's .gld)
+  const START = 'mov #__SP_init, w15\n    mov #__SPLIM_init, w0\n    mov w0, SPLIM';
+  const XC16 = [['', 0x800], ['.bss\nv: .space 1', 0x802], ['.bss\nv: .space 2', 0x802], ['.bss\nv: .space 3', 0x804], ['.bss\nv: .space 10', 0x80a],
+    ['.bss\n.align 16\nv: .space 18', 0x820], ['.section .nbss,bss,near\nv: .space 6\n.bss\nq: .space 21', 0x81c],
+    ['.section .bss.a,bss\na: .space 5\n.section .bss.b,bss\nb: .space 9', 0x810], ['.bss\nv: .space 0x7000', 0x7800], ['.bss\nv: .space 0x77e0', 0x7fe0]];
+  for (const [bss, sp] of XC16) {
+    const r = program(START, `${bss}\n    .text\n`);
+    assert.deepEqual([r.errors, r.warnings], [[], []], bss);
+    assert.deepEqual([...r.words.slice(0x104 / 2, 0x104 / 2 + 3)], [0x20000f | (sp << 4), 0x27ff00, 0x880100], bss);
+    assert.deepEqual(Object.keys(r.labels).filter((l) => /init/.test(l)), [], 'no label of the program');
+  }
+  for (const [size, left] of [[0x77f0, 16], [0x77fe, 2], [0x7800, 0], [0x7900, 0]]) {
+    // (named or not)
+    for (const l of ['mov #__SP_init, w15', 'mov #0x900, w15']) assert.deepEqual(saidOf(l, `    .bss\nv: .space ${size}\n    .text\n`), [`not enough memory for the stack after .bss: 32 bytes needed, ${left} available (XC16's linker refuses it)`]);
+  }
+  // (the program's own names first, and only these two, in their case)
+  assert.equal(wordOf('mov #__SP_init, w15', '    .equ __SP_init, 0x900\n'), 0x20900f);
+  assert.deepEqual(saidOf('mov #__sp_init, w15'), ['mov #__sp_init, w15: unknown symbol: __sp_init']);
+  assert.deepEqual(saidOf('mov #__STACK_init, w15'), ['mov #__STACK_init, w15: unknown symbol: __STACK_init']);
 });
