@@ -245,8 +245,9 @@ common ones alone; the others are given by number (`WRT = 3`).
 
 ## The PIC18
 
-`silinx-pic24/pic18` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is the core of Microchip's PIC18, 16-bit
-instruction words, as the PIC18F452 has it: an entry of its own, that loads nothing of the other families'.
+`silinx-pic24/pic18` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is Microchip's PIC18, 16-bit instruction
+words, as the PIC18F452 has it, with its peripherals: an entry of its own, that loads of the mid-range's only the peripherals
+they share.
 
 ```js
 import { Pic18Cpu, parseHex } from 'silinx-pic24/pic18';
@@ -264,9 +265,30 @@ cpu.run(1000);                       // 1000 instruction cycles (Fosc / 4)
 - the special function registers' reset values and read-only bits, the resets by their causes (RCON, STKPTR);
 - the `.hex`: the program, the ID locations, the 14 configuration bytes (`readConfig`), the data EEPROM's bytes.
 
-There are no peripherals yet: their registers only keep what is written to them, the watchdog's time-out is the caller's
-(`watchdog()`), a table write never reaches the program memory (EECON1 is not emulated), and the PLL's 2 ms to lock after
-Sleep are not counted. The code and write protections are read but only the table reads' are applied. Its reference is the
+`Pic18Cpu` is the core alone: its peripherals' registers only keep what is written to them, and the watchdog's time-out is the
+caller's (`watchdog()`). `Pic18Mcu` is the device, its clock the board's (`fosc`, the crystal's: four times it with the PLL):
+
+```js
+import { Pic18Mcu, parseHex } from 'silinx-pic24/pic18';
+
+const mcu = new Pic18Mcu({ ...parseHex(hex), fosc: 4e6 });
+mcu.ports.onChange((pin, value, t) => console.log(pin, value, t));   // what it drives (null: nothing), t in ps
+mcu.ports.setInput('RA4', 0);        // a pin's level from outside
+mcu.ports.setAnalog('RA0', 2.5);     // or its voltage
+mcu.runTo(1e12);                     // to 1 s
+```
+
+- the ports with their latches (LAT), PORTB's pull-ups, INT0 to INT2, the PORTB change interrupt, the pins that the
+  configuration takes;
+- Timer0 of 8 or 16 bits, Timer1 and Timer3 with their 16-bit reads and writes, Timer1's crystal (`mcu.timer1.crystal(32768)`),
+  Timer2; the two CCP modules: capture, compare with its special event, PWM, on the timer that T3CON chooses;
+- the USART, the A/D converter and the MSSP as an I2C master: the mid-range's, as the two data sheets have them;
+- the data EEPROM, and the program memory erased by rows of 64 bytes and written by 8, the device halted 2 ms each time;
+- the watchdog (18 ms, its postscaler, SWDTEN); the wake-up's start-up times; the switch to Timer1's oscillator (OSCCON).
+
+Not emulated, and said when a program turns it on: the MSSP's SPI and slave modes, the Parallel Slave Port, the low-voltage
+detect, the configuration registers written by the program. Not modelled: the start-up times after a power-on, the pins'
+currents, the clock out on RA6. The code protections are read; the table reads' and the program's own writes' are applied. Its reference is the
 PIC18FXX2's data sheet (DS39564C), checked against that only: not yet against MPLAB X's simulator nor a device. As in the
 mid-range's, the unknown values after a power-on are 0, and one more instruction runs before a waiting interrupt let in by
 another. The device ID's revision reads as 0. Where the data sheet differs from itself, its registers' own figures are

@@ -9,7 +9,7 @@
 // time.
 
 /** A counter behind a prescaler: `raw` is its value times the prescaler's rate plus the prescaler's own count. */
-class Counter {
+export class Counter {
   /** top(value): what it counts to before 0 again; wrapped(top): it did. */
   constructor(mcu, { top, wrapped }) {
     Object.assign(this, { mcu, top, wrapped });

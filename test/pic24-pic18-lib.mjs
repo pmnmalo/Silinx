@@ -2,7 +2,7 @@
 // instructions encoded from the data sheet's table 20-2 (DS39564C), apart from the core's own decoder, and a CPU with a
 // program at a byte address, its registers set and read by name.
 
-import { Pic18Cpu, device } from '../packages/silinx-pic24/src/pic18/index.js';
+import { Pic18Cpu, Pic18Mcu, readConfig, DEFAULT_CONFIG, device } from '../packages/silinx-pic24/src/pic18/index.js';
 
 // table 20-2's opcodes as it writes them: d the destination, a the access bit, b the bit, f the register (s and t MOVFF's two),
 // k the literal, n the branch's offset in words, r the FSR, q the fast bit; a second word after a comma, K the bits it holds
@@ -60,3 +60,24 @@ export const R = device.PIC18F452.names;
 /** n instructions run: their cycles. */
 export const steps = (cpu, n = 1) => { let c = 0; for (let i = 0; i < n; i++) c += cpu.step(); return c; };
 export const texts = (cpu) => cpu.log.map((e) => `${e.kind}: ${e.text}`);
+
+// ---- the device with its peripherals
+/** The configuration bytes: HS, no watchdog, no low-voltage programming, with the bytes given: { 1: 0x26 }. */
+export const configWith = (bytes = {}) => Uint8Array.from(DEFAULT_CONFIG, (v, i) => bytes[i] ?? ({ 1: 0x22, 3: 0x0e, 6: 0x81 }[i] ?? v));
+/** A device with programs placed (as cpuWith's), NOPs elsewhere, and a jump back to 0x100 at the end; the options are Pic18Mcu's, bytes
+ *  the configuration's. */
+export function mcuWith(at = [], { bytes, ...options } = {}) {
+  const prog = new Array(0x4000).fill(0);
+  words([['GOTO', 0x100]]).forEach((w, i) => { prog[0x3ffe + i] = w; });
+  for (const [org, lines] of Object.entries(Array.isArray(at) ? { 0: at } : at)) words(lines).forEach((w, i) => { prog[org / 2 + i] = w; });
+  return new Pic18Mcu({ program: prog, config: configWith(bytes), ...options });
+}
+export const write = (mcu, name, v) => mcu.cpu.wr(R[name], v);
+export const read = (mcu, name) => mcu.cpu.rd(R[name]);
+export { readConfig };
+/** The times (cycles) at which a flag is raised from now on, by its register and bit. */
+export function raised(mcu, name, bit) {
+  const at = [], { cpu } = mcu, set = cpu.setFlag.bind(cpu);
+  cpu.setFlag = (a, bits, on = true) => { if (on && a === R[name] && bits & bit) at.push(cpu.now); set(a, bits, on); };
+  return at;
+}

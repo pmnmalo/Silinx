@@ -60,6 +60,7 @@ export class Pic18Cpu {
     this.log = log ?? [];
     this.said = new Set();
     this.sleeping = false;
+    this.halted = false;    // the program memory is being written: nothing runs until its clock event (section 5.4)
     this.reset('power-on');
   }
 
@@ -89,6 +90,7 @@ export class Pic18Cpu {
     this.holding.fill(0xff);
     this.pc = 0;
     this.sleeping = false;
+    this.halted = false;
     this.irqLevel = 0;
     this.irqSince = null;
     this.irqDirty = true;
@@ -217,6 +219,8 @@ export class Pic18Cpu {
     return form === 3 ? next : at;
   }
   tableRead(form) { this.mem[TABLAT] = this.tableByte(this.tablePointer(form)); }
+  /** Whether the configuration protects an address's block from the program's writes (section 19.4.1). */
+  writeProtected(a) { const b = block(a), { writeProtected, bootWriteProtected } = this.config; return b < 0 ? bootWriteProtected : writeProtected[b]; }
   tableWrite(form) { this.holding[this.tablePointer(form) & 7] = this.mem[TABLAT]; }
 
   /** The byte a table read finds: the program memory's (0 from a block protected from the others' reads, section
@@ -348,13 +352,15 @@ export class Pic18Cpu {
     }
   }
 
-  /** One instruction (or an interrupt's entry, or the time asleep to the next clock event): its cycles. */
+  /** One instruction (or an interrupt's entry, or the time asleep or halted to the next clock event): its cycles. */
   step() {
     const c0 = this.cycles;
     if (this.irqDirty) this.updateInterrupt(c0);
     if (this.sleeping) {
       if (this.wakes) this.wake();
       else this.cycles = Math.max(c0 + 1, this.clockEvents[0]?.at ?? 0);
+    } else if (this.halted) {
+      this.cycles = Math.max(c0 + 1, this.clockEvents[0]?.at ?? 0);
     } else if (this.irqSince !== null && c0 > this.irqSince) this.enterInterrupt();
     else {
       const op = this.word(this.pc);
@@ -382,9 +388,9 @@ export class Pic18Cpu {
 
   /** The state, to restore later: the memories and the registers, not the hooks nor the clock events. */
   save() {
-    const { pc, cycles, sleeping, irqLevel, irqSince, irqDirty } = this;
+    const { pc, cycles, sleeping, halted, irqLevel, irqSince, irqDirty } = this;
     const [mem, prog, stack, fast, holding] = [this.mem, this.prog, this.stack, this.fast, this.holding].map((x) => x.slice());
-    return { mem, prog, stack, fast, holding, pc, cycles, sleeping, irqLevel, irqSince, irqDirty };
+    return { mem, prog, stack, fast, holding, pc, cycles, sleeping, halted, irqLevel, irqSince, irqDirty };
   }
   restore({ mem, prog, stack, fast, holding, ...rest }) {
     this.mem.set(mem);

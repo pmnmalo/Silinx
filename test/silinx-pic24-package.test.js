@@ -76,12 +76,16 @@ test('#5506 silinx-pic24/pic16, the mid-range PIC\'s core: an entry of its own, 
   }
 });
 
-test('#5506 silinx-pic24/pic18, the PIC18\'s core: an entry of its own, that loads nothing of the other families\' but the Intel HEX records', async () => {
+test('#5506 silinx-pic24/pic18, the PIC18: an entry of its own, that loads of the other families\' the Intel HEX records and the mid-range\'s shared peripherals alone', async () => {
   const api = await import('../packages/silinx-pic24/src/pic18/index.js');
   const cpu = new api.Pic18Cpu([0x0e05]);   // MOVLW 5
   assert.deepEqual([cpu.step(), cpu.w, cpu.pc, api.device.PIC18F452.name], [1, 5, 2, 'PIC18F452']);
+  const mcu = new api.Pic18Mcu({ program: [0x0e05, 0xef00, 0xf000] });   // and GOTO 0
+  mcu.runTo(1e6);
+  assert.deepEqual([mcu.time, mcu.cpu.w, mcu.cpu.log], [1e6, 5, []]);
+  const shared = ['../ihex.js', ...['adc', 'eeprom', 'mssp', 'timers', 'usart'].map((n) => `../pic16/${n}.js`)];
   for (const f of sources('packages/silinx-pic24/src/pic18')) {
-    for (const [, spec] of read(path.join(ROOT, f)).matchAll(/\bfrom\s+'([^']+)'/g)) assert.ok(spec.startsWith('./') || spec === '../ihex.js', `${f}: ${spec}`);
+    for (const [, spec] of read(path.join(ROOT, f)).matchAll(/\bfrom\s+'([^']+)'/g)) assert.ok(spec.startsWith('./') || shared.includes(spec), `${f}: ${spec}`);
   }
 });
 

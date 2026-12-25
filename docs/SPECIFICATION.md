@@ -1558,8 +1558,8 @@ PIC16F877A is a device of the bench, on the PICDEM 2 Plus (`picdem2plus`), and t
   the programs, the script that makes the traces and the comparison are ready (`test/fixtures/pic16-mplab/`), no trace
   has been made yet.
 
-**The PIC18** (#5506), the PIC18F452 its first chip, has its core alone so far (`silinx-pic24/pic18`, MIT): no peripherals, and
-no device of the bench yet.
+**The PIC18** (#5506), the PIC18F452 its first chip, has its core and its peripherals (`silinx-pic24/pic18`, MIT), and is no
+device of the bench yet.
 
 - **The core**: the 75 instructions of the plain 16-bit set with their cycles (a skip over a two-word instruction takes 3),
   the hardware multiplier, the 1536 bytes of data memory by bank or by the access bank, the three FSRs' five ways in, the
@@ -1567,6 +1567,12 @@ no device of the bench yet.
   device ID) and the table writes' holding registers, the interrupts' two priorities or the one of the mid-range's, Sleep,
   the resets by their causes, the configuration registers, a `.hex` read. The extended instruction set is not the
   PIC18F452's: its opcodes are none.
+- **The peripherals**: the ports with their latches (a write of PORT or LAT the latch, PORT read the pins, LAT read the
+  latch), INT0 to INT2 and the PORTB change interrupt; Timer0 to Timer3, the two CCP modules on Timer1 or Timer3 (CCP2 on RC1
+  or RB3, by the configuration); the USART, the A/D converter and the MSSP as an I2C master, the mid-range's; the data EEPROM
+  and the program memory written by the program, which halts 2 ms; the watchdog with its postscaler. The clock is the board's,
+  four times it with the PLL, up to 40 MHz, or Timer1's crystal by OSCCON. Not emulated, said when a program turns it on:
+  the MSSP's SPI and slave modes, the Parallel Slave Port, the low-voltage detect, the configuration written by the program.
 - **What it warns of**, each once, and goes on as the device would: the stack full or empty (a reset with STVREN, else an
   address lost or a return to 0), erased memory run or an address past the memory, an opcode the family has not (a NOP),
   a two-word instruction with no second word, `MOVFF` to PCL or to the top of the stack, which the instruction may not
