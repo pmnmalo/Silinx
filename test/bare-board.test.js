@@ -23,10 +23,10 @@ test('#9792 the ports the rule keeps of each FPGA example: its top\'s; none for 
   for (const n of [...CIRCUIT_ORDER, ...SIM_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_ORDER, 'empty', 'constructor', undefined]) assert.equal(examplePorts(n), null, n);
 });
 
-test('#9792 the rule marks what the boards\' records call N, on every board and example', () => {
+test('#9792 the rule marks what the boards\' records call N, on every board and example, but vga-fpga on the boards chosen with their VGA (#10891)', () => {
   const records = bareBoards();
   assert.deepEqual(Object.fromEntries(BOARDS.map(({ id }) => [id, marked(id)])),
-    Object.fromEntries(Object.entries(records).map(([id, b]) => [id, EXAMPLE_ORDER.filter((n, i) => b.sees[i] === 'N')])));
+    Object.fromEntries(Object.entries(records).map(([id, b]) => [id, EXAMPLE_ORDER.filter((n, i) => b.sees[i] === 'N' && !(n === 'vga-fpga' && id.endsWith('-vga')))])));
 });
 
 test('#9792 no mark for a processor board, an unknown one, none, or an example that is not an FPGA\'s', () => {
@@ -38,13 +38,31 @@ test('#9792 vga-fpga on a board whose clock is slower than a pixel\'s: marked wi
   const slow = mhz => `no picture: its ${mhz} MHz clock is slower than a pixel's`;
   assert.deepEqual(Object.fromEntries(BOARDS.map(({ id }) => [id, aloneMark('vga-fpga', id)]).filter(([, m]) => m && m !== NOTHING_ALONE)), {
     'crosslink-nx-evn-vga': slow(12) });
-  // (made there: a picture on the Elbert V2's own connector, or on a VGA module, the user's part, as on any other board with one)
-  assert.deepEqual(Object.fromEntries(Object.keys(VGA_CLOCKS).map(id => [id, aloneMark('vga-fpga', id)])), { 'icebreaker-vga': NOTHING_ALONE, 'icestick-vga': NOTHING_ALONE, 'gatemate-evb-vga': NOTHING_ALONE,
-    'cmod-a7': NOTHING_ALONE, 'arty-s7': NOTHING_ALONE, 'machxo3-sk-vga': NOTHING_ALONE, 'elbert-v2': null });
+  // (made there: a picture on the Elbert V2's own connector and the "+ VGA" boards', or on a VGA module, the user's part)
+  assert.deepEqual(Object.fromEntries(Object.keys(VGA_CLOCKS).map(id => [id, aloneMark('vga-fpga', id)])), { 'icebreaker-vga': null, 'icestick-vga': null, 'gatemate-evb-vga': null,
+    'cmod-a7': NOTHING_ALONE, 'arty-s7': NOTHING_ALONE, 'machxo3-sk-vga': null, 'elbert-v2': null });
   // (its VGA outputs on no pin: nothing to see is the reason)
   for (const id of ['icebreaker', 'icestick', 'crosslink-nx-evn', 'gatemate-evb', 'tangnano9k']) assert.equal(aloneMark('vga-fpga', id), NOTHING_ALONE, id);
   for (const { id } of BOARDS) for (const n of EXAMPLE_ORDER.filter(x => x !== 'vga-fpga')) assert.equal(aloneMark(n, id), showsNothing(n, id) ? NOTHING_ALONE : null, `${n} ${id}`);
   for (const id of ['nexys2', 'pico', 'nothere', '', null, undefined]) assert.equal(aloneMark('vga-fpga', id), null, String(id));
+});
+
+test('#10891 vga-fpga on the boards chosen with their VGA ("+ VGA"): no mark, but the CrossLink-NX\'s clock; every other mark of every board as it was', () => {
+  const plus = ['icebreaker-vga', 'icestick-vga', 'ulx3s-vga', 'orangecrab-vga', 'step-mxo2-vga', 'machxo3-sk-vga', 'crosslink-nx-evn-vga', 'certus-nx-versa-vga',
+    'tangnano9k-vga', 'tangprimer20k-vga', 'tangprimer25k-vga', 'tangnano4k-vga', 'tangnano1k-vga', 'gatemate-evb-vga'];
+  // (the ids' ending, which the rule reads, and the names the user reads say the same)
+  assert.deepEqual(BOARDS.filter(b => / \+ (Pmod)?VGA$/.test(b.name)).map(b => b.id), plus);
+  assert.deepEqual(BOARDS.filter(b => b.id.endsWith('-vga')).map(b => b.id), plus);
+  assert.deepEqual(plus.filter(id => aloneMark('vga-fpga', id)), ['crosslink-nx-evn-vga']);
+  assert.match(aloneMark('vga-fpga', 'crosslink-nx-evn-vga'), /^no picture: its 12 MHz clock/);
+  // vga-fpga's mark elsewhere: the boards with no VGA of their own, a VGA module on free Pmods still the user's
+  assert.deepEqual(BOARDS.filter(b => aloneMark('vga-fpga', b.id) === NOTHING_ALONE).map(b => b.id), ['panologic-g1', 'atlys', 'cmod-s6', 'papilio-one', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7',
+    'arty-z7', 'pynq-z1', 'pynq-z2', 'cora-z7', 'boolean', 'urbana', 'icebreaker', 'icestick', 'upduino', 'ulx3s', 'orangecrab', 'colorlight-i5', 'step-mxo2', 'machxo3-sk', 'crosslink-nx-evn',
+    'certus-nx-versa', 'tangnano9k', 'tangnano20k', 'tangprimer20k', 'tangprimer25k', 'tangnano4k', 'tangnano1k', 'gatemate-evb', 'de10-nano', 'de0-nano']);
+  // the other examples' marks: these boards' alone, the Tang Primer 25K + VGA's its other parts still on the headers
+  const others = EXAMPLE_ORDER.filter(n => n !== 'vga-fpga'), but = x => others.filter(n => n !== x);
+  assert.deepEqual(Object.fromEntries(BOARDS.map(b => [b.id, others.filter(n => aloneMark(n, b.id))]).filter(([, l]) => l.length)), {
+    'papilio-one': but('uart-fpga'), tangprimer25k: but('uart-fpga'), 'tangprimer25k-vga': but('uart-fpga'), tangnano4k: but('gates-fpga'), tangnano1k: others });
 });
 
 test('#9792 a part of the board\'s own: not a header\'s, nor one its label says is on a breadboard or a Pmod, but the first bits of a bus that has both', () => {
@@ -58,12 +76,12 @@ test('#9792 a part of the board\'s own: not a header\'s, nor one its label says 
 test('#9792 the user guide\'s boards: every example on the Tang Nano 1K, all but gates-fpga on the Tang Nano 4K, all but uart-fpga on the Tang Primer 25K and the Papilio One, elsewhere vga-fpga alone', () => {
   const but = x => EXAMPLE_ORDER.filter(n => n !== x), noUart = but('uart-fpga');
   // (the Tang Nano 4K and 1K + VGA: their own LEDs, #10299)
-  const want = { tangnano4k: but('gates-fpga'), tangnano1k: EXAMPLE_ORDER, tangprimer25k: noUart, 'tangprimer25k-vga': noUart, 'papilio-one': noUart };
+  const want = { tangnano4k: but('gates-fpga'), tangnano1k: EXAMPLE_ORDER, tangprimer25k: noUart, 'tangprimer25k-vga': noUart.filter(n => n !== 'vga-fpga'), 'papilio-one': noUart };
   for (const { id } of BOARDS) {
     const w = want[id];
     if (w) assert.deepEqual(marked(id), w, id); else assert.ok(marked(id).every(n => n === 'vga-fpga'), `${id}: ${marked(id)}`);
   }
   const guide = fs.readFileSync(new URL('../docs/user/en/examples.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
   assert.ok(guide.includes(`**(${NOTHING_ALONE})**`));
-  assert.ok(guide.includes('every example on the Tang Nano 1K, every one but gates-fpga on the Tang Nano 4K, every one but uart-fpga (its serial port) on the Tang Primer 25K and the Papilio One, and vga-fpga on a board with no VGA connector of its own'));
+  assert.ok(guide.includes('every example on the Tang Nano 1K, every one but gates-fpga on the Tang Nano 4K, every one but uart-fpga (its serial port) on the Tang Primer 25K and the Papilio One, and vga-fpga on a board with no VGA connector of its own, unless you choose the board with its VGA (the ones named "+ VGA" or "+ PmodVGA")'));
 });

@@ -84,7 +84,8 @@ bench has the missing parts beside the board, wired to its header pins; Try it o
 With a board chosen, New Project's *Example:* list says **(shows nothing on this board alone)** after an example whose LEDs,
 display and other outputs are all on the board's headers: it works, but nothing is seen until you wire parts to them (its bench
 shows which). They are every example on the Tang Nano 1K, every one but gates-fpga on the Tang Nano 4K, every one but uart-fpga (its serial port) on the Tang Primer
-25K and the Papilio One, and vga-fpga on a board with no VGA connector of its own.
+25K and the Papilio One, and vga-fpga on a board with no VGA connector of its own,
+unless you choose the board with its VGA (the ones named "+ VGA" or "+ PmodVGA").
 On the CrossLink-NX Evaluation Board + VGA, whose clock is slower than the 25 MHz of a pixel, vga-fpga says **(no picture: its 12 MHz clock is slower than a
 pixel's)** instead: no part you wire gives it a picture.
 
