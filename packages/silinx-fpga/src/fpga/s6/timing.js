@@ -91,7 +91,7 @@ export function wireDelay(w, c) {
   return Math.max(0, d);
 }
 
-const SLEWS = ['SLOW', 'FAST', 'QUIETIO'], DRIVES = [2, 4, 6, 8, 12, 16];
+const SLEWS = ['SLOW', 'FAST', 'QUIETIO'], DRIVES = [2, 4, 6, 8, 12, 16, 24];
 
 /**
  * A pad's delays by its I/O standard, drive and slew (its IOB's ISTANDARD, OSTANDARD, DRIVEATTRBOX and SLEW, #10777): { Tiopi,
@@ -106,7 +106,7 @@ export function padDelaysS6(inst, model = S6_SPEED_3) {
 /**
  * The arcs function of a design for timingGraph (instArcs's shape: { comb, setup, clkToOut, input, output, clock }):
  * a slice's by its settings and site class, a block RAM's and a DSP48A1's on their pins in use, an IOB's input (I,
- * Tiopi) and output (O, Tioop). lutRams false: without the LUT RAMs' (nextpnr's netlist, nextpnr.js). limits: with
+ * Tiopi), output and output enable (O and T, Tioop: trce's Tiotp is the same, #10755). lutRams false: without the LUT RAMs' (nextpnr's netlist, nextpnr.js). limits: with
  * the least periods inside a DSP48A1 (#10488), for a period: no pin has them.
  */
 export function arcsS6(design, model = S6_SPEED_3, { lutRams = true, limits = false } = {}) {
@@ -117,7 +117,7 @@ export function arcsS6(design, model = S6_SPEED_3, { lutRams = true, limits = fa
     const out = { comb: [], setup: [], clkToOut: [], input: [], output: [], clock: false };
     if (inst.type === 'IOB') {
       if ((outs.get(inst.name) ?? []).includes('I')) out.input.push(['I', padDelaysS6(inst, model).Tiopi]);
-      if ((ins.get(inst.name) ?? []).includes('O')) out.output.push(['O', padDelaysS6(inst, model).Tioop]);
+      for (const pin of ['O', 'T']) if ((ins.get(inst.name) ?? []).includes(pin)) out.output.push([pin, padDelaysS6(inst, model).Tioop]);
       return out;
     }
     const a = /^SLICE/.test(inst.type) ? sliceArcs6(inst, { ...model.arcs, ...(model.arcs.classes?.[siteClass(inst)] ?? {}) }, lutRams ? ins.get(inst.name) : [])
