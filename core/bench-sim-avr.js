@@ -98,6 +98,8 @@ export class AvrNode {
     for (const p of avr.pullUps) this.floating(p);   // (read as 1 from the start)
     this.last = new Map(this.pins.map((p) => [p, this.driven(p)]));
     this.lastAt = new Map();   // (each pin's last change's time)
+    this.portWrites = 0;       // (its ports' changes so far: pinsStamp)
+    this.busesOn = 0;          // (its USARTs, SPI and TWI on, when pinsStamp was last asked)
   }
 
   // the chip's peripherals, as after a reset, on its CPU; `flags`: MCUSR's at a watchdog reset, none at power-on
@@ -212,6 +214,16 @@ export class AvrNode {
     return !!p && this.pullsUp(P, p) && this.driven(P) === 1;   // (an output, most pins, answered first: asked at every window)
   }
 
+  /** The same as long as no pin of its began or ceased to be only pulled (core/bench-sim.js, #10395): its ports'
+   *  writes, and its USARTs', SPI and TWI on or off, whose pins they then drive. */
+  pinsStamp() {
+    let on = (this.spi.on ? 1 : 0) + (this.twi.on ? 2 : 0), k = 4;
+    for (const u of this.usarts) { if (u.usart.txEnable) on += k; k *= 2; }
+    // (a count, that only goes up: the scheduler adds the engines')
+    if (on !== this.busesOn) { this.busesOn = on; this.portWrites++; }
+    return this.portWrites;
+  }
+
   /** What the AVR itself drives on a pin now (its USART's, its SPI's, an output's level): null for an input, its pull-up
    *  or an I²C line (a short over a cable, #10305: core/bench-sim.js). */
   strong(name) {
@@ -226,6 +238,7 @@ export class AvrNode {
   // a port's DDR or PORT written: a floating input read as its pull-up; its pins' changes (a TX pin while its
   // USART sends: its frames')
   portChanged(k) {
+    this.portWrites++;
     for (const p of this.pins) {
       if (this.avr.at.get(p).port !== k) continue;
       if (this.inVals.get(p) == null) this.floating(p);

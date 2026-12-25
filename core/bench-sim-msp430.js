@@ -151,6 +151,9 @@ export class Msp430Board {
   /** Whether a pin is pulled now, not driven (a weak level: a circuit's switch on it wins). */
   pulled(pin) { return this.node.pulled(pin); }
 
+  /** The same as long as no pin of its began or ceased to be only pulled (core/bench-sim.js, #10395). */
+  pinsStamp() { return this.node.cpu.ports.pulls; }
+
   /** What the part itself drives on a pin now: 0 or 1; null for an input, a pull or an I²C line (UCB0's in I²C mode,
    *  UCMODEx 11), which short nothing (a short over a cable, #10305: core/bench-sim.js). */
   strong(pin) {

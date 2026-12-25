@@ -14,7 +14,7 @@
 //
 // Isomorphic ES module, no DOM: silinx-riscv has no dependency.
 import { Esp32c3Node, DRAM, IRAM, SRAM_SIZE } from '../packages/silinx-riscv/src/index.js';
-import { ContractNode } from './bench-contract.js';
+import { ContractNode, countPulls } from './bench-contract.js';
 import { esp32c3HexProgram } from './esp32c3-compile.js';
 import { ArmCalls } from './stm32-debug.js';
 import { memoryRows } from './bench-debug.js';
@@ -50,6 +50,7 @@ class Esp32c3Board {
     this.data = program?.debug?.data ?? [];
     this.dbg = new ArmCalls(program);
     this.onVar = this.onReg = this.hit = null;
+    this.pulls = countPulls(this.node.chip.gpio, 'refresh', () => this.node.pins, pin => this.node.pulled(pin));
     const { chip } = this.node, plain = chip.runTo.bind(chip), reset = chip.resetChip.bind(chip);
     chip.runTo = (t, park) => (this.onVar || this.onReg || this.dbg.active || this.dbg.halted ? this.runProgram(t) : plain(t, park));
     // (a reset, a watchdog's: its calls over)
@@ -126,6 +127,9 @@ class Esp32c3Board {
 
   /** Whether a pin is pulled now, not driven (a weak level: a circuit's switch on it wins). */
   pulled(pin) { return this.node.pulled(pin); }
+
+  /** The same as long as no pin of its began or ceased to be only pulled (core/bench-sim.js, #10395). */
+  pinsStamp() { return this.pulls.n; }
 
   /** What the part itself drives on a pin now: 0 or 1; null for an input, a pull or an open drain, which short nothing
    *  (a short over a cable, #10305: core/bench-sim.js). */

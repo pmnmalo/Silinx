@@ -159,6 +159,9 @@ export class BrokerNode {
     this.queue.splice(i, 0, { t: Math.max(t, this.now), fn });
   }
 
+  /** It does nothing before its next message out, given none (core/bench-sim.js, #10395). */
+  quietUntil() { return this.nextEventTime(); }
+
   nextEventTime() { return this.queue.length ? this.queue[0].t : Infinity; }
 
   advanceTo(t) {

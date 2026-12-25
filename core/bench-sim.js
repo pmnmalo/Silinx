@@ -31,6 +31,15 @@
 // Web Worker (core/bench-host.js); no SharedArrayBuffer but an ESP32 node's Worker + Atomics back end
 // (core/esp32-engine.js).
 //
+// A node with nothing to do sleeps (#10395: a circuit settled, a terminal nobody types at): the windows go on at the same
+// edges for the others alone, up to the one in which one of them does something, or to what comes next (a change to
+// deliver, an event, the sleeping node's own time); then it catches up. Every node is given the same at the same times, in
+// the same order: the run is the same, only its cost is not. An engine takes part by two optional methods:
+//   quietUntil()   the time (ps) before which, given nothing, it does nothing (no change of a pin, no message) and is the
+//                  same whether its windows were many or one; its `now` when it cannot say
+//   pinsStamp()    a number, the same as long as none of its pins began or ceased to be only pulled: a weak level, which a
+//                  circuit reads itself (weakWhile, core/bench-sim-circuit.js); an engine with neither: no node sleeps
+//
 // The node contract (core/bench-contract.js, #5485) is these adapters' run(t1, inputEvents): ContractNode puts one
 // behind it; a node of the contract only is put behind an adapter here (NodeEngine), and its lookahead bounds the
 // windows as a link's latency does (the links' lookahead by their protocols: core/bench-links.js).
@@ -75,6 +84,9 @@ function insert(q, item) {
 /** The most changes of a processor's registers a Simulate run records for its waves (#6651), a node's (about 160 ms of an
  *  Arduino's busy loop): then no more, its registers unknown from that time. */
 export const REG_CHANGES = 500000;
+
+// an engine's pins' stamp now: 0, always, one that sleeps and says none (a circuit); NaN, one that says neither
+const stampOf = (e) => (e.pinsStamp ? e.pinsStamp() : e.quietUntil ? 0 : NaN);
 
 export class SystemSim {
   /**
@@ -233,14 +245,17 @@ export class SystemSim {
     }
   }
 
-  // what is due now: the changes to deliver, then the system's events
+  // what is due now: the changes to deliver, then the system's events; whether there was any
   due() {
+    let any = false;
     while (this.pending.length && this.pending[0].t <= this.now) {
       const { link, value } = this.pending.shift();
+      any = true;
       for (const d of link.dsts) d.a.setPin(d.pin, value);
       link.trace.push(this.now, value);
     }
-    while (this.events.length && this.events[0].t <= this.now) this.events.shift().fn(this);
+    while (this.events.length && this.events[0].t <= this.now) { any = true; this.events.shift().fn(this); }
+    return any;
   }
 
   /** Watch outputs of a node that no link reads (a board's LEDs, the System Emulator's, #5212): their changes kept
@@ -327,6 +342,61 @@ export class SystemSim {
     insert(this.pending, { t: d, link: l, value });
   }
 
+  // the windows' step (ps) when some nodes may sleep (#10395): every link of a fixed latency, every engine's pins' stamp
+  // told, one at least that sleeps; else null
+  stepAlone() {
+    if (![...this.nodes.values()].some(a => engineOf(a).quietUntil)) return null;
+    let step = Infinity;
+    for (const l of this.links.values()) step = l.latency == null ? NaN : Math.min(step, l.latency);
+    for (const a of this.nodes.values()) if (a.lookahead >= 1) step = Math.min(step, a.lookahead);
+    return step < Infinity && !Number.isNaN(this.pinsStamps()) ? Math.min(step, this.wide) : null;
+  }
+
+  // the engines' pins' stamps, their sum
+  pinsStamps() { let n = 0; for (const a of this.nodes.values()) n += stampOf(engineOf(a)); return n; }
+
+  // the windows from now with the nodes that have nothing to do asleep (#10395), at the edges windowEnd would give: whether
+  // it ran any, up to `now`. Up to `wide` in all, the cables' levels asked (shorts()) when they are due.
+  *windowsAlone(step, until) {
+    const nodes = [...this.nodes], awake = [], asleep = [];
+    let bound = until, wake = Infinity, last = this.now + this.wide, n = 0;
+    nodes.forEach(([name, a], i) => {
+      const e = engineOf(a), quiet = e.quietUntil?.() ?? this.now;
+      if (quiet > this.now + step) { asleep.push(i); wake = Math.min(wake, quiet); } else awake.push({ i, name, a, e, stamp: stampOf(e) });
+    });
+    if (!asleep.length) return false;
+    if (this.pending.length) bound = Math.min(bound, this.pending[0].t);
+    if (this.events.length) bound = Math.min(bound, this.events[0].t);
+    for (const c of this.cables) last = Math.min(last, c.ask);
+    while (this.now < last && this.now < bound) {
+      let end = Math.min(this.now + step, bound);
+      for (const { a } of awake) { const e = a.nextEventTime(); if (e > this.now) end = Math.min(end, e); }
+      if (end >= wake) break;
+      for (const { i, name, a, e, stamp } of awake) {
+        const r = a.advanceTo(end), out = typeof r?.then === 'function' ? yield r : r;
+        if (!out.length && !a.finished && stampOf(e) === stamp) continue;
+        // (it did something: the sleeping ones up to this window's start, then the window ended as any other, in the nodes'
+        // order; those before it read its pins as they were)
+        for (const k of asleep) this.route(nodes[k][0], yield nodes[k][1].advanceTo(this.now, true), this.now);
+        for (const k of asleep) if (k < i) this.route(nodes[k][0], yield nodes[k][1].advanceTo(end, true), end);
+        this.route(name, out, end);
+        for (const [id, b] of nodes.slice(i + 1)) this.route(id, yield b.advanceTo(end), end);
+        this.now = end;
+        this.stats.windows += n + 1;
+        return true;
+      }
+      this.now = end;
+      n++;
+      if (awake.length > 1) for (const { name, a } of awake) this.took(name, a);   // (what several say, in the windows' order)
+    }
+    if (n) for (const k of asleep) this.route(nodes[k][0], yield nodes[k][1].advanceTo(this.now, true), this.now);
+    this.stats.windows += n;
+    return n > 0;
+  }
+
+  // whether nodes may sleep now: no trigger to look for, no processor debugged (its windows narrow, #6565)
+  mayRest() { return !this.triggers && ![...this.nodes.values()].some(a => engineOf(a)?.debugging?.()); }
+
   // the window from now: its end
   windowEnd(until) {
     let end = Math.min(this.now + this.quantum(), until);
@@ -380,6 +450,9 @@ export class SystemSim {
     if (!this.started) this.start();
     let ran = false;   // (the budget ends a run after a window, never before its first: the start may take it all, #10576)
     const nodes = [...this.nodes];   // (all added before the run)
+    // (the windows some nodes sleep through, #10395: after one of all of them in which nothing changed, nothing given since)
+    const step = this.stepAlone();
+    let calm = false, stamp = NaN;
     while (!this.finished && !this.stopped) {
       // (a processor that stopped, resumed, #5497: it runs to the system's time first, its window ended as with no stop,
       // before anything is delivered to it or any other node goes on; stopped again on the way, no time has passed)
@@ -392,17 +465,21 @@ export class SystemSim {
         this.trigger();
       }
       if (this.nextStop()) break;
-      this.due();
+      if (this.due()) calm = false;
       if (this.now >= until || (ran && budget && budget.clock() >= budget.deadline)) break;
-      const end = this.windowEnd(until);
-      // (yielded only when it is to be awaited: a yield makes an object, #10520, a million and more a simulated second)
-      for (let i = 0; i < nodes.length; i++) {
-        const r = nodes[i][1].advanceTo(end);
-        this.route(nodes[i][0], typeof r?.then === 'function' ? yield r : r, end);
-      }
-      this.now = end;
+      if (!(calm && this.mayRest() && (yield* this.windowsAlone(step, until)))) {
+        const end = this.windowEnd(until), { changes } = this.stats;
+        // (yielded only when it is to be awaited: a yield makes an object, #10520, a million and more a simulated second)
+        for (let i = 0; i < nodes.length; i++) {
+          const r = nodes[i][1].advanceTo(end);
+          this.route(nodes[i][0], typeof r?.then === 'function' ? yield r : r, end);
+        }
+        this.now = end;
+        this.stats.windows++;
+        const was = stamp;
+        calm = step != null && (stamp = this.pinsStamps()) === was && this.stats.changes === changes;
+      } else calm = false;
       ran = true;
-      this.stats.windows++;
       for (let i = 0; i < nodes.length; i++) this.took(nodes[i][0], nodes[i][1]);
       // (not while a processor stopped before the window's end, its changes up to there still to come: at the next window's)
       if (this.cables.length && !this.stops.length) this.shorts();

@@ -66,6 +66,9 @@ export class TerminalNode {
 
   nextEventTime() { return Math.min(this.queue.length ? this.queue[0].t : Infinity, this.tx.bits.length ? this.tx.bits[0].t : Infinity); }
 
+  /** The time before which it does nothing (core/bench-sim.js, #10395): its next bit sent, its next byte's end. */
+  quietUntil() { return this.out.length ? this.now : Math.min(this.nextEventTime(), (this.decoder.next() ?? Infinity) - 1); }
+
   advanceTo(t) {
     if (t < this.now) throw new Error(`the node is at ${this.now} ps, not back at ${t}`);
     while (this.queue.length && this.queue[0].t <= t) { const e = this.queue.shift(); this.now = e.t; e.fn(this); }

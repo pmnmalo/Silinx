@@ -11,7 +11,7 @@
 //
 // Isomorphic ES module, no DOM: silinx-cortexm has no dependency.
 import { Stm32Node, readElf, readHex, readBinary, FLASH_BASE, SRAM_BASE, PARTS } from '../packages/silinx-cortexm/src/index.js';
-import { ContractNode } from './bench-contract.js';
+import { ContractNode, countPulls } from './bench-contract.js';
 import { ArmCalls } from './stm32-debug.js';
 import { memoryRows } from './bench-debug.js';
 import { analogPin, runWithVolts, STM32_ADC_PINS } from './bench-analog.js';
@@ -64,6 +64,7 @@ export class Stm32Board {
     this.onReg = null;
     this.dbg = new ArmCalls(firmware);
     this.hit = null;
+    this.pulls = countPulls(this.node.soc, 'pinChanged', pin => [pin], pin => this.node.pulled(pin));
     const plain = this.node.runTo.bind(this.node);
     this.node.runTo = t => (this.onVar || this.onReg || this.dbg.active || this.dbg.halted ? this.runProgram(t) : plain(t));
   }
@@ -144,6 +145,9 @@ export class Stm32Board {
 
   /** Whether a pin is pulled now, not driven (a weak level: a circuit's switch on it wins). */
   pulled(pin) { return this.node.pulled(pin); }
+
+  /** The same as long as no pin of its began or ceased to be only pulled (core/bench-sim.js, #10395). */
+  pinsStamp() { return this.pulls.n; }
 
   /** What the part itself drives on a pin now: 0 or 1; null for an input, a pull or an open drain, which short nothing
    *  (a short over a cable, #10305: core/bench-sim.js). */

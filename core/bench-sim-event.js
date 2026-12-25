@@ -124,6 +124,9 @@ export class EventNode {
     this.events.splice(i, 0, t);
   }
 
+  /** Its outputs driven, never only pulled (core/bench-sim.js, #10395). */
+  pinsStamp() { return 0; }
+
   nextEventTime() {
     while (this.events.length && this.events[0] <= this.now) this.events.shift();
     return this.events.length ? this.events[0] : Infinity;
