@@ -2,7 +2,7 @@
 // A stand-in for OpenOCD (#4687, test/zynq-ps-run-server.test.js): `--version` (to stderr, as OpenOCD prints it), and
 // `-f <script>` run in its folder: its arguments and the script's files written to args.json there (the files its
 // load_image lines name, each found, with its size); OpenOCD's lines of a load; STUB_OPENOCD_NO_BOARD=1: no cable found,
-// exit 1. An STM32's script (#6647: its `program {file} verify reset exit`): the file found, with its size, in args.json's
+// exit 1; the PL's state its script asks, configured unless STUB_OPENOCD_NO_PL=1 (#10758). An STM32's script (#6647: its `program {file} verify reset exit`): the file found, with its size, in args.json's
 // `programs`; an ST-Link's lines and a program's; STUB_OPENOCD_NO_BOARD=1: no ST-Link (open failed), exit 1;
 // STUB_OPENOCD_VERIFY_FAIL=1: its verify fails, exit 1. An STM32's Identify script (#8232: `reset halt`, its LED's
 // writes, `reset run`): the script in args.json's `tcl`; an ST-Link's lines; STUB_OPENOCD_NO_BOARD=1: open failed, exit 1.
@@ -43,4 +43,5 @@ if (process.env.STUB_OPENOCD_NO_BOARD === '1') {
 }
 console.error('Info : JTAG tap: zynq.dap tap/device found: 0x4ba00477');
 console.error('Warn : zynq.cpu1: ran after reset and before halt ...');
+if (/^ {2}echo "silinx: the PL is configured"$/m.test(tcl)) console.error(`silinx: the PL is ${process.env.STUB_OPENOCD_NO_PL === '1' ? 'not ' : ''}configured`);
 for (const i of images) console.log(`${i.size} bytes written at address ${i.addr}`);

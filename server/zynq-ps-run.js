@@ -16,8 +16,8 @@ import { usbOf } from '../core/usb-program.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { nodePs, psClocksError } from '../core/zynq-ps-clocks.js';
 import { psBuildDir, psElf, psOtherMemory, psProgram, psRecordPath } from '../core/zynq-ps-compile.js';
-import { psLoadPlan } from '../core/zynq-ps-load.js';
-import { openocdMessages, psOpenocdScript } from '../core/zynq-ps-openocd.js';
+import { psLoadPlan, psPlLine } from '../core/zynq-ps-load.js';
+import { openocdMessages, plOf, psOpenocdScript } from '../core/zynq-ps-openocd.js';
 
 const DIRS = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'];
 const running = new Map();   // project -> job id
@@ -95,8 +95,11 @@ export async function startPsRun(name, { node } = {}) {
       if (!errors.length) j.log(`ERROR: OpenOCD failed (exit code ${code}): ${text.filter((l) => l.trim() && !/^\$ /.test(l)).slice(-3).join(' ').slice(0, 300) || 'no message'}`);
       throw new Error(`its PS program was not started (is the board connected and on, its boot jumper on JTAG?)`);
     }
+    // (its PL: what the load did, or a warning when its program uses one that is not there, #10758)
+    const pl = plOf(text.join('\n')), said = pl === null ? null : psPlLine(n, pl);
+    if (said) j.log(said);
     j.log(`${who}: its PS program runs on CPU 0 (its UART on the board's USB serial port).`);
-    return { node: n.id, elf: elf.at, bytes: words * 4, entry: plan.entry, warnings: warnings.length };
+    return { node: n.id, elf: elf.at, bytes: words * 4, entry: plan.entry, pl, warnings: warnings.length + (said?.startsWith('WARNING') ? 1 : 0) };
   }, { meta: { project: name, node: n.id, toolchain: 'openocd' } });
   running.set(key, job.id);
   return job;

@@ -58,9 +58,10 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
   // Run PS Program: the ELF loaded over JTAG by OpenOCD (its stand-in), its lines in the console (#4687, part 3b)
   await page.treeRow('#procs', 'Run PS Program', { exact: true, dbl: true });
   await page.waitConsole(/^Process "Run PS Program" completed successfully$/m);
-  assert.deepEqual((await lines(page)).filter((l) => /loaded over JTAG|runs on CPU 0|OpenOCD:/.test(l)), [
+  assert.deepEqual((await lines(page)).filter((l) => /loaded over JTAG|its PL is|runs on CPU 0|OpenOCD:/.test(l)), [
     'zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf (8 bytes) loaded over JTAG by OpenOCD 0.12.0, after ps7_init (26 register operations of the SLCR), CPU 0 started at 0x00000000; its script build/nodes/zybo_z7/ps/run/run.tcl.',
     'WARNING: OpenOCD: zynq.cpu1: ran after reset and before halt ...',
+    'zybo_z7: its PL is configured: its level shifters enabled, its resets released.',   // (#10758)
     'zybo_z7: its PS program runs on CPU 0 (its UART on the board\'s USB serial port).',
   ]);
   // (its ps/ file's row: the same process)

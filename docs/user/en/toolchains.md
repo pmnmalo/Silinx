@@ -133,7 +133,9 @@ On these **Zynq-7000 boards** (#4679):
   0x4BA00477, IR 4) then the PL's TAP, which iMPACT's view and openFPGALoader find (#4683). Try it draws the boards as they are, the examples' display, LEDs and switches on a breadboard on their Pmods (#4684, #5641).
 - **The processing system** (the PS, the Cortex-A9): a bare-metal C program in the device's `ps/` folder, set up by
   Silinx's own `ps7_init` (the clocks, the pins). **Compile PS Program** builds it, in the browser too; **Run PS Program**
-  loads it over JTAG, on the local server, through OpenOCD, which you install. A register map on AXI4-Lite joins it to the
+  loads it over JTAG, on the local server, through OpenOCD, which you install. Configure the programmable logic first: *Run PS
+  Program* then connects the two sides. If you configure it after the program, run the program again; the console says so,
+  with a warning when the program uses the programmable logic. This connection was not seen on a real board yet. A register map on AXI4-Lite joins it to the
   programmable logic, and Simulate and Try it run both sides together, its UART on a serial terminal (the examples
   `uart-zynq` and `regs-zynq`; [a bench of several devices](bench-devices.md)).
 - **The program's memory:** the on-chip memory's 192 KB, or, on the Arty Z7 and the Cora Z7, the board's DDR (the device's

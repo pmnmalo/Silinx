@@ -12,7 +12,12 @@
 // A program linked in the DDR (#4692: its PS's `mem`, core/zynq-ps-memory.js) has the plan's `ddr`: after ps7_init the DDR's
 // set-up (core/zynq-ps-ddr.js), its writes registers of the SLCR or of the DDR controller, then words written over the
 // memory and read back (a byte lane not trained, an address line wrong: said, the program not written), then its segments,
-// in the DDR alone. Not tried on a board. Isomorphic module (browser + Node).
+// in the DDR alone. Not tried on a board.
+//
+// The PL (#10758): after the set-up, ps7_init's own `post` (the PS-PL level shifters enabled, the PL's resets released), as
+// both are off from the reset (UG585), only when the PL is configured: its DONE read in the DevC's INT_STS, never written.
+// On an empty PL they stay as they are and the program still starts. Read in UG585, not seen on a board.
+// Isomorphic module (browser + Node).
 import { ps7Init } from './zynq-ps7.js';
 import { DDRC_WINDOW, DDR_START, ddrInit, ddrTest, wrongLanes } from './zynq-ps-ddr.js';
 import { OCM_MEMORY, psMemory } from './zynq-ps-memory.js';
@@ -20,6 +25,11 @@ import { ArmDap, CortexA9, AHB_AP, APB_AP, CPU0_DEBUG, DBG } from './arm-dap.js'
 
 /** The SLCR's registers: [start, end) (UG585, appendix B). */
 export const SLCR_WINDOW = [0xf8000000, 0xf8001000];
+/** The registers ps7_init's `post` writes, and only these: the SLCR's lock and unlock, the level shifters, the PL's resets. */
+export const POST_REGS = Object.freeze([0xf8000004, 0xf8000008, 0xf8000900, 0xf8000240]);
+/** The PL's DONE: devcfg.INT_STS's PCFG_DONE_INT, "Bitstream programming is complete and PL is in user mode" (UG585, PL
+ *  Initialization and Configuration Registers, and its power-up sequence, which reads it before the shifters). Only read. */
+export const PL_DONE = Object.freeze({ reg: 'INT_STS', addr: 0xf800700c, mask: 0x4 });
 const hex = (n) => `0x${(n >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
 const OPS = ['write', 'mask', 'poll'];
 const DDR_LIMIT = 0x40000000;   // (the end of the DDR's addresses, UG585's address map)
@@ -33,7 +43,7 @@ export function wordsOf(bytes) {
 }
 
 /**
- * The plan of a load: { init (ps7_init's writes, its board's PS), blocks ([{ addr, words }]: the ELF's segments), entry,
+ * The plan of a load: { init (ps7_init's writes, its board's PS), post (its writes once the PL is configured), blocks ([{ addr, words }]: the ELF's segments), entry,
  * clocks, memory (where its segments are, psMemory's), ddr ({ init, test }: its set-up and the words that try it, a program's
  * in the DDR) } or { error }. `elf`: psElf's result; `ps`: the board's PS (core/zynq-ps.js psOfBoard).
  */
@@ -44,17 +54,21 @@ export function psLoadPlan({ elf, ps }) {
   const blocks = elf.segments.filter((s) => s.bytes.length).map((s) => ({ addr: s.addr, words: wordsOf(s.bytes) }));
   const memory = psMemory(ps);
   if (memory.error) return { error: `its DDR cannot be used: ${memory.error}` };
-  const plan = { init: p7.init, blocks, entry: elf.entry, clocks: p7.clocks, memory, ...(memory.id ? { ddr: { init: ddrInit(ps).init, test: ddrTest(memory.end) } } : {}) };
+  const plan = { init: p7.init, post: p7.post, blocks, entry: elf.entry, clocks: p7.clocks, memory, ...(memory.id ? { ddr: { init: ddrInit(ps).init, test: ddrTest(memory.end) } } : {}) };
   const why = planRefusal(plan);
   return why ? { error: why } : plan;
 }
 
 /** Why the plan must not run (an address outside its bounds), or null. Checked before any write. */
-export function planRefusal({ init = [], blocks = [], entry, memory: m = OCM_MEMORY, ddr = null }) {
+export function planRefusal({ init = [], post = [], blocks = [], entry, memory: m = OCM_MEMORY, ddr = null }) {
   const inside = (a, [start, end]) => a >= start && a < end && !(a & 3);
   for (const o of init) {
     if (!OPS.includes(o.op)) return `ps7_init: an operation ${o.op} not known`;
     if (!inside(o.addr, SLCR_WINDOW)) return `ps7_init: ${hex(o.addr)} (${o.reg}) is not a register of the SLCR`;
+  }
+  for (const o of post) {
+    if (o.op !== 'write' && o.op !== 'mask') return `ps7_init's post-configuration: an operation ${o.op} not known`;
+    if (!POST_REGS.includes(o.addr)) return `ps7_init's post-configuration: ${hex(o.addr)} (${o.reg}) is neither the level shifters' nor the PL's resets' register`;
   }
   // (a memory of the plan's own: the OCM's low part, or the DDR, where both see it, set up by the plan)
   if (m.id ? !ddr || m.start !== DDR_START || !(m.end > m.start && m.end <= DDR_LIMIT) : m.start !== OCM_MEMORY.start || m.end !== OCM_MEMORY.end) return `its memory ${hex(m.start)}–${hex(m.end - 1)}: neither the on-chip memory nor a DDR set up`;
@@ -72,10 +86,10 @@ export function planRefusal({ init = [], blocks = [], entry, memory: m = OCM_MEM
   return null;
 }
 
-/** The plan's guard of every write (core/arm-dap.js's): on the AHB-AP, a register ps7_init or the DDR's set-up writes or
+/** The plan's guard of every write (core/arm-dap.js's): on the AHB-AP, a register ps7_init (its `post` too) or the DDR's set-up writes or
  *  words in the plan's memory (the OCM's low part, or the DDR); on the APB-AP, CPU 0's debug registers; anything else refused, throwing. */
-export function writeGuard({ init = [], memory: m = OCM_MEMORY, ddr = null }) {
-  const regs = new Set([...init, ...(ddr?.init ?? [])].map((o) => o.addr >>> 0));
+export function writeGuard({ init = [], post = [], memory: m = OCM_MEMORY, ddr = null }) {
+  const regs = new Set([...init, ...post, ...(ddr?.init ?? [])].map((o) => o.addr >>> 0));
   return (ap, addr, words = 1) => {
     const a = addr >>> 0, end = a + words * 4;
     if (ap === AHB_AP && ((words === 1 && regs.has(a)) || (a >= m.start && end <= m.end))) return;
@@ -110,8 +124,8 @@ async function startDdr(dap, { init, test }, memory, { tries }) {
 
 /**
  * The plan run on a board's JTAG chain (`chain`: core/adept.js Chain, initialised, its DAP in it): the DAP powered up,
- * CPU 0 halted with its MMU and caches off, ps7_init, the segments written and read back, CPU 0 started at the entry.
- * Refused, before any write, when planRefusal says why. log(line): its steps. { words, entry }.
+ * CPU 0 halted with its MMU and caches off, ps7_init, its `post` when the PL is configured, the segments written and read back, CPU 0 started at the entry.
+ * Refused, before any write, when planRefusal says why. log(line): its steps. { words, entry, pl (whether the PL is configured) }.
  */
 export async function loadPs(chain, plan, { log = () => {}, verify = true, pollTries = 100, idle } = {}) {
   const why = planRefusal(plan);
@@ -129,6 +143,9 @@ export async function loadPs(chain, plan, { log = () => {}, verify = true, pollT
     await startDdr(dap, ddr, memory, { tries: pollTries * DDR_POLLS });
     log(`The DDR: set up by ${ddr.init.length} register operations, trained, and tried with ${ddr.test.length} words over its ${memory.end / 2 ** 20} MB.`);
   }
+  const pl = ((await dap.read(AHB_AP, PL_DONE.addr)) & PL_DONE.mask) !== 0;
+  if (pl) for (const o of plan.post ?? []) await runOp(dap, o, { tries: pollTries, what: 'ps7_init\'s post-configuration' });
+  log(pl ? 'The PL is configured: its level shifters enabled, its resets released.' : 'The PL is not configured: its level shifters and its resets left as they were.');
   let words = 0;
   for (const b of plan.blocks) {
     await dap.writeBlock(AHB_AP, b.addr, b.words);
@@ -142,5 +159,17 @@ export async function loadPs(chain, plan, { log = () => {}, verify = true, pollT
   log(`The program: ${words * 4} bytes written to ${memory.name}${verify ? ' and read back' : ''}.`);
   await cpu.startAt(plan.entry);
   log(`CPU 0 started at ${hex(plan.entry)}.`);
-  return { words, entry: plan.entry };
+  return { words, entry: plan.entry, pl };
+}
+
+/**
+ * The console's line of a load on the PL's state (`pl`: loadPs's, or the script's, core/zynq-ps-openocd.js plOf) for the
+ * device `node`: a warning when its program uses the PL (its register map, its function in the PL, its EMIO lines) and
+ * there is none. The load alone enables the shifters: a PL configured after it needs the program run again.
+ */
+export function psPlLine(node, pl) {
+  if (pl) return `${node.id}: its PL is configured: its level shifters enabled, its resets released.`;
+  return node.psMap || node.psFn || node.psEmio
+    ? `WARNING: ${node.id}: its PL is not configured, which this program uses: configure the PL, then Run PS Program again.`
+    : `${node.id}: its PL is not configured: its level shifters and resets left as they were. If you configure it now, Run PS Program again to connect the two.`;
 }

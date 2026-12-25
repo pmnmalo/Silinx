@@ -5,7 +5,7 @@
 // (mww, mmw, the poll, load_image) on one simulated chip, the engine on another, the same SLCR and OCM.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { psOpenocdScript, blockBytes, openocdMessages, OPENOCD_KHZ } from '../core/zynq-ps-openocd.js';
+import { psOpenocdScript, plOf, blockBytes, openocdMessages, OPENOCD_KHZ } from '../core/zynq-ps-openocd.js';
 import { psLoadPlan, loadPs } from '../core/zynq-ps-load.js';
 import { psElf } from '../core/zynq-ps-compile.js';
 import { psOfBoard } from '../core/zynq-ps.js';
@@ -49,7 +49,13 @@ test('#4687 the script refused out of its bounds, before anything is written: it
 // the script's memory commands run on a simulated chip: mww, mmw (addr set clear), the poll, load_image of its files
 function runScript(tcl, files, dap) {
   const file = Object.fromEntries(files.map((f) => [f.name, f.bytes]));
-  for (const l of tcl.split('\n')) {
+  let on = true;   // (its one test, of the PL's DONE, #10758: the lines of the branch taken)
+  for (const line of tcl.split('\n')) {
+    const l = line.trim(), done = /^if \{\[lindex \[read_memory (\S+) 32 1\] 0\] & (\S+)\} \{$/.exec(line);
+    if (done) { on = (dap.ahbRead(Number(done[1])) & Number(done[2])) !== 0; continue; }
+    if (line === '} else {') { on = !on; continue; }
+    if (line === '}') on = true;
+    if (!on) continue;
     const [cmd, ...a] = l.split(' ');
     const n = (s) => Number(s) >>> 0;
     if (cmd === 'mww') dap.ahbWrite(n(a[0]), n(a[1]));
@@ -98,4 +104,18 @@ test('#4687 OpenOCD\'s messages: its errors and warnings, once each; its other l
   assert.deepEqual(openocdMessages(text), { errors: ['ERROR: OpenOCD: unable to open ftdi device with description \'*\', serial \'*\' at bus location \'*\''],
     warnings: ['WARNING: OpenOCD: Transport "jtag" was already selected'] });
   assert.deepEqual(openocdMessages(''), { errors: [], warnings: [] });
+});
+
+test('#10758 the script\'s post-configuration the engine\'s, on a configured PL and on an empty one; what it says of the PL read back', async () => {
+  const p = plan(), { tcl, files } = psOpenocdScript(p);
+  for (const pl of [true, false]) {
+    const byScript = new SimZynqDap({ pl });
+    runScript(tcl, files, byScript);
+    const sim = simZynqBoard({ pl }), chain = new Chain(new Djtg(await new Adept(sim.board).open(), 0));
+    await chain.init();
+    await loadPs(chain, p);
+    assert.deepEqual([...byScript.slcr].sort(), [...sim.dap.slcr].sort());
+    assert.deepEqual([byScript.slcr.get(0xf8000900), byScript.slcr.get(0xf8000240)], pl ? [0xf, 0] : [undefined, undefined]);
+  }
+  assert.deepEqual(['x\nsilinx: the PL is configured\n', 'silinx: the PL is not configured\r\n', '  echo "silinx: the PL is configured"', ''].map(plOf), [true, false, null, null]);
 });
