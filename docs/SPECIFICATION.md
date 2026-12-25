@@ -5602,6 +5602,177 @@ runs on SCI2 (D1, D0), its terminal `unor4.usb`. They ship no `.hex`: Silinx's c
 `test/ui/processor-examples.test.js` makes them in New Project.
 
 A scenario test fits `grade` and the labs: press the Arduino's button, expect "OK" on the FPGA's UART.
+
+## Grading and the class
+
+An exercise is graded by its tests, each with a verdict and points, by the same code in the page (the Exercise document), in
+`silinx grade` and in the MCP's `grade`. How to write one and to run a class: [grading.md](user/en/grading.md),
+[classroom.md](user/en/classroom.md).
+
+### The exercise's file
+
+A `<name>.exercise.json`, refused with every problem it has, and then nothing is graded:
+
+| Field | What is accepted |
+|---|---|
+| `silinxExercise` | 1 |
+| `id` | letters, digits, `-` and `_`, the first a letter or a digit, at most 64 |
+| `title`, `statement` | a text, or one by language (`{ "en", "pt" }`): the one asked, else English, else the first given; the statement may be left out |
+| `top`, `ports` | the module graded; each port `{ name, dir, width }`, `dir` `in`, `out` or `inout`, 1 to 1024 bits, no name twice in any case |
+| `program`, or `bench` | in place of `top` and `ports`, a processor board's program or a bench of devices (below); such an exercise has no `reference` nor `device` |
+| `allow` | `languages`, `drawings`, `primitives` (the FPGA's, a module's or a bench's); what is left out allows all. `verilog` is SystemVerilog too |
+| `limits` | `simNs` (1 000 000; at most 10⁹), `steps` (5 000 000; at most 10⁹), `seconds` (10; at most 600), `memoryMb` (256; at most 4096); no other name |
+| `reference` | `{ files }`, the right design, its top named as the exercise's |
+| `device` | the synthesis tests' part, package and speed; the Basys2's XC3S250E when left out |
+| `tests` | one or more, each `{ id, title, visible, points, kind, limits }` and its kind's fields; no `id` twice in any case |
+
+A test is hidden unless `visible` is true, and worth 1 point unless `points` (0 or more) says otherwise. Its own `limits`
+replace the exercise's. With none of its own, a synthesis or an equivalence test has at least 120 s and 1024 MB, and a program's
+or a bench's test has 60 s and 1024 MB where the exercise gives no limits.
+
+A file's text is in the exercise (`{ path, text }`), or in a file beside it (`{ path, file }`; a vectors test's `file`), read
+from the exercise's folder: a path that leaves it, by a link too, a file that is not there and a hidden one are problems of the
+exercise.
+
+### A module's tests
+
+| `kind` | Accepted when |
+|---|---|
+| `vectors` | every compared output has its expected value in every row |
+| `reference` | the same, the rows being the reference's own outputs on `cycles` (1 to 100 000) rows of random inputs |
+| `testbench` | the teacher's test bench (`top`, `files`) reports no error nor failure, prints its `done` text, when it has one, from its own files, and the submission does not stop the simulation |
+| `synthesis` | the open synthesis takes the design within `luts`, `ffs` and `slices`, with no latch when `latches` is false and no warning, Check Syntax's too, when `warnings` is false |
+| `equivalence` | Verify Equivalence proves the top equivalent to the reference, or finds no difference in `depth` clock cycles (20; at most 1000); the report says which |
+| `check` | each of its `checks`, a guided lab's (`project`, `file`, `module`, `syntax`, `simulate`, `drawing`, `pins`), passes; `process` is refused, being the synthesis test's |
+
+- **Vectors.** The first line names the inputs, a `|`, then the outputs, one at least; each line after it is a row of values, at
+  most 100 000; `#` starts a comment. A value made of 0, 1, X, Z and `-` alone, as many as the port has bits, is binary; else it
+  is `0x…`, `0b…` or a decimal number, a negative one in two's complement. `-` is an output not compared, or an input left as it
+  was. The clock is not among the inputs: the grader drives it.
+- **When the values are read.** With a `clock` of period T (`periodNs`, 20 ns when left out), row k's inputs are set at k·T, the
+  clock low, it rises at k·T + T/2, and the outputs are compared at k·T + 3T/4. With no clock they are compared at k·T + T/2.
+- **The reference** is compiled and run apart, never with a submission. Its random inputs come from `seed` (1 when left out),
+  the same on every computer; `hold` gives an input's first values, `fixed` its value after them. An output of it that is X or Z
+  is not compared. When it does not compile, run or finish, in twice the test's `seconds`, nothing is graded and the reason is
+  said.
+- **The slices** need Place & Route: where nextpnr's chip database cannot be had they are not checked, the report says so, and
+  the test's other limits give the verdict.
+
+### The verdicts
+
+| Code | Name | What gives it |
+|---|---|---|
+| `AC` | Accepted | the test passes |
+| `WA` | Wrong Answer | the first value, level or text that is not the expected one; a test bench's error, or its end not reached; a check's reasons; a difference from the reference |
+| `CE` | Compile Error | the submission cannot be read, does not compile, or lacks a file it lists; a warning, in a program's or a bench's test that allows none |
+| `IE` | Interface Error | no module of the top's name, other ports than the statement's, a language, a drawing or primitives not allowed, a design unit named as one of the exercise's test benches; another board or other devices |
+| `NS` | Not Synthesizable | the synthesis or the equivalence check refuses the design; a warning, in a synthesis test that allows none |
+| `LI` | Latch Inferred | a latch where none is allowed |
+| `TLE` | Time Limit Exceeded | `seconds`, `steps`, the simulator's limits of delta cycles and of loop iterations |
+| `MLE` | Memory Limit Exceeded | the grading process's heap |
+| `RE` | Runtime Error | the design's or the program's own error as it runs |
+| `RL` | Resource / Timing Limit | more LUTs, flip-flops or slices than allowed |
+| `GE` | Grading Error | the grader could not run the test: never the submission's fault, and the message says why |
+
+A test gives all its points when it is Accepted, else none. A submission that cannot be made ready (it does not compile, its
+interface is not the exercise's) has that verdict in every test. The submission's points are the sum, its maximum that of the
+tests run, and its verdict the first, in the tests' order, that is not Accepted.
+
+### What a submission may be, and how it runs
+
+A submission is a project: its folder, or a zip with `silinx.json` at its root or in its one folder. A folder with no
+`silinx.json` is a folder of submissions, one for each folder and zip in it. A symbolic link is refused, and so are more than 2
+MB a file, 20 MB or 2000 files in all; hidden files, `build/` and `node_modules` are not read. What cannot be read is a Compile
+Error of that submission, and the others are graded. Its design is the HDL its `silinx.json` lists, but the test benches, and
+its drawings, each one's HDL made again from it: a change made by hand in a drawing's file does not count.
+
+`silinx grade`, `silinx classroom grade` and the MCP's `grade` grade each submission in a process of its own, within `memoryMb`,
+that is stopped at a test's `seconds`. Where Node has its permission model, the process reads Silinx's own files and those it is
+given, and writes none. The page grades the project as it is saved, on the student's own computer: a simulation there has its
+`steps`, and a synthesis, a `run` test and a pattern their `seconds` too; there is no limit of memory. The local server's page
+has its server do the synthesis tests.
+
+### What the student sees
+
+- **The student's copy** has the visible tests alone, and neither the reference nor the tests that read it (`reference`,
+  `equivalence`), the visible ones too. Silinx writes it (`silinx grade --student-copy`, Export Student Copy, the MCP's
+  `student_copy`) with its tests' files in it.
+- **A report** gives, for each test, its verdict and points. A visible test has its messages and, for a Wrong Answer in vectors,
+  the rows around the first difference. A hidden test has nothing more in a student's report; in the teacher's (the console of
+  `silinx grade`, of the Results document and of the Exercise document, the MCP's answer) it has its messages, but never a Wrong
+  Answer's, which hold the expected values.
+- **`--visible`** runs the visible tests alone, and their points are the maximum. The grading process is not given the hidden
+  ones.
+
+### The command
+
+`silinx grade <exercise> <submission…>` prints a report for each submission (none with `--quiet`) and how many are Accepted.
+`--json` writes the whole results, `--csv` a row for each submission (`submission`, `points`, `max`, `verdict`, then each test's
+verdict and points; a cell that a spreadsheet would read as a formula starts with an apostrophe), `--annotations` GitHub's
+workflow commands: the total and the tests, the failed ones first, at most ten errors and ten notices, what is left over said in
+the total. A hidden test's is its verdict and its points alone, whatever the run (#10785). The exit status is 0 when every
+submission is Accepted, 2 when one is not, and 1 when the exercise or the command is wrong.
+
+### The Exercise document
+
+*Project ▸ Exercise…* opens the project's exercise, asks which when it has several, and with none offers New Exercise: of the
+project's bench when it has two devices or more, or a Zynq whose processors run; else of its one processor board's program; else
+of its top module. The new one has one visible test to fill in. Its file is `<top>.exercise.json`, with `-2`, `-3`… when there
+is one already. When none can be made (the top does not compile, a device of the bench is on no board, Silinx has no compiler
+for the board), the console says why.
+
+- **Run Visible Tests** and **Run All Tests** save the documents, then run; the console has the report, the document the
+  verdicts and points, until the exercise is changed.
+- **Ports from the Top** replaces the exercise's top and ports by the project's, or a bench's exercise's bench by the project's.
+- **Reference from the Project** makes the project's design the reference: a file inside the exercise's folder by its path, read
+  when the tests run; a drawing's HDL, and a file outside the folder, written in the exercise.
+- **Expected from the Reference** fills the selected vectors test's outputs, over what was there, where its text is. The inputs,
+  the comments and the first line stay as written, and each output is written as its column is: binary, `0b…`, `0x…` or decimal.
+  An output of the reference that is X or Z becomes `-`.
+- **Export Student Copy**, **Classroom Template…** and **Class Results…** are the class's (below and above).
+
+A module's exercise alone has ports and a reference: on another, Ports from the Top (a program's) and Reference from the Project
+say so and change nothing.
+
+### The class with GitHub Classroom
+
+**The template** (`silinx classroom template`, Classroom Template…, the MCP's `template`) is a repository's files: a starter
+project, `<id>.exercise.json` (the student's copy, its visible tests' files beside it), those files, a `README.md` in English
+and Portuguese, `.gitignore`, and `.github/workflows/silinx-grade.yml`. The command and the MCP write it to a new or empty
+folder only; the page saves it as `<id>-template.zip`. The starter project is the one given to the command, without its
+exercises, hidden files and `build/`; else one made from the statement, the top module with its ports and an empty body, in VHDL
+or Verilog. The page's and the MCP's is on the project's board and device, the command's on the Basys2. A visible test's file
+named as one of the starter project's, or hidden, is refused.
+
+**The workflow** runs on each push, on a pull request from a fork and by hand. It installs the release of Silinx that made it
+(`--silinx-version`: another), checked against the release's `SHA256SUMS`, and runs `silinx grade --visible`; the report is in
+the job's summary, each verdict an annotation of its check, and the job fails when a visible test is not Accepted. It has no
+secret and reads the repository only.
+
+**The teacher's run** (`silinx classroom grade <exercise> --org … --assignment … --out …`) uses the teacher's own GitHub CLI. It
+clones each repository of the organization named `<assignment>-<student>` that is not archived into its folder of `--out`, a new
+or empty one, and grades every test. `--before`, a date or a date and time, takes the last commit before it. A repository that
+cannot be cloned, or with no commit in time, is graded as having no submission, and its result says which. No workflow of the
+students' runs, no hook, no symbolic link is followed, and nothing is pushed. `--csv` and `--json` are `silinx grade`'s, the
+submission being the student's name. Nothing is written on GitHub unless the teacher gives `--issues`: a new issue in each
+repository, its title the points, its text the student's report. The exit status is `silinx grade`'s.
+
+**The class's results** are a run's JSON, opened by Class Results…, by the MCP's `results`, or from the Files as `grades.json`
+or `<name>.grades.json`. The file is checked first, and refused whole when it is not JSON, is not a list of results, has none or
+more than 5000, or has two exercises'. They are shown by test, the one fewest students were Accepted in first, with its most
+frequent other verdict, and by student, with the number Accepted and the mean. Export CSV is `--csv`'s. Names and messages are
+shown as text.
+
+### The MCP's `grade`
+
+`action` is `run` (the default), `check`, `ports`, `reference`, `expected`, `student_copy`, `template`, `results` or `new`, each
+the command's or the document's of that name. `exercise` may be left out when the project has one. `run` grades the project, or
+the `submissions` of the exchange folder. What it writes outside the project goes to the exchange folder, as a new file or
+folder: one that exists is never written over. The starter project of a template made there is marked as made through the MCP
+server, untrusted until the user trusts it.
+
+### A program's exercise
+
 `grade` runs one device's program so (#7894): an exercise with a `program` (`{ board, baud }`: any processor board; the baud where
 its serial port has one)
 in place of `top` and `ports`, whose `run` tests have the stimulus file's `controls`, `type` and `expect` lists, their times `at_ms`
@@ -5631,6 +5802,9 @@ same Worker, the MCP server's `lab` in a thread, and both answer meanwhile. The
 Classroom template's workflow keeps the board's compiler and firmware, those of all the boards of a bench, in the repository's
 cache, by the release and the boards.
 A submitted `.hex` is never run.
+
+### A bench's exercise
+
 `grade` runs a bench of several devices so too (#7894): an exercise with a `bench` (`{ circuit, wiring }`, `circuit` the bench
 as `bench.circ.json` holds it) in place of `program`, or of `top` and `ports`. The submission's bench must have the exercise's
 devices, the same names on the same boards, and no other (else an Interface Error). Its processors' programs are built and its
@@ -5669,7 +5843,9 @@ The starter project of such an exercise, in its Classroom template, has the benc
 module without ports and an empty constraints file for each FPGA, and the exercise's wiring, or none when the wiring is graded.
 With `language: pt` the MCP's `grade` answers its report, and the
 class's `results`, in Portuguese (#9726): the verdicts' names, the grader's messages, the tests' titles; a compiler's, a simulator's or a program's own
-line stays as printed, and the results, the CSV, the verdicts' codes, the page's console and the Classroom's issue stay in English. The format: [grading.md](user/en/grading.md).
+line stays as printed, and the results, the CSV, the verdicts' codes, the page's console and the Classroom's issue stay in English.
+
+### Handed in by pull request
 
 An exercise is handed in by pull request too (#9241), with no GitHub Classroom: the student forks the teacher's repository on
 github.com (Silinx does not fork) and opens the fork. Submit as Pull Request… (the Git menu, the Collaboration tab, the MCP's `git`
@@ -5692,6 +5868,8 @@ date alone is the end of that day. A bot's pull request and one from the reposit
 assignment's repositories are: no hooks, no symbolic links, none of the students' workflows run, nothing pushed, each graded in a process of its
 own, into the same CSV and JSON. Nothing is written on GitHub unless the teacher gives `--comments`: each report is then a comment on the
 student's pull request, a hidden test's verdict and points alone, never the comparison of the submissions; one that could not be read gets none.
+
+### Similar submissions
 
 A teacher's run can compare the submissions with each other (#9244: `silinx grade --similarity`, `silinx classroom grade
 --similarity`, the MCP's `grade` with `similarity`), a hint to look at and never a verdict, and its texts say so. Each design is read as
