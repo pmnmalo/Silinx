@@ -4,7 +4,7 @@
 // folder): the uart-fpga-pic24 example's program assembled to the .hex it shipped (none since #7787), its exact lines; Build All; the build plan;
 // the MCP's run_process firmware and toolchain_info. And each of the Explorer 16/32 examples (#5874, #5931) built by Compile
 // Firmware to the .hex it shipped, byte for byte, with no warning. (The examples' programs in assembly as they were until
-// #7898, which made them C: test/fixtures/pic24-asm/.)
+// #7898, which made them C: test/fixtures/pic24-asm/.) New Source's assembly for every PIC24 board built the same way and run (#10685).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -12,6 +12,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-device.js';
+import { sourceText } from '../core/new-source-text.js';
+import { sourceExtOf, sourceTypesOf } from '../core/source-types.js';
+import { MCU_BOARDS, boardKind } from '../core/boards-mcu.js';
+import { MCU_KINDS } from '../core/device-classes.js';
+import { Pic24Node } from '../packages/silinx-pic24/src/index.js';
 import { asAssembly } from './xc16-example-build.mjs';
 
 let tmp;
@@ -60,6 +65,40 @@ test('#5932 assembled: its lines, its words; the watchdog left on warned; errors
   assert.equal(bad.ok, false);
   assert.deepEqual(bad.lines.slice(1), ['ERROR: pic/blink.s:6: no instruction FROB: frob w0', 'WARNING: pic/blink.s:8: __T1Interrupt is not .global: XC16\'s linker would leave its vector to __DefaultInterrupt']);
   assert.equal(bad.error, 'pic: its program did not assemble (1 error(s), 1 warning(s))');
+});
+
+// every kind of processor silinx-pic24's assembler builds, and every type of source New Source offers it
+const SPLIM = 0x0020;
+const ASSEMBLED = MCU_BOARDS.filter((b) => MCU_KINDS[boardKind(b)].builds.includes('pic24-asm'));
+
+test('#10685 New Source\'s every assembly for every PIC24 board: built by Silinx\'s assembler, no warning, run: its stack after its data, its limit XC16\'s', async () => {
+  assert.deepEqual(ASSEMBLED.map((b) => b.id), ['explorer-1632']);
+  for (const b of ASSEMBLED) {
+    const types = sourceTypesOf(boardKind(b)).filter((t) => /^\.(s|asm)$/i.test(sourceExtOf(boardKind(b), t) ?? ''));
+    assert.deepEqual(types, ['assembly'], b.id);
+    for (const type of types) {
+      const main = `pic/blink${sourceExtOf(boardKind(b), type)}`, node = { id: 'pic', board: b.id };
+      const prog = nodePic24Assembly(node, [main]);
+      assert.deepEqual(prog, { main, hex: 'pic/build/blink.hex', sources: [main] });
+      const text = await sourceText(type, { file: 'blink', device: boardKind(b) });
+      const r = assemblePic24Node(node, prog, text);
+      assert.deepEqual([r.ok, r.errors, r.warnings, r.lines.filter((l) => /^(ERROR|WARNING)/.test(l))], [true, 0, 0, []], r.lines.join('\n'));
+      const run = new Pic24Node({ hex: r.hex });
+      run.run(1e9);
+      assert.deepEqual([run.device.cpu.mem[15], run.device.cpu.mem[SPLIM >> 1]], [0x0800, 0x7ff0], `${b.id}: the stack and its limit`);
+      assert.deepEqual(run.messages().filter((m) => m.kind !== 'info'), []);
+    }
+  }
+});
+
+test('#10685 New Source\'s Assembly alone in a node\'s folder: Compile Firmware builds it on the server with no XC16, no warning', async () => {
+  const name = 'starterpic';
+  await P.createProject({ name, template: 'uart-fpga-pic24' });
+  for (const f of ['explorer.c', 'explorer.h', 'lcd_uart.c']) fs.rmSync(path.join(P.projectDir(name), 'pic', f));
+  await P.writeFile(name, 'pic/blink.s', await sourceText('assembly', { file: 'blink', device: 'pic24' }));
+  const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id);
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
 });
 
 test('#5932 on the server, no XC16 anywhere: the example\'s program assembled to its .hex; Build All; the plan; the MCP', async () => {

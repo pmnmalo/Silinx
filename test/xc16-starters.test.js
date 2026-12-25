@@ -1,14 +1,14 @@
-// A PIC24's new sources built by the real XC16 (#6093): New Source's main.c (XC16's starter: the JTAG port off, the LEDs on)
-// and its Assembly (a .s in xc16-as's syntax, its entry __reset and the stack), each alone in a PIC24 node's folder with a
-// C Header beside it, compiled by Compile Firmware with no warning; the main.c's .hex run on silinx-pic24 on the Explorer
-// 16/32: its LEDs D3 to D10 lit, the emulator silent. XC16: Silinx's, or Microchip's when asked for (SILINX_TEST_COMPILERS,
-// test/compilers-lib.mjs); the Assembly's, which includes Microchip's own .inc, with Microchip's alone, else skipped, said why.
+// A PIC24's new C sources built by the real XC16 (#6093): New Source's main.c (XC16's starter: the JTAG port off, the LEDs
+// on) in a PIC24 node's folder with a C Header beside it, compiled by Compile Firmware with no warning; its .hex run on
+// silinx-pic24 on the Explorer 16/32: its LEDs D3 to D10 lit, the emulator silent. XC16: Silinx's, or Microchip's when asked
+// for (SILINX_TEST_COMPILERS, test/compilers-lib.mjs). Its Assembly is silinx-pic24's assembler's (#5932), no XC16 in its
+// build: test/system-pic24-asm.test.js; the same words as XC16's: test/xc16-pic24-oracle.test.js (#10685).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig } from './server-helpers.js';
-import { ASKED_OR_SILINX, assertThere, compilersConfig, microchipOnly } from './compilers-lib.mjs';
+import { ASKED_OR_SILINX, assertThere, compilersConfig } from './compilers-lib.mjs';
 import { sourceText } from '../core/new-source-text.js';
 import { Explorer1632, Pic24Node } from '../packages/silinx-pic24/src/index.js';
 
@@ -42,11 +42,4 @@ test('#6093 New Source\'s main.c and C Header for a PIC24 built by XC16 with no 
   node.run(5e9);
   assert.deepEqual(Object.entries(board.leds()).filter(([, on]) => on).map(([d]) => d), ['D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10']);
   assert.deepEqual(node.messages().filter((m) => m.kind !== 'info'), []);
-});
-
-test('#6093 New Source\'s Assembly for a PIC24 (a .s, xc16-as\'s) built by XC16 with no warning', { skip: microchipOnly(xc16), timeout: 600000 }, async () => {
-  assertThere(xc16, 'XC16', ASKED_OR_SILINX);
-  const j = await build('st-s', { 'blink.s': 'assembly' });
-  assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
 });

@@ -19,6 +19,10 @@ buf:    .skip 8
 
     .text
 __reset:
+; ---- the linker's names: the stack's start, after the data memory's sections, and its limit (#10685)
+    mov #__SP_init, w15
+    mov #__SPLIM_init, w0
+    mov w0, SPLIM
 ; ---- ADD, ADDC, SUB, SUBB, AND, XOR, IOR: f {,WREG}; #lit10, Wn; Wb, #lit5, Wd; Wb, Ws, Wd
     add var
     add var, WREG

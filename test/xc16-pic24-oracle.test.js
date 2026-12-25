@@ -20,6 +20,7 @@ import { scratchEnv, ROOT } from './server-helpers.js';
 import { assertThere, compilersConfig, microchipOnly, skipWithout } from './compilers-lib.mjs';
 import { DEVICE, oracleScript, wordDifferences, differenceLine, placeOf, parseInc, parseGld, symbolDifferences, xc16Oracle, xc16SourceMessages } from './pic24-oracle-lib.mjs';
 import { assembleProgram, MNEMONICS, SYMBOLS } from '../packages/silinx-pic24/src/asm.js';
+import { sourceText } from '../core/new-source-text.js';
 import { writeHex } from '../packages/silinx-pic24/src/hex.js';
 import { REGISTERS, BITS, VECTORS, FIELD_NAMES, CONFIG_SETTINGS } from '../packages/silinx-pic24/src/gb610-names.js';
 import { CONFIG_WORDS } from '../packages/silinx-pic24/src/device.js';
@@ -36,7 +37,9 @@ const xc16 = await detectXc16(cfg);
 const ASM = path.join(ROOT, 'test', 'fixtures', 'pic24-asm');
 const EXAMPLES = fs.readdirSync(ASM).filter((f) => /\.asm$/.test(f)).sort().map((f) => ({ name: f.replace(/\.asm$/, ''), file: `test/fixtures/pic24-asm/${f}`, text: fs.readFileSync(path.join(ASM, f), 'utf8') }));
 const EVERY = path.join(ROOT, 'test', 'fixtures', 'pic24-oracle', 'every-form.s');
-const SOURCES = [...EXAMPLES, { name: 'every-form', file: 'test/fixtures/pic24-oracle/every-form.s', text: fs.readFileSync(EVERY, 'utf8') }];
+// (and New Source's assembly, as it writes it: its stack the linker's __SP_init and __SPLIM_init, #10685)
+const STARTER = { name: 'starter', file: 'pic/starter.s', text: await sourceText('assembly', { file: 'starter', device: 'pic24' }) };
+const SOURCES = [...EXAMPLES, STARTER, { name: 'every-form', file: 'test/fixtures/pic24-oracle/every-form.s', text: fs.readFileSync(EVERY, 'utf8') }];
 // XC16's warnings: xc16-as deprecates the config directive, which assembly has no other way to say (#6019's): one a line
 const configLines = (text) => text.split('\n').flatMap((l, i) => (/^\s*config\s/i.test(l.replace(/;.*/, '')) ? [i + 1] : []));
 const xc16Warnings = (s) => configLines(s.text).map((n) => `WARNING: ${s.file}:${n}: DEPRECATED. Please use #pragma config in a C file`);

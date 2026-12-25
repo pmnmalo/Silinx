@@ -3,14 +3,14 @@
 // hover: an AVR's assembly (its instructions, directives, registers r0..r31, its chip's I/O registers, bits and
 // vectors, the ATmega328P's, the ATmega2560's or the ATmega32U4's), a PIC24's (its instructions, directives, W0..W15, the PIC24FJ1024GB610's SFRs, bits and vectors), C and C++
 // (C's keywords and types, the node's processor's registers and bits: avr-libc's names, XC16's). Each word { label, type
-// (instruction, directive, register, bit, vector, keyword, type), detail (its address, its number) }. Loaded with the
+// (instruction, directive, register, bit, vector, keyword, type, constant), detail (its address, its number) }. Loaded with the
 // editor (web/js/editor-words.js), not at the page's start. Isomorphic module.
 import { mnemonicsOf } from './avr-asm.js';
 import * as M328P from './avr-m328p.js';
 import * as M2560 from './avr-m2560.js';
 import * as M32U4 from './avr-m32u4.js';
 import { MNEMONICS as PIC_MNEMONICS } from '../packages/silinx-pic24/src/asm.js';
-import { REGISTERS as PIC_REGISTERS, BITS as PIC_BITS, VECTORS as PIC_VECTORS } from '../packages/silinx-pic24/src/gb610-names.js';
+import { REGISTERS as PIC_REGISTERS, BITS as PIC_BITS, VECTORS as PIC_VECTORS, LINK as PIC_LINK } from '../packages/silinx-pic24/src/gb610-names.js';
 import { MNEMONICS as MSP430_MNEMONICS } from '../packages/silinx-msp430/src/asm.js';
 
 const hex = (n, w = 2) => `0x${n.toString(16).padStart(w, '0')}`;
@@ -42,6 +42,9 @@ const picAsm = () => [
   ...of(Array.from({ length: 16 }, (_, i) => `W${i}`), 'register', (w) => w),
   ...entries(PIC_REGISTERS, 'register', (a) => `SFR ${hex(a, 4)}`), ...entries(PIC_BITS, 'bit', (b) => `bit ${b}`),
   ...entries(PIC_VECTORS, 'vector', (a) => `vector ${hex(a, 4)}`),
+  // (the linker's names of the stack, #10685)
+  { label: '__SP_init', type: 'constant', detail: 'linker: W15, after .bss' },
+  { label: '__SPLIM_init', type: 'constant', detail: `linker: SPLIM ${hex(PIC_LINK.STACK_END + 1 - PIC_LINK.STACK_GUARD, 4)}` },
 ];
 // C's: its keywords and types; an AVR's registers and bits (avr-libc's names), a PIC24's (XC16's: REGbits too, and its
 // interrupts' functions, _T1Interrupt)
