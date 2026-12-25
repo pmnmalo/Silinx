@@ -60,6 +60,21 @@ test('#10522 the Atlys: SW7 at 1.8 V as the buttons of its bank, each bank\'s pi
   for (const name of ['isqrt-fpga', 'micro80-fpga', 'selftest-fpga']) assert.match(exampleUcf(name, { board: 'atlys' }).text, /^NET "sw<7>" +LOC = "E4" ;$/m, name);
 });
 
+// (#10537) the Spartan-3A Starter Kit's PS/2 pins: Xilinx's guide asks for LVCMOS33 with PULLUP, always (UG334 v1.1, chapter 8)
+test('#10537 the Spartan-3A Starter Kit: its four PS/2 pins with their pull-ups, in the description and in the UCF written', async () => {
+  const kit = BOARDS.find(b => b.id === 's3a-starter'), ps2 = kit.resources.filter(r => r.group === 'PS/2');
+  assert.deepEqual(ps2.map(r => [r.name, r.pins, r.iostandard, r.pull]),
+    [['ps2_clk', ['W12'], 'LVCMOS33', 'up'], ['ps2_data', ['V11'], 'LVCMOS33', 'up'], ['ps2_clk2', ['U11'], 'LVCMOS33', 'up'], ['ps2_data2', ['Y12'], 'LVCMOS33', 'up']]);
+  // the UCF of a device on the bench (core/bench-fpga-project.js), and a port dropped on the pin in I/O Pin Planning
+  const { nodeConstraints } = await import('../core/bench-fpga-project.js');
+  const ports = ps2.map(r => ({ name: r.name, dir: 'inout', width: 1 }));
+  const { text } = nodeConstraints({ id: 'A', board: 's3a-starter', module: 'keys', pins: Object.fromEntries(ps2.map(r => [r.name, r.pins[0]])) }, ports);
+  for (const r of ps2) assert.match(text, new RegExp(`^NET "${r.name}" +LOC = "${r.pins[0]}" .*\\| PULLUP\\b`, 'm'), r.name);
+  const { boardDrop } = await import('../core/pin-board.js');
+  const drop = boardDrop({ port: ports[0], res: ps2[0] });
+  assert.deepEqual([drop.changes, drop.warnings], [{ ps2_clk: { loc: 'W12', pull: 'up', drive: 8, slew: 'slow' } }, []]);
+});
+
 // (#3709) the Mimas V2's display as the other boards': Numato's SevenSegment[7..1] are a..g and [0] the decimal point
 // (its demo's "abcdefgh"), its 3 digit enables an, all active low, as its buttons and DIP switches (pull-ups); the
 // examples' seg, dp and an then on its pins, an<3> on a header pin (3 digits), and the clock's UCF on them
