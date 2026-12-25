@@ -16,6 +16,7 @@ import { gowinClocks } from './gowin-clocks.js';
 import { gowinChecks } from './gowin-checks.js';
 import { gowinDualPortRegisters } from './gowin-dual-port.js';
 import { gowinReadEnables } from './gowin-read-enable.js';
+import { gowinMixedWidths } from './gowin-mixed-widths.js';
 import { gowinUnusedAddresses } from './gowin-unused-address.js';
 import { gowinWriteData } from './gowin-write-data.js';
 import { otherNetlist } from './nextpnr-netlist.js';
@@ -156,7 +157,7 @@ function mountGowin(ctx) {
     const args = seed => ['--device', dev.device, '--vopt', `family=${dev.family}`, ...(dev.vopts || []).flatMap(v => ['--vopt', v]), '--vopt', 'cst=design.cst', '--json', 'netlist.json', '--write', 'routed.json',
       '--report', 'report.json', '--seed', String(seed), ...(mhz ? ['--freq', String(+mhz.toFixed(6))] : []),
       ...(sdc.sdc ? ['--sdc', 'design.sdc'] : [])];
-    const nextpnr = tool(), netlist = [gowinDualPortRegisters, gowinReadEnables, gowinUnusedAddresses, gowinWriteData].reduce((t, fix) => fix(t, dev.family), netlistText());
+    const nextpnr = tool(), netlist = [gowinMixedWidths, gowinDualPortRegisters, gowinReadEnables, gowinUnusedAddresses, gowinWriteData].reduce((t, fix) => fix(t, dev.family, StepError), netlistText());
     const files = { 'netlist.json': netlist, 'design.cst': CST.write(cst), ...(sdc.sdc && { 'design.sdc': sdc.sdc }) };
     // (Optimization Speed: several seeds, the fastest routed one kept, #9536; Maximum: up to 40, #9522; else one)
     const { run: { out, lines, clocks: fmax }, seed, seeds } = await bestOfSeeds({

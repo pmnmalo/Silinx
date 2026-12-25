@@ -188,6 +188,9 @@ An SDPB written in 16 or 32 bits and read in fewer than 16 has its write data mo
 a port of 16 or 32 bits passes over every ninth data pin, and nextpnr, which numbers the write port's by the read port's width, put its bits
 8 and up on the wrong ones, with no message (its 188bf1c still does). The routed design's pins are held to the chip's order for each pair of
 widths, and its simulation to the source's; no board was tried.
+On the GW5A, whose RAMs of 32 and 36 bits nextpnr divides into two only when they are read in the same width, one read in fewer bits is
+divided first (`src/gowin-mixed-widths.js`, #10630), a flip-flop and a LUT a bit choosing the half read; one with signals on its BLKSELB is
+an error that names it.
 The GateMate is the fourth (#2431, `src/open-flow-gatemate.js`, `src/ccf.js`): `@yowasp/nextpnr-himbaechel-gatemate` the same way
 (4 MB packed), `io.nextpnr.gatemate` with gmpack (`pack(config)`), the routed design Project Peppercorn's text configuration
 (`open/routed.cfg`), the bitstream `<top>.bit`; its constraints Cologne Chip's CCF (`NET` / `Pin_in` / `Pin_out` / `Pin_inout`,
