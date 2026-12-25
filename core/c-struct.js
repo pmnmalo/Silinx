@@ -296,6 +296,8 @@ function signatures(toks, cx) {
 // ------------------------------------------------------------------ the leaves of a struct
 /** Its scalars and arrays, a nested struct's flattened: [{ suffix, type, dims }] (dims: the members' array sizes). */
 const leaves = (S) => S.members.flatMap((m) => (m.struct ? leaves(m.struct).map((l) => ({ suffix: `_${m.name}${l.suffix}`, type: l.type, dims: [...m.dims, ...l.dims] })) : [{ suffix: `_${m.name}`, type: m.type, dims: m.dims }]));
+/** Its members in order: [{ name (a scalar's or an array's, whole) | members (a nested struct's), n (its elements) }]. */
+const shapeOf = (S, prefix) => S.members.map((m) => ({ n: m.dims.length ? Number(constTokens(product(m.dims)) ?? 1n) : 1, ...(m.struct ? { members: shapeOf(m.struct, `${prefix}_${m.name}`) } : { name: `${prefix}_${m.name}` }) }));
 const product = (dims) => (dims.length ? dims.flatMap((d, i) => [...(i ? [L(d[0], '*')] : []), L(d[0], '('), ...d, L(d[0], ')')]) : null);
 
 const COPY_STATEMENTS = 64;   // (the iterations of an inner loop its parent's pipelining unrolls, core/c-pipeline.js's threshold)
@@ -741,9 +743,11 @@ function pragmaPerMember(t, look, dst) {
   const key = ['port', 'variable'].find((x) => typeof t.v.args?.[x] === 'string' && look(t.v.args[x]));
   if (!key) return false;
   const nm = t.v.args[key], b = look(nm);
+  // (the struct's shape, its members as C lays them out: an AXI master's addresses, core/c-axi.js, #10760)
+  const shape = shapeOf(b.S, b.prefix);
   leaves(b.S).forEach((l, i) => {
     const text = t.v.text.replace(new RegExp(`(${key}\\s*=\\s*)${nm}\\b`, 'i'), `$1${b.prefix}${l.suffix}`);
-    dst.push({ ...t, v: { ...t.v, args: { ...t.v.args, [key]: `${b.prefix}${l.suffix}` }, text, of: nm, ...(i ? { dup: true } : {}) } });
+    dst.push({ ...t, v: { ...t.v, args: { ...t.v.args, [key]: `${b.prefix}${l.suffix}` }, text, of: nm, shape, ...(i ? { dup: true } : {}) } });
   });
   return true;
 }

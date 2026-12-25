@@ -13,7 +13,7 @@
 //
 //   masterPorts(bundle, w) -> the ports, in Vitis HLS's names and widths
 //   masterBus(rtl, bundle, w, clients, ceNet, { done, rlen, wlen }) -> { ok: "no access waits", flushed: "no write
-//     waits to go out" }; each client { name, w, bytes, off, stride (a struct's member: its offset, the struct's size),
+//     waits to go out" }; each client { name, w, bytes, off, stride, steps (a struct's member: as C lays it out, core/c-axi.js's layoutOf),
 //     n (its elements, or null), base (the node of its address), ce, we, addr, d, read, written }; done: the module's
 //     ap_done (its writes then written out, its read buffers emptied), or null (each write out at once)
 
@@ -42,8 +42,52 @@ const pow2 = (n) => { let k = 1; while (k < n) k *= 2; return k; };
 const OUT = 4;   // (the writes' bursts whose response has not come, at most)
 const LONG = 448;   // (the beats sent and counted, at most, before their responses are all waited for)
 
+/** The place of an array's element i: its bytes from the array's address. */
+const placeOf = (c, i) => { let p = (c.off ?? 0) + i * (c.stride ?? c.bytes), s = c.stride ?? c.bytes, q = i; for (const x of c.steps ?? []) { q = Math.floor(q / x.n); p += q * (x.stride - x.n * s); s = x.stride; } return p; };
+const lastByte = (c) => placeOf(c, c.n - 1) + c.bytes - 1;
+
+const times = (r, a, k) => {
+  if (k < 0) return r.g.add('sub', [r.const(0, 64), times(r, a, -k)], { w: 64, s: false });
+  // (added as a tree: a chain of them was the longest path)
+  return sumOf(r, [...k.toString(2)].reverse().flatMap((bit, i) => (bit === '1' ? [r.shl(a, i)] : [])), 64) ?? r.const(0, 64);
+};
+/** The nodes added, as a tree, to w bits. */
+const sumOf = (r, parts, w) => {
+  let s = parts;
+  while (s.length > 1) s = Array.from({ length: Math.ceil(s.length / 2) }, (_, j) => (2 * j + 1 < s.length ? r.g.add('add', [s[2 * j], s[2 * j + 1]], { w, s: false }) : s[2 * j]));
+  return s[0];
+};
+/** a / n, rounded down, of a signed 64-bit element number: a shift, and, n no power of 2 and a within 31 bits, a multiplication
+ *  by the odd part's reciprocal, a made positive before it by a multiple of n. The reciprocal of an odd number repeats its
+ *  bits (1/3: 0.010101…): one period is multiplied, then doubled in length by an adder each time, not an adder a bit. */
+export function quotient(r, a, n) {
+  const g = r.g, U = (w) => ({ w, s: false });
+  if (pow2(n) === n) { const lg = Math.log2(n); return r.cat(r.mux(r.slice(a, 63, 63), r.const((1n << BigInt(lg)) - 1n, lg), r.const(0, lg)), r.slice(a, 63, lg)); }
+  const more = 2 ** (32 - Math.floor(Math.log2(n)));   // (n * more: from 2^32 to 2^33)
+  let t = 0, odd = n, period = 1;
+  while (odd % 2 === 0) { odd /= 2; t++; }
+  for (let x = 2 % odd; x !== 1; x = (2 * x) % odd) period++;
+  const p = r.slice(g.add('add', [a, r.const(BigInt(n) * BigInt(more), 64)], U(64)), 33, t), pw = 34 - t;
+  // (2^K / odd rounded up, K at least the bits of p and of odd: exact for every p)
+  const need = pw + Math.ceil(Math.log2(odd)), times = Math.ceil(need / period), K = times * period, W = pw + K, x = r.ext(p, W);
+  const mul = (k) => sumOf(r, [...k.toString(2)].reverse().flatMap((bit, i) => (bit === '1' ? [r.shl(x, i)] : [])), W);
+  let run = mul(((1n << BigInt(period)) - 1n) / BigInt(odd)), have = 1, all = null, done = 0;
+  for (let k = times; k; k >>= 1) {
+    if (k & 1) { all = all === null ? run : g.add('add', [all, r.shl(run, done * period)], U(W)); done += have; }
+    if (k > 1) { run = g.add('add', [run, r.shl(run, have * period)], U(W)); have *= 2; }
+  }
+  return g.add('sub', [r.ext(r.slice(g.add('add', [all, x], U(W)), W - 1, K), 64), r.const(more, 64)], U(64));
+}
+/** The address of a client's access. */
+function addressOf(r, c) {
+  const add = (a, b) => r.g.add('add', [a, b], { w: 64, s: false });
+  let q = r.ext(c.addr, 64), s = c.stride ?? c.bytes, at = add(add(c.base, r.const(c.off ?? 0, 64)), times(r, q, s));
+  for (const x of c.steps ?? []) { q = quotient(r, q, x.n); if (x.stride !== x.n * s) at = add(at, times(r, q, x.stride - x.n * s)); s = x.stride; }
+  return at;
+}
+
 /** The beats an array may take: one more than its bytes', as it may start within a beat. */
-const beatsOf = (c, w) => (c.n ? Math.ceil((c.n * (c.stride ?? c.bytes) * 8) / w) + (c.n > 1 ? 1 : 0) : Infinity);
+const beatsOf = (c, w) => (c.n ? Math.ceil(((lastByte(c) - (c.off ?? 0) + 1) * 8) / w) + (c.n > 1 ? 1 : 0) : Infinity);
 
 /** Whether a bus's reads and writes have nothing to do at once: single elements, or arrays only read, or only written, that
  *  one burst (half a write buffer) holds. */
@@ -145,8 +189,6 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   const cw = Math.max(1, clients.length.toString(2).length);
   const RVALID = r.in(M('RVALID'), 1), RDATA = r.in(M('RDATA'), w), ARREADY = r.in(M('ARREADY'), 1), AWREADY = r.in(M('AWREADY'), 1), WREADY = r.in(M('WREADY'), 1), BVALID = r.in(M('BVALID'), 1);
   const amount = (lane) => r.shl(r.ext(lane, lg + 3), 3);
-  const times = (a, k) => [...k.toString(2)].reverse().reduce((acc, bit, i) => (bit === '1' ? (acc === null ? r.shl(a, i) : add(acc, r.shl(a, i))) : acc), null) ?? r.const(0, 64);
-  const byteAddr = (c) => add(add(c.base, r.const(c.off ?? 0, 64)), times(r.ext(c.addr, 64), c.stride ?? c.bytes));
   const slotOf = (a, n) => (n > 1 ? r.slice(a, log2(n) - 1, 0) : null);
   const to4K = (a) => sub(r.const(4096 / BY, 13), r.ext(r.slice(a, 11 - lg, 0), 13));
   const first = (list, f, cond, other) => list.reduceRight((acc, x) => r.mux(cond(x), f(x), acc), other);
@@ -167,7 +209,7 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   };
   // each client's access: its beat, its lane, its data and byte mask on the bus
   const xs = clients.map((c, k) => {
-    const A = byteAddr(c), ba = r.slice(A, 63, lg), lane = r.slice(A, lg - 1, 0);
+    const A = addressOf(r, c), ba = r.slice(A, 63, lg), lane = r.slice(A, lg - 1, 0);
     const isW = c.we ?? r.const(0, 1);
     const x = { c, k, ba, lane, rd: r.and(c.ce, r.not(isW)), wr: r.and(c.ce, isW), served: reg(`served${k}`, 1) };
     if (c.written) {
@@ -198,7 +240,7 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
     x.ask = r.and(x.miss, r.not(coming), x.idle);
     x.after = add(x.rb, r.ext(x.rn, AB));
     x.beyond = add(x.after, r.ext(x.rl, AB));   // (the beat after those asked)
-    x.end = c.n ? r.slice(add(c.base, r.const((c.off ?? 0) + (c.n - 1) * (c.stride ?? c.bytes) + c.bytes - 1, 64)), 63, lg) : null;
+    x.end = c.n ? r.slice(add(c.base, r.const(lastByte(c), 64)), 63, lg) : null;
     // (the reads within half a window of the last beat asked: the next ones asked ahead, those that come before them or not;
     // only beats behind the read are given up for them)
     if (AHEAD && c.n) {
@@ -361,13 +403,11 @@ function oneAtATime(r, b, w, clients, ceNet, { done = null, rlen, wlen } = {}) {
   const RVALID = r.in(M('RVALID'), 1), RDATA = r.in(M('RDATA'), w), ARREADY = r.in(M('ARREADY'), 1), AWREADY = r.in(M('AWREADY'), 1), WREADY = r.in(M('WREADY'), 1), BVALID = r.in(M('BVALID'), 1);
   const at = (k) => r.is(st, k), to = (k) => r.const(k, 3);
   const amount = (lane) => r.shl(r.ext(lane, lg + 3), 3);
-  const times = (a, k) => [...k.toString(2)].reverse().reduce((acc, bit, i) => (bit === '1' ? (acc === null ? r.shl(a, i) : add(acc, r.shl(a, i))) : acc), null) ?? r.const(0, 64);
-  const byteAddr = (c) => add(add(c.base, r.const(c.off ?? 0, 64)), times(r.ext(c.addr, 64), c.stride ?? c.bytes));
   const lastBeat = r.and(at(R), RVALID, eq(beat, blen)), lastW = r.and(at(W), WREADY, eq(beat, blen));
   const fill = r.and(at(R), RVALID), bdone = r.and(at(B), BVALID);
   // each client's access: its beat, its lane, its data and byte mask on the bus
   const xs = clients.map((c, k) => {
-    const A = byteAddr(c), ba = r.slice(A, 63, lg), lane = r.slice(A, lg - 1, 0);
+    const A = addressOf(r, c), ba = r.slice(A, 63, lg), lane = r.slice(A, lg - 1, 0);
     const isW = c.we ?? r.const(0, 1);
     const x = { c, k, A, ba, lane, rd: r.and(c.ce, r.not(isW)), wr: r.and(c.ce, isW), served: reg(`served${k}`, 1), mine: r.is(who, k) };
     if (c.written) {
@@ -388,7 +428,7 @@ function oneAtATime(r, b, w, clients, ceNet, { done = null, rlen, wlen } = {}) {
     x.miss = r.and(x.rd, r.not(x.hit), r.not(x.served));
     // (the burst's length: to the array's end, at most RL beats, not across a 4 KB page)
     const c = x.c;
-    const toEnd = c.n ? sub(r.slice(add(c.base, r.const((c.off ?? 0) + (c.n - 1) * (c.stride ?? c.bytes) + c.bytes - 1, 64)), 63, lg), x.ba) : r.const(0, AB);   // (less one, as masterBus's)
+    const toEnd = c.n ? sub(r.slice(add(c.base, r.const(lastByte(c), 64)), 63, lg), x.ba) : r.const(0, AB);   // (less one, as masterBus's)
     const to4K = sub(r.const(4096 / BY, 13), r.ext(r.slice(x.ba, 11 - lg, 0), 13));
     x.n = r.slice(min(r.ext(add(r.slice(min(toEnd, r.const(Math.min(RL, x.rs) - 1, AB)), CW - 1, 0), r.const(1, CW)), 13), to4K), CW - 1, 0);
   }

@@ -173,6 +173,11 @@ structs is an array per member; a member array of an array of structs is one arr
   bytes; `none`: its C size, as above; of a struct argument too); `#pragma HLS DISAGGREGATE variable=s` keeps a port,
   a stream or a memory per member (`s_x`, `s_y_address0`…). A struct with a stream in it is disaggregated, as Vitis
   HLS does.
+  On an AXI master (`m_axi`) the members that are memories of their own (a struct with a `float`, or `DISAGGREGATE`) are
+  read and written **where C has them** (#10760): each at its `offsetof`, a member array's elements one after the other, the
+  structs `sizeof` apart, so a program on the processor shares the memory with no conversion. An array of structs of
+  integers only is one memory of words, packed: its bytes are C's only when its members leave no gap and its size is a
+  power of 2 (#10828).
 - **Bit-fields** (#1896): a member `T m : W;` is a member of `W` bits (`ap_uint<W>`, `ap_int<W>` of a signed `T`),
   wrapped as C wraps it; an unnamed one (`T : W;`) is padding.
 - **Unions** (#1896, #1963): a union is one word, an unsigned integer of its size (over 64 bits, an `ap_uint` of its
