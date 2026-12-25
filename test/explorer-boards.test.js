@@ -63,6 +63,8 @@ test('#5506 the drawing: the module\'s chip by its name, the rest the same', asy
   assert.match(pic24, />PIC24FJ<[\s\S]*>1024GB610</);
   assert.equal(other.replace('>ABC<', '>PIC24FJ<').replace('>123<', '>1024GB610<'), pic24);
   for (const [id, x] of Object.entries(EXPLORERS)) assert.deepEqual([partTip(id, 'D3'), partTip(id, 'S5'), partTip(id, 'none')], [`LED D3 (${x.parts.leds.D3})`, `Button S5 (${x.parts.buttons.S5})`, null]);
+  // (D10 on S5's pin: why it is lit with no program that lights it)
+  for (const id of Object.keys(EXPLORERS)) assert.equal(partTip(id, 'D10'), 'LED D10 (RA7, S5\'s pin too: while the pin is an input, S5\'s pull-up shows it lit; the real one is almost dark)', id);
 });
 
 test('#5506 it loads no emulator: the pins\' tables alone', () => {

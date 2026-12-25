@@ -24,6 +24,9 @@ const EXPLORER = {
 export function partTip(id, part) {
   const x = explorerOfBoard(id)?.parts;
   if (x) {
+    // (D10, on S5's pin: its 20 kΩ pull-up's 1 is drawn lit, #5880; through 2 kΩ, 36 kΩ across the LED, it has about 10 µA)
+    const both = x.leds[part] && Object.keys(x.buttons).find((b) => x.buttons[b] === x.leds[part]);
+    if (both) return `LED ${part} (${x.leds[part]}, ${both}'s pin too: while the pin is an input, ${both}'s pull-up shows it lit; the real one is almost dark)`;
     if (x.leds[part]) return `LED ${part} (${x.leds[part]})`;
     if (x.buttons[part]) return `Button ${part} (${x.buttons[part]})`;
     return EXPLORER[part] ?? null;
