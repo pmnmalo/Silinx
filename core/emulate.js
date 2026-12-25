@@ -91,7 +91,7 @@ export function boardWiring({ ports, assignments = {}, board: given, levels = {}
       const a = asg.get(b.name.toLowerCase()) || (port.sig.t.w === 1 ? asg.get((b.index == null ? `${port.name}<0>` : port.name).toLowerCase()) : null);
       const loc = a?.loc ? String(a.loc).toUpperCase() : null;
       const hits = loc ? byPin.get(loc) : null;
-      if (!hits) { unmapped.push({ port: port.name, bit: b.name, dir: port.dir, loc }); continue; }
+      if (!hits) { unmapped.push({ port: port.name, bit: b.name, dir: port.dir, loc, sig: port.sig, pos: b.pos }); continue; }
       for (const hit of hits) {
         const entry = { port: port.name, dir: port.dir, sig: port.sig, pos: b.pos, bit: b.name, res: hit.res, idx: hit.idx, kind: kindOf(hit.res), loc, ...(hit.before ? { before: true } : {}) };
         if (hits.length > 1 && hit.res.shares && hit.res.place && portKind(port.name) === 'an') continue;   // (a digit's, no LED of the breadboard's)

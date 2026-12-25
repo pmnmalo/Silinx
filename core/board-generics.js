@@ -10,7 +10,7 @@
 // Project (server/projects.js), the browser edition's (web/js/project-store.js) and the tests' example projects.
 //
 // Isomorphic ES module (browser + Node), no DOM.
-import { periodNs } from '../packages/silinx-fpga/src/parts.js';
+import { boardAutoAssign, periodNs } from '../packages/silinx-fpga/src/parts.js';
 import { definesUnit } from './hdl-defines.js';
 
 // a board resource by its name, else the first of its group (as boardAutoAssign finds a port's: Numato's "dip")
@@ -59,8 +59,30 @@ export function boardLedCount(resolved) {
   // (a header with no room for the others, the OrangeCrab's: its own three alone, #9792)
   return n < 4 && (own !== led ? led.pins.length > own.pins.length : res.some(r => r.group === 'Headers')) ? 8 : n;
 }
-// what a top takes of a board: its clock and levels, its LEDs
-const topValues = (resolved) => { const n = boardLedCount(resolved); return { ...boardGenericValues(resolved), ...(n ? { LED_COUNT: n } : {}) }; };
+// the width of an input port as a top's text declares it (`sw : in STD_LOGIC_VECTOR (3 downto 0)`, `input wire [1:0] sw`; a
+// scalar's 1), or 0: none of that name
+function inputWidth(f, name) {
+  const verilog = f.lang === 'verilog', text = String(f.text).replace(verilog ? /\/\/.*|\/\*[^]*?\*\//g : /--.*/g, '');
+  const m = verilog ? new RegExp(`\\binput\\b(?:\\s+(?:wire|logic|reg))?\\s*(?:\\[\\s*(\\d+)\\s*:\\s*(\\d+)\\s*\\])?\\s*${name}\\b`).exec(text)
+    : new RegExp(`\\b${name}\\s*:\\s*in\\s+\\w+(?:\\s*\\(\\s*(\\d+)\\s+(?:downto|to)\\s+(\\d+)\\s*\\))?`, 'i').exec(text);
+  return !m ? 0 : m[1] === undefined ? 1 : Math.abs(m[1] - m[2]) + 1;
+}
+/** Whether the switches of the top in the file `f` ({ lang, text }) read '0' when on, on a board with no switches: its `sw` goes on
+ *  the buttons its `btn` leaves (boardAutoAssign, by direction), and has the first one's level (the iCEBreaker + VGA's BTN_N,
+ *  active low, under a top with three buttons, #10607). undefined: the board has switches, or the top or it nothing there. */
+export function switchOnButtonLow(resolved, f) {
+  const res = resolved?.resources || [], sw = f ? inputWidth(f, 'sw') : 0;
+  if (!sw || resourceOf(res, 'sw', 'Switches')) return undefined;
+  const bus = (name, width) => ({ name, dir: 'in', width, msb: width - 1, lsb: 0 }), btn = inputWidth(f, 'btn');
+  const { assignments } = boardAutoAssign([bus('sw', sw), ...(btn ? [bus('btn', btn)] : [])], { resources: res }, { byDirection: true, generics: ['BTN_LOW', 'SW_LOW'] });
+  const loc = assignments['sw<0>']?.loc, on = loc && res.find((r) => r.pins.includes(loc));
+  return on ? !!on.extra?.activeLow : undefined;
+}
+// what a top (its file `f`) takes of a board: its clock and levels, its LEDs
+const topValues = (resolved, f) => {
+  const n = boardLedCount(resolved), sw = switchOnButtonLow(resolved, f);
+  return { ...boardGenericValues(resolved), ...(sw === undefined ? {} : { SW_LOW: sw }), ...(n ? { LED_COUNT: n } : {}) };
+};
 
 /** The text of a top with these generics' defaults (values: { NAME: number | boolean }), for the generics it declares
  *  with a literal default (VHDL `NAME : integer := 50_000_000`, Verilog `parameter NAME = 50000000`); a default already
@@ -105,7 +127,7 @@ export function topFileOf(sources, top) {
 export function topForBoard(sources, top, resolved) {
   const f = topFileOf(sources, top);
   if (!f || !resolved) return null;
-  const all = topValues(resolved);
+  const all = topValues(resolved, f);
   const { text, changed } = setGenericDefaults(f.text, f.lang, all);
   return changed.length ? { path: f.path, lang: f.lang, text, changed, values: Object.fromEntries(changed.map(n => [n, all[n]])) } : null;
 }
@@ -116,7 +138,7 @@ export function topForBoard(sources, top, resolved) {
 export function handWrittenLines(sources, top, was, now) {
   const f = topFileOf(sources, top);
   if (!f || !now) return [];
-  const old = topValues(was), next = topValues(now), r = setGenericDefaults(f.text, f.lang, next), say = (v) => literal(v, f.lang);
+  const old = topValues(was, f), next = topValues(now, f), r = setGenericDefaults(f.text, f.lang, next), say = (v) => literal(v, f.lang);
   const same = (n) => (typeof old[n] === 'boolean' ? r.before[n] === old[n] || r.before[n] === (old[n] ? 1 : 0) : r.before[n] === old[n]);
   return [...r.changed.filter((n) => !same(n)).map((n) => `WARNING: ${f.path}: ${n} was ${say(r.before[n])}${n in old ? `, not the ${was.board?.name ?? was.name}'s ${say(old[n])}` : ''}: it is now the ${now.board?.name ?? now.name}'s, ${say(next[n])}.`),
     ...Object.entries(r.kept).map(([n, text]) => `WARNING: ${f.path}: ${n} is ${text}, kept as written: the ${now.board?.name ?? now.name}'s is ${say(next[n])}.`)];

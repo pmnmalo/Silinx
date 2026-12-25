@@ -26,6 +26,7 @@ import { picdemBoard, picdemState, setPicdemInput } from './bench-emu-picdem.js'
 import { picdem4Board, picdem4State, setPicdem4Input } from './bench-emu-picdem4.js';
 import { headerInputs, setHeaderPin } from './bench-emu-pins.js';
 import { uartPins } from './uart.js';
+import { portKind } from './board-constraints.js';
 import { engineOf } from './bench-contract.js';
 import { nodeKindOf } from './bench-kinds.js';
 import { emioPin, nodeEmio } from './zynq-ps-map.js';
@@ -127,11 +128,13 @@ const EMU_BOARDS = {
     // `sequence`, #8051 phase 3c)
     const rx = uartPins(wiring)?.rx ?? null;
     const ins = wiring.bits.filter(b => b.dir === 'in' && (b.kind === 'sw' || b.kind === 'btn' || b.kind === 'rot' || b === rx) && !driven.has(`${n.id}.${pinOf(b)}`) && !driven.has(`${n.id}.${b.port}`));
+    // (a switch's or a button's bit with no pin at all: off, at 1 where the design takes them active low, SW_LOW; nothing to turn on, #10607)
+    const rest = wiring.unmapped.filter(b => b.dir === 'in' && !b.loc && levels[portKind(b.port)] && !driven.has(`${n.id}.${pinOf(b)}`) && !driven.has(`${n.id}.${b.port}`)).map(pinOf);
     const emio = psEmio(n, inputs, r, driven);
     // (what it shows counted by its node's compiled engine as the Board Emulator counts it, #8051: its LEDs, digits, LCD,
     // VGA and serial port, core/emulate-board-watch.js; its pins not watched for it)
     return { id: n.id, kind: 'fpga', board: wiring.board, wiring, res: r, assignments, lcd: lcdState(),
-      ...(emio ? { emio: { node: emio.node, leds: emio.leds } } : {}),
+      ...(emio ? { emio: { node: emio.node, leds: emio.leds } } : {}), ...(rest.length ? { rest } : {}),
       inputs: [...ins.map(b => ({ pin: pinOf(b), kind: b === rx ? 'rx' : b.kind, res: b.res.name, idx: b.idx, activeLow: !!b.res.extra?.activeLow, ...(b === rx || b.kind === 'rot' ? { idle: 1 } : {}) })), ...(emio?.inputs ?? [])],
       outputs: [] };
   },
