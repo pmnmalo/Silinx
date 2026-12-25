@@ -243,8 +243,8 @@ export const microbitSources = (n, files) => files.filter(f => { const r = relIn
 // record has them; an assembly program's build makes none)
 const withDrawings = (sources, n, files) => [...new Set([...sources, ...listedDrawings(n, files).drawings])];
 
-// the programs of C and assembly alone, by their boards' build
-const C_PROGRAMS = { stm32: nodeStm32, ra4m1: nodeRa4m1, msp430: nodeMsp430, pic16: nodePic16 };
+/** The programs of the boards of C and assembly alone, by their `build`: (node, files) → { sources, hex, … } or { error }. */
+export const C_PROGRAMS = { stm32: nodeStm32, ra4m1: nodeRa4m1, msp430: nodeMsp430, pic16: nodePic16 };
 
 // a microcontroller node's entry
 function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {

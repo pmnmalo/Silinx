@@ -9,9 +9,9 @@
 // computer's own, only for a trusted project, as Build.
 import { firmwareFirst, firmwareFirstLine } from '../core/bench-plan.js';
 import { mcuBoard } from '../core/bench-doc.js';
-import { isTrusted, untrustedMessage } from '../core/trust.js';
 import * as P from './projects.js';
 import { planOf } from './bench-plan.js';
+import { FIRMWARE_BUILDS } from './bench-build-all.js';
 
 /**
  * The nodes `ids` (null: every one) of the running System `model` of the project `name` built first when they need it:
@@ -31,7 +31,7 @@ export async function buildFirmwareFirst(name, model, ids = null, { clang = null
     const n = mcus.find(x => x.id === e.id);
     job.log(firmwareFirstLine(e));
     try {
-      await buildOne(job, name, { ...sys, preferred: sys.pj?.preferredLanguage ?? null }, n, e, { clang, gcc });
+      await FIRMWARE_BUILDS[e.build](job, name, { ...sys, preferred: sys.pj?.preferredLanguage ?? null }, n, { clang, gcc });
     } catch (err) {
       job.log(`ERROR: ${e.id}: ${err.message}`);
       return { lines, error: `${e.id}: its firmware ${e.image} did not build: ${err.message.replace(new RegExp(`^${e.id}: `), '')}` };
@@ -39,58 +39,4 @@ export async function buildFirmwareFirst(name, model, ids = null, { clang = null
     firmware[e.id] = e.image;
   }
   return { lines, firmware };
-}
-
-// the node `n` (its plan's entry `e`) built as its Build builds it, what needs no trust in its sandbox
-async function buildOne(job, name, sys, n, e, { clang, gcc }) {
-  const trusted = isTrusted(sys.pj);
-  if (e.build === 'msp430') {
-    const { compileMsp430Node } = await import('./msp430-device-build.js');
-    return compileMsp430Node(job, name, sys, n);
-  }
-  if (e.build === 'pic16') {
-    // (a PIC16's C by Silinx's own compiler, #10325: nothing native runs)
-    const { compilePic16Node } = await import('./pic16-device-build.js');
-    return compilePic16Node(job, name, sys, n);
-  }
-  if (e.build === 'rp2040') {
-    // (a Raspberry Pi Pico's C by clang-arm in WebAssembly, #9231: nothing native runs)
-    const { compileRp2040Node } = await import('./rp2040-device-build.js');
-    return compileRp2040Node(job, name, sys, n, clang ?? undefined);
-  }
-  if (e.build === 'esp32c3') {
-    // (an ESP32-C3's C by clang-riscv in WebAssembly, #9232: nothing native runs)
-    const { compileEsp32c3Node } = await import('./esp32c3-device-build.js');
-    return compileEsp32c3Node(job, name, sys, n);
-  }
-  if (e.build === 'ra4m1') {
-    // (an Arduino Uno R4's C by clang-arm in WebAssembly, #10124: nothing native runs)
-    return (await import('./stm32-device-build.js')).compileStm32NodeClang(job, name, sys, n, clang ?? undefined);
-  }
-  if (e.build === 'stm32') {
-    const S = await import('./stm32-device-build.js');
-    // (this computer's arm-none-eabi-gcc for a trusted project, as Build; else clang-arm in WebAssembly)
-    const native = trusted ? await S.stm32Gcc(gcc).catch(err => err) : null;
-    if (native && !(native instanceof Error)) return S.compileStm32Node(job, name, sys, n, native);
-    // (clang-arm installed, or downloaded by its first use, #7817)
-    return S.compileStm32NodeClang(job, name, sys, n, clang ?? undefined);
-  }
-  if (e.build === 'pic24-asm' || e.build === 'xc16') {
-    const { compilePic24, detectXc16 } = await import('./xc16-compile.js');
-    if (e.build === 'pic24-asm') return compilePic24(job, name, sys, n, null);
-    const tool = await detectXc16();
-    // (Silinx's XC16 in WebAssembly runs in its sandbox, as msp430-elf-gcc and clang-arm: no trust asked, #7898)
-    if (!trusted && tool.via !== 'silinx') throw new Error(untrustedMessage(name, 'XC16', sys.pj));
-    if (!tool.available) throw new Error(`its firmware needs XC16 on the local server or the ISE machine: ${tool.reason}`);
-    return compilePic24(job, name, sys, n, tool);
-  }
-  const { compileOne, sketchCompiler } = await import('./avr-compile.js');
-  if (e.build === 'arduino-cli') {
-    if (!trusted) throw new Error(untrustedMessage(name, 'arduino-cli', sys.pj));
-    const tool = await sketchCompiler();
-    if (!tool.available) throw new Error(`its firmware needs arduino-cli on the local server: ${tool.reason}`);
-    return compileOne(job, name, sys, n, tool.path);
-  }
-  // (an AVR's assembly by Silinx's assembler, its sketch by Silinx's avr-gcc in WebAssembly)
-  return compileOne(job, name, sys, n, null);
 }

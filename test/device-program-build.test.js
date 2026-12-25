@@ -5,8 +5,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './ui/core-hooks.js';
-import { nodeProgramOf, compileProgram } from '../core/device-program-build.js';
-import { MCU_BOARDS } from '../core/bench-doc.js';
+import { PROGRAM_COMPILERS, nodeProgramOf, compileProgram } from '../core/device-program-build.js';
+import { MCU_BOARDS, boardKind } from '../core/bench-doc.js';
+import { outsideCompiler } from '../core/device-classes.js';
 import { processorNodeId, starterFiles } from '../core/processor-board.js';
 
 const node = (board, more = {}) => ({ id: processorNodeId(board), kind: 'mcu', board, interfaces: [], ...more });
@@ -31,6 +32,19 @@ test('#7894 each processor board\'s starter program is found, by its kind; a fol
   assert.equal(nodeProgramOf(node('explorer-1632'), ['pic/a.s']).kind, 'pic24-asm');
   assert.equal(nodeProgramOf(node('pico', { lang: 'c' }), ['pico/main.c']).kind, 'rp2040');
   assert.equal(nodeProgramOf(node('arduino-uno'), ['other/a.ino']), null);
+});
+
+test('#7899 every kind of program found has its compiler, and the table no other; Python\'s runs as it is', () => {
+  const found = new Set(['sketch', 'pic24-asm']);   // (no board's starter is one: found above)
+  for (const b of MCU_BOARDS) for (const lang of [null, 'c']) {
+    const n = node(b.id, lang && b.langs?.includes(lang) ? { lang } : {});
+    const kind = nodeProgramOf(n, starterFiles(b.id, n.id, null, n.lang ?? null).files.map((f) => f.path))?.kind;
+    // (a dsPIC33's and a PIC32's C is built outside Silinx, #5506: no program to compile here)
+    assert.equal(kind === undefined, !!outsideCompiler(boardKind(b)), b.id);
+    if (kind) found.add(kind);
+  }
+  assert.ok(found.delete('python'));
+  assert.deepEqual(Object.keys(PROGRAM_COMPILERS).sort(), [...found].sort());
 });
 
 test('#7894 an Arduino\'s assembly: its .hex and its memory, no warning, no toolchain asked for; an instruction that is none, its error', async () => {

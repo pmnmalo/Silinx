@@ -70,34 +70,41 @@ async function listedUnits({ node, files, read, log, preferred }) {
   return listed.units;
 }
 
+// a program of C (and assembly) with the drawn modules its node lists beside its own sources: `build(node, program, read, ctx)`
+const withUnits = (build) => async (prog, ctx) => {
+  const units = await listedUnits(ctx);
+  const own = (await import('./listed-code.js')).withListed(ctx.node.id, prog.sources, ctx.read, units);
+  return build(ctx.node, { ...prog, sources: own.sources }, own.read, ctx);
+};
+
+/** What compiles or assembles each kind of program (nodeProgramOf's; MicroPython's, 'python', runs as it is): (program, ctx) →
+ *  compileProgram's result. */
+export const PROGRAM_COMPILERS = {
+  'avr-asm': async (prog, { node, read }) => {
+    const r = await assembleNode(node, prog, await read(prog.main));
+    return r.ok ? withMemory(r, firmwareMemory(node, { flash: r.size, assembly: true })) : r;
+  },
+  'pic24-asm': async (prog, { node, read }) => (await import('./pic24-asm-device.js')).assemblePic24Node(node, prog, await read(prog.main)),
+  sketch: async (prog, ctx) => {
+    const extra = await listedUnits(ctx);
+    await sayUncalled(ctx);
+    return (await import('./avr-sketch-build.js')).buildNodeSketch(await ctx.tools.avrGcc(ctx.log), ctx.node, { ...prog, extra }, ctx.read);
+  },
+  'pic24-c': async (prog, ctx) => {
+    await sayUncalled(ctx);
+    const units = await listedUnits(ctx);
+    return (await import('./xc16-open-build.js')).buildPic24Node(await ctx.tools.xc16(ctx.log), ctx.node, prog, ctx.read, units);
+  },
+  // (no drawing's code is made for a PIC16)
+  pic16: async (prog, { node, read }) => (await import('./pic16-device-build.js')).buildPic16Node(node, prog, read),
+  msp430: withUnits(async (node, prog, read, { log, tools }) => (await import('./msp430-device-build.js')).buildMsp430Node(await tools.msp430Gcc(log), node, prog, read)),
+  esp32c3: withUnits(async (node, prog, read, { log, signal, tools }) => (await import('./esp32c3-device-build.js')).buildEsp32c3Node(node, prog, read, await tools.clangRiscv(log, signal))),
+  rp2040: withUnits(async (node, prog, read, { log, signal, tools }) => { const run = await tools.clang(log, signal); return (await import('./rp2040-device-build.js')).buildRp2040Node(node, prog, read, run); }),
+  ra4m1: withUnits(async (node, prog, read, { log, signal, tools }) => { const run = await tools.clang(log, signal); return (await import('./ra4m1-device-build.js')).buildRa4m1Node(node, prog, read, run); }),
+  stm32: withUnits(async (node, prog, read, { log, signal, tools }) => { const run = await tools.clang(log, signal); return (await import('./stm32-device-build.js')).buildStm32Node(node, prog, read, run); }),
+};
+
 /** The program `prog` of the kind `kind` (nodeProgramOf's) compiled or assembled: core/'s result { ok, lines, hex, elf, memory,
  *  error }. ctx: { node, files (the project's paths), read(path), log(line), signal, preferred (its Preferred Language), tools: {
  *  avrGcc(log), msp430Gcc(log), xc16(log), clang(log, signal), clangRiscv(log, signal) } (each a toolchain, had when its program needs it) }. */
-export async function compileProgram(kind, prog, ctx) {
-  const { node, read, log, signal, tools } = ctx;
-  if (kind === 'avr-asm') {
-    const r = await assembleNode(node, prog, await read(prog.main));
-    return r.ok ? withMemory(r, firmwareMemory(node, { flash: r.size, assembly: true })) : r;
-  }
-  if (kind === 'pic24-asm') return (await import('./pic24-asm-device.js')).assemblePic24Node(node, prog, await read(prog.main));
-  if (kind === 'sketch') {
-    const extra = await listedUnits(ctx);
-    await sayUncalled(ctx);
-    return (await import('./avr-sketch-build.js')).buildNodeSketch(await tools.avrGcc(log), node, { ...prog, extra }, read);
-  }
-  if (kind === 'pic24-c') {
-    await sayUncalled(ctx);
-    const units = await listedUnits(ctx);
-    return (await import('./xc16-open-build.js')).buildPic24Node(await tools.xc16(log), node, prog, read, units);
-  }
-  // (no drawing's code is made for a PIC16)
-  if (kind === 'pic16') return (await import('./pic16-device-build.js')).buildPic16Node(node, prog, read);
-  const units = await listedUnits(ctx);
-  const own = (await import('./listed-code.js')).withListed(node.id, prog.sources, read, units), all = { ...prog, sources: own.sources };
-  if (kind === 'msp430') return (await import('./msp430-device-build.js')).buildMsp430Node(await tools.msp430Gcc(log), node, all, own.read);
-  if (kind === 'esp32c3') return (await import('./esp32c3-device-build.js')).buildEsp32c3Node(node, all, own.read, await tools.clangRiscv(log, signal));
-  const run = await tools.clang(log, signal);
-  if (kind === 'rp2040') return (await import('./rp2040-device-build.js')).buildRp2040Node(node, all, own.read, run);
-  if (kind === 'ra4m1') return (await import('./ra4m1-device-build.js')).buildRa4m1Node(node, all, own.read, run);
-  return (await import('./stm32-device-build.js')).buildStm32Node(node, all, own.read, run);
-}
+export const compileProgram = async (kind, prog, ctx) => PROGRAM_COMPILERS[kind](prog, ctx);

@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NODE_KINDS, MCU_BOARDS } from '../core/bench-doc.js';
+import { BUILDS } from '../core/device-classes.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARCHS = [...new Set(MCU_BOARDS.map(b => b.arch))];
@@ -23,6 +24,12 @@ const ARCH_ALLOWED = new Map([
   ['core/bench-check.js', 1],
   ['core/bench-plan.js', 4] /* isMsp430, isStm32 and isRp2040C among them, #7899: tests of the board's `build` before, not counted */,
   ['core/bench-sim-rp2040.js', 1], ['core/xc16-compile.js', 1],
+]);
+// the conditions on a build's name of today (#7899: a board's or a plan's `build`, core/device-classes.js BUILDS)
+const BUILD_ALLOWED = new Map([
+  ['web/js/api-local-build.js', 1], ['web/js/bench-stm32-program.js', 1], ['web/js/try-routine-ui.js', 1],
+  ['core/arm-boards.js', 1], ['core/bench-plan.js', 5], ['core/mcu-memory.js', 1], ['core/msp430-program.js', 1],
+  ['core/program-vars.js', 1], ['core/try-c-esp32c3.js', 1], ['core/try-c-rp2040.js', 1], ['server/bench-build-all.js', 2],
 ]);
 // the conditions on a node's kind of today
 const KIND_ALLOWED = new Map([
@@ -56,7 +63,7 @@ function condition(ids, field) {
   return new RegExp(`(?:\\b${field}\\s*[=!]==?\\s*${lit})|(?:${lit}\\s*[=!]==?\\s*${f})|(?:\\[\\s*${lit}(?:\\s*,\\s*${lit})*\\s*\\]\\s*\\.includes\\(\\s*${f}\\s*\\))`);
 }
 // (nodeArch(node), core/bench-doc.js, is an architecture too, #7899)
-const ARCH = condition(ARCHS, '(?:arch|nodeArch\\([^()]*\\))'), KIND = condition(NODE_KINDS, 'kind');
+const ARCH = condition(ARCHS, '(?:arch|nodeArch\\([^()]*\\))'), KIND = condition(NODE_KINDS, 'kind'), BUILD = condition(Object.keys(BUILDS), 'build');
 
 // the lines of a source that `re` matches: [line numbers]. Comments do not count.
 function linesMatching(text, re) {
@@ -71,6 +78,8 @@ function linesMatching(text, re) {
 export const archConditions = text => linesMatching(text, ARCH);
 /** A source's conditions on a node's kind: [line numbers]. */
 export const kindConditions = text => linesMatching(text, KIND);
+/** A source's conditions on a build's name: [line numbers]. */
+export const buildConditions = text => linesMatching(text, BUILD);
 
 function sources(dir) {
   return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap(e => {
@@ -102,6 +111,15 @@ test('#6051 the scan finds the conditions it is for, and not their ids elsewhere
   for (const line of ["const BOARD = { arch: 'avr' };", "// n.kind === 'mcu' in a comment", "addNode(s, { kind: 'mcu' })", "if (type === 'circuit') {}", "if (n.kind === nodeKind) {}"]) {
     assert.deepEqual([archConditions(line), kindConditions(line)], [[], []], line);
   }
+});
+
+test('#7899 the scan finds the conditions on a build\'s name, and not the names elsewhere', () => {
+  for (const line of ["if (b?.build !== 'stm32') return;", "if (e.build === 'silinx') x();", "if (['stm32', 'ra4m1'].includes(b?.build)) {}", "'pic24-asm' === e.build"]) assert.deepEqual(buildConditions(line), [1], line);
+  for (const line of ["return { ...e, build: 'uf2' };", "// e.build === 'xc16' in a comment", 'C_PROGRAMS[b.build]', "if (e.build) x();", "if (kind === 'stm32') {}"]) assert.deepEqual(buildConditions(line), [], line);
+});
+
+test('#7899 no build tested by its name, but those still listed', () => {
+  ratchet(buildConditions, BUILD_ALLOWED, 'conditions on a build\'s name: ask a table by it instead (core/device-classes.js BUILDS, core/bench-plan.js C_PROGRAMS, server/bench-build-all.js FIRMWARE_BUILDS)');
 });
 
 test('#6051 no microcontroller architecture tested by its name, but those still listed', () => {

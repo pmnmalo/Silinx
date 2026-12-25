@@ -75,27 +75,28 @@ async function avr(j, name, sys, n) {
 
 // an STM32's C by this computer's arm-none-eabi-gcc for a trusted project, #6647; else by clang-arm in WebAssembly, in its
 // sandbox, installed or downloaded by its first use, #7817
-async function stm32(j, name, sys, n) {
+async function stm32(j, name, sys, n, { clang, gcc: detect } = {}) {
   const S = await import('./stm32-device-build.js');
-  const gcc = isTrusted(sys.pj) ? await S.stm32Gcc().catch(() => null) : null;
-  return gcc ? S.compileStm32Node(j, name, sys, n, gcc) : S.compileStm32NodeClang(j, name, sys, n);
+  const gcc = isTrusted(sys.pj) ? await S.stm32Gcc(detect).catch(() => null) : null;
+  return gcc ? S.compileStm32Node(j, name, sys, n, gcc) : S.compileStm32NodeClang(j, name, sys, n, clang ?? undefined);
 }
 
-/** What makes each firmware here, by its build's id (core/device-classes.js BUILDS, a plan's `build`): (job, project, System, node)
- *  → the firmware made. A compiler of this computer for a trusted project only; Silinx's in WebAssembly in their sandbox (#7946). */
+/** What makes each firmware here, by its build's id (core/device-classes.js BUILDS, a plan's `build`): (job, project, System, node,
+ *  { clang: clang-arm's runner, gcc: the arm-none-eabi-gcc detection }, a test's) → the firmware made: Build All's, a device's own and the
+ *  one made before a run (server/firmware-first.js). A compiler of this computer for a trusted project only; Silinx's in WebAssembly in their sandbox (#7946). */
 export const FIRMWARE_BUILDS = {
   'avr-gcc': avr, 'arduino-cli': avr, 'avr-asm': avr,
   xc16: pic24, 'pic24-asm': pic24,
   stm32,
   // (an MSP430's C by msp430-elf-gcc, #6648, a Raspberry Pi Pico's by clang-arm, #9231, in WebAssembly: nothing native runs)
-  msp430: async (...a) => (await import('./msp430-device-build.js')).compileMsp430Node(...a),
-  rp2040: async (...a) => (await import('./rp2040-device-build.js')).compileRp2040Node(...a),
+  msp430: async (j, name, sys, n) => (await import('./msp430-device-build.js')).compileMsp430Node(j, name, sys, n),
+  rp2040: async (j, name, sys, n, { clang } = {}) => (await import('./rp2040-device-build.js')).compileRp2040Node(j, name, sys, n, clang ?? undefined),
   // (an Arduino Uno R4's C by clang-arm, #10124, the same way)
-  ra4m1: async (...a) => (await import('./stm32-device-build.js')).compileStm32NodeClang(...a),
+  ra4m1: async (j, name, sys, n, { clang } = {}) => (await import('./stm32-device-build.js')).compileStm32NodeClang(j, name, sys, n, clang ?? undefined),
   // (an ESP32-C3's C by clang-riscv, #9232, the same way)
-  esp32c3: async (...a) => (await import('./esp32c3-device-build.js')).compileEsp32c3Node(...a),
+  esp32c3: async (j, name, sys, n) => (await import('./esp32c3-device-build.js')).compileEsp32c3Node(j, name, sys, n),
   // (a PIC16's C by Silinx's own compiler, #10325)
-  pic16: async (...a) => (await import('./pic16-device-build.js')).compilePic16Node(...a),
+  pic16: async (j, name, sys, n) => (await import('./pic16-device-build.js')).compilePic16Node(j, name, sys, n),
 };
 
 // a node's firmware made, as its Compile Firmware; set in the System document when it had none: its path (a micro:bit's: null, its entry's)
