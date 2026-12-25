@@ -56,6 +56,8 @@ export class Ports {
   constructor(mcu, spec = GB610_PORTS) {
     this.mcu = mcu;
     this.spec = spec;
+    this.parsed = new Map();     // a pin's name -> its port and bit, once asked for
+    this.addrs = Object.fromEntries([...PORTS].map((p, k) => [p, Object.fromEntries(Object.entries(spec.off).map(([r, o]) => [r, spec.base + k * spec.stride + o]))]));
     this.inputs = new Map();     // pin -> its level from outside (0, 1, null)
     this.overrides = new Map();  // pin -> { owner, value } (a peripheral's output)
     this.last = new Map();       // pin -> its level last seen (the change interrupt's edges, the outputs' changes)
@@ -77,9 +79,9 @@ export class Ports {
     mcu.attach(this);
   }
 
-  at(p, r) { return this.spec.base + PORTS.indexOf(p) * this.spec.stride + this.spec.off[r]; }
+  at(p, r) { return this.addrs[p][r]; }
   /** A port's register by the PIC24's name for it (IOCPU and IOCPD the pull-ups and pull-downs). */
-  reg(p, r) { return this.mcu.get(this.at(p, r)); }
+  reg(p, r) { return this.mcu.cpu.mem[this.addrs[p][r] >> 1]; }
   setReg(p, r, v) { this.mcu.set(this.at(p, r), v); }
 
   /** A pin's port and bit ('RD6': D, 6), or null when the device (its ports' pins; the PIC24FJ1024GB610's) has no such pin. */
@@ -92,8 +94,11 @@ export class Ports {
   get names() { return PORTS.split('').flatMap((p) => [...Array(16).keys()].filter((b) => (this.spec.pins[p] >> b) & 1).map((b) => `R${p}${b}`)); }
 
   pin(name) {
+    const known = this.parsed.get(name);
+    if (known) return known;
     const p = Ports.parse(name, this.spec.pins);
     if (!p) throw new Error(`the ${this.spec.name} has no pin '${name}'`);
+    this.parsed.set(name, p);
     return p;
   }
 
