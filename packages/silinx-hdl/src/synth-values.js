@@ -134,6 +134,7 @@ export function mountValues(ctx) {
   function e0(n, ctx) {
     const t = n.t || {};
     switch (n.k) {
+      case 'resx': return e0({ ...n, k: 'sig' }, ctx);   // (an inout's copy: one net, #10874)
       case 'c': {
         if (Array.isArray(n.val)) return isRec(t) ? { x: lit(packVal(n.val, t), wOf(t)), w: wOf(t), s: false } : romRef(n, ctx);
         if (n.val.str !== undefined) fail('a string value cannot be synthesized', n);
