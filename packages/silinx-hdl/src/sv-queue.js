@@ -91,6 +91,9 @@ const fit = (v, et) => (Array.isArray(v) || v instanceof Map || v.str !== undefi
   : et.two ? V.twoState(V.resize(v, et.w, et.s)) : V.resize(v, et.w, et.s));
 const bounded = (t, a) => (t.max !== undefined && a.length > t.max + 1 ? a.slice(0, t.max + 1) : a);
 
+/** The value of queue q (of type t) with v appended. */
+export const queueAppend = (q, v, t) => bounded(t, [...q, fit(v, t.elem)]);
+
 /** The value of node n ({ k: 'svq' }) in ctx. */
 export function evalSvq(n, ctx) {
   const ev = x => evalE(x, ctx);
