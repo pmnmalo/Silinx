@@ -31,7 +31,8 @@ export const PETRI_PT = {
   'Weight': 'Peso', 'the tokens it takes': 'as marcas que tira', 'the tokens it puts': 'as marcas que põe',
   'the transition fires while the place holds fewer tokens than this': 'a transição dispara enquanto o lugar tiver menos marcas do que isto',
   'Inhibitor arc': 'Arco inibidor', 'Module name': 'Nome do módulo', 'Inputs': 'Entradas', 'Outputs': 'Saídas',
-  'Clock': 'Relógio', 'Reset (synchronous, to the initial marking)': 'Reset (síncrono, para a marcação inicial)', 'Description': 'Descrição',
+  'Clock': 'Relógio', 'Reset (synchronous, to the initial marking)': 'Reset (síncrono, para a marcação inicial)', 'Reset (asynchronous, to the initial marking)': 'Reset (assíncrono, para a marcação inicial)',
+  'Description': 'Descrição',
   // simulation
   'Simulation': 'Simulação', '⏭ Clock step': '⏭ Passo de relógio', '🎲 Random': '🎲 Aleatório', '▶▶ Run': '▶▶ Correr', '■ Stop': '■ Parar',
   'A clock edge: every enabled transition whose guard is true fires (priority order), as the hardware does': 'Um flanco de relógio: dispara cada transição habilitada com a guarda verdadeira (por prioridade), como faz o hardware',

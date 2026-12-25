@@ -312,3 +312,41 @@ test('#10793 two arcs of the same direction between the same place and transitio
   both.arcs.push({ id: 'a5', from: 'p', to: 't', weight: 2, inhibitor: true }, { id: 'a6', from: 't', to: 'p' });
   assert.deepEqual(said(validatePetri(normalizePetri(both))), []);
 });
+
+test('#10794 the reset follows reset.sync: at the clock\'s edge (true, or no field), or at once (false); VHDL and Verilog, active high and low', () => {
+  const tb = (on) => `module tb; reg clk = 0, rst = ${on}, go = 0; wire busy;
+  ctl dut(.clk(clk), .rst(rst), .go(go), .busy(busy));
+  initial begin
+    #5 clk = 1; #5 clk = 0; rst = ${1 - on}; go = 1; #5 clk = 1; #1 $display("%b", busy);   // start fires: busy
+    #4 clk = 0; #2 rst = ${on}; #1 $display("%b", busy); rst = ${1 - on}; #1 $display("%b", busy);   // a pulse between the edges
+    #1 rst = ${on}; #1 clk = 1; #1 $display("%b", busy);   // over an edge
+    #1 rst = ${1 - on}; clk = 0; #5 clk = 1; #1 $display("%b", busy); $finish;
+  end
+endmodule`;
+  for (const active of ['high', 'low']) for (const lang of ['vhdl', 'verilog']) {
+    const codes = [true, undefined, false].map(sync => {
+      const m = normalizePetri({ ...newPetri('ctl', lang), reset: { name: 'rst', active, ...(sync == null ? {} : { sync }) } });
+      const what = `${lang} ${active} ${sync}`;
+      assert.deepEqual(checkPetri(m), [], what);
+      const { code } = generatePetri(m, lang);
+      assert.match(code, new RegExp(`reset \\(rst, active-${active}, ${sync === false ? 'asynchronous' : 'synchronous'}\\) restores the initial marking`));
+      const file = lang === 'vhdl' ? 'dut.vhd' : 'dut.v';
+      const lib = compile([{ path: file, lang, text: code }]);
+      assert.deepEqual(designChecks(lib, elaborate(lib, 'ctl')).map(f => `${f.check} ${f.line}: ${f.message}`), [], what);
+      const r = simulate([{ path: file, text: code }, { path: 'tb.v', text: tb(active === 'high' ? 1 : 0) }], 'tb', { until: 1e6 });
+      assert.deepEqual([r.errors, r.sim.log.map(e => String(e.text).trim()).filter(s => /^[01xz]$/.test(s))], [[], sync === false ? ['1', '0', '0', '0', '1'] : ['1', '1', '1', '0', '1']], what);
+      return code;
+    });
+    assert.equal(codes[1], codes[0], 'a net with no field: as before');
+  }
+});
+
+test('#10794 the reset\'s field kept by PNML and by the net\'s state diagram', async () => {
+  const { petriToFsm } = await import('../core/petri-fsm.js');
+  const { generateFsm } = await import('../core/fsm.js');
+  for (const sync of [true, false]) {
+    const m = normalizePetri({ ...newPetri('ctl'), reset: { name: 'rst', active: 'high', sync } });
+    assert.equal(fromPnml(toPnml(m)).reset.sync, sync);
+    assert.match(generateFsm(petriToFsm(m).fsm, 'vhdl').code, sync ? /active-high, synchronous/ : /active-high, asynchronous/);
+  }
+});
