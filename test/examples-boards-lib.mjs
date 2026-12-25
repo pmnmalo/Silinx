@@ -73,7 +73,10 @@ export function ice40BoardTests() {
           // a clocked example: the board's 12 MHz met
           const clocked = /set_frequency clk 12/.test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'));
           assert.equal(clocked, name !== 'gates-fpga');
-          if (clocked) assert.match(log, /Clock clk\S*: [\d.]+ MHz \(met, 12 MHz asked\)/);
+          // (vga's on both, #10609: its pixels' clock alone, made by the PLL, 25.125 MHz, which nextpnr rounds up to 25.14; the
+          // board's 12 MHz goes to the PLL only, with no flip-flop on it to time)
+          if (name === 'vga-fpga') assert.deepEqual(job.lines.filter(l => /^Clock /.test(l)).map(l => l.replace(/: [\d.]+ MHz/, ': F')), ['Clock pclk: F (met, 25.14 MHz asked)']);
+          else if (clocked) assert.match(log, /Clock clk\S*: [\d.]+ MHz \(met, 12 MHz asked\)/);
           const no = ICE40_NO_PIN[t.board][name];
           assert.deepEqual(job.lines.filter(l => /warning/i.test(l)).sort(), [
             ...no.map(p => `WARNING:Place - the port ${p} has no pin (set_io in the PCF): nextpnr places it anywhere.`),
