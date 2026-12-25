@@ -56,18 +56,18 @@ export class CharacterLcd {
   /** A bus read: RS 0 the busy flag and the address counter, RS 1 the data at the address counter (it moves). */
   read(rs) {
     if (!this.eightBit) {
-      // (two reads, the high nibble then the low one, on D7-D4)
-      const whole = this.readByte(rs, this.nibble == null);
+      // (two reads, the high nibble then the low one, on D7-D4: the address moves after the low one, #10684)
+      const whole = this.readByte(rs, this.nibble != null);
       if (this.nibble == null) { this.nibble = -1; return whole & 0xf0; }
       this.nibble = null;
       return (whole << 4) & 0xf0;
     }
     return this.readByte(rs, true);
   }
-  readByte(rs, first) {
+  readByte(rs, last) {
     if (!rs) return (this.busy ? 0x80 : 0) | (this.ac & 0x7f);
     const v = this.cg ? this.cgram[this.ac & 63] : this.ddram[this.ac & 0x7f];
-    if (first || this.eightBit) this.move();
+    if (last) this.move();
     return v;
   }
 
