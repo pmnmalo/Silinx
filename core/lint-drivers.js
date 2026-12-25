@@ -103,13 +103,12 @@ const hasZ = (n, z) => {
 };
 /** Whether an instance is of a model of Silinx's own (a vendor's primitive: an IOBUF). */
 const isModel = (i) => String(i?.mod?.file || i?.file || '').startsWith('<silinx>/');
-/** An inout port on a part of a signal is two copies, one each way (elab-instance.js bidirGlue): the port of the one that goes out to the
- *  signal ({ out }), or { in: true } of the one that brings in what drives the signal outside, no driver of its own (#10844); or null. */
+/** An inout port on a part of a signal is two copies, one each way (elab-instance.js glueBothWays): the port's bits that the one going out
+ *  to the signal carries ({ out }, as a write of them), or { in: true } of the one that brings in what drives the signal outside, no
+ *  driver of its own (#10844); or null. */
 function copyOf(p) {
-  let n = p.kind === 'glue' && p.body.k === 'asg' ? p.body.value : null;
-  if (n?.k === 'resx') return { out: n.sig };
-  while (n && n.k !== 'resx') n = n.base;
-  return n ? { in: true } : null;
+  const out = p.part?.way === 'out' && writesOf(p.part.port, new Set())[0];
+  return out ? { out } : p.part ? { in: true } : null;
 }
 /** The value itself, where a Z goes through: a copy's source, a choice's two sides; not an operator's operands. */
 function passed(root) {
@@ -166,11 +165,13 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
     if (p.kind === 'native') for (const pt of p.inst.ports) if (pt.dir === 'out' && pt.sig) per.set(pt.sig, { proc: p, sig: pt.sig, writes: [{ sig: pt.sig, path: [], lo: 0, w: pt.sig.t?.w ?? 1 }], values: [], line: p.loc?.line });
     for (const [sig, d] of per) { assigned.push(d); if (copy?.in) continue; if (drivers.has(sig)) drivers.get(sig).push(d); else drivers.set(sig, [d]); }
   }
+  // (the drivers of the port's bits that a copy carries, those of its other bits apart, #10881)
+  const inside = (port) => (drivers.get(port.sig) ?? []).filter(d => d.writes.some(w => w.any || w.some || overlap(w, port)));
   // (an inout's copy out drives when something inside drives the port: a module may only read it)
   const live = new Map();
   const drives = (d) => {
     if (!d.port) return true;
-    if (!live.has(d)) { live.set(d, false); live.set(d, !!drivers.get(d.port)?.some(drives)); }
+    if (!live.has(d)) { live.set(d, false); live.set(d, inside(d.port).some(drives)); }
     return live.get(d);
   };
   // the signals that may be at Z, a copy of one too
@@ -183,7 +184,7 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
   const own = new Map();
   const mayBeZ = (d) => {
     if (!d.port) return !!d.z;
-    if (!own.has(d)) { own.set(d, true); own.set(d, (drivers.get(d.port) ?? []).filter(drives).every(mayBeZ)); }
+    if (!own.has(d)) { own.set(d, true); own.set(d, inside(d.port).filter(drives).every(mayBeZ)); }
     return own.get(d);
   };
   for (const d of assigned) if (d.port) d.z = mayBeZ(d);
@@ -192,8 +193,8 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
   const primitiveOf = (d) => {
     if (found.has(d)) return found.get(d);
     found.set(d, null);   // (a ring of copies)
-    const p = placedPrimitive(d.proc.inst), from = d.proc.kind === 'glue' && d.values.length === 1 && d.values[0].k === 'sig' ? d.values[0].sig : d.port ?? null;
-    found.set(d, p ?? (from ? (drivers.get(from) ?? []).map(primitiveOf).find(Boolean) ?? null : null));
+    const p = placedPrimitive(d.proc.inst), from = d.port ? inside(d.port) : d.proc.kind === 'glue' && d.values.length === 1 && d.values[0].k === 'sig' ? drivers.get(d.values[0].sig) ?? [] : [];
+    found.set(d, p ?? from.map(primitiveOf).find(Boolean) ?? null);
     return found.get(d);
   };
   // where a driver is written: a primitive's, its instance's line, never its model's

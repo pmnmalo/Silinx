@@ -57,3 +57,11 @@ test('#10863 a module that always drives a bit, beside one with its Z: refused i
   assert.deepEqual(errors(vhdl.replace("io <= 'Z' when t = '1' else i;", 'io <= i;')), twice(11, 't', 'y', '10 and 11'), 'in VHDL, one with no Z');
   assert.deepEqual(errors(`${PAD}${TOP}\npad u (a, en, q[0], y[0]);\npad v (b, e2, q[1], y[0]);\nassign y[0] = 1'bz;\nendmodule`), [], 'a bus');
 });
+
+test('#10881 an inout on a concatenation: each net judged by what drives its own bit of the port', () => {
+  const MIX = "module x(input i, t, inout [1:0] io);\nassign io[1] = i;\nassign io[0] = t ? 1'bz : i;\nendmodule\n";   // (the top's module from the 5th line)
+  assert.deepEqual(errors(`${MIX}${TOP}\nx u (a, en, {y[3], y[0]});\nassign y[0] = e2 ? 1'bz : b;\nendmodule`), [], 'the tri-state bit is a bus, the other always driven');
+  assert.deepEqual(errors(`${MIX}${TOP}\nx u (a, en, {y[3], y[0]});\nassign y[3] = e2 ? 1'bz : b;\nendmodule`), twice(7, 't', 'y', '6 and 7'), 'the bit always driven, beside another driver');
+  assert.deepEqual(errors(`module r(output o, inout [1:0] io);\nassign o = ^io;\nendmodule\n${TOP}\nassign y = {4{a}};\nr u (q[0], {y[3], y[0]});\nendmodule`), [], 'one that only reads');
+  assert.deepEqual(errors(`module d(input i, inout [1:0] io);\nassign io[0] = i;\nendmodule\n${TOP}\nassign y[3] = b;\nd u (a, {y[3], y[0]});\nendmodule`), [], 'one that drives the other bit only');
+});

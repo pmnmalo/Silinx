@@ -266,6 +266,8 @@ function elabPort(E, p, conn) {
     // sub-element associations: one connection per formal part (formal bound in this instance)
     for (const part of conn.parts) {
       const loc = conn.loc;
+      // (an inout's: both ways, #10881)
+      if (p.dir === 'inout' && part.lnode && glueBothWays(E, p, sig, conn, bindLvalue(E, part.formal, loc), bindExpr(E, part.formal, null, loc), part.lnode, part.node)) continue;
       if (p.dir === 'in' || (p.dir === 'inout' && !part.lnode)) {
         if (!part.node) continue;
         const target = bindLvalue(E, part.formal, loc);
@@ -301,21 +303,46 @@ function elabPort(E, p, conn) {
 // An inout port connected to a part of a signal (`.p(a[1])`, a bit-select of an input port, #4360): two glues, the
 // actual's value into the port (`<=`) and the port's out to the actual (`=>`), each the other side's drivers resolved
 // without its own (a 'resx' node), so that neither reads back what it drives; both signals keep one value per driver.
-// The actual a part of a signal (a bit, a slice, its rvalue the same part): else false, and the port drives it only.
+// A concatenation (`.p({a[3], b})`, #10881): one pair for each of its parts, on the part's own bits of the port.
+// The actual a part of a signal (a bit, a slice, its rvalue the same part) or a concatenation of parts and signals: else
+// false, and the port drives it only.
 function bidirGlue(E, p, sig, t, conn) {
-  const pE = conn.E, L = conn.lnode, R = conn.node;
-  const root = n => (n?.k === 'sig' ? n : ['bit', 'slice', 'dslice', 'pslice'].includes(n?.k) ? root(n.base) : null);
-  const lr = root(L), rr = root(R);
-  if (!lr || !rr || lr.sig !== rr.sig || L === lr || lr.t.kind !== 'logic') return false;
-  const outer = lr.sig;
-  const subst = (n, x) => (n === rr ? x : { ...n, base: subst(n.base, x) });
-  const resx = { k: 'resx', sig: outer, except: null, t: outer.t };
-  const intoPort = { k: 'asg', target: { k: 'sig', sig, t }, value: subst(R, resx), nb: false, delay: null, loc: conn.loc };
-  const back = { k: 'resx', sig, except: null, t };
-  const outOf = { k: 'asg', target: L, value: back, nb: false, delay: null, loc: conn.loc };
-  const pin = addProc(E, { name: `${p.name}<=`, kind: 'glue', mode: 'comb', body: intoPort, triggers: [{ sig: outer, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: E.inst, glueOf: p.name, part: { of: outer, way: 'in' } });
-  const pout = addProc(pE, { name: `${p.name}=>`, kind: 'glue', mode: 'comb', body: outOf, triggers: [{ sig, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: pE.inst, glueOf: `${E.inst.name}.${p.name}`, part: { of: outer, way: 'out' } });
-  resx.except = pout.id; back.except = pin.id;
+  const port = { k: 'sig', sig, t }, L = conn.lnode, R = cutCat(conn.node);
+  if (L.k !== 'cat') return L.k !== 'sig' && glueBothWays(E, p, sig, conn, port, port, L, R);
+  const parts = catParts(L, R);
+  if (!parts || !parts.every(([l, r]) => sameRoot(l, r))) return false;
+  let lo = 0;
+  for (const [l, r] of parts.reverse()) {   // (the last part first: the port's bit 0)
+    const w = Math.min(l.t.w, t.w - lo);
+    if (w <= 0) break;   // (the port narrower than the concatenation)
+    const bits = { k: 'slice', base: port, lo, t: vecT(w) };
+    glueBothWays(E, p, sig, conn, bits, bits, sliceL(l, 0, w), sliceL(r, 0, w));
+    lo += w;
+  }
+  return true;
+}
+// an array of instances' share of a concatenation: its bits cut out of it, as the lvalue's are (arrayConn)
+const cutCat = n => (n?.k === 'slice' && n.base.k === 'cat' ? sliceL(n.base, n.lo, n.t.w) : n);
+// a concatenation's parts, the nested ones' too: [lvalue, rvalue] each; or null
+function catParts(L, R) {
+  if (L.k !== 'cat') return [[L, R]];
+  if (R?.k !== 'cat' || R.parts.length !== L.parts.length) return null;
+  const out = L.parts.map((l, k) => catParts(l, R.parts[k]));
+  return out.every(Boolean) ? out.flat() : null;
+}
+const partRoot = n => (n?.k === 'sig' ? n : ['bit', 'slice', 'dslice', 'pslice'].includes(n?.k) ? partRoot(n.base) : null);
+const sameRoot = (l, r) => { const a = partRoot(l), b = partRoot(r); return !!a && !!b && a.sig === b.sig && a.t.kind === 'logic'; };
+// the two glues between bits of the port (fl, its rvalue fr) and a part of a signal or a signal (al, ar): false, none made, for another actual
+function glueBothWays(E, p, sig, conn, fl, fr, al, ar) {
+  if (!sameRoot(al, ar) || !sameRoot(fl, fr)) return false;
+  const pE = conn.E, outer = partRoot(al).sig;
+  const seen = (n, x) => (n.k === 'sig' ? x : { ...n, base: seen(n.base, x) });
+  const resx = s => ({ k: 'resx', sig: s, except: null, t: s.t });
+  const around = resx(outer), back = resx(sig);
+  const asg = (target, value) => ({ k: 'asg', target, value, nb: false, delay: null, loc: conn.loc });
+  const pin = addProc(E, { name: `${p.name}<=`, kind: 'glue', mode: 'comb', body: asg(fl, seen(ar, around)), triggers: [{ sig: outer, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: E.inst, glueOf: p.name, part: { of: outer, way: 'in' } });
+  const pout = addProc(pE, { name: `${p.name}=>`, kind: 'glue', mode: 'comb', body: asg(al, seen(fr, back)), triggers: [{ sig, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: pE.inst, glueOf: `${E.inst.name}.${p.name}`, part: { of: outer, way: 'out', port: fl } });
+  around.except = pout.id; back.except = pin.id;
   outer.bidir = true; sig.bidir = true;
   return true;
 }
