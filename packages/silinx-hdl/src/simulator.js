@@ -273,9 +273,12 @@ export class Simulator {
     const key = drv ? driverKey(drv) : 'ext', w = sig.t.w;
     let d = sig.res.get(key);
     if (!d) { d = { val: V.allX(w, sig.t.s), m: 0n }; sig.res.set(key, d); }
+    const was = d.val, m = d.m, before = sig.val;
     d.val = applyWrite(d.val, wr, val);
     d.m |= wr.whole ? V.mask(w) : (V.mask(Math.min(wr.lo + wr.w, w)) & ~V.mask(Math.max(wr.lo, 0)));
     this.setSignal(sig, resolve(sig));
+    // (the drivers changed and their resolved value did not: an inout's glues read it without their own, #10880)
+    if (sig.bidir && sig.val === before && (d.m !== m || !V.same(was, d.val))) for (const rec of [...sig.waiters]) if (rec.rt.p.part && rec.rt.p !== drv) this.fire(rec, 'event');
   }
   nba(wr, val) { this.nbaQ.push({ wr, val, drv: this.curProc }); }
   // mech (VHDL only): { mech: 'inertial' | 'transport', reject: ps | null, cont: waveform element > 1 }

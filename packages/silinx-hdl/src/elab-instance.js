@@ -313,8 +313,8 @@ function bidirGlue(E, p, sig, t, conn) {
   const intoPort = { k: 'asg', target: { k: 'sig', sig, t }, value: subst(R, resx), nb: false, delay: null, loc: conn.loc };
   const back = { k: 'resx', sig, except: null, t };
   const outOf = { k: 'asg', target: L, value: back, nb: false, delay: null, loc: conn.loc };
-  const pin = addProc(E, { name: `${p.name}<=`, kind: 'glue', mode: 'comb', body: intoPort, triggers: [{ sig: outer, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: E.inst, glueOf: p.name });
-  const pout = addProc(pE, { name: `${p.name}=>`, kind: 'glue', mode: 'comb', body: outOf, triggers: [{ sig, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: pE.inst, glueOf: `${E.inst.name}.${p.name}` });
+  const pin = addProc(E, { name: `${p.name}<=`, kind: 'glue', mode: 'comb', body: intoPort, triggers: [{ sig: outer, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: E.inst, glueOf: p.name, part: { of: outer, way: 'in' } });
+  const pout = addProc(pE, { name: `${p.name}=>`, kind: 'glue', mode: 'comb', body: outOf, triggers: [{ sig, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: pE.inst, glueOf: `${E.inst.name}.${p.name}`, part: { of: outer, way: 'out' } });
   resx.except = pout.id; back.except = pin.id;
   outer.bidir = true; sig.bidir = true;
   return true;
