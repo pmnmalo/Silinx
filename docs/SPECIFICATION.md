@@ -1577,7 +1577,7 @@ no device of the bench yet.
 ### The dsPIC33
 
 The dsPIC33 (#5506) runs on the PIC24's core grown by the DSP engine, in the same package (`silinx-pic24/dspic`, MIT), in three
-phases: the core, the chip around it, its board on the bench. The core is there; no board has it yet.
+phases: the core, the chip around it, its board on the bench. The core and the chip are there; no board of the bench has it yet.
 
 - **The core:** the PIC24's instructions, and the DSP engine's: two 40-bit accumulators, the products with their prefetches
   and write-back, MUL.xx to an accumulator, the saturation, rounding, fractional and integer modes, DO in hardware (four loops deep), modulo and
@@ -1605,6 +1605,10 @@ phases: the core, the chip around it, its board on the bench. The core is there;
   pins' delay of 110 to 130 ns not counted); the parallel port in its master modes, a read of PMDIN1 giving the cycle before's; its watchdog and window, on 32 kHz as the data sheet counts its periods. Not modelled: the oscillators' start-up and
   the PLL's lock times, the fail-safe clock monitor, two-speed start-up, ROI, a timer's external clock pin, the Peripheral Module
   Disable registers.
+- **Its node and its board, in the package:** `DspicNode` runs a program's HEX file as the PIC24's node does, and `DspicExplorer1632` is the
+  Explorer 16/32 with this chip's PIM (MA330025-1) and its jumpers for a program without USB: the LEDs, buttons, potentiometer, thermometer, LCD and
+  USB-UART on the same port pins as the PIC24's, the EEPROM's CS on RD12, its data on SPI2's own pins. As on the board, a program first clears
+  ANSELD for S3 and S6 and ANSELE for the LCD, and turns the JTAG port off for D3, D4, D7 and D8.
 - **What it does not emulate yet is said:** a program that turns on CAN, USB, DMA, the PWM, an encoder, the DCI, the CRC, the clock-calendar, a comparator, the auxiliary PLL or
   the reference clock is told once; their registers are memory. A flash write ends at once and changes nothing.
 - **The PIC24 is not changed by it:** the DSP instructions are illegal on it, as on the device, and it loads none of them.

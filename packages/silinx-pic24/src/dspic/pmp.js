@@ -57,7 +57,7 @@ export class DspPmp {
       this.event = null;
       const m = mcu.get(PMMODE), step = [0, 1, -1, 0][(m >> 11) & 3];
       if (v == null) { let d = 0; for (let k = 0; k < bytes; k++) d |= this.cycle(addr, null) << (8 * k); mcu.set(PMDIN1, d); }
-      mcu.set(PMADDR, addr + step);
+      if (step) mcu.set(PMADDR, mcu.get(PMADDR) + step);   // (written meanwhile: the new address)
       mcu.set(PMMODE, m & ~BUSY);
       if (((m >> 13) & 3) === 1) mcu.cpu.raise(IRQ);
     });

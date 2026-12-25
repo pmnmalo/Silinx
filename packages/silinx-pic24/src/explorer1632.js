@@ -35,11 +35,12 @@ import { Eeprom25lc256 } from './eeprom25lc.js';
 export class Explorer1632 {
   /** The board around a device (gb610.js's): its buttons released (their pull-ups on the pins), the potentiometer at
    *  its middle, the room at 25 °C, its LCD (lcd) on the PMP, its
-   *  EEPROM (eeprom) on SPI. */
-  constructor(dev) {
+   *  EEPROM (eeprom) on SPI. pins: EXPLORER_1632's table, by the PIM (a dsPIC33's its own, dspic/explorer1632.js, #5506). */
+  constructor(dev, pins = EXPLORER_1632) {
     this.dev = dev;
+    this.pins = pins;
     this.pressed = new Set();
-    for (const b of Object.keys(EXPLORER_1632.buttons)) this.release(b);
+    for (const b of Object.keys(pins.buttons)) this.release(b);
     this.setPotentiometer(0.5);
     this.setTemperature(25);
     // the LCD on the PMP: no chip select (its E the write strobe of any cycle), RS on PMA0
@@ -49,35 +50,41 @@ export class Explorer1632 {
     // the 25LC256 on SPI: it hears an SPI module whose SCK, SDO and SDI the program maps to its pins (PPS), while CS
     // (RG0, the PIM's jumpers as they come) is low
     this.eeprom = new Eeprom25lc256({ now: () => mcu.time });
-    const { sck, so, si, cs } = EXPLORER_1632.eeprom;
+    const { cs } = pins.eeprom;
     dev.ports.setInput(cs, 1);   // (the board's pull-up)
     dev.ports.onLevel((pin, level) => { if (pin === cs) { if (level === 0) this.eeprom.select(); else this.eeprom.end(); } });
     for (const spi of dev.spis) spi.onTransfer((word, bits) => {
-      const { pps } = dev, n = spi.n;
-      const wired = pps.outputPins(`SCK${n}OUT`).includes(sck) && pps.outputPins(`SDO${n}`).includes(si) && pps.inputPin(`SDI${n}`) === so;
-      if (!wired || dev.ports.level(cs) !== 0 || bits !== 8) return undefined;
+      if (!this.onEeprom(spi.n) || dev.ports.level(cs) !== 0 || bits !== 8) return undefined;
       return this.eeprom.transfer(word);
     });
   }
 
   get ports() { return this.dev.ports; }
 
+  // whether the program maps SPIn's pins to the EEPROM's
+  onEeprom(n) {
+    const { pps } = this.dev, { sck, so, si } = this.pins.eeprom;
+    return pps.outputPins(`SCK${n}OUT`).includes(sck) && pps.outputPins(`SDO${n}`).includes(si) && pps.inputPin(`SDI${n}`) === so;
+  }
+  // an analog input's volts
+  setVolts(an, volts) { this.dev.adc.setAnalog(an, volts); }
+
   /** The USB-UART (the MCP2221A) as a terminal: the device's TX on RF5, its RX on RF4, at the terminal's baud. */
   usbUart(baud = 9600) {
-    this.terminal ??= new SerialTerminal(this.dev, { tx: EXPLORER_1632.uart.tx, rx: EXPLORER_1632.uart.rx, baud });
+    this.terminal ??= new SerialTerminal(this.dev, { tx: this.pins.uart.tx, rx: this.pins.uart.rx, baud });
     return this.terminal;
   }
 
   /** The potentiometer R6 (AN5) at a share of its travel, 0 to 1: 0 to 3.3 V. */
-  setPotentiometer(share) { this.dev.adc.setAnalog(EXPLORER_1632.analog.R6, 3.3 * Math.max(0, Math.min(1, share))); }
+  setPotentiometer(share) { this.setVolts(this.pins.analog.R6, 3.3 * Math.max(0, Math.min(1, share))); }
   /** The TC1047A (AN4) at a temperature (°C, -40 to 125): 500 mV + 10 mV/°C. */
-  setTemperature(c) { this.dev.adc.setAnalog(EXPLORER_1632.analog.TC1047A, 0.5 + 0.01 * Math.max(-40, Math.min(125, c))); }
+  setTemperature(c) { this.setVolts(this.pins.analog.TC1047A, 0.5 + 0.01 * Math.max(-40, Math.min(125, c))); }
 
   /** A button pressed (its pin to 0). */
   press(name) { this.button(name, true); }
   release(name) { this.button(name, false); }
   button(name, down) {
-    const pin = EXPLORER_1632.buttons[name];
+    const pin = this.pins.buttons[name];
     if (!pin) throw new Error(`the Explorer 16/32 has no button '${name}' (S3, S4, S5, S6)`);
     if (down) this.pressed.add(name); else this.pressed.delete(name);
     this.ports.setInput(pin, down ? 0 : 1);
@@ -85,6 +92,6 @@ export class Explorer1632 {
 
   /** The LEDs lit: { D3: true, … }; an LED is lit while the device drives its pin to 1. */
   leds() {
-    return Object.fromEntries(Object.entries(EXPLORER_1632.leds).map(([d, pin]) => [d, this.ports.driven(pin) === 1]));
+    return Object.fromEntries(Object.entries(this.pins.leds).map(([d, pin]) => [d, this.ports.driven(pin) === 1]));
   }
 }
