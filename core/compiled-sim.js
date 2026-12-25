@@ -37,6 +37,7 @@ import { scriptFunction } from './trusted-types.js';
 import { scriptTopError } from '../packages/silinx-fpga/src/parts.js';
 import { PRIMITIVE_MODELS, bramInit, simprimCell } from './compiled-prims.js';
 import { gateModel } from './compiled-tables.js';
+import { designLevels } from './emulate-headers.js';
 import { CompileError, CHUNK, CUT_GAIN, FF, GUARD, HELPERS, PIECE, PMAX, PROFILE, SPLIT, WORTH } from './compiled-helpers.js';
 import { mountCells } from './compiled-cells.js';
 import { splitPads } from './compiled-inout.js';
@@ -66,7 +67,8 @@ export const logicCells = primitives => primitives.some(p => /^(X_)?(LUT\d|FD|LD
 export const gateLevel = primitives => primitives.some(p => /^(X_)?LUT\d/.test(p));
 
 /**
- * The design's word-level netlist (Yosys's JSON, parsed): { json, top, warnings: [messages] }.
+ * The design's word-level netlist (Yosys's JSON, parsed): { json, top, warnings: [messages], levels: its top's, of its
+ * generics (#10608, core/emulate-headers.js designLevels) }.
  * run(args, files, onLine): Yosys (as core/synth-front.js synthesizeOpen's); words: a gate-level model at word level
  * and its irregular logic as tables (core/compiled-words.js, #650, core/compiled-tables.js, #659; false: bit by bit, as
  * Yosys reads it).
@@ -97,7 +99,7 @@ export async function netlistOf(design, { run, words = true }) {
   // (#650: a gate-level model's carry chains, registers and the logic between them at word level again; #659: its
   // irregular logic as tables)
   const json = bramInit(JSON.parse(text), v.top, v.instances);
-  return { json: words && gateLevel(v.primitives) ? gateModel(json, v.top).json : json, top: v.top, warnings: [...v.warnings, ...lines.filter(l => /^Warning:/.test(l) && !quiet(l)).map(yosysWarning)] };
+  return { json: words && gateLevel(v.primitives) ? gateModel(json, v.top).json : json, top: v.top, levels: designLevels(design.top?.params), warnings: [...v.warnings, ...lines.filter(l => /^Warning:/.test(l) && !quiet(l)).map(yosysWarning)] };
 }
 
 // a Yosys warning as Silinx says it (a latch: the signal's name, without Yosys's process and cell names)

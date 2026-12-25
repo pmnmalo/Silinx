@@ -185,12 +185,13 @@ export async function systemRun(name, top, { ms, ports: serial = null, signal = 
     if (errs.length) said.push(`WARNING: ${run}: ${id}'s ${MODEL_NAMES[net.netlist].toLowerCase()} model has ${elabErrorsText(errs)} (${errs.slice(0, 3).map(d => d.message).join('; ')}${errs.length > 3 ? '; …' : ''}): the results will not match the hardware`);
   }
   const { netlistOf } = await import('../core/compiled-sim.js');
+  const { designLevels } = await import('../core/emulate-headers.js');
   const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');
   const { deviceSources } = await import('../core/device-sources.js');
   const how = {
     nodePorts: ports,
-    netlist: (m, id) => {
-      if (models[id]) { const d = elaborate(compile([...primitiveSources([models[id]]), models[id]]), m); if (!d.top) throw new Error(`its model ${models[id].path} does not elaborate`); return netlistOf(d, { run: yosysNode }); }
+    netlist: async (m, id) => {
+      if (models[id]) { const d = elaborate(compile([...primitiveSources([models[id]]), models[id]]), m); if (!d.top) throw new Error(`its model ${models[id].path} does not elaborate`); return { ...await netlistOf(d, { run: yosysNode }), levels: designLevels(designs[id]?.top?.params) }; }   // (a model has no generics: its module's levels, #10608)
       if (!designs[id]) throw new Error(`no module '${m}' that elaborates in the project`); return netlistOf(designs[id], { run: yosysNode });
     },
     firmware: async p => (/\.elf$/i.test(p) ? P.readFileBytes(name, p) : P.readFile(name, p)),   // (the page's reads, #5198)

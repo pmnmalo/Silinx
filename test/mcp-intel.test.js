@@ -184,3 +184,15 @@ test('#9219 clock_manager on the DE10-Nano: the Cyclone V\'s altera_pll, its out
   await ok('new_project', { name: 'p-max10', board: 'de10-lite' });
   await no({ project: 'p-max10' }, 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V: choose one of them as the target device (set_design_properties).');
 });
+
+for (const board of ['de10-lite', 'de10-nano', 'de0-nano']) {
+  test(`#10608 clock-fpga on the ${board}: its buttons on the header at rest are released, so it starts at 00.00, on both engines`, async () => {
+    const project = `clk_${board.replace(/-/g, '_')}`, device = board.replace(/-/g, '_');
+    await ok('new_project_from_example', { name: project, example: 'clock-fpga', board });
+    for (const engine of ['compiled', 'event']) {
+      const r = await ok('try_it', { project, device, time_ns: 5e6, engines: { [device]: engine } });
+      assert.deepEqual(r.data.boards[device].digits.map((d) => d.seg.join('')), Array(4).fill('1111110'), engine);
+      assert.deepEqual(r.data.warnings ?? [], [], engine);
+    }
+  });
+}

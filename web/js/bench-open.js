@@ -70,12 +70,14 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
     if (t.scale > 1) { generics[n.id] = t.generics; uiLog(`${n.id}: its timing generics divided by ${t.scale.toLocaleString()} (${t.gens.map(g => g.name).join(', ')}), so that its counters advance at Try it's speed; the design is not changed.`); }
   }
   const { netlistOf } = await import('/core/compiled-sim.js');
+  const { designLevels } = await import('/core/emulate-headers.js');
   const { emulatorYosys } = await import('./emulator-yosys.js');
   const run = await emulatorYosys(api.standalone);
   const inputs = await systemInputs(sys, {
     nodePorts: ports,
-    // (an FPGA node's model, #5612: its netlist compiled with the device's primitives, in place of its module's RTL)
-    netlist: (m, id, gen) => { if (models?.[id]) return netlistOf(modelDesign(models[id], m), { run }); if (!designs[id]) throw new Error(`no module '${m}' that elaborates (Check Syntax says why)`); return netlistOf(gen ? elaborate(libs[id], m, { generics: gen }) : designs[id], { run }); },
+    // (an FPGA node's model, #5612: its netlist compiled with the device's primitives, in place of its module's RTL, at
+    // its module's levels, a model having no generics, #10608)
+    netlist: async (m, id, gen) => { if (models?.[id]) return { ...await netlistOf(modelDesign(models[id], m), { run }), levels: designLevels(designs[id]?.top?.params) }; if (!designs[id]) throw new Error(`no module '${m}' that elaborates (Check Syntax says why)`); return netlistOf(gen ? elaborate(libs[id], m, { generics: gen }) : designs[id], { run }); },
     // (an event-driven FPGA's sources, #8051: its model's netlist, else its top's hierarchy, with the primitives)
     engines, generics, fallback: emulate, yosys: run,
     rtl: (m, id) => ({ top: m, sources: models?.[id] ? [...primitiveSources([models[id]]), models[id]] : withPrimitives(hierarchySources(deviceSources(hdl, id), m).sources).map(x => ({ path: x.path, lang: x.lang, text: x.text })) }),
