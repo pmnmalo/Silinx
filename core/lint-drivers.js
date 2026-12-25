@@ -131,6 +131,15 @@ const nameOf = (sig, path) => {
   return name;
 };
 
+// the pulls, which any driver of the net overrides
+const PULL = /^(PULLUP|PULLDOWN|KEEPER)$/i;
+/** The instance that the design's own source places, of a process's: itself, or the primitive above it in whose model it is (#10696). */
+function placedPrimitive(inst) {
+  let at = null;
+  for (let i = inst; isModel(i); i = i.parent) at = i;
+  return at;
+}
+
 /**
  * The signals driven twice of an elaborated design, `procs` its processes that drive (not the test bench's), told to `add`:
  * { add, procs, clocked(p), fileOf(p), insts, readers: Map, simulation: the top is a test bench, lint: the warnings too,
@@ -151,12 +160,14 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
         per.get(w.sig).values.push(s.value);
       }
     });
+    // (a primitive simulated by a function of its own, an OBUF, a LUT, a flip-flop: its outputs, whole)
+    if (p.kind === 'native') for (const pt of p.inst.ports) if (pt.dir === 'out' && pt.sig) per.set(pt.sig, { proc: p, sig: pt.sig, writes: [{ sig: pt.sig, path: [], lo: 0, w: pt.sig.t?.w ?? 1 }], values: [], line: p.loc?.line });
     for (const [sig, d] of per) { assigned.push(d); if (copy?.in) continue; if (drivers.has(sig)) drivers.get(sig).push(d); else drivers.set(sig, [d]); }
   }
   // (an inout's copy out drives when something inside drives the port: a module may only read it)
-  const live = new Map(), primitives = new Set(insts.filter(i => i.procs?.some(p => p.kind === 'native')).flatMap(i => i.ports.filter(pt => pt.dir === 'out').map(pt => pt.sig)));
+  const live = new Map();
   const drives = (d) => {
-    if (!d.port || primitives.has(d.port)) return true;
+    if (!d.port) return true;
     if (!live.has(d)) { live.set(d, false); live.set(d, !!drivers.get(d.port)?.some(drives)); }
     return live.get(d);
   };
@@ -166,6 +177,17 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
     more = false;
     for (const d of assigned) if (!d.z && d.values.some(v => carriesZ(v, z))) { d.z = true; if (!z.has(d.sig)) { z.add(d.sig); more = true; } }
   }
+  // the primitive a driver is the output of: its process is in the primitive's model, or copies the port of one
+  const found = new Map();
+  const primitiveOf = (d) => {
+    if (found.has(d)) return found.get(d);
+    found.set(d, null);   // (a ring of copies)
+    const p = placedPrimitive(d.proc.inst), from = d.proc.kind === 'glue' && d.values.length === 1 && d.values[0].k === 'sig' ? d.values[0].sig : d.port ?? null;
+    found.set(d, p ?? (from ? (drivers.get(from) ?? []).map(primitiveOf).find(Boolean) ?? null : null));
+    return found.get(d);
+  };
+  // where a driver is written: a primitive's, its instance's line, never its model's
+  const writtenAt = (d, line) => { const p = placedPrimitive(d.proc.inst); return p ? { file: p.instFile, line: p.loc?.line } : { file: fileOf(d.proc), line }; };
   const inouts = new Set(insts.flatMap(i => (i.ports || []).filter(pt => pt.dir === 'inout').map(pt => pt.sig)));
   const ports = new Set(insts.flatMap(i => (i.ports || []).map(pt => pt.sig)));
   const key = keyer();
@@ -193,7 +215,10 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
     let clash = null, twin = null;
     for (let i = 0; i < ds.length && !clash; i++) for (let j = i + 1; j < ds.length && !clash; j++) {
       const [a, b] = [ds[i], ds[j]];
-      if (a.z && b.z && (simulation || !isModel(a.port?.inst) || !isModel(b.port?.inst))) continue;
+      const [pa, pb] = [primitiveOf(a), primitiveOf(b)];
+      if (pa && pa === pb || [pa, pb].some(p => p && PULL.test(p.module))) continue;
+      // (a bus: each driver its Z; of two primitives, each with a pad's enable, no pad has both, #10696)
+      if (a.z && b.z && (simulation || !pa || !pb)) continue;
       const at = a.writes.flatMap(x => b.writes.filter(y => overlap(x, y)).map(y => [x, y]))[0];
       if (!at) continue;
       if (same(a, b)) { twin ??= [a, b]; if (whole(a, b)) spare?.add(b.proc); continue; }
@@ -203,15 +228,15 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
     }
     if (!clash && !twin) continue;
     const [a, b, at] = clash ?? twin, unit = sig.inst?.module || b.proc.inst.module;
-    const la = at?.[0].line ?? a.line, lb = at?.[1].line ?? b.line;
-    const lines = fileOf(a.proc) === fileOf(b.proc) ? `lines ${la} and ${lb}` : `${fileOf(a.proc)} line ${la} and ${fileOf(b.proc)} line ${lb}`;
+    const { file: fa, line: la } = writtenAt(a, at?.[0].line ?? a.line), { file: fb, line: lb } = writtenAt(b, at?.[1].line ?? b.line);
+    const lines = fa === fb ? `lines ${la} and ${lb}` : `${fa} line ${la} and ${fb} line ${lb}`;
     const name = nameOf(sig, at ? (at[0].path.length > at[1].path.length ? at[0] : at[1]).path : []);
     const unread = clash && !ports.has(sig) && !readers.get(sig)?.length && ds.every(d => d.proc.kind === 'assign' && d.proc.inst === sig.inst);
     if (clash && !unread) {
-      add('multi-driver', 'error', fileOf(b.proc), lb, `Multi-source in Unit <${unit}> on signal <${name}>; this signal is connected to multiple drivers (${lines}).`, 'Xst:528');
+      add('multi-driver', 'error', fb, lb, `Multi-source in Unit <${unit}> on signal <${name}>; this signal is connected to multiple drivers (${lines}).`, 'Xst:528');
       continue;
     }
     if (unread) for (const d of ds.slice(1)) spare?.add(d.proc);
-    if (lint) add('multi-driver', 'warning', fileOf(b.proc), lb, `Signal <${name}> of Unit <${unit}> is driven twice (${lines}), ${unread ? 'and nothing reads it' : 'by the same thing: one of the two is enough'}.`);
+    if (lint) add('multi-driver', 'warning', fb, lb, `Signal <${name}> of Unit <${unit}> is driven twice (${lines}), ${unread ? 'and nothing reads it' : 'by the same thing: one of the two is enough'}.`);
   }
 }

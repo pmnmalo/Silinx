@@ -307,9 +307,9 @@ export const HINTS = [
   {
     id: 'multi-driver', check: 'multi-driver', re: /^Multi-source in Unit <([^>]+)> on signal <([^>]+)>; this signal is connected to multiple drivers \((.+)\)/,
     en: { explain: "'$2' is assigned in more than one place ($3): two processes / always blocks, or a process and a concurrent assignment, or an instance output plus an assignment. In hardware that is two outputs wired together (a short circuit); in simulation the value becomes X. ISE stops with an error.",
-      fix: "Assign '$2' in one process / always block only: put all the assignments of '$2' together (use if / case to choose the value), or use a different signal for each place and combine them (e.g. with a multiplexer)." },
+      fix: "Assign '$2' in one process / always block only: put all the assignments of '$2' together (use if / case to choose the value), or use a different signal for each place and combine them (e.g. with a multiplexer). A bus with several tri-state drivers is written in the language, not with two primitives: assign $2 = en ? 1'bz : a; for each driver (in VHDL, $2 <= 'Z' when en = '1' else a;)." },
     pt: { explain: "'$2' é atribuído em mais do que um sítio ($3): dois process / blocos always, ou um process e uma atribuição concorrente, ou a saída de uma instância e uma atribuição. No hardware isso são duas saídas ligadas uma à outra (um curto-circuito); na simulação o valor fica X. O ISE para com um erro.",
-      fix: "Atribua '$2' num único process / bloco always: junte todas as atribuições de '$2' (use if / case para escolher o valor), ou use um sinal diferente em cada sítio e combine-os (p. ex. com um multiplexador)." },
+      fix: "Atribua '$2' num único process / bloco always: junte todas as atribuições de '$2' (use if / case para escolher o valor), ou use um sinal diferente em cada sítio e combine-os (p. ex. com um multiplexador). Um barramento com vários drivers tri-state escreve-se na linguagem, e não com duas primitivas: assign $2 = en ? 1'bz : a; para cada driver (em VHDL, $2 <= 'Z' when en = '1' else a;)." },
   },
   {
     id: 'driven-twice', check: 'multi-driver', re: /^Signal <([^>]+)> of Unit <([^>]+)> is driven twice \((.+)\)/,

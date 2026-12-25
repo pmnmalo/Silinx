@@ -117,6 +117,7 @@ export function readYosysJson(json, { top } = {}) {
     });
   }
 
+  const nameOf = (b, k) => nets[k].port || named.get(b)?.name || `n${b}`;
   const cells = [];
   for (const [cname, c] of Object.entries(mod.cells || {})) {
     const cell = { name: cname.replace(/^\\/, ''), type: c.type, params: {}, attrs: c.attributes || {}, pins: {}, dirs: c.port_directions || {} };
@@ -132,7 +133,7 @@ export function readYosysJson(json, { top } = {}) {
         if (b === 'x' || b === 'z') (cell.undriven ||= []).push(pn);
         if (cell.dirs[pin] === 'output') {
           if (k > 1) {
-            if (nets[k].driver) throw new Error(`netlist: net ${nets[k].name} has two drivers (${cells[nets[k].driver.cell].name}, ${cell.name})`);
+            if (nets[k].driver) throw new Error(`netlist: net ${nameOf(b, k)} has two drivers (${cells[nets[k].driver.cell].name}, ${cell.name})`);
             nets[k].driver = { cell: ci, pin: pn };
           }
         } else nets[k].loads.push({ cell: ci, pin: pn });
@@ -141,7 +142,7 @@ export function readYosysJson(json, { top } = {}) {
     cells.push(cell);
   }
   // names last: the cells add nets too
-  for (const [b, k] of byBit) nets[k].name = nets[k].port || named.get(b)?.name || `n${b}`;
+  for (const [b, k] of byBit) nets[k].name = nameOf(b, k);
   // nets that only exist as names (not connected to anything) are not needed; their ids stay
   return { name, ports, cells, nets };
 }
