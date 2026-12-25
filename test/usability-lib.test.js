@@ -38,7 +38,7 @@ import { STATE_R } from '../core/fsm.js';
 import { shapeTable, parseExpr, exprColumn, normalizeTable } from '../core/logic.js';
 import { modulesOf, symbolPortsWrong, staleInstances, hierHdlErrors, topErrors } from './usability/lib/hier-kit.js';
 import { boardReference, displayOf, serialOf, serialFrames, vgaFrameOf, vgaSummary } from './usability/lib/board-ref.js';
-import { displayText } from './usability/lib/emu-actions.js';
+import { displayText, earliestNumber } from './usability/lib/emu-actions.js';
 import { ucfPins, pinInvariants } from './usability/lib/pin-actions.js';
 import { uartFrames, serialText } from '../core/uart.js';
 import { instanceParams, generateHdl } from '../core/schdoc.js';
@@ -512,6 +512,28 @@ test('usability: the Board Emulator\'s reference: the stopwatch\'s display read 
   // the glyphs: blank, the digits, hexadecimal's letters; a digit never on dark
   assert.equal(displayText([{ seg: '1111110', dp: '0' }, { seg: '0111101', dp: '1' }, { seg: '1001110', dp: '0' }, null]), ' Cd.0');
   assert.equal(displayText([{ seg: '1010101', dp: '0' }, null, null, null]), '   ?');
+});
+
+test('#10928 usability: a digit caught as it changes: the numbers it blends read as another (a 3 and a 4 as a 9), the earliest number it can be never past the counter\'s', () => {
+  const SEG = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000', '1111111', '1111011'];
+  // (a display that showed each of `values` for the same time in one frame, as Try it draws it: an0 the last digit)
+  const blended = (values) => [0, 1, 2, 3].map((k) => {
+    const shown = values.map((v) => SEG[Math.floor(v / 10 ** k) % 10]), share = [...SEG[0]].map((_, i) => shown.filter((s) => s[i] === '1').length / shown.length);
+    const as = (f) => share.map((x) => (f(x) ? '1' : '0')).join('');
+    return { seg: as((x) => x >= 0.5), dp: k === 2 ? '1' : '0', any: as((x) => x > 0), all: as((x) => x === 1) };
+  });
+  // the case seen: 0.83 and 0.84 in the frame paused at, read as 0.89, the time the stopwatch then stops at
+  assert.equal(displayText(blended([83, 84])), '00.89');
+  assert.equal(earliestNumber(blended([83, 84])), 83);
+  // still, the number itself; blended, from one to five hundredths a frame (50 ms the longest), carries too: not past the first
+  for (let v = 0; v < 10000; v++) {
+    assert.equal(earliestNumber(blended([v])), v);
+    for (let n = 2; n <= 5; n++) {
+      const values = Array.from({ length: n }, (_, i) => (v + i) % 10000), e = earliestNumber(blended(values));
+      assert.ok(e <= Math.min(...values), `${values.join(', ')}: ${e}`);
+    }
+  }
+  assert.equal(earliestNumber([null, null, null, null]), 0, 'dark');
 });
 
 test('usability: the Board Emulator\'s reference: the uart\'s RX frames (core\'s uartFrames\' levels), its echo decoded on TX, its LEDs and display the bytes received', () => {
