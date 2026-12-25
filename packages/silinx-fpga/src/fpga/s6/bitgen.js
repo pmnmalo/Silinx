@@ -11,6 +11,8 @@ import { pipDirections, pipLookup } from './bitgen-pips.js';
 import { predictOlogic } from './bitgen-ologic.js';
 import { predictCmtSettings, cmtRegcBits, cmtInputBits } from './bitgen-cmt.js';
 import { HARD_TYPES, predictHard } from './bitgen-hard.js';
+import { DRIVE_FIELD, driveBits } from './pad-drives.js';
+import { bankOfPad } from '../device-sites.js';
 
 const INT_LIKE = /^(INT|INT_BRK|INT_BRAM|INT_BRAM_BRK|IOI_INT|LIOI_INT|INT_GCLK)_X/;
 
@@ -38,21 +40,24 @@ export function padBit(pad, off) {
 
 /**
  * A pad's bits from its IOB's settings (db/<device>-iob.json's pad): an output's base, an input's, both for a
- * bidirectional one; the variants' changes for its drive, slew, standards and pull; an output on a net also the bit
+ * bidirectional one; an output's drive by its standard (pad-drives.js); the variants' changes for its slew, an input's
+ * standard and pull; an output on a net also the bit
  * 15 before its first (its path from the OLOGIC: every routed output of the examples, both boards, has it; the pads'
  * designs had no nets); an input inverted in the IOB (IMUX::I_B, the Mimas V2's active-low switches and buttons) the bit
  * 3 before its input's first, 13 before the output's (#7066: every inverted input of the examples on the XC6SLX9, 34
- * pads, the input's first always 10 after the output's on the three parts); unknown: the settings not measured.
+ * pads, the input's first always 10 after the output's on the three parts); unknown: the settings not measured, or not in
+ * the pad's bank (bank: 0 to 3; null, none to check).
  */
-export function predictIob(pad, cfg, { routed = true } = {}) {
+export function predictIob(pad, cfg, { routed = true, bank = null } = {}) {
   const by = new Map(cfg.filter(c => c.value !== '#OFF').map(c => [c.attr, c.value])), out = by.has('OUSED'), inb = by.has('IMUX') || by.has('BYPASS_MUX');
   const bits = new Set(out ? pad.base : inb ? pad.input : []), unknown = [];
   const apply = (name, v = pad.variants[name]) => { if (!v) { unknown.push(name); return; } for (const x of v.clear) bits.delete(x); for (const x of v.set) bits.add(x); };
   if (out && inb) apply('inout');
   if (out) {
-    if (by.get('DRIVEATTRBOX') && by.get('DRIVEATTRBOX') !== '12') apply(`drive${by.get('DRIVEATTRBOX')}`);
+    // the drive and the standard together (#10865): ISE's value for the pair, not the one's change and the other's
+    const std = by.get('OSTANDARD') || 'LVCMOS25', mA = by.get('DRIVEATTRBOX') || '12', drive = driveBits(std, mA, bank);
+    if (drive) { for (const o of DRIVE_FIELD) bits.delete(padBit(pad, o)); for (const o of drive) bits.add(padBit(pad, o)); } else unknown.push(`${std} drive ${mA} mA${driveBits(std, mA) ? ` in bank ${bank}` : ''}`);
     if (by.get('SLEW') && by.get('SLEW') !== 'SLOW') apply(`slew${by.get('SLEW')}`);
-    if (by.get('OSTANDARD') && by.get('OSTANDARD') !== 'LVCMOS25') apply(`out${by.get('OSTANDARD')}`);
     if (by.has('TUSED') && !inb) apply('tri');
     if (routed) bits.add(padBit(pad, -15));
   } else if (inb) {
@@ -74,7 +79,7 @@ export function predictDesign(design, device, dev, db) {
       const pad = db.iob.pads[inst.site];
       if (!pad) { note(`IOB ${inst.site} not measured`); continue; }
       used = true;
-      const p = predictIob(pad, inst.cfg);
+      const p = predictIob(pad, inst.cfg, { bank: bankOfPad(inst) });
       for (const x of p.bits) bits.add(x);
       for (const u of p.unknown) note(`IOB ${u}`);
     }

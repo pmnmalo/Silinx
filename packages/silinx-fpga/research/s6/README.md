@@ -618,6 +618,16 @@ id designs (output and input, the pads whose index has bit j: which pad each bit
 - Every pad's bits are in the I/O words after the block RAM's frames: **6 for an output, 9 for an input**, each
   variant changing the same number on all 232 pads (drive 2: 3 set and 3 cleared, FAST: 4 set, LVCMOS33: 1 and 2,
   a pull-up: 1, …); an input's LVCMOS33 and LVTTL are its LVCMOS25's. Drive 24 is not LVCMOS25's: bitgen refuses it.
+- **A drive and a standard are not measured apart** (#10865, 25 December 2026): added together, those two changes gave bits ISE never writes,
+  as both are in the same two strength fields (bits 26 to 32 and 43 to 48 after the pad's first output bit). Read on six pad
+  designs of #10781 (two more checked by it), their outputs of one of six standards, up to 16 mA and three slews: the bits depend on the standard
+  and the drive only, the same on the 646 outputs, and the slew adds to any of them. The table by pair is
+  `src/fpga/s6/pad-drives.js`. The first field is LVCMOS33's, LVTTL's and LVCMOS25's alike; the second, xored with 11, grows with the drive in
+  every standard and is larger the lower the voltage, so it is taken to be the transistor that pulls the pad high.
+  `gen-iob6.mjs --pairs` writes the settings together (40 designs, every pad; the XC6SLX45's five sweeps) and
+  `ana-iob-pairs6.mjs` reads them: the same bits on every pad of both parts. bitgen writes a `.bit` even where it has no
+  programming for a drive ("Could not find programming information …", "This is an illegal condition"), so the pads its log names
+  are left out: LVCMOS15 above 8 mA, LVCMOS12 above 6, LVCMOS25 and LVCMOS18 at 24 in banks 0 and 2.
 - One bit (frame 734, bit 988: the corner's of the residual) is set by any pad in use: the I/O's, not a pad's.
 - **The XC6SLX45** (the same 41 designs, 10 minutes: `db/xc6slx45-iob.json`): its 218 pads as the XC6SLX16's, 6 and
   9 bits, the same variants; its globals also the top clock row's 8 bits (minors 16 to 19 of two columns, bit 527)
@@ -1344,4 +1354,5 @@ Silinx toolchain's Spartan-6 bitstream writer reads them there.
 | `hard6.mjs` | A block RAM's or DSP48A1's bits from its settings, pins and contents (`residual6.mjs`, #728) |
 | `gen-iologic6.mjs` | The I/O logic's route-throughs on every site (they set no bits without a net) (#727) |
 | `ana-iob6.mjs` | The pads' bits: `db/<device>-iob.json` (#727) |
+| `ana-iob-pairs6.mjs` | The pads' settings together (`gen-iob6.mjs --pairs`), against the bitstream writer's; what bitgen refuses by bank (#10865) |
 | `check-writer6.mjs` | ISE's `.bit` files written again by `packages/silinx-fpga/src/fpga/s6/bitstream.js`, compared byte for byte; `--json` writes `measured/format.json` |
