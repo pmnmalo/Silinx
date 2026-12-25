@@ -153,7 +153,7 @@ const buses = (g) => g.axi.buses.map((b) => b.w);
 
 test("#2454 an hls::vector's bus is as wide as the vector, as Vitis HLS's, its elements a memory of their own or not; 1024 bits at most", () => {
   const own = (m) => ['a', 'c'].map((x) => `4 warning: the struct argument '${x}': its members are memories of their own (${m.map((s) => `${x}_ap_d${s}`).join(', ')}); Vitis HLS makes one memory of them (not yet: a member not an integer)`);
-  for (const [type, n, w, warnings] of [['float', 4, 128, [...own(['']), AUTO(7, 4, 'a_ap_d', 4)]], ['float', 3, 128, [...own(['']), AUTO(7, 3, 'a_ap_d', 3)]],
+  for (const [type, n, w, warnings] of [['float', 4, 128, []], ['float', 3, 128, [...own(['']), AUTO(7, 3, 'a_ap_d', 3)]],
     ['std::complex<float>', 2, 128, [...own(['_ap_re', '_ap_im']), AUTO(7, 2, 'a_ap_d_ap_re', 2)]], ['int', 4, 128, []]]) {
     const g = cosim(VEC(type, n), warnings, 'f');
     assert.deepEqual(buses(g), [w, w], `${type} ${n}`);

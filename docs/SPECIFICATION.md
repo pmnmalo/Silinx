@@ -3662,8 +3662,15 @@ always, as Vitis HLS's (the maintainer's decision, 25 December 2026): whatever t
 reads it, 1024 bits at most (16 `float`: 512 data bits). The width is the source's alone, the same on every device: the
 compiler does not choose it. It is so even where the design takes up to 3 cycles more, and it costs LUTs (on an Artix-7,
 against a bus of 32 bits): 4 to 16 % of a small design with 4 `float`, 58 to 65 % with 16, 20 % of AMD's `using_fifos` example.
-No pragma narrows it: an argument
-declared an array of the elements (`float a[N * 16]`) keeps 32 bits.
+No pragma narrows it: an argument declared an array of the elements (`float a[N * 16]`) keeps 32 bits.
+
+**A vector of floating point numbers read or written whole on an AXI master** (#2454) is one word, an access a vector, where the
+design made so takes a tenth fewer cycles, by its report, than with an access an element, and no path of it is longer than the clock's
+and than the other's (a sum of a vector's `float`, which would be added in one cycle, stays by its elements). Outside, nothing tells the two apart: the
+same ports, the same bytes in memory. An argument written in part only (one element of a vector) stays by its elements, as the word
+would be read first; so does one whose vector is not a power of 2 bytes (3 `float`), or is over 1024 bits, or is of
+`std::complex` or of fixed point numbers, or is read or written by a `DATAFLOW` process. The address of an `hls::vector` argument is a
+multiple of its size where that is a power of 2, as its class aligns it.
 
 ## A part of a part, synthesized
 
