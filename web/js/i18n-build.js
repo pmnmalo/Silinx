@@ -17,7 +17,7 @@ const BUILDS = { 'built by the Silinx toolchain': 'construído pelo toolchain do
   "compiled by Silinx's clang": 'compilado pelo clang do Silinx',   // (a Raspberry Pi Pico's C, #9231)
   "made of its program and MicroPython's firmware": 'feito do seu programa e do firmware do MicroPython' };
 const PROGRAMMERS = { 'over JTAG': 'por JTAG', 'into its SPI flash, over its USB': 'na sua flash SPI, por USB', 'by its DFU bootloader, over its USB': 'pelo seu bootloader DFU, por USB',
-  'by avrdude (arduino-cli upload)': 'pelo avrdude (arduino-cli upload)', 'by a PICkit (MPLAB IPE)': 'por um PICkit (MPLAB IPE)', 'by hand, with MPLAB IPE and a PICkit': 'à mão, com o MPLAB IPE e um PICkit',
+  'by avrdude (arduino-cli upload)': 'pelo avrdude (arduino-cli upload)', 'by its PKOB4 (MPLAB IPE)': 'pelo seu PKOB4 (MPLAB IPE)', 'by hand, with MPLAB IPE and a PICkit': 'à mão, com o MPLAB IPE e um PICkit',
   'over its raw REPL': 'pelo seu REPL em bruto', 'onto its CIRCUITPY drive': 'na sua unidade CIRCUITPY', 'onto its MICROBIT drive': 'na sua unidade MICROBIT',
   'by an ST-Link (SWD)': 'por um ST-Link (SWD)', 'by its eZ-FET (Spy-Bi-Wire)': 'pelo seu eZ-FET (Spy-Bi-Wire)',
   'by its .uf2, copied by hand to its RPI-RP2 drive': 'pelo seu .uf2, copiado à mão para a sua unidade RPI-RP2' };

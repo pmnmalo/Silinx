@@ -114,7 +114,7 @@ test('#5932 on the server, no XC16 anywhere: the example\'s program assembled to
   assert.equal(sha(hexOf(name, 'pic/build/lcd_uart.hex')), SHIPPED.lcd_uart, 'the .hex the example shipped, byte for byte');
   // (the plan: up to date once built)
   const c = await tool('check_drawing').run({ project: name, file: 'bench.circ.json' });
-  assert.equal(c.data.plan.lines.find((l) => /^ {2}pic:/.test(l)), '  pic: up to date; assembled by silinx-pic24\'s assembler to pic/build/lcd_uart.hex, programmed by a PICkit (MPLAB IPE)');
+  assert.equal(c.data.plan.lines.find((l) => /^ {2}pic:/.test(l)), '  pic: up to date; assembled by silinx-pic24\'s assembler to pic/build/lcd_uart.hex, programmed by its PKOB4 (MPLAB IPE)');
   // (an error: by file and line; MCP run_process firmware, its toolchain, its locations)
   fs.writeFileSync(path.join(P.projectDir(name), 'pic/lcd_uart.asm'), XC16(['frob w0', 'loop: bra loop']));
   const r = await tool('run_process').run({ project: name, process: 'firmware', node: 'pic' });

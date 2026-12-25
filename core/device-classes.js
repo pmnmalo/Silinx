@@ -179,7 +179,7 @@ export const compiles = (kind, lang) => classOf(kind) === 'mcu' && rowOf(kind).b
 export const PROGRAMMERS = {
   jtag: { said: 'over JTAG', tool: 'the board\'s JTAG programmer' },
   avrdude: { said: 'by avrdude (arduino-cli upload)', tool: 'arduino-cli upload', port: true },
-  pickit: { said: 'by a PICkit (MPLAB IPE)', tool: 'MPLAB IPE (ipecmd)' },
+  pickit: { said: 'by its PKOB4 (MPLAB IPE)', tool: 'MPLAB IPE (ipecmd)' },
   repl: { said: 'over its raw REPL', tool: 'its raw REPL (arduino-cli monitor)', port: true },
   circuitpy: { said: 'onto its CIRCUITPY drive', tool: 'a copy to CIRCUITPY' },
   microbit: { said: 'onto its MICROBIT drive', tool: 'a copy to MICROBIT' },

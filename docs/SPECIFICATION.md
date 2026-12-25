@@ -220,7 +220,7 @@ nor does a vendor's tool run from Silinx; a microcontroller's: its program runs 
 | FPGA | Cyclone IV E | Terasic DE0-Nano; Terasic DE2-115 | VHDL; Verilog | Intel Quartus Prime | over JTAG |
 | FPGA | Cyclone V | Terasic DE0-CV; Terasic DE1-SoC; Terasic DE10-Nano | VHDL; Verilog | the Silinx toolchain; Intel Quartus Prime | over JTAG |
 | Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano; Arduino Mega 2560; Arduino Leonardo | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
-| Microcontroller | PIC24 | Explorer 16/32 | C | assembled by silinx-pic24's assembler; compiled by XC16 | by a PICkit (MPLAB IPE) |
+| Microcontroller | PIC24 | Explorer 16/32 | C | assembled by silinx-pic24's assembler; compiled by XC16 | by its PKOB4 (MPLAB IPE) |
 | Microcontroller | PIC16 | PICDEM 2 Plus; PICDEM 4 | C | compiled by Silinx's PIC16 C compiler | by hand, with MPLAB IPE and a PICkit |
 | Microcontroller | RP2040 (Pico) | Raspberry Pi Pico; Raspberry Pi Pico W | MicroPython; C | compiled by Silinx's clang | over its raw REPL; onto its CIRCUITPY drive; by its .uf2, copied by hand to its RPI-RP2 drive |
 | Microcontroller | ESP32 | ESP32 DevKitC; ESP32-S3-DevKitC-1; XIAO ESP32S3; Arduino Nano ESP32; LOLIN D1 mini; NodeMCU DevKit v1.0 | MicroPython | — | over its raw REPL |
@@ -3957,7 +3957,8 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   they first run (a PIC24's assembly by silinx-pic24's assembler, an STM32's C by clang-arm where the computer has no
   arm-none-eabi-gcc, downloaded by the local server on its first use, #7817, in both editions). A PIC24's C is built by Silinx's XC16
   (#7813), on the local server and in the browser edition alike, its package downloaded by its first build.
-- The MCP's `run_process` does the same, with process `firmware` and the device's id (`*`: every Arduino device).
+- The MCP's `run_process` does the same, with process `firmware` and the device's id (`*`: every device whose
+  program is compiled).
 - A project not trusted (imported, cloned, made by an assistant through the MCP server) is built by Silinx's own tools,
   which run in their sandbox: its assemblers and its compilers in WebAssembly (avr-gcc, XC16, clang-arm, msp430-elf-gcc).
   A compiler of the computer (arduino-cli named in config.json, Microchip's XC16, arm-none-eabi-gcc) runs on the
@@ -4327,9 +4328,11 @@ first (in the document's order), then the microcontrollers, which leave reset on
 | Arduino, a sketch | Silinx's avr-gcc (#6123; arduino-cli when the local server's `config.json` names it, `paths["arduino-cli"]`) | its sketch's `.hex` (its firmware) | by avrdude (arduino-cli upload) |
 | Arduino, an assembly program (its folder's `.asm`, no sketch) | Silinx's AVR assembler (#5933) | its `.hex` | by avrdude |
 | Arduino, a `.hex` and no sketch | — (given) | its firmware | by avrdude |
-| PIC24, assembly | silinx-pic24's assembler | its `.hex` (its firmware) | by a PICkit (MPLAB IPE) |
-| PIC24, C | XC16 (#5482) | its `.hex` (its firmware) | by a PICkit (MPLAB IPE) |
-| PIC24, a `.hex` and no C | — (given) | its firmware | by a PICkit (MPLAB IPE) |
+| PIC24, assembly | silinx-pic24's assembler | its `.hex` (its firmware) | by its PKOB4 (MPLAB IPE) |
+| PIC24, C | XC16 (#5482) | its `.hex` (its firmware) | by its PKOB4 (MPLAB IPE) |
+| PIC24, a `.hex` and no C | — (given) | its firmware | by its PKOB4 (MPLAB IPE) |
+| PIC16, C | Silinx's PIC16 C compiler (#10325) | its `.hex` | by hand, with MPLAB IPE and a PICkit |
+| PIC16, a `.hex` and no C | — (given) | its firmware | by hand, with MPLAB IPE and a PICkit |
 | STM32, C | arm-none-eabi-gcc (in the browser, clang) | its `.hex` | by an ST-Link (SWD) |
 | MSP430, C | Silinx's msp430-elf-gcc | its `.hex` | by its eZ-FET (Spy-Bi-Wire) |
 | STM32 or MSP430, a `.hex` and no C | — (given) | its firmware | as above |
@@ -4496,8 +4499,8 @@ Memory of uno (ATmega328P, Arduino Uno):
 ```
 
 The flash is an AVR's bytes (32256 on an Uno, 30720 on a Nano, 253952 on a Mega 2560, 28672 on a Leonardo: Arduino's bootloader's room left out, as arduino-cli
-counts them) or a PIC24's program words (352256); the RAM what the build knows: avr-gcc's or arduino-cli's static data,
-XC16's linker map (its data memory); an assembly program's is not known (what it uses at run time). A MicroPython or
+counts them) or a PIC24's program words (352256), a PIC16's too (#10325); the RAM what the build knows: avr-gcc's or arduino-cli's static data,
+XC16's linker map (its data memory), a PIC16's variables, its functions' own among them; an assembly program's is not known (what it uses at run time). A MicroPython or
 CircuitPython device's Build checks its `.py` by MicroPython's own compiler and reports its files against its firmware's
 file system (the Pico's 1408 KiB, the Pico W's 848 KiB, the Pico 2's 3 MiB, CircuitPython's CIRCUITPY 1 MiB, the ESP32's 2 MiB); its RAM is
 MicroPython's heap at run time. A memory past its size is warned, and an AVR's static data past three quarters of its
@@ -5567,7 +5570,7 @@ Every action is a tool (#2674), through the same functions as the interface:
 | `check_drawing` on the bench (Check Bench; `check_system`, #4700, removed with no alias, #7925) | describes the bench and runs the check, as Check Bench |
 | `simulate` (a bench) | the existing tool: `top` the bench (a bench of several devices' by default) runs it for a time and returns each wire's bytes, the terminals' text and the warnings; the VCD in `build/<name>.vcd` (#4701); `#a,b` its devices a and b alone, and with `controls` the Try it Properties' devices (#5581) |
 | `set_process_properties` `try_nodes` | the devices the bench's Try it runs, the Try it Properties (#5581; `emulate_nodes` before #8051, no alias) |
-| `run_process` `firmware` | compiles an Arduino device's sketch to its `.hex` with Silinx's avr-gcc (#5934; arduino-cli when config.json names it, #5503), a PIC24 device's C with XC16; its `node` a device's label, `*` every one, none a single device project's board (#9166, as `get_report` `memory` takes it) |
+| `run_process` `firmware` | compiles an Arduino device's sketch to its `.hex` with Silinx's avr-gcc (#5934; arduino-cli when config.json names it, #5503), a PIC24 device's C with XC16, a PIC16 device's with Silinx's PIC16 C compiler (#10325); its `node` a device's label, `*` every one, none a single device project's board (#9166, as `get_report` `memory` takes it) |
 | `run_process` `build`, `check_drawing`'s `plan` | the bench's build plan, its devices not up to date built (#5489) |
 | `check_drawing` with `boards` | the connected boards matched to the devices by USB id, as Connected Boards (#5489) |
 | `program_board` with `device` | programs a device's board, `*` every one (#5489, #5447: in place of a `program_node`, #5520) |

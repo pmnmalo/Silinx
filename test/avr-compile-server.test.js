@@ -189,8 +189,8 @@ test('#5503 MCP: run_process firmware, its errors, warnings and locations as the
   assert.deepEqual(e.data.errors, ['ERROR: uno/hello.ino:2:2: #error nope', 'ERROR: uno: uno: its sketch did not compile (1 error(s), 0 warning(s))', 'ERROR: the device(s) uno failed']);
   assert.deepEqual(e.data.warnings, []);
   const refused = async (args, message) => assert.rejects(tool('run_process').run({ project: name, process: 'firmware', ...args }), { message });
-  await refused({}, 'node: the firmware process compiles a microcontroller\'s firmware (its device\'s label, or * every Arduino and PIC24 of the bench)');
-  await refused({ node: 'uno', toolchain: 'ise' }, 'toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler): no toolchain to choose');
+  await refused({}, 'node: the firmware process compiles a microcontroller\'s firmware (its device\'s label, or * every one of the bench whose program is compiled)');
+  await refused({ node: 'uno', toolchain: 'ise' }, 'toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler; a PIC16\'s C by Silinx\'s own compiler): no toolchain to choose');
   await refused({ node: 'fpga' }, 'fpga: a firmware is compiled for a microcontroller node (this one is fpga)');
   const t = await tool('toolchain_info').run({});
   assert.equal(t.text.split('\n').find(l => l.startsWith('Arduino (Build)')), 'Arduino (Build): available: arduino-cli 1.6.0 with the Arduino AVR core 1.8.6.');

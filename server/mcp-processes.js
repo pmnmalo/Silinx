@@ -139,7 +139,7 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   return { top: node === undefined ? flowTop(pj) : node === '*' ? 'System' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: tc === 'silinx', toolchain: tc };
 }
 
-// a node's firmware compiled (node: its id, or * every Arduino and PIC24 node): run_process firmware's result, as a flow's
+// a node's firmware compiled (node: its id, or * every node whose program is compiled): run_process firmware's result, as a flow's
 async function runFirmware(name, { toolchain, node, timeoutS, signal, progress }) {
   // (a single device project's processor board by default, as the memory report takes it, #9166)
   if (node === undefined) {
@@ -147,8 +147,8 @@ async function runFirmware(name, { toolchain, node, timeoutS, signal, progress }
     const pj = await readProject(name);
     if (processorBoardOf(pj)) node = processorNodeId(pj.board);
   }
-  if (node === undefined) throw toolError('node: the firmware process compiles a microcontroller\'s firmware (its device\'s label, or * every Arduino and PIC24 of the bench)');
-  if (toolchain !== undefined) throw toolError('toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler): no toolchain to choose');
+  if (node === undefined) throw toolError('node: the firmware process compiles a microcontroller\'s firmware (its device\'s label, or * every one of the bench whose program is compiled)');
+  if (toolchain !== undefined) throw toolError('toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler; a PIC16\'s C by Silinx\'s own compiler): no toolchain to choose');
   let job;
   try { job = await (await import('./avr-compile.js')).startFirmwareCompile(name, { node }); } catch (e) { throw toolError(e.message); }
   const lines = await waitFor(job, 'firmware', { timeoutS, signal, progress });
@@ -215,7 +215,7 @@ async function nodeReport(name, report, node) {
 
 // a System built (node: its id, or * every node not up to date): run_process build's result, as a flow's
 async function runBuild(name, { toolchain, node = '*', timeoutS, signal, progress }) {
-  if (toolchain !== undefined) throw toolError('toolchain: a bench\'s devices are built by their own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler)');
+  if (toolchain !== undefined) throw toolError('toolchain: a bench\'s devices are built by their own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler, Silinx\'s PIC16 C compiler)');
   let job;
   try { job = await (await import('./bench-build-all.js')).startSystemBuild(name, { node }); } catch (e) { throw toolError(e.message); }
   const lines = await waitFor(job, 'build', { timeoutS, signal, progress });
@@ -266,7 +266,7 @@ export const PROCESS_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT, process: { type: 'string', enum: [...Object.keys(PROCESSES), 'firmware', 'ps', 'build', 'add_bench'] },
       toolchain: { type: 'string', enum: ['silinx', 'vivado', 'quartus'], description: 'Default: the project\'s synthesis tool (Xilinx ISE\'s XST none, #6940; the Artix-7 and Zynq-7000 logic also silinx, on trial).' },
-      node: STR('A device\'s label (* all): an FPGA\'s; firmware: a processor\'s (none: a single device project\'s board; * every Arduino and PIC24); ps: a Zynq\'s; build: any.'),
+      node: STR('A device\'s label (* all): an FPGA\'s; firmware: a processor\'s (none: a single device project\'s board; * every compiled one); ps: a Zynq\'s; build: any.'),
       log_lines: { type: 'integer', description: `The lines of the end of the log returned (default 40; from 1 to ${PROCESS_LIMITS.logLines}).` },
       timeout_s: { type: 'integer', description: `How long to wait, in seconds (default 1800; from 1 to ${PROCESS_LIMITS.timeoutS}): then the process is stopped.` },
     }, required: ['project', 'process'], additionalProperties: false },
