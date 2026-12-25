@@ -19,13 +19,19 @@ export class Oscillator {
   constructor(mcu) {
     this.mcu = mcu;
     this.unlock = { hi: 0, lo: 0 };
+    this.setUp(mcu);
+    mcu.attach(this);
+  }
+
+  // its registers, its sources by COSC, OSCCON's low bits a program writes freely, its fastest Fosc (Hz): a dsPIC33's its own (dspic/osc.js, #5506)
+  setUp(mcu) {
+    Object.assign(this, { at: { OSCCON, CLKDIV }, sources: SOURCES, freeBits: 0x07, maxFosc: 32e6 });
     mcu.register(OSCCON, { reset: 0, mask: 0, write: (v, old, bytes, written) => this.writeOsccon(written, old, bytes) });
     mcu.register(CLKDIV, { reset: 0x3000, mask: 0xffe0, write: () => this.update() });
     mcu.register(OSCTUN, { reset: 0, mask: 0xbf3f });
     mcu.register(DCOCON, { reset: 0x0700, mask: 0x2f00, write: () => this.update() });
     mcu.register(OSCDIV, { reset: 0x0001, mask: 0x7fff, write: () => this.update() });
     mcu.register(OSCFDIV, { reset: 0, mask: 0xff80 });
-    mcu.attach(this);
   }
 
   get words() { return this.mcu.config.words; }
@@ -33,14 +39,14 @@ export class Oscillator {
   // the reset: COSC = NOSC = FOSCSEL's FNOSC; SOSCEN from FOSC's SOSCSEL (the PIM's 32.768 kHz crystal)
   reset() {
     const fnosc = this.words.FOSCSEL & 7;
-    this.mcu.set(OSCCON, (fnosc << 12) | (fnosc << 8) | (this.isPll(fnosc) ? 0x20 : 0));
+    this.mcu.set(this.at.OSCCON, (fnosc << 12) | (fnosc << 8) | (this.isPll(fnosc) ? 0x20 : 0));
     this.unlock = { hi: 0, lo: 0 };
     this.update();
   }
 
   isPll(s) { return s === 1 || s === 3; }
-  get cosc() { return (this.mcu.get(OSCCON) >> 12) & 7; }
-  get source() { return SOURCES[this.cosc]; }
+  get cosc() { return (this.mcu.get(this.at.OSCCON) >> 12) & 7; }
+  get source() { return this.sources[this.cosc]; }
   /** Whether clock switching is enabled (FOSC's FCKSM: 0x clock switching on). */
   get canSwitch() { return !((this.words.FOSC >> 7) & 1); }
 
@@ -72,7 +78,7 @@ export class Oscillator {
   /** Fosc (Hz), the instruction clock (Fcy = Fosc / 2), the CPU's (over DOZE when DOZEN). */
   get fosc() { return this.hz(this.source) ?? 0; }
   get fcy() { return this.fosc / 2; }
-  get doze() { const c = this.mcu.get(CLKDIV); return c & 0x0800 ? DOZE[(c >> 12) & 7] : 1; }
+  get doze() { const c = this.mcu.get(this.at.CLKDIV); return c & 0x0800 ? DOZE[(c >> 12) & 7] : 1; }
 
   update() {
     if (this.mcu.forcedFcy) { if (this.mcu.fcy !== this.mcu.forcedFcy) this.mcu.setFcy(this.mcu.forcedFcy); this.mcu.periphHz = this.mcu.forcedFcy; return; }
@@ -81,7 +87,7 @@ export class Oscillator {
       this.mcu.cpu.say('warning', `the oscillator ${this.source} gives no clock (FOSC's POSCMD: the primary oscillator disabled)`, 'no-clock');
       return;
     }
-    if (f > 32e6) this.mcu.cpu.say('warning', `Fosc ${f / 1e6} MHz, above the device's 32 MHz`, `fosc-${f}`);
+    if (f > this.maxFosc) this.mcu.cpu.say('warning', `Fosc ${f / 1e6} MHz, above the device's ${this.maxFosc / 1e6} MHz`, `fosc-${f}`);
     const cpuFcy = f / 2 / this.doze;
     if (cpuFcy !== this.mcu.fcy || f / 2 !== this.mcu.periphHz) {
       this.mcu.setFcy(cpuFcy);
@@ -103,20 +109,20 @@ export class Oscillator {
       if (this.unlock.lo === 2) {
         // IOLOCK set once when FOSC's IOL1WAY is; CLKLOCK set until a reset
         const ioOnce = old & 0x40 && (this.words.FOSC >> 5) & 1;
-        next = (next & ~0xc7) | ((old | lo) & 0x80) | (ioOnce ? 0x40 : lo & 0x40) | (lo & 0x07);
+        next = (next & ~(0xc0 | this.freeBits)) | ((old | lo) & 0x80) | (ioOnce ? 0x40 : lo & 0x40) | (lo & this.freeBits);
         this.unlock.lo = 0;
       } else this.unlock.lo = lo === 0x46 && this.unlock.lo === 0 ? 1 : lo === 0x57 && this.unlock.lo === 1 ? 2 : 0;
     }
-    mcu.set(OSCCON, next);
+    mcu.set(this.at.OSCCON, next);
     if (next & 1 && !(old & 1)) this.switchClock();
   }
 
   /** Whether the PPS registers are locked (OSCCON's IOLOCK). */
-  get ioLocked() { return (this.mcu.get(OSCCON) & 0x40) !== 0; }
+  get ioLocked() { return (this.mcu.get(this.at.OSCCON) & 0x40) !== 0; }
 
   // OSWEN set: COSC = NOSC (when FCKSM allows it and CLKLOCK does not lock it), OSWEN cleared, LOCK for a PLL
   switchClock() {
-    const mcu = this.mcu, o = mcu.get(OSCCON), nosc = (o >> 8) & 7;
+    const mcu = this.mcu, { OSCCON } = this.at, o = mcu.get(OSCCON), nosc = (o >> 8) & 7;
     if (!this.canSwitch) {
       mcu.cpu.say('warning', 'OSWEN: clock switching is disabled (FOSC\'s FCKSM)', 'no-switch');
       mcu.set(OSCCON, o & ~1);

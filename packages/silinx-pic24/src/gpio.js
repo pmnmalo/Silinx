@@ -49,7 +49,7 @@ const GB610_PORTS = {
   name: 'PIC24FJ1024GB610', base: 0x0662, stride: 0x14, pins: PORT_PINS,
   off: { TRIS: 0, PORT: 2, LAT: 4, ODC: 6, ANS: 8, IOCP: 10, IOCN: 12, IOCF: 14, IOCPU: 16, IOCPD: 18 },
   analog: { A: 0x06c0, B: 0xffff, C: 0x6010, D: 0x00c0, E: 0x0210, F: null, G: 0x03c0 }, ansFixed: { D: 0x2000 },
-  change: IOC,
+  jtag: JTAG_PINS, change: IOC,
 };
 
 export class Ports {
@@ -61,7 +61,7 @@ export class Ports {
     this.last = new Map();       // pin -> its level last seen (the change interrupt's edges, the outputs' changes)
     this.listeners = [];         // fn(pin, driven): an output's change (driven: 0, 1, null when released)
     this.levelListeners = [];    // fn(pin, level): a pin's level changed (an input's, PPS's)
-    this.jtag = mcu.config?.jtag ? JTAG_PINS : {};   // the pins the JTAG port takes: pin -> its signal
+    this.jtag = mcu.config?.jtag ? spec.jtag : {};   // the pins the JTAG port takes: pin -> its signal
     for (const p of PORTS) {
       const at = (r) => this.at(p, r), pins = spec.pins[p], tris = spec.tris?.[p] ?? pins, pull = spec.pull?.[p] ?? pins, ans = spec.analog[p];
       mcu.register(at('TRIS'), { reset: tris, mask: tris, write: () => this.update(p) });
@@ -103,7 +103,7 @@ export class Ports {
     const o = this.overrides.get(name);
     if (o) return o.value;
     const { port, bit } = this.pin(name), m = 1 << bit;
-    if (this.reg(port, 'TRIS') & m) return null;
+    if (this.reg(port, 'TRIS') & m || (this.spec.tris && !(this.spec.tris[port] & m))) return null;   // (an input only: no TRIS bit)
     const lat = (this.reg(port, 'LAT') & m) !== 0;
     if (lat && this.reg(port, 'ODC') & m) return null;
     return lat ? 1 : 0;
