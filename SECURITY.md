@@ -715,8 +715,8 @@ Share Project… (and the MCP's `share_project`) shares the open project live; a
   that changes another part of the document (its meta, a root of its own), builds on changes
   the owner does not have, or would take the document past 64 MB is refused before it is applied, said as a warning
   (#3527); each change passes the
-  import gate before it is written (`core/collab-files.js`): a new file never replaces one of the project folder that is
-  not shared, a deleted file goes to the workspace's .trash, and the description's id, name, origin and trust stay the
+  import gate before it is written (`core/collab-files.js`): a file of the project folder that is not shared is
+  never replaced, changed, renamed or deleted, nor written as a drawing's HDL (`core/collab-shared.js`), a deleted file goes to the workspace's .trash, and the description's id, name, origin and trust stay the
   owner's, its paths only the project's files', as Merge Contribution takes another's description. An edit whose new
   items name the owner's client id (the versions' list, the answer to a request, which followers take as the owner's),
   or a client id another editor's edits used first, is refused by the owner and by every follower

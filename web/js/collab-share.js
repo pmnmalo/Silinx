@@ -24,7 +24,8 @@ import { writeClip } from './clipboard.js';
 import { prefKey } from './prefs.js';
 import { collab } from './collab-state.js';
 import { renderPresence, setPresenceCommands, setPresenceRoles } from './collab-presence.js';
-import { projectDoc, publishProject, putFile, docFile, putProject, sharedPath, watchDoc, editablePath, gateEdit, noteDisk } from '/core/collab-doc.js';
+import { projectDoc, publishProject, putFile, docFile, putProject, sharedPath, watchDoc, editablePath, gateEdit, noteDisk, isShared } from '/core/collab-doc.js';
+import { whyNotWritten } from '/core/collab-shared.js';
 import { applyEdits, editQueue } from '/core/collab-files.js';
 import { lateEdits } from '/core/collab-late.js';
 import { isTrusted, markEditedByEditor, untrustedNotice } from '/core/trust.js';
@@ -488,6 +489,7 @@ async function onDrawingEdits(s, paths) {
     // (its file gone from the disk meanwhile: core/collab-late.js puts the change where it is, once published again, #9376)
     if (!drawingHere(path) && s.bases.has(path)) { gone = true; continue; }
     if (!drawingHere(path) || !drawingModel(s.doc, path)) { undo = true; continue; }
+    if (!isShared(s.doc, path)) { collabLog(`WARNING: ${path}: an editor's change not written: the file is not shared.`, 'warn'); gone = true; continue; }
     if (!await writeMerged(s, path, { edited: true })) { revertDrawing(s.doc, path, s.bases); s.late.written(path); }
   }
   if (undo) {
@@ -517,7 +519,11 @@ async function writeDrawing(s, path, { edited = false, ifMatch = null } = {}) {
   const text = drawingText(path, withView(path, r.model, s.bases.get(path)));   // (the owner's own wires' style kept, #4239)
   if (sameDrawing(text, s.bases.get(path))) return true;
   let gated;
-  try { gated = gateEdit(path, text); } catch (e) { collabLog(`WARNING: ${path}: an editor's change not written: ${e.reason || e.message}.`, 'warn'); return false; }
+  try {
+    const why = edited ? whyNotWritten(s.doc, path, text, { files: (await api.project(s.project)).fileTree ?? [], was: s.bases.get(path) }) : null;
+    if (why) throw new Error(why);
+    gated = gateEdit(path, text);
+  } catch (e) { collabLog(`WARNING: ${path}: an editor's change not written: ${e.reason || e.message}.`, 'warn'); return false; }
   if (edited) await untrustEdited(s);
   // (#9489: a read of the disk that this write overlaps has the older drawing: not published, or it would take the change back)
   const done = s.queue.own();

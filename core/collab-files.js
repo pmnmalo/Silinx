@@ -9,14 +9,16 @@
 //   editorDescription(owner, text) -> json | null      an editor's silinx.json, its id, name, origin and trust the owner's
 //   applyEdits(doc, { changes, project }, store, opts) -> { written, removed, project, undone, refused }
 // What the owner never takes: a new file over one of its folder's that is not shared (too large, unreadable), a change of
+// such a file (core/collab-shared.js: a text's and a drawing's one rule), a change of
 // a file an editor does not change as text (a drawing's generated HDL, a drawing edited live), what the gate refuses.
-import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, FILE_MAX } from './collab-doc.js';
+import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateEdit, isShared, noteShared, noteDisk, diskText, FILE_MAX } from './collab-doc.js';
 import { liveDrawing, VIEW_RE, drawingText } from './drawing-kinds.js';
 import { addToProject, removeFromProject } from './project-entries.js';
 import { drawingModel, putDrawing } from './collab-model.js';
 import { textTag } from './text-tag.js';
 import { foldName } from './fold-name.js';
 import { overDisk, withDisk } from './collab-disk.js';
+import { whyNotWritten } from './collab-shared.js';
 
 const fail = m => new Error(m);
 
@@ -147,6 +149,7 @@ async function renameOnDisk(doc, [from, to], tree, store, gated) {
     if (now !== gated) await store.write(from, gated, { ifMatch: textTag(now) });
   }
   await store.rename(from, to);
+  noteShared(doc, to);   // (before the drawings linked to it are written: core/collab-shared.js)
   for (const [path, d] of linked) {
     const live = liveDrawing(path) ? drawingModel(doc, path) : null;
     if (live) { putDrawing(doc, path, { ...live.model, generatedFile: to }, { base: live.model }); await store.drawing(path); }
@@ -178,10 +181,11 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     if (onDisk.has(from) && !isShared(doc, from)) { out.undone.push(from, to); changes = changes.filter(c => c.path !== from && c.path !== to); continue; }
     if (typeof text !== 'string' || !onDisk.has(from) || [...onDisk].some(f => foldName(f) === foldName(to))) continue;
     try {
+      const why = whyNotWritten(doc, from, text, { files: onDisk, was: diskText(doc, from) });
+      if (why) throw fail(why);
       let gated = gateEdit(to, text);
       await store.untrust();
       gated = await store.alone(() => renameOnDisk(doc, [from, to], [...onDisk].filter(f => f !== from), store, gated));
-      noteShared(doc, to);
       noteDisk(doc, to, gated);
       dropFile(doc, from);   // (no longer shared)
       wrote(to, gated);
@@ -201,9 +205,12 @@ export async function applyEdits(doc, { changes = [], renames = [], project = fa
     const same = c.kind === 'created' && !onDisk.has(c.path) ? [...onDisk].find(f => foldName(f) === foldName(c.path)) : undefined;
     const path = same ?? c.path;
     const ok = c.kind === 'created'
-      ? !onDisk.has(c.path) && (!same || (textEditable(doc, same, generated) && (docFile(doc, same) !== null || deleted.has(same))))
-      : onDisk.has(c.path) && textEditable(doc, c.path, generated);
+      ? !onDisk.has(c.path) && (!same || (textEditable(doc, same, generated) && isShared(doc, same)))
+      : onDisk.has(c.path) && isShared(doc, c.path) && textEditable(doc, c.path, generated);
     if (!ok) { (c.kind === 'changed' && !onDisk.has(c.path) && textEditable(doc, c.path, generated) ? (out.gone ||= []) : out.undone).push(c.path); continue; }
+    // (a drawing whose HDL would be made over a file that is not shared)
+    const why = whyNotWritten(doc, path, text, { files: onDisk, was: diskText(doc, path) });
+    if (why) { warn(`${c.path}: an editor's change not written: ${why}`); out.refused = true; continue; }
     // (#9516: a file of the disk that another program changed, Git's pull, and the document has not yet: never written over)
     if (c.kind === 'changed' && store.text) {
       try {

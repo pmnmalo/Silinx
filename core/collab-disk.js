@@ -40,7 +40,7 @@ export async function overDisk(doc, path, store, { warn = () => {}, has = () => 
     if (text !== mine && store.held?.(path, text === null)) { await store.untrust(); return { held: true }; }
     if (text === null) {
       const apart = latePath(path, has);
-      if (!putFile(doc, apart, mine)) throw new Error('too large to be kept apart');
+      if (!putFile(doc, apart, mine, { shared: false })) throw new Error('too large to be kept apart');
       editFile(doc, path, now);
       noteDisk(doc, path, now);
       warn(`${path}: an editor's change, in the same lines as another program's, is kept in ${apart}`);
@@ -72,7 +72,7 @@ export async function drawingFromDisk(doc, path, store, bases, { warn = () => {}
   const theirs = parsed(now), was = parsed(base);
   if (theirs && was && !bothChanged(path, was, mine, theirs)) { syncDrawing(doc, path, now, bases); return { ifMatch }; }
   const apart = latePath(path, has);
-  if (!putFile(doc, apart, apartText(path, drawingText(path, mine)))) throw new Error('too large to be kept apart');
+  if (!putFile(doc, apart, apartText(path, drawingText(path, mine)), { shared: false })) throw new Error('too large to be kept apart');
   if (theirs) { putDrawing(doc, path, theirs); bases.set(path, now); } else syncDrawing(doc, path, now, bases);
   putFile(doc, path, now);
   warn(`${path}: an editor's change, of what another program changed too, is kept in ${apart}`);
