@@ -20,7 +20,7 @@ import { mountMultiProps } from './sch-multi.js';
 import { mountCompareTicks } from './sch-compare.js';
 import { setMarkerWidth } from '/core/schmarker.js';
 import { instName, markerNameTaken, renameError } from '/core/schname.js';
-import { arrayName, arrayOf, arrayWidth, withArrayWidth, sharedPins } from '/core/sch-array.js';
+import { arrayOf, arrayWidth, withArrayWidth, sharedPins } from '/core/sch-array.js';
 import { graphicProps } from './sch-graphics.js';
 import { isFreeStyle } from '/core/wire-style.js';
 import { hasComposition } from '/core/symlib.js';
@@ -185,7 +185,7 @@ export function mountProps(ctx) {
     propBody.append(h('div', { class: 'se-ptitle', text: title }), h('div', { class: 'se-note se-sum', 'data-no-i18n': '', text: sum }),
       h('div', { class: 'se-pbtns' }, h('button', { class: 'btn ro-ok se-infobtn', type: 'button', text: 'Symbol Info…', title: 'Symbol Info (F1)', onclick: () => openInfo(infoTarget()) }), intoButton(s, opener(opts, live))));
     // (cleared: a fresh automatic name, inst_n, not drawn, #3300)
-    propBody.append(field('Instance name', inp(s.name, v => { s.name = String(v).trim() ? newName(v, s.name, s.type === 'module' && arrayName(v)) : instName(doc(), s.id, ''); })), ...arrayWidthField(s, { inp, field, doc }), ...sharedPinsField(s, sd, { field, edit }));   // (reg(3:0): an arrayed instance, #3755; its Width, #3950; its Shared pins, #3966)
+    propBody.append(field('Instance name', inp(s.name, v => { s.name = newInstName(doc(), s, v, flash); })), ...arrayWidthField(s, { inp, field, doc }), ...sharedPinsField(s, sd, { field, edit }));   // (reg(3:0): an arrayed instance, #3755; its Width, #3950; its Shared pins, #3966)
     for (const p of symbolParams(s)) {
       const v = s.params[p.name];
       let el;
@@ -286,9 +286,9 @@ export function mountProps(ctx) {
     if (r) flash(`${r}: choose another name.`, 'error');
     return !!r;
   }
-  function newName(v, old, arrayed = false) {
+  function newName(v, old) {
     const name = String(v).trim();
-    return !name || (!arrayed && refused(name)) ? old : name;   // (an arrayed instance's base, reg of reg(3:0): never written alone)
+    return !name || refused(name) ? old : name;
   }
   function portProps(p) {
     propBody.append(h('div', { class: 'se-ptitle', text: 'I/O Marker' }));
@@ -370,6 +370,13 @@ function tapIndex(s, p, inp, flash) {
     s.params[p.name] = n;
   }, { type: 'number', ...(p.name === 'msb' ? { min: other() } : { min: 0, max: other() }) });
   return el;
+}
+
+// an instance's name typed: what Rename… refuses refused with its message (#10791), the old one kept; empty: a fresh automatic one
+function newInstName(doc, s, v, flash) {
+  const name = instName(doc, s.id, v), why = name === s.name ? null : renameError(doc, 'sym', s.id, name);
+  if (why) flash(why, 'error');
+  return why ? s.name : name;
 }
 
 // a module's instance's Width (#3950): its copies, the range of its name, reg(7:0) for 8 (the name its one source); a

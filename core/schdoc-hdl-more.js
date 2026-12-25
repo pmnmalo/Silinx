@@ -231,7 +231,7 @@ export function mountSymbolCasesMore(ctx) {
         const copyConns = i => conns.map(([k, a, sl]) => [k, a && sl ? sliceOf(...at0(a, sl.n), i - lo, sl.w, ci) : a]);
         for (const [label, cs0] of arr ? arr.indices.map(i => [copyName(arr, i), copyConns(i)]) : [[s.name, conns]]) {
           if (ci) {
-            const lines = [`${label} : entity work.${mname}`];
+            const lines = [`${hdlName(label, lang)} : entity work.${mname}`];
             if (gens.length) lines.push(`  generic map (\n${gens.map(([k, v]) => `    ${k} => ${v}`).join(',\n')}\n  )`);
             const cs = cs0.map(([k, a]) => `    ${k} => ${a ?? 'open'}`);
             if (cs.length) lines.push(`  port map (\n${cs.join(',\n')}\n  );`); else lines[lines.length - 1] += ';';   // (a module without ports, #1695)

@@ -9,6 +9,7 @@ import {
   stripComments, symbolDef, validIdent, vhdlBits, vlogBits,
 } from './schdoc.js';
 import { mountSymbolHdl } from './schdoc-hdl-symbol.js';
+import { instanceLabels } from './sch-array.js';
 import { vhdlEntity, vhdlType, vlogModule, vlogRange } from './hdl-emit.js';
 
 // ===================================================================== HDL generation
@@ -118,6 +119,14 @@ export function generateHdl(docIn, opts = {}) {
     else if (rsvd(p.name)) diags.push({ severity: 'warning', message: `${rsvd(p.name)}: rename it`, ref: { kind: 'port', id: p.id }, x: p.x, y: p.y });
     ports.push({ ...p, name: hdlName(p.name, lang), net });
     if (net && !portOf.has(net)) portOf.set(net, p);
+  }
+  // an instance's name (#10791): the HDL has it as typed where the symbol is an instance there (a module's, a primitive's, a
+  // block's), a copy's for an array; a gate's is only in the comments and the messages, and makes the signals' it needs
+  for (const s of doc.symbols) {
+    const bad = instanceLabels(s).some(l => !validIdent(l, lang) && !escapedName(l));
+    if (!bad || rsvd(s.name)) continue;   // (a reserved word: netlist's own message)
+    const written = s.type === 'module' || SYMBOLS[s.type]?.prim || isBlock(s);
+    diags.push({ severity: written ? 'error' : 'warning', message: `instance name '${s.name}' is not a valid ${lang.toUpperCase()} identifier`, ref: { kind: 'symbol', id: s.id }, x: s.x, y: s.y });
   }
   // net names & types
   // (a net of some bits of a bus, a(0), #1688: those bits of the bus's signal, read and driven as such)

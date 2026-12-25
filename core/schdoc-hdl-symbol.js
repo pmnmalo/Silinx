@@ -5,7 +5,7 @@ import { SYMBOLS, newDoc, symbolPins } from './schdoc.js';
 import { componentDecl, genericValue, initWords, primitiveOf } from './primitives.js';
 import { mountSymbolCases } from './schdoc-hdl-cases.js';
 import { mountSymbolCasesMore } from './schdoc-hdl-more.js';
-import { BLOCK_MARK, generateHdl } from './schdoc-hdl.js';
+import { BLOCK_MARK, generateHdl, hdlName } from './schdoc-hdl.js';
 import { vhdlType } from './hdl-emit.js';
 
 /** { subs, symbolHdl, syms } of generateHdl. */
@@ -50,7 +50,7 @@ export function mountSymbolHdl(ctx) {
     }
     for (const d of sub.own) diags.push({ severity: d.severity, message: /^U1\b/.test(d.message) ? d.message.replace(/^U1\b/, s.name) : `${s.name}: ${d.message}`, ref: { kind: 'symbol', id: s.id, ...(d.pin ? { pin: d.pin } : {}) } });
     const conns = used.map(u => [u.q.name, u.q.dir === 'out' ? OUTN(s, u.q.name) : INN(s, u.q.name)]);
-    body.push(ci ? `${s.name} : entity work.${sub.name}\n  port map (\n${conns.map(([k, a]) => `    ${k} => ${a}`).join(',\n')}\n  );`
+    body.push(ci ? `${hdlName(s.name, lang)} : entity work.${sub.name}\n  port map (\n${conns.map(([k, a]) => `    ${k} => ${a}`).join(',\n')}\n  );`
       : `${sub.name} ${s.name} (\n${conns.map(([k, a]) => `  .${k}(${a})`).join(',\n')}\n);`);
   };
 
@@ -91,7 +91,7 @@ export function mountSymbolHdl(ctx) {
     // (VHDL: a pin of one bit that UNISIM declares a vector, DIP(0 downto 0), associated by its bit 0)
     const formal = (k, a) => (ci && a != null && r.pins.find(q => q.name === k)?.vec && r.pins.find(q => q.name === k).width === 1 ? `${k}(0)` : k);
     if (ci) {
-      const lines = [`${s.name} : ${r.name}`];
+      const lines = [`${hdlName(s.name, lang)} : ${r.name}`];
       if (gens.length) lines.push(`  generic map (\n${gens.map(([k, v]) => `    ${k} => ${v}`).join(',\n')}\n  )`);
       lines.push(`  port map (\n${conns.map(([k, a]) => `    ${formal(k, a)} => ${a ?? 'open'}`).join(',\n')}\n  );`);
       body.push(lines.join('\n'));

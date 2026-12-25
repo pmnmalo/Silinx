@@ -67,7 +67,14 @@ uiTest('#405 schematic Properties: the sheet, a gate (inputs, inverted inputs, a
     r.type = doc().symbols[0].type;
     set(field('Instance name'), 'signal');
     r.refused = doc().symbols[0].name;
-    set(field('Instance name'), 'G1');
+    // (#10791: what Rename… refuses refused, with its message)
+    const said = calls.length;
+    set(field('Instance name'), 'my inst!');
+    r.invalid = [doc().symbols[0].name, calls.splice(said).filter((c) => c[0] === 'flash').map((c) => c.slice(1))];
+    const taken = calls.length;
+    set(field('Instance name'), 'G1');   // (the GND's)
+    r.taken = [doc().symbols[0].name, calls.splice(taken).filter((c) => c[0] === 'flash').map((c) => c.slice(1))];
+    set(field('Instance name'), 'G2');
     r.name = doc().symbols[0].name;
     propBody.querySelector('.se-infobtn').click();
     await tick();
@@ -93,11 +100,13 @@ uiTest('#405 schematic Properties: the sheet, a gate (inputs, inverted inputs, a
   assert.deepEqual(out.lang, ['verilog', 'verilog']);
   assert.equal(out.title, 'AND2');
   // (Pins per bit since #2079)
+  assert.deepEqual(out.invalid, [out.refused, [["'my inst!' is not a valid name: use a letter, then letters, digits and single _ (not at the end).", 'error']]]);
+  assert.deepEqual(out.taken, [out.refused, [["'G1' is already the name of another instance: choose another name.", 'error']]]);
   assert.deepEqual(out.gate, ['Instance name', 'Width', 'Pins per bit (I0_0.., O0..)', 'Inputs', 'Inverted inputs']);
   assert.deepEqual(out.inputs, ['2', '3', '4']);
   assert.equal(out.type, 'and3b1');
   assert.equal(out.refused, 'U1');
-  assert.equal(out.name, 'G1');
+  assert.equal(out.name, 'G2');
   assert.deepEqual(out.gateCalls, ['onSelect null', 'edit', 'onSelect null', 'edit', 'onSelect null', 'flash true', 'edit', 'onSelect null', 'edit',
     'onSelect null', 'openInfo target']);
   assert.deepEqual(out.port, ['Name', 'Direction', 'Width', 'HDL type']);
