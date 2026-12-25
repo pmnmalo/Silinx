@@ -194,6 +194,10 @@ test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s re
     'the MSSP as an I2C slave (SSPM 0110) is not emulated: RC3, RC4 and RC5 stay ports': 'o MSSP como um periférico I2C (SSPM 0110) não é emulado: RC3, RC4 e RC5 continuam portos',
     'the LCD is written with its power off (RD7 is not 1): the write is ignored': 'o LCD é escrito com a sua alimentação desligada (RD7 não está a 1): a escrita é ignorada',
     'an I2C bus collision (BCLIF): SDA at 0 at a start; is each line pulled up?': 'uma colisão no barramento I2C (BCLIF): SDA a 0 num start; cada linha tem a sua resistência de pull-up?',
+    // (a PIC18F452's, #5506)
+    'PC 0x000200: the 31-level stack is full: the device is reset (STVREN)': 'PC 0x000200: a pilha de 31 níveis está cheia: o dispositivo faz reset (STVREN)',
+    "PC 0x008000: the program runs past the PIC18F452's program memory": 'PC 0x008000: o programa passa para lá do fim da memória de programa do PIC18F452',
+    "4 byte(s) outside the PIC18F452's memories ignored": '4 byte(s) fora das memórias do PIC18F452 ignorado(s)',
     // (an ESP32-C3's, #9232)
     "the RTC's I2C is not modelled: its registers read 0 and ignore writes": 'não modelado: o I2C do RTC; os seus registos leem 0 e ignoram as escritas',
     "GPIO5: the IO MUX's function 2 is not modelled: it drives nothing": 'GPIO5: a função 2 do IO MUX não é modelada: não põe nada no pino',
