@@ -7,7 +7,8 @@
 // PL's registers) handed over in the pieces its checks of the time make (`segs`, each with the check before it, `since`, so
 // that the node takes each in its own window), the next target awaited. A read of the PL's registers hands over too, at its
 // time, and waits for its value (the node's, from the PL's simulation, once the scheduler is there: { value }, part 5c), and so
-// does a read of GPIO bank 2's or 3's inputs over EMIO (`emio`: the bank, #9245). Its first command holds the program and the PS ({ program: { source, file },
+// does a read of GPIO bank 2's or 3's inputs over EMIO (`emio`: the bank, #9245). A value that holds for the scheduler's window says
+// so ({ value, until }: the window's end), and the reads that window would answer take it with no wait (#10589). Its first command holds the program and the PS ({ program: { source, file },
 // ps, pl: the node simulates the PL's registers }); once the program returned or stopped, each command is answered at
 // once. The Workers: web/js/zynq-ps-worker.js (a page's), server/zynq-ps-worker.js (Node's).
 //
@@ -25,8 +26,8 @@ const STEPS = 100;
 const MANY = 4000;
 
 /** The engine on the shared buffer `sab`; `ready()` once it waits for its first command; `pass` false: every turn of its
- *  program's delays run (a test's reference). */
-export function runZynqPsEngine({ sab, ready = () => {}, pass = true }) {
+ *  program's delays run, `keep` false: every read asked (a test's references). */
+export function runZynqPsEngine({ sab, ready = () => {}, pass = true, keep = true }) {
   const box = mailbox(sab);
   let m = null, vt = 0, target = 0, need = 0, sent = { bytes: 0, gpio: 0, emio: 0 }, end = null, writes = [];
   let segs = [], many = 0, since = -1;   // (since: the time last checked; -1: none yet; need: the scheduler's time, which each answer reaches)
@@ -54,12 +55,24 @@ export function runZynqPsEngine({ sab, ready = () => {}, pass = true }) {
     need = cmd.need;
     return cmd;
   };
+  // the value of the read `q` (`key`: its register's or bank's) at t: the last one's as long as the same window would answer it (one
+  // whose end is after the time last checked), or awaited
+  const kept = new Map();
+  const ask = (key, q, t) => {
+    vt = t;
+    cut();
+    const k = kept.get(key);
+    if (k && since < k.until) return k.value;
+    const { value = 0, until = null } = pause({ ...q, t });
+    if (until != null && keep) kept.set(key, { value, until }); else kept.delete(key);
+    return value;
+  };
   // (the PL's registers the node's: a write handed over with the next answer, a read now, its value awaited)
   const pl = {
     write: (off, value, t) => { writes.push({ off, value: Number(value), t }); },
-    read: (off, t) => { vt = t; cut(); return BigInt(pause({ off, t }).value ?? 0); },
+    read: (off, t) => BigInt(ask(off, { off }, t)),
   };
-  const emio = { read: (bank, t) => { vt = t; cut(); return Number(pause({ emio: bank, t }).value ?? 0); } };
+  const emio = { read: (bank, t) => Number(ask(`emio ${bank}`, { emio: bank }, t)) };
   // the turns of a delay passed (core/c-interp-count.js, #10589): those before the first check of the time that would do more than
   // note it, the target's (none while something waits to be handed over); the last check passed noted
   const passTurns = (steps, per, most) => {

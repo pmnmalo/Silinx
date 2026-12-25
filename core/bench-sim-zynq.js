@@ -286,8 +286,15 @@ export class ZynqPsNode extends PsNode {
       // (a read of the PL's registers or inputs: answered, the run to t going on)
       got = [];
       this.reading = null;
-      cmd = { value: q.emio != null ? this.emioRead(q.emio, q.t) : this.plRead(q.off, q.t) };
+      cmd = { value: q.emio != null ? this.emioRead(q.emio, q.t) : this.plRead(q.off, q.t), ...(this.still(q) && { until: t }) };
     }
+  }
+
+  // whether the read `q` gives the same all along a window (its inputs change between two): an input's lines, none the program
+  // drives; an ro register of the map
+  still(q) {
+    if (q.emio != null) return ![...this.emio].some(([line, dir]) => dir === 'inout' && line >> 5 === q.emio - 2);
+    return !this.inFn(q.off) && this.pl.regs.some((r) => r.addr === (q.off & 0xfff) && r.access === 'ro');
   }
 
   /** Its Worker ended (the run over). */
