@@ -138,6 +138,8 @@ export const FSM_PT_PATTERNS = [
   [/^(State .+|Transition .+ → .+): '(.*)' is not an output$/, (m, w, o) => `${where(w)}: '${o}' não é uma saída`],
   [/^(State .+|Transition .+ → .+): the value '(.*)' of (\S+) must be a constant \(e\.g\. 0, 1, 4'b1010, 5\)$/, (m, w, v, o) => `${where(w)}: o valor '${v}' de ${o} tem de ser uma constante (p.ex. 0, 1, 4'b1010, 5)`],
   [/^(State .+|Transition .+ → .+): the value (.*) of (\S+) does not fit in (\d+) bit\(s\)$/, (m, w, v, o, k) => `${where(w)}: o valor ${v} de ${o} não cabe em ${k} bit(s)`],
+  // (Convert to ASM chart, #10798: core/fsm-asm.js fsmToAsmWarnings)
+  [/^(?:(\S+\.asm\.json): )?the user-defined state codes are not kept, an ASM chart having none of its own; the chart encodes the states in binary$/, (m, f) => `${f ? `${f}: ` : ''}os códigos de estado definidos pelo utilizador não são mantidos: um fluxograma ASM não tem códigos próprios; o fluxograma codifica os estados em binário`],
   // (the codes of the user's, core/fsm-codes.js, #4908)
   [/^State (.+) has no code: in the encoding of the user's each state has its own$/, 'O estado $1 não tem código: na codificação definida pelo utilizador cada estado tem o seu'],
   [/^State (.+): its code '(.*)' must be binary digits \(0 and 1\)$/, "Estado $1: o seu código '$2' tem de ser dígitos binários (0 e 1)"],

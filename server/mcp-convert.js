@@ -137,7 +137,9 @@ export const CONVERT_TOOLS = [
         const asm = withProjectStandard(pj, { ...F.fsmToAsm(f), name: n });
         delete asm.generatedFile; delete asm.base;
         await P.writeFile(name, `${dir}/${n}.asm.json`, JSON.stringify(asm, null, 2));
-        return { text: `State diagram '${rel}' -> ASM chart ${dir}/${n}.asm.json (module '${n}'; not linked to the diagram).`, data: { project: name, made: [`${dir}/${n}.asm.json`] } };
+        const warnings = F.fsmToAsmWarnings(f);
+        return { text: [`State diagram '${rel}' -> ASM chart ${dir}/${n}.asm.json (module '${n}'; not linked to the diagram).`, ...warnings.map(w => `WARNING: ${dir}/${n}.asm.json: ${w}`)].join('\n'),
+          data: { project: name, made: [`${dir}/${n}.asm.json`], warnings } };
       }
       if (to === 'fsm') {
         let f;

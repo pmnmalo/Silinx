@@ -313,6 +313,23 @@ uiTest('State diagram (FSM): step-by-step simulation, Mealy labels, module -> di
   await page.waitFor(() => window.Silinx.hdlToSch?.['xc3s250e/src/seq.vhd'] === 'xc3s250e/src/seq.fsm.json', [], { what: 'linked' });
 });
 
+uiTest('#10798 State diagram: Convert to ASM chart says in the console that the user-defined codes are not kept', E, async (page) => {
+  const m = normalizeFsm({
+    name: 'ue', encoding: 'user', inputs: [{ name: 'x', width: 1 }], outputs: [{ name: 'z', width: 1 }],
+    states: [{ id: 'a', name: 'A', x: 100, y: 100, code: '10' }, { id: 'b', name: 'B', x: 300, y: 100, code: '01', outputs: { z: '1' } }],
+    transitions: [{ id: 't1', from: 'a', to: 'b', cond: 'x' }, { id: 't2', from: 'b', to: 'a', cond: 'x' }], initial: 'a',
+  });
+  await makeProject(env, { name: 'FsmCodes', files: { 'xc3s250e/src/ue.fsm.json': JSON.stringify(m, null, 2) } });
+  await page.openProject('FsmCodes');
+  await page.eval(() => window.SilinxApp.openFsm('xc3s250e/src/ue.fsm.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'fsm:xc3s250e/src/ue.fsm.json' && document.querySelector(ed), [ED]);
+  await page.click(`${ED} .tb-more-btn`);
+  await page.click(`${ED} .asm-btn`, { text: 'Convert to ASM chart' });
+  await page.waitFor(() => window.Silinx.active?.id === 'asm:xc3s250e/src/ue_asm.asm.json', [], { what: 'ASM chart opened', timeout: 15000 });
+  const said = await page.eval(() => [...document.querySelectorAll('#console-log > *')].map((l) => l.firstChild?.nodeValue || '').filter((l) => /state codes/.test(l)));
+  assert.deepEqual(said, ['WARNING: xc3s250e/src/ue_asm.asm.json: the user-defined state codes are not kept, an ASM chart having none of its own; the chart encodes the states in binary']);
+});
+
 uiTest('State diagram (FSM) in Portuguese: every label of the editor, the panels and the problems is translated', E, async (page) => {
   const m = normalizeFsm({
     name: 'pt', type: 'mealy', inputs: [{ name: 'x', width: 1 }, { name: 'y', width: 2 }], outputs: [{ name: 'z', width: 1 }],
