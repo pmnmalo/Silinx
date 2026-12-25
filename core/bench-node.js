@@ -97,7 +97,9 @@ export function editInterface(m, id, op = {}, { path = BENCH_PATH } = {}) {
   const p = m.parts[i], kind = partNodeKind(p, partDefOf(p));
   if (!kind) return { error: `${p.id} (${p.type}) is no device of the bench: a board, a Terminal or an MQTT broker is` };
   const node = String(p.label || p.id), sys = benchModelOf(m, { path, defOf: partDef });
-  const r = op.add ? addInterface(sys, node, op.add) : op.change != null ? changeInterface(sys, node, String(op.change), op.fields ?? {})
+  // (an add sees the bench's cables, its System's links, #10565)
+  const cabled = { ...sys, links: [...(sys.links ?? []), ...(m.cables ?? []).filter((c) => !sys.links?.some((l) => l.id === c.id))] };
+  const r = op.add ? addInterface(cabled, node, op.add) : op.change != null ? changeInterface(sys, node, String(op.change), op.fields ?? {})
     : op.remove != null ? removeInterface(sys, node, String(op.remove)) : { error: `${node}: an interface's edit is add, change or remove` };
   if (r.error) return { error: r.error };
   const n = r.system.nodes.find((x) => lc(x.id) === lc(node));
@@ -131,6 +133,18 @@ const ADDS = {
   fpga: (n) => [{ kind: 'uart' }, { kind: 'gpio' }, { kind: 'spi' }, { kind: 'i2c' }, ...(psOfBoard(n.board, n.variant) && !n.interfaces.some((f) => f.ps) ? [{ kind: 'uart', ps: true }] : [])],
   mcu: (n) => { const b = mcuBoard(n.board); return [{ kind: 'gpio' }, ...(b?.network && !n.interfaces.some((f) => f.kind === 'mqtt') ? [{ kind: 'mqtt', name: 'mqtt' }] : []), ...(MCU_KINDS[boardKind(b)] ?? MCU_KINDS.avr).buses.filter((k) => k !== 'i2c' || !b || Object.keys(b.i2cs).length).map((k) => ({ kind: k }))]; },
 };
+
+// a bus's signals in its tip's order, and what follows a board's (`spiMapped`: an Explorer 16/32's SPI modules mapped by its program, #6074)
+const BUS_SIGNALS = { spi: ['SPI', 'spis', ['sck', 'mosi', 'miso', 'ss']], i2c: ['I²C', 'i2cs', ['scl', 'sda']] };
+/** What + SPI or + I²C (`kind`) adds on the processor board `board`: its own buses' names and pins (#10565; core/boards-mcu.js),
+ *  the first with its signals' names; null: it has none. */
+export function busTip(board, kind) {
+  const b = mcuBoard(board), [name, key, signals] = BUS_SIGNALS[kind] ?? [], all = Object.entries(b?.[key] ?? {});
+  if (!all.length) return null;
+  const named = (x) => signals.map((s) => `${s.toUpperCase()} ${x[s]}`).join(', '), bare = (x) => signals.map((s) => x[s]).join(', ');
+  if (all.length === 1) return `Add the board's ${name} bus (${all[0][0]}), the master: ${named(all[0][1])}`;
+  return `Add one of the board's ${name} buses, the master: ${all.map(([id, x], i) => `${id} (${i ? bare(x) : named(x)})`).join(' or ')}${kind === 'spi' && b.spiMapped ? ', where the program maps an SPI module' : ''}`;
+}
 
 /** The interfaces the bench `m`'s part `id` can be given for a cable (#7790: the Cable tool's menu on a board with none,
  *  edit_circuit's cable): interfaceAdds' that editInterface takes (a microcontroller's buses all added: none), of the

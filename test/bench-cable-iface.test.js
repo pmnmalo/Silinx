@@ -5,16 +5,20 @@
 // saved (core/circuit-cables.js withBenchInterfaces), then the cable added on it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { interfaceAdds, cableAdds, addCableInterface, addKey, noCableInterface, editInterface } from '../core/bench-node.js';
+import { busTip, interfaceAdds, cableAdds, addCableInterface, addKey, noCableInterface, editInterface } from '../core/bench-node.js';
 import { withBenchInterfaces, addCable } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { benchModelOf, isNodePart } from '../core/bench-doc.js';
+import { MCU_BOARDS, benchModelOf, isNodePart } from '../core/bench-doc.js';
 import { partDef, partDefOf } from '../core/circuit-parts.js';
 
+globalThis.localStorage ??= { getItem: () => null, setItem: () => {} };
+const { LOCALES } = await import('../web/js/i18n.js');
 const isBoard = (t) => isNodePart(partDef(t));
 const bench = () => normalizeCircuit({ name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', label: 'fpga' }, { id: 'U1', type: 'arduino-uno', label: 'uno', x: 40 },
   { id: 'P1', type: 'pico', label: 'pico', x: 80 }, { id: 'Z1', type: 'fpga-zybo-z7', label: 'zybo', x: 120 }, { id: 'E1', type: 'esp32-devkitc', label: 'esp', x: 160 },
   { id: 'W1', type: 'pico-w', label: 'picow', x: 200 }, { id: 'T1', type: 'terminal', label: 'term', x: 240 }, { id: 'D1', type: 'led', x: 280 }], wires: [] });
+// (the page's Portuguese patterns of the bench)
+const pt = (s) => { const p = LOCALES.pt.patterns.find(([re]) => re.test(s)); return p ? s.replace(p[0], p[1]) : s; };
 const keys = (list) => list.map(addKey);
 const part = (m, id) => m.parts.find((p) => p.id === id);
 
@@ -85,4 +89,38 @@ test('refused: a kind its board does not take (those it takes listed), none of t
   assert.deepEqual(addCableInterface(m, 'T1', 'uart'), { error: 'term has no interface to join, and its board takes no interface a cable could join' });
   assert.deepEqual(addCableInterface(m, 'X9', 'uart'), { error: 'no part X9 in the circuit' });
   assert.equal(noCableInterface('pico', 'i2c'), 'pico has no interface to join, and its board takes no I²C interface a cable could join');
+});
+
+test('#10565 + SPI and + I²C say their own board\'s buses, their names and pins', () => {
+  assert.deepEqual(['arduino-uno', 'arduino-mega', 'arduino-leonardo'].map((b) => busTip(b, 'spi')), ['SCK D13, MOSI D11, MISO D12, SS D10', 'SCK D52, MOSI D51, MISO D50, SS D53', 'SCK SCK, MOSI MOSI, MISO MISO, SS D10'].map((x) => `Add the board's SPI bus (SPI), the master: ${x}`));
+  assert.equal(busTip('esp32-devkitc', 'spi'), "Add one of the board's SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)");
+  assert.equal(busTip('esp32-c3-devkitm', 'spi'), "Add the board's SPI bus (SPI1), the master: SCK GPIO6, MOSI GPIO7, MISO GPIO2, SS GPIO10");
+  assert.equal(busTip('pico', 'i2c'), "Add one of the board's I²C buses, the master: I2C0 (SCL GP5, SDA GP4) or I2C1 (GP7, GP6)");
+  assert.equal(busTip('explorer-1632', 'spi'), "Add one of the board's SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module");
+  assert.deepEqual([busTip('picdem2plus', 'spi'), busTip('basys2', 'spi'), busTip('pico', 'gpio')], [null, null, null]);
+  // (every bus of every board in its tip, which has a Portuguese translation)
+  for (const b of MCU_BOARDS) for (const [k, key] of [['spi', 'spis'], ['i2c', 'i2cs']]) {
+    const tip = busTip(b.id, k), all = Object.entries(b[key]);
+    assert.equal(tip != null, all.length > 0, `${b.id} ${k}`);
+    for (const [name, pins] of all) for (const x of [name, ...Object.values(pins)]) assert.ok(tip.includes(x), `${b.id}: ${x}`);
+    if (tip) assert.match(pt(tip), /^Acrescentar (o barramento|um dos barramentos) [^,]+, o mestre: (?!.* or )/, tip);
+  }
+});
+
+test('#10565 an MSP430 LaunchPad takes its SPI and its I²C bus, one module one of them at a time', () => {
+  const m = normalizeCircuit({ name: 'bench', parts: [{ id: 'G1', type: 'msp-exp430g2et', label: 'g2' }, { id: 'R1', type: 'msp-exp430fr2433', label: 'fr', x: 60 }], wires: [] });
+  for (const id of ['G1', 'R1']) assert.deepEqual(keys(interfaceAdds(part(m, id), partDefOf(part(m, id)))), ['gpio', 'spi', 'i2c']);
+  const iface = (r) => [r.error, r.node?.interfaces.at(-1).name, r.node?.interfaces.at(-1).kind], spi = editInterface(m, 'G1', { add: { kind: 'spi' } });
+  assert.deepEqual([iface(spi), iface(editInterface(m, 'R1', { add: { kind: 'i2c' } }))], [[undefined, 'UCB0', 'spi'], [undefined, 'UCB0', 'i2c']]);
+  // (the G2553's USCI_B0 its SPI, then not its I²C too)
+  const no = (n, x, is, first) => `${n}: ${x} is its ${is} already, and one module is one of them at a time: remove its ${first} first`;
+  assert.equal(editInterface(spi.model, 'G1', { add: { kind: 'i2c' } }).error, no('g2', 'UCB0', 'SPI bus', 'interface'));
+  // (the FR2433's eUSCI_A1 its UART: it gives way, and is back when the bus is removed; with a cable on it, refused)
+  const names = (r) => r.node.interfaces.map((f) => `${f.name} ${f.kind}`), fr = editInterface(m, 'R1', { add: { kind: 'spi' } });
+  assert.deepEqual([names(fr), names(editInterface(fr.model, 'R1', { remove: 'UCA1' }))], [['UCA0 uart', 'UCA1 spi'], ['UCA0 uart', 'UCA1 uart']]);
+  const cabled = addCable(m, benchModelOf(m, { defOf: partDef }), { a: 'fr.UCA1', b: 'g2.UCA0' }, { isBoard });
+  assert.equal(cabled.error, undefined);
+  assert.equal(editInterface(cabled.model, 'R1', { add: { kind: 'spi' } }).error, no('fr', 'UCA1', 'UART', 'cable'));
+  assert.equal(pt(no('fr', 'UCA1', 'UART', 'cable')), 'fr: UCA1 já é a UART dela, e um módulo é um só de cada vez: retire primeiro o seu cabo');
+  assert.deepEqual([keys(cableAdds(m, 'R1', { kind: 'spi' })), keys(cableAdds(cabled.model, 'R1', { kind: 'spi' }))], [['spi'], []]);   // (the Cable tool's menu)
 });

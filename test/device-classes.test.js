@@ -197,7 +197,9 @@ test('#7899 the rest by architecture: each row\'s buses, its USB port\'s UART, i
     assert.ok(Array.isArray(r.buses) && r.buses.every((k) => ['spi', 'i2c'].includes(k)), `${a}: buses`);
     assert.match(r.firmware, /^(firmware|program): a \.(hex|py) /, `${a}: firmware`);
   }
-  assert.deepEqual(rows.filter(([, r]) => !r.buses.length).map(([a]) => a), ['msp430']);
+  assert.deepEqual(rows.filter(([, r]) => !r.buses.length).map(([a]) => a), []);
+  // (as its boards have, #10565: a bus an architecture's boards have pins for is one of its kinds, and the other way round)
+  for (const [k, key] of [['spi', 'spis'], ['i2c', 'i2cs']]) assert.deepEqual(rows.filter(([a, r]) => MCU_BOARDS.some((b) => boardKind(b) === a && Object.keys(b[key]).length) !== r.buses.includes(k)).map(([a]) => a), [], k);
   assert.deepEqual(rows.filter(([, r]) => r.usbUart).map(([a, r]) => [a, r.usbUart]), [['avr', 'Serial'], ['pic24', 'UART']]);
   assert.deepEqual(BOARD_TYPES, [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: 'Arduino' }, { id: 'pic24', label: 'PIC24' }, { id: 'pic16', label: 'PIC16' }, { id: 'rp2040', label: 'Raspberry Pi Pico' },
     { id: 'esp32', label: 'ESP32' }, { id: 'nrf52', label: 'micro:bit' }, { id: 'stm32', label: 'STM32' }, { id: 'msp430', label: 'MSP430 LaunchPad' }]);

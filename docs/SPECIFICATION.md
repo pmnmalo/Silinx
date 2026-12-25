@@ -3771,8 +3771,9 @@ longer there, #7594: Set as Top Module, I/O Pin Planning, its folder and the Lib
 CPU clock and FCLK0 in MHz, and its register map; a microcontroller's firmware, language and runtime; a board's USB id
 and serial number, the latter this computer's, with Identify… and Forget, #8232), checked as the MCP's `edit_circuit` `set` checks them. Its interfaces are there too: an FPGA
 board's `+ UART`, `+ GPIO`, `+ SPI`, `+ I²C` (a Zynq's `+ PS UART`), a microcontroller board's `+ GPIO`, its board's
-buses and a network's `+ MQTT` (a Pico W's, a Pico 2 W's, an ESP32's, #9038); each one's fields; Remove Interface (a microcontroller's UARTs are its board's: they
-stay). A renamed interface's cables follow it, a removed one's go with it; a refusal is said in the console. The MCP's
+buses (`+ SPI`, `+ I²C`, each tip naming that board's own buses and pins, #10565) and a network's `+ MQTT` (a Pico W's, a Pico 2 W's, an ESP32's, #9038); each one's fields; Remove Interface (a microcontroller's UARTs are its board's: they
+stay, but the one of an MSP430's module given to a bus, one of them at a time: it gives way when it has no cable, and is back when the bus
+is removed). A renamed interface's cables follow it, a removed one's go with it; a refusal is said in the console. The MCP's
 `edit_circuit` does the same with its `interface` operation.
 
 **The cables** (#6328, the bench model's phase 3, roadmap #6313; `core/circuit-cables.js`, `web/js/circuit-cables-ui.js`):
