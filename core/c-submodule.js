@@ -222,8 +222,11 @@ export function latencyOf(m, callLatency) {
     return go(entry);
   };
   const loopTotal = (c, entry, which) => {
-    // (a pipeline's iterations started every II cycles, the last one done its depth later, #8007; with no depth, II + 1)
-    if (c.l.pipeline && c.l.ii) { const n = count(c.l, which); return n > 0 ? (n - 1) * c.l.ii + (c.l.depth ?? c.l.ii + 1) : n === 0 ? 1 : NaN; }
+    // (a pipeline's iterations started every II cycles, the last one done its depth later, #8007; with no depth, its II states,
+    // and the cycle that finds it over, but in a loop of several states left from a later one than its first, #10752)
+    // (one that keeps a loop in it, not unrolled, starts no iteration before the last one's end: its states' paths, #10752)
+    const tested = c.set.size === 1 || [entry.term?.goto, entry.term?.t, entry.term?.f].some((x) => x?.num && !c.set.has(x.num)) ? 1 : 0;
+    if (c.l.pipeline && c.l.ii && !loops.some((x) => x !== c && x.set.size < c.set.size && [...x.set].every((s) => c.set.has(s)))) { const n = count(c.l, which); return n > 0 ? (n - 1) * c.l.ii + (c.l.depth ?? c.l.ii + tested) : n === 0 ? 1 : NaN; }
     return count(c.l, which) * region(c.set, entry, which) + 1;
   };
   const all = new Set(m.blocks.map((b) => b.num));
