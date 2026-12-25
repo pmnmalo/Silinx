@@ -2,7 +2,7 @@
 // operands' types, a call's arguments and an instance's ports go with their declarations, as do a case's choices, the
 // indexes, the ranges, the values assigned; IEEE 1076-1993 or -2008.
 //
-//   checkVhdlTypes([{ path, text, standard?: '93' | '2008' }], { standard: '93' })
+//   checkVhdlTypes([{ path, text, standard?: '93' | '2008' }], { standard: '93', primitive?: name => its entity's VHDL, or null })
 //     -> { findings: [{ file, line, col, rule, severity, message, in2008?: legal in VHDL-2008 }],
 //          unread: [{ file, why }],                  the files this pass cannot read (nothing is said of them)
 //          count: { values, unknown },               the expressions typed, and those whose type is not known
@@ -32,8 +32,9 @@ export const TYPE_RULES = Object.keys(TYPE_SEVERITY);
 
 /** A design's units in one standard: its packages' scopes, made when they are first used, and the pass over each file. */
 export class Pass {
-  constructor(files, std) {
+  constructor(files, std, primitive = null) {
     this.std = std;
+    this.primitive = primitive;
     this.files = files;
     this.types = new Map();
     this.dens = new Map();
@@ -84,14 +85,24 @@ export class Pass {
   uses(u, scope) { for (const e of u.uses) this.declarer.use(e, scope); }
 
   /** An entity's scope: its generics, its ports and its declarations. */
-  entityScope(name) {
-    if (this.entities.has(name)) return this.entities.get(name);
-    const known = this.units.get(`entity ${name}`);
-    if (!known) { this.entities.set(name, null); return null; }
+  /** The scope of a primitive's ports, a component no declaration in reach is of (the libraries' packages are not read); null of another. */
+  primitiveScope(name) {
+    const key = `primitive ${name}`;
+    if (!this.units.has(key)) {
+      const text = this.primitive?.(name), u = text && readVhdl(text).find(x => x.k === 'entity');
+      this.units.set(key, u ? { u, file: null } : null);
+    }
+    return this.units.get(key) && this.entityScope(name, 'primitive');
+  }
+  entityScope(name, kind = 'entity') {
+    const key = `${kind} ${name}`;
+    if (this.entities.has(key)) return this.entities.get(key);
+    const known = this.units.get(key);
+    if (!known) { this.entities.set(key, null); return null; }
     const file = this.file;
     this.file = known.file;
     const s = this.root();
-    this.entities.set(name, s);
+    this.entities.set(key, s);
     this.uses(known.u, s);
     for (const d of [...known.u.generics, ...known.u.ports, ...known.u.decls]) this.declarer.declare(d, s);
     for (const p of known.u.ports) for (const d of s.names.get(p.name) || []) d.port = true;
@@ -247,6 +258,10 @@ export class Pass {
         const file = this.file;
         for (const d of [...io.generics, ...io.ports]) this.declarer.declare(d, formals);
         this.file = file;
+      } else if (!c && !scope.open) {
+        // (its ports alone: its generics' types are Silinx's model's, not always the library's)
+        formals = this.primitiveScope(s.name);
+        io = formals && { generics: [], ports: this.units.get(`primitive ${s.name}`).u.ports };
       }
     } else if (s.unit === 'entity') {
       formals = this.entityScope(s.name);
@@ -289,7 +304,7 @@ export class Pass {
 Object.assign(Pass.prototype, valueMethods);
 
 /** The findings of every VHDL source of a design (the others' types are read from them all). */
-export function checkVhdlTypes(sources, { standard = '93' } = {}) {
+export function checkVhdlTypes(sources, { standard = '93', primitive = null } = {}) {
   const unread = [], files = [];
   for (const { path, text, standard: own } of sources) {
     try { files.push({ path, std: own || standard, units: readVhdl(String(text ?? '')) }); } catch (e) {
@@ -298,7 +313,7 @@ export function checkVhdlTypes(sources, { standard = '93' } = {}) {
     }
   }
   const run = (std, list) => {
-    const p = new Pass(files, std);
+    const p = new Pass(files, std, primitive);
     for (const f of list) {
       try { p.check(f); } catch (e) { if (!(e instanceof RangeError)) throw e; unread.push({ file: f.path, why: e.message }); }
     }

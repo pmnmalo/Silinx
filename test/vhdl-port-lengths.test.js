@@ -180,3 +180,20 @@ test("Verilog's connections stay as they are", () => {
     assert.deepEqual(designChecks(lib, design, { lint: false, sources: srcs }), []);
   }
 });
+
+test("a primitive's port is of the type the library declares: a bit given to a vector of one is an error", () => {
+  const memory = (dip, decl = '', use = 'use unisim.vcomponents.all;') => top('', `DO => o, ADDR => v, CLK => c, DI => o, DIP => ${dip}, EN => '1', SSR => '0', WE => '0'`, {
+    ports: 'v : in std_logic_vector(10 downto 0); c : in std_logic; o : inout std_logic_vector(7 downto 0)', unit: 'RAMB16_S9', decl }).replace('entity t', `library unisim; ${use}\nentity t`);
+  const en = 'Port DIP of ramb16_s9 is a std_logic_vector, and \'0\' is a character literal: a vector is written with double quotes, "0".';
+  for (const std of ['93', '2008']) {
+    const text = memory("'0'"), line = text.split('\n').findIndex(l => l.includes('port map'));
+    assert.deepEqual(errors(text, [], std).map(d => [d.severity, d.line, d.col, d.check, d.message]), [['error', line + 1, text.split('\n')[line].indexOf("'0', EN") + 1, 'expression-type', en]]);
+    assert.deepEqual(errors(memory('"0"'), [], std), []);
+  }
+  assert.deepEqual(errors(memory('c')).map(d => d.message), ['Port DIP of ramb16_s9 is a std_logic_vector, and c is a std_logic: convert it.']);
+  assert.equal(hdlText(en), 'O porto DIP de ramb16_s9 é um std_logic_vector, e \'0\' é um literal de carácter: um vetor escreve-se com aspas, "0".');
+  assert.deepEqual(flowFrontEnd([{ path: 't.vhd', lang: 'vhdl', text: memory("'0'") }], 't').errors.length, 1);
+  // (a component the design declares, or an entity of its own of that name, is what counts)
+  const own = memory("'0'", "component RAMB16_S9 port (DO : out std_logic_vector(7 downto 0); ADDR : in std_logic_vector(10 downto 0); CLK : in std_logic; DI : in std_logic_vector(7 downto 0); DIP : in std_logic; EN, SSR, WE : in std_logic); end component;", '');
+  assert.deepEqual(errors(own).filter(d => d.check === 'expression-type'), []);
+});

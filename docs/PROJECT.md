@@ -619,6 +619,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     generics' values, a component's own defaults among them. Nothing is said of a length that is not known, of a port with no
     length of its own (`std_logic_vector` alone: it takes its actual's), nor of a port map of a Verilog module or in a
     Verilog file (Verilog cuts and fills). A component with no entity has the one error it had, that it is not found.
+  - The ports of a **primitive** (`RAMB16_S9`…) with no component of its own in the design have their types checked too (#10048):
+    a `'0'` for `DIP`, a `std_logic_vector(0 downto 0)`, is an error. Its generics are not checked.
   - Each file in its own standard (SPECIFICATION.md, withStandards): `if a` of a `std_logic` is VHDL-93's error, whose
     message says VHDL-2008 accepts it, and is legal in VHDL-2008.
   - What the check does not know it says nothing of; one mistake has one message (a line another check has said an error

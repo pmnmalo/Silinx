@@ -10,3 +10,5 @@ In detail:
   the two lengths, its help, and in Portuguese. For an instance of a component, what is connected is measured against the
   component's port, as XST does. The lengths are those of each instance, its generics given. A length that is
   not known has nothing said, and Verilog's connections stay as they are.
+- **The types of a primitive's ports are checked (#10048):** a `'0'` given to `DIP` of a `RAMB16_S9`, a vector of one bit, is an
+  error, as in ISE.

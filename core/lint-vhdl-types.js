@@ -5,6 +5,20 @@ import { checkVhdlTypes } from './vhdl-types.js';
 import { portLengthFindings } from './lint-port-lengths.js';
 import { suppressed } from './lint.js';   // (used inside a function only: the two modules import each other)
 
+/** The entity of one of Silinx's primitives, as VHDL, for the types of its ports (#10048): the library is long, so only those a
+ *  design names are read. `parsed`: a compiled library's files; gives name => text, or null of what is none. */
+export function primitiveEntities(parsed) {
+  const texts = parsed.filter(p => p.lang === 'vhdl' && String(p.file).startsWith('<silinx>/')).map(p => p.text);
+  return (name) => {
+    if (/\W/.test(name)) return null;   // (an extended identifier)
+    for (const t of texts) {
+      const found = new RegExp(`^entity\\s+${name}\\s+is\\b[\\s\\S]*?^\\s*end\\b[^;]*;`, 'im').exec(t);
+      if (found) return `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;\n${found[0]}`;
+    }
+    return null;
+  };
+}
+
 const checked = new WeakMap();   // lib -> { key: its files' standards, findings, passes }
 
 /** The findings on every VHDL file of a compiled library, and the passes that read them, made once: Check Syntax of a file elaborates
@@ -15,7 +29,7 @@ function checkedOf(lib, sources) {
   const files = (lib.parsed || []).filter(p => p.lang === 'vhdl' && !String(p.file).startsWith('<') && !/\.(c|cpp|cc|cxx)$/i.test(p.file));
   const key = files.map(p => `${p.file} ${std.get(p.file)}`).join('\n'), had = checked.get(lib);
   if (had?.key === key) return had;
-  const { findings, passes } = checkVhdlTypes(files.map(p => ({ path: p.file, text: p.text, standard: std.get(p.file) || '93' })));
+  const { findings, passes } = checkVhdlTypes(files.map(p => ({ path: p.file, text: p.text, standard: std.get(p.file) || '93' })), { primitive: primitiveEntities(lib.parsed || []) });
   // (a file whose standard is not said: only what is wrong in both)
   const made = { key, findings: findings.filter(f => !f.in2008 || std.has(f.file)), passes };
   checked.set(lib, made);
