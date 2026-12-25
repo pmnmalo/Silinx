@@ -11,6 +11,7 @@ import { isName } from './ident.js';
 import { inLibrary, relInNode } from './bench-layout.js';
 import { nameTaken, takenMessage } from './module-names.js';
 import { devicesOnBench, noDevice, systemOnBench } from './project-devices.js';
+import { VIEW_RE as VIEW } from './drawing-kinds.js';
 
 /** The associations of a copy: All, Implementation only, Simulation only (Import Test Bench's). */
 export const IMPORT_SOURCE_ROLES = [['design', 'All (Implementation + Simulation)'], ['impl', 'Implementation only'], ['sim', 'Simulation only']];
@@ -33,7 +34,6 @@ export function importSourcePath(name, role, node = null, { ps = false, device =
   return `${dir}/${name}`;
 }
 
-const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 /** The Library's modules among the project's sources `sources` ([{ path, text }]; a drawing's text not needed): [{ name, file }],
  *  an HDL file's entities and modules, a drawing's by its file's name; `all`: every place's, #9242 (#7732: an import's names checked against them). */
 export function libraryModules(sources = [], { all = false } = {}) {

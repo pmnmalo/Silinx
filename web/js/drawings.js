@@ -46,6 +46,7 @@ import { syncState } from './state-sync.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
+import { TABLE_RE } from '/core/drawing-kinds.js';
 export { openPetriFsm };
 // a project followed (#3181): its drawings read only, the follower's notice at the end of their toolbar; but those an
 // editor's link edits live (#3183, `path`: collab-drawing.js binds them)
@@ -509,7 +510,7 @@ export async function openSch(path) {
 
 // ---- views of an HDL file: schematic or ASM chart
 export const isAsm = p => /\.asm\.json$/i.test(p || '');
-export const isTt = p => /\.(tt|bool)\.json$/i.test(p || '');
+export const isTt = p => TABLE_RE.test(p || '');
 export const isFsm = p => /\.fsm\.json$/i.test(p || '');
 export const isPn = p => /\.pn\.json$/i.test(p || '');
 export const isCirc = p => /\.circ\.json$/i.test(p || '');

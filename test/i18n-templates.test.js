@@ -146,7 +146,7 @@ const EXAMPLES = {
   'Circuit ${m.name} created': 'Circuit breadboard created',
   '${name} (compare)': 'top.sch.json (compare)',
   "${path.split('/').pop().replace(/\\.circ\\.json$/i, '')} (Schematic)": 'gates (Schematic)',
-  "${ttPath.split('/').pop().replace(/\\.(tt|bool)\\.json$/i, '')} (Schematic)": 'gates (Schematic)',
+  "${ttPath.split('/').pop().replace(TABLE_RE, '')} (Schematic)": 'gates (Schematic)',
   "Replace the contents of ${ttPath.split('/').pop()} by the truth table of '${mod}' (${t.inputs.length} input(s), ${t.outputs.length} output(s))?": "Replace the contents of fa.bool.json by the truth table of 'fa' (3 input(s), 2 output(s))?",
   'cannot open ${ttPath}: ${e.message}': 'cannot open src/fa.bool.json: Unexpected end of JSON input',
   'cannot open ${asmPath}: ${e.message}': 'cannot open src/t.asm.json: Unexpected end of JSON input',

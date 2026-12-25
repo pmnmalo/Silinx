@@ -18,8 +18,8 @@ import { isSymbolFile, renameSymbolFile } from './symbol-layout.js';
 import { addToProject } from './project-entries.js';
 import { storeRefusal } from './source-guard.js';
 import { sameEncoding } from './file-bytes.js';
+import { VIEW_RE as VIEW, drawingIndent as indent } from './drawing-kinds.js';
 
-const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 // (not copied: what is not text)
 const BINARY = /\.(png|jpe?g|gif|bmp|ico|webp|pdf|zip|gz|bit|bin|mcs|rbf|fs|elf|hex|wav|mp3|mp4|xlsx?|docx?|pptx?)$/i;
 const extOf = p => (VIEW.exec(p) || /\.[^./]+$/.exec(p) || [''])[0];
@@ -27,7 +27,6 @@ const dirOf = p => (p.includes('/') ? p.replace(/\/[^/]*$/, '/') : '');
 const baseOf = p => p.slice(dirOf(p).length, p.length - extOf(p).length);
 const lc = s => String(s || '').toLowerCase();
 const eq = (a, b) => lc(a) === lc(b);
-const indent = p => (/\.(asm|tt|bool|fsm|regs)\.json$/i.test(p) ? 2 : 1);
 const fail = message => Object.assign(new Error(message), { duplicate: true });
 
 /** The suffix of the n-th copy: _copy, _copy2, _copy3… */

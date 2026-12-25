@@ -6,7 +6,7 @@
 // same lines, the disk's stays and the document's goes to a file of its own, <name>.late.<ext>, as a late change does. A
 // drawing the same way (#9532), merged by its objects' fields.
 import { docFile, editFile, putFile, gateEdit, diskText, noteDisk } from './collab-doc.js';
-import { liveDrawing } from './collab-kinds.js';
+import { liveDrawing } from './drawing-kinds.js';
 import { withoutSerials } from './usb-id.js';
 import { latePath, bothChanged, apartText } from './collab-late.js';
 import { drawingModel, drawingText, sameDrawing, syncDrawing, putDrawing } from './collab-model.js';

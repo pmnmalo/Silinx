@@ -8,6 +8,7 @@
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, viewSourcesOf } from './mcp-util.js';
 import { notationSetting } from './mcp-notation.js';
+import { TABLE_RE } from '../core/drawing-kinds.js';
 
 const NAMES = what => ({ type: 'array', items: { type: 'string' }, description: what });
 const FORMS_TEXT = 'sop, pos (minimal: Karnaugh\'s, past 6 inputs Quine-McCluskey\'s), qsop, qpos (Quine-McCluskey\'s), xor (when simpler, else the SOP), nand, nor, gates (least gates), delay (least delay), csop, cpos (canonical)';
@@ -26,7 +27,7 @@ export const TABLE_TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     async run({ project: name, path: rel, output, form, solution, inputs, outputs, duplicate, from_module: mod }) {
       const pj = await readProject(name);
-      if (!/\.(tt|bool)\.json$/i.test(rel)) throw toolError(`${rel}: a truth table (.bool.json, .tt.json) has outputs`);
+      if (!TABLE_RE.test(rel)) throw toolError(`${rel}: a truth table (.bool.json, .tt.json) has outputs`);
       if (mod !== undefined) {
         if ([output, form, solution, inputs, outputs, duplicate].some(v => v !== undefined)) throw toolError('from_module: alone (the table\'s contents replaced)');
         return fromModule(name, pj, rel, mod);

@@ -6,8 +6,10 @@
 // WebAssembly MicroPython has one of its own. CircuitPython's are on its CIRCUITPY drive (core/circuitpython-drive.js).
 // Isomorphic module, no DOM.
 
+import { VIEW_KINDS } from './drawing-kinds.js';
+
 // a drawing of the node's folder (its program a generated .py, which is a module)
-const DRAWING = /\.(sch|asm|fsm|tt|bool|pn|circ|regs|lab)\.json$/i;
+const DRAWING = new RegExp(`\\.(${VIEW_KINDS}|lab)\\.json$`, 'i');
 /** Whether the path `rel` (in its node's folder) is one of a MicroPython node's files on its file system: a .py, .toml,
  *  .txt, .json or .csv, not a drawing nor its build folder's. */
 export const isNodeFile = rel => /\.(py|toml|txt|json|csv)$/i.test(rel) && !DRAWING.test(rel) && !/^build\//i.test(rel);

@@ -15,13 +15,14 @@ import { reloadProject } from './project.js';
 import { saveAll, markStale } from './processes.js';
 import { pageStore, serialDrawings } from './page-store.js';
 import { docsState } from './state-docs.js';
+import { VIEW_KINDS } from '/core/drawing-kinds.js';
 
 // the documents of the module's files closed (they move, or a copy is named after them), saved before: their places
 // (web/js/rename.js closeTouched), to open them again
 async function closeOf(mod) {
   await saveAll();
-  const lc = (x) => String(x).toLowerCase(), name = lc(mod);
-  const mine = (p) => { const b = lc(String(p).split('/').pop()).replace(/\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$|\.[^.]*$/, ''); return b === name || b === `tb_${name}`; };
+  const ext = new RegExp(`\\.(${VIEW_KINDS})\\.json$|\\.[^.]*$`), lc = (x) => String(x).toLowerCase(), name = lc(mod);
+  const mine = (p) => { const b = lc(String(p).split('/').pop()).replace(ext, ''); return b === name || b === `tb_${name}`; };
   return (await import('./rename.js')).closeTouched(new Set(docsState.docs.map((d) => d.path).filter((p) => p && mine(p))), new Map());
 }
 // a closed document's place moved with its file (`moved`: [[from, to]])

@@ -4,6 +4,7 @@
 import { escRegExp } from './escape.js';
 import { CONSTRAINTS_FILE } from './flow-files.js';
 import { sourceLang } from './bench-layout.js';
+import { VIEW_RE as FIND_DRAWING } from './drawing-kinds.js';
 
 /** The expression of a search: { text, matchCase, word, regex } → a global RegExp, or null (nothing to find, or a
  *  regular expression with an error: `error` its message). */
@@ -66,7 +67,7 @@ export function findInDrawing(json, re, { max = 1000 } = {}) {
  *  its drawings (their texts), a circuit's and a register map's too (#5911). */
 const FIND_TEXT_FILE = /\.(mem|hex|coe|txt)$/i;
 const findText = p => FIND_TEXT_FILE.test(p) || CONSTRAINTS_FILE.test(p) || sourceLang(p) != null;
-export const FIND_DRAWING = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
+export { FIND_DRAWING };
 /** The results of one file at most. */
 export const FIND_MAX = 2000;
 

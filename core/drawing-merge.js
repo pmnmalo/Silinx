@@ -1,3 +1,4 @@
+import { VIEW_RE as DRAWING_RE } from './drawing-kinds.js';
 // The drawings' diffs and merges (#3197, phase 3 of #3194): a schematic (.sch.json), an ASM chart (.asm.json), a state
 // diagram (.fsm.json), a truth table (.tt.json), a Boolean function (.bool.json), a Petri net (.pn.json) or a circuit
 // (.circ.json, #4203) compared, and merged, object by object, never as text. A drawing is a description (its name, clock, reset… : its properties) and
@@ -9,7 +10,7 @@
 // for each, never mixed. Isomorphic.
 
 /** The drawings' files: their kind by the name (a register map's too, #10555: merged by core/regmap-merge.js). */
-export const DRAWING_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
+export { DRAWING_RE };
 export const drawingKind = path => DRAWING_RE.exec(String(path || ''))?.[1].toLowerCase() || null;
 
 // an object's place, not what it is: a change of these only is a move

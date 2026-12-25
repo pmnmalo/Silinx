@@ -18,6 +18,7 @@ import { projectDeviceInfo } from './project-device-info.js';
 import { systemOnBench } from './project-devices.js';
 import { benchFileOf } from './bench-doc.js';
 import { escRegExp } from './escape.js';
+import { VIEW_RE } from './drawing-kinds.js';
 
 const KIND = [[/\.fsm\.json$/i, normalizeFsm], [/\.asm\.json$/i, normalizeModel], [/\.pn\.json$/i, normalizePetri]];
 const CONSTRAINTS = /\.(ucf|xdc|pcf|lpf|cst|ccf|qsf|pdc|sdc)$/i;
@@ -82,7 +83,7 @@ export async function renameSignalInProject(P, name, file, from, to, { before = 
     const tree = await P.fileTree(name);
     // the module's instances in the HDL sources (not a drawing's HDL: its drawing's, made again)
     const made = new Set([m.generatedFile]);
-    for (const f of tree.filter((p) => /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(p))) {
+    for (const f of tree.filter((p) => VIEW_RE.test(p))) {
       try { const g = JSON.parse(await P.readFile(name, f))?.generatedFile; if (g) made.add(g); } catch { /* not a drawing */ }
     }
     for (const src of (await P.readSources(name)).filter((s) => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog') && !made.has(s.path) && made.add(s.path))) {   // (each once)

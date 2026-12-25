@@ -8,7 +8,7 @@
 // makes its rows, stay one value.)
 //   keepBoth(doc) -> { take(bytes, apply): an editor's change applied by `apply()`, off() }
 import * as Y from 'yjs';
-import { drawingKind } from './collab-kinds.js';
+import { drawingKind } from './drawing-kinds.js';
 
 const VALUES_MAX = 2000;   // (the lists' values remembered, the base of a merge)
 const COLLS = ['parts', 'wires'];

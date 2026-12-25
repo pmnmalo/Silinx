@@ -8,6 +8,8 @@
 //     import reads it (#8837: Import Project… has no Software: row, the software found in what is chosen): a silinx.json
 //     first, then a .xise, a .xpr, a .qpf or a .qsf.
 
+import { VIEW_KINDS } from './drawing-kinds.js';
+
 export const SOFTWARE = Object.freeze([
   { id: 'silinx', label: 'Silinx' },
   { id: 'xilinx', label: 'Xilinx ISE' },
@@ -89,4 +91,4 @@ export const ISE_OUTPUT = /(^|\/)(build|_ngo|xst|iseconfig|_xmsgs|isim|xlnx_auto
 // The files only Silinx reads, left out of an exported Xilinx ISE project by the server and the browser edition alike
 // (#10553): its description, every drawing (a module's symbol, #3828, a register map and the bench, #6834, among them), a
 // bench's stimuli, a System document of before, a lab and an exercise. What a drawing generates (its HDL) is exported.
-export const SILINX_ONLY = /(^|\/)(silinx|[^/]+\.(sch|asm|fsm|tt|bool|pn|circ|sym|regs|stim|sys|lab|exercise))\.json$/i;
+export const SILINX_ONLY = new RegExp(`(^|\\/)(silinx|[^/]+\\.(${VIEW_KINDS}|sym|stim|sys|lab|exercise))\\.json$`, 'i');

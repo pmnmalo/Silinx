@@ -23,12 +23,12 @@ import { instanceTree } from './module-uses.js';
 import { placeOfFile, placeText, devicesOf } from './module-places.js';
 import { allOrNothing } from './take-back.js';
 import { moduleOf, projectNames, takenMessage } from './module-names.js';
+import { drawingIndent as indent } from './drawing-kinds.js';
 
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 const base = (p) => String(p).split('/').pop();
 const HDL_RE = /\.(vhd|vhdl|v|sv)$/i;
 const extOf = (p) => (VIEW_RE.exec(base(p))?.[0] ?? /\.[^.]*$/.exec(base(p))?.[0] ?? '');
-const indent = (p) => (/\.(asm|tt|bool|fsm|regs)\.json$/i.test(p) ? 2 : 1);
 const fail = (message, more = {}) => Object.assign(new Error(message), { rename: true, ...more });
 // a path's device's folder (its first part, but the root's own: src, sim, constraints, lib, labs), or null
 const folderOf = (p) => { const s = String(p ?? '').split('/'); return s.length > 1 && !/^(src|sim|constraints|lib|labs|build)$/i.test(s[0]) ? s[0] : null; };

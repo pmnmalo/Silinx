@@ -686,6 +686,7 @@ export const REPO_WIDE = [
   'test/constraints-ext-lists.test.js', // 0.5 s: the sources' lists of the constraints formats, each naming them all (#6052, #9481)
   'test/docs-images.test.js',           // 0.2 s: docs/images, every picture a document shows (#4499)
   'test/docs.test.js',                  // 1.2 s: every Markdown file's links, paths and menus
+  'test/drawing-kinds.test.js',         // 0.5 s: core/, web/js, server/, scripts/: no list of the drawings' kinds written by hand (#10703)
   'test/errors-tab-entries.test.js',    // 0.2 s: web/js: a failed or stopped job's lines written in one place (#9493)
   'test/family-conditions.test.js',     // 0.2 s: web/js's conditions on a family's name
   'test/hex-colours.test.js',           // 0.2 s: web/js's hex colours, each file under its limit (#4763)

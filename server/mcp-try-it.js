@@ -22,10 +22,10 @@ import { partDef } from '../core/circuit-parts.js';
 import { MODEL_NAMES, nodeModels } from '../core/bench-models.js';
 import { bareChipRefusal } from '../core/project-bench-model.js';
 import { hdlLangOf } from '../core/file-kinds.js';
+import { VIEW_RE as DRAWING, TABLE_RE as TABLE } from '../core/drawing-kinds.js';
 
 // a drawing's file (its Try it steps it), else a program's (a routine called)
-const DRAWING = /\.(asm|fsm|sch|circ|regs|tt|bool|pn)\.json$/i;
-const TABLE = /\.(tt|bool)\.json$/i, PETRI = /\.pn\.json$/i;
+const PETRI = /\.pn\.json$/i;
 const PROGRAM = /\.(asm|s|S|c|ino|cpp|cc|cxx|py)$/;
 // the parameters of each target, those of another refused
 // the kinds of node that are devices, run on their boards

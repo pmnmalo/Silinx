@@ -6,7 +6,7 @@
 //   writeFrom(doc, path, text, base, { client }) -> { others, renamed }
 //     others: the file had changes of the others since `base`, kept; renamed: a drawing's new objects given other ids
 import { docFile, editFile, gateEdit } from './collab-doc.js';
-import { liveDrawing } from './collab-kinds.js';
+import { liveDrawing } from './drawing-kinds.js';
 import { drawingModel, drawingClashes, putDrawing, pruneDrawing, sameModel, withView } from './collab-model.js';
 import { mergeText } from './text-merge.js';
 import { diffLines } from './text-diff.js';

@@ -7,6 +7,7 @@
 // elsewhere is not used); one not found stays (its build says it is no Library module). Isomorphic module (browser + Node).
 import { VIEW_RE } from './view-hdl.js';
 import { relInNode } from './bench-layout.js';
+import { drawingIndent } from './drawing-kinds.js';
 
 const HDL_RE = /\.(vhd|vhdl|v|sv)$/i;
 const base = (p) => String(p).split('/').pop();
@@ -38,7 +39,7 @@ export function libraryPlan(benchText, files, texts = {}) {
       if (drawing && hdl) {
         try {
           const d = JSON.parse(texts[drawing] ?? '');
-          if (d?.generatedFile === hdl) writes.push({ path: `lib/${base(drawing)}`, text: JSON.stringify({ ...d, generatedFile: `lib/${base(hdl)}` }, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(drawing) ? 2 : 1) });
+          if (d?.generatedFile === hdl) writes.push({ path: `lib/${base(drawing)}`, text: JSON.stringify({ ...d, generatedFile: `lib/${base(hdl)}` }, null, drawingIndent(drawing)) });
         } catch { /* not read: its link as it is */ }
       }
     }

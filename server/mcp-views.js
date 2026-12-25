@@ -13,6 +13,7 @@ import { hdlLangOf } from '../core/file-kinds.js';
 import { notationSetting } from './mcp-notation.js';
 import { NOTATION_IDS, showExpr } from '../core/expr-notation.js';
 import { MAX_NODES, litsOf, part, sizeOf } from '../core/expr-part.js';
+import { TABLE_RE } from '../core/drawing-kinds.js';
 
 const VIEWS = ['translation', 'asm', 'fsm', 'schematic', 'results', 'header', 'analysis', 'c'];
 // (Settings ▸ Boolean Notation's, #3915, then the older ones formatExpr has)
@@ -69,7 +70,7 @@ async function relatedView({ project: name, path: rel, view, notation, module: m
     return petriAnalysis(name, rel, json(text, rel));
   }
   if (view === 'results') {
-    if (!/\.(tt|bool)\.json$/i.test(rel)) throw toolError(`${rel}: a truth table (.bool.json, .tt.json) has results`);
+    if (!TABLE_RE.test(rel)) throw toolError(`${rel}: a truth table (.bool.json, .tt.json) has results`);
     if (notation === undefined) notation = json(text, rel).notation || await notationSetting();   // (the table's own, #3939, else the one set)
     if (!NOTATIONS.includes(notation)) throw toolError(`notation: ${NOTATIONS.join(', ')}`);
     return tableResults(name, rel, json(text, rel), notation);
@@ -92,7 +93,7 @@ async function relatedView({ project: name, path: rel, view, notation, module: m
       if (r.error) throw toolError(`${base(rel)}: ${r.error}`);
       return reply(name, rel, view, r.doc);
     }
-    if (!/\.(tt|bool)\.json$/i.test(rel)) throw toolError(`${rel}: a truth table (.bool.json, .tt.json), a circuit (.circ.json) or a state diagram (.fsm.json) has a schematic`);
+    if (!TABLE_RE.test(rel)) throw toolError(`${rel}: a truth table (.bool.json, .tt.json), a circuit (.circ.json) or a state diagram (.fsm.json) has a schematic`);
     const { schematicFromTable, validateTable, normalizeTable } = await import('../core/logic.js');
     const m = normalizeTable(json(text, rel));
     const errs = validateTable(m).filter(x => x.severity !== 'warning');
