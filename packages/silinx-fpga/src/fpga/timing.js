@@ -95,15 +95,15 @@ export const SPEED_4 = {
     Tbxy: [1.574, 1.676],      // BX (CY0F, the F stage's carry data input) -> Y (the G XOR)
     TckoX: [0.591, 0.592],     // CLK -> XQ
     TckoY: [0.587, 0.652],     // CLK -> YQ
-    // the carry out on YB (#10132): trce's on the SLICEM from CIN (the SLICEL's taken the same, est.); from BX and BY, on the
-    // SLICEL, 0.152 later than on COUT (taken for the LUT pins and the SLICEM too, est.)
-    Tcinyb: [0.465, 0.465],    // CIN -> YB
+    // the carry out on YB (#10132, #10388): trce's from CIN; from the others 0.152 later than on COUT, trce's too from BX, BY
+    // and the LUT pins (from one that is also the carry's data input: est.)
+    Tcinyb: [0.542, 0.465],    // CIN -> YB
     Tcyyb: [0.152, 0.152],     // added to a way into the chain to COUT, for the same way to YB
-    // the F stage's carry out on XB (#591, #2286: trce's on the SLICEM; the SLICEL's taken the same, est.)
-    Tcinxb: [0.495, 0.495],    // CIN -> XB
-    Topxb: [1.344, 1.344],     // F1-4 -> XB
-    TopxbDI: [1.135, 1.135],   // F1 / F2 -> XB when it is also the carry's data input (CY0F)
-    Tbxxb: [1.288, 1.288],     // BX (CY0F) -> XB
+    // the F stage's carry out on XB (#591, #2286, #10388: trce's)
+    Tcinxb: [0.404, 0.495],    // CIN -> XB
+    Topxb: [1.176, 1.344],     // F1-4 -> XB
+    TopxbDI: [0.967, 1.135],   // F1 / F2 -> XB when it is also the carry's data input (CY0F)
+    Tbxxb: [1.288, 1.288],     // BX (CY0F) -> XB (the SLICEL's taken the SLICEM's, est.)
     Tdxck: [0.133, 0.133],     // setup of the flip-flop from the X / Y path (added to the path to X / Y)
     Tdick: [0.308, 0.360],     // BX -> flip-flop X (DXMUX = 0)
     Tdyck: [0.361, 0.382],     // BY -> flip-flop Y (DYMUX = 0)
