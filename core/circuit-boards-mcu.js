@@ -231,15 +231,19 @@ function picdem4() {
   pins.push(pin(17, '5V', 'vcc', 0, 16, { supply: true, volts: 5, ...j15(16) }), pin(18, 'GND', 'gnd', 0, 17, { supply: true, ...j15(17) }));
   return { type: 'picdem4', title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'PD', size: artSize('picdem4'), shield: false, pins, bridges: power(pins) };
 }
+// the board's pin a header's SCL or SDA is (an Uno's A5 and A4, a Mega 2560's D21 and D20, a Leonardo's D3 and D2), from its row: its Wire's,
+// or its `headerI2c` when no I²C of its is simulated (an Uno R4's); none named, none: such a pin not simulated
+const headerI2c = (b, name) => (name === 'SCL' || name === 'SDA' ? (b.i2cs?.Wire ?? b.headerI2c)?.[name.toLowerCase()] : null);
 // a microcontroller's pin: its direction (a board's pin; a supply's terminal; one not simulated) and what it is
 function mcuPin(b, name) {
   if (name === '5V' || name === '3V3') return ['vcc'];
   if (name === 'GND') return ['gnd'];
-  return [b.pins.includes(name) || name === 'SCL' || name === 'SDA' ? 'board' : 'nc'];
+  return [b.pins.includes(name) || headerI2c(b, name) ? 'board' : 'nc'];
 }
 function mcuMore(b, name, V) {
   if (name === '5V' || name === '3V3' || name === 'GND') return { supply: true, ...(name === 'GND' ? {} : { volts: name === '5V' ? 5 : 3.3 }) };
-  if (name === 'SCL' || name === 'SDA') return { ...V, as: name === 'SCL' ? 'A5' : 'A4' };
+  const as = headerI2c(b, name);
+  if (as) return { ...V, as };
   if (!b.pins.includes(name)) return {};
   return { ...V, ...(b.inputOnly?.includes(name) ? { inputOnly: true } : {}) };
 }

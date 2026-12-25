@@ -138,6 +138,23 @@ test('#10449 blinky-arduino and uart-arduino made on the Nano: checked, their LE
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
 });
 
+test('#10917 the six examples made on the Nano, the Mega 2560 and the Leonardo: their LEDs, their LCD and their terminal as on the Uno, BTN0 pressed, no warning', async () => {
+  // (a Leonardo's SDA and SCL are its D2 and D3, BTN0's and BTN1's: its A4, the LCD's D7, was joined to D2, the LCD dark, BTN0 a short circuit)
+  for (const board of ['arduino-nano', 'arduino-mega', 'arduino-leonardo']) {
+    const run = async (n, ms = 1300) => emulate(await made(`${n}-arduino`, board), ms, [['BTN0', 900]]);
+    assert.deepEqual(await run('blinky'), [['LD2'], ['Knight rider    ', 'Steps 0002  sp 6']], board);
+    assert.deepEqual(await run('traffic', 6600), [['LD1', 'LD6'], ['Cars: yellow    ', '                ']], board);
+    const [leds, lcd] = await run('stopwatch');
+    assert.deepEqual([leds, lcd[1]], [[], 'Laps 00  running'], board);
+    assert.match(lcd[0], /^Time {4}00\.3[89] {3}$/, board);   // (its start up to a hundredth later, its chip's)
+    assert.deepEqual(await run('clock'), [['LD0', 'LD7'], ['     00:01      ', 'Minutes:seconds ']], board);
+    assert.deepEqual(await run('lock'), [['LD2'], ['Code 0 _ _ _    ', 'Wait 3 s        ']], board);
+    const u = await made('uart-arduino', board), s = await ok('simulate', { project: u.name, top: u.sys });
+    assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'uno.usb': 'HiHello from Silinx!\r\n' }, [], []], board);
+    assert.deepEqual(Object.entries(s.data.circuits.bench).filter(([, v]) => v.on).map(([k]) => k), ['LD0', 'LD3', 'LD5', 'LD6'], board);
+  }
+});
+
 // Compile Firmware's two compilers (#5934): arduino-cli when config.json names it, else Silinx's avr-gcc, downloaded by
 // its first use (#6165: these tests named none, so "the real arduino-cli" was avr-gcc, its download said first)
 const STUB = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
