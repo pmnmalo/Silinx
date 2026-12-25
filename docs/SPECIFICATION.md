@@ -1735,6 +1735,12 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module; no board has it ye
 - **Said too**, each once: a clock outside the data sheet's limits (the PLL's input, 80 MHz, the converter's 65 ns), an oscillator
   with no crystal, a change of clock that the chip refuses, a write with the system locked, a character or a word lost by a
   write to a full buffer, a port's pin that JTAG holds, a reset or a wake by the watchdog.
+- **Behind the device contract** (`core/bench-sim-pic32.js`, `pic32Contract`): its 85 port pins, each an input and an
+  output at 3.3 V, and the voltages of its 16 analog ones (RB0 to RB15), its firmware a `.hex`, its fidelity notes. An
+  input changes at its own cycle of the system clock, and the time follows the clock as the program changes it. A pin only
+  pulled up is a weak 1; a port's open drain at 0 shorts nothing. A firmware that is not read stops the device at once,
+  said. A program whose exception handler fails goes no further, but the peripherals run on, so its watchdog's reset starts
+  it again. The bench has no kind for it yet.
 - **Its program** is a given `.hex` first. A C build would need a clang with a MIPS back end, which Silinx has not.
 - **Checked against** Microchip's documents: coprocessor 0, the modes and a reset's values (DS61113E), the interrupts' vectors and
   register sets (DS61108E), the memories, the instructions' names and effects and the divider's latencies (DS61143H; the manual's

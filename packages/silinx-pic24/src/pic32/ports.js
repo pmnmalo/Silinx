@@ -24,8 +24,9 @@ export class Ports {
     this.pins = new Map();        // name -> { name, port, bit, cn }
     this.inputs = new Map();      // name -> its level from outside (0, 1)
     this.overrides = new Map();   // name -> a peripheral's output (0, 1, null: released)
-    this.last = new Map();        // name -> [driven, level] last told
+    this.last = new Map();        // name -> [driven, level, offered] last told
     this.listeners = [];          // fn(name, driven): an output's change (0, 1, null when released)
+    this.offerListeners = [];     // fn(name, offered): the same, a weak pull-up's 1 too
     this.levelListeners = [];     // fn(name, level): a pin's level changed
     this.readListeners = [];      // fn(port, value): a program's read of PORTx
     this.regs = {};
@@ -68,7 +69,17 @@ export class Ports {
 
   /** A pin's level: driven, else from outside, else its pull-up's 1, else null (floating). */
   level(name) {
-    return this.driven(name) ?? this.inputs.get(name) ?? (((this.pullUps.value >> Math.max(0, this.pin(name).cn)) & 1 && this.pin(name).cn >= 0) ? 1 : null);
+    return this.driven(name) ?? this.inputs.get(name) ?? (this.hasPullUp(name) ? 1 : null);
+  }
+  hasPullUp(name) { const { cn } = this.pin(name); return cn >= 0 && ((this.pullUps.value >> cn) & 1) === 1; }
+  /** Whether the chip only pulls a pin up now: a weak 1. */
+  pulled(name) { return this.driven(name) === null && this.hasPullUp(name); }
+  /** What the chip gives a pin whatever is outside: driven, else its pull-up's 1, else null. */
+  offered(name) { return this.driven(name) ?? (this.hasPullUp(name) ? 1 : null); }
+  /** What the chip drives strongly: as driven(), null for a port's open drain too, whose 0 shorts nothing. */
+  strong(name) {
+    const { port, bit } = this.pin(name);
+    return !this.overrides.has(name) && (this.regs[port].odc.value >> bit) & 1 ? null : this.driven(name);
   }
 
   isInput(name) { const { port, bit } = this.pin(name); return ((this.regs[port].tris.value >> bit) & 1) === 1; }
@@ -100,6 +111,7 @@ export class Ports {
   }
 
   onChange(fn) { this.listeners.push(fn); }
+  onOffer(fn) { this.offerListeners.push(fn); }
   onLevel(fn) { this.levelListeners.push(fn); }
   onRead(fn) { this.readListeners.push(fn); }
 
@@ -108,13 +120,14 @@ export class Ports {
     for (let b = 0, name; b < 16; b++) {
       if (!((PORT_PINS[p] >> b) & 1)) continue;
       name = `R${p}${b}`;
-      const driven = this.driven(name), level = this.level(name), [d, l] = this.last.get(name) ?? [null, null];
+      const driven = this.driven(name), level = this.level(name), offered = this.offered(name), [d, l, o] = this.last.get(name) ?? [null, null, null];
       if (p === 'A' && JTAG[name] && this.ddpcon.value & JTAGEN && !((this.regs.A.tris.value >> b) & 1)) {
         this.mcu.cpu.say('warning', `${name} is the JTAG port's ${JTAG[name]} until DDPCON's JTAGEN is cleared: the port does not drive it`, `jtag-${name}`);
       }
-      if (driven === d && level === l) continue;
-      this.last.set(name, [driven, level]);
+      if (driven === d && level === l && offered === o) continue;
+      this.last.set(name, [driven, level, offered]);
       if (driven !== d) for (const fn of this.listeners) fn(name, driven);
+      if (offered !== o) for (const fn of this.offerListeners) fn(name, offered);
       if (level !== l) for (const fn of this.levelListeners) fn(name, level);
     }
   }
