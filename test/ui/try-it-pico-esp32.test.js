@@ -18,7 +18,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const RATE = /^WARNING: Try it: bench: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster$/;
+const RATE = /^WARNING: Try it: \S+: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster$/;
 // (Try it on the bench's drawing in front, bench/bench.circ.json in the examples, #8372: its run's time past 0; its boards' pins)
 const running = () => { const ed = window.Silinx.active?.circuitEditor; return !!ed?.simulating() && (ed.sim()?.time ?? 0) > 0; };
 const hasPin = (p) => Object.values(window.Silinx.active?.circuitEditor?.sim()?.boards() ?? {}).some((b) => b?.pins && p in b.pins);
@@ -26,7 +26,7 @@ const stop = () => { const ed = window.Silinx.active?.circuitEditor; if (ed?.sim
 
 for (const { example, device, pin, engine } of [
   { example: 'clock-pico', device: 'pico', pin: 'GP0', engine: null },
-  { example: 'clock-esp32', device: 'esp32', pin: 'GPIO13', engine: /^Try it: bench: ESP32 esp32: MicroPython (on this thread \(JSPI\)|in a Worker \(Atomics\))\.$/ },
+  { example: 'clock-esp32', device: 'esp32', pin: 'GPIO13', engine: /^Try it: esp32: ESP32 esp32: MicroPython (on this thread \(JSPI\)|in a Worker \(Atomics\))\.$/ },
 ]) {
   uiTest(`#8559 #8560 ${example}: its device's Try it runs its bench, no error`, E, async (page) => {
     const name = `Try_${device}`;
@@ -39,7 +39,7 @@ for (const { example, device, pin, engine } of [
     await page.waitFor(running, [], { what: `${example} on the bench`, timeout: 180000 });
     await page.waitFor(hasPin, [pin], { what: `its ${pin}`, timeout: 120000 });
     const lines = await page.eval((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).map((l) => l.textContent.trim()), n);
-    assert.ok(lines.includes(`Try it: bench: ${device}, bench ready, 2 board(s).`), lines.join('\n'));
+    assert.ok(lines.includes(`Try it: ${device}: ${device}, bench ready, 2 board(s).`), lines.join('\n'));
     if (engine) assert.ok(lines.some((l) => engine.test(l)), lines.join('\n'));
     const problems = lines.filter((l) => /^(WARNING|ERROR)/.test(l));
     assert.ok(problems.every((l) => RATE.test(l)) && problems.length <= 1, problems.join('\n'));

@@ -44,11 +44,11 @@ uiTest('#5849 Try it: the Basys2\'s BTN0 on the event-driven engine, a finger on
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   const node = await tryOwnOnBench(page), sel = await boardArtOf(page, node);
   // the event-driven engine (its FPGA's box in Try it's panel), at Max speed
-  const n0 = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: bench: .+ ready, /.test(l.textContent)).length);
+  const n0 = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: \S+: .+ ready, /.test(l.textContent)).length);
   await page.fill(`${BAR} .sysemu-speed`, 'max');
   await page.fill(`${BAR} .sysemu-engine`, 'event');
   await page.waitFor((b, n) => document.querySelector(`${b} .sysemu-engine`)?.value === 'event'
-    && [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: bench: .+ ready, /.test(l.textContent)).length > n, [BAR, n0],
+    && [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: \S+: .+ ready, /.test(l.textContent)).length > n, [BAR, n0],
   { what: 'run again on the event-driven engine', timeout: 90000 });
   await sleep(1200);   // (running a second: its rate measured)
   for (const end of ['touchEnd', 'touchCancel']) {

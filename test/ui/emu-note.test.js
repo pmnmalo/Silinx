@@ -45,7 +45,7 @@ const EVENT = 'the design is simulated from its HDL (behavioural RTL) at a reduc
 // (in Portuguese, #6428: web/js/i18n-console.js)
 const PT_PERSIST = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
 const PT_EVENT = 'o projeto é simulado a partir do seu HDL (RTL comportamental) a um ritmo de relógio reduzido; os registos sem valor inicial começam a 0, como na FPGA';
-const ptNote = (node, digits) => `Experimentar: bancada: ${node}: ${PT_EVENT}${digits ? `; ${PT_PERSIST[0].toLowerCase()}${PT_PERSIST.slice(1)}` : '.'}`;
+const ptNote = (node, digits) => `Experimentar: ${node}: ${node}: ${PT_EVENT}${digits ? `; ${PT_PERSIST[0].toLowerCase()}${PT_PERSIST.slice(1)}` : '.'}`;
 const note = (engine, digits) => engine === 'compiled' ? `${COMPILED}${digits ? ` Each ${PERSIST}` : ''}` : `${EVENT}${digits ? `; each ${PERSIST}` : '.'}`;
 
 const EMU = '.doc:not([hidden]) .try-panel';   // (each FPGA's box in the bench's Try it panel, #8372)
@@ -53,9 +53,9 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const setLang = (page, l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
 const forget = (page) => page.eval(async () => { const [{ prefKey }, { ENGINE_KEY }] = await Promise.all([import('/js/prefs.js'), import('/core/emulate-engine.js')]); localStorage.removeItem(prefKey(ENGINE_KEY)); });
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t)));
-/** Try it's note on its FPGA `node`'s engine (its line less "Try it: bench: <node>: "), the last one `re` matches. */
+/** Try it's note on its FPGA `node`'s engine (its line less "Try it: <node>: <node>: "), the last one `re` matches. */
 async function waitNote(page, node, re, what) {
-  const pre = `Try it: bench: ${node}: `;
+  const pre = `Try it: ${node}: ${node}: `;
   const line = await page.waitFor((p, src) => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).findLast((t) => t.startsWith(p) && new RegExp(src).test(t.slice(p.length))) ?? null,
     [pre, re.source], { what, timeout: 120000 });
   return line.slice(pre.length);
@@ -78,7 +78,7 @@ async function notesOf(page, name, src) {
   // (in Portuguese, the whole line: its prefix and its note, #6428)
   await setLang(page, 'pt');
   const pt = await lines(page);
-  assert.equal(pt.findLast((t) => /^Experimentar: bancada: .+: o projeto é simulado/.test(t)), ptNote(node, /Each|each/.test(got.event)), pt.join('\n'));
+  assert.equal(pt.findLast((t) => /^Experimentar: \S+: \S+: o projeto é simulado/.test(t)), ptNote(node, /Each|each/.test(got.event)), pt.join('\n'));
   await setLang(page, 'en');
   assert.equal(await waitNote(page, node, /^the design is simulated/, 'in English again'), got.event, 'in English again');
   await stopBench(page);

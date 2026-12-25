@@ -326,10 +326,12 @@ export const PT = {
   'Automatic layout (states top-down, every-cycle blocks on the right)': 'Disposição automática (estados de cima para baixo, blocos de cada ciclo à direita)',
   'Used in the generated code comments.': 'Usado nos comentários do código gerado.',
   'Actions on every cycle (one per line)': 'Ações em cada ciclo (uma por linha)',
-  'e.g. tc = 0, cnt = cnt + 1. Assign registers, registered outputs (next value) or combinational outputs.': 'p.ex. tc = 0, cnt = cnt + 1. Atribua registos, saídas registadas (valor seguinte) ou saídas combinatórias.',
-  'Connect the exit to decision and conditional output boxes: they are evaluated on every clock cycle, in parallel with the states. Leave the last exits unconnected (end of the block); paths may join again but must not loop or reach a state. An assignment of the current state to the same target takes priority.': 'Ligue a saída a caixas de decisão e de saída condicional: são avaliadas em todos os ciclos de relógio, em paralelo com os estados. Deixe as últimas saídas por ligar (fim do bloco); os caminhos podem voltar a juntar-se mas não podem formar ciclos nem chegar a um estado. Uma atribuição do estado atual ao mesmo destino tem prioridade.',
+  'e.g. tc = 0, cnt = cnt + 1': 'p.ex. tc = 0, cnt = cnt + 1',
+  'An input, register or registered output, or a bit slice (e.g. opcode, opcode[4:3])': 'Uma entrada, um registo ou uma saída registada, ou uma fatia de bits (p.ex. opcode, opcode[4:3])',
+  'Drag from the ○ port on the right of the box to a box to add an exit (it gets the next free value). Without an \'others\' exit the values must cover every case.':
+    'Arraste da porta ○ à direita da caixa até uma caixa para acrescentar uma saída (fica com o próximo valor livre). Sem uma saída \'others\', os valores têm de cobrir todos os casos.',
   'Every cycle: logic in parallel with the states': 'Cada ciclo: lógica em paralelo com os estados',
-  'e.g. go, !done, cnt == 9, x && (mode == 2\'b01), (1 << n) > cnt. Exit 1 = true, 0 = false.': 'p.ex. go, !done, cnt == 9, x && (mode == 2\'b01), (1 << n) > cnt. Saída 1 = verdadeiro, 0 = falso.',
+  'e.g. go, !done, cnt == 9, x && (mode == 2\'b01), (1 << n) > cnt': 'p.ex. go, !done, cnt == 9, x && (mode == 2\'b01), (1 << n) > cnt',
   'Sync': 'Sinc.', 'Synchronise with 2 flip-flops (conditions see the synchronised value)': 'Sincronizar com 2 flip-flops (as condições veem o valor sincronizado)',
   'Synchronise with 2 flip-flops (asynchronous input, e.g. a button)': 'Sincronizar com 2 flip-flops (entrada assíncrona, p.ex. um botão)',
   'Registers': 'Registos', 'Reset (initial) value': 'Valor de reset (inicial)', 'Reset value': 'Valor de reset', '+ register': '+ registo',
@@ -337,12 +339,8 @@ export const PT = {
   'Default value (integer)': 'Valor por omissão (inteiro)', 'Default value (non-negative integer)': 'Valor por omissão (inteiro não negativo)',
   '+ generic': '+ genérico', 'Add an integer generic / parameter': 'Adicionar um genérico / parâmetro inteiro', 'Remove': 'Remover',
   '+ input': '+ entrada', '+ output': '+ saída', 'Add an input port': 'Adicionar um porto de entrada', 'Add an output port': 'Adicionar um porto de saída',
-  'Registers are internal: assign them like registered outputs (next value at the clock edge, they hold otherwise) and read them anywhere. Parameters are integers, usable in expressions (e.g. cnt == N - 1) and in the registers\' widths (e.g. clog2(N)).':
-    'Os registos são internos: atribua-os como saídas registadas (o próximo valor no flanco do relógio; mantêm-se nos outros casos) e leia-os em qualquer lado. Os parâmetros são inteiros, usáveis em expressões (p. ex. cnt == N - 1) e nas larguras dos registos (p. ex. clog2(N)).',
   'Width: a number (1..256) or an expression of the parameters, e.g. clog2(N)': 'Largura: um número (1..256) ou uma expressão dos parâmetros, p. ex. clog2(N)',
   'Width: a number (1..256) or an expression of the generics, e.g. clog2(N)': 'Largura: um número (1..256) ou uma expressão dos genéricos, p. ex. clog2(N)',
-  'Registers are internal: assign them like registered outputs (next value at the clock edge, they hold otherwise) and read them anywhere. Generics are integer VHDL generics / Verilog parameters, usable in expressions (e.g. cnt == N - 1) and in the registers\' widths (e.g. clog2(N)).': 'Os registos são internos: atribua-os como as saídas registadas (valor seguinte no flanco do relógio, mantêm-se nos outros casos) e leia-os em qualquer lado. Os genéricos são generics VHDL / parameters Verilog inteiros, utilizáveis em expressões (p.ex. cnt == N - 1) e nas larguras dos registos (p.ex. clog2(N)).',
-  'Combinational outputs take their default unless assigned. Registered outputs (Reg) hold their value, reset to the default and can be read in conditions, e.g. cnt = cnt + 1.': 'As saídas combinatórias tomam o valor por omissão quando não atribuídas. As saídas registadas (Reg) mantêm o valor, fazem reset para o valor por omissão e podem ser lidas em condições, p.ex. cnt = cnt + 1.',
   // schematic symbol library: categories, decoders / encoders / demultiplexers
   'Logic': 'Lógica', 'Arithmetic': 'Aritmética', 'Flip-Flops': 'Flip-Flops', 'Mux': 'Multiplexadores', 'Decoders/Encoders': 'Descodificadores/Codificadores',
   'Bus': 'Barramento', 'Protocol': 'Protocolo', 'General': 'Geral', 'Device Primitives': 'Primitivas do Dispositivo', 'Project modules': 'Módulos do projeto',

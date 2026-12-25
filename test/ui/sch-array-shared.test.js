@@ -87,11 +87,11 @@ uiTest('#3966 Shared pins of r(7:0): CE ticked drawn a single pin while open; Q 
   await page.waitFor((ed) => document.querySelector(`${ed} .se-props input[data-param=arrayWidth]`)?.value === '1' && !document.querySelector(`${ed} .se-props .se-shared`), [ED], { what: 'no Shared pins' });
   await page.eval((ed) => document.querySelector(ed).focus(), ED);
   await page.key('z', { modifiers: 2 });
-  // in Portuguese: the field and its note
+  // in Portuguese: the field and its tip
   await select();
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .se-props .se-field label`)].some((l) => l.textContent === 'Pinos partilhados'), [ED], { what: 'in Portuguese' });
-  assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .se-props .se-note`)].some((n) => n.textContent === 'marcado: um só pino para todas as cópias, a sua rede da largura do pino'), ED));
+  assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .se-props .se-field`)].some((n) => n.title === 'marcado: um só pino para todas as cópias, a sua rede da largura do pino'), ED));
   assert.deepEqual(await ticks(), ['D:0', 'CE:0', 'C:0'], 'the pins\' names as they are');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);

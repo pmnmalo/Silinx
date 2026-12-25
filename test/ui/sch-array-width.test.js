@@ -82,10 +82,10 @@ uiTest('#3950 Width 8 on a REG1bit\'s instance: r(7:0), drawn as the array, its 
   // a rename with a range: its Width follows
   await page.eval((ed) => { const i = [...document.querySelectorAll(`${ed} .se-props .se-field`)].find((f) => f.querySelector('label').textContent === 'Instance name').querySelector('input'); i.focus(); i.value = 'r(3:0)'; i.dispatchEvent(new Event('change')); }, ED);
   await page.waitFor((ed) => document.querySelector(`${ed} .se-props input[data-param=arrayWidth]`)?.value === '4', [ED], { what: 'its Width 4' });
-  // in Portuguese: the field, its note, the error
+  // in Portuguese: the field, its tip, the error
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .se-props .se-field label`)].some((l) => l.textContent === 'Largura'), [ED], { what: 'in Portuguese' });
-  assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .se-props .se-note`)].some((n) => n.textContent === 'cópias do módulo: os seus pinos em barramentos N vezes mais largos'), ED));
+  assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .se-props .se-field`)].some((n) => n.title === 'cópias do módulo: os seus pinos em barramentos N vezes mais largos'), ED));
   const n1 = await log0();
   await setWidth('0');
   await page.waitFor((n) => /ERROR: Largura 0: um número inteiro de 1 a 1024/.test(document.getElementById('console-log').textContent.slice(n)), [n1], { what: 'the error in Portuguese' });

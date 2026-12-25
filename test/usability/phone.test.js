@@ -69,15 +69,15 @@ const UART_SIM = ["Top-level simulation module set to 'tb_uart'.", 'Started : "B
 // Try it on a phone: Check Syntax, the event-driven engine by default (#8135), its serial terminal not on it; then its
 // FPGA box's Engine ▸ Compiled (the bench run again on it, its Check Syntax not again)
 const UART_CHECK = ['Started : "Check Syntax".', ...parsed(false), 'Elaborating top module <uart>: 38 signals, 16 processes.', 'Process "Check Syntax" completed successfully'];
-const UART_READY = ['Try it: bench: compiling…', NOT_SIMULATED.event('basys2'), 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).'];
+const UART_READY = ['Try it: basys2: compiling…', NOT_SIMULATED.event('basys2'), 'Try it: basys2: basys2: Clock clk: 50 MHz on the board', 'Try it: basys2: basys2 ready, 1 board(s).'];
 const UART_EVENT = [...UART_CHECK, 'Try it: uart on its board', ...UART_READY,
-  "Try it: bench: basys2: the design is simulated from its HDL (behavioural RTL) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA; each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.",
-  "Try it: bench: basys2: the event-driven engine by default on this device (a phone or tablet): choose Engine ▸ Compiled to run the design at the board's real speed.",
-  'WARNING: Try it: bench: basys2: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).'];
+  "Try it: basys2: basys2: the design is simulated from its HDL (behavioural RTL) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA; each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.",
+  "Try it: basys2: basys2: the event-driven engine by default on this device (a phone or tablet): choose Engine ▸ Compiled to run the design at the board's real speed.",
+  'WARNING: Try it: basys2: basys2: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).'];
 const UART_COMPILED = [UART_READY[0], NOT_SIMULATED.compiled('basys2'), UART_READY.at(-1),   // (its clock said once, its first run, #8496; what the engine does not simulate, #5499, the engine's)
-  "Try it: bench: basys2: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.",
-  'Try it: bench: basys2: the serial terminal: TX: tx (pin A3) · RX: rx (pin J3).'];
-// (Pause's line, its time: "Try it: bench: paused at 1.234 s.", in Portuguese "… em pausa a …")
+  "Try it: basys2: basys2: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.",
+  'Try it: basys2: basys2: the serial terminal: TX: tx (pin A3) · RX: rx (pin J3).'];
+// (Pause's line, its time: "Try it: basys2: paused at 1.234 s.", in Portuguese "… em pausa a …")
 const PAUSED = /: (paused at|em pausa a) [\d.]+ m?s\.$/;
 const BIT = Math.floor(50e6 / 9600);
 

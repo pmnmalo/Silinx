@@ -15,9 +15,9 @@ const E = () => env;
 
 const INV = 'library ieee; use ieee.std_logic_1164.all;\nentity inv is port (sw : in std_logic; led : out std_logic); end inv;\narchitecture r of inv is begin led <= not sw; end r;\n';
 const UCF = 'NET "sw" LOC = "P11";\nNET "led" LOC = "M5";\n';
-const AGAIN = 'Try it: bench: the design changed: run again.';
-const runs = (page) => page.eval((t) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length, AGAIN);
-const ran = (page, n, what, timeout = 60000) => page.waitFor((t, k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length === k
+const AGAIN = '^Try it: (basys2|bench): the design changed: run again\\.$';   // (the device's own Try it's, the bench's own: #10766)
+const runs = (page) => page.eval((t) => [...document.querySelectorAll('#console-log .ln')].filter((l) => new RegExp(t).test(l.textContent)).length, AGAIN);
+const ran = (page, n, what, timeout = 60000) => page.waitFor((t, k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => new RegExp(t).test(l.textContent)).length === k
   && window.Silinx.active?.circuitEditor?.simulating?.() !== false, [AGAIN, n], { what, timeout });
 const readies = (page, n, what) => page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => / ready, 1 board\(s\)\.$/.test(l.textContent)).length === k, [n], { what, timeout: 60000 });
 // (the board's drawn LD0 and LD1 lit: led on M5 is LD0, on M11 LD1)
@@ -134,7 +134,7 @@ uiTest('#8405 Try it: a source saved while the run is first prepared runs again'
   await page.eval(() => window.__hold.release());
   // (run again once, and ready after it: on a slow machine the run again comes while the first run still compiles, which it
   // replaces, so one ready line or two)
-  await page.waitFor((t) => { const l = [...document.querySelectorAll('#console-log .ln')].map((x) => x.textContent), i = l.indexOf(t);
+  await page.waitFor((t) => { const l = [...document.querySelectorAll('#console-log .ln')].map((x) => x.textContent), i = l.findIndex((x) => new RegExp(t).test(x));
     return i >= 0 && l.slice(i + 1).some((x) => / ready, 1 board\(s\)\.$/.test(x)); }, [AGAIN], { what: 'the run again for the change, ready', timeout: 60000 });
   assert.equal(await runs(page), 1, 'run again once');
   const node = await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((q) => q.type?.startsWith('fpga-'))), sel = await boardArtOf(page, node.label || node.id);

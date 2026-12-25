@@ -107,11 +107,11 @@ uiTest('#6649 #8051 #8503 Try it\'s Pause on a Pico (on the bench): its program 
   // (its program under way, its MicroPython started (it boots in some 14 ms of the Pico's), so that Pause finds it running:
   // the run's own time, not a fixed 3 s of real time, which a slow runner's run had not reached, #8627)
   await page.waitFor((d) => (window.SilinxApp.findDoc(d)?.circuitEditor?.sim()?.time ?? 0) > 200e6, [BENCH_DOC], { what: 'its run past 200 ms', timeout: 120000 });
-  const EMU = /^Try it: bench: Call stack: /;   // (the bench's run's lines, #8503)
+  const EMU = /^Try it: \S+: Call stack: /;   // (the device's run's lines, #10766)
   await page.click(`${D} .sysemu-run`);
   await page.waitFor((re) => [...document.querySelectorAll('#console-log .ln')].some((l) => new RegExp(re).test(l.textContent)), [EMU.source], { what: 'stopped by Pause', timeout: 60000 });
-  const said = (await lines(page)).find((l) => new RegExp(`^Try it: bench: ${node} stopped at `).test(l));
-  assert.match(said, new RegExp(`^Try it: bench: ${node} stopped at ${escRegExp(file)}:(7|8|10|11|12|14|15), at .+\\.$`));
+  const said = (await lines(page)).find((l) => new RegExp(`^Try it: ${node}: ${node} stopped at `).test(l));
+  assert.match(said, new RegExp(`^Try it: ${node}: ${node} stopped at ${escRegExp(file)}:(7|8|10|11|12|14|15), at .+\\.$`));
   assert.match((await stacks(page, EMU))[0], new RegExp(`${top} \\(${escRegExp(file)}:(14|15)\\)\\.$`));
   await page.waitFor((d) => !document.querySelector(`${d} .sysemu-dbg-cap`).hidden && !!document.querySelector(`${d} .sysemu-dbg .sys-frame`) && !document.querySelector(`${d} .sys-step`).hidden, [D], { what: 'its panels and steps' });
   assert.match(await count(page, `${D} .sysemu-dbg`), /^count = \d+$/);

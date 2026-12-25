@@ -14,7 +14,7 @@ import { emuActions, displayText } from './lib/emu-actions.js';
 import { boardReference, displayOf, serialOf, serialFrames, vgaFrameOf, vgaSummary } from './lib/board-ref.js';
 import { consoleCount, consoleLines } from './lib/project-actions.js';
 // (Try it's Pause, a step's or at a run's end, says where it paused: its time a run's)
-const PAUSED = /^(?:Try it: bench: paused at|Experimentar: bancada: em pausa a) \S+ \S*s\.$/;
+const PAUSED = /^(?:Try it: basys2: paused at|Experimentar: basys2: em pausa a) \S+ \S*s\.$/;
 import { sameLines, diskFiles } from './lib/hier-kit.js';
 import { tr } from './lib/hdl-actions.js';
 import { NOT_SIMULATED } from './lib/not-simulated.js';
@@ -27,7 +27,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 // (the emulator's note on its compiled engine, after its first line; the display's digits, for a design that drives
 // the display, #5292)
-const NOTE = "Try it: bench: basys2: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages.";
+const NOTE = "Try it: basys2: basys2: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages.";
 const COMPILED = `${NOTE} Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.`;
 /** The lines of the Check Syntax the emulator runs first: its files parsed, its top elaborated. */
 const checked = (files, top, signals, processes) => ['Started : "Check Syntax".', ...files.map((f) => `Parsing VHDL file "basys2/src/${f}.vhd" into library work`),
@@ -83,7 +83,7 @@ const num = (t) => Number(t.replace(/[^\d]/g, '') || 0);
 
 uiTest('usability: emulator: the stopwatch: started, two laps, stopped, the laps recalled, cleared; its display and LEDs the design\'s simulation\'s', E, async (page) => {
   const { s, lines, files } = await start(page, 'stopwatch', 'UsabEmuSw',
-    [...checked(['debounce', 'to_decimal', 'sevenseg', 'stopwatch'], 'stopwatch', 56, 23), 'Try it: stopwatch on its board', 'Try it: bench: compiling…', NOT_SIMULATED.compiled('basys2'), 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).', COMPILED]);
+    [...checked(['debounce', 'to_decimal', 'sevenseg', 'stopwatch'], 'stopwatch', 56, 23), 'Try it: stopwatch on its board', 'Try it: basys2: compiling…', NOT_SIMULATED.compiled('basys2'), 'Try it: basys2: basys2: Clock clk: 50 MHz on the board', 'Try it: basys2: basys2 ready, 1 board(s).', COMPILED]);
   const a = s.a, events = [], reads = [], when = {};
   // a button held down at the pause's cycle (Shift+click), the board run on 3 000 000 cycles (60 ms: the press
   // debounced), what it shows read, the button let go (`running`: the time runs, its LEDs alone read; `time`: the
@@ -139,7 +139,7 @@ const FRAME = 840000, VGA_WATCH = ['vga_hsync', 'vga_vsync', 'vga_red', 'vga_gre
 uiTest('usability: emulator: the vga: the VGA monitor\'s picture and timing the design\'s simulation\'s; SW0 on, BTN0 held: the square moved four pixels a frame', E, async (page) => {
   const { s, lines, files } = await start(page, 'vga', 'UsabEmuVga',
     // (its note: nothing of a display it has not, #5292)
-    [...checked(['vga_sync', 'vga'], 'vga', 31, 17), 'Try it: vga on its board', 'Try it: bench: compiling…', NOT_SIMULATED.compiled('basys2'), 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).', NOTE]);
+    [...checked(['vga_sync', 'vga'], 'vga', 31, 17), 'Try it: vga on its board', 'Try it: basys2: compiling…', NOT_SIMULATED.compiled('basys2'), 'Try it: basys2: basys2: Clock clk: 50 MHz on the board', 'Try it: basys2: basys2 ready, 1 board(s).', NOTE]);
   const a = s.a;
   // the picture after three frames, against the reference's first (its frame and its timing over two)
   await s.step('run', { cycles: 3 * FRAME }, async () => { await a.pause(); await a.runFor(3 * FRAME); });
@@ -174,7 +174,7 @@ uiTest('usability: emulator: the vga: the VGA monitor\'s picture and timing the 
 
 // (#5292: the emulator's note spoke of the display's digits for a design with no display wired)
 uiTest('usability: emulator: the vga: its note says nothing of a display it has not (#5292)', E, async (page) => {
-  const { lines } = await start(page, 'vga', 'UsabEmuVgaNote', [...checked(['vga_sync', 'vga'], 'vga', 31, 17), 'Try it: vga on its board', 'Try it: bench: compiling…', NOT_SIMULATED.compiled('basys2'), 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).', NOTE]);
+  const { lines } = await start(page, 'vga', 'UsabEmuVgaNote', [...checked(['vga_sync', 'vga'], 'vga', 31, 17), 'Try it: vga on its board', 'Try it: basys2: compiling…', NOT_SIMULATED.compiled('basys2'), 'Try it: basys2: basys2: Clock clk: 50 MHz on the board', 'Try it: basys2: basys2 ready, 1 board(s).', NOTE]);
   await lines([]);
 }, { timeout: 120000 });
 
@@ -183,8 +183,8 @@ const BIT = Math.floor(50e6 / 9600);
 
 uiTest('usability: emulator: the uart: a line typed in the Serial terminal echoed, BTN0\'s message; the terminal, the display and the LEDs the design\'s simulation\'s', E, async (page) => {
   const { s, lines, files } = await start(page, 'uart', 'UsabEmuUart',
-    [...checked(['uart_rx', 'uart_tx', 'debounce', 'sevenseg', 'uart'], 'uart', 38, 16), 'Try it: uart on its board', 'Try it: bench: compiling…', NOT_SIMULATED.compiled('basys2'), 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).', COMPILED,
-      'Try it: bench: basys2: the serial terminal: TX: tx (pin A3) · RX: rx (pin J3).']);
+    [...checked(['uart_rx', 'uart_tx', 'debounce', 'sevenseg', 'uart'], 'uart', 38, 16), 'Try it: uart on its board', 'Try it: basys2: compiling…', NOT_SIMULATED.compiled('basys2'), 'Try it: basys2: basys2: Clock clk: 50 MHz on the board', 'Try it: basys2: basys2 ready, 1 board(s).', COMPILED,
+      'Try it: basys2: basys2: the serial terminal: TX: tx (pin A3) · RX: rx (pin J3).']);
   const a = s.a;
   const board = async () => ({ terminal: await a.terminal(), leds: await a.leds(), display: displayText(await a.digits()) });
   // a line typed and Enter: its characters and a CR sent; back as typed (the CR a line's end), the bytes counted

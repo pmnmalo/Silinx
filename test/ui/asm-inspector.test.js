@@ -151,7 +151,7 @@ uiTest('#4378 ASM inspector: a register\'s width, a number or an expression of t
     ins.renderMachine();
     r.shown = [w().value, M().registers[0].width];
     r.commits = commits.splice(0);
-    r.hint = [...B.querySelectorAll('.asm-fhint')].pop().textContent;
+    r.hints = B.querySelectorAll('.asm-fhint').length;
     return r;
   });
   assert.deepEqual(out.field, ['text', '8', 'Width: a number (1..256) or an expression of the generics, e.g. clog2(N)']);
@@ -159,17 +159,42 @@ uiTest('#4378 ASM inspector: a register\'s width, a number or an expression of t
   assert.equal(out.num, 12);
   assert.deepEqual(out.shown, ['N + 1', 'N + 1']);
   assert.deepEqual(out.commits, [null, 'r-w:0', 'r-w:0', 'r-w:0']);
-  assert.equal(out.hint, 'Registers are internal: assign them like registered outputs (next value at the clock edge, they hold otherwise) and read them anywhere. '
-    + 'Generics are integer VHDL generics / Verilog parameters, usable in expressions (e.g. cnt == N - 1) and in the registers\' widths (e.g. clog2(N)).');
+  assert.equal(out.hints, 0, 'no hint in the machine\'s panel (#10766)');
   // in Portuguese
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   await setLang('pt');
   const pt = await page.eval(() => {
     const B = window.__i.machineBody;
-    return [B.querySelector('table.regs tbody tr:last-child input.w').title, [...B.querySelectorAll('.asm-fhint')].pop().textContent];
+    return B.querySelector('table.regs tbody tr:last-child input.w').title;
   });
   await setLang('en');
-  assert.deepEqual(pt, ['Largura: um número (1..256) ou uma expressão dos genéricos, p. ex. clog2(N)',
-    'Os registos são internos: atribua-os como as saídas registadas (valor seguinte no flanco do relógio, mantêm-se nos outros casos) e leia-os em qualquer lado. '
-    + 'Os genéricos são generics VHDL / parameters Verilog inteiros, utilizáveis em expressões (p.ex. cnt == N - 1) e nas larguras dos registos (p.ex. clog2(N)).']);
+  assert.equal(pt, 'Largura: um número (1..256) ou uma expressão dos genéricos, p. ex. clog2(N)');
+});
+
+uiTest('#10766 ASM inspector: no hint in its panels, only the notes on a field\'s format; what else a field says is its tip; Portuguese', E, async (page) => {
+  await page.eval(MOUNT);
+  const read = () => page.eval(() => {
+    const { ins, selSection: S, machineBody: B, M, select } = window.__i;
+    if (!M().nodes.some((n) => n.type === 'always')) M().nodes.push({ id: 'a1', type: 'always', x: 700, y: 100, name: 'count', actions: [] });
+    const r = {};
+    for (const [k, ids] of [['many', ['s1', 's2']], ['always', ['a1']], ['case', ['c1']]]) {
+      select(ids); ins.renderInspector();
+      r[k] = [...S.querySelectorAll('p, .asm-fhint')].map((e) => e.textContent);
+      r[`${k}Tips`] = [...S.querySelectorAll('.asm-field[title]')].map((e) => e.title);
+    }
+    ins.renderMachine();
+    r.machine = [...B.querySelectorAll('p, .asm-fhint')].map((e) => e.textContent);
+    return r;
+  });
+  assert.deepEqual(await read(), { many: [], manyTips: [],
+    always: ['e.g. tc = 0, cnt = cnt + 1'], alwaysTips: ['Used in the generated code comments.'],
+    case: ['An input, register or registered output, or a bit slice (e.g. opcode, opcode[4:3])'],
+    caseTips: ['Drag from the ○ port on the right of the box to a box to add an exit (it gets the next free value). Without an \'others\' exit the values must cover every case.'],
+    machine: [] });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    const pt = await read();
+    await page.waitFor(() => document.querySelector('.asm-field[title^="Arraste da porta ○"]'), [], { what: 'the tip in Portuguese' });
+    assert.deepEqual([pt.many, pt.machine], [[], []]);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
 });

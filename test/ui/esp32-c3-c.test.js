@@ -17,7 +17,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 
 // (the emulation slowed down to keep up: this computer's speed, not the design's, as test/ui/bench-firmware-trust.test.js)
-const RATE = /^WARNING: Try it: bench: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up$/;
+const RATE = /^WARNING: Try it: esp32c3: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up$/;
 const TERM = '.doc:not([hidden]) .circ-simbar .circ-run-panels .sys-term-out';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
 const led = (v) => Object.values(window.Silinx.active?.circuitEditor?.sim()?.boards() ?? {}).some((b) => b?.pins?.GPIO2 === v);
@@ -45,7 +45,7 @@ uiTest('#9232 an ESP32-C3 in C: its bench checked, its Try it builds it and runs
   await page.waitFor(led, [1], { what: 'its LED on again', timeout: 120000 });
   assert.deepEqual(await page.eval((s) => [...document.querySelectorAll(s)].map((t) => [t.dataset.term, t.textContent.trim()]), TERM), [['esp32c3.usb', 'Hello from the ESP32-C3-DevKitM-1']]);
   const said = await lines(page);
-  for (const l of ["Building esp32c3's firmware first (no esp32c3/build/esp32c3.hex yet)", 'Try it: bench: esp32c3 ready, 1 board(s).']) assert.ok(said.includes(l), `${l}\n${said.join('\n')}`);
+  for (const l of ["Building esp32c3's firmware first (no esp32c3/build/esp32c3.hex yet)", 'Try it: esp32c3: esp32c3 ready, 1 board(s).']) assert.ok(said.includes(l), `${l}\n${said.join('\n')}`);
   await page.eval(() => { const ed = window.Silinx.active?.circuitEditor; if (ed?.simulating()) ed.toggleSim(); });
 
   const hex = path.join(env.server.workspace, 'EspC3C/esp32c3/build/esp32c3.hex');

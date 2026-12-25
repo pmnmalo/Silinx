@@ -23,21 +23,21 @@ uiTest('#2076 schematic Properties: Pins per bit greyed at Width 1 (its note), e
   await page.openProject('BitsOn');
   await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/pb.sch.json'));
   await page.waitFor((d, n) => document.querySelectorAll(`${d} .se-svg g.sym`).length === n, [D, TYPES.length], { what: 'drawn' });
-  const box = () => page.eval((d) => { const b = document.querySelector(`${d} [data-param=bits]`); return [b.checked, b.disabled, b.closest('.se-field').querySelector('.se-note')?.textContent ?? null]; }, D);
+  const box = () => page.eval((d) => { const b = document.querySelector(`${d} [data-param=bits]`); return [b.checked, b.disabled, b.closest('.se-field').title || null, !!b.closest('.se-field').querySelector('.se-note')]; }, D);
   for (const [i, type] of TYPES.entries()) {
     await page.click(`${D} g.sym[data-id="S${i + 1}"] .hitbox`);
     await page.waitFor((d) => document.querySelector(`${d} [data-param=bits]`), [D], { what: `${type}: Pins per bit` });
-    assert.deepEqual(await box(), [false, true, 'for a Width of 2 or more'], `${type} at Width 1`);
+    assert.deepEqual(await box(), [false, true, 'for a Width of 2 or more', false], `${type} at Width 1`);
     await page.fill(`${D} [data-param=width]`, '2');
     await page.waitFor((d) => document.querySelector(`${d} [data-param=bits]`) && !document.querySelector(`${d} [data-param=bits]`).disabled, [D], { what: `${type}: enabled at Width 2` });
-    assert.deepEqual(await box(), [true, false, null], `${type} at Width 2: its saved tick shown`);
+    assert.deepEqual(await box(), [true, false, null, false], `${type} at Width 2: its saved tick shown`);
   }
-  // in Portuguese: the note
+  // in Portuguese: its tip
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click(`${D} g.sym[data-id="S1"] .hitbox`);
   await page.fill(`${D} [data-param=width]`, '1');
   await page.waitFor((d) => document.querySelector(`${d} [data-param=bits]`)?.disabled, [D], { what: 'greyed again' });
-  assert.deepEqual(await box(), [false, true, 'para uma Largura de 2 ou mais']);
+  assert.deepEqual(await box(), [false, true, 'para uma Largura de 2 ou mais', false]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.dialogs, []);
 });

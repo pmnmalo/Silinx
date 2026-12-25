@@ -18,7 +18,7 @@ const BAR = '.doc:not([hidden]) .try-panel';
 const logText = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const count = async (page, line) => (await logText(page)).filter((l) => l === line).length;
 // (a run slowed down to keep up, #7199: the machine's load, said once, not the design's; the rest none)
-const SLOW = /^WARNING: Try it: bench: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up/;
+const SLOW = /^WARNING: Try it: basys2: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up/;
 const clean = async (page) => {
   assert.deepEqual((await logText(page)).filter((l) => /^(WARNING|ERROR)/.test(l) && !SLOW.test(l)), []);
   assert.deepEqual(page.console.filter((c) => ['error', 'warning', 'warn'].includes(c.type)).map((c) => c.text), []);
@@ -59,7 +59,7 @@ uiTest('#8118 #490 a lone FPGA on its Post-Synthesis model: chosen in its Try it
   await page.waitConsole(/^Try it Properties: Try it runs every device; basys2 on its Post-Synthesis model$/m);
   await page.waitFor(async () => !!(await (await fetch('/api/projects/OwnModel')).json()).system, [], { what: 'its model saved' });
   assert.deepEqual(JSON.parse(await readWs(env, 'OwnModel', 'silinx.json')).system, { emulate: { models: { basys2: 'postsynth' } } });
-  const FIRST = 'Try it: bench: basys2\'s post-synthesis model is not made yet: its flow makes it first.', AGAIN = 'Try it: bench: basys2\'s post-synthesis model is out of date: its flow makes it again.';
+  const FIRST = 'Try it: basys2: basys2\'s post-synthesis model is not made yet: its flow makes it first.', AGAIN = 'Try it: basys2: basys2\'s post-synthesis model is out of date: its flow makes it again.';
   await tryIt(page, dev, 'Post-Synthesis');
   assert.equal(await count(page, FIRST), 1);
   assert.ok((await logText(page)).some((l) => /^Try it: \S+ on its board, its Post-Synthesis model$/.test(l)));

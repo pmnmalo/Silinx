@@ -44,10 +44,11 @@ const intoButton = (s, { pushInto, canPushInto }) => (s.type !== 'module' && can
 
 let fieldIds = 0;   // (the fields' ids, one count for every editor open: a label tied to its own field)
 // a field of the panel (its label tied to its control, its name for a screen reader, #9861; a row of controls: each its own aria-label)
-function field(label, input, note) {
+// (`note`: the format its value takes; `tip`: what it is, #10766)
+function field(label, input, note, tip = null) {
   const one = /^(INPUT|SELECT|TEXTAREA)$/.test(input?.tagName ?? '');
   if (one) input.id ||= `se-field-${++fieldIds}`;
-  return h('div', { class: 'se-field' }, h('label', { text: label, for: one ? input.id : null }), input, note ? h('div', { class: 'se-note', text: note }) : null);
+  return h('div', { class: 'se-field', ...(tip ? { title: tip } : {}) }, h('label', { text: label, for: one ? input.id : null }), input, note ? h('div', { class: 'se-note', text: note }) : null);
 }
 
 /** { renderProps, openSelected, renamed, joinByName, renameLabel, pushInto, canPushInto } of a schematic editor (doc(), sel(), nl(), live(), modules(): its current ones). */
@@ -200,7 +201,7 @@ export function mountProps(ctx) {
       if (p.name === 'bits' && !(+s.params.width > 1)) { el.checked = false; el.disabled = true; }
       // (a device primitive's attribute: its range, #791; a VCC / GND saved with no Width, its net's, #953)
       const legacy = p.name === 'width' && v == null && (s.type === 'vcc' || s.type === 'gnd');
-      propBody.append(field(p.label, el, legacy ? 'empty: the width of its net' : el.disabled && p.name === 'bits' ? 'for a Width of 2 or more' : p.note));
+      propBody.append(field(p.label, el, legacy ? 'empty: the width of its net' : el.disabled && p.name === 'bits' ? null : p.note, el.disabled && p.name === 'bits' ? 'for a Width of 2 or more' : null));
     }
     // a multiplexer's select bits (#334): 1 … 4 make it M2_1, M4_1, M8_1, M16_1 (its width, enable and select bus kept)
     if (MUX_INPUTS[s.type]) {
@@ -390,7 +391,7 @@ function arrayWidthField(s, { inp, field, doc }) {
     return r.name !== s.name && (() => { s.name = r.name; });
   }, { type: 'number', min: 1, max: 1024, step: 1 });
   el.dataset.param = 'arrayWidth';
-  return [field('Width', el, 'copies of the module: its pins on buses N times as wide')];
+  return [field('Width', el, null, 'copies of the module: its pins on buses N times as wide')];
 }
 
 // an arrayed instance's Shared pins (#3966): a tick box an input (#4053), a ticked one shared by every copy whatever its net (drawn
@@ -409,7 +410,7 @@ function sharedPinsField(s, def, { field, edit }) {
     }));
     box.append(h('label', { class: 'se-tick', 'data-no-i18n': '' }, el, ` ${p.name}`));
   }
-  return [field('Shared pins', box, 'ticked: one pin for every copy, its net as wide as the pin')];
+  return [field('Shared pins', box, null, 'ticked: one pin for every copy, its net as wide as the pin')];
 }
 
 // the sheet's language, the four choices of Source Properties (#6801): a project's drawing's through its Source

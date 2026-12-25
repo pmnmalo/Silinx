@@ -18,7 +18,7 @@ const E = () => env;
 const P = '.doc:not([hidden]) .circuit-editor .circ-simbar .circ-run-panels';
 // (the emulation slowed down to keep up: this computer's speed, not the design's, test/ui/bench-firmware-trust.test.js's; the
 // DE2-115's 24-bit VGA much slower on a slow one, #8499)
-const SLOW = /^WARNING: Try it: bench: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up$/;
+const SLOW = /^WARNING: Try it: \S+: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up$/;
 const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)))
   .then((ls) => ls.filter((l) => !SLOW.test(l)));
 
@@ -140,11 +140,11 @@ for (const [board, { text, src }] of Object.entries(BOARDS)) {
       // its clock said once in the console, nothing it does not show (its serial port its terminal's, its VGA its monitor's,
       // its LCD its drawing's; the DE2-115's: its VGA's blanking and clock pins not wired)
       const said = () => page.eval((n) => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => new RegExp(`: ${n}: (Clock |Manual clock |No clock input|Relógio |Nenhuma entrada de relógio)`).test(l)), node);
-      assert.deepEqual(await said(), [`Try it: bench: ${node}: Clock clk: 50 MHz on the board`]);
+      assert.deepEqual(await said(), [`Try it: ${node}: ${node}: Clock clk: 50 MHz on the board`]);
       await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
       try {
         await page.waitFor(() => document.documentElement.lang === 'pt');
-        assert.deepEqual(await said(), [`Experimentar: bancada: ${node}: Relógio clk: 50 MHz na placa`]);
+        assert.deepEqual(await said(), [`Experimentar: ${node}: ${node}: Relógio clk: 50 MHz na placa`]);
       } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
       await stopBench(page);
     } finally { await page.eval(() => window.__unspy?.()); }

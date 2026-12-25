@@ -68,7 +68,7 @@ uiTest('#6254 Pause while a frame runs: its time shown; Step then one clock cycl
   await page.eval((b) => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { document.querySelector(`${b} .sysemu-run`).click(); r(); }))), BAR);
   // (the frame in flight landed: its pause said, at its time; not a time that looks settled, a slow runner's frame longer
   // than two looks)
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Try it: bench: paused at \d/.test(l.textContent.trim())), [], { what: 'the pause said', timeout: 30000 });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Try it: fpga: paused at \d/.test(l.textContent.trim())), [], { what: 'the pause said', timeout: 30000 });
   const step = (page) => page.eval(async (b) => { document.querySelector(`${b} .sysemu-step`).click(); }, BAR);
   const stepped = (page, t) => page.waitFor((x) => window.Silinx.active.circuitEditor.sim().time !== x, [t], { what: 'a step', timeout: 30000 });
   const t0 = await now(page);

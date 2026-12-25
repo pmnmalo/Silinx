@@ -47,7 +47,7 @@ uiTest('#2536 the serial terminal: a line typed comes back from a UART echo, its
     return [b.querySelector('h4').textContent, b.querySelector('select').value, !!b.querySelector('.emu-hint'), !!b.closest('.sysemu-fpga')];
   }, EMU), ['Serial terminal', '9600', false, true]);
   await page.waitConsole(/the serial terminal: /);
-  assert.ok((await lines(page)).includes(`Try it: bench: ${node}: the serial terminal: TX: tx (pin P9) · RX: rx (pin U6).`), (await lines(page)).join('\n'));
+  assert.ok((await lines(page)).includes(`Try it: ${node}: ${node}: the serial terminal: TX: tx (pin P9) · RX: rx (pin U6).`), (await lines(page)).join('\n'));
   // a line: back as typed, a CR its end
   await type(page, 'Hello, FPGA');
   await page.waitFor((e) => document.querySelector(`${e} .emu-serial-out`).textContent === 'Hello, FPGA\n', [EMU], { what: 'the echo', timeout: 30000 });
@@ -85,7 +85,7 @@ uiTest('#2536 the serial terminal: a line typed comes back from a UART echo, its
   // (its box made again by the run on the new engine, #8372: waited for)
   await page.waitFor((e) => document.querySelector(`${e} .emu-serial-in`)?.disabled === true, [EMU], { what: 'nothing can be sent', timeout: 30000 });
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)),
-    [`WARNING: Try it: bench: ${node}: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).`]);
+    [`WARNING: Try it: ${node}: ${node}: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).`]);
   assert.deepEqual(page.dialogs, []);
   await forget(page);
 }, { timeout: 300000 });

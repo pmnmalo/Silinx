@@ -104,7 +104,7 @@ async function tryNode(n, model, quiet) {
   const node = s.system.nodes.find((x) => x.id === n.id) ?? n;
   if (!triesDevice(node)) { logError(`Try it: ${node.id}: a ${node.kind} has no Try it of its own (its circuit's)`); return false; }
   // (a device's own chip, no board, #8049: its Try it the bench's, its pins wired there)
-  if (!node.board && node.chip) return tryIt({ bench: true });
+  if (!node.board && node.chip) return (await import('./circuit-try-bench.js')).tryOnBench({ device: node.id });
   const nodes = withShield(s.system, node.id);
   if (!await tryChecks(s.system.nodes.filter((x) => nodes.includes(x.id)))) return false;
   // (no model asked (its row's menu's Try it, #8444: a model row of its Processes before): the Try it Properties' one, named)
@@ -112,7 +112,7 @@ async function tryNode(n, model, quiet) {
   if (!quiet) uiLog(`Try it: ${node.id} on its board${model && model !== 'rtl' ? `, its ${MODEL_NAMES[model]} model` : ''}`);
   const models = model ? { [node.id]: model } : null, netlist = model && model !== 'rtl' ? MODEL_NAMES[model] : null;
   // (on the bench's drawing, #8372: its nodes alone run there)
-  return (await import('./circuit-try-bench.js')).tryOnBench({ nodes, models, netlist, checked: true, reopen: reopenKey(node.id, model) });
+  return (await import('./circuit-try-bench.js')).tryOnBench({ device: node.id, nodes, models, netlist, checked: true, reopen: reopenKey(node.id, model) });
 }
 
 // the project's own device on its board (a single FPGA project's: its top), its bench of one (#8051 phase 4: the System
@@ -138,7 +138,7 @@ async function tryOwn(asked, quiet) {
   const model = asked ?? ownModelHere();
   if (!quiet) uiLog(`Try it: ${top} on its board${model !== 'rtl' ? `, its ${MODEL_NAMES[model]} model` : ''}`);
   // (on the bench's drawing, #8372: the bench's own Try it, its board's node the project's device, its pins its constraints')
-  return (await import('./circuit-try-bench.js')).tryOnBench({ model, checked: true, reopen: reopenKey(null, asked) });
+  return (await import('./circuit-try-bench.js')).tryOnBench({ device: sys.nodes.find(triesDevice)?.id ?? null, model, checked: true, reopen: reopenKey(null, asked) });
 }
 
 // a single FPGA project's bench as its System, its board's node the project's device, its pins its constraints file's;

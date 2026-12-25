@@ -41,7 +41,7 @@ const PY = (dev, board, chip, fs, ram) => [`${dev}: its MicroPython program (1 f
   `Memory of ${dev} (${chip}, ${board}):`, `  File system: ${fs} on MicroPython's file system`, `  RAM: not known (${ram} bytes): its objects live in MicroPython's heap at run time`];
 // (a compiled program's: its compiler, its firmware, its flash and its RAM)
 const MEM = (dev, chip, board, flash, ram) => [`Memory of ${dev} (${chip}, ${board}):`, `  Flash: ${flash}`, `  RAM: ${ram}`];
-const JSPI = (board, dev) => `Try it: bench: ${board} ${dev}: MicroPython on this thread (JSPI).`;
+const JSPI = (board, dev) => `Try it: ${dev}: ${board} ${dev}: MicroPython on this thread (JSPI).`;
 
 // each family: its example, its device, the program's file (its "Knight rider" as it is written there), its board (Project
 // opened's), its Build's own lines (between its Started and its end; `made`: the firmware it adds to the project's files)
@@ -72,7 +72,7 @@ const FAMILIES = [
 ];
 // (Try it's lines: the device on its board, the bench compiled, what its engines do not simulate, #5499, #10220, the
 // bench ready: its devices, its boards; then the family's own)
-const TRIED = (f) => [`Try it: ${f.device} on its board`, 'Try it: bench: compiling…', f.omits(f.device), ...(f.shield === false ? [] : [NOT_SIMULATED.circuit('bench')]), f.shield === false ? `Try it: bench: ${f.device} ready, 1 board(s).` : `Try it: bench: ${f.device}, bench ready, 2 board(s).`, ...(f.tried ?? [])];
+const TRIED = (f) => [`Try it: ${f.device} on its board`, `Try it: ${f.device}: compiling…`, f.omits(f.device), ...(f.shield === false ? [] : [NOT_SIMULATED.circuit('bench')]), f.shield === false ? `Try it: ${f.device}: ${f.device} ready, 1 board(s).` : `Try it: ${f.device}: ${f.device}, bench ready, 2 board(s).`, ...(f.tried ?? [])];
 
 for (const f of FAMILIES) {
   uiTest(`usability: processor boards: blinky-${f.id}: its program changed, Build, Try it, the shield's switches`, E, async (page) => {

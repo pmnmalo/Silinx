@@ -24,8 +24,8 @@ async function tryIt(page, what) {
   await tryOwnOnBench(page);
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-engine`), [EMU], { what, timeout: 120000 });
 }
-const COMPILED = /^Try it: bench: basys2: the design is compiled \(its netlist, by Yosys\) and runs at up to the board's clock rate; .* Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board\.$/;
-const EVENT = /^Try it: bench: basys2: the design is simulated from its HDL \(behavioural RTL\) at a reduced clock rate; .*; each display digit keeps the last pattern/;
+const COMPILED = /^Try it: basys2: basys2: the design is compiled \(its netlist, by Yosys\) and runs at up to the board's clock rate; .* Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board\.$/;
+const EVENT = /^Try it: basys2: basys2: the design is simulated from its HDL \(behavioural RTL\) at a reduced clock rate; .*; each display digit keeps the last pattern/;
 const noWarnings = (page) => assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 
 uiTest('#8135 Try it says each FPGA\'s engine and the display\'s persistence; the engine chosen remembered; a slow device\'s default the event-driven one, said, in Portuguese', E, async (page) => {
@@ -56,8 +56,8 @@ uiTest('#8135 Try it says each FPGA\'s engine and the display\'s persistence; th
   await tryIt(page, 'Try it on a slow device');
   assert.equal(await engine(page), 'event');
   l = await lines(page);
-  assert.ok(l.some((x) => /^Experimentar: bancada: basys2: o motor por eventos por omissão neste dispositivo \(2 núcleos de processador\): escolha Motor ▸ Compilado para correr o projeto à velocidade real da placa\.$/.test(x)), l.join('\n'));
-  assert.ok(l.some((x) => /^Experimentar: bancada: basys2: o projeto é simulado a partir do seu HDL \(RTL comportamental\)/.test(x)), l.join('\n'));
+  assert.ok(l.some((x) => /^Experimentar: basys2: basys2: o motor por eventos por omissão neste dispositivo \(2 núcleos de processador\): escolha Motor ▸ Compilado para correr o projeto à velocidade real da placa\.$/.test(x)), l.join('\n'));
+  assert.ok(l.some((x) => /^Experimentar: basys2: basys2: o projeto é simulado a partir do seu HDL \(RTL comportamental\)/.test(x)), l.join('\n'));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await forget(page);
   noWarnings(page);

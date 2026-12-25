@@ -25,8 +25,8 @@ async function chipProject(page, name) {
   assert.equal(await page.eval(() => window.Silinx.project.board), null);
 }
 // the bench's run ready, sw[1] (S2) clicked on the drawing: both LEDs lit; Try it stopped: dark
-async function checkRun(page) {
-  await said(page, /^Try it: bench: xc3s250e, bench ready, 1 board\(s\)\.$/);
+async function checkRun(page, run) {
+  await said(page, new RegExp(`^Try it: ${run}: xc3s250e, bench ready, 1 board\\(s\\)\\.$`));
   await page.waitFor((ed) => !!document.querySelector(`${ed} [data-kind="part"][data-id="S2"]`), [ED], { what: 'its switches' });
   assert.deepEqual(await lit(page), []);
   await page.eval((ed) => document.querySelector(`${ed} [data-kind="part"][data-id="S2"] .circ-sw-knob`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })), ED);
@@ -44,7 +44,7 @@ uiTest('#8049 a device with no board: its Design pane row\'s Try it runs its chi
   await page.click('body > .menu-popup .mi', { text: 'Try it' });
   await said(page, /^Try it: xc3s250e on its bench$/);
   await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && !!window.Silinx.active.circuitEditor, [], { what: 'the bench opened' });
-  await checkRun(page);
+  await checkRun(page, 'xc3s250e');   // (its lines the device's, #10766)
   assert.deepEqual(await bad(page), []);
 }, { timeout: 240000 });
 
@@ -54,7 +54,7 @@ uiTest('#8049 a device with no board: the bench\'s own Try it runs its chip the 
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench open' });
   await page.waitFor((ed) => { const b = document.querySelector(`${ed} .circ-sim-btn`); return b && !b.disabled; }, [ED], { what: 'Try it enabled', timeout: 30000 });
   await page.click(`${ED} .circ-sim-btn`);
-  await checkRun(page);
+  await checkRun(page, 'bench');
   // (in Portuguese: Experimentar: bancada)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click(`${ED} .circ-sim-btn`);
