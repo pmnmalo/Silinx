@@ -132,6 +132,7 @@ const HDL_PT_PATTERNS = [
   [/^inout port '(.*)' of '(.*)' goes against the direction of its actual: not supported for an array of vectors$/, "o porto inout '$1' de '$2' tem o sentido contrário ao do que lhe está ligado: não suportado num array de vetores"],
   [/^'(.*)' indexed with (.*) indices$/, "'$1' indexado com $2 índices"],
   // instances (elab-instance.js)
+  [/^more than (\d+) instances in the design's hierarchy, at (.*)$/, 'mais de $1 instâncias na hierarquia do projeto, em $2'],
   [/^instance hierarchy too deep at (.*)$/, 'hierarquia de instâncias demasiado profunda em $1'],
   [/^module '(.*)' contains itself more than (\d+) levels deep: no generate ends it$/, "o módulo '$1' contém-se a si próprio em mais de $2 níveis: nenhum generate o termina"],
   [/^module '(.*?)' contains itself(?:, through ('.*'))?: instance '(.*)' is this module, not the primitive (\S+) \(rename the module\)$/,

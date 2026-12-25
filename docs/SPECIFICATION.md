@@ -2928,6 +2928,9 @@ including file's messages name the including file.
 - **The files a Verilog source includes** (#10643): at most 32 768 ("`include 'a.vh': more than 32768 files included"),
   16 777 216 characters in all ("`include 'a.vh': the files included exceed 16777216 characters"), 17 levels deep: a file
   that includes itself is refused once ("`include nested too deeply").
+- **A design's instances** (#10643), in VHDL and in Verilog: at most 131 072, and 16 more for each instance its source
+  writes, so a netlist, which writes each of its cells, has no limit of its own; the one past it is refused with one error
+  ("more than 131600 instances in the design's hierarchy, at t.a.b").
 - **Calls and constants** (#9055, #8665): a call whose function is pure (it reads and writes no signal, delays and
   waits for nothing, and calls no system task, no class's operation and no impure function) and whose arguments are
   constants is worked out once, at elaboration; any other runs each time it is called. A Verilog subprogram's body is

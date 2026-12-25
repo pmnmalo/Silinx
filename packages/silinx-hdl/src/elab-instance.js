@@ -8,6 +8,7 @@ import { turnTo } from './elab-call.js';
 import { nativePrimitive } from './native.js';
 import { isUnisimPrimitive } from './unisim-names.js';
 import { architecturesText, instanceModule } from './architectures.js';
+import { countInstance } from './instance-count.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { actualProblem } from './vhdl/actual.js';
 import {
@@ -20,6 +21,8 @@ import {
 export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, parentInst, depth, site = null) {
   // (said once: the instances left are not elaborated, two at each level would double the work 64 times, #10244)
   if (depth > ctx.design.maxDepth) { ctx.tooDeep = true; throw new ElabError(tooDeepError(mod, path, parentInst, ctx.design.maxDepth)); }
+  const tooMany = countInstance(ctx, site?.it, path);
+  if (tooMany) throw new ElabError(tooMany);
   const inst = {
     name, path, module: mod.name, lang: mod.lang, file: mod.archFile || mod.file, loc: mod.loc,
     params: [], ports: [], signals: [], children: [], procs: [], parent: parentInst, mod,
