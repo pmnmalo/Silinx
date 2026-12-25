@@ -121,6 +121,17 @@ test('#8523 the deadline: the run over at the first window\'s end past it, short
   assert.deepEqual(ends, [40e9, 50e9, 60e9, 70e9, 80e9]);
 });
 
+test('#10576 a start that takes the whole budget: the run still goes its first window, then stops', () => {
+  const clock = { ms: 0 }, sim = new SystemSim({ wide: 10e9 }), start = sim.start;
+  sim.addNode('fpga', costly(clock, () => 1 / 1e9));
+  sim.start = () => { clock.ms += 30; start.call(sim); };   // (past the deadline before any window)
+  const run = (until, deadline) => sim.run(until, { deadline, clock: () => clock.ms }).now;
+  assert.equal(run(160e9, 25), 10e9, 'one window');
+  assert.equal(clock.ms, 40, 'its start and its window');
+  assert.equal(run(160e9, 40), 20e9, 'a deadline already past: one more');
+  assert.equal(run(20e9, 40), 20e9, 'at its end: none');
+});
+
 test('#8523 a run cut short by its deadline leaves a stimulus\'s step not yet reached for the next run', () => {
   const clock = { ms: 0 }, sim = new SystemSim({ wide: 10e9 });
   sim.addNode('fpga', costly(clock, () => 1 / 1e9));

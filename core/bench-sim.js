@@ -366,6 +366,7 @@ export class SystemSim {
   *windows(until, budget = null) {
     if (typeof until !== 'number' || Number.isNaN(until)) throw new Error('run(until): a time in ps');
     if (!this.started) this.start();
+    let ran = false;   // (the budget ends a run after a window, never before its first: the start may take it all, #10576)
     while (!this.finished && !this.stopped) {
       // (a processor that stopped, resumed, #5497: it runs to the system's time first, its window ended as with no stop,
       // before anything is delivered to it or any other node goes on; stopped again on the way, no time has passed)
@@ -378,10 +379,11 @@ export class SystemSim {
       }
       if (this.nextStop()) break;
       this.due();
-      if (this.now >= until || (budget && budget.clock() >= budget.deadline)) break;
+      if (this.now >= until || (ran && budget && budget.clock() >= budget.deadline)) break;
       const end = this.windowEnd(until);
       for (const [name, a] of this.nodes) this.route(name, yield a.advanceTo(end), end);
       this.now = end;
+      ran = true;
       this.stats.windows++;
       for (const [name, a] of this.nodes) this.took(name, a);
       // (not while a processor stopped before the window's end, its changes up to there still to come: at the next window's)
