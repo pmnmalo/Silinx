@@ -105,7 +105,7 @@ async function rename(P, name, oldName, newName, { to = null, before = null, fil
       // (a circuit's chips of it, the bench's devices' tops and listings, #7941)
       else if (/\.circ\.json$/i.test(f) && !linked) ch = renameModuleInCircuit(d, oldName, newName, { chips: uses(f), topOf: p => usedAt(p.label || p.id), listed: !twins || home === LIBRARY });
       else if (linked && eq(d.name, oldName)) { d.name = newName; ch = true; }
-      if (ch) changed.set(f, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs|circ)\.json$/i.test(f) ? 2 : 1));
+      if (ch) changed.set(f, JSON.stringify(d, null, drawingIndent(f)));
       // a synchronized view named after the module follows it
       if (linked && eq(baseOf(f), oldName)) moved.set(f, dirOf(f) + newName + extOf(f));
     }

@@ -13,6 +13,7 @@ import * as merge from '../core/drawing-merge.js';
 import { FIND_DRAWING } from '../core/find.js';
 import { SILINX_ONLY } from '../core/project-software.js';
 import { latePath } from '../core/collab-late.js';
+import { relinked } from '../core/file-moves.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KINDS = ['sch', 'asm', 'fsm', 'tt', 'bool', 'pn', 'circ', 'regs'];
@@ -22,7 +23,7 @@ const names = [...execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8
   'silinx.json', 'x/silinx.json', 'top.vhd', 'a.b.v', 'Makefile', '', 'a.sch.json\nb'];
 
 test('the table\'s patterns are the ones written by hand before it, on every name', () => {
-  const VIEW = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i, INDENT = /\.(asm|tt|bool|fsm|regs)\.json$/i;
+  const VIEW = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i, INDENT = /\.(asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
   const ONLY = /(^|\/)(silinx|[^/]+\.(sch|asm|fsm|tt|bool|pn|circ|sym|regs|stim|sys|lab|exercise))\.json$/i;
   const NAMED = /^(.*?)((?:\.(?:sch|asm|tt|bool|fsm|pn|circ|regs))?\.[^./]+)?$/is;
   const LIVE = { fsm: /\.fsm\.json$/i, tt: /\.(bool|tt)\.json$/i, asm: /\.asm\.json$/i, pn: /\.pn\.json$/i, sch: /\.sch\.json$/i, circ: /\.circ\.json$/i };
@@ -35,6 +36,25 @@ test('the table\'s patterns are the ones written by hand before it, on every nam
     assert.equal(latePath(n, () => false), `${stem}.late${ext ?? ''}`, n);
   }
   for (const v of [undefined, null, 5]) assert.deepEqual([VIEW_RE.test(v), drawingIndent(v), drawingKind(v)], [false, 1, null]);
+});
+
+test('a command that moves a drawing\'s HDL file changes that line of it alone, as its editor saves it (#10704)', () => {
+  const kinds = new Set();
+  for (const f of names.filter(n => VIEW_RE.test(n) && fs.existsSync(path.join(ROOT, n)))) {
+    const kind = VIEW_RE.exec(f)[1], text = fs.readFileSync(path.join(ROOT, f), 'utf8').trimEnd();
+    let d;
+    try { d = JSON.parse(text); } catch { continue; }   // (a fixture that does not read)
+    if (typeof d.generatedFile !== 'string' || JSON.stringify(d, null, kind === 'sch' ? 1 : 2) !== text) continue;   // (written by hand)
+    const was = text.split('\n'), now = relinked(f, text, [{ from: d.generatedFile, to: 'moved/x.vhd' }]).split('\n');
+    assert.deepEqual([now.length, now.filter((l, i) => l !== was[i]).map(l => l.trim().replace(/,$/, ''))], [was.length, ['"generatedFile": "moved/x.vhd"']], f);
+    kinds.add(kind);
+  }
+  assert.ok(['sch', 'fsm', 'pn'].every(k => kinds.has(k)), [...kinds].join());
+  // each kind, a circuit's too: a schematic's 1, the others' 2
+  for (const k of KINDS) {
+    const d = { name: 'a', generatedFile: 'a.vhd', parts: [{ id: 'x' }] }, n = k === 'sch' ? 1 : 2;
+    assert.equal(relinked(`a.${k}.json`, JSON.stringify(d, null, n), [{ from: 'a.vhd', to: 'b.vhd' }]), JSON.stringify({ ...d, generatedFile: 'b.vhd' }, null, n), k);
+  }
 });
 
 test('the kinds, and one pattern under the names its modules export', () => {
@@ -56,7 +76,6 @@ const SUBSETS = new Map([
   ['core/grade-format.js: asm,circ,fsm,pn,sch,tt', 'the drawings an exercise may ask, a Boolean function\'s a truth table\'s'],
   ['core/grade-program-format.js: asm,fsm,pn,tt', 'the drawings a program may be'],
   ['core/reactive-from.js: asm,bool,fsm,pn,tt', 'the drawings a program is made from'],
-  ['core/rename-module.js: asm,bool,circ,fsm,regs,tt', 'the indentation, a circuit\'s 2 here alone: #10704'],
   ['server/mcp-bench-sim.js: asm,bool,circ,fsm,pn,sch,tt', 'the drawings a chip runs by its engine: no register map'],
   ['server/mcp-timing.js: asm,fsm,sch', 'the drawings a path is shown on'],
   ['server/mcp-views.js: asm,bool,fsm,pn,sch,tt', 'the drawings with a C model'],

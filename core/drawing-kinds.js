@@ -3,12 +3,12 @@
 // each with its reason. Then what a shared project's participants edit live of them (#3183, phase 3 of #3180): their
 // structure is core/collab-model.js's. A light module that imports none, read by the pages at start-up.
 
-/** The kinds, by their files' names (`<name>.<kind>.json`): `indent`, the indentation of its text when a command of the
- *  project rewrites it; `live`, the kind it is edited live as (a Boolean function as the truth table it is), if any. */
+/** The kinds, by their files' names (`<name>.<kind>.json`): `indent`, the indentation its editor saves it with, kept
+ *  by a command of the project that rewrites it (#10704); `live`, the kind it is edited live as (a Boolean function as the truth table it is), if any. */
 export const DRAWING_KINDS = Object.freeze({
   sch: { indent: 1, live: 'sch' }, asm: { indent: 2, live: 'asm' }, fsm: { indent: 2, live: 'fsm' },
   tt: { indent: 2, live: 'tt' }, bool: { indent: 2, live: 'tt' },
-  pn: { indent: 1, live: 'pn' }, circ: { indent: 1, live: 'circ' },   // (their editors save with 2: #10704)
+  pn: { indent: 2, live: 'pn' }, circ: { indent: 2, live: 'circ' },
   regs: { indent: 2 },
 });
 /** The kinds as a pattern's alternatives, sch|asm|…: for a pattern that has others beside them. */
