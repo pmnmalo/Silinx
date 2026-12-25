@@ -51,13 +51,12 @@ for (const [what, board, text, want] of [
   ['a single port of 36 bits, divided, selected by a net', 'Tang Nano 4K', single(36), [{ type: 'SP', AD: [1, 1, 0] }, { type: 'SP', AD: [1, 1, 1] }]],
   ['a memory of 36 bits read and written apart', 'Tang Nano 9K', WIDE, [{ type: 'SDP', ADA: [0, 'net', 1], ADB: [0, 0, 0] }]],
   ['a memory of 36 bits read and written apart, divided', 'Tang Primer 25K', WIDE, [{ type: 'SDP', ADA: [1, 1, 0], ADB: [0, 0, 0] }, { type: 'SDP', ADA: [1, 1, 1], ADB: [0, 0, 1] }]]]) {
-  // (the routed SDP and the GW5A's PINCFG have no model: the netlist given is simulated in their place)
   test(`#10551 ${what}, on the ${board}: its unused address bits at 1 in the routed design, no warning, the source's behaviour`, async () => {
-    const B = BOARDS[board], { r, log, files, given } = await route(text, B.pins, B.dev);
+    const B = BOARDS[board], { r, log, files } = await route(text, B.pins, B.dev);
     assert.ok(r.ok, `${r.error}\n${log.slice(-10).join('\n')}`);
     assert.deepEqual(log.filter(l => /warning/i.test(l)), []);
     assert.deepEqual(tied(files['open/routed.json']).sort((a, b) => (a.AD || a.ADA)[2] - (b.AD || b.ADA)[2]), want);
-    assert.deepEqual(await same(text, want[0].type === 'SDP' || /25K/.test(board) ? given : files['open/routed.json'], INPUTS, ['q'], 'q'), ['bad 0', 'q alive']);
+    assert.deepEqual(await same(text, files['open/routed.json'], INPUTS, ['q'], 'q'), ['bad 0', 'q alive']);
   });
 }
 
