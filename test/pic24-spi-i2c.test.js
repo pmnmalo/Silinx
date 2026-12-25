@@ -43,6 +43,26 @@ test('#5481 SPI1 master, 8 bits: a word over 8 clocks at Fpb / (2 · (BRG + 1)),
   assert.equal(e.cpu.rd(SPI1.BUFL, 0), 0xff);
 });
 
+test('#10639 SPI1 turned off in the middle of a word: SCK\'s and SDO\'s pins the port\'s at once and for good, no interrupt; on again, a whole word', async () => {
+  const { dev, mcu, cpu } = await dev16(), w = (a, v) => cpu.wr(a, v, 0), us = (n) => mcu.runTo(mcu.time + n * 1e6);
+  const at = [];
+  w(0x06a6, 0); w(0x069e, 0xfefe); w(0x06a2, 0x0001);      // (RD0 and RD8 outputs, RD0 at 1, RD8 at 0)
+  w(0x07de, 0x0800); w(0x07d6, 0x0007);                    // (SCK1OUT on RP11, RD0; SDO1 on RP2, RD8)
+  w(SPI1.BRGL, 7); w(SPI1.CON1L, 0x8120);
+  dev.ports.onChange((pin, v) => at.push([pin, v]));
+  w(SPI1.BUFL, 0xff); us(2.2);
+  assert.ok(at.length > 2, 'the word on the pins');
+  w(SPI1.CON1L, 0);
+  assert.deepEqual([dev.ports.level('RD0'), dev.ports.level('RD8')], [1, 0]);
+  at.length = 0; us(20);
+  assert.deepEqual([at, flag(mcu, 58)], [[], 0]);
+  w(0x06a2, 0x0100);
+  assert.deepEqual([dev.ports.level('RD0'), dev.ports.level('RD8')], [0, 1], 'the port\'s LATD');
+  w(SPI1.CON1L, 0x8120); at.length = 0;
+  w(SPI1.BUFL, 0xff); us(10);
+  assert.deepEqual([at.filter(([p, v]) => p === 'RD0' && v === 1).length, flag(mcu, 58)], [8, 1]);
+});
+
 test('#5481 the 25LC256: WREN, a page WRITE begun at CS\'s rise (5 ms WIP), WEL cleared; READ; RDSR', () => {
   const clock = { t: 0 }, e = new Eeprom25lc256({ now: () => clock.t });
   const op = (...bytes) => { e.select(); const r = bytes.map((b) => e.transfer(b)); e.end(); return r; };
