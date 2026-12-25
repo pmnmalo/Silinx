@@ -3498,6 +3498,11 @@ no device given, have the first schedule alone. The guide has the rest: [c-to-hd
 own, each is addressed where C lays it out in the caller's memory (`offsetof`, `sizeof`), member arrays and nested structs
 included.
 
+**The address of an AXI master's argument in Silinx HLS** (#2454) is a multiple of its element's size, as C aligns it; the
+largest member's for a struct's members. Nothing checks it in hardware: at another address the module reads and writes the
+elements at the multiple below it. View C Synthesis Report lists, under "AXI masters", each bus's width and the multiple each
+argument asks. The co-simulation always gives such an address.
+
 ## A part of a part, synthesized
 
 A write to a part of a part (#10399) reaches the bits its source names, and no others, in the netlist as in the simulation: a bit or a slice of a record's field

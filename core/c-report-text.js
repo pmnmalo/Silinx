@@ -16,6 +16,15 @@ export function cReportLines(r, { path, lang, clock, clockFrom }) {
   for (const b of r.blackboxes || []) L.push(`RTL blackbox: ${b.name} is the module ${b.module} (${b.rtl.map((f) => f.path.split('/').pop()).join(', ')})`);
   L.push('', 'Ports:');
   for (const p of r.ports) L.push(`  ${p.name.padEnd(16)} ${p.dir === 'in' ? 'in ' : 'out'} ${String(p.w).padStart(3)} bit${p.w > 1 ? 's' : ''}`);
+  // (an AXI master's arrays: their addresses come from outside, and must be as C aligns them, #2454)
+  if (r.axi?.buses?.length) {
+    L.push('', 'AXI masters:');
+    for (const b of r.axi.buses) {
+      const align = new Map();
+      for (const c of b.clients) align.set(c.key, Math.max(align.get(c.key) ?? 1, c.bytes));
+      L.push(`  ${b.bundle.padEnd(16)} ${b.w} bits; ${[...align].map(([k, n]) => (n > 1 ? `${k} at a multiple of ${n} bytes` : `${k} at any byte`)).join(', ')}`);
+    }
+  }
   const cycles = (x) => (x.max === null ? `at least ${x.min} cycles` : x.min === x.max ? `${x.max} cycles` : `${x.min}-${x.max} cycles`);
   // (DATAFLOW, #1707: each process a module, the FIFOs between them)
   if (rep.dataflow) {

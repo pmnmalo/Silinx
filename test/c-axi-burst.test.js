@@ -173,7 +173,7 @@ const bits = (src) => {
 test('#10129 the bursts\' buffers in distributed memory, those of a few beats in registers, no more beats than the array has', () => {
   // (were all registers: 1516, 1789, 936 and 967 bits)
   assert.deepEqual([bits('void f(int *d) {\n#pragma HLS INTERFACE m_axi port=d depth=1 bundle=gmem\n  *d = *d + 5;\n}\n'), bits(COPY(40)), bits(SUM(10)), bits(SUM(200))],
-    [[496, 0], [821, 1600], [424, 512], [455, 512]]);
+    [[496, 0], [821, 1552], [424, 512], [455, 512]]);
 });
 
 test('#10129 a buffer the bus fills and two arrays\' writes update in one cycle: the last value of each byte read', () => {

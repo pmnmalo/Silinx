@@ -35,8 +35,8 @@ const model = (type, body) => {
   return [...d];
 };
 
-/** The bench: the array at the byte address base, the waits drawn from seed (one cycle in 2 ** calm without). */
-const bench = (base, seed, w) => `module tb;
+/** The bench: the array at the byte address base, the waits drawn from seed, the module told it skew bytes on (one cycle in 2 ** calm without). */
+const bench = (base, seed, w, skew = 0) => `module tb;
   reg clk = 0, rst_n = 0, start = 0; wire done; integer i, k, bad = 0, n = 0, calls = 0;
   reg [31:0] x = 32'd${seed}; wire arv, awv, wv, wl, rr, br; wire [63:0] ara, awa; wire [7:0] arl, awl; wire [31:0] wd; wire [3:0] ws;
   reg arr = 0, awr = 0, wr = 0, rv = 0, bv = 0; reg [31:0] rd = 0;
@@ -46,7 +46,7 @@ const bench = (base, seed, w) => `module tb;
   reg [31:0] fd [0:255]; reg [3:0] fs [0:255]; reg fl [0:255]; reg [7:0] fh = 0, ft = 0; reg [8:0] have = 0;
   reg par = 0, paw = 0, pw = 0; reg [71:0] har = 0, haw = 0; reg [36:0] hw = 0;
   always #5 clk = ~clk;
-  f dut(.ap_clk(clk), .ap_rst_n(rst_n), .ap_start(start), .ap_done(done), .d(64'd${base}),
+  f dut(.ap_clk(clk), .ap_rst_n(rst_n), .ap_start(start), .ap_done(done), .d(64'd${base + skew}),
     .m_axi_g_ARVALID(arv), .m_axi_g_ARREADY(arr), .m_axi_g_ARADDR(ara), .m_axi_g_ARLEN(arl), .m_axi_g_RVALID(rv), .m_axi_g_RREADY(rr), .m_axi_g_RDATA(rd), .m_axi_g_RLAST(1'b0), .m_axi_g_RID(1'b0), .m_axi_g_RUSER(1'b0), .m_axi_g_RRESP(2'b0),
     .m_axi_g_AWVALID(awv), .m_axi_g_AWREADY(awr), .m_axi_g_AWADDR(awa), .m_axi_g_AWLEN(awl), .m_axi_g_WVALID(wv), .m_axi_g_WREADY(wr), .m_axi_g_WDATA(wd), .m_axi_g_WSTRB(ws), .m_axi_g_WLAST(wl), .m_axi_g_BVALID(bv), .m_axi_g_BREADY(br), .m_axi_g_BRESP(2'b0), .m_axi_g_BID(1'b0), .m_axi_g_BUSER(1'b0));
   always @(posedge clk) if (rst_n) begin
@@ -111,5 +111,19 @@ for (const [name, type, body] of [...Object.entries(LOOPS).map(([n, b]) => [n, '
       met += log.filter((l) => l.startsWith('aw ')).filter((l) => { const [, a, n] = l.split(' ').map(Number); return n > 1 && (a + 4 * n) % 4096 === 0; }).length;
     }
     if (name === 'a full ring that wraps') assert.ok(met >= 6, `${lang}: bursts of several beats that end at the boundary, ${met}`);
+  }
+});
+
+test('#2454 an address that is not a multiple of its element\'s size: the module reads and writes the elements at the multiple below it', () => {
+  const [type, body] = NARROW['halves of a word'], want = model(type, body);
+  for (const lang of ['vhdl', 'verilog']) {
+    const g = cToHdl(`void f(${type} *d) {\n#pragma HLS INTERFACE m_axi port=d depth=${N} bundle=g offset=direct\n  ${body}\n}\n`, { file: 'a.cpp', top: 'f', lang });
+    for (const skew of [0, 1]) {
+      const r = simulate([{ path: `f.${lang === 'vhdl' ? 'vhd' : 'v'}`, text: g.hdl }, { path: 'tb.v', text: bench(4096, 7, 16, skew) }], 'tb', { until: 1e9 });
+      assert.deepEqual(r.errors, [], lang);
+      const log = r.sim.log.map((e) => String(e.text).trim());
+      assert.deepEqual(log.filter((l) => l.startsWith('calls')), ['calls 2 bad 0 left 0'], `${lang} ${skew}`);
+      assert.deepEqual(log.filter((l) => l.startsWith('m ')), want.map((v) => `m ${v >>> 0}`), `${lang} ${skew}`);
+    }
   }
 });

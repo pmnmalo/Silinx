@@ -116,28 +116,47 @@ const merge = (r, old, x) => {
 };
 const bitwise = (r, op, ...a) => a.reduce((x, y) => r.g.add(op, [x, y], { w: r.g.get(x).w, s: false }));
 const joined = (r, parts) => parts.reduce((lo, hi) => r.cat(hi, lo));
-/** A memory of n beats of w bits written by bytes, its mask m of a bit each: one memory a byte. */
-const byBytes = (r, name, w, n) => {
-  const lanes = Array.from({ length: w / 8 }, (_, k) => r.mem(`${name}_b${k}`, 8, n));
-  return { read: (at) => joined(r, lanes.map((m) => m.read(at))), write: (on, at, d, m) => lanes.forEach((q, k) => q.write(r.and(on, r.slice(m, k, k)), at, r.slice(d, 8 * k + 7, 8 * k))) };
+/** A memory of n beats of w bits written by units of `unit` bytes, its mask m of a bit a byte: one memory a unit (a byte's
+ *  apart would leave a quarter of the distributed memory of 4 byte elements unused, #2454). */
+const byUnits = (r, name, w, n, unit) => {
+  const B = 8 * unit, lanes = Array.from({ length: w / B }, (_, k) => r.mem(`${name}_b${k}`, B, n));
+  return { read: (at) => joined(r, lanes.map((m) => m.read(at))), write: (on, at, d, m) => lanes.forEach((q, k) => q.write(r.and(on, r.slice(m, unit * k, unit * k)), at, r.slice(d, B * (k + 1) - 1, B * k))) };
+};
+/** The bytes the arrays written over a bus are written by: its narrowest element's. */
+const unitOf = (clients) => Math.min(...clients.filter((c) => c.written).map((c) => c.bytes));
+
+// (an element in its beat: at a multiple of its size, as C aligns it, so its place is one of a few, not any byte: no shifter,
+// whose LUTs grew with the bus, #2454)
+const places = (r, c, lane, w) => { const n = w / 8 / c.bytes; return { n, at: n > 1 ? r.slice(lane, log2(w / 8) - 1, log2(c.bytes)) : null }; };
+/** A client's data at every place of the beat, and the masks, a bit a bit and a bit a byte, of the one written. */
+const laid = (r, c, lane, w) => {
+  const { n, at } = places(r, c, lane, w), here = Array.from({ length: n }, (_, k) => inSlot(r, at, k));
+  const mask = (bits) => joined(r, here.map((on) => r.mux(on, r.const((1n << BigInt(bits)) - 1n, bits), r.const(0, bits))));
+  return { dsh: joined(r, here.map(() => r.ext(c.d, 8 * c.bytes))), bm: mask(8 * c.bytes), sm: mask(c.bytes) };
+};
+/** A client's element in a beat read, or in a beat's mask of a bit a byte (per 1). */
+const elementOf = (r, c, lane, w) => (beat, per = 8) => {
+  const { n, at } = places(r, c, lane, w), size = per * c.bytes;
+  return n > 1 ? pick(r, Array.from({ length: n }, (_, k) => r.slice(beat, size * (k + 1) - 1, size * k)), at) : beat;
 };
 
 /** The beats read: { at(slot), wire(fill, into, data, puts) }: a beat of the bus put in the slot into, and the writes of the
  *  module that a slot holds, puts [{ on, sl, x }] (writers of them a cycle at most), the last one's bytes the ones kept. In
  *  memory, each writer has a bank of its own, and a bit a byte says that its bank has the byte's last value. */
-export function readBuffer(r, name, w, n, writers) {
+export function readBuffer(r, name, w, n, writers, unit = 1) {
   if (n < FEW) {
     const q = Array.from({ length: n }, (_, j) => r.reg(`${name}_${j}`, w));
-    return { at: (sl) => pick(r, q, sl), wire: (fill, into, data, puts) => q.forEach((x, j) => {
+    return { at: (sl, part = (x) => x) => part(pick(r, q, sl)), wire: (fill, into, data, puts) => q.forEach((x, j) => {
       const v = puts.reduce((acc, p) => r.mux(r.and(p.on, inSlot(r, p.sl, j)), merge(r, acc, p.x), acc), x);
       r.next(x, r.mux(r.and(fill, inSlot(r, into, j)), data, v));
     }) };
   }
   const BY = w / 8, bus = r.mem(name, w, n);
-  const banks = Array.from({ length: writers }, (_, i) => ({ mem: byBytes(r, `${name}_p${i}`, w, n), last: Array.from({ length: n }, (_, j) => r.reg(`${name}_l${i}_${j}`, BY)) }));
-  const wide = (bits) => joined(r, Array.from({ length: BY }, (_, k) => r.mux(r.slice(bits, k, k), r.const(255, 8), r.const(0, 8))));
+  const banks = Array.from({ length: writers }, (_, i) => ({ mem: byUnits(r, `${name}_p${i}`, w, n, unit), last: Array.from({ length: n }, (_, j) => r.reg(`${name}_l${i}_${j}`, BY)) }));
+  const wide = (bits) => joined(r, Array.from({ length: r.g.get(bits).w }, (_, k) => r.mux(r.slice(bits, k, k), r.const(255, 8), r.const(0, 8))));
   return {
-    at: (sl) => banks.reduce((acc, b) => merge(r, acc, { dsh: b.mem.read(sl), bm: wide(pick(r, b.last, sl)) }), bus.read(sl)),
+    // (the element taken of each memory first, then its bytes chosen: a beat's are many more, #2454)
+    at: (sl, part = (x) => x) => banks.reduce((acc, b) => merge(r, acc, { dsh: part(b.mem.read(sl)), bm: wide(part(pick(r, b.last, sl), 1)) }), part(bus.read(sl))),
     wire: (fill, into, data, puts) => {
       bus.write(fill, into, data);
       const none = r.const(0, BY);
@@ -156,7 +175,7 @@ export function readBuffer(r, name, w, n, writers) {
 
 /** The beats to write, each with its strobes: { data(slot), strobes(slot), wire(take, slot, joins, x) }: a write put in a slot,
  *  into its last beat when it joins it. (In memory, a byte with no strobe has any value.) */
-function writeBuffer(r, name, stName, w, n) {
+function writeBuffer(r, name, stName, w, n, unit) {
   const BY = w / 8;
   if (n < FEW) {
     const q = Array.from({ length: n }, (_, j) => r.reg(`${name}_${j}`, w)), st = Array.from({ length: n }, (_, j) => r.reg(`${stName}_${j}`, BY));
@@ -166,11 +185,11 @@ function writeBuffer(r, name, stName, w, n) {
       r.next(st[j], r.mux(here, r.mux(joins, bitwise(r, 'or', st[j], x.sm), x.sm), st[j]));
     }) };
   }
-  const mem = byBytes(r, name, w, n), st = r.mem(stName, BY, n), last = r.reg(`${stName}_last`, BY);
-  return { data: (sl) => mem.read(sl), strobes: (sl) => st.read(sl), wire: (take, sl, joins, x) => {
+  const mem = byUnits(r, name, w, n, unit), st = r.mem(stName, BY / unit, n), last = r.reg(`${stName}_last`, BY);
+  return { data: (sl) => mem.read(sl), strobes: (sl) => { const q = st.read(sl); return joined(r, Array.from({ length: BY }, (_, k) => r.slice(q, Math.floor(k / unit), Math.floor(k / unit)))); }, wire: (take, sl, joins, x) => {
     const now = r.mux(joins, bitwise(r, 'or', last, x.sm), x.sm);
     mem.write(take, sl, x.dsh, x.sm);
-    st.write(take, sl, now);
+    st.write(take, sl, joined(r, Array.from({ length: BY / unit }, (_, k) => r.slice(now, unit * k, unit * k))));
     r.next(last, r.mux(take, now, last));
   } };
 }
@@ -188,7 +207,6 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   const CW = 10, cn = (k) => r.const(k, CW);   // (a count of beats, 0 to 512)
   const cw = Math.max(1, clients.length.toString(2).length);
   const RVALID = r.in(M('RVALID'), 1), RDATA = r.in(M('RDATA'), w), ARREADY = r.in(M('ARREADY'), 1), AWREADY = r.in(M('AWREADY'), 1), WREADY = r.in(M('WREADY'), 1), BVALID = r.in(M('BVALID'), 1);
-  const amount = (lane) => r.shl(r.ext(lane, lg + 3), 3);
   const slotOf = (a, n) => (n > 1 ? r.slice(a, log2(n) - 1, 0) : null);
   const to4K = (a) => sub(r.const(4096 / BY, 13), r.ext(r.slice(a, 11 - lg, 0), 13));
   const first = (list, f, cond, other) => list.reduceRight((acc, x) => r.mux(cond(x), f(x), acc), other);
@@ -212,11 +230,7 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
     const A = addressOf(r, c), ba = r.slice(A, 63, lg), lane = r.slice(A, lg - 1, 0);
     const isW = c.we ?? r.const(0, 1);
     const x = { c, k, ba, lane, rd: r.and(c.ce, r.not(isW)), wr: r.and(c.ce, isW), served: reg(`served${k}`, 1) };
-    if (c.written) {
-      x.dsh = g.add('shl', [r.ext(c.d, w), amount(lane)], U(w));
-      x.bm = g.add('shl', [r.const((1n << BigInt(8 * c.bytes)) - 1n, w), amount(lane)], U(w));
-      x.sm = g.add('shl', [r.const((1n << BigInt(c.bytes)) - 1n, BY), r.ext(lane, BY)], U(BY));
-    }
+    if (c.written) Object.assign(x, laid(r, c, lane, w));
     return x;
   });
   const W_ = xs.filter((y) => y.c.written), R_ = xs.filter((y) => y.c.read);
@@ -230,11 +244,11 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   for (const x of R_) {
     const c = x.c;
     x.rb = reg(`rb${x.k}`, AB); x.rn = reg(`rn${x.k}`, CW); x.rl = reg(`rl${x.k}`, CW);
-    x.rbuf = readBuffer(r, `m_${b}_rbuf${x.k}`, w, RS, W_.length);
+    x.rbuf = readBuffer(r, `m_${b}_rbuf${x.k}`, w, RS, W_.length, unitOf(clients));
     x.off = sub(x.ba, x.rb);
     const held = lt(x.off, r.ext(x.rn, AB)), coming = lt(x.off, r.ext(add(x.rn, x.rl), AB));
     x.hit = r.and(x.rd, held);
-    x.data = r.slice(g.add('shr', [x.rbuf.at(slotOf(x.ba, RS)), amount(x.lane)], U(w)), c.w - 1, 0);
+    x.data = r.slice(x.rbuf.at(slotOf(x.ba, RS), elementOf(r, c, x.lane, w)), c.w - 1, 0);
     x.miss = r.and(x.rd, r.not(held), r.not(x.served));
     x.idle = r.is(x.rl, 0);
     x.ask = r.and(x.miss, r.not(coming), x.idle);
@@ -256,7 +270,7 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
   for (const x of W_) {
     x.wn = reg(`wn${x.k}`, CW); x.wc = reg(`wc${x.k}`, CW); x.wb = reg(`wb${x.k}`, AB); x.uc = reg(`uc${x.k}`, CW);
     x.ub = sub(x.wb, r.ext(x.uc, AB));
-    x.wbuf = writeBuffer(r, `m_${b}_wbuf${x.k}`, `m_${b}_wst${x.k}`, w, WS);
+    x.wbuf = writeBuffer(r, `m_${b}_wbuf${x.k}`, `m_${b}_wst${x.k}`, w, WS, x.c.bytes);
     x.empty = r.is(x.wn, 0);
     x.live = r.or(r.not(x.empty), r.not(none));
     x.tail = add(x.wb, r.ext(x.wn, AB));
@@ -367,7 +381,8 @@ export function masterBus(r, b, w, clients, ceNet, { done = null, rlen = BURST, 
     r.out(M(`${x}CACHE`), 4, r.const(3, 4));
     for (const [n, wd] of [['ID', 1], ['LOCK', 2], ['PROT', 3], ['QOS', 4], ['REGION', 4], ['USER', 1]]) r.out(M(`${x}${n}`), wd, r.const(0, wd));
   }
-  const head = (f, other) => W_.reduceRight((acc, x) => r.mux(r.is(wq.who, x.k), f(x, slotOf(x.wb, WS)), acc), other);
+  // (the last array's when no other is asked: with WVALID 0 they are not read, and one array has no multiplexer, #2454)
+  const head = (f, other) => W_.map((x) => ({ x, v: f(x, slotOf(x.wb, WS)) })).reduceRight((acc, { x, v }) => (acc === null ? v : r.mux(r.is(wq.who, x.k), v, acc)), null) ?? other;
   r.out(M('RREADY'), 1, rq.has);
   r.out(M('WVALID'), 1, wq.has);
   r.out(M('WDATA'), w, head((x, sl) => x.wbuf.data(sl), r.const(0, w)));
@@ -402,7 +417,6 @@ function oneAtATime(r, b, w, clients, ceNet, { done = null, rlen, wlen } = {}) {
   const who = reg('who', cw), baddr = reg('addr', AB), blen = reg('len', 8), beat = reg('beat', 8);
   const RVALID = r.in(M('RVALID'), 1), RDATA = r.in(M('RDATA'), w), ARREADY = r.in(M('ARREADY'), 1), AWREADY = r.in(M('AWREADY'), 1), WREADY = r.in(M('WREADY'), 1), BVALID = r.in(M('BVALID'), 1);
   const at = (k) => r.is(st, k), to = (k) => r.const(k, 3);
-  const amount = (lane) => r.shl(r.ext(lane, lg + 3), 3);
   const lastBeat = r.and(at(R), RVALID, eq(beat, blen)), lastW = r.and(at(W), WREADY, eq(beat, blen));
   const fill = r.and(at(R), RVALID), bdone = r.and(at(B), BVALID);
   // each client's access: its beat, its lane, its data and byte mask on the bus
@@ -410,21 +424,17 @@ function oneAtATime(r, b, w, clients, ceNet, { done = null, rlen, wlen } = {}) {
     const A = addressOf(r, c), ba = r.slice(A, 63, lg), lane = r.slice(A, lg - 1, 0);
     const isW = c.we ?? r.const(0, 1);
     const x = { c, k, A, ba, lane, rd: r.and(c.ce, r.not(isW)), wr: r.and(c.ce, isW), served: reg(`served${k}`, 1), mine: r.is(who, k) };
-    if (c.written) {
-      x.dsh = g.add('shl', [r.ext(c.d, w), amount(lane)], U(w));
-      x.bm = g.add('shl', [r.const((1n << BigInt(8 * c.bytes)) - 1n, w), amount(lane)], U(w));
-      x.sm = g.add('shl', [r.const((1n << BigInt(c.bytes)) - 1n, BY), r.ext(lane, BY)], U(BY));
-    }
+    if (c.written) Object.assign(x, laid(r, c, lane, w));
     return x;
   });
   // the read buffers: a burst's beats from the beat rb on, rn of them in so far
   for (const x of xs.filter((y) => y.c.read)) {
     x.rv = reg(`rv${x.k}`, 1); x.rb = reg(`rb${x.k}`, AB); x.rn = reg(`rn${x.k}`, CW);
     x.rs = slots(x.c, RL);
-    x.rbuf = readBuffer(r, `m_${b}_rbuf${x.k}`, w, x.rs, clients.filter((c) => c.written).length);
+    x.rbuf = readBuffer(r, `m_${b}_rbuf${x.k}`, w, x.rs, clients.filter((c) => c.written).length, unitOf(clients));
     const off = sub(x.ba, x.rb);
     x.hit = r.and(x.rd, x.rv, lt(off, r.ext(x.rn, AB)));
-    x.data = r.slice(g.add('shr', [x.rbuf.at(slotOf(off, x.rs)), amount(x.lane)], U(w)), x.c.w - 1, 0);
+    x.data = r.slice(x.rbuf.at(slotOf(off, x.rs), elementOf(r, x.c, x.lane, w)), x.c.w - 1, 0);
     x.miss = r.and(x.rd, r.not(x.hit), r.not(x.served));
     // (the burst's length: to the array's end, at most RL beats, not across a 4 KB page)
     const c = x.c;
@@ -436,7 +446,7 @@ function oneAtATime(r, b, w, clients, ceNet, { done = null, rlen, wlen } = {}) {
   for (const x of xs.filter((y) => y.c.written)) {
     x.wn = reg(`wn${x.k}`, CW); x.wb = reg(`wb${x.k}`, AB);
     x.ws = slots(x.c, WL);
-    x.wbuf = writeBuffer(r, `m_${b}_wbuf${x.k}`, `m_${b}_wst${x.k}`, w, x.ws);
+    x.wbuf = writeBuffer(r, `m_${b}_wbuf${x.k}`, `m_${b}_wst${x.k}`, w, x.ws, x.c.bytes);
     const empty = r.is(x.wn, 0), end = add(x.wb, r.ext(x.wn, AB));
     x.onLast = r.and(r.not(empty), eq(add(x.ba, r.const(1, AB)), end));
     const page = AB > 12 - lg ? r.is(r.slice(x.ba, 11 - lg, 0), 0) : r.const(0, 1);
