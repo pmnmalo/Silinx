@@ -24,8 +24,8 @@ Its HDL front end, silinx-hdl (packages/silinx-hdl: the VHDL and Verilog parsers
 the flat Verilog for synthesis), is Copyright 2026 Pedro Maló too, under the Apache License 2.0 (its LICENSE).
 
 Its PIC emulator, silinx-pic24 (packages/silinx-pic24: the PIC24FJ1024GB610's PIC24F core, the PIC16F877A's
-mid-range core, the PIC18F452's core, a C compiler for the mid-range PICs and the PIC32MX360F512L's core), is Copyright 2026
-Pedro Maló too, under the MIT License (its LICENSE).
+mid-range core, the PIC18F452's core and peripherals, a C compiler for the mid-range PICs and the PIC32MX360F512L's
+core), is Copyright 2026 Pedro Maló too, under the MIT License (its LICENSE).
 
 Its Cortex-M emulator, silinx-cortexm (packages/silinx-cortexm: the ARMv7-M core of the Cortex-M3 and Cortex-M4),
 is Copyright 2026 Pedro Maló too, under the MIT License (its LICENSE).

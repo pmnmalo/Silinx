@@ -127,6 +127,8 @@ const SAMPLES = {
   'silinx-pic24/src/pic32/cpu.js': { 't.text': ["0xFFFFFFFF is no instruction of the PIC32MX's", 'write to the physical address 0x1D000000: the program flash is read-only'] },
   'silinx-pic24/src/pic32/exec.js': { "typeof op === 'number' ? hex(op) : op": ['0xFFFFFFFF', '0x3801 (MIPS16e)'], what: 'ADDI', "unit === 1 ? ' (floating point)' : ''": ['', ' (floating point)'] },
   'silinx-pic24/src/pic32/hex.js': { 'device.name': 'PIC32MX360F512L', "missing.sort().join(', ')": ['DEVCFG0', 'DEVCFG0, DEVCFG1'], 'hex(BOOT_BASE)': '0x1FC00000' },
+  'silinx-pic24/src/pic18/memory.js': { what: ['EEPROM', 'program memory'] },
+  'silinx-pic24/src/pic18/ports.js': { name: 'RB5', 'this.taken[name]': ['low-voltage programming (LVP)', 'the in-circuit debugger'] },
   'silinx-pic24/src/pic32/ports.js': { name: 'RA0', 'JTAG[name]': 'TMS' },
   'silinx-pic24/src/pic32/reset.js': { '+(this.period * 1000).toFixed(3)': '1.024', "mcu.asleep ? 'it wakes the program' : 'a reset'": ['it wakes the program', 'a reset'] },
   'silinx-pic24/src/pic32/sfr.js': { at: '0xBF800200' },
@@ -220,6 +222,8 @@ test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s re
     // (a PIC18F452's, #5506)
     'PC 0x000200: the 31-level stack is full: the device is reset (STVREN)': 'PC 0x000200: a pilha de 31 níveis está cheia: o dispositivo faz reset (STVREN)',
     "PC 0x008000: the program runs past the PIC18F452's program memory": 'PC 0x008000: o programa passa para lá do fim da memória de programa do PIC18F452',
+    "RB5 is low-voltage programming (LVP)'s in the configuration: the program does not drive it": 'RB5 está reservado na configuração (programação de baixa tensão (LVP)): o programa não o controla',
+    "CCP2CON's CCP2M 0011 is reserved: the module does nothing": 'CCP2M 0011 de CCP2CON é reservado: o módulo não faz nada',
     "4 byte(s) outside the PIC18F452's memories ignored": '4 byte(s) fora das memórias do PIC18F452 ignorado(s)',
     // (a dsPIC33EP512MU810's, #5506)
     "DMA3CON's CHEN, DMA channel 3: not emulated on the dsPIC33EP512MU810, its registers are memory": 'CHEN de DMA3CON, o canal 3 do DMA: não emulado no dsPIC33EP512MU810, os seus registos são memória',

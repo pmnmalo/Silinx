@@ -122,7 +122,9 @@ for (const [n, low] of [0xfe9, 0xfe1, 0xfd9].entries()) {
 
 /** A chip: its register file (map: the 4096 addresses, each its own or NOWHERE; sfrs: the special function registers'
  *  addresses; por, writable, kept: its rows' columns by address; names: a register's address by its name), flashBytes,
- *  ramBytes (from bank 0 up), eepromBytes, devid (DEVID2:DEVID1, the revision's 5 bits 0). */
+ *  ramBytes (from bank 0 up), eepromBytes, devid (DEVID2:DEVID1, the revision's 5 bits 0), and where its peripherals are:
+ *  ports (how many pins each has), openDrain (its pin whose 1 is released), lvpPin (low-voltage programming's), analogPins
+ *  (AN0 up), timer0 (its clock's pin), timer1 (its clock's, its crystal's other one), ccps, usart (its pins). */
 function chip(name, { sfrs, ramBytes, ...rest }) {
   const map = new Int16Array(0x1000).fill(NOWHERE), writable = new Uint8Array(0x1000), por = new Uint8Array(0x1000);
   const kept = new Uint8Array(0x1000), names = {};
@@ -132,6 +134,12 @@ function chip(name, { sfrs, ramBytes, ...rest }) {
   return { name, ramBytes, ...rest, map, sfrs: sfrs.map(([a]) => a), por, writable, kept, names };
 }
 
-export const PIC18F452 = chip('PIC18F452', { sfrs: F452_SFRS, ramBytes: 0x600, flashBytes: 0x8000, eepromBytes: 256, devid: 0x0420 });
+// (tables 1-3, 9-1 to 9-9 and 17-2; ../pic16/adc.js's kind of converter, ../pic16/eeprom.js's flag)
+const F452_IO = {
+  ports: { A: 7, B: 8, C: 8, D: 8, E: 3 }, openDrain: 'RA4', lvpPin: 'RB5', analogPins: ['RA0', 'RA1', 'RA2', 'RA3', 'RA5', 'RE0', 'RE1', 'RE2'],
+  timer0: 'RA4', timer1: { clock: 'RC0', crystal: 'RC1' }, ccps: [{ n: 1, pin: 'RC2' }, { n: 2, pin: 'RC1' }], usart: { tx: 'RC6', rx: 'RC7' },
+  adc: 'PCFG', eeprom: { flag: ['PIR2', 0x10], selects: 0xc0 },
+};
+export const PIC18F452 = chip('PIC18F452', { sfrs: F452_SFRS, ramBytes: 0x600, flashBytes: 0x8000, eepromBytes: 256, devid: 0x0420, ...F452_IO });
 /** The special function registers' addresses by name (the core's own are every PIC18FXX2's). */
 export const REG = PIC18F452.names;
