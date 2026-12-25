@@ -29,12 +29,12 @@ const REG_NAMES = [...Array.from({ length: 13 }, (_, i) => `R${i}`), 'SP', 'LR']
 
 export class ZynqPsArmNode extends PsNode {
   /** PsNode's; program: { name, data } (its ELF's bytes), and in a debugged run its vars, debug and breaks
-   *  (core/zynq-ps-debug.js psNodeDebug's, core/bench-breaks.js nodeBreaks'). */
-  constructor({ program, ...o }) {
+   *  (core/zynq-ps-debug.js psNodeDebug's, core/bench-breaks.js nodeBreaks'); pass: PsArm's. */
+  constructor({ program, pass = true, ...o }) {
     super({ ...o, fidelity: PS_ARM_FIDELITY });
     const pl = this.pl && { read: (off, t) => BigInt(this.plRead(off, t)), write: (off, value, t) => this.plWrite(off, value, t) };
     // (what the program drove before it reads its lines: one both ways reads its own)
-    const emio = this.emio.size ? { read: (bank, t) => { this.take(t); return this.emioRead(bank, t); } } : null;
+    const emio = this.emio.size ? { still: true, read: (bank, t) => { this.take(t); return this.emioRead(bank, t); } } : null;
     this.sent = 0;
     // (its program's variables and registers in the waves; its debugger: its program then run instruction by instruction)
     this.vars = program?.vars ?? [];
@@ -45,7 +45,7 @@ export class ZynqPsArmNode extends PsNode {
     this.elf = program?.data ?? null;
     this.code = null;   // (its instructions, read when it first stops: psCode())
     this.hit = null;
-    try { this.run = new PsArm({ ps: this.ps, elf: program?.data, pl, emio }); } catch (e) {
+    try { this.run = new PsArm({ ps: this.ps, elf: program?.data, pl, emio, pass }); } catch (e) {
       this.finished = 'error';
       this.log.push({ kind: 'error', time: 0, text: `its program ${program?.name ?? '(none)'}: ${e.message}` });
     }

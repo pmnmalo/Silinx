@@ -35,6 +35,7 @@ export class Cp15 {
   /** ids: { midr, mpidr, cbar }: what the part's core says it is, and where its private peripherals are. */
   constructor(cpu, { midr, mpidr, cbar }) {
     this.cpu = cpu;
+    this.changes = 0;   // how many times a register was written (idle.js)
     this.ids = new Map([[key(0, 0, 0, 0), midr], [key(0, 0, 0, 5), mpidr], [key(4, 15, 0, 0), cbar]]);
     this.reset();
   }
@@ -52,6 +53,7 @@ export class Cp15 {
 
   /** A fault's status and address: the data's (DFSR, DFAR) or the instruction's (IFSR, IFAR). */
   fault(data, status, address) {
+    this.changes++;
     this.values.set(key(0, 5, 0, data ? 0 : 1), status);
     this.values.set(key(0, 6, 0, data ? 0 : 2), address >>> 0);
   }
@@ -67,6 +69,7 @@ export class Cp15 {
   write(k, v, name) {
     if (!this.cpu.psr.privileged && k !== URW && !BARRIERS.has(k)) throw undefinedInstruction(`${name} in the User mode`);
     if (OPERATIONS.has(k)) return;
+    this.changes++;
     if (k === SCTLR) {
       const s = ((this.sctlr & ~SCTLR_WRITTEN) | (v & SCTLR_WRITTEN)) >>> 0;
       if (s & M) throw unsupported('the MMU turned on (SCTLR.M)');

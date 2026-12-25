@@ -42,6 +42,8 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
   // (GPIO banks 2 and 3, over EMIO: DATA, DIRM, OEN; the lines and enables as last given to the PL)
   const banks = [2, 3].map((id) => ({ id, out: 0, dirm: 0, oen: 0, o: 0, tn: 0 }));
   const m = { cyclePs, uart: u, gpio: [], emio: [], pl: [], plRegs: new Map(), error: null };
+  // (what the program did that cannot be done again for nothing: a pin changed, a byte written to the FIFO, an access to the PL, a write of the DDR)
+  let did = 0;
   const now = (steps) => Math.round(steps * cyclePs);
   // (the DDR's: its bounds, its bytes; none with a program in the on-chip memory)
   const mem = psMemory(ps), ddr = mem.id === 'ddr' ? new SparseMemory() : null;
@@ -55,13 +57,13 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
     const en = (g.dirm & g.oen) >>> 0, v = (g.out & en) >>> 0;
     for (let i = 0; i < 32; i++) {
       const bit = 2 ** i, was = Math.floor(g.driven / bit) % 2, is = Math.floor(v / bit) % 2;
-      if (Math.floor(en / bit) % 2 && was !== is) m.gpio.push({ mio: i, value: is, t });
+      if (Math.floor(en / bit) % 2 && was !== is) { m.gpio.push({ mio: i, value: is, t }); did++; }
     }
     g.driven = v;
   };
   const driveEmio = (b, t) => {
     const o = (b.out & b.dirm) >>> 0, tn = (b.dirm & b.oen) >>> 0, diff = (o ^ b.o) | (tn ^ b.tn);
-    for (let i = 0; i < 32; i++) if ((diff >>> i) & 1) m.emio.push({ line: (b.id - 2) * 32 + i, value: (o >>> i) & 1, oe: (tn >>> i) & 1, t });
+    for (let i = 0; i < 32; i++) if ((diff >>> i) & 1) { m.emio.push({ line: (b.id - 2) * 32 + i, value: (o >>> i) & 1, oe: (tn >>> i) & 1, t }); did++; }
     b.o = o; b.tn = tn;
   };
   // banks 2 and 3's registers by their address: [the bank, its register]
@@ -78,6 +80,7 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
     if (addr >= GP0_BASE && addr < GP0_END) {
       const off = addr - GP0_BASE, value = pl ? BigInt(pl.read(off, t)) : (m.plRegs.get(off) ?? 0n);
       m.pl.push({ op: 'read', off, value, t });
+      did++;
       return value;
     }
     if (addr >= uartBase && addr < uartBase + 0x48) {
@@ -103,6 +106,7 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
   };
   m.write = (addr, bytes, value, steps) => {
     if (m.inDdr(addr)) {
+      did++;
       ddr.write(addr, Math.min(bytes, 4), Number(BigInt.asUintN(32, value)));
       if (bytes > 4) ddr.write(addr + 4, bytes - 4, Number(BigInt.asUintN(32, value >> 32n)));
       return;
@@ -112,6 +116,7 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
       const off = addr - GP0_BASE;
       if (pl) pl.write(off, BigInt(v), t); else m.plRegs.set(off, BigInt(v));
       m.pl.push({ op: 'write', off, value: BigInt(v), t });
+      did++;
       return;
     }
     if (addr >= uartBase && addr < uartBase + 0x48) {
@@ -121,6 +126,7 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
         case 0x18: u.brgr = v & 0xffff; return;
         case 0x34: u.bdiv = v & 0xff; return;
         case 0x30: {
+          did++;
           // (sent once the bytes before it are, while TX is on: CR's TXEN set, TXDIS clear; lost on a full FIFO)
           if (!(u.cr & 0x10) || (u.cr & 0x20) || waiting(t) >= FIFO_DEPTH) return;
           const start = Math.max(t, u.bytes.at(-1)?.end ?? 0), end = start + Math.round(10 * 1e12 / m.baud());
@@ -150,6 +156,18 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
       default: return stop(addr, 'writes', steps);
     }
     drive(t);
+  };
+  /** Its state (its registers, how much the program did): the same twice, what the program wrote between them changed nothing. */
+  m.state = () => [did, u.cr, u.mr, u.brgr, u.bdiv, g.out, g.dirm, g.oen, ...banks.flatMap((b) => [b.out, b.dirm, b.oen])];
+  /** The steps before which a read of the word at `addr`, its last one at `steps`, gives that value again with nothing written: SR's
+   *  until a byte's end or, 64 waiting, the start of one; a line's from outside only if `emio` says it is still while the
+   *  program runs (emio.still); the others for ever. */
+  m.until = (addr, steps) => {
+    const e = emioRegs.get(addr);
+    if (e) return e[1] === 'ro' && emio && !emio.still ? 0 : Infinity;
+    const end = u.bytes.at(-1)?.end ?? 0, t = now(steps);
+    if (addr !== uartBase + 0x2c || end <= t) return Infinity;
+    return Math.floor((Math.min(end, waiting(t) >= FIFO_DEPTH ? u.bytes.at(-FIFO_DEPTH).t : end) - 1) / cyclePs);
   };
   return m;
 }

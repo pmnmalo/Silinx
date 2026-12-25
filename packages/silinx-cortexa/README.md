@@ -76,6 +76,11 @@ cpu.halted;    // { reason: 'breakpoint', pc: 8 }
 register transfers, an encoding not allocated. `itAfter(w, it)` follows a Thumb listing's IT blocks. Its texts are those of
 LLVM's disassembler, on every 16-bit encoding and on 90000 words over the A32 and the 32-bit Thumb spaces.
 
+`new Idle(cpu, devices).run(cycles)` does what `cpu.run(cycles)` does, but the turns of a loop that waits (one that leaves the
+registers, the memory and the peripherals as they were) are passed at once, their clocks and their instructions counted.
+`devices` says of the peripherals what the core cannot know: `look()`, a turn begins; `still()`, the clock before which what
+it read stays the same, 0 when it did something.
+
 Its tests are in the Silinx repository (`test/cortexa-*.test.js`): each data instruction, assembled by LLVM, against a
 model of its definition, and C programs against another computer's results, as said above.
 

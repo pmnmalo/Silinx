@@ -192,5 +192,5 @@ export function srs(cpu, w) {
   const spsr = psr.spsr;
   cpu.store(a, 4, r[14]);
   cpu.store(a + 4, 4, spsr);
-  if (w & (1 << 21)) { const v = (up ? sp + 8 : sp - 8) >>> 0; if (own) r[13] = v; else bank.r13 = v; }
+  if (w & (1 << 21)) { const v = (up ? sp + 8 : sp - 8) >>> 0; if (own) r[13] = v; else { bank.r13 = v; psr.changes++; } }
 }

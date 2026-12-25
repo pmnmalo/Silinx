@@ -3,6 +3,7 @@
 
 export { Cpu } from './cpu.js';
 export { Bus, BusError } from './bus.js';
+export { Idle } from './idle.js';
 export { MODES } from './psr.js';
 export { disassemble } from './disasm.js';
 export { itAfter } from './disasm-thumb.js';
