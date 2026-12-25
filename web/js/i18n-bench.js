@@ -42,6 +42,7 @@ export const SYSTEM_PT = {
   'its board told apart from another of the same kind': 'distingue a sua placa de outra do mesmo tipo',
   "its ARM PLL divided by 1 to 63, at most 667 MHz; empty: its board's": 'o seu PLL ARM dividido por 1 a 63, no máximo 667 MHz; vazio: o da placa',
   'PS program simulated as': 'Programa do PS simulado como', 'Interpreted C': 'C interpretado', 'Compiled ARM code': 'Código ARM compilado',   // (#4690)
+  "PS program's memory": 'Memória do programa do PS', 'On-chip memory (192 KB)': 'Memória interna do chip (192 KB)',   // (#4692; DDR its own name)
   'CPU clock (MHz)': 'Relógio do CPU (MHz)', "FCLK0, the PL's clock (MHz)": 'FCLK0, o relógio da PL (MHz)',   // (a Zynq board's PS clocks, #5896, #6675)
   "the PL's clock from the PS: its IO PLL divided by two divisors; empty: its board's": 'o relógio da PL vindo do PS: o seu PLL de E/S dividido por dois divisores; vazio: o da placa',
   'EMIO line': 'Linha EMIO', '+ EMIO Line': '+ Linha EMIO', 'Remove the EMIO line': 'Remover a linha EMIO',   // (a Zynq's PS's GPIO lines, #9245)

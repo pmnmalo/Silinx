@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { OCM_MEMORY } from '../core/zynq-ps-memory.js';
 import { OCM, STACK, PS_STARTUP, PS_LINKER_SCRIPT, ARM_GCC_IMAGE, PINNED, psProgram, psBuildDir, psCommand, psFileOf, psMessages, psElf, psScript } from '../core/zynq-ps-compile.js';
 import { psOfBoard, psStarter } from '../core/zynq-ps.js';
 import { writeElf32 } from './fixtures/arm-gcc-stub/elf.mjs';
@@ -51,10 +52,10 @@ async function link(dir, prog, units) {
 test('#4687 the program\'s sources: a System node\'s ps/, a single device project\'s (its device\'s folder\'s; a project of before\'s at its root); its startup and linker script Silinx\'s or the user\'s', () => {
   const files = ['zybo/ps/main.c', 'zybo/ps/uart.h', 'zybo/ps/lib/fifo.c', 'zybo/ps/boot.s', 'zybo/top.vhd', 'zybo/ps.c', 'other/ps/x.c', 'ps/main.c'];
   assert.deepEqual(psProgram(zybo, files), { dir: 'zybo/ps', sources: ['zybo/ps/boot.s', 'zybo/ps/lib/fifo.c', 'zybo/ps/main.c', 'zybo/ps/uart.h'],
-    units: ['zybo/ps/boot.s', 'zybo/ps/lib/fifo.c', 'zybo/ps/main.c'], startup: null, script: null, elf: 'out/zybo.elf' });
-  assert.deepEqual(psProgram(board, ['arty_z7/ps/main.c', 'arty_z7/src/top.vhd', 'ps/old.c']), { dir: 'arty_z7/ps', sources: ['arty_z7/ps/main.c'], units: ['arty_z7/ps/main.c'], startup: null, script: null, elf: 'out/arty_z7.elf' });
+    units: ['zybo/ps/boot.s', 'zybo/ps/lib/fifo.c', 'zybo/ps/main.c'], startup: null, script: null, elf: 'out/zybo.elf', memory: OCM_MEMORY });
+  assert.deepEqual(psProgram(board, ['arty_z7/ps/main.c', 'arty_z7/src/top.vhd', 'ps/old.c']), { dir: 'arty_z7/ps', sources: ['arty_z7/ps/main.c'], units: ['arty_z7/ps/main.c'], startup: null, script: null, elf: 'out/arty_z7.elf', memory: OCM_MEMORY });
   // (a project of before, no file in its device's folder: its ps/ at its root)
-  assert.deepEqual(psProgram(board, files), { dir: 'ps', sources: ['ps/main.c'], units: ['ps/main.c'], startup: null, script: null, elf: 'out/arty_z7.elf' });
+  assert.deepEqual(psProgram(board, files), { dir: 'ps', sources: ['ps/main.c'], units: ['ps/main.c'], startup: null, script: null, elf: 'out/arty_z7.elf', memory: OCM_MEMORY });
   const own = psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/Startup.S', 'zybo/ps/mine.ld']);
   assert.deepEqual([own.startup, own.script], ['zybo/ps/Startup.S', 'zybo/ps/mine.ld']);
   assert.deepEqual([psBuildDir(zybo), psBuildDir(board)], ['build/nodes/zybo/ps', 'build/nodes/arty_z7/ps']);

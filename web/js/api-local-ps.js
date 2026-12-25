@@ -54,7 +54,7 @@ async function compile({ st, name, node, prog, files, push, signal, buildOf, run
     tree = res.files;
     if (res.code !== 0) { failed = { tool, code: res.code, text: res.text }; break; }
   }
-  const { errors, warnings } = psClangMessages(text, (f) => psFileOf(f, '', prog));
+  const { errors, warnings } = psClangMessages(text, (f) => psFileOf(f, '', prog), prog.memory);
   for (const l of [...errors, ...warnings]) push(l);
   if (failed) {
     if (!errors.length) push(`ERROR: ${failed.tool} failed (exit code ${failed.code}): ${failed.text.split('\n').filter((l) => l.trim()).slice(-3).join(' ').slice(0, 300) || 'no message'}`);
@@ -62,7 +62,7 @@ async function compile({ st, name, node, prog, files, push, signal, buildOf, run
   }
   const bytes = prog.elf.split('/').reduce((d, k) => d?.[k], tree);
   if (!(bytes instanceof Uint8Array)) throw new Error(`ld.lld made no ${prog.elf}`);
-  const elf = psElf(bytes);
+  const elf = psElf(bytes, prog.memory);
   if (elf.error) throw new Error(elf.error);
   const at = `${psBuildDir(node)}/${prog.elf}`;
   // (what it was compiled from: a run of the compiled program checks it, #4690)
@@ -71,5 +71,5 @@ async function compile({ st, name, node, prog, files, push, signal, buildOf, run
     buildOf(name).files[f] = data;
     if (st.kind === 'folder') await st.writeBuild(name, f, data).catch((e) => push(`WARNING: ${f} was not written into the workspace folder: ${e.message}`));
   }
-  push(psDoneLine(node, at, elf));
+  push(psDoneLine(node, at, elf, prog.memory));
 }

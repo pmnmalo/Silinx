@@ -15,7 +15,7 @@ import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { LANGUAGES, fieldsLanguage, languageFields } from '/core/preferred-language.js';
 import { BOARDS } from '/core/boards.js';
 import { interfaceFields } from './circuit-device-ifaces.js';
-import { PS_ENGINES, psOfBoard } from '/core/zynq-ps.js';
+import { PS_ENGINES, PS_MEMORIES, psOfBoard } from '/core/zynq-ps.js';
 import { emioAdd, emioLines, emioPinNames, emioRenumber } from '/core/zynq-ps-map.js';
 import { NODE_FIELDS } from '/core/bench-node.js';
 import { readUsbId, usbIdText } from '/core/usb-id.js';
@@ -136,6 +136,13 @@ function boardFields(p, d, kind, set, field, pinsOf) {
       ...PS_ENGINES.map(([v, t]) => h('option', { value: v, selected: p.psEngine === v }, t)));
     by.addEventListener('change', () => set({ psEngine: by.value }));
     out.push(field('PS program simulated as', by));
+    // (where its program is linked, loaded and run, #4692: a board whose DDR is described; one of before still shown, to be taken off)
+    if (ps.ddr || p.psMem) {
+      const mem = h('select', { class: 'circ-node-in', 'data-prop': 'psMem' }, h('option', { value: '' }, 'On-chip memory (192 KB)'),
+        ...PS_MEMORIES.map(([v, t]) => h('option', { value: v, selected: p.psMem === v }, t)));
+      mem.addEventListener('change', () => set({ psMem: mem.value }));
+      out.push(field('PS program\'s memory', mem));
+    }
     const mhz = (hz) => String(Math.round(hz / 1e3) / 1e3);
     const clock = (k, def, label, hint) => {
       const el = input(`circ-ps-${k}`, p.psClocks?.[k] ? mhz(p.psClocks[k]) : '', { type: 'number', min: '0', step: 'any', placeholder: mhz(def), title: hint });

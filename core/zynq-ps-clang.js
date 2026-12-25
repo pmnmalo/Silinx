@@ -6,7 +6,7 @@
 // unit, freestanding C, -O2), clang compiling each file and ld.lld linking them to out/<id>.elf, the ELF checked by psElf. The
 // compiler's and the linker's messages are the console's lines, by the project's file and line, as gcc's. Isomorphic ES
 // module, no DOM: the command, its file tree, its messages; the browser's worker runs it (web/js/zynq-ps-browser.js).
-import { PS_CFLAGS, PS_LINKER_SCRIPT, PS_STARTUP, psMessages } from './zynq-ps-compile.js';
+import { PS_CFLAGS, psLinkerScript, psMessages, psStartup } from './zynq-ps-compile.js';
 
 /** The LLVM and the picolibc @silinx/clang-arm is built of (pmnmalo/clang-arm's build.sh: YoWASP's llvm-project at this
  *  tag with its WASI patch). */
@@ -54,7 +54,7 @@ export function psClangSteps({ prog, units }) {
  * objects' folder, obj/, empty.
  */
 export function psClangTree(prog, texts) {
-  const tree = { src: {}, silinx: { 'startup.S': PS_STARTUP, 'ps.ld': PS_LINKER_SCRIPT }, out: { obj: {} } };
+  const tree = { src: {}, silinx: { 'startup.S': psStartup(prog.memory), 'ps.ld': psLinkerScript(prog.memory) }, out: { obj: {} } };
   for (const f of prog.sources) {
     const parts = f.slice(prog.dir.length + 1).split('/');
     let d = tree.src;
@@ -68,11 +68,11 @@ export function psClangTree(prog, texts) {
 const LLD = /^ld\.lld: (error|warning): (.*)$/;
 const REF = /^>>> referenced by .*\((.+?):(\d+)\)$/;
 // its region overflowed: `section '.text' will not fit in region 'OCM': overflowed by 120 bytes`, said as GNU ld says it
-const LLD_OVERFLOW = /will not fit in region 'OCM': overflowed by (\d+) bytes/;
+const LLD_OVERFLOW = /will not fit in region '(?:OCM|DDR)': overflowed by (\d+) bytes/;
 
 /** clang's and ld.lld's output (`text`) as the console's lines, as psMessages says gcc's: { errors, warnings }; an
- *  undefined symbol by the file and line that refers to it, the OCM overflowed said once, as such. */
-export function psClangMessages(text, fileOf = () => null) {
+ *  undefined symbol by the file and line that refers to it, its memory `mem` overflowed said once, as such. */
+export function psClangMessages(text, fileOf = () => null, mem = undefined) {
   const lines = String(text).split(/\r?\n/), rest = [], lld = [];
   let overflow = null;
   for (let i = 0; i < lines.length; i++) {
@@ -86,7 +86,7 @@ export function psClangMessages(text, fileOf = () => null) {
     const at = r ? `${fileOf(r[1]) || r[1].split(/[\\/]/).pop()}:${r[2]}: ` : '';
     lld.push(`${m[1] === 'error' ? 'ERROR' : 'WARNING'}: ${at}${m[2].replace(/^undefined symbol: (.+)$/, 'undefined reference to `$1\'')}`);
   }
-  const g = psMessages([...rest, ...(overflow ? [`region \`OCM' overflowed by ${overflow} bytes`] : [])].join('\n'), fileOf);
+  const g = psMessages([...rest, ...(overflow ? [`region \`OCM' overflowed by ${overflow} bytes`] : [])].join('\n'), fileOf, mem);
   const seen = new Set();
   const once = (a) => a.filter((l) => !seen.has(l) && seen.add(l));
   return { errors: once([...g.errors, ...lld.filter((l) => l.startsWith('ERROR'))]), warnings: once([...g.warnings, ...lld.filter((l) => l.startsWith('WARNING'))]) };

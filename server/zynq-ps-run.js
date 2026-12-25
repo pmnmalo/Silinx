@@ -15,7 +15,7 @@ import { resolveBoard } from '../core/devices.js';
 import { usbOf } from '../core/usb-program.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { nodePs, psClocksError } from '../core/zynq-ps-clocks.js';
-import { psBuildDir, psElf, psProgram } from '../core/zynq-ps-compile.js';
+import { psBuildDir, psElf, psOtherMemory, psProgram, psRecordPath } from '../core/zynq-ps-compile.js';
 import { psLoadPlan } from '../core/zynq-ps-load.js';
 import { openocdMessages, psOpenocdScript } from '../core/zynq-ps-openocd.js';
 
@@ -50,7 +50,11 @@ async function elfOf(name, node, files) {
     const s = await fs.stat(P.safeJoin(P.projectDir(name), f)).catch(() => null);
     if (s && s.mtimeMs > st.mtimeMs) throw new P.HttpError(400, `${at} is older than ${f}: compile the PS program again (Compile PS Program)`);
   }
-  return { at, bytes: new Uint8Array(await fs.readFile(abs)) };
+  // (compiled for the other memory, #4692: its device's setting changed since)
+  const record = await fs.readFile(P.safeJoin(P.projectDir(name), psRecordPath(node)), 'utf8').then(JSON.parse).catch(() => null);
+  const other = psOtherMemory(record, prog);
+  if (other) throw new P.HttpError(400, `${at} ${other}: compile the PS program again (Compile PS Program)`);
+  return { at, memory: prog.memory, bytes: new Uint8Array(await fs.readFile(abs)) };
 }
 
 /**
@@ -63,7 +67,7 @@ export async function startPsRun(name, { node } = {}) {
   const elf = await elfOf(name, n, files);
   const why = psClocksError(n.psClocks, psOfBoard(n.board, n.variant));
   if (why) throw new P.HttpError(400, `the PS program is not loaded: ${n.id}: ${why}`);
-  const plan = psLoadPlan({ elf: psElf(elf.bytes), ps: nodePs(n) });   // (its PS's clocks its own, #5896)
+  const plan = psLoadPlan({ elf: psElf(elf.bytes, elf.memory), ps: nodePs(n) });   // (its PS's clocks its own, #5896)
   if (plan.error) throw new P.HttpError(400, `the PS program is not loaded: ${plan.error}`);
   const script = psOpenocdScript(plan, { cable: usbOf(resolveBoard(n.board, { variant: n.variant }).board) || 'digilent' });   // (its board's USB-JTAG, #4692)
   if (script.error) throw new P.HttpError(400, script.error);
@@ -80,7 +84,7 @@ export async function startPsRun(name, { node } = {}) {
     await fs.writeFile(path.join(dir, 'run.tcl'), script.tcl);
     for (const f of script.files) await fs.writeFile(path.join(dir, f.name), f.bytes);
     const words = plan.blocks.reduce((s, b) => s + b.words.length, 0);
-    j.log(`${who}: its PS program ${elf.at} (${words * 4} bytes) loaded over JTAG by OpenOCD${tool.version ? ` ${tool.version}` : ''}, after ps7_init (${plan.init.length} register operations of the SLCR), CPU 0 started at 0x${plan.entry.toString(16).padStart(8, '0')}; its script ${psBuildDir(n)}/run/run.tcl.`);
+    j.log(`${who}: its PS program ${elf.at} (${words * 4} bytes) loaded over JTAG by OpenOCD${tool.version ? ` ${tool.version}` : ''}, after ps7_init (${plan.init.length} register operations of the SLCR)${plan.ddr ? ` and the DDR's set-up (${plan.ddr.init.length}, not proved on a board yet)` : ''}, CPU 0 started at 0x${plan.entry.toString(16).padStart(8, '0')}; its script ${psBuildDir(n)}/run/run.tcl.`);
     const text = [];
     const quiet = { get cancelled() { return j.cancelled; }, procs: j.procs, log: (l) => text.push(String(l)) };
     const code = await runCommand(quiet, tool.path, ['-f', 'run.tcl'], { cwd: dir, echo: false, onLine: (l) => text.push(l) });

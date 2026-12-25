@@ -13,6 +13,9 @@ import { psLoadPlan, planRefusal, writeGuard, loadPs, wordsOf, SLCR_WINDOW } fro
 import { psElf } from '../core/zynq-ps-compile.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { ps7Init } from '../core/zynq-ps7.js';
+import { ddrInit, ddrTest, DDRC_WINDOW, DDR_START } from '../core/zynq-ps-ddr.js';
+import { psMemory } from '../core/zynq-ps-memory.js';
+import { nodePs } from '../core/zynq-ps-clocks.js';
 import { simZynqBoard } from './fixtures/zynq-dap-sim.js';
 import { SimAdeptBoard } from './fixtures/adept-sim.js';
 import { writeElf32 } from './fixtures/arm-gcc-stub/elf.mjs';
@@ -26,6 +29,8 @@ async function chainOf(opts) {
 const ZYBO = psOfBoard('zybo-z7');
 const program = (n = 3000, addr = 0, entry = addr) => writeElf32([{ addr, bytes: Uint8Array.from({ length: n }, (_, i) => (i * 7) & 0xff) }, { addr: addr + n + 4, bytes: new Uint8Array(0), memsz: 0x4000 }], { entry });
 const planOf = (elf = program()) => psLoadPlan({ elf: psElf(elf), ps: ZYBO });
+const ARTY = nodePs({ board: 'arty-z7', variant: '20', psMem: 'ddr' });
+const ddrPlan = () => psLoadPlan({ elf: psElf(program(3000, DDR_START, DDR_START + 0x20), psMemory(ARTY)), ps: ARTY });
 const DEBUG = new Set(Object.values(DBG).map((r) => CPU0_DEBUG + r));
 
 test('#4687 the DAP: on the chain beside the PL, powered up; words and a block across the 1 KB wrap written and read', async () => {
@@ -87,6 +92,62 @@ test('#4687 the plan: ps7_init\'s writes, the ELF\'s segments as words, its entr
   assert.deepEqual(psLoadPlan({ elf: psElf(program(16, 0x30000)), ps: ZYBO }), { error: 'its ELF: a segment at 0x00030000–0x0003000F, outside the on-chip memory\'s 0x00000000–0x0002FFFF (its linker script)' });
   assert.deepEqual(psLoadPlan({ elf: psElf(program()), ps: { ...ZYBO, armFdiv: 99 } }), { error: 'its PS cannot be set up: the ARM PLL\'s FDIV 99: no PLL settings known for it (FDIV 26, 30, 32, 40)' });
   assert.deepEqual(psLoadPlan({ elf: null, ps: ZYBO }), { error: 'no program to load' });
+});
+
+test('#4692 a program in the DDR: its plan, the DDR\'s set-up after ps7_init, its bounds the DDR\'s; refused out of them', () => {
+  const plan = ddrPlan();
+  assert.equal(plan.error, undefined);
+  assert.deepEqual([plan.memory.start, plan.memory.end, plan.memory.name, plan.entry], [DDR_START, 2 ** 29, 'the DDR', DDR_START + 0x20]);
+  assert.deepEqual([plan.init, plan.ddr], [ps7Init(ARTY).init, { init: ddrInit(ARTY).init, test: ddrTest(2 ** 29) }]);
+  assert.equal(planOf().ddr, undefined, 'none for a program in the on-chip memory');
+  const p = (over) => planRefusal({ ...plan, ...over });
+  assert.equal(p({}), null);
+  assert.equal(p({ blocks: [{ addr: 0, words: new Uint32Array(1) }] }), 'a segment at 0x00000000–0x00000003: outside the DDR\'s 0x00100000–0x1FFFFFFF');
+  assert.equal(p({ blocks: [{ addr: 0x1ffffffc, words: new Uint32Array(2) }] }), 'a segment at 0x1FFFFFFC–0x20000003: outside the DDR\'s 0x00100000–0x1FFFFFFF');
+  assert.equal(p({ entry: 0 }), 'its entry 0x00000000: outside the DDR');
+  // (the DDR with no set-up; a memory of another place; the DDR controller's registers only in the DDR's set-up)
+  assert.equal(p({ ddr: null }), 'its memory 0x00100000–0x1FFFFFFF: neither the on-chip memory nor a DDR set up');
+  assert.equal(p({ memory: { ...plan.memory, end: 0xffffffff } }), 'its memory 0x00100000–0xFFFFFFFE: neither the on-chip memory nor a DDR set up');
+  assert.equal(p({ memory: { ...plan.memory, id: '' } }), 'its memory 0x00100000–0x1FFFFFFF: neither the on-chip memory nor a DDR set up');
+  assert.equal(p({ init: [{ op: 'write', addr: DDRC_WINDOW[0], reg: 'ddrc_ctrl', value: 1 }] }), 'ps7_init: 0xF8006000 (ddrc_ctrl) is not a register of the SLCR');
+  assert.equal(p({ ddr: { ...plan.ddr, init: [{ op: 'write', addr: 0xe0001000, reg: 'UART', value: 1 }] } }), 'the DDR\'s set-up: 0xE0001000 (UART) is not a register of the SLCR or of the DDR controller');
+  assert.equal(p({ ddr: { ...plan.ddr, init: [{ op: 'erase', addr: DDRC_WINDOW[0], reg: 'X' }] } }), 'the DDR\'s set-up: an operation erase not known');
+  assert.equal(p({ ddr: { ...plan.ddr, test: [[0x100, 1]] } }), 'the DDR\'s test at 0x00000100: outside it');
+  const g = writeGuard(plan);
+  for (const ok of [[AHB_AP, DDR_START, 750], [AHB_AP, DDRC_WINDOW[0], 1], [AHB_AP, plan.init[0].addr, 1]]) g(...ok);
+  for (const [a, n] of [[0x100, 1], [0x1ffffffc, 2], [DDRC_WINDOW[0] + 0xffc, 1]]) assert.throws(() => g(AHB_AP, a, n), /refused: outside the PS program's bounds$/);
+  assert.throws(() => writeGuard(planOf())(AHB_AP, DDR_START, 1), /refused/);
+  assert.deepEqual(psLoadPlan({ elf: psElf(program()), ps: { ...ZYBO, mem: 'ddr' } }), { error: 'its DDR cannot be used: its DDR: not described for this board' });
+});
+
+test('#4692 the load in the DDR: set up and trained after ps7_init, tried, then the program written and read back, and started there', async () => {
+  const { chain, dap: sim } = await chainOf(), plan = ddrPlan(), lines = [];
+  assert.deepEqual(await loadPs(chain, plan, { log: (l) => lines.push(l) }), { words: 750, entry: DDR_START + 0x20 });
+  assert.deepEqual(lines, ['CPU 0 halted, its MMU and caches off.', `ps7_init: ${plan.init.length} register operations of the SLCR (the MIO, the PLLs, the clocks).`,
+    `The DDR: set up by ${plan.ddr.init.length} register operations, trained, and tried with ${plan.ddr.test.length} words over its 512 MB.`,
+    'The program: 3000 bytes written to the DDR and read back.', 'CPU 0 started at 0x00100020.']);
+  assert.deepEqual(Array.from(plan.blocks[0].words, (_, i) => sim.ddrWords.get(DDR_START + 4 * i)), [...plan.blocks[0].words]);
+  assert.deepEqual([sim.cpu.started.pc, sim.ocm.every((w) => w === 0)], [DDR_START + 0x20, true]);
+  // (its controller's last write its reset released, before any word of the DDR)
+  const ahb = sim.writes.filter((w) => w.ap === 0), up = ahb.findLastIndex((w) => w.addr === DDRC_WINDOW[0]);
+  assert.equal(ahb[up].value & 1, 1);
+  assert.ok(up < ahb.findIndex((w) => w.addr >= DDR_START && w.addr < 2 ** 29));
+  assert.ok(ahb.findIndex((w) => w.addr >= DDRC_WINDOW[0] && w.addr < DDRC_WINDOW[1]) >= plan.init.filter((o) => o.op !== 'poll').length, 'after ps7_init');
+});
+
+test('#4692 a DDR that does not train, a byte lane or an address line that is wrong: said, the program not written nor started', async () => {
+  const fails = async (ddr, message) => {
+    const s = await chainOf({ ddr });
+    await assert.rejects(loadPs(s.chain, ddrPlan(), { pollTries: 2 }), { message });
+    assert.equal(s.dap.cpu.started, null);
+    const first = ddrPlan().blocks[0].words[1];
+    assert.ok(!s.dap.writes.some((w) => w.ap === 0 && w.addr === DDR_START + 4 && w.value === first), 'the program not written');
+  };
+  await fails(false, 'the DDR\'s set-up: mode_sts_reg (0xF8006054) never read 0x00000001 in its bits 0x00000007 (the DDR not started or not trained?)');
+  await fails({ keep: 0xff00ff00 }, 'the DDR at 0x00100000 reads 0x00000000, not 0x00000001 (its byte lane 0): the program not loaded');
+  await fails({ keep: 0x00ff00ff }, 'the DDR at 0x00100020 reads 0x00000000, not 0x00000100 (its byte lane 1): the program not loaded');
+  // (the memory with no address bit 24: 0x01100000's word over 0x00100000's)
+  await fails({ alias: 1 << 24 }, 'the DDR at 0x00100000 reads 0xA5181818, not 0x00000001 (its byte lane 0 and 1): the program not loaded');
 });
 
 test('#4687 the guard: every write of the DAP inside the plan\'s bounds; another refused before it is made', async () => {

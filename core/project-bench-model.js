@@ -44,7 +44,7 @@ function singleNode(pj, texts) {
   // (a Zynq board's PS's program, in its device's folder's ps/, #4686, #7200)
   // (a Zynq's, its files at its folder's root, zybo/counter.xdc: its PS's program's or its register map's folder, #9683)
   return { id: deviceDir(pj) ?? psDirOf(pj) ?? 'fpga', kind: 'fpga', module: pj.top || null, board: pj.board ?? null, ...(variant != null ? { variant: String(variant) } : {}),
-    device: pj.device ?? null, constraints: pj.constraints ?? null, ...(pj.ps ? { ps: String(pj.ps) } : {}), ...(pj.psClocks ? { psClocks: pj.psClocks } : {}),
+    device: pj.device ?? null, constraints: pj.constraints ?? null, ...(pj.ps ? { ps: String(pj.ps) } : {}), ...(pj.psClocks ? { psClocks: pj.psClocks } : {}), ...(pj.psMem ? { psMem: String(pj.psMem) } : {}),
     ...(pj.psMap ? { psMap: String(pj.psMap) } : {}), ...(pj.psFn ? { psFn: String(pj.psFn) } : {}), ...(pj.psEmio ? { psEmio: pj.psEmio } : {}), lang: baseLang({ kind: 'fpga' }, pj.preferredLanguage), ...at };
 }
 

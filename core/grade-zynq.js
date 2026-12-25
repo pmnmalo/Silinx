@@ -56,8 +56,8 @@ export function prepareZynq(node, want, files, allowed = null) {
   const errors = diagnostics.filter(d => d.severity === 'error' && !/^no function to synthesize/.test(d.message));
   res.warnings.push(...diagnostics.filter(d => d.severity === 'warning').map(d => said(d, node.ps)));
   if (errors.length) return fail('CE', errors.map(d => said(d, node.ps)));
-  const { ps, psMap, psFn, psEmio, psClocks } = node;
-  res.fields = Object.fromEntries(Object.entries({ ps, psMap, psFn, psEmio, psClocks }).filter(([, v]) => v !== undefined));
+  const { ps, psMap, psFn, psEmio, psClocks, psMem } = node;
+  res.fields = Object.fromEntries(Object.entries({ ps, psMap, psFn, psEmio, psClocks, psMem }).filter(([, v]) => v !== undefined));
   res.files = [ps, psMap].filter(Boolean).map(p => [p, files.get(p)]);
   return res;
 }
@@ -78,7 +78,7 @@ export async function prepareFunction(node, text, yosys) {
 
 /** The device `n` without its processors' fields: the exercise's, in whose place the submission's are (but psEngine: the C
  *  interpreter runs every graded program, #4690, its compiled one needing Compile PS Program's ELF). */
-export const withoutPs = ({ ps, psEngine, psMap, psFn, psEmio, psClocks, ...n }) => n;   // eslint-disable-line no-unused-vars
+export const withoutPs = ({ ps, psEngine, psMap, psFn, psEmio, psClocks, psMem, ...n }) => n;   // eslint-disable-line no-unused-vars
 
 /** A PS's program that does nothing, for a starter project. */
 export const emptyPsProgram = (path, own) => `/* ${path.split('/').pop()}: ${own} */\n#include <stdint.h>\n\nint main(void) {\n    for (;;) {\n    }\n}\n`;

@@ -20,6 +20,7 @@ uiTest('#6675 a Zynq\'s PS clocks and a board\'s USB id in its Properties: set, 
   await makeProject(env, { name: 'BenchClocks', template: 'uart-zynq' });   // (bench-only: its Zybo Z7 and a terminal)
   const bench0 = JSON.parse(await readWs(env, 'BenchClocks', BENCH_PATH));
   bench0.parts.push({ id: 'M1', type: 'arduino-uno', label: 'uno', x: 0, y: 400 });
+  bench0.parts.push({ id: 'F2', type: 'fpga-arty-z7', label: 'arty', variant: '20', x: 0, y: 800 });   // (a board whose DDR is described, #4692)
   await env.server.api('PUT', `/api/projects/BenchClocks/file?path=${encodeURIComponent(BENCH_PATH)}`, JSON.stringify(bench0, null, 2));
   await page.setViewport(1440, 900);
   await page.openProject('BenchClocks');
@@ -43,6 +44,17 @@ uiTest('#6675 a Zynq\'s PS clocks and a board\'s USB id in its Properties: set, 
   await until('F1', 'psEngine', 'arm');
   await choose('');
   await until('F1', 'psEngine', null);
+
+  // (its PS's program's memory, #4692: none to choose on the Zybo Z7, its DDR not described; the Arty Z7's, set and back)
+  const memory = () => page.eval((ed) => { const s = document.querySelector(`${ed} .circ-selection [data-prop=psMem]`); return s && [s.value, [...s.options].map((o) => o.textContent)]; }, ED);
+  assert.equal(await memory(), null);
+  await select('F2', 'arty');
+  assert.deepEqual(await memory(), ['', ['On-chip memory (192 KB)', 'DDR']]);
+  const chooseMemory = (v) => page.eval((ed, x) => { const s = document.querySelector(`${ed} .circ-selection [data-prop=psMem]`); s.value = x; s.dispatchEvent(new Event('change', { bubbles: true })); }, ED, v);
+  await chooseMemory('ddr');
+  await until('F2', 'psMem', 'ddr');
+  await chooseMemory('');
+  await until('F2', 'psMem', null);
 
   // the Zybo Z7: its board's clocks as the placeholders, FCLK0 and the CPU's set (MHz here, Hz on the part)
   await select('F1', 'zybo');

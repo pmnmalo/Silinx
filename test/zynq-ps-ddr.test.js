@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ddrInit, ddrAddressMap, ddrTrainingStart, ddrModeRegisters, DDRC_WINDOW, DDR_START, DDR_DEFAULTS, DRIVE_SLEW, MEMORIES } from '../core/zynq-ps-ddr.js';
+import { ddrInit, ddrAddressMap, ddrTrainingStart, ddrModeRegisters, DDRC_WINDOW, DDR_START, PHY_FIELDS, DRIVE_SLEW, MEMORIES, ddrTest, wrongLanes } from '../core/zynq-ps-ddr.js';
 import { ps7Init, ps7Listing, SLCR_UNLOCK_KEY, SLCR_LOCK_KEY } from '../core/zynq-ps7.js';
 import { VIVADO_BOARDS } from '../core/boards-vivado.js';
 
@@ -31,7 +31,7 @@ test('#4692 the DDR\'s times in clocks at 525 MHz: each the datasheet\'s 1066 gr
     [0x020, 28, 24, 7, 'CL'], [0x020, 15, 12, 7, 'tRP 13.125 ns = 6.9'], [0x020, 7, 5, 6, 'tRRD 10 ns = 5.25, at least 4'], [0x020, 4, 2, 4, 'tCCD'],
     [0x028, 13, 11, 4, 'tMRD'],
     [0x034, 25, 16, 257, 'CKE high 500 us = 262500, / 1024'], [0x034, 13, 4, 359, 'CKE low 700 us = 367500, / 1024'], [0x034, 3, 0, 4, 'a burst of 8'],
-    [0x068, 25, 16, 40, 'tWLMRD'], [0x068, 7, 0, 59, 'CL 7 + 2 + 50'],
+    [0x068, 25, 16, 40, 'tWLMRD'], [0x068, 7, 0, 65, 'CL 7 + 8 + 50, as in Xilinx\'s files'],
     [0x078, 25, 20, 4, 'tCKE + 1'], [0x078, 19, 16, 6, 'tCKSRX 10 ns = 5.25, at least 5'], [0x078, 15, 12, 6, 'tCKSRE'],
     [0x0A4, 31, 22, 64, 'tZQCS'], [0x0A4, 21, 12, 512, 'tZQinit'],
     [0x0A8, 27, 20, 103, 'RESET# low 200 us = 105000, / 1024'], [0x0A8, 19, 0, 51269, '100 ms = 52500000, / 1024'],
@@ -135,13 +135,16 @@ test('#4692 the memory\'s mode registers, by its datasheet: CL 7, write recovery
   assert.deepEqual([reg(r, 0x30), reg(r, 0x2C)], [0x00040930, 0x00000008]);
 });
 
-test('#4692 the fields UG585 has no rule for stay at its reset values, and Xilinx\'s four values are named with their file', () => {
-  assert.deepEqual(DDR_DEFAULTS, { weToRe: 2, localOdt: 0, dllLockDiff: 0 });
+test('#4692 what UG585 has no rule for: Xilinx\'s values, each in its field, named with their files, their commit and licence', () => {
+  assert.deepEqual(PHY_FIELDS, { weToRe: 8, localOdt: 3, rdLocalOdt: 0, dllLockDiff: 15 });
   const r = ddrInit(ps('arty-z7'));
-  assert.deepEqual([bits(reg(r, 0x50), 11, 8), bits(reg(r, 0x48), 17, 12), bits(reg(r, 0x194), 13, 10)], [2, 0, 0]);
+  assert.deepEqual([bits(reg(r, 0x50), 11, 8), bits(reg(r, 0x48), 17, 12), bits(reg(r, 0x194), 13, 10)], [8, 0b111100, 15]);
   assert.deepEqual(DRIVE_SLEW, { DDR3: { DDRIOB_DRIVE_SLEW_ADDR: 0x0018C61C, DDRIOB_DRIVE_SLEW_DATA: 0x00F9861C, DDRIOB_DRIVE_SLEW_DIFF: 0x00F9861C, DDRIOB_DRIVE_SLEW_CLOCK: 0x00F9861C } });
   const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-  for (const f of ['core/zynq-ps-ddr.js', 'NOTICE', 'THIRD-PARTY-NOTICES.md']) assert.match(read(f), /2652c6eb12f01b1c131ae1ad12fc340fabbbcc1c/, f);
+  for (const f of ['core/zynq-ps-ddr.js', 'NOTICE', 'THIRD-PARTY-NOTICES.md']) {
+    assert.match(read(f), /2652c6eb12f01b1c131ae1ad12fc340fabbbcc1c/, f);
+    assert.match(read(f), /misc\/zed\/ps7_init\.c/, f);
+  }
 });
 
 test('#4692 the boards with a DDR described: the Arty Z7 and the Cora Z7, the same set-up; their PS\'s own unchanged by it', () => {
@@ -169,4 +172,20 @@ test('#4692 a DDR that cannot be set up is refused, with why', () => {
   for (const [p, error] of cases) assert.deepEqual(ddrInit(p), { error });
   // (a delay too long for its field)
   assert.match(ddrInit(withDdr({ delayNs: [4, 0.2] })).error, /^its DDR cannot be set up: the DDR controller's gatelvl_init_ratio cannot be \d+$/);
+});
+
+test('#4692 the words that try the memory: each data bit alone, a word of its own at each address bit, all inside it; the byte lanes of a wrong word', () => {
+  const bytes = ddrInit(ps('arty-z7')).bytes, t = ddrTest(bytes), at = new Map(t);
+  assert.equal(at.size, t.length, 'no address twice');
+  assert.ok(t.every(([a, v]) => a % 4 === 0 && a >= DDR_START && a < bytes && Number.isInteger(v) && v >= 0 && v < 2 ** 32));
+  assert.deepEqual(t.slice(0, 32).map(([, v]) => v), Array.from({ length: 32 }, (_, i) => 2 ** i));
+  assert.equal(new Set(t.map(([, v]) => v)).size, t.length, 'no value twice');
+  // (a memory whose address bit k is not there keeps one word of two: found for each k but the start's own)
+  for (let k = 2; k < 29; k++) {
+    if (2 ** k === DDR_START) continue;
+    const mem = new Map(), place = (a) => (Math.floor(a / 2 ** k) % 2 ? a - 2 ** k : a);
+    for (const [a, v] of t) mem.set(place(a), v);
+    assert.ok(t.some(([a, v]) => mem.get(place(a)) !== v), `address bit ${k}`);
+  }
+  assert.deepEqual([wrongLanes(0x11223344, 0x11223344, 16), wrongLanes(0x11223344, 0x11223345, 16), wrongLanes(0x11AA3344, 0x11223344, 16), wrongLanes(0x11AA3344, 0x11223344, 32), wrongLanes(0, 0xFFFFFFFF, 16)], [[], [0], [0], [2], [0, 1]]);
 });

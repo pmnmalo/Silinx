@@ -2,7 +2,8 @@
 // A Zynq board's PS program loaded and started by the user's OpenOCD (#4687, part 3b: the local server's and the MCP's
 // way; the browser's is Silinx's own engine over WebUSB, core/zynq-ps-load.js). The Tcl is written from the same plan
 // (core/zynq-ps-load.js psLoadPlan) and refused by the same check before anything is written (planRefusal): its only
-// writes are ps7_init's registers of the SLCR and the plan's segments in the OCM, as binary files beside it.
+// writes are ps7_init's registers of the SLCR and the plan's segments in the OCM, as binary files beside it; a program's in
+// the DDR (#4692), the DDR's set-up and its test's words too, before the segments.
 //
 // The board's USB-JTAG is an FT2232H, its channel A with its cable's pins as openFPGALoader sets them (core/ftdi-jtag.js
 // CABLES, the board's programmer's `webusb`): Digilent's on the Zybo Z7 and the Arty Z7 (low byte 0xE8 / 0xEB, high byte
@@ -10,7 +11,7 @@
 // zynq.cpu0). The steps are the engine's: CPU 0 halted, its MMU and caches off and its instruction cache and branch
 // predictor invalidated, ps7_init (mww, mmw, a poll of PLL_STATUS's locks), the segments loaded and verified, the CPSR
 // the Supervisor mode with its interrupts off, CPU 0 resumed at the entry, OpenOCD shut down. Isomorphic module.
-import { planRefusal } from './zynq-ps-load.js';
+import { DDR_POLLS, planRefusal, pollWhy } from './zynq-ps-load.js';
 import { CABLES } from './ftdi-jtag.js';
 
 /** OpenOCD's JTAG clock (kHz): well under the Zynq DAP's and the FT2232H's limits. */
@@ -33,9 +34,9 @@ export function psOpenocdScript(plan, { pollTries = 100, khz = OPENOCD_KHZ, cabl
   const why = planRefusal(plan);
   if (why) return { error: `the PS program is not loaded: ${why}` };
   const files = plan.blocks.map((b, i) => ({ name: `ps-${i}.bin`, addr: b.addr, bytes: blockBytes(b.words) }));
-  const op = (o) => (o.op === 'write' ? `mww ${hex(o.addr)} ${hex(o.value)}`
+  const op = (tries, step) => (o) => (o.op === 'write' ? `mww ${hex(o.addr)} ${hex(o.value)}`
     : o.op === 'mask' ? `mmw ${hex(o.addr)} ${hex(o.value & o.mask)} ${hex(o.mask)}`
-      : `silinx_poll ${hex(o.addr)} ${hex(o.mask)} ${o.reg}`);
+      : `silinx_poll ${hex(o.addr)} ${hex(o.mask)} ${hex(o.value)} ${tries} {${step}: ${o.reg} never read ${hex(o.value)} in its bits ${hex(o.mask)} (${pollWhy(o.reg)})}`);
   // (ftdi layout_init: the pins' levels, then their directions, the high byte first)
   const { low, high } = CABLES[cable], pair = (i) => `0x${((high[i] << 8) | low[i]).toString(16).padStart(4, '0')}`;
   const tcl = [
@@ -56,13 +57,14 @@ export function psOpenocdScript(plan, { pollTries = 100, khz = OPENOCD_KHZ, cabl
     'arm mcr 15 0 1 0 0 [expr {[arm mrc 15 0 1 0 0] & ~0x1005}]',
     'arm mcr 15 0 7 5 0 0',
     'arm mcr 15 0 7 5 6 0',
-    `proc silinx_poll {addr mask what} {`,
-    `  for {set i 0} {$i < ${pollTries}} {incr i} { if {([lindex [read_memory $addr 32 1] 0] & $mask) == $mask} { return } }`,
-    '  error "ps7_init: $what never set its bits $mask (a PLL not locked?)"',
+    'proc silinx_poll {addr mask value tries why} {',
+    '  for {set i 0} {$i < $tries} {incr i} { if {([lindex [read_memory $addr 32 1] 0] & $mask) == $value} { return } }',
+    '  error $why',
     '}',
     `# ps7_init: ${plan.init.length} register operations of the SLCR (the MIO, the PLLs, the clocks)`,
-    ...plan.init.map(op),
-    '# the program: its segments into the on-chip memory, read back',
+    ...plan.init.map(op(pollTries, 'ps7_init')),
+    ...ddrLines(plan.ddr, op(pollTries * DDR_POLLS, 'the DDR\'s set-up')),
+    `# the program: its segments into ${plan.memory?.name ?? 'the on-chip memory'}, read back`,
     ...files.flatMap((f) => [`load_image ${f.name} ${hex(f.addr)} bin`, `verify_image ${f.name} ${hex(f.addr)} bin`]),
     '# the Supervisor mode, ARM state, interrupts off; CPU 0 started at the entry',
     'reg cpsr 0x1d3',
@@ -71,6 +73,21 @@ export function psOpenocdScript(plan, { pollTries = 100, khz = OPENOCD_KHZ, cabl
     '',
   ].join('\n');
   return { tcl, files: files.map(({ name, bytes }) => ({ name, bytes })) };
+}
+
+// the DDR's set-up, then the words of its test, all written before the first is read back
+function ddrLines(ddr, op) {
+  if (!ddr) return [];
+  return [
+    `# the DDR (#4692): ${ddr.init.length} register operations of the SLCR and of its controller, then ${ddr.test.length} words written over it and read back`,
+    ...ddr.init.map(op),
+    'proc silinx_check {addr value} {',
+    '  set got [lindex [read_memory $addr 32 1] 0]',
+    '  if {$got != $value} { error [format "the DDR at 0x%08X reads 0x%08X, not 0x%08X: the program not loaded" $addr $got $value] }',
+    '}',
+    ...ddr.test.map(([a, v]) => `mww ${hex(a)} ${hex(v)}`),
+    ...ddr.test.map(([a, v]) => `silinx_check ${hex(a)} ${hex(v)}`),
+  ];
 }
 
 // OpenOCD's own lines: `Error: …`, `Warn : …`

@@ -2,7 +2,8 @@
 // the PL's TAP, TDO, as the Zybo Z7's, behind the simulated Adept board's JTAG (test/fixtures/adept-sim.js's TAP
 // controllers). The DAP as ADIv5's JTAG-DP has it (IDCODE, DPACC, APACC, ABORT; a scan's ACK and read data those of the
 // transaction before; WAIT when told to, the request then dropped), its DP (CTRL/STAT's power-up acknowledges, SELECT,
-// RDBUFF), its AP 0 (the AHB-AP: the OCM's low 192 KB, the SLCR's registers, PLL_STATUS's locks) and AP 1 (the APB-AP:
+// RDBUFF), its AP 0 (the AHB-AP: the OCM's low 192 KB, the SLCR's registers, PLL_STATUS's locks, the DDR controller's registers and, once it is
+// out of reset, the DDR, #4692) and AP 1 (the APB-AP:
 // CPU 0's debug registers, locked until DBGLAR's key; halting, DBGITR's instructions on r0, the CPSR, the PC and SCTLR,
 // restarting). Every write is logged ({ ap, addr, value }), so a test can say what was written where.
 import { SimAdeptBoard } from './adept-sim.js';
@@ -24,8 +25,11 @@ class Pl {
 export class SimZynqDap {
   // waits: the WAITs answered before the next transaction is taken; pllLocks: PLL_STATUS's locks come
   // stuck: an OCM address whose word keeps its value (a write lost)
-  constructor({ waits = 0, pllLocks = true, sctlr = 0x00c51878, stuck = null } = {}) {
-    Object.assign(this, { irLen: 4, idInstr: 0xe, name: 'dap', waits, pllLocks, stuck });
+  // ddr: false (it never trains), or { keep } the bits its words keep, { alias } an address bit it has not
+  constructor({ waits = 0, pllLocks = true, sctlr = 0x00c51878, stuck = null, ddr = {} } = {}) {
+    Object.assign(this, { irLen: 4, idInstr: 0xe, name: 'dap', waits, pllLocks, stuck, ddr });
+    this.ddrc = new Map();
+    this.ddrWords = new Map();
     this.ocm = new Uint32Array(OCM_WORDS);
     this.slcr = new Map();
     this.writes = [];
@@ -78,8 +82,17 @@ export class SimZynqDap {
   ahbWrite(addr, v) {
     if (addr < 0x30000) { if (addr !== this.stuck) this.ocm[addr >> 2] = v; }
     else if (addr >= 0xf8000000 && addr < 0xf8001000) this.slcr.set(addr, v);
+    else if (addr >= 0xf8006000 && addr < 0xf8007000) this.ddrc.set(addr, v);
+    else if (this.ddrUp && addr >= 0x100000 && addr < 0x20000000) this.ddrWords.set(this.ddrPlace(addr), (v & (this.ddr.keep ?? 0xffffffff)) >>> 0);
   }
+  // (trained once its reset is released: ddrc_ctrl's bit 0; the DCI calibrated once enabled)
+  get ddrUp() { return !!this.ddr && ((this.ddrc.get(0xf8006000) ?? 0) & 1) === 1; }
+  ddrPlace(addr) { const b = this.ddr.alias; return b && addr & b ? addr - b : addr; }
   ahbRead(addr) {
+    if (addr === 0xf8006054) return this.ddrUp ? 1 : 0;
+    if (addr === 0xf8000b74) return (this.slcr.get(0xf8000b70) ?? 0) & 2 ? 1 << 13 : 0;
+    if (addr >= 0xf8006000 && addr < 0xf8007000) return this.ddrc.get(addr) ?? 0;
+    if (this.ddrUp && addr >= 0x100000 && addr < 0x20000000) return this.ddrWords.get(this.ddrPlace(addr)) ?? 0;
     if (addr < 0x30000) return this.ocm[addr >> 2];
     if (addr === 0xf800010c) return this.pllLocks ? 0x3f : 0;   // (PLL_STATUS: every PLL locked and stable)
     return this.slcr.get(addr) ?? 0;

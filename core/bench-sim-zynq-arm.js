@@ -15,13 +15,13 @@ import { PsArm } from './zynq-ps-arm.js';
 import { PsCalls } from './zynq-ps-debug.js';
 import { PsCode } from './zynq-ps-code.js';
 import { memoryRows } from './bench-debug.js';
-import { OCM } from './zynq-ps-compile.js';
+import { psMemory } from './zynq-ps-memory.js';
 
 /** What the emulated PS models and what it does not (the node contract's fidelity notes, #5499). */
 export const PS_ARM_FIDELITY = [
-  { kind: 'models', text: 'a Zynq\'s processing system: the program\'s compiled ARM and Thumb instructions run one by one on a Cortex-A9, in the on-chip memory, with its modes and exceptions; its memory-mapped registers the PS\'s model\'s (its UART, GPIO banks 0, 2 and 3, M_AXI_GP0\'s window), the PS as Silinx\'s ps7_init sets it up' },
+  { kind: 'models', text: 'a Zynq\'s processing system: the program\'s compiled ARM and Thumb instructions run one by one on a Cortex-A9, in the on-chip memory (or its board\'s DDR, its bytes only), with its modes and exceptions; its memory-mapped registers the PS\'s model\'s (its UART, GPIO banks 0, 2 and 3, M_AXI_GP0\'s window), the PS as Silinx\'s ps7_init sets it up' },
   { kind: 'approximates', text: 'the program\'s timing: each instruction one clock of the Cortex-A9, not its real cycles; the UART\'s frames at the baud its registers make; a function in the PL cycle by cycle at FCLK0, the AXI transfers of its registers taking no time' },
-  { kind: 'omits', text: 'the floating-point and NEON instructions (one stops the run, said), the caches, the MMU and the DDR, interrupts, the second core, the UART\'s receiver, the PS\'s other peripherals (an access to one stops the run, said)' },
+  { kind: 'omits', text: 'the floating-point and NEON instructions (one stops the run, said), the caches, the MMU and the DDR\'s controller, interrupts, the second core, the UART\'s receiver, the PS\'s other peripherals (an access to one stops the run, said)' },
 ];
 
 // its registers in the waves, R0..R14 (R13 its SP, R14 its LR), those of the mode it is in
@@ -91,7 +91,7 @@ export class ZynqPsArmNode extends PsNode {
     });
   }
 
-  // a byte of the on-chip memory; a variable's value now, little-endian
+  // a byte of its memory; a variable's value now, little-endian
   byte(a) { return this.run.cpu.bus.read(a, 1); }
   varValue(v) { let x = 0; for (let k = v.size - 1; k >= 0; k--) x = x * 256 + this.byte(v.addr + k); return x; }
 
@@ -136,7 +136,9 @@ export class ZynqPsArmNode extends PsNode {
   debugging() { return this.dbg.breaks.size > 0 || this.dbg.addresses.size > 0 || !!this.dbg.mode; }
 
   // its program's instructions (core/zynq-ps-code.js), as the memory has them
-  psCode() { return this.code ??= new PsCode(this.elf, { byte: (a) => this.byte(a), start: OCM.start, end: OCM.end }); }
+  psCode() { return this.code ??= new PsCode(this.elf, { byte: (a) => this.byte(a), ...this.memory() }); }
+  // its program's memory: { start, end }
+  memory() { const { start, end } = psMemory(this.ps); return { start, end }; }
 
   /** A breakpoint at the instruction of an address, set (`on`) or cleared, for this run: null, or { error }. */
   breakAt(addr, on = true) {
@@ -145,11 +147,11 @@ export class ZynqPsArmNode extends PsNode {
     return null;
   }
 
-  /** Where it stopped, for the debugger's panels: its call stack, the instructions around its PC, and the on-chip memory's
+  /** Where it stopped, for the debugger's panels: its call stack, the instructions around its PC, and its memory's
    *  rows of its globals and its stack's top (its SP the last word pushed). */
   debugState() {
-    const c = this.run.cpu, d = this.dbg;
+    const c = this.run.cpu, d = this.dbg, { start, end } = this.memory();
     const code = this.psCode().rows(c.pc, { thumb: !!c.psr.t, it: c.psr.it, lines: d.lineOf, breaks: d.breaks, addresses: d.addresses });
-    return { stack: d.stack(c.pc), code, memory: memoryRows((a) => this.byte(a), { labels: this.data, sp: c.r[13] - 1, down: true, start: OCM.start, end: OCM.end - 1 }) };
+    return { stack: d.stack(c.pc), code, memory: memoryRows((a) => this.byte(a), { labels: this.data, sp: c.r[13] - 1, down: true, start, end: end - 1 }) };
   }
 }

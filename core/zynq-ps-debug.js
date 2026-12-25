@@ -2,11 +2,11 @@
 // What a debugger knows of a Zynq PS's compiled program (#4690, after #7068's STM32: core/stm32-debug.js): the ELF Compile
 // PS Program made, with -g, read for its lines (its C's and its assembly's, by the project's file: its build folder's
 // src/…; Silinx's own startup code has none, so it takes no breakpoint), its routines and its globals, its writable data in
-// the on-chip memory. Its call stack (PsCalls): the Cortex-M's debugger's, but an exception of a Cortex-A returns where its handler
+// its memory (the on-chip one, or the DDR, #4692). Its call stack (PsCalls): the Cortex-M's debugger's, but an exception of a Cortex-A returns where its handler
 // says: to its instruction (tried again) or past it (an SVC's, one skipped). Isomorphic module.
 import { elfSections, elfSymbols } from './elf-dwarf.js';
 import { ArmCalls, elfDebug, isArmElf } from './stm32-debug.js';
-import { OCM, psProgram } from './zynq-ps-compile.js';
+import { psProgram } from './zynq-ps-compile.js';
 
 const SHF_WRITE = 1;
 
@@ -17,8 +17,8 @@ export function psNodeDebug(node, files, bytes) {
   const prog = psProgram(node, files);
   if (prog.error || !isArmElf(bytes)) return null;
   const names = Object.fromEntries(prog.sources.map((f) => [`src/${f.slice(prog.dir.length + 1)}`, f]));
-  // (the on-chip memory starts at 0: code of the user's own startup or linker script there is the program's, not one the linker left out)
-  const d = elfDebug(bytes, names, { ram: [OCM.start, OCM.end], zero: !!(prog.startup || prog.script) });
+  // (the program's memory; the on-chip one starts at 0: code of the user's own startup or linker script there is the program's, not one the linker left out)
+  const d = elfDebug(bytes, names, { ram: [prog.memory.start, prog.memory.end], zero: !!(prog.startup || prog.script) });
   if (!d) return null;
   const secs = elfSections(bytes), writable = new Set(elfSymbols(bytes).filter((s) => secs[s.section]?.flags & SHF_WRITE).map((s) => `${s.name}@${s.value}`));
   const data = d.data.filter((v) => writable.has(`${v.name}@${v.addr}`));

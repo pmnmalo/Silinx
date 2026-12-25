@@ -32120,7 +32120,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-core/zynq-ps-ddr.js holds four register values of this file (Xilinx/embeddedsw, commit 2652c6eb12f01b1c131ae1ad12fc340fabbbcc1c): the DDR I/Os' drive strength and slew rate for DDR3, DDRIOB_DRIVE_SLEW_ADDR, _DATA, _DIFF and _CLOCK, for which the Zynq-7000's manual gives no fields. Nothing else of it is in Silinx: the DDR's other values are worked out from the manual and the memory's datasheet.
+core/zynq-ps-ddr.js holds values of this file and of the one beside it for the ZedBoard, misc/zed/ps7_init.c, the same copyright and licence (Xilinx/embeddedsw, commit 2652c6eb12f01b1c131ae1ad12fc340fabbbcc1c): the DDR I/Os' drive strength and slew rate for DDR3, DDRIOB_DRIVE_SLEW_ADDR, _DATA, _DIFF and _CLOCK, for which the Zynq-7000's manual gives no fields; and, from the ZedBoard's, three settings of the PHY it gives no rule for, reg_phy_rdc_we_to_re_delay, the local ODT and reg_phy_dll_lock_diff. Nothing else of them is in Silinx: the DDR's other values are worked out from the manual and the memory's datasheet.
 
 ## encodeurl 2.0.0 — MIT
 
