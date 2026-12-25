@@ -160,9 +160,9 @@ test('#6617 the Lattice and Gowin boards alone: their headers\' pins from core/c
   assert.deepEqual(at('fpga-machxo3-sk', 'J6_3', 'J6_4', 'J6_28', 'J8_3', 'J8_16'), [[-1, 0, 'T12'], [-1, 1, 'T14'], [-13, 1, 'R8'], [-1, 2, 'H6'], [-7, 3, 'J2']]);
   assert.equal(PARTS['fpga-machxo3-sk'].pins.length, 34);
   // (the CrossLink-NX Evaluation Board's JP5 upright on its left edge, its odd pins in its outer column; its Pmods upright on
-  // its right edge, 56 pitches right, pins 1–6 in their outer column, PMOD1's pin 1 on JP5's pin 1's row, #9212)
+  // its right edge, 53 pitches right, pins 1–6 in their inner column, 9 pitches from one to the next, #9212, #10762)
   assert.deepEqual(at('fpga-crosslink-nx-evn', 'JP5_3', 'JP5_8', 'JP5_40', 'J17_1', 'J17_7', 'J18_1', 'J18_10', 'J19_4'),
-    [[0, 1, 'L6'], [1, 3, 'M2'], [1, 19, 'R4'], [56, -8, 'D10'], [55, -8, 'D6'], [56, 0, 'E10'], [55, 3, 'F1'], [56, 11, 'K1']]);
+    [[0, 1, 'L6'], [1, 3, 'M2'], [1, 19, 'R4'], [53, -7, 'D10'], [54, -7, 'D6'], [53, 2, 'E10'], [54, 5, 'F1'], [53, 14, 'K1']]);
   assert.deepEqual(PARTS['fpga-crosslink-nx-evn'].pins.filter((p) => p.supply).length, 24);
   assert.equal(PARTS['fpga-crosslink-nx-evn'].pins.length, 76);
   // (the Certus-NX Versa's three Pmods along its top edge, 9 pitches apart: PMOD2 (J8), PMOD0 (J5), PMOD1 (J6), pins 1–6 on

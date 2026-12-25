@@ -3806,7 +3806,7 @@ pins 1–48 Digilent's pio, its Pmod JA past its end drawn, its pins named as it
 Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, their headers' pins from
 `core/circuit-boards.js`; the Tang Nano 9K's each at its bank's voltage, J7's 79 to 86 at 1.8 V, bank 3's, #9709), the CrossLink-NX Evaluation Board (#9212: its Raspberry Pi header JP5 upright on its left edge,
 JP5_1…JP5_40, its odd pins in its outer column, and its Pmods PMOD0..PMOD2 (J17..J19) upright on its right edge, J17_1…J19_12,
-pins 1–6 in their outer column, each its FPGA's ball; its 5V, 3V3 and GND the breadboard's power; its + VGA board's VGA over
+pins 1–6 in their inner column, pin 1 at the top, 9 pitches from one to the next (#10762), each its FPGA's ball; its 5V, 3V3 and GND the breadboard's power; its + VGA board's VGA over
 PMOD0 and PMOD1; its own LEDs D3..D16, DIP switch SW1 and buttons PB0, PB1 and GSRN drawn where they are and tried on the
 bench, PROG drawn, not a part), the Certus-NX Versa Evaluation Board (#9212: a PCI Express card, its Pmods PMOD2, PMOD0 and
 PMOD1 along its top edge, J8_1…J8_12, J5_1…J5_12, J6_1…J6_12, pins 1–6 on the inner row, each its FPGA's ball, its 3V3 and GND

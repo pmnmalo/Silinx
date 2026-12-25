@@ -35,6 +35,13 @@ test('#10720 the Papilio One\'s wings as its MegaWings plug into them: 16 signal
   assert.deepEqual([[b[0], a[15]], [b[15], a[0]]], [['P85', 'P86'], ['P22', 'P18']]);
 });
 
+test('#10762 the CrossLink-NX Evaluation Board\'s Pmods: pins 1–6 the inner column from the top, 9 pitches from one to the next', () => {
+  const pmod = (y) => seen('fpga-crosslink-nx-evn', 53, 54, y, y + 5);
+  assert.deepEqual(pmod(-7), ['D10 D6', 'D9 D5', 'D7 D4', 'D8 D3', 'GND GND', '3V3 3V3']);
+  assert.deepEqual(pmod(2), ['E10 E4', 'E9 E3', 'E7 E2', 'E8 F1', 'GND GND', '3V3 3V3']);
+  assert.deepEqual(pmod(11), ['J2 K3', 'J1 K4', 'K2 D17', 'K1 E18', 'GND GND', '3V3 3V3']);
+});
+
 test('#10727 the Tang Primer 20K Dock\'s Pmods by its schematic: PMOD3 to PMOD0 from the left, each its 3V3 and GND at its left end; its DIP switch SW5 at the top', () => {
   const pmod = (x) => seen('fpga-tangprimer20k', x, x + 5, 0, 1);
   assert.deepEqual(pmod(0), ['3V3 GND N8 N7 D11 B11', '3V3 GND L9 N9 N6 A11']);
@@ -50,6 +57,7 @@ const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const BEFORE = {
   'fpga-papilio-one': [['A', 0], ['B', -3], ['C', -37]].flatMap(([w, x]) => [...range(16, (k) => [`${w}${k}`, x, k < 8 ? 4 + k : 8 + k]),
     ...['GND', '2V5', '3V3', '5V'].flatMap((s, i) => [[s, x, i], [s, x, 15 - i]])]),
+  'fpga-crosslink-nx-evn': [['J17', -8], ['J18', 0], ['J19', 8]].flatMap(([J, y]) => range(12, (i) => [i % 6 < 4 ? `${J}_${i + 1}` : i % 6 === 4 ? 'GND' : '3V3', i < 6 ? 56 : 55, y + (i % 6)])),
   'fpga-tangprimer20k': [0, 7, 14, 23].flatMap((x, g) => range(12, (i) => [i % 6 < 4 ? `PMOD${g}_${i + 1}` : i % 6 === 4 ? 'GND' : '3V3', x + (i % 6), i < 6 ? 0 : 1])),
 };
 
@@ -85,6 +93,7 @@ test('#10727 #10720 the boards\' own I/O saved before: the Dock\'s DIP switch\'s
 test('#10720 #10762 #10727 an LED wired by the corrected places checks with no warning', () => {
   for (const [type, led, gnd] of [
     ['fpga-papilio-one', 'A0', 'GND'],
+    ['fpga-crosslink-nx-evn', 'J17_1', 'GND'],
     ['fpga-tangprimer20k', 'PMOD0_1', 'GND'],
   ]) {
     const q = (n) => { const p = PARTS[type].pins.find((x) => x.name === n); return [p.dx, p.dy]; };
