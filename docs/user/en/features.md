@@ -446,6 +446,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   UNISIM / SIMPRIM primitives (functional): LUTs, flip-flops, latches, carry
   logic, SRLs, distributed and block RAM, multipliers, clock buffers and DCMs (CLK0/90/180/270,
   CLK2X, CLKDV and CLKFX at their real frequencies).
+  A design's own MMCME2_BASE (7-series) or EHXPLLJ (MachXO2, MachXO3) simulates too: its outputs' frequencies, phases and
+  duty cycles, its lock and its resets; what of it is not modelled is a warning.
 - **Programming** (iMPACT-like): the FPGA (volatile) or the board's Platform Flash PROM (boots at
   power-up), or the EDGE Spartan 6's SPI flash with openFPGALoader (#7480). In the browser over USB (WebUSB: Chrome or Edge on a computer, Chrome on an Android
   tablet), with no programming tool to install (see the [guide](getting-started.md) for the

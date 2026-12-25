@@ -33,7 +33,7 @@ test('the UNISIM primitives\' names apart: UNISIM_VHDL\'s entities, every one, a
   const { UNISIM_VHDL } = await loadPrimitives();
   const entities = new Set([...UNISIM_VHDL.matchAll(/^entity\s+(\w+)\s+is\b/gim)].map((m) => m[1].toUpperCase()));
   assert.deepEqual([...UNISIM_NAMES].sort(), [...entities].sort());
-  assert.equal(UNISIM_NAMES.size, 170);
+  assert.equal(UNISIM_NAMES.size, 171);
   assert.deepEqual(['bufg', 'DCM_SP', 'RAMB16_S9', 'counter', '', null].map(isUnisimPrimitive), [true, true, true, false, false, false]);
 });
 

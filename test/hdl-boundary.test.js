@@ -50,6 +50,7 @@ const FRONT_END = new Set([
   'ecp5-prims.js', 'ecp5-bram.js', 'ecp5-dsp.js', 'ice40-packed.js', 'ecp5-packed.js',   // (the ECP5's, the packed cells: #2299)
   'gatemate-prims.js', 'gatemate-bram.js', 'native-gatemate.js',   // (the GateMate's: #2431)
   'nexus-prims.js', 'nexus-bram.js', 'nexus-dsp.js', 'native-nexus.js',   // (the Lattice Nexus's: #9212)
+  'pll-model.js', 'unisim-mmcm.js', 'machxo-prims.js',   // (the MMCME2_BASE and the EHXPLLJ: #10609)
   'intel-prims.js',   // (the Cyclone V's altera_pll: #9219)
   'verilog/lexer.js', 'verilog/parser-defs.js', 'verilog/parser-exprs.js',
   'verilog/parser-assert.js', 'verilog/parser-items.js', 'verilog/parser-nesting.js', 'verilog/parser-stmts.js', 'verilog/parser.js',   // (parser-nesting.js: #3490)
@@ -134,7 +135,7 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 });
 
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
-  assert.equal(FRONT_END.size, 103);
+  assert.equal(FRONT_END.size, 106);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
   // the package's modules (#1710), each one's old path in core/ re-exporting it
   for (const f of FRONT_END) assert.equal(moved(`core/${f.slice(HDL.length)}`), f);
