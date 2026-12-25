@@ -454,7 +454,8 @@ A submission is untrusted.
 - Each submission is graded in a Node process of its own:
   - Node's permission model limits it to reading Silinx's own files, and it writes none;
   - its heap is limited by `memoryMb`;
-  - it is killed when a test runs past `seconds`, and the next test continues in a new process.
+  - it is killed when a test runs past `seconds`, and the next test continues in a new process with its whole time;
+  - compiling the submission counts against no test: it has the exercise's own `seconds`, and twice that in a new process.
 - Silinx's simulator interprets the HDL, so nothing native runs. A program runs in the board's emulator, and its compiler is WebAssembly.
 - `$readmem` and textio see only the submission's own files.
 - The reference's expected rows are computed apart, and a run with `--visible` never gets the hidden tests.

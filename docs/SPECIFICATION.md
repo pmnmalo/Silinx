@@ -5254,7 +5254,10 @@ its serial port its console; its uncaught exception is a Runtime Error. A Pico's
 Interface Error, its program `code.py` with its folder's files on its CIRCUITPY drive, checked by MicroPython's compiler as its
 Build does, what CircuitPython alone refuses its traceback, a Runtime Error; its console is read from `code.py output:` on. A bench's
 Pico takes the firmware the exercise's bench gives it. A Pico's program in C has no USB
-serial port, so its tests read its pins alone; an ESP32-C3's has its UART0 there, at 115200 baud. The run is Simulate Bench's, at most 10 s of the bench's time. The grading process gets
+serial port, so its tests read its pins alone; an ESP32-C3's has its UART0 there, at 115200 baud. The run is Simulate Bench's, at most 10 s of the bench's time. A grading process
+killed at a test's time limit counts against that test alone (#10670): the next one runs in a new process with its whole time. Making the
+submission ready (compiling it) is no test's time: it has the exercise's limit, whatever its first test's own, past which the submission is Time
+Limit Exceeded, and twice that in a new process, past which the tests left are Grading Errors. The grading process gets
 its compiler and firmware from the process that starts it; it may start a Worker only for an ESP32's or a micro:bit's
 MicroPython, and that Worker reads no more than it does. Its compiler's warnings are in
 the report and cost no points, unless the test says `"warnings": false`. Expected from the Reference fills a run test from the
