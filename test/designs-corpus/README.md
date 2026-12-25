@@ -21,6 +21,13 @@ downloads exactly those files (and each repository's licence) from
 third-party design file is in the repository; the files under `wrappers/` and `boards/` are
 Silinx's own (AGPL-3.0-only).
 
+**A design's reset** (#10717) is asserted in the first cycles of the `diff` stage, then in 2 % of them. It is the manifest's
+`reset`, the inputs that reach the netlist's asynchronous clears and presets, and those named as a reset. Its level is the manifest's
+`resetActive` (`low` / `high`), else the netlist's, else the name's (`_n`, `_L`, `_b`…): write `resetActive` for a
+synchronous reset whose name does not tell. `sim` changes the stimulus (light8080's: no random reset, so that its program runs).
+**A comparison that tells nothing is `idle`, never `pass`**: no output bit changes, all are X, or the design is hardly ever
+out of its reset; the reason follows it.
+
 **What the checkouts share** (#105): the fetched sources, never what a run writes.
 
 - The sources are shared: a git worktree (`.claude/worktrees/…`, any `git worktree add`) reads

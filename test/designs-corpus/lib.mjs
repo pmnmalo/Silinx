@@ -51,6 +51,7 @@ export function validateManifest(m) {
     if (!d.size || !PARTS.has(d.size.target)) out.push(`design ${n}: size.target must be one of ${[...PARTS].join(', ')}`);
     if (d.generics && Object.values(d.generics).some(v => !Number.isInteger(v))) out.push(`design ${n}: generics must be integers`);
     if (d.periodNs !== undefined && !(Number.isFinite(d.periodNs) && d.periodNs > 0)) out.push(`design ${n}: periodNs must be a positive number of ns`);
+    if (d.resetActive !== undefined && (!d.reset || !['low', 'high'].includes(d.resetActive))) out.push(`design ${n}: resetActive must be low or high, of a design with a reset`);
     const tb = d.testbench;
     if (tb) {
       if (!tb.top) out.push(`design ${n}: testbench.top missing`);

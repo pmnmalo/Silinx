@@ -187,11 +187,12 @@ async function runDesign(manifest, d, opts) {
       const sim = { cycles: opts.cycles, ...(d.sim || {}) };
       if (d.clock && !sim.clock) sim.clock = d.clock;
       let r;
-      try { r = compareNetlist(design, syn, { name: d.name, seed: d.name, sim }); }
+      try { r = compareNetlist(design, syn, { name: d.name, seed: d.name, sim, reset: d.reset && { name: d.reset, active: d.resetActive } }); }
       catch (e) { r = { status: 'error', stage: 'harness', reason: e.message }; }
-      res.diff = r.status === 'pass' ? 'pass' : r.status === 'mismatch' ? `mismatch: ${clean(r.reason)}` : `${r.status}: ${r.stage}: ${clean(r.reason)}`;
+      res.diff = r.idle ? `idle: ${r.idle}` : r.status === 'pass' ? 'pass' : r.status === 'mismatch' ? `mismatch: ${clean(r.reason)}` : `${r.status}: ${r.stage}: ${clean(r.reason)}`;
       if (r.report) res.details.diffReport = r.report.split('\n').map(clean);
       if (r.engine) res.details.diffEngine = r.engine;
+      if (r.resets) res.details.diffResets = r.resets;
     });
   }
 

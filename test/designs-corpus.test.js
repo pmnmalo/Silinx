@@ -55,6 +55,8 @@ test('validateManifest: a branch instead of a commit, an unknown licence, bad pa
     [m => { m.designs[0].testbench.until = 'soon'; }, /testbench.until/],
     [m => { m.designs[0].generics = { N: 'eight' }; }, /generics must be integers/],
     [m => { delete m.designs[0].top; }, /top missing/],
+    [m => { m.designs[0].resetActive = 'low'; }, /resetActive must be low or high, of a design with a reset/],
+    [m => { Object.assign(m.designs[0], { reset: 'rst', resetActive: '0' }); }, /resetActive must be low or high/],
   ];
   for (const [f, re] of cases) {
     const m = goodManifest();

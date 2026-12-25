@@ -16,16 +16,19 @@
 //                               else 'unisim'
 //
 //   const r = await diffSynth({ name, sources, top, sim, seed, engine })
-//   r = { name, status: 'pass' | 'mismatch' | 'unsupported' | 'error', stage, reason, engine, cells,
+//   r = { name, status: 'pass' | 'mismatch' | 'unsupported' | 'error', idle, stage, reason, engine, cells,
 //         cycles, states, mismatch: { cycle, inputs, rtl, rtlX, netlist, ports }, report, ms, warnings }
+//   (idle: why a 'pass' tells nothing: the outputs never moved, or the design hardly left its reset, #10717)
 //   (warnings: the front end's 'file:line message' and the synthesis's, once synthesized)
 //
 // The stimulus (as in test/netgen-fixtures.test.js): cycle k's clock rises at R = (k + 1/2) * P, the
 // inputs of cycle k are applied at R + P/4 (the `late` ones at R + 3P/4) and the outputs are sampled
 // before the next rising edge. Clocks are the inputs that reach a clock pin in the netlist, plus the
 // ports named clk* / clock*; all clocks run in phase (`sim.clocks` gives others their own period).
-// Resets (inputs named rst / reset / clr…, active low when they end in n / _n / _b) are asserted in
-// cycles 0 and 1 and then with a probability of 2 %. A design without a clock is combinational: one
+// Resets are asserted in cycles 0 and 1 and then with a probability of 2 % (#10717): the inputs that reach the
+// asynchronous clear or preset of the netlist's flip-flops, at the level that asserts them there, whatever their
+// name; those named rst / reset / clr… (active low when they end in n / _n / _b); or `sim.resets`, with
+// `sim.lowResets` those active low. A design without a clock is combinational: one
 // random input vector per "cycle".
 //
 // Power-up and X rule (what is compared):
@@ -111,13 +114,62 @@ export function netlistClocks(nl) {
   return nl.ports.filter(p => p.dir === 'in' && p.bits.length === 1 && reaches(p.bits[0].net, 0)).map(p => p.name.toLowerCase());
 }
 
+/** (#10717) The one-bit inputs that reach the asynchronous clear or preset of a flip-flop or a latch through buffers and inverters only:
+ *  Map name (lower case) -> true when it asserts at 0; an input that asserts at both levels is none. */
+export function netlistResets(nl) {
+  const loads = new Map(nl.nets.map(n => [n.id, n.loads])), out = new Map();
+  const inverts = c => (/^INV$/.test(c.type) ? true : BUFFERS.test(c.type) ? false : null);
+  for (const p of nl.ports.filter(x => x.dir === 'in' && x.bits.length === 1)) {
+    const levels = new Set(), seen = new Set();
+    const go = (net, low) => {
+      if (net == null || seen.has(`${net} ${low}`)) return;
+      seen.add(`${net} ${low}`);
+      for (const { cell, pin } of loads.get(net) || []) {
+        const c = nl.cells[cell], inv = inverts(c);
+        if (/^(FD|LD)/.test(c.type) && /^(CLR|PRE)$/.test(pin)) levels.add(low);
+        else if (inv != null) go(c.pins.O, low !== inv);
+      }
+    };
+    go(p.bits[0].net, false);
+    if (levels.size === 1) out.set(p.name.toLowerCase(), [...levels][0]);
+  }
+  return out;
+}
+
+/** (#10717) sim with its resets known ({ resets, lowResets }): its own; else the netlist's asynchronous ones, those so named and the one
+ *  the caller names (reset: { name, active: 'low' | 'high' | undefined }: a synchronous one of any name, i_rst). */
+export function withResets(sim, inputs, nl, reset = null) {
+  if (sim.resets) return sim;
+  const found = netlistResets(nl), key = p => p.name.toLowerCase(), named = p => key(p) === reset?.name?.toLowerCase();
+  const resets = inputs.filter(p => p.w === 1 && (found.has(key(p)) || isReset(p.name) || named(p)));
+  const low = p => (named(p) && reset.active ? reset.active === 'low' : found.get(key(p)) ?? (activeLow(p.name) || /(rst|reset|clr|clear)_?[nlb]i?(_|$)/i.test(p.name)));
+  return { ...sim, resets: resets.map(p => p.name), lowResets: resets.filter(low).map(p => p.name) };
+}
+
+/** Why a comparison with no difference tells nothing, or null (#10717): the design never long enough out of its resets (fewer than
+ *  `run` cycles in a row, of a run that long), its outputs at X throughout, or no known bit of them ever at both values. */
+export function idleReason({ rtl, stim, widths, sim, skip = 0, run = 16 }) {
+  const low = new Set((sim.lowResets || []).map(n => n.toLowerCase())), resets = sim.resets || [];
+  let best = 0, now = 0;
+  for (const c of stim.slice(skip)) { now = resets.some(p => c[p] !== undefined && (c[p] === 0n) === low.has(p.toLowerCase())) ? 0 : now + 1; best = Math.max(best, now); }
+  if (resets.length && stim.length - skip > 2 * run && best < run) return `at most ${best} cycles in a row out of reset (${resets.join(', ')})`;
+  let known = false;
+  for (const [n, w] of widths) {
+    let zeros = 0n, ones = 0n;
+    for (const o of rtl.slice(skip)) { const m = V.mask(w) & ~o[n].x; zeros |= m & ~o[n].v; ones |= m & o[n].v; }
+    if (zeros & ones) return null;
+    if (zeros | ones) known = true;
+  }
+  return known ? 'no output ever changes' : 'every output bit is X in every cycle';
+}
+
 /** Input values per cycle: [{ port: BigInt }] (the `sim` options of test/fixtures/designs/<d>/design.json). */
 export function stimulus(r, sim, inputs, cycles) {
   const bits = w => { let v = 0n; for (let i = 0; i < w; i += 16) v |= BigInt(Math.floor(r() * 65536)) << BigInt(i); return v & V.mask(w); };
   const out = [];
   let cur = {};
   const resets = sim.resets ?? inputs.filter(p => p.w === 1 && isReset(p.name)).map(p => p.name);
-  const lowRst = new Set(resets.filter(activeLow).map(n => n.toLowerCase()));
+  const lowRst = new Set((sim.lowResets ?? resets.filter(activeLow)).map(n => n.toLowerCase()));
   const resetCycles = sim.resetCycles ?? 2;
   for (let k = 0; k < cycles; k++) {
     if (k % (sim.hold || 1) === 0) {
@@ -336,8 +388,8 @@ export async function diffSynth(spec) {
  */
 export function compareNetlist(design, syn, spec) {
   const { name, seed = name, engine = 'auto' } = spec;
-  const sim = { cycles: 200, ...spec.sim };
-  const done = r => r;
+  let sim = { cycles: 200, ...spec.sim };
+  const done = r => (sim.resets?.length ? { ...r, resets: sim.resets.map(n => `${n} (active ${sim.lowResets?.includes(n) ? 'low' : 'high'})`) } : r);
   let nl;
   try { nl = readYosysJson(syn.files[`${syn.top}.json`], { top: syn.top }); }
   catch (e) { return { status: 'error', stage: 'netlist', reason: e.message, cells: syn.cells }; }
@@ -355,6 +407,7 @@ export function compareNetlist(design, syn, spec) {
   for (const p of ports) if (p.dir === 'in' && p.sig.t.w === 1 && CLOCK_NAME.test(p.name)) clockSet.add(p.name.toLowerCase());
   const clocks = [...clockSet];
   const inputs = ports.filter(p => p.dir === 'in' && !clockSet.has(p.name.toLowerCase())).map(p => ({ name: p.name, w: p.sig.t.w }));
+  sim = withResets(sim, inputs, nl, spec.reset);
   const stim = stimulus(rng(seed), sim, inputs, sim.cycles);
   // which engine
   const unmodelled = [...new Set(nl.cells.map(c => c.type))].filter(t => !CELLS_SIMULATED.test(t));
@@ -378,7 +431,8 @@ export function compareNetlist(design, syn, spec) {
   const states = new Set(rtl.map(o => outs.map(n => `${o[n].v}/${o[n].x}`).join())).size;
   let mm = compareRuns(rtl, net, widths, sim.skip || 0);
   if (spec.keep) Object.assign(spec.keep, { rtl, net, stim, outs, syn });
-  if (!mm) return done({ status: 'pass', engine: eng, cells: syn.cells, cycles: stim.length, states });
+  const idle = mm ? null : idleReason({ rtl, stim, widths, sim, skip: sim.skip });
+  if (!mm) return done({ status: 'pass', ...(idle && { idle }), engine: eng, cells: syn.cells, cycles: stim.length, states });
   // the registers without an initial value at X (as the language says) instead of 0: Yosys may
   // implement an X power-up value as anything (a memory word never written, a register never set);
   // a netlist bit agrees when it agrees with either run (see the power-up rule above)
@@ -388,7 +442,8 @@ export function compareNetlist(design, syn, spec) {
       rtlX = runSilinx(design, { clocks, sim, stim, outs, power: false });
       mm = compareRuns(rtl, net, widths, sim.skip || 0, rtlX);
       if (spec.keep) spec.keep.rtlX = rtlX;
-      if (!mm) return done({ status: 'pass', engine: eng, cells: syn.cells, cycles: stim.length, states, powerUp: 'x' });
+      const idle = mm ? null : idleReason({ rtl, stim, widths, sim, skip: sim.skip });
+      if (!mm) return done({ status: 'pass', ...(idle && { idle }), engine: eng, cells: syn.cells, cycles: stim.length, states, powerUp: 'x' });
     } catch { rtlX = null; /* the first difference is reported */ }
   }
   const k = mm.cycle, W = new Map(widths);
