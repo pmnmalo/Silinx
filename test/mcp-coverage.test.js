@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 
-let tmp;
-before(async () => { tmp = await scratchEnv('silinx-mcp-coverage-'); });
+// (here, not in a before: two of a file's top level start together, and the next one's calls need the workspace, #10624)
+const tmp = await scratchEnv('silinx-mcp-coverage-');
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
