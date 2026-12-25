@@ -24,8 +24,8 @@
       "fsBytes": 1167294
     },
     "stopwatch-fpga": {
-      "routed": "eaf962dd89a297af605907c2f6ddf36741e0dd502e64aaccce469f8d88396d33",
-      "fs": "fc89a28399c3917ff631048b46ad4e5bd2e936ac592f8d988f00d34334097f1d",
+      "routed": "b998979f0f9728604d4d769524ea0aa40a57c9f817e644fdc8031f2f388d8230",
+      "fs": "4b3909830545de9c945f4104a8acdf6b2d71d25639235f2240eef212064693cd",
       "fsBytes": 1771710
     },
     "clock-fpga": {
