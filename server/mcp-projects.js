@@ -454,11 +454,12 @@ export const PROJECT_TOOLS = [
       // each a module of its view, even one with errors (core/project-entries.js topRefusal, the interface's rule, #4733:
       // check_syntax says its errors); a C source's or a drawing's module not made for now too (#2995)
       let topFile = null, topMods = [];   // (the top's file: a multi-device project's node is the one whose folder holds it, #5583)
+      const sources = top || simTop ? await P.readSources(name) : null;   // (read once for the two views, #10596)
       for (const [mod, sim] of [[top, false], [simTop, true]]) {
         if (!mod) continue;
         const { compileForList } = await import('../core/uvm-outline.js');
         const failed = [];
-        const srcs = await viewSourcesOf(name, before, sim, failed, { list: true });
+        const srcs = await viewSourcesOf(name, before, sim, failed, { list: true, sources });
         let mods = [];
         try { mods = [...compileForList(srcs).modules.values()].filter(m => m.kind !== 'package'); } catch { /* none */ }
         const same = a => String(a || '').toLowerCase() === String(mod).toLowerCase();
