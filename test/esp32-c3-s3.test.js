@@ -26,6 +26,7 @@ const part = (id) => BOARD_PARTS.find((p) => p.type === id);
 test('#6645 the ESP32 boards: the DevKitC, the C3\'s and the S3\'s, their chips, their node ids, the ESP32 type\'s', () => {
   assert.deepEqual(boardsOfType('esp32').map((b) => [b.id, b.name, b.mcu, b.chip ?? null, b.clockHz, processorNodeId(b.id)]), [
     ['esp32-devkitc', 'ESP32 DevKitC', 'ESP32-WROOM-32', null, 240e6, 'esp32'],
+    ['esp32-devkit-v1', 'ESP32 DevKit V1', 'ESP32-WROOM-32', null, 240e6, 'devkitv1'],
     ['esp32-c3-devkitm', 'ESP32-C3-DevKitM-1', 'ESP32-C3-MINI-1', 'esp32c3', 160e6, 'esp32c3'],
     ['esp32-s3-devkitc', 'ESP32-S3-DevKitC-1', 'ESP32-S3-WROOM-1', 'esp32s3', 160e6, 'esp32s3'],
     ['xiao-esp32c3', 'XIAO ESP32C3', 'ESP32-C3', 'esp32c3', 160e6, 'xiaoc3'],
@@ -97,7 +98,7 @@ test('#6645 their memories: the C3\'s 400 KiB, the S3\'s 512 KiB; MicroPython\'s
 });
 
 test('#6645 the ESP32 DevKitC\'s examples, wired to its pins, not on the C3\'s nor the S3\'s DevKit, which have their own (refused, said); an Uno\'s on the Nano, a Pico\'s on the Pico W still', () => {
-  assert.deepEqual([['esp32-devkitc', 'esp32-c3-devkitm'], ['esp32-devkitc', 'esp32-s3-devkitc'], ['esp32-devkitc', 'esp32-devkitc'], ['arduino-uno', 'arduino-nano'], ['pico', 'pico-w'], ['esp32-devkitc', 'pico'], ['basys2', 'pico']].map(([a, b]) => examplesFit(a, b)),
+  assert.deepEqual([['esp32-devkitc', 'esp32-devkit-v1', 'esp32-c3-devkitm'], ['esp32-devkitc', 'esp32-s3-devkitc'], ['esp32-devkitc', 'esp32-devkitc'], ['arduino-uno', 'arduino-nano'], ['pico', 'pico-w'], ['esp32-devkitc', 'pico'], ['basys2', 'pico']].map(([a, b]) => examplesFit(a, b)),
     [false, false, true, true, true, false, false]);
   const pj = { name: 'blinky-esp32', board: 'esp32-devkitc' }, bench = { path: 'bench.circ.json', text: '{"format":"silinx-circuit","version":1,"name":"bench","parts":[],"wires":[]}' };
   assert.deepEqual(exampleOnBoard(pj, bench, 'esp32-c3-devkitm'), { error: 'blinky-esp32 is wired to the ESP32 DevKitC\'s pins, not the ESP32-C3-DevKitM-1\'s: its own is blinky-esp32c3' });

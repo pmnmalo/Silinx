@@ -21,7 +21,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **PIC32** | Explorer 16/32 (PIC32MX360F512L) | a `.hex` made outside Silinx; its C can be written here | Microchip's XC32, in MPLAB X (Silinx does not build it yet) | Silinx's own PIC32MX emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, temperature sensor and EEPROM |
 | **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002; PICDEM 4 (PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630 or PIC16F684) | C (`.c`), or a `.hex` | Silinx's own PIC16 C compiler (in the browser too, nothing to download); or Microchip's XC8, outside Silinx | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the PICDEM 2 Plus's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor; the PICDEM 4's LEDs, buttons and potentiometers |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
-| **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3, XIAO ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini and NodeMCU DevKit v1.0 (ESP8266) | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
+| **ESP32** | ESP32 DevKitC, ESP32 DevKit V1, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1, XIAO ESP32C3, XIAO ESP32S3, ESP32-C3 SuperMini, Arduino Nano ESP32, LOLIN D1 mini and NodeMCU DevKit v1.0 (ESP8266) | MicroPython; or C (the ESP32-C3) | nothing to build; C: clang (in the browser too), its `.hex` | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C; the ESP32-C3's C on Silinx's RISC-V emulator, its pins and UARTs |
 | **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
 | **STM32** | Nucleo-F401RE, Nucleo-F446RE, Blue Pill, Black Pill | C | arm-none-eabi-gcc, or clang in the browser | Silinx's Cortex-M emulator |
 | **MSP430 LaunchPad** | MSP-EXP430G2ET, MSP-EXP430FR2433 | C or assembly | TI's msp430-elf-gcc (in the browser too) | Silinx's MSP430 emulator |
@@ -46,6 +46,20 @@ uart_set_pins(uart1, 10, 9);
 ```
 
 Its breakpoints and its editor's **Try it** work as a Pico's. It has no Wi-Fi in C, and Silinx does not write it on the board yet.
+
+The **ESP32 DevKit V1** is DOIT's board of 30 pins, with the same ESP32-WROOM-32 module as the ESP32 DevKitC, in MicroPython.
+
+- **Its pins** have their GPIO's number after a D: D23 is `Pin(23)`. The others are VP (`Pin(36)`), VN (`Pin(39)`), RX2 (`Pin(16)`),
+  TX2 (`Pin(17)`), RX0 (`Pin(3)`) and TX0 (`Pin(1)`).
+- **Its LED** is on D2 and lights when the pin is at 1.
+- **D34, D35, VP and VN** are inputs only.
+- **RX0 and TX0** are its console's on the real board: use others for your circuit.
+- **5 V:** its pins do not take it. Put a level shifter or a divider before a 5 V signal.
+- **Check your board's rows.** Silinx draws them 1 inch (25.4 mm) apart, as on the board we measured. Some copies have them
+  22.86 mm apart, and others have more pins.
+- **Not simulated:** its EN and BOOT buttons, its pull-ups on D5 and TX0, its pull-down on D2, and its antenna.
+
+We have not tried it on a real board.
 
 The **XIAO ESP32C3** (Seeed Studio) is an ESP32-C3 on a board the size of a stamp, its 14 pads in two rows that straddle a
 breadboard's channel. Its program names a pin by its GPIO or as the board does: `Pin(2)`, `Pin('D0')` and `Pin.board.D0` are the
@@ -376,7 +390,7 @@ Arduino's and Renesas's documents and has not been tried on a real board. Silinx
 - **Or an example** of its Device Type, the FPGA examples' designs on the board, named with the board's suffix
   ([the examples](examples.md)): blinky, traffic, stopwatch, clock, lock and uart on every board but a few (the Explorer 16/32 has
   no uart): blinky-arduino … uart-arduino, blinky-pic24 … lock-pic24, blinky-pico … uart-pico, blinky-esp32 …
-  uart-esp32 (and the ESP32-S3's, the C3's and the XIAOs', blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …, blinky-xiaos3 …, the ESP32-C3 SuperMini's, blinky-supermini …; the Arduino Nano ESP32's, blinky-nanoesp32 …; the D1 mini's and the NodeMCU's, blinky-d1mini …, blinky-nodemcu …, with one chip more for its buttons and switches), blinky-nano33ble … uart-nano33ble, blinky-microbit … uart-microbit,
+  uart-esp32 (and the ESP32 DevKit V1's, blinky-devkitv1 …; the ESP32-S3's, the C3's and the XIAOs', blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …, blinky-xiaos3 …, the ESP32-C3 SuperMini's, blinky-supermini …; the Arduino Nano ESP32's, blinky-nanoesp32 …; the D1 mini's and the NodeMCU's, blinky-d1mini …, blinky-nodemcu …, with one chip more for its buttons and switches), blinky-nano33ble … uart-nano33ble, blinky-microbit … uart-microbit,
   blinky-nucleo … uart-nucleo, blinky-nucleof446 … uart-nucleof446, blinky-bluepill … uart-bluepill, blinky-blackpill … uart-blackpill, blinky-g2et … uart-g2et, blinky-fr2433 … uart-fr2433,
   blinky-unor4 … uart-unor4, blinky-unor4wifi … uart-unor4wifi;
   the PICDEM 2 Plus blinky-picdem2plus … lock-picdem2plus (no uart), the PICDEM 4 blinky-picdem4, traffic-picdem4 and lock-picdem4.

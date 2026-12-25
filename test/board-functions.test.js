@@ -154,6 +154,12 @@ test('#5496 the five small boards\' pins: an ESP8266\'s own SPI and UARTs, its A
   }
 });
 
+test('#10123 an ESP32 DevKit V1\'s pins do what the DevKitC\'s do, the same module; GPIO0 on none of them', () => {
+  const kit = boardFunctions('esp32-devkitc').pins, v1 = boardFunctions('esp32-devkit-v1').pins;
+  assert.deepEqual([...kit.keys()].filter((p) => !v1.has(p)), ['GPIO0']);
+  for (const [pin, fs] of v1) assert.deepEqual(fs, kit.get(pin), pin);
+});
+
 test('#10124 an Arduino Uno R4 Minima\'s pins as its RA4M1\'s data sheet has them (R01DS0355EJ0110, section 1.7), on the pins of Arduino\'s pinout: its GPIO, its UARTs, its GPTs\' PWM, its SPIs, its IIC1 and its ADC, all of them run', () => {
   const some = (kind) => Object.fromEntries([...boardFunctions('uno-r4-minima').pins].map(([p, fs]) => [p, fs.filter((f) => f.kind === kind).map((f) => `${f.name} ${f.role}${f.run ? '' : ' (not run)'}`).join(', ')]).filter(([, l]) => l));
   assert.deepEqual(some('uart'), { D0: 'SCI2 rx', D1: 'SCI2 tx', D3: 'SCI0 rx', D5: 'SCI2 tx', D10: 'SCI2 tx', D11: 'SCI9 tx', D12: 'SCI9 rx', A4: 'SCI0 tx', A5: 'SCI0 rx' });

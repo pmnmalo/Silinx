@@ -24,6 +24,7 @@ const { boardArtLoaded, boardDrawing } = await import('../web/js/circuit-draw-bo
 const ON_FIRST_USE = {
   picdem2plus: ['circuit-draw-picdem', 'picdemArt'],
   picdem4: ['circuit-draw-picdem4', 'picdemArt'],
+  'esp32-devkit-v1': ['emulator-devkit-v1', 'devkitV1Art'],
   'xiao-esp32c3': ['emulator-xiao', 'xiaoArt'],
   'xiao-esp32s3': ['emulator-xiao', 'xiaoArt'],
   'd1-mini': ['emulator-d1mini', 'd1MiniArt'],

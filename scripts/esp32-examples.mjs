@@ -167,6 +167,9 @@ SWS = [Pin(n, Pin.IN, Pin.PULL_DOWN) for n in (39, 21, 47, 48)]
   },
   // (SER on GPIO2, SRCLK on GPIO10, RCLK on GPIO9; its UART0's GPIO20 and 21 left free, its RGB LED's GPIO8 an input)
   esp32c3: chained({ board: 'esp32-c3-devkitm', name: 'ESP32-C3-DevKitM-1', uart: 'UART1', ser: 2, srclk: 10, rclk: 9, btn: [0, 1, 3, 4], sw: [5, 6, 7, 8] }),
+  // (the ESP32 DevKit V1's, #10123: its LED's GPIO2, its UART2's GPIO16 and 17, its console's GPIO1 and 3 and the pins its chip
+  // reads as it starts, GPIO5, 12 and 15, left free; its inputs on pins that have pulls)
+  devkitv1: chained({ board: 'esp32-devkit-v1', name: 'ESP32 DevKit V1', uart: 'UART2', ser: 13, srclk: 14, rclk: 27, btn: [25, 26, 32, 33], sw: [4, 18, 19, 23] }),
   // (the XIAO ESP32C3's 11 pads, #10123: outputs on the two the chip reads as it starts, D0 (GPIO2) and D9 (GPIO9: at 0 it
   // waits for a download), and on D6 (GPIO21), which its boot writes on and Seeed asks to be an output only)
   xiaoc3: chained({ board: 'xiao-esp32c3', name: 'XIAO ESP32C3', uart: 'UART1', ser: 2, srclk: 21, rclk: 9, btn: [3, 4, 5, 10], sw: [6, 7, 8, 20] }),

@@ -409,6 +409,11 @@ export const PS_BOARD_FIDELITY = {
 
 /** The same of a processor board, by its id (#10123): what the bench has of the board itself, its engine's notes apart. */
 export const MCU_BOARD_FIDELITY = {
+  'esp32-devkit-v1': [
+    { kind: 'models', text: 'its pins by their GPIO\'s number (D23 is GPIO23, VP GPIO36, RX2 GPIO16), its LED (GPIO2, on at 1), and MicroPython\'s generic build for its chip' },
+    { kind: 'approximates', text: 'its size and its parts\' places, measured on a photograph of one board; its rows are 25.4 mm apart, some copies\' 22.86 mm' },
+    { kind: 'omits', text: 'its EN and BOOT buttons and its EN pin, its pull-ups on GPIO5 and TX0 and its pull-down on GPIO2, its power LED and its antenna' },
+  ],
   'xiao-esp32c3': [
     { kind: 'models', text: 'its pads D0 to D10, by their GPIO\'s number; in MicroPython by their name on the board too, with its default pins for this board' },
     { kind: 'omits', text: 'its BOOT and RESET buttons, its charge LED, its battery\'s charger and pads, the JTAG pads under it and its antenna' },

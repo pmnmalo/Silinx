@@ -70,7 +70,7 @@ DE2-115) are there too, each an experimental family, built by Intel Quartus Prim
 Cyclone V's by the Silinx toolchain too, through nextpnr-mistral). Silinx no longer synthesizes with Xilinx ISE 14.7
 (XST). [Boards and toolchains](docs/user/en/boards.md)
 
-**Processor boards.** The Arduino Uno, Nano, Pro Mini (5 V or 3.3 V), Mega 2560, Leonardo, Nano 33 BLE Rev2 and Uno R4 Minima and WiFi, the SparkFun Pro Micro (5 V or 3.3 V), the ESP32 DevKitC, ESP32-C3 and ESP32-S3, the XIAO ESP32C3 and ESP32S3, the ESP32-C3 SuperMini, the Arduino Nano ESP32, the LOLIN D1 mini and the NodeMCU (ESP8266), the Raspberry Pi Pico, Pico W,
+**Processor boards.** The Arduino Uno, Nano, Pro Mini (5 V or 3.3 V), Mega 2560, Leonardo, Nano 33 BLE Rev2 and Uno R4 Minima and WiFi, the SparkFun Pro Micro (5 V or 3.3 V), the ESP32 DevKitC, DevKit V1, ESP32-C3 and ESP32-S3, the XIAO ESP32C3 and ESP32S3, the ESP32-C3 SuperMini, the Arduino Nano ESP32, the LOLIN D1 mini and the NodeMCU (ESP8266), the Raspberry Pi Pico, Pico W,
 Pico 2 and Pico 2 W, the STM32 Nucleo-F401RE, Nucleo-F446RE, Blue Pill and Black Pill, the PIC24's Explorer 16/32 (with a dsPIC33 or a PIC32 module too), the PIC16's PICDEM 2 Plus and PICDEM 4, the MSP430 LaunchPads and the
 BBC micro:bit, and the Zynq boards' processor: each with its examples, its program emulated on the drawn board, and
 programmed from the browser or the local server (the Uno R4s not yet). [Processor boards](docs/user/en/processor-boards.md)

@@ -47,7 +47,7 @@ const OWN_LED = { 'arduino-uno': 'LED L (D13)', 'arduino-nano': 'LED L (D13)', '
 export function ledTip(id) {
   if (OWN_LED[id]) return OWN_LED[id];
   const b = mcuBoard(id);
-  if (id === 'bluepill') return `LED (${b.led})`;
+  if (id === 'bluepill' || id === 'esp32-devkit-v1') return `LED (${b.led})`;
   if (id === 'xiao-esp32s3' || id === 'esp32c3-supermini' || id === 'blackpill' || b?.port === 'esp8266') return `LED (${b.led}, on at 0)`;
   if (id.startsWith('nucleo-')) return `LD2 (${b.led})`;
   return null;

@@ -112,6 +112,13 @@ const NOTES = {
     'os seus contactos D0 a D10, pelo número do seu GPIO; em MicroPython também pelo seu nome na placa, com os pinos predefinidos do MicroPython para esta placa',
   "its BOOT and RESET buttons, its charge LED, its battery's charger and pads, the JTAG pads under it and its antenna":
     'os seus botões BOOT e RESET, o seu LED de carga, o carregador e os contactos da sua bateria, os contactos JTAG por baixo dela e a sua antena',
+  // the ESP32 DevKit V1's (#10123)
+  "its pins by their GPIO's number (D23 is GPIO23, VP GPIO36, RX2 GPIO16), its LED (GPIO2, on at 1), and MicroPython's generic build for its chip":
+    'os seus pinos pelo número do seu GPIO (D23 é o GPIO23, VP o GPIO36, RX2 o GPIO16), o seu LED (GPIO2, aceso a 1), e a versão genérica do MicroPython para o seu chip',
+  "its size and its parts' places, measured on a photograph of one board; its rows are 25.4 mm apart, some copies' 22.86 mm":
+    'o seu tamanho e os lugares das suas partes, medidos numa fotografia de uma placa; as suas filas estão a 25,4 mm uma da outra, as de algumas cópias a 22,86 mm',
+  "its EN and BOOT buttons and its EN pin, its pull-ups on GPIO5 and TX0 and its pull-down on GPIO2, its power LED and its antenna":
+    'os seus botões EN e BOOT e o seu pino EN, as suas resistências de pull-up em GPIO5 e TX0 e a de pull-down em GPIO2, o seu LED de alimentação e a sua antena',
   // the ESP32-C3 SuperMini's (#10123)
   "its pads by their GPIO's number, its LED (GPIO8, on at 0), and MicroPython's generic build for its chip, its console on GPIO21 and GPIO20 too":
     'os seus contactos pelo número do seu GPIO, o seu LED (GPIO8, aceso a 0), e a versão genérica do MicroPython para o seu chip, a sua consola também em GPIO21 e GPIO20',

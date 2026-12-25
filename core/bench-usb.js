@@ -55,6 +55,7 @@ export const MCU_USB = {
   pico2: [{ vendor: '2e8a', product: '0005' }],
   'pico2-w': [{ vendor: '2e8a', product: '0005' }],
   'esp32-devkitc': [{ vendor: '10c4', product: 'ea60' }, { vendor: '1a86', product: '7523' }, { vendor: '1a86', product: '55d4' }],
+  'esp32-devkit-v1': [{ vendor: '10c4', product: 'ea60' }],   // (#10123: its CP2102)
   'esp32-c3-devkitm': [{ vendor: '10c4', product: 'ea60' }, { vendor: '303a', product: '1001' }],
   'esp32-s3-devkitc': [{ vendor: '10c4', product: 'ea60' }, { vendor: '303a', product: '4001' }, { vendor: '303a', product: '1001' }],
   // (#10123: no USB-UART chip: the C3's own USB serial / JTAG)

@@ -119,7 +119,7 @@ test('#10564 a drawing\'s MicroPython on its board\'s own GPIOs, whichever ESP b
     made[b.id] = pins.join(' ');
   }
   const none = (name) => `a drawing's MicroPython for the ${name} is not made yet: only an ESP32's and a Pico's are`, pico = '2 3 4 5 6 7', s3 = '1 2 4 5 6 7', c3 = '3 4 5 6 7 10', esp8266 = '4 5 12 13 14 16';
-  assert.deepEqual(made, { pico, 'pico-w': pico, pico2: pico, 'pico2-w': pico, 'esp32-devkitc': '4 13 14 16 17 18', 'esp32-c3-devkitm': '0 1 3 4 5 6', 'esp32-s3-devkitc': s3, 'xiao-esp32c3': c3, 'xiao-esp32s3': s3,
+  assert.deepEqual(made, { pico, 'pico-w': pico, pico2: pico, 'pico2-w': pico, 'esp32-devkitc': '4 13 14 16 17 18', 'esp32-devkit-v1': '4 13 14 16 17 18', 'esp32-c3-devkitm': '0 1 3 4 5 6', 'esp32-s3-devkitc': s3, 'xiao-esp32c3': c3, 'xiao-esp32s3': s3,
     'esp32c3-supermini': '0 1 3 4 5 6', 'nano-esp32': s3, 'd1-mini': esp8266, 'nodemcu-v1': esp8266, 'microbit-v2': none('BBC micro:bit v2'), 'nano-33-ble': none('Arduino Nano 33 BLE Rev2') });
   // (its strapping pins when they are given, its serial port's with the warning, another chip's refused)
   assert.deepEqual([py('esp32-c3-devkitm', { req: 'GPIO9' }).pins.req, py('esp32-c3-devkitm', { req: 'GPIO21' }).warnings, py('xiao-esp32c3', { req: 'GPIO21' }).warnings],

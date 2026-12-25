@@ -133,7 +133,7 @@ const NINA_B306 = [[1, 'P0.13'], [2, 'P0.14'], [31, 'VBUS'], [3, 'P0.15'], [32, 
 const NORA_W106 = [['E3', 'GPIO48'], ['H7', 'GPIO46'], ['E8', 'GPIO1'], ['H8', 'GPIO2'], ['J9', 'GPIO3'], ['D8', 'GPIO4'], ['G3', 'GPIO11'], ['G2', 'GPIO12'], ['A6', 'GPIO13'], ['A5', 'GPIO14'], ['F7', 'GPIO0'],
   ['A9', 'GND'], ['G8', 'GPIO43'], ['G9', 'GPIO44'], ['J8', 'GPIO5'], ['F9', 'GPIO6'], ['E9', 'GPIO7'], ['H9', 'GPIO8'], ['E7', 'GPIO9'], ['H3', 'GPIO10'], ['A3', 'GPIO17'], ['B4', 'GPIO18'], ['C8', 'GPIO21'], ['A2', 'GPIO38'], ['F3', 'GPIO47'],
   ['F2', 'GPIO27'], ['D1', 'GPIO28'], ['C4', 'GPIO29'], ['F1', 'GPIO30'], ['E2', 'GPIO31'], ['D2', 'GPIO32'], ['F8', 'GPIO45'], ['C9', 'GPIO20'], ['D9', 'GPIO19'], ['J3', 'RESET_N'], ['A8', 'VCC'], ['B6', 'GPIO16'], ['C6', 'GPIO15']];
-/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56, ESP8266_QFN32 and NINA_B306 are read from, the schematics the XIAOs', the SuperMini's, the Nano ESP32's, the D1 mini's, the NodeMCU's, the Nano 33 BLE's and the Black Pill's wirings are. */
+/** The sources read (#5649): the datasheets RP2350A_QFN60, C3_QFN32, S3_QFN56, ESP8266_QFN32 and NINA_B306 are read from, the schematics the ESP32 DevKit V1's, the XIAOs', the SuperMini's, the Nano ESP32's, the D1 mini's, the NodeMCU's, the Nano 33 BLE's and the Black Pill's wirings are. */
 export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet (the RP2350A\'s QFN-60 pins, core/board-chip-mcu.js)', url: 'https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf',
   sha256: 'b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537', update: 'a new revision: its figure 2 (the QFN-60\'s pins) read again into RP2350A_QFN60, then its SHA-256 here' },
 { kind: 'sha256', name: 'Espressif\'s ESP32-C3 data sheet (the ESP32-C3\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/esp32-c3_datasheet_en.pdf',
@@ -150,7 +150,9 @@ export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet
   sha256: 'ff7a7c1d0a997a9701ef16c4b598fe253ea8c1237a6ba0d380c78a6148de296a', update: 'a new revision: M1\'s pads and nets read again into NORA_W106 and MCU_CHIP, then its SHA-256 here' },
 { kind: 'sha256', name: 'Espressif\'s ESP8266EX data sheet (the ESP8266EX\'s QFN-32 pins, core/board-chip-mcu.js)', url: 'https://documentation.espressif.com/0a-esp8266ex_datasheet_en.pdf',
   sha256: '3a038e2fd3040ad06d95d41b16afc8292090339e9f8e728ce46a83db439cecf1', update: 'a new version: its table 2-1 (the pins) read again into ESP8266_QFN32, then its SHA-256 here' },
-{ kind: 'sha256', name: 'WEMOS\'s D1 mini V4.0.0 schematic (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://www.wemos.cc/en/latest/_static/files/sch_d1_mini_v4.0.0.pdf',
+{ kind: 'sha256', name: 'DOIT\'s ESP32 DevKit V1 schematic (its pins and its module\'s wiring, core/circuit-boards.js and core/board-chip-mcu.js)', url: 'https://raw.githubusercontent.com/SmartArduino/ESPboard/master/esp32manual.rar',
+  sha256: '18de1f6924d7289aff219ab6c9e5b438a5bd7ba7febb3a3f1af4d2c6ae4fdba6', update: 'a new archive: its "esp32_Schematic Prints.pdf" (J1, J2, U3\'s nets) read again into DEVKIT_V1_J1, DEVKIT_V1_J2 and MCU_CHIP, then its SHA-256 here' },
+ { kind: 'sha256', name: 'WEMOS\'s D1 mini V4.0.0 schematic (its chip\'s wiring, core/board-chip-mcu.js)', url: 'https://www.wemos.cc/en/latest/_static/files/sch_d1_mini_v4.0.0.pdf',
   sha256: '831c53db151995272787cae8bd8e01532b626314627920df88541be44e2364b4', update: 'a new revision: U1\'s nets read again into MCU_CHIP, then its SHA-256 here' },
 { kind: 'sha256', name: 'The NodeMCU DevKit v1.0\'s schematic (its module\'s pins and wiring, core/board-chip-mcu.js)', url: 'https://raw.githubusercontent.com/nodemcu/nodemcu-devkit-v1.0/master/NODEMCU_DEVKIT_V1.0.PDF',
   sha256: '235393563e2bcd8b75e30b36ed710f66882f240df6aac357afbf2de6e79b3d26', update: 'a new revision: its sheet 2 (the module\'s pins) read again into ESP12E, its other sheets into MCU_CHIP, then its SHA-256 here' },
@@ -472,6 +474,17 @@ export const MCU_CHIP = {
       // (its EN and BOOT buttons, its USB serial chip CP2102's pins, its regulator)
       'EN button': { x: 461, y: 202, dir: 'in' }, 'BOOT button': { x: 461, y: 56, dir: 'in' },
       'CP2102 RX': { x: 372, y: 128, dir: 'io' }, 'CP2102 TX': { x: 372, y: 140, dir: 'io' }, LDO: { x: 302, y: 130, dir: 'pwr' },
+    },
+    route: {},
+  },
+  // (DOIT's schematic: U3, its module, IO0 on its BOOT button alone (the sheet's FLASH), its LED on IO2, its CP2102 U2, its regulator U1)
+  'esp32-devkit-v1': {
+    device: 'ESP32-WROOM-32', package: 'module', form: 'module', names: () => WROOM32, sides: [['bottom', 14], ['right', 10], ['top', 14]],
+    chip: { x: 64, y: 48, w: 181, h: 172 }, as: esp32Pin([3, 1], 'EN', { SENSOR_VP: 'GPIO36', SENSOR_VN: 'GPIO39' }),
+    to: { EN: ['EN button'], IO0: ['BOOT button'], IO2: ['LED'], TXD0: ['CP2102 RXD'], RXD0: ['CP2102 TXD'], '3V3': ['LDO'] },
+    points: {
+      'EN button': { x: 437, y: 211, dir: 'in' }, 'BOOT button': { x: 437, y: 56, dir: 'in' }, LED: { x: 268, y: 87, dir: 'out' },
+      'CP2102 RXD': { x: 347, y: 72, dir: 'io' }, 'CP2102 TXD': { x: 347, y: 82, dir: 'io' }, LDO: { x: 340, y: 180, dir: 'pwr' },
     },
     route: {},
   },

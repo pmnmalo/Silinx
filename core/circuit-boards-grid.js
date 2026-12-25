@@ -43,6 +43,8 @@ export const BOARD_ART = {
   // (its PCB 27.9 mm wide, its headers 1 inch apart, #5495; its module's antenna past the PCB's end on the left, its USB
   // socket's on the right, as Espressif's photo and pin layout of it)
   'esp32-devkitc': { w: 525, h: 264, pitch: 24, pin1: [67, 252] },
+  // (51.3 x 28.1 mm, its rows of 15 pins 1 inch apart, its USB socket past its end: measured on a photograph of one, by its pins' 0.1 inch, #10123)
+  'esp32-devkit-v1': { w: 495, h: 266, pitch: 24, pin1: [56, 253] },
   // (#6645, Espressif's dimension drawings: the ESP32-C3-DevKitM-1, 38.9 x 25.4 mm, its module's antenna past its end (the
   // drawing 4.4 mm longer); the ESP32-S3-DevKitC-1, its module's antenna past its end too, and its USB sockets (its annotated photo); their rows 0.9 inch apart, 1.27 mm
   // from the edges, their pin 1 J1's, the left of the bottom row)

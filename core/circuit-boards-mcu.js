@@ -111,6 +111,17 @@ function esp32() {
   return { type: 'esp32-devkitc', title: 'ESP32 DevKitC', kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize('esp32-devkitc'),
     pins: pins.map((p, i) => ({ ...p, conn: i < ESP32_J2.length ? 'J2' : 'J3' })), bridges: power(pins) };
 }
+// an ESP32 DevKit V1 (#10123), seen from above as the DevKitC: J1 along its bottom edge (EN…VIN), J2 along its top edge (GPIO23…3V3),
+// 1 inch above, each numbered by DOIT's schematic from its USB's end (its pin 1 VIN, or 3V3); EN not simulated
+const DEVKIT_V1_J1 = ['EN', 'GPIO36', 'GPIO39', 'GPIO34', 'GPIO35', 'GPIO32', 'GPIO33', 'GPIO25', 'GPIO26', 'GPIO27', 'GPIO14', 'GPIO12', 'GPIO13', 'GND', '5V'];
+const DEVKIT_V1_J2 = ['GPIO23', 'GPIO22', 'GPIO1', 'GPIO3', 'GPIO21', 'GPIO19', 'GPIO18', 'GPIO5', 'GPIO17', 'GPIO16', 'GPIO4', 'GPIO2', 'GPIO15', 'GND', '3V3'];
+/** The ESP32 DevKit V1's pins' names on the board, by its part's (#10123). */
+export const DEVKIT_V1_SILK = { GPIO36: 'VP', GPIO39: 'VN', GPIO1: 'TX0', GPIO3: 'RX0', GPIO17: 'TX2', GPIO16: 'RX2', '5V': 'VIN' };
+function devkitV1() {
+  const b = mcuBoard('esp32-devkit-v1'), V = { volts: b.vio };
+  const pins = [...DEVKIT_V1_J1, ...DEVKIT_V1_J2].map((s, i) => pin(i + 1, s, ...mcuPin(b, s), i % 15, i < 15 ? 0 : -10, { ...mcuMore(b, s, V), conn: i < 15 ? 'J1' : 'J2', no: 15 - (i % 15) }));
+  return { type: b.id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'E', size: artSize(b.id), pins, bridges: power(pins) };
+}
 // Espressif's ESP32-C3-DevKitM-1 and ESP32-S3-DevKitC-1 (#6645), seen from above as the DevKitC, their module's antenna on
 // the left and their USB sockets on the right: J1 along the bottom edge, J3 along the top edge (each its pin 1 at the
 // antenna's end), the rows `apart` pitches apart; RST, and the C3's GPIO18 and GPIO19 (its USB's), not simulated
@@ -286,4 +297,4 @@ function esp8266(id, pads) {
 
 /** The processor boards as a circuit's parts, in core/circuit-boards.js BOARD_PARTS' order: the Arduinos, the ESP32s, the Picos
  *  (#5898), the micro:bit, the STM32 boards, the MSP430 LaunchPads, the Explorer 16/32 (#5484) and the PICDEMs. */
-export const MCU_BOARD_PARTS = [uno(), nano(), proMini('arduino-pro-mini'), proMini('arduino-pro-mini-3v3'), mega(), leonardo(), proMicro('pro-micro'), proMicro('pro-micro-3v3'), nano33(), uno('uno-r4-minima'), uno('uno-r4-wifi'), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), supermini(), nanoEsp32(), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer('explorer-1632'), explorer('explorer-1632-dspic33'), explorer('explorer-1632-pic32'), picdem(), picdem4()];
+export const MCU_BOARD_PARTS = [uno(), nano(), proMini('arduino-pro-mini'), proMini('arduino-pro-mini-3v3'), mega(), leonardo(), proMicro('pro-micro'), proMicro('pro-micro-3v3'), nano33(), uno('uno-r4-minima'), uno('uno-r4-wifi'), esp32(), devkitV1(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), xiao('xiao-esp32c3'), xiao('xiao-esp32s3'), supermini(), nanoEsp32(), esp8266('d1-mini', D1_MINI_PADS), esp8266('nodemcu-v1', NODEMCU_PADS), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), blackpill(), nucleo('nucleo-f401re', 'NU'), nucleo('nucleo-f446re', 'NF'), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer('explorer-1632'), explorer('explorer-1632-dspic33'), explorer('explorer-1632-pic32'), picdem(), picdem4()];

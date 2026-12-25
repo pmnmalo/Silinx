@@ -150,6 +150,11 @@ const BOARD_ROWS = [
   // program's pin, CS0's; its Wi-Fi Silinx's network, the Pico W's, #9038, as the C3's and the S3's)
   { id: 'esp32-devkitc', name: 'ESP32 DevKitC', arch: 'esp32', mcu: 'ESP32-WROOM-32', clockHz: 240e6, vio: 3.3, pins: esp32Pins(), firmwares: ['py'], network: true, inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' }, SPI2: { sck: 'GPIO18', mosi: 'GPIO23', miso: 'GPIO19', ss: 'GPIO5' } }, i2cs: { I2C0: { scl: 'GPIO18', sda: 'GPIO19' }, I2C1: { scl: 'GPIO25', sda: 'GPIO26' } } },
+  // (DOIT's ESP32 DevKit V1, #10123, the 30-pin one: the DevKitC's module, buses and MicroPython, the generic build's; its pins,
+  // its LED (GPIO2's, on at 1, the starter's) and its parts from DOIT's schematic (SmartArduino/ESPboard's esp32manual.rar, its
+  // "esp32_Schematic Prints.pdf", March 2017, whose sheet does not name the board); GPIO0, its BOOT button's, on no header)
+  { id: 'esp32-devkit-v1', name: 'ESP32 DevKit V1', arch: 'esp32', mcu: 'ESP32-WROOM-32', led: 'GPIO2', starterLed: 'GPIO2', clockHz: 240e6, vio: 3.3, pins: esp32Pins().filter(p => p !== 'GPIO0'), firmwares: ['py'], network: true, inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
+    spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' }, SPI2: { sck: 'GPIO18', mosi: 'GPIO23', miso: 'GPIO19', ss: 'GPIO5' } }, i2cs: { I2C0: { scl: 'GPIO18', sda: 'GPIO19' }, I2C1: { scl: 'GPIO25', sda: 'GPIO26' } } },
   // (Espressif's ESP32-C3-DevKitM-1 and ESP32-S3-DevKitC-1, #6645: the same node, its chip's MicroPython (`chip`,
   // core/esp32-chips.js: its GPIOs, its buses' default pins); no input-only pins; their UART, SPI and I²C on MicroPython's
   // default pins for the chip, SS the program's pin)

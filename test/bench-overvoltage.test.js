@@ -258,6 +258,18 @@ test('#5498 a PICDEM 2 Plus\'s inputs, pin by pin (DS39582C: TTL 2 V, Schmitt tr
   }
 });
 
+test('#10123 an ESP32 DevKit V1\'s pins have the DevKitC\'s levels: 3.3 V, none takes 5 V; a 5 V output on one said', () => {
+  const kit = boardDescription('esp32-devkitc').pins, { name, pins } = boardDescription('esp32-devkit-v1');
+  assert.equal(pins.size, 25);
+  for (const [id, p] of pins) {
+    assert.deepEqual([p, takes5V('esp32-devkit-v1', id)], [kit.get(id), takes5V('esp32-devkitc', id)], id);
+    assert.deepEqual([p.volts, p.tolerant], [3.3, false], id);
+  }
+  const said = (a, b) => analyzeSystem({ nodes: [device('a', ...a), device('b', ...b)], links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'b.g' }] }, { modules }).diags.map((d) => [d.severity, d.message]);
+  assert.deepEqual(said(['arduino-uno', 'D2', 'out'], ['esp32-devkit-v1', 'GPIO4', 'in']), [['warning', `w: a's D2, a 5 V output, drives b's GPIO4, a 3.3 V input of the ${name}: ${DAMAGE}`]]);
+  assert.deepEqual(said(['esp32-devkitc', 'GPIO4', 'out'], ['esp32-devkit-v1', 'GPIO4', 'in']), []);
+});
+
 test('#5498 a PICDEM 4\'s inputs (DS40044G: RB0 to RB7 TTL 2 V, RA0 to RA7 Schmitt triggers 4 V), its outputs, RA4 and RA5 with no high of their own; a GPIO\'s output on RA5, an input only, refused', () => {
   const said = (a, b) => analyzeSystem({ nodes: [device('a', ...a), device('b', ...b)].map((n) => (n.board === 'picdem4' ? { ...n, firmware: `${n.id}/a.hex` } : n)), links: [{ id: 'w', kind: 'gpio', a: 'a.g', b: 'b.g' }] }, { modules }).diags.map((d) => [d.severity, d.message]);
   const pins = [...boardDescription('picdem4').pins.values()], by = (k, v) => pins.filter((p) => p[k] === v).map((p) => p.id).join(' ');

@@ -124,9 +124,9 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
       assert.deepEqual(d.map(x => x.message), [], rel);   // (an example checks clean, #5498)
     }
   }
-  assert.equal(systems, 152);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, irq-zynq, crc-zynq, uart-two-fpga; the processor boards' hundred and thirty-nine, #5874, #6645, #10123, #6646, #6647, #6648, #10325; gpio-zynq's bench one FPGA's, #9683; adc-pmod's too, its Pmod and its potentiometer parts of its circuit, #7925)
-  assert.equal(processors, 139);   // (blinky-, traffic-, stopwatch-, clock-, lock-, uart-arduino; the same but uart -pic24; the same -pico, -esp32, -esp32s3, -esp32c3, -xiaoc3, -xiaos3, -supermini, -nanoesp32, -d1mini, -nodemcu, -nano33ble, -unor4, -unor4wifi, -microbit, -nucleo, -nucleof446, -bluepill, -blackpill, -g2et, -fr2433; the same -picdem2plus; blinky-, traffic-, lock-picdem4)
-  assert.equal(implicit, DESCRIPTIONS.length - 152);
+  assert.equal(systems, 158);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, irq-zynq, crc-zynq, uart-two-fpga; the processor boards' hundred and forty-five, #5874, #6645, #10123, #6646, #6647, #6648, #10325; gpio-zynq's bench one FPGA's, #9683; adc-pmod's too, its Pmod and its potentiometer parts of its circuit, #7925)
+  assert.equal(processors, 145);   // (blinky-, traffic-, stopwatch-, clock-, lock-, uart-arduino; the same but uart -pic24; the same -pico, -esp32, -esp32s3, -esp32c3, -devkitv1, -xiaoc3, -xiaos3, -supermini, -nanoesp32, -d1mini, -nodemcu, -nano33ble, -unor4, -unor4wifi, -microbit, -nucleo, -nucleof446, -bluepill, -blackpill, -g2et, -fr2433; the same -picdem2plus; blinky-, traffic-, lock-picdem4)
+  assert.equal(implicit, DESCRIPTIONS.length - 158);
   assert.equal(designs, 13);   // (the Circuit examples: gates-, breadboard-, traffic-, blinky-, stopwatch-, lock-circuit, #5779, #7044; rc-, oscillator-, debounce-, pwm-, ladder-, nightlight-circuit, #10947; isqrt-sim, #9116)
   assert.deepEqual(snapshot(dirs), before);
 });

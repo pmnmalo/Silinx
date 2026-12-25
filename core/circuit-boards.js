@@ -15,7 +15,7 @@ import { pin, power, connOf, BOARD_ART, r2, artSize } from './circuit-boards-gri
 import { MCU_BOARD_PARTS } from './circuit-boards-mcu.js';
 
 export { BOARD_ART } from './circuit-boards-grid.js';
-export { NANO33_SILK, ESP32_DEVKIT_HEADERS, XIAO_SILK, NANO_ESP32_SILK } from './circuit-boards-mcu.js';
+export { NANO33_SILK, DEVKIT_V1_SILK, ESP32_DEVKIT_HEADERS, XIAO_SILK, NANO_ESP32_SILK } from './circuit-boards-mcu.js';
 export { EXPLORER_NC } from './explorer-boards.js';
 
 // ------------------------------------------------------------------ the FPGA boards

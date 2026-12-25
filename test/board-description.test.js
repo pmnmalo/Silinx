@@ -90,7 +90,7 @@ const TAKES_5V = {
   pico2: ['while its board is powered', 'GP0 GP1 GP2 GP3 GP4 GP5 GP6 GP7 GP8 GP9 GP10 GP11 GP12 GP13 GP14 GP15 GP16 GP17 GP18 GP19 GP20 GP21 GP22 GP25', ''],
 };
 TAKES_5V['pico2-w'] = [TAKES_5V.pico2[0], TAKES_5V.pico2[1].replace(' GP25', ''), ''];   // (its LED its wireless chip's, #9711)
-const NONE_5V = ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'msp-exp430g2et', 'msp-exp430fr2433', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble', 'esp32c3-supermini', 'nano-esp32', 'arduino-pro-mini-3v3', 'pro-micro-3v3'];
+const NONE_5V = ['esp32-devkitc', 'esp32-devkit-v1', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'msp-exp430g2et', 'msp-exp430fr2433', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble', 'esp32c3-supermini', 'nano-esp32', 'arduino-pro-mini-3v3', 'pro-micro-3v3'];
 
 test('#5496 the pins that take 5 V, pin by pin, their condition and their source; not known: said by no source, an FPGA\'s among them', () => {
   for (const b of MCU_BOARDS) {
@@ -198,7 +198,7 @@ test('#5496 the connectors as the boards\' documents have them, and none named o
   for (const id of ['arduino-uno', 'arduino-nano', 'arduino-pro-mini', 'arduino-pro-mini-3v3', 'arduino-mega', 'arduino-leonardo', 'pro-micro', 'pro-micro-3v3', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble', 'uno-r4-minima', 'uno-r4-wifi', 'pico', 'bluepill', 'microbit-v2', 'cmod-a7']) assert.deepEqual(names(id), [], id);
   // (UG230, figs. 15-8 to 15-11: #8997)
   assert.deepEqual(names('s3e-starter'), ['J1', 'J2', 'J4']);
-  assert.deepEqual([names('esp32-devkitc'), names('orangecrab'), names('papilio-one'), names('nexys2')], [['J2', 'J3'], ['J2', 'J1'], ['A', 'B', 'C'], ['JA', 'JB', 'JC']]);
+  assert.deepEqual([names('esp32-devkitc'), names('esp32-devkit-v1'), names('orangecrab'), names('papilio-one'), names('nexys2')], [['J2', 'J3'], ['J1', 'J2'], ['J2', 'J1'], ['A', 'B', 'C'], ['JA', 'JB', 'JC']]);
   for (const [id, c] of [['esp32-devkitc', 'J2'], ['orangecrab', 'J1'], ['msp-exp430g2et', 'J3'], ['ulx3s', 'J1']]) assert.ok(conns(id)[c].pins.every((p) => p.no === null), `${id} ${c}`);
 });
 
