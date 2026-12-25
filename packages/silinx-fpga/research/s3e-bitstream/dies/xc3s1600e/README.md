@@ -1,6 +1,6 @@
 # The XC3S1600E's own bit database (#10099)
 
-**[Quiddle11](https://github.com/Quiddle11) proposed the XC3S1600E and the Pano Logic G1 board (#10099) and wrote the first version
+**[Martijn Vervoort (Quiddle11)](https://github.com/Quiddle11) proposed the XC3S1600E and the Pano Logic G1 board (#10099) and wrote the first version
 of both**, on 22 December 2026, before the files here were measured. Their data for the chip was right: every value they give equals
 ours. That is the whole device description, the layout with its upper clock rows, the LUTs, the block RAMs and
 the 888 pad values (LVCMOS33 and LVCMOS25 on the 250 pads).
