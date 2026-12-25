@@ -49,3 +49,36 @@ test('#8613 a graph cut short: partial, liveness and reversibility unknown', () 
   assert.equal(t.summary, 'The token game, whatever the inputs (the guards are not taken into account): 5+ reachable markings (stopped at 5: the results are partial).');
   assert.deepEqual(t.props.slice(2).map(p => [p.ok, p.text]), [[null, 'unknown (partial graph)'], [null, 'unknown (partial graph)'], [null, 'no']]);
 });
+
+// #10795: a graph stopped at its limit said "Deadlocks: none", "Bounded: safe" and "never fires" of what it had not explored
+const partial = (maxStates) => {
+  const m = normalizePetri({ name: 'g', places: [{ id: 'p', name: 'p', capacity: 50 }, { id: 'q', name: 'q' }], transitions: [{ id: 't', name: 'add' }, { id: 'u', name: 'late' }],
+    arcs: [{ id: 'a', from: 't', to: 'p' }, { id: 'b', from: 'p', to: 'u', weight: 9 }, { id: 'c', from: 'u', to: 'q' }] });
+  return analysisText(m, analyzePetri(m, { maxStates }));
+};
+test('#10795 a graph cut short: what was not found is said of the markings explored', () => {
+  const t = partial(2);
+  assert.deepEqual(t.props.slice(0, 4), [
+    { name: 'Bounded', ok: null, text: 'unknown (partial graph): at most 1 token in a place in the markings explored' },
+    { name: 'Deadlocks', ok: null, text: 'none in the markings explored (partial graph)' },
+    { name: 'Live', ok: null, text: 'unknown (partial graph)' },
+    { name: 'Reversible', ok: null, text: 'unknown (partial graph)' }]);
+  assert.deepEqual(t.places.map(p => [p.name, p.most, p.capacity, p.bits]), [['p', '1 or more', '50', '1 flip-flop or more'], ['q', '0 or more', '1', '1 flip-flop or more']]);
+  assert.deepEqual(t.transitions.map(x => [x.name, x.ok, x.text]), [['add', null, 'can fire; always again: unknown'], ['late', null, 'did not fire in the markings explored']]);
+  assert.deepEqual(t.graph.lines, ['p=0  q=0  →  add: M1', 'p=1  q=0  →  …'], 'the last marking explored is no deadlock');
+  assert.deepEqual([partial(5).props[0].text, partial(5).places[0].bits], ['unknown (partial graph): at most 4 tokens in a place in the markings explored', '3 bits or more']);
+});
+
+test('#10795 a graph cut short: a deadlock found is counted as at least one; places of capacity 1 are safe all the same', () => {
+  const m = normalizePetri({ name: 'd', places: [{ id: 'a', name: 'a', tokens: 1 }, { id: 'b', name: 'b' }, { id: 'c', name: 'c' }], transitions: [{ id: 'e', name: 'end' }, { id: 'g', name: 'go' }, { id: 'h', name: 'on' }],
+    arcs: [{ id: '1', from: 'a', to: 'e' }, { id: '2', from: 'a', to: 'g' }, { id: '3', from: 'g', to: 'b' }, { id: '4', from: 'b', to: 'h' }, { id: '5', from: 'h', to: 'c' }] });
+  const t = analysisText(m, analyzePetri(m, { maxStates: 3 }));
+  assert.deepEqual(t.props.slice(0, 2), [{ name: 'Bounded', ok: true, text: 'safe (at most 1 token in each place)' }, { name: 'Deadlocks', ok: false, text: 'at least 1 reachable marking where no transition can fire' }]);
+  assert.deepEqual(t.places.map(p => [p.most, p.capacity]), [['1', '1 (reached)'], ['1', '1 (reached)'], ['0 or more', '1']]);
+});
+
+test('#10795 a net with no transitions is not live', () => {
+  const m = normalizePetri({ name: 'n', places: [{ id: 'p', name: 'p', tokens: 1 }] });
+  assert.deepEqual(analysisText(m, analyzePetri(m)).props.slice(0, 3), [{ name: 'Bounded', ok: true, text: 'safe (at most 1 token in each place)' },
+    { name: 'Deadlocks', ok: false, text: '1 reachable marking where no transition can fire' }, { name: 'Live', ok: false, text: 'no: the net has no transitions' }]);
+});

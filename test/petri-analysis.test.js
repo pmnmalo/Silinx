@@ -65,3 +65,23 @@ test('semiflows: the minimal supports only, scaled to integers', () => {
   assert.deepEqual(semiflows([[2], [-1], [-1]]), [[1, 2, 0], [1, 0, 2]]);
   assert.deepEqual(semiflows([[1], [1]]), []);
 });
+
+test('#10795 a graph explored in part: what was not found is unknown, what was found is said; its capacities known', () => {
+  // c fills to 50; late needs 9 of it: it fires at the 10th marking, not in the first 4
+  const m = net([{ id: 'c', capacity: 50 }, { id: 'q', capacity: 3 }], ['inc', 'late'], [['inc', 'c'], ['c', 'late', 9], ['late', 'q']]);
+  const a = analyzePetri(m, { maxStates: 4 });
+  assert.deepEqual([a.truncated, a.mostKnown, a.safe, a.live, a.reversible, a.deadlockCount, a.liveness], [true, false, false, null, null, 0, { inc: 'fires', late: 'unknown' }]);
+  assert.deepEqual(a.states.map(s => s.partial), [undefined, undefined, undefined, true]);
+  assert.deepEqual([analyzePetri(m, { maxStates: 2 }).safe, analyzePetri(m).liveness.late], [null, 'fires'], 'one token at most so far: unknown; the whole graph has it fire');
+  // places of capacity 1: safe whatever is left to explore
+  const one = net([{ id: 'a', tokens: 1 }, 'b', { id: 'x', tokens: 1 }, 'y'], ['t', 'u'], [['a', 't'], ['t', 'b'], ['x', 'u'], ['u', 'y']]);
+  assert.deepEqual((({ truncated, mostKnown, safe }) => [truncated, mostKnown, safe])(analyzePetri(one, { maxStates: 2 })), [true, true, true]);
+  // a deadlock found is one: a and b, then the end, before the cycle of c is explored
+  const dead = analyzePetri(net([{ id: 'a', tokens: 1 }, 'b', { id: 'c', capacity: 9 }], ['end', 'go', 'inc'], [['a', 'end'], ['a', 'go'], ['go', 'b'], ['b', 'inc'], ['inc', 'b'], ['inc', 'c']]), { maxStates: 3 });
+  assert.deepEqual([dead.truncated, dead.deadlocks], [true, [{ marking: { a: 0, b: 0, c: 0 }, path: ['end'] }]]);
+});
+
+test('#10795 a net with no transitions: its marking a deadlock, not live', () => {
+  const a = analyzePetri(net([{ id: 'p', tokens: 1 }], [], []));
+  assert.deepEqual([a.states.length, a.deadlockCount, a.live, a.reversible, a.safe], [1, 1, false, true, true]);
+});

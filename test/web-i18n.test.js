@@ -792,6 +792,21 @@ test('#5185 the Petri net\'s and the circuit\'s Check messages in Portuguese', a
   for (const [en, pt] of Object.entries(T)) assert.equal(t(en), pt, en);
 });
 
+// #10795: the Analysis panel's lines of a graph explored in part, and of a net with no transitions
+test('#10795 a Petri net\'s partial Analysis in Portuguese', () => {
+  for (const [en, pt] of Object.entries({
+    'unknown (partial graph): at most 1 token in a place in the markings explored': 'desconhecido (grafo parcial): no máximo 1 marca num lugar nas marcações exploradas',
+    'unknown (partial graph): at most 4 tokens in a place in the markings explored': 'desconhecido (grafo parcial): no máximo 4 marcas num lugar nas marcações exploradas',
+    'none in the markings explored (partial graph)': 'nenhum nas marcações exploradas (grafo parcial)',
+    'at least 1 reachable marking where no transition can fire': 'pelo menos 1 marcação alcançável onde nenhuma transição pode disparar',
+    '2 reachable markings where no transition can fire': '2 marcações alcançáveis onde nenhuma transição pode disparar',
+    'no: the net has no transitions': 'não: a rede não tem transições',
+    'did not fire in the markings explored': 'não disparou nas marcações exploradas',
+    'can fire; always again: unknown': 'pode disparar; sempre de novo: desconhecido',
+    '4 or more': '4 ou mais', '3 bits or more': '3 bits ou mais', '1 flip-flop or more': '1 flip-flop ou mais',
+  })) assert.equal(t(en), pt, en);
+});
+
 // #5396: a circuit part's heading (U1: Logic switch) and I/O Pin Planning's board field (Board: Digilent Basys2), each
 // with its own translation: the boards, circuit parts since #5215, made the first take the second
 test('#5396 "Board: <board>" is I/O Pin Planning\'s field, not a circuit part\'s heading, in Portuguese', () => {

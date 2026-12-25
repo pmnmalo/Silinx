@@ -4,7 +4,9 @@
 //
 // The token game ignores the guards: a transition may fire whenever its tokens are there, whatever the
 // inputs (the reachable markings of the hardware are among these). The capacities of the places hold
-// (core/petri.js isEnabled), so the graph is finite; it is explored up to `maxStates` markings.
+// (core/petri.js isEnabled), so the graph is finite; it is explored up to `maxStates` markings. Stopped there
+// (`truncated`), what was not found is unknown, not absent (#10795): `safe`, `live` and `reversible` null, a transition
+// not seen firing 'unknown' (never 'dead'), a marking whose successors were not all explored `partial`.
 import { normalizePetri, preset, postset, validatePetri } from './petri.js';
 
 const MAX_STATES = 20000;
@@ -89,7 +91,7 @@ export function analyzePetri(model, { maxStates = MAX_STATES } = {}) {
       const key = N.join(',');
       let to = index.get(key);
       if (to === undefined) {
-        if (states.length >= maxStates) { truncated = true; continue; }
+        if (states.length >= maxStates) { truncated = true; states[s].partial = true; continue; }
         to = states.length; index.set(key, to); states.push({ m: N, succ: [], parent: s, by: j });
       }
       states[s].succ.push([j, to]);
@@ -101,8 +103,7 @@ export function analyzePetri(model, { maxStates = MAX_STATES } = {}) {
   // bounds: the most tokens each place holds
   const bound = P.map((_, i) => Math.max(...states.map(s => s.m[i])));
   // deadlocks: no transition can fire (the first few, with how to get there)
-  const deadStates = states.map((s, i) => i).filter(i => !states[i].succ.length && !(truncated && hasUnexplored(i)));
-  function hasUnexplored(i) { return T.some((_, j) => enabled(states[i].m, j)); }
+  const deadStates = states.map((s, i) => i).filter(i => !states[i].succ.length && !states[i].partial);
   const deadlocks = deadStates.slice(0, 20).map(i => ({ marking: marking(states[i].m), path: pathTo(i) }));
   // the transitions that never fire, those that fire; live ones: in every terminal strongly connected component
   const fires = T.map(() => false);
@@ -110,7 +111,7 @@ export function analyzePetri(model, { maxStates = MAX_STATES } = {}) {
   const scc = tarjan(states.map(s => s.succ.map(([, to]) => to)));
   const terminal = new Set(scc.comps.map((c, k) => k).filter(k => scc.comps[k].every(s => states[s].succ.every(([, to]) => scc.of[to] === k))));
   const liveness = T.map((t, j) => {
-    if (!fires[j]) return 'dead';
+    if (!fires[j]) return truncated ? 'unknown' : 'dead';
     if (truncated) return 'fires';
     const live = [...terminal].every(k => scc.comps[k].some(s => states[s].succ.some(([jj, to]) => jj === j && scc.of[to] === k)));
     return live ? 'live' : 'fires';
@@ -123,16 +124,18 @@ export function analyzePetri(model, { maxStates = MAX_STATES } = {}) {
   const named = (y, list) => Object.fromEntries(list.map((x, i) => [x.id, y[i]]).filter(([, v]) => v));
   const pInvariants = pinv && pinv.map(y => ({ weights: named(y, P), tokens: y.reduce((s, v, i) => s + v * M0[i], 0) }));
   const tInvariants = tinv && tinv.map(x => named(x, T));
+  // the most tokens in a place are known when the graph is whole, or when a place reached the net's greatest capacity
+  const most = Math.max(0, ...bound), mostKnown = !truncated || most >= Math.max(0, ...cap);
   const covered = pinv ? P.every((_, i) => pinv.some(y => y[i] > 0)) : false;
   return {
-    states: states.map(s => ({ marking: marking(s.m), succ: s.succ.map(([j, to]) => ({ transition: T[j].id, to })) })),
+    states: states.map(s => ({ marking: marking(s.m), succ: s.succ.map(([j, to]) => ({ transition: T[j].id, to })), ...(s.partial ? { partial: true } : {}) })),
     truncated, maxStates,
     bounds: Object.fromEntries(P.map((p, i) => [p.id, bound[i]])),
-    safe: bound.every(b => b <= 1),
+    safe: most > 1 ? false : mostKnown ? true : null, mostKnown,
     atCapacity: P.filter((p, i) => bound[i] >= p.capacity).map(p => p.id),   // full at some marking: a capacity may hold back a transition
     deadlocks, deadlockCount: deadStates.length,
     liveness: Object.fromEntries(T.map((t, j) => [t.id, liveness[j]])),
-    live: !truncated && liveness.every(l => l === 'live'),
+    live: truncated ? null : T.length > 0 && liveness.every(l => l === 'live'),   // (no transition: nothing that can fire again, #10795)
     reversible,
     pInvariants, tInvariants,
     conservative: covered,
