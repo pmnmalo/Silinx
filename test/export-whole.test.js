@@ -153,3 +153,20 @@ test('#9937 the browser\'s own storage: its project exported as before', async (
   for (const [f, t] of Object.entries(FILES)) await api.writeFile('B1', f, t);
   for (const kind of KINDS) { const x = await zipOf('B1', kind); assert.deepEqual([await mine(x.zip), x.warnings], [FILES, []]); }
 });
+
+// ---------------------------------------------------------------- what an ISE project leaves out
+// every kind of file only Silinx reads, beside files ISE's zip keeps (a drawing's HDL, a .json of the user's own)
+const ONLY = ['bench.circ.json', ...['sch', 'asm', 'fsm', 'tt', 'bool', 'pn', 'circ', 'sym', 'regs', 'stim', 'sys', 'lab', 'exercise'].map(k => `src/k_${k}.${k}.json`)];
+const KEPT = { 'src/k_pn.vhd': 'entity k_pn is end;\n', 'src/table.json': '{"a":1}\n', 'src/pn.json': '[]\n' };
+const left = async (zip, name) => (await readZip(zip, NODE_CODEC)).map(e => e.path).filter(p => p !== `${name}.xise` && !/\.ucf$/.test(p)).sort();
+
+test('#10553 the ISE project has none of the files only Silinx reads: the server\'s zip and the browser edition\'s, the same', async () => {
+  const p = await project(), f = await folder(), docs = { ...Object.fromEntries(ONLY.map(o => [o, '{}\n'])), ...KEPT };
+  for (const [path, text] of Object.entries(docs)) { await P.writeFile(p.name, path, text); await api.writeFile(f.name, path, text); }
+  const want = [...Object.keys(FILES), ...Object.keys(KEPT)].sort();
+  const x = await exportProjectZip(P, p.name, 'xilinx'), y = await zipOf(f.name, 'xilinx');
+  assert.deepEqual([await left(x.zip, p.name), await left(y.zip, f.name)], [want, want]);
+  // (Silinx's own zip keeps them all)
+  const s = await left((await exportProjectZip(P, p.name, 'silinx')).zip, p.name);
+  assert.deepEqual(ONLY.filter(o => !s.includes(o)), []);
+});
