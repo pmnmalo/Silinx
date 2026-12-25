@@ -15,7 +15,7 @@ import { resolveBoard } from '../core/devices.js';
 import { usbOf } from '../core/usb-program.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { nodePs, psClocksError } from '../core/zynq-ps-clocks.js';
-import { psBuildDir, psElf, psOtherMemory, psProgram, psRecordPath } from '../core/zynq-ps-compile.js';
+import { psBuildDir, psElf, psOtherIrq, psOtherMemory, psProgramIrq, psRecordPath } from '../core/zynq-ps-compile.js';
 import { psLoadPlan, psPlLine } from '../core/zynq-ps-load.js';
 import { openocdMessages, plOf, psOpenocdScript } from '../core/zynq-ps-openocd.js';
 
@@ -40,7 +40,7 @@ export async function detectOpenocd(cfg = null) {
 
 // the program's ELF in its build folder, and why it cannot be run (missing, older than a source)
 async function elfOf(name, node, files) {
-  const prog = psProgram(node, files);
+  const prog = await psProgramIrq(node, files, (f) => P.readFile(name, f));
   if (prog.error) throw new P.HttpError(400, prog.error);
   const at = `${psBuildDir(node)}/${prog.elf}`;
   const abs = P.safeJoin(P.projectDir(name), at);
@@ -50,9 +50,9 @@ async function elfOf(name, node, files) {
     const s = await fs.stat(P.safeJoin(P.projectDir(name), f)).catch(() => null);
     if (s && s.mtimeMs > st.mtimeMs) throw new P.HttpError(400, `${at} is older than ${f}: compile the PS program again (Compile PS Program)`);
   }
-  // (compiled for the other memory, #4692: its device's setting changed since)
+  // (compiled for the other memory, #4692: its device's setting changed since; or its map's interrupt)
   const record = await fs.readFile(P.safeJoin(P.projectDir(name), psRecordPath(node)), 'utf8').then(JSON.parse).catch(() => null);
-  const other = psOtherMemory(record, prog);
+  const other = psOtherMemory(record, prog) ?? (record && psOtherIrq(record, prog, node));
   if (other) throw new P.HttpError(400, `${at} ${other}: compile the PS program again (Compile PS Program)`);
   return { at, memory: prog.memory, bytes: new Uint8Array(await fs.readFile(abs)) };
 }

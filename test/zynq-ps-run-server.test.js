@@ -112,6 +112,33 @@ test('#10758 the PL not configured: said, the program started; a warning when it
   } finally { delete process.env.STUB_OPENOCD_NO_PL; }
 });
 
+test('#4692 a program whose register map has an interrupt (written by the MCP, checked by it): Silinx\'s startup code has its handler; compiled, run; the map without it, or in error, refused', { skip: WIN }, async () => {
+  const name = await boardProject({ compile: false }), bench = path.join(P.projectDir(name), 'bench.circ.json'), map = 'zybo_z7/cnt_regs.regs.json';
+  const write = async (irq, again = true) => {
+    if (again) await tool('read_file').run({ project: name, path: map });   // (its HDL file's name noted in it as it was made)
+    await tool('write_file').run({ project: name, path: map, text: JSON.stringify({ format: 'silinx-regmap', version: 1, name: 'cnt_regs', bus: 'axi', ...(irq ? { irq } : {}), registers: [{ name: 'ack', addr: 0, width: 1, access: 'wo', strobe: true }] }) });
+  };
+  const checked = async () => (await tool('check_drawing').run({ project: name, file: map })).data;
+  const b = JSON.parse(fs.readFileSync(bench, 'utf8'));
+  for (const p of b.parts) if (p.type === 'fpga-zybo-z7') p.psMap = map;
+  fs.writeFileSync(bench, JSON.stringify(b));
+  await write('tick', false);
+  assert.deepEqual([(await checked()).errors, (await checked()).warnings], [[], []]);
+  const c = await waitJob(jobs, (await startPsCompile(name, {})).id), dir = path.join(P.projectDir(name), 'build/nodes/zybo_z7/ps');
+  assert.equal(c.status, 'ok', c.lines.join('\n'));
+  assert.match(c.lines[0], /, with Silinx's startup code \(its IRQ handler calls cnt_regs_irq\) and Silinx's linker script /);
+  assert.deepEqual(c.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: zybo_z7: its boot image does not configure the PL, which this program uses: it has no bitstream yet: run Generate Programming File, then Compile PS Program.']);
+  assert.match(fs.readFileSync(path.join(dir, 'silinx/startup.S'), 'utf8'), / {2}bleq cnt_regs_irq\n/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'built-from.json'), 'utf8')).irq, 'cnt_regs_irq');
+  assert.equal((await run(name)).status, 'ok');
+  await write(null);
+  await assert.rejects(startPsRun(name, {}), { message: `build/nodes/zybo_z7/ps/out/zybo_z7.elf is out of date (the interrupt of ${map} changed): compile the PS program again (Compile PS Program)` });
+  await write('ack');
+  const E = 'the interrupt ack is a register\'s name: one port of the module for both';
+  assert.match(JSON.stringify((await checked()).errors), new RegExp(E));
+  await assert.rejects(startPsCompile(name, {}), { message: `zybo_z7: ${map}: ${E}` });
+});
+
 test('#4687 the refusals before OpenOCD runs: no ELF, an old one, a board with no PS, an untrusted project, no OpenOCD', { skip: WIN }, async () => {
   const refused = (name, args, message) => assert.rejects(startPsRun(name, args), { message });
   const fresh = await boardProject({ compile: false });

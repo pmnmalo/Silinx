@@ -78,6 +78,10 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
     '$1: a DDR da sua placa não está descrita no Silinx: o programa do seu PS corre na memória interna do chip'],
   [/^([A-Za-z]\w*): its PS's compiled program was compiled for (the DDR|the on-chip memory), not for (the DDR|the on-chip memory): Compile PS Program, then run it again$/,
     (m, id, a, b) => `${id}: o programa compilado do seu PS foi compilado para ${PS_MEM[a]}, não para ${PS_MEM[b]}: Compilar o Programa do PS e correr outra vez`],
+  [/^([A-Za-z]\w*): its register map (\S+) has an interrupt \((\w+)\), which the simulation does not have yet: its program runs on the board alone$/,
+    '$1: o seu mapa de registos $2 tem uma interrupção ($3), que a simulação ainda não tem: o seu programa só corre na placa'],
+  [/^([A-Za-z]\w*): its PS's compiled program is out of date \(the interrupt of (\S+) changed\): Compile PS Program, then run it again$/,
+    '$1: o programa compilado do seu PS está desatualizado (a interrupção de $2 mudou): Compilar o Programa do PS e correr outra vez'],
   [/^([A-Za-z]\w*): its PS–PL register map (\S+): ([\s\S]*)$/, (m, id, p, e) => `${id}: o seu mapa de registos PS–PL ${p}: ${t(e)}`],
   // (a Zynq's program's function in the PL, #9246: core/zynq-ps-map.js, core/zynq-pl-fn.js, core/zynq-pl-slaves.js)
   [/^([A-Za-z]\w*): its PL function's source (\S+): ([\s\S]*)$/, (m, id, p, e) => `${id}: a fonte da sua função na PL ${p}: ${t(e)}`],

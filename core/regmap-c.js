@@ -28,8 +28,31 @@ function axiHeader(m) {
     if (r.access !== 'wo') L.push(`static inline ${t} ${n}_read_${r.name}(void) { return (${t})${N}_REG(${A}); }`);
     if (r.access !== 'ro') L.push(`static inline void ${n}_write_${r.name}(${t} v) { ${N}_REG(${A}) = v; }`);
   }
+  if (m.irq) L.push(...irqLines(m));
   L.push('', `#endif  /* ${N}_H */`, '');
   return { code: L.join('\n'), file: `${n}.h` };
+}
+
+// the map's interrupt (#4692): IRQ_F2P[0] is the shared interrupt 61 of the PS's interrupt controller (UG585's PS-PL
+// interrupts), its registers and bits UG585's (mpcore): ICDICFR3 27:26 (01: a high level), ICDIPTR15 9:8 (01: CPU 0),
+// ICDISER1 and ICDICER1 bit 29, ICCPMR (the priorities let through: 61's is its reset's, 0, the highest), ICCICR and
+// ICDDCR bit 0 (the secure interrupts, those of a program with no operating system). Called by Silinx's startup code
+// (core/zynq-ps-compile.js psStartup), which acknowledges it and ends it.
+function irqLines(m) {
+  const n = m.name, reg = a => `*(volatile uint32_t *)0x${a}u`;
+  return ['', `/* The PL's interrupt ${m.irq}, a high level on IRQ_F2P[0] (the interrupt 61). The program defines`,
+    `   ${n}_irq, called while it is high, once ${n}_irq_enable was: it makes the PL lower it, or it is called again. */`,
+    `void ${n}_irq(void);`,
+    `static inline void ${n}_irq_enable(void) {`,
+    `  ${reg('F8F01C0C')} = (${reg('F8F01C0C')} & ~(3u << 26)) | (1u << 26);   /* ICDICFR3: a high level */`,
+    `  ${reg('F8F0183C')} = (${reg('F8F0183C')} & ~(3u << 8)) | (1u << 8);     /* ICDIPTR15: to CPU 0 */`,
+    `  ${reg('F8F01104')} = 1u << 29;   /* ICDISER1: 61 on */`,
+    `  ${reg('F8F00104')} = 0xFFu;      /* ICCPMR: every priority */`,
+    `  ${reg('F8F00100')} |= 1u;        /* ICCICR: the CPU's interface on */`,
+    `  ${reg('F8F01000')} |= 1u;        /* ICDDCR: the distributor on */`,
+    '  __asm__ volatile ("cpsie i");',
+    '}',
+    `static inline void ${n}_irq_disable(void) { ${reg('F8F01184')} = 1u << 29; }   /* ICDICER1: 61 off */`];
 }
 
 /** The map's header: { code, file: '<name>.h' }. */

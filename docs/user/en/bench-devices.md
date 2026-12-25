@@ -218,6 +218,12 @@ repeated START. In **Simulate Bench**, a cable to an FPGA board whose module is 
 Arduino writes `clear` once, then every 47 ms or so writes `duty` with a count and reads `count`, its low byte on
 D2..D7.
 
+**An interrupt from a Zynq's PL.** On an AXI4-Lite map (a Zynq's), tick **Interrupt** in the editor's Properties and give **Its port**: a 1-bit
+output of your module, high while it asks for the program's attention. Write the **Header** again. The program defines `void <name>_irq(void)`,
+called while the output is high, and calls `<name>_irq_enable()` once. That function must make your module lower the output, by writing a
+register (a strobe, for example), or it is called again and again. **Compile PS Program** adds the rest to the startup code. For now
+Simulate Bench does not run a bench with such a map, and says so; and it was not tried on a real board yet.
+
 The editor's **Try it** tries the map with no board and no HDL (a map of the bench too): its panel below the table shows
 each register's value, an ro register's as an input to set (its logic's value); choose **Write** or **Read**, a register
 and a value, then **Step**: the console says the accesses and the bytes on the bus (`write duty = 0xa5; SPI: MOSI 0x00

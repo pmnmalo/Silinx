@@ -47,7 +47,8 @@ function unusedPs7(own, fixedIo) {
 // the PS7's ports the top uses (its fixed IO apart): [its port, its direction, width, the top's net]
 const ownPs7 = (bus, w, E) => [...(bus || w.fclk ? [['FCLKCLK', 'out', 4, 'fclk_clk']] : []), ...(bus ? [['FCLKRESETN', 'out', 4, 'fclk_resetn']] : []),
   ...(bus ? GP0.map(([s, d, wd]) => [`MAXIGP0${s}`, d, wd, gp(s)]) : []), ...(E.some((e) => e.dir !== 'out') ? [['EMIOGPIOI', 'in', 64, 'ps_emio_i']] : []),
-  ...(E.some((e) => e.dir !== 'in') ? [['EMIOGPIOO', 'out', 64, 'ps_emio_o']] : []), ...(E.some((e) => e.dir === 'inout') ? [['EMIOGPIOTN', 'out', 64, 'ps_emio_tn']] : [])];
+  ...(E.some((e) => e.dir !== 'in') ? [['EMIOGPIOO', 'out', 64, 'ps_emio_o']] : []), ...(E.some((e) => e.dir === 'inout') ? [['EMIOGPIOTN', 'out', 64, 'ps_emio_tn']] : []),
+  ...(w.irq ? [['IRQF2P', 'in', 20, 'ps_irqf2p']] : [])];
 
 /** A line of the PS's GPIO over EMIO's port of the top. */
 const emioPort = (line) => `emio_${line}`;
@@ -69,7 +70,7 @@ const nc = (n) => `ps7_nc_${n.toLowerCase()}`;
 
 /**
  * How the module's ports meet the map's registers: { slave: [[the slave's port, the module's port]], fclk (the module's
- * clk to FCLK_CLK0), board: [the module's ports to the top], errors }.
+ * clk to FCLK_CLK0), irq (the module's port to IRQ_F2P[0], the map's `irq`, #4692, or null), board: [the module's ports to the top], errors }.
  */
 export function plTopWiring(module, map, pins = {}) {
   const errors = [], slave = [], used = new Set();
@@ -84,14 +85,21 @@ export function plTopWiring(module, map, pins = {}) {
     if ((p.width ?? 1) !== width) { errors.push(`${module.name}'s ${p.name} is ${p.width ?? 1} bit(s), the register map ${map.name}'s ${what} ${width}`); continue; }
     slave.push([name, p.name]); used.add(p.name);
   }
+  let irq = null;
+  if (map?.irq) {
+    const p = port(map.irq), what = `the register map ${map.name}'s interrupt`;
+    if (!p) errors.push(`the module ${module.name} has no port ${map.irq} for ${what}`);
+    else if (p.dir !== 'out' || (p.width ?? 1) !== 1) errors.push(`${module.name}'s ${p.name} is not an output of 1 bit: ${what}`);
+    else { irq = p.name; used.add(p.name); }
+  }
   const clk = port('clk');
   const fclk = clk && clk.dir === 'in' && (clk.width ?? 1) === 1 && !Object.keys(pins).some((k) => k.toLowerCase() === 'clk') ? clk.name : null;
   if (fclk) used.add(fclk);
-  return { slave, fclk, board: module.ports.filter((p) => !used.has(p.name)), errors };
+  return { slave, fclk, irq, board: module.ports.filter((p) => !used.has(p.name)), errors };
 }
 
 // what the top holds, for its header; its M_AXI_GP0's bridge and slave only with a map
-const holds = (map, E, fn) => [map ? `its M_AXI_GP0 bridged to the register\n@ map ${map.name}'s AXI4-Lite slave` : null,
+const holds = (map, E, fn) => [map ? `its M_AXI_GP0 bridged to the register\n@ map ${map.name}'s AXI4-Lite slave${map.irq ? `, its interrupt ${map.irq} on IRQ_F2P[0]` : ''}` : null,
   fn ? `${map ? '' : 'its M_AXI_GP0 bridged to '}the registers of its program's\n@ function ${fn.name} (Silinx HLS), at ${windowHex(fn)}` : null, E.length ? `its GPIO's EMIO line${E.length > 1 ? 's' : ''} ${E.map((e) => e.line).join(', ')}` : null].filter(Boolean).join(', ');
 // its header: whose top it is, what it holds, what to edit
 const edits = (module, map, fn) => (module.none ? `${fn ? `${fn.name}'s C and ` : ''}the device's EMIO lines` : `${map ? 'the map and ' : ''}${fn ? `${fn.name}'s C and ` : ''}the module`);
@@ -141,10 +149,11 @@ function verilog(top, module, map, w, E, fixedIo, fn) {
     zeros(next + 1);
     L.push(`    assign ps_emio_i = {${parts.join(', ')}};`);
   }
+  if (w.irq) L.push(`    wire        r_${w.irq};`, `    assign ps_irqf2p = {19'd0, r_${w.irq}};   // IRQ_F2P[0], a high level: the PS's interrupt 61`);
   // (the registers' nets between the slave and the module)
   const reg = (m) => module.ports.find((p) => p.name === m);
   if (map) L.splice(L.indexOf('    reg  [11:0] gp0_awid_q = 12\'d0, gp0_arid_q = 12\'d0;'), 0, ...w.slave.map(([, m]) => `    wire ${vRange(reg(m).width ?? 1).padEnd(7)}r_${m};`));
-  if (!module.none) L.push(`    ${module.name} user (`, [...(w.fclk ? [`        .${w.fclk}(fclk)`] : []), ...w.slave.map(([, m]) => `        .${m}(r_${m})`), ...w.board.map((p) => `        .${p.name}(${p.name})`)].join(',\n'), '    );');
+  if (!module.none) L.push(`    ${module.name} user (`, [...(w.fclk ? [`        .${w.fclk}(fclk)`] : []), ...[...w.slave.map(([, m]) => m), ...(w.irq ? [w.irq] : [])].map((m) => `        .${m}(r_${m})`), ...w.board.map((p) => `        .${p.name}(${p.name})`)].join(',\n'), '    );');
   L.push('endmodule', '');
   return L.join('\n');
 }
@@ -169,7 +178,7 @@ function vhdl(top, module, map, w, E, fixedIo, fn) {
     ...FX.map(([, ps, wd]) => `    signal ps_${ps.toLowerCase()} : ${vType(wd)};`), ...(bus ? ['    signal fclk_clk, fclk_resetn : STD_LOGIC_VECTOR (3 downto 0);'] : clocked ? ['    signal fclk_clk : STD_LOGIC_VECTOR (3 downto 0);'] : []),
     ...(clocked ? ['    signal fclk : STD_LOGIC;'] : []), ...own.filter(([n]) => !/^FCLK/.test(n)).map(([, , wd, wire]) => `    signal ${wire} : ${vType(wd)};`),
     ...(bus ? ['    signal gp0_awid_q, gp0_arid_q : STD_LOGIC_VECTOR (11 downto 0) := (others => \'0\');'] : []), ...(split ? splitNets(true) : []),
-    ...w.slave.map(([, m]) => `    signal r_${m} : ${vType(reg(m).width ?? 1)};`), 'begin', `    -- the PS7: ${fixedIo ? 'its fixed IO through BIBUFs' : 'its fixed IO the PS\'s own pins (none in this flow)'}${clocked ? ', FCLK_CLK0 through a BUFG' : ''}`,
+    ...w.slave.map(([, m]) => `    signal r_${m} : ${vType(reg(m).width ?? 1)};`), ...(w.irq ? [`    signal r_${w.irq} : STD_LOGIC;`] : []), 'begin', `    -- the PS7: ${fixedIo ? 'its fixed IO through BIBUFs' : 'its fixed IO the PS\'s own pins (none in this flow)'}${clocked ? ', FCLK_CLK0 through a BUFG' : ''}`,
     '    ps7_i : PS7', '        port map (', [...FX.map(([, ps]) => `            ${ps} => ps_${ps.toLowerCase()}`), ...own.map(([n, , , net]) => `            ${n} => ${net}`)].join(',\n'), '        );'];
   for (const [n, ps, wd] of FX) {
     const s = ps.toLowerCase();
@@ -192,7 +201,8 @@ function vhdl(top, module, map, w, E, fixedIo, fn) {
   if (E.length) L.push('    -- the PS\'s GPIO over EMIO: an output its data, a pin both ways driven while its enable (DIRM and OEN) is high',
     ...E.filter((e) => e.dir !== 'in').map((e) => `    ${emioPort(e.line)} <= ps_emio_o(${e.line})${e.dir === 'inout' ? ` when ps_emio_tn(${e.line}) = '1' else 'Z'` : ''};`),
     ...(E.some((e) => e.dir !== 'out') ? [`    ps_emio_i <= (${E.filter((e) => e.dir !== 'out').map((e) => `${e.line} => ${emioPort(e.line)}`).join(', ')}, others => '0');`] : []));
-  if (!module.none) L.push(`    user : entity work.${module.name}`, '        port map (', [...(w.fclk ? [`            ${w.fclk} => fclk`] : []), ...w.slave.map(([, m]) => `            ${m} => r_${m}`), ...w.board.map((p) => `            ${p.name} => ${p.name}`)].join(',\n'), '        );');
+  if (w.irq) L.push(`    ps_irqf2p <= (0 => r_${w.irq}, others => '0');   -- IRQ_F2P[0], a high level: the PS's interrupt 61`);
+  if (!module.none) L.push(`    user : entity work.${module.name}`, '        port map (', [...(w.fclk ? [`            ${w.fclk} => fclk`] : []), ...[...w.slave.map(([, m]) => m), ...(w.irq ? [w.irq] : [])].map((m) => `            ${m} => r_${m}`), ...w.board.map((p) => `            ${p.name} => ${p.name}`)].join(',\n'), '        );');
   L.push('end rtl;', '');
   return L.join('\n');
 }

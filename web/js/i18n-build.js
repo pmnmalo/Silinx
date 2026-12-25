@@ -185,8 +185,10 @@ export const BUILD_PT_PATTERNS = [
   [/^(\S+): not a register map(?: \((?:its format is not '(.+)'|(no version))\))?(?:: ([\s\S]+))?$/,
     (m, p, f, v, e) => `${p}: não é um mapa de registos${f ? ` (o seu formato não é '${f}')` : v ? ' (sem versão)' : ''}${e ? `: ${e}` : ''}`],
   [/^the register map (.*) is not on AXI4-Lite: its bus is (.*)$/, 'o mapa de registos $1 não está em AXI4-Lite: o seu barramento é $2'],
+  [/^the module (\S+) has no port (?!interrupt )(\S+) for the register map (\S+)'s interrupt((?:; [\s\S]+)?)$/, (m, mod, p, map, rest) => `o módulo ${mod} não tem nenhum porto ${p} para a interrupção do mapa de registos ${map}${more(rest)}`],   // (not a register named interrupt)
   [/^the module (\S+) has no port (\S+) for the register map (\S+)'s (\w+)('s strobe)?((?:; [\s\S]+)?)$/,
     (m, mod, p, map, r, st, rest) => `o módulo ${mod} não tem nenhum porto ${p} para ${regOf(map, r, st)}${more(rest)}`],
+  [/^(\w+)'s (\w+) is not an output of 1 bit: the register map (\S+)'s interrupt((?:; [\s\S]+)?)$/, (m, mod, p, map, rest) => `${p} de ${mod} não é uma saída de 1 bit: a interrupção do mapa de registos ${map}${more(rest)}`],
   [/^(\w+)'s (\w+) is an (input|output): the register map (\S+)'s (\w+)('s strobe)? is (written by the PS, an input|read by the PS, an output) of the module((?:; [\s\S]+)?)$/,
     (m, mod, p, d, map, r, st, w, rest) => `${p} de ${mod} é uma ${d === 'input' ? 'entrada' : 'saída'}: ${regOf(map, r, st)} é ${w[0] === 'w' ? 'escrito pelo PS, uma entrada' : 'lido pelo PS, uma saída'} do módulo${more(rest)}`],
   [/^(\w+)'s (\w+) is (\d+) bit\(s\), the register map (\S+)'s (\w+)('s strobe)? (\d+)((?:; [\s\S]+)?)$/,

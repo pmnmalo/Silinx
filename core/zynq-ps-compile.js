@@ -16,6 +16,7 @@ import { psOfBoard, psMemError, isPsPath, psNodeRoot, zynqBoardsSaid } from './z
 import { nodePs } from './zynq-ps-clocks.js';
 import { OCM, OCM_MEMORY, memorySize, psMemory } from './zynq-ps-memory.js';
 import { relInNode } from './bench-layout.js';
+import { checkRegmap, readRegmap } from './regmap.js';
 import { projectBenchModel } from './project-bench-model.js';
 import { isTrusted, untrustedMessage } from './trust.js';
 import { readElf32 } from './elf32.js';
@@ -34,6 +35,8 @@ export const PINNED = [{ kind: 'reported', name: 'arm-none-eabi-gcc (a Zynq\'s P
 export { OCM };
 /** The stack's size in bytes (after the program and its data). */
 export const STACK = 0x4000;
+/** The IRQ mode's stack's, of a program with its register map's interrupt (#4692): in its .bss, whatever its linker script. */
+const IRQ_STACK = 0x1000;
 /** The compiler's options: the Cortex-A9 in the ARM state, no floating-point unit used (the startup does not turn the
  *  VFP on), no unaligned access made for a packed structure's fields (the startup leaves the MMU off: the memory is then
  *  Strongly-ordered, where the architecture has none, #9686), freestanding C (no operating system: newlib's nosys stubs), -O2. */
@@ -46,8 +49,10 @@ const STARTUP = /^(startup|crt0)\.S$/i;
 
 /** Silinx's startup code (GNU assembler, ARM state) of a program in memory `m`: the vectors at its start, the Supervisor mode
  *  with interrupts off, in the DDR the vectors' address in VBAR, the stack, the .bss zeroed, main called; its return a wait
- *  for ever. */
-export const psStartup = (m = OCM_MEMORY) => [
+ *  for ever. `irq`: the program's function of its register map's interrupt (psProgramIrq's, #4692; null: none, the IRQ vector a
+ *  wait for ever): the IRQ mode's stack, and its handler, which reads the interrupt controller's ICCIAR (acknowledged), calls
+ *  the function for the interrupt 61 (IRQ_F2P[0]) and writes ICCEOIR (ended), but for the spurious 1023 (UG585, mpcore). */
+export const psStartup = (m = OCM_MEMORY, irq = null) => [
   `/* Silinx's startup code of a Zynq's PS program (#4687): CPU 0, bare metal, in ${m.name}. */`,
   '  .syntax unified',
   '  .arm',
@@ -60,13 +65,14 @@ export const psStartup = (m = OCM_MEMORY) => [
   '  b .                 /* prefetch abort */',
   '  b .                 /* data abort */',
   '  b .                 /* (reserved) */',
-  '  b .                 /* IRQ */',
+  irq ? '  b _irq              /* IRQ */' : '  b .                 /* IRQ */',
   '  b .                 /* FIQ */',
   '',
   '  .text',
   '_reset:',
   '  cpsid if, #0x13     /* the Supervisor mode, IRQ and FIQ off */',
-  ...(m.start ? ['  ldr r0, =_start', '  mcr p15, 0, r0, c12, c0, 0   /* VBAR: its vectors, not address 0 */'] : []),
+  ...(m.start || irq ? ['  ldr r0, =_start', `  mcr p15, 0, r0, c12, c0, 0   /* VBAR: its vectors${m.start ? ', not address 0' : ''} */`] : []),
+  ...(irq ? ['  cpsid if, #0x12     /* the IRQ mode, for its stack */', '  ldr sp, =_irq_stack_top', '  cpsid if, #0x13'] : []),
   '  ldr sp, =__stack_top',
   '  ldr r0, =__bss_start',
   '  ldr r1, =__bss_end',
@@ -80,6 +86,10 @@ export const psStartup = (m = OCM_MEMORY) => [
   '  wfe',
   '  b 2b',
   '',
+  ...(irq ? ['_irq:', '  sub lr, lr, #4', '  push {r0-r3, r12, lr}', '  ldr r0, =0xF8F0010C /* ICCIAR: the interrupt acknowledged */', '  ldr r0, [r0]',
+    '  push {r0, r1}       /* (two registers: the stack on 8 bytes) */', '  ubfx r1, r0, #0, #10', '  cmp r1, #61         /* IRQ_F2P[0] */', `  bleq ${irq}`, '  pop {r0, r1}',
+    '  ubfx r1, r0, #0, #10', '  ldr r2, =1023       /* (spurious: none to end) */', '  cmp r1, r2', '  ldrne r2, =0xF8F00110 /* ICCEOIR: ended */', '  strne r0, [r2]',
+    '  pop {r0-r3, r12, lr}', '  movs pc, lr', '', '  .bss', '  .balign 8', `  .space ${IRQ_STACK}`, '_irq_stack_top:', ''] : []),
 ].join('\n');
 /** The on-chip memory's. */
 export const PS_STARTUP = psStartup();
@@ -137,6 +147,20 @@ export function psProgram(node, files = []) {
 }
 
 /**
+ * psProgram's of the node `node`, with `irq`: its program's function of the interrupt of its register map (`<map>_irq`,
+ * core/regmap-c.js), which Silinx's startup code calls (#4692); null with no map, no interrupt in it, or the user's own
+ * startup code. `read(path)`: a file's text. A map with an interrupt and an error is one: { error }.
+ */
+export async function psProgramIrq(node, files, read) {
+  const prog = psProgram(node, files);
+  if (prog.error || prog.startup || !node.psMap || !files.includes(node.psMap)) return prog.error ? prog : { ...prog, irq: null };
+  const m = readRegmap(withoutMark(await read(node.psMap))).regmap;
+  if (!m?.irq) return { ...prog, irq: null };
+  const wrong = checkRegmap(m).filter((d) => d.severity === 'error').map((d) => d.message);
+  return wrong.length ? { error: `${node.id}: ${node.psMap}: ${wrong.join('; ')}` } : { ...prog, irq: `${m.name}_irq` };
+}
+
+/**
  * The project's node whose PS program is compiled or run (the local server's and the browser edition's): a System's FPGA
  * node on a Zynq board (`node`, its id), a single device project's one node (no `node`), of the project `name` (`pj` its
  * silinx.json, `files` its paths, `texts` its System document's text): { node } or { status (403, 400), error }. `tool`:
@@ -170,16 +194,19 @@ export const psRecordPath = (node) => `${psBuildDir(node)}/built-from.json`;
 
 /** The record of the program `prog` (psProgram's) compiled from its sources (`read(path)`: a source's text as
  *  the stores read it, its byte order mark left out here if it has one): { sources: { path: hash }, memory: 'ddr' (when
- *  it is linked there) }. */
+ *  it is linked there), irq (its interrupt's function, when its startup code calls one) }. */
 export async function psRecord(prog, read) {
   const sources = {};
   for (const f of prog.sources) sources[f] = await hashText(withoutMark(await read(f)));
-  return { sources, ...(prog.memory?.id ? { memory: prog.memory.id } : {}) };
+  return { sources, ...(prog.memory?.id ? { memory: prog.memory.id } : {}), ...(prog.irq ? { irq: prog.irq } : {}) };
 }
 
 /** Why the program compiled with the record `record` (psRecord's; null: none) is not one for the memory of `prog`, or null. */
 export const psOtherMemory = (record, prog) => ((record?.memory ?? '') === (prog.memory?.id ?? '') ? null
   : `was compiled for ${record?.memory ? 'the DDR' : 'the on-chip memory'}, not for ${prog.memory.name}`);
+
+/** Why the program compiled with the record `record` is not one for the interrupt of the map of `prog` (psProgramIrq's), or null. */
+export const psOtherIrq = (record, prog, node) => ((record?.irq ?? null) === prog.irq ? null : `is out of date (the interrupt of ${node.psMap ?? 'its register map'} changed)`);
 
 /**
  * The node `node`'s compiled PS program for a run (#4690): { name (its ELF's path), data (its bytes) }, or { error }: not
@@ -187,7 +214,7 @@ export const psOtherMemory = (record, prog) => ((record?.memory ?? '') === (prog
  * `files`: the project's paths; `read(path)`: a file's text, an .elf's bytes (an error when it is not there).
  */
 export async function psBuilt(node, files, read) {
-  const prog = psProgram(node, files);
+  const prog = await psProgramIrq(node, files, read);
   if (prog.error) return prog;
   const at = `${psBuildDir(node)}/${prog.elf}`, again = 'Compile PS Program, then run it again';
   const no = (why) => ({ error: `${node.id}: its PS's compiled program ${why}: ${again}` });
@@ -196,7 +223,7 @@ export async function psBuilt(node, files, read) {
   if (!data?.length) return no('is not there yet');
   try { record = JSON.parse(await read(psRecordPath(node))); } catch { /* none */ }
   if (!record?.sources) return no('has no record of its sources');
-  const other = psOtherMemory(record, prog);
+  const other = psOtherMemory(record, prog) ?? psOtherIrq(record, prog, node);
   if (other) return no(other);
   const now = (await psRecord(prog, read)).sources, was = record.sources;
   for (const f of prog.sources) if (now[f] !== was[f]) return no(`is out of date (${f} ${f in was ? 'changed' : 'is new'})`);
@@ -219,7 +246,7 @@ const whoOf = (node) => `${node.id}`;   // (a single device's node's too, #7200'
 
 /** The job's first line: the program, its compiler (`by`), its startup code and linker script, its build folder. */
 export const psStartLine = (node, prog, by) => `${whoOf(node)}: its PS program (${prog.units.length} C and assembly file(s) of ${prog.dir}/) for the Cortex-A9, by ${by}, `
-  + `with ${prog.startup ? `its ${prog.startup}` : 'Silinx\'s startup code'} and ${prog.script ? `its ${prog.script}` : `Silinx's linker script (${prog.memory.name})`}, in ${psBuildDir(node)}/.`;
+  + `with ${prog.startup ? `its ${prog.startup}` : `Silinx's startup code${prog.irq ? ` (its IRQ handler calls ${prog.irq})` : ''}`} and ${prog.script ? `its ${prog.script}` : `Silinx's linker script (${prog.memory.name})`}, in ${psBuildDir(node)}/.`;
 
 /** The job's last line: its ELF (`at`, its path in the project; `elf` psElf's) in memory `m`, its size and entry. */
 export const psDoneLine = (node, at, elf, m = OCM_MEMORY) => `${whoOf(node)}: its PS program ${at}, ${elf.size} bytes loaded in ${m.name} (${elf.memsz} of its `

@@ -54,7 +54,7 @@ export function psClangSteps({ prog, units }) {
  * objects' folder, obj/, empty.
  */
 export function psClangTree(prog, texts) {
-  const tree = { src: {}, silinx: { 'startup.S': psStartup(prog.memory), 'ps.ld': psLinkerScript(prog.memory) }, out: { obj: {} } };
+  const tree = { src: {}, silinx: { 'startup.S': psStartup(prog.memory, prog.irq), 'ps.ld': psLinkerScript(prog.memory) }, out: { obj: {} } };
   for (const f of prog.sources) {
     const parts = f.slice(prog.dir.length + 1).split('/');
     let d = tree.src;
