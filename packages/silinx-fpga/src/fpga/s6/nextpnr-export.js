@@ -29,8 +29,9 @@ export function unknownPipsS6(device, db) {
  * The delay model for the chip database, as Silinx's timing analysis counts a routed connection (fpga/s6/timing.js
  * wireDelay): each node after the driver's its class's and its wire type's delay, the load's node (a site's input pin
  * that no switch leaves but a slice's route-through: a path's last) also the model's base and its pin kind's (not below
- * 0; the fanout's term, 2 ps a load, left out). nextpnr adds a node's delay to the PIP that drives it (the generator's
- * node classes, #3137), so a path's delay is the sum of its nodes', as Silinx's.
+ * 0; the fanout's term, 2 ps a load, left out, and the hard columns', #10540: a node has one delay, wherever it is left).
+ * nextpnr adds a node's delay to the PIP that drives it (the generator's node classes, #3137), so a path's delay is the
+ * sum of its nodes', as Silinx's but for those two terms.
  * Returns { wire: [ns by class], pipClass: { template: [class by PIP] } (each PIP the class of the wire it drives: the
  * database before #3137), nodeClass: [ps by node class], node: [node class by node of several wires, the device graph's
  * order], tileWire: { template: [node class by wire, of the single-wire nodes] } }.

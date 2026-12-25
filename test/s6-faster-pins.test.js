@@ -8,7 +8,8 @@ import { bitstreamS6, knownPipS6 } from '../packages/silinx-fpga/src/fpga/s6/bit
 import { loadBitDbS6 } from '../packages/silinx-fpga/src/fpga/s6/bitdb-node.js';
 import { placedXdlS6 } from '../packages/silinx-fpga/src/fpga/s6/xdl.js';
 import { checkRoutingS6 } from '../packages/silinx-fpga/src/fpga/s6/route-check.js';
-import { analyzeTimingS6 } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
+import { analyzeTimingS6, pathCounts, speedModelS6 } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
+import { netTree, treePath } from '../packages/silinx-fpga/src/fpga/timing.js';
 import { periodBoundsS6 } from '../packages/silinx-fpga/src/fpga/s6/timing-bounds.js';
 import { parseXdl, writeXdl, evalLut } from '../packages/silinx-fpga/src/xdl.js';
 import { s6Device, s6Example, s6Phys, s6Verilog, s6PlaceNextpnr, s6RouteNextpnr, NEXYS3_SW, NEXYS3_LD } from './s6-lib.mjs';
@@ -151,6 +152,43 @@ endmodule`);
   assert.deepEqual([...r.before], was.clocks.map(c => [c.clock, c.period]));
   assert.equal(now.get(held[0].clock), held[0].period);
   assert.ok(r.moved > 0 && now.get(free[0].clock) < 0.95 * free[0].period, `${free[0].period} -> ${now.get(free[0].clock)}`);
+});
+
+/** The search's delay of every routed connection of the design it returns is the analysis's; how many pass over each kind of hard column. */
+function delaysHold(r, model) {
+  const insts = new Map(r.design.insts.map(i => [i.name, i])), over = { ram: 0, dsp: 0, clk: 0 }, node = q => device.sitePinNode(insts.get(q.inst).site, q.pin);
+  const now = new Map(analyzeTimingS6(r.design, device, { model }).conns.map(c => [c.to, c.delay])), delays = r.delays();
+  assert.ok(delays.size > 100 && delays.size > 0.9 * now.size, `${delays.size} of ${now.size} connections`);
+  for (const [to, ns] of delays) assert.ok(Math.abs(now.get(to) - ns) < 1e-9, `${to}: ${ns} ns by the search, ${now.get(to)} by the analysis`);
+  for (const n of r.design.nets) {
+    const ends = n.inpins.filter(p => delays.has(`${p.inst}.${p.pin}`)), tree = ends.length ? netTree(n.pips, [node(n.outpins[0])], device) : null;
+    for (const p of ends) for (const kind of new Set(pathCounts(device, treePath(tree, node(p))).columns.map(c => c[0]))) over[kind]++;
+  }
+  return over;
+}
+
+test('the wires over the hard columns (#10540): the search counts every connection as the analysis does, over block RAMs, DSP48A1s and the clocks; with those much longer too, and the period is the shorter for it', { timeout: 300000 }, async () => {
+  // (a block RAM's word multiplied, back to its address, with registers at pads of the left side and of the right's)
+  const nl = await s6Verilog(`module m(input clk, input [7:0] d, input [3:0] l, input [3:0] r, output reg [3:0] y, output [3:0] z);
+  reg [8:0] mem [0:1023]; reg [8:0] w = 0; reg [7:0] a = 0; reg [17:0] p = 0; reg [3:0] lq = 0, rq = 0;
+  always @(posedge clk) begin lq <= l; rq <= r; if (d[7]) mem[{2'b0, a ^ d}] <= {1'b0, d}; w <= mem[{2'b0, a}];
+    p <= (w ^ {5'b0, lq}) * {1'b0, d ^ a ^ {rq, lq}}; a <= a ^ p[15:8] ^ {4'b0, lq & rq} ^ {7'b0, ^w}; y <= p[7:4] ^ rq; end
+  assign z = l ^ r;
+endmodule`);
+  const pads = (name, locs) => locs.map((loc, i) => [`${name}<${i}>`, loc]);
+  const x = await routed(s6Phys(nl, [['clk', 'V10'], ...pads('d', NEXYS3_SW), ...pads('l', ['L2', 'L1', 'K2', 'K1']), ...pads('r', ['L17', 'L18', 'K17', 'K18']), ...pads('y', NEXYS3_LD.slice(0, 4)), ...pads('z', NEXYS3_LD.slice(4))]
+    .map(([n, l]) => `NET "${n}" LOC = "${l}" ;`).join('\n')));
+  const model = speedModelS6(LX16), times = k => ({ ...model, wires: { ...model.wires, columns: Object.fromEntries(Object.entries(model.wires.columns).map(([c, o]) => [c, Object.fromEntries(Object.entries(o).map(([by, ns]) => [by, k * ns]))])) } });
+  const plain = fasterPinsS6(x, device, { allow: known, model: times(0) }), kept = {};
+  for (const k of [1, 10]) {
+    const m = times(k), r = kept[k] = fasterPinsS6(x, device, { allow: known, model: m }), over = delaysHold(r, m);
+    same(x, again(r.design));
+    assert.ok(r.moved > 0);
+    for (const kind of ['ram', 'dsp', 'clk']) assert.ok(over[kind] >= 10, `${kind}: ${over[kind]}`);
+  }
+  // (what the terms are for: ten times as long, the routes chosen without them are slower than those chosen with them)
+  const period = d => analyzeTimingS6(d, device, { model: times(10) }).period;
+  assert.ok(period(kept[10].design) < period(x) && period(kept[10].design) < period(plain.design), `${period(x)}; ${period(plain.design)} chosen without the terms, ${period(kept[10].design)} with them`);
 });
 
 test('a design with no clock: nothing to make faster', { timeout: 300000 }, async () => {

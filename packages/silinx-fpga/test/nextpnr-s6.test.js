@@ -137,7 +137,8 @@ const nodePs = (t, dv, n) => t.nodeClass[dv.nodeStart[n + 1] - dv.nodeStart[n] >
 /**
  * (#3137) Each routed connection's delay in nextpnr's chip database (the nodes' after the driver's, as nextpnr adds a
  * node's delay to the PIP driving it) against Silinx's timing analysis (wireDelay): the same but for the fanout's term,
- * 2 ps a load beyond one, and the rounding to ps; and above it by at most the load's terms where the model's sum is
+ * 2 ps a load beyond one, the hard columns' (#10540: a node has one delay there, wherever the wire is left; they only add to
+ * Silinx's), and the rounding to ps; and above it by at most the load's terms where the model's sum is
  * below 0 there (the chip database's node delays are not below 0). Returns the connections compared.
  */
 function checkNodeDelays(routed, dv) {
@@ -150,7 +151,8 @@ function checkNodeDelays(routed, dv) {
     for (const p of n.inpins) {
       const k = dv.sitePinNode(inst.get(p.inst).site, p.pin), nodes = k >= 0 ? treePath(tree, k) : null;
       if (!nodes || nodes.length < 2) continue;
-      const model = wireDelay(S6_SPEED_3.wires, { ...pathCounts(dv, nodes), fanout: 1 }), db = nodes.slice(1).reduce((a, x) => a + nodePs(t, dv, x), 0) / 1000;
+      const c = { ...pathCounts(dv, nodes), fanout: 1 }, model = wireDelay(S6_SPEED_3.wires, { ...c, columns: [] }), db = nodes.slice(1).reduce((a, x) => a + nodePs(t, dv, x), 0) / 1000;
+      assert.ok(wireDelay(S6_SPEED_3.wires, c) >= model);
       assert.ok(db >= model - 0.0005 * nodes.length, `${n.name} -> ${p.inst}.${p.pin}: ${db} ns, the model's ${model}`);
       assert.ok(db <= model + 0.0005 * nodes.length + Math.max(0, -S6_SPEED_3.wires.base), `${n.name} -> ${p.inst}.${p.pin}: ${db} ns, the model's ${model}`);
       if (db <= model + 0.0005 * nodes.length) compared++;
