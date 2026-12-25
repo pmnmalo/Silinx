@@ -58,7 +58,7 @@ export const BOARD_ART = {
   pico2: { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
   'pico2-w': { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
   // (6.0 x 4.4 inch, web/js/emulator-explorer.js: its pin 1 J46's 1, the bottom of its right row)
-  'explorer-1632': EXPLORER_ART, 'explorer-1632-dspic33': EXPLORER_ART,
+  'explorer-1632': EXPLORER_ART, 'explorer-1632-dspic33': EXPLORER_ART, 'explorer-1632-pic32': EXPLORER_ART,
   // (about 6.5 x 4.5 inches, #5506, web/js/emulator-picdem2plus.js: its pin 1 the RA header's 0)
   picdem2plus: { w: 783, h: 520, pitch: 11.55, pin1: [504.85, 286] },
   // (the same size, #10068, web/js/emulator-picdem4.js: its pin 1 its prototype area's RB0)

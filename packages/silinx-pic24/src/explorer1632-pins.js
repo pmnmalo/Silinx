@@ -70,3 +70,10 @@ export const MU810_PIM_PINS = {
 /** The Explorer 16/32 with it. Its mikroBUS sockets' I2C is on RG2 and RG3, inputs only on this chip, and socket B's MISO on its VBUS, no
  *  port: neither works. */
 export const EXPLORER_1632_MU810 = explorerWith(MU810_PIM_PINS, { R6: 'AN5', TC1047A: 'AN4' });
+
+// the PIC32MX360F512L's module (DS61147B, figures A-3 and A-4: each of its pins on the chip's own of that number)
+/** The device's pin on each of the PIM's 100 (DS61143H's 100-pin TQFP): the dsPIC33's, but 54 and 55, SPI1's, ports here. */
+export const MX360_PIM_PINS = { ...MU810_PIM_PINS, 54: 'RF7', 55: 'RF6' };
+
+/** The Explorer 16/32 with it: every line of its sockets on a port. */
+export const EXPLORER_1632_MX360 = explorerWith(MX360_PIM_PINS, { R6: 'AN5', TC1047A: 'AN4' });

@@ -44,7 +44,7 @@ test('#5499 every engine\'s notes: well made, in Portuguese, each the notes of a
     assert.equal(fidelityProblem(notes), null, `${FILE[name]}: ${name}`);
     // (a PIC16F877A's instruction set engine: no board of a bench runs on it yet; a device outside the simulation: a real
     // board has no note; the PIC32's, until its board is on the bench, #5506: then out of here)
-    if (!/^(PIC16|PIC32|EXTERNAL)_/.test(name)) assert.ok(ofKinds.has(notes), `${FILE[name]}: ${name}: give it to its kind of device in core/bench-kinds.js`);
+    if (!/^(PIC16|EXTERNAL)_/.test(name)) assert.ok(ofKinds.has(notes), `${FILE[name]}: ${name}: give it to its kind of device in core/bench-kinds.js`);
     for (const { text } of notes) {
       const pt = t(text);
       if (pt === text) wrong.push(`no Portuguese: add this text of ${FILE[name]} (${name}) to NOTES in web/js/i18n-fidelity.js: ${JSON.stringify(text)}`);

@@ -34,6 +34,7 @@ import { EventNode, EVENT_FIDELITY } from './bench-sim-event.js';
 import { AvrNode, AVR_FIDELITY, AVR2560_FIDELITY, AVR32U4_FIDELITY, avrFidelity, loadAvr8js } from './bench-sim-avr.js';
 import { pic24Contract, PIC24_FIDELITY } from './bench-sim-pic24.js';
 import { dspic33Contract, loadDspic33, DSPIC33_FIDELITY } from './bench-sim-dspic33.js';
+import { pic32Contract, loadPic32, PIC32_FIDELITY } from './bench-sim-pic32.js';
 import { pic16Contract, PIC16_BOARD_FIDELITY } from './bench-sim-pic16.js';
 import { stm32Contract, STM32_FIDELITY } from './bench-sim-stm32.js';
 import { unoR4Contract, UNO_R4_FIDELITY } from './bench-sim-ra4m1.js';
@@ -136,6 +137,14 @@ export const NODE_KIND_LIST = [
     fidelity: [{ notes: DSPIC33_FIDELITY }],
     load: () => loadDspic33(),
     create: (n, ctx) => ({ node: dspic33Contract({ board: n.board, firmware: program(n, ctx) }), terminal: null }),
+    pull: (node, pin) => !!node.engine?.pulled?.(pin),
+  },
+  {
+    // (silinx-pic24/pic32's PIC32MX360F512L on the Explorer 16/32, #5506: its inputs replayed on a new engine)
+    id: 'mcu:pic32', kind: 'mcu', arch: 'pic32', saves: 'replay',
+    fidelity: [{ notes: PIC32_FIDELITY }],
+    load: () => loadPic32(),
+    create: (n, ctx) => ({ node: pic32Contract({ board: n.board, firmware: program(n, ctx) }), terminal: null }),
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {

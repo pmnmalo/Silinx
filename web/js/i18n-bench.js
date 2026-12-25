@@ -61,7 +61,7 @@ export const SYSTEM_PT = {
   'Compile PS Program': 'Compilar o Programa do PS', 'Run PS Program': 'Correr o Programa do PS', 'Download BOOT.bin': 'Transferir o BOOT.bin',   // (a Zynq's, #4687)
   'Build': 'Construir', 'View Memory Report': 'Ver Relatório de Memória', 'A process is already running (use Stop to cancel it)': 'Já está um processo em curso (use Parar para o cancelar)',   // (a processor node's Implement: its program to its .hex, #5503, #6542)
   'Id': 'Identificador', 'Module': 'Módulo', 'Board': 'Placa', 'Variant': 'Variante', "(the board's)": '(a da placa)',
-  'a .hex or an .elf of the project': 'um .hex ou um .elf do projeto', "a .hex of the project (XC16's)": 'um .hex do projeto (do XC16)', "a .hex of the project (its Build's or XC8's)": 'um .hex do projeto (o do seu Construir ou do XC8)', "a .hex of the project (made outside Silinx: XC16's)": 'um .hex do projeto (feito fora do Silinx: do XC16)', '(none)': '(nenhum)',
+  'a .hex or an .elf of the project': 'um .hex ou um .elf do projeto', "a .hex of the project (XC16's)": 'um .hex do projeto (do XC16)', "a .hex of the project (its Build's or XC8's)": 'um .hex do projeto (o do seu Construir ou do XC8)', "a .hex of the project (made outside Silinx: XC16's)": 'um .hex do projeto (feito fora do Silinx: do XC16)', "a .hex of the project (made outside Silinx: XC32's)": 'um .hex do projeto (feito fora do Silinx: do XC32)', '(none)': '(nenhum)',
   '+ UART': '+ UART', '+ GPIO': '+ GPIO',
   'Add a UART interface: its TX and RX ports': 'Acrescentar uma interface UART: os portos TX e RX',
   'Add GPIO wires: their ports and direction': 'Acrescentar fios GPIO: os portos e a direção',

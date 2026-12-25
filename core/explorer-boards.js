@@ -7,7 +7,7 @@
 //   explorerOfBoard('explorer-1632')   // { chip, mark, pim, parts, nc }; null for another board
 //
 // Isomorphic module, data: no emulator loaded by it (the page draws the board at its start).
-import { PIM_PINS, EXPLORER_1632, MU810_PIM_PINS, EXPLORER_1632_MU810 } from '../packages/silinx-pic24/src/explorer1632-pins.js';
+import { PIM_PINS, EXPLORER_1632, MU810_PIM_PINS, EXPLORER_1632_MU810, MX360_PIM_PINS, EXPLORER_1632_MX360 } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 
 /** The access headers' holes whose net reaches the PIM through a resistor not fitted: the board's own, whatever its module. */
 export const EXPLORER_NC = new Set(['P26', 'P27', 'P73', 'P74']);
@@ -18,6 +18,7 @@ export const EXPLORER_NC = new Set(['P26', 'P27', 'P73', 'P74']);
 export const EXPLORERS = {
   'explorer-1632': { chip: 'PIC24FJ1024GB610', mark: ['PIC24FJ', '1024GB610'], pim: PIM_PINS, parts: EXPLORER_1632, nc: EXPLORER_NC },
   'explorer-1632-dspic33': { chip: 'dsPIC33EP512MU810', mark: ['dsPIC33EP', '512MU810'], pim: MU810_PIM_PINS, parts: EXPLORER_1632_MU810, nc: EXPLORER_NC },
+  'explorer-1632-pic32': { chip: 'PIC32MX360F512L', mark: ['PIC32MX', '360F512L'], pim: MX360_PIM_PINS, parts: EXPLORER_1632_MX360, nc: EXPLORER_NC },
 };
 /** The Explorer 16/32 of the board `id` (EXPLORERS'), or null: another board. */
 export const explorerOfBoard = (id) => (Object.hasOwn(EXPLORERS, id) ? EXPLORERS[id] : null);

@@ -50,7 +50,7 @@ export const processorBoardOf = pj => (systemOnBench(pj) && mcuBoard(pj?.board) 
 export const isMultiDevice = pj => systemOnBench(pj) && !processorBoardOf(pj);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', 'explorer-1632-dspic33': 'dspic', picdem2plus: 'pic16', picdem4: 'picdem4', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'uno-r4-minima': 'unor4', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', 'explorer-1632-dspic33': 'dspic', 'explorer-1632-pic32': 'pic32', picdem2plus: 'pic16', picdem4: 'picdem4', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'uno-r4-minima': 'unor4', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -228,6 +228,30 @@ int main(void) {
     }
 }
 `;
+// the Explorer 16/32's with a PIC32 (#5506), for XC32: its LED D3 (RA0) blinked every half second, by the core's timer
+const pic32Starter = (b) => `/* main.c: the starter program of an ${b.name} project, for Microchip's XC32. Its LED D3 (RA0)
+ * blinks every half second. Silinx has no compiler for it: build it in MPLAB X with XC32, import the .hex into this folder and
+ * make it the device's Firmware (its Properties), then try it on its board (Try it). */
+#include <xc.h>
+
+#pragma config FNOSC = FRC    /* the device's own oscillator, 8 MHz */
+#pragma config FPBDIV = DIV_1 /* the peripherals at the same clock */
+#pragma config FWDTEN = OFF   /* the watchdog off */
+
+#define HALF_SECOND 2000000UL /* of the core's timer: one count every two clocks */
+
+int main(void) {
+    DDPCONbits.JTAGEN = 0;    /* the JTAG port off: RA0 free for the LED D3 */
+    TRISACLR = 1;             /* RA0: an output, the LED D3 */
+    for (;;) {
+        LATAINV = 1;          /* the LED toggled */
+        _CP0_SET_COUNT(0);
+        while (_CP0_GET_COUNT() < HALF_SECOND) { }
+    }
+}
+`;
+// (the starters of the boards whose C is built outside Silinx, by their architecture)
+const OUTSIDE_STARTERS = { dspic33: dspic33Starter, pic32: pic32Starter };
 
 // (the boards' C starters by their architecture, but the STM32's and the MSP430's, by their build, below)
 const C_STARTERS = { pic24: pic24Starter };
@@ -373,8 +397,8 @@ export function starterFiles(board, id, runtime = null, lang = null) {
   // (a PIC16 board's C, #5506: its firmware the .hex its Build makes, by Silinx's own compiler, #10325)
   if (b.build === 'pic16') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: pic16Starter(b) }] };
   if (b.build === 'ra4m1') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: UNO_R4_C(b.name) }] };
-  // (a dsPIC33 board's C, #5506: built outside Silinx, no firmware till its .hex is given)
-  if (outsideCompiler(boardKind(b))) return { firmware: null, files: [{ path: `${id}/main.c`, text: dspic33Starter(b) }] };
+  // (a dsPIC33's or a PIC32's board's C, #5506: built outside Silinx, no firmware till its .hex is given)
+  if (outsideCompiler(boardKind(b))) return { firmware: null, files: [{ path: `${id}/main.c`, text: OUTSIDE_STARTERS[b.arch](b) }] };
   // (a PIC24 board's C, #7896: its firmware the .hex its Build makes, by Silinx's XC16)
   if (C_STARTERS[b.arch]) return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: C_STARTERS[b.arch](board) }] };
   // (an MSP430 LaunchPad's C, #6648: its firmware the .hex its Build makes)

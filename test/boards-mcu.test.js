@@ -21,8 +21,8 @@ test('#5496 the processor boards moved: core/bench-doc.js gives the same functio
 
 test('#5506 a board\'s name with its chip, said once where the name ends with it; what programs a board loaded by hand', () => {
   const said = (id) => boards.boardWithChip(boards.mcuBoard(id));
-  assert.deepEqual(['explorer-1632', 'explorer-1632-dspic33', 'esp32c3-supermini'].map(said), ['Explorer 16/32 (PIC24FJ1024GB610)', 'Explorer 16/32 (dsPIC33EP512MU810)', 'ESP32-C3 SuperMini (ESP32-C3)']);
-  assert.deepEqual(['explorer-1632-dspic33', 'picdem4'].map((id) => boards.pickitOf(boards.mcuBoard(id))), ['the board\'s own debugger (PKOB4)', 'a PICkit on the board\'s ICD connector']);
+  assert.deepEqual(['explorer-1632', 'explorer-1632-dspic33', 'explorer-1632-pic32', 'esp32c3-supermini'].map(said), ['Explorer 16/32 (PIC24FJ1024GB610)', 'Explorer 16/32 (dsPIC33EP512MU810)', 'Explorer 16/32 (PIC32MX360F512L)', 'ESP32-C3 SuperMini (ESP32-C3)']);
+  assert.deepEqual(['explorer-1632-dspic33', 'explorer-1632-pic32', 'picdem4'].map((id) => boards.pickitOf(boards.mcuBoard(id))), ['the board\'s own debugger (PKOB4)', 'the board\'s own debugger (PKOB4)', 'a PICkit on the board\'s ICD connector']);
 });
 
 test('#5496 each processor board: its pins once each, its level, its clock, and every bus on its own pins', () => {

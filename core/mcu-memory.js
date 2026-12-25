@@ -24,6 +24,8 @@ const MEMORIES = {
   picdem4: { flash: { size: 2048, unit: 'program words' }, ram: { size: 224, unit: 'bytes' } },
   // (the dsPIC33EP512MU810's, DS70616G figure 4-1: 0x000000 to 0x0557FE, 52 Kbytes of RAM, #5506)
   'explorer-1632-dspic33': { flash: { size: 175104, unit: 'program words' }, ram: { size: 53248, unit: 'bytes' } },
+  // (the PIC32MX360F512L's, DS61143H table 1: its 512 KB of program flash, its boot flash's 12 KB not counted, 32 KB of RAM, #5506)
+  'explorer-1632-pic32': { flash: { size: 512 * 1024, unit: 'bytes' }, ram: { size: 32 * 1024, unit: 'bytes' } },
   'explorer-1632': { flash: { size: 352256, unit: 'program words' }, ram: { size: 32768, unit: 'bytes' } },
   pico: { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 1408 * 1024 }, 'pico-w': { ram: { size: 264 * 1024, unit: 'bytes' }, fs: 848 * 1024 },
   pico2: { ram: { size: 520 * 1024, unit: 'bytes' }, fs: 3 * 1024 * 1024 },

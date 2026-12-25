@@ -212,6 +212,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   // (an Explorer 16/32's bus its module cannot serve, #5506)
   [/^([A-Za-z]\w*): the (.+) has no (SPI|I²C) bus (\w+): its MISO is on VBUS, no port of the (\w+)$/, '$1: a $2 não tem barramento $3 $4: o seu MISO está em VBUS, que não é um porto do $5'],
   [/^([A-Za-z]\w*): the (.+) has no (SPI|I²C) bus (\w+): its sockets' SCL and SDA are on (\w+) and (\w+), inputs only on the (\w+)$/, '$1: a $2 não tem barramento $3 $4: SCL e SDA dos seus sockets estão em $5 e $6, só entradas no $7'],
+  [/^([A-Za-z]\w*): the (.+) has no (SPI|I²C) bus (\w+): Silinx does not emulate the (\w+)'s I²C modules yet$/, '$1: a $2 não tem barramento $3 $4: o Silinx ainda não emula os módulos I²C do $5'],
   [/^([A-Za-z]\w*): a microcontroller's (UARTs are|SPI bus is|I²C bus is) its board's \((.+)\)$/,
     (m, id, w, l) => `${id}: ${{ 'UARTs are': 'as UARTs de um microcontrolador são', 'SPI bus is': 'o barramento SPI de um microcontrolador é', 'I²C bus is': 'o barramento I²C de um microcontrolador é' }[w]} os da sua placa (${l === 'none' ? 'nenhum' : l})`],
   [/^([A-Za-z]\w*): a serial terminal has one UART, its own$/, '$1: um terminal série tem uma UART, a sua'],

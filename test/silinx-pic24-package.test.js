@@ -89,11 +89,11 @@ test('#5506 silinx-pic24/pic18, the PIC18: an entry of its own, that loads of th
   }
 });
 
-test('#5506 silinx-pic24/pic32, the PIC32MX\'s emulator: an entry of its own, that loads nothing of the others\' but the Intel HEX records', async () => {
+test('#5506 silinx-pic24/pic32, the PIC32MX\'s emulator: an entry of its own, that loads nothing of the others\' but the Intel HEX records and the Explorer 16/32', async () => {
   const api = await import('../packages/silinx-pic24/src/pic32/index.js');
   assert.deepEqual([typeof api.Pic32Cpu, api.device.PIC32MX360F512L.name], ['function', 'PIC32MX360F512L']);
   for (const f of sources('packages/silinx-pic24/src/pic32')) {
-    for (const [, spec] of read(path.join(ROOT, f)).matchAll(/\bfrom\s+'([^']+)'/g)) assert.ok(spec.startsWith('./') || spec === '../ihex.js', `${f}: ${spec}`);
+    for (const [, spec] of read(path.join(ROOT, f)).matchAll(/\bfrom\s+'([^']+)'/g)) assert.ok(spec.startsWith('./') || ['../ihex.js', '../explorer1632.js', '../explorer1632-pins.js'].includes(spec), `${f}: ${spec}`);
   }
 });
 

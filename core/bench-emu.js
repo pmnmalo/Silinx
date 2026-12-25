@@ -83,6 +83,7 @@ const EMU_BOARDS = {
   // (an Explorer 16/32's, its LEDs, buttons, potentiometer and LCD: core/bench-emu-explorer.js, #5484)
   'mcu:pic24': (n, { driven, used }) => explorerBoard(n, mcuBoard(n.board), driven, used),
   'mcu:dspic33': (n, { driven, used }) => explorerBoard(n, mcuBoard(n.board), driven, used),
+  'mcu:pic32': (n, { driven, used }) => explorerBoard(n, mcuBoard(n.board), driven, used),
   // (a PICDEM 2 Plus's, #5506, or a PICDEM 4's, #10068)
   'mcu:pic16': (n, { driven, used }) => (n.board === 'picdem4' ? picdem4Board : picdemBoard)(n, nodeMcuBoard(n), driven, used),
   // (an ESP32 board's pins, #5495: a DevKit has no LED of its program's, a XIAO ESP32S3 its own on GPIO21, on at 0, #10123)
@@ -183,7 +184,7 @@ function onTime(trace, t0, t1, at = 1) {
 // the boards with LEDs, buttons, analog parts and an LCD of their own, by their architecture (a PICDEM 4 by its id):
 // what they show, a part set
 const EXPLORER = { state: explorerState, set: setExplorerInput };
-const OWN_PARTS = { pic24: EXPLORER, dspic33: EXPLORER, pic16: { state: picdemState, set: setPicdemInput }, picdem4: { state: picdem4State, set: setPicdem4Input } };
+const OWN_PARTS = { pic24: EXPLORER, dspic33: EXPLORER, pic32: EXPLORER, pic16: { state: picdemState, set: setPicdemInput }, picdem4: { state: picdem4State, set: setPicdem4Input } };
 const ownParts = (b) => OWN_PARTS[b.board?.id] ?? OWN_PARTS[b.arch];
 
 /**

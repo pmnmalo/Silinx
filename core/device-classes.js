@@ -82,6 +82,9 @@ export const DEVICE_CLASSES = {
       // (its C written here, built outside Silinx: no dsPIC33 C compiler of Silinx's yet, #5506; no I²C bus of its board's)
       dspic33: { text: 'a dsPIC33', type: 'dsPIC33', buses: ['spi'], usbUart: 'UART', firmware: 'firmware: a .hex of the project (made outside Silinx: XC16\'s)', outside: 'XC16',
         builds: [], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
+      // (its C the same way, no PIC32 C compiler of Silinx's yet, #5506; its I²C modules not in its engine yet)
+      pic32: { text: 'a PIC32', type: 'PIC32', buses: ['spi'], usbUart: 'UART', firmware: 'firmware: a .hex of the project (made outside Silinx: XC32\'s)', outside: 'XC32',
+        builds: [], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
       // (its C by Silinx's own compiler, #10325, or a .hex made elsewhere, XC8's, #5506; no SPI in its engine yet)
       pic16: { text: 'a PIC16', type: 'PIC16', buses: ['i2c'], firmware: 'firmware: a .hex of the project (its Build\'s or XC8\'s)',
         builds: ['pic16'], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
@@ -204,7 +207,7 @@ export const USB_WAYS = { spi: 'into its SPI flash, over its USB', dfu: 'by its 
  *  `pickit`: a microcontroller board's own debugger, or none). */
 export const programmedSaid = ({ programmer, usb, pickit }) => USB_WAYS[usb] ?? ((pickit && PROGRAMMERS[programmer].own) || PROGRAMMERS[programmer].said);
 
-/** The compiler outside Silinx that builds a kind's C ('XC16'), when Silinx has none for it, or null (#5506). */
+/** The compiler outside Silinx that builds a kind's C ('XC16', 'XC32'), when Silinx has none for it, or null (#5506). */
 export const outsideCompiler = (kind) => (classOf(kind) === 'mcu' ? rowOf(kind).outside ?? null : null);
 /** The programmer of the boards of the kind `kind`, its default; null: none. */
 export const archProgrammer = (kind) => (classOf(kind) === 'mcu' ? rowOf(kind).programmers[0] ?? null : null);

@@ -57,6 +57,8 @@ const FR2433_J2 = ['P1_1', 'P2_2', 'P3_2', 'P2_6', 'P2_5', 'P3_1', 'P2_1', 'P2_0
 const pic24Pins = () => Object.entries(PIC24_PINS).flatMap(([p, bits]) => bits.map(b => `R${p}${b}`));
 // (the dsPIC33EP512MU810's, its 100-pin package's: the PIC24's but RF7, no port of it, its VUSB, #5506)
 const dspic33Pins = () => pic24Pins().filter(p => p !== 'RF7');
+// (the PIC32MX360F512L's, its 100-pin package's: the PIC24's and RF6, its pin 55, #5506)
+const pic32Pins = () => pic24Pins().flatMap(p => (p === 'RF7' ? ['RF6', p] : [p]));
 // (a PIC16F877A's port pins: RA0..RA5, RB0..RB7, RC0..RC7, RD0..RD7, RE0..RE2)
 const pic16Pins = () => [['A', 6], ['B', 8], ['C', 8], ['D', 8], ['E', 3]].flatMap(([p, n]) => Array.from({ length: n }, (_, k) => `R${p}${k}`));
 // an 8-pin PIC12 on the PICDEM 4 (#10068), in the upper pins of its other socket, U5: silinx-pic24's PICDEM_4.u5; no USART, GP3 an input only
@@ -65,7 +67,7 @@ const PIC12_U5 = { lines: { RA0: 'GP0', RA1: 'GP1', RA2: 'GP2', RA5: 'GP3', RA6:
 const PIC14_U5 = { lines: { RA0: 'RA0', RA1: 'RA1', RA2: 'RA2', RA5: 'RA3', RA6: 'RA4', RA7: 'RA5', RB0: 'RC0', RB1: 'RC1', RB2: 'RC2', RB3: 'RC3', RB4: 'RC4', RB5: 'RC5' },
   pins: ['RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'RA5', 'RC0', 'RC1', 'RC2', 'RC3', 'RC4', 'RC5'], inputOnly: ['RA3'], uarts: {} };
 
-/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, dspic33 and pic16, silinx-pic24's; rp2040, rp2040js's; esp32, nrf52 (the micro:bit) and nrf52840, MicroPython in WebAssembly; stm32 and ra4m1, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
+/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, dspic33, pic16 and pic32, silinx-pic24's; rp2040, rp2040js's; esp32, nrf52 (the micro:bit) and nrf52840, MicroPython in WebAssembly; stm32 and ra4m1, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
  *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
  *  takes (`langs`, its kind's, the first its default), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
  *  ({ name: { scl, sda } }). The Explorer 16/32's UART is its USB-UART's pins (the MCP2221A's: the device's TX RF5, its
@@ -93,6 +95,12 @@ const BOARD_ROWS = [
     programmer: 'ipe', pickit: 'the board\'s own debugger (PKOB4)', uarts: { UART: { tx: 'RF5', rx: 'RF4' } },
     spis: { mikroBUS_A: { sck: 'RG6', mosi: 'RG8', miso: 'RG7', ss: 'RG9' } }, i2cs: {},
     noBus: { mikroBUS_B: 'its MISO is on VBUS, no port of the dsPIC33EP512MU810', I2C1: 'its sockets\' SCL and SDA are on RG2 and RG3, inputs only on the dsPIC33EP512MU810' } },
+  // (the same board with the PIC32MX360F512L's module, DS61147B, #5506: both sockets' SPI works, SPI2 and SPI1; their I²C reaches I2C1,
+  // which its engine has not yet)
+  { id: 'explorer-1632-pic32', name: 'Explorer 16/32 (PIC32MX360F512L)', arch: 'pic32', mcu: 'PIC32MX360F512L', clockHz: 8e6, vio: 3.3, pins: pic32Pins(), firmwares: ['hex'],
+    programmer: 'ipe', pickit: 'the board\'s own debugger (PKOB4)', uarts: { UART: { tx: 'RF5', rx: 'RF4' } },
+    spis: { mikroBUS_A: { sck: 'RG6', mosi: 'RG8', miso: 'RG7', ss: 'RG9' }, mikroBUS_B: { sck: 'RF6', mosi: 'RF8', miso: 'RF7', ss: 'RB2' } }, i2cs: {},
+    noBus: { I2C1: 'Silinx does not emulate the PIC32MX360F512L\'s I²C modules yet' } },
   // (Microchip's PICDEM 2 Plus of 2002, #5506: its PIC16F877A at the 4 MHz of its canned oscillator, 5 V; its UART the
   // USART's pins, its RS-232 connector's; its I²C bus the MSSP's, its EEPROM's and its thermal sensor's too;
   // no SPI bus: the MSSP's is not simulated)

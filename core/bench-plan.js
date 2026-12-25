@@ -291,7 +291,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     return { ...e, programmer, state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
   if (outsideCompiler(boardKind(b))) {
-    // (a dsPIC33's: its .hex given, made outside Silinx, #5506; its C not compiled here)
+    // (a dsPIC33's or a PIC32's: its .hex given, made outside Silinx, #5506; its C not compiled here)
     const fw = /\.hex$/i.test(n.firmware || '') ? n.firmware : null, given = { ...e, programmer: b.programmer, pickit: b.pickit };
     if (fw && exists.has(fw)) return { ...given, image: fw, state: 'given', reason: `its .hex ${fw}, made outside Silinx` };
     return { ...given, state: 'not buildable',
