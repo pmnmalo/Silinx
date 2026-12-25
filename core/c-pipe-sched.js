@@ -312,7 +312,7 @@ export const pipelineSchedMethods = {
     P.pipe = { src: s, sts: this.pipeBlocks(body, L, mk), step: s.kind === 'for' ? s.step : null, stepFree: free, own: free ? own : null, cond: s.cond, loc: s.loc, ii: info.pipeline, info, locals, deps: s.deps };
     P.stmts.push({ kind: 'empty', loc: s.loc });
     P.term = { goto: exit };
-    cur.term = s.kind === 'do' || !s.cond ? { goto: P } : { cond: s.cond, t: P, f: exit };
+    cur.term = s.kind === 'do' || !s.cond ? { goto: P } : { cond: s.cond, t: P, f: exit, enter: true };
     info.blocks = [P];
     return exit;
   },

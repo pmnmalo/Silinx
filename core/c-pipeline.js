@@ -253,7 +253,7 @@ export const pipelineMethods = {
       info.blocks = sts.slice(1);
     } else {
       last.term = { cond, t: first, f: exit };
-      cur.term = { cond, t: first, f: exit };
+      cur.term = { cond, t: first, f: exit, enter: true };
       info.blocks = sts;
     }
     info.memII = this.accessesMem(s) ? 'it accesses a memory, an access a state' : 'it reads or writes a stream, an access a state';

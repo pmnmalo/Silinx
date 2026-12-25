@@ -26,7 +26,7 @@ import { loopPragma, tripcountArgs, unrollBy } from './c-pragma.js';
 import { inlineCalls } from './c-inline.js';
 import { withSeqMath } from './c-dataflow-float.js';
 import { blackboxMethods } from './c-blackbox.js';
-import { subMethods } from './c-submodule.js';
+import { leaves, subMethods } from './c-submodule.js';
 import { markAutoPipeline, innerLoops, pipelineMethods, PIPELINE_LOOPS } from './c-pipeline.js';
 import { outFirstMethods } from './c-out-first.js';
 import { pipelineSchedMethods } from './c-pipe-sched.js';
@@ -583,7 +583,7 @@ class SeqFlow extends Flow {
   /** The record of a loop for the report: its line, its count (checkC's), what its pragmas made. */
   loopInfo(s) {
     const c = this.loopCount(s);
-    const info = { line: s.loc.line, name: s.label || null, trip: c.trip, max: c.max, unroll: null, pipeline: null, blocks: [], loc: s.loc };
+    const info = { line: s.loc.line, name: s.label || null, trip: c.trip, max: c.max, unroll: null, pipeline: null, blocks: [], loc: s.loc, leaves: leaves(s.body) };
     (this.loopReport ||= []).push(info);
     return info;
   }
@@ -777,7 +777,7 @@ class SeqFlow extends Flow {
       ...(this.freeRun ? { freeRun: this.freeRun, fnPipe: { ii: this.fnPipe.pipeII, depth: this.fnPipe.depth, ...(this.fnPipe.memII ? { why: this.fnPipe.memII } : {}) } } : {}),
       ...(this.statesAdded ? { overflow: this.statesAdded } : {}), ...(this.subStates ? { subStates: this.subStates, units: this.units, unitsNs: this.unitsNs, chains: this.chains } : {}), slowLoops: this.slowLoops || [],
       ...(this.deepen?.length ? { deepen: this.deepen } : {}), ...(this.banked ? { banked: [...this.banked.values()] } : {}), ...(this.nested ? { nested: [...this.nested.values()] } : {}),
-      loops: this.loops || [], blocks: this.reached || [], loopStates: (this.loopReport || []).map((l) => l.blocks.filter((b) => b.num).map((b) => b.num)), fifos: (this.fifos || []).filter((x) => x.used).map((x) => ({ name: x.port ?? x.name, dir: x.dir, w: x.t.w, s: x.t.s, ...(x.polled ? { polled: true } : {}), ...(x.ptr ? { ptr: x.ptr } : {}), ...(x.hs ? { hs: true } : {}), ...(x.fields ? { fields: x.fields } : {}) })),
+      loops: this.loops || [], blocks: this.reached || [], loopStates: (this.loopReport || []).map((l) => l.blocks.filter((b) => b.num).map((b) => b.num)), loopLeft: (this.loopReport || []).map((l) => l.leaves), fifos: (this.fifos || []).filter((x) => x.used).map((x) => ({ name: x.port ?? x.name, dir: x.dir, w: x.t.w, s: x.t.s, ...(x.polled ? { polled: true } : {}), ...(x.ptr ? { ptr: x.ptr } : {}), ...(x.hs ? { hs: true } : {}), ...(x.fields ? { fields: x.fields } : {}) })),
       extMems: (this.mems || []).filter((x) => x.ext).map((x) => ({ name: x.port ?? x.name, n: x.n, w: x.t.w, s: x.t.s, aw: x.aw, read: x.read, written: x.written, ...(x.fields ? { fields: x.fields } : {}), ...(x.bram ? { bram: x.bram } : {}), ...(x.part ? { part: x.part } : {}), ...(x.storage ? { storage: x.storage } : {}) })),
     };
   }
