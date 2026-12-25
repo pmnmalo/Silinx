@@ -5879,6 +5879,143 @@ are the teacher's: beside the results in the run's JSON (`{ results, similarity 
 in a CSV of their own, never in a result, so in no student's report, copy, issue or check, and a run of the visible tests refuses the
 comparison. Each submission is read in a grading process of its own, and nothing leaves the teacher's computer.
 
+## I/O Pin Planning
+
+I/O Pin Planning puts the ports of an FPGA's top module on the pins of its package, and keeps them in one constraints file.
+Which file that is, how it starts, and what the board gives a port follow
+[PROJECT.md](PROJECT.md); a design's pins on the bench and the Board Resources
+panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELINES.md](UI-GUIDELINES.md).
+
+### Availability
+
+- It opens for the top module of an FPGA on the bench. Each FPGA has its own.
+- With no FPGA on the bench its menu item is disabled. For a top that is not in the project it says so, and how to set one.
+- On a phone, and in a followed project, it is read only, with a notice: no *Auto-assign from Board*, no *Clear All*, its
+  fields disabled, no port dragged or taken off its pin.
+
+### The format of the constraints file
+
+| Format, and extension | Families of devices |
+|---|---|
+| UCF | Spartan-3, 3E, 3A, 3AN, 3A DSP, Spartan-6, Virtex-4, 5, 6 and 7 |
+| XDC | Artix-7, Spartan-7, Kintex-7, Zynq-7000 |
+| PCF | iCE40 |
+| LPF | ECP5, MachXO2, MachXO3 |
+| CST | Gowin GW1N |
+| CCF | GateMate |
+| QSF | MAX 10, Cyclone IV E, Cyclone V |
+| PDC | CrossLink-NX, Certus-NX |
+
+### Ports and names
+
+- There is one row per port bit. A bus's bit is `led<3>`, as in a UCF; the other formats write `led[3]`.
+- In a UCF, `x[1]` and `x(1)` of a bus of the top are read as `x<1>` and written back so. Another name in brackets stays as
+  it is written, marked `# not a port of the top module`.
+- In a UCF an escaped Verilog name and a VHDL extended identifier take the name XST gives them: `\opcode[0]` is
+  `_opcode[0]_`, `\Mixed\` is `_Mixed_`.
+
+### Properties of a pin
+
+| Format (–: none) | I/O standard | Drive (mA) | Slew | Pull |
+|---|---|---|---|---|
+| UCF, XDC | the family's | 2, 4, 6, 8, 12, 16, 24 | slow, fast, quietio | up, down, keeper |
+| PCF | – | – | – | up |
+| LPF | the ECP5's list | 4, 8, 12, 16 | slow, fast | up, down, keeper |
+| CST | the Gowin's list | 4, 8, 12, 16, 24 | – | up, down, keeper |
+| CCF | – | 3, 6, 9, 12 | slow, fast | up, down, keeper |
+| QSF | the family's, by Quartus's names | – | – | up |
+| PDC | the Nexus's list | – | slow, med, fast | up, down, keeper |
+
+- Every format holds a clock's period: a CST, a CCF and a QSF hold it in a `create_clock` comment; a PCF and an LPF hold it
+  as a frequency in MHz.
+- A pin with no I/O standard of its own is written with its board's in an XDC, a QSF, a CST and a PDC. A UCF gets none. An
+  I/O standard given by the user wins.
+
+### Placing, moving and clearing
+
+- **In the table**, a pin is typed, or chosen among the board's resources.
+- **On the board**, a port is dragged onto a part of the drawing or a row of Board Resources:
+  - a bus takes the pins in a row, its lowest bit on the part dropped on, and moves back when the row ends too soon;
+  - the bits a row has no room for lose their pin, with a warning: *d has 6 bits, btn 4: d<4>, d<5> not placed*;
+  - one bit of a bus, dragged alone, moves alone; the other bits keep their pins;
+  - the pin takes the resource's pull, drive and slew, and a one-bit input dropped on a clock takes its period;
+  - a pin another port has is taken from it, and the console says so: *sw<0> taken from a*;
+  - an output on an input of the board, or an input on an output, is placed with a warning. An inout, and a Pmod, have none.
+- **On a digit of a seven-segment display**, one bit takes the digit's anode, and a port named `dp` the point. Seven bits
+  take the segments, eight the segments and the point, and as many bits as digits the anodes.
+- **Off its pin**: a port's or a bit's `✕` in the Ports list, or *Remove … from its pin* on a used resource's right-click
+  menu. A clock's period goes with it.
+- **The same pin on two ports**, typed in the table, is accepted and saved. Both cells are marked, and the console warns
+  each time the set of such pins changes: *pins assigned more than once: M5, P11.*
+- **Clear All** takes every port off its pin. Undo and Redo cover the pins and the file's other lines together.
+
+### Auto-assign from Board
+
+- A port goes by its name to the board's resource of that name. `btn0` and `led_1` go to that one button or LED.
+- A port that already has a pin moves to the one found for it. Its I/O standard, pull and slew stay where the
+  board sets none.
+- Ports no name matches go by direction: inputs to the free switches, then the free buttons; outputs to the free LEDs.
+- An inout is never guessed. A display, serial or clock port (`seg`, `tx`, `rx`, `clk`) never goes by direction.
+- The pull, the drive and the clock's period come from the board. The console says how many were assigned, those by direction,
+  and those *not assigned*; when none is, as a warning.
+
+### Reading and rewriting a file written by hand
+
+Opening a file does not change it, and text typed in the Text view is saved as typed. A pin changed in the table writes the
+text again from the table. `pin_planning` writes it again too, as follows.
+
+| Of the file | After it |
+|---|---|
+| Pins and their properties | kept, one entry per port |
+| Its first line | a new one, which names the top, the device and the board |
+| Order | a UCF's ports in the module's order; the other formats keep the ports' order in the file |
+| Ports the top does not have | kept |
+| Port bits with no pin | in a UCF, a comment each: `# NET "led<0>" LOC = "" ;  # unassigned` |
+| Lines it does not edit, UCF | kept below, under `# Other constraints (kept as written)`: `INST`, `OFFSET`, `TIMEGRP`, … |
+| A command it does not edit, XDC and QSF | kept, after the pins |
+| `BLOCK` and `SYSCONFIG` (LPF), `ldc_set_sysconfig` (PDC) | kept, before the pins |
+| Any other statement, PCF, LPF, CST, CCF, PDC | refused, with its line; the file is not written |
+
+### Saving
+
+- A change is saved on its own. A new file is not written by being shown: a save or a *Check* makes it. The three views
+  follow the file when its text editor or another program changes it.
+- When the file changed on the disk and that is not yet known, a save asks first (*File Changed on Disk*): *Load from Disk*
+  or *Keep the Editor's*.
+
+### Check Constraints
+
+| Finding | UCF | PCF, LPF, CST, CCF, QSF, PDC |
+|---|---|---|
+| A syntax error | error, each one | error, the first only |
+| A name that is no port of the top | error; a timing constraint's, a warning | warning |
+| One pin given to two ports | error | error |
+| A pin name not of the package's form or range | error | error |
+| A pin on no resource of the board | warning | warning |
+| An I/O standard the family does not have | error | warning |
+| An I/O standard of another voltage than the pin's bank | – | error, with a board |
+| A drive or slew the family does not have | error | error |
+| Port bits with no pin | warning, once a pin is placed | warning |
+
+- An XDC's first syntax error and a slew the family does not have are errors; a name that is no port, a warning.
+- A UCF also reports a whole bus given a pin with no bit, a bit out of the bus's range, a missing `;`, a timing group nothing
+  defines and a wildcard that matches no port (errors), and an attribute it does not know (warning).
+
+### MCP tools
+
+- **`pin_planning`** (with several devices, of the device `node`) applies `clear`, `auto`, `pins`, `attributes`, in this
+  order. In `pins`, `""` takes a net off its pin and its properties with it, not its clock's period; in `attributes`,
+  `none` takes one off.
+- It answers the file's path, the nets on a pin and in all, and warns of those with none. With no file yet it makes one,
+  starting from the board's pins. On a Gowin, a pin given takes its bank's I/O standard, over the one the net had.
+- It refuses, and leaves the file as it was, for:
+  - a pin given to two nets; a net that is not of the top; a property of a net with no pin;
+  - a property the format does not have, or a drive, slew or pull outside the table above;
+  - in a PCF, LPF, CST, CCF, QSF or PDC, a pin name not of the package, or an I/O standard of another voltage;
+  - `auto` with no board; a project with no top; a project with no FPGA.
+- **`check_constraints`** checks the project's file, or `file`. It refuses another kind of file, and one that is not there.
+- **`constraints_wizard`** is deprecated: it runs `pin_planning` with `auto`, and warns.
+
 ## Where each part runs
 
 | Part | Browser | Local server | Outside tools |
