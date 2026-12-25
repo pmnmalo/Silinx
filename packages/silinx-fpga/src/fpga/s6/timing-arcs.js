@@ -3,6 +3,9 @@
 // multiplexers, carry chain stage by stage, flip-flops, shift registers; a block RAM's and a DSP48A1's. Their delays by
 // trce's arc types, per site class (the fitted model: fpga/s6/timing-model.js; measured in research/s6/sta6.mjs).
 
+import { dspArcs6 } from './dsp-arcs.js';
+import { S6_SPEED_3 } from './timing-model.js';
+
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 /** The arcs' delays by trce's type (ns); the carry chain's apart (CARRY_DEFAULTS, a model's `carry`). */
@@ -124,31 +127,19 @@ function ramData(m, T, rams) {
   });
 }
 
-// a DSP48A1's input registers by port (#7329): A's and B's two stages (A0REG, A1REG…), C's and D's one
-const DSP_INPUT_REGS = { A: ['A0REG', 'A1REG'], B: ['B0REG', 'B1REG'], C: ['CREG'], D: ['DREG'] };
-
 /**
  * A block RAM's or DSP48A1's arcs on its pins in use (ins, outs: pin names): a block RAM's data out after its clock,
- * its inputs before it; a DSP48A1's input with its own register (B0REG…, #7329) that register's setup, else with its
- * multiplier register (MREG) its A, B and D inputs before the clock; its P after the MREG's clock; without registers
- * its inputs to P through it. Delays from trce's types by prefix (T.types), else T's.
+ * its inputs before it, from trce's types by prefix (T.types), else T's; a DSP48A1's by its registers and its operation
+ * (dsp-arcs.js, #10488), constants: Map pin -> 0 or 1, its pins on a constant net.
  */
-export function hardArcs6(inst, ins, outs, T = ARC_DEFAULTS) {
-  const comb = [], setup = [], clkToOut = [], ty = (re, d) => { const v = Object.entries(T.types ?? {}).filter(([k]) => re.test(k)).map(([, x]) => x); return v.length ? Math.max(...v) : d; };
+export function hardArcs6(inst, ins, outs, T = ARC_DEFAULTS, constants = new Map()) {
+  if (inst.type === 'DSP48A1') return dspArcs6(inst, ins, outs, constants, T.dsp ?? S6_SPEED_3.arcs.dsp);
+  const setup = [], clkToOut = [], ty = (re, d) => { const v = Object.entries(T.types ?? {}).filter(([k]) => re.test(k)).map(([, x]) => x); return v.length ? Math.max(...v) : d; };
   if (/^RAMB(8|16)BWER$/.test(inst.type)) {
     for (const o of outs) if (/^DO/.test(o)) clkToOut.push([o, ty(/^Trcko_DO/, 1.85)]);
     for (const i of ins) if (/^(ADDR|DI|WE|EN|RST|REGCE)/.test(i)) setup.push([i, ty(/^Trcck|^Trdck/, 0.3)]);
-  } else if (inst.type === 'DSP48A1') {
-    const reg = a => inst.cfg.some(c => c.attr === a && c.value === '1');
-    // (an input into its own register: that register's setup, trce's Tdspdck_B_B0REG, 0.172 ns at -2; the paths
-    // beyond it the DSP48A1's own, not the pins')
-    const own = i => { const p = /^([ABCD])\d/.exec(i)?.[1]; return p && DSP_INPUT_REGS[p].some(reg) ? p : null; };
-    for (const i of ins) { const p = own(i); if (p) setup.push([i, ty(new RegExp(`^Tdspdck_${p}_${p}\\d?REG`), 0.15)]); }
-    const free = ins.filter(i => !own(i));
-    if (reg('MREG')) { for (const i of free) if (/^[ABD]\d/.test(i)) setup.push([i, ty(/^Tdspdck_[ABD]_MREG/, 3.1)]); for (const o of outs) if (/^P\d/.test(o)) clkToOut.push([o, ty(/^Tdspcko_P_MREG/, 1.6)]); }
-    else if (!reg('PREG')) for (const i of free) if (/^[ABDC]\d/.test(i)) for (const o of outs) if (/^P\d/.test(o)) comb.push([i, o, ty(/^Tdspdo_[AB]_P/, 4.0)]);
   }
-  return { comb, setup, clkToOut };
+  return { comb: [], setup, clkToOut };
 }
 
 /** A slice site's timing class: its tile's kind and its column's parity (an odd X a SLICEX; an even one a SLICEL or SLICEM by the tile). */

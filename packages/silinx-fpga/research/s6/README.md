@@ -223,6 +223,18 @@ node research/s6/fit-model6.mjs --grade=2 ~/s6-lx9-night1/impl-mimas-v2/* ~/s6-l
   DSP48A1's B input through its B0REG, given the MREG's setup, #7329, at -3 too) and traffic (-14%, -21%: long nets).
   With #7329's fix (a DSP48A1's input into its own register, that register's setup): the median 2.8% (mean -3.5%), the
   stopwatch 5.886 ns against trce's 5.930 (6.521 against 6.733 from the open synthesis's netlist).
+- **A DSP48A1's delays (#10488, 24 and 25 December 2026)**, `dsp-arcs6.mjs` and `fpga/s6/dsp-arcs.js`: before, only its MREG counted, so
+  a multiplier with a register at its inputs or at P had no path through it (a filter of four multiplies: 2.363 ns against
+  trce's 15.857). Measured on designs routed by Silinx, each register alone and together and fifteen operations, at -3 and -2.
+  Three things of the operation change them, by OPMODE's bits: the multiplier in use, both inputs of the post-adder, the
+  pre-adder; carry-in and subtraction do not. The paths between two registers inside it are not in trce's path report but in its
+  component switching limits (they need a PERIOD constraint): the period takes the larger of the two. trce leaves one path
+  out: with MREG and PREG off and OPMODEREG on, A1REG and B1REG through the multiplier to P, which it has when they are
+  the only registers (5.013 ns); Silinx keeps it, so its period there is longer than trce's (14 to 30%). With MREG on
+  and OPMODE from signals, trce's D to P is the slowest operation's, through the multiplier; Silinx's too. The 70,338 delays and
+  limits of the fit's reports: none longer than Silinx's, 333 shorter (mostly that path, and inputs whose way to the MREG
+  trce leaves out when the operation does not use it). The period on the other 65 designs of the fit's 69 is within 4.4% of trce's, and on
+  the 19 kept out of it from -1.8% to +4.0% (before, -87% to +8%). Three delays are still added up, not measured (the script's header).
 - **The model by the part** (`speedModelS6`): `analyzeTimingS6` and nextpnr's netlist arcs (TMG, `fpga/s6/nextpnr.js`)
   take the design's part's grade (its XDL's `xc6slx9csg324-2`), -3's for another. nextpnr's chip database keeps -3's
   delays (`nextpnr-export.js`, one grade a device): its placement and routing are timed at -3, Silinx's timing step and
@@ -691,7 +703,7 @@ Designs ISE implements (`ise-s6.sh impl`), as the routing of a global clock need
   selects at and below it and the data, O5 or bypass, below it; a CY and COUT the data at it too), each arc with
   trce's own type (`Topad`, `Tbxd`, `Tcind`, `Topcya` …); a flip-flop's data by its input mux, the second flip-flop
   (L5FF) from O5; one set as a gate (`#AND2L`) passes through (Tito_logic, 0.75 ns). A block RAM's data out and a
-  DSP48A1's inputs and P by its registers (`hardArcs6`). The slice arcs' delays depend on the **site class**
+  DSP48A1's inputs and P by its registers and its operation (`hardArcs6`; measured apart, #10488, below). The slice arcs' delays depend on the **site class**
   (`siteClass`: an odd column's SLICEX has Tilo 0.259, Tcko 0.391, Tas 0.322 ns; an even column's SLICEL / SLICEM
   0.203 to 0.205, 0.408 / 0.447 ns by the tile), not on the instance's type. The clock's arrival at each flip-flop
   is a base plus a delay per node of its routed tree (fitted on the clock nets' `.dly` delays).
