@@ -77,7 +77,8 @@ register transfers, an encoding not allocated. `itAfter(w, it)` follows a Thumb 
 LLVM's disassembler, on every 16-bit encoding and on 90000 words over the A32 and the 32-bit Thumb spaces.
 
 `new Idle(cpu, devices).run(cycles)` does what `cpu.run(cycles)` does, but the turns of a loop that waits (one that leaves the
-registers, the memory and the peripherals as they were) are passed at once, their clocks and their instructions counted.
+registers, the memory and the peripherals as they were), or that only counts (a delay, of the A32 instructions `src/steady.js`
+names), are passed at once, their clocks and their instructions counted.
 `devices` says of the peripherals what the core cannot know: `look()`, a turn begins; `still()`, the clock before which what
 it read stays the same, 0 when it did something.
 

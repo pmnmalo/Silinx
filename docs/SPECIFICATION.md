@@ -4293,7 +4293,9 @@ The program's end is said: returned (info), or an error that stops the device.
   the instruction's address;
 - a loop that only waits (it leaves the registers, the memory and the PS's registers as they were: `for (;;) { }`, a wait for
   the UART, for an EMIO line) is passed many turns at a time (#10589, `packages/silinx-cortexa/src/idle.js`), up to the first
-  clock at which what it reads can change and never past the scheduler's window; the run is that of every turn. With a
+  clock at which what it reads can change and never past the scheduler's window; the run is that of every turn. So is a delay, a
+  loop that only adds the same to registers and to words of the program's memory at each turn (`steady.js`), as far as the turn whose
+  conditions differ; one in the Thumb state, or with other instructions than a delay's, is run whole. With a
   breakpoint, a step, or its variables or registers in the waves, every instruction is run;
 - the two engines count time differently (a step of the interpreter, or an instruction, is one clock), so a delay loop's
   length differs between them, and from the board's.
