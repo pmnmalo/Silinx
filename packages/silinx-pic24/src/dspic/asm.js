@@ -1,6 +1,6 @@
 // silinx-pic24 - the assembler's dsPIC33 instructions (#5506), in xc16-as's syntax: the DSP engine's, with their
 // prefetches ([w8]+=2, w4) and write-back (w13, [w13]+=2), the accumulators' (A, B), DO, DIVF and BRA on the
-// accumulators' flags. An extension of the PIC24's assembler (asm.js), which knows none of them:
+// accumulators' flags; and the dsPIC33E's own forms of the program flow (flow.js). An extension of the PIC24's assembler (asm.js), which knows none of them:
 //
 //   const { words, labels } = dspAssemble(['mac w4*w5, a, [w8]+=2, w4, [w10]+=2, w5']);
 
@@ -9,6 +9,7 @@ import { DSP_SFR } from './cpu.js';
 
 const PAIRS = { '4*5': 0, '4*6': 1, '4*7': 2, '5*6': 4, '5*7': 5, '6*7': 6 };
 const FLAGS = { OA: 0x0c, OB: 0x0d, SA: 0x0e, SB: 0x0f };
+const isW = (t) => /^w(1[0-5]|\d)$/i.test(t ?? '');
 const accOf = (t) => ({ A: 0, B: 1 }[t?.toUpperCase()]);
 const A = (t) => (accOf(t) ?? fail('an accumulator expected, A or B')) << 15;
 
@@ -77,6 +78,18 @@ function any(t) {
 }
 const slit4 = (c, t) => (t == null ? 0 : (lit(c, t, -8, 7, 'Slit4') & 15) << 7);
 
+// CALL.L and GOTO.L Wn: Wn even, W0 to W12, its pair's number at 14:11
+function long(t, base) {
+  const n = w(t);
+  if (n & 1 || n > 12) fail(`W0, W2 to W12, not W${n}`);
+  return [base | ((n + 1) << 11) | n];
+}
+// CPSxx Wb, Wn, a branch by 1, and CPBxx Wb, Wn, an address
+function compare(c, base) {
+  const n = c.ops.length === 2 ? 1 : (value(c.ops[2], c.env) - (c.pc + 2)) / 2;
+  if (c.env.pass === 2) range(n, -32, 31, 'CPBxx\'s branch');
+  return [base | (w(c.ops[0]) << 11) | (c.sfx[0] === 'B' ? 0x400 : 0) | ((n & 63) << 4) | w(c.ops[1])];
+}
 const ENCODERS = {
   MAC: multiply, MSC: multiply, MPY: multiply, ED: distance, EDAC: distance,
   CLR: ({ ops }) => [0xc30000 | A(ops[0]) | tail(ops.slice(1), { write: true })],
@@ -102,19 +115,45 @@ const ENCODERS = {
     if (c.env.pass === 2) range(n, -32768, 32767, 'DO\'s end');
     return [0x080000 | count, n & 0xffff];
   },
+  // (a computed branch's words the dsPIC33E's: 0x0102, 0x0104, 0x0106)
+  RCALL: ({ ops }) => [0x010200 | w(ops[0])],
+  GOTO: ({ ops, sfx }) => (sfx[0] === 'L' ? long(ops[0], 0x018400) : [0x010400 | w(ops[0])]),
+  CALL: ({ ops }) => long(ops[0], 0x018000),
+  REPEAT: (c) => [0x090000 | lit(c, c.ops[0], 0, 0x7fff, 'lit15')],
+  MOVPAG(c) {
+    const page = ['DSRPAG', 'DSWPAG', 'TBLPAG'].indexOf(c.ops[1].toUpperCase());
+    if (page < 0) fail('MOVPAG goes to DSRPAG, DSWPAG or TBLPAG');
+    return [(page << 10) | (c.ops[0].startsWith('#') ? 0xfec000 | lit(c, c.ops[0], 0, 0x3ff >> page, `lit${10 - page}`) : 0xfed000 | w(c.ops[0]))];
+  },
+  // (MUL's word with bit 7 set)
+  MULW(c) {
+    const kind = c.sfx[0] ?? fail('MULW.SS, SU, US or UU'), d = w(c.ops[2]);
+    if (d & 1 || d > 12) fail(`MULW's product goes to W0, W2 to W12, not W${d}`);
+    const { words, errors } = assemble([`mul.${kind} ${c.ops.join(',')}`]);
+    if (errors.length) fail(errors[0].message);
+    return [words[0] | 0x80];
+  },
+  ...Object.fromEntries(['GT', 'LT', 'NE', 'EQ'].flatMap((k, i) => ['CPS', 'CPB'].map((m) => [m + k, (c) => compare(c, 0xe60000 | (i << 15))]))),
   BRA(c) {
+    if (c.ops.length === 1) return [0x010600 | w(c.ops[0])];
     const n = (value(c.ops[1], c.env) - (c.pc + 2)) / 2;
     if (c.env.pass === 2) range(n, -32768, 32767, 'branch');
     return [(FLAGS[c.ops[0].toUpperCase()] << 16) | (n & 0xffff)];
   },
 };
-const SUFFIXES = { MPY: ['N'], SAC: ['R'], MUL: ['UU', 'US', 'SU', 'SS'] };
-const COUNT = { CLR: [1, 6], LAC: [2, 3], SAC: [2, 3], SUB: [1, 1], NEG: [1, 1], SFTAC: [2, 2], DIVF: [2, 2], MUL: [3, 3], DO: [2, 2], BRA: [2, 2] };
+const BW = ['B', 'W'], COMPARES = ['CPSGT', 'CPSLT', 'CPSNE', 'CPSEQ', 'CPBGT', 'CPBLT', 'CPBNE', 'CPBEQ'];
+const SUFFIXES = { ...Object.fromEntries(COMPARES.map((m) => [m, BW])), CALL: ['L'], GOTO: ['L'], MULW: ['UU', 'US', 'SU', 'SS'], MPY: ['N'], SAC: ['R'], MUL: ['UU', 'US', 'SU', 'SS'] };
+const COUNT = {
+  ...Object.fromEntries(COMPARES.map((m) => [m, m[2] === 'S' ? [2, 2] : [3, 3]])), CALL: [1, 1], GOTO: [1, 1], RCALL: [1, 1], REPEAT: [1, 1], MOVPAG: [2, 2], MULW: [3, 3],
+  CLR: [1, 6], LAC: [2, 3], SAC: [2, 3], SUB: [1, 1], NEG: [1, 1], SFTAC: [2, 2], DIVF: [2, 2], MUL: [3, 3], DO: [2, 2], BRA: [1, 2] };
+// what xc16-as refuses right after a REPEAT
+const NOT_REPEATED = new Set([...COMPARES, 'CALL', 'GOTO', 'RCALL', 'BRA', 'DO', 'REPEAT']);
 
 // the mnemonics a PIC24 has too: the dsPIC's by their operands (an accumulator, an accumulator's flag)
 const SHARED = {
   ADD: (o) => accOf(o.at(-1)) != null && o.length <= 3, SUB: (o) => o.length === 1 && accOf(o[0]) != null,
-  MUL: (o) => o.length === 3 && accOf(o[2]) != null, NEG: (o) => o.length === 1 && accOf(o[0]) != null, CLR: (o) => accOf(o[0]) != null, BRA: (o) => o.length === 2 && o[0].toUpperCase() in FLAGS,
+  MUL: (o) => o.length === 3 && accOf(o[2]) != null, NEG: (o) => o.length === 1 && accOf(o[0]) != null, CLR: (o) => accOf(o[0]) != null, BRA: (o) => (o.length === 1 ? isW(o[0]) : o.length === 2 && o[0].toUpperCase() in FLAGS),
+  RCALL: (o) => isW(o[0]), GOTO: (o, sfx) => sfx.length > 0 || isW(o[0]), CALL: (o, sfx) => sfx.length > 0, REPEAT: (o) => o[0]?.startsWith('#'),
 };
 
 /** assemble()'s extension: a dsPIC33 instruction's words, or null for one of the PIC24's. */
@@ -122,12 +161,12 @@ export function dspExtension({ mn, sfx, rest, env, pc, raw }) {
   const enc = Object.hasOwn(ENCODERS, mn) ? ENCODERS[mn] : null;
   if (!enc) return null;
   const ops = rest.trim() ? rest.split(',').map((t) => t.trim()) : [];
-  if (SHARED[mn] && !SHARED[mn](ops)) return null;
+  if (SHARED[mn] && !SHARED[mn](ops, sfx)) return null;
   try {
     if (sfx.length && !(sfx.length === 1 && SUFFIXES[mn]?.includes(sfx[0]))) fail(`Invalid mnemonic: '${[mn, ...sfx].join('.').toLowerCase()}'`);
     const [lo, hi] = COUNT[mn] ?? [1, 7];
     if (ops.length < lo || ops.length > hi) fail(`${mn}: ${lo === hi ? lo : `${lo} to ${hi}`} operand${hi > 1 ? 's' : ''}`);
-    return enc({ mn, sfx, ops, env, pc });
+    return Object.assign(enc({ mn, sfx, ops, env, pc }), { notRepeated: NOT_REPEATED.has(mn) });
   } catch (e) { throw new Error(`${raw.trim()}: ${e.message}`); }
 }
 

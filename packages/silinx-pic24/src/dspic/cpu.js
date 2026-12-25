@@ -1,5 +1,5 @@
 // silinx-pic24 - the dsPIC33's core (#5506): the PIC24's (cpu.js) with the DSP engine's instructions (exec.js), the
-// DO loop in hardware, the X and Y data spaces and their modulo and bit-reversed addressing (agu.js), and the CPU's
+// dsPIC33E's own ones and its cycles (flow.js), the DO loop in hardware, the X and Y data spaces and their modulo and bit-reversed addressing (agu.js), and the CPU's
 // registers they add. A PIC24 loads the same cpu.js and none of this.
 //
 //   const cpu = new DspCPU(program, { ySpace: [0x8000, 0x8fff] });
@@ -10,6 +10,7 @@
 import { CPU } from '../cpu.js';
 import { OPS } from '../decode.js';
 import { dspOps } from './exec.js';
+import { SFA, dspFlowOps, takeSfa } from './flow.js';
 import { aguOf } from './agu.js';
 import { OA, OB, SA, SB, OAB, SAB, DA, EDT, DL_MASK, DL_SHIFT, SATDW, DIV0ERR, combined } from './acc.js';
 import { SFR, RA, IPL_MASK, IPL3, NSTDIS, TRAP } from '../device.js';
@@ -21,7 +22,8 @@ export const DSP_SFR = {
   MODCON: 0x46, XMODSRT: 0x48, XMODEND: 0x4a, YMODSRT: 0x4c, YMODEND: 0x4e, XBREV: 0x50,
 };
 const SRW = SFR.SR >> 1, CORW = SFR.CORCON >> 1, DCW = DSP_SFR.DCOUNT >> 1, DSW = DSP_SFR.DOSTARTL >> 1, DEW = DSP_SFR.DOENDL >> 1;
-const DO_LEVELS = 4, INTCON3W = 0x84 >> 1, DOOVR = 0x0010, SFA = 0x0004;
+const DO_LEVELS = 4, INTCON3W = 0x84 >> 1, DOOVR = 0x0010;
+const CPU_SFR_END = 0x59;   // (the CPU's own registers: read in one cycle, any other SFR in two)
 const s16 = (v) => (v << 16) >> 16;
 
 // DO #lit15, end (0x08, op<15> 0) and DO Wn, end (0x088000): two words, the second the end's offset; the loop's
@@ -36,6 +38,7 @@ function doLoop(cpu, op) {
 
 const DSP_OPS = [...OPS];
 dspOps(DSP_OPS);
+dspFlowOps(DSP_OPS);
 DSP_OPS[0x08] = doLoop;
 
 export class DspCPU extends CPU {
@@ -88,12 +91,28 @@ export class DspCPU extends CPU {
   }
 
   step() {
+    this.npc = -1;           // (an exception's entry, or a cycle asleep, runs no instruction)
     if (!(this.mem[SRW] & DA)) return super.step();
     const end = (this.mem[DEW + 1] << 16) | this.mem[DEW], last = this.pc === end;
-    this.npc = -1;           // (an exception's entry, or a cycle asleep, runs no instruction)
     const n = super.step();
     if (last && this.npc === end + 2 && this.pc === end + 2) this.endOfDo();
     return n;
+  }
+
+  // ---- the stack: an exception's entry (no instruction running) pushes SFA with its return address, the first word;
+  // a return finds it in the last it pops
+  push(v) {
+    if (this.npc === -1) { this.npc = -2; v |= takeSfa(this); }
+    super.push(v);
+  }
+  pop() { return (this.popped = super.pop()); }
+
+  // ---- the cycles the memories take: a program memory's word read as data 4 more, an SFR outside the CPU's 1 more
+  get psvCost() { return 4; }
+  set psvCost(v) {}
+  rdSfr(a) {
+    if (a > CPU_SFR_END) this.stall++;
+    return super.rdSfr(a);
   }
 
   // ---- the addresses: a pointer's step, or an offset from it, as modulo and bit-reversed addressing have them

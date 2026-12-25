@@ -1583,6 +1583,11 @@ phases: the core, the chip around it, its board on the bench. The core is there;
   and write-back, MUL.xx to an accumulator, the saturation, rounding, fractional and integer modes, DO in hardware (four loops deep), modulo and
   bit-reversed addressing, the arithmetic error traps. A fifth DO in four is a software trap and enters no loop. An X
   prefetch in the Y data space, or a Y one outside it, reads 0 and is said once.
+- **The dsPIC33E's own CPU:** CALL.L, GOTO.L, CPBxx, MOVPAG, MULW, REPEAT's 15 bits and its whole Wn; its own words for the
+  computed RCALL, GOTO and BRA and for CPSxx; the Stack Frame Active bit through LNK, ULNK, calls, exceptions and returns;
+  its cycles: 4 for a change of the PC, 5 for a CPBxx taken and a table read, 6 for a return (5 with an exception pending), 4
+  more for a program word read as data, 1 more for a read of a register outside the CPU's. An exception's entry takes the PIC24's
+  4 cycles and clears that bit: neither is in the two manuals it is made from.
 - **The PIC24 is not changed by it:** the DSP instructions are illegal on it, as on the device, and it loads none of them.
 - Its reference is the Programmer's Reference Manual (DS70000157) and its worked examples, its registers and addressing the
   dsPIC33EP512MU810's data sheet (DS70616); its encodings are checked against xc16-as.
