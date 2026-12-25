@@ -128,10 +128,11 @@ export class ContractNode {
   /** Why the engine stopped (an error…), falsy while it runs. */
   get finished() { return this.engine.finished ?? null; }
 
+  /** Its inputs not kept from now on (#10577: Try it's run, whose nodes' states nobody saves). */
+  unkept() { Object.assign(this, { over: true, events: [], limit: 0 }); }
+
   // why its state cannot be saved now, or null
-  get unsaved() {
-    return this.over ? `the node's state cannot be saved: more than ${this.limit} inputs given since its start, not kept (a long run)` : null;
-  }
+  get unsaved() { return this.over ? notKept(this.limit) : null; }
 
   /** Its state: { t (the last run's t1), events } (plain data: structured-clonable, JSON). */
   save() {
@@ -284,6 +285,8 @@ export const engineOf = a => a?.engine ?? a?.node?.engine ?? a;
 /** The inputs and controls an AdapterNode keeps for a replay at most: past them (a long run, the System Emulator's),
  *  its state is no longer saved, said so. */
 const REPLAY_LIMIT = 1 << 20;
+// why a node's state cannot be saved, its inputs not kept: past `limit` of them, or none (unkept())
+const notKept = limit => `the node's state cannot be saved: ${limit ? `more than ${limit} inputs given since its start, not kept (a long run)` : 'its inputs are not kept in this run'}`;
 
 /**
  * An adapter of the scheduler's (core/bench-sim.js: advanceTo, setPin, value, nextEventTime…) behind the contract, as
@@ -319,10 +322,13 @@ export class AdapterNode {
     this.log.push(e);
   }
 
+  /** What it is given not kept from now on (#10577: Try it's run, whose nodes' states nobody saves). */
+  unkept() { Object.assign(this, { over: true, log: [], limit: 0 }); }
+
   // why its state cannot be saved now, or null
   get unsaved() {
     if (this.refusal) return this.refusal;
-    return this.over && typeof this.engine.save !== 'function' ? `the node's state cannot be saved: more than ${this.limit} inputs given since its start, not kept (a long run)` : null;
+    return this.over && typeof this.engine.save !== 'function' ? notKept(this.limit) : null;
   }
 
   /** Its engine's resources freed (an ESP32's Worker). */

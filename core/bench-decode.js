@@ -111,7 +111,7 @@ export const byteText = (b) => `${hex(b)}${b >= 0x20 && b < 0x7f ? ` '${String.f
  */
 export function linkTraffic(sys, { frames = {}, end = sys.now, since = null } = {}) {
   return [...sys.links.values()].map((l) => {
-    if (l.kind !== 'uart') return { link: l.name, kind: l.kind, changes: l.sent.length / 2, bytes: [], warnings: [] };
+    if (l.kind !== 'uart') return { link: l.name, kind: l.kind, changes: sentOf(l) / 2, bytes: [], warnings: [] };
     const frame = frames[l.name] ?? '8N1', how = { baud: l.baud, frame };
     if (since) {
       const c = decoderOf(since, l, frame), reset = !c.said, bytes = fed(c, l), tail = tailOf(c, l, end);
@@ -132,17 +132,21 @@ export function linkTraffic(sys, { frames = {}, end = sys.now, since = null } = 
 const decoders = new WeakMap();
 function decoderOf(store, l, frame) {
   let c = store.get(l);
-  if (!c || c.baud !== l.baud || c.frame !== frame || c.fed > l.sent.length) {
+  if (!c || c.baud !== l.baud || c.frame !== frame || c.fed > sentOf(l)) {
     c = { baud: l.baud, frame, fed: 0, d: new UartLinkDecoder({ baud: l.baud, frame }), bytes: [], count: 0, said: false };
     store.set(l, c);
   }
   return c;
 }
+// a link's changes so far, in entries: those it keeps no longer too (core/bench-sim.js forget, #10577), as `fed` counts
+// them (a link made by hand has none dropped)
+const sentOf = (l) => (l.dropped ?? 0) + l.sent.length;
 // the bytes its changes new since the last give
 function fed(c, l) {
-  if (c.fed >= l.sent.length) return [];
-  c.d.feed(l.sent.slice(c.fed));
-  c.fed = l.sent.length - (l.sent.length % 2);   // (its changes in pairs, [t, level]: a half pair fed with the next)
+  const all = sentOf(l);
+  if (c.fed >= all) return [];
+  c.d.feed(l.sent.slice(Math.max(0, c.fed - (l.dropped ?? 0))));   // (a decoder new since some were dropped: from those kept)
+  c.fed = all - (all % 2);   // (its changes in pairs, [t, level]: a half pair fed with the next)
   return c.d.take();
 }
 // the frame under way at `end`, decoded on a copy of the decoder

@@ -28,9 +28,13 @@ import { matchInWorker } from './pattern-worker.js';
 import { realLagText } from './bench-real.js';
 import { RealTimeClock } from './bench-realtime.js';
 
+// (#10577) an Emulate run's changes kept for each link, the last of them: its reports read those new since the last alone;
+// not an SPI or I²C link's, decoded from the run's start for its warnings
+const KEEP = 50_000;
+
 /** The host: a System's run driven by the messages of `port` (a worker's self, a MessagePort). */
 export function hostSystemRun(port) {
-  let run = null, name = 'system', boards = null, shown = 0, prev = {}, steps = [], since = reportState(), seqEnd = {}, looks = {}, clock = null;
+  let run = null, name = 'system', boards = null, shown = 0, prev = {}, steps = [], since = reportState(), seqEnd = {}, looks = {}, clock = null, buses = null;
   const real = new Map();   // (its real boards' engines, their ports the page's, #9248)
   const post = m => port.postMessage(m);
   const fpgaBoard = node => { const b = boards?.find(x => x.id === node && x.wiring); if (!b) throw new Error(`no FPGA board '${node}'`); return b; };
@@ -48,7 +52,7 @@ export function hostSystemRun(port) {
       if (r.error) { run = null; post({ type: 'failed', error: r.error }); return; }
       try { steps = stimulus ? stimulusSteps(stimulus, { boards: boards || [], terminals: [...r.terminals.keys()], nodes: r.sim.nodes }) : []; }
       catch (e) { run = null; post({ type: 'failed', error: `its stimulus file: ${e.message}` }); return; }
-      run = r; name = system.name; shown = 0; prev = {}; since = reportState(); seqEnd = {}; looks = {};
+      run = r; buses = emulate ? new Set(r.wires.filter(w => w.kind === 'spi' || w.kind === 'i2c').map(w => w.name)) : null; name = system.name; shown = 0; prev = {}; since = reportState(); seqEnd = {}; looks = {};
       if (boards) watchBoards(r.sim, boards);
       // (a Simulate run, which ends: its processors' and its FPGA nodes' pins recorded, each once in its waves, #6550, #6651;
       // an Emulate run has no end)
@@ -56,7 +60,8 @@ export function hostSystemRun(port) {
       if (!emulate) { recordNodes(r.sim, system); setTriggers(r, triggers); }
       // (an Emulate run, in real time: its processors not run instruction by instruction for a call stack it never
       // shows, #6609)
-      else for (const a of r.sim.nodes.values()) { const d = engineOf(a)?.dbg; if (d) d.track = false; }
+      // (nor their inputs kept for a state nobody saves, #10577)
+      else for (const a of r.sim.nodes.values()) { const d = engineOf(a)?.dbg; if (d) d.track = false; (a.unkept ? a : a.node)?.unkept?.(); }
       post({ type: 'ready', nodes: [...r.sim.nodes.keys()], wires: r.wires, terminals: [...r.terminals.keys()], engines: esp32Engines(r.sim), signals: emulate ? null : triggerSignals(r),
         fidelity: Object.fromEntries([...r.sim.nodes].map(([id, a]) => [id, a.fidelity ?? []])),   // (what each device's engine leaves out, #5499)
         boards: boards && boards.map(b => (b.kind === 'circuit' ? { id: b.id, kind: b.kind, inputs: b.inputs, outputs: [] }
@@ -74,7 +79,9 @@ export function hostSystemRun(port) {
       const looked = Object.entries(looks).map(([node, l]) => [node, { values: watchValues(run.sim, node, l.watch ?? []), waves: scopeWaves(run.sim, node, l.scope ?? [], shown) }]);
       shown = run.sim.now;
       // (what is new since the last state alone, #6247: web/js/bench-remote.js merges it)
-      post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, stopped: f.stopped ?? null, boards: shows, ms, ...(clock ? { lag: realLagText(run.sim.nodes) } : {}),
+      const report = systemReport(run, { since });
+      if (buses) run.sim.forget(KEEP, buses);
+      post({ type: 'state', id, report, finished: f.finished, stopped: f.stopped ?? null, boards: shows, ms, ...(clock ? { lag: realLagText(run.sim.nodes) } : {}),
         ...(looked.length ? { looks: Object.fromEntries(looked) } : {}) });
     },
     set({ node, pin, value }) {
