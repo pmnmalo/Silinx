@@ -182,7 +182,8 @@ function uses(toks, report) {
     // s.read(): in a declaration (S v = s.read();), an assignment (x = s.read();) or a return
     if (fn === 'read' && op(toks[k + 4], ')') && op(toks[k + 5], ';')) {
       let r = out.length;
-      while (r > 0 && !STMT_START(out[r - 1])) r--;
+      // (a ; inside parentheses is a for's, not a statement's end, #10768)
+      for (let deep = 0; r > 0 && (deep || !STMT_START(out[r - 1])); r--) deep = op(out[r - 1], ')') ? deep + 1 : op(out[r - 1], '(') ? Math.max(0, deep - 1) : deep;
       // (the statement after an if (…) / else / while (…) / for (…) with no braces)
       for (;;) {
         if ((isId(out[r], 'if') || isId(out[r], 'while') || isId(out[r], 'for') || isId(out[r], 'switch')) && op(out[r + 1], '(')) { r = closing(out, r + 1) + 1; continue; }
