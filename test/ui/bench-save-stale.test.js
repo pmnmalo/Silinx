@@ -2,8 +2,8 @@
 // session's change merged). A circuit saved during a running Try it, its switch clicked meanwhile: Try it leaves the model as it
 // is, the save settles once, clean and on disk as in its editor. A model changed at every attempt: saved again three times at most, then as it is,
 // said in the console, the bench still to save (no endless saving). A node renamed, the model changed just before its
-// folder is moved, or just after: its folder moved once, the bench saved with the new name and the change, clean. No
-// warnings.
+// folder is moved, or just after: its folder moved once, the bench saved with the new name and the change, clean; and one
+// renamed while what follows the save of a board just placed saves the bench too (#10857). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -156,3 +156,37 @@ for (const [read, when] of [[3, 'just before its folder is moved'], [4, 'just af
     assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
   }, { timeout: 180000 });
 }
+
+// (a board placed is written by a command after its document's save, one for each save asked meanwhile: the second finds the
+// bench changed by the rename and saves it again, beside the rename's own save, whose folder is still being moved)
+uiTest('#10857 a node renamed while the save of a board just placed is made again: its folder moved once, no error', E, async (page) => {
+  await bench(page, 'SaveTwice');
+  await page.eval(() => window.SilinxApp.saveAll());
+  await page.waitFor((f) => !window.SilinxApp.findDoc(`circ:${f}`)?.dirty, [BENCH], { what: 'the move saved', timeout: 15000 });
+  const moves = await page.eval(async (f) => {
+    const { api } = await import('/js/api.js');
+    const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+    const rename = api.renameFile, asked = [];
+    api.renameFile = async (pj, from, to, ...a) => { asked.push(`${from} -> ${to}`); await wait(1500); return rename(pj, from, to, ...a); };
+    const doc = window.SilinxApp.findDoc(`circ:${f}`), ed = window.Silinx.active.circuitEditor, m = ed.getModel(), a1 = m.parts.find((p) => p.id === 'A1');
+    ed.applyModel({ ...m, parts: [...m.parts, { ...a1, id: 'A2', label: 'uno2', x: a1.x + 40 }] }, { mine: true });
+    clearTimeout(doc._autosave);
+    await doc.save();
+    await doc.save();   // (asked again before the first one's command wrote it)
+    while (doc.dirty) await wait(1);
+    const now = ed.getModel();
+    ed.applyModel({ ...now, parts: now.parts.map((p) => (p.id === 'A1' ? { ...p, label: 'board' } : p)) }, { mine: true });
+    await window.SilinxApp.saveAll();
+    await wait(4000);   // (the save made again, had it asked for the folder too)
+    api.renameFile = rename;
+    return asked;
+  }, BENCH);
+  await page.waitFor((f) => !window.SilinxApp.findDoc(`circ:${f}`)?.dirty, [BENCH], { what: 'the bench saved', timeout: 20000 });
+  await page.eval(async () => { await (await import('/js/project.js')).currentProject(); });
+  assert.deepEqual(moves, ['uno -> board']);
+  assert.equal(await disk(page), await model(page));
+  const tree = await files(page);
+  assert.ok(tree.some((f) => f.startsWith('board/')) && !tree.some((f) => f.startsWith('uno/')), `its folder moved once: ${tree.filter((f) => /^(uno|board)\//.test(f))}`);
+  assert.deepEqual(await problems(page), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 180000 });

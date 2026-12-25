@@ -11,7 +11,7 @@ import { refreshCircuitSchematic } from './drawings-circ-sch.js';
 import { shownSystem } from './design-bench.js';
 import { editorProblems } from './editor-problems.js';
 import { t } from './i18n.js';
-import { afterSave, docsState } from './state-docs.js';
+import { afterSave, docsState, oneByOne } from './state-docs.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { oneDevice, severalDevices, systemOnBench } from '/core/project-devices.js';
@@ -131,6 +131,7 @@ export async function openCircuit(path) {
       // (one at a time, #7961: a node's save, saveSystem's, and the editor's own, each reading the bench then writing it with
       // its If-Match, overlapped: the one that read while the other's write was under way took it for a change by another
       // window, refused and said in an ERROR; a change by another writer still found, each reading the bench in its turn)
+      const saveTurn = oneByOne();   // (#10857)
       let benchTurn = Promise.resolve(), said = null;   // (said: the disk's text the last refusal said)
       const inTurn = (f) => (...a) => { const r = benchTurn.then(() => f(...a)); benchTurn = r.catch(() => {}); return r; };
       const isChanged = async ({ auto, user, keep } = {}) => {
@@ -175,8 +176,14 @@ export async function openCircuit(path) {
         let written = true;
         const put = async () => (written = await writeBench(text, opts));
         if (!ownBench()) { if (stale()) return 'stale'; await put(); }
-        else if (await benchChanged(opts)) return false;
-        else if (await (await import('./circuit-device-rename.js')).saveBench(path, m, put, stale, (fn) => afterSave(fn, (e) => logError(`${path}: ${e.message}`))) === 'stale') return 'stale';
+        else {
+          // (the whole save in its turn, #10857: a device placed is saved after its document's save, and again when the bench
+          // changed meanwhile, beside the next one's; the two read the bench as it was and both moved a renamed node's folder;
+          // nothing awaited in the turn saves or closes the bench's own document: each would wait for the other)
+          const w = await saveTurn(async () => (await benchChanged(opts) ? false
+            : (await import('./circuit-device-rename.js')).saveBench(path, m, put, stale, (fn) => afterSave(fn, (e) => logError(`${path}: ${e.message}`)))));
+          if (w === false || w === 'stale') return w;
+        }
         return written === true && stale() ? 'stale' : written;
       }
       // (the model changed while it was being saved, #7867: a board placed meanwhile, its own save written, not written

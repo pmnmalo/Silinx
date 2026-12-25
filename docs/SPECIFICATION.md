@@ -1834,7 +1834,7 @@ project's devices (#5414, #5416's phase 2).
   bench `bench.circ.json` at the project's root (`core/bench-doc.js`; an example's `bench/bench.circ.json` moved there when
   the project opens, `core/project-open.js`); the edits refuse a firmware outside its device's folder. A device renamed (its part's label, in its
   Properties or by the MCP's `edit_circuit`) renames its folder, its files' entries, the drawings' cables and its cables'
-  ends following (#6683), and what the project's settings keep by its name (#9826, `core/project-entries.js`
+  ends following (#6683; once, whatever the saves of its bench asked meanwhile, made one after the other, #10857), and what the project's settings keep by its name (#9826, `core/project-entries.js`
   renameDeviceSettings): its tick and its model in the Try it Properties, its tick, its real board, its triggers and its
   breakpoints in the Simulation Properties; and the project's stimulus files, which name it (#10016,
   `core/bench-stimulus-rename.js`): their steps' devices and terminals, a board's own too (`uno.usb`), the rest of each file as it

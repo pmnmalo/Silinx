@@ -26,3 +26,15 @@ export async function savesFollowed({ limit = 30000 } = {}) {
   const all = (async () => { while (followUps) await followUps; return true; })();
   try { return await Promise.race([all, new Promise(r => { timer = setTimeout(r, limit, 'late'); })]); } finally { clearTimeout(timer); }
 }
+
+/** A queue of a document's saves (#10857: a bench's, asked by its document and by the commands that follow a save): each `fn`
+ *  given to it run once the one before has ended, its result returned. One that never ends (a server that does not answer)
+ *  holds the next for `limit` ms, not for ever. */
+export function oneByOne({ limit = 30000 } = {}) {
+  let last = Promise.resolve();
+  return (fn) => {
+    const run = last.then(fn);
+    last = last.then(() => new Promise(done => { const timer = setTimeout(done, limit); run.catch(() => {}).then(() => { clearTimeout(timer); done(); }); }));
+    return run;
+  };
+}

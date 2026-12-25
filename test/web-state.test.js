@@ -289,3 +289,19 @@ test('#9934 what follows a save and waits for its own end (it would leave the pr
   assert.deepEqual(did, ['late']);
   assert.equal(await savesFollowed(), false);
 });
+
+test('#10857 a document\'s saves one after the other: each result its own, a failure not the next one\'s; one that never ends holds the next no longer than the limit', async () => {
+  const { oneByOne } = await import('../web/js/state-docs.js');
+  const did = [], wait = ms => new Promise(r => setTimeout(r, ms));
+  const turn = oneByOne();
+  const a = turn(async () => { did.push('a'); await wait(20); did.push('a ends'); return 1; });
+  const b = turn(async () => { did.push('b'); throw new Error('no'); });
+  const c = turn(() => { did.push('c'); return 3; });
+  await assert.rejects(b, /^Error: no$/);
+  assert.deepEqual([await a, await c, did], [1, 3, ['a', 'a ends', 'b', 'c']]);
+  const stuck = oneByOne({ limit: 20 });
+  let ended = false;
+  stuck(() => new Promise(() => {})).then(() => { ended = true; });
+  assert.equal(await stuck(() => 'next'), 'next');
+  assert.equal(ended, false);
+});
