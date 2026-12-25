@@ -23,10 +23,10 @@ async function fixMissingTops(name) {
   const { compileForList } = await import('../core/uvm-outline.js');
   const { topCandidates } = await import('../core/elaborate.js');
   const pj = await P.readProject(name);
-  const views = {};
+  const views = {}, sources = await P.readSources(name);   // (read once for the two views, #10596)
   for (const sim of [false, true]) {
     const failed = [];
-    const srcs = await viewSourcesOf(name, pj, sim, failed, { list: true });
+    const srcs = await viewSourcesOf(name, pj, sim, failed, { list: true, sources });
     let roots = [];
     try { roots = topCandidates(compileForList(srcs)); } catch { /* none */ }
     views[sim] = { srcs, failed, roots };

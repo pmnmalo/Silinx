@@ -14,8 +14,8 @@ const dirOf = p => (p.includes('/') ? p.replace(/\/[^/]*$/, '') : 'src');
 
 // the project's HDL sources with their roles, the drawn ones (no HDL file of their own) among them
 async function allSources(name, pj) {
-  const seen = new Map();
-  for (const sim of [false, true]) for (const s of await viewSourcesOf(name, pj, sim)) if (!seen.has(s.path)) seen.set(s.path, { ...s, role: (pj.files || []).find(f => f.path === s.path)?.role || s.role || 'design' });
+  const seen = new Map(), sources = await P.readSources(name);   // (read once for the two views, #10596)
+  for (const sim of [false, true]) for (const s of await viewSourcesOf(name, pj, sim, null, { sources })) if (!seen.has(s.path)) seen.set(s.path, { ...s, role: (pj.files || []).find(f => f.path === s.path)?.role || s.role || 'design' });
   return [...seen.values()];
 }
 

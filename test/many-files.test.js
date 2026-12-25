@@ -66,6 +66,17 @@ test('#9842 a file more in a folder: opened once, its folder listed no more, fiv
   }
 });
 
+test('#10596 a source removed, deleted, the tops set: each source opened once for the two views', async () => {
+  const files = await project('Once', 12);
+  const opened = async (tool, args) => (await counted(() => call(tool, { project: 'Once', ...args }))).opened;
+  await opened('delete_file', { path: files[11] });   // (the first keeps the project's first version, whole)
+  // (each of those left twice: the version kept before the tool, which reads the one it takes away too, then the views)
+  assert.equal(await opened('delete_file', { path: files[10] }), 11 + 10, 'delete_file');
+  assert.equal(await opened('remove_from_project', { path: files[9] }), 10 + 9, 'remove_from_project');
+  const one = await opened('set_top', { top: 'm1' });
+  assert.equal(await opened('set_top', { top: 'm2', sim_top: 'm3' }), one, 'set_top: a test bench too, no file more');
+});
+
 test('#9842 the files in folders: each folder listed a fixed number of times', async () => {
   const dirs = k => Array.from({ length: k }, (_, i) => `d${i}/`);
   await project('Two', 40, dirs(2));
