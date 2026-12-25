@@ -255,12 +255,13 @@ export function onboardPoints(m) {
 
 /** The board's own I/O pins of the circuit `m`'s parts whose places moved, their drawing corrected (#10498): Map('x,y'
  *  where each was → [x, y] where it is), turned with its part: where a saved wire's end goes, its connection kept. No
- *  mark of the part tells them, as a header's (movedPins): only such a wire's end is off the grid, to a hundredth. */
+ *  mark of the part tells them, as a header's (movedPins): only such a wire's end is off the grid, to a hundredth; but one
+ *  whose header's pins moved with them (`marked`, #10727: its new place may be where another was) moves with that mark. */
 export function movedOnboard(m) {
   const out = new Map();
   for (const part of m.parts ?? []) {
     for (const p of partDefOf(part)?.pins ?? []) {
-      if (!p.moved) continue;
+      if (!p.moved || (p.marked && part.pinout === PINOUT)) continue;
       const [dx, dy] = turn(p.dx, p.dy, part.rot || 0), [wx, wy] = turn(p.moved[0], p.moved[1], part.rot || 0);
       out.set(`${hundredth(part.x + wx)},${hundredth(part.y + wy)}`, [hundredth(part.x + dx), hundredth(part.y + dy)]);
     }
@@ -268,7 +269,7 @@ export function movedOnboard(m) {
   return out;
 }
 
-/** The version of the places of a board's pins a part is written with (`pinout`): 2 since #9710 (and #10440, more
+/** The version of the places of a board's pins a part is written with (`pinout`): 2 since #9710 (and #10440, #10720, #10727, #10762, more
  *  boards'), whose board's Pmods' pins moved (their `was`); a part without it was saved before. */
 export const PINOUT = 2;
 const movedBoard = (d) => !!d?.pins?.some((p) => p.was);

@@ -134,16 +134,17 @@ export const TANGNANO20K_BOARDS = [
 // The Tang Primer 25K below (its GW5A-25A, #6864).
 const PRIMER20K_SOURCE = 'Sipeed\'s sipeed_tang_primer_20k.cst (sipeed/TangPrimer-20K-example), LiteX\'s sipeed_tang_primer_20k.py and its Dock\'s Pmods';
 const PRIMER20K_URL = 'https://github.com/sipeed/TangPrimer-20K-example/blob/main/Litex/sipeed_tang_primer_20k/src/sipeed_tang_primer_20k.cst';
-// the Dock's Pmods 0..3, each its 8 signal pins: pins 1..4 (its top row), then 7..10 (its bottom row)
+// the Dock's Pmods 0..3, each its 8 signal pins: pins 1..4 (one row), then 7..10 (the other), from the end away from its 3V3
 export const PRIMER20K_PMODS = [
   ['P6', 'T7', 'P8', 'T9', 'T6', 'R8', 'T8', 'P9'],
   ['P11', 'R11', 'M15', 'J16', 'T11', 'T12', 'M14', 'J14'],
   ['D14', 'B14', 'B13', 'B12', 'E15', 'A15', 'A14', 'C12'],
   ['A11', 'N6', 'N9', 'L9', 'B11', 'D11', 'N7', 'N8'],
 ];
-/** Where the Dock's Pmods are on the 0.1 inch grid (#6902): each one's pin 1 column, Pmod 0's pin 1 at 0 (pins 1–6 its row
- *  nearer the edge, 7–12 the row under it); the Board Emulator's drawing and the Circuit editor's part alike. */
-export const PRIMER20K_PMOD_COLS = [0, 7, 14, 23];
+/** Where the Dock's Pmods are on the 0.1 inch grid (#6902): the left column of each, its 3V3's, Pmod 3 at the left
+ *  end, Pmod 0 at the right one, 7.5 columns from one to the next on the board (Sipeed's board map, #10727); the Board
+ *  Emulator's drawing and the Circuit editor's part alike. */
+export const PRIMER20K_PMOD_COLS = [23, 15, 8, 0];
 const [PM0, PM1, PM2, PM3] = PRIMER20K_PMODS;
 const PRIMER20K_OWN = [
   { name: 'clk', label: '27 MHz oscillator', pins: ['H11'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '37.037 ns' } },

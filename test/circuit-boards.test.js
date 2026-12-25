@@ -429,21 +429,22 @@ test('#6899 the Colorlight i5: its extension board\'s headers P2..P6 pad by pad,
   assert.deepEqual(partInfo('fpga-colorlight-i5').pins[4], { n: 5, name: 'P2_5', role: "the board's pin", loc: 'K18' });
 });
 
-test('#6902 the Tang Primer 20K\'s Dock: its four Pmods along its top edge, each its pins 1–6 then 7–12 under them, on its drawing\'s pads', () => {
+test('#6902 the Tang Primer 20K\'s Dock: its four Pmods along its top edge, Pmod 3 at the left, each its 3V3 at its left end, on its drawing\'s pads', () => {
   const d = PARTS['fpga-tangprimer20k'], at = (...names) => names.map((n) => { const p = d.pins.find((q) => q.name === n); return [p.n, p.dir, p.dx, p.dy, p.loc ?? null]; });
   assert.deepEqual([d.title, d.board, d.vio, d.pins.length], ['Sipeed Tang Primer 20K', 'tangprimer20k', 3.3, 48]);
-  // (Pmod 0's pin 1 the part's; 5 GND, 6 3V3; 7..10 under 1..4; the Pmods 7, 7 and 9 columns apart, PRIMER20K_PMOD_COLS)
+  // (pins 1..4 from the right end, 5 GND, 6 3V3; the row of pins 1..6 the upper one of Pmods 0 and 1, the lower one of 2 and
+  // 3; 7.5 columns apart on the board, PRIMER20K_PMOD_COLS, #10727: test/wrong-pin-boards.test.js)
   assert.deepEqual(at('PMOD0_1', 'PMOD0_4', 'PMOD0_7', 'PMOD1_1', 'PMOD2_1', 'PMOD3_1', 'PMOD3_10'),
-    [[1, 'board', 0, 0, 'P6'], [4, 'board', 3, 0, 'T9'], [7, 'board', 0, 1, 'T6'], [13, 'board', 7, 0, 'P11'], [25, 'board', 14, 0, 'D14'], [37, 'board', 23, 0, 'A11'], [46, 'board', 26, 1, 'N8']]);
+    [[1, 'board', 28, 0, 'P6'], [4, 'board', 25, 0, 'T9'], [7, 'board', 28, 1, 'T6'], [13, 'board', 20, 0, 'P11'], [25, 'board', 13, 1, 'D14'], [37, 'board', 5, 1, 'A11'], [46, 'board', 2, 0, 'N8']]);
   const n = (...ns) => ns.map((k) => { const p = d.pins[k - 1]; return [p.name, p.dir, p.dx, p.dy]; });
-  assert.deepEqual(n(5, 6, 11, 12), [['GND', 'gnd', 4, 0], ['3V3', 'vcc', 5, 0], ['GND', 'gnd', 4, 1], ['3V3', 'vcc', 5, 1]]);
-  assert.deepEqual(PRIMER20K_PMOD_COLS, [0, 7, 14, 23]);
+  assert.deepEqual(n(5, 6, 11, 12), [['GND', 'gnd', 24, 0], ['3V3', 'vcc', 23, 0], ['GND', 'gnd', 24, 1], ['3V3', 'vcc', 23, 1]]);
+  assert.deepEqual(PRIMER20K_PMOD_COLS, [23, 15, 8, 0]);
   // (each FPGA pin of its Pmods once, at 3.3 V; its 3V3 and GND the breadboard's power)
   const io = d.pins.filter((p) => p.dir === 'board');
   assert.deepEqual(io.map((p) => p.loc), PRIMER20K_PMODS.flat());
   assert.ok(io.every((p) => p.volts === 3.3));
   assert.deepEqual([...new Set(d.pins.filter((p) => p.supply).map((p) => `${p.name}:${p.dir}:${p.volts ?? ''}`))], ['GND:gnd:', '3V3:vcc:3.3']);
-  // (its drawing the Board Emulator's, web/js/emulator-tangprimer20k.js: its Pmods' pads 26 apart, Pmod g's pin 1 at x 160 + 26
+  // (its drawing the Board Emulator's, web/js/emulator-tangprimer20k.js: its Pmods' pads 26 apart, Pmod g's 3V3 at x 160 + 26
   // times its column, its rows at y 114 and 140)
   assert.deepEqual([BOARD_ART.tangprimer20k, d.size], [{ w: 1000, h: 746, pitch: 26, pin1: [160, 114] }, { x0: -6.15, y0: -4.38, x1: 32.31, y1: 24.31 }]);
   assert.match(partInfo('fpga-tangprimer20k').about, /^Its Dock's four Pmods \(PMOD0_1…PMOD3_12/);

@@ -63,8 +63,8 @@ uiTest('#6642 the Tang Primer 20K drawn as the real board on the bench: the Dock
   const keys = ['rst_n', 'btn_n0', 'btn_n1', 'btn_n2', 'btn_n3'], dips = range(4, (k) => `dip_n${k}`), leds = range(6, (k) => `led_n${k}`);
   const down = (names) => names.every((n, i) => !i || g[names[i - 1]].y < g[n].y);
   assert.ok(down(keys) && keys.every((n) => g[n].x < 60), JSON.stringify(keys.map((n) => g[n])));
-  assert.ok(down(dips) && down(leds) && [...dips, ...leds].every((n) => g[n].x > 900), 'the DIP switch and the LEDs on the right edge');
-  assert.ok(g.dip_n3.y < g.led_n0.y, 'the DIP switch over the LEDs');
+  assert.ok(down([...dips].reverse()) && down(leds) && [...dips, ...leds].every((n) => g[n].x > 900), 'the DIP switch and the LEDs on the right edge');
+  assert.ok(g.dip_n0.y < g.led_n0.y, 'the DIP switch over the LEDs, SW5 (dip_n3) at its top (#10727)');
   assert.deepEqual(await page.eval((s) => [...document.querySelectorAll(`${s} text`)].map((e) => e.textContent).filter((t) => /^LED\d$/.test(t)), sel), range(6, (k) => `LED${k}`));
   const xs = await boardArtTexts(page, node);
   for (const t of ['GW2A-LV18', 'PG256C8/I7', 'DDR3', 'FLASH', 'TANG', 'PRIMER', '20K', 'DISPLAY', 'CAMERA', 'TP', 'GPIO', 'S0', 'S4', 'SW', 'DEVICE', 'HOST', 'USB-OTG', 'PWR', '702-BOOT', 'USB-JTAG'])

@@ -49,7 +49,7 @@ export const BOARD_IO = {
   tangnano20k: 'clk:Cy5m rx:AE4i tx:AE58 btn:228k221w',
   tangnano4k: 'clk:Gg2S',
   tangnano9k: 'clk:Gu6A led_n:9E4q9E5a9E6L9E759E7s9E8c btn_n:1y1i1y9k rx:7I7- tx:7I8Q',
-  tangprimer20k: 'clk:MgGs led_n:TSC4TSD0TSDyTSEuTSFqTSGm rst_n:1Y5q btn_n:1Y8R1YB21YDf1YGG dip_n:T67oT68YT69IT6A2 rx:SI50 tx:SI5W',
+  tangprimer20k: 'clk:MgGs led_n:TSC4TSD0TSDyTSEuTSFqTSGm rst_n:1Y5q btn_n:1Y8R1YB21YDf1YGG dip_n:T69IT68YT67oT672 rx:SI50 tx:SI5W',
   tangprimer25k: 'clk:MW6y led_dock:764a765I btn_dock:Sg3oSg60 rx:Ma8m tx:Ma9C',
   ulx3s: 'clk:4m3O led:8R607d606p605_605B604O603a602m60 btn:388K708KKkBSKIEkGeEkOOEI btn_pwr_n:Oq3m sw:Ja42KQ42LG42M642 rx:5K1K tx:5y1K',
   upduino: 'rx:IR4O tx:IR4q',
@@ -61,10 +61,12 @@ export const BOARD_IO = {
 const IO_CODE = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
 
 // the I/O points a board had before its drawing was corrected (#10498), where a circuit saved then has its wires' ends:
-// { board: [its drawing's pin 1 then, [x, y], its pitch then, its points' code] }. Never dropped: a saved circuit may be old
+// { board: [its drawing's pin 1 then, [x, y], its pitch then, its points' code, true when its header's pins moved with them: a
+// part marked `pinout` was written since (core/circuit-parts.js movedOnboard), #10727] }. Never dropped: a saved circuit may be old
 export const BOARD_IO_WAS = {
   basys2: [[113, 48], 19.4, 'uclk:JO9S'],
   nexys2: [[299.5, 49.5], 15.5, 'clk:K08C clk1:9m90 led:BoIAAOIA8-IA7aIA6AIA4mIA3MIA1yIA sw:CiJaBIJa9uJa8UJa74Ja5gJa4GJa2sJa btn:LcK4JcK4HcK4FcK4 seg:E8H8E8HOE8HeE8HuE8I8E8IOE8Ie dp:E8Iu an:LCHEJCHEHCHEFCHE vga_red:2K482K4S2K4m vga_green:2K542K5O2K5i vga_blue:2K602K6K vga_hsync:2K6e vga_vsync:2K6y ps2_clk:1yDK ps2_data:1yDY rs232_rx:2K8u rs232_tx:2K9C'],
+  tangprimer20k: [[160, 114], 26, 'dip_n:T67oT68YT69IT6A2', true],
 };
 
 /** The I/O points of the board drawing `id` (BOARD_IO's, read): { 'res k': [x, y] } in its drawing's coordinates; null for
@@ -73,12 +75,12 @@ export function boardIoPoints(id) {
   return Object.hasOwn(BOARD_IO, String(id)) ? readIo(BOARD_IO[id]) : null;
 }
 
-/** The I/O points the board drawing `id` had before (BOARD_IO_WAS): { 'res k': [dx, dy] } in grid steps from its pin 1;
- *  null for a board whose points never moved. */
+/** The I/O points the board drawing `id` had before (BOARD_IO_WAS): { 'res k': [dx, dy] } in grid steps from its pin 1,
+ *  a third item, true, when its header's pins moved with them; null for a board whose points never moved. */
 export function boardIoWas(id) {
   if (!Object.hasOwn(BOARD_IO_WAS, String(id))) return null;
-  const [[x0, y0], pitch, code] = BOARD_IO_WAS[id];
-  return Object.fromEntries(Object.entries(readIo(code)).map(([k, [x, y]]) => [k, [(x - x0) / pitch, (y - y0) / pitch]]));
+  const [[x0, y0], pitch, code, marked] = BOARD_IO_WAS[id];
+  return Object.fromEntries(Object.entries(readIo(code)).map(([k, [x, y]]) => [k, [(x - x0) / pitch, (y - y0) / pitch, ...(marked ? [true] : [])]]));
 }
 
 function readIo(code) {
