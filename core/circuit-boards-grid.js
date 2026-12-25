@@ -105,7 +105,7 @@ export const BOARD_ART = {
   'papilio-one': { w: 800, h: 782, pitch: 28.6, pin1: [714.8, 283] },
   's3e-starter': { w: 860, h: 736, pitch: 10.5, pin1: [0, 0], lcd: true },   // (its top left corner, as before its headers had pins, #8997)
   's3-starter': { w: 900, h: 565, pitch: 10, pin1: [0, 0] },
-  'elbert-v2': { w: 900, h: 650, pitch: 22, pin1: [0, 0] },
+  'elbert-v2': { w: 900, h: 634, pitch: 18.74, pin1: [0, 0] },   // (122 x 86 mm, #10721)
   // (#6612: the Mimas V2's headers 0.1 inch a 19.5 pixels, the Cmod S6's DIP pins a 36; no pins either)
   'mimas-v2': { w: 900, h: 600, pitch: 19.5, pin1: [0, 0] },
   'cmod-s6': { w: 936, h: 252, pitch: 36, pin1: [0, 0] },

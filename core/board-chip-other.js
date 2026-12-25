@@ -7,8 +7,10 @@
 // BOARD_ART). Isomorphic module.
 import { pinsOf, row, segments } from './board-chip-points.js';
 
-// (the Elbert V2's header of `cols` columns at (x, y): its 8 I/O on its first four columns, the top row then the bottom one)
-const elbert = (res, x, y, pads = [0, 1, 2, 3, 4, 5, 6, 7]) => Object.fromEntries(pinsOf(res, pads.length).map((k, j) => { const i = pads[j]; return [k, { x: x + 11.5 + (i % 4) * 22, y: y + (i < 4 ? 13.5 : 35.5) }]; }));
+// (the Elbert V2's headers, #10721: P1's, P2's, P4's and P6's IO k on its pin k + 1, pin 1 at (x, 544), the upper right one,
+// 2 under it, 7 and 8 the fourth column to its left; P5's the other way round, pin 1 the lower left one, 2 over it)
+const elbert = (res, x) => Object.fromEntries(pinsOf(res, 8).map((k, i) => [k, { x: x - (i >> 1) * 18.74, y: 544 + (i % 2) * 18.74 }]));
+const elbertP5 = (res, ios) => Object.fromEntries(pinsOf(res, ios.length).map((k, j) => [k, { x: 109 + (ios[j] >> 1) * 18.74, y: 598.74 - (ios[j] % 2) * 18.74 }]));
 // (the GateMate's banks NA and SA on their connectors J19 and J9, a pin by its name, IO_NA_A0 J19's pin 13, IO_SA_A0 J9's 33,
 // as its drawing's)
 const A_PINS = [13, 15, 17, 21, 23, 25, 29, 31, 33];
@@ -65,23 +67,23 @@ export const OTHER_CHIPS = {
     },
   },
   'elbert-v2': {
-    chip: { x: 395, y: 179, w: 218, h: 192 },
+    chip: { x: 411, y: 200, w: 177, h: 177 },
     points: {
       // (the display's segment lines down its right edge; its enables on its digits' tops, from lanes over it)
-      ...segments(323, 380, 11, { exit: 'left' }),
-      an: { y: -2, exit: 'left', via: [{ v: 360, d: -3 }] },
+      ...segments(356, 380, 11, { exit: 'left' }),
+      an: { y: -2, exit: 'left', via: [{ v: 352, d: -3 }] },
       led: { dx: -8, y: 6 },
       // (the DIP switch's left side, from lanes under the buttons and down between the LEDs and it, the deepest leftmost)
-      dip: { dx: -14, y: 7, exit: 'right', via: [{ v: 318, d: 2 }, { v: 846, d: -2 }] },
+      dip: { dx: -14, y: 7, exit: 'right', via: [{ v: 376, d: 2 }, { v: 812, d: -2 }] },
       // (the buttons: SW1's, SW6's, SW3's and SW5's left sides, SW2's and SW4's tops)
-      'btn 0': { x: 716, y: 124, exit: 'right' }, 'btn 5': { x: 716, y: 240, exit: 'right' },
-      'btn 2': { x: 778, y: 189, exit: 'right' }, 'btn 4': { x: 778, y: 298, exit: 'right' },
-      'btn 1': { x: 849, y: 111, exit: 'right', via: [{ v: 96 }] }, 'btn 3': { x: 849, y: 227, exit: 'right', via: [{ v: 212 }] },
+      'btn 0': { x: 722, y: 183, exit: 'right' }, 'btn 5': { x: 722, y: 293, exit: 'right' },
+      'btn 2': { x: 774, y: 239, exit: 'right' }, 'btn 4': { x: 774, y: 344, exit: 'right' },
+      'btn 1': { x: 834, y: 170, exit: 'right', via: [{ v: 154 }] }, 'btn 3': { x: 834, y: 280, exit: 'right', via: [{ v: 267 }] },
       // (its 12 MHz oscillator's right edge; the VGA connector's and the stereo jack's bottoms; the headers' pads)
-      'clk 0': { x: 186, y: 319, exit: 'left' },
-      ...row([...pinsOf('vga_red', 3), ...pinsOf('vga_green', 3), ...pinsOf('vga_blue', 2), 'vga_hsync 0', 'vga_vsync 0'], 418, 66, 11, 0, { exit: 'top' }),
-      'audio 0': { x: 630, y: 63, exit: 'top' }, 'audio 1': { x: 652, y: 63, exit: 'top' },
-      ...elbert('io_p4', 233, 499), ...elbert('io_p2', 386, 499), ...elbert('io_p6', 543, 499), ...elbert('io_p1', 696, 499), ...elbert('io_p5', 95, 560, [0, 2, 3, 4, 5, 6]), ...elbert('io_p5_in', 95, 560, [1, 7]),   // (its input-only pads apart, #8216)
+      'clk 0': { x: 168, y: 321, exit: 'left' },
+      ...row([...pinsOf('vga_red', 3), ...pinsOf('vga_green', 3), ...pinsOf('vga_blue', 2), 'vga_hsync 0', 'vga_vsync 0'], 400, 119, 11, 0, { exit: 'top' }),
+      'audio 0': { x: 633, y: 81, exit: 'top' }, 'audio 1': { x: 655, y: 81, exit: 'top' },
+      ...elbert('io_p4', 343), ...elbert('io_p2', 496), ...elbert('io_p6', 648), ...elbert('io_p1', 801), ...elbertP5('io_p5', [0, 2, 3, 4, 5, 6]), ...elbertP5('io_p5_in', [1, 7]),   // (its input-only pads apart, #8216)
     },
   },
   'step-mxo2': {

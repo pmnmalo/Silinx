@@ -113,7 +113,7 @@ for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexy
   ['cmod-s6', [936, 252], [4, 0, 2, 0]], ['icebreaker-vga', [1010, 493], [7, 0, 4, 0]],
   ['ulx3s', [940, 508], [8, 4, 7, 0]], ['ulx3s-vga', [940, 508], [8, 4, 7, 0]],
   ['tangnano9k', [1100, 380], [6, 0, 2, 0]], ['tangnano9k-vga', [1100, 380], [6, 0, 2, 0]], ['tangnano20k', [806, 340], [6, 0, 2, 0]], ['tangnano4k', [895, 341], [1, 0, 2, 0]], ['tangnano1k', [871, 318], [3, 0, 2, 0]],
-  ['papilio-one', [800, 782], [0, 0, 0, 0]], ['elbert-v2', [900, 650], [8, 8, 6, 3]], ['gatemate-evb', [1120, 700], [8, 0, 1, 0]], ['certus-nx-versa', [1200, 788], [8, 4, 4, 1]], ['edge-spartan6', [928, 710], [8, 16, 5, 4]],
+  ['papilio-one', [800, 782], [0, 0, 0, 0]], ['elbert-v2', [900, 634], [8, 8, 6, 3]], ['gatemate-evb', [1120, 700], [8, 0, 1, 0]], ['certus-nx-versa', [1200, 788], [8, 4, 4, 1]], ['edge-spartan6', [928, 710], [8, 16, 5, 4]],
   ['de10-lite', [878, 720], [10, 10, 2, 6]], ['de0-cv', [908, 705], [10, 10, 5, 6]], ['de0-nano', [902, 588], [8, 4, 2, 0]], ['de1-soc', [915, 717], [10, 10, 4, 6]], ['de10-nano', [898, 567], [8, 4, 2, 0]], ['de2-115', [996, 737], [27, 18, 4, 8]]]) {
   uiTest(`#2478 the ${board} drawn: its PCB, LEDs, switches, buttons and digits`, E, async (page) => {
     await emulatorOn(page, board, `Emu-${board}`);
@@ -452,33 +452,34 @@ uiTest('#3745 the Mimas V2 drawn as the real board: its parts where they are, as
 uiTest('#3745 the Elbert V2 drawn as the real board: its parts where they are, its silkscreen, no maker\'s logo', E, async (page) => {
   await emulatorOn(page, 'elbert-v2', 'Emu-elbert-real');
   const g = await geometry(page);
-  assert.deepEqual([g.W, g.H], [900, 650]);   // (the board's proportions, after Numato's connection diagram)
+  assert.deepEqual([g.W, g.H], [900, 634]);   // (the board 122 x 86 mm, by Numato's dimensions' figure, #10721)
   // no power switch on the board: the emulator's on the left, right of the USB, upright, its LED under it
   // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
   assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.12 && g.power.y > g.H * 0.3 && g.power.y < g.H * 0.5, JSON.stringify(g.power));
   // the 3 digits bottom left, each where its enable's pin is (Numato's diagram: P120 the left one, S3; P124 the right
-  // one, S1); D1..D8 (LED0..LED7) right to left, right of the middle
+  // one, S1); D8..D1 (LED0..LED7, by its schematic, #10721) left to right, right of the middle
   const an = await page.eval(async () => (await import('/core/boards.js')).BOARDS.find((b) => b.id === 'elbert-v2').resources.find((r) => r.name === 'an').pins);
-  const xOf = { P120: 134, P121: 210, P124: 285 };
+  const xOf = { P120: 169, P121: 244, P124: 319 };
   assert.deepEqual([...an].sort(), Object.keys(xOf));
   an.forEach((p, k) => assert.ok(Math.abs(g[`an${k}`].x - xOf[p]) < 1 && g[`an${k}`].y > g.H * 0.55 && g[`an${k}`].y < g.H * 0.75, `an${k} (${p}): ${JSON.stringify(g[`an${k}`])}`));
-  const leds = [7, 6, 5, 4, 3, 2, 1, 0].map((k) => `led${k}`);
+  const leds = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `led${k}`);
   assert.ok(leftToRight(g, leds) && leds.every((n) => Math.abs(g[n].y - g.led0.y) < 1 && g[n].x > g.W * 0.6 && g[n].y > g.H * 0.6 && g[n].y < g.H * 0.75));
   // the push buttons top right: SW1 / SW2, SW6 / SW4 in pairs, SW3 between them, SW5 under them
-  assert.ok([0, 1, 2, 3, 4, 5].every((k) => g[`btn${k}`].x > g.W * 0.78 && g[`btn${k}`].y < g.H * 0.5));
+  assert.ok([0, 1, 2, 3, 4, 5].every((k) => g[`btn${k}`].x > g.W * 0.78 && g[`btn${k}`].y < g.H * 0.56));
   assert.ok(g.btn0.x < g.btn1.x && Math.abs(g.btn0.y - g.btn1.y) < 1 && g.btn5.x < g.btn3.x && Math.abs(g.btn5.y - g.btn3.y) < 1);
   assert.ok(g.btn0.y < g.btn2.y && g.btn2.y < g.btn5.y && g.btn5.y < g.btn4.y && g.btn2.x > g.btn0.x && g.btn2.x < g.btn1.x);
   // the DIP switch upright on the right edge under the buttons: DPSwitch0 at the top, sideways toggles
   const dip = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `dip${k}`);
   assert.ok(dip.every((n, i) => g[n].x > g.W * 0.9 && g[n].y > g.btn4.y && g[n].w > 1.5 * g[n].h && (!i || g[dip[i - 1]].y < g[n].y)));
-  assert.deepEqual(await silkOf(page), [...an].reverse().map((p) => ({ P120: 'S3', P121: 'S2', P124: 'S1' })[p]).concat(['D8', 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1', 'SW6', 'SW5', 'SW4', 'SW3', 'SW2', 'SW1']));
+  assert.deepEqual(await silkOf(page), [...an].reverse().map((p) => ({ P120: 'S3', P121: 'S2', P124: 'S1' })[p]).concat(['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'SW6', 'SW5', 'SW4', 'SW3', 'SW2', 'SW1']));
   // the connectors on their edges: VGA, STEREO JACK, MICRO SD along the top, left to right; the DC jack over the USB on
   // the left edge; the headers P4, P2, P6, P1 along the bottom, left to right, P5 and JTAG (P3) bottom left
   const xs = await artTexts(page);
   for (const t of ['ELBERT V2', 'SPARTAN-3A', 'XC3S50A', 'TQG144', 'LM317', 'M25P16', 'PIC', 'ICSP', 'FWUP', '12MHz', 'P8', 'D10', 'V-SELECT',
     'DIP SWITCH', '7 SEGMENT DISPLAYS', 'a(P117)', 'g(P110)', 'dp(P114)']) assert.ok(t in xs, t);
-  assert.ok(['VGA', 'STEREO JACK', 'MICRO SD'].every((t, i, a) => xs[t][1] < g.H * 0.2 && (!i || xs[a[i - 1]][0] < xs[t][0])), JSON.stringify(xs));
+  // (each name right under its connector: the VGA's and the micro SD's reach 16 and 17 mm in, #10721)
+  assert.ok(['VGA', 'STEREO JACK', 'MICRO SD'].every((t, i, a) => xs[t][1] < g.H * 0.25 && (!i || xs[a[i - 1]][0] < xs[t][0])), JSON.stringify(xs));
   assert.ok(xs['DC BARREL JACK'][0] < g.W * 0.1 && xs.USB[0] < g.W * 0.1 && xs['DC BARREL JACK'][1] < xs.USB[1]);
   assert.ok(['P4', 'P2', 'P6', 'P1'].every((t, i, a) => xs[t][1] > g.H * 0.7 && (!i || xs[a[i - 1]][0] < xs[t][0])), JSON.stringify(xs));
   assert.ok(xs.P5[0] < xs.P4[0] && xs.JTAG[0] < xs.P5[0] && xs.P5[1] > xs.P4[1]);
