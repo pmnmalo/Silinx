@@ -111,12 +111,12 @@ test('#3883 set_fsm_look: a state\'s and a transition\'s look set (the HDL uncha
   assert.equal(await read('basys2/src/traffic.vhd'), hdl0);
 });
 
-test('#3883 a look not valid written by write_file: Check\'s error (check_drawing), on its state', async () => {
+test('#3883 a look not valid written by write_file: Check\'s warning (check_drawing), on its state (#10797: no error, the HDL made)', async () => {
   const m = await fsm();
   m.states.find(s => s.name === 'WALK').look = { fill: 'green' };
   await ok('write_file', { project: 't', path: PATH, text: JSON.stringify(m, null, 2) });
   const c = await call('check_drawing', { project: 't', file: PATH });
-  assert.equal(c.text, "ERROR: State WALK: the fill colour 'green' is not a colour: #rrggbb (e.g. #ffcc00)\nProcess \"Check State Diagram\" of traffic.fsm.json failed (1 error(s), 0 warning(s)).");
+  assert.equal(c.text, "WARNING: State WALK: the fill colour 'green' is not a colour: #rrggbb (e.g. #ffcc00)\nProcess \"Check State Diagram\" of traffic.fsm.json completed successfully with 1 warning(s).");
   m.states.find(s => s.name === 'WALK').look = { fill: '#00aa00' };
   await ok('write_file', { project: 't', path: PATH, text: JSON.stringify(m, null, 2) });
   assert.doesNotMatch((await call('check_drawing', { project: 't', file: PATH })).text, /look|colour|ERROR|WARNING/);
