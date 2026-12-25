@@ -15,7 +15,9 @@
 // in the DDR alone. Not tried on a board.
 //
 // The PL (#10758): after the set-up, ps7_init's own `post` (the PS-PL level shifters enabled, the PL's resets released), as
-// both are off from the reset (UG585), only when the PL is configured: its DONE read in the DevC's INT_STS, never written.
+// both are off from the reset (UG585), only when the PL is configured: its DONE read in the DevC's INT_STS.
+// That bit is a flag, which stays set after the PL is cleared (#10825): it is written a 1 first, which clears it unless the
+// PL's DONE is still high (UG585: a flag is cleared by a 1, once its condition is no longer true), then read.
 // On an empty PL they stay as they are and the program still starts. Read in UG585, not seen on a board.
 // Isomorphic module (browser + Node).
 import { ps7Init } from './zynq-ps7.js';
@@ -28,8 +30,10 @@ export const SLCR_WINDOW = [0xf8000000, 0xf8001000];
 /** The registers ps7_init's `post` writes, and only these: the SLCR's lock and unlock, the level shifters, the PL's resets. */
 export const POST_REGS = Object.freeze([0xf8000004, 0xf8000008, 0xf8000900, 0xf8000240]);
 /** The PL's DONE: devcfg.INT_STS's PCFG_DONE_INT, "Bitstream programming is complete and PL is in user mode" (UG585, PL
- *  Initialization and Configuration Registers, and its power-up sequence, which reads it before the shifters). Only read. */
+ *  Initialization and Configuration Registers, and its power-up sequence, which reads it before the shifters). */
 export const PL_DONE = Object.freeze({ reg: 'INT_STS', addr: 0xf800700c, mask: 0x4 });
+/** The one write of that register: a 1 to that flag alone (#10825), its others left. */
+const PL_DONE_CLEAR = Object.freeze({ op: 'write', reg: PL_DONE.reg, addr: PL_DONE.addr, value: PL_DONE.mask });
 const hex = (n) => `0x${(n >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
 const OPS = ['write', 'mask', 'poll'];
 const DDR_LIMIT = 0x40000000;   // (the end of the DDR's addresses, UG585's address map)
@@ -43,7 +47,7 @@ export function wordsOf(bytes) {
 }
 
 /**
- * The plan of a load: { init (ps7_init's writes, its board's PS), post (its writes once the PL is configured), blocks ([{ addr, words }]: the ELF's segments), entry,
+ * The plan of a load: { init (ps7_init's writes, its board's PS), done (its DONE's flag cleared, before it is read), post (its writes once the PL is configured), blocks ([{ addr, words }]: the ELF's segments), entry,
  * clocks, memory (where its segments are, psMemory's), ddr ({ init, test }: its set-up and the words that try it, a program's
  * in the DDR) } or { error }. `elf`: psElf's result; `ps`: the board's PS (core/zynq-ps.js psOfBoard).
  */
@@ -54,18 +58,19 @@ export function psLoadPlan({ elf, ps }) {
   const blocks = elf.segments.filter((s) => s.bytes.length).map((s) => ({ addr: s.addr, words: wordsOf(s.bytes) }));
   const memory = psMemory(ps);
   if (memory.error) return { error: `its DDR cannot be used: ${memory.error}` };
-  const plan = { init: p7.init, post: p7.post, blocks, entry: elf.entry, clocks: p7.clocks, memory, ...(memory.id ? { ddr: { init: ddrInit(ps).init, test: ddrTest(memory.end) } } : {}) };
+  const plan = { init: p7.init, done: PL_DONE_CLEAR, post: p7.post, blocks, entry: elf.entry, clocks: p7.clocks, memory, ...(memory.id ? { ddr: { init: ddrInit(ps).init, test: ddrTest(memory.end) } } : {}) };
   const why = planRefusal(plan);
   return why ? { error: why } : plan;
 }
 
 /** Why the plan must not run (an address outside its bounds), or null. Checked before any write. */
-export function planRefusal({ init = [], post = [], blocks = [], entry, memory: m = OCM_MEMORY, ddr = null }) {
+export function planRefusal({ init = [], done, post = [], blocks = [], entry, memory: m = OCM_MEMORY, ddr = null }) {
   const inside = (a, [start, end]) => a >= start && a < end && !(a & 3);
   for (const o of init) {
     if (!OPS.includes(o.op)) return `ps7_init: an operation ${o.op} not known`;
     if (!inside(o.addr, SLCR_WINDOW)) return `ps7_init: ${hex(o.addr)} (${o.reg}) is not a register of the SLCR`;
   }
+  if (done?.op !== 'write' || done.addr !== PL_DONE.addr || done.value !== PL_DONE.mask) return `the PL's DONE: only ${hex(PL_DONE.mask)} is written in ${hex(PL_DONE.addr)} (${PL_DONE.reg}), its flag cleared`;
   for (const o of post) {
     if (o.op !== 'write' && o.op !== 'mask') return `ps7_init's post-configuration: an operation ${o.op} not known`;
     if (!POST_REGS.includes(o.addr)) return `ps7_init's post-configuration: ${hex(o.addr)} (${o.reg}) is neither the level shifters' nor the PL's resets' register`;
@@ -87,11 +92,12 @@ export function planRefusal({ init = [], post = [], blocks = [], entry, memory: 
 }
 
 /** The plan's guard of every write (core/arm-dap.js's): on the AHB-AP, a register ps7_init (its `post` too) or the DDR's set-up writes or
- *  words in the plan's memory (the OCM's low part, or the DDR); on the APB-AP, CPU 0's debug registers; anything else refused, throwing. */
+ *  words in the plan's memory (the OCM's low part, or the DDR), or the one value that clears the PL's DONE's flag; on the APB-AP, CPU 0's debug registers; anything else refused, throwing. */
 export function writeGuard({ init = [], post = [], memory: m = OCM_MEMORY, ddr = null }) {
   const regs = new Set([...init, ...post, ...(ddr?.init ?? [])].map((o) => o.addr >>> 0));
-  return (ap, addr, words = 1) => {
+  return (ap, addr, words = 1, values = []) => {
     const a = addr >>> 0, end = a + words * 4;
+    if (ap === AHB_AP && words === 1 && a === PL_DONE.addr && values[0] === PL_DONE.mask) return;
     if (ap === AHB_AP && ((words === 1 && regs.has(a)) || (a >= m.start && end <= m.end))) return;
     if (ap === APB_AP && words === 1 && DEBUG_REGS.has(a)) return;
     throw new Error(`ARM DAP: a write to ${hex(a)}${words > 1 ? ` (${words} words)` : ''} on the ${ap === AHB_AP ? 'AHB' : ap === APB_AP ? 'APB' : `AP ${ap}`}-AP refused: outside the PS program's bounds`);
@@ -105,7 +111,7 @@ export const DDR_POLLS = 10;
 
 // one of ps7_init's operations through the AHB-AP, or of the DDR's set-up (`what`): a write, a read-modify-write, a poll of
 // its mask's bits until they are its value
-async function runOp(dap, o, { tries, what }) {
+async function runOp(dap, o, { tries, what } = {}) {
   if (o.op === 'write') return dap.write(AHB_AP, [[o.addr, o.value]]);
   if (o.op === 'mask') { const v = await dap.read(AHB_AP, o.addr); return dap.write(AHB_AP, [[o.addr, ((v & ~o.mask) | (o.value & o.mask)) >>> 0]]); }
   for (let i = 0; i < tries; i++) if (((await dap.read(AHB_AP, o.addr)) & o.mask) >>> 0 === o.value) return;
@@ -124,7 +130,7 @@ async function startDdr(dap, { init, test }, memory, { tries }) {
 
 /**
  * The plan run on a board's JTAG chain (`chain`: core/adept.js Chain, initialised, its DAP in it): the DAP powered up,
- * CPU 0 halted with its MMU and caches off, ps7_init, its `post` when the PL is configured, the segments written and read back, CPU 0 started at the entry.
+ * CPU 0 halted with its MMU and caches off, ps7_init, its `post` when the PL is configured (its DONE's flag cleared, then read), the segments written and read back, CPU 0 started at the entry.
  * Refused, before any write, when planRefusal says why. log(line): its steps. { words, entry, pl (whether the PL is configured) }.
  */
 export async function loadPs(chain, plan, { log = () => {}, verify = true, pollTries = 100, idle } = {}) {
@@ -143,6 +149,7 @@ export async function loadPs(chain, plan, { log = () => {}, verify = true, pollT
     await startDdr(dap, ddr, memory, { tries: pollTries * DDR_POLLS });
     log(`The DDR: set up by ${ddr.init.length} register operations, trained, and tried with ${ddr.test.length} words over its ${memory.end / 2 ** 20} MB.`);
   }
+  await runOp(dap, plan.done);
   const pl = ((await dap.read(AHB_AP, PL_DONE.addr)) & PL_DONE.mask) !== 0;
   if (pl) for (const o of plan.post ?? []) await runOp(dap, o, { tries: pollTries, what: 'ps7_init\'s post-configuration' });
   log(pl ? 'The PL is configured: its level shifters enabled, its resets released.' : 'The PL is not configured: its level shifters and its resets left as they were.');

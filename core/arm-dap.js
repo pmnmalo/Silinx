@@ -44,7 +44,7 @@ const hex = (n) => `0x${(n >>> 0).toString(16).padStart(8, '0')}`;
 
 /** The DAP of a board's JTAG chain (`chain`: core/adept.js Chain, initialised): batches of DP / AP transactions, the
  *  MEM-APs' reads and writes, CPU 0's debug. `idle`: the Run-Test/Idle clocks after an AP access. `guard(ap, addr,
- *  words)`: called before every write of an AP's memory, which it refuses by throwing (core/zynq-ps-load.js's bounds). */
+ *  words, values)`: called before every write of an AP's memory, which it refuses by throwing (core/zynq-ps-load.js's bounds). */
 export class ArmDap {
   constructor(chain, { idle = 8, retries = 3, guard = () => {} } = {}) {
     this.chain = chain;
@@ -100,14 +100,14 @@ export class ArmDap {
   }
   /** 32-bit words written, [[addr, value], …], in one batch. */
   async write(ap, pairs) {
-    for (const [addr] of pairs) this.guard(ap, addr, 1);
+    for (const [addr, v] of pairs) this.guard(ap, addr, 1, [v]);
     const txs = this.#ap(ap);
     for (const [addr, v] of pairs) txs.push({ ap: true, rnw: false, a: MEM_AP.TAR, data: addr }, { ap: true, rnw: false, a: MEM_AP.DRW, data: v });
     await this.run(txs);
   }
   /** Consecutive words written from `addr` (4-aligned), 1 KB a batch (the incremented address's wrap). */
   async writeBlock(ap, addr, words, { progress = () => {} } = {}) {
-    this.guard(ap, addr, words.length);
+    this.guard(ap, addr, words.length, words);
     for (let i = 0; i < words.length;) {
       const at = addr + i * 4, n = Math.min(words.length - i, (0x400 - (at & 0x3ff)) >> 2);
       const txs = [...this.#ap(ap), { ap: true, rnw: false, a: MEM_AP.TAR, data: at }];

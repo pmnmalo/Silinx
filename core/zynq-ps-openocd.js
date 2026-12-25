@@ -2,7 +2,7 @@
 // A Zynq board's PS program loaded and started by the user's OpenOCD (#4687, part 3b: the local server's and the MCP's
 // way; the browser's is Silinx's own engine over WebUSB, core/zynq-ps-load.js). The Tcl is written from the same plan
 // (core/zynq-ps-load.js psLoadPlan) and refused by the same check before anything is written (planRefusal): its only
-// writes are ps7_init's registers of the SLCR and the plan's segments in the OCM, as binary files beside it; a program's in
+// writes are ps7_init's registers of the SLCR, the PL's DONE's flag cleared (#10825) and the plan's segments in the OCM, as binary files beside it; a program's in
 // the DDR (#4692), the DDR's set-up and its test's words too, before the segments.
 //
 // The board's USB-JTAG is an FT2232H, its channel A with its cable's pins as openFPGALoader sets them (core/ftdi-jtag.js
@@ -68,7 +68,9 @@ export function psOpenocdScript(plan, { pollTries = 100, khz = OPENOCD_KHZ, cabl
     `# ps7_init: ${plan.init.length} register operations of the SLCR (the MIO, the PLLs, the clocks)`,
     ...plan.init.map(op(pollTries, 'ps7_init')),
     ...ddrLines(plan.ddr, op(pollTries * DDR_POLLS, 'the DDR\'s set-up')),
-    '# the PL configured (its DONE, only read): the level shifters enabled, its resets released (#10758); else left as they are',
+    '# the PL\'s DONE: its flag cleared, which stays set only while the PL is configured (#10825), then read',
+    op()(plan.done),
+    '# the PL configured: the level shifters enabled, its resets released (#10758); else left as they are',
     `if {[lindex [read_memory ${hex(PL_DONE.addr)} 32 1] 0] & ${hex(PL_DONE.mask)}} {`,
     ...(plan.post ?? []).map(op(pollTries, 'ps7_init\'s post-configuration')).map((l) => `  ${l}`),
     `  echo "${PL_SAYS}configured"`,
