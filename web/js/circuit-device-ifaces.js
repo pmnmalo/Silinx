@@ -4,9 +4,9 @@
 // Zynq's + PS UART, a networked board's + MQTT), its fields changed, one removed. Each an edit of core/bench-node.js
 // editInterface (core/bench-edit.js's checks and words: a refusal in the console), edit_circuit's interface op's.
 import { h } from './ui.js';
-import { benchModelOf, partNodeKind, mcuBoard } from '/core/bench-doc.js';
+import { benchModelOf, partNodeKind } from '/core/bench-doc.js';
 import { partDef } from '/core/circuit-parts.js';
-import { interfaceAdds } from '/core/bench-node.js';
+import { busTip, interfaceAdds } from '/core/bench-node.js';
 
 const KIND_NAMES = { uart: 'UART', gpio: 'GPIO', spi: 'SPI', i2c: 'I²C', mqtt: 'MQTT' };
 // an FPGA's interface's signals (its module's ports, or its board's pins, #6477), each its field's label
@@ -16,29 +16,6 @@ const SIGNALS = { uart: [['tx', 'TX (a pin of the board, or an output of the mod
 // the node kinds whose board part's Properties edit its interfaces (#6656): an FPGA's are its module's ports, a
 // microcontroller's its board's pins and buses (core/bench-doc.js's node kinds)
 const IFACE_KINDS = { fpga: 'module', mcu: 'board' };
-// the Picos' buses (the RP2040's since #9095, the RP2350's)
-const PICO_BUSES = [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: SPI0 (SCK GP18, MOSI GP19, MISO GP16, SS GP17) or SPI1 (GP10, GP11, GP8, GP9)'],
-  ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GP5, SDA GP4) or I2C1 (GP7, GP6)']];
-// (a board's buses by their names in its row, their pins)
-const NAMED_BUSES = (b) => [...Object.entries(b.spis).map(([name, s]) => ['spi', '+ SPI', `Add the board's SPI bus (${name}), the master: SCK ${s.sck}, MOSI ${s.mosi}, MISO ${s.miso}, SS ${s.ss}`]),
-    ...Object.entries(b.i2cs).map(([name, s]) => ['i2c', '+ I²C', `Add the board's I²C bus (${name}), the master: SCL ${s.scl}, SDA ${s.sda}`])];
-// a microcontroller board's buses, the master, by its architecture (core/bench-doc.js MCU_BOARDS' arch): [kind, label, title]
-// (or of its board `b`: an STM32's pins its board's)
-const BUSES = {
-  esp32: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)'],
-    ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)']],
-  pic24: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module'],
-    ['i2c', '+ I²C', 'Add the board\'s I²C bus (I2C1), the master: SCL RA14, SDA RA15']],
-  pic16: [['i2c', '+ I²C', 'Add the board\'s I²C bus (I2C), the master: SCL RC3, SDA RC4']],   // (#5506)
-  // (an STM32's SPI1 and I2C1, #9039; an MSP430's, #7360)
-  stm32: NAMED_BUSES,
-  nrf52840: NAMED_BUSES,   // (a Nano 33 BLE's SPI0 and I2C0, #10124)
-  msp430: [],
-  rp2040: PICO_BUSES,
-  rp2350: PICO_BUSES,
-  avr: [['spi', '+ SPI', 'Add the board\'s SPI bus, the master: SCK D13, MOSI D11, MISO D12, SS D10'], ['i2c', '+ I²C', 'Add the board\'s I²C bus (Wire), the master: SCL A5, SDA A4']],
-};
-
 /** An interface's add as its board part's Properties and the Cable tool's menu say it (#7790): [label, title] of
  *  core/bench-node.js interfaceAdds' `a`, on the node `n` (its board's buses' pins in the title). */
 export function addLabel(n, a) {
@@ -46,10 +23,9 @@ export function addLabel(n, a) {
   if (IFACE_KINDS[n.kind] === 'module') return FPGA_ADDS[a.kind];
   if (a.kind === 'gpio') return ['+ GPIO', 'Add GPIO wires: the board\'s pins and their direction'];
   if (a.kind === 'mqtt') return ['+ MQTT', 'Add its MQTT interface: its link to a broker'];
-  // (the board's buses, the master: an ESP32's two of each, #5495; the Explorer 16/32's mikroBUS, #6074; an Arduino's)
-  const b = mcuBoard(n.board), list = BUSES[b?.arch] ?? BUSES.avr;
-  const bus = (typeof list === 'function' ? list(b) : list).find(([k]) => k === a.kind);
-  return bus ? [bus[1], bus[2]] : [`+ ${KIND_NAMES[a.kind] ?? a.kind}`, ''];
+  // (the board's buses, the master, by their names and pins in its row, #10565)
+  const label = `+ ${KIND_NAMES[a.kind] ?? a.kind}`;
+  return [label, busTip(n.board, a.kind) ?? ''];
 }
 // an FPGA's adds: its module's ports
 const FPGA_ADDS = {

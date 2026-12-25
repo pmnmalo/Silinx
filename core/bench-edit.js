@@ -318,12 +318,18 @@ export function addInterface(sys, id, f = {}) {
     : kind === 'i2c' ? { name, kind, ...(i2cs ? {} : pick(f, ['scl', 'sda'])), hz: I2C_HZ, ...pick(f, ['hz']) }
     : kind === 'mqtt' ? { name, kind }
       : { name, kind, pins: [], dir: 'in', ...pick(f, ['pins', 'dir']) };
-  if (n.interfaces.some(i => lc(i.name) === lc(name))) return { error: `${id}: an interface named '${name}' is there already` };
+  // (an MSP430's module is one of a UART, an SPI and an I²C bus at a time, #10565: the FR2433's eUSCI_A1, the G2553's USCI_B0;
+  // its UART with no cable gives way, back when the bus is removed: removeInterface)
+  const had = n.interfaces.find(i => lc(i.name) === lc(name)), shared = had && had.kind !== kind && !!(kind === 'spi' ? spis : kind === 'i2c' ? i2cs : null);
+  if (shared && had.kind === 'uart' && !reaching(out, id, had.name).length) n.interfaces = n.interfaces.filter(i => i !== had);
+  else if (shared) return { error: `${id}: ${had.name} is its ${BUS_KINDS[had.kind] ?? had.kind} already, and one module is one of them at a time: remove its ${had.kind === 'uart' ? 'cable' : 'interface'} first` };
+  else if (had) return { error: `${id}: an interface named '${name}' is there already` };
   const bad = ifaceError(n, it);
   if (bad) return { error: bad };
   n.interfaces.push(it);
   return { system: normalizeSystem(out), id: `${id}.${name}` };
 }
+const BUS_KINDS = { uart: 'UART', spi: 'SPI bus', i2c: 'I²C bus' };
 /** A PS UART's baud: the starter program's (core/zynq-ps.js psStarter). */
 const PS_BAUD = 115200;
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
@@ -363,6 +369,8 @@ export function removeInterface(sys, id, name) {
   if (n.kind !== 'fpga' && f.kind === 'uart') return { error: `${id}.${name}: the ${n.kind === 'mcu' ? "board's" : "terminal's"} UART stays (remove the node instead)` };
   const gone = new Set(reaching(out, id, name).map(l => l.id));
   n.interfaces = n.interfaces.filter(i => i !== f);
+  // (its board's UART of the same module, that gave way to it, back: #10565)
+  if (f.kind !== 'uart' && mcuBoard(n.board)?.uarts?.[f.name]) n.interfaces.push({ name: f.name, kind: 'uart', ...UART_DEFAULTS });
   out.links = out.links.filter(l => !gone.has(l.id));
   return { system: normalizeSystem(out), id: `${id}.${name}` };
 }

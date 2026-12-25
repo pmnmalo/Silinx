@@ -194,6 +194,8 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): a PS UART's pins are its board's MIO (\d+) \(TX\) and (\d+) \(RX\), not tx and rx ports$/,
     '$1: os pinos de uma UART do PS são os MIO $2 (TX) e $3 (RX) da sua placa, não portos tx e rx'],
   [/^([A-Za-z]\w*): its PS UART is there already \((.+)\)$/, '$1: a UART do seu PS já lá está ($2)'],
+  // (an MSP430's, #10565)
+  [/^([A-Za-z]\w*): (.+) is its (.+) already, and one module is one of them at a time: remove its (.+) first$/, (m, id, x, is, first) => `${id}: ${x} já é ${{ UART: 'a UART', 'SPI bus': 'o barramento SPI', 'I²C bus': 'o barramento I²C' }[is] ?? is} dela, e um módulo é um só de cada vez: retire primeiro ${first === 'cable' ? 'o seu cabo' : 'a sua interface'}`],
   [/^([A-Za-z]\w*): an interface named '(.+)' is there already$/, "$1: já há uma interface chamada '$2'"],
   [/^([A-Za-z]\w*): a microcontroller's (UARTs are|SPI bus is|I²C bus is) its board's \((.+)\)$/,
     (m, id, w, l) => `${id}: ${{ 'UARTs are': 'as UARTs de um microcontrolador são', 'SPI bus is': 'o barramento SPI de um microcontrolador é', 'I²C bus is': 'o barramento I²C de um microcontrolador é' }[w]} os da sua placa (${l === 'none' ? 'nenhum' : l})`],

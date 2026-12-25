@@ -46,7 +46,7 @@ const PY = ['.py', '.toml', '.txt', '.csv'];
 // its drawings beside their gate-level schematic and their HDL (#6157): hardware's; a microcontroller's its program alone
 const HARDWARE = { gates: true, hdl: true };
 
-// the buses' masters (an STM32's SPI1 and I2C1, #9039; a Pico's, #9095; an MSP430's none, #7360)
+// the buses' masters (an STM32's SPI1 and I2C1, #9039; a Pico's, #9095; an MSP430 LaunchPad's, #7360, #10565)
 const BUSES = ['spi', 'i2c'];
 const PY_PROGRAM = 'program: a .py of the project (MicroPython)', ANY_FIRMWARE = 'firmware: a .hex or an .elf of the project',
   BUILT_FIRMWARE = 'firmware: a .hex of the project (its Build\'s) or an .elf';
@@ -104,7 +104,7 @@ export const DEVICE_CLASSES = {
       // (an STM32 board's C, its headers and its GNU assembly, #6647, an MSP430 LaunchPad's, #6648: their Build's; their drawings' C, #7842)
       stm32: { text: 'an STM32', type: 'STM32', buses: BUSES, firmware: BUILT_FIRMWARE,
         builds: ['stm32'], programmers: ['stlink'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
-      msp430: { text: 'an MSP430 (LaunchPad)', type: 'MSP430 LaunchPad', buses: [], firmware: BUILT_FIRMWARE,
+      msp430: { text: 'an MSP430 (LaunchPad)', type: 'MSP430 LaunchPad', buses: BUSES, firmware: BUILT_FIRMWARE,
         builds: ['msp430'], programmers: ['mspdebug'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
     },
   },

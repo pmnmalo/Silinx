@@ -66,20 +66,10 @@ export const SYSTEM_PT = {
   'TX (a pin of the board, or an output of the module)': 'TX (um pino da placa, ou uma saída do módulo)', 'RX (a pin of the board, or an input of the module)': 'RX (um pino da placa, ou uma entrada do módulo)',
   // an SPI bus (#5214)
   '+ SPI': '+ SPI', 'Add an SPI bus, the peripheral: its SCK, MOSI, MISO and SS ports': 'Acrescentar um barramento SPI, o periférico: os seus portos SCK, MOSI, MISO e SS',
-  "Add the board's SPI bus, the master: SCK D13, MOSI D11, MISO D12, SS D10": 'Acrescentar o barramento SPI da placa, o mestre: SCK D13, MOSI D11, MISO D12, SS D10',
   'SCK (a pin of the board, or an input of the module)': 'SCK (um pino da placa, ou uma entrada do módulo)', 'MOSI (a pin of the board, or an input)': 'MOSI (um pino da placa, ou uma entrada)', 'MISO (a pin of the board, or an output)': 'MISO (um pino da placa, ou uma saída)', 'SS (a pin of the board, or an input)': 'SS (um pino da placa, ou uma entrada)',
   'SCK rate (Hz)': 'Ritmo do SCK (Hz)', 'Mode': 'Modo',
   // an I²C bus (#5214)
   '+ I²C': '+ I²C', 'Add an I²C bus, the peripheral: its SCL port and its SDA, an inout port': 'Acrescentar um barramento I²C, o periférico: o seu porto SCL e o seu SDA, um porto inout',
-  "Add the board's I²C bus (Wire), the master: SCL A5, SDA A4": 'Acrescentar o barramento I²C da placa (Wire), o mestre: SCL A5, SDA A4',
-  "Add one of the board's SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)": 'Acrescentar um dos barramentos SPI da placa, o mestre: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) ou SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)',
-  "Add one of the board's I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)": 'Acrescentar um dos barramentos I²C da placa, o mestre: I2C0 (SCL GPIO18, SDA GPIO19) ou I2C1 (GPIO25, GPIO26)',
-  "Add one of the board's SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module": 'Acrescentar um dos barramentos SPI da placa, o mestre: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) ou mikroBUS_B (RB0, RF8, RD2, RB2), onde o programa liga um módulo SPI',
-  "Add the board's I²C bus (I2C), the master: SCL RC3, SDA RC4": 'Acrescentar o barramento I²C da placa (I2C), o mestre: SCL RC3, SDA RC4',
-  "Add the board's I²C bus (I2C1), the master: SCL RA14, SDA RA15": 'Acrescentar o barramento I²C da placa (I2C1), o mestre: SCL RA14, SDA RA15',
-  // a Raspberry Pi Pico 2's buses (#6644)
-  "Add one of the board's SPI buses, the master: SPI0 (SCK GP18, MOSI GP19, MISO GP16, SS GP17) or SPI1 (GP10, GP11, GP8, GP9)": 'Acrescentar um dos barramentos SPI da placa, o mestre: SPI0 (SCK GP18, MOSI GP19, MISO GP16, SS GP17) ou SPI1 (GP10, GP11, GP8, GP9)',
-  "Add one of the board's I²C buses, the master: I2C0 (SCL GP5, SDA GP4) or I2C1 (GP7, GP6)": 'Acrescentar um dos barramentos I²C da placa, o mestre: I2C0 (SCL GP5, SDA GP4) ou I2C1 (GP7, GP6)',
   'SCL (a pin of the board, or an input of the module)': 'SCL (um pino da placa, ou uma entrada do módulo)', 'SDA (a pin of the board, or an inout port)': 'SDA (um pino da placa, ou um porto inout)',
   'SCL rate (Hz)': 'Ritmo do SCL (Hz)',
   'Baud': 'Débito (baud)', 'Frame': 'Trama', 'data bits, parity, stop bits: 8N1, 7E1…': 'bits de dados, paridade, bits de paragem: 8N1, 7E1…',
@@ -174,6 +164,9 @@ export const SYSTEM_PT = {
 export const SYSTEM_PT_PATTERNS = [
   [/^Add the board's SPI bus \((\w+)\), the master: SCK (\w+), MOSI (\w+), MISO (\w+), SS (\w+)$/, 'Acrescentar o barramento SPI da placa ($1), o mestre: SCK $2, MOSI $3, MISO $4, SS $5'],   // (an STM32's, #9039)
   [/^Add the board's I²C bus \((\w+)\), the master: SCL (\w+), SDA (\w+)$/, 'Acrescentar o barramento I²C da placa ($1), o mestre: SCL $2, SDA $3'],   // (an STM32's, #9039)
+  [/^Add one of the board's SPI buses, the master: (\w+) \(SCK (\w+), MOSI (\w+), MISO (\w+), SS (\w+)\) or (\w+) \((\w+, \w+, \w+, \w+)\)$/, 'Acrescentar um dos barramentos SPI da placa, o mestre: $1 (SCK $2, MOSI $3, MISO $4, SS $5) ou $6 ($7)'],   // (a board of two, #10565)
+  [/^Add one of the board's SPI buses, the master: (\w+) \(SCK (\w+), MOSI (\w+), MISO (\w+), SS (\w+)\) or (\w+) \((\w+, \w+, \w+, \w+)\), where the program maps an SPI module$/, 'Acrescentar um dos barramentos SPI da placa, o mestre: $1 (SCK $2, MOSI $3, MISO $4, SS $5) ou $6 ($7), onde o programa liga um módulo SPI'],
+  [/^Add one of the board's I²C buses, the master: (\w+) \(SCL (\w+), SDA (\w+)\) or (\w+) \((\w+, \w+)\)$/, 'Acrescentar um dos barramentos I²C da placa, o mestre: $1 (SCL $2, SDA $3) ou $4 ($5)'],
   // a micro:bit's radio (#6646)
   // (an FPGA's modules, #7197: core/bench-edit.js changeNode)
   [/^(\S+): modules: (.+): not a module's name$/, '$1: módulos: $2: não é nome de um módulo'],
