@@ -21,8 +21,9 @@ export function lutInputs(eq, L) {
 }
 
 /**
- * The timing arcs of a placed slice from its settings: { comb: [[in pin, out pin, ns]], setup: [[in pin, ns]] (into
- * a flip-flop before the clock), clkToOut: [[out pin, ns]] }. A LUT's inputs (those its equation reads) to its
+ * The timing arcs of a placed slice from its settings: { comb: [[in pin, out pin, ns]], setup: [[in pin, ns, , , element]]
+ * (into a flip-flop before the clock; element: which, AFF … D5FF, when the setup is of its data, #10584, as instArcs's),
+ * clkToOut: [[out pin, ns]] }. A LUT's inputs (those its equation reads) to its
  * output (O6) and to its output multiplexer (O5 / O6, F7 / F8, the carry's XOR or CY: the chain's inputs at and below
  * it, each stage's select O6 and data O5 or bypass, and CIN); a flip-flop's data by its input multiplexer, its CE and
  * SR (the second flip-flop L5FF's from O5); a LUT RAM's read and write and a shift register's (memArcs, on the pins in use, ins; none given: a
@@ -49,6 +50,7 @@ export function sliceArcs6(inst, T = ARC_DEFAULTS, ins = []) {
   const source = (v, L, k) => (v === 'O6' ? o6(L).map(p => [p, T.TiloMux]) : v === 'O5' ? o5(L).map(p => [p, T.TiloMux])
     : isChain(v) ? chain(k, v === 'CY').map(([p, d]) => [p, d - C.mux])
     : /^F[78]$/.test(v ?? '') ? [...LETTERS.flatMap(o6), ...LETTERS.map(x => `${x}X`)].map(p => [p, T.TiloMux + T.Tilo]) : [[`${L}X`, T.Tdick]]);
+  const into = (ff, p, d) => setup.push([p, d, undefined, undefined, ff]);
   let clocked = false;
   LETTERS.forEach((L, k) => {
     for (const p of o6(L)) comb.push([p, L, T.Tilo]);
@@ -56,7 +58,7 @@ export function sliceArcs6(inst, T = ARC_DEFAULTS, ins = []) {
     if (/5Q$/.test(om ?? '')) { clkToOut.push([`${L}MUX`, T.Tshcko]); clocked = true; }
     else if (om && (!isMem(m, L) || /^F[78]$/.test(om))) for (const [p, d] of source(om, L, k)) comb.push([p, `${L}MUX`, d]);
     // the second flip-flop (L5FF, out on LMUX): its data the LUT's O5, else the bypass
-    if (m.has(`${L}5FF`)) { clocked = true; for (const p of o5(L).length ? o5(L) : [`${L}X`]) setup.push([p, /X$/.test(p) ? T.Tdick : T.Tas]); }
+    if (m.has(`${L}5FF`)) { clocked = true; for (const p of o5(L).length ? o5(L) : [`${L}X`]) into(`${L}5FF`, p, /X$/.test(p) ? T.Tdick : T.Tas); }
     const ff = m.get(`${L}FF`);
     if (!ff) return;
     const fm = m.get(`${L}FFMUX`), data = source(fm, L, k);
@@ -64,8 +66,8 @@ export function sliceArcs6(inst, T = ARC_DEFAULTS, ins = []) {
     clocked = true;
     clkToOut.push([`${L}Q`, T.Tcko]);
     // into the flip-flop: the chain's arc, its setup in it; the LUT's (Tas) or the bypass's (Tdick)
-    if (isChain(fm)) setup.push(...chain(k, fm === 'CY'));
-    else for (const [p] of data) setup.push([p, fm === 'O6' || fm === 'O5' ? T.Tas : T.Tdick]);
+    if (isChain(fm)) for (const [p, d] of chain(k, fm === 'CY')) into(`${L}FF`, p, d);
+    else for (const [p] of data) into(`${L}FF`, p, fm === 'O6' || fm === 'O5' ? T.Tas : T.Tdick);
   });
   if (memArcs(m, T, ins, { comb, setup, clkToOut })) clocked = true;
   if (m.has('COUTUSED')) { for (const [p, t, j] of chainIn(3, true)) comb.push([p, 'COUT', C[t].cout[j]]); comb.push(['CIN', 'COUT', C.byp]); }

@@ -71,8 +71,8 @@ function reference(design, device) {
   // each slice's arcs the shortest of those of a site of each kind (its class is of its tile's kind and its column's parity)
   const { classes, ...plain } = model.arcs, all = [plain, ...Object.values(classes).map(c => ({ ...plain, ...c }))].map(arcs => arcsS6(design, { ...model, arcs }));
   const shortest = inst => {
-    const of = all.map(f => f(inst)), pick = k => of[0][k].map((x, i) => [...x.slice(0, -1), Math.min(...of.map(o => o[k][i].at(-1)))]);
-    return { ...of[0], comb: pick('comb'), setup: pick('setup'), clkToOut: pick('clkToOut') };
+    const of = all.map(f => f(inst)), pick = (k, at) => of[0][k].map((x, i) => x.map((y, j) => (j === at ? Math.min(...of.map(o => o[k][i][at])) : y)));
+    return { ...of[0], comb: pick('comb', 2), setup: pick('setup', 1), clkToOut: pick('clkToOut', 1) };
   };
   return { placement: tg.analyze(placed).clocks, logic: graph(shortest).analyze(packed).clocks };
 }

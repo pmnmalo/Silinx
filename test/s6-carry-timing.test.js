@@ -11,7 +11,7 @@ import { CARRY_ARCS } from '../packages/silinx-fpga/research/s6/carry-arcs6.mjs'
 const slice = (cfg, tile = 'CLEXL') => ({ name: 's', type: 'SLICEL', site: 'SLICE_X2Y2', tile: `${tile}_X1Y2`, cfg: Object.entries(cfg).map(([attr, value]) => ({ attr, name: '', value })) });
 const model = (m, inst) => ({ ...m.arcs, ...m.arcs.classes[siteClass(inst)] });
 const arcs = (cfg, m = S6_SPEED_3, tile) => { const i = slice(cfg, tile); return sliceArcs6(i, model(m, i)); };
-const ns = (list, pin) => +Math.max(...list.filter(a => a[0] === pin).map(a => a.at(-1))).toFixed(3);
+const ns = (list, pin) => +Math.max(...list.filter(a => a[0] === pin).map(a => a.find(x => typeof x === 'number'))).toFixed(3);
 /** An adder's slice: each stage's select on its input 1, its data by the bypass; the sum of stage L alone in a flip-flop. */
 const adder = (L, more = {}) => ({ ...Object.fromEntries([...'ABCD'].flatMap(x => [[`${x}6LUT`, `#LUT:O6=${x === 'A' ? 'A1' : 'A2'}`], [`${x}CY0`, `${x}X`]])),
   [`${L}FF`]: '#FF', [`${L}FFMUX`]: 'XOR', COUTUSED: '0', ...more });
@@ -65,5 +65,5 @@ test('the models hold the research\'s table by grade and tile; the X slices have
   }
   const a = sliceArcs6(slice(adder('D')), ARC_DEFAULTS);
   assert.equal(ns(a.setup, 'CIN'), 0.34);
-  assert.ok([...a.setup, ...a.comb].every(x => Number.isFinite(x.at(-1))));
+  assert.ok([...a.setup, ...a.comb].every(x => Number.isFinite(x.find(y => typeof y === 'number'))));
 });
