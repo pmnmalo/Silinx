@@ -3,7 +3,6 @@
 // (each driver has its Z). Two that are the same thing written twice in one unit, and those of a net that nothing reads,
 // XST builds: a warning, as it is nearly always a mistake, and the build takes one of them.
 import * as V from './values.js';
-import { bitpos, psliceLo } from './interp.js';
 import { fold } from './elaborate.js';
 import { eachStmt, readBits, short } from './lint.js';   // (used inside functions only: the two modules import each other)
 import { walk } from './bound-walk.js';
@@ -13,13 +12,15 @@ const SKIP = new Set(['sig', 't', 'fn', 'val', 'loc', 'triggers', 'inst']);
 
 /** The number of a constant expression (a `+:`'s base worked out from parameters and genvars too), or null. */
 const numberOf = (n) => { const c = fold(n); return isC(c) && !(c.val.x ?? 0n) ? V.toNum(c.val) : null; };
+/** The position of index i in a vector of type t (interp.js's bitpos, a module that start-up does not load). */
+const bitpos = (t, i) => (t.desc ? i - t.right : t.right - i);
 /** The position of a select n in its base: a number, or null when it is not constant. */
 function placeOf(n) {
   if (n.k === 'slice') return n.lo;
   const [a, b] = (n.k === 'bit' ? [n.index] : n.k === 'pslice' ? [n.start] : [n.left, n.right]).map(numberOf), { t } = n.base;
   if (a == null || b === null) return null;
-  if (n.k === 'pslice') return psliceLo(t, a, n.t.w, n.dir);
-  return n.k === 'bit' ? bitpos(t, a) : Math.min(bitpos(t, a), bitpos(t, b));
+  const end = n.k === 'bit' ? a : n.k === 'pslice' ? (n.dir === '+' ? a + n.t.w - 1 : a - n.t.w + 1) : b;
+  return Math.min(bitpos(t, a), bitpos(t, end));
 }
 /** Whether a bit's index may be any of `w`: a signal wide enough, or a slice of one, by itself; not a loop's variable (`written`: what the process writes). */
 function anyOf(index, w, written) {
