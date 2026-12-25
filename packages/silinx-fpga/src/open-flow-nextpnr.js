@@ -334,11 +334,12 @@ export function outputsOnInputPads(ios, padFeats) {
  * The I/Os whose standard or drive the bit database has no bits of (#9718), as fpga/bitgen.js would refuse them once
  * placed and routed: ios, free, nextpnrNetlist's ({ name, loc?, iostandard, mode: 'I' | 'O' | 'IO', drive? }); padFeats, the
  * database's features of each pad (bitgen.js makeDb). One with no LOC: what no pad has. Returns the messages, each with
- * what its pad has. A pad that is none is nextpnr's to say, an input-only pad's output outputsOnInputPads'.
+ * what its pad has (the Spartan-6's by its bank too, a pad's `bank` with its features, #10865). A pad that is none is nextpnr's to say, an input-only pad's output outputsOnInputPads'.
  */
 export function iosWithoutBits(ios, free, padFeats) {
   const every = {};
   for (const f of Object.values(padFeats)) Object.assign(every, f);
+  const banksWith = f => [...new Set(Object.values(padFeats).filter(x => x[f] && x.bank !== undefined).map(x => x.bank))].sort();
   const WHAT = { I: 'an input', O: 'an output', IO: 'an inout' }, list = a => (a.length > 1 ? `${a.slice(0, -1).join(', ')} or ${a.at(-1)}` : a[0]);
   const out = [];
   for (const { name, loc, iostandard, mode, drive } of [...ios, ...free]) {
@@ -346,13 +347,32 @@ export function iosWithoutBits(ios, free, padFeats) {
     const stds = Object.keys(feats || {}).map(f => /^(IO|I|O):((?:LV|PCI|SSTL|HSTL|DIFF_|BLVDS|MINI_|RSDS)\w*)$/.exec(f)).filter(m => m?.[1] === mode).map(m => m[2]).sort();
     if (!stds.length) continue;
     if (!stds.includes(std)) { out.push(`${name}: ${WHAT[mode]} at ${std}: ${list(stds)} only`); continue; }
-    if (mode === 'I' || !drive || drive === '12') continue;   // (12 mA: the standard's own bits)
-    const of = `${std === 'LVCMOS33' ? 'O' : `O:${std}`}:DRIVE:`;
-    if (feats[of + drive]) continue;
-    const drives = [12, ...Object.keys(feats).filter(f => f.startsWith(of)).map(f => +f.slice(of.length))].sort((a, b) => a - b);
-    out.push(`${name}: DRIVE = ${drive} at ${std}: ${list(drives)} mA only`);
+    if (mode === 'I') continue;
+    // (12 mA, the default: the standard's own bits, but in a database that has a feature for it as for any, the Spartan-6's)
+    const of = `${std === 'LVCMOS33' ? 'O' : `O:${std}`}:DRIVE:`, mA = drive || '12', own = !Object.keys(feats).some(f => f.endsWith(':DRIVE:12'));
+    if (own && mA === '12') continue;
+    if (feats[of + mA]) {
+      // (no LOC, and not every bank has it: nextpnr could give it a pad of one that has not)
+      const all = banksWith(`O:${std}`), banks = banksWith(of + mA), any = Object.keys(every).filter(f => f.startsWith(of) && banksWith(f).length === all.length).map(f => +f.slice(of.length)).sort((a, b) => a - b);
+      if (!loc && banks.length < all.length) out.push(`${name}: DRIVE = ${mA}${drive ? '' : ' (the default)'} at ${std} with no LOC: ${mA} mA only on a pad of bank ${list(banks)}, as in ISE: give it a LOC there, or ${list(any)} mA`);
+      continue;
+    }
+    const drives = [...(own ? [12] : []), ...Object.keys(feats).filter(f => f.startsWith(of)).map(f => +f.slice(of.length))].sort((a, b) => a - b);
+    const said = `${name}: DRIVE = ${mA}${drive ? '' : ' (the default)'} at ${std}`, banks = banksWith(of + mA);
+    // (a drive some banks have: the pad's bank and those)
+    out.push(banks.length ? `${said} in bank ${feats.bank}: ${list(drives)} mA only there, as in ISE; ${mA} mA in bank ${list(banks)}` : `${said}: ${list(drives)} mA only`);
   }
   return out;
+}
+
+/** The I/Os iosWithoutBits says (noBits), refused when this run makes the bitstream, else a warning each. */
+export function refuseWithoutBits(noBits, { spec, log, StepError }) {
+  if (!noBits.length) return;
+  if (spec.steps?.includes('bitgen')) {
+    throw new StepError(`${noBits.length} I/O(s) of an I/O standard or a drive that is not in the bit database: no bitstream`, noBits.slice(0, 50),
+      'Give them an I/O standard and a drive of the list in the constraints (UCF), with the VCCO of their bank.');
+  }
+  for (const p of noBits) log(`WARNING:Place - ${p} in the Silinx toolchain's bit database: the bitstream cannot be made`);
 }
 
 /**
@@ -478,13 +498,7 @@ export function mountNextpnrSteps(ctx) {
     if (vcco.length) throw new StepError(`${vcco.length} I/O(s) in a bank of another VCCO (PhysDesignRules:755)`, vcco, 'Give the I/Os of each bank I/O standards of one VCCO, or LOC them on pads of another bank (the constraints, UCF).');
     // (#9718) an I/O the bitstream cannot be made of: refused before the placement when this run makes it, else a warning
     // (a placed and routed design's timing and simulation need no bitstream)
-    const noBits = iosWithoutBits(ios, free, padFeats);
-    if (noBits.length) {
-      const said = `${noBits.length} I/O(s) of an I/O standard or a drive that is not in the bit database: no bitstream`;
-      const hint = 'Give them an I/O standard and a drive of the list in the constraints (UCF), with the VCCO of their bank.';
-      if (spec.steps?.includes('bitgen')) throw new StepError(said, noBits.slice(0, 50), hint);
-      for (const p of noBits) log(`WARNING:Place - ${p} in the Silinx toolchain's bit database: the bitstream cannot be made`);
-    }
+    refuseWithoutBits(iosWithoutBits(ios, free, padFeats), { spec, log, StepError });
     await load();
     // each clock's PERIOD as its target (the SDC), the tightest for the clocks with none (each met or not: the timing step's)
     let mhz = null;

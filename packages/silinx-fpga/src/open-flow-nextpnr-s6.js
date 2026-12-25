@@ -6,6 +6,7 @@
 // rules fix (fpga/s6/fixed-sites.js); with nextpnr's Map it places them all.
 import { parseXdl, writeXdl } from './xdl.js';
 import { loadChipdb } from './nextpnr-io.js';
+import { iosWithoutBits, refuseWithoutBits } from './open-flow-nextpnr.js';
 import { s6Sites } from './fpga/s6/sites.js';
 import { fixedSitesS6 } from './fpga/s6/fixed-sites.js';
 import { placedXdlS6 } from './fpga/s6/xdl.js';
@@ -13,6 +14,7 @@ import { checkRoutingS6 } from './fpga/s6/route-check.js';
 import { analyzeTimingS6 } from './fpga/s6/timing.js';
 import { fasterPinsS6 } from './fpga/s6/faster-pins.js';
 import { knownPipS6 } from './fpga/s6/bitgen.js';
+import { padFeatsS6 } from './fpga/s6/pad-drives.js';
 import { placementOf, routedDesignS6, siteNetlist } from './fpga/s6/nextpnr.js';
 import { packInput, samePacking } from './fpga/s6/nextpnr-pack.js';
 import { memEdgesMixed } from './fpga/s6/pack.js';
@@ -69,6 +71,10 @@ export function mountNextpnrS6(ctx) {
 
   async function runPar() {
     const device = io.device(), { packed, phys } = state(), sites = state().sites || s6Sites(device), nl = netlist();
+    // (#10865) an I/O the bitstream cannot be made of: said by its port before the placement, as the Spartan-3E's (#9718)
+    const ios = phys.insts.filter(inst => inst.kind === 'iob').map(({ port, loc, dir, cons = {} }) => ({
+      name: port, loc, iostandard: cons.iostandard, mode: { in: 'I', out: 'O' }[dir] ?? 'IO', ...(cons.drive ? { drive: String(cons.drive) } : {}) }));
+    refuseWithoutBits(iosWithoutBits(ios, [], padFeatsS6(sites.pads)), { spec, log, StepError });
     if (!io.nextpnr?.spartan6) throw new StepError('the nextpnr engine is not available here (io.nextpnr)');
     const t = now();
     const db = await loadChipdb(io.nextpnr.spartan6, part, log, StepError);

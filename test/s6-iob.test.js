@@ -64,7 +64,7 @@ test('the pads in the residual: a pad\'s bits from its IOB\'s settings, an outpu
   // an input with a pull-up; a standard not measured
   const inp = predictIob(pad, cfg('IMUX:p:I PULLTYPE::PULLUP ISTANDARD::LVCMOS33'));
   assert.equal(inp.bits.size, pad.input.length + 1);
-  assert.deepEqual(predictIob(pad, cfg('OUSED::0 OSTANDARD::SSTL2_I')).unknown, ['outSSTL2_I']);
+  assert.deepEqual(predictIob(pad, cfg('OUSED::0 OSTANDARD::SSTL2_I')).unknown, ['SSTL2_I drive 12 mA']);
   // the XC6SLX45: its 218 pads as the XC6SLX16's, 6 and 9 bits each; its globals the I/O's and the top row's clock word
   const big = read('xc6slx45');
   assert.equal(Object.keys(big.pads).length, 218);

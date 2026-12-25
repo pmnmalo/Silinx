@@ -644,6 +644,9 @@ nextpnr's fork 0.8.0 (#9385; those of 8 mA before).
 **The Spartan-3E's I/O standards and drives** (#9718): its bit database has outputs and inouts at LVCMOS33, LVTTL and LVCMOS25, inputs at
 LVCMOS18, LVCMOS15 and LVCMOS12 too, and drives of 2, 4, 6, 8, 12 and 16 mA (LVCMOS25: up to 12). Another is said by its port, with those
 there are, before the placement: an error when the run makes the bitstream, a warning when it stops at Place & Route.
+The Spartan-6's outputs (#10865) have ISE's bits for each standard and drive together (`fpga/s6/pad-drives.js`), as ISE's strength of a pad is not
+the drive's change added to the standard's; what ISE has not in the pad's bank (LVCMOS15 above 8 mA and LVCMOS12 above 6 mA in banks 0 and 2, their
+default of 12 mA too) is said the same way, with the bank.
 
 **Constraints that change nothing are said** (#9400 to #9405), each a warning naming the port, the clock or the command: an XDC command
 Silinx does not read (a `set_property -dict` keeps the properties it knows; a line ending in a backslash goes on in the next); on the
