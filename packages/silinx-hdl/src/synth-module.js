@@ -5,6 +5,7 @@
 import { SimError, applyWrite, bitpos, exec, newBudget } from './interp.js';
 import * as V from './values.js';
 import { SynthError, esc, findShiftMems, lit, sgn, yosysCell } from './synth-verilog.js';
+import { mountKept } from './synth-latch.js';
 import { GOWIN_CELLS } from './gowin-prims.js';
 
 const GOWIN_NAMES = new Map([...GOWIN_CELLS].map(n => [n.toUpperCase(), n]));
@@ -14,8 +15,7 @@ const GOWIN_NAMES = new Map([...GOWIN_CELLS].map(n => [n.toUpperCase(), n]));
 export function writeModule(ctx) {
   const {
     design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, startWords, portOf, prefix, primDriven,
-    prims, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where, wiredDrv,
-    setShiftMems
+    prims, localName, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where, wiredDrv, setShiftMems
   } = ctx;
 
   // an array's words at the values it starts with, an initial block (none: no known value, #10465)
@@ -78,6 +78,28 @@ export function writeModule(ctx) {
     return build(st.value);
   }
 
+  // the block of a process, its variables declared before it; '' for one with no statement, as an empty one is noise (it only
+  // assigned vectors of no bit, VHDL null ranges, #61)
+  function blockOf(p, ctx, head, body, note = '') {
+    // a process variable keeps its value from one activation to the next: its declared initial value is the register's (its INIT)
+    const init0 = p.frameInit ? p.frameInit() : [];
+    // (a record's its fields packed; an array's word by word, in a clocked process: elsewhere its words are wires, #10465)
+    const vinit = (i, l) => { const v0 = typeof i === 'number' ? init0[i] : undefined, v = Array.isArray(v0) && isRec(l.t) ? packVal(v0, l.t) : v0; return v && !Array.isArray(v) && v.str === undefined && !isMem(l.t) && v.w > 0 && v.x !== (1n << BigInt(v.w)) - 1n ? ` = ${lit(V.resize(v, wOf(l.t)), wOf(l.t))}` : ''; };
+    const loc = [...[...ctx.locals.entries()].map(([i, l]) => [i, l]), ...(ctx.extraLocals || []).map(l => [null, l])].map(([i, l]) => `  reg ${sgn(l.t) ? 'signed ' : ''}${isMem(l.t) ? `[${wOf(l.t.elem) - 1}:0] ${l.name} [0:${l.t.len - 1}]` : `[${wOf(l.t) - 1}:0] ${l.name}${vinit(i, l)}`};`);
+    if (head.includes('edge')) for (const [i, l] of ctx.locals) if (isMem(l.t)) loc.push(...memInit(l.name, init0[i], l.t));
+    let text = body;
+    if (!ctx.keeps) for (const [sg, m] of wiredDrv) if (m.has(p)) text = `    ${m.get(p)} = ${lit(V.mk(wOf(sg.t), sg.wired === 'and' ? V.mask(wOf(sg.t)) : 0n))};\n${text}`;
+    for (const f of ctx.flags) {
+      const nm = uniq(`${ctx.base}${f}`);
+      loc.push(`  reg ${nm};`);
+      text = text.replaceAll(new RegExp(`\\b${f}\\b`, 'g'), nm);
+    }
+    if (!text.trim() && !loc.length) return '';
+    // process variables first assigned in the process: blocking (as in VHDL)
+    return `${loc.join('\n')}${loc.length ? '\n' : ''}  // ${p.name || p.kind}${p.loc ? ` (${p.file || ''}:${p.loc.line})` : ''}${note}\n  ${head} begin\n${text}  end`;
+  }
+
+  const comb = mountKept({ blockOf, isMem, localName, sigName, stmt, uniq, wiredDrv });
   let pn = 0;
   function process(p) {
     if (p.inst?.mod?.program) fail(`SystemVerilog's program '${p.inst.module}' cannot be synthesized: it belongs to a test bench`, p, p.file);   // (#8814)
@@ -94,11 +116,11 @@ export function writeModule(ctx) {
         const edges = p.triggers.filter(t => t.edge === 'pos' || t.edge === 'neg');
         if (edges.length && edges.length !== p.triggers.length) fail('an event list mixing edges and levels', p);
         head = edges.length ? `always @(${edges.map(t => `${t.edge === 'pos' ? 'posedge' : 'negedge'} ${edgeName({ sig: t.sig, bit: t.pos ?? null })}`).join(' or ')})` : 'always @*';
-        body = stmt(p.body, ctx, '    ', 'proc');
+        body = edges.length ? stmt(p.body, ctx, '    ', 'proc') : comb(p, ctx);
       } else if (!hasEdge(p.body)) {
         if (p.mode !== 'comb' && p.mode !== 'sens' && p.kind !== 'assign' && p.kind !== 'glue') fail('a process with waits cannot be synthesized', p);
         head = 'always @*';
-        body = stmt(p.body, ctx, '    ', 'proc');
+        body = comb(p, ctx);
       } else {
         // VHDL clocked process: [if reset … elsif] if clock-edge … ; nothing else at the top
         let s = condToIf(p.body);
@@ -126,25 +148,7 @@ export function writeModule(ctx) {
         body = !cb.trim() && rb.every(x => !x.trim()) ? '' : resets.length ? `${txt}    else begin\n${cb}    end\n` : cb;
       }
       if (hasEdge(p.body) && !head.includes('edge')) fail('a clock edge not at the top of the process', p);
-      // a process variable keeps its value from one activation to the next: its declared initial
-      // value is the register's (the INIT of its flip-flops)
-      const init0 = p.frameInit ? p.frameInit() : [];
-      // (a record's its fields packed; an array's word by word, in a clocked process: elsewhere its words are wires, #10465)
-      const vinit = (i, l) => { const v0 = typeof i === 'number' ? init0[i] : undefined, v = Array.isArray(v0) && isRec(l.t) ? packVal(v0, l.t) : v0; return v && !Array.isArray(v) && v.str === undefined && !isMem(l.t) && v.w > 0 && v.x !== (1n << BigInt(v.w)) - 1n ? ` = ${lit(V.resize(v, wOf(l.t)), wOf(l.t))}` : ''; };
-      const loc = [...[...ctx.locals.entries()].map(([i, l]) => [i, l]), ...(ctx.extraLocals || []).map(l => [null, l])].map(([i, l]) => `  reg ${sgn(l.t) ? 'signed ' : ''}${isMem(l.t) ? `[${wOf(l.t.elem) - 1}:0] ${l.name} [0:${l.t.len - 1}]` : `[${wOf(l.t) - 1}:0] ${l.name}${vinit(i, l)}`};`);
-      if (head.includes('edge')) for (const [i, l] of ctx.locals) if (isMem(l.t)) loc.push(...memInit(l.name, init0[i], l.t));
-      let text = body;
-      for (const [sg, m] of wiredDrv) if (m.has(p)) text = `    ${m.get(p)} = ${lit(V.mk(wOf(sg.t), sg.wired === 'and' ? V.mask(wOf(sg.t)) : 0n))};\n${text}`;
-      for (const f of ctx.flags) {
-        const nm = uniq(`${ctx.base}${f}`);
-        loc.push(`  reg ${nm};`);
-        text = text.replaceAll(new RegExp(`\\b${f}\\b`, 'g'), nm);
-      }
-      // a process left with no statement (it only assigned vectors of no bit, VHDL null ranges, #61):
-      // no always block (an empty one is noise)
-      if (!text.trim() && !loc.length) return;
-      // process variables first assigned in the process: blocking (as in VHDL)
-      blocks.push(`${loc.join('\n')}${loc.length ? '\n' : ''}  // ${p.name || p.kind}${p.loc ? ` (${p.file || ''}:${p.loc.line})` : ''}\n  ${head} begin\n${text}  end`);
+      blocks.push(...[blockOf(p, ctx, head, body), ...(ctx.keptBlocks ?? [])].filter(Boolean));
     } catch (err) {
       if (err instanceof SynthError) { err.file ||= file; err.proc = p.name; }
       throw err;
