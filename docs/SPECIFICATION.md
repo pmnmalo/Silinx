@@ -4166,6 +4166,10 @@ The program's end is said: returned (info), or an error that stops the device.
 - `main` returning is no message: the startup code waits for ever, as on the chip. An exception the program meets is a
   warning (not its own SVC); an instruction the engine has not, or an address with no register, ends the program, said with
   the instruction's address;
+- a loop that only waits (it leaves the registers, the memory and the PS's registers as they were: `for (;;) { }`, a wait for
+  the UART, for an EMIO line) is passed many turns at a time (#10589, `packages/silinx-cortexa/src/idle.js`), up to the first
+  clock at which what it reads can change and never past the scheduler's window; the run is that of every turn. With a
+  breakpoint, a step, or its variables or registers in the waves, every instruction is run;
 - the two engines count time differently (a step of the interpreter, or an instruction, is one clock), so a delay loop's
   length differs between them, and from the board's.
 

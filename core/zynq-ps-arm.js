@@ -16,7 +16,7 @@
 //   run.error; run.messages();   // what ended it, or null; its exceptions, each { time, text }
 //
 // In a bench's run: core/bench-sim-zynq-arm.js. Isomorphic ES module, no DOM.
-import { Bus, Cpu } from '../packages/silinx-cortexa/src/index.js';
+import { Bus, Cpu, Idle } from '../packages/silinx-cortexa/src/index.js';
 import { Stop } from './c-interp.js';
 import { UART_BASE } from './zynq-ps.js';
 import { psElf } from './zynq-ps-compile.js';
@@ -30,8 +30,8 @@ const hex = (a) => `0x${(a >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
 
 export class PsArm {
   /** ps: the board's PS (nodePs); elf: its program's bytes (an error thrown when it is not one of its memory's: the OCM, the DDR); pl, emio:
-   *  the PL's registers and lines, psModel's. */
-  constructor({ ps, elf, pl = null, emio = null }) {
+   *  the PL's registers and lines, psModel's; pass: its waits passed without running each turn (#10589), or not (a test's reference). */
+  constructor({ ps, elf, pl = null, emio = null, pass = true }) {
     const mem = psMemory(ps), e = mem.error ? mem : psElf(elf, mem);
     if (e.error) throw new Error(e.error);
     const m = this.model = psModel(ps, { pl, emio }), fifo = UART_BASE[ps.uart.id] + FIFO;
@@ -48,7 +48,8 @@ export class PsArm {
     const registers = (name, base, end) => bus.device(name, base, end - base, {
       // (the word read whole, the core taking its bytes)
       read: (off, size) => {
-        const a = base + off, v = Number(m.read(a - (a % 4), 4, this.cpu.cycles));
+        const a = base + off, word = a - (a % 4), v = Number(m.read(word, 4, this.cpu.cycles));
+        if (this.holds > 0) this.holds = Math.min(this.holds, m.until(word, this.cpu.cycles));
         return size === 4 ? v : (v >>> (8 * (a % 4))) & (size === 2 ? 0xffff : 0xff);
       },
       write: (off, size, value) => {
@@ -60,6 +61,13 @@ export class PsArm {
     registers('the PS\'s registers', OCM.end, mem.id ? mem.start : OCM_HIGH);
     if (mem.id) registers('the PS\'s registers past the program', ddrEnd, OCM_HIGH);
     this.cpu = new Cpu({ bus, pc: e.entry });
+    // (a turn of a loop looked at: the clocks the registers it read hold for, the model's state before it)
+    this.holds = 0;
+    let state = null;
+    this.idle = pass ? new Idle(this.cpu, {
+      look: () => { this.holds = Infinity; state = m.state(); },
+      still: () => { const h = this.holds; this.holds = 0; return m.state().every((v, i) => v === state[i]) ? h : 0; },
+    }) : null;
   }
 
   /** Its time, in ps. */
@@ -71,7 +79,7 @@ export class PsArm {
     const cpu = this.cpu, n = Math.ceil(t / this.model.cyclePs) - cpu.cycles;
     if (this.error || n <= 0) return;
     try {
-      if (!each) cpu.run(n);
+      if (!each) (this.idle ?? cpu).run(n);
       else {
         const end = cpu.cycles + n;
         while (cpu.cycles < end && !cpu.stopped && !cpu.halted) {

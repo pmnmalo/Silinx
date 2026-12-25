@@ -17,6 +17,7 @@ const itOf = (v) => ((v >>> 8) & 0xfc) | ((v >>> 25) & 3);
 export class Psr {
   constructor(r) {
     this.r = r;                       // the core's registers, those of the mode it is in
+    this.changes = 0;                 // how many times the mode, an SPSR or another mode's register was written (idle.js)
     this.reset();
   }
 
@@ -52,6 +53,7 @@ export class Psr {
   set spsr(v) {
     if (this.spsrs[this.mode] === undefined) throw unpredictable(`the SPSR used in the ${MODES[this.mode]} mode, which has none`);
     this.spsrs[this.mode] = v >>> 0;
+    this.changes++;
   }
 
   /** The core put in `mode`, its registers banked. */
@@ -59,6 +61,7 @@ export class Psr {
     const was = this.mode;
     if (mode === was) return;
     checkMode(mode);
+    this.changes++;
     const r = this.r, from = this.banks[was === SYS ? USR : was], to = this.banks[mode === SYS ? USR : mode];
     from.r13 = r[13]; from.r14 = r[14];
     r[13] = to.r13; r[14] = to.r14;
@@ -73,6 +76,7 @@ export class Psr {
     return this.banks[USR][`r${k}`];
   }
   setUser(k, v) {
+    this.changes++;
     if (k >= 8 && k <= 12 && this.mode === FIQ) this.high[k - 8] = v;
     else if (k < 13 || this.mode === USR || this.mode === SYS) this.r[k] = v;
     else this.banks[USR][`r${k}`] = v >>> 0;
