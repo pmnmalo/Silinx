@@ -80,9 +80,9 @@ function listCalls(api, raw, command) {
       return pj;
     },
   };
+  // (through `raw`, as the others: a followed project's own once attach() took them, never this page's server's)
   for (const k of SERVER) {
-    const f = api[k];
-    if (typeof f === 'function') calls[k] = (name, ...rest) => { const e = command(name); if (e) e.own.server = true; return f(name, ...rest); };
+    if (typeof api[k] === 'function') calls[k] = (name, ...rest) => { const e = command(name); if (e) e.own.server = true; return raw[k](name, ...rest); };
   }
   return calls;
 }
@@ -127,7 +127,8 @@ async function applyMoves(moves, side, { ops, name, tree, known }) {
  * written and conflict() says it.
  */
 export function createHistory(api, hooks) {
-  const raw = { writeFile: api.writeFile, deleteFile: api.deleteFile, renameFile: api.renameFile, saveProject: api.saveProject, readFile: api.readFile, readFileBytes: api.readFileBytes, project: api.project };
+  const raw = { writeFile: api.writeFile, deleteFile: api.deleteFile, renameFile: api.renameFile, saveProject: api.saveProject, readFile: api.readFile, readFileBytes: api.readFileBytes, project: api.project,
+    ...Object.fromEntries(SERVER.map(k => [k, api[k]])) };
   let cur = null;          // the command being recorded
   let pending = null;      // its end (an Undo clicked meanwhile waits for it)
   let finishing = null;    // the command ended, its step being made (still shown as the one to undo)
