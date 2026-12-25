@@ -31,6 +31,7 @@ test('#4687 the script: the Digilent cable, zynq_7000.cfg, CPU 0 halted with its
     '# the Supervisor mode, ARM state, interrupts off; CPU 0 started at the entry', 'reg cpsr 0x1d3', 'resume 0x00000020', 'shutdown', '']);
   // (its writes: ps7_init's, in order; the first the SLCR unlocked, the last locked again; its polls the PLLs' locks)
   const ops = lines.filter((l) => /^(mww|mmw|silinx_poll) /.test(l));
+  assert.equal(ops.pop(), 'mww 0xF800700C 0x00000004');   // (the PL's DONE's flag, #10825)
   assert.equal(ops.length, p.init.length);
   assert.deepEqual([ops[0], ops.at(-1)], ['mww 0xF8000008 0x0000DF0D', 'mww 0xF8000004 0x0000767B']);
   assert.deepEqual(ops.filter((l) => l.startsWith('silinx_poll')), [1, 4].map((bit) => `silinx_poll 0xF800010C 0x0000000${bit} 0x0000000${bit} 100 {ps7_init: PLL_STATUS never read 0x0000000${bit} in its bits 0x0000000${bit} (a PLL not locked?)}`));
@@ -88,7 +89,7 @@ test('#4692 a program in the DDR: the script\'s set-up, test and writes the engi
   // (every word of the test written, then every one read back, before the program)
   const at = (re) => lines.map((l, i) => (re.test(l) ? i : -1)).filter((i) => i >= 0), checks = at(/^silinx_check /);
   assert.equal(checks.length, p.ddr.test.length);
-  assert.ok(at(/^mww /).at(-1) < checks[0] && checks.at(-1) < at(/^load_image /)[0]);
+  assert.ok(at(/^mww (?!0xF800700C )/).at(-1) < checks[0] && checks.at(-1) < at(/^load_image /)[0]);
   const byScript = new SimZynqDap();
   runScript(tcl, files, byScript);
   const sim = simZynqBoard(), chain = new Chain(new Djtg(await new Adept(sim.board).open(), 0));
@@ -108,13 +109,15 @@ test('#4687 OpenOCD\'s messages: its errors and warnings, once each; its other l
 
 test('#10758 the script\'s post-configuration the engine\'s, on a configured PL and on an empty one; what it says of the PL read back', async () => {
   const p = plan(), { tcl, files } = psOpenocdScript(p);
-  for (const pl of [true, false]) {
-    const byScript = new SimZynqDap({ pl });
+  // (flags: DONE's as a PL configured before left it, #10825)
+  for (const [pl, flags] of [[true, 0], [false, 0], [true, 0x11004], [false, 0x11004]]) {
+    const byScript = new SimZynqDap({ pl, flags });
     runScript(tcl, files, byScript);
-    const sim = simZynqBoard({ pl }), chain = new Chain(new Djtg(await new Adept(sim.board).open(), 0));
+    const sim = simZynqBoard({ pl, flags }), chain = new Chain(new Djtg(await new Adept(sim.board).open(), 0));
     await chain.init();
     await loadPs(chain, p);
     assert.deepEqual([...byScript.slcr].sort(), [...sim.dap.slcr].sort());
+    assert.deepEqual([byScript.flags, sim.dap.flags], [flags & ~4, flags & ~4]);
     assert.deepEqual([byScript.slcr.get(0xf8000900), byScript.slcr.get(0xf8000240)], pl ? [0xf, 0] : [undefined, undefined]);
   }
   assert.deepEqual(['x\nsilinx: the PL is configured\n', 'silinx: the PL is not configured\r\n', '  echo "silinx: the PL is configured"', ''].map(plOf), [true, false, null, null]);

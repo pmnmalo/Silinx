@@ -176,14 +176,14 @@ test('#4687 the load: CPU 0 halted first, its MMU and caches off, ps7_init, the 
     'The PL is not configured: its level shifters and its resets left as they were.', 'The program: 3000 bytes written to the on-chip memory and read back.', 'CPU 0 started at 0x00000020.']);
   assert.deepEqual([...sim.ocm.subarray(0, 750)], [...plan.blocks[0].words]);
   assert.deepEqual(sim.cpu.started, { pc: 0x20, cpsr: 0x1d3, sctlr: 0x00c50878 });
-  // (every write in its bounds: the OCM, ps7_init's registers, CPU 0's debug registers)
+  // (every write in its bounds: the OCM, ps7_init's registers, the PL's DONE's flag cleared (#10825), CPU 0's debug registers)
   const regs = new Set(plan.init.map((o) => o.addr));
-  for (const w of sim.writes) assert.ok(w.ap === 0 ? w.addr < 0x30000 || regs.has(w.addr) : DEBUG.has(w.addr), `${w.ap}: 0x${w.addr.toString(16)}`);
-  // (CPU 0 halted before the first write of the AHB-AP; ps7_init's last write the SLCR locked again)
+  for (const w of sim.writes) assert.ok(w.ap === 0 ? w.addr < 0x30000 || regs.has(w.addr) || (w.addr === PL_DONE.addr && w.value === 4) : DEBUG.has(w.addr), `${w.ap}: 0x${w.addr.toString(16)}`);
+  // (CPU 0 halted before the first write of the AHB-AP; ps7_init's last write the SLCR locked again, then DONE's flag)
   const halt = sim.writes.findIndex((w) => w.ap === 1 && w.addr === CPU0_DEBUG + DBG.DRCR && w.value === 1);
   assert.ok(halt >= 0 && halt < sim.writes.findIndex((w) => w.ap === 0));
   const slcr = sim.writes.filter((w) => w.ap === 0 && w.addr >= SLCR_WINDOW[0]);
-  assert.deepEqual([slcr[0], slcr.at(-1)].map((w) => [w.addr, w.value]), [[0xf8000008, 0xdf0d], [0xf8000004, 0x767b]]);
+  assert.deepEqual([slcr[0], ...slcr.slice(-2)].map((w) => [w.addr, w.value]), [[0xf8000008, 0xdf0d], [0xf8000004, 0x767b], [0xf800700c, 0x4]]);
   assert.equal(sim.slcr.get(0xf8000154) & 0x3f33, ps7Init(ZYBO).init.find((o) => o.reg === 'UART_CLK_CTRL').value);
 });
 
@@ -224,18 +224,20 @@ test('#10758 the PL configured (its DONE): after ps7_init and before the program
     };
     const none = await slcrOf(false), some = await slcrOf(true);
     assert.deepEqual(some.regs, [...none.regs, ...POST], at);
-    assert.equal(none.regs.length, plan.init.filter((o) => o.op !== 'poll').length, at);
+    assert.deepEqual(none.regs.at(-1), [0xf800700c, 0x4], `${at}: its DONE's flag cleared last, then read`);
+    assert.equal(none.regs.length, plan.init.filter((o) => o.op !== 'poll').length + 1, at);
     assert.deepEqual([none, some].map((s) => [s.dap.slcr.get(0xf8000900), s.dap.slcr.get(0xf8000240)]), [[undefined, 0x0101000f], [0xf, 0]], at);
     assert.deepEqual([none, some].map((s) => s.lines[2]), ['The PL is not configured: its level shifters and its resets left as they were.', 'The PL is configured: its level shifters enabled, its resets released.']);
     // (OpenOCD's script: the same operations, inside its DONE's test alone)
     const tcl = psOpenocdScript(plan).tcl.split('\n'), i = tcl.indexOf('if {[lindex [read_memory 0xF800700C 32 1] 0] & 0x00000004} {');
+    assert.equal(tcl[i - 2], 'mww 0xF800700C 0x00000004', at);
     assert.deepEqual(tcl.slice(i + 1, i + 9), ['  mww 0xF8000008 0x0000DF0D', '  mmw 0xF8000900 0x0000000F 0x0000000F', '  mmw 0xF8000240 0x00000000 0xFFFFFFFF', '  mww 0xF8000004 0x0000767B',
       '  echo "silinx: the PL is configured"', '} else {', '  echo "silinx: the PL is not configured"', '}'], at);
     assert.equal(tcl.filter((l) => /0xF8000900|0xF8000240/.test(l)).length, 2, `${at}: neither register anywhere else`);
   }
 });
 
-test('#10758 the bounds: the post-configuration\'s four registers and no other, its DONE only read; refused before any write', async () => {
+test('#10758 the bounds: the post-configuration\'s four registers and no other; refused before any write', async () => {
   const p = planOf(), g = writeGuard(p);
   assert.deepEqual([...POST_REGS].sort(), [...new Set(p.post.map((o) => o.addr))].sort());
   for (const a of POST_REGS) g(AHB_AP, a, 1);
@@ -250,6 +252,37 @@ test('#10758 the bounds: the post-configuration\'s four registers and no other, 
   assert.equal(planRefusal({ ...p, post: [{ op: 'copy', addr: 0xf8000900, reg: 'LVL_SHFTR_EN' }] }), 'ps7_init\'s post-configuration: an operation copy not known');
   const s = await chainOf({ pl: true });
   await assert.rejects(loadPs(s.chain, { ...p, post: [{ op: 'write', addr: 0xf8007000, reg: 'CTRL', value: 0 }] }), { message: /^the PS program is not loaded: .*0xF8007000 \(CTRL\) is neither/ });
+  assert.deepEqual([s.dap.writes, s.dap.cpu.halted], [[], false]);
+});
+
+test('#10825 DONE\'s flag left set by a PL configured before: an empty PL, one cleared and one configured now told apart, the other flags left; only the PL configured connected', async () => {
+  const plan = planOf(), OTHERS = 0x00011000;
+  for (const [what, flags, pl] of [['never configured', 0, false], ['configured before, then cleared', 0x4, false], ['configured', 0x4, true]]) {
+    const { chain, dap } = await chainOf({ pl, flags: flags | OTHERS }), lines = [];
+    dap.slcr.set(0xf8000240, 0x0101000f);
+    const r = await loadPs(chain, plan, { log: (l) => lines.push(l) });
+    assert.deepEqual([r.pl, dap.cpu.started.pc], [pl, 0], what);
+    assert.deepEqual([dap.slcr.get(0xf8000900), dap.slcr.get(0xf8000240)], pl ? [0xf, 0] : [undefined, 0x0101000f], what);
+    assert.match(lines[2], pl ? /^The PL is configured: / : /^The PL is not configured: /, what);
+    assert.deepEqual([dap.flags, dap.writes.filter((w) => w.addr >= 0xf8007000 && w.addr < 0xf8008000)], [OTHERS, [{ ap: 0, addr: 0xf800700c, value: 0x4 }]], what);
+  }
+});
+
+test('#10825 the bounds: INT_STS written that one value and no other, no register beside it; a plan with another refused before any write', async () => {
+  const p = planOf(), g = writeGuard(p), no = /refused: outside the PS program's bounds$/;
+  g(AHB_AP, PL_DONE.addr, 1, [0x4]);
+  for (const v of [0, 1, 0x5, 0x8, 0xffffffff, undefined]) assert.throws(() => g(AHB_AP, PL_DONE.addr, 1, [v]), no, String(v));
+  assert.throws(() => g(AHB_AP, PL_DONE.addr, 1), no);
+  assert.throws(() => g(AHB_AP, PL_DONE.addr, 2, [0x4, 0x4]), no);
+  assert.throws(() => g(APB_AP, PL_DONE.addr, 1, [0x4]), no);
+  for (let a = 0xf8007000; a < 0xf8008000; a += 4) if (a !== PL_DONE.addr) assert.throws(() => g(AHB_AP, a, 1, [0x4]), no, a.toString(16));
+  const why = 'the PL\'s DONE: only 0x00000004 is written in 0xF800700C (INT_STS), its flag cleared';
+  for (const done of [undefined, { ...p.done, value: 0xffffffff }, { ...p.done, addr: 0xf8007000 }, { ...p.done, op: 'mask' }]) {
+    assert.equal(planRefusal({ ...p, done }), why);
+    assert.deepEqual(psOpenocdScript({ ...p, done }), { error: `the PS program is not loaded: ${why}` });
+  }
+  const s = await chainOf({ pl: true });
+  await assert.rejects(loadPs(s.chain, { ...p, done: { ...p.done, value: 0xffffffff } }), { message: `the PS program is not loaded: ${why}` });
   assert.deepEqual([s.dap.writes, s.dap.cpu.halted], [[], false]);
 });
 
