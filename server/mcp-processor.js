@@ -12,6 +12,11 @@ import { exampleOnBoard } from '../core/processor-example.js';
 import { addShield, shieldText, shieldable } from '../core/processor-shield.js';
 import { benchFileOf, readBenchModel, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { firstDocument, opensText } from '../core/first-document.js';
+import { devicesOf, benchNames } from './mcp-devices.js';
+
+// what a new project's answer says of its bench: its devices, as project_info's, and its document; `node` and `system`, their
+// old names, for one release (#10872; no `device`, which is an FPGA project's part there)
+const benchKeys = async (name, node, bench) => ({ devices: devicesOf(await P.readProject(name), await benchNames(name)), bench, node, system: bench });
 
 /** A new single device project `name` for the processor board `board` (`runtime`: a Pico's Python firmware): its result. */
 export async function newProcessorProject(name, board, { runtime, variant, language } = {}) {
@@ -26,7 +31,7 @@ export async function newProcessorProject(name, board, { runtime, variant, langu
   const r = processorProject(await P.readProject(name), board, { runtime, languages });
   for (const w of r.writes) await P.writeFile(name, w.path, w.text);
   await P.updateProject(name, () => r.project);
-  return { text: processorProjectText(name, board, r.firmware), data: { project: name, board, node: r.node, firmware: r.firmware, system: r.writes[0].path, trusted: false } };
+  return { text: processorProjectText(name, board, r.firmware), data: { project: name, board, ...await benchKeys(name, r.node, r.writes[0].path), firmware: r.firmware, trusted: false } };
 }
 
 /** run_process add_bench (#6590; edit_system's before, #5898, #6322, #6466: `action` the name said), as the
@@ -58,5 +63,5 @@ export async function newProcessorExampleProject(name, example, { board, variant
   const node = processorNodeOf(readBenchModel(await P.readFile(name, sys), { path: sys, project: name }).system);
   // (the document New Project opens it on, #6786: its bench, over its program; not the Explorer 16/32's, its board alone)
   const opens = shieldable(on.project.board) ? firstDocument(await P.fileTree(name), { top: ex.top }) : null;
-  return { text: processorExampleText(name, example, on.project.board, node.firmware) + opensText(opens), data: { project: name, board: on.project.board, node: node.id, firmware: node.firmware, system: sys, opens, trusted: false } };
+  return { text: processorExampleText(name, example, on.project.board, node.firmware) + opensText(opens), data: { project: name, board: on.project.board, ...await benchKeys(name, node.id, sys), firmware: node.firmware, opens, trusted: false } };
 }

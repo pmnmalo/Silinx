@@ -12,17 +12,7 @@ import { nameUnnamed } from '../core/schname.js';
 import { systemOnBench, noDevice, devicesOnBench, devicesApart } from '../core/project-devices.js';
 import { STARTS, START_IDS, startRefusal } from '../core/project-start.js';
 import { withBenchDevices, benchDevices } from '../core/bench-shape.js';
-// (the devices on a project's bench, #7892: what it is; [] read without its bench)
-// (each with its name, #8950: its node's and its folder's, the part's label, else its id, core/bench-circuit.js boardNodeId;
-// `names` its bench's, benchNames)
-const devicesOf = (p, names = {}) => (devicesOnBench(p) ?? []).map(({ id, kind, board, type }) => ({ id, name: names[id] ?? id, kind, board: board ?? null, type }));
-/** The names of the devices of the project `name`'s bench by their part ids: { F1: 'fpga' } (a part with no label, none). */
-async function benchNames(name) {
-  const files = await P.fileTree(name).catch(() => []);
-  const { benchFileOf } = await import('../core/bench-doc.js'), doc = benchFileOf(files);
-  if (!doc) return {};
-  try { return Object.fromEntries(benchDevices(JSON.parse(await P.readFile(name, doc))).filter(d => d.label).map(d => [d.id, d.label])); } catch { return {}; }
-}
+import { devicesOf, benchNames } from './mcp-devices.js';
 import { LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
 import { deviceLanguagesOf } from '../core/device-languages.js';
 import { placeText } from '../core/project-place.js';

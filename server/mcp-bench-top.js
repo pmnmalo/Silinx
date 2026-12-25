@@ -38,7 +38,7 @@ export async function makeSystemTop(name, file = null) {
   const r = toSystemTop(pj, sys);
   await P.updateProject(name, () => r.pj);
   return { text: `${name}: its bench ${r.file} its top.`,
-    data: { project: name, top: r.file, system: r.file } };
+    data: { project: name, top: r.file, bench: r.file, system: r.file } };   // (system: its old name, for one release, #10872)
 }
 
 /** The file of the module `mod` for set_top in a multi-device project `name` (`pj`; `srcs` its sources, #10308): the device `node`'s own,

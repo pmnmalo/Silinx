@@ -34,7 +34,7 @@ test('#10123 list_devices and circuit_parts: the Arduino Nano ESP32, of the type
 test('#10123 new_project: its node and starter, project_info, checked; tried, GPIO48 1, its LED on, then 0, no warning', async () => {
   const r = await ok('new_project', { name: 'x', board: BOARD });
   assert.deepEqual(lines(r.text), ['Single device project \'x\' made for the Arduino Nano ESP32: its firmware nanoesp32/main.py, which blinks its LED.']);
-  assert.deepEqual(r.data, { project: 'x', board: BOARD, node: 'nanoesp32', firmware: 'nanoesp32/main.py', system: 'bench.circ.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'x', board: BOARD, devices: [{ id: 'E1', name: 'nanoesp32', kind: 'mcu', board: BOARD, type: BOARD }], bench: 'bench.circ.json', node: 'nanoesp32', system: 'bench.circ.json', firmware: 'nanoesp32/main.py', trusted: false });
   const main = path.join(P.projectDir('x'), 'nanoesp32/main.py'), py = fs.readFileSync(main, 'utf8');
   assert.ok(py.startsWith('# main.py: the starter program of an Arduino Nano ESP32\'s project (MicroPython): its LED on GPIO48 on and off every half second.\n'), py);
   assert.equal(lines((await ok('project_info', { project: 'x' })).text)[0], 'x: one device on its bench, the Arduino Nano ESP32 (ESP32-S3)');

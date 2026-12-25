@@ -47,7 +47,7 @@ test('#10122 list_devices and circuit_parts: the Black Pill, of the type stm32, 
 
 test('#10122 new_project: its node and its starter in C, checked; built and tried, its LED\'s pin 1 then 0; its KEY pressed; no warning', async () => {
   const r = await ok('new_project', { name: 'x', board: BOARD });
-  assert.deepEqual(r.data, { project: 'x', board: BOARD, node: BOARD, firmware: 'blackpill/build/blackpill.hex', system: 'bench.circ.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'x', board: BOARD, devices: [{ id: 'BK1', name: BOARD, kind: 'mcu', board: BOARD, type: BOARD }], bench: 'bench.circ.json', node: BOARD, system: 'bench.circ.json', firmware: 'blackpill/build/blackpill.hex', trusted: false });
   assert.equal(lines((await ok('project_info', { project: 'x' })).text)[0], 'x: one device on its bench, the Black Pill (STM32F411CE)');
   await build('x');
   const c = await ok('check_drawing', { project: 'x', file: 'bench.circ.json' });
