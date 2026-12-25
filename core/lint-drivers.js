@@ -95,12 +95,22 @@ const hasZ = (n, z) => {
   walk(n, x => {
     if (found) return false;
     if (isC(x) && (x.val.x & x.val.v) !== 0n) found = true;
-    else if (x.k === 'sig' && z.has(x.sig)) found = true;
+    else if ((x.k === 'sig' || x.k === 'resx') && z.has(x.sig)) found = true;
     else if (x.k === 'call' && x.fn?.body) eachStmt(x.fn.body, s => { if (s.value && hasZ(s.value, z)) found = true; });
     return !found;
   }, SKIP);
   return found;
 };
+/** Whether an instance is of a model of Silinx's own (a vendor's primitive: an IOBUF). */
+const isModel = (i) => String(i?.mod?.file || i?.file || '').startsWith('<silinx>/');
+/** An inout port on a part of a signal is two copies, one each way (elab-instance.js bidirGlue): the port of the one that goes out to the
+ *  signal ({ out }), or { in: true } of the one that brings in what drives the signal outside, no driver of its own (#10844); or null. */
+function copyOf(p) {
+  let n = p.kind === 'glue' && p.body.k === 'asg' ? p.body.value : null;
+  if (n?.k === 'resx') return { out: n.sig };
+  while (n && n.k !== 'resx') n = n.base;
+  return n ? { in: true } : null;
+}
 /** The value itself, where a Z goes through: a copy's source, a choice's two sides; not an operator's operands. */
 function passed(root) {
   const out = [], stack = [root];   // (a stack of its own: a chain of thousands of choices nests as deep, #3375)
@@ -129,20 +139,27 @@ const nameOf = (sig, path) => {
 export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simulation, lint, spare }) {
   const drivers = new Map(), assigned = [];   // sig -> [{ proc, writes, line, z }]
   for (const p of procs) {
-    const per = new Map(), written = new Set();   // (what it writes itself: a loop's variable among them)
+    const per = new Map(), copy = copyOf(p), written = new Set();   // (what it writes itself: a loop's variable among them)
     eachStmt(p.body, (s) => { if (s.k === 'asg' && s.target.k === 'sig') written.add(s.target.sig); });
     eachStmt(p.body, (s) => {
       if (s.k !== 'asg') return;
       for (const w of writesOf(s.target, written)) {
         // (a VHDL shared variable that is an array: a memory of two ports)
         if (w.sig.t?.kind === 'array' && p.inst.lang === 'vhdl' && !s.vh) continue;
-        if (!per.has(w.sig)) per.set(w.sig, { proc: p, sig: w.sig, writes: [], values: [], line: s.loc?.line ?? p.loc?.line });
+        if (!per.has(w.sig)) per.set(w.sig, { proc: p, sig: w.sig, writes: [], values: [], line: s.loc?.line ?? p.loc?.line, port: copy?.out });
         per.get(w.sig).writes.push({ ...w, line: s.loc?.line ?? p.loc?.line });
         per.get(w.sig).values.push(s.value);
       }
     });
-    for (const [sig, d] of per) { assigned.push(d); if (drivers.has(sig)) drivers.get(sig).push(d); else drivers.set(sig, [d]); }
+    for (const [sig, d] of per) { assigned.push(d); if (copy?.in) continue; if (drivers.has(sig)) drivers.get(sig).push(d); else drivers.set(sig, [d]); }
   }
+  // (an inout's copy out drives when something inside drives the port: a module may only read it)
+  const live = new Map(), primitives = new Set(insts.filter(i => i.procs?.some(p => p.kind === 'native')).flatMap(i => i.ports.filter(pt => pt.dir === 'out').map(pt => pt.sig)));
+  const drives = (d) => {
+    if (!d.port || primitives.has(d.port)) return true;
+    if (!live.has(d)) { live.set(d, false); live.set(d, !!drivers.get(d.port)?.some(drives)); }
+    return live.get(d);
+  };
   // the signals that may be at Z, a copy of one too
   const z = new Set();
   for (let more = true; more;) {
@@ -170,12 +187,13 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
     for (let k = Math.max(p.lo, q.lo); k < Math.min(p.lo + p.w, q.lo + q.w); k++) if (!sameSource(sourceOf(x.value, k - p.lo), sourceOf(y.value, k - q.lo))) return false;
     return true;
   };
-  for (const [sig, ds] of drivers) {
+  for (const [sig, all] of drivers) {
+    const ds = all.length < 2 ? all : all.filter(drives);
     if (ds.length < 2 || sig.wired) continue;
     let clash = null, twin = null;
     for (let i = 0; i < ds.length && !clash; i++) for (let j = i + 1; j < ds.length && !clash; j++) {
       const [a, b] = [ds[i], ds[j]];
-      if (a.z && b.z) continue;
+      if (a.z && b.z && (simulation || !isModel(a.port?.inst) || !isModel(b.port?.inst))) continue;
       const at = a.writes.flatMap(x => b.writes.filter(y => overlap(x, y)).map(y => [x, y]))[0];
       if (!at) continue;
       if (same(a, b)) { twin ??= [a, b]; if (whole(a, b)) spare?.add(b.proc); continue; }
