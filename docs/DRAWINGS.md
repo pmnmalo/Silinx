@@ -609,7 +609,7 @@ A Petri net is a synchronous controller drawn as places, transitions and arcs, i
 
 | Part | Holds | Limits and defaults |
 |---|---|---|
-| the net | `name`, `lang`, `description`, `clock`, `reset` (name and active level) | `clk`; `rst`, active high |
+| the net | `name`, `lang`, `description`, `clock`, `reset` (name, active level and `sync`) | `clk`; `rst`, active high, synchronous |
 | inputs, outputs | a name and a width | 1 to 32 bits |
 | place | `name`, `tokens` (initial), `capacity`, `outputs` while marked | capacity 1 to 255, 1 by default |
 | transition | `name`, `guard`, `outputs` for the cycle after it fires | no guard: always true |
@@ -618,7 +618,10 @@ A Petri net is a synchronous controller drawn as places, transitions and arcs, i
 - An arc joins a place and a transition; an inhibitor arc goes from a place to a transition. The editor refuses any
   other arc.
 - The transitions' order in the file is their priority, the first the highest.
-- A guard is a condition on the inputs, written as a state diagram's. An output's value is a constant.
+- A guard is a condition on the inputs, written as a state diagram's. It has no otherwise: empty, `1`, `true` and
+  `always` are always true. An output's value is a constant.
+- The reset is asynchronous only with `"sync": false`, set in the file; Properties show which it is.
+- In a file, an arc and an inhibitor arc from the same place to the same transition are no error.
 
 ### Firing
 
@@ -632,25 +635,29 @@ tokens than the arc's weight, and each place it fills stays within its capacity,
 - **Synchronisation**: a transition with several input places waits for all of them. Transitions that do not compete
   fire in the same step.
 - A token put in a step is not taken in that step. Inhibitor arcs read the marking at the start of the step.
-- An output is the OR of the values of the marked places and of the transitions fired at the last step; 0 with none.
+- An output is the OR of the values of the marked places and of the transitions fired at the last step; 0 with none. A
+  value is cut at the output's width, in Try it as in the module.
 
 Try it plays both from the initial marking, with a random firing and a run of clock steps. The module, in VHDL or
 Verilog, does the clock step on the clock's rising edge: a flip-flop per place of capacity 1, a counter for a greater
-one, a register per transition with outputs, and a synchronous reset to the initial marking. A net with errors makes no
-module.
+one, a register per transition with outputs, and a reset to the initial marking: synchronous, or asynchronous when the
+net's `reset.sync` is false, in the module and in the net's chip on the bench. A net with errors makes no module.
 
 ### Checks
 
 The console has the errors and warnings after every change. **Check** adds the token game's when there is no error.
 
 - **Errors**: a name not valid, reserved (a place's and a transition's may be) or used twice; more initial tokens than
-  the capacity; a guard that does not parse; an output the net does not have, or a value that is not a constant; an arc
-  that joins two of a kind; an inhibitor arc from a transition.
+  the capacity; a guard that does not parse, that names an output or anything else that is no input (letter case counts,
+  in VHDL too), or that is an otherwise (`else`, `@else`, `others`, `default`, `otherwise`); an output the net does not
+  have, or a value that is not a constant; an arc that joins two of a kind; an inhibitor arc from a transition; two arcs
+  that take, or two that put, tokens between the same place and transition.
 - **Warnings**: a place or a transition not connected; a transition that takes no token, so fires on every edge while
   its guard is true; an arc, not an inhibitor one, whose weight is past its place's capacity, so its transition never
-  fires; a module's, clock's, reset's or port's name reserved only in a later VHDL, as `context`.
+  fires; an output's value that does not fit in its width; a module's, clock's, reset's or port's name reserved only in a later VHDL, as `context`.
 - **From the token game**, warnings: a transition that no reachable marking enables; a deadlock that can be reached,
-  with a shortest firing sequence to it. Past 20 000 markings, Check says nothing of either.
+  with a shortest firing sequence to it. Past 20 000 markings, or in a net with no transitions, Check says nothing of
+  either.
 
 ### Analysis
 
@@ -669,9 +676,14 @@ after the other in the token game.
 | Invariants | the minimal P-invariants with their sum, and the minimal T-invariants |
 | Reachability graph | the first 200 markings |
 
-- It stops at 20 000 markings and says that its results are partial. Live and Reversible are then unknown; the rest
-  holds only for the markings explored, but for the invariants and Conservative.
-- The invariants come from the arcs alone, inhibitor arcs left out. Past 5000 rows of work they are not computed.
+- It stops at 20 000 markings and says that its results are partial. Live and Reversible are then unknown. Bounded is
+  unknown, with the most tokens found, unless a place has reached the net's greatest capacity, which settles it. With no
+  deadlock found, it says none in the markings explored; with some, at least that many. A place below its capacity may
+  hold more than was found, and a transition not seen firing did not fire in the markings explored. In the graph, a
+  marking not explored to the end finishes in `…`, not as a deadlock.
+- A net with no transitions is not live, and its marking is a deadlock.
+- The invariants come from the arcs alone, inhibitor arcs left out, so a partial graph does not change them nor
+  Conservative. Past 5000 rows of work they are not computed, and Conservative is unknown.
 
 ### The state diagram
 
