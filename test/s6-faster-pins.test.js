@@ -130,6 +130,29 @@ endmodule`);
   assert.ok(r.pins > 0);
 });
 
+test('a clock held by the least period inside a DSP48A1 (#10488), with no net in its slowest path: as it was, and the other clock faster', { timeout: 300000 }, async () => {
+  const nl = await s6Verilog(`module m(input clk, input clk2, input [5:0] d, output reg [3:0] y, output reg [3:0] z);
+  reg [15:0] a = 0; reg [11:0] c = 0; reg [5:0] q = 0; wire [47:0] p;
+  always @(posedge clk) begin a <= {a[14:0], d[0]}; y <= p[31:28]; end
+  // (from its DREG by the pre-adder, the multiplier and the sum to its PREG: 5.894 ns, longer than any path outside it)
+  DSP48A1 #(.A0REG(0), .A1REG(1), .B0REG(0), .B1REG(0), .CREG(0), .DREG(1), .MREG(0), .PREG(1), .OPMODEREG(0), .CARRYINREG(0), .CARRYOUTREG(0), .CARRYINSEL("OPMODE5"), .RSTTYPE("SYNC"))
+    u(.CLK(clk), .A({2'b0, a}), .B(18'b0), .C(48'b0), .D({2'b0, a}), .OPMODE(8'b00011101), .P(p), .PCIN(48'b0), .CARRYIN(1'b0),
+      .CEA(1'b1), .CEB(1'b1), .CEC(1'b1), .CED(1'b1), .CEM(1'b1), .CEP(1'b1), .CEOPMODE(1'b1), .CECARRYIN(1'b1),
+      .RSTA(1'b0), .RSTB(1'b0), .RSTC(1'b0), .RSTD(1'b0), .RSTM(1'b0), .RSTP(1'b0), .RSTOPMODE(1'b0), .RSTCARRYIN(1'b0));
+  always @(posedge clk2) begin c <= c + {6'b0, q ^ d}; q <= {q[4:0], ^c[11:3] ^ d[2]}; z <= {^c[5:0], &c[7:2], |(q & c[5:0]), c[11] ^ q[3]}; end
+endmodule`);
+  const x = await routed(s6Phys(nl, [['clk', 'V10'], ['clk2', 'T8'], ...NEXYS3_SW.slice(0, 6).map((l, i) => [`d<${i}>`, l]), ...NEXYS3_LD.slice(0, 4).map((l, i) => [`y<${i}>`, l]), ...NEXYS3_LD.slice(4).map((l, i) => [`z<${i}>`, l])]
+    .map(([n, l]) => `NET "${n}" LOC = "${l}" ;`).join('\n')));
+  const was = analyzeTimingS6(x, device), nets = c => c.path.filter(p => p.kind === 'net').length, held = was.clocks.filter(c => !nets(c)), free = was.clocks.filter(nets);
+  assert.deepEqual([held.length, free.length], [1, 1], JSON.stringify(was.clocks.map(c => [c.clock, c.period, nets(c)])));
+  assert.ok(held[0].period > free[0].period, 'the clock with the limit is the slowest: the first looked at');
+  const r = fasterPinsS6(x, device, { allow: known }), out = again(r.design), now = new Map(analyzeTimingS6(out, device).clocks.map(c => [c.clock, c.period]));
+  same(x, out);
+  assert.deepEqual([...r.before], was.clocks.map(c => [c.clock, c.period]));
+  assert.equal(now.get(held[0].clock), held[0].period);
+  assert.ok(r.moved > 0 && now.get(free[0].clock) < 0.95 * free[0].period, `${free[0].period} -> ${now.get(free[0].clock)}`);
+});
+
 test('a design with no clock: nothing to make faster', { timeout: 300000 }, async () => {
   const x = await routed(await s6Example('gates-fpga', 'nexys3'));
   const r = fasterPinsS6(x, device, { allow: known });
