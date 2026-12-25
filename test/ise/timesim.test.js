@@ -40,11 +40,14 @@ before(() => {
 test('ISE\'s post-place & route model of blinky with its SDF: the test bench passes, no timing violation, no warning', { skip, timeout: 30 * 60000 }, async () => {
   const { createJob } = await import('../../server/jobs.js');
   const { runImplementation } = await import('../../server/ise.js');
-  // the generics the test bench gives the top (DIV = 2, DEBOUNCE = 2, REFRESH = 4; its levels, booleans, #8122), to XST
+  // the generics the test bench gives the top, to XST: DIV = 2, DEBOUNCE = 2, REFRESH = 4, which make it quick to simulate,
+  // and the board's (its levels, booleans, #8122; LED_COUNT, #10321), as the example has them: not listed here, where each
+  // new one made this test fail before ISE ran (#8691, #10686)
   const ex = example('blinky-fpga');
   const tbLib = compile([...primitiveSources(ex.sources), ...ex.sources]);
-  const { generics } = dutGenerics(elaborate(tbLib, ex.project.simTop), ex.project.top);
-  assert.deepEqual(generics, { div: 2, debounce: 2, refresh: 4, btn_low: false, sw_low: false, an_low: true, led_low: false });
+  const { generics, skipped } = dutGenerics(elaborate(tbLib, ex.project.simTop), ex.project.top);
+  const { div, debounce, refresh } = generics;
+  assert.deepEqual([{ div, debounce, refresh }, skipped], [{ div: 2, debounce: 2, refresh: 4 }, []]);
   const { dir, project } = exampleProject('blinky-fpga', { board: 'basys2', variant: '250' }, tmp);
   project.impl = { ...project.impl, xstOptions: { generics: `{${Object.entries(generics).map(([k, v]) => `${k}=${v}`).join(' ')}}` } };
   const job = createJob('timesim', j => runImplementation(j, { project, projectDir: dir, steps: ['synth', 'translate', 'map', 'par', 'trce', 'postpar'] }));
