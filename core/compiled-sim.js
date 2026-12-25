@@ -247,14 +247,14 @@ export function compileNetlist(json, { top, clock = null, wide = false, watch = 
   let blockOrder = blocksOf();
 
   // ---- the main clock's edges, the settling, what each cycle counts (compiled-watch.js)
-  const { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, probeCode, settleCode, uartCode, vgaCode, watched } = mountWatch({
+  const { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, settleCode, uartCode, vgaCode, watched } = mountWatch({
     watch, async, asyncEls, commit, derived, main, mainPort, pol, sample, sig, src
   });
 
   // ---- the loop's steps and the template of the code (compiled-steps.js)
   const { memChars, templateOf } = mountSteps({
     watch, ckSet, count, counted, dlist, edgeCode, edges, elems, fire, flush, flushFn, groups, inputs, levels, mems,
-    needFall, negMain, pairs, pinsCode, pokes, posMain, probeCode, sched, settleCode, sig, uartCode, vars, vgaCode, vk, watched
+    needFall, negMain, pairs, pinsCode, pokes, posMain, sched, settleCode, sig, uartCode, vars, vgaCode, vk, watched
   });
 
   // ---- the code of the segments (compiled-generate.js)

@@ -229,14 +229,16 @@ export class CompiledNode {
     this.step(t);
     this.now = t;
     this.collect();
-    return this.out.splice(0);
+    return this.out.length ? this.out.splice(0) : [];
   }
 
   // the pins' changes the cycles recorded, [cycle, index, level…] (the level after the cycle's rising edge), into out: at
   // their edges' times, a change after an input was set (a combinational path) not before it; a pad's value and enable
   // changed in one cycle one change
   collect() {
-    const raw = this.cs.pins?.take() || [], out = this.out, touched = new Set(), of = this.pinOfBit ??= this.index.flatMap((ks, i) => ks.map(() => i));
+    const raw = this.cs.pins?.take();
+    if (!raw?.length) return;   // (a window with no change, most of them: #10520)
+    const out = this.out, touched = new Set(), of = this.pinOfBit ??= this.index.flatMap((ks, i) => ks.map(() => i));
     let cy = null;
     const flush = () => {
       for (const i of touched) {
@@ -255,7 +257,7 @@ export class CompiledNode {
     flush();
   }
 
-  messages() { return this.log.slice(this.logN, (this.logN = this.log.length)); }
+  messages() { return this.logN === this.log.length ? [] : this.log.slice(this.logN, (this.logN = this.log.length)); }
 }
 
 /** What the compiled engine models and what it does not (the node contract's fidelity notes, #5499). */

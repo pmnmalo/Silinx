@@ -4,7 +4,7 @@
 import { VGA_CODE } from './compiled-vga.js';
 import { fix32, lit } from './compiled-helpers.js';
 
-/** { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, probeCode, settleCode, uartCode, vgaCode, watched } of compileNetlist. */
+/** { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, settleCode, uartCode, vgaCode, watched } of compileNetlist. */
 export function mountWatch(ctx) {
   const {
     watch, async, asyncEls, commit, derived, main, mainPort, pol, sample, sig, src
@@ -38,8 +38,8 @@ export function mountWatch(ctx) {
   // as the event-driven simulator's time; without the falling edge, the half after a rising edge is the half
   // before the next one, sampled once: the window's first half, its middle cycles whole, its last half)
   // (#464: counted in runs: the cycles the watched values stay the same (in l<var>) add up in R, added to the
-  // counts whose values hold (FL) when one of them changes and at the end of run(), the same sums of halves;
-  // FL has no branch and runs at the start of run(), so that V8 optimizes it with the types of all its sites)
+  // counts whose values hold (FL, no branch in it) when one of them changes and when they are read (take()), the same
+  // sums of halves; R and the l<var> go on from one run() to the next, #10520)
   const counted = levels.length + pairs.length > 0;
   const watched = [...new Set([...levels, ...pairs.flat()].map(w => src.get(w.bit)?.[0]).filter(v => v != null))];
   const flushFn = `function FL(R${watched.map(v => `, v${v}`).join('')}) {\n${[
@@ -56,16 +56,12 @@ export function mountWatch(ctx) {
   // cycle, its index in watch.pins and its level, sampled with the TX's and at the end of a run (pinsCode: the last
   // edge's changes in this run's)
   const pinsCode = (watch?.pins || []).map((b, i) => `{ const t = ${sig([b], 'n')}; if (t !== q${i}) { PT.push(UB + cy, ${i}, t); q${i} = t; } }`).join('\n');
-  // the oscilloscope's probes (#5383): PROBES slots, each a net's bits chosen while running (CompiledSim.probe), read
-  // through PV (each variable by its index) where the pins are, each change its cycle, its slot and its value (a BigInt)
-  const probeCode = watch?.probes ? 'if (PR[0] !== null || PR[1] !== null) PS(UB + cy);' : '';
   const uartCode = [
     watch?.uart ? `{ const t = ${sig([watch.uart.tx], 'n')}; if (t !== u_tx) { UT.push(UB + cy, t); u_tx = t; } }` : '',
     // (a WS2812's data in, #8368: each change too, core/ws2812.js)
     watch?.ws2812 ? `{ const t = ${sig([watch.ws2812.din], 'n')}; if (t !== w_d) { WT.push(UB + cy, t); w_d = t; } }` : '',
     pinsCode,
-    probeCode,
   ].join('\n');
 
-  return { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, probeCode, settleCode, uartCode, vgaCode, watched };
+  return { ckSet, count, counted, dlist, edgeCode, edges, fire, flush, flushFn, levels, pairs, pinsCode, settleCode, uartCode, vgaCode, watched };
 }

@@ -149,6 +149,7 @@ export class SystemSim {
       sent: [], trace: [],   // the changes at the source's times, and at the other ends': [t, value, t, value…]
     };
     this.links.set(name, link);
+    this.bounds = null;
     this.outLinks.set(src.key, [...(this.outLinks.get(src.key) ?? []), link]);
     for (const d of dsts) this.drivenBy.set(d.key, link);
     // (a cable's wire, its other way the same one: an I²C's SDA)
@@ -209,11 +210,11 @@ export class SystemSim {
   /** The quantum now: the fine one of the active links (the smallest), else the wide one; at most a link's latency
    *  (a link with a latency: its latency only, whether it is active or not). */
   quantum() {
-    let q = Infinity, lat = Infinity;
-    for (const l of this.links.values()) {
-      if (l.latency != null) lat = Math.min(lat, l.latency);
-      else if (!this.adaptive || l.activeUntil > this.now) q = Math.min(q, l.fine);
-    }
+    // (asked at each window: the links' least latency found once, #10520: a board's wires to its bench, a dozen or more)
+    this.bounds ??= { lat: Math.min(Infinity, ...[...this.links.values()].map(l => l.latency ?? Infinity)), lagged: [...this.links.values()].filter(l => l.latency == null) };
+    const { lat, lagged } = this.bounds;
+    let q = Infinity;
+    for (const l of lagged) if (!this.adaptive || l.activeUntil > this.now) q = Math.min(q, l.fine);
     return Math.min(q === Infinity ? this.wide : q, lat);
   }
 
@@ -362,18 +363,20 @@ export class SystemSim {
   /** Whether a node runs asynchronously (runAsync then). */
   get async() { return [...this.nodes.values()].some(a => a.async); }
 
-  // the run's windows: each node's advanceTo(end) yielded, its changes given back
+  // the run's windows: a node's advanceTo(end) that is asynchronous yielded, its changes given back
   *windows(until, budget = null) {
     if (typeof until !== 'number' || Number.isNaN(until)) throw new Error('run(until): a time in ps');
     if (!this.started) this.start();
     let ran = false;   // (the budget ends a run after a window, never before its first: the start may take it all, #10576)
+    const nodes = [...this.nodes];   // (all added before the run)
     while (!this.finished && !this.stopped) {
       // (a processor that stopped, resumed, #5497: it runs to the system's time first, its window ended as with no stop,
       // before anything is delivered to it or any other node goes on; stopped again on the way, no time has passed)
       if (this.behind != null) {
         const name = this.behind, a = this.nodes.get(name);
         this.behind = null;
-        this.route(name, yield a.advanceTo(this.now), this.now);
+        const r = a.advanceTo(this.now);
+        this.route(name, typeof r?.then === 'function' ? yield r : r, this.now);
         this.took(name, a);
         this.trigger();
       }
@@ -381,11 +384,15 @@ export class SystemSim {
       this.due();
       if (this.now >= until || (ran && budget && budget.clock() >= budget.deadline)) break;
       const end = this.windowEnd(until);
-      for (const [name, a] of this.nodes) this.route(name, yield a.advanceTo(end), end);
+      // (yielded only when it is to be awaited: a yield makes an object, #10520, a million and more a simulated second)
+      for (let i = 0; i < nodes.length; i++) {
+        const r = nodes[i][1].advanceTo(end);
+        this.route(nodes[i][0], typeof r?.then === 'function' ? yield r : r, end);
+      }
       this.now = end;
       ran = true;
       this.stats.windows++;
-      for (const [name, a] of this.nodes) this.took(name, a);
+      for (let i = 0; i < nodes.length; i++) this.took(nodes[i][0], nodes[i][1]);
       // (not while a processor stopped before the window's end, its changes up to there still to come: at the next window's)
       if (this.cables.length && !this.stops.length) this.shorts();
       this.trigger();

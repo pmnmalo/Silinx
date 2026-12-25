@@ -223,7 +223,7 @@ export class CircuitNode {
   /** Its lamps (an LED, a display's segments): { port: { on, times } } (lit now, the times it lit, seen at the windows' ends). */
   lamps() { return Object.fromEntries([...this.lit].map(([k, v]) => [k, { ...v }])); }
 
-  messages() { return this.log.slice(this.logN, (this.logN = this.log.length)); }
+  messages() { return this.logN === this.log.length ? [] : this.log.slice(this.logN, (this.logN = this.log.length)); }
 }
 
 /** What the circuit's simulation models and what it does not (the node contract's fidelity notes, #5499). */
