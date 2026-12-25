@@ -58,13 +58,13 @@ export function predictIob(pad, cfg, { routed = true, bank = null } = {}) {
     const std = by.get('OSTANDARD') || 'LVCMOS25', mA = by.get('DRIVEATTRBOX') || '12', drive = driveBits(std, mA, bank);
     if (drive) { for (const o of DRIVE_FIELD) bits.delete(padBit(pad, o)); for (const o of drive) bits.add(padBit(pad, o)); } else unknown.push(`${std} drive ${mA} mA${driveBits(std, mA) ? ` in bank ${bank}` : ''}`);
     if (by.get('SLEW') && by.get('SLEW') !== 'SLOW') apply(`slew${by.get('SLEW')}`);
-    if (by.has('TUSED') && !inb) apply('tri');
+    // (a tristate output, TUSED: no bits of its own, #10866)
     if (routed) bits.add(padBit(pad, -15));
-  } else if (inb) {
-    const s = by.get('ISTANDARD');
-    if (s && !['LVCMOS25', 'LVCMOS33', 'LVTTL'].includes(s)) apply(`in${s} (from in)`);
-    if (by.get('PULLTYPE')) apply(`in${by.get('PULLTYPE')} (from in)`);
   }
+  // an input's standard and any pad's pull, the same bits on an input, an output and a bidirectional pad (#10866)
+  const s = by.get('ISTANDARD');
+  if (inb && s && !['LVCMOS25', 'LVCMOS33', 'LVTTL'].includes(s)) apply(`in${s} (from in)`);
+  if ((out || inb) && by.get('PULLTYPE')) apply(`in${by.get('PULLTYPE')} (from in)`);
   if (inb && by.get('IMUX') === 'I_B') bits.add(padBit(pad, -13));
   return { bits, unknown };
 }
