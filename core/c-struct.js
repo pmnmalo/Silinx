@@ -745,9 +745,11 @@ function pragmaPerMember(t, look, dst) {
   const nm = t.v.args[key], b = look(nm);
   // (the struct's shape, its members as C lays them out: an AXI master's addresses, core/c-axi.js, #10760)
   const shape = shapeOf(b.S, b.prefix);
+  // (an hls::vector: its elements, an AXI master's bus as wide as them all, core/c-axi.js, #2454)
+  const vector = b.S.members.length === 1 && b.S.members[0].name === 'ap_d' ? Number(constTokens(product(b.S.members[0].dims)) ?? 0n) : 0;
   leaves(b.S).forEach((l, i) => {
     const text = t.v.text.replace(new RegExp(`(${key}\\s*=\\s*)${nm}\\b`, 'i'), `$1${b.prefix}${l.suffix}`);
-    dst.push({ ...t, v: { ...t.v, args: { ...t.v.args, [key]: `${b.prefix}${l.suffix}` }, text, of: nm, shape, ...(i ? { dup: true } : {}) } });
+    dst.push({ ...t, v: { ...t.v, args: { ...t.v.args, [key]: `${b.prefix}${l.suffix}` }, text, of: nm, shape, ...(vector ? { vector } : {}), ...(i ? { dup: true } : {}) } });
   });
   return true;
 }

@@ -3531,6 +3531,14 @@ largest member's for a struct's members. Nothing checks it in hardware: at anoth
 elements at the multiple below it. View C Synthesis Report lists, under "AXI masters", each bus's width and the multiple each
 argument asks. The co-simulation always gives such an address.
 
+**An AXI master's bus in Silinx HLS** (#2454): an `m_axi` argument of `hls::vector` has a bus as wide as the whole vector,
+always, as Vitis HLS's (the maintainer's decision, 25 December 2026): whatever the element's type and however the function
+reads it, 1024 bits at most (16 `float`: 512 data bits). The width is the source's alone, the same on every device: the
+compiler does not choose it. It is so even where the design takes up to 3 cycles more, and it costs LUTs (on an Artix-7,
+against a bus of 32 bits): 4 to 16 % of a small design with 4 `float`, 58 to 65 % with 16, 20 % of AMD's `using_fifos` example.
+No pragma narrows it: an argument
+declared an array of the elements (`float a[N * 16]`) keeps 32 bits.
+
 ## A part of a part, synthesized
 
 A write to a part of a part (#10399) reaches the bits its source names, and no others, in the netlist as in the simulation: a bit or a slice of a record's field

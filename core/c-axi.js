@@ -4,7 +4,7 @@
 // what stays a port of its own. Isomorphic ES module: no DOM and no Node APIs.
 //
 //   axiPlan(fn, consts) -> { bundles: Map(bundle -> { args: Map(param -> { offset }), ret }), masters: Map(port -> { bundle, offset,
-//     widen, of }) } | null: the top's pragmas, taken out of its body
+//     widen, of, vector }) } | null: the top's pragmas, taken out of its body
 //   axiWrap(gen, plan, { name, src, lang }) -> cToHdl's result, gen.axi: { lite: [{ bundle, aw, regs }], ret, core, view }
 import { Rtl } from './c-axi-rtl.js';
 import { liteMap, litePorts, liteSlave } from './c-axi-lite.js';
@@ -21,7 +21,7 @@ export function axiPlan(fn, consts = new Map()) {
     const a = st.pragma.args;
     // (max_read_burst_length, max_write_burst_length: a burst's beats at most, Vitis HLS's 16 by default, #2276)
     const burst = (k) => Math.min(256, Math.max(1, Number(consts.get(a[k]) ?? a[k]) || BURST));
-    if (modeOf(a) === 'm_axi') { if (a.port) masters.set(a.port, { bundle: String(a.bundle ?? 'gmem'), offset: String(a.offset ?? 'slave').toLowerCase(), widen: Number(consts.get(a.max_widen_bitwidth) ?? a.max_widen_bitwidth) || 0, rlen: burst('max_read_burst_length'), wlen: burst('max_write_burst_length'), of: st.pragma.of, shape: st.pragma.shape, loc: st.loc }); continue; }
+    if (modeOf(a) === 'm_axi') { if (a.port) masters.set(a.port, { bundle: String(a.bundle ?? 'gmem'), offset: String(a.offset ?? 'slave').toLowerCase(), widen: Number(consts.get(a.max_widen_bitwidth) ?? a.max_widen_bitwidth) || 0, rlen: burst('max_read_burst_length'), wlen: burst('max_write_burst_length'), of: st.pragma.of, shape: st.pragma.shape, vector: st.pragma.vector || 1, loc: st.loc }); continue; }
     const b = String(a.bundle ?? 'control');
     if (!bundles.has(b)) bundles.set(b, { args: new Map(), ret: false });
     const x = bundles.get(b);
@@ -82,9 +82,11 @@ export function layoutOf(shape, bytes) {
 
 /** The bits a struct's or an array's accesses ask of its bus: one element of each member, as they lie together; not the struct's
  *  size, whose member arrays' elements come one at a time (a bus that wide cost up to 80 % more LUTs, #10760). */
-const widthOf = (mine) => {
+const widthOf = (mine, vector = 1) => {
   const bytes = mine.map((c) => wordBytes(c.x.w)), align = Math.max(...bytes);
-  return 8 * Math.ceil(bytes.reduce((at, b) => Math.ceil(at / b) * b + b, 0) / align) * align;
+  const one = 8 * Math.ceil(bytes.reduce((at, b) => Math.ceil(at / b) * b + b, 0) / align) * align;
+  // (an hls::vector whole, its elements a memory of their own or not, #2454; AXI's 1024 bits at most)
+  return vector > 1 ? Math.max(one, Math.min(one * vector, 1024)) : one;
 };
 
 const HS = ['ap_start', 'ap_done', 'ap_idle', 'ap_ready'];
@@ -144,7 +146,7 @@ export function axiWrap(gen, plan, { name, src, lang, file, family = 'artix7', c
   const ce = stalled ? r.in(net('ap_ce'), 1) : null;
   const buses = [...new Set(clients.map((c) => c.m.bundle))].map((bundle) => {
     const mine = clients.filter((c) => c.m.bundle === bundle);
-    const w = busWidth([...new Set(mine.map((c) => c.key))].map((k) => widthOf(mine.filter((c) => c.key === k))), Math.max(...mine.map((c) => c.m.widen)));
+    const w = busWidth([...new Set(mine.map((c) => c.key))].map((k) => widthOf(mine.filter((c) => c.key === k), plan.masters.get(mine.find((c) => c.key === k).x.name)?.vector)), Math.max(...mine.map((c) => c.m.widen)));
     const rlen = Math.min(...mine.map((c) => c.m.rlen ?? BURST)), wlen = Math.min(...mine.map((c) => c.m.wlen ?? BURST));
     return { bundle, w, rlen, wlen, clients: mine.map(({ x, m, key, off, stride, steps }) => {
       const P = x.port ?? x.name, cp = (sfx) => coreOut(`${P}${sfx}`);
