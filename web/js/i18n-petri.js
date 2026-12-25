@@ -63,6 +63,10 @@ export const PETRI_PT = {
   'Conservative': 'Conservativa', 'yes: every place is in a P-invariant': 'sim: cada lugar está num invariante P',
   'Places': 'Lugares', 'Transitions': 'Transições', 'Most tokens': 'Máximo de marcas', 'Bits needed': 'Bits necessários', '1 flip-flop': '1 flip-flop',
   'never fires': 'nunca dispara', 'live': 'viva', 'can fire, but not always again': 'pode disparar, mas nem sempre de novo',
+  // (a graph explored in part, a net with no transitions, #10795)
+  'none in the markings explored (partial graph)': 'nenhum nas marcações exploradas (grafo parcial)', 'no: the net has no transitions': 'não: a rede não tem transições',
+  'did not fire in the markings explored': 'não disparou nas marcações exploradas', 'can fire; always again: unknown': 'pode disparar; sempre de novo: desconhecido',
+  '1 flip-flop or more': '1 flip-flop ou mais',
   'Show': 'Mostrar', 'Simulate from this marking': 'Simular a partir desta marcação',
   'P-invariants (weighted token sums that never change)': 'Invariantes P (somas pesadas de marcas que nunca mudam)',
   'T-invariants (firing counts that bring a marking back)': 'Invariantes T (contagens de disparos que repõem uma marcação)',
@@ -77,8 +81,10 @@ export const PETRI_PT_PATTERNS = [
   [/^\((\d+) states?(, the first (\d+): the state space is larger)?\)$/, (m, n, more, max) => `(${n} ${n === '1' ? 'estado' : 'estados'}${more ? `, os primeiros ${max}: o espaço de estados é maior` : ''})`],
   [/^The token game, whatever the inputs \(the guards are not taken into account\): (\d+)(\+?) reachable markings?( \(stopped at (\d+): the results are partial\))?\.$/,
     (m, n, plus, part, max) => `O jogo das marcas, sejam quais forem as entradas (as guardas não são tidas em conta): ${n}${plus} ${n === '1' ? 'marcação alcançável' : 'marcações alcançáveis'}${part ? ` (parou em ${max}: os resultados são parciais)` : ''}.`],
-  [/^(\d+)-bounded$/, '$1-limitada'], [/^(\d+) bits$/, '$1 bits'], [/^(\d+) \(reached\)$/, '$1 (atingida)'],
-  [/^(\d+) reachable markings? where no transition can fire$/, (m, n) => `${n} ${n === '1' ? 'marcação alcançável' : 'marcações alcançáveis'} onde nenhuma transição pode disparar`],
+  [/^(\d+)-bounded$/, '$1-limitada'], [/^(\d+) bits$/, '$1 bits'], [/^(\d+) or more$/, '$1 ou mais'], [/^(\d+) bits or more$/, '$1 bits ou mais'],
+  [/^unknown \(partial graph\): at most (\d+) tokens? in a place in the markings explored$/, (m, n) => `desconhecido (grafo parcial): no máximo ${n} ${n === '1' ? 'marca' : 'marcas'} num lugar nas marcações exploradas`],
+  [/^(\d+) \(reached\)$/, '$1 (atingida)'],
+  [/^(at least )?(\d+) reachable markings? where no transition can fire$/, (m, least, n) => `${least ? 'pelo menos ' : ''}${n} ${n === '1' ? 'marcação alcançável' : 'marcações alcançáveis'} onde nenhuma transição pode disparar`],
   [/^after ([A-Za-z]\w*(?:, [A-Za-z]\w*)*)$/, 'depois de $1'],
   [/^(\d+) places · (\d+) transitions · (\d+) arcs$/, '$1 lugares · $2 transições · $3 arcos'],
   [/^(\d+) tokens?$/, (m, n) => `${n} marca${n === '1' ? '' : 's'}`],   // (the status line's, #2763)

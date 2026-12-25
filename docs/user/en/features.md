@@ -216,7 +216,10 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   direction between the same place and transition (one arc, its weight their sum; an arc and an inhibitor arc may join
   the same two); a value that does not fit in its output's width is a warning, cut at that width in Try it as in the
   module (#10793). Its reset, to the initial marking, is synchronous, or asynchronous when the net's file says
-  `"sync": false` in its `reset`, as a state diagram's: its Properties and the module's header say which (#10794).
+  `"sync": false` in its `reset`, as a state diagram's: its Properties and the module's header say which (#10794). An
+  Analysis that stops at its limit of 20 000 markings says that its results are partial, and of what it did not find
+  only that the markings explored do not have it: whether the net is live or reversible, or how many tokens a place may
+  hold below its capacity, is then unknown; a net with no transitions is not live (#10795).
 - **Boolean Algebra / Karnaugh Map** (it was Truth Table; *Tools ▸ Boolean Algebra / Karnaugh Map…*, Add Source ▸
   *Boolean Algebra (.bool.json)*): name 1–16 inputs (a table of more than 256 rows scrolls in its own box, its rows drawn as they
   come into view; a very long expression shown in part; the divider between the table and its expressions dragged left or right) and any number of outputs, click the cells (0 → 1 → X don't care)

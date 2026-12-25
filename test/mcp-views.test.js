@@ -249,5 +249,11 @@ test('#8613 related_view analysis: lock-fpga\'s alarm net as its editor\'s ∑ A
   assert.deepEqual(r.data.deadlocks.map((d) => d.after), ['fail1, fail2, fail3']);
   assert.deepEqual(Object.values(r.data.bounds), [1, 1, 1, 1]);
   assert.deepEqual(files('pn'), before);
+  // (a net of more markings than are explored, #10795: nothing said of what was not found)
+  await call('write_file', { project: 'pn', path: 'basys2/src/big.pn.json', text: JSON.stringify({ kind: 'petri', name: 'big',
+    places: ['a', 'b', 'c'].map(id => ({ id, name: id, capacity: 255 })), transitions: ['a', 'b', 'c'].map(id => ({ id: `t${id}`, name: `put_${id}` })), arcs: ['a', 'b', 'c'].map(id => ({ id: `x${id}`, from: `t${id}`, to: id })) }) });
+  const big = await ok({ project: 'pn', path: 'basys2/src/big.pn.json', view: 'analysis' });
+  assert.match(big.text, /20000\+ reachable markings \(stopped at 20000: the results are partial\)\.\nBounded: unknown \(partial graph\): at most \d+ tokens in a place in the markings explored\nDeadlocks: none in the markings explored \(partial graph\)\nLive: unknown \(partial graph\)\n/);
+  assert.deepEqual([big.data.truncated, big.data.safe, big.data.live, big.data.reversible], [true, false, null, null]);
   await fails({ project: 'pn', path: 'basys2/src/lock.fsm.json', view: 'analysis' }, 'basys2/src/lock.fsm.json: a Petri net (.pn.json) has an Analysis');
 });
