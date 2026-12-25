@@ -72,11 +72,11 @@ uiTest('#6184 the MachXO3LF Starter Kit drawn as the real board on the bench: it
   const node = await tryOn(page, 'machxo3-sk', 'Emu-mx3-real');
   const g = await boardGeometry(page, node), BH = 762;
   assert.deepEqual([g.W, g.H], [762, BH]);   // (3 x 3 in at 10 px a mm)
-  // the power by J2 (left edge); D9..D2 down the right edge, SW2's positions 1..4 under them, SW1 under SW2
+  // the power by J2 (left edge); D9..D2 down the right edge, SW2's positions 4..1 under them, SW1 under SW2 (#10763)
   assert.ok(g.power.x < 150 && g.power.y > BH / 2 && g.power.y < BH, JSON.stringify(g.power));
   const leds = range(8, (k) => `led_n${k}`), dips = range(4, (k) => `sw_n${k}`);
   assert.ok(topToBottom(g, leds) && leds.every((n) => Math.abs(g[n].x - g.led_n0.x) < 1 && g[n].x > 0.9 * g.W));
-  assert.ok(topToBottom(g, [...dips, 'btn_n0']) && g.sw_n0.y > g.led_n7.y && dips.every((n) => g[n].w > 2 * g[n].h));   // (their sliders across)
+  assert.ok(topToBottom(g, ['led_n7', ...[...dips].reverse(), 'btn_n0']) && dips.every((n) => g[n].w > 2 * g[n].h));   // (their sliders across)
   assert.deepEqual(await silkOf(page, await boardArtOf(page, node)), range(8, (k) => `D${2 + k}`));
   const xs = await boardArtTexts(page, node);
   for (const t of ['MachXO3LF Starter Kit', 'MachXO3', 'LCMXO3LF-6900C', 'FTDI', '12MHz', 'J1', 'J2', 'J3', 'J4', 'J6', 'J7', 'J8', 'D1', 'SW1', 'SW2', 'U5', 'X1', 'PROTOTYPE AREA']) assert.ok(t in xs, t);

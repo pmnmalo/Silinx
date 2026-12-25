@@ -279,8 +279,8 @@ function colorlightI5() {
 // supplies', drawn, not pins (their places not in its documents), as its J2)
 const ULX3S_ROW = (n) => n + (n < 7 ? 0 : 2);
 // (the MachXO3LF Starter Kit's strips: pin n at its right end's column less (n - 1) / 2, the odd pins on its upper row; J8
-// two rows under J6)
-const MACHXO3_PIN = (n) => [-Math.floor((n - 1) / 2), (n - 1) % 2];
+// four rows under J6, two before #10763: its pins' `was`)
+const MACHXO3_PIN = (n) => [-Math.floor((n - 1) / 2) || 0, (n - 1) % 2];
 // the Terasic boards (#6755): their headers' pins from their user manuals' figures, each named by its header and its
 // number there (JP1_1…), its FPGA pin (core/boards-intel.js) or a supply
 const resPins = (id, res) => BOARDS.find((b) => b.id === id).resources.find((r) => r.name === res).pins;
@@ -332,8 +332,12 @@ const KIT_BOARDS = [
     [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`P${P}${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
   kitBoard('ulx3s', 'Radiona ULX3S', Array.from({ length: 14 }, (_, n) => [[`GP${n}`, 0, ULX3S_ROW(n), ULX3S_GP[n], 3.3, 'J1'], [`GN${n}`, 1, ULX3S_ROW(n), ULX3S_GN[n], 3.3, 'J1']]).flat().concat([['3V3', -2], ['GND', -1], ['3V3', 7], ['GND', 8], ['GND', 16], ['3V3', 17]].flatMap(([s, y]) => [[s, 0, y, s, null, 'J1'], [s, 1, y, s, null, 'J1']]))),
   kitBoard('step-mxo2', 'STEP-MXO2 V1.1', [...STEP_P1.map(([t, b], j) => [`P1_${j + 1}`, j, 0, b ?? t]), ...STEP_P2.map(([t, b], j) => [`P2_${j + 1}`, 19 - j, 6, b ?? t])]),
-  kitBoard('machxo3-sk', 'Lattice MachXO3LF Starter Kit', [['J6', MACHXO3_J6, 0], ['J8', MACHXO3_J8, 2]].flatMap(([J, balls, dy]) =>
-    balls.map((b, i) => b && [`${J}_${i + 1}`, MACHXO3_PIN(i + 1)[0], MACHXO3_PIN(i + 1)[1] + dy, b]).filter(Boolean)).concat([['J6', [1, 2, 11, 12, 21, 22], 0], ['J8', [1, 2, 11, 12], 2]].flatMap(([J, ns, dy]) => ns.map((n) => [`${J}_${n}`, MACHXO3_PIN(n)[0], MACHXO3_PIN(n)[1] + dy, n < 3 ? '3V3' : 'GND'])))),
+  // (J6's and J8's FPGA pins, then their 3V3 and GND, #10771)
+  kitBoard('machxo3-sk', 'Lattice MachXO3LF Starter Kit', [...[['J6', MACHXO3_J6, 0], ['J8', MACHXO3_J8, 4]].flatMap(([J, balls, dy]) => balls.map((b, i) => b && [J, i + 1, dy, b]).filter(Boolean)),
+    ...[['J6', [1, 2, 11, 12, 21, 22], 0], ['J8', [1, 2, 11, 12], 4]].flatMap(([J, ns, dy]) => ns.map((n) => [J, n, dy, n < 3 ? '3V3' : 'GND']))].map(([J, n, dy, loc]) => {
+    const [x, y] = MACHXO3_PIN(n);
+    return [`${J}_${n}`, x, y + dy, loc, 3.3, undefined, dy ? [x, y + 2] : undefined];
+  })),
   // (#9212: JP5 upright on its left edge, its odd pins in its outer column; its Pmods upright on its right edge, pins 1–6 in
   // their inner column, #10762)
   kitBoard('crosslink-nx-evn', 'Lattice CrossLink-NX Evaluation Board', [...NEXUS_JP5.map((loc, i) => [`JP5_${i + 1}`, i % 2, Math.floor(i / 2), loc]),
@@ -404,7 +408,7 @@ const VGA_BOARDS = [
   ['icebreaker-vga', 'icebreaker', { x0: 0, x1: 15, y0: -1, y1: 0 }, 'PmodVGA'],   // (the PmodVGA over both Pmods, 1A and 1B)
   ['ulx3s-vga', 'ulx3s', { x0: 0, x1: 1, y0: 0, y1: 9 }, 'VGA'],   // (J1's rows of GP0..GP7, GN0..GN7)
   ['step-mxo2-vga', 'step-mxo2', { x0: 4, x1: 13, y0: 6, y1: 6 }, 'VGA'],   // (P2_7..P2_16)
-  ['machxo3-sk-vga', 'machxo3-sk', { x0: -6, x1: -1, y0: 2, y1: 3 }, 'VGA'],   // (J8_3..J8_14)
+  ['machxo3-sk-vga', 'machxo3-sk', { x0: -6, x1: -1, y0: 4, y1: 5 }, 'VGA'],   // (J8_3..J8_14)
   ['tangnano9k-vga', 'tangnano9k', { x0: 0, x1: 9, y0: 0, y1: 0 }, 'VGA'],
   ['crosslink-nx-evn-vga', 'crosslink-nx-evn', { x0: 53, x1: 54, y0: -7, y1: 7 }, 'VGA'],   // (its VGA board over PMOD0 and PMOD1, #9212)   // (J7_1..J7_10)
   // (its VGA over PMOD0 and PMOD1's pins 1–6: PMOD1's 7..10 the examples' switches SW4..SW7, #9212)
