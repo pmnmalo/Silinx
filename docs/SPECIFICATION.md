@@ -3572,6 +3572,14 @@ A concatenation assigned with a part at a variable position (#10406), `{q[k], q[
 one's value taken before any of them. A blocking one with an index that an earlier part of it assigns, `{k, q[k]} = x`, synthesis refuses, by a message that says to
 assign the parts one by one.
 
+## An instance's `inout` on a part of a bus
+
+The Silinx toolchain does not synthesize an instance whose `inout` is connected to one bit or a slice of a bus, in VHDL and in
+Verilog (#10874): a module's, one that only reads it too, and an `IOBUF`'s `IO`. The design checks accept it, and the synthesis
+stops with "synthesis failed: expression 'resx' not supported by synthesis". An `inout` connected to a whole bus or to a
+one-bit port builds, and so does a tri-state written in the language bit by bit, in a generate loop too;
+on a Spartan-6 none of them routes (#10755).
+
 ## What Verify reads
 
 Verify proves what is built (#9837). The lines between `synthesis translate_off` and `synthesis translate_on` (also `pragma`
