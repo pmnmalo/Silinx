@@ -197,8 +197,8 @@ const movingCases = (K, signed) => {
     [s, 3], [`(${s} and ${s})`, 3], [`same(${s})`, 3], [`same(not (not same(${s})))`, 3]];
   return three.flatMap(([x, n]) => {
     const at = n === 2 ? 0 : 1;   // (a: the K that gives x three bits)
-    // (std_logic_signed: "111" = "11", both -1; a function's result has no length known, #10517)
-    const minus1 = (c, a) => signed && n === 3 && !x.startsWith('same') && fits(c, a) && a === 1 && c === 7;
+    // (std_logic_signed: "111" = "11", both -1; through a function too, which knows its argument's length, #10694)
+    const minus1 = (c, a) => signed && n === 3 && fits(c, a) && a === 1 && c === 7;
     const same3 = (c) => U(c, n) === 3, other = (c) => c >= 4;   // (the other K: four bits with the first a 1, or two)
     return [
       [`${zeros} and a = '${at}' and ${x} = "011"`, (c, a) => fits(c, a) && a === at && same3(c)],

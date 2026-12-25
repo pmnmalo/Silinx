@@ -11,6 +11,7 @@ import * as V from './values.js';
 import { asText, bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
+import { bindLengths, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { besideSigned, castSlice, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, resultType, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
@@ -447,6 +448,7 @@ export function bindCall(E, entry, rawArgs, name, loc) {
     return textActual(E, n, a, pt, loc);
   });
   checkCallNesting(E, loc);
+  if (E.lang === 'vhdl' && args.some(hasLength)) return withLengthsOf(E, entry, args, loc);
   const fn = boundFunction(entry, args, loc);
   args.forEach((a, k) => { args[k] = turnTo(a, fn.params[k]?.t); });
   if (decl.kind === 'task' || !fn.retT) throw new ElabError(`'${name}' is a procedure/task, not a function`, loc);
@@ -460,6 +462,24 @@ export function bindCall(E, entry, rawArgs, name, loc) {
   return fold({ k: 'call', fn, args, t: resultType(fn, args), ...(len && { len }) });
 }
 
+// a VHDL function's call with an actual of a run-time length, which its parameter knows (#10694)
+function withLengthsOf(E, entry, args, loc) {
+  const { decl } = entry, bound = bindLengths(E, args, a => boundFunction(entry, a, loc), openParam(entry), entry.E.ctx.design.diags);
+  const call = ({ fn, args: as }) => {
+    if (decl.kind === 'task' || !fn.retT) throw new ElabError(`'${decl.name}' is a procedure/task, not a function`, loc);
+    const own = as.map((a, k) => turnTo(a, fn.params[k]?.t));
+    const len = fn.lengthFn && fold({ k: 'call', fn: fn.lengthFn, args: own, t: INT });
+    return fold({ k: 'call', fn, args: own, t: resultType(fn, own), ...(len && { len }) });
+  };
+  return bound.lengths ? chooseLength(bound, call) : call(bound);
+}
+
+/** Whether parameter k of a VHDL subprogram takes its actual's length: an unconstrained vector it reads. */
+export const openParam = entry => k => {
+  const p = entry.decl.params[k];
+  return !!p && p.dir !== 'out' && p.dir !== 'inout' && String(p.class || '').toLowerCase() !== 'signal' && !!elabType(entry.E, p.type, true).unconstrained;
+};
+
 // Bound function / procedure for these argument types (cached per argument types).
 // VHDL: when the generic binding fails (e.g. a width depends on an integer parameter:
 // `variable r : std_logic_vector(n-1 downto 0)`, `to_unsigned(i, w)`), the subprogram is bound
@@ -472,7 +492,7 @@ const argTypeKey = t => `${t.kind}${t.w}${t.s ? 's' : ''}${t.moving ? 'm' : ''}`
 
 export function boundFunction(entry, args, loc, sigActuals = null) {
   const decl = entry.decl;
-  const key = args.map(a => argTypeKey(a.t)).join(',');
+  const key = args.map(a => argTypeKey(a.t) + (entry.E.lang === 'vhdl' ? ownKey(a) : '')).join(',');
   const consts = new Map();
   if (entry.E.lang === 'vhdl') {
     decl.params.forEach((p, k) => {
@@ -482,6 +502,7 @@ export function boundFunction(entry, args, loc, sigActuals = null) {
   }
   if (!sigActuals && entry.cache.has(key)) {
     const fn = entry.cache.get(key);
+    if (!fn.needsConsts && !fn.body) fn.recursive = true;   // (called while it is bound)
     if (!fn.needsConsts && !(consts.size && fn.lengthFn)) return fn;
   } else if (consts.size) {
     // try the generic binding; on errors, fall back to the per-constant one
@@ -519,6 +540,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
   let ok = false;
   callDepth++;
   try {
+    const lengths = [];   // (the lengths and bounds known at run time only, after the parameters, #10694)
     decl.params.forEach((p, k) => {
       if (sigActuals?.[k]) {
         const a = sigActuals[k];
@@ -528,16 +550,18 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
         fn.params.push({ alias: true, dir: p.dir, name: p.name });
         return;
       }
-      let t = elabType(FE, p.type, true);
+      let t = elabType(FE, p.type, true), own = null;
       if ((t.unconstrained || (t.kind === 'logic' && t.w === 1 && p.type.kind === 'logic' && !p.type.range && args[k] && args[k].t.w > 1 && DE.lang === 'vhdl')) && args[k]) {
         t = { ...args[k].t };
         delete t.unconstrained;
+        if (DE.lang === 'vhdl' && p.dir !== 'out' && p.dir !== 'inout') own = ownSlots(fn, fb, args[k], p.name, lengths);
       }
       const i = fb.alloc(t, defaultValue(t, DE.lang), p.name);
       if (consts?.has(k)) sc.def(p.name, { kind: 'const', val: fitVal(consts.get(k), t), t });
-      else sc.def(p.name, { kind: 'loc', i, t, lvl: fb.level });
-      fn.params.push({ i, t, dir: p.dir, name: p.name });
+      else sc.def(p.name, { kind: 'loc', i, t, lvl: fb.level, ...(own && { own }) });
+      fn.params.push({ i, t, dir: p.dir, name: p.name, ...(own && { own: true }) });
     });
+    fn.params.push(...lengths);
     let retOpen = false, retArray = false;
     if (decl.returnType) {
       let rt = elabType(FE, decl.returnType, true);

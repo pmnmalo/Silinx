@@ -16,6 +16,7 @@ import {
 } from './elaborate.js';
 import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, joins, ownVector, positional, stringOf, svMethod, turnTo } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
+import { ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
 import { besideSigned, bitOf, castSlice, concatNode, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, withLength } from './elab-sign.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
@@ -61,7 +62,7 @@ function refNode(E, entry, name) {
   switch (entry.kind) {
     case 'sig': return { k: 'sig', sig: entry.sig, t: entry.t || entry.sig.t, name };
     case 'const': return { k: 'c', val: entry.val, t: entry.t, name };
-    case 'loc': return locNode(E, entry, name);
+    case 'loc': return entry.own ? withOwn(E, locNode(E, entry, name), entry.own, name) : locNode(E, entry, name);
     case 'alias': return entry.rv;   // VHDL signal parameter: the actual signal itself
     case 'prop': case 'sprop': return svClasses(ElabError).propRef(E, entry, name, E.at);   // (a class's property in its method, C::x, #8804)
     case 'super': return svClasses(ElabError).superRef(E, entry);   // (this, as its base class)
@@ -410,6 +411,7 @@ const svString = (E, n) => n.t.kind === 'str' && strVec(E, n) === n;
 function indexNode(E, base, idxExpr, loc) {
   if (base.t.kind === 'queue' || base.t.kind === 'assoc') return svClasses(ElabError, loc).queueElem(E, base, idxExpr, loc);   // (#8782)
   const index = vsize(E, bindExpr(E, idxExpr, null, loc));
+  if (base.own) return ownIndex(base, index);
   if (base.t.packed) return packedElem(base, index);
   // (chk: VHDL, an index outside the range of the array is a run-time error)
   if (base.t.kind === 'array') return { k: 'elem', base, index, t: base.t.elem, ...(E.lang === 'vhdl' ? { chk: true } : {}) };
@@ -458,6 +460,7 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   // a slice of a string (s(1 to n), n known at run time too): a string
   if (base.t.kind === 'str') return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: STR };
   if (base.t.kind === 'array') return arraySliceNode(E, base, left, right, loc, dir);
+  if (base.own) return ownSlice(E, base, left, right, loc, dir);
   if (left.k === 'c' && right.k === 'c') {
     // a VHDL null slice (`v(-1 downto 0)`, `v(0 to -1)`): no element
     if (E.lang === 'vhdl' && dir && (dir === 'downto' ? V.toNum(left.val) < V.toNum(right.val) : V.toNum(left.val) > V.toNum(right.val))) {
@@ -733,7 +736,8 @@ function bindAttr(E, e, loc) {
     else if (!ent && stdTypeName(e.prefix.name)) t = elabType(E, stdTypeName(e.prefix.name));
   }
   if (!t) { node = bindExpr(E, e.prefix, null, loc); t = node.t; }
-  const cint = n => ({ k: 'c', val: V.fromInt(n, 32, true), t: INT });
+  const cint = n => ({ k: 'c', val: V.fromInt(n, 32, true), t: INT }), own = ownAttr(node, at);
+  if (own) return own;
   // A'length(N) ... of a multi-dimensional array (an array of arrays): dimension N
   if (e.args.length && t.kind === 'array' && ['length', 'left', 'right', 'high', 'low', 'ascending'].includes(at)) {
     const dim = V.toNum(constOf(E, bindExpr(E, e.args[0], null, loc), loc));
@@ -758,13 +762,7 @@ function bindAttr(E, e, loc) {
     case 'event':
       if (!edgeOperand(node)) throw new ElabError("'event requires a signal", loc);
       return { k: 'event', ...edgeOperand(node), t: BOOL };
-    case 'length': {
-      // a slice of run-time bounds (#4358): left - right + 1 (downto) or right - left + 1 (to), 0 if null
-      if (node?.k === 'dslice' && node.dyn) {
-        return lengthOf(node);
-      }
-      return cint(t.kind === 'array' ? t.len : t.w);
-    }
+    case 'length': return cint(t.kind === 'array' ? t.len : t.w);   // (a slice's of run-time bounds, #4358: ownAttr)
     case 'ascending': return { k: 'c', val: V.fromBool(['int', 'enum', 'bool'].includes(t.kind) ? !t.rdown : !t.desc), t: BOOL };
     case 'left': return cint(t.left);
     case 'right': return cint(t.right);

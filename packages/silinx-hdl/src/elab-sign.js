@@ -26,7 +26,7 @@ export function markOf(...ts) {
 }
 
 /** The type of a function's result, bound as fn, for the arguments `args`: with no length of its own, a `moving` one's is moving. */
-export const resultType = (fn, args) => (fn.retT.made && args.some(a => a.t.moving) ? { ...vecT(fn.retT.w, fn.retT.s), moving: true } : fn.retT);
+export const resultType = (fn, args) => (fn.retT.made && args.some((a, k) => a.t.moving && !fn.params[k]?.own) ? { ...vecT(fn.retT.w, fn.retT.s), moving: true } : fn.retT);
 
 /** std_logic_1164's = between vectors of the types a and b: whether their lengths are known to differ. A `moving` one is
  *  compared by its value (#9956, #9963) but with a vector whose type is a declared one. */
@@ -132,7 +132,7 @@ function ofMoving(n) {
   let found = false;
   walk(n, x => {
     if (x.dyn) { found ||= ofMoving([x.left, x.right]); return false; }
-    if (x.k === 'loc' && x.t.moving) found = true;
+    if (x.k === 'loc' && x.t.moving && !x.len) found = true;
     return !found;
   });
   return found;
