@@ -1,7 +1,7 @@
 // Silinx - the compiled simulator's code (#405: out of compileNetlist in core/compiled-sim.js): the template of run()
 // filled in for the chosen segments, their dirty bits and guards, the quiet flip-flops, the changes an edge commits;
 // a run() too long for V8 to optimize split in functions.
-import { FF, chunks, conv } from './compiled-helpers.js';
+import { FF, LOCALS, chunks, conv } from './compiled-helpers.js';
 
 /** { generate } of compileNetlist. */
 export function mountGenerate(ctx) {
@@ -132,7 +132,21 @@ export function mountGenerate(ctx) {
     // byte a character), is not optimized: then the values are the code's own, not run()'s, and its combinational
     // cells functions of `chunk` characters at most, inside run(); below it, slower)
     // (#659: the memories' initial values, a table's contents, are no code of run())
-    return !OUT && code.length - memChars > splitAt ? generate(segs, prof, true) : code;
+    if (OUT) return code;
+    return code.length - memChars > splitAt ? generate(segs, prof, true) : kept(code);
+  };
+
+  // (#10655: Chrome's V8 gives up on a run() with too many values in its registers, "Function is too big to be optimized",
+  // and for good: it stays in Maglev, about 2 times slower. pong-fpga's 273 are refused, micro80-fpga's 303 just taken (100
+  // more made it 9 times slower), so the count alone is not V8's measure, and LOCALS is well below both. Node 22's V8
+  // takes them all: measure in the page. The values above LOCALS, the ones used least, are held in run()'s context: a
+  // function that reads them, never called, keeps them there)
+  const kept = (code) => {
+    if (vars.length <= LOCALS) return code;
+    const at = code.indexOf('  run: for (;;)'), uses = vars.map(() => 0);
+    for (const [, i] of code.slice(at).replace(/^ *if \(PR\[0\][^]*?\n {6}\}$/gm, '').matchAll(/\bv(\d+)\b/g)) uses[i]++;
+    const least = uses.map((n, i) => [n, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, vars.length - LOCALS);
+    return `${code.slice(0, at)}  function KEEP() { return [${least.map(([, i]) => `v${i}`).join(', ')}]; }\n${code.slice(at)}`;
   };
 
   return { generate };
