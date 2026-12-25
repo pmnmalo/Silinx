@@ -3813,8 +3813,8 @@ Starter and the Elbert V2 no pins, their headers drawn, not in their description
 the Cmod S6 (#6612: no pins either), the Cmod A7 (#6636: a DIP-48 that straddles a breadboard's channel as the Nano, its
 pins 1–48 Digilent's pio, its Pmod JA past its end drawn, its pins named as its silkscreen, JA1–JA4 and JA7–JA10, #9712), the iCEBreaker, the ULX3S, the STEP-MXO2, the MachXO3LF Starter Kit and the
 Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, their headers' pins from
-`core/circuit-boards.js`, the MachXO3LF Starter Kit's J6's and J8's with their connectors' 3V3 and GND,
-#10771; the Tang Nano 9K's each at its bank's voltage, J7's 79 to 86 at 1.8 V, bank 3's, #9709), the CrossLink-NX Evaluation Board (#9212: its Raspberry Pi header JP5 upright on its left edge,
+`core/circuit-boards.js`, the ULX3S's J1's and the MachXO3LF Starter Kit's J6's and J8's with their connectors' 3V3 and
+GND, #10771; the Tang Nano 9K's each at its bank's voltage, J7's 79 to 86 at 1.8 V, bank 3's, #9709), the CrossLink-NX Evaluation Board (#9212: its Raspberry Pi header JP5 upright on its left edge,
 JP5_1…JP5_40, its odd pins in its outer column, and its Pmods PMOD0..PMOD2 (J17..J19) upright on its right edge, J17_1…J19_12,
 pins 1–6 in their inner column, pin 1 at the top, 9 pitches from one to the next (#10762), each its FPGA's ball; its 5V, 3V3 and GND the breadboard's power; its + VGA board's VGA over
 PMOD0 and PMOD1; its own LEDs D3..D16, DIP switch SW1 and buttons PB0, PB1 and GSRN drawn where they are and tried on the

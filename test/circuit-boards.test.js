@@ -692,7 +692,7 @@ test('#5484 the Explorer 16/32\'s pins: J46 and J48 as its schematic has them, e
 
 test('#6753 the + VGA boards: their base board\'s drawing, its pins but those their VGA module covers, the VGA\'s pins all among those', () => {
   const part = (b) => BOARD_PARTS.find((d) => d.board === b);
-  const want = { 'icebreaker-vga': 0, 'ulx3s-vga': 12, 'step-mxo2-vga': 30, 'machxo3-sk-vga': 32, 'tangnano9k-vga': 38, 'crosslink-nx-evn-vga': 52, 'certus-nx-versa-vga': 18, 'gatemate-evb-vga': 0, 'orangecrab-vga': 14, 'tangprimer20k-vga': 32, 'tangprimer25k-vga': 64, 'tangnano4k-vga': 32, 'tangnano1k-vga': 27 };
+  const want = { 'icebreaker-vga': 0, 'ulx3s-vga': 20, 'step-mxo2-vga': 30, 'machxo3-sk-vga': 32, 'tangnano9k-vga': 38, 'crosslink-nx-evn-vga': 52, 'certus-nx-versa-vga': 18, 'gatemate-evb-vga': 0, 'orangecrab-vga': 14, 'tangprimer20k-vga': 32, 'tangprimer25k-vga': 64, 'tangnano4k-vga': 32, 'tangnano1k-vga': 27 };
   assert.deepEqual(Object.keys(VGA_OVER), Object.keys(want));
   for (const [id, { over, module }] of Object.entries(VGA_OVER)) {
     const d = part(id), base = part(d.art), b = BOARDS.find((x) => x.id === id);
