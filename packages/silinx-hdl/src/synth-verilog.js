@@ -160,6 +160,10 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
       prims.push({ inst: c, driven: new Set(keep.flatMap(p => [...(p.writes || [])])) });
     }
   })(top);
+  // an inout port on a part of a signal (#10874): the simulation's two copies (#4360) are one net here, a connection, written once:
+  // out of the port, or into it when the signal is an input of the design
+  const inputs = new Set(top.ports.filter(p => p.dir === 'in').map(p => p.sig));
+  for (const p of design.procs) if (p.part && p.part.way === (inputs.has(p.part.of) ? 'out' : 'in')) skipProc.add(p);
   for (const p of top.ports) sigName.set(p.sig, esc(uniq(p.name)));
   // the variable of a for loop gets a plain name: Yosys 0.68 does not unroll a loop on an escaped
   // name holding a dot (`for (\u.j = 3; …)` in an instance's process: the loop and the logic it
