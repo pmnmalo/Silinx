@@ -43,6 +43,7 @@ export const SYNTH_PT = {
   'a SystemVerilog dynamic array or queue cannot be synthesized: it belongs to a test bench': `um array dinâmico ou uma fila de SystemVerilog não pode ser sintetizado: ${BENCH}`,
   // the statements (synth-stmts.js)
   'assignment to an element of an array expression': 'atribuição a um elemento de uma expressão que é um array',
+  'a slice whose length is known at run time only among the targets of an aggregate cannot be synthesized': 'uma fatia cujo comprimento só é conhecido em execução entre os destinos de um agregado não pode ser sintetizada',
   'assignment to an array slice of non-constant bounds is not supported by the open synthesis': 'a atribuição a uma fatia de um array com limites que não são constantes não é suportada pela síntese aberta',
   'assignment of an array to a part of an array': 'atribuição de um array a uma parte de um array',
   'an array expression assigned to an array (only a constant, another array or a slice of one)': 'uma expressão atribuída a um array (só uma constante, outro array ou uma fatia de um)',

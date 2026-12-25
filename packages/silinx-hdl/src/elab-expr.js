@@ -503,7 +503,7 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
     if (moving && !(E.inFunction && !E.inTask)) return { k: 'dslice', base, left, right, t: { ...vecT(base.t.w, base.t.s), moving }, dir: vdir, dyn: true };
     if (!(E.inFunction && !E.inTask)) w = fw;
   }
-  return { k: 'dslice', base, left, right, t: { ...vecT(w, E.lang === 'vhdl' && base.t.s), ...(moving ? { moving } : markOf(base.t)) }, ...(vdir ? { dir: vdir } : {}) };   // (VHDL: its prefix's type, #9952)
+  return { k: 'dslice', base, left, right, t: { ...vecT(w, E.lang === 'vhdl' && base.t.s), ...(moving ? { moving, probed: true } : markOf(base.t)) }, ...(vdir ? { dir: vdir } : {}) };   // (VHDL: its prefix's type, #9952)
 }
 
 // A slice of an array (`mem(0 to 3)` of an array of vectors, #11): the elements of a constant

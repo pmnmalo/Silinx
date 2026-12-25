@@ -477,6 +477,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   A function's result has the sign of the type it declares, whatever its arguments' (#10516).
   Without it, `std_logic_vector`s of different lengths are never equal, a slice's whose length is known at run time only
   (`c(k downto 0) = "111"`) too (#9956).
+  A slice whose length is known at run time only, assigned (`x(k downto 0) <= c(k downto 0)`), writes its own bits alone, the
+  others kept, and nothing when it is null; the synthesis refuses one among the targets of an aggregate (#10628). A slice of
+  an ascending vector (`z(k to k + 3)`) is at its own bits whatever its bounds (#10632). An assignment with a slice of a
+  run-time length does not warn of a width mismatch, but where a function takes the slice (#10547).
 * **The sign of a Verilog operator's result** is IEEE 1364-2005's (5.5), at one bit too: `~`, `&`, `|` and `^` of `signed`
   operands are signed, and a wider expression extends them with their sign (#9962).
 * **An HDL source translated to the other language** (`core/translate.js`, #2693: the Design pane's read-only view of a

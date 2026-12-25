@@ -191,7 +191,7 @@ export function mountValues(ctx) {
           const p1 = bitpos(n.base.t, V.toNum(n.left.val)), p2 = bitpos(n.base.t, V.toNum(n.right.val));
           return { x: asSign(`${t.w}'(${b.x} >> ${Math.min(p1, p2)})`, b.s, !!t.s, t.w), w: t.w, s: !!t.s };
         }
-        const lo = n.base.t.desc ? posExpr(n.base.t, n.right, ctx, true) : posExpr(n.base.t, n.left, ctx, true);
+        const lo = posExpr(n.base.t, n.right, ctx, true);   // (the lowest position: its right bound's, whatever its direction, #10632)
         const v = { x: asSign(lowBits(b.x, lo, t.w), b.s, !!t.s, t.w), w: t.w, s: !!t.s };
         return n.dyn && !n.whole ? cut(v, n, ctx) : v;
       }
