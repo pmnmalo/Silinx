@@ -438,6 +438,16 @@ const WARNINGS = {
   "{} program word(s) wider than 14 bits: is the .hex another family's?": '{1} palavra(s) de programa com mais de 14 bits: o .hex é de outra família?',
   "{} word(s) outside the {}'s memories ignored": '{1} palavra(s) fora das memórias do {2} ignorada(s)',
   'no configuration word ({}) in the .hex: the erased one is used (the RC oscillator, the watchdog on, {} kept for low-voltage programming)': 'nenhuma palavra de configuração ({1}) no .hex: é usada a apagada (o oscilador RC, o watchdog ligado, {2} reservado para a programação de baixa tensão)',
+  // packages/silinx-pic24/src/pic32 (#5506)
+  'exception: {}': 'exceção: {1}',
+  'the exception handler at 0x{} raises an exception at its first instruction: the program goes no further': 'o tratamento de exceções em 0x{1} levanta uma exceção na sua primeira instrução: o programa não avança mais',
+  'a branch or jump in the delay slot of another: what the device does is not defined': 'um salto no delay slot de outro: o que o dispositivo faz não está definido',
+  'a division by zero: the result in HI and LO is not defined': 'uma divisão por zero: o resultado em HI e LO não está definido',
+  "coprocessor 0's register {}, select {}, is not there or not emulated: it reads 0 and ignores writes": 'o registo {1}, select {2}, do coprocessador 0 não existe ou não é emulado: lê-se 0 e ignora as escritas',
+  "Status's RE bit, the bytes reversed in user mode, is not emulated": 'o bit RE de Status, os bytes invertidos no modo de utilizador, não é emulado',
+  'the peripherals are not emulated yet: their registers read 0 and ignore writes': 'os periféricos ainda não são emulados: os seus registos leem-se a 0 e ignoram as escritas',
+  'no {} in the .hex: the erased configuration is used there': '{1} não está no .hex: é usada aí a configuração apagada',
+  'no program at 0x{}, where the {} starts': 'nenhum programa em 0x{1}, onde o {2} arranca',
   // the PIC16F62XA's comparators and EEPROM, the PICDEM 4 (#10068)
   "the voltage reference on RA2 (VRCON's VROE) is not shown outside the device: RA2 has no output": 'a tensão de referência em RA2 (VROE de VRCON) não é mostrada fora do dispositivo: RA2 não tem saída',
   "EECON1's WR set with WREN 0: the EEPROM is not written": 'WR de EECON1 posto a 1 com WREN a 0: a EEPROM não é escrita',
@@ -601,6 +611,15 @@ const WARNING_PARTS = {
   'comparator {}': 'o comparador {1}', 'DMA channel {}': 'o canal {1} do DMA',
   'oscillator failure': 'falha do oscilador', 'address error': 'erro de endereço', 'general hardware error': 'erro geral de hardware', 'stack error': 'erro da pilha', 'math error': 'erro aritmético', 'general software error': 'erro geral de software',
   "{} is not in the PIC16F87XA's instruction set": '{1} não está no conjunto de instruções do PIC16F87XA', 'no instruction has this opcode': 'nenhuma instrução tem este código',
+  // a PIC32's exceptions (#5506)
+  "{} is no instruction of the PIC32MX's": '{1} não é uma instrução do PIC32MX',
+  "{}'s result does not fit in 32 bits": 'o resultado de {1} não cabe em 32 bits',
+  'the PIC32MX has no coprocessor {} (floating point): {}': 'o PIC32MX não tem coprocessador {1} (vírgula flutuante): {2}', 'the PIC32MX has no coprocessor {}: {}': 'o PIC32MX não tem coprocessador {1}: {2}',
+  'coprocessor 0 used in user mode': 'coprocessador 0 usado no modo de utilizador', 'address 0x{} used in user mode': 'endereço 0x{1} usado no modo de utilizador',
+  'DERET outside debug mode': 'DERET fora do modo de depuração', 'misaligned instruction address 0x{}': 'endereço de instrução desalinhado 0x{1}',
+  'misaligned load of {} bytes at 0x{}': 'leitura desalinhada de {1} bytes em 0x{2}', 'misaligned store of {} bytes at 0x{}': 'escrita desalinhada de {1} bytes em 0x{2}',
+  'read of the physical address 0x{}: {}': 'leitura do endereço físico 0x{1}: {2}', 'write to the physical address 0x{}: {}': 'escrita no endereço físico 0x{1}: {2}',
+  'the program flash': 'a flash de programa', 'the boot flash': 'a flash de arranque',
   // a PIC16's MSSP: its modes not emulated, why the bus collided
   'an I2C slave': 'um periférico I2C', 'a firmware controlled I2C master': 'um mestre I2C controlado pelo programa', 'a reserved mode': 'um modo reservado',
   '{} at 0 at a start': '{1} a 0 num start', '{} at 0 in a start': '{1} a 0 durante um start', '{} at 0 in a repeated start': '{1} a 0 num start repetido',

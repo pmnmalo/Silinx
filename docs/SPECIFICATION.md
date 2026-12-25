@@ -1617,6 +1617,25 @@ phases: the core, the chip around it, its board on the bench. The core and the c
 - Its reference is the Programmer's Reference Manual (DS70000157) and its worked examples, its registers and addressing the
   dsPIC33EP512MU810's data sheet (DS70616); its encodings are checked against xc16-as.
 
+### The PIC32
+
+The PIC32MX runs on a MIPS32 core of Silinx's own, in the same package (#5506), not on QEMU: in the browser, with nothing
+to install. The PIC32MZ is not decided; the Cortex-M ones (PIC32CM, PIC32CX) are for `silinx-cortexm`. Its first chip is the
+PIC32MX360F512L, on the Explorer 16/32 by its plug-in module; no board has it yet, and nothing of it shows in the interface.
+
+- **The core** (`silinx-pic24/pic32`): MIPS32 release 2's integer instructions with their delay slots, MIPS16e, coprocessor
+  0, the exceptions and the external interrupt controller's vectors, the shadow register set, the fixed mapping of the
+  addresses, WAIT, a `.hex` read with its configuration words.
+- **Warned of**, each once: an exception that the program did not ask for, with its reason (an address misaligned or with no
+  memory, an instruction the core has not, floating point), a division by zero, a jump in another's delay slot, a coprocessor 0
+  register that is not there or not emulated, Status's reversed bytes, a peripheral used (not emulated yet), a `.hex` with no configuration words, no program at the
+  reset's address or bytes outside the chip. A handler that raises an exception at its first instruction stops the run, said.
+- **Its program** is a given `.hex` first. A C build would need a clang with a MIPS back end, which Silinx has not.
+- **Checked against** Microchip's documents: coprocessor 0, the modes and a reset's values (DS61113E), the interrupts' vectors and
+  register sets (DS61108E), the memories, the instructions' names and effects and the divider's latencies (DS61143H; the manual's
+  figures for a division differ, and the data sheet's, the chip's own, are used). **Not checked:** the instructions' encodings and
+  MIPS16e, which only MIPS's manuals give; nothing yet with MPLAB X's simulator or a device.
+
 ### The general model's risks
 
 - **Licences:** Microchip's XC16 and MPLAB X are proprietary, installed by the user and never shipped; Silinx's
