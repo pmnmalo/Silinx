@@ -467,10 +467,10 @@ export const BOARDS = [
       { name: 'rs232_dce_txd', label: 'RS-232 DCE (female) TXD', pins: ['F15'], dir: 'out', iostandard: 'LVCMOS33', drive: 8, slew: 'slow', group: 'RS-232' },
       { name: 'rs232_dte_rxd', label: 'RS-232 DTE (male) RXD', pins: ['F16'], dir: 'in', iostandard: 'LVCMOS33', group: 'RS-232' },
       { name: 'rs232_dte_txd', label: 'RS-232 DTE (male) TXD', pins: ['E15'], dir: 'out', iostandard: 'LVCMOS33', drive: 8, slew: 'slow', group: 'RS-232' },
-      { name: 'ps2_clk', label: 'PS/2 port 1 clock', pins: ['W12'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'slow', group: 'PS/2' },
-      { name: 'ps2_data', label: 'PS/2 port 1 data', pins: ['V11'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'slow', group: 'PS/2' },
-      { name: 'ps2_clk2', label: 'PS/2 port 2 clock (Y-splitter)', pins: ['U11'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'slow', group: 'PS/2' },
-      { name: 'ps2_data2', label: 'PS/2 port 2 data (Y-splitter)', pins: ['Y12'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'slow', group: 'PS/2' },
+      { name: 'ps2_clk', label: 'PS/2 port 1 clock', pins: ['W12'], dir: 'inout', iostandard: 'LVCMOS33', pull: 'up', drive: 8, slew: 'slow', group: 'PS/2' },
+      { name: 'ps2_data', label: 'PS/2 port 1 data', pins: ['V11'], dir: 'inout', iostandard: 'LVCMOS33', pull: 'up', drive: 8, slew: 'slow', group: 'PS/2' },
+      { name: 'ps2_clk2', label: 'PS/2 port 2 clock (Y-splitter)', pins: ['U11'], dir: 'inout', iostandard: 'LVCMOS33', pull: 'up', drive: 8, slew: 'slow', group: 'PS/2' },
+      { name: 'ps2_data2', label: 'PS/2 port 2 data (Y-splitter)', pins: ['Y12'], dir: 'inout', iostandard: 'LVCMOS33', pull: 'up', drive: 8, slew: 'slow', group: 'PS/2' },
       { name: 'aud', label: 'Audio jack AUD_L, AUD_R', pins: ['Y10', 'V10'], dir: 'out', iostandard: 'LVCMOS33', drive: 8, slew: 'slow', group: 'Audio' },
       // UG334 ch. 15 (figs. 15-3, 15-11, table 15-1): the 6-pin accessory headers J18 and J20, the FX2 connector J17 (its
       // 40 I/O and 3 clock pins, all full I/O), then J19 (through-hole pads, no connector): in this order the port bits the
