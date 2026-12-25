@@ -209,7 +209,7 @@ export class AvrNode {
   /** Whether a pin is an input with its pull-up, or its board's, now (a weak 1: a circuit's button to GND pulls it low, #5215). */
   pulled(name) {
     const P = String(name).toUpperCase(), p = this.avr.at.get(P);
-    return !!p && this.driven(P) === 1 && this.pullsUp(P, p);
+    return !!p && this.pullsUp(P, p) && this.driven(P) === 1;   // (an output, most pins, answered first: asked at every window)
   }
 
   /** What the AVR itself drives on a pin now (its USART's, its SPI's, an output's level): null for an input, its pull-up

@@ -106,13 +106,15 @@ export class CircuitNode {
   setSensed(part, prop, v) { this.sim.setSensed(part, prop, v); }
 
   /** A pin set weak while weak() says so (an AVR's input with its pull-up). */
-  weakWhile(name, weak) { this.weak.set(name, weak); }
+  weakWhile(name, weak) { this.weak.set(name, { weak, was: false }); }
 
   setPin(name, value) {
     const ref = this.refs.get(name);
     if (!ref) throw new Error(`'${name}' is not a pin of the circuit`);
     this.set.set(name, value);
-    this.sim.drive(ref, lvl(value), this.weak.get(name)?.() ? 'w' : 's');
+    const w = this.weak.get(name);
+    if (w) w.was = !!w.weak();
+    this.sim.drive(ref, lvl(value), w?.was ? 'w' : 's');
   }
 
   // (an analog pin's voltage now, #10021: read again only when its net's drivers changed, or on an analog net, whose
@@ -154,10 +156,11 @@ export class CircuitNode {
   advanceTo(t) {
     if (t < this.now) throw new Error(`the node is at ${this.now} ps, not back at ${t}`);
     // (a pin's strength as its driver's now: an AVR's pin from an output to an input with its pull-up, the same 1)
-    for (const [name, weak] of this.weak) if (this.set.has(name)) this.sim.drive(this.refs.get(name), lvl(this.set.get(name)), weak() ? 'w' : 's');
+    // (driven again when its strength changed alone: asked of every pin at every window)
+    for (const [name, w] of this.weak) if (!!w.weak() !== w.was && this.set.has(name)) this.setPin(name, this.set.get(name));
     const step = (to) => { const ns = this.base + to / 1000 - this.sim.time; if (ns > 0) this.sim.advance(ns); };
     // (its clocks' edges up to t, each at its time)
-    for (;;) {
+    while (this.clocks.length) {
       const e = Math.min(...this.clocks.map((c) => c.next));
       if (!(e <= t)) break;
       step(e);
@@ -171,8 +174,9 @@ export class CircuitNode {
     this.now = t;
     this.sampleVolts(t);
     // (a servo's pulses that are no servo's, #5347; a buzzer's tone no one hears, #5454: once each)
-    for (const w of this.sim.servoWarnings().slice(this.saidServo ?? 0)) this.log.push({ kind: 'warning', text: w, time: t });
-    this.saidServo = this.sim.servoWarnings().length;
+    const warned = this.sim.servoWarnings();
+    for (let i = this.saidServo ?? 0; i < warned.length; i++) this.log.push({ kind: 'warning', text: warned[i], time: t });
+    this.saidServo = warned.length;
     for (const a of this.analog.values()) a.i = -1;
     if (this.moved) this.lookAgain(t);
     return this.out.length ? this.out.splice(0).sort((a, b) => a.t - b.t) : [];
