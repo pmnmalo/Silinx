@@ -290,12 +290,15 @@ export class Rp2040Node {
    *  pull-down before it runs), about 50 kΩ on the RP2040: a weak level, a circuit's button or switch on it wins (#6072;
    *  an AVR's pulled(), #5215). */
   pulled(name) {
-    const gp = gpOf(name);
-    if (gp == null || this.uartOf(gp)?.role === 'tx') return false;
+    const gp = gpOf(name), pin = gp == null ? null : this.mcu.gpio[gp];
+    // (asked of every pin at every window, #10653: its pad's one pull and its output off first, the pin's whole value not
+    // worked out; both pulls: the pad's bus keeper, no pull)
+    if (!pin || pin.pullupEnabled === pin.pulldownEnabled || pin.outputEnable) return false;
+    const f = pin.functionSelect;
+    if (f === UART_FUNC) return this.uartOf(gp).role !== 'tx';
+    if (f !== SPI_FUNC && f !== I2C_FUNC) return true;
     const b = this.busOf(gp);
-    if (b?.bus.drives(b.role)) return false;
-    const st = this.mcu.gpio[gp].value;
-    return st === this.S.InputPullUp || st === this.S.InputPullDown;
+    return !b.bus.drives(b.role);
   }
 
   /** What the RP2040 itself drives on a pin now: null for an input, a pull or an I²C line (a short over a cable, #10305:
