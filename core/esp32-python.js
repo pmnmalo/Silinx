@@ -11,7 +11,7 @@
 //
 // Isomorphic ES module, no DOM; its imports the node's files' writing (core/micropython-files.js), its chip's description
 // (core/esp32-chips.js), the network's, the micro:bit's and asyncio's Python, none with a DOM.
-import { nodeFilesSetup } from './micropython-files.js';
+import { nodeFilesSetup, textOf } from './micropython-files.js';
 import { NETWORK_SETUP } from './micropython-net.js';
 import { esp32Chip, chipPython } from './esp32-chips.js';
 import { microbitModules } from './microbit-python.js';
@@ -463,8 +463,19 @@ def _dbg_stop(frame):
     _silinx.stop(chr(30).join(st), chr(30).join(g))
     _wait()
 def _trace(frame, event, arg):
-    if frame.f_code.co_filename != "<string>":
-        return None
+    file = frame.f_code.co_filename
+    if file != "<string>":
+        # (a module of the device's own files: its lines a time, #10772; no breakpoint nor variable watched there. The
+        # firmware's modules and Silinx's take none)
+        if file.lstrip("/") not in _own:
+            return None
+        if event == "line":
+            _seen[0] = (frame.f_globals.get("__name__"), frame.f_lineno)
+            if _silinx.line():
+                _wait()
+            if _timers:
+                _due()
+        return _trace
     if event == "line":
         if _wn:
             _watch(frame.f_globals)
@@ -478,8 +489,8 @@ def _trace(frame, event, arg):
     elif event == "return" and _wn:
         _watch(frame.f_globals)
     return _trace
-def _silinx_loop(n, c):
-    if _seen[0] == n:
+def _silinx_loop(n, c, module=None):
+    if _seen[0] == (n if module is None else (module, n)):
         _seen[0] = 0
     else:
         if _wn:
@@ -519,8 +530,9 @@ function stringEnd(s, i) {
  *  when the line changes, and a loop's check carries its body's last line, so a loop whose body is one line (`while not
  *  u.any(): pass`) took no time and never handed back to the scheduler. Each header `while C:` becomes `while
  *  _silinx_loop(N, (C)):`, N its line (its first check that line's own, every other a line's time, as CPython's trace
- *  says the header each time); on the same lines, the program's lines and errors unchanged. */
-export function timeWhileLoops(program) {
+ *  says the header each time); on the same lines, the program's lines and errors unchanged. A module's (`module`, #10772) says its
+ *  name too, a line's number being the program's as well. */
+export function timeWhileLoops(program, module = false) {
   const s = String(program);
   let out = '', i = 0, line = 1, depth = 0, start = true, header = 0;
   while (i < s.length) {
@@ -537,7 +549,7 @@ export function timeWhileLoops(program) {
     if ('([{'.includes(c)) depth++;
     else if (')]}'.includes(c)) depth = Math.max(0, depth - 1);
     else if (c === '\n') { line++; if (depth === 0) start = true; }
-    else if (c === ':' && header && depth === 0 && s[i + 1] !== '=') { out += ')):'; i++; header = 0; continue; }
+    else if (c === ':' && header && depth === 0 && s[i + 1] !== '=') { out += module ? '), __name__):' : ')):'; i++; header = 0; continue; }
     out += c;
     i++;
   }
@@ -870,14 +882,18 @@ _module("select", poll=_SilinxPoll, POLLIN=1, POLLOUT=4, POLLERR=8, POLLHUP=16)
 // each MicroPython port's machine beyond the ESP32's (MODULES)
 const PORTS = { esp32: STDIN + ASYNCIO_SETUP, esp8266: ESP8266 + STDIN + ASYNCIO_SETUP, rp2: RP2 + STDIN + ASYNCIO_SETUP, nrf: NRF + STDIN + ASYNCIO_SETUP, microbit: microbitModules() };
 
+// the node's other files written on its file system, its modules' while loops timed, and its modules' names (_own: _trace's)
+const isPy = f => /\.py$/i.test(f.name);
+const ownModules = files => `${nodeFilesSetup(files.map(f => (isPy(f) ? { ...f, data: timeWhileLoops(textOf(f.data), true) } : f)))}_own = ${files.some(isPy) ? `{${files.filter(isPy).map(f => JSON.stringify(f.name)).join(', ')}}` : 'set()'}\n`;
+
 /** The Python run before the program: its chip's description (`chip`, core/esp32-chips.js: an ESP32's when none, #6645),
  *  the modules (`port` their MicroPython port's: esp32, a Pico 2's rp2, #6644, a micro:bit's microbit, #6646:
  *  core/microbit-python.js), the node's other files written on its file
- *  system (`files`, untimed, #6098: core/micropython-files.js), and the program itself run traced (`exec`'s frame: a line, a
+ *  system (`files`, written in no time, #6098: core/micropython-files.js; its modules' lines a time each, #10772), and the program itself run traced (`exec`'s frame: a line, a
  *  time; a `while` loop's check a line too: timeWhileLoops); `backend` how it waits ('worker', 'jspi'); `network`: Silinx's
  *  `network` and `umqtt.simple` too, the Pico W's (#9038: core/micropython-net.js). */
 export const esp32Prelude = (program, backend = 'worker', files = [], chip = null, port = 'esp32', network = false) => [chipPython(chip ?? esp32Chip()), MODULES, PORTS[port] ?? '',
-  WAITS[backend], network ? NETWORK_SETUP : '', nodeFilesSetup(files ?? [])].join('') + `_pg = {"__name__": "__main__"}
+  WAITS[backend], network ? NETWORK_SETUP : '', ownModules(files ?? [])].join('') + `_pg = {"__name__": "__main__"}
 sys.settrace(_trace)
 try:
     exec(${JSON.stringify(timeWhileLoops(program))}, _pg)

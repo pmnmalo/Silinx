@@ -33,8 +33,8 @@ const lines = (...l) => l.flat();
 
 // each way: how the program makes its bus (`make`, for the bus's pins `p`, its number `n`; N the map's name in capitals),
 // and the module's init, write and read, the first the names `n`_…
-// (SS is held high a microsecond between two transactions: the slave samples it with its clock, and on the bench an imported
-// module's lines take no time, #10772)
+// (SS is held high a microsecond between two transactions: the slave samples it with its clock, whatever runs the module:
+// Silinx's engine, 1 µs a line, #10772, or a board's real firmware, at its own speed)
 const SLEEP = 'from time import sleep_us as _sleep_us   # (SS high long enough for the FPGA to see it)';
 const MACHINE = {
   spi: { make: (p, n, N) => ['from machine import Pin, SPI', `SPI(${n}, baudrate=${N}_SPI_HZ), Pin(${num(p.ss)}, Pin.OUT, value=1)`],
