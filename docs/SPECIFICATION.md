@@ -2439,7 +2439,9 @@ characters, so a long run (the bench's Try it has no end) costs the same at each
 circuit's file beside it), its boards under it, the other devices under the project, in the bench's order; a processor
 board alone on its bench its Bench (or its board) under the project, with no row of its shield. One description makes them all (`core/project-device-info.js` `benchTree`, the MCP's `project_info`'s
 `tree` too; its `deviceDetails`, each device with its files and folder, and its `benchModel`, the model the engine reads the
-bench as, #7926; no `nodes` nor `system`, their old keys, #10767). Each puts its own runs under those rows; a device with none there (a terminal, a circuit on the Implementation tab)
+bench as, #7926; no `nodes` nor `system`, their old keys, #10767. The answer of `new_project` and `new_project_from_example` for a
+processor board has the same `devices`, and `bench`, its bench's document, as `set_top`'s has when the bench is the top; their old names, `node` and
+`system`, are beside them for one release, #10872). Each puts its own runs under those rows; a device with none there (a terminal, a circuit on the Implementation tab)
 keeps its row, disabled, its tip why. One device alone on its bench keeps under its top only Simulation Properties…,
 Build Plan and Connected Boards: its board's own Try it, Simulate Node, Build and Program run the whole project with its
 bench.

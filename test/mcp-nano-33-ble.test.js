@@ -35,7 +35,7 @@ test('#10124 list_devices and circuit_parts: the Nano 33 BLE Rev2, of the type a
 test('#10124 new_project: its node and starter, project_info, checked; tried, its LED off then on, no warning', async () => {
   const r = await ok('new_project', { name: 'x', board: BOARD });
   assert.deepEqual(lines(r.text), ['Single device project \'x\' made for the Arduino Nano 33 BLE Rev2: its firmware nano33ble/main.py, which blinks its LED.']);
-  assert.deepEqual(r.data, { project: 'x', board: BOARD, node: 'nano33ble', firmware: 'nano33ble/main.py', system: 'bench.circ.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'x', board: BOARD, devices: [{ id: 'A1', name: 'nano33ble', kind: 'mcu', board: BOARD, type: BOARD }], bench: 'bench.circ.json', node: 'nano33ble', system: 'bench.circ.json', firmware: 'nano33ble/main.py', trusted: false });
   const py = fs.readFileSync(path.join(P.projectDir('x'), 'nano33ble/main.py'), 'utf8');
   assert.ok(py.startsWith('# main.py: the starter program of an Arduino Nano 33 BLE Rev2\'s project (MicroPython)'), py);
   assert.equal(lines((await ok('project_info', { project: 'x' })).text)[0], 'x: one device on its bench, the Arduino Nano 33 BLE Rev2 (nRF52840)');

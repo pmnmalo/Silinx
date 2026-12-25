@@ -34,7 +34,7 @@ test('#10123 list_devices and circuit_parts: the XIAO ESP32S3, of the type esp32
 test('#10123 new_project: its node and starter, project_info, checked; tried, GPIO21 1 then 0, no warning', async () => {
   const r = await ok('new_project', { name: 'x', board: BOARD });
   assert.deepEqual(lines(r.text), ['Single device project \'x\' made for the XIAO ESP32S3: its firmware xiaos3/main.py, which blinks its LED.']);
-  assert.deepEqual(r.data, { project: 'x', board: BOARD, node: 'xiaos3', firmware: 'xiaos3/main.py', system: 'bench.circ.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'x', board: BOARD, devices: [{ id: 'E1', name: 'xiaos3', kind: 'mcu', board: BOARD, type: BOARD }], bench: 'bench.circ.json', node: 'xiaos3', system: 'bench.circ.json', firmware: 'xiaos3/main.py', trusted: false });
   const main = path.join(P.projectDir('x'), 'xiaos3/main.py'), py = fs.readFileSync(main, 'utf8');
   assert.ok(py.startsWith('# main.py: the starter program of a XIAO ESP32S3\'s project (MicroPython): its LED on GPIO21 on and off every half second.\n'), py);
   assert.equal(lines((await ok('project_info', { project: 'x' })).text)[0], 'x: one device on its bench, the XIAO ESP32S3 (ESP32-S3)');

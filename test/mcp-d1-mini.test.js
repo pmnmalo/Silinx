@@ -35,7 +35,7 @@ test('#10123 list_devices and circuit_parts: the LOLIN D1 mini, of the type esp3
 test('#10123 new_project: its node and starter, project_info, checked; tried, GPIO2 1 then 0, no warning', async () => {
   const r = await ok('new_project', { name: 'x', board: BOARD });
   assert.deepEqual(lines(r.text), ['Single device project \'x\' made for the LOLIN D1 mini: its firmware d1mini/main.py, which blinks its LED.']);
-  assert.deepEqual(r.data, { project: 'x', board: BOARD, node: 'd1mini', firmware: 'd1mini/main.py', system: 'bench.circ.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'x', board: BOARD, devices: [{ id: 'E1', name: 'd1mini', kind: 'mcu', board: BOARD, type: BOARD }], bench: 'bench.circ.json', node: 'd1mini', system: 'bench.circ.json', firmware: 'd1mini/main.py', trusted: false });
   const main = path.join(P.projectDir('x'), 'd1mini/main.py'), py = fs.readFileSync(main, 'utf8');
   assert.ok(py.startsWith('# main.py: the starter program of a LOLIN D1 mini\'s project (MicroPython): its LED on GPIO2 on and off every half second.\n'), py);
   assert.equal(lines((await ok('project_info', { project: 'x' })).text)[0], 'x: one device on its bench, the LOLIN D1 mini (ESP8266EX)');

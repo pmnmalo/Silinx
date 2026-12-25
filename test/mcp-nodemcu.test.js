@@ -35,7 +35,7 @@ test('#10123 list_devices and circuit_parts: the NodeMCU DevKit v1.0, of the typ
 test('#10123 new_project: its node and starter, project_info, checked; tried, GPIO2 1 then 0, no warning', async () => {
   const r = await ok('new_project', { name: 'x', board: BOARD });
   assert.deepEqual(lines(r.text), ['Single device project \'x\' made for the NodeMCU DevKit v1.0: its firmware nodemcu/main.py, which blinks its LED.']);
-  assert.deepEqual(r.data, { project: 'x', board: BOARD, node: 'nodemcu', firmware: 'nodemcu/main.py', system: 'bench.circ.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'x', board: BOARD, devices: [{ id: 'E1', name: 'nodemcu', kind: 'mcu', board: BOARD, type: BOARD }], bench: 'bench.circ.json', node: 'nodemcu', system: 'bench.circ.json', firmware: 'nodemcu/main.py', trusted: false });
   const main = path.join(P.projectDir('x'), 'nodemcu/main.py'), py = fs.readFileSync(main, 'utf8');
   assert.ok(py.startsWith('# main.py: the starter program of a NodeMCU DevKit v1.0\'s project (MicroPython): its LED on GPIO2 on and off every half second.\n'), py);
   assert.equal(lines((await ok('project_info', { project: 'x' })).text)[0], 'x: one device on its bench, the NodeMCU DevKit v1.0 (ESP8266EX)');

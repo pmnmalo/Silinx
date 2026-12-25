@@ -74,7 +74,7 @@ test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA n
   assert.deepEqual([pj.onBench.length > 1, pj.top || '', sysText().nodes[1].module], [true, '', 'uart']);
   // (its System its top: as it is; its System its bench's, #6477)
   const b = await ok('set_top', { project: 's2', top: 'bench.circ.json' });
-  assert.deepEqual([b.text.split('\n')[0], 'kind' in b.data, b.data.system], ['s2: its bench bench.circ.json its top.', false, 'bench.circ.json']);
+  assert.deepEqual([b.text.split('\n')[0], 'kind' in b.data, b.data.bench, b.data.system], ['s2: its bench bench.circ.json its top.', false, 'bench.circ.json', 'bench.circ.json']);   // (bench, and system its old name, #10872)
   await fails('set_top', { project: 's2', top: 'x/other.circ.json' }, 'no entity or module \'x/other.circ.json\' in the project\'s design sources');
   // (a System document of before, there or not: no top, only its migration reads one, #7925; nothing changed)
   await fails('set_top', { project: 's2', top: 'none.sys.json' }, '\'none.sys.json\' is not the project\'s bench (bench.circ.json)');

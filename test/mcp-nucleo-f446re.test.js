@@ -47,7 +47,7 @@ test('#10122 list_devices and circuit_parts: the Nucleo-F446RE, of the type stm3
 
 test('#10122 new_project: its node and its starter in C, checked; built and tried, LD2 blinking; its B1 pressed; no warning', async () => {
   const r = await ok('new_project', { name: 'x', board: BOARD });
-  assert.deepEqual(r.data, { project: 'x', board: BOARD, node: NODE, firmware: 'nucleof446/build/nucleof446.hex', system: 'bench.circ.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'x', board: BOARD, devices: [{ id: 'NF1', name: NODE, kind: 'mcu', board: BOARD, type: BOARD }], bench: 'bench.circ.json', node: NODE, system: 'bench.circ.json', firmware: 'nucleof446/build/nucleof446.hex', trusted: false });
   assert.equal(lines((await ok('project_info', { project: 'x' })).text)[0], 'x: one device on its bench, the Nucleo-F446RE (STM32F446RE)');
   await build('x');
   const c = await ok('check_drawing', { project: 'x', file: 'bench.circ.json' });
