@@ -11,6 +11,7 @@ import { ICE40_SOURCE, ICE40_CELLS, usesIce40 } from './ice40-prims.js';
 import { ECP5_SOURCE, ECP5_CELLS, usesEcp5 } from './ecp5-prims.js';
 import { NEXUS_SOURCE, NEXUS_CELLS, usesNexus } from './nexus-prims.js';
 import { GATEMATE_SOURCE, GATEMATE_CELLS, usesGatemate } from './gatemate-prims.js';
+import { MACHXO_SOURCE, MACHXO_CELLS, usesMachxo } from './machxo-prims.js';
 import { INTEL_SOURCE, INTEL_CELLS, usesIntel } from './intel-prims.js';
 
 const isVerilog = (s) => (s.lang ? s.lang === 'verilog' : /\.(v|vh|sv)$/i.test(String(s.path || '')));
@@ -33,6 +34,8 @@ const LIBS = [{ source: ICE40_SOURCE, cells: ICE40_CELLS, vhdl: usesIce40 },
   { source: NEXUS_SOURCE, cells: new Set([...NEXUS_CELLS].filter((n) => !NEXUS_SHARED.has(n) && !ECP5_CELLS.has(n))), vhdl: usesNexus, pins: NEXUS_PINS },
   // (the GateMate's, #2431: Cologne Chip's, not Lattice's, picked the same way; its names all CC_…, no other library's)
   { source: GATEMATE_SOURCE, cells: GATEMATE_CELLS, vhdl: usesGatemate },
+  // (the MachXO2's and MachXO3's PLL, #10609)
+  { source: MACHXO_SOURCE, cells: MACHXO_CELLS, vhdl: usesMachxo },
   // (Intel's, #9219: its names lower case, no other library's)
   { source: INTEL_SOURCE, cells: INTEL_CELLS, vhdl: usesIntel }];
 
