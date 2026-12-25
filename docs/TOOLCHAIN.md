@@ -188,6 +188,9 @@ An SDPB written in 16 or 32 bits and read in fewer than 16 has its write data mo
 a port of 16 or 32 bits passes over every ninth data pin, and nextpnr, which numbers the write port's by the read port's width, put its bits
 8 and up on the wrong ones, with no message (its 188bf1c still does). The routed design's pins are held to the chip's order for each pair of
 widths, and its simulation to the source's; no board was tried.
+A single port (SP, SPX9) with nets on its BLKSEL is given to it decoded, on every family but the GW5A (`src/gowin-block-select.js`, #10658):
+nextpnr decodes them itself into a LUT that gives CE, but left one or two of its inputs open with contents that need them at 0 (its master
+still does, 2026-12-25), and an open input does not read 0 on the chip.
 On the GW5A, whose RAMs of 32 and 36 bits nextpnr divides into two only when they are read in the same width, one read in fewer bits is
 divided first (`src/gowin-mixed-widths.js`, #10630), a flip-flop and a LUT a bit choosing the half read; one with signals on its BLKSELB is
 an error that names it.

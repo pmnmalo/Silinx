@@ -68,17 +68,12 @@ const ram = (type = 'SP', params = {}, conns = {}) => JSON.stringify({ modules: 
 const constants = conns => { const j = JSON.parse(ram('SP', {}, conns)), c = j.modules.t.cells; c.gnd = { type: 'GND', port_directions: { G: 'output' }, connections: { G: [30] } }; c.vcc = { type: 'VCC', port_directions: { V: 'output' }, connections: { V: [31] } }; return JSON.stringify(j); };
 const changed = (...a) => JSON.parse(gowinReadEnables(ram(...a), 'GW2A-18C')).modules.t;
 
-test('#10551 the netlist: OCE as CE, nothing else; an SP selected by nets decoded first as nextpnr does; a ROM\'s or a read port\'s register of flip-flops', () => {
+test('#10551 the netlist: OCE as CE, nothing else; a ROM\'s or a read port\'s register of flip-flops', () => {
   for (const type of ['SP', 'SPX9', 'pROM', 'pROMX9', 'SDPB', 'SDPX9B']) {
     const want = JSON.parse(ram(type)).modules.t;
     want.cells.ram.connections.OCE = [4];
     assert.deepEqual(changed(type), want, type);
   }
-  const m = changed('SP', {}, { BLKSEL: [7, 8, 9] }), k = m.cells.ram.connections, l = m.cells.ram_blksel_lut;
-  assert.deepEqual([k.CE, k.OCE, k.BLKSEL], [[22], [22], ['1', '0', '1']]);
-  assert.deepEqual([l.type, l.parameters.INIT, l.connections], ['LUT4', '0010000000000000', { I0: [7], I1: [8], I2: [9], I3: [4], F: [22] }]);
-  const two = changed('SP', {}, { BLKSEL: ['1', 8, 9], OCE: [4] });
-  assert.deepEqual([two.cells.ram_blksel_lut.parameters.INIT, two.cells.ram_blksel_lut.connections.I2, two.cells.ram.connections.OCE], ['0000010000000000', ['0'], [22]]);
   const r = changed('pROM', { READ_MODE: '1' }, { OCE: [5] });
   assert.deepEqual(r.cells.ram_DO_dff$0.connections, { CLK: [2], D: [22], CE: [5], RESET: [6], Q: [20] });
   assert.deepEqual(changed('SDPB', { READ_MODE: '1' }, { OCE: [5], CLKB: [3], RESETB: [7] }).cells.ram_DO_dff$0.connections, { CLK: [3], D: [22], CE: [5], RESET: [7], Q: [20] });
@@ -89,6 +84,6 @@ test('#10551 the other netlists are given as they are: always enabled, 16 bits a
   for (const [what, text, family = 'GW1N-9C'] of [['CE 1', ram('SP', {}, { CE: ['1'] })], ['OCE as CE', ram('SP', {}, { OCE: [4] })], ['16 bits', ram('SP', { BIT_WIDTH: bin(16) })],
     ['the default width', ram('SP', { BIT_WIDTH: undefined })], ['an SDPB read in 32 bits', ram('SDPB', { BIT_WIDTH_1: bin(32) })], ['an SP with its register', ram('SP', { READ_MODE: '1' })],
     ['OCE 0', ram('SP', {}, { OCE: ['0'] })], ['CE open', ram('SP', {}, { CE: undefined })], ['a DPB', ram('DPB')],
-    ['an SP selected by constant nets', constants({ CE: [31], OCE: ['1'], BLKSEL: [30, 31, 30] })], ['CE a net at 0', constants({ CE: [30], BLKSEL: [7, 8, 9] })],
+    ['CE a net at 1', constants({ CE: [31] })], ['CE a net at 0', constants({ CE: [30] })],
     ['the GW5A', ram(), 'GW5A-25A'], ['the GW1NZ-1', ram(), 'GW1NZ-1'], ['the GW1NS-4', ram(), 'GW1NS-4']]) assert.equal(gowinReadEnables(text, family), text, what);
 });
