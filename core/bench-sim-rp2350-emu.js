@@ -95,7 +95,8 @@ class Rp2350EmuNode {
     for (const p of this.pullUps) if (this.inVals.has(p)) soc.setInput(p, 1);
     this.last = new Map(this.pins.map((p) => [p, this.driven(p)]));
     this.weak = new Map();   // (each pin's: whether it was only pulled, at its last change)
-    soc.onPin((pin, s, t) => this.pinChanged(pin, s, t));
+    this.pulls = { n: 0 };   // (its pins' drives' and pulls' changes: pinsStamp)
+    soc.onPin((pin, s, t) => { this.pulls.n++; this.pinChanged(pin, s, t); });
     // its USB serial port: MicroPython's REPL, or CircuitPython's console from "code.py output:" on (`received`: what it
     // said, as a terminal's)
     this.received = [];
@@ -127,6 +128,9 @@ class Rp2350EmuNode {
     const p = this.soc.pins.get(String(name).toUpperCase());
     return !!p && p.driven == null && p.pull != null;
   }
+
+  /** The same as long as no pin of its began or ceased to be only pulled (core/bench-sim.js, #10395). */
+  pinsStamp() { return this.pulls.n; }
 
   /** What the part itself drives on a pin now: 0 or 1; null for an input, a pull or an open drain, which short nothing
    *  (a short over a cable, #10305: core/bench-sim.js). */

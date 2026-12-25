@@ -153,11 +153,23 @@ export class CircuitNode {
   // (a device's own wake-up, #5456: an ultrasonic sensor's echo starting or ending, at its time, ps)
   nextEventTime() { const w = this.sim.nextWake(); return w == null ? Infinity : Math.round((w - this.base) * 1000); }
 
-  advanceTo(t) {
+  /** The time before which nothing in it changes, given nothing (core/bench-sim.js, #10395): its next wake-up, its
+   *  clocks' next edge; now while something in it changed since the last window's end, its parts are still changing, a
+   *  voltage waits to be sent (sampleVolts), or an oscilloscope samples an analog circuit at each window's end. */
+  quietUntil() {
+    if (this.moved || this.out.length || this.sim.settling() || (this.rec && this.sim.analog)) return this.now;
+    for (const a of this.analog.values()) if (this.voltsNow(a) !== a.v) return this.now;
+    let t = this.nextEventTime();
+    for (const c of this.clocks) t = Math.min(t, c.next);
+    return t;
+  }
+
+  /** `asleep` (#10395): nothing in the other nodes changed up to t, its pins' strengths as they were read last. */
+  advanceTo(t, asleep = false) {
     if (t < this.now) throw new Error(`the node is at ${this.now} ps, not back at ${t}`);
     // (a pin's strength as its driver's now: an AVR's pin from an output to an input with its pull-up, the same 1)
     // (driven again when its strength changed alone: asked of every pin at every window)
-    for (const [name, w] of this.weak) if (!!w.weak() !== w.was && this.set.has(name)) this.setPin(name, this.set.get(name));
+    if (!asleep) for (const [name, w] of this.weak) if (!!w.weak() !== w.was && this.set.has(name)) this.setPin(name, this.set.get(name));
     const step = (to) => { const ns = this.base + to / 1000 - this.sim.time; if (ns > 0) this.sim.advance(ns); };
     // (its clocks' edges up to t, each at its time)
     while (this.clocks.length) {

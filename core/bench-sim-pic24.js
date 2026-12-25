@@ -13,7 +13,7 @@
 // Isomorphic ES module, no DOM: silinx-pic24 has no dependency (node_modules nor an import map needed).
 import { Pic24Node, Explorer1632, EXPLORER_1632, Ports } from '../packages/silinx-pic24/src/index.js';
 import { adcPins, analogPin, runWithVolts } from './bench-analog.js';
-import { ContractNode } from './bench-contract.js';
+import { ContractNode, countPulls } from './bench-contract.js';
 import { mcuBoard } from './bench-doc.js';
 import { ProgramDebug, memoryRows } from './bench-debug.js';
 import { RAM_START, RAM_END } from '../packages/silinx-pic24/src/device.js';
@@ -51,6 +51,7 @@ export class Pic24Board {
       node = new Pic24Node({ program: [], primaryHz: 8e6 });
     }
     this.pic = node;
+    this.pulls = countPulls(this.pic.device.ports, 'update', p => b.pins.filter(x => x[1] === p), pin => this.pulled(pin));
     this.vars = firmware?.vars ?? [];   // (its assembly program's variables, #6558: core/program-vars.js)
     this.onVar = null;
     this.onReg = null;   // (its registers' changes, a Simulate run's waves, #6651: watchRegs)
@@ -85,6 +86,9 @@ export class Pic24Board {
     if (!p || ports.driven(pin) != null) return false;
     return BOARD_PULLED.has(pin) || !!(((ports.reg(p.port, 'IOCPU') | ports.reg(p.port, 'IOCPD')) >> p.bit) & 1);
   }
+
+  /** The same as long as no pin of its began or ceased to be only pulled (core/bench-sim.js, #10395). */
+  pinsStamp() { return this.pulls.n; }
 
   /** What the part itself drives on a pin now: 0 or 1; null for an input, a pull or an open drain, which short nothing
    *  (a short over a cable, #10305: core/bench-sim.js). */

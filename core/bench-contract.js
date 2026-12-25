@@ -275,6 +275,19 @@ export class NodeEngine {
   messages() { return this.node.messages(); }
 }
 
+/** A count of the changes of a core's pins' pulls, for its engine's pinsStamp() (core/bench-sim.js, #10395):
+ *  `core[method]`, which every change of its pins' drives and pulls goes through, wrapped; `pins(…its arguments)`: those it
+ *  may change; `pulled(pin)`: whether one is only pulled now. A pin's first change counts: it may be pulled since the reset. */
+export function countPulls(core, method, pins, pulled) {
+  const change = core[method].bind(core), was = new Map(), count = { n: 0 };
+  core[method] = (...a) => {
+    const r = change(...a);
+    for (const p of pins(...a)) { const w = pulled(p); if (w !== was.get(p)) { was.set(p, w); count.n++; } }
+    return r;
+  };
+  return count;
+}
+
 // a value as plain data (a control's arguments kept for a replay: numbers, strings, lists of them)
 const plain = v => (v == null || typeof v !== 'object' ? v : JSON.parse(JSON.stringify(v)));
 
@@ -340,7 +353,7 @@ export class AdapterNode {
   get outputs() { return this.engine.outputs; }
   get finished() { return this.engine.finished ?? null; }
   get async() { return !!this.engine.async; }
-  advanceTo(t) { return this.engine.advanceTo(t); }
+  advanceTo(t, asleep = false) { return this.engine.advanceTo(t, asleep); }
   value(pin) { return typeof this.engine.value === 'function' ? this.engine.value(pin) : null; }
   nextEventTime() { return typeof this.engine.nextEventTime === 'function' ? this.engine.nextEventTime() : Infinity; }
   messages() { return this.engine.messages(); }

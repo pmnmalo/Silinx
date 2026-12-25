@@ -13,7 +13,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { Pic16Node, Picdem2Plus, PICDEM_2_PLUS, Picdem4, PICDEM_4, device } from '../packages/silinx-pic24/src/pic16/index.js';
-import { ContractNode } from './bench-contract.js';
+import { ContractNode, countPulls } from './bench-contract.js';
 import { analogPin, runWithVolts } from './bench-analog.js';
 import { PicdemI2c, TC74_RANGE } from './bench-picdem-i2c.js';
 
@@ -102,6 +102,7 @@ class Pic16Engine {
       this.log.push({ kind: 'error', time: 0, text: `its firmware ${firmware?.name ?? ''}: ${e.message}` });
       this.pic = new Pic16Node({ device: row, fosc, vdd, pulls: true });
     }
+    this.pulls = countPulls(this.pic.mcu.ports, 'update', () => this.pic.pins, (pin) => this.pulled(pin));
     this.board = b;
     this.parts = b?.make(this.pic.mcu) ?? null;
     this.picdem = this.parts?.picdem ?? null;
@@ -115,6 +116,8 @@ class Pic16Engine {
   /** What the part itself drives on a pin now: 0 or 1; null for an input, a pull or an open drain, which short nothing
    *  (a short over a cable, #10305: core/bench-sim.js). */
   strong(pin) { return this.pic.mcu.ports.driven.get(pin) ?? null; }
+  /** The same as long as no pin of its began or ceased to be only pulled (core/bench-sim.js, #10395). */
+  pinsStamp() { return this.pulls.n; }
   /** Whether a pin is only pulled up now, by the device or its board (a weak 1). */
   pulled(pin) { return this.pic.mcu.ports.pulled(pin); }
   run(t1, inputEvents = []) {

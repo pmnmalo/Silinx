@@ -266,6 +266,9 @@ export class Esp32Node {
     this.queue.splice(i, 0, { t: Math.max(t, this.now), fn });
   }
 
+  /** Its pins' strengths never told (core/bench-sim.js, #10395): none changes. */
+  pinsStamp() { return 0; }
+
   // (a bus step's end too: its result read at its time)
   nextEventTime() { return Math.min(this.queue.length ? this.queue[0].t : Infinity, this.buses.next()); }
 

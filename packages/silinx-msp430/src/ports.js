@@ -70,7 +70,8 @@ export function attachPorts(cpu) {
   const vectorOf = (n) => Object.keys(cpu.device.interrupts).map(Number).find((v) => cpu.device.interrupts[v] === `port P${n}`);
   const ports = PORTS.map((p) => ({ ...p, mask: p.pins ?? 0xff, v: {}, inputs: new Array(8).fill(null) }));
   const fnOut = new Map(), driven = new Map(), levels = new Map(), changeFns = [], levelFns = [];
-  let locked = x, lockEvent = null;
+  let locked = x, lockEvent = null, pulls = 0;
+  const pulledNow = new Set();
   const names = ports.flatMap((p) => [...Array(8).keys()].filter((b) => (p.mask >> b) & 1).map((b) => `P${p.n}.${b}`));
   const parsed = new Map();   // (each pin's name read once: asked at every window of a bench, #10653)
   const parse = (pin) => {
@@ -104,11 +105,14 @@ export function attachPorts(cpu) {
     if (p.inputs[b] !== null) return p.inputs[b];
     return bit(p, 'ren', b) && !bit(p, 'dir', b) ? bit(p, 'out', b) : null;
   };
+  const isPulled = (p, b) => p.inputs[b] === null && !!bit(p, 'ren', b) && !bit(p, 'dir', b);
   // every pin's drive and level again: the changes told, the edges' flags set
   const update = () => {
     for (const p of ports) for (let b = 0; b < 8; b++) {
       if (!((p.mask >> b) & 1)) continue;
       const pin = `P${p.n}.${b}`, d = drive(p, b), l = levelOf(p, b), was = levels.get(pin) ?? null;
+      const w = d === null && isPulled(p, b);
+      if (w !== pulledNow.has(pin)) { pulls++; if (w) pulledNow.add(pin); else pulledNow.delete(pin); }
       if (d !== (driven.get(pin) ?? null)) { driven.set(pin, d); for (const fn of changeFns) fn(pin, d); }
       if (l !== was) {
         levels.set(pin, l);
@@ -133,7 +137,7 @@ export function attachPorts(cpu) {
           update();
           if (locked && (r === 'out' || r === 'dir') && !lockEvent) lockEvent = cpu.addClockEvent(sayLocked, Math.round(LOCK_SAY * cpu.clocks.freq('MCLK')));
         },
-        reset: () => { p.v[r] = r === 'sel' ? p.selReset ?? 0 : 0; },
+        reset: () => { pulls++; p.v[r] = r === 'sel' ? p.selReset ?? 0 : 0; },
       });
     }
     if (p.regs.iv !== undefined) {
@@ -169,6 +173,8 @@ export function attachPorts(cpu) {
     driven(pin) { const [p, b] = parse(pin); return drive(p, b); },
     /** Whether a pin is pulled, not driven: its resistor (PxREN) sets its level, nothing drives it from outside. */
     pulled(pin) { const [p, b] = parse(pin); return !!bit(p, 'ren', b) && !bit(p, 'dir', b) && p.inputs[b] === null && drive(p, b) === null; },
+    /** How many times a pin began or ceased to be only pulled: the same, none has. */
+    get pulls() { return pulls; },
     selected(pin) { const [p, b] = parse(pin); const f = selectedFn(p, b); return f ? f.io ?? (bit(p, 'dir', b) ? f.out : f.in) ?? null : null; },
     onChange(fn) { changeFns.push(fn); },
     onLevel(fn) { levelFns.push(fn); },

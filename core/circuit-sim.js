@@ -287,6 +287,10 @@ export function createCircuitSim(m, { nets = circuitNets(m), onLevel = null, onU
     },
     /** the time (ns) a device waits for, its next own wake-up (#5456), or null */
     nextWake: () => queue.find((e) => e.wake)?.t ?? null,
+    /** whether its parts are still changing (an output's delay under way), or its voltages move in time (#10395) */
+    settling: () => queue.some((e) => !e.wake) || !!an?.dynamic,
+    /** whether it has an analog part: its voltages solved again at each advance's end */
+    analog: !!an,
     /** each logic probe's tip level: 0, 1, Z (open), X */
     probes: () => Object.fromEntries(m.parts.filter((p) => p.type === 'probe').map((p) => [p.id, levels[netOfPin(p.id, 1)]])),
     get time() { return time; },

@@ -2490,6 +2490,15 @@ back end, above).
     clock period, 1 µs for a GPIO (`FINE`; `core/bench-links.js` `lookahead`). The
     user does not see it.
   - The measured limit: a UART at 9600 baud gives the right result up to a 10 µs window and goes wrong at 100 µs.
+  - **A device with nothing to do sleeps** (#10395): a circuit settled, a terminal nobody types at, a broker with nothing to
+    send. The windows go on at the same edges for the other devices alone, for up to 100 µs at a time (`WIDE`), and end early
+    at the first change of a pin, a pull turned on or off, a change to deliver, an event, or the sleeping device's own next
+    time; it then catches up, before anything reaches it. The run is the same, with the same changes and messages at the
+    same times in the same order: only its cost is not.
+  - An engine says until when it does nothing (`quietUntil()`), and gives a number that changes whenever a pin of its begins
+    or ceases to be only pulled (`pinsStamp()`), a weak level that a circuit reads itself.
+  - Every device stays awake in every window where that could not be the same: with a cable whose lag its windows set, a
+    real board or a Zynq's processors on the bench, a breakpoint set, a step, or a trigger.
 - **A short over a cable** (#10305) is said by the scheduler, the same for every board and an FPGA: `nb: PB4 driven to 0
   while na's PA0 drives it to 1 over the cable c1: a short circuit`, a warning, once a wire, on the end that should listen,
   at the time it began. It asks each engine what its part drives by itself (`strong(pin)`): an input, a pull (a pull-up, a

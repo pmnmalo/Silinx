@@ -206,6 +206,9 @@ export class CompiledNode {
     this.queue.splice(i, 0, { t: Math.max(t, this.now), fn });
   }
 
+  /** Its outputs driven, never only pulled (core/bench-sim.js, #10395). */
+  pinsStamp() { return 0; }
+
   nextEventTime() { return this.queue.length ? this.queue[0].t : Infinity; }
 
   // the cycles whose rising edges are up to t

@@ -166,6 +166,10 @@ export class ExternalNode extends TerminalNode {
     if (!this.held && this.over === null) { this.held = true; this.channel.hold?.(true); }
   }
 
+  /** Its bytes come when the board sends them: no node of its bench sleeps (core/bench-sim.js, #10395). */
+  pinsStamp() { return NaN; }
+  quietUntil() { return this.now; }
+
   async advanceTo(t) {
     if (this.held) { this.held = false; this.channel.hold?.(false); }
     await this.clock.reach(t);

@@ -165,6 +165,8 @@ export class Rp2040Node {
     this.inVals = new Map(this.pins.map(p => [p, this.pullUps.has(p) ? 1 : null]));
     this.last = new Map();
     this.weak = new Map();   // (each pin's: whether it was only pulled, at its last change)
+    this.pulls = 0;   // (how many times one began or ceased to be: pinsStamp)
+    this.drove = { on: 0, a: 0, b: 0 };   // (its buses on, its PIOs' directions, when pinsStamp was last asked)
     // its USB serial port: MicroPython's REPL (`repl`: what it said and what was typed, as a terminal's)
     this.received = [];
     this.base = 0;      // (where its console of now begins in `received`: after a soft reset, what was said before kept, #9829)
@@ -190,6 +192,9 @@ export class Rp2040Node {
       const g = mcu.gpio[gpOf(p)];
       let ctrl = g.ctrl;
       Object.defineProperty(g, 'ctrl', { get: () => ctrl, set: v => { ctrl = v; this.pinChanged(p); } });
+      // (its pad's pulls written: counted here, as rp2040js tells nothing of the reset's pull-down first turned off, #10395)
+      let pad = g.padValue;
+      Object.defineProperty(g, 'padValue', { get: () => pad, set: v => { if ((v ^ pad) & 0xc) this.pulls++; pad = v; } });
     }
     for (const p of this.pullUps) if (this.inVals.has(p)) mcu.gpio[gpOf(p)].setInputValue(true);
     for (const p of this.pins) if (this.inVals.get(p) != null) this.busInput(gpOf(p), 0, this.inVals.get(p));
@@ -301,6 +306,19 @@ export class Rp2040Node {
     return !b.bus.drives(b.role);
   }
 
+  /** The same as long as no pin of its began or ceased to be only pulled (core/bench-sim.js, #10395):
+   *  its SPIs and I²Cs on or off too, whose pins they then drive, and its PIOs' directions, told to no pin while they are
+   *  stopped. */
+  pinsStamp() {
+    let on = 0;
+    for (const b of this.spis) on = on * 2 + (b.drives('sck') ? 1 : 0);
+    for (const b of this.i2cs) on = on * 2 + (b.drives('scl') ? 1 : 0);
+    const [a, b] = this.mcu.pio, was = this.drove;
+    // (a count, that only goes up: the scheduler adds the engines')
+    if (on !== was.on || a.pinDirections !== was.a || b.pinDirections !== was.b) { this.drove = { on, a: a.pinDirections, b: b.pinDirections }; this.pulls++; }
+    return this.pulls;
+  }
+
   /** What the RP2040 itself drives on a pin now: null for an input, a pull or an I²C line (a short over a cable, #10305:
    *  core/bench-sim.js). */
   strong(name) {
@@ -329,6 +347,7 @@ export class Rp2040Node {
     if (g.rawInputValue !== reads) g.setInputValue(reads);
     // (held from outside, its pull's level driven from now on: said too, the pin no longer what reaches it, #9642)
     const v = this.driven(p), weak = this.pulled(p), was = this.weak.get(p) ?? true;
+    if (weak !== this.weak.get(p)) this.pulls++;
     this.weak.set(p, weak);
     if (v === this.last.get(p) && !(was && !weak && v != null && this.inVals.get(p) != null)) return;
     this.last.set(p, v);
