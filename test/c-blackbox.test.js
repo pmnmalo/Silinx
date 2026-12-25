@@ -10,6 +10,7 @@ import { cToHdl } from '../core/c-hdl.js';
 import { cosimulate } from '../core/c-cosim.js';
 import { cAsm } from '../core/c-asm.js';
 import { viewHdl } from '../core/view-hdl.js';
+import { DRAWING_KINDS } from '../core/drawing-kinds.js';
 
 const UNIT = (body, proto = 'void adder(data_t a, data_t b, data_t &z);') => `#include "ap_int.h"
 typedef ap_int<10> data_t;
@@ -262,6 +263,14 @@ test('#2989 no top given (the interface\'s, the MCP\'s): the C source\'s, not th
 test('#1903 no description: as before, the prototype said', () => {
   assert.match(simulateC(UNIT(TOP), { file: 'u.cpp', top: 'top' }).error.message, /'adder' is declared but not defined/);
   assert.deepEqual(loadBlackboxes(null, null), { list: [], diagnostics: [] });
+});
+
+test('#10703 no kind of drawing is read as a description, whatever is in it: the table\'s kinds, a new one too', async () => {
+  const desc = JSON.stringify(DESC()), kinds = Object.keys(DRAWING_KINDS), read = [];
+  assert.ok(kinds.length >= 8);
+  const f = Object.fromEntries([...kinds.map((k) => [`src/m.${k}.json`, desc]), ['src/M.SCH.JSON', desc], ['src/sch.json', desc]]);
+  const r = await blackboxesIn(Object.keys(f), (p) => { read.push(p); return f[p]; });
+  assert.deepEqual([r.blackboxes.map((b) => b.file), read], [['src/sch.json'], ['src/sch.json']]);
 });
 
 test('#1903 a project\'s descriptions: its JSON files that are ones, beside their files; a drawing or other JSON left out', async () => {
