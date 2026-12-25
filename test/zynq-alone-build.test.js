@@ -1,7 +1,7 @@
 // A Zynq device alone on its project's bench (#9683) built by the Silinx toolchain, in VHDL and in Verilog: regs-zynq's
 // Zybo Z7 with no terminal, its register map and an EMIO line (a switch), its top Silinx's, written in the project's own
 // build; no error, no warning; its bitstream named after that top, up to date in the project's status; the project's
-// files as they were.
+// files as they were; its boot image with that bitstream, a warning once a source changed (#4692, a stand-in for the compiler).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { scratchEnv, writeConfig, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 
 let tmp;
-before(async () => { tmp = await scratchEnv('silinx-zynq-alone-build-'); await writeConfig({ mode: 'silinx' }); });
+before(async () => { tmp = await scratchEnv('silinx-zynq-alone-build-'); await writeConfig({ mode: 'silinx', paths: { 'arm-none-eabi-gcc': path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc') } }); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
@@ -49,5 +49,15 @@ for (const lang of ['vhdl', 'verilog']) {
     assert.ok(fs.existsSync(path.join(dir, 'build/counter_zynq.bit')));
     assert.ok(!fs.existsSync(path.join(dir, 'build/counter.bit')));
     assert.deepEqual(own(dir), files, 'the project\'s files as they were');
+    // (what it was built from kept; its boot image takes its bitstream, but not once a source changed)
+    if (process.platform === 'win32') return;   // (the stand-in for the compiler is a script)
+    await P.trustProject(name);
+    const boot = async () => { const { text, data } = await ok('run_process', { project: name, process: 'ps' }); return { line: text.split('\n').find((l) => l.startsWith('zybo: its boot image')), warnings: data.warnings }; };
+    const { line, warnings } = await boot(), said = /^zybo: its boot image build\/nodes\/zybo\/ps\/out\/BOOT\.bin, (\d+) bytes: .* it configures the PL \(its bitstream, (\d+) bytes packed\) and starts the program at power-on \(not proved on a board yet\)\.$/.exec(line);
+    assert.ok(said && +said[1] > +said[2] && +said[1] <= 192 * 1024 && +said[2] > 3000, line);
+    assert.deepEqual(warnings, []);
+    const src = `zybo/counter.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+    await P.writeFile(name, src, `${await P.readFile(name, src)}\n`);
+    assert.deepEqual((await boot()).warnings, [`WARNING: zybo: its boot image does not configure the PL, which this program uses: its bitstream is out of date (${src} changed since its last build): run Generate Programming File, then Compile PS Program.`]);
   });
 }

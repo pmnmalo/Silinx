@@ -17,6 +17,7 @@ import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
 import { DESIGN_ONLY_MESSAGES, builtTop, noDevice, psTopped } from '../../core/project-devices.js';
 import { BENCH_PATH } from '../../core/bench-doc.js';
 import { resourcesOf, openOnlyDevice, experimentalDevice, vivadoDevice, openFlowDevice, noFlowMessage, noOpenFlowMessage, MODEL_VERSION } from '../../packages/silinx-fpga/src/parts.js';
+import { psOfBoard } from '../../core/zynq-ps.js';
 import { exportCSources, exportXise, importXise, importIseSchematics, iseModuleSymbols, exportIseSchematics, iseSvWarnings } from '../../core/xise.js';
 import EXAMPLES from 'silinx-examples';
 import { isCSource } from '../../core/view-hdl.js';
@@ -271,6 +272,8 @@ const benchBuilds = { load: name => ops.load(name), sources: name => ops.sources
   folder: () => (store.kind === 'folder' ? store : null), writeFile: (name, path, text) => ops.writeFile(name, path, text),
   reportsOf: (pj, r) => reportsOf(pj, r), resources: device => (findPart(device?.part) ? resourcesOf(findPart(device.part), device.package) : null) };
 const nodeImplement = localNodeImplement(benchBuilds);
+// a Zynq device alone on its bench: the record of what it was built from (#4692: web/js/api-local-lone.js), null for another project
+const loneHere = async (name, p = null) => (await import('./api-local-lone.js')).loneBuildRecord(name, { load: async n => p ?? ops.load(n), buildOf, buildFile: buildFileOf, folder: () => (store.kind === 'folder' ? store : null) });
 // the bench's build plan and Build All (#7988: web/js/api-local-build.js, loaded with the first of them)
 let buildingAll = null;
 const buildAllHere = () => (buildingAll ||= import('./api-local-build.js').then(m => m.localBuildAll({ device: benchBuilds, readFile: (name, path) => api.readFile(name, path),
@@ -550,6 +553,9 @@ export const api = {
     // (a lone Zynq device's PL top, its register map's or its EMIO lines', as the local server's, #9683)
     const lone = !psTopped(json) ? null : (async () => (await import('../../core/zynq-pl-build.js')).loneBuild(json, { benchText: files[BENCH_PATH] ?? '', files: Object.keys(files), steps,
       ports: async () => (await import('./api-local-device.js')).portsOf({ module: json.top }, await ops.sources(name)), read: async f => files[f] ?? '' }))();
+    // (what it is built from, for its boot image, #4692)
+    const record = !upToDate && psOfBoard(p.json.board, p.json.boardVariant) ? await loneHere(name, p) : null;
+    await record?.start();
     const flow = () => runBrowserFlow({
       project: json, files: { ...files, ...b.files }, steps,
       // (the part's resources: the synthesis's used of available and its check, #795)
@@ -578,13 +584,15 @@ export const api = {
       const flash = res.ok && b.files[`build/${json.top}_prom.bin`] && vendorFlashText(findBoard(json.board), json.top);
       if (flash) push(`Programming file: ${flash}`);
       if (res.ok && bit) job.download = { filename: `${json.top}.bit`, url: URL.createObjectURL(new Blob([bit], { type: 'application/octet-stream' })) };
+      if (res.ok) await record?.done();
       job.status = res.ok ? 'ok' : 'error';
       job.error = res.ok ? null : `Silinx toolchain failed${res.error ? `: ${res.error}` : ''}`;
     }).catch(e => { if (!e.cancelled) push(`ERROR:Silinx - ${e.message}`); job.status = 'error'; job.error = e.message; });
     return { job: id };
   },
   // (a Zynq's PS program, clang and lld in this browser, #5904)
-  psProgram: localPsProgram({ store: () => store, addJob, jobId: () => `local-${++jobSeq}`, buildOf }),
+  psProgram: localPsProgram({ store: () => store, load: name => ops.load(name), addJob, jobId: () => `local-${++jobSeq}`, buildOf, buildFile: (name, path) => buildFileOf(name, path),
+    bitEntry: async (name, id) => await (await loneHere(name))?.entry() ?? (await api.buildPlan(name)).nodes.find(e => e.id === id) }),
   reports: async (name, node) => (node ? localNodeReports(builds.get(name), node, path => buildFileOf(name, path)) : (await savedBuild(name))?.report || { available: false }),   // (an FPGA device's, #5632, #7984)
   fpgaView: async name => ((await savedBuild(name))?.view || { available: false, reason: 'no-ncd' }),
   buildFile: (name, path) => buildFileOf(name, path),

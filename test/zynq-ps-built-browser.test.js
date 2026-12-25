@@ -25,12 +25,15 @@ const { api } = await import('../web/js/api-local.js');
 
 const MAIN = 'fpga/ps/main.c', AT = 'build/nodes/fpga/ps/out/fpga.elf';
 const SRC = '/* at\u00e9 */\nint main(void) { for (;;) { } }\n';
+// (its bench: the Zybo Z7 alone, the project's board and device from it, #10830)
+const BENCH = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'F1', type: 'fpga-zybo-z7', x: 8, y: 29, label: 'fpga', variant: '20', ps: MAIN }], wires: [] };
 const NODE = { id: 'fpga', kind: 'fpga', board: 'zybo-z7', variant: '20', ps: MAIN };
 // a run's reads (web/js/bench-open.js: an .elf's bytes, another file's text)
 const built = (a, name) => psBuilt(NODE, [MAIN], (p) => (/\.elf$/i.test(p) ? a.readFileBytes(name, p) : a.readFile(name, p)));
 async function project(name) {
   await api.createProject({ name });
-  await api.saveProject(name, { ...await api.project(name), board: 'zybo-z7', boardVariant: '20', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, trusted: true });
+  await api.writeFile(name, 'bench.circ.json', JSON.stringify(BENCH));
+  await api.saveProject(name, { ...await api.project(name), trusted: true });
   await api.writeFile(name, MAIN, SRC);
 }
 async function compiled(name) {

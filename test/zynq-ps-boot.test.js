@@ -4,10 +4,10 @@
 // own: the header checked, the image copied to the on-chip memory, a jump) on the Cortex-A9 emulator, the simulated Zynq's
 // registers and DDR behind it (test/fixtures/zynq-dap-sim.js): what it leaves is what the JTAG load leaves, a program in the on-chip memory
 // and in the DDR; a PLL that does not lock, a DDR that does not train or loses a bit: the program not started; a compiled
-// program booted, its UART's bytes; one too large refused; the compile's line. On a board it was not tried.
+// program booted, its UART's bytes; one too large refused; the compile's line. Its PL: test/zynq-ps-boot-pl.test.js. On a board it was not tried.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOOT_HEADER, STAGE, STAGE_SOURCE, psBootImage, psBootLine, psBootPath, stageTable } from '../core/zynq-ps-boot.js';
+import { BOOT_HEADER, STAGE, STAGE_SOURCE, psBootImage, psBootLines, psBootPath, stageTable } from '../core/zynq-ps-boot.js';
 import { BOARDS } from '../core/devices.js';
 import { psElf } from '../core/zynq-ps-compile.js';
 import { DDR_START } from '../core/zynq-ps-ddr.js';
@@ -16,59 +16,17 @@ import { psMemory } from '../core/zynq-ps-memory.js';
 import { loadPs, psLoadPlan } from '../core/zynq-ps-load.js';
 import { readElf32 } from '../core/elf32.js';
 import { Adept, Djtg, Chain } from '../core/adept.js';
-import { Bus, Cpu } from '../packages/silinx-cortexa/src/index.js';
-import { writeElf32 } from './fixtures/arm-gcc-stub/elf.mjs';
 import { SimZynqDap, simZynqBoard } from './fixtures/zynq-dap-sim.js';
 import { build } from './cortexa-lib.mjs';
 import { compilePs } from './zynq-ps-arm-lib.mjs';
+import { bootRom, inMemory, program, stage, u32 } from './zynq-ps-boot-lib.mjs';
 
 const OCM = nodePs({ board: 'arty-z7', variant: '20' }), DDR = nodePs({ board: 'arty-z7', variant: '20', psMem: 'ddr' });
 // every Zynq board and variant with a PS, each in the on-chip memory and, where its board's is described, in the DDR
 const ALL = BOARDS.filter((b) => b.ps).flatMap((b) => (b.variants ?? [{}]).flatMap((v) => ['', 'ddr'].map((psMem) => ({ name: `${b.id} ${v.id ?? ''} ${psMem}`.trim(), ps: nodePs({ board: b.id, variant: v.id, psMem }), psMem }))))
   .filter((x) => x.ps && (x.ps.mem ?? '') === x.psMem);
-const u32 = (b, a) => new DataView(b.buffer, b.byteOffset).getUint32(a, true);
-// a program of `size` bytes at `addr`, its first instruction a wait (b .), then bytes of its own
-const program = (size, addr = 0) => {
-  const bytes = Uint8Array.from({ length: size }, (_, i) => (i * 7 + 3) & 0xff);
-  bytes.set([0xfe, 0xff, 0xff, 0xea]);
-  return writeElf32([{ addr, bytes, memsz: size + 0x4100 }], { entry: addr });
-};
 const image = (elf, ps) => psBootImage({ elf: psElf(elf, psMemory(ps)), ps });
 
-/** BOOT.bin started as UG585 says the boot ROM does: a CPU at its start, the image in the on-chip memory, the board `dap` behind. */
-function bootRom(file, dap, uart = {}) {
-  assert.equal(u32(file, 0x24), 0x584C4E58);
-  let sum = 0;
-  for (let a = 0x20; a <= 0x48; a += 4) sum = (sum + u32(file, a)) >>> 0;
-  assert.equal(sum, 0xFFFFFFFF, 'its checksum: the words\' sum inverted');
-  const from = u32(file, 0x30), length = u32(file, 0x34), start = u32(file, 0x3C);
-  assert.ok(from >= 0x8C0 && from % 64 === 0 && length <= 192 * 1024 && start % 64 === 0 && start < 0x30000);
-  const bus = new Bus(), at = (base) => ({ read: (off, size) => { assert.equal(size, 4); return dap.ahbRead(base + off); }, write: (off, size, v) => { assert.equal(size, 4); dap.ahbWrite(base + off, v >>> 0); } });
-  bus.memory('ocm', 0, 0x30000);
-  bus.load(0, file.slice(from, from + length));
-  bus.device('ddr', DDR_START, 0x20000000 - DDR_START, at(DDR_START));
-  bus.device('uart', 0xE0000000, 0x1000, uart);
-  bus.device('slcr', 0xF8000000, 0x1000, at(0xF8000000));
-  bus.device('ddrc', 0xF8006000, 0x1000, at(0xF8006000));
-  const cpu = new Cpu({ bus, pc: start });
-  cpu.start = start;
-  return cpu;
-}
-/** The first stage run until it jumps out of itself (or for `steps`): the program's entry, where it has not run yet. */
-function stage(cpu, steps = 200000) {
-  const inside = () => cpu.pc >= cpu.start && cpu.pc < cpu.start + 4 * STAGE.length;
-  for (let i = 0; i < steps && inside(); i++) cpu.run(1);
-  return inside();
-}
-/** The CPU once the first stage has jumped: in the DDR (`dap`'s words, the emulator's core fetching from no device) a memory with them. */
-function inMemory(cpu, dap, uart) {
-  if (cpu.pc < DDR_START) return cpu;
-  const bus = new Bus();
-  bus.memory('ddr', DDR_START, 2 ** 20);
-  for (const [a, v] of dap.ddrWords) if (a < DDR_START + 2 ** 20) bus.write(a, 4, v);
-  bus.device('uart', 0xE0000000, 0x1000, uart);
-  return new Cpu({ bus, pc: cpu.pc });
-}
 const sorted = (m) => [...m.entries()].sort((a, b) => a[0] - b[0]);
 
 test('#4692 the header: every word as UG585\'s table of the boot ROM\'s header', () => {
@@ -155,7 +113,7 @@ int main(void) {
   }
 });
 
-test('#4692 a program too large for the boot ROM refused, one that just fits taken; the compile\'s line, with its PL not configured said', () => {
+test('#4692 a program too large for the boot ROM refused, one that just fits taken; the compile\'s line', () => {
   const big = (size) => psBootImage({ elf: { entry: DDR_START, segments: [{ addr: DDR_START, bytes: new Uint8Array(size), memsz: size }] }, ps: DDR });
   const over = big(192 * 1024);
   assert.match(over.error, /^the program's 196608 bytes and what starts it, \d+, are more than the on-chip memory's 192 KB, all that the chip's boot ROM loads$/);
@@ -165,7 +123,6 @@ test('#4692 a program too large for the boot ROM refused, one that just fits tak
   const n = { id: 'arty' }, boot = { bytes: new Uint8Array(4096) };
   assert.equal(psBootPath(n), 'build/nodes/arty/ps/out/BOOT.bin');
   const line = 'arty: its boot image build/nodes/arty/ps/out/BOOT.bin, 4096 bytes: in the root of a microSD card (FAT), the board\'s boot jumper on SD, it starts the program at power-on (not proved on a board yet)';
-  assert.equal(psBootLine(n, boot), `${line}.`);
-  assert.equal(psBootLine({ ...n, psMap: 'a.regs.json' }, boot), `${line}; it does not configure the PL, which this program uses: load both over JTAG for now.`);
-  assert.equal(psBootLine(n, { error: 'why' }), 'arty: no boot image: why.');
+  assert.deepEqual(psBootLines(n, boot), [`${line}.`]);
+  assert.deepEqual(psBootLines(n, { error: 'why' }), ['arty: no boot image: why.']);
 });

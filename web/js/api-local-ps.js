@@ -3,7 +3,8 @@
 // in the flow's worker: web/js/clang-browser.js). The same refusals before it starts (core/zynq-ps-compile.js
 // psNodeOfProject, psProgram), the same lines (its first and its last, psStartLine and psDoneLine), its errors and warnings
 // by the project's file and line, its ELF checked (psElf) and kept with the browser's build (build/nodes/<id>/ps/out/
-// <id>.elf), the record of what it was compiled from beside it (built-from.json, #4690), its boot image (BOOT.bin, #4692); in a workspace folder, written there too.
+// <id>.elf), the record of what it was compiled from beside it (built-from.json, #4690), its boot image (BOOT.bin, #4692), with its bitstream when it is
+// up to date (`bitEntry`); in a workspace folder, written there too.
 import { benchFileOf } from '../../core/bench-doc.js';
 import { withBenchDevices } from '../../core/bench-shape.js';
 import { psBuildDir, psDoneLine, psElf, psFileOf, psNodeOfProject, psProgram, psRecord, psRecordPath, psStartLine } from '../../core/zynq-ps-compile.js';
@@ -17,12 +18,12 @@ const runBrowserClang = (o) => import('./open-flow-browser.js').then((m) => m.ru
 
 /**
  * psProgram(name, node) for the browser edition: { job } once its checks pass, else throws their message, as the
- * server's route answers. `store()` the project storage in use, `addJob(job)` and `jobId()` api-local's, `buildOf(name)`
- * this session's build, `run` the tools' runner (runBrowserClang, clang's or ld.lld's step; a test's).
+ * server's route answers. `store()` the project storage in use, `load(name)` the project read, its one device's board from its bench, `addJob(job)` and `jobId()` api-local's, `buildOf(name)`
+ * this session's build, `bitEntry(name, id)` the device's entry of its build plan and `buildFile(name, path)` a build's file, `run` the tools' runner (runBrowserClang, clang's or ld.lld's step; a test's).
  */
-export function localPsProgram({ store, addJob, jobId, buildOf, run = runBrowserClang }) {
+export function localPsProgram({ store, load = (name) => store().load(name), addJob, jobId, buildOf, bitEntry = async () => null, buildFile = async () => undefined, run = runBrowserClang }) {
   return async (name, node = null) => {
-    const st = store(), p = await st.load(name);
+    const st = store(), p = await load(name);
     const paths = Object.keys(p.files), sys = benchFileOf(paths);
     // (the project read with its bench's devices, #7925: what it is, its bench's)
     const r = psNodeOfProject(name, withBenchDevices(p.json, sys ? p.files[sys] : null), paths, sys ? { [sys]: p.files[sys] } : {}, node, TOOL);
@@ -33,7 +34,7 @@ export function localPsProgram({ store, addJob, jobId, buildOf, run = runBrowser
     const push = (l) => { job.lines.push(l); job.next = job.lines.length; };
     const ctl = new AbortController();
     job.cancel = () => ctl.abort();
-    compile({ st, name, node: r.node, prog, files: p.files, push, signal: ctl.signal, buildOf, run }).then(() => { job.status = 'ok'; }, (e) => {
+    compile({ st, name, node: r.node, prog, files: p.files, push, signal: ctl.signal, buildOf, bitEntry, buildFile, run }).then(() => { job.status = 'ok'; }, (e) => {
       if (job.cancelled) { job.status = 'error'; job.error = 'cancelled by user'; return; }
       job.status = 'error';
       job.error = e.message;
@@ -43,7 +44,7 @@ export function localPsProgram({ store, addJob, jobId, buildOf, run = runBrowser
 }
 
 // the program compiled and linked, its messages and its ELF
-async function compile({ st, name, node, prog, files, push, signal, buildOf, run }) {
+async function compile({ st, name, node, prog, files, push, signal, buildOf, bitEntry, buildFile, run }) {
   const units = prog.units.map((f) => `src/${f.slice(prog.dir.length + 1)}`);
   push(psStartLine(node, prog, BY));
   // (each file compiled, then linked: the messages of all, by file and line; the first step that fails ends it)
@@ -68,13 +69,15 @@ async function compile({ st, name, node, prog, files, push, signal, buildOf, run
   const at = `${psBuildDir(node)}/${prog.elf}`;
   // (what it was compiled from: a run of the compiled program checks it, #4690)
   const record = JSON.stringify(await psRecord(prog, (f) => files[f]), null, 2) + '\n';
-  const { psBootImage, psBootLine, psBootPath } = await import('../../core/zynq-ps-boot.js');   // (with the first compile)
-  const boot = psBootImage({ elf, ps: nodePs(node) });
+  const { bootBitstream, psBootImage, psBootLines, psBootPath } = await import('../../core/zynq-ps-boot.js');   // (with the first compile)
+  let bit, why;
+  try { ({ bit, why } = await bootBitstream(node, await bitEntry(name, node.id), (f) => buildFile(name, f))); } catch (e) { why = `whether its bitstream is up to date could not be read: ${e.message}`; }
+  const boot = psBootImage({ elf, ps: nodePs(node), bit });
   delete buildOf(name).files[psBootPath(node)];   // (one of before, none now)
   for (const [f, data] of [[at, bytes], [psRecordPath(node), record], ...(boot.error ? [] : [[psBootPath(node), boot.bytes]])]) {
     buildOf(name).files[f] = data;
     if (st.kind === 'folder') await st.writeBuild(name, f, data).catch((e) => push(`WARNING: ${f} was not written into the workspace folder: ${e.message}`));
   }
   push(psDoneLine(node, at, elf, prog.memory));
-  push(psBootLine(node, boot));
+  for (const l of psBootLines(node, boot, why)) push(l);
 }

@@ -4124,13 +4124,31 @@ startup code, linker script and options, its messages the console's lines as gcc
   order: ps7_init, for a program in the DDR its set-up, its test and the program's copy, then the jump to its entry. A step
   that fails (a PLL, the DDR's training, a word read wrong) leaves the CPU in the first stage, with nothing said. The boot
   ROM loads 192 KB at most, so a program whose bytes do not fit there with the first stage has no boot image: the job says so and
-  still ends well. The PL is not configured: for a device with a register map, a function in the PL or EMIO lines the line says so.
+  still ends well.
+  The image also **configures the PL** (`core/zynq-ps-boot-pl.js`), before the DDR and the program, with the device's bitstream when it is **up
+  to date**: by the bench's build plan (below), or, for a Zynq alone on its bench, by the record of its own last build,
+  `build/built-from.json` (`core/lone-build-record.js`: written by a run from the synthesis on that ends well, its sources' hashes
+  taken as it starts, and taken away by the next one, with the `BOOT.bin` of before; a run from a later step leaves it). The
+  bitstream is packed (its runs of zero words counted, the zero bytes of the others left out) and takes its part of the 192 KB:
+  14 KB for micro80-fpga on the XC7Z010 (151 LUTs), 74 KB for seven of it (1,078), 145 KB for fourteen (2,160), 106 KB for 2,070 LUTs of
+  random logic; so a design of some 2,500 LUTs fits beside a small program, 14 % of the XC7Z010, 5 % of the XC7Z020.
+  It is left out, the image made without it, when there is none yet, when a source changed since, when it is another device's (its ID
+  code), encrypted or cut short, or when it does not fit. A program that uses the PL (a register map, a function in the PL,
+  EMIO lines) then has a **warning** that says why and what to do (`run Generate Programming File, then Compile PS Program`);
+  a device with only a module of its own has it said in the line. Generate Programming File makes no `BOOT.bin`: it is
+  Compile PS Program's.
+  The first stage holds the PL apart while it is configured (its resets asserted, the level shifters from the PS to the PL
+  only), sends it the bitstream 4 KB at a time through the PCAP, by the device configuration's DMA, waits for DONE with no error, then
+  opens the level shifters and releases the resets, as UG585's sequence and ps7_init's post-configuration. A PL that is not ready
+  or not done leaves the CPU in the first stage, the program not started. In the device configuration it writes the PCAP's selection, the
+  PL's PROG_B, the interrupt flags, the DMA's four registers and the loopback alone: never the AES's, the security's, the
+  debug's or the lock's bits (a test reads every write). Encrypted bitstreams are not supported.
   A header the ROM refuses stops the chip with JTAG still open, until a reset; the ROM does not check the image's own bytes.
-  The first stage writes registers and the DDR alone, nothing that outlasts the power: not the QSPI flash, not the eFUSEs.
+  The first stage writes registers, the on-chip memory, the DDR and the PL alone, nothing that outlasts the power: not the QSPI flash, not the eFUSEs.
   The header's fields are UG585's, compared with AMD's UG1283 and with an independent tool's (zynq-mkbootimage, BSD-2-Clause, no code taken).
   The local server leaves the file in the project's build folder (the MCP's `run_process` ps the same); the browser edition
-  has a process, Download BOOT.bin, for it. The tests boot it on the Cortex-A9 emulator, with a simulated board, as UG585 describes the
-  boot ROM; no board has.
+  has a process, Download BOOT.bin, for it. The tests boot it on the Cortex-A9 emulator, with a simulated board and a simulated PL, as UG585 describes the
+  boot ROM and the PCAP; no board has.
 
 ### Loading a Zynq board's PS program over JTAG
 

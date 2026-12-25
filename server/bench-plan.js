@@ -20,7 +20,7 @@ const recordPath = buildRecordPath;
 const RECORD = 'built-from.json';   // (its file's name, as buildRecordPath's)
 
 /** The files' hashes (the project `name`'s paths `files`): { path: the first 16 hex digits of its SHA-256 }. */
-async function fileHashes(name, files) {
+export async function fileHashes(name, files) {
   const out = {};
   for (const f of files) {
     const data = await fs.readFile(P.safeJoin(P.projectDir(name), f)).catch(() => null);

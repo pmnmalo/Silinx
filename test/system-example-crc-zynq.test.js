@@ -99,13 +99,14 @@ test('#9246 crc-zynq: another text, in the PS and in the PL, its CRC-32 zlib\'s;
   assert.deepEqual(await run(project), said(text));
 });
 
-test('#9246 crc-zynq\'s PS program compiled with its function on either side: no warning', { skip: process.platform === 'win32' && 'the stand-in compiler is a script run by its #! line' }, async () => {
+test('#9246 crc-zynq\'s PS program compiled with its function on either side: no warning, but for its boot image with no PL while the function is there', { skip: process.platform === 'win32' && 'the stand-in compiler is a script run by its #! line' }, async () => {
   const project = 'c_ps';
   await ok('new_project_from_example', { name: project, example: 'crc-zynq' });
   await P.updateProject(project, (x) => ({ ...x, trusted: true }));
   for (const to of [null, 'pl']) {
     if (to) await ok('move_function', { project, function: 'crc_byte', to });
     const p = await ok('run_process', { project, process: 'ps', node: 'zybo' });
-    assert.deepEqual([p.data.errors, p.data.warnings], [[], []], p.text);
+    // (in the PL, not built yet, #4692)
+    assert.deepEqual([p.data.errors, p.data.warnings], [[], to ? ['WARNING: zybo: its boot image does not configure the PL, which this program uses: it has no bitstream yet: run Generate Programming File, then Compile PS Program.'] : []], p.text);
   }
 });

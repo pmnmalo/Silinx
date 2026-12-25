@@ -72,7 +72,7 @@ export function buildRecord(node, sources, hashes = {}) {
 /** An image there with no record of what it was built from (made outside Silinx, or before its records): its reason. */
 export const NO_RECORD = 'its last build left no record of its sources';
 
-function staleness(node, record, sources, hashes) {
+export function staleness(node, record, sources, hashes) {
   if (!record || typeof record !== 'object' || !record.sources) return NO_RECORD;
   const was = record.sources;
   for (const f of sources) {
