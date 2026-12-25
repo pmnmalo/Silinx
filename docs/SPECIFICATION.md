@@ -2723,6 +2723,18 @@ A Terminal on the bench shows its text's last lines on its screen (`drawNodePart
 over it (`web/js/circuit-try-terminal.js`), each line sent with its newline (`benchFace.type`, the view's `send`), as the
 bench's Try it's terminal panel's. A circuit that is not the bench says its boards run on the bench's Try it
 (`boardsNote`).
+A processor board's LED is lit in the real one's colour where its maker's documents give it (`LED_COLOURS`,
+`web/js/circuit-draw-mcu.js`, #10541), and in red where none read does: the Arduino Uno's, Nano's, Mega 2560's
+and Leonardo's L yellow and power LED green (Arduino's schematics A000066 Rev3e, A000005 V3.3, A000067 and A000057 Rev3d), the Arduino Pro Minis'
+green and the SparkFun Pro Micros' RX yellow, their power LEDs red (SparkFun's graphical data sheets ProMini16MHzv2, ProMini8MHzv2,
+ProMicro16MHzv2 and ProMicro8MHzv2), the Uno R4 Minima's and WiFi's L, TX and RX yellow and ON green (Arduino's schematics
+ABX00080 V1.2 and ABX00087), the Black Pill's blue (WeAct's schematic V3.1), the LOLIN D1 mini's blue (WEMOS's V4.0.0),
+the ESP32 DevKit V1's blue (DOIT's), the ESP32-C3 SuperMini's blue (Nologo Tech's product page), the XIAO ESP32S3's orange (Seeed
+Studio's getting started page), the Arduino Nano ESP32's L yellow and its power LED green (its schematic V0.3; its data sheet, section 2), the Nano 33 BLE Rev2's
+L yellow (its schematic), the Nucleos' LD2 green and LD3 red (ST's UM1724), the MSP430 LaunchPads' as their table has them
+(TI's user's guides). Red, no document read for this giving theirs: the Picos', the
+NodeMCU's (its module's), the Blue Pill's, the Explorer 16/32's, the PICDEMs' and
+the Uno R4 WiFi's matrix.
 
 **Try it a device from the bench** (#6651, #6541's "On the bench", `core/device-try.js`): a device's Try it is its row's
 menu's (`web/js/device-try.js`), the device run on its board on the bench's drawing (#7785, #8372); no process tree has a

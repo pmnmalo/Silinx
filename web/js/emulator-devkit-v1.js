@@ -52,5 +52,5 @@ export function devkitV1Art(id = 'esp32-devkit-v1') {
   const art = `<rect x="1" y="1" width="${PCB_W - 2}" height="${H - 2}" rx="6" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>` + holes + module + pins
     + RESISTORS.map((r) => chip(r, C.black)).join('') + CAPACITORS.map((r) => chip(r, CAPACITOR)).join('') + tantalum + transistor(121) + transistor(63) + regulator + usbChip
     + usb + button(197) + button(42) + svgText(456, 188, 'EN', { size: 9, fill: C.silk }) + svgText(456, 84, 'BOOT', { size: 9, fill: C.silk }) + led(l) + led(on);
-  return { art, W, H, at: (name) => xy(part.pins.find((p) => p.name === name)), l, on, colour: 'blue' };
+  return { art, W, H, at: (name) => xy(part.pins.find((p) => p.name === name)), l, on };
 }

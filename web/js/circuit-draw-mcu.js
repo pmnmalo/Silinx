@@ -9,12 +9,37 @@
 // while held (data-input bd-btn, its name its resource), as the Explorer 16/32's (web/js/circuit-draw-explorer.js). In the
 // board's drawing's coordinates. Each its tip, its name and pin (#8517).
 import { sv } from './dom.js';
+import { mcuBoard } from '/core/bench-doc.js';
 import { microbitLedAt, MICROBIT_BUTTONS, MICROBIT_LOGO } from './emulator-microbit-art.js';
 import { UNO_R4_LEDS } from './emulator-arduino.js';
 import { UNO_R4_WIFI_LEDS, matrixLedAt } from './emulator-arduino-r4-wifi.js';
 import { msp430Art } from './emulator-msp430.js';
 import { stm32Art } from './emulator-stm32.js';
 import { partTip, tipped } from './circuit-draw-tips.js';
+
+/** The colours a processor board's own LED (`led`) and its power LED (`power`) are lit in, as its maker's documents have them (#10541: each one's
+ *  document in docs/SPECIFICATION.md); red for a board or a LED not here. The LaunchPads' are their table's (core/boards-mcu.js `leds`). */
+export const LED_COLOURS = {
+  'arduino-uno': { led: 'yellow', power: 'green' },
+  'arduino-nano': { led: 'yellow', power: 'green' },
+  'arduino-mega': { led: 'yellow', power: 'green' },
+  'arduino-leonardo': { led: 'yellow', power: 'green' },
+  'arduino-pro-mini': { led: 'green', power: 'red' },
+  'arduino-pro-mini-3v3': { led: 'green', power: 'red' },
+  'pro-micro': { led: 'yellow', power: 'red' },
+  'pro-micro-3v3': { led: 'yellow', power: 'red' },
+  'uno-r4-minima': { led: 'yellow', power: 'green' },
+  'uno-r4-wifi': { led: 'yellow', power: 'green' },
+  'esp32-devkit-v1': { led: 'blue', power: 'red' },
+  'xiao-esp32s3': { led: 'orange' },
+  'esp32c3-supermini': { led: 'blue' },
+  'nano-esp32': { led: 'yellow', power: 'green' },
+  'd1-mini': { led: 'blue' },
+  'nano-33-ble': { led: 'yellow' },
+  'nucleo-f401re': { led: 'green', power: 'red' },
+  'nucleo-f446re': { led: 'green', power: 'red' },
+  blackpill: { led: 'blue', power: 'red' },
+};
 
 // (a LaunchPad's RGB D3: its three colours side by side, as the System Emulator draws them)
 const RGB_DX = { red: -6, green: 0, blue: 6 };
@@ -30,8 +55,8 @@ export function mcuPlaces(id) {
   if (id === 'msp-exp430g2et' || id === 'msp-exp430fr2433') {
     const { W, leds, buttons } = msp430Art(id);
     return [...Object.entries(leds).map(([part, { x, y }]) => {
-      const colour = part.startsWith('D3 ') ? part.slice(3) : null;
-      return { kind: 'led', part, x: x + (colour ? RGB_DX[colour] : 0), y, w: colour ? 5 : 12, h: colour ? 12 : 8, ...(colour ? { colour } : {}) };
+      const colour = mcuBoard(id).leds[part][1], rgb = part.startsWith('D3 ');
+      return { kind: 'led', part, x: x + (rgb ? RGB_DX[colour] : 0), y, w: rgb ? 5 : 12, h: rgb ? 12 : 8, colour };
     }), ...Object.entries(buttons).map(([part, { x, y }]) => ({ kind: 'btn', part, x: x < W / 2 ? 11 : W - 11, y, w: 22, h: 24, cap: 'dark' }))];
   }
   if (id.startsWith('nucleo-')) { const { b1 } = stm32Art(id); return [{ kind: 'btn', part: 'B1', x: b1.x, y: b1.y, w: 32, h: 32, cap: 'blue' }]; }

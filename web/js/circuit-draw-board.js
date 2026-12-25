@@ -31,7 +31,7 @@ import { stm32Art, STM32_ARTS } from './emulator-stm32.js';
 import { msp430Art, MSP430_ARTS } from './emulator-msp430.js';
 import { explorerArt } from './emulator-explorer.js';
 import { drawExplorerParts } from './circuit-draw-explorer.js';
-import { drawMcuParts } from './circuit-draw-mcu.js';
+import { drawMcuParts, LED_COLOURS } from './circuit-draw-mcu.js';
 import { ledTip, tipped } from './circuit-draw-tips.js';
 import { basys2Art, basys2Places } from './emulator-basys2.js';
 import { nexys2Art, nexys2Places } from './emulator-nexys2.js';
@@ -218,9 +218,10 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
     // micro:bit on its edge connector's breakout, #6646; an STM32 board's LED and power LED, #6647; an MSP430 LaunchPad's,
     // #6648; the micro:bit's display and buttons, the LaunchPads' LEDs and buttons, the Nucleo's B1, live on the bench's
     // run, #8366; their tips, the LED's name and pin, the power LED's, #8517)
-    // (its LED lit red, but where its drawing gives its colour, `colour`: the ESP32 DevKit V1's blue)
-    const { art: body, l, on, colour } = MCU_ART[d.board] ? MCU_ART[d.board](d.board) : mcuBoard(d.board)?.arch === 'esp32' ? esp32BoardArt(d.board) : d.board === 'microbit-v2' ? microbitArt({ breakout: true }) : STM32_ARTS.includes(d.board) ? stm32Art(d.board) : MSP430_ARTS.includes(d.board) ? msp430Art(d.board) : mcuType(mcuBoard(d.board)) === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));
-    art.append(svgEl(a.w, a.h, body), ...(l && (mcuBoard(d.board)?.led || !mcuBoard(d.board)?.network) ? [tipped(sv('circle', { cx: l.x, cy: l.y, r: 6, class: `circ-bd-led${colour ? ` circ-bd-${colour}` : ''}${live?.led > 0.05 ? ' circ-bd-on' : ''}`, ...(live?.led > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * live.led } : {}) }), ledTip(d.board))] : []), ...(on ? [tipped(sv('circle', { cx: on.x, cy: on.y, r: 6, class: 'circ-bd-led circ-bd-on' }), 'Power')] : []));
+    // (its LEDs lit in their own colours, red where no document of its maker's gives one, #10541)
+    const colourOf = (k) => (LED_COLOURS[d.board]?.[k] ? ` circ-bd-${LED_COLOURS[d.board][k]}` : '');
+    const { art: body, l, on } = MCU_ART[d.board] ? MCU_ART[d.board](d.board) : mcuBoard(d.board)?.arch === 'esp32' ? esp32BoardArt(d.board) : d.board === 'microbit-v2' ? microbitArt({ breakout: true }) : STM32_ARTS.includes(d.board) ? stm32Art(d.board) : MSP430_ARTS.includes(d.board) ? msp430Art(d.board) : mcuType(mcuBoard(d.board)) === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));
+    art.append(svgEl(a.w, a.h, body), ...(l && (mcuBoard(d.board)?.led || !mcuBoard(d.board)?.network) ? [tipped(sv('circle', { cx: l.x, cy: l.y, r: 6, class: `circ-bd-led${colourOf('led')}${live?.led > 0.05 ? ' circ-bd-on' : ''}`, ...(live?.led > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * live.led } : {}) }), ledTip(d.board))] : []), ...(on ? [tipped(sv('circle', { cx: on.x, cy: on.y, r: 6, class: `circ-bd-led${colourOf('power')} circ-bd-on` }), 'Power')] : []));
     drawMcuParts(art, d.board, live);
     // (Show inside, #8225: its microcontroller and the board's fixed wiring)
     if (inside && hasMcuChip(d)) drawMcuChip(art, d);

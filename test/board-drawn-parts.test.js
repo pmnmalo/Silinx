@@ -13,6 +13,7 @@ import './ui/core-hooks.js';
 import { BOARDS } from '../core/boards.js';
 import { BOARD_ART } from '../core/circuit-boards.js';
 import { PARTS } from '../core/circuit-parts.js';
+import fs from 'node:fs';
 import { MCU_BOARDS } from '../core/bench-doc.js';
 import { MCU_CHIP } from '../core/board-chip-mcu.js';
 import { MICROBIT_LEDS } from '../core/bench-sim-nrf52.js';
@@ -34,7 +35,7 @@ const { nanoEsp32Art } = await import('../web/js/emulator-nano-esp32.js');
 const { d1MiniArt } = await import('../web/js/emulator-d1mini.js');
 const { nodeMcuArt } = await import('../web/js/emulator-nodemcu.js');
 const { nano33Art } = await import('../web/js/emulator-nano33.js');
-const { mcuPlaces, drawMcuParts } = await import('../web/js/circuit-draw-mcu.js');
+const { mcuPlaces, drawMcuParts, LED_COLOURS } = await import('../web/js/circuit-draw-mcu.js');
 
 // the gaps the audit found (#8362), by board: what is not drawn on the bench, each with its issue
 // (#8368's gone: the Tang Nano 20K's WS2812 a place of its own, lit by its data; the Pano Logic G1 not drawn yet, #10667)
@@ -268,6 +269,22 @@ test('#8365 the iCEstick drawn on the bench: the board alone, its LEDs D1..D5 (D
     assert.deepEqual(leds.map((q) => [q.k, q.colour ?? 'green']), [[0, 'red'], [1, 'red'], [2, 'red'], [3, 'red'], [4, 'green']], id);
     for (const q of leds) assert.ok(q.x >= 0 && q.x + q.w <= a.w && q.y >= 0 && q.y + q.h <= a.h, `${id} LED${q.k + 1} on the board`);
   }
+});
+
+test('#10541 the processor boards\' LEDs lit in their own colours: the table of their makers\' documents, each colour the stylesheet\'s', () => {
+  assert.deepEqual(Object.entries(LED_COLOURS).map(([id, c]) => `${id}: ${c.led}${c.power ? `, ${c.power}` : ''}`), ['arduino-uno: yellow, green', 'arduino-nano: yellow, green', 'arduino-mega: yellow, green', 'arduino-leonardo: yellow, green',
+    'arduino-pro-mini: green, red', 'arduino-pro-mini-3v3: green, red', 'pro-micro: yellow, red', 'pro-micro-3v3: yellow, red', 'uno-r4-minima: yellow, green', 'uno-r4-wifi: yellow, green', 'esp32-devkit-v1: blue, red', 'xiao-esp32s3: orange', 'esp32c3-supermini: blue', 'nano-esp32: yellow, green',
+    'd1-mini: blue', 'nano-33-ble: yellow', 'nucleo-f401re: green, red', 'nucleo-f446re: green, red', 'blackpill: blue, red']);
+  // (an Arduino's L is its sketches', not in its row)
+  for (const id of Object.keys(LED_COLOURS)) assert.ok(MCU_BOARDS.some((b) => b.id === id && (b.led || /^arduino-/.test(id))), `${id}: a board with a LED of its own`);
+  // (red is a lit LED's own fill; the others a rule each)
+  const css = fs.readFileSync(new URL('../web/css/circuit-editor.css', import.meta.url), 'utf8');
+  const ruled = (c) => c === 'red' || css.includes(`.circ-bd-led.circ-bd-on.circ-bd-${c} {`);
+  for (const c of new Set(Object.values(LED_COLOURS).flatMap((x) => Object.values(x)))) assert.ok(ruled(c), c);
+  // (the LaunchPads', their table's)
+  const draw = (id) => withFakeDom(() => { const g = new FakeEl('g'); drawMcuParts(g, id, { lights: { D1: 1, D2: 1, LED1: 1, LED2: 1 }, ins: {} }); return g.all; })
+    .filter((e) => /circ-bd-on/.test(e.attrs.class ?? '')).map((e) => `${e.attrs['data-part']} ${e.attrs.class}`);
+  assert.deepEqual([draw('msp-exp430g2et'), draw('msp-exp430fr2433')], [['D1 circ-bd-led circ-bd-green circ-bd-on', 'D2 circ-bd-led circ-bd-red circ-bd-on'], ['LED1 circ-bd-led circ-bd-red circ-bd-on', 'LED2 circ-bd-led circ-bd-green circ-bd-on']]);
 });
 
 test('#8366 the processor boards\' own parts drawn on the bench, on their drawings: at rest, and as they show on the bench\'s run', () => {

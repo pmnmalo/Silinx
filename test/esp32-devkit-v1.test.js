@@ -60,12 +60,11 @@ test('#10123 the DevKitC\'s module, buses, clock and MicroPython; its own LED, a
 });
 
 test('#10123 its drawing: 51 x 28 mm by its pins\' 0.1 inch, its pins where its part\'s are, its parts where the board has them', () => {
-  const a = BOARD_ART[ID], { art, W, H, at, l, on, colour } = devkitV1Art(), mm = (px) => px / a.pitch * 2.54;
+  const a = BOARD_ART[ID], { art, W, H, at, l, on } = devkitV1Art(), mm = (px) => px / a.pitch * 2.54;
   const pcb = Number(/^<rect x="1" y="1" width="([\d.]+)"/.exec(art)[1]) + 2;
   assert.ok(Math.abs(mm(pcb) - 51.3) < 0.3 && Math.abs(mm(H) - 28.1) < 0.3, `${mm(pcb)} x ${mm(H)}`);
   assert.deepEqual([W, H, at('EN'), at('5V'), at('3V3')], [a.w, a.h, { x: 56, y: 253 }, { x: 392, y: 253 }, { x: 392, y: 13 }]);
   // (its LEDs at the two ends of the row of resistors, the blue one on GPIO2's side; EN on VIN's side, BOOT on 3V3's; the regulator VIN's)
-  assert.equal(colour, 'blue');   // (its LED's; its power LED red)
   assert.ok(l.x === on.x && l.y < H / 2 && on.y > H / 2);
   const { points } = MCU_CHIP[ID];
   assert.ok(points['EN button'].y > H / 2 && points['BOOT button'].y < H / 2 && points.LDO.y > H / 2 && points['CP2102 RXD'].y < H / 2);

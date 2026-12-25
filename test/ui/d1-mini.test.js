@@ -79,6 +79,9 @@ uiTest('#10123 New Project in Portuguese: a LOLIN D1 mini\'s, its own examples a
   await tryDeviceOnBench(page, 'd1mini');
   const art = await boardArtOf(page, 'd1mini');
   assert.equal(await page.eval((a) => document.querySelector(`${a} .circ-bd-led title`).textContent, art), 'LED (GPIO2, on at 0)');
+  // (#10541: lit blue, as the real one)
+  await page.waitFor((a) => document.querySelector(`${a} .circ-bd-led`).classList.contains('circ-bd-on'), [art], { what: 'the LED drawn lit', timeout: 60000 });
+  assert.equal(await page.eval((a) => getComputedStyle(document.querySelector(`${a} .circ-bd-led`)).fill, art), 'rgb(58, 160, 255)');
   for (const on of [true, false]) await page.waitFor((a, want) => document.querySelector(`${a} .circ-bd-led`).classList.contains('circ-bd-on') === want, [art, on], { what: `the LED drawn ${on ? 'lit' : 'dark'}`, timeout: 60000 });
   assert.deepEqual(await warnings(page), []);
 });
