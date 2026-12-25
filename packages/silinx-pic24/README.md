@@ -100,8 +100,9 @@ const node = new Pic24Node({ hex });
 ## The dsPIC33's core
 
 `silinx-pic24/dspic` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is the PIC24's core with the dsPIC33's DSP
-engine: an entry of its own, that the PIC24's does not load. The core alone so far: no chip's memory map, clock, vectors or
-peripherals.
+engine: an entry of its own, that the PIC24's does not load. `createMu810({ program, config })` is the dsPIC33EP512MU810: its memory
+map, clock and PLL, ports, pin select, timers, UARTs, external interrupts and watchdog; its other peripherals are not emulated yet, and said
+when a program turns one on.
 
 ```js
 import { DspCPU, dspAssemble } from 'silinx-pic24/dspic';
@@ -119,8 +120,8 @@ const cpu = new DspCPU(words, { ySpace: [0x1800, 0x1fff] });   // (the Y data sp
 
 Its encodings are checked against xc16-as; its arithmetic against the Programmer's Reference Manual's worked
 examples (DS70000157) and a reference written in its tests from its description; not yet against MPLAB X's simulator nor a device.
-Not there yet: what the dsPIC33E adds to the PIC24's other instructions (MULW, MOVPAG, CPBxx, REPEAT's 15 bits and its Wn, the stack frame's SFA) and
-its cycles (a branch taken, a call and a return take more): the cycles are the PIC24F's.
+The dsPIC33E's own instructions (CALL.L, GOTO.L, CPBxx, MOVPAG, MULW, REPEAT's 15 bits and its Wn), the stack frame's SFA and its cycles are
+there too.
 
 ## The mid-range PIC
 

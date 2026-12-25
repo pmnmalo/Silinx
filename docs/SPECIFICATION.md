@@ -1591,7 +1591,17 @@ phases: the core, the chip around it, its board on the bench. The core is there;
 - **The dsPIC33EP512MU810's memory map:** 175,104 flash words, registers to 0x0FFF, 52 Kbytes of RAM from 0x1000 (the Y data space
   from 0x9000), the interrupt controller at 0x0800; an address with no memory reads 0. W15, and W14 while its frame is
   active, never go through a page. A pointer that leaves its page does not change DSRPAG or DSWPAG, as the device's does.
-  Its peripherals, clock and configuration are still to come.
+- **The dsPIC33EP512MU810 around the core** (`createMu810`): its configuration words at 0xF80004 (an absent one erased: the FRC
+  over FRCDIV, the watchdog and the JTAG port on); its oscillator, the FRC at 7.37 MHz with OSCTUN, the PLL of PLLPRE, PLLDIV and
+  PLLPOST, whose input, VCO and output out of the data sheet's ranges are said; the clock's registers kept through any reset but
+  a power-on's; no direct switch between the two PLL sources, said and not done; its ports A to G (RG2 and RG3 inputs only)
+  with the change notification on either edge; its pin select; Timer1 to Timer9 and the four 32-bit pairs; UART1 to UART4; INT0
+  to INT4; its watchdog and window, on 32 kHz as the data sheet counts its periods. Not modelled: the oscillators' start-up and
+  the PLL's lock times, the fail-safe clock monitor, two-speed start-up, ROI, a timer's external clock pin, the Peripheral Module
+  Disable registers.
+- **What it does not emulate yet is said:** a program that turns on the A/D converters, input capture, output compare, SPI, I2C, the
+  parallel master port, CAN, USB, DMA, the PWM, an encoder, the DCI, the CRC, the clock-calendar, a comparator, the auxiliary PLL or
+  the reference clock is told once; their registers are memory. A flash write ends at once and changes nothing.
 - **The PIC24 is not changed by it:** the DSP instructions are illegal on it, as on the device, and it loads none of them.
 - Its reference is the Programmer's Reference Manual (DS70000157) and its worked examples, its registers and addressing the
   dsPIC33EP512MU810's data sheet (DS70616); its encodings are checked against xc16-as.

@@ -11,9 +11,17 @@ import { RCON_BITS } from './mcu.js';
 const LPRC_HZ = 31e3;
 const WINDOW = [0.75, 0.5, 0.375, 0.25];   // (WDTWIN[1:0]: the window, a share of the period)
 
+// FWDT as the PIC24FJ1024GB610 has it: a dsPIC33's its own (#5506). periods: the time-out, in LPRC periods; mode: 3 on, 2 in software, 1 while
+// not asleep, 0 off; closed: the period's share before the window (0: no window)
+const GB610_WDT = {
+  lprcHz: LPRC_HZ, periods: (f) => ((f >> 4) & 1 ? 128 : 32) * (1 << (f & 15)), mode: (f) => (f >> 5) & 3,
+  closed: (f) => ((f >> 7) & 1 ? 0 : 1 - WINDOW[(f >> 8) & 3]),
+};
+
 export class Watchdog {
-  constructor(mcu) {
+  constructor(mcu, spec = GB610_WDT) {
     this.mcu = mcu;
+    this.spec = spec;
     this.start = 0;        // the cycle its count started at
     this.event = null;
     const cpu = mcu.cpu;
@@ -26,9 +34,9 @@ export class Watchdog {
 
   get fwdt() { return this.mcu.config.words.FWDT; }
   /** Its period (s): the prescaler's 32 or 128 LPRC periods, times the postscaler's 2^WDTPS. */
-  get period() { return ((this.fwdt >> 4) & 1 ? 128 : 32) * (1 << (this.fwdt & 15)) / LPRC_HZ; }
+  get period() { return this.spec.periods(this.fwdt) / this.spec.lprcHz; }
   get enabled() {
-    switch ((this.fwdt >> 5) & 3) {
+    switch (this.spec.mode(this.fwdt)) {
       case 3: return true;
       case 2: return (this.mcu.rcon & RCON_BITS.SWDTEN) !== 0;
       case 1: return !this.mcu.cpu.sleeping;
@@ -57,9 +65,10 @@ export class Watchdog {
 
   // CLRWDT: before the window (the windowed mode) a reset, else the count cleared
   clear(instruction) {
-    if (instruction && this.enabled && !((this.fwdt >> 7) & 1)) {
+    const closed = this.spec.closed(this.fwdt);
+    if (instruction && this.enabled && closed) {
       const elapsed = (this.mcu.cpu.cycles - this.start) / this.mcu.cyclesIn(this.period);
-      if (elapsed < 1 - WINDOW[(this.fwdt >> 8) & 3]) { this.expire('CLRWDT before the watchdog\'s window'); return; }
+      if (elapsed < closed) { this.expire('CLRWDT before the watchdog\'s window'); return; }
     }
     this.restart();
   }
