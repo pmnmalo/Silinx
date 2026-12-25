@@ -37,7 +37,14 @@ const PUBLIC_ADDRESSES = new Set([
   'd48e9c9ebc87c8080a06452cbcafa230ec40c16b1ad77bb2763a3b4bc7c3429e',
   'ac9c234512663d023e0caadb823ea29c7eaae5543be3a8ec7418e833efeb3c03',
 ]);
-export const publicAddress = (text) => PUBLIC_ADDRESSES.has(crypto.createHash('sha256').update(text.toLowerCase()).digest('hex'));
+// The addresses that contributors confirmed, in public, for their own commits (#10099), hashed the same way: allowed as a
+// commit's author alone, in no file, message or committer
+const CONTRIBUTOR_ADDRESSES = new Set([
+  'e0e8f07ff931d18e3290be620bd8ae75feb5af0c71aaf1c5c0229ea42b95b95d',
+]);
+const hashOf = (text) => crypto.createHash('sha256').update(text.toLowerCase()).digest('hex');
+export const publicAddress = (text) => PUBLIC_ADDRESSES.has(hashOf(text));
+export const contributorAddress = (text) => CONTRIBUTOR_ADDRESSES.has(hashOf(text));
 
 // Known, harmless matches: [file (or a RegExp of files), the matched text (or a RegExp, or a function of it), why]
 const ALLOW = [
@@ -53,6 +60,7 @@ const ALLOW = [
   [/./, /^(noreply@anthropic\.com|[\w.+-]+@users\.noreply\.github\.com)$/, 'no-reply addresses (the Co-Authored-By line of commits)'],
   [/./, 'noreply@github.com', 'GitHub\'s own address: the committer of a commit made on github.com'],
   [/^\((author|committer) of [0-9a-f]+\)$/, publicAddress, 'the maintainer\'s public commit addresses (#3366)'],
+  [/^\(author of [0-9a-f]+\)$/, contributorAddress, 'the addresses contributors confirmed for their own commits (#10099)'],
   [/^\(committer of (4525058|7e935ac)\)$/, /./, 'two commits of the quality comparison made on the self-hosted runner before '
     + '#486, whose committer was named after the machine\'s local user and name: the history cannot be rewritten (#3366)'],
   [/./, 'git@github.com', 'GitHub\'s ssh login, in a repository\'s ssh address (#3195): no one\'s address'],

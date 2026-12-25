@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import './git-env.js';   // (git's own variables taken out, #10549)
-import { scanRepo, scanHistory, scanText, scanBuffer, scanFiles, nameHash, isXilinxBitstream, publicAddress, SELF } from '../scripts/check-private-data.mjs';
+import { scanRepo, scanHistory, scanText, scanBuffer, scanFiles, nameHash, isXilinxBitstream, publicAddress, contributorAddress, SELF } from '../scripts/check-private-data.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const kinds = (file, text) => scanText(file, text).map((x) => `${x.kind}: ${x.text}`);
@@ -285,6 +285,15 @@ test('the allow-list (#3366): the maintainer\'s public addresses by their hash, 
   assert.equal(kinds('(author of 4525058)', runner).length, 2);
   assert.equal(kinds('(committer of 0000000)', runner).length, 2);
   assert.equal(publicAddress(`ana${at}${dot('mail', 'pt')}`), false);
+  assert.equal(contributorAddress(`ana${at}${dot('mail', 'pt')}`), false);
+});
+
+test('#10099 a contributor\'s confirmed address: allowed as a commit\'s author, refused as a committer, in a message and in a file', (t) => {
+  const authors = execFileSync('git', ['log', '--format=%ae'], { cwd: path.join(import.meta.dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n');
+  const address = authors.find((a) => contributorAddress(a));
+  if (!address) return t.skip('no commit of a contributor in this checkout\'s history (a shallow one)');
+  const found = (where) => kinds(where, `Ana <${address}>`).length > 0;   // (true or false alone: a failure does not print it)
+  assert.deepEqual(['(author of 0000000)', '(committer of 0000000)', '(message of 0000000)', 'README.md'].map(found), [false, true, true, true]);
 });
 
 test('the history scan (#555): the history of HEAD (main), not the other branches', () => {
