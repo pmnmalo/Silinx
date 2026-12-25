@@ -179,6 +179,14 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
     more = false;
     for (const d of assigned) if (!d.z && d.values.some(v => carriesZ(v, z))) { d.z = true; if (!z.has(d.sig)) { z.add(d.sig); more = true; } }
   }
+  // (an inout's copy out may be at Z by what drives the port inside, never by the Z that its copy in brings from the other drivers, #10863)
+  const own = new Map();
+  const mayBeZ = (d) => {
+    if (!d.port) return !!d.z;
+    if (!own.has(d)) { own.set(d, true); own.set(d, (drivers.get(d.port) ?? []).filter(drives).every(mayBeZ)); }
+    return own.get(d);
+  };
+  for (const d of assigned) if (d.port) d.z = mayBeZ(d);
   // the primitive a driver is the output of: its process is in the primitive's model, or copies the port of one
   const found = new Map();
   const primitiveOf = (d) => {

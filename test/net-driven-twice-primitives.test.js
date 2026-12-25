@@ -101,3 +101,15 @@ test('#10838 not refused: a driver that is always Z, bits apart, a pull beside a
   const tb = { path: 'tb.v', lang: 'verilog', role: 'sim', text: "module tb; reg a = 0, b = 1, en = 0, e2 = 1; wire y;\nassign y = en ? 1'b0 : 1'bz;\nt t1 (a, b, en, e2, y);\nendmodule" };
   assert.deepEqual(checks([...V(U, 'inout y'), tb], 'tb'), [], 'a test bench');
 });
+
+test('#10696 a pull on one bit of a bus is no driver, in either order: beside an assignment with its Z, a module\'s inout, an IOBUF, an OBUFT', () => {
+  const pad = { path: 'w.v', lang: 'verilog', text: "module w(input i, t, inout io);\nassign io = t ? 1'bz : i;\nendmodule" };
+  const vpad = { path: 'w.vhd', lang: 'vhdl', text: "library ieee; use ieee.std_logic_1164.all;\nentity w is port (i, t : in std_logic; io : inout std_logic); end;\narchitecture r of w is begin io <= 'Z' when t = '1' else i; end;" };
+  const vhd = (x, y) => ({ path: 't.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;\nlibrary unisim; use unisim.vcomponents.all;\nentity t is port (a, en : in std_logic; y : inout std_logic_vector(1 downto 0); q : out std_logic); end;\narchitecture r of t is begin\n${x}\n${y}\nend;` });
+  for (const pull of ['PULLUP', 'PULLDOWN']) {
+    for (const one of ["assign y[0] = en ? 1'bz : a;", 'w u (a, en, y[0]);', 'IOBUF u (.I(a), .T(en), .O(q), .IO(y[0]));', 'OBUFT u (.I(a), .T(en), .O(y[0]));'])
+      for (const two of [[one, `${pull} p (.O(y[0]));`], [`${pull} p (.O(y[0]));`, one]]) taken([pad, ...V(two.join('\n'), 'inout [1:0] y, output q')], two.join(' '));
+    for (const one of ["y(0) <= 'Z' when en = '1' else a;", 'u : entity work.w port map (a, en, y(0));', 'u : IOBUF port map (I => a, T => en, O => q, IO => y(0));', 'u : OBUFT port map (I => a, T => en, O => y(0));'])
+      for (const two of [[one, `p : ${pull} port map (O => y(0));`], [`p : ${pull} port map (O => y(0));`, one]]) taken([vpad, vhd(...two)], two.join(' '));
+  }
+});
