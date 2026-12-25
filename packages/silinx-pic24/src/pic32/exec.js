@@ -65,8 +65,9 @@ export function exec(cpu, op) {
     case 0x0f: if (rs) throw reserved(op); r[rt] = op << 16; break;                      // LUI
     case 0x10: cop0(cpu, op, r, rs, rt, (op >>> 11) & 31); break;
     case 0x11: case 0x12: case 0x13: case 0x31: case 0x32: case 0x35: case 0x36: case 0x39: case 0x3a: case 0x3d: case 0x3e: {
-      // the floating point's and coprocessor 2's, with their loads and stores
-      const unit = (op >>> 26) & 3;
+      // the floating point's and coprocessor 2's, with their loads and stores; 0x13 is COP1X, the floating point's in release 2
+      // (LLVM's assembler has it so; that Cause's CE is 1 for it is inferred: Microchip's documents do not say)
+      const unit = op >>> 26 === 0x13 ? 1 : (op >>> 26) & 3;
       throw new Trap(CPU, `the PIC32MX has no coprocessor ${unit}${unit === 1 ? ' (floating point)' : ''}: ${hex(op)}`, { unit });
     }
     case 0x1c: special2(cpu, op, r, rs, rt, (op >>> 11) & 31); break;

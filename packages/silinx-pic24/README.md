@@ -323,8 +323,11 @@ What it does not do, or assumes:
   instructions and what each does, the multiply / divide unit's latencies. (For a division the manual says 12, 20, 28 or 35 clocks:
   the data sheet's, the chip's own, are used.)
 
-**What it is not checked against:** none of the three gives an instruction's encoding, nor MIPS16e's instructions. Those are MIPS's
-manuals', not read: the encodings in the tests were written for them. Nor was it run with a compiler's program, or compared with
+MIPS32's encodings agree with the tests of LLVM's assembler (`llvm/test/MC/Mips` at `llvmorg-23.1.8`): each instruction with its
+bytes there, by whole words but for BLTZ and JALX, by some of their bits.
+
+**What it is not checked against:** EXT, MOVZ, MOVN, RDPGPR, WRPGPR and MIPS16e have no bytes in those tests, and Microchip's
+documents give no encoding: those in the tests were written for them. Nor was it run with a compiler's program, or compared with
 MPLAB X's simulator or a device.
 
 ## The package
