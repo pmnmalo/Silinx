@@ -63,8 +63,8 @@ A JSON object, version 7. Coordinates are on a grid of 10.
 
 ### Names
 
-- Rename… accepts a letter followed by letters, digits and single underscores, not at the end; not a reserved word of VHDL,
-  Verilog or SystemVerilog; not the name of another instance or marker, in any letter case. A net name and
+- Rename…, and an instance's Instance name in Properties, accept a letter followed by letters, digits and single
+  underscores, not at the end; not a reserved word of VHDL, Verilog or SystemVerilog; not the name of another instance or marker, in any letter case. A net name and
   a module's instance may have a range; a net name may be the name of a marker.
 - An instance left without a name gets the next `inst_n`. A marker and a net name cannot be left empty.
 - Two markers cannot have one name: the second is refused, and a net name of the same name connects to the first.
@@ -119,7 +119,7 @@ A JSON object, version 7. Coordinates are on a grid of 10.
 - A pin of width *w* on *N* copies is a bus of *N* × *w* bits: each copy takes its slice.
 - An input ticked in Shared pins goes whole to every copy. An input on a net already fixed at *w* bits is shared too, with a
   warning. An output shared by the copies is an error.
-- The HDL has one instance per copy: `reg_3` to `reg_0`.
+- The HDL has one instance per copy: `reg_3` to `reg_0`. No other instance may have a copy's name.
 
 ### The HDL made from a schematic
 
@@ -132,6 +132,7 @@ A JSON object, version 7. Coordinates are on a grid of 10.
   all those with the same options and the same pins connected, before the schematic's own and in its file.
 - A module's instance is connected by port name; an open output is `open` in VHDL and empty in Verilog. A generic is written
   only when given.
+- An instance name escaped in a Verilog source, `\a.b`, is an extended identifier in VHDL, `\a.b\`.
 - An open input of a symbol is 0, an enable too: an open T of a BUFT enables it, an open E of a BUFE, a multiplexer, a DEMUX or
   a decoder disables it. But an open CE of a flip-flop or a CNT is active, their open clears, presets, resets and sets are
   inactive, and an open input of a module's instance is left undriven. Each is a warning.
@@ -148,7 +149,9 @@ A JSON object, version 7. Coordinates are on a grid of 10.
 It reports what the nets and the making of the HDL find. Among the errors:
 
 - a module not in the project; a pin connected that its module no longer has, or has in another direction;
-- an invalid net or marker name; a net with several names; two instances, or two markers, of one name;
+- an invalid net or marker name, or an invalid name of an instance that the HDL writes: a module's, a primitive's, an HDL
+  block's (`a__b` is valid in Verilog, not in VHDL);
+- a net with several names; two instances, or two markers, of one name, an array's copies included;
 - a width mismatch, with the widths; a net with several drivers, with their list; an output with tri-state outputs;
 - a bus tap the wrong way round, outside its bus, or with its MSB below its LSB; a net name outside its bus; a bus driven both
   by a driver and through a tap;
@@ -159,6 +162,7 @@ Among the warnings:
 
 - an input pin, a marker or a wire not connected; a net with no driver, or with one connection only;
 - a net name on no wire; a marker's net that also has another name (the marker's is used);
+- an invalid name of a gate, which the HDL has only in its comments;
 - a symbol out of date with its module; an array's pin shared because of its net's width; a reserved word that still compiles;
 - what the HDL ties, skips or renames.
 
@@ -249,7 +253,7 @@ panels and keys, [UI-GUIDELINES.md](UI-GUIDELINES.md).
   first state.
 - The machine is Mealy when at least one transition sets an output, else Moore. This is worked out, never chosen: a stored
   `type` is ignored.
-- A state's and a transition's *look* (colours, line, text) is saved only where it differs from the default. A valid look
+- A state's and a transition's *look* (colours, line, text) is saved only where it differs from the default. A look
   never changes the HDL.
 
 ### Behaviour
@@ -280,6 +284,9 @@ registers, registered outputs and generics.
 - `+` is OR, except inside an operand of a comparison or of a shift, where it adds.
 - From the loosest to the tightest: `||`, `&&`, `|`, `^`, `&`, equality, order, shift, `+ -`, then NOT.
   `+`, `or` and `∨` bind as `||`; `.`, `·`, `and` and `∧` as `&&`: `a + b.c` is `a + (b.c)`.
+- So an XOR and `|` bind tighter than `.`, `·`, `∧` and `and`: `a ^ b.c` is `(a ^ b).c` and `a | b.c` is `(a | b).c`, where
+  a truth table reads `a ^ (b.c)` and `a | (b.c)`. Either beside such an AND without parentheses gives a warning, with both
+  readings. Beside `&&` and `&` it gives none.
 - Two operands side by side, real numbers and x or z digits are errors, as are more than 128 nested levels.
 - Values are unsigned and widths follow Verilog's rules in both languages: a result wraps, and a literal with no size has
   32 bits. A multi-bit value on its own means "not zero".
@@ -316,7 +323,8 @@ The initial state takes the first code and the others follow in list order.
   - a valid name is a letter, then letters, digits and single `_`, not at the end;
   - VHDL's reserved words count in any letter case, Verilog's as written; a state's name may be a reserved word;
   - the module, the clock, the reset, the inputs and the outputs have different names, whatever the letter case, and none of
-    the generated HDL's own, such as `state_reg`; the states' names differ from one another in the same way, but a state may
+    the generated HDL's own, such as `state_reg` and each state's constant, `S_<state>`; the message says what has the
+    name; the states' names differ from one another in the same way, but a state may
     be named as an input;
 - a width that is a number but not a whole one from 1 to 32; an output value that is not a constant; a value given to a
   non-output;
@@ -325,7 +333,8 @@ The initial state takes the first code and the others follow in list order.
 - under the user-defined encoding, a code missing, not binary, over 32 bits, or equal to another once zero-extended.
 
 **Warnings**: a diagram with no states; a Verilog reserved word in another letter case, such as `Wire`; a value that does not
-fit its output's width; a state that cannot be reached from the initial one, or has no exit; a transition never taken; two
+fit its output's width; a look that is not valid, drawn as the default one; an XOR or a `|` beside a Boolean AND with no
+parentheses (above, under Conditions); a state that cannot be reached from the initial one, or has no exit; a transition never taken; two
 transitions both true for some input, with an example; an output that always keeps its default value.
 
 **Information**: input combinations no transition covers, for which the machine stays, in a state with a transition to
@@ -372,7 +381,8 @@ to the same state with the same outputs are no overlap.
   `<name>_asm`. Neither stays linked to its source. A diagram with errors is refused, and so is a chart with more
   than 4096 paths from a state.
 - In the chart each condition is a decision, in priority order, and each transition's outputs a conditional output box. A
-  user-defined encoding becomes binary: a chart has no codes of its own.
+  user-defined encoding becomes binary, a chart having no codes of its own, with a warning when its codes are not those
+  that binary gives.
 
 ### MCP tools
 
@@ -443,7 +453,8 @@ An ASM chart (`*.asm.json`) is a state machine drawn as boxes. It can also hold 
   generic or an unknown name.
 
 **Warnings**: an empty chart; a Verilog reserved word in another letter case; a value truncated to its target's width; a
-literal wider than what it is compared with; a target assigned twice in one box; both exits of a decision going to the same
+literal wider than what it is compared with; in a decision or an action's value, an XOR or a `|` beside a Boolean AND with
+no parentheses, as in a state diagram's condition; a target assigned twice in one box; both exits of a decision going to the same
 box; a decision without exits in an every-cycle block; an `others` never taken; a box or a state that cannot be reached.
 
 **Information**: a box shared by several states, whose logic is repeated for each. Decisions always true and outputs never
@@ -595,8 +606,8 @@ The notation is how Silinx writes the Boolean expressions that it derives. There
   With the engineering notation, a condition typed with `/` is drawn with bars.
 - **Reading back**: a table's expression shown in any of the five reads back as the same function.
 - **Conditions** also have comparisons, arithmetic and buses. A bitwise operator on a bus keeps its own sign where the
-  notation's would mean another thing. In a condition a space is not an AND, and `^` binds before `.` and `&&`:
-  `a ^ b.c` is `(a ^ b).c`, where in a truth table it is `a ^ (b.c)`.
+  notation's would mean another thing. In a condition a space is not an AND, and `^` and `|` bind before `.`,
+  unlike in a truth table (above, under a state diagram's Conditions).
 
 In the MCP server, `set_notation` reads or sets the server's notation or, with a project and a path, a table's own;
 `settings` removes the table's. `related_view` takes a notation for one call.
@@ -654,7 +665,9 @@ The console has the errors and warnings after every change. **Check** adds the t
   that take, or two that put, tokens between the same place and transition.
 - **Warnings**: a place or a transition not connected; a transition that takes no token, so fires on every edge while
   its guard is true; an arc, not an inhibitor one, whose weight is past its place's capacity, so its transition never
-  fires; an output's value that does not fit in its width; a module's, clock's, reset's or port's name reserved only in a later VHDL, as `context`.
+  fires; an output's value that does not fit in its width; in a guard, an XOR or a `|` beside a Boolean AND with no
+  parentheses, as in a state diagram's condition; a module's, clock's, reset's or port's name reserved only in a later
+  VHDL, as `context`.
 - **From the token game**, warnings: a transition that no reachable marking enables; a deadlock that can be reached,
   with a shortest firing sequence to it. Past 20 000 markings, or in a net with no transitions, Check says nothing of
   either.
@@ -740,6 +753,7 @@ readings.
 ### What it makes
 
 - The symbols are placed where they were drawn, with markers and routed wires. The gates are `U1`, `U2`… from the left.
+- A wire that could not be routed clear of the others is drawn all the same, with a warning in the console.
 - A Q̄ output is an inverter after Q.
 - It replaces the schematic's symbols, wires, markers and net names, as one Undo step. The language, the description, the
   graphics and the kept HDL stay, and the sheet does not shrink.
