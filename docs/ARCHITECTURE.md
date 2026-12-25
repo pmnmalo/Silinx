@@ -102,8 +102,8 @@ Where each part sits, what exists today and what is planned (its phase and issue
 - **The PIC16 C compiler** is Silinx's own in JS too (#10325), an entry of that package (`silinx-pic24/pic16-cc`) that the
   emulator does not load, under its MIT licence (decided, Pedro, 2026-12-24). The Build of a PIC16 device loads it
   on first use (`core/pic16-device-build.js`), in the page and on the local server.
-- **The PIC32MX's core** (#5506) is an entry of that package too (`silinx-pic24/pic32`): a MIPS32 core of Silinx's own, not
-  QEMU, so that it runs in the browser. Nothing of the IDE uses it yet.
+- **The PIC32MX's emulator** (#5506) is an entry of that package too (`silinx-pic24/pic32`): a MIPS32 core of Silinx's own, not
+  QEMU, so that it runs in the browser, and the PIC32MX360F512L's peripherals around it. Nothing of the IDE uses it yet.
 - **XC16** is the user's (proprietary, as ISE is): the local server runs it; in the browser alone the student gives a
   `.hex`. Built from its GPL source for WebAssembly (`cc1`, `as`, `ld` with Emscripten and a driver of Silinx's own,
   as Yosys is) it would run in the browser too: an experiment first (#5491), a phase of its own if it succeeds.

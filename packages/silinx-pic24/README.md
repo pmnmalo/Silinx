@@ -282,16 +282,21 @@ at address 0 not executed after a reset.
 ## The PIC32MX
 
 `silinx-pic24/pic32` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is the core of Microchip's PIC32MX, a MIPS32
-release 2 one (MIPS's M4K), in the PIC32MX360F512L's memories. It is the core alone so far: the chip's peripherals are not
-there, their registers read 0 and ignore writes, said once.
+release 2 one (MIPS's M4K), in the PIC32MX360F512L: its memories and its peripherals. No board has it yet.
 
 ```js
 import { Pic32Mcu } from 'silinx-pic24/pic32';
 
-const pic = new Pic32Mcu(hex);
-pic.run(80000);                      // the core's clocks
-pic.cpu.r[2]; pic.cpu.log;           // v0; what it had to say
+const pic = new Pic32Mcu(hex, { crystals: { posc: 8e6, sosc: 32768 } });   // the board's crystals, in Hz
+pic.uarts[1].onTransmit((c) => process.stdout.write(String.fromCharCode(c)));
+pic.ports.onChange((pin, level) => {});                                    // 'RA0'; 0, 1, or null: not driven
+pic.ports.setInput('RD6', 0);
+pic.adc.setAnalog('RB5', 1.2);                                             // volts
+pic.run(80000);                                                            // the system clock's periods
+pic.cpu.r[2]; pic.cpu.log;                                                 // v0; what it had to say
 ```
+
+The core:
 
 - **MIPS32 release 2's integer instructions**, the branches' and jumps' delay slots, the likely branches, the multiply /
   divide unit's HI and LO, LL and SC;
@@ -303,11 +308,32 @@ pic.cpu.r[2]; pic.cpu.log;           // v0; what it had to say
 - **the fixed mapping** of the addresses (kseg0, kseg1, kuseg), user mode, a bus error where there is no memory;
 - **the `.hex`** by physical or virtual address, its configuration words.
 
+The chip's peripherals, each register with its CLR, SET and INV:
+
+- **the interrupt controller**: the requests, their priorities and subpriorities, one vector or each its own, the register set, the
+  five external interrupts;
+- **the ports** A to G (TRIS, PORT, LAT, ODC), the pins that JTAG, the analog inputs or a module take, the change notification;
+- **the clocks**: the oscillators, the PLL and the dividers by the configuration words, a change by the program (OSCCON, unlocked
+  by SYSKEY), the peripheral bus's clock; WAIT's Idle and Sleep, and what each stops;
+- **Timer1 to Timer5**, alone or in 32-bit pairs, by the clock, a pin or the secondary oscillator, gated;
+- **UART1 and UART2** and **SPI1 and SPI2**, bit by bit on their pins, their buffers, errors and requests, CTS and RTS, the SPI
+  as a master or a slave in its four modes; a character or a word can be given and taken whole too (`onTransmit`, `receive`,
+  `onTransfer`);
+- **the A/D converter**: its triggers, its clock, the scan, the two buffers, the alternate inputs, the external references, the formats;
+- **the watchdog and the resets** (`pic.reset('EXTR')`), RCON's causes.
+
 What it does not do, or assumes:
 
 - an instruction takes 1 cycle and an interrupt's entry 1 more. A product waits 1 or 2 for its result, a division 12, 19, 26
   or 33 by its dividend's size (the data sheet's table 3-1). The flash's wait states, the prefetch cache and the clock that an
-  instruction waits for the load just before it are not modelled;
+  instruction waits for the load just before it are not modelled: the registers that set them (CHECON, the bus matrix's) are kept only;
+- not there, said when the program touches one of their registers: I2C, input capture, output compare, the parallel master port, DMA,
+  the comparators and their reference, the real-time clock, the flash's programming, the CRC. Not there and said when set: the
+  UARTs' infrared, ABAUD, simplex RTS and ADM_EN, the SPI's framed mode;
+- an oscillator starts and the PLL locks in their nominal times; the FRC and the LPRC have no error;
+- the request of the change notification comes back while a pin differs from what the program last read of its port, as the manual
+  has it read before the flag is cleared; a port's pin that is analog reads 0 (the ports' section; the converter's own text of
+  AD1PCFG says 1); the converter samples at once, its capacitor not modelled;
 - a write to coprocessor 0 is seen by the next instruction: the device may need others between (its hazards), not said;
 - CACHE, PREF, SYNC and SYNCI do nothing; the trace registers, and Status's RE (the bytes reversed in user mode), are not
   emulated, said; of the debug exceptions there is SDBBP's only;
@@ -322,6 +348,10 @@ What it does not do, or assumes:
 - the *PIC32MX3XX/4XX* data sheet (DS61143H): the memories and the configuration words' addresses, the names of the
   instructions and what each does, the multiply / divide unit's latencies. (For a division the manual says 12, 20, 28 or 35 clocks:
   the data sheet's, the chip's own, are used.)
+- the manual's sections of the peripherals: oscillators (DS61112H), I/O ports (DS61120D), timers (DS61105F), UART (DS61107G), SPI
+  (DS61106G), A/D converter (DS61104E), resets (DS61118E), watchdog (DS61114E), power saving (DS61130F), memories and prefetch
+  (DS61115E, DS61119E), with the data sheet's register map, pins, interrupt numbers and limits. Some are of later chips of the family
+  too: where one differs from the data sheet, the data sheet's is used.
 
 MIPS32's encodings agree with the tests of LLVM's assembler (`llvm/test/MC/Mips` at `llvmorg-23.1.8`): each instruction with its
 bytes there, by whole words but for BLTZ and JALX, by some of their bits.
