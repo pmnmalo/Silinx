@@ -4,6 +4,7 @@
 // test/ui/mcp-parity-surfaces.test.js walks them on the examples.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { SURFACE_PARITY } from '../core/mcp-parity-surfaces.js';
 import { VIEW, EDITOR } from '../core/mcp-parity.js';
 import { TOOLS } from '../server/mcp.js';
@@ -54,4 +55,14 @@ test('#8966 Try it is no process: no Processes row of it (no process tree has on
 
 test('#8616 no tool missing: the walk\'s own finds (#8642-#8644) all made', () => {
   assert.deepEqual(Object.entries(SURFACE_PARITY).filter(([, e]) => e.missing).map(([p]) => p), []);
+});
+
+test('#10605 the text editor\'s right-click menu: every item its source has is in the table, Rename Symbol… by rename_symbol', () => {
+  const app = fs.readFileSync(new URL('../web/js/app.js', import.meta.url), 'utf8'), at = app.indexOf("ed.view.dom.addEventListener('contextmenu'"), menu = app.slice(at, app.indexOf('longPressMenu(ed.view.dom', at));
+  // (a submenu's items, a name each, as `*`; Open <the drawing>; the primitives' submenu, its own function)
+  const labels = [...menu.matchAll(/\blabel: (?:'([^']+)'|`(Open) \$\{)(, submenu)?/g)].map((m) => (m[2] ? 'Open *' : m[1] + (m[3] ? ' > *' : '')));
+  assert.ok(labels.length >= 20, labels.join(', '));
+  assert.match(menu, /primTemplatesMenu\(/);
+  assert.deepEqual([...labels, 'Device Primitives > *'].filter((l) => !SURFACE_PARITY[`Text > Menu > ${l}`]), []);
+  assert.deepEqual(SURFACE_PARITY['Text > Menu > Rename Symbol…'], ['rename_symbol']);
 });
