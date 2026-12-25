@@ -216,10 +216,46 @@ Its C is compared with avr-gcc's, by random programs run on both chips' emulator
 not a copy of Microchip's XC8 and does not take all that XC8 takes. The names of the configuration's values are known for the
 common ones alone; the others are given by number (`WRT = 3`).
 
+## The PIC18
+
+`silinx-pic24/pic18` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is the core of Microchip's PIC18, 16-bit
+instruction words, as the PIC18F452 has it: an entry of its own, that loads nothing of the other families'.
+
+```js
+import { Pic18Cpu, parseHex } from 'silinx-pic24/pic18';
+
+const { program, config, ids, warnings } = parseHex(hex);
+const cpu = new Pic18Cpu(program, { config, ids });
+cpu.run(1000);                       // 1000 instruction cycles (Fosc / 4)
+```
+
+- the 75 instructions, their flags and cycles, the 8 x 8 multiplier; the banks and the access bank; INDFn, POSTINCn, POSTDECn,
+  PREINCn and PLUSWn of the three FSRs; PCL with PCLATH and PCLATU;
+- the 31-level stack, its top as TOSU:TOSH:TOSL, its full and empty ends with STVREN 1 or 0; the fast register stack;
+- the table reads, and the table writes' eight holding registers;
+- the interrupts' two priorities, or one vector with IPEN 0; their latency (3 cycles from the flag); Sleep;
+- the special function registers' reset values and read-only bits, the resets by their causes (RCON, STKPTR);
+- the `.hex`: the program, the ID locations, the 14 configuration bytes (`readConfig`), the data EEPROM's bytes.
+
+There are no peripherals yet: their registers only keep what is written to them, the watchdog's time-out is the caller's
+(`watchdog()`), a table write never reaches the program memory (EECON1 is not emulated), and the PLL's 2 ms to lock after
+Sleep are not counted. The code and write protections are read but only the table reads' are applied. Its reference is the
+PIC18FXX2's data sheet (DS39564C), checked against that only: not yet against MPLAB X's simulator nor a device. As in the
+mid-range's, the unknown values after a power-on are 0, and one more instruction runs before a waiting interrupt let in by
+another. The device ID's revision reads as 0. Where the data sheet differs from itself, its registers' own figures are
+followed: STKFUL for a full stack and STKUNF for an empty one (table 3-2 has them the other way round).
+
+The silicon errata (DS80150D, revision B5 of the device) correct nothing of the data sheet that the core follows. Their faults
+are not emulated, so a program that runs here may still meet them on such a device: a table write corrupted by a peripheral's
+interrupt; EEDATA corrupted unless it is read in the instruction right after the one that sets EECON1's RD, with the interrupts
+off, or when RD is set right after a write of EEADR; an instruction skipped when both interrupt priorities are used; wrong table
+reads above 0x1FFFFF; the MSSP's BF flag cleared by some instructions when BSR is 0x0F; DAW clearing a carry that was set; a GOTO
+at address 0 not executed after a reset.
+
 ## The package
 
 It imports nothing of Silinx and no npm package (`test/silinx-pic24-package.test.js`). Its tests are Silinx's,
-`test/pic24-*.test.js` (the mid-range's `test/pic24-pic16-*.test.js`).
+`test/pic24-*.test.js` (the mid-range's `test/pic24-pic16-*.test.js`, the PIC18's `test/pic24-pic18-*.test.js`).
 
 It is published on npm (`npm install silinx-pic24`), with npm's provenance, from its own tags
 ([#5509](https://github.com/pmnmalo/Silinx/issues/5509)). A release: `node scripts/changelog-release.mjs X --package
