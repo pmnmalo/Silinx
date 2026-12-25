@@ -123,6 +123,8 @@ function passed(root) {
   }
   return out;
 }
+/** A value that is Z and nothing else: its driver never drives. */
+const alwaysZ = (v) => passed(v).every(x => isC(x) && (x.val.x & x.val.v) === (1n << BigInt(x.val.w ?? x.t.w)) - 1n);
 const carriesZ = (v, z) => passed(v).some(x => x.k !== 'bin' && x.k !== 'un' && hasZ(x, z));
 
 const nameOf = (sig, path) => {
@@ -217,8 +219,8 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
       const [a, b] = [ds[i], ds[j]];
       const [pa, pb] = [primitiveOf(a), primitiveOf(b)];
       if (pa && pa === pb || [pa, pb].some(p => p && PULL.test(p.module))) continue;
-      // (a bus: each driver its Z; of two primitives, each with a pad's enable, no pad has both, #10696)
-      if (a.z && b.z && (simulation || !pa || !pb)) continue;
+      // (a bus: each driver its Z, in the language; a primitive's enable is the pad's own, which has no other: #10696, #10838)
+      if (a.z && b.z && (simulation || !pa && !pb || [a, b].some(d => d.values.length && d.values.every(alwaysZ)))) continue;
       const at = a.writes.flatMap(x => b.writes.filter(y => overlap(x, y)).map(y => [x, y]))[0];
       if (!at) continue;
       if (same(a, b)) { twin ??= [a, b]; if (whole(a, b)) spare?.add(b.proc); continue; }

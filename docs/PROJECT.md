@@ -618,7 +618,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   before it or not; an input driven from inside its module too ("Invalid use of input signal <a> as target."). So are an
   `inout` driven twice with no `Z`, and a tri-state beside a driver with none; under a test bench these two are simulated,
   the language's resolution being right there. So are two primitives with an output enable on one net (`OBUFT`, an `IOBUF`'s
-  pad, `SB_IO`, `OBZ`, `TBUF`…: a pad has one; #10696), at the lines of their instances. A tri-state bus written in the language,
+  pad, `SB_IO`, `OBZ`, `TBUF`…: a pad has one; #10696), at the lines of their instances, and one
+  of them beside a tri-state driver of the language (#10838), unless that driver is always `Z`. A tri-state bus written in the language,
   each driver with its `Z`, a `wand` / `wor`, slices apart, a `PULLUP` / `PULLDOWN` beside a driver and a memory that two processes
   write are no error. Two drivers are in conflict only where they surely share a bit (#10744):
   a part's bits are worked out wherever its bounds are constant (a slice, `+:`, `-:`, at a parameter, a generic or a genvar, a part of

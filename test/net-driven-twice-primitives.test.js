@@ -81,3 +81,23 @@ test('#10844 a module that holds a primitive, its inout on a bit of a bus: one a
   }
   taken(V('IOBUF u (.I(a), .T(en), .O(q), .IO(y[0]));\nPULLUP p (.O(y[0]));', 'inout [1:0] y, output q'), 'a pull on the bit');
 });
+
+test('#10838 a primitive with an enable beside a tri-state driver of the language, as XST refuses it (ob06): either order, a process, a bit, VHDL', () => {
+  const Z = "assign y = e2 ? 1'bz : b;";
+  refused(V(`${U}\n${Z}`), 't.v', 3, MULTI('y', 'lines 2 and 3'), 'ob06');
+  refused(V(`${Z}\n${U}`), 't.v', 3, MULTI('y', 'lines 2 and 3'), 'the other order');
+  refused(V(`${U}\nalways @* if (e2) y = 1'bz; else y = b;`, 'output reg y'), 't.v', 3, MULTI('y', 'lines 2 and 3'), 'a process');
+  refused(V(`IOBUF u (.I(a), .T(en), .O(q), .IO(y[1]));\nassign y[1] = e2 ? 1'bz : b;`, 'inout [1:0] y, output q'), 't.v', 3, MULTI('y', 'lines 2 and 3'), 'a bit');
+  const vhd = (first, second) => [{ path: 't.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;\nlibrary unisim; use unisim.vcomponents.all;\nentity t is port (a, b, en, e2 : in std_logic; y : out std_logic); end;\narchitecture r of t is begin\n${first}\n${second}\nend;` }];
+  const u = 'u : OBUFT port map (I => a, T => en, O => y);', w = "y <= 'Z' when e2 = '1' else b;";
+  for (const pair of [[u, w], [w, u]]) refused(vhd(...pair), 't.vhd', 6, MULTI('y', 'lines 5 and 6'), 'VHDL');
+});
+
+test('#10838 not refused: a driver that is always Z, bits apart, a pull beside a tri-state, two of the language, a test bench\'s', () => {
+  for (const body of [`${U}\nassign y = 1'bz;`, `assign y = 1'bz;\n${U}`]) taken(V(body, 'inout y'), body);
+  taken(V("IOBUF u (.I(a), .T(en), .O(q), .IO(y[1]));\nassign y[0] = e2 ? 1'bz : b;", 'inout [1:0] y, output q'), 'bits apart');
+  taken(V("PULLUP p (.O(y));\nassign y = e2 ? 1'bz : b;", 'inout y'), 'a pull');
+  taken(V("assign y = en ? 1'bz : a;\nassign y = e2 ? 1'bz : b;"), 'two of the language');
+  const tb = { path: 'tb.v', lang: 'verilog', role: 'sim', text: "module tb; reg a = 0, b = 1, en = 0, e2 = 1; wire y;\nassign y = en ? 1'b0 : 1'bz;\nt t1 (a, b, en, e2, y);\nendmodule" };
+  assert.deepEqual(checks([...V(U, 'inout y'), tb], 'tb'), [], 'a test bench');
+});
