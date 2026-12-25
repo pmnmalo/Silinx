@@ -11,6 +11,9 @@ import { TerminalNode } from '../core/bench-sim-terminal.js';
 import { CircuitNode } from '../core/bench-sim-circuit.js';
 import { AvrNode, loadAvr8js } from '../core/bench-sim-avr.js';
 import { stm32Contract } from '../core/bench-sim-stm32.js';
+import { unoR4Contract } from '../core/bench-sim-ra4m1.js';
+import { ra4m1Program } from '../core/ra4m1-compile.js';
+import { stm32ClangBuild } from '../core/stm32-clang.js';
 import { pic16Contract } from '../core/bench-sim-pic16.js';
 import { pic24Contract } from '../core/bench-sim-pic24.js';
 import { esp32c3Contract } from '../core/bench-sim-esp32c3.js';
@@ -274,6 +277,24 @@ int main(void) {
   assert.deepEqual([r.errors, r.warnings], [[], []]);
   const e = stm32Contract({ part: 'stm32f401re', hse: { hz: 8e6, bypassOnly: true }, firmware: { name: 'n.elf', data: r.elf } }).engine;
   stamps('stm32', e, ['PA5', 'PA6', 'PA7'], { ms: 3, seen: ['PA6'] });
+});
+
+test('#10749 an Arduino Uno R4\'s stamp, its pins by the header\'s names: a pull-up, a direction, the UART\'s TX given its pin and taken from it', async () => {
+  const c = `#include "ra4m1.h"
+#define D(port, pin) R_PFS->PORT[port].PIN[pin].PmnPFS
+int main(void) {
+  R_PMISC->PWPR = 0;
+  R_PMISC->PWPR = R_PMISC_PWPR_PFSWE_Msk;
+  for (;;) {
+    D(1, 5) = R_PFS_PORT_PIN_PmnPFS_PCR_Msk; ${LOOP} R_PORT1->PDR |= 1U << 5; ${LOOP} R_PORT1->PDR &= ~(1U << 5); ${LOOP} D(1, 5) = 0; ${LOOP}
+    D(3, 2) = R_PFS_PORT_PIN_PmnPFS_PCR_Msk; ${LOOP} D(3, 2) = R_PFS_PORT_PIN_PmnPFS_PCR_Msk | R_PFS_PORT_PIN_PmnPFS_PMR_Msk | (4U << 24); ${LOOP}
+  }
+}
+`;
+  const r = await stm32ClangBuild(ra4m1Program(['n/main.c'], { dir: 'n', name: 'n' }), { 'n/main.c': c }, clangRun);
+  assert.deepEqual([r.errors, r.warnings], [[], []]);
+  const e = unoR4Contract({ firmware: { name: 'n.elf', data: r.elf } }).engine;
+  stamps('uno r4', e, ['D1', 'D2', 'D3', 'D13'], { ms: 3, seen: ['D1', 'D2'] });
 });
 
 test('#10395 a PIC16\'s, a PIC24\'s and an ESP32-C3\'s stamps', () => {
