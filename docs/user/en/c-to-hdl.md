@@ -354,6 +354,9 @@ other side effect in it; the index of a memory has no side effect; a memory is a
   pointers and in streams (a stream per element). `+ - * /` and `+= -= *= /=` element by element, of two vectors or of a
   vector and a scalar, in a statement `x = e;`, `V x = e;`, `s.write(e);` or `return e;`. Not yet: a vector's operators as a
   function's argument or in a larger expression; comparisons; a function's result in `e`.
+- **An `m_axi` argument of `hls::vector<float, N>` or `<double, N>`** (#2454), its size a power of 2 bytes up to 128: read and written a
+  whole vector an access, where that takes a tenth fewer cycles and fits the clock as well (16 vectors of 16 `float` copied: 48 cycles, 289 by elements); else
+  an element an access. The ports are the same. Its address is a multiple of the vector's size.
 - **`std::complex<T>`** (`<complex>`): `c.real()`, `c.real(x)`, `c.imag()`, `c.imag(x)`, `c = {a, b}`, `==`, `!=`, its default
   value 0; `hls::axis<T, U, TI, TD>` (`ap_axi_sdata.h`) of a builtin type, an `ap_int`, an `ap_uint` or a complex of one. Not
   yet: its arithmetic.

@@ -27,6 +27,7 @@ import { reshapeGroups } from './c-reshape.js';
 import { axiPlan, axiWrap } from './c-axi.js';
 import { loadBlackboxes, applyBlackboxes, blackboxHdl, declaredBlackboxes } from './c-blackbox.js';
 import { hasMargin, withMargin } from './c-margin.js';
+import { wholeWord, withWords } from './c-whole-words.js';
 import { latencyPragma, markFabric, mulLimit } from './c-op-pragmas.js';
 import { isUnit, shareUnits, unitSource } from './c-float-units.js';
 import { bindable } from './c-bind.js';
@@ -58,13 +59,18 @@ export function cToHdl(source, opts = {}) {
 }
 // (a device given: the design with more of the period left for its wires too, kept where it costs almost nothing, chosen
 // once for all its modules, core/c-margin.js, #10292; observed, the one kept made last)
+// (before it, a vector's floating point numbers on an AXI master whole or by its elements, core/c-whole-words.js, #2454)
 function roomFor(source, opts) {
   const { observe = null, family = 'artix7', clock = DEFAULT_CLOCK, ...o } = opts;
-  if ((opts.uncertainty ?? null) !== null || opts.flat || (opts.luts ?? null) === null || !hasMargin(family)) return toHdl(source, opts);
-  const plain = toHdl(source, { ...o, family, clock });
-  let uncertainty = null;
-  const kept = withMargin(plain, { family, clock }, (u) => { uncertainty = u; return toHdl(source, { ...o, family, clock, uncertainty: u }); });
-  if (observe) toHdl(source, { ...opts, ...(kept === plain ? {} : { uncertainty }) });
+  if (opts.flat) return toHdl(source, opts);
+  const { gen: plain, words } = withWords(toHdl(source, { ...o, family, clock }), (w) => toHdl(source, { ...o, family, clock, words: w }), clock);
+  let uncertainty = opts.uncertainty ?? null, kept = plain;
+  if (uncertainty === null && (opts.luts ?? null) !== null && hasMargin(family)) {
+    let tried = null;
+    kept = withMargin(plain, { family, clock }, (u) => { tried = u; return toHdl(source, { ...o, family, clock, words, uncertainty: u }); });
+    if (kept !== plain) uncertainty = tried;
+  }
+  if (observe) toHdl(source, { ...opts, words, uncertainty });
   return kept;
 }
 function toHdl(source, opts) {
@@ -139,7 +145,7 @@ function toHdl(source, opts) {
   return gen.ok ? axisTop(gen, names, lang, side()) : gen;
 }
 
-function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true, roomy = false, uncertainty = null } = {}) {
+function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true, roomy = false, uncertainty = null, words = null } = {}) {
   const diagnostics = [...checked.diagnostics];
   checked.wide = new Set(wide);   // (the arrays of an AXI master: their address whole, #10149)
   // (syn.blackbox: the functions a project's RTL modules replace, core/c-blackbox.js, #1903; those this source declares,
@@ -203,7 +209,8 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
   // (a stream or an array of structs one of its words, #1668; AGGREGATE / DISAGGREGATE: how, or not)
   const prag = flat ? { how: new Map(), named: [] } : structPragmas(fn);
   // (an array argument's ARRAY_RESHAPE a memory of wide words, its elements their slices, #2424)
-  const groups = flat ? [] : [...wordGroups(sargs, fn, prag.how), ...reshapeGroups(fn)];
+  const groups = flat ? [] : [...wordGroups(sargs, fn, prag.how, words), ...reshapeGroups(fn)];
+  const wholes = flat || words || !checked.wide.size ? [] : wordGroups(sargs, fn, prag.how, checked.wide).filter((g) => wholeWord(g.w) && !groups.some((x) => x.name === g.name)).map((g) => ({ name: g.name, param: g.fields[0].param }));
   // not combinational (a loop whose count depends on the inputs, a static or global variable): a sequential module,
   // a state machine (core/c-fsmd.js, #1526)
   const seqOnly = df.diagnostics.some((d) => d.severity === 'error') && df.diagnostics.every((d) => d.severity !== 'error' || d.message.includes('#1526'));
@@ -305,7 +312,7 @@ function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers
       memories: [...df.mems.map((x) => ({ name: x.port ?? x.name, words: x.n, bits: x.t.w, kind: x.rom || (!x.written && x.init) ? 'ROM' : 'RAM' })), ...df.extMems.map((x) => ({ name: x.name, words: x.n, bits: x.w, kind: 'ap_memory' }))],
       loops: df.loops, ...(df.fnPipe ? { pipeline: df.fnPipe } : {}), slowLoops: df.slowLoops || [], units: df.units || [], blocks: blocksOf(df), unitsNs: df.unitsNs || 0, ...(df.chains?.length ? { chains: df.chains } : {}), ...hierarchyReport(df) }
     : { sequential: false };
-  return { ok: true, ...(df.blackboxes?.length ? { blackboxes: bbs.list } : {}), hdl, top: name, ports, diagnostics, sequential: !!df.seq, ...(df.freeRun ? { freeRun: true } : {}), states: df.seq ? df.states.length + 2 : 0, memories: df.seq ? df.extMems.map((x) => ({ ...x, port: rn(x.name) })) : [], fifos: df.seq ? df.fifos.map((x) => ({ ...x, port: rn(x.name) })) : [], report,
+  return { ok: true, ...(wholes.length ? { wholes } : {}), ...(df.blackboxes?.length ? { blackboxes: bbs.list } : {}), hdl, top: name, ports, diagnostics, sequential: !!df.seq, ...(df.freeRun ? { freeRun: true } : {}), states: df.seq ? df.states.length + 2 : 0, memories: df.seq ? df.extMems.map((x) => ({ ...x, port: rn(x.name) })) : [], fifos: df.seq ? df.fifos.map((x) => ({ ...x, port: rn(x.name) })) : [], report,
     logic,
     banked: loopsOf([df, ...(df.instances || []).map((i) => i.gen)], 'banked'), nested: loopsOf([df, ...(df.instances || []).map((i) => i.gen)], 'nested'), made: logic.blocks };
 }

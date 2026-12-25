@@ -19,6 +19,7 @@
 //   structPragmas(fn) -> Map(struct argument -> { disaggregate, compact, loc }), and their warnings
 //   wordGroups(structArgs, fn, how) -> [{ name, kind: 'mem' | 'fifo', fields, w, n }]
 //   cBits(bits) -> the size of a C integer of that width, in bits
+import { typeOf } from './c-types.js';
 
 /** The size of a C integer of `bits` bits: whole bytes, a power of 2 of them. */
 export function cBits(bits) {
@@ -72,7 +73,7 @@ export function structPragmas(fn) {
 /** The streams and the memories of structs made one (#1668): [{ name, kind: 'fifo' | 'mem', fields: [{ param, off,
  *  w, size, k (its elements in a word) }], w, n (a memory's words) }]; a member not an integer, or the members' sizes
  *  not of the same words: none. (A pointer to structs indexed: a member never used, a pointer, the others' depth.) */
-export function wordGroups(structArgs, fn, how = new Map()) {
+export function wordGroups(structArgs, fn, how = new Map(), whole = null) {
   const out = [];
   const used = new Set();
   const walk = (x) => { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { x.forEach(walk); return; } if (x.kind === 'id') used.add(x.name); for (const [k, v] of Object.entries(x)) if (k !== 'loc' && k !== 'type') walk(v); };
@@ -90,7 +91,7 @@ export function wordGroups(structArgs, fn, how = new Map()) {
     let off = 0, n = null, ok = true;
     ps.forEach((p, i) => {
       const et = p.type.of ?? p.type.to;
-      const bits = et?.kind === 'int' ? et.bits : null;
+      const bits = et?.kind === 'int' ? et.bits : kind === 'mem' && whole?.has(p.name) && ps.length === 1 && typeOf(et)?.fl ? typeOf(et).w : null;
       const k = a.ks?.[i] || 1;
       if (!bits || et.fixed) { ok = false; return; }
       if (kind === 'mem' && p.type.kind === 'array') {
