@@ -11,43 +11,27 @@
 // then on a folder put at its place with another id, or with none, is untrusted. The first time Silinx runs with this file missing, the
 // projects already in the workspace that were trusted then (silinx.json and their repository's mark) are recorded once
 // (the migration), so that an update untrusts none of the user's own. A test run whose configuration folder is the
-// user's own keeps its records in memory (server/toolchain.js refuseUserConfigInTests: it never reads nor writes it).
+// user's own keeps its records in memory (server/config-records.js, which reads and writes them all).
 import fs from 'node:fs';
 import path from 'node:path';
-import { configDir, refuseUserConfigInTests } from './toolchain.js';
+import { configRecords } from './config-records.js';
 import { nativeRealOf } from './paths.js';
 
 export const TRUST_FILE = 'trusted-projects.json';
-let memory = null;   // (a test run's records, when the configuration folder is the user's own)
-
-const fileOf = () => path.join(configDir(), TRUST_FILE);
-const inMemory = () => { try { refuseUserConfigInTests(); return false; } catch { return true; } };
 /** A project folder's key: where it really is (its links followed, its case as the disk has it). */
 export const folderKey = dir => nativeRealOf(path.resolve(dir));
 
 // the records ({ version, projects: [{ dir, id }] }), or null when there are none yet (the migration's to make)
-function read() {
-  if (inMemory()) return memory;
-  let text;
-  try { text = fs.readFileSync(fileOf(), 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; }
+const { read, change: changed } = configRecords(TRUST_FILE, (text, error) => {
+  if (error) throw error;
+  if (text === null) return null;
   try {
     const j = JSON.parse(text);
     return { version: 1, projects: (Array.isArray(j?.projects) ? j.projects : []).filter(r => r && typeof r.dir === 'string').map(r => ({ dir: r.dir, id: typeof r.id === 'string' ? r.id : null })) };
   } catch { return { version: 1, projects: [] }; }   // (a file that cannot be read: nothing trusted)
-}
-async function write(s) {
-  if (inMemory()) { memory = s; return; }
-  await fs.promises.mkdir(configDir(), { recursive: true, mode: 0o700 });
-  // (atomically: a hidden file beside it, renamed over it)
-  const tmp = path.join(configDir(), `.${TRUST_FILE}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`);
-  try {
-    await fs.promises.writeFile(tmp, JSON.stringify(s, null, 2) + '\n', { mode: 0o600 });
-    await fs.promises.rename(tmp, fileOf());
-  } catch (e) { await fs.promises.rm(tmp, { force: true }).catch(() => {}); throw e; }
-}
-// (the store's changes one after another)
-let queue = Promise.resolve();
-const change = fn => { const run = queue.then(async () => { const s = read() ?? { version: 1, projects: [] }; const next = await fn(s); await write(next ?? s); }); queue = run.catch(() => {}); return run; };
+});
+// (the first change makes the records, empty ones too: the migration once)
+const change = fn => changed(async was => { const s = was ?? { version: 1, projects: [] }; await fn(s, was === null); return s; });
 
 /** Whether the store has its records (false: the migration is still to make). */
 export const hasRecords = () => read() !== null;
@@ -92,4 +76,4 @@ export const move = (fromKey, toDir) => (!hasRecords() ? Promise.resolve() : cha
 
 /** The migration (once, when there are no records): the folders given (the workspace's projects trusted until now)
  *  recorded. -> how many. */
-export const migrate = list => change(s => { if (read() !== null) return; for (const { dir, id } of list) s.projects.push({ dir: folderKey(dir), id: id ?? null }); }).then(() => list.length);
+export const migrate = list => change((s, none) => { if (!none) return; for (const { dir, id } of list) s.projects.push({ dir: folderKey(dir), id: id ?? null }); }).then(() => list.length);

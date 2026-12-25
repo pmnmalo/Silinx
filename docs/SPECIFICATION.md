@@ -4336,7 +4336,8 @@ a board connected to the computer by its USB id:
   MCP's `edit_circuit`); the check refuses an id that is not 4 hexadecimal digits and two devices with one serial number;
 - **its board's serial number is this computer's, not the project's** (#8232, the maintainer's decision): it names one
   physical board on one bench, so a project shared between students never carries one student's board to another. The
-  local server keeps it in the configuration folder (`~/.silinx/board-serials.json`, `server/board-serials.js`), the
+  local server keeps it in the configuration folder (`~/.silinx/board-serials.json`, `server/board-serials.js`; changed
+  under a lock across processes, as the trusted projects' and the back-ups' records there, `server/config-records.js`, #10617), the
   browser edition in its own storage, by project (its id; its name for a project with none) and device: a serial number,
   or none (**Forget**: any board of its kind). Properties' **USB serial** shows and sets it, with **Identify…** and
   **Forget**; the MCP's `program_board` `use` and `forget`. A project's own `usb.serial` (written before, or by
