@@ -430,19 +430,19 @@ function varBound(n) {
   return found;
 }
 
-// The width of a slice whose bounds read signals or variables (not a loop's) if it does not depend on them (`m(a * 8 + 7 downto
-// a * 8)`, #4487): probed with those (a variable: an integer) at a few values, the same each time; null if it depends on
-// them, or one has no such value
+// The width of a slice whose bounds read signals or variables (not a loop's) if it does not depend on them (`m(a * 8 + 7 downto a * 8)`,
+// #4487): probed with those (a variable: an integer) at a few values, each its own (`c(h downto l)`, #10716), the same
+// width each time; null if it depends on them, or one has no such value
 function fixedWidth(E, left, right, dir) {
-  const locs = [], sigs = new Map();
+  const locs = [], sigs = new Map(), names = [];
   for (const b of [left, right]) walk(b, x => { if (x.k === 'loc' && !x.loop) locs.push(x); else if (x.k === 'sig') sigs.set(x.sig, x.sig.val); return true; });
   if (locs.some(x => x.t.kind !== 'int') || [...sigs.keys()].some(x => x.t.kind !== 'int' && x.t.kind !== 'logic')) return null;
   let w = null;
   try {
-    for (const k of [0, 1, 5]) {
-      const ctx = probeCtx(E);
-      for (const x of locs) locFrame(x, ctx)[x.i] = V.fromInt(k);
-      for (const x of sigs.keys()) x.val = V.fromInt(k, x.t.w, x.t.s);   // (its value put back below, #9734)
+    for (const [k, step] of [[0, 0], [1, 0], [5, 0], [1, 1], [2, 3]]) {
+      const ctx = probeCtx(E), at = id => { if (!names.includes(id)) names.push(id); return k + step * names.indexOf(id); };
+      for (const x of locs) locFrame(x, ctx)[x.i] = V.fromInt(at(`${x.up ?? ''}.${x.i}`));
+      for (const x of sigs.keys()) x.val = V.fromInt(at(x), x.t.w, x.t.s);   // (its value put back below, #9734)
       const l = V.toNum(evalE(left, ctx)), r = V.toNum(evalE(right, ctx));
       const wk = (dir === 'downto' ? l < r : l > r) ? 0 : Math.abs(l - r) + 1;
       if (wk === 0 || (w != null && wk !== w)) return null;
