@@ -190,15 +190,30 @@ export function moduleRegistry({ make }) {
   };
 }
 
+/** Whether a loop's body may leave it before its count: a break of its own (not of a loop or a switch in it), a return. */
+export function leaves(body, own = true) {
+  if (!body || typeof body !== 'object') return false;
+  if (Array.isArray(body)) return body.some((x) => leaves(x, own));
+  if (body.kind === 'return' || (own && body.kind === 'break')) return true;
+  const inner = own && !['for', 'while', 'do', 'switch'].includes(body.kind);
+  return Object.entries(body).some(([k, v]) => k !== 'loc' && k !== 'type' && v && typeof v === 'object' && leaves(v, inner));
+}
+
 /** A machine's latency in cycles, from ap_start to ap_done, as the co-simulation counts it: its states' paths, each loop
  *  its iterations; a call the cycles it waits (callLatency(block) -> { min, max } | null). A loop whose count is not
  *  known: null for its max. */
 export function latencyOf(m, callLatency) {
   const num = new Map(m.blocks.map((b) => [b.num, b]));
-  const loops = m.loops.map((l, k) => ({ l, set: new Set(m.loopStates?.[k] || []) })).filter((x) => x.set.size);
-  const succ = (b) => [b.term?.goto, b.term?.t, b.term?.f, b.loop?.exit, b.loop?.cont].filter(Boolean).filter((x) => x.num);
+  const loops = m.loops.map((l, k) => ({ l, left: !!m.loopLeft?.[k], set: new Set(m.loopStates?.[k] || []) })).filter((x) => x.set.size);
+  // (out of a loop, or to its next turn, by a break or a continue there is, not by one there is not)
+  // (a blackbox's call has no statement in it, and its instance refers back to it)
+  const jumps = (b, kind) => { let is = false; walk(b.stmts.filter((s) => s.kind !== 'bbcall'), (n) => { if (n.kind === kind) is = true; }); return is; };
+  // (a loop of a known count entered: the test before its first turn is passed)
+  const passed = (b) => b.term?.enter && loops.some((x) => x.set.has(b.term.t?.num) && x.l.trip > 0);
+  const succ = (b) => [b.term?.goto, b.term?.t, passed(b) ? null : b.term?.f, jumps(b, 'break') ? b.loop?.exit : null, jumps(b, 'continue') ? b.loop?.cont : null].filter(Boolean).filter((x) => x.num);
   const cost = (b, which) => { const c = callLatency(b); return 1 + (m.subStates?.get(b.num)?.length || 0) + (c ? c[which] ?? NaN : 0); };
-  const count = (l, which) => { const n = which === 'min' ? (l.trip ?? 0) : (l.trip ?? l.max); return n === null ? NaN : Math.ceil(n / (typeof l.unroll === 'number' ? l.unroll : 1)); };
+  // (one left before its count, by a break or a return: from its first turn)
+  const count = ({ l, left }, which) => { const n = which === 'min' ? Math.min(l.trip ?? 0, left ? 1 : Infinity) : (l.trip ?? l.max); return n === null ? NaN : Math.ceil(n / (typeof l.unroll === 'number' ? l.unroll : 1)); };
   // (the longest or the shortest path through a region of states from its entry, a loop in it taken as a whole)
   const region = (set, entry, which) => {
     const inner = loops.filter((x) => x.set !== set && [...x.set].every((s) => set.has(s)) && x.set.size < set.size);
@@ -215,6 +230,8 @@ export function latencyOf(m, callLatency) {
       // (out of the region: its end, not a shorter path through it)
       const next = members.flatMap(succ).filter((x) => !members.includes(x) && set.has(x.num)).map(go);
       members.forEach((x) => seen.delete(x.num));
+      // (a break: the turn may end here)
+      if (which === 'min' && !c && jumps(b, 'break') && !set.has(b.loop?.exit?.num)) next.push(0);
       const r = (c ? loopTotal(c, b, which) : cost(b, which)) + (next.length ? pick(...next) : 0);
       memo.set(b.num, r);
       return r;
@@ -227,8 +244,13 @@ export function latencyOf(m, callLatency) {
     // (one that keeps a loop in it, not unrolled, starts no iteration before the last one's end: its states' paths, #10752)
     // (one state of accesses, `gate`: tested at its end, for the next turn, no cycle more, #10752)
     const tested = (c.set.size === 1 && !entry.gate) || (c.set.size > 1 && [entry.term?.goto, entry.term?.t, entry.term?.f].some((x) => x?.num && !c.set.has(x.num))) ? 1 : 0;
-    if (c.l.pipeline && c.l.ii && !loops.some((x) => x !== c && x.set.size < c.set.size && [...x.set].every((s) => c.set.has(s)))) { const n = count(c.l, which); return n > 0 ? (n - 1) * c.l.ii + (c.l.depth ?? c.l.ii + tested) : n === 0 ? 1 : NaN; }
-    return count(c.l, which) * region(c.set, entry, which) + 1;
+    if (c.l.pipeline && c.l.ii && !loops.some((x) => x !== c && x.set.size < c.set.size && [...x.set].every((s) => c.set.has(s)))) {
+      const n = count(c, which);
+      // (with no depth, an iteration that skips a branch's states takes fewer)
+      const ii = which === 'min' && !c.l.depth ? Math.min(c.l.ii, region(c.set, entry, which)) : c.l.ii;
+      return n > 0 ? (n - 1) * ii + (c.l.depth ?? ii + tested) : n === 0 ? 1 : NaN;
+    }
+    return count(c, which) * region(c.set, entry, which) + (which === 'min' && c.left ? 0 : 1);
   };
   const all = new Set(m.blocks.map((b) => b.num));
   const entry = num.get(m.entry);

@@ -321,7 +321,7 @@ port is the callee's during the call (the array a memory, whatever its size); it
 A global variable it shares with its caller is a port of it, as Vitis HLS makes it (#2244): an integer one a pointer's
 (`g_i`, `g_o`, `g_o_ap_vld`; `g` alone when it only reads it), an array a memory's, the caller's variable passed at each
 call.
-The report lists each function's calls, latency (from `ap_start` to `ap_done`; at most, when its branches differ) and
+The report lists each function's calls, latency (from `ap_start` to `ap_done`; the shortest and the longest, when its branches differ or a `break` or a `return` leaves a loop early) and
 resources (states, register bits, memories), a sub-module's own below it. The same modules serve DATAFLOW's processes.
 Five cases stay inlined, with a warning: a function of latency 0 called by a top of latency 0 (no clock to start it
 with: its ports are Vitis HLS's), one sharing a global variable with its caller that a function it calls uses too, or
