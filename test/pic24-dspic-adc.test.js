@@ -86,8 +86,8 @@ test('#5506 the triggers: Timer3, Timer5 and INT0\'s edge end the sampling, each
 test('#5506 the A/D\'s limits, each said once: channels 1 to 3, a PWM trigger, the DMA; a reset stops a conversion', () => {
   const d = chip();
   for (let i = 0; i < 2; i++) { d.w(A1 + 2, 0x0200); d.w(A1 + 0x12, 0x0100); d.w(A2, ADON | 0x10); }
-  assert.deepEqual(d.texts(), ['ADC1: CHPS, its channels 1 to 3: not emulated, only channel 0 is converted', 'ADC1: ADDMAEN, the DMA: not emulated, its results go to the buffers',
-    'ADC2: SSRC, a trigger of the PWM\'s: not emulated, no conversion starts']);
+  assert.deepEqual(d.texts(), ['ADC1\'s channels 1 to 3 (CHPS): not emulated, only channel 0 is converted', 'ADC1\'s DMA (ADDMAEN): not emulated, its results go to the buffers',
+    'ADC2\'s PWM trigger (SSRC): not emulated, no conversion starts']);
   const e = chip(); e.w(A1, ADON | 2); e.w(A1, ADON); e.cpu.reset('MCLR'); e.wait(30);
   assert.deepEqual([e.irq(13), e.r(A1)], [0, 0]);
 });

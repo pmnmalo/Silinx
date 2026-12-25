@@ -1597,10 +1597,13 @@ phases: the core, the chip around it, its board on the bench. The core is there;
   a power-on's; no direct switch between the two PLL sources, said and not done; its ports A to G (RG2 and RG3 inputs only)
   with the change notification on either edge; its pin select; Timer1 to Timer9 and the four 32-bit pairs; UART1 to UART4; INT0
   to INT4; ADC1 and ADC2 on channel 0, by the program, INT0, Timer3, Timer5 or auto-convert, with the scan, ALTS and BUFM (channels 1 to 3, the
-  PWM's triggers and the DMA are said; ADC2's scan register is taken at ADC1's offset, 0x0370, where the data sheet prints 0x0270); its watchdog and window, on 32 kHz as the data sheet counts its periods. Not modelled: the oscillators' start-up and
+  PWM's triggers and the DMA are said; ADC2's scan register is taken at ADC1's offset, 0x0370, where the data sheet prints 0x0270);
+  output compare 1 to 16 and input capture 1 to 16, all their pins through the pin select, their period by SYNCSEL from Timer1 to Timer5 or
+  OC1 to OC9 (the other sources are said; an output compare's 11111 is taken as its own period, OCxRS, as the PIC24's, where the data sheet says no
+  source: not settled); its watchdog and window, on 32 kHz as the data sheet counts its periods. Not modelled: the oscillators' start-up and
   the PLL's lock times, the fail-safe clock monitor, two-speed start-up, ROI, a timer's external clock pin, the Peripheral Module
   Disable registers.
-- **What it does not emulate yet is said:** a program that turns on input capture, output compare, SPI, I2C, the
+- **What it does not emulate yet is said:** a program that turns on SPI, I2C, the
   parallel master port, CAN, USB, DMA, the PWM, an encoder, the DCI, the CRC, the clock-calendar, a comparator, the auxiliary PLL or
   the reference clock is told once; their registers are memory. A flash write ends at once and changes nothing.
 - **The PIC24 is not changed by it:** the DSP instructions are illegal on it, as on the device, and it loads none of them.

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
 const { t, lateDictionaries } = await import('../web/js/i18n.js');
 await lateDictionaries;
+const { NOT_EMULATED } = await import('../packages/silinx-pic24/src/dspic/mu810-rest.js');
 
 const ENGLISH = /\b(?:the|its|not|of|is|are|with|without|which|and|by|from|said|only|other|each|while|written|read|lost)\b/;
 
@@ -106,6 +107,7 @@ const SAMPLES = {
   'silinx-pic24/src/cpu.js': { cause: 'illegal instruction 0xFF0000', why: 'a divide by zero', 'TRAPS[n].name': ['oscillator failure', 'address error', 'general hardware error', 'stack error', 'math error', 'general software error'] },
   'silinx-pic24/src/i2c.js': { 'this.name': 'I2C1' },
   'silinx-pic24/src/wdt.js': { why: ['the watchdog timed out', "CLRWDT before the watchdog's window"] },
+  'silinx-pic24/src/dspic/mu810.js': { name: NOT_EMULATED.map((x) => x.name) },
   'silinx-pic24/src/pic16/exec.js': { what: ["TRIS PORTA is not in the PIC16F87XA's instruction set", 'no instruction has this opcode'] },
   'silinx-pic24/src/pic16/ccp.js': { what: ['a reserved', 'the capture', 'the compare'], 'this.pin': ['RC2', 'RB3'], 'this.port': ['TRISC', 'TRISB'] },
   'silinx-pic24/src/pic16/hex.js': { 'device.name': ['PIC16F877A', 'PIC16F628A'], 'device.lvpPin': ['RB3', 'RB4'] },
@@ -205,6 +207,10 @@ test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s re
     'PC 0x000200: the 31-level stack is full: the device is reset (STVREN)': 'PC 0x000200: a pilha de 31 níveis está cheia: o dispositivo faz reset (STVREN)',
     "PC 0x008000: the program runs past the PIC18F452's program memory": 'PC 0x008000: o programa passa para lá do fim da memória de programa do PIC18F452',
     "4 byte(s) outside the PIC18F452's memories ignored": '4 byte(s) fora das memórias do PIC18F452 ignorado(s)',
+    // (a dsPIC33EP512MU810's, #5506)
+    "DMA3CON's CHEN, DMA channel 3: not emulated on the dsPIC33EP512MU810, its registers are memory": 'CHEN de DMA3CON, o canal 3 do DMA: não emulado no dsPIC33EP512MU810, os seus registos são memória',
+    "ADC1's DMA (ADDMAEN): not emulated, its results go to the buffers": 'o DMA do ADC1 (ADDMAEN): não emulado, os seus resultados vão para os buffers',
+    "Fosc 200 MHz, above the device's 140 MHz": 'Fosc a 200 MHz, acima dos 140 MHz do dispositivo',
     // (an ESP32-C3's, #9232)
     "the RTC's I2C is not modelled: its registers read 0 and ignore writes": 'não modelado: o I2C do RTC; os seus registos leem 0 e ignoram as escritas',
     "GPIO5: the IO MUX's function 2 is not modelled: it drives nothing": 'GPIO5: a função 2 do IO MUX não é modelada: não põe nada no pino',
