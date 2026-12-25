@@ -17,6 +17,7 @@
     "Warning: Latch inferred for signal `\\top.\\l1' from process `\\top.$top_syn.v:20$proc$1': $auto$proc_dlatch.cc:645:proc_dlatch$1178"
   ],
   "designs/mult": [],
+  "designs/priority": [],
   "designs/srl": [],
   "designs/tristate": [],
   "examples/blinky-fpga": [],
