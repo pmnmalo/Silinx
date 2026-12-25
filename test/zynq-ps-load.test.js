@@ -9,9 +9,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Adept, Djtg, Chain } from '../core/adept.js';
 import { ArmDap, CortexA9, AHB_AP, APB_AP, CPU0_DEBUG, DBG, OP } from '../core/arm-dap.js';
-import { psLoadPlan, planRefusal, writeGuard, loadPs, wordsOf, SLCR_WINDOW } from '../core/zynq-ps-load.js';
+import { psLoadPlan, planRefusal, writeGuard, loadPs, psPlLine, wordsOf, SLCR_WINDOW, POST_REGS, PL_DONE } from '../core/zynq-ps-load.js';
 import { psElf } from '../core/zynq-ps-compile.js';
 import { psOfBoard } from '../core/zynq-ps.js';
+import { BOARDS } from '../core/devices.js';
+import { psOpenocdScript } from '../core/zynq-ps-openocd.js';
 import { ps7Init } from '../core/zynq-ps7.js';
 import { ddrInit, ddrTest, DDRC_WINDOW, DDR_START } from '../core/zynq-ps-ddr.js';
 import { psMemory } from '../core/zynq-ps-memory.js';
@@ -122,10 +124,10 @@ test('#4692 a program in the DDR: its plan, the DDR\'s set-up after ps7_init, it
 
 test('#4692 the load in the DDR: set up and trained after ps7_init, tried, then the program written and read back, and started there', async () => {
   const { chain, dap: sim } = await chainOf(), plan = ddrPlan(), lines = [];
-  assert.deepEqual(await loadPs(chain, plan, { log: (l) => lines.push(l) }), { words: 750, entry: DDR_START + 0x20 });
+  assert.deepEqual(await loadPs(chain, plan, { log: (l) => lines.push(l) }), { words: 750, entry: DDR_START + 0x20, pl: false });
   assert.deepEqual(lines, ['CPU 0 halted, its MMU and caches off.', `ps7_init: ${plan.init.length} register operations of the SLCR (the MIO, the PLLs, the clocks).`,
     `The DDR: set up by ${plan.ddr.init.length} register operations, trained, and tried with ${plan.ddr.test.length} words over its 512 MB.`,
-    'The program: 3000 bytes written to the DDR and read back.', 'CPU 0 started at 0x00100020.']);
+    'The PL is not configured: its level shifters and its resets left as they were.', 'The program: 3000 bytes written to the DDR and read back.', 'CPU 0 started at 0x00100020.']);
   assert.deepEqual(Array.from(plan.blocks[0].words, (_, i) => sim.ddrWords.get(DDR_START + 4 * i)), [...plan.blocks[0].words]);
   assert.deepEqual([sim.cpu.started.pc, sim.ocm.every((w) => w === 0)], [DDR_START + 0x20, true]);
   // (its controller's last write its reset released, before any word of the DDR)
@@ -169,9 +171,9 @@ test('#4687 the load: CPU 0 halted first, its MMU and caches off, ps7_init, the 
   const lines = [];
   const elf = program(3000, 0, 0x20);
   const plan = planOf(elf);
-  assert.deepEqual(await loadPs(chain, plan, { log: (l) => lines.push(l) }), { words: 750, entry: 0x20 });
+  assert.deepEqual(await loadPs(chain, plan, { log: (l) => lines.push(l) }), { words: 750, entry: 0x20, pl: false });
   assert.deepEqual(lines, ['CPU 0 halted, its MMU and caches off.', `ps7_init: ${plan.init.length} register operations of the SLCR (the MIO, the PLLs, the clocks).`,
-    'The program: 3000 bytes written to the on-chip memory and read back.', 'CPU 0 started at 0x00000020.']);
+    'The PL is not configured: its level shifters and its resets left as they were.', 'The program: 3000 bytes written to the on-chip memory and read back.', 'CPU 0 started at 0x00000020.']);
   assert.deepEqual([...sim.ocm.subarray(0, 750)], [...plan.blocks[0].words]);
   assert.deepEqual(sim.cpu.started, { pc: 0x20, cpsr: 0x1d3, sctlr: 0x00c50878 });
   // (every write in its bounds: the OCM, ps7_init's registers, CPU 0's debug registers)
@@ -197,4 +199,64 @@ test('#4687 the load refused before any JTAG write: a plan out of bounds; a PLL 
   const v = await chainOf({ stuck: 0x40 });
   await assert.rejects(loadPs(v.chain, planOf()), /^Error: the on-chip memory at 0x00000040 reads 0x00000000, not 0x[0-9A-F]{8}: the program not loaded$/);
   assert.equal(v.dap.cpu.started, null, 'not started');
+});
+
+// every Zynq board, each of its variants
+const ZYNQS = BOARDS.flatMap((b) => (b.variants?.length ? b.variants.map((v) => [b.id, v.id]) : [[b.id, undefined]])).filter(([b, v]) => psOfBoard(b, v));
+// what a read-modify-write or a write of `ops` leaves in registers that read `was`: [address, value] each, in order
+const written = (ops, was = () => 0) => ops.map((o) => [o.addr, o.op === 'write' ? o.value : ((was(o.addr) & ~o.mask) | (o.value & o.mask)) >>> 0]);
+const POST = [[0xf8000008, 0xdf0d], [0xf8000900, 0xf], [0xf8000240, 0], [0xf8000004, 0x767b]];
+
+test('#10758 the PL configured (its DONE): after ps7_init and before the program, exactly its post-configuration, in order, on every Zynq board; an empty PL: none of it, the program started', async () => {
+  assert.deepEqual([...new Set(ZYNQS.map(([b]) => b))].sort(), ['arty-z7', 'cora-z7', 'pynq-z1', 'pynq-z2', 'zybo-z7']);
+  for (const [board, variant] of ZYNQS) {
+    const ps = psOfBoard(board, variant), p7 = ps7Init(ps), at = `${board} ${variant ?? ''}`;
+    const plan = psLoadPlan({ elf: psElf(program(64)), ps });
+    assert.deepEqual([plan.post, written(plan.post)], [p7.post, POST], at);
+    const slcrOf = async (pl) => {
+      const { chain, dap } = await chainOf({ pl }), lines = [];
+      dap.slcr.set(0xf8000240, 0x0101000f);   // (its value out of reset, UG585: the PL's resets asserted)
+      const r = await loadPs(chain, plan, { log: (l) => lines.push(l) });
+      assert.deepEqual([r.pl, dap.cpu.started.pc], [pl, 0], at);
+      const ahb = dap.writes.filter((w) => w.ap === 0), first = ahb.findIndex((w) => w.addr < 0x30000);
+      assert.ok(ahb.slice(first).every((w) => w.addr < 0x30000), `${at}: no register written once the program is`);
+      return { regs: ahb.slice(0, first).map((w) => [w.addr, w.value]), lines, dap };
+    };
+    const none = await slcrOf(false), some = await slcrOf(true);
+    assert.deepEqual(some.regs, [...none.regs, ...POST], at);
+    assert.equal(none.regs.length, plan.init.filter((o) => o.op !== 'poll').length, at);
+    assert.deepEqual([none, some].map((s) => [s.dap.slcr.get(0xf8000900), s.dap.slcr.get(0xf8000240)]), [[undefined, 0x0101000f], [0xf, 0]], at);
+    assert.deepEqual([none, some].map((s) => s.lines[2]), ['The PL is not configured: its level shifters and its resets left as they were.', 'The PL is configured: its level shifters enabled, its resets released.']);
+    // (OpenOCD's script: the same operations, inside its DONE's test alone)
+    const tcl = psOpenocdScript(plan).tcl.split('\n'), i = tcl.indexOf('if {[lindex [read_memory 0xF800700C 32 1] 0] & 0x00000004} {');
+    assert.deepEqual(tcl.slice(i + 1, i + 9), ['  mww 0xF8000008 0x0000DF0D', '  mmw 0xF8000900 0x0000000F 0x0000000F', '  mmw 0xF8000240 0x00000000 0xFFFFFFFF', '  mww 0xF8000004 0x0000767B',
+      '  echo "silinx: the PL is configured"', '} else {', '  echo "silinx: the PL is not configured"', '}'], at);
+    assert.equal(tcl.filter((l) => /0xF8000900|0xF8000240/.test(l)).length, 2, `${at}: neither register anywhere else`);
+  }
+});
+
+test('#10758 the bounds: the post-configuration\'s four registers and no other, its DONE only read; refused before any write', async () => {
+  const p = planOf(), g = writeGuard(p);
+  assert.deepEqual([...POST_REGS].sort(), [...new Set(p.post.map((o) => o.addr))].sort());
+  for (const a of POST_REGS) g(AHB_AP, a, 1);
+  // (against the plan with no post: the two registers more, and nothing else of the SLCR or the DevC)
+  const before = writeGuard({ ...p, post: [] }), takes = (guard, a) => { try { guard(AHB_AP, a, 1); return true; } catch { return false; } };
+  const more = [];
+  for (let a = 0xf8000000; a < 0xf8008000; a += 4) if (takes(g, a) !== takes(before, a)) more.push(a);
+  assert.deepEqual(more, [0xf8000240, 0xf8000900]);
+  assert.equal(takes(g, PL_DONE.addr), false);
+  assert.equal(planRefusal({ ...p, post: [...p.post, { op: 'mask', addr: 0xf8000200, reg: 'PSS_RST_CTRL', mask: 1, value: 1 }] }),
+    'ps7_init\'s post-configuration: 0xF8000200 (PSS_RST_CTRL) is neither the level shifters\' nor the PL\'s resets\' register');
+  assert.equal(planRefusal({ ...p, post: [{ op: 'copy', addr: 0xf8000900, reg: 'LVL_SHFTR_EN' }] }), 'ps7_init\'s post-configuration: an operation copy not known');
+  const s = await chainOf({ pl: true });
+  await assert.rejects(loadPs(s.chain, { ...p, post: [{ op: 'write', addr: 0xf8007000, reg: 'CTRL', value: 0 }] }), { message: /^the PS program is not loaded: .*0xF8007000 \(CTRL\) is neither/ });
+  assert.deepEqual([s.dap.writes, s.dap.cpu.halted], [[], false]);
+});
+
+test('#10758 what the console says: a warning when the program uses a PL that is not configured, by its register map, its function or its EMIO lines', () => {
+  const warn = 'WARNING: z: its PL is not configured, which this program uses: configure the PL, then Run PS Program again.';
+  for (const uses of [{ psMap: 'z/r.regs.json' }, { psFn: 'z/f.c' }, { psEmio: { 0: 'led[0]' } }]) {
+    assert.deepEqual([false, true].map((pl) => psPlLine({ id: 'z', ...uses }, pl)), [warn, 'z: its PL is configured: its level shifters enabled, its resets released.']);
+  }
+  assert.equal(psPlLine({ id: 'z' }, false), 'z: its PL is not configured: its level shifters and resets left as they were. If you configure it now, Run PS Program again to connect the two.');
 });

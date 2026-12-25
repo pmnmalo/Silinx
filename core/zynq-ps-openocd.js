@@ -9,14 +9,18 @@
 // CABLES, the board's programmer's `webusb`): Digilent's on the Zybo Z7 and the Arty Z7 (low byte 0xE8 / 0xEB, high byte
 // 0x00 / 0x60, OpenOCD's interface/ftdi/digilent-hs1.cfg), the generic ft2232's on the PYNQ-Z1 (#4692). The chip is OpenOCD's own target/zynq_7000.cfg (the DAP and the PL's TAP; CPU 0
 // zynq.cpu0). The steps are the engine's: CPU 0 halted, its MMU and caches off and its instruction cache and branch
-// predictor invalidated, ps7_init (mww, mmw, a poll of PLL_STATUS's locks), the segments loaded and verified, the CPSR
+// predictor invalidated, ps7_init (mww, mmw, a poll of PLL_STATUS's locks), its `post` when the PL is
+// configured (#10758), the segments loaded and verified, the CPSR
 // the Supervisor mode with its interrupts off, CPU 0 resumed at the entry, OpenOCD shut down. Isomorphic module.
-import { DDR_POLLS, planRefusal, pollWhy } from './zynq-ps-load.js';
+import { DDR_POLLS, PL_DONE, planRefusal, pollWhy } from './zynq-ps-load.js';
 import { CABLES } from './ftdi-jtag.js';
 
 /** OpenOCD's JTAG clock (kHz): well under the Zynq DAP's and the FT2232H's limits. */
 export const OPENOCD_KHZ = 6000;
 const hex = (n) => `0x${(n >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
+
+// what the script says of the PL, read back by plOf
+const PL_SAYS = 'silinx: the PL is ';
 
 /** A block's words as bytes (little-endian), its binary file's. */
 export function blockBytes(words) {
@@ -64,6 +68,13 @@ export function psOpenocdScript(plan, { pollTries = 100, khz = OPENOCD_KHZ, cabl
     `# ps7_init: ${plan.init.length} register operations of the SLCR (the MIO, the PLLs, the clocks)`,
     ...plan.init.map(op(pollTries, 'ps7_init')),
     ...ddrLines(plan.ddr, op(pollTries * DDR_POLLS, 'the DDR\'s set-up')),
+    '# the PL configured (its DONE, only read): the level shifters enabled, its resets released (#10758); else left as they are',
+    `if {[lindex [read_memory ${hex(PL_DONE.addr)} 32 1] 0] & ${hex(PL_DONE.mask)}} {`,
+    ...(plan.post ?? []).map(op(pollTries, 'ps7_init\'s post-configuration')).map((l) => `  ${l}`),
+    `  echo "${PL_SAYS}configured"`,
+    '} else {',
+    `  echo "${PL_SAYS}not configured"`,
+    '}',
     `# the program: its segments into ${plan.memory?.name ?? 'the on-chip memory'}, read back`,
     ...files.flatMap((f) => [`load_image ${f.name} ${hex(f.addr)} bin`, `verify_image ${f.name} ${hex(f.addr)} bin`]),
     '# the Supervisor mode, ARM state, interrupts off; CPU 0 started at the entry',
@@ -88,6 +99,12 @@ function ddrLines(ddr, op) {
     ...ddr.test.map(([a, v]) => `mww ${hex(a)} ${hex(v)}`),
     ...ddr.test.map(([a, v]) => `silinx_check ${hex(a)} ${hex(v)}`),
   ];
+}
+
+/** Whether the PL was configured, as the script said it in OpenOCD's output: true, false, or null (it did not get there). */
+export function plOf(text) {
+  const m = /^silinx: the PL is (not )?configured\s*$/m.exec(String(text));
+  return m ? !m[1] : null;
 }
 
 // OpenOCD's own lines: `Error: …`, `Warn : …`

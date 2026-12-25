@@ -4109,13 +4109,20 @@ A PS program's ELF is loaded into the on-chip memory and started over the board'
 - CPU 0 is halted through the APB-AP's debug registers (DBGLAR and the OS lock opened, halting debug on), its MMU and
   caches turned off, the instruction cache and the branch predictor invalidated;
 - Silinx's ps7_init (`core/zynq-ps7.js`: the MIO, the PLLs, the clocks) is run through the AHB-AP, its PLLs' locks polled;
+- when the PL is configured (its DONE, read in the DevC's INT_STS, never written), ps7_init's post-configuration (#10758):
+  the PS-PL level shifters enabled (LVL_SHFTR_EN), the PL's resets released (FPGA_RST_CTRL), as both are off from the
+  reset. On a PL that is not configured they stay as they are and the program still starts: the console says so, as a
+  warning when the program uses the PL (its register map, its function in the PL, its EMIO lines). Either order works: the
+  PL then the program, or the program, then the PL and Run PS Program again, which the console's line asks for (configuring
+  the PL alone enables nothing). Not seen on a board;
 - the ELF's segments are written to the OCM 1 KB at a time (the MEM-AP's address wraps there) and read back;
 - CPU 0 is started at the entry, in the Supervisor mode with its interrupts off (CPSR 0x1D3).
 
 The writes are bounded twice. The plan (`psLoadPlan`) is checked whole before the first JTAG transaction: every ps7_init
-write must be a register of the SLCR, every segment 4-aligned in the OCM's low 192 KB, the entry there. Every write the
+write must be a register of the SLCR, every one of the post-configuration one of its four (the SLCR's lock and unlock,
+LVL_SHFTR_EN, FPGA_RST_CTRL), every segment 4-aligned in the OCM's low 192 KB, the entry there. Every write the
 DAP makes then goes through the plan's guard, which refuses any other address: on the AHB-AP only ps7_init's registers
-and the OCM, on the APB-AP only CPU 0's debug registers. A WAIT is retried with more idle clocks, a FAULT clears its
+(its post-configuration's too) and the OCM, on the APB-AP only CPU 0's debug registers. A WAIT is retried with more idle clocks, a FAULT clears its
 sticky error and is said. The tests run it on a simulated Zybo Z7 chain (`test/fixtures/zynq-dap-sim.js`).
 
 **The PS's clocks** are its board's (core/boards-vivado.js `ps`) unless the device sets its own, `psClocks: { cpu,
@@ -4273,7 +4280,7 @@ with `ps`) runs it on the board through the user's [OpenOCD](https://openocd.org
 `paths.openocd`, the PATH or Homebrew's folders; Silinx does not install it, and says so when it is missing). The program
 is the ELF Compile PS Program made, refused when there is none or it is older than its sources. OpenOCD's Tcl
 (`core/zynq-ps-openocd.js`) is written from the same checked plan, refused the same way before OpenOCD runs: the board's
-Digilent FT2232H, OpenOCD's `target/zynq_7000.cfg`, then the engine's steps (`mww` / `mmw` for ps7_init, `load_image` and
+Digilent FT2232H, OpenOCD's `target/zynq_7000.cfg`, then the engine's steps (`mww` / `mmw` for ps7_init, its post-configuration inside a test of the PL's DONE, `load_image` and
 `verify_image` of the segments' files, `reg cpsr 0x1d3`, `resume` at the entry). Both are written to the build folder's
 `run/`. The tests run the script's writes and the engine's on two simulated chips and compare them. The board needs its
 boot-mode jumper on JTAG. The browser edition compiles the program (above) but does not run it: Run PS Program needs the local server, said

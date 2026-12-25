@@ -26,8 +26,9 @@ export class SimZynqDap {
   // waits: the WAITs answered before the next transaction is taken; pllLocks: PLL_STATUS's locks come
   // stuck: an OCM address whose word keeps its value (a write lost)
   // ddr: false (it never trains), or { keep } the bits its words keep, { alias } an address bit it has not
-  constructor({ waits = 0, pllLocks = true, sctlr = 0x00c51878, stuck = null, ddr = {} } = {}) {
-    Object.assign(this, { irLen: 4, idInstr: 0xe, name: 'dap', waits, pllLocks, stuck, ddr });
+  // pl: the PL configured (its DONE in the DevC's INT_STS, #10758)
+  constructor({ pl = false, waits = 0, pllLocks = true, sctlr = 0x00c51878, stuck = null, ddr = {} } = {}) {
+    Object.assign(this, { irLen: 4, idInstr: 0xe, name: 'dap', pl, waits, pllLocks, stuck, ddr });
     this.ddrc = new Map();
     this.ddrWords = new Map();
     this.ocm = new Uint32Array(OCM_WORDS);
@@ -89,6 +90,7 @@ export class SimZynqDap {
   get ddrUp() { return !!this.ddr && ((this.ddrc.get(0xf8006000) ?? 0) & 1) === 1; }
   ddrPlace(addr) { const b = this.ddr.alias; return b && addr & b ? addr - b : addr; }
   ahbRead(addr) {
+    if (addr === 0xf800700c) return this.pl ? 0x4 : 0;
     if (addr === 0xf8006054) return this.ddrUp ? 1 : 0;
     if (addr === 0xf8000b74) return (this.slcr.get(0xf8000b70) ?? 0) & 2 ? 1 << 13 : 0;
     if (addr >= 0xf8006000 && addr < 0xf8007000) return this.ddrc.get(addr) ?? 0;

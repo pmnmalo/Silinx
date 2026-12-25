@@ -48,9 +48,10 @@ test('#4687 Run PS Program on a single device project: the ELF loaded by OpenOCD
   assert.deepEqual(j.lines, [
     'zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf (8 bytes) loaded over JTAG by OpenOCD 0.12.0, after ps7_init (26 register operations of the SLCR), CPU 0 started at 0x00000000; its script build/nodes/zybo_z7/ps/run/run.tcl.',
     'WARNING: OpenOCD: zynq.cpu1: ran after reset and before halt ...',
+    'zybo_z7: its PL is configured: its level shifters enabled, its resets released.',
     'zybo_z7: its PS program runs on CPU 0 (its UART on the board\'s USB serial port).',
   ]);
-  assert.deepEqual(j.result, { node: 'zybo_z7', elf: 'build/nodes/zybo_z7/ps/out/zybo_z7.elf', bytes: 8, entry: 0, warnings: 1 });
+  assert.deepEqual(j.result, { node: 'zybo_z7', elf: 'build/nodes/zybo_z7/ps/out/zybo_z7.elf', bytes: 8, entry: 0, pl: true, warnings: 1 });
   const dir = path.join(P.projectDir(name), 'build/nodes/zybo_z7/ps/run');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'args.json'), 'utf8')), { args: ['-f', 'run.tcl'], images: [{ file: 'ps-0.bin', addr: '0x00000000', size: 8 }] });
   assert.match(fs.readFileSync(path.join(dir, 'run.tcl'), 'utf8'), /\nresume 0x00000000\nshutdown\n$/);
@@ -90,6 +91,25 @@ test('#4692 a single device\'s PS program in its board\'s DDR: linked, set up an
   } finally { delete process.env.STUB_ADDR; }
   setMem('');
   await assert.rejects(startPsRun(name, {}), { message: 'build/nodes/arty_z7/ps/out/arty_z7.elf was compiled for the DDR, not for the on-chip memory: compile the PS program again (Compile PS Program)' });
+});
+
+test('#10758 the PL not configured: said, the program started; a warning when it uses the PL, in the job and in the MCP', { skip: WIN }, async () => {
+  const name = await boardProject(), bench = path.join(P.projectDir(name), 'bench.circ.json');
+  process.env.STUB_OPENOCD_NO_PL = '1';
+  try {
+    const j = await run(name);
+    assert.deepEqual([j.status, j.lines.slice(2), j.result.pl, j.result.warnings], ['ok', [
+      'zybo_z7: its PL is not configured: its level shifters and resets left as they were. If you configure it now, Run PS Program again to connect the two.',
+      'zybo_z7: its PS program runs on CPU 0 (its UART on the board\'s USB serial port).'], false, 1]);
+    const b = JSON.parse(fs.readFileSync(bench, 'utf8'));
+    for (const p of b.parts) if (p.type === 'fpga-zybo-z7') p.psEmio = { 0: 'led[0]' };
+    fs.writeFileSync(bench, JSON.stringify(b));
+    const WARN = 'WARNING: zybo_z7: its PL is not configured, which this program uses: configure the PL, then Run PS Program again.';
+    const w = await run(name);
+    assert.deepEqual([w.status, w.lines[2], w.result.warnings], ['ok', WARN, 2]);
+    const m = await tool('program_board').run({ project: name, ps: true });
+    assert.deepEqual([m.isError, m.text.split('\n').includes(WARN), m.data.pl], [false, true, false]);
+  } finally { delete process.env.STUB_OPENOCD_NO_PL; }
 });
 
 test('#4687 the refusals before OpenOCD runs: no ELF, an old one, a board with no PS, an untrusted project, no OpenOCD', { skip: WIN }, async () => {
