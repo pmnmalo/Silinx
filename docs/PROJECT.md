@@ -973,6 +973,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   tabs, a Web Lock; IndexedDB, one transaction). An index read back is checked (#5908): an entry that cannot be read is
   left out and the others kept; a damaged index is set aside (`index.json.damaged-<time>`), never written over, and
   rebuilt from the records, said in the console and by the MCP's version tools; a version's number is never given again.
+  In the browser edition the versions are a key's, not the project's name's (#10557: `silinx.versionKeys` in localStorage;
+  the name itself until a rename or a delete): Rename Project gives the key to the new name, and the old name, as a deleted
+  project's, a new one, so a new project never has the versions of one before it. What the storage refuses to move or
+  delete is said in the console.
   The project is read for a version, as for a merge, with none of its files changed meanwhile (#9931,
   `core/file-bytes.js` readWhole): its files (their sizes and dates) and its description the same after the read as
   before it, else it is read again, a few times, then refused (a 409), saying what changed; a build's outputs never hold

@@ -123,9 +123,11 @@ export async function deleteProjects(names) {
   }
   const done = [];
   for (const name of list) {
-    try { await api.deleteProject(name); } catch (e) { await commandError('Delete Project', `${name}: ${e.message}`); continue; }
+    let r;
+    try { r = await api.deleteProject(name); } catch (e) { await commandError('Delete Project', `${name}: ${e.message}`); continue; }
     forgetProjectPrefs(name);
     appLog(deletedMessage(name, { trash }), 'ok');
+    if (r?.warning) appLog(r.warning, 'warn');   // (its versions not deleted, #10557)
     done.push(name);
   }
   if (done.length && !document.querySelector('.left-page[data-page=start]')?.hidden) renderStartPage();

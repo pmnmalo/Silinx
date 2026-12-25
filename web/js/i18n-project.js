@@ -206,6 +206,10 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project '(.+)' closed, to be deleted\.$/, "Projeto '$1' fechado, para ser apagado."],
   [/^'(.+)' is not deleted while a process of it runs: stop it \(or wait for it to finish\) first\.$/, "'$1' não é apagado enquanto um processo dele corre: pare-o (ou espere que termine) primeiro."],
   [/^'(.+)' is not deleted while it is shared live: stop sharing it first\.$/, "'$1' não é apagado enquanto é partilhado em direto: pare de o partilhar primeiro."],
+  // (the browser edition's versions its storage refused to move or delete, #10557: core/project-rename.js, project-delete.js)
+  [/^the versions of '([\w-]+)' were not moved to '([\w-]+)' \((.*)\): '\2' has none of them, and a new project named '\1' would get them\.$/, "as versões de '$1' não foram movidas para '$2' ($3): '$2' não tem nenhuma delas, e um projeto novo com o nome '$1' ficaria com elas."],
+  [/^the versions of '([\w-]+)' were not deleted \((.*)\): they still take room in this browser's storage, and no project has them\.$/, "as versões de '$1' não foram apagadas ($2): ainda ocupam espaço no armazenamento deste navegador, e nenhum projeto as tem."],
+  [/^the versions of '([\w-]+)' were not deleted \((.*)\): a new project named '\1' would get them\.$/, "as versões de '$1' não foram apagadas ($2): um projeto novo com o nome '$1' ficaria com elas."],
   [/^'(.+)' is another person's project, followed live: it is not deleted\.$/, "'$1' é o projeto de outra pessoa, seguido em direto: não é apagado."],
   // Edit ▸ Undo / Redo of a project's command (web/js/app.js): the command's name
   // (in a project shared live with editors, #5739: a command's change and a later one in the same places)

@@ -4,10 +4,13 @@
 // forgotten with the project. Restored on the merge's storage (web/js/merge-local.js: the store's files, the drawings'
 // HDL made again). The automatic versions: a save once the project is quiet (changed(name) after each write). Each change
 // is one IndexedDB transaction, under the project's Web Lock (#5908).
+// The records are a key's, not a name's (#10557): the project's name, or the one localStorage's silinx.versionKeys gives
+// it. A rename gives the new name the old one's key, and the old name, as a deleted project's, a new key: a project made
+// later under that name never finds the versions of the one before, whatever IndexedDB answers.
 //   localVersions({ store, ops, snapshots }) -> { list, save, read, diff, restore, changed, rename, forget }
 import { versionStore, restoreVersion, autoVersions, versionChanges, versionView } from '../../core/versions.js';
 import { localMergeStorage } from './merge-local.js';
-import { DEV_SITE } from './prefs.js';
+import { DEV_SITE, prefKey } from './prefs.js';
 import { underWebLock } from './project-store.js';
 
 const DB = DEV_SITE ? 'silinx-dev-versions' : 'silinx-versions', STORE = 'kv';
@@ -22,15 +25,24 @@ function kv(mode, fn) {
       const tx = open.result.transaction(STORE, mode);
       const r = fn(tx.objectStore(STORE));
       tx.oncomplete = () => { open.result.close(); resolve(r?.result); };
-      tx.onerror = () => { open.result.close(); reject(tx.error); };
+      // (a request's error: its own, the transaction's not set yet)
+      tx.onerror = (e) => { open.result.close(); reject(e?.target?.error || tx.error || new Error('the versions\' storage refused the change')); };
       tx.onabort = () => { open.result.close(); reject(tx.error || new Error('the versions\' storage refused the change (full?)')); };
     };
   });
 }
 
-/** core/versions.js's backend in IndexedDB: the records of `prefix()` (the store in use) and a project. */
+// the projects' keys: { "<store>\0<name>": key }, a name with none its own key
+const VERSIONS_KEY = prefKey('silinx.versionKeys');
+const readKeys = () => { try { const m = JSON.parse(localStorage.getItem(VERSIONS_KEY)); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch { return {}; } };
+const writeKeys = m => { if (Object.keys(m).length) localStorage.setItem(VERSIONS_KEY, JSON.stringify(m)); else localStorage.removeItem(VERSIONS_KEY); };
+const newKey = name => `${name}\u0001${globalThis.crypto.randomUUID()}`;   // (\u0001: in no project's name)
+
+/** core/versions.js's backend in IndexedDB: the records of `prefix()` (the store in use) and a project's key. */
 function idbBackend(prefix) {
-  const key = (name, ...rest) => [prefix(), name, ...rest].join('\u0000');
+  const slot = name => `${prefix()}\u0000${name}`;
+  const keyOf = name => { const m = readKeys(); return Object.hasOwn(m, slot(name)) ? m[slot(name)] : name; };
+  const key = (name, ...rest) => [prefix(), keyOf(name), ...rest].join('\u0000');
   const range = name => IDBKeyRange.bound(key(name, ''), key(name, '\uffff'));
   return {
     readIndex: name => kv('readonly', s => s.get(key(name, 'index'))).then(v => v ?? null),
@@ -38,7 +50,14 @@ function idbBackend(prefix) {
     getText: (name, h) => kv('readonly', s => s.get(key(name, 't', h))).then(v => v ?? null),
     putText: (name, h, t) => kv('readwrite', s => s.put(t, key(name, 't', h))),
     dropText: (name, h) => kv('readwrite', s => s.delete(key(name, 't', h))),
-    forget: name => kv('readwrite', s => s.delete(range(name))),
+    // (the name's key changed first: from then on no project has the records, dropped after. An error when they stay:
+    // `alone` when no project can have them)
+    async forget(name) {
+      const old = range(name);
+      let alone = true;
+      try { writeKeys({ ...readKeys(), [slot(name)]: newKey(name) }); } catch { alone = false; }
+      try { await kv('readwrite', s => s.delete(old)); } catch (e) { throw Object.assign(new Error(e?.message || String(e)), { alone }); }
+    },
     // each version's own record, written with the index: what a damaged index is rebuilt from (#5908)
     listEntries: name => kv('readonly', s => s.getAll(IDBKeyRange.bound(key(name, 'v', ''), key(name, 'v', '\uffff')))).then(v => v ?? []),
     putEntry: (name, e) => kv('readwrite', s => s.put(structuredClone(e), key(name, 'v', e.id))),
@@ -59,12 +78,10 @@ function idbBackend(prefix) {
       for (const h of dropTexts) s.delete(key(name, 't', h));
       return r;
     }),
-    /** every record of a project moved to another name (Rename Project…) */
-    async rename(from, to) {
-      const all = await kv('readonly', s => s.getAll(range(from)));
-      const keys = await kv('readonly', s => s.getAllKeys(range(from)));
-      if (!keys?.length) return;
-      await kv('readwrite', s => { keys.forEach((k, i) => s.put(all[i], key(to, ...k.split('\u0000').slice(2)))); return s.delete(range(from)); });
+    /** a project's records given its new name (Rename Project…): its key, no record written */
+    rename(from, to) {
+      const m = readKeys(), k = keyOf(from);
+      writeKeys({ ...m, [slot(to)]: k, [slot(from)]: newKey(from) });
     },
   };
 }
@@ -86,7 +103,7 @@ export function localVersions({ store, ops, snapshots }) {
     async diff(name, id) { const target = await versions.read(name, id); return { version: target.version, ...versionChanges(target, await storage.read(name)) }; },
     restore: (name, id, opts = {}) => restoreVersion(storage, versions, name, id, opts),
     changed,
-    rename: (from, to) => backend.rename(from, to),
+    rename: (from, to) => versions.rename(from, to),
     forget: name => versions.forget(name),
   };
 }

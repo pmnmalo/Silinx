@@ -72,6 +72,9 @@ as the version had it, read only; **Compare** shows it beside the project now (a
 by its lines); **Restore** puts that one file back. **Restore Project** puts the whole version back; the project as it
 was is first kept as a version, so a restore can be undone too.
 
+The versions follow a project that is renamed, and go with one that is deleted: a new project of the old name starts with
+none. In the browser edition, the console warns when the browser's storage refuses to delete them (#10557).
+
 **A source's history**: **Versions…** in the menu of a source's row (a module in the Design pane, any file on the Files
 page) lists only the versions that changed that file, the newest first, each saying whether it added, changed or
 removed it, with **Open**, **Compare** (with the file now) and **Restore** (that file alone, the project kept as a

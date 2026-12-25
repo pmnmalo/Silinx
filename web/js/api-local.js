@@ -39,7 +39,8 @@ import { promAdept, PROM_OPS } from '../../core/xcf.js';
 import { noWebUsb, usbError } from '../../core/webusb-support.js';
 import { browserGit } from './git-browser.js';
 import { SILINX_ONLY } from '../../core/project-software.js';
-import { renamedMessage } from '../../core/project-rename.js';
+import { renamedMessage, versionsNotMoved } from '../../core/project-rename.js';
+import { versionsNotDeleted } from '../../core/project-delete.js';
 import { defaultUcf } from '../../core/import-source.js';
 import { backupKey, backupRecord, sawProject, recordProjectBackup, moveProjectBackup, forgetProjectBackup } from './backup-record.js';
 import { bitMadeTime, FIXED_BIT_TIME } from '../../core/bit-time.js';
@@ -82,6 +83,9 @@ const own = ownTexts();   // (what this page wrote last, #9328)
 // the projects' versions (#5740: web/js/versions-local.js, loaded when first used; a write's automatic version too)
 let versionsMod = null;
 const versionsOf = async () => (versionsMod ||= (await import('./versions-local.js')).localVersions({ store: () => store, ops, snapshots: snapshotsOf }));
+// a change of a project's versions once the project itself is renamed or deleted: {}, or { warning } when their storage
+// refuses it (full, blocked), for the page to say (#10557)
+const versionsSaid = async (change, said) => { try { await change(await versionsOf()); return {}; } catch (e) { return { warning: said(e?.message || String(e), e) }; } };
 const changedProject = (name, r) => { versionsOf().then(v => v.changed(name)).catch(() => {}); return r; };
 // (read as the project is: a single device's settings from its bench's part, #7191: core/device-settings.js through the store's
 // operations)
@@ -450,16 +454,16 @@ export const api = {
   renameFile: async (name, from, to) => changedProject(name, await ops.renameFile(name, from, to)),
   // (its snapshots too, #4725)
   // (its back-up record too, #4971)
-  deleteProject: async name => { const r = await ops.deleteProject(name); await git.gitForget(name); snapshotsOf(name).forget(); forgetProjectBackup(backupKey(store, name)); await (await versionsOf()).forget(name).catch(() => {}); return r; },
+  deleteProject: async name => { const r = await ops.deleteProject(name); await git.gitForget(name); snapshotsOf(name).forget(); forgetProjectBackup(backupKey(store, name)); const warning = await versionsSaid(v => v.forget(name), (why, e) => versionsNotDeleted(name, why, e)); return { ...r, ...warning }; },
   // Rename Project… (#4641): its GitHub record, its build and captures of this session, its snapshots (#4725) follow it
   renameProject: async (name, to) => {
     const r = await ops.renameProject(name, to);
     await git.gitMove(name, to);
     snapshotsOf(name).moveTo(to);
-    await (await versionsOf()).rename(name, to).catch(() => {});   // (its versions, #5740)
+    const warning = await versionsSaid(v => v.rename(name, to), why => versionsNotMoved(name, to, why));   // (its versions, #5740)
     moveProjectBackup(backupKey(store, name), backupKey(store, to));   // (#4971)
     for (const m of [builds, sessionCaptures]) if (m.has(name)) { const v = m.get(name); m.delete(name); m.set(to, v); }
-    return { ...r, message: renamedMessage(name, to) };
+    return { ...r, message: renamedMessage(name, to), ...warning };
   },
   // a file of the build (build/…: not among the project's files): this session's, else (a
   // workspace folder) the one in the project's build/ folder
