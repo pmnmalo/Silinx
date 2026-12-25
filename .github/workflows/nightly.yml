@@ -171,8 +171,18 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Schematics to a bitstream
         run: npm run test:schematics -- --stages flow
-      - name: Petri nets
+      # (the nets kept from one night to the next, #10651: each checked against mcc.json's SHA-256 by the fetch)
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ !cancelled() }}
+        with:
+          path: .cache/diagram-corpus
+          key: diagram-corpus-${{ hashFiles('test/diagram-corpus/mcc.json') }}
+      - name: The Petri nets fetched
+        id: nets
+        if: ${{ !cancelled() }}
+        run: npm run fetch:diagrams
+      - name: Petri nets
+        if: ${{ !cancelled() && steps.nets.outcome == 'success' }}
         run: npm run test:diagrams
   # AMD's Vitis HLS examples through Silinx HLS (#9451: test/hls-corpus), only when the HLS or the simulator that
   # runs its co-simulation changed since the last successful nightly: three of its designs (two floating-point FFTs

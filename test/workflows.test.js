@@ -574,6 +574,9 @@ test('workflows: the nightly runs the schematic, Petri net and HLS corpora, the 
   const j = jobs(read('nightly.yml'));
   const drawings = j.drawings.join('\n'), hls = j.hls.join('\n'), gate = j['hls-changes'].join('\n');
   assert.match(drawings, /run: npm run test:schematics -- --stages flow\n[^]*run: npm run test:diagrams$/);   // (the other stages are unit tests, CI's)
+  // the nets kept in a cache whose key follows their list; their download a step of its own, the tests only after it (#10651)
+  assert.match(drawings, /uses: actions\/cache@[0-9a-f]{40} # v[\d.]+\n {8}if: \$\{\{ !cancelled\(\) \}\}\n {8}with:\n {10}path: \.cache\/diagram-corpus\n {10}key: diagram-corpus-\$\{\{ hashFiles\('test\/diagram-corpus\/mcc\.json'\) \}\}\n/);
+  assert.match(drawings, /id: nets\n {8}if: \$\{\{ !cancelled\(\) \}\}\n {8}run: npm run fetch:diagrams\n[^]*if: \$\{\{ !cancelled\(\) && steps\.nets\.outcome == 'success' \}\}\n {8}run: npm run test:diagrams$/);
   assert.match(hls, /needs: hls-changes\n {4}if: needs\.hls-changes\.outputs\.run == 'true'/);
   assert.match(hls, /shard: \[1, 2, 3, 4\][^]*npm run test:hls -- --shard "\$SHARD\/4"/);
   assert.match(gate, /workflow: nightly\.yml\n {6}only: \S+/);

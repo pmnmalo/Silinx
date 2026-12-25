@@ -40,7 +40,8 @@ Twelve P/T nets of the [Model Checking Contest](https://mcc.lip6.fr/2026/models.
 10 636 reachable markings, 1-safe and k-bounded (k = 2, 3, 10), with and without deadlocks, live and
 not. **Fetched for testing only, never committed** (`scripts/fetch-diagram-corpus.mjs`: the
 archive checked against its SHA-256, only the net kept, in the main checkout's
-`.cache/diagram-corpus/`): the models carry no licence; the contest's call for models says they
+`.cache/diagram-corpus/`, and checked against its own, `fileSha256`, each time; a download tried
+four times on a network error or a 5xx answer): the models carry no licence; the contest's call for models says they
 "are expected to become part of the public domain" (the author's decision, 2026-10-14).
 
 Each one (`test/diagram-corpus/petri.test.js`): read from its PNML, analysed (`core/petri-analysis.js`),
