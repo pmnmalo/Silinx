@@ -13,6 +13,8 @@ import { s6Sites } from '../packages/silinx-fpga/src/fpga/s6/sites.js';
 import { refusedDrives, settingsOf } from '../packages/silinx-fpga/research/s6/ana-iob-pairs6.mjs';
 import { iobSettings, iobPairs, iobDesign, bondedPads } from '../packages/silinx-fpga/research/s6/gen-iob6.mjs';
 import { runFlow, loadDeviceCache, loadBitDbS6, yosysNode, nextpnrS6Node } from '../packages/silinx-fpga/src/node.js';
+import { bitsOf } from '../packages/silinx-fpga/research/s6/ana-iob6.mjs';
+import { readBit6, bitFormat6, emptyFdri } from '../packages/silinx-fpga/src/fpga/s6/bitstream.js';
 import { parseXdl } from '../packages/silinx-fpga/src/xdl.js';
 import { s6Device } from './s6-lib.mjs';
 
@@ -132,6 +134,24 @@ test('ana-iob-pairs6: what a .blog refuses, by standard, drive and bank; a pad\'
   assert.equal(settingsOf(cfg({ tri: true })), 'tri LVCMOS25 12 SLOW');
 });
 
+test('#10866 a pull on an output, a tristate output and a bidirectional pad, and the standard of its input: ISE\'s bits, the same on every pad', () => {
+  const at = (pad, s) => { const p = predictIob(pad, cfg(s), { routed: false }); assert.deepEqual(p.unknown, [], JSON.stringify(s)); return offsets(pad, p.bits); };
+  const out = [28, 32, 44, 45, 47], both = [-10, -9, -8];   // LVCMOS25 at 12 mA with no bit 0; the input's
+  const PULLS = { PULLUP: [-1, 0], PULLDOWN: [], KEEPER: [-2, 0] };
+  for (const d of ['xc6slx9', 'xc6slx16', 'xc6slx45']) for (const pad of Object.values(db(d).pads)) {
+    assert.deepEqual(at(pad, { tri: true }), [0, ...out]);
+    for (const [pull, bits] of Object.entries(PULLS)) {
+      assert.deepEqual(at(pad, { pull }), [...bits, ...out]);
+      assert.deepEqual(at(pad, { pull, tri: true }), [...bits, ...out]);
+      assert.deepEqual(at(pad, { pull, dir: 'inout' }), [...both, ...bits, ...out]);
+    }
+    assert.deepEqual(at(pad, { dir: 'inout', std: 'LVCMOS33', drive: 8, pull: 'PULLUP' }), [-10, -9, -8, -1, 0, 47]);
+    assert.deepEqual(at(pad, { dir: 'inout', std: 'LVCMOS18', drive: 8 }), [-9, -8, 0, 2, 30, 32, 44, 45, 47, 48]);
+    assert.deepEqual(at(pad, { dir: 'inout', std: 'LVCMOS15', drive: 8 }), [-9, -8, 0, 2, 29, 30, 44, 47, 48]);
+    assert.deepEqual(at(pad, { dir: 'inout', std: 'LVCMOS12', drive: 8 }), [-9, -8, 0, 2, 43, 45]);
+  }
+});
+
 test('#10865 the flow, a drive with no bits measured: refused before the placement by its port, with those that work; a warning when it makes no bitstream', { timeout: 300000 }, async () => {
   const part = 'xc6slx16csg324-3', device = loadDeviceCache(part), db = loadBitDbS6(part);
   const run = async (steps, y, loc = 'LOC = "U16" | ') => {
@@ -170,4 +190,20 @@ test('#10865 the flow, a drive with no bits measured: refused before the placeme
   assert.ok(good.ok, good.lines.join('\n'));
   assert.deepEqual(good.lines.filter(l => /WARNING|ERROR/.test(l)), []);
   assert.ok(Object.keys(good.files).some(n => /\.bit$/.test(n)));
+});
+
+test('#10866 the flow drops no pull: each pin\'s is in the bitstream, an input nothing reads too; on an output that always drives, said by its name', { timeout: 300000 }, async () => {
+  const part = 'xc6slx16csg324-3', device = loadDeviceCache(part), db = loadBitDbS6(part), lines = [], files = {};
+  const pins = { 'i<0>': ['U16', 'PULLUP'], 'i<1>': ['V16', 'PULLDOWN'], 'i<2>': ['U15', 'KEEPER'], 'y<0>': ['V15', 'PULLUP'], 'y<1>': ['U13', 'PULLDOWN'], 'y<2>': ['V13', 'KEEPER'], u: ['T9', 'PULLUP'], q: ['V9'] };
+  const r = await runFlow({ top: 't', part, device: 'xc6slx16', pkg: 'csg324', family: 'spartan6', steps: ['synth', 'translate', 'map', 'par', 'trce', 'bitgen'], seed: 1, effort: 1, startupClk: 'JtagClk' }, {
+    log: l => lines.push(String(l)), sources: () => [{ path: 't.v', lang: 'verilog', text: 'module t(input [2:0] i, input u, output [2:0] y, output q);\n  assign y = {i[0], i[1], i[2]};\n  assign q = ^i;\nendmodule\n' }],
+    ucf: Object.entries(pins).map(([p, [loc, pull]]) => `NET "${p}" LOC = "${loc}" | IOSTANDARD = LVCMOS33${pull ? ` | ${pull}` : ''} ;\n`).join(''), ucfName: 't.ucf', device: () => device, bitDb: () => db,
+    yosys: yosysNode, nextpnr: { spartan6: nextpnrS6Node() }, write: (n, d) => { files[n] = d; return n; }, read: n => files[n] ?? null, save: () => {},
+  });
+  assert.ok(r.ok, lines.join('\n'));
+  assert.deepEqual(lines.filter(l => /WARNING|ERROR/.test(l)), ['PULLUP', 'PULLDOWN', 'KEEPER'].map((pull, k) => `WARNING:Pack - y<${k}>: ${pull} on an output that always drives has no effect (PhysDesignRules:781)`));
+  const bits = bitsOf(readBit6(files[Object.keys(files).find(n => /\.bit$/.test(n))]).fdri, emptyFdri(bitFormat6(part)));
+  // (a pull-up: the bit 1 before the pad's first; a keeper: 2 before; a pull-down: the first cleared)
+  const WANT = { PULLUP: [false, true, true], PULLDOWN: [false, false, false], KEEPER: [true, false, true], none: [false, false, true] };
+  for (const [name, [loc, pull = 'none']] of Object.entries(pins)) assert.deepEqual([-2, -1, 0].map(o => bits.has(padBit(db.iob.pads[loc], o))), WANT[pull], `${name} ${pull}`);
 });

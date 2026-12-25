@@ -628,6 +628,9 @@ id designs (output and input, the pads whose index has bit j: which pad each bit
   `ana-iob-pairs6.mjs` reads them: the same bits on every pad of both parts. bitgen writes a `.bit` even where it has no
   programming for a drive ("Could not find programming information …", "This is an illegal condition"), so the pads its log names
   are left out: LVCMOS15 above 8 mA, LVCMOS12 above 6, LVCMOS25 and LVCMOS18 at 24 in banks 0 and 2.
+- **The pulls and a bidirectional pad's input** (#10866, the same designs): a pull has the bits it has on an input, on an output, a tristate one
+  and a bidirectional pad alike; so has the standard of a bidirectional pad's input; a tristate output has none of its own. ISE's map warns of a
+  pull on a plain output (PhysDesignRules:781, "on an active net") and writes it.
 - One bit (frame 734, bit 988: the corner's of the residual) is set by any pad in use: the I/O's, not a pad's.
 - **The XC6SLX45** (the same 41 designs, 10 minutes: `db/xc6slx45-iob.json`): its 218 pads as the XC6SLX16's, 6 and
   9 bits, the same variants; its globals also the top clock row's 8 bits (minors 16 to 19 of two columns, bit 527)

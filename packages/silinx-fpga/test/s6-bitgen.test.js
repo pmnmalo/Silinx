@@ -62,7 +62,7 @@ test('bitgen: a pad\'s bits by its settings, a design\'s the union of its instan
   assert.deepEqual(out.unknown, []);
   for (const x of pad.base) assert.ok(out.bits.has(x));
   assert.ok(out.bits.has(padBit(pad, -15)));
-  assert.deepEqual(predictIob(pad, cfg({ OUSED: '0', OSTANDARD: 'NOSUCH' })).unknown, ['outNOSUCH']);
+  assert.deepEqual(predictIob(pad, cfg({ OUSED: '0', OSTANDARD: 'NOSUCH' })).unknown, ['NOSUCH drive 12 mA']);
   // a slice and the pad, and a PIP of a switch box: the design's bits are the three's, with the I/O's globals
   const slice = [...s6Sites(device).slices.values()].find(s => s.kind === 'L');
   const pip = { tile: 'INT_X4Y5', from: 'LOGICOUT0', dir: '->', to: 'EE2B0' };

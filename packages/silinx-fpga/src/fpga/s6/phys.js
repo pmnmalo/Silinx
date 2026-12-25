@@ -111,6 +111,9 @@ export function physS6(nl, packed, { ucf = null } = {}) {
       if (port === undefined) { errors.push(`${c.name}: an I/O buffer not on a port of the top`); return; }
       const a = cons[port] || {};
       const dir = c.type === 'IOBUF' ? 'inout' : /^OBUF/.test(c.type) ? 'out' : 'in';
+      // (a pull on an output that always drives: written, and said as ISE's DRC says it, #10866)
+      const pull = { up: 'PULLUP', down: 'PULLDOWN', keeper: 'KEEPER' }[a.pull];
+      if (pull && dir === 'out' && !(c.type === 'OBUFT' && (c.pins.T ?? 0) !== 0)) warnings.push(`${port}: ${pull} on an output that always drives has no effect (PhysDesignRules:781)`);
       insts.push({ name: uniq(port), kind: 'iob', type: 'IOB', cell: ci, port, dir, loc: a.loc ? String(a.loc).toUpperCase() : null, cons: a });
     } else if (own[1] === 'bscan') {
       // (its JTAG chain, 1 … 4: the site it needs, BSCAN_X0Y<chain - 1>, #3766)
