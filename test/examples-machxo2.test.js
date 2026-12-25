@@ -47,7 +47,9 @@ describe('the examples on the MachXO2\'s and MachXO3\'s boards', { concurrency: 
         assert.match(log, new RegExp(`Bitstream: build/${project.top}\\.bit \\(${b.bram[name] || b.bit} bytes, ecppack\\)`));
         const clocked = new RegExp(`FREQUENCY PORT "clk" ${b.lpf} MHZ;`).test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'));
         assert.equal(clocked, name !== 'gates-fpga');
-        if (clocked) assert.match(log, new RegExp(`Clock clk: [\\d.]+ MHz \\(met, ${b.mhz} MHz asked\\)`));
+        // (vga's pixels' clock on the MachXO3 Starter Kit, made by its PLL, #10609: judged against its own 25.2 MHz)
+        const [clock, mhz] = name === 'vga-fpga' && t.board.startsWith('machxo3-sk') ? ['pclk', '25\\.2'] : ['clk', b.mhz];
+        if (clocked) assert.match(log, new RegExp(`Clock ${clock}: [\\d.]+ MHz \\(met, ${mhz} MHz asked\\)`));
         const no = NO_PIN[t.board]?.[name] || [];
         assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), no.map(p => `WARNING:Place - the port ${p} has no pin (LOCATE in the LPF): nextpnr places it anywhere.`));
       });

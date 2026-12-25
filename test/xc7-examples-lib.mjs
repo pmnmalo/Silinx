@@ -77,8 +77,10 @@ export function xc7ExampleTests(targets, { parts, quality, expected = {} }) {
             // (met, its frequency the board's clock at least; an example whose warnings say it is not: below it)
             const met = !want.some(re => /the clock clk reaches/.test(re.source));
             assert.equal(r.timing.met, met, name);
-            assert.deepEqual(r.timing.constraints.map(c => c.name), ['clk']);
-            assert.ok(met === (r.timing.maxFreqMHz >= P.mhz), `${name}: ${r.timing.maxFreqMHz} MHz`);
+            // (vga's pixels' clock where the board's is slower than it, made by the MMCM, #10609)
+            const [clock, asked] = name === 'vga-fpga' && P.mhz < 25 ? ['pclk', 25.2] : ['clk', P.mhz];
+            assert.deepEqual(r.timing.constraints.map(c => c.name), [clock]);
+            assert.ok(met === (r.timing.maxFreqMHz >= asked), `${name}: ${r.timing.maxFreqMHz} MHz`);
             // (the blocks not timed in full: said, exactly those, and never all constraints met over them)
             const [verdict, ...notTimed] = timingLines(lines);
             assert.deepEqual(r.timing.untimedBlocks, UNTIMED[name], name);

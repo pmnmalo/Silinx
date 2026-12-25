@@ -1,10 +1,11 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The PLLs of the iCE40 and the GateMate in the compiled cycle simulator (#10609), as the DCM and the PLL_BASE
-// (core/compiled-prims.js): each a Verilog module around one black box, SILINX_PLL, whose output clocks are a schedule of
-// their edges in the main clock's cycles. They follow Silinx's own simulation models (packages/silinx-hdl/src/ice40-prims.js,
-// gatemate-prims.js), the event-driven simulator's: LOCKED at the reference's third rising edge; the iCE40's output from the
-// fourth, the GateMate's from the third. Not compiled, and said: the iCE40's feedback modes but SIMPLE and its
-// PLLOUT_SELECTs but GENCLK, the GateMate's doubled CLK180 and CLK270.
+// The PLLs of the iCE40, the GateMate and the MachXO2 / MachXO3 and the 7-series' MMCM in the compiled cycle simulator
+// (#10609), as the DCM and the PLL_BASE (core/compiled-prims.js): each a Verilog module around a black box whose output
+// clocks are a schedule of their edges in the main clock's cycles. They follow Silinx's own simulation models
+// (packages/silinx-hdl/src/ice40-prims.js, gatemate-prims.js, machxo-prims.js, unisim-mmcm.js), the event-driven simulator's:
+// LOCKED at the reference's third rising edge; the GateMate's outputs from the third, the others' from the fourth. Not
+// compiled, and said: the iCE40's feedback modes but SIMPLE and its PLLOUT_SELECTs but GENCLK, the GateMate's doubled CLK180
+// and CLK270, what the EHXPLLJ's model does not model, the pins of its dynamic phase and clock enables driven by the design.
 // Isomorphic module.
 
 // MULT / DIV: the output's frequency by the reference's, or REF and OUT, the two in MHz as text; LATE: the reference's cycles
@@ -39,19 +40,103 @@ const CC_PLL = `module CC_PLL #(parameter REF_CLK = "", parameter OUT_CLK = "", 
   assign CLK_REF_OUT = CLK_REF;
 endmodule`;
 
+// the MMCME2_BASE: its generics the black box's
+const MMCM_N = [0, 1, 2, 3, 4, 5, 6], MMCM_OUTPUTS = ['CLKFBOUT', ...MMCM_N.map((n) => `CLKOUT${n}`), 'LOCKED'];
+const MMCM = [['CLKFBOUT_MULT_F', 'real', '5.0'], ['CLKFBOUT_PHASE', 'real', '0.0'], ['CLKOUT0_DIVIDE_F', 'real', '1.0'], ...MMCM_N.slice(1).map((n) => [`CLKOUT${n}_DIVIDE`, 'integer', '1']),
+  ...MMCM_N.flatMap((n) => [[`CLKOUT${n}_DUTY_CYCLE`, 'real', '0.5'], [`CLKOUT${n}_PHASE`, 'real', '0.0']]), ['CLKOUT4_CASCADE', '', '"FALSE"'], ['DIVCLK_DIVIDE', 'integer', '1']];
+// the EHXPLLJ: the same
+const XO_OUT = ['OP', 'OS', 'OS2', 'OS3'], XO_OUTPUTS = [...XO_OUT.map((x) => `CLK${x}`), 'LOCKED'];
+const XO = [['CLKI_DIV', 'integer', '1'], ['CLKFB_DIV', 'integer', '1'], ['FEEDBK_PATH', '', '"CLKOP"'],
+  ...XO_OUT.flatMap((x) => [[`CLK${x}_DIV`, 'integer', '8'], [`CLK${x}_CPHASE`, 'integer', '0'], [`CLK${x}_FPHASE`, 'integer', '0']]),
+  ['FRACN_ENABLE', '', '"DISABLED"'], ['PLL_USE_WB', '', '"DISABLED"'], ['CLKOP_TRIM_DELAY', 'integer', '0'], ['CLKOS_TRIM_DELAY', 'integer', '0'],
+  ...['A', 'B', 'C', 'D'].flatMap((x) => [[`VCO_BYPASS_${x}0`, '', '"DISABLED"'], [`PREDIVIDER_MUX${x}1`, 'integer', '0'], [`OUTDIVIDER_MUX${x}2`, '', `"DIV${x}"`]])];
+const params = (list) => list.map(([n, t, d]) => `parameter ${t ? `${t} ` : ''}${n} = ${d}`).join(', ');
+const same = (list) => list.map(([n]) => `.${n}(${n})`).join(', ');
+const pins = (n, w) => Array.from({ length: w }, (_, i) => `${n}${i}`).join(', ');
+
+const MMCME2_BASE = `(* blackbox *)
+module SILINX_MMCM #(${params(MMCM)}) (input CLKIN, RST, output ${MMCM_OUTPUTS.join(', ')});
+endmodule
+module MMCME2_BASE #(${params(MMCM)}, parameter BANDWIDTH = "OPTIMIZED", parameter real CLKIN1_PERIOD = 0.0, parameter real REF_JITTER1 = 0.01, parameter STARTUP_WAIT = "FALSE")
+  (output ${MMCM_OUTPUTS.join(', ')}, CLKFBOUTB, CLKOUT0B, CLKOUT1B, CLKOUT2B, CLKOUT3B, input CLKFBIN, CLKIN1, PWRDWN, RST);
+  SILINX_MMCM #(${same(MMCM)}) pll (.CLKIN(CLKIN1), .RST(RST | PWRDWN), ${MMCM_OUTPUTS.map((o) => `.${o}(${o})`).join(', ')});
+  assign CLKFBOUTB = ~CLKFBOUT;
+${[0, 1, 2, 3].map((n) => `  assign CLKOUT${n}B = ~CLKOUT${n};`).join('\n')}
+endmodule`;
+
+const XO_ENA = ['STDBY_ENABLE', 'PLLRST_ENA', 'MRST_ENA', 'DCRST_ENA', 'DDRST_ENA'];
+const EHXPLLJ = `(* blackbox *)
+module SILINX_EHXPLLJ #(${params(XO)}) (input CLKIN, RST, input [6:0] STILL, output ${XO_OUTPUTS.join(', ')});
+endmodule
+module EHXPLLJ #(${params(XO)}, ${[...XO_OUT.map((x) => [`CLK${x}_ENABLE`, '', '"ENABLED"']), ...[...XO_ENA, 'DPHASE_SOURCE', 'INTFB_WAKE'].map((n) => [n, '', '"DISABLED"'])].map((p) => params([p])).join(', ')},
+    parameter integer FRACN_DIV = 0, parameter integer PLL_LOCK_MODE = 0, parameter CLKOP_TRIM_POL = "RISING", parameter CLKOS_TRIM_POL = "RISING")
+  (output CLKOP, CLKOS, CLKOS2, CLKOS3, LOCK, INTLOCK, REFCLK, ${pins('PLLDATO', 8)}, PLLACK, DPHSRC, CLKINTFB,
+   input CLKI, CLKFB, PHASESEL1, PHASESEL0, PHASEDIR, PHASESTEP, LOADREG, STDBY, PLLWAKESYNC, RST, RESETM, RESETC, RESETD, ENCLKOP, ENCLKOS, ENCLKOS2, ENCLKOS3,
+   PLLCLK, PLLRST, PLLSTB, PLLWE, ${pins('PLLDATI', 8)}, ${pins('PLLADDR', 5)});
+  wire ${XO_OUT.map((x) => `c${x}`).join(', ')};
+  SILINX_EHXPLLJ #(${same(XO)}) pll (.CLKIN(CLKI), .RST((PLLRST_ENA == "ENABLED" ? RST : 1'b0) | (MRST_ENA == "ENABLED" ? RESETM : 1'b0) | (STDBY_ENABLE == "ENABLED" ? STDBY : 1'b0)),
+    .STILL({PHASESTEP, LOADREG, ENCLKOP, ENCLKOS, ENCLKOS2, ENCLKOS3, 1'b0}), ${XO_OUT.map((x) => `.CLK${x}(c${x})`).join(', ')}, .LOCKED(LOCK));
+  generate
+${XO_OUT.map((x, i) => { const ena = [null, null, 'DCRST_ENA', 'DDRST_ENA'][i], rst = i === 2 ? 'RESETC' : 'RESETD';
+    return `    if (CLK${x}_ENABLE != "ENABLED") assign CLK${x} = 1'b0;${ena ? ` else if (${ena} == "ENABLED") assign CLK${x} = c${x} & ~${rst};` : ''} else assign CLK${x} = c${x};`; }).join('\n')}
+    if (FEEDBK_PATH == "CLKOS" || FEEDBK_PATH == "INT_OS") assign CLKINTFB = cOS; else if (FEEDBK_PATH == "CLKOS2" || FEEDBK_PATH == "INT_OS2") assign CLKINTFB = cOS2;
+    else if (FEEDBK_PATH == "CLKOS3" || FEEDBK_PATH == "INT_OS3") assign CLKINTFB = cOS3; else assign CLKINTFB = cOP;
+  endgenerate
+  assign INTLOCK = LOCK, REFCLK = CLKI, PLLACK = 1'b0, DPHSRC = 1'b0;
+  assign {${pins('PLLDATO', 8)}} = 8'd0;
+endmodule`;
+
 /** The PLLs' Verilog, by their names, as PRIMITIVE_MODELS'. */
-export const PRIMITIVE_MODELS_PLL = Object.fromEntries([['SB_PLL40_CORE', ice40('SB_PLL40_CORE', 'REFERENCECLK')], ['SB_PLL40_PAD', ice40('SB_PLL40_PAD', 'PACKAGEPIN')], ['CC_PLL', CC_PLL]]
-  .map(([n, v]) => [n, SILINX_PLL + v]));
+export const PRIMITIVE_MODELS_PLL = { ...Object.fromEntries([['SB_PLL40_CORE', ice40('SB_PLL40_CORE', 'REFERENCECLK')], ['SB_PLL40_PAD', ice40('SB_PLL40_PAD', 'PACKAGEPIN')], ['CC_PLL', CC_PLL]]
+  .map(([n, v]) => [n, SILINX_PLL + v])), MMCME2_BASE, EHXPLLJ };
 
 const khz = (s) => Math.round(parseFloat(String(s ?? '').replace(/^"|"$/g, '')) * 1000);
 
-/** SILINX_PLL as one of CLOCK_CELLS, with core/compiled-prims.js's fractions (F, add, mul) and waveforms (reg). */
-export const pllCell = ({ F, add, mul, reg, num }) => ({ kind: 'PLL', outputs: OUTPUTS, waves(P, input, name) {
-  if (input.pre.length || !input.s) throw new Error(`the PLL '${name}' has a clock input that is not a steady clock`);
+const textOf = (P, k, d) => String(P[k] ?? d).replace(/^"|"$/g, '').trim().toUpperCase();
+const steady = (input, name) => { if (input.pre.length || !input.s) throw new Error(`the PLL '${name}' has a clock input that is not a steady clock`); };
+const wrap = (n, m) => ((n % m) + m) % m;
+
+/** The PLLs' black boxes as CLOCK_CELLS' entries, with core/compiled-prims.js's fractions (F, add, mul) and waveforms (reg). */
+export const pllCells = (tools) => [['SILINX_PLL', simplePll(tools)], ['SILINX_MMCM', mmcm(tools)], ['SILINX_EHXPLLJ', ehxpllj(tools)]];
+
+const simplePll = ({ F, add, mul, reg, num }) => ({ kind: 'PLL', outputs: OUTPUTS, waves(P, input, name) {
+  steady(input, name);
   if (!num(P, 'OK', 1)) throw new Error(`the PLL '${name}' is in a mode the compiled simulator has no model of`);
   const text = khz(P.REF) > 0 || khz(P.OUT) > 0;
   const [m, d] = text ? [khz(P.OUT), khz(P.REF)] : [num(P, 'MULT', 1), num(P, 'DIV', 1)];
   if (!(m > 0 && d > 0)) throw new Error(`the PLL '${name}' has no frequency of its reference or its output`);
   const q = input.q, lock = add(input.s, mul(q, F(2))), t = mul(q, F(d, m)), from = add(lock, mul(q, F(num(P, 'LATE', 0))));
   return { ...Object.fromEntries([0, 1, 2, 3].map((k) => [OUTPUTS[k], reg(add(from, mul(t, F(k, 4))), t)])), LOCKED: { pre: [[lock, 1]], s: null, q: null } };
+} });
+
+// (what follows the lock: LOCKED at r3, the outputs from r4; each `m` periods every `k` of the input's, late by `ph` / `per` of its period, high `duty` thousandths)
+const timed = ({ F, add, mul, reg }, input) => {
+  const q = input.q, r4 = add(input.s, mul(q, F(3)));
+  return { LOCKED: { pre: [[add(input.s, mul(q, F(2))), 1]], s: null, q: null }, clock(m, k, ph = 0, per = 1, duty = 500) { const t = mul(q, F(k, m)); return reg(add(r4, mul(t, F(ph, per))), t, mul(t, F(duty, 1000))); } };
+};
+
+const mmcm = (tools) => ({ kind: 'MMCM', outputs: MMCM_OUTPUTS, waves(P, input, name) {
+  steady(input, name);
+  const { num } = tools, { LOCKED, clock } = timed(tools, input), D = num(P, 'DIVCLK_DIVIDE', 1), m8 = Math.round(num(P, 'CLKFBOUT_MULT_F', 5, true) * 8), fb = num(P, 'CLKFBOUT_PHASE', 0, true);
+  const cascade = !/^(FALSE|0*)$/.test(textOf(P, 'CLKOUT4_CASCADE', 'FALSE')), waves = { CLKFBOUT: clock(1, D), LOCKED };
+  for (const n of MMCM_N) {
+    const o8 = n === 0 ? Math.round(num(P, 'CLKOUT0_DIVIDE_F', 1, true) * 8) : num(P, `CLKOUT${n}_DIVIDE`, 1) * 8 * (n === 4 && cascade ? num(P, 'CLKOUT6_DIVIDE', 1) : 1);
+    const duty = Math.round(num(P, `CLKOUT${n}_DUTY_CYCLE`, 0.5, true) * 1000);
+    if (!(m8 > 0 && D > 0 && o8 > 0 && duty > 0 && duty < 1000)) throw new Error(`the MMCM '${name}' has a multiplier, a divider or a duty cycle out of its range`);
+    waves[`CLKOUT${n}`] = clock(m8, D * o8, wrap(Math.round(num(P, `CLKOUT${n}_PHASE`, 0, true) * 1000 - (fb * 1000 * m8) / o8), 360000), 360000, duty);
+  }
+  return waves;
+} });
+
+const ehxpllj = (tools) => ({ kind: 'PLL', outputs: XO_OUTPUTS, waves(P, input, name, C) {
+  steady(input, name);
+  const { num } = tools, { LOCKED, clock } = timed(tools, input), div = (x) => num(P, `CLK${x}_DIV`, 8);
+  const no = (what) => { throw new Error(`the PLL '${name}' has ${what}: the compiled simulator has no model of it`); };
+  if (textOf(P, 'FRACN_ENABLE', 'DISABLED') === 'ENABLED' || textOf(P, 'PLL_USE_WB', 'DISABLED') === 'ENABLED' || num(P, 'CLKOP_TRIM_DELAY', 0) || num(P, 'CLKOS_TRIM_DELAY', 0)
+    || ['A', 'B', 'C', 'D'].some((x) => textOf(P, `VCO_BYPASS_${x}0`, 'DISABLED') !== 'DISABLED' || num(P, `PREDIVIDER_MUX${x}1`, 0) || textOf(P, `OUTDIVIDER_MUX${x}2`, `DIV${x}`) !== `DIV${x}`)) no('a fractional-N divider, a trim, a WISHBONE port or an output from elsewhere than its own divider');
+  if ((C.STILL || []).some((b) => typeof b === 'number')) no('its dynamic phase or its clock enables driven by the design');
+  if (![num(P, 'CLKI_DIV', 1), num(P, 'CLKFB_DIV', 1), ...XO_OUT.map(div)].every((d) => d > 0)) no('a divider of 0');
+  const fed = XO_OUT.find((x) => textOf(P, 'FEEDBK_PATH', 'CLKOP').replace(/^(CLK|INT_)/, '') === x) ?? 'OP';
+  const late = (x) => (num(P, `CLK${x}_CPHASE`, 0) - (div(x) - 1)) * 8 + num(P, `CLK${x}_FPHASE`, 0), vco = num(P, 'CLKFB_DIV', 1) * div(fed);
+  return { LOCKED, ...Object.fromEntries(XO_OUT.map((x) => [`CLK${x}`, clock(vco, num(P, 'CLKI_DIV', 1) * div(x), wrap(late(x) - late(fed), 8 * div(x)), 8 * div(x))])) };
 } });

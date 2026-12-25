@@ -89,7 +89,7 @@ export function mountClocks(ctx) {
       level.set(d, src ? level.get(src[0]) + 1 : 0);
       root.set(d, src ? root.get(src[0]) : d);
       // (RST tied high: never locked, its outputs low)
-      try { waves.set(d, rst.includes('1') ? {} : d.waves(d.P, input, cellName(d.name))); } catch (e) { throw new CompileError(`${e.message}: not compiled`); }
+      try { waves.set(d, rst.includes('1') ? {} : d.waves(d.P, input, cellName(d.name), d.C)); } catch (e) { throw new CompileError(`${e.message}: not compiled`); }
     };
     dcms.forEach(d => resolve(d));
     for (const r of roots) groups.push({ dcm: r, rst: driven(r) ? r.C.RST : null, chans: [] });

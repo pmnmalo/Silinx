@@ -71,7 +71,7 @@ LEDs and the 4-digit display are the design's.
 | **pong-fpga** | Verilog | a game for two on the LEDs, the score on the display: buttons debounced, a ball that gets faster |
 | **stopwatch-fpga** | VHDL, a block RAM, the multipliers | a stopwatch with up to 1023 laps kept in a block RAM, its digits found by multiplications instead of a divider |
 | **clock-fpga** | Verilog | a digital clock set with the buttons, its decimal point blinking every second |
-| **vga-fpga** | VHDL, VGA | a picture on a VGA monitor (640x480 at 60 Hz): the sync pulses, eight colour bars and a square moved with the buttons; on a board of a 10 or 12 MHz clock (the iCEBreaker, the iCEstick and the GateMate Evaluation Board with their VGA, the Elbert V2) the FPGA's PLL or DCM makes the pixels' clock, in `vga_clock.vhd` |
+| **vga-fpga** | VHDL, VGA | a picture on a VGA monitor (640x480 at 60 Hz): the sync pulses, eight colour bars and a square moved with the buttons; on a board of a 10 or 12 MHz clock (the iCEBreaker, the iCEstick, the GateMate Evaluation Board and the MachXO3LF Starter Kit with their VGA, the Cmod A7, the Arty S7, the Elbert V2) the FPGA's PLL, MMCM or DCM makes the pixels' clock, in `vga_clock.vhd` |
 | **isqrt-fpga** | C (Silinx HLS), VHDL | a C function made into hardware: the integer square root, its loop a state machine ([C and C++ to hardware](c-to-hdl.md)) |
 | **uart-fpga** | VHDL, a UART | serial communication with a terminal, 9600 baud, 8N1: each character received sent back and shown |
 | **micro80-fpga** | VHDL, a block RAM, a microprocessor | an Intel 8080 compatible processor (light8080) running a hand-assembled program from its memory: two numbers' product on the display |
