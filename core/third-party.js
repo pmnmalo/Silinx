@@ -434,6 +434,13 @@ export const THIRD_PARTY = [
     "standalone": true
   },
   {
+    "name": "embeddedsw-ps7_init",
+    "version": "2652c6e",
+    "license": "MIT",
+    "url": "https://github.com/Xilinx/embeddedsw/blob/2652c6eb12f01b1c131ae1ad12fc340fabbbcc1c/lib/sw_apps/zynq_fsbl/misc/zc702/ps7_init.c",
+    "ported": true
+  },
+  {
     "name": "encodeurl",
     "version": "2.0.0",
     "license": "MIT",

@@ -139,7 +139,10 @@ const ARTY_Z7 = {
   // its processing system, as Silinx's ps7_init sets it up (core/zynq-ps7.js, #4686; as the PYNQ-Z1's, its twin): a
   // 50 MHz PS_CLK, the CPU at 650 MHz, the IO PLL at 1.6 GHz, the USB-UART on UART0 (MIO 14 RX, 15 TX, bank 500 at
   // 3.3 V), FCLK0 at 100 MHz; no PS LEDs or buttons
-  ps: { clkHz: 50e6, armFdiv: 26, cpuDiv: 2, ioFdiv: 32, uart: { id: 0, rx: 14, tx: 15, io: 'LVCMOS33', refHz: 100e6 }, fclk0Hz: 100e6, gpio: [] },
+  ps: { clkHz: 50e6, armFdiv: 26, cpuDiv: 2, ioFdiv: 32, uart: { id: 0, rx: 14, tx: 15, io: 'LVCMOS33', refHz: 100e6 }, fclk0Hz: 100e6, gpio: [],
+    // its DDR3 (#4692, core/zynq-ps-ddr.js), by Digilent's board files (vivado-boards, MIT: arty-z7-10 and -20's preset.xml): a
+    // Micron MT41J256M16 RE-125, 16 bits at 525 MHz (the DDR PLL 1050 MHz), its two byte lanes' board delay and DQS-to-clock skew
+    ddr: { memory: 'MT41J256M16', type: 'DDR3', busBits: 16, fdiv: 21, div3x: 2, div2x: 3, delayNs: [0.223, 0.212], dqsToClkNs: [0.040, 0.058] } },
   flash: { type: 'spi', part: 'Quad-SPI flash, 128 Mbit (the processing system\'s)', sizeMbit: 128, xcf: false, verified: false, note: 'The PS boots from it: a boot image (an FSBL and the .bit, bootgen), not written from Silinx. The .bit is loaded over JTAG.' },
   programmer: {
     preferred: 'openFPGALoader',
@@ -294,7 +297,8 @@ const CORA_Z7 = {
   jtagChain: [{ name: 'arm_dap', role: 'dap' }, { name: 'xc7z010', role: 'fpga' }],
   // its processing system, by Digilent's board files (cora-z7-10, B.0) and its manual: the Arty Z7's clocks, the USB-UART on
   // UART0 (MIO 14 RX, 15 TX, bank 500 at 3.3 V); no PS LEDs or buttons
-  ps: ARTY_Z7.ps,
+  // its DDR3 by the same files: an MT41K256M16 RE-125, its delays there the Arty Z7's
+  ps: { ...ARTY_Z7.ps, ddr: { ...ARTY_Z7.ps.ddr, memory: 'MT41K256M16' } },
   programmer: {
     preferred: 'openFPGALoader',
     tools: {

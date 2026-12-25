@@ -61,7 +61,10 @@ test('#4692 every example\'s constraints on it are the Arty Z7-20\'s: the same p
 });
 
 test('#4692 its processing system the Arty Z7\'s; its OpenOCD script on the plain FT2232H\'s pins, the Arty Z7\'s on Digilent\'s', () => {
-  assert.deepEqual(psOfBoard('pynq-z1'), psOfBoard('arty-z7'));
+  // (but its DDR: no maker's figures were found for the PYNQ-Z1's, core/zynq-ps-ddr.js)
+  const { ddr, ...artyPs } = psOfBoard('arty-z7');
+  assert.ok(ddr);
+  assert.deepEqual(psOfBoard('pynq-z1'), artyPs);
   const p = psLoadPlan({ elf: psElf(writeElf32([{ addr: 0, bytes: new Uint8Array(64) }], { entry: 0 })), ps: psOfBoard('pynq-z1') });
   const layout = (o) => psOpenocdScript(p, o).tcl.split('\n').find((l) => l.startsWith('ftdi layout_init'));
   // (openFPGALoader's ft2232: ADBUS 0x08 out 0x0b, ACBUS 0x08 out 0x0b)

@@ -3979,6 +3979,23 @@ check them against Vivado's ps7_init of the ZedBoard, the MicroZed and the ZC702
 Z7's): the same frequencies, the same divisors' product. Vivado's pair differs by version (those N x 1, the Zybo Z7's 2018
 preset 5 x 4, Silinx's rule). A PL design that takes FCLK0 as its clock is for later.
 
+**The PS's DDR** (#4692) is opt-in: a PS program runs in the on-chip memory unless its device asks for the DDR. What there
+is now is its set-up alone, `ddrInit` (`core/zynq-ps-ddr.js`): the register writes that bring up the DDR3 of a board that
+describes one (`ps.ddr`: the Arty Z7 and the Cora Z7, 512 MB on 16 bits at 525 MHz; the Zybo Z7's DDR3L later; none is
+known for the PYNQ boards). Nothing in the interface or the MCP server runs them yet: the program linked and loaded into the
+DDR, at 0x00100000, is the next step.
+
+- Every value is worked out from AMD's manual, UG585, and the memory's datasheet (Micron's, the 1066 grade's times, CL 7,
+  which the boards' -125 parts are compatible with); none is copied from a ps7_init under the GPL.
+- Four are not, the I/Os' drive strengths (`DDRIOB_DRIVE_SLEW_*`): the manual gives them no fields, so they are Xilinx's for
+  DDR3, from its embeddedsw (MIT; the file and the commit in the code and in NOTICE). No other value comes from its files.
+- The board's figures (the memory, the clock, the traces' delays) are Digilent's board files'.
+- The write termination, 60 ohm, is a choice among the manual's 120, 60 and 40. Three fields have no rule in the manual and stay
+  at its reset values (`DDR_DEFAULTS`): the read's write-enable delay, the I/Os' own termination while idle, writing and
+  reading, and how much the DLL's lock may vary.
+- It was not tried on a board, nor compared with Vivado's output for these boards; the tests check each field against a value
+  worked out by hand.
+
 **The PS's UART** is the device's interface `{ name: 'PS_UART1', kind: 'uart', ps: true, baud: 115200, frame: '8N1' }`
 (the Zybo Z7's UART1; the Arty Z7's, the PYNQ boards' and the Cora Z7's `PS_UART0`): no ports of the module, its pins its board's MIO (48 and 49 on the Zybo
 Z7), which reach the board's USB serial port only. It is added by **+ PS UART** in the board part's
@@ -5397,7 +5414,8 @@ What is done is marked so; the rest is still to do.
    - the PS set up by Silinx's own ps7_init (#4686, part 1): `core/zynq-ps7.js` makes the SLCR's register writes from
      a board's `ps` description (`core/boards-vivado.js`: the Zybo Z7's, the Arty Z7's, the PYNQ boards' and the Cora Z7's PS_CLK, PLLs, CPU, UART on the
      MIO, FCLK0), with no DDR (a program in the OCM): the MIO, the ARM and IO PLLs, the clocks, then after the PL is
-     configured the level shifters and the PL's resets; data the JTAG loader runs through the ARM DAP (#4687);
+     configured the level shifters and the PL's resets; data the JTAG loader runs through the ARM DAP (#4687); the DDR's own
+     writes worked out for the Arty Z7 and the Cora Z7 (#4692, `core/zynq-ps-ddr.js`), not run yet;
    - a Zynq board as a co-design device (roadmap #5412; #4686, part 2): no device kind of its own (Pedro's model) but an
      FPGA device on a board with a `ps` (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7), its PL built as any FPGA board's, its processing
      system's program its `ps`, a C file of its folder's `ps/` (`core/zynq-ps.js`: its place, its checks, its starter
