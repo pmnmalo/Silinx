@@ -186,7 +186,7 @@ test('#7899 the server makes every firmware of the table, no other; a program is
   // (the refusal of each board: a compiled one's none, a MicroPython board's no compiler, nor a dsPIC33's or a PIC32's C, #5506)
   for (const b of MCU_BOARDS) for (const lang of b.langs) {
     const no = firmwareRefusal({ id: 'm', kind: 'mcu', board: b.id, lang });
-    assert.equal(no, lang === 'micropython' || b.arch === 'dspic33' ? `m: no compiler for its board ${b.id}` : null, `${b.id} ${lang}`);
+    assert.equal(no, lang === 'micropython' || ['dspic33', 'pic32'].includes(b.arch) ? `m: no compiler for its board ${b.id}` : null, `${b.id} ${lang}`);
   }
   assert.equal(firmwareRefusal({ id: 'm', kind: 'mcu', board: 'nope', lang: 'c' }), 'm: no compiler for its board nope');
 });
