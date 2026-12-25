@@ -155,6 +155,7 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
   const own = { boards: {}, sets: {} };   // (the same, and its own parts' inputs, as a shared project's followers get them, #8478)
   const presses = {};   // (each FPGA button's presses counted: a let go's hold ended shows it up unless pressed again since, #8457)
   const knobs = {};   // (each board's knob's detents turned, its mark's angle, #8496)
+  const nudged = {};   // (each board's analog part's value as its last − or + set it in this run, #10746)
   const sensed = createSensed();   // (what its parts sense, as set in this run, #9270)
   const boards = () => v.boards();
   const bench = () => boards().find((b) => b.id === id());
@@ -223,12 +224,14 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
      *  started again (the console saying when the event-driven engine cannot). */
     power(id, on) { const node = part(id)?.label || id; if (boards().some((x) => x.id === node && x.wiring)) v.power(node, !!on); },
     /** A board's analog part (`res`: the Explorer 16/32's R6, its TC1047A, #8362) a step down (dir −1) or up (1): R6 a
-     *  twentieth of its travel, the temperature a degree, within their ranges. */
+     *  twentieth of its travel, the temperature a degree, within their ranges; from where its last click set it, not as the
+     *  worker's last state says: a second click before that state came was lost (#10746). */
     nudge(id, res, dir) {
       const p = part(id), node = p?.label || id, x = boards().find((y) => y.id === node)?.inputs.find((y) => y.pin === res && y.min != null);
       if (!x) return;
-      const now = v.state()?.boards?.[node]?.analog?.[res] ?? (x.min + x.max) / 2, step = x.kind === 'pot' ? 0.05 : 1;
-      v.set(node, res, Math.min(x.max, Math.max(x.min, Math.round((now + Math.sign(dir) * step) / step) * step)));
+      const key = `${node}.${res}`, now = nudged[key] ?? v.state()?.boards?.[node]?.analog?.[res] ?? (x.min + x.max) / 2, step = x.kind === 'pot' ? 0.05 : 1;
+      nudged[key] = Math.min(x.max, Math.max(x.min, Math.round((now + Math.sign(dir) * step) / step) * step));
+      v.set(node, res, nudged[key]);
     },
     /** What each board shows, by its part's id (its LEDs, digits, LED L) and its switches and buttons as set; a Terminal its text. */
     boards() {
@@ -282,7 +285,7 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
     run() {}, advance() {}, nextWake: () => null, servoWarnings: () => [],
     /** Its run started again (Power cycle, the design changed): its boards' switches, buttons and knobs drawn as the new
      *  run has them, off and at rest (#8508), as the bench's own parts' are; what its parts sense as saved (#9270). */
-    reset() { sensed.clear(); for (const o of [ins, presses, knobs]) for (const k of Object.keys(o)) delete o[k]; render(); },
+    reset() { sensed.clear(); for (const o of [ins, presses, knobs, nudged]) for (const k of Object.keys(o)) delete o[k]; render(); },
   };
 }
 

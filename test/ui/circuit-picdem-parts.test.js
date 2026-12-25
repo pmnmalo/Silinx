@@ -29,11 +29,11 @@ async function openBench(page, name) {
   await page.waitFor((n) => window.Silinx.project?.name === n && !!window.Silinx.active?.circuitEditor, [name], { what: 'the bench open' });
   await page.waitFor((a) => document.querySelectorAll(`${a} .circ-bd-led`).length === 4, [ART], { what: 'its LEDs drawn' });
 }
-const press = (page, sel, up = true) => page.eval((ed, s, u) => {
+const press = (page, sel, up = true, times = 1) => page.eval((ed, s, u, n) => { for (let i = 0; i < n; i++) {
   const b = document.querySelector(`${ed} ${s}`), r = b.getBoundingClientRect();
   b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0 }));
   if (u) document.querySelector(`${ed} svg.circ-canvas`).dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
-}, ED, sel, up);
+} }, ED, sel, up, times);
 const letGo = (page) => page.eval((ed) => { document.querySelector(`${ed} svg.circ-canvas`).dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); }, ED);
 
 uiTest('#5506 the PICDEM 2 Plus on the bench: its parts drawn; Try it shows its LEDs and its buzzer, S2 held, R16 and the temperature set on the drawing; stopped, dark', E, async (page) => {
@@ -88,15 +88,18 @@ uiTest('#10068 the PICDEM 4 on the bench: its parts drawn; Try it lights D8 and 
   assert.deepEqual(await page.eval((a) => [document.querySelectorAll(`${a} .circ-bd-btn`).length, document.querySelectorAll(`${a} .circ-p2p-arrow`).length, document.querySelectorAll(`${a} [data-input]`).length], ART), [3, 4, 0]);
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((a) => document.querySelectorAll(`${a} [data-input="bd-nudge"]`).length === 8, [ART], { what: 'its potentiometers\' − and +' });
-  // (R12 and R15 half way, as R33 and R34: turned down first, their comparators at 0)
+  await untilLit(page, 'D10,D8', 'D8 and D10 lit');
+  const turned = (want) => page.waitFor((a, w) => [...document.querySelectorAll(`${a} .circ-p4d-val`)].map((e) => e.textContent).sort().join() === w, [ART, want], { what: `its potentiometers at ${want}` });
+  // (R12 and R15 half way, as R33 and R34: turned down first, once it runs, their comparators at 0)
   await press(page, '[data-input="bd-nudge"][data-res="R12"][data-lever="-1"]');
   await press(page, '[data-input="bd-nudge"][data-res="R15"][data-lever="-1"]');
-  await untilLit(page, 'D10,D8', 'D8 and D10 lit');
+  await turned('45 %,45 %,50 %,50 %');
   await press(page, '[data-input="bd-btn"][data-res="S3"]', false);
   await untilLit(page, 'D10', 'D8 out while S3 is held');
   await letGo(page);
-  await press(page, '[data-input="bd-nudge"][data-res="R12"][data-lever="1"]');
-  await press(page, '[data-input="bd-nudge"][data-res="R12"][data-lever="1"]');
+  // (two clicks at once, before the run's next state: both count, #10746)
+  await press(page, '[data-input="bd-nudge"][data-res="R12"][data-lever="1"]', true, 2);
+  await turned('45 %,50 %,50 %,55 %');
   await untilLit(page, 'D10,D12,D8', 'D12 lit, R12 above R33');
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => !!document.querySelector(`${ed} .circ-simbar[hidden]`), [ED], { what: 'Try it off' });
