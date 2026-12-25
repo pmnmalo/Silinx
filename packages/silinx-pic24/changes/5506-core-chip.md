@@ -1,0 +1,5 @@
+In detail:
+
+- **The core's chip (#5506):** `CPU` takes its chip (`chip`: the memories' sizes, the device ID, the interrupt controller's registers) and
+  `Pic24Mcu` its core, configuration reader and RCON, the PIC24FJ1024GB610's by default, for the dsPIC33's to give their own. A PIC24
+  behaves as before.

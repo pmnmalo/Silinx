@@ -115,7 +115,7 @@ function cps(cpu, op) {
 function disi(cpu, op) {
   if (op & 0xc000) return cpu.illegal(op);
   cpu.mem[SFR.DISICNT >> 1] = (op & 0x3fff) + 1;
-  cpu.mem[SFR.INTCON2 >> 1] |= DISI_BIT;
+  cpu.mem[cpu.chip.ints.INTCON2 >> 1] |= DISI_BIT;
   cpu.intDirty = true;
 }
 

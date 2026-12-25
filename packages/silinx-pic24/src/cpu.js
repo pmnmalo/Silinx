@@ -12,7 +12,7 @@
 //   writeHooks[addr](value, old, addr, mask) -> true when the hook took the write (else it is stored)
 
 import {
-  FLASH_END, FLASH_WORDS, ERASED, DATA_BYTES, SFR_END, RAM_START, SFR, DEVID, DEVID_ADDR,
+  FLASH_END, ERASED, DATA_BYTES, SFR_END, RAM_START, SFR, DEVID_ADDR, GB610,
   C, Z, RA, IPL_MASK, IPL_SHIFT, IPL3, PSV, NSTDIS, GIE, DISI_BIT, SWTRAP, TRAP, TRAPS,
 } from './device.js';
 import { OPS } from './decode.js';
@@ -23,13 +23,16 @@ const INTREGS_LO = SFR.INTCON1, INTREGS_HI = SFR.INTTREG;
 const hex = (v, n = 4) => v.toString(16).toUpperCase().padStart(n, '0');
 
 export class CPU {
-  /** program: the program memory's words (24 bits each), index = program address / 2, from 0; erased past it. */
-  constructor(program = [], { log = null } = {}) {
-    this.prog = new Uint32Array(FLASH_WORDS).fill(ERASED);
-    for (let i = 0; i < Math.min(program.length, FLASH_WORDS); i++) this.prog[i] = program[i] & 0xffffff;
+  /** program: the program memory's words (24 bits each), index = program address / 2, from 0; erased past it. chip: its
+   *  sizes and its interrupt controller's registers (device.js's GB610). */
+  constructor(program = [], { log = null, chip = GB610 } = {}) {
+    this.chip = chip;
+    const words = (chip.flashEnd >> 1) + 1;
+    this.prog = new Uint32Array(words).fill(ERASED);
+    for (let i = 0; i < Math.min(program.length, words); i++) this.prog[i] = program[i] & 0xffffff;
     // the configuration space (0x800000 and above): its words by address
-    this.configSpace = new Map([[DEVID_ADDR, DEVID]]);
-    this.mem = new Uint16Array(DATA_BYTES >> 1);
+    this.configSpace = new Map(chip.devid == null ? [] : [[DEVID_ADDR, chip.devid]]);
+    this.mem = new Uint16Array(chip.dataBytes >> 1);
     this.readHooks = Object.create(null);
     this.writeHooks = Object.create(null);
     // the external memory of the EDS pages 2 and above (the EPMP, #5481): (address24, byte) -> value, and its writes
@@ -52,14 +55,15 @@ export class CPU {
 
   /** A device reset (a power-on's, or the RESET instruction's): the registers to their reset values, PC = 0. */
   reset(cause = 'power-on') {
+    const { ramStart, corcon, ints } = this.chip;
     this.mem.fill(0);
-    this.mem[15] = RAM_START;              // W15, the stack pointer (table 4-4)
-    this.mem[CORW] = PSV;
+    this.mem[15] = ramStart;               // W15, the stack pointer (table 4-4)
+    this.mem[CORW] = corcon;
     // (DSRPAG and DSWPAG 0x0001 from the reset, DS30010074's register map: the EDS window the RAM above 0x7FFF, #6023)
     this.mem[SFR.DSRPAG >> 1] = 1;
     this.mem[SFR.DSWPAG >> 1] = 1;
-    this.mem[SFR.INTCON2 >> 1] = GIE;
-    for (let i = 0; i < 30; i++) this.mem[(SFR.IPC0 >> 1) + i] = 0x4444;   // (every interrupt at priority 4)
+    this.mem[ints.INTCON2 >> 1] = GIE;
+    ints.ipc.forEach((v, i) => { this.mem[(ints.IPC0 >> 1) + i] = v; });   // (every interrupt at priority 4)
     this.pc = 0;
     this.winit = 1 << 15;                  // the W registers written since the reset (W15 is)
     this.splimSet = false;                 // (SPLIM is undefined until written: no stack limit until then)
@@ -234,7 +238,7 @@ export class CPU {
       case SFR.TBLPAG: this.mem[w] = v & 0xff; break;
       case SFR.SR: {
         // RA is read-only, the IPL too while nesting is disabled (NSTDIS)
-        const keep = RA | (this.mem[SFR.INTCON1 >> 1] & NSTDIS ? IPL_MASK : 0);
+        const keep = RA | (this.mem[this.chip.ints.INTCON1 >> 1] & NSTDIS ? IPL_MASK : 0);
         this.mem[w] = ((v & 0x01ff) & ~keep) | (old & keep);
         this.intDirty = true;
         break;
@@ -247,15 +251,15 @@ export class CPU {
   // the interrupt controller's registers: INTCON2's DISI is read-only, its SWTRAP a software trap; INTCON4's SGHT
   // a hardware one; INTTREG read-only
   wrInt(a, v) {
-    const w = a >> 1;
+    const w = a >> 1, { ints } = this.chip;
     this.intDirty = true;
-    if (a === SFR.INTTREG) return;
-    if (a === SFR.INTCON2) {
+    if (a === ints.INTTREG) return;
+    if (a === ints.INTCON2) {
       this.mem[w] = (v & ~DISI_BIT & 0xe11f) | (this.mem[w] & DISI_BIT);
       if (v & SWTRAP) this.trap(TRAP.SOFT);
       return;
     }
-    if (a === SFR.INTCON4) { this.mem[w] = v & 3; if (v & 1) this.trap(TRAP.HARD); return; }
+    if (a === ints.INTCON4) { this.mem[w] = v & ints.intcon4; if (v & 1) this.trap(TRAP.HARD); return; }
     this.mem[w] = v;
   }
 
@@ -352,9 +356,9 @@ export class CPU {
     this.pc = this.npc;
     const n = this.cyc + extra;
     this.cycles += n;
-    if (this.mem[DISW] && this.mem[SFR.INTCON2 >> 1] & DISI_BIT) {
+    if (this.mem[DISW] && this.mem[this.chip.ints.INTCON2 >> 1] & DISI_BIT) {
       this.mem[DISW] = Math.max(0, this.mem[DISW] - n);
-      if (!this.mem[DISW]) { this.mem[SFR.INTCON2 >> 1] &= ~DISI_BIT; this.intDirty = true; }
+      if (!this.mem[DISW]) { this.mem[this.chip.ints.INTCON2 >> 1] &= ~DISI_BIT; this.intDirty = true; }
     }
     this.tick();
     return this.cycles - c0;
