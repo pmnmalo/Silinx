@@ -4,6 +4,7 @@
 // truth table; the gates' outlines; the names corrected; the errors and warnings of a drawing that is not a circuit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { writeSchematic, gatePins } from '../core/ink/synth-schematic.js';
 import { GATES, gateTemplates } from '../core/ink/gates.js';
 import { handDraw, handGlyph, rng, writeText } from '../core/ink/synth.js';
@@ -11,9 +12,10 @@ import { classify } from '../core/ink/pdollar.js';
 import { readSchematic, circuitErrors, gateName, GATE_DISTANCE } from '../core/ink/schematic.js';
 import { schematicFromCircuit } from '../core/ink/schematic-doc.js';
 import { InkError } from '../core/ink/segment.js';
-import { netlist, generateHdl, symbolPins, symbolDef } from '../core/schdoc.js';
+import { netlist, generateHdl, newDoc, symbolPins, symbolDef } from '../core/schdoc.js';
 import { wireClashes } from '../core/schpath.js';
 import { truthTableFromModule } from '../core/logic.js';
+import { drawnInto } from '../web/js/sch-ink.js';
 
 const CIRCUITS = {
   norAndNot: { gates: [{ type: 'and', x: 2, y: 0, n: 2 }, { type: 'nor', x: 4.4, y: 0.8, n: 2 }, { type: 'not', x: 2, y: 2.0 }], nets: [
@@ -170,4 +172,35 @@ test('drawings that are not a circuit: no ink, no gate, a gate without its wires
   const stray = writeText('Q', { seed: 3, amount: 0.3, size: 31, x: 200, y: 260 }).strokes;
   const dangling = [[{ x: 500, y: 300 }, { x: 600, y: 300 }, { x: 600, y: 360 }]];
   assert.deepEqual(read(ok, [...stray, ...dangling])[1], ["The name Q is at no wire's end.", '2 wire ends touch nothing.']);
+});
+
+// two gates close together, the output's marker of the upper one written beside the lower one: its wire has no way left
+const NO_WAY = { Hg: 40, gates: [['U1', 100, 80], ['U2', 270, 70], ['U3', 290, 120]].map(([id, minX, cy]) => ({ id, type: 'and2', box: { minX, cy } })), nets: [
+  { name: 'A', dir: 'in', at: { x: 50, y: 100 }, sinks: [{ gate: 'U1', pin: 0 }, { gate: 'U2', pin: 0 }] },
+  { name: 'B', dir: 'in', at: { x: 60, y: 80 }, sinks: [{ gate: 'U1', pin: 1 }, { gate: 'U3', pin: 1 }] },
+  { driver: 'U1', sinks: [{ gate: 'U2', pin: 1 }, { gate: 'U3', pin: 0 }] },
+  { name: 'F', dir: 'out', driver: 'U2', at: { x: 330, y: 120 }, sinks: [] }, { name: 'G', dir: 'out', driver: 'U3', at: { x: 370, y: 160 }, sinks: [] }] };
+
+test('#10792 a wire that could not be routed clear of the others: said in the console after Create Schematic', async () => {
+  const into = (r) => {
+    let doc = newDoc('hand', 'vhdl');
+    const said = [];
+    drawnInto({ doc: () => doc, replace: (parts) => { doc = { ...doc, ...parts }; }, fit() {}, message: (m) => said.push(m) }, r);
+    return { doc, said };
+  };
+  const W = 'A wire of F could not be routed clear of the others: check it.';
+  const r = schematicFromCircuit(NO_WAY, { name: 'hand', lang: 'vhdl' }), { doc, said } = into(r);
+  assert.deepEqual(r.warnings, [W]);
+  assert.deepEqual(said, [`WARNING: ${W}`]);
+  assert.deepEqual([doc.symbols.length, doc.ports.length, doc.wires.length > 0], [3, 4, true], 'the drawing made all the same');
+  assert.deepEqual(into({ ...r, warnings: [W, W] }).said, [`WARNING: ${W}`], 'two wires of one net: said once');
+  // (a drawing whose wires are all routed: nothing said)
+  const c = readSchematic(writeSchematic(CIRCUITS.halfAdder, { seed: 9, amount: 0.4 }).strokes);
+  assert.deepEqual(into(schematicFromCircuit(c, { name: 'hand' })).said, []);
+  // the editor gives it its console's messages, and the console's text is translated
+  assert.match(fs.readFileSync(new URL('../web/js/sch-editor.js', import.meta.url), 'utf8'), /handwrittenSchematicInto\(\{.*message: \(text\) => message\(text\) \}\)/);
+  Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
+  const { t } = await import('../web/js/i18n.js');
+  assert.equal(t(W), 'Um fio de F não pôde ser traçado livre dos outros: verifique-o.');
+  assert.equal(t("A wire of U1's output could not be routed clear of the others: check it."), 'Um fio da saída de U1 não pôde ser traçado livre dos outros: verifique-o.');
 });
