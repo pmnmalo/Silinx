@@ -15,6 +15,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { mailbox } from './esp32-link.js';
+import { countPass } from './c-interp-count.js';
 import { simulateC, Stop } from './c-interp.js';
 import { psModel } from './zynq-ps-sim.js';
 
@@ -79,7 +80,7 @@ export function runZynqPsEngine({ sab, ready = () => {}, pass = true }) {
       since = vt;
       while (vt >= target || (many >= MANY && vt >= need)) pause();
     } };
-    if (pass) clock.pass = passTurns;
+    if (pass) clock.pass = countPass(passTurns);
     const r = simulateC(String(first.program?.source ?? ''), { file: first.program?.file ?? 'main.c', program: true, mmio: m, clock, maxSteps: Infinity });
     vt = Math.max(vt, Math.round(r.steps * m.cyclePs));
     const error = m.error?.message ?? (r.error ? `${r.error.line ? `line ${r.error.line}: ` : ''}${r.error.message}` : r.ok ? null : r.diagnostics.filter((d) => d.severity === 'error').map((d) => `line ${d.line}: ${d.message}`).join('; '));

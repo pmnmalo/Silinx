@@ -269,3 +269,9 @@ test('#9844 the circuits\' live models load as a circuit is opened, not at start
     assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
   }
 });
+
+test('#10589 the pass of a Zynq program\'s delays loads with its engine, not with the C interpreter at start-up', async () => {
+  const r = await size;
+  assert.equal(why(r.graph, 'core/c-interp-count.js'), null);
+  assert.ok(why(r.graph, 'core/c-interp.js'), 'the interpreter does: the HLS\'s tables, in the HDL views');
+});

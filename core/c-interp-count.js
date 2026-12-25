@@ -4,7 +4,7 @@
 // does nothing else and takes the same steps; so after n of them the variable and the run's steps are known, and are what the
 // turns run would leave.
 //
-// Only a run whose clock asks for it (`clock.pass`) passes them: a Zynq PS's program in its engine (core/zynq-ps-engine.js),
+// Only a run whose clock has countPass() (`clock.pass`) passes them: a Zynq PS's program in its engine (core/zynq-ps-engine.js),
 // which says how many turns nobody would notice. The C simulation of Silinx HLS has no such clock and runs every turn.
 //
 // Which loops: a `for` or a `while` with one count (i++, --i, i += 3, i = i - 1, of an integer variable; not of a register, of
@@ -107,31 +107,41 @@ export function turnsWhile(op, x, d, limit) {
 // a variable's cell of its own, a C integer's
 const plain = (c) => !!c && c.t && typeof c.v === 'bigint' && !c.arr && !c.ref && !c.fifo && !c.isFile && !c.argv && !c.t.ap && !c.t.fx && !c.t.fl && !c.t.bool;
 
-export const countMethods = {
-  /** The loop `s` (its count `k`: countingLoop's) about to test its condition, a turn of it `per` steps: the turns that may be
-   *  passed are, the variable and the run's steps as they would leave them. */
-  passCount(k, per) {
-    const cell = this.find(k.name);
-    if (!plain(cell) || !k.names.every((n) => plain(this.find(n)))) return;
-    const { t, v } = cell, { d } = k, up = d > 0n;
-    // (as far as its type's end, or as the sign's change)
-    const end = up ? (v < 0n ? -1n : (1n << BigInt(t.s ? t.w - 1 : t.w)) - 1n) : v >= 0n ? 0n : -(1n << BigInt(t.w - 1));
-    let most = (up ? end - v : v - end) / (up ? d : -d);
-    if (k.op) {
-      const limit = k.limit ? this.aside(() => this.eval(k.limit)) : { v: 0n, t: literalType(0n) }, ct = compareType(t, limit.t);
-      const n = turnsWhile(k.op, wrap(k.pre ? v + d : v, ct), d, wrap(limit.v, ct));
-      if (n !== null && n < most) most = n;
-    }
-    if (most > MOST) most = MOST;
-    const n = most > 0n ? this.clock.pass(this.steps, per, Math.min(Number(most), Math.floor((this.maxSteps - this.steps) / per))) : 0;
-    if (!(n > 0)) return;
-    cell.v = v + BigInt(n) * d;
-    this.steps += n * per;
-  },
-  /** What `fn` gives, the run's steps, their limit and its clock as if it were not called. */
-  aside(fn) {
-    const { steps, clock, maxSteps } = this;
-    Object.assign(this, { clock: null, maxSteps: Infinity });
-    try { return fn(); } finally { Object.assign(this, { steps, clock, maxSteps }); }
-  },
-};
+// what `fn` gives, the run's steps, their limit and its clock as if it were not called
+function aside(m, fn) {
+  const { steps, clock, maxSteps } = m;
+  Object.assign(m, { clock: null, maxSteps: Infinity });
+  try { return fn(); } finally { Object.assign(m, { steps, clock, maxSteps }); }
+}
+
+/** The `clock.pass` of a run of the interpreter's: of(s), the loop `s` as one that only counts (countingLoop's, looked at once)
+ *  or null; turns(m, k, per), the machine `m` in the loop `k` about to test its condition, a turn of it `per` steps: the
+ *  turns that may be passed are, the variable and the run's steps as they would leave them. `may(steps, per, most)`: how
+ *  many turns, 0 to `most`, nobody would notice. */
+export function countPass(may) {
+  const known = new Map();
+  return {
+    of(s) {
+      if (!known.has(s)) known.set(s, countingLoop(s));
+      return known.get(s);
+    },
+    turns(m, k, per) {
+      const cell = m.find(k.name);
+      if (!plain(cell) || !k.names.every((n) => plain(m.find(n)))) return;
+      const { t, v } = cell, { d } = k, up = d > 0n;
+      // (as far as its type's end, or as the sign's change)
+      const end = up ? (v < 0n ? -1n : (1n << BigInt(t.s ? t.w - 1 : t.w)) - 1n) : v >= 0n ? 0n : -(1n << BigInt(t.w - 1));
+      let most = (up ? end - v : v - end) / (up ? d : -d);
+      if (k.op) {
+        const limit = k.limit ? aside(m, () => m.eval(k.limit)) : { v: 0n, t: literalType(0n) }, ct = compareType(t, limit.t);
+        const n = turnsWhile(k.op, wrap(k.pre ? v + d : v, ct), d, wrap(limit.v, ct));
+        if (n !== null && n < most) most = n;
+      }
+      if (most > MOST) most = MOST;
+      const n = most > 0n ? may(m.steps, per, Math.min(Number(most), Math.floor((m.maxSteps - m.steps) / per))) : 0;
+      if (!(n > 0)) return;
+      cell.v = v + BigInt(n) * d;
+      m.steps += n * per;
+    },
+  };
+}

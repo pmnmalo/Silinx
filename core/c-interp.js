@@ -15,8 +15,8 @@
 // integer cast to a pointer, *(volatile uint32_t *)0xE0001000, a memory-mapped register, each read and write of it
 // mmio.read(addr, bytes, steps) -> its value and mmio.write(addr, bytes, value, steps), value a BigInt, steps the run's so
 // far; clock: { every, fn(steps) } called every `every` steps. A hook that throws Stop ends the run (ok, stopped: its
-// message), a program that never returns; clock.pass(steps, per, most), when it has one: how many turns (0 to `most`, `per`
-// steps each) of a loop that only counts may be passed without being run (core/c-interp-count.js, #10589). onCall: { name,
+// message), a program that never returns; clock.pass, when it has one: core/c-interp-count.js's countPass(), which passes the
+// turns of a loop that only counts (#10589; given, not imported: the page loads this module as it starts). onCall: { name,
 // began(args), done({ args, ret, signed, steps }) }, each call of its function `name` (#9246; integers by value), before and
 // after its body, either of which may throw Stop.
 import { checkC } from './c-check.js';
@@ -25,7 +25,6 @@ import { typeOf, promote } from './c-types.js';
 import { exprMethods, convert } from './c-interp-expr.js';
 import { libMethods, Exit } from './c-interp-lib.js';
 import { taskMethods } from './c-interp-task.js';
-import { countingLoop, countMethods } from './c-interp-count.js';
 import { DEEP_MESSAGE, isStackOverflow, MAX_ARRAY_ELEMENTS, arrayMessage } from './c-limits.js';
 
 const MAX_STEPS = 20_000_000;
@@ -448,21 +447,15 @@ class Machine {
     }
     return undefined;
   }
-  /** The loop `s` as one that only counts, or null: looked at once. */
-  countOf(s) {
-    const known = this.counting ??= new Map();
-    if (!known.has(s)) known.set(s, countingLoop(s));
-    return known.get(s);
-  }
   loop(s) {
-    const f = this.frames.at(-1), count = this.clock?.pass ? this.countOf(s) : null;
+    const f = this.frames.at(-1), pass = this.clock?.pass, count = pass?.of(s);
     f.scopes.push(new Map());
     try {
       if (s.kind === 'for' && s.init) this.stmt(s.init);
       let at = -1;
       for (;;) {
         // (the turn just run: its steps, the others')
-        if (count) { if (at >= 0) this.passCount(count, this.steps - at); at = this.steps; }
+        if (count) { if (at >= 0) pass.turns(this, count, this.steps - at); at = this.steps; }
         if (s.kind !== 'do' && s.cond && !this.truth(this.eval(s.cond))) break;
         const r = this.stmt(s.body);
         if (r === BREAK) break;
@@ -494,5 +487,5 @@ class Machine {
     return undefined;
   }
 }
-Object.assign(Machine.prototype, exprMethods, libMethods, taskMethods, countMethods);
+Object.assign(Machine.prototype, exprMethods, libMethods, taskMethods);
 Machine.prototype.CONTINUE = CONTINUE;   // (a task's loop body continued: an iteration done, core/c-interp-task.js)
