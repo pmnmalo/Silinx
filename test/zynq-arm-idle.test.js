@@ -46,12 +46,11 @@ int main(void) {
   assert.ok(passed * 4 > cpu.instructions * 0.9, `${passed} turns of ${cpu.instructions} instructions`);
 });
 
-test('#10589 what is no wait is run: a count in a register, in the memory, a byte\'s store, the PL\'s registers, a pin that toggles, the status written', async () => {
+test('#10589 what neither waits nor counts is run: a product, a byte\'s store, the PL\'s registers, a pin that toggles, the status written', async () => {
   const pl = () => { let n = 0; return { pl: { read: () => BigInt(n++ & 0xff), write: () => {} } }; };
   const G = ' ldr r1, =0xE000A000\n mov r2, #0x80\n str r2, [r1, #0x204]\n str r2, [r1, #0x208]\n';
   for (const [what, body, o] of [
-    ['a register', 'loop: add r0, r0, #1\n b loop'],
-    ['the memory', ' ldr r1, =0x20000\nloop: ldr r0, [r1]\n add r0, r0, #1\n str r0, [r1]\n mov r0, #0\n b loop'],
+    ['a product', ' mov r0, #3\nloop: add r0, r0, r0, lsl #1\n b loop'],
     ['a byte', ' ldr r1, =0x20000\nloop: ldrb r0, [r1]\n add r0, r0, #1\n strb r0, [r1]\n mov r0, #0\n b loop'],
     ['the PL read', ' ldr r1, =0x40000000\nloop: ldr r0, [r1]\n mov r0, #0\n b loop', pl],
     ['the PL written', ' ldr r1, =0x40000000\nloop: str r1, [r1]\n b loop', pl],
