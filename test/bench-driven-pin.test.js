@@ -16,7 +16,7 @@ import { hexOf } from './pic24-node-lib.mjs';
 import { dspicHex } from './dspic33-node-lib.mjs';
 import { writeHex } from '../packages/silinx-pic24/src/pic16/index.js';
 import { words } from './pic24-pic16-lib.mjs';
-import { fw, BACK, NOP } from './pic32-node-lib.mjs';
+import { fw, BACK, NOP } from './pic24-pic32-node-lib.mjs';
 import { buildClang, clangRun } from './stm32-lib.mjs';
 import { ra4m1Program } from '../core/ra4m1-compile.js';
 import { stm32ClangBuild } from '../core/stm32-clang.js';

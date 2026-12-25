@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { pic32Contract, loadPic32, PIC32_FIDELITY } from '../core/bench-sim-pic32.js';
 import { contractProblems, NodeEngine } from '../core/bench-contract.js';
 import { writeHex } from '../packages/silinx-pic24/src/pic32/index.js';
-import { fw, BACK, NOP, ECHO } from './pic32-node-lib.mjs';
+import { fw, BACK, NOP, ECHO } from './pic24-pic32-node-lib.mjs';
 
 await loadPic32();
 const NS = 1e3, US = 1e6, MS = 1e9, CYCLE = 125 * NS;   // (8 MHz)

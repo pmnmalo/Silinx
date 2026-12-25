@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Pic32Node, Pic32Explorer1632, EXPLORER_1632_MX360 } from '../packages/silinx-pic24/src/pic32/index.js';
 import { put, get, texts } from './pic24-pic32-lib.mjs';
-import { fw, BACK, NOP, ECHO } from './pic32-node-lib.mjs';
+import { fw, BACK, NOP, ECHO } from './pic24-pic32-node-lib.mjs';
 
 const US = 1e6, MS = 1e9;
 /** A board whose program only loops: the test is the program. */
