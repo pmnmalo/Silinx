@@ -30,7 +30,6 @@ const rom = (mode, reset = 'SYNC') => design(`pROM #(.BIT_WIDTH(8), .READ_MODE(1
 const often = (a, b) => `x[${a}] | x[${b}]`, seldom = '&x[14:12]';
 const INPUTS = { en: 'x[8]', we: 'x[3]', oe: often(10, 11), rst: seldom, s: 'x[2]', sel: often(17, 18) };
 
-// (the routed SDP and ROM have no model: the netlist given is simulated in their place)
 const enables = json => { const c = cells(json).find(x => /^(SP|SDP|ROM)$/.test(x.type)), b = p => c.connections[p]?.[0]; return { type: c.type, ce: b(c.type === 'SP' ? 'CE' : 'CEB'), oce: b(c.type === 'SP' ? 'OCE' : 'OCEB'), c }; };
 
 for (const [what, text, more = {}] of [
@@ -47,7 +46,7 @@ for (const [what, text, more = {}] of [
     assert.equal(parseInt(e.c.parameters.READ_MODE, 2), 0);
     assert.equal(count(given, /^LUT4$/) - count(own, /^LUT4$/), more.lut ? 1 : 0, 'the decoder');
     if (more.ffs) assert.equal(count(given, more.ffs) - count(own, more.ffs), 8, 'the register\'s flip-flops');
-    assert.deepEqual(await same(text, e.type === 'SP' ? files['open/routed.json'] : given, more.inputs || INPUTS, ['q'], 'q'), ['bad 0', 'q alive']);
+    assert.deepEqual(await same(text, files['open/routed.json'], more.inputs || INPUTS, ['q'], 'q'), ['bad 0', 'q alive']);
   });
 }
 
