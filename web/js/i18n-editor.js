@@ -85,6 +85,7 @@ export const EDITOR_PT_PATTERNS = [
   [/^Open Folder in (.+)$/, 'Abrir a Pasta no $1'],
   [/^Opened (.+) in (VS Code|VS Code Insiders|VSCodium|Cursor)\.$/, '$1 aberto no $2.'],
   [/^Ln (\d+), Col (\d+)$/, 'Lin $1, Col $2'],   // (the status line's, #2763)
+  [/^(\d+) line\(s\)$/, '$1 linha(s)'], [/^Clock: ([\d.]+) ns$/, 'Relógio: $1 ns'],   // (a text report's, #10568)
   [/^(\d+) selections$/, '$1 seleções'],   // (its selections, #6426)
   [/^Fix: (.+)$/, (m, x) => `Corrigir: ${fixPt(x)}`],
   ...FIX_PT,

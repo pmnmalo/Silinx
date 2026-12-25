@@ -5,6 +5,7 @@
 // C Synthesis Report writes it in the console). What cannot be made is said in the console. Shown beside their source
 // by the tabs' Show … Beside (web/js/related-views.js).
 import { h } from './dom.js';
+import { textReport } from './status-line.js';
 import { S, closeDoc, findDoc, openDoc, openFile } from './app.js';
 import { api } from './api.js';
 import { log, uiLog } from './console.js';
@@ -89,7 +90,7 @@ export async function openCReportDoc(path) {
   return openDoc({
     id, title: name, tooltip: `The C synthesis report of ${path}`, icon: 'report', source: path,
     create(el) {
-      el.append(h('pre', { class: 'report-text', 'data-no-i18n': true, style: { margin: 0, padding: '8px', overflow: 'auto', height: '100%', boxSizing: 'border-box', font: '12px var(--mono)' } }, lines.join('\n')));
+      el.append(textReport(lines.join('\n'), { fields: [`Clock: ${clock} ns`], names: true }));
       return {};
     },
   });

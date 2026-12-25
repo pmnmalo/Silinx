@@ -22,3 +22,12 @@ export function statusLine(cls = '') {
   set();
   return { el, set };
 }
+
+/** A read-only text's document (the power report, a C source's synthesis report): the text, scrolled, over its status line
+ *  (#10568), its lines counted, then `fields`. `names`: the text all names and figures, never translated. */
+export function textReport(text, { fields = [], names = false } = {}) {
+  const line = statusLine(), lines = text.replace(/\n$/, '').split('\n').length;
+  line.set([`${lines} line(s)`, ...fields]);
+  return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
+    h('pre', { class: 'report-text', 'data-no-i18n': names, style: { margin: 0, padding: '8px', overflow: 'auto', flex: '1', minHeight: 0, boxSizing: 'border-box', font: '12px var(--mono)' } }, text), line.el);
+}

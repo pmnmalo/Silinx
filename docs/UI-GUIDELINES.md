@@ -320,7 +320,8 @@ Every editor and viewer has one status line, its last line, the Schematic editor
   `Running...` and how far a run for a time is, `Stopped at <file>:<line>`, `Finished`, `Stopped with an error`, its
   marker's delta and its simulated time, never `Ready`, #8953; the Design Summary's
   implementation state and target device, iMPACT's device selected in the chain and its board, an open family's Program
-  page's family, target and board, #8954: pages with no title, as every document).
+  page's family, target and board, #8954: pages with no title, as every document; a text report's lines, the power report's
+  and a C source's synthesis report's, the latter's clock too, #10568).
 - **What it never says:** errors, warnings or information (the console's, #2718: the Schematic's check, I/O Pin
   Planning's pins assigned more than once, #2784), that the document was saved (the tab's mark), the read-only notice
   and "Not in sync with …" (the toolbar's), a title or a path (the tab's).
