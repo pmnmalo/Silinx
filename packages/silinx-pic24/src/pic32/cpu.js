@@ -6,7 +6,7 @@
 // cycles counts the core's clocks, addClockEvent(fn, cycles) is a peripheral's timing. The interrupt controller asks by
 // request(level, vector, set); the core's own timer and software interrupts go to it by onTimer and onSoftware.
 
-import { Cp0, IE, EXL, ERL, UM, IPL, BEV, CU0, EXC, RIPL, IV, CE, BD, VS, DM, DBD, IEXI, DBP, DEBUG } from './cp0.js';
+import { Cp0, IE, EXL, ERL, UM, IPL, BEV, CU0, EXC, RIPL, IV, CE, BD, VS, DM, DBD, IEXI, DBP, DEBUG, NMI, SR } from './cp0.js';
 import { BusError } from './bus.js';
 import { RESET_VECTOR } from './device.js';
 import { exec } from './exec.js';
@@ -38,6 +38,7 @@ export class Pic32Cpu {
     this.clockEvents = [];
     this.eventAt = null;
     this.onTimer = null;      // (on) the core's timer's interrupt request
+    this.onWait = null;       // (on) WAIT begins, and ends
     this.onSoftware = null;   // (bits) the two software interrupts' requests
     this.log = log ?? [];
     this.said = new Set();
@@ -145,6 +146,15 @@ export class Pic32Cpu {
     }
   }
 
+  /** A non-maskable interrupt: at the reset's address, the error level; nothing else changes. */
+  nmi() {
+    const c = this.cp0;
+    c.errorepc = ((this.slot ? this.branchPc : this.pc) | this.isa) | 0;
+    c.status = (c.status & ~SR) | NMI | ERL | BEV;
+    this.goto(this.resetPc >>> 0, 0);
+    if (this.sleeping) { this.sleeping = false; this.onWait?.(false); }
+  }
+
   /** ERET. */
   exceptionReturn() {
     const c = this.cp0;
@@ -220,7 +230,7 @@ export class Pic32Cpu {
     if (this.halted || this.stuck) return 0;
     const c0 = this.cycles;
     if (this.requested) {
-      this.sleeping = false;
+      if (this.sleeping) { this.sleeping = false; this.onWait?.(false); }
       if (this.enabled) { this.enterInterrupt(); this.tick(); return this.cycles - c0; }
     }
     if (this.sleeping) this.cycles = Math.max(c0 + 1, Math.min(c0 + limit, this.clockEvents[0]?.at ?? 0));

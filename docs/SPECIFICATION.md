@@ -1628,14 +1628,27 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module; no board has it ye
   addresses, WAIT, a `.hex` read with its configuration words.
 - **Warned of**, each once: an exception that the program did not ask for, with its reason (an address misaligned or with no
   memory, an instruction the core has not, floating point), a division by zero, a jump in another's delay slot, a coprocessor 0
-  register that is not there or not emulated, Status's reversed bytes, a peripheral used (not emulated yet), a `.hex` with no configuration words, no program at the
+  register that is not there or not emulated, Status's reversed bytes, a `.hex` with no configuration words, no program at the
   reset's address or bytes outside the chip. A handler that raises an exception at its first instruction stops the run, said.
+- **The PIC32MX360F512L's peripherals:** the interrupt controller, the ports with their SET, CLR and INV registers and their
+  change notification, the clocks (the PLL, the configuration words' choice, a change of clock by the program, the lock of
+  SYSKEY), the five timers, the two UARTs and the two SPI modules, bit by bit on their pins, the A/D converter, the watchdog
+  and the resets, Idle and Sleep. The memories' and the flash's timing registers are kept, with no effect. **Not emulated**, said
+  when the program touches one of their registers (it reads 0 and ignores writes): the I2C modules, the input captures and the
+  output compares, the parallel master port, the DMA, the comparators and their reference, the real-time clock, the flash's
+  programming, the CRC; of those emulated, the UARTs' infrared, measure of the bauds, simplex RTS and automatic addresses, and
+  the SPI's framed mode.
+- **Said too**, each once: a clock outside the data sheet's limits (the PLL's input, 80 MHz, the converter's 65 ns), an oscillator
+  with no crystal, a change of clock that the chip refuses, a write with the system locked, a character or a word lost by a
+  write to a full buffer, a port's pin that JTAG holds, a reset or a wake by the watchdog.
 - **Its program** is a given `.hex` first. A C build would need a clang with a MIPS back end, which Silinx has not.
 - **Checked against** Microchip's documents: coprocessor 0, the modes and a reset's values (DS61113E), the interrupts' vectors and
   register sets (DS61108E), the memories, the instructions' names and effects and the divider's latencies (DS61143H; the manual's
   figures for a division differ, and the data sheet's, the chip's own, are used). MIPS32's encodings agree with
   the tests of LLVM's assembler (`llvm/test/MC/Mips`, `llvmorg-23.1.8`). **Not checked:** the encodings of EXT, MOVZ, MOVN, RDPGPR,
   WRPGPR and MIPS16e, which have no bytes there and none in Microchip's documents; nothing yet with MPLAB X's simulator or a device.
+  The peripherals: each against its section of the family's manual, and the data sheet's register map, pins and limits, which win
+  where the two differ.
 
 ### The general model's risks
 

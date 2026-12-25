@@ -4,8 +4,8 @@
 
 /** Status: interrupts on, exception level, error level, user mode, the interrupt priority level (0 to 7), a non-maskable
  *  interrupt, a reset, the boot vectors, user mode's bytes reversed, reduced power, CU0. */
-export const IE = 1, EXL = 2, ERL = 4, UM = 0x10, IPL = 0x1c00, BEV = 0x400000, CU0 = 0x10000000;
-const NMI = 0x80000, SR = 0x100000, RE = 0x2000000, RP = 0x8000000;
+export const IE = 1, EXL = 2, ERL = 4, UM = 0x10, IPL = 0x1c00, NMI = 0x80000, SR = 0x100000, BEV = 0x400000, CU0 = 0x10000000;
+const RE = 0x2000000, RP = 0x8000000;
 /** Cause: the exception's code, the requested level, the interrupts' own vector, Count stopped, the timer's interrupt, the
  *  coprocessor's number, in a branch's delay slot. */
 const SW = 0x300, DC = 0x8000000, TI = 0x40000000;
@@ -26,6 +26,7 @@ export class Cp0 {
     this.hss = shadowSets;
     this.countAt = 0;   // the cycle Count was `countWas` at: it goes up every other cycle
     this.countWas = 0;
+    this.held = false;  // the system clock stopped (Sleep)
     this.match = () => this.matched();
     this.reset();
   }
@@ -41,19 +42,22 @@ export class Cp0 {
     this.epc = 0; this.errorepc = 0; this.depc = 0; this.desave = 0; this.debug = DEBUG;
     this.ebase = 0x80000000 | 0;
     this.k0 = 2;
+    this.held = false;
     this.setCount(0);
   }
 
   // ---- Count and Compare: the core's timer
   get count() {
-    if (this.cause & DC) return this.countWas;
+    if (this.cause & DC || this.held) return this.countWas;
     return (this.countWas + Math.floor((this.cpu.now - this.countAt) / 2)) >>> 0;
   }
   setCount(v) { this.countWas = v >>> 0; this.countAt = this.cpu.now; this.schedule(); }
+  /** Count stopped with the clock, or going on. */
+  hold(on) { const v = this.count; this.held = on; this.setCount(v); }
   /** The cycle at which Count reaches Compare. */
   schedule() {
     this.cpu.clearClockEvent(this.match);
-    if (this.cause & DC) return;
+    if (this.cause & DC || this.held) return;
     const left = ((this.compare - this.count) >>> 0) || 2 ** 32;
     const into = (this.cpu.now - this.countAt) % 2;
     this.cpu.addClockEvent(this.match, left * 2 - into);

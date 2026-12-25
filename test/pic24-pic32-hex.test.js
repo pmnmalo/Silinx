@@ -33,12 +33,12 @@ test('#5506 a program from the reset: out of the error level, to the program fla
   const hex = writeHex({
     0x1fc00000: bytes32([m32('MTC0', { t: 0, d: 12 }), m32('LUI', { t: 8, i: 0x9d00 }), m32('JR', { s: 8 }), m32('ADDIU', { t: 4, i: 10 })]),
     0x1d000000: bytes32([m32('LUI', { t: 9, i: 0xa000 }), m32('ADDU', { d: 2, s: 2, t: 4 }), m32('ADDIU', { s: 4, t: 4, i: 0xffff }), m32('BGTZ', { s: 4, i: 0xfffd }), 0,
-      m32('SW', { s: 9, t: 2, i: 0x100 }), m32('LUI', { t: 10, i: 0xbf80 }), m32('LW', { s: 10, t: 11, i: 0x600 }), m32('SW', { s: 10, t: 2, i: 0x600 }), m32('SDBBP')]),
+      m32('SW', { s: 9, t: 2, i: 0x100 }), m32('LUI', { t: 10, i: 0xbf80 }), m32('LW', { s: 10, t: 11, i: 0x200 }), m32('SW', { s: 10, t: 2, i: 0x208 }), m32('SDBBP')]),
     ...CONFIG,
   });
   const mcu = new Pic32Mcu(hex, { debug: true });
   mcu.run(1000);
   assert.deepEqual([mcu.bus.read(0x100, 4), mcu.cpu.r[11], mcu.cpu.halted.pc, texts(mcu.cpu)],
-    [55, 0, 0x9d000024, ['warning: the peripherals are not emulated yet: their registers read 0 and ignore writes']]);
+    [55, 0, 0x9d000024, ['warning: the peripheral register at 0xBF800200 is not emulated: it reads 0 and ignores writes']]);
   assert.deepEqual(texts(new Pic32Mcu(':00000001FF\n').cpu), [`warning: ${NO_CONFIG}`, 'warning: no program at 0x1FC00000, where the PIC32MX360F512L starts']);
 });

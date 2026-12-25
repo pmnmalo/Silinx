@@ -196,7 +196,7 @@ function cop0(cpu, op, r, rs, rt, rd) {
   switch (op & 63) {
     case 0x18: cpu.exceptionReturn(); return;                                            // ERET
     case 0x1f: cpu.debugReturn(); return;                                                // DERET
-    case 0x20: cpu.sleeping = true; return;                                              // WAIT
+    case 0x20: cpu.sleeping = true; cpu.onWait?.(true); return;                          // WAIT
     default: throw reserved(op);                                                         // (the TLB's too: the core has none)
   }
 }

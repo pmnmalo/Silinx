@@ -2,7 +2,8 @@
 // encoded from tables of their bit fields, written apart from the core's own decoder, and a CPU on a small memory with a
 // program in it.
 
-import { Pic32Cpu, Bus } from '../packages/silinx-pic24/src/pic32/index.js';
+import { Pic32Cpu, Bus, Pic32Mcu, writeHex } from '../packages/silinx-pic24/src/pic32/index.js';
+import { IRQS } from '../packages/silinx-pic24/src/pic32/interrupts.js';
 
 // MIPS32 release 2, each word's fields from bit 31 down: s rs, t rt, d rd, a the shift amount, i a 16-bit immediate, j a
 // 26-bit one, l a select, m the EXT's and INS's size field, c a code; 0 and 1 themselves.
@@ -102,3 +103,32 @@ export function random(seed) {
   value.below = (n) => (next() >>> 0) % n;
   return value;
 }
+
+// ---- the chip around the core
+const FLASH = 0x9d000000;
+/** The peripherals' registers seen from kseg1. */
+export const SFR = 0xbf800000;
+/** The configuration words of a program for the tests: the 8 MHz crystal with no PLL, PBCLK = SYSCLK, the switching on, no
+ *  watchdog, no secondary oscillator. */
+export const CONFIG = { DEVCFG3: 0xffffffff, DEVCFG2: 0xfff8ffd9, DEVCFG1: 0xff604d5a, DEVCFG0: 0x7ffffffb };
+/** A chip whose program, at the reset's vector, is these words, then a loop; out of the boot vectors, the interrupts let in, by
+ *  their vectors ({ vector: words }). */
+export function chip(words = [], { vectors = {}, config = {}, ...options } = {}) {
+  const c = { ...CONFIG, ...config };
+  const pic = new Pic32Mcu(writeHex({ 0x1fc00000: bytes32([...words, m32('BEQ', { i: 0xffff }), 0]), 0x1fc02ff0: bytes32([c.DEVCFG3, c.DEVCFG2, c.DEVCFG1, c.DEVCFG0]),
+    ...Object.fromEntries(Object.entries(vectors).map(([v, w]) => [0x1d000200 + 32 * v, bytes32(w)])) }), options);
+  Object.assign(pic.cpu.cp0, { status: 1, cause: 0x800000, intctl: 32, ebase: FLASH | 0 });
+  return pic;
+}
+/** A register's write and read as a program's, by its name (IFS0CLR too). */
+export const put = (pic, name, v, size = 4, byte = 0) => pic.bus.write(0x1f800000 + pic.sfrs.offsetOf(name) + byte, size, v);
+export const get = (pic, name, size = 4, byte = 0) => pic.bus.read(0x1f800000 + pic.sfrs.offsetOf(name) + byte, size);
+/** A request's priority and subpriority; the same with its enable. */
+export const priority = (pic, name, p, s = 0) => {
+  const v = IRQS[name][1];
+  put(pic, `IPC${v >> 2}CLR`, 31 << (8 * (v & 3)));
+  put(pic, `IPC${v >> 2}SET`, ((p << 2) | s) << (8 * (v & 3)));
+};
+export const enable = (pic, name, p, s) => { const n = IRQS[name][0]; priority(pic, name, p, s); put(pic, `IEC${n >> 5}SET`, 1 << (n & 31)); };
+/** SYSKEY's unlock. */
+export const unlock = (pic) => { put(pic, 'SYSKEY', 0xaa996655); put(pic, 'SYSKEY', 0x556699aa); };
