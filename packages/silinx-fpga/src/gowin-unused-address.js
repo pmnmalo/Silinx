@@ -9,7 +9,6 @@
 //     whose halves' bits it ties to 0 itself: divided here first, as it does (divide_sp, divide_sdp), the halves' bits then at 1.
 // When the package is updated to one with 188bf1c, this module goes: test/gowin-unused-address.test.js fails then.
 import { num, netsOf } from './gowin-dual-port.js';
-import { decode } from './gowin-read-enable.js';
 
 // each kind's ports with bits to tie: their address and their width's parameter
 const TIED = { SP: [['AD', 'BIT_WIDTH']], SDP: [['ADA', 'BIT_WIDTH_0']], DP: [['ADA', 'BIT_WIDTH_0'], ['ADB', 'BIT_WIDTH_1']] };
@@ -26,9 +25,8 @@ const divides = (c, family) => DIVIDED[KIND[c.type]]?.includes(family) && TIED[K
   && (KIND[c.type] === 'SP' || widthOf(c, 'BIT_WIDTH_0') === widthOf(c, 'BIT_WIDTH_1'));
 
 // the RAM `name` of 32 or 36 bits as two of half its width: the first with the word's low half (AD4 0), `<name>_AUX` its high half (AD4 1)
-function divide(m, name, nets) {
+function divide(m, name) {
   const c = m.cells[name], sp = KIND[c.type] === 'SP', params = sp ? ['BIT_WIDTH'] : ['BIT_WIDTH_0', 'BIT_WIDTH_1'], half = widthOf(c, params[0]) / 2;
-  if (sp) decode(m, name, nets);
   const k = c.connections, write = sp ? 'AD' : 'ADA';
   for (const p of params) c.parameters[p] = half.toString(2).padStart(32, '0');
   const of = high => ({ ...k, [write]: [k[write][high * 2], k[write][high * 2 + 1], '0', '0', String(high), ...k[write].slice(5)],
@@ -46,7 +44,7 @@ export function gowinUnusedAddresses(netlistText, family) {
   for (const m of Object.values(j.modules || {})) {
     if (!m.cells) continue;
     const nets = netsOf(m);
-    for (const name of Object.keys(m.cells)) if (divides(m.cells[name], family)) { divide(m, name, nets); changed = true; }
+    for (const name of Object.keys(m.cells)) if (divides(m.cells[name], family)) { divide(m, name); changed = true; }
     for (const c of Object.values(m.cells)) {
       const kind = KIND[c.type];
       for (const [ad, param] of TIED[kind] || []) {
