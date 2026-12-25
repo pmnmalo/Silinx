@@ -34,7 +34,7 @@ import { normalizeGraphic } from './schgraphics.js';
 import { moveTaps, widenBuffers, widenJoins, widenMuxes } from './schdoc-upgrade.js';
 import { symbolDiff } from './schdoc-modsym.js';
 import { instanceParams } from './symbol-layout.js';
-import { arrayOf, sliceArrayed, sharedPins, isSharedPin, arrayedError, sharedWarning } from './sch-array.js';
+import { arrayOf, repeatedInstances, sliceArrayed, sharedPins, isSharedPin, arrayedError, sharedWarning } from './sch-array.js';
 import {
   modulesFromLibrary, schematicFromHdl
 } from './schdoc-from-hdl.js';
@@ -600,8 +600,7 @@ export function netlist(docIn, { modules = {} } = {}) {
     diags.push({ severity: 'error', message: `bus tap ${s.name}: its MSB (${int(s.params.msb, 0)}) is below its LSB (${int(s.params.lsb, 0)}): a bus tap takes the bits MSB downto LSB`, ref: { kind: 'symbol', id: s.id }, x: s.x, y: s.y });
   }
   // duplicate instance / port names
-  const seen = new Map();
-  for (const s of doc.symbols) { const k = nk(s.name); if (seen.has(k)) diags.push({ severity: 'error', message: `duplicate instance name '${s.name}'`, ref: { kind: 'symbol', id: s.id }, x: s.x, y: s.y }); seen.set(k, s); }
+  diags.push(...repeatedInstances(doc.symbols, nk));
   // an instance named with a reserved word (#679): the label of a module's instance in the HDL (an error when
   // the HDL would not compile), a warning for the others
   for (const s of doc.symbols) if (rsvd(s.name)) diags.push({ severity: s.type === 'module' && !validIdent(s.name, doc.lang) ? 'error' : 'warning', message: `${rsvd(s.name)}: rename it`, ref: { kind: 'symbol', id: s.id }, x: s.x, y: s.y });

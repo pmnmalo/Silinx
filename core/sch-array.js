@@ -28,6 +28,24 @@ export function arrayOf(sym) {
 /** The name of copy `i` of an array: reg_3. */
 export const copyName = (a, i) => `${a.base}_${i}`;
 
+/** The names an instance has in the HDL: its own, or its copies' (reg_3 … reg_0) for an array. */
+export const instanceLabels = sym => { const a = arrayOf(sym); return a ? a.indices.map(i => copyName(a, i)) : [String(sym.name)]; };
+
+/** Check Schematic's errors of the instances of `symbols` whose name another one has, an array's its copies' as the HDL has
+ *  them (#10791: r_1 beside r(1:0)), the first one repeated said; nk(name): a name as it is compared in the language. */
+export function repeatedInstances(symbols, nk) {
+  const seen = new Map(), out = [];
+  for (const s of symbols) {
+    const labels = instanceLabels(s), again = labels.find(l => seen.has(nk(l))), other = again && seen.get(nk(again));
+    if (other) {
+      const arr = arrayOf(other) ? other : arrayOf(s) ? s : null, same = nk(other.name) === nk(s.name);
+      out.push({ severity: 'error', message: same || !arr ? `duplicate instance name '${s.name}'` : `duplicate instance name '${again}': a copy of ${arr.name} has it`, ref: { kind: 'symbol', id: s.id }, x: s.x, y: s.y });
+    }
+    for (const l of labels) seen.set(nk(l), s);
+  }
+  return out;
+}
+
 /** The pins of an instance marked shared by its copies (#3966, its Properties' Shared pins, params.shared: ['C', 'CE']):
  *  their names, lower case (matched whatever their case). Only an input is shared (#4053): a mark on another pin is
  *  ignored (isSharedPin). */
