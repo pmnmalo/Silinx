@@ -291,9 +291,12 @@ export const PROJECT_TOOLS = [
   {
     name: 'list_examples', title: 'List the example projects',
     description: 'The examples New Project starts from (new_project_from_example), in its order: starts (circuit, single, multi: what a new project begins with), Board Type (fpga or a processor\'s), top, device, board.',
-    inputSchema: { type: 'object', properties: { start: { type: 'string', enum: START_IDS }, board_type: { type: 'string', enum: BOARD_TYPES.map(t => t.id) } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { start: { type: 'string', enum: START_IDS }, board_type: { type: 'string', enum: BOARD_TYPES.map(t => t.id) }, board: STR('An FPGA board (list_devices): the FPGA examples that show nothing on it alone, with no parts wired to it, are marked (showsNothing).') }, additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ start, board_type: type } = {}) {
+    async run({ start, board_type: type, board = null } = {}) {
+      // (New Project's mark, by the same rule, #9792)
+      const { aloneMark } = await import('../core/bare-board.js'), marked = n => { const mark = aloneMark(n, board); return { showsNothing: !!mark, ...(mark ? { mark } : {}) }; };
+      if (board !== null) { if (isProcessorBoard(board)) throw toolError(`board: an FPGA board, not ${board} (board_type lists a processor board's examples)`); await boardDevice(board); }
       // (what each starts, #7734: start's words; no mode nor kind, no type of project, #7925)
       const starts = n => ({ starts: exampleStarts(n) });
       const about = (dir, n) => {
@@ -312,10 +315,10 @@ export const PROJECT_TOOLS = [
       };
       // (the examples only, as New Project's Start from: not the test designs, #5108; New Project's by its start and Board
       // Type, #5874)
-      const examples = orderExamples(P.templateNames(P.EXAMPLES_DIR)).filter(n => (!start || exampleStarts(n).includes(start)) && (!type || exampleBoardType(n) === type)).map(n => about(P.EXAMPLES_DIR, n));   // (#5202)
+      const examples = orderExamples(P.templateNames(P.EXAMPLES_DIR)).filter(n => (!start || exampleStarts(n).includes(start)) && (!type || exampleBoardType(n) === type)).map(n => about(P.EXAMPLES_DIR, n)).map(e => (board !== null && e.boardType === 'fpga' ? { ...e, ...marked(e.name) } : e));   // (#5202)
       const typeLabel = t => BOARD_TYPES.find(x => x.id === t).label;
       // (its modes, #5757: a Circuit example's circuit too)
-      const text = examples.map(e => e.starts.join() === 'multi' && !e.boardType ? `${e.name}: a multi-device example (${e.devices.length ? `${listed(e.devices.map(d => `the ${d.name} ${d.label}`))} on its bench` : 'its devices on its bench'}), ${e.files} file(s)` : e.boardType && e.boardType !== 'fpga' ? `${e.name}: ${/^([AEIOU]|[FHLMNRSX][A-Z0-9])/.test(typeLabel(e.boardType)) ? 'an' : 'a'} ${typeLabel(e.boardType)} example (Board Type ${e.boardType}) for the ${mcuBoard(e.board).name}, ${e.files} file(s)` : e.simulation ? `${e.name}: a simulation-only example (modules and their test benches, no device), test bench ${e.simTop}, ${e.files} file(s)` : e.starts.join() === 'circuit' ? `${e.name}: a Circuit example (drawings, no board), top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.files} file(s)` : `${e.name}: top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.board || 'no board'} (${e.device}), ${e.files} file(s)${e.starts.includes('circuit') ? '; a Circuit example too' : ''}`);
+      const text = examples.map(e => e.starts.join() === 'multi' && !e.boardType ? `${e.name}: a multi-device example (${e.devices.length ? `${listed(e.devices.map(d => `the ${d.name} ${d.label}`))} on its bench` : 'its devices on its bench'}), ${e.files} file(s)` : e.boardType && e.boardType !== 'fpga' ? `${e.name}: ${/^([AEIOU]|[FHLMNRSX][A-Z0-9])/.test(typeLabel(e.boardType)) ? 'an' : 'a'} ${typeLabel(e.boardType)} example (Board Type ${e.boardType}) for the ${mcuBoard(e.board).name}, ${e.files} file(s)` : e.simulation ? `${e.name}: a simulation-only example (modules and their test benches, no device), test bench ${e.simTop}, ${e.files} file(s)` : e.starts.join() === 'circuit' ? `${e.name}: a Circuit example (drawings, no board), top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.files} file(s)` : `${e.name}: top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.board || 'no board'} (${e.device}), ${e.files} file(s)${e.starts.includes('circuit') ? '; a Circuit example too' : ''}${e.mark ? `; ${e.mark}` : ''}`);
       return { text: text.join('\n') || 'No example of that start and Board Type.', data: { examples } };
     },
   },
@@ -396,7 +399,9 @@ export const PROJECT_TOOLS = [
         : pj.board ? (await import('../core/board-example-bench.js')).boardBenchLine(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null'))) : null;
       // (on a board: the ports it has no part for, left unconnected, said, #8356, as New Project's)
       const pins = pj.board ? await newProjectPins(name, pj) : [];
-      return { text: `Project '${name}' made from the example ${example}: ${heldText(pj) ?? `top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed})`}.${chip ? ` ${chip[0].toUpperCase()}${chip.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}${[...inLanguage.lines, ...pins].map((l) => `\n${l}`).join('')}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, language: languageOf(pj), warnings: [...inLanguage.warnings, ...pins], opens, trusted: false } };
+      // (one that shows nothing on the board until parts are wired to it: said, as New Project marks it, #9792)
+      const { aloneMark } = await import('../core/bare-board.js'), mark = pj.board ? aloneMark(example, pj.board) : null;
+      return { text: `Project '${name}' made from the example ${example}: ${heldText(pj) ?? `top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed})`}.${chip ? ` ${chip[0].toUpperCase()}${chip.slice(1)}.` : ''}${mark ? ` It ${mark.startsWith('no ') ? 'gives ' : ''}${mark}.` : ''}${opensText(opens)}${UNTRUSTED}${[...inLanguage.lines, ...pins].map((l) => `\n${l}`).join('')}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, ...(pj.board ? { showsNothing: !!mark, ...(mark ? { mark } : {}) } : {}), device: pj.device, language: languageOf(pj), warnings: [...inLanguage.warnings, ...pins], opens, trusted: false } };
     },
   },
   {

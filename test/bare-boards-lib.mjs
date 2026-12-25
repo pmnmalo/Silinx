@@ -9,15 +9,9 @@ import { ucfPort } from '../core/board-constraints.js';
 import { boardGenericValues } from '../core/board-generics.js';
 import { boardAutoAssign } from '../packages/silinx-fpga/src/parts.js';
 import { gatesChange } from '../core/example-levels.js';
+import { isOwnPart, isKind } from '../core/bare-board.js';
 import { EXAMPLES, example } from './examples-lib.mjs';
 
-// a resource of parts the user wires; one that holds the board's own first, those bits (its label says it: "BTN0, BTN1 (KEY1, KEY2)")
-const WIRED = /breadboard|on (the )?Pmod|PmodUSBUART|PmodVGA|VHDCI|adapter/i;
-const FIRST = { 'tangnano20k btn': 2, 'tangnano4k btn': 2, 'tangnano4k-vga btn': 2, 'tangnano1k btn': 2, 'tangnano1k-vga btn': 2, 'certus-nx-versa sw': 4, 'certus-nx-versa-vga sw': 4 };
-const isOwn = (board, r, i) => (FIRST[`${board} ${r.name}`] ? i < FIRST[`${board} ${r.name}`]
-  : r.group !== 'Headers' && r.group !== 'VHDCI' && !WIRED.test(r.label || ''));
-const KIND = { led: /^led|^rgb/, sw: /^(sw|dip)/, btn: /^(btn|rst|reset|cpu|ck_rst|key|rot_center)/, seg: /^seg/, dp: /^dp/, an: /^an/, rx: /rx/, tx: /tx/, clk: /./ };
-const ofKind = (port, r) => (port.startsWith('vga') ? r.name.startsWith('vga') : !KIND[port] || KIND[port].test(r.name));
 // the bits an example uses of a port wider than it needs
 const NEEDS = { 'gates-fpga': { sw: '0123', led: '01' }, 'traffic-fpga': { led: '01567' }, 'lock-fpga': { led: '0124567' } };
 const INPUTS = /^(sw|btn)$/;
@@ -33,7 +27,7 @@ const partLow = (b, r, at) => {
   return !!(own && at.some(p => own.pins.includes(p)) ? own : r).extra?.activeLow;
 };
 
-const DESIGNS = EXAMPLES.map(name => {
+export const DESIGNS = EXAMPLES.map(name => {
   const ex = example(name), { top } = elaborate(compile(ex.design), ex.project.top);
   return { name, ports: top.ports.map(ucfPort), generics: top.params.map(g => g.name.toUpperCase()) };
 });
@@ -52,17 +46,17 @@ export function onBareBoard(b, d) {
     own[p.name] = 0;
     for (let k = 0; k < p.width; k++) {
       const bit = p.msb === null ? 0 : Math.min(p.msb, p.lsb) + k, net = p.msb === null ? p.name : `${p.name}<${bit}>`;
-      const pin = String(at[net.toLowerCase()]?.loc ?? '').toUpperCase(), parts = pins.filter(x => pin && x.pin === pin && isOwn(b.id, x.r, x.i));
+      const pin = String(at[net.toLowerCase()]?.loc ?? '').toUpperCase(), parts = pins.filter(x => pin && x.pin === pin && isOwnPart(b.id, x.r, x.i));
       if (pin && user.has(pin)) faults.push(`${net} and ${user.get(pin)} both on ${pin}`);
       if (pin) user.set(pin, net);
-      const part = parts.find(x => ofKind(p.name, x.r)), g = LEVEL[p.name];
+      const part = parts.find(x => isKind(p.name, x.r)), g = LEVEL[p.name];
       // (its level, the header's parts too: what the user is told to wire)
       const wired = part ?? pins.find(x => pin && x.pin === pin && x.r.name === p.name);
       const portPins = Object.entries(at).filter(([n]) => n.replace(/<.*/, '') === p.name).map(([, a]) => String(a.loc));
       if (g && wired && partLow(b, wired.r, portPins) !== (inverted[p.name] ?? (d.generics.includes(g) ? levels[g] ?? g === 'AN_LOW' : g === 'AN_LOW'))) faults.push(`${net} at the wrong level`);
       // (a switch's port on a button and a button's on a switch: allowed, both inputs of the user's, #8356)
       // (an LED on a line its board's data says it `shares` with this port: the Tang Nano 4K's on the display's DP, #10299)
-      for (const x of parts) if (!ofKind(p.name, x.r) && x.r.shares !== p.name && !(INPUTS.test(p.name) && (KIND.sw.test(x.r.name) || KIND.btn.test(x.r.name)))) faults.push(`${net} on ${x.r.name}<${x.i}>`);
+      for (const x of parts) if (!isKind(p.name, x.r) && x.r.shares !== p.name && !(INPUTS.test(p.name) && (isKind('sw', x.r) || isKind('btn', x.r)))) faults.push(`${net} on ${x.r.name}<${x.i}>`);
       if (!part) { if (NEEDS[d.name]?.[p.name]?.includes(String(bit)) ?? true) missing.push(net); continue; }
       own[p.name]++;
     }

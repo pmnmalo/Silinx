@@ -37,6 +37,22 @@ export function syncTemplates(tplSel, start, type = 'fpga', board = null) {
   if (tplSel.selectedOptions[0]?.disabled) tplSel.value = 'empty';
 }
 
+/** New Project's Example list on the board chosen (#9792): an FPGA example that shows nothing on it alone, until the user
+ *  wires parts to its headers, says so after its name, and is offered as any; none with no board (its bench holds the parts),
+ *  on a processor board or for another start (`board` null); vga-fpga where the board's clock is too slow says that. The rule: core/bare-board.js, the MCP's list_examples' too. */
+export async function markExamples(tplSel, board) {
+  tplSel.dataset.board = board ?? '';
+  const { aloneMark } = await import('/core/bare-board.js');
+  if (tplSel.dataset.board !== (board ?? '')) return;   // (another board chosen meanwhile)
+  for (const o of tplSel.options) {
+    if (o.value === 'empty') continue;
+    const mark = board && aloneMark(o.value, board), text = `Example: ${o.value}${mark ? ` (${mark})` : ''}`;
+    if ((o.dataset.text ?? `Example: ${o.value}`) === text) continue;
+    o.dataset.text = text;   // (as it is in English: the page's is translated)
+    o.textContent = text;
+  }
+}
+
 /** A new multi-device project's System opened in its editor (#4702): its top. */
 export async function openNewSystem(name) {
   const f = benchFileOf((await api.project(name)).fileTree || []);
