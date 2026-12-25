@@ -152,7 +152,6 @@ export function readBits(n, out = new Map()) {
   }, SKIP);
   return out;
 }
-const overlap = (a, b) => a === null || b === null || [...a].some(x => b.has(x));
 export const sameBits = (a, b) => (a === null && b === null) || (a !== null && b !== null && a.size === b.size && [...a].every(x => b.has(x)));
 export const short = s => s.name.split('.').pop();
 /** Bit positions (0 = the rightmost) of a vector that are not in `read` -> its unused index ranges
