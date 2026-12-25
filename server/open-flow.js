@@ -29,6 +29,7 @@ import { findPart, findBoard } from './devices.js';
 import { vendorFlash, vendorFlashText } from '../core/vendor-flash.js';
 import { ownPackage, ownPresent } from './nextpnr-ice40-fetch.js';
 import { runCommand } from './jobs.js';
+import { progressReader } from './flow-progress.js';
 import { safeJoin } from './projects.js';
 import { hiddenIn } from './paths.js';
 import { sourceSettingsSh } from './settings-guard.js';
@@ -256,13 +257,7 @@ export async function runOpenImplementation(job, { project, projectDir, steps, s
     ...(vendorFlash(findBoard(project.board), gen.top) && { promBin: true }),
   };
   await fs.writeFile(path.join(outDir, 'flow.json'), JSON.stringify(spec, null, 2) + '\n');
-  const onLine = line => {
-    let m = /^=== SILINX STEP (\w+) ===/.exec(line);
-    if (m) { if (result.currentStep) result.completedSteps.push(result.currentStep); result.currentStep = m[1]; job.result = result; }
-    m = /^=== SILINX FAILED (\w+)/.exec(line);
-    if (m) { result.failedStep = m[1]; result.currentStep = null; }
-    if (/^=== SILINX DONE ===/.test(line)) { if (result.currentStep) result.completedSteps.push(result.currentStep); result.currentStep = null; }
-  };
+  const onLine = progressReader(job, result);
   let code, outOfMemory = false;
   const heap = flowHeapMb();
   const watch = line => { if (OUT_OF_MEMORY.test(line)) outOfMemory = true; onLine(line); };

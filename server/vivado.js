@@ -25,6 +25,7 @@ import { generateBuild, collectReports, runDocker, runSsh } from './ise.js';
 import { loadConfig, which } from './toolchain.js';
 import { capture, runCommand } from './jobs.js';
 import { IDENT } from './ident.js';
+import { progressReader } from './flow-progress.js';
 import { hiddenIn, within } from './paths.js';
 import { parseUtilization, utilizationSummary, summaryRows, parseRouteStatus, parseTimingSummary, parseDrc, parsePower, logMessages, logCommands } from './vivado-reports.js';
 import { escRegExp } from '../core/escape.js';
@@ -313,13 +314,7 @@ export async function runVivado(job, { project, projectDir, steps, board = null,
     throw Object.assign(new Error(`AMD Vivado not available (${cfg.mode} mode): ${status.reason.replace(/\.$/, '')}. Configure it in Toolchain Settings (vivado in ~/.silinx/config.json, PUT /api/toolchain), or run ${path.join(gen.buildDir, 'run.sh')} on a machine with Vivado.`), { result });
   }
   job.log(`Running the Vivado flow in '${cfg.mode}' mode: ${status.reason}`);
-  const onLine = line => {
-    let m = /^=== SILINX STEP (\w+) ===/.exec(line);
-    if (m) { if (result.currentStep) result.completedSteps.push(result.currentStep); result.currentStep = m[1]; job.result = result; }
-    m = /^=== SILINX FAILED (\w+)/.exec(line);
-    if (m) { result.failedStep = m[1]; result.currentStep = null; }
-    if (/^=== SILINX DONE ===/.test(line)) { if (result.currentStep) result.completedSteps.push(result.currentStep); result.currentStep = null; }
-  };
+  const onLine = progressReader(job, result);
   // the reports of an earlier run are not this one's
   if (st.includes('synth')) for (const f of await fs.readdir(gen.buildDir)) if (/\.(rpt|dcp|bit)$/.test(f) || f === 'vivado.log') await fs.rm(path.join(gen.buildDir, f), { force: true });
   let code;

@@ -28,6 +28,7 @@ import { generateBuild, runDocker, runSsh } from './ise.js';
 import { loadConfig, which } from './toolchain.js';
 import { runCommand } from './jobs.js';
 import { IDENT } from './ident.js';
+import { progressReader } from './flow-progress.js';
 import { hiddenIn, within } from './paths.js';
 import { collectQuartusReports } from './quartus-reports.js';
 
@@ -256,13 +257,7 @@ export async function runQuartus(job, { project, projectDir, steps, generateOnly
     throw Object.assign(new Error(`Intel Quartus Prime not available (${cfg.mode} mode): ${status.reason.replace(/\.$/, '')}. Configure it in Toolchain Settings (quartus in ~/.silinx/config.json, PUT /api/toolchain), or run ${path.join(gen.buildDir, 'run.sh')} on a machine with Quartus.`), { result });
   }
   job.log(`Running the Quartus flow in '${cfg.mode}' mode: ${status.reason}`);
-  const onLine = line => {
-    let m = /^=== SILINX STEP (\w+) ===/.exec(line);
-    if (m) { if (result.currentStep) result.completedSteps.push(result.currentStep); result.currentStep = m[1]; job.result = result; }
-    m = /^=== SILINX FAILED (\w+)/.exec(line);
-    if (m) { result.failedStep = m[1]; result.currentStep = null; }
-    if (/^=== SILINX DONE ===/.test(line)) { if (result.currentStep) result.completedSteps.push(result.currentStep); result.currentStep = null; }
-  };
+  const onLine = progressReader(job, result);
   // the reports of an earlier run are not this one's
   if (st.includes('synth')) await fs.rm(path.join(gen.buildDir, 'output_files'), { recursive: true, force: true });
   let code;

@@ -32,6 +32,7 @@ import { vendorFlash, vendorFlashText } from '../core/vendor-flash.js';
 import { parseBitHeader } from './programmer.js';
 import { hiddenIn, within } from './paths.js';
 import { keepSources } from './build-sources.js';
+import { progressReader } from './flow-progress.js';
 import { IDENT } from './ident.js';
 import { sourceSettingsSh } from './settings-guard.js';
 import { circuitXstNames, isCircuitXstWarning, circuitXstNote } from '../core/circuit-xst.js';
@@ -647,14 +648,7 @@ export async function runImplementation(job, { project, projectDir, steps, gener
   }
   job.log(`Running ISE flow in '${cfg.mode}' mode: ${status.reason}`);
 
-  // Track step progress from run.sh markers.
-  const onLine = line => {
-    let m = /^=== SILINX STEP (\w+) ===/.exec(line);
-    if (m) { if (result.currentStep) result.completedSteps.push(result.currentStep); result.currentStep = m[1]; job.result = result; }
-    m = /^=== SILINX FAILED (\w+)/.exec(line);
-    if (m) { result.failedStep = m[1]; result.currentStep = null; }
-    if (/^=== SILINX DONE ===/.test(line)) { if (result.currentStep) result.completedSteps.push(result.currentStep); result.currentStep = null; }
-  };
+  const onLine = progressReader(job, result);
 
   // XST's warnings on a digital circuit's chips left out of the log, counted (#4020, core/circuit-xst.js)
   const restore = leaveOutCircuitWarnings(job, await circuitsOf(gen));
