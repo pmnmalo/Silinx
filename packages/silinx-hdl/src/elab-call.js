@@ -559,7 +559,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
         const ws = new Set();
         let moving = false;   // (a returned slice of run-time bounds)
         walk(fn.body, x => { if (x.k === 'ret' && x.value && x.value.t) moving ||= !!x.value.t.moving, ws.add(x.value.t.kind === 'logic' ? x.value.t.w : -1); });
-        if (ws.size === 1 && !ws.has(-1)) fn.retT = { ...vecT([...ws][0], !!FE.retArray.s), ...(moving ? { moving } : markOf(FE.retArray)) };
+        if (ws.size === 1 && !ws.has(-1)) fn.retT = { ...vecT([...ws][0], !!FE.retArray.s), ...(moving ? { moving, probed: true } : markOf(FE.retArray)) };
       }
       if (retArray) {
         // (an unconstrained array's: the first returned one's bounds, the others' elements left to right with its, #10271)

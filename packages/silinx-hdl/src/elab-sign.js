@@ -20,7 +20,7 @@ export function besideSigned(n, other) {
  *  std_logic_signed's operators read a std_logic_vector as a signed by it), `made` of others'. One made of a slice of
  *  run-time bounds has none and is `moving` as the slice is: its type's width is not its length. */
 export function markOf(...ts) {
-  if (ts.some(t => t.moving)) return { moving: true };
+  if (ts.some(t => t.moving)) return { moving: true, ...(ts.some(t => t.probed) && { probed: true }) };   // (probed: a function's slice, its width that of its parameter's initial value, #10547)
   const m = ts.find(t => t.kind === 'logic' && !t.scalar && t.mark)?.mark;
   return m && { mark: m, made: true };
 }

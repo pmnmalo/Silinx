@@ -954,7 +954,7 @@ export function checkAssignable(E, target, value, loc) {
   if (target.konst || target.t.kind === 'class' || value.t.kind === 'class' || value.t.kind === 'null' || target.t.kind === 'vif' || value.t.kind === 'vif') svClasses(ElabError, loc).checkHandle(target.t, value.t, loc, target, E);   // (#8804)
   if (E.lang !== 'vhdl') return;
   const tw = target.t.w, vw = value.t.w;
-  if (target.t.kind === 'logic' && value.t.kind === 'logic' && tw !== vw && !value.t.scalar && !target.t.scalar && value.k !== 'c')
+  if (target.t.kind === 'logic' && value.t.kind === 'logic' && tw !== vw && !value.t.scalar && !target.t.scalar && value.k !== 'c' && ((!target.t.moving && !value.t.moving) || target.t.probed || value.t.probed))   // (moving: no length known here, #10628; probed: a wrong one, #10547)
     diag(E, `width mismatch: target is ${tw} bits, value is ${vw} bits`, loc, 'warning');
 }
 

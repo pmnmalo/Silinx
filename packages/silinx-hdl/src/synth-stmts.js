@@ -4,6 +4,7 @@
 // whole-array copies. The values come from toVerilog's translator. Isomorphic (no DOM, no Node APIs).
 import * as V from './values.js';
 import { bitpos, opposed, psliceLo } from './interp.js';
+import { lengthOf } from './elab-sign.js';
 import { lit, sameExpr, sized, sumWidth, within } from './synth-verilog.js';
 
 // A chain of more than CHAIN_SPLIT branches (#3374: an if … else if, an elsif chain, a case of ranges): Yosys's front
@@ -85,6 +86,14 @@ function keep(ctx, val, w, ind) {
   (ctx.extraLocals ||= []).push({ name, t: { kind: 'vec', w } });
   return { name, text: `${ind}${name} = ${val};\n` };
 }
+// a slice whose length is known at run time only (#10628): its vector's bits one by one, each written when it is in the
+// slice; the value, at its place, and the slice's bits kept first: they may read what is written
+function writeMoving({ moving: { b, lo, len } }, to, val, ctx, ind) {
+  const w = b.w, v = keep(ctx, `${w}'((${val}) << (${lo}))`, w, ind), m = keep(ctx, `${w}'(~({${w}{1'b1}} << (${len})) << (${lo}))`, w, ind);
+  let out = v.text + m.text;
+  for (let k = 0; k < w; k++) out += `${ind}if (${m.name}[${k}]) ${partOf(b, k, 1, k).x} ${to} ${v.name}[${k}];\n`;
+  return out;
+}
 const leaveFlags = (ctx, loop) => [ctx.fn ? '__ret' : null, loop?.brk, loop?.cont].filter(Boolean).join(' || ');
 
 /** { stmt } of toVerilog. */
@@ -121,8 +130,9 @@ export function mountStatements(ctx) {
           const p1 = bitpos(L.base.t, V.toNum(L.left.val)), p2 = bitpos(L.base.t, V.toNum(L.right.val));
           return partOf(b, Math.min(p1, p2), L.t.w, `${Math.max(p1, p2)}:${Math.min(p1, p2)}`);
         }
-        const at = L.base.t.desc ? L.right : L.left, lo = posExpr(L.base.t, at, ctx);
-        return partOf(b, lo, L.t.w, `${lo} +: ${L.t.w}`, at.t?.w);
+        // (its lowest position is its right bound's, whatever its direction, #10632)
+        const lo = posExpr(L.base.t, L.right, ctx), at = partOf(b, lo, L.t.w, `${lo} +: ${L.t.w}`, L.right.t?.w);
+        return L.dyn ? { ...at, moving: { b, lo, len: e(lengthOf(L), ctx).x } } : at;
       }
       case 'pslice': {
         const b = lvalue(L.base, ctx);
@@ -140,6 +150,7 @@ export function mountStatements(ctx) {
       }
       case 'cat': {
         const parts = L.parts.map(p => lvalue(p, ctx)).filter(p => p.w > 0);
+        if (parts.some(p => p.moving)) fail('a slice whose length is known at run time only among the targets of an aggregate cannot be synthesized', L);
         // (a part at a variable position: Yosys builds such a concatenation wrong, #10406; its parts written one by one)
         const each = parts.flatMap(p => p.each ?? [p]);
         return { x: `{${parts.map(p => p.x).join(', ')}}`, w: parts.reduce((s, p) => s + p.w, 0), each, apart: each.some(p => VARIABLE.test(p.x)) };
@@ -209,6 +220,7 @@ export function mountStatements(ctx) {
         const v = e(s.value.dyn ? { ...s.value, whole: true } : s.value, ctx);
         const val = fit(v.x, v.w, v.s, L.w);   // (at its target's width; integers: their range's)
         const to = s.nb && mode === 'proc' ? '<=' : '=';
+        if (L.moving) return writeMoving(L, to, val, ctx, ind);
         return L.apart ? writeApart(L, to, val, s, ctx, ind) : write(L, to, val, ind);
       }
       case 'if': {   // (an elsif / else if chain written as one, in a loop: thousands of branches, #2577)
