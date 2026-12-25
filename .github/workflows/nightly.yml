@@ -194,7 +194,7 @@ jobs:
       contents: read
     with:
       workflow: nightly.yml
-      only: core/c-,core/cpp-,core/hls-,core/hdl-emit,core/ident,core/escape,core/reserved,packages/silinx-hdl/src/,test/hls-corpus
+      only: core/c-,core/cpp-,core/hls-,core/drawing-kinds,core/hdl-emit,core/ident,core/escape,core/reserved,packages/silinx-hdl/src/,test/hls-corpus
   hls:
     needs: hls-changes
     if: needs.hls-changes.outputs.run == 'true'

@@ -71,7 +71,6 @@ test('the kinds, and one pattern under the names its modules export', () => {
 // the lists that are not the whole table on purpose: 'file: kinds' → why
 const DOC = 'open documents\' ids, a truth table\'s and a Boolean function\'s one (tt:)';
 const SUBSETS = new Map([
-  ['core/c-blackbox.js: asm,bool,circ,fsm,pn,regs,sch,tt', 'Silinx HLS\'s, the whole table: to import it when that work is done'],
   ['core/collab-try.js: asm,circ,fsm,pn,sch,tt', 'the kinds a Try it is followed in, a Boolean function\'s a truth table\'s'],
   ['core/design-link.js: asm,circ,fsm,pn,sch', 'the drawings a link\'s view=try opens (#2869)'],
   ['core/collab-try.js: asm,fsm,pn,sch,tt', DOC],

@@ -15,6 +15,7 @@
 //   undeclaredBlackboxes(hls, sources) -> [diagnostic]: a warning for each description no C source declares (#3022)
 import { BOOL, typeOf } from './c-types.js';
 import { checkC } from './c-check.js';
+import { VIEW_RE } from './drawing-kinds.js';
 import { parse as parseVerilog } from './verilog/parser.js';
 import { parse as parseVhdl } from './vhdl/parser.js';
 import { vhdlType, vlogRange } from './hdl-emit.js';
@@ -290,7 +291,7 @@ export function undeclaredBlackboxes(hls, sources) {
  *  (the headers, the descriptions' files); null when it has none. read(path) gives a file's text. */
 export async function blackboxesIn(paths, read) {
   const blackboxes = [], headers = {};
-  for (const f of paths.filter((p) => /\.json$/i.test(p) && !/\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i.test(p) && !/^build\//.test(p))) {
+  for (const f of paths.filter((p) => /\.json$/i.test(p) && !VIEW_RE.test(p) && !/^build\//.test(p))) {
     let text, j;
     try { text = await read(f); j = JSON.parse(text); } catch { continue; }
     if (isObject(j) && 'c_function_name' in j && 'rtl_top_module_name' in j) blackboxes.push({ file: f, text });
