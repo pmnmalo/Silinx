@@ -19,10 +19,11 @@ test('#6636 the Cmod A7\'s target: its -35T alone (its -15T\'s XC7A15T AMD Vivad
 // each example's LUTs, registers and frequency (MHz, nextpnr's estimate, router2, seed 1), measured with
 // @silinx/nextpnr-himbaechel-xc7 0.5.0 (#6636), held as the Basys 3's are (#3147); its counters sized from its 12 MHz clock
 // (#3710): fewer registers than the Basys 3's
+// (micro80's measured again after its DAA's correction, #10524)
 const QUALITY = {
   'cmod-a7-35': { 'gates-fpga': [1, 0, null], 'traffic-fpga': [70, 54, 131.77], 'blinky-fpga': [76, 90, 140.86],
     'pong-fpga': [219, 236, 124.44], 'stopwatch-fpga': [162, 190, 150.58], 'clock-fpga': [133, 146, 139.74], 'vga-fpga': [115, 56, 140.75],
-    'isqrt-fpga': [64, 84, 224.72], 'uart-fpga': [95, 130, 184.23], 'micro80-fpga': [152, 181, 112.63], 'lock-fpga': [101, 149, 143.7], 'selftest-fpga': [79, 57, 145.88] },
+    'isqrt-fpga': [64, 84, 224.72], 'uart-fpga': [95, 130, 184.23], 'micro80-fpga': [151, 181, 114.98], 'lock-fpga': [101, 149, 143.7], 'selftest-fpga': [79, 57, 145.88] },
 };
 
 xc7ExampleTests(TARGETS, { parts: PARTS, quality: QUALITY });
