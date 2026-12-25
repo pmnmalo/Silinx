@@ -56,8 +56,9 @@ async function isStale(file, stale) {
   return !!st && Date.now() - st.mtimeMs > stale;
 }
 
-/** Runs fn() holding the lock of the project `name` of the workspace `ws`, across processes. */
-export async function withFileLock(ws, name, fn, { stale = LOCK_TIMING.stale, wait = LOCK_TIMING.wait } = {}) {
+/** Runs fn() holding the lock of the project `name` of the workspace `ws`, across processes. `what`: what is said busy when
+ *  it is no project (a records file of the configuration folder, server/config-records.js). */
+export async function withFileLock(ws, name, fn, { stale = LOCK_TIMING.stale, wait = LOCK_TIMING.wait, what = `the project '${name}'` } = {}) {
   const file = lockFile(ws, name);
   await rootReady();
   await fs.mkdir(path.dirname(file), { recursive: true });
@@ -71,7 +72,7 @@ export async function withFileLock(ws, name, fn, { stale = LOCK_TIMING.stale, wa
       if (e.code !== 'EEXIST' && e.code !== 'EPERM') throw e;   // (EPERM: Windows, a lock being removed)
     }
     if (await isStale(file, stale)) { await fs.rm(file, { force: true }).catch(() => {}); continue; }
-    if (Date.now() > until) throw Object.assign(new Error(`the project '${name}' is busy (another Silinx process holds it): try again`), { status: 503 });
+    if (Date.now() > until) throw Object.assign(new Error(`${what} is busy (another Silinx process holds it): try again`), { status: 503 });
     await new Promise(r => setTimeout(r, Math.min(5 * (k + 1), 50)));
   }
   // (touched while held: a long change is not taken for a dead holder's)
