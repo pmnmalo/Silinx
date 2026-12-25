@@ -6,8 +6,9 @@
 //     bits) AD(1 downto 0) enables, of 32 or 36 bits those of AD(3 downto 0); narrower ones their whole word;
 //   - on its clock's rising edge with CE (and BLKSEL = BLK_SEL): a write (WRE; SDPB's port A writes whenever CEA) and a
 //     read into the output latch, as WRITE_MODE says (0: a write keeps the latch, 1: the word written, 2: the word before);
-//     READ_MODE 1: the output register, loaded from the latch when OCE; DO the latch's or the register's, its bits above w 0;
-//   - RESET clears the latch and the register: on the clock's edge whatever CE (RESET_MODE "SYNC"), or at once ("ASYNC");
+//     READ_MODE 1: the output register, loaded from the latch when OCE, the block selected or not (as Gowin's own models,
+//     #10658); DO the latch's or the register's, its bits above w 0;
+//   - RESET clears the latch and the register: on the clock's edge whatever CE and BLKSEL (RESET_MODE "SYNC"), or at once ("ASYNC");
 //   - the ports' reads of an edge before its writes; collisions are not checked.
 //
 // Isomorphic ES module (browser + Node), no DOM.
@@ -60,8 +61,8 @@ ${widths.map(([w, s], i) => `    ${i ? 'elsif' : 'if'} ${p.w} = ${w} then d${p.x
   // a port on its clock's edge: the register from the latch, the word at its address read (the latch, as WRITE_MODE says),
   // its write noted (done after every port's reads)
   const edge = (p) => `    w${p.x} := false;
-    if rising_edge(${p.clk})${on(p)} and d${p.x} > 0 then
-${p.rm ? `      if ${p.rm} = '1' and ${p.oce} = '1' then r${p.x} := l${p.x}; end if;\n` : ''}      if ${p.ce} = '1' then
+    if rising_edge(${p.clk}) and d${p.x} > 0 then
+${p.rm ? `      if ${p.rm} = '1' and ${p.oce} = '1' then r${p.x} := l${p.x}; end if;\n` : ''}      if ${p.ce} = '1'${on(p)} then
         adr := 0; bad := false;
         for i in 13 downto s${p.x} loop
           adr := adr * 2;
