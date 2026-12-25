@@ -6,8 +6,8 @@
 // USB serial chip, its supply. The wires are the board's, not the program's: none changes; a double click on the chip
 // opens the program. The boards drawn so: MCU_CHIP's, by family (the Arduinos first). In the board's drawing's
 // coordinates (core/circuit-boards.js BOARD_ART). Isomorphic module.
-import { BOARD_ART, EXPLORER_NC } from './circuit-boards.js';
-import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
+import { BOARD_ART } from './circuit-boards.js';
+import { explorerOfBoard } from './explorer-boards.js';
 import { partDef } from './circuit-parts.js';
 import { boardNodeId } from './bench-circuit.js';
 import { mcuChipPart } from './mcu-chips.js';
@@ -218,11 +218,18 @@ const GB610_TQFP100 = [
   'RA14', 'RA15', 'RD8', 'RD9', 'RD10', 'RD11', 'RD0', 'RC13', 'RC14', 'VSS', 'RD1', 'RD2', 'RD3',
   'RD12', 'RD13', 'RD4', 'RD5', 'RD6', 'RD7', 'VCAP', 'N/C', 'RF0', 'RF1', 'RG1', 'RG0', 'RA6',
   'RA7', 'RE0', 'RE1', 'RG14', 'RG12', 'RG13', 'RE2', 'RE3', 'RE4'];
-// (the Explorer 16/32's: each device pin to the I/O pin access headers' pins the PIM puts it on, PIM_PINS; its supply's the
-// PIM's, its MCLR on the PIM's pin 13)
-const explorerTo = () => {
-  const to = { MCLR: ['P13', 'MCLR'] };
-  for (const [n, dev] of Object.entries(PIM_PINS)) if (!EXPLORER_NC.has(`P${n}`)) (to[dev] ??= []).push(`P${n}`);
+// (an Explorer 16/32's: each device pin to the I/O pin access headers' pins its module puts it on, its row's `pim`, and to
+// the board's parts, its row's `parts`; its supply's the PIM's, its MCLR on the PIM's pin 13)
+const explorerTo = (id) => {
+  const { pim, parts: x, nc } = explorerOfBoard(id), to = { MCLR: ['P13', 'MCLR'] };
+  for (const [n, dev] of Object.entries(pim)) if (!nc.has(`P${n}`)) (to[dev] ??= []).push(`P${n}`);
+  const add = (pin, name) => { if (pin) to[pin].push(name); };
+  for (const [name, pin] of [...Object.entries(x.leds), ...Object.entries(x.buttons)]) add(pin, name);
+  // (R6 on the PIM's 20, U4 on its 21; the USB-UART's TX the device's RX; the crystal Y3 on its 63 and 64)
+  add(pim[20], 'R6'); add(pim[21], 'U4'); add(x.uart.rx, 'U10 TX'); add(x.uart.tx, 'U10 RX'); add(pim[63], 'Y3 OSCI'); add(pim[64], 'Y3 OSCO');
+  add(x.eeprom.sck, 'U5 SCK'); add(x.eeprom.so, 'U5 SO'); add(x.eeprom.si, 'U5 SI'); add(x.eeprom.cs, 'J27 CS');
+  x.lcd.data.forEach((pin, k) => add(pin, `LCD DB${k}`));
+  add(x.lcd.rs, 'LCD RS'); add(x.lcd.e, 'LCD E'); add(x.lcd.rw, 'LCD R/W');
   return to;
 };
 const ledX = (k) => 241 + (7 - k) * 18;
@@ -369,16 +376,7 @@ export const MCU_CHIP = {
   'explorer-1632': {
     device: 'PIC24FJ1024GB610', package: 'TQFP100', form: 'qfp', names: () => GB610_TQFP100,
     chip: { x: 265, y: 282, w: 69, h: 60 }, as: (s) => ({ VDD: 'VDD_PIM', AVDD: 'VDD_PIM', VUSB3V3: 'VDD_PIM', VSS: 'GND', AVSS: 'GND' }[s] ?? null),
-    to: (() => {
-      const to = explorerTo(), add = (pin, ...names) => to[pin].push(...names);
-      ['RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'RA5', 'RA6', 'RA7'].forEach((p, k) => add(p, `D${k + 3}`));
-      add('RD6', 'S3'); add('RD7', 'S6'); add('RA7', 'S5'); add('RD13', 'S4'); add('RB5', 'R6'); add('RB4', 'U4');
-      add('RF4', 'U10 TX'); add('RF5', 'U10 RX'); add('RC12', 'Y3 OSCI'); add('RC15', 'Y3 OSCO');
-      add('RG6', 'U5 SCK'); add('RG7', 'U5 SO'); add('RG8', 'U5 SI'); add('RG0', 'J27 CS');
-      ['RE0', 'RE1', 'RE2', 'RE3', 'RE4', 'RE5', 'RE6', 'RE7'].forEach((p, k) => add(p, `LCD DB${k}`));
-      add('RB15', 'LCD RS'); add('RD4', 'LCD E'); add('RD5', 'LCD R/W');
-      return to;
-    })(),
+    to: explorerTo('explorer-1632'),
     points: {
       // (its LEDs D3-D10 (RA0-RA7) and its buttons S3-S6 below the PIM, MCLR (S1), the potentiometer R6's wiper, the
       // TC1047A (U4), the MCP2221A (U10), the 8 MHz crystal Y3, the 25LC256 (U5) and its CS jumper J27, the LCD's lines at

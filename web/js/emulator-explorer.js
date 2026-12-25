@@ -44,8 +44,8 @@ export const EXPLORER_PLACES = [
   { kind: 'temp', part: 'TC1047A', x: 340, y: 416, w: 16, h: 11 },
 ];
 
-/** The board's drawing: its SVG's body (the circuit editor's too, #5484: web/js/circuit-draw-board.js). */
-export function explorerArt() {
+/** The board's drawing, `mark` its module's chip's name in two lines (core/explorer-boards.js): its SVG's body (the circuit editor's too, #5484: web/js/circuit-draw-board.js). */
+export function explorerArt(mark) {
   // a rectangle: its colours by their names (C's), its corners' radius a number (#1443: nothing but numbers and C's)
   const rect = (x, y, w, hh, fill, rx = 0, edge = null) => `<rect x="${+x}" y="${+y}" width="${+w}" height="${+hh}" rx="${+rx}" fill="${C[fill]}"${edge ? ` stroke="${C[edge]}"` : ''}/>`;
   const silk = (x, y, t, size = 7, anchor = 'middle', rotate = false) => svgText(x, y, t, { size, fill: C.silk, anchor, rotate });
@@ -87,7 +87,7 @@ export function explorerArt() {
     + rect(0, 407, 68, 44, 'black', 4) + silk(66, 404, 'J12', 5, 'start')
     // the PIM socket (U1A) and the PIM (MA240023) on it, its device
     + rect(PIM.x, PIM.y, PIM.w, PIM.h, 'black', 2) + rect(PIM.x + 16, PIM.y + 12, PIM.w - 32, PIM.h - 24, 'pim', 3)
-    + ic(PIM.x + 48, PIM.y + 50, PIM.w - 96, PIM.h - 100, ['PIC24FJ', '1024GB610'], 7) + silk(PIM.x - 4, PIM.y - 3, 'U1A', 5, 'start')
+    + ic(PIM.x + 48, PIM.y + 50, PIM.w - 96, PIM.h - 100, mark, 7) + silk(PIM.x - 4, PIM.y - 3, 'U1A', 5, 'start')
     // the 25LC256 (U5), its jumper J27 (CS, P79_EECS); the 32.768 kHz crystal Y2 and the 8 MHz crystal Y3
     + part('U5', ic(417, 210, 20, 19)) + silk(440, 224, 'U5', 5, 'start') + rect(389, 151, 9, 24, 'black', 1) + silk(404, 188, 'P79_EECS', 5)
     + rect(390, 249, 50, 11, 'metal', 5, 'metalEdge') + silk(444, 258, 'Y2', 5, 'start')

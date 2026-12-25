@@ -18,6 +18,7 @@ const { esp32BoardArt } = await import('../web/js/emulator-esp32.js');
 const { msp430Art } = await import('../web/js/emulator-msp430.js');
 const { microbitArt } = await import('../web/js/emulator-microbit-art.js');
 const { explorerArt } = await import('../web/js/emulator-explorer.js');
+const { EXPLORERS } = await import('../core/explorer-boards.js');
 const { boardArtLoaded, boardDrawing } = await import('../web/js/circuit-draw-board.js');
 // the processor boards' drawings loaded on first use (web/js/circuit-draw-board.js's MCU_LAZY, #10446): each its module and its art
 const ON_FIRST_USE = {
@@ -132,7 +133,7 @@ test('#10296 no pin of a board is off its drawing\'s PCB, on every board drawn',
   for (const d of BOARD_PARTS) {
     const id = d.art ?? d.board, a = BOARD_ART[id], b = mcuBoard(d.board), fpga = await boardDrawing(id);
     const own = ON_FIRST_USE[id], drawn = own && (await import(`../web/js/${own[0]}.js`))[own[1]](id);
-    const art = own ? drawn.art ?? drawn : fpga ? fpga[0](BOARDS.find((q) => q.id === d.board)) : id === 'explorer-1632' ? explorerArt() : id === 'microbit-v2' ? microbitArt({ breakout: true }).art
+    const art = own ? drawn.art ?? drawn : fpga ? fpga[0](BOARDS.find((q) => q.id === d.board)) : id === 'explorer-1632' ? explorerArt(EXPLORERS[id].mark) : id === 'microbit-v2' ? microbitArt({ breakout: true }).art
       : (b.arch === 'esp32' ? esp32BoardArt(id) : b.arch === 'msp430' ? msp430Art(id) : mcuType(b) === 'rp2040' ? picoArt(id) : b.arch === 'avr' ? arduinoArt(b) : stm32Art(id)).art;
     // (its PCB: what is filled with its pattern, both boards of the iCEBreaker's; else its first shape; the Atlys's VmodBB beside it and
     // the micro:bit's breakout too)

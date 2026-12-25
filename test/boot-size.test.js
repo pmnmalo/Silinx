@@ -147,7 +147,7 @@ test('#8992 the FPGA boards\' I/O points table loads after start-up, not with th
 
 test('#6117 the Explorer 16/32 drawn from its pins\' data, not the PIC24 emulator', async () => {
   const r = await size;
-  assert.deepEqual(why(r.graph, 'packages/silinx-pic24/src/explorer1632-pins.js')?.slice(-2), ['core/circuit-boards.js', 'packages/silinx-pic24/src/explorer1632-pins.js']);
+  assert.deepEqual(why(r.graph, 'packages/silinx-pic24/src/explorer1632-pins.js')?.slice(-2), ['core/explorer-boards.js', 'packages/silinx-pic24/src/explorer1632-pins.js']);
   for (const heavy of ['packages/silinx-pic24/src/explorer1632.js', 'packages/silinx-pic24/src/cpu.js']) assert.equal(why(r.graph, heavy), null, heavy);
 });
 

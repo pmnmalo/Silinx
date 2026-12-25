@@ -8,7 +8,7 @@
 import { sv } from './dom.js';
 import { t } from './i18n.js';
 import { mcuBoard } from '/core/bench-doc.js';
-import { EXPLORER_1632 } from '/packages/silinx-pic24/src/explorer1632-pins.js';
+import { explorerOfBoard } from '/core/explorer-boards.js';
 import { MICROBIT_BUTTONS } from './emulator-microbit-art.js';
 
 // (a LaunchPad's pin as its silkscreen writes it: P1_0 → P1.0)
@@ -22,9 +22,10 @@ const EXPLORER = {
 
 /** The tip of the board `id`'s part `part` (its data-part: a LED's, a button's…), or null. */
 export function partTip(id, part) {
-  if (id === 'explorer-1632') {
-    if (EXPLORER_1632.leds[part]) return `LED ${part} (${EXPLORER_1632.leds[part]})`;
-    if (EXPLORER_1632.buttons[part]) return `Button ${part} (${EXPLORER_1632.buttons[part]})`;
+  const x = explorerOfBoard(id)?.parts;
+  if (x) {
+    if (x.leds[part]) return `LED ${part} (${x.leds[part]})`;
+    if (x.buttons[part]) return `Button ${part} (${x.buttons[part]})`;
     return EXPLORER[part] ?? null;
   }
   if (id === 'microbit-v2') { const b = MICROBIT_BUTTONS.find(([name]) => name === part); return b ? `Button ${b[0]} (${b[1]})` : null; }
