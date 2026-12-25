@@ -7,7 +7,7 @@
 //   explorerOfBoard('explorer-1632')   // { chip, mark, pim, parts, nc }; null for another board
 //
 // Isomorphic module, data: no emulator loaded by it (the page draws the board at its start).
-import { PIM_PINS, EXPLORER_1632 } from '../packages/silinx-pic24/src/explorer1632-pins.js';
+import { PIM_PINS, EXPLORER_1632, MU810_PIM_PINS, EXPLORER_1632_MU810 } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 
 /** The access headers' holes whose net reaches the PIM through a resistor not fitted: the board's own, whatever its module. */
 export const EXPLORER_NC = new Set(['P26', 'P27', 'P73', 'P74']);
@@ -17,6 +17,7 @@ export const EXPLORER_NC = new Set(['P26', 'P27', 'P73', 'P74']);
  *  line that reaches no port); `nc` the headers' holes not connected. */
 export const EXPLORERS = {
   'explorer-1632': { chip: 'PIC24FJ1024GB610', mark: ['PIC24FJ', '1024GB610'], pim: PIM_PINS, parts: EXPLORER_1632, nc: EXPLORER_NC },
+  'explorer-1632-dspic33': { chip: 'dsPIC33EP512MU810', mark: ['dsPIC33EP', '512MU810'], pim: MU810_PIM_PINS, parts: EXPLORER_1632_MU810, nc: EXPLORER_NC },
 };
 /** The Explorer 16/32 of the board `id` (EXPLORERS'), or null: another board. */
 export const explorerOfBoard = (id) => (Object.hasOwn(EXPLORERS, id) ? EXPLORERS[id] : null);
@@ -44,7 +45,7 @@ export function explorerPart(b, { pin, mcuPin, mcuMore, onHeaders, power, artSiz
   const add = (name, dx, dy) => {
     const m = /^P(\d+)$/.exec(name), dev = m && !nc.has(name) ? pim[m[1]] : null;
     if (name === '3V3' || name === '5V' || name === 'GND') pins.push(pin(pins.length + 1, name, ...mcuPin(b, name), dx, dy, mcuMore(b, name)));
-    else pins.push(pin(pins.length + 1, name, dev ? 'board' : 'nc', dx, dy, dev ? { volts: b.vio, as: dev } : {}));
+    else pins.push(pin(pins.length + 1, name, dev ? 'board' : 'nc', dx, dy, dev ? { volts: b.vio, as: dev, ...(b.inputOnly?.includes(dev) ? { inputOnly: true } : {}) } : {}));
   };
   // (each header's pins in its order: 1 its right row's bottom, 2 its left row's)
   for (const [hdr, x] of [[J46, 0], [J48, 8]]) hdr.forEach(([odd, even], r) => { add(odd, x, 0 - r); add(even, x - 1, 0 - r); });

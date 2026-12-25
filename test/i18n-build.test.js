@@ -55,7 +55,7 @@ test('#9265 the plan\'s every wording: each state, reason, toolchain and program
   const boards = [mcu('uno', 'arduino-uno'), mcu('pic', 'explorer-1632'), mcu('nuc', 'nucleo-f401re'), mcu('msp', 'msp-exp430g2et'), mcu('pico', 'pico'), mcu('mb', 'microbit-v2'),
     mcu('cp', 'pico', { runtime: 'circuitpython' })];
   const p16 = mcu('p16', 'picdem2plus');   // (its .hex given, or its C not built by Silinx, #5506)
-  for (const [firmware, files] of [[null, ['p16/main.c']], ['p16/x.hex', []], ['p16/x.hex', ['p16/x.hex']]]) plan([{ ...p16, firmware }], { files });
+  for (const [firmware, files] of [[null, ['p16/main.c']], ['p16/x.hex', []], ['p16/x.hex', ['p16/x.hex']]]) for (const board of ['picdem2plus', 'explorer-1632-dspic33']) plan([{ ...p16, board, firmware }], { files });
   const src = ['uno/a.ino', 'pic/main.c', 'nuc/main.c', 'msp/main.c', 'pico/main.py', 'mb/main.py', 'cp/code.py', 'fpga/uart.vhd'];
   plan([FPGA, ...boards], { files: src });
   plan(boards, { files: src, sketch: 'arduino-cli' });
@@ -218,6 +218,7 @@ test('#9907 a processor with nothing to run: told a file its board takes, every 
   const ANY = ['n: no firmware: a .hex or an .elf of the project', 'n: sem firmware: um .hex ou um .elf do projeto'];
   const BUILT = ['n: no firmware: a .hex of the project (its Build\'s) or an .elf', 'n: sem firmware: um .hex do projeto (o do seu Construir) ou um .elf'];
   const SAID = { 'arduino-uno': ANY, 'arduino-nano': ANY, 'arduino-mega': ANY, 'arduino-leonardo': ANY, 'explorer-1632': ['n: no firmware: a .hex of the project (XC16\'s)', 'n: sem firmware: um .hex do projeto (do XC16)'],
+    'explorer-1632-dspic33': ['n: no firmware: a .hex of the project (made outside Silinx: XC16\'s)', 'n: sem firmware: um .hex do projeto (feito fora do Silinx: do XC16)'],
     picdem2plus: ['n: no firmware: a .hex of the project (its Build\'s or XC8\'s)', 'n: sem firmware: um .hex do projeto (o do seu Construir ou do XC8)'],
     picdem4: ['n: no firmware: a .hex of the project (its Build\'s or XC8\'s)', 'n: sem firmware: um .hex do projeto (o do seu Construir ou do XC8)'],
     pico: PICO, 'pico-w': PICO, pico2: PY, 'pico2-w': PY, 'esp32-devkitc': PY, 'esp32-c3-devkitm': PY, 'esp32-s3-devkitc': PY, 'xiao-esp32c3': PY, 'xiao-esp32s3': PY, 'esp32c3-supermini': PY, 'nano-esp32': PY, 'd1-mini': PY, 'nodemcu-v1': PY, 'microbit-v2': PY, 'nano-33-ble': PY,

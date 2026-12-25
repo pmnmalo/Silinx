@@ -218,6 +218,8 @@ const GB610_TQFP100 = [
   'RA14', 'RA15', 'RD8', 'RD9', 'RD10', 'RD11', 'RD0', 'RC13', 'RC14', 'VSS', 'RD1', 'RD2', 'RD3',
   'RD12', 'RD13', 'RD4', 'RD5', 'RD6', 'RD7', 'VCAP', 'N/C', 'RF0', 'RF1', 'RG1', 'RG0', 'RA6',
   'RA7', 'RE0', 'RE1', 'RG14', 'RG12', 'RG13', 'RE2', 'RE3', 'RE4'];
+// the dsPIC33EP512MU810's TQFP-100 (DS70616G's pin diagram): the same package's, but its pin 54 its VBUS and 86 a VDD (#5506)
+const MU810_TQFP100 = GB610_TQFP100.map((s, i) => ({ 53: 'VBUS', 85: 'VDD' }[i] ?? s));
 // (an Explorer 16/32's: each device pin to the I/O pin access headers' pins its module puts it on, its row's `pim`, and to
 // the board's parts, its row's `parts`; its supply's the PIM's, its MCLR on the PIM's pin 13)
 const explorerTo = (id) => {
@@ -233,6 +235,25 @@ const explorerTo = (id) => {
   return to;
 };
 const ledX = (k) => 241 + (7 - k) * 18;
+
+/** An Explorer 16/32's wiring, its module's chip in a TQFP100 (`names`: its pins'), the board's parts where they are. */
+const explorerChip = (id, names) => ({
+  device: explorerOfBoard(id).chip, package: 'TQFP100', form: 'qfp', names,
+  chip: { x: 265, y: 282, w: 69, h: 60 }, as: (s) => ({ VDD: 'VDD_PIM', AVDD: 'VDD_PIM', VUSB3V3: 'VDD_PIM', VSS: 'GND', AVSS: 'GND' }[s] ?? null),
+  to: explorerTo(id),
+  points: {
+    // (its LEDs D3-D10 (RA0-RA7) and its buttons S3-S6 below the PIM, MCLR (S1), the potentiometer R6's wiper, the
+    // TC1047A (U4), the MCP2221A (U10), the 8 MHz crystal Y3, the 25LC256 (U5) and its CS jumper J27, the LCD's lines at
+    // its module's bottom right)
+    ...Object.fromEntries(Array.from({ length: 8 }, (_, k) => [`D${k + 3}`, { x: ledX(k), y: 446, dir: 'out' }])),
+    S3: { x: 240, y: 472, dir: 'in' }, S6: { x: 295, y: 472, dir: 'in' }, S5: { x: 351, y: 472, dir: 'in' }, S4: { x: 417, y: 472, dir: 'in' },
+    MCLR: { x: 123, y: 198, dir: 'in' }, R6: { x: 245, y: 184, dir: 'in' }, U4: { x: 340, y: 416, dir: 'in' },
+    'U10 TX': { x: 74, y: 367, dir: 'in' }, 'U10 RX': { x: 74, y: 379, dir: 'out' }, 'Y3 OSCI': { x: 401, y: 304, dir: 'in' }, 'Y3 OSCO': { x: 401, y: 324, dir: 'in' },
+    'U5 SCK': { x: 417, y: 214, dir: 'out' }, 'U5 SO': { x: 417, y: 219, dir: 'in' }, 'U5 SI': { x: 417, y: 224, dir: 'out' }, 'J27 CS': { x: 393, y: 175, dir: 'out' },
+    ...Object.fromEntries(['DB0', 'DB1', 'DB2', 'DB3', 'DB4', 'DB5', 'DB6', 'DB7', 'RS', 'E', 'R/W'].map((n, i) => [`LCD ${n}`, { x: 350 + 2.8 * i, y: 139, dir: n === 'R/W' || n === 'E' || n === 'RS' ? 'out' : 'io' }])),
+  },
+  route: {},
+});
 
 /** A Nucleo-64's wiring (MB1136, UM1724), its chip an STM32F4 in an LQFP64: the F401RE, the F446RE. */
 const nucleo = (device) => ({
@@ -373,23 +394,8 @@ export const MCU_CHIP = {
     },
     route: {},
   },
-  'explorer-1632': {
-    device: 'PIC24FJ1024GB610', package: 'TQFP100', form: 'qfp', names: () => GB610_TQFP100,
-    chip: { x: 265, y: 282, w: 69, h: 60 }, as: (s) => ({ VDD: 'VDD_PIM', AVDD: 'VDD_PIM', VUSB3V3: 'VDD_PIM', VSS: 'GND', AVSS: 'GND' }[s] ?? null),
-    to: explorerTo('explorer-1632'),
-    points: {
-      // (its LEDs D3-D10 (RA0-RA7) and its buttons S3-S6 below the PIM, MCLR (S1), the potentiometer R6's wiper, the
-      // TC1047A (U4), the MCP2221A (U10), the 8 MHz crystal Y3, the 25LC256 (U5) and its CS jumper J27, the LCD's lines at
-      // its module's bottom right)
-      ...Object.fromEntries(Array.from({ length: 8 }, (_, k) => [`D${k + 3}`, { x: ledX(k), y: 446, dir: 'out' }])),
-      S3: { x: 240, y: 472, dir: 'in' }, S6: { x: 295, y: 472, dir: 'in' }, S5: { x: 351, y: 472, dir: 'in' }, S4: { x: 417, y: 472, dir: 'in' },
-      MCLR: { x: 123, y: 198, dir: 'in' }, R6: { x: 245, y: 184, dir: 'in' }, U4: { x: 340, y: 416, dir: 'in' },
-      'U10 TX': { x: 74, y: 367, dir: 'in' }, 'U10 RX': { x: 74, y: 379, dir: 'out' }, 'Y3 OSCI': { x: 401, y: 304, dir: 'in' }, 'Y3 OSCO': { x: 401, y: 324, dir: 'in' },
-      'U5 SCK': { x: 417, y: 214, dir: 'out' }, 'U5 SO': { x: 417, y: 219, dir: 'in' }, 'U5 SI': { x: 417, y: 224, dir: 'out' }, 'J27 CS': { x: 393, y: 175, dir: 'out' },
-      ...Object.fromEntries(['DB0', 'DB1', 'DB2', 'DB3', 'DB4', 'DB5', 'DB6', 'DB7', 'RS', 'E', 'R/W'].map((n, i) => [`LCD ${n}`, { x: 350 + 2.8 * i, y: 139, dir: n === 'R/W' || n === 'E' || n === 'RS' ? 'out' : 'io' }])),
-    },
-    route: {},
-  },
+  'explorer-1632': explorerChip('explorer-1632', () => GB610_TQFP100),
+  'explorer-1632-dspic33': explorerChip('explorer-1632-dspic33', () => MU810_TQFP100),
   'esp32-devkitc': {
     device: 'ESP32-WROOM-32', package: 'module', form: 'module', names: () => WROOM32, sides: [['bottom', 14], ['right', 10], ['top', 14]],
     chip: { x: 66, y: 47, w: 177, h: 170 }, as: esp32Pin([3, 1], 'EN', { SENSOR_VP: 'GPIO36', SENSOR_VN: 'GPIO39' }),

@@ -257,6 +257,13 @@ const NOTES = {
     'os ciclos das instruções como o manual do Cortex-M4 os dá, sem ciclos de espera da flash; um oscilador está estável logo que arranca',
   "Arduino's bootloader (the program is started at 0x4000, as after it), the GPT timers and their PWM, the ADC, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said (their registers read 0)":
     'o bootloader do Arduino (o programa arranca em 0x4000, como depois dele), os temporizadores GPT e o seu PWM, o ADC, o DAC, o SPI, o I²C, o CAN, o USB, o RTC, os watchdogs, o DMA: cada um é dito (os seus registos leem 0)',
+  // an Explorer 16/32's dsPIC33 (#5506)
+  "the dsPIC33EP512MU810 instruction by instruction at Fcy, from its data sheet (DS70616G), not compared with MPLAB X's simulator yet: its core with the DSP engine, its ports, PPS, timers, input captures and output compares, UARTs, both A/D converters, interrupts and watchdog":
+    'o dsPIC33EP512MU810 instrução a instrução a Fcy, da sua folha de dados (DS70616G), ainda não comparado com o simulador do MPLAB X: o seu núcleo com o motor DSP, os seus portos, o PPS, os temporizadores, as capturas de entrada e as comparações de saída, as UARTs, os dois conversores A/D, as interrupções e o watchdog',
+  "the Explorer 16/32 around it, by its module MA330025-1's pins: its buttons' pull-ups, the potentiometer (AN5), the temperature sensor (AN4), the 16x2 LCD on the parallel port, the 25LC256 EEPROM on SPI":
+    'a Explorer 16/32 à sua volta, pelos pinos do seu módulo MA330025-1: os pull-ups dos seus botões, o potenciómetro (AN5), o sensor de temperatura (AN4), o LCD 16x2 no porto paralelo, a EEPROM 25LC256 no SPI',
+  "the parallel port's pin waveforms; SPI's and I²C's slave modes; the motor control PWM, the quadrature encoders, the DMA, the USB, CAN, the data converter interface, the comparators, the CRC, the real-time clock and the writes to its flash: each said when the program turns it on":
+    'as formas de onda dos pinos do porto paralelo; os modos periférico do SPI e do I²C; o PWM de controlo de motores, os encoders em quadratura, o DMA, o USB, o CAN, a interface de conversores de dados, os comparadores, o CRC, o relógio de tempo real e as escritas na sua flash: cada um dito quando o programa o liga',
   // an STM32's
   "the Cortex-M3 or Cortex-M4F instruction by instruction at HCLK (as its RCC sets it): its exceptions, NVIC, SysTick, the M4's DSP instructions and FPU":
     'o Cortex-M3 ou o Cortex-M4F instrução a instrução a HCLK (como o seu RCC o configura): as suas exceções, o NVIC, o SysTick, as instruções DSP e a FPU do M4',

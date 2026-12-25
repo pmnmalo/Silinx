@@ -22,6 +22,7 @@ export function connOf(name) {
   return !m ? {} : m[1] === 'JAB' ? { conn: 'JAB' } : { conn: m[1], no: Number(m[2]) };
 }
 
+const EXPLORER_ART = { w: 708, h: 510, pitch: 11.4, pin1: [501.1, 458.3] };   // (the same board with each of its modules, #5506)
 /** The boards' drawings (#5366): { w, h } in pixels, its pitch in pixels, pin1 the part's pin at dx 0, dy 0 on it; `lcd`: its
  *  character LCD written on it in Try it (#8372, #8496). */
 export const BOARD_ART = {
@@ -57,7 +58,7 @@ export const BOARD_ART = {
   pico2: { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
   'pico2-w': { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
   // (6.0 x 4.4 inch, web/js/emulator-explorer.js: its pin 1 J46's 1, the bottom of its right row)
-  'explorer-1632': { w: 708, h: 510, pitch: 11.4, pin1: [501.1, 458.3] },
+  'explorer-1632': EXPLORER_ART, 'explorer-1632-dspic33': EXPLORER_ART,
   // (about 6.5 x 4.5 inches, #5506, web/js/emulator-picdem2plus.js: its pin 1 the RA header's 0)
   picdem2plus: { w: 783, h: 520, pitch: 11.55, pin1: [504.85, 286] },
   // (the same size, #10068, web/js/emulator-picdem4.js: its pin 1 its prototype area's RB0)

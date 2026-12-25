@@ -10,7 +10,7 @@
 // an STM32 board's a main.c, its .hex built by its Build, #6647; an MSP430 LaunchPad's too, #6648).
 // Isomorphic module (browser + Node).
 import { MCU_BOARDS, boardKind, mcuBoard, mcuType, newSystem, writeSystem, BENCH_PATH } from './bench-doc.js';
-import { DEVICE_CLASSES } from './device-classes.js';
+import { DEVICE_CLASSES, outsideCompiler } from './device-classes.js';
 import { addNode } from './bench-edit.js';
 import { withBenchDevices } from './bench-shape.js';
 import { systemOnBench } from './project-devices.js';
@@ -50,7 +50,7 @@ export const processorBoardOf = pj => (systemOnBench(pj) && mcuBoard(pj?.board) 
 export const isMultiDevice = pj => systemOnBench(pj) && !processorBoardOf(pj);
 
 // its node's id: the board's short name
-const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', picdem2plus: 'pic16', picdem4: 'picdem4', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'uno-r4-minima': 'unor4', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
+const NODE_ID = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'arduino-mega': 'mega', 'arduino-leonardo': 'leonardo', 'explorer-1632': 'pic', 'explorer-1632-dspic33': 'dspic', picdem2plus: 'pic16', picdem4: 'picdem4', pico: 'pico', 'pico-w': 'picow', pico2: 'pico2', 'pico2-w': 'pico2w', 'esp32-devkitc': 'esp32', 'esp32-c3-devkitm': 'esp32c3', 'esp32-s3-devkitc': 'esp32s3', 'xiao-esp32c3': 'xiaoc3', 'xiao-esp32s3': 'xiaos3', 'esp32c3-supermini': 'supermini', 'nano-esp32': 'nanoesp32', 'd1-mini': 'd1mini', 'nodemcu-v1': 'nodemcu', 'nano-33-ble': 'nano33ble', 'microbit-v2': 'microbit', 'nucleo-f401re': 'nucleo', 'nucleo-f446re': 'nucleof446', bluepill: 'bluepill', blackpill: 'blackpill', 'uno-r4-minima': 'unor4', 'msp-exp430g2et': 'g2et', 'msp-exp430fr2433': 'fr2433' };
 /** The node's id of the processor board `id`. */
 export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
@@ -208,6 +208,27 @@ void main(void) {
 }
 `;
 
+// the Explorer 16/32's with a dsPIC33 (#5506), for XC16: its LED D3 (RA0) blinked every half second, at the FRC's Fcy
+const dspic33Starter = (b) => `/* main.c: the starter program of an ${b.name} project, for Microchip's XC16. Its LED D3 (RA0)
+ * blinks every half second. Silinx has no compiler for it: build it in MPLAB X with XC16, import the .hex into this folder and
+ * make it the device's Firmware (its Properties), then try it on its board (Try it). */
+#define FCY 3685000UL         /* the instruction clock, for __delay_ms: the FRC, 7.37 MHz, divided by 2 */
+#include <xc.h>
+#include <libpic30.h>
+
+#pragma config FNOSC = FRC    /* the device's own oscillator */
+#pragma config FWDTEN = OFF   /* the watchdog off */
+#pragma config JTAGEN = OFF   /* the JTAG port off: RA0 free for the LED D3 */
+
+int main(void) {
+    TRISAbits.TRISA0 = 0;     /* RA0: an output, the LED D3 */
+    for (;;) {
+        LATAbits.LATA0 ^= 1;  /* the LED toggled */
+        __delay_ms(500);
+    }
+}
+`;
+
 // (the boards' C starters by their architecture, but the STM32's and the MSP430's, by their build, below)
 const C_STARTERS = { pic24: pic24Starter };
 
@@ -352,6 +373,8 @@ export function starterFiles(board, id, runtime = null, lang = null) {
   // (a PIC16 board's C, #5506: its firmware the .hex its Build makes, by Silinx's own compiler, #10325)
   if (b.build === 'pic16') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: pic16Starter(b) }] };
   if (b.build === 'ra4m1') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: UNO_R4_C(b.name) }] };
+  // (a dsPIC33 board's C, #5506: built outside Silinx, no firmware till its .hex is given)
+  if (outsideCompiler(boardKind(b))) return { firmware: null, files: [{ path: `${id}/main.c`, text: dspic33Starter(b) }] };
   // (a PIC24 board's C, #7896: its firmware the .hex its Build makes, by Silinx's XC16)
   if (C_STARTERS[b.arch]) return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: C_STARTERS[b.arch](board) }] };
   // (an MSP430 LaunchPad's C, #6648: its firmware the .hex its Build makes)
@@ -398,7 +421,10 @@ const programOf = (board, firmware) => {
 };
 
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
-export const processorProjectText = (name, board, firmware) => `Single device project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board, firmware) ? `its program ${programOf(board, firmware)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}`}.`;
+export const processorProjectText = (name, board, firmware) => (outsideCompiler(boardKind(mcuBoard(board))) ? outsideProjectText(name, board) : `Single device project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board, firmware) ? `its program ${programOf(board, firmware)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}`}.`);
+// (its C not built by Silinx, #5506)
+const outsideProjectText = (name, board) => `Single device project '${name}' made for the ${mcuBoard(board).name}: its program ${processorNodeId(board)}/main.c, which blinks its LED: build it with ${outsideCompiler(boardKind(mcuBoard(board)))} (in MPLAB X) and give the .hex as its Firmware.`;
+
 
 /** What a new project from a processor board's example is, said (New Project's console line, the MCP's
  *  new_project_from_example's text, #5874). */

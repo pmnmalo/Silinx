@@ -31,6 +31,7 @@ import { designProjectInfo } from './mcp-design-only.js';
 import { newProcessorProject, newProcessorExampleProject } from './mcp-processor.js';
 import { isProcessorBoard, processorBoardOf, BOARD_TYPES } from '../core/processor-board.js';
 import { mcuBoard, nodeMcuBoard } from '../core/bench-doc.js';
+import { boardWithChip } from '../core/boards-mcu.js';
 import { loadConfig } from './toolchain.js';
 import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
@@ -542,7 +543,7 @@ export const PROJECT_TOOLS = [
       const views = await moduleViews(name, pj, nodes, tree, null, sources);
       const data = { devices: devicesOf(pj, await benchNames(name)), ...benchKeys(nodes, system), benches, ...(tree ? { tree } : {}), modules: views.modules, instances: views.instances, project: name, top: pj.top || null, simTop: pj.simTop || null, device: mcu || devicesApart(pj) ? null : pj.device || null, board: pj.board || null, constraints: pj.constraints || null, synthTool: pj.synthTool || null, ...(retired ? { note: retired } : {}), files, otherFiles: all.filter(f => !files.some(x => x.path === f) && f !== 'silinx.json'), hierarchy, ...(simTree ? { simulationTree: simTree } : {}), ...(simModules?.length ? { simulationModules: simModules } : {}), flowFiles: flow };
       // (a multi-device one's: its devices on its bench, no board nor device of its own, #7631)
-      return shared({ text: [mcu ? `${name}: one device on its bench, the ${mcu.name} (${mcu.mcu})` : devicesApart(pj) && !processorBoardOf(pj) ? `${name}: several devices on its bench, test bench ${data.simTop || '(none)'}` : `${name}: top ${data.top || '(none)'}, test bench ${data.simTop || '(none)'}, ${data.board || 'no board'} (${data.device ? `${data.device.part}${data.device.package}${data.device.speed}` : 'no device'}), constraints ${data.constraints || '(none)'}`,
+      return shared({ text: [mcu ? `${name}: one device on its bench, the ${boardWithChip(mcu)}` : devicesApart(pj) && !processorBoardOf(pj) ? `${name}: several devices on its bench, test bench ${data.simTop || '(none)'}` : `${name}: top ${data.top || '(none)'}, test bench ${data.simTop || '(none)'}, ${data.board || 'no board'} (${data.device ? `${data.device.part}${data.device.package}${data.device.speed}` : 'no device'}), constraints ${data.constraints || '(none)'}`,
         ...(retired ? [`  note: ${retired}`] : []),
         ...files.map(f => `  ${f.path} (${f.lang}, ${f.role})`), ...(data.otherFiles.length ? [`  other files: ${data.otherFiles.join(', ')}`] : []),
         ...Object.entries(hierarchy).filter(([, r]) => r.length).map(([v, r]) => `  ${v} hierarchy: ${r.join(', ')}`),

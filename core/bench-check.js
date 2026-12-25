@@ -295,6 +295,7 @@ function checkMcu(n, at, { files }, { err, warn }) {
       // (the master, on its board's SPI pins, #5214)
       if (!b) continue;
       const s = Object.entries(b.spis || {}).find(([k]) => lc(k) === lc(f.name))?.[1];
+      if (!s && noBus(b, f)) { err(`${n.id}: the ${b.name} has no SPI bus ${f.name}: ${noBus(b, f)}`, ref); continue; }
       if (!s) { err(`${n.id}: the ${b.name} has no SPI bus ${f.name} (its SPI: ${Object.keys(b.spis || {}).join(', ') || 'none'})`, ref); continue; }
       at.ifaces.set(lc(f.name), { f, spi: Object.fromEntries(SPI_LINES.map(k => [k, pin(s[k], k === 'miso' ? 'in' : 'out')])) });
       continue;
@@ -303,6 +304,7 @@ function checkMcu(n, at, { files }, { err, warn }) {
       // (the master, on its board's I²C pins, #5214)
       if (!b) continue;
       const s = Object.entries(b.i2cs || {}).find(([k]) => lc(k) === lc(f.name))?.[1];
+      if (!s && noBus(b, f)) { err(`${n.id}: the ${b.name} has no I²C bus ${f.name}: ${noBus(b, f)}`, ref); continue; }
       if (!s) { err(`${n.id}: the ${b.name} has no I²C bus ${f.name} (its I²C: ${Object.keys(b.i2cs || {}).join(', ') || 'none'})`, ref); continue; }
       at.ifaces.set(lc(f.name), { f, i2c: { scl: pin(s.scl, 'out'), sda: pin(s.sda, 'out') } });
       continue;
@@ -387,6 +389,8 @@ function uartWires(l, a, b, { err }) {
 
 // an SPI link's wires: the master's (a microcontroller's) SCK, MOSI and SS to the peripheral's (an FPGA's), its MISO back;
 // one SCK rate and mode at both ends (#5214)
+// why the board `b` has not the bus `f` names (its row's `noBus`: an Explorer 16/32's socket whose lines its module cannot serve, #5506), or null
+const noBus = (b, f) => Object.entries(b.noBus ?? {}).find(([k]) => lc(k) === lc(f.name))?.[1] ?? null;
 const SPI_LINES = ['sck', 'mosi', 'miso', 'ss'];
 function spiWires(l, a, b, { err }) {
   const ref = link(l.id);

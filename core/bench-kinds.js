@@ -33,6 +33,7 @@ import { CompiledNode, COMPILED_FIDELITY } from './bench-sim-compiled.js';
 import { EventNode, EVENT_FIDELITY } from './bench-sim-event.js';
 import { AvrNode, AVR_FIDELITY, AVR2560_FIDELITY, AVR32U4_FIDELITY, avrFidelity, loadAvr8js } from './bench-sim-avr.js';
 import { pic24Contract, PIC24_FIDELITY } from './bench-sim-pic24.js';
+import { dspic33Contract, loadDspic33, DSPIC33_FIDELITY } from './bench-sim-dspic33.js';
 import { pic16Contract, PIC16_BOARD_FIDELITY } from './bench-sim-pic16.js';
 import { stm32Contract, STM32_FIDELITY } from './bench-sim-stm32.js';
 import { unoR4Contract, UNO_R4_FIDELITY } from './bench-sim-ra4m1.js';
@@ -127,6 +128,14 @@ export const NODE_KIND_LIST = [
     id: 'mcu:pic24', kind: 'mcu', arch: 'pic24', saves: 'replay',
     fidelity: [{ notes: PIC24_FIDELITY }],
     create: (n, ctx) => ({ node: pic24Contract({ board: n.board, firmware: program(n, ctx) }), terminal: null }),
+    pull: (node, pin) => !!node.engine?.pulled?.(pin),
+  },
+  {
+    // (silinx-pic24/dspic's dsPIC33EP512MU810, the PIC24's engine with its chip, #5506)
+    id: 'mcu:dspic33', kind: 'mcu', arch: 'dspic33', saves: 'replay',
+    fidelity: [{ notes: DSPIC33_FIDELITY }],
+    load: () => loadDspic33(),
+    create: (n, ctx) => ({ node: dspic33Contract({ board: n.board, firmware: program(n, ctx) }), terminal: null }),
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {

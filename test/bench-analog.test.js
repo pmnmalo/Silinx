@@ -54,6 +54,7 @@ test('#9268 the ADC pins of each kind of node, its voltage pins\' names', () => 
   assert.deepEqual(of('bluepill'), ['PA0', 'PA1', 'PA2', 'PA3', 'PA4', 'PA5', 'PA6', 'PA7', 'PB0', 'PB1']);
   assert.deepEqual(of('msp-exp430g2et'), ['P1_0', 'P1_1', 'P1_2', 'P1_3', 'P1_4', 'P1_5', 'P1_6', 'P1_7']);
   assert.equal(of('explorer-1632').length, 16);
+  assert.deepEqual([of('explorer-1632-dspic33').length, of('explorer-1632-dspic33')[16], of('explorer-1632-dspic33')[20], of('explorer-1632-dspic33')[31]], [32, 'RC1', 'RE8', 'RE7']);   // (AN0 to AN31, #5506)
   assert.deepEqual(of('picdem4'), ['RA0', 'RA1', 'RA2', 'RA3']);   // (its comparators', #10068)
   assert.deepEqual(of('picdem2plus'), ['RA0', 'RA1', 'RA2', 'RA3', 'RA5', 'RE0', 'RE1', 'RE2']);
   assert.deepEqual(adcPins({ kind: 'fpga', board: 'basys3' }), ['J3', 'K3', 'L3', 'M3', 'M2', 'M1', 'N2', 'N1']);

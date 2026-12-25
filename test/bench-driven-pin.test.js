@@ -13,6 +13,7 @@ import { runSteps } from '../core/bench-stimulus.js';
 import { pinLevelNow } from '../core/bench-expect.js';
 import { avrAssemble, avrNames } from '../core/avr-asm.js';
 import { hexOf } from './pic24-node-lib.mjs';
+import { dspicHex } from './dspic33-node-lib.mjs';
 import { writeHex } from '../packages/silinx-pic24/src/pic16/index.js';
 import { words } from './pic24-pic16-lib.mjs';
 import { buildClang, clangRun } from './stm32-lib.mjs';
@@ -94,6 +95,8 @@ const DRIVES = {
   'arduino-leonardo': { D0: v => ['p/p.hex', avrAssemble(['ldi r16, 4', 'out 0x0A, r16', `ldi r17, ${v << 2}`, 'out 0x0B, r17', 'end: rjmp end']).hex] },
   // (ANSF, LATF and TRISF)
   'explorer-1632': { RF4: v => ['p/p.hex', hexOf(['clr 0x06ce', `mov #${v ? 0x10 : 0}, w0`, 'mov w0, 0x06ca', 'mov #0xffef, w0', 'mov w0, 0x06c6', 'end: bra end'])] },
+  // (LATF and TRISF, #5506)
+  'explorer-1632-dspic33': { RF4: v => ['p/p.hex', dspicHex([`mov #${v ? 0x10 : 0}, w0`, 'mov w0, 0x0e54', 'mov #0xffef, w0', 'mov w0, 0x0e50', 'end: bra end'])] },
   // (TRISC in bank 1, then PORTC)
   picdem2plus: { RC7: v => ['p/p.hex', writeHex({ 0: words([['BSF', 3, 5], ['BCF', 7, 7], ['BCF', 3, 5], [v ? 'BSF' : 'BCF', 7, 7], ['GOTO', 4]]), 0x2007: [0x3f3a] })] },
   picdem4: { RB1: v => ['p/p.hex', writeHex({ 0: words([['BSF', 3, 5], ['BCF', 6, 1], ['BCF', 3, 5], [v ? 'BSF' : 'BCF', 6, 1], ['GOTO', 4]]), 0x2007: [0x3f10] })] },

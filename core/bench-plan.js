@@ -11,7 +11,8 @@
 //
 // Isomorphic ES module, no DOM.
 import { boardKind, mcuBoard, nodeMcuBoard, nodeArch } from './bench-doc.js';
-import { BUILDS, USB_WAYS, archProgrammer, compiles, programmedSaid, runsPython } from './device-classes.js';
+import { pickitOf } from './boards-mcu.js';
+import { BUILDS, USB_WAYS, archProgrammer, compiles, outsideCompiler, programmedSaid, runsPython } from './device-classes.js';
 import { relInNode, builtFirmwarePath, listedDrawings } from './bench-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, pic24Sources } from './xc16-compile.js';
@@ -289,6 +290,13 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     if (fw && exists.has(fw)) return { ...e, image: fw, programmer, state: 'given', reason: `its firmware ${fw}, no C to build` };
     return { ...e, programmer, state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
+  if (outsideCompiler(boardKind(b))) {
+    // (a dsPIC33's: its .hex given, made outside Silinx, #5506; its C not compiled here)
+    const fw = /\.hex$/i.test(n.firmware || '') ? n.firmware : null, given = { ...e, programmer: b.programmer, pickit: b.pickit };
+    if (fw && exists.has(fw)) return { ...given, image: fw, state: 'given', reason: `its .hex ${fw}, made outside Silinx` };
+    return { ...given, state: 'not buildable',
+      reason: `Silinx has no C compiler for its ${b.mcu}${fw ? ` and its .hex ${fw} is missing` : ''}: build its C with ${outsideCompiler(boardKind(b))} (in MPLAB X) and give the .hex as its Firmware` };
+  }
   if (b.arch === 'pic24') {
     // (its assembly alone by silinx-pic24's assembler, #5932; its C and assembly compiled by XC16, #5482; else a .hex given,
     // made outside Silinx)
@@ -372,7 +380,7 @@ export function programRefusal(e) {
   if (!e.programmer) return `it has nothing to program (${e.reason || e.state})`;
   if (e.state === 'not built') return `not built yet (${e.reason}): Build All first`;
   if (e.state === 'not buildable') return `it cannot be programmed: ${e.reason}`;
-  if (e.programmer === 'ipe') return `Silinx does not program its board: load ${e.image} with MPLAB IPE, a PICkit on the board's ICD connector`;   // (#5506)
+  if (e.programmer === 'ipe') return `Silinx does not program its board: load ${e.image} with MPLAB IPE, ${pickitOf(e)}`;   // (#5506)
   return null;
 }
 

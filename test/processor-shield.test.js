@@ -65,7 +65,7 @@ test('#5898 the refusals: the Explorer 16/32 (its own buttons and display), an F
   assert.equal(shieldRefusal(f, { nodes: [] }), 'f: a bench is made for a processor board alone (an Arduino, a Raspberry Pi Pico or an ESP32)');
   const { pj, sys } = fresh('pico'), once = addShield(pj, sys);
   assert.deepEqual(addShield(pj, once.writes[1]), { error: 't has a bench already: bench.circ.json' });
-  assert.deepEqual(['arduino-uno', 'arduino-nano', 'pico', 'pico-w', 'pico2', 'esp32-devkitc', 'explorer-1632', 'picdem2plus', 'basys2'].map(shieldable), [true, true, true, true, true, true, false, false, false]);
+  assert.deepEqual(['arduino-uno', 'arduino-nano', 'pico', 'pico-w', 'pico2', 'esp32-devkitc', 'explorer-1632', 'explorer-1632-dspic33', 'picdem2plus', 'basys2'].map(shieldable), [true, true, true, true, true, true, false, false, false, false]);
   assert.equal(shieldText('t', 'pico', SHIELD_PATH), 't: a bench for its Raspberry Pi Pico, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; its Try it runs the board with it.');
 });
 

@@ -70,6 +70,22 @@ function pic24(b, pin) {
     ...PIC24_MCCP.flatMap((pins, k) => (pins.includes(pin) ? [fn('pwm', `OCM${k + 1}${'ABCDEF'[pins.indexOf(pin)]}`, 'out')] : [])), ...(PIC24_OWN[pin] ?? [])];
 }
 
+// a dsPIC33EP512MU810's (DS70616G, the 100-pin TQFP's diagram): an RPn any PPS function, an RPIn inputs only; I2C2's own pins and both
+// alternate ones (FPOR's ALTI2C1 and ALTI2C2), SPI2's own; the motor control PWM's, which its run leaves out
+const DSPIC33_RP = ['RA9', 'RA10', 'RC15', 'RG2', 'RG3'];   // (those with neither)
+const DSPIC33_RPO = ['RD0', 'RD1', 'RD2', 'RD3', 'RD4', 'RD5', 'RD6', 'RD7', 'RD15', 'RE0', 'RE2', 'RE4', 'RE5', 'RE7', 'RF0', 'RF1', 'RF2', 'RF3', 'RF4', 'RF5', 'RF8',
+  'RF12', 'RF13', 'RG0', 'RG1', 'RG6', 'RG8', 'RG13', 'RG14', 'RG15'];
+const DSPIC33_PWM = ['RE0', 'RE1', 'RE2', 'RE3', 'RE4', 'RE5', 'RE6', 'RE7', 'RC1', 'RC2', 'RC3', 'RC4'];
+const DSPIC33_OWN = { RG6: [fn('spi', 'SPI2', 'sck')], RG7: [fn('spi', 'SPI2', 'miso')], RG8: [fn('spi', 'SPI2', 'mosi')],
+  RF5: [fn('i2c', 'I2C2', 'scl')], RF4: [fn('i2c', 'I2C2', 'sda')], RA2: [fn('i2c', 'I2C2', 'scl')], RA3: [fn('i2c', 'I2C2', 'sda')],
+  RD10: [fn('i2c', 'I2C1', 'scl')], RD9: [fn('i2c', 'I2C1', 'sda')] };
+function dspic33(b, pin) {
+  const out = DSPIC33_RPO.includes(pin), role = out ? 'io' : 'in', pwm = DSPIC33_PWM.indexOf(pin);
+  return [...(DSPIC33_RP.includes(pin) ? [] : [...(out ? [fn('pwm', null, 'out')] : []), fn('uart', null, role), fn('spi', null, role)]),
+    ...(pwm < 0 ? [] : [fn('pwm', `PWM${(pwm >> 1) + 1}${pwm & 1 ? 'H' : 'L'}`, 'out', false)]), ...(DSPIC33_OWN[pin] ?? [])];
+}
+const DSPIC33_AN = [...Array.from({ length: 16 }, (_, i) => `RB${i}`), 'RC1', 'RC2', 'RC3', 'RC4', 'RE8', 'RE9', 'RA6', 'RA7', ...Array.from({ length: 8 }, (_, i) => `RE${i}`)];
+
 // a PIC16's: every function on a pin of its own, its engine's by its data sheet (the PIC16F877A's DS39582C, table 1-3; the
 // PIC16F627A's, PIC16F628A's and PIC16F648A's DS40044G, table 3-2; the PIC16F88's DS30487D, table 1-2; the PIC16F819's and PIC16F818's DS39598F, table 1-2;
 // the PIC12F675's and PIC12F629's DS41190G, the PIC16F676's and PIC16F630's DS40039F, the
@@ -165,6 +181,7 @@ const F819 = (chip) => ({ source: `${chip.name} data sheet (DS39598F), table 1-2
 const CHIPS = {
   ATmega328P: AVR('atmega328p', ''), ATmega2560: AVR('atmega2560', ' (DS40002211A)'), ATmega32U4: AVR('atmega32u4', ' (Atmel-7766J)'),
   PIC24FJ1024GB610: { source: 'PIC24FJ1024GB610 data sheet (DS30010074: the peripheral pin select, the A/D converter, OC4-6\'s, MCCP1-3\'s, UART5-6\'s and I2C1-3\'s own pins): silinx-pic24', of: pic24, an: AN_PINS },
+  dsPIC33EP512MU810: { source: 'dsPIC33EP512MU810 data sheet (DS70616G), the 100-pin TQFP\'s diagram: core/board-functions.js', of: dspic33, an: DSPIC33_AN },
   PIC16F877A: { source: 'PIC16F877A data sheet (DS39582C), table 1-3: core/board-functions.js; its A/D converter\'s pins and its CCPs\': silinx-pic24\'s pic16/device.js', of: pic16(PIC16F877A, F877A_SPI), an: PIC16F877A.analogPins },
   PIC16F627A: F62XA(PIC16F627A), PIC16F628A: F62XA(PIC16F628A), PIC16F648A: F62XA(PIC16F648A),
   PIC16F88: { source: 'PIC16F88 data sheet (DS30487D), table 1-2: core/board-functions.js; its A/D converter\'s pins and its CCP\'s: silinx-pic24\'s pic16/device.js', of: pic16(PIC16F88, F88_SSP), an: PIC16F88.analogPins },

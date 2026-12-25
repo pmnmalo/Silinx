@@ -25,6 +25,12 @@ class AnalogInputs {
     if (!n) throw new Error(`the dsPIC33EP512MU810 has no analog input '${an}' (AN0-AN31)`);
     this.volts.set(+n[1], Math.max(0, Math.min(VDD, Number(v))));
   }
+  /** The voltage on a port pin from now on ('RB5', 1.65), null its level's again; a pin with no analog input: nothing. */
+  setPin(pin, v) {
+    const n = AN_PINS.indexOf(pin);
+    if (n < 0) return;
+    if (v == null) this.volts.delete(n); else this.set(`AN${n}`, v);
+  }
   get(n) { return this.volts.get(n) ?? (this.ports.level(AN_PINS[n]) ? VDD : 0); }
 }
 
