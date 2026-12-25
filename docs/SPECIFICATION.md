@@ -4,6 +4,9 @@ The design of roadmap #4695. Modules on FPGAs and on microcontrollers (an Arduin
 RP2040, an ESP32), placed on one bench and cabled to each other, then simulated, emulated and tried on the real boards
 together. What is built is below, device by device; what is left is in [Phases](#phases), each phase's issues its own.
 
+The specification's other documents: [PROJECT.md](PROJECT.md) (the project), [DRAWINGS.md](DRAWINGS.md) (the drawing
+editors), [CIRCUITS.md](CIRCUITS.md) (circuits) and [UI-GUIDELINES.md](UI-GUIDELINES.md) (the interface's rules).
+
 **What a bench holds** (#5411): devices of every kind, cabled as the design wants (GPIO, UART, SPI, I²C, buses, a
 network), any device to any device:
 
