@@ -119,6 +119,17 @@ test('#5506 a program: Timer1\'s interrupt toggles RA0 every 1000 cycles of a 70
   for (const v of t) assert.ok(Math.abs(v - 1000 * 1e12 / 70e6) < 4.5 * 1e12 / 70e6, `${v}`);   // (the branch it interrupts takes 4 cycles)
 });
 
+test('#5506 an interrupt\'s entry: 13 cycles, 9 with CORCON\'s VAR', () => {
+  for (const [corcon, cycles] of [[0x20, 13], [0x8020, 9]]) {
+    const d = chip({ lines: ['nop', 'nop', 'isr: nop'], vectors: { 3: 'isr' } });
+    d.w(0x44, corcon); d.w(0x820, 8); d.w(0x800, 8);
+    const c0 = d.cpu.cycles, pc = d.cpu.pc;
+    d.cpu.step();
+    assert.notEqual(d.cpu.pc, pc);
+    assert.equal(d.cpu.cycles - c0 - (d.cpu.pc === 0x204 ? 0 : 1), cycles);
+  }
+});
+
 test('#5506 Timer6 to Timer9 and their 32-bit pairs, each with its interrupt; Timer1 on the secondary oscillator, a TxCK pin not emulated', () => {
   for (const [tmr, pr, con, irq] of [[0x106, 0x10c, 0x110, 7], [0x10a, 0x10e, 0x112, 8], [0x122, 0x128, 0x12c, 47], [0x126, 0x12a, 0x12e, 48], [0x130, 0x136, 0x13a, 51], [0x134, 0x138, 0x13c, 52]]) {
     const d = chip({ fcy: 1e6 }), flag = () => (d.r(0x800 + 2 * (irq >> 4)) >> (irq & 15)) & 1;
@@ -186,7 +197,7 @@ test('#5506 the watchdog: FWDTEN\'s and the software\'s, its periods, its window
 test('#5506 a peripheral that is not emulated: said once when it is turned on, not when its register is written with it off; a flash write ends at once', () => {
   const NAME = /: not emulated on the dsPIC33EP512MU810, its registers are memory$/;
   const d = chip();
-  for (const [a, off, on] of [[0x280, 0x0020, 0x8000], [0x400, 0x0480, 0x0000], [0x1c0, 0x0400, 0x8000], [0x206, 0x1000, 0x9000], [0x2c0, 0, 0x8000], [0xbe0, 0, 0x8000], [0xa94, 0, 0x8000]]) {
+  for (const [a, off, on] of [[0x280, 0x0020, 0x8000], [0x400, 0x0480, 0x0000], [0x1c0, 0x0400, 0x8000], [0x640, 0, 0x8000], [0xbe0, 0, 0x8000], [0xa94, 0, 0x8000]]) {
     const n = d.texts().length;
     d.w(a, off); assert.equal(d.texts().length, n, a.toString(16));
     d.w(a, on); d.w(a, on); assert.equal(d.texts().length, n + 1, a.toString(16));

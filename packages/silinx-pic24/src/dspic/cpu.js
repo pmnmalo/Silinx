@@ -22,7 +22,7 @@ export const DSP_SFR = {
   MODCON: 0x46, XMODSRT: 0x48, XMODEND: 0x4a, YMODSRT: 0x4c, YMODEND: 0x4e, XBREV: 0x50,
 };
 const SRW = SFR.SR >> 1, CORW = SFR.CORCON >> 1, DCW = DSP_SFR.DCOUNT >> 1, DSW = DSP_SFR.DOSTARTL >> 1, DEW = DSP_SFR.DOENDL >> 1;
-const DO_LEVELS = 4, DOOVR = 0x0010;
+const DO_LEVELS = 4, DOOVR = 0x0010, VAR = 0x8000;
 const CPU_SFR_END = 0x59;   // (the CPU's own registers: read in one cycle, any other SFR in two)
 const s16 = (v) => (v << 16) >> 16, hex = (v, n = 4) => v.toString(16).toUpperCase().padStart(n, '0');
 
@@ -102,6 +102,9 @@ export class DspCPU extends CPU {
     if (last && this.npc === end + 2 && this.pc === end + 2) this.endOfDo();
     return n;
   }
+
+  /** An exception's entry: 13 cycles, or with CORCON's VAR 9 to 13 (DS70000600 3.4.2), the least taken. */
+  get entryCycles() { return this.mem[CORW] & VAR ? 9 : 13; }
 
   // ---- the stack: an exception's entry (no instruction running) pushes SFA with its return address, the first word;
   // a return finds it in the last it pops
