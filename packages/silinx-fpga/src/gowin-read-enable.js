@@ -26,8 +26,10 @@ function toChange(c, nets) {
   return nets.fixed(k[p.oce][0]) !== nets.fixed(k[p.ce][0]) || selected(c, nets).length > 0;
 }
 
-// the CE of a RAM selected by nets: a LUT of CE and those bits, each then the constant that selects it
-function decode(m, name, nets) {
+/** The CE of the single port `name` of the module `m`, when nets select it: a LUT of CE and those bits, each then the constant that
+ *  selects it. */
+export function decode(m, name, nets) {
+  if (!selected(m.cells[name], nets).length) return;
   const c = m.cells[name], k = c.connections, sel = num(c.parameters.BLK_SEL, 0), ce = nets.next();
   const pins = { I0: ['0'], I1: ['0'], I2: ['0'], I3: [...k.CE], F: [ce] }, blksel = [...k.BLKSEL];
   let value = 0;
@@ -56,7 +58,7 @@ export function gowinReadEnables(netlistText, family) {
     for (const [name, c] of rams) {
       const p = READ[c.type], k = c.connections;
       if (num(c.parameters[p.rm], 0)) { registerOut(m, name, nets, p); continue; }
-      if (selected(c, nets).length) decode(m, name, nets);
+      decode(m, name, nets);
       k[p.oce] = [...k[p.ce]];
     }
   }

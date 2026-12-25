@@ -179,8 +179,11 @@ register made of flip-flops of the fabric (`src/gowin-dual-port.js`, #9864; the 
 port A's too, but gave both ports' the same names and stopped (corrected in its 6458893, after that package; the module goes with it).
 The other block RAMs with words under 16 bits are given to it, on the same two chips, as its corrected packer makes them
 (`src/gowin-read-enable.js`, #10551): OCE joined to CE, without which some chips lose the word read while the enable is 0 (its b4faf93,
-2026-11-26), and the output register of a read port (SDPB) or a ROM made of flip-flops (2dd00aa and b4faf93). These faults of the chips
-are nextpnr's authors' finding, on their boards: Silinx's models do not show them, and no board was tried for Silinx.
+2026-11-26), and the output register of a read port (SDPB) or a ROM made of flip-flops (2dd00aa and b4faf93). On every family, the
+address bits a block RAM's port of 16 or 18 bits, or an SDPB's write port of 32 or 36, does not use are tied to 1, not to 0
+(`src/gowin-unused-address.js`, #10551; its 188bf1c, 2026-11-30); a RAM the packer would divide into two is divided first, for its halves'
+bits. These faults of the chips are nextpnr's authors' finding, on their boards: Silinx's models do not show them, and no board was tried
+for Silinx.
 The GateMate is the fourth (#2431, `src/open-flow-gatemate.js`, `src/ccf.js`): `@yowasp/nextpnr-himbaechel-gatemate` the same way
 (4 MB packed), `io.nextpnr.gatemate` with gmpack (`pack(config)`), the routed design Project Peppercorn's text configuration
 (`open/routed.cfg`), the bitstream `<top>.bit`; its constraints Cologne Chip's CCF (`NET` / `Pin_in` / `Pin_out` / `Pin_inout`,
