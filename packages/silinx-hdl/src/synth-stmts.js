@@ -210,6 +210,7 @@ export function mountStatements(ctx) {
         const v = e(s.value.dyn ? { ...s.value, whole: true } : s.value, ctx);
         const val = fit(v.x, v.w, v.s, L.w);   // (at its target's width; integers: their range's)
         const to = s.nb && mode === 'proc' ? '<=' : '=';
+        if (ctx.keeps && to === '<=') return '';   // (a kept variable's own block, #10745)
         if (L.moving) return writeMoving(L, to, val, ctx, ind);
         return L.apart ? writeApart(L, to, val, s, ctx, ind) : write(L, to, val, ind);
       }
@@ -285,7 +286,7 @@ export function mountStatements(ctx) {
       case 'null': case 'report': case 'textio': return '';   // (messages: not synthesized)
       // (an assertion: for the formal verification only, a VHDL note's a message; in a function, not checked)
       case 'assert':
-        if (!formal || mode === 'fn' || s.sev === 'note') return '';
+        if (!formal || mode === 'fn' || s.sev === 'note' || ctx.keeps) return '';
         return `${ind}${s.form === 'assume' ? 'assume' : 'assert'} (${truth(s.c, ctx)});\n`;
       case 'task': return inlineTask(s, ctx, ind, mode, loop);
       case 'sys':
@@ -307,7 +308,7 @@ export function mountStatements(ctx) {
     const f = s.fn;
     if (!f?.body) fail(`procedure ${s.name || ''} cannot be synthesized (no body)`, s);
     const left = leave.procedure(f, ctx, ind);   // (its returns, #10732)
-    const sub = { proc: ctx.proc, fn: ctx.fn, locals: new Map(), base: `${ctx.base}_${(f.name || 'proc').replace(/[^\w]/g, '_')}${taskN++}`, flags: ctx.flags, subst: new Map(), parent: ctx, level: f.level, ret: left.ret };
+    const sub = { proc: ctx.proc, keeps: ctx.keeps, fn: ctx.fn, locals: new Map(), base: `${ctx.base}_${(f.name || 'proc').replace(/[^\w]/g, '_')}${taskN++}`, flags: ctx.flags, subst: new Map(), parent: ctx, level: f.level, ret: left.ret };
     let pre = left.pre, post = '';
     f.params.forEach((p, k) => {
       if (p.alias) return;   // (a signal parameter: its actual itself, in the body, #10272)

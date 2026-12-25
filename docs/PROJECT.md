@@ -497,6 +497,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   done, nor in the loop's later turns, in the synthesis as in the simulation: a priority encoder gives its first match.
   An `out` parameter that a path through its procedure does not assign has its type's first value after the call, as VHDL has
   it, not the variable's value before it; the synthesis warns of it, at the call's line.
+* **A variable that keeps its value** (#10745): in a combinational process, one that some path leaves unassigned is a latch, and
+  what reads it after its assignments has the latch's output, in the synthesis as in the simulation, in VHDL and in Verilog
+  (`=`). Yosys warns of each latch by its name. Read before its assignments, it is the latch's output too, where the
+  simulation has the value of the process's run before.
   SystemVerilog's `return` (a task's too), `break` and `continue` the same. The synthesis refuses `while`, `repeat` and
   `forever` loops and Verilog's `disable`, with their line.
 * **The sign of a Verilog operator's result** is IEEE 1364-2005's (5.5), at one bit too: `~`, `&`, `|` and `^` of `signed`
