@@ -22,11 +22,24 @@ export function hardColumns(device) {
   return of;
 }
 
+/** The tiles with the general switches: one type or another in every column of them. */
+const SWITCHES = /^(?:INT|INT_BRK|INT_BRAM|INT_BRAM_BRK|IOI_INT|LIOI_INT|INT_GCLK)_X(\d+)Y/;
+
 const columns = new WeakMap();
-/** The X of a tile, by its index; -1 for one with none. */
+/**
+ * The X of a tile, by its index, as its switches' are counted: that of the column of switches it is in, else the one at
+ * its left. By its place in the grid, not by its name: the tiles of the device's edges, where a wire turns back, and some
+ * of the centre's are named in another count (the XC6SLX16's IOI_BTERM_X12Y1 is under INT_X4Y…, #10782).
+ */
 function tileX(device, k) {
   let of = columns.get(device);
-  if (!of) columns.set(device, of = Int16Array.from(device.tileNames, name => { const m = /_X(\d+)Y/.exec(name); return m ? +m[1] : -1; }));
+  if (!of) {
+    const at = [];
+    device.tileNames.forEach((name, i) => { const m = SWITCHES.exec(name); if (m) at[device.tileCol[i]] = +m[1]; });
+    const first = at.find(x => x !== undefined) ?? -1;
+    for (let c = 0, x = first, n = device.tileCol.reduce((m, q) => Math.max(m, q), 0); c <= n; c++) at[c] = x = at[c] ?? x;
+    columns.set(device, of = Int16Array.from(device.tileNames, (_, i) => at[device.tileCol[i]]));
+  }
   return of[k];
 }
 

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { s6Device } from './s6-lib.mjs';
 import { nodeWire, pathCounts, speedModelS6, wireDelay } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
-import { columnsCrossed, hardColumns } from '../packages/silinx-fpga/src/fpga/s6/wire-columns.js';
+import { columnDelay, columnsCrossed, hardColumns } from '../packages/silinx-fpga/src/fpga/s6/wire-columns.js';
 import { boundedLeastSquares, correctedWires, gradeWires, withWires, wireErrors } from '../packages/silinx-fpga/research/s6/wire-columns6.mjs';
 
 const PARTS = { lx9: ['xc6slx9tqg144-3', 'xc6slx9tqg144-2'], lx16: ['xc6slx16csg324-3', 'xc6slx16csg324-3'], lx45: ['xc6slx45csg324-3', 'xc6slx45csg324-3'] };
@@ -62,6 +62,22 @@ test('columnsCrossed: nothing for one node or two that no switch joins; the wire
   assert.deepEqual(columnsCrossed(dev, [nodes[0], nodes[0]], [null, 'single']), []);
   assert.deepEqual(columnsCrossed(dev, nodes, [null, 'single', 'fan', 'logicin', 'site']), [['clk', 'single']]);
   assert.deepEqual(columnsCrossed(dev, nodes, [null, 'clock', 'fan', 'logicin', 'site']), [['clk', 'other']]);
+});
+
+test('#10782 a wire that turns back at the device\'s edge passes over no column: the edge\'s tiles counted by their place, not by their name', () => {
+  // (q<52> of a design at -3: 1.76 ns in ISE; its double wire turns in IOI_BTERM_X18Y1, under INT_X7, and was charged for the columns from 7 to 18)
+  const dev = device('lx16'), nodes = route(dev, 7, 4, 'LOGICOUT14 SS4B0 SS2B0 NN2E0 LOGICIN_B31');
+  assert.deepEqual(pathCounts(dev, nodes).columns, []);
+  for (const chip of ['lx9', 'lx16', 'lx45']) {
+    const d = device(chip), { x } = columnDelay(d, {}), last = Math.max(...d.tileNames.map((n, k) => (/^(INT|IOI_INT|LIOI_INT)_X/.test(n) ? x(k) : 0)));
+    d.tileNames.forEach((n, k) => {
+      const own = +/_X(\d+)Y/.exec(n)?.[1];
+      if (/^(INT|INT_BRK|INT_BRAM|INT_BRAM_BRK|IOI_INT|LIOI_INT|INT_GCLK|BRAMSITE2|MACCSITE2|CLKC|CLEX[LM])_X/.test(n)) assert.equal(x(k), own, n);
+      else assert.ok(x(k) >= 0 && x(k) <= last, `${n}: ${x(k)}`);
+      if (/^IOI_LTERM/.test(n)) assert.equal(x(k), 0, n);
+      if (/^IOI_RTERM/.test(n)) assert.equal(x(k), last, n);
+    });
+  }
 });
 
 test('the wire model: a column\'s term added each time, none in a model without them', () => {
