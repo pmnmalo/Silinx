@@ -97,6 +97,31 @@ const { hex, errors } = assembleProgram(source, { file: 'blink.s' });
 const node = new Pic24Node({ hex });
 ```
 
+## The dsPIC33's core
+
+`silinx-pic24/dspic` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is the PIC24's core with the dsPIC33's DSP
+engine: an entry of its own, that the PIC24's does not load. The core alone so far: no chip's memory map, clock, vectors or
+peripherals.
+
+```js
+import { DspCPU, dspAssemble } from 'silinx-pic24/dspic';
+
+const { words } = dspAssemble(['clr A, [w8]+=2, w4, [w10]+=2, w5', 'repeat #15', 'mac w4*w5, A, [w8]+=2, w4, [w10]+=2, w5', 'sac.r A, w0']);
+const cpu = new DspCPU(words, { ySpace: [0x1800, 0x1fff] });   // (the Y data space; none given: no check)
+```
+
+- the two 40-bit accumulators, in their SFRs: MAC, MSC, MPY, MPY.N, the squares, ED, EDAC, CLR, MOVSAC with their X and Y
+  prefetches and write-back; ADD, SUB, NEG, LAC, SAC, SAC.R, SFTAC; MUL.xx to an accumulator; DIVF; BRA OA, OB, SA, SB;
+- fractions or integers, signed, unsigned or mixed (by the register); the saturation to 1.31 or 9.31, a data write's to 1.15; both roundings;
+  SR's overflow and saturation flags; the arithmetic error traps, each with its cause in INTCON1;
+- DO in hardware, four loops deep, EDT; modulo addressing in X and Y; bit-reversed addressing;
+- `dspAssemble`: the PIC24's assembler with these instructions, xc16-as's words for them.
+
+Its encodings are checked against xc16-as; its arithmetic against the Programmer's Reference Manual's worked
+examples (DS70000157) and a reference written in its tests from its description; not yet against MPLAB X's simulator nor a device.
+Not there yet: what the dsPIC33E adds to the PIC24's other instructions (MULW, MOVPAG, CPBxx, REPEAT's 15 bits and its Wn, the stack frame's SFA) and
+its cycles (a branch taken, a call and a return take more): the cycles are the PIC24F's.
+
 ## The mid-range PIC
 
 `silinx-pic24/pic16` ([#5506](https://github.com/pmnmalo/Silinx/issues/5506)) is Microchip's 8-bit mid-range

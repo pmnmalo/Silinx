@@ -42,6 +42,7 @@ export class CPU {
     this.onWake = null;
     this.latches = new Map();   // the table writes' latches (TBLWT, programmed by the NVM controller, #5481)
     this.shadow = null;         // PUSH.S's
+    this.ops = OPS;             // the instructions' handlers (a dsPIC's its own, dspic/cpu.js, #5506)
     this.cycles = 0;
     this.clockEvents = [];
     this.log = log ?? [];
@@ -101,6 +102,9 @@ export class CPU {
     this.intDirty = true;
   }
 
+  /** A divide by zero's trap. */
+  divideByZero() { this.trap(TRAP.MATHERR, 'a divide by zero'); }
+
   /** IRQ n's flag set (a peripheral's interrupt request), or cleared. */
   raise(n, on = true) { setIrqFlag(this, n, on); }
 
@@ -138,11 +142,15 @@ export class CPU {
     if (source && (this.prevMask >> n) & 1) this.stall = 1;
     return this.mem[n];
   }
-  // a pointer's pre/post modification (marked as a destination's write when it is the destination's)
+  // a pointer's pre/post modification (marked as a destination's write when it is the destination's): the address it
+  // comes to (a dsPIC's modulo and bit-reversed addressing its own, dspic/cpu.js, #5506)
   mod(n, v, dest) {
     this.mem[n] = n === 15 ? v & 0xfffe : v & 0xffff;
     if (dest) this.dmask |= 1 << n;
+    return v & 0xffff;
   }
+  // an address d past the pointer Wn's, a, the pointer as it was
+  offset(n, a, d) { return (a + d) & 0xffff; }
   // an EA from W15 (DS30010074 4.2.6): above SPLIM (once set), or below the RAM, a stack error
   stackCheck(ea) {
     if ((this.splimSet && ea > this.mem[SFR.SPLIM >> 1]) || ea < RAM_START)
@@ -328,7 +336,7 @@ export class CPU {
     this.uwr = -1;
     this.prevMask = this.dmask;
     this.dmask = 0;
-    OPS[op >>> 16](this, op);
+    this.ops[op >>> 16](this, op);
     if (this.uwr >= 0) { this.deviceReset(`W${this.uwr} used as an address pointer before it was written`); return this.cycles - c0; }
     if (repeating && this.pc === pc && (this.mem[SRW] & RA)) {
       // the REPEAT's target (DS70000157 REPEAT): again while RCOUNT > 0, RCOUNT - 1 each time

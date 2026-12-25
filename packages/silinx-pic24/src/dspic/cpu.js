@@ -1,0 +1,160 @@
+// silinx-pic24 - the dsPIC33's core (#5506): the PIC24's (cpu.js) with the DSP engine's instructions (exec.js), the
+// DO loop in hardware, the X and Y data spaces and their modulo and bit-reversed addressing (agu.js), and the CPU's
+// registers they add. A PIC24 loads the same cpu.js and none of this.
+//
+//   const cpu = new DspCPU(program, { ySpace: [0x8000, 0x8fff] });
+//
+// ySpace: the Y data space's first and last byte addresses (a chip's; none: no check): there an X prefetch reads 0,
+// and outside it a Y one.
+
+import { CPU } from '../cpu.js';
+import { OPS } from '../decode.js';
+import { dspOps } from './exec.js';
+import { aguOf } from './agu.js';
+import { OA, OB, SA, SB, OAB, SAB, DA, EDT, DL_MASK, DL_SHIFT, SATDW, DIV0ERR, combined } from './acc.js';
+import { SFR, RA, IPL_MASK, IPL3, NSTDIS, TRAP } from '../device.js';
+
+/** The registers a dsPIC's CPU has and a PIC24's has not (the dsPIC33E's data sheet's register map). */
+export const DSP_SFR = {
+  ACCAL: 0x22, ACCAH: 0x24, ACCAU: 0x26, ACCBL: 0x28, ACCBH: 0x2a, ACCBU: 0x2c,
+  DCOUNT: 0x38, DOSTARTL: 0x3a, DOSTARTH: 0x3c, DOENDL: 0x3e, DOENDH: 0x40,
+  MODCON: 0x46, XMODSRT: 0x48, XMODEND: 0x4a, YMODSRT: 0x4c, YMODEND: 0x4e, XBREV: 0x50,
+};
+const SRW = SFR.SR >> 1, CORW = SFR.CORCON >> 1, DCW = DSP_SFR.DCOUNT >> 1, DSW = DSP_SFR.DOSTARTL >> 1, DEW = DSP_SFR.DOENDL >> 1;
+const DO_LEVELS = 4, INTCON3W = 0x84 >> 1, DOOVR = 0x0010, SFA = 0x0004;
+const s16 = (v) => (v << 16) >> 16;
+
+// DO #lit15, end (0x08, op<15> 0) and DO Wn, end (0x088000): two words, the second the end's offset; the loop's
+// instructions count + 1 times
+function doLoop(cpu, op) {
+  if (op & 0x8000 && op & 0x7ff0) return cpu.illegal(op);
+  const start = (cpu.npc + 2) & 0x7ffffe, end = (start + 2 * s16(cpu.progWord(cpu.npc))) & 0x7ffffe;
+  cpu.enterDo(op & 0x8000 ? cpu.mem[op & 15] : op & 0x7fff, start, end);
+  cpu.npc = start;
+  cpu.cyc = 2;
+}
+
+const DSP_OPS = [...OPS];
+dspOps(DSP_OPS);
+DSP_OPS[0x08] = doLoop;
+
+export class DspCPU extends CPU {
+  constructor(program = [], { ySpace = null, ...opts } = {}) {
+    super(program, opts);
+    this.ops = DSP_OPS;
+    this.ySpace = ySpace;
+  }
+
+  reset(cause) {
+    this.doStack = [];       // the outer DO loops: { count, start, end }
+    this.edt = false;
+    this.agu = null;         // the modulo and bit-reversed addressing, while on (agu.js)
+    super.reset(cause);
+    this.mem[CORW] = SATDW;
+  }
+
+  // ---- the DO loop: the innermost's in DCOUNT, DOSTART and DOEND, its level in CORCON's DL, DA while one runs
+  get doLevel() { return (this.mem[CORW] & DL_MASK) >> DL_SHIFT; }
+  setDo(level, { count, start, end }) {
+    const m = this.mem;
+    m[DCW] = count;
+    m[DSW] = start; m[DSW + 1] = start >> 16;
+    m[DEW] = end; m[DEW + 1] = end >> 16;
+    m[CORW] = (m[CORW] & ~DL_MASK) | (level << DL_SHIFT);
+    m[SRW] = level ? m[SRW] | DA : m[SRW] & ~DA;
+  }
+  get doRegs() {
+    const m = this.mem;
+    return { count: m[DCW], start: (m[DSW + 1] << 16) | m[DSW], end: (m[DEW + 1] << 16) | m[DEW] };
+  }
+  enterDo(count, start, end) {
+    const level = this.doLevel;
+    if (level === DO_LEVELS) { this.doOverflow(); return; }
+    if (level) this.doStack.push(this.doRegs);
+    this.edt = false;
+    this.setDo(level + 1, { count, start, end });
+  }
+  // a fifth loop in four: the loops as they were, the DO stack's overflow a software trap
+  doOverflow() {
+    this.mem[INTCON3W] |= DOOVR;
+    this.trap(TRAP.SOFT, `a DO loop in ${DO_LEVELS} others`);
+  }
+  // the innermost loop's last instruction done: again from its start, or out of it, back to the outer one's registers
+  endOfDo() {
+    if (this.mem[DCW] && !this.edt) { this.mem[DCW]--; this.pc = (this.mem[DSW + 1] << 16) | this.mem[DSW]; return; }
+    this.edt = false;
+    const level = this.doLevel;
+    this.setDo(level - 1, level > 1 ? this.doStack.pop() : this.doRegs);
+  }
+
+  step() {
+    if (!(this.mem[SRW] & DA)) return super.step();
+    const end = (this.mem[DEW + 1] << 16) | this.mem[DEW], last = this.pc === end;
+    this.npc = -1;           // (an exception's entry, or a cycle asleep, runs no instruction)
+    const n = super.step();
+    if (last && this.npc === end + 2 && this.pc === end + 2) this.endOfDo();
+    return n;
+  }
+
+  // ---- the addresses: a pointer's step, or an offset from it, as modulo and bit-reversed addressing have them
+  mod(n, v, dest) { return super.mod(n, this.agu === null ? v : this.agu.step(n, this.mem[n], v - this.mem[n], dest), dest); }
+  /** A pointer given its next address, already worked out (a prefetch's, the write-back's). */
+  point(n, v, dest) { super.mod(n, v, dest); }
+  offset(n, a, d) { return this.agu === null ? super.offset(n, a, d) : this.agu.x(n, a, s16(d)); }
+
+  // ---- the X and Y data spaces, as the prefetches read them
+  inY(ea) { return ea >= this.ySpace[0] && ea <= this.ySpace[1]; }
+  readX(ea) {
+    if (this.ySpace && this.inY(ea)) { this.say('warning', `an X prefetch at 0x${ea.toString(16)}, in the Y data space: it reads 0`, 'x-in-y'); return 0; }
+    return this.rd(ea, 0);
+  }
+  readY(ea) {
+    if (this.ySpace && !this.inY(ea)) { this.say('warning', `a Y prefetch at 0x${ea.toString(16)}, outside the Y data space: it reads 0`, 'y-in-x'); return 0; }
+    return this.rd(ea, 0);
+  }
+
+  divideByZero() { this.mem[SFR.INTCON1 >> 1] |= DIV0ERR; super.divideByZero(); }
+
+  // ---- the registers
+  get sr() { return this.mem[SRW]; }
+  set sr(v) { this.mem[SRW] = combined(v & 0xffff); this.intDirty = true; }
+
+  wrCore(a, v, old) {
+    const w = a >> 1, m = this.mem;
+    switch (a) {
+      case DSP_SFR.ACCAU: case DSP_SFR.ACCBU: m[w] = (v << 24) >> 24; return;
+      case DSP_SFR.ACCAL: case DSP_SFR.ACCAH: case DSP_SFR.ACCBL: case DSP_SFR.ACCBH: case DSP_SFR.DCOUNT: m[w] = v; return;
+      // (DOSTART is read-only: the default's)
+      case DSP_SFR.DOENDL: m[w] = v & 0xfffe; return;
+      case DSP_SFR.DOENDH: m[w] = v & 0x3f; return;
+      case DSP_SFR.MODCON: m[w] = v & 0xcfff; break;
+      case DSP_SFR.XMODSRT: case DSP_SFR.YMODSRT: m[w] = v & 0xfffe; break;
+      case DSP_SFR.XMODEND: case DSP_SFR.YMODEND: m[w] = v | 1; break;
+      case DSP_SFR.XBREV: m[w] = v; break;
+      case SFR.SR: {
+        const keep = RA | DA | (m[SFR.INTCON1 >> 1] & NSTDIS ? IPL_MASK : 0);
+        let nv = (v & ~keep) | (old & keep);
+        if (old & SAB && !(v & SAB)) nv &= ~(SA | SB);
+        if (old & OAB && !(v & OAB)) nv &= ~(OA | OB);
+        m[w] = combined(nv);
+        this.intDirty = true;
+        return;
+      }
+      case SFR.CORCON:
+        if (v & EDT) this.edt = true;
+        m[w] = (v & 0xb0f3) | (old & (DL_MASK | SFA | (v & IPL3)));
+        this.intDirty = true;
+        return;
+      default: super.wrCore(a, v, old); return;
+    }
+    this.agu = aguOf(this);
+  }
+
+  save() { return { ...super.save(), doStack: this.doStack.map((l) => ({ ...l })), edt: this.edt }; }
+  restore(s) {
+    super.restore(s);
+    this.doStack = s.doStack.map((l) => ({ ...l }));
+    this.edt = s.edt;
+    this.agu = aguOf(this);
+  }
+}

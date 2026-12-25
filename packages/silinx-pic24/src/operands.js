@@ -12,9 +12,9 @@ export function srcEA(cpu, p, s, B, wb = -1, step = B ? 1 : 2) {
     case 1: ea = a; break;
     case 2: ea = a; cpu.mod(s, a - step, false); break;
     case 3: ea = a; cpu.mod(s, a + step, false); break;
-    case 4: ea = (a - step) & 0xffff; cpu.mod(s, ea, false); break;
-    case 5: ea = (a + step) & 0xffff; cpu.mod(s, ea, false); break;
-    default: ea = (a + cpu.mem[wb < 0 ? 0 : wb]) & 0xffff; break;
+    case 4: ea = cpu.mod(s, a - step, false); break;
+    case 5: ea = cpu.mod(s, a + step, false); break;
+    default: ea = cpu.offset(s, a, cpu.mem[wb < 0 ? 0 : wb]); break;
   }
   if (s === 15) cpu.stackCheck(ea);
   return ea;
@@ -34,9 +34,9 @@ export function dstEA(cpu, q, d, B, wb = -1, step = B ? 1 : 2) {
     case 1: ea = a; break;
     case 2: ea = a; cpu.mod(d, a - step, true); break;
     case 3: ea = a; cpu.mod(d, a + step, true); break;
-    case 4: ea = (a - step) & 0xffff; cpu.mod(d, ea, true); break;
-    case 5: ea = (a + step) & 0xffff; cpu.mod(d, ea, true); break;
-    default: ea = (a + cpu.mem[wb < 0 ? 0 : wb]) & 0xffff; break;
+    case 4: ea = cpu.mod(d, a - step, true); break;
+    case 5: ea = cpu.mod(d, a + step, true); break;
+    default: ea = cpu.offset(d, a, cpu.mem[wb < 0 ? 0 : wb]); break;
   }
   if (d === 15) cpu.stackCheck(ea);
   return ea;

@@ -3,7 +3,7 @@
 // the quotient to W0, the remainder to W1, executed 18 times as a REPEAT #17's target).
 
 import { src } from './operands.js';
-import { N, OV, Z, SFR, RA, TRAP } from './device.js';
+import { N, OV, Z, SFR, RA } from './device.js';
 
 const SRW = SFR.SR >> 1;
 const s16 = (v) => (v << 16) >> 16;
@@ -37,19 +37,22 @@ function div(cpu, op) {
   const rep = (cpu.mem[SRW] & RA) !== 0, first = !rep || cpu.repFirst, last = !rep || cpu.mem[SFR.RCOUNT >> 1] === 0;
   const divisor = cpu.mem[n];
   if (first) {
-    if (divisor === 0) { cpu.trap(TRAP.MATHERR, 'a divide by zero'); return; }
+    if (divisor === 0) { cpu.divideByZero(); return; }
     const lo = cpu.mem[v], hi = double ? cpu.mem[t] : unsigned ? 0 : (lo & 0x8000 ? 0xffff : 0);
     cpu.setW(0, lo);
     cpu.setW(1, hi);
     cpu.divIter = 0;
   }
   cpu.divIter++;
-  if (!last) return;
+  if (last) quotient(cpu, unsigned ? ((cpu.mem[1] << 16) | cpu.mem[0]) >>> 0 : (cpu.mem[1] << 16) | cpu.mem[0], divisor, unsigned);
+}
+
+/** The last iteration's: the quotient to W0, the remainder to W1, their flags (DIVF's too, dspic/exec.js). */
+export function quotient(cpu, dividend, divisor, unsigned) {
   if (cpu.divIter !== 18)
     cpu.say('warning', `DIV executed ${cpu.divIter} times, not 18 (as REPEAT #17's target): its result is the 18 iterations'`, 'div-iterations');
-  const dividend = unsigned ? ((cpu.mem[1] << 16) | cpu.mem[0]) >>> 0 : (cpu.mem[1] << 16) | cpu.mem[0];
   const d = unsigned ? divisor : s16(divisor);
-  if (d === 0) { cpu.trap(TRAP.MATHERR, 'a divide by zero'); return; }
+  if (d === 0) { cpu.divideByZero(); return; }
   const q = Math.trunc(dividend / d), r = dividend - q * d;
   const over = unsigned ? q > 0xffff : q > 0x7fff || q < -0x8000;
   cpu.setW(0, q & 0xffff);
