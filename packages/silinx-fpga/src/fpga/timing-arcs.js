@@ -15,8 +15,9 @@ export function padDelays(inst, model = SPEED_4) {
 
 /**
  * The timing arcs of a placed instance (parseXdl's inst) from its type and configuration:
- * { comb: [[input pin, output pin, ns]], setup: [[input pin, ns, hold]] (into a flip-flop or latch, before
- * the clock edge; hold: what a hold check adds to the data's earliest arrival there, #2226, 0 when not given), clkToOut: [[output pin, ns]], clock: true if it has a flip-flop }. Pads: an input
+ * { comb: [[input pin, output pin, ns]], setup: [[input pin, ns, hold, clock pin, element]] (into a flip-flop or latch,
+ * before the clock edge; hold: what a hold check adds to the data's earliest arrival there, #2226, 0 when not given; element: a
+ * slice's FFX or FFY, when the setup is of its data, #10426), clkToOut: [[output pin, ns]], clock: true if it has a flip-flop }. Pads: an input
  * pad's I pin starts paths (`input`), an output pad's O1 pin ends them (`output`, its delay to the pad).
  */
 export function instArcs(inst, model = SPEED_4) {
@@ -106,8 +107,8 @@ export function instArcs(inst, model = SPEED_4) {
     out.clock = true;
     // (#2226: the third element, the margin a hold check adds to the data's earliest arrival at the pin: trce's (-Th),
     // the way through the slice at its earliest, model.clock.minLogic x it, less the flip-flop's hold time)
-    if (m.get(D) === '0') setup.push([byp, T(byp === 'BY' ? 'Tdyck' : 'Tdick'), T(byp === 'BY' ? 'Tckdy' : 'Tckdi')]);
-    else for (const [p, d] of toD) setup.push([p, d + T('Tdxck'), model.clock.minLogic * d - T('Tckdx')]);
+    if (m.get(D) === '0') setup.push([byp, T(byp === 'BY' ? 'Tdyck' : 'Tdick'), T(byp === 'BY' ? 'Tckdy' : 'Tckdi'), undefined, name]);
+    else for (const [p, d] of toD) setup.push([p, d + T('Tdxck'), model.clock.minLogic * d - T('Tckdx'), undefined, name]);
     clkToOut.push([q, T(tco)]);
   };
   ff('FFX', 'DXMUX', toX, 'BX', 'XQ', 'TckoX');

@@ -546,7 +546,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
       eFrom.push(pid(src.inst, src.pin)); eTo.push(pid(p.inst, p.pin)); eDelay.push(0); eConn.push(c);
     }
   }
-  const starts = [], ends = [];   // [pin, ns, clock, edge (0 rising, 1 falling)]; an end's fifth: its hold margin (#2226)
+  const starts = [], ends = [];   // [pin, ns, clock, edge (0 rising, 1 falling)]; an end's fifth: its hold margin (#2226), its sixth: its flip-flop in the slice (#10426)
   const padIns = [], padOuts = [];   // [pin, ns]: an input pad's I (its delay from the pad, and its earliest), an output pad's O1 (to the pad)
   for (const inst of design.insts) {
     const a = arcs(inst, model);
@@ -559,7 +559,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     // (an IOB's register pins, a block RAM's ports': their own clock pin's net and edge)
     const at = (p, pin) => { const cp = pin ?? ownClockPins(inst, p).find(x => clockAt.has(`${inst.name}\u0000${x}`)) ?? ioClockPin(p); return cp ? own(clockAt.get(`${inst.name}\u0000${cp}`) || clk, edgeAt(inst, cp)) : own(clk, edge); };
     for (const [o, d] of a.clkToOut) starts.push([pid(inst.name, o), d, ...at(o)]);
-    for (const [i, d, h, cp] of a.setup) ends.push([pid(inst.name, i), d, ...at(i, cp), h ?? 0]);
+    for (const [i, d, h, cp, ff] of a.setup) ends.push([pid(inst.name, i), d, ...at(i, cp), h ?? 0, ff]);
   }
   const P = pinName.length, E = eFrom.length;
   // edges by from-pin, and a topological order (Kahn; pins on a combinational loop are left out)
@@ -600,7 +600,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     };
     // the critical path, back from its end (an end: [pin, setup, clock, edge]) in a pass's arrivals
     const traceBack = (arr, wEnd, prev = prevE) => {
-      const path = [{ ...pinName[wEnd[0]], kind: 'setup', delay: wEnd[1], arrival: arr[wEnd[0]] + wEnd[1] }];
+      const path = [{ ...pinName[wEnd[0]], kind: 'setup', delay: wEnd[1], arrival: arr[wEnd[0]] + wEnd[1], ...(wEnd[5] && { ff: wEnd[5] }) }];
       for (let p = wEnd[0]; ;) {
         const e = prev[p];
         path.unshift({ ...pinName[p], kind: e < 0 ? 'clock-to-out' : eConn[e] >= 0 ? 'net' : 'logic', delay: e < 0 ? arr[p] : delay[e], arrival: arr[p] });
@@ -654,8 +654,9 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
     for (let ci = 0; ci < conns.length; ci++) crit[ci] = period > 0 && slack[ci] < Infinity ? Math.max(0, Math.min(1, 1 - slack[ci] / period)) : 0;
     // the n slowest paths of each clock's flip-flops (#3178): the worst into each end, slowest first; delay: from the
     // clock's edge to the end's setup, period: what it asks of the clock (twice the delay between its two edges).
-    // Between two chosen points: from (a start's { inst, pin } -> whether it is one: its own passes) and to (an end's)
-    const paths = (n = 10, { from = null, to = null } = {}) => {
+    // Between two chosen points: from (a start's { inst, pin } -> whether it is one: its own passes) and to (an end's);
+    // registers: the worst into each flip-flop a pin ends in (an F pin's own and, by the carry, FFY, #10426), not into the pin
+    const paths = (n = 10, { from = null, to = null, registers = false } = {}) => {
       const worst = new Map();
       const own = !from ? passes : passes.flatMap(c => {
         const sel = starts.filter(s => s[2] === c.clock && s[3] === c.launch && from(pinName[s[0]]));
@@ -667,7 +668,7 @@ export function timingGraph(design, model = SPEED_4, { arcs = instArcs, clockPin
         for (const end of ends) {
           if (end[2] !== c.clock || c.arr[end[0]] === -Infinity || (to && !to(pinName[end[0]]))) continue;
           const half = end[3] !== c.launch, delay = c.arr[end[0]] + end[1] - at(end[0]), per = delay * (half ? 2 : 1);
-          const k = `${end[0]}\u0000${end[2]}`;
+          const k = `${end[0]}\u0000${end[2]}\u0000${registers && end[5] || ''}`;
           if (!worst.has(k) || per > worst.get(k).period) worst.set(k, { clock: c.clock, delay, period: per, half, end, c });
         }
       }

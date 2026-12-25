@@ -101,8 +101,8 @@ test('slice arcs: LUT, F5 / FX multiplexers, carry chain (its data input), flip-
   // FXMUX = F, FFX from X: F1 -> X is a LUT; the setup through it adds Tdxck; XQ is Tcko
   const l = sl('SLICE_X1Y0', [['FXMUX', 'F'], ['GYMUX', 'G'], ['FFX', '#FF'], ['DXMUX', '1']]);
   assert.deepEqual(find(l, 'F3', 'X'), [S.Tilo[0]]);
-  // (#2226: its hold margin, the LUT at its earliest less the flip-flop's hold time)
-  assert.deepEqual(l.setup.find(x => x[0] === 'F3'), ['F3', S.Tilo[0] + S.Tdxck[0], SPEED_4.clock.minLogic * S.Tilo[0] - S.Tckdx[0]]);
+  // (#2226: its hold margin, the LUT at its earliest less the flip-flop's hold time; #10426: the flip-flop)
+  assert.deepEqual(l.setup.find(x => x[0] === 'F3'), ['F3', S.Tilo[0] + S.Tdxck[0], SPEED_4.clock.minLogic * S.Tilo[0] - S.Tckdx[0], undefined, 'FFX']);
   assert.deepEqual(l.clkToOut, [['XQ', S.TckoX[0]]]);
   assert.ok(l.clock);
   assert.ok(l.setup.some(x => x[0] === 'CE') && l.setup.some(x => x[0] === 'SR'));
@@ -112,11 +112,11 @@ test('slice arcs: LUT, F5 / FX multiplexers, carry chain (its data input), flip-
   // DXMUX = 0: the flip-flop from BX (Tdick), the LUT not on its way
   const b = sl('SLICE_X1Y0', [['FXMUX', 'F'], ['FFX', '#FF'], ['DXMUX', '0']]);
   assert.deepEqual(b.setup.filter(x => /^F/.test(x[0])), []);
-  assert.deepEqual(b.setup.find(x => x[0] === 'BX'), ['BX', S.Tdick[0], S.Tckdi[0]]);
+  assert.deepEqual(b.setup.find(x => x[0] === 'BX'), ['BX', S.Tdick[0], S.Tckdi[0], undefined, 'FFX']);
   // DYMUX = 0: BY into the Y flip-flop (Tdyck, slower than BX's; SLICEM slower still)
   const by = sl('SLICE_X1Y0', [['GYMUX', 'G'], ['FFY', '#FF'], ['DYMUX', '0']]);
-  assert.deepEqual(by.setup.find(x => x[0] === 'BY'), ['BY', S.Tdyck[0], S.Tckdy[0]]);
-  assert.deepEqual(sl('SLICE_X2Y0', [['GYMUX', 'G'], ['FFY', '#FF'], ['DYMUX', '0']]).setup.find(x => x[0] === 'BY'), ['BY', S.Tdyck[1], S.Tckdy[1]]);
+  assert.deepEqual(by.setup.find(x => x[0] === 'BY'), ['BY', S.Tdyck[0], S.Tckdy[0], undefined, 'FFY']);
+  assert.deepEqual(sl('SLICE_X2Y0', [['GYMUX', 'G'], ['FFY', '#FF'], ['DYMUX', '0']]).setup.find(x => x[0] === 'BY'), ['BY', S.Tdyck[1], S.Tckdy[1], undefined, 'FFY']);
   // F5 into X, FX into Y; F5 / FX outputs
   const w = sl('SLICE_X1Y0', [['FXMUX', 'F5'], ['GYMUX', 'FX']]);
   assert.deepEqual(find(w, 'G2', 'X'), [S.Tif5x[0]]);

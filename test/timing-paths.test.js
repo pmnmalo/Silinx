@@ -3,7 +3,7 @@
 // open flow's open/paths.json on blinky (VHDL) and pong (Verilog), checked against the timing report's critical path.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { timingGraph } from '../packages/silinx-fpga/src/fpga/timing.js';
+import { SPEED_4, timingGraph } from '../packages/silinx-fpga/src/fpga/timing.js';
 import { synBlocks, cellSources, stageCells, timingPaths, pathsText, pathHighlight, betweenPaths } from '../packages/silinx-fpga/src/fpga/timing-paths.js';
 import { PATHS } from '../packages/silinx-fpga/src/open-flow-reports.js';
 import { flow } from './timesim-lib.mjs';
@@ -160,6 +160,43 @@ test('#10364 timingPaths through an F5 multiplexer: its F LUT a constant the flo
   assert.deepEqual(last.map(s => s.signals), [['u.sel'], ['u.sel', 'u.b']]);
   const b = timingPaths({ paths: () => [setup], pins: () => ({ starts: [{ inst: 'sa', pin: 'XQ' }] }) }, design, { netlist, top: 't', between: true });
   assert.deepEqual(b.pairs.map(p => [p.from, p.to]), [['u.a', 'u.b']], 'not u.c, the register beside the G LUT');
+});
+
+// two slices of a counter (SLICELs): sa's register into sb's F1 and, by the carry, into sc; each half's sum into its own flip-flop
+function carryDesign() {
+  const cfg = s => s.split(' ').map(x => { const [attr, name, value] = x.split(':'); return { attr, name, value }; });
+  const sum = n => cfg(`F:f${n}:#LUT G:g${n}:#LUT CYMUXF:cf${n}: CYMUXG:cg${n}: XORF:xf${n}: XORG:xg${n}: CYINIT::CIN CY0F::0 CY0G::0 FXMUX::FXOR GYMUX::GXOR FFX:x${n}:#FF DXMUX::1 FFY:y${n}:#FF DYMUX::1`);
+  const insts = [['sa', 'SLICE_X1Y0', cfg('FFX:a:#FF DXMUX::0')], ['sb', 'SLICE_X3Y0', sum(1)], ['sc', 'SLICE_X3Y1', sum(2)]].map(([name, site, c]) => ({ name, type: 'SLICEL', site, placed: true, cfg: c }));
+  const at = s => { const [inst, pin] = s.split('.'); return { inst, pin }; };
+  const nets = [['clk', 'g.O', 'sa.CLK sb.CLK sc.CLK'], ['q', 'sa.XQ', 'sb.F1'], ['co', 'sb.COUT', 'sc.CIN']].map(([name, o, i]) => ({ name, outpins: [at(o)], inpins: i.split(' ').map(at) }));
+  const cells = Object.fromEntries(['a', 'x1', 'y1', 'x2', 'y2'].map((n, i) => [n, { attributes: {}, connections: { Q: [i + 1] }, port_directions: { Q: 'output' } }]));
+  const netnames = Object.fromEntries([['a', 1], ['lo', 2], ['hi', 3], ['lo2', 4], ['hi2', 5]].map(([n, b]) => [n, { bits: [b] }]));
+  return { design: { insts, nets }, netlist: { modules: { t: { attributes: { top: '1' }, cells, netnames } } } };
+}
+
+test('#10426 a register at the end of a carry chain: a setup by an F pin through the carry and the G XOR ends in FFY, by CIN in each half\'s own; each register\'s pair with its own path', () => {
+  const { design, netlist } = carryDesign(), tg = timingGraph(design, SPEED_4), r = tg.analyze(tg.conns.map(() => 1)), S = SPEED_4.slice;
+  const t = timingPaths(r, design, { netlist, top: 't', between: true });
+  const base = S.TckoX[0] + 1 + S.Tdxck[0], cin = S.TckoX[0] + 1 + S.Topcyf[0] + 1 + S.Tdxck[0];
+  const want = { 'a > lo': base + S.Topx[0], 'a > hi': base + S.Topy[0], 'a > lo2': cin + S.Tcinx[0], 'a > hi2': cin + S.Tciny[0] };
+  assert.deepEqual(Object.fromEntries(t.pairs.map(p => [`${p.from} > ${p.to}`, p.delay])), Object.fromEntries(Object.entries(want).map(([k, v]) => [k, +v.toFixed(3)]).sort()));
+  assert.deepEqual(t.points, ['a', 'hi', 'hi2', 'lo', 'lo2'], 'none by its slice\'s name');
+  // the slowest paths: one into each pin, as before; its setup's signal the register it ends in, not the other half's
+  assert.deepEqual(t.paths.map(p => [p.stages.at(-1).pin, p.stages.at(-1).signals]), [['CIN', ['hi2']], ['F1', ['hi']]]);
+  // FFX not used: FFY by its signal's name, where the slice's was given
+  const sb = design.insts[1];
+  sb.cfg = sb.cfg.filter(c => !/^(FFX|DXMUX)$/.test(c.attr));
+  const alone = timingGraph(design, SPEED_4);
+  assert.deepEqual(timingPaths(alone.analyze(alone.conns.map(() => 1)), design, { netlist, top: 't', between: true }).points, ['a', 'hi', 'hi2', 'lo2']);
+});
+
+test('#10426 stageCells of a setup whose flip-flop is known: the F stage\'s carry and the G XOR into FFY, the F XOR into FFX; of the wide multiplexers\' two registers the one it ends in', () => {
+  const sb = carryDesign().design.insts[1];
+  assert.deepEqual([stageCells(sb, 'F1', 'F1', 'FFY'), stageCells(sb, 'BX', 'BX', 'FFY'), stageCells(sb, 'CIN', 'CIN', 'FFY'), stageCells(sb, 'CIN', 'CIN', 'FFX')],
+    [['f1', 'cf1', 'xg1', 'y1'], ['cf1', 'xg1', 'y1'], ['cf1', 'xg1', 'y1'], ['xf1', 'x1']]);
+  assert.deepEqual([stageCells(sb, 'F1', 'F1', 'FFX'), stageCells(sb, 'G1', 'G1', 'FFY')], [stageCells(sb, 'F1'), stageCells(sb, 'G1')], 'in the pin\'s own half: as before');
+  const wide = { name: 's', cfg: 'F:f0:#LUT G:g0:#LUT F5MUX:m5: FXMUX::F5 FFX:fx:#FF DXMUX::1 GYMUX::G FFY:fy:#FF DYMUX::1'.split(' ').map(x => { const [attr, name, value] = x.split(':'); return { attr, name, value }; }) };
+  assert.deepEqual([stageCells(wide, 'G3', 'G3', 'FFX'), stageCells(wide, 'G3', 'G3', 'FFY'), stageCells(wide, 'G3')], [['g0', 'm5', 'fx'], ['g0', 'fy'], ['g0', 'm5', 'fx', 'fy']]);
 });
 
 test('#10364 cellSources: a LUT\'s block found up to twelve cells on; past the fourth, not through a register', () => {
