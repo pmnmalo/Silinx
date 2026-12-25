@@ -404,9 +404,27 @@ export function basedToBits(tok) {
 }
 
 // an attribute instance's text (`ram_style = "block", keep`) as { name: value } (a string's text, a number as written, 1 when
-// it has none)
+// it has none), in one pass (#10561): a name that neither a value, a comma nor the end follows is passed whole, never read again
+// from each of its letters
+const ATTR_NAME = /[A-Za-z_][\w$]*/g, ATTR_SPACE = /\s*/y, ATTR_STRING = /"(?:[^"\\]|\\.)*"\s*/y;
 function attrInstance(text) {
   const out = {};
-  for (const m of text.matchAll(/([A-Za-z_][\w$]*)\s*(?:=\s*("(?:[^"\\]|\\.)*"|[^,]+))?\s*(?:,|$)/g)) out[m[1]] = m[2] == null ? 1 : m[2].trim().replace(/^"|"$/g, '');
+  const after = (re, at) => { re.lastIndex = at; return re.test(text) ? re.lastIndex : -1; };
+  const ends = at => at === text.length || text[at] === ',';
+  ATTR_NAME.lastIndex = 0;
+  for (let m = ATTR_NAME.exec(text); m; m = ATTR_NAME.exec(text)) {
+    const at = after(ATTR_SPACE, ATTR_NAME.lastIndex);
+    let end = at;
+    if (ends(at)) out[m[0]] = 1;
+    else {
+      if (text[at] !== '=') continue;
+      // (a string whole, its commas its own; anything else up to the next comma)
+      end = after(ATTR_STRING, after(ATTR_SPACE, at + 1));
+      if (end < 0 || !ends(end)) { end = text.indexOf(',', at); if (end < 0) end = text.length; }
+      if (end === at + 1) continue;   // (no value)
+      out[m[0]] = text.slice(at + 1, end).trim().replace(/^"|"$/g, '');
+    }
+    ATTR_NAME.lastIndex = end;
+  }
   return out;
 }
