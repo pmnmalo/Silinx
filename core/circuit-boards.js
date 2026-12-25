@@ -113,7 +113,7 @@ export const BOARD_ART = {
   // headers 0.1 inch a 10.5 pixels; the Papilio One's wing A's top hole, its rows 0.1 inch a 19.4; the S3E Starter, the
   // S3 Starter and the Elbert V2 no pins (their headers not in their descriptions): their top left corner)
   's3a-starter': { w: 820, h: 890, pitch: 10.5, pin1: [783, 743], lcd: true },
-  'papilio-one': { w: 800, h: 782, pitch: 19.4, pin1: [757.8, 283] },
+  'papilio-one': { w: 800, h: 782, pitch: 28.6, pin1: [714.8, 283] },
   's3e-starter': { w: 860, h: 736, pitch: 10.5, pin1: [0, 0], lcd: true },
   's3-starter': { w: 900, h: 565, pitch: 10, pin1: [0, 0] },
   'elbert-v2': { w: 900, h: 650, pitch: 22, pin1: [0, 0] },
@@ -562,19 +562,22 @@ function cmodA7() {
     pins, bridges: power(pins) };
 }
 
-// the Papilio One (#6610): its three wings' signal columns (A and B, Wing1's, on its right edge; C, Wing2's, on its left),
-// top to bottom GND, 2V5, 3V3, 5V, its pins 0..7, 5V, 3V3, 2V5, GND, its pins 8..15 (web/js/emulator-papilio-one.js);
-// its I/O at 3.3 V, its supplies the board's
+// the Papilio One (#6610, its pins' places #10720): each wing (A and B, Wing1's, on its right edge; C, Wing2's, on its left)
+// has its pins 0..15 in one column (`dx`), B's and C's down, A's up, and its supplies in a column beside it (`side`): GND, 2V5,
+// 3V3, 5V by its pins 0..3, and by 8..11 (web/js/emulator-papilio-one.js); its I/O at 3.3 V, its supplies the board's
+// (WING_ROWS: its pins in their order, each one's row before #10720 its place here, in the column `was`)
 const WING_ROWS = ['GND', '2V5', '3V3', '5V', 0, 1, 2, 3, 4, 5, 6, 7, '5V', '3V3', '2V5', 'GND', 8, 9, 10, 11, 12, 13, 14, 15];
 const WING_VOLTS = { '2V5': 2.5, '3V3': 3.3, '5V': 5 };
-export const PAPILIO_WINGS = { wing_a: { dx: 0, name: 'A' }, wing_b: { dx: -3, name: 'B' }, wing_c: { dx: -37, name: 'C' } };
+export const PAPILIO_WINGS = { wing_a: { dx: 0, name: 'A', side: 1, up: true, was: 0 }, wing_b: { dx: -1, name: 'B', side: -1, was: -3 }, wing_c: { dx: -22, name: 'C', side: -1, was: -37 } };
+/** Where the pin `r` (0..15, or a supply beside its pin `k`) of the wing `w` is on the grid. */
+export const wingPlace = (w, r, k = r) => [w.dx + (typeof r === 'number' ? 0 : w.side), w.up ? 15 - k : k];
 function papilio() {
   const b = BOARDS.find((x) => x.id === 'papilio-one'), pins = [];
   for (const [id, w] of Object.entries(PAPILIO_WINGS)) {
     const locs = b.resources.find((r) => r.name === id).pins;
     WING_ROWS.forEach((r, dy) => pins.push(typeof r === 'number'
-      ? pin(pins.length + 1, `${w.name}${r}`, 'board', w.dx, dy, { loc: locs[r], volts: 3.3, conn: w.name })
-      : pin(pins.length + 1, r, r === 'GND' ? 'gnd' : 'vcc', w.dx, dy, { supply: true, ...(WING_VOLTS[r] ? { volts: WING_VOLTS[r] } : {}), conn: w.name })));
+      ? pin(pins.length + 1, `${w.name}${r}`, 'board', ...wingPlace(w, r), { loc: locs[r], volts: 3.3, conn: w.name, was: [w.was, dy] })
+      : pin(pins.length + 1, r, r === 'GND' ? 'gnd' : 'vcc', ...wingPlace(w, r, (dy < 4 ? 0 : 8) + WING_ROWS.indexOf(r)), { supply: true, ...(WING_VOLTS[r] ? { volts: WING_VOLTS[r] } : {}), conn: w.name, was: [w.was, dy] })));
   }
   return { type: 'fpga-papilio-one', title: 'Gadget Factory Papilio One', kind: 'board', board: 'papilio-one', vio: 3.3, prefix: 'F', size: artSize('papilio-one'),
     pins, bridges: power(pins) };

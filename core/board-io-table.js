@@ -66,6 +66,7 @@ const IO_CODE = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-
 export const BOARD_IO_WAS = {
   basys2: [[113, 48], 19.4, 'uclk:JO9S'],
   nexys2: [[299.5, 49.5], 15.5, 'clk:K08C clk1:9m90 led:BoIAAOIA8-IA7aIA6AIA4mIA3MIA1yIA sw:CiJaBIJa9uJa8UJa74Ja5gJa4GJa2sJa btn:LcK4JcK4HcK4FcK4 seg:E8H8E8HOE8HeE8HuE8I8E8IOE8Ie dp:E8Iu an:LCHEJCHEHCHEFCHE vga_red:2K482K4S2K4m vga_green:2K542K5O2K5i vga_blue:2K602K6K vga_hsync:2K6e vga_vsync:2K6y ps2_clk:1yDK ps2_data:1yDY rs232_rx:2K8u rs232_tx:2K9C'],
+  'papilio-one': [[757.8, 283], 19.4, 'clk:8UA8 uart_rx:GA3m uart_tx:GA4C', true],
   tangprimer20k: [[160, 114], 26, 'dip_n:T67oT68YT69IT6A2', true],
 };
 
