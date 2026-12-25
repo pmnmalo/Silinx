@@ -156,7 +156,7 @@ test('the design\'s own packages, functions and operators', () => {
     procedure go (signal x : out std_logic; m : in integer); constant size : natural := 4;
   end p;`;
   const run = (body, decl = '', uses = `${IEEE} use work.p.all;`) => check([{ path: 'p.vhd', text: pkg }, { path: 't.vhd', text: design(body, { decl, uses }) }]).map(f => f.rule).join(' ');
-  assert.equal(run('q <= v + 1;'), '');
+  assert.equal(run('q <= v + 1;'), 'declared-operator', 'the design\'s own, which is not called (#10469)');
   assert.equal(run('q <= work.p."+"(v, 1);', '', IEEE), '', 'by its whole name');
   assert.equal(run('q <= v + 1;', '', IEEE), 'operator', 'not used here');
   assert.equal(run('n <= f(n) + f(a); y <= f(v); '), '');

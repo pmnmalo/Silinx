@@ -647,6 +647,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     Verilog file (Verilog cuts and fills). A component with no entity has the one error it had, that it is not found.
   - The ports of a **primitive** (`RAMB16_S9`…) with no component of its own in the design have their types checked too (#10048):
     a `'0'` for `DIP`, a `std_logic_vector(0 downto 0)`, is an error. Its generics are not checked.
+  - **An operator that the design declares** (`function "and" (l, r : words) …`) is not called by Silinx: an expression that
+    uses it is an error at its line, with where it is declared (#10469), never VHDL's own operator in its place with no
+    message. Declared and not used it is no error; IEEE's packages are as they are. A function with a name does the same,
+    and `-- silinx: ignore declared-operator` keeps a line whose operator does what VHDL's own does.
   - Each file in its own standard (SPECIFICATION.md, withStandards): `if a` of a `std_logic` is VHDL-93's error, whose
     message says VHDL-2008 accepts it, and is legal in VHDL-2008.
   - What the check does not know it says nothing of; one mistake has one message (a line another check has said an error

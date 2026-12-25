@@ -54,7 +54,7 @@ function filesOf(lib, insts) {
   return files;
 }
 
-const CHECK = { 'mixed-logic': 'operator-brackets', 'choice-static': 'static-choice', 'choice-range': 'aggregate-range', 'choice-select': 'literal-choice', 'choice-deferred': 'literal-choice', 'port-length': 'port-length', 'component-length': 'port-length' };
+const CHECK = { 'mixed-logic': 'operator-brackets', 'declared-operator': 'declared-operator', 'choice-static': 'static-choice', 'choice-range': 'aggregate-range', 'choice-select': 'literal-choice', 'choice-deferred': 'literal-choice', 'port-length': 'port-length', 'component-length': 'port-length' };
 const checkOf = rule => CHECK[rule] || 'expression-type';
 /** The rule's errors and warnings added (`add`: designChecks'), but on a line where another rule has said an error already:
  *  one mistake, one message. `insts`: the design's instances; `lint`: its warnings too; `taken(file, line)`. */

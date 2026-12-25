@@ -119,6 +119,7 @@ export function typeMessage(rule, d) {
   const e = d.at;
   switch (rule) {
     case 'condition': return `A condition is a boolean, and ${is(e, d.set)}: ${conditionHint(d.set, e)}.`;
+    case 'declared-operator': return `The design's operator "${d.o}", declared at ${d.file === d.here ? '' : `${d.file} `}line ${d.line}, is not called: Silinx would use VHDL's own. Declare it as a function with a name, and call that.`;
     case 'operator': return d.r
       ? `No '${d.o}' takes ${an(words(d.l, d.left))} and ${an(words(d.r, d.right))}: ${operatorHint(d)}.`
       : `No '${d.o}' takes ${an(words(d.l, d.left))}: ${operatorHint(d)}.`;

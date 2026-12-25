@@ -142,6 +142,13 @@ export const HINTS = [
       fix: "Ponha entre parênteses o que se faz primeiro: y <= (a and b) or c; para um NAND de três entradas escreva not (a and b and c)." },
   },
   {
+    id: 'declared-operator', check: 'declared-operator', re: /^The design's operator "(\S+)", declared at /,
+    en: { explain: "The design declares its own operator (function \"+\" …) for these types, and VHDL would call it here. Silinx does not call a design's operators yet: it would use VHDL's own, and the result could be another one.",
+      fix: "Declare the operator as a function with a name, function add_g (l, r : g) …, and call it: add_g(a, b). If your operator does the same as VHDL's own, -- silinx: ignore declared-operator at the end of the line keeps the code as it is." },
+    pt: { explain: "O projeto declara o seu próprio operador (function \"+\" …) para estes tipos, e o VHDL chamá-lo-ia aqui. O Silinx ainda não chama os operadores de um projeto: usaria o do VHDL, e o resultado podia ser outro.",
+      fix: "Declare o operador como uma função com nome, function add_g (l, r : g) …, e chame-a: add_g(a, b). Se o seu operador faz o mesmo que o do VHDL, -- silinx: ignore declared-operator no fim da linha deixa o código como está." },
+  },
+  {
     id: 'expression-type', check: 'expression-type', re: /^A condition is a boolean, and |^No '\S+' takes an? /,
     en: { explain: "Each part of a VHDL expression has a type, and VHDL never converts one into another by itself. A condition (if, while, when, assert…) is a boolean, which a comparison gives; an operator exists only for certain types (numeric_std adds unsigned and signed, not std_logic_vector); a function, a port map, a case and an index take the type they are declared with. Other tools refuse this code too.",
       fix: "Do what the message says after the ':'. Usually: compare a std_logic, if a = '1' then; convert a vector to do arithmetic, std_logic_vector(unsigned(v) + 1); convert a number, to_unsigned(n, width), and an index, to_integer(unsigned(v)). What the message says VHDL-2008 accepts can stay as it is if the file is in VHDL-2008." },

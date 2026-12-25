@@ -24,7 +24,7 @@ import { typeMessage } from './vhdl-types-messages.js';
 /** Each rule's severity (#9697, the maintainer's decision): an error is what the language does not allow, the
  *  conversion of an aggregate too, whatever a synthesizer makes of it; a warning, a choice that XST builds wrong (#10242). */
 export const TYPE_SEVERITY = {
-  condition: 'error', operator: 'error', 'mixed-logic': 'error', argument: 'error', 'argument-count': 'error', conversion: 'error', 'conversion-literal': 'error',
+  condition: 'error', operator: 'error', 'declared-operator': 'error', 'mixed-logic': 'error', argument: 'error', 'argument-count': 'error', conversion: 'error', 'conversion-literal': 'error',
   'conversion-aggregate': 'error', qualified: 'error', port: 'error', generic: 'error', choice: 'error', index: 'error', indexed: 'error', range: 'error', element: 'error', value: 'error',
   'choice-static': 'error', 'choice-range': 'error', 'choice-select': 'warning', 'choice-deferred': 'warning',
 };
@@ -75,6 +75,7 @@ export class Pass {
     const s = this.root();
     this.packages.set(key, s);
     const file = this.file;
+    if (std) this.file = null;
     if (std) for (const u of known.uses) s.imports.push({ from: this.packageScope(...u.split('.')), name: null });
     else { this.file = known.file; this.uses(known.u, s); s.unknown ||= !!known.u.open; }
     for (const d of std ? known.decls : known.u.decls) this.declarer.declare(d, s);
