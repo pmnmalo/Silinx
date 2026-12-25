@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A register map (`<name>.regs.json`, #5288, docs/SPECIFICATION.md): the registers a System's FPGA peripheral shows its
 // microcontroller over SPI or I²C, declared once, both sides generated from it (core/regmap-hdl.js the FPGA's slave in
-// VHDL and Verilog, core/regmap-c.js the program's header). Its format read and written here, and its check.
+// VHDL and Verilog, core/regmap-c.js the program's header, core/regmap-py.js its Python module). Its format read and written here, and its check.
 // Isomorphic module (browser + Node).
 //
 //   { format: 'silinx-regmap', version: 1, name, bus: 'spi' | 'i2c' | 'axi', address (I²C: 7 bits), base (AXI: its window's),

@@ -445,6 +445,7 @@ export const CONSOLE_PT_PATTERNS = [
     "'$1' convertido no esquemático $2 ($3 símbolo(s) desenhado(s), $4 bloco(s) HDL com o HDL que não é desenhado): é agora a base do módulo, $5 gerado a partir dele."],
   [/^(\S+): truth table of '(.+)' \((\d+) rows, exhaustive simulation\)\.$/, "$1: tabela de verdade de '$2' ($3 linhas, simulação exaustiva)."],
   [/^Wrote (\S+), the header of (\S+)\.$/, 'Escrito $1, o cabeçalho de $2.'],
+  [/^Wrote (\S+), the (MicroPython|CircuitPython) module of (\S+)\.$/, 'Escrito $1, o módulo $2 de $3.'],   // (#10769)
   [/^(\S+): the symbol of module '(.+)' made \(its default one\): its pins' order and sides edited in the Symbol Editor$/,
     "$1: o símbolo do módulo '$2' feito (o seu por omissão): a ordem e os lados dos seus pinos editados no Editor de Símbolos"],
   [/^(\S+): no module '(.+)' in the project's sources: its pins as the symbol has them$/, "$1: nenhum módulo '$2' nas fontes do projeto: os seus pinos como o símbolo os tem"],

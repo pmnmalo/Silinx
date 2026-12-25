@@ -2,7 +2,7 @@
 // The register map editor (#5288, docs/SPECIFICATION.md): a System's register map (<name>.regs.json, core/regmap.js), its
 // registers in a table, a row each (its address, name, width, access, reset, strobe), its bus in its Properties panel
 // (SPI, I²C at its address, AXI4-Lite at its base address, its interrupt's port, #4692: the document's settings, never its toolbar's, #8604). Its HDL file is made from it (core/view-hdl.js, as a drawing's); its Header button writes the
-// Arduino's header (core/regmap-c.js). No hint line: its counts in its status line; its problems (`onProblems`, after
+// program's header (core/regmap-c.js; a Python device's module, core/regmap-py.js). No hint line: its counts in its status line; its problems (`onProblems`, after
 // every change: core/regmap.js checkRegmap) and its messages go to the console (#2718). Its Try it (#8654,
 // web/js/regmap-try.js): its bus transactions stepped in a panel below the table, each said in the console (`onMessage`).
 //
@@ -65,7 +65,7 @@ export function mountRegmapEditor(container, opts = {}) {
       btn('Remove', 'Remove the selected register', () => removeRegister(), 'regs-remove'), h('span', { class: 'asm-sep' })]),
     toolWide('sim', 'Try it', 'Try the register map out: its bus transactions stepped, its registers and the module\'s outputs shown', () => tryer.toggle(), 'regs-try'),
     toolWide('check', 'Check', 'Check the register map: its names, addresses, widths and resets', () => opts.onCheck?.(check()), 'regs-check'),
-    btn('Header', 'Write the program\'s header of the map (its addresses, a read and a write for each register): an Arduino\'s in its node\'s folder, a Zynq PS\'s in its ps/', () => opts.onHeader?.(), 'asm-wide regs-header'),
+    btn('Header', 'Write the program\'s header of the map (its addresses, a read and a write for each register): a microcontroller\'s in its folder, a module (.py) where it runs Python; a Zynq PS\'s in its ps/', () => opts.onHeader?.(), 'asm-wide regs-header'),
     h('span', { class: 'asm-spacer' }),
     // (its Properties over the table on a narrow screen, as every editor's side panel)
     h('div', { class: 'asm-group' }, panelToggle(root, h('button', { type: 'button', class: 'asm-btn asm-wide regs-props-btn', title: 'Show / hide the properties panel' }, '☰ Properties'), { key: PROPS_KEY })),

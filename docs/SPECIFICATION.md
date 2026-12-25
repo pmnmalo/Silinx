@@ -2172,7 +2172,7 @@ are:
 read / write. Silinx generates both sides:
 
 - the slave in VHDL and Verilog (SPI, or AXI-Lite through `core/c-axi-lite.js`);
-- the firmware's header (`.h`, or a MicroPython module).
+- the program's side: a C header (`.h`), or a Python module (`.py`) where the microcontroller runs MicroPython or CircuitPython.
 
 The map is a document of the project, `<name>.regs.json` (#5288, `core/regmap.js`): its bus (`spi`, or `i2c` with its
 7-bit address) and its registers, each `{ name, addr, width, access: 'rw' | 'ro' | 'wo', reset, strobe }`. A register
@@ -2183,7 +2183,7 @@ bytes, the address incremented after each, a read's bytes on MISO from the secon
 `[address+W, register, data…]`, a read `[address+W, register]`, a repeated START and `[address+R, data…]`. Generated:
 the module `<name>` in VHDL and in Verilog (`core/regmap-hdl.js`: its lines sampled with `clk`, I²C's SDA an `inout`
 port pulled low or released), the Arduino's header `<name>.h` (`core/regmap-c.js`: its addresses, its read and write
-functions through `SPI` or `Wire`), and the accesses a cable's transfers make (`core/regmap-decode.js`: `write duty =
+functions through `SPI` or `Wire`) or its Python module `<name>.py` (below), and the accesses a cable's transfers make (`core/regmap-decode.js`: `write duty =
 0xa5`, `read count → 0x0123`). On **AXI4-Lite** (`bus: 'axi'`, #4688, part 1), a Zynq's PL registers are seen by its PS's program: the map has a `base`
 (a 4 KB window in M_AXI_GP0's 0x40000000–0x7FFFFFFF, 0x43C00000 by default as Vivado's), each register a 32-bit word at
 a word's offset (0x000–0xffc). Its slave (`core/regmap-axi.js`, VHDL and Verilog) has `s_axi_aclk`, `s_axi_aresetn` and
@@ -2206,6 +2206,19 @@ made from it, is as before. The name is checked: a port's, and no register's, st
 - A compiled program is out of date once that function changes (the interrupt given, taken off, the map renamed): neither run nor loaded, said.
 - Simulate Bench and Try it refuse a device whose map has an interrupt, for now, with either engine: they do not have it yet.
 - Built by the Silinx toolchain (its line routed to the PS7), its handler run on Silinx's Cortex-A9 emulator; not tried on a board.
+
+**Its Python module** (#10769, `core/regmap-py.js`) takes the header's place for a microcontroller in MicroPython or CircuitPython.
+It has the header's names: a constant for each address (`PWM_REGS_DUTY`), `<name>_read(addr, n)`, `<name>_write(addr, v, n)`, and
+`<name>_read_<register>()` and `<name>_write_<register>(v)`, none that the register's access refuses. The program writes
+`from <name> import *`, makes its bus and its SS pin and gives them to `<name>_init(spi, ss)` or `<name>_init(i2c)`; the module's
+first lines say how, for its board and the interface it has on that bus (its first with none). It is made for the device's
+Python: MicroPython's `machine` (an ESP8266's I²C `SoftI2C`), CircuitPython's `busio`, a micro:bit's `microbit`; after a change of
+language or runtime, Header is pressed again. On SPI it holds SS high for 1 µs after each transaction in MicroPython, so that the FPGA sees it
+(an imported module's lines take no time on a behavioural board, #10772). A map whose name is a word of Python, a module of the
+boards' own Python (`random`, `machine`), `main`, `code` or `boot`, or the device's program itself has no module: said, nothing
+written. On AXI4-Lite the program is a Zynq PS's, in C: always a header. So is a map with an interrupt, which AXI4-Lite alone has (#4692): no
+Python module has one. A header or a module written for the first time has its
+row in the Design pane at once.
 
 The Zynq device's **PL top** (#4688, part 2, `core/zynq-pl-top.js`) is written by Silinx, as Vivado's processing_system7
 wrapper and a block design would, with no block design. It holds:
@@ -2342,7 +2355,7 @@ The map is a drawing of the project (#5288, step 2): New Source ▸ Register Map
 generated from it (`core/view-hdl.js`), its row in the Design pane (its **Registers** badge first); its editor a table
 (`web/js/regmap-editor.js`), its bus (its protocol, an I²C address, an AXI4-Lite base address) in its Properties panel,
 never its toolbar (#8604), its Check (the MCP's `check_drawing`), its Header button (the MCP's `related_view` header, written in the same place with the same
-message, `core/regmap-header.js`, #8948: the bench's first microcontroller's folder, `<id>/<name>.h`, else
+message, `core/regmap-header.js`, #8948: the bench's first microcontroller's folder, `<id>/<name>.h`, `<id>/<name>.py` where it runs Python, else
 `firmware/<name>.h`; an AXI4-Lite map's its Zynq node's `ps/`, a single device's `ps/<name>.h`); the
 MCP edits it through `write_file`, as its editor saves it; Simulate Bench says a cable's accesses when its FPGA end is
 a module made from a map or one that instances its slave (the device's hierarchy, `hierModules`), its lines in the

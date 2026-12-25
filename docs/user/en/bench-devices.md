@@ -196,13 +196,26 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
 ## Register maps
 
 A **register map** (Add Source ▸ **Register Map**, `<name>.regs.json`) declares once the registers an FPGA peripheral
-shows the Arduino, and Silinx generates both sides:
+shows the microcontroller, and Silinx generates both sides:
 
 - **the FPGA's module**, named as the map, in VHDL or Verilog (the project's language), its registers behind an SPI
   slave (mode 0) or an I²C slave (at the map's address, SDA an inout port). Its HDL file is made from the map, as a
   drawing's: in the Design pane, the map's row has its **Registers** badge first;
 - **the Arduino's header**: the editor's **Header** button writes `<device>/<name>.h` (the bench's first microcontroller's folder), the registers' addresses and a
-  `<name>_read_<register>()` and `<name>_write_<register>(v)` for each, through `SPI` or `Wire`.
+  `<name>_read_<register>()` and `<name>_write_<register>(v)` for each, through `SPI` or `Wire`;
+- **a Python module** in its place, `<device>/<name>.py`, when that microcontroller runs MicroPython or CircuitPython, with the same
+  names. The program gives it the bus once; the module's first lines show how, for the device's board. On a Raspberry Pi Pico:
+
+  ```python
+  from machine import Pin, SPI
+  from pwm_regs import *
+  pwm_regs_init(SPI(0, baudrate=PWM_REGS_SPI_HZ), Pin(17, Pin.OUT, value=1))
+  pwm_regs_write_duty(128)
+  print(pwm_regs_read_count())
+  ```
+
+  A map cannot have the name of a module the board already has (`random`, `machine`) nor of the program (`main`, `code`):
+  the console says so. Write the **Header** again after changing the device's language.
 
 The editor is a table, a row for each register: its address (a register takes a byte address for each 8 bits, the least
 significant byte first), its name, its width (1 to 32 bits), its access (**rw**: written by the program and read back,

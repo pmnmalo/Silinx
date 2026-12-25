@@ -5,7 +5,7 @@
 // firmware/pwm_regs.h; in Portuguese. Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
@@ -174,5 +174,46 @@ uiTest('#8604 a register map: its bus and addresses in its Properties panel, no 
     const P = await look();
     assert.deepEqual([P.fields, P.props, P.last], [0, [['Protocolo', 'regs-bus'], ['Endereço base', 'regs-base'], ['Interrupção', 'regs-irq-on']], true]);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});
+
+// #10769: a bench whose microcontroller runs MicroPython (the regs-avr example's, its Uno a Pico): Header writes the map's
+// Python module in the Pico's folder, said, its row in the Design pane at once (the project read again); the map named as a module of the board's refused;
+// the button's tip and both lines in Portuguese
+uiTest('#10769 a register map\'s Header for a Pico in MicroPython: pwm_regs.py in its folder, its row; a name it cannot have; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'RegsPy', template: 'regs-avr' });
+  const circ = JSON.parse(await readWs(env, 'RegsPy', 'bench.circ.json'));
+  const pico = circ.parts.find((p) => p.type === 'arduino-uno');
+  delete pico.lang;
+  Object.assign(pico, { type: 'pico', firmware: '', interfaces: [{ name: 'SPI0', kind: 'spi', hz: 125000, mode: 0 }] });
+  await writeWs(env, 'RegsPy', 'bench.circ.json', JSON.stringify({ ...circ, cables: [] }, null, 2));
+  const map = JSON.parse(await readWs(env, 'RegsPy', 'fpga/pwm_regs.regs.json'));
+  delete map.generatedFile;
+  await writeWs(env, 'RegsPy', 'fpga/random.regs.json', JSON.stringify({ ...map, name: 'random' }, null, 2));
+  await page.openProject('RegsPy');
+  const open = async (f) => {
+    await page.eval(async (f) => (await import('/js/drawings-regs.js')).openRegs(f), f);
+    await page.waitFor((ed, f) => window.Silinx.active?.path === f && !!document.querySelector(`${ed} .regs-row`), [ED, f], { what: `${f}'s editor` });
+  };
+  const line = (text) => page.waitFor((t) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.trim() === t), [text], { what: text });
+  await open('fpga/pwm_regs.regs.json');
+  assert.match(await page.eval((ed) => document.querySelector(`${ed} .regs-header`).title, ED), /a module \(\.py\) where it runs Python/);
+  await page.click(`${ED} .regs-header`);
+  await waitFile('RegsPy', 'uno/pwm_regs.py', (t) => t.includes('#   pwm_regs_init(SPI(0, baudrate=PWM_REGS_SPI_HZ), Pin(17, Pin.OUT, value=1))') && t.includes('def pwm_regs_read_count():'));
+  await line('Wrote uno/pwm_regs.py, the MicroPython module of pwm_regs.regs.json.');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'pwm_regs.py'), [], { what: 'the module\'s row in the Design pane' });
+  await assert.rejects(readWs(env, 'RegsPy', 'uno/pwm_regs.h'));
+  // in Portuguese: the tip, the line, the refusal
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor((ed) => /um módulo \(\.py\) onde corre Python/.test(document.querySelector(`${ed} .regs-header`).title), [ED], { what: 'the tip in Portuguese' });
+    await page.click(`${ED} .regs-header`);
+    await line('Escrito uno/pwm_regs.py, o módulo MicroPython de pwm_regs.regs.json.');
+    await open('fpga/random.regs.json');
+    await page.waitFor(() => window.Silinx.active.regsEditor?.getModel().name === 'random', [], { what: 'the map random' });
+    await page.click(`${ED} .regs-header`);
+    await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes("random.regs.json: 'random' é um módulo do próprio Python de uma placa ou o seu programa: um programa não importaria o do mapa: módulo não escrito")), [], { what: 'the refusal in Portuguese' });
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  await assert.rejects(readWs(env, 'RegsPy', 'uno/random.py'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
