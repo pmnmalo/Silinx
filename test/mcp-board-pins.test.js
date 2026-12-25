@@ -1,12 +1,17 @@
 // list_devices of one board (#5496, server/mcp-board-pins.js): its clocks, its connectors and its pins, as its one description has
 // them (core/board-description.js, core/board-functions.js); every board of Silinx; what is not known said; a wrong argument.
-import { test } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { scratchEnv } from './server-helpers.js';
 import { MCU_BOARDS } from '../core/boards-mcu.js';
 import { BOARDS } from '../core/devices.js';
 import { boardDescription } from '../core/board-description.js';
 import { boardPins } from '../server/mcp-board-pins.js';
 
+let tmp;
+before(async () => { tmp = await scratchEnv('silinx-mcp-board-pins-'); });
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const { handle } = await import('../server/mcp.js');
 async function list(args) {
   const r = (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'list_devices', arguments: args } })).result;
