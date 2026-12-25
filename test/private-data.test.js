@@ -9,6 +9,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import './git-env.js';   // (git's own variables taken out, #10549)
 import { scanRepo, scanHistory, scanText, scanBuffer, scanFiles, nameHash, isXilinxBitstream, publicAddress, SELF } from '../scripts/check-private-data.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

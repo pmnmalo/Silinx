@@ -7,6 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import '../git-env.js';   // (git's own variables taken out, #10549)
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;

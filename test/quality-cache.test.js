@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
+import './git-env.js';   // (git's own variables taken out, #10549)
 import { hashTree, hashFiles, cacheKey, cacheGet, cachePut, cachePrune, cacheTouch, buildOrder, mayStart, markPending, buildsText, runSummary, runBuilds, dockerDown, CACHE_VERSION, doneDesigns, markDesignDone, iseReaderCode, iseKeyParts, projectsKey, reuseProjects, PROJECT_SHAPERS } from './designs-corpus/quality-cache.mjs';
 import { generateBuild } from '../server/ise.js';
 import { GOAL_IMPL } from '../packages/silinx-fpga/src/synth-open.js';

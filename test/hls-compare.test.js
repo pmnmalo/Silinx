@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import './git-env.js';   // (git's own variables taken out, #10549)
 import { sources, hlsOf, resultsOf, exportsOf, firstDifference, compareRecords, compareCheckouts, commitOf } from '../scripts/hls-compare.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');

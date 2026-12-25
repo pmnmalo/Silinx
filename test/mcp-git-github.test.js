@@ -11,6 +11,7 @@ import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { fakeGitHub } from './fake-github.mjs';
 import { rewrite } from './mcp-rewrite-helper.js';
+import './git-env.js';   // (git's own variables taken out, #10549)
 
 const GH = await import('../server/git-github.js');
 const { handle } = await import('../server/mcp.js');

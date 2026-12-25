@@ -12,6 +12,7 @@ import http from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import './git-env.js';   // (git's own variables taken out, #10549)
 import { VERSION } from '../core/version.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');

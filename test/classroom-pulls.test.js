@@ -12,6 +12,7 @@ import path from 'node:path';
 import { execFileSync, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import './git-env.js';   // (git's own variables taken out, #10549)
 import { makeTemplate, gradeClassroom } from '../server/classroom.js';
 import { classroomCommand } from '../server/classroom-cli.js';
 import { choosePulls, deadlineMs, listPulls, pullCommits, reportBody, commentPulls } from '../server/classroom-pulls.js';

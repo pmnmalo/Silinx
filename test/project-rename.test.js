@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import './git-env.js';   // (git's own variables taken out, #10549)
 import { scratchEnv } from './server-helpers.js';
 import { fakeDirectory, dump } from './fixtures/fs-access-fake.js';
 import { failing } from './fixtures/fs-access-failing.js';

@@ -19,6 +19,7 @@ import { compareProjects, mergeProjects, contributionOf } from '../core/project-
 import { applyMerge, previewMerge, undoMerge, mergeLines } from '../core/merge-apply.js';
 import { versionStore, restoreVersion, restorePlan } from '../core/versions.js';
 import { gateZip } from '../core/import-gate.js';
+import './git-env.js';   // (git's own variables taken out, #10549)
 
 let tmp;
 before(async () => {

@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { encodeDesign, makeLink } from '../core/design-link.js';
+import './git-env.js';   // (git's own variables taken out, #10549)
 
 
 let tmp;

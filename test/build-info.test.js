@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import './git-env.js';   // (git's own variables taken out, #10549)
 import { buildInfo, devChanges, labelsQuery, LABELS_BATCH } from '../scripts/build-info.mjs';
 import { VERSION, BUILD, VERSION_LABEL, versionLabel } from '../core/version.js';
 

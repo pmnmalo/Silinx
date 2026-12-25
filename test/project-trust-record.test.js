@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import './git-env.js';   // (git's own variables taken out, #10549)
 import { scratchEnv } from './server-helpers.js';
 import { isTrusted, untrustedNotice, untrustedMessage, refusedProject, UNRECORDED } from '../core/trust.js';
 

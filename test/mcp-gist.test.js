@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { decodeSvg } from './qr-helpers.js';
 import { scratchEnv } from './server-helpers.js';
 import { fakeGitHub } from './fake-github.mjs';
+import './git-env.js';   // (git's own variables taken out, #10549)
 
 
 const GH = await import('../server/git-github.js');
