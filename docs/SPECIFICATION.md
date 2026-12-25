@@ -2931,6 +2931,11 @@ including file's messages name the including file.
   bound where it is first called, up to 16 calls deep; past that, once its outermost caller's is (UVM's calls nest 51
   levels deep). Calls nest at most 64 levels deep in Verilog, 32 in VHDL: the call past the limit is an error at it ("calls nested more than 64 levels deep (a function calling another, that calls
   another…)").
+- **A C or C++ source's brackets** (#10641): Silinx HLS matches them before it reads a C++ source, or a C one with a struct,
+  a union or a class. One that matches none is the source's one error, at its place: "'{' is never closed: '}' expected
+  before the end of the file", "'}' closes no '{'", "')' expected, to close the '(' of line 3, not '}'"; in C++ a template's
+  or a library type's `<` too ("'<' is never closed: '>' expected"). Any other C source keeps the parser's own errors,
+  each at its place.
 - **A VHDL entity's ports in its architecture's declarations** (#10259): a constant, a subtype or a type may read a
   port's attributes (`constant N : integer := x'length;`, `subtype word is std_logic_vector(x'range);`); one that reads
   its value is refused ("expression is not constant"). A port of an unconstrained array type (`x : in std_logic_vector`,

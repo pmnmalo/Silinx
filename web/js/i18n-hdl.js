@@ -54,6 +54,12 @@ const HDL_PT = {
 
 const HDL_PT_PATTERNS = [
   // the limits (util.js)
+  // (Silinx HLS's: a C source's bracket that matches none, core/c-brackets.js, #10641)
+  [/^'([([{])' is never closed: '(.)' expected before the end of the file$/, "'$1' nunca é fechado: esperava-se '$2' antes do fim do ficheiro"],
+  [/^'<' is never closed: '>' expected$/, "'<' nunca é fechado: esperava-se '>'"],
+  [/^'([)\]}])' closes no '(.)'$/, "'$1' não fecha nenhum '$2'"],
+  [/^'(.)' expected, to close the '(.)' of line (\d+), not '(.)'$/, "esperava-se '$1', para fechar o '$2' da linha $3, não '$4'"],
+  [/^';' expected before the end of the file$/, "esperava-se ';' antes do fim do ficheiro"],
   [/^expression nested more than (\d+) levels deep \(parentheses, calls, unary operators\)$/, 'expressão com mais de $1 níveis de encaixe (parênteses, chamadas, operadores unários)'],
   [/^statement nested more than (\d+) levels deep \(blocks, if, case, loops, generates\)$/, 'instrução com mais de $1 níveis de encaixe (blocos, if, case, ciclos, generates)'],
   [/^calls nested more than (\d+) levels deep \(a function calling another, that calls another…\)$/, 'chamadas com mais de $1 níveis de encaixe (uma função que chama outra, que chama outra…)'],

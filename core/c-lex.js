@@ -13,6 +13,7 @@
 // defined()), #pragma; its macros are expanded in the tokens.
 
 // the headers Silinx HLS knows (docs/c-to-hdl.md); hls_stream.h and the others refused
+import { unmatchedBracket } from './c-brackets.js';
 import { cppTokens, CPP_HEADERS, isCpp } from './cpp-lex.js';
 import { CPP_OWN_HEADERS } from './cpp-headers.js';
 import { readPragma } from './c-pragma.js';
@@ -258,6 +259,7 @@ function headerKey(headers, from, name) {
   const base = name.split('/').pop();
   return Object.keys(headers).find((k) => k.split('/').pop() === base) ?? null;
 }
+const REWRITTEN = new Set(['struct', 'union', 'class']);   // (what the passes after lex's scan write as plain C)
 // (headers: the project's own, { 'name.h': text }, #include "name.h" reads them in place, #1597; their macros the
 // source's; #pragma once and include guards as C's)
 // (synthesis: __SYNTHESIS__ defined, as Vitis HLS's synthesis defines it; otherwise, the C simulation's view, the tokens
@@ -278,6 +280,14 @@ export function lex(source, file = 'input.c', { headers = null, cpp = isCpp(file
   tokens.push({ t: 'eof', v: '', line: last ? last.line + 1 : 1, col: 1 });
   const streams = new Map();
   const report = (t, m, severity = 'error') => errors.push({ file: t.file || file, line: t.line, col: t.col, message: m, severity });
+  // (the passes below look for each bracket's other end: with one that matches none, none of them runs. C of no struct is
+  // the parser's as it is written, its errors at their places; otherwise the bracket is the source's one error, #10641)
+  const bad = unmatchedBracket(tokens, cpp);
+  if (bad) {
+    const rewritten = cpp || tokens.some((t) => t.t === 'id' && REWRITTEN.has(t.v));
+    if (rewritten) report(bad.at, bad.message);
+    return { tokens: rewritten ? tokens.slice(-1) : tokens, pragmas, includes, errors, streams, structArgs: new Map(), resetCtors: new Set() };
+  }
   if (cpp) {
     // (a test bench's std::vector, generate / fill, <random> first: C tokens, core/cpp-stl.js, #1734)
     // (then the arrays of streams: a stream each element, core/c-stream-array.js, #1739; of tasks before, #1898)
@@ -294,7 +304,10 @@ export function lex(source, file = 'input.c', { headers = null, cpp = isCpp(file
     // (hls_fft.h's transforms: their config structs read, their call a C model's, core/cpp-fft.js, #1943)
     const fft = cppFft(fir.tokens, report);
     const st = cStructs(cUnions(cDesignated(cppVector(cppSugar(cppDefaultArgs(channels(cppTemplates(channels(cppStl(fft.tokens, report), true), report), false)), report)), report), report, true), report, true);
-    return { tokens: cppTokens(st.tokens, report, streams), pragmas, includes, errors, streams, structArgs: st.structArgs, resetCtors: st.resetCtors, firs: fir.firs, ffts: fft.ffts, apFloats: lib.apFloats, tbProgram: tb.program };
+    const out = cppTokens(st.tokens, report, streams), eof = tokens.at(-1);
+    // (a declaration with no ';' took the file's end with it)
+    if (out.at(-1)?.t !== 'eof') { report(eof, "';' expected before the end of the file"); out.push(eof); }
+    return { tokens: out, pragmas, includes, errors, streams, structArgs: st.structArgs, resetCtors: st.resetCtors, firs: fir.firs, ffts: fft.ffts, apFloats: lib.apFloats, tbProgram: tb.program };
   }
   const st = cStructs(cUnions(cDesignated(memcpyLoops(tokens), report), report), report, false);
   return { tokens: st.tokens, pragmas, includes, errors, structArgs: st.structArgs, resetCtors: st.resetCtors };
