@@ -422,20 +422,20 @@ function indexNode(E, base, idxExpr, loc) {
   return { k: 'bit', base, index, t: BIT, ...(E.lang === 'vhdl' ? { chk: true } : {}) };
 }
 
-// A bound that reads a signal or a variable other than a loop's (whose value at elaboration is its initial one, #4358,
-// #9734)
+// A bound that reads a signal or a variable (whose value at elaboration is its initial one, #4358, #9734), a loop's too
+// (its first turn's, #10633)
 function varBound(n) {
   let found = false;
-  walk(n, x => { if ((x.k === 'loc' && !x.loop) || x.k === 'sig') found = true; return !found; });
+  walk(n, x => { if (x.k === 'loc' || x.k === 'sig') found = true; return !found; });
   return found;
 }
 
-// The width of a slice whose bounds read signals or variables (not a loop's) if it does not depend on them (`m(a * 8 + 7 downto a * 8)`,
+// The width of a slice whose bounds read signals or variables if it does not depend on them (`m(a * 8 + 7 downto a * 8)`,
 // #4487): probed with those (a variable: an integer) at a few values, each its own (`c(h downto l)`, #10716), the same
 // width each time; null if it depends on them, or one has no such value
 function fixedWidth(E, left, right, dir) {
   const locs = [], sigs = new Map(), names = [];
-  for (const b of [left, right]) walk(b, x => { if (x.k === 'loc' && !x.loop) locs.push(x); else if (x.k === 'sig') sigs.set(x.sig, x.sig.val); return true; });
+  for (const b of [left, right]) walk(b, x => { if (x.k === 'loc') locs.push(x); else if (x.k === 'sig') sigs.set(x.sig, x.sig.val); return true; });
   if (locs.some(x => x.t.kind !== 'int') || [...sigs.keys()].some(x => x.t.kind !== 'int' && x.t.kind !== 'logic')) return null;
   let w = null;
   try {
@@ -491,7 +491,7 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   } catch {
     throw new ElabError('slice bounds must be constant (or depend only on loop variables)', loc);
   }
-  // VHDL, a slice whose bounds come from a signal or a variable (not a loop's), probed at its initial value (an unknown
+  // VHDL, a slice whose bounds come from a signal or a variable (a loop's too, #10633), probed at its initial value (an unknown
   // one is 0: `u(k + 3 downto k)` was of 1 bit, #9734; `l(w - 1 downto 0)` with w's integer'low, #4358): its width is known at run time only; its type
   // has the prefix's, and its value keeps the run-time width (an assignment takes the target's)
   // (in a function too, #10547; one that returns such a slice gives its length beside it, elab-sign.js's lengthFn, and is

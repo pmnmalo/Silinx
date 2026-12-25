@@ -1,4 +1,4 @@
-// VHDL slices whose bounds are not constants, assigned and read (#10628, #10632): a target whose length is known at run
+// VHDL slices whose bounds are not constants, assigned and read (#10628, #10632, #10633): a target whose length is known at run
 // time only (x(k downto 0) <= …) keeps the bits past it, and an ascending vector's slice (z(k to k + 3)) is at its own
 // place. Each statement for every input against its value worked out here, on the simulator, on the compiled engine (which
 // reads Silinx's synthesis Verilog), in View C Model's C, and on Yosys's netlist.
@@ -47,7 +47,22 @@ MADE.push([`x(k + 1 downto 0) := ${S} & c(7);`, (c, d, k) => put(c, k + 2, 0, (d
   [`x(k + 2 downto 0) := ${S} & "01";`, (c, d, k) => put(c, k + 3, 0, (d << 2) | 1)],
   // (a slice after another part, #9963)
   [`x(k + 1 downto 0) := c(7) & ${S};`, (c, d, k) => put(c, k + 2, 0, ((c >> 7) << (k + 1)) | num(d, k))], [`x(2 * k + 1 downto 0) := ${S} & ${T};`, (c, d, k) => put(c, 2 * k + 2, 0, (d << (k + 1)) | num(c, k))]);
+// slices whose length changes with a loop's variable (#10633): each turn's own
+const turn = (s, r = '0 to 3') => `for i in ${r} loop if i = k then ${s} end if; end loop;`;
+const LOOPS = [
+  [turn('x(i downto 0) := d(i downto 0);'), (c, d, k) => put(c, k + 1, 0, d)],
+  [turn("x(i downto 0) := (others => '1');"), (c, d, k) => put(c, k + 1, 0, 255)],
+  [turn('x(i downto 0) := not d(i downto 0);', '3 downto 0'), (c, d, k) => put(c, k + 1, 0, ~d)],
+  [turn('x(7 downto i) := d(7 downto i);'), (c, d, k) => put(c, 8 - k, k, d >> k)],   // (its first turn's the longest)
+  [turn('x(i - 1 downto 0) := d(i - 1 downto 0);'), (c, d, k) => put(c, k, 0, d)],   // (null in its first turn)
+  ['for i in 1 to 4 loop x(2 * i - 1 downto 0) := x(i - 1 downto 0) & d(i - 1 downto 0); end loop;', (c, d) => [1, 2, 3, 4].reduce((o, i) => put(o, 2 * i, 0, ((o & ones(i)) << i) | (d & ones(i))), c)],
+  ['for i in 4 to 7 loop for j in 0 to 3 loop if i - 4 = k and j = 3 - k then x(i downto j) := d(i - j downto 0); end if; end loop; end loop;', (c, d, k) => put(c, 2 * k + 2, 3 - k, d)],
+  [turn('x := std_logic_vector(resize(unsigned(d(i downto 0)), 8));'), (c, d, k) => num(d, k)],
+  [turn('x := std_logic_vector(resize(signed(d(i downto 0)), 8));'), (c, d, k) => (num(d, k) << (31 - k)) >> (31 - k)],
+  [turn('if d(i downto 0) = "101" then x := x"01"; else x := x"00"; end if;'), (c, d, k) => +(k === 2 && (d & 7) === 5)],
+];
 const Z = [
+  [turn('z(0 to i) := d(i downto 0);'), (c, d, k) => put(c, k + 1, 7 - k, d)],
   ['z(0 to k) := d(k downto 0);', (c, d, k) => put(c, k + 1, 7 - k, d)],
   ["z(k to 7) := (others => '1');", (c, d, k) => put(c, 8 - k, 0, 255)],
   ['z(k to k + 3) := d(3 downto 0);', (c, d, k) => put(c, 4, 4 - k, d)],
@@ -57,7 +72,7 @@ const Z = [
   ['z := std_logic_vector(resize(unsigned(z(0 to k)), 8));', (c, d, k) => c >> (7 - k)],
   ['z := std_logic_vector(resize(unsigned(z(k to 7)), 8));', (c, d, k) => c & ones(8 - k)],
 ];
-const CASES = [...[...X, ...MADE].map(([s, f]) => ({ s, f, v: 'x' })), ...Z.map(([s, f]) => ({ s, f, v: 'z' }))];
+const CASES = [...[...X, ...MADE, ...LOOPS].map(([s, f]) => ({ s, f, v: 'x' })), ...Z.map(([s, f]) => ({ s, f, v: 'z' }))];
 const sourceOf = (cases) => [{ path: 't.vhd', lang: 'vhdl', text: `library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;

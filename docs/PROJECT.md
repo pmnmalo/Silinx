@@ -479,8 +479,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   A function's result has the sign of the type it declares, whatever its arguments' (#10516).
   Without it, `std_logic_vector`s of different lengths are never equal, a slice's whose length is known at run time only
   (`c(k downto 0) = "111"`) too (#9956).
-  A slice's length is known at run time only when it changes with a signal or a variable of its bounds
-  (`c(h downto l)`, #10716); `c(4 * i + 3 downto 4 * i)`'s does not.
+  A slice's length is known at run time only when it changes with a signal, a variable or a loop's variable of its bounds
+  (`c(h downto l)`, #10716; `v(i downto 0)`, each turn's own, #10633); `c(4 * i + 3 downto 4 * i)`'s does not.
   A slice whose length is known at run time only, assigned (`x(k downto 0) <= c(k downto 0)`), writes its own bits alone, the
   others kept, and nothing when it is null; the synthesis refuses one among the targets of an aggregate (#10628). A slice of
   an ascending vector (`z(k to k + 3)`) is at its own bits whatever its bounds (#10632). An assignment with a slice of a
