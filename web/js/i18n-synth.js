@@ -56,6 +56,9 @@ export const SYNTH_PT_PATTERNS = [
   // the line that carries one, its tag kept by the console
   [/^the net '(.+)' of the netlist is driven twice, in a design with no tri-state: the netlist is not the design's$/, "a net '$1' da netlist tem dois drivers, num projeto sem tri-state: a netlist não é a do projeto"],
   [/^(\d+) nets of the netlist are driven twice, (.+), in a design with no tri-state: the netlist is not the design's$/, '$1 nets da netlist têm dois drivers, $2, num projeto sem tri-state: a netlist não é a do projeto'],
+  [/^signal (.+): its tri-state drivers are made one, in logic: the OR of those that are on, 1 when none is$/, 'sinal $1: os seus drivers tri-state passam a um só, em lógica: o OU dos que estão ligados, 1 quando nenhum está'],
+  [/^signal (.+): a tri-state net that logic reads is made of logic: it reads 1 when nothing drives it$/, 'sinal $1: uma net tri-state lida por lógica é feita em lógica: lê-se 1 quando nada a comanda'],
+  [/^signal (.+): the synthesis does not follow its tri-state(?:, given by '(.+)')?: a pin of it may be driven when it should be off$/, (m, n, by) => `sinal ${n}: a síntese não segue o seu tri-state${by ? `, dado por '${by}'` : ''}: um pino seu pode ficar comandado quando devia estar desligado`],
   [/^Port <(.+)> has illegal connections\. This port is connected to an input buffer \((.+), (\w+)\) and other components: read the output of the buffer$/, 'O porto <$1> tem ligações ilegais. Está ligado a um buffer de entrada ($2, $3) e a outros componentes: leia a saída do buffer'],
   [/^synthesis failed: ([\s\S]+)$/, (m, e) => `a síntese falhou: ${t(e)}`],
   // the processes and the instances (synth-module.js, synth-verilog.js)

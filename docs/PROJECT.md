@@ -707,6 +707,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   takes one of the two. A net that only the netlist drives twice, in a design with no tri-state, stops the synthesis:
   "synthesis failed: the net '<n>' of the netlist is driven twice, in a design with no tri-state: the netlist is not the
   design's".
+* **A tri-state (a Z) in the synthesis** (#10902, #10895), with the Silinx toolchain, in every family: a pin is off exactly when its source is Z, whatever the
+  form of the source: one enable or a choice among several values, `if` or `case`, a loop, a function, a variable, a register (its enable is a register too), a
+  record's field, an array's word, a task or a procedure, a module's inout. A net copied to several pins has a tri-state buffer on each. Inside the device there is no tri-state:
+  a net that logic reads is made of logic, as XST makes it (Xst:2041), with the warning "signal <n>: a tri-state net that logic reads is made of logic: it reads 1 when nothing
+  drives it"; one with several drivers is the OR of those that are on, 1 when none is (Xst:2039), "signal <n>: its tri-state drivers are made one, in logic: the OR
+  of those that are on, 1 when none is". What reads an `inout` port of the design reads the pin. The simulation stays as the language says: Z, read as X. A Z
+  given by a function, a task or a procedure that cannot be written in its caller's place (one that calls itself a number of times that is not known; a function that assigns a
+  signal and is called in one choice alone) is not followed: "signal <n>: the synthesis does not follow its tri-state, given by '<name>': a pin of it may be driven when it should be off".
 * **A pin that a pad cell drives and that is read directly too** (#10882), on the Spartan-3E and the Spartan-6 with the Silinx toolchain: a pin with an
   instantiated `OBUFT` or `IOBUF` that the design reads itself (logic, a clock, an output that copies it) is read through the pad's input buffer. The
   `OBUFT` is built as an `IOBUF` of the same name, parameters and attributes; an `IOBUF`'s readers take its `O`, whether the design uses it or not, with no

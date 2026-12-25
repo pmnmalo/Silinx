@@ -1497,7 +1497,7 @@
     "export: ISE symbols not in the Xilinx library: xl_tbufe_w1, xl_tbuft_w1, xl_tbufe_w2 — add the returned HDL (.vhd) and .sym files to the ISE project"
    ],
    "synth": [
-    "Warning: multiple conflicting drivers for tristate.$…"
+    "signal y: its tri-state drivers are made one, in logic: the OR of those that are on, 1 when none is (line 13)"
    ]
   }
  },

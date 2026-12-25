@@ -73,6 +73,11 @@ const CONCAT = {
   'VHDL, by elements': [VHDL2('i => a, t => en, o => q(0), io(1) => y(3), io(0) => y(0)'), 1n],
   'VHDL, by a slice': [VHDL2('i => a, t => en, o => q(0), io(1 downto 0) => y(2 downto 1)'), 1n],
 };
+// (what the tri-states are made, #10895)
+const SAID = {
+  'two modules on one bit': ['signal y: its tri-state drivers are made one, in logic: the OR of those that are on, 1 when none is (line 5)'],
+  'one nested, with a whole net': ['signal n: a tri-state net that logic reads is made of logic: it reads 1 when nothing drives it (line 6)'],
+};
 /** The case's text, the bits of q it does not drive at 0 (Yosys warns of a wire with no driver). */
 const tied = (text, q) => [0, 1, 2, 3].filter(k => !(q >> BigInt(k) & 1n))
   .reduce((t, k) => (/^library/.test(t) ? t.replace(/\nend;$/, `\n  q(${k}) <= '0';\nend;`) : t.replace(/\nendmodule\n$/, `\nassign q[${k}] = 1'b0;\nendmodule\n`)), text);
@@ -81,8 +86,7 @@ for (const [name, [text, q]] of [...Object.entries(CASES), ...Object.entries(CON
     const r = await built(tied(text, q));
     assert.equal(r.differs, null);
     assert.equal(r.known & q, q, 'what the design reads is known at times');
-    // (two tri-states on one pad: Yosys's own warning, a whole net's too)
-    assert.deepEqual([...new Set(r.warnings.map(w => w.replace(/t_syn\.v:\d+\$ternary\$\d+/, '…')))], name === 'two modules on one bit' ? ['Warning: multiple conflicting drivers for t.$…_Y:'] : []);
+    assert.deepEqual(r.warnings, SAID[name] ?? []);
   });
 }
 
