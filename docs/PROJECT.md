@@ -899,8 +899,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   OrangeCrab's, the MachXO3LF Starter Kit's…), a 2-bit one, `inv_led`, between its gates and its port `led`; its test bench and its Try it stimuli inverted with
   each, #9753, `core/example-levels.js`; Design Properties and Change… draw them or take them away with
   a device's board and say so, and leave a drawing the user changed there as it is; **vga-fpga's pixels' clock** is made by the
-  FPGA's own PLL or DCM where the board's clock is slower than a pixel's 25 MHz (#10609, `core/example-clock.js`: the iCEBreaker +
-  VGA and the iCEstick + VGA, 25.125 MHz; the GateMate Evaluation Board + VGA and the Elbert V2, 25.2 MHz; HSYNC within 0.5 % of
+  FPGA's own PLL, MMCM or DCM where the board's clock is slower than a pixel's 25 MHz (#10609, `core/example-clock.js`: the iCEBreaker +
+  VGA and the iCEstick + VGA, 25.125 MHz; the GateMate Evaluation Board + VGA, the Cmod A7, the Arty S7, the MachXO3LF Starter
+  Kit + VGA and the Elbert V2, 25.2 MHz; HSYNC within 0.5 % of
   31.5 kHz, the pixels' clock within VESA's 0.5 % of 25.175 MHz): such a project has one more source, `vga_clock.vhd`, in VHDL as the example's others, and vga.vhd clocks its pixels
   with it where CLK_HZ is under 25 MHz, so the test bench, which gives 50 MHz, runs with the clock past it; the design is in reset
   until that clock is locked (vga_sync.vhd's counters, the pulses and the colour); every other board's

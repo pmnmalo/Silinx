@@ -1,6 +1,6 @@
 // vga-fpga on the boards whose clock is slower than a pixel's, 25 MHz (#10609, core/example-clock.js): its pixels' clock made
-// by the iCE40's PLL (the iCEBreaker + VGA, the iCEstick + VGA), the GateMate's (its evaluation board + VGA) and the
-// Spartan-3A's DCM (the Elbert V2); the project of every other board the example's, byte for byte. HSYNC measured on the
+// by the iCE40's PLL (the iCEBreaker + VGA, the iCEstick + VGA), the GateMate's (its evaluation board + VGA), the MachXO3's
+// (its Starter Kit + VGA), the 7-series' MMCM (the Cmod A7, the Arty S7) and the Spartan-3A's DCM (the Elbert V2); the project of every other board the example's, byte for byte. HSYNC measured on the
 // simulation's waveform and by the Board Emulator's monitor, its picture pixel by pixel; the test bench with no warning; the
 // board changed to and from such a one (change_device, set_design_properties), the example's files back; the user's own
 // vga.vhd left alone.
@@ -37,7 +37,7 @@ async function ok(name, args = {}) {
   return { text: r.content[0].text, data: r.structuredContent };
 }
 const EX = example('vga-fpga'), TEXTS = Object.fromEntries(EX.sources.map((s) => [s.path, s.text]));
-const MADE = { 'icebreaker-vga': 25.125, 'icestick-vga': 25.125, 'gatemate-evb-vga': 25.2, 'elbert-v2': 25.2 };
+const MADE = { 'icebreaker-vga': 25.125, 'icestick-vga': 25.125, 'gatemate-evb-vga': 25.2, 'cmod-a7': 25.2, 'arty-s7': 25.2, 'machxo3-sk-vga': 25.2, 'elbert-v2': 25.2 };
 
 // vga-fpga's design on a board, its generics the board's
 function onBoard(board) {

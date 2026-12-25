@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// vga-fpga on a board whose clock is slower than a pixel's, 25 MHz (#10609): its pixels' clock made by the FPGA's own PLL or
-// DCM. The project gets one more source, vga_clock.vhd, beside vga.vhd (each family's own: its clock manager is another
+// vga-fpga on a board whose clock is slower than a pixel's, 25 MHz (#10609): its pixels' clock made by the FPGA's own PLL,
+// MMCM or DCM. The project gets one more source, vga_clock.vhd, beside vga.vhd (each family's own: its clock manager is another
 // primitive), and vga.vhd clocks its pixels with it where CLK_HZ, the board's clock, is under 25 MHz: the example's test
 // bench, which gives 50 MHz, simulates the same design with the clock past it. Until that clock is locked the design is in
 // reset: vga_sync.vhd's counters at the picture's start, the monitor's pulses at rest and its colour black. On another board
@@ -84,6 +84,18 @@ const ice40 = (cell, pin) => ({ mhz: 25.125, text: source({
         port map ( ${pin} => clk, PLLOUTGLOBAL => fast, LOCK => locked, RESETB => '1', BYPASS => '0' );
 ` }) });
 
+// the 7-series' MMCM (CLKIN1_PERIOD: the board's clock's)
+const mmcm = (period) => ({ mhz: 25.2, text: source({
+  what: "7-series' MMCM",
+  how: ['12 MHz x CLKFBOUT_MULT_F / CLKOUT0_DIVIDE_F = 12 x 63 / 30 = 25.2 MHz: a line of 800 pixels every 31.75 us (31.5 kHz)'],
+  library: 'library UNISIM;\nuse UNISIM.VComponents.all;',
+  decls: '    signal feedback, made : STD_LOGIC;\n',
+  body: `    mmcm: MMCME2_BASE
+        generic map ( CLKIN1_PERIOD => ${period}, CLKFBOUT_MULT_F => 63.0, CLKOUT0_DIVIDE_F => 30.0 )
+        port map ( CLKIN1 => clk, CLKFBIN => feedback, CLKFBOUT => feedback, RST => '0', PWRDWN => '0', CLKOUT0 => made, LOCKED => locked );
+    net: BUFG port map ( I => made, O => fast );
+` }) });
+
 /** The boards whose vga-fpga makes its pixels' clock: { mhz: its frequency, text: vga_clock.vhd }. */
 export const VGA_CLOCKS = {
   'icebreaker-vga': ice40('SB_PLL40_PAD', 'PACKAGEPIN'),
@@ -95,6 +107,17 @@ export const VGA_CLOCKS = {
     body: `    pll: CC_PLL
         generic map ( REF_CLK => "10.0", OUT_CLK => "25.2", PERF_MD => "SPEED", CI_FILTER_CONST => 2, CP_FILTER_CONST => 4 )
         port map ( CLK_REF => clk, CLK_FEEDBACK => '0', USR_CLK_REF => '0', USR_LOCKED_STDY_RST => '0', USR_PLL_LOCKED => locked, CLK0 => fast );
+` }) },
+  'cmod-a7': mmcm('83.33'),
+  'arty-s7': mmcm('83.333'),
+  'machxo3-sk-vga': { mhz: 25.2, text: source({
+    what: "MachXO3's PLL",
+    how: ['the VCO at 12 MHz x CLKFB_DIV x CLKOP_DIV = 12 x 3 x 14 = 504 MHz, divided by CLKOS_DIV: 504 / 20 = 25.2 MHz,', 'a line of 800 pixels every 31.75 us (31.5 kHz)'],
+    library: 'library machxo3l;\nuse machxo3l.components.all;',
+    decls: '    signal feedback : STD_LOGIC;\n',
+    body: `    pll: EHXPLLJ
+        generic map ( CLKI_DIV => 1, CLKFB_DIV => 3, CLKOP_DIV => 14, CLKOP_CPHASE => 13, CLKOS_DIV => 20, CLKOS_CPHASE => 19 )
+        port map ( CLKI => clk, CLKFB => feedback, CLKOP => feedback, CLKOS => fast, RST => '0', STDBY => '0', LOCK => locked );
 ` }) },
   'elbert-v2': { mhz: 25.2, text: source({
     what: "Spartan-3A's DCM",

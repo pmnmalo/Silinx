@@ -402,6 +402,27 @@ test('#10609 the iCE40\'s PLL (SB_PLL40_CORE, SB_PLL40_PAD) and the GateMate\'s 
     "CC_PLL #(.REF_CLK(\"50.0\"), .OUT_CLK(\"80.0\"), .CLK180_DOUB(1)) u(.CLK_REF(clk), .CLK180(c), .USR_PLL_LOCKED(lock));"])
     await assert.rejects(compileDesign(designOf(PLL_TOP(made), 'p'), { run: yosysNode }), /the PLL '.*' is in a mode the compiled simulator has no model of/);
 });
+// (the 7-series' MMCM and the MachXO2's and MachXO3's PLL: every output, its phase and its duty cycle, the resets)
+const MMCM = (g, conns) => `wire fb; MMCME2_BASE #(${g}) u(.CLKIN1(clk), .CLKFBIN(fb), .CLKFBOUT(fb), .LOCKED(lock), ${conns});`;
+const XO = (g, conns) => `wire fb; EHXPLLJ #(${g}) u(.CLKI(clk), .LOCK(lock), ${conns});`;
+test('#10609 the MMCME2_BASE and the EHXPLLJ compiled: their outputs, both edges, phases, duty cycles, their lock and their resets, as the event-driven simulator\'s; what has no compiled model is said', async () => {
+  for (const [made, inputs] of [
+    [MMCM('.CLKFBOUT_MULT_F(63.0), .CLKOUT0_DIVIDE_F(30.0)', ".RST(1'b0), .PWRDWN(1'b0), .CLKOUT0(c)")],
+    [MMCM('.CLKFBOUT_MULT_F(9.125), .DIVCLK_DIVIDE(2), .CLKOUT1_DIVIDE(5), .CLKOUT1_PHASE(-72.0), .CLKOUT1_DUTY_CYCLE(0.3), .CLKFBOUT_PHASE(36.0)', ".RST(1'b0), .PWRDWN(1'b0), .CLKOUT1(c)")],
+    [MMCM('.CLKFBOUT_MULT_F(4.0), .CLKOUT2_DIVIDE(12)', ".RST(rst), .PWRDWN(1'b0), .CLKOUT2(c)"), { p: 0.05 }],
+    [XO(".CLKFB_DIV(3), .CLKOP_DIV(14), .CLKOP_CPHASE(13), .CLKOS_DIV(20), .CLKOS_CPHASE(19)", ".CLKFB(fb), .CLKOP(fb), .CLKOS(c), .RST(1'b0), .STDBY(1'b0)")],
+    [XO('.CLKI_DIV(3), .CLKFB_DIV(2), .FEEDBK_PATH("INT_OS"), .CLKOS_DIV(9), .CLKOS_CPHASE(4), .CLKOS2_DIV(6), .CLKOS2_CPHASE(1), .CLKOS2_FPHASE(3)', ".CLKFB(1'b0), .CLKOS2(c), .RST(1'b0)")],
+    [XO('.CLKFB_DIV(1), .CLKOP_DIV(8), .CLKOP_CPHASE(7), .CLKOS3_DIV(16), .CLKOS3_CPHASE(15), .PLLRST_ENA("ENABLED")', '.CLKFB(fb), .CLKOP(fb), .CLKOS3(c), .RST(rst)'), { p: 0.05 }],
+  ]) {
+    const sim = await compileDesign(designOf(PLL_TOP(made), 'p'), { run: yosysNode });
+    assert.deepEqual([sim.warnings, sim.model.stats.dcms], [[], 1], made);
+    await same(PLL_TOP(made), 'p', { cycles: 300, p: 0, ...inputs });
+  }
+  for (const [made, why] of [[XO('.FRACN_ENABLE("ENABLED"), .FRACN_DIV(5)', '.CLKFB(fb), .CLKOP(fb), .CLKOS(c)'), /has a fractional-N divider, .*no model of it/],
+    [XO('.CLKFB_DIV(1)', '.CLKFB(fb), .CLKOP(fb), .CLKOS(c), .PHASESTEP(rst)'), /has its dynamic phase or its clock enables driven by the design/],
+    [MMCM('.CLKOUT1_DUTY_CYCLE(1.0)', '.CLKOUT1(c)'), /the MMCM '.*' has a multiplier, a divider or a duty cycle out of its range/]])
+    await assert.rejects(compileDesign(designOf(PLL_TOP(made), 'p'), { run: yosysNode }), why);
+});
 test('PLL_BASEs reset by an active-low button and by a register of a PLL\'s clock, a DCM_SP on a PLL\'s clock, BUFIO2s inverted and bypassed, a BUFGCE (Verilog)', async () => {
   const sim = await compileDesign(designOf(fixture('pll_rst.v'), 'pll_rst_v'), { run: yosysNode });
   assert.deepEqual(sim.warnings, []);
