@@ -255,5 +255,12 @@ test('#8613 related_view analysis: lock-fpga\'s alarm net as its editor\'s ∑ A
   const big = await ok({ project: 'pn', path: 'basys2/src/big.pn.json', view: 'analysis' });
   assert.match(big.text, /20000\+ reachable markings \(stopped at 20000: the results are partial\)\.\nBounded: unknown \(partial graph\): at most \d+ tokens in a place in the markings explored\nDeadlocks: none in the markings explored \(partial graph\)\nLive: unknown \(partial graph\)\n/);
   assert.deepEqual([big.data.truncated, big.data.safe, big.data.live, big.data.reversible], [true, false, null, null]);
+  // (its invariants too many to compute, #10826: conservative unknown)
+  const ids = (c) => Array.from({ length: 72 }, (_, i) => `${c}${i}`);
+  await call('write_file', { project: 'pn', path: 'basys2/src/wide.pn.json', text: JSON.stringify({ kind: 'petri', name: 'wide', places: [...ids('a'), ...ids('b')].map(id => ({ id, name: id })), transitions: [{ id: 't', name: 't' }],
+    arcs: [...ids('a').map(p => ({ id: `x${p}`, from: p, to: 't' })), ...ids('b').map(p => ({ id: `x${p}`, from: 't', to: p }))] }) });
+  const wide = await ok({ project: 'pn', path: 'basys2/src/wide.pn.json', view: 'analysis' });
+  assert.match(wide.text, /\nConservative: unknown \(too many invariants to compute\)\n[^]*\nP-invariants \(weighted token sums that never change\):\n {2}too many to compute\n/);
+  assert.equal(wide.data.conservative, null);
   await fails({ project: 'pn', path: 'basys2/src/lock.fsm.json', view: 'analysis' }, 'basys2/src/lock.fsm.json: a Petri net (.pn.json) has an Analysis');
 });

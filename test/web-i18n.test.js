@@ -803,6 +803,7 @@ test('#10795 a Petri net\'s partial Analysis in Portuguese', () => {
     'no: the net has no transitions': 'não: a rede não tem transições',
     'did not fire in the markings explored': 'não disparou nas marcações exploradas',
     'can fire; always again: unknown': 'pode disparar; sempre de novo: desconhecido',
+    'unknown (too many invariants to compute)': 'desconhecido (demasiados invariantes para calcular)',   // (#10826)
     '4 or more': '4 ou mais', '3 bits or more': '3 bits ou mais', '1 flip-flop or more': '1 flip-flop ou mais',
   })) assert.equal(t(en), pt, en);
 });

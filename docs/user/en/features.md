@@ -220,6 +220,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   Analysis that stops at its limit of 20 000 markings says that its results are partial, and of what it did not find
   only that the markings explored do not have it: whether the net is live or reversible, or how many tokens a place may
   hold below its capacity, is then unknown; a net with no transitions is not live (#10795).
+  With too many invariants to compute, whether it is conservative is unknown (#10826).
 - **Boolean Algebra / Karnaugh Map** (it was Truth Table; *Tools ▸ Boolean Algebra / Karnaugh Map…*, Add Source ▸
   *Boolean Algebra (.bool.json)*): name 1–16 inputs (a table of more than 256 rows scrolls in its own box, its rows drawn as they
   come into view; a very long expression shown in part; the divider between the table and its expressions dragged left or right) and any number of outputs, click the cells (0 → 1 → X don't care)

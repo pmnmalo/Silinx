@@ -82,3 +82,13 @@ test('#10795 a net with no transitions is not live', () => {
   assert.deepEqual(analysisText(m, analyzePetri(m)).props.slice(0, 3), [{ name: 'Bounded', ok: true, text: 'safe (at most 1 token in each place)' },
     { name: 'Deadlocks', ok: false, text: '1 reachable marking where no transition can fire' }, { name: 'Live', ok: false, text: 'no: the net has no transitions' }]);
 });
+
+// #10826: one transition from 72 places to 72 others: 72 × 72 P-invariants, past the limit; it is conservative, and was said not to be
+test('#10826 the invariants too many to compute: conservative unknown', () => {
+  const ids = (c) => Array.from({ length: 72 }, (_, i) => `${c}${i}`);
+  const m = normalizePetri({ name: 'wide', places: [...ids('a'), ...ids('b')].map(id => ({ id, name: id, tokens: id[0] === 'a' ? 1 : 0 })), transitions: [{ id: 't', name: 't' }],
+    arcs: [...ids('a').map(p => ({ id: `x${p}`, from: p, to: 't' })), ...ids('b').map(p => ({ id: `x${p}`, from: 't', to: p }))] });
+  const a = analyzePetri(m), t = analysisText(m, a);
+  assert.deepEqual([a.truncated, a.pInvariants, a.conservative, t.pInvariants], [false, null, null, null]);
+  assert.deepEqual(t.props.at(-1), { name: 'Conservative', ok: null, text: 'unknown (too many invariants to compute)' });
+});

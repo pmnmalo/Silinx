@@ -66,7 +66,7 @@ export const PETRI_PT = {
   // (a graph explored in part, a net with no transitions, #10795)
   'none in the markings explored (partial graph)': 'nenhum nas marcações exploradas (grafo parcial)', 'no: the net has no transitions': 'não: a rede não tem transições',
   'did not fire in the markings explored': 'não disparou nas marcações exploradas', 'can fire; always again: unknown': 'pode disparar; sempre de novo: desconhecido',
-  '1 flip-flop or more': '1 flip-flop ou mais',
+  '1 flip-flop or more': '1 flip-flop ou mais', 'unknown (too many invariants to compute)': 'desconhecido (demasiados invariantes para calcular)',
   'Show': 'Mostrar', 'Simulate from this marking': 'Simular a partir desta marcação',
   'P-invariants (weighted token sums that never change)': 'Invariantes P (somas pesadas de marcas que nunca mudam)',
   'T-invariants (firing counts that bring a marking back)': 'Invariantes T (contagens de disparos que repõem uma marcação)',
