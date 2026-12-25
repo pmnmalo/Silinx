@@ -2,7 +2,7 @@ In short:
 
 - **Spartan-6:** an output with an I/O standard other than LVCMOS25 and a drive other than 12 mA (`IOSTANDARD = LVCMOS33 | DRIVE = 8`) has the
   strength asked for in the bitstream; since 16.0.0 it had another, often a stronger one. Make the bitstream of such a design again.
-- **Spartan-6:** an LVCMOS15 or LVCMOS12 output with no drive given, on a pin of bank 0 or 2, is now an error that says which drives work, as in ISE.
+- **Spartan-6:** an LVCMOS15 or LVCMOS12 output with no drive given, with a LOC on a pin of bank 0 or 2, is now an error that says which drives work, as in ISE.
 
 In detail:
 
@@ -17,5 +17,6 @@ In detail:
 - **What ISE has not is refused before the placement**, by the port, the drive and the pad's bank, with what works: ISE's bitgen has less in the top
   and bottom banks (0 and 2): LVCMOS15 up to 8 mA and LVCMOS12 up to 6 mA, so not their default of 12 mA, LVCMOS25 and LVCMOS18 up to 16 mA
   (`y: DRIVE = 12 (the default) at LVCMOS15 in bank 0: 2, 4, 6 or 8 mA only there, as in ISE; 12 mA in bank 1 or 3`). As on the Spartan-3E, a
-  warning when the run makes no bitstream; a standard not measured the same way.
+  warning when the run makes no bitstream; a standard not measured the same way. An output without a LOC is given a pad of bank 1 or 3, as ISE's
+  map gives it.
   Tests: s6-pad-drives, s6-iob.

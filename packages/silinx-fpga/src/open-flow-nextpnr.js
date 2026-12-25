@@ -350,13 +350,7 @@ export function iosWithoutBits(ios, free, padFeats) {
     if (mode === 'I') continue;
     // (12 mA, the default: the standard's own bits, but in a database that has a feature for it as for any, the Spartan-6's)
     const of = `${std === 'LVCMOS33' ? 'O' : `O:${std}`}:DRIVE:`, mA = drive || '12', own = !Object.keys(feats).some(f => f.endsWith(':DRIVE:12'));
-    if (own && mA === '12') continue;
-    if (feats[of + mA]) {
-      // (no LOC, and not every bank has it: nextpnr could give it a pad of one that has not)
-      const all = banksWith(`O:${std}`), banks = banksWith(of + mA), any = Object.keys(every).filter(f => f.startsWith(of) && banksWith(f).length === all.length).map(f => +f.slice(of.length)).sort((a, b) => a - b);
-      if (!loc && banks.length < all.length) out.push(`${name}: DRIVE = ${mA}${drive ? '' : ' (the default)'} at ${std} with no LOC: ${mA} mA only on a pad of bank ${list(banks)}, as in ISE: give it a LOC there, or ${list(any)} mA`);
-      continue;
-    }
+    if (feats[of + mA] || (own && mA === '12')) continue;
     const drives = [...(own ? [12] : []), ...Object.keys(feats).filter(f => f.startsWith(of)).map(f => +f.slice(of.length))].sort((a, b) => a - b);
     const said = `${name}: DRIVE = ${mA}${drive ? '' : ' (the default)'} at ${std}`, banks = banksWith(of + mA);
     // (a drive some banks have: the pad's bank and those)

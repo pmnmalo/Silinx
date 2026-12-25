@@ -8,7 +8,7 @@ import { parseXdl, writeXdl } from './xdl.js';
 import { loadChipdb } from './nextpnr-io.js';
 import { iosWithoutBits, refuseWithoutBits } from './open-flow-nextpnr.js';
 import { s6Sites } from './fpga/s6/sites.js';
-import { fixedSitesS6 } from './fpga/s6/fixed-sites.js';
+import { fixedSitesS6, sidePadsS6 } from './fpga/s6/fixed-sites.js';
 import { placedXdlS6 } from './fpga/s6/xdl.js';
 import { checkRoutingS6 } from './fpga/s6/route-check.js';
 import { analyzeTimingS6 } from './fpga/s6/timing.js';
@@ -70,7 +70,9 @@ export function mountNextpnrS6(ctx) {
   }
 
   async function runPar() {
-    const device = io.device(), { packed, phys } = state(), sites = state().sites || s6Sites(device), nl = netlist();
+    const device = io.device(), { packed } = state(), sites = state().sites || s6Sites(device), nl = netlist();
+    let phys;
+    try { phys = sidePadsS6(state().phys, sites); } catch (e) { throw new StepError(`placement failed: ${e.message}`, [], 'Give it a LOC on a pad of those banks, or a smaller DRIVE, in the constraints (UCF).'); }
     // (#10865) an I/O the bitstream cannot be made of: said by its port before the placement, as the Spartan-3E's (#9718)
     const ios = phys.insts.filter(inst => inst.kind === 'iob').map(({ port, loc, dir, cons = {} }) => ({
       name: port, loc, iostandard: cons.iostandard, mode: { in: 'I', out: 'O' }[dir] ?? 'IO', ...(cons.drive ? { drive: String(cons.drive) } : {}) }));

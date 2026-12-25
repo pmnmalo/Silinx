@@ -8,15 +8,41 @@
 // BSCAN on the site of its JTAG chain (#3766). nextpnr's own packer (nextpnr's Map, fpga/s6/nextpnr-pack.js packInput)
 // places the pads and global buffers itself, on bonded pads.
 //
+//   sidePadsS6(phys, sites) -> phys, a pad given to the outputs without a LOC whose drive only banks 1 and 3 have (#10865)
 //   fixedSitesS6(phys, sites) -> { fixed: Map instance name -> site name, warnings }   (a PlaceError when one cannot be)
 import { PlaceError } from '../place-common.js';
 import { vccoOfStandard } from '../device-sites.js';
 import { clockPad } from './clock-lines.js';
+import { driveBits } from './pad-drives.js';
 
 export { PlaceError };
 
 /** The VCCO of an IOB: its I/O standard's (ISE's default LVCMOS25). */
 const vccoOfIob = inst => vccoOfStandard(inst.cons?.iostandard || 'LVCMOS25');
+
+/**
+ * The physical design with a pad given to each output without a LOC whose drive only the side banks have (LVCMOS15's
+ * and LVCMOS12's default of 12 mA: pad-drives.js), one of those banks, as ISE's map gives it (#10865): a bank of its VCCO
+ * by the I/Os with a LOC, else one with none, a pad that is no clock's first. phys itself when there is none; a PlaceError
+ * when no such pad is free.
+ */
+export function sidePadsS6(phys, sites) {
+  const bits = (inst, bank) => driveBits(String(inst.cons?.iostandard || 'LVCMOS25').toUpperCase(), inst.cons?.drive || 12, bank);
+  const side = phys.insts.filter(i => i.kind === 'iob' && !i.loc && i.dir !== 'in' && bits(i, 1) && !bits(i, 0));
+  if (!side.length) return phys;
+  const taken = new Set(), bankV = new Map(), given = new Map();
+  const take = (pad, v) => { taken.add(pad.name); if (v != null && !bankV.has(pad.bank)) bankV.set(pad.bank, v); };
+  for (const inst of phys.insts) if (inst.kind === 'iob' && sites.pads.has(inst.loc)) take(sites.pads.get(inst.loc), vccoOfIob(inst));
+  const pads = [...sites.pads.values()].filter(p => p.bank === 1 || p.bank === 3).sort((a, b) => a.bufg.length - b.bufg.length);
+  for (const inst of side) {
+    const v = vccoOfIob(inst), free = pads.filter(p => !taken.has(p.name));
+    const pad = free.find(p => bankV.get(p.bank) === v) ?? free.find(p => !bankV.has(p.bank));
+    if (!pad) throw new PlaceError(`place: ${inst.name}: no free pad of ${v} V in bank 1 or 3, the ones that have ${inst.cons.iostandard} at ${inst.cons.drive || 12} mA, as in ISE`);
+    take(pad, v);
+    given.set(inst, { ...inst, loc: pad.name });
+  }
+  return { ...phys, insts: phys.insts.map(i => given.get(i) ?? i) };
+}
 
 /** The fixed sites of a physical design (fpga/s6/phys.js) on the device's sites (fpga/s6/sites.js): see above. */
 export function fixedSitesS6(phys, sites) {
