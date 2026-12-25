@@ -155,6 +155,8 @@ uiTest('#6255 Simulate Bench\'s run: redrawn once a frame at most, a wire\'s sec
   assert.equal((await sim()).held, false);
   await page.click(`${ED} .sys-run`);   // (Pause)
   await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state().running, [], { what: 'paused' });
+  // (running until its last slice has landed: said paused by then, at the time it shows, #10668)
+  assert.equal((await consoleLines(page)).filter((l) => /^Simulate Bench: paused at /.test(l)).length, 1);
   // (a redraw a frame at most, and one when it stops: never one per slice and more)
   const s = await sim();
   assert.ok(s.slices > 10 && s.draws <= s.slices + 1, JSON.stringify(s));

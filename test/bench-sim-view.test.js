@@ -1,6 +1,7 @@
 // Simulate Bench's view (web/js/bench-sim-view.js) with a run in memory and the DOM's stand-in, no browser (#10201): run
 // again in the same document, the time of the run before gone at once; a Run clicked before the bench is ready, or while a
-// stopped processor is resumed, one run, the longer of the two; Restart or Pause meanwhile, none; the exact lines. A processor's instructions
+// stopped processor is resumed, one run, the longer of the two; Restart or Pause meanwhile, none; the exact lines. A Pause
+// while a slice is in the worker: running until it lands, one run whatever is clicked meanwhile (#10668). A processor's instructions
 // (#4690): their panel, a breakpoint by address set, cleared and refused; those of the run before said once, no more.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +22,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 // a document (its status line, its console) whose views are mounted one after another; `stops`: a run's stops, by its time
 function doc({ stops = {} } = {}) {
   const d = { said: [], status: { text: null, set(f) { this.text = f.join(' '); } }, asked: [], resumed: 0, ready: [], error: null };
-  d.mount = () => mountSystemSim(new El('div'), {
+  d.mount = () => mountSystemSim(d.host = new El('div'), {
     system: () => ({ name: 'b', nodes: [] }), status: d.status, ms: () => 100, onMessage: (t) => d.said.push(t),
     // (compiled when the test says so: d.compiled())
     prepare: () => new Promise((ok) => { d.ready.push(ok); }),
@@ -134,6 +135,61 @@ test('#10201 Pause, then Restart, while a stopped processor is resumed: not run;
     await v.runFor(10 * MS);
     assert.deepEqual([what, d.asked.slice(asked), d.resumed], [what, slices(from, from + 10), 1]);
   }
+});
+
+test('#10668 Pause while a slice is in the worker: running until it lands, then said paused, nothing changed after', async () => {
+  const d = doc(), v = d.mount(), run = v.runFor(100 * MS);
+  await d.compiled();
+  await tick();   // (its first slice asked, not answered)
+  assert.deepEqual([d.asked, v.state().now], [[0, 5], 0]);
+  v.pause();
+  assert.deepEqual([v.state().running, v.state().now, d.said], [true, 0, READY]);
+  await run;
+  const paused = [false, 5 * MS, 't = 5 ms', [0, 5], [...READY, 'Simulate Bench: paused at 5 ms.'], v.stats().draws];
+  const now = () => [v.state().running, v.state().now, d.status.text, d.asked, d.said, v.stats().draws];
+  assert.deepEqual(now(), paused);
+  for (let i = 0; i < 5; i++) await tick();
+  assert.deepEqual(now(), paused);
+});
+
+test('#10668 Run asked while the slice before a Pause is in the worker: the same run goes on from it, one slice at a time, one end said', async () => {
+  const d = doc(), v = d.mount(), run = v.runFor(100 * MS);
+  await d.compiled();
+  await tick();   // (its first slice asked, not answered)
+  v.pause();
+  const again = v.runFor(20 * MS);
+  assert.equal(v.state().running, true);
+  await Promise.all([run, again]);
+  assert.deepEqual([d.asked, d.said, v.state().running], [[0, ...slices(0, 20)], [...READY, 'Simulate Bench: paused at 20 ms.'], false]);
+});
+
+test('#10668 Pause clicked twice, the second while the last slice is in the worker: paused; Run clicked then runs', async () => {
+  const d = doc(), v = d.mount(), button = d.host.find('sys-run')[0], run = v.runFor(100 * MS);
+  await d.compiled();
+  await tick();   // (its first slice asked, not answered)
+  assert.equal(button.textContent, '⏸ Pause');
+  button.fire('click');
+  await null; await null; await null;   // (the worker's answer to the pause, before its slice's)
+  assert.deepEqual([button.textContent, v.state().running, v.state().now], ['⏸ Pause', true, 0]);
+  button.fire('click');
+  await run;
+  await tick();
+  assert.deepEqual([d.asked, d.said, button.textContent, v.state().running], [[0, 5], [...READY, 'Simulate Bench: paused at 5 ms.'], '▶ Run', false]);
+  await v.runFor(10 * MS);
+  assert.deepEqual([d.asked, d.said.slice(3)], [[0, 5, 10, 15], ['Simulate Bench: paused at 15 ms.']]);
+});
+
+test('#10668 Restart while the slice before a Pause is in the worker: at its time 0, not run; Run after it runs, once', async () => {
+  const d = doc(), v = d.mount(), run = v.runFor(100 * MS);
+  await d.compiled();
+  await tick();   // (its first slice asked, not answered)
+  v.pause();
+  const again = v.restart();
+  await d.compiled();
+  await Promise.all([run, again]);
+  assert.deepEqual([v.state().running, v.state().now, d.asked], [false, 0, [0, 5, 0]]);
+  await v.runFor(10 * MS);
+  assert.deepEqual([d.asked, d.said], [[0, 5, 0, 5, 10], [...READY, ...READY, 'Simulate Bench: paused at 10 ms.']]);
 });
 
 // a Zynq's compiled PS program stopped (#4690): its report's debug, its run's breakAt
