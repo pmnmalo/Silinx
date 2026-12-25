@@ -46,6 +46,20 @@ test('#732 the Atlys: the seven-segment display and VGA on its VHDCI connector, 
   for (const name of EXAMPLES) assert.deepEqual(exampleUcf(name, { board: 'atlys' }).unmatched, [], name);
 });
 
+// (#10522) the Atlys's SW7 is fed from 1.8 V, on the DDR2's bank with the buttons (Digilent's schematic, rev. C.2, sheets 2 and 9)
+test('#10522 the Atlys: SW7 at 1.8 V as the buttons of its bank, each bank\'s pins at one voltage; the examples\' UCFs with no I/O standard on it', async () => {
+  const atlys = BOARDS.find(b => b.id === 'atlys'), std = (r, p) => r.pinIostandards?.[p] ?? r.iostandard;
+  const ios = atlys.resources.flatMap(r => r.pins.map((loc, i) => ({ name: `${r.name}<${i}>`, loc, iostandard: std(r, loc) })));
+  assert.deepEqual(ios.filter(x => x.iostandard !== 'LVCMOS33').map(x => [x.name, x.loc, x.iostandard]),
+    [['sw<7>', 'E4', 'LVCMOS18'], ...['N4', 'P4', 'P3', 'F6', 'F5'].map((p, i) => [`btn<${i}>`, p, 'LVCMOS18'])]);
+  const { bankVccoConflicts } = await import('../packages/silinx-fpga/src/open-flow-nextpnr.js');
+  const { loadDeviceCache } = await import('../packages/silinx-fpga/src/fpga/device-node.js');
+  assert.deepEqual(bankVccoConflicts(ios, loadDeviceCache('xc6slx45csg324-3')), []);
+  // (their builds with their exact warnings: test/examples-atlys.test.js)
+  const { exampleUcf } = await import('./examples-lib.mjs');
+  for (const name of ['isqrt-fpga', 'micro80-fpga', 'selftest-fpga']) assert.match(exampleUcf(name, { board: 'atlys' }).text, /^NET "sw<7>" +LOC = "E4" ;$/m, name);
+});
+
 // (#3709) the Mimas V2's display as the other boards': Numato's SevenSegment[7..1] are a..g and [0] the decimal point
 // (its demo's "abcdefgh"), its 3 digit enables an, all active low, as its buttons and DIP switches (pull-ups); the
 // examples' seg, dp and an then on its pins, an<3> on a header pin (3 digits), and the clock's UCF on them

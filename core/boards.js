@@ -263,7 +263,7 @@ export const BOARDS = [
     resources: [
       { name: 'clk', label: '100 MHz oscillator (GCLK)', pins: ['L15'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '10 ns' } },
       { name: 'led', label: 'LEDs LD0..LD7 (LD7 on bank 2)', pins: ['U18', 'M14', 'N14', 'L14', 'M13', 'D4', 'P16', 'N12'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
-      { name: 'sw', label: 'Slide switches SW0..SW7 (SW4-6 bank 2, SW7 bank 3)', pins: ['A10', 'D14', 'C14', 'P15', 'P12', 'R5', 'T5', 'E4'], dir: 'in', iostandard: 'LVCMOS33', group: 'Switches', iostandardVerified: false },
+      { name: 'sw', label: 'Slide switches SW0..SW7 (SW4-6 bank 2, SW7 bank 3, 1.8V)', pins: ['A10', 'D14', 'C14', 'P15', 'P12', 'R5', 'T5', 'E4'], dir: 'in', iostandard: 'LVCMOS33', pinIostandards: { E4: 'LVCMOS18' }, group: 'Switches', iostandardVerified: false },
       { name: 'btn', label: 'Push buttons BTNU, BTNL, BTND, BTNR, BTNC (bank 3, 1.8V)', pins: ['N4', 'P4', 'P3', 'F6', 'F5'], dir: 'in', iostandard: 'LVCMOS18', group: 'Buttons', iostandardVerified: false, extra: { activeHigh: true, order: 'btn[0]=BTNU btn[1]=BTNL btn[2]=BTND btn[3]=BTNR btn[4]=BTNC' } },
       { name: 'btn_reset', label: 'RESET push button (M0/RESET, bank 2)', pins: ['T15'], dir: 'in', iostandard: 'LVCMOS33', group: 'Buttons', iostandardVerified: false },
       { name: 'uart_rx', label: 'USB-UART RXD (into FPGA)', pins: ['A16'], dir: 'in', iostandard: 'LVCMOS33', group: 'USB-UART' },
