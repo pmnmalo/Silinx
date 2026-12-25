@@ -160,16 +160,28 @@ export function psModel(ps, { pl = null, emio = null } = {}) {
   /** Its state (its registers, how much the program did): the same twice, what the program wrote between them changed nothing. */
   m.state = () => [did, u.cr, u.mr, u.brgr, u.bdiv, g.out, g.dirm, g.oen, ...banks.flatMap((b) => [b.out, b.dirm, b.oen])];
   /** The steps before which a read of the word at `addr`, its last one at `steps`, gives that value again with nothing written: SR's
-   *  until a byte's end or, 64 waiting, the start of one; a line's from outside only if `emio` says it is still while the
-   *  program runs (emio.still); the others for ever. */
+   *  until a byte's end or, 64 waiting, the start of one; a line's from outside as long as `emio` says (emio.until(bank): a
+   *  time, in ps); the others for ever. */
   m.until = (addr, steps) => {
     const e = emioRegs.get(addr);
-    if (e) return e[1] === 'ro' && emio && !emio.still ? 0 : Infinity;
+    const before = (t) => Math.floor((t - 1) / cyclePs);
+    if (e) return e[1] === 'ro' && emio ? before(emio.until?.(e[0].id) ?? 1) : Infinity;
     const end = u.bytes.at(-1)?.end ?? 0, t = now(steps);
     if (addr !== uartBase + 0x2c || end <= t) return Infinity;
-    return Math.floor((Math.min(end, waiting(t) >= FIFO_DEPTH ? u.bytes.at(-FIFO_DEPTH).t : end) - 1) / cyclePs);
+    return before(Math.min(end, waiting(t) >= FIFO_DEPTH ? u.bytes.at(-FIFO_DEPTH).t : end));
   };
   return m;
+}
+
+/** What a program does to its PS's model `m` in a turn of a loop (#10589): look(), the turn begins; read(addr, steps), it read the
+ *  word at `addr`; still(), the steps before which all it read since look() holds its value, 0 when it changed something. */
+export function modelWatch(m) {
+  let holds = 0, state = null;
+  return {
+    look() { holds = Infinity; state = m.state(); },
+    read(addr, steps) { if (holds > 0) holds = Math.min(holds, m.until(addr, steps)); },
+    still() { const h = holds; holds = 0; return m.state().every((v, i) => v === state[i]) ? h : 0; },
+  };
 }
 
 /** The program `source` run on PS `ps` (a board's, nodePs(n)) up to `untilNs` of its time, or until it returns or stops. */

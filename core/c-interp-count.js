@@ -14,6 +14,7 @@
 // there), is run, and so are the first turn and the condition that ends the loop.
 //
 // Isomorphic ES module, no DOM.
+import { passWait, waitingLoop } from './c-interp-wait.js';
 import { compareType, literalType, wrap } from './c-types.js';
 
 const MOST = 2n ** 40n;   // (the turns passed at once, at most: a Number's steps, exact)
@@ -114,18 +115,19 @@ function aside(m, fn) {
   try { return fn(); } finally { Object.assign(m, { steps, clock, maxSteps }); }
 }
 
-/** The `clock.pass` of a run of the interpreter's: of(s), the loop `s` as one that only counts (countingLoop's, looked at once)
- *  or null; turns(m, k, per), the machine `m` in the loop `k` about to test its condition, a turn of it `per` steps: the
+/** The `clock.pass` of a run of the interpreter's: of(s), the loop `s` as one that only counts (countingLoop's, looked at once),
+ *  as one that waits ({ waits }, core/c-interp-wait.js, when `watch` says what its registers do) or null; turns(m, k, per), the machine `m` in the loop `k` about to test its condition, a turn of it `per` steps: the
  *  turns that may be passed are, the variable and the run's steps as they would leave them. `may(steps, per, most)`: how
  *  many turns, 0 to `most`, nobody would notice. */
-export function countPass(may) {
-  const known = new Map();
+export function countPass(may, watch = null) {
+  const known = new Map(), seen = { at: -1 };
   return {
     of(s) {
-      if (!known.has(s)) known.set(s, countingLoop(s));
+      if (!known.has(s)) known.set(s, countingLoop(s) ?? (watch && waitingLoop(s) ? { waits: true } : null));
       return known.get(s);
     },
     turns(m, k, per) {
+      if (k.waits) { passWait(m, seen, per, { may, watch }); return; }
       const cell = m.find(k.name);
       if (!plain(cell) || !k.names.every((n) => plain(m.find(n)))) return;
       const { t, v } = cell, { d } = k, up = d > 0n;
