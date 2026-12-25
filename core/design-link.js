@@ -472,7 +472,7 @@ export function makeLink(base, { design, example, zip, gist, view, top, board, u
 // Silinx interface's task, s / c / m: its side panel, messages, maximized }. Untrusted as the rest: only reopen keys of
 // the known kinds naming paths inside the project and module names, known pages, views and tasks, booleans; capped.
 export const UI_LIMITS = Object.freeze({ maxEncoded: 4000, maxOpen: 40 });
-const PATH_KEY = /^(file|sch|asm|tt|ttsch|fsm|pn|chdl):(.+)$/;
+const PATH_KEY = /^(file|ttsch|sch|asm|tt|fsm|pn|circ|regs|chdl):(.+)$/;
 const MODULE_KEY = /^(rtl|isim|emulator):([A-Za-z_][\w$]{0,127})(@\w{1,32})?$/;
 // (Try it's board, #8135: the project's own device's, a bench's device's, on its model: web/js/try-it.js reopenKey)
 const TRY_KEY = /^try:(?:[A-Za-z_][\w$]{0,127}(?:@\w{1,32})?)?$/;

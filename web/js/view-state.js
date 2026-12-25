@@ -2,7 +2,7 @@
 // one in front, the left pane and the Design view, kept in this browser (per project). app.js keeps exporting what moved.
 import { api } from './api.js';
 import { openCHdl } from './c-source.js';
-import { openAsm, openCircuit, openFsm, openPetri, openSch, openTt, openTtSchematic } from './drawings.js';
+import { openAsm, openCircuit, openFsm, openPetri, openSch, openTt, openTtSchematic, openView } from './drawings.js';
 import { openSchematic, runSimulation } from './viewers.js';
 import { prefKey } from './prefs.js';
 import { restoreSplit, splitKeys } from './split-view.js';
@@ -24,7 +24,7 @@ const inProject = p => filesState.fileTree?.includes(p);
 const REOPEN = [
   [/^file:(.+)$/, p => inProject(p) && openFile(p)], [/^sch:(.+)$/, p => inProject(p) && openSch(p)],
   [/^asm:(.+)$/, p => inProject(p) && openAsm(p)], [/^tt:(.+)$/, p => inProject(p) && openTt(p)], [/^ttsch:(.+)$/, p => inProject(p) && openTtSchematic(p)],
-  [/^fsm:(.+)$/, p => inProject(p) && openFsm(p)], [/^pn:(.+)$/, p => inProject(p) && openPetri(p)], [/^circ:(.+)$/, p => inProject(p) && openCircuit(p)], [/^rtl:(.+)$/, m => moduleInfo(m) && openSchematic(m, { task: null })],
+  [/^fsm:(.+)$/, p => inProject(p) && openFsm(p)], [/^pn:(.+)$/, p => inProject(p) && openPetri(p)], [/^circ:(.+)$/, p => inProject(p) && openCircuit(p)], [/^regs:(.+)$/, p => inProject(p) && openView(p)], [/^rtl:(.+)$/, m => moduleInfo(m) && openSchematic(m, { task: null })],
   [/^isim:([^@]+)(?:@(\w+))?$/, async (mod, model) => await reopenable(mod, model) && runSimulation(mod, model || undefined)],
   // (Try it's board, #8135: the project's own device's, a bench's device's, on its model; web/js/try-it.js reopenKey: the
   // System Emulator's view's, reopened there (a followed owner's, #4002), #8372; on the bench's drawing, `bench-try:…`, and

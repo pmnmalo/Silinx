@@ -399,6 +399,19 @@ test('#2886 encodeUi / decodeUi: the view in a link (tabs, the one in front, the
   assert.equal(parseLink(new URL(link).hash).ui, u);
 });
 
+test('#10705 every kind of drawing\'s tab is in a link\'s view, and every file\'s tab the page reopens but the bench\'s Try it', () => {
+  const open = ['sch:src/a.sch.json', 'asm:src/a.asm.json', 'fsm:src/a.fsm.json', 'tt:src/a.tt.json', 'tt:src/a.bool.json', 'pn:src/a.pn.json', 'circ:bench.circ.json', 'regs:src/a.regs.json'];
+  const r = decodeUi(encodeUi({ open, active: 'regs:src/a.regs.json', split: { b: ['circ:bench.circ.json'] } }));
+  assert.deepEqual([r.view.open, r.view.active, r.view.split, r.dropped], [open, 'regs:src/a.regs.json', { b: ['circ:bench.circ.json'] }, []]);
+  assert.deepEqual(decodeUi(encodeUi({ open: ['regs:../a.regs.json', 'circ:/bench.circ.json'] })).view.open, [], 'a path out of the project');
+  // the page's own list (web/js/view-state.js REOPEN): its keys of a file, `/^kind:(.+)$/`
+  const src = fs.readFileSync(new URL('../web/js/view-state.js', import.meta.url), 'utf8');
+  const kinds = [...src.matchAll(/\[\/\^(\w+):\(\.\+\)\$\//g)].map(m => m[1]);
+  assert.ok(open.every(k => kinds.includes(k.split(':')[0])), kinds.join());
+  assert.deepEqual(kinds.filter(k => !encodeOk(`${k}:src/x`)), ['rtl', 'trybench'], 'rtl: a module\'s, no path; trybench: a run, not a document of a file');
+});
+const encodeOk = k => decodeUi(encodeUi({ open: [k] })).view.open.length === 1;
+
 test('#2886 decodeUi: a hostile view is left out, said; a broken one refused (#2829)', () => {
   const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
   const r = decodeUi(b64({ o: ['file:../../etc/passwd', 'file:/abs.vhd', 'sch:.git/config', 'javascript:alert(1)', 'rtl:<img>', 'isim:tb_a@x y', 'rtl:top@synth', 42, 'file:src/ok.vhd'],

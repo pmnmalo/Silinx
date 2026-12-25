@@ -71,7 +71,7 @@ const SUBSETS = new Map([
   ['core/collab-try.js: asm,circ,fsm,pn,sch,tt', 'the kinds a Try it is followed in, a Boolean function\'s a truth table\'s'],
   ['core/design-link.js: asm,circ,fsm,pn,sch', 'the drawings a link\'s view=try opens (#2869)'],
   ['core/collab-try.js: asm,fsm,pn,sch,tt', DOC],
-  ['core/design-link.js: asm,sch,tt', 'the documents of a link\'s view, the circuit and the register map missing: #10705'],
+  ['core/design-link.js: asm,circ,fsm,pn,regs,sch,tt', DOC],
   ['core/drawing-sync.js: asm,bool,fsm,pn,sch,tt', 'the drawings a chip runs by its engine; the circuits read after them'],
   ['core/grade-format.js: asm,circ,fsm,pn,sch,tt', 'the drawings an exercise may ask, a Boolean function\'s a truth table\'s'],
   ['core/grade-program-format.js: asm,fsm,pn,tt', 'the drawings a program may be'],
