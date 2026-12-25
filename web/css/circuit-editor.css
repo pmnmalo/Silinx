@@ -142,6 +142,7 @@
 .circuit-editor .circ-mb-logo.circ-mb-touched { fill: rgba(255, 215, 0, .35); stroke: #ffd700; stroke-width: 1.5; }
 /* (an FPGA board's LED lit on the bench's Try it, its colour the Board Emulator's, #7785) */
 .circuit-editor .circ-bd-led.circ-bd-on.circ-bd-green { fill: #39ff5a; stroke: #063; }
+.circuit-editor .circ-bd-led.circ-bd-on.circ-bd-orange { fill: #ff8c1a; stroke: #410; }
 .circuit-editor .circ-bd-led.circ-bd-on.circ-bd-yellow { fill: #ffd21f; stroke: #430; }
 .circuit-editor .circ-bd-led.circ-bd-on.circ-bd-blue { fill: #3aa0ff; stroke: #023; }
 /* a WS2812 (#8368): its lens dark, lit in the colour its data sent (its fill set by circuit-draw-board.js) */

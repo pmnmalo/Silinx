@@ -20,9 +20,10 @@ const tact = (x, y) => `<rect x="${x - 28}" y="${y - 28}" width="56" height="56"
 // where the parts are (their centres, on the board)
 const POWER = [860, 78];
 const LED_X = (i) => 88 + i * 25.9, LED_Y = 183;          // D7 (left) .. D0
+const LED_COLOURS = ['red', 'orange', 'green', 'blue'];     // D0..D3, D4..D7 again (its PCB's values, #10725)
 const DIP_X = (i) => 626 + i * 27, DIP_Y = 110;           // SW1 (left) .. SW4: sw[0..3], ON up
 // the buttons by their index in btn (F1, F2, UP, DOWN, LEFT, RIGHT), PWR apart
-const BTN_AT = [['F1', 100, 280], ['F2', 224, 280], ['UP', 663, 380], ['DOWN', 663, 471], ['LEFT', 546, 471], ['RIGHT', 780, 471]];
+const BTN_AT = [['F1', 114, 280], ['F2', 229, 280], ['UP', 663, 380], ['DOWN', 663, 471], ['LEFT', 546, 471], ['RIGHT', 780, 471]];
 const PWR = [780, 120];
 
 /** Its drawing alone, its breadboard kit not drawn (the circuit editor's ULX3S too, #6617: web/js/circuit-draw-board.js),
@@ -33,7 +34,7 @@ export function ulx3sArt(board) {
     <rect x="2" y="2" width="${BW - 4}" height="${H - 4}" rx="4" fill="url(#ulxpcb) #245a2c" stroke="#0e2a12" stroke-width="3"/>
     ${holes}${header(13)}${header(902)}
     ${Array.from({ length: 14 }, (_, n) => text(64, ROW(n) + 5, `${n}`, { size: 13, anchor: 'start' })).join('')}${text(78, 410, 'J1', { size: 14, anchor: 'start' })}
-    ${text(64, 238, '2.5/3.3V', { size: 11, anchor: 'start' })}${text(885, 116, 'J2', { size: 14, anchor: 'end' })}
+    ${text(64, 230, '2.5/3.3V', { size: 11, anchor: 'start' })}${text(885, 116, 'J2', { size: 14, anchor: 'end' })}
     <rect x="138" y="0" width="84" height="42" rx="3" fill="#c3c7cd" stroke="#6b7079"/><rect x="152" y="6" width="56" height="18" rx="3" fill="#55595f"/>${text(180, 56, 'US1', { size: 9 })}
     <rect x="270" y="0" width="61" height="174" rx="3" fill="#151515"/><circle cx="300" cy="22" r="12" fill="#2b2b2b"/><circle cx="300" cy="22" r="5" fill="#777"/>
     <rect x="433" y="0" width="160" height="89" rx="4" fill="#d6d9de" stroke="#7b8088"/><rect x="455" y="6" width="116" height="40" rx="4" fill="#9da2a9"/>${text(513, 106, 'GPDI1', { size: 10 })}
@@ -67,7 +68,7 @@ export function ulx3sPlaces(board) {
   for (let i = 0; i < 8; i++) {
     const k = 7 - i, x = LED_X(i);
     at('silk', x, LED_Y - 30, { text: `D${k}` });
-    at('led', x, LED_Y - 10, { k, cls: 'emu-led b2-led ulx-led', w: 10, h: 18 });
+    at('led', x, LED_Y - 10, { k, colour: LED_COLOURS[k % 4], cls: 'emu-led b2-led ulx-led', w: 10, h: 18 });
     at('port', x, LED_Y + 14, { res: 'led', k, wrap: 'ulx-vport' });
   }
   // the DIP switch SW1: positions 1..4 = sw[0..3]
