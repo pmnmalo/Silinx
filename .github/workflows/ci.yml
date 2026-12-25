@@ -78,6 +78,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          firmwares: 'true'
       # arduino-cli and its Arduino AVR core (#5503): an Arduino node's Compile Firmware with the real compiler
       # (test/avr-compile-server.test.js; skipped where it is not installed). Its release pinned, its archive checked, its
       # core pinned; on the Linux unit job only (where the toolchain's heaviest tests run).
@@ -136,6 +138,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          firmwares: 'true'
       - name: UI tests (headless Chrome, ${{ matrix.interface }} interface, part ${{ matrix.part }}/8)
         run: >-
           node scripts/test-shard.mjs "$PART/8" --ui --test-concurrency=1

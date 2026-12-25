@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { MICROBIT_FIRMWARE } from '../core/microbit-firmware.js';
+import { fetchBytes } from './fetch-tries.js';
 
 const microbitDir = () => process.env.SILINX_MICROBIT_CACHE || path.join(process.env.SILINX_CONFIG_DIR || path.join(os.homedir(), '.silinx'), 'microbit');
 const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
@@ -17,12 +18,12 @@ let pending = null, verified = null;
 /** The path of the firmware's file `file` (its name, MICROBIT_FIRMWARE's), downloaded (`fetch`) and checked first when it
  *  is not kept yet; throws why not (no such file, the download failed, its SHA-256 not the pinned one). `f`: another
  *  firmware's description (a test's). */
-export function microbitFirmwarePath(file = MICROBIT_FIRMWARE.file, { f = MICROBIT_FIRMWARE, fetch = globalThis.fetch } = {}) {
+export function microbitFirmwarePath(file = MICROBIT_FIRMWARE.file, { f = MICROBIT_FIRMWARE, fetch, wait } = {}) {
   if (file !== f.file) return Promise.reject(new Error(`no micro:bit firmware file '${file}' (${f.file})`));
   const to = path.join(microbitDir(), f.file);
   if (verified === to) return Promise.resolve(to);
   try { if (sha256(fs.readFileSync(to)) === f.sha256) { verified = to; return Promise.resolve(to); } } catch { /* not kept yet */ }
-  pending ??= download(f, to, fetch).finally(() => { pending = null; });
+  pending ??= download(f, to, fetch, wait).finally(() => { pending = null; });
   return pending;
 }
 
@@ -30,13 +31,9 @@ export function microbitFirmwarePath(file = MICROBIT_FIRMWARE.file, { f = MICROB
 export const microbitFirmwareText = async () => fs.promises.readFile(await microbitFirmwarePath(), 'utf8');
 
 // the file downloaded, checked, and written whole (then renamed: a download stopped half way leaves nothing)
-async function download(f, to, fetch) {
+async function download(f, to, fetch, wait) {
   let data;
-  try {
-    const r = await fetch(f.url);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    data = new Uint8Array(await r.arrayBuffer());
-  } catch (e) { throw new Error(`${f.what} could not be downloaded from ${f.url} (${e.message}): a micro:bit's .hex needs it once`); }
+  try { data = await fetchBytes(f.url, { fetch, wait }); } catch (e) { throw new Error(`${f.what} could not be downloaded from ${f.url} (${e.message}): a micro:bit's .hex needs it once`); }
   const sha = sha256(data);
   if (sha !== f.sha256) throw new Error(`${f.what} downloaded from ${f.url} is not the one Silinx expects (its SHA-256 ${sha}, not ${f.sha256}): not used`);
   fs.mkdirSync(path.dirname(to), { recursive: true });

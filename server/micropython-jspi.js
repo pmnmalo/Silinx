@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { MICROPYTHON_JSPI_FILES, MICROPYTHON_JSPI_RELEASE } from '../core/micropython-jspi.js';
+import { fetchBytes } from './fetch-tries.js';
 import { setEsp32JspiLoader } from '../core/bench-sim-esp32.js';
 
 const jspiDir = () => process.env.SILINX_MICROPYTHON_JSPI_CACHE || path.join(process.env.SILINX_CONFIG_DIR || path.join(os.homedir(), '.silinx'), 'micropython-jspi', MICROPYTHON_JSPI_RELEASE);
@@ -21,24 +22,20 @@ const keptWhole = (f, to) => { try { return crypto.createHash('sha256').update(f
 /** The path of the build's file `file` (or of `files`: a test's), downloaded (`fetch`) and checked first when it is not
  *  kept yet, or when the kept one is not the pinned one on this process's first use of it (#8715); throws why not (no
  *  such file, the download failed, its SHA-256 not the pinned one). */
-export function micropythonJspiPath(file, { files = MICROPYTHON_JSPI_TESTING.files || MICROPYTHON_JSPI_FILES, fetch = globalThis.fetch } = {}) {
+export function micropythonJspiPath(file, { files = MICROPYTHON_JSPI_TESTING.files || MICROPYTHON_JSPI_FILES, fetch, wait } = {}) {
   const f = files.find(x => x.file === file);
   if (!f) return Promise.reject(new Error(`no file '${file}' in Silinx's MicroPython build (${files.map(x => x.file).join(', ')})`));
   const to = path.join(jspiDir(), f.file);
   if (verified.has(to)) return Promise.resolve(to);
   if (fs.existsSync(to) && keptWhole(f, to)) { verified.add(to); return Promise.resolve(to); }
-  if (!pending.has(file)) pending.set(file, download(f, to, fetch).finally(() => pending.delete(file)));
+  if (!pending.has(file)) pending.set(file, download(f, to, fetch, wait).finally(() => pending.delete(file)));
   return pending.get(file);
 }
 
 // the file downloaded, checked, and written whole (then renamed: a download stopped half way leaves nothing)
-async function download(f, to, fetch) {
+async function download(f, to, fetch, wait) {
   let data;
-  try {
-    const r = await fetch(f.url);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    data = new Uint8Array(await r.arrayBuffer());
-  } catch (e) { throw new Error(`${f.what} could not be downloaded from ${f.url} (${e.message}): the ESP32 node's JSPI back end needs it once`); }
+  try { data = await fetchBytes(f.url, { fetch, wait }); } catch (e) { throw new Error(`${f.what} could not be downloaded from ${f.url} (${e.message}): the ESP32 node's JSPI back end needs it once`); }
   const sha = crypto.createHash('sha256').update(data).digest('hex');
   if (sha !== f.sha256) throw new Error(`${f.what} downloaded from ${f.url} is not the one Silinx expects (its SHA-256 ${sha}, not ${f.sha256}): not used`);
   fs.mkdirSync(path.dirname(to), { recursive: true });

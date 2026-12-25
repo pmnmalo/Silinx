@@ -8,6 +8,9 @@ inputs:
   npm-cache:
     description: keep npm's download cache between runs (GitHub's cache)
     default: 'true'
+  firmwares:
+    description: the pinned firmwares the tests download, from GitHub's cache (#10693)
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -19,3 +22,20 @@ runs:
       shell: bash
       env:
         NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+    # (the Pico's, the micro:bit's and the UVM library's files kept between runs, #10693: their servers' HTTP 503 failed a pull
+    # request. Each checked against its pinned SHA-256 by the fetch, whatever the cache gave; saved only when all are there)
+    - if: inputs.firmwares == 'true'
+      id: firmwares
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .cache/firmwares
+        key: firmwares-${{ runner.os }}-${{ hashFiles('core/rp2040-firmware.js', 'core/microbit-firmware.js', 'core/uvm-lib.js') }}
+    - if: inputs.firmwares == 'true'
+      id: fetched
+      run: node scripts/fetch-firmwares.mjs
+      shell: bash
+    - if: inputs.firmwares == 'true' && steps.firmwares.outputs.cache-hit != 'true' && steps.fetched.outputs.complete == 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .cache/firmwares
+        key: ${{ steps.firmwares.outputs.cache-primary-key }}
