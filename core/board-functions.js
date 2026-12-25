@@ -194,7 +194,7 @@ const CHIPS = {
   ATmega328P: AVR('atmega328p', ''), ATmega2560: AVR('atmega2560', ' (DS40002211A)'), ATmega32U4: AVR('atmega32u4', ' (Atmel-7766J)'),
   PIC24FJ1024GB610: { source: 'PIC24FJ1024GB610 data sheet (DS30010074: the peripheral pin select, the A/D converter, OC4-6\'s, MCCP1-3\'s, UART5-6\'s and I2C1-3\'s own pins): silinx-pic24', of: pic24, an: AN_PINS },
   dsPIC33EP512MU810: { source: 'dsPIC33EP512MU810 data sheet (DS70616G), the 100-pin TQFP\'s diagram: core/board-functions.js', of: dspic33, an: DSPIC33_AN },
-  PIC32MX360F512L: { source: 'PIC32MX3XX/4XX data sheet (DS61143H), table 1-1: core/board-functions.js', of: pic32, an: RB_AN },
+  PIC32MX360F512L: { source: 'PIC32MX360F512L data sheet (DS61143H), table 1-1: core/board-functions.js', of: pic32, an: RB_AN },
   PIC16F877A: { source: 'PIC16F877A data sheet (DS39582C), table 1-3: core/board-functions.js; its A/D converter\'s pins and its CCPs\': silinx-pic24\'s pic16/device.js', of: pic16(PIC16F877A, F877A_SPI), an: PIC16F877A.analogPins },
   PIC16F627A: F62XA(PIC16F627A), PIC16F628A: F62XA(PIC16F628A), PIC16F648A: F62XA(PIC16F648A),
   PIC16F88: { source: 'PIC16F88 data sheet (DS30487D), table 1-2: core/board-functions.js; its A/D converter\'s pins and its CCP\'s: silinx-pic24\'s pic16/device.js', of: pic16(PIC16F88, F88_SSP), an: PIC16F88.analogPins },
