@@ -1,5 +1,5 @@
 // Silinx - Board Emulator: the Digilent Cmod S6 drawn as the real board (#3745). Our own drawing, after the board's
-// photo in its reference manual: a 48-pin DIP module, 2.6" x 0.7" (the board 936 x 252, 360 px to the inch), each part
+// photo in its reference manual and Digilent's schematic (#10827): a 48-pin DIP module, 2.6" x 0.7" (the board 936 x 252, 360 px to the inch), each part
 // where it is, with its silkscreen names.
 import { svgText as text, ic } from './emulator-pcb.js';
 
@@ -13,7 +13,7 @@ const dip = Array.from({ length: 24 }, (_, i) => [18, 234].map((y) => `<circle c
 // where the parts are (their centres)
 const POWER = [108, 120];
 const LED_X = 666, LED_Y = (i) => 70 + i * 29;            // LD3 (top) .. LD0
-const BTN_AT = [[752, 104], [838, 104]];                   // BTN0, BTN1
+const BTN_AT = [[752, 104], [874, 104]];                   // BTN0, BTN1 (beside J4, #10827)
 
 /** Its drawing (the circuit editor's Cmod S6 too, #6612: web/js/circuit-draw-board.js). */
 export function cmodS6Art(board) {
@@ -21,17 +21,16 @@ export function cmodS6Art(board) {
     <defs><linearGradient id="cs6pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f6f5c"/><stop offset="1" stop-color="#18594a"/></linearGradient></defs>
     <rect x="4" y="2" width="${W - 8}" height="${H - 4}" rx="6" fill="url(#cs6pcb) #1f6f5c" stroke="#0b3329" stroke-width="3"/>
     ${dip}
-    ${text(PIN_X(23) + 22, 46, '1', { size: 9 })}${text(PIN_X(0) - 22, 46, '24', { size: 9 })}${text(PIN_X(0) - 22, 214, '25', { size: 9 })}${text(PIN_X(23) + 22, 214, '48', { size: 9 })}
+    ${text(PIN_X(23), 42, '1', { size: 9 })}${text(PIN_X(0) - 22, 46, '24', { size: 9 })}${text(PIN_X(0) - 22, 214, '25', { size: 9 })}${text(PIN_X(23), 218, '48', { size: 9 })}
     <rect x="0" y="94" width="66" height="64" rx="4" fill="#c3c7cd" stroke="#6b7079"/><rect x="0" y="112" width="28" height="28" rx="3" fill="#55595f"/>
     ${text(136, 92, 'POWER', { size: 9 })}
-    ${ic(170, 92, 92, 92, [], 7)}${text(216, 206, 'IC5', { size: 8, weight: 'normal' })}
+    ${ic(170, 92, 92, 92, [], 7)}${text(216, 206, 'IC3', { size: 8, weight: 'normal' })}
     ${text(370, 82, 'Cmod S6', { size: 26, weight: '900', family: 'Arial Black, Arial' })}
-    ${text(370, 112, 'REV A', { size: 9, weight: 'normal' })}
-    <rect x="300" y="138" width="34" height="22" rx="2" fill="#d8dbe0" stroke="#7b8088"/>${text(317, 176, '8MHz', { size: 8, weight: 'normal' })}
+    ${text(603, 178, 'REV A', { size: 9, weight: 'normal' })}
+    <rect x="21" y="180" width="14" height="8" rx="1" fill="#e8e2c8" stroke="#7b8088"/>${text(54, 188, 'LD5', { size: 8, weight: 'normal' })}
     ${ic(450, 70, 126, 112, [], 9)}${text(513, 122, 'SPARTAN-6', { size: 11, fill: '#ddd' })}${text(513, 140, (board.device?.part || 'XC6SLX4').toUpperCase(), { size: 9, weight: 'normal', fill: '#bbb' })}
-    ${ic(372, 150, 46, 40, ['QSPI'], 7)}
     ${BTN_AT.map(([x, y]) => `<rect x="${x - 26}" y="${y - 22}" width="52" height="44" rx="2" fill="#d6d9de" stroke="#7b8088"/>`).join('')}
-    ${[0, 1, 2, 3].map((i) => `<circle cx="910" cy="${72 + i * 36}" r="8" fill="#d8c67e"/><circle cx="910" cy="${72 + i * 36}" r="3.5" fill="#5a4a1a"/>`).join('')}
+    ${[0, 1, 2, 3, 4, 5].map((i) => `<circle cx="910" cy="${26 + i * 36}" r="8" fill="#d8c67e"/><circle cx="910" cy="${26 + i * 36}" r="3.5" fill="#5a4a1a"/>`).join('')}
     ${text(888, 60, 'J4', { size: 9 })}`;
 }
 

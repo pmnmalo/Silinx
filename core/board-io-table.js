@@ -17,7 +17,7 @@ export const BOARD_IO = {
   boolean: 'clk:DS9O led:QEHcOpHcNOHcLyHcKXHcJ6HcHhHcGGHcEqHcDPHcB-HcAZHc98Hc7iHc6HHc4sHc sw:Q-IyPZIyO8IyMiIyLHIyJsIyIRIyH0IyFaIyE9IyCkIyBJIy9uIy8SIy71Iy5cIy btn:MYDWP8D2MYFSPgFS rgb0:QqCyR4CyRKCy rgb1:QqF0R4F0RKF0 seg:B8E0B8EGB8EWB8EmB8F0B8FGB8FW dp:B8Fm an:AIE28gE270E25OE2 seg_d1:IeE0IeEGIeEWIeEmIeF0IeFGIeFW dp_d1:IeFm an_d1:HoE2GAE2EYE2CuE2 uart_rx:HI0q uart_tx:Hk0q',
   'certus-nx-versa': 'clk:9AFW led_n:L-3kMN3kMn3kNA3kNZ3kNz3kOM3kOl3k hex0:483K4J3K4U3K4f3K4q3K4_3K5A3K5L3K btn:U42MW42MS62MQ82M rx:6AI4 tx:6AIq sw:OA0mOA1KOA1uOA2S',
   'cmod-a7': 'clk:A45G led:La5WKO5W led0_rgb:LI46LI4MLI4c btn:RA3OOE3O uart_rx:7w3S uart_tx:7w3u ja:Uw14Uw2CUw3KUw4STo14To2CTo3KTo4S',
-  'cmod-s6': 'clk:AS4g led:KW4wKW40KW36KW2C btn:NW2qQC2q',
+  'cmod-s6': 'clk:8C4g led:KW4wKW40KW36KW2C btn:NW2qRK2q',
   'colorlight-i5': 'clk:MmBv',
   'cora-z7': 'clk:B45q led0_rgb:9KAM9aAM9qAM led1_rgb:6cAM6sAM76AM btn:A2Bu7KBu ck_io:Ja1QJ01QIS1QHu1QHK1QGm1QGC1QFe1QEi1QE81QDa1QD01QCS1QBu1Q',
   'crosslink-nx-evn': 'clk:P022 led_n:LGC8KSC8JeC8IqC8I0C8HCC8GOC8FaC8EmC8DyC8D8C8CKC8BWC8AiC8 sw_n:2u8C3Q8C3y8C4U8C508C5Y8C648C6c8C btn_n:G8FCIKFCDyFC',
@@ -51,7 +51,7 @@ export const BOARD_IO = {
   tangnano9k: 'clk:Gu6A led_n:9E4q9E5a9E6L9E759E7s9E8c btn_n:1y1i1y9k rx:7I7- tx:7I8Q',
   tangprimer20k: 'clk:MgGs led_n:TSC4TSD0TSDyTSEuTSFqTSGm rst_n:1Y5q btn_n:1Y8R1YB21YDf1YGG dip_n:T69IT68YT67oT672 rx:SI50 tx:SI5W',
   tangprimer25k: 'clk:MW6y led_dock:764a765I btn_dock:Sg3oSg60 rx:Ma8m tx:Ma9C',
-  ulx3s: 'clk:4m3O led:8R607d606p605_605B604O603a602m60 btn:388K708KKkBSKIEkGeEkOOEI btn_pwr_n:Oq3m sw:Ja42KQ42LG42M642 rx:5K1K tx:5y1K',
+  ulx3s: 'clk:4m3O led:8R607d606p605_605B604O603a602m60 btn:3a8K7A8KKkBSKIEkGeEkOOEI btn_pwr_n:Oq3m sw:Ja42KQ42LG42M642 rx:5K1K tx:5y1K',
   upduino: 'rx:IR4O tx:IR4q',
   urbana: 'clk:EEEi led:TMToRfToPyToOEToMXToKqToJ7ToHQToFiToD_ToCIToAbTo8uTo7ATo5TTo3mTo sw:UIV8SbV8QuV8PAV8NTV8LmV8K3V8IMV8GeV8ExV8DEV8BXV89qV886V86PV84iV8 btn:PMRALORACCRE7eRo rgb0:I2RUIIRUIYRU rgb1:E-RUFERUFURU seg:9CNc9CNw9COE9COY9COs9CPA9CPU dp:9CPo an:GINgEINgCKNgAKNg seg_d1:PWNcPWNwPWOEPWOYPWOsPWPAPWPU dp_d1:PWPo an_d1:IQNgKONgMONgOONg uart_rx:L00q uart_tx:LS0q',
   'zybo-z7': 'clk:Ay9O led:9OCS7vCS6PCS4wCS led6_rgb:HiCAHyCAICCA sw:AMDc8tDc7NDc5uDc btn:NOE0L9E0IvE0GgE0',
@@ -68,6 +68,8 @@ export const BOARD_IO_WAS = {
   nexys2: [[299.5, 49.5], 15.5, 'clk:K08C clk1:9m90 led:BoIAAOIA8-IA7aIA6AIA4mIA3MIA1yIA sw:CiJaBIJa9uJa8UJa74Ja5gJa4GJa2sJa btn:LcK4JcK4HcK4FcK4 seg:E8H8E8HOE8HeE8HuE8I8E8IOE8Ie dp:E8Iu an:LCHEJCHEHCHEFCHE vga_red:2K482K4S2K4m vga_green:2K542K5O2K5i vga_blue:2K602K6K vga_hsync:2K6e vga_vsync:2K6y ps2_clk:1yDK ps2_data:1yDY rs232_rx:2K8u rs232_tx:2K9C'],
   'papilio-one': [[757.8, 283], 19.4, 'clk:8UA8 uart_rx:GA3m uart_tx:GA4C', true],
   tangprimer20k: [[160, 114], 26, 'dip_n:T67oT68YT69IT6A2', true],
+  'cmod-s6': [[0, 0], 36, 'clk:AS4g btn:NW2qQC2q'],
+  ulx3s: [[13, 62.8], 25.4, 'btn:388K708K'],
 };
 
 /** The I/O points of the board drawing `id` (BOARD_IO's, read): { 'res k': [x, y] } in its drawing's coordinates; null for

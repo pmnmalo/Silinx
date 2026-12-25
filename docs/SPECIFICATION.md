@@ -3834,8 +3834,9 @@ Spartan-3 boards (#6610: the S3A Starter's accessory headers J18, J20 and J19, t
 16 signals in one column, C's and B's pin 0 at the top, A's at the bottom, B beside A and 21 pitches from C, its supplies in a
 column beside them, GND, 2V5, 3V3, 5V by its pins 0–3 and 8–11, C's and A's on the outer side, B's on the inner one; the S3
 Starter and the Elbert V2 no pins, their headers drawn, not in their descriptions), the Mimas V2 and
-the Cmod S6 (#6612: no pins either), the Cmod A7 (#6636: a DIP-48 that straddles a breadboard's channel as the Nano, its
-pins 1–48 Digilent's pio, its Pmod JA past its end drawn, its pins named as its silkscreen, JA1–JA4 and JA7–JA10, #9712), the iCEBreaker, the ULX3S, the STEP-MXO2, the MachXO3LF Starter Kit and the
+the Cmod S6 (#6612: no pins either; by Digilent's schematic, #10827: its connector J4's six pads, pin 1 at the top, BTN1 beside them, its USB
+controller IC3, which its 8 MHz clock comes from, its status LED LD5 by the USB), the Cmod A7 (#6636: a DIP-48 that straddles a breadboard's channel as the Nano, its
+pins 1–48 Digilent's pio, its Pmod JA past its end drawn, its pins named as its silkscreen, JA1–JA4 and JA7–JA10, #9712), the iCEBreaker, the ULX3S (its LEDs D0–D7 red, orange, green, blue and again, as on the board, #10725), the STEP-MXO2, the MachXO3LF Starter Kit and the
 Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, their headers' pins from
 `core/circuit-boards.js`; the Tang Nano 9K's each at its bank's voltage, J7's 79 to 86 at 1.8 V, bank 3's, #9709), the CrossLink-NX Evaluation Board (#9212: its Raspberry Pi header JP5 upright on its left edge,
 JP5_1…JP5_40, its odd pins in its outer column, and its Pmods PMOD0..PMOD2 (J17..J19) upright on its right edge, J17_1…J19_12,

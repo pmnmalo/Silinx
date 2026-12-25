@@ -84,8 +84,8 @@ export const S6_CHIPS = {
   'cmod-s6': {
     chip: { x: 450, y: 70, w: 126, h: 112 },
     points: {
-      // (its 8 MHz oscillator's right edge; the LEDs' left sides; the buttons' tops, from a lane over the board)
-      'clk 0': { x: 334, y: 149 },
+      // (its 8 MHz clock from the USB controller IC3's right edge, #10827; the LEDs' left sides; the buttons' tops, from a lane over the board)
+      'clk 0': { x: 262, y: 149 },
       led: { dx: -10, y: 4, exit: 'right' },
       btn: { y: 0, exit: 'right', via: [{ v: 43, d: -3 }] },
     },
