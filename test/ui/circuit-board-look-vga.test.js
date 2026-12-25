@@ -40,9 +40,9 @@ uiTest('#6753 Circuit editor: the + VGA boards, their base board drawn with thei
   await page.click(`${ED} .circ-check`);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /F6 \(Cologne Chip GateMate FPGA Evaluation Board \+ VGA\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
   assert.deepEqual(await warnings(page), said);
-  // (each its module; its pins its base's but those under it, each on the drawing's)
+  // (each its module; its pins its base's but those under it, each on the drawing's; F3's and F5's 3V3 and GND beside it, 8 each, #10771)
   assert.deepEqual([await look(page, 'F1'), await look(page, 'F2'), await look(page, 'F3'), await look(page, 'F4'), await look(page, 'F5'), await look(page, 'F6')],
-    [['VGA', 38, 0, 0], ['PmodVGA', 0, 0, 0], ['VGA', 12, 0, 0], ['VGA', 30, 0, 0], ['VGA', 24, 0, 0], ['VGA', 0, 0, 0]]);
+    [['VGA', 38, 0, 0], ['PmodVGA', 0, 0, 0], ['VGA', 20, 0, 0], ['VGA', 30, 0, 0], ['VGA', 32, 0, 0], ['VGA', 0, 0, 0]]);
   // its Part info, in English and in Portuguese
   await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'part', id: 'F1' }));
   const info = () => page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent, ED);
