@@ -101,6 +101,8 @@ export const FSM_PT = {
 
 // Plain-language messages of the validation (core/fsm.js) and other texts with names in them
 const WHAT = { 'The module name': 'O nome do módulo', 'The clock': 'O relógio', 'The reset': 'O reset', Input: 'A entrada', Output: 'A saída', State: 'O estado' };
+// (what has a name already, #10796: core/fsm.js validateFsm)
+const TAKEN = { 'the name of the module': 'o nome do módulo', 'the clock': 'o relógio', 'the reset': 'o reset', 'an input': 'uma entrada', 'an output': 'uma saída', 'a name of the generated HDL': 'um nome do HDL gerado' };
 const WHAT_RE = '(The module name|The clock|The reset|Input|Output|State)';
 const where = (w) => w.replace(/^State /, 'Estado ').replace(/^Transition /, 'Transição ');
 const langs = (l) => l.replace(' and ', ' e ');
@@ -125,7 +127,7 @@ export const FSM_PT_PATTERNS = [
   [/^(?:(State .+): )?The name '(.*)' is used twice \(letter case does not count\)$/, (m, w, n) => `${w ? `${where(w)}: ` : ''}O nome '${n}' é usado duas vezes (maiúsculas e minúsculas não contam)`],
   [/^(State .+): a name is needed$/, (m, w) => `${where(w)}: é preciso um nome`],
   [/^(State .+): the codes follow the encoding (\S+); choose User-defined to give them$/, (m, w, e) => `${where(w)}: os códigos seguem a codificação ${e}; escolha Definida pelo utilizador para os dar`],
-  [/^The name '(.*)' is used twice \(letter case does not count; state_reg, state_next and state_t are used by the generated HDL\)$/, "O nome '$1' é usado duas vezes (maiúsculas e minúsculas não contam; state_reg, state_next e state_t são usados pelo HDL gerado)"],
+  [/^The name '(.*)' is used twice: it is also (.+) \(letter case does not count\)$/, (m, n, w) => `O nome '${n}' é usado duas vezes: é também ${TAKEN[w] ?? w.replace(/^the constant of state (.+) in the generated HDL$/, 'a constante do estado $1 no HDL gerado')} (maiúsculas e minúsculas não contam)`],
   [/^(Input|Output) '(.*)': the width must be a whole number from 1 to (\d+)$/, (m, w, n, k) => `${WHAT[w]} '${n}': a largura tem de ser um número inteiro de 1 a ${k}`],
   [/^Output '(.*)': the default value '(.*)' must be a constant \(e\.g\. 0, 1, 4'b1010, 5\)$/, "Saída '$1': o valor por omissão '$2' tem de ser uma constante (p.ex. 0, 1, 4'b1010, 5)"],
   [/^Output '(.*)': the default value (.*) does not fit in (\d+) bit\(s\)$/, "Saída '$1': o valor por omissão $2 não cabe em $3 bit(s)"],

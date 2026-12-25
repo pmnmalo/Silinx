@@ -411,20 +411,21 @@ export function validateFsm(model) {
     return false;
   };
   if (!badName(m.name, 'The module name')) reserved(m.name, 'The module name');
-  const used = new Map();       // lower-case name -> true
-  for (const n of INTERNAL) used.set(n, true);
-  const claim = (name, ref) => {
-    const k = name.toLowerCase();
-    if (used.has(k)) { add('error', `The name '${name}' is used twice (letter case does not count; state_reg, state_next and state_t are used by the generated HDL)`, ref); return; }
-    used.set(k, true);
+  const used = new Map();       // lower-case name -> what has it (said, #10796), and its state
+  for (const n of INTERNAL) used.set(n, { what: 'a name of the generated HDL' });
+  for (const s of m.states) if (isIdentifier(s.name)) used.set(`s_${s.name.toLowerCase()}`, { what: `the constant of state ${s.name} in the generated HDL`, state: s.id });
+  const claim = (name, what) => {
+    const k = name.toLowerCase(), by = used.get(k);
+    if (by) { add('error', `The name '${name}' is used twice: it is also ${by.what} (letter case does not count)`, by.state ? { state: by.state } : {}); return; }
+    used.set(k, { what });
   };
-  if (m.name) used.set(m.name.toLowerCase(), true);
-  for (const [n, what] of [[m.clock, 'The clock'], [m.reset.name, 'The reset']]) if (!badName(n, what) && !reserved(n, what)) claim(n);
+  if (m.name) used.set(m.name.toLowerCase(), { what: 'the name of the module' });
+  for (const [n, what] of [[m.clock, 'The clock'], [m.reset.name, 'The reset']]) if (!badName(n, what) && !reserved(n, what)) claim(n, what.toLowerCase());
   const widthOf = new Map();
   for (const [list, what] of [[m.inputs, 'Input'], [m.outputs, 'Output']]) {
     for (const p of list) {
       if (badName(p.name, what) || reserved(p.name, what)) continue;
-      claim(p.name);
+      claim(p.name, `an ${what.toLowerCase()}`);
       if (!Number.isInteger(p.width) || p.width < 1 || p.width > MAX_WIDTH) { add('error', `${what} '${p.name}': the width must be a whole number from 1 to ${MAX_WIDTH}`); continue; }
       widthOf.set(p.name, p.width);
     }
