@@ -10,7 +10,7 @@
 import { api } from './api.js';
 import { h, dialog, toast } from './ui.js';
 import { collabLog } from './collab-log.js';
-import { dropRun } from './console.js';
+import { appText, dropRun } from './console.js';
 import { S } from './app.js';
 import { openProject, reloadProject, renderStartPage } from './project.js';
 import { renderTeachingPage } from './teaching-page.js';
@@ -280,7 +280,7 @@ async function gitPull({ resolve = null } = {}) {
     const p = await api.gitPull(name, resolve ? { resolve } : {});
     collabLog(pullText(p), 'ok');
     for (const l of pullMergeLines(p)) collabLog(l, 'info');
-    for (const l of movedLines(p.moved)) collabLog(l, 'warn', run);
+    for (const l of movedLines(p.moved)) collabLog(l, 'warn', { ...run, draw: appText });   // (in the interface's language)
     for (const w of p.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);
     if (!p.upToDate) await rereadFiles(name, p.files, 'pull');
     return p;
