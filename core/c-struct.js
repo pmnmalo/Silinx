@@ -254,9 +254,12 @@ function definitions(input, cx) {
 // ------------------------------------------------------------------ the functions with struct parameters or results
 function signatures(toks, cx) {
   const { structs, sigs, structArgs, report } = cx;
+  let depth = 0;   // (the blocks open before the token k: 0, the file's own level)
   for (let k = 0; k < toks.length; k++) {
     const t = toks[k];
-    if (!(isId(t) && op(toks[k + 1], '(') && atTop(k))) continue;
+    if (op(t, '{')) depth++;
+    else if (op(t, '}')) depth--;
+    if (depth || !isId(t) || !op(toks[k + 1], '(')) continue;
     const close = closing(toks, k + 1);
     if (!(op(toks[close + 1], '{') || op(toks[close + 1], ';') || isId(toks[close + 1], 'const'))) continue;
     let r = k - 1;
@@ -279,7 +282,6 @@ function signatures(toks, cx) {
   function valueNotParam(p) {
     return p.length > 0 && (p[0].t !== 'id' || p.some((x) => x.t === 'op' && /^[-+/%|^!~]$/.test(x.v)) || (p.length === 1 && !structs.has(p[0].v) && !/^(void|bool|char|short|int|long|float|double|unsigned|signed)$/.test(p[0].v)));
   }
-  function atTop(k) { let d = 0; for (let i = 0; i < k; i++) { if (op(toks[i], '{')) d++; if (op(toks[i], '}')) d--; } return d === 0; }
   function param(p) {
     const nameAt = declaratorName(p);
     const st = p.find((x) => x.t === 'id' && structs.has(x.v));
@@ -793,13 +795,20 @@ function afterHeader(ts) {
   const t = ts.at(-1);
   if (isId(t, 'else') || isId(t, 'do')) return true;
   if (!op(t, ')')) return false;
-  let d = 0;
-  for (let i = ts.length - 1; i >= 0; i--) {
-    if (op(ts[i], ')')) d++;
-    else if (op(ts[i], '(') && !--d) return isId(ts[i - 1], 'if') || isId(ts[i - 1], 'for') || isId(ts[i - 1], 'while');
+  let i = ts.length - 2;
+  const pairs = PAIRS.get(ts) || PAIRS.set(ts, new Map()).get(ts);
+  for (let d = 1; i >= 0; i--) {
+    const m = pairs.get(i);
+    if (m && ts[i] === m.close && ts[m.at] === m.open) i = m.at;
+    else if (op(ts[i], ')')) d++;
+    else if (op(ts[i], '(') && !--d) break;
   }
-  return false;
+  if (i >= 0) pairs.set(ts.length - 1, { close: t, open: ts[i], at: i });
+  return i >= 0 && (isId(ts[i - 1], 'if') || isId(ts[i - 1], 'for') || isId(ts[i - 1], 'while'));
 }
+// (the '(' of each ')' looked at, by its place in the tokens' list: the pairs inside another are passed over whole, or each
+// ')' of a deep nest would go through all of them again; both tokens compared, as the list's end is rewritten)
+const PAIRS = new WeakMap();
 
 /** Statements of a body: split at its ';' and after a '{ … }' that ends one. */
 function splitStatements(ts) {
