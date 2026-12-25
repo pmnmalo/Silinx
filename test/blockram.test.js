@@ -5,7 +5,7 @@
 // word read during a write as the write mode says, against a model of the memory written here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { simulate } from '../core/compile.js';
+import { compile, elaborate, simulate } from '../core/compile.js';
 import { primitiveSources } from '../core/unisim.js';
 import { readWizardSpec } from '../core/clocking.js';
 import { addrBits, bramShapes, memoryModule, planMemory, readInitFile } from '../core/blockram.js';
@@ -187,3 +187,36 @@ for (const family of ['spartan3e', 'spartan6']) {
     });
   }
 }
+
+// Every pin of every block given what its port is, a vector of its length or a bit (#10883): a vector of one element
+// (DIPA of a RAMB16_S9_S9, DI of a RAMB16_S1) takes "0", not '0', which ISE refuses.
+for (const lang of ['vhdl', 'verilog']) {
+  test(`the primitives' pins (${lang}): each connected to a vector of its port's length, or to a bit where it is one, whatever the family, the kind, the ports, the width and the depth`, () => {
+    const wrong = new Set();
+    let pins = 0, one = 0;
+    for (const family of ['spartan3e', 'spartan6']) for (const kind of ['ram', 'rom']) for (const ports of ['single', 'dual']) {
+      for (const width of [1, 2, 4, 8, 9, 12, 16, 18, 32, 36]) for (const depth of [512, 1024, 2048, 8192, 16384]) {
+        const { code, plan } = memoryModule(memSpec({ lang, family, kind, ports, width, depth }), []);
+        const sources = [{ path: `src/bram.${lang === 'vhdl' ? 'vhd' : 'v'}`, text: code }];
+        const { top, diags } = elaborate(compile([...primitiveSources(sources), ...sources]), 'bram');
+        assert.deepEqual(diags.map(d => d.message), []);
+        assert.equal(top.children.length, plan.blocks);
+        for (const block of top.children) for (const { port, t, node, text } of block.connInfo) {
+          if (!node) continue;   // (open)
+          pins++;
+          if (t.w === 1 && !t.scalar) one++;
+          // (Verilog has no bit apart from a vector of one)
+          if (t.w !== node.t.w || (lang === 'vhdl' && !!t.scalar !== !!node.t.scalar)) wrong.add(`${plan.primName} ${port} => ${text}`);
+        }
+      }
+    }
+    assert.deepEqual([...wrong], []);
+    assert.ok(pins > 5000 && one > 100, `${pins} pins, ${one} of them vectors of one element`);
+  });
+}
+test('an 8 x 2048 RAM of the Spartan-3E in VHDL (#10883): its parity input, a vector of one element, is "0"; its resets and enables, bits', () => {
+  const { code } = memoryModule(memSpec({ depth: 2048 }), []);
+  assert.match(code, /^ {6}DIP {2}=> "0",$/m);
+  assert.match(code, /^ {6}SSR {2}=> '0',$/m);
+  assert.match(memoryModule(memSpec({ depth: 2048, lang: 'verilog' }), []).code, /^ {4}\.DIP {2}\(1'b0\),$/m);
+});

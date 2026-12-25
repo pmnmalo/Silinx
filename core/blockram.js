@@ -261,9 +261,11 @@ function primPins(spec, plan, x, { addr, din, we, clk, dd, dp }, v) {
   // (Spartan-6: the address's bits below the word 0, UG383)
   const low = spec.family === 'spartan6' ? WIDTHS[s.width][2] : 0;
   const aw = spec.family === 'spartan3e' ? log2(s.depth) : plan.prim === 'RAMB16BWER' ? 14 : 13;
+  // (a data or parity pin of one bit is a vector still, std_logic_vector(0 downto 0): "0", not '0', which ISE refuses, #10883)
+  const bus = actual => (actual === "'0'" ? '"0"' : actual);
   // [pin, actual, width (0: a bit)]
   return [[P.dout, dd, k.dw], ...(k.pw ? [[P.dop, dp ?? (v ? '' : 'open'), k.pw]] : []), [P.addr, low ? cat([addr, lit(low)]) : addr, aw], [P.clk, clk, 0],
-    [P.di, din ? din(0, s.data, k.dw) : lit(k.dw), k.dw], ...(k.pw ? [[P.dip, din && s.parity ? din(s.data, s.parity, k.pw) : lit(k.pw), k.pw]] : []),
+    [P.di, bus(din ? din(0, s.data, k.dw) : lit(k.dw)), k.dw], ...(k.pw ? [[P.dip, bus(din && s.parity ? din(s.data, s.parity, k.pw) : lit(k.pw)), k.pw]] : []),
     [P.en, one, 0], ...(P.regce ? [[P.regce, lit(1), 0]] : []), [P.rst, lit(1), 0], [P.we, k.ww > 1 ? cat(Array(k.ww).fill(we)) : we, k.ww > 1 ? k.ww : 0]];
 }
 
