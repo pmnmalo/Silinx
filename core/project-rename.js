@@ -20,6 +20,8 @@ export function renameProblem(from, to, names) {
 export const renamedMessage = (from, to) => `Project '${from}' renamed to '${to}'.`;
 /** The console's warning of a rename whose versions could not be moved (the browser's storage refused it, #10557). */
 export const versionsNotMoved = (from, to, why) => `WARNING: the versions of '${from}' were not moved to '${to}' (${why}): '${to}' has none of them, and a new project named '${from}' would get them.`;
+/** The warning of a rename whose record of the GitHub repository could not be moved (SILINX_GIT=github, #10855). */
+export const githubNotMoved = (from, to, why) => `WARNING: the link of '${from}' to its GitHub repository was not moved to '${to}' (${why}): '${to}' is no clone of it, and a new project named '${from}' would be.`;
 /** Why a project is not renamed now: a process of it running, it shared live or followed. */
 export const runningProblem = name => `'${name}' is not renamed while a process of it runs: stop it (or wait for it to finish) first`;
 export const sharedProblem = name => `'${name}' is not renamed while it is shared live: stop sharing it first`;

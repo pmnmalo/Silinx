@@ -21,7 +21,7 @@ import { mountPhoneToolbar, fitPhoneMenus } from './phone-toolbar.js';
 import { phoneNotice } from './phone-readonly.js';
 import { initTasks, restoreStartTask } from './tasks.js';
 import { registerServiceWorker } from './pwa.js';
-import { createHistory } from './history.js';
+import { createHistory, notRemovedLine } from './history.js';
 import { sharedUndo } from './history-shared.js';
 import { riskyReason } from './versions-risky.js';
 import { roleIn, viewHdl, whyNotMade } from '/core/view-hdl.js';
@@ -336,8 +336,8 @@ export const history = createHistory(api, {
   // Undo still writes and reloads, as Ctrl+Y and Edit ▸ Redo, which queue after it, #9202)
   changed: () => refreshSteps(),
   // (a command's files: their open documents shown what it wrote, #7541)
-  // (a source in Latin-1 that a character of its text made UTF-8, #9321)
-  converted: (path, char) => uiLog(convertedLine(path, char), 'warn'),
+  converted: (path, char) => uiLog(convertedLine(path, char), 'warn'),   // (a Latin-1 source that a character made UTF-8, #9321)
+  notRemoved: (label, path, why) => uiLog(notRemovedLine(label, path, why), 'warn'),   // (by an Undo or a Redo, #10854)
   written: (paths) => import('./docs-written.js').then(m => m.followWritten(paths)),
 });
 // the open documents of the files `paths` a command wrote: closed (without saving), `between` run (the project read

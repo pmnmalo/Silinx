@@ -8,6 +8,8 @@ import vm from 'node:vm';
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true });
 const { t, lateDictionaries } = await import('../web/js/i18n.js');
 await lateDictionaries;
+const { notRemovedLine } = await import('../web/js/history.js');
+const { githubNotMoved } = await import('../core/project-rename.js');
 
 test('Move to Library: a module, several, a device listing them, what was made, translated (core/library-moves.js)', () => {
   const cases = [
@@ -22,6 +24,14 @@ test('Move to Library: a module, several, a device listing them, what was made, 
     ['Move to Library: dec (bench/dec.sch → lib/dec.sch).', 'Mover para a Biblioteca: dec (bench/dec.sch → lib/dec.sch).'],
   ];
   for (const [en, pt] of cases) assert.equal(t(en), pt);
+});
+
+test('#10854 #10855 what an Undo or Rename Project left undone, translated (without the tag, as the console draws it)', () => {
+  const cases = [
+    [notRemovedLine('New Source', 'src/new.vhd', 'resource busy or locked'), 'Nova Fonte: src/new.vhd não pôde ser removido (resource busy or locked): fica na pasta do projeto.'],
+    [githubNotMoved('one', 'two', 'no space left'), "a ligação de 'one' ao seu repositório do GitHub não foi movida para 'two' (no space left): 'two' não é um clone dele, e um projeto novo com o nome 'one' seria."],
+  ];
+  for (const [en, pt] of cases) assert.equal(t(en.replace(/^WARNING: /, '')), pt);
 });
 
 // `f` run, stopped after a minute (a pattern that backtracks exponentially fails the test, never hangs it): its time (ms)

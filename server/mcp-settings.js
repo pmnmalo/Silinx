@@ -369,8 +369,8 @@ export const SETTINGS_TOOLS = [
         const { sharedHere } = await import('./mcp-collab.js');
         let r;
         try { r = await renameProjectChecked(project, name, { shared: sharedHere }); } catch (e) { throw toolError(e.message); }
-        lines.push(r.message);
-        Object.assign(data, { project: name, renamed: project });
+        lines.push(r.message, ...(r.warning ? [r.warning] : []));
+        Object.assign(data, { project: name, renamed: project, ...(r.warning && { warning: r.warning }) });
       }
       return { text: lines.join('\n') || `${project}: unchanged.`, data };
     },

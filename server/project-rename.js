@@ -7,7 +7,7 @@ import { listJobs } from './jobs.js';
 import { moveGithubMeta } from './git-github.js';
 import { moveMcpClone } from './mcp-clones.js';
 import { moved } from './mcp-known.js';
-import { runningProblem, sharedProblem, renamedMessage } from '../core/project-rename.js';
+import { githubNotMoved, runningProblem, sharedProblem, renamedMessage } from '../core/project-rename.js';
 
 const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
 
@@ -18,7 +18,7 @@ export async function renameProjectChecked(from, to, { shared = () => false } = 
   if (shared(from)) throw new P.HttpError(409, sharedProblem(from));
   const out = await P.renameProject(from, to);
   moved(P.projectDir(from), P.projectDir(to));   // (its files known to the MCP's assistant still, #9426)
-  await moveGithubMeta(from, to).catch(() => {});   // (a record not moved: the project is no clone of it then)
+  const warning = await moveGithubMeta(from, to).then(() => null, e => githubNotMoved(from, to, e.message));   // (#10855)
   await moveMcpClone(from, to);   // (a clone the MCP made stays one, #6982)
-  return { ...out, message: renamedMessage(from, to) };
+  return { ...out, message: renamedMessage(from, to), ...(warning && { warning }) };
 }

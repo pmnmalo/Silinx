@@ -212,6 +212,9 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project '(.+)' closed, to be deleted\.$/, "Projeto '$1' fechado, para ser apagado."],
   [/^'(.+)' is not deleted while a process of it runs: stop it \(or wait for it to finish\) first\.$/, "'$1' não é apagado enquanto um processo dele corre: pare-o (ou espere que termine) primeiro."],
   [/^'(.+)' is not deleted while it is shared live: stop sharing it first\.$/, "'$1' não é apagado enquanto é partilhado em direto: pare de o partilhar primeiro."],
+  [/^the link of '([\w-]+)' to its GitHub repository was not moved to '([\w-]+)' \((.*)\): '\2' is no clone of it, and a new project named '\1' would be\.$/, "a ligação de '$1' ao seu repositório do GitHub não foi movida para '$2' ($3): '$2' não é um clone dele, e um projeto novo com o nome '$1' seria."],
+  // (an Undo's or a Redo's file that could not be removed, #10854: web/js/history.js)
+  [/^([^:]+): ([^:]+) could not be removed \((.*)\): it stays in the project's folder\.$/, (m, l, p, why) => `${t(l)}: ${p} não pôde ser removido (${why}): fica na pasta do projeto.`],
   // (the browser edition's versions its storage refused to move or delete, #10557: core/project-rename.js, project-delete.js)
   [/^the versions of '([\w-]+)' were not moved to '([\w-]+)' \((.*)\): '\2' has none of them, and a new project named '\1' would get them\.$/, "as versões de '$1' não foram movidas para '$2' ($3): '$2' não tem nenhuma delas, e um projeto novo com o nome '$1' ficaria com elas."],
   [/^the versions of '([\w-]+)' were not deleted \((.*)\): they still take room in this browser's storage, and no project has them\.$/, "as versões de '$1' não foram apagadas ($2): ainda ocupam espaço no armazenamento deste navegador, e nenhum projeto as tem."],

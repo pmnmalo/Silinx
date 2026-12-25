@@ -1206,7 +1206,9 @@ picture, a source in Latin-1: `core/file-bytes.js`) is kept as its bytes, and wr
 it comes back whole or, changed since, is a conflict, never merged as text. The browser's own storage keeps text only.
 `silinx.json` that another writer changed since the command (the MCP server, another tab) keeps those changes (#9325):
 Undo takes back what its command changed in it, and Redo makes it again, field by field, the files by their paths, as a
-page's save merges its own (#4726); a field that both changed is the step's. A source that another writer adds or removes
+page's save merges its own (#4726); a field that both changed is the step's. A file that Undo or Redo should remove and cannot (another
+program holds it, a folder not writable) stays, the rest done, and the console says so (#10854): "WARNING: New Source: src/new.vhd could
+not be removed (…): it stays in the project's folder." A source that another writer adds or removes
 while the command still runs is not the command's either (#10532): Undo and Redo leave it in the list, or out of it, as that
 writer did. Two limits: what a command has the server do (a KiCad import, a pull, a merge, a version restored) is
 the command's whole, and a property that another writer changes while it runs is taken as the command's. An Undo or a Redo closes and opens again the
@@ -1515,7 +1517,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | GET | /projects/:p | project json + `fileTree` (+ `moved`, the files a single device's folder took as it opened, #7013); its `ETag` |
 | PUT | /projects/:p | replace project json (the page's saves one at a time; its reload reads after the saves asked before it, and again when one was asked while it read, #2281, #7982); with `If-Match: <etag>` written over that revision only, else a 412 `{ error, project, etag }` (#4726) |
 | DELETE | /projects/:p | move project to `.trash` inside workspace (Open Project's Delete, one or several selected, asked first; the open one closed first; one whose process runs or shared live refused, #5785; the MCP's `delete_project` `projects`, each checked before any is deleted) -> `{ ok }` |
-| POST | /projects/:p/rename-project | `{ to }` -> `{ name, message }`: Rename Project… (#4641; refused while a process of it runs or it is shared live) |
+| POST | /projects/:p/rename-project | `{ to }` -> `{ name, message, warning? }`: Rename Project… (#4641; refused while a process of it runs or it is shared live); with `warning` when its record of its GitHub repository (`SILINX_GIT=github`) could not be moved (#10855): the project is renamed, no clone any more |
 | POST | /projects/:p/trust | Trust Project: the project from outside trusted (#2830; no MCP tool) -> the project json |
 | GET | /projects/:p/file?path=... | raw file text (`&bytes=1`: its bytes, a firmware's .elf, #5198) |
 | PUT | /projects/:p/file?path=... | write raw text body (or JSON `{ text }`; with `&bytes=1`, an `application/octet-stream` body's bytes as they are, #9291) -> `{ ok, tag }`, and `converted`, the character that made a file in Latin-1 UTF-8 (#9321); with `If-Match: <tag>` (`core/text-tag.js`, #5915) written over the text read only, else a 412 `{ error, tag }` (the bench's save in the Circuit editor uses it, #6655, its two writers, a board's node saved as it is placed and the editor's Save, one at a time, so neither takes the other's write for a change by another window, #7961; the System editor and `edit_system` that used it are gone, #6678, #6697) |

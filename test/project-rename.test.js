@@ -178,6 +178,34 @@ test('the server\'s checks (the route\'s, the MCP\'s): a process running refused
   assert.deepEqual(fs.readdirSync(path.join(cfg, ws)), ['m2.json']);
 });
 
+test('#10855 GitHub\'s record that cannot be moved: the project renamed, the warning said, by the MCP too; the record left whole under the old name', async () => {
+  const { metaFile } = await import('../server/git-github.js');
+  const { handle } = await import('../server/mcp.js');
+  const { default: fspm } = await import('node:fs/promises');
+  const real = fspm.rename, warning = (a, b) => `WARNING: the link of '${a}' to its GitHub repository was not moved to '${b}' (no space left): '${b}' is no clone of it, and a new project named '${a}' would be.`;
+  const refusing = async (at, fn) => {
+    let k = 0;
+    fspm.rename = async (a, b) => { if (String(a).includes('github-git') && ++k === at) throw new Error('no space left'); return real(a, b); };
+    try { return await fn(); } finally { fspm.rename = real; }
+  };
+  // (its move is of two steps, through another name: each refused)
+  for (const at of [1, 2]) {
+    const [a, b] = [`w${at}`, `x${at}`];
+    await P.createProject({ name: a });
+    const file = await metaFile(a);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '{"repo":"a/b"}');
+    assert.deepEqual(await refusing(at, () => renameProjectChecked(a, b)), { name: b, message: `Project '${a}' renamed to '${b}'.`, warning: warning(a, b) });
+    assert.deepEqual([fs.readFileSync(file, 'utf8'), fs.existsSync(await metaFile(b)), fs.existsSync(`${file}.renaming`)], ['{"repo":"a/b"}', false, false]);
+    assert.ok(fs.existsSync(P.projectDir(b)));
+  }
+  await P.createProject({ name: 'w3' });
+  fs.writeFileSync(await metaFile('w3'), '{"repo":"a/b"}');
+  const r = (await refusing(1, () => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'rename_project', arguments: { project: 'w3', to: 'x3' } } }))).result;
+  assert.ok(!r.isError && r.content[0].text.startsWith(`Project 'w3' renamed to 'x3'.\n${warning('w3', 'x3')}`), r.content[0].text);
+  assert.equal(r.structuredContent.warning, warning('w3', 'x3'));
+});
+
 test('#4866 GitHub\'s record of a project: a project\'s name only, its file in its workspace\'s folder; any other name refused, no file moved', async () => {
   const { moveGithubMeta, metaFile } = await import('../server/git-github.js');
   const crypto = await import('node:crypto');
