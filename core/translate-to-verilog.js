@@ -10,6 +10,8 @@ import { walkItems } from './util.js';
 import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, convertOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
 import { arrayAssigns, arrayCompare, arrayNamed } from './translate-ver-arrays.js';
 import { chosenOf, functionsOf } from './translate-vhdl-types.js';
+import { componentOf, unmappedDefaults } from '../packages/silinx-hdl/src/vhdl-components.js';
+import { exprText } from './elaborate.js';
 import { vhdlTypes } from './vhdl-types-of.js';
 
 const BUILTIN_TYPES = { natural: { k: 'int', bits: null, nn: true }, positive: { k: 'int', bits: null, nn: true, min: 1 }, integer: { k: 'int', bits: null },
@@ -33,15 +35,15 @@ function typesOf(design) {
 /** One VHDL module (a unit of kind 'module') in Verilog: { text, renamed: [[from, to]], timescale }. spell(name): the
  *  name as the source writes it (the IR has VHDL's names in lower case). design: { sources: [{ path, text }], files:
  *  Map(unit -> its path) }, what the types of its expressions are worked out from; lastArch(entity): the last of its
- *  architectures, its module's in Verilog (#10264; null: not known). */
-export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = new Map(), design = { sources: [], files: new Map() }, lastArch = () => null } = {}) {
+ *  architectures, its module's in Verilog (#10264; null: not known); moduleNamed(name): an entity's module, or none. */
+export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = new Map(), design = { sources: [], files: new Map() }, lastArch = () => null, moduleNamed = () => null } = {}) {
   at.line = mod.loc?.line ?? null;
   const types = typesOf(design), used = new Set((mod.uses || []).map(u => String(u).toLowerCase()));
   const typed = [mod, ...packages.filter(p => used.has(p.name))].map(unit => ({ unit, file: design.files.get(unit) }));
   const chosen = chosenOf(typed, types);
   const genvars = new Set();
   walk(mod.items, n => { if (n.kind === 'generate_for') genvars.add(n.var); });
-  const cx = { mod, lastArch, genvars, declared: new Set(), names: new Map(), types: new Map(), funcs: new Map(), spell, renamed: [], timescale: false, extraDecls: [], inits: [], pragmas, chosen, calls: functionsOf(typed, chosen, types), funcNames: new Map(),
+  const cx = { mod, lastArch, moduleNamed, packages, genvars, declared: new Set(), names: new Map(), types: new Map(), funcs: new Map(), spell, renamed: [], timescale: false, extraDecls: [], inits: [], pragmas, chosen, calls: functionsOf(typed, chosen, types), funcNames: new Map(),
     // (a unit's operators signed or not by its package: Synopsys's)
     byPackage: /\bstd_logic_(arith|signed)\b/i.test(design.sources.find(s => s.path === design.files.get(mod))?.text ?? '') };
   const pkg = packageDecls(cx, mod, packages);
@@ -371,6 +373,11 @@ function instanceV(cx, it) {
   const last = it.arch && cx.lastArch(it.module);
   if (last && last !== it.arch) cannot(`the architecture '${cx.spell(it.arch)}' of '${cx.spell(it.module)}' (a module has one in Verilog: the last, '${cx.spell(last)}')`, it);
   const params = (it.params || []).map(p => `.${p.name ? cx.spell(p.name) : cannot('a positional generic map', it)}(${selfV(cx, p.value)})`);
+  // (Verilog has no components: a default of the instance's, another than the entity's, is given, #10893)
+  const of = componentOf(cx.mod, it, n => cx.packages.find(p => p.name === String(n).toLowerCase())), generics = cx.moduleNamed(it.module)?.params || [];
+  for (const g of of ? unmappedDefaults(of.component, it) : []) {
+    if (exprText(g.default) !== exprText(generics.find(x => x.name === g.name)?.default)) params.push(`.${cx.spell(g.name)}(${selfV(cx, g.default)})`);
+  }
   const conns = (it.conns || []).map(c => `.${c.port ? cx.spell(c.port) : cannot('a positional port map', it)}(${c.expr ? selfV(cx, c.expr) : ''})`);
   return [`${cx.spell(it.module)} ${params.length ? `#(${params.join(', ')}) ` : ''}${outName(cx, it.name)} (`, ...indent(conns.map((c, i) => c + (i < conns.length - 1 ? ',' : ''))), ');'];
 }

@@ -79,14 +79,14 @@ export const declarationMethods = {
         const name = this.expectId('component name');
         this.region?.names.push({ name, what: 'component', line: tok.line });
         this.acceptKw('is');
-        if (this.acceptKw('generic')) this.guard(() => { this.parseGenericList(); this.expectOp(';'); });
-        // (its ports kept apart from the declarations, for the architecture: their defaults are those of an instance's
-        // open inputs, #963)
-        let ports = [];
+        // (its generics and ports kept apart from the declarations, for the architecture or the package: their defaults are
+        // those of what an instance does not map, #10893, and of its open inputs, #963)
+        let generics = [], ports = [];
+        if (this.acceptKw('generic')) this.guard(() => { generics = this.parseGenericList(); this.expectOp(';'); });
         if (this.acceptKw('port')) this.guard(() => { ports = this.parsePortList(); this.expectOp(';'); });
         this.expectKw('end');
         this.endOf('component');
-        (this.components ||= []).push({ name, ports });
+        (this.components ||= []).push({ name, generics, ports });
         return [];
       }
       case 'pure': case 'impure': case 'function': case 'procedure': {

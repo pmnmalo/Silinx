@@ -328,6 +328,7 @@ export const concurrentMethods = {
     this.expectOp(';');
     const inst = { kind: 'instance', name: label, module, params, conns, loc };
     if (arch) inst.arch = arch;
+    if (component) inst.ofComponent = true;
     if (component) this.region?.instances.push(inst);   // (what a configuration specification of its region may bind)
     return [inst];
   },

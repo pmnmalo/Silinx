@@ -145,6 +145,7 @@ const HDL_PT_PATTERNS = [
     (m, n, by, i, p) => `o módulo '${n}' contém-se a si próprio${by ? `, através de ${by}` : ''}: a instância '${i}' é este módulo, não a primitiva ${p} (mude o nome do módulo)`],
   [/^module '(.*?)' contains itself(?:, through ('.*'))? \(instance '(.*)'\)$/,
     (m, n, by, i) => `o módulo '${n}' contém-se a si próprio${by ? `, através de ${by}` : ''} (instância '${i}')`],
+  [/^generic '([^']*)' of component '([^']*)' has no value: the component gives it no default, so the instance maps it$/, "o genérico '$1' do componente '$2' não tem valor: o componente não lhe dá um valor por omissão, por isso a instância atribui-lhe um"],
   [/^generic '(.*)' has no value$/, "o genérico '$1' não tem valor"],
   [/^inout port '(.*)' connected to an expression is treated as input$/, "o porto inout '$1', ligado a uma expressão, é tratado como uma entrada"],
   [/^output port '(.*)' of '(.*)' is connected to a non-assignable expression$/, "o porto de saída '$1' de '$2' está ligado a uma expressão que não pode ser atribuída"],

@@ -25,7 +25,8 @@
 //   * generate_for whose range is `x'range` carries `range` and uses x'low/x'high.
 //   * Module units carry `arch` (name of the merged architecture, the last) and `archs` (every one, #10264,
 //     ../architectures.js); an instance bound by a configuration specification has its entity as
-//     `module`, its component's name, when another, as `component` (parse-config.js); labelled concurrent
+//     `module`, its component's name, when another, as `component` (parse-config.js); one of a component, not `entity work.e`,
+//     carries `ofComponent: true`, and `components` the declarations of an architecture's or a package's (#10893); labelled concurrent
 //     assigns carry `label`; subprogram declarations without a body (package header
 //     whose body is elsewhere) carry `declOnly: true`.
 //   * std_logic characters in literals are accepted case-insensitively ('x' == 'X').
@@ -458,11 +459,12 @@ class Parser {
       this.guard(() => { this.parseGenericList(); this.expectOp(';'); });
     }
     const pkgUses = [...uses];
-    const decls = this.parseDeclarativePart(pkgUses);
+    this.components = [];
+    const decls = this.parseDeclarativePart(pkgUses), components = this.components;
     this.expectKw('end');
     if (this.acceptKw('package')) this.acceptKw('body');
     this.endOf();
-    return { kind: isBody ? 'package_body' : 'package', name, loc: this.loc(tok), decls, uses: pkgUses };
+    return { kind: isBody ? 'package_body' : 'package', name, loc: this.loc(tok), decls, uses: pkgUses, ...(components.length ? { components } : {}) };
   }
 
   /** Unit u uses std_logic_signed / std_logic_unsigned (std_logic_vector arithmetic). */
@@ -498,6 +500,7 @@ class Parser {
         }
         pk.uses = dedupe([...pk.uses, ...u.uses]);
         if (u.slvArith) pk.slvArith = u.slvArith;
+        if (u.components && u.kind === 'package') pk.components = u.components;
         if (u.kind === 'package') pk.loc = u.loc;
         mergePackageDecls(pk.decls, u.decls);
       } else if (u.kind === 'architecture' && !entityNames.has(u.entity)) {

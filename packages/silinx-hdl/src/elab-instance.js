@@ -8,16 +8,26 @@ import { turnTo } from './elab-call.js';
 import { nativePrimitive } from './native.js';
 import { isUnisimPrimitive } from './unisim-names.js';
 import { architecturesText, instanceModule } from './architectures.js';
+import { componentOf, unmapped } from './vhdl-components.js';
 import { countInstance } from './instance-count.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { actualProblem } from './vhdl/actual.js';
 import {
   ElabError, FrameBuilder, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, collectRW, constOf, ctxSize,
-  defaultValue, diag, elabType, evalRange, exprText, findModule, fitAny, fitVal, isConstNode, isLvalueExpr, rangeCheck,
+  defaultValue, diag, elabType, evalRange, exprText, findModule, fitAny, fitVal, isConstNode, isLvalueExpr, packageScope, rangeCheck,
   readsOf, signedOnly, strVec, triggersOfReads, usesScope, vecT, vsize, writesOfL
 } from './elaborate.js';
 
 // ---------------------------------------------------------------- instances
+/** The default of a module's parameter p, of the type ptype (null: none declared), in the module's scope E. */
+function ownDefault(E, p, ptype) {
+  let n = strVec(E, bindExpr(E, p.default, ptype));
+  if (ptype?.signedOnly) n = signedOnly(n);
+  const val = constOf(E, n, p.loc);
+  return { kind: 'const', val: ptype && ptype.kind !== 'str' && !ptype.signedOnly ? fitVal(val, ptype) : val, t: ptype && !ptype.signedOnly ? ptype : n.t };
+}
+const sameValue = (a, { val: b }) => (a?.str ?? null) === (b?.str ?? null) && a?.v === b?.v && a?.x === b?.x;
+
 export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, parentInst, depth, site = null) {
   // (said once: the instances left are not elaborated, two at each level would double the work 64 times, #10244)
   if (depth > ctx.design.maxDepth) { ctx.tooDeep = true; throw new ElabError(tooDeepError(mod, path, parentInst, ctx.design.maxDepth)); }
@@ -45,7 +55,8 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   }
   // parameters / generics
   for (const p of mod.params) {
-    let entry, given = false;   // given: set by the instance (generic map / #(…)), not the default
+    // given: set by the instance (generic map / #(…)), or by its component's default (then the expression, byDefault), not the default
+    let entry, given = false;
     E.at = p.loc?.line ? p.loc : undefined;   // (for diagnostics without a location, #16)
     try {
       const ov = paramOverrides.get(p.name) ?? paramOverrides.get(p.name.toLowerCase());
@@ -61,12 +72,10 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
         else if (ptype?.signedOnly) { const n = signedOnly({ k: 'c', val: ov.val, t: ov.t }); entry = { kind: 'const', val: constOf(E, n, mod.loc), t: n.t }; }
         else if (ptype && ptype.kind !== 'str') entry = { kind: 'const', val: fitVal(ov.val?.str !== undefined && E.lang === 'verilog' ? strToVal(ov.val.str) : turnVal(ov.val, ov.t, ptype), ptype), t: ptype };
         else if (ptype && ov.text !== undefined) entry = { kind: 'const', val: { str: ov.text }, t: STR };   // NAME => "u1"
-      } else if (p.default) {
-        let n = strVec(E, bindExpr(E, p.default, ptype));
-        if (ptype?.signedOnly) n = signedOnly(n);
-        const val = constOf(E, n, p.loc);
-        entry = { kind: 'const', val: ptype && ptype.kind !== 'str' && !ptype.signedOnly ? fitVal(val, ptype) : val, t: ptype && !ptype.signedOnly ? ptype : n.t };
-      } else throw new ElabError(`generic '${p.name}' has no value`, mod.loc);
+        // (a component's default that is the entity's too: not one the instance gives, #10893)
+        if (ov.byDefault && p.default && sameValue(entry.val, ownDefault(E, p, ptype))) given = false;
+      } else if (p.default) entry = ownDefault(E, p, ptype);
+      else throw new ElabError(`generic '${p.name}' has no value`, mod.loc);
     } catch (e) {
       if (!(e instanceof ElabError)) throw e;
       diag(E, e.message, e.loc || mod.loc);
@@ -74,7 +83,8 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
     }
     E.at = undefined;
     E.sc.def(p.name, entry);
-    inst.params.push({ name: p.name, value: entry.val, t: entry.t, given });
+    const { byDefault } = (given && paramOverrides.get(p.name)) || {};
+    inst.params.push({ name: p.name, value: entry.val, t: entry.t, given, ...(byDefault ? { byDefault } : {}) });
   }
   // declarations: Verilog's types & constants first (they may size ports), then ports, then the rest
   // Functions are only registered here (bodies bind at call time), so constants may call them.
@@ -593,6 +603,7 @@ function elabChild(E, it) {
     const n = bindExpr(E, p.value, expect, it.loc);
     ov.set(pname, { val: constOf(E, n, it.loc), t: n.t, text: n.strText });
   });
+  componentDefaults(E, it, mod, ov);
   // defparams naming this instance: its own parameters, and the ones further down (passed on)
   // (an instance in generate blocks is named by them: foo.mod_a, bar[0].mod_b)
   const segs = name.split('.');
@@ -640,6 +651,25 @@ function elabChild(E, it) {
     }
     E.inst.children.push(child);
   });
+}
+
+// The generics the instance `it` does not map, of the values its component declares (#10893), added to the map `ov`; a default
+// that is not a constant here, or a generic the module has not, leaves the module's own; one with no default is refused.
+function componentDefaults(E, it, mod, ov) {
+  if (E.lang !== 'vhdl') return;
+  const packages = E.ctx.lib.packages;
+  const of = componentOf(E.inst.mod, it, n => packages.get(n) || packages.get(String(n).toLowerCase()));
+  if (!of) return;
+  const CE = of.pkg ? { ...E, sc: packageScope(E.ctx, of.pkg.name, of.pkg.file), slvArith: of.pkg.slvArith } : E;
+  for (const g of unmapped(of.component, it)) {
+    const p = mod.params.find(x => !x.local && x.name.toLowerCase() === g.name.toLowerCase());
+    if (!p || ov.has(p.name)) continue;
+    if (!g.default) throw new ElabError(`generic '${g.name}' of component '${of.component.name}' has no value: the component gives it no default, so the instance maps it`, it.loc);
+    try {
+      const n = bindExpr(CE, g.default, elabType(CE, g.type, true), it.loc);
+      ov.set(p.name, { val: constOf(CE, n, it.loc), t: n.t, text: n.strText, byDefault: g.default });
+    } catch (e) { if (!(e instanceof ElabError)) throw e; }
+  }
 }
 
 // VHDL-93's actual of a port (#2565): an operator on a signal, or a signal's index, is an error (as in XST)

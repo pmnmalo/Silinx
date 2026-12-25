@@ -65,7 +65,7 @@ export function translateWith(writers, text, { path = 'input', to, sources = [] 
     }
     try {
       const o = from === 'vhdl'
-        ? writers.verilog(u, { spell: spellings(text), packages: [...units, ...others].filter(x => x.kind === 'package'), design, lastArch, pragmas: lintPragmas(text) })
+        ? writers.verilog(u, { spell: spellings(text), packages: [...units, ...others].filter(x => x.kind === 'package'), design, lastArch, moduleNamed: n => all.find(u => u.kind === 'module' && u.name === n), pragmas: lintPragmas(text) })
         : writers.vhdl(u, { modules: [...units, ...others].filter(x => x.kind === 'module') });
       parts.push(o.text);
       timescale ||= o.timescale;

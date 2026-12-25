@@ -127,6 +127,8 @@ export function mountInstanceDrawing(ctx) {
         if (nm == null) { const nl2 = (c.mod?.params || []).filter(x => !x.local); nm = nl2[k]?.name; }
         if (nm) generics[nm] = unparen(ci ? prVhdl(pp.value) : prVlog(pp.value));
       });
+      // (a component's default, another than its entity's: the symbol is of the entity, #10893)
+      for (const p of c.params || []) if (p.byDefault) generics[p.name] = unparen(prVhdl(p.byDefault));
       // the module, its pins and generics named as the modules name them (VHDL: case-insensitive)
       const cm = c.mod?.lang === 'vhdl' ? findMod(modsN, c.module) : null;
       const asIn = (list, n) => (cm && list?.find(x => x.name.toLowerCase() === String(n).toLowerCase())?.name) || n;

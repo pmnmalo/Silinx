@@ -665,6 +665,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   a test bench's stimuli) is a process; a signal that both it and another block give a value is refused, with its line: VHDL
   would resolve the two. VHDL to Verilog: an out port's default is its `reg`'s value, and a signal or an out port with a value
   that nothing drives is a `reg`, a wire having none.
+* **A VHDL component's defaults** (#10893; `packages/silinx-hdl/src/vhdl-components.js`): a generic that an instance of a component
+  does not map takes the component's own default, not the entity's, as in the standard and in XST; the component is the
+  architecture's, or one of a package it uses. So do the simulation, the synthesis, the checks, the translation to Verilog and
+  *Convert to Schematic*, whose instances are of the entity: they have the generic written. A component that
+  does not name the generic leaves the entity's; one that names it with no default, in an instance that does not map it, is an error.
 * **A VHDL entity with several architectures** (#10264; `packages/silinx-hdl/src/architectures.js`): an instance takes the
   architecture it names, `entity work.t(rtl)`, or the last one analysed (its file's, then another file's, in the project's
   order) when it names none; so do the simulation, Check Syntax, what the synthesis reads, the files a top needs and the

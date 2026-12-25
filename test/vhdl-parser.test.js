@@ -402,7 +402,7 @@ describe('concurrent statements', () => {
       u3 : entity work.cnt(rtl) port map (clk => clk);
       u4 : entity cnt port map (x => y);`);
     const [u1, u2, u3, u4] = m.items.map(noloc);
-    assert.deepEqual(u1, { kind: 'instance', name: 'u1', module: 'cnt', params: [], conns: [
+    assert.deepEqual(u1, { kind: 'instance', name: 'u1', module: 'cnt', ofComponent: true, params: [], conns: [
       { port: null, expr: R('clk') }, { port: null, expr: R('rst') }, { port: null, expr: null },
       { port: null, expr: { op: 'slice', base: R('q'), left: I(3), right: I(0), dir: 'downto' } }] });
     assert.deepEqual(u2.params, [{ name: null, value: I(8) }, { name: 'w', value: I(4) }]);
@@ -411,6 +411,8 @@ describe('concurrent statements', () => {
     assert.equal(u3.module, 'cnt');
     assert.equal(u3.arch, 'rtl');
     assert.equal(u4.module, 'cnt');
+    // (of a component, whose own defaults count, or of an entity: #10893)
+    assert.deepEqual([u1, u2, u3, u4].map(u => !!u.ofComponent), [true, true, false, false]);
   });
 
   test('for-generate (to / downto) and if-generate', () => {

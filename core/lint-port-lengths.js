@@ -68,8 +68,8 @@ function evaluate(e, env) {
 const numberOf = ({ t, value }) => (t?.kind === 'int' && typeof value?.v === 'bigint' && !value.x ? Number(BigInt.asIntN(value.w, value.v)) : null);
 
 /** What the component of an instance declares: { lengthOf(port), as: its generics have the values its entity was elaborated
- *  with }; null of an instance of no component. (A component's own default is the instance's value, which the elaborator does
- *  not give it: where it is another than the entity's, the elaborated lengths are not the instance's.) */
+ *  with }; null of an instance of no component. (Not so of a default the elaborator could not take, or
+ *  that the component does not give: the elaborated lengths are then not said to be the instance's.) */
 function componentOf(pass, { s, io, formals }, inst) {
   if (s.unit !== 'component' || !io) return null;
   const env = new Map(), entity = pass.units.get(`entity ${s.name}`)?.u;

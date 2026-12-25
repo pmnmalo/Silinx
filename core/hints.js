@@ -318,7 +318,7 @@ export const HINTS = [
       fix: "Corrija primeiro os erros de sintaxe do ficheiro; ou defina outro módulo de topo (botão direito no módulo ▸ Definir como Módulo de Topo)." },
   },
   {
-    id: 'generic-value', re: /^generic '([^']+)' has no value/,
+    id: 'generic-value', re: /^generic '([^']+)'(?: of component '[^']+')? has no value/,
     en: { explain: "The generic / parameter '$1' has no default value and the instance does not give one.",
       fix: "Give it a value in the instance (generic map ($1 => …)) or a default in the declaration ($1 : integer := 8)." },
     pt: { explain: "O genérico / parâmetro '$1' não tem valor por omissão e a instância não lhe dá nenhum.",
