@@ -4394,6 +4394,30 @@ startup code, linker script and options, its messages the console's lines as gcc
   has a process, Download BOOT.bin, for it. The tests boot it on the Cortex-A9 emulator, with a simulated board and a simulated PL, as UG585 describes the
   boot ROM and the PCAP; no board has.
 
+### A Zynq board's programmable logic from PYNQ's Python
+
+**Write PYNQ Overlay** (#9247: a process of the Design pane's PS row, of a Zynq device's row and of its `ps/` files; the MCP's
+`run_process` `pynq`; `core/pynq-overlay.js`, `core/pynq-files.js`) writes what [PYNQ](https://github.com/Xilinx/PYNQ), the Python of
+a Zynq board's Linux, needs to use the device's PL in place of a bare-metal program: four files named by its PS–PL register map,
+`<map>`, in the build folder's `nodes/<id>/pynq/`, which each run writes anew (the browser edition downloads them too, `<map>_pynq.zip`):
+
+- `<map>.bit`, the device's bitstream as it was built, taken only when it is up to date and this device's;
+- `<map>.hwh`, the least that PYNQ's `Overlay` reads: the PS with its PL clocks, and the map's AXI4-Lite slave, its window and registers;
+- `<map>_pynq.py`, the map's driver: `load()` configures the PL and sets FCLK0 to the device's frequency
+  (`load(download=False)` leaves both as they are), and each register has `read_<register>()` and
+  `write_<register>(value)`, those its access allows, a value wider than the register refused;
+- `<map>.ipynb`, a starter notebook: it loads the overlay, prints the registers read and writes one.
+
+PYNQ divides the IO PLL as its Linux left it, so the `.hwh`'s divisors are those of the fastest PLL (1600 MHz): the PL never
+starts faster than it was built for, and `load()` then sets the frequency. A device with no register map, a map not on AXI4-Lite or
+in error, and a bitstream missing, out of date or another device's are refused, nothing written. A program's function in the PL,
+its EMIO lines and its register map's interrupt are in the bitstream but not described to PYNQ, which the run says: Python reads and
+writes the registers, and is not interrupted. The `.hwh` is made from what the sources of PYNQ 2.7 and 3.0
+read; the tests run the driver and the notebook in Python on a stand-in that reads the files the same way. PYNQ
+2.7.0's and 3.0.1's own code (3.0.1's with `pynqmetadata` 0.1.2, 0.2.0 and 0.3.0), tried by hand and not in the tests, gives the design's slave, window,
+registers and PL clocks, and runs the driver and the notebook with an array in place of the board. `pynqmetadata` 0.1.2 takes as the PS
+only the module with `IS_PL="FALSE"`, 0.2.0 and 0.3.0 the one whose `MODTYPE` is the PS's: the `.hwh` has both. No board has run them.
+
 ### Loading a Zynq board's PS program over JTAG
 
 A PS program's ELF is loaded into the on-chip memory and started over the board's JTAG (#4687, part 3:

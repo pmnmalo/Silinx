@@ -103,7 +103,7 @@ function processDefs(sel, view) {
 // Add Bench, a Zynq's PS program's, an FPGA node's Check Syntax and View RTL Schematic, the System's Implement Bench and
 // its Try it Properties…, #8051: Emulate's tree's before; the Design Summary of a System with no FPGA node, whose Implement
 // shows none)
-const MENU_PROCS = new Set(['node-shield', 'check', 'rtl', 'ps-compile', 'ps-run', 'ps-boot', 'sys-impl', 'sys-emu-props']);
+const MENU_PROCS = new Set(['node-shield', 'check', 'rtl', 'ps-compile', 'ps-run', 'ps-boot', 'ps-pynq', 'sys-impl', 'sys-emu-props']);
 // (no node with a module to implement: its Implement shows no Design Summary)
 const noFpgaSummary = sel => (sel.type === 'node' || sel.system) && !shownSystem()?.system?.nodes.some(n => n.module);
 /** The menu items of the row selected as `sel` (the Processes pane's selection) for its processes no task's tree shows,

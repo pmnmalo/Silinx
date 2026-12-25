@@ -43,7 +43,7 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the PS row' });
   await page.treeRow('#hier', 'PS', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compile PS Program'), [], { what: 'its process' });
-  assert.deepEqual(await procs(page), ['Compile PS Program', 'Run PS Program']);
+  assert.deepEqual(await procs(page), ['Compile PS Program', 'Run PS Program', 'Write PYNQ Overlay']);
   await page.treeRow('#procs', 'Compile PS Program', { exact: true, dbl: true });
   await page.waitConsole(/^Process "Compile PS Program" completed successfully$/m);
   const run = (await lines(page)).filter((l) => /PS program|^WARNING|^ERROR/.test(l));
@@ -70,7 +70,11 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compilar o Programa do PS'), [], { what: 'Portuguese' });
-  assert.deepEqual(await procs(page), ['Compilar o Programa do PS', 'Correr o Programa do PS']);
+  assert.deepEqual(await procs(page), ['Compilar o Programa do PS', 'Correr o Programa do PS', 'Escrever o Overlay PYNQ']);
+  // Write PYNQ Overlay (#9247): refused with no register map, in Portuguese (its files: test/pynq-overlay.test.js)
+  await page.treeRow('#procs', 'Escrever o Overlay PYNQ', { exact: true, dbl: true });
+  await page.waitConsole(/zybo_z7: sem overlay PYNQ: não tem mapa de registos do PS \(nas suas propriedades, Mapa de registos do PS, um em AXI4-Lite\): o Python do overlay lê e escreve os seus registos$/m);
+  assert.equal(fs.existsSync(path.join(env.server.workspace, 'ZyboCc/build/nodes/zybo_z7/pynq')), false);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // the browser edition (#5904): Compile PS Program by clang and lld in WebAssembly in the flow's worker (web/js/api-local-ps.js,
   // its package served here as the published editions download it), its lines as the server's, clang's warning by file
@@ -94,13 +98,16 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
     globalThis.SILINX_ASSETS = new URL('/', location.href).href;   // (the bundle served by this server's /vendor/clang-arm, as LAYOUT's clangArm says)
   });
   await page.eval(browserEdition, true);
-  // (its own run's end: one more "completed successfully" than the server's runs above left in the console)
-  const ended = () => page.eval(() => (window.__console().match(/^Process "Compile PS Program" completed successfully$/gm) || []).length);
-  const before = await ended();
+  // (its own run's end: one more line of a run's end, completed or failed, than the runs above left in the console, Write PYNQ
+  // Overlay's refusal one of them, in English again; and one more completed)
+  await page.waitConsole(/^Process failed: zybo_z7: no PYNQ overlay/m);
+  const ended = () => page.eval(() => ['^Process "Compile PS Program" completed successfully$', '^Process "Compile PS Program" completed successfully$|^Process failed: ']
+    .map((re) => (window.__console().match(new RegExp(re, 'gm')) || []).length));
+  const [done, before] = await ended();
   await page.treeRow('#procs', 'Compile PS Program', { exact: true, dbl: true });
   await page.waitFor((n) => (window.__console().match(/^Process "Compile PS Program" completed successfully$|^Process failed: /gm) || []).length > n, [before], { what: 'the browser\'s Compile PS Program', timeout: 240000 })
     .catch(async (e) => { throw new Error(`${e.message}\n${(await lines(page)).slice(-8).join('\n')}\n${page.console.map((c) => `${c.type}: ${c.text}`).slice(-8).join('\n')}`); });
-  assert.equal(await ended(), before + 1, (await lines(page)).slice(-6).join('\n'));
+  assert.deepEqual(await ended(), [done + 1, before + 1], (await lines(page)).slice(-6).join('\n'));
   const browserRun = (await lines(page)).filter((l) => /PS program|^WARNING|^ERROR/.test(l)).slice(-3);
   assert.equal(browserRun[0], 'zybo_z7: its PS program (1 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by clang and lld (LLVM 22.1.0, in WebAssembly) in this browser, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.');
   assert.equal(browserRun[1], 'WARNING: zybo_z7/ps/main.c:1:2: check the clock [-W#warnings]');
@@ -120,7 +127,7 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
   });
   await page.treeRow('#hier', 'PS', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Download BOOT.bin'), [], { what: 'the boot image\'s process' });
-  assert.deepEqual(await procs(page), ['Compile PS Program', 'Run PS Program', 'Download BOOT.bin']);
+  assert.deepEqual(await procs(page), ['Compile PS Program', 'Run PS Program', 'Download BOOT.bin', 'Write PYNQ Overlay']);
   await page.treeRow('#procs', 'Download BOOT.bin', { exact: true, dbl: true });
   await page.waitConsole(/^ERROR: Download BOOT\.bin: no boot image yet: compile the PS program first \(Compile PS Program\)$/m);
   assert.deepEqual(await page.eval(() => { window.__noBoot = false; return window.__downloads; }), []);

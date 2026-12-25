@@ -1593,6 +1593,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /projects/:p/try-c | `{ file, fn, args?, text? }` -> the result `{ …, lines }` or `{ error }`: a PIC24 device's C function tried, built by XC16 (#6652) |
 | POST | /projects/:p/ps | `{ node? }` -> `{ job }`: a Zynq board's PS program compiled by arm-none-eabi-gcc (#4687) |
 | POST | /projects/:p/ps-run | `{ node? }` -> `{ job }`: the PS program loaded over JTAG and started by OpenOCD (#4687) |
+| POST | /projects/:p/pynq | `{ node? }` -> `{ job }`: a Zynq device's bitstream and PS–PL register map written as a PYNQ overlay (#9247) |
 | GET | /projects/:p/build-plan | the bench's build plan, the FPGA devices first (#5489) |
 | POST | /projects/:p/build | `{ node }` (a device, or `'*'`) -> `{ job }`: the bench built by its plan (#5489) |
 | GET | /projects/:p/reports | parsed utilization / timing summaries of last run (`?node=`: a bench's device's) |

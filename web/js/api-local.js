@@ -274,6 +274,8 @@ const benchBuilds = { load: name => ops.load(name), sources: name => ops.sources
 const nodeImplement = localNodeImplement(benchBuilds);
 // a Zynq device alone on its bench: the record of what it was built from (#4692: web/js/api-local-lone.js), null for another project
 const loneHere = async (name, p = null) => (await import('./api-local-lone.js')).loneBuildRecord(name, { load: async n => p ?? ops.load(n), buildOf, buildFile: buildFileOf, folder: () => (store.kind === 'folder' ? store : null) });
+// a Zynq device's bitstream's entry: a lone one's own, or its bench's build plan's
+const bitEntryOf = async (name, id) => await (await loneHere(name))?.entry() ?? (await api.buildPlan(name)).nodes.find(e => e.id === id);
 // the bench's build plan and Build All (#7988: web/js/api-local-build.js, loaded with the first of them)
 let buildingAll = null;
 const buildAllHere = () => (buildingAll ||= import('./api-local-build.js').then(m => m.localBuildAll({ device: benchBuilds, readFile: (name, path) => api.readFile(name, path),
@@ -592,7 +594,9 @@ export const api = {
   },
   // (a Zynq's PS program, clang and lld in this browser, #5904)
   psProgram: localPsProgram({ store: () => store, load: name => ops.load(name), addJob, jobId: () => `local-${++jobSeq}`, buildOf, buildFile: (name, path) => buildFileOf(name, path),
-    bitEntry: async (name, id) => await (await loneHere(name))?.entry() ?? (await api.buildPlan(name)).nodes.find(e => e.id === id) }),
+    bitEntry: (name, id) => bitEntryOf(name, id) }),
+  // (its PL as a PYNQ overlay, #9247: web/js/api-local-pynq.js, loaded with the first of them)
+  pynqOverlay: async (name, node) => (await import('./api-local-pynq.js')).localPynqOverlay({ store, load: n => ops.load(n), addJob, jobId: () => `local-${++jobSeq}`, buildOf, buildFile: buildFileOf, bitEntry: bitEntryOf })(name, node),
   reports: async (name, node) => (node ? localNodeReports(builds.get(name), node, path => buildFileOf(name, path)) : (await savedBuild(name))?.report || { available: false }),   // (an FPGA device's, #5632, #7984)
   fpgaView: async name => ((await savedBuild(name))?.view || { available: false, reason: 'no-ncd' }),
   buildFile: (name, path) => buildFileOf(name, path),

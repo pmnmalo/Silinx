@@ -128,8 +128,10 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   if (proc === 'build') return runBuild(name, { toolchain, node, timeoutS, signal, progress });
   // (a Zynq board's PS program compiled by arm-none-eabi-gcc, #4687: server/zynq-ps-compile.js, Compile PS Program)
   if (proc === 'ps') return runPs(name, { toolchain, node, timeoutS, signal, progress });
+  // (its PL as a PYNQ overlay, #9247: server/pynq-overlay.js, Write PYNQ Overlay)
+  if (proc === 'pynq') return runPynq(name, { toolchain, node, timeoutS, signal, progress });
   const steps = PROCESSES[proc];
-  if (!steps) throw toolError(`process: one of ${[...Object.keys(PROCESSES), 'firmware', 'ps', 'build'].join(', ')}`);
+  if (!steps) throw toolError(`process: one of ${[...Object.keys(PROCESSES), 'firmware', 'ps', 'pynq', 'build'].join(', ')}`);
   // (a System's FPGA node, or every one, on its own board, #5446: server/bench-implement.js; else its top's)
   // (no device chosen, its devices each in its folder: every one built, the maintainer's decision on #7925, as Build does;
   // by what its bench holds, core/project-devices.js devicesApart)
@@ -184,6 +186,17 @@ async function runPs(name, { toolchain, node, timeoutS, signal, progress }) {
   const paths = await P.fileTree(name).catch(() => []);
   const { errors, warnings, locations } = processMessages(lines, paths);
   return { top: node === undefined ? 'PS program' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: 'arm-gcc' };
+}
+
+// a Zynq device's PL as a PYNQ overlay (node: as runPs's): run_process pynq's result
+async function runPynq(name, { toolchain, node, timeoutS, signal, progress }) {
+  if (toolchain !== undefined) throw toolError('toolchain: a PYNQ overlay is made of the bitstream already built (no toolchain to choose)');
+  let job;
+  try { job = await (await import('./pynq-overlay.js')).startPynqOverlay(name, { node }); } catch (e) { throw toolError(e.message); }
+  const lines = await waitFor(job, 'pynq', { timeoutS, signal, progress });
+  const paths = await P.fileTree(name).catch(() => []);
+  const { errors, warnings, locations } = processMessages(lines, paths);
+  return { top: node === undefined ? 'PYNQ overlay' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: 'silinx' };
 }
 
 // a processor node's memory report (#6542: its last Build's, build/nodes/<id>/memory.txt; node: a single device project's board's
@@ -279,11 +292,11 @@ async function addBench(name, { toolchain, node }) {
 export const PROCESS_TOOLS = [
   {
     name: 'run_process', title: 'Run a process',
-    description: 'Run a process and wait: bitstream: Generate Programming File; pins: Back-annotate Pin Locations; post_*_model: then simulate with model; firmware: a processor\'s Build (its .hex; a .py checked); ps: a Zynq PS\'s C (arm-none-eabi-gcc); build: the bench\'s out-of-date devices, by its plan; add_bench: a processor board\'s bench. The Silinx toolchain by default; vivado: 7-series, no simulation models. Returns the errors, the warnings (with files and lines) and the log\'s end.',
+    description: 'Run a process and wait: bitstream: Generate Programming File; pins: Back-annotate Pin Locations; post_*_model: then simulate with model; firmware: a processor\'s Build (its .hex; a .py checked); ps: a Zynq PS\'s C (arm-none-eabi-gcc); pynq: its built PL as a PYNQ overlay; build: the bench\'s out-of-date devices, by its plan; add_bench: a processor board\'s bench. The Silinx toolchain by default; vivado: 7-series, no simulation models. Returns the errors, the warnings (with files and lines) and the log\'s end.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, process: { type: 'string', enum: [...Object.keys(PROCESSES), 'firmware', 'ps', 'build', 'add_bench'] },
+      project: PROJECT, process: { type: 'string', enum: [...Object.keys(PROCESSES), 'firmware', 'ps', 'pynq', 'build', 'add_bench'] },
       toolchain: { type: 'string', enum: ['silinx', 'vivado', 'quartus'], description: 'Default: the project\'s synthesis tool (Xilinx ISE\'s XST none, #6940; the Artix-7 and Zynq-7000 logic also silinx, on trial).' },
-      node: STR('A device\'s label (* all): an FPGA\'s; firmware: a processor\'s (none: a lone device\'s board; * every compiled one); ps: a Zynq\'s; build: any.'),
+      node: STR('A device\'s label (* all): an FPGA\'s; firmware: a processor\'s (none: a lone device\'s board; * every compiled one); ps, pynq: a Zynq\'s; build: any.'),
       log_lines: { type: 'integer', description: `The lines of the end of the log returned (default 40; from 1 to ${PROCESS_LIMITS.logLines}).` },
       timeout_s: { type: 'integer', description: `How long to wait, in seconds (default 1800; from 1 to ${PROCESS_LIMITS.timeoutS}): then the process is stopped.` },
     }, required: ['project', 'process'], additionalProperties: false },

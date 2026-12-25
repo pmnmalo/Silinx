@@ -31,6 +31,7 @@ const BENCH = {
 const PS = {
   'Compile PS Program': ['run_process'],
   'Run PS Program': ['program_board'],
+  'Write PYNQ Overlay': ['run_process'],   // (#9247: process pynq)
   'Download BOOT.bin': ['run_process'],   // (#4692: run_process ps leaves it in the project's build folder)
 };
 // a source's row (a module's, a drawing's, a device's file): what every one may offer
