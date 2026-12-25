@@ -105,8 +105,28 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
   assert.equal(browserRun[1], 'WARNING: zybo_z7/ps/main.c:1:2: check the clock [-W#warnings]');
   assert.match(browserRun[2], /^zybo_z7: its PS program build\/nodes\/zybo_z7\/ps\/out\/zybo_z7\.elf, \d+ bytes loaded in the on-chip memory \(\d+ of its 192 KB used, its \.bss and stack included\), its entry 0x00000000\.$/);
   // (its ELF and the record of what it was compiled from, #4690: the same as the server's)
-  assert.deepEqual(await page.eval(() => Object.keys(window.__psBuild.files)), ['build/nodes/zybo_z7/ps/out/zybo_z7.elf', 'build/nodes/zybo_z7/ps/built-from.json']);
+  assert.deepEqual(await page.eval(() => Object.keys(window.__psBuild.files)), ['build/nodes/zybo_z7/ps/out/zybo_z7.elf', 'build/nodes/zybo_z7/ps/built-from.json', 'build/nodes/zybo_z7/ps/out/BOOT.bin']);
   assert.deepEqual(JSON.parse(await page.eval(() => window.__psBuild.files['build/nodes/zybo_z7/ps/built-from.json'])), RECORD({ 'zybo_z7/ps/main.c': MAIN }));
+  // (its boot image, #4692: a process of the browser edition's alone, the file of the last compile downloaded; none yet, said)
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js');
+    window.__buildFile = Object.getOwnPropertyDescriptor(api, 'buildFile');
+    window.__downloads = []; window.__noBoot = true;
+    api.buildFile = async (name, f) => (window.__noBoot ? undefined : window.__psBuild.files[f]);
+    const click = HTMLAnchorElement.prototype.click, url = URL.createObjectURL, blobs = new Map();
+    URL.createObjectURL = (b) => { const u = url(b); blobs.set(u, b); return u; };
+    HTMLAnchorElement.prototype.click = function () { if (!this.download) return click.call(this); const d = { name: this.download, size: null }; window.__downloads.push(d); d.size = blobs.get(this.href).size; };
+  });
+  await page.treeRow('#hier', 'PS', { exact: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Download BOOT.bin'), [], { what: 'the boot image\'s process' });
+  assert.deepEqual(await procs(page), ['Compile PS Program', 'Run PS Program', 'Download BOOT.bin']);
+  await page.treeRow('#procs', 'Download BOOT.bin', { exact: true, dbl: true });
+  await page.waitConsole(/^ERROR: Download BOOT\.bin: no boot image yet: compile the PS program first \(Compile PS Program\)$/m);
+  assert.deepEqual(await page.eval(() => { window.__noBoot = false; return window.__downloads; }), []);
+  await page.treeRow('#procs', 'Download BOOT.bin', { exact: true, dbl: true });
+  await page.waitFor(() => window.__downloads[0]?.size > 0, [], { what: 'BOOT.bin downloaded' });
+  assert.deepEqual(await page.eval(() => window.__downloads), [{ name: 'BOOT.bin', size: await page.eval(() => window.__psBuild.files['build/nodes/zybo_z7/ps/out/BOOT.bin'].length) }]);
+  await page.eval(async () => { const { api } = await import('/js/api.js'); if (window.__buildFile) Object.defineProperty(api, 'buildFile', window.__buildFile); else delete api.buildFile; });
   await page.treeRow('#procs', 'Run PS Program', { exact: true, dbl: true });
   await page.waitConsole(/^ERROR: Run PS Program: a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/m);
   await page.eval(async () => { const { api } = await import('/js/api.js'); delete globalThis.SILINX_ASSETS; [api.psProgram, api.job] = window.__serverPs; });

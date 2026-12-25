@@ -76,10 +76,13 @@ test('#4692 a single device\'s PS program in its board\'s DDR: linked, set up an
   try {
     const c = await compile(), dir = path.join(P.projectDir(name), 'build/nodes/arty_z7/ps');
     assert.equal(c.status, 'ok', c.lines.join('\n'));
-    assert.match(c.lines.at(-1), /8 bytes loaded in the DDR \(16392 of its 511 MB used, its \.bss and stack included\), its entry 0x00100000\.$/);
+    assert.match(c.lines.at(-2), /8 bytes loaded in the DDR \(16392 of its 511 MB used, its \.bss and stack included\), its entry 0x00100000\.$/);
     assert.match(fs.readFileSync(path.join(dir, 'silinx/ps.ld'), 'utf8'), /DDR \(rwx\) : ORIGIN = 0x00100000/);
     assert.match(fs.readFileSync(path.join(dir, 'silinx/startup.S'), 'utf8'), /mcr p15, 0, r0, c12, c0, 0/);
     assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'built-from.json'), 'utf8')).memory, 'ddr');
+    // (its boot image: the 8 bytes first, copied to the DDR by the stage, #4692)
+    assert.match(c.lines.at(-1), /^arty_z7: its boot image build\/nodes\/arty_z7\/ps\/out\/BOOT\.bin, \d+ bytes: /);
+    assert.deepEqual([...fs.readFileSync(path.join(dir, 'out/BOOT.bin')).subarray(0x900, 0x908)], [0xfe, 0xff, 0xff, 0xea, 0xfe, 0xff, 0xff, 0xea]);
     const j = await run(name);
     assert.equal(j.status, 'ok', j.lines.join('\n'));
     assert.match(j.lines[0], /after ps7_init \(\d+ register operations of the SLCR\) and the DDR's set-up \(\d+, not proved on a board yet\), CPU 0 started at 0x00100000; its script /);

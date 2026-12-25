@@ -4027,6 +4027,21 @@ startup code, linker script and options, its messages the console's lines as gcc
 - Its errors and warnings are the job's ERROR and WARNING lines, by the project's file and line; its memory overflowed is said
   as such.
 
+- With the ELF, its **boot image** (#4692, `core/zynq-ps-boot.js`): `out/BOOT.bin`, which a Zynq board starts at power-on from the
+  root of a microSD card's first partition (FAT), its boot jumper on SD. On the SD card only: the QSPI flash is not
+  written. Silinx makes it itself, with no bootgen and no first-stage loader of Xilinx's: the chip's boot ROM's header
+  (UG585, "BootROM Header"), the program, and a first stage of Silinx's that does what the JTAG load below does, in the same
+  order: ps7_init, for a program in the DDR its set-up, its test and the program's copy, then the jump to its entry. A step
+  that fails (a PLL, the DDR's training, a word read wrong) leaves the CPU in the first stage, with nothing said. The boot
+  ROM loads 192 KB at most, so a program whose bytes do not fit there with the first stage has no boot image: the job says so and
+  still ends well. The PL is not configured: for a device with a register map, a function in the PL or EMIO lines the line says so.
+  A header the ROM refuses stops the chip with JTAG still open, until a reset; the ROM does not check the image's own bytes.
+  The first stage writes registers and the DDR alone, nothing that outlasts the power: not the QSPI flash, not the eFUSEs.
+  The header's fields are UG585's, compared with AMD's UG1283 and with an independent tool's (zynq-mkbootimage, BSD-2-Clause, no code taken).
+  The local server leaves the file in the project's build folder (the MCP's `run_process` ps the same); the browser edition
+  has a process, Download BOOT.bin, for it. The tests boot it on the Cortex-A9 emulator, with a simulated board, as UG585 describes the
+  boot ROM; no board has.
+
 ### Loading a Zynq board's PS program over JTAG
 
 A PS program's ELF is loaded into the on-chip memory and started over the board's JTAG (#4687, part 3:

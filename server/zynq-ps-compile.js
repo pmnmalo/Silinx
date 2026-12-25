@@ -15,6 +15,8 @@ import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { benchFileOf } from '../core/bench-doc.js';
 import { textOfBytes } from '../core/file-bytes.js';
+import { psBootImage, psBootLine, psBootPath } from '../core/zynq-ps-boot.js';
+import { nodePs } from '../core/zynq-ps-clocks.js';
 import { ARM_GCC_IMAGE, psBuildDir, psCommand, psDoneLine, psElf, psFileOf, psLinkerScript, psMessages, psNodeOfProject, psProgram, psRecord, psRecordPath, psScript, psStartLine, psStartup } from '../core/zynq-ps-compile.js';
 import { localImage, runInImage, runInLocalImage } from './image-remote.js';
 
@@ -101,7 +103,7 @@ async function buildDir(name, node, prog) {
 }
 
 /** One node's PS program compiled (`gcc`: arm-none-eabi-gcc's path): its lines logged; its result { node, elf (its
- *  path in the project), entry, size, memsz, warnings }. */
+ *  path in the project), boot (its boot image's, or null), entry, size, memsz, warnings }. */
 async function compilePs(job, name, files, node, tool) {
   const prog = psProgram(node, files);
   if (prog.error) throw new Error(prog.error);
@@ -139,7 +141,11 @@ async function compilePs(job, name, files, node, tool) {
   const record = await psRecord(prog, async (f) => textOfBytes(await fs.readFile(path.join(root, 'src', f.slice(prog.dir.length + 1)))));
   await fs.writeFile(P.safeJoin(P.projectDir(name), psRecordPath(node)), JSON.stringify(record, null, 2) + '\n');
   job.log(psDoneLine(node, at, elf, prog.memory));
-  return { node: node.id, elf: at, entry: elf.entry, size: elf.size, memsz: elf.memsz, warnings: warnings.length };
+  // (and as a boot image, for an SD card, #4692)
+  const boot = psBootImage({ elf, ps: nodePs(node) });
+  if (!boot.error) await fs.writeFile(P.safeJoin(P.projectDir(name), psBootPath(node)), boot.bytes);
+  job.log(psBootLine(node, boot));
+  return { node: node.id, elf: at, boot: boot.error ? null : psBootPath(node), entry: elf.entry, size: elf.size, memsz: elf.memsz, warnings: warnings.length };
 }
 
 /**

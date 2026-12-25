@@ -55,7 +55,7 @@ export const SYSTEM_PT = {
   "The base address of its 4 KB window on the PS's M_AXI_GP0 (0x40000000 to 0x7FFFF000)": 'O endereço base da sua janela de 4 KB no M_AXI_GP0 do PS (0x40000000 a 0x7FFFF000)',
   "Write the program's header of the map (its addresses, a read and a write for each register): an Arduino's in its node's folder, a Zynq PS's in its ps/": 'Escrever o cabeçalho do programa do mapa (os seus endereços, uma leitura e uma escrita por registo): o de um Arduino na pasta do seu nó, o do PS de um Zynq na sua ps/',
   'View Synthesis Report': 'Ver o Relatório de Síntese', 'View Static Timing Report': 'Ver o Relatório de Temporização Estática', 'Bench File:': 'Ficheiro da Bancada:',   // (a node's reports, #5632)
-  'Compile PS Program': 'Compilar o Programa do PS', 'Run PS Program': 'Correr o Programa do PS',   // (a Zynq's, #4687)
+  'Compile PS Program': 'Compilar o Programa do PS', 'Run PS Program': 'Correr o Programa do PS', 'Download BOOT.bin': 'Transferir o BOOT.bin',   // (a Zynq's, #4687)
   'Build': 'Construir', 'View Memory Report': 'Ver Relatório de Memória', 'A process is already running (use Stop to cancel it)': 'Já está um processo em curso (use Parar para o cancelar)',   // (a processor node's Implement: its program to its .hex, #5503, #6542)
   'Id': 'Identificador', 'Module': 'Módulo', 'Board': 'Placa', 'Variant': 'Variante', "(the board's)": '(a da placa)',
   'a .hex or an .elf of the project': 'um .hex ou um .elf do projeto', "a .hex of the project (XC16's)": 'um .hex do projeto (do XC16)', "a .hex of the project (its Build's or XC8's)": 'um .hex do projeto (o do seu Construir ou do XC8)', '(none)': '(nenhum)',
@@ -305,6 +305,7 @@ export const SYSTEM_PT_PATTERNS = [
   // (a Zynq's PS program in the browser edition, #4687: compiled there since #5904, loaded and started by the local server)
   [/^(.+): a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/,
     '$1: o programa do PS de um Zynq é carregado e arrancado pelo OpenOCD do servidor local, por agora (a edição do navegador compila-o, não o carrega): use o servidor do Silinx'],
+  [/^Download BOOT\.bin: no boot image yet: compile the PS program first \(Compile PS Program\)$/, 'Transferir o BOOT.bin: ainda não há imagem de arranque: compile primeiro o programa do PS (Compilar o Programa do PS)'],   // (#4692)
   // (the register map's Header, its map in error: web/js/drawings-regs.js)
   [/^([^:]+): (.+): no header written$/, '$1: $2: cabeçalho não escrito'],
   [/^(\d+) registers? · (\d+) bytes?$/, (m, n, b) => `${n} ${n === '1' ? 'registo' : 'registos'} · ${b} byte${b === '1' ? '' : 's'}`],
