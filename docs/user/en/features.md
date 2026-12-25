@@ -587,7 +587,9 @@ The window says the Silinx project it found; anything else (an ISE project, no p
 console, before any comparison.
 A copy given out remembers where it came from (the project and its version then), so the merge is three-way:
 - what only one side changed, added or removed is taken;
-- a drawing both changed is merged by its objects (a state each side added: both kept), and its HDL made again;
+- a drawing both changed is merged by its objects (a state each side added: both kept), and its HDL made again; a register
+  map by its registers, one added there at an address used here moved to the next free one, which the console says
+  ([register maps](bench-devices.md#register-maps));
 - a text file both changed (HDL, a test bench, constraints) is merged by its lines: changes apart at once, the same
   lines in the **merge view** (Merge Lines…: the common ancestor, mine and theirs side by side, the result below, each
   conflict Mine, Theirs, Both or written by hand), never with conflict markers; a file renamed in the copy and changed
@@ -632,7 +634,7 @@ a project with no repository, Store Project in a GitHub Repository… and Open f
 - **Compare** (in Changes…, History… and Commit…) shows a drawing's two versions side by side, what was added, removed, moved
   or changed marked on them, and an HDL file's lines side by side, each side's name the head of its column; its status
   line counts what was added, removed, moved or changed (a drawing's) or the lines changed (an HDL file's).
-- **A drawing changed on both sides** (a circuit too) is merged by its objects on Pull, never as text, and its HDL
+- **A drawing changed on both sides** (a circuit and a register map too) is merged by its objects on Pull, never as text, and its HDL
   made again; two objects both sides added are both kept, even under one id; for an object both sides changed, Pull
   asks whose version it keeps (Mine or Theirs), and checks the result as Check Drawing does.
 - **Submit as Pull Request…** hands the project in to the repository it was forked from (a teacher's), its title and message

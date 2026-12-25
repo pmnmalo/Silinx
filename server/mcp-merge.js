@@ -84,7 +84,7 @@ const MERGE_ACTIONS = [
       let r;
       try { r = await applyMerge(mergeStorage(P), name, c, resolve); } catch (e) { throw toolError(e.message); }
       const lines = [...gateLines(refusals), ...mergeLines(name, label(from), r)];
-      return { text: lines.join('\n'), untrusted: UNTRUSTED, data: { project: name, ancestor: r.source, written: r.written, removed: r.removed, renamed: r.renamed, regenerated: r.regenerated, taken: r.taken, madeUntrusted: r.untrusted, warnings: r.warnings } };
+      return { text: lines.join('\n'), untrusted: UNTRUSTED, data: { project: name, ancestor: r.source, written: r.written, removed: r.removed, renamed: r.renamed, regenerated: r.regenerated, taken: r.taken, moved: r.moved, madeUntrusted: r.untrusted, warnings: r.warnings } };
     },
   },
   {

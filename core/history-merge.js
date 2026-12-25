@@ -32,6 +32,8 @@ export async function mergeStep(step, side, now) {
     // (a drawing whose merge is not a valid one: as a conflict, nothing written)
     return { ...none, conflicts: (e.errors ? [{ path: /^(\S+):/.exec(e.message)?.[1] || '', reason: e.message }] : e.left) || [{ path: '', reason: e.message }] };
   }
+  // (a register put back at an address used since: as a conflict, never given another one, #10555)
+  if (m.moved.length) return { ...none, conflicts: m.moved.map(x => ({ path: x.path, id: `registers/${x.name}` })) };
   const saved = m.taken.includes('silinx.json') ? { ...m.json } : null;
   if (saved) for (const k of VOLATILE) { if (now.json[k] !== undefined) saved[k] = now.json[k]; else delete saved[k]; }
   // (the step's renames of the case alone, which the history makes before it writes: everything by the names after them, #9290)

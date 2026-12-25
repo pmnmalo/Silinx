@@ -190,7 +190,8 @@ for all the files, with no hurry. **Protected by:** the tests themselves.
   follow the same shape.
 - `runQuartus` (`server/quartus.js`) and `runVivado` (`server/vivado.js`) are about half alike. The function that splits
   a tool's output into lines is written four times (ISE, the open flow, Quartus, Vivado).
-- Four small JSON records (back-ups, board serials, trust, the part library) each have their own `write`. Each queues its
+- Three small JSON records (back-ups, board serials, trust) each have their own `write`. (Corrected: the part library is not
+  a fourth, it keeps one file for each part.) Each queues its
   own writes inside one process only. By reading: the server and `silinx mcp` running together could lose an update.
 
 **Proposal.** One shared module for each group. Start with the line splitter and the JSON records, where a fault in one

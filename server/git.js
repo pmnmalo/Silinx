@@ -387,7 +387,7 @@ const DID = { pull: { did: 'pulled', not: 'pulled into the project', again: 'Pul
  *  #4213): the drawings both sides changed by their objects, the text files by their lines, by the choices of `resolve`
  *  where they are in conflict; a conflict left merges nothing (the merge aborted) and is a GitError with the conflicts
  *  (`drawings`, `texts`, `resolvable`); what it brought passes the import gate. -> { upToDate, files, resolved, merged,
- *  warnings }; onDone: run once the merge is done, before the files are listed (a pull's upstream set). The trust is the
+ *  moved (the registers given another address, #10555), warnings }; onDone: run once the merge is done, before the files are listed (a pull's upstream set). The trust is the
  *  caller's (keepTrust, broughtUntrusted). */
 export async function mergeCommits(name, repo, { op, args, resolve = null, onDone = null }) {
   const w = DID[op];
@@ -400,7 +400,7 @@ export async function mergeCommits(name, repo, { op, args, resolve = null, onDon
   const branch = await branchOf(repo.dir);
   const config = branch ? [`branch.${branch}.mergeOptions=`] : [];
   const r = await git(args, { cwd: repo.dir, timeout: 180_000, config });
-  let resolved = [], merged = [];
+  let resolved = [], merged = [], moved = [];
   if (r.code) {
     const u = await git(['diff', '--name-only', '--relative', '--diff-filter=U'], { cwd: repo.dir });
     const files = u.stdout.split('\n').filter(Boolean);
@@ -419,12 +419,13 @@ export async function mergeCommits(name, repo, { op, args, resolve = null, onDon
     await ok('commit', ['commit', '--quiet', '--no-edit', '--no-verify'], { cwd: repo.dir });
     resolved = m.resolved;
     merged = m.merged;
+    moved = m.moved;
   }
   const after = await headOf(repo.dir);
   const gated = before === after ? { out: [], warnings: [] } : await gatePulled(repo, before, after, kept, changed, { op });
   await onDone?.();
   const files = await changedBetween(repo, before, after, gated.out);
-  return { upToDate: before === after, files, ...(resolved.length ? { resolved } : {}), ...(merged.length ? { merged } : {}), ...(gated.warnings.length ? { warnings: gated.warnings } : {}) };
+  return { upToDate: before === after, files, ...(resolved.length ? { resolved } : {}), ...(merged.length ? { merged } : {}), ...(moved.length ? { moved } : {}), ...(gated.warnings.length ? { warnings: gated.warnings } : {}) };
 }
 // the project's files a command changed, from one commit to another (none before: every one), but those left out
 export async function changedBetween(repo, before, after, out = []) {

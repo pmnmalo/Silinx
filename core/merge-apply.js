@@ -23,6 +23,7 @@ import { renameEntries } from './project-entries.js';
 import { originOf, parseSnapshot, projectRev } from './project-rev.js';
 import { textTag } from './text-tag.js';
 import { compareProjects, mergeProjects, openConflicts, textsOf } from './project-merge.js';
+import { movedLines } from './git-messages.js';
 import { untrustedNotice } from './trust.js';
 import { mergeRecord, unfinishedJson, unfinishedUndo } from './merge-undo.js';
 
@@ -85,7 +86,7 @@ async function applyLocked(projects, name, contribution, resolve) {
   const m = await mergeProjects(p.comparison, resolve);
   const mine = p.mine;   // (whole: the files not merged too, else Undo Merge would remove them, #9316)
   const changes = Object.keys(m.write).length + m.remove.length + m.renames.length + (m.taken.includes('silinx.json') ? 1 : 0);
-  if (!changes) return { ...p, written: [], removed: [], renamed: [], taken: [], regenerated: [], untrusted: false, unchanged: true };
+  if (!changes) return { ...p, written: [], removed: [], renamed: [], taken: [], regenerated: [], moved: [], untrusted: false, unchanged: true };
   // (what the project was, for Undo Merge)
   const paths = [...Object.keys(mine.files), ...Object.keys(mine.bytes ?? {})], moves = caseMoves(m.renames, paths);
   const plan = afterMoves(moves, paths, m), at = path => moves.reduce((x, r) => movedPath(x, r.from, r.to), path);
@@ -114,7 +115,7 @@ async function applyLocked(projects, name, contribution, resolve) {
   // (the HDL files made again too, as the merge left them: an undo that stops, then done again, knows them, #9323)
   for (const f of regenerated) if (after.files[f] === undefined) b.record.gone.push(f); else b.record.put[f] = textTag(after.files[f]);
   await projects.backup.set(name, { ...b, record: { ...b.record, made: {}, json: after.json }, after: await projectRev(after.json, after.files) });
-  return { ...p, written: Object.keys(plan.write), removed: plan.remove, renamed: moves, taken: m.taken, regenerated, untrusted, unchanged: false };
+  return { ...p, written: Object.keys(plan.write), removed: plan.remove, renamed: moves, taken: m.taken, regenerated, moved: m.moved.map(x => ({ ...x, path: at(x.path) })), untrusted, unchanged: false };
 }
 
 /** The last merge undone: the project as it was before it (its files and its description; untrusted still, if the
@@ -151,7 +152,7 @@ async function undoLocked(projects, name) {
 /** The merge's lines for the console and the MCP: what was found (the ancestor), and what was done. */
 export function mergeLines(name, from, r) {
   const how = r.source === 'carried' ? 'three-way, through the ancestor the contribution carries' : r.source === 'kept' ? 'three-way, through the project\'s snapshot of the contribution\'s origin' : 'two-way (no common ancestor)';
-  const lines = r.warnings.map(w => `WARNING: Merge Contribution: ${w}.`);
+  const lines = [...r.warnings.map(w => `WARNING: Merge Contribution: ${w}.`), ...movedLines(r.moved, 'Merge Contribution: ')];
   if (r.unchanged) return [...lines, `Merged ${from} into '${name}' (${how}): nothing to take, the project is as it was.`];
   const n = (k, what) => (r[k].length ? [`${r[k].length} ${what}`] : []);
   const done = [...n('written', 'file(s) written'), ...n('removed', 'removed'), ...n('renamed', 'renamed'), ...n('regenerated', 'HDL file(s) made again from their drawings')];

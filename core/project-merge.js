@@ -21,12 +21,12 @@
 //   contributionProject(paths) -> { path, found } | { error }    the Silinx project of a contribution's files (#8841)
 //   contributionOf(gated) -> { json, files, ancestorText }       a contribution's zip or folder, as the import gate let it
 //   compareProjects({ ancestor, mine, theirs }) -> comparison    each file's state, the drawings' conflicts, silinx.json's
-//   mergeProjects(comparison, resolve) -> { json, write, remove, taken, regenerate, renames }   or an Error (conflicts left)
+//   mergeProjects(comparison, resolve) -> { json, write, remove, taken, regenerate, renames, moved }   or an Error (conflicts left)
 import { exactText, isBytes } from './file-bytes.js';
 import { requireGated, normalizePath } from './import-gate.js';
 import { ANCESTOR_FILE, designOf } from './project-rev.js';
-import { DRAWING_RE, mergeDrawings } from './drawing-merge.js';
-import { drawingConflicts, checkResolved } from './git-resolve.js';
+import { DRAWING_RE } from './drawing-merge.js';
+import { drawingConflicts, checkResolved, mergeDrawingTexts } from './git-resolve.js';
 import { mergeText, resolveText, checkTextChoice, findRenames } from './text-merge.js';
 import { readStamp } from './hdl-cache.js';
 import { SOFTWARE, detectProject } from './project-software.js';
@@ -236,23 +236,22 @@ export function openConflicts(cmp, resolve = {}) {
 /** The merge, every conflict resolved: { json (silinx.json's merged fields: the caller keeps the project's id, origin,
  *  trust), write ({ path: text }), remove ([path]), taken ([path]: the contribution's), regenerate ([drawing]: whose HDL
  *  the caller makes again), renames ([{ from, to }]: the files renamed only in case, #9290: the paths of the others are the
- *  names of before them) }; an Error (400) naming the conflicts left, or (422) a drawing whose resolution is invalid. */
+ *  names of before them), moved ([{ path, name, from, to }]: the registers given another address, #10555) }; an Error (400) naming the conflicts left, or (422) a drawing whose resolution is invalid. */
 export async function mergeProjects(cmp, resolve = {}) {
   const left = openConflicts(cmp, resolve);
   if (left.length) throw fail(`not every conflict is resolved: ${left.map(x => (x.id ? `${x.path} ${x.id}` : x.field ? `silinx.json ${x.field}` : x.path)).join(', ')}`, { left });
   const A = cmp.ancestor?.files || {}, M = cmp.mine.files, T = cmp.theirs.files;
-  const write = {}, remove = [], taken = [], regenerate = new Set();
+  const write = {}, remove = [], taken = [], moved = [], regenerate = new Set();
   const renames = cmp.renames || [];
   for (const f of cmp.files) {
     const r = resolve[f.path];
     let side = { same: 'mine', mine: 'mine', theirs: 'theirs', added: 'theirs', removed: 'theirs', generated: 'mine' }[f.state];
     if (DRAWING_RE.test(f.path) && (f.state === 'merged' || (f.state === 'conflict' && f.conflicts?.length && typeof r === 'object' && r))) {
-      const base = parse(A[f.path] ?? '{}') || {}, mine = parse(M[f.path]), theirs = parse(T[f.path]);
       const choices = f.state === 'merged' ? {} : Object.fromEntries(f.conflicts.map(c => [c.id, r[c.id]]));
-      const { merged } = mergeDrawings(base, mine, theirs, choices);
-      const kind = DRAWING_RE.exec(f.path)[1].toLowerCase();
-      const errs = await checkResolved(kind === 'bool' ? 'tt' : kind, merged);
+      const { kind, merged, moved: at, errors } = mergeDrawingTexts(f.path, A[f.path] ?? null, M[f.path], T[f.path], choices);
+      const errs = errors.length ? errors : await checkResolved(kind === 'bool' ? 'tt' : kind, merged);
       if (errs.length) throw Object.assign(new Error(`${f.path}: the merge is not a valid drawing: ${errs.join('; ')}`), { status: 422, errors: errs });
+      moved.push(...at.map(x => ({ path: f.path, ...x })));
       write[f.path] = `${JSON.stringify(merged, null, kind === 'sch' ? 1 : 2)}\n`;
       taken.push(f.path);
       regenerate.add(f.path);
@@ -284,6 +283,6 @@ export async function mergeProjects(cmp, resolve = {}) {
   const json = project.json;
   const fields = j => { const { name, ...rest } = designOf(j); return rest; };   // eslint-disable-line no-unused-vars
   if (!same(fields(json), fields(cmp.mine.json))) taken.push('silinx.json');
-  return { json, write, remove, taken: [...new Set([...taken, ...renames.map(r => r.from)])], regenerate: [...regenerate].filter(p => !remove.includes(p)), renames };
+  return { json, write, remove, taken: [...new Set([...taken, ...renames.map(r => r.from)])], regenerate: [...regenerate].filter(p => !remove.includes(p)), renames, moved };
 }
 

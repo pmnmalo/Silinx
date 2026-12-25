@@ -8,8 +8,8 @@
 // sides had) takes what only one side changed and leaves what both changed differently to the user, "mine" or "theirs"
 // for each, never mixed. Isomorphic.
 
-/** The drawings' files: their kind by the name. */
-export const DRAWING_RE = /\.(sch|asm|fsm|tt|bool|pn|circ)\.json$/i;
+/** The drawings' files: their kind by the name (a register map's too, #10555: merged by core/regmap-merge.js). */
+export const DRAWING_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
 export const drawingKind = path => DRAWING_RE.exec(String(path || ''))?.[1].toLowerCase() || null;
 
 // an object's place, not what it is: a change of these only is a move
@@ -179,9 +179,14 @@ export function mergeDrawings(base, mine, theirsIn, choices = {}) {
 /** The conflicts' resolution, every one chosen: the merged drawing, or an Error naming the conflicts left. */
 export function resolveDrawing(base, mine, theirs, choices = {}) {
   const { merged, conflicts } = mergeDrawings(base, mine, theirs, choices);
+  requireChosen(conflicts, choices);
+  return merged;
+}
+
+/** An Error naming the conflicts with no choice, when there is one. */
+export function requireChosen(conflicts, choices) {
   const left = conflicts.map(conflictId).filter(id => choices[id] !== 'mine' && choices[id] !== 'theirs');
   if (left.length) throw Object.assign(new Error(`not every conflict is resolved: ${left.join(', ')}`), { status: 400, left });
-  return merged;
 }
 
 /** The objects a merge leaves pointing at nothing (an edge, a transition, an arc, a wire's pin…): [{ coll, key, field,

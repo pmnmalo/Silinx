@@ -224,6 +224,12 @@ and a value, then **Step**: the console says the accesses and the bytes on the b
 0xa5`, `go_wr pulsed` for a strobe), and the module's outputs follow. **Reset** puts every register back to its reset
 value.
 
+**Two people on one map.** A pull, *Merge Branch…* and *Merge Contribution…* merge a map by its registers: those each person
+added are all kept, and one that both changed asks whose to keep, Mine or Theirs. When both added a register at the
+same address, or over each other's bytes, the other person's moves to the next free address, and the console says it:
+`rui: 0x10 → 0x14`. Yours never moves. Then write the **Header** again, and correct any program that uses the old address
+by its number. When the map has no free address left, nothing is merged and the console says which register does not fit.
+
 ## A function of a Zynq's program in its programmable logic
 
 On a Zynq board (Zybo Z7, Arty Z7, PYNQ-Z1), a C function of the program its processors run (the PS) can be moved into the

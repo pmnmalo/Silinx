@@ -5,7 +5,7 @@
 // merge's lines in the console (nothing in the window after it closes), the files as merged, the project untrusted;
 // Compare from the window and back through the console; Undo Merge putting the project back; and in Portuguese. A text
 // file both changed (#4214): apart, merged by its lines; the same lines, Merge Lines… opening the merge view, its
-// choice, then the merge (no conflict marker). Its one Contribution: row (#8841, Import Project…'s chooser): a folder and a
+// choice, then the merge (no conflict marker). A register map both changed (#10555), theirs moved, said. Its one Contribution: row (#8841, Import Project…'s chooser): a folder and a
 // .zip chosen, a folder and a .zip dropped, each merged the same, no warning; another software's project, none, or a
 // file that is no .zip refused in the window and the console, Compare disabled; in Portuguese.
 import { before, after } from 'node:test';
@@ -291,6 +291,62 @@ uiTest('#8841 Merge Contribution…: one Contribution: row, a folder or a .zip c
     await found(page, 'notes.txt: não é um .zip (escolha a pasta da contribuição ou o seu .zip)');
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});
+
+uiTest('#10555 Merge Contribution…: a register map both changed, by its registers: theirs moved to the next free address, a warning in the console, in Portuguese too; one both changed asked', E, async (page) => {
+  const MAP = 'zybo/cnt_regs.regs.json';
+  const edit = async (p, fn) => { const m = JSON.parse(await readWs(env, p, MAP)); fn(m); await writeWs(env, p, MAP, `${JSON.stringify(m, null, 2)}\n`); };
+  const add = (name, width) => (m) => { m.registers.push({ name, addr: 0x10, width: 32, access: 'rw', reset: 0 }); if (width) m.registers[0].width = width; };
+  await makeProject(env, { name: 'Regs', template: 'regs-zynq' });
+  await page.openProject('Regs');
+  await exportZip(page, 'silinx');
+  const copy = path.join(env.tmp, 'regs-copy.zip');
+  await fs.copyFile(await waitDownload(page, 'Regs-silinx.zip'), copy);
+  await openImport(page);
+  await page.setFiles(FILE, [copy]);
+  await page.setField('Project name', 'RegsRui');
+  await page.dialogButton('Import');
+  await page.waitFor(() => window.Silinx.project?.name === 'RegsRui' && document.querySelector('#hier .row'), [], { what: 'the copy open', timeout: 30000 });
+  await edit('RegsRui', add('rui', 7));
+  await page.openProject('RegsRui');
+  await exportZip(page, 'silinx');
+  const back = path.join(env.tmp, 'regs-rui.zip');
+  await fs.copyFile(await waitDownload(page, 'RegsRui-silinx.zip'), back);
+  await edit('Regs', add('anna'));
+  await page.openProject('Regs');
+  const SAID = `${MAP}: rui: 0x10 → 0x14: its address was taken here; a program that uses it by its number has to follow.`;
+  const start = (await page.consoleText()).length;
+  await page.menu('Project', 'Merge Contribution…');
+  await page.waitDialog('Merge Contribution');
+  await page.setFiles(FILE, [back]);
+  await page.dialogButton('Compare');
+  await page.waitFor(() => document.querySelector('.dlg-overlay .merge-files'), [], { what: 'the comparison' });
+  assert.equal(await page.eval((p) => document.querySelector(`.dlg-overlay .merge-file[data-path="${p}"] .merge-state`).textContent, MAP), 'Changed on both sides: merged');
+  await page.dialogButton('Merge');
+  await page.waitNoDialog();
+  await page.waitConsole(/^Merged regs-rui\.zip into 'Regs'/m);
+  assert.deepEqual((await lines(page, start)).filter((l) => /^(WARNING|ERROR)/.test(l)), [`WARNING: Merge Contribution: ${SAID}`]);
+  assert.deepEqual(JSON.parse(await readWs(env, 'Regs', MAP)).registers.slice(-2).map((r) => [r.name, r.addr]), [['anna', 0x10], ['rui', 0x14]]);
+  // the same register changed on both sides since: asked, by its name; and the move said in Portuguese
+  await edit('Regs', (m) => { m.registers[0].width = 5; });
+  await page.openProject('Regs');
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    const from = (await page.consoleText()).length;
+    await page.menu('Projeto', 'Juntar Contribuição…');
+    await page.waitDialog('Juntar Contribuição');
+    await page.setFiles(FILE, [back]);
+    await page.dialogButton('Comparar');
+    await page.waitFor(() => document.querySelector('.dlg-overlay .merge-files'), [], { what: 'a comparação' });
+    const name = JSON.parse(await readWs(env, 'Regs', MAP)).registers[0].name;
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .merge-object')].map((o) => o.dataset.id)), [`registers/${name}`]);
+    await page.click(`.dlg-overlay .merge-object[data-id="registers/${name}"] .merge-theirs input`);
+    await page.dialogButton('Juntar');
+    await page.waitNoDialog();
+    await page.waitConsole(/rui: 0x10 → 0x14: o seu endereço já estava ocupado aqui; um programa que o use pelo número tem de o acompanhar\./);
+    assert.ok((await lines(page, from)).some((l) => l.includes(`Juntar Contribuição: ${MAP}: rui: 0x10 → 0x14`)));
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

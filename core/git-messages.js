@@ -28,6 +28,10 @@ export const pullText = r => (r.upToDate ? `Already up to date: ${r.branch} has 
  *  MCP gives for git_pull's and merge_contribution's resolve (Mine, Theirs, Both, or a text). */
 export const hunkLines = (path, hunks) => hunks.map(h => `  ${path}: ${h.id} (line ${h.at.mine}): mine ${JSON.stringify(h.mine.join('\n'))}, theirs ${JSON.stringify(h.theirs.join('\n'))}`);
 
+/** The registers of a register map that a merge gave another address, theirs' at an address used here (#10555: core/regmap-merge.js;
+ *  moved: [{ path, name, from, to }]; what: the command, before the file), a warning each. */
+export const movedLines = (moved, what = '') => (moved || []).map(m => `WARNING: ${what}${m.path}: ${m.name}: ${m.from} → ${m.to}: its address was taken here; a program that uses it by its number has to follow.`);
+
 /** What a pull did beyond taking files: the drawings merged by their objects, the text files by their lines, the files
  *  renamed (#4214). */
 export const pullMergeLines = r => [

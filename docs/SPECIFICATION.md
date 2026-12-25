@@ -2126,6 +2126,26 @@ registers whose bits are pins; the PS–PL register map already gives it registe
 names, widths and accesses the design needs, joined to the module, and the EMIO lines give it single pins with no logic. A third way would add
 a block to learn and nothing a design could not do.
 
+**Two versions of a map merged** (#10555, `core/regmap-merge.js`): by its registers, never as text, in every merge (Pull
+from GitHub, Merge Branch…, Merge Contribution…, their MCP tools). What one side changed, added or removed is taken. A
+register both sides changed differently, or its bus, its base or its I²C address, is a conflict: Mine or Theirs. The
+addresses, a register's every byte counted (on AXI4-Lite its word):
+
+- a register they added where one is here (added here too, moved or widened here): theirs moves to the next free address after
+  it that holds all of it, from the map's start again at its end. The console warns, one line for each (the MCP's result
+  too, with `moved`): `zybo/cnt_regs.regs.json: rui: 0x10 → 0x14: its address was taken here; a program that uses it by
+  its number has to follow.` A register of mine never moves. The header (`<name>.h`) is written again by its button;
+- an old register moved or widened by one side onto one that the other side added, moved or widened: a conflict of the
+  old register;
+- no free address left for one: the merge is refused with an error that names it, and nothing is written;
+- the bus changed on one side: the other side's registers are put on that bus's addresses first (on AXI4-Lite, a word each);
+- a register moved by a merge stays where it is in the next ones; its later changes there are taken at its address here.
+  Merge Contribution… of the same copy says the move again, as that copy still has the old address.
+
+The merged map is checked as its Check checks it (`checkRegmap`): choices that leave two registers at one address are
+refused. A map with two registers of one name is not merged by registers: the whole list is one choice.
+An Undo in a project shared live that would put a register back where another one is now is refused, as any conflict.
+
 The map is a drawing of the project (#5288, step 2): New Source ▸ Register Map; its HDL file always
 generated from it (`core/view-hdl.js`), its row in the Design pane (its **Registers** badge first); its editor a table
 (`web/js/regmap-editor.js`), its bus (its protocol, an I²C address, an AXI4-Lite base address) in its Properties panel,
