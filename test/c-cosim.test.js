@@ -301,6 +301,59 @@ test('#8007 the report\'s latency of a pipelined loop deeper than II + 1 is the 
   assert.ok(deep >= 1, 'a clock where the pipeline is deeper than II + 1');
 });
 
+// #10752: a PIPELINE loop that keeps its inner loop (its device has no room to unroll it) starts no iteration before the
+// last one's end, its inner loop's turns counted; an inner pipeline made in states takes II cycles a turn, no more
+const KEPT = (n, op, outer = '#pragma HLS PIPELINE II=1\n', inner = '') => `#include "hls_vector.h"
+typedef hls::vector<int, ${n}> V;
+void f(V *a, V *b, V *c) {
+#pragma HLS INTERFACE ap_memory port=a depth=16
+#pragma HLS INTERFACE ap_memory port=b depth=16
+#pragma HLS INTERFACE ap_memory port=c depth=16
+  for (int i = 0; i < 16; i++) {
+${outer}    for (int j = 0; j < ${n}; j++) {
+${inner}      c[i][j] = ${op}; } }
+}
+int main() {
+  static V a[16], b[16], c[16];
+  for (int i = 0; i < 16; i++) for (int j = 0; j < ${n}; j++) { a[i][j] = i * j + 1; b[i][j] = 3 * i - j; }
+  f(a, b, c);
+  return 0;
+}
+`;
+test("#10752 the report's latency of a PIPELINE loop that keeps its inner loop is the one co-simulation measures", () => {
+  const OFF = '#pragma HLS PIPELINE off\n', small = { family: 'spartan3e', luts: 1920, mults: 4 };
+  const run = (src, o) => {
+    const r = cosimulate(src, { file: 'a.cpp', top: 'f', lang: 'verilog', ...o });
+    assert.deepEqual([r.errors, r.pass], [[], true]);
+    assert.equal(r.gen.report.latency.max, r.latency.max);
+    return r;
+  };
+  for (const [n, op, outer, inner, cycles] of [[4, 'a[i][j] * b[i][j]', undefined, '', 259], [8, 'a[i][j] * b[i][j]', undefined, '', 451], [4, 'a[i][j] * b[i][j]', undefined, OFF, 451],
+    [4, 'a[i][j] * b[i][j]', '', '', 259], [4, 'a[i][j] * b[i][j]', '', OFF, 643]]) assert.equal(run(KEPT(n, op, outer, inner), small).latency.max, cycles, `${n} ${outer} ${inner}`);
+  const r = run(KEPT(4, 'a[i][j] * b[i][j]'), small), kept = r.gen.report.loops.filter((l) => l.pipeline);
+  assert.equal(kept.length, 2);
+  assert.deepEqual(r.gen.diagnostics.map((d) => `${d.line} ${d.severity}: ${d.message}`), [
+    "7 warning: #pragma HLS PIPELINE II=1: II=7 made (a loop that accesses a memory is in it)",
+    "7 warning: this loop's inner loops are not unrolled over its arrays' memories: about 12 multiplier blocks, 4 at most",
+    "9 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=3 made (it accesses a memory, an access a state); #pragma HLS PIPELINE off in it turns that off",
+  ]);
+  // (unrolled, a pipeline of its own: as before)
+  assert.equal(run(KEPT(4, 'a[i][j]'), small).latency.max, 20);
+  // (a loop of one state: the cycle that finds it over counted; a do-while's, none)
+  const scalar = (body) => `int f(int a, int b) {\n  int s = a, i;\n  ${body}\n  return s;\n}\nint main() { return f(3, 9) == 0; }\n`;
+  assert.equal(run(scalar('for (i = 0; i < 9; i++) { s += b ^ i; }'), { clock: 10 }).latency.max, 12);
+  assert.equal(run(scalar('i = 0;\n  do {\n#pragma HLS LOOP_TRIPCOUNT min=9 max=9\n    s += b ^ i; i++; } while (i < 9);'), { clock: 10 }).latency.max, 20);
+  // (an inner loop whose count is not known: nor is the latency)
+  const g = cToHdl(`void f(int a[64], int b[64], int n) {
+  for (int i = 0; i < 8; i++) {
+#pragma HLS PIPELINE II=1
+    for (int j = 0; j < n; j++) b[i * 8 + j] = a[i * 8 + j] + 1;
+  }
+}
+`, { file: 'a.cpp', top: 'f' });
+  assert.equal(g.report.latency.max, null);
+});
+
 test('#10060 a combinational function with no output, with arguments or none: its test bench compiles, each call made, nothing to compare, no warning', () => {
   for (const [src, calls] of [['#include <stdint.h>\nvoid none(uint8_t a) { }\nint main() { none(3); none(4); return 0; }\n', 2], ['void none() { }\nint main() { none(); return 0; }\n', 1]]) {
     for (const lang of ['vhdl', 'verilog']) {
