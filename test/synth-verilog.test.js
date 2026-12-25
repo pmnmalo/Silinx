@@ -514,8 +514,9 @@ endmodule`, 'pv.v');
   const { text, primitives, warnings, instances } = equivalent([...prims, src], 'pv', { reset: 'none' });
   assert.deepEqual(primitives.sort(), ['BUFG', 'FDRE', 'SRL16E']);   // (FDE: the FDRE Yosys knows, R tied low)
   assert.deepEqual(warnings, []);
-  // (each instance: its cell, its name, its given generics as written; core/compiled-prims.js bramInit reads them)
-  assert.deepEqual(instances, [{ cell: 'BUFG', name: 'ub', params: {} }, { cell: 'SRL16E', name: 'us', params: { INIT: "16'ha5c3" } }, { cell: 'FDRE', name: 'uf', params: { INIT: "1'h1" } }]);
+  // (each instance: its cell, its name, its given generics as written, where it is (#10882); core/compiled-prims.js bramInit reads them)
+  assert.deepEqual(instances, [{ cell: 'BUFG', name: 'ub', params: {}, at: { file: 'pv.v', line: 3 } },
+    { cell: 'SRL16E', name: 'us', params: { INIT: "16'ha5c3" }, at: { file: 'pv.v', line: 4 } }, { cell: 'FDRE', name: 'uf', params: { INIT: "1'h1" }, at: { file: 'pv.v', line: 5 } }]);
   assert.match(text, /SRL16E #\(\n {4}\.INIT\(16'ha5c3\)\n {2}\) us \(/);
   assert.match(text, /BUFG ub \(\n {4}\.I\(clk\),\n {4}\.O\(clkb\)\n {2}\);/);
 });

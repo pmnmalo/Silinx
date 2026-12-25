@@ -212,7 +212,7 @@ export function writeModule(ctx) {
   }
   // (the names of the primitives, their generics and ports are upper case in Yosys's library;
   // VHDL gives them in whatever case the design wrote)
-  const instances = [];   // { cell, name, params: { NAME: literal } }
+  const instances = [];   // { cell, name, params: { NAME: literal }, at: { file, line } where the design places it }
   // (a SIMPRIM primitive: the cell it is compiled as, its pins renamed, the generics that place or time it left
   // out, #627; a primitive with no model keeps its name, for the compiled simulator's message)
   const simCell = inst => (simprim && inst.file === '<silinx>/simprim.vhd' ? simprim(inst.module.toUpperCase()) : null);
@@ -240,7 +240,7 @@ export function writeModule(ctx) {
     }
     const rel = inst.path.startsWith(prefix) ? inst.path.slice(prefix.length) : inst.name;
     const iname = esc(uniq(rel.replace(/\./g, '_')));
-    instances.push({ cell: cell.name, name: iname.trim().replace(/^\\/, ''), params: Object.fromEntries(given) });
+    instances.push({ cell: cell.name, name: iname.trim().replace(/^\\/, ''), params: Object.fromEntries(given), at: { file: inst.instFile, line: inst.loc?.line } });
     const src = inst.parent?.file ? ` (${inst.parent.file})` : '';
     blocks.push(`  // ${inst.path}: ${inst.module}${src}\n  ${cell.name}${params.length ? ` #(\n${params.join(',\n')}\n  )` : ''} ${iname} (\n${conns.join(',\n')}\n  );`);
   }

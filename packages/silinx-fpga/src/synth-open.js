@@ -20,6 +20,7 @@ import {
 import { MUXCOVER, MUXF_MAP_FILE, MUXF_MAP, LUT6_MAP_FILE, LUT6_MAP, SRL_MAP_FILE, SRL_MAP, SRL_CELLS_FILE, SRL_CELLS } from './synth-open-maps.js';
 import { mountDepth } from './synth-open-depth.js';
 import { bddStage, muxf5Result } from './synth-open-resynth.js';
+import { padsResult } from './pad-readers.js';
 import { s6SynthCommands, BRAMS_S6_FILE, BRAMS_S6 } from './synth-brams-s6.js';
 import { DSP_FILES } from './synth-dsp.js';
 import { romsInLuts } from './synth-rom.js';
@@ -499,7 +500,8 @@ export async function synthesizeVerilog(input, options = {}) {
   const r = await chosenSynthesis(input, options);
   // the netlist chosen of all, its critical LUTs made shallower through its MUXF5s (#652): last, so that it changes no choice
   const { family = 'spartan3e', depth = true, speed = true, resynth = true } = options;
-  return depth && speed && resynth && LUT4_FAMILIES.has(YOSYS_FAMILY[family]) ? muxf5Result(r, options) : r;
+  // (then what reads a pin that a pad cell of the design drives on that cell's input buffer, #10882)
+  return padsResult(depth && speed && resynth && LUT4_FAMILIES.has(YOSYS_FAMILY[family]) ? await muxf5Result(r, options) : r, input, options);
 }
 
 // synthesizeVerilog's synthesis, the choices between its candidates made
