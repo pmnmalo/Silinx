@@ -32,6 +32,21 @@ const PARTS = Object.fromEntries(Object.entries(ALL_PARTS).map(([k, d]) => [k, c
 const pinOf = (type, name) => PARTS[type].pins.find((p) => p.name === name);
 const lines = (ds) => ds.map((d) => `${d.severity}: ${d.message}`);
 
+test('#10917 a header\'s SCL and SDA are the board\'s own I²C\'s pins, joined to them on the board: a program\'s pin on them is that one', () => {
+  const at = {};
+  for (const b of MCU_BOARDS) {
+    const d = PARTS[b.id], own = d?.pins.filter((p) => ['SCL', 'SDA'].includes(p.name)) ?? [];
+    if (!own.length) continue;
+    at[b.id] = own.map((p) => p.as);
+    const joined = own.map((p) => d.bridges.filter((g) => g.includes(p.n)).flatMap((g) => g.map((n) => d.pins.find((q) => q.n === n).name)).filter((n) => n !== p.name));
+    assert.deepEqual(joined, own.map((p) => [p.as]), `${b.id}: its bridges`);
+    const row = b.i2cs?.Wire ?? b.headerI2c;   // (its row's: none is the Uno's by default)
+    assert.deepEqual([at[b.id], own.map((p) => p.dir)], [[row.scl, row.sda], ['board', 'board']], b.id);
+  }
+  // (Arduino's pinouts)
+  assert.deepEqual(at, { 'arduino-uno': ['A5', 'A4'], 'arduino-mega': ['D21', 'D20'], 'arduino-leonardo': ['D3', 'D2'], 'uno-r4-minima': ['A5', 'A4'] });
+});
+
 test('#5215 the Arduinos\' pins are their boards\' (the System\'s): every digital and analog pin, its level, SDA and SCL', () => {
   for (const b of MCU_BOARDS.filter((x) => x.arch === 'avr')) {
     const d = PARTS[b.id];

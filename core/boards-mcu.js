@@ -213,9 +213,10 @@ const BOARD_ROWS = [
   // Arduino's bootloader; `build`: core/bench-plan.js nodeRa4m1; an Arduino in New Project (`type`). Its pins at 5 V, its
   // part's supply; its LED L on D13, its TX and RX LEDs on P012 and P013, on at 0 (from its 5 V: its schematic,
   // ABX00080), on no header (`onBoard`: the part's pins a board's own parts are on, none of `pins`); D1 and D0 the UART SCI2's. Its USB port is its RA4M1's own, not simulated: its serial
-  // terminal is a USB-serial adapter's on D1 and D0, as a Blue Pill's (`usbUart`); its SPI and I²C not modelled yet)
+  // terminal is a USB-serial adapter's on D1 and D0, as a Blue Pill's (`usbUart`); its SPI and I²C not modelled yet:
+  // `headerI2c` the pins its header's SCL and SDA are, by Arduino's pinout)
   { id: 'uno-r4-minima', name: 'Arduino Uno R4 Minima', arch: 'ra4m1', type: 'avr', mcu: 'RA4M1', clockHz: 48e6, vio: 5, pins: [...digital(14), ...analog(6)], firmwares: ['elf', 'hex'], build: 'ra4m1',
-    led: 'D13', leds: { TX: ['P012', 'yellow'], RX: ['P013', 'yellow'] }, ledsOn: 0, onBoard: ['P012', 'P013'], usbUart: 'SCI2', uarts: { SCI2: { tx: 'D1', rx: 'D0' } }, spis: {}, i2cs: {} },
+    led: 'D13', leds: { TX: ['P012', 'yellow'], RX: ['P013', 'yellow'] }, ledsOn: 0, onBoard: ['P012', 'P013'], usbUart: 'SCI2', uarts: { SCI2: { tx: 'D1', rx: 'D0' } }, spis: {}, i2cs: {}, headerI2c: { scl: 'A5', sda: 'A4' } },
   // (the MSP430 LaunchPads, #6648: silinx-msp430's devices, their programs in C (the project's main.c and TI's msp430.h),
   // built by TI's msp430-elf-gcc in WebAssembly, @silinx/msp430-gcc, on the local server and in the browser (`build`:
   // core/bench-plan.js nodeMsp430); `chip` the device (the build's -mmcu), `leds` its LEDs ({ name: [pin, colour] },

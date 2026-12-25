@@ -2006,7 +2006,8 @@ own times whatever the clock, as the chip times them by oscillators of their own
 - **The assembler's register names** (`core/avr-m328p.js`) are the I/O address for a register of the I/O space (`in`,
   `out`, `sbi`) and the data address for the others (`lds`, `sts`), as avrasm2's.
 
-**I²C** (#5214): an Arduino is the master on its board's `Wire` (SCL A5, SDA A4; a Mega 2560's D21, D20; a Leonardo's D3, D2), an FPGA device the peripheral on two
+**I²C** (#5214): an Arduino is the master on its board's `Wire` (SCL A5, SDA A4; a Mega 2560's D21, D20; a Leonardo's D3, D2; a header's SCL and SDA are those
+same pins and no others, each board's from its row, #10917: a Leonardo's A4 and A5 are not on them), an FPGA device the peripheral on two
 ports of its module (`{ name, kind: 'i2c', scl, sda, hz }`), its SDA an `inout` port (driven low or released, read
 back: the compiled engine's pads, #4709). The AVR device draws SCL and SDA from each step its program asks the TWI for (a
 START, an address, a byte written or read, a STOP: `core/bench-sim-avr-twi.js`), at TWBR's rate, each line pulled low
