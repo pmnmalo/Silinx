@@ -63,9 +63,9 @@ function bsramCase(seed, kind, x9, cfg, { resetMode = 'SYNC', blk = 0, n = 48 } 
     const writes = [];
     ports.forEach((p, i) => {
       const { d, rm, wm } = cfg[i], sh = shiftOf(d, x9), u = sh === 4 && d >= 16 ? d / 2 : sh === 5 ? d / 4 : 0, q = st[i], v = s.in;
-      if (clk && (!p.bs || v[p.bs] === blk)) {
+      if (clk) {   // (BLKSEL is of CE alone: the register and the reset do not wait for it, #10658)
         if (rm && v[p.oce]) q.r = q.l;
-        if (v[p.ce]) {
+        if (v[p.ce] && (!p.bs || v[p.bs] === blk)) {
           const adr = v[p.ad] >> sh;
           const e = Array.from({ length: d }, (_, b) => (p.di && (!p.we || v[p.we]) && (!u || bit(v[p.ad], b / u | 0)) ? 1 : 0));
           const any = e.some(Boolean);
@@ -107,7 +107,7 @@ test('SDPB and SDPX9B: a write port and a read port of other widths; DPB and DPX
     bsramCase(15, 'SDPB', true, [{ d: 36 }, { d: 36, rm: 1 }]),
     bsramCase(16, 'DPB', false, [{ d: 16, rm: 0, wm: 0 }, { d: 8, rm: 0, wm: 1 }]), bsramCase(17, 'DPB', false, [{ d: 1, rm: 1, wm: 2 }, { d: 4, rm: 0, wm: 0 }], { blk: 3 }),
     bsramCase(18, 'DPB', true, [{ d: 18, rm: 0, wm: 1 }, { d: 9, rm: 1, wm: 0 }], { resetMode: 'ASYNC' }),
-    bsramCase(19, 'SP', false, [{ d: 8, rm: 0, wm: 0 }], { blk: 6 }),
+    bsramCase(19, 'SP', false, [{ d: 8, rm: 0, wm: 0 }], { blk: 6 }), bsramCase(20, 'SP', true, [{ d: 18, rm: 1, wm: 0 }], { blk: 6 }), bsramCase(24, 'SDPB', false, [{ d: 8 }, { d: 8, rm: 1 }], { blk: 5 }),
   ], 'SDPB / DPB');
 });
 
