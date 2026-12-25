@@ -2,8 +2,9 @@
 // annotation per verdict, which GitHub keeps with the commit's check run and its API gives back (core/github-checks.js:
 // Silinx's Git ▸ Checks reads them). The total first, then each test: an error when it is not Accepted, a notice when it
 // is. GitHub keeps ten errors and ten notices of a step: the failed tests come first, and what is left over is said in
-// the total. A design's names and messages are the student's text: every value is escaped as GitHub's workflow commands
-// ask (% CR LF, and , : in a property), so no text can end the command and write one of its own. Isomorphic.
+// the total. A hidden test's is its verdict and its points, as in a student's report (core/grade-report.js, #10785).
+// A design's names and messages are the student's text: every value is escaped as GitHub's workflow commands ask (% CR
+// LF, and , : in a property), so no text can end the command and write one of its own. Isomorphic.
 import { VERDICTS } from './grade-format.js';
 
 const LIMIT = 10;   // (GitHub's annotations of each kind per step)
@@ -22,7 +23,7 @@ export function annotations(r) {
   const total = `${num(r.points)} / ${num(r.max)} points, ${r.verdictName}${design}${left ? ` (${left} more test(s) in the run's summary)` : ''}`;
   const line = t => {
     const v = t.verdict ? `${t.verdict} ${VERDICTS[t.verdict]}` : 'not run';
-    const said = r.design.verdict ? [] : t.messages;
+    const said = r.design.verdict || !t.visible ? [] : t.messages;   // (a hidden test: its verdict and points only, #10785)
     return `${v}, ${num(t.points)} / ${num(t.max)}${said.length ? `: ${said.join(' ')}` : ''}`;
   };
   return [command(kind, `Silinx: ${r.exercise}`, total),
