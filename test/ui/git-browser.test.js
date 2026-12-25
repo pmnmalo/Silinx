@@ -223,7 +223,7 @@ uiTest('#3196 the browser edition in Portuguese: the Git commands; Store Project
   await page.fill('.dlg-overlay .git-url', 'https://github.com/pmalo/fresh');
   await page.dialogButton('Inicializar');
   await page.waitNoDialog();
-  await page.waitConsole(/Repository made for 'Fresh', its remote https:\/\/github\.com\/pmalo\/fresh\./);
+  await page.waitConsole(/Repositório feito para 'Fresh', o seu remoto https:\/\/github\.com\/pmalo\/fresh[.;]/);   // (#10710)
   await page.waitFor(() => !!document.querySelector('#hier .git-mark'), [], { what: 'the marks' });
   assert.ok((await marks(page)).every((m) => / N$/.test(m)), (await marks(page)).join(' | '));
   // the first commit: the project's files and Silinx's .gitignore, on the empty repository
@@ -232,13 +232,13 @@ uiTest('#3196 the browser edition in Portuguese: the Git commands; Store Project
   await page.fill('.dlg-overlay .git-message', 'Primeiro');
   await page.dialogButton('Registar e Enviar (Commit e Push)');
   await page.waitNoDialog();
-  await page.waitConsole(/Committed [0-9a-f]{7} on main: \d+ file\(s\)\.[\s\S]*\nPushed main to pmalo\/fresh\./);
+  await page.waitConsole(/Registado \(commit\) [0-9a-f]{7} em main: \d+ ficheiro\(s\)\.[\s\S]*\nEnviado \(push\) main para pmalo\/fresh\./);
   await page.waitFor(() => !document.querySelector('#hier .git-mark'), [], { what: 'the marks gone' });
   assert.deepEqual(Object.keys(gh.filesAt('pmalo/fresh', 'main')).sort(), ['.gitignore', 'basys2/constraints/gates.ucf', 'basys2/sim/tb_gates.vhd', 'basys2/src/gates.sch.json', 'basys2/src/gates.vhd', 'bench.circ.json', 'silinx.json']);
   await ptMenu(page, 'Sign out of GitHub');
   await page.waitDialog('Terminar sessão no GitHub');
   await page.dialogButton('Terminar Sessão');
-  await page.waitConsole(/Signed out of GitHub/);
+  await page.waitConsole(/Sessão terminada no GitHub/);
   // no OAuth App nor relay set up (the placeholders): the sign-in is a pasted token, its steps and permissions said
   await ptMenu(page, 'Sign in with GitHub…');
   await page.waitDialog('Iniciar sessão no GitHub');
@@ -264,7 +264,7 @@ uiTest('#3196 the browser edition in Portuguese: the Git commands; Store Project
   await page.fill('.dlg-overlay .git-token', gh.token);
   await page.dialogButton('Iniciar Sessão');
   await page.waitNoDialog();
-  await page.waitConsole(/Signed in to GitHub as student: the sign-in is kept in this browser \(Sign out of GitHub forgets it\)\./);
+  await page.waitConsole(/Sessão iniciada no GitHub como student: fica guardada neste navegador \(Terminar sessão no GitHub esquece-a\)\./);
   assert.deepEqual(await page.eval(() => [sessionStorage.getItem('silinx.github-token'), localStorage.getItem('silinx.github-token')]), [null, gh.token]);
   assert.ok(!(await page.eval(() => window.__console())).includes(gh.token));
   assert.ok(!(await page.eval(() => window.__console())).includes('refusedrefused'));
@@ -379,7 +379,7 @@ uiTest('#3194 GitHub Checks: no check yet, the hint after a push, a check queued
   await page.menu('File', 'GitHub Checks');
   const verdicts = new RegExp(`ERROR: grade: failure \\(commit ${short(sha)}\\): https://github\\.com/course/counter4-ana/runs/\\d+\\nERROR:   Silinx: counter4: 10 / 40 points, Wrong Answer\\nERROR:   Silinx: count: WA Wrong Answer, 0 / 30: cycle 1 \\(vectors line 4\\): q is 0000, expected 0001\\n  Silinx: impl: AC Accepted, 10 / 10`);
   await page.waitConsole(verdicts);
-  // in Portuguese: the menu's label (the console's lines are git's and GitHub's, in English)
+  // in Portuguese: the menu's label (the console's lines of the runs are GitHub's, in English)
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
   await boot(page);
   await page.waitFor(() => document.documentElement.lang === 'pt' && window.Silinx.project?.name === 'counter4-ana' && document.querySelector('#hier .row'), [], { what: 'Portuguese, counter4-ana' });

@@ -7,7 +7,6 @@
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
 import { collabLog } from './collab-log.js';
-import { appText } from './console.js';
 import { S } from './app.js';
 import { saveAll } from './processes.js';
 import { field } from './wizards.js';
@@ -102,7 +101,7 @@ async function mergeBranch(name, branch, mine, resolve = null) {
     const m = await api.gitMerge(name, branch, resolve ? { resolve } : {});
     collabLog(mergeBranchText(m), 'ok');
     for (const l of pullMergeLines(m)) collabLog(l, 'info');
-    for (const l of movedLines(m.moved)) collabLog(l, 'warn', { ...run, draw: appText });
+    for (const l of movedLines(m.moved)) collabLog(l, 'warn', run);
     for (const w of m.warnings || []) collabLog(`WARNING: ${w}`, 'warn', run);
     await rereadFiles(name, m.upToDate ? [] : m.files, 'merge');
     return m;

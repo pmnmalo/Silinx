@@ -140,7 +140,7 @@ export const MESSAGES_PT_PATTERNS = [
   [/^as it was in the commit (\w+)$/, 'como estava no commit $1'],
   // the editors
   [/^(\d+) boxes selected$/, '$1 caixas selecionadas'],
-  [/^(Undo|Redo) (.+)$/, (m, w, a) => `${w === 'Undo' ? 'Anular' : 'Refazer'} ${tr(a)}`],
+  [/^(Undo|Redo) (?!Merge: )(.+)$/, (m, w, a) => `${w === 'Undo' ? 'Anular' : 'Refazer'} ${tr(a)}`],
   [/^(\S+) \((.+), (.+)\): click it to import it into the project$/, '$1 ($2, $3): clique para o importar para o projeto'],
   // SSim's status line
   [/^Sim Time: (.+)$/, 'Tempo de Simulação: $1'],

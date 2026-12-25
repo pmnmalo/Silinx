@@ -130,7 +130,7 @@ uiTest('#3181 a drawing followed read only (traffic\'s FSM): its read-only mode,
   await page.openProject('TrafficShared');
   await page.eval(() => window.SilinxApp.openFsm('basys2/src/traffic.fsm.json'));
   const link = await share(page, 'Ana', { pt: true });
-  await page.waitConsole(/^Sharing project "TrafficShared": anyone with its link follows it live, read only/m);   // (the console: not translated)
+  await page.waitConsole(/^Sharing project "TrafficShared": anyone with its link follows it live, read only/m);   // (live sharing's lines have no Portuguese yet, #10714)
   const fp = await follow(link, 'Rui', { pt: true });
   try {
     await fp.waitFor(() => window.Silinx.active?.id === 'fsm:basys2/src/traffic.fsm.json', [], { what: 'the FSM followed' });

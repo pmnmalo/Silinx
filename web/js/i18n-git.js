@@ -106,11 +106,74 @@ export const GIT_PT = {
   'None of your GitHub repositories has this: its address is opened as it is.': 'Nenhum dos seus repositórios do GitHub tem isto: o endereço é aberto tal como está.',
   'Your GitHub repositories are not listed (the console says why): type the address.': 'Os seus repositórios do GitHub não estão listados (a consola diz porquê): escreva o endereço.',
   '(private)': '(privado)',
+  // the console's lines (#10710)
+  'Store Project in a GitHub Repository… puts it in one, or Open from GitHub Repository… opens a project from GitHub.':
+    'Guardar o Projeto num Repositório GitHub… põe-no num, ou Abrir do Repositório GitHub… abre um projeto do GitHub.',
+  'The GitHub sign-in was cancelled.': 'O início de sessão no GitHub foi cancelado.',
+  'Sign out of GitHub was cancelled: still signed in.': 'Terminar sessão no GitHub foi cancelado: a sessão continua iniciada.',
+  'GitHub runs the repository\'s checks on the push (a Classroom assignment\'s visible tests): Git ▸ GitHub Checks says their result.':
+    'O GitHub corre as verificações do repositório com o Push (os testes visíveis de um trabalho do Classroom): Git ▸ Verificações do GitHub (Checks) diz o resultado.',
+  'GitHub runs the exercise\'s visible tests on the pull request: Git ▸ GitHub Checks says their result. Each push updates it.':
+    'O GitHub corre os testes visíveis do exercício no pull request: Git ▸ Verificações do GitHub (Checks) diz o resultado. Cada Push atualiza-o.',
+  'This token cannot read GitHub\'s Checks (a fine-grained personal access token has no such permission): the workflows\' jobs and the commit\'s statuses instead, without the tests\' verdicts (their annotations).':
+    'Este token não pode ler as Checks do GitHub (um token de acesso pessoal de granularidade fina não tem essa permissão): em vez delas, os trabalhos dos workflows e os estados do commit, sem os veredictos dos testes (as suas anotações).',
   'The old project is moved to the workspace .trash folder.': 'O projeto antigo é movido para a pasta .trash da pasta de trabalho.',
   'The old project will be deleted from this browser, and what it has is lost.': 'O projeto antigo será apagado deste navegador, e o que tem perde-se.',
 };
 
+// (the console's lines, #10710: core/git-messages.js's, core/git-clone-exists.js's, core/github-pulls.js's, core/github-checks.js's)
+const STATE_PT = { changed: 'alterado', new: 'novo', deleted: 'apagado', 'in conflict': 'em conflito' };
+const branchPt = b => (b === '(no branch)' ? '(sem ramo)' : b);
+const LOST_PT = [[/^(\d+) uncommitted change\(s\)$/, '$1 alteração(ões) sem commit'], [/^(\d+) commit\(s\) not pushed to GitHub$/, '$1 commit(s) não enviado(s) para o GitHub'],
+  [/^its commits were never pushed to GitHub$/, 'os seus commits nunca foram enviados para o GitHub'], [/^it is in no git repository: its files are nowhere else$/, 'não está em nenhum repositório git: os seus ficheiros não estão em mais lado nenhum']];
+const lostPt = l => l.split('; ').map(x => { const p = LOST_PT.find(([re]) => re.test(x)); return p ? x.replace(...p) : x; }).join('; ');
+const RUN_PT = { queued: 'em fila', running: 'a correr', waiting: 'à espera' };
+const LINES_PT = [
+  [/^the project '(.+)' is not in a git repository$/, "o projeto '$1' não está num repositório git"],
+  [/^'(.+)' in the commit (\w+) is not a text file: it is neither shown nor compared$/, "'$1' no commit $2 não é um ficheiro de texto: não é mostrado nem comparado"],
+  [/^Cloning (\S+)…$/, 'A clonar $1…'],
+  [/^Project '(.+)' opened from the GitHub repository (\S+)\.$/, "Projeto '$1' aberto do repositório do GitHub $2."],
+  [/^Repository made for '(.+?)'(?:, its remote (\S+?))?(; \.gitignore written)?\.$/, (m, p, r, g) => `Repositório feito para '${p}'${r ? `, o seu remoto ${r}` : ''}${g ? '; .gitignore escrito' : ''}.`],
+  [/^'(.+)': its remote is now (\S+)\.$/, "'$1': o seu remoto é agora $2."],
+  [/^Committed (\w+) on (.+): (\d+) file\(s\)\.$/, (m, c, b, n) => `Registado (commit) ${c} em ${branchPt(b)}: ${n} ficheiro(s).`],
+  [/^(\S.*) \((changed|new|deleted|in conflict)\)$/, (m, f, w) => `${f} (${STATE_PT[w]})`],
+  [/^Pushed (\S+) to (\S+)\.$/, 'Enviado (push) $1 para $2.'],
+  [/^Nothing to push: (\S+) has every commit of (\S+)\.$/, 'Nada a enviar (push): $1 tem todos os commits de $2.'],
+  [/^Already up to date: (\S+) has every commit of GitHub's\.$/, 'Já está atualizado: $1 tem todos os commits do GitHub.'],
+  [/^Already up to date: (\S+) has every commit of (\S+)\.$/, 'Já está atualizado: $1 tem todos os commits de $2.'],
+  [/^Pulled into (\S+): (\d+) file\(s\) changed\.$/, 'Recebido (pull) em $1: $2 ficheiro(s) alterado(s).'],
+  [/^(\S.*): merged by its objects, its HDL made again\.$/, '$1: juntado pelos seus objetos, o seu HDL gerado de novo.'],
+  [/^(\S.*): merged by its lines\.$/, '$1: juntado pelas suas linhas.'],
+  [/^(\S.*): renamed (on GitHub|here) to (.+), the other side's changes merged into it\.$/, (m, a, w, b) => `${a}: mudou de nome ${w === 'here' ? 'aqui' : 'no GitHub'} para ${b}, as alterações do outro lado juntadas nele.`],
+  [/^Branch (\S+) made from (.+): the project is on it now(?:(, on GitHub too)|; Push sends it to GitHub)\.$/,
+    (m, b, from, up) => `Ramo ${b} feito a partir ${from === 'the last commit' ? 'do último commit' : `de ${from}`}: o projeto está agora nele${up ? ', no GitHub também' : '; Enviar para o GitHub (Push) envia-o'}.`],
+  [/^Switched to (\S+): (\d+) file\(s\) changed\.$/, 'Mudou para $1: $2 ficheiro(s) alterado(s).'],
+  [/^Already on (\S+)\.$/, 'Já está em $1.'],
+  [/^Merged (\S+) into ([^\s']+): (\d+) file\(s\) changed\.$/, 'Juntado $1 em $2: $3 ficheiro(s) alterado(s).'],
+  [/^Open from GitHub Repository cancelled: project '(.+)' kept as it is\.$/, "Abrir do Repositório GitHub cancelado: o projeto '$1' fica como está."],
+  [/^Project '(.+)' already exists: opened as it is; it is (?:a clone of (\S+), which Pull brings up to date|not a clone of (\S+))\.$/,
+    (m, p, c, no) => `O projeto '${p}' já existe: aberto como está; ${c ? `é um clone de ${c}, que Receber (Pull) atualiza` : `não é um clone de ${no}`}.`],
+  [/^Project '(.+?)' replaced( \(the old one is in the workspace \.trash folder\))?: it had (.+)\.$/,
+    (m, p, bin, lost) => `Projeto '${p}' substituído${bin ? ' (o antigo está na pasta .trash da pasta de trabalho)' : ''}: tinha ${lostPt(lost)}.`],
+  [/^Project '(.+)' kept as it is: the repository opened as '(.+)'\.$/, "Projeto '$1' mantido como está: o repositório aberto como '$2'."],
+  [/^Signed in to GitHub(?: as (\S+))?: the sign-in is kept (in this browser|in this tab until it is closed) \(Sign out of GitHub forgets it\)\.$/,
+    (m, who, w) => `Sessão iniciada no GitHub${who ? ` como ${who}` : ''}: fica guardada ${w === 'in this browser' ? 'neste navegador' : 'neste separador até ser fechado'} (Terminar sessão no GitHub esquece-a).`],
+  [/^Signed out of GitHub: this browser no longer keeps the personal access token, which stays valid on GitHub until it is deleted at (\S+)\.$/, 'Sessão terminada no GitHub: este navegador já não guarda o token de acesso pessoal, que continua válido no GitHub até ser apagado em $1.'],
+  [/^Signed out of GitHub: this browser no longer keeps the sign-in, whose authorization stays on GitHub until it is revoked at (\S+)\.$/, 'Sessão terminada no GitHub: este navegador já não guarda a sessão, cuja autorização continua no GitHub até ser revogada em $1.'],
+  [/^GitHub's checks of '(.+)'…$/, "As verificações do GitHub de '$1'…"],
+  [/^Pull request #(\d+) made, from (\S+) \((\S+)\) to (\S+) \((\S+)\): (\S+)$/, 'Pull request #$1 feito, de $2 ($3) para $4 ($5): $6'],
+  [/^Pull request #(\d+) is open already, and has every commit pushed: (\S+)$/, 'O pull request #$1 já está aberto, e tem todos os commits enviados: $2'],
+  [/^Silinx cannot make the pull request with this sign-in: make it on GitHub's page, from (\S+) \((\S+)\) to (\S+) \((\S+)\): (\S+)$/, 'O Silinx não pode fazer o pull request com esta sessão: faça-o na página do GitHub, de $1 ($2) para $3 ($4): $5'],
+  [/^(\S+) is private: everyone who can read it can read its pull requests, the other students too, where they have access\.$/, '$1 é privado: quem o pode ler pode ler os seus pull requests, os outros alunos também, se tiverem acesso.'],
+  [/^(\S+) is public: anyone can read its pull requests, the other students too\.$/, '$1 é público: qualquer pessoa pode ler os seus pull requests, os outros alunos também.'],
+  [/^Pull request #(\d+) to ([^\s:]+)(: \S+)?$/, 'Pull request #$1 para $2$3'],
+  [/^No check on GitHub for commit (\w+): the repository has no workflow, or it has not started yet( \(the teacher approves the first run of a new contributor, on GitHub\))?\.$/,
+    (m, c, first) => `Nenhuma verificação no GitHub para o commit ${c}: o repositório não tem nenhum workflow, ou ainda não começou${first ? ' (o professor aprova a primeira execução de um novo contribuidor, no GitHub)' : ''}.`],
+  [/^(\S.*): (queued|running|waiting) \(commit (\w+)\); Checks again shows its result\.$/, (m, n, s, c) => `${n}: ${RUN_PT[s]} (commit ${c}); Verificações do GitHub (Checks), de novo, mostra o resultado.`],
+];
+
 export const GIT_PT_PATTERNS = [
+  ...LINES_PT,
   [/^(\d+) commit\(s\), the newest first: a file opens as it was then, read only\.$/, '$1 commit(s), o mais recente primeiro: um ficheiro abre-se como era então, só de leitura.'],
   [/^Read-only, as it was in the commit ([0-9a-f]{7})( \(.+\))?$/, 'Só de leitura, como era no commit $1$2'],
   // two commits compared (#9240, web/js/git-history.js)

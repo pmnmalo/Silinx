@@ -53,8 +53,8 @@ export function repoList(url) {
     delete box.dataset.loading;
     if (!url.isConnected) return;
     status.textContent = 'Your GitHub repositories are not listed (the console says why): type the address.';
-    collabLog(`${e.message.replace(/^./, c => c.toUpperCase())}.`, 'info');
-    if (e.hint) collabLog(`Hint: ${e.hint}`, 'info');
+    collabLog(`${e.message.replace(/^./, c => c.toUpperCase())}.`, 'info', { draw: null });   // (as git.js logGitError's: #10714)
+    if (e.hint) collabLog(`Hint: ${e.hint}`, 'info', { draw: null });
   });
   return box;
 }

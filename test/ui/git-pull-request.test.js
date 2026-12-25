@@ -118,7 +118,7 @@ uiTest('#9241 the browser edition: a fork handed in as a pull request, once; its
     assert.deepEqual(await page.eval(() => ['De:', 'Para:', 'Título:', 'Mensagem (opcional):'].filter((l) => ![...document.querySelectorAll('.dlg-overlay .form-grid *')].some((e) => e.textContent.trim() === l))), []);
     await page.dialogButton('Entregar');
     await page.waitNoDialog();
-    await page.waitConsole(new RegExp(esc('make it on GitHub\'s page, from student/lab1 (main) to teacher/lab1 (main): https://github.com/teacher/lab1/compare/main...student:lab1:main?expand=1&title=lab1')));
+    await page.waitConsole(new RegExp(esc('faça-o na página do GitHub, de student/lab1 (main) para teacher/lab1 (main): https://github.com/teacher/lab1/compare/main...student:lab1:main?expand=1&title=lab1')));
     assert.equal(gh.pulls('teacher/lab1').length, 1);
   } finally { await page.eval(() => localStorage.removeItem('silinx.lang')); }
   assert.ok(gh.requests.every((q) => !q.url.includes(gh.token)));
