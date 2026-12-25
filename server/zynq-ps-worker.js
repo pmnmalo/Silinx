@@ -4,4 +4,4 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import { runZynqPsEngine } from '../core/zynq-ps-engine.js';
 
-runZynqPsEngine({ sab: workerData.sab, ready: () => parentPort.postMessage('ready') });
+runZynqPsEngine({ ...workerData, ready: () => parentPort.postMessage('ready') });

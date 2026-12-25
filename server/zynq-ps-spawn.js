@@ -4,9 +4,11 @@
 import { Worker } from 'node:worker_threads';
 import { setZynqPsSpawner } from '../core/bench-sim-zynq.js';
 
-setZynqPsSpawner(async (sab) => {
-  const w = new Worker(new URL('./zynq-ps-worker.js', import.meta.url), { workerData: { sab } });
+/** The spawner, the engine's own options with it (runZynqPsEngine's `pass`: a test's). */
+export const zynqPsSpawner = (options = {}) => async (sab) => {
+  const w = new Worker(new URL('./zynq-ps-worker.js', import.meta.url), { workerData: { sab, ...options } });
   await new Promise((ok, fail) => { w.once('message', ok); w.once('error', fail); });
   w.unref();
   return { terminate: () => w.terminate() };
-});
+};
+setZynqPsSpawner(zynqPsSpawner());

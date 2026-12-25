@@ -23,15 +23,19 @@ const STEPS = 100;
 // (what a hand-over holds at most, about: a program that drives its pins all the time does not fill the mailbox)
 const MANY = 4000;
 
-/** The engine on the shared buffer `sab`; `ready()` once it waits for its first command. */
-export function runZynqPsEngine({ sab, ready = () => {} }) {
+/** The engine on the shared buffer `sab`; `ready()` once it waits for its first command; `pass` false: every turn of its
+ *  program's delays run (a test's reference). */
+export function runZynqPsEngine({ sab, ready = () => {}, pass = true }) {
   const box = mailbox(sab);
   let m = null, vt = 0, target = 0, need = 0, sent = { bytes: 0, gpio: 0, emio: 0 }, end = null, writes = [];
   let segs = [], many = 0, since = -1;   // (since: the time last checked; -1: none yet; need: the scheduler's time, which each answer reaches)
   // what the program did since the last piece, a piece of its own (none when it did nothing)
+  const NONE = { bytes: [], gpio: [], emio: [] };
+  const did = () => (m ? { bytes: m.uart.bytes, gpio: m.gpio, emio: m.emio } : NONE);
+  const some = (done) => done.bytes.length > sent.bytes || done.gpio.length > sent.gpio || done.emio.length > sent.emio || writes.length > 0 || !!end;
   const cut = () => {
-    const done = m ? { bytes: m.uart.bytes, gpio: m.gpio, emio: m.emio } : { bytes: [], gpio: [], emio: [] };
-    if (done.bytes.length > sent.bytes || done.gpio.length > sent.gpio || done.emio.length > sent.emio || writes.length || end) {
+    const done = did();
+    if (some(done)) {
       const seg = { since, vt, bytes: done.bytes.slice(sent.bytes), gpio: done.gpio.slice(sent.gpio), emio: done.emio.slice(sent.emio), writes, end };
       many += seg.bytes.length + seg.gpio.length + seg.emio.length + writes.length + 1;
       segs.push(seg);
@@ -55,6 +59,16 @@ export function runZynqPsEngine({ sab, ready = () => {} }) {
     read: (off, t) => { vt = t; cut(); return BigInt(pause({ off, t }).value ?? 0); },
   };
   const emio = { read: (bank, t) => { vt = t; cut(); return Number(pause({ emio: bank, t }).value ?? 0); } };
+  // the turns of a delay passed (core/c-interp-count.js, #10589): those before the first check of the time that would do more than
+  // note it, the target's (none while something waits to be handed over); the last check passed noted
+  const passTurns = (steps, per, most) => {
+    if (some(did()) || many >= MANY) return 0;
+    let k = Math.max(Math.floor(steps / STEPS) + 1, Math.floor(target / m.cyclePs / STEPS) - 1);
+    while (Math.round(k * STEPS * m.cyclePs) < target) k++;
+    const n = Math.max(0, Math.min(most, Math.floor((k * STEPS - 1 - steps) / per))), last = Math.floor((steps + n * per) / STEPS);
+    if (last > Math.floor(steps / STEPS)) since = vt = Math.round(last * STEPS * m.cyclePs);
+    return n;
+  };
   ready();
   const first = pause();
   try {
@@ -65,6 +79,7 @@ export function runZynqPsEngine({ sab, ready = () => {} }) {
       since = vt;
       while (vt >= target || (many >= MANY && vt >= need)) pause();
     } };
+    if (pass) clock.pass = passTurns;
     const r = simulateC(String(first.program?.source ?? ''), { file: first.program?.file ?? 'main.c', program: true, mmio: m, clock, maxSteps: Infinity });
     vt = Math.max(vt, Math.round(r.steps * m.cyclePs));
     const error = m.error?.message ?? (r.error ? `${r.error.line ? `line ${r.error.line}: ` : ''}${r.error.message}` : r.ok ? null : r.diagnostics.filter((d) => d.severity === 'error').map((d) => `line ${d.line}: ${d.message}`).join('; '));
