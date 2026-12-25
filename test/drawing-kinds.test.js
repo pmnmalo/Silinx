@@ -65,7 +65,7 @@ test('the kinds, and one pattern under the names its modules export', () => {
 });
 
 // the lists that are not the whole table on purpose: 'file: kinds' → why
-const CASE = 'the page\'s, in small letters alone: #10707', DOC = 'open documents\' ids, a truth table\'s and a Boolean function\'s one (tt:)';
+const DOC = 'open documents\' ids, a truth table\'s and a Boolean function\'s one (tt:)';
 const SUBSETS = new Map([
   ['core/c-blackbox.js: asm,bool,circ,fsm,pn,regs,sch,tt', 'Silinx HLS\'s, the whole table: to import it when that work is done'],
   ['core/collab-try.js: asm,circ,fsm,pn,sch,tt', 'the kinds a Try it is followed in, a Boolean function\'s a truth table\'s'],
@@ -80,15 +80,12 @@ const SUBSETS = new Map([
   ['server/mcp-timing.js: asm,fsm,sch', 'the drawings a path is shown on'],
   ['server/mcp-views.js: asm,bool,fsm,pn,sch,tt', 'the drawings with a C model'],
   ['web/js/app.js: asm,fsm,sch,tt', DOC],
-  ['web/js/app.js: asm,bool,circ,fsm,pn,regs,sch,tt', CASE],
   ['web/js/collab-follow.js: asm,fsm,pn,sch,tt', DOC],
   ['web/js/collab-share.js: asm,fsm,pn,sch,tt', DOC],
-  ['web/js/design.js: asm,bool,circ,fsm,pn,regs,sch,tt', CASE],
   ['web/js/docs-written.js: asm,circ,fsm,pn,regs,sch,tt', DOC],
   ['web/js/drawing-path.js: asm,fsm,sch', 'the drawings a path is shown on'],
   ['web/js/drawings.js: asm,circ,fsm,pn,regs,sch,tt', 'the Design pane\'s selections, a Boolean function\'s a truth table\'s'],
   ['web/js/project-watch.js: asm,circ,fsm,pn,regs,sch,tt', DOC],
-  ['web/js/project.js: asm,bool,circ,fsm,pn,regs,sch,tt', CASE],
   ['web/js/related-views.js: asm,bool,fsm,pn,sch,tt', 'the drawings with a Show … Beside'],
   ['web/js/signal-rename-ui.js: asm,fsm,pn,sch', 'the drawings a signal is renamed in'],
   ['web/js/tasks.js: asm,circ,fsm,pn,regs,sch,tt', DOC],
