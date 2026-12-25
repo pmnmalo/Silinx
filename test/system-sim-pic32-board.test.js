@@ -8,7 +8,7 @@ import { pic32Contract, loadPic32 } from '../core/bench-sim-pic32.js';
 import { mcuBoard, normalizeSystem } from '../core/bench-doc.js';
 import { pickitOf } from '../core/boards-mcu.js';
 import { systemPlan } from '../core/bench-build.js';
-import { systemBuildPlan } from '../core/bench-plan.js';
+import { systemBuildPlan, planLine } from '../core/bench-plan.js';
 import { checkSystem } from '../core/bench-check.js';
 import { interfaceAdds } from '../core/bench-node.js';
 import { addNode } from '../core/bench-edit.js';
@@ -152,4 +152,6 @@ test('#5506 its starter for XC32; its C built outside Silinx, its .hex loaded by
   assert.deepEqual([plan(null, ['pic32/main.c']).state, plan(null, ['pic32/main.c']).reason], ['not buildable', 'Silinx has no C compiler for its PIC32MX360F512L: build its C with XC32 (in MPLAB X) and give the .hex as its Firmware']);
   const given = plan('pic32/a.hex', ['pic32/main.c', 'pic32/a.hex']);
   assert.deepEqual([given.state, given.programmer, given.pickit], ['given', 'ipe', 'the board\'s own debugger (PKOB4)']);
+  assert.equal(planLine(given), 'pic32: given (its .hex pic32/a.hex, made outside Silinx); its image pic32/a.hex, programmed by hand, with MPLAB IPE and its PKOB4');
+  assert.equal(t(planLine(given)), 'pic32: dado (o seu .hex pic32/a.hex, feito fora do Silinx); a sua imagem pic32/a.hex, programado à mão, com o MPLAB IPE e o seu PKOB4');
 });
