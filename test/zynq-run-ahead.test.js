@@ -59,10 +59,10 @@ test('#10198 what the program does ahead of the bench is not said before its tim
   }
 });
 
-test('#10198 the hand-overs: one each 100 µs of a program that reads nothing from the PL, one a read of one that does', async () => {
-  const count = async (source) => {
+test('#10198 the hand-overs: one each 100 µs of a program that reads nothing from the PL, one a read of one that does, or a window for a register that holds in it (#10589)', async () => {
+  const count = async (source, access = 'ro') => {
     await prepareZynqPs(['ps']);
-    const node = new ZynqPsNode({ id: 'ps', ps: psOfBoard('zybo-z7', '20'), program: { name: 'main.c', data: source }, pl: { regs: [{ name: 'count', addr: 0, width: 4, access: 'ro' }], fclkHz: 50e6 } });
+    const node = new ZynqPsNode({ id: 'ps', ps: psOfBoard('zybo-z7', '20'), program: { name: 'main.c', data: source }, pl: { regs: [{ name: 'count', addr: 0, width: 4, access }], fclkHz: 50e6 } });
     let n = 0, reads = 0;
     const link = node.link, command = link.command;
     link.command = (t, cmd) => { n++; const r = command(t, cmd); if (r.out.read) reads++; return r; };
@@ -71,8 +71,12 @@ test('#10198 the hand-overs: one each 100 µs of a program that reads nothing fr
   };
   const quiet = await count('int main(void) { for (;;) { } }\n');
   assert.deepEqual([quiet.reads, quiet.n <= 12], [0, true], `${quiet.n} hand-overs in 1 ms, 2000 windows`);
-  const reader = await count(`#include <stdint.h>\nint main(void) { uint32_t s = 0; for (int i = 0; i < 50; i++) s += *(volatile uint32_t *)0x40000000u; for (;;) { } }\n`);
+  const READS = `#include <stdint.h>\nint main(void) { uint32_t s = 0; for (int i = 0; i < 50; i++) s += *(volatile uint32_t *)0x40000000u; for (;;) { } }\n`;
+  const reader = await count(READS, 'rw');
   assert.deepEqual([reader.reads, reader.n <= 62], [50, true], `${reader.n} hand-overs`);
+  // (one the PL alone writes changes between two windows only: the 50 reads, of two windows, ask twice)
+  const held = await count(READS, 'ro');
+  assert.deepEqual([held.reads, held.n <= 14], [2, true], `${held.n} hand-overs`);
 });
 
 test('#10198 wrap: a value cut to a type\'s width and read by its sign, by the definition, at every width', () => {
