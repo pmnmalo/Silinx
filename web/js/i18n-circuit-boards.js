@@ -65,8 +65,8 @@ export const CIRCUIT_BOARDS_PT = {
     'Os pinos dos seus conectores de acessórios (J18_1…, J20_1…, J19_1… do J19 por montar, cada um com o pino do encapsulamento da FPGA): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar).',
   "Its wings' pins (A0…A15, B0…B15, C0…C15, each its FPGA's package pin): its 5V, 3V3, 2V5 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).":
     'Os pinos das suas wings (A0…A15, B0…B15, C0…C15, cada um com o pino do encapsulamento da FPGA): os seus 5V, 3V3, 2V5 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar).',
-  'Its headers (J1, J2, J4) drawn, not pins of the part (its description does not have them): a board of the bench, its design its own.':
-    'Os seus conectores (J1, J2, J4) desenhados, não pinos da peça (a sua descrição não os tem): uma placa da bancada, com o seu próprio projeto.',
+  "Its accessory headers' pins (J1_1…, J2_1…, J4_1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it). Its FX2 connector drawn, not pins of the part.":
+    'Os pinos dos seus conectores de acessórios (J1_1…, J2_1…, J4_1…, cada um com o pino do encapsulamento da FPGA): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar). O seu conector FX2 está só desenhado, sem pinos na peça.',
   'Its expansion headers (A1, A2, B1) drawn, not pins of the part (its description does not have them): a board of the bench, its design its own.':
     'Os seus conectores de expansão (A1, A2, B1) desenhados, não pinos da peça (a sua descrição não os tem): uma placa da bancada, com o seu próprio projeto.',
   'Its headers (P1…P6) drawn, not pins of the part (its description does not place their pins): a board of the bench, its design its own.':

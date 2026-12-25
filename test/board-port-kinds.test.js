@@ -146,16 +146,22 @@ readPinsOf = (await import('../core/constraints-format.js')).readPins;
 
 // ---------------------------------------------------------------------------------------------- the reported cases
 
-test('#8356 the Spartan-3E Starter Kit: clock-fpga\'s four buttons on its BTN_EAST, BTN_NORTH, BTN_SOUTH and BTN_WEST, its display left unconnected and said', () => {
+test('#8356 the Spartan-3E Starter Kit: clock-fpga\'s four buttons on its BTN_EAST, BTN_NORTH, BTN_SOUTH and BTN_WEST, its display on its headers; a board with no pin for it left unconnected and said', () => {
   const b = board('s3e-starter'), f = boardConstraintsFile('digital_clock', examplePorts['clock-fpga'], b);
   const a = parseUcf(f.text).assignments;
   assert.deepEqual(['btn<0>', 'btn<1>', 'btn<2>', 'btn<3>'].map((n) => [a[n].loc, a[n].pull]), [['H13', 'down'], ['V4', 'down'], ['K17', 'down'], ['D18', 'down']]);
-  assert.deepEqual(f.unmatched, ['seg', 'an', 'dp']);
-  assert.deepEqual(newProjectPinLines('s3e_starter/constraints/digital_clock.ucf', f.text, { ports: examplePorts['clock-fpga'], device: b.device, board: b }),
-    ['WARNING: s3e_starter/constraints/digital_clock.ucf: the Xilinx Spartan-3E Starter Kit (Digilent, rev D) has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a connector\'s pins)']);
-  // (isqrt-fpga's display: not on the Starter Kit's spare LEDs, as by direction before)
-  const q = parseUcf(boardConstraintsFile('isqrt', examplePorts['isqrt-fpga'], b).text).assignments;
-  assert.deepEqual(Object.keys(q).filter((n) => /^(seg|an|dp)/.test(n)), []);
+  assert.deepEqual(f.unmatched, []);
+  assert.deepEqual(newProjectPinLines('s3e_starter/constraints/digital_clock.ucf', f.text, { ports: examplePorts['clock-fpga'], device: b.device, board: b }), []);
+  // (isqrt-fpga's display: not on the Starter Kit's spare LEDs, as by direction before, but on J1, J2 and J4, #8997, though its
+  // upper switches, on the FX2 connector, are before it in its ports)
+  const q = parseUcf(boardConstraintsFile('isqrt', examplePorts['isqrt-fpga'], b).text).assignments, pins = (...names) => names.flatMap((n) => b.resources.find((r) => r.name === n).pins);
+  assert.deepEqual(Object.keys(q).filter((n) => /^(seg|an|dp)/.test(n)).map((n) => q[n].loc).sort(), pins('j1_io', 'j2_io', 'j4_io').sort());
+  assert.deepEqual([4, 5, 6, 7].map((i) => q[`sw<${i}>`].loc), pins('fx2_io').slice(0, 4));
+  // (a board with no pin left for the display)
+  const g = board('gatemate-evb-vga'), h = boardConstraintsFile('digital_clock', examplePorts['clock-fpga'], g);
+  assert.deepEqual(h.unmatched, ['seg', 'an', 'dp']);
+  assert.deepEqual(newProjectPinLines('evb/constraints/digital_clock.ccf', h.text, { ports: examplePorts['clock-fpga'], device: g.device, board: g }),
+    [`WARNING: evb/constraints/digital_clock.ccf: the ${g.name} has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a connector's pins)`]);
 });
 
 test('#8356 clock-fpga\'s Basys2 pins kept on another board: on the Nexys3 its LED on the VGA connector, on the Starter Kit its anode on the RS-232 DTE port, said', () => {

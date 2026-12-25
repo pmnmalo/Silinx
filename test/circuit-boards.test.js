@@ -110,7 +110,16 @@ test('#6610 the Spartan-3 boards: the S3A Starter\'s accessory headers, the Papi
   // (the supplies of one name joined: 6 of each, 5 bridges each)
   assert.equal(pap.bridges.length, 20);
   // (their headers drawn, not in their descriptions)
-  assert.deepEqual(['s3e-starter', 's3-starter', 'elbert-v2'].map((id) => [PARTS[`fpga-${id}`].pins.length, PARTS[`fpga-${id}`].title]), [[0, 'Xilinx Spartan-3E Starter Kit'], [0, 'Digilent Spartan-3 Starter Board'], [0, 'Numato Elbert V2']]);
+  assert.deepEqual(['s3-starter', 'elbert-v2'].map((id) => [PARTS[`fpga-${id}`].pins.length, PARTS[`fpga-${id}`].title]), [[0, 'Digilent Spartan-3 Starter Board'], [0, 'Numato Elbert V2']]);
+  // (#8997: the S3E Starter's J1 over J2 on its right edge, J4 left of J1, by UG230's figures 15-8 to 15-10; its place its top
+  // left corner as before, so a bench saved with it keeps its drawing and its wires)
+  assert.equal(PARTS['fpga-s3e-starter'].title, 'Xilinx Spartan-3E Starter Kit');
+  assert.deepEqual(at('fpga-s3e-starter').slice(0, 6), [['J1_1', 80, 48, 'B4'], ['J1_2', 80, 49, 'A4'], ['J1_3', 80, 50, 'D5'], ['J1_4', 80, 51, 'C5'], ['GND', 80, 52, 'gnd'], ['3V3', 80, 53, 'vcc']]);
+  for (const [r, J, dx, dy] of [['j1_io', 'J1_', 80, 48], ['j2_io', 'J2_', 80, 58], ['j4_io', 'J4_', 75, 48]]) {
+    const pins = PARTS['fpga-s3e-starter'].pins.filter((p) => p.name.startsWith(J));
+    assert.deepEqual(pins.map((p) => p.loc), res('s3e-starter', r), J);
+    assert.deepEqual([pins[0].dx, pins[0].dy], [dx, dy], J);
+  }
   assert.deepEqual(['s3a-starter', 'papilio-one', 's3e-starter'].map((id) => PARTS[`fpga-${id}`].size), [{ x0: -74.57, y0: -70.76, x1: 3.52, y1: 14 }, { x0: -24.99, y0: -9.9, x1: 2.98, y1: 17.45 }, { x0: 0, y0: 0, x1: 81.9, y1: 70.1 }]);
   assert.match(partInfo('fpga-elbert-v2').about, /not pins of the part/);
 });

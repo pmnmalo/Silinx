@@ -110,11 +110,11 @@ export const BOARD_ART = {
   nexys3: { w: 900, h: 930, pitch: 17, pin1: [208, 72] },
   atlys: { w: 1100, h: 780, pitch: 18, pin1: [322, 696] },
   // (#6610, the Spartan-3 boards: the S3A Starter's pin 1 J18's 1, the top of its right edge's accessory header, its
-  // headers 0.1 inch a 10.5 pixels; the Papilio One's wing A's top hole, its rows 0.1 inch a 19.4; the S3E Starter, the
-  // S3 Starter and the Elbert V2 no pins (their headers not in their descriptions): their top left corner)
+  // headers 0.1 inch a 10.5 pixels; the Papilio One's wing A's top hole, its rows 0.1 inch a 28.6; the S3 Starter and the
+  // Elbert V2 no pins (their headers not in their descriptions): their top left corner)
   's3a-starter': { w: 820, h: 890, pitch: 10.5, pin1: [783, 743], lcd: true },
   'papilio-one': { w: 800, h: 782, pitch: 28.6, pin1: [714.8, 283] },
-  's3e-starter': { w: 860, h: 736, pitch: 10.5, pin1: [0, 0], lcd: true },
+  's3e-starter': { w: 860, h: 736, pitch: 10.5, pin1: [0, 0], lcd: true },   // (its top left corner, as before its headers had pins, #8997)
   's3-starter': { w: 900, h: 565, pitch: 10, pin1: [0, 0] },
   'elbert-v2': { w: 900, h: 650, pitch: 22, pin1: [0, 0] },
   // (#6612: the Mimas V2's headers 0.1 inch a 19.5 pixels, the Cmod S6's DIP pins a 36; no pins either)
@@ -480,6 +480,9 @@ export const ARTY_S7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true, inner: t
 /** The S3A Starter's accessory headers (#6610): J18 and J20 upright on its right edge, the unfitted J19's pads left of
  *  J20; each one row, its pins 1–4 its J18_IO<1..4>…, 5 GND, 6 VCCO (3.3 V), top to bottom. */
 export const S3A_HEADERS = { j18_io: { dx: 0, dy: 0, dir: 'v' }, j20_io: { dx: 0, dy: -8, dir: 'v' }, j19_io: { dx: -1, dy: -8, dir: 'v' } };
+/** The S3E Starter's accessory headers (#8997): J1 over J2 on its right edge, J4 left of J1; each one row, its pins 1–4 its
+ *  FPGA's, 5 GND, 6 3.3 V, top to bottom (UG230 figures 15-8 to 15-10). */
+export const S3E_HEADERS = { j1_io: { dx: 80, dy: 48, dir: 'v' }, j2_io: { dx: 80, dy: 58, dir: 'v' }, j4_io: { dx: 75, dy: 48, dir: 'v' } };
 /** The Cmod A7's Pmod JA (#6636), upright on its right end, past its pin 1: pins 1–6 top to bottom in its outer column
  *  (drawn there; not on the grid, the board's own place). */
 export const CMOD_A7_PMODS = { ja: { dx: 2.8, dy: 0.45, dir: 'v' } };
@@ -510,10 +513,10 @@ const FPGA_BOARDS = [
   // (#6607: the Nexys3's along its top edge (its JD the XC6SLX16 die's), the Atlys's one along its bottom edge)
   { id: 'nexys3', title: 'Digilent Nexys3', pmods: ['ja', 'jb', 'jc', 'jd'], rows: 2, at: NEXYS3_PMODS },
   { id: 'atlys', title: 'Digilent Atlys', pmods: ['ja'], rows: 2, at: ATLYS_PMODS },
-  // (#6610: the S3A Starter's accessory headers, each a Pmod's row, named as its silkscreen (J18_1…); the S3E Starter's,
-  // the S3 Starter's and the Elbert V2's headers drawn, not in their descriptions: no pins)
+  // (#6610: the S3A Starter's accessory headers, each a Pmod's row, named as its silkscreen (J18_1…); the S3E
+  // Starter's alike, #8997; the S3 Starter's and the Elbert V2's headers drawn, not in their descriptions: no pins)
   { id: 's3a-starter', title: 'Xilinx Spartan-3A Starter Kit', pmods: ['j18_io', 'j20_io', 'j19_io'], rows: 1, at: S3A_HEADERS, names: { j18_io: 'J18_', j20_io: 'J20_', j19_io: 'J19_' } },
-  { id: 's3e-starter', title: 'Xilinx Spartan-3E Starter Kit', pmods: [] },
+  { id: 's3e-starter', title: 'Xilinx Spartan-3E Starter Kit', pmods: ['j1_io', 'j2_io', 'j4_io'], rows: 1, at: S3E_HEADERS, names: { j1_io: 'J1_', j2_io: 'J2_', j4_io: 'J4_' } },
   { id: 's3-starter', title: 'Digilent Spartan-3 Starter Board', pmods: [] },
   { id: 'elbert-v2', title: 'Numato Elbert V2', pmods: [] },
   // (#6612: the Mimas V2's headers P6..P9 and the Cmod S6's DIP pins drawn, their pins not placed by their descriptions)
@@ -874,8 +877,8 @@ const TERASIC_BOARDS = [
 const upper = (s) => String(s ?? '').toUpperCase();
 
 /** The name of pin `k` of the resource `r` of a board: its resource's and its number (LED0, MCLK); a Pmod's by its connector's
- *  pins, 1–4 and 7–10, as its silkscreen (JA1, JA7: a Cmod A7's, #9712). */
-export const ioName = (r, k) => `${upper(r.name)}${r.pins.length < 2 ? '' : /^j[a-f]$/.test(r.name) && r.pins.length === 8 ? k + (k < 4 ? 1 : 3) : k}`;
+ *  pins, 1–4 and 7–10, as its silkscreen (JA1, JA7: a Cmod A7's, #9712); its own of its resource's `names` (FX2_IO21, #8997). */
+export const ioName = (r, k) => r.names?.[k] ?? `${upper(r.name)}${r.pins.length < 2 ? '' : /^j[a-f]$/.test(r.name) && r.pins.length === 8 ? k + (k < 4 ? 1 : 3) : k}`;
 
 /** The grid point nearest (x, y) not in `taken` (keys 'dx,dy'): the nearest first, then the higher, then the left one. */
 export function nearestFree(x, y, taken) {

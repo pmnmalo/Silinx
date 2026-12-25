@@ -89,6 +89,16 @@ export const BOARDS = [
       { name: 'lcd_rw', label: 'LCD read/write', pins: ['L17'], dir: 'out', iostandard: 'LVCMOS33', drive: 4, slew: 'slow', group: 'LCD' },
       { name: 'lcd_d', label: 'LCD data DB4..DB7 (SF_D<8..11>)', pins: ['R15', 'R16', 'P17', 'M15'], dir: 'inout', iostandard: 'LVCMOS33', drive: 4, slew: 'slow', group: 'LCD' },
       { name: 'sf_ce0', label: 'StrataFlash CE0 (drive 1 when using the LCD)', pins: ['D16'], dir: 'out', iostandard: 'LVCMOS33', drive: 4, slew: 'slow', group: 'LCD' },
+      // UG230 v1.2 ch. 15 (table 15-1, figs. 15-7 to 15-11; not tried on a board): the 6-pin accessory headers J1, J2 and J4,
+      // whose pins are FX2_IO<1..12> too, then the FX2 connector J3's own: not FX2_IO<13..20>, the LEDs', nor its input-only
+      // FX2_IP<35..38> and FX2_IP<40> (an output there would not be implemented). The port bits the board has no pin for go on
+      // them (#8997), a display's twelve on the three headers, which take a wire (`holds`), the others on the FX2. At 3.3 V,
+      // the jumper JP9's default
+      { name: 'j1_io', label: 'Header J1 (FX2_IO<1..4>)', pins: ['B4', 'A4', 'D5', 'C5'], dir: 'inout', iostandard: 'LVTTL', drive: 6, slew: 'slow', group: 'Headers', holds: 'display', verified: false },
+      { name: 'j2_io', label: 'Header J2 (FX2_IO<5..8>)', pins: ['A6', 'B6', 'E7', 'F7'], dir: 'inout', iostandard: 'LVTTL', drive: 6, slew: 'slow', group: 'Headers', holds: 'display', verified: false },
+      { name: 'j4_io', label: 'Header J4 (FX2_IO<9..12>)', pins: ['D7', 'C7', 'F8', 'E8'], dir: 'inout', iostandard: 'LVTTL', drive: 6, slew: 'slow', group: 'Headers', holds: 'display', verified: false },
+      { name: 'fx2_io', label: 'FX2 connector J3 FX2_IO<21..34>, FX2_IO<39>', pins: ['A13', 'B13', 'A14', 'B14', 'C14', 'D14', 'A16', 'B16', 'E13', 'C4', 'B11', 'A11', 'A8', 'G9', 'C3'], names: ['FX2_IO21', 'FX2_IO22', 'FX2_IO23', 'FX2_IO24', 'FX2_IO25', 'FX2_IO26', 'FX2_IO27', 'FX2_IO28', 'FX2_IO29', 'FX2_IO30', 'FX2_IO31', 'FX2_IO32', 'FX2_IO33', 'FX2_IO34', 'FX2_IO39'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Headers', verified: false },
+      { name: 'fx2_clk', label: 'FX2 connector J3 FX2_CLKIN, FX2_CLKOUT, FX2_CLKIO', pins: ['E10', 'D10', 'D9'], names: ['FX2_CLKIN', 'FX2_CLKOUT', 'FX2_CLKIO'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Headers', verified: false },
     ],
   },
   {

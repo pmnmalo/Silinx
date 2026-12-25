@@ -10,6 +10,7 @@ import { EXAMPLE_ORDER } from '../core/examples.js';
 import { S3E_TARGETS, example } from '../scripts/example-project.mjs';
 
 // (an example's project, its constraints and its targets' names: the tools' too, outside test/, #6371)
+import { s3eHeaderWarnings } from './s3e-header-warnings.mjs';
 export { S3E_TARGETS, targetName, example, exampleUcf, exampleProject } from '../scripts/example-project.mjs';
 export { exampleDesign } from '../scripts/example-project.mjs';
 
@@ -27,6 +28,8 @@ const NO_PIN = (port, pin) => `WARNING: ${port}: the mimas-v2 has no pin for it;
 export const BOARD_WARNINGS = {
   'mimas-v2': Object.fromEntries(['traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'isqrt-fpga', 'micro80-fpga', 'lock-fpga', 'selftest-fpga']
     .map(n => [n, [NO_PIN('an<3>', 'io_p6<0>')]]).concat([['uart-fpga', [NO_PIN('rx', 'io_p6<0>'), NO_PIN('an<3>', 'io_p6<1>')]]])),
+  // (#8997: what the Starter Kit has no pin for, on its headers)
+  's3e-starter': Object.fromEntries(EXAMPLES.map(n => [n, s3eHeaderWarnings(n).map(w => `WARNING: ${w}`)])),
 };
 /** The examples that do not meet their board's clock, each with its issue: exactly this constraint, needing about this period (ns),
  * as { 'mimas-v2': { 'micro80-fpga': { issue: '#9940', required: 10, port: 'clk', period: 10.69, within: 0.15 } } } was until #10332. */
@@ -57,9 +60,9 @@ export const S6_EXAMPLES = EXAMPLES;
 // #8028, nor fsm_extract "no", #8326, kept it from it); the Spartan-6's XST does not. Expected by test/ise/examples.test.js
 // and test/ise/xise-interop.test.js
 export const SELFTEST_S3_ISE_WARNINGS = ['WARNING:Xst:2677 - Node <mode_3> of sequential type is unconnected in block <selftest>.'];
-// the Spartan-3E Starter Kit (#8958, its XC3S500E-FG320, the Nexys2-500's part): gates alone, the board having no seven-segment
-// display (its LCD) for the others, nor vga's 3/3/2 colours (its VGA one bit a colour), #8997; built in test/examples-nexys2.test.js
-export const S3E_KIT_TARGETS = [{ board: 's3e-starter', examples: ['gates-fpga'] }];
+// the Spartan-3E Starter Kit (#8958, its XC3S500E-FG320, the Nexys2-500's part): the seven-segment display it has not on its
+// headers J1, J2 and J4, its upper switches on its FX2 connector (#8997); built in test/examples-s3e-kit.test.js
+export const S3E_KIT_TARGETS = [{ board: 's3e-starter' }];
 export const targetsOf = name => (S6_EXAMPLES.includes(name) ? TARGETS : S3E_TARGETS);
 // the iCE40's board (#2517): the examples on the iCEBreaker, the display and the switches on its Pmods; vga on its
 // PmodVGA, a board of its own (icebreaker-vga). Its ports with no pin on the board, warned (btn<3>, led<5..7>…). The

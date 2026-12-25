@@ -578,15 +578,20 @@ export function boardAutoAssign(ports, board, { byDirection = false, generics = 
 // board project with a port bit with no pin (server/ise.js), and an example's an<3> on a board with 3 digits has none;
 // a serial rx with a pull-up (it idles high).
 // Each such bit's assignment has a comment (the UCF's), the bits in r.onHeaders: [{ port, nets: [[net, header label]] }];
-// what no header pin is left for stays in unmatched.
+// what no header pin is left for stays in unmatched. A header that `holds` a display (#8997: the Spartan-3E Starter Kit's J1, J2
+// and J4, the ones that take a wire) is a display's ports' while the design has one left: the others on the other headers first.
+// A header's `names`: its pins' own (its FX2 connector's FX2_IO21), else its resource's name and the pin's index.
 function onHeaders(r, ports, res) {
-  const pool = res.filter(x => x.group === 'Headers').flatMap(x => x.pins.map((pin, i) => ({ r: x, pin, label: x.pins.length > 1 ? `${x.name}<${i}>` : x.name })));
+  const pool = res.filter(x => x.group === 'Headers').flatMap(x => x.pins.map((pin, i) => ({ r: x, pin, label: x.names?.[i] ?? (x.pins.length > 1 ? `${x.name}<${i}>` : x.name) })));
   r.onHeaders = [];
   if (!pool.length || !r.unmatched.length) return r;
   const used = new Set(Object.values(r.assignments).map(a => String(a.loc).toUpperCase()));
-  const left = [];
+  const left = [], portOf = entry => entry.replace(/\[\d+\.\.\]$/, '');
+  const shows = n => ['seg', 'dp', 'an'].includes((Object.hasOwn(ALIASES, n.toLowerCase()) && ALIASES[n.toLowerCase()]) || n.toLowerCase());
+  const held = r.unmatched.some(e => shows(portOf(e))) && pool.some(s => s.r.holds === 'display');
+  const isFree = s => !used.has(String(s.pin).toUpperCase());
   for (const entry of r.unmatched) {
-    const name = entry.replace(/\[\d+\.\.\]$/, ''), p = ports.find(q => q.name === name);
+    const name = portOf(entry), p = ports.find(q => q.name === name);
     if (!p || (p.dir !== 'in' && p.dir !== 'out')) { left.push(entry); continue; }
     const width = p.width || 1, bus = !(width === 1 && (p.msb === null || p.msb === undefined));
     const lo = bus ? Math.min(p.msb, p.lsb) : 0;
@@ -596,8 +601,7 @@ function onHeaders(r, ports, res) {
     for (let i = 0; i < width; i++) {
       const net = bus ? bitName(p.name, lo + i) : bitName(p.name);
       if (byName(r.assignments, net)?.loc) continue;
-      let s;
-      while ((s = pool.shift()) && used.has(String(s.pin).toUpperCase()));
+      const s = (held && !shows(name) && pool.find(x => isFree(x) && x.r.holds !== 'display')) || pool.find(isFree);
       if (!s) break;
       used.add(String(s.pin).toUpperCase());
       setByName(r.assignments, net, { loc: s.pin, ...(p.dir === 'in' ? { pull: idlesHigh ? 'up' : 'down' } : {}), comment: `no pin on the board: on the header pin ${s.label}` });

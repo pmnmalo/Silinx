@@ -124,11 +124,11 @@ const ABOUT = {
   // (#6607: the Nexys3's Pmods along its top edge; the Atlys's one along its bottom edge, JB on its silkscreen)
   'fpga-nexys3': "Its Pmod connectors' pins (JA1…, JB1…, JC1…, JD1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
   'fpga-atlys': "Its Pmod connector's pins (JA1…, its silkscreen's JB, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
-  // (#6610: the Spartan-3 boards: the S3A Starter's accessory headers, the Papilio One's wings; the others' headers not in
+  // (#6610: the Spartan-3 boards: the S3A and S3E Starters' accessory headers, the Papilio One's wings; the others' headers not in
   // their descriptions)
   'fpga-s3a-starter': "Its accessory headers' pins (J18_1…, J20_1…, the unfitted J19's J19_1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
   'fpga-papilio-one': "Its wings' pins (A0…A15, B0…B15, C0…C15, each its FPGA's package pin): its 5V, 3V3, 2V5 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
-  'fpga-s3e-starter': 'Its headers (J1, J2, J4) drawn, not pins of the part (its description does not have them): a board of the bench, its design its own.',
+  'fpga-s3e-starter': "Its accessory headers' pins (J1_1…, J2_1…, J4_1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it). Its FX2 connector drawn, not pins of the part.",
   'fpga-s3-starter': 'Its expansion headers (A1, A2, B1) drawn, not pins of the part (its description does not have them): a board of the bench, its design its own.',
   'fpga-elbert-v2': 'Its headers (P1…P6) drawn, not pins of the part (its description does not place their pins): a board of the bench, its design its own.',
   // (#6612)
