@@ -3,6 +3,8 @@
 // (fit-model6.mjs) having shared the columns' delay among them. Fitted on reportgen's delay of every connection.
 //   node research/s6/wire-columns6.mjs <dir> …          (each with routed.xdl and routed.dly: the figures)
 //   node research/s6/wire-columns6.mjs --write <dir> …  (and the wires of timing-model.js and timing-model-2.js)
+//   node research/s6/wire-columns6.mjs --write-2 <dir> …  (the wires of timing-model-2.js alone, corrected as they are on designs
+//                                                       at -2, the connections to and from the pads left out: #10782)
 // The fit is a correction to the model as it is (least squares, drawn to it; no wire type nor term below 0), so what
 // the designs have few of stays as it was. The -2 grade's wires are the -3's by one factor (least squares on its
 // connections but those to a DSP48A1, whose inputs scale otherwise), corrected on its own designs the same way: by the
@@ -70,6 +72,8 @@ export function gradeFactor(wires, conns) {
   return a / b;
 }
 
+/** Whether a connection comes from a pad or goes to one, its registers' too. */
+export const toPad = c => c.wires.some(t => /IBUF|OBUF|ILOGIC|OLOGIC|IODELAY|IOB|^IOI|_IOI_|PINW/.test(t));
 /** Whether a connection ends at a DSP48A1. */
 export const toDsp = c => c.wires.some(t => /_DSP#A#_SITE$/.test(t));
 
@@ -108,9 +112,14 @@ const show = r => `${r.n} connections, mean ${r.mean.toFixed(3)}, rms ${r.rms.to
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), dirs = args.filter(a => !a.startsWith('--'));
-  if (!dirs.length) { console.error('usage: node research/s6/wire-columns6.mjs [--write | --check] <dir> …'); process.exit(1); }
+  if (!dirs.length) { console.error('usage: node research/s6/wire-columns6.mjs [--write | --write-2 | --check] <dir> …'); process.exit(1); }
   const designs = loadConnections(dirs), of = g => designs.filter(d => d.grade === g).flatMap(d => d.conns);
   if (args.includes('--check')) for (const d of designs) console.log(`${d.name} (${d.part}): ${show(wireErrors((d.grade === 2 ? S6_SPEED_2 : S6_SPEED_3).wires, d.conns))}`);
+  else if (args.includes('--write-2')) {
+    const conns = of(2).filter(c => !toPad(c)), w = correctedWires(S6_SPEED_2.wires, conns), url = new URL('../../src/fpga/s6/timing-model-2.js', import.meta.url);
+    console.log(`columns ${JSON.stringify(w.columns)}\n-2 before: ${show(wireErrors(S6_SPEED_2.wires, conns))}\n-2 after:  ${show(wireErrors(w, conns))}`);
+    fs.writeFileSync(url, withWires(fs.readFileSync(url, 'utf8'), w));
+  }
   else {
     const w3 = correctedWires(S6_SPEED_3.wires, of(3)), { k, wires: w2 } = of(2).length ? gradeWires(w3, of(2)) : { k: 1, wires: S6_SPEED_2.wires };
     console.log(`columns ${JSON.stringify(w3.columns)}, -2's ${JSON.stringify(w2.columns)}; -2's factor ${k.toFixed(4)}`);

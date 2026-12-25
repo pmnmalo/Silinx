@@ -995,6 +995,20 @@ each kind of column by the class of the wire over it, on reportgen's delay of ev
   8.145, 5.664) are still under trce's, by 0.5, 0.9 and 2.7 %.
 - **Not done**: nextpnr has one delay a wire, wherever it is left, so its database, and its routing, have none of these terms.
 
+**At -2 again (#10782, 2026-12-25).** The terms of the block RAM column came nearly all from one design. Seven designs made for it on the
+XC6SLX9 (slices placed on both sides of a column, chains between the left and right pads, block RAM to block RAM) with those of #10540, 50,200
+connections, those to and from the pads left out (#10781): the model corrected as it is (`--write-2`). Over a block RAM column, ns: single 0.077 → 0.164,
+double 0.119 → 0.154, quad 0.122 → 0.091. Each of the seven judged by a fit without it:
+
+| over | connections | mean, before → after | rms | more than 0.1 ns under |
+|---|---|---|---|---|
+| no hard column | 12,526 | -0.002 → 0.000 | 0.036 → 0.034 | 0.3 → 0.3 % |
+| a block RAM column | 7,208 | -0.033 → -0.003 | 0.068 → 0.033 | 13.3 → 0.6 % |
+| the clocks' | 2,896 | 0.005 → -0.003 | 0.056 → 0.039 | 3.0 → 0.9 % |
+
+A tile's X is that of its column of switches, by its place in the grid: the tiles of the edges are named in another count, and a wire that turned
+back there was charged for columns it does not pass over (0.6 ns on a net of the pads' designs), at both grades.
+
 ### The clock's uncertainty (#10699, 2026-12-25)
 
 trce's period is the data path less the clock's skew plus the clock's uncertainty: half of the system jitter (0.070 ns between registers, 0.050
@@ -1358,7 +1372,7 @@ Silinx toolchain's Spartan-6 bitstream writer reads them there.
 | `gen-flowdrop6.mjs` | The PIPs of the open flow's designs not in the databases, each dropped alone in context for ISE (#732) |
 | `check-bitgen6.mjs` | The Silinx toolchain's .bit of each routed XDL against ISE's bitgen's, byte for byte (#732); `--record`, ISE's .bit as its header and SHA-256 (#6198) |
 | `fit-model6.mjs` | The timing model of the Silinx toolchain fitted on routed designs: `packages/silinx-fpga/src/fpga/s6/timing-model.js` (#732); `--grade=2`, the -2 grade's from -3's, `timing-model-2.js` (#7328) |
-| `wire-columns6.mjs` | The wire model corrected and its terms for the hard columns, from reportgen's delays; `--write` puts them in the models, `--check` compares a model with designs (#10540) |
+| `wire-columns6.mjs` | The wire model corrected and its terms for the hard columns, from reportgen's delays; `--write` puts them in the models, `--write-2` in -2's alone, `--check` compares a model with designs (#10540) |
 | `mem-arcs6.mjs` | The shift registers' and LUT RAMs' delays read from trce's reports by output, pin and memory, and the table of them that `fit-model6.mjs` puts in the models (#10392) |
 | `carry-arcs6.mjs` | The carry chain's delays from trce's reports, by speed grade, tile, stage and input, that `fit-model6.mjs` puts in the models (#10432) |
 | `gen-hard6.mjs` | The block RAM's and DSP48A1's designs: base, ids, variants, contents by code, width pairs (#728) |
