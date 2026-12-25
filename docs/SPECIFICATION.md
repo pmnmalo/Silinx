@@ -229,7 +229,7 @@ its pins, each with its level, whether it takes 5 V, where it is on them and, a 
 | Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano; Arduino Mega 2560; Arduino Leonardo | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
 | Microcontroller | PIC24 | Explorer 16/32 | C | assembled by silinx-pic24's assembler; compiled by XC16 | by its PKOB4 (MPLAB IPE) |
 | Microcontroller | dsPIC33 | Explorer 16/32 (dsPIC33EP512MU810) | C | — | by hand, with MPLAB IPE and its PKOB4 |
-| Microcontroller | PIC32 | Explorer 16/32 (PIC32MX360F512L) | C | — | by hand, with MPLAB IPE and a PICkit |
+| Microcontroller | PIC32 | Explorer 16/32 (PIC32MX360F512L) | C | — | by hand, with MPLAB IPE and its PKOB4 |
 | Microcontroller | PIC16 | PICDEM 2 Plus; PICDEM 4 | C | compiled by Silinx's PIC16 C compiler | by hand, with MPLAB IPE and a PICkit |
 | Microcontroller | RP2040 (Pico) | Raspberry Pi Pico; Raspberry Pi Pico W | MicroPython; C | compiled by Silinx's clang | over its raw REPL; onto its CIRCUITPY drive; by its .uf2, copied by hand to its RPI-RP2 drive |
 | Microcontroller | ESP32 | ESP32 DevKitC; ESP32-S3-DevKitC-1; XIAO ESP32S3; Arduino Nano ESP32; LOLIN D1 mini; NodeMCU DevKit v1.0 | MicroPython | — | over its raw REPL |
@@ -4572,6 +4572,7 @@ first (in the document's order), then the microcontrollers, each starting once i
 | PIC24, C | XC16 (#5482) | its `.hex` (its firmware) | by its PKOB4 (MPLAB IPE) |
 | PIC24, a `.hex` and no C | — (given) | its firmware | by its PKOB4 (MPLAB IPE) |
 | dsPIC33, a `.hex` | — (given, made outside Silinx, #5506) | its firmware | by hand, with MPLAB IPE and its PKOB4 |
+| PIC32, a `.hex` | — (given, made outside Silinx, #5506) | its firmware | by hand, with MPLAB IPE and its PKOB4 |
 | PIC16, C | Silinx's PIC16 C compiler (#10325) | its `.hex` | by hand, with MPLAB IPE and a PICkit |
 | PIC16, a `.hex` and no C | — (given) | its firmware | by hand, with MPLAB IPE and a PICkit |
 | STM32, C | arm-none-eabi-gcc (in the browser, clang) | its `.hex` | by an ST-Link (SWD) |
