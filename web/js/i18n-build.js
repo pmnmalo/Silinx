@@ -47,7 +47,7 @@ const emioOn = l => l.replace(/(\d+) on (\S+?)(?=,|$)/g, '$1 em $2');
 const list = l => (l ? ` (${l})` : '');
 
 export const BUILD_PT = {
-  'Build plan (the FPGA nodes first, then the microcontrollers):': 'Plano de construção (primeiro as FPGAs, depois os microcontroladores):',
+  'Build plan (the FPGA devices first, then the microcontrollers):': 'Plano de construção (primeiro as FPGAs, depois os microcontroladores):',
   'The bench has no FPGA or microcontroller to build.': 'A bancada não tem nenhuma FPGA nem microcontrolador para construir.',
   // (why a device is in its state)
   'a CircuitPython program runs as it is': 'um programa em CircuitPython corre tal como está', 'a MicroPython program runs as it is': 'um programa em MicroPython corre tal como está',
@@ -88,7 +88,7 @@ export const BUILD_PT_PATTERNS = [
   [new RegExp(`^([A-Za-z]\\w*): building \\((${words(STATE)})\\)\\.$`), (m, id, state) => `${id}: a construir (${STATE[state]}).`],
   [/^([A-Za-z]\w*): built, (\S+)\.$/, '$1: construído, $2.'],
   [/^([A-Za-z]\w*): done\.$/, '$1: feito.'],
-  [/^Build: (\d+) node\(s\) built(?: \((.+?)\))?, (\d+) failed(?: \((.+?)\))?, (\d+) left as they were(?: \((.+?)\))?\.$/,
+  [/^Build: (\d+) device\(s\) built(?: \((.+?)\))?, (\d+) failed(?: \((.+?)\))?, (\d+) left as they were(?: \((.+?)\))?\.$/,
     (m, a, as, b, bs, c, cs) => `Construção: ${a} dispositivo(s) construído(s)${list(as)}, ${b} falhado(s)${list(bs)}, ${c} deixado(s) como estava(m)${list(cs)}.`],
   [/^the device\(s\) (.+) failed$/, 'o(s) dispositivo(s) $1 falhou(aram)'],
   [/^the project '(.+)' has no device on its bench: a build plan is a bench's$/, "o projeto '$1' não tem nenhum dispositivo na bancada: um plano de construção é de uma bancada"],

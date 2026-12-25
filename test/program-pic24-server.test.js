@@ -107,7 +107,7 @@ test('#8492 an Explorer\'s Program: its PKOB4 by its USB id and serial number, i
   assert.equal(j.status, 'ok', j.error);
   const hex = path.join(P.projectDir('ex1'), 'pic/build/pic.hex');
   assert.deepEqual(own(j), [
-    'Program plan (the FPGA nodes first, then the microcontrollers):',
+    'Program plan (the FPGA devices first, then the microcontrollers):',
     '  pic: pic/build/pic.hex on USB 04d8:abcd, serial BUR214500001 (PKOB4), by MPLAB IPE (ipecmd) over its PKOB4',
     'WARNING: pic: out of date (its last build left no record of its sources): its last build is programmed',   // (its .hex written here, not built)
     'pic: programming pic/build/pic.hex.',
@@ -116,7 +116,7 @@ test('#8492 an Explorer\'s Program: its PKOB4 by its USB id and serial number, i
     'Verifying...', 'Verify Succeeded.', 'Release from reset', 'Operation Succeeded',
     'pic: programmed.',
     'Program summary (each board in turn):', '  pic: programmed, pic/build/pic.hex by MPLAB IPE (ipecmd) on USB 04d8:abcd, serial BUR214500001 (PKOB4)',
-    'Program: 1 node(s) programmed (pic), 0 failed, 0 not programmed.']);
+    'Program: 1 device(s) programmed (pic), 0 failed, 0 not programmed.']);
   assert.equal(j.lines.filter(l => /^(WARNING|ERROR|NOTE)/.test(l)).length, 1);   // (the warning above, alone)
   // (its path, with a space and a quote, one argument)
   assert.match(hex, / .*'/);
@@ -189,7 +189,7 @@ test('#8492 MCP: program_board with an Explorer\'s node, by ipecmd; toolchain_in
   const tool = TOOLS.find(t => t.name === 'program_board');
   const r = await tool.run({ project: 'ex4', device: 'pic' });
   assert.equal(r.isError, false, r.text);
-  assert.equal(r.text.split('\n')[0], 'Programmed pic: 1 node(s) programmed (pic), 0 failed, 0 not programmed.');
+  assert.equal(r.text.split('\n')[0], 'Programmed pic: 1 device(s) programmed (pic), 0 failed, 0 not programmed.');
   assert.deepEqual(r.data.devices.map(n => [n.id, n.status, n.programmer, n.board]), [['pic', 'programmed', 'MPLAB IPE (ipecmd)', 'USB 04d8:abcd, serial BUR214500001 (PKOB4)']]);
   const info = await TOOLS.find(t => t.name === 'toolchain_info').run({});
   assert.deepEqual(info.text.split('\n').filter(l => /ipecmd/.test(l)), ['MPLAB IPE\'s ipecmd (a PIC24\'s Program and Identify): available: ipecmd found (config.json\'s paths.ipecmd).']);

@@ -17,7 +17,7 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const flowLines = text => text.split('\n').filter(l => /implementation and emulation files/.test(l));
+const flowLines = text => text.split('\n').filter(l => /implementation and Try it files/.test(l));
 
 test('#4591 project_info: the constraints the flow reads, in the board\'s format, for each family', async () => {
   const BOARDS = { basys2: 'ucf', nexys3: 'ucf', icebreaker: 'pcf', ulx3s: 'lpf', tangnano9k: 'cst', basys3: 'xdc' };
@@ -28,7 +28,7 @@ test('#4591 project_info: the constraints the flow reads, in the board\'s format
     const c = info.data.constraints;
     assert.match(c, new RegExp(`\\.${ext}$`), board);
     assert.deepEqual(info.data.flowFiles, [{ path: c, kind: 'constraints' }], board);
-    assert.deepEqual(flowLines(info.text), [`  implementation and emulation files: ${c} (constraints)`], board);
+    assert.deepEqual(flowLines(info.text), [`  implementation and Try it files: ${c} (constraints)`], board);
   }
 });
 
@@ -37,7 +37,7 @@ test('#4591 project_info: a memory image after the constraints; none in build/',
   await ok('write_file', { project: 'mem', path: 'basys2/src/rom.mem', text: '00\n01\n' });
   const info = await ok('project_info', { project: 'mem' });
   assert.deepEqual(info.data.flowFiles, [{ path: 'basys2/constraints/top.ucf', kind: 'constraints' }, { path: 'basys2/src/rom.mem', kind: 'memory' }]);
-  assert.deepEqual(flowLines(info.text), ['  implementation and emulation files: basys2/constraints/top.ucf (constraints), basys2/src/rom.mem (memory)']);
+  assert.deepEqual(flowLines(info.text), ['  implementation and Try it files: basys2/constraints/top.ucf (constraints), basys2/src/rom.mem (memory)']);
 });
 
 test('#4591 project_info: none for a project with no constraints file yet, the line left out', async () => {
@@ -58,5 +58,5 @@ test('#6316 project_info: a multi-device project\'s FPGA node\'s constraints amo
   await ok('new_project_from_example', { name: 'sysflow', example: 'uart-fpga-esp32' });
   const info = await ok('project_info', { project: 'sysflow' });
   assert.deepEqual(info.data.flowFiles, [{ path: 'fpga/uart.ucf', kind: 'constraints', node: 'fpga' }]);
-  assert.deepEqual(flowLines(info.text), ['  implementation and emulation files: fpga/uart.ucf (constraints)']);
+  assert.deepEqual(flowLines(info.text), ['  implementation and Try it files: fpga/uart.ucf (constraints)']);
 });

@@ -46,7 +46,7 @@ export async function buildByPlan(plan, chosen, { log, build, isStop = () => fal
   }
   const skipped = plan.nodes.filter((e) => !chosen.includes(e)).map((e) => e.id);
   const ids = (l) => (l.length ? ` (${l.join(', ')})` : '');
-  log(`Build: ${built.length} node(s) built${ids(built)}, ${failed.length} failed${ids(failed)}, ${skipped.length} left as they were${ids(skipped)}.`);
+  log(`Build: ${built.length} device(s) built${ids(built)}, ${failed.length} failed${ids(failed)}, ${skipped.length} left as they were${ids(skipped)}.`);
   if (failed.length) throw new Error(`the device(s) ${failed.join(', ')} failed`);
   return { built, failed, skipped };
 }

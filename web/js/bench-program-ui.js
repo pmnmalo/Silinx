@@ -38,7 +38,7 @@ async function chooseWay(s) {
   const ways = stm32Ways(s.board);
   return dialog({
     title: 'Program the STM32 Board',
-    body: h('div', {}, h('p', {}, `How to program the node ${s.id} from this browser:`),
+    body: h('div', {}, h('p', {}, `How to program ${s.id} from this browser:`),
       ...(ways.includes('bootloader') ? [h('p', {}, s.board === 'blackpill' ? 'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its NRST button pressed while its BOOT0 button is held.'
         : 'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed.')] : [])),
     buttons: [...ways.map((w, i) => ({ label: WAY_BUTTONS[w], value: w, primary: !i })), { label: 'Skip', value: null }],
@@ -95,7 +95,7 @@ async function pickBoard(s, devices, webSerial = false) {
   const sel = keyed.length ? h('select', { class: 'sys-pick-board' }, ...keyed.map(d => h('option', { value: boardKey(d, devices) }, deviceText(d)))) : null;
   const v = await dialog({
     title: 'Choose the Board',
-    body: h('div', {}, h('p', {}, `The board to program the node ${s.id} on:`), sel || h('p', {}, 'No connected board was found by the local server.')),
+    body: h('div', {}, h('p', {}, `The board to program ${s.id} on:`), sel || h('p', {}, 'No connected board was found by the local server.')),
     buttons: [...(sel ? [{ label: 'Program', value: 'pick', primary: true }] : []),
       // (several boards of its kind: which is which, #8232)
       ...(s.candidates?.length > 1 ? [{ label: 'Identify…', value: 'identify' }] : []), ...(webSerial ? [{ label: 'Web Serial…', value: 'web', primary: !sel }] : []),
@@ -159,7 +159,7 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
     }
     for (const l of summaryLines(nodes)) log(l);
     const no = [...failed, ...Object.keys(refused)];
-    log(`Program: ${done.length} node(s) programmed${done.length ? ` (${done.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${Object.keys(refused).length} not programmed${Object.keys(refused).length ? ` (${Object.keys(refused).join(', ')})` : ''}${givenCount(given)}.`);
+    log(`Program: ${done.length} device(s) programmed${done.length ? ` (${done.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${Object.keys(refused).length} not programmed${Object.keys(refused).length ? ` (${Object.keys(refused).join(', ')})` : ''}${givenCount(given)}.`);
     if (!no.length) { R.log(`\nProcess "${name}" completed successfully`, 'ok'); return true; }
     R.failed(`the device(s) ${no.join(', ')} not programmed`);
     return false;

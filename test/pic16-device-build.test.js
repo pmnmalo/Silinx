@@ -92,10 +92,10 @@ test('#10325 the local server\'s Build and Build All, and the browser edition\'s
   const all = await waitJob(jobs, (await startSystemBuild('p', { node: '*' })).id);
   assert.equal(all.status, 'ok', all.lines.join('\n'));
   assert.deepEqual(all.lines.filter((l) => /WARNING|ERROR/.test(l)), []);
-  assert.equal(all.lines.at(-1), 'Build: 1 node(s) built (picdem4), 0 failed, 0 left as they were.');
+  assert.equal(all.lines.at(-1), 'Build: 1 device(s) built (picdem4), 0 failed, 0 left as they were.');
   const hex = await P.readFile('p', 'picdem4/build/picdem4.hex');
   const again = await waitJob(jobs, (await startSystemBuild('p', { node: '*' })).id);
-  assert.equal(again.lines.at(-1), 'Build: 0 node(s) built, 0 failed, 1 left as they were (picdem4).');
+  assert.equal(again.lines.at(-1), 'Build: 0 device(s) built, 0 failed, 1 left as they were (picdem4).');
   const one = await waitJob(jobs, (await startFirmwareCompile('p', { node: 'picdem4' })).id);
   assert.deepEqual([one.status, one.meta.toolchain], ['ok', 'pic16-cc']);
   // the page's, on the same files
@@ -110,7 +110,7 @@ test('#10325 the local server\'s Build and Build All, and the browser edition\'s
   await P.writeFile('p', 'picdem4/xc8.hex', ':00000001FF\n');
   await P.writeFile('p', 'bench.circ.json', (await P.readFile('p', 'bench.circ.json')).replace('picdem4/build/picdem4.hex', 'picdem4/xc8.hex'));
   const left = await waitJob(jobs, (await startSystemBuild('p', { node: '*' })).id);
-  assert.equal(left.lines.at(-1), 'Build: 0 node(s) built, 0 failed, 1 left as they were (picdem4).');
+  assert.equal(left.lines.at(-1), 'Build: 0 device(s) built, 0 failed, 1 left as they were (picdem4).');
   assert.equal(await P.readFile('p', 'picdem4/xc8.hex'), ':00000001FF\n');
   // (its own Build refused by the compiler: the .hex still the user's)
   const main = await P.readFile('p', 'picdem4/main.c');
@@ -132,7 +132,7 @@ test('#10325 the local server\'s Build and Build All, and the browser edition\'s
     if (own.kind === 'build') assert.equal(own.lines.at(-2), 'picdem4: built, picdem4/build/picdem4.hex.');
     assert.deepEqual([await P.readFile('p', 'picdem4/xc8.hex'), await P.readFile('p', 'picdem4/build/picdem4.hex')], [XC8, hex]);
     assert.equal(firmwareOf(await P.readFile('p', 'bench.circ.json')), 'picdem4/build/picdem4.hex');
-    assert.equal((await waitJob(jobs, (await startSystemBuild('p', { node: '*' })).id)).lines.at(-1), 'Build: 0 node(s) built, 0 failed, 1 left as they were (picdem4).');
+    assert.equal((await waitJob(jobs, (await startSystemBuild('p', { node: '*' })).id)).lines.at(-1), 'Build: 0 device(s) built, 0 failed, 1 left as they were (picdem4).');
   }
   assert.equal(tLines(NOW), 'picdem4: o seu firmware é agora picdem4/build/picdem4.hex; picdem4/xc8.hex, feito fora do Silinx, fica como está');
   // the page's: the same, its list of files not read since the .hex came

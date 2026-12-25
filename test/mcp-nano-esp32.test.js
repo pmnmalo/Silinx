@@ -33,7 +33,7 @@ test('#10123 list_devices and circuit_parts: the Arduino Nano ESP32, of the type
 
 test('#10123 new_project: its node and starter, project_info, checked; tried, GPIO48 1, its LED on, then 0, no warning', async () => {
   const r = await ok('new_project', { name: 'x', board: BOARD });
-  assert.deepEqual(lines(r.text), ['Single device project \'x\' made for the Arduino Nano ESP32: its firmware nanoesp32/main.py, which blinks its LED.']);
+  assert.deepEqual(lines(r.text), ['Project \'x\' made for the Arduino Nano ESP32: its firmware nanoesp32/main.py, which blinks its LED.']);
   assert.deepEqual(r.data, { project: 'x', board: BOARD, devices: [{ id: 'E1', name: 'nanoesp32', kind: 'mcu', board: BOARD, type: BOARD }], bench: 'bench.circ.json', node: 'nanoesp32', system: 'bench.circ.json', firmware: 'nanoesp32/main.py', trusted: false });
   const main = path.join(P.projectDir('x'), 'nanoesp32/main.py'), py = fs.readFileSync(main, 'utf8');
   assert.ok(py.startsWith('# main.py: the starter program of an Arduino Nano ESP32\'s project (MicroPython): its LED on GPIO48 on and off every half second.\n'), py);
@@ -49,5 +49,5 @@ test('#10123 new_project_from_example: its own on it; the ESP32-S3-DevKitC-1\'s 
   assert.deepEqual([r.isError, r.text], [true, 'new_project_from_example: board: blinky-esp32s3 is wired to the ESP32-S3-DevKitC-1\'s pins, not the Arduino Nano ESP32\'s: its own is blinky-nanoesp32']);
   assert.ok(!(await P.listProjects()).some((x) => x.name === 'n1'));
   const s = await ok('new_project_from_example', { name: 'n2', example: 'blinky-nanoesp32' });
-  assert.equal(lines(s.text)[0], 'Single device project \'n2\' made from the example blinky-nanoesp32 for the Arduino Nano ESP32: its firmware nanoesp32/main.py. New Project opens it on bench.circ.json.');
+  assert.equal(lines(s.text)[0], 'Project \'n2\' made from the example blinky-nanoesp32 for the Arduino Nano ESP32: its firmware nanoesp32/main.py. New Project opens it on bench.circ.json.');
 });

@@ -23,7 +23,7 @@ const portuguese = (en) => {
 
 test('#10298 Program\'s plan, its summary and its count in Portuguese, exactly', () => {
   for (const [en, pt] of [
-    ['Program plan (the FPGA nodes first, then the microcontrollers):', 'Plano de programação (primeiro as FPGAs, depois os microcontroladores):'],
+    ['Program plan (the FPGA devices first, then the microcontrollers):', 'Plano de programação (primeiro as FPGAs, depois os microcontroladores):'],
     [`  ${stepLine({ id: 'uno', programmer: 'avrdude', image: 'uno/build/uno.hex', device: UNO })}`,
       '  uno: uno/build/uno.hex em USB 2341:0043, número de série A1 (Arduino Uno, porta /dev/cu.usbmodem1), pelo avrdude (arduino-cli upload)'],
     [`  ${stepLine({ id: 'fpga', programmer: 'jtag', image: 'x.bit', device: JTAG })}`, '  fpga: x.bit em USB 1443:0007, sem número de série, por JTAG'],
@@ -32,7 +32,7 @@ test('#10298 Program\'s plan, its summary and its count in Portuguese, exactly',
     ['Program summary (each board in turn):', 'Resumo da programação (cada placa por sua vez):'],
     ['  uno: programmed, uno/build/uno.hex by arduino-cli upload on USB 2341:0043, serial A1 (port COM3)', '  uno: programado, uno/build/uno.hex por arduino-cli upload em USB 2341:0043, número de série A1 (porta COM3)'],
     ['  uno: failed, a.hex by Web Serial (its bootloader): avrdude: a tool\'s own words', '  uno: falhou, a.hex por Web Serial (o seu bootloader): avrdude: a tool\'s own words'],
-    ['Program: 1 node(s) programmed (fpga), 1 failed (uno), 0 not programmed, 1 given as a .uf2 (pico).', 'Programar: 1 nó(s) programado(s) (fpga), 1 falhado(s) (uno), 0 não programado(s), 1 dado(s) como .uf2 (pico).'],
+    ['Program: 1 device(s) programmed (fpga), 1 failed (uno), 0 not programmed, 1 given as a .uf2 (pico).', 'Programar: 1 dispositivo(s) programado(s) (fpga), 1 falhado(s) (uno), 0 não programado(s), 1 dado(s) como .uf2 (pico).'],
     ['NOTE: g2et: mspdebug cannot pick a LaunchPad by its serial number: it programs the first one it finds.', 'NOTE: g2et: o mspdebug não consegue escolher uma placa pelo seu número de série: programa a primeira que encontrar.'],
   ]) assert.equal(t(en), pt);
 });
@@ -71,9 +71,9 @@ test('#10298 Connected Boards\' lines, each problem of a match in Portuguese', (
 
 test('#10298 Program\'s own lines told from its programmers\' output', () => {
   const own = ownProgramLines(['uno']);
-  const said = [['Memory of uno (ATmega328P, Arduino Uno):', 1], ['  Flash: 2 of 32256 bytes (0%)', 1], ['Program plan (the FPGA nodes first, then the microcontrollers):', 1], ['  fpga: x.bit on USB 1443:0007, no serial number, over JTAG', 1],
+  const said = [['Memory of uno (ATmega328P, Arduino Uno):', 1], ['  Flash: 2 of 32256 bytes (0%)', 1], ['Program plan (the FPGA devices first, then the microcontrollers):', 1], ['  fpga: x.bit on USB 1443:0007, no serial number, over JTAG', 1],
     ['fpga: programming x.bit.', 1], ['Device: xc3s250e', 0], ['  fpga: a tool\'s own row', 0], ['ERROR (OpenOCD): no ST-Link', 0], ['Done, 160 bytes total', 0], ['NOTE: uno: x', 1], ['ERROR: uno: arduino-cli upload failed (exit code 1): no message', 1],
-    ['Building fpga\'s bitstream first (not built)', 1], ['avrdude: programmed.', 0], ['Program summary (each board in turn):', 1], ['  fpga: programmed, x.bit by djtgcfg', 1], ['Program: 1 node(s) programmed (fpga), 1 failed (uno), 0 not programmed.', 1],
+    ['Building fpga\'s bitstream first (not built)', 1], ['avrdude: programmed.', 0], ['Program summary (each board in turn):', 1], ['  fpga: programmed, x.bit by djtgcfg', 1], ['Program: 1 device(s) programmed (fpga), 1 failed (uno), 0 not programmed.', 1],
     ['ERROR: the device(s) uno not programmed', 1]];
   assert.deepEqual(said.map(([l]) => [l, own(l) ? 1 : 0]), said);
 });

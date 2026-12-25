@@ -43,7 +43,7 @@ test('#5489 the uart-avr example\'s plan: its FPGA node not built, its Arduino\'
   // (its .asm assembled, by Build: up to date then)
   const j = await run('ex', 'uno');
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(own(j).slice(-3), ['uno: building (not built).', 'uno: built, uno/build/hello.hex.', 'Build: 1 node(s) built (uno), 0 failed, 1 left as they were (fpga).']);
+  assert.deepEqual(own(j).slice(-3), ['uno: building (not built).', 'uno: built, uno/build/hello.hex.', 'Build: 1 device(s) built (uno), 0 failed, 1 left as they were (fpga).']);
   assert.equal((await lines('ex'))[1], `uno: up to date; ${ASM}`);
   // (its .hex alone, no program: given, nothing to build)
   await P.deleteFile('ex', 'uno/hello.asm');
@@ -66,14 +66,14 @@ test('#5489 Build All: the FPGA node first, then the Arduino\'s sketch; built ag
   const j = await waitJob(jobs, s.id, { timeoutMs: 600000 });
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(own(j), [
-    'Build plan (the FPGA nodes first, then the microcontrollers):',
+    'Build plan (the FPGA devices first, then the microcontrollers):',
     '  fpga: not built (no build/nodes/fpga/build/uart.bit yet); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG',
     `  uno: not built (no uno/build/hello.hex yet); ${UNO}`,
     'fpga: building (not built).',
     'fpga: built, build/nodes/fpga/build/uart.bit.',
     'uno: building (not built).',
     'uno: built, uno/build/hello.hex.',
-    'Build: 2 node(s) built (fpga, uno), 0 failed, 0 left as they were.',
+    'Build: 2 device(s) built (fpga, uno), 0 failed, 0 left as they were.',
   ]);
   assert.deepEqual(j.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], 'no error, no warning');
   assert.deepEqual(j.result, { built: ['fpga', 'uno'], failed: [], skipped: [] });
@@ -86,15 +86,15 @@ test('#5489 Build All: the FPGA node first, then the Arduino\'s sketch; built ag
   const again = await run('ua');
   assert.equal(again.status, 'ok');
   assert.deepEqual(again.lines, [
-    'Build plan (the FPGA nodes first, then the microcontrollers):', `  ${FPGA_BUILT}`, `  uno: up to date; ${UNO}`,
-    'Build: 0 node(s) built, 0 failed, 2 left as they were (fpga, uno).',
+    'Build plan (the FPGA devices first, then the microcontrollers):', `  ${FPGA_BUILT}`, `  uno: up to date; ${UNO}`,
+    'Build: 0 device(s) built, 0 failed, 2 left as they were (fpga, uno).',
   ]);
 
   // the sketch changed: its node alone
   await P.writeFile('ua', 'uno/hello.ino', SKETCH.replace('hello', 'hi'));
   assert.deepEqual(await lines('ua'), [FPGA_BUILT, `uno: out of date (uno/hello.ino changed since its last build); ${UNO}`]);
   const one = await run('ua');
-  assert.deepEqual(own(one).slice(3), ['uno: building (out of date).', 'uno: built, uno/build/hello.hex.', 'Build: 1 node(s) built (uno), 0 failed, 1 left as they were (fpga).']);
+  assert.deepEqual(own(one).slice(3), ['uno: building (out of date).', 'uno: built, uno/build/hello.hex.', 'Build: 1 device(s) built (uno), 0 failed, 1 left as they were (fpga).']);
 
   // a node's own Build: built up to date too
   const forced = await run('ua', 'uno');
@@ -116,7 +116,7 @@ test('#5489 Build All: the FPGA node first, then the Arduino\'s sketch; built ag
   // MCP: check_system's plan, Build Plan's lines in its data
   const c = await tool('check_drawing').run({ project: 'ua', file: 'bench.circ.json' })   // (migrated onto its bench when the MCP opened it, #6477);
   assert.deepEqual(c.data.plan.nodes.map(e => [e.id, e.state]), [['fpga', 'out of date'], ['uno', 'up to date']]);
-  assert.deepEqual(c.data.plan.lines, ['Build plan (the FPGA nodes first, then the microcontrollers):',
+  assert.deepEqual(c.data.plan.lines, ['Build plan (the FPGA devices first, then the microcontrollers):',
     '  fpga: out of date (fpga/uart.ucf changed since its last build); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG',
     `  uno: up to date; ${UNO}`]);
   assert.ok(!c.text.includes('Build plan'), 'its text Check Bench\'s');
@@ -151,7 +151,7 @@ test('#5489 MCP: run_process build (a node, or every one); its refusals; an untr
   assert.deepEqual(r.data.warnings, []);
   assert.deepEqual(r.data.errors, []);
   assert.ok(r.text.includes('Process "build" of <node uno> completed successfully (its nodes\' toolchains).'), r.text);
-  assert.ok(r.data.log.includes('Build: 1 node(s) built (uno), 0 failed, 1 left as they were (fpga).'), r.data.log.join('\n'));
+  assert.ok(r.data.log.includes('Build: 1 device(s) built (uno), 0 failed, 1 left as they were (fpga).'), r.data.log.join('\n'));
   await assert.rejects(tool('run_process').run({ project: 'mc', process: 'build', node: 'uno', toolchain: 'ise' }), { message: 'toolchain: a bench\'s devices are built by their own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler, Silinx\'s PIC16 C compiler)' });
   await assert.rejects(tool('run_process').run({ project: 'mc', process: 'build', node: 'nope' }), { message: 'no device \'nope\' to build on the bench of \'mc\' (fpga, uno)' });
 
@@ -163,6 +163,6 @@ test('#5489 MCP: run_process build (a node, or every one); its refusals; an untr
   assert.deepEqual(own(u).slice(3), [
     'uno: building (not built).',
     'ERROR: uno: project \'un\' was made through the MCP server (by an assistant): arduino-cli runs only once you trust it (Trust Project, in the console when the project opens)',
-    'Build: 0 node(s) built, 1 failed (uno), 1 left as they were (fpga).',
+    'Build: 0 device(s) built, 1 failed (uno), 1 left as they were (fpga).',
   ]);
 });

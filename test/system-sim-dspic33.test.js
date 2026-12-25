@@ -162,7 +162,7 @@ test('#5506 the circuit\'s part: its headers\' holes by its own module, P25 RB0;
 test('#5506 its starter for XC16; its C built outside Silinx, its .hex loaded by hand, said', () => {
   const r = processorProject({ name: 'p' }, ID);
   assert.match(r.writes[1].text, /an Explorer 16\/32 \(dsPIC33EP512MU810\) project, for Microchip's XC16[\s\S]*#define FCY 3685000UL[\s\S]*#pragma config FWDTEN = OFF[\s\S]*#pragma config JTAGEN = OFF[\s\S]*TRISAbits\.TRISA0 = 0;[\s\S]*LATAbits\.LATA0 \^= 1;/);
-  assert.equal(processorProjectText('p', ID, null), `Single device project 'p' made for the ${NAME}: its program dspic/main.c, which blinks its LED: build it with XC16 (in MPLAB X) and give the .hex as its Firmware.`);
+  assert.equal(processorProjectText('p', ID, null), `Project 'p' made for the ${NAME}: its program dspic/main.c, which blinks its LED: build it with XC16 (in MPLAB X) and give the .hex as its Firmware.`);
   const plan = (firmware, files) => systemBuildPlan(one({ firmware }), { files, exists: new Set(files) }).nodes[0];
   assert.deepEqual([plan(null, ['dspic/main.c']).state, plan(null, ['dspic/main.c']).reason], ['not buildable', 'Silinx has no C compiler for its dsPIC33EP512MU810: build its C with XC16 (in MPLAB X) and give the .hex as its Firmware']);
   const given = plan('dspic/a.hex', ['dspic/main.c', 'dspic/a.hex']);

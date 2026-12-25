@@ -99,7 +99,7 @@ uiTest('#6647 a Nucleo\'s Program: its ST-Link connected, the local server\'s Op
     'nucleo: 16 bytes programmed and verified (1 sector erased)',
     'nucleo: programmed (16 bytes, verified); its program runs.',
     '  nucleo: programmed, nucleo/build/nucleo.hex by ST-Link (WebUSB)',
-    'Program: 1 node(s) programmed (nucleo), 0 failed, 0 not programmed.']);
+    'Program: 1 device(s) programmed (nucleo), 0 failed, 0 not programmed.']);
   assert.deepEqual(await flashed(page), BYTES, 'the part\'s flash: the .hex\'s bytes');
   assert.equal(await page.eval(() => window.__usbAsked), 7, 'the ST-Links\' USB ids offered');
   // in Portuguese: its dialog
@@ -137,7 +137,7 @@ uiTest('#6647 the browser edition: a Blue Pill through its serial bootloader (We
       'bluepill: 16 bytes loaded and verified (1 page erased), the program started: set BOOT0 back to 0 for it to start at the next reset',
       'bluepill: programmed (16 bytes, verified); its program runs.',
       '  bluepill: programmed, bluepill/build/bluepill.hex by its serial bootloader (Web Serial)',
-      'Program: 1 node(s) programmed (bluepill), 0 failed, 0 not programmed.']);
+      'Program: 1 device(s) programmed (bluepill), 0 failed, 0 not programmed.']);
     assert.deepEqual(await flashed(page), BYTES);
     assert.deepEqual(await page.eval(() => window.__port.opens[0]), { baudRate: 115200, dataBits: 8, parity: 'even', stopBits: 1 });
   } finally { await page.eval(browserEdition, false); }

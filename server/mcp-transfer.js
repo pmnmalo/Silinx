@@ -123,7 +123,7 @@ export const TRANSFER_TOOLS = [
     name: 'export_project', title: 'Export a project (.zip)',
     description: 'Write a project as a .zip into the exchange folder (the user\'s Downloads, or SILINX_MCP_FOLDER), as the File menu\'s Export Project (.zip)… does, kind the software chosen in its window: xilinx (an ISE project: its .xise, its sources, the schematics as ISE\'s, a C source as its HDL) or silinx (the whole project, for Import Project…). The file must not exist: an export never replaces one.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, kind: { type: 'string', enum: Object.keys(KINDS), description: 'xilinx (default) or silinx (a design and simulation project: silinx alone, its default).' },
+      project: PROJECT, kind: { type: 'string', enum: Object.keys(KINDS), description: 'xilinx (default) or silinx (a project with no device: silinx alone, its default).' },
       path: STR('The .zip to write, in the exchange folder: its name (traffic.zip), a path in it, or an absolute path inside it; it must not exist yet.'),
     }, required: ['project', 'path'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },

@@ -70,7 +70,7 @@ uiTest('#10123 New Project in Portuguese: an Arduino Nano ESP32\'s, its own exam
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'NEspPt' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'nanoesp32'), [], { what: 'NEspPt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'NEspPt' criado para a Arduino Nano ESP32: o seu firmware nanoesp32\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto 'NEspPt' criado para a Arduino Nano ESP32: o seu firmware nanoesp32\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

@@ -37,7 +37,7 @@ test('#6646 list_devices\' micro:bit; list_examples\' Board Type nrf52: the micr
 
 test('#6646 new_project with a micro:bit: its starter beats a heart on its display, checked and simulated with no warning', async () => {
   const r = await ok('new_project', { name: 'mb1', board: 'microbit-v2' });
-  assert.deepEqual(lines(r.text), ['Single device project \'mb1\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.']);
+  assert.deepEqual(lines(r.text), ['Project \'mb1\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.']);
   assert.deepEqual(r.data, { project: 'mb1', board: 'microbit-v2', devices: [{ id: 'MB1', name: 'microbit', kind: 'mcu', board: 'microbit-v2', type: 'microbit-v2' }], bench: 'bench.circ.json', node: 'microbit', system: 'bench.circ.json', firmware: 'microbit/main.py', trusted: false });
   const info = await ok('project_info', { project: 'mb1' });
   assert.equal(lines(info.text)[0], 'mb1: one device on its bench, the BBC micro:bit v2 (nRF52833)');

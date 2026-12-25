@@ -29,7 +29,7 @@ export const WIZARDS_PT = {
   'FPGA': 'FPGA', 'System': 'Sistema',   // (Digital Logic: above, #5133; Circuit and Board: i18n-circuit.js, i18n.js)
   'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.':
     'Nenhum dispositivo ao início: uma placa de ensaio e a sua alimentação na bancada, onde se ligam portas, flip-flops e circuitos integrados; esquemáticos, tabelas de verdade e máquinas de estados, desenhados e simulados.',
-  'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its emulator and its programming.':
+  'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its Try it and its programming.':
     'Um dispositivo ao início: uma FPGA, uma placa de avaliação, um processador ou uma placa de processador, com o seu fluxo, o seu emulador e a sua programação.',
   'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.':
     'Vários dispositivos ao início, ligados numa bancada (UART, SPI, Pmods): placas FPGA e microcontroladores, ligados por cabos, simulados como um todo.',

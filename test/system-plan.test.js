@@ -154,7 +154,7 @@ test('#5489 the record: the node\'s description as its build reads it, its sourc
     sources: { 'fpga/uart.vhd': 'a1', 'fpga/none.vhd': null } });
   assert.deepEqual(describedNode({ id: 'x', kind: 'mcu', board: 'arduino-uno', firmware: '', lang: null, x: 3 }), { kind: 'mcu', board: 'arduino-uno' });
   assert.deepEqual(planLines(plan([UNO, FPGA])), [
-    'Build plan (the FPGA nodes first, then the microcontrollers):',
+    'Build plan (the FPGA devices first, then the microcontrollers):',
     '  fpga: up to date; built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG',
     '  uno: up to date; compiled by Silinx\'s avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)',
   ]);

@@ -90,7 +90,7 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   const order = ['fpga: programming build/nodes/fpga/build/uart.bit.', 'fpga: programmed.', 'uno: programming uno/build/hello.hex.', 'avrdude: 2 bytes of flash verified', 'uno: programmed.',
     'Program summary (each board in turn):', '  fpga: programmed, build/nodes/fpga/build/uart.bit by djtgcfg on USB 1443:0007, serial D1 (Digilent USB Device)',
     '  uno: programmed, uno/build/hello.hex by arduino-cli upload on USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)',
-    'Program: 2 node(s) programmed (fpga, uno), 0 failed, 0 not programmed.'];
+    'Program: 2 device(s) programmed (fpga, uno), 0 failed, 0 not programmed.'];
   assert.deepEqual(all.filter((l) => order.includes(l)), order, all.join('\n'));
   assert.deepEqual(all.filter((l) => /^(WARNING|ERROR)/.test(l)), [
     'WARNING: fpga: out of date (its last build left no record of its sources): its last build is programmed',
@@ -117,8 +117,8 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
     'WARNING: uno: a sua placa escolhida à mão: USB 2341:0043, número de série B2 (porta /dev/cu.usbmodem102)',
     'uno: a programar uno/build/hello.hex.', 'avrdude: 2 bytes of flash verified', 'uno: programado.', 'Resumo da programação (cada placa por sua vez):',
     '  uno: programado, uno/build/hello.hex por arduino-cli upload em USB 2341:0043, número de série B2 (porta /dev/cu.usbmodem102)',
-    'Programar: 2 nó(s) programado(s) (fpga, uno), 0 falhado(s), 0 não programado(s).',
-    'Programar: 0 nó(s) programado(s), 0 falhado(s), 1 não programado(s) (uno).'];
+    'Programar: 2 dispositivo(s) programado(s) (fpga, uno), 0 falhado(s), 0 não programado(s).',
+    'Programar: 0 dispositivo(s) programado(s), 0 falhado(s), 1 não programado(s) (uno).'];
   assert.deepEqual(pt.filter((l) => drawn.includes(l) && l !== drawn[0] && l !== drawn[6]), drawn.filter((l) => l !== drawn[0] && l !== drawn[6]), pt.join('\n'));
   for (const l of [drawn[0], drawn[6]]) assert.equal(pt.filter((x) => x === l).length, 2, l);
   assert.deepEqual(pt.filter((l) => /\b(?:programmed|Program (?:plan|summary)|serial number)\b/.test(l)), [], 'none of Program\'s own lines left in English');
@@ -136,7 +136,7 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   const n = await page.eval(() => window.__fw.size);
   assert.deepEqual(all.filter((l) => /^(ERROR: [a-z]\w*: |uno: |Program: )/.test(l)).slice(-6), [web[0], web[1].replace('HEX', n),
     `uno: ${Math.ceil(n / 128)} page(s) written.`, `uno: ${Math.ceil(n / 128)} page(s) verified.`,
-    `uno: programmed (${n} bytes, ${Math.ceil(n / 128)} page(s) of 128, verified); its program runs.`, 'Program: 1 node(s) programmed (uno), 0 failed, 1 not programmed (fpga).']);
+    `uno: programmed (${n} bytes, ${Math.ceil(n / 128)} page(s) of 128, verified); its program runs.`, 'Program: 1 device(s) programmed (uno), 0 failed, 1 not programmed (fpga).']);
   // (its summary, #6651)
   assert.deepEqual(all.slice(all.lastIndexOf('Program summary (each board in turn):'), all.lastIndexOf('Program summary (each board in turn):') + 3), ['Program summary (each board in turn):',
     `  fpga: not programmed: ${web[0].replace(/^ERROR: fpga: not programmed: /, '')}`, '  uno: programmed, uno/build/hello.hex by Web Serial (its bootloader)']);
@@ -167,7 +167,7 @@ uiTest('#5448 Program Node of an Uno the local server does not see: Web Serial c
   await page.waitConsole(/completed successfully(?! with)|concluído com sucesso/m, { timeout: 30000 });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   const all = await lines(page);
-  assert.ok(all.includes('Program: 1 node(s) programmed (uno), 0 failed, 0 not programmed.'), all.join('\n'));
+  assert.ok(all.includes('Program: 1 device(s) programmed (uno), 0 failed, 0 not programmed.'), all.join('\n'));
   assert.deepEqual(all.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(await page.eval(() => [window.__boot.started, [...window.__boot.flash.subarray(0, window.__fw.size)].join() === [...window.__fw.bytes].join(), window.__asked.filters.length]), [1, true, 5]);
   // (a board that answers nothing: said, the run failed)

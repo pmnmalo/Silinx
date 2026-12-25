@@ -62,7 +62,7 @@ uiTest('#9231 a Pico\'s C, Program: built first, its pico.uf2 downloaded and how
   assert.deepEqual(first.bytes, server, 'the file beside its .hex');
   assert.deepEqual(first.bytes.slice(0, 4), [0x55, 0x46, 0x32, 0x0a], 'UF2');
   let all = await lines(page);
-  for (const l of ["Building pico's firmware first (no pico/build/pico.hex yet)", COPY, 'pico: pico.uf2 downloaded.', 'Program: 0 node(s) programmed, 0 failed, 0 not programmed, 1 given as a .uf2 (pico).']) assert.ok(all.includes(l), `${l}\n${all.join('\n')}`);
+  for (const l of ["Building pico's firmware first (no pico/build/pico.hex yet)", COPY, 'pico: pico.uf2 downloaded.', 'Program: 0 device(s) programmed, 0 failed, 0 not programmed, 1 given as a .uf2 (pico).']) assert.ok(all.includes(l), `${l}\n${all.join('\n')}`);
   assert.deepEqual(all.filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
   assert.equal(await page.eval(() => document.querySelectorAll('.dlg').length), 0, 'nothing asked');
   // the browser edition: the same file made in the page, none written in the project

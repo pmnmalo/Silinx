@@ -78,12 +78,12 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
   assert.match(nu.writes[1].text, /^\/\* main\.c: the starter program of a Nucleo-F401RE project \(its STM32F401RE\)\. Its LED \(PA5\) blinks\n/);
   assert.match(nu.writes[1].text, /RCC->AHB1ENR \|= RCC_AHB1ENR_GPIOAEN;[\s\S]*SysTick_Config\(16000000 \/ 1000\);[\s\S]*GPIOA->ODR \^= 1UL << 5;/);
   assert.match(bp.writes[1].text, /Its LED \(PC13, on at 0\)[\s\S]*RCC->APB2ENR \|= RCC_APB2ENR_IOPCEN;[\s\S]*GPIOC->CRH = [\s\S]*SysTick_Config\(8000000 \/ 1000\);/);
-  assert.equal(processorProjectText('p', 'arduino-uno', 'uno/build/blink.hex'), 'Single device project \'p\' made for the Arduino Uno: its program uno/blink.asm, which blinks its LED: Implement\'s Build makes its firmware uno/build/blink.hex.');   // (#7787: no .hex shipped)
-  assert.equal(processorProjectText('p', 'bluepill', 'bluepill/bluepill.hex'), 'Single device project \'p\' made for the Blue Pill: its program bluepill/main.c, which blinks its LED: Implement\'s Build makes its firmware bluepill/bluepill.hex.');
+  assert.equal(processorProjectText('p', 'arduino-uno', 'uno/build/blink.hex'), 'Project \'p\' made for the Arduino Uno: its program uno/blink.asm, which blinks its LED: Implement\'s Build makes its firmware uno/build/blink.hex.');   // (#7787: no .hex shipped)
+  assert.equal(processorProjectText('p', 'bluepill', 'bluepill/bluepill.hex'), 'Project \'p\' made for the Blue Pill: its program bluepill/main.c, which blinks its LED: Implement\'s Build makes its firmware bluepill/bluepill.hex.');
   // (a micro:bit's starter, #6646: a heart beating on its display)
   const mb = processorProject(fresh('p'), 'microbit-v2');
   assert.match(mb.writes[1].text, /^# main\.py: the starter program of a BBC micro:bit v2's project \(MicroPython\): a heart that beats on its display\.\nfrom microbit import \*\n/);
-  assert.equal(processorProjectText('p', 'microbit-v2', 'microbit/main.py'), 'Single device project \'p\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.');
+  assert.equal(processorProjectText('p', 'microbit-v2', 'microbit/main.py'), 'Project \'p\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.');
   // (a Pico under CircuitPython: its code.py; the runtime written on its node)
   const cp = processorProject(fresh('p'), 'pico', { runtime: 'circuitpython' });
   assert.deepEqual([cp.firmware, readBenchModel(cp.writes[0].text, { path: BENCH_PATH }).system.nodes[0].runtime], ['pico/code.py', 'circuitpython']);
@@ -97,12 +97,12 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
   // (refused: no such board, an FPGA board, another board's runtime)
   assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, explorer-1632, explorer-1632-dspic33, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, msp-exp430g2et, msp-exp430fr2433)' });
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
-  assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Single device project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
+  assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
   // (the Explorer 16/32's starter, #7896: its main.c blinking its LED D3 by __delay_ms, built by Silinx's XC16)
   const pic = processorProject(fresh('p'), 'explorer-1632');
   assert.match(pic.writes[1].text, /^\/\* main\.c: the starter program of an Explorer 16\/32 project \(its PIC24FJ1024GB610\)\. Its LED D3 \(RA0\) blinks every half\n/);
   assert.match(pic.writes[1].text, /#define FCY 2000000UL[\s\S]*#include <libpic30\.h>[\s\S]*#pragma config JTAGEN = OFF[\s\S]*TRISAbits\.TRISA0 = 0;[\s\S]*LATAbits\.LATA0 \^= 1;[\s\S]*__delay_ms\(500\);/);
-  assert.equal(processorProjectText('p', 'explorer-1632', 'pic/build/pic.hex'), 'Single device project \'p\' made for the Explorer 16/32: its program pic/main.c, which blinks its LED: Implement\'s Build makes its firmware pic/build/pic.hex.');
+  assert.equal(processorProjectText('p', 'explorer-1632', 'pic/build/pic.hex'), 'Project \'p\' made for the Explorer 16/32: its program pic/main.c, which blinks its LED: Implement\'s Build makes its firmware pic/build/pic.hex.');
 });
 
 test('#7735 a new processor project bench only: no System document, its bench its board\'s part alone (its node), its starter a template; its language the preferences\' default', () => {

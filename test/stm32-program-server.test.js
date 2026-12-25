@@ -84,7 +84,7 @@ test('#6647 a Nucleo\'s Program: its ST-Link by its USB id, OpenOCD programs its
   const j = await run('nu1', { node: 'nucleo' });
   assert.equal(j.status, 'ok', j.error);
   assert.deepEqual(own(j), [
-    'Program plan (the FPGA nodes first, then the microcontrollers):',
+    'Program plan (the FPGA devices first, then the microcontrollers):',
     '  nucleo: nucleo/build/nucleo.hex on USB 0483:374b, serial 066DFF555 (STM32 STLink), by OpenOCD over its ST-Link',
     'WARNING: nucleo: out of date (its last build left no record of its sources): its last build is programmed',   // (its .hex written here, not built)
     'nucleo: programming nucleo/build/nucleo.hex.',
@@ -93,7 +93,7 @@ test('#6647 a Nucleo\'s Program: its ST-Link by its USB id, OpenOCD programs its
     '** Programming Finished **', '** Verify Started **', '** Verified OK **', '** Resetting Target **',
     'nucleo: programmed.',
     'Program summary (each board in turn):', '  nucleo: programmed, nucleo/build/nucleo.hex by OpenOCD (ST-Link) on USB 0483:374b, serial 066DFF555 (STM32 STLink)',
-    'Program: 1 node(s) programmed (nucleo), 0 failed, 0 not programmed.']);
+    'Program: 1 device(s) programmed (nucleo), 0 failed, 0 not programmed.']);
   const s = scriptOf('nu1');
   assert.deepEqual([s.args, s.programs.map(p => p.file)], [['-f', 'program.tcl'], [path.join(P.projectDir('nu1'), 'nucleo/build/nucleo.hex')]]);
   assert.match(s.tcl, /^adapter serial 066DFF555$/m);
@@ -136,7 +136,7 @@ test('#6647 MCP: program_board with an STM32 node, by OpenOCD; a Blue Pill\'s ST
   const tool = TOOLS.find(t => t.name === 'program_board');
   const r = await tool.run({ project: 'nu3', device: 'nucleo' });
   assert.equal(r.isError, false, r.text);
-  assert.equal(r.text.split('\n')[0], 'Programmed nucleo: 1 node(s) programmed (nucleo), 0 failed, 0 not programmed.');
+  assert.equal(r.text.split('\n')[0], 'Programmed nucleo: 1 device(s) programmed (nucleo), 0 failed, 0 not programmed.');
   assert.deepEqual(r.data.devices.map(n => [n.id, n.status, n.programmer, n.board]), [['nucleo', 'programmed', 'OpenOCD (ST-Link)', 'USB 0483:374b, serial 066DFF555 (STM32 STLink)']]);
   // (a Blue Pill: its ST-Link V2 dongle's USB id; its IDCODE not checked)
   await made('bp3', 'bluepill');

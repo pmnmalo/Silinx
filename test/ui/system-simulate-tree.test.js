@@ -47,7 +47,7 @@ uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a docume
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.waitFor((b) => [...document.querySelectorAll(`${b} .lbl`)].some((l) => l.textContent === 'uno'), [TREE], { what: 'the tree, its nodes' });
   assert.deepEqual(await rows(page), EN);
-  assert.equal(await page.eval(() => document.querySelector('#task-empty p').textContent), 'Simulate the bench: Simulate Bench runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.');
+  assert.equal(await page.eval(() => document.querySelector('#task-empty p').textContent), 'Simulate the bench: Simulate Bench runs its devices together, a device\'s Simulate Node that device alone; the run opens here.');
   await run(page, 'Simulate Node', 1);   // (the FPGA's)
   // the FPGA alone, for 100 ms, the Simulation tab in front (#8545: the Simulate task before)
   await page.waitFor((d) => document.querySelector(d)?.closest('.doc')?.querySelector('.doc-status')?.textContent === 't = 100 ms', [DOC], { what: 'its run', timeout: 60000 });

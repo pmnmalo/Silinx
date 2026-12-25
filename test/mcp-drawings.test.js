@@ -127,7 +127,7 @@ test('set_source_properties: a drawing in Verilog (its HDL file with it), back t
   // its own kept when the Preferred Language changes
   await ok('set_design_properties', { project: 's', preferred_language: 'verilog' });
   const p = await ok('set_design_properties', { project: 's', preferred_language: 'vhdl' });
-  assert.equal(p.text, 'Preferred Language: VHDL-93 (1 drawing(s) now in it, their HDL made again in it).\nbasys2/src/lamps.bool.json: its HDL is now in VHDL, basys2/src/lamps.vhd (basys2/src/lamps.v removed)\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings.');
+  assert.equal(p.text, 'Preferred Language: VHDL-93 (1 drawing(s) now in it, their HDL made again in it).\nbasys2/src/lamps.bool.json: its HDL is now in VHDL, basys2/src/lamps.vhd (basys2/src/lamps.v removed)\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool its device\'s default.');
   assert.ok(fs.existsSync(path.join(P.projectDir('s'), 'basys2/src/traffic.v')));
   const back = await ok('set_source_properties', { project: 's', path: 'basys2/src/traffic.fsm.json', language: 'project' });
   assert.equal(back.text, 'basys2/src/traffic.fsm.json: its HDL is now in VHDL, basys2/src/traffic.vhd (basys2/src/traffic.v removed)\nbasys2/src/traffic.fsm.json: VHDL-93 (the project\'s Preferred Language).');

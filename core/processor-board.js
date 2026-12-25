@@ -421,11 +421,10 @@ const programOf = (board, firmware) => {
 };
 
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
-export const processorProjectText = (name, board, firmware) => (outsideCompiler(boardKind(mcuBoard(board))) ? outsideProjectText(name, board) : `Single device project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board, firmware) ? `its program ${programOf(board, firmware)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}`}.`);
+export const processorProjectText = (name, board, firmware) => (outsideCompiler(boardKind(mcuBoard(board))) ? outsideProjectText(name, board) : `Project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board, firmware) ? `its program ${programOf(board, firmware)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}`}.`);
 // (its C not built by Silinx, #5506)
-const outsideProjectText = (name, board) => `Single device project '${name}' made for the ${mcuBoard(board).name}: its program ${processorNodeId(board)}/main.c, which blinks its LED: build it with ${outsideCompiler(boardKind(mcuBoard(board)))} (in MPLAB X) and give the .hex as its Firmware.`;
-
+const outsideProjectText = (name, board) => `Project '${name}' made for the ${mcuBoard(board).name}: its program ${processorNodeId(board)}/main.c, which blinks its LED: build it with ${outsideCompiler(boardKind(mcuBoard(board)))} (in MPLAB X) and give the .hex as its Firmware.`;
 
 /** What a new project from a processor board's example is, said (New Project's console line, the MCP's
  *  new_project_from_example's text, #5874). */
-export const processorExampleText = (name, example, board, firmware) => `Single device project '${name}' made from the example ${example} for the ${mcuBoard(board).name}: its firmware ${firmware}.`;
+export const processorExampleText = (name, example, board, firmware) => `Project '${name}' made from the example ${example} for the ${mcuBoard(board).name}: its firmware ${firmware}.`;

@@ -14,7 +14,7 @@ const renamed = (p) => p.replace(/^module '(.+)' renamed to '(.+)' \((\d+) file\
 // the kinds of source a device takes (#7863, core/source-guard.js): a file's kind, a kind of device, the kinds it takes
 const KIND_PT = { 'a schematic': 'um esquemático', 'a state diagram': 'um diagrama de estados', 'an ASM chart': 'um fluxograma ASM', 'a Petri net': 'uma rede de Petri', 'a truth table': 'uma tabela de verdade', 'a circuit': 'um circuito', 'a register map': 'um mapa de registos', 'a guided lab': 'um laboratório guiado' };
 const KINDS_PT = { schematics: 'esquemáticos', 'state diagrams': 'diagramas de estados', 'ASM charts': 'fluxogramas ASM', 'Petri nets': 'redes de Petri', 'truth tables': 'tabelas de verdade', circuits: 'circuitos', 'register maps': 'mapas de registos', 'guided labs': 'laboratórios guiados' };
-const DEVICE_PT = { 'the bench': 'da bancada', 'the Library': 'da Biblioteca', 'an FPGA': 'de uma FPGA', 'a design and simulation project': 'de um projeto de desenho e simulação', 'a PIC24': 'de um PIC24', 'an STM32': 'de um STM32', 'an ESP32': 'de um ESP32' };
+const DEVICE_PT = { 'the bench': 'da bancada', 'the Library': 'da Biblioteca', 'an FPGA': 'de uma FPGA', 'a PIC24': 'de um PIC24', 'an STM32': 'de um STM32', 'an ESP32': 'de um ESP32' };
 const kindPt = (k) => KIND_PT[k] ?? k.replace(/^a (\.\S+) file$/, 'um ficheiro $1');
 const devicePt = (d) => DEVICE_PT[d] ?? d.replace(/^an? /, 'de um ');
 const takesPt = (t) => (t === 'it takes no source' ? 'não recebe nenhuma fonte' : `recebe ${t.replace(/^it takes /, '').split(/, | and /).map((x) => KINDS_PT[x] ?? x).join(', ').replace(/, ([^,]+)$/, ' e $1')}`);

@@ -266,7 +266,7 @@ export const PROCESS_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT, process: { type: 'string', enum: [...Object.keys(PROCESSES), 'firmware', 'ps', 'build', 'add_bench'] },
       toolchain: { type: 'string', enum: ['silinx', 'vivado', 'quartus'], description: 'Default: the project\'s synthesis tool (Xilinx ISE\'s XST none, #6940; the Artix-7 and Zynq-7000 logic also silinx, on trial).' },
-      node: STR('A device\'s label (* all): an FPGA\'s; firmware: a processor\'s (none: a single device project\'s board; * every compiled one); ps: a Zynq\'s; build: any.'),
+      node: STR('A device\'s label (* all): an FPGA\'s; firmware: a processor\'s (none: a lone device\'s board; * every compiled one); ps: a Zynq\'s; build: any.'),
       log_lines: { type: 'integer', description: `The lines of the end of the log returned (default 40; from 1 to ${PROCESS_LIMITS.logLines}).` },
       timeout_s: { type: 'integer', description: `How long to wait, in seconds (default 1800; from 1 to ${PROCESS_LIMITS.timeoutS}): then the process is stopped.` },
     }, required: ['project', 'process'], additionalProperties: false },

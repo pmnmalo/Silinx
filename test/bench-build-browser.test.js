@@ -59,7 +59,7 @@ const serverRun = async (name) => waitJob(jobs, (await startSystemBuild(name, { 
 const serverLines = async (name) => (await readBuildPlan(name)).nodes.map(planLine);
 // (the run's lines but the toolchain's own, between its device's first and `built`)
 const own = (j) => j.lines.filter((l) => /^(Build|Memory|  |ERROR: |WARNING: |[a-z]\w*: )/.test(l) && !/^ {2}(Flash|RAM|Number of) /.test(l) && !/^WARNING:Silinx/.test(l));
-const PLAN = 'Build plan (the FPGA nodes first, then the microcontrollers):';
+const PLAN = 'Build plan (the FPGA devices first, then the microcontrollers):';
 const FPGA = 'built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG';
 const UNO = 'assembled by Silinx\'s AVR assembler to uno/build/hello.hex, programmed by avrdude (arduino-cli upload)';
 // a flow that ends only by Stop (`started`: once it runs)
@@ -81,7 +81,7 @@ test('#7988 the page\'s plan and Build All are the local server\'s: the same ord
   assert.deepEqual(j.result, s.result);
   assert.deepEqual(own(j).slice(0, 5), [PLAN, `  fpga: not built (no build/nodes/fpga/build/uart.bit yet); ${FPGA}`, `  uno: not built (no uno/build/hello.hex yet); ${UNO}`,
     'fpga: building (not built).', 'fpga: its module uart on basys2 (250), its constraints fpga/uart.ucf, built in build/nodes/fpga/.']);
-  assert.equal(j.lines.at(-1), 'Build: 2 node(s) built (fpga, uno), 0 failed, 0 left as they were.');
+  assert.equal(j.lines.at(-1), 'Build: 2 device(s) built (fpga, uno), 0 failed, 0 left as they were.');
   assert.deepEqual(own(j), own(s));
   assert.deepEqual([j, s].map((x) => x.lines.filter((l) => /^(ERROR|WARNING)/.test(l))), [[], []], 'no warning');
   // (their firmware and their records alike)
@@ -91,7 +91,7 @@ test('#7988 the page\'s plan and Build All are the local server\'s: the same ord
   // again: up to date, nothing built
   assert.deepEqual(await w.lines(), [`fpga: up to date; ${FPGA}`, `uno: up to date; ${UNO}`]);
   const [j2, s2] = [await w.run(), await serverRun('ua')];
-  assert.deepEqual(j2.lines, [PLAN, `  fpga: up to date; ${FPGA}`, `  uno: up to date; ${UNO}`, 'Build: 0 node(s) built, 0 failed, 2 left as they were (fpga, uno).']);
+  assert.deepEqual(j2.lines, [PLAN, `  fpga: up to date; ${FPGA}`, `  uno: up to date; ${UNO}`, 'Build: 0 device(s) built, 0 failed, 2 left as they were (fpga, uno).']);
   assert.deepEqual(j2.lines, s2.lines);
   assert.equal(w.flows.tops.length, 1);
   // the .asm broken: the uno alone out of date; its build fails, its .hex and its mark of before kept
@@ -105,7 +105,7 @@ test('#7988 the page\'s plan and Build All are the local server\'s: the same ord
   assert.deepEqual([s3.status, s3.error], [j3.status, j3.error]);
   assert.deepEqual(j3.lines, s3.lines);
   assert.equal(j3.lines.at(-1), 'ERROR: the device(s) uno failed');
-  assert.equal(j3.lines.at(-2), 'Build: 0 node(s) built, 1 failed (uno), 1 left as they were (fpga).');
+  assert.equal(j3.lines.at(-2), 'Build: 0 device(s) built, 1 failed (uno), 1 left as they were (fpga).');
   assert.ok(j3.lines.some((l) => /^ERROR: .*uno\/hello\.asm/.test(l)), j3.lines.join('\n'));
   assert.equal(w.files['uno/build/hello.hex'], hex);
   assert.deepEqual([await w.lines(), await serverLines('ua')], [stale, stale]);
@@ -117,7 +117,7 @@ test('#7988 the page\'s plan and Build All are the local server\'s: the same ord
   const j4 = await f.run();
   assert.deepEqual([j4.status, j4.error], ['error', 'the device(s) fpga failed']);
   assert.deepEqual(own(j4).filter((l) => /^(ERROR|Build:|uno: b)/.test(l)), ['ERROR: fpga: Silinx toolchain failed: the design does not fit', 'uno: building (out of date).', 'uno: built, uno/build/hello.hex.',
-    'Build: 1 node(s) built (uno), 1 failed (fpga), 0 left as they were.', 'ERROR: the device(s) fpga failed']);
+    'Build: 1 device(s) built (uno), 1 failed (fpga), 0 left as they were.', 'ERROR: the device(s) fpga failed']);
   assert.deepEqual(await f.lines(), [`fpga: not built (no build/nodes/fpga/build/uart.bit yet); ${FPGA}`, `uno: up to date; ${UNO}`]);
 });
 
@@ -132,7 +132,7 @@ test('#7988 a device this browser cannot build is said, with why, and the others
   const j = await w.run();
   assert.deepEqual([j.status, j.error], ['error', 'the device(s) mb failed'], j.lines.join('\n'));
   assert.ok(j.lines.includes(`ERROR: mb: mb: its .hex needs MicroPython's firmware: ${why}`), j.lines.join('\n'));
-  assert.deepEqual(j.lines.slice(-2), ['Build: 2 node(s) built (fpga, uno), 1 failed (mb), 0 left as they were.', 'ERROR: the device(s) mb failed']);
+  assert.deepEqual(j.lines.slice(-2), ['Build: 2 device(s) built (fpga, uno), 1 failed (mb), 0 left as they were.', 'ERROR: the device(s) mb failed']);
   // (the firmware there: made, its record kept)
   const { microbitFirmwareText } = await import('../server/microbit-firmware.js');
   const v = await page('mb', { tools: { microbitFirmware: microbitFirmwareText } });

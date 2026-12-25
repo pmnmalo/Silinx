@@ -150,7 +150,7 @@ async function copyCircuitpy(j, name, n, s) {
   // (another code.py of its folder not written over its program)
   const others = (s.sources || []).filter(f => f !== s.image && relInNode(f, n.id) !== 'code.py');
   const drives = circuitpyDrives();
-  if (drives.length !== 1) throw new Error(`${drives.length ? `${drives.length} CIRCUITPY drives mounted (${drives.join(', ')}): connect only the node's Pico` : 'no CIRCUITPY drive mounted'}: ${copyHint(s.image, others)}`);
+  if (drives.length !== 1) throw new Error(`${drives.length ? `${drives.length} CIRCUITPY drives mounted (${drives.join(', ')}): connect only the device's Pico` : 'no CIRCUITPY drive mounted'}: ${copyHint(s.image, others)}`);
   const files = [];
   for (const f of others) files.push({ name: relInNode(f, n.id), data: await P.readFileBytes(name, f) });
   const wrote = copyToDrive(drives[0], { program: { data: await P.readFileBytes(name, s.image) }, files });
@@ -162,7 +162,7 @@ async function copyCircuitpy(j, name, n, s) {
 async function copyMicrobit(j, name, n, s) {
   const { microbitDrives, copyHexToDrive, microbitHint } = await import('./microbit-drive.js');
   const drives = microbitDrives();
-  if (drives.length !== 1) throw new Error(`${drives.length ? `${drives.length} MICROBIT drives mounted (${drives.join(', ')}): connect only the node's micro:bit` : 'no MICROBIT drive mounted'}: ${microbitHint(s.image)}`);
+  if (drives.length !== 1) throw new Error(`${drives.length ? `${drives.length} MICROBIT drives mounted (${drives.join(', ')}): connect only the device's micro:bit` : 'no MICROBIT drive mounted'}: ${microbitHint(s.image)}`);
   const to = copyHexToDrive(drives[0], s.image.split('/').pop(), await P.readFileBytes(name, s.image));
   j.log(`${s.id}: ${s.image} written on ${drives[0]} (${to.split(/[\\/]/).pop()}): the micro:bit writes it into its flash and starts its program again.`);
   return 'a copy to MICROBIT';
@@ -197,7 +197,7 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
     for (const l of first.lines) j.log(l);
     if (first.error) throw new Error(first.error);
     if (first.lines.length) ({ sys, steps } = await programPlan(name, { node, chosen }));
-    j.log('Program plan (the FPGA nodes first, then the microcontrollers):');
+    j.log('Program plan (the FPGA devices first, then the microcontrollers):');
     for (const s of steps) j.log(`  ${stepLine(s)}`);
     const programmed = [], failed = [], refused = [], given = [], nodes = [];
     for (const s of steps) {
@@ -227,7 +227,7 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
       }
     }
     for (const l of summaryLines(nodes)) j.log(l);
-    j.log(`Program: ${programmed.length} node(s) programmed${programmed.length ? ` (${programmed.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${refused.length} not programmed${refused.length ? ` (${refused.join(', ')})` : ''}${givenCount(given)}.`);
+    j.log(`Program: ${programmed.length} device(s) programmed${programmed.length ? ` (${programmed.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${refused.length} not programmed${refused.length ? ` (${refused.join(', ')})` : ''}${givenCount(given)}.`);
     const result = { programmed, failed, refused, given, nodes };
     // (a node not programmed: the job fails, its result kept, #6651: what each programmer said)
     if (failed.length || refused.length) throw Object.assign(new Error(`the device(s) ${[...failed, ...refused].join(', ')} not programmed`), { result });

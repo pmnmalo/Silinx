@@ -70,7 +70,7 @@ uiTest('#10123 New Project in Portuguese: an ESP32-C3 SuperMini\'s, its own exam
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'SMiniPt' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'supermini'), [], { what: 'SMiniPt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'SMiniPt' criado para a ESP32-C3 SuperMini: o seu firmware supermini\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto 'SMiniPt' criado para a ESP32-C3 SuperMini: o seu firmware supermini\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

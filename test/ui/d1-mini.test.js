@@ -71,7 +71,7 @@ uiTest('#10123 New Project in Portuguese: a LOLIN D1 mini\'s, its own examples a
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'D1MiniPt' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'd1mini'), [], { what: 'D1MiniPt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'D1MiniPt' criado para a LOLIN D1 mini: o seu firmware d1mini\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto 'D1MiniPt' criado para a LOLIN D1 mini: o seu firmware d1mini\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

@@ -38,7 +38,7 @@ uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node
   // Build Plan: one line a node
   await page.treeRow('#procs', 'Build Plan', { exact: true, dbl: true });
   await page.waitConsole(/^Process "Build Plan" completed successfully$/m);
-  const plan = ['Build plan (the FPGA nodes first, then the microcontrollers):',
+  const plan = ['Build plan (the FPGA devices first, then the microcontrollers):',
     `  fpga: not built (no build/nodes/fpga/build/uart.bit yet); ${FPGA}`,
     `  uno: not built (no uno/build/hello.hex yet); ${UNO}`];
   let all = await lines(page);
@@ -48,7 +48,7 @@ uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node
   await page.waitConsole(/^Process "Build All" completed successfully$/m, { timeout: 180000 });
   all = await lines(page);
   const order = ['fpga: building (not built).', 'fpga: built, build/nodes/fpga/build/uart.bit.',
-    'uno: building (not built).', 'uno: built, uno/build/hello.hex.', 'Build: 2 node(s) built (fpga, uno), 0 failed, 0 left as they were.'];
+    'uno: building (not built).', 'uno: built, uno/build/hello.hex.', 'Build: 2 device(s) built (fpga, uno), 0 failed, 0 left as they were.'];
   assert.deepEqual(all.filter((l) => order.includes(l)), order, all.join('\n'));
   assert.ok(fs.existsSync(path.join(env.server.workspace, 'SysBuild/build/nodes/fpga/build/uart.bit')), 'the FPGA node\'s bitstream');
   // Build Plan again: up to date
@@ -68,7 +68,7 @@ uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node
     'uno: a construir (não construído).', 'uno: construído, uno/build/hello.hex.', 'Construção: 2 dispositivo(s) construído(s) (fpga, uno), 0 falhado(s), 0 deixado(s) como estava(m).',
     '  fpga: atualizado; construído pelo toolchain do Silinx para build/nodes/fpga/build/uart.bit, programado por JTAG',
     '  uno: atualizado; compilado pelo arduino-cli para uno/build/hello.hex, programado pelo avrdude (arduino-cli upload)']) assert.ok(all.includes(l), `${l}\n${all.join('\n')}`);
-  assert.deepEqual(all.filter((l) => /Build plan|node\(s\) built|: building \(/.test(l)), [], 'none left in English');
+  assert.deepEqual(all.filter((l) => /Build plan|device\(s\) built|: building \(/.test(l)), [], 'none left in English');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 300000 });

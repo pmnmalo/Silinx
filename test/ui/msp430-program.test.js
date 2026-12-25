@@ -72,7 +72,7 @@ uiTest('#6648 a G2ET\'s Program: the local server\'s mspdebug; with neither tool
     'NOTE: g2et: mspdebug cannot pick a LaunchPad by its serial number: it programs the first one it finds.',
     'Found FET: ttyACM0', 'Done, 160 bytes total',
     '  g2et: programmed, g2et/build/g2et.hex by mspdebug (eZ-FET) on USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver)',
-    'Program: 1 node(s) programmed (g2et), 0 failed, 0 not programmed.']);
+    'Program: 1 device(s) programmed (g2et), 0 failed, 0 not programmed.']);
   assert.deepEqual(all.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: g2et: out of date (its last build left no record of its sources): its last build is programmed']);
   // (neither mspdebug nor MSP430Flasher here: said, its .hex offered and downloaded)
   config({ mspdebug: path.join(dir, 'no-mspdebug') });
@@ -107,7 +107,7 @@ uiTest('#9287 two LaunchPads connected: a G2ET\'s Program refused in the console
   try {
     assert.equal(await program(page), false);   // (a Choose the Board window would hold it)
     const why = 'g2et: not programmed: 2 boards of its kind are connected (USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver); USB 2047:0013, serial 1C2D3E4F (MSP Tools Driver)) and mspdebug cannot pick one by its serial number: connect only this device\'s board';
-    assert.deepEqual((await lines(page)).filter((l) => /^(ERROR: g2et|NOTE|WARNING|Found FET|Program:)/.test(l)), [`ERROR: ${why}`, 'Program: 0 node(s) programmed, 0 failed, 1 not programmed (g2et).']);
+    assert.deepEqual((await lines(page)).filter((l) => /^(ERROR: g2et|NOTE|WARNING|Found FET|Program:)/.test(l)), [`ERROR: ${why}`, 'Program: 0 device(s) programmed, 0 failed, 1 not programmed (g2et).']);
   } finally { fs.writeFileSync(usb, JSON.stringify([EZFET])); }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
@@ -129,7 +129,7 @@ uiTest('#6648 the browser edition: a G2ET\'s Program refused (no eZ-FET from a b
     assert.deepEqual(all.filter((l) => /^(ERROR|  g2et:|Program:)/.test(l)), [
       'ERROR: g2et: not programmed: the browser edition reaches no eZ-FET: load its g2et/build/g2et.hex with UniFlash, or program it from the local server',
       '  g2et: not programmed: the browser edition reaches no eZ-FET: load its g2et/build/g2et.hex with UniFlash, or program it from the local server',
-      'Program: 0 node(s) programmed, 0 failed, 1 not programmed (g2et).']);
+      'Program: 0 device(s) programmed, 0 failed, 1 not programmed (g2et).']);
   } finally { await page.eval(browserEdition, false); }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

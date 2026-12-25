@@ -71,7 +71,7 @@ uiTest('#10124 New Project in Portuguese: an Arduino Nano 33 BLE Rev2\'s, its ow
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'NanoBlePt' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'nano33ble'), [], { what: 'NanoBlePt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'NanoBlePt' criado para a Arduino Nano 33 BLE Rev2: o seu firmware nano33ble\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto 'NanoBlePt' criado para a Arduino Nano 33 BLE Rev2: o seu firmware nano33ble\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

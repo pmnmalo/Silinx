@@ -70,7 +70,7 @@ uiTest('#10123 New Project in Portuguese: a XIAO ESP32C3\'s, its own examples al
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'XiaoPt' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'xiaoc3'), [], { what: 'XiaoPt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'XiaoPt' criado para a XIAO ESP32C3: o seu firmware xiaoc3\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto 'XiaoPt' criado para a XIAO ESP32C3: o seu firmware xiaoc3\/main\.py, que faz piscar o seu LED\./.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

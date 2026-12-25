@@ -80,7 +80,7 @@ uiTest('#5581 a System\'s Implement: its tree, each node\'s plan state its mark,
   // Build Plan: one line a node, the FPGA first
   await run(page, 'Build Plan');
   await page.waitConsole(/^Process "Build Plan" completed successfully$/m);
-  const all = await lines(page), at = all.lastIndexOf('Build plan (the FPGA nodes first, then the microcontrollers):');
+  const all = await lines(page), at = all.lastIndexOf('Build plan (the FPGA devices first, then the microcontrollers):');
   assert.deepEqual(all.slice(at + 1, at + 3), [`  ${FPGA_TIP}`, `  ${UNO_TIP}`]);
   assert.deepEqual(await warnings(page), ['ERROR: Program All: stubbed']);
   // the PIC24's: its firmware given, its Program enabled (#8492: MPLAB IPE's ipecmd)

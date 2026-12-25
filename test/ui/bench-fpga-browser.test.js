@@ -94,7 +94,7 @@ uiTest('#7984 the browser edition: Program All of a Basys2 alone on the bench bu
     'basys2: programmed.',
     'Program summary (each board in turn):',
     '  basys2: programmed, build/nodes/basys2/build/top.bit by the board\'s USB (WebUSB)',
-    'Program: 1 node(s) programmed (basys2), 0 failed, 0 not programmed.',
+    'Program: 1 device(s) programmed (basys2), 0 failed, 0 not programmed.',
     'Process "Program All" completed successfully']);
   assert.deepEqual(all.slice(from).filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
   assert.ok(all.slice(from).some((l) => /^DONE: the FPGA is configured in \d+\.\d s$/.test(l)), all.slice(from).join('\n'));
@@ -116,7 +116,7 @@ uiTest('#7984 the browser edition: Program All of a Basys2 alone on the bench bu
   await press(page, 'Skip');
   await ended(page, 3);
   assert.deepEqual(ownSince(await lines(page), from), ['ERROR: basys2: not programmed: skipped', 'Program summary (each board in turn):', '  basys2: not programmed: skipped',
-    'Program: 0 node(s) programmed, 1 failed (basys2), 0 not programmed.', 'Process failed: the device(s) basys2 not programmed']);
+    'Program: 0 device(s) programmed, 1 failed (basys2), 0 not programmed.', 'Process failed: the device(s) basys2 not programmed']);
   // its Try it on its Post-Synthesis model (#9827): made in the page and found there (its reports this session's, no file), run;
   // again: up to date, not made again
   from = (await lines(page)).length;
@@ -142,7 +142,7 @@ uiTest('#7984 the browser edition: Program All of a Basys2 alone on the bench bu
   await programAll(page);
   await ended(page, 4);
   assert.deepEqual(ownSince(await lines(page), from), [`ERROR: basys2: not programmed: ${NO_WEBUSB}`, 'Program summary (each board in turn):', `  basys2: not programmed: ${NO_WEBUSB}`,
-    'Program: 0 node(s) programmed, 0 failed, 1 not programmed (basys2).', 'Process failed: the device(s) basys2 not programmed']);
+    'Program: 0 device(s) programmed, 0 failed, 1 not programmed (basys2).', 'Process failed: the device(s) basys2 not programmed']);
   assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false);
   // Portuguese: the dialog (its build kept for the page's session: built again after the reload)
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));

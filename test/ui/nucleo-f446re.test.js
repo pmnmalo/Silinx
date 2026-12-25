@@ -74,7 +74,7 @@ uiTest('#10122 New Project in Portuguese: a Nucleo-F446RE\'s, its own examples a
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'NucF446Pt', [], { what: 'NucF446Pt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'NucF446Pt' criado para a Nucleo-F446RE: o seu programa nucleof446\/main\.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware nucleof446\/build\/nucleof446\.hex\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /Projeto 'NucF446Pt' criado para a Nucleo-F446RE: o seu programa nucleof446\/main\.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware nucleof446\/build\/nucleof446\.hex\./.test(window.__console()), [], { what: 'its line' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

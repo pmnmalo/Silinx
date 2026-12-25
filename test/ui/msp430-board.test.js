@@ -68,7 +68,7 @@ uiTest('#6648 New Project: the MSP430 LaunchPad Board Type, its two boards, its 
   await page.waitFor(() => window.Silinx.project?.name === 'LpG' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'main.c'), [], { what: 'LpG open, its main.c' });
   assert.deepEqual(await page.eval(() => [window.Silinx.project.board, (window.Silinx.project.onBench ?? []).map((d) => d.kind).join()]), ['msp-exp430g2et', 'mcu']);   // (format 6, #7925: a processor board's single device read from its bench, its profile System's)
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.c/.test(t.textContent)), [], { what: 'its main.c open' });
-  assert.ok((await page.consoleText()).includes('Single device project \'LpG\' made for the MSP-EXP430G2ET: its program g2et/main.c, which blinks its LED: Implement\'s Build makes its firmware g2et/build/g2et.hex.'));
+  assert.ok((await page.consoleText()).includes('Project \'LpG\' made for the MSP-EXP430G2ET: its program g2et/main.c, which blinks its LED: Implement\'s Build makes its firmware g2et/build/g2et.hex.'));
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -82,7 +82,7 @@ uiTest('#6648 New Project in Portuguese: an MSP-EXP430FR2433\'s Board project, i
     await page.dialogButton('Concluir');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'LpPt', [], { what: 'LpPt open' });
-    await page.waitFor(() => /Projeto de dispositivo único 'LpPt' criado para a MSP-EXP430FR2433: o seu programa fr2433\/main\.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware fr2433\/build\/fr2433\.hex\./.test(window.__console()), [], { what: 'its line in Portuguese' });
+    await page.waitFor(() => /Projeto 'LpPt' criado para a MSP-EXP430FR2433: o seu programa fr2433\/main\.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware fr2433\/build\/fr2433\.hex\./.test(window.__console()), [], { what: 'its line in Portuguese' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

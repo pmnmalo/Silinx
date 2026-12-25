@@ -151,7 +151,7 @@ uiTest('#9231 New Project: a Pico made in C when C is the MicroPython boards\' d
     await page.dialogButton('Finish');
     await page.waitNoDialog();
     await page.waitFor(() => window.Silinx.project?.name === 'OnePicoC', [], { what: 'the Pico project' });
-    await page.waitConsole(/^Single device project 'OnePicoC' made for the Raspberry Pi Pico: its program pico\/main\.c, which blinks its LED: Implement's Build makes its firmware pico\/build\/pico\.hex\.$/m);
+    await page.waitConsole(/^Project 'OnePicoC' made for the Raspberry Pi Pico: its program pico\/main\.c, which blinks its LED: Implement's Build makes its firmware pico\/build\/pico\.hex\.$/m);
     assert.deepEqual(await warnings(page), []);
   } finally { await setPython('micropython'); }
 });

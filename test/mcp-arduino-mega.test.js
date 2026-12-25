@@ -23,7 +23,7 @@ const lines = (t) => t.split('\n').filter((l) => !/^\[End of untrusted/.test(l) 
 
 test('#10121 new_project with a Mega 2560: its starter assembled for the ATmega2560, checked and simulated, its LED blinking under try_it', async () => {
   const r = await ok('new_project', { name: 'm1', board: 'arduino-mega' });
-  assert.deepEqual(lines(r.text), ['Single device project \'m1\' made for the Arduino Mega 2560: its program mega/blink.asm, which blinks its LED: Implement\'s Build makes its firmware mega/build/blink.hex.']);
+  assert.deepEqual(lines(r.text), ['Project \'m1\' made for the Arduino Mega 2560: its program mega/blink.asm, which blinks its LED: Implement\'s Build makes its firmware mega/build/blink.hex.']);
   assert.match(lines((await ok('project_info', { project: 'm1' })).text)[0], /^m1: one device on its bench, the Arduino Mega 2560 \(ATmega2560\)$/);
   const c = await ok('check_drawing', { project: 'm1', file: 'bench.circ.json' });
   assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['Bench m1: 1 device, 0 cables', [], []]);

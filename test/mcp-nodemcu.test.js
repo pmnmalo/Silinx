@@ -34,7 +34,7 @@ test('#10123 list_devices and circuit_parts: the NodeMCU DevKit v1.0, of the typ
 
 test('#10123 new_project: its node and starter, project_info, checked; tried, GPIO2 1 then 0, no warning', async () => {
   const r = await ok('new_project', { name: 'x', board: BOARD });
-  assert.deepEqual(lines(r.text), ['Single device project \'x\' made for the NodeMCU DevKit v1.0: its firmware nodemcu/main.py, which blinks its LED.']);
+  assert.deepEqual(lines(r.text), ['Project \'x\' made for the NodeMCU DevKit v1.0: its firmware nodemcu/main.py, which blinks its LED.']);
   assert.deepEqual(r.data, { project: 'x', board: BOARD, devices: [{ id: 'E1', name: 'nodemcu', kind: 'mcu', board: BOARD, type: BOARD }], bench: 'bench.circ.json', node: 'nodemcu', system: 'bench.circ.json', firmware: 'nodemcu/main.py', trusted: false });
   const main = path.join(P.projectDir('x'), 'nodemcu/main.py'), py = fs.readFileSync(main, 'utf8');
   assert.ok(py.startsWith('# main.py: the starter program of a NodeMCU DevKit v1.0\'s project (MicroPython): its LED on GPIO2 on and off every half second.\n'), py);
@@ -58,5 +58,5 @@ test('#10123 new_project_from_example: its own on it; the XIAO ESP32C3\'s refuse
   assert.deepEqual([r.isError, r.text], [true, 'new_project_from_example: board: blinky-xiaoc3 is wired to the XIAO ESP32C3\'s pins, not the NodeMCU DevKit v1.0\'s: its own is blinky-nodemcu']);
   assert.ok(!(await P.listProjects()).some((x) => x.name === 'n1'));
   const s = await ok('new_project_from_example', { name: 'n2', example: 'blinky-nodemcu' });
-  assert.equal(lines(s.text)[0], 'Single device project \'n2\' made from the example blinky-nodemcu for the NodeMCU DevKit v1.0: its firmware nodemcu/main.py. New Project opens it on bench.circ.json.');
+  assert.equal(lines(s.text)[0], 'Project \'n2\' made from the example blinky-nodemcu for the NodeMCU DevKit v1.0: its firmware nodemcu/main.py. New Project opens it on bench.circ.json.');
 });

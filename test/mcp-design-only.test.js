@@ -118,7 +118,7 @@ test('set_design_properties: a board placed on a circuit\'s bench (#7925 A3: its
   assert.deepEqual((await ok('project_info', { project: 'd4' })).data.devices, []);
   await fails('run_process', { project: 'd4', process: 'synthesize' }, 'the project \'d4\' has no device on its bench: place a board or a device on it to implement or program it');
   // (a device with no board: refused with no device on the bench, its board first, as the interface does)
-  await fails('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'d4\' is a circuit: give its board first (or place it on its bench, edit_circuit), then these');
+  await fails('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'d4\' has no device: give its board first (or place it on its bench, edit_circuit), then these');
   await fails('set_design_properties', { project: 'd4', board: 'none' }, FLOW('d4'));
   // (its device's chip placed on its bench makes it one)
   await ok('edit_circuit', { project: 'd4', path: 'bench.circ.json', operations: [{ op: 'add', type: 'chip:xc3s500e-fg320', at: [0, 0] }] });
@@ -132,7 +132,7 @@ test('#7925 A3 set_design_properties board none after a board placed on a circui
   await designProject('dn');
   await ok('set_design_properties', { project: 'dn', board: 'basys2' });
   const r = await ok('set_design_properties', { project: 'dn', board: 'none' });
-  assert.equal(r.text, 'Its device\'s folder basys2/ renamed xc3s250e/ with its device.\nits bench bench.circ.json: its Digilent Basys2 the XC3S250E CP132 now, where it was\nDevice set to xc3s250e-4-cp132; synthesis tool of Toolchain Settings.');
+  assert.equal(r.text, 'Its device\'s folder basys2/ renamed xc3s250e/ with its device.\nits bench bench.circ.json: its Digilent Basys2 the XC3S250E CP132 now, where it was\nDevice set to xc3s250e-4-cp132; synthesis tool its device\'s default.');
   const pj = await P.readProject('dn');
   assert.deepEqual([pj.board, pj.device.part, pj.constraints, pj.onBench.map((d) => d.type)], [null, 'xc3s250e', 'xc3s250e/constraints/top.ucf', ['chip:xc3s250e-cp132']]);
   assert.deepEqual(await P.fileTree('dn'), ['bench.circ.json', 'src/traffic.fsm.json'], 'nothing moved');

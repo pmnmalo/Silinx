@@ -149,7 +149,7 @@ test('#5874 exampleOnBoard: an example on another board of its type (its node\'s
   assert.deepEqual(exampleOnBoard(pj, sys, 'pico'), { error: '\'pico\' is not a board of its type, Arduino (arduino-uno, arduino-nano, arduino-mega, arduino-leonardo, nano-33-ble, uno-r4-minima)' });
   assert.deepEqual(exampleOnBoard({ ...pj, board: 'explorer-1632' }, sys, 'basys2'), { error: '\'basys2\' is not a board of its type, PIC24 (explorer-1632)' });
   assert.deepEqual(exampleOnBoard({ name: 'f', board: 'basys2' }, sys, 'arduino-uno'), { error: 'f: not a processor board\'s project' });
-  assert.equal(processorExampleText('p', 'clock-pic24', 'explorer-1632', 'pic/build/clock.hex'), 'Single device project \'p\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/build/clock.hex.');
+  assert.equal(processorExampleText('p', 'clock-pic24', 'explorer-1632', 'pic/build/clock.hex'), 'Project \'p\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/build/clock.hex.');
 });
 
 test('#5874 list_examples: each one\'s Board Type; filtered by start and Board Type as New Project\'s Start from; none, said', async () => {
@@ -169,7 +169,7 @@ test('#5874 list_examples: each one\'s Board Type; filtered by start and Board T
 
 test('#5874 new_project_from_example: a processor board\'s example made; the refusals, nothing made', async () => {
   const a = await ok('new_project_from_example', { name: 'n1', example: 'clock-pic24' });
-  assert.deepEqual(lines(a.text), ['Single device project \'n1\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/build/clock.hex.']);   // (its board alone on its bench: opened on its program, #6788)
+  assert.deepEqual(lines(a.text), ['Project \'n1\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/build/clock.hex.']);   // (its board alone on its bench: opened on its program, #6788)
   assert.deepEqual(a.data, { project: 'n1', board: 'explorer-1632', devices: [{ id: 'X1', name: 'pic', kind: 'mcu', board: 'explorer-1632', type: 'explorer-1632' }], bench: 'bench.circ.json', node: 'pic', system: 'bench.circ.json', firmware: 'pic/build/clock.hex', opens: null, trusted: false });
   const info = (await ok('project_info', { project: 'n1' })).data;
   assert.deepEqual([info.devices.length, info.board, info.deviceDetails.map(n => [n.id, n.board])], [1, 'explorer-1632', [['pic', 'explorer-1632'], ['bench', null]]]);
