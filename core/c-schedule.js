@@ -63,11 +63,12 @@ export function scheduled(checked, opts = {}, timing = {}) {
   }
   return luts !== null && now > luts / 2 && now > was ? instead(overLuts(now, luts)) : m;
 }
-function machine(checked, opts, { clock = DEFAULT_CLOCK, family = 'artix7', mults = null, observe = null }) {
-  const budget = clock * (1 - UNCERTAINTY);
+function machine(checked, opts, { clock = DEFAULT_CLOCK, family = 'artix7', mults = null, uncertainty = null, observe = null }) {
+  // (uncertainty: more of the period left for the wires, core/c-margin.js, #10292)
+  const budget = clock * (1 - (uncertainty ?? UNCERTAINTY));
   // (observed: each machine made, its start said, the last the one kept; the observer reads the graph when told, the
   // graph changing after, #6625)
-  const split = (ctx) => schedule(ctx, budget, family, mults, observe);
+  const split = (ctx) => schedule(ctx, budget, family, mults, observe, clock);
   const timing = { budget, family, ...(observe ? { observe } : {}) };
   const make = (o) => { observe?.({ kind: 'machine', top: checked.top }); return fsmd(checked, { ...opts, split, timing, ...o }); };
   let m = make({});
@@ -130,7 +131,7 @@ function longestOf(g, states, family) {
 /** The states of the machine core/c-fsmd.js makes, split by the clock: { states, regs, subStates, slow: Map pipelined
  *  loop's state -> its path, when over the budget }, or { overflow: the states added } when the state's register is too
  *  narrow for them. */
-function schedule({ graph: g, states, stateT, done, piped, balance = true }, budget, family, mults, look = null) {
+function schedule({ graph: g, states, stateT, done, piped, balance = true }, budget, family, mults, look, clock) {
   // (a sum of many terms a tree, as Vitis HLS's EXPRESSION_BALANCE, #2613)
   if (balance) balanceSums(g, states.flatMap((st) => [st.next, st.stall, ...rootsOf(g, st)]));
   // (a wide multiplication of a state split: 18 x 18 ones, chained as the other operations, core/c-mul-split.js)
@@ -144,7 +145,7 @@ function schedule({ graph: g, states, stateT, done, piped, balance = true }, bud
   for (const st of sts) if (piped.has(st.id)) { const d = longest(g, st, family); if (over(d, budget)) slow.set(st.id, d); }
   // (the pipelined loops said not to reach the clock: by their period once routed, where the family's is measured; no
   // schedule is made by it, #10292)
-  const late = isRouted(family) ? new Map(sts.filter((st) => piped.has(st.id)).map((st) => [st.id, routedPeriod(g, endsOf(st, (key, v) => loadsOf(g, key, v)), family)]).filter(([, ns]) => missesClock(ns, budget / (1 - UNCERTAINTY), family))) : slow;
+  const late = isRouted(family) ? new Map(sts.filter((st) => piped.has(st.id)).map((st) => [st.id, routedPeriod(g, endsOf(st, (key, v) => loadsOf(g, key, v)), family)]).filter(([, ns]) => missesClock(ns, clock, family))) : slow;
   const plans = sts.map((st) => (piped.has(st.id) || !splittable(g, st) ? null : stagesOf(g, st, budget, family, mults)));
   // (each state's operations and their cycles, to measure the schedule against an exact one, #6625)
   if (look) sts.forEach((st, k) => { if (!piped.has(st.id) && splittable(g, st)) look({ kind: 'chain', state: st.id, g, roots: rootsOf(g, st), budget, family, mults, plan: plans[k] }); });

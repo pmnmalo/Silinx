@@ -3354,6 +3354,20 @@ the mutant of an item's mutation check) going on, with nothing kept. The MCP's `
 problems as warnings) or writes it (`items`, `escapes`, each replacing its list, refused with the plan's problems); `regression` runs it (`items`: only those items' checks), a
 plan with problems refused.
 
+## The schedule of a C function
+
+Silinx HLS schedules a C function against its clock (`core/c-schedule.js`), filling the period less 27 %. **Room for the wires**
+(Pedro's decision, 2026-12-25, #10292): for a known device scheduled with the Artix-7's delays, the function is scheduled again
+with half the period left for the wires between its operations, and that design is the one made only where it costs almost no
+cycles (`core/c-margin.js`):
+
+- its ports and the II of its loops are the same, and nothing more is warned of, in the C Synthesis Report too;
+- it takes at most 3 % more cycles, and so do its region's interval and each of its tasks; a latency not known keeps the first;
+- it takes at most a quarter more register bits, or 128 bits more, and at most a tenth more LUTs, by the estimates.
+
+The choice is one for the whole design, with its sub-modules and its region's processes. The other families, and a function with
+no device given, have the first schedule alone. The guide has the rest: [c-to-hdl.md](user/en/c-to-hdl.md).
+
 ## A part of a part, synthesized
 
 A write to a part of a part (#10399) reaches the bits its source names, and no others, in the netlist as in the simulation: a bit or a slice of a record's field
