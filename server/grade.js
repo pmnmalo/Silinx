@@ -171,7 +171,8 @@ export async function synthesisStatus(ex, { nextpnr } = {}) {
 }
 
 /** One run of server/grade-run.js on a job: its messages one by one to onMessage, which returns the seconds the process
- *  has from then on (null: no limit; undefined: the clock as it is); then { code, timedOut, outOfMemory, stderr }. */
+ *  has from then on (null: no limit; undefined: the clock as it is), and is told whether the process was killed already
+ *  (what it had said is still read, #10670); then { code, timedOut, outOfMemory, stderr }. */
 export function runProcess(job, { memoryMb, seconds, onMessage }) {
   return new Promise(resolve => {
     const read = [job.synthesis?.graph && path.dirname(job.synthesis.graph), job.synthesis?.chipdbDir, ...toolFolders(job.tools)].filter(Boolean);
@@ -186,8 +187,8 @@ export function runProcess(job, { memoryMb, seconds, onMessage }) {
         const line = buf.slice(0, i); buf = buf.slice(i + 1);
         let m;
         try { m = JSON.parse(line); } catch { continue; }
-        const next = onMessage(m);
-        if (next !== undefined) arm(next);
+        const next = onMessage(m, timedOut);
+        if (next !== undefined && !timedOut) arm(next);
       }
     });
     child.stderr.on('data', d => { if (errText.length < 20000) errText += d; });
@@ -227,13 +228,16 @@ export async function expectedOf(ex, test, sub = null) {
 // (s) a run test ends itself at its time limit and says how much of it was simulated (core/grade-run.js, #9996): its process is
 // killed a little later, when it did not
 const RUN_GRACE = 3;
+// (making the submission ready is no test's time (#10670): the exercise's limit, not its first test's own shorter one, and in a new
+// process, after a kill, this many times it)
+const AGAIN = 2;
 
 /** One submission graded: core/grade.js summarize's result. `vectors`: the reference tests' (referenceVectorsOf). */
 export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, exerciseUnits = [], synthesis, tools } = {}) {
   const tests = testsOf(ex, { visible });
   if (sub.error) return summarize(ex, sub.name, { design: { verdict: 'CE', messages: [sub.error], warnings: [] }, tests: [] }, { visible });
   const results = [];
-  let design = null, from = 0;
+  let design = null, from = 0, made = false;   // (made: ready once, in a process before)
   // (only what the tests run need: a hidden test's data never reaches a visible run's process; the reference design only
   // for an equivalence test, #3217, whose check joins it with the submission's in Yosys)
   const exercise = { ...ex, reference: tests.some(t => t.kind === 'equivalence') ? ex.reference : undefined, tests };
@@ -242,18 +246,22 @@ export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, 
   if (synthesis === undefined) synthesis = await synthesisStatus(exercise);
   if (tools === undefined) tools = await programTools(exercise);
   while (from < tests.length) {
-    let current = null;
-    const limitOf = k => limitsOf(ex, tests[k]);
+    let current = null, done = null;   // (the test running; the last one this process gave the result of)
+    const limitOf = k => limitsOf(ex, tests[k]), ready = (made ? AGAIN : 1) * Math.max(limitsOf(ex).seconds, limitOf(0).seconds, limitOf(from).seconds);
     const r = await runProcess({ type: 'grade', exercise, submission, from, vectors: need, exerciseUnits, synthesis, tools }, {
-      memoryMb: limitOf(from).memoryMb, seconds: limitOf(from).seconds,
-      onMessage: m => {
+      memoryMb: limitOf(from).memoryMb, seconds: ready,
+      onMessage: (m, killed) => {
         if (m.type === 'design') { design = m.design; return undefined; }
+        // (a test started as the process was killed is not the one it was killed for, #10670: it runs in the next process)
+        if (m.type === 'start' && killed) return undefined;
         if (m.type === 'start') { current = m.k; return limitOf(m.k).seconds + (tests[m.k].kind === 'run' ? RUN_GRACE : 0); }
-        if (m.type === 'test') { results[m.k] = m.result; current = null; return m.k + 1 < tests.length ? limitOf(m.k + 1).seconds : null; }
+        if (m.type === 'test') { results[m.k] = m.result; current = null; done = m.k; return m.k + 1 < tests.length ? limitOf(m.k + 1).seconds : null; }
         return undefined;
       },
     });
     if (r.code === 0 && !r.timedOut) break;
+    // (between two tests: none of them's, the next ones in a new process)
+    if (current === null && done !== null) { from = done + 1; made = true; continue; }
     // a test past its limits: its verdict, then the next ones in a new process
     const k = current ?? from;
     const l = limitOf(k);
@@ -262,11 +270,19 @@ export async function gradeSubmission(ex, sub, { visible = false, vectors = {}, 
     const why = r.outOfMemory ? `the ${isBench(ex) ? 'bench\'s run' : isProgram(ex) ? 'program\'s run' : 'simulation'} needed more than ${l.memoryMb} MB` : r.timedOut ? `the test took more than ${l.seconds} s` : `the grading stopped: ${r.stderr.split('\n').find(Boolean) || `exit ${r.code}`}`;
     if (current === null && !design) {
       // (before the first test: the design itself, compiling or elaborating)
-      design = { verdict, messages: [r.outOfMemory ? `compiling the ${isBench(ex) ? 'bench' : isProgram(ex) ? 'program' : 'design'} needed more than ${l.memoryMb} MB` : r.timedOut ? `compiling the ${isBench(ex) ? 'bench' : isProgram(ex) ? 'program' : 'design'} took more than ${l.seconds} s` : why], warnings: [] };
+      design = { verdict, messages: [r.outOfMemory ? `compiling the ${isBench(ex) ? 'bench' : isProgram(ex) ? 'program' : 'design'} needed more than ${l.memoryMb} MB` : r.timedOut ? `compiling the ${isBench(ex) ? 'bench' : isProgram(ex) ? 'program' : 'design'} took more than ${ready} s` : why], warnings: [] };
       break;
     }
-    results[k] = { id: t.id, title: localize(t.title) || t.id, kind: t.kind, visible: !!t.visible, max: pointsOf(t), points: 0, verdict, messages: [why] };
+    const failed = (x, v, m) => ({ id: x.id, title: localize(x.title) || x.id, kind: x.kind, visible: !!x.visible, max: pointsOf(x), points: 0, verdict: v, messages: [m] });
+    if (current === null && r.timedOut) {
+      // (ready as it was killed: once more, in more time; ready before, and not again: the grader's failure, the tests left with it)
+      if (!made) { made = true; continue; }
+      for (let i = from; i < tests.length; i++) results[i] = failed(tests[i], 'GE', `making the submission ready again took more than ${ready} s`);
+      break;
+    }
+    results[k] = failed(t, verdict, why);
     from = k + 1;
+    made = true;
   }
   return summarize(ex, sub.name, { design: design || { verdict: null, messages: [], warnings: [] }, tests: results }, { visible });
 }

@@ -67,6 +67,7 @@ export const MESSAGES_PT = [
   [/^the test took more than ([\d.]+) s: by then ([\d.]+) ms of its ([\d.]+) ms had been simulated \(a shorter run is needed, or a longer time limit\)$/, 'o teste demorou mais de $1 s: até aí tinham sido simulados $2 ms dos seus $3 ms (é precisa uma execução mais curta, ou um limite de tempo maior)'],
   [/^the (bench's run|program's run|simulation) needed more than (\d+) MB$/, (_, w, n) => `a ${w === 'simulation' ? 'simulação' : `execução ${w.startsWith('bench') ? 'da bancada' : 'do programa'}`} precisou de mais de ${n} MB`],
   [/^compiling the (bench|program|design) (needed|took) more than ([\d.]+ (?:MB|s))$/, (_, w, v, n) => `compilar ${w === 'bench' ? 'a bancada' : w === 'program' ? 'o programa' : 'o desenho'} ${v === 'needed' ? 'precisou de' : 'demorou'} mais de ${n}`],
+  [/^making the submission ready again took more than ([\d.]+) s$/, 'preparar de novo a submissão demorou mais de $1 s'],
   [/^the grading stopped: (.*)$/s, 'a avaliação parou: $1'],
   // the simulations (core/grade-sim.js)
   [/^(.*) \(the delta cycle limit\)$/s, '$1 (o limite de ciclos delta)'],

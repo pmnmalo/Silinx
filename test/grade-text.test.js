@@ -43,6 +43,7 @@ const SAID = [
   ['the program\'s run needed more than 256 MB', 'a execução do programa precisou de mais de 256 MB'],
   ['compiling the design took more than 10 s', 'compilar o desenho demorou mais de 10 s'],
   ['compiling the program needed more than 256 MB', 'compilar o programa precisou de mais de 256 MB'],
+  ['making the submission ready again took more than 20 s', 'preparar de novo a submissão demorou mais de 20 s'],
   ['the grading stopped: exit 1', 'a avaliação parou: exit 1'],
   ['delta cycle limit (1000) exceeded (the delta cycle limit)', 'delta cycle limit (1000) exceeded (o limite de ciclos delta)'],
   ['the simulation took more than 5000 steps (at 12.5 ns)', 'a simulação teve mais de 5000 passos (aos 12.5 ns)'],
