@@ -4,6 +4,7 @@
 // - a design's verdict (Compile Error): its first message in the total, no test's messages;
 // - the student's text escaped as GitHub's workflow commands ask: no text writes a command of its own (an independent
 //   reader of the commands, as GitHub's runner parses them, gives back the text as it was);
+// - a hidden test: its verdict and points only, as the text report's (#10785);
 // - the CLI on the shipped exercise's template (the workflow's run): the file, the exit status.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { annotations, annotationsText } from '../core/grade-annotations.js';
+import { textReport } from '../core/grade-report.js';
 import { gradeCommand } from '../server/grade-cli.js';
 import { makeTemplate } from '../server/classroom.js';
 
@@ -24,7 +26,7 @@ const t = (id, verdict, points, max, messages = []) => ({ id, title: id, visible
 const result = (tests, { verdict, design = { verdict: null, messages: [] } } = {}) => {
   const points = tests.reduce((s, x) => s + x.points, 0), max = tests.reduce((s, x) => s + x.max, 0);
   verdict ||= design.verdict || (tests.every(x => x.verdict === 'AC') ? 'AC' : tests.find(x => x.verdict !== 'AC').verdict);
-  const names = { AC: 'Accepted', WA: 'Wrong Answer', CE: 'Compile Error' };
+  const names = { AC: 'Accepted', WA: 'Wrong Answer', RE: 'Runtime Error', CE: 'Compile Error' };
   return { submission: 's', exercise: 'ex1', visible: true, verdict, verdictName: names[verdict], points, max, design, tests };
 };
 
@@ -73,6 +75,38 @@ test('#3194 the student\'s text escaped: no line break, no command of its own, t
   for (const l of lines) assert.doesNotMatch(l, /[\r\n]/);
   const [, test1] = lines.map(parse);
   assert.deepEqual([test1.name, test1.props.title, test1.message, Object.keys(test1.props)], ['error', 'Silinx: x,y:z\n::warning::w', `WA Wrong Answer, 0 / 1: ${evil}`, ['title']]);
+});
+
+test('#10785 regression: the annotations follow the report\'s rule for hidden tests: the verdict and the points, whatever the verdict', () => {
+  const hidden = (...a) => ({ ...t(...a), visible: false });
+  const r = result([hidden('random', 'WA', 0, 40, ['cycle 7: q is 0111, expected 1000']), hidden('bench', 'RE', 0, 20, ['rst=1 at 30 ns']), hidden('impl', 'AC', 10, 10, ['a note']), t('count', 'WA', 0, 30, ['cycle 1: q is 0000, expected 0001'])]);
+  assert.deepEqual(annotations(r), [
+    '::error title=Silinx%3A ex1::10 / 100 points, Wrong Answer',
+    '::error title=Silinx%3A random::WA Wrong Answer, 0 / 40',
+    '::error title=Silinx%3A bench::RE Runtime Error, 0 / 20',
+    '::error title=Silinx%3A count::WA Wrong Answer, 0 / 30: cycle 1: q is 0000, expected 0001',
+    '::notice title=Silinx%3A impl::AC Accepted, 10 / 10',
+  ]);
+  // (the student's report of the same result has the same tests' messages, and no other)
+  const report = textReport({ ...r, visible: false });
+  for (const x of r.tests) for (const m of x.messages) assert.equal(report.includes(m), x.visible, m);
+});
+
+test('#10785 silinx grade --annotations of every test: a hidden test\'s verdict only, a visible one\'s difference', { timeout: 120000 }, async () => {
+  const src = path.join(ROOT, 'exercises/counter4'), dir = path.join(tmp, 'all');
+  const ex = JSON.parse(fs.readFileSync(path.join(src, 'counter4.exercise.json'), 'utf8')), count = ex.tests.find(x => x.id === 'count');
+  const vectors = fs.readFileSync(path.join(src, count.file), 'utf8'), { file: _, ...rest } = count;   // eslint-disable-line no-unused-vars
+  delete ex.reference;
+  ex.tests = [{ ...rest, vectors }, { ...rest, id: 'secret', visible: false, vectors }];
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, 'e.exercise.json'), JSON.stringify(ex));
+  const file = path.join(tmp, 'all.txt');
+  let err = '';
+  const code = await gradeCommand([path.join(dir, 'e.exercise.json'), path.join(src, 'starter'), '--quiet', '--annotations', file], { out: () => {}, err: s => { err += s; } });
+  assert.deepEqual([code, err], [2, '']);
+  assert.deepEqual(fs.readFileSync(file, 'utf8').trimEnd().split('\n').slice(1), [
+    '::error title=Silinx%3A count::WA Wrong Answer, 0 / 30: cycle 1 (vectors line 4): q is 0000, expected 0001',
+    '::error title=Silinx%3A secret::WA Wrong Answer, 0 / 30']);
 });
 
 test('#3194 silinx grade --annotations on the template of the shipped exercise (the workflow\'s run)', { timeout: 120000 }, async () => {
