@@ -330,7 +330,7 @@ const topPmods = (list) => list.flatMap(([J, locs, dx]) =>
 const KIT_BOARDS = [
   kitBoard('icebreaker', '1BitSquared iCEBreaker', [[ICEBREAKER_PMOD1A, '1A', 0], [ICEBREAKER_PMOD1B, '1B', 10]].flatMap(([locs, P, dx]) =>
     [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`P${P}${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
-  kitBoard('ulx3s', 'Radiona ULX3S', Array.from({ length: 14 }, (_, n) => [[`GP${n}`, 0, ULX3S_ROW(n), ULX3S_GP[n], 3.3, 'J1'], [`GN${n}`, 1, ULX3S_ROW(n), ULX3S_GN[n], 3.3, 'J1']]).flat()),
+  kitBoard('ulx3s', 'Radiona ULX3S', Array.from({ length: 14 }, (_, n) => [[`GP${n}`, 0, ULX3S_ROW(n), ULX3S_GP[n], 3.3, 'J1'], [`GN${n}`, 1, ULX3S_ROW(n), ULX3S_GN[n], 3.3, 'J1']]).flat().concat([['3V3', -2], ['GND', -1], ['3V3', 7], ['GND', 8], ['GND', 16], ['3V3', 17]].flatMap(([s, y]) => [[s, 0, y, s, null, 'J1'], [s, 1, y, s, null, 'J1']]))),
   kitBoard('step-mxo2', 'STEP-MXO2 V1.1', [...STEP_P1.map(([t, b], j) => [`P1_${j + 1}`, j, 0, b ?? t]), ...STEP_P2.map(([t, b], j) => [`P2_${j + 1}`, 19 - j, 6, b ?? t])]),
   kitBoard('machxo3-sk', 'Lattice MachXO3LF Starter Kit', [['J6', MACHXO3_J6, 0], ['J8', MACHXO3_J8, 2]].flatMap(([J, balls, dy]) =>
     balls.map((b, i) => b && [`${J}_${i + 1}`, MACHXO3_PIN(i + 1)[0], MACHXO3_PIN(i + 1)[1] + dy, b]).filter(Boolean)).concat([['J6', [1, 2, 11, 12, 21, 22], 0], ['J8', [1, 2, 11, 12], 2]].flatMap(([J, ns, dy]) => ns.map((n) => [`${J}_${n}`, MACHXO3_PIN(n)[0], MACHXO3_PIN(n)[1] + dy, n < 3 ? '3V3' : 'GND'])))),

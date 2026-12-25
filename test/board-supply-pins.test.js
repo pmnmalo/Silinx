@@ -1,6 +1,7 @@
 // Every board of the bench with pins to wire powers the breadboard (#10771, docs/SPECIFICATION.md): a supply and a ground
-// among them. The MachXO3LF Starter Kit's J6 and J8: their supply and ground pins where their maker's document puts them
-// (Lattice FPGA-EB-02036, its tables of J6 and J8), their FPGA pins unchanged.
+// among them. The ULX3S's J1 and the MachXO3LF Starter Kit's J6 and J8: their supply and ground pins where their makers'
+// documents put them (emard/ulx3s gpio.sch and power.sch; Lattice FPGA-EB-02036, its tables of J6 and J8), their FPGA pins
+// unchanged.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PARTS } from '../core/circuit-parts.js';
@@ -13,17 +14,18 @@ const wirable = (d) => d.pins.filter((p) => !p.onboard);
 test('#10771 every board with pins to wire has a supply and a ground among them, each supply\'s pins joined', () => {
   const boards = Object.values(PARTS).filter((d) => d.kind === 'board' && wirable(d).length);
   assert.ok(boards.length > 40, `${boards.length} boards`);
-  assert.deepEqual(boards.filter((d) => !['vcc', 'gnd'].every((dir) => wirable(d).some((p) => p.supply && p.dir === dir))).map((d) => d.type), ['fpga-ulx3s', 'fpga-ulx3s-vga']);   // (the ULX3S's to come)
+  assert.deepEqual(boards.filter((d) => !['vcc', 'gnd'].every((dir) => wirable(d).some((p) => p.supply && p.dir === dir))).map((d) => d.type), []);
 });
 
-// name, column, row, volts: from J6's pin 1
+// name, column, row, volts: from GP0, and from J6's pin 1
+const ULX3S = [-2, 7, 17].flatMap((y) => [['3V3', 0, y, 3.3], ['3V3', 1, y, 3.3]]).concat([-1, 8, 16].flatMap((y) => [['GND', 0, y, null], ['GND', 1, y, null]]));
 const J = (dy, vcc, gnd) => [...vcc.map((n) => ['3V3', n, 3.3]), ...gnd.map((n) => ['GND', n, null])].map(([s, n, v]) => [s, -Math.floor((n - 1) / 2) || 0, (n - 1) % 2 + dy, v]);
 // (J8's row from its own FPGA pins', wherever the board's drawing has it, #10763)
 const J8 = PARTS['fpga-machxo3-sk'].pins.find((p) => p.name === 'J8_3').dy;
 const MACHXO3 = [...J(0, [1, 2], [11, 12, 21, 22]), ...J(J8, [1, 2], [11, 12])];
 const sorted = (l) => l.map((x) => JSON.stringify(x)).sort();
 
-for (const [type, want, last] of [['fpga-machxo3-sk', MACHXO3, ['J8_16', 34]]]) {
+for (const [type, want, last] of [['fpga-ulx3s', ULX3S, ['GN13', 28]], ['fpga-machxo3-sk', MACHXO3, ['J8_16', 34]]]) {
   test(`#10771 ${type}: its supply and ground pins, their volts and places; its FPGA pins as they were; its VGA variant\'s, those its module leaves free`, () => {
     const d = PARTS[type], own = wirable(d).filter((p) => !p.supply), place = (p) => [p.name, p.dx, p.dy, p.volts ?? null];
     // (no 5 V on these connectors)
