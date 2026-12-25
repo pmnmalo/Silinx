@@ -21,7 +21,8 @@ import fsp from 'node:fs/promises';
 import * as P from './projects.js';
 import { readProjectWhole } from './whole-read.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
-import { projectDoc, publishProject, sharedPath, docProject, docFile, gatedDocFile, watchDoc, gateEdit } from '../core/collab-doc.js';
+import { projectDoc, publishProject, sharedPath, docProject, docFile, gatedDocFile, watchDoc, gateEdit, isShared } from '../core/collab-doc.js';
+import { whyNotWritten } from '../core/collab-shared.js';
 import { isTrusted, markEditedByEditor } from '../core/trust.js';
 import { applyEdits, sourceChange, setDescription, editQueue, generatedFiles } from '../core/collab-files.js';
 import { lateEdits } from '../core/collab-late.js';
@@ -162,6 +163,7 @@ function ownerWrites(name, doc, owner, warn, bases, late, warnings) {
   // published again from the disk once none waits, the watcher's publishing too)
   const apply = async ev => {
     const r = await applyEdits(doc, ev, store, { generated: generatedFiles(doc), warn, wrote: late.written });
+    if (r.undone.length) warn(`An editor's change undone (a file of the project folder that is not shared, or the text of a file an editor does not change as text): ${r.undone.join(', ')}`);
     const texts = ev.changes.filter(c => c.kind === 'changed' && r.written.includes(c.path)).length;
     return !!(r.undone.length || r.gone || r.refused || r.project || r.removed.length || r.written.length > texts);
   };
@@ -183,6 +185,7 @@ function drawingWrites(name, doc, warn, bases, queue, late) {
     for (const path of paths) {
       const file = P.safeJoin(P.projectDir(name), path);
       if (!liveDrawing(path) || !fs.existsSync(file) || !drawingModel(doc, path)) { undo = true; continue; }
+      if (!isShared(doc, path)) { warn(`${path}: an editor's change not written: the file is not shared`); undo = true; continue; }
       // (what another program changed in it meanwhile first, #9532)
       const r = await overRead(() => drawingFromDisk(doc, path, { text: p => P.readFile(name, p) }, bases, { warn, has: p => docFile(doc, p) !== null || fs.existsSync(P.safeJoin(P.projectDir(name), p)) }), ifMatch => writeOne(path, ifMatch));
       if (r?.gone) undo = true;
@@ -196,7 +199,11 @@ function drawingWrites(name, doc, warn, bases, queue, late) {
     const text = drawingText(path, withView(path, r.model, bases.get(path)));   // (the owner's own wires' style kept, #4239)
     if (sameDrawing(text, bases.get(path))) { late.written(path); return; }
     let gated;
-    try { gated = gateEdit(path, text); } catch (e) { warn(`${path}: an editor's change not written: ${e.reason || e.message}`); revertDrawing(doc, path, bases); late.written(path); return; }
+    try {
+      const why = whyNotWritten(doc, path, text, { files: await P.fileTree(name), was: bases.get(path) });
+      if (why) throw new Error(why);
+      gated = gateEdit(path, text);
+    } catch (e) { warn(`${path}: an editor's change not written: ${e.reason || e.message}`); revertDrawing(doc, path, bases); late.written(path); return; }
     await untrustShared(name);
     await writeText(name, path, gated, warn, { ifMatch });
     bases.set(path, gated);

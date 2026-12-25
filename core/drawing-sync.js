@@ -19,6 +19,7 @@ import { codeName, cpuDrawingRefusal, declaredTwice, deviceScopes, drawingC, dra
 import { cacheState, drawingHash, readStamp, stampHdl } from './hdl-cache.js';
 import { deviceKind, deviceViews } from './source-types.js';
 import { checkSymbols } from './symbol-sync.js';
+import { sameNameIn } from './fold-name.js';
 
 import { drawingLanguageIn, hdlOf, isSvModel, modelLanguageId, pathDeviceLanguage, ownLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
 import { projectDeviceInfo } from './project-device-info.js';
@@ -30,6 +31,8 @@ import { benchDrawingsOf, isBenchDrawing, placeTexts } from './bench-hdl.js';
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
 const indent = path => (kindOf(path) === 'sch' ? 1 : 2);
 const isVerilog = file => /\.s?v$/i.test(file);
+// whether the project has a file of that name, in any case (src/big.vhd for src/BIG.vhd: one file to a case-insensitive disk)
+const taken = (tree, file) => sameNameIn(file, tree) !== null;
 
 /** The project's modules from its HDL sources (the schematics' module symbols), as the editors read them, with their
  *  symbols of their own (<module>.sym.json, #3755). path: as the schematic there sees them, its device's own before others of
@@ -144,7 +147,7 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
     const r = drawingInLanguage(path, JSON.stringify(m), modelLanguageId(m, m.lang), { modules: await modsOf() });
     const L = m.lang === 'verilog' ? (isSvModel(m) ? 'SystemVerilog' : 'Verilog') : 'VHDL';
     if (!r.hdl || r.errors.length) return { target, written: null, removed: null, stale: r.errors.map(e => e.replace(`${path}: `, '')).join('; '), ...(r.notLoaded ? { notLoaded: true } : {}), messages: [`WARNING: ${target} not made in ${L} yet: ${r.notLoaded ? '' : `${path} has errors: `}${r.errors.map(e => e.replace(`${path}: `, '')).join('; ')}`] };
-    if (tree.includes(r.target)) return { target, written: null, removed: null, stale: null, messages: [`WARNING: the HDL of ${path} is not made in ${L}: ${r.target} exists already`] };
+    if (taken(tree, r.target)) return { target, written: null, removed: null, stale: null, messages: [`WARNING: the HDL of ${path} is not made in ${L}: ${r.target} exists already`] };
     await P.deleteFile(name, target);
     await P.writeFile(name, r.target, await stampHdl(r.hdl, await drawingHash(r.text), m.lang));
     await P.writeFile(name, path, r.text);
@@ -340,7 +343,7 @@ async function codeAgain(P, name, path, { m, target, tree }, at) {
   // (its code with its silinx-sync line, as an HDL file's, #7647: a change by hand found, kept in a version)
   const dh = await drawingHash(m), want = await stampHdl(r.text, dh, at.lang);
   if (!isCodeFile(target) || ext(target) !== ext(r.target)) {
-    if (tree.includes(r.target)) return { target, written: null, removed: null, stale: null, messages: [`WARNING: the ${codeName(at.lang)} of ${path} is not made: ${r.target} exists already`] };
+    if (taken(tree, r.target)) return { target, written: null, removed: null, stale: null, messages: [`WARNING: the ${codeName(at.lang)} of ${path} is not made: ${r.target} exists already`] };
     await P.writeFile(name, r.target, want);
     await P.deleteFile(name, target);
     await P.writeFile(name, path, JSON.stringify({ ...m, generatedFile: r.target }, null, indent(path)));
@@ -374,7 +377,7 @@ async function adoptCode(P, name, path, m, at) {
     return { target: null, written: null, removed: null, stale: why, messages: [`WARNING: ${path} has no ${codeName(at.lang)} file yet: it has errors: ${why}`] };
   }
   if (!r.text) return null;
-  if ((await P.fileTree(name)).includes(r.target)) return none([`WARNING: ${path} has no ${codeName(at.lang)} file: ${r.target} exists already`]);
+  if (taken(await P.fileTree(name), r.target)) return none([`WARNING: ${path} has no ${codeName(at.lang)} file: ${r.target} exists already`]);
   await P.writeFile(name, r.target, await stampHdl(r.text, await drawingHash(m), at.lang));   // (its silinx-sync line, #7647)
   await P.writeFile(name, path, JSON.stringify({ ...m, generatedFile: r.target }, null, indent(path)));
   return { target: r.target, written: r.target, removed: null, stale: null, messages: [`${r.target} generated from ${path}`, ...r.warnings.map(w => `WARNING: ${w}`)] };
@@ -420,7 +423,7 @@ export async function adoptDrawing(P, name, path, { deleted = false } = {}) {
   const same = hdl.filter(s => s.path !== target && definesModule(s.text, r.module, s.path));
   const elsewhere = same.length ? (await scopesOf(P, name)).near(same, path)[0] : null;
   const text = tree.includes(target) ? (hdl.find(s => s.path === target)?.text ?? await P.readFile(name, target).catch(() => null)) : null;
-  const c = drawnHdlClash({ path, module: r.module, lang: r.language, exists: p => tree.includes(p), read: p => (p === target ? text : null), definedIn: elsewhere?.path || null });
+  const c = drawnHdlClash({ path, module: r.module, lang: r.language, exists: p => taken(tree, p), read: p => (p === target ? text : null), definedIn: elsewhere?.path || null });
   if (c) {
     // (its module is another drawing's, that file the other drawing's HDL: not replaced, one is renamed)
     const other = c.kind === 'same' ? await drawingOfHdl(P, name, tree, c.file, path) : null;

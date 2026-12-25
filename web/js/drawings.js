@@ -48,6 +48,7 @@ import { everyModule, moduleOf, twinPlace } from './place-modules.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { TABLE_RE } from '/core/drawing-kinds.js';
+import { sameNameIn } from '/core/fold-name.js';
 export { openPetriFsm };
 // a project followed (#3181): its drawings read only, the follower's notice at the end of their toolbar; but those an
 // editor's link edits live (#3183, `path`: collab-drawing.js binds them)
@@ -554,7 +555,7 @@ export async function adoptDrawnHdl() {
     if (v.lost && following()) continue;   // (its HDL renamed or deleted: the owner's side links it again or makes it, #9377)
     if (!deviceViews(deviceOf(v.path)).gates || isOwnBench(S.project, v.path) || onBench(v.path)) continue;   // (a project's bench: no HDL file, #6834)
     const target = drawnHdlPath(v.path, v.module, v.language || v.lang);   // (SystemVerilog's .sv, #8034)
-    if ((filesState.diskTree || filesState.fileTree || []).includes(target)) continue;
+    if (sameNameIn(target, filesState.diskTree || filesState.fileTree || []) !== null) continue;   // (in any case: one file to the disk)
     if (!await writeDrawnHdl(v.path, target, v.text)) continue;
     // (#231: its HDL file was deleted, or removed from the project and another name is free)
     appLog(`${target} generated from ${v.path} (${!v.lost ? 'every source has its HDL' : `its HDL file ${v.lost} ${(filesState.diskTree || []).includes(v.lost) ? 'was removed from the project' : 'is no longer in the project folder'}`})`, 'info');
@@ -628,7 +629,7 @@ export async function drawnHdlClashes() {
     if (!v.definedIn && disk.has(target) && texts[target] === undefined) {
       texts[target] = designState.sources.find(s => s.path === target && !s.view)?.text ?? await api.readFile(S.project.name, target).catch(() => null);
     }
-    let c = drawnHdlClash({ ...v, exists: p => disk.has(p), read: p => texts[p] ?? null });
+    let c = drawnHdlClash({ ...v, exists: p => sameNameIn(p, disk) !== null, read: p => texts[p] ?? null });
     if (!c) continue;
     // (its module is another drawing's, that file the other drawing's HDL: not replaced, one is renamed)
     if (c.kind === 'same' && designState.hdlToSch?.[c.file] && designState.hdlToSch[c.file] !== v.path) c = { ...c, kind: 'drawn', other: designState.hdlToSch[c.file] };

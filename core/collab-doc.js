@@ -92,8 +92,9 @@ const disks = new WeakMap();
 export const diskText = (doc, path) => disks.get(doc)?.get(path);
 export const noteDisk = (doc, path, text) => { if (!disks.has(doc)) disks.set(doc, new Map()); disks.get(doc).set(path, text); };
 
-/** A file's text in the document (a new path added; one that may not be shared, or too large, left out: false). */
-export function putFile(doc, path, text) {
+/** A file's text in the document (a new path added; one that may not be shared, or too large, left out: false). shared
+ *  false: an editor's text, not the owner's disk's: the file no more shared than it was (core/collab-late.js). */
+export function putFile(doc, path, text, { shared: own = true } = {}) {
   text = withoutSerials(path, text);   // (a bench's boards with no serial number: this computer's, never a share's, #8232)
   if (!shareable(path, text)) { dropFile(doc, path); return false; }
   const files = doc.getMap('files');
@@ -102,7 +103,7 @@ export function putFile(doc, path, text) {
     if (!(yt instanceof Y.Text)) { yt = new Y.Text(); files.set(path, yt); }
     setText(yt, text);
   });
-  noteShared(doc, path);
+  if (own) noteShared(doc, path);
   return true;
 }
 export function dropFile(doc, path) { sharedOf(doc).delete(path); disks.get(doc)?.delete(path); const files = doc.getMap('files'); if (files.has(path)) files.delete(path); }

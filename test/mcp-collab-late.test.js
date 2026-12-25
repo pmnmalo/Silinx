@@ -10,7 +10,7 @@ import { closable } from './server-close.js';
 import { followRoom } from '../core/collab-client.js';
 import * as Y from 'yjs';
 import { docFile, editFile, putFile, dropFile } from '../core/collab-doc.js';
-import { drawingModel, putDrawing } from '../core/collab-model.js';
+import { drawingModel, putDrawing, sameModel } from '../core/collab-model.js';
 import { parseFollowLink, relayUrl } from '../core/collab-link.js';
 
 const until = async (fn, what, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timed out: ${what}`); await new Promise(r => setTimeout(r, 20)); } };
@@ -189,4 +189,43 @@ test('#9532 share_project: a state diagram and the bench that another program ch
   assert.deepEqual(await s.warnings(), []);
   await a.f.close();
   await ok('share_project', { project: 'drawnpull', action: 'stop' });
+});
+
+test('share_project: only a shared file is changed: a text, a drawing, a drawing\'s HDL over one that is not (too large) stay as they are, said', async () => {
+  const s = await shared('mine'), read = p => fs.readFileSync(s.at(p), 'utf8');
+  await ok('share_project', { project: 'mine', action: 'stop' });
+  const BIG = '-- a line\n'.repeat(200_000), TEXT = 'notes.txt', DRAWING = 'extra.circ.json', SOURCE = 'basys2/src/big.vhd';
+  const drawn = JSON.stringify({ version: 1, name: 'extra', parts: [], wires: [], note: 'z'.repeat(1_200_000) });
+  const files = { [TEXT]: BIG, [DRAWING]: drawn, [SOURCE]: BIG };
+  for (const [p, t] of Object.entries(files)) fs.writeFileSync(s.at(p), t);
+  const pj = JSON.parse(read('silinx.json'));
+  pj.files.push({ path: SOURCE, lang: 'vhdl', role: 'design' });
+  fs.writeFileSync(s.at('silinx.json'), JSON.stringify(pj));
+  const { data } = await ok('share_project', { project: 'mine', name: 'Ana', server: base, editors: true });
+  const a = await editor(data.editLink, 'Rui');
+  for (const p of Object.keys(files)) assert.equal(docFile(a.doc, p), null, p);
+  putFile(a.doc, TEXT, 'a');
+  putFile(a.doc, TEXT, 'mine');
+  putDrawing(a.doc, DRAWING, { version: 1, name: 'mine', parts: [], wires: [] });
+  const said = async (re, n) => until(async () => (await s.warnings()).filter(w => re.test(w)).length >= n, String(re));
+  await said(/^extra\.circ\.json: an editor's change not written: the file is not shared$/, 1);
+  await said(/^An editor's change undone \(.*\): notes\.txt/, 1);
+  // (a shared drawing's link, in either language)
+  const link = /^basys2\/src\/traffic\.fsm\.json: an editor's change not written: its HDL would be made in basys2\/src\/big\.vhd, which is not shared$/;
+  const m = drawingModel(a.doc, FSM).model, was = read(FSM);
+  putDrawing(a.doc, FSM, { ...m, generatedFile: SOURCE });
+  await said(link, 1);
+  await until(() => drawingModel(a.doc, FSM).model.generatedFile === m.generatedFile, 'the link undone at the editor\'s');
+  putDrawing(a.doc, FSM, { ...m, generatedFile: SOURCE, lang: 'verilog' });
+  await until(() => sameModel(drawingModel(a.doc, FSM).model, m), 'undone again: the editor\'s copy what the owner\'s disk has');
+  await until(() => drawingModel(a.doc, DRAWING) === null && docFile(a.doc, TEXT) === null, 'neither file at the editor\'s');
+  for (const [p, t] of Object.entries(files)) assert.ok(read(p) === t, `${p} as it was`);
+  assert.equal(read(FSM), was);
+  // (a shared drawing changed still, its HDL made again)
+  const next = structuredClone(drawingModel(a.doc, FSM).model);
+  next.states[0].name = 'STILL';
+  putDrawing(a.doc, FSM, next);
+  await until(() => /STILL/i.test(read(m.generatedFile)), 'the drawing\'s own HDL');
+  await a.f.close();
+  await ok('share_project', { project: 'mine', action: 'stop' });
 });

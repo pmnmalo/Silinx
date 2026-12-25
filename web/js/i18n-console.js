@@ -265,7 +265,9 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S.*): an editor's change, in the same lines as another program's, is kept in (.+)\.$/, '$1: a alteração de um editor, nas mesmas linhas que a de outro programa, fica guardada em $2.'],
   [/^(\S.*): an editor's change made before it was deleted is kept in (.+)\.$/, '$1: a alteração de um editor feita antes de ser apagado fica guardada em $2.'],
   [/^(\S.*): an editor's change made before it was (renamed|deleted) could not be kept\.$/, (m, p, how) => `${p}: a alteração de um editor feita antes de ${how === 'renamed' ? 'mudar de nome' : 'ser apagado'} não pôde ser guardada.`],
-  // (only a file the owner shares is deleted by an editor: core/collab-files.js)
+  // (only a file the owner shares is changed or deleted by an editor: core/collab-shared.js)
+  [/^(\S.*): an editor's change not written: the file is not shared\.$/, '$1: a alteração de um editor não foi escrita: o ficheiro não é partilhado.'],
+  [/^(\S.*): an editor's change not written: its HDL would be made in (.+), which is not shared\.$/, '$1: a alteração de um editor não foi escrita: o seu HDL seria feito em $2, que não é partilhado.'],
   [/^(\S.*): an editor's deletion undone: the file is not shared\.$/, '$1: a eliminação feita por um editor foi anulada: o ficheiro não é partilhado.'],
   [/^an editor's change came too long after its file was removed: it could not be kept\.$/, 'a alteração de um editor chegou demasiado tarde, depois de o seu ficheiro ser retirado: não pôde ser guardada.'],
   [/^(.+): saved in UTF-8 from now on: it was in Latin-1, which does not have '(.+)'; its accents are kept\.$/u, "$1: guardado em UTF-8 a partir de agora: estava em Latin-1, que não tem '$2'; os seus acentos mantêm-se."],

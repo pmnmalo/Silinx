@@ -94,7 +94,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
         return true;
       }
       if (docFile(doc, to) !== base) return false;
-      return putFile(doc, to, mine);
+      return putFile(doc, to, mine, { shared: false });
     }
     const there = docFile(doc, to);
     let text = mine;
@@ -103,7 +103,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
       ({ text } = mergeText(base, mine, there));
       if (text === null) return false;
     }
-    if (editablePath(to)) editFile(doc, to, text); else putFile(doc, to, text);
+    if (editablePath(to)) editFile(doc, to, text); else putFile(doc, to, text, { shared: false });
     return true;
   };
   const nowOf = path => (drawingModel(doc, path) ? JSON.stringify(drawingModel(doc, path).model) : docFile(doc, path));
@@ -119,7 +119,7 @@ export function lateEdits(doc, { bases = new Map(), write = () => {}, say = () =
       return;
     }
     const apart = latePath(path, p => files.has(p));
-    if (!putFile(doc, apart, apartText(path, mine))) { warn(`${path}: an editor's change made before it was ${to ? 'renamed' : 'deleted'} could not be kept`); return; }
+    if (!putFile(doc, apart, apartText(path, mine), { shared: false })) { warn(`${path}: an editor's change made before it was ${to ? 'renamed' : 'deleted'} could not be kept`); return; }
     e.apart = apart;
     write(apart, 'created');
     warn(to ? `${path}: an editor's change made before it was renamed, of what ${to} changed too, is kept in ${apart}` : `${path}: an editor's change made before it was deleted is kept in ${apart}`);
