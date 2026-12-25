@@ -4,7 +4,7 @@
 // onLine) -> files, pack(config) -> bytes } (nextpnr-ecp5-io.js: YoWASP's package, @yowasp/nextpnr-ecp5).
 import { scriptSynthesis } from './synth-script.js';
 import { LPF } from './lpf.js';
-import { portBits, bitConstraints } from './nextpnr-ports.js';
+import { portBits, padsOfNoPort, bitConstraints } from './nextpnr-ports.js';
 import { mountNextpnrTiming, nextpnrClocks, clockLine, clocksMet } from './nextpnr-timing.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { bestOfSeeds, netlistCells, seedPlan } from './nextpnr-seeds.js';
@@ -47,6 +47,8 @@ function mountEcp5(ctx) {
     if (!ECP5_PARTS[device]) throw new StepError(`${spec.device}: not an ECP5 part of nextpnr-ecp5 (${Object.keys(ECP5_PARTS).join(', ')})`, [], '');
     const t = now();
     const bits = portBits(netlistText(), top);
+    const lost = padsOfNoPort(netlistText(), top);
+    if (lost) throw new StepError(lost, [], '');
     const read = constraints(), each = read && bitConstraints(read, bits, io.ucfName || 'the LPF'), lpf = each && each.model;
     for (const w of each?.warnings || []) log(`WARNING:Place - ${w}`);
     const pins = lpf?.assignments || {};

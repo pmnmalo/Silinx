@@ -629,6 +629,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   takes one of the two. A net that only the netlist drives twice, in a design with no tri-state, stops the synthesis:
   "synthesis failed: the net '<n>' of the netlist is driven twice, in a design with no tri-state: the netlist is not the
   design's".
+* **A pad cell on no port** (#10835): on the ECP5, the MachXO2 / MachXO3 and the iCE40 with the Silinx toolchain, an instance of a pad primitive
+  (`OB`, `OBZ`, `BB`, `IB`, `TRELLIS_IO`, `SB_IO`…) whose pad is on a net inside the design stops Place & Route, named: "a pad cell is on no port of
+  <t>: u (TRELLIS_IO). …"; nextpnr would build it on a pin that the design does not name. Only a port gives a pad its pin.
 * **SystemVerilog's verification language is simulated** in test benches (docs/SPECIFICATION.md): classes (#8804),
   mailboxes, semaphores and program blocks (#8814), a class's `rand` / `randc` properties and `constraint` blocks (#8821),
   covergroups (#8829), virtual interfaces (#8836) and the DPI's C functions, `import "DPI-C"` / `export "DPI-C"` (#8852).
