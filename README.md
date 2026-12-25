@@ -146,8 +146,8 @@ cables that join a bench's devices.
 
 ## Contributors
 
-- [Quiddle11](https://github.com/Quiddle11) proposed the Spartan-3E XC3S1600E and the Pano Logic G1 board, and wrote the first
-  version of both ([#10099](https://github.com/pmnmalo/Silinx/issues/10099)). Neither is offered yet.
+- [Martijn Vervoort (Quiddle11)](https://github.com/Quiddle11) proposed the Spartan-3E XC3S1600E and the Pano Logic G1 board,
+  and wrote the first version of both ([#10099](https://github.com/pmnmalo/Silinx/issues/10099)). Neither is offered yet.
 
 How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
 
