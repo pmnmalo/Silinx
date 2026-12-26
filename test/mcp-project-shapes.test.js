@@ -43,9 +43,9 @@ test('#7631 list_projects and project_info: a processor board\'s project its boa
 test('#7925 regression: project_info and list_projects by what the bench holds, whatever the profile: no device, the bench\'s tree alone; two devices on a Digital Logic profile\'s bench, each its node, none of the project\'s own', async () => {
   await ok('new_project', { name: 'Bare', start: 'multi' });
   const info = await ok('project_info', { project: 'Bare' });
-  // (its profile a System's; its bench holds nothing: the bench's tree, no device under it, no nodes' line)
+  // (its profile a System's; its bench holds nothing: the bench's tree, no device under it, no devices' line)
   assert.deepEqual([info.data.devices, info.data.tree?.kind, info.data.tree?.children], [[], 'bench', []]);
-  assert.doesNotMatch(info.text, /^ {2}nodes: /m);
+  assert.doesNotMatch(info.text, /^ {2}devices: /m);
   const listed = (await ok('list_projects', {})).data.projects.find((p) => p.name === 'Bare');
   assert.deepEqual([listed.top, listed.board, listed.device], [null, null, null]);
   // (two devices written on a bench whose project's profile is Digital Logic: each a node of the bench's tree, the project
@@ -57,7 +57,7 @@ test('#7925 regression: project_info and list_projects by what the bench holds, 
   // (format 6, #7925: a multi-device project, what its bench holds; its tree's top its bench, #6633)
   assert.deepEqual([two.data.devices.map((d) => d.kind), two.data.device, two.data.board, two.data.tree.kind, two.data.tree.system], [['fpga', 'mcu'], null, null, 'bench', true]);
   assert.match(two.text, /^Drawn: several devices on its bench/);
-  assert.match(two.text, /^ {2}nodes: /m);
+  assert.match(two.text, /^ {2}devices: /m);
   const drawn = (await ok('list_projects', {})).data.projects.find((p) => p.name === 'Drawn');
   assert.deepEqual([drawn.top, drawn.board, drawn.device], [null, null, null]);
 });
