@@ -23,6 +23,9 @@ export function insideExpr(a, items) {
   return plain ? { ...e, inside: { a, items } } : e;
 }
 
+// The types' keywords that a cast may name
+const CASTS = new Set(['signed', 'unsigned', 'real', 'realtime', 'shortreal', 'integer', 'time', 'logic', 'reg']);
+
 /** Parser's methods of this part, assigned to its prototype by parser.js. */
 export const exprMethods = {
   // ---------------- expressions ----------------
@@ -86,14 +89,19 @@ export const exprMethods = {
     } finally { this.nesting -= levels; }
   },
 
+  // (a cast to a size, 8'(e), P'(e), (P+1)'(e), $clog2(P)'(e): the size, then its mark; to a type, primaryOf's)
   primary() {
+    let e = this.primaryOf();
+    while (this.tok.t === 'cast') e = { op: 'call', name: '$__size_cast', args: [e, this.castValue()] };
+    return e;
+  },
+  castValue() { this.next(); this.expect('('); const e = this.expr(); this.expect(')'); return e; },
+  primaryOf() {
     const t = this.tok;
     // (++n, --n: SystemVerilog's increment and decrement inside an expression, #8809; n++, n--: incdec, after a name)
     if (this.is('++') || this.is('--')) { const o = this.next().v[0]; return { op: 'incdec', o, pre: true, a: this.primary() }; }
     if (t.t === 'int') {
       this.next();
-      // SystemVerilog size cast: 8'(expr)
-      if (this.tok.t === 'cast') { this.next(); this.expect('('); const e = this.expr(); this.expect(')'); return { op: 'call', name: '$__size_cast', args: [{ op: 'int', value: t.v }, e] }; }
       return { op: 'int', value: t.v };
     }
     if (t.t === 'real') { this.next(); return { op: 'real', value: t.v }; }
@@ -165,11 +173,16 @@ export const exprMethods = {
       this.expect('}');
       return this.postfix({ op: 'concat', parts });
     }
-    // a cast to a type: my_t'(e), int'(e), signed'(e), real'(e) (#8665)
-    if ((t.t === 'id' || this.isAny('signed', 'unsigned', 'real', 'realtime', 'shortreal')) && this.peek().t === 'cast') {
-      this.next(); this.next(); this.expect('(');
-      const e = this.expr(); this.expect(')');
-      return { op: 'call', name: '$__type_cast', args: [{ op: 'ref', name: t.v }, e] };
+    // a cast to a type: my_t'(e), int'(e), signed'(e), real'(e) (#8665), integer'(e), and p::my_t'(e), its package's (#11173); or to the
+    // size a parameter gives, P'(e)
+    if ((t.t === 'id' || (t.t === 'kw' && CASTS.has(t.v))) && this.peek().t === 'cast') {
+      this.next();
+      return { op: 'call', name: '$__type_cast', args: [{ op: 'ref', name: t.v }, this.castValue()] };
+    }
+    if (t.t === 'id' && this.is('::', this.peek()) && this.peek(2).t === 'id' && this.peek(3).t === 'cast') {
+      this.next(); this.next();
+      const name = `${t.v}::${this.ident()}`;
+      return { op: 'call', name: '$__type_cast', args: [{ op: 'ref', name }, this.castValue()] };
     }
     // a parameterized class's specialization's member, C #(T)::m or C #(T)::f(…) (IEEE 1800-2017 8.25.1, #8665), through
     // its typedefs too, C #(T)::type_id::create()

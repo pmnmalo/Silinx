@@ -24,6 +24,9 @@ const DPI_TAKES = 'the DPI takes integral values \\(svBitVecVal \\* or svLogicVe
 const PATTERN = "um padrão de atribuição '{…}";
 
 export const HDL_SV_PT = {
+  // a cast's size (elab-call.js, #11173)
+  'the size of a cast is a constant expression': 'o tamanho de uma conversão é uma expressão constante',
+  'the size of a cast is a number of bits, 1 or more': 'o tamanho de uma conversão é um número de bits, 1 ou mais',
   // the classes (sv-class.js)
   "'new' is called by 'new(…)', or as super.new(…) in a constructor, not through a handle": "'new' é chamado por 'new(…)', ou como super.new(…) num construtor, não através de um handle",
   'new h copies the object of class handle h': 'new h copia o objeto do handle h de uma classe',
