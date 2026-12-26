@@ -76,8 +76,8 @@ test('#6638 the UPduino v3 in the board data: the UP5K in SG48, its RGB LED, clo
   for (const p of Object.values(pins).flat().filter(p => p !== '14' && p !== '15')) assert.ok(onHeaders.has(p), p);
   // 32 GPIO (its PCF's gpio_*) on the headers, the 3 LED pins too; the 12 MHz oscillator's output beside pin 20
   assert.equal([...UPDUINO_J2, ...UPDUINO_J3].filter(p => /^\d+$/.test(p)).length, 35);
-  // (J3_7 the oscillator's 12M, J3_8 GND: the boards' silkscreen, not the last KiCad file's)
-  assert.deepEqual([UPDUINO_J3[4], UPDUINO_J3[6], UPDUINO_J3[7]], ['20', '12M', 'GND']);
+  // (#10722: J3_7 GND, J3_8 the oscillator's 12M, by the maker's documentation, its errata and its KiCad files v3.0 and v3.01)
+  assert.deepEqual([UPDUINO_J3[4], UPDUINO_J3[6], UPDUINO_J3[7]], ['20', 'GND', '12M']);
   // its programming: the FT232H's SPI flash, openFPGALoader's ice40_generic on the cable ft232; WebUSB's 'spi'
   assert.deepEqual(b.programmer.tools.openFPGALoader, { board: 'ice40_generic', cable: 'ft232', usb: 'FT232H', webusb: 'spi', onboard: true, verified: false,
     note: 'The on-board FT232H: the .bin written into the SPI flash, which the FPGA then loads (and at every power-up).' });

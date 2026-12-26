@@ -123,7 +123,7 @@ uiTest('#6638 Circuit editor: the UPduino v3 across a breadboard\'s channel, dra
   await reopened(page, async () => page.click(await at(page, 0, 9)));
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'fpga-upduino'), [], { what: 'the UPduino placed' });
   await page.key('Escape');
-  assert.deepEqual(upduinos(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)), [{ id: 'F1', type: 'fpga-upduino', x: 0, y: 9, label: 'upduino', constraints: 'upduino/constraints/top.pcf', lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
+  assert.deepEqual(upduinos(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)), [{ id: 'F1', type: 'fpga-upduino', x: 0, y: 9, label: 'upduino', constraints: 'upduino/constraints/top.pcf', lang: 'vhdl', pinout: 2 }]);   // (a device placed takes its kind's language, #7192)
   // (the circuit's first device: a single device, its settings on its part, its folder its label's, format 6, #7925)
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1] .circ-board-art`), [ED], { what: 'its drawing' });
   // its drawing: the board's name, its RGB LED's three, the emulator's power switch; every pin of the part on a pad
@@ -161,11 +161,11 @@ uiTest('#6638 Circuit editor: the UPduino v3 across a breadboard\'s channel, dra
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`), [ED], { what: 'F1 selected' });
   const info = () => page.eval((ed) => [document.querySelector(`${ed} .circ-selection .circ-info .circ-note`).textContent,
     ...[...document.querySelectorAll(`${ed} .circ-selection .circ-info-pins tr`)].slice(0, 2).map((r) => [...r.cells].map((c) => c.textContent).join(' '))], ED);
-  assert.deepEqual(await info(), ["A DIP-48 that straddles a breadboard's channel, its pins its headers' (J2_1…J2_24, J3_1…J3_24, each its FPGA's pin; VIO, RST, DONE, the flash's SS, SCK, SI, SO and the oscillator's 12M drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
+  assert.deepEqual(await info(), ["A DIP-48 that straddles a breadboard's channel, its pins its headers' (J2_1…J2_24, J3_1…J3_24, each its FPGA's pin; VIO, RST, DONE, the flash's SS, SCK, SI, SO and the oscillator's 12M drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it). J3's pin 7 is GND and its pin 8 the 12 MHz output: the first boards' silkscreen has the two names exchanged.",
     '1 GND supply GND', "5 J2_5 the board's pin"]);
   await setLang(page, 'pt');
   await page.waitFor((ed) => /^Um DIP-48/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
-  assert.deepEqual(await info(), ['Um DIP-48 que fica sobre o canal de uma placa de ensaio, os seus pinos os dos seus headers (J2_1…J2_24, J3_1…J3_24, cada um com o pino da FPGA; VIO, RST, DONE, os SS, SCK, SI, SO da flash e o 12M do oscilador desenhados, não pinos): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar).',
+  assert.deepEqual(await info(), ['Um DIP-48 que fica sobre o canal de uma placa de ensaio, os seus pinos os dos seus headers (J2_1…J2_24, J3_1…J3_24, cada um com o pino da FPGA; VIO, RST, DONE, os SS, SCK, SI, SO da flash e o 12M do oscilador desenhados, não pinos): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar). O pino 7 do J3 é GND e o pino 8 a saída dos 12 MHz: a serigrafia das primeiras placas tem os dois nomes trocados.',
     '1 GND alimentação GND', '5 J2_5 pino da placa']);
   await setLang(page, 'en');
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);

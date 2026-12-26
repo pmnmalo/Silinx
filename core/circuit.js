@@ -28,7 +28,8 @@ const ident = (s, d) => (isName(String(s ?? '')) ? String(s) : d);
 export function normalizeCircuit(m = {}) {
   const given = (Array.isArray(m.parts) ? m.parts : []).filter((p) => p && typeof p === 'object');
   // (a board's Pmods' pins moved since it was saved, #9710: its wires' ends follow them, its connections kept)
-  const moved = movedPins({ parts: given.map((p) => ({ ...p, type: String(p.type ?? ''), x: int(p.x), y: int(p.y), rot: ((int(p.rot) % 4) + 4) % 4 })) });
+  const ends = (Array.isArray(m.wires) ? m.wires : []).filter((w) => Array.isArray(w?.points)).map((w) => ({ points: w.points.filter((q) => Array.isArray(q) && q.length >= 2).map(([x, y]) => [int(x), int(y)]) }));
+  const moved = movedPins({ parts: given.map((p) => ({ ...p, type: String(p.type ?? ''), x: int(p.x), y: int(p.y), rot: ((int(p.rot) % 4) + 4) % 4 })), wires: ends.filter((w) => w.points.length) });
   const parts = given.map((p) => {
     const out = { id: String(p.id ?? ''), type: String(p.type ?? ''), x: int(p.x), y: int(p.y) };
     const r = ((int(p.rot) % 4) + 4) % 4;

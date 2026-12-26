@@ -86,7 +86,8 @@ switches 1 to 3, as uart does not (take a PmodSWT off then, #10934); vga on the
 active low, wired to GND) and the display's anodes on J3, the display's segments on its Pmod; vga on the **Lattice iCEstick + VGA** (the colours on the Pmod, the syncs
 on J3). Its `.bin` goes into its SPI flash through its FT2232H, as the iCEBreaker's. It takes **the tinyVision.ai UPduino v3** too (v3.0 and
 v3.1, the same iCE40UP5K-SG48 on a DIP-48 module for a breadboard, #6638): its RGB LED, its 12 MHz oscillator (on pin 20 once
-its OSC jumper is shorted) and its FT232H's UART; the examples' LEDs, switches and buttons (active low, wired to GND) and their four-digit display (its decimal point on LD0's pin, there while the design leaves it free) on its headers, a breadboard: every
+its OSC jumper is shorted) and its FT232H's UART; its header J3 has GND on pin 7 and the 12 MHz output on pin 8, two names that the first
+boards' silkscreen has exchanged (the maker's errata, #10722); the examples' LEDs, switches and buttons (active low, wired to GND) and their four-digit display (its decimal point on LD0's pin, there while the design leaves it free) on its headers, a breadboard: every
 example but vga runs on it. Its SPI flash is programmed over its FT232H, as the iCEBreaker's.
 
 On the Spartan-6 the Silinx toolchain needs every clock to come in by a clock pin (GCLK): a clock made by the design's own logic, gated

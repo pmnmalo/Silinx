@@ -238,12 +238,12 @@ function kitBoard(id, title, list) {
 // the UPduino v3 (#6638), a DIP-48 0.7 inch wide that straddles a breadboard's channel (as the Pico), seen from above, its
 // micro-USB on the right: J2's pins 1–24 (its pin 1, GND, at the USB end) along its top edge, then J3's 24…1 back along its
 // bottom edge (the DIP's pins 1–48 as its pinout numbers them); its FPGA pins and supplies its pins, its pins of no FPGA pin
-// (VIO, RST, DONE, the flash's SS, SCK, SI, SO, the oscillator's 12M) drawn, not pins
+// (VIO, RST, DONE, the flash's SS, SCK, SI, SO, the oscillator's 12M) drawn, not pins; J3's GND its pin 7, 8 before #10722
 function upduino() {
   const rows = [...UPDUINO_J2.map((p, j) => [`J2_${j + 1}`, 23 - j, -7, p]), ...UPDUINO_J3.map((p, j) => [`J3_${j + 1}`, 23 - j, 0, p]).reverse()];
   const pins = rows.map(([name, dx, dy, loc], i) => {
     const sup = SUPPLY[loc];
-    if (sup) return pin(i + 1, loc, sup[0], dx, dy, { supply: true, ...(sup[1] ? { volts: sup[1] } : {}), ...connOf(name) });
+    if (sup) return pin(i + 1, loc, sup[0], dx, dy, { supply: true, ...(sup[1] ? { volts: sup[1] } : {}), ...connOf(name), ...(name === 'J3_7' ? { was: [dx - 1, dy] } : {}) });
     return /^\d+$/.test(loc) ? pin(i + 1, name, 'board', dx, dy, { loc, volts: 3.3, ...connOf(name) }) : null;
   }).filter(Boolean);
   return { type: 'fpga-upduino', title: 'tinyVision.ai UPduino v3', kind: 'board', board: 'upduino', vio: 3.3, prefix: 'F', dip: 48, size: artSize('upduino'), pins, bridges: power(pins) };
