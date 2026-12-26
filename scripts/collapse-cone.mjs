@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { download } from './download.mjs';
 
 const EPFL = 'lsils/benchmarks';
 const EPFL_COMMIT = '82d8cc6910419298e713a46644ed59fd3df53038';
@@ -109,10 +110,9 @@ export async function perCone(blif, k) {
 async function fetchEpfl(dir, file) {
   const local = path.join(dir, file);
   if (!fs.existsSync(local)) {
-    const r = await fetch(`https://raw.githubusercontent.com/${EPFL}/${EPFL_COMMIT}/${file}`);
-    if (!r.ok) throw new Error(`${file}: HTTP ${r.status}`);
+    const bytes = await download(`https://raw.githubusercontent.com/${EPFL}/${EPFL_COMMIT}/${file}`);
     fs.mkdirSync(path.dirname(local), { recursive: true });
-    fs.writeFileSync(local, await r.text());
+    fs.writeFileSync(local, bytes);
   }
   return fs.readFileSync(local, 'utf8');
 }

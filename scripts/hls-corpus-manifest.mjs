@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { download } from './download.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const HLS_MANIFEST = path.join(ROOT, 'test', 'hls-corpus', 'manifest.json');
@@ -64,9 +65,7 @@ async function main() {
   const paths = tree.tree.filter((t) => t.type === 'blob').map((t) => t.path);
   const designs = [];
   for (const cfgPath of paths.filter((p) => p.endsWith('/hls_config.cfg')).sort()) {
-    const res = await fetch(`https://raw.githubusercontent.com/${REPO}/${commit}/${cfgPath}`);
-    if (!res.ok) throw new Error(`${cfgPath}: HTTP ${res.status}`);
-    const cfg = readConfig(await res.text());
+    const cfg = readConfig((await download(`https://raw.githubusercontent.com/${REPO}/${commit}/${cfgPath}`)).toString('utf8'));
     if (!cfg.top || !cfg.files.length) continue;
     designs.push(designOf(path.posix.dirname(cfgPath), cfg, paths));
   }

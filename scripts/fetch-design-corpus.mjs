@@ -17,6 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { download } from './download.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = path.join(ROOT, 'test', 'designs-corpus', 'manifest.json');
@@ -54,7 +55,7 @@ export function corpusPaths(root) {
 export const CACHE = corpusPaths(ROOT).sources;
 
 /** The folder of a pinned source: .cache/designs-corpus/<owner>__<repo>/<commit>. */
-export const sourceDir = src => path.join(CACHE, src.repo.replace('/', '__'), src.commit);
+export const sourceDir = (src, cache = CACHE) => path.join(cache, src.repo.replace('/', '__'), src.commit);
 
 /** Every repository path a design needs from its source (its files, its testbench's, the licence). */
 export function remoteFiles(manifest, design) {
@@ -65,24 +66,23 @@ export function remoteFiles(manifest, design) {
 
 const safe = rel => !rel.split('/').includes('..') && !path.isAbsolute(rel);
 
-/** Download what the designs need (once per file). Returns { fetched, cached }. */
-export async function fetchDesignCorpus({ force = false, filter = '', log = console.log, manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8')) } = {}) {
+/** Download what the designs need (once per file). Returns { fetched, cached }. (`cache`, `get`, `pauses`: a test's own) */
+export async function fetchDesignCorpus({ force = false, filter = '', log = console.log, manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8')), cache = CACHE, get, pauses } = {}) {
   let fetched = 0, cached = 0;
   for (const d of manifest.designs) {
     if (filter && !d.name.includes(filter)) continue;
     const src = manifest.sources[d.source];
-    const dir = sourceDir(src);
+    const dir = sourceDir(src, cache);
     for (const rel of remoteFiles(manifest, d)) {
       if (!safe(rel)) throw new Error(`${d.name}: unsafe path ${rel}`);
       const out = path.join(dir, rel);
       if (fs.existsSync(out) && !force) { cached++; continue; }
       const url = `https://raw.githubusercontent.com/${src.repo}/${src.commit}/${rel}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`${d.name}: ${url}: HTTP ${res.status}`);
+      const buf = await download(url, { get, pauses, log }).catch((e) => { throw new Error(`${d.name}: ${e.message}`); });
       fs.mkdirSync(path.dirname(out), { recursive: true });
       // written whole, then renamed: a run of another checkout never reads a half-written file
       const part = `${out}.${process.pid}.part`;
-      fs.writeFileSync(part, Buffer.from(await res.arrayBuffer()));
+      fs.writeFileSync(part, buf);
       fs.renameSync(part, out);
       fetched++;
     }

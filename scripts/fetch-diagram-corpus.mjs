@@ -8,6 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { download } from './download.mjs';
 import { mainCheckout } from './fetch-design-corpus.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,24 +18,7 @@ export const netFile = net => path.join(MCC_CACHE, `${net.instance}.pnml`);
 
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 // (the pauses between the tries of a download, in ms: four tries)
-const PAUSES = [5000, 15000, 45000];
-
-/** A URL's bytes, tried again after each pause on a network error (no answer in a minute too) or a 5xx answer only:
- *  another answer, as a 404, is final. */
-async function download(url, { get, pauses, log }) {
-  for (let k = 0; ; k++) {
-    let why;
-    try {
-      const res = await get(url, { signal: AbortSignal.timeout(60000) });
-      if (res.ok) return Buffer.from(await res.arrayBuffer());
-      why = `HTTP ${res.status}`;
-      if (res.status < 500) k = pauses.length;
-    } catch (e) { why = e.cause?.code || e.cause?.message || e.message; }
-    if (k >= pauses.length) throw new Error(`the download failed: ${url}: ${why}`);
-    log(`${url}: ${why}; tried again in ${pauses[k] / 1000} s`);
-    await new Promise((r) => setTimeout(r, pauses[k]));
-  }
-}
+const PAUSES = [5000, 15000, 45000];   // (a try more than the other corpora's: a slower site)
 
 /** Fetch the nets not in the cache yet (`dir`), or not as mcc.json's fileSha256 says. Returns { fetched, cached }.
  *  (`get`, `pauses`: a test's own server and pauses) */

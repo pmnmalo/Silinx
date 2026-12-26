@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { download } from './download.mjs';
 
 // Yosys 0.70: the version YoWASP (@yowasp/yosys 0.70.x) runs
 export const YOSYS_TESTS_PIN = { tag: 'v0.71', commit: 'b4c586fd37d0ec61bb38fc1a85fd6a2fde48fcd1' };
@@ -49,9 +50,7 @@ export async function fetchYosysTests({ force = false, log = console.log } = {})
   if (fs.existsSync(stamp) && !force) return dest;
   const url = `https://codeload.github.com/YosysHQ/yosys/tar.gz/${YOSYS_TESTS_PIN.commit}`;
   log(`fetching ${url} (Yosys ${YOSYS_TESTS_PIN.tag})`);
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`download failed: HTTP ${res.status}`);
-  const tar = zlib.gunzipSync(Buffer.from(await res.arrayBuffer()));
+  const tar = zlib.gunzipSync(await download(url, { log }));
   fs.rmSync(dest, { recursive: true, force: true });
   let n = 0;
   for (const f of untar(tar)) {
