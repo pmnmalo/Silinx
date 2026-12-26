@@ -177,6 +177,7 @@ export function evalE(n, ctx) {
         const w = n.t.w, low = w > 1 ? V.getBits(a, 0, w - 1) : V.mk(0);
         return V.withSign(V.concat([V.getBits(a, a.w - 1, 1), low]), true);
       }
+      if (n.known && a.x) return n.known === 'all' ? V.mk(n.t.w, 0n, 0n, true) : V.withSign(V.resize(V.mk(a.w, a.v & ~a.x, 0n, n.ext), n.t.w), true);   // (to_integer, #11109)
       const r = V.withSign(V.resize(V.withSign(a, n.ext), n.t.w), n.t.s);
       return n.strong && (r.h || r.d) ? V.weak(r, 0n) : r;
     }
@@ -421,6 +422,7 @@ function evalBin1(n, ctx, a) {
     case '==': case '!=': case '===': case '!==': case '<': case '<=': case '>': case '>=': {
       const os = n.a.t.s && n.b.t.s;
       const cw = Math.max(n.cw || 0, a.w, b.w);
+      if (n.meta && (a.x || b.x)) return V.fromBool(o === '!=');   // (VHDL: numeric_std's, an unknown bit in either, #11109)
       if (n.vh) { // VHDL '=': exact comparison of the values (?=, ?/=, std_match: a '-' of either a wildcard, #9708)
         const A = fitOp(a, cw, os), B = fitOp(b, cw, os);
         // (numeric_std's std_match: false for operands of different lengths, or of none)

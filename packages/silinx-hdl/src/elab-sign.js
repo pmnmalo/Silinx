@@ -8,7 +8,7 @@ import { BIT, BOOL, ElabError, INT, collectRW, containsKind, fold, vecT, walk } 
 export const bitOf = s => (s ? { ...BIT, s: true } : BIT);
 
 /** A vector whose text names no type: a string literal, or a concatenation of literals and bits. */
-const untyped = n => n.t.kind === 'logic' && !n.t.scalar && (n.strText !== undefined || !!n.bare);
+export const untyped = n => n.t.kind === 'logic' && !n.t.scalar && (n.strText !== undefined || !!n.bare);
 
 /** n beside `other`: signed when n names no type and the other is a signed. */
 export function besideSigned(n, other) {

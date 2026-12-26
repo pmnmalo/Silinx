@@ -32,7 +32,7 @@ function run(rom, input) {
     if ((op & 0xc0) === 0x40) { r[reg[(op >> 3) & 7]] = r[reg[op & 7]]; continue; }           // MOV
     switch (op) {
       case 0x31: sp = word(); break;
-      case 0xaf: r.A = 0; cy = 0; z = 1; break;                                               // XRA A
+      case 0x3e: r.A = next(); break;                                                         // MVI A
       case 0x32: mem[word()] = r.A; break;
       case 0x3a: r.A = mem[word()]; break;
       case 0xdb: { const p = next(); if (p === 1) return { out, steps }; r.A = input; break; } // IN
