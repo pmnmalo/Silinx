@@ -49,7 +49,9 @@ test('#10123 the ESP32 DevKit V1: its two headers of 15 as DOIT\'s schematic, 1 
 });
 
 test('#10123 the DevKitC\'s module, buses, clock and MicroPython; its own LED, and no GPIO0 on its headers', () => {
-  const { id, name, led, starterLed, pins, ...rest } = mcuBoard(ID), { id: _, name: c, pins: cPins, ...same } = mcuBoard('esp32-devkitc');
+  // (its own too: its node's name, its examples' suffix, its LED's name and its USB ids, #11096)
+  const { id, name, led, starterLed, pins, nodeId, examples, ledName, usbIds, ...rest } = mcuBoard(ID);
+  const { id: _, name: c, pins: cPins, nodeId: _n, examples: _e, usbIds: _u, ...same } = mcuBoard('esp32-devkitc');
   assert.deepEqual([id, name, c, led, starterLed, processorNodeId(ID)], [ID, 'ESP32 DevKit V1', 'ESP32 DevKitC', 'GPIO2', 'GPIO2', 'devkitv1']);
   assert.deepEqual([rest, pins], [same, cPins.filter((p) => p !== 'GPIO0')]);
   assert.deepEqual([...pins].sort(), [...J1, ...J2].map(pinOf).filter((n) => /^GPIO/.test(n)).sort());
