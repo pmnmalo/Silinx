@@ -50,6 +50,8 @@ export class CPU {
     this.clockEvents = [];
     this.log = log ?? [];
     this.said = new Set();
+    this.repeats = new Map();              // (a trap's or a reset's times, sayRepeated)
+    this.nextSaid = new Map();             // (the time at which each is said next)
     this.reset();
   }
 
@@ -90,16 +92,27 @@ export class CPU {
     this.log.push({ kind, cycle: this.cycles, pc: this.pc, text });
   }
 
+  /** A trap or a reset, which a program can repeat thousands of times a second: said the first time (`more` after it), then
+   *  the 10th, the 100th… with its count. The same one: the same text, whatever addresses it has after its PC. */
+  sayRepeated(text, more = '') {
+    const key = text.replace(/ at 0x[0-9A-F]+/g, ''), n = (this.repeats.get(key) ?? 0) + 1;
+    this.repeats.set(key, n);
+    if (n < (this.nextSaid.get(key) ?? 1)) return;
+    this.nextSaid.set(key, n * 10);
+    const line = n === 1 ? text + more : `${text} (${n} times so far)`;
+    this.say('warning', line);
+  }
+
   // a reset caused by the program (an illegal opcode, BREAK with no debugger, an uninitialized W register as a pointer: RCON.IOPUWR)
   deviceReset(cause) {
-    this.say('warning', `PC 0x${hex(this.pc, 6)}: ${cause}: the device resets`);
+    this.sayRepeated(`PC 0x${hex(this.pc, 6)}: ${cause}: the device resets`);
     this.reset(cause);
   }
 
   illegal(op) { this.deviceReset(`illegal instruction 0x${hex(op, 6)}`); this.npc = 0; }
 
-  trap(n, why) {
-    if (why) this.say('warning', `PC 0x${hex(this.pc, 6)}: ${why}: ${TRAPS[n].name} trap`);
+  trap(n, why, more) {
+    if (why) this.sayRepeated(`PC 0x${hex(this.pc, 6)}: ${why}: ${TRAPS[n].name} trap`, more);
     this.trapReq |= 1 << n;
     this.intDirty = true;
   }
@@ -177,11 +190,14 @@ export class CPU {
     return this.mem[a >> 1];
   }
 
+  /** What to do about the trap of a page register at 0 (#11038). */
+  pageHelp(reg) { return `. Set ${reg} to the variable's page first (1 for the RAM above 0x7FFF; in C, see the guide: Processor boards, C variables above 0x7FFF)`; }
+
   // the EDS window, 0x8000-0xFFFF (DS30010074 4.2.5, 4.3.3): DSRPAG's page 1 the RAM above 0x7FFF, 2-0x1FF the
   // EPMP's, 0x200-0x3FF the program memory's lower (or upper, DSRPAG[8]) words (PSV)
   rdEds(ea, B) {
     const page = this.mem[SFR.DSRPAG >> 1];
-    if (page === 0) { this.trap(TRAP.ADDRERR, `a read at 0x${hex(ea)} in the EDS window with DSRPAG 0`); return 0; }
+    if (page === 0) { this.trap(TRAP.ADDRERR, `a read at 0x${hex(ea)}, above 0x7FFF, with DSRPAG 0`, this.pageHelp('DSRPAG')); return 0; }
     if (page & 0x200) {
       this.psvHit = 1;
       const a = ((page & 0xff) << 15) | (ea & 0x7fff), word = this.progWord(a & ~1);
@@ -206,7 +222,7 @@ export class CPU {
 
   wrEds(ea, v, B) {
     const page = this.mem[SFR.DSWPAG >> 1];
-    if (page === 0) { this.trap(TRAP.ADDRERR, `a write at 0x${hex(ea)} in the EDS window with DSWPAG 0`); return; }
+    if (page === 0) { this.trap(TRAP.ADDRERR, `a write at 0x${hex(ea)}, above 0x7FFF, with DSWPAG 0`, this.pageHelp('DSWPAG')); return; }
     const a = (page << 15) | (ea & 0x7fff);
     if (a < DATA_BYTES) {
       const mask = B ? (a & 1 ? 0xff00 : 0x00ff) : 0xffff, val = B ? (a & 1 ? (v & 0xff) << 8 : v & 0xff) : v & 0xffff;
@@ -377,6 +393,7 @@ export class CPU {
     return {
       mem: this.mem.slice(), prog: this.prog.slice(), latches: [...this.latches], pc: this.pc, cycles: this.cycles,
       winit: this.winit, splimSet: this.splimSet, dmask: this.dmask, trapReq: this.trapReq, sleeping: this.sleeping,
+      repeats: new Map(this.repeats),
       repFirst: this.repFirst, divIter: this.divIter, shadow: this.shadow && { w: [...this.shadow.w], sr: this.shadow.sr },
     };
   }
@@ -384,6 +401,7 @@ export class CPU {
     this.mem.set(s.mem);
     this.prog.set(s.prog);
     this.latches = new Map(s.latches);
+    this.repeats = new Map(s.repeats);
     Object.assign(this, { pc: s.pc, cycles: s.cycles, winit: s.winit, splimSet: s.splimSet, dmask: s.dmask, trapReq: s.trapReq,
       sleeping: s.sleeping, repFirst: s.repFirst, divIter: s.divIter, shadow: s.shadow && { w: [...s.shadow.w], sr: s.shadow.sr } });
     this.intDirty = true;

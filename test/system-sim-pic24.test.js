@@ -14,7 +14,7 @@ import { checkSystem } from '../core/bench-check.js';
 import { addNode, changeNode, addLink } from '../core/bench-edit.js';
 import { drawingCode } from '../core/drawing-code.js';
 import { Ports, EXPLORER_1632 } from '../packages/silinx-pic24/src/index.js';
-import { buttonLedHex, echoHex } from './pic24-node-lib.mjs';
+import { buttonLedHex, echoHex, hexOf } from './pic24-node-lib.mjs';
 
 const MS = 1e9;
 const fw = (data, name = 'pic/fw.hex') => ({ name, data });
@@ -67,6 +67,16 @@ test('#5484 the PIC24 behind the node contract: 84 ports at 3.3 V, its fidelity 
   const b = node.run(3 * MS, [ev(1.5 * MS, 0), ev(2.5 * MS, 1)]);
   assert.deepEqual(b, a);
   assert.deepEqual(a.outputs.map(o => [o.pin, o.value]), [['RA2', 1], ['RA2', 0]], 'RA2 is RD8\'s inverse');
+});
+
+test('#11038 a program that traps at its start, again and again: the bench\'s lines, the program\'s address once, a count instead of thousands of lines', () => {
+  const pic = new Pic24Board({ firmware: fw(hexOf(['mov #0x8200, w1', 'mov w1, [w1]', 'bra main'])) });
+  pic.run(1e11);   // (100 ms)
+  const said = pic.messages().map((m) => `${m.kind}: ${m.text}`);
+  assert.equal(said[0], "warning: PC 0x000204: a write at 0x8200, above 0x7FFF, with DSWPAG 0: address error trap. Set DSWPAG to the variable's page first (1 for the RAM above 0x7FFF; in C, see the guide: Processor boards, C variables above 0x7FFF)");
+  assert.ok(said.length < 14, `${said.length} lines`);
+  assert.deepEqual(said.filter((x) => /\(PC 0x/.test(x)), []);
+  assert.equal(new Set(said).size, said.length, 'no line twice');
 });
 
 test('#5484 a firmware that is not read: an .elf, a broken .hex; the node stopped at once, why logged', () => {

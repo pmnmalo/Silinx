@@ -47,10 +47,10 @@ test('#5506 a stack and a frame above 0x7FFF while the program reads its constan
 });
 
 test('#5506 page 0: an address error, but for the stack; the pages\' reads 5 cycles from the program memory', () => {
-  for (const [line, regs, want] of [['mov [w1], w2', { W1: 0x9000, 0x32: 0 }, 'a read at 0x9000 in the EDS window with DSRPAG 0'], ['mov w2, [w1]', { W1: 0x9000, 0x34: 0 }, 'a write at 0x9000 in the EDS window with DSWPAG 0']]) {
+  for (const [line, regs, want] of [['mov [w1], w2', { W1: 0x9000, 0x32: 0 }, 'a read at 0x9000, above 0x7FFF, with DSRPAG 0'], ['mov w2, [w1]', { W1: 0x9000, 0x34: 0 }, 'a write at 0x9000, above 0x7FFF, with DSWPAG 0']]) {
     const { cpu } = chip([line], regs);
     cpu.step();
-    assert.deepEqual(texts(cpu), [`PC 0x000200: ${want}: address error trap`]);
+    assert.deepEqual(texts(cpu), [`PC 0x000200: ${want}: address error trap. Set ${want.slice(-8, -2)} to the variable's page first (1 for the RAM above 0x7FFF)`]);
   }
   const { cpu } = chip(['push w1', 'pop w2'], { W1: 5, W15: 0x9000, 0x32: 0, 0x34: 0 });
   cpu.step(); cpu.step();

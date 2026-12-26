@@ -86,7 +86,7 @@ export class Watchdog {
   }
 
   expire(why) {
-    this.mcu.cpu.say('warning', `${why} (${(this.period * 1e3).toFixed(this.period < 0.01 ? 2 : 0)} ms): the device resets`);
+    this.mcu.cpu.sayRepeated(`${why} (${(this.period * 1e3).toFixed(this.period < 0.01 ? 2 : 0)} ms): the device resets`);
     this.mcu.cpu.reset('watchdog');
     this.mcu.cpu.npc = 0;
   }

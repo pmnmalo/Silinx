@@ -271,6 +271,8 @@ export class DspCPU extends CPU {
     this.agu = aguOf(this);
   }
 
+  pageHelp(reg) { return `. Set ${reg} to the variable's page first (1 for the RAM above 0x7FFF)`; }
+
   save() { return { ...super.save(), doStack: this.doStack.map((l) => ({ ...l })), edt: this.edt }; }
   restore(s) {
     super.restore(s);
