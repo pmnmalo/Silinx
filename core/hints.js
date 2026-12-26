@@ -156,6 +156,13 @@ export const HINTS = [
       fix: "Compare os dois com um if: if s = k then … else … end if; dentro de um ciclo, if s = i then. Se o valor nunca muda, declare-o como uma constante com um literal: constant K : std_logic_vector(1 downto 0) := \"01\";" },
   },
   {
+    id: 'literal-choice', check: 'literal-choice', re: /^ISE's XST (?:loses the assignment of a with … select|stops at a choice)/,
+    en: { explain: "VHDL wants a choice's value known where it is written: a literal, or a constant with a literal. Silinx takes others too, a generic, a function call, a constant computed from one of them, an array's element, and simulates and builds them right. ISE's XST does not: with one as a choice of a with … select its circuit has no assignment, so the output is never driven, and it gives no error; at a case's choice with a constant whose value is in its package's body, it stops.",
+      fix: "Write the literal: y <= a when 1, b when others; or a constant with a literal, in the architecture or in the package itself: constant K : integer := 1;. To compare with a computed value, use a conditional assignment: y <= a when s = G else b;" },
+    pt: { explain: "O VHDL quer o valor de uma escolha conhecido no sítio onde é escrita: um literal, ou uma constante com um literal. O Silinx aceita também outros, um genérico, uma chamada de função, uma constante calculada com um deles, um elemento de um array, e simula-os e constrói-os bem. O XST do ISE não: com um deles como escolha de um with … select o circuito fica sem a atribuição, por isso a saída nunca recebe valor, e não dá erro; numa escolha de um case com uma constante cujo valor está no corpo do seu package, para.",
+      fix: "Escreva o literal: y <= a when 1, b when others; ou uma constante com um literal, na arquitetura ou no próprio package: constant K : integer := 1;. Para comparar com um valor calculado, use uma atribuição condicional: y <= a when s = G else b;" },
+  },
+  {
     id: 'aggregate-range', check: 'aggregate-range', re: /^Choice .+ is not in the range /,
     en: { explain: "In an aggregate with others, each choice is an index of the target, in the target's own range: y(7 downto 4) has the indexes 7, 6, 5 and 4, not 3 to 0. A choice outside that range gives its value to no element, so the value is lost.",
       fix: "Write the target's own indexes: y(7 downto 4) <= (4 => e, others => '0'); or, by position from the left, y(7 downto 4) <= ('0', '0', '0', e);" },

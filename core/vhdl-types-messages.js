@@ -133,6 +133,8 @@ export function typeMessage(rule, d) {
       const on = written(d.on) || 's', c = written(e) || '…', w = written(d.of);
       return `A choice is a constant value, and ${w} is a ${d.what === 'loop' ? "loop's parameter" : d.what}: compare it with an if, as in if ${e.k === 'range' ? `${on} >= …` : `${on} = ${c}`} then.`;
     }
+    case 'choice-select': { const w = written(e) || written(d.of); return `ISE's XST loses the assignment of a with … select when a choice is neither a literal nor a constant with a literal${w && `, as ${w}`}: write one of the two.`; }
+    case 'choice-deferred': return `ISE's XST stops at a choice with a constant whose value is in the package's body, ${written(d.of)}: write a literal, or give the constant its literal in the package.`;
     case 'choice-range': {
       const text = b => ('at' in b ? String(b.at) : `${b.left} ${b.dir} ${b.right}`);
       const { left, dir, right } = d.within, own = written(e), value = text(d.out), to = typeof d.into === 'string' ? d.into : written(d.into);

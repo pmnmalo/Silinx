@@ -56,8 +56,9 @@ test("if '1' then: an error in VHDL-93, nothing said in VHDL-2008, nor that VHDL
   }
 });
 
-test('each rule has its severity: all are errors', () => {
-  assert.deepEqual(Object.keys(TYPE_SEVERITY).filter(r => TYPE_SEVERITY[r] !== 'error'), []);
+test('each rule has its severity: all are errors, but the two choices the language allows and XST builds wrong', () => {
+  assert.deepEqual(Object.keys(TYPE_SEVERITY).filter(r => TYPE_SEVERITY[r] !== 'error'), ['choice-select', 'choice-deferred']);
+  assert.deepEqual([TYPE_SEVERITY['choice-select'], TYPE_SEVERITY['choice-deferred']], ['warning', 'warning']);
   const severities = (body, opts) => ['93', '2008'].map(std => check(design(body, opts), std).map(f => `${f.rule} ${f.severity}`).join(' '));
   for (const [body, want] of [[proc('if v then null; end if;'), 'condition error'], ['y <= 1;', 'value error'],
     ['y <= a and b or c;', 'mixed-logic error'], ['y <= a nand b nand c;', 'mixed-logic error'], ['q <= std_logic_vector(unsigned("0101"));', 'conversion-literal error'], ["q <= std_logic_vector(unsigned(('0', '1', '0', '1')));", 'conversion-aggregate error']]) {
