@@ -11,7 +11,7 @@ const ICE = { id: 'ice', kind: 'fpga', module: 'blink', board: 'icebreaker', int
 const UNO = { id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] };
 const SYS = { name: 's', nodes: [UNO, FPGA, ICE], links: [] };
 
-test('#5612 an FPGA node\'s models: its board\'s toolchain\'s, the steps that make each; their names', () => {
+test('#5612 an FPGA\'s models: its board\'s toolchain\'s, the steps that make each; their names', () => {
   assert.deepEqual(nodeModels(FPGA), ['postsynth', 'posttrans', 'postmap', 'postpar']);
   assert.deepEqual(nodeModels(ICE), ['postsynth', 'postpar']);
   assert.deepEqual(nodeModels({ ...FPGA, board: 'nope' }), []);
@@ -29,10 +29,10 @@ test('#5612 a model\'s file, as its node\'s build\'s reports name it: the board\
   assert.equal(nodeModelFile(null, 'fpga', 'postsynth'), null);
 });
 
-test('#5612 the Emulation Properties\' models: an FPGA node\'s, one its toolchain makes; kept with the nodes; refusals', () => {
+test('#5612 the Emulation Properties\' models: an FPGA\'s, one its toolchain makes; kept with the nodes; refusals', () => {
   const pj = { name: 'p' };
   assert.deepEqual([modelRefusal(FPGA, 'rtl'), modelRefusal(FPGA, 'postmap'), modelRefusal(ICE, 'postmap'), modelRefusal(UNO, 'postsynth')],
-    [null, null, 'ice: no model \'postmap\' (its board\'s toolchain makes rtl, postsynth, postpar)', 'uno: only an FPGA node has models']);
+    [null, null, 'ice: no model \'postmap\' (its board\'s toolchain makes rtl, postsynth, postpar)', 'uno: only an FPGA has models']);
   const a = withEmulateModels(pj, SYS, { fpga: 'postsynth', ice: 'postpar' });
   assert.deepEqual(a, { name: 'p', system: { emulate: { models: { fpga: 'postsynth', ice: 'postpar' } } } });
   assert.deepEqual(emulateModelsOf(a, SYS), { fpga: 'postsynth', ice: 'postpar' });
@@ -43,7 +43,7 @@ test('#5612 the Emulation Properties\' models: an FPGA node\'s, one its toolchai
   // (the RTL: left out; none left: the setting left out)
   assert.deepEqual(withEmulateModels(a, SYS, { fpga: 'rtl', ice: null }), { name: 'p' });
   assert.deepEqual(withEmulateModels(pj, SYS, { ice: 'postmap' }), { error: 'ice: no model \'postmap\' (its board\'s toolchain makes rtl, postsynth, postpar)' });
-  assert.deepEqual(withEmulateModels(pj, SYS, { x: 'postsynth' }), { error: 'x: no such node in s' });
+  assert.deepEqual(withEmulateModels(pj, SYS, { x: 'postsynth' }), { error: 'x: no such device in s' });
   // (a model its toolchain no longer makes, a node removed: not used)
   assert.deepEqual(emulateModelsOf({ system: { emulate: { models: { ice: 'postmap', gone: 'postsynth', fpga: 'postsynth' } } } }, SYS), { fpga: 'postsynth' });
 });

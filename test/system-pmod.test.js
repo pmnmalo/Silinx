@@ -1,5 +1,5 @@
-// The Pmods of #5384 on a board, through a System (the coordinator's choice for tonight, #5384): an FPGA node (a Basys 2
-// design reading the Pmod AD1 over SPI, its code's top 8 bits on its LEDs) and a circuit node with the board as a part
+// The Pmods of #5384 on a board, through a System (the coordinator's choice for tonight, #5384): an FPGA (a Basys 2
+// design reading the Pmod AD1 over SPI, its code's top 8 bits on its LEDs) and a circuit with the board as a part
 // (fpga-basys2) and a Pmod AD1 wired to its JA header, a potentiometer on its A0 from the board's 3V3: the design reads
 // the wiper's voltage, its LEDs the code of UG… the AD7476A's code = ⌊VIN × 4096 / VCC⌋; the potentiometer turned, the
 // code follows.

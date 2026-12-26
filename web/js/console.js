@@ -150,7 +150,7 @@ const PROCESS_LINE = /^(Started : "|Process ")/;
 // (a job's line that says a tool cannot be used, #9542: Silinx's own words, their Portuguese in web/js/i18n-tools.js, whichever
 // process writes it; one of a bench names its device first. test/tool-reasons.test.js: every message made is one of these)
 const TOOL_LINES = [
-  /^(?:ERROR: |\s+)?(?:\w+: )?(?:failed, .+?: |not programmed: )?(?:its (?:firmware|upload|programming|sign)|an STM32 node's Build|Build|(?:Compile|Run) PS Program) needs [\w -]+ on (?:the local server|this computer)\b/,
+  /^(?:ERROR: |\s+)?(?:\w+: )?(?:failed, .+?: |not programmed: )?(?:its (?:firmware|upload|programming|sign)|an STM32's Build|Build|(?:Compile|Run) PS Program) needs [\w -]+ on (?:the local server|this computer)\b/,
   /^(?:ERROR: |\s+)?(?:\w+: )?(?:failed, .+?: )?(?:\S+ not found on PATH[. ]|iMPACT not found: |adepttool is not installed |PROM programming uses adepttool, )/,
   /^ERROR: (?:\w+: )?(?:The capture reads the board through adepttool, |command not found: |openFPGALoader's spiOverJtag bitstreams were not found: )/,
   /^NOTE: the USB-Blaster II's firmware .+ was not found with a local Quartus: /,

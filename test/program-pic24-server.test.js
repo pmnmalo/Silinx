@@ -2,7 +2,7 @@
 // server/bench-program.js), never a real board: MPLAB IPE's ipecmd and the USB listing are stand-ins
 // (test/fixtures/ipecmd-stub, test/fixtures/usb-devices-stub). ipecmd's command line (its PKOB4 by its serial number, the
 // part, the .hex programmed, verified, released from reset) and its lines read back (its errors with what to do). An
-// Explorer 16/32's node: Program Node finds its PKOB4 by its USB id (not the board's MCP2221A USB-UART), ipecmd programs
+// Explorer 16/32's node: Program Device finds its PKOB4 by its USB id (not the board's MCP2221A USB-UART), ipecmd programs
 // its .hex on the PKOB4 of that serial number, the lines and the summary; two Explorers, each programmed on its own; no
 // PKOB4 answering, no target, a verify that fails, no ipecmd here: each said, the job failed, the plan says the tool's
 // availability; ipecmd found in MPLAB X's folder; the MCP's program_board with node, its toolchain_info.

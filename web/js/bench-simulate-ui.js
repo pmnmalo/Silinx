@@ -2,7 +2,7 @@
 // tree (web/js/processes.js draws it, as Emulate's): the System's row, its Simulation Properties (silinx.json's
 // system.simulate: the nodes Simulate Bench runs, its run's time, its stimulus file: core/bench-alone.js,
 // core/bench-stimulus.js) and Simulate Bench; a row per node, its simulation's runs only (as Emulate's, #5597): an FPGA
-// node's test benches (its folder's sim/, each simulated as an FPGA project's) and each node's Simulate Node (that node
+// node's test benches (its folder's sim/, each simulated as an FPGA project's) and each node's Simulate Device (that node
 // alone, in its Simulate document, its links' open ends as Emulate Node's; no Try it row, #8966). A run goes on for its time.
 import { S, app } from './app.js';
 import { h, dialog } from './ui.js';
@@ -31,10 +31,10 @@ async function simulate(file, nodes) {
   await view?.runFor(simulateSettingsOf(S.project, s?.system).ms * 1e9);
 }
 
-/** Simulate Node: the node `id` of the System `file`, for the Simulation Properties' time: alone, a processor board with its
+/** Simulate Device: the node `id` of the System `file`, for the Simulation Properties' time: alone, a processor board with its
  *  assembly (#6322, core/processor-shield.js withShield, as the Design pane's). */
 const simulateNode = (file, id) => simulate(file, withShield(shownSystem()?.system ?? { nodes: [] }, id));
-/** Simulate Node of a board with its shield (#5898: core/processor-shield.js withShield): those nodes. */
+/** Simulate Device of a board with its shield (#5898: core/processor-shield.js withShield): those nodes. */
 export const simulateNodes = (file, ids) => simulate(file, ids);
 
 /** Simulate Bench: the nodes the Simulation Properties tick, for their time, their stimulus file applied. */
@@ -61,7 +61,7 @@ function nodeProcesses(file, n) {
   const kids = [
     ...(n.kind === 'fpga' ? nodeRows(n) : []),
     // (no Try it row: no process tree has one, #8444, #8966; the device's Try it its row's menu's and the bench's)
-    { id: `sim-node-${n.id}`, label: 'Simulate Node', ico: 'sim', run: () => simulateNode(file, n.id) },
+    { id: `sim-node-${n.id}`, label: 'Simulate Device', ico: 'sim', run: () => simulateNode(file, n.id) },
   ];
   // (its device's menu, an FPGA node's test benches its own: New Test Bench… and Import Test Bench… in its folder, #5939)
   return { id: `sim-n-${n.id}`, ...nodeNamed(n), ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,
@@ -69,7 +69,7 @@ function nodeProcesses(file, n) {
 }
 
 /** The Simulate panel's tree of the open multi-device project, or null (no System read): the Design pane's rows (#6537,
- *  web/js/system-task-tree.js), a single device project's Simulation Properties… under its top (its board's Simulate Node runs
+ *  web/js/system-task-tree.js), a single device project's Simulation Properties… under its top (its board's Simulate Device runs
  *  it with its bench). */
 export function systemSimulateProcesses() {
   const s = shownSystem();
@@ -78,7 +78,7 @@ export function systemSimulateProcesses() {
   const props = { id: 'sim-props', label: 'Simulation Properties…', ico: 'process', run: () => simulationProperties() };
   // (a test bench a node's: New Test Bench… and Import Test Bench… its row's menu, #5939)
   return systemTaskTree('sim', { runs: [props, { id: 'sim-system-run', label: 'Simulate Bench', ico: 'sim', run: () => simulateSystem() }], boardRuns: [props],
-    node: n => (run.includes(n.id) ? nodeProcesses(s.file, n) : n.kind === 'terminal' ? 'runs with the nodes it is linked to' : 'has nothing to simulate') });
+    node: n => (run.includes(n.id) ? nodeProcesses(s.file, n) : n.kind === 'terminal' ? 'runs with the devices it is linked to' : 'has nothing to simulate') });
 }
 
 /** Simulation Properties…: the nodes Simulate Bench runs, its run's time, its stimulus file (one of the project's, none,
@@ -120,6 +120,6 @@ export async function simulationProperties() {
   S.project = pj;
   await saveProjectJson();
   const now = simulateSettingsOf(S.project, sys);
-  log(`Simulation Properties: Simulate Bench runs ${now.nodes ? now.nodes.join(', ') : 'every node'} for ${now.ms} ms${now.stimulus ? `, its stimulus ${now.stimulus}` : ''}`);
+  log(`Simulation Properties: Simulate Bench runs ${now.nodes ? now.nodes.join(', ') : 'every device'} for ${now.ms} ms${now.stimulus ? `, its stimulus ${now.stimulus}` : ''}`);
   if (stimulus && stim.value.startsWith('new:')) app.openFile(stimulus);
 }

@@ -26,7 +26,7 @@ test('#5489 the plan\'s order: the FPGA nodes first, then the microcontrollers; 
   assert.deepEqual(planLines({ nodes: [] }), [], 'no line for a System with nothing to build');
 });
 
-test('#5489 an FPGA node: its sources (its folder\'s, not its test benches), its bitstream, JTAG; up to date with its record', () => {
+test('#5489 an FPGA: its sources (its folder\'s, not its test benches), its bitstream, JTAG; up to date with its record', () => {
   assert.deepEqual(fpgaSources(FILES, 'fpga'), ['fpga/uart.vhd', 'fpga/uart_tx.vhd']);
   const [e] = plan([FPGA]).nodes;
   assert.deepEqual(e, { id: 'fpga', kind: 'fpga', board: 'basys2', build: 'silinx', image: BIT, programmer: 'jtag', sources: ['fpga/uart.vhd', 'fpga/uart_tx.vhd'], state: 'up to date', reason: null });
@@ -35,7 +35,7 @@ test('#5489 an FPGA node: its sources (its folder\'s, not its test benches), its
   assert.equal(needsBuild(e, true), true, 'a node\'s own Build builds it up to date too');
 });
 
-test('#5489 an FPGA node out of date: a source changed, new, removed (its constraints file one, #5581); its constraints file, board or module changed; its place on the canvas not', () => {
+test('#5489 an FPGA out of date: a source changed, new, removed (its constraints file one, #5581); its constraints file, board or module changed; its place on the canvas not', () => {
   const st = (node, o) => { const [e] = plan([node], o).nodes; return [e.state, e.reason]; };
   assert.deepEqual(st(FPGA, { hashes: { ...HASHES, 'fpga/uart_tx.vhd': 'zz' } }), ['out of date', 'fpga/uart_tx.vhd changed since its last build']);
   assert.deepEqual(st(FPGA, { files: [...FILES, 'fpga/extra.v'] }), ['out of date', 'fpga/extra.v is new since its last build']);
@@ -52,7 +52,7 @@ test('#5489 an FPGA node out of date: a source changed, new, removed (its constr
   assert.deepEqual(st(FPGA, { files: [...FILES, 'fpga/sim/tb2.vhd'] }), ['up to date', null]);
 });
 
-test('#9827 an FPGA node\'s netlist models: out of date as its last build is, by its record, with a bitstream or none', () => {
+test('#9827 an FPGA\'s netlist models: out of date as its last build is, by its record, with a bitstream or none', () => {
   const exists = new Set(FILES), st = (o, node = FPGA) => { const [e] = plan([node], o).nodes; return [e.state, buildStale(e)]; };
   assert.deepEqual(st({}), ['up to date', null]);
   assert.deepEqual(st({ exists }), ['not built', null], 'a model alone made, no bitstream: up to date');
@@ -68,12 +68,12 @@ test('#9827 an FPGA node\'s netlist models: out of date as its last build is, by
   assert.equal(st({}, { ...FPGA, pins: {} })[1], 'its module\'s ports are on no pin of its board (its I/O Pin Planning)', 'not buildable: its flow says why');
 });
 
-test('#5489 an FPGA node that cannot be built: why, no build', () => {
+test('#5489 an FPGA that cannot be built: why, no build', () => {
   const [e] = plan([{ ...FPGA, pins: {} }]).nodes;
   assert.equal(e.state, 'not buildable');
   assert.equal(e.build, null);
   assert.equal(planLine(e), 'fpga: not buildable (its module\'s ports are on no pin of its board (its I/O Pin Planning)); programmed over JTAG');
-  assert.equal(planLine(plan([{ ...FPGA, module: undefined }]).nodes[0]), 'fpga: not buildable (an FPGA node with no module); programmed over JTAG');
+  assert.equal(planLine(plan([{ ...FPGA, module: undefined }]).nodes[0]), 'fpga: not buildable (an FPGA with no module); programmed over JTAG');
   assert.equal(planLine(plan([{ ...FPGA, board: 'nope' }]).nodes[0]), 'fpga: not buildable (no FPGA board \'nope\' (variant 250)); programmed over JTAG');
 });
 

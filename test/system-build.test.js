@@ -1,4 +1,4 @@
-// A System simulated (#4701, core/bench-build.js, core/bench-sim-terminal.js): an FPGA node's clock from its board;
+// A System simulated (#4701, core/bench-build.js, core/bench-sim-terminal.js): an FPGA's clock from its board;
 // the plan of a System (its FPGA nodes' modules, clocks and pins; a UART link's two wires, a GPIO link's wires; a UART's
 // RX idle; what cannot be simulated); the scheduler's system built from it and run: the uart example's FPGA and an AVR
 // echoing by UART ('HiIjJk', the decoded traffic of each wire, no warnings), a terminal typing to the FPGA and reading
@@ -24,7 +24,7 @@ const uno = { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/echo.h
 const term = { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }] };
 const text = bytes => bytes.map(b => String.fromCharCode(b.byte)).join('');
 
-test('#4701 an FPGA node\'s clock: the input on a clock pin of its board, else clk at its board\'s clock; none without one', () => {
+test('#4701 an FPGA\'s clock: the input on a clock pin of its board, else clk at its board\'s clock; none without one', () => {
   assert.deepEqual(fpgaClock(fpgaNode(), PORTS.uart), { port: 'clk', period: 20000, hz: 50e6 });
   assert.deepEqual(fpgaClock(fpgaNode({ pins: { mclk_in: 'B8' } }), [{ name: 'mclk_in', dir: 'in' }, ...PORTS.uart]), { port: 'mclk_in', period: 20000, hz: 50e6 });
   assert.deepEqual(fpgaClock(fpgaNode({ board: 'nexys3' }), PORTS.uart).period, 10000);
@@ -35,7 +35,7 @@ test('#4701 an FPGA node\'s clock: the input on a clock pin of its board, else c
   assert.deepEqual(fpgaClock(fpgaNode({ board: 'nexys3' }), [{ name: 'a', dir: 'in' }], { virtual: true }), { port: null, period: 10000, hz: 100e6 });
 });
 
-test('#8135 an FPGA node\'s clk on a button\'s pin (not a clock\'s): a manual clock, never driven; a clk on no pin still the board\'s', () => {
+test('#8135 an FPGA\'s clk on a button\'s pin (not a clock\'s): a manual clock, never driven; a clk on no pin still the board\'s', () => {
   const ports = [{ name: 'clk', dir: 'in', width: 1 }, { name: 'd', dir: 'in', width: 1 }, { name: 'q', dir: 'out', width: 1 }];
   // (test/fixtures/open-flow/feat_manual_clock: clk on BTN0, G12)
   const manual = fpgaNode({ pins: { clk: 'G12', d: 'P11', q: 'M5' } });

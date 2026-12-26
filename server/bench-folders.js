@@ -45,7 +45,7 @@ export async function applyNodeFolders(name, plan, { deleteFolders = false, P = 
   for (const id of plan.removed) {
     if (!has(id)) continue;
     // (kept, #7570: its sources out of the project, its folder on the disk to add back)
-    if (!deleteFolders) { lines.push(await leaveProject(P, name, tree, id) ?? `folder ${id}/ of the removed node ${id} kept (delete_folders moves it to the trash)`); continue; }
+    if (!deleteFolders) { lines.push(await leaveProject(P, name, tree, id) ?? `folder ${id}/ of the removed device ${id} kept (delete_folders moves it to the trash)`); continue; }
     const { trashed } = await P.deleteFile(name, nodeDir(id), { trash: true });
     lines.push(`folder ${id}/ moved to the trash${trashed ? ` (${trashed})` : ''}`);
   }

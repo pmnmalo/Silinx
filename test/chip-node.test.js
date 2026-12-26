@@ -3,7 +3,7 @@
 // device on the bench a node, its settings on its part, before #7191 moves a single device's there): its part keeps its
 // node settings (its top module, constraints, language) through the circuit's normal form, edit_circuit's set sets them as
 // a board's, the System made from the bench has its node (no board, its chip named), whose check says it is not implemented
-// in a System, a warning, not the error of an FPGA node with no board. Its pins (#8049): read from its constraints in its
+// in a System, a warning, not the error of an FPGA with no board. Its pins (#8049): read from its constraints in its
 // chip's device's format, each wired on the bench its port's in a run (core/bench-circuit.js), a single device's bench its
 // System (core/project-bench-model.js singleBenchSystem).
 import { test, before, after } from 'node:test';
@@ -40,8 +40,8 @@ test('#7189 its part keeps its node settings through the normal form; the System
   assert.deepEqual(r.filter((x) => x.ref?.id === 'fpga').map((x) => [x.severity, x.message]), [['warning', NOT_RUN], ['warning', 'fpga joins nothing: no link reaches it']]);
   assert.ok(!r.some((x) => x.severity === 'error'), JSON.stringify(r));
   assert.equal(nodeRefusal(sys.nodes[0]), NOT_RUN);
-  // (an FPGA node with no board and no chip: the error, as before)
-  assert.ok(checkSystem({ ...sys, nodes: sys.nodes.map((n) => (n.id === 'fpga' ? { ...n, chip: undefined } : n)) }, {}).some((x) => x.severity === 'error' && x.message === 'fpga: an FPGA node with no board'));
+  // (an FPGA with no board and no chip: the error, as before)
+  assert.ok(checkSystem({ ...sys, nodes: sys.nodes.map((n) => (n.id === 'fpga' ? { ...n, chip: undefined } : n)) }, {}).some((x) => x.severity === 'error' && x.message === 'fpga: an FPGA with no board'));
 });
 
 test('#7189 its node settings set as a board\'s (core/bench-node.js setNodeProps): its top, its language; a microcontroller\'s refused', () => {
@@ -49,7 +49,7 @@ test('#7189 its node settings set as a board\'s (core/bench-node.js setNodeProps
   const r = setNodeProps(m, 'U1', { module: 'top', lang: 'verilog' });
   assert.equal(r.error, undefined, r.error);
   assert.deepEqual([r.model.parts[0].module, r.model.parts[0].lang, r.node.chip], ['top', 'verilog', 'xc3s250e-cp132']);
-  assert.match(setNodeProps(m, 'U1', { firmware: 'a.hex' }).error, /^U1 \(fpga\) has no node setting 'firmware'/);
+  assert.match(setNodeProps(m, 'U1', { firmware: 'a.hex' }).error, /^U1 \(fpga\) has no device setting 'firmware'/);
 });
 
 let tmp, P, handle;
@@ -64,7 +64,7 @@ test('#7189 the MCP: an FPGA example with no board, its chip\'s settings set by 
   assert.equal(JSON.parse(await P.readFile('Chip', BENCH_PATH)).parts[0].type, CHIP);
   const set = await call('edit_circuit', { project: 'Chip', path: BENCH_PATH, operations: [{ op: 'set', id: 'U1', module: 'top', lang: 'vhdl' }] });
   assert.equal(set.isError, false, set.text);
-  assert.equal(set.text, 'U1 (node xc3s250e): module "top", lang "vhdl"\nProcess "Check Circuit" of bench.circ.json completed successfully.');
+  assert.equal(set.text, 'U1 (device xc3s250e): module "top", lang "vhdl"\nProcess "Check Circuit" of bench.circ.json completed successfully.');
   const part = JSON.parse(await P.readFile('Chip', BENCH_PATH)).parts[0];
   assert.deepEqual([part.module, part.lang], ['top', 'vhdl']);
   const check = await call('check_drawing', { project: 'Chip', file: BENCH_PATH });
@@ -120,7 +120,7 @@ test('#8049 its device its chip\'s; its pins read from its constraints; the benc
   assert.deepEqual(r.problems, [{ severity: 'warning', message: 'bench: U1 A4 (pin A4) is wired in the circuit, but no port of fpga\'s module is on that pin' }]);
   // (a chip of another node's: said, as a board's)
   const other = circuitNodePins({ ...pinned.system, nodes: pinned.system.nodes.map((n) => (n.id === 'fpga' ? { ...n, chip: 'xc3s500e-fg320' } : n)) }, pinned.system.nodes.at(-1), m);
-  assert.deepEqual([other.pins, other.problems.map((x) => x.message)], [[], ['bench: its circuit\'s U1 is a XC3S250E CP132, the node fpga is on its chip XC3S500E-FG320']]);
+  assert.deepEqual([other.pins, other.problems.map((x) => x.message)], [[], ['bench: its circuit\'s U1 is a XC3S250E CP132, the device fpga is on its chip XC3S500E-FG320']]);
   // a single device's bench, its chip on it: its System, its chip's node the project's device; another chip's or none: null
   const pj = { name: 'g', top: 'gates', board: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, constraints: 'fpga/gates.ucf', files: [{ path: 'fpga/src/gates.vhd' }] };
   const one = singleBenchSystem(pj, m, BENCH_PATH);

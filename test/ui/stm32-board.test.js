@@ -146,7 +146,7 @@ uiTest('#9039 a board part\'s Properties: the Nucleo\'s and the Blue Pill\'s + S
   await partsView(page);
   const select = async (id, node) => {
     await page.eval((i) => window.Silinx.active.circuitEditor.select({ id: i }), id);
-    await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Node ${n}`), [ED, node], { what: `${node}'s properties` });
+    await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Device ${n}`), [ED, node], { what: `${node}'s properties` });
   };
   const side = () => page.eval((ed) => { const s = document.querySelector(`${ed} .circ-selection`); return { adds: [...s.querySelectorAll('.circ-add-iface')].map((b) => b.textContent.trim()), spi: s.querySelector('.circ-add-spi')?.title ?? null, i2c: s.querySelector('.circ-add-i2c')?.title ?? null }; }, ED);
   await select('BP1', 'bp');

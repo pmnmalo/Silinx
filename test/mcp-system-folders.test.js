@@ -42,7 +42,7 @@ test('#5488 #6477 a board\'s label its node\'s id: renamed, its folder renamed, 
   assert.ok(!(await tree('ua')).includes('uart_avr.sys.json'));
   const r = await circ('ua', [{ op: 'set', id: 'M1', label: 'avr' }, { op: 'set', id: 'F1', label: 'board' }]);
   assert.equal(r.isError, false, r.text);
-  assert.deepEqual(r.text.split('\n').slice(0, 4), ['M1: its node uno renamed avr', 'F1: its node fpga renamed board', 'folder uno/ renamed avr/', 'folder fpga/ renamed board/']);
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['M1: its device uno renamed avr', 'F1: its device fpga renamed board', 'folder uno/ renamed avr/', 'folder fpga/ renamed board/']);
   assert.deepEqual(await tree('ua'), ['avr/hello.asm', 'bench.circ.json', 'board/debounce.vhd', 'board/sevenseg.vhd', 'board/uart.ucf', 'board/uart.vhd', 'board/uart_rx.vhd', 'board/uart_tx.vhd']);
   // (its constraints file's path too, #5581; its cable's ends)
   const b = await bench('ua');
@@ -52,7 +52,7 @@ test('#5488 #6477 a board\'s label its node\'s id: renamed, its folder renamed, 
   assert.deepEqual((await ok('check_drawing', { project: 'ua', file: BENCH })).data.warnings.map(w => w.message), []);
   // (renamed back and forth in one call: nothing moved)
   const same = await circ('ua', [{ op: 'set', id: 'M1', label: 'x' }, { op: 'set', id: 'M1', label: 'avr' }]);
-  assert.deepEqual(same.text.split('\n').slice(0, 3), ['M1: its node avr renamed x', 'M1: its node x renamed avr', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
+  assert.deepEqual(same.text.split('\n').slice(0, 3), ['M1: its device avr renamed x', 'M1: its device x renamed avr', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
 });
 
 test('#5488 #6477 a folder that cannot be renamed (one of that name there): an error, nothing written', async () => {
@@ -77,7 +77,7 @@ test('#7426 #8610 a board renamed src, sim, lib, constraints, build or labs: ref
 test('#5488 #6477 a board deleted: its node removed, its folder kept and said, or moved to the trash (delete_folders)', async () => {
   const kept = await circ('ua', [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'M1' }]);
   assert.equal(kept.isError, false, kept.text);
-  assert.ok(kept.text.split('\n').includes('folder avr/ of the removed node avr kept (delete_folders moves it to the trash)'), kept.text);
+  assert.ok(kept.text.split('\n').includes('folder avr/ of the removed device avr kept (delete_folders moves it to the trash)'), kept.text);
   assert.ok((await tree('ua')).includes('avr/hello.asm'));
   await P.createProject({ name: 'ub', template: 'uart-avr' });
   await ok('project_info', { project: 'ub' });
@@ -110,7 +110,7 @@ test('#5488 #6477 the regs-avr example\'s FPGA board relabelled: its register ma
   const f = (await bench('ra')).parts.find(p => p.label === 'fpga').id;
   const r = await circ('ra', [{ op: 'set', id: f, label: 'pl' }]);
   assert.equal(r.isError, false, r.text);
-  assert.deepEqual(r.text.split('\n').slice(0, 2), [`${f}: its node fpga renamed pl`, 'folder fpga/ renamed pl/']);
+  assert.deepEqual(r.text.split('\n').slice(0, 2), [`${f}: its device fpga renamed pl`, 'folder fpga/ renamed pl/']);
   assert.equal(JSON.parse(await P.readFile('ra', 'pl/pwm_regs.regs.json')).generatedFile, 'pl/pwm_regs.vhd');
   assert.deepEqual((await ok('check_drawing', { project: 'ra', file: 'pl/pwm_regs.regs.json' })).isError, false);
 });
@@ -142,7 +142,7 @@ test('#5488 new_source in a multi-device project: the first FPGA node\'s folder,
   assert.equal(await made({ name: 'fw', type: 'assembly', node: 'uno' }), 'uno/fw.asm');
   assert.equal(await made({ name: 'adder', node: 'fpga' }), 'fpga/adder.v');
   await refused({ name: 'x', node: 'nope' }, 'node: no device \'nope\' on the bench (uno, fpga, bench)');
-  await refused({ name: 'x', node: 'uno', location: 'fpga' }, 'location: not in the node uno\'s folder');
+  await refused({ name: 'x', node: 'uno', location: 'fpga' }, 'location: not in the device uno\'s folder');
 });
 
 test('#6093 new_source on a PIC24 node: its C (main.c XC16\'s starter), its assembly (a .s, xc16-as\'s), a header, in its folder; an Arduino Sketch refused', async () => {

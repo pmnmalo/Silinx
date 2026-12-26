@@ -178,7 +178,7 @@ export const TOOLS_PT = {
 export const TOOLS_PT_PATTERNS = [
   // what needs the tool: the reason after it
   [NEEDS, (m, who, tool, where, r, or) => `${WHO[who]} ${THE[tool]} ${WHERE[where]}: ${t(r)}${or ? `; ou ${orElse(or)}` : ''}`],
-  [/^an STM32 node's Build needs arm-none-eabi-gcc on this computer \(the Arm GNU Toolchain\): ([\s\S]+)$/, (m, r) => `o Construir de um STM32 precisa do arm-none-eabi-gcc neste computador (o Arm GNU Toolchain): ${t(r)}`],
+  [/^an STM32's Build needs arm-none-eabi-gcc on this computer \(the Arm GNU Toolchain\): ([\s\S]+)$/, (m, r) => `o Construir de um STM32 precisa do arm-none-eabi-gcc neste computador (o Arm GNU Toolchain): ${t(r)}`],
   [/^(Xilinx ISE|AMD Vivado|Intel Quartus Prime) not available \((\S+) mode\): ([\s\S]+?)(?:\. Configure it (?:in Toolchain Settings|via the Toolchain settings)(?: \((?:(\w+) in (\S+), )?(PUT \S+)\))?(?:, or run (.+) on a machine with .+?)?\.)?$/,
     (m, w, mode, r, key, file, put, run) => `${w} não disponível (modo ${mode}): ${stopped(r)}${/ Configure it /.test(m) ? `${/\.$/.test(r) ? '' : '.'} Configure-o nas Definições da Toolchain${put ? ` (${key ? `${key} em ${file}, ` : ''}${put})` : ''}${run ? `, ou corra ${run} numa máquina com o ${{ 'Xilinx ISE': 'ISE 14.7', 'AMD Vivado': 'Vivado', 'Intel Quartus Prime': 'Quartus' }[w]}` : ''}.` : ''}`],
   [/^(ISE|Vivado|Quartus) is not available in mode '(.+?)': ([\s\S]+)$/, (m, w, mode, r) => `${FLOW[w]} não está disponível no modo '${mode}': ${t(r)}`],
@@ -187,7 +187,7 @@ export const TOOLS_PT_PATTERNS = [
   // (a device's: in a build of several, in Program's summary)
   [/^([A-Za-z]\w*): not programmed: (?!\d+ boards of its kind )([\s\S]+)$/, (m, id, r) => `${id}: não programado: ${r === 'skipped' ? 'saltado' : t(r)}`],
   ...PROGRAM_LINES,
-  [/^([A-Za-z]\w*): ((?:its (?:firmware|upload|programming|sign) needs|an STM32 node's Build needs|\S+ not found on PATH|iMPACT not found|adepttool is not installed|PROM programming uses|\S+ is not in this installation) [\s\S]+)$/,
+  [/^([A-Za-z]\w*): ((?:its (?:firmware|upload|programming|sign) needs|an STM32's Build needs|\S+ not found on PATH|iMPACT not found|adepttool is not installed|PROM programming uses|\S+ is not in this installation) [\s\S]+)$/,
     (m, id, r) => `${id}: ${t(r)}`],
   // two places, neither with the tool (this computer; the ISE machine or its Docker)
   [/^((?:no XC16|XC16|config\.json's|not used|arm-none-eabi-gcc|\S+ did not run)[\s\S]*?); ((?:not used|no ISE machine|ssh not found|config\.json's|docker not|the image|this computer's)[\s\S]*)$/, (m, a, b) => `${t(a)}; ${t(b)}`],

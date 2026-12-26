@@ -85,7 +85,7 @@ test('#4692 a design of 51 block RAMs: refused on the XC7Z007S, which has 50, it
   assert.deepEqual([yes.result.reports.map.utilization.find((u) => u.name === 'RAMB36')].map((u) => [u.used, u.total]), [[51, 60]]);
 });
 
-const NODE = (module) => `node zybo: FPGA, module ${module} on cora-z7-07s, in VHDL; its PS's program zybo/ps/main.c: the Cortex-A9 at 650 MHz, UART0 on MIO 15 (TX) and 14 (RX), FCLK0 100 MHz`;
+const NODE = (module) => `device zybo: FPGA, module ${module} on cora-z7-07s, in VHDL; its PS's program zybo/ps/main.c: the Cortex-A9 at 650 MHz, UART0 on MIO 15 (TX) and 14 (RX), FCLK0 100 MHz`;
 const moved = async (project, example) => {
   await ok('new_project_from_example', { name: project, example });
   const r = await ok('change_device', { project, device: 'zybo', board: 'cora-z7', variant: '07s' });

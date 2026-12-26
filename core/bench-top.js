@@ -151,7 +151,7 @@ export const benchTopWarnings = (...a) => benchTops(...a).map((x) => x.text);
 
 /**
  * Set as Top Module of the module `mod` (its file `file`) in a multi-device project (#5583): the FPGA node whose folder holds it
- * gets it as its top module (its `module`, what Build Node, Implement and Program Node use); the System stays the
+ * gets it as its top module (its `module`, what Build Node, Implement and Program Device use); the System stays the
  * project's top. A microcontroller's program source (`file`; `mod` none, #7197): its node's program, its `firmware` built
  * from it. `node` (#8228): the device whose row it is (a Library module's: that device's top, listed by it); with none, a
  * Library module's is the one board listing it. An FPGA's constraints file follows its top (#8302: `files` the project's paths,
@@ -162,7 +162,7 @@ export function nodeTop(sys, mod, file, { node = null, files = [], modules = [] 
   const n = topNode(sys, mod, file, node);
   if (n.error) return n;
   const top = TOPS[n.kind];
-  if (!top) return { error: `'${mod || file}' is in the folder of ${n.id}, a ${NODE_KIND_NAMES[n.kind] || n.kind} node: only an FPGA node has a top module, a microcontroller a program` };
+  if (!top) return { error: `'${mod || file}' is in the folder of ${n.id} (${NODE_KIND_NAMES[n.kind] || n.kind}): only an FPGA has a top module, a microcontroller a program` };
   return top(sys, n, mod, file, { files, modules });
 }
 

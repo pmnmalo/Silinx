@@ -1,5 +1,5 @@
 // UI (#9493): "Process failed: …" in Portuguese, whatever process failed: Implement Design, Synthesize and Generate
-// Programming File of a single device; a bench's FPGA implemented, Build All, a device's Build, Program Node (the local
+// Programming File of a single device; a bench's FPGA implemented, Build All, a device's Build, Program Device (the local
 // server's and the browser edition's), Identify's Show Sign and a Zynq's PS programs. The jobs are stand-ins given to the
 // page (no tool run, no board looked for): each says a tool's line and fails with a tool's message, both left as the tool wrote
 // them, or with Silinx's own reason, translated. The line's message stays English, its entry of the Errors tab in Portuguese; no

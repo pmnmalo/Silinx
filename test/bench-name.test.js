@@ -34,7 +34,7 @@ function literals(dir) {
 test('#6466 the rule: the language\'s texts pass, the bench\'s of before fail', () => {
   for (const s of ['Assembly', 'Código Assembly', 'AVR Assembly (GNU)', 'Assembly PIC24', '; blink.asm: an AVR assembly program (avra).',
     'uno: its program hello.asm for Arduino Uno, by Silinx\'s AVR assembler.', 'no C or assembly in its folder pic/', '(#pragma config JTAGEN = OFF; in assembly config __FICD, JTAGEN_OFF)',
-    'não do programa ($3; em assembly $4)', '$1: o nó não tem sketch (um .ino) nem programa em assembly (um .asm)', 'WebAssembly', '/core/project-assembly.js',
+    'não do programa ($3; em assembly $4)', '$1: o dispositivo não tem sketch (um .ino) nem programa em assembly (um .asm)', 'WebAssembly', '/core/project-assembly.js',
     'Try it an assembly routine', 'a processor\'s assembly routine tried', 'its assembly source', 'the assembly code of the routine']) assert.ok(isLanguage(s), s);
   for (const s of ['Create Assembly', 'View/Edit Assembly', 'pk: an assembly for its Raspberry Pi Pico, shield/shield.circ.json',
     'xk: the Explorer 16/32 has its own buttons and display, and no assembly', 'pk has an assembly already: shield/shield.circ.json',

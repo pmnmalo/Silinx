@@ -21,6 +21,6 @@ export function nodePic24Assembly(node, files) {
   const base = f => f.split('/').pop().replace(/\.\w+$/, '');
   const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
   const main = sources.find(f => fw && base(f) === base(fw)) || (sources.length === 1 ? sources[0] : null);
-  if (!main) return { error: `${node.id}: ${sources.length} assembly files in its folder ${node.id}/ (${sources.join(', ')}): Silinx's assembler builds one, the one named as the node's firmware (its .hex)` };
+  if (!main) return { error: `${node.id}: ${sources.length} assembly files in its folder ${node.id}/ (${sources.join(', ')}): Silinx's assembler builds one, the one named as the device's firmware (its .hex)` };
   return { main, hex: fw || builtFirmwarePath(node.id, base(main)), sources };
 }

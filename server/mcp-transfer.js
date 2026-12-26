@@ -232,7 +232,7 @@ export const TRANSFER_TOOLS = [
       association: { type: 'string', enum: ['design', 'impl', 'sim'], description: 'design (All: Implementation + Simulation, default), impl (Implementation only) or sim (Simulation only: Import Test Bench).' },
       replace: { type: 'boolean', description: 'Replace a file the project has already (default: left as it is, a warning).' },
       node: STR('A device of the bench, the files in its folder (default: the first FPGA).'),
-      ps: { type: 'boolean', description: 'Into the Zynq PS\'s ps/ (its .c, .h, .s, .S, .ld): a Zynq board\'s, or node\'s.' },
+      ps: { type: 'boolean', description: 'Into the Zynq PS\'s ps/ (its .c, .h, .s, .S, .ld): a Zynq board\'s, or a device\'s.' },
     }, required: ['project', 'files'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
     async run({ project: name, files, association: role = 'design', replace = false, node = null, ps = false }) {

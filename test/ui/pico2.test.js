@@ -116,7 +116,7 @@ uiTest('#7038 the Pico 2 W: New Project in Portuguese (MicroPython alone), its m
     await page.waitFor(() => document.querySelector('#console-log')?.textContent.includes('Projeto \'PicoDoisW\' criado para a Raspberry Pi Pico 2 W: o seu firmware pico2w/main.py, que faz piscar o seu LED.'), [], { what: 'the console\'s line' });
     await page.treeRow('#hier', 'pico2w');
     // (its processes: no Experimentar row, #8444, its menu's; Emulate Node's before #8051 phase 5)
-    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(x => x.textContent.trim() === 'Simular o Nó'), [], { what: 'its processes' });
+    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(x => x.textContent.trim() === 'Simular Dispositivo'), [], { what: 'its processes' });
     // (its row's Try it, on the bench's drawing, #8372, #8503: the board's art, its 40 pins, no LED drawn: the Pico 2 W's on its
     // wireless chip; the old view's board note none there)
     await tryDeviceOnBench(page, 'pico2w');
@@ -136,7 +136,7 @@ uiTest('#6644 #7038 #8503 Try it draws the Pico 2 on the bench: its pins, its LE
   await page.waitFor(() => window.Silinx.project?.name === 'PicoEmu2' && window.Silinx.project.board === 'pico2', [], { what: 'PicoEmu2 open, on the Pico 2' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'PicoEmu2,pico2,main.py', [], { what: 'its rows' });
   await page.treeRow('#hier', 'pico2');
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Simulate Node'), [], { what: 'its processes' });   // (no Try it row, #8444)
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Simulate Device'), [], { what: 'its processes' });   // (no Try it row, #8444)
   // (its row's Try it, on the bench's drawing, #8372, #8503: the board's art, its 40 pins, its LED, GP25's; the old view's
   // board note none there)
   await tryDeviceOnBench(page, 'pico2');

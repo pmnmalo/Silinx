@@ -47,10 +47,10 @@ const SESSION = [
   ['Try it: bench: basys2 ready, 1 board(s).', 'check'],
   ['WARNING: Try it: bench: the emulation runs at 0.021× real time (1 device), slowed down to keep up', 'check'],
   ['ERROR: Try it: bench: cannot build the design', 'check'],
-  // (a bench's Simulate Node and Simulate Bench runs, their stops: Simulation's, whatever came before, #9165)
+  // (a bench's Simulate Device and Simulate Bench runs, their stops: Simulation's, whatever came before, #9165)
   ['Started : "Check Syntax".', 'check'],
-  ['Simulate Node uno: compiling…', 'sim'],
-  ['Simulate Node uno: uno stopped at uno/lock.ino:21, at 43.053 ms.', 'sim'],
+  ['Simulate Device uno: compiling…', 'sim'],
+  ['Simulate Device uno: uno stopped at uno/lock.ino:21, at 43.053 ms.', 'sim'],
   ['Simulate Bench: uno stopped at uno/lock.ino:21, at 43.053 ms.', 'sim'],
   ['WARNING: Simulate Bench: serial: uno\'s D1 drives fpga\'s rx', 'sim'],
   ['Silinx 15.11.3 is up to date (latest release on GitHub: 15.11.3).', 'app'],   // (the update check, at any time)
@@ -151,7 +151,7 @@ const PRODUCERS = {
   'web/js/bench-firmware-ui.js': {},
   'web/js/zynq-ps-ui.js': {},   // (a Zynq's Compile PS Program, #4687: a run of its own, as a node's firmware)
   'web/js/bench-build-ui.js': {},   // (a System's Build Plan and Build All, #5489: runs of their own)   // (an Arduino node's Compile Firmware, #5503: a run of its own, as a node's implementation)
-  'web/js/bench-program-ui.js': {},   // (a System's Program All and Program Node, #5489, #5584: a run of its own, Implement's)
+  'web/js/bench-program-ui.js': {},   // (a System's Program All and Program Device, #5489, #5584: a run of its own, Implement's)
   'web/js/tasks-check.js': { 'Check Schematic': 'check', 'Try it': 'check', 'Validate': 'check', 'Check State Diagram': 'check', 'Check Petri Net': 'check', 'Check Circuit': 'check' },
   'web/js/processes.js': { 'Check Syntax': 'check', 'Behavioral Check Syntax': 'check', 'Check Design': 'check' },
   'web/js/viewers.js': { 'Simulate Behavioral Model': 'sim', 'Simulate Post-Place & Route Model': 'sim', 'Simulate Post-Synthesis Model': 'sim' },

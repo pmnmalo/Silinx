@@ -1,5 +1,5 @@
 // UI (#5486): a System's CPU node's C sources are its board's program, not Silinx HLS's: the interface's compile of the
-// project (web/js/app.js compileProject, Check Syntax) leaves out the C in a microcontroller node's folder, so that its
+// project (web/js/app.js compileProject, Check Syntax) leaves out the C in a microcontroller's folder, so that its
 // functions are no modules of the FPGA's design and its errors are not the FPGA's. The FPGA node's Check Syntax: no
 // warning. Both interfaces.
 import { before, after } from 'node:test';

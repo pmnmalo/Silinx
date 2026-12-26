@@ -1,5 +1,5 @@
-// UI (#9231, after #7068's STM32): a Raspberry Pi Pico's C program in Simulate Node. A new Pico project in C, a breakpoint set
-// in main.c's gutter on a gpio_put (pico.h's inline function): Simulate Node builds its firmware first and stops at that
+// UI (#9231, after #7068's STM32): a Raspberry Pi Pico's C program in Simulate Device. A new Pico project in C, a breakpoint set
+// in main.c's gutter on a gpio_put (pico.h's inline function): Simulate Device builds its firmware first and stops at that
 // line, its call stack by the C functions, its registers (R0..R12, SP, LR, PC, xPSR) and its SRAM's rows with its globals'
 // labels; Step Over to the next line, Step Out to main; its globals in the waves. Portuguese (the panels' captions). No
 // warnings. The bootrom from the tests' shared folder (SILINX_RP2040_CACHE).
@@ -46,9 +46,9 @@ const gutter = async (page, n) => {
   }, n);
   await page.click(at);
 };
-const STACK = /^Simulate Node pico: Call stack: /;
+const STACK = /^Simulate Device pico: Call stack: /;
 
-uiTest('#9231 a Pico\'s C: a breakpoint on a gpio_put; Simulate Node builds it, stops there, its call stack, registers and SRAM; Step Over, Step Out; its globals in the waves; Portuguese', E, async (page) => {
+uiTest('#9231 a Pico\'s C: a breakpoint on a gpio_put; Simulate Device builds it, stops there, its call stack, registers and SRAM; Step Over, Step Out; its globals in the waves; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -64,9 +64,9 @@ uiTest('#9231 a Pico\'s C: a breakpoint on a gpio_put; Simulate Node builds it, 
   await gutter(page, 6);
   await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'Simulate Node' });
-  await run(page, 'Simulate Node');
-  await page.waitConsole(/^Simulate Node pico: Call stack: bump \(pico\/main\.c:6\) ← main \(pico\/main\.c:12\) ← Reset_Handler\.$/m, { timeout: 90000 });
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'Simulate Device' });
+  await run(page, 'Simulate Device');
+  await page.waitConsole(/^Simulate Device pico: Call stack: bump \(pico\/main\.c:6\) ← main \(pico\/main\.c:12\) ← Reset_Handler\.$/m, { timeout: 90000 });
   assert.ok((await lines(page)).some((l) => /^Building pico's firmware first/.test(l)), (await lines(page)).join('\n'));
   assert.deepEqual((await frames(page)).slice(0, 2), ['bump pico/main.c:6', 'main pico/main.c:12']);
   await page.waitFor((d) => !!document.querySelector(`${d} .sys-reg[data-node="pico"] .sys-reg-v`), [D], { what: 'the registers' });
@@ -78,7 +78,7 @@ uiTest('#9231 a Pico\'s C: a breakpoint on a gpio_put; Simulate Node builds it, 
     const n = (await lines(page)).filter((l) => STACK.test(l)).length;
     await page.click(`${D} .sys-step-${b}`);
     await page.waitFor((k, re) => [...document.querySelectorAll('#console-log .ln')].filter((l) => new RegExp(re).test(l.textContent)).length > k, [n, STACK.source], { what: `Step ${b}` });
-    assert.equal((await lines(page)).filter((l) => STACK.test(l))[n], `Simulate Node pico: Call stack: ${want}`);
+    assert.equal((await lines(page)).filter((l) => STACK.test(l))[n], `Simulate Device pico: Call stack: ${want}`);
   }
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

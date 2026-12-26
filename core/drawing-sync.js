@@ -344,7 +344,7 @@ async function codeAgain(P, name, path, { m, target, tree }, at) {
     await P.writeFile(name, r.target, want);
     await P.deleteFile(name, target);
     await P.writeFile(name, path, JSON.stringify({ ...m, generatedFile: r.target }, null, indent(path)));
-    return { target: r.target, written: r.target, removed: target, stale: null, messages: [`${path}: its node's language is ${codeName(at.lang)}: its file is now ${r.target} (${target} removed)`, ...warn] };
+    return { target: r.target, written: r.target, removed: target, stale: null, messages: [`${path}: its device's language is ${codeName(at.lang)}: its file is now ${r.target} (${target} removed)`, ...warn] };
   }
   const had = await P.readFile(name, target).catch(() => null);
   if (had === want) return { target, written: null, removed: null, stale: null, messages: warn };

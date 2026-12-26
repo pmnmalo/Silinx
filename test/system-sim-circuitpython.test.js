@@ -116,7 +116,7 @@ test('#5697 the node\'s firmware: written, checked, edited (MCP\'s and Propertie
   assert.deepEqual(changeNode(changeNode(s, 'pico', { board: 'arduino-uno' }).system, 'pico', { runtime: 'circuitpython' }), { error: 'pico: the Arduino Uno has no Python firmware to choose' });
   assert.equal(addNode(newSystem('x'), { kind: 'mcu', board: 'pico', id: 'p', runtime: 'circuitpython' }).system.nodes[0].runtime, 'circuitpython');
   assert.deepEqual(addNode(newSystem('x'), { kind: 'mcu', board: 'arduino-nano', runtime: 'circuitpython' }), { error: 'the Arduino Nano has no Python firmware to choose' });
-  assert.equal(describeSystem(s)[1], 'node pico: Raspberry Pi Pico, CircuitPython, program pico/code.py');
+  assert.equal(describeSystem(s)[1], 'device pico: Raspberry Pi Pico, CircuitPython, program pico/code.py');
   // (its plan: copied to its CIRCUITPY drive, nothing to build)
   const plan = systemBuildPlan(s, { files: ['pico/code.py', 'pico/lib/x.py'] });
   assert.deepEqual(plan.nodes.map(e => [e.id, e.programmer, e.image, e.sources, e.state, e.reason]), [['pico', 'circuitpy', 'pico/code.py', ['pico/code.py', 'pico/lib/x.py'], 'nothing to build', 'a CircuitPython program runs as it is']]);

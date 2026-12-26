@@ -28,12 +28,12 @@ const zynqBench = async (name) => {
   await ok('edit_circuit', { project: name, path: BENCH, operations: [{ op: 'add', type: 'fpga-zybo-z7', at: [0, 0], label: 'zybo' }, { op: 'add', type: 'fpga-basys2', at: [0, 80], label: 'b2' },
     { op: 'set', id: 'F1', module: 'uart', variant: '20' }, { op: 'set', id: 'F2', module: 'uart', variant: '250' }] });
 };
-const PS_LINE = 'node zybo: FPGA, module uart on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz';
+const PS_LINE = 'device zybo: FPGA, module uart on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz';
 
 test('#4686 edit_circuit: a Zynq node\'s PS program set, its starter written; check_drawing describes the PS; a program missing said', async () => {
   await zynqBench('z');
   const e = await ok('edit_circuit', { project: 'z', path: BENCH, operations: [{ op: 'set', id: 'F1', ps: 'zybo/ps/main.c' }] });
-  assert.deepEqual(e.text.split('\n').slice(0, 2), ['F1 (node zybo): ps "zybo/ps/main.c"', 'zybo/ps/main.c: the PS\'s starter program written']);
+  assert.deepEqual(e.text.split('\n').slice(0, 2), ['F1 (device zybo): ps "zybo/ps/main.c"', 'zybo/ps/main.c: the PS\'s starter program written']);
   const main = await ok('read_file', { project: 'z', path: 'zybo/ps/main.c' });
   assert.match(main.text, /uart_puts\("Hello from the Cortex-A9 of Digilent Zybo Z7\\n"\);/);
   assert.match(main.text, /#define UART_CR {4}REG\(0xE0001000\)/);
@@ -82,7 +82,7 @@ test('#4692 edit_circuit: a Zynq node\'s PS program in its board\'s DDR (psMem),
   await ok('edit_circuit', { project: 'd', path: BENCH, operations: [{ op: 'add', type: 'fpga-arty-z7', at: [0, 160], label: 'arty' }, { op: 'set', id: 'F3', module: 'uart', variant: '20', ps: 'arty/ps/main.c', psMem: 'ddr' }] });
   const part = (id) => JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'd', BENCH), 'utf8')).parts.find((p) => p.id === id);
   assert.equal(part('F3').psMem, 'ddr');
-  const lines = async () => (await ok('check_drawing', { project: 'd', file: BENCH })).text.split('\n').filter((l) => l.startsWith('node arty: '));
+  const lines = async () => (await ok('check_drawing', { project: 'd', file: BENCH })).text.split('\n').filter((l) => l.startsWith('device arty: '));
   assert.match((await lines())[0], /FCLK0 [\d.]+ MHz, in the DDR$/);
   const bad = await call('edit_circuit', { project: 'd', path: BENCH, operations: [{ op: 'set', id: 'F1', psMem: 'ddr' }] });
   assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (set): zybo: its board\'s DDR is not described in Silinx: its PS program runs in the on-chip memory (nothing written)']);
@@ -96,7 +96,7 @@ test('#5896 edit_circuit: a Zynq node\'s PS clocks (psClocks, Hz), check_drawing
   await zynqBench('c');
   await ok('edit_circuit', { project: 'c', path: BENCH, operations: [{ op: 'set', id: 'F1', ps: 'zybo/ps/main.c', psClocks: { cpu: 444444444, fclk0: 100e6 } }] });
   const c = await ok('check_drawing', { project: 'c', file: BENCH });
-  assert.ok(c.text.split('\n').includes('node zybo: FPGA, module uart on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 444.4 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 100 MHz'), c.text);
+  assert.ok(c.text.split('\n').includes('device zybo: FPGA, module uart on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 444.4 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 100 MHz'), c.text);
   const bad = await call('edit_circuit', { project: 'c', path: BENCH, operations: [{ op: 'set', id: 'F1', psClocks: { fclk0: 7e6 } }] });
   assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (set): zybo: FCLK0 at 7 MHz: its IO PLL\'s 1000 MHz divided by two divisors of 1 to 63: the nearest it makes, 6.993 MHz or 7.092 MHz (nothing written)']);
   const bench = JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'c', BENCH), 'utf8'));

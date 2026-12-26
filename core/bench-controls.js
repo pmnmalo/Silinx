@@ -97,7 +97,7 @@ export function controlSteps(boards, controls, end) {
       return { t, b: eb, pin: ei.pin, on: v };
     }
     const b = boards.find(x => x.id === c?.node && x.kind === 'fpga');
-    if (!b) throw new Error(`controls[${i}]: no FPGA node '${c?.node}' with a board, a circuit, an Explorer 16/32 nor a PICDEM, on the bench`);
+    if (!b) throw new Error(`controls[${i}]: no FPGA '${c?.node}' with a board, a circuit, an Explorer 16/32 nor a PICDEM, on the bench`);
     // (its rotary encoder's detents, the line sent to its serial port's RX, its power switch, #8051 phase 3c)
     const io = fpgaControl(b, c, i);
     if (io) { if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`); return { t, b, ...io }; }

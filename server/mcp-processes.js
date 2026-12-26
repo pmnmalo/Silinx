@@ -65,7 +65,7 @@ export const REPORT_FILES = {
     drc: null,
   },
 };
-const TOOLCHAIN_NAMES = { silinx: 'Silinx toolchain', ise: 'Xilinx ISE', vivado: 'AMD Vivado', quartus: 'Intel Quartus Prime', arduino: 'arduino-cli', 'avr-gcc': 'Silinx\'s avr-gcc', 'msp430-gcc': 'Silinx\'s msp430-elf-gcc', 'avr-asm': 'Silinx\'s AVR assembler', xc16: 'XC16', 'pic24-asm': 'silinx-pic24\'s assembler', micropython: 'MicroPython\'s compiler', 'arm-gcc': 'arm-none-eabi-gcc', 'clang-arm': 'clang and lld in WebAssembly', 'arduino+xc16': 'arduino-cli and XC16', system: 'its nodes\' toolchains' };
+const TOOLCHAIN_NAMES = { silinx: 'Silinx toolchain', ise: 'Xilinx ISE', vivado: 'AMD Vivado', quartus: 'Intel Quartus Prime', arduino: 'arduino-cli', 'avr-gcc': 'Silinx\'s avr-gcc', 'msp430-gcc': 'Silinx\'s msp430-elf-gcc', 'avr-asm': 'Silinx\'s AVR assembler', xc16: 'XC16', 'pic24-asm': 'silinx-pic24\'s assembler', micropython: 'MicroPython\'s compiler', 'arm-gcc': 'arm-none-eabi-gcc', 'clang-arm': 'clang and lld in WebAssembly', 'arduino+xc16': 'arduino-cli and XC16', system: 'its devices\' toolchains' };
 // the map and par reports of a Silinx toolchain run, from its Design Summary (build/reports.json); the router's passes
 // only when the engine counts them (nextpnr's do not, #2420)
 export const OPEN_REPORTS = {
@@ -155,7 +155,7 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   const paths = messagePaths((await P.readSources(name).catch(() => [])).map(s => s.path), pj.constraints);   // (its constraints file too, #6057)
   const { errors, warnings, locations } = processMessages(lines, paths);
   const tc = ['vivado', 'quartus'].includes(job.meta?.toolchain) ? job.meta.toolchain : 'silinx';
-  return { top: node === undefined ? flowTop(pj) : node === '*' ? 'System' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: tc === 'silinx', toolchain: tc };
+  return { top: node === undefined ? flowTop(pj) : node === '*' ? 'System' : `device ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: tc === 'silinx', toolchain: tc };
 }
 
 // a node's firmware compiled (node: its id, or * every node whose program is compiled): run_process firmware's result, as a flow's
@@ -167,14 +167,14 @@ async function runFirmware(name, { toolchain, node, timeoutS, signal, progress }
     if (processorBoardOf(pj)) node = processorNodeId(pj.board);
   }
   if (node === undefined) throw toolError('node: the firmware process compiles a microcontroller\'s firmware (its device\'s label, or * every one of the bench whose program is compiled)');
-  if (toolchain !== undefined) throw toolError('toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler; a PIC16\'s C by Silinx\'s own compiler): no toolchain to choose');
+  if (toolchain !== undefined) throw toolError('toolchain: a firmware is compiled by its device\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler; a PIC16\'s C by Silinx\'s own compiler): no toolchain to choose');
   let job;
   try { job = await (await import('./avr-compile.js')).startFirmwareCompile(name, { node }); } catch (e) { throw toolError(e.message); }
   const lines = await waitFor(job, 'firmware', { timeoutS, signal, progress });
   // (the node's sources: its sketch's files, the messages' locations)
   const paths = await P.fileTree(name).catch(() => []);
   const { errors, warnings, locations } = processMessages(lines, paths);
-  return { top: node === '*' ? 'System' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: job.meta?.toolchain || 'arduino' };
+  return { top: node === '*' ? 'System' : `device ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: job.meta?.toolchain || 'arduino' };
 }
 
 // a Zynq board's PS program compiled (node: a System's Zynq node's id; none in a single device project): run_process ps's result
@@ -185,7 +185,7 @@ async function runPs(name, { toolchain, node, timeoutS, signal, progress }) {
   const lines = await waitFor(job, 'ps', { timeoutS, signal, progress });
   const paths = await P.fileTree(name).catch(() => []);
   const { errors, warnings, locations } = processMessages(lines, paths);
-  return { top: node === undefined ? 'PS program' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: 'arm-gcc' };
+  return { top: node === undefined ? 'PS program' : `device ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: 'arm-gcc' };
 }
 
 // a Zynq device's PL as a PYNQ overlay (node: as runPs's): run_process pynq's result
@@ -196,7 +196,7 @@ async function runPynq(name, { toolchain, node, timeoutS, signal, progress }) {
   const lines = await waitFor(job, 'pynq', { timeoutS, signal, progress });
   const paths = await P.fileTree(name).catch(() => []);
   const { errors, warnings, locations } = processMessages(lines, paths);
-  return { top: node === undefined ? 'PYNQ overlay' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: 'silinx' };
+  return { top: node === undefined ? 'PYNQ overlay' : `device ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: 'silinx' };
 }
 
 // a processor node's memory report (#6542: its last Build's, build/nodes/<id>/memory.txt; node: a single device project's board's
@@ -205,7 +205,7 @@ async function memoryReport(name, node) {
   const pj = await readProject(name);
   const { processorBoardOf, processorNodeId } = await import('../core/processor-board.js');
   const id = node ?? (processorBoardOf(pj) ? processorNodeId(pj.board) : undefined);
-  if (id === undefined) throw toolError('node: the memory report is a processor node\'s (its id)');
+  if (id === undefined) throw toolError('node: the memory report is a processor\'s (its id)');
   const { readMemoryReport } = await import('./mcu-memory.js');
   const text = await readMemoryReport(name, id);
   if (text == null) return { text: `No memory report yet for ${id} of '${name}': run_process firmware with node ${id} (Implement's Build).`, data: { project: name, node: id, report: 'memory', available: false } };
@@ -219,7 +219,7 @@ async function nodeReport(name, report, node) {
   const redact = await redactor();
   let r;
   try { r = JSON.parse(redact(JSON.stringify(await (await import('./impl-routes.js')).projectReports(name, { node })))); } catch (e) { throw toolError(e.message); }
-  const at = `node ${node}`, base = `build/nodes/${r.node}/`;
+  const at = `device ${node}`, base = `build/nodes/${r.node}/`;
   if (r.available === false) return { text: `No report yet for ${at} of '${name}': run_process implement with node ${node}.`, data: { project: name, node, report, available: false } };
   if (report === 'summary') {
     const pj = await readProject(name);
@@ -251,7 +251,7 @@ async function runBuild(name, { toolchain, node = '*', timeoutS, signal, progres
   const lines = await waitFor(job, 'build', { timeoutS, signal, progress });
   const paths = await P.fileTree(name).catch(() => []);
   const { errors, warnings, locations } = processMessages(lines, paths);
-  return { top: node === '*' ? 'System' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: 'system' };
+  return { top: node === '*' ? 'System' : `device ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: false, toolchain: 'system' };
 }
 
 // a job followed to its end (stopped after timeoutS, or when the client cancels): its lines redacted
@@ -318,7 +318,7 @@ export const PROCESS_TOOLS = [
   },
   {
     name: 'get_report', title: 'Read a report',
-    description: 'The Design Summary of the last run (summary: the utilization, the timing, the files, as JSON; designSummary.utilization: the Device Utilization Summary\'s caption and rows, as the interface shows them), or the text of a report of the last run: synthesis, map, par, timing, power, pins, drc; memory: a processor node\'s last Build\'s flash and RAM against its device\'s (with the Silinx toolchain: Yosys\'s statistics for synthesis, the pack and route summaries for map and par; with AMD Vivado: its utilization after synthesis and after routing, its route status, timing summary, power, I/O and DRC reports).',
+    description: 'The Design Summary of the last run (summary: the utilization, the timing, the files, as JSON; designSummary.utilization: the Device Utilization Summary\'s caption and rows, as the interface shows them), or the text of a report of the last run: synthesis, map, par, timing, power, pins, drc; memory: a processor\'s last Build\'s flash and RAM against its device\'s (with the Silinx toolchain: Yosys\'s statistics for synthesis, the pack and route summaries for map and par; with AMD Vivado: its utilization after synthesis and after routing, its route status, timing summary, power, I/O and DRC reports).',
     inputSchema: { type: 'object', properties: { project: PROJECT, report: { type: 'string', enum: ['summary', ...Object.keys(REPORT_FILES.ise), 'memory'], description: 'The report (default summary).' }, node: STR('An FPGA\'s; memory: a processor\'s (a lone board\'s by default).') }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, report = 'summary', node }) {

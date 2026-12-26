@@ -1,5 +1,5 @@
 // The System's node kinds (#6183, core/bench-kinds.js, the architecture audit #5902 §11.3): every node kind of the System
-// document and every microcontroller architecture has its kind; an unknown kind or architecture, or a design node, is an
+// document and every microcontroller architecture has its kind; an unknown kind or architecture, or a design, is an
 // error; every kind's node meets the contract (its typed ports, its fidelity notes, run, save, restore, messages); a
 // node of each kind that runs here (the FPGA's compiled engine, the AVR, the PIC24, a circuit, a terminal, a broker, a
 // board's USB terminal) saved mid-run and restored on a new node of its kind gives the same run after it, its inputs
@@ -66,7 +66,7 @@ test('#6183 every node kind of the document and every microcontroller architectu
   }
   assert.equal(nodeKind('mcu:esp32').saves, ESP32_REFUSAL);
   assert.equal(nodeKind('mcu:nrf52').saves, MICROBIT_REFUSAL);
-  assert.match(nodeKind('mcu:nrf52840').saves, /^a Nano 33 BLE node's state cannot be saved: /);   // (not an ESP32's, #10566)
+  assert.match(nodeKind('mcu:nrf52840').saves, /^a Nano 33 BLE's state cannot be saved: /);   // (not an ESP32's, #10566)
   assert.equal(nodeKind('zynq-ps').saves, PS_REFUSAL);
   assert.equal(nodeKind('zynq-ps-arm').saves, 'replay');
   assert.equal(nodeKind('real').saves, EXTERNAL_REFUSAL);
@@ -74,10 +74,10 @@ test('#6183 every node kind of the document and every microcontroller architectu
   assert.equal(nodeKind('nope'), null);
 });
 
-test('#6183 an unknown kind, an unknown board and a design node: errors, never an idle terminal', () => {
-  assert.throws(() => nodeKindOf({ id: 'x', kind: 'robot' }), { message: 'x: a node of no kind Silinx knows (\'robot\')' });
+test('#6183 an unknown kind, an unknown board and a design: errors, never an idle terminal', () => {
+  assert.throws(() => nodeKindOf({ id: 'x', kind: 'robot' }), { message: 'x: a device of no kind Silinx knows (\'robot\')' });
   assert.throws(() => nodeKindOf({ id: 'm', kind: 'mcu', board: 'stm32' }), { message: 'm: no simulation of the board \'stm32\'' });
-  assert.throws(() => createNode({ id: 'd', kind: 'design' }, {}), { message: 'd: a design is no node of the run: its project simulates it' });
+  assert.throws(() => createNode({ id: 'd', kind: 'design' }, {}), { message: 'd: a design is no device of the run: its project simulates it' });
   assert.throws(() => nodeKindOf({ id: 'z', kind: 'run' }), /no kind Silinx knows/, 'a kind of the run only is no document\'s');
 });
 
@@ -171,7 +171,7 @@ test('#6183 AdapterNode: the scheduler\'s adapter kept; an engine\'s own save an
   t.advanceTo(5e6);
   t.control('send', [0x41]);
   assert.deepEqual(t.save(), { t: 5e6, log: [{ t: 0, pin: 'rx', value: 1 }, { t: 5e6, call: 'send', args: [[0x41]] }] });
-  assert.throws(() => t.control('fly'), { message: 'the node has no control \'fly\'' });
+  assert.throws(() => t.control('fly'), { message: 'the device has no control \'fly\'' });
   assert.throws(() => t.restore({ t: 1 }), { message: 'not a node\'s saved state ({ t, engine } or { t, log })' });
   // (an engine with a state of its own: saved and restored by it, the engine kept)
   class Counter { constructor() { this.now = 0; this.inputs = ['i']; this.outputs = ['o']; this.n = 0; } advanceTo(t) { this.n += t - this.now; this.now = t; return []; } setPin() {} messages() { return []; } save() { return { now: this.now, n: this.n }; } restore(s) { this.now = s.now; this.n = s.n; } }
@@ -202,7 +202,7 @@ test('#6183 AdapterNode: past its limit its inputs are not kept and its state no
   assert.equal(t.log.length, 2);
   t.setPin('rx', 1);
   assert.deepEqual([t.log, t.over], [[], true]);
-  assert.throws(() => t.save(), { message: 'the node\'s state cannot be saved: more than 2 inputs given since its start, not kept (a long run)' });
+  assert.throws(() => t.save(), { message: 'the device\'s state cannot be saved: more than 2 inputs given since its start, not kept (a long run)' });
   t.restore(saved);
   t.setPin('rx', 1);
   assert.deepEqual(t.save(), { t: 0, log: [{ t: 0, pin: 'rx', value: 1 }] });
@@ -215,7 +215,7 @@ test('#6183 AdapterNode: past its limit its inputs are not kept and its state no
 
 test('#6197 each kind\'s engines loaded by its load, with its nodes: those of no kind skipped (their build says why), no engine to load for the others', async () => {
   assert.deepEqual(NODE_KIND_LIST.filter(k => k.load).map(k => k.id), ['fpga', 'mcu:avr', 'mcu:dspic33', 'mcu:pic32', 'mcu:rp2040', 'mcu:esp32', 'mcu:rp2350', 'mcu:nrf52', 'mcu:nrf52840']);
-  // (an Arduino's avr8js; an FPGA node with no PS, a terminal, a node of no kind: nothing)
+  // (an Arduino's avr8js; an FPGA with no PS, a terminal, a node of no kind: nothing)
   await loadKinds(sys([{ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }, { id: 'fpga', kind: 'fpga', interfaces: [] }, { id: 't', kind: 'terminal', interfaces: [] }, { id: 'x', kind: 'robot' }]));
   // (the kinds' loads called in the registry's order, each with its own nodes)
   const seen = [], saved = NODE_KIND_LIST.map(k => k.load);

@@ -104,7 +104,7 @@ uiTest('#6433 a bench-only project\'s board: its node settings in the Circuit ed
   // (its node's id, #6677, then its settings, then its USB id and serial number, empty: its board's; simulated or its real
   // board in Simulate Bench, #9248, empty: simulated)
   assert.deepEqual(await fields(), [['id', 'uno'], ['firmware', 'uno/build/hello.hex'], ['lang', 'c'], ['USB id', ''], ['USB serial', ''], ['In Simulate Bench', '']]);
-  assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Node uno'), ED));
+  assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Device uno'), ED));
   await page.fill(`${ED} .circ-selection .circ-node-in[data-prop=firmware]`, 'uno/other.hex');
   await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`).dispatchEvent(new Event('change', { bubbles: true })), ED);
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'M1').firmware === 'uno/other.hex', [], { what: 'its firmware set' });
@@ -124,7 +124,7 @@ uiTest('#6433 a bench-only project\'s board: its node settings in the Circuit ed
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection label span`)].some((s) => s.textContent === 'Variante'), [ED], { what: 'Portuguese' });
-    assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Nó fpga'), ED));
+    assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Dispositivo fpga'), ED));
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

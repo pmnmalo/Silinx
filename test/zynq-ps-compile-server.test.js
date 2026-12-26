@@ -146,7 +146,7 @@ test('#4687 the refusals: no node in a System, a node in a single device project
   const sys = await systemProject();
   const refused = (name, args, message) => assert.rejects(startPsCompile(name, args), { message });
   await refused(sys, {}, 'node: the device whose PS program is compiled (its Zynq devices: zybo)');
-  await refused(sys, { node: 'b2' }, 'b2: not an FPGA node on a Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7): no processing system');
+  await refused(sys, { node: 'b2' }, 'b2: not an FPGA on a Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7): no processing system');
   await refused(sys, { node: 'nope' }, `no device 'nope' on the bench of '${sys}' (its Zynq devices: zybo)`);
   const zb = await boardProject();
   await refused(zb, { node: 'zybo' }, `node: the project '${zb}' has one Zynq device: its PS program is compiled with no node`);
@@ -171,7 +171,7 @@ test('#4687 MCP: run_process ps, its warnings and locations; its refusals; toolc
   assert.deepEqual(r.data.locations, [{ severity: 'warning', text: 'WARNING: zybo_z7/ps/main.c:1:2: #warning check the clock', file: 'zybo_z7/ps/main.c', line: 1, col: 2 }]);
   const sys = await systemProject();
   const s = await tool('run_process').run({ project: sys, process: 'ps', node: 'zybo' });
-  assert.ok(s.text.includes('Process "ps" of <node zybo> completed successfully (arm-none-eabi-gcc).'), s.text);
+  assert.ok(s.text.includes('Process "ps" of <device zybo> completed successfully (arm-none-eabi-gcc).'), s.text);
   assert.deepEqual(s.data.warnings, []);
   await assert.rejects(tool('run_process').run({ project: name, process: 'ps', toolchain: 'ise' }), { message: 'toolchain: a PS program is compiled by arm-none-eabi-gcc (no toolchain to choose)' });
   await assert.rejects(tool('run_process').run({ project: sys, process: 'ps' }), { message: 'node: the device whose PS program is compiled (its Zynq devices: zybo)' });

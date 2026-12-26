@@ -165,7 +165,7 @@ export const CONVERT_TOOLS = [
   },
   {
     name: 'eject', title: 'Eject a drawing\'s HDL',
-    description: 'Eject, as the Design pane\'s: a drawing\'s generated HDL file made a source of its own, a variant no longer tied to the drawing: its module named <module>_copy (_copy2… when taken; rename it with rename_module), its file beside the drawing\'s HDL, its text the generated one with its module renamed. A processor node\'s drawing\'s C, C++ or MicroPython the same, in its own language (#7725). The drawing and its own HDL file stay as they are.',
+    description: 'Eject, as the Design pane\'s: a drawing\'s generated HDL file made a source of its own, a variant no longer tied to the drawing: its module named <module>_copy (_copy2… when taken; rename it with rename_module), its file beside the drawing\'s HDL, its text the generated one with its module renamed. A processor\'s drawing\'s C, C++ or MicroPython the same, in its own language (#7725). The drawing and its own HDL file stay as they are.',
     inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The drawing (.sch.json, .fsm.json, .asm.json, .bool.json, .pn.json, .circ.json) or the HDL file made from it.') }, required: ['project', 'path'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ project: name, path: rel }) {

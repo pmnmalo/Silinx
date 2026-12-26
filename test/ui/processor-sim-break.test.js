@@ -1,5 +1,5 @@
 // UI (#6565, #6541's phase 2d): an Arduino's single device project running its own assembly program; a click in its editor's
-// breakpoint gutter sets one (a red dot, kept in its Simulation Properties), a second click clears it; Simulate Node stops
+// breakpoint gutter sets one (a red dot, kept in its Simulation Properties), a second click clears it; Simulate Device stops
 // before the breakpoint's instruction (the console's line, a link to the source; the registers), Step runs one
 // instruction (stopped at the next line), Run 1 ms on to the breakpoint again. Portuguese (Step, the console's line).
 // No warnings.
@@ -29,7 +29,7 @@ const gutter = async (page, n) => {
   await page.click(at);
 };
 
-uiTest('#6565 a breakpoint set in the editor\'s gutter; Simulate Node stops there, Step, Run on; Portuguese', E, async (page) => {
+uiTest('#6565 a breakpoint set in the editor\'s gutter; Simulate Device stops there, Step, Run on; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -59,27 +59,27 @@ uiTest('#6565 a breakpoint set in the editor\'s gutter; Simulate Node stops ther
   await page.waitFor(() => shownDots() === 0, [], { what: 'its dot gone' });
   await gutter(page, 9);
   await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'kept again' });
-  // Simulate Node: stopped before its instruction
+  // Simulate Device: stopped before its instruction
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'the Uno\'s Simulate Node' });
-  await run(page, 'Simulate Node');
-  await page.waitConsole(/^Simulate Node uno: uno stopped at uno\/blink\.asm:9, at 250 ns\.$/m, { timeout: 60000 });
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'the Uno\'s Simulate Device' });
+  await run(page, 'Simulate Device');
+  await page.waitConsole(/^Simulate Device uno: uno stopped at uno\/blink\.asm:9, at 250 ns\.$/m, { timeout: 60000 });
   await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .sys-step:not([hidden])'), [], { what: 'Step' });
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .sys-reg-v[data-reg="r16"]').textContent), 'r16 0x01');
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .sys-reg-cap').textContent), 'Registers of uno at 1 µs');
   // Step: the next line's instruction
   await page.click('.doc:not([hidden]) .sys-step');
-  await page.waitConsole(/^Simulate Node uno: uno stopped at uno\/blink\.asm:10, at 375 ns\.$/m, { timeout: 30000 });
+  await page.waitConsole(/^Simulate Device uno: uno stopped at uno\/blink\.asm:10, at 375 ns\.$/m, { timeout: 30000 });
   // Run 1 ms: on to the breakpoint again, the next turn
   await page.click('.doc:not([hidden]) .sys-run-for');
-  await page.waitConsole(/^Simulate Node uno: uno stopped at uno\/blink\.asm:9, at 625 ns\.$/m, { timeout: 30000 });
+  await page.waitConsole(/^Simulate Device uno: uno stopped at uno\/blink\.asm:9, at 625 ns\.$/m, { timeout: 30000 });
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .sys-reg-v[data-reg="r16"]').textContent), 'r16 0x02');
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   // Portuguese: Step, and a stop's line
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sys-step')?.textContent === 'Entrar', [], { what: 'Entrar' });
   await page.click('.doc:not([hidden]) .sys-step');
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Simular o Nó uno: uno parado em uno\/blink\.asm:10, aos 750 ns\.$/.test(l.textContent)), [], { what: 'the stop in Portuguese', timeout: 30000 });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Simular Dispositivo uno: uno parado em uno\/blink\.asm:10, aos 750 ns\.$/.test(l.textContent)), [], { what: 'the stop in Portuguese', timeout: 30000 });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 240000 });

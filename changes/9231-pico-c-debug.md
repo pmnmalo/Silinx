@@ -6,7 +6,7 @@ In short:
 In detail:
 
 - **C on the Raspberry Pi Pico, its debugger (#9231, phase 3):** the editor of a Pico's `.c` has the breakpoint gutter;
-  Simulate Node, Simulate Bench and the MCP's `simulate` stop there, step, pause, and show its call stack (an interrupt's
+  Simulate Device, Simulate Bench and the MCP's `simulate` stop there, step, pause, and show its call stack (an interrupt's
   handler in it), its registers and its SRAM; its globals and registers are in the waves. It reads its Build's ELF as an
   STM32's debugger does. Its Build gives every line a place to stop, those that call `gpio_put` or `sleep_ms` too, its
   machine code unchanged (a program built before: build it again).

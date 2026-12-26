@@ -167,10 +167,10 @@ test('#9248 the MCP: a device set to real, simulated with the board on its port;
   assert.deepEqual(started(), []);
   await P.trustProject('real');
   const one = await ok('simulate', { project: 'real', type: { serial: 'A' } });
-  assert.match(one.text, /^Simulate Node uno: uno is the real board on \/dev\/simulated-uno-1 \(9600 baud, 8N1\): the bench runs in real time\.$/m);
+  assert.match(one.text, /^Simulate Device uno: uno is the real board on \/dev\/simulated-uno-1 \(9600 baud, 8N1\): the bench runs in real time\.$/m);
   assert.match(one.text, /^terminal serial: "B"$/m);
-  assert.match(one.text, /^Simulate Node uno: the bench was at most \d+ ms behind real time/m);
-  assert.deepEqual(problems(one), ['WARNING: Simulate Node uno: link serial: fpga is not run, its end uno.Serial is the terminal serial here (9600 baud, 8N1)']);
+  assert.match(one.text, /^Simulate Device uno: the bench was at most \d+ ms behind real time/m);
+  assert.deepEqual(problems(one), ['WARNING: Simulate Device uno: link serial: fpga is not run, its end uno.Serial is the terminal serial here (9600 baud, 8N1)']);
   // the whole bench, the FPGA simulated beside it
   await ok('set_process_properties', { project: 'real', simulation: { nodes: null, ms: 200 } });
   const all = await ok('simulate', { project: 'real' });

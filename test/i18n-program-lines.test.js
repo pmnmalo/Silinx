@@ -48,7 +48,7 @@ test('#10298 every programmer\'s step, every refusal of a step and every outcome
   const e = { id: 'n', kind: 'mcu', programmer: 'avrdude', image: 'n/n.hex', state: 'up to date', reason: null };
   const one = (entry, m, devices = [UNO], chosen = {}) => programSteps({ nodes: [{ ...e, ...entry }] }, { nodes: [{ id: 'n', ...m }] }, devices, { chosen })[0];
   const twin = { ...UNO, port: 'COM9' };
-  const refused = [one({ programmer: 'repl', image: null }), one({ programmer: null, state: 'nothing to build' }), one({ state: 'not built', reason: 'no n/n.hex yet' }), one({ state: 'not buildable', reason: 'an FPGA node with no board' }),
+  const refused = [one({ programmer: 'repl', image: null }), one({ programmer: null, state: 'nothing to build' }), one({ state: 'not built', reason: 'no n/n.hex yet' }), one({ state: 'not buildable', reason: 'an FPGA with no board' }),
     one({}, { device: null }, [UNO], { n: 'X' }), one({ programmer: 'stlink' }, { device: UNO }, [UNO, twin]), one({}, { device: { ...UNO, port: null } })];
   for (const s of refused) { assert.ok(s.refused, JSON.stringify(s)); portuguese(`ERROR: n: not programmed: ${s.refused}`); }
   const late = one({ state: 'out of date', reason: 'its board changed since its last build' }, {}, [UNO], { n: 'A1' });

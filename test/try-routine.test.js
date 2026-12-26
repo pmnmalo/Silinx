@@ -83,7 +83,7 @@ test('#6577 the MCP\'s try_it: a single device project\'s program, its routine, 
   assert.deepEqual([r.structuredContent.node, r.structuredContent.cycles, r.structuredContent.returned], ['uno', 11, true]);
   const bad = await call('try_it', { project: 'tr', file: 'other/x.asm', routine: 'x' });
   assert.equal(bad.isError, true);
-  assert.equal(bad.content[0].text, 'try_it: file: other/x.asm is in no processor node\'s folder of the project \'tr\'');
+  assert.equal(bad.content[0].text, 'try_it: file: other/x.asm is in no processor\'s folder of the project \'tr\'');
   const none = await call('try_it', { project: 'tr', file: 'uno/blink.asm', routine: 'nope' });
   assert.equal(none.content[0].text, 'try_it: no routine \'nope\' in uno/blink.asm (its labels: main, add2)');
 });

@@ -46,7 +46,7 @@ export async function runNodeFirmware(node, file, board = null, { reopen = true 
     const own = await browserProgram(node, file);
     if (own?.error) { logError(`${name}: ${own.error}`); return false; }
     if (own) return buildHere(own.node, file, { reopen });
-    logError(`${name}: the node has no sketch (an .ino) nor assembly program (an .asm) in its folder ${node}/: write one, or give the node a .hex made elsewhere`);
+    logError(`${name}: the device has no sketch (an .ino) nor assembly program (an .asm) in its folder ${node}/: write one, or give the device a .hex made elsewhere`);
     return false;
   }
   // (the sketch as the editor shows it: saved first)

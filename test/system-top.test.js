@@ -31,7 +31,7 @@ test('#5402 a multi-device project\'s top its System again: nothing written, wha
   assert.deepEqual([r.pj.onBench, r.pj.board, r.pj.top, r.file, r.pj.fpga, 'write' in r], [TWO, null, '', 'bench.circ.json', { board: 'nexys2' }, false]);
 });
 
-test('#5583 a module of a multi-device project as the top: its FPGA node\'s top module, the System still the project\'s top; refused outside an FPGA node\'s folder', () => {
+test('#5583 a module of a multi-device project as the top: its FPGA node\'s top module, the System still the project\'s top; refused outside an FPGA\'s folder', () => {
   const sys = { ...newSystem('lab'), nodes: [
     { id: 'fpga', kind: 'fpga', module: 'Uart', board: 'basys2', variant: '100', lang: 'vhdl', interfaces: [] },
     { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/a.hex', lang: 'c', interfaces: [] }] };
@@ -88,7 +88,7 @@ test('#7197 a microcontroller\'s program as its top: its firmware built from it 
   assert.deepEqual(nodeTop(sys, null, 'pico/main.py'), { system: null, node: 'pico', text: 'pico/main.py is already pico\'s program' });
   assert.deepEqual(nodeTop(sys, null, 'pico/main.c'), { error: 'pico/main.c is no program of pico (a MicroPython .py)' });
   assert.deepEqual(nodeTop(sys, null, 'uno/notes.txt'), { error: 'uno/notes.txt is no program of uno (an .ino, a C or C++ source, or an assembly program)' });
-  assert.deepEqual(nodeTop(sys, null, 'term/x.py'), { error: '\'term/x.py\' is in the folder of term, a Serial terminal node: only an FPGA node has a top module, a microcontroller a program' });
+  assert.deepEqual(nodeTop(sys, null, 'term/x.py'), { error: '\'term/x.py\' is in the folder of term (Serial terminal): only an FPGA has a top module, a microcontroller a program' });
   // (a PIC24's C, an STM32's: their .hex, their .elf)
   assert.deepEqual(programFirmware({ id: 'pic', board: 'explorer-1632' }, 'pic/main.c'), { firmware: 'pic/build/main.hex' });
   assert.deepEqual(programFirmware({ id: 'st', board: 'nucleo-f401re' }, 'st/main.c'), { firmware: 'st/main.elf' });

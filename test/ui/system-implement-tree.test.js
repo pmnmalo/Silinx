@@ -1,7 +1,7 @@
 // UI (#5581's part 4): a multi-device project's Implement. The Silinx interface's Implement task shows the System's tree where
 // it said "No top module is set": its row's Build Plan, Connected Boards, Build All and Program All; a row per node of
 // the plan, the FPGA nodes first, its plan's state its mark (✓ up to date or given, ! out of date) and its plan's line its
-// tip: the FPGA's I/O Pin Planning (alone, #5642), Synthesize, Implement Design, Generate Programming File and Program Node, the Uno's
+// tip: the FPGA's I/O Pin Planning (alone, #5642), Synthesize, Implement Design, Generate Programming File and Program Device, the Uno's
 // firmware given (uno/build/hello.hex: no Build) and Program (#6542); its bar's Build All and Program All the System's
 // (each run said, the server's answer stubbed in the page); Build Plan in the console, one line a node; the uart-fpga-pic24
 // example's PIC24: its firmware given and its Program enabled, by MPLAB IPE's ipecmd since #8492 (no tip of a refusal);
@@ -35,7 +35,7 @@ const FPGA_TIP = 'fpga: out of date (its last build left no record of its source
 const UNO_TIP = 'uno: given (its firmware uno/build/hello.hex, no sketch to compile); its image uno/build/hello.hex, programmed by avrdude (arduino-cli upload)';
 // (its Design Summary and its steps' reports under them, #5632)
 const FPGA_ROWS = ['  fpga (Digilent Basys2)', '    Design Summary/Reports', '    I/O Pin Planning',
-  '    Synthesize', '      View Synthesis Report', '    Implement Design', '      View Static Timing Report', '    Generate Programming File', '    Program Node'];
+  '    Synthesize', '      View Synthesis Report', '    Implement Design', '      View Static Timing Report', '    Generate Programming File', '    Program Device'];
 
 // a firmware made outside Silinx at the node's firmware path (the examples ship none since #7787)
 const given = (f) => { const p = path.join(env.server.workspace, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, ':00000001FF\n'); };
@@ -92,7 +92,7 @@ uiTest('#5581 a System\'s Implement: its tree, each node\'s plan state its mark,
   // (the PIC24 first, as its System says it and the Design pane draws it, #6537)
   assert.deepEqual(pic.slice(pic.findIndex((r) => r.startsWith('  pic ')), pic.findIndex((r) => r.startsWith('  fpga '))), ['  pic (Explorer 16/32) [ok]', '    Firmware: lcd_uart.hex (off)', '    Program']);
   assert.equal(await tip(page, 'Program'), '');
-  assert.equal(await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Program Node')[0].title), '', 'the FPGA\'s Program Node enabled');
+  assert.equal(await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Program Device')[0].title), '', 'the FPGA\'s Program Device enabled');
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Plano de Construção'), [], { what: 'Portuguese' });

@@ -1,6 +1,6 @@
 // UI (#10174): a project opened after another has its own processes in the side panel as soon as it is open, whatever its
 // bench holds (a circuit, an FPGA, a processor board, several devices): drawn as its opening begins, still empty (#10093),
-// then once it is read. A processor board's, with no module to select and no top, had no Simulate Node. No warnings.
+// then once it is read. A processor board's, with no module to select and no top, had no Simulate Device. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -34,7 +34,7 @@ uiTest('#10174 a project opened after another: its own processes once it is open
     for (const [name] of KINDS.slice(1)) {
       const r = await opened(page, name);
       assert.deepEqual(r.shown, r.again, `${name}, round ${round}: as drawn again`);
-      if (name === 'OpUno') assert.ok(r.shown[0].includes('Simulate Node'), `OpUno, round ${round}: ${r.shown[0].join(', ')}`);
+      if (name === 'OpUno') assert.ok(r.shown[0].includes('Simulate Device'), `OpUno, round ${round}: ${r.shown[0].join(', ')}`);
       if (name === 'OpUno' && round === 2) assert.equal(r.drawn, 1, 'drawn once when read');
       if (name === 'OpCirc' || name === 'OpFpga') assert.deepEqual(r.shown[0], [], `${name}: nothing of the project before`);
     }
@@ -42,7 +42,7 @@ uiTest('#10174 a project opened after another: its own processes once it is open
   // the tab itself, by the user's click
   await page.eval(() => window.SilinxApp.openProject('OpUno'));
   await page.click('#left-tabs .tab[data-page="sim"]');
-  assert.ok(await page.eval(() => [...document.querySelectorAll('.task-sim-system .row .lbl')].some((l) => l.textContent.trim() === 'Simulate Node' && l.getClientRects().length)), 'Simulate Node seen');
+  assert.ok(await page.eval(() => [...document.querySelectorAll('.task-sim-system .row .lbl')].some((l) => l.textContent.trim() === 'Simulate Device' && l.getClientRects().length)), 'Simulate Device seen');
   assert.deepEqual(page.console.filter((c) => ['warning', 'warn', 'error'].includes(c.type)).map((c) => c.text), []);
   assert.doesNotMatch(await page.consoleText(), /^\s*(ERROR|WARNING)/m);
 });

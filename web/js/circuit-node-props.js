@@ -88,7 +88,7 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null, in
   if (rename && inherits) out.push(realField(p, field));
   // (its interfaces, an FPGA's or a microcontroller's, #6656: added, changed, removed, as the System editor's side panel did)
   if (editIface) out.push(...interfaceFields(p, d, editIface, field));
-  return out.length ? [h('div', { class: 'circ-lib-title' }, `Node ${p.label || p.id}`), ...out] : [];
+  return out.length ? [h('div', { class: 'circ-lib-title' }, `Device ${p.label || p.id}`), ...out] : [];
 }
 
 // the device simulated, or its real board on a serial port, in the bench's Simulate runs (#9248: core/bench-real.js), kept in

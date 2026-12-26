@@ -59,9 +59,9 @@ test('the node\'s sketch: a pin one drawing writes and another one takes said, i
     { module: 'c', file: 'uno/c.fsm.json', code: head('s D8', 'v D7'), cpp: false },
   ];
   assert.deepEqual(nodeMain('uno', units).warnings, [
-    "uno: D5 D6 are a's y and b's k: give one of them its pins (a GPIO interface of the node named as its port)",
-    "uno: D8 is b's w and c's s: give one of them its pins (a GPIO interface of the node named as its port)",
-    "uno: D7 is a's z and c's v: give one of them its pins (a GPIO interface of the node named as its port)",
+    "uno: D5 D6 are a's y and b's k: give one of them its pins (a GPIO interface of the device named as its port)",
+    "uno: D8 is b's w and c's s: give one of them its pins (a GPIO interface of the device named as its port)",
+    "uno: D7 is a's z and c's v: give one of them its pins (a GPIO interface of the device named as its port)",
   ]);
 });
 
@@ -75,7 +75,7 @@ test('#7197 a sketch Silinx made from the drawings before: the user\'s when the 
   const io = (pj = { name: 'p', profile: 'embedded', board: 'arduino-uno' }) => ({ name: 'p', project: pj, files: [...F.keys()], read: async (f) => F.get(f), keepVersion: async () => { kept++; },
     writeFile: async (f, t) => F.set(f, t), older: async () => false, version: async () => 6, writeProject: async () => {}, renameFile: async () => {}, deleteFile: async () => {} });
   const r = await openMigration(io());
-  assert.equal(r.moved, 'uno/uno.ino: the program Silinx made from the drawings before is yours now, its node\'s top (#7197): add a call to a new drawing\'s <module>_init() and <module>_tick() yourself');
+  assert.equal(r.moved, 'uno/uno.ino: the program Silinx made from the drawings before is yours now, its device\'s top (#7197): add a call to a new drawing\'s <module>_init() and <module>_tick() yourself');
   assert.equal(kept, 1, 'its version kept first');
   const lines = F.get('uno/uno.ino').split('\n');
   assert.equal(lines[0], '// uno: its program, made by Silinx from its drawings (traffic.fsm.json) before, yours now: it calls each drawing\'s <module>_init() and <module>_tick().');

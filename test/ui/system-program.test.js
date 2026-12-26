@@ -3,7 +3,7 @@
 // stand-ins (test/fixtures/arduino-cli-stub, test/fixtures/usb-devices-stub), the boards in the config folder. The
 // uart-avr example with its FPGA node's bitstream: the System's row has Program All, the FPGA's and the Uno's rows Program
 // Node; two Unos connected: Program All asks which board the Uno is (Choose the Board), the FPGA programmed by djtgcfg on
-// its board by its serial number, then the Uno on the board picked; Program Node of the Uno, Skip: not programmed, said;
+// its board by its serial number, then the Uno on the board picked; Program Device of the Uno, Skip: not programmed, said;
 // in Portuguese; the browser edition: the Uno over Web Serial (#5448, a simulated Optiboot), the FPGA over WebUSB, none here: why said (#7984);
 // an Uno the local server does not see: Web Serial… in Choose the Board, a board that answers nothing. Each board's
 // programmer's lines (arduino-cli's too), then the summary, a line a board (#6651). Both interfaces.
@@ -58,7 +58,7 @@ const built = (name) => {
   fs.writeFileSync(path.join(dir, 'build/hello.hex'), avrAssemble(fs.readFileSync(path.join(dir, 'hello.asm'), 'utf8')).hex);
 };
 
-uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board picked; Skip; Portuguese; the browser edition', E, async (page) => {
+uiTest('#5489 Program All and Program Device: the FPGA, then the Uno on the board picked; Skip; Portuguese; the browser edition', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-ins are scripts run by their #! line)
   await makeProject(env, { name: 'SysProg', template: 'uart-avr' });
   built('SysProg');
@@ -71,8 +71,8 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await page.leftTab('design');
   // (the project its bench, its top row, #6834, #6877)
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the System\'s bench, its top row' });
-  // (a node's Program Node before its Simulate Node, #5581; no Try it row between them, #8444)
-  for (const [row, last, tail] of [['fpga', 'Program Node', ['Program Node', 'Simulate Node']], ['uno', 'Program', ['Program', 'Simulate Node']], ['SysProg', 'Program All', ['Program All']]]) {
+  // (a node's Program Device before its Simulate Device, #5581; no Try it row between them, #8444)
+  for (const [row, last, tail] of [['fpga', 'Program Device', ['Program Device', 'Simulate Device']], ['uno', 'Program', ['Program', 'Simulate Device']], ['SysProg', 'Program All', ['Program All']]]) {
     await page.treeRow('#hier', row, { exact: true });
     await page.waitFor((last) => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === last), [last], { what: `${row}'s processes` });
     assert.deepEqual((await procs(page)).slice(-tail.length), tail, row);
@@ -97,7 +97,7 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
     'WARNING: uno: its board chosen by hand: USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)']);
   assert.match(fs.readFileSync(path.join(dir, 'prog.log'), 'utf8'), /^djtgcfg prog -d SN:D1 -i 0 -f .*uart\.bit$/m);
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'uploads.json'), 'utf8')).at(-1)[4], '/dev/cu.usbmodem102');
-  // Program Node of the Uno, Skip: not programmed
+  // Program Device of the Uno, Skip: not programmed
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program'), [], { what: 'the Uno\'s processes' });
   await page.treeRow('#procs', 'Program', { exact: true, dbl: true });
@@ -145,7 +145,7 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 
-uiTest('#5448 Program Node of an Uno the local server does not see: Web Serial chosen, its .hex loaded through the simulated bootloader; Portuguese', E, async (page) => {
+uiTest('#5448 Program Device of an Uno the local server does not see: Web Serial chosen, its .hex loaded through the simulated bootloader; Portuguese', E, async (page) => {
   if (process.platform === 'win32') return;
   fs.writeFileSync(path.join(dir, 'arduino-ports.json'), '[]');
   fs.writeFileSync(path.join(dir, 'usb-devices.json'), '[]');
@@ -181,7 +181,7 @@ uiTest('#5448 Program Node of an Uno the local server does not see: Web Serial c
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 
-uiTest('#6236 an untrusted project\'s Program Node and Program All refused before any port is asked for: the local server\'s Web Serial and the browser edition\'s; its Trust Project button; Portuguese', E, async (page) => {
+uiTest('#6236 an untrusted project\'s Program Device and Program All refused before any port is asked for: the local server\'s Web Serial and the browser edition\'s; its Trust Project button; Portuguese', E, async (page) => {
   if (process.platform === 'win32') return;
   fs.writeFileSync(path.join(dir, 'arduino-ports.json'), '[]');
   fs.writeFileSync(path.join(dir, 'usb-devices.json'), '[]');
@@ -199,7 +199,7 @@ uiTest('#6236 an untrusted project\'s Program Node and Program All refused befor
   const errs = async () => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
   // the Errors tab's rows (#4589): the message and its Trust Project button's label (null: none)
   const errorRows = (page) => page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((r) => [r.querySelector('span[data-no-i18n]').textContent, r.querySelector('.ln-trust')?.textContent ?? null]));
-  // the local server's Program Node of an Uno it does not see (Web Serial offered to an untrusted project before #6236)
+  // the local server's Program Device of an Uno it does not see (Web Serial offered to an untrusted project before #6236)
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program'), [], { what: 'the Uno\'s processes' });
   await page.treeRow('#procs', 'Program', { exact: true, dbl: true });
@@ -255,7 +255,7 @@ uiTest('#7925 Program with no device chosen on a bench of two: asked which (each
   await page.waitFor(() => document.querySelector('.dlg .dlg-title span')?.textContent === 'Choose the Board', [], { what: 'Choose the Board' });
   await page.eval(() => { document.querySelector('.dlg .sys-pick-board').value = 'A1'; });
   await press(page, 'Program');
-  await page.waitConsole(/^Process "Program Node \(uno\)" completed successfully$/m, { timeout: 60000 });
+  await page.waitConsole(/^Process "Program Device \(uno\)" completed successfully$/m, { timeout: 60000 });
   assert.equal(uploaded(), before0 + 1, 'the Uno programmed');
   assert.equal((await lines(page)).some((l) => /fpga: programm/.test(l)), false, 'the FPGA not programmed');
   // (in Portuguese)

@@ -45,8 +45,8 @@ test('#5494 refused: another SHA-256 (nothing kept), an HTTP error, no network, 
   await assert.rejects(rp2040Path('bad.uf2', { files: bad, fetch: fakeFetch({ 'https://example.test/mp.uf2': 'tampered' }, []) }),
     { message: `the test's uf2 downloaded from https://example.test/mp.uf2 is not the one Silinx expects (its SHA-256 ${sha(new TextEncoder().encode('tampered'))}, not ${sha(UF2)}): not used` });
   assert.ok(!fs.existsSync(path.join(dir, 'bad.uf2')));
-  await assert.rejects(rp2040Path('bad.uf2', { files: bad, fetch: fakeFetch({}, []) }), { message: 'the test\'s uf2 could not be downloaded from https://example.test/mp.uf2 (HTTP 404): the RP2040 node needs it once' });
-  await assert.rejects(rp2040Path('bad.uf2', { files: bad, fetch: fakeFetch({ 'https://example.test/mp.uf2': 'down' }, []) }), { message: 'the test\'s uf2 could not be downloaded from https://example.test/mp.uf2 (getaddrinfo ENOTFOUND): the RP2040 node needs it once' });
+  await assert.rejects(rp2040Path('bad.uf2', { files: bad, fetch: fakeFetch({}, []) }), { message: 'the test\'s uf2 could not be downloaded from https://example.test/mp.uf2 (HTTP 404): the RP2040 needs it once' });
+  await assert.rejects(rp2040Path('bad.uf2', { files: bad, fetch: fakeFetch({ 'https://example.test/mp.uf2': 'down' }, []) }), { message: 'the test\'s uf2 could not be downloaded from https://example.test/mp.uf2 (getaddrinfo ENOTFOUND): the RP2040 needs it once' });
   await assert.rejects(rp2040Path('../etc/passwd'), { message: 'no RP2040 firmware file \'../etc/passwd\' (micropython-rpi-pico-v1.24.1.uf2, circuitpython-rpi-pico-v10.3.2.uf2, rp2040-bootrom-b1.bin)' });
 });
 
@@ -80,7 +80,7 @@ test('#7461 a download refused for a while (HTTP 429, 503) tried again after its
   // (three refusals: said with the last one's status, nothing kept; a Retry-After past 30 s waits 30 s)
   waits.length = 0;
   a = answers({ status: 429, after: '600' }, { status: 429 }, { status: 429 }, 'ok');
-  await assert.rejects(rp2040Path('r2.uf2', { files: one('r2.uf2'), fetch: a.fetch, wait }), { message: 'the test\'s uf2 could not be downloaded from https://example.test/mp.uf2 (HTTP 429): the RP2040 node needs it once' });
+  await assert.rejects(rp2040Path('r2.uf2', { files: one('r2.uf2'), fetch: a.fetch, wait }), { message: 'the test\'s uf2 could not be downloaded from https://example.test/mp.uf2 (HTTP 429): the RP2040 needs it once' });
   assert.equal(a.calls.length, 3);
   assert.deepEqual(waits, [30000, 4000]);
   assert.ok(!fs.existsSync(path.join(dir, 'r2.uf2')));

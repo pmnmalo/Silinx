@@ -2,7 +2,7 @@
 // bench's row (the project's, its System document of before migrated onto it when it opens, #7925): the Arduino with its
 // firmware, the FPGA node with its module's hierarchy, the terminal; the circuit node the bench itself, no row of its own.
 // Their processes: the bench's View/Edit, Check and Emulate;
-// an FPGA node's Check Syntax (run: its line) and RTL schematic; a microcontroller's View/Edit Bench. Portuguese; no
+// an FPGA's Check Syntax (run: its line) and RTL schematic; a microcontroller's View/Edit Bench. Portuguese; no
 // warnings. Both interfaces. (A project with one node, an FPGA or a design project, is drawn as before: its own tests.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,16 +48,16 @@ uiTest('#5414 a multi-device project\'s nodes as the Design pane\'s branches, ea
   // project's other rows (nor the bench's own modules, #7666))
   assert.deepEqual(await page.eval(() => { const r = document.querySelector('#hier li > .row'); return [r.querySelector('.lbl').textContent.trim(), r.querySelector('.badge')?.textContent]; }), ['Nodes', 'Circuit']);
   assert.equal(await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].filter((l) => l.textContent.trim() === 'bench').length), 0);
-  // the processes: the bench's, a microcontroller's, an FPGA node's
+  // the processes: the bench's, a microcontroller's, an FPGA's
   await page.treeRow('#hier', 'Nodes', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check Bench'), [], { what: 'the System\'s processes' });
   assert.deepEqual(await procs(page), ['View/Edit Bench', 'Check Bench', 'Simulate Bench', 'Simulation Properties…', 'Try it Properties…', 'Implement Bench', 'Build Plan', 'Build All', 'Connected Boards', 'Program All']);   // (no Try it row, #8444; Implement Bench, #5446; Build Plan, Build All, #5489)
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => ![...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check Bench'), [], { what: 'the node\'s processes' });
-  assert.deepEqual(await procs(page), ['View/Edit Bench', 'Build', 'View Memory Report', 'Program', 'Simulate Node']);   // (no Try it row, #8444; its sketch's, #5503)
+  assert.deepEqual(await procs(page), ['View/Edit Bench', 'Build', 'View Memory Report', 'Program', 'Simulate Device']);   // (no Try it row, #8444; its sketch's, #5503)
   await page.treeRow('#hier', 'fpga', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check Syntax'), [], { what: 'the FPGA node\'s processes' });
-  assert.deepEqual(await procs(page), ['View/Edit Bench', 'I/O Pin Planning', 'Check Syntax', 'View RTL Schematic', 'Synthesize', 'View Synthesis Report', 'Implement Design', 'View Static Timing Report', 'Generate Programming File', 'Program Node', 'Simulate Node']);   // (no Try it row, #8444; on its own board, #5446)
+  assert.deepEqual(await procs(page), ['View/Edit Bench', 'I/O Pin Planning', 'Check Syntax', 'View RTL Schematic', 'Synthesize', 'View Synthesis Report', 'Implement Design', 'View Static Timing Report', 'Generate Programming File', 'Program Device', 'Simulate Device']);   // (no Try it row, #8444; on its own board, #5446)
   await page.treeRow('#procs', 'Check Syntax', { exact: true, dbl: true });
   await page.waitConsole(/^Process "Check Syntax" completed successfully$/m);
   // (its module's row: its node's processes, no flow on the project's default device, #5443)
@@ -69,7 +69,7 @@ uiTest('#5414 a multi-device project\'s nodes as the Design pane\'s branches, ea
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Ver/Editar Bancada'), [], { what: 'the processes in Portuguese' });
-  assert.deepEqual(await procs(page), ['Ver/Editar Bancada', 'Planeamento de Pinos de E/S', 'Verificar Sintaxe', 'Ver Esquemático RTL', 'Sintetizar', 'Ver o Relatório de Síntese', 'Implementar Projeto', 'Ver o Relatório de Temporização Estática', 'Gerar Ficheiro de Programação', 'Programar Nó', 'Simular o Nó']);   // (no Try it row, #8444)
+  assert.deepEqual(await procs(page), ['Ver/Editar Bancada', 'Planeamento de Pinos de E/S', 'Verificar Sintaxe', 'Ver Esquemático RTL', 'Sintetizar', 'Ver o Relatório de Síntese', 'Implementar Projeto', 'Ver o Relatório de Temporização Estática', 'Gerar Ficheiro de Programação', 'Programar Dispositivo', 'Simular Dispositivo']);   // (no Try it row, #8444)
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(await warnings(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

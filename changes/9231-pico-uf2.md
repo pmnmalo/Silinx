@@ -5,7 +5,7 @@ In short:
 
 In detail:
 
-- **The `.uf2` of a Pico's C program (#9231):** Program Node and Program All build the firmware if needed, check its `.hex`
+- **The `.uf2` of a Pico's C program (#9231):** Program Device and Program All build the firmware if needed, check its `.hex`
   (the flash, boot2 and its CRC) and make its `.uf2`, on the local server and in the browser edition alike. The page
   downloads it and the console says how to copy it to the board; the local server also writes it beside the `.hex`. The
   MCP's `program_board` does the same and names the file in `data.given`. Silinx does not write the drive itself yet.

@@ -49,7 +49,7 @@ test('#6644 the Pico 2: an RP2350 board of the Pico\'s Board Type, its pins the 
   const k = nodeKindOf({ kind: 'mcu', board: 'pico2' });
   // (its state saved by replay, the emulated node's; the behavioural one's refused, #7038)
   assert.deepEqual([k.id, k.repl, k.saves], ['mcu:rp2350', true, 'replay']);
-  assert.equal(RP2350_REFUSAL, 'a Pico 2 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once');
+  assert.equal(RP2350_REFUSAL, 'a Pico 2\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once');
 });
 
 test('#6644 the prelude: an ESP32\'s as it was; a Pico 2\'s its chip\'s (core/esp32-chips.js rp2350) with the RP2 port\'s machine after the modules', () => {

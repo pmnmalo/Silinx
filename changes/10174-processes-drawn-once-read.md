@@ -6,4 +6,4 @@ In detail:
 
 - **A project's processes drawn once it is read (#10174):** since #10093 they were drawn only as its opening began, still
   empty. A project with no module to select and no top module, such as `blinky-arduino`, had nothing else to draw them
-  again: its Simulation tab stayed empty, with no Simulate Node.
+  again: its Simulation tab stayed empty, with no Simulate Device.

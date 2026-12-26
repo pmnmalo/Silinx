@@ -1,6 +1,6 @@
 // Two FPGAs of a bench whose modules have the same name (#10308), through the MCP server: each its own `top` in its folder
 // (as every student names it), a submodule `sub` of each, a device's own `sub` against the Library's (lib/sub), in Verilog
-// and in VHDL: Try it on both engines, Simulate Bench and Simulate Node, Set as Top Module, Check Bench, and each board's
+// and in VHDL: Try it on both engines, Simulate Bench and Simulate Device, Set as Top Module, Check Bench, and each board's
 // build. Before, both ran the code of the file read last, with no warning. No warnings.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';

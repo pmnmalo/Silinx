@@ -50,8 +50,8 @@ test('#5488 a node\'s base language: its own kept, its kind\'s default when not 
     { id: 't', kind: 'terminal', lang: 'c' }, { id: 'c', kind: 'circuit' }] });
   assert.deepEqual(m.nodes.map(n => n.lang), ['verilog', 'micropython', 'vhdl', undefined, undefined]);
   const doc = l => JSON.stringify({ format: 'silinx-system', version: 2, nodes: [{ id: 'f', kind: 'fpga', lang: l }] });
-  assert.deepEqual(readBenchModel(doc('c')), { error: 'node f: \'c\' is not an FPGA node\'s base language: vhdl, verilog' });
-  assert.deepEqual(readBenchModel(doc('Verilog')), { error: 'node f: \'Verilog\' is not an FPGA node\'s base language: vhdl, verilog' });
+  assert.deepEqual(readBenchModel(doc('c')), { error: 'device f: \'c\' is not an FPGA\'s base language: vhdl, verilog' });
+  assert.deepEqual(readBenchModel(doc('Verilog')), { error: 'device f: \'Verilog\' is not an FPGA\'s base language: vhdl, verilog' });
   assert.equal(readBenchModel(doc('verilog')).system.nodes[0].lang, 'verilog');
   // (a terminal's language ignored: its kind has none)
   assert.equal(readBenchModel(JSON.stringify({ format: 'silinx-system', version: 2, nodes: [{ id: 't', kind: 'terminal', lang: 'x' }] })).system.nodes[0].lang, undefined);
@@ -66,7 +66,7 @@ test('not a System: not JSON, another format, no version, a newer version, an ol
   assert.deepEqual(readBenchModel('{"format":"silinx-system","version":3}'), { error: 'a System document of version 3: this Silinx reads version 2' });
   assert.deepEqual(readBenchModel('{"format":"silinx-system","version":2}').system, { format: SYSTEM_FORMAT, version: 2, name: 'system', nodes: [], links: [] });
   // (version 1's, before a node was a folder, #5488: not read, no backward compatibility, its message)
-  assert.equal(OLD_SYSTEM, 'a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again on a new project\'s bench (start multi), each device\'s files in its folder');
+  assert.equal(OLD_SYSTEM, 'a System document of version 1, made before each device was a folder of its project (#5488): this Silinx does not read it; make the System again on a new project\'s bench (start multi), each device\'s files in its folder');
   assert.deepEqual(readBenchModel('{"format":"silinx-system","version":1,"nodes":[{"id":"uno","kind":"mcu","firmware":"firmware/a.hex"}]}'), { error: OLD_SYSTEM });
 });
 

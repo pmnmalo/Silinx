@@ -93,7 +93,7 @@ test('#9231 errors: no such function, the arguments\' count, a program that does
   assert.match(bad.error, /^its program does not build: ERROR: pico\/main\.c:5:\d+: use of undeclared identifier 'c'/);
   const stuck = await tryIt('add', [1, 2], { text: `${MAIN}void SystemInit(void) { for (;;) { } }\n`, maxCycles: 20000 });
   assert.deepEqual(stuck, { error: 'its program did not reach the function within 20000 cycles' });
-  assert.deepEqual(await tryRp2040Function({ build: null, board: 'arduino-uno', files: {}, file: 'main.c', fn: 'add' }), { error: 'a Raspberry Pi Pico\'s C function is tried on a Pico\'s node (not arduino-uno)' });
+  assert.deepEqual(await tryRp2040Function({ build: null, board: 'arduino-uno', files: {}, file: 'main.c', fn: 'add' }), { error: 'a Raspberry Pi Pico\'s C function is tried on a Pico (not arduino-uno)' });
 });
 
 test('#9231 the MCP: try_it with a Pico\'s .c; the compiler\'s warning after its lines; its assembly\'s routines not yet, said', { timeout: 300000 }, async () => {

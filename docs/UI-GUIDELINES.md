@@ -231,7 +231,7 @@ whose question it answers, never under a name of its own.
   the document area shows the landing page of the task bar's button pressed (#8872, the maintainer's request): its icon,
   its name and what to do there, in its side panel's tab. Design's (the pen): "Open a source from the Design panel.";
   Simulate's (the wave): its test benches' line (none yet: the wizard or SSim's stimuli; a bench of several devices: Simulate
-  Bench and Simulate Node); Implement's (the lightning bolt): "Run the implementation's processes from the Implementation
+  Bench and Simulate Device); Implement's (the lightning bolt): "Run the implementation's processes from the Implementation
   panel."; Collaborate's (the branch): "Share the project, live or as a copy, or keep it in a Git repository, from the
   Collaboration panel.". A project's landing page has no button: the actions are its side panel's.
 - **Simulate is a tab of the side panel, not a task** (#8545, `web/js/tasks-sim-tab.js`): the **Simulation** tab, between
@@ -426,10 +426,10 @@ viewer of its own:
   Petri net, `[ASM]` of a C source), its HDL last (`[VHDL-93]` or `[VHDL-2008]`, the project's VHDL standard, #6147;
   `[Verilog]`). A badge's right-click opens the module's commands, which also hold every view its badges open. The views
   a row shows depend on its device (#6157, `core/source-types.js` deviceViews): an FPGA's drawing its gate-level
-  schematic and its HDL, a design project's its schematic, a microcontroller's and a node that is no device's neither (a
+  schematic and its HDL, a design project's its schematic, a microcontroller's and a part that is no device's neither (a
   shield's circuit: `[Circuit]` alone, no Set as Top Module, View RTL Schematic, Verify nor Test Bench).
 - A module's row names no file (#7576, the maintainer's): its badges say what it is drawn as, its path is the row's tip
-  (a device's top, an instance, a Library module, a chip of one on the bench, a processor node's drawn module). A row a
+  (a device's top, an instance, a Library module, a chip of one on the bench, a processor's drawn module). A row a
   meta describes keeps it: a device's (its board or part), the Library's (`lib/`). A file's row and its tab have its
   kind's icon (VHD, V, UCF, C, C++, H, INO, ASM, LD, PY, HEX, MEM, DAT…), its tip its kind in Add Source's words (#6126).
 - A row's **tags** are set apart from the modules' badges (#6155), in capitals (`web/js/design.js` treeItem,
@@ -587,6 +587,9 @@ and their places (`test/ui/emu-boards.test.js`).
   programmer tool to choose; its About says what it has instead (a Toolchain row: the families the Silinx toolchain
   implements, and that AMD Vivado and Intel Quartus Prime run in the Silinx application), and the Design Summary's tip
   points at no gear. The local application keeps Toolchain Settings, where ISE, Vivado and Quartus are set up.
+- **Device, not node** (#10567, #10939): a label or a message says *device* for a board or a chip of the bench, or its kind (an
+  FPGA, a microcontroller, a terminal, a circuit), never *node*, the word of the code, of the files' formats and of the MCP's
+  argument `node`. An analog circuit's nodes are nodes.
 - **Portuguese**: every label has its translation (`web/js/i18n.js` and its modules, anchored patterns), one translation per label: two dictionaries never translate one English label two ways (the earlier one's would win everywhere); a label whose meaning differs by place (an agreement in gender: 'none' is nenhum) gets a distinct English label there (Try it's No inputs / No outputs, #8280). An HDL port is a **porto** (os portos), a logic gate a **porta**; one exception, the serial port, is **a porta série** (#8291). `test/web-i18n.test.js` checks the labels written as literals (an element's `text:` and its `aria-label` among them, but those marked `data-no-i18n`), and `test/web-i18n-templates.test.js` every message or label built as a template literal (`${…}`), its holes given sample values; a template with no translation is on its reviewed list with its reason (a board's silkscreen, a tool's own diagnostic, the same in Portuguese) (#8959). A reason the server gives that the console shows inside a translated line is translated too. The console draws the interface's own lines in its language, a process's header and result among them (`Started : "Check Syntax".` is `Iniciado : "Verificar Sintaxe".`, `Process "Check Syntax" completed successfully` is `Processo "Verificar Sintaxe" concluído com sucesso`, whichever process and tool wrote them, #9178), and what Build All, Program, Connected Boards and a bench's Implement say themselves (`uno: programmed.` is `uno: programado.`, #9265, #10298), and the Collaboration tab's (what a commit, a push, a pull, a branch, a clone, a pull request, GitHub's checks or a merge did, `Pushed main to ana/lab.` is `Enviado (push) main para ana/lab.`, #10710; a git error stays in English whole, with its hint, #10714); a tool's own lines between them (`Parsing VHDL file …`, a compiler's diagnostics, a simulator's output) stay as the tool wrote them.
 - **Portuguese, the texts made from pieces** (a template, a joined string, a choice of two): translated too, by an anchored pattern, no English word left in the result. `test/web-i18n-made.test.js` reads them in every `web/js` file;
   a template whose holes take only some values has a real example in `test/i18n-made-examples.js`. A `<pre>` is not translated (a program, a report), but a wizard's summary, marked `data-i18n-lines`: line by line (#9399).

@@ -70,7 +70,7 @@
 .regmap-editor .regs-try-value-field { display: inline-flex; gap: 4px; align-items: baseline; }
 .regmap-editor .regs-try-value-field[hidden] { display: none; }
 .regmap-editor .regs-try-strobed { font-weight: 700; }
-/* a System simulated in a document of its own (#5581: Simulate Bench, Simulate Node): the Try it panel's view, the whole
+/* a System simulated in a document of its own (#5581: Simulate Bench, Simulate Device): the Try it panel's view, the whole
    document, its status line last */
 .sys-sim-doc { display: flex; flex-direction: column; height: 100%; }
 .sys-sim-doc .sys-sim-host { flex: 1; }

@@ -5,9 +5,9 @@ import { t } from './i18n.js';   // (an error's own text, read only inside its p
 
 /** A migration's reasons, one or several joined by '; ' (core/bench-migrate.js, #9590), each translated by its own pattern. */
 export const reasons = e => { const all = e.split('; '), pt = all.map(x => t(x)); return pt.some((x, i) => x !== all[i]) ? pt.join('; ') : t(e); };
-// (a run's name: Simulate Bench's, Simulate Node's, Try it's, the bench's or its devices', #8051: Emulate Bench's and Emulate
+// (a run's name: Simulate Bench's, Simulate Device's, Try it's, the bench's or its devices', #8051: Emulate Bench's and Emulate
 // Node's gone)
-const runName = n => { const m = /^Simulate Node (\S+)$/.exec(n), y = /^Try it: (.+)$/.exec(n); return m ? `${t('Simulate Node')} ${m[1]}` : y ? `Experimentar: ${y[1] === 'bench' ? 'bancada' : y[1]}` : t(n); };
+const runName = n => { const m = /^Simulate Device (\S+)$/.exec(n), y = /^Try it: (.+)$/.exec(n); return m ? `${t('Simulate Device')} ${m[1]}` : y ? `Experimentar: ${y[1] === 'bench' ? 'bancada' : y[1]}` : t(n); };
 // (a netlist model's name in a run's line, in small letters there, #8118: 'post-synthesis', Pós-Síntese)
 const modelPt = mo => t(mo.replace(/(^|[-\s])([a-z])/g, (m, a, c) => a + c.toUpperCase()));
 
@@ -30,7 +30,7 @@ export const SYSTEM_PT = {
   'Implement Bench': 'Implementar a Bancada', 'Synthesize': 'Sintetizar',   // (every FPGA node on its own board; a node's, #5446)
   'Build Plan': 'Plano de Construção', 'Build All': 'Construir Tudo',   // (the System's build plan and its nodes built, #5489)
   'Every device (Program All)': 'Todos os dispositivos (Programar Tudo)',   // (Program's choice of a device, #7925: web/js/program-choose.js)
-  'Program All': 'Programar Tudo', 'Program Node': 'Programar Nó', 'Choose the Board': 'Escolher a Placa', 'Skip': 'Saltar',   // (its nodes on their boards, #5489)
+  'Program All': 'Programar Tudo', 'Program Device': 'Programar Dispositivo', 'Choose the Board': 'Escolher a Placa', 'Skip': 'Saltar',   // (its nodes on their boards, #5489)
   // (an STM32 board programmed from the browser, #6647: web/js/bench-program-ui.js, web/js/bench-stm32-program.js)
   'Program the FPGA': 'Programar a FPGA', 'Program the STM32 Board': 'Programar a Placa STM32', 'Program the MSP430 LaunchPad': 'Programar a LaunchPad MSP430', 'Program the PIC24 Board': 'Programar a Placa PIC24', 'Download .hex': 'Descarregar .hex', 'From This Browser…': 'A Partir Deste Navegador…', 'ST-Link (WebUSB)…': 'ST-Link (WebUSB)…',
   'its serial bootloader (Web Serial)…': 'o seu bootloader série (Web Serial)…',
@@ -92,15 +92,15 @@ export const SYSTEM_PT = {
   'Emulate': 'Emular',
   // (an FPGA node's constraints file, #5581: web/js/bench-constraints-ui.js)
   'Its module\'s ports on its board\'s pins, written to its constraints file': 'Os portos do seu módulo nos pinos da sua placa, escritos no seu ficheiro de restrições',
-  'Each FPGA node\'s model:': 'O modelo de cada nó FPGA:', 'The model it runs on:': 'O modelo em que corre:',   // (a bench's; a lone FPGA's, #8118)
+  'Each FPGA\'s model:': 'O modelo de cada FPGA:', 'The model it runs on:': 'O modelo em que corre:',   // (a bench's; a lone FPGA's, #8118)
   // (the System Emulator's toolbar, #5613: web/js/bench-emu-view.js)
   'Run the bench at its rate until Pause': 'Correr a bancada ao seu ritmo até Pausa', 'Rate:': 'Ritmo:',
   'Advance one clock cycle of its FPGA board (a bench of several boards: one step of its scheduler, 100 µs)': 'Avançar um ciclo de relógio da sua placa FPGA (numa bancada de várias placas: um passo do seu escalonador, 100 µs)',
   'Power-cycle the boards: restart the bench from time 0 (its modules compiled again)': 'Desligar e ligar as placas: recomeçar a bancada do tempo 0 (os seus módulos compilados de novo)',
   'The emulation\'s rate against real time': 'O ritmo da emulação face ao tempo real',
   // (the Simulate task's tree of a System, #5581: web/js/bench-simulate-ui.js)
-  'Simulate the bench: Simulate Bench runs its devices together, a device\'s Simulate Node that device alone; the run opens here.': 'Simular a Bancada: Simular a Bancada corre os seus dispositivos juntos, Simular o Nó de um dispositivo corre-o sozinho; a execução abre aqui.',
-  'Simulate Bench': 'Simular a Bancada', 'Simulate Node': 'Simular o Nó', 'Simulation Properties…': 'Propriedades da Simulação…',
+  'Simulate the bench: Simulate Bench runs its devices together, a device\'s Simulate Device that device alone; the run opens here.': 'Simular a Bancada: Simular a Bancada corre os seus dispositivos juntos, Simular Dispositivo corre um só; a execução abre aqui.',
+  'Simulate Bench': 'Simular a Bancada', 'Simulate Device': 'Simular Dispositivo', 'Simulation Properties…': 'Propriedades da Simulação…',
   'Simulation Properties': 'Propriedades da Simulação', 'The devices Simulate Bench runs:': 'Os dispositivos que Simular a Bancada corre:',
   'Run time (ms):': 'Tempo de execução (ms):', 'Stimulus file:': 'Ficheiro de estímulos:',
   // (a System's bench rows, #5581, its Try it Properties, #8051: web/js/bench-emulate-ui.js)
@@ -155,7 +155,7 @@ export const SYSTEM_PT = {
   // the drawing
   'no interface': 'sem interface', 'Serial terminal': 'Terminal série', 'no circuit': 'sem circuito',
   // (a circuit node, #5215)
-  'Circuit': 'Circuito', 'Click the canvas to add a circuit node: a circuit of the project between the boards, its boards the nodes their labels name': 'Clique na tela para acrescentar um nó circuito: um circuito do projeto entre as placas, as suas placas os nós que as suas etiquetas nomeiam',
+  'Circuit': 'Circuito',
   'SPI clock (Hz)': 'Relógio SPI (Hz)', 'its SPI parts\' SCK (a Pmod AD1, DA2): its wires answer in a sixteenth of its period; empty: 3.125 MHz': 'o SCK das suas peças SPI (um Pmod AD1, DA2): os seus fios respondem num dezasseis avos do seu período; vazio: 3,125 MHz', 'no module': 'sem módulo', 'no firmware': 'sem firmware', 'no board': 'sem placa',
   'Not made: its file is not in the project folder: a click makes it': 'Não gerado: o seu ficheiro não está na pasta do projeto: um clique gera-o',   // (#7708)
   "its run's time: more than 0 and at most 10000 ms (10 s)": 'o tempo da sua corrida: mais de 0 e no máximo 10000 ms (10 s)',   // (a Simulation Properties' refusal, #5652, #6257)
@@ -174,7 +174,7 @@ export const SYSTEM_PT_PATTERNS = [
   // (an FPGA's modules, #7197: core/bench-edit.js changeNode)
   [/^(\S+): modules: (.+): not a module's name$/, '$1: módulos: $2: não é nome de um módulo'],
   [/^channel (\d+), group (\d+): (\d+) sent, (\d+) received$/, 'canal $1, grupo $2: $3 enviados, $4 recebidos'],
-  [/^no node of (\S+) is chosen to run$/, 'nenhum nó de $1 está escolhido para correr'],   // (Simulation and Emulation Properties' refusal, #6257)
+  [/^no device of (\S+) is chosen to run$/, 'nenhum dispositivo de $1 está escolhido para correr'],   // (Simulation and Emulation Properties' refusal, #6257)
   // (a bench's communication cables, #6328: core/circuit-cables.js, web/js/circuit-cables-ui.js)
   [/^(\S+): its cable (\S+): (.+)$/, (m, n, c, why) => `${n}: o seu cabo ${c}: ${t(why)}`],
   [/^(\S+) is on (\S+) already: an interface joins one cable or link$/, '$1 já está em $2: uma interface liga um só cabo ou ligação'],
@@ -182,7 +182,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+) is (\S+), (\S+) is (\S+): a cable joins two interfaces of one kind$/, '$1 é $2, $3 é $4: um cabo liga duas interfaces de um mesmo tipo'],
   [/^(\S+) and (\S+): an MQTT link joins a board's MQTT interface to an MQTT broker's$/, '$1 e $2: uma ligação MQTT liga a interface MQTT de uma placa à de um broker MQTT'],
   [/^(\S+): its board is not on the bench \(a board part labelled (\S+)\)$/, '$1: a sua placa não está na bancada (uma peça placa com a etiqueta $2)'],
-  [/^'([^']*)' is not a cable's end: node\.interface$/, "'$1' não é uma ponta de cabo: nó.interface"],
+  [/^'([^']*)' is not a cable's end: device\.interface$/, "'$1' não é uma ponta de cabo: dispositivo.interface"],
   [/^the bench has a cable named (\S+)$/, 'a bancada tem um cabo chamado $1'],
   [/^(\S+): on the bench, its (.+) \((\S+), labelled (\S+)\)$/, (m, id, title, part, lab) => `${id}: na bancada, ${/^(Terminal|Broker MQTT)$/.test(t(title)) ? 'o seu' : 'a sua'} ${t(title)} (${part}, com a etiqueta ${lab})`],   // (a Terminal, a broker: #6433)
   [/^(\S+) is a cable of the bench (\S*): delete it there$/, '$1 é um cabo da bancada $2: apague-o lá'],
@@ -198,7 +198,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+) has no interface to join, and its board takes no interface a cable could join$/, '$1 não tem nenhuma interface para ligar, e a sua placa não aceita nenhuma interface que um cabo possa ligar'],
   [/^(\S+) has no interface to join, and its board takes no (UART|GPIO|SPI|I²C|MQTT|PS UART) interface a cable could join$/, '$1 não tem nenhuma interface para ligar, e a sua placa não aceita nenhuma interface $2 que um cabo possa ligar'],
   [/^(\S+) has no interface to join: add one of the kinds its board takes( for this cable)? \(([^)]*)\)(?:, not '([^']*)')?$/, (_, n, c, k, x) => `${n} não tem nenhuma interface para ligar: acrescente uma, de um dos tipos que a sua placa aceita${c ? ' para este cabo' : ''} (${k})${x ? `, não '${x}'` : ''}`],
-  // (Program All / Program Node's board picked by hand, #5489: web/js/bench-program-ui.js)
+  // (Program All / Program Device's board picked by hand, #5489: web/js/bench-program-ui.js)
   [/^The board to program (\w+) on:$/, 'A placa onde programar $1:'],
   [/^(\w+): its board \(serial (.+)\) is not connected; another of its kind is:$/, '$1: a sua placa (número de série $2) não está ligada; outra do seu tipo está:'],
   [/^the (.+) gives no Identify sign yet: tell its boards apart by their serial numbers or ports$/, 'a $1 ainda não dá nenhum sinal de Identificar: distinga as suas placas pelos números de série ou portas'],
@@ -223,17 +223,17 @@ export const SYSTEM_PT_PATTERNS = [
   [/^Try it Properties: Try it runs (every device|.+?)(; (.+))?$/, (m, w, x, models) => `Propriedades do Experimentar: o Experimentar corre ${w === 'every device' ? 'todos os dispositivos' : w}${models ? `; ${models.replace(/(\S+) on its (.+?) model/g, (y, id, mo) => `${id} no seu modelo ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[mo] ?? mo}`)}` : ''}`],
   [/^Try it Properties: ([\s\S]+)$/, 'Propriedades do Experimentar: $1'],   // (after the specific one above, #6273)
   // (an FPGA node's constraints, #5601: web/js/bench-constraints-ui.js)
-  [/^([A-Za-z]\w*): an FPGA node with no module$/, '$1: um nó FPGA sem módulo'],
+  [/^([A-Za-z]\w*): an FPGA with no module$/, '$1: uma FPGA sem módulo'],
   [/^(\S+): no top module \(Set as Top Module on one of its modules\)$/, '$1: sem módulo de topo (Definir como Módulo de Topo num dos seus módulos)'],   // (core/bench-build.js, #7925)
   [/^([A-Za-z]\w*): the device's own chip \(([A-Z0-9-]+)\): run with the circuit its pins are wired to, not implemented on the bench; a board on the bench is$/, "$1: o próprio chip do dispositivo ($2): executado com o circuito a que os seus pinos estão ligados, não implementado na bancada; uma placa na bancada é"],   // (#7189, #8049)
   [/^([A-Za-z]\w*): no FPGA board '(.*)'$/, "$1: não há a placa FPGA '$2'"],
   // (a CPU node's drawing's last badge, #5488: web/js/design.js)
-  [/^The node's base language: (.+)$/, 'A linguagem de base do nó: $1'],
+  [/^The device's base language: (.+)$/, 'A linguagem de base do dispositivo: $1'],
   // (a CPU node's drawing's [C], #5486: web/js/design-cpu.js)
   [/^Not made: it has errors: (.+)$/, 'Não gerado: tem erros: $1'], [/^Not updated: (.+)$/, 'Não atualizado: $1'],
   [/^(FPGA|Microcontroller|Serial terminal|Circuit) ([A-Za-z]\w*)$/, (m, k, id) => `${{ FPGA: 'FPGA', Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k]} ${id}`],
   [/^Link ([A-Za-z]\w*)$/, 'Ligação $1'], [/^Waves \((.+)\)$/, 'Ondas ($1)'],
-  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): compiling…$/, (m, w) => `${runName(w)}: a compilar…`],   // (its console line, #6256)
+  [/^(Simulate Bench|Simulate Device \S+|Try it: [\w$]+(?:, [\w$]+)*): compiling…$/, (m, w) => `${runName(w)}: a compilar…`],   // (its console line, #6256)
   // (each FPGA's engine and why, the Board Emulator's notes, #8135: web/js/bench-emu-side.js engineNotes; the note's
   // own words its pattern's, web/js/i18n-console.js)
   [/^(Try it: [\w$]+(?:, [\w$]+)*): ([A-Za-z]\w*): ((?:the design is (?:compiled|simulated) |the event-driven engine by default )[\s\S]+)$/, (m, w, id, x) => `${runName(w)}: ${id}: ${t(x)}`],
@@ -247,8 +247,8 @@ export const SYSTEM_PT_PATTERNS = [
   [/^Run (\d+) ms$/, 'Correr $1 ms'], [/^Run the bench for (\d+) ms$/, 'Correr a bancada durante $1 ms'], [/^New: (\S+)$/, 'Novo: $1'],
   [/^Simulation Properties: (\S+) made, the bench's stimulus file \(its controls and the text typed, at their times\)\.$/,
     'Propriedades da Simulação: $1 criado, o ficheiro de estímulos da bancada (os seus controlos e o texto escrito, nos seus tempos).'],
-  [/^Simulation Properties: Simulate Bench runs (every node|.+?) for (\d+) ms(, its stimulus (\S+))?$/,
-    (m, w, ms, x, f) => `Propriedades da Simulação: Simular a Bancada corre ${w === 'every node' ? 'todos os nós' : w} durante ${ms} ms${f ? `, os seus estímulos ${f}` : ''}`],
+  [/^Simulation Properties: Simulate Bench runs (every device|.+?) for (\d+) ms(, its stimulus (\S+))?$/,
+    (m, w, ms, x, f) => `Propriedades da Simulação: Simular a Bancada corre ${w === 'every device' ? 'todos os dispositivos' : w} durante ${ms} ms${f ? `, os seus estímulos ${f}` : ''}`],
   // (an FPGA node's constraints file, #5581)
   [/^I\/O Pin Planning \((\S+)\)$/, 'Planeamento de Pinos de E/S ($1)'],
   [/^(\S+): no constraints file (\S+) yet: its module's ports are on no pin of its board \(its I\/O Pin Planning\)$/,
@@ -260,7 +260,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): its module's ports are on no pin of its board \(its I\/O Pin Planning\)$/, '$1: os portos do seu módulo não estão em nenhum pino da sua placa (o seu Planeamento de Pinos de E/S)'],
   // (the Emulate task's tree, #5581: a node's firmware and circuit, the System's row, a terminal's; what runs)
   [/^(\S+) \(bench\)$/, '$1 (bancada)'],
-  [/^(\S+) runs with the nodes it is linked to$/, '$1 corre com os nós a que está ligado'],
+  [/^(\S+) runs with the devices it is linked to$/, '$1 corre com os dispositivos a que está ligado'],
   // (a task's tree's rows as the Design pane's, #6537: a bench's, a node with nothing to run in that task)
   [/^(\S+) has nothing to (simulate|run|implement)$/, (m, id, t) => `${id} não tem nada a ${{ simulate: 'simular', run: 'correr', implement: 'implementar' }[t]}`],
   // (the Implement task's tree, #5581's part 4: a firmware given, a node Silinx does not program yet)
@@ -279,24 +279,24 @@ export const SYSTEM_PT_PATTERNS = [
   [/^the browser edition reaches no PKOB4 \(its protocol is Microchip's own\): load its (\S+) with MPLAB IPE, or program it from the local server$/, 'a edição de navegador não chega a nenhum PKOB4 (o seu protocolo é próprio da Microchip): carregue o seu $1 com o MPLAB IPE, ou programe-o a partir do servidor local'],
   [/^(\S+): it has no program \(a \.py of its folder, its Program\)$/, '$1: não tem programa (um .py da sua pasta, o seu Programa)'],
   // (an FPGA node's model, #5612)
-  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${modelPt(mo)} de ${id} ainda não está feito: o seu fluxo fá-lo primeiro.`],
+  [/^(Simulate Bench|Simulate Device \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${modelPt(mo)} de ${id} ainda não está feito: o seu fluxo fá-lo primeiro.`],
   [/^(Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is out of date: its flow makes it again\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${modelPt(mo)} de ${id} está desatualizado: o seu fluxo volta a fazê-lo.`],   // (#8118)
   // (a model with a cell that has no model, not run, #8135)
   [/^(Try it: [\w$]+(?:, [\w$]+)*): not run \((\S+)'s (.+) model has errors\)\.$/, (m, n, id, mo) => `${runName(n)}: não executado (o modelo ${modelPt(mo)} de ${id} tem erros).`],
-  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model could not be made$/, (m, n, id, mo) => `${runName(n)}: o modelo ${modelPt(mo)} de ${id} não pôde ser feito`],
-  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s flow made no (.+) model$/, (m, n, id, mo) => `${runName(n)}: o fluxo de ${id} não fez nenhum modelo ${modelPt(mo)}`],
+  [/^(Simulate Bench|Simulate Device \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model could not be made$/, (m, n, id, mo) => `${runName(n)}: o modelo ${modelPt(mo)} de ${id} não pôde ser feito`],
+  [/^(Simulate Bench|Simulate Device \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s flow made no (.+) model$/, (m, n, id, mo) => `${runName(n)}: o fluxo de ${id} não fez nenhum modelo ${modelPt(mo)}`],
   // (the emulation's load, #7199: core/emulation-load.js)
   [/^(\d+) (devices?): emulation at ([\d.]+)× real time$/, (m, n, d, r) => `${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}: emulação a ${r}× o tempo real`],
-  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): the emulation runs at ([\d.]+)× real time \((\d+) (devices?)\), slowed down to keep up(: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster)?$/,
+  [/^(Simulate Bench|Simulate Device \S+|Try it: [\w$]+(?:, [\w$]+)*): the emulation runs at ([\d.]+)× real time \((\d+) (devices?)\), slowed down to keep up(: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster)?$/,
     (m, w, r, n, d, more) => `${runName(w)}: a emulação corre a ${r}× o tempo real (${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}), abrandada para acompanhar${more ? ': o Silinx no seu computador (o zip da sua versão, corrido com Node.js) corre-a mais depressa' : ''}`],
   // (a Pico's firmware with no address of its folder: core/bench-sim-rp2040.js, #8560, #8581)
-  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): the Raspberry Pi Pico's firmware has no address here \(neither the local server's \/vendor\/rp2040\/ nor the site's assets\)$/,
+  [/^(Simulate Bench|Simulate Device \S+|Try it: [\w$]+(?:, [\w$]+)*): the Raspberry Pi Pico's firmware has no address here \(neither the local server's \/vendor\/rp2040\/ nor the site's assets\)$/,
     (m, w) => `${runName(w)}: o firmware do Raspberry Pi Pico não tem aqui endereço (nem o /vendor/rp2040/ do servidor local nem os recursos do site)`],
   // (a node's firmware compiled in the browser edition: web/js/bench-firmware-ui.js, #4695 phase 5)
-  [/^(.+): the node has no sketch \(an \.ino\) nor assembly program \(an \.asm\) in its folder (.+)\/: write one, or give the node a \.hex made elsewhere$/,
-    '$1: o nó não tem sketch (um .ino) nem programa em assembly (um .asm) na sua pasta $2/: escreva um, ou dê ao nó um .hex feito noutro lado'],
-  [/^(.+): (\w+): (\d+) assembly files in its folder (.+)\/ \((.+)\): Silinx's assembler builds one, the one named as the node's firmware \(its \.hex\)$/,
-    '$1: $2: $3 ficheiros de assembly na sua pasta $4/ ($5): o assembler do Silinx constrói um, o que tem o nome do programa (firmware) do nó (o seu .hex)'],
+  [/^(.+): the device has no sketch \(an \.ino\) nor assembly program \(an \.asm\) in its folder (.+)\/: write one, or give the device a \.hex made elsewhere$/,
+    '$1: o dispositivo não tem sketch (um .ino) nem programa em assembly (um .asm) na sua pasta $2/: escreva um, ou dê ao dispositivo um .hex feito noutro lado'],
+  [/^(.+): (\w+): (\d+) assembly files in its folder (.+)\/ \((.+)\): Silinx's assembler builds one, the one named as the device's firmware \(its \.hex\)$/,
+    '$1: $2: $3 ficheiros de assembly na sua pasta $4/ ($5): o assembler do Silinx constrói um, o que tem o nome do programa (firmware) do dispositivo (o seu .hex)'],
   [/^PS UART (\S+)$/, 'UART do PS $1'],
   [/^(\S+) Device Status$/, 'Estado do dispositivo $1'], [/^Design Summary \((\S+)\)$/, 'Resumo do Projeto ($1)'],   // (a node's Design Summary, #5632)
   [/^View Memory Report: no report yet for (\S+): run its Build first$/, 'Ver Relatório de Memória: ainda não há relatório de $1: corra primeiro o seu Construir'],   // (#6542)
@@ -314,7 +314,6 @@ export const SYSTEM_PT_PATTERNS = [
   [/^([^:]+): (\S+) is (\S+)'s program: no module written$/, '$1: $2 é o programa de $3: módulo não escrito'],
   [/^(\d+) registers? · (\d+) bytes?$/, (m, n, b) => `${n} ${n === '1' ? 'registo' : 'registos'} · ${b} byte${b === '1' ? '' : 's'}`],
   [/^(\d+) wires? · (\d+) links?$/, (m, n, l) => `${n} ${n === '1' ? 'fio' : 'fios'} · ${l} ${l === '1' ? 'ligação' : 'ligações'}`],
-  [/^(\d+) nodes? · (\d+) links?$/, (m, n, l) => `${n} ${n === '1' ? 'nó' : 'nós'} · ${l} ${l === '1' ? 'ligação' : 'ligações'}`],
   // (the System's simulation refused, its Simulation Properties' refusals, #5652: after the Simulation Properties' own lines)
   [/^cannot simulate (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível simular ${p}: ${t(e)}`],
   [/^cannot check (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível verificar ${p}: ${t(e)}`],   // (Check Bench, #6633)
@@ -326,9 +325,9 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): a stimulus file is a \.stim\.json$/, '$1: um ficheiro de estímulos é um .stim.json'], [/^(\S+): no such file in the project$/, '$1: não existe esse ficheiro no projeto'],
   [/^Simulation Properties: ([\s\S]+)$/, (m, e) => `Propriedades da Simulação: ${t(e)}`],
   [/^the project '([^']+)' has no device to program on its bench$/, (m, p) => `o projeto '${p}' não tem nenhum dispositivo para programar na sua bancada`],   // (Program's, #7925)
-  // (Program All / Program Node refused, web/js/bench-program-ui.js)
-  [/^(Program All|Program Node): the bench is not open$/, (m, n) => `${t(n)}: a bancada não está aberta`],
-  [/^(Program All|Program Node): no device '([^']+)' to program on the bench$/, (m, n, id) => `${t(n)}: nenhum dispositivo '${id}' para programar na bancada`],
+  // (Program All / Program Device refused, web/js/bench-program-ui.js)
+  [/^(Program All|Program Device): the bench is not open$/, (m, n) => `${t(n)}: a bancada não está aberta`],
+  [/^(Program All|Program Device): no device '([^']+)' to program on the bench$/, (m, n, id) => `${t(n)}: nenhum dispositivo '${id}' para programar na bancada`],
   [/^(\S+): (\S+): the PS's starter program written$/, '$1: $2: o programa inicial do PS escrito'],
   [/^a PS program is a Zynq board's \((the [^()]+)\): this project's board is (\S+)$/, (m, bs, b) => `um programa do PS é de uma placa Zynq (${theBoards(bs)}): a placa deste projeto é ${b}`],
   [/^a PS program is a Zynq board's \((the [^()]+)\): this project's board is none \(a Zynq device of the bench: its PS program in its Properties\)$/, (m, bs) => `um programa do PS é de uma placa Zynq (${theBoards(bs)}): este projeto não tem placa (um dispositivo Zynq da bancada: o seu programa do PS nas suas Propriedades)`],
@@ -359,8 +358,8 @@ export const SYSTEM_PT_PATTERNS = [
   [/^circuit ([A-Za-z]\w*): (\S+) sounds at (\S+) Hz$/, 'circuito $1: $2 soa a $3 Hz'],
   [/^circuit ([A-Za-z]\w*): (\S+) is silent$/, 'circuito $1: $2 está silencioso'],
   [/^circuit ([A-Za-z]\w*): (\S+) ((?:\|[^|]*\|)+)$/, 'circuito $1: $2 $3'],
-  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): paused at (.+)\.$/, (m, n, at) => `${runName(n)}: em pausa a ${at}.`],
-  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (.+) ready, (\d+) (wire|board)\(s\)\.$/,
+  [/^(Simulate Bench|Simulate Device \S+|Try it: [\w$]+(?:, [\w$]+)*): paused at (.+)\.$/, (m, n, at) => `${runName(n)}: em pausa a ${at}.`],
+  [/^(Simulate Bench|Simulate Device \S+|Try it: [\w$]+(?:, [\w$]+)*): (.+) ready, (\d+) (wire|board)\(s\)\.$/,
     (m, n, ids, k, w) => `${runName(n)}: ${ids} pronto(s), ${k} ${w === 'wire' ? 'fio(s)' : 'placa(s)'}.`],
-  [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): ([\s\S]+)$/, (m, n, line) => `${runName(n)}: ${t(line)}`],
+  [/^(Simulate Bench|Simulate Device \S+|Try it: [\w$]+(?:, [\w$]+)*): ([\s\S]+)$/, (m, n, line) => `${runName(n)}: ${t(line)}`],
 ];

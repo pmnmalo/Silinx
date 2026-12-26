@@ -43,7 +43,7 @@ function bench() {
   return normalizeCircuit({ name: 'bench', parts, wires: [{ id: 'w1', points: [[S.x, S.y], [A.x, A.y]] }, { id: 'w2', points: [[Y.x, Y.y], [L.x, L.y]] }, { id: 'w3', points: [[K.x, K.y], [G.x, G.y]] }] });
 }
 
-test('#7194 a circuit node with its chips\' runner: a buffer\'s chip lights the LED while the switch is on; without one, nothing', () => {
+test('#7194 a circuit with its chips\' runner: a buffer\'s chip lights the LED while the switch is on; without one, nothing', () => {
   const m = bench();
   const lit = (n) => n.sim.outputs().D1;
   const run = new CircuitNode({ model: m, pins: [], runner: chipRunner({ hdl: [{ path: 'src/inv.vhd', text: BUF }] }) });

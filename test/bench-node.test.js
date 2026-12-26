@@ -33,9 +33,9 @@ test('a microcontroller\'s firmware and Python firmware, an FPGA\'s variant, PS 
 test('refused, as the System\'s checks say it: a setting of another kind, a value out of place, a part that is no node, none there', () => {
   assert.deepEqual(setNodeProps(bench(), 'A1', { runtime: 'bogus' }), { error: "pico: the Raspberry Pi Pico's firmware is micropython or circuitpython, not bogus" });
   assert.deepEqual(setNodeProps(bench(), 'A1', { firmware: 'other/x.py' }), { error: "pico: its firmware 'other/x.py' is not in its folder pico/" });
-  assert.deepEqual(setNodeProps(bench(), 'A1', { module: 'top' }), { error: "A1 (pico) has no node setting 'module' (firmware, runtime, mcu, lang, modules, usb)" });
+  assert.deepEqual(setNodeProps(bench(), 'A1', { module: 'top' }), { error: "A1 (pico) has no device setting 'module' (firmware, runtime, mcu, lang, modules, usb)" });
   assert.deepEqual(setNodeProps(bench(), 'F1', { lang: 'cobol' }).error?.startsWith('zybo: '), true);
-  assert.deepEqual(setNodeProps(bench(), 'T1', { module: 'x' }), { error: "T1 (term) has no node setting 'module' (none)" });
+  assert.deepEqual(setNodeProps(bench(), 'T1', { module: 'x' }), { error: "T1 (term) has no device setting 'module' (none)" });
   assert.deepEqual(setNodeProps(bench(), 'D1', { module: 'x' }), { error: 'D1 (led) is no device of the bench: a board, a Terminal or an MQTT broker is' });
   assert.deepEqual(setNodeProps(bench(), 'X9', {}), { error: 'no part X9 in the circuit' });
   // (an FPGA's pins: its constraints file's, not its part's, #6700; with its constraints file named, said)
@@ -49,7 +49,7 @@ test('an FPGA\'s interfaces set on its part, each checked as Add Interface check
   assert.deepEqual(r.model.parts[1].interfaces, [{ name: 'uart', kind: 'uart', tx: 'JE1', rx: 'JE2', baud: 9600, frame: '8N1' }, { name: 'bus', kind: 'i2c', scl: 'JE3', sda: 'JE4', hz: 100000 }]);
   assert.deepEqual(setNodeProps(bench(), 'F1', { interfaces: [{ name: 'u', kind: 'uart' }, { name: 'u', kind: 'uart' }] }), { error: "zybo: an interface named 'u' is there already" });
   assert.deepEqual(setNodeProps(bench(), 'F1', { interfaces: 'uart' }), { error: 'zybo: interfaces: a list of { name, kind, … }' });
-  assert.deepEqual(setNodeProps(bench(), 'A1', { interfaces: [] }), { error: "A1 (pico) has no node setting 'interfaces' (firmware, runtime, mcu, lang, modules, usb)" });
+  assert.deepEqual(setNodeProps(bench(), 'A1', { interfaces: [] }), { error: "A1 (pico) has no device setting 'interfaces' (firmware, runtime, mcu, lang, modules, usb)" });
 });
 
 // (#6675: a Zynq's PS clocks and a board's USB id, as the Circuit editor's Properties set them)
@@ -118,7 +118,7 @@ test('an interface\'s edit refused with the System editor\'s words: its fields\'
   assert.deepEqual(editInterface(withUart(), 'F1', { change: 'uart', fields: { frame: '9X9' } }), { error: "fpga.uart: the frame is its data bits (5 to 8), its parity (N, E, O) and its stop bits (1, 2), as 8N1, not '9X9'" });
   assert.deepEqual(editInterface(withUart(), 'F1', { add: { kind: 'uart', name: 'uart' } }), { error: "fpga: an interface named 'uart' is there already" });
   assert.deepEqual(editInterface(board(), 'M1', { add: { kind: 'uart' } }), { error: "uno: a microcontroller's UARTs are its board's (Serial)" });
-  assert.deepEqual(editInterface(board(), 'M1', { remove: 'Serial' }), { error: "uno.Serial: the board's UART stays (remove the node instead)" });
+  assert.deepEqual(editInterface(board(), 'M1', { remove: 'Serial' }), { error: "uno.Serial: the board's UART stays (remove the device instead)" });
   assert.deepEqual(editInterface(board(), 'M1', { change: 'Serial', fields: { name: 'S' } }), { error: "uno.Serial: this interface has no field 'name' to change (baud, frame)" });
   assert.deepEqual(editInterface(board(), 'M1', { add: { kind: 'mqtt' } }), { error: "uno: an MQTT interface is a network's: a Pico W's, a Pico 2 W's or an ESP32's" });
   assert.deepEqual(editInterface(board(), 'F1', { remove: 'x' }), { error: "fpga: no interface 'x'" });

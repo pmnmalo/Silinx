@@ -122,12 +122,12 @@ test('#5489 the node\'s usb in the document, its edit and its check', () => {
   assert.equal(changeNode(r.system, 'uno', { usb: null }).system.nodes[0].usb, undefined);
   assert.deepEqual(changeNode(back, 'uno', { usb: { vendor: 'zz' } }), { error: 'uno: its USB vendor id \'zz\' is not 4 hexadecimal digits' });
   assert.deepEqual(changeNode(back, 'uno', { usb: 'A1' }), { error: 'uno: its usb is { vendor, product, serial }' });
-  assert.deepEqual(changeNode(back, 'term', { usb: { serial: 'x' } }), { error: 'term: a Serial terminal node has no field \'usb\' (id, x, y)' });
+  assert.deepEqual(changeNode(back, 'term', { usb: { serial: 'x' } }), { error: 'term (Serial terminal) has no field \'usb\' (id, x, y)' });
   assert.deepEqual(changeNode({ nodes: [FPGA] }, 'fpga', { usb: { serial: 'D1' } }).system.nodes[0].usb, { serial: 'D1' });
   // the check: one serial number one board; an id that is not one
   const two = normalizeSystem({ nodes: [{ ...UNO, usb: { serial: 'A1' } }, { ...NANO, usb: { serial: 'A1' } }, { ...FPGA, usb: { vendor: '14x3' } }] });
   assert.deepEqual(checkSystem(two).filter(d => /USB/.test(d.message)).map(d => [d.severity, d.message]), [
-    ['error', 'uno and nano have the same USB serial number A1: one board is one node'],
+    ['error', 'uno and nano have the same USB serial number A1: one board is one device'],
     ['error', 'fpga: its USB vendor id \'14x3\' is not 4 hexadecimal digits'],
   ]);
 });

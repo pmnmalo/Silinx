@@ -44,7 +44,7 @@ export const SYSTEM_FORMAT = 'silinx-system';
 // firmware/, are not read: no backward compatibility, roadmap #5479)
 export const SYSTEM_VERSION = 2;
 /** Why a System document of version 1 is not read (#5488), the interface's and the MCP's words. */
-export const OLD_SYSTEM = 'a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again on a new project\'s bench (start multi), each device\'s files in its folder';
+export const OLD_SYSTEM = 'a System document of version 1, made before each device was a folder of its project (#5488): this Silinx does not read it; make the System again on a new project\'s bench (start multi), each device\'s files in its folder';
 // (a design node: a design and simulation project's drawings, no board: the Digital Logic profile's, #5440)
 export const NODE_KINDS = ['fpga', 'mcu', 'terminal', 'circuit', 'design', 'broker'];
 /** The kinds of node that are ticked to run; a terminal runs with the nodes it is linked to. */
@@ -195,7 +195,7 @@ export function normalizeSystem(m) {
 }
 
 /** Why `id` is no node's id (#5446: a letter, then letters, digits and _), the System editor's and the MCP's words. */
-export const nodeIdError = id => `'${id}' is not a node's id: a letter, then letters, digits and _`;
+export const nodeIdError = id => `'${id}' is not a device's id: a letter, then letters, digits and _`;
 
 /** A System document's text read: { system } or { error } (not JSON, not a System, a newer version, a node's id that is
  *  no identifier). A bench's: `circuits` the project's circuits ({ path: text }), its sub-circuits' devices among its
@@ -220,7 +220,7 @@ export function readBenchModel(text, { path = BENCH_PATH, project = null, circui
   if (bad) return { error: nodeIdError(bad.id) };
   // (a node's base language one of its kind's, #5488: never replaced by the default unsaid)
   const wrong = (Array.isArray(m.nodes) ? m.nodes : []).find(n => n?.lang != null && nodeLangs(n.kind).length && langError(n.kind, n.lang));
-  if (wrong) return { error: `node ${wrong.id}: ${langError(wrong.kind, wrong.lang)}` };
+  if (wrong) return { error: `device ${wrong.id}: ${langError(wrong.kind, wrong.lang)}` };
   const chip = chipRefusal(system);
   if (chip) return { error: chip };
   return { system };
@@ -409,7 +409,7 @@ export function benchPartDef(type) {
 // (a node's chip one its board takes, #10068: never replaced by the board's unsaid)
 function chipRefusal(system) {
   const n = system.nodes.find((x) => mcuError(x));
-  return n ? `node ${n.id}: ${mcuError(n)}` : null;
+  return n ? `device ${n.id}: ${mcuError(n)}` : null;
 }
 
 // a bench's System, read as a System document's (its node ids identifiers)

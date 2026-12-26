@@ -50,8 +50,8 @@ const said = d => `${d.severity}: ${d.message}`;
 // what the check says of a single device project's FPGA node, from its silinx.json alone (an independent reading of its rules)
 function expectedFpga(pj) {
   const out = [];
-  if (!pj.top) out.push('error: fpga: an FPGA node with no module');
-  if (!pj.board) out.push('error: fpga: an FPGA node with no board');
+  if (!pj.top) out.push('error: fpga: an FPGA with no module');
+  if (!pj.board) out.push('error: fpga: an FPGA with no board');
   else if (!resolveBoard(pj.board, { part: pj.device?.part })) out.push(`error: fpga: no FPGA board '${pj.board}'`);
   return out;   // (alone, it joins nothing, and that is no warning since #5756: a System of one node)
 }
@@ -149,7 +149,7 @@ test('#5416 phase 3: a design and simulation project; the old kind id, a profile
   const d = projectBenchModel({ name: 'dl', kind: 'design', top: 'adder', board: 'basys2', onBench: [] });   // (no device on its bench, #7925: not its kind)
   assert.deepEqual(d.model.nodes, [{ id: 'design', kind: 'design', module: 'adder', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }]);
   assert.equal(d.implicit, true);   // (the System derived, the project no multi-device one; its node no `implicit` of its own, #7200's step 3)
-  // (a design node a node kind of a System document since #5440, the Digital Logic profile's: alone, no warning, #5756)
+  // (a design a node kind of a System document since #5440, the Digital Logic profile's: alone, no warning, #5756)
   assert.deepEqual(checkSystem(d.model).map(said), []);
   // the old kind id of #5411, a profile: neither read, its bench's devices say it (#7925)
   const { pj, files, texts } = project('examples/uart-avr/silinx.json');
@@ -173,12 +173,12 @@ test('#5416 phase 3: a design and simulation project; the old kind id, a profile
   assert.deepEqual(projectBenchModel(null).model.nodes.map(n => [n.kind, n.module, n.board]), [['fpga', null, null]]);
 });
 
-test('#7892 a project of one node: its kind its bench\'s, not its profile: no device on it a design node, an FPGA on it its node; its bench\'s text first, then the devices it was read with', async () => {
+test('#7892 a project of one node: its kind its bench\'s, not its profile: no device on it a design, an FPGA on it its node; its bench\'s text first, then the devices it was read with', async () => {
   const { missingBench } = await import('../core/project-bench.js');
   const fpga = { name: 'f', profile: 'fpga', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: 'top' };
   const withBoard = missingBench(fpga, []).text, empty = missingBench({ name: 'c', profile: 'logic', top: 'top' }, []).text;
   const kind = (pj, texts) => projectBenchModel(pj, { files: Object.keys(texts ?? {}), texts }).model.nodes.map((n) => [n.kind, n.module]);
-  // (an FPGA project whose board was taken off its bench: a design node; a circuit given a board: its FPGA's)
+  // (an FPGA project whose board was taken off its bench: a design; a circuit given a board: its FPGA's)
   assert.deepEqual(kind(fpga, { [BENCH]: empty }), [['design', 'top']]);
   assert.deepEqual(kind({ ...fpga, profile: 'logic' }, { [BENCH]: withBoard }), [['fpga', 'top']]);
   // (no bench's text: the devices it was read with, onBench; neither: one FPGA's, whatever its profile, #7925)

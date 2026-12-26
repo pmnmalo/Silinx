@@ -133,7 +133,7 @@ export function deviceScopes(pj, { files = [], texts = {} } = {}) {
 export const hlsRefusal = (path, inCpu) => {
   const cpu = inCpu(path);
   return cpu === 'ps' ? `${path} is a Zynq's PS's C: it is built for its Cortex-A9, not by Silinx HLS`
-    : cpu ? `${path} is a microcontroller node's C: it is built for its board, not by Silinx HLS` : null;
+    : cpu ? `${path} is a microcontroller's C: it is built for its board, not by Silinx HLS` : null;
 };
 
 /** The pins a node gives its drawings' ports: { port: [pins] }, from its GPIO interfaces named as the ports. */
@@ -175,14 +175,14 @@ export function drawingC(path, text, { lang = 'c', pins = {}, board = null, mcu,
   const b = board && lang !== 'micropython' ? nodeMcuBoard({ board, mcu }) : null;
   const reg = b ? REGISTER_C[b.arch] : null;
   if (b && b.arch !== 'avr' && !reg) return fail(null, [`a drawing's C for the ${b.name}'s ${b.mcu} is not made yet: only an Arduino's, a PIC24's, an STM32's and an MSP430's are`], true);
-  if (reg && lang === 'cpp') return fail(null, [`the ${b.name}'s ${b.mcu} runs C (${reg.compiler}): its node's language is C, not C++`], true);
+  if (reg && lang === 'cpp') return fail(null, [`the ${b.name}'s ${b.mcu} runs C (${reg.compiler}): its device's language is C, not C++`], true);
   if (lang === 'micropython' && pyNotMade(board)) return fail(null, [pyNotMade(board)], true);
   const r = reactiveFromFile(path, text);
   if (r.errors) return fail(null, r.errors.map((d) => d.message));
   const py = lang === 'micropython';
   const pyBoard = py ? pyBoardOf(board) : null;
   // (a MicroPython node on an Arduino: the ESP32's program, on its free pins, said)
-  const notPy = py && board && !pyBoard ? `the node's board, the ${mcuBoard(board)?.name ?? board}, does not run MicroPython: its program is the ${PY_BOARDS.esp32.name}'s, on its free pins` : null;
+  const notPy = py && board && !pyBoard ? `the device's board, the ${mcuBoard(board)?.name ?? board}, does not run MicroPython: its program is the ${PY_BOARDS.esp32.name}'s, on its free pins` : null;
   // (a port its node names but not the drawing: not the drawing's)
   const own = notPy ? {} : Object.fromEntries(Object.entries(pins).filter(([p]) => [...r.model.inputs, ...r.model.outputs].some((x) => x.name === p)));
   const opts = { pins: own, ...(tickMs ? { tickMs } : {}) };

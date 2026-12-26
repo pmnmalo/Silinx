@@ -1,5 +1,5 @@
 // A System's nodes programmed on their boards, from the interface (#5489's part 3, #5447): the System row's Program All
-// and a node's Program Node. The steps first (GET /projects/:p/program-plan: each node's board matched by its USB id);
+// and a node's Program Device. The steps first (GET /projects/:p/program-plan: each node's board matched by its USB id);
 // a node whose board is missing or not told apart from another asks which connected board it is (why, in the console
 // with the job's plan), the user's choice an
 // override of the match (Skip: not programmed); then the local server's job (POST /projects/:p/program-system,
@@ -122,7 +122,7 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
     const serialOf = n => (n && Object.hasOwn(stored, n.id) ? stored[n.id] : n?.usb?.serial ?? null);
     for (const [id, why] of Object.entries(refused)) log(`ERROR: ${id}: not programmed: ${why}`);
     for (const id of ids) {
-      const node = sys?.nodes.find(n => n.id === id), r = { id, status: 'failed', image: images[id], programmer: 'Web Serial (its bootloader)', board: null, error: 'no such node' };
+      const node = sys?.nodes.find(n => n.id === id), r = { id, status: 'failed', image: images[id], programmer: 'Web Serial (its bootloader)', board: null, error: 'no such device' };
       nodes.push(r);
       // (its error, as it said it)
       const said = (l, c) => { const m = new RegExp(`^ERROR: ${id}: (.*)$`).exec(l); if (m) r.error = m[1]; log(l, c); };
@@ -166,7 +166,7 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
   } finally { procState.busy = false; }
 }
 
-// the browser edition's Program All / Program Node: the FPGA devices over their boards' USB (#7984), the Arduino nodes over
+// the browser edition's Program All / Program Device: the FPGA devices over their boards' USB (#7984), the Arduino nodes over
 // Web Serial, the STM32 boards' over WebUSB or Web Serial (#6647), a MicroPython node's over its raw REPL on Web Serial
 // (#8945), the others refused (a PIC24's PKOB4 and an MSP430's eZ-FET, their .hex offered; a CircuitPython node's copied by
 // hand, #5697)
@@ -196,8 +196,8 @@ async function inBrowser(name, node) {
 }
 
 /** The node `node` (its id), or every node of the System ('*'), programmed on its board; whether it ended well. One run
- *  at a time, as an implementation. `label`: the process's name (an FPGA node's Program Node, a processor's Program, #6542). */
-export async function runProgramNodes(node = '*', label = 'Program Node') {
+ *  at a time, as an implementation. `label`: the process's name (an FPGA node's Program Device, a processor's Program, #6542). */
+export async function runProgramNodes(node = '*', label = 'Program Device') {
   const name = node === '*' ? 'Program All' : `${label} (${node})`;
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   // (an untrusted project's refused before any board or port is asked for, Web Serial's too, #6236: its Trust Project button)
@@ -208,7 +208,7 @@ export async function runProgramNodes(node = '*', label = 'Program Node') {
   if (api.standalone) return inBrowser(name, node);
   let plan;
   try { plan = await api.programPlan(S.project.name, node); } catch (e) { logError(`${name}: ${e.message}`); return false; }
-  // (an Arduino's Program Node whose board the local server does not see: Web Serial offered, #5448)
+  // (an Arduino's Program Device whose board the local server does not see: Web Serial offered, #5448)
   const lone = node !== '*' && plan.steps[0];
   // (#8945: a MicroPython node's too, over its raw REPL)
   const web = !!lone && lone.kind === 'mcu' && ['avrdude', 'repl'].includes(lone.programmer) && !!lone.image && (lone.choose || /has no serial port/.test(lone.refused || '')) && hasWebSerial();

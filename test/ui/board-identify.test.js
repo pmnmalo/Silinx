@@ -1,6 +1,6 @@
 // UI (#8232): Identify, which physical board is which, never a real board: djtgcfg a stand-in written here (its arguments
 // logged), the USB listing's stand-in (test/fixtures/usb-devices-stub), the identifying bitstreams in the cache already (no
-// build). The uart-avr example's Basys2 with two of its boards connected: Program Node asks which (Choose the Board), its
+// build). The uart-avr example's Basys2 with two of its boards connected: Program Device asks which (Choose the Board), its
 // Identify… lists them, numbered, each with its sign; Show Sign makes board 2 signal (djtgcfg on its serial number, the
 // identifying design, a run in the console); This One stores it on this computer, and the FPGA is programmed on it with no
 // question nor "chosen by hand"; that board gone and another of its kind there: Use Another Board, Use This Board stores and
@@ -60,9 +60,9 @@ uiTest('#8232 Identify: board 2 signals, This One stores it, Program takes it; a
   await page.leftTab('design');
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the bench, its top row' });
   await page.treeRow('#hier', 'fpga', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program Node'), [], { what: 'the FPGA\'s processes' });
-  // Program Node: which board, Identify…
-  await page.treeRow('#procs', 'Program Node', { exact: true, dbl: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program Device'), [], { what: 'the FPGA\'s processes' });
+  // Program Device: which board, Identify…
+  await page.treeRow('#procs', 'Program Device', { exact: true, dbl: true });
   await title(page, 'Choose the Board');
   assert.deepEqual(await buttons(page), ['Program', 'Identify…', 'Skip']);
   await press(page, 'Identify…');
@@ -81,28 +81,28 @@ uiTest('#8232 Identify: board 2 signals, This One stores it, Program takes it; a
   await title(page, 'Identify the Board');
   await page.eval(() => document.querySelectorAll('.dlg .identify-pick')[1].click());
   await press(page, 'This One');
-  await page.waitConsole(/^Process "Program Node \(fpga\)" completed successfully$/m, { timeout: 60000 });
+  await page.waitConsole(/^Process "Program Device \(fpga\)" completed successfully$/m, { timeout: 60000 });
   assert.match(progLog().trim().split('\n').pop(), /^djtgcfg prog -d SN:D2 -i 0 -f .*uart\.bit$/);
   const all = await lines(page);
   assert.deepEqual(all.filter((l) => /^WARNING/.test(l) && /chosen by hand/.test(l)), [], 'its board stored, not chosen by hand');
   assert.deepEqual(Object.values(serials()), [{ fpga: 'D2' }]);
   // (that board gone, another of its kind there: Use Another Board)
   boards(D1);
-  await page.treeRow('#procs', 'Program Node', { exact: true, dbl: true });
+  await page.treeRow('#procs', 'Program Device', { exact: true, dbl: true });
   await title(page, 'Use Another Board');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .dlg-body p')].map((p) => p.textContent)), [
     'fpga: its board (serial D2) is not connected; another of its kind is:', 'USB 1443:0007, serial D1 (Digilent USB Device)', 'Use it, and store it as its board on this computer?']);
   assert.deepEqual(await buttons(page), ['Use This Board', 'Identify…', 'Skip']);
   await press(page, 'Use This Board');
-  await page.waitFor(() => window.__console().split('\n').filter((l) => l === 'Process "Program Node (fpga)" completed successfully').length === 2, [], { what: 'the second Program Node', timeout: 60000 });
+  await page.waitFor(() => window.__console().split('\n').filter((l) => l === 'Process "Program Device (fpga)" completed successfully').length === 2, [], { what: 'the second Program Device', timeout: 60000 });
   assert.match(progLog().trim().split('\n').pop(), /^djtgcfg prog -d SN:D1 -i 0 -f .*uart\.bit$/);
   assert.deepEqual(Object.values(serials()), [{ fpga: 'D1' }]);
   // Portuguese: Choose the Board's Identify… and Identify's dialog
   boards(D1, D2);
   await env.server.api('PUT', '/api/projects/Ident/board-serial', { node: 'fpga', serial: null });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Programar Nó'), [], { what: 'Portuguese' });
-  await page.treeRow('#procs', 'Programar Nó', { exact: true, dbl: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Programar Dispositivo'), [], { what: 'Portuguese' });
+  await page.treeRow('#procs', 'Programar Dispositivo', { exact: true, dbl: true });
   await title(page, 'Escolher a Placa');
   assert.deepEqual(await buttons(page), ['Programar', 'Identificar…', 'Saltar']);
   await press(page, 'Identificar…');

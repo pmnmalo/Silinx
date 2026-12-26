@@ -22,7 +22,7 @@ const shared = () => globalThis[KEY] ?? Object.defineProperty(globalThis, KEY, {
 function denied() { throw new Error(DENIED_TEXT); }
 
 /** What a program that calls a JavaScript value not its bridge's is told (its run ends). */
-export const DENIED_TEXT = 'a MicroPython node\'s program reaches no JavaScript but its node\'s (machine, microbit, time): js and jsffi give it nothing to call';
+export const DENIED_TEXT = 'a MicroPython device\'s program reaches no JavaScript but its device\'s (machine, microbit, time): js and jsffi give it nothing to call';
 
 /** The empty frozen function the program gets in place of any JavaScript value but its bridge's: it has no property of
  *  its own but its name, length and prototype, and what it inherits or holds is denied in turn. */
@@ -61,7 +61,7 @@ export function guardJsFfi(g = globalThis) {
 export const guardedTables = () => shared().tables;
 
 /** What the engine says when a MicroPython loaded is not guarded (its program not run). */
-export const UNGUARDED_TEXT = 'MicroPython\'s JavaScript bridge is not guarded in this build (its proxy_js_ref was not put through Silinx\'s guard): the ESP32 node\'s program is not run';
+export const UNGUARDED_TEXT = 'MicroPython\'s JavaScript bridge is not guarded in this build (its proxy_js_ref was not put through Silinx\'s guard): the ESP32\'s program is not run';
 
 /** The guard checked on a MicroPython just loaded (`mp`; `before`: guardedTables() before its load), failing closed (#6323:
  *  a build whose JavaScript keeps its table elsewhere, or by another name, would not be guarded): its load put its table

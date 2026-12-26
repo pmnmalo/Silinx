@@ -45,7 +45,7 @@ const tasks = async (page) => {
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
 };
 
-uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved into it; its I/O Pin Planning (on the Design page, #8085), its Check, its board part\'s field; Portuguese', E, async (page) => {
+uiTest('#5581 #5642 an FPGA\'s constraints file: a document of before moved into it; its I/O Pin Planning (on the Design page, #8085), its Check, its board part\'s field; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysPins', template: 'uart-avr', files: { 'uart_avr.sys.json': oldDoc() } });
   fs.rmSync(file('SysPins', 'fpga/uart.ucf'));
   await page.setViewport(1680, 1050);
@@ -92,7 +92,7 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
 }, { build: DEV, timeout: 240000 });
 
 // (Edit Constraints (Text) of before, #5642: I/O Pin Planning's Text view, its Check)
-uiTest('#5581 #5642 I/O Pin Planning\'s Text view of an FPGA node with no constraints file: the table\'s text, its pins the board\'s (#8302); its Check makes the file, the node told it, no warning', E, async (page) => {
+uiTest('#5581 #5642 I/O Pin Planning\'s Text view of an FPGA with no constraints file: the table\'s text, its pins the board\'s (#8302); its Check makes the file, the node told it, no warning', E, async (page) => {
   const d = structuredClone(DOC);
   delete d.nodes.find((x) => x.kind === 'fpga').constraints;
   await makeProject(env, { name: 'SysPinsNew', template: 'uart-avr', files: { 'uart_avr.sys.json': JSON.stringify(d, null, 2) } });

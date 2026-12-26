@@ -91,7 +91,7 @@ export async function stk500Upload(t, image, { signature = BOOTLOADERS['arduino-
   await resetBoard(t);
   const tries = await sync(t);
   const sig = await command(t, packet.readSignature(), 3, 'the chip\'s signature');
-  if (sig.some((b, i) => b !== signature[i])) throw new Error(`the chip's signature is ${sig.map(hex).join(' ')}, not ${signature.map(hex).join(' ')}: another chip than the node's board's`);
+  if (sig.some((b, i) => b !== signature[i])) throw new Error(`the chip's signature is ${sig.map(hex).join(' ')}, not ${signature.map(hex).join(' ')}: another chip than the device's board's`);
   await command(t, packet.enterProgmode(), 0, 'programming mode');
   const pages = Math.ceil(image.length / page);
   const pageAt = k => { const p = new Uint8Array(page).fill(0xff); p.set(image.subarray(k * page, Math.min(image.length, (k + 1) * page))); return p; };

@@ -50,7 +50,7 @@ test('#5932 a node\'s assembly program: its .s or .asm with no C; several refuse
   assert.equal(nodePic24Assembly(NODE, ['pic/blink.hex']), null);
   assert.deepEqual(nodePic24Assembly(NODE, ['pic/blink.asm', 'pic/util.s']).main, 'pic/blink.asm');
   assert.deepEqual(nodePic24Assembly({ ...NODE, firmware: undefined }, ['pic/a.s', 'pic/b.s']),
-    { error: 'pic: 2 assembly files in its folder pic/ (pic/a.s, pic/b.s): Silinx\'s assembler builds one, the one named as the node\'s firmware (its .hex)' });
+    { error: 'pic: 2 assembly files in its folder pic/ (pic/a.s, pic/b.s): Silinx\'s assembler builds one, the one named as the device\'s firmware (its .hex)' });
 });
 
 test('#5932 assembled: its lines, its words; the watchdog left on warned; errors and warnings by file and line', () => {
@@ -119,7 +119,7 @@ test('#5932 on the server, no XC16 anywhere: the example\'s program assembled to
   fs.writeFileSync(path.join(P.projectDir(name), 'pic/lcd_uart.asm'), XC16(['frob w0', 'loop: bra loop']));
   const r = await tool('run_process').run({ project: name, process: 'firmware', node: 'pic' });
   assert.equal(r.isError, true);
-  assert.ok(r.text.includes('Process "firmware" of <node pic> failed (3 error(s), 0 warning(s)) (silinx-pic24\'s assembler).'), r.text);
+  assert.ok(r.text.includes('Process "firmware" of <device pic> failed (3 error(s), 0 warning(s)) (silinx-pic24\'s assembler).'), r.text);
   assert.equal(r.data.toolchain, 'pic24-asm');
   assert.deepEqual(r.data.locations.map((l) => [l.severity, l.file, l.line]), [['error', 'pic/lcd_uart.asm', 6]]);
   fs.writeFileSync(path.join(P.projectDir(name), 'pic/lcd_uart.asm'), XC16(['loop: bra loop']));

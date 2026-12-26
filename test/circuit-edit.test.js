@@ -183,7 +183,7 @@ test('a new wire\'s colour by default (#4932, #4933): red to VCC, VDD, the suppl
   assert.equal(wireColorOf(m, 'w99'), 'blue', 'no such wire');
 });
 
-test('#6658 a circuit node\'s SPI clock: set, its default again with null or \'\', its check (1 Hz to 100 MHz), normalized with the circuit', () => {
+test('#6658 a circuit\'s SPI clock: set, its default again with null or \'\', its check (1 Hz to 100 MHz), normalized with the circuit', () => {
   const m = { ...newCircuit('bench'), parts: [], wires: [] };
   const r = setCircuitSpiHz(m, '1000000');
   assert.equal(r.model.spiHz, 1e6);

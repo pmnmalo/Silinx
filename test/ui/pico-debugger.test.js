@@ -1,4 +1,4 @@
-// UI (#6649, #6541's phase 4): a Pico's MicroPython debugged, and its CircuitPython (#6722). A breakpoint set in its .py's gutter; Simulate Node stops
+// UI (#6649, #6541's phase 4): a Pico's MicroPython debugged, and its CircuitPython (#6722). A breakpoint set in its .py's gutter; Simulate Device stops
 // there, Step Into a function, Step Over, Step Out, each stop and its call stack said in the console, its call stack and
 // its globals (Variables) in the simulation's document. Emulate Node's Pause (no breakpoint: its program hooked for it)
 // stops it where it runs, its panels in the side panel, Step Into, Run on. Portuguese (its panels). No warnings. The
@@ -24,7 +24,7 @@ const PY = ['from machine import Pin', 'import time', 'led = Pin(25, Pin.OUT)', 
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const frames = (page) => page.eval((d) => [...document.querySelectorAll(`${d} .sys-frame`)].map((f) => f.textContent), D);
 const count = (page, scope) => page.eval((s) => document.querySelector(`${s} .sys-var[data-var="count"]`)?.textContent, scope);
-const STACK = /^Simulate Node \S+: Call stack: /;
+const STACK = /^Simulate Device \S+: Call stack: /;
 const stacks = (page, re = STACK) => lines(page).then((ls) => ls.filter((l) => re.test(l)));
 // a step's button clicked, then its stop said: its call stack the console's next one
 const stepTo = async (page, cls, line, stack) => {
@@ -69,15 +69,15 @@ async function breakAt(page, n) {
   await page.click(at);
   await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
 }
-// Simulate Node run, stopped at its first breakpoint
+// Simulate Device run, stopped at its first breakpoint
 async function simulateNode(page) {
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'Simulate Node' });
-  await page.eval(() => [...document.querySelectorAll('.task-sim-system .row')].find((r) => r.querySelector('.lbl').textContent === 'Simulate Node').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'Simulate Device' });
+  await page.eval(() => [...document.querySelectorAll('.task-sim-system .row')].find((r) => r.querySelector('.lbl').textContent === 'Simulate Device').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   await page.waitFor((d) => !!document.querySelector(`${d} .sys-frame`), [D], { what: 'stopped', timeout: 120000 });
 }
 
-uiTest('#6649 a Pico\'s MicroPython: a breakpoint on its line; Simulate Node stops there, Step Into, Step Over, Step Out; its call stack and variables; Portuguese', E, async (page) => {
+uiTest('#6649 a Pico\'s MicroPython: a breakpoint on its line; Simulate Device stops there, Step Into, Step Over, Step Out; its call stack and variables; Portuguese', E, async (page) => {
   const file = await picoProject(page, 'PicoDbg');
   const top = file.split('/').pop().replace(/\.py$/, ''), node = file.split('/')[0];
   await breakAt(page, 14);
@@ -133,7 +133,7 @@ const CP = ['import board', 'import digitalio', 'import time', 'led = digitalio.
   'def bump(n):', '    global count', '    count += n', '    return count', 'def tick():', '    led.value = True', '    bump(2)', '    led.value = False',
   'while True:', '    tick()', '    time.sleep(0.001)', ''].join('\n');
 
-uiTest('#6722 a Pico\'s CircuitPython: a breakpoint on its code.py\'s line; Simulate Node stops there, Step Into, Step Out; its call stack and variables; Portuguese', E, async (page) => {
+uiTest('#6722 a Pico\'s CircuitPython: a breakpoint on its code.py\'s line; Simulate Device stops there, Step Into, Step Out; its call stack and variables; Portuguese', E, async (page) => {
   const file = await picoProject(page, 'PicoCp', { runtime: 'circuitpython', py: CP });
   assert.match(file, /code\.py$/);
   const node = file.split('/')[0];

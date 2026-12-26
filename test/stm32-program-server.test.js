@@ -2,7 +2,7 @@
 // server/bench-program.js), never a real board: OpenOCD's and the USB listing's stand-ins (test/fixtures/openocd-stub,
 // test/fixtures/usb-devices-stub). Its OpenOCD script (the ST-Link, by its serial number; the part's target; a Blue
 // Pill's IDCODE not checked; `program … verify reset exit`) and OpenOCD's lines read back (its errors with what to do).
-// A Nucleo's node: Program Node finds its ST-Link by its USB id, OpenOCD programs its .hex, the lines and the summary;
+// A Nucleo's node: Program Device finds its ST-Link by its USB id, OpenOCD programs its .hex, the lines and the summary;
 // no ST-Link answering, a verify that fails, no OpenOCD here: each said, the job failed; its board not seen: the user
 // may pick one (or the browser); the plan says OpenOCD's availability (the page offers the browser without it); the
 // MCP's program_board with node.

@@ -80,7 +80,7 @@ uiTest('#7803 a PIC24 board\'s state diagram dragged to the bench, back, to the 
   // back into pic by its row's Move to ▸ (an FPGA's module's menu now), then its C row's menu: Move to ▸ and Move to Library
   await page.waitFor(() => document.querySelector('#hier .row[data-module="ctl"]')?.dataset.key?.startsWith('m:'), [], { what: 'its module\'s row in fpga' });
   await drag(page, 'ctl', PIC);
-  await page.waitConsole(/^Move to pic: ctl \(fpga\/ctl\.vhd → pic\/ctl\.vhd, fpga\/ctl\.fsm\.json → pic\/ctl\.fsm\.json\); pic\/ctl\.fsm\.json: its node's language is C: its file is now pic\/ctl\.c \(pic\/ctl\.vhd removed\)\.$/m);
+  await page.waitConsole(/^Move to pic: ctl \(fpga\/ctl\.vhd → pic\/ctl\.vhd, fpga\/ctl\.fsm\.json → pic\/ctl\.fsm\.json\); pic\/ctl\.fsm\.json: its device's language is C: its file is now pic\/ctl\.c \(pic\/ctl\.vhd removed\)\.$/m);
   await page.waitFor(() => document.querySelector('#hier .row[data-module="ctl"]')?.dataset.key === 'cpu:pic/ctl.fsm.json', [], { what: 'its row under pic again' });
   const menu = async (sub) => {
     await page.treeRow('#hier', 'ctl', { right: true, exact: true });

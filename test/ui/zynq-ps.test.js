@@ -76,7 +76,7 @@ async function openBench(page, name, files = {}) {
 // a node's board part's Properties, its node's fields shown
 async function select(page, node) {
   await page.eval((n) => { const ed = window.Silinx.active.circuitEditor; ed.select({ id: ed.getModel().parts.find((p) => p.label === n).id }); }, node);
-  await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Node ${n}`), [CED, node], { what: `${node}'s properties` });
+  await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Device ${n}`), [CED, node], { what: `${node}'s properties` });
 }
 const part = (page, node) => page.eval((n) => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.label === n), node);
 // a node setting's field (`prop`): its label, its value; null when the part has none

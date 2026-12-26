@@ -99,7 +99,7 @@ test('#7813 MCP: run_process firmware on a PIC24 node by Silinx\'s XC16, its war
   const name = await project({ 'pic/main.c': '#include <xc.h>\n#pragma config JTAGEN = OFF\n#warning check the baud\nint main(void) { for (;;); }\n' });
   const r = await tool('run_process').run({ project: name, process: 'firmware', node: 'pic' });
   assert.equal(r.isError, false, r.text);
-  assert.ok(r.text.includes('Process "firmware" of <node pic> completed successfully with 1 warning(s) (XC16).'), r.text);
+  assert.ok(r.text.includes('Process "firmware" of <device pic> completed successfully with 1 warning(s) (XC16).'), r.text);
   assert.ok(r.text.includes(HEAD(1)), r.text);
   assert.deepEqual([r.data.toolchain, r.data.ok, r.data.errors, r.data.warnings], ['xc16', true, [], ['WARNING: pic/main.c:3:2: #warning check the baud']]);
   assert.deepEqual(r.data.locations, [{ severity: 'warning', text: 'WARNING: pic/main.c:3:2: #warning check the baud', file: 'pic/main.c', line: 3, col: 2 }]);
@@ -118,7 +118,7 @@ test('#7896 an Explorer 16/32\'s new project (the MCP\'s new_project): its start
   await P.trustProject('pstart');   // (a project the MCP made: its build the user's to trust, #2830)
   const r = await tool('run_process').run({ project: 'pstart', process: 'firmware', node: 'pic' });
   assert.equal(r.isError, false, r.text);
-  assert.ok(r.text.includes('Process "firmware" of <node pic> completed successfully (XC16).'), r.text);
+  assert.ok(r.text.includes('Process "firmware" of <device pic> completed successfully (XC16).'), r.text);
   assert.deepEqual([r.data.errors, r.data.warnings], [[], []]);
   // (run 2.2 s: RA0 an output, low, then set at once and toggled every 500 ms: __delay_ms's 1,000,000 cycles at Fcy 2 MHz,
   // and the loop's few)

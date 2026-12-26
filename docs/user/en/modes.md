@@ -78,12 +78,12 @@ the project holds. There is no menu to change it.
   Settings name it). Its uart runs on its USB serial port's terminal.
 
   Select the board's row in the Design pane for its **Try it**,
-  **Simulate Node**, and Implement's **Build** (its **View Memory Report** under it: its flash and RAM against the
+  **Simulate Device**, and Implement's **Build** (its **View Memory Report** under it: its flash and RAM against the
   device's) and **Program** ([the four steps](designing.md#the-steps-try-it-simulate-implement)). An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own:
   its row's menu's **Add Bench** (a right-click on the board's row) puts a bench around it (`bench.circ.json`, as any bench's: a breadboard, its supply and the
   board), the Design pane's **Bench**, where its buttons, switches, 7-segment displays, LCD and LEDs are wired to its
   pins, or a shield placed on it (the Multi-function Shield on an Uno); its row's and the Bench's Try it and
-  Simulate Node then run the board with its bench. In Try it, an Arduino's `Serial` and the Explorer's USB-UART
+  Simulate Device then run the board with its bench. In Try it, an Arduino's `Serial` and the Explorer's USB-UART
   are a terminal of their own (a Pico's and an ESP32's console is their REPL's), and a click on a header pin no shield
   uses holds it at 0 or 1 or makes it a push button.
 - **Multi-device**: an empty bench, or an example of several devices (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod,

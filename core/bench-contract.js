@@ -299,7 +299,7 @@ export const engineOf = a => a?.engine ?? a?.node?.engine ?? a;
  *  its state is no longer saved, said so. */
 const REPLAY_LIMIT = 1 << 20;
 // why a node's state cannot be saved, its inputs not kept: past `limit` of them, or none (unkept())
-const notKept = limit => `the node's state cannot be saved: ${limit ? `more than ${limit} inputs given since its start, not kept (a long run)` : 'its inputs are not kept in this run'}`;
+const notKept = limit => `the device's state cannot be saved: ${limit ? `more than ${limit} inputs given since its start, not kept (a long run)` : 'its inputs are not kept in this run'}`;
 
 /**
  * An adapter of the scheduler's (core/bench-sim.js: advanceTo, setPin, value, nextEventTime…) behind the contract, as
@@ -366,7 +366,7 @@ export class AdapterNode {
 
   /** The engine's method `name` called now with `args` (a switch, a terminal's typed bytes: kept for a replay): its result. */
   control(name, ...args) {
-    if (typeof this.engine[name] !== 'function') throw new Error(`the node has no control '${name}'`);
+    if (typeof this.engine[name] !== 'function') throw new Error(`the device has no control '${name}'`);
     const r = this.engine[name](...args);
     this.keep({ t: this.engine.now, call: name, args: plain(args) });
     return r;

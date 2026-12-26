@@ -96,7 +96,7 @@ test('#5212 the host: init emulate (its boards), set (BTN0), run (what each boar
     // (the LED L on from the program's third instruction: almost the whole window)
     assert.deepEqual([s.type, s.id, s.boards.uno.led > 0.999, s.boards.fpga.leds], ['state', 1, true, [0, 0, 0, 0, 0, 0, 0, 0]]);
     port1.postMessage({ type: 'set', node: 'term', pin: 'btn', value: 1 });
-    assert.deepEqual(await next(), { type: 'error', id: undefined, message: 'no board of an FPGA node, a circuit or a processor board \'term\'' });   // (a circuit's too, #5322; a processor board's, #5885)
+    assert.deepEqual(await next(), { type: 'error', id: undefined, message: 'no board of an FPGA, a circuit or a processor board \'term\'' });   // (a circuit's too, #5322; a processor board's, #5885)
   } finally { port1.close(); }
 });
 

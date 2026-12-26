@@ -90,7 +90,7 @@ test('#7239 two drawings writing the same pins: said by the build', { skip: WIN 
   const name = await project({ 'uno/hello.ino': sketch, 'uno/a.c': unit('a', 'y D5'), 'uno/b.c': unit('b', 'z D5') });
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.equal(j.lines[0], 'WARNING: uno: D5 is a\'s y and b\'s z: give one of them its pins (a GPIO interface of the node named as its port)');
+  assert.equal(j.lines[0], 'WARNING: uno: D5 is a\'s y and b\'s z: give one of them its pins (a GPIO interface of the device named as its port)');
 });
 
 test('#5503 the compiler\'s errors and warnings: the job\'s ERROR and WARNING lines by the project\'s file, line and column; no .hex written', { skip: WIN }, async () => {
@@ -127,10 +127,10 @@ test('#5503 a node with no firmware gets the one made: its System document writt
   assert.equal(readBenchModel(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'uno').firmware, 'uno/build/blink.hex');
 });
 
-test('#5503 the refusals: an FPGA node, no such node, no sketch, a project with no System as its top', { skip: WIN }, async () => {
+test('#5503 the refusals: an FPGA, no such node, no sketch, a project with no System as its top', { skip: WIN }, async () => {
   const name = await project({});
   await P.deleteFile(name, 'uno/hello.asm');   // (an .asm is assembled by Silinx, #5933)
-  await assert.rejects(startFirmwareCompile(name, { node: 'fpga' }), { message: 'fpga: a firmware is compiled for a microcontroller node (this one is fpga)' });
+  await assert.rejects(startFirmwareCompile(name, { node: 'fpga' }), { message: 'fpga: a firmware is compiled for a microcontroller (this one is fpga)' });
   await assert.rejects(startFirmwareCompile(name, { node: 'nano' }), { message: `no device 'nano' on the bench of '${name}' (its microcontrollers: uno)` });
   const j = await run(name);
   assert.equal(j.status, 'error');
@@ -165,12 +165,12 @@ test('#5933 an assembly program (its folder\'s .asm, no sketch) assembled by Sil
     // MCP: run_process firmware, the same lines and locations
     const r = await tool('run_process').run({ project: name, process: 'firmware', node: 'uno' });
     assert.equal(r.isError, true);
-    assert.ok(r.text.includes('Process "firmware" of <node uno> failed (3 error(s), 1 warning(s)) (Silinx\'s AVR assembler).'), r.text);
+    assert.ok(r.text.includes('Process "firmware" of <device uno> failed (3 error(s), 1 warning(s)) (Silinx\'s AVR assembler).'), r.text);
     assert.deepEqual([r.data.toolchain, r.data.ok], ['avr-asm', false]);
     assert.deepEqual(r.data.locations.map(l => [l.severity, l.file, l.line]), [['error', 'uno/hello.asm', 2], ['warning', 'uno/hello.asm', 1]]);
     await P.writeFile(name, 'uno/hello.asm', 'loop: rjmp loop\n');
     const ok = await tool('run_process').run({ project: name, process: 'firmware', node: 'uno' });
-    assert.ok(ok.text.includes('Process "firmware" of <node uno> completed successfully (Silinx\'s AVR assembler).'), ok.text);
+    assert.ok(ok.text.includes('Process "firmware" of <device uno> completed successfully (Silinx\'s AVR assembler).'), ok.text);
     assert.deepEqual([ok.data.errors, ok.data.warnings], [[], []]);   // no warnings
     assert.equal(hexOf(name, 'uno/build/hello.hex'), ':02000000FFCF30\n:00000001FF\n');
   } finally { await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } }); }
@@ -180,7 +180,7 @@ test('#5503 MCP: run_process firmware, its errors, warnings and locations as the
   const name = await project({ 'uno/hello.ino': '#warning check the baud\nvoid setup() {}\n' });
   const r = await tool('run_process').run({ project: name, process: 'firmware', node: 'uno' });
   assert.equal(r.isError, false);
-  assert.ok(r.text.includes('Process "firmware" of <node uno> completed successfully with 1 warning(s) (arduino-cli).'), r.text);
+  assert.ok(r.text.includes('Process "firmware" of <device uno> completed successfully with 1 warning(s) (arduino-cli).'), r.text);
   assert.deepEqual([r.data.toolchain, r.data.ok, r.data.errors, r.data.warnings], ['arduino', true, [], ['WARNING: uno/hello.ino:1:2: #warning check the baud']]);
   assert.deepEqual(r.data.locations, [{ severity: 'warning', text: 'WARNING: uno/hello.ino:1:2: #warning check the baud', file: 'uno/hello.ino', line: 1, col: 2 }]);
   await P.writeFile(name, 'uno/hello.ino', 'void setup() {\n#error nope\n}\n');
@@ -190,8 +190,8 @@ test('#5503 MCP: run_process firmware, its errors, warnings and locations as the
   assert.deepEqual(e.data.warnings, []);
   const refused = async (args, message) => assert.rejects(tool('run_process').run({ project: name, process: 'firmware', ...args }), { message });
   await refused({}, 'node: the firmware process compiles a microcontroller\'s firmware (its device\'s label, or * every one of the bench whose program is compiled)');
-  await refused({ node: 'uno', toolchain: 'ise' }, 'toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler; a PIC16\'s C by Silinx\'s own compiler): no toolchain to choose');
-  await refused({ node: 'fpga' }, 'fpga: a firmware is compiled for a microcontroller node (this one is fpga)');
+  await refused({ node: 'uno', toolchain: 'ise' }, 'toolchain: a firmware is compiled by its device\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler; a PIC16\'s C by Silinx\'s own compiler): no toolchain to choose');
+  await refused({ node: 'fpga' }, 'fpga: a firmware is compiled for a microcontroller (this one is fpga)');
   const t = await tool('toolchain_info').run({});
   assert.equal(t.text.split('\n').find(l => l.startsWith('Arduino (Build)')), 'Arduino (Build): available: arduino-cli 1.6.0 with the Arduino AVR core 1.8.6.');
   // (an assembly program's, #5933: Silinx's own, always there)

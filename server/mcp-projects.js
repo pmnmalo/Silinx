@@ -437,7 +437,7 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'set_top', title: 'Set the top module and the test bench',
-    description: 'Choose a project\'s top module (what run_process builds) and / or its test bench (what simulate runs), as Set as Top Module does: any module of its view, errors or not; the bench (bench.circ.json) of several devices (a device\'s module: its device\'s top; a microcontroller\'s program source, its path (main.c, main.py, .ino): its node\'s program). update_constraints: as Update Constraints does.',
+    description: 'Choose a project\'s top module (what run_process builds) and / or its test bench (what simulate runs), as Set as Top Module does: any module of its view, errors or not; the bench (bench.circ.json) of several devices (a device\'s module: its device\'s top; a microcontroller\'s program source, its path (main.c, main.py, .ino): its device\'s program). update_constraints: as Update Constraints does.',
     inputSchema: { type: 'object', properties: { project: PROJECT, top: STR('The top module (an entity or module of the project\'s design sources).'), sim_top: STR('The test bench (a simulation source\'s entity or module).'), node: STR('Its board.'), update_constraints: { type: 'boolean', description: 'Write the constraints file again from the board\'s pins (default false).' } }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     async run({ project: name, top, sim_top: simTop, node, update_constraints: constraints = false }) {
@@ -546,7 +546,7 @@ export const PROJECT_TOOLS = [
         ...(simTree ? [SIM_TREE_LINE, ...simBenchLines(simTree.benches, { top: simTree.top }).map(l => `    ${l}`)] : []),
         ...(simModules?.length ? [simModulesLine(simModules)] : []),
         ...(flow.length ? [`  implementation and Try it files: ${flow.map(f => `${f.path} (${f.kind})`).join(', ')}`] : []),
-        ...(devicesApart(pj) ? [`  nodes: ${nodes.map(nodeText).join('; ') || '(none)'}`] : []),
+        ...(devicesApart(pj) ? [`  devices: ${nodes.map(nodeText).join('; ') || '(none)'}`] : []),
         ...(benches.length ? [`  benches: ${benches.map(benchText).join('; ')}`] : []),
         ...(tree ? ['  tree (the rows of the Design pane and of Simulate and Implement):', ...treeLines(tree, name)] : []),
         // (the Library's modules apart, its row's in the Design pane, #7429; the devices' and the bench's own)
@@ -584,7 +584,7 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'write_file', title: 'Write a file of a project',
-    description: 'Write (create or replace) a project file. One already there: read_file it first; refused when it changed since. A new HDL file is added (in sim/ or named tb_…: a simulation source). A drawing (.sch, .asm, .fsm, .tt, .bool, .pn .json) makes its HDL (a C node\'s: its C) again; with errors it leaves it as it was; its HDL file taken, none (said). A truth table\'s "kmapOrder": "rows" lays its Karnaugh maps\' variables out MSB → LSB by rows, then columns (default: columns, then rows). A state diagram\'s transition "bend" (px, signed) and self-loop "angle" (degrees) change no HDL. A schematic instance with an empty "name" gets the next free inst_n. An open editor keeps its text until reopened.',
+    description: 'Write (create or replace) a project file. One already there: read_file it first; refused when it changed since. A new HDL file is added (in sim/ or named tb_…: a simulation source). A drawing (.sch, .asm, .fsm, .tt, .bool, .pn .json) makes its HDL (a device\'s in C: its C) again; with errors it leaves it as it was; its HDL file taken, none (said). A truth table\'s "kmapOrder": "rows" lays its Karnaugh maps\' variables out MSB → LSB by rows, then columns (default: columns, then rows). A state diagram\'s transition "bend" (px, signed) and self-loop "angle" (degrees) change no HDL. A schematic instance with an empty "name" gets the next free inst_n. An open editor keeps its text until reopened.',
     inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The file\'s path in the project, e.g. basys2/src/counter.vhd (a device\'s folder; src/ is the bench\'s, no FPGA\'s top there).'), text: STR('The whole text of the file.') }, required: ['project', 'path', 'text'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     async run({ project: name, path: rel, text }) {

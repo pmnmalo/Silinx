@@ -585,7 +585,6 @@ export const CIRCUIT_PT_PATTERNS = [
   // (the component view's status line, #6590, its singulars and plurals, #6718)
   [/^(\d+) (components?) · (\d+) (links?)$/, (m, a, c, b, l) => `${a} ${c === 'component' ? 'componente' : 'componentes'} · ${b} ${l === 'link' ? 'ligação' : 'ligações'}`],
   [/^(\d+) (other parts?): Components again shows (?:it|them)$/, (m, k, o) => (o === 'other part' ? `${k} outra peça: Componentes de novo mostra-a` : `${k} outras peças: Componentes de novo mostra-as`)],
-  [/^Node (\S+)$/, 'Nó $1'],   // (a board's node settings' title, #6433)
   // (ngspice, #5386: Try it's console lines, core/circuit-spice.js)
   [/^ngspice: one way — the digital outputs, as Silinx simulated them, drive ngspice's analog circuit; ngspice's waveforms change nothing of the digital side$/, 'ngspice: num só sentido — as saídas digitais, como o Silinx as simulou, comandam o circuito analógico do ngspice; as formas de onda do ngspice não mudam nada do lado digital'],
   [/^ngspice: running (.+)'s ([\d.]+ m?s)…$/, 'ngspice: a simular $2 de $1…'],

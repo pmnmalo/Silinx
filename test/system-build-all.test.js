@@ -150,7 +150,7 @@ test('#5489 MCP: run_process build (a node, or every one); its refusals; an untr
   assert.equal(r.data.ok, true);
   assert.deepEqual(r.data.warnings, []);
   assert.deepEqual(r.data.errors, []);
-  assert.ok(r.text.includes('Process "build" of <node uno> completed successfully (its nodes\' toolchains).'), r.text);
+  assert.ok(r.text.includes('Process "build" of <device uno> completed successfully (its devices\' toolchains).'), r.text);
   assert.ok(r.data.log.includes('Build: 1 device(s) built (uno), 0 failed, 1 left as they were (fpga).'), r.data.log.join('\n'));
   await assert.rejects(tool('run_process').run({ project: 'mc', process: 'build', node: 'uno', toolchain: 'ise' }), { message: 'toolchain: a bench\'s devices are built by their own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler, Silinx\'s PIC16 C compiler)' });
   await assert.rejects(tool('run_process').run({ project: 'mc', process: 'build', node: 'nope' }), { message: 'no device \'nope\' to build on the bench of \'mc\' (fpga, uno)' });

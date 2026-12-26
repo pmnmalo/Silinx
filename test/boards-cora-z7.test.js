@@ -80,7 +80,7 @@ test('#4692 uart-zynq on the Cora Z7: checked, simulated (its hello on the termi
   await ok('change_device', { project: 'uz', device: 'zybo', board: 'cora-z7' });
   await rewrite(ok, { project: 'uz', path: 'zybo/ps/main.c', text: psStarter(psOfBoard('cora-z7'), 'Digilent Cora Z7') });
   const c = (await ok('check_drawing', { project: 'uz', file: 'bench.circ.json' })).text.split('\n');
-  assert.equal(c[1], 'node zybo: FPGA, module leds on cora-z7-10, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 650 MHz, UART0 on MIO 15 (TX) and 14 (RX), FCLK0 100 MHz');
+  assert.equal(c[1], 'device zybo: FPGA, module leds on cora-z7-10, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 650 MHz, UART0 on MIO 15 (TX) and 14 (RX), FCLK0 100 MHz');
   assert.equal(c.at(-1), 'Process "Check Bench" of bench.circ.json completed successfully.');
   const s = await ok('simulate', { project: 'uz', time_ns: 5e6 });
   assert.deepEqual([s.data.warnings, s.data.errors, s.data.terminals], [[], [], { term: 'Hello from the Cortex-A9 of Digilent Cora Z7\r\n' }]);

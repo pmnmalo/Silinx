@@ -5,7 +5,7 @@ In short:
 
 In detail:
 
-- **Simulate Bench and Simulate Node run again (#10201):** the document's status line kept the time of the run before
+- **Simulate Bench and Simulate Device run again (#10201):** the document's status line kept the time of the run before
   until the new one started to compile: it is cleared as the new run takes its place. Run or Run 100 ms clicked before
   the bench was ready, or twice at a breakpoint, started two loops on the same run, its end said twice: it is one run
   now, the longer of the two asked for. Restart clicked before the bench was ready no longer lets it run by itself. A

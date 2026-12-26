@@ -51,7 +51,7 @@ test('#5489 the refusals and warnings: no board, two boards, not built, out of d
   assert.equal(np.refused, 'its board (USB 2341:0043, serial A1) has no serial port: arduino-cli\'s board list does not see it');
 });
 
-test('#5581 programRefusal: why a plan\'s entry is not programmed (the Implement tree\'s tip of a disabled Program Node), or null', () => {
+test('#5581 programRefusal: why a plan\'s entry is not programmed (the Implement tree\'s tip of a disabled Program Device), or null', () => {
   // (a PIC24's programmed by MPLAB IPE's ipecmd, #8492: its refusal lifted)
   assert.equal(programRefusal({ programmer: 'pickit', image: 'pic/blink.hex', state: 'given' }), null);
   // (#8945: a MicroPython node programmed over its raw REPL, refused only with no program)

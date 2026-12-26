@@ -35,7 +35,7 @@ export function micropythonJspiPath(file, { files = MICROPYTHON_JSPI_TESTING.fil
 // the file downloaded, checked, and written whole (then renamed: a download stopped half way leaves nothing)
 async function download(f, to, fetch, wait) {
   let data;
-  try { data = await fetchBytes(f.url, { fetch, wait }); } catch (e) { throw new Error(`${f.what} could not be downloaded from ${f.url} (${e.message}): the ESP32 node's JSPI back end needs it once`); }
+  try { data = await fetchBytes(f.url, { fetch, wait }); } catch (e) { throw new Error(`${f.what} could not be downloaded from ${f.url} (${e.message}): the ESP32's JSPI back end needs it once`); }
   const sha = crypto.createHash('sha256').update(data).digest('hex');
   if (sha !== f.sha256) throw new Error(`${f.what} downloaded from ${f.url} is not the one Silinx expects (its SHA-256 ${sha}, not ${f.sha256}): not used`);
   fs.mkdirSync(path.dirname(to), { recursive: true });

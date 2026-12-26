@@ -19,7 +19,7 @@ const SOURCE = /\.(ino|c|cc|cpp|cxx|h|hh|hpp|S)$/;
 /** Why the node `node` (a System's) has no firmware compiled by Silinx (an Arduino's by arduino-cli, a PIC24's by XC16, an
  *  STM32's by arm-none-eabi-gcc, an MSP430's by msp430-elf-gcc, a Pico's C by clang-arm), or null. */
 export function firmwareRefusal(node) {
-  if (node?.kind !== 'mcu') return `${node?.id}: a firmware is compiled for a microcontroller node (this one is ${node?.kind})`;
+  if (node?.kind !== 'mcu') return `${node?.id}: a firmware is compiled for a microcontroller (this one is ${node?.kind})`;
   const b = mcuBoard(node.board);
   // (MicroPython on a board that does not run it, an Arduino's: its language is what is wrong, #9619)
   const no = node.lang === 'micropython' ? boardLangError(b, node.lang) : null;

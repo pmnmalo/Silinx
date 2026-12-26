@@ -19,7 +19,7 @@ export const buildEsp32c3Try = (node, { sources }, read, run, harness) =>
 /** The function `fn` of the ESP32-C3's C file `file` called with `args`: tryStm32Function's parameters and result. */
 export async function tryEsp32c3Function({ build, board, files, file, fn, args = [], maxCycles = TRY_STM32_CYCLES }) {
   const b = mcuBoard(board);
-  if (b?.build !== 'esp32c3') return { error: `an ESP32-C3's C function is tried on an ESP32-C3's node (not ${board})` };
+  if (b?.build !== 'esp32c3') return { error: `an ESP32-C3's C function is tried on an ESP32-C3 (not ${board})` };
   return tryArmFunction({ build, files, file, fn, args, call: (elf, entry) => callIn(elf, b, entry, maxCycles) });
 }
 

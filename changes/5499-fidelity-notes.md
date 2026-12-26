@@ -7,7 +7,7 @@ In short:
 In detail:
 
 - **Each engine's notes reach the user (#5499):** what it models, approximates and leaves out, kept beside the engine and by
-  kind of device (`core/bench-kinds.js`). Simulate Bench, Simulate Node and Try it say what is not simulated, one line for
+  kind of device (`core/bench-kinds.js`). Simulate Bench, Simulate Device and Try it say what is not simulated, one line for
   the devices that share an engine, once a project while the page is open; a board's, a chip's and an instrument's Part Info
   has a section, Simulation, with every note; the MCP's `check_drawing` of a bench, `simulate` and `try_it` say the lines
   (`notSimulated` in their data), and `part_info` the notes. The Zybo Z7's, the Arty Z7's and the

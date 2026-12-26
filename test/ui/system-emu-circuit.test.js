@@ -1,4 +1,4 @@
-// UI (#5322): a circuit node in the System Emulator. A multi-device project (the uart example's module on its Basys2, its
+// UI (#5322): a circuit in the System Emulator. A multi-device project (the uart example's module on its Basys2, its
 // btn on JB1 and its led<0> on JB3; a serial terminal; a circuit, the Basys2's JB1 driven by a logic switch S1, its JB3
 // lighting the LED D2, in bench.circ.json: its System document migrated onto that bench, the terminal's part T1
 // added): the whole bench's Try it (its own, on its drawing since #8372) runs the circuit with the board; a line typed on the

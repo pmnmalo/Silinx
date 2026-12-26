@@ -20,7 +20,7 @@ export const LANG_NAMES = { vhdl: 'VHDL', verilog: 'Verilog', c: 'C', cpp: 'C++'
 const JOINS = { vhdl: ['vhdl', 'verilog'], verilog: ['vhdl', 'verilog'], c: ['c', 'cpp', 'asm'], cpp: ['c', 'cpp', 'asm'], micropython: ['micropython'] };
 
 // a node kind in a sentence
-const KIND_TEXT = { fpga: 'an FPGA node', design: 'a design node', mcu: 'a microcontroller node', terminal: 'a terminal node', circuit: 'a circuit node' };
+const KIND_TEXT = { fpga: 'an FPGA', design: 'a design', mcu: 'a microcontroller', terminal: 'a terminal', circuit: 'a circuit' };
 
 /** A node kind's languages (none for an unknown kind). */
 export const nodeLangs = kind => NODE_LANGS[kind] ?? [];
@@ -36,7 +36,7 @@ export function baseLang(node, preferred = null) {
 
 /** Why `lang` is not a base language of a node of kind `kind`, or null. */
 export function langError(kind, lang) {
-  const langs = nodeLangs(kind), what = KIND_TEXT[kind] ?? `a ${kind} node`;
+  const langs = nodeLangs(kind), what = KIND_TEXT[kind] ?? `a ${kind} device`;
   if (!langs.length) return `${what} has no base language`;
   return langs.includes(lang) ? null : `'${lang}' is not ${what}'s base language: ${langs.join(', ')}`;
 }
@@ -91,7 +91,7 @@ export const builtFirmwarePath = (id, name) => `${id}/build/${name}.hex`;
 
 /** A node's folder (its id), or throws when the id is no identifier (#5446: a node's id names its folders). */
 export function nodeDir(id) {
-  if (!isName(String(id ?? ''))) throw new Error(`'${id}' is not a node's id: a letter, then letters, digits and _`);
+  if (!isName(String(id ?? ''))) throw new Error(`'${id}' is not a device's id: a letter, then letters, digits and _`);
   return String(id);
 }
 

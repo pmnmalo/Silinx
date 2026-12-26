@@ -73,7 +73,7 @@ const nodeOf = id => projectSystemDoc()?.system.nodes.find(x => x.id === id && x
  *  recorded as its own once saved). */
 export async function openNodePins(id, { view, path: file = null } = {}) {
   const title = 'I/O Pin Planning', n = nodeOf(id);
-  if (!n?.module) return commandError(title, `${id}: an FPGA node with no module`);
+  if (!n?.module) return commandError(title, `${id}: an FPGA with no module`);
   const board = nodeBoard(n);
   if (!board) return commandError(title, `${id}: no FPGA board '${n.board}'`);
   const path = (!n.constraints && file) || nodeConstraintsIn(n, filesState.fileTree || []), docId = `pins:${id}`;

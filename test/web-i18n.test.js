@@ -873,7 +873,7 @@ test('#6273 sampleOf: a text each construct matches', async () => {
 test('#6274 regression: a System run\'s console lines in Portuguese: its name, paused, ready; its line through the patterns; appLog\'s scanned', () => {
   assert.equal(t('Try it: bench: paused at 1.25 ms.'), 'Experimentar: bancada: em pausa a 1.25 ms.');
   assert.equal(t('Try it: fpga, uno: paused at 1.25 ms.'), 'Experimentar: fpga, uno: em pausa a 1.25 ms.');
-  assert.equal(t('Simulate Node uno: paused at 1 s.'), 'Simular o Nó uno: em pausa a 1 s.');
+  assert.equal(t('Simulate Device uno: paused at 1 s.'), 'Simular Dispositivo uno: em pausa a 1 s.');
   // (its circuits' lines, #9165: lamps, an LCD, an OLED, a buzzer)
   assert.deepEqual(['Simulate Bench: circuit bench: LD0 off, never lit; LD1 on, lit 3 time(s)', 'Simulate Bench: circuit bench: LCD1 |Code?           ||                |',
     'Simulate Bench: circuit bench: LCD1 off', 'Simulate Bench: circuit bench: no lamps', 'Simulate Bench: circuit c: OLED1 on, 120 pixel(s) lit',

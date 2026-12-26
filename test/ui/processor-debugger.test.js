@@ -1,11 +1,11 @@
 // UI (#6609, #6541's phase 4a): the debugger's steps on an Arduino's assembly program of routines, one calling another:
-// Simulate Node stopped at a breakpoint set in the editor's gutter shows its steps (Step Into, Step Over, Step Out, Run to
+// Simulate Device stopped at a breakpoint set in the editor's gutter shows its steps (Step Into, Step Over, Step Out, Run to
 // Cursor) and its call stack and memory panels; Step Into enters a call, Step Out leaves it, Step Over runs one through,
 // Run to Cursor runs to the editor's cursor's line, each stop and its call stack said in the console; Pause stops the
 // processor where it runs. Portuguese (its buttons, its panels). No warnings. An Arduino sketch (#6618, phase 4b): its
-// Build (Silinx's avr-gcc, its ELF kept), a breakpoint in its .ino's gutter, Simulate Node stopped at its line, Step Into
+// Build (Silinx's avr-gcc, its ELF kept), a breakpoint in its .ino's gutter, Simulate Device stopped at its line, Step Into
 // its function, the call stack by the sketch's functions. A PIC24's C (#7069): XC16's output, a breakpoint in its main.c,
-// Simulate Node stopped there, its call stack by its functions, Step Out.
+// Simulate Device stopped there, its call stack by its functions, Step Out.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -46,7 +46,7 @@ const gutter = async (page, n) => {
   await page.click(at);
 };
 // the console's lines saying a stop's call stack so far
-const STACK = /^Simulate Node \S+: Call stack: /;
+const STACK = /^Simulate Device \S+: Call stack: /;
 const stacks = (page) => lines(page).then((ls) => ls.filter((l) => STACK.test(l)));
 // a step's button clicked in the simulation's document, then its stop said: its call stack the console's next one
 const stepTo = async (page, cls, line, stack) => {
@@ -79,9 +79,9 @@ uiTest('#6609 the debugger: Step Into, Step Out, Step Over, Run to Cursor, Pause
   // (the editor's cursor on line 19, wait's sts, for Run to Cursor)
   await page.eval(() => window.SilinxApp.findDoc('file:uno/blink.asm').editor.setCursor({ line: 18, ch: 0 }));
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'Simulate Node' });
-  await run(page, 'Simulate Node');
-  await page.waitConsole(/^Simulate Node uno: Call stack: main \(uno\/blink\.asm:11\)\.$/m, { timeout: 60000 });
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'Simulate Device' });
+  await run(page, 'Simulate Device');
+  await page.waitConsole(/^Simulate Device uno: Call stack: main \(uno\/blink\.asm:11\)\.$/m, { timeout: 60000 });
   await page.waitFor((d) => !!document.querySelector(`${d} .sys-step-over:not([hidden])`), [D], { what: 'its steps' });
   assert.deepEqual(await page.eval((d) => ['sys-step', 'sys-step-over', 'sys-step-out', 'sys-run-cursor'].map((c) => document.querySelector(`${d} .${c}`).textContent), D), ['Step Into', 'Step Over', 'Step Out', 'Run to Cursor']);
   assert.deepEqual(await frames(page), ['main uno/blink.asm:11']);
@@ -126,7 +126,7 @@ uiTest('#6609 the debugger: Step Into, Step Out, Step Over, Run to Cursor, Pause
 const INO = ['int count = 0;', '__attribute__((noinline)) int add(int a, int b) {', '  count++;', '  return a + b;', '}', 'void setup() {', '  pinMode(13, OUTPUT);', '}',
   'void loop() {', '  int s = add(count, 2);', '  digitalWrite(13, s & 1);', '}', ''].join('\n');
 
-uiTest('#6618 an Arduino sketch: Build keeps its ELF; a breakpoint on its .ino\'s line; Simulate Node stops there, Step Into its function', E, async (page) => {
+uiTest('#6618 an Arduino sketch: Build keeps its ELF; a breakpoint on its .ino\'s line; Simulate Device stops there, Step Into its function', E, async (page) => {
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -154,13 +154,13 @@ uiTest('#6618 an Arduino sketch: Build keeps its ELF; a breakpoint on its .ino\'
   await gutter(page, 10);
   await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'Simulate Node' });
-  await run(page, 'Simulate Node');
-  await page.waitConsole(/^Simulate Node uno: Call stack: loop \(uno\/blink\.ino:10\) ← main\.$/m, { timeout: 60000 });
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'Simulate Device' });
+  await run(page, 'Simulate Device');
+  await page.waitConsole(/^Simulate Device uno: Call stack: loop \(uno\/blink\.ino:10\) ← main\.$/m, { timeout: 60000 });
   assert.deepEqual(await frames(page), ['loop uno/blink.ino:10', 'main']);
   // (#9165: its stop under the Simulate task's filter, Simulation, shown; its line marked in its editor; its registers)
   const seen = () => page.eval(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.getClientRects().length).map((l) => l.textContent));
-  assert.ok((await seen()).some((l) => /^Simulate Node uno: uno stopped at uno\/blink\.ino:10, at /.test(l)), (await seen()).join(' | '));
+  assert.ok((await seen()).some((l) => /^Simulate Device uno: uno stopped at uno\/blink\.ino:10, at /.test(l)), (await seen()).join(' | '));
   const marked = () => page.eval(() => [...window.SilinxApp.findDoc('file:uno/blink.ino').editor.view.dom.querySelectorAll('.xl-stop-line')].map((l) => l.textContent));
   const regs = () => page.eval((d) => [...document.querySelectorAll(`${d} .sys-regs:not(.sys-dbg) .sys-reg .sys-reg-cap`)].map((c) => c.textContent.replace(/ at .*/, '')), D);
   assert.deepEqual([await marked(), await regs()], [['  int s = add(count, 2);'], ['Registers of uno']]);
@@ -179,7 +179,7 @@ uiTest('#6618 an Arduino sketch: Build keeps its ELF; a breakpoint on its .ino\'
 const PY = ['from machine import Pin', 'import time', 'led = Pin(2, Pin.OUT)', 'count = 0', 'def bump(n):', '    global count', '    count += n', '    return count',
   'def tick():', '    led.value(1)', '    bump(2)', '    led.value(0)', 'while True:', '    tick()', '    time.sleep_ms(1)', ''].join('\n');
 
-uiTest('#6619 an ESP32\'s MicroPython: a breakpoint on its line; Simulate Node stops there, Step Into, Step Out; its call stack and variables; Portuguese', E, async (page) => {
+uiTest('#6619 an ESP32\'s MicroPython: a breakpoint on its line; Simulate Device stops there, Step Into, Step Out; its call stack and variables; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -202,8 +202,8 @@ uiTest('#6619 an ESP32\'s MicroPython: a breakpoint on its line; Simulate Node s
   await gutter(page, 14);
   await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'Simulate Node' });
-  await run(page, 'Simulate Node');
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'Simulate Device' });
+  await run(page, 'Simulate Device');
   await page.waitFor((d) => !!document.querySelector(`${d} .sys-frame`), [D], { what: 'stopped', timeout: 60000 });
   assert.deepEqual(await frames(page), [`${top} ${file}:14`]);
   assert.equal(await page.eval((d) => document.querySelector(`${d} .sys-var[data-var="count"]`).textContent, D), 'count = 0');
@@ -261,10 +261,10 @@ uiTest('#6627 #8051 #8503 Try it\'s Pause (on the bench): the processor stopped 
 }, { build: DEV, timeout: 300000 });
 
 // #7069: a PIC24's C program, XC16's output (test/fixtures/xc16-vars, cut to our code: its .hex the node's firmware, its
-// ELF kept as its Build keeps it), a breakpoint in main.c's gutter, Simulate Node stopped at the C line, Step Out to main; Portuguese
+// ELF kept as its Build keeps it), a breakpoint in main.c's gutter, Simulate Device stopped at the C line, Step Out to main; Portuguese
 const XC16 = path.join(import.meta.dirname, '../fixtures/xc16-vars');
 
-uiTest('#7069 a PIC24\'s C: a breakpoint on its line; Simulate Node stops there, its call stack by its functions, Step Out; its globals in the memory; Portuguese', E, async (page) => {
+uiTest('#7069 a PIC24\'s C: a breakpoint on its line; Simulate Device stops there, its call stack by its functions, Step Out; its globals in the memory; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -292,9 +292,9 @@ uiTest('#7069 a PIC24\'s C: a breakpoint on its line; Simulate Node stops there,
   await gutter(page, 13);
   await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'Simulate Node' });
-  await run(page, 'Simulate Node');
-  await page.waitConsole(/^Simulate Node pic: Call stack: bump \(pic\/main\.c:13\) ← main \(pic\/main\.c:21\)\.$/m, { timeout: 60000 });
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'Simulate Device' });
+  await run(page, 'Simulate Device');
+  await page.waitConsole(/^Simulate Device pic: Call stack: bump \(pic\/main\.c:13\) ← main \(pic\/main\.c:21\)\.$/m, { timeout: 60000 });
   assert.deepEqual(await frames(page), ['bump pic/main.c:13', 'main pic/main.c:21']);
   // (its globals in the memory: count8 at 0x800)
   assert.match(await page.eval((d) => document.querySelector(`${d} .sys-mem`).textContent, D), /count8\+0/);

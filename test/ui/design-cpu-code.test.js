@@ -88,6 +88,6 @@ uiTest('#5487 a MicroPython node\'s drawing: [FSM] then [Py] (its generated Micr
   assert.ok(await page.eval(() => [...document.querySelectorAll('#hier .badge')].some((b) => b.textContent === 'Py' && /^Não gerado: tem erros: Transition /.test(b.title))), 'the marked badge in Portuguese');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   // (the one warning: the node's board, an Arduino, does not run MicroPython)
-  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), ["WARNING: uno/lock.fsm.json: the node's board, the Arduino Uno, does not run MicroPython: its program is the ESP32 DevKit's, on its free pins"]);
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), ["WARNING: uno/lock.fsm.json: the device's board, the Arduino Uno, does not run MicroPython: its program is the ESP32 DevKit's, on its free pins"]);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });

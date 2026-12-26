@@ -59,9 +59,9 @@ test('#10068 a node\'s board with its chip: the board\'s own when none is said, 
 test('#10068 in the document: written when it is not the board\'s own; a document of before the PIC16F628A\'s; another refused as it is read', () => {
   const read = (d) => readBenchModel(JSON.stringify(d), { path: PATH, project: 'p' }), chipOf = (d) => { const n = read(d).system.nodes[0]; return [n.mcu, nodeMcuBoard(n).mcu]; };
   assert.deepEqual([chipOf(bench()), chipOf(bench('PIC16F628A')), chipOf(bench('PIC16F88'))], [[undefined, 'PIC16F628A'], [undefined, 'PIC16F628A'], ['PIC16F88', 'PIC16F88']]);
-  assert.deepEqual(read(bench('PIC16F84A')), { error: `node picdem4: the PICDEM 4's chip is ${SOCKET}, not PIC16F84A` });
+  assert.deepEqual(read(bench('PIC16F84A')), { error: `device picdem4: the PICDEM 4's chip is ${SOCKET}, not PIC16F84A` });
   // (the same in a System's document of before)
-  assert.equal(readBenchModel(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [node('X')], links: [] }), { path: 's.sys.json' }).error, `node p4: the PICDEM 4's chip is ${SOCKET}, not X`);
+  assert.equal(readBenchModel(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [node('X')], links: [] }), { path: 's.sys.json' }).error, `device p4: the PICDEM 4's chip is ${SOCKET}, not X`);
   // set on its part: written, then taken off with the board's own
   const m = normalizeCircuit(bench()), id = m.parts.find((p) => p.type === 'picdem4').id;
   const r = setNodeProps(m, id, { mcu: 'PIC16F88' });
@@ -153,8 +153,8 @@ test('#10068 the grading keeps the board\'s own chip: an exercise is not made of
 });
 
 test('#10068 its messages in Portuguese', () => {
-  assert.deepEqual([`node p4: the PICDEM 4's chip is ${SOCKET}, not X`, 'uno: the Arduino Uno has no chip to choose (mcu X)', 'its chip changed since its last build', 'picdem4 has a PIC16F88 in the PICDEM 4\'s socket: an exercise grades the board\'s PIC16F628A alone'].map((x) => pt(x)),
-    [`nó p4: o chip da PICDEM 4 é ${SOCKET}, não X`, 'uno: a Arduino Uno não tem chip para escolher (mcu X)', 'o seu chip mudou desde a sua última construção', 'picdem4 tem um PIC16F88 no socket da PICDEM 4: um exercício avalia só o PIC16F628A da placa']);
+  assert.deepEqual([`device p4: the PICDEM 4's chip is ${SOCKET}, not X`, 'uno: the Arduino Uno has no chip to choose (mcu X)', 'its chip changed since its last build', 'picdem4 has a PIC16F88 in the PICDEM 4\'s socket: an exercise grades the board\'s PIC16F628A alone'].map((x) => pt(x)),
+    [`dispositivo p4: o chip da PICDEM 4 é ${SOCKET}, não X`, 'uno: a Arduino Uno não tem chip para escolher (mcu X)', 'o seu chip mudou desde a sua última construção', 'picdem4 tem um PIC16F88 no socket da PICDEM 4: um exercício avalia só o PIC16F628A da placa']);
 });
 
 test('#10068 what each pin of the chip in the socket can do, its own data sheet\'s: a PIC16F88\'s ADC, CCP1 on RB0 or RB3, its USART on RB5 and RB2, its SSP not run (DS30487D, table 1-2)', () => {

@@ -38,11 +38,11 @@ test('#5494 edit_circuit places a Pico cabled to a terminal; check_drawing descr
     { op: 'add', type: 'pico', at: [0, 0] }, { op: 'set', id: 'RP1', firmware: 'pico/main.py' },
     { op: 'add', type: 'terminal', at: [60, 0], label: 'pc' }, { op: 'cable', id: 'usb', a: 'pico.UART0', b: 'pc.serial' },
   ] });
-  assert.deepEqual(e.text.split('\n'), ['RP1 (pico) added', 'pico: on the bench, its Raspberry Pi Pico (RP1, labelled pico)', 'RP1 (node pico): firmware "pico/main.py"', 'T1 (terminal) added',
+  assert.deepEqual(e.text.split('\n'), ['RP1 (pico) added', 'pico: on the bench, its Raspberry Pi Pico (RP1, labelled pico)', 'RP1 (device pico): firmware "pico/main.py"', 'T1 (terminal) added',
     'pc: on the bench, its Terminal (T1, labelled pc)', 'usb: a cable from pico.UART0 to pc.serial', 'p: on its bench now: Raspberry Pi Pico (pico), Terminal (pc).', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'p', file: BENCH });
-  assert.deepEqual(benchLines(c.text), ['Bench p: 2 devices, 1 cable', 'node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython', '  UART0: UART 9600 baud 8N1, TX GP0, RX GP1', '  UART1: UART 9600 baud 8N1, TX GP4, RX GP5',
-    'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link usb: UART pico.UART0 ↔ pc.serial',
+  assert.deepEqual(benchLines(c.text), ['Bench p: 2 devices, 1 cable', 'device pico: Raspberry Pi Pico, program pico/main.py, in MicroPython', '  UART0: UART 9600 baud 8N1, TX GP0, RX GP1', '  UART1: UART 9600 baud 8N1, TX GP4, RX GP5',
+    'device pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'bench: the bench, circuit bench.circ.json', 'link usb: UART pico.UART0 ↔ pc.serial',
     'usb TX: pico GP0 → pc serial.rx', 'usb TX: pc serial.tx → pico GP1', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   assert.deepEqual(c.data.ports.pico.slice(0, 2), [{ name: 'GP0', dir: 'out', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, { name: 'GP1', dir: 'in', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }]);
@@ -63,10 +63,10 @@ test('#5697 edit_circuit makes the Pico\'s firmware CircuitPython: check_drawing
   await ok('write_file', { project: 'p', path: 'pico/main.py', text: 'import board, busio\nfrom greet import TEXT\nu = busio.UART(board.GP0, board.GP1, baudrate=9600)\nu.write(TEXT)\nprint("ready")\nwhile True:\n    pass\n' });
   await ok('write_file', { project: 'p', path: 'pico/greet.py', text: 'TEXT = b"CP"\n' });
   const e = await ok('edit_circuit', { project: 'p', path: BENCH, operations: [{ op: 'set', id: 'RP1', firmware: 'pico/main.py', runtime: 'circuitpython' }] });
-  assert.deepEqual([e.text.split('\n')[0], e.data.errors, e.data.warnings], ['RP1 (node pico): firmware "pico/main.py", runtime "circuitpython"', [], []]);
+  assert.deepEqual([e.text.split('\n')[0], e.data.errors, e.data.warnings], ['RP1 (device pico): firmware "pico/main.py", runtime "circuitpython"', [], []]);
   assert.match((await ok('read_file', { project: 'p', path: BENCH })).text, /"firmware": "pico\/main\.py",\n {6}"runtime": "circuitpython"/);
   const c = await ok('check_drawing', { project: 'p', file: BENCH });
-  assert.equal(c.text.split('\n')[1], 'node pico: Raspberry Pi Pico, CircuitPython, program pico/main.py');
+  assert.equal(c.text.split('\n')[1], 'device pico: Raspberry Pi Pico, CircuitPython, program pico/main.py');
   assert.deepEqual(c.data.plan.nodes.map(n => [n.id, n.programmer, n.reason]), [['pico', 'circuitpy', 'a CircuitPython program runs as it is']]);
   const s = await ok('simulate', { project: 'p', top: BENCH, time_ns: 500e6 });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
@@ -74,7 +74,7 @@ test('#5697 edit_circuit makes the Pico\'s firmware CircuitPython: check_drawing
   const bad = await call('edit_circuit', { project: 'p', path: BENCH, operations: [{ op: 'set', id: 'RP1', runtime: 'lua' }] });
   assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (set): pico: the Raspberry Pi Pico\'s firmware is micropython or circuitpython, not lua (nothing written)']);
   await ok('edit_circuit', { project: 'p', path: BENCH, operations: [{ op: 'set', id: 'RP1', runtime: 'micropython' }] });
-  assert.equal((await ok('check_drawing', { project: 'p', file: BENCH })).text.split('\n')[1], 'node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython');
+  assert.equal((await ok('check_drawing', { project: 'p', file: BENCH })).text.split('\n')[1], 'device pico: Raspberry Pi Pico, program pico/main.py, in MicroPython');
 });
 
 test('#5909 regression: a Pico emulated (simulate with controls, as Emulate Bench): its board, each of its pins\' level, its LED on GP25; its line says them', async () => {
@@ -128,10 +128,10 @@ test('#9095 edit_circuit gives a Pico its buses (I2C0, SPI0: its board\'s, Micro
   // (the example's Uno and its cable taken away, a Pico in its place)
   const e = await ok('edit_circuit', { project: 'pbus', path: BENCH, operations: [{ op: 'delete', id: 'i2c' }, { op: 'delete', id: 'M1' }, { op: 'add', type: 'pico', at: [0, 40] }, { op: 'set', id: 'RP1', firmware: 'pico/main.py' },
     { op: 'interface', id: 'RP1', add: { kind: 'i2c' } }, { op: 'interface', id: 'RP1', add: { kind: 'spi' } }, { op: 'cable', id: 'i2c', a: 'pico.I2C0', b: 'fpga.bus' }] });
-  assert.deepEqual(e.text.split('\n').slice(4, 8), ['RP1 (node pico): firmware "pico/main.py"', 'RP1 (node pico): pico.I2C0 added', 'RP1 (node pico): pico.SPI0 added', 'i2c: a cable from pico.I2C0 to fpga.bus']);
+  assert.deepEqual(e.text.split('\n').slice(4, 8), ['RP1 (device pico): firmware "pico/main.py"', 'RP1 (device pico): pico.I2C0 added', 'RP1 (device pico): pico.SPI0 added', 'i2c: a cable from pico.I2C0 to fpga.bus']);
   const c = await ok('check_drawing', { project: 'pbus', file: BENCH });
   const lines = c.text.split('\n');
-  assert.deepEqual(lines.slice(lines.indexOf('node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython'), lines.indexOf('node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython') + 5), ['node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython',
+  assert.deepEqual(lines.slice(lines.indexOf('device pico: Raspberry Pi Pico, program pico/main.py, in MicroPython'), lines.indexOf('device pico: Raspberry Pi Pico, program pico/main.py, in MicroPython') + 5), ['device pico: Raspberry Pi Pico, program pico/main.py, in MicroPython',
     '  UART0: UART 9600 baud 8N1, TX GP0, RX GP1', '  UART1: UART 9600 baud 8N1, TX GP4, RX GP5', '  I2C0: I²C 100000 Hz, SCL GP5, SDA GP4', '  SPI0: SPI 125000 Hz mode 0, SCK GP18, MOSI GP19, MISO GP16, SS GP17']);
   assert.ok(lines.includes('link i2c: I²C pico.I2C0 ↔ fpga.bus') && lines.includes('i2c SCL: pico GP5 → fpga scl (pin B2)') && lines.includes('i2c SDA: pico GP4 → fpga sda (pin A3)'), c.text);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);

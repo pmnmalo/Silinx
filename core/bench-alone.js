@@ -19,8 +19,8 @@ export function runRefusal(sys, ids) {
   if (ids == null) return null;
   const can = runnableNodes(sys);
   const bad = ids.filter(id => !can.includes(id));
-  if (bad.length) return `${bad.join(', ')}: no such node to run in ${sys.name} (its nodes: ${can.join(', ') || 'none'})`;
-  return ids.length ? null : `no node of ${sys.name} is chosen to run`;
+  if (bad.length) return `${bad.join(', ')}: no such device to run in ${sys.name} (its devices: ${can.join(', ') || 'none'})`;
+  return ids.length ? null : `no device of ${sys.name} is chosen to run`;
 }
 
 // a link's end: { node, iface }
@@ -118,7 +118,7 @@ export function withEmulateNodes(pj, sys, ids) {
 
 /** What a run of the nodes `ids` (null: every node) is called, as the console says it: `<verb> Bench`, or `<verb> Node
  *  <id>` for one node alone (`verb`: Simulate; Emulate's runs are Try it's since #8051: `Try it: bench`, `Try it: <ids>`). */
-export const runName = (verb, ids) => (ids?.length === 1 ? `${verb} Node ${ids[0]}` : `${verb} Bench`);
+export const runName = (verb, ids) => (ids?.length === 1 ? `${verb} Device ${ids[0]}` : `${verb} Bench`);
 
 /** A System's run time by default (ms): Simulate Bench's, the MCP simulate's. */
 export const SIMULATE_MS = 100;

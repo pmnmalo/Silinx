@@ -83,7 +83,7 @@ test('#4692 the Zynq boards said from their descriptions, in Portuguese too', as
   const { t, lateDictionaries } = await import('../web/js/i18n.js');
   await lateDictionaries;
   assert.equal(t(`a PS program is a Zynq board's (${zynqBoardsSaid()}): this project's board is basys3`), 'um programa do PS é de uma placa Zynq (a Zybo Z7, a Arty Z7, a PYNQ-Z1, a PYNQ-Z2, a Cora Z7): a placa deste projeto é basys3');
-  assert.equal(t(`term: a PS UART is a Zynq board's FPGA node's (${zynqBoardsSaid()})`), 'term: uma UART do PS é de um nó FPGA de uma placa Zynq (a Zybo Z7, a Arty Z7, a PYNQ-Z1, a PYNQ-Z2, a Cora Z7)');
+  assert.equal(t(`term: a PS UART is a Zynq board's (${zynqBoardsSaid()})`), 'term: uma UART do PS é de uma placa Zynq (a Zybo Z7, a Arty Z7, a PYNQ-Z1, a PYNQ-Z2, a Cora Z7)');
 });
 
 // an example moved to the board (change_device), its program the board's (UART0; the example's is the Zybo's UART1)
@@ -92,7 +92,7 @@ const moved = async (project, example) => {
   const r = await ok('change_device', { project, device: 'zybo', board: 'pynq-z1' });
   assert.match(r.text, /^zybo: its Digilent Zybo Z7 the Digilent PYNQ-Z1 now/);
 };
-const NODE = (module) => `node zybo: FPGA, module ${module} on pynq-z1, in VHDL; its PS's program zybo/ps/main.c: the Cortex-A9 at 650 MHz, UART0 on MIO 15 (TX) and 14 (RX), FCLK0 100 MHz`;
+const NODE = (module) => `device zybo: FPGA, module ${module} on pynq-z1, in VHDL; its PS's program zybo/ps/main.c: the Cortex-A9 at 650 MHz, UART0 on MIO 15 (TX) and 14 (RX), FCLK0 100 MHz`;
 const LEDS = 'led<0> at LED0 (R14), led<1> at LED1 (P14), led<2> at LED2 (N16), led<3> at LED3 (M14)';
 // (what the run's engines leave out, #5499: its PL's, its PS's)
 const NOT_SIMULATED = ['zybo: not simulated: the gates\' and wires\' delays; clocks other than the main one.',

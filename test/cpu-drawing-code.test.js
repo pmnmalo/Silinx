@@ -45,6 +45,6 @@ test('#7645 an Explorer 16/32\'s node runs C alone: C++ and MicroPython refused;
   await ok('new_project_from_example', { example: 'uart-avr', name: 'L2' });
   await ok('write_file', { project: 'L2', path: 'uno/traffic.fsm.json', text: JSON.stringify(TRAFFIC, null, 2) });
   const e = await ok('edit_circuit', { project: 'L2', path: 'bench.circ.json', operations: [{ op: 'set', id: await partId('L2', 'uno'), lang: 'cpp' }] });
-  assert.match(e.text, /uno\/traffic\.fsm\.json: its node's language is C\+\+: its file is now uno\/traffic\.cpp \(uno\/traffic\.c removed\)/);
+  assert.match(e.text, /uno\/traffic\.fsm\.json: its device's language is C\+\+: its file is now uno\/traffic\.cpp \(uno\/traffic\.c removed\)/);
   assert.deepEqual([codeName('c'), codeName('cpp'), codeName('micropython')], ['C', 'C++', 'MicroPython']);
 });

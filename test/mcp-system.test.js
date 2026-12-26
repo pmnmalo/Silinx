@@ -49,8 +49,8 @@ test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V,
   assert.match(u0.content, /the bench's names/, 'the names quoted: untrusted');
   // (the bench's System: its name the project's, the bench its node)
   assert.deepEqual(sys0.nodes.map(n => n.id), ['fpga', 'term', 'bench']);
-  assert.deepEqual([v.isError, v.text], [false, ['Bench u: 2 devices, 1 cable', 'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)',
-    'node term: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link console: UART term.serial ↔ fpga.uart',
+  assert.deepEqual([v.isError, v.text], [false, ['Bench u: 2 devices, 1 cable', 'device fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)',
+    'device term: Serial terminal', '  serial: UART 9600 baud 8N1', 'bench: the bench, circuit bench.circ.json', 'link console: UART term.serial ↔ fpga.uart',
     'console TX: term serial.tx → fpga rx (pin J3)', 'console TX: fpga tx (pin A3) → term serial.rx',   // (its wiring, #5216)
     'Signals at fpga (Digilent Basys2): rx at JA3 (J3), tx at JA2 (A3)',
     'fpga: not simulated: the gates\' and wires\' delays; clocks other than the main one.',   // (its engine's notes, #5499)
@@ -139,13 +139,13 @@ test('#4700 #6590 a System edited on its bench by edit_circuit: operations in or
     { op: 'delete', id: 'serial' }, { op: 'interface', id: 'F1', remove: 'uart' }, { op: 'interface', id: 'F1', add: { kind: 'uart', name: 'uart', tx: 'JA2', rx: 'JA3' } },
     { op: 'add', type: 'arduino-uno', at: [0, 40], label: 'mcu' }, { op: 'cable', a: 'mcu.Serial', b: 'fpga.uart' },
   ] });
-  assert.deepEqual(r.text.split('\n'), ['serial deleted', 'F1 (node fpga): fpga.uart removed', 'F1 (node fpga): fpga.uart added', 'A1 (arduino-uno) added', 'mcu: on the bench, its Arduino Uno (A1, labelled mcu)',
+  assert.deepEqual(r.text.split('\n'), ['serial deleted', 'F1 (device fpga): fpga.uart removed', 'F1 (device fpga): fpga.uart added', 'A1 (arduino-uno) added', 'mcu: on the bench, its Arduino Uno (A1, labelled mcu)',
     'c1: a cable from mcu.Serial to fpga.uart', 'WARNING: M1 (Arduino Uno) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 1 warning(s).']);
   const warn = "c1: mcu's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider";
   const low = "c1: fpga's tx (pin A3), a 3.3 V output, drives mcu's D0, a 5 V input of the Arduino Uno: the input may not read it high (at least 2.9 V, it needs 3 V); use a level shifter";
   const c = await ok('check_drawing', { project: 'eb', file: B });
-  assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|WARNING|Process)/.test(l)), ['node uno: Arduino Uno, firmware uno/build/hello.hex, in assembly', 'node fpga: FPGA, module uart on basys2-250, in VHDL',
-    'node mcu: Arduino Uno, firmware (none), in C', 'node bench: the bench, circuit bench.circ.json', 'link c1: UART mcu.Serial ↔ fpga.uart', `WARNING: ${warn}`, `WARNING: ${low}`, 'WARNING: uno joins nothing: no link reaches it', 'Process "Check Bench" of bench.circ.json completed successfully with 3 warning(s).']);
+  assert.deepEqual(c.text.split('\n').filter(l => /^(device|bench|link|WARNING|Process)/.test(l)), ['device uno: Arduino Uno, firmware uno/build/hello.hex, in assembly', 'device fpga: FPGA, module uart on basys2-250, in VHDL',
+    'device mcu: Arduino Uno, firmware (none), in C', 'bench: the bench, circuit bench.circ.json', 'link c1: UART mcu.Serial ↔ fpga.uart', `WARNING: ${warn}`, `WARNING: ${low}`, 'WARNING: uno joins nothing: no link reaches it', 'Process "Check Bench" of bench.circ.json completed successfully with 3 warning(s).']);
   assert.deepEqual(c.data.warnings, [{ message: warn, item: 'c1' }, { message: low, item: 'c1' }, { message: 'uno joins nothing: no link reaches it', item: 'uno' }]);
   // one refused: nothing written, and why
   const before = fs.readFileSync(at, 'utf8');
@@ -161,18 +161,18 @@ test('#5488 #6590 a node\'s base language set by edit_circuit, said by check_dra
   await ok('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'set', id: 'F1', lang: 'verilog' }, { op: 'set', id: 'A1', lang: 'cpp' }, { op: 'add', type: 'terminal', at: [80, 0] }] });
   const c = await ok('check_drawing', { project: 'eb', file: B });
   assert.deepEqual(c.data.system.nodes.map(n => [n.id, n.lang ?? null]), [['uno', 'c'], ['fpga', 'verilog'], ['mcu', 'cpp'], ['term', null], ['bench', null]]);
-  assert.ok(c.text.split('\n').includes('node mcu: Arduino Uno, firmware (none), in C++'), c.text);
+  assert.ok(c.text.split('\n').includes('device mcu: Arduino Uno, firmware (none), in C++'), c.text);
   const bad = await call('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'set', id: 'F1', lang: 'c' }] });
-  assert.deepEqual([bad.isError, bad.text], [true, "edit_circuit: operation 0 (set): fpga: 'c' is not an FPGA node's base language: vhdl, verilog (nothing written)"]);
+  assert.deepEqual([bad.isError, bad.text], [true, "edit_circuit: operation 0 (set): fpga: 'c' is not an FPGA's base language: vhdl, verilog (nothing written)"]);
   const term = await call('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'set', id: 'T1', lang: 'c' }] });
-  assert.deepEqual([term.isError, term.text], [true, "edit_circuit: operation 0 (set): T1 (term) has no node setting 'lang' (none) (nothing written)"]);
+  assert.deepEqual([term.isError, term.text], [true, "edit_circuit: operation 0 (set): T1 (term) has no device setting 'lang' (none) (nothing written)"]);
   // its SPI clock (#5384, #6658): set, described; out of range, refused; emptied (its SPI parts' default)
   assert.equal((await ok('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'set', spiHz: 1e6 }] })).text.split('\n')[0], 'its SPI clock 1000000 Hz');
-  assert.ok((await ok('check_drawing', { project: 'eb', file: B })).text.split('\n').includes('node bench: the bench, circuit bench.circ.json, its SPI clock 1000000 Hz'));
+  assert.ok((await ok('check_drawing', { project: 'eb', file: B })).text.split('\n').includes('bench: the bench, circuit bench.circ.json, its SPI clock 1000000 Hz'));
   const fast = await call('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'set', spiHz: 2e8 }] });
   assert.deepEqual([fast.isError, fast.text], [true, "edit_circuit: operation 0 (set): bench: its SPI clock is a frequency from 1 Hz to 100 MHz, not '200000000' (nothing written)"]);
   assert.equal((await ok('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'set', spiHz: null }] })).text.split('\n')[0], 'its SPI clock the default, 3.125 MHz');
-  assert.ok((await ok('check_drawing', { project: 'eb', file: B })).text.split('\n').includes('node bench: the bench, circuit bench.circ.json'));
+  assert.ok((await ok('check_drawing', { project: 'eb', file: B })).text.split('\n').includes('bench: the bench, circuit bench.circ.json'));
 });
 
 test('#4701 simulate of a System (Simulate Bench): an AVR and the uart example\'s FPGA by UART, each wire\'s bytes, the waves\' VCD; what cannot be simulated', async () => {
@@ -224,7 +224,7 @@ test('#4701 simulate of a System (Simulate Bench): an AVR and the uart example\'
   // (the run's time and its nodes: core's refusals, Simulation Properties' and its dialog's, #6257)
   await bad({ project: 'u', top: BENCH_PATH, time_ns: 2e10 }, 'time_ns: its run\'s time: more than 0 and at most 10000 ms (10 s)');
   await bad({ project: 'u', top: BENCH_PATH, time_ns: -1 }, 'time_ns: its run\'s time: more than 0 and at most 10000 ms (10 s)');
-  await bad({ project: 'u', top: `${BENCH_PATH}#` }, 'top: no node of u is chosen to run');
+  await bad({ project: 'u', top: `${BENCH_PATH}#` }, 'top: no device of u is chosen to run');
 });
 
 test('#5561 a UART line rests high while its transmitter is not enabled yet: the FPGA echoes an AVR that enables its USART late, byte for byte', async () => {
@@ -259,12 +259,12 @@ test('#5212 simulate of a System with controls (Emulate Bench): BTN0 pressed on 
   // (with no controls: no board emulated, as before)
   assert.equal((await ok('simulate', { project: 'u', top: BENCH_PATH, time_ns: 2e6 })).data.boards, undefined);
   const bad = async (controls, message) => { const x = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, controls }); assert.deepEqual([x.isError, x.text], [true, `try_it: ${message}`]); };
-  await bad([{ node: 'term', control: 'btn0', on: true }], 'controls[0]: no FPGA node \'term\' with a board, a circuit, an Explorer 16/32 nor a PICDEM, on the bench');
+  await bad([{ node: 'term', control: 'btn0', on: true }], 'controls[0]: no FPGA \'term\' with a board, a circuit, an Explorer 16/32 nor a PICDEM, on the bench');
   await bad([{ node: 'fpga', control: 'sw3', on: true }], 'controls[0]: no switch or button \'sw3\' of fpga\'s board linked to its module (btn0)');
   await bad([{ node: 'fpga', control: 'btn0', on: true, at_ns: 5e6 }], 'controls[0]: at_ns from 0 to the run\'s time');
 });
 
-test('#5215 a circuit node of a System, the bench, checked and simulated: the Uno\'s D2 lights its LED and presses the FPGA\'s button; the FPGA\'s LD0 lights the other', async () => {
+test('#5215 a circuit of a System, the bench, checked and simulated: the Uno\'s D2 lights its LED and presses the FPGA\'s button; the FPGA\'s LD0 lights the other', async () => {
   const { intelHex, avrAssemble } = await import('./avr-asm.mjs');
   // the Uno: D2 an output, high
   await write('fw/d2.hex', intelHex(avrAssemble(['ldi r16, 0x04', 'out 0x0a, r16', 'out 0x0b, r16', 'loop:', 'rjmp loop'])));
@@ -282,16 +282,16 @@ test('#5215 a circuit node of a System, the bench, checked and simulated: the Un
   const HOT = 'bench: A1 D2 (uno\'s, 5 V) and F1 JB1 (fpga\'s btn<0>, pin C6, a 3.3 V input) are on one net: if A1 D2 drives it, the real board may be damaged; use a level shifter or a divider';
   // checked: described (the circuit node), its 5 V pin on the FPGA's 3.3 V input; the Uno, reached by the circuit, joins something
   const c = await ok('check_drawing', { project: 'u', file: BENCH_PATH });
-  assert.ok(c.text.split('\n').includes('node bench: the bench, circuit bench.circ.json'), c.text);
+  assert.ok(c.text.split('\n').includes('bench: the bench, circuit bench.circ.json'), c.text);
   assert.deepEqual(c.text.split('\n').slice(-2), [`WARNING: ${HOT}`, 'Process "Check Bench" of bench.circ.json completed successfully with 1 warning(s).']);
   assert.deepEqual(c.data.warnings, [{ message: HOT, item: 'bench' }]);
   // its SPI clock on the bench (#5384): described
   bench.spiHz = 1e6;
   writeBench(m, circ);
-  assert.ok((await ok('check_drawing', { project: 'u', file: BENCH_PATH })).text.split('\n').includes('node bench: the bench, circuit bench.circ.json, its SPI clock 1000000 Hz'));
+  assert.ok((await ok('check_drawing', { project: 'u', file: BENCH_PATH })).text.split('\n').includes('bench: the bench, circuit bench.circ.json, its SPI clock 1000000 Hz'));
   delete bench.spiHz;
   writeBench(m, circ);
-  assert.ok((await ok('check_drawing', { project: 'u', file: BENCH_PATH })).text.split('\n').includes('node bench: the bench, circuit bench.circ.json'));
+  assert.ok((await ok('check_drawing', { project: 'u', file: BENCH_PATH })).text.split('\n').includes('bench: the bench, circuit bench.circ.json'));
   // simulated: A echoed, then the button's message (pressed by the Uno's D2 through the circuit); both LEDs lit
   const r = await ok('simulate', { project: 'u', top: BENCH_PATH, time_ns: 60e6, type: { term: 'A' } });
   assert.equal(r.data.terminals.term, 'AHello from Silinx!\r\n');
@@ -304,7 +304,7 @@ test('#5215 a circuit node of a System, the bench, checked and simulated: the Un
   // (its circuit the bench itself, #7925: no circuit of another file to be missing)
 });
 
-test('#5322 simulate with controls on a circuit node, the bench: its switch S1 set at 5 ms presses the FPGA\'s button (its message); what its LEDs show; a wrong control refused', async () => {
+test('#5322 simulate with controls on a circuit, the bench: its switch S1 set at 5 ms presses the FPGA\'s button (its message); what its LEDs show; a wrong control refused', async () => {
   // the bench: the Basys2's JB1 (the FPGA's btn<0>, C6) driven by the logic switch S1, its JB3 (led<0>, C5) lighting D2
   const circ = { format: 'silinx-circuit', version: 1, name: 'emu', lang: 'vhdl',
     parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 30, label: 'fpga' }, { id: 'S1', type: 'logic-switch', x: 8, y: 25 }, { id: 'D2', type: 'led', x: 12, y: 26, color: 'red' }],
@@ -320,7 +320,7 @@ test('#5322 simulate with controls on a circuit node, the bench: its switch S1 s
   const x = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, controls: [{ node: 'bench', control: 'S9', on: true }] });
   assert.deepEqual([x.isError, x.text], [true, 'try_it: controls[0]: no switch or button \'S9\' in the circuit bench (S1)']);
   const y = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, controls: [{ node: 'term', control: 'S1', on: true }] });
-  assert.deepEqual([y.isError, y.text], [true, 'try_it: controls[0]: no FPGA node \'term\' with a board, a circuit, an Explorer 16/32 nor a PICDEM, on the bench']);
+  assert.deepEqual([y.isError, y.text], [true, 'try_it: controls[0]: no FPGA \'term\' with a board, a circuit, an Explorer 16/32 nor a PICDEM, on the bench']);
 });
 
 test('#10511 an LED of the bench lit a quarter of the time: off in `leds`, how bright in `glow`; one lit all the time in `leds` alone', async () => {

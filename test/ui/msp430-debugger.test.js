@@ -1,6 +1,6 @@
-// UI (#7071, after #7068's STM32): an MSP430 LaunchPad's C program in Simulate Node. An MSP-EXP430G2ET's project, its
+// UI (#7071, after #7068's STM32): an MSP430 LaunchPad's C program in Simulate Device. An MSP-EXP430G2ET's project, its
 // main.c built by TI's msp430-elf-gcc in WebAssembly (as its Build: its .hex the node's firmware, its ELF kept in
-// build/nodes/g2et/), a breakpoint set in main.c's gutter: Simulate Node stops at that line, its call stack by the C
+// build/nodes/g2et/), a breakpoint set in main.c's gutter: Simulate Device stops at that line, its call stack by the C
 // functions, its registers (R4..R15, PC, SP, SR) and its RAM's rows with its globals' labels; Step Out to main; its globals
 // in the waves (its registers' waves: test/c-debug-msp430.test.js checks them in the MCP's VCD). Portuguese (the panels'
 // captions). No warnings.
@@ -49,9 +49,9 @@ const gutter = async (page, n) => {
   }, n);
   await page.click(at);
 };
-const STACK = /^Simulate Node g2et: Call stack: /;
+const STACK = /^Simulate Device g2et: Call stack: /;
 
-uiTest('#7071 an MSP430\'s C: a breakpoint on its line; Simulate Node stops there, its call stack, registers and RAM; Step Out; its globals in the waves; Portuguese', E, async (page) => {
+uiTest('#7071 an MSP430\'s C: a breakpoint on its line; Simulate Device stops there, its call stack, registers and RAM; Step Out; its globals in the waves; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -76,9 +76,9 @@ uiTest('#7071 an MSP430\'s C: a breakpoint on its line; Simulate Node stops ther
   await gutter(page, 5);
   await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'Simulate Node' });
-  await run(page, 'Simulate Node');
-  await page.waitConsole(/^Simulate Node g2et: Call stack: bump \(g2et\/main\.c:5\) ← main \(g2et\/main\.c:11\) ← __crt0_call_main\.$/m, { timeout: 90000 });
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'Simulate Device' });
+  await run(page, 'Simulate Device');
+  await page.waitConsole(/^Simulate Device g2et: Call stack: bump \(g2et\/main\.c:5\) ← main \(g2et\/main\.c:11\) ← __crt0_call_main\.$/m, { timeout: 90000 });
   assert.deepEqual((await frames(page)).slice(0, 2), ['bump g2et/main.c:5', 'main g2et/main.c:11']);
   // (its registers: the MSP430's R4..R15, PC, SP, SR; its RAM's rows, flag at 0x0200)
   await page.waitFor((d) => !!document.querySelector(`${d} .sys-reg[data-node="g2et"] .sys-reg-v`), [D], { what: 'the registers' });
@@ -89,7 +89,7 @@ uiTest('#7071 an MSP430\'s C: a breakpoint on its line; Simulate Node stops ther
   const n = (await lines(page)).filter((l) => STACK.test(l)).length;
   await page.click(`${D} .sys-step-out`);
   await page.waitFor((k, re) => [...document.querySelectorAll('#console-log .ln')].filter((l) => new RegExp(re).test(l.textContent)).length > k, [n, STACK.source], { what: 'the stop in main' });
-  assert.equal((await lines(page)).filter((l) => STACK.test(l))[n], 'Simulate Node g2et: Call stack: main (g2et/main.c:12) ← __crt0_call_main.');
+  assert.equal((await lines(page)).filter((l) => STACK.test(l))[n], 'Simulate Device g2et: Call stack: main (g2et/main.c:12) ← __crt0_call_main.');
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   // Portuguese: the panels' captions
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

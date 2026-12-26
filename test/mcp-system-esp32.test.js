@@ -33,11 +33,11 @@ test('#5495 edit_circuit places an ESP32 cabled to a terminal; check_drawing des
     { op: 'add', type: 'esp32-devkitc', at: [0, 0], label: 'esp' }, { op: 'set', id: 'E1', firmware: 'esp/main.py' },
     { op: 'add', type: 'terminal', at: [60, 0], label: 'pc' }, { op: 'cable', id: 'usb', a: 'esp.UART2', b: 'pc.serial' },
   ] });
-  assert.deepEqual(e.text.split('\n'), ['E1 (esp32-devkitc) added', 'esp: on the bench, its ESP32 DevKitC (E1, labelled esp)', 'E1 (node esp): firmware "esp/main.py"', 'T1 (terminal) added',
+  assert.deepEqual(e.text.split('\n'), ['E1 (esp32-devkitc) added', 'esp: on the bench, its ESP32 DevKitC (E1, labelled esp)', 'E1 (device esp): firmware "esp/main.py"', 'T1 (terminal) added',
     'pc: on the bench, its Terminal (T1, labelled pc)', 'usb: a cable from esp.UART2 to pc.serial', 'p: on its bench now: ESP32 DevKitC (esp), Terminal (pc).', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'p', file: SYS });
-  assert.deepEqual(benchLines(c.text), ['Bench p: 2 devices, 1 cable', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16', '  mqtt: MQTT',
-    'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link usb: UART esp.UART2 ↔ pc.serial',
+  assert.deepEqual(benchLines(c.text), ['Bench p: 2 devices, 1 cable', 'device esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16', '  mqtt: MQTT',
+    'device pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'bench: the bench, circuit bench.circ.json', 'link usb: UART esp.UART2 ↔ pc.serial',
     'usb TX: esp GPIO17 → pc serial.rx', 'usb TX: pc serial.tx → esp GPIO16', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   assert.deepEqual(c.data.ports.esp.slice(0, 2), [{ name: 'GPIO17', dir: 'out', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, { name: 'GPIO16', dir: 'in', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }]);
@@ -59,9 +59,9 @@ test('#5495 an ESP32 with no program: said by simulate', async () => {
 test('#5495 edit_circuit gives the ESP32 its buses, each its board\'s next one (SPI1, SPI2, I2C0) as its Properties\' + SPI and + I²C; check_drawing describes them; a third SPI refused', async () => {
   const e = await ok('edit_circuit', { project: 'p', path: SYS, operations: [
     { op: 'interface', id: 'E1', add: { kind: 'spi' } }, { op: 'interface', id: 'E1', add: { kind: 'spi', hz: 1e6 } }, { op: 'interface', id: 'E1', add: { kind: 'i2c' } }] });
-  assert.deepEqual(e.text.split('\n').slice(0, 3), ['E1 (node esp): esp.SPI1 added', 'E1 (node esp): esp.SPI2 added', 'E1 (node esp): esp.I2C0 added']);
+  assert.deepEqual(e.text.split('\n').slice(0, 3), ['E1 (device esp): esp.SPI1 added', 'E1 (device esp): esp.SPI2 added', 'E1 (device esp): esp.I2C0 added']);
   const c = await ok('check_drawing', { project: 'p', file: SYS });
-  assert.deepEqual(c.text.split('\n').slice(1, 7), ['node esp: ESP32 DevKitC, program (none), in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16', '  mqtt: MQTT',
+  assert.deepEqual(c.text.split('\n').slice(1, 7), ['device esp: ESP32 DevKitC, program (none), in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16', '  mqtt: MQTT',
     '  SPI1: SPI 125000 Hz mode 0, SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15', '  SPI2: SPI 1000000 Hz mode 0, SCK GPIO18, MOSI GPIO23, MISO GPIO19, SS GPIO5', '  I2C0: I²C 100000 Hz, SCL GPIO18, SDA GPIO19']);
   const no = await call('edit_circuit', { project: 'p', path: SYS, operations: [{ op: 'interface', id: 'E1', add: { kind: 'spi' } }] });
   assert.deepEqual([no.isError, no.text], [true, 'edit_circuit: operation 0 (interface): esp: an interface named \'SPI1\' is there already (nothing written)']);
@@ -126,7 +126,7 @@ test('#6323 regression: an untrusted project\'s ESP32 program reaches nothing of
   await ok('new_project', { name: 'host', board: 'esp32-devkitc' });
   await ok('write_file', { project: 'host', path: 'esp32/main.py', text: ESCAPE(mark) });
   const s = await call('simulate', { project: 'host', time_ns: 100e6 });
-  const refused = "a MicroPython node's program reaches no JavaScript but its node's (machine, microbit, time): js and jsffi give it nothing to call";
+  const refused = "a MicroPython device's program reaches no JavaScript but its device's (machine, microbit, time): js and jsffi give it nothing to call";
   assert.equal(s.isError, false, s.text);
   assert.deepEqual(s.data.terminals, { 'esp32.repl': `js.globalThis nothing\njs.process nothing\njs.require nothing\n_silinx nothing\ncalling\n${refused}\n` });
   assert.deepEqual([s.data.errors, s.data.warnings], [[`esp32: its program: ${refused}`], []]);

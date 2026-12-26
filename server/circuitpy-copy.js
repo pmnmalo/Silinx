@@ -41,7 +41,7 @@ export function copyToDrive(drive, { program, files = [] }) {
   const out = [];
   for (const f of [{ name: 'code.py', data: program.data }, ...files]) {
     const rel = String(f.name).replace(/\\/g, '/');
-    if (!rel || rel.split('/').some(p => p === '..' || p === '') || path.isAbsolute(rel)) throw new Error(`'${f.name}' is not a file of the node's folder`);
+    if (!rel || rel.split('/').some(p => p === '..' || p === '') || path.isAbsolute(rel)) throw new Error(`'${f.name}' is not a file of the device's folder`);
     const to = path.join(drive, ...rel.split('/'));
     fs.mkdirSync(path.dirname(to), { recursive: true });
     const tmp = `${to}.silinx-tmp`;

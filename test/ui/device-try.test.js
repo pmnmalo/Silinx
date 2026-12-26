@@ -52,9 +52,9 @@ uiTest('#7785 #8444 a bench\'s devices: a microcontroller\'s and an FPGA\'s Try 
   await page.treeRow('#hier', 'TryBench', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((e) => e.textContent === 'Check Bench'), [], { what: 'the bench\'s processes' });
   assert.ok(!(await procs(page)).includes('Try it'), 'no Try it row of the bench');
-  // the Uno's row: its Try it first in its menu after Open; its Processes no Try it (#8444: before Simulate Node before)
+  // the Uno's row: its Try it first in its menu after Open; its Processes no Try it (#8444: before Simulate Device before)
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((e) => e.textContent === 'Simulate Node'), [], { what: 'its processes' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((e) => e.textContent === 'Simulate Device'), [], { what: 'its processes' });
   assert.ok(!(await procs(page)).includes('Try it'), 'no Try it row of the Uno');
   await runItem(page, 'uno', 'Try it');
   await onBench(page, { what: 'the Uno on the bench' });
@@ -64,7 +64,7 @@ uiTest('#7785 #8444 a bench\'s devices: a microcontroller\'s and an FPGA\'s Try 
   // the FPGA's: no Try it nor its models in its Processes (#8444: under its Try it before; its model Try it Properties'),
   // its Try it its menu's, its RTL run
   await page.treeRow('#hier', 'fpga', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((e) => e.textContent === 'Program Node'), [], { what: 'its processes' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((e) => e.textContent === 'Program Device'), [], { what: 'its processes' });
   const f = await procs(page);
   for (const x of ['Try it', 'Behavioral Model (RTL)', 'Post-Synthesis Model']) assert.ok(!f.includes(x), `no ${x} row: ${f}`);
   await runItem(page, 'fpga', 'Try it');
@@ -76,7 +76,7 @@ uiTest('#7785 #8444 a bench\'s devices: a microcontroller\'s and an FPGA\'s Try 
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.treeRow('#hier', 'uno', { exact: true });
-    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((e) => e.textContent === 'Simular o Nó'), [], { what: 'its processes in Portuguese' });
+    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((e) => e.textContent === 'Simular Dispositivo'), [], { what: 'its processes in Portuguese' });
     assert.ok(!(await procs(page)).includes('Experimentar'), 'no Experimentar row');
     await runItem(page, 'uno', 'Experimentar');
     await onBench(page, { what: 'the Uno on the bench again' });

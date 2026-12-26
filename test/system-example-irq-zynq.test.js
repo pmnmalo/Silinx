@@ -126,7 +126,7 @@ async function runs(name, src, ms) {
 test('#4692 irq-zynq made with the MCP server: checked and simulated with no warning, a call and a count for each step; over and over with no ack; its C interpreted refused', { timeout: 600000, skip: WIN }, async () => {
   await ok('new_project_from_example', { name: 'iz', example: 'irq-zynq' });
   const c = await ok('check_drawing', { project: 'iz', file: 'bench.circ.json' });
-  assert.match(benchLines(c.text)[1], /^node zybo: FPGA, module counter on zybo-z7-20, in VHDL; its PS's program zybo\/ps\/main\.c: .+, simulated as compiled ARM code; its PL built as counter_zynq/);
+  assert.match(benchLines(c.text)[1], /^device zybo: FPGA, module counter on zybo-z7-20, in VHDL; its PS's program zybo\/ps\/main\.c: .+, simulated as compiled ARM code; its PL built as counter_zynq/);
   assert.equal(benchLines(c.text).at(-1), 'Process "Check Bench" of bench.circ.json completed successfully.');
   const early = await call('simulate', { project: 'iz', time_ns: 1e6 });
   assert.match(early.text, /zybo: its PS's compiled program is not there yet: Compile PS Program, then run it again/);

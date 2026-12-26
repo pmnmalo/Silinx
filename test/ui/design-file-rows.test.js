@@ -1,7 +1,7 @@
 // UI (#6125, #6126): the Design pane's row of a file of its own, on every kind of device: a double-click opens it (its
 // editor, a .hex as text, as an FPGA's memory images), its icon is its kind's (C, H, ASM, PY, HEX, LD, DAT…: an HDL
 // file's VHD / V, a constraints file's UCF) on the row and on its tab, its tip the kind's name. A PIC24's and an
-// Arduino's node, a Pico's and an ESP32's single device projects, a Zynq's PS, an FPGA node's constraints, an FPGA Board
+// Arduino's node, a Pico's and an ESP32's single device projects, a Zynq's PS, an FPGA's constraints, an FPGA Board
 // project's constraints (the reference: the Files view's, opened, #8444); in Portuguese. The console's warnings and errors none.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';

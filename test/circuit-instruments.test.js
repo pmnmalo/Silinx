@@ -39,7 +39,7 @@ test('the instruments are the Systems\': listed and added (T1, MB1), in every bu
   assert.equal(addPart(r.model, { type: 'mqtt-broker', at: [10, 30] }).id, 'MB1');
 });
 
-test('placed on a bench, a Terminal is a terminal node and a broker a broker node; placed again, nothing; a Terminal a cable\'s end', () => {
+test('placed on a bench, a Terminal is a terminal and a broker a broker node; placed again, nothing; a Terminal a cable\'s end', () => {
   const opts = { defOf: partDef, addNode, freeId };
   let m = bench([{ id: 'A1', type: 'arduino-uno', label: 'uno' }, { id: 'T1', type: 'terminal', x: 30 }, { id: 'MB1', type: 'mqtt-broker', x: 40, label: 'cloud' }]);
   let sys = addNode(newSystem('s'), { kind: 'mcu', board: 'arduino-uno', id: 'uno' }).system;

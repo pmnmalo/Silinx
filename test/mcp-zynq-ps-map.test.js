@@ -1,4 +1,4 @@
-// A Zynq node's PS–PL register map (#4688, part 2b: core/zynq-ps-map.js): edit_system's change_node sets an FPGA node's
+// A Zynq node's PS–PL register map (#4688, part 2b: core/zynq-ps-map.js): edit_system's change_node sets an FPGA's
 // `psMap` (an AXI4-Lite .regs.json of its folder), refused on a board with no PS, out of its folder or not a register map;
 // check_system describes it and says a map missing or not on AXI4-Lite; the node's Implement builds the top Silinx writes
 // (core/zynq-pl-top.js: the PS7, its M_AXI_GP0 on the map's slave, the module) in place of its module, in VHDL and in

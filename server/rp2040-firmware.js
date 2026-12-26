@@ -44,7 +44,7 @@ export function rp2040Path(file, { files = RP2040_FILES, fetch, wait } = {}) {
 // the file downloaded, checked, and written whole (then renamed: a download stopped half way leaves nothing)
 async function download(f, to, fetch, wait) {
   let data;
-  try { data = await fetchBytes(f.url, { fetch, wait }); } catch (e) { throw new Error(`${f.what} could not be downloaded from ${f.url} (${e.message}): the RP2040 node needs it once`); }
+  try { data = await fetchBytes(f.url, { fetch, wait }); } catch (e) { throw new Error(`${f.what} could not be downloaded from ${f.url} (${e.message}): the RP2040 needs it once`); }
   const sha = sha256(data);
   if (sha !== f.sha256) throw new Error(`${f.what} downloaded from ${f.url} is not the one Silinx expects (its SHA-256 ${sha}, not ${f.sha256}): not used`);
   const bytes = f.words ? wordsBytes(new TextDecoder().decode(data)) : data;

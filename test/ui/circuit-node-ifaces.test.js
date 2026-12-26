@@ -31,7 +31,7 @@ uiTest('#6656 a board part\'s interfaces in its Properties: each kind added, cha
   const ifaces = async (id) => ((await part(id)).interfaces ?? []).map((f) => `${f.name} ${f.kind}`);
   const select = async (id, node) => {
     await page.eval((i) => window.Silinx.active.circuitEditor.select({ id: i }), id);
-    await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Node ${n}`), [ED, node], { what: `${node}'s properties` });
+    await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Device ${n}`), [ED, node], { what: `${node}'s properties` });
   };
   // (a button in the middle of the panel, not under its sticky titles)
   const press = async (sel) => { await page.eval((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), `${ED} .circ-selection ${sel}`); await page.click(`${ED} .circ-selection ${sel}`); };

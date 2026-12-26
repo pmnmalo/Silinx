@@ -1,6 +1,6 @@
-// UI (#7068, after #7069's PIC24 C): an STM32's C program in Simulate Node. A Nucleo-F401RE's project, its main.c built by
+// UI (#7068, after #7069's PIC24 C): an STM32's C program in Simulate Device. A Nucleo-F401RE's project, its main.c built by
 // clang (as the browser edition's Build: its .hex the node's firmware, its ELF kept in build/nodes/nucleo/), a breakpoint
-// set in main.c's gutter: Simulate Node stops at that line, its call stack by the C functions, its registers (R0..R12, SP,
+// set in main.c's gutter: Simulate Device stops at that line, its call stack by the C functions, its registers (R0..R12, SP,
 // LR, PC, xPSR) and its SRAM's rows with its globals' labels; Step Out to main; its globals in the waves (its registers'
 // waves, in their tree, unshown at first: test/c-debug-stm32.test.js checks them in the MCP's VCD).
 // Portuguese (the panels' captions). No warnings.
@@ -46,9 +46,9 @@ const gutter = async (page, n) => {
   }, n);
   await page.click(at);
 };
-const STACK = /^Simulate Node nucleo: Call stack: /;
+const STACK = /^Simulate Device nucleo: Call stack: /;
 
-uiTest('#7068 an STM32\'s C: a breakpoint on its line; Simulate Node stops there, its call stack, registers and SRAM; Step Out; its globals in the waves; Portuguese', E, async (page) => {
+uiTest('#7068 an STM32\'s C: a breakpoint on its line; Simulate Device stops there, its call stack, registers and SRAM; Step Out; its globals in the waves; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -72,9 +72,9 @@ uiTest('#7068 an STM32\'s C: a breakpoint on its line; Simulate Node stops there
   await gutter(page, 5);
   await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'Simulate Node' });
-  await run(page, 'Simulate Node');
-  await page.waitConsole(/^Simulate Node nucleo: Call stack: bump \(nucleo\/main\.c:5\) ← main \(nucleo\/main\.c:11\) ← Reset_Handler\.$/m, { timeout: 90000 });
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'Simulate Device' });
+  await run(page, 'Simulate Device');
+  await page.waitConsole(/^Simulate Device nucleo: Call stack: bump \(nucleo\/main\.c:5\) ← main \(nucleo\/main\.c:11\) ← Reset_Handler\.$/m, { timeout: 90000 });
   assert.deepEqual((await frames(page)).slice(0, 2), ['bump nucleo/main.c:5', 'main nucleo/main.c:11']);
   // (its registers: the Cortex-M's; its SRAM's rows, count at 0x20000000)
   await page.waitFor((d) => !!document.querySelector(`${d} .sys-reg[data-node="nucleo"] .sys-reg-v`), [D], { what: 'the registers' });
@@ -85,7 +85,7 @@ uiTest('#7068 an STM32\'s C: a breakpoint on its line; Simulate Node stops there
   const n = (await lines(page)).filter((l) => STACK.test(l)).length;
   await page.click(`${D} .sys-step-out`);
   await page.waitFor((k, re) => [...document.querySelectorAll('#console-log .ln')].filter((l) => new RegExp(re).test(l.textContent)).length > k, [n, STACK.source], { what: 'the stop in main' });
-  assert.equal((await lines(page)).filter((l) => STACK.test(l))[n], 'Simulate Node nucleo: Call stack: main (nucleo/main.c:12) ← Reset_Handler.');
+  assert.equal((await lines(page)).filter((l) => STACK.test(l))[n], 'Simulate Device nucleo: Call stack: main (nucleo/main.c:12) ← Reset_Handler.');
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   // Portuguese: the panels' captions
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

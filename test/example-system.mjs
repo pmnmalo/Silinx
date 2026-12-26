@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A System example's System (#6477: the examples bench-only, their System documents moved onto their benches): its
 // System as its bench gives it, and as the System document it had (its FPGA nodes' interfaces on their ports, read
-// through their constraints; its bench a circuit node, `bench: true`), for the tests that read or write an example's
+// through their constraints; its bench a circuit, `bench: true`), for the tests that read or write an example's
 // System document.
 import fs from 'node:fs';
 import path from 'node:path';

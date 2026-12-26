@@ -44,7 +44,7 @@ async function place(page, type, where) {
 // a part's Properties, its node's (`node`) fields shown
 const select = async (page, id, node) => {
   await page.eval((i) => window.Silinx.active.circuitEditor.select({ id: i }), id);
-  await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Node ${n}`), [CED, node], { what: `${node}'s properties` });
+  await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Device ${n}`), [CED, node], { what: `${node}'s properties` });
 };
 // (a button in the middle of the panel, not under its sticky titles)
 const press = async (page, sel) => { await page.eval((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), `${CED} .circ-selection ${sel}`); await page.click(`${CED} .circ-selection ${sel}`); };

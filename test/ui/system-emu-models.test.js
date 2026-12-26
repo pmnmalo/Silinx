@@ -33,7 +33,7 @@ async function run(page, row, label) {
   await page.eval((l) => [...document.querySelectorAll('#procs .row')].find((x) => x.querySelector('.lbl').textContent === l).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), label);
 }
 
-uiTest('#5612 #8444 an FPGA node emulated on its models: no Try it nor model rows in its Processes; Post-Synthesis made first and run (its tab, its status line, a byte echoed); the Try it Properties\' model; Portuguese', E, async (page) => {
+uiTest('#5612 #8444 an FPGA emulated on its models: no Try it nor model rows in its Processes; Post-Synthesis made first and run (its tab, its status line, a byte echoed); the Try it Properties\' model; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysModels', template: 'uart-avr' });
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
@@ -42,7 +42,7 @@ uiTest('#5612 #8444 an FPGA node emulated on its models: no Try it nor model row
   await page.openProject('SysModels');
   // no Try it nor its models in its Processes (#8444: under its Try it before; Emulate Node's before #8051)
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length >= 3, [], { what: 'the nodes' });
-  const procs = await procsOf(page, 'fpga', 'Program Node');
+  const procs = await procsOf(page, 'fpga', 'Program Device');
   for (const p of ['Try it', ...MODELS]) assert.ok(!procs.includes(p), `no ${p} row: ${procs}`);
   // its Post-Synthesis Model: made first by its node's flow, then the node alone on it
   await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'fpga' }, model: 'postsynth' }));

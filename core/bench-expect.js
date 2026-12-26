@@ -31,7 +31,7 @@ export function expectSteps(list, { nodes = new Map(), terminals = [], end = Inf
       return { t, expect: { i, ns, terminal: x.terminal, text: x.text } };
     }
     const a = nodes.get(x?.node);
-    if (!a) throw new Error(`expect[${i}]: no node '${x?.node}' in the run (${[...nodes.keys()].join(', ') || 'none'})`);
+    if (!a) throw new Error(`expect[${i}]: no device '${x?.node}' in the run (${[...nodes.keys()].join(', ') || 'none'})`);
     const pin = String(x.pin ?? '');
     const pins = [...new Set([...a.outputs, ...a.inputs])];
     if (!pins.includes(pin)) throw new Error(`expect[${i}]: no pin '${x.pin}' of ${x.node} (${pins.slice(0, 12).join(', ')}${pins.length > 12 ? '…' : ''})`);

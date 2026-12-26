@@ -53,7 +53,7 @@ test('#7197 the uart-avr FPGA node with its debounce in the Library (lib/, #7428
   // (placed in the FPGA: its part's Modules, as its Properties set them)
   const set = await call('edit_circuit', { project: 'ua', path: 'bench.circ.json', operations: [{ op: 'set', id: 'F1', modules: ['debounce', 'nothere'] }] });
   assert.equal(set.isError, false, set.text);
-  assert.match(set.text, /^F1 \(node fpga\): modules \["debounce","nothere"\]$/m);
+  assert.match(set.text, /^F1 \(device fpga\): modules \["debounce","nothere"\]$/m);
   const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('ua'), 'bench.circ.json'), 'utf8'));
   assert.deepEqual(bench.parts.find((p) => p.id === 'F1').modules, ['debounce', 'nothere']);
   const j = await synth();

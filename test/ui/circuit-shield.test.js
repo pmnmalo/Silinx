@@ -69,7 +69,7 @@ uiTest('#6321 Try it: the Uno and its Multi-function Shield on the bench\'s draw
   await open(page, 'ShieldEmu');
   await page.leftTab('design');
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Simulate Node'), [], { what: 'its processes' });   // (no Try it row, #8444)
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Simulate Device'), [], { what: 'its processes' });   // (no Try it row, #8444)
   // (its row's Try it, on the bench's drawing, #8372)
   await tryDeviceOnBench(page, 'uno');
   // (in the Design task, where Try it was run: the Emulate task's before #8051)

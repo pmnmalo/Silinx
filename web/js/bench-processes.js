@@ -4,10 +4,10 @@
 // modules' (#5443: the same, no flow on the project's default device); the System's Implement Bench; a processor node's
 // Build, View Memory Report and Program (#5503, #6542: web/js/bench-implement-tree.js's); the System's Build Plan and Build All
 // (#5489: the nodes not up to date built, the FPGAs first), Connected Boards and Program All; an FPGA node's
-// Program Node (#5489's part 3, #5447: on its board, matched by its USB id). No Try it row (#8444, the maintainer's): the
+// Program Device (#5489's part 3, #5447: on its board, matched by its USB id). No Try it row (#8444, the maintainer's): the
 // bench's Try it (the devices its Try it Properties tick) and a device's (that device alone, a processor board's with its
 // bench, #5581, #5898, #8051) are their rows' menus' and the toolbar's. A Board project's rows have no View/Edit Bench
-// (#6322: its System is its storage), its Bench's row its bench and the board's Simulate Node.
+// (#6322: its System is its storage), its Bench's row its bench and the board's Simulate Device.
 import { S } from './app.js';
 import { systemTop, shownSystem } from './design-bench.js';
 import { openView } from './drawings.js';
@@ -23,7 +23,7 @@ import { canAddShield, addShieldUi } from './processor-shield-ui.js';
 
 // the node of a node's row, as its System describes it
 const nodeOf = sel => shownSystem()?.system?.nodes.find(n => n.id === sel.node) || { id: sel.node, kind: sel.kind, board: sel.board, lang: sel.lang };
-// the nodes a node's Simulate Node runs: a processor board's with its shield (#5898), any other alone
+// the nodes a node's Simulate Device runs: a processor board's with its shield (#5898), any other alone
 const runIds = sel => (shownSystem()?.system ? withShield(shownSystem().system, sel.node) : [sel.node]);
 
 // a node's (or the System's, '*') implementation on its own board, #5446: web/js/bench-implement-ui.js
@@ -37,11 +37,11 @@ const program = node => async () => (await import('./bench-program-ui.js')).runP
 const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'circuit', run: () => openView(file) });
 // (a single device project's: none, #6322)
 const boardProject = () => !!processorBoardOf(S.project);
-// a node's Simulate Node (`sel` its row's selection): the node with its bench, a processor board's (no Try it row, #8444:
+// a node's Simulate Device (`sel` its row's selection): the node with its bench, a processor board's (no Try it row, #8444:
 // a device's Try it its row's menu's, web/js/device-try.js; its models under it before, #5612, #7785)
 const runProcs = sel => [
   // (the node alone in its Simulate document, #5581)
-  ...(RUN_KINDS.includes(sel.kind) ? [{ id: 'node-simulate', label: 'Simulate Node', ico: 'sim', run: async () => (await import('./bench-simulate-ui.js')).simulateNodes(sel.file, runIds(sel)) }] : []),
+  ...(RUN_KINDS.includes(sel.kind) ? [{ id: 'node-simulate', label: 'Simulate Device', ico: 'sim', run: async () => (await import('./bench-simulate-ui.js')).simulateNodes(sel.file, runIds(sel)) }] : []),
 ];
 
 /** The processes of the selection `sel` if it is a System's row or a node's ({ type: 'file', system } or { type:
@@ -89,7 +89,7 @@ export function systemProcesses(sel, view, { check, rtl }) {
       { id: 'rtl', label: 'View RTL Schematic', ico: 'schematic', run: () => rtl(sel.module, sel.node) },
       // (its Design Summary and its steps' reports under them, #5632: web/js/bench-device-reports.js)
       ...FLOW.map(([id, label, steps]) => ({ id, label, ico: 'process', run: impl(sel.node, steps, label), children: nodeStepReports(sel.node, id.replace(/^node-/, '')) })),
-      { id: 'node-program', label: 'Program Node', ico: 'board', run: program(sel.node) },   // (on its board over JTAG, #5447)
+      { id: 'node-program', label: 'Program Device', ico: 'board', run: program(sel.node) },   // (on its board over JTAG, #5447)
     ] : []),
     // (a Zynq node's PS program, #4687: web/js/zynq-ps-ui.js)
     ...psProcesses(sel),

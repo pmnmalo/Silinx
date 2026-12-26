@@ -51,7 +51,7 @@ test('#6644 new_project for the Pico 2: its node and main.py blinking its LED; s
   assert.deepEqual(Object.keys(e.data.boards), ['pico2']);
   assert.equal(e.data.boards.pico2.led, 1, e.text);
   const d = await call('set_design_properties', { project: 'p2', board: 'pico' });
-  assert.deepEqual([d.isError, d.text], [true, 'set_design_properties: the project \'p2\' is a processor board\'s (Raspberry Pi Pico 2): its board and language are its node\'s, its part\'s on its bench (edit_circuit)']);
+  assert.deepEqual([d.isError, d.text], [true, 'set_design_properties: the project \'p2\' is a processor board\'s (Raspberry Pi Pico 2): its board and language are its device\'s, its part\'s on its bench (edit_circuit)']);
 });
 
 test('#7038 a Pico 2 under CircuitPython: new_project\'s runtime, its code.py; simulate runs it on CircuitPython\'s own firmware, its LED blinks, no warnings', { timeout: 300000 }, async () => {
@@ -102,9 +102,9 @@ test('#9095 edit_circuit gives a Pico 2 its buses (I2C0, SPI0: the Pico\'s, Micr
   // (the example's Uno and its cable taken away, a Pico 2 in its place)
   const e = await ok('edit_circuit', { project: 'p2bus', path: BENCH, operations: [{ op: 'delete', id: 'i2c' }, { op: 'delete', id: 'M1' }, { op: 'add', type: 'pico2', at: [0, 40] }, { op: 'set', id: 'RP1', firmware: 'pico2/main.py' },
     { op: 'interface', id: 'RP1', add: { kind: 'i2c' } }, { op: 'interface', id: 'RP1', add: { kind: 'spi' } }, { op: 'cable', id: 'i2c', a: 'pico2.I2C0', b: 'fpga.bus' }] });
-  assert.deepEqual(e.text.split('\n').slice(4, 8), ['RP1 (node pico2): firmware "pico2/main.py"', 'RP1 (node pico2): pico2.I2C0 added', 'RP1 (node pico2): pico2.SPI0 added', 'i2c: a cable from pico2.I2C0 to fpga.bus']);
+  assert.deepEqual(e.text.split('\n').slice(4, 8), ['RP1 (device pico2): firmware "pico2/main.py"', 'RP1 (device pico2): pico2.I2C0 added', 'RP1 (device pico2): pico2.SPI0 added', 'i2c: a cable from pico2.I2C0 to fpga.bus']);
   const c = await ok('check_drawing', { project: 'p2bus', file: BENCH });
-  const l = c.text.split('\n'), at = l.findIndex(x => x.startsWith('node pico2: Raspberry Pi Pico 2,'));
+  const l = c.text.split('\n'), at = l.findIndex(x => x.startsWith('device pico2: Raspberry Pi Pico 2,'));
   assert.deepEqual(l.slice(at + 3, at + 5), ['  I2C0: I²C 100000 Hz, SCL GP5, SDA GP4', '  SPI0: SPI 125000 Hz mode 0, SCK GP18, MOSI GP19, MISO GP16, SS GP17'], c.text);
   assert.ok(l.includes('link i2c: I²C pico2.I2C0 ↔ fpga.bus') && l.includes('i2c SCL: pico2 GP5 → fpga scl (pin B2)') && l.includes('i2c SDA: pico2 GP4 → fpga sda (pin A3)'), c.text);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);

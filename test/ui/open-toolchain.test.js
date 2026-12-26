@@ -650,7 +650,7 @@ uiTest('#490 open mode: Simulate Post-Synthesis Model with no model offers "Gene
 
 // #878: the Board Emulator's Model menu (a model not generated asked "Generate and Emulate"; cancelled, the RTL stayed):
 // Try it has no model menu, its models are its Processes' Try it rows and Try it Properties' (#8051 phase 6:
-// test/ui/system-emu-models.test.js "#5612 an FPGA node emulated on its models …", its model made first with no question)
+// test/ui/system-emu-models.test.js "#5612 an FPGA emulated on its models …", its model made first with no question)
 
 // #490, #561, #695 #698: the Board Emulator on a single device's netlist models (Post-Synthesis made once and run, the
 // vga example's picture from its Post-Synthesis model, Post-Map on the event-driven engine): a single

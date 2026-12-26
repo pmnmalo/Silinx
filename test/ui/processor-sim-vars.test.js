@@ -1,4 +1,4 @@
-// UI (#6558, #6541's phase 2c): Simulate Node of an Arduino's single device project running its own assembly program (a byte
+// UI (#6558, #6541's phase 2c): Simulate Device of an Arduino's single device project running its own assembly program (a byte
 // counter and a 16-bit word in .dseg): when the run stops, the view shows the Uno's registers (r0..r31, SREG, SP, PC, in
 // hexadecimal); Waves: its variables under its `vars` scope, each its bytes' width. Portuguese (the registers' caption).
 // No warnings. An ESP32's MicroPython (#7070): its globals in the waves, a bool 1 bit, an int 32.
@@ -18,7 +18,7 @@ const create = (page, name, board) => page.eval(async (n, b) => (await import('/
 const run = (page, label) => page.eval((l) => [...document.querySelectorAll('.task-sim-system .row')].find((r) => r.querySelector('.lbl').textContent === l).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), label);
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 
-uiTest('#6558 Simulate Node of an Arduino with its own program: its registers when the run stops, its variables in the waves; Portuguese', E, async (page) => {
+uiTest('#6558 Simulate Device of an Arduino with its own program: its registers when the run stops, its variables in the waves; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -41,8 +41,8 @@ uiTest('#6558 Simulate Node of an Arduino with its own program: its registers wh
     await saveProjectJson();
   }, AVR.join('\n'), avrAssemble(AVR).hex);
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'the Uno\'s Simulate Node' });
-  await run(page, 'Simulate Node');
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'the Uno\'s Simulate Device' });
+  await run(page, 'Simulate Device');
   await page.waitConsole(/: paused at 1 ms\.$/m, { timeout: 60000 });
   // its registers as the run stopped
   await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .sys-reg[data-node="uno"]'), [], { what: 'the registers' });
@@ -68,7 +68,7 @@ uiTest('#6558 Simulate Node of an Arduino with its own program: its registers wh
 const PY = ['from machine import Pin', 'import time', 'led = Pin(2, Pin.OUT)', 'count = 0', 'busy = False', 'def bump(n):', '    global count',
   '    count += n', 'while True:', '    busy = True', '    bump(3)', '    busy = False', '    time.sleep_ms(1)', ''].join('\n');
 
-uiTest('#7070 Simulate Node of an ESP32: its MicroPython globals in the waves, a bool 1 bit, an int 32; Portuguese', E, async (page) => {
+uiTest('#7070 Simulate Device of an ESP32: its MicroPython globals in the waves, a bool 1 bit, an int 32; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -90,8 +90,8 @@ uiTest('#7070 Simulate Node of an ESP32: its MicroPython globals in the waves, a
     await saveProjectJson();
   }, PY);
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'the ESP32\'s Simulate Node' });
-  await run(page, 'Simulate Node');
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'the ESP32\'s Simulate Device' });
+  await run(page, 'Simulate Device');
   await page.waitConsole(/: paused at 3 ms\.$/m, { timeout: 60000 });
   await page.click('.doc:not([hidden]) .sys-waves');
   await page.waitFor(() => window.Silinx.active?.id === 'syswaves:EspVars' && document.querySelector('.doc:not([hidden]) .isim'), [], { what: 'the waves' });

@@ -73,11 +73,11 @@ uiTest('#5933 an Arduino node\'s .asm assembled by Build, no arduino-cli: its .h
     await remove(page, 'AsmFw');
     await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
     await compile(page);
-    await page.waitConsole(/^ERROR: Build: the node has no sketch \(an \.ino\) nor assembly program \(an \.asm\) in its folder uno\/: write one, or give the node a \.hex made elsewhere$/m);
+    await page.waitConsole(/^ERROR: Build: the device has no sketch \(an \.ino\) nor assembly program \(an \.asm\) in its folder uno\/: write one, or give the device a \.hex made elsewhere$/m);
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Construir'), [], { what: 'Portuguese' });
     await compile(page, 'Construir');
-    await page.waitConsole(/^ERROR: .+: o nó não tem sketch \(um \.ino\) nem programa em assembly \(um \.asm\) na sua pasta uno\/: escreva um, ou dê ao nó um \.hex feito noutro lado$/m);
+    await page.waitConsole(/^ERROR: .+: o dispositivo não tem sketch \(um \.ino\) nem programa em assembly \(um \.asm\) na sua pasta uno\/: escreva um, ou dê ao dispositivo um \.hex feito noutro lado$/m);
   } finally {
     await page.eval(browserEdition, false);
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });

@@ -53,7 +53,7 @@ const tailPt = (x) => x.replace(/^(\S+) no longer lists it in its Modules$/, '$1
   // (a microcontroller's drawing moved, #7803: its code removed, its HDL or code made where it goes)
   .replace(/^(\S+) removed: the bench has no HDL$/, '$1 removido: a bancada não tem HDL')   // (a drawing onto the bench, #8219)
   .replace(/^(\S+) removed$/, '$1 removido').replace(/^(\S+) generated from (\S+)$/, '$1 gerado a partir de $2')
-  .replace(/^(\S+): its node's language is (C\+\+|C|MicroPython): its file is now (\S+) \((\S+) removed\)$/, '$1: a linguagem do seu nó é $2: o seu ficheiro é agora $3 ($4 removido)');
+  .replace(/^(\S+): its device's language is (C\+\+|C|MicroPython): its file is now (\S+) \((\S+) removed\)$/, '$1: a linguagem do seu dispositivo é $2: o seu ficheiro é agora $3 ($4 removido)');
 
 export const PROJECT_PT_PATTERNS = [
   // a project opened (web/js/project.js)

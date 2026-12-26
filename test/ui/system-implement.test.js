@@ -21,7 +21,7 @@ uiTest('#5446 a System\'s FPGA node synthesized on its own board from its row; t
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'fpga'), [], { what: 'the nodes' });
   await page.treeRow('#hier', 'fpga', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Synthesize'), [], { what: 'the node\'s processes' });
-  assert.deepEqual(await procs(page), ['View/Edit Bench', 'I/O Pin Planning', 'Check Syntax', 'View RTL Schematic', 'Synthesize', 'View Synthesis Report', 'Implement Design', 'View Static Timing Report', 'Generate Programming File', 'Program Node', 'Simulate Node']);   // (no Try it row, #8444)
+  assert.deepEqual(await procs(page), ['View/Edit Bench', 'I/O Pin Planning', 'Check Syntax', 'View RTL Schematic', 'Synthesize', 'View Synthesis Report', 'Implement Design', 'View Static Timing Report', 'Generate Programming File', 'Program Device', 'Simulate Device']);   // (no Try it row, #8444)
   await page.treeRow('#procs', 'Synthesize', { exact: true, dbl: true });
   await page.waitConsole(/^Process "Synthesize \(fpga\)" completed successfully$/m, { timeout: 120000 });
   const all = await lines(page);

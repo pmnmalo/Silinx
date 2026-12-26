@@ -56,7 +56,7 @@ const EXAMPLES = {
   'Delete: ${removedText(x)}.': 'Delete: fpga: its sources fpga/uart.vhd leave the project; its folder fpga/ stays on the disk and in the Files view (Add to Project, or a device named fpga placed again, brings them back).',
   '${lone.id}: ${why}: program it from this browser?': 'nucleo: the local server does not see its board: program it from this browser?',   // (#6647)   // (the Nucleo-F401RE's, #6647)
   // (Run to Cursor's line past the program, #6609)
-  'ERROR: ${NAME()}: Run to Cursor: ${r.error}': 'ERROR: Simulate Node uno: Run to Cursor: uno/blink.asm: no instruction at line 40 or after it',
+  'ERROR: ${NAME()}: Run to Cursor: ${r.error}': 'ERROR: Simulate Device uno: Run to Cursor: uno/blink.asm: no instruction at line 40 or after it',
   // (part packages', #6394: a package's file, its id, its number)
   "${path.split('/').pop()}: not saved: ${r}": 'maj3.silinx-part.json: not saved: "name" is not a text of 1 to 60 characters on one line',
   '${f.name} exported: the part ${p.part.id} (${p.part.number}).': 'maj3.silinx-part.json exported: the part maj3 (MAJ3).',
@@ -91,8 +91,8 @@ const EXAMPLES = {
   '${SIM_MODEL_NAMES[step]} simulation model: ${rel} (simulate it in the Simulation view).': 'Post-Map simulation model: build/top_map.vhd (simulate it in the Simulation view).',
   // (the System's runs, #6274: its name and its tail, translated apart)
   '${NAME()}: paused at ${runTimeText(report.now)}.': 'Simulate Bench: paused at 100 ms.',
-  '${NAME()}: compiling…': 'Simulate Node uno: compiling…',   // (#6256)
-  "${NAME()}: ${r.nodes.join(', ')} ready, ${r.wires.length} wire(s).": 'Simulate Node uno: uno, fpga ready, 2 wire(s).',
+  '${NAME()}: compiling…': 'Simulate Device uno: compiling…',   // (#6256)
+  "${NAME()}: ${r.nodes.join(', ')} ready, ${r.wires.length} wire(s).": 'Simulate Device uno: uno, fpga ready, 2 wire(s).',
   // (the System Emulator's view's, its run's name: Try it: bench, a device's Try it: fpga1, #7785, #8051)
   '${NAME}: compiling…': 'Try it: bench: compiling…',
   '${NAME}: paused at ${runTimeText(report.now)}.': 'Try it: bench: paused at 2 ms.',
@@ -119,9 +119,9 @@ const EXAMPLES = {
   // (the System Emulator's models of a node, #5652: its title and the model's name)
   "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model could not be made": "Try it: fpga1: fpga1's post-synthesis model could not be made",
   "${name}: ${id}'s flow made no ${MODEL_NAMES[m].toLowerCase()} model": "Try it: fpga1, uno: fpga1's flow made no post-place & route model",
-  // (Program All / Program Node refused, #5652)
+  // (Program All / Program Device refused, #5652)
   '${name}: the bench is not open': 'Program All: the bench is not open',
-  "${name}: no device '${node}' to program on the bench": "Program Node: no device 'fpga1' to program on the bench",
+  "${name}: no device '${node}' to program on the bench": "Program Device: no device 'fpga1' to program on the bench",
   'cannot open ${path}: ${e.message}': 'cannot open src/a.sch.json: Unexpected end of JSON input',
   '${sel().nodes.size} boxes selected': '3 boxes selected',
   "The reset (active-${M().reset.active}, ${M().reset.sync ? 'synchronous' : 'asynchronous'}): click to toggle it": 'The reset (active-high, synchronous): click to toggle it',
@@ -281,16 +281,16 @@ const CORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'core
 const ERROR_EXAMPLES = {
   // (Run to Cursor's line past the program, #6609)
   "${f ?? 'its program'}: no instruction at line ${line} or after it": 'uno/blink.asm: no instruction at line 40 or after it',
-  "${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})": "uno: a microcontroller node has no field 'top' (id, board, firmware)",
+  "${id} (${NODE_KIND_NAMES[n.kind] || n.kind}) has no field '${k}' (${allowed.join(', ')})": "uno (Microcontroller) has no field 'top' (id, board, firmware)",
   "${id}: a PS interface is a UART (its PS's UART${ps.uart.id})": "zybo: a PS interface is a UART (its PS's UART1)",
   "${id}: a PS UART's pins are its board's MIO ${ps.uart.tx} (TX) and ${ps.uart.rx} (RX), not tx and rx ports": "zybo: a PS UART's pins are its board's MIO 48 (TX) and 49 (RX), not tx and rx ports",
   "${id}: a microcontroller's UARTs are its board's (${n.interfaces.filter(i => i.kind === 'uart').map(i => i.name).join(', ') || 'none'})": "uno: a microcontroller's UARTs are its board's (Serial)",
   "${id}: a microcontroller's SPI bus is its board's (${spis.join(', ') || 'none'})": "uno: a microcontroller's SPI bus is its board's (SPI)",
   "${id}: a microcontroller's I²C bus is its board's (${i2cs.join(', ') || 'none'})": "uno: a microcontroller's I²C bus is its board's (Wire)",
-  "${id}.${name}: the ${n.kind === 'mcu' ? \"board's\" : \"terminal's\"} UART stays (remove the node instead)": "uno.Serial: the board's UART stays (remove the node instead)",
+  "${id}.${name}: the ${n.kind === 'mcu' ? \"board's\" : \"terminal's\"} UART stays (remove the device instead)": "uno.Serial: the board's UART stays (remove the device instead)",
   "${a} is ${kindText(ends[0].f.kind)}, ${b} is ${kindText(ends[1].f.kind)}: a link joins two interfaces of one kind": 'uno.Serial is a UART, fpga.led is GPIO: a link joins two interfaces of one kind',
   "${action}: which ${what}? (${what})": 'remove_node: which node? (node)',
-  "node ${wrong.id}: ${langError(wrong.kind, wrong.lang)}": "node fpga: 'c' is not an FPGA node's base language: vhdl, verilog",
+  "device ${wrong.id}: ${langError(wrong.kind, wrong.lang)}": "device fpga: 'c' is not an FPGA's base language: vhdl, verilog",
   '${k}: a list': 'controls: a list',
   // (a module of the bench refused as an FPGA's top, #10770)
   "'${mod || file}' is neither in ${n.id}'s folder nor in the Library${out.way}": "'inv' is neither in fpga's folder nor in the Library; move it into fpga first (its row's Move to ▸ fpga; the MCP's move_module)",
@@ -307,7 +307,7 @@ const ERROR_EXAMPLES = {
   "${n.id}.${f.name}: ${f.baud} baud is no standard rate (${BAUDS.join(', ')})": 'uno.Serial: 9601 baud is no standard rate (300, 1200, 9600)',
   // (a Zynq's PS's EMIO line, #9245)
   "${n.id}: ${p.id} ${q.name} (pin ${q.loc}) is ${T.id}'s PS's EMIO line ${line.line}, but it has no PS program: not simulated": "bench: F1 JE1 (pin V12) is zybo's PS's EMIO line 33, but it has no PS program: not simulated",
-  "${id}: a PS UART is a Zynq board's FPGA node's (${zynqBoardsSaid()})": "term: a PS UART is a Zynq board's FPGA node's (the Zybo Z7, the Arty Z7, the PYNQ-Z1)",
+  "${id}: a PS UART is a Zynq board's (${zynqBoardsSaid()})": "term: a PS UART is a Zynq board's (the Zybo Z7, the Arty Z7, the PYNQ-Z1)",
 };
 // the texts never in the interface: each with why (#9590); one translated, or gone, is taken out of here
 const NOT_SHOWN = {
@@ -317,7 +317,7 @@ const NOT_SHOWN = {
   'no versions here': 'every store of the interface keeps versions',
   // (the MCP's edit_circuit: the Properties set a device's own settings only)
   '${p.id} (${p.type}) is no device of the bench: a board, a Terminal or an MQTT broker is': "the MCP's requests only",
-  "${p.id} (${node}) has no node setting '${k}' (${allowed.join(', ') || 'none'})": "the MCP's requests only",
+  "${p.id} (${node}) has no device setting '${k}' (${allowed.join(', ') || 'none'})": "the MCP's requests only",
   '${node}: interfaces: a list of { name, kind, … }': "the MCP's requests only",
   "${node}: an interface's edit is add, change or remove": "the MCP's requests only",
 };

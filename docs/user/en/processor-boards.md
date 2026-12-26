@@ -423,7 +423,7 @@ Select the board's row in the Design pane for its processes ([the four steps](de
   MicroPython or CircuitPython on its own firmware.
 
   ![Try it on the traffic-pic24 example's Explorer 16/32: its program running, the cars' green on its LEDs and its LCD](../../images/pic24-board.webp)
-- **Simulate Node** runs it for a time in the simulation view: its terminal, its pins' waves (an MSP430's registers and
+- **Simulate Device** runs it for a time in the simulation view: its terminal, its pins' waves (an MSP430's registers and
   globals too).
 - **A `.hex` made elsewhere** (in the Arduino IDE, MPLAB X, STM32CubeIDE…; an `.elf` too, for a board that takes one) can be the
   board's **Firmware**, in its Properties, even with a program of yours in its folder. Silinx never writes over it: Try it, Simulate, Program and Build All use

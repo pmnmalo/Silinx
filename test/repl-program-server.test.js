@@ -37,7 +37,7 @@ before(async () => {
 afterEach(() => { delete process.env.STUB_MICROPYTHON_FAULT; fs.rmSync(BOARD, { force: true }); });
 after(() => { process.env.PATH = oldPath; delete process.env.STUB_MONITOR_MICROPYTHON; fs.rmSync(tmp, { recursive: true, force: true }); });
 
-test('#8945 Program Node of a Pico in MicroPython: its program as main.py, its lib, read back, the board soft-reset; MCP: program_board with device', { skip: POSIX_ONLY }, async () => {
+test('#8945 Program Device of a Pico in MicroPython: its program as main.py, its lib, read back, the board soft-reset; MCP: program_board with device', { skip: POSIX_ONLY }, async () => {
   boards([pico('E661', '/dev/cu.usbmodem2101')]);
   fs.writeFileSync(BOARD, JSON.stringify({ files: { 'main.py': 'print("the old program")\n' } }));
   const j = await run('mp', { node: 'pico' });

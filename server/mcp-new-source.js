@@ -65,7 +65,7 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
     const n = model.nodes.find(x => x.id === node);
     if (!n) throw toolError(`node: no device '${node}' on the bench (${ids.join(', ')})`);
     if (!deviceKind(n)) throw toolError(`node: ${n.id} has no sources of its own`);
-    if (location != null && at !== n.id) throw toolError(`location: not in the node ${n.id}'s folder`);
+    if (location != null && at !== n.id) throw toolError(`location: not in the device ${n.id}'s folder`);
   }
   const place = devicePlace(model, { id: node ?? at, dir, preferred: pj.preferredLanguage });
   // (sys: its devices, their languages resolved (an FPGA of none of its own the project's, #7629), #7727)

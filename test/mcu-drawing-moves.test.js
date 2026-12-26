@@ -45,7 +45,7 @@ for (const [example, mcu, ext, language, warnings] of BOARDS) {
       assert.deepEqual(await files(), [`fpga/${d}`, `fpga/${m}.vhd`]);
       assert.equal(JSON.parse(await P.readFile(pj, `fpga/${d}`)).generatedFile, `fpga/${m}.vhd`);
       // (back: its code again, the VHDL gone)
-      const back = (from) => `Move to ${mcu}: ${m} (${from}/${m}.vhd → ${mcu}/${m}.vhd, ${from}/${d} → ${mcu}/${d}); ${mcu}/${d}: its node's language is ${language}: its file is now ${code} (${mcu}/${m}.vhd removed).`;
+      const back = (from) => `Move to ${mcu}: ${m} (${from}/${m}.vhd → ${mcu}/${m}.vhd, ${from}/${d} → ${mcu}/${d}); ${mcu}/${d}: its device's language is ${language}: its file is now ${code} (${mcu}/${m}.vhd removed).`;
       assert.equal(await move(mcu), back('fpga'));
       assert.deepEqual(await files(), [code, `${mcu}/${d}`].sort());
       // (to the bench, the root's src/: no HDL file, a module of the bench having none, #8219; back)

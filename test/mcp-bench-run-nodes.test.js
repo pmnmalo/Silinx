@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // set_process_properties' bench nodes (#8617, the maintainer's choice: the MCP refuses as the interface does): try_nodes
 // (Try it Properties) and simulation.nodes (Simulation Properties) given [] are refused with the dialogs' own message,
-// core/bench-alone.js runRefusal's "no node of X is chosen to run", nothing written; null runs every node (the saved
+// core/bench-alone.js runRefusal's "no device of X is chosen to run", nothing written; null runs every device (the saved
 // selection removed); omitted, the selection stays as it was; a node the bench has not: refused.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +27,7 @@ test('#8617 try_nodes and simulation.nodes: [] refused as the dialogs refuse no 
   const made = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: 'new_project_from_example', arguments: { example: 'uart-two-fpga', name: 'Two' } } })).result;
   assert.ok(!made.isError, made.content[0].text);
   // (the dialogs' refusal, the same function's)
-  const none = 'no node of uart_two_fpga is chosen to run';
+  const none = 'no device of uart_two_fpga is chosen to run';
   assert.equal(runRefusal({ name: 'uart_two_fpga', nodes: [{ id: 'sender', kind: 'fpga' }] }, []), none);
 
   // a choice of nodes kept
@@ -49,13 +49,13 @@ test('#8617 try_nodes and simulation.nodes: [] refused as the dialogs refuse no 
 
   // null: every node, the saved choice removed
   r = await call({ try_nodes: null });
-  assert.deepEqual([r.isError, r.text, r.data.tryNodes], [false, 'Two: The bench\'s Try it runs every node.', ['sender', 'receiver']]);
+  assert.deepEqual([r.isError, r.text, r.data.tryNodes], [false, 'Two: The bench\'s Try it runs every device.', ['sender', 'receiver']]);
   r = await call({ simulation: { nodes: null } });
-  assert.deepEqual([r.isError, r.text, r.data.simulation.nodes], [false, 'Two: Simulate Bench runs every node for 7 ms.', ['sender', 'receiver']]);
+  assert.deepEqual([r.isError, r.text, r.data.simulation.nodes], [false, 'Two: Simulate Bench runs every device for 7 ms.', ['sender', 'receiver']]);
   assert.deepEqual(await system(), { simulate: { ms: 7 } });
 
   // a node the bench has not
-  assert.equal((await call({ try_nodes: ['fpga1'] })).text, 'set_process_properties: try_nodes: fpga1: no such node to run in uart_two_fpga (its nodes: sender, receiver)');
+  assert.equal((await call({ try_nodes: ['fpga1'] })).text, 'set_process_properties: try_nodes: fpga1: no such device to run in uart_two_fpga (its devices: sender, receiver)');
   // (the schema says so)
   const t = (await import('../server/mcp.js')).TOOLS.find((x) => x.name === 'set_process_properties');
   assert.deepEqual(t.inputSchema.properties.try_nodes.type, ['array', 'null']);
