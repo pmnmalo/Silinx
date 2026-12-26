@@ -776,7 +776,7 @@ export function isConstNode(n) {
 export function fold(n) {
   if (n.k !== 'c' && isConstNode(n) && n.k !== 'str') {
     try {
-      const v = evalE(n, constCtx());
+      const v = evalE(n, { ...constCtx(), fold: true });
       // src: the expression, re-evaluated if Verilog context sizing widens it (ctxSize)
       return { k: 'c', val: v, t: n.t, src: n };
     } catch (e) { if (e.budget) throw budgetError(e); return n; }

@@ -3,6 +3,7 @@
 //
 // Bound expression nodes (produced by elaborate.js) all carry `t` (ElType) and optionally `ew`
 // (evaluation width from Verilog context sizing). See elaborate.js for the node catalogue.
+import { weakApart, weakCase, weakOrder } from './interp-weak.js';
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
@@ -180,7 +181,7 @@ export function evalE(n, ctx) {
       if (n.arith) return a.x ? V.allX(n.t.w, n.t.s) : V.withSign(V.weak(V.resize(V.withSign(a, n.ext), n.t.w), 0n), n.t.s);   // (#11150)
       if (n.known && a.x) return n.known === 'all' ? V.mk(n.t.w, 0n, 0n, true) : V.withSign(V.resize(V.mk(a.w, a.v & ~a.x, 0n, n.ext), n.t.w), true);   // (to_integer, #11109)
       const r = V.withSign(V.resize(V.withSign(a, n.ext), n.t.w), n.t.s);
-      return n.strong && (r.h || r.d) ? V.weak(r, 0n) : r;
+      return n.strong && (r.h || r.d || r.x & r.v) ? V.mk(r.w, r.v & ~r.x, r.x, r.s) : r;   // (to_X01's: a Z an X too, #11184)
     }
     case 'textio_eof': {   // endfile(f): no line left to read
       const f = evalE(n.file, ctx);
@@ -211,7 +212,7 @@ export function evalE(n, ctx) {
       if (bit == null) return V.ONE ?? V.fromBool(true);
       if (bit < 0) return V.ZERO;
       const b = BigInt(bit), p = n.sig.prev, c = n.sig.val;
-      return V.fromBool(!p || ((p.v >> b) & 1n) !== ((c.v >> b) & 1n) || ((p.x >> b) & 1n) !== ((c.x >> b) & 1n));
+      return V.fromBool(!p || ['v', 'x', 'h'].some(k => (((p[k] || 0n) ^ (c[k] || 0n)) >> b) & 1n));
     }
     case 'sigattr': {   // VHDL S'last_value, S'last_event, S'stable(T)
       const s = n.sig, sim = ctx.sim;
@@ -439,6 +440,7 @@ function evalBin1(n, ctx, a) {
     case '==': case '!=': case '===': case '!==': case '<': case '<=': case '>': case '>=': {
       const os = n.a.t.s && n.b.t.s;
       const cw = Math.max(n.cw || 0, a.w, b.w);
+      if (n.exact && !n.vh && (a.h || b.h) && !a.x && !b.x) return weakOrder(n, a, b, V.cmp(o, fitOp(a, cw, os), fitOp(b, cw, os)), ctx);
       if (n.meta && (a.x || b.x)) return V.fromBool(n.meta === 'arith' ? unknownCompare(n, o, a, b) : o === '!=');   // (VHDL: an unknown bit in either, #11109)
       if (n.vh) { // VHDL '=': exact comparison of the values (?=, ?/=, std_match: a '-' of either a wildcard, #9708)
         const A = fitOp(a, cw, os), B = fitOp(b, cw, os);
@@ -448,7 +450,7 @@ function evalBin1(n, ctx, a) {
           const m = V.matchEq(A, B);
           return m.x ? (n.match === 'std' ? V.ZERO : m) : o === '==' ? m : V.fromBool(!m.v);   // (std_match: a boolean)
         }
-        const eq = A.v === B.v && A.x === B.x && (A.d || 0n) === (B.d || 0n);
+        const eq = A.v === B.v && A.x === B.x && (A.d || 0n) === (B.d || 0n) && !(n.exact && (A.h || B.h) && weakApart(n, A, B, ctx));
         return V.fromBool(o === '==' ? eq : !eq);
       }
       return V.cmp(o, fitOp(a, cw, os), fitOp(b, cw, os));
@@ -675,6 +677,7 @@ export function* exec(s, ctx) {
       const sel = evalE(s.sel, ctx);
       // (a unique, unique0 or priority case's choices all compared, #8034: the first matching one's body run)
       let body = null, hits = 0, at = 0;
+      if (s.exact && sel.h) weakCase(s, sel, ctx);
       for (let i = 0; i < s.items.length; i++) {
         const it = s.items[i];
         for (const ch of it.choices) {
@@ -845,6 +848,7 @@ export function caseHit(s, sel, ch, ctx) {
   if (isStr(sel) || isStr(cv)) return toStr(sel) === toStr(cv);   // (a string's: its text, as == compares it, #9155)
   const w = Math.max(sel.w, cv.w, s.cw || 0);
   if (s.match) return V.isTrue(V.matchEq(V.resize(sel, w), V.resize(cv, w)));   // (VHDL's case?, #9785)
+  if (s.exact && ctx.sim && (sel.h || 0n) !== (cv.h || 0n)) return false;   // ('H' is not '1', #11184)
   // Verilog: extended as signed only when the case expression and all items are
   return s.ss === undefined ? V.caseMatch(V.resize(sel, w), V.resize(cv, w), s.variant) : V.caseMatch(fitOp(sel, w, s.ss), fitOp(cv, w, s.ss), s.variant);
 }

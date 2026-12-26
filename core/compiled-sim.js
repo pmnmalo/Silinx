@@ -38,6 +38,7 @@ import { scriptTopError, tellRecursion } from '../packages/silinx-fpga/src/parts
 import { PRIMITIVE_MODELS, bramInit, simprimCell } from './compiled-prims.js';
 import { gateModel } from './compiled-tables.js';
 import { designLevels } from './emulate-headers.js';
+import { weakValue } from './compiled-weak.js';
 import { CompileError, CHUNK, CUT_GAIN, FF, GUARD, HELPERS, PIECE, PMAX, PROFILE, SHORT, SPLIT, WIDE, WORTH } from './compiled-helpers.js';
 import { mountCells } from './compiled-cells.js';
 import { splitPads } from './compiled-inout.js';
@@ -74,6 +75,9 @@ export const gateLevel = primitives => primitives.some(p => /^(X_)?LUT\d/.test(p
  * Yosys reads it).
  */
 export async function netlistOf(design, { run, words = true }) {
+  // (0 and 1 alone: a weak value is the event-driven engine's, #11184)
+  const weak = weakValue(design);
+  if (weak) throw new CompileError(`the compiled simulator has no weak values ('H', 'L', 'W'): ${weak}`);
   let v;
   // (the SIMPRIM primitives of a post-translate / map / place & route model as their cells, #627)
   try { v = toVerilog(design, { simprim: simprimCell }); } catch (e) { throw new CompileError(e.message); }

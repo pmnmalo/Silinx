@@ -809,8 +809,8 @@ of the bench has none (#8219), the same HDL made in memory where a flow reads it
   from its own drivers and from those of every net its closed switches lead to, in series too, a path ending at the
   supply's rails. A three-state transceiver's pin on such a net has no HDL, which an error says (Try it runs it);
 - a pulled net (a pull-up or -down): its strong drivers on `<net>_d`, the net `<net>_d`'s level, or the pull's while
-  `<net>_d` is `'Z'`: written so, not as `'H'` / `'L'`, the same in both languages (Silinx's VHDL resolution of the
-  weak values is wrong, #3926; its Verilog has no `pullup`);
+  `<net>_d` is `'Z'`: written so, not as `'H'` / `'L'`, the same in both languages (to VHDL's `=` an `'H'` is
+  not a `'1'`, #11184);
 - an open collector output: a `'0'` or `'Z'`; a 4000's input reads `'Z'` as `'X'` (`to_x01`);
 - a lamp (an LED, a segment, a light): its output is `to_x01(anode) = '1' and to_x01(cathode) = '0'`.
 

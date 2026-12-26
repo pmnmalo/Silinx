@@ -6,6 +6,7 @@
 // order).
 import { bindBlock } from './elab-stmt.js';
 import * as V from './values.js';
+import { weakTold } from './interp-weak.js';
 import { walk } from './bound-walk.js';
 import { evalE, strToVal, bitpos, locFrame } from './interp.js';
 import { dashBits, mapBits, weakBits } from './vhdl/parser.js';
@@ -641,6 +642,7 @@ function bindBinary1(E, e, expect, loc, a) {
       const eq = o === '==' || o === '!=', n = { k: 'bin', o, a, b, t: BOOL, vh: eq, ...(e.match && a.t.kind === 'logic' ? { match: true } : {}) };
       const rule = vectorRule(E, a, b); if (!eq || (!n.match && rule)) n.meta = rule ?? true;   // (a boolean, never unknown: interp.js unknownCompare, #11109)
       if (n.meta === 'arith') cutInteger(E, n, loc);
+      if (!n.match && !rule && a.t.kind === 'logic') Object.assign(n, weakTold(E, loc));
       return n.vh && !n.match && !E.slvArith && oneMoving(a, b) ? equalLengths(n) : n;
     }
     return { k: 'bin', o, a, b, t: BIT };

@@ -560,6 +560,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   or, for a `signed` and in `std_logic_signed`, the leftmost bit. The value's bits are moved as they are, an unknown one too; an unknown bit in the count makes the result all `'X'`. With none of the three packages they are not declared.
 * **VHDL's weak values** (#11178): `'H'`, `'L'`, `'W'` and `'-'` stay what they are where bits are joined, copied or moved: `&`, an aggregate, `others`, a slice,
   `resize`, a shift, a port, a record's field. In Verilog a concatenation of a net that a pull drives is a strong value.
+* **A weak value compared** (#11184): in the simulation `'H'` is not `'1'` and `'L'` is not `'0'` to `=`, `/=`, `<`, a `case` and `clk'event and clk = '1'`, of a `std_logic` and of a `std_logic_vector`, as IEEE 1076 and GHDL have it.
+  `to_X01`, `to_bit`, `rising_edge`, `falling_edge`, `numeric_std`'s comparisons and those of `std_logic_arith`, `std_logic_unsigned` and `std_logic_signed` read the level. The first time that a weak value makes a line's comparison
+  go another way than its level would, a warning at that line says so and names `to_X01`; none where the value written there is the weak one (`s = 'H'`). The synthesis, and a constant worked out before the simulation, take the level.
+  A buffer's model (`IBUF`, `IOBUF`, `BUFG`…) gives a strong value. In a design of both languages a VHDL `'H'` stays weak through a Verilog net, and a Verilog `tri1` is a `'1'` to VHDL. The compiled engine has 0 and 1 alone:
+  a design that gives or compares with a weak value is the event-driven engine's (`core/compiled-weak.js`).
 * **The conversions of these packages** (`conv_unsigned`, `conv_signed`, `conv_std_logic_vector`, `ext`, `sxt`; #11150) give all `'X'` when the value has an unknown bit, one cut off too, and `'L'` and `'H'` as `'0'` and `'1'`. Their `abs` gives a
   value whose leftmost bit is a 0 as it is, and all `'X'` when that bit is unknown. The packages' warnings of an unknown operand are not given.
 * **A netlist's primitive on a net of several drivers** (#11193) drives its own value whatever the net shows, and a flip-flop its INIT from the start: the net is unknown where

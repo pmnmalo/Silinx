@@ -55,6 +55,8 @@ const HDL_PT = {
 };
 
 const HDL_PT_PATTERNS = [
+  // (a weak value of std_logic compared: interp-weak.js, #11184)
+  [/^the weak value (.+?)(?: of (.+))? is not (.+) in this (.+?): (.+) reads its level$/, (_, v, n, l, w, f) => `o valor fraco ${v}${n ? ` de ${n}` : ''} não é ${l} ${{ case: 'neste case', comparison: 'nesta comparação' }[w] ?? w}: ${f} lê o seu nível`],
   // the limits (util.js)
   // (Silinx HLS's: a C source's bracket that matches none, core/c-brackets.js, #10641)
   [/^'([([{])' is never closed: '(.)' expected before the end of the file$/, "'$1' nunca é fechado: esperava-se '$2' antes do fim do ficheiro"],
