@@ -40,6 +40,9 @@ const microbitPins = () => [...[...Array(17).keys()], 19, 20].map(n => `P${n}`);
 // ST-Link's 8 MHz); a Blue Pill's two rows hold its STM32F103C8's but its SWD's (on its own header) and PB2 (its BOOT1
 // jumper's); a Black Pill's two rows its STM32F411CE's but its SWD's (its own header) and its 25 MHz crystal's, #10122)
 const port = (p, bits) => bits.map(b => `P${p}${b}`);
+// (a Nucleo-64's Arduino header's D2-D12 and A0-A5, and what its ST-Link is on)
+const NUCLEO_ARDUINO = ['PA10', 'PB3', 'PB5', 'PB4', 'PB10', 'PA8', 'PA9', 'PC7', 'PB6', 'PA7', 'PA6', 'PA0', 'PA1', 'PA4', 'PB0', 'PC1', 'PC0'];
+const NUCLEO_USED = { PA2: 'the ST-Link\'s virtual COM port\'s TX (USART2)', PA3: 'the ST-Link\'s virtual COM port\'s RX (USART2)' };
 const range16 = (...skip) => [...Array(16).keys()].filter(b => !skip.includes(b));
 const nucleoPins = () => [...port('A', range16(13, 14)), ...port('B', range16(11)), ...port('C', range16(14, 15)), 'PD2'];
 const blackPillPins = () => [...port('A', range16(13, 14)), ...port('B', range16(11)), ...port('C', [13, 14, 15])];
@@ -114,7 +117,9 @@ const NANO_PORTS = { ...UNO_PORTS, A6: 'ADC6', A7: 'ADC7' };
  *  An AVR board's (core/avr-chips.js, core/avr-compile.js, core/stk500.js): its Fully Qualified Board Name (`fqbn`) and what
  *  arduino-cli is told besides (`cliProperties`), its pins' port pins (`avrPorts`), the pins it pulls up (`pullUps`), its bootloader's
  *  cycles from a reset not the RESET pin's (which makes it wait for an upload) to the program (`bootCycles`), one that leaves
- *  MCUSR and the watchdog as they are (`keepsWatchdog`), and its speed and the flash it leaves the program (`stk500`). */
+ *  MCUSR and the watchdog as they are (`keepsWatchdog`), and its speed and the flash it leaves the program (`stk500`).
+ *  An STM32 board's, for the pins a drawing's program is given (core/reactive-c-stm32.js): those taken before and after its others
+ *  (`pinsFirst`, `pinsLast`) and those the board uses, for what (`pinsUsed`). */
 const BOARD_ROWS = [
   // (portResets: opening its USB serial port restarts it, its bootloader first: a real one waited for, #9248)
   { id: 'arduino-uno', name: 'Arduino Uno', arch: 'avr', portResets: true, mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(6)], firmwares: ['hex', 'elf'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } },
@@ -377,6 +382,7 @@ const BOARD_ROWS = [
     hse: { hz: 8e6, bypassOnly: true }, led: 'PA5', buttons: { B1: 'PC13' }, usbUart: 'USART2', uarts: { USART2: { tx: 'PA2', rx: 'PA3' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PB6' } }, i2cs: { I2C1: { scl: 'PB8', sda: 'PB9' } },
     nodeId: 'nucleo', examples: 'nucleo', ledName: 'LD2 (PA5)',
+    pinsFirst: NUCLEO_ARDUINO, pinsUsed: NUCLEO_USED,
     memory: { flash: bytes(512 * 1024), ram: bytes(96 * 1024) },
     usbIds: [usb('0483', '374b'), usb('0483', '3752')] },   // (its ST-Link/V2-1, with or without its mass storage)
   // (#10122: the Nucleo-F446RE, the same Nucleo-64 board, MB1136, with another chip: UM1724's tables 19 and 29)
@@ -384,12 +390,16 @@ const BOARD_ROWS = [
     hse: { hz: 8e6, bypassOnly: true }, led: 'PA5', buttons: { B1: 'PC13' }, usbUart: 'USART2', uarts: { USART2: { tx: 'PA2', rx: 'PA3' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PB6' } }, i2cs: { I2C1: { scl: 'PB8', sda: 'PB9' } },
     nodeId: 'nucleof446', examples: 'nucleof446', ledName: 'LD2 (PA5)',
+    pinsFirst: NUCLEO_ARDUINO, pinsUsed: NUCLEO_USED,
     memory: { flash: bytes(512 * 1024), ram: bytes(128 * 1024) },
     usbIds: [usb('0483', '374b'), usb('0483', '3752')] },   // (its ST-Link the F401RE's)
   { id: 'bluepill', name: 'Blue Pill', arch: 'stm32', chip: 'stm32f103c8', mcu: 'STM32F103C8', clockHz: 72e6, vio: 3.3, pins: bluePillPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
     hse: { hz: 8e6 }, led: 'PC13', ledOn: 0, bootloader: 'USART1', usbUart: 'USART1', uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PA4' } }, i2cs: { I2C1: { scl: 'PB6', sda: 'PB7' } },
     nodeId: 'bluepill', examples: 'bluepill', ledName: 'LED (PC13)',
+    pinsLast: ['PA15', 'PB3', 'PB4'],   // (its JTAG port's)
+    pinsUsed: { PA9: 'USART1\'s TX (its bootloader\'s)', PA10: 'USART1\'s RX (its bootloader\'s)', PA11: 'the USB connector\'s D-', PA12: 'the USB connector\'s D+ (pulled up)',
+      PC14: 'the 32 kHz crystal\'s', PC15: 'the 32 kHz crystal\'s' },
     memory: { flash: bytes(64 * 1024), ram: bytes(20 * 1024) },
     usbIds: [usb('0483', '3748')], serialUsbIds: [] },   // (its ST-Link V2 dongle, its programmer, which has no serial port)
   // (#10122: the Black Pill, WeAct Studio's MiniSTM32F4x1 V3.1, its schematic's: its LED on PC13 (on at 0), KEY on PA0 (0
@@ -399,6 +409,9 @@ const BOARD_ROWS = [
     hse: { hz: 25e6 }, led: 'PC13', ledOn: 0, buttons: { KEY: 'PA0' }, pullups: [], bootloader: 'USART1', usbUart: 'USART1', uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PA4' } }, i2cs: { I2C1: { scl: 'PB6', sda: 'PB7' } },
     nodeId: 'blackpill', examples: 'blackpill', ledName: 'LED (PC13, on at 0)',
+    pinsLast: ['PA0', 'PB2'],   // (its KEY's, which needs the pin's pull-up on; PB2 pulled down by the board)
+    pinsUsed: { PA9: 'USART1\'s TX (its bootloader\'s)', PA10: 'USART1\'s RX (its bootloader\'s)', PA11: 'the USB connector\'s D-', PA12: 'the USB connector\'s D+',
+      PC14: 'the 32 kHz crystal\'s', PC15: 'the 32 kHz crystal\'s' },
     memory: { flash: bytes(512 * 1024), ram: bytes(128 * 1024) },
     usbIds: [usb('0483', '3748')], serialUsbIds: [] },   // (its ST-Link V2 dongle too)
   // (an Arduino Uno R4 Minima, #10124: its RA4M1 on silinx-cortexm, its programs in C on Silinx's ra4m1.h, started after
