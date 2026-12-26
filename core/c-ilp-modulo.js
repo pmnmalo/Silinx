@@ -38,8 +38,9 @@ export function moduloInstance({ g, ops, updates, exit, pinned = [], own = new S
   const meet = [];
   ops.forEach((x, i) => ops.forEach((y, j) => {
     const way = !x.write ? 'war' : y.write ? 'waw' : 'raw';
+    if (i !== j && x.stream && x.mem === y.mem) { meet.push([i, j, 1, 1]); return; }   // (a stream's: the C's order, #2455)
     if (i === j || (!x.write && !y.write) || memOf(x.mem) !== memOf(y.mem) || flags[memOf(x.mem)].inter[way]) return;
-    const far = x.stream ? 1 : sameIndex(x, y);
+    const far = sameIndex(x, y);
     if (far !== true) meet.push([i, j, way === 'war' ? 0 : 1, far || 1]);
   }));
   const perPort = new Map();

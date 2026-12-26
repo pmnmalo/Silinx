@@ -232,8 +232,11 @@ class SeqFlow extends Flow {
             const parted = bad ? null : this.bankPiped(s);
             if (parted) { (this.banked ||= new Map()).set(loopKey(s), { file: this.file(), line: s.loc.line, col: s.loc.col, ...(pp.auto ? { auto: true } : {}) }); for (const l of this.bankInner.get(parted)) this.loopInfo(l).unroll = 'whole'; cur = this.pipeFull(parted, cur, mk, lp, info); continue; }
             const key = loopKey(s), deep = !!this.deep?.has(key), full = !bad && !this.pipeFullWhy(s);
+            // (several accesses of a stream an iteration, its inner loops' too: a pipeline of stages when its II is less, #2455)
+            const many = !full && !pp.auto && !hasSub(s.body) ? this.streamsPiped(s) : 0;
+            if (many && deep) { cur = this.pipeFull(s, cur, mk, lp, info); continue; }
             if (full && (deep || ((this.hasMem(s) || hasContinue(s.body)) && !this.hasFifo(s)))) { cur = this.pipeFull(s, cur, mk, lp, info); continue; }
-            if (!bad && this.hasMem(s)) { cur = this.pipeMem(s, cur, mk, lp, info); if (full) info.deepKey = key; continue; }
+            if (!bad && this.hasMem(s)) { cur = this.pipeMem(s, cur, mk, lp, info); if (full || (many && many < info.blocks.filter(Boolean).length)) info.deepKey = key; continue; }
             if (!bad) {
               // one state an iteration: if its condition holds, the body and the step; else out
               if (s.kind === 'for' && s.init) { if (this.hasMem(s.init)) cur = this.wordsBefore(null, this.lowerMem(s.init, cur, mk, lp), mk, lp); else cur.stmts.push(s.init); }
@@ -253,6 +256,7 @@ class SeqFlow extends Flow {
               continue;
             }
             info.notPipelined = bad;
+            if (many) info.many = many;
           }
           const before = blocks.length;
           const exit = mk(lp);
@@ -273,6 +277,7 @@ class SeqFlow extends Flow {
             last.term = { goto: head };
           }
           info.blocks = blocks.slice(before + 1);
+          if (info.many) info.deepKey = loopKey(s);
           cur = exit;
           continue;
         }
@@ -563,7 +568,7 @@ class SeqFlow extends Flow {
   flatJump(x) { return innerLoops(x).some((l) => this.hasMem(l) && (hasJump(l.body) || this.flatJump(l.body))); }
   /** Why a loop's body, with no stream in it, cannot be a pipeline's: a branch around an access it cannot make in one stage. */
   pipeBodyWhy(s) {
-    const ok = (x) => !this.hasMem(x) || ['expr', 'decl'].includes(x.kind) || (x.kind === 'block' && x.items.every(ok)) || (x.kind === 'if' && this.flatOk(x)) || (x.kind === 'for' && this.tripOf(x) !== null && ok(x.body));
+    const ok = (x) => !this.hasMem(x) || ['expr', 'decl'].includes(x.kind) || (x.kind === 'label' && ok(x.stmt)) || (x.kind === 'block' && x.items.every(ok)) || (x.kind === 'if' && this.flatOk(x)) || (x.kind === 'for' && this.tripOf(x) !== null && ok(x.body));
     if (this.flatJump(s.body)) return FLAT_JUMP;
     return !ok(s.body) ? 'it accesses a memory in a branch, an access a state' : this.accesses(s.cond) || this.accesses(s.step) ? 'its condition or step accesses a memory' : null;
   }
@@ -595,7 +600,7 @@ class SeqFlow extends Flow {
   crowdedLoops() {
     const out = new Map();
     for (const l of this.loopReport || []) {
-      const key = l.deepKey ?? loopKey(l), ii = l.pipeII ?? l.blocks.filter((b) => b.num).length;
+      const key = l.deepKey ?? loopKey(l), ii = l.pipeII ?? (l.many ? this.unrolledUnder(l) : l.blocks.filter((b) => b.num).length);
       if (this.deep?.has(key) || (l.deepKey && ii > l.pipeline)) out.set(key, Math.max(ii, out.get(key) ?? 0));
     }
     return out;

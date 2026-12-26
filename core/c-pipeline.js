@@ -81,6 +81,9 @@ const jumps = (x) => {
   return hit;
 };
 
+// (the accesses of a stream an iteration, past which its inner loops are not unrolled, #2455)
+const MOST = 64;
+
 export const pipelineMethods = {
   /** Why a pipelined loop that accesses a memory or a stream cannot be made as pipeMem makes it, or null. */
   pipeMemWhy(s) {
@@ -90,6 +93,31 @@ export const pipelineMethods = {
     return s.kind === 'do' ? 'a do-while' : innerLoops(s.body).some((l) => this.hasMem(l)) ? `a loop that accesses ${what} is in it`
       : jumps(s.body) ? "a 'continue' or a 'goto' is in it" : !chain(s.body) ? `it accesses ${what} in a branch, an access a state`
         : this.accesses(s.cond) || this.accesses(s.step) ? `its condition or step accesses ${what}` : null;
+  },
+  /** The most accesses of a stream an iteration of a loop, its inner loops unrolled, when a pipeline of stages can make it; else 0. */
+  streamsPiped(s) {
+    const unrollable = (x) => innerLoops(x).every((l) => l.kind === 'for' && this.tripOf(l) !== null && unrollable(l.body));
+    if (s.kind === 'do' || !this.hasFifo(s) || this.hasBlackbox(s) || !unrollable(s.body) || this.pipeFullWhy(s, true) || this.pipeBodyWhy(s)) return 0;
+    const count = new Map();
+    const see = (x, times) => walk(x, (n) => {
+      if (n.kind === 'for') { see(n.body, times * this.tripOf(n)); return false; }
+      const op = this.fifoOp(n), f = op != null ? this.slots.get(n.callee.e.name) : null;
+      if (f && !f.index) count.set(f.group ?? f.name, (count.get(f.group ?? f.name) || 0) + times);
+      return true;
+    });
+    see(s.body, 1);
+    const most = Math.max(0, ...count.values());
+    return most > MOST ? 0 : most;
+  },
+  /** The II under which a loop is worth its inner loops unrolled, copies of what they compute: a tenth fewer cycles than
+   *  its iteration takes, its states and its inner loops' turns. */
+  unrolledUnder(l) {
+    const states = (x) => x.blocks.filter((b) => b.num), within = (x, y) => x !== y && x.blocks.length < y.blocks.length && x.blocks.every((b) => y.blocks.includes(b));
+    const cycles = (x) => {
+      const inner = this.loopReport.filter((y) => states(y).length && within(y, x)), top = inner.filter((y) => !inner.some((z) => within(y, z)));
+      return top.reduce((n, y) => n - states(y).length + (y.trip ?? 1) * (y.pipeII ?? cycles(y)), states(x).length);
+    };
+    return Math.ceil(cycles(l) * 0.9);
   },
   /** A memory's access in x. */
   accessesMem(x) { let hit = false; walk(x, (n) => { if (this.isMem(n)) hit = true; return !hit; }); return hit; },
