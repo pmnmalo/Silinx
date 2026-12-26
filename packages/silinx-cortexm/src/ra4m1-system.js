@@ -26,13 +26,14 @@ export class System extends Block {
     this.mosc = mosc;
     this.mstp = new Block(soc, { name: 'MSTP', base: 0x40047000 }, { 0: 4, 4: 4, 8: 4 }, 0x10);
     this.mstp.read = (off) => this.stops[['MSTPCRB', 'MSTPCRC', 'MSTPCRD'][off / 4]];
-    this.mstp.write = (off, v) => { this.stops[['MSTPCRB', 'MSTPCRC', 'MSTPCRD'][off / 4]] = v; };
+    this.mstp.write = (off, v) => { this.stops[['MSTPCRB', 'MSTPCRC', 'MSTPCRD'][off / 4]] = v; soc.gated(); };
     this.reset();
   }
 
   reset() {
     const ofs1 = this.soc.option(0x404);
     this.stops = { MSTPCRA: 0xffbfffbe, MSTPCRB: 0xffffffff, MSTPCRC: 0xffffffff, MSTPCRD: 0xffffffff };
+    this.soc.gated();
     this.r = { 0x00: ((ofs1 >>> 12) & 7) << 3, 0x20: 0x44044444, 0x26: 1, 0x2a: 1, 0x2b: 7, 0x32: 1, 0x36: (ofs1 >>> 8) & 1, 0x38: 0, 0xa0: 2, 0xa5: 5, 0xc0: 0, 0x410: 1, 0x411: 0, 0x480: 1, 0x490: 0 };
     this.prcr = 0;
     this.seen = {};   // the reset flags read as 1, that a 0 then clears
@@ -94,7 +95,7 @@ export class System extends Block {
       this.soc.say(`SYSTEM's register at 0x${(0x4001e000 + off).toString(16).toUpperCase()} written while PRCR protects it (PRC${lock} is 0): the write is lost`, `prcr-${lock}`);
       return;
     }
-    if (off === 0x1c) { this.stops.MSTPCRA = v; return; }
+    if (off === 0x1c) { this.stops.MSTPCRA = v; this.soc.gated(); return; }
     if (off === 0x26 && !this.hz(SOURCES[v & 7])) {
       this.soc.say(`SCKSCR selects ${SOURCES[v & 7] ?? 'no clock'}, which does not run: the clock is kept`, `source-${v & 7}`);
       return;

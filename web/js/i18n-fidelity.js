@@ -253,14 +253,14 @@ const NOTES = {
   // an Arduino Uno R4's
   "the Cortex-M4F instruction by instruction at ICLK (as its clock registers set it): its exceptions, NVIC, SysTick, DSP instructions and FPU":
     'o Cortex-M4F instrução a instrução a ICLK (como os seus registos de relógio o configuram): as suas exceções, o NVIC, o SysTick, as instruções DSP e a FPU',
-  "the RA4M1's clocks, ports, interrupt links (ICU), AGT timers, GPT timers with their PWM, 14-bit ADC and SCI0, SCI1, SCI2 and SCI9 as UARTs":
-    'os relógios, os portos, as ligações de interrupções (ICU), os temporizadores AGT, os temporizadores GPT com o seu PWM, o ADC de 14 bits do RA4M1 e o SCI0, o SCI1, o SCI2 e o SCI9 como UARTs',
+  "the RA4M1's clocks, ports, interrupt links (ICU), AGT timers, GPT timers with their PWM, 14-bit ADC, SPI0 and SPI1, and SCI0, SCI1, SCI2 and SCI9 as UARTs":
+    'os relógios, os portos, as ligações de interrupções (ICU), os temporizadores AGT, os temporizadores GPT com o seu PWM, o ADC de 14 bits, o SPI0 e o SPI1 do RA4M1, e o SCI0, o SCI1, o SCI2 e o SCI9 como UARTs',
   "the instructions' cycles as the Cortex-M4 manual gives them, no flash wait states; an oscillator is stable as soon as it is started":
     'os ciclos das instruções como o manual do Cortex-M4 os dá, sem ciclos de espera da flash; um oscilador está estável logo que arranca',
   "an ADC input at its circuit's voltage, else its pin's level, 0 V or 5 V, with no noise and no error; the temperature sensor at 25 °C":
     'uma entrada do ADC à tensão do seu circuito, senão ao nível do seu pino, 0 V ou 5 V, sem ruído nem erro; o sensor de temperatura a 25 °C',
-  "Arduino's bootloader (the program is started at 0x4000, as after it), the GPT timers' input capture, dead time and starts by a pin, the ADC's triggers, group scan and comparison, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said":
-    'o bootloader do Arduino (o programa arranca em 0x4000, como depois dele), a captura, o tempo morto e o arranque por um pino dos temporizadores GPT, os disparos, o varrimento por grupos e a comparação do ADC, o DAC, o SPI, o I²C, o CAN, o USB, o RTC, os watchdogs, o DMA: cada um é dito',
+  "Arduino's bootloader (the program is started at 0x4000, as after it), the GPT timers' input capture, dead time and starts by a pin, the ADC's triggers, group scan and comparison, the DAC, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said":
+    'o bootloader do Arduino (o programa arranca em 0x4000, como depois dele), a captura, o tempo morto e o arranque por um pino dos temporizadores GPT, os disparos, o varrimento por grupos e a comparação do ADC, o DAC, o I²C, o CAN, o USB, o RTC, os watchdogs, o DMA: cada um é dito',
   // an Explorer 16/32's dsPIC33 (#5506)
   "the dsPIC33EP512MU810 instruction by instruction at Fcy, from its data sheet (DS70616G), not compared with MPLAB X's simulator yet: its core with the DSP engine, its ports, PPS, timers, input captures and output compares, UARTs, both A/D converters, interrupts and watchdog":
     'o dsPIC33EP512MU810 instrução a instrução a Fcy, da sua folha de dados (DS70616G), ainda não comparado com o simulador do MPLAB X: o seu núcleo com o motor DSP, os seus portos, o PPS, os temporizadores, as capturas de entrada e as comparações de saída, as UARTs, os dois conversores A/D, as interrupções e o watchdog',
@@ -424,6 +424,16 @@ const WARNINGS = {
   "{}'s prescaler {} (GTCR's TPCS) is prohibited: it does not count": 'o prescaler {2} do {1} (TPCS de GTCR) é proibido: não conta',
   "{}: {} written while it transmits or receives (SCR's TE or RE is 1): the write is lost": '{1}: {2} escrito enquanto transmite ou recebe (TE ou RE de SCR a 1): a escrita perde-se',
   "{}: TDR written with the transmitter off (SCR's TE): the character is lost": '{1}: TDR escrito com o transmissor desligado (TE de SCR): o carácter perde-se',
+  "{}: SPDR written with the SPI off (SPCR's SPE): the frame is lost": '{1}: SPDR escrito com o SPI desligado (SPE de SPCR): a trama perde-se',
+  "{}: SPDR written while its transmit buffer is full (SPSR's SPTEF is 0): the frame is lost": '{1}: SPDR escrito com o seu buffer de transmissão cheio (SPTEF de SPSR a 0): a trama perde-se',
+  '{}: SPDR accessed by {} bits where SPDCR (SPBYT, SPLW) says {}: prohibited': '{1}: SPDR acedido a {2} bits quando SPDCR (SPBYT, SPLW) diz {3}: proibido',
+  "{}: {} bits (SPCMD0's SPB) with SPDR accessed by {} (SPDCR): prohibited": '{1}: {2} bits (SPB de SPCMD0) com SPDR acedido a {3} (SPDCR): proibido',
+  "{}: SPCMD0's SSLA {}: prohibited, no slave is selected": '{1}: SSLA de SPCMD0 a {2}: proibido, nenhum periférico é selecionado',
+  "{}: {} changed while the SPI is on (SPCR's SPE is 1): prohibited": '{1}: {2} mudou com o SPI ligado (SPE de SPCR a 1): proibido',
+  "{}: SPCR's SPE set while SPSR's MODF is 1: it stays 0": '{1}: SPE de SPCR posto a 1 com MODF de SPSR a 1: fica a 0',
+  "{}: a slave without SSL0 (SPCR's SPMS) with CPHA 0: prohibited": '{1}: um periférico sem SSL0 (SPMS de SPCR) com CPHA a 0: proibido',
+  '{}: a slave with CPHA 0 takes one frame at each assertion of SSL0: the clock that follows it is ignored': '{1}: um periférico com CPHA a 0 recebe uma trama em cada ativação de SSL0: o relógio que se segue é ignorado',
+  "{}: SSL0 negated in the middle of a frame (SPCR's MODFEN is 0: no mode fault): the frame is lost": '{1}: SSL0 desativado a meio de uma trama (MODFEN de SPCR a 0: sem falha de modo): a trama perde-se',
   "{}'s clock synchronous mode (SMR's CM) is not modelled": 'o modo síncrono do {1} (CM de SMR) não é modelado',
   "{}'s FIFOs (FCR's FM) are not modelled": 'os FIFO do {1} (FM de FCR) não são modelados',
   "ICLK at {} needs a flash wait (MEMWAIT = 1): the part would fetch wrong instructions": 'ICLK a {1} precisa de uma espera da flash (MEMWAIT = 1): o chip leria instruções erradas',

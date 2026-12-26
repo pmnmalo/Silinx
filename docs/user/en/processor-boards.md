@@ -176,7 +176,7 @@ We have not tried it on a real board.
 An **Arduino Uno R4 Minima** is an Arduino on the outside, with a different processor: a Renesas RA4M1, an ARM Cortex-M4. Its
 program in Silinx is C on the part's registers (`#include "ra4m1.h"`), not a sketch. Its pins are at 5 V, as an Uno's.
 Its serial port is on D1 and D0, and its terminal on the bench stands for a USB-serial adapter there: the board's own USB is not
-simulated. Its SPI and I²C are not simulated yet; a program that uses them is told so. D11 and D12 belong
+simulated. Its I²C is not simulated yet; a program that uses it is told so. D11 and D12 belong
 to the debugger after a reset, so a program that uses them first writes 0 to their `PmnPFS`, as `board.c` of its
 examples does. Silinx does not write it on the board yet: Build makes its `.hex`.
 
@@ -239,6 +239,52 @@ On the bench the ADC has no noise and no error: on a real board the last bits mo
 - the disconnection detection.
 
 A voltage on AREF is not simulated either: the reference is the board's 5 V.
+
+Its **SPI** is on D13 (SCK), D11 (MOSI) and D12 (MISO), with D10 for the slave select. **+ SPI** on the board's part gives it the
+interface, for a cable to another board. This program, for the Minima, sends three bytes at 125 kHz in mode 0 and keeps the answers:
+
+```c
+#include "ra4m1.h"
+
+#define PIN(port, n) R_PFS->PORT[port].PIN[n].PmnPFS
+#define SPI_PIN ((6UL << R_PFS_PORT_PIN_PmnPFS_PSEL_Pos) | R_PFS_PORT_PIN_PmnPFS_PMR_Msk)
+
+volatile uint8_t got[3];
+
+static uint8_t transfer(uint8_t byte) {
+  R_SPI1->SPDR_BY = byte;
+  while (!(R_SPI1->SPSR & R_SPI0_SPSR_SPRF_Msk)) { }      /* until the answer is in */
+  return R_SPI1->SPDR_BY;
+}
+
+int main(void) {
+  R_MSTP->MSTPCRB &= ~R_MSTP_MSTPCRB_MSTPB18_Msk;         /* SPI1 on */
+  R_PORT1->PODR |= 1U << 12;                              /* D10: P112, an output at 1 */
+  R_PORT1->PDR |= 1U << 12;
+  R_PFS_Unlock();
+  PIN(1, 9) = 0;                                          /* D11 and D12 taken from the debugger */
+  PIN(1, 10) = 0;
+  PIN(1, 9) = SPI_PIN;                                    /* D11: MOSI */
+  PIN(1, 10) = SPI_PIN;                                   /* D12: MISO */
+  PIN(1, 11) = SPI_PIN;                                   /* D13: SCK */
+  R_PFS_Lock();
+  R_SPI1->SPBR = 192 - 1;                                 /* 48 MHz / 2 / 192: 125 kHz */
+  R_SPI1->SPDCR = R_SPI0_SPDCR_SPBYT_Msk;                 /* SPDR by bytes */
+  R_SPI1->SPCMD0 = 7U << R_SPI0_SPCMD0_SPB_Pos;           /* 8 bits, the most significant first, mode 0 */
+  R_SPI1->SPCR = R_SPI0_SPCR_MSTR_Msk | R_SPI0_SPCR_SPMS_Msk | R_SPI0_SPCR_SPE_Msk;   /* a master, D10 the program's */
+  R_PORT1->PORR = 1U << 12;                               /* D10 at 0: the slave is selected */
+  for (int i = 0; i < 3; i++) got[i] = transfer(0x41 + i);
+  R_PORT1->POSR = 1U << 12;
+  for (;;) __WFI();
+}
+```
+
+A program that keeps the SPI busy, or computes without a pause, runs slower than real time; the bench's status line says how fast it goes.
+
+On the WiFi the same header pins are SPI0's: write `R_SPI0` for `R_SPI1` and `MSTPB19` for `MSTPB18`; D10 is P103, D11 is P411,
+D12 is P410 and D13 is P102. The SPI can drive D10 by itself too (its `SSL0`), and be a slave. A byte written before the last one has
+left the buffer is lost, and the console says so once. A 3.3 V board's output on D12 may not be read: use a level shifter
+(Check Bench warns). Not simulated: its transfers by DMA. We have not tried it on a real board.
 
 An **Arduino Uno R4 WiFi** has the same RA4M1, programmed the same way, with different pins of it on the header: L is P102, and D11
 and D12 need nothing first. `board.c` of its examples has them all. Three things are its own:

@@ -87,6 +87,9 @@ ${block('R_ADC0', [[0, 2, 'ADCSR'], [4, 2, 'ADANSA', 2], [8, 2, 'ADADS', 2], [12
 ${block('R_SCI0', [[0, 1, 'SMR'], [1, 1, 'BRR'], [2, 1, 'SCR'], [3, 1, 'TDR'], [4, 1, 'SSR'], [5, 1, 'RDR'], [6, 1, 'SCMR'], [7, 1, 'SEMR'],
     [8, 1, 'SNFR'], [9, 1, 'SIMR1'], [10, 1, 'SIMR2'], [11, 1, 'SIMR3'], [12, 1, 'SISR'], [13, 1, 'SPMR'], [14, 2, 'TDRHL'], [16, 2, 'RDRHL'],
     [18, 1, 'MDDR'], [19, 1, 'DCCR'], [26, 2, 'CDR'], [28, 1, 'SPTR']])}
+/* the serial peripheral interfaces: SPDR by words (SPDCR's SPLW), SPDR_HA by halfwords, SPDR_BY by bytes (its SPBYT) */
+${block('R_SPI0', [[0, 1, 'SPCR'], [1, 1, 'SSLP'], [2, 1, 'SPPCR'], [3, 1, 'SPSR'], [4, 4, 'SPDR'], [10, 1, 'SPBR'], [11, 1, 'SPDCR'], [12, 1, 'SPCKD'], [13, 1, 'SSLND'],
+    [14, 1, 'SPND'], [15, 1, 'SPCR2'], [16, 2, 'SPCMD0']]).replace(/ {2}__IO uint32_t SPDR;/, '  union { __IO uint32_t SPDR; __IO uint16_t SPDR_HA; __IO uint8_t SPDR_BY; };')}
 #define R_ICU     ((R_ICU_Type *) 0x40006000UL)
 #define R_FCACHE  ((R_FCACHE_Type *) 0x4001C100UL)
 #define R_SYSTEM  ((R_SYSTEM_Type *) 0x4001E000UL)
@@ -96,6 +99,7 @@ ${[0, 1, 2, 3, 4, 5, 9].map((n) => `#define R_PORT${n}   ((R_PORT0_Type *) 0x${(
 #define R_MSTP    ((R_MSTP_Type *) 0x40047000UL)
 #define R_ADC0    ((R_ADC0_Type *) 0x4005C000UL)
 ${[0, 1, 2, 9].map((n) => `#define R_SCI${n}    ((R_SCI0_Type *) 0x${(0x40070000 + 0x20 * n).toString(16)}UL)`).join('\n')}
+${[0, 1].map((n) => `#define R_SPI${n}    ((R_SPI0_Type *) 0x${(0x40072000 + 0x100 * n).toString(16)}UL)`).join('\n')}
 ${[0, 1, 2, 3, 4, 5, 6, 7].map((n) => `#define R_GPT${n}    ((R_GPT0_Type *) 0x${(0x40078000 + 0x100 * n).toString(16)}UL)`).join('\n')}
 #define R_AGT0    ((R_AGT0_Type *) 0x40084000UL)
 #define R_AGT1    ((R_AGT0_Type *) 0x40084100UL)
@@ -108,7 +112,7 @@ ${bits([
     ...of('R_SYSTEM_HOCOCR', { HCSTP: 0 }), ...of('R_SYSTEM_MOCOCR', { MCSTP: 0 }), ...of('R_SYSTEM_MEMWAIT', { MEMWAIT: 0 }),
     ...of('R_SYSTEM_OSCSF', { HOCOSF: 0, MOSCSF: 3, PLLSF: 5 }), ...of('R_SYSTEM_OPCCR', { OPCMTSF: 4 }), ...of('R_SYSTEM_RSTSR0', { PORF: 0 }), ...of('R_SYSTEM_RSTSR1', { SWRF: 2 }), ...of('R_SYSTEM_RSTSR2', { CWSF: 0 }), ...of('R_SYSTEM_PRCR', { PRC0: 0, PRC1: 1, PRC3: 3 }),
     ...of('R_FCACHE_FCACHEE', { FCACHEEN: 0 }), ...of('R_FCACHE_FCACHEIV', { FCACHEIV: 0 }),
-    ...of('R_MSTP_MSTPCRB', { MSTPB22: 22, MSTPB29: 29, MSTPB30: 30, MSTPB31: 31 }), ...of('R_MSTP_MSTPCRD', { MSTPD2: 2, MSTPD3: 3, MSTPD5: 5, MSTPD6: 6, MSTPD16: 16 }),
+    ...of('R_MSTP_MSTPCRB', { MSTPB18: 18, MSTPB19: 19, MSTPB22: 22, MSTPB29: 29, MSTPB30: 30, MSTPB31: 31 }), ...of('R_MSTP_MSTPCRD', { MSTPD2: 2, MSTPD3: 3, MSTPD5: 5, MSTPD6: 6, MSTPD16: 16 }),
     ...of('R_PMISC_PWPR', { PFSWE: 6, B0WI: 7 }),
     ...of('R_PFS_PORT_PIN_PmnPFS', { PODR: 0, PIDR: 1, PDR: 2, PCR: 4, NCODR: 6, ISEL: 14, ASEL: 15, PMR: 16 }),
     ...of('R_ICU_IELSR', { IR: 16, DTCE: 24 }),
@@ -122,6 +126,9 @@ ${bits([
     ...of('R_ADC0_ADEXICR', { TSSAD: 0, OCSAD: 1, TSSA: 8, OCSA: 9 }), ...of('R_ADC0_ADHVREFCNT', { LVSEL: 4, ADSLP: 7 }),
     ...of('R_SCI0_SMR', { STOP: 3, PM: 4, PE: 5, CHR: 6, CM: 7 }), ...of('R_SCI0_SCR', { TEIE: 2, RE: 4, TE: 5, RIE: 6, TIE: 7 }),
     ...of('R_SCI0_SSR', { TEND: 2, PER: 3, FER: 4, ORER: 5, RDRF: 6, TDRE: 7 }), ...of('R_SCI0_SEMR', { BRME: 2, ABCSE: 3, ABCS: 4, NFEN: 5, BGDM: 6 }),
+    ...of('R_SPI0_SPCR', { SPMS: 0, TXMD: 1, MODFEN: 2, MSTR: 3, SPEIE: 4, SPTIE: 5, SPE: 6, SPRIE: 7 }), ...of('R_SPI0_SPPCR', { SPLP: 0, SPLP2: 1, MOIFV: 4, MOIFE: 5 }),
+    ...of('R_SPI0_SPSR', { OVRF: 0, IDLNF: 1, MODF: 2, PERF: 3, UDRF: 4, SPTEF: 5, SPRF: 7 }), ...of('R_SPI0_SPDCR', { SPRDTD: 4, SPLW: 5, SPBYT: 6 }),
+    ...of('R_SPI0_SPCR2', { SPPE: 0, SPOE: 1, SPIIE: 2, PTE: 3, SCKASE: 4 }), ...of('R_SPI0_SPCMD0', { CPHA: 0, CPOL: 1, LSBF: 12, SPNDEN: 13, SLNDEN: 14, SCKDEN: 15 }),
   ])}
 #define R_PFS_PORT_PIN_PmnPFS_PSEL_Pos 24U
 #define R_AGT0_AGTMR1_TCK_Pos 4U
@@ -141,6 +148,9 @@ ${bits([
 #define R_ADC0_ADCER_DIAGVAL_Pos 8U
 #define R_ADC0_ADADC_ADC_Pos 0U
 #define R_ADC0_ADHVREFCNT_HVSEL_Pos 0U
+#define R_SPI0_SPCMD0_BRDV_Pos 2U
+#define R_SPI0_SPCMD0_SSLA_Pos 4U
+#define R_SPI0_SPCMD0_SPB_Pos 8U
 
 /* the pins' registers let, or kept from, being written (PWPR: B0WI off, then PFSWE) */
 __STATIC_INLINE void R_PFS_Unlock(void) { R_PMISC->PWPR = 0; R_PMISC->PWPR = R_PMISC_PWPR_PFSWE_Msk; }

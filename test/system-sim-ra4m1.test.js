@@ -12,6 +12,13 @@ import { stm32ClangBuild } from '../core/stm32-clang.js';
 import { RA4M1_PINS, writeHex } from '../packages/silinx-cortexm/src/index.js';
 import { AN } from '../packages/silinx-cortexm/src/ra4m1-maps.js';
 import { clangRun } from './stm32-lib.mjs';
+import { normalizeSystem } from '../core/bench-doc.js';
+import { checkSystem } from '../core/bench-check.js';
+import { systemPlan } from '../core/bench-build.js';
+import { systemFromInputs, systemReport } from '../core/bench-run.js';
+import { designOf } from './compiled-diff.js';
+import { netlistOf } from '../core/compiled-sim.js';
+import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 
 const BLINK = `#include "ra4m1.h"
 volatile uint32_t ms;
@@ -155,5 +162,50 @@ test('#10124 the guide\'s analog program, on both Uno R4s: A0\'s voltage in 14 b
     e.run(1e9, adc.map((p, k) => ({ pin: `~${p}`, t: 0, value: (k + 1) / 2 })));
     const channel = Object.fromEntries(Object.entries(AN).map(([n, p]) => [p, n]));
     assert.deepEqual(adc.map((p) => soc.adc.volts(channel[pins[p]])), adc.map((p, k) => (k + 1) / 2));
+  }
+});
+
+test('#10124 the guide\'s SPI program, on both Uno R4s: a link to an FPGA on D10 to D13, checked with its levels\' warnings; 0x41 0x42 0x43 at 125 kHz, the answers kept, the FPGA\'s LEDs the last; saved and restored in the middle of a byte', async () => {
+  const guide = fs.readFileSync(new URL('../docs/user/en/processor-boards.md', import.meta.url), 'utf8');
+  const minima = /```c\n(#include "ra4m1\.h"[^`]*R_SPI1[^`]*)```/.exec(guide)[1];
+  // (the WiFi's, as the guide says it: SPI0, D10 P103, D11 P411, D12 P410, D13 P102)
+  const wifi = minima.replaceAll('R_SPI1', 'R_SPI0').replace('MSTPB18', 'MSTPB19').replaceAll('1U << 12', '1U << 3').replaceAll('PIN(1, 9)', 'PIN(4, 11)').replaceAll('PIN(1, 10)', 'PIN(4, 10)').replace('PIN(1, 11)', 'PIN(1, 2)');
+  const top = 'spi_echo', text = fs.readFileSync(new URL('../examples/spi-avr/fpga/spi_echo.vhd', import.meta.url), 'utf8');
+  const netlist = await netlistOf(designOf([{ path: `src/${top}.vhd`, lang: 'vhdl', role: 'design', text }], top), { run: yosysNode });
+  const ports = { [top]: [['clk', 'in', 1], ['sck', 'in', 1], ['mosi', 'in', 1], ['ss', 'in', 1], ['miso', 'out', 1], ['led', 'out', 8]].map(([name, dir, width]) => ({ name, dir, width })) };
+  const high = (pin, port, loc) => `warning: spi: n's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider`;
+  for (const [board, name, bus, c] of [['uno-r4-minima', 'Arduino Uno R4 Minima', 'SPI1', minima], ['uno-r4-wifi', 'Arduino Uno R4 WiFi', 'SPI0', wifi]]) {
+    const fw = await firmware(c);
+    const sys = normalizeSystem({ format: 'silinx-system', version: 2, name: 's', nodes: [
+      { id: 'fpga', kind: 'fpga', module: top, board: 'basys2', variant: '250', pins: { clk: 'B8', sck: 'B2', mosi: 'A3', miso: 'J3', ss: 'B5' }, interfaces: [{ name: 'bus', kind: 'spi', sck: 'sck', mosi: 'mosi', miso: 'miso', ss: 'ss' }] },
+      { id: 'n', kind: 'mcu', board, firmware: fw.name, interfaces: [{ name: bus, kind: 'spi' }] },
+    ], links: [{ id: 'spi', kind: 'spi', a: `n.${bus}`, b: 'fpga.bus' }] });
+    assert.deepEqual(checkSystem(sys, { modules: ports, files: [fw.name] }).map((d) => `${d.severity}: ${d.message}`), [high('D13', 'sck', 'B2'), high('D11', 'mosi', 'A3'),
+      `warning: spi: fpga's miso (pin J3), a 3.3 V output, drives n's D12, a 5 V input of the ${name}: the input may not read it high (at least 2.9 V, it needs 4 V); use a level shifter`, high('D10', 'ss', 'B5')]);
+    const plan = systemPlan(sys, { ports });
+    assert.deepEqual(plan.wires.map((w) => [w.name, w.from, w.to]), [['spi_sck', 'n.D13', 'fpga.sck'], ['spi_mosi', 'n.D11', 'fpga.mosi'], ['spi_ss', 'n.D10', 'fpga.ss'], ['spi_miso', 'fpga.miso', 'n.D12']]);
+    const r = systemFromInputs(sys, { plan, netlists: { fpga: netlist }, firmware: { n: fw } });
+    assert.equal(r.error, undefined);
+    r.sim.run(1e9);
+    const rep = systemReport(r);
+    assert.deepEqual(rep.spi.map((s) => [s.link, s.from, s.to, s.mode, s.transfers.map((x) => [x.mosi, x.miso])]), [['spi', 'n', 'fpga', 0, [[0x41, 0x00], [0x42, 0x42], [0x43, 0x43]]]], board);
+    assert.ok(Math.abs(rep.spi[0].hz - 125000) < 200, `${rep.spi[0].hz} Hz`);
+    assert.equal(r.sim.nodes.get('fpga').value('led'), 0x43);
+    const got = ra4m1Elf(fw.data).symbols.get('got').value;
+    assert.deepEqual([0, 1, 2].map((k) => r.sim.nodes.get('n').node.engine.node.soc.bus.read(got + k, 1)), [0x00, 0x42, 0x43], 'what the RA4M1 read');
+    assert.deepEqual([rep.warnings, rep.errors], [[], []]);
+    // saved in the middle of its second byte, MISO at 1, and restored: the same edges and the same answers
+    const run = (from) => {
+      const node = unoR4Contract({ board, firmware: fw });
+      if (from) node.restore(from); else { const sck = edges(node.run(1e9, [{ pin: 'D12', t: 0, value: 1 }]).outputs, 'D13').filter(([, v]) => v === 1).map(([t]) => t); return [sck, node]; }
+      const outs = node.run(1e9).outputs;
+      return [outs.filter((o) => ['D10', 'D11', 'D13'].includes(o.pin)), [0, 1, 2].map((k) => node.engine.node.soc.bus.read(got + k, 1)), node.messages()];
+    };
+    const [sck] = run(), half = unoR4Contract({ board, firmware: fw });
+    assert.equal(sck.length, 24, board);
+    half.run(sck[11] + 1e6, [{ pin: 'D12', t: 0, value: 1 }]);
+    const saved = half.save(), rest = half.run(1e9).outputs.filter((o) => ['D10', 'D11', 'D13'].includes(o.pin));
+    assert.equal(rest.filter((o) => o.pin === 'D13' && o.value === 1).length, 12, board);
+    assert.deepEqual(run(saved), [rest, [0xff, 0xff, 0xff], []], board);
   }
 });
