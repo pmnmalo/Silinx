@@ -163,6 +163,8 @@ const HDL_PT_PATTERNS = [
   [/^defparam '(.*)': a path from the top module to outside this module is not applied$/, "defparam '$1': um caminho a partir do módulo de topo para fora deste módulo não é aplicado"],
   [/^defparam '(.*)': a parameter of its own module is not applied$/, "defparam '$1': um parâmetro do próprio módulo não é aplicado"],
   [/^'(.*)' is a specparam: the value of a parameter or a localparam cannot use it$/, "'$1' é um specparam: o valor de um parameter ou de um localparam não o pode usar"],
+  [/^parameter '(.*)' of '(.*)' is (.+), its value computed at the parameter's (.+) bits; ISE builds (.+), computed at the (.+) bits of the expression$/,
+    "o parâmetro '$1' de '$2' é $3, o seu valor calculado com os $4 bits do parâmetro; o ISE constrói $5, calculado com os $6 bits da expressão"],
   [/^defparam: module '(.*)' has no parameter '(.*)'$/, "defparam: o módulo '$1' não tem nenhum parâmetro '$2'"],
   [/^module '(.*)' has no (port|parameter) '(.*)'$/, (m, mod, w, n) => `o módulo '${mod}' não tem nenhum ${w === 'port' ? 'porto' : 'parâmetro'} '${n}'`],
   [/^module\/entity '(.*)' not found \(instance '(.*)'\)$/, "módulo / entidade '$1' não encontrado (instância '$2')"],

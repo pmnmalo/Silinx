@@ -6,6 +6,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { mcpTools } from './mcp-tools.js';
 import { scratchEnv } from './server-helpers.js';
 import { runFlow } from '../packages/silinx-fpga/src/open-flow-core.js';
@@ -19,7 +20,7 @@ const tmp = await scratchEnv('silinx-synth-warnings-');
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
-const { ok } = mcpTools(handle);
+const { call, ok } = mcpTools(handle);
 
 const V = (b) => `module gate2(input a, input b, output y);\n  assign y = a | b;\nendmodule\nmodule top(input a, output y);\n  gate2 u (.a(a)${b}, .y(y));\nendmodule\n`;
 const BAD = V(''), GOOD = V(', .b(1\'b0)');
@@ -90,4 +91,20 @@ test('#11158 the grader\'s synthesis: the warning among its numbers\' warnings, 
   const bad = await run(BAD), good = await run(GOOD);
   assert.deepEqual([bad.errors, bad.warnings], [[], [said(), YOSYS]]);
   assert.deepEqual([good.errors, good.warnings], [[], []]);
+});
+
+test('#11137 the MCP\'s run_process with Vivado, which reads the sources itself: the design\'s warnings before its log', { timeout: 120000 }, async () => {
+  // (a project of the workspace, not one the MCP server makes, which waits for the user's trust)
+  const project = 'vendorwarn', file = 'xc7a35t/src/top.v', dir = path.join(process.env.SILINX_WORKSPACE, project);
+  fs.mkdirSync(path.join(dir, 'xc7a35t', 'src'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ name: project, device: { family: 'artix7', part: 'xc7a35t', package: 'cpg236', speed: '-1' }, top: 'top', files: [{ path: file, lang: 'verilog', role: 'design' }] }));
+  const run = async (text) => {
+    fs.writeFileSync(path.join(dir, file), text);
+    const r = await call('run_process', { project, process: 'synthesize', toolchain: 'vivado' });
+    assert.ok(r.data, r.text);
+    return r.data.warnings.map((w) => w.text ?? w).filter((w) => /^WARNING:Silinx - "/.test(w));   // (no Vivado in the tests' own configuration: the build itself fails)
+  };
+  const leaf = (value) => `module leaf(output [3:0] y); parameter [3:0] P = 0; assign y = P; endmodule\nmodule top(output [3:0] y);\n  parameter a = 3'd4, b = 3'd5;\n  leaf #(.P(${value})) u(y);\nendmodule\n`;
+  assert.deepEqual(await run(leaf('a + b')), [`WARNING:Silinx - "${file}" line 4: parameter 'P' of 'leaf' is 9, its value computed at the parameter's 4 bits; ISE builds 1, computed at the 3 bits of the expression`]);
+  assert.deepEqual(await run(leaf("{1'b0, a} + b")), []);
 });

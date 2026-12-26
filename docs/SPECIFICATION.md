@@ -3445,7 +3445,9 @@ including file's messages name the including file.
   array copied over itself, `v(1 to 3) := v(0 to 2)`, is built as simulated: all of it read before any of it is written (#10456).
 - **A part of a SystemVerilog vector of several packed dimensions** (#11133) takes consecutive elements of its first dimension: `x[2:1]`, `x[i+:2]` and `x[i-:2]` of a `logic [3:0][7:0]` are 16 bits, read and written, in the
   simulation, the synthesis and the C model. A part outside the elements is a warning, and one against their order an error.
-- **The default of a Verilog parameter with a range or a type** (#11137) is computed as wide as the parameter: `3'd4 + 3'd5` in a `[3:0]` is 9. One with neither has the width of its value.
+- **The default of a Verilog parameter with a range or a type** (#11137) is computed as wide as the parameter: `3'd4 + 3'd5` in a `[3:0]` is 9. So is what an instance or a `defparam` gives it (the maintainer's decision),
+  with a warning at its line where the expression's own width gives another value: it says both, since ISE builds the other one (1 here). The standard does not
+  settle it for a parameter with a range alone: Icarus Verilog gives 9, Verilator, Yosys and ISE 1. One with neither has the width of its value.
 - **A Verilog `parameter`** (#11166) may use, in its value and its range, what the module declares before it: a `localparam`, a type, a function. What is declared after it is not declared yet, an error.
 - **A Verilog `specparam`** (#11232) may take the value of a parameter or of another specparam, and be used in the module, `#delay`. The value of a `parameter` or a `localparam` cannot use one: an error, said once for each specparam it names, in Check Syntax, the simulation and the synthesis.
 - **A SystemVerilog cast** (#11165) to a type or a size computes its expression as wide as the cast when that is wider: `4'(a + b)` of 3-bit `a` and `b` keeps the carry. `signed'` and `unsigned'` keep the expression's width.
