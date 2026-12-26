@@ -9,6 +9,7 @@ import { toolError, projectPath, readProject, deviceName, systemFileArg } from '
 import { isSystemSource, readBenchModel, systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop } from '../core/bench-top.js';
 import { renamedLine } from '../core/top-constraints.js';
+import { takenBack } from '../core/take-back.js';
 import { nodeOfPath } from '../core/bench-layout.js';
 import { systemOnBench } from '../core/project-devices.js';
 
@@ -66,10 +67,15 @@ export async function makeNodeTop(name, mod, file, node = null, P = SERVER) {   
   const modules = (await (await import('../core/rename-module.js')).projectModules(P, name)).map((m) => m.name);
   const r = nodeTop(r0.system, mod, file, { node, files: await P.fileTree(name), modules });   // (the board said, a Library module's, #8228)
   if (r.error) throw toolError(r.error);
-  // (its file renamed first, then its bench, as the interface's: web/js/bench-top-ui.js)
-  if (r.rename) await P.renameFile(name, r.rename.from, r.rename.to);
-  // (a bench-only project's: its FPGA part's module, #6477)
-  if (r.system) await P.writeFile(name, sys, systemFileText(sys, r.system, old));
+  // (its file renamed first, then its bench, as the interface's: web/js/bench-top-ui.js; back when the bench is not written, #10942)
+  await takenBack(async (undo) => {
+    if (r.rename) {
+      await P.renameFile(name, r.rename.from, r.rename.to);
+      undo(`${r.rename.to} → ${r.rename.from}`, () => P.renameFile(name, r.rename.to, r.rename.from));
+    }
+    // (a bench-only project's: its FPGA part's module, #6477)
+    if (r.system) await P.writeFile(name, sys, systemFileText(sys, r.system, old));
+  });
   const lines = [`${name}: ${r.text}.`, ...(r.rename ? [`${renamedLine(r.node, r.rename.from, r.rename.to, mod)}.`] : [])];
   return { text: lines.join('\n'), data: { project: name, top: sys, node: r.node, nodeTop: mod ?? file, ...(r.firmware ? { firmware: r.firmware } : {}), ...(r.constraints ? { constraints: r.constraints } : {}), changed: !!r.system } };
 }

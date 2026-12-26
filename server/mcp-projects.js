@@ -51,6 +51,7 @@ import { projectTopConstraints, renamedLine } from '../core/top-constraints.js';
 import { deviceDir } from '../core/import-source.js';
 import { relInNode } from '../core/bench-layout.js';
 import { libSimBenches, simBenchLines, simChoices, simChoiceLabel } from '../core/sim-hierarchy.js';
+import { takenBack } from '../core/take-back.js';
 
 // what list_projects holds from the projects themselves (#6929)
 const LISTED_UNTRUSTED = 'the projects\' tops, boards and devices as their silinx.json say them, and why a damaged one cannot be read';
@@ -480,8 +481,13 @@ export const PROJECT_TOOLS = [
       if (constraints && !before.board) throw toolError(`the project '${name}' has no board: its constraints cannot come from a board's pins`);
       // (a lone FPGA's constraints file its top's, #8302: core/top-constraints.js, as the interface's; renamed first)
       const c = top ? projectTopConstraints(before, top, { files: await P.fileTree(name), modules: topMods }) : null;
-      if (c?.rename) await P.renameFile(name, c.rename.from, c.rename.to);
-      await P.updateProject(name, pj => ({ ...pj, ...(top ? { top } : {}), ...(c ? { constraints: c.constraints } : {}), ...(simTop ? { simTop } : {}) }));
+      await takenBack(async undo => {   // (back when the settings are not written, #10942)
+        if (c?.rename) {
+          await P.renameFile(name, c.rename.from, c.rename.to);
+          undo(`${c.rename.to} → ${c.rename.from}`, () => P.renameFile(name, c.rename.to, c.rename.from));
+        }
+        await P.updateProject(name, pj => ({ ...pj, ...(top ? { top } : {}), ...(c ? { constraints: c.constraints } : {}), ...(simTop ? { simTop } : {}) }));
+      });
       const pj = await P.readProject(name);
       if (constraints) await P.boardConstraints(P.projectDir(name), pj);
       const renamed = c?.rename ? `\n${renamedLine(deviceDir(pj) ?? '', c.rename.from, c.rename.to, top)}.` : '';

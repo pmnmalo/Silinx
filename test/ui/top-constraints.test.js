@@ -2,7 +2,8 @@
 // device's constraints file to its new top's: a new project's top.ucf, named after no module, renamed after its first top,
 // said in the console; another top, its own file (none yet: its I/O Pin Planning makes it), the first kept. Remove and
 // Delete File of a module deletes its constraints file too, into the workspace's .trash, said (the maintainer's decision of
-// 2026-12-13); Remove from Project leaves it. The console's lines in Portuguese too.
+// 2026-12-13); Remove from Project leaves it. The console's lines in Portuguese too. A bench or settings that cannot be
+// written: the constraints file its old name again, or what could not be put back said (#10942).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -102,4 +103,45 @@ uiTest('#8302 Rename of a module: its constraints file renamed with it, the devi
   assert.equal(fs.readFileSync(path.join(env.server.workspace, 'TR', 'basys2/constraints/alpha.ucf'), 'utf8'), UCF);
   await page.waitFor(() => window.Silinx.project.constraints === 'basys2/constraints/alpha.ucf', [], { what: 'the page\'s project' });
   assert.deepEqual(await lines(page, /^(WARNING|ERROR)\b/), []);
+});
+
+// Set as Top Module of `mod` with the page's api[`refused`] failing, and the rename back too (`back` false): the console's errors
+const refusedTop = (page, mod, refused, back = true) => page.eval(async (m, k, b) => {
+  const { api } = await import('/js/api.js');
+  const real = api[k], rename = api.renameFile;
+  let renames = 0;
+  api[k] = async () => { throw new Error('the disk is full'); };
+  api.renameFile = (...a) => { if (renames++ && !b) throw new Error('the disk is full'); return rename(...a); };
+  try { await (await import('/js/design.js')).setTop(m, false); } finally { api[k] = real; api.renameFile = rename; }
+}, mod, refused, back);
+
+uiTest('#10942 Set as Top Module whose settings cannot be written: the constraints file its old name again, the top as it was, said', E, async (page) => {
+  await made(page, 'TB');
+  const was = [(await project('TB')).top ?? '', (await project('TB')).constraints, await ucfs('TB')];
+  await refusedTop(page, 'a', 'saveProject');
+  assert.deepEqual(await lines(page, /^(WARNING|ERROR)\b/), ['ERROR: Set as Top Module: the disk is full', 'ERROR: Set as Top Module: Nothing was changed: what was done before the error was taken back.']);
+  assert.deepEqual([(await project('TB')).top ?? '', (await project('TB')).constraints, await ucfs('TB')], was);
+  assert.deepEqual(await page.eval(() => [window.Silinx.project.top ?? '', window.Silinx.project.constraints]), was.slice(0, 2));
+  // (tried again: done)
+  await setTop(page, 'a');
+  assert.deepEqual([(await project('TB')).top, (await project('TB')).constraints, await ucfs('TB')], ['a', 'basys2/constraints/a.ucf', ['basys2/constraints/a.ucf']]);
+});
+
+uiTest('#10942 the same of a device on a bench of two; what could not be put back said', E, async (page) => {
+  await made(page, 'TD');
+  const m = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'TD', 'bench.circ.json'), 'utf8')), b = m.parts.find((p) => p.label === 'basys2');
+  m.parts.push({ ...b, id: `${b.id}9`, label: 'other', x: b.x + 80, constraints: 'other/constraints/top.ucf' });
+  await env.server.api('PUT', '/api/projects/TD/file?path=bench.circ.json', JSON.stringify(m, null, 2));
+  await page.openProject('TD');
+  await page.waitFor(() => ['a', 'b', 'c'].every((x) => window.Silinx.modules?.some((y) => y.name === x)), [], { what: 'the modules' });
+  const bench = async () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'TD', 'bench.circ.json'), 'utf8')).parts.map((p) => [p.label, p.module || null, p.constraints]);
+  const was = [await bench(), await ucfs('TD')];
+  assert.equal(was[0].length, 2);
+  await refusedTop(page, 'a', 'writeFile');
+  assert.deepEqual(await lines(page, /^(WARNING|ERROR)\b/), ['ERROR: Set as Top Module: the disk is full', 'ERROR: Set as Top Module: Nothing was changed: what was done before the error was taken back.']);
+  assert.deepEqual([await bench(), await ucfs('TD')], was);
+  await refusedTop(page, 'a', 'writeFile', false);
+  assert.deepEqual((await lines(page, /^(WARNING|ERROR)\b/)).slice(2), ['ERROR: Set as Top Module: the disk is full',
+    'ERROR: Set as Top Module: What was done before the error could not all be taken back: basys2/constraints/a.ucf → basys2/constraints/top.ucf (the disk is full).']);
+  assert.deepEqual([await bench(), await ucfs('TD')], [was[0], ['basys2/constraints/a.ucf']]);
 });

@@ -11,6 +11,7 @@ import { designState } from './state-design.js';
 import { benchFileOf, readBenchModel, systemFileText } from '/core/bench-doc.js';
 import { nodeTop, nodeUntop } from '/core/bench-top.js';
 import { textTag } from '/core/text-tag.js';
+import { takenBack } from '/core/take-back.js';
 
 const what = 'Set as Top Module';
 
@@ -40,13 +41,17 @@ async function nodeTopEdit(title, f) {
   if (r.error) { commandError(title, r.error); return r; }   // (its `into`: the move asked, web/js/project-top-ui.js, #10770)
   if (r.system) {
     // (its constraints file renamed after its new top first, #8302: core/top-constraints.js; its rename refused, nothing done)
-    if (r.rename) { try { await api.renameFile(pj.name, r.rename.from, r.rename.to); } catch (e) { return commandError(title, e.message); } }
     // (a bench-only project's: its FPGA part's module, #6477)
     const text = systemFileText(sysFile, r.system, old);
-    try { await api.writeFile(pj.name, sysFile, text, { ifMatch: textTag(old) }); } catch (e) {
-      if (r.rename) await api.renameFile(pj.name, r.rename.to, r.rename.from).catch(() => {});
-      return commandError(title, e.message);
-    }
+    try {
+      await takenBack(async (undo) => {   // (the bench not written: the file its old name again, or said, #10942)
+        if (r.rename) {
+          await api.renameFile(pj.name, r.rename.from, r.rename.to);
+          undo(`${r.rename.to} → ${r.rename.from}`, () => api.renameFile(pj.name, r.rename.to, r.rename.from));
+        }
+        await api.writeFile(pj.name, sysFile, text, { ifMatch: textTag(old) });
+      });
+    } catch (e) { return commandError(title, e.message); }
     designState.viewTexts = { ...designState.viewTexts, [sysFile]: text };
     await reopenSystemDoc(sysFile);   // (its open bench on what was written, #6678)
     app.renderHierarchy();
