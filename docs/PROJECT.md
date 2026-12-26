@@ -542,6 +542,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A Verilog gate takes a `z` on an input as an `x`** (#11117; IEEE 1364-2005, 7.2): only a disabled tri-state gate gives `z`.
 * **A Verilog value in a condition and widened** (#11141, #11136): a `real` is true unless it is 0.0, an infinity and 0.3 too; a signed value whose top bit is `z` is extended with `z` (IEEE 1800-2017, 11.8.4).
 * **What follows a Verilog `#0`** (#11135) runs once every active event of its time is done, a `fork`'s branches too, and before the nonblocking assignments (IEEE 1800-2017, 4.4.2).
+* **A Verilog gate or `assign` with two or three delays** (#11153), `#(rise, fall, turn-off)`, takes the one of its change: to 1, to 0, to `z`; the smallest to `x`, and to `z` with two (IEEE 1800-2017, 28.16). A vector takes the fall when it is all 0, the turn-off when it is all `z`, else the rise (10.3.3).
 * **SystemVerilog's `%p`** (#11118), and a queue, an array or a structure printed with no format, write an assignment pattern (IEEE 1800-2017, 21.2.1): `'{5, 8}`, a structure's with its members' names
   (`'{x:3, s:"ab"}`), an array's elements from its left index, numbers in decimal, strings quoted, an enumeration's values inside it by their names.
 * **Unknown bits in `numeric_std`'s `unsigned` or `signed`** (`'U'`, `'X'`, `'Z'`, `'W'`, `'-'`; #11109) are in the simulation as `numeric_std` says (IEEE 1076-2008, 16.8): with one in

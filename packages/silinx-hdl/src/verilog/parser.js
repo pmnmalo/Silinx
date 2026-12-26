@@ -710,12 +710,11 @@ class Parser {
       }
       if (this.is('assign')) {
         this.next();
-        let delay = null;
-        if (this.accept('#')) delay = this.delayValue();
+        const delay = this.netDelay();
         do {
           const loc = this.loc();
           const target = this.lvalue(); this.expect('=');
-          items.push({ kind: 'assign', target, value: this.expr(), delay, loc });
+          items.push({ kind: 'assign', target, value: this.expr(), ...delay, loc });
         } while (this.accept(','));
         this.expect(';');
         return;
