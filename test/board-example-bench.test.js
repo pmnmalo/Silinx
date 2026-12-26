@@ -183,6 +183,41 @@ test('#10324 isqrt tried on the bench: the square root of its switches on its di
   }
 });
 
+// (#10932: the switches 4 to 7, and a serial port, on header pins that nothing else of the board has)
+const NEW_PINS = { ulx3s: ['GP8', 'GN8', 'GP9', 'GN9'], 'ulx3s-vga': ['GP8', 'GN8', 'GP9', 'GN9'], 'tangnano1k-vga': ['P5_3', 'P5_4', 'P5_5', 'P5_6'] };
+test('#10932 switches 4 to 7 on the ULX3S, with and without VGA, and the Tang Nano 1K + VGA: on the bench on their header pins, for isqrt, micro80 and selftest', async () => {
+  for (const [board, pins] of Object.entries(NEW_PINS)) for (const name of ['isqrt-fpga', 'micro80-fpga', 'selftest-fpga']) {
+    const m = await benchOf(name, board), at = (k) => m.parts.find((p) => new RegExp(`^sw\\[?${k}\\]?$`).test(p.label ?? ''));
+    assert.deepEqual([4, 5, 6, 7].map((k) => [at(k)?.type, netOf(m, `${at(k)?.id}.1`).filter((n) => !/\./.test(n))]), pins.map((p) => ['logic-switch', [p]]), `${board} ${name}`);
+    // (the ULX3S's own four are its DIP switch's)
+    assert.equal(!!at(0), board === 'tangnano1k-vga', `${board} ${name}`);
+    assert.deepEqual(exampleUcf(name, { board }).unmatched.filter((x) => /^sw/.test(x)), [], `${board} ${name}`);
+  }
+});
+
+test('#10932 isqrt tried on the ULX3S\'s bench: the header\'s switches read (sw5: 32 = 5² + 7)', async () => {
+  const shown = {}, r = await tried('isqrt-fpga', 'ulx3s', 8.5, { sw5: true });
+  const segs = [...r.lit].map((x) => /^digit(\d)_([a-g])$/.exec(x)).filter(Boolean);
+  for (const k of [0, 1, 2, 3]) shown[k] = DIGIT[segs.filter((x) => Number(x[1]) === k).map((x) => x[2]).sort().join('')];
+  assert.equal([3, 2, 1, 0].map((k) => shown[k]).join(''), '0507');
+});
+
+test('#10932 uart\'s rx and tx on the Tang Nano 4K + VGA (P7_14, P7_15) and the Tang Nano 1K + VGA (P5_7, P5_8)', () => {
+  for (const [board, want] of [['tangnano4k-vga', { rx: ['46', 'up'], tx: ['44', undefined] }], ['tangnano1k-vga', { rx: ['35', 'up'], tx: ['42', undefined] }]]) {
+    const u = exampleUcf('uart-fpga', { board }), at = readPins(u.device, u.text).assignments;
+    assert.deepEqual(Object.fromEntries(['rx', 'tx'].map((n) => [n, [at[n].loc, at[n].pull]])), want, board);
+    assert.deepEqual(u.unmatched.filter((n) => /^[rt]x$/.test(n)), [], board);
+  }
+});
+
+test('#10932 a project made on the ULX3S before: its constraints without sw 4 to 7, its bench still known as the example\'s and made as it was', async () => {
+  const { ex, files } = example('isqrt-fpga'), pj = { ...ex, board: 'ulx3s', device: resolveBoard('ulx3s').device, constraints: 'constraints/isqrt.lpf' };
+  const before = exampleUcf('isqrt-fpga', { board: 'ulx3s' }).text.split('\n').filter((l) => !/"sw\[[4-7]\]"/.test(l)).join('\n');
+  const had = { ...files, [pj.constraints]: before }, bench = await exampleBoardBench(pj, had, { constraints: before });
+  assert.deepEqual(count(JSON.parse(bench)), { 'seg7-ca': 4, 7404: 1 });
+  assert.deepEqual((await untouchedBench(bench, pj, had))?.ownPins, false);
+});
+
 // ------------------------------------------------------------------ the project's board changed
 
 const bench = async (name) => JSON.parse(await P.readFile(name, 'bench.circ.json'));

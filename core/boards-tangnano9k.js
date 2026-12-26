@@ -285,7 +285,7 @@ export const TANGPRIMER25K_BOARDS = [
 // and BTN1 (active low: BTN2 and BTN3 on P6 to GND, pulled up): their display on P7 (its DP, active low, the LED's line: the
 // LED lights while the point is off), their LEDs (the board's own first when the design leaves its pin free: gates, #10299), switches (to P6's 1V8), BTN2 and BTN3 on P6; each pin at its bank's voltage (a breadboard, as the Tang
 // Nano 9K's headers). Four switches only: not isqrt nor micro80 (8 switches), nor uart (no UART); vga's VGA on P7's pins 1..10
-// (tangnano4k-vga). None verified on a board. Its .fs from gowin_pack (Silinx's port, Apicula's GW1NS-4).
+// (tangnano4k-vga, with an adapter's UART on P7_14 and P7_15, #10932). None verified on a board. Its .fs from gowin_pack (Silinx's port, Apicula's GW1NS-4).
 /** Its headers, pin 1 (at the HDMI's end) first, as LiteX's sipeed_tang_nano_4k.py: P6 along the edge of KEY2, P7 along KEY1's;
  *  their power pins by their names. */
 export const TANG4K_P6 = ['30', '29', '28', '27', '23', '22', '21', '20', '19', '18', '17', '13', '16', '9', '8', '33', '2', '1V8', 'GND', 'GND', '5V', '15'];
@@ -343,6 +343,9 @@ export const TANGNANO4K_BOARDS = [
       { ...header4k('VGA blue B0..B1', 'P7', [7, 8].map(P7)), name: 'vga_blue', group: 'VGA' },
       { ...header4k('VGA HSYNC', 'P7', [P7(9)]), name: 'vga_hsync', group: 'VGA' },
       { ...header4k('VGA VSYNC', 'P7', [P7(10)]), name: 'vga_vsync', group: 'VGA' },
+      // (#10932: P7_14 and P7_15, at 3.3 V, which the display had on the board without VGA)
+      headerPull({ ...header4k('UART RX (from a USB-UART adapter)', 'P7', [P7(14)], 'in'), name: 'rx', group: 'UART' }),
+      { ...header4k('UART TX (to a USB-UART adapter)', 'P7', [P7(15)]), name: 'tx', group: 'UART' },
     ],
   },
 ];
@@ -357,7 +360,7 @@ export const TANGNANO4K_BOARDS = [
 // their digits), AN3, the segments, DP, BTN2 and BTN3 on P4, their LEDs and four switches on P5, BTN0 and BTN1 the keys (active
 // low: BTN2 and BTN3 on P4 to GND, pulled up; BTN3 on P4_13, P4_2 a clock's pin that nextpnr routes an input from by its dedicated
 // wires, CG there). Not isqrt nor micro80 (8 switches), nor stopwatch (1261 LUTs), nor uart (no UART); vga's VGA on P4's pins
-// (tangnano1k-vga, no LEDs: BTN2 and BTN3 on P5). None verified on a board. Its .fs from gowin_pack (Silinx's port, Apicula's
+// (tangnano1k-vga, no LEDs: BTN2, BTN3, eight switches and an adapter's UART on P5, #10932). None verified on a board. Its .fs from gowin_pack (Silinx's port, Apicula's
 // GW1NZ-1).
 /** Its headers, pin 1 (at the LCD connector's end) first, as its schematic numbers them: P4 along the edge of KEY_A, P5 along
  *  KEY_B's; their power pins by their names, the BL702's by theirs. */
@@ -371,7 +374,7 @@ const NANO1K_OWN = [
 // its RGB LED (common anode: its wiki's Blink led page's schematic and Sipeed's led.v, #10299); no example's LEDs: those of a top
 // with LED_LOW have a display, its anodes on these pins (`shares`)
 const nano1kRgb = (more = {}) => ({ name: 'rgb_n', label: 'RGB LED: red, green, blue (active low)', pins: ['9', '11', '10'], dir: 'out', iostandard: 'LVCMOS33', verified: false, group: 'LEDs', ...more, extra: { activeLow: true } });
-const NANO1K_SW = headerPull({ ...header1k('Switches SW0..SW3', 'P5', 'in'), name: 'sw', pins: [9, 10, 11, 12].map(P5), group: 'Switches' });
+const nano1kSw = (what, pins) => headerPull({ ...header1k(`Switches ${what}`, 'P5', 'in'), name: 'sw', pins: pins.map(P5), group: 'Switches' });
 // KEY_A and KEY_B the first two (Sipeed's led_prj.cst: PULL_MODE=UP), BTN2 and BTN3 on a header
 const btn1k = (where, pins) => ({ ...header1k('Push buttons BTN0, BTN1 (KEY_A, KEY_B), BTN2, BTN3 (active low)', `${where} (to GND)`, 'in'), name: 'btn', pins: ['13', '44', ...pins], pull: 'up', group: 'Buttons', extra: { activeLow: true } });
 const NANO1K_BOARD = {
@@ -392,7 +395,7 @@ export const TANGNANO1K_BOARDS = [
     resources: [
       ...NANO1K_OWN, nano1kRgb({ shares: 'an' }),
       { ...header1k('LEDs LD0..LD7 (active high)', 'P5'), name: 'led', place: 'P5', pins: [1, 2, 3, 4, 5, 6, 7, 8].map(P5), group: 'LEDs', extra: { activeHigh: true } },
-      NANO1K_SW, btn1k('P4', [P4(1), P4(13)]),
+      nano1kSw('SW0..SW3', [9, 10, 11, 12]), btn1k('P4', [P4(1), P4(13)]),
       { ...header1k('7-segment cathodes CA..CG (active low)', 'P4'), name: 'seg', pins: [4, 5, 6, 7, 8, 9, 2].map(P4), group: '7-segment', extra: { activeLow: true } },
       { ...header1k('7-segment decimal point (active low)', 'P4'), name: 'dp', pins: [P4(14)], group: '7-segment', extra: { activeLow: true } },
       { name: 'an', label: '7-segment anodes AN0..AN3 (active low; AN0..AN2 the RGB LED\'s R, G, B lines, which light with their digits; AN3 on P4, a breadboard)', pins: ['9', '11', '10', P4(3)], dir: 'out', iostandard: 'LVCMOS33', verified: false, group: '7-segment', extra: { activeLow: true } },
@@ -400,15 +403,17 @@ export const TANGNANO1K_BOARDS = [
   },
   {
     // the Tang Nano 1K with a VGA connector on P4 (3/3/2 bits of colour through resistors): the display's and BTN2's, BTN3's pins;
-    // BTN2 and BTN3 on P5's first two, the LEDs' (no LEDs)
+    // BTN2 and BTN3 on P5's first two, the LEDs' (no LEDs), SW4..SW7 and a UART on the other six (#10932)
     id: 'tangnano1k-vga', name: 'Sipeed Tang Nano 1K + VGA', ...NANO1K_BOARD,
     resources: [
-      ...NANO1K_OWN, nano1kRgb(), NANO1K_SW, btn1k('P5', [P5(1), P5(2)]),
+      ...NANO1K_OWN, nano1kRgb(), nano1kSw('SW0..SW7', [9, 10, 11, 12, 3, 4, 5, 6]), btn1k('P5', [P5(1), P5(2)]),
       { ...header1k('VGA red R0..R2', 'P4'), name: 'vga_red', pins: [1, 2, 3].map(P4), group: 'VGA' },
       { ...header1k('VGA green G0..G2', 'P4'), name: 'vga_green', pins: [4, 5, 6].map(P4), group: 'VGA' },
       { ...header1k('VGA blue B0..B1', 'P4'), name: 'vga_blue', pins: [7, 8].map(P4), group: 'VGA' },
       { ...header1k('VGA HSYNC', 'P4'), name: 'vga_hsync', pins: [P4(9)], group: 'VGA' },
       { ...header1k('VGA VSYNC', 'P4'), name: 'vga_vsync', pins: [P4(13)], group: 'VGA' },
+      headerPull({ ...header1k('UART RX (from a USB-UART adapter)', 'P5', 'in'), name: 'rx', pins: [P5(7)], group: 'UART' }),
+      { ...header1k('UART TX (to a USB-UART adapter)', 'P5'), name: 'tx', pins: [P5(8)], group: 'UART' },
     ],
   },
 ];

@@ -17,7 +17,7 @@ const LPF_PINS = {
   'btn[0]': 'D6', 'btn[1]': 'R1', 'btn[2]': 'T1', 'btn[3]': 'R18', 'btn[4]': 'V1', 'btn[5]': 'U1', 'btn[6]': 'H16',
   'sw[0]': 'E8', 'sw[1]': 'D8', 'sw[2]': 'D7', 'sw[3]': 'E7',
   'gp[0]': 'B11', 'gn[0]': 'C11', 'gp[1]': 'A10', 'gn[1]': 'A11', 'gp[2]': 'A9', 'gn[2]': 'B10', 'gp[3]': 'B9', 'gn[3]': 'C10',
-  'gp[4]': 'A7', 'gp[5]': 'C8', 'gp[6]': 'C6', 'gp[7]': 'A6',
+  'gp[4]': 'A7', 'gp[5]': 'C8', 'gp[6]': 'C6', 'gp[7]': 'A6', 'gp[8]': 'A4', 'gn[8]': 'A5', 'gp[9]': 'A2', 'gn[9]': 'B1',
 };
 const L = (name, n) => (n === undefined ? LPF_PINS[name] : Array.from({ length: n }, (_, i) => LPF_PINS[`${name}[${i}]`]));
 
@@ -29,18 +29,20 @@ test('the ULX3S in the board data: its LPF\'s pins, its four sizes, the display 
   assert.equal(resolveBoard('ulx3s', { part: 'lfe5u-25f' }).device.part, 'lfe5u-25f');
   assert.equal(resolveBoard('ulx3s').variant.id, '85f');
   const pins = Object.fromEntries(b.resources.map(r => [r.name, r.pins]));
-  const own = { clk: [L('clk_25mhz')], led: L('led', 8), btn: L('btn', 7).slice(1), btn_pwr_n: [L('btn[0]')], sw: L('sw', 4), rx: [L('ftdi_txd')], tx: [L('ftdi_rxd')] };
+  const own = { clk: [L('clk_25mhz')], led: L('led', 8), btn: L('btn', 7).slice(1), btn_pwr_n: [L('btn[0]')], sw: [...L('sw', 4), 'A4', 'A5', 'A2', 'B1'], rx: [L('ftdi_txd')], tx: [L('ftdi_rxd')] };
   const gp = n => L('gp', 8)[n], gn = n => L('gn', 4)[n];
   assert.deepEqual(pins, { ...own, seg: [0, 1, 2, 3, 4, 5, 6].map(gp), dp: [gp(7)], an: [0, 1, 2, 3].map(gn) });
   assert.equal(new Set(Object.values(pins).flat()).size, Object.values(pins).flat().length);
   for (const n of ['seg', 'dp', 'an', 'btn_pwr_n']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
   // (the LPF's pulls: the buttons and switches down, PWR up)
+  // (sw[4..7] on J1, #10932: gp8, gn8, gp9, gn9, which the LPF gives nothing else of the board)
+  assert.deepEqual(own.sw.slice(4), ['gp[8]', 'gn[8]', 'gp[9]', 'gn[9]'].map(n => LPF_PINS[n]));
   assert.deepEqual(b.resources.filter(r => r.pull).map(r => [r.name, r.pull]), [['btn', 'down'], ['btn_pwr_n', 'up'], ['sw', 'down']]);
   const v = findBoard('ulx3s-vga');
   assert.deepEqual([v.device, v.variants], [b.device, b.variants]);
   const vpins = Object.fromEntries(v.resources.map(r => [r.name, r.pins]));
   assert.deepEqual(vpins, { ...own, vga_red: [0, 1, 2].map(gp), vga_green: [3, 4, 5].map(gp), vga_blue: [6, 7].map(gp), vga_hsync: [gn(0)], vga_vsync: [gn(1)] });
-  for (const r of [...b.resources, ...v.resources]) assert.equal(r.verified, !/^(seg|dp|an|vga_)/.test(r.name), r.name);
+  for (const r of [...b.resources, ...v.resources]) assert.equal(r.verified, !/^(seg|dp|an|sw|vga_)/.test(r.name), r.name);
   // no programming from Silinx yet (#2298): the board's tool named, by hand
   assert.equal(b.programmer.tools.openFPGALoader.board, 'ulx3s');
 });

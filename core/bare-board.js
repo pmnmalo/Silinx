@@ -13,7 +13,8 @@ import { VGA_CLOCKS } from './example-clock.js';
 
 // a resource of parts the user wires; one that holds the board's own first, those bits (its label says it: "BTN0, BTN1 (KEY1, KEY2)")
 const WIRED = /breadboard|on (the )?Pmod|PmodUSBUART|PmodVGA|VHDCI|adapter/i;
-const FIRST = { 'tangnano20k btn': 2, 'tangnano4k btn': 2, 'tangnano4k-vga btn': 2, 'tangnano1k btn': 2, 'tangnano1k-vga btn': 2, 'certus-nx-versa sw': 4, 'certus-nx-versa-vga sw': 4 };
+const FIRST = { 'tangnano20k btn': 2, 'tangnano4k btn': 2, 'tangnano4k-vga btn': 2, 'tangnano1k btn': 2, 'tangnano1k-vga btn': 2, 'certus-nx-versa sw': 4, 'certus-nx-versa-vga sw': 4,
+  'ulx3s sw': 4, 'ulx3s-vga sw': 4 };
 /** Whether the pin `i` of the resource `r` of the board `board` (its id) is on a part of the board's own. */
 export const isOwnPart = (board, r, i) => (FIRST[`${board} ${r.name}`] ? i < FIRST[`${board} ${r.name}`]
   : r.group !== 'Headers' && r.group !== 'VHDCI' && !WIRED.test(r.label || ''));

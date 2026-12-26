@@ -167,7 +167,7 @@ On these **Zynq-7000 boards** (#4679):
   are below it by nextpnr's estimate and say so (#4877, #3803); Vivado meets it.
 It takes **the Radiona ULX3S-12f / 25f / 45f / 85f** too (Lattice ECP5, LFE5U in CABGA381): Yosys's `synth_ecp5`, nextpnr-ecp5
 and ecppack (Project Trellis), to `build/<top>.bit`, its pins written as an LPF, loaded into the FPGA by *Configure Target Device* (the
-local server's openFPGALoader -b ulx3s, or the browser over WebUSB, #2298). The examples run on it with their seven-segment display on its GPIO header J1; vga on the
+local server's openFPGALoader -b ulx3s, or the browser over WebUSB, #2298). The examples run on it with their seven-segment display and their switches 4 to 7 (gp8, gn8, gp9, gn9; the first four its DIP switch) on its GPIO header J1; vga on the
 **ULX3S + VGA-12f / 25f / 45f / 85f** (the Radiona ULX3S + VGA), a VGA connector on that header.
 It takes **the GsD OrangeCrab** too (Good Stuff Department's Feather board, an LFE5U-25F in csfBGA285 at speed 8, #6639):
 the same flow, its pins from its examples' constraints. The examples run on it with their display, LEDs, switches and buttons on
@@ -237,14 +237,14 @@ by openFPGALoader -b tangnano4k (the board's BL702; not from the browser). Its b
 2.5 V (the HDMI's pins) and 3.3 V, and its constraints give each pin its bank's I/O standard. The examples run on it with their display
 on its header P7 (its DP on the line of the board's LED, which lights while the point is off), their LEDs (gates' first one the board's own), four switches, BTN2 and BTN3 on P6, BTN0 and BTN1 its keys KEY1
 and KEY2 (active low); vga on the **Sipeed Tang Nano 4K + VGA**; not isqrt, micro80 nor selftest (8 switches), nor uart (the board has no
-UART). Programming it is not verified yet.
+UART; the + VGA board has pins for a USB-UART adapter, P7's 14 and 15, for a design of yours: the examples' display has none there, so they do not build). Programming it is not verified yet.
 
 And **the Sipeed Tang Nano 1K** (Gowin GW1NZ-1, #6984): the same tools (its `.fs` Apicula's byte for byte on the examples), loaded
 by openFPGALoader -b tangnano1k (the board's BL702; not from the browser). The GW1NZ-1 has no DSP (Yosys puts the multipliers in the
 logic) and 1152 LUTs. The examples run on it with their LEDs and four switches on its header P5, their display, BTN2 and BTN3 on P4,
 the display's AN0..AN2 on the lines of the board's RGB LED (which lights with their digits), BTN0 and BTN1 its keys A and B (active
 low); vga on the **Sipeed Tang Nano 1K + VGA**; not isqrt, micro80 nor selftest (8 switches), nor uart (the
-board has no UART). Programming it is not verified yet.
+board has no UART); the + VGA board has eight switches and pins for a USB-UART adapter on P5, for a design of yours: the examples' display has none there, so they do not build. Programming it is not verified yet.
 It takes **the Cologne Chip GateMate FPGA Evaluation Board** too (Cologne Chip GateMate CCGM1A1): Yosys's `synth_gatemate`,
 nextpnr-himbaechel-gatemate and gmpack (Project Peppercorn), to `build/<top>.bit`, its pins written as a CCF, its Post-Synthesis
 model simulated with Silinx's models of the GateMate's cells (#2431). The examples

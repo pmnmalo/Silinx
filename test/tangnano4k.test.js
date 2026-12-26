@@ -53,7 +53,10 @@ test('the Tang Nano 4K in the board data: its clock, its keys, its LED on the di
   assert.deepEqual([v.name, v.device], ['Sipeed Tang Nano 4K + VGA', DEVICE]);
   const vpins = Object.fromEntries(v.resources.map(r => [r.name, r.pins]));
   assert.deepEqual(own(v), [['10'], { activeHigh: true }, 'LEDs', 'vga_green']);
-  assert.deepEqual(vpins, { clk: ['45'], led_board: ['10'], ...breadboard, vga_red: P7.slice(0, 3), vga_green: P7.slice(3, 6), vga_blue: P7.slice(6, 8), vga_hsync: [P7[8]], vga_vsync: [P7[9]] });
+  assert.deepEqual(vpins, { clk: ['45'], led_board: ['10'], ...breadboard, vga_red: P7.slice(0, 3), vga_green: P7.slice(3, 6), vga_blue: P7.slice(6, 8), vga_hsync: [P7[8]], vga_vsync: [P7[9]], rx: [P7[13]], tx: [P7[14]] });
+  // (an adapter's UART, #10932, at its 3.3 V; no configuration pin, no other pin twice but the LED's)
+  for (const n of ['rx', 'tx']) { const r = v.resources.find(q => q.name === n); assert.deepEqual([r.iostandard, r.pull], ['LVCMOS33', n === 'rx' ? 'up' : undefined], n); }
+  assert.equal(new Set(Object.values(vpins).flat()).size, Object.values(vpins).flat().length - 1);
   // (verified: the clock, in Sipeed's and LiteX's files alike; not: the breadboard's parts and the keys' levels)
   for (const r of [...b.resources, ...v.resources]) assert.equal(r.verified, r.name === 'clk', r.name);
   assert.equal(b.programmer.tools.openFPGALoader.board, 'tangnano4k');

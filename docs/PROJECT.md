@@ -211,7 +211,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   no switches, an example's `sw` goes on the buttons its `btn` leaves, every bit at the first one's level, which its top is given
   as `SW_LOW`, and a bit with only buttons of the other level left has no pin (the iCEBreaker + VGA: `sw<0>` on BTN_N, active low,
   with `SW_LOW` true for pong, stopwatch, clock, vga, lock and selftest-fpga; `sw<0>` up on BTN1..BTN3 and never on BTN_N for the
-  others); **a port the board has no part for is left unconnected**, its bits commented out in
+  others); **what an example uses and a board has not is on the header pins nothing else of the board has** (#10932, the
+  maintainer's decision: by the maker's own document, the board's own parts first, no pin shared with what the example uses): the
+  ULX3S's and the ULX3S + VGA's `sw<4..7>` on J1 (gp8, gn8, gp9, gn9) after its DIP switch's four, the Tang Nano 1K + VGA's on
+  P5_3 to P5_6, all pulled down, and a serial port for a USB-UART adapter on the Tang Nano 1K + VGA (P5_7 its `rx`, P5_8 its
+  `tx`) and the Tang Nano 4K + VGA (P7_14 and P7_15, at 3.3 V), where the examples that use them run in the Board Emulator and do not build (nextpnr places no
+  Gowin port without a pin, and their display has none); none tried on a board; a project made before keeps its
+  constraints and its bench; **a port the board has no part for is left unconnected**, its bits commented out in
   the file as before, and the console says it (`WARNING: evb/constraints/digital_clock.ccf: the Cologne Chip GateMate FPGA Evaluation Board + VGA
   has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a
   connector's pins)`), but on a board whose description has free header pins of no use of its own (`Headers`: the Mimas V2's,
