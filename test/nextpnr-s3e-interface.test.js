@@ -32,7 +32,7 @@ test('#2438 the exports Silinx uses are the frozen ones, declared in lib/api.d.t
 
 test('#2438 the chip databases: one file per device, the release v<version>\'s assets', () => {
   const files = fs.readdirSync(path.join(dir, 'chipdb')).filter(f => f !== 'fetch.json').sort();
-  assert.deepEqual(files, ['chipdb-xc3s100e.bin.gz', 'chipdb-xc3s1200e.bin.gz', 'chipdb-xc3s250e.bin.gz', 'chipdb-xc3s500e.bin.gz']);
+  assert.deepEqual(files, ['chipdb-xc3s100e.bin.gz', 'chipdb-xc3s1200e.bin.gz', 'chipdb-xc3s1600e.bin.gz', 'chipdb-xc3s250e.bin.gz', 'chipdb-xc3s500e.bin.gz']);
   assert.equal(chipdbReleaseUrl(meta.name, meta.version), `https://github.com/pmnmalo/nextpnr-spartan/releases/download/v${meta.version}/`);
   assert.match(readme, /`chipdb\/chipdb-<device>\.bin\.gz`/);
   assert.match(readme, /GitHub release `v<version>`/);

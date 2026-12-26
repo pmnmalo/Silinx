@@ -2047,7 +2047,7 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
   assert.ok((await ls(`assets/vendor/yowasp-yosys/${yosysVersion}`)).includes('package.json'), 'its licence and package.json with it');
   // (nextpnr in WebAssembly, #2136: its bundle, each device's chip database, its package.json with its licence's terms)
   assert.deepEqual(await ls(`assets/vendor/nextpnr-spartan/${nextpnrVersion}`), ['chipdb', 'gen', 'package.json']);
-  assert.deepEqual(await ls(`assets/vendor/nextpnr-spartan/${nextpnrVersion}/chipdb`), ['chipdb-xc3s100e.bin.gz', 'chipdb-xc3s1200e.bin.gz', 'chipdb-xc3s250e.bin.gz', 'chipdb-xc3s500e.bin.gz']);
+  assert.deepEqual(await ls(`assets/vendor/nextpnr-spartan/${nextpnrVersion}/chipdb`), ['chipdb-xc3s100e.bin.gz', 'chipdb-xc3s1200e.bin.gz', 'chipdb-xc3s1600e.bin.gz', 'chipdb-xc3s250e.bin.gz', 'chipdb-xc3s500e.bin.gz']);
   // (the Spartan-6's, nextpnr-himbaechel-spartan6, in a folder of its own: #2288)
   assert.deepEqual(await ls(`assets/vendor/nextpnr-spartan6/${nextpnrS6Version}`), ['chipdb', 'gen', 'package.json']);
   assert.deepEqual(await ls(`assets/vendor/nextpnr-spartan6/${nextpnrS6Version}/chipdb`), ['chipdb-xc6slx16.bin.gz', 'chipdb-xc6slx45.bin.gz', 'chipdb-xc6slx9.bin.gz']);   // (the XC6SLX9's since 0.6.0, #7281)
