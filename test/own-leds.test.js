@@ -33,7 +33,7 @@ test('#9792 led on the board\'s own LEDs first, on every board that has some and
 test('#9792 with a display: the LEDs and the display on pins of their own, the display whole', () => {
   const want = {
     tangnano9k: [['10', '11', '13', '14', '15', '16', '33', '34'], ['80'], ['79', '77', '76', '75']],
-    orangecrab: [['K4', 'M3', 'J3'], ['N16'], ['J2', 'H2', 'A8', 'B8']],
+    orangecrab: [['K4', 'M3', 'J3', 'N15', 'N17', 'M18', 'B10', 'C9'], ['N16'], ['J2', 'H2', 'A8', 'B8']],
   };
   for (const [id, [led, dp, an]] of Object.entries(want)) {
     const pins = pinsOn(id, [...LEDS, ...DISPLAY]), all = Object.values(pins);

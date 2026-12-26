@@ -224,13 +224,17 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   with fewer pins left has no display, never a part of one; the OrangeCrab + VGA's `led<3..7>` (#10934: the Feather header's 1, 6, 5, SCL
   and SDA, active low, after its RGB LED's three, for any top; no I2C FeatherWing on SCL and SDA with them), so that it has the eight; none tried on a board; a project made before keeps its
   constraints and its bench; **a part may be on pins another part of the board has, only while the design leaves them free**
-  (#10932, the maintainer's decision; a board's `spare`, `core/spare-parts.js`), on three boards: the STEP-MXO2's (with and without
+  (#10932, the maintainer's decision; a board's `spare`, `core/spare-parts.js`): the STEP-MXO2's (with and without
   VGA) `sw<4..7>` on the header's LD0, LD1, BTN0 and BTN1 (N3, P2, B2, A10), free in a top with `LED_LOW` and `BTN_LOW`, whose first LEDs
   and buttons are the board's own; the Tang Nano 1K's on its LD4 to LD7 (P5_5 to P5_8), and its serial port on SW2 and SW3 (P5_11 its
-  `rx`, P5_12 its `tx`); the Tang Nano 4K's `sw<4..7>` on its LD4 to LD7 (P6_5 to P6_8, at 1.8 V). The list says the condition; the board's
+  `rx`, P5_12 its `tx`); the Tang Nano 4K's `sw<4..7>` on its LD4 to LD7 (P6_5 to P6_8, at 1.8 V); the iCEBreaker's `led<5..7>` on SW1 to SW3 (P1B2 to P1B4,
+  active high; no `btn<3>`: active high as its others, and an iCE40 has no pull-down for it); the OrangeCrab's (#10934) serial port on the Feather
+  header's 0 (`rx`) and 1 (`tx`), its LD0 and LD1 when the design does not take the RGB LED, `btn<2..3>` on the same two, `led<3..7>` on MISO, 0, 1, 5
+  and SCL (active low, after the RGB LED), `sw<4..7>` on MISO, 0, 1 and SDA; the OrangeCrab + VGA's `sw<1..3>` on its LD4 to LD6 (6, 5, SCL). An LED on
+  MISO, SCL or SDA is an output on a line that a FeatherWing drives, or reads as a bus: none is plugged in with it. The list says the condition; the board's
   own parts come first, and the second part is given after every other port, whole or not at all, never on a pin that the design
   uses, in its constraints already too; a design that uses both is an error that names the pin and the two parts. So isqrt, micro80 and
-  selftest-fpga have every port on the STEP-MXO2, isqrt and uart-fpga on the Tang Nano 1K, isqrt-fpga on the Tang Nano 4K; none tried on a board; **a port the board has no part for is left unconnected**, its bits commented out in
+  selftest-fpga have every port on the STEP-MXO2, isqrt and uart-fpga on the Tang Nano 1K, isqrt-fpga on the Tang Nano 4K, uart-fpga on the iCEBreaker, traffic and isqrt-fpga on the OrangeCrab, gates-fpga on the OrangeCrab + VGA; none tried on a board; **a port the board has no part for is left unconnected**, its bits commented out in
   the file as before, and the console says it (`WARNING: evb/constraints/digital_clock.ccf: the Cologne Chip GateMate FPGA Evaluation Board + VGA
   has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a
   connector's pins)`), but on a board whose description has free header pins of no use of its own (`Headers`: the Mimas V2's,

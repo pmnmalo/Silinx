@@ -409,3 +409,28 @@ test('#10934 a project made on the OrangeCrab + VGA before: its constraints with
   assert.equal(count(JSON.parse(bench)).led, undefined);
   assert.deepEqual((await untouchedBench(bench, pj, had))?.ownPins, false);
 });
+
+// (#10934: the parts on pins others of the board have, on the bench: the iCEBreaker's and the OrangeCrab's)
+test('#10934 the bench of the examples they complete: each part on its pin, none on a pin of another; tried: isqrt on the OrangeCrab with sw 5 on 0, and traffic\'s LEDs', async () => {
+  const locs = (m, port, bits, pin) => { const pins = partDefOf(m.parts.find((p) => p.id === 'F1')).pins; return bits.map((k) => {
+    const p = m.parts.find((x) => new RegExp(`^${port}\\[?${k}\\]?$`).test(x.label ?? '')), on = netOf(m, `${p.id}.${pin}`).filter((n) => !/\./.test(n));
+    return [on.length, String(pins.find((q) => q.name === on[0])?.loc ?? on[0]).toUpperCase()];
+  }); };
+  const one = (pins) => pins.map((p) => [1, p]);
+  const uart = await benchOf('uart-fpga', 'icebreaker'), traffic = await benchOf('traffic-fpga', 'orangecrab'), isqrt = await benchOf('isqrt-fpga', 'orangecrab'), gates = await benchOf('gates-fpga', 'orangecrab-vga');
+  assert.deepEqual(locs(uart, 'led', [5, 6, 7], 1), one(['38', '34', '31']));           // (active high: from the pin to GND)
+  assert.deepEqual(locs(traffic, 'led', [3, 4, 5, 6, 7], 2), one(['N15', 'N17', 'M18', 'B10', 'C9']));   // (active low: from 3V3 to the pin)
+  assert.deepEqual(locs(isqrt, 'sw', [4, 5, 6, 7], 1), one(['N15', 'N17', 'M18', 'C10']));
+  assert.deepEqual(locs(gates, 'sw', [1, 2, 3], 1), one(['B9', 'B10', 'C9']));
+  for (const m of [uart, traffic, isqrt, gates]) assert.deepEqual(checkCircuit(m).filter((d) => d.severity !== 'info'), []);
+  const shown = {}, r = await tried('isqrt-fpga', 'orangecrab', 8.5, { 'sw[5]': true });
+  for (const x of [...r.lit].map((s) => /^digit(\d)_([a-g])$/.exec(s)).filter(Boolean)) (shown[x[1]] ??= []).push(x[2]);
+  assert.equal([3, 2, 1, 0].map((k) => DIGIT[(shown[k] ?? []).sort().join('')]).join(''), '0507');
+});
+test('#10934 a project made on the OrangeCrab before: traffic\'s constraints without LEDs 3 to 7, its bench made as it was', async () => {
+  const { ex, files } = example('traffic-fpga'), pj = { ...ex, board: 'orangecrab', device: resolveBoard('orangecrab').device, constraints: 'constraints/traffic.lpf' };
+  const before = exampleUcf('traffic-fpga', { board: 'orangecrab' }).text.split('\n').filter((l) => !/"led\[[3-7]\]"/.test(l)).join('\n');
+  const had = { ...files, [pj.constraints]: before }, bench = await exampleBoardBench(pj, had, { constraints: before });
+  assert.equal(count(JSON.parse(bench)).led, undefined);
+  assert.deepEqual((await untouchedBench(bench, pj, had))?.ownPins, false);
+});

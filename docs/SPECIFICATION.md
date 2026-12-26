@@ -2198,9 +2198,10 @@ are:
   - A part that is on another part's pins only while the design leaves them free (#10932, a board's `spare`) is listed after the board's
     others, under a heading that says so: "Switches 4 to 7, only if the design does not use the LEDs on these pins" (the Tang
     Nano 1K's and 4K's), "… the LEDs and buttons on these pins" (the STEP-MXO2's), "Serial port, only if the design does not use the
-    switches on these pins" (the Tang Nano 1K's). Its rows are the bits it has, `sw<4>` to `sw<7>`. The table's list of pins has them too, and
+    switches on these pins" (the Tang Nano 1K's); the iCEBreaker's LEDs 5 to 7, the OrangeCrab's serial port, buttons 2 and 3, LEDs 3 to 7 and
+    switches 4 to 7, the OrangeCrab + VGA's switches 1 to 3 (#10934) in the same way. Its rows are the bits it has, `sw<4>` to `sw<7>`. The table's list of pins has them too, and
     the MCP's `list_devices` says both parts of such a pin, the second with its condition. A pin is the board's own part's unless its port is
-    named after the other one.
+    named after the other one; where both are of one kind, the OrangeCrab's LD0 and LD4 on its pin 0, the port's bit says which.
   - A project made before keeps its constraints: its anodes on those pins of `before` are still its display's (Try it, the
     MCP's `try_it`, Check Constraints, Change…).
   - Its Text view is the file as text; with no file yet, the table's text, the file made when it is saved.
@@ -6106,7 +6107,8 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
   menu. A clock's period goes with it.
 - **The same pin on two ports**, typed in the table, is accepted and saved. Both cells are marked, and the console warns
   each time the set of such pins changes: *pins assigned more than once: M5, P11.* Where two parts of the board are on the pin (#10932), it
-  names them: *20: LED4 and SW4 are both on it, and a design uses only one of them*.
+  names them: *20: LED4 and SW4 are both on it, and a design uses only one of them*. On a pin of more than two parts (the OrangeCrab's 0) they are
+  those of the ports given to it.
 - **Clear All** takes every port off its pin. Undo and Redo cover the pins and the file's other lines together.
 
 ### Auto-assign from Board

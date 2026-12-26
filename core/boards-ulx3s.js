@@ -108,9 +108,24 @@ const ORANGECRAB_BOARD = {
   source: ORANGECRAB_PCF, sourceUrl: ORANGECRAB_PCF_URL,
 };
 
+// parts on other parts' pins, there while the design leaves them free (#10934, core/spare-parts.js): uart's serial port on 0 and 1 (RX and TX
+// on its pinout), BTN2 and BTN3 on them too, traffic's LD3..LD7, isqrt's SW4..SW7; an output on MISO, SCL or SDA drives a
+// FeatherWing's line there: none with it
+const shared = (r, of, what, cond) => ({ ...r, of, when: `${what}, only if the design does not use the ${cond} on these pins`, label: `${r.label}, only if the design does not use the ${cond} on these pins` });
+const ORANGECRAB_SPARE = [
+  shared(onFeather('rx', 'UART RX (from a USB-UART adapter)', ['0'], 'in', 'UART', { pull: 'up' }), ['led'], 'Serial port', 'LEDs'),
+  shared(onFeather('tx', 'UART TX (to a USB-UART adapter)', ['1'], 'out', 'UART'), ['led'], 'Serial port', 'LEDs'),
+  shared(onFeather('btn', 'Push buttons BTN2, BTN3 (active high)', ['0', '1'], 'in', 'Buttons', { at: 2, extra: { activeHigh: true } }), ['led'], 'Buttons 2 and 3', 'LEDs'),
+  shared(onFeather('led', 'LEDs LD3..LD7 (active low, after the RGB LED\'s LD0..LD2; no FeatherWing on MISO and SCL with them)', ['MISO', '0', '1', '5', 'SCL'], 'out', 'LEDs',
+    { at: 3, extra: { activeLow: true } }), ['btn', 'led', 'sw'], 'LEDs 3 to 7', 'button, LEDs and switches'),
+  shared(onFeather('sw', 'Switches SW4..SW7', ['MISO', '0', '1', 'SDA'], 'in', 'Switches', { at: 4 }), ['btn', 'led'], 'Switches 4 to 7', 'LEDs and buttons'),
+];
+// with VGA, SW1..SW3 on LD4..LD6's (gates')
+const ORANGECRAB_VGA_SPARE = [shared(onFeather('sw', 'Switches SW1..SW3', ['6', '5', 'SCL'], 'in', 'Switches', { at: 1 }), ['led'], 'Switches 1 to 3', 'LEDs')];
+
 export const ORANGECRAB_BOARDS = [
   {
-    id: 'orangecrab', name: 'GsD OrangeCrab', ...ORANGECRAB_BOARD,
+    id: 'orangecrab', name: 'GsD OrangeCrab', ...ORANGECRAB_BOARD, spare: ORANGECRAB_SPARE,
     resources: [
       ...ORANGECRAB_OWN,
       // (its RGB LED LD0..LD2, #9792: a top with LED_LOW; one without it the header's two, active high)
@@ -124,7 +139,7 @@ export const ORANGECRAB_BOARDS = [
   },
   {
     // the OrangeCrab with a VGA connector on its headers (3/3/2 bits of colour through resistors): a board of its own
-    id: 'orangecrab-vga', name: 'GsD OrangeCrab + VGA', ...ORANGECRAB_BOARD,
+    id: 'orangecrab-vga', name: 'GsD OrangeCrab + VGA', ...ORANGECRAB_BOARD, spare: ORANGECRAB_VGA_SPARE,
     resources: [
       ...ORANGECRAB_OWN,
       // (#10934: LD3..LD7 after the RGB LED's LD0..LD2, at its level, on the five header pins nothing else of the board has; its

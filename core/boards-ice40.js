@@ -16,6 +16,12 @@ const ICEBREAKER_BOARD = [
   { name: 'tx', label: 'UART TX (to the FTDI)', pins: ['9'], dir: 'out', iostandard: 'SB_LVCMOS', group: 'UART' },
 ];
 
+// LD5..LD7 on SW1..SW3's pins, there while the design leaves them free (#10934, core/spare-parts.js: uart's). 1BitSquared's schematic, V1.0e:
+// bank 0, 3.3 V by its bridge J19, 33 ohm in series, nothing else on them. No BTN3 on P1B4: active high as its BTN1..BTN3, and an iCE40 has no pull-down
+const ICEBREAKER_SPARE = [{ name: 'led', at: 5, pins: ['38', '34', '31'], dir: 'out', iostandard: 'SB_LVCMOS', group: 'LEDs', extra: { activeHigh: true }, verified: false, of: ['sw'],
+  when: 'LEDs 5 to 7, only if the design does not use the switches on these pins',
+  label: 'LEDs LED6..LED8 on Pmod 1B (P1B2..4; a breadboard, no PmodSWT there with them), only if the design does not use SW1..SW3 on these pins' }];
+
 export const ICEBREAKER_BOARDS = [
   {
     // (#2468) the iCE40's first board; the PCF names the pins by the package's balls/pins (SG48: 1..48). The RGB LED (39..41)
@@ -35,6 +41,7 @@ export const ICEBREAKER_BOARDS = [
     sourceUrl: 'https://github.com/YosysHQ/icestorm/blob/master/examples/icebreaker/icebreaker.pcf',
     // (#2517) no switches, no seven-segment display: the examples' are on its Pmods 1A (P1A1..4, P1A7..10: 4 2 47 45 3 48
     // 46 44) and 1B (P1B1..4, P1B7..10: 43 38 34 31 42 36 32 28), as the Atlys's on its VHDCI connector (#732)
+    spare: ICEBREAKER_SPARE,
     resources: [
       ...ICEBREAKER_BOARD,
       { name: 'seg', label: '7-segment cathodes CA..CG on Pmod 1A (P1A1..4, P1A7..9; a 4-digit display on a breadboard; active low)', pins: ['4', '2', '47', '45', '3', '48', '46'], dir: 'out', iostandard: 'SB_LVCMOS', group: '7-segment', extra: { activeLow: true }, verified: false },

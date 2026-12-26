@@ -249,6 +249,27 @@ serial port on the Tang Nano 1K, are there only while the design leaves those pi
 `isqrt`, `micro80` and `selftest` on the STEP-MXO2, `isqrt` and `uart` on the Tang Nano 1K, `isqrt` on the Tang Nano 4K. `micro80` and
 `selftest` stay reduced on the two Tang Nanos: they use the eight LEDs too. Not tried on a real board.
 
+**On pins another part has (#10934).** The same rule on three more boards. Four pairs then have all they use:
+
+| Board | Part | Pins (whose) | Complete, before → after | Now all they use |
+|---|---|---|---|---|
+| iCEBreaker | LEDs 5–7 | P1B2–P1B4 (switches 1–3) | 1 → 2 | `uart` |
+| OrangeCrab | serial port; buttons 2–3 | 0, 1 (the header's LEDs) | 1 → 3 | `traffic`, `isqrt` |
+| | LEDs 3–7 | MISO, 0, 1, 5, SCL (button 1, LEDs, switches 2–3) | | |
+| | switches 4–7 | MISO, 0, 1, SDA (buttons, LEDs) | | |
+| OrangeCrab + VGA | switches 1–3 | 6, 5, SCL (LEDs 4–6) | 1 → 2 | `gates` |
+
+`stopwatch` gains its LEDs on the iCEBreaker; `pong`, `stopwatch`, `clock`, `lock` and `selftest` their buttons, `uart` its serial port and `micro80`
+its switches on the OrangeCrab, where they still lack LEDs 3–7. Not tried on a real board. What the makers' documents say:
+
+- **iCEBreaker** (1BitSquared's schematic, V1.0e): the three pins are the FPGA's 38, 34 and 31, of bank 0, at 3.3 V by the bridge J19, with 33 Ω in series
+  and nothing else on them. Button 3 on P1B4 is left out: active high as the board's others, it would float with nothing wired, an iCE40 having no pull-down.
+- **OrangeCrab** (its schematic and pinout, r0.2 and r0.2.1): 0, 1 and MISO are in bank 8, 5 and SDA in bank 0, 6 and SCL in bank 1, all noted 3.3 V; no resistor on
+  them, SDA and SCL included, and nothing else on their nets. An LED there is an output: on MISO it would fight a selected FeatherWing's, on SCL and SDA an I²C one
+  would take it for a bus, and could pull SDA against it. None is plugged in with them.
+- **iCEstick**: left as it was. LEDs 5–7 on J1's 8 to 10 (switches 5–7) would complete seven examples, but Lattice's guide could not be read (its page asks for a sign-in), so
+  the pins' voltage and what else is on them are not confirmed.
+
 **The two Tang Nanos do not build an example with a port that has no pin.** nextpnr's Gowin tool places none, and the build
 stops with an error. The marks ◐ there are the emulator's alone.
 

@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A board's part on pins another part of it has (#10932, core/spare-parts.js, the maintainer's three conditions): listed with its
 // condition, given only while the design leaves the pins free, and two ports on such a pin an error that names both parts. The
-// STEP-MXO2 (with and without VGA), the Tang Nano 1K and the Tang Nano 4K.
+// STEP-MXO2 (with and without VGA), the Tang Nano 1K and the Tang Nano 4K; the iCEBreaker and the OrangeCrab, with VGA too (#10934).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARDS, resolveBoard } from '../core/devices.js';
@@ -26,18 +26,29 @@ const swOf = (a) => [4, 5, 6, 7].map((k) => a[`sw<${k}>`]?.loc);
 const LOW = ['LED_LOW', 'BTN_LOW', 'SW_LOW', 'AN_LOW'];
 const LEDS = 'Switches 4 to 7, only if the design does not use the LEDs on these pins', BOTH = 'Switches 4 to 7, only if the design does not use the LEDs and buttons on these pins';
 const SERIAL = 'Serial port, only if the design does not use the switches on these pins';
+// (#10934)
+const ICE_LEDS = 'LEDs 5 to 7, only if the design does not use the switches on these pins';
+const OC = ['Serial port, only if the design does not use the LEDs on these pins', 'Buttons 2 and 3, only if the design does not use the LEDs on these pins',
+  'LEDs 3 to 7, only if the design does not use the button, LEDs and switches on these pins', 'Switches 1 to 3, only if the design does not use the LEDs on these pins'];
 
 test('#10932 the boards with such parts, each on the pins of the parts it names, its level theirs, under a heading that says its condition', () => {
   const said = Object.fromEntries(BOARDS.filter((b) => b.spare).map((b) => [b.id, spareParts(b).map((s) => [groupTitle(s), ...s.pins.map((p, i) => `${pinLabels(s)[i]} ${p}`)])]));
   const step = [[BOTH, 'sw<4> N3', 'sw<5> P2', 'sw<6> B2', 'sw<7> A10']];
   assert.deepEqual(said, { 'step-mxo2': step, 'step-mxo2-vga': step,
     tangnano4k: [[LEDS, 'sw<4> 23', 'sw<5> 22', 'sw<6> 21', 'sw<7> 20']],
-    tangnano1k: [[LEDS, 'sw<4> 20', 'sw<5> 34', 'sw<6> 35', 'sw<7> 42'], [SERIAL, 'rx 41'], [SERIAL, 'tx 40']] });
+    tangnano1k: [[LEDS, 'sw<4> 20', 'sw<5> 34', 'sw<6> 35', 'sw<7> 42'], [SERIAL, 'rx 41'], [SERIAL, 'tx 40']],
+    icebreaker: [[ICE_LEDS, 'led<5> 38', 'led<6> 34', 'led<7> 31']],
+    orangecrab: [[OC[0], 'rx N17'], [OC[0], 'tx M18'], [OC[1], 'btn<2> N17', 'btn<3> M18'], [OC[2], 'led<3> N15', 'led<4> N17', 'led<5> M18', 'led<6> B10', 'led<7> C9'],
+      [BOTH, 'sw<4> N15', 'sw<5> N17', 'sw<6> M18', 'sw<7> C10']],
+    'orangecrab-vga': [[OC[3], 'sw<1> B9', 'sw<2> B10', 'sw<3> C9']] });
   for (const b of BOARDS.filter((x) => x.spare)) for (const s of b.spare) {
     assert.equal(s.verified, false, `${b.id} ${s.name}`);   // (not tried on a board)
     assert.match(s.label, /, only if the design does not use /);
     // (the bits before it: the board's own part's)
-    if (s.at) assert.equal(b.resources.find((r) => r.name === s.name).pins.length, s.at, b.id);
+    // (the OrangeCrab's LEDs, its RGB LED first)
+    const before = b.resources.find((r) => r.name === s.name), first = before?.first && s.name === 'led' ? b.resources.find((r) => r.name === before.first) : before;
+    if (s.at) assert.equal(first.pins.length, s.at, b.id);
+    if (s.at) assert.deepEqual(s.extra ?? {}, first.extra?.order ? {} : first.extra ?? {}, `${b.id} ${s.name}: one level a bus`);
     for (const p of s.pins) {
       const own = b.resources.filter((r) => r.pins.includes(p));
       assert.ok(own.length && own.every((r) => s.of.includes(r.name)), `${b.id} ${s.name} ${p}`);
@@ -49,6 +60,9 @@ test('#10932 the boards with such parts, each on the pins of the parts it names,
 
 test('#10932 the headings in Portuguese', () => {
   const pt = (s) => PINS_PT_PATTERNS.filter(([re]) => re.test(s)).map(([re, to]) => s.replace(re, to));
+  assert.deepEqual([ICE_LEDS, ...OC].map(pt), [['LEDs 5 a 7, só se o projeto não usar os interruptores nestes pinos'], ['Porta série, só se o projeto não usar os LEDs nestes pinos'],
+    ['Botões 2 e 3, só se o projeto não usar os LEDs nestes pinos'], ['LEDs 3 a 7, só se o projeto não usar o botão, os LEDs e os interruptores nestes pinos'],
+    ['Interruptores 1 a 3, só se o projeto não usar os LEDs nestes pinos']]);
   assert.deepEqual([LEDS, BOTH, SERIAL].map(pt), [['Interruptores 4 a 7, só se o projeto não usar os LEDs nestes pinos'],
     ['Interruptores 4 a 7, só se o projeto não usar os LEDs e os botões nestes pinos'], ['Porta série, só se o projeto não usar os interruptores nestes pinos']]);
 });
@@ -143,4 +157,64 @@ test('#10932 the MCP\'s list_devices: the pin\'s two parts, the second\'s condit
   assert.equal(at('tangnano1k', '20'), 'LEDs LD0..LD7 (active high) on P5 (a breadboard); Switches SW4..SW7 on P5 (a breadboard), only if the design does not use LD4..LD7 on these pins');
   assert.match(at('step-mxo2', 'B2'), /; Switches SW4\.\.SW7 on the header's GPIO1, 2, 13, 14 \(a breadboard\), only if the design does not use the header's LD0, LD1, BTN0 and BTN1 on these pins$/);
   assert.match(boardPins('tangnano1k').text, /^ {2}41 \(.*; UART RX \(from a USB-UART adapter\) on P5 \(a breadboard\), only if the design does not use SW2 on this pin\)/m);
+});
+
+// (#10934: the iCEBreaker's and the OrangeCrab's; several parts on one pin, and one of the same kind as the board's own there)
+const at = (name, b) => { const u = exampleUcf(name, { board: b }), a = readPins(u.device, u.text).assignments, l = Object.values(a).map((x) => x.loc);
+  assert.equal(new Set(l).size, l.length, `${name} on ${b}`); return { a, l: (p, from, to) => Array.from({ length: to - from + 1 }, (_, i) => a[`${p}<${from + i}>`]?.loc), unmatched: u.unmatched }; };
+test('#10934 the examples they complete: uart on the iCEBreaker, traffic and isqrt on the OrangeCrab, gates on the OrangeCrab + VGA; what the others get', () => {
+  const uart = at('uart-fpga', 'icebreaker'), traffic = at('traffic-fpga', 'orangecrab'), isqrt = at('isqrt-fpga', 'orangecrab'), gates = at('gates-fpga', 'orangecrab-vga');
+  assert.deepEqual([uart, traffic, isqrt, gates].map((r) => r.unmatched), [[], [], [], []]);
+  assert.deepEqual(uart.l('led', 0, 7), ['27', '25', '21', '23', '26', '38', '34', '31']);
+  assert.deepEqual(traffic.l('led', 0, 7), ['K4', 'M3', 'J3', 'N15', 'N17', 'M18', 'B10', 'C9']);
+  assert.deepEqual([isqrt.l('sw', 0, 7), isqrt.a['sw<7>'].pull], [['C8', 'B9', 'B10', 'C9', 'N15', 'N17', 'M18', 'C10'], 'down']);
+  assert.deepEqual([gates.l('sw', 0, 3), gates.a['sw<3>'].pull], [['C8', 'B9', 'B10', 'C9'], 'down']);
+  assert.deepEqual([at('stopwatch-fpga', 'icebreaker').l('led', 5, 7), at('stopwatch-fpga', 'icebreaker').unmatched], [['38', '34', '31'], ['btn[3..]']]);
+  // (the OrangeCrab's serial port first, then its LEDs have no room)
+  const serial = at('uart-fpga', 'orangecrab');
+  assert.deepEqual([serial.a.rx, serial.a.tx.loc, serial.unmatched], [{ ...serial.a.rx, loc: 'N17', pull: 'up' }, 'M18', ['led[3..]']]);
+  for (const name of ['pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'selftest-fpga']) assert.deepEqual(at(name, 'orangecrab').l('btn', 0, 3), ['C10', 'N15', 'N17', 'M18'], name);
+  assert.deepEqual([at('lock-fpga', 'orangecrab').a['btn<2>'].loc, at('micro80-fpga', 'orangecrab').l('sw', 4, 7)], ['N17', ['N15', 'N17', 'M18', 'C10']]);
+});
+test('#10934 the LEDs of a design meant at \'1\' on the OrangeCrab\'s 0 and 1 still LD0 and LD1, active high; the bits 4 and 5 there LD4 and LD5, active low, numbered after the board\'s', () => {
+  const b = board('orangecrab'), of = (net, loc) => { const r = resourceOfPin(b, loc, net); return [pinLabels(r.res)[r.idx], !!r.res.extra?.activeLow]; };
+  assert.deepEqual([of('led<0>', 'N17'), of('led<1>', 'M18'), of('led<4>', 'N17'), of('led<5>', 'M18'), of('led<3>', 'N15'), of(null, 'N17')], [['led<0>', false], ['led<1>', false], ['led<4>', true], ['led<5>', true], ['led<3>', true], ['led<0>', false]]);
+  assert.deepEqual([of('rx', 'N17'), of('btn<2>', 'N17'), of('sw<5>', 'N17'), of('led', 'N17')].map((x) => x[0]), ['rx', 'btn<2>', 'sw<5>', 'led<0>']);
+  assert.deepEqual([spareAtPin(b, 'N17', (n) => n === 'led'), spareAtPin(b, 'N17', (n) => n === 'led', 0), spareAtPin(b, 'N17', (n) => n === 'led', 4)?.idx], [null, null, 1]);
+  const led = { name: 'led', dir: 'out', sig: { t: { w: 8, left: 7, right: 0, desc: true, kind: 'logic' } } }, wired = (assignments) => boardWiring({ ports: [led], assignments, board: b }).bits.map((x) => [x.bit, x.res.name, x.idx, x.led, !!x.res.extra.activeLow]).sort();
+  assert.deepEqual(wired({ 'led<0>': { loc: 'N17' }, 'led<1>': { loc: 'M18' } }), [['led<0>', 'led', 0, 0, false], ['led<1>', 'led', 1, 1, false]]);
+  const all = wired(boardAutoAssign([bus('led', 'out', 8)], b, { generics: LOW }).assignments);
+  assert.deepEqual(all, [['led<0>', 'rgb_n', 0, 2, true], ['led<1>', 'rgb_n', 1, 3, true], ['led<2>', 'rgb_n', 2, 4, true], ...[3, 4, 5, 6, 7].map((k) => [`led<${k}>`, 'led', k, k + 2, true])]);
+  // (without LED_LOW: the header's two, no more)
+  assert.deepEqual(boardAutoAssign([bus('led', 'out', 8)], b).unmatched, ['led[2..]']);
+  // (the iCEBreaker's, after LEDR_N and LEDG_N)
+  const ice = board('icebreaker'), lit = boardWiring({ ports: [led], assignments: boardAutoAssign([bus('led', 'out', 8)], ice, {}).assignments, board: ice }).bits.map((x) => x.led).sort((x, y) => x - y);
+  assert.deepEqual(lit, [0, 1, 2, 3, 4, 7, 8, 9]);
+});
+test('#10934 all of a part or none: a design that uses one of its pins keeps it, and the board\'s own parts are where they were', () => {
+  for (const id of ['icebreaker', 'orangecrab', 'orangecrab-vga']) {
+    const b = board(id), without = { ...b, spare: undefined };
+    for (const ports of [[bus('sw', 'in', 8), bus('led', 'out', 8), bus('btn', 'in', 4), bit('rx', 'in'), bit('tx', 'out')], [bus('led', 'out', 8), bus('sw', 'in', 2)], [bit('rx', 'in'), bit('tx', 'out'), bus('led', 'out', 8)], [bus('sw', 'in', 8)]])
+      for (const generics of [[], LOW]) for (const byDirection of [false, true]) {
+        const r = boardAutoAssign(ports, b, { byDirection, generics }), was = boardAutoAssign(ports, without, { byDirection, generics });
+        for (const [net, a] of Object.entries(was.assignments)) assert.deepEqual(r.assignments[net], a, `${id} ${net}`);
+        for (const s of b.spare.filter((x) => x.pins.length > 1)) {
+          const n = s.pins.filter((_, i) => r.assignments[`${s.name}<${s.at + i}>`]).length;
+          assert.ok([0, s.pins.length].includes(n), `${id} ${s.name}: ${n}`);
+        }
+        const l = Object.values(r.assignments).map((a) => a.loc);
+        assert.equal(new Set(l).size, l.length, id);
+      }
+  }
+  const ice = boardAutoAssign([bus('led', 'out', 8), bus('sw', 'in', 2)], board('icebreaker'));
+  assert.deepEqual([ice.assignments['led<5>'], ice.unmatched], [undefined, ['led[5..]']]);
+});
+test('#10934 a pin with more than two parts: the error names the two the design uses, the board\'s own first; three of them, all', () => {
+  const b = board('orangecrab'), N17 = (...nets) => bothPartsSaid(b, 'N17', nets), said = (x) => `: ${x} on it, and a design uses only one of them`;
+  assert.deepEqual([N17('btn<2>', 'led<0>'), N17('sw<5>', 'rx'), N17('led<4>', 'led<0>'), N17('rx', 'led<0>', 'sw[5]')], [said('LED0 and BTN2 are both'), said('SW5 and RX are both'), said('LED0 and LED4 are both'), said('LED0, RX and SW5 are all')]);
+  assert.deepEqual([N17(), N17('a', 'b')], [said('LED0 and RX are both'), said('LED0 and RX are both')]);
+  assert.equal(bothPartsSaid(board('orangecrab-vga'), 'B9', ['sw<1>', 'led<4>']), said('LED4 and SW1 are both'));
+  assert.equal(bothPartsSaid(board('icebreaker'), '38', ['sw<1>', 'led<5>']), said('SW1 and LED5 are both'));
+  const x = board('orangecrab');
+  assert.throws(() => planPins({ device: x.device, board: x, top: 't', ports: [...ALL, bit('rx', 'in')], pins: { 'sw<5>': 'N17', rx: 'N17' } }), { message: 'The pin N17 is given to sw<5> and rx: SW5 and RX are both on it, and a design uses only one of them.' });
 });

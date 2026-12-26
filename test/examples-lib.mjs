@@ -75,8 +75,8 @@ export const ICE40_TARGETS = [{ board: 'icebreaker' }, { board: 'icestick' }, { 
 export const targetsFor = (name, targets) => targets.filter(t => !t.examples || t.examples.includes(name));
 // the ECP5's board (#2302): the examples on the ULX3S (its 85F), the display on its GPIO header; vga on its header too, a
 // board of its own (ulx3s-vga). Its ports with no pin on the board, warned (sw<4..7>). The OrangeCrab (#6639, its 25F): the
-// display, LEDs, switches and buttons on its Feather headers' 20 pins, vga on the orangecrab-vga; led<2..7>, btn<2..3>,
-// sw<4..7> and the UART warned. The Colorlight i5 (#6640, its 25F): the examples' LEDs on its extension board's Pmod P5, their
+// display, LEDs, switches and buttons on its Feather headers' 20 pins, vga on the orangecrab-vga; led<3..7> warned (not
+// traffic's nor isqrt's), selftest's sw<4..7> too: the others on pins the example leaves free (#10934). The Colorlight i5 (#6640, its 25F): the examples' LEDs on its extension board's Pmod P5, their
 // display, switches, buttons and VGA on its other Pmods (#3709), every port on a pin, no warning
 // The ULX3S's other sizes (#8958): its 12F, 25F and 45F, the same board and pins, every example built (the 12F's die the 25F's,
 // its bitstream as long)

@@ -153,13 +153,14 @@ test('#7604 its constraints remapped: each port on the pin of the same name (a c
   assert.equal(a['an<3>'].loc, res(to, 'an', 3));
   assert.deepEqual(r.unassigned, []);
   assert.deepEqual(C.constraintsLines('fpga', 'fpga/uart.ucf', r, to.name), ['fpga: fpga/uart.ucf written for the Digilent Nexys2: 23 I/O(s) on the pins of the same names, 1 by Auto-assign from Board']);
-  // (the iCEBreaker: its uart moved to P1A, its pins there; the bits it has no pin for listed)
+  // (the iCEBreaker: its uart moved to P1A, its pins there; the bits it has no pin for listed; LEDs 5 to 7 on the pins of the switches it does not use, #10934)
   ({ to, r } = remap('icebreaker', new Map([['JA', 'P1A']])));
   const b = readPins(to.device, r.text).assignments;
   assert.equal(b.tx.loc, locOf('icebreaker', 'P1A2'));
-  assert.deepEqual(r.unassigned, ['led<7>', 'led<6>', 'led<5>', 'seg<2>', 'seg<1>']);
+  assert.deepEqual(r.unassigned, ['seg<2>', 'seg<1>']);
+  assert.deepEqual([5, 6, 7].map((k) => b[`led<${k}>`].loc), ['38', '34', '31']);
   assert.deepEqual(new Set(Object.values(b).map((x) => x.loc)).size, Object.keys(b).length, 'no pin given twice');
-  assert.equal(C.constraintsLines('fpga', 'fpga/uart.pcf', r, to.name)[1], 'WARNING: fpga: no pin of the 1BitSquared iCEBreaker for led<7>, led<6>, led<5>, seg<2>, seg<1> (I/O Pin Planning)');
+  assert.equal(C.constraintsLines('fpga', 'fpga/uart.pcf', r, to.name)[1], 'WARNING: fpga: no pin of the 1BitSquared iCEBreaker for seg<2>, seg<1> (I/O Pin Planning)');
   // (no constraints before: Auto-assign alone)
   const n = C.remapConstraints({ text: null, from, to: C.resolveTarget({ board: 'nexys2' }).board, top: 'uart', ports });
   assert.equal(n.kept.length, 0);
