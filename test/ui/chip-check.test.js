@@ -23,11 +23,19 @@ uiTest('#11127 Check for a Chip: a register the reset leaves out, an error with 
   assert.deepEqual(await last(page), ['Started : "Check for a Chip" of cnt.',
     `ERROR:Silinx - "${FILE}" Line 1: Register <t> has a known value at the start of the simulation, and an unknown one on a chip: the reset rst does not set it.`,
     'The reset is rst, active high.', 'Process "Check for a Chip" failed (1 error(s), 0 warning(s))']);
-  await page.openProject('ChipOk');
+  // (the Errors tab in front, the message its one row)
+  await page.waitFor(() => document.querySelector('#console-tabs .tab.active')?.dataset.page === 'errors', [], { what: 'the Errors tab in front' });
+  const rows = () => page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((d) => d.textContent));
+  const [row, ...more] = await rows();
+  assert.deepEqual([more, row.includes('Register <t> has a known value')], [[], true], row);
+  // Portuguese: the message drawn again; the corrected design, its command and its lines
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitConsole(/O registo <t> tem um valor conhecido no início da simulação e um valor desconhecido num chip: o reset rst não o inicializa\./, { timeout: 10000 });
+  await page.openProject('ChipOk');
   await run(page, 'Verificar para um Chip');
-  await page.waitConsole(/O reset é rst, ativo a 1\./, { timeout: 30000 });
+  await page.waitConsole(/"ChipOk"[\s\S]*O reset é rst, ativo a 1\.\n+[^\n]*Verificar para um Chip[^\n]*sucesso/, { timeout: 30000 });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(await last(page), ['Started : "Check for a Chip" of cnt.', 'The reset is rst, active high.', 'Process "Check for a Chip" completed successfully']);
+  assert.deepEqual(await rows(), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 120000 });
