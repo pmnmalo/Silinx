@@ -15,7 +15,7 @@ const ED = '.doc:not([hidden])';
 const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 // blinky-fpga on each board: its chip, its I/O's points, the wires its constraints make, one of them
 const BOARDS = [['nexys2', 'chip:xc3s500e-fg320', 72, 27, ['LED0', 'led<0>: J14 → LED0']], ['s3e-starter', 'chip:xc3s500e-fg320', 71, 27, ['LED0', 'led<0>: F12 → LED0']],
-  ['papilio-one', 'chip:xc3s500e-vq100', 51, 1, ['CLK', 'clk: P89 → CLK']]];
+  ['papilio-one', 'chip:xc3s500e-vq100', 51, 27, ['CLK', 'clk: P89 → CLK']]];
 
 const KIT_DISPLAY = ['an<0>: D7 → J4_1', 'an<1>: C7 → J4_2', 'an<2>: F8 → J4_3', 'an<3>: E8 → J4_4', 'dp: F7 → J2_4', 'seg<0>: B4 → J1_1',
   'seg<1>: A4 → J1_2', 'seg<2>: D5 → J1_3', 'seg<3>: C5 → J1_4', 'seg<4>: A6 → J2_1', 'seg<5>: B6 → J2_2', 'seg<6>: E7 → J2_3'];

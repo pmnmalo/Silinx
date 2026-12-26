@@ -3926,7 +3926,8 @@ and right edges, the Basys 3's JXADC too; #9710, as Digilent's photos show them:
 the one by it, pin 1 at the top on the right edge and at the bottom, under 3V3 and GND, on the left one) the Arty Z7 (its JA and JB along its top edge), the Nexys3
 (#6607: its JA..JD along its top edge) the Atlys (its one Pmod along its bottom edge), the
 Spartan-3 boards (#6610: the S3A Starter's accessory headers J18, J20 and J19, the S3E Starter's J1, J2 and J4 (#8997, by UG230), the Papilio One's wings A, B and C, #10720: each wing's
-16 signals in one column, C's and B's pin 0 at the top, A's at the bottom, B beside A and 21 pitches from C, its supplies in a
+16 signals in one column, C's and B's pin 0 at the top, A's at the bottom, B beside A and 21 pitches from C (its
+examples' parts on their free pins, #10935, which Part info says are others from one example to the next), its supplies in a
 column beside them, GND, 2V5, 3V3, 5V by its pins 0–3 and 8–11, C's and A's on the outer side, B's on the inner one; the S3
 Starter and the Elbert V2 no pins, their headers drawn, not in their descriptions), the Mimas V2 and
 the Cmod S6 (#6612: no pins either; by Digilent's schematic, #10827: its connector J4's six pads, pin 1 at the top, BTN1 beside them, its USB
