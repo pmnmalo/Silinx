@@ -111,3 +111,73 @@ test('#10882 a top with an escaped name has its pin read through the pad too; an
   const e = await synthesizeOpen(elaborate(compile([{ path: 'e.v', lang: 'verilog', text: 'module e(output o);\nendmodule' }]), 'e'), { run: yosysNode });
   assert.equal(e.util.cells, 0);
 });
+
+// An OBUFT and an input buffer on one pin are the two halves of a bidirectional pad: one IOBUF, as ISE's Map makes them (#10900).
+const Y = 'IBUF y (.I(io), .O(r));';
+const HALVES = {
+  'an OBUFT and an IBUF': [mod('input a, t, inout io, output r', `${X()}\n${Y}`), { IBUF: 2, IOBUF: 1, OBUF: 1 }],
+  'the IBUF read by logic, the OBUFT written after it': [mod('input a, t, inout io, output r', `wire n;\nIBUF y (.I(io), .O(n));\n${X()}\nassign r = n ^ a;`), { IBUF: 2, IOBUF: 1, LUT2: 1, OBUF: 1 }],
+  'each half in a module of its own, on the bits of a bus': [`module drive(input i, t, output p);\nOBUFT x (.I(i), .T(t), .O(p));\nendmodule\nmodule take(input p, output o);\nIBUF y (.I(p), .O(o));\nendmodule
+${mod('input a, b, t, inout [1:0] io, output [1:0] r', 'drive d0 (a, t, io[0]);\ndrive d1 (b, ~t, io[1]);\ntake k0 (io[0], r[0]);\ntake k1 (io[1], r[1]);')}`,
+  { IBUF: 3, INV: 1, IOBUF: 2, OBUF: 2 }, { w: 2, ins: ['a', 'b', 't'], outs: [['r', 2]] }],
+  'in VHDL': [`library ieee; use ieee.std_logic_1164.all;\nlibrary unisim; use unisim.vcomponents.all;
+entity t is port (a, t : in std_logic; io : inout std_logic; r : out std_logic); end;
+architecture x of t is begin\n  x : OBUFT port map (I => a, T => t, O => io);\n  y : IBUF port map (I => io, O => r);\nend;\n`, { IBUF: 2, IOBUF: 1, OBUF: 1 }],
+};
+for (const [name, [text, cells, opts = {}]] of Object.entries(HALVES)) {
+  test(`#10900 the two halves of a bidirectional pad, ${name}: one IOBUF, the netlist does what the source does`, { timeout: 300000 }, async () => {
+    const r = await synth(text);
+    assert.deepEqual(r.said, []);
+    assert.deepEqual(r.cells, cells);
+    assert.ok(r.pads.every(p => p.was === 'OBUFT' && /y$/.test(p.input)), JSON.stringify(r.pads));
+    assert.equal(differ(text, r.files['t_yosys.v'], opts), null);
+  });
+}
+
+test('#10900 the IOBUF: the OBUFT\'s name and settings, and the IBUF\'s that the OBUFT does not give', { timeout: 300000 }, async () => {
+  const pair = (out, input) => mod('input a, t, inout io, output r', `OBUFT ${out} x (.I(a), .T(t), .O(io));\nIBUF ${input} y (.I(io), .O(r));`);
+  const { top, pads } = await synth(pair('#(.DRIVE(8), .IOSTANDARD("LVCMOS33"))', '#(.IBUF_DELAY_VALUE("4"), .IOSTANDARD("LVCMOS33"))'));
+  const { x } = top.cells;
+  assert.deepEqual(pads, [{ cell: 'x', port: 'io', was: 'OBUFT', input: 'y' }]);
+  assert.deepEqual([x.type, parseInt(x.parameters.DRIVE, 2), x.parameters.IOSTANDARD, x.parameters.IBUF_DELAY_VALUE], ['IOBUF', 8, 'LVCMOS33', '4']);
+  assert.equal(top.cells.y, undefined);
+  // (a standard given on the IBUF alone is the pad's)
+  assert.equal((await synth(pair('', '#(.IOSTANDARD("LVTTL"))'))).top.cells.x.parameters.IOSTANDARD, 'LVTTL');
+  // two standards: the OBUFT's stays, whichever is written first, with a warning
+  const out = 'OBUFT #(.IOSTANDARD("LVCMOS33"), .DRIVE(8)) x (.I(a), .T(t), .O(io));', input = 'IBUF #(.IOSTANDARD("LVTTL")) y (.I(io), .O(r));';
+  for (const [body, line] of [[`${out}\n${input}`, 3], [`${input}\n${out}`, 2]]) {
+    const r = await synth(mod('input a, t, inout io, output r', body));
+    assert.deepEqual(r.said, [`Port <io>: its two buffers are one pad, with two I/O standards: LVCMOS33 (x) is kept, LVTTL (y) is not (line ${line})`]);
+    assert.deepEqual([r.top.cells.x.parameters.IOSTANDARD, parseInt(r.top.cells.x.parameters.DRIVE, 2)], ['LVCMOS33', 8]);
+  }
+});
+
+test('#10900 the halves\' settings, as parameters or as attributes: an attribute over its parameter, two pins refused', () => {
+  const pair = (x, y) => ({ modules: { t: { ports: { io: { direction: 'inout', bits: [2] } }, netnames: {}, cells: {
+    x: { type: 'OBUFT', port_directions: { I: 'input', T: 'input', O: 'output' }, connections: { I: [3], T: [4], O: [2] }, ...x },
+    y: { type: 'IBUF', port_directions: { I: 'input', O: 'output' }, connections: { I: [2], O: [5] }, ...y } } } } });
+  const of = (x, y) => { const r = readThroughPads(pair(x, y), 't', () => ({ file: 't', line: 7 })), { parameters, attributes } = r.json.modules.t.cells.x; return [parameters, attributes, r.warnings]; };
+  const said = (a, b) => [`Port <io>: its two buffers are one pad, with two I/O standards: ${a} (x) is kept, ${b} (y) is not (line 7)`];
+  const p = v => ({ parameters: { IOSTANDARD: v } }), a = v => ({ attributes: { IOSTANDARD: v } });
+  assert.deepEqual(of(p('LVCMOS33'), a('LVTTL')), [{ IOSTANDARD: 'LVCMOS33' }, {}, said('LVCMOS33', 'LVTTL')]);
+  assert.deepEqual(of(a('LVCMOS33'), p('LVTTL')), [{}, { IOSTANDARD: 'LVCMOS33' }, said('LVCMOS33', 'LVTTL')]);
+  assert.deepEqual(of(p('LVCMOS33'), a('lvcmos33')), [{ IOSTANDARD: 'LVCMOS33' }, {}, []]);
+  assert.deepEqual(of(p('LVCMOS33'), { ...p('LVTTL'), ...a('LVCMOS33') }), [{ IOSTANDARD: 'LVCMOS33' }, {}, []]);
+  assert.deepEqual(of({}, { ...p('LVTTL'), ...a('LVCMOS33') }), [{ IOSTANDARD: 'LVTTL' }, { IOSTANDARD: 'LVCMOS33' }, []]);
+  assert.deepEqual(of({}, { attributes: { LOC: 'M5' } }), [{}, { LOC: 'M5' }, []]);
+  assert.deepEqual(of({ attributes: { LOC: 'M5' } }, { attributes: { LOC: 'm5' } }), [{}, { LOC: 'M5' }, []]);
+  assert.throws(() => of({ attributes: { LOC: 'M5' } }, { attributes: { LOC: 'N5' } }), { message: 'Port <io>: its two buffers are one pad, placed on two pins: M5 (x) and N5 (y) (line 7)', file: 't' });
+});
+
+test('#10900 the pin a clock, by an IBUFG: the clock buffer reads the IOBUF', { timeout: 300000 }, async () => {
+  const { top, said } = await synth(mod('input a, t, d, inout io, output reg r', `wire c;\n${X()}\nIBUFG y (.I(io), .O(c));\nalways @(posedge c) r <= d;`));
+  const of = type => Object.values(top.cells).filter(c => c.type === type).map(c => c.connections);
+  assert.deepEqual(said, []);
+  assert.equal(top.cells.x.type, 'IOBUF');
+  assert.deepEqual([of('IBUFG'), of('BUFG')[0].I, of('FDRE')[0].C], [[], top.cells.x.connections.O, of('BUFG')[0].O]);
+});
+
+test('#10900 the two halves and another reader of the pin: refused as an input buffer\'s pin is', { timeout: 300000 }, async () => {
+  await assert.rejects(synth(mod('input a, t, inout io, output r, s', `${X()}\n${Y}\nassign s = io;`)),
+    { message: 'Port <io> has illegal connections. This port is connected to an input buffer (y, IBUF) and other components: read the output of the buffer (line 3)' });
+});

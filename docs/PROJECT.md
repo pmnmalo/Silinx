@@ -744,6 +744,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   pin has its `OBUF`. A pin with an instantiated `IBUF` or `IBUFG` that something else reads too, or with two of them, stops the synthesis, at the
   buffer's line, as XST does (Xst:2035): "Port <a> has illegal connections. This port is connected to an input buffer (x, IBUF) and other components: read
   the output of the buffer (line 2)". A `PULLUP`, `PULLDOWN` or `KEEPER` on the pin is no reader.
+  An `OBUFT` and an `IBUF` (or `IBUFG`) on one pin are the two halves of a bidirectional pad (#10900): they are built as one `IOBUF`, as ISE does, with the
+  `OBUFT`'s name, parameters and attributes, and those of the `IBUF` that the `OBUFT` does not give. Of two different
+  `IOSTANDARD`s the `OBUFT`'s is kept, with a warning: "Port <io>: its two buffers are one pad, with two I/O standards: LVCMOS33 (x) is kept, LVTTL (y) is not
+  (line 3)"; ISE's Map keeps the first written in the source instead, also with a warning (Pack:1186). Two different `LOC`s stop the synthesis, at the
+  `IBUF`'s line, as they stop Map (Pack:1107): "Port <io>: its two buffers are one pad, placed on two pins: M5 (x) and N5 (y) (line 3)".
 * **A pad cell on no port** (#10835): on the ECP5, the MachXO2 / MachXO3 and the iCE40 with the Silinx toolchain, an instance of a pad primitive
   (`OB`, `OBZ`, `BB`, `IB`, `TRELLIS_IO`, `SB_IO`…) whose pad is on a net inside the design stops Place & Route, named: "a pad cell is on no port of
   <t>: u (TRELLIS_IO). …"; nextpnr would build it on a pin that the design does not name. Only a port gives a pad its pin.

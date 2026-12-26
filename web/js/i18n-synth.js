@@ -60,6 +60,8 @@ export const SYNTH_PT_PATTERNS = [
   [/^signal (.+): a tri-state net that logic reads is made of logic: it reads 1 when nothing drives it$/, 'sinal $1: uma net tri-state lida por lógica é feita em lógica: lê-se 1 quando nada a comanda'],
   [/^signal (.+): the synthesis does not follow its tri-state(?:, given by '(.+)')?: a pin of it may be driven when it should be off$/, (m, n, by) => `sinal ${n}: a síntese não segue o seu tri-state${by ? `, dado por '${by}'` : ''}: um pino seu pode ficar comandado quando devia estar desligado`],
   [/^Port <(.+)> has illegal connections\. This port is connected to an input buffer \((.+), (\w+)\) and other components: read the output of the buffer$/, 'O porto <$1> tem ligações ilegais. Está ligado a um buffer de entrada ($2, $3) e a outros componentes: leia a saída do buffer'],
+  [/^Port <(.+)>: its two buffers are one pad, placed on two pins: (\S+) \((.+)\) and (\S+) \((.+)\)$/, 'Porto <$1>: os seus dois buffers são um só pad, posto em dois pinos: $2 ($3) e $4 ($5)'],
+  [/^Port <(.+)>: its two buffers are one pad, with two I\/O standards: (\S+) \((.+)\) is kept, (\S+) \((.+)\) is not$/, 'Porto <$1>: os seus dois buffers são um só pad, com duas normas de E/S: fica $2 ($3), não $4 ($5)'],
   [/^synthesis failed: ([\s\S]+)$/, (m, e) => `a síntese falhou: ${t(e)}`],
   // the processes and the instances (synth-module.js, synth-verilog.js)
   [/^SystemVerilog's program '(.*)' cannot be synthesized: it belongs to a test bench$/, `o program '$1' de SystemVerilog não pode ser sintetizado: ${BENCH}`],

@@ -156,3 +156,10 @@ test('#10882 an input buffer\'s pin read elsewhere, refused in Portuguese with i
   assert.equal(t('synthesis failed: Port <io[2]> has illegal connections. This port is connected to an input buffer (u_x, IBUFG) and other components: read the output of the buffer (line 3)'),
     'a síntese falhou: O porto <io[2]> tem ligações ilegais. Está ligado a um buffer de entrada (u_x, IBUFG) e a outros componentes: leia a saída do buffer (linha 3)');
 });
+
+test('#10900 two buffers of one pad that do not agree, in Portuguese with their line: two pins refused, of two I/O standards one kept', () => {
+  assert.equal(t('synthesis failed: Port <io[2]>: its two buffers are one pad, placed on two pins: M5 (u_x) and N5 (u_y) (line 3)'),
+    'a síntese falhou: Porto <io[2]>: os seus dois buffers são um só pad, posto em dois pinos: M5 (u_x) e N5 (u_y) (linha 3)');
+  assert.equal(t('Port <io[2]>: its two buffers are one pad, with two I/O standards: LVCMOS33 (u_x) is kept, LVTTL (u_y) is not (line 3)'),
+    'Porto <io[2]>: os seus dois buffers são um só pad, com duas normas de E/S: fica LVCMOS33 (u_x), não LVTTL (u_y) (linha 3)');
+});

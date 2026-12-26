@@ -3,7 +3,8 @@
 // no input buffer drives, and place and route refuses it. Here, in the finished netlist, the readers take the pad's own input
 // buffer: an IOBUF's O, or the O of the IOBUF that an OBUFT becomes, by its name, with its parameters and its attributes. An output of the
 // design that copies the pin gets its OBUF. A pin with an input buffer of the design (IBUF, IBUFG) that something else
-// reads too, or with two of them, is refused at the buffer's line, as XST does (Xst:2035). A netlist with no such pin is not touched.
+// reads too, or with two of them, is refused at the buffer's line, as XST does (Xst:2035). An OBUFT and an IBUF on one pin are the two
+// halves of a bidirectional pad (#10900): one IOBUF, as ISE's Map makes them. A netlist with no such pin is not touched.
 import { asText } from './synth-open-yosys.js';
 import { RESYNTH_FILE, SRL_CELLS, SRL_CELLS_FILE, cellCounts, resynthCommands, utilization } from './synth-open.js';
 
@@ -11,6 +12,10 @@ const DRIVES = { OBUFT: 'O', IOBUF: 'IO' }, READS = /^IBUFG?$/;
 
 /** The error of a pin with an input buffer and another reader: what says it. */
 const pinReadTwice = (port, cell, type) => `Port <${port}> has illegal connections. This port is connected to an input buffer (${cell}, ${type}) and other components: read the output of the buffer`;
+
+/** What an OBUFT and an input buffer on one pin say when they do not agree: the error of two pins, the warning of two I/O standards. */
+const twoPins = (port, out, a, input, b) => `Port <${port}>: its two buffers are one pad, placed on two pins: ${a} (${out}) and ${b} (${input})`;
+const twoStandards = (port, out, a, input, b) => `Port <${port}>: its two buffers are one pad, with two I/O standards: ${a} (${out}) is kept, ${b} (${input}) is not`;
 
 /** The top module's pins, by their net's bit: Map(bit -> { name: the port, or its bit as io[2]; dir }), an output that is another port's
  *  net (`assign r = io;`) in `copies`: [{ port, k, bit, name }]. */
@@ -45,9 +50,28 @@ function padsOnPins(m, cells) {
   }
 }
 
+/** An OBUFT (`out`: { name, c }) takes the input buffer `half` of its pin, whose cell goes: the parameters and attributes that the OBUFT does not
+ *  give itself, in either way. Two LOCs are an error, at the input buffer's line; of two I/O standards the OBUFT's stays, whichever is written
+ *  first, with a warning. Returns the warnings. */
+function takeInput(m, out, half, port, lineOf) {
+  const at = lineOf(half.name), line = at?.line ? ` (line ${at.line})` : '', warnings = [];
+  const mine = out.c, its = half.c;
+  for (const c of [mine, its]) { c.parameters ??= {}; c.attributes ??= {}; }
+  const of = (c, k) => c.attributes[k] ?? c.parameters[k];   // (an attribute over the parameter, as XST: Xst:2591)
+  const differ = k => of(mine, k) !== undefined && of(its, k) !== undefined && String(of(mine, k)).trim().toUpperCase() !== String(of(its, k)).trim().toUpperCase();
+  const say = (text, k) => text(port, out.name, of(mine, k), half.name, of(its, k)) + line;
+  if (differ('LOC')) throw Object.assign(new Error(say(twoPins, 'LOC')), { loc: at, file: at?.file });
+  if (differ('IOSTANDARD')) warnings.push(say(twoStandards, 'IOSTANDARD'));
+  const given = new Set([...Object.keys(mine.parameters), ...Object.keys(mine.attributes)]);
+  for (const kind of ['parameters', 'attributes']) for (const [k, v] of Object.entries(its[kind])) if (!given.has(k)) mine[kind][k] = v;
+  delete m.cells[half.name];
+  return warnings;
+}
+
 /**
  * The netlist (`json`: Yosys's, a text or its object) with each reader of a pin on the pad cell's input buffer: { json: the new object,
- * pads: [{ cell, port, was: the cell's type before }], outputs: the ports given an OBUF }, or null: no such pin.
+ * pads: [{ cell, port, was: the cell's type before, input: the input buffer it took }], outputs: the ports given an OBUF,
+ * warnings }, or null: no such pin.
  * lineOf(cell): where the design places it, { file, line }, for the error.
  */
 export function readThroughPads(json, top, lineOf = () => null) {
@@ -74,22 +98,24 @@ export function readThroughPads(json, top, lineOf = () => null) {
     const at = lineOf(bs.at(-1).name);
     throw Object.assign(new Error(pinReadTwice(pins.get(bit).name, bs.at(-1).name, bs.at(-1).c.type) + (at?.line ? ` (line ${at.line})` : '')), { loc: at, file: at?.file });
   }
-  const pads = [], outputs = [];
+  const pads = [], outputs = [], warnings = [];
   let next = 0;
   const fresh = () => {
     if (!next) for (const x of [...Object.values(m.ports), ...Object.values(m.netnames ?? {})].flatMap(o => o.bits).concat(cells.flatMap(([, c]) => Object.values(c.connections).flat()))) if (typeof x === 'number' && x >= next) next = x + 1;
     return next++;
   };
   for (const [bit, ds] of drivers) {
-    const rs = readers.get(bit) ?? [], outs = port(bit);
-    if (ds.length !== 1 || !pins.has(bit) || !(rs.length || outs.length)) continue;
+    const rs = readers.get(bit) ?? [], outs = port(bit), half = ds[0].c.type === 'OBUFT' ? buffers.get(bit)?.[0] : null;
+    if (ds.length !== 1 || !pins.has(bit) || !(rs.length || outs.length || half)) continue;
     const { name, c } = ds[0], was = c.type;
+    if (half) warnings.push(...takeInput(m, ds[0], half, pins.get(bit).name, lineOf));
     if (was === 'OBUFT') {
       c.type = 'IOBUF';
       const { O: _, ...rest } = c.connections, { O: __, ...dirs } = c.port_directions;
       c.connections = { ...rest, IO: [bit] };
       c.port_directions = { ...dirs, IO: 'inout' };
     }
+    if (half) c.connections.O = half.c.connections.O;
     if (typeof c.connections.O?.[0] !== 'number') c.connections.O = [fresh()];
     c.port_directions.O = 'output';
     const o = c.connections.O[0];
@@ -101,9 +127,9 @@ export function readThroughPads(json, top, lineOf = () => null) {
       if (m.netnames?.[x.port]) m.netnames[x.port].bits[x.k] = out;
       outputs.push(x.name);
     }
-    pads.push({ cell: name, port: pins.get(bit).name, was });
+    pads.push({ cell: name, port: pins.get(bit).name, was, ...(half && { input: half.name }) });
   }
-  return pads.length ? { json: found, pads, outputs } : null;
+  return pads.length ? { json: found, pads, outputs, warnings } : null;
 }
 
 /** A synthesis's result (r) with its netlist read through its pads, written again by Yosys: its cells, its files; r.pads what was
@@ -115,5 +141,5 @@ export async function padsResult(r, input, { run } = {}) {
   if (!made) return r;
   const out = await run(['-q', '-p', resynthCommands(top)], { [RESYNTH_FILE]: JSON.stringify(made.json), [SRL_CELLS_FILE]: SRL_CELLS }, () => {});
   const json = out[`${top}.json`], cells = cellCounts(json, top);
-  return { ...r, cells, util: utilization(cells), pads: made.pads, files: { ...r.files, [`${top}.json`]: json, [`${top}_yosys.v`]: out[`${top}_yosys.v`] || '', [`${top}_stat.txt`]: out[`${top}_stat.txt`] || '' } };
+  return { ...r, cells, util: utilization(cells), warnings: [...r.warnings, ...made.warnings], pads: made.pads, files: { ...r.files, [`${top}.json`]: json, [`${top}_yosys.v`]: out[`${top}_yosys.v`] || '', [`${top}_stat.txt`]: out[`${top}_stat.txt`] || '' } };
 }
