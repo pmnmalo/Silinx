@@ -30,7 +30,8 @@ const sys = normalizeSystem({ name: 's', nodes: [node], links: [] });
 const said = (soc) => soc.cpu.log.map((l) => l.message);
 
 test('#10122 its description and its part: the Nucleo-F401RE\'s but its chip, its name and its prefix; Show inside too', () => {
-  const plain = (b) => JSON.stringify(b, (k, v) => (['id', 'name', 'chip', 'mcu', 'clockHz'].includes(k) ? undefined : v));
+  // (its memories, its node's name and its examples' suffix its own too, #11096)
+  const plain = (b) => JSON.stringify(b, (k, v) => (['id', 'name', 'chip', 'mcu', 'clockHz', 'memory', 'nodeId', 'examples'].includes(k) ? undefined : v));
   const b = mcuBoard(ID);
   assert.deepEqual([b.name, b.chip, b.mcu, b.clockHz], ['Nucleo-F446RE', PART, 'STM32F446RE', 180e6]);
   assert.equal(plain(b), plain(mcuBoard('nucleo-f401re')));

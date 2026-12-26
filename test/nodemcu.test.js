@@ -32,7 +32,8 @@ const BOTTOM = ['3V3', 'GND', 'D10', 'D9', 'D8', 'D7', 'D6', 'D5', 'GND', '3V3',
 const TOP = ['5V', 'GND', 'RST', 'EN', '3V3', 'GND', 'CLK', 'SD0', 'CMD', 'SD1', 'SD2', 'SD3', 'RSV', 'RSV', 'A0'];
 
 test('#10123 the NodeMCU: the D1 mini\'s chip, level, LED, start and buses; its two rows as its pin map; its flash\'s pins not connected', () => {
-  const b = mcuBoard(ID), { id, name, ...rest } = b, { id: _, name: d1, ...same } = mcuBoard('d1-mini');
+  // (its own: its node's name, its examples' suffix and its USB ids, #11096)
+  const b = mcuBoard(ID), { id, name, nodeId, examples, usbIds, ...rest } = b, { id: _, name: d1, nodeId: _n, examples: _e, usbIds: _u, ...same } = mcuBoard('d1-mini');
   assert.deepEqual([id, name, d1, processorNodeId(ID)], [ID, 'NodeMCU DevKit v1.0', 'LOLIN D1 mini', 'nodemcu']);
   assert.deepEqual(rest, same);
   assert.deepEqual(boardChip(b), { ...ESP32_CHIPS.esp8266, adcFull: 3.2 });
