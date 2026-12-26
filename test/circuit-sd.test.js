@@ -136,7 +136,7 @@ test('#5477 its checks; the library\'s part', () => {
 // the circuit's HDL simulated with a test bench playing the host's waveform: what it says, the LED's changes
 function hdl(lang) {
   const g = generateCircuit(bench(), lang), path = lang === 'vhdl' ? 'dut.vhd' : 'dut.v';
-  const L = ['`timescale 1ns / 1ps', 'module tb; reg MOSI, SCK, CS; wire D1; sd dut (.MOSI(MOSI), .SCK(SCK), .CS(CS), .D1(D1));', '  always @(D1) if (D1 !== 1\'bx) $display("D1=%b at %0t", D1, $time);', '  initial begin', '    MOSI = 0; SCK = 0; CS = 1;'];
+  const L = ['`timescale 1ns / 1ps', 'module tb; reg MOSI, SCK, CS; wire D1; sd dut (.MOSI(MOSI), .SCK(SCK), .CS(CS), .D1(D1));', '  initial $timeformat(-9, 0, "", 0);', '  always @(D1) if (D1 !== 1\'bx) $display("D1=%b at %0t", D1, $time);', '  initial begin', '    MOSI = 0; SCK = 0; CS = 1;'];
   let now = 0;
   for (const [t, k, v] of WAVE.ev) { L.push(`    #${t - now}; ${k} = ${v};`); now = t; }
   L.push(`    #${WAVE.end - now}; $finish;`, '  end', 'endmodule');

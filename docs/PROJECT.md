@@ -529,6 +529,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   the test's (`test/fixtures/numeric-std-division.txt`); its odd ends are kept: a vector divided by an integer that does
   not fit it is 0 (in 4 bits, -8 / 8 too), and -16 / -1 is -8. An integer that is no constant is as wide as its subtype,
   or as the vector `to_integer` reads: a `natural` with no range makes a divider of 31 bits. Divided by 0, x.
+* **Verilog's `%t`** (#11111) writes a time as the standard says (IEEE 1800-2017, 20.4.3): until `$timeformat`, in the smallest precision of the design's `` `timescale ``s (with `1ns/1ps`, 25 ns
+  is `25000`; in a design with none, in ns), with no unit, in 20 characters (`%0t`: with no blanks); after `$timeformat(units, decimals, suffix, width)`, as it says: `$timeformat(-9, 0, " ns", 0)`
+  for ns. `%0d` of `$time` is in the module's own unit.
 * **Unknown bits in an `unsigned` or a `signed`** (`'U'`, `'X'`, `'Z'`, `'W'`, `'-'`; #11109) are in the simulation as `numeric_std` says (IEEE 1076-2008, 16.8): with one in
   either operand `=`, `<`, `<=`, `>` and `>=` are false and `/=` is true, and `to_integer` gives 0. `std_logic_vector`'s own `=` and `/=` compare value by value (`'X' = 'X'` is true). A
   comparison is always true or false, never unknown. `numeric_std`'s warnings ("metavalue detected") are not given.

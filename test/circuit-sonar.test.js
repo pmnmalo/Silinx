@@ -105,7 +105,7 @@ test('#5456 the sensor saved: its distance normalized (in its range, whole cm, e
 // the circuit's HDL simulated with a test bench setting the switch as the live run does: the LED's changes
 function hdlLines(lang) {
   const g = generateCircuit(bench(), lang), path = lang === 'vhdl' ? 'dut.vhd' : 'dut.v';
-  const L = ['`timescale 1ns / 1ps', 'module tb;', '  reg S1;', '  wire D1;', '  son dut (.S1(S1), .D1(D1));', '  always @(D1) $display("D1=%b at %0t", D1, $time);', '  initial begin',
+  const L = ['`timescale 1ns / 1ps', 'module tb;', '  reg S1;', '  wire D1;', '  son dut (.S1(S1), .D1(D1));', '  initial $timeformat(-9, 0, "", 0);', '  always @(D1) $display("D1=%b at %0t", D1, $time);', '  initial begin',
     `    S1 = 0; #${US}; S1 = 1; #${12 * US}; S1 = 0; #${5000 * US}; S1 = 1; #${3 * US}; S1 = 0; #${1000 * US};`, '    $finish;', '  end', 'endmodule'];
   const r = simulate([{ path, text: g.code }, { path: 'tb.v', text: L.join('\n') }], 'tb', { until: 1e13 });
   assert.deepEqual(r.errors, [], lang);

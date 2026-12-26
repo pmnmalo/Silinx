@@ -122,7 +122,7 @@ test('#5470 saved: what it senses in its range on its step; edited; its controls
 // the circuit's HDL simulated with a test bench pressing the button as the live run does: the LED's changes
 function hdlLines(m, lang, hold) {
   const g = generateCircuit(m, lang), path = lang === 'vhdl' ? 'dut.vhd' : 'dut.v';
-  const L = ['`timescale 1ns / 1ps', 'module tb; reg B1; wire D1; dht dut (.B1(B1), .D1(D1));', '  always @(D1) if (D1 !== 1\'bx) $display("D1=%b at %0t", D1, $time);',
+  const L = ['`timescale 1ns / 1ps', 'module tb; reg B1; wire D1; dht dut (.B1(B1), .D1(D1));', '  initial $timeformat(-9, 0, "", 0);', '  always @(D1) if (D1 !== 1\'bx) $display("D1=%b at %0t", D1, $time);',
     `  initial begin B1 = 0; #${2500 * MS}; B1 = 1; #${hold}; B1 = 0; #${100 * MS}; $finish; end`, 'endmodule'];
   const r = simulate([{ path, text: g.code }, { path: 'tb.v', text: L.join('\n') }], 'tb', { until: 1e16 });
   assert.deepEqual(r.errors, [], lang);

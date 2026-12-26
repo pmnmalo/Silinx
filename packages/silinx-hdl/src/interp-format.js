@@ -91,7 +91,7 @@ function fmtOne(v, t, spec, width, ctx, prec = '') {
     case 'o': s = v.x ? 'x' : v.v.toString(8); if (width === '') s = s.padStart(Math.ceil(v.w / 3), '0'); break;
     case 'c': s = v.x ? '?' : String.fromCharCode(Number(v.v & 255n)); break;
     case 's': { let b = v.v, str = ''; while (b > 0n) { str = String.fromCharCode(Number(b & 255n)) + str; b >>= 8n; } s = str; break; }
-    case 't': s = V.toDec(v); break;
+    case 't': return timeText(v, t, width, ctx);
     case 'd': default:
       s = t && t.kind === 'enum' ? imageOf(v, t) : V.toDec(v, v.s);
       if (width === '' && t && t.kind !== 'enum') s = s.padStart(Math.ceil(v.w * Math.log10(2)) + (v.s ? 1 : 0), ' ');
@@ -99,6 +99,31 @@ function fmtOne(v, t, spec, width, ctx, prec = '') {
   // %5d pads with blanks, %05d (a leading zero) with zeros, as Icarus and the commercial simulators do
   if (width !== '' && width !== '0') s = s.padStart(+width, spec === 'd' && !/^0\d/.test(width) ? ' ' : '0');
   return s;
+}
+
+// $timeformat(units, precision, suffix, minimum width) as %t writes a time by it, IEEE 1800-2017 20.4.3 (#11111); until it is
+// called, and with no arguments: the design's smallest precision, no decimals, no suffix, 20 characters
+const timeFormatOf = sim => sim?.timeFormat || { units: Math.round(Math.log10((sim?.design.precision ?? 1000) * 1e-12)), decimals: 0, suffix: '', width: 20 };
+
+/** The system task $timeformat with the arguments args. */
+export function setTimeFormat(args, ctx) {
+  if (!ctx.sim) return;
+  ctx.sim.timeFormat = null;
+  if (!args.length) return;
+  const of = timeFormatOf(ctx.sim), v = args.map(a => evalE(a, ctx)), num = (k, or) => (v[k] && !isStr(v[k]) && !v[k].x ? Number(V.toBig(v[k])) : or);
+  ctx.sim.timeFormat = {
+    units: Math.max(-15, Math.min(2, num(0, of.units))), decimals: Math.max(0, Math.min(17, num(1, 0))),
+    suffix: v[2] ? (isStr(v[2]) ? v[2].str : vecText(v[2])) : '', width: Math.max(0, Math.min(1000, num(3, 20))),
+  };
+}
+
+// a time, in the unit of the module that writes it, as %t (width: that of the format, '0' for none)
+function timeText(v, t, width, ctx) {
+  const f = timeFormatOf(ctx.sim), fs = Math.round((ctx.timeUnit || 1000) * 1000), pad = s => s.padStart(width === '' ? f.width : +width, ' ');
+  if (v.x) return pad(V.toDec(v));
+  const at = isReal(v, t) ? BigInt(Math.round(V.toReal(v) * fs)) : V.toBig(v) * BigInt(fs), unit = 10n ** BigInt(f.units + 15), one = 10n ** BigInt(f.decimals);
+  const n = ((at < 0n ? -at : at) * one * 2n + unit) / (2n * unit);   // (the nearest, a half away from 0)
+  return pad(`${at < 0n && n ? '-' : ''}${n / one}${f.decimals ? `.${String(n % one).padStart(f.decimals, '0')}` : ''}${f.suffix}`);
 }
 
 // Convert a Verilog string literal value to bits (8 bits per char) when used as a vector.

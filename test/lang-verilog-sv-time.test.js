@@ -30,7 +30,7 @@ module tb;
     if ($time == 6ns) $display("at 6ns");
   end
 endmodule
-`), ['10', '5', '2000000000', '1500.0', '1.5', '0.000', '2.5', '6.25', 'at 6ns']);
+`), ['10', '5000', '2000000000', '1500.0', '1.5', '0.000', '2.5', '6.25', 'at 6ns']);
   // (another time unit: the same literal another number; ms is not a name's start)
   assert.deepEqual(run(`\`timescale 1us/1ns
 module tb;

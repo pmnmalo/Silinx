@@ -180,7 +180,7 @@ module tb;
     forever @(posedge clk) begin n = n + 1; if (n == 3) begin $display("%0t", $time); $finish; end end
   end
 endmodule`).out;
-  assert.deepEqual(r, ['-2 7 0 1010', '1.5', '25']);
+  assert.deepEqual(r, ['-2 7 0 1010', '1.5', '25000']);
 });
 
 test('integer overflow wraps around; ** with negative exponents (1, -1, 0 and other bases)', () => {

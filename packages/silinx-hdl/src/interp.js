@@ -6,7 +6,7 @@
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
-import { evalSvs, formatDisplay, imageOf, strToVal, toStr } from './interp-format.js';
+import { evalSvs, formatDisplay, imageOf, setTimeFormat, strToVal, toStr } from './interp-format.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { resolveExcept } from './simulator.js';
 import { dynTriggers, evalIncdec, forkFrame, mapCopy } from './interp-locals.js';
@@ -868,7 +868,8 @@ function* execSys(s, ctx) {
       sim?.readmem(file, s.args[1], s.name === '$readmemh' ? 16 : 2, ctx);
       return;
     }
-    case '$dumpfile': case '$dumpvars': case '$dumpon': case '$dumpoff': case '$timeformat': case '$printtimescale': case '$dumpall': case '$dumpflush':
+    case '$timeformat': return void setTimeFormat(s.args, ctx);
+    case '$dumpfile': case '$dumpvars': case '$dumpon': case '$dumpoff': case '$printtimescale': case '$dumpall': case '$dumpflush':
       return;
     default:
       sim?.report('warning', `system task ${s.name} not supported (ignored)`, s.loc);

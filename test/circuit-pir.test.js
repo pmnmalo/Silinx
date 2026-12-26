@@ -83,7 +83,7 @@ test('#5463 the sensor saved: its hold time (3..300 s, whole) and jumper normali
 // the circuit's HDL simulated with a test bench moving in front of it as the live run does: the LED's changes
 function hdlLines(m, lang) {
   const g = generateCircuit(m, lang), path = lang === 'vhdl' ? 'dut.vhd' : 'dut.v';
-  const L = ['`timescale 1ns / 1ps', 'module tb;', '  reg PIR1;', '  wire D1;', '  pir dut (.PIR1(PIR1), .D1(D1));', '  always @(D1) if (D1 !== 1\'bx) $display("D1=%b at %0t", D1, $time);',
+  const L = ['`timescale 1ns / 1ps', 'module tb;', '  reg PIR1;', '  wire D1;', '  pir dut (.PIR1(PIR1), .D1(D1));', '  initial $timeformat(-9, 0, "", 0);', '  always @(D1) if (D1 !== 1\'bx) $display("D1=%b at %0t", D1, $time);',
     `  initial begin PIR1 = 0; #${S}; PIR1 = 1; #${2 * S}; PIR1 = 0; #${10 * S}; PIR1 = 1; #${8 * S}; PIR1 = 0; #${10 * S}; $finish; end`, 'endmodule'];
   const r = simulate([{ path, text: g.code }, { path: 'tb.v', text: L.join('\n') }], 'tb', { until: 1e16 });
   assert.deepEqual(r.errors, [], lang);
