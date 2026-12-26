@@ -15,6 +15,10 @@ const EM_DSPIC30F = 118;
 /** Whether the bytes are XC16's ELF (32-bit, little-endian, its machine EM_DSPIC30F). */
 export const isPic30Elf = (b) => b instanceof Uint8Array && b.length >= 52 && b[0] === 0x7f && b[1] === 0x45 && b[2] === 0x4c && b[3] === 0x46 && b[4] === 1 && b[5] === 1 && (b[18] | (b[19] << 8)) === EM_DSPIC30F;
 
+/** Whether XC16's section `s` is a variable's: written to (its ELF flag), so in the data memory, whatever it is named (one
+ *  placed by address() has a made-up name) and not a constant's, seen from 0x8000, among the RAM's addresses. */
+export const isDataSection = (s) => ((s?.flags ?? 0) & 1) !== 0;   // (SHF_WRITE)
+
 // a C name as its source says it (XC16's symbol: _count -> count)
 const cName = s => s.replace(/^_/, '');
 
@@ -47,9 +51,10 @@ export function pic24CDebug(elf, program, names) {
     if (!seen.has(key)) { seen.add(key); lines.push({ file, line: r.line, addr: r.addr }); }
   }
   if (!lines.length) return null;
-  const syms = elfSymbols(elf);
+  const syms = elfSymbols(elf), secs = elfSections(elf);
   const routines = syms.filter(s => s.type === 2 && s.size > 0).map(s => ({ name: cName(s.name), addr: s.value }));
-  const data = syms.filter(s => s.type === 1 && s.size > 0 && s.value >= RAM[0] && s.value < RAM[1] && !s.name.startsWith('__'))
+  // (a constant's section is not written to; a symbol of no section, its section's number none of the ELF's, by its address)
+  const data = syms.filter(s => s.type === 1 && s.size > 0 && (!secs[s.section] || isDataSection(secs[s.section])) && s.value >= RAM[0] && s.value < RAM[1] && !s.name.startsWith('__'))
     .map(s => ({ name: cName(s.name), addr: s.value, size: s.size })).sort((a, b) => a.addr - b.addr);
   return { lines, routines, data };
 }

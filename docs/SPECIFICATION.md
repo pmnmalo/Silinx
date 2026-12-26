@@ -2646,7 +2646,7 @@ device's C and assembly units is compiled with its `main` renamed (`-Dmain=__sil
 generated caller's `main()` calls the function, and they are linked as Build links them (the device's linker script,
 `-O1`); XC16's start-up code runs as on the board. The program runs on the emulated PIC24 (silinx-pic24) to the
 function's entry, then to its return (the CALL's return address from the stack): its result (XC16's registers: W0, W1:W0;
-a float's), the globals it changed by their C names (the ELF's objects of data memory), the pins, its cycles from entry to
+a float's), the globals it changed by their C names (the ELF's objects in a section the program writes, wherever it is placed, #11074), the pins, its cycles from entry to
 return, and XC16's warnings. The page calls `POST /api/projects/<name>/try-c` (the browser edition builds and runs it
 itself); `try_it` with a PIC24's `.c` and
 `arguments` does the same.
@@ -5446,7 +5446,7 @@ The bench's Try it:
   (`dwarfLines`' second argument). A Simulate run reads it when it is the firmware the device runs (each `.text`'s words
   the `.hex`'s at their PC): its C lines by their PCs (its sources named as its build folder's `src/…` or as their own
   in the device's folder), its symbols (a C name with a leading `_`) its routines and its globals in the data memory
-  (0x800 to 0x87FF): the waves' variables (`watchVars`, as an assembly program's data), the memory's labels. The PIC24's
+  (0x800 to 0x87FF), those of the sections the program writes, so no constant, whose window begins at 0x8000 (#11074): the waves' variables (`watchVars`, as an assembly program's data), the memory's labels. The PIC24's
   adapter and debugger are #6565's and #6609's as they are; the editor's breakpoint gutter is on a PIC24's `.c`. The MCP:
   Build (`run_process firmware`) keeps the ELF, `simulate` stops at a C line and steps.
 - **An ESP32's MicroPython** (#6619, #6541's phase 4c, `core/esp32-python.js`, `core/esp32-engine.js`): the program

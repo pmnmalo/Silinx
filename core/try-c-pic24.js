@@ -13,6 +13,7 @@ import { cFunctions, cLines, TYPES } from './try-c.js';
 import { mcuBoard } from './bench-doc.js';
 import { isPic24 } from './xc16-compile.js';
 import { elfSections, elfSymbols } from './elf-dwarf.js';
+import { isDataSection } from './pic24-c-debug.js';
 
 /** The most cycles the program runs, to the function's entry and then to its return. */
 export const TRY_PIC24_CYCLES = 5e6;
@@ -20,8 +21,6 @@ export const TRY_PIC24_CYCLES = 5e6;
 export const TRY_HARNESS = '__silinx_try.c';
 // the data memory (its SFRs below 0x800, its RAM to 0x87FF): a global's address
 const RAM = [0x800, 0x87ff];
-// a section of data memory (XC16's .bss, .nbss, .data, .ndata, .pbss…), not of program memory
-const DATA_SECTION = /^\.[a-z]?(bss|data)\b/;
 
 /** The caller of the function `f` (cFunctions') with the arguments `args`, in place of the program's main(). */
 export function pic24Harness(f, args) {
@@ -44,7 +43,7 @@ function resultOf(type, bytes) {
 /** The program's C globals (the ELF `elf`'s objects of 1 to 4 bytes in data memory): [{ name (its C name), addr, size }]. */
 export function pic24Globals(elf) {
   const secs = elfSections(elf);
-  return elfSymbols(elf).filter(s => s.type === 1 && s.size >= 1 && s.size <= 4 && DATA_SECTION.test(secs[s.section]?.name ?? '')
+  return elfSymbols(elf).filter(s => s.type === 1 && s.size >= 1 && s.size <= 4 && isDataSection(secs[s.section])
     && /^_[A-Za-z]/.test(s.name) && s.value >= RAM[0] && s.value + s.size - 1 <= RAM[1])
     .map(s => ({ name: s.name.slice(1), addr: s.value, size: s.size }));
 }
