@@ -55,7 +55,7 @@ export function pic24Globals(elf, ram = [0x800, 0x87ff]) {
  */
 export async function tryPic24Function({ build, board, files, file, fn, args = [], maxCycles = TRY_PIC24_CYCLES }) {
   const b = mcuBoard(board);
-  if (!isXc16({ board })) return { error: `a C function of XC16's is tried on a PIC24's or a dsPIC33's node (not ${board})` };
+  if (!isXc16({ board })) return { error: `a C function of XC16's is tried on a PIC24's or a dsPIC33's device (not ${board})` };
   const fns = cFunctions(files[file] ?? '', file), f = fns.find(x => x.name === fn);
   if (!f) return { error: `no function '${fn}' of scalar parameters in ${file} (its functions: ${fns.map(x => x.name).join(', ') || 'none'})` };
   if (args.length !== f.params.length) return { error: `${fn} takes ${f.params.length} argument(s) (${f.params.map(p => `${p.type} ${p.name}`).join(', ') || 'none'}), not ${args.length}` };

@@ -73,7 +73,7 @@ test('#6652 a function called: its result (int, long, negative char, float, none
 });
 
 test('#6652 the refusals: not a PIC24\'s, no such function, the arguments\' count, a program that does not build, a function left out', async () => {
-  assert.deepEqual(await tryIt('add', [1, 2], { board: 'arduino-uno' }), { error: 'a C function of XC16\'s is tried on a PIC24\'s or a dsPIC33\'s node (not arduino-uno)' });
+  assert.deepEqual(await tryIt('add', [1, 2], { board: 'arduino-uno' }), { error: 'a C function of XC16\'s is tried on a PIC24\'s or a dsPIC33\'s device (not arduino-uno)' });
   assert.deepEqual(await tryIt('ptr', [1]), { error: 'no function \'ptr\' of scalar parameters in main.c (its functions: add, sum, neg, half, led, forever)' });
   assert.deepEqual(await tryIt('add', [1]), { error: 'add takes 2 argument(s) (int a, int b), not 1' });
   assert.deepEqual(await tryIt('add', [1, 2], { build: () => ({ ok: false, log: 'ERROR: pic/main.c:3:5: \'nope\' undeclared\nWARNING: pic/main.c:2:1: unused' }) }),

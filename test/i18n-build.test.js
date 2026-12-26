@@ -13,6 +13,8 @@ import { firmwareMemory, memoryLines } from '../core/mcu-memory.js';
 import { buildPythonNode } from '../core/python-build.js';
 import { pinClashes, uncalledLine } from '../core/device-units.js';
 import { leftLine } from '../core/device-program-build.js';
+import { nodeProgram } from '../core/xc16-compile.js';
+import { tryPic24Function } from '../core/try-c-pic24.js';
 
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
 const { t, lateDictionaries } = await import('../web/js/i18n.js');
@@ -232,4 +234,21 @@ test('#9907 a processor with nothing to run: told a file its board takes, every 
   // (a Pico whose language is C: its Build's)
   const { errors } = systemPlan({ nodes: [{ id: 'n', kind: 'mcu', board: 'pico', lang: 'c', interfaces: [] }], links: [] });
   assert.deepEqual([errors, errors.map(t)], [['n: no firmware: a .hex of the project (its Build\'s)'], ['n: sem firmware: um .hex do projeto (o do seu Construir)']]);
+});
+
+test('#11044 what XC16\'s Build and Try it a C function refuse, exactly, in Portuguese', async () => {
+  assert.equal(t(nodeProgram({ id: 'pic', board: 'explorer-1632' }, []).error), 'pic: nenhum C nem assembly na sua pasta pic/ (um .c ou um .s: escreva um)');
+  assert.equal(t(nodeProgram({ id: 'uno', board: 'arduino-uno' }, []).error), 'uno: o XC16 não tem dispositivo para a sua placa arduino-uno');
+  const tried = async (o) => t((await tryPic24Function({ board: 'explorer-1632-dspic33', files: { 'main.c': 'int add(int a, int b) { return a + b; }\nint one(void) { return 1; }\n' }, file: 'main.c', fn: 'add', args: [1, 2],
+    build: async () => ({ ok: false, log: 'main.c:1:3: error: x' }), ...o })).error);
+  assert.equal(await tried({ board: 'arduino-uno' }), 'uma função em C do XC16 experimenta-se num dispositivo PIC24 ou dsPIC33 (não em arduino-uno)');
+  assert.equal(await tried({ fn: 'sub' }), 'nenhuma função \'sub\' de parâmetros escalares em main.c (as suas funções: add, one)');
+  assert.equal(await tried({ fn: 'sub', files: { 'main.c': '' } }), 'nenhuma função \'sub\' de parâmetros escalares em main.c (as suas funções: nenhuma)');
+  assert.equal(await tried({ args: [1] }), 'add recebe 2 argumento(s) (int a, int b), não 1');
+  assert.equal(await tried({ fn: 'one' }), 'one recebe 0 argumento(s) (nenhum), não 2');
+  assert.equal(await tried({}), 'o seu programa não se constrói: main.c:1:3: error: x');
+  // (what the linker and the run say: their words alone)
+  assert.equal(t('add: not in its program (inlined or left out by the linker)'), 'add: não está no seu programa (expandida onde é chamada, ou deixada de fora pelo linker)');
+  assert.equal(t('its program cannot be run: a.hex is not a .hex'), 'o seu programa não pode ser executado: a.hex is not a .hex');
+  assert.equal(t('its program did not reach the function within 5000000 cycles'), 'o seu programa não chegou à função em 5000000 ciclos');
 });

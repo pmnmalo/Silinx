@@ -177,6 +177,16 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   // (an MSP430 LaunchPad's, #6648)
   [/^([A-Za-z]\w*): its board (\S+) is not an MSP430 LaunchPad$/, '$1: a sua placa $2 não é uma LaunchPad MSP430'],
   [/^([A-Za-z]\w*): no C or assembly in its folder (\S+) \(its main\.c: write one\)$/, '$1: nenhum C nem assembly na sua pasta $2 (o seu main.c: escreva um)'],
+  // (XC16's, #11044: core/xc16-compile.js nodeProgram, core/try-c-pic24.js; Try it's of a C function are the other compilers' too)
+  [/^([A-Za-z]\w*): no C or assembly in its folder (\S+) \(a \.c or a \.s: write one\)$/, '$1: nenhum C nem assembly na sua pasta $2 (um .c ou um .s: escreva um)'],
+  [/^([A-Za-z]\w*): XC16 has no device for its board (\S+)$/, '$1: o XC16 não tem dispositivo para a sua placa $2'],
+  [/^a C function of XC16's is tried on a PIC24's or a dsPIC33's device \(not (\S+)\)$/, 'uma função em C do XC16 experimenta-se num dispositivo PIC24 ou dsPIC33 (não em $1)'],
+  [/^no function '(\w+)' of scalar parameters in (.+?) \(its functions: (.+)\)$/, (m, f, file, of) => `nenhuma função '${f}' de parâmetros escalares em ${file} (as suas funções: ${of === 'none' ? 'nenhuma' : of})`],
+  [/^(\w+) takes (\d+) argument\(s\) \((.+)\), not (\d+)$/, (m, f, n, of, got) => `${f} recebe ${n} argumento(s) (${of === 'none' ? 'nenhum' : of}), não ${got}`],
+  [/^its program does not build: (.+)$/, 'o seu programa não se constrói: $1'],
+  [/^(\w+): not in its program \(inlined or left out by the linker\)$/, '$1: não está no seu programa (expandida onde é chamada, ou deixada de fora pelo linker)'],
+  [/^its program cannot be run: (.+)$/, 'o seu programa não pode ser executado: $1'],
+  [/^its program did not reach the function within (\d+) cycles$/, 'o seu programa não chegou à função em $1 ciclos'],
   [/^([A-Za-z]\w*): its firmware (\S+) is not built yet \(Implement's Build makes it from its C\)$/, '$1: o seu firmware $2 ainda não foi construído (o Construir da Implementação fá-lo a partir do seu C)'],
   [/^(\S+): its program is in C: no Python firmware to choose \(its Base language, in its Properties\)$/, '$1: o seu programa é em C: não há firmware Python para escolher (a sua Linguagem de base, nas suas Propriedades)'],
   [/^([A-Za-z]\w*): it is not a Raspberry Pi Pico's C program \(its board (.+), its language (.+)\)$/, '$1: não é um programa em C de um Raspberry Pi Pico (a sua placa $2, a sua linguagem $3)'],
