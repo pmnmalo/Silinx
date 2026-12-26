@@ -42,7 +42,7 @@ export function sourceOf(line, cur = 'app') {
     const p = m[1];
     // (a chart's Validate, #2730; Check, #2803; a design project's Check Design, #4716; a schematic's Try it, an exercise's
     // tests, #4729) (Check Constraints, a UCF's Check Syntax too: Implementation's, #2692)
-    if (/Check Syntax|Check Schematic|^Check (Design|State Diagram|Petri Net|Circuit)$|^Validate$|^Try it$|^Run (Visible|All) Tests$/.test(p)) return 'check';
+    if (/Check Syntax|Check Schematic|^Check (Design|State Diagram|Petri Net|Circuit|for a Chip)$|^Validate$|^Try it$|^Run (Visible|All) Tests$/.test(p)) return 'check';
     // (a C module's runs, #1852; Verify, the Simulation view's processes, #4729; the regression's, its benches', #8755; a mutation check's, #8707)
     if (/^Simulate\b|^Save as Test Bench|^C Simulation$|^C\/RTL Co-simulation$|^Verify (Equivalence|Property|Assertions)$|^Run Regression$|^Mutation Check$/.test(p)) return 'sim';
     // synthesis, Translate, Map, Place & Route and their models, timing, power, back-annotation, the FPGA view, the constraints' check;

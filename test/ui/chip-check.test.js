@@ -54,5 +54,6 @@ uiTest('#11127 Check for a Chip runs off the page\'s thread: the page answers, a
   await page.menu('Process', 'Stop');
   await page.waitConsole(/Stopping…[\s\S]*Process stopped by the user\./, { timeout: 5000 });
   assert.deepEqual(await page.eval(() => [window.Silinx.currentJob, /Process "Check for a Chip"/.test(window.__console())]), [null, false]);
-  assert.equal(await page.eval(async () => (await import('/js/app.js')).undoesProject()), false, 'no Undo step');
+  // (Stop's own command ended first: it is the one running until then)
+  assert.equal(await page.eval(async () => { const { history, undoesProject } = await import('/js/app.js'); for (let i = 0; i < 100 && !history.settled(); i++) await new Promise((r) => setTimeout(r, 50)); return history.settled() ? undoesProject() && history.undoLabel() : 'not settled'; }), false, 'no Undo step');
 }, { timeout: 60000 });
