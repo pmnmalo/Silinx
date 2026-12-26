@@ -91,5 +91,6 @@ export const CONFIG = {
 export const MU810 = {
   name: '33EP512MU810', macro: '__dsPIC33EP512MU810__', sheet: 'DS70616G', issue: '#11044', map: 'figures 4-1 and 4-3',
   registers: Object.entries(REGISTERS).sort((a, b) => a[1] - b[1]), fields: FIELDS, vectors: VECTORS, ivtEnd: irqVector(IRQS),
+  note: `AD2CSSL and AD2CON4 are at 0x0370 and 0x0372, ADC1's offsets, where MPLAB X has them too; the data sheet's register map prints\n   0x0270 and 0x0272.`,
   code: [0x000200, 0x055800], ram: [0x1000, 0xdfff], yData: [0x9000, 0xdfff], dma: [0xd000, 0xdfff], config: Object.fromEntries(Object.entries(CONFIG).map(([k, [a]]) => [k, a])),
 };
