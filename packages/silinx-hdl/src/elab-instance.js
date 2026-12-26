@@ -260,10 +260,12 @@ function elabPort(E, p, conn) {
   };
   if (conn && conn.node && conn.node.k === 'sig' && !turned && conn.node.t.w === t.w && (t.kind === 'array') === (conn.node.t.kind === 'array') && p.dir !== undefined) {
     const sig = conn.node.sig;
-    // VHDL: the driver of an out port starts at the port's default; with the port aliased to its
-    // actual that is the actual's initial value (unless the actual was given one itself); Verilog:
-    // the initializer of an output variable (output logic [3:0] q = 1)
+    // the driver of an out port starts at the port's default; with the port aliased to its actual that is the actual's
+    // initial value; Verilog: the initializer of an output variable (output logic [3:0] q = 1)
     if (lateInit) initOnce(sig);
+    // (VHDL: the port is the signal's source, whose value replaces the signal's own at the start, 'U' with no default: IEEE
+    // 1076-1993 12.6.4, #11113; the innermost port's, the process's that drives it)
+    else if (E.lang === 'vhdl' && conn.E.lang === 'vhdl' && p.dir === 'out') { sig.init = sig.val = init; sig.portInitSet = true; }
     else if (p.default && p.dir !== 'in' && !sig.portInitSet && !sig.hasInit) {
       sig.init = init; sig.val = init; sig.portInitSet = true;
       if (E.lang === 'verilog') { sig.hasInit = true; sig.netZ = false; }
