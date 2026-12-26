@@ -136,7 +136,7 @@ export const BOARD_ART = {
   'machxo3-sk': { w: 762, h: 762, pitch: 25.4, pin1: [634, 622] },
   // (#9212: the CrossLink-NX Evaluation Board, about 150 x 108 mm a 7 pixels; its pin 1 JP5's 1, the top of its left edge's
   // Raspberry Pi header, its Pmods 56 pitches right of it on its right edge)
-  'crosslink-nx-evn': { w: 1050, h: 756, pitch: 17.78, pin1: [28, 300] },
+  'crosslink-nx-evn': { w: 1041, h: 800, pitch: 17.78, pin1: [18, 300] },   // (149 x 99 mm, its potentiometer's shaft under it, #10762)
   // (#9212: the Certus-NX Versa, its card about 168 x 99 mm a 7 pixels; its pin 1 J8's 1, the left of its top edge's Pmods)
   'certus-nx-versa': { w: 1200, h: 788, pitch: 17.78, pin1: [246, 91] },
   ulx3s: { w: 940, h: 508, pitch: 25.4, pin1: [13, 62.8] },

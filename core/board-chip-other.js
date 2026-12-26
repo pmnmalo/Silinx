@@ -110,12 +110,12 @@ export const OTHER_CHIPS = {
   // (#9212: the CrossLink-NX Evaluation Board's 12 MHz oscillator X1's left edge; its LEDs' tops, D3 (led_n 0) the right;
   // SW1's positions' bottoms; PB0's, PB1's and GSRN's bottoms; its breadboard's parts on JP5's and the Pmods' pins)
   'crosslink-nx-evn': {
-    chip: { x: 440, y: 144, w: 120, h: 120 },
+    chip: { x: 533, y: 184, w: 126, h: 126 },
     points: {
-      'clk 0': { x: 800, y: 65, exit: 'left' },
-      ...row(pinsOf('led_n', 14), 680, 388, -26, 0, { exit: 'top' }),
-      ...row(pinsOf('sw_n', 8), 92, 262, 17, 0, { exit: 'bottom' }),
-      'btn_n 0': { x: 516, y: 486, exit: 'bottom' }, 'btn_n 1': { x: 586, y: 486, exit: 'bottom' }, 'btn_n 2': { x: 446, y: 486, exit: 'bottom' },
+      'clk 0': { x: 928, y: 143, exit: 'left' },
+      ...row(pinsOf('led_n', 14), 696, 431, -24.7, 0, { exit: 'top' }),
+      ...row(pinsOf('sw_n', 8), 72, 399, 17.45, 0, { exit: 'bottom' }),
+      'btn_n 0': { x: 566, y: 472, exit: 'bottom' }, 'btn_n 1': { x: 656, y: 472, exit: 'bottom' }, 'btn_n 2': { x: 479, y: 472, exit: 'bottom' },
     },
   },
   // (#9212: the Certus-NX Versa's 25 MHz oscillator X2's left edge; its LEDs' bottoms, D18 (led_n 0) the left; its digit's
