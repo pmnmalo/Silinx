@@ -15,7 +15,7 @@ import { addArchitecture, configurationErrors, usedArchitectures } from './archi
 import { purityErrors } from './vhdl/purity.js';
 import { declaredNames, interfaceNames, labelErrors, declarationErrors } from './vhdl/labels.js';
 import {
-  BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, packedElem, positional, sliceNode,
+  BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, packedElem, partNode, positional, sliceNode,
 } from './elab-expr.js';
 import { atEntry, bindBlock, cI, writeTarget } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
@@ -914,7 +914,7 @@ export function bindLvalue(E, e, loc) {
     case 'pslice': {
       const base = bindLvalue(E, e.base, loc);
       const w = V.toNum(constOf(E, bindExpr(E, e.width), loc));
-      return { k: 'pslice', base, start: vsize(E, bindExpr(E, e.start, null, loc)), dir: e.dir, t: vecT(w) };
+      return partNode(E, base, vsize(E, bindExpr(E, e.start, null, loc)), e.dir, w, loc);
     }
     case 'field': { const b = bindLvalue(E, e.base, loc); return fieldNode(E, b.t.kind === 'class' || b.t.kind === 'vif' ? bindExpr(E, e.base, null, loc) : b, e.name, loc); }   // (a class's property: through its handle read, #8804)
     case 'apply': {

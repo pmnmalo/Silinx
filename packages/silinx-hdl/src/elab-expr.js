@@ -19,6 +19,8 @@ import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
 import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, withLength } from './elab-sign.js';
+import { packedElem, packedSlice, partNode } from './elab-packed.js';
+export { packedElem, partNode } from './elab-packed.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
 const ARITH = new Set(['+', '-', '*', '/', '%', 'mod', 'rem', '**']);
@@ -209,8 +211,7 @@ function bindExpr0(E, e, expect, loc) {
     case 'pslice': {
       const base = strVec(E, bindExpr(E, e.base, null, loc));
       const w = V.toNum(constOf(E, bindExpr(E, e.width), loc));
-      const start = vsize(E, bindExpr(E, e.start, null, loc));
-      return fold({ k: 'pslice', base, start, dir: e.dir, t: vecT(w) });
+      return fold(partNode(E, base, vsize(E, bindExpr(E, e.start, null, loc)), e.dir, w, loc));
     }
     case 'apply': return bindApply(E, e, expect, loc);
     case 'call': return bindVlogCall(E, e, expect, loc);
@@ -390,22 +391,6 @@ function hierLookup(E, name) {
   return prm && prm.value ? { k: 'c', val: prm.value, t: prm.t, name } : null;
 }
 
-// an element of a packed array (logic [0:3][7:0], my_t [3:0]): its bits of the vector, the
-// first element the most significant when the range is ascending, the last when descending
-export function packedElem(base, index) {
-  const p = base.t.packed, ew = p.elem.w;
-  if (index.k === 'c' && !index.val.x) {
-    const off = bitpos(p, V.toNum(index.val));
-    if (off >= 0 && off < p.n) return { k: 'slice', base, lo: off * ew, t: p.elem };
-  }
-  // offset of the element: (i - right) or (right - i), times the element's width
-  const cI32 = n => ({ k: 'c', val: V.fromInt(n), t: INT });
-  const i = { k: 'conv', a: index, ext: !!index.t.s, t: INT };
-  const off = p.desc ? { k: 'bin', o: '-', a: i, b: cI32(p.right), t: INT } : { k: 'bin', o: '-', a: cI32(p.right), b: i, t: INT };
-  const start = { k: 'bin', o: '*', a: off, b: cI32(ew), t: INT };
-  return { k: 'pslice', base, start, dir: '+', t: p.elem };
-}
-
 // a SystemVerilog string's value, not a literal (a literal is a vector of its characters, strVec)
 const svString = (E, n) => n.t.kind === 'str' && strVec(E, n) === n;
 
@@ -462,6 +447,7 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   if (base.t.kind === 'str') return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: STR };
   if (base.t.kind === 'array') return arraySliceNode(E, base, left, right, loc, dir);
   if (base.own) return ownSlice(E, base, left, right, loc, dir);
+  if (base.t.packed) return packedSlice(E, base, left, right, loc);
   if (left.k === 'c' && right.k === 'c') {
     // a VHDL null slice (`v(-1 downto 0)`, `v(0 to -1)`): no element
     if (E.lang === 'vhdl' && dir && (dir === 'downto' ? V.toNum(left.val) < V.toNum(right.val) : V.toNum(left.val) > V.toNum(right.val))) {
