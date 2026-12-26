@@ -41,9 +41,10 @@ function disabled(E, name) {
 }
 /** The design's disables whose block another thread may run, resolved once it is all elaborated: design.disables, of each its targets. */
 export function resolveDisables(ctx) {
-  for (const { E, node, own } of ctx.disables || []) {
+  for (const { E, node, own, mine } of ctx.disables || []) {
+    if (mine && !ctx.leaves) continue;   // (its own thread's block, and no fork of the design leaves a thread running: left at once)
     const to = disabled(E, node.label);
-    if (to || !own) (ctx.design.disables ??= new Map()).set(node, { to: to || [], own });
+    if (to || !own) (ctx.design.disables ??= new Map()).set(node, { to: to || [], own, mine });
     if (!to && !own) diag(E, `disable: no block or task named '${node.label}' is found: it does nothing`, node.loc, 'warning');
   }
 }
