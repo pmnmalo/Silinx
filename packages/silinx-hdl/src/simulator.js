@@ -100,6 +100,7 @@ const isProgram = p => p.mode === 'initial' && !p.init && !!p.inst?.mod?.program
 const isDead = it => !!it.cancelled || (it.timeout !== undefined && it.timeout.fired) || (it.wake !== undefined && it.wake.done);
 const less = (x, y) => x.t < y.t || (x.t === y.t && x.s < y.s);
 
+const sameBit = (a, b, pos) => !['v', 'x', 'h', 'd'].some(k => (((a[k] || 0n) ^ (b[k] || 0n)) >> BigInt(pos)) & 1n);
 function bitOf(v, pos) {
   const P = BigInt(pos);
   if ((v.x >> P) & 1n) return 2;
@@ -400,7 +401,7 @@ export class Simulator {
           else {
             const pos = tr.pos ?? 0;
             const o = old && !Array.isArray(old) ? bitOf(old, pos) : 2, n = bitOf(nv, pos);
-            if (o === n) continue;
+            if (o === n && (tr.edge !== 'any' || sameBit(old, nv, pos))) continue;   // (x to z, 1 to H: a change too, #11190)
             if (tr.edge === 'pos' && !((o === 0) || (o === 2 && n === 1))) continue;
             if (tr.edge === 'neg' && !((o === 1) || (o === 2 && n === 0))) continue;
           }
