@@ -9,6 +9,7 @@ import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { DspicNode, DspicExplorer1632 } from '../packages/silinx-pic24/src/dspic/index.js';
+import { mcpTools } from './mcp-tools.js';
 import { exampleBuild, NO_DSPIC33 } from './xc16-example-build.mjs';
 import { explorerExampleTests } from './explorer-examples-lib.mjs';
 import { PROCESSOR_EXAMPLES } from '../core/examples.js';
@@ -24,12 +25,8 @@ before(async () => { tmp = await scratchEnv('silinx-processor-examples-dspic33-'
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
+const { ok } = mcpTools(handle, { data: unlabelled });
 let id = 0;
-async function ok(name, args = {}) {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  assert.equal(r.isError, false, r.content[0].text);
-  return { text: r.content[0].text, data: unlabelled(r.structuredContent) };
-}
 const NAMES = PROCESSOR_EXAMPLES.dspic33, BOARD = 'explorer-1632-dspic33', BENCH = 'bench/bench.circ.json';
 const EX = (name) => path.join(ROOT, 'examples', name), base = (n) => n.replace(/-dspic33$/, '');
 const text = (n, f) => fs.readFileSync(path.join(EX(n), f), 'utf8');

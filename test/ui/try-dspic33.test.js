@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { consoleLines as lines } from './console-helpers.js';
 import { browserEdition } from './browser-edition.mjs';
 import { NO_DSPIC33 } from '../xc16-example-build.mjs';   // (SILINX_XC16_DIR, the tests' shared folder)
 import { XC16_OPEN, XC16_OPEN_NAME } from '../../core/xc16-pin.js';
@@ -22,7 +23,6 @@ before(async () => {
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden])', ART = `${ED} .circ-board-art`;
-const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const lit = (page) => page.eval((a) => [...document.querySelectorAll(`${a} .circ-bd-led.circ-bd-on`)].map((e) => e.dataset.part), ART);
 const title = (page, text) => page.waitFor((a, t) => document.querySelector(`${a} .circ-exp-lcd[data-row="0"]`)?.textContent.trim() === t, [ART, text], { what: `the LCD: ${text}`, timeout: 120000 });
 // (the emulation slowed down to keep up: this computer's speed, not the design's)

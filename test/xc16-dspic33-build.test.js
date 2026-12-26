@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob } from './server-helpers.js';
+import { mcpTools } from './mcp-tools.js';
 import { NO_DSPIC33 } from './xc16-example-build.mjs';
 import { DspicExplorer1632, DspicNode } from '../packages/silinx-pic24/src/dspic/index.js';
 import { sourceText } from '../core/new-source-text.js';
@@ -29,11 +30,7 @@ const { handle } = await import('../server/mcp.js');
 
 const BOARD = 'explorer-1632-dspic33', NAME = 'Explorer 16/32 (dsPIC33EP512MU810)', NODE = { id: 'dspic', kind: 'mcu', board: BOARD };
 const RUN = { skip: NO_DSPIC33, timeout: 300000 };
-async function call(name, args) {
-  const r = (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
-}
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const { ok } = mcpTools(handle);
 // a project of the board, its starter's main.c or `files` in its place; its Build's job
 async function project(name, files = null) {
   await ok('new_project', { name, start: 'single', board: BOARD });

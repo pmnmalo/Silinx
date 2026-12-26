@@ -63,7 +63,7 @@ test('#6314 every example: its assemblies, each circuit node\'s boards as core/b
   for (const name of ['regs-zynq', 'irq-zynq', 'uart-zynq', 'crc-zynq']) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['zybo'] }];
   expected['uart-two-fpga'] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['sender', 'receiver'] }];   // (#7431)
   // (the Explorer 16/32's examples: no shield, the board alone on its bench, #6477)
-  for (const name of examples) if (/^(blinky|clock|lock|stopwatch|traffic)-pic24$/.test(name)) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['pic'] }];
+  for (const name of examples) { const m = /^(blinky|clock|lock|stopwatch|traffic)-(ds)?pic(24|33)$/.exec(name); if (m) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: [m[2] ? 'dspic' : 'pic'] }]; }   // (the dsPIC33's too, #11044)
   for (const name of examples) { const m = /^(blinky|clock|lock|stopwatch|traffic|uart)-(arduino|esp32|esp32s3|esp32c3|devkitv1|xiaoc3|xiaos3|supermini|nanoesp32|d1mini|nodemcu|nano33ble|pico|microbit|nucleo|nucleof446|bluepill|blackpill|g2et|fr2433|picdem2plus|picdem4|unor4|unor4wifi)$/.exec(name); if (m && fs.existsSync(new URL(`../examples/${name}/bench`, import.meta.url))) expected[name] = shield(boards[m[2]]); }
   assert.deepEqual(seen, expected);
   assert.ok(Object.keys(expected).length >= 15, 'the shields\' examples found');
