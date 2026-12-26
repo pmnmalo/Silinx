@@ -166,7 +166,11 @@ export const pipelineMethods = {
     // (a write's port: a state after the last read of its memory)
     if (writes.some((w) => at.cur.acc?.has(w.mem))) at.next();
     for (const w of writes) (at.cur.acc ||= new Set()).add(w.mem);
+    // (a stream's access: a state of its own, joined to its neighbours by pipeMem where none accesses that stream too, #10988)
+    const stream = this.accesses(s) && this.hasFifo(s);
+    if (stream && at.cur.stmts.length) at.next();
     at.cur.stmts.push(made);
+    if (stream) at.next();
     return at.cur;
   },
   /** A memory's or a stream's access in x (a stream's empty() and full() are not). */
