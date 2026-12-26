@@ -187,8 +187,7 @@ What each pin of a processor board can do is told once too (`core/board-function
 UARTs', SPIs' and I²Cs' signals, read from the tables the bench's engines run by, each chip's its own, from its
 documents, named there: a Mega 2560's PWM pins are the ATmega2560's and a Leonardo's the ATmega32U4's, not an Uno's; a
 chip with no table there has none said. A function the chip has and the bench's run does not do is there and says so
-(a Pico's CTS and RTS, a PIC24's AN16 to AN23, a dsPIC33's motor control PWM, a PIC32's output compares and I²C, a PIC16F877A's SPI, an MSP430's STE, an Uno R4
-Minima's ADC, PWM, SPI and I²C, #10124), one it has not is not (a PICDEM
+(a Pico's CTS and RTS, a PIC24's AN16 to AN23, a dsPIC33's motor control PWM, a PIC32's output compares and I²C, a PIC16F877A's SPI, an MSP430's STE), one it has not is not (a PICDEM
 4's PIC16F628A has no ADC, RA0 to RA3 its comparators', and its RA5 is an input only, so that Check Bench refuses it
 as a GPIO's output), and an STM32's modules that are not run are named (SPI2, I2C2…). An FPGA board's pins do what its
 design gives them.
@@ -283,7 +282,8 @@ dsPIC33EP512MU810's RB0…RB15, RC1…RC4, RE8, RE9, RA6, RA7 and RE0…RE7 (AN0
 PIC16F648A's RA0…RA3 (its comparators': it has no ADC), a PIC12F675's GP0, GP1, GP2 and GP4 (AN0…AN3), a PIC12F629's
 GP0 and GP1 (its comparator's: it has no ADC), a PIC16F818's or PIC16F819's RA0…RA4 (AN0…AN4), a PIC16F676's or PIC16F684's
 RA0, RA1, RA2, RA4 and RC0…RC3 (AN0…AN7), a PIC16F630's RA0 and RA1 (its comparator's: it has no ADC), a Nano 33 BLE's
-analog pins (its chip's), an ESP8266 board's A0. On an FPGA board, they are
+analog pins (its chip's), an ESP8266 board's A0, an Uno R4's A0…A5 with D4 and D5 (the Minima)
+or D10 and D13 (the WiFi). On an FPGA board, they are
 its analog header's pins, the XADC's VAUXP and VAUXN: the Basys 3's JXADC (XA1 VAUX6, XA2 VAUX14, XA3 VAUX7, XA4 VAUX15).
 
 - **The voltage pin.** Each such pin has a voltage pin of its own, `~<pin>` (`~A0`): an output of the circuit's node and
@@ -294,7 +294,7 @@ its analog header's pins, the XADC's VAUXP and VAUXN: the Basys 3's JXADC (XA1 V
   within that microsecond goes out with a later sample, at the latest at the window's end.
 - **How each device converts it.** A microcontroller's ADC converts its pin's voltage against its reference and in its
   resolution, clamped to its range. An AVR uses AVCC, 10 bits; an RP2040 and an RP2350 3.3 V, 12 bits; an STM32 VDDA,
-  its ADC's bits; an MSP430 its ADC's reference; a PIC24 AVDD or VREF+. An ESP32's MicroPython ADC uses its attenuation's
+  its ADC's bits; an Uno R4 5 V, 14 or 12 bits; an MSP430 its ADC's reference; a PIC24 AVDD or VREF+. An ESP32's MicroPython ADC uses its attenuation's
   full scale, and a micro:bit's `read_analog` 3.3 V in 10 bits. With no voltage given (no circuit on the pin, or null
   again) an ADC reads the pin's level, 0 V or its supply, as before. An MSP430's ADC is the exception: it reads 0 V, as
   before.
@@ -1307,10 +1307,35 @@ An Arduino Uno R4 Minima (`board: 'uno-r4-minima'`, #10124) is a microcontroller
 Renesas RA4M1. Its device kind is `mcu:ra4m1`; in New Project it is an Arduino (its Board Type), its examples its own.
 
 - **Its engine** is silinx-cortexm (`core/bench-sim-ra4m1.js`): the Cortex-M4F instruction by instruction, and the
-  RA4M1's clocks, ports, interrupt links (ICU), AGT timers and SCI0, SCI1, SCI2 and SCI9 as UARTs. Its program starts at 0x4000, as
-  after Arduino's bootloader, which is not run. Not simulated yet, each said when the program uses it: the GPT timers and
-  their PWM, the ADC, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA. Its board part has no **+ SPI** nor
-  **+ I²C** until then.
+  RA4M1's clocks, ports, interrupt links (ICU), AGT timers, GPT timers, 14-bit ADC, SPI0 and SPI1, IIC0 and IIC1, and SCI0, SCI1, SCI2 and SCI9 as UARTs. Its program starts
+  at 0x4000, as after Arduino's bootloader, which is not run. Not simulated yet, each said when the program uses it: the
+  DAC, CAN, the USB, the RTC, the watchdogs, DMA.
+- **Its PWM** is its GPT timers' (GPT0 to GPT7, by the RA4M1's hardware manual, section 22), on every header pin but A0 to A3: saw
+  waves up and down, one-shot pulses, the three triangle waves, their buffers, the 0 % and 100 % duties, their interrupts, several
+  timers started, stopped or cleared at once. An output set at the cycle's start and cleared by GTCCRA is high for GTCCRA + 1
+  counts of GTPR + 1 (the manual's table 22.5, note 2; not confirmed on a real board). Not simulated, each said once: the input capture, the dead time, the output disable, a start, a stop,
+  a clear or a count by a pin or an event.
+- **Its ADC** is its RA4M1's ADC140 (the manual's section 35), on A0 to A5 and on D4 and D5 (the Minima) or D10 and D13 (the
+  WiFi): a scan of the channels chosen, once or for ever, started by the program; 14 or 12 bits of 5 V (AVCC0's and VREFH0's on
+  both boards), to the nearest step, with no noise and no error; sums, means, the self-diagnosis, the temperature sensor (at
+  25 °C), the internal reference, the scan's end as an interrupt. A conversion takes the manual's time (table 35.10), and its
+  voltage is the one at its sampling's end. A clock, a sampling time, a setting or a pin the manual forbids is said once. Not
+  simulated, each said once: the triggers, the group scan, the double trigger, the windows' comparison, the disconnection
+  detection; nor a voltage on AREF.
+- **Its SPI** (**+ SPI**) is on D13 (SCK), D11 (MOSI), D12 (MISO) and D10 (SS): the Minima's SPI1, the WiFi's SPI0 (the manual's
+  section 31). A master or a slave, with its slave selects or without them; the four modes; 8 to 16, 20, 24 or 32 bits, the most or
+  the least significant first; the parity, the loopbacks, the clock's auto-stop, its errors and its interrupts. A frame's rate, its
+  delays and its edges are the manual's (tables 31.3 and 31.8 to 31.10); a master drives its pins while MSTR is 1, its SPE 0 too
+  (table 31.5). A frame lost, a setting changed while the SPI is on and one the manual prohibits are said once. A slave with CPHA 0
+  takes one frame at each assertion of its select (31.3.10 (2)). Not simulated: the DTC and the DMAC. Not confirmed on a real board.
+- **Its I²C** (**+ I²C**) is its IIC1, on A5 (SCL) and A4 (SDA) of both boards (the manual's section 29). A master or a slave: start,
+  restart and stop conditions, the acknowledge, the automatic low-holds (RDRFS's and WAIT's too), three slave addresses of 7 or 10
+  bits, the general call, the device ID and SMBus's host address, the timeout, the extra clock, its interrupts. It follows its
+  lines' levels: a slave that stretches the clock is waited for, and an arbitration can be lost (in a circuit; a cable's SCL goes from its
+  master only, and the cable pulls both lines up). The rate is that of the manual's
+  expressions (29.2.16) with no rise nor fall time: on a real board SCL is slower by both. A line released with no pull-up, a byte
+  lost and a setting the manual prohibits are said once. Not simulated: the wakeup, the noise filter's rejection of a glitch, the
+  DTC and the DMAC. IIC0 is on no pin of the header (the WiFi's Qwiic connector is not simulated). Not confirmed on a real board.
 - **Its pins** are its header's, D0 to D13 and A0 to A5 (SCL is A5, SDA A4), at 5 V, the supply of its RA4M1: Check Bench
   warns of one that drives a 3.3 V input over a cable, as an Uno's. Its part's pins have pull-ups and no pull-downs.
 - **Its LEDs**: L is on D13; TX and RX are on P012 and P013, pins of its part on no header, on at 0 (each LED from 5 V

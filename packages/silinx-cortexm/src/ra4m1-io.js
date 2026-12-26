@@ -9,6 +9,8 @@ const PODR = 1, PDR = 4, PCR = 0x10, NCODR = 0x40, ASEL = 0x8000, PMR = 0x10000;
 const KEPT = 0x1f01fd75;   // (PmnPFS's bits a program writes)
 const PORTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const INPUT_ONLY = new Set(['P200', 'P214', 'P215']);
+// (every pin's function: [its port, its number, PSEL, the block's name])
+const FUNCTIONS = Object.entries(PSEL).flatMap(([pin, fns]) => Object.entries(fns).map(([k, [block, signal]]) => ({ pin, port: Number(pin[1]), n: Number(pin.slice(2)), k: Number(k), block, signal })));
 const pinOf = (port, n) => `P${port}${String(n).padStart(2, '0')}`;
 
 class Port extends Block {
@@ -54,6 +56,7 @@ export class Io extends Block {
 
   reset() {
     this.protect = 0x80;
+    this.kept = null;
     this.pfs.fill(0);
     // (the debug port's P108, P109, P110 and P300, the mode's P201, the USB's P914 and P915: 19.2.5's note 2)
     for (const [port, n, v] of [[1, 8, PMR | PCR], [1, 9, PMR], [1, 10, PMR | PCR], [2, 1, PCR], [3, 0, PMR | PCR], [9, 14, PMR], [9, 15, PMR]]) this.pfs[port * 16 + n] = v;
@@ -62,13 +65,24 @@ export class Io extends Block {
 
   refreshAll() { for (const p of PORTS) for (let n = 0; n < 16; n++) this.refresh(p, n); }
 
+  /** The pins given to a block (PMR, PSEL), as its FUNCTIONS: found once, until a PFS is written (asked at every edge of a bus). */
+  givenTo(block) {
+    this.kept ??= new Map();
+    let pins = this.kept.get(block);
+    if (!pins) this.kept.set(block, pins = FUNCTIONS.filter((f) => { const c = this.pfs[f.port * 16 + f.n]; return f.block === block && c & PMR && ((c >>> 24) & 31) === f.k; }));
+    return pins;
+  }
+
+  /** The pins given to a block told again: its outputs changed. */
+  refreshOf(block) { for (const f of this.givenTo(block)) this.refresh(f.port, f.n); }
+
   /** A pin's drive and pull told to the part. */
   refresh(port, n) {
     const name = pinOf(port, n);
     if (!this.has.has(name)) return;
-    const c = this.pfs[port * 16 + n], drain = !!(c & NCODR);
+    const c = this.pfs[port * 16 + n], given = c & PMR ? PSEL[name]?.[(c >>> 24) & 31] : null, drain = !!(c & NCODR) || !!given?.[0].startsWith('IIC');   // (an IIC's pins: open drain)
     let v = null, out = !(c & PMR) && !!(c & PDR);
-    if (c & PMR) { const fn = PSEL[name]?.[(c >>> 24) & 31]; out = fn?.[1] === 'TXD'; v = fn ? this.soc.sci(fn[0])?.output(fn[1]) ?? null : null; }
+    if (c & PMR) { v = given ? this.soc.block(given[0])?.output(given[1]) ?? null : null; out = given?.[1] === 'TXD' || v !== null; }
     else if (out) v = c & PODR;
     this.soc.pinChanged(name, drain && v === 1 ? null : v, (c & PCR) && !out ? 1 : null, drain);
   }
@@ -76,12 +90,12 @@ export class Io extends Block {
   /** What a program reads on a pin: its level, 0 when it floats or is analog. */
   input(port, n) { return this.pfs[port * 16 + n] & ASEL ? 0 : this.soc.pinLevel(pinOf(port, n)) ?? 0; }
 
-  /** The first pin given to an SCI's signal, or null. */
-  pinFor(sci, signal) {
-    for (const [pin, fns] of Object.entries(PSEL)) {
-      const c = this.pfs[Number(pin[1]) * 16 + Number(pin.slice(2))], fn = c & PMR ? fns[(c >>> 24) & 31] : null;
-      if (fn && fn[0] === sci && fn[1] === signal) return pin;
-    }
+  /** Whether a pin is an analog one (ASEL). */
+  analog(pin) { return !!(this.pfs[Number(pin[1]) * 16 + Number(pin.slice(2))] & ASEL); }
+
+  /** The first pin given to a block's signal, or null. */
+  pinFor(block, signal) {
+    for (const f of this.givenTo(block)) if (f.signal === signal) return f.pin;
     return null;
   }
 
@@ -93,6 +107,7 @@ export class Io extends Block {
       this.soc.say(`${pinOf(i >> 4, i & 15)}'s PFS written while PWPR protects it (PFSWE is 0): the write is lost`, 'pwpr');
       return;
     }
+    this.kept = null;
     this.pfs[i] = v & (INPUT_ONLY.has(pinOf(i >> 4, i & 15)) ? KEPT & ~(PDR | PODR) : KEPT);
     this.refresh(i >> 4, i & 15);
   }

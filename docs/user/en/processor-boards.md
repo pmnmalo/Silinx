@@ -176,9 +176,183 @@ We have not tried it on a real board.
 An **Arduino Uno R4 Minima** is an Arduino on the outside, with a different processor: a Renesas RA4M1, an ARM Cortex-M4. Its
 program in Silinx is C on the part's registers (`#include "ra4m1.h"`), not a sketch. Its pins are at 5 V, as an Uno's.
 Its serial port is on D1 and D0, and its terminal on the bench stands for a USB-serial adapter there: the board's own USB is not
-simulated. Its PWM, analog inputs, SPI and I²C are not simulated yet; a program that uses them is told so. D11 and D12 belong
+simulated. The parts not simulated say so once in the console. D11 and D12 belong
 to the debugger after a reset, so a program that uses them first writes 0 to their `PmnPFS`, as `board.c` of its
 examples does. Silinx does not write it on the board yet: Build makes its `.hex`.
+
+Its **PWM** comes from its eight GPT timers, on any header pin but A0 to A3. Each timer has two outputs, A and B; the board's pins
+say which (D9 is `GTIOC7B`: timer 7, output B). This program gives D9 1 kHz at 25 %, on the Minima and on the WiFi:
+
+```c
+#include "ra4m1.h"
+
+int main(void) {
+  R_MSTP->MSTPCRD &= ~R_MSTP_MSTPCRD_MSTPD6_Msk;          /* GPT2 to GPT7 on (MSTPD5: GPT0 and GPT1) */
+  R_PFS_Unlock();
+  R_PFS->PORT[3].PIN[3].PmnPFS = (3UL << R_PFS_PORT_PIN_PmnPFS_PSEL_Pos) | R_PFS_PORT_PIN_PmnPFS_PMR_Msk;   /* D9: P303 */
+  R_PFS_Lock();
+  R_GPT7->GTPR = 48000 - 1;                               /* the period: 48000 counts of 48 MHz, 1 ms */
+  R_GPT7->GTCCR[1] = 12000 - 1;                           /* output B at 1 for 12000 of them */
+  R_GPT7->GTIOR = R_GPT0_GTIOR_OBE_Msk | (0x19UL << R_GPT0_GTIOR_GTIOB_Pos);   /* 1 as a period starts, 0 at GTCCR[1] */
+  R_GPT7->GTCR = R_GPT0_GTCR_CST_Msk;                     /* it counts */
+  for (;;) __WFI();
+}
+```
+
+`GTCCR[0]` is output A's, `GTCCR[1]` output B's. For 0 % or 100 %, use `GTUDDTYC`. Not simulated in the GPT timers:
+
+- the input capture (measuring a pulse on a pin);
+- the dead time between two outputs;
+- the output disable (POEG) and the three-phase outputs (GPT_OPS);
+- a timer started, stopped, cleared or counted by a pin or by an event: only the program does it.
+
+A program that asks for one of them is told so in the console, once. How long an output stays at 1, one count more than `GTCCR`,
+is Renesas's manual's; no real board has confirmed it yet.
+
+Its **analog inputs** are A0 to A5, and D4 and D5 on the Minima, D10 and D13 on the WiFi. Its 14-bit ADC reads 0 to 5 V as 0 to
+16383 (0 to 4095 in 12 bits): wire a potentiometer to A0 on the bench and turn it. Each pin is a channel of the ADC (A0 is
+`AN009`); the board's pins say which. This program puts D9 at 1 while A0 is over 2.5 V, on both boards:
+
+```c
+#include "ra4m1.h"
+
+int main(void) {
+  R_MSTP->MSTPCRD &= ~R_MSTP_MSTPCRD_MSTPD16_Msk;         /* the ADC on */
+  R_PFS_Unlock();
+  R_PFS->PORT[0].PIN[14].PmnPFS = R_PFS_PORT_PIN_PmnPFS_ASEL_Msk;   /* A0: P014, an analog pin */
+  R_PFS_Lock();
+  R_PORT3->PDR |= 1U << 3;                                /* D9: P303, an output */
+  R_ADC0->ADCER = 3U << R_ADC0_ADCER_ADPRC_Pos;           /* 14 bits */
+  R_ADC0->ADANSA[0] = 1U << 9;                            /* AN009 alone */
+  for (;;) {
+    R_ADC0->ADCSR = R_ADC0_ADCSR_ADST_Msk;                /* one conversion */
+    while (R_ADC0->ADCSR & R_ADC0_ADCSR_ADST_Msk) { }
+    if (R_ADC0->ADDR[9] > 8191) R_PORT3->POSR = 1U << 3; else R_PORT3->PORR = 1U << 3;
+  }
+}
+```
+
+On the bench the ADC has no noise and no error: on a real board the last bits move. Not simulated in it, each said once:
+
+- a scan started by a timer or by a pin (the triggers), the group scan and the double trigger;
+- the comparison with a window;
+- the disconnection detection.
+
+A voltage on AREF is not simulated either: the reference is the board's 5 V.
+
+Its **SPI** is on D13 (SCK), D11 (MOSI) and D12 (MISO), with D10 for the slave select. **+ SPI** on the board's part gives it the
+interface, for a cable to another board. This program, for the Minima, sends three bytes at 125 kHz in mode 0 and keeps the answers:
+
+```c
+#include "ra4m1.h"
+
+#define PIN(port, n) R_PFS->PORT[port].PIN[n].PmnPFS
+#define SPI_PIN ((6UL << R_PFS_PORT_PIN_PmnPFS_PSEL_Pos) | R_PFS_PORT_PIN_PmnPFS_PMR_Msk)
+
+volatile uint8_t got[3];
+
+static uint8_t transfer(uint8_t byte) {
+  R_SPI1->SPDR_BY = byte;
+  while (!(R_SPI1->SPSR & R_SPI0_SPSR_SPRF_Msk)) { }      /* until the answer is in */
+  return R_SPI1->SPDR_BY;
+}
+
+int main(void) {
+  R_MSTP->MSTPCRB &= ~R_MSTP_MSTPCRB_MSTPB18_Msk;         /* SPI1 on */
+  R_PORT1->PODR |= 1U << 12;                              /* D10: P112, an output at 1 */
+  R_PORT1->PDR |= 1U << 12;
+  R_PFS_Unlock();
+  PIN(1, 9) = 0;                                          /* D11 and D12 taken from the debugger */
+  PIN(1, 10) = 0;
+  PIN(1, 9) = SPI_PIN;                                    /* D11: MOSI */
+  PIN(1, 10) = SPI_PIN;                                   /* D12: MISO */
+  PIN(1, 11) = SPI_PIN;                                   /* D13: SCK */
+  R_PFS_Lock();
+  R_SPI1->SPBR = 192 - 1;                                 /* 48 MHz / 2 / 192: 125 kHz */
+  R_SPI1->SPDCR = R_SPI0_SPDCR_SPBYT_Msk;                 /* SPDR by bytes */
+  R_SPI1->SPCMD0 = 7U << R_SPI0_SPCMD0_SPB_Pos;           /* 8 bits, the most significant first, mode 0 */
+  R_SPI1->SPCR = R_SPI0_SPCR_MSTR_Msk | R_SPI0_SPCR_SPMS_Msk | R_SPI0_SPCR_SPE_Msk;   /* a master, D10 the program's */
+  R_PORT1->PORR = 1U << 12;                               /* D10 at 0: the slave is selected */
+  for (int i = 0; i < 3; i++) got[i] = transfer(0x41 + i);
+  R_PORT1->POSR = 1U << 12;
+  for (;;) __WFI();
+}
+```
+
+A program that keeps the SPI or the I²C busy, or computes without a pause, runs slower than real time; the bench's status line says how fast it goes.
+
+On the WiFi the same header pins are SPI0's: write `R_SPI0` for `R_SPI1` and `MSTPB19` for `MSTPB18`; D10 is P103, D11 is P411,
+D12 is P410 and D13 is P102. The SPI can drive D10 by itself too (its `SSL0`), and be a slave. A byte written before the last one has
+left the buffer is lost, and the console says so once. A 3.3 V board's output on D12 may not be read: use a level shifter
+(Check Bench warns). Not simulated: its transfers by DMA. We have not tried it on a real board.
+
+Its **I²C** is on A4 (SDA) and A5 (SCL), or SDA and SCL beside AREF, the same pins. **+ I²C** on the board's part gives it the interface.
+It is `IIC1` on both boards. This program writes a byte to the device at the address 0x42, then reads one from it, at 100 kHz:
+
+```c
+#include "ra4m1.h"
+
+#define PIN(port, n) R_PFS->PORT[port].PIN[n].PmnPFS
+#define I2C_PIN ((7UL << R_PFS_PORT_PIN_PmnPFS_PSEL_Pos) | R_PFS_PORT_PIN_PmnPFS_PMR_Msk)
+#define ADDRESS 0x42
+
+volatile uint8_t got;
+
+static void until(uint8_t flag) { while (!(R_IIC1->ICSR2 & (flag | R_IIC0_ICSR2_NACKF_Msk))) { } }   /* or no answer */
+
+static void start(uint8_t byte) {
+  while (R_IIC1->ICCR2 & R_IIC0_ICCR2_BBSY_Msk) { }
+  R_IIC1->ICCR2 |= R_IIC0_ICCR2_ST_Msk;
+  until(R_IIC0_ICSR2_TDRE_Msk);
+  R_IIC1->ICDRT = byte;                                   /* the address, then 0 to write or 1 to read */
+}
+
+static void stop(void) {
+  R_IIC1->ICSR2 &= ~R_IIC0_ICSR2_STOP_Msk;
+  R_IIC1->ICCR2 |= R_IIC0_ICCR2_SP_Msk;
+}
+
+static void stopped(void) {
+  while (!(R_IIC1->ICSR2 & R_IIC0_ICSR2_STOP_Msk)) { }
+  R_IIC1->ICSR2 &= ~(R_IIC0_ICSR2_STOP_Msk | R_IIC0_ICSR2_NACKF_Msk);
+}
+
+int main(void) {
+  R_MSTP->MSTPCRB &= ~R_MSTP_MSTPCRB_MSTPB8_Msk;          /* IIC1 on */
+  R_PFS_Unlock();
+  PIN(1, 0) = I2C_PIN;                                    /* A5: P100, SCL */
+  PIN(1, 1) = I2C_PIN;                                    /* A4: P101, SDA */
+  R_PFS_Lock();
+  R_IIC1->ICCR1 |= R_IIC0_ICCR1_IICRST_Msk;               /* reset, then set up while it is held in it */
+  R_IIC1->ICCR1 |= R_IIC0_ICCR1_ICE_Msk;
+  R_IIC1->ICMR1 = R_IIC0_ICMR1_BCWP_Msk | (2U << R_IIC0_ICMR1_CKS_Pos);   /* counts at 24 MHz / 4: 6 MHz */
+  R_IIC1->ICBRL = 0xE0 | 27;                              /* SCL low, then high: 27 + 3 counts each */
+  R_IIC1->ICBRH = 0xE0 | 27;
+  R_IIC1->ICCR1 &= ~R_IIC0_ICCR1_IICRST_Msk;
+
+  start(ADDRESS << 1);
+  until(R_IIC0_ICSR2_TDRE_Msk);
+  R_IIC1->ICDRT = 0x07;
+  until(R_IIC0_ICSR2_TEND_Msk);
+  stop();
+  stopped();
+
+  start(ADDRESS << 1 | 1);
+  until(R_IIC0_ICSR2_RDRF_Msk);
+  R_IIC1->ICMR3 |= R_IIC0_ICMR3_WAIT_Msk | R_IIC0_ICMR3_ACKWP_Msk;   /* one byte alone: the last, not acknowledged */
+  R_IIC1->ICMR3 |= R_IIC0_ICMR3_ACKBT_Msk;
+  (void) R_IIC1->ICDRR;                                   /* this first read starts the byte's clock */
+  until(R_IIC0_ICSR2_RDRF_Msk);
+  stop();
+  got = R_IIC1->ICDRR;                                    /* the byte; the stop goes out after this read */
+  stopped();
+  for (;;) __WFI();
+}
+```
+
+Each line of the bus needs a pull-up resistor. A cable has them; in a circuit, wire one from SDA and one from SCL to the supply. Without them the console
+says the line does not rise. On a real board SCL is a little slower than here, by the time its lines take to rise. Not simulated:
+waking from standby, and transfers by DMA. We have not tried it on a real board.
 
 An **Arduino Uno R4 WiFi** has the same RA4M1, programmed the same way, with different pins of it on the header: L is P102, and D11
 and D12 need nothing first. `board.c` of its examples has them all. Three things are its own:

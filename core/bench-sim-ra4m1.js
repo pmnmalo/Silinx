@@ -11,6 +11,7 @@
 import { UNO_R4_MINIMA_PINS, UNO_R4_WIFI_PINS } from './uno-r4-pins.js';
 import { Ra4m1Node, RA4M1 } from '../packages/silinx-cortexm/src/index.js';
 import { ContractNode } from './bench-contract.js';
+import { adcPins } from './bench-analog.js';
 import { ArmBoard } from './bench-sim-stm32.js';
 import { RA4M1_START } from './ra4m1-compile.js';
 
@@ -20,9 +21,10 @@ const PINS = { 'uno-r4-minima': UNO_R4_MINIMA_PINS, 'uno-r4-wifi': UNO_R4_WIFI_P
 /** What silinx-cortexm models of the RA4M1 and what it does not (the node contract's fidelity notes, #5499). */
 export const UNO_R4_FIDELITY = [
   { kind: 'models', text: 'the Cortex-M4F instruction by instruction at ICLK (as its clock registers set it): its exceptions, NVIC, SysTick, DSP instructions and FPU' },
-  { kind: 'models', text: 'the RA4M1\'s clocks, ports, interrupt links (ICU), AGT timers and SCI0, SCI1, SCI2 and SCI9 as UARTs' },
+  { kind: 'models', text: 'the RA4M1\'s clocks, ports, interrupt links (ICU), AGT timers, GPT timers with their PWM, 14-bit ADC, SPI0 and SPI1, IIC0 and IIC1, and SCI0, SCI1, SCI2 and SCI9 as UARTs' },
   { kind: 'approximates', text: 'the instructions\' cycles as the Cortex-M4 manual gives them, no flash wait states; an oscillator is stable as soon as it is started' },
-  { kind: 'omits', text: 'Arduino\'s bootloader (the program is started at 0x4000, as after it), the GPT timers and their PWM, the ADC, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said (their registers read 0)' },
+  { kind: 'approximates', text: 'an ADC input at its circuit\'s voltage, else its pin\'s level, 0 V or 5 V, with no noise and no error; the temperature sensor at 25 °C' },
+  { kind: 'omits', text: 'Arduino\'s bootloader (the program is started at 0x4000, as after it), the GPT timers\' input capture, dead time and starts by a pin, the ADC\'s triggers, group scan and comparison, the DAC, CAN, the USB, the RTC, the watchdogs, DMA: each said' },
 ];
 
 /** The Uno R4 WiFi's: the same part's, and what of the board itself is simulated. */
@@ -36,8 +38,8 @@ export const UNO_R4_WIFI_FIDELITY = [
 
 /** The part's node with its pins by the board's names. */
 class NamedNode extends Ra4m1Node {
-  constructor(image, names, circuit) {
-    super({ start: RA4M1_START, image, circuit: circuit.map((p) => names[p] ?? p) });
+  constructor(image, names, circuit, pullUp) {
+    super({ start: RA4M1_START, image, circuit: circuit.map((p) => names[p] ?? p), pullUp: pullUp.map((p) => names[p] ?? p) });
     this.partPin = names;
     this.boardPin = Object.fromEntries(Object.entries(names).map(([name, pin]) => [pin, name]));
     this.pins = this.pins.map((p) => this.boardPin[p] ?? p);
@@ -46,6 +48,7 @@ class NamedNode extends Ra4m1Node {
   value(pin) { return super.value(this.partPin[pin] ?? pin); }
   pulled(pin) { return super.pulled(this.partPin[pin] ?? pin); }
   setInput(pin, value) { super.setInput(this.partPin[pin] ?? pin, value); }
+  setAnalog(pin, volts) { super.setAnalog(this.partPin[pin] ?? pin, volts); }
   /** Its messages, their pins by the board's names (D12, not P110). */
   messages() { return super.messages().map((m) => ({ ...m, text: m.text.replace(/\bP\d{3}\b/g, (p) => this.boardPin[p] ?? p) })); }
 
@@ -57,10 +60,10 @@ class NamedNode extends Ra4m1Node {
 }
 
 /** The Uno R4 as an engine with the contract's run of its own (wrapped by unoR4Contract); `board`: which, the Minima; `circuit`: its pins a circuit or
- *  a cable is on, their shorts said there (#10295). */
+ *  a cable is on, their shorts said there (#10295); `pullUp`: those an I²C cable pulls up (#10124). */
 export class UnoR4Board extends ArmBoard {
-  constructor({ board = 'uno-r4-minima', firmware, circuit = [] } = {}) {
-    super({ make: (image) => new NamedNode(image, PINS[board], circuit), sram: RA4M1.sram, base: RA4M1_START, firmware });
+  constructor({ board = 'uno-r4-minima', firmware, circuit = [], pullUp = [] } = {}) {
+    super({ make: (image) => new NamedNode(image, PINS[board], circuit, pullUp), analog: adcPins({ kind: 'mcu', board }), sram: RA4M1.sram, base: RA4M1_START, firmware });
   }
 
   /** What the part itself drives on a pin, by the board's name or the part's (ArmBoard's). */

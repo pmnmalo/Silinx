@@ -93,6 +93,9 @@ function wiredPins(id, { sys, plan }) {
   return [...new Set([...circuit, ...cable])].filter(p => !idle.has(p));
 }
 
+// a node's pins on an I²C cable, whose lines its cable pulls up (#10124)
+const pulledUpPins = (id, { plan }) => (plan?.wires ?? []).filter(w => w.kind === 'i2c' && w.from.startsWith(`${id}.`)).map(w => w.from.slice(id.length + 1));
+
 // a PS's registers in the PL (the plan's ps entry `q`): its program's function's hardware, #9246, at FCLK0
 const psPl = (q, ctx) => (q.pl?.fn ? { ...q.pl, fn: { ...q.pl.fn, node: new CompiledNode({ ...ctx.psFns[q.id], period: Math.round(1e12 / q.pl.fclkHz) }) } } : q.pl ?? null);
 
@@ -173,7 +176,7 @@ export const NODE_KIND_LIST = [
     // (silinx-cortexm's RA4M1 behind the contract, #10124: an Arduino Uno R4's, its inputs replayed)
     id: 'mcu:ra4m1', kind: 'mcu', arch: 'ra4m1', saves: 'replay',
     fidelity: [{ on: b => b?.id !== 'uno-r4-wifi', notes: UNO_R4_FIDELITY }, { on: b => b?.id === 'uno-r4-wifi', notes: UNO_R4_WIFI_FIDELITY }],
-    create: (n, ctx) => ({ node: unoR4Contract({ board: n.board, firmware: program(n, ctx), circuit: [...wiredPins(n.id, ctx), ...idlePins(n.id, ctx)] }), terminal: null }),
+    create: (n, ctx) => ({ node: unoR4Contract({ board: n.board, firmware: program(n, ctx), circuit: [...wiredPins(n.id, ctx), ...idlePins(n.id, ctx)], pullUp: pulledUpPins(n.id, ctx) }), terminal: null }),
     pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {

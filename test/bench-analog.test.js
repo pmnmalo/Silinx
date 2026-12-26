@@ -52,6 +52,7 @@ test('#9268 the ADC pins of each kind of node, its voltage pins\' names', () => 
   assert.deepEqual(of('esp32-c3-devkitm'), ['GPIO0', 'GPIO1', 'GPIO2', 'GPIO3', 'GPIO4', 'GPIO5']);
   assert.deepEqual(of('microbit-v2'), ['P0', 'P1', 'P2', 'P3', 'P4', 'P10']);
   assert.deepEqual(of('bluepill'), ['PA0', 'PA1', 'PA2', 'PA3', 'PA4', 'PA5', 'PA6', 'PA7', 'PB0', 'PB1']);
+  assert.deepEqual([of('uno-r4-minima'), of('uno-r4-wifi')], [['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'D4', 'D5'], ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'D10', 'D13']]);   // (#10124)
   assert.deepEqual(of('msp-exp430g2et'), ['P1_0', 'P1_1', 'P1_2', 'P1_3', 'P1_4', 'P1_5', 'P1_6', 'P1_7']);
   assert.equal(of('explorer-1632').length, 16);
   assert.deepEqual([of('explorer-1632-pic32').length, of('explorer-1632-pic32')[0], of('explorer-1632-pic32')[15]], [16, 'RB0', 'RB15']);   // (#5506)

@@ -37,6 +37,7 @@ const ADC = {
   pic16: (b) => PIC16_ADC[b.mcu] ?? RANGE('RA', 0, 3),
   nrf52840: (b) => esp32Chip(b.chip).adc.map((g) => `P${g}`),
   nrf52: () => ['P0', 'P1', 'P2', 'P3', 'P4', 'P10'],
+  ra4m1: (b) => [...RANGE('A', 0, 5), ...(b.id === 'uno-r4-wifi' ? ['D10', 'D13'] : ['D4', 'D5'])],   // (its ADC's AN000…: #10124)
   esp32: (b) => (b.chip === 'esp8266' ? ['A0'] : (esp32Chip(b.chip)?.adc ?? []).map((g) => `GPIO${g}`)),   // (an ESP8266's one, on no GPIO, #10123)
 };
 /** An STM32's ADC pins (its part's pins among them, a node's). */

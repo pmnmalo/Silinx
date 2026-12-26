@@ -112,7 +112,7 @@ export const DEVICE_CLASSES = {
         builds: ['stm32'], programmers: ['stlink'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
       // (an Arduino Uno R4's, #10124: its C, its headers and its GNU assembly, by Silinx's clang; an Arduino in New Project, its
       // boards' `type`. No drawing's C yet, nor its programming: its bootloader takes a program over its USB)
-      ra4m1: { text: 'an RA4M1 (Arduino Uno R4)', buses: [], firmware: BUILT_FIRMWARE,
+      ra4m1: { text: 'an RA4M1 (Arduino Uno R4)', buses: BUSES, firmware: BUILT_FIRMWARE,
         builds: ['ra4m1'], programmers: [], langs: ['c'], sources: ['c_source', 'c_header', 'assembly'], imports: [...GCC], exts: GNU_ASM },
       msp430: { text: 'an MSP430 (LaunchPad)', type: 'MSP430 LaunchPad', buses: BUSES, firmware: BUILT_FIRMWARE,
         builds: ['msp430'], programmers: ['mspdebug'], langs: ['c'], sources: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS], imports: [...GCC, DRAWING], exts: GNU_ASM },
