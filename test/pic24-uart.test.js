@@ -162,3 +162,22 @@ test('#9294 regression: PERR and FERR are those of the character at the top of t
     assert.deepEqual(cpu.log, []);
   }
 });
+
+test('#11029 regression: UARTEN cleared clears UTXEN, UTXBRK and the errors, sets RIDLE and TRMT, and leaves the other control bits (DS39708B 21.4.2); on again, nothing is sent until UTXEN is set', async () => {
+  const { dev, mcu, cpu } = await dev16();
+  const sent = [], sta = () => cpu.rd(U2.STA, 0);
+  dev.uarts[1].onTransmit((b) => sent.push(b));
+  cpu.wr(U2.BRG, 34, 0); cpu.wr(U2.MODE, 0x8008, 0);
+  cpu.wr(U2.STA, 0xbce0, 0);                                        // UTXISEL 11, URXEN, UTXBRK, UTXEN, URXISEL 11, ADDEN
+  cpu.wr(U2.TX, 0x41, 0); cpu.wr(U2.TX, 0x42, 0);
+  assert.equal(sta() & 0x0c00, 0x0c00);
+  cpu.wr(U2.MODE, 0x0008, 0);
+  assert.equal(sta(), 0xb1f0, 'the transmitter off, its buffer empty');
+  assert.equal(cpu.rd(U2.BRG, 0), 34, 'UxBRG as it was');
+  cpu.wr(U2.MODE, 0x8008, 0); cpu.wr(U2.TX, 0x43, 0);
+  mcu.runTo(mcu.time + 1e9);
+  assert.deepEqual([sent, sta()], [[], 0xb1f0]);
+  cpu.wr(U2.STA, 0x1400, 0); cpu.wr(U2.TX, 0x44, 0);
+  mcu.runTo(mcu.time + 1e9);
+  assert.deepEqual([sent, cpu.log], [[0x44], []]);
+});

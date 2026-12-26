@@ -1456,7 +1456,10 @@ it needs the emulation.
 - **The Explorer 16/32's peripherals** (#5481): GPIO (the LEDs, the buttons), the Timers, UART, SPI, I²C, the ADC (the
   potentiometer, the temperature sensor), the character LCD through the PMP, PPS. A UART's PERR and FERR are those of
   the character at the top of its receive buffer, each read of UxRXREG bringing the next one's; either error raises the
-  UART's error interrupt (#9294).
+  UART's error interrupt (#9294). A UART turned off loses its UTXEN and UTXBRK too: on again, it sends once the program sets
+  UTXEN (#11029).
+- **Its page registers**: DSRPAG and DSWPAG are 0 after every reset (#11028): a program that reads or writes above 0x7FFF
+  before it sets them takes an address error trap, as on the chip. The dsPIC33E's are 1.
 - **XC16**: Silinx's, Microchip's XC16 in WebAssembly (#7813), by default, on the local server, through the MCP and in
   the browser edition; or Microchip's, installed by the user like ISE, on the local server or in its Docker image on the
   ISE machine (#5482: compiling a PIC24 device's firmware, below).
