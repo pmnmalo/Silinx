@@ -163,6 +163,10 @@ export function writeNow(L, val, ctx) {
 /** The value v with an x for each z. */
 export const noZ = v => (v.x && v.x & v.v ? V.mk(v.w, v.v & ~v.x, v.x, v.s) : v);
 
+// The value v of a Verilog assignment, driven strongly whatever it copies (IEEE 1800-2017 10.3.4, #11202): a weak bit, a pull's, is a 0 or a 1.
+// A connection of ports is no assignment: the two nets are one, the pull with it.
+export const strongOf = v => (v.h ? V.weak(v, 0n, v.d) : Array.isArray(v) ? v.map(strongOf) : v);
+
 // a Verilog gate's value (#11117): a z on an input is an x (IEEE 1364-2005 7.2 to 7.4), so its output is z only when it is a
 // tri-state gate's, disabled: s.gate then is the side of its condition that says so ('a' or 'b')
 function gateValue(s, ctx) {
@@ -185,7 +189,7 @@ function changeDelay(s, val, ctx) {
 }
 
 function prepAssign(s, ctx) {
-  const val = s.gate ? gateValue(s, ctx) : evalE(s.value, ctx);
+  const read = s.gate ? gateValue(s, ctx) : evalE(s.value, ctx), val = s.strong ? strongOf(read) : read;
   const writes = [];
   resolveTarget(s.target, ctx, writes);
   // Split the value for concatenation targets (MSB part first).

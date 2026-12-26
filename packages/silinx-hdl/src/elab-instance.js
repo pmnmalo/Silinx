@@ -462,7 +462,8 @@ function elabAssignItem(E, it) {
   // (a gate's: no z but a disabled one's, #11117; an operator's result, that of and, or, xor and not, has none)
   if (it.gate && !['bin', 'un'].includes(value.k)) body.gate = it.gate;
   if (E.lang === 'vhdl') { Object.assign(body, vhdlMech(E, it)); rangeCheck(body); }
-  else if (body.delay) body.inertial = true;   // Verilog: a change before the delay elapses replaces the pending one
+  else body.strong = true;   // (#11202)
+  if (E.lang === 'verilog' && body.delay) body.inertial = true;   // Verilog: a change before the delay elapses replaces the pending one
   if (it.delays) body.delays = [body.delay, ...it.delays.slice(1).map(d => vsize(E, bindExpr(E, d)))];
   addProc(E, {
     name: `assign_${it.loc?.line ?? ''}`, kind: 'assign', mode: 'comb', body, triggers: triggersOfReads(body),

@@ -215,7 +215,7 @@ function bindStmt0(E, s, loc) {
       const vbl = root.k === 'loc' || (root.k === 'svc' && root.op === 'sprop');
       const asg = {
         k: 'asg', target, value, nb: !!s.nonblocking && !vbl,
-        ...(E.lang === 'verilog' && s.nonblocking && vbl ? { nbl: true } : {}),
+        ...(E.lang === 'verilog' && { strong: true, ...(s.nonblocking && vbl && { nbl: true }) }),   // (strong: #11202)
         delay: s.delay ? vsize(E, bindExpr(E, s.delay, null, loc)) : null, delayUnit: E.lang === 'vhdl' ? 1 : E.timeUnit, prec: E.timePrec, loc,
       };
       if (E.lang === 'vhdl' && asg.nb) Object.assign(asg, vhdlMech(E, s));
