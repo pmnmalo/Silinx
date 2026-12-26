@@ -92,7 +92,20 @@ export function collectRW(body) {
   return { reads, writes };
 }
 
-export function triggersOfReads(n) {
+/** The signals read by the procedures that a statement calls, and by those that they or its functions call (#10963). */
+function readsInCalls(n) {
+  const reads = new Set(), seen = new Set(), bodies = [n];
+  while (bodies.length) walk(bodies.pop(), x => {
+    if ((x.k !== 'task' && x.k !== 'call') || !x.fn?.body || seen.has(x.fn)) return;
+    seen.add(x.fn);
+    bodies.push(x.fn.body);
+    for (const s of collectRW(x.fn.body).reads) reads.add(s);
+  });
+  return reads;
+}
+
+// calls: what the procedures it calls read in their own bodies too, as VHDL's process (all) does (IEEE 1076-2008, 11.3; not Verilog's @*)
+export function triggersOfReads(n, { calls = false } = {}) {
   if (!n) return [];
-  return [...collectRW(n).reads].map(sig => ({ sig, edge: 'any', pos: null }));
+  return [...new Set([...collectRW(n).reads, ...(calls ? readsInCalls(n) : [])])].map(sig => ({ sig, edge: 'any', pos: null }));
 }

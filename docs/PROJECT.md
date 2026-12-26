@@ -659,6 +659,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `std_logic_vector`s, whose `=` tells an x from a 0; numbers and conditions, which have no x in VHDL, are not. The
   don't-care bits are an item's (`z`, `?`; of `casex`, `x` too): a `z` or `x` that a signal has in simulation is compared
   as it is.
+* **VHDL's `process (all)`** (#10963) runs when any signal changes that it reads, or that a procedure or a function it calls reads in
+  its own body, at any depth (IEEE 1076-2008, 11.3). Verilog's `always @*` does not count what a task reads in its body (IEEE
+  1364-2005, 9.2.5).
 * **Initial values are translated** (#10243), both ways. Verilog to VHDL: what an `initial` block gives with constants (literals,
   parameters, bits and parts, `for` loops, a memory's elements) is the value its signals are declared with, over that of their
   own declarations; an output with one has an internal signal, `q_i`, as one the module reads. The rest of the block (delays,

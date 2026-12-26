@@ -443,7 +443,7 @@ function elabProcess(E, it) {
   let body = bindBlock(PE, it.body, it.loc);
   let mode, triggers = [];
   if (it.sens === null) mode = it.initial ? 'initial' : 'loop';
-  else if (it.sens === 'all') { mode = 'comb'; triggers = triggersOfReads(body); }
+  else if (it.sens === 'all') { mode = 'comb'; triggers = triggersOfReads(body, { calls: E.lang === 'vhdl' }); }
   else {
     triggers = it.sens.flatMap(s => bindTrigger(PE, s.expr, s.edge, it.loc));
     const edged = triggers.some(t => t.edge !== 'any');
