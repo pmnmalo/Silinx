@@ -443,6 +443,8 @@ function elabAssignItem(E, it) {
   if (E.lang === 'verilog') ctxSize(value, target.t.w);
   checkAssignable(E, target, value, it.loc);
   const body = { k: 'asg', target, value, nb: E.lang === 'vhdl', delay: it.delay ? vsize(E, bindExpr(E, it.delay)) : null, delayUnit: E.lang === 'vhdl' ? 1 : E.timeUnit, prec: E.timePrec, loc: it.loc };
+  // (a gate's: no z but a disabled one's, #11117; an operator's result, that of and, or, xor and not, has none)
+  if (it.gate && !['bin', 'un'].includes(value.k)) body.gate = it.gate;
   if (E.lang === 'vhdl') { Object.assign(body, vhdlMech(E, it)); rangeCheck(body); }
   else if (body.delay) body.inertial = true;   // Verilog: a change before the delay elapses replaces the pending one
   addProc(E, {
