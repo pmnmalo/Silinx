@@ -1516,7 +1516,8 @@ it needs the emulation.
   the exponent before rounding, XC16's (`0.0001f` prints `1e-04`, C's `0.0001`; Pedro, 2026-12-08). Its runtime has
   XC16's `<libpic30.h>` delays (`__delay32`, `__delay_ms`, `__delay_us`: the same cycles, #5938), `#pragma config` by
   XC16's names and values from Silinx's own table of the configuration words (the same words as XC16's), and a crt0
-  that starts a program with no initialised data (#7881); the drawings' C (the reactive model's) builds to XC16's own
+  that starts a program with no initialised data (#7881) and writes each variable above 0x7FFF through its own page, DSWPAG set
+  from its record (#11034, from the release after 0.1.2); the drawings' C (the reactive model's) builds to XC16's own
   `.hex`. Its devices' database is XC16's trimmed to the board's device (#7811: 19.6 KB of 12.9 MB), the same `.hex` and
   messages, a small program's build in about a tenth of the time.
 - **Where Silinx's emulator lives** (decided, Pedro, 2026-11-24): a monorepo package

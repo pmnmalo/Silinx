@@ -12,7 +12,7 @@ tool and no Microchip library.
 - **Its runtime** is Silinx's own: the **PIC24FJ1024GB610**'s header (`<xc.h>`: its special function registers, their
   bits' numbers and their bit-field structs, XC16's names: `LATAbits.LATA0`, `T1CONbits.TCKPS`, `IFS0bits.T1IF`),
   linker script (its memory, the reset and interrupt vectors, the configuration words) and crt0 (the stack, the C data's
-  initial values, the `priority(N)` functions, `main`), generated from the register map of Silinx's PIC24
+  initial values, an `__eds__` variable's through its page, the `priority(N)` functions, `main`), generated from the register map of Silinx's PIC24
   emulator (`silinx-pic24`); gcc's freestanding headers (`<stdint.h>`, `<stdbool.h>`, `<stddef.h>`, `<stdarg.h>`,
   `<limits.h>`); the helpers the compiler calls (`libgcc.a`: 32-bit division, 64-bit integers, `float` and `long double`
   arithmetic, comparisons and conversions, bit counts), GCC's own `libgcc2.c` and `fp-bit.c` built by the package's tools.

@@ -70,7 +70,7 @@ writeFileSync(`${out}/p24FJ1024GB610.gld`, [
 // crt0: the stack (from the linker's .stack: __SP_init, __SPLIM_init), the C data's initial values (the pic30
 // linker's .dinit records, bfd/elf32-pic30.c: three program words, the destination, the length in bytes and the format
 // (0 zeros, 1 two bytes a word, 2 three bytes a word, 3 a call: a priority(N) function, its address's low word the
-// destination and its high one the length (#7810); its EDS page from bit 7), a destination 0 the end),
+// destination and its high one the length (#7810); its EDS page from bit 7, DSWPAG's, #11034), a destination 0 the end),
 // the constants' page in the data space's upper half (C's const data, .const in the program memory, read through the PSV
 // window from 0x8000: DSRPAG its page, the linker's __const_psvpage), main, and a default handler that resets
 writeFileSync(`${out}/silinx-crt0.s`, [
@@ -89,7 +89,9 @@ writeFileSync(`${out}/silinx-crt0.s`, [
   '__data_init:                  ; w0 the records (TBLPAG their page)',
   '1:  tblrdl [w0], w2           ; the destination', '    add w0, #2, w0', '    cp0 w2', '    bra z, 9f',
   '    tblrdl [w0], w3           ; the length (bytes)', '    add w0, #2, w0',
-  '    tblrdl [w0], w4           ; the format', '    add w0, #2, w0', '    and #0x7f, w4',
+  '    tblrdl [w0], w4           ; the format', '    add w0, #2, w0',
+  // (#11034: a destination above 0x7FFF is written through its EDS page; DSWPAG is 0 after a reset, whose window traps)
+  '    lsr w4, #7, w5            ; its EDS page (0 below 0x8000, where no page is used)', '    mov w5, _DSWPAG', '    and #0x7f, w4',
   '    bra z, 2f', '    cp w4, #1', '    bra z, 4f', '    cp w4, #2', '    bra z, 6f', '    cp w4, #3', '    bra nz, 1b',
   '    push w0                   ; a call (a priority(N) function): w3:w2 its address', '    push _TBLPAG',
   '    rcall 8f', '    pop _TBLPAG', '    pop w0', '    bra 1b',
