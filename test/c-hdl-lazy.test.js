@@ -71,20 +71,32 @@ test('#10589 a load that fails, as with no network: the cause said by the source
 });
 
 // Each file that calls a synchronous function a C source's HDL may be made in: one that loads the compiler, or needs none, with why.
-const CALLS = /\b(viewHdl|viewProblem|linkModules|exportCSources|checkCFile|compileProject)\(/;
+const CALLS = /\b(viewHdl|viewProblem|linkModules|exportCSources|drawingCode|checkCFile|compileProject)\(/;
 const NO_NEED = {
   'core/view-hdl.js': 'synchronous: its callers', 'core/design-link.js': 'synchronous: its callers', 'core/xise.js': 'synchronous: its callers', 'core/drawing-code.js': 'synchronous: its callers',
   'core/drawing-sync.js': 'drawings only', 'core/drawn-sources.js': 'drawings only', 'core/grade-design.js': 'drawings only', 'core/example-levels.js': 'schematics only', 'web/js/drawings.js': 'drawings, and circuitsReady()',
   'web/js/processes.js': 'core/c-syntax.js, which brings it', 'server/mcp-check-file.js': 'core/c-syntax.js, which brings it',
 };
+// The functions of those synchronous modules: a module that takes one from there, or hands it on (`export * from`, server/xise.js), is a caller too.
+const MAKES = { 'core/view-hdl.js': ['viewHdl'], 'core/design-link.js': ['viewProblem', 'linkModules', 'benchNames'], 'core/xise.js': ['exportCSources'], 'core/drawing-code.js': ['drawingCode'] };
+const FROM = /^(?:import|export)\s+(\*|\{[^}]*\})[^;'"]*?from\s+'(\.[^']+)'/gm;
+/** Does the module `f` of the text `text` import or export one of them? */
+const takes = (f, text) => [...text.matchAll(FROM)].some(([, names, at]) => (MAKES[path.posix.join(path.posix.dirname(f), at)] ?? []).some((n) => names === '*' || names.split(/[^\w$]+/).includes(n)));
+test('#10998 a module that hands on a function a C source\'s HDL is made in is one of its callers', () => {
+  const at = (text, f = 'server/a.js') => takes(f, text);
+  assert.deepEqual([at("export * from '../core/xise.js';"), at("export { exportXise, exportCSources as c } from '../core/xise.js';"), at("import {\n  importXise,\n  exportCSources,\n} from '../core/xise.js';"), at("export * from './view-hdl.js';", 'core/b.js')], [true, true, true, true]);
+  assert.deepEqual([at("import { exportXise, importXise } from '../core/xise.js';"), at("import { benchNames } from './mcp-devices.js';"), at("// export * from '../core/xise.js';")], [false, false, false]);
+});
+
 test('#10589 every caller of what makes a C source\'s HDL loads the compiler, or says why not', () => {
   // (every folder of sources, at any depth: the packages' research scripts, the open flow's checks, too)
   const under = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (/^(node_modules|build|dist|vendor)$/.test(e.name) ? [] : under(`${d}/${e.name}`)) : /\.m?js$/.test(e.name) ? [`${d}/${e.name}`] : []));
   const files = ['core', 'web', 'server', 'scripts', 'packages', 'bin', 'examples'].filter((d) => fs.existsSync(path.join(ROOT, d))).flatMap(under);
   assert.ok(files.includes('packages/silinx-fpga/research/s3e-route/open-flow.mjs'));
   const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-  const callers = files.filter((f) => read(f).split('\n').some((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && CALLS.test(l.replace(/\s\/\/ .*$/, '').replace(/'[^']*'/g, "''"))));
+  const callers = files.filter((f) => takes(f, read(f)) || read(f).split('\n').some((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && CALLS.test(l.replace(/\s\/\/ .*$/, '').replace(/'[^']*'/g, "''"))));
   const loads = (f) => /await (loadCHdl|circuitsReady)\(|import (\(')?'?[./]*(core\/)?c-hdl-ready\.js'|import\('[./]*core\/c-hdl-ready\.js'\)/.test(read(f));
+  assert.ok(callers.includes('server/xise.js'));
   assert.deepEqual(callers.filter((f) => !loads(f) && !NO_NEED[f]), []);
   assert.deepEqual(Object.keys(NO_NEED).filter((f) => !callers.includes(f)), [], 'no longer a caller: out of the list');
 });
