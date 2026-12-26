@@ -69,6 +69,28 @@ test('#10266 a diode into an RC on a square wave: the circuit\'s own solver agai
   assert.ok(worst < 2e-3, `ngspice against the circuit's solver: ${worst} V at worst`);
 });
 
+test('#10950 a potentiometer turned while running, its wiper on a comparator\'s input and a voltmeter alone: ngspice as the circuit\'s own solver', async () => {
+  const parts = [{ id: 'P1', type: 'supply', x: -20, y: -20 }, { id: 'RV1', type: 'potentiometer', x: 0, y: 0, ohms: 10000, pos: 50 }, { id: 'U1', type: 'lm393', x: 10, y: 10 }, { id: 'VM1', type: 'voltmeter', x: 0, y: 10 }];
+  const at = (ref) => { const [id, n] = ref.split('.'); const q = partPins(parts.find((p) => p.id === id)).find((x) => String(x.n) === n); return [q.x, q.y]; };
+  const wires = [];
+  for (const l of [['P1.1', 'RV1.3', 'U1.8'], ['P1.2', 'RV1.1', 'U1.4', 'U1.2', 'U1.5', 'U1.6', 'VM1.2'], ['RV1.2', 'U1.3', 'VM1.1']]) for (const r of l.slice(1)) wires.push({ id: `w${wires.length + 1}`, points: [at(l[0]), at(r)] });
+  const s = createCircuitSim(normalizeCircuit({ name: 'pot', parts, wires }));
+  s.run();
+  s.recordSpice();
+  s.advance(1e6);
+  near(s.meters().VM1, 2.5, 1e-3, 'the wiper at 50 %');
+  s.setSensed('RV1', 'pos', 80);
+  s.advance(1e6);
+  near(s.meters().VM1, 4, 1e-3, 'at 80 %');
+  const n = spiceNetlist(s.spiceRecord());
+  assert.deepEqual(n.warnings, []);
+  const { result, errors } = await ng.run(n.text);
+  assert.deepEqual(errors, []);
+  const w = readSpiceResult(result, n.nodes), v = w.byNet.get(s.nets.pinNet.get('RV1.2'));
+  near(waveAt(w, v, 0.5e-3), 2.5, 1e-3, 'ngspice before the turn');
+  near(waveAt(w, v, 1.5e-3), 4, 1e-3, 'ngspice after it');
+});
+
 test('ngspice: a netlist it refuses, said', async () => {
   const r = await ng.run('bad\nR1 a\n.tran 1u 10u\n.end\n').catch((e) => e);
   assert.ok(r instanceof Error ? /ngspice/.test(r.message) : r.errors.length > 0, JSON.stringify(r?.errors ?? r?.message));

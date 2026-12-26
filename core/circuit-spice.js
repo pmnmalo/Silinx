@@ -14,6 +14,9 @@ import { generatorVolts } from './circuit-analog-devices.js';
 export const SPICE_EDGE = 1e-9;
 /** the most points the netlist's piecewise linear sources may have in all (a longer run: an error, shorten it) */
 export const SPICE_MAX_POINTS = 200000;
+// (Ω) from each node to the ground, the circuit's own solver's leakage (core/analog-mna.js GMIN): a node whose resistors
+// all changed while running has only behavioural sources, no conductance at ngspice's first iteration (#10950)
+const LEAK_OHMS = 1e12;
 const SINE_POINTS = 64;   // (points a period of a sine)
 
 const num = (v) => (v === 0 ? '0' : Number(v).toPrecision(9).replace(/\.?0+(e|$)/, '$1'));
@@ -120,6 +123,7 @@ export function spiceNetlist(rec, { title = 'Silinx circuit' } = {}) {
     if (points > SPICE_MAX_POINTS) throw new Error(`the run is too long for ngspice's sources (more than ${SPICE_MAX_POINTS} points): record a shorter one`);
   }
   for (const [key, name] of models) { const [is, n] = key.split(' '); lines.push(`.model ${name} D(IS=${is} N=${n})`); }
+  for (let i = 0; i < base; i++) lines.push(`RL${i} n${i} 0 ${num(LEAK_OHMS)}`);
   // (steps: a thousandth of the run, ngspice's own control between; from the capacitors' voltages when the recording
   // started, as the circuit's simulation had them, not from a DC operating point: UIC)
   lines.push(`.tran ${num(tstop / 1000)} ${num(tstop)} UIC`, '.end');

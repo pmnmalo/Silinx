@@ -744,6 +744,7 @@ console each voltmeter's reading (with Silinx's beside it) and each oscilloscope
   waveforms that follow; nothing it computes changes the digital side. The console says so at each run.
 - The netlist starts from the capacitors' voltages as the run had them (UIC), not from a DC operating point. A switch or
   a wire that changed while running: ngspice runs on the connections as they are at the end, and says so.
+  Each node has 1 TΩ to the ground, as in Silinx's own solver, so that no node is without a path to it.
 - **Where it runs:** on the local server (`silinx serve`, the app), not in the browser-only editions. ngspice is
   eecircuit-engine 1.9.0 (ngspice in WebAssembly), downloaded from npm the first time (about 11 MB, its SHA-256 checked)
   and kept in `~/.silinx/ngspice/`; Silinx does not ship it. Its licences are in THIRD-PARTY-NOTICES.md (its wrapper
