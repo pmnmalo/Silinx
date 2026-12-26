@@ -260,7 +260,7 @@ test('#2311 each descriptor\'s messages: the log\'s lines read, the markers the 
   for (const tool of TOOLS) {
     assert.equal(tool.messages.line, MESSAGE_LINE, tool.id);
     for (const k of ['stepFailed', 'done']) assert.ok(tracker.includes(tool.messages[k]), `${tool.id} ${k}`);
-    assert.ok(tracker.includes(tool.messages.stepStart.replace('STEP', '')) || read('server/ise.js').includes(tool.messages.stepStart), `${tool.id} stepStart`);
+    assert.ok(tracker.includes(tool.messages.stepStart.replace('STEP', '')) || read('server/ise-scripts.js').includes(tool.messages.stepStart), `${tool.id} stepStart`);
   }
 });
 

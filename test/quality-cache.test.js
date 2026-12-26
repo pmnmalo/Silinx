@@ -377,9 +377,9 @@ test('#6514 an ISE build\'s key: the same for an unchanged design in another fol
   // the report parsing of server/ise.js: a change before it (the build's running) does not change it, one in it does
   const ise = fs.readFileSync(path.join(ROOT, 'server', 'ise.js'), 'utf8');
   const code = iseReaderCode(ise);
-  assert.ok(code.length < ise.length / 3 && /export function parseSyr/.test(code) && /function utilLines/.test(code) && /export async function collectReports/.test(code));
-  assert.doesNotMatch(code, /export async function generateBuild/);
-  assert.equal(iseReaderCode(ise.replace('export function shQuote', 'export function shQuote2')), code);
+  assert.ok(code.length < ise.length && /export function parseSyr/.test(code) && /function utilLines/.test(code) && /export async function collectReports/.test(code));
+  assert.doesNotMatch(code, /export async function runImplementation/);
+  assert.equal(iseReaderCode(ise.replace('export async function runImplementation', 'export async function runImplementation2')), code);
   assert.notEqual(iseReaderCode(ise.replace('export function parseSyr', 'export function parseSyr2')), code);
   assert.equal(iseReaderCode('no section'), 'no section', 'not found: the whole text');
   const src = fs.readFileSync(path.join(ROOT, 'test/designs-corpus/compare-ise.mjs'), 'utf8');
