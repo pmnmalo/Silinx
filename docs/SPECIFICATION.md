@@ -3856,7 +3856,8 @@ in an `if` of its condition before its statement, in C's order. In a loop's head
 stages, it starts no iteration while a stream of its first stage waits, and the iterations before go on, so every value read is
 written with nothing after it. One that reads a stream in a later stage keeps its states, its path said when it is longer than the clock.
 The task of an `hls::split` or an `hls::merge` is such a loop, a value a cycle (#2455); where the clock lets it start one only every
-few cycles, no message says so: it is not the user's loop.
+few cycles, no message says so: it is not the user's loop. In the C simulation, a task takes the streams of the call that runs, and a
+channel not `hls_thread_local` is a new one at each call (#11079); in hardware it goes on from the stream it was at.
 
 **An array between two processes of Silinx HLS made a FIFO** (#2455): one process writes it and one other reads it, each in one
 loop `for (i = 0; i < n; i++)` of the same constant count, at index `i`; the write is made in every iteration, and a read made twice, or

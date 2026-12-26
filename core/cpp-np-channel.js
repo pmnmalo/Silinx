@@ -65,7 +65,7 @@ export function npChannels(toks, report, later = false) {
       const decl = kind === 'split' ? `hls::stream<${T}> ${nm}_in; hls::stream<${T}${d}> ${nm}_out[${n}];` : `hls::stream<${T}${d}> ${nm}_in[${n}]; hls::stream<${T}> ${nm}_out;`;
       const lead = out.length && isId(out.at(-1), 'hls_thread_local') ? out.pop() : null;
       for (const s of decl.split(';').filter((x) => x.trim())) out.push(...(lead ? [{ ...lead }] : []), ...lex(`${s};`, t));
-      out.push({ ...t, t: 'pragma', v: { name: 'TASK', args: { name: nm }, text: `HLS TASK name=${nm}` } }, ...lex(`${fn}(${nm}_in, ${nm}_out);`, t));
+      out.push({ ...t, t: 'pragma', v: { name: 'TASK', args: { name: nm, ...(lead ? {} : { local: true }) }, text: `HLS TASK name=${nm}` } }, ...lex(`${fn}(${nm}_in, ${nm}_out);`, t));
       k = e + 2;
       continue;
     }

@@ -20,14 +20,25 @@ function forever(fn) {
 
 export const taskMethods = {
   /** The statement after #pragma HLS TASK name=…: its call a task, started once (by its name: an array's at one place, #1898). */
-  spawn(s, name) {
+  spawn(s, name, local = false) {
     const e = s.e, f = this.frames.at(-1);
     if (e.kind !== 'call' || e.callee.kind !== 'id') this.fail(s, 'hls::task: a function and its arguments');
     const key = `${f.fn.name}:${s.loc.line}:${s.loc.col}:${name}`;
     (this.tasks ||= []);
-    if (this.tasks.some((t) => t.key === key)) return;
     const fn = this.c.funcs.get(e.callee.name);
     if (!fn?.body) this.fail(s, `hls::task: '${e.callee.name}' is not a function defined here`);
+    const old = this.tasks.find((t) => t.key === key);
+    if (old && !local) {
+      // (the top called with other streams: the task's from now on, all else it keeps, #11079)
+      old.args = this.callArgs(fn, e);
+      if (old.frame) fn.params.forEach((pa, k) => { const a = old.args[k]; if (a?.fifo) old.frame.scopes[0].set(pa.name, { t: a.t, fifo: a.fifo }); });
+      return;
+    }
+    if (old) {
+      // (an hls::split's or an hls::merge's not hls_thread_local: made again by each call, from its first stream)
+      this.tasks.splice(this.tasks.indexOf(old), 1);
+      for (const k of [...this.statics?.keys() || []]) if (k.startsWith(`${fn.name}:`)) this.statics.delete(k);
+    }
     const loop = forever(fn);
     this.tasks.push({ key, fn, args: this.callArgs(fn, e), loop, init: loop ? fn.body.items.slice(0, -1) : null, frame: null, done: false, at: s });
   },

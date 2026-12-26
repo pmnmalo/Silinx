@@ -410,7 +410,8 @@ is refused.
 **`hls::split` and `hls::merge`** (`hls_np_channel.h`, #1743): `hls::split::round_robin<T, N, D> s;` (its processes
 writing `s.in`, reading `s.out[i]`) and `hls::merge::round_robin<T, N, D> m;` (writing `m.in[i]`, reading `m.out`) are
 FIFOs and a task of their own moving a value a cycle (#2455), a split's to its outputs in turn, a merge's from its inputs in turn;
-the report gives the task the latency of one value.
+the report gives the task the latency of one value. One not `hls_thread_local` is a new one at each call in C, from its first
+stream, while its hardware goes on from the stream it was at (#11079): give each call a multiple of N values.
 `load_balance` (Vitis HLS's a free output, an input with data, in the schedule's order) is made as `round_robin`, with a
 warning.
 

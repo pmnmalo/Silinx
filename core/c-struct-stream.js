@@ -107,6 +107,8 @@ function declarations(toks, structs, found, report, streamArgs) {
       continue;
     }
     // a local stream: hls::stream<S> s, t("name");: one per member of each
+    // (static, hls_thread_local before it: each member's, #11079)
+    const lead = isId(out.at(-1), 'static') || isId(out.at(-1), 'hls_thread_local') ? out.pop() : null;
     let e = j;
     for (;;) {
       const nm = toks[e];
@@ -115,7 +117,7 @@ function declarations(toks, structs, found, report, streamArgs) {
       e++;
       if (op(toks[e], '(')) e = closing(toks, e) + 1;
       if (op(toks[e], '[')) { report(toks[e], `'${nm.v}': an array of streams of a struct is not possible yet`); while (toks[e] && !op(toks[e], ',') && !op(toks[e], ';')) e++; }
-      for (const l of leaves) out.push(...leafStream(t, l, st.depth), L(nm, `${nm.v}${l.suffix}`, 'id'), L(t, ';'));
+      for (const l of leaves) out.push(...(lead ? [{ ...lead }] : []), ...leafStream(t, l, st.depth), L(nm, `${nm.v}${l.suffix}`, 'id'), L(t, ';'));
       if (!op(toks[e], ',')) break;
       e++;
     }

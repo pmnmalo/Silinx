@@ -83,3 +83,26 @@ test('#1721 a task that never reads nor writes (waiting on a condition) stops, r
   const src = '#include "hls_task.h"\nvoid idle(hls::stream<int>& in, hls::stream<int>& out) { if (!in.empty()) out.write(in.read()); }\nvoid top(hls::stream<int>& in, hls::stream<int>& out) {\n  hls_thread_local hls::task t(idle, in, out);\n}\nint main() { hls::stream<int> a, b; top(a, b); a.write(7); top(a, b); return b.read() == 7 ? 0 : 1; }\n';
   assert.equal(run(src).exitCode, 0);
 });
+
+test('#11079 the top called with other streams: its tasks take that call\'s, and keep their variables', () => {
+  const r = run(`#include "hls_task.h"
+#include <stdio.h>
+void sum(hls::stream<int>& in, hls::stream<int>& out) { int s = 0; while (1) { s += in.read(); out.write(s); } }
+void next(hls::stream<int>& in, hls::stream<int>& out) { out.write(in.read() + 1); }
+void top(hls::stream<int>& in, hls::stream<int>& out) {
+  hls_thread_local hls::stream<int> x;
+  hls_thread_local hls::task t1(sum, in, x);
+  hls_thread_local hls::task t2(next, x, out);
+}
+int main() {
+  for (int c = 0; c < 3; c++) {
+    hls::stream<int> a, b;
+    a.write(1); a.write(2);
+    top(a, b);
+    while (!b.empty()) printf("%d ", b.read());
+  }
+  return 0;
+}
+`);
+  assert.equal(r.output, '2 4 5 7 8 10 ');
+});

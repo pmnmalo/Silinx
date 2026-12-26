@@ -86,3 +86,25 @@ test('#2455 a split and a merge move a value a cycle, at a clock their choice of
   });
   assert.deepEqual([measured(4, 16), measured(1, 8), measured(3, 5), measured(8, 4, { family: 'spartan3e' })], [[105, 105], [21, 21], [32, 32], [57, 57]]);   // (534, 54, 122 and 338 before)
 });
+
+/** RATE's design with values of type T, its channels declared with lead; called three times. */
+const CALLS = (T, lead, n = 2, each = 4) => (T === 'P'
+  ? RATE(n, each).replaceAll('<int', '<P').replace('void prod', 'struct P { int x; short y; };\nvoid prod')
+    .replaceAll('o.write(a.read());', '{ P v = a.read(); o.write(v); }').replaceAll('o.write(a.read() + 1);', '{ P v = a.read(); v.x++; o.write(v); }')
+    .replace('a.write(i * 3 + c);', '{ P v; v.x = i * 3 + c; v.y = -i; a.write(v); }').replace('if (b.read() != i * 3 + c + 1) return 1;', '{ P v = b.read(); if (v.x != i * 3 + c + 1 || v.y != -i) return 1; }')
+  : RATE(n, each)).replaceAll('hls_thread_local ', lead);
+
+test('#11079 a function with a split and a merge called again: its channels hls_thread_local or its own, of integers and of a struct', () => {
+  for (const T of ['int', 'P']) for (const lead of ['hls_thread_local ', '']) for (const lang of ['vhdl', 'verilog']) {
+    const r = cosimulate(CALLS(T, lead), { file: 'd.cpp', lang, top: 'dut', maxCycles: 2000 });
+    assert.deepEqual([r.errors, r.pass, r.latency.max, r.gen.diagnostics.map((d) => d.message)], [[], true, 21, []], `${T} ${lead} ${lang}`);
+  }
+});
+
+test('#11079 a count that is no multiple of the outputs: a channel of the call\'s own starts again at its first in C, not in hardware, which the co-simulation says', () => {
+  const src = RATE(2, 4).replaceAll('hls_thread_local ', '').replaceAll('i < 8', 'i < 7').replace('work(s.out[1], m.in[1]);', 'work1(s.out[1], m.in[1]);')
+    .replace('void dut', 'void work1(hls::stream<int>& a, hls::stream<int>& o) { for (int i = 0; i < 3; i++) o.write(a.read() + 1); }\nvoid dut');
+  assert.deepEqual([simulateC(src, { file: 'd.cpp' }).error, simulateC(src, { file: 'd.cpp' }).exitCode], [null, 0]);
+  const r = cosimulate(src, { file: 'd.cpp', lang: 'vhdl', top: 'dut', maxCycles: 712 });
+  assert.deepEqual([r.pass, r.errors], [false, ['a call did not end in 712 cycles']]);
+});
