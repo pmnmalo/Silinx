@@ -372,6 +372,19 @@ function evalUn(n, ctx) {
   }
 }
 
+// A comparison of std_logic_arith's vectors, or of std_logic_unsigned / _signed's, with an unknown bit in a or in b (#11109).
+// Two unknown operands are equal, and in no order; an unknown one and a known one differ. Their order: of unsigned, <= and >=
+// hold when they do for every value the unknown one could have; of signed, a negative known one is the lesser.
+function unknownCompare(n, o, a, b) {
+  if (a.x && b.x) return o === '==';
+  if (o === '==' || o === '!=') return o === '!=';
+  const [known, t, other] = a.x ? [b, n.b.t, a] : [a, n.a.t, b], value = V.toBig(V.withSign(known, !!t.s));
+  const lesser = (o[0] === '<') === !a.x;   // (whether the comparison says that the known one is the lesser)
+  if ([n.a.t, n.b.t].some(u => u.kind === 'logic' && u.s)) return lesser && value < 0n;
+  if (o.length === 1) return lesser && value < 0n;
+  return lesser ? value <= 0n : value >= V.mask(other.w);
+}
+
 // A chain of binary operators (a + b + c …, each left operand a binary operator, as deep as the chain is long) in a
 // loop (#3375): every operator evaluates its left operand first, so the deepest one's, then each operator up with the
 // value below it as its left operand
@@ -422,7 +435,7 @@ function evalBin1(n, ctx, a) {
     case '==': case '!=': case '===': case '!==': case '<': case '<=': case '>': case '>=': {
       const os = n.a.t.s && n.b.t.s;
       const cw = Math.max(n.cw || 0, a.w, b.w);
-      if (n.meta && (a.x || b.x)) return V.fromBool(o === '!=');   // (VHDL: numeric_std's, an unknown bit in either, #11109)
+      if (n.meta && (a.x || b.x)) return V.fromBool(n.meta === 'arith' ? unknownCompare(n, o, a, b) : o === '!=');   // (VHDL: an unknown bit in either, #11109)
       if (n.vh) { // VHDL '=': exact comparison of the values (?=, ?/=, std_match: a '-' of either a wildcard, #9708)
         const A = fitOp(a, cw, os), B = fitOp(b, cw, os);
         // (numeric_std's std_match: false for operands of different lengths, or of none)

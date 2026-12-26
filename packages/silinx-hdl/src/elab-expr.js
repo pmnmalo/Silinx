@@ -14,7 +14,7 @@ import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
   enumChar, evalRange, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
 } from './elaborate.js';
-import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, joins, numericStd, ownVector, positional, stringOf, svMethod, turnTo } from './elab-call.js';
+import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, joins, ownVector, positional, stringOf, svMethod, turnTo, vectorRule } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
@@ -651,8 +651,7 @@ function bindBinary1(E, e, expect, loc, a) {
     // the matching ?= / ?/= treat the '-' bits as don't cares
     if (E.lang === 'vhdl') {
       const eq = o === '==' || o === '!=', n = { k: 'bin', o, a, b, t: BOOL, vh: eq, ...(e.match && a.t.kind === 'logic' ? { match: true } : {}) };
-      // (a boolean is never unknown: an order with an unknown bit is false, numeric_std's = false and its /= true, #11109)
-      if (!eq || (!n.match && numericStd(a, b))) n.meta = true;
+      const rule = vectorRule(E, a, b); if (!eq || (!n.match && rule)) n.meta = rule ?? true;   // (a boolean, never unknown: interp.js unknownCompare, #11109)
       return n.vh && !n.match && !E.slvArith && oneMoving(a, b) ? equalLengths(n) : n;
     }
     return { k: 'bin', o, a, b, t: BIT };

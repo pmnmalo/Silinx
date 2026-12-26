@@ -467,10 +467,11 @@ class Parser {
     return { kind: isBody ? 'package_body' : 'package', name, loc: this.loc(tok), decls, uses: pkgUses, ...(components.length ? { components } : {}) };
   }
 
-  /** Unit u uses std_logic_signed / std_logic_unsigned (std_logic_vector arithmetic). */
+  /** Unit u uses std_logic_signed / std_logic_unsigned (std_logic_vector arithmetic); its unsigned and signed are std_logic_arith's (#11109). */
   stdFlags(u) {
     if (u && this.stdUses.has('std_logic_signed')) u.slvArith = 'signed';
     else if (u && this.stdUses.has('std_logic_unsigned')) u.slvArith = 'unsigned';
+    if (u && this.stdUses.has('std_logic_arith') && !this.stdUses.has('numeric_std')) u.arith = true;
     this.stdUses = new Set();
     return u;
   }
@@ -489,6 +490,7 @@ class Parser {
           entityOnly: true,
         };
         if (u.slvArith) m.slvArith = u.slvArith;
+        if (u.arith) m.arith = true;
         modules.set(u.name, m);
         out.push(m);
       } else if (u.kind === 'package' || u.kind === 'package_body') {
@@ -500,12 +502,13 @@ class Parser {
         }
         pk.uses = dedupe([...pk.uses, ...u.uses]);
         if (u.slvArith) pk.slvArith = u.slvArith;
+        if (u.arith) pk.arith = true;
         if (u.components && u.kind === 'package') pk.components = u.components;
         if (u.kind === 'package') pk.loc = u.loc;
         mergePackageDecls(pk.decls, u.decls);
       } else if (u.kind === 'architecture' && !entityNames.has(u.entity)) {
         out.push({ kind: 'architecture', name: u.name, entity: u.entity, lang: 'vhdl', file: this.file,
-          loc: u.loc, decls: u.decls, items: u.items, uses: dedupe(u.uses), ...(u.slvArith ? { slvArith: u.slvArith } : {}),
+          loc: u.loc, decls: u.decls, items: u.items, uses: dedupe(u.uses), ...(u.slvArith ? { slvArith: u.slvArith } : {}), ...(u.arith ? { arith: true } : {}),
           ...(u.labels?.length ? { labels: u.labels } : {}), ...(u.components ? { components: u.components } : {}), ownDecls: u.ownDecls });
       }
     }
@@ -513,7 +516,7 @@ class Parser {
     for (const u of raw) {
       if (u.kind !== 'architecture' || !modules.has(u.entity)) continue;
       addArchitecture(modules.get(u.entity), { name: u.name, file: this.file, loc: u.loc, decls: u.decls, items: u.items, uses: u.uses,
-        ...(u.slvArith ? { slvArith: u.slvArith } : {}), ...(u.components ? { components: u.components } : {}) });
+        ...(u.slvArith ? { slvArith: u.slvArith } : {}), ...(u.arith ? { arith: true } : {}), ...(u.components ? { components: u.components } : {}) });
     }
     return out;
   }

@@ -542,9 +542,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A Verilog gate takes a `z` on an input as an `x`** (#11117; IEEE 1364-2005, 7.2): only a disabled tri-state gate gives `z`.
 * **SystemVerilog's `%p`** (#11118), and a queue, an array or a structure printed with no format, write an assignment pattern (IEEE 1800-2017, 21.2.1): `'{5, 8}`, a structure's with its members' names
   (`'{x:3, s:"ab"}`), an array's elements from its left index, numbers in decimal, strings quoted, an enumeration's values inside it by their names.
-* **Unknown bits in an `unsigned` or a `signed`** (`'U'`, `'X'`, `'Z'`, `'W'`, `'-'`; #11109) are in the simulation as `numeric_std` says (IEEE 1076-2008, 16.8): with one in
+* **Unknown bits in `numeric_std`'s `unsigned` or `signed`** (`'U'`, `'X'`, `'Z'`, `'W'`, `'-'`; #11109) are in the simulation as `numeric_std` says (IEEE 1076-2008, 16.8): with one in
   either operand `=`, `<`, `<=`, `>` and `>=` are false and `/=` is true, and `to_integer` gives 0. `std_logic_vector`'s own `=` and `/=` compare value by value (`'X' = 'X'` is true). A
   comparison is always true or false, never unknown. `numeric_std`'s warnings ("metavalue detected") are not given.
+  With `std_logic_arith`'s `unsigned` and `signed`, and a `std_logic_vector` where `std_logic_unsigned` or `std_logic_signed` is used, two operands with an unknown bit are equal and in no order, and one is not equal to a known
+  operand; of these two, an unsigned's `<=` and `>=` are true only when they are for every value the unknown one could have, and a signed's order only when it says that a negative known one is the lesser. `conv_integer` takes an
+  unknown bit as a 0. The package is the one the design unit uses.
 * **The sign of a VHDL vector** (#9952, `packages/silinx-hdl/src/elab-sign.js`) is numeric_std's, the same in the
   simulation, the synthesis and View C Model: a string literal beside a `signed` is a `signed` (`c(3 downto 0) = "1000"`
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,

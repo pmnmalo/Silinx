@@ -319,10 +319,11 @@ function argType(n) {
   return found;
 }
 
-/** Whether the vectors a and b compared, or the one beside an integer, are unsigned or signed: by numeric_std's operators, not std_logic_1164's (#11109). */
-export function numericStd(a, b) {
+/** Whose operators compare the vectors a and b, or the one beside an integer (#11109): 'arith', std_logic_arith's (its unsigned and signed, and a
+ *  std_logic_vector with std_logic_unsigned / _signed); true, numeric_std's; null: VHDL's own, value by value. */
+export function vectorRule(E, a, b) {
   const t = [a, b].filter(x => x.t.kind === 'logic' && !untyped(x)).map(argType).find(Boolean);
-  return !!t && !t.mark;
+  return !t || (t.mark && !E.slvArith) ? null : t.mark || E.arith ? 'arith' : true;
 }
 
 const sameType = (t, pt) => !!t?.s === !!pt.s && (t?.mark || '') === (pt.mark || '');

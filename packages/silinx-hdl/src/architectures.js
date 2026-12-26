@@ -19,17 +19,18 @@ function joined(ent, a) {
   if (a.file !== ent.file) out.archFile = a.file;
   const slvArith = a.slvArith || own.slvArith;
   if (slvArith) out.slvArith = slvArith;
+  if (a.arith || own.arith) out.arith = true;
   if (a.components) out.components = a.components;
   return out;
 }
 // (kept out of the module's own enumeration: what walks a module's whole tree meets its own architecture alone)
 const keep = (mod, key, value) => Object.defineProperty(mod, key, { value, enumerable: false, configurable: true, writable: true });
-const OPTIONAL = ['slvArith', 'components', 'entityOnly', 'archFile'];
+const OPTIONAL = ['slvArith', 'arith', 'components', 'entityOnly', 'archFile'];
 
-/** The architecture `a` (its name, file, decls, items, uses, components, slvArith) joined to its entity's module `ent`, the
+/** The architecture `a` (its name, file, decls, items, uses, components, slvArith, arith) joined to its entity's module `ent`, the
  *  last one its module's own; one of the same name analysed again takes the place of the earlier. */
 export function addArchitecture(ent, a) {
-  if (!ent.entityPart) keep(ent, 'entityPart', { decls: ent.decls || [], uses: ent.uses || [], ...(ent.slvArith ? { slvArith: ent.slvArith } : {}) });
+  if (!ent.entityPart) keep(ent, 'entityPart', { decls: ent.decls || [], uses: ent.uses || [], ...(ent.slvArith ? { slvArith: ent.slvArith } : {}), ...(ent.arith ? { arith: true } : {}) });
   keep(ent, 'archs', [...(ent.archs || []).filter(x => x.name !== a.name), a]);
   for (const k of OPTIONAL) delete ent[k];
   Object.assign(ent, joined(ent, a));

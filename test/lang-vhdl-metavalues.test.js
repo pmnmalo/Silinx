@@ -1,6 +1,6 @@
 // VHDL: the unknown bits ('U', 'X', 'Z', 'W', '-') of an unsigned or a signed compared, and made an integer (#11109), as
 // ieee.numeric_std says (IEEE 1076-2008 16.8): =, <, <=, > and >= false, /= true, to_integer 0. std_logic_vector's own = compares
-// value by value, and std_logic_arith's conv_integer takes an unknown bit as a 0.
+// value by value. std_logic_arith, std_logic_unsigned and std_logic_signed have a rule of their own, below.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { out, outW, vproc } from './lang-util.js';
@@ -49,7 +49,55 @@ test('#11109 std_logic_vector\'s = and /= are as they were: value by value, an &
   assert.deepEqual(r, ['true false true false true', 'true true true']);
 });
 
-test('#11109 std_logic_arith: conv_integer takes an unknown bit as a 0; an order with one is false', () => {
+// std_logic_arith's comparisons, and std_logic_unsigned / _signed's, as GHDL answers them: of two known operands by their
+// values; two unknown ones are equal and in no order; of one, = is false and /= true, an unsigned's <= and >= are true when they
+// are for each value that it could have, and a signed's order is true when it says that a negative known one is the lesser
+const EVERY = Array.from({ length: 16 }, (_, k) => k);
+function arith(a, b, signed) {
+  const A = known(a), B = known(b), n = s => number(s, signed);
+  return Object.entries(OPS).map(([o, f]) => {
+    if (A && B) return f(n(a), n(b));
+    if (!A && !B) return o === '=';
+    if (o === '=' || o === '/=') return o === '/=';
+    if (signed) return A ? n(a) < 0 && o[0] === '<' : n(b) < 0 && o[0] === '>';
+    return o.length === 2 && EVERY.every(v => (A ? f(n(a), v) : f(v, n(b))));
+  }).join(' ');
+}
+const all = (a, b) => Object.keys(OPS).map(o => `boolean'image(${a} ${o} ${b})`).join(' & " " & ');
+
+for (const [T, uses] of [['unsigned', ''], ['signed', ''], ['std_logic_vector', 'use ieee.std_logic_unsigned.all;'], ['std_logic_vector', 'use ieee.std_logic_signed.all;']]) {
+  test(`#11109 std_logic_arith, ${T} ${uses}: two unknown operands are equal, an unknown one is not a known one; every operator`, () => {
+    const signed = T === 'signed' || /_signed/.test(uses), values = ['0000', ...VALUES], want = [], body = [];
+    for (const a of values) {
+      for (const b of values) { body.push(`a := "${a}"; b := "${b}"; report ${all('a', 'b')};`); want.push(arith(a, b, signed)); }
+      body.push(`report ${all('a', '6')};`, 'report integer\'image(conv_integer(a));');
+      want.push(arith(a, '0110', signed), String(number(a.replace(/[^01]/g, '0'), signed)));
+    }
+    assert.deepEqual(outW(`library ieee; use ieee.std_logic_1164.all; use ieee.std_logic_arith.all; ${uses}\nentity tb is end;
+architecture sim of tb is begin process variable a, b : ${T}(3 downto 0); begin ${body.join('\n')} wait; end process; end;`), want);
+  });
+}
+
+test('#11109 the reported case: std_logic_arith\'s "0X10" is equal to itself, and 6 is 6', () => {
+  assert.deepEqual(outW(`library ieee; use ieee.std_logic_1164.all; use ieee.std_logic_arith.all;\nentity tb is end;
+architecture sim of tb is begin process variable x : unsigned(3 downto 0) := "0X10"; variable n : unsigned(3 downto 0) := "0110"; begin
+  report boolean'image(x = x) & " " & boolean'image(x /= x) & " " & boolean'image(n = 6) & " " & boolean'image(x = "1X01"); wait; end process; end;`), ['true false true true']);
+});
+
+test('#11109 both packages in one design: each unit\'s unsigned by the package it uses', () => {
+  const unit = (name, pkg) => `library ieee; use ieee.std_logic_1164.all; use ieee.${pkg}.all;\nentity ${name} is port (v : in std_logic_vector(3 downto 0)); end;
+architecture a of ${name} is signal n : unsigned(3 downto 0) := "0110"; begin process begin wait for 1 ns; report "${pkg} " & ${all('unsigned(v)', 'unsigned(v)')} & " " & boolean'image(n = 6) & " " & boolean'image(n = unsigned(v)); wait; end process; end;\n`;
+  assert.deepEqual(outW(`${unit('u1', 'numeric_std')}${unit('u2', 'std_logic_arith')}library ieee; use ieee.std_logic_1164.all;\nentity tb is end;
+architecture sim of tb is signal x : std_logic_vector(3 downto 0) := "0X10"; begin a : entity work.u1 port map (x); b : entity work.u2 port map (x); end;`).sort(),
+  ['numeric_std false true false false false false true false', 'std_logic_arith true false false false false false true false']);
+});
+
+test('#11109 std_logic_unsigned beside numeric_std: a std_logic_vector by the first, an unsigned by the second', () => {
+  assert.deepEqual(outW(`library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all; use ieee.std_logic_unsigned.all;\nentity tb is end;
+architecture sim of tb is begin process variable v : std_logic_vector(3 downto 0) := "0X10"; variable u : unsigned(3 downto 0) := "0X10"; begin report boolean'image(v = v) & " " & boolean'image(u = u) & " " & boolean'image(v /= v) & " " & boolean'image(u /= u); wait; end process; end;`), ['true false false true']);
+});
+
+test('#11109 std_logic_unsigned: conv_integer takes an unknown bit as a 0; < and > with one are false', () => {
   const r = out(`library ieee; use ieee.std_logic_1164.all; use ieee.std_logic_arith.all; use ieee.std_logic_unsigned.all;
 entity tb is end;
 architecture sim of tb is begin

@@ -250,7 +250,7 @@ export function packageScope(ctx, name, file, loc, diagE) {
   sc.parent = usesScope(ctx, pkg, lang);
   // package-level signals (e.g. SIMPRIM's GSR / GTS) belong to the package: one per design
   const pinst = { name: pkg.name, path: pkg.name, signals: [], procs: [], children: [], params: [], ports: [] };
-  const E = { ctx, lang, sc, inst: pinst, file: pkg.file, timeUnit: lang === 'verilog' ? (pkg.timescale?.unit ?? 1000) : 1, fb: null, prefix: '', slvArith: pkg.slvArith, library: !!pkg.library, waits: [], inPackage: true };
+  const E = { ctx, lang, sc, inst: pinst, file: pkg.file, timeUnit: lang === 'verilog' ? (pkg.timescale?.unit ?? 1000) : 1, fb: null, prefix: '', slvArith: pkg.slvArith, arith: pkg.arith, library: !!pkg.library, waits: [], inPackage: true };
   const ext = d => (d.kind === 'function' || d.kind === 'task') && String(d.name).includes('::');   // (extern bodies first, #8665)
   // (a typedef or a class that uses a class declared later by typedef class: bound again at the end, while that binds
   // more of them; then said, #8665)
