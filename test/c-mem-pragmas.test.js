@@ -88,6 +88,9 @@ test('#1961 STREAM: its depth in a DATAFLOW region; another type, an array, or o
   assert.deepEqual(m(`${P}STREAM variable=s depth=x`), ["#pragma HLS STREAM depth=x: 'x' is not a constant: its default depth made"]);
   assert.deepEqual(m(`${P}STREAM variable=b type=pipo`), []);
   assert.deepEqual(m(`${P}STREAM variable=b off`), []);
-  assert.deepEqual(m(`${P}STREAM variable=b depth=4`), ['#pragma HLS STREAM variable=b: not made: a local array stays a buffer (PIPO): its readers start once its writer is done']);
+  // (an array written and read in order is a FIFO, #2455; one read backwards a buffer)
+  assert.deepEqual(m(`${P}STREAM variable=b depth=4`), []);
+  assert.deepEqual(cToHdl(REGION(`${P}STREAM variable=b depth=4`).replace('b[k]', 'b[3 - k]'), { file: 't.cpp', top: 'f' }).diagnostics.map((d) => d.message),
+    ['#pragma HLS STREAM variable=b: not made: a local array not written and read once an element, in order, stays a buffer (PIPO): its readers start once its writer is done']);
   assert.deepEqual(run(`${P}STREAM variable=m depth=4`).messages, ['4 warning: #pragma HLS STREAM variable=m: outside a DATAFLOW region: no effect: nothing runs at once to fill a FIFO']);
 });

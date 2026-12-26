@@ -13,6 +13,7 @@ import { portOf, renamedWhy } from './c-names.js';
 import { scheduled } from './c-schedule.js';
 import { vhdlSeq, verilogSeq, seqRoots, liveRegs, constRegs, freeMachine } from './c-hdl-seq.js';
 import { aggregate, aggregable, structPragmas, wordGroups } from './c-aggregate.js';
+import { streamArgs } from './c-array-fifo.js';
 import { cProcesses } from './c-processes.js';
 import { regionLoops } from './c-dataflow-loops.js';
 import { nestRegions } from './c-dataflow-nest.js';
@@ -121,6 +122,8 @@ function toHdl(source, opts) {
   for (const w of units.warnings) checked.diagnostics.push({ file, line: w.loc.line, col: w.loc.col, message: w.message, severity: 'warning' });
   // (consts: FUNCTION_INSTANTIATE's arguments of this sub-module, constants of its own, #2244)
   if (opts.consts) constArgs(checked.funcs.get(checked.top), opts.consts);
+  // (fifos: this process's arrays that are FIFOs between it and another, #2455)
+  if (opts.fifos?.length) streamArgs(checked.funcs.get(checked.top), opts.fifos);
   // (globals: those this sub-module shares with its caller, its arguments, #2244)
   if (opts.globals) {
     sharedGlobals(checked.funcs.get(checked.top), opts.globals, new Map(checked.ast.items.filter((it) => it.kind === 'var').map((it) => [it.name, it])));

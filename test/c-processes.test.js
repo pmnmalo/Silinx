@@ -86,10 +86,11 @@ test('#1707 DATAFLOW co-simulated in VHDL and Verilog: a module per callee (add 
       'vecIn_address0:3', 'vecIn_ce0:1', 'vecIn_q0:8', 'vecIn_d0:8', 'vecIn_we0:1', 'vecIn_address1:3', 'vecIn_ce1:1', 'vecIn_d1:8', 'vecIn_q1:8', 'vecIn_we1:1',
       'vecOut_address0:3', 'vecOut_ce0:1', 'vecOut_we0:1', 'vecOut_d0:8', 'vecOut_q0:8', 'vecOut_address1:3', 'vecOut_ce1:1', 'vecOut_d1:8', 'vecOut_q1:8', 'vecOut_we1:1', 'k:32']);
     const rep = r.gen.report;
-    assert.deepEqual(rep.processes.map((p) => `${p.instance} ${p.name} after ${p.after.join(',')}`), ['load_U0 load after ', 'twice_U1 twice after ', 'add_U2 add after twice', 'add_U3 add after add', 'join_r_U4 join after add']);
-    assert.deepEqual(rep.fifos, [{ name: 's1', depth: 2 }, { name: 's2_a', depth: 8 }, { name: 's2_last', depth: 8 }]);
+    assert.deepEqual(rep.processes.map((p) => `${p.instance} ${p.name} after ${p.after.join(',')}`), ['load_U0 load after ', 'twice_U1 twice after ', 'add_U2 add after twice', 'add_1_U3 add after add', 'join_r_U4 join after ']);
+    // (b3, written and read in order: a FIFO, core/c-array-fifo.js, #2455; the add that writes it a module of its own)
+    assert.deepEqual(rep.fifos, [{ name: 's1', depth: 2 }, { name: 's2_a', depth: 8 }, { name: 's2_last', depth: 8 }, { name: 'b3', depth: 8 }]);
     const mods = [...r.gen.hdl.matchAll(lang === 'vhdl' ? /^entity (\w+) is/gm : /^module (\w+)/gm)].map((m) => m[1]);
-    assert.deepEqual(mods, ['load', 'twice', 'add', 'join_r', 'top_ap_fifo0', 'top_ap_fifo1', 'top_ap_fifo2', 'top']);
+    assert.deepEqual(mods, ['load', 'twice', 'add', 'add_1', 'join_r', 'top_ap_fifo0', 'top_ap_fifo1', 'top_ap_fifo2', 'top_ap_fifo3', 'top']);
     assert.ok(r.latency.max < 300, JSON.stringify(r.latency));   // (the processes at once: each about 40 cycles a call)
   }
 });
@@ -105,7 +106,7 @@ test('#1895 a stream\'s depth a named constant (hls::stream<T, DEPTH>, static co
   const src = SRC.replace('hls::stream<pair, 8> s2;', 'hls::stream<pair, S2_DEPTH> s2;').replace('#define N 8', '#define N 8\nstatic constexpr int S2_DEPTH = 2 * 4;');
   const r = cToHdl(src, { file: 'top.cpp' });
   assert.deepEqual(r.diagnostics, []);
-  assert.deepEqual(r.report.fifos, [{ name: 's1', depth: 2 }, { name: 's2_a', depth: 8 }, { name: 's2_last', depth: 8 }]);
+  assert.deepEqual(r.report.fifos, [{ name: 's1', depth: 2 }, { name: 's2_a', depth: 8 }, { name: 's2_last', depth: 8 }, { name: 'b3', depth: 8 }]);
 });
 
 test('#1707 DATAFLOW: what is not supported, said; a region of other statements made sequential (said); a local stream outside DATAFLOW refused', () => {

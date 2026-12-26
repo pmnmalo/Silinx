@@ -216,7 +216,7 @@ function checkSource(source, file, opts) {
     else if (a.text !== 'hls::autorestart' && !simulated.has(a.text)) { simulated.add(a.text); report(at, `${a.text} is simulated as a double (its rounding not modelled)`, 'warning'); }
   }
   // the HLS pragmas of the synthesized functions (#1529)
-  checkPragmas(ast, new Map([...funcs].filter(([n]) => synth.has(n))), report, top);
+  checkPragmas(ast, new Map([...funcs].filter(([n]) => synth.has(n))), report, top, consts);
   diags.sort((a, b) => a.line - b.line || a.col - b.col);
   // (an hls::fft's function: its FIFOs, its pragmas, are the transform's module's, core/hls-fft-hdl.js, #1943)
   const made = ast.ffts?.size ? fftMade(ast, funcs) : () => false;

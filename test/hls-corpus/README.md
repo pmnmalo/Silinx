@@ -41,7 +41,7 @@ Not part of `npm test` (it needs the network once).
 | interface-aggregation-disaggregation-aggregation-of-struct | C++ | pass | pass | pass | 13 |  |
 | interface-aggregation-disaggregation-auto-disaggregation-of-struct | C++ | pass | pass | pass | 35 |  |
 | interface-aggregation-disaggregation-disaggregation-of-axis-port | C++ | pass | pass | pass | 21 |  |
-| interface-aggregation-disaggregation-struct-ii-issue | C++ | pass | pass | pass | 1048 |  |
+| interface-aggregation-disaggregation-struct-ii-issue | C++ | pass | pass | pass | 568 |  |
 | interface-memory-burst-rw | C++ | pass | pass | pass | 8394 |  |
 | interface-memory-coefficient-filter | C | pass | pass | pass | 259 |  |
 | interface-memory-ecc-flags | C++ | pass | pass | pass | 71 |  |
@@ -95,7 +95,7 @@ Not part of `npm test` (it needs the network once).
 | task-level-parallelism-control-driven-channels-merge-split-merge-round-robin | C++ | pass | pass | pass | 530 |  |
 | task-level-parallelism-control-driven-channels-merge-split-split-load-balance | C++ | pass | pass | pass | 120 |  |
 | task-level-parallelism-control-driven-channels-merge-split-split-round-robin | C++ | pass | pass | pass | 120 |  |
-| task-level-parallelism-control-driven-channels-simple-fifos | C++ | pass | pass | pass | 315 |  |
+| task-level-parallelism-control-driven-channels-simple-fifos | C++ | pass | pass | pass | 107 |  |
 | task-level-parallelism-control-driven-channels-using-fifos | C++ | pass | pass | pass | 566 |  |
 | task-level-parallelism-control-driven-channels-using-stream-of-blocks | C++ | pass | pass | pass | 431-433 |  |
 | task-level-parallelism-data-driven-mixed-control-and-data-driven | C++ | pass | pass | pass | 139 |  |
@@ -135,7 +135,7 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 | interface-aggregation-disaggregation-aggregation-of-struct | pass / pass | pass / pass | missing arr_dout, arr_empty_n, arr_read; extra arr_address0, arr_ce0, arr_q0 | 24 / 13 | VITIS_LOOP_24_1 2 / 1 |
 | interface-aggregation-disaggregation-auto-disaggregation-of-struct | pass / pass | pass / pass | same | - / 35 | VITIS_LOOP_22_1 2 / 2 |
 | interface-aggregation-disaggregation-disaggregation-of-axis-port | pass / pass | pass / pass | same | 13 / 21 | VITIS_LOOP_26_1 1 / 1 |
-| interface-aggregation-disaggregation-struct-ii-issue | pass / pass | pass / pass | same | 542 / 1048 | READ 2 / - |
+| interface-aggregation-disaggregation-struct-ii-issue | pass / pass | pass / pass | same | 542 / 568 | READ 2 / - |
 | interface-memory-burst-rw | pass / pass | pass / pass | same | 4-50753 / 8394 | - |
 | interface-memory-coefficient-filter | pass / pass | pass / pass | same | 516 / 259 | process_frame 2 / 1 |
 | interface-memory-ecc-flags | pass / pass | skip / pass | - | - / 71 | - |
@@ -189,7 +189,7 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 | task-level-parallelism-control-driven-channels-merge-split-merge-round-robin | pass / pass | pass / pass | same | 66 / 530 | VITIS_LOOP_21_1 1 / - |
 | task-level-parallelism-control-driven-channels-merge-split-split-load-balance | pass / pass | pass / pass | same | 18 / 120 | VITIS_LOOP_22_1 1 / - |
 | task-level-parallelism-control-driven-channels-merge-split-split-round-robin | pass / pass | pass / pass | same | 18 / 120 | VITIS_LOOP_22_1 1 / - |
-| task-level-parallelism-control-driven-channels-simple-fifos | pass / pass | pass / pass | same | 109 / 315 | Loop0 1 / - |
+| task-level-parallelism-control-driven-channels-simple-fifos | pass / pass | pass / pass | same | 109 / 107 | Loop0 1 / - |
 | task-level-parallelism-control-driven-channels-using-fifos | pass / pass | pass / pass | same | 27-91 / 566 | Loop_Ld 2 / - |
 | task-level-parallelism-control-driven-channels-using-stream-of-blocks | pass / pass | pass / pass | same | 264 / 431-433 | funcA_Loop0 10 / - |
 | task-level-parallelism-data-driven-mixed-control-and-data-driven | pass / pass | pass / pass | same | - / 139 | VITIS_LOOP_26_1 2 / - |

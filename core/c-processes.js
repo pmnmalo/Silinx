@@ -3,7 +3,8 @@
 // with it as the top; its own machine, ap_ctrl_hs), all running at once, joined by channels:
 //   a local hls::stream a FIFO (its depth hls::stream<T, D>'s or #pragma HLS STREAM depth=, else 2), one writer and one
 //   reader;
-//   a local array a buffer (PIPO within a call): its readers started once its writer is done;
+//   a local array a buffer (PIPO within a call): its readers started once its writer is done; or a FIFO, both running at
+//   once, when written and read once an element, in order (core/c-array-fifo.js, #2455);
 //   the top's arguments passed to the processes (a stream or an array to one process, scalars to any).
 // The top's ap_ctrl_hs starts every process once a call (each when the buffers it reads are written) and is done when
 // every one is (with ap_ctrl_chain, #1965: ap_done held until ap_continue, no new call meanwhile); with ap_ctrl_none, or every process an hls::task, the top has no ap_start, ap_done, ap_idle, ap_ready
@@ -14,6 +15,7 @@
 import { loopsOf, withInner } from './c-area.js';
 import { constValue, setConst, copyConsts } from './c-const-value.js';
 import { typeOf } from './c-types.js';
+import { LONGEST, arrayFifos, behind, fifoDepths, waiting } from './c-array-fifo.js';
 import { hdlName } from './c-graph.js';
 import { portOf, ctrlNone, ctrlChain } from './c-names.js';
 import { firHdl } from './hls-fir-hdl.js';
@@ -101,7 +103,9 @@ function inside(gens) {
   return { logic, made: logic.blocks, banked: loopsOf(gens, 'banked'), nested: loopsOf(gens, 'nested'), paired: loopsOf(gens, 'paired') };
 }
 
-export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, clock, family, module = null, stall = false, wide = null, flat = false, taken = null, blackboxes = null, banks = true, nests = true, pairs = true, roomy = false, uncertainty = null, luts = null }) {
+export function cProcesses(source, checked, opts) {
+  // (buffers: the arrays not made FIFOs, #2455)
+  const { file, lang, headers, cToHdl, pipelineLoops, clock, family, module = null, stall = false, wide = null, flat = false, taken = null, blackboxes = null, banks = true, nests = true, pairs = true, roomy = false, uncertainty = null, luts = null, buffers = [] } = opts;
   const fn = checked.funcs.get(checked.top);
   const rg = region(fn, checked.consts);
   // (a top running an hls::FIR has none, #1942)
@@ -118,12 +122,12 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
   // (the modules of the design: a process's and a sub-module's alike, core/c-submodule.js, #1960; an hls::FIR's run():
   // the filter's own hardware, core/hls-fir-hdl.js, #1942)
   const elem = (t) => typeOf(t.kind === 'ptr' ? t.to : t.kind === 'array' || t.kind === 'stream' ? t.of : t);
-  const reg = moduleRegistry({ make: (callee, depths, module, _binds, wide, onePort) => {
+  const reg = moduleRegistry({ make: (callee, depths, module, _binds, wide, onePort, fifos) => {
     const fir = checked.ast.firs?.get(callee), f = checked.funcs.get(callee);
     // (an RTL blackbox: its module inside a process's, core/c-blackbox-process.js, #2340)
     if (f?.blackbox) return blackboxProcess(f, { lang, module: `${module}_bb`, file });
     return fir ? firHdl(fir, { lang, module, src: file.split('/').pop(), types: Object.fromEntries(f.params.map((pa) => [pa.name, elem(pa.type)])) })
-      : cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, stall, wide, onePort, modules: reg, blackboxes, banks, nests, pairs, roomy, uncertainty, luts, ...(/^Loop_\d+_proc$/.test(callee) ? { host: checked.top } : {}) });
+      : cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, stall, wide, onePort, modules: reg, blackboxes, banks, nests, pairs, roomy, uncertainty, luts, fifos, ...(/^Loop_\d+_proc$/.test(callee) ? { host: checked.top } : {}) });
   } });
   const sizeOf = (a) => {
     if (a?.kind !== 'id') return null;
@@ -132,6 +136,7 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
   };
   const locals = (n) => rg.locals.get(n);
   const awOf = (pa) => (wide?.includes(pa.name) ? WIDE : clog2(Number(pa.type.length)));   // (#10149)
+  const queues = new Map([...arrayFifos(fn, checked.funcs, checked.consts, checked.ast.firs)].filter(([n, q]) => !buffers.includes(n) && ![q.from, q.to].some((e) => /^Loop_\d+_proc$/.test(e.callee))));   // (#2455)
   const asked = storageAsked(fn);   // (a memory of one port, asked for: its process's too, #1901)
   rg.calls.forEach((c, k) => {
     const f = checked.funcs.get(c.callee);
@@ -139,7 +144,7 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
     const depths = {};
     f.params.forEach((pa, i) => { const n = sizeOf(c.args[i]); if (n && pa.name) depths[pa.name] = n; });
     const given = (is) => f.params.filter((pa, i) => c.args[i]?.kind === 'id' && is(c.args[i].name)).map((pa) => pa.name);
-    const m = reg.of(c.callee, depths, null, given((n) => wide?.includes(n)), given((n) => asked.get(n) === '1p'));
+    const m = reg.of(c.callee, depths, null, given((n) => wide?.includes(n)), given((n) => asked.get(n) === '1p'), given((n) => queues.has(n)));
     procs.push({ k, call: c, f, mod: m, inst: `${m.module}_U${k}`, deps: new Set(), task: !!c.task });
   });
   const diagnostics = [];
@@ -151,6 +156,17 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
   // (a process's own names as VHDL or Verilog's reserved words: inside the module, the top's ports their own)
   for (const m of reg.modules()) m.gen.diagnostics.filter((d) => !/is a reserved word of VHDL or Verilog|is a name Vitis HLS reserves/.test(d.message)).forEach(add);
   if (reg.modules().some((m) => !m.gen.ok)) return { ok: false, hdl: '', top: rn(checked.top), ports: [], diagnostics: diagnostics.sort(byLine) };
+  // (the arrays made FIFOs: their depths; one too long for its words' registers a buffer, #2455)
+  const edges = [...rg.locals.keys()].flatMap((name) => { const at = rg.calls.flatMap((c, k) => (c.args.some((a) => (a.kind === 'unary' ? a.e : a).name === name) ? [k] : [])); return at.slice(1).map((to) => ({ name, from: at[0], to })); });
+  if (queues.size) {
+    const flight = (k, loop) => { const ls = (procs[k].mod.gen.report?.loops || []).filter((x) => x.line === loop.loc.line); return !ls.length || ls.some((l) => l.unroll) ? null : Math.max(...ls.map((l) => (l.pipeline ? Math.ceil((l.depth ?? 1) / (l.ii || 1)) + 1 : 1))); };
+    const depths = fifoDepths(queues, edges, flight);
+    // (or one that would not let its reader start sooner)
+    const idle = waiting(edges, (n) => queues.has(n), (n) => !queues.has(n) && rg.locals.get(n).kind !== 'stream');
+    const long = [...queues].filter(([n, q]) => q.depth === null && (depths.get(n) > LONGEST || idle.includes(n))).map(([n]) => n);
+    if (long.length) return cProcesses(source, checked, { ...opts, buffers: [...buffers, ...long] });
+    for (const [n] of queues) rg.locals.set(n, { ...rg.locals.get(n), kind: 'stream', depth: depths.get(n) });
+  }
   // the channels and the top's arguments: who writes and who reads each
   const use = new Map();   // name -> { writers: [{ p, port }], readers, scalar: [{ p, port }] }
   const of = (n) => { if (!use.has(n)) use.set(n, { writers: [], readers: [], ports: [] }); return use.get(n); };
@@ -204,7 +220,7 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
   if (!procs.every(visit)) fail(loc, 'the processes read each other\'s arrays in a cycle');
   // (a stream to a process that waits for its writer to be done, through a buffer: all a call writes must fit in it;
   // the co-simulation says so when a call does not end)
-  const after = (p, q) => p.deps.has(q) || [...p.deps].some((d) => after(d, q));
+  const after = (p, q) => behind(edges, (n) => rg.locals.get(n).kind !== 'stream', procs.indexOf(q)).has(procs.indexOf(p));
   const waits = [];
   for (const [n, u] of use) {
     const l = locals(n);

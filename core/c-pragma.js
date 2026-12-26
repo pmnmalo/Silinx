@@ -3,7 +3,7 @@
 // accepts and ignores (Vitis HLS's others). The loops' transformations a sequential module makes of them
 // (core/c-fsmd.js): UNROLL factor=N, N copies of the body an iteration. Isomorphic ES module: no DOM and no Node APIs.
 //
-//   checkPragmas(ast, funcs, report, top)   report(loc, message, severity)
+//   checkPragmas(ast, funcs, report, top, consts)   report(loc, message, severity)
 //   storageOf(pragma) -> '1p' | '2p' | 't2p' | null: the ports of the memory a BIND_STORAGE or an INTERFACE's storage_type= asks for (#1901)
 //   loopPragma(loop, name) -> its pragma's args, or null
 //   readPragma(text after #pragma) -> { name, args, text } | null
@@ -16,6 +16,7 @@
 import { localReshapeIn, reshapeOf } from './c-reshape.js';
 import { checkOpPragma } from './c-op-pragmas.js';
 import { isIdent } from './ident.js';
+import { arrayFifos } from './c-array-fifo.js';
 
 // what Silinx makes of the pragmas it knows
 // (TASK: an hls::task's, core/cpp-lex.js, #1721; AGGREGATE and DISAGGREGATE: of the top's struct arguments, core/c-aggregate.js, #1668)
@@ -102,7 +103,7 @@ function checkImpl({ args }, loc, report, fn) {
   else if (implOf({ args }) === null) report(loc, `#pragma HLS BIND_STORAGE impl=${impl}: the Spartan-3E has none: a block RAM made`, 'warning');
 }
 /** A STREAM's warnings: what it does in a DATAFLOW region is a stream's depth (core/c-processes.js). */
-function checkStream(p, loc, report, fn) {
+function checkStream(p, loc, report, fn, fifos) {
   const { args } = p;
   const v = args.variable, type = String(args.type ?? '').toLowerCase();
   if (!v) { report(loc, '#pragma HLS STREAM needs variable=<the stream or the array>'); return; }
@@ -111,7 +112,7 @@ function checkStream(p, loc, report, fn) {
   const look = (x) => { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { x.forEach(look); return; } if (x.kind === 'var' && x.name === v) kind = x.type?.kind; for (const [k, y] of Object.entries(x)) if (k !== 'loc' && k !== 'type' && k !== 'pragma') look(y); };
   look(fn?.body);
   if (!inRegion) { report(loc, `#pragma HLS STREAM variable=${v}: outside a DATAFLOW region: no effect: nothing runs at once to fill a FIFO`, 'warning'); return; }
-  if (kind === 'array') { if (args.off === undefined && type !== 'pipo') report(loc, `#pragma HLS STREAM variable=${v}${type ? ` type=${type}` : ''}: not made: a local array stays a buffer (PIPO): its readers start once its writer is done`, 'warning'); return; }
+  if (kind === 'array') { if (!fifos.has(v) && args.off === undefined && type !== 'pipo') report(loc, `#pragma HLS STREAM variable=${v}${type ? ` type=${type}` : ''}: not made: a local array not written and read once an element, in order, stays a buffer (PIPO): its readers start once its writer is done`, 'warning'); return; }
   if (type && type !== 'fifo') report(loc, `#pragma HLS STREAM variable=${v} type=${type}: not made: a stream is a FIFO`, 'warning');
   if (args.depth !== undefined && !/^\d+$/.test(String(args.depth))) report(loc, `#pragma HLS STREAM depth=${args.depth}: ${notConst(p, 'depth') || 'not a whole number: '}its default depth made`, 'warning');
 }
@@ -125,7 +126,7 @@ export function loopPragma(loop, name) {
   return items.find((s) => s?.kind === 'pragma' && s.pragma.name === name)?.pragma.args ?? null;
 }
 
-export function checkPragmas(ast, funcs, report, top = null) {
+export function checkPragmas(ast, funcs, report, top = null, consts = new Map()) {
   const one = (p, loc, where, fname) => {
     const { name, args } = p;
     if (p.dup) return;   // (a stream of a struct's pragma made for each of its members' streams but the first: said once, #1662)
@@ -144,7 +145,7 @@ export function checkPragmas(ast, funcs, report, top = null) {
     if (name === 'PIPELINE' && args.ii !== undefined && !posInt(args.ii)) report(loc, `#pragma HLS PIPELINE II=${args.ii}: ${notConst(p, 'ii')}II must be a whole number, 1 or more`);
     if (name === 'AGGREGATE' && args.compact !== undefined && !['bit', 'byte', 'none', 'auto'].includes(String(args.compact).toLowerCase())) report(loc, `#pragma HLS AGGREGATE compact=${args.compact} is not one of bit, byte, none and auto: ignored (its default made)`, 'warning');
     if (name === 'INLINE') { const other = Object.keys(args).find((k) => k !== 'off' && k !== 'recursive'); if (other) report(loc, `#pragma HLS INLINE ${other}: not one of off and recursive: ignored`, 'warning'); }
-    if (name === 'STREAM') { checkStream(p, loc, report, funcs.get(fname)); return; }
+    if (name === 'STREAM') { const f = funcs.get(fname); checkStream(p, loc, report, f, arrayFifos(f, funcs, consts, ast.firs)); return; }
     // (the sums of the function's machine balanced, by default, or not, #2613)
     if (name === 'EXPRESSION_BALANCE') {
       const other = Object.keys(args).find((k) => k !== 'off');

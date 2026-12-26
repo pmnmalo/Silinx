@@ -10,41 +10,12 @@
 //   fifoPort(f, 'dout' | 'empty_n' | 'read' | 'din' | 'full_n' | 'write') -> a stream's signal, for the test bench
 import { structPragmas } from './c-aggregate.js';
 import { fifoSuffix } from './c-fifo.js';
+import { accesses, asStream } from './c-stream-access.js';
 import { vhdlEntity, vhdlType, vhdlWidthPorts, vlogModule, vlogRange, vlogWidthPorts } from './hdl-emit.js';
 
 const SIDE = { __proto__: null, data: 'TDATA', keep: 'TKEEP', strb: 'TSTRB', user: 'TUSER', last: 'TLAST', id: 'TID', dest: 'TDEST' };
 const modeOf = (a) => String(a.mode || Object.keys(a).find((k) => /^(ap_|s_axi|m_axi|axis|bram)/.test(k)) || '').toLowerCase();
 const isAxis = (st) => st.kind === 'pragma' && st.pragma.name === 'INTERFACE' && st.pragma.args.port && modeOf(st.pragma.args) === 'axis';
-
-/** The accesses of the arrays' elements in fn's body: name -> [{ read, node, stmt, loops, cond }]; `bad` the arrays with
- *  one a stream cannot make (the array named alone, a compound assignment, an assignment inside an expression). */
-function accesses(fn, names) {
-  const found = new Map([...names].map((n) => [n, []]));
-  const bad = new Set();
-  const walk = (x, loops, cond, stmt) => {
-    if (Array.isArray(x)) { for (const y of x) walk(y, loops, cond, null); return; }
-    if (!x || typeof x !== 'object' || x.kind === 'pragma') return;
-    if (x.kind === 'id' && names.has(x.name)) { bad.add(x.name); return; }
-    if (x.kind === 'index' && x.e.kind === 'id' && names.has(x.e.name)) {
-      found.get(x.e.name).push({ read: true, node: x, loops, cond });
-      walk(x.i, loops, cond, null);
-      return;
-    }
-    if (x.kind === 'assign' && x.l.kind === 'index' && x.l.e.kind === 'id' && names.has(x.l.e.name)) {
-      const n = x.l.e.name;
-      if (x.op !== '=' || !stmt) bad.add(n);
-      else found.get(n).push({ read: false, node: x.l, stmt, loops, cond });
-      walk(x.l.i, loops, cond, null);
-      walk(x.r, loops, cond, null);
-      return;
-    }
-    const inner = ['for', 'while', 'do'].includes(x.kind) ? [...loops, x] : loops;
-    const under = cond || ['if', 'switch', 'cond', 'ternary'].includes(x.kind);
-    for (const [k, v] of Object.entries(x)) if (k !== 'loc' && k !== 'type' && v && typeof v === 'object') walk(v, inner, under, x.kind === 'expr' && k === 'e' ? x : null);
-  };
-  walk(fn.body.items, [], false, null);
-  return { found, bad };
-}
 
 /** Whether an access is the loop's over all of an array of n elements: for (i = 0; i < n; i++) a[i], the only loop. */
 function inOrder(a, n) {
@@ -95,13 +66,7 @@ export function axisArgs(checked, file) {
   for (const [name, { n, st }] of arrays) {
     const acc = found.get(name);
     if (bad.has(name) || acc.length !== 1 || !inOrder(acc[0], n)) { say(st.loc, name, `a stream only when read or written once in a loop for (i = 0; i < ${n}; i++) (its default interface made)`); continue; }
-    const [a] = acc;
-    const { loc } = a.node;
-    const call = (method, args) => ({ kind: 'call', callee: { kind: 'member', e: { kind: 'id', name, loc }, name: method, loc }, args, loc });
-    if (a.read) { for (const k of Object.keys(a.node)) delete a.node[k]; Object.assign(a.node, call('read', [])); }
-    else a.stmt.e = call('write', [a.stmt.e.r]);
-    const pa = param(name);
-    pa.type = { kind: 'stream', of: pa.type.of, name: 'hls::stream', depth: null };
+    asStream(param(name), acc[0]);
     names.set(name, n);
   }
   return names;
