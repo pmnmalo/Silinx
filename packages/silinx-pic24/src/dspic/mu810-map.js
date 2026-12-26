@@ -2,6 +2,11 @@
 // 4-3, table 4-4): its flash, its registers to 0x0FFF, its 52 Kbytes of RAM, the Y data space from 0x9000, its
 // interrupt controller's registers. Its device ID is not in the data sheet: none.
 
+import { TRAPS, TRAP } from '../device.js';
+
+// the traps' levels (DS70000600D section 2), where they are not the PIC24F's
+const LEVELS = { [TRAP.OSCFAIL]: 15, [TRAP.ADDRERR]: 14, [TRAP.SOFT]: 13 };
+
 /** The linker's places for the data and the stack (gb610-names.js's LINK has the PIC24's), as XC16 v2.10's linker takes them: a .bss below
  *  0x8000, the stack from its end to the RAM's, its limit a guard of 16 bytes below. */
 export const MU810_LINK = { DATA_BASE: 0x1000, DATA_END: 0x7fff, STACK_END: 0xdfff, STACK_GUARD: 16 };
@@ -9,6 +14,7 @@ export const MU810_LINK = { DATA_BASE: 0x1000, DATA_END: 0x7fff, STACK_END: 0xdf
 /** new DspCPU(program, { chip: MU810 }) */
 export const MU810 = {
   flashEnd: 0x0557fe, sfrEnd: 0x0fff, ramStart: 0x1000, dataBytes: 0xe000, devid: null, corcon: 0x0020, ySpace: [0x9000, 0xdfff],
+  traps: TRAPS.map((t, n) => t && { ...t, priority: LEVELS[n] ?? t.priority }),
   ints: {
     INTCON1: 0x08c0, INTCON2: 0x08c2, INTCON3: 0x08c4, INTCON4: 0x08c6, INTTREG: 0x08c8, IFS0: 0x0800, IEC0: 0x0820, IPC0: 0x0840,
     words: 9, irqs: 143, intcon3: 0x0070, intcon4: 0x0001,

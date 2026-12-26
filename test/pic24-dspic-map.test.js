@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CPU } from '../packages/silinx-pic24/src/cpu.js';
+import { TRAP } from '../packages/silinx-pic24/src/device.js';
 import { DspCPU, MU810, dspAssemble } from '../packages/silinx-pic24/src/dspic/index.js';
 
 function chip(lines, regs = {}, vectors = {}) {
@@ -143,4 +144,24 @@ test('#10955 INTCON3 has UAE, DAE and DOOVR alone (DS70616G register 7-5): the o
   const pic24 = new CPU([]);
   pic24.wr(0x84, 0xffff, 0);
   assert.equal(pic24.rd(0x84, 0), 0xffff, 'the PIC24\'s as it was');
+});
+
+test('#10957 the traps\' levels (DS70000600D section 2): oscillator failure 15, address error 14, hard and soft 13, stack 12, math 11, in SR, CORCON and INTTREG; the PIC24\'s as they were', () => {
+  const taken = (opts, inttreg) => [TRAP.OSCFAIL, TRAP.ADDRERR, TRAP.HARD, TRAP.STKERR, TRAP.MATHERR, TRAP.SOFT].map((n) => {
+    const cpu = new opts.CPU([], opts);
+    cpu.trap(n);
+    cpu.step();
+    assert.equal(cpu.mem[0x44 >> 1] & 8, 8, 'IPL3');
+    assert.equal(cpu.mem[inttreg >> 1] & 0xff, n, 'the vector\'s number');
+    assert.equal(8 + ((cpu.mem[0x42 >> 1] >> 5) & 7), cpu.mem[inttreg >> 1] >> 8, 'SR\'s IPL and INTTREG\'s ILR');
+    return cpu.ipl;
+  });
+  assert.deepEqual(taken({ CPU: DspCPU, chip: MU810 }, 0x8c8), [15, 14, 13, 12, 11, 13]);
+  assert.deepEqual(taken({ CPU }, 0xe4), [14, 13, 13, 12, 11, 9]);
+  // an address error in a soft trap's handler is taken at once: above it
+  const { cpu, labels, run } = chip(['nop', 'soft: mov [w1], w2', 'nop', 'nop', 'bad: nop', 'nop'], { W1: 0x1001 }, { 0x10: 'soft', 0x06: 'bad' });
+  cpu.trap(TRAP.SOFT);
+  run(3);
+  assert.deepEqual([cpu.pc, cpu.ipl, cpu.mem[0x8c8 >> 1]], [labels.bad, 14, 0x0e01]);
+  assert.deepEqual(texts(cpu), ['PC 0x000202: a word read at the odd address 0x1001: address error trap']);
 });
