@@ -44,6 +44,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
     file: inst.file, timeUnit: mod.timescale?.unit ?? (mod.lang === 'vhdl' ? 1 : 1000), fb: null, prefix: '', depth,
     timePrec: mod.lang === 'verilog' ? mod.timescale?.precision : undefined,   // delays round to the precision
     slvArith: mod.slvArith,   // VHDL: std_logic_vector arithmetic of std_logic_unsigned / std_logic_signed
+    arith: mod.arith,   // VHDL: its unsigned and signed are std_logic_arith's, not numeric_std's (#11109)
     deferred: [],             // items naming a generate block elaborated later (hierResolve), retried at the end
   };
   // (the unit of %t until $timeformat: the smallest precision of the design's modules, 1 ns for one with no `timescale, #11111)
@@ -680,7 +681,7 @@ function componentDefaults(E, it, mod, ov) {
   const packages = E.ctx.lib.packages;
   const of = componentOf(E.inst.mod, it, n => packages.get(n) || packages.get(String(n).toLowerCase()));
   if (!of) return;
-  const CE = of.pkg ? { ...E, sc: packageScope(E.ctx, of.pkg.name, of.pkg.file), slvArith: of.pkg.slvArith } : E;
+  const CE = of.pkg ? { ...E, sc: packageScope(E.ctx, of.pkg.name, of.pkg.file), slvArith: of.pkg.slvArith, arith: of.pkg.arith } : E;
   for (const g of unmapped(of.component, it)) {
     const p = mod.params.find(x => !x.local && x.name.toLowerCase() === g.name.toLowerCase());
     if (!p || ov.has(p.name)) continue;
