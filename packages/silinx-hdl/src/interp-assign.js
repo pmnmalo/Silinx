@@ -160,8 +160,20 @@ export function writeNow(L, val, ctx) {
 }
 
 // Evaluate an assignment: the value split over the resolved writes, and the delay (ps).
+/** The value v with an x for each z. */
+export const noZ = v => (v.x && v.x & v.v ? V.mk(v.w, v.v & ~v.x, v.x, v.s) : v);
+
+// a Verilog gate's value (#11117): a z on an input is an x (IEEE 1364-2005 7.2 to 7.4), so its output is z only when it is a
+// tri-state gate's, disabled: s.gate then is the side of its condition that says so ('a' or 'b')
+function gateValue(s, ctx) {
+  const n = s.value;
+  if (s.gate === true || n.k !== 'cond') return noZ(evalE(n, ctx));
+  const c = evalE(n.c, ctx);
+  return !c.x && (c.v ? 'a' : 'b') === s.gate ? evalE(n, ctx) : noZ(evalE(n, ctx));
+}
+
 function prepAssign(s, ctx) {
-  const val = evalE(s.value, ctx);
+  const val = s.gate ? gateValue(s, ctx) : evalE(s.value, ctx);
   const writes = [];
   resolveTarget(s.target, ctx, writes);
   // Split the value for concatenation targets (MSB part first).

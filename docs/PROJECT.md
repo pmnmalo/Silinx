@@ -537,6 +537,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A VHDL signal connected to an output port starts at the port's value** (#11113), its default or, with none, `'U'` (an integer's or an enumeration's first value), whatever the signal's own initial
   value: the port drives it from time 0 (IEEE 1076-1993, 12.6.4). The synthesis takes the same start, so a register's initial value is given where the register is.
 * **Each Verilog module's time unit is that of the `` `timescale `` in force where it is declared** (#11116; IEEE 1364-2005, 19.8), an `` `include ``d file's too; a module before a file's first one is in ns.
+* **A Verilog gate takes a `z` on an input as an `x`** (#11117; IEEE 1364-2005, 7.2): only a disabled tri-state gate gives `z`.
 * **SystemVerilog's `%p`** (#11118), and a queue, an array or a structure printed with no format, write an assignment pattern (IEEE 1800-2017, 21.2.1): `'{5, 8}`, a structure's with its members' names
   (`'{x:3, s:"ab"}`), an array's elements from its left index, numbers in decimal, strings quoted, an enumeration's values inside it by their names.
 * **Unknown bits in an `unsigned` or a `signed`** (`'U'`, `'X'`, `'Z'`, `'W'`, `'-'`; #11109) are in the simulation as `numeric_std` says (IEEE 1076-2008, 16.8): with one in

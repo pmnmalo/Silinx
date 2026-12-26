@@ -240,7 +240,7 @@ export const itemMethods = {
       do { args.push(this.expr()); } while (this.accept(','));
       this.expect(')');
       const out = args[0], ins = args.slice(1);
-      let value;
+      let value, off = true;   // (off: the side of a tri-state gate's value that is z when it is disabled)
       if (g === 'not' || g === 'buf') {
         // not / buf: every terminal but the last is an output (not (o1, o2, i))
         const i = args[args.length - 1];
@@ -249,13 +249,14 @@ export const itemMethods = {
       } else if (g.includes('if')) {   // bufif1 (out, in, enable): in when enabled, z otherwise
         const d = g.startsWith('not') ? { op: 'unary', o: '~', a: ins[0] } : ins[0];
         const z = { op: 'lit', bits: 'z', signed: false, sized: true };
-        value = g.endsWith('1') ? { op: 'cond', cond: ins[1], then: d, else: z } : { op: 'cond', cond: ins[1], then: z, else: d };
+        off = g.endsWith('1') ? 'b' : 'a';
+        value = off === 'b' ? { op: 'cond', cond: ins[1], then: d, else: z } : { op: 'cond', cond: ins[1], then: z, else: d };
       } else {
         const o = { and: '&', or: '|', xor: '^', nand: '&', nor: '|', xnor: '^' }[g];
         value = ins.reduce((acc, e) => ({ op: 'binary', o, a: acc, b: e }));
         if (g[0] === 'n' || g === 'xnor') value = { op: 'unary', o: '~', a: value };
       }
-      items.push({ kind: 'assign', target: out, value, delay, loc, gate: true });
+      items.push({ kind: 'assign', target: out, value, delay, loc, gate: off });
     } while (this.accept(','));
     this.expect(';');
   },

@@ -63,6 +63,15 @@ endmodule`), 'tb', (s) => s.run(1e9), { atLeast: 20 });
   assert.deepEqual([!!sim.finished, sim.log.length > 20], [true, true], `${sim.log.length} lines`);
 });
 
+test('#11117 a buf runs directly too, a z on its input an x: a bit, a slice, a whole signal, and one of a net that nothing drives', () => {
+  const { sim } = both(v(`module tb; reg [3:0] d = 4'b0000; wire [3:0] q, n; wire a, b, u;
+  buf b0(q[0], d[0]); buf b1(q[1], d[1]); buf b2(a, b); buf b3(b, d[3]); buf b4(u, n[2]);
+  initial begin #1 d = 4'b1x10; #1 d = 4'bz0z1; #1 d = 4'bx1xz; #1 $display("%b %b", q, u); end always @(q or a or b) $display("%0t %b %b %b", $time, q, a, b); endmodule`), 'tb', (s) => s.run(1e9), { atLeast: 5 });
+  const lines = sim.log.map((l) => l.text);
+  assert.equal(lines.at(-1), 'zzxx x');
+  assert.ok(lines.includes('2 zzx1 x x'), lines.join('; '));
+});
+
 test('#9262 std_logic with weak values and several drivers, \'event and the order of the reports: the same trace', () => {
   const vhd = `library ieee; use ieee.std_logic_1164.all;
 entity buf1 is port (a : in std_logic; y : out std_logic); end buf1;
