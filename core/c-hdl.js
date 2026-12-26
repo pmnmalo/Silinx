@@ -145,8 +145,9 @@ function toHdl(source, opts) {
   return gen.ok ? axisTop(gen, names, lang, side()) : gen;
 }
 
-function fromChecked(source, checked, { file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true, roomy = false, uncertainty = null, words = null } = {}) {
+function fromChecked(source, checked, { onePort = [], file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true, roomy = false, uncertainty = null, words = null } = {}) {
   const diagnostics = [...checked.diagnostics];
+  checked.onePort = onePort;   // (a sub-module's or a process's arguments accessed on one port, #1901)
   checked.wide = new Set(wide);   // (the arrays of an AXI master: their address whole, #10149)
   // (syn.blackbox: the functions a project's RTL modules replace, core/c-blackbox.js, #1903; those this source declares,
   // #3022)
@@ -335,7 +336,7 @@ export function subsOf(source, checked, { file, lang, headers, pipelineLoops, cl
   const { sub, kept, shared } = hierarchy(fn, checked.funcs, globals, checked.ast.structArgs, stall ? 'its caller waits for an AXI master (ap_ce), it would not (not yet)' : null, { large });
   // (a global a sub-module shares with its caller: its argument, the caller's variable passed at each call, #2244)
   for (const [f, names] of shared) sharedGlobals(checked.funcs.get(f), names, globals, checked.funcs);
-  const subs = modules || moduleRegistry({ make: (callee, depths, module, consts) => cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, blackboxes, mults, luts, modules: subs, consts, large, banks, nests, roomy, uncertainty, globals: shared.get(callee) }) });
+  const subs = modules || moduleRegistry({ make: (callee, depths, module, consts, _wide, onePort) => cToHdl(source, { onePort, file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, blackboxes, mults, luts, modules: subs, consts, large, banks, nests, roomy, uncertainty, globals: shared.get(callee) }) });
   return { subs, sub, kept };
 }
 

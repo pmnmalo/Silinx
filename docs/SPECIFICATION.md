@@ -3652,6 +3652,11 @@ one whose count depends on the inputs may run none, and has no longest without `
 own, each is addressed where C lays it out in the caller's memory (`offsetof`, `sizeof`), member arrays and nested structs
 included.
 
+**A memory's second port in Silinx HLS** (#1901, #10945) is wired wherever the memory is: a sub-module or a `DATAFLOW` process that
+accesses its array on two ports has both in its module, and its caller's array, or the array between two processes, has two
+as well. Where the caller's array was asked for with fewer, `ram_1p`, or `ram_2p` whose ports are one that reads and one that
+writes, the called module accesses it on one port. Both ports stop while an AXI master makes the module wait.
+
 **The address of an AXI master's argument in Silinx HLS** (#2454) is a multiple of its element's size, as C aligns it; the
 largest member's for a struct's members. Nothing checks it in hardware: at another address the module reads and writes the
 elements at the multiple below it. View C Synthesis Report lists, under "AXI masters", each bus's width and the multiple each

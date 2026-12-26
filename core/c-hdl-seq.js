@@ -113,7 +113,7 @@ export function vhdlSeq(name, src, ports, m, agg) {
     // (its second port, #1901: in the same process, one driver of the memory)
     if (x.storage) {
       const a1 = `to_integer(${sig(g.get(x.addr1))})`;
-      L.push(`      if ${sig(g.get(x.ce1))} = "1" then`);
+      L.push(`      if ${sig(g.get(x.ce1))} = "1"${ce ? " and ap_ce = '1'" : ''} then`);
       if (x.we1 != null) L.push(`        if ${sig(g.get(x.we1))} = "1" then`, `          ap_m_${hdlName(x.name)}(${a1}) <= std_logic_vector(${sig(g.get(x.d1))});`, '        end if;');
       if (x.storage === 't2p') L.push(`        ap_m_${hdlName(x.name)}_q1 <= ${x.t.s ? 'signed' : 'unsigned'}(ap_m_${hdlName(x.name)}(${a1}));`);
       L.push('      end if;');
@@ -188,7 +188,7 @@ export function verilogSeq(name, src, ports, m, agg) {
     // (its second port, #1901)
     if (x.storage) {
       const a1 = sig(g.get(x.addr1));
-      L.push(`  always @(posedge ap_clk) if (${sig(g.get(x.ce1))}) begin`);
+      L.push(`  always @(posedge ap_clk) if (${sig(g.get(x.ce1))}${ce ? ' && ap_ce' : ''}) begin`);
       if (x.we1 != null) L.push(`    if (${sig(g.get(x.we1))}) ap_m_${hdlName(x.name)}[${a1}] <= ${sig(g.get(x.d1))};`);
       if (x.storage === 't2p') L.push(`    ap_m_${hdlName(x.name)}_q1 <= ap_m_${hdlName(x.name)}[${a1}];`);
       L.push('  end');
