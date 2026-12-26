@@ -4,7 +4,8 @@
 // (core/package-io-s3.js, generated, #8212: with its input-only pins and its global clocks' pins), else of each
 // Spartan-6 package by Xilinx's package files (core/package-io-s6.js, generated, #8120: with its global clocks' pins), else of each 7-series and Zynq-7000 package by Xilinx's package files
 // (core/package-io-xc7.js, generated, #8057: with its clock-capable pins), else of each Virtex-4, -5 and -6 package by
-// them (core/package-io-virtex.js, generated, #8212: with its global clocks' pins), else of each GateMate package by Cologne
+// them (core/package-io-virtex.js, generated, #8212: with its global clocks' pins), the XC4VLX15 FF676, which has none, by Xilinx's
+// UG075 (core/package-io-ug075.js, generated, #11180), else of each GateMate package by Cologne
 // Chip's pin lists (core/package-io-gatemate.js, generated, #8124: its pins named by function, IO_SB_A8, as its chip part
 // names its balls; with its clock inputs' pins), else of each Gowin package by Apicula's chip databases
 // (core/package-io-gowin.js, generated, #8057: with its global clocks' pins), else of each ECP5 package by Project
@@ -30,6 +31,7 @@ import { PACKAGE_IO_S3 } from './package-io-s3.js';
 import { PACKAGE_IO_S6 } from './package-io-s6.js';
 import { PACKAGE_IO_XC7 } from './package-io-xc7.js';
 import { PACKAGE_IO_VIRTEX } from './package-io-virtex.js';
+import { PACKAGE_IO_UG075 } from './package-io-ug075.js';
 import { PACKAGE_IO_GATEMATE } from './package-io-gatemate.js';
 import { PACKAGE_IO_GOWIN } from './package-io-gowin.js';
 import { PACKAGE_IO_ECP5 } from './package-io-ecp5.js';
@@ -60,7 +62,7 @@ function* boardsOf(device, boards = BOARDS) {
  *  file's ('package file') or its board's (its name: the pins it wires) }, or null. `boards`: the boards it looks in
  *  (every board's device has a package file since #8212: another list tests a board's alone). */
 export function packagePins(device, { boards = BOARDS } = {}) {
-  const k = `${lc(device?.part)}-${lc(device?.package)}`, r = PACKAGE_IO[k], s6 = PACKAGE_IO_S3[k] ?? PACKAGE_IO_S6[k] ?? PACKAGE_IO_XC7[k] ?? PACKAGE_IO_VIRTEX[k] ?? PACKAGE_IO_GATEMATE[k] ?? PACKAGE_IO_GOWIN[k] ?? PACKAGE_IO_ECP5[k] ?? PACKAGE_IO_MACHXO[k] ?? PACKAGE_IO_NEXUS[k] ?? PACKAGE_IO_ICE40[k] ?? PACKAGE_IO_INTEL[k];
+  const k = `${lc(device?.part)}-${lc(device?.package)}`, r = PACKAGE_IO[k], s6 = PACKAGE_IO_S3[k] ?? PACKAGE_IO_S6[k] ?? PACKAGE_IO_XC7[k] ?? PACKAGE_IO_VIRTEX[k] ?? PACKAGE_IO_UG075[k] ?? PACKAGE_IO_GATEMATE[k] ?? PACKAGE_IO_GOWIN[k] ?? PACKAGE_IO_ECP5[k] ?? PACKAGE_IO_MACHXO[k] ?? PACKAGE_IO_NEXUS[k] ?? PACKAGE_IO_ICE40[k] ?? PACKAGE_IO_INTEL[k];
   if (r) return { io: list(r.io), input: list(r.input), clock: list(s6?.clock), from: 'description' };
   if (s6) return { io: list(s6.io), input: list(s6.input), clock: list(s6.clock), from: 'package file' };
   // (a board's: its resources' pins but its clocks', an input's input only, the others both ways)

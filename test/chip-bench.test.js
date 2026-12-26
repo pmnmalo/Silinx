@@ -129,12 +129,11 @@ test('#6898 the browser edition\'s New Project: the same bench and top as the se
   const w = JSON.parse(want.text);
   assert.deepEqual({ ...JSON.parse(made['bench.circ.json']), parts: [chip, ...JSON.parse(made['bench.circ.json']).parts.slice(1)] }, { ...w, parts: [{ ...w.parts[0], label: 'xc3s250e' }, ...w.parts.slice(1)] });
   assert.equal(made['xc3s250e/src/top.vhd'], want.top.text);
-  // (a package Silinx knows not: the XC4VLX15 FF676, of which Xilinx publishes no package file; the XC3S250E PQ208 one
-  // until #8212)
+  // (the XC4VLX15 FF676, its pins UG075's, #11180)
   await ops.create({ name: 'WebChipPq', template: 'blinky-fpga', board: null, device: { family: 'virtex4', part: 'xc4vlx15', package: 'ff676', speed: '-10' } });
   const pq = JSON.parse((await store.load('WebChipPq')).files['bench.circ.json']);
   assert.equal(pq.parts[0].type, 'chip:xc4vlx15-ff676');
-  assert.match(chipBenchLine(pq), /; not wired, its constraints placing them on no pin of the XC4VLX15 FF676 \(an example's pins are its own board's device's\): clk, sw\[0\], sw\[1\], sw\[2\], sw\[3\], btn\[0\], btn\[1\], led\[0\], .*, digit3; place them in I\/O Pin Planning, then wire them to the chip's pins$/);
+  assert.deepEqual(checkCircuit(pq), []);
   await ops.create({ name: 'WebBoard', template: 'blinky-fpga' });
   assert.deepEqual(JSON.parse((await store.load('WebBoard')).files['bench.circ.json']).parts.map((p) => p.type), ['fpga-basys2']);
 });
@@ -144,7 +143,7 @@ test('#6898 the browser edition\'s New Project: the same bench and top as the se
 // part wired; on another package whose pins Silinx knows (XC6SLX9 TQG144: its device description's; XC6SLX4 CPG196: its
 // board's, the Cmod S6's) Silinx chooses free I/O pins, writes them to its constraints and wires them (Pedro: "Make the
 // default pin assignment on packages Silinx knows"; the CPG196's its package file's since #8120, the XC3S250E PQ208's
-// since #8212: its inputs on its input-only pins first); on a package it knows not (XC4VLX15 FF676) the example's pins (the
+// since #8212: its inputs on its input-only pins first); on a package it knows not (the XC4VLX25 FF676, which it offers not, #11180) the example's pins (the
 // Basys2's) are not its, so its parts are placed, none wired but the LEDs' GND, and the line says why and what to do
 const SW_LED = ['S1.1', 'S2.1', 'S3.1', 'S4.1', 'D1.1', 'D2.1'];
 test('#8049 a bare chip\'s bench: wired from its constraints on the example\'s device, from Silinx\'s pins on a package it knows, said on one it knows not', async () => {
@@ -171,12 +170,12 @@ test('#8049 a bare chip\'s bench: wired from its constraints on the example\'s d
     assert.deepEqual(checkCircuit(m), []);
   }
   // a package Silinx knows not: the example's pins not its package's
-  const s6 = { ...pj, device: { family: 'virtex4', part: 'xc4vlx15', package: 'ff676', speed: '-10' } };
+  const s6 = { ...pj, device: { family: 'virtex4', part: 'xc4vlx25', package: 'ff676', speed: '-10' } };
   const r = await exampleChipBench(s6, files, { from: pj.device }), m = JSON.parse(r.text);
-  assert.equal(m.parts[0].type, 'chip:xc4vlx15-ff676');
+  assert.equal(m.parts[0].type, 'chip:xc4vlx25-ff676');
   assert.deepEqual([chipPinsOf(m), r.unwired, r.constraints], [{}, ['sw[0]', 'sw[1]', 'sw[2]', 'sw[3]', 'led[0]', 'led[1]'], undefined]);
   for (const d of ['D1', 'D2']) assert.ok(netOf(m, `${d}.2`).includes('P1.-'));
-  assert.equal(r.line, 'its bench bench.circ.json: the XC4VLX15 FF676 and around it 6 part(s) on its ports, as a board would give them; not wired, its constraints placing them on no pin of the XC4VLX15 FF676 (an example\'s pins are its own board\'s device\'s): sw[0], sw[1], sw[2], sw[3], led[0], led[1]; place them in I/O Pin Planning, then wire them to the chip\'s pins');
+  assert.equal(r.line, 'its bench bench.circ.json: the XC4VLX25 FF676 and around it 6 part(s) on its ports, as a board would give them; not wired, its constraints placing them on no pin of the XC4VLX25 FF676 (an example\'s pins are its own board\'s device\'s): sw[0], sw[1], sw[2], sw[3], led[0], led[1]; place them in I/O Pin Planning, then wire them to the chip\'s pins');
   // its own package's constraints (the CPG196's): wired to them
   const s4 = { ...pj, device: { family: 'spartan6', part: 'xc6slx4', package: 'cpg196', speed: '-2' } };
   const own = { 'sw<0>': 'C1', 'sw<1>': 'D1', 'sw<2>': 'E1', 'sw<3>': 'F1', 'led<0>': 'N4', 'led<1>': 'P4' };
