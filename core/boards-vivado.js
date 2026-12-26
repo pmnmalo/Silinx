@@ -92,7 +92,7 @@ const ZYBO_Z7 = {
     { id: '20', label: 'Zybo Z7-20 (XC7Z020)', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, default: true },
     { id: '10', label: 'Zybo Z7-10 (XC7Z010)', device: { family: 'zynq', part: 'xc7z010', package: 'clg400', speed: '-1' } },
   ],
-  deviceNotes: 'The Zybo Z7 (Rev. B): its programmable logic, and its processing system set up by Silinx (its PS program, bare-metal C in the on-chip memory, over JTAG; no DDR, no boot image). Its USB-UART and its QSPI flash are the PS\'s.',
+  deviceNotes: 'The Zybo Z7 (Rev. B): its programmable logic, and its processing system set up by Silinx (its PS program, bare-metal C in the on-chip memory, over JTAG or from an SD card; no DDR). Its USB-UART and its QSPI flash are the PS\'s.',
   // (#4683: in cascade, TDI first: the ARM DAP, the processing system's debug port, then the PL's TAP)
   jtagChain: [{ name: 'arm_dap', role: 'dap' }, { name: 'xc7z020/xc7z010', role: 'fpga' }],
   // its processing system, as Silinx's ps7_init sets it up (core/zynq-ps7.js, #4686; Digilent's board preset's clocks):
@@ -133,7 +133,7 @@ const ARTY_Z7 = {
     { id: '20', label: 'Arty Z7-20 (XC7Z020)', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, default: true },
     { id: '10', label: 'Arty Z7-10 (XC7Z010)', device: { family: 'zynq', part: 'xc7z010', package: 'clg400', speed: '-1' } },
   ],
-  deviceNotes: 'The Arty Z7 (Rev. B): its programmable logic, and its processing system set up by Silinx (its PS program, bare-metal C in the on-chip memory, over JTAG; no DDR, no boot image). Its USB-UART and its QSPI flash are the PS\'s.',
+  deviceNotes: 'The Arty Z7 (Rev. B): its programmable logic, and its processing system set up by Silinx (its PS program, bare-metal C in the on-chip memory or the DDR, over JTAG or from an SD card). Its USB-UART and its QSPI flash are the PS\'s.',
   // (#4683: the Zybo Z7's chain, the ARM DAP then the PL's TAP)
   jtagChain: [{ name: 'arm_dap', role: 'dap' }, { name: 'xc7z020/xc7z010', role: 'fpga' }],
   // its processing system, as Silinx's ps7_init sets it up (core/zynq-ps7.js, #4686; as the PYNQ-Z1's, its twin): a
@@ -172,7 +172,7 @@ const PYNQ_Z1 = {
   name: 'Digilent PYNQ-Z1',
   vendor: 'Digilent',
   device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' },
-  deviceNotes: 'The PYNQ-Z1 (Rev. C): its programmable logic, and its processing system set up by Silinx (its PS program, bare-metal C in the on-chip memory, over JTAG; no DDR, no boot image, no PYNQ Linux). Its USB-UART and its QSPI flash are the PS\'s.',
+  deviceNotes: 'The PYNQ-Z1 (Rev. C): its programmable logic, and its processing system set up by Silinx (its PS program, bare-metal C in the on-chip memory, over JTAG or from an SD card; no DDR, no PYNQ Linux). Its USB-UART and its QSPI flash are the PS\'s.',
   // (the Arty Z7's chain, the ARM DAP then the PL's TAP)
   jtagChain: [{ name: 'arm_dap', role: 'dap' }, { name: 'xc7z020', role: 'fpga' }],
   // its processing system, as the PYNQ base design's: a 50 MHz PS_CLK, the CPU at 650 MHz, the USB-UART on UART0 (MIO 14
@@ -268,7 +268,7 @@ const PYNQ_Z2 = {
   id: 'pynq-z2',
   name: 'TUL PYNQ-Z2',
   vendor: 'TUL',
-  deviceNotes: PYNQ_Z1.deviceNotes.replace('PYNQ-Z1 (Rev. C)', 'PYNQ-Z2').replace('in the on-chip memory, over JTAG; no DDR,', 'in the on-chip memory or the DDR, over JTAG;'),
+  deviceNotes: PYNQ_Z1.deviceNotes.replace('PYNQ-Z1 (Rev. C)', 'PYNQ-Z2').replace('memory, over JTAG or from an SD card; no DDR,', 'memory or the DDR, over JTAG or from an SD card;'),
   // its DDR3 (#4692) by TUL's board file (Xilinx/XilinxBoardStore c0383f6, Apache-2.0: boards/TUL/pynq-z2/A.0/preset.xml): an MT41J256M16
   // RE-125, 16 bits at 525 MHz, this board's own delays (PYNQ's base design has the Arty Z7's). TUL's schematic and manual name
   // another part, MT41K512M16HA-125, for the same 512 MB. The PYNQ-Z1's is an ISSI IS43TR16256A by its manual, its times not read: none there
@@ -298,7 +298,7 @@ const CORA_Z7 = {
   device: { family: 'zynq', part: 'xc7z010', package: 'clg400', speed: '-1' },
   variants: [{ id: '10', label: 'Cora Z7-10 (XC7Z010)', device: { family: 'zynq', part: 'xc7z010', package: 'clg400', speed: '-1' }, default: true },
     { id: '07s', label: 'Cora Z7-07S (XC7Z007S)', device: { family: 'zynq', part: 'xc7z007s', package: 'clg400', speed: '-1' } }],
-  deviceNotes: 'The Cora Z7 (Rev. B): its programmable logic, and its processing system set up by Silinx (its PS program, bare-metal C in the on-chip memory, over JTAG; no DDR, no boot image). Its USB-UART is the PS\'s.',
+  deviceNotes: 'The Cora Z7 (Rev. B): its programmable logic, and its processing system set up by Silinx (its PS program, bare-metal C in the on-chip memory or the DDR, over JTAG or from an SD card). Its USB-UART is the PS\'s.',
   jtagChain: [{ name: 'arm_dap', role: 'dap' }, { name: 'xc7z010/xc7z007s', role: 'fpga' }],
   // its processing system, by Digilent's board files (cora-z7-10 and cora-z7-07s, B.0: the same) and its manual: the Arty Z7's clocks, the USB-UART on
   // UART0 (MIO 14 RX, 15 TX, bank 500 at 3.3 V); no PS LEDs or buttons

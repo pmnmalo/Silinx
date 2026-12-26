@@ -63,6 +63,13 @@ test('#4692 a mask\'s value outside its mask is not written: the table\'s as loa
     [[at + 1, 0xFF, 0x34], [at, 0xFF, 0x1234], [at + 2, 0xFF, 0x1234], [0xFFFFFFFF, 0, 0]]);
 });
 
+test('#4692 each Zynq board\'s note says where its program runs and how it is started: from an SD card too, the DDR where the board\'s is described', () => {
+  const said = BOARDS.filter((b) => b.ps).map((b) => [b.id, /\(its PS program, bare-metal C in ([^)]+)\)/.exec(b.deviceNotes)?.[1]]);
+  const ddr = 'the on-chip memory or the DDR, over JTAG or from an SD card', none = 'the on-chip memory, over JTAG or from an SD card; no DDR';
+  assert.deepEqual(said, [['zybo-z7', none], ['arty-z7', ddr], ['pynq-z1', `${none}, no PYNQ Linux`], ['pynq-z2', `${ddr}; no PYNQ Linux`], ['cora-z7', ddr]]);
+  for (const b of BOARDS.filter((x) => x.ps)) assert.equal(/or the DDR/.test(b.deviceNotes), !!b.ps.ddr, b.id);
+});
+
 test('#4692 booted, every Zynq board and variant is as after the JTAG load: its SLCR, its DDR controller, the program where it runs, the CPU at its entry', async () => {
   assert.deepEqual(ALL.map((x) => x.name), ['zybo-z7 20', 'zybo-z7 10', 'arty-z7 20', 'arty-z7 20 ddr', 'arty-z7 10', 'arty-z7 10 ddr',
     'pynq-z1', 'pynq-z2', 'pynq-z2 ddr', 'cora-z7 10', 'cora-z7 10 ddr', 'cora-z7 07s', 'cora-z7 07s ddr']);
