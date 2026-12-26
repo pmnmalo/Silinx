@@ -50,6 +50,8 @@ test('#9542 every message of the sources that says a tool cannot be used has its
   for (const w of ['arduino-cli not found', 'OpenOCD not found', 'Xilinx ISE 14.7 not found', 'Intel Quartus Prime not found', 'AMD Vivado not found', 'bash not found', 'ssh not found', 'tar not found',
     "'x1' command not found", 'docker not found', "MPLAB IPE's ipecmd not found", 'no XC16 installed here', 'arm-none-eabi-gcc not found', 'neither mspdebug', 'adepttool is not installed', 'iMPACT not found'])
     assert.ok(all.some((m) => m.texts.some((x) => x.startsWith(w))), w);
+  // (the vendors' run, written once for its tools: each one's messages, #11032)
+  assert.deepEqual(all.filter((m) => m.file === 'server/vendor-run.js').flatMap((m) => m.texts).map((x) => x.split(' available ')[0]), ['Quartus is not', 'Vivado is not', 'Intel Quartus Prime not', 'AMD Vivado not']);
   const missing = [];
   for (const m of all) {
     const r = reviewed(m);
