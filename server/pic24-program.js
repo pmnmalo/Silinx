@@ -10,7 +10,9 @@ import { runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { pic24ProgramArgs, pic24IdentifyArgs, ipecmdLines, IPECMD_NAME } from '../core/pic24-program.js';
 
-/** Where MPLAB X's installers put it: <folder>/<version>/mplab_platform/bin/ipecmd(.sh|.exe). */
+/** Where MPLAB X's installers put it: <folder>/<version>/mplab_platform/<place>/ipecmd(.sh|.exe), its place with MPLAB IPE
+ *  (6.35's, #10951) or among MPLAB X's own commands. */
+const PLACES = ['mplab_ipe', 'bin'];
 const MPLABX_DIRS = ['/Applications/microchip/mplabx', '/opt/microchip/mplabx', 'C:\\Program Files\\Microchip\\MPLABX'];
 const NAMES = process.platform === 'win32' ? ['ipecmd.exe', 'ipecmd.bat'] : ['ipecmd.sh', 'ipecmd'];
 const verKey = v => (/(\d+)\.(\d+)/.exec(v) || [0, 0, 0]).slice(1).map(Number);
@@ -30,8 +32,8 @@ export async function detectIpecmd(cfg = null, dirs = MPLABX_DIRS) {
   for (const d of dirs) {
     let vs = [];
     try { vs = fss.readdirSync(d).sort(newer); } catch { continue; }
-    for (const v of vs) for (const n of NAMES) {
-      const f = path.join(d, v, 'mplab_platform', 'bin', n), bin = process.platform === 'win32' ? (fss.existsSync(f) ? f : null) : which(f);
+    for (const v of vs) for (const p of PLACES) for (const n of NAMES) {
+      const f = path.join(d, v, 'mplab_platform', p, n), bin = process.platform === 'win32' ? (fss.existsSync(f) ? f : null) : which(f);
       if (bin) return { available: true, path: bin, reason: `ipecmd found (MPLAB X ${v})` };
     }
   }

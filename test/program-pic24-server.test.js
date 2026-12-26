@@ -183,6 +183,24 @@ test('#8492 what fails, said: no PKOB4 answering, no target, a verify that fails
   assert.deepEqual([p.steps[0].choose, p.steps[0].refused], [true, 'no board connected for it (Explorer 16/32, USB 04d8)']);
 });
 
+test('#10951 ipecmd in MPLAB IPE\'s own folder (mplab_platform/mplab_ipe), as MPLAB X 6.35 has it, or in bin; the newest version\'s first, whichever its place', { skip: POSIX_ONLY }, async () => {
+  const mplabx = path.join(tmp, 'mplabx-ipe'), at = (v, place) => path.join(mplabx, v, 'mplab_platform', place, 'ipecmd.sh');
+  const put = (v, place) => { fs.mkdirSync(path.dirname(at(v, place)), { recursive: true }); fs.writeFileSync(at(v, place), '#!/bin/sh\nexit 9\n', { mode: 0o755 }); };
+  const found = (v, place) => ({ available: true, path: at(v, place), reason: `ipecmd found (MPLAB X ${v})` });
+  const detect = () => detectIpecmd({ paths: {} }, [mplabx]);
+  // (an install without MPLAB IPE: MDB's folder there, no ipecmd)
+  fs.mkdirSync(path.join(mplabx, 'v6.35', 'mplab_platform', 'bin'), { recursive: true });
+  assert.deepEqual(await detect(), { available: false, path: null, reason: NO_TOOL });
+  put('v6.35', 'mplab_ipe');
+  assert.deepEqual(await detect(), found('v6.35', 'mplab_ipe'));
+  put('v6.20', 'bin');
+  assert.deepEqual(await detect(), found('v6.35', 'mplab_ipe'));
+  put('v6.40', 'bin');
+  assert.deepEqual(await detect(), found('v6.40', 'bin'));
+  put('v6.40', 'mplab_ipe');
+  assert.deepEqual(await detect(), found('v6.40', 'mplab_ipe'), 'both places: MPLAB IPE\'s own');
+});
+
 test('#8492 MCP: program_board with an Explorer\'s node, by ipecmd; toolchain_info\'s line', { skip: POSIX_ONLY }, async () => {
   await made('ex4');
   devices([UART, PKOB4]);
