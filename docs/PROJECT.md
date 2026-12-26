@@ -761,6 +761,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   port has bits is a warning too. An `INST` that gives a setting to a name that no I/O buffer of the design has stops Translate, as it stops ISE (ConstraintSystem:59).
   The attributes of a port of a module inside the design give no pad anything, with a warning: "port io of p: its DRIVE is not used: only the ports of the top are pads (line 2)"
   (XST puts an `IOSTANDARD` on whatever pad the port's net has).
+* **`PULLUP`, `PULLDOWN` and `KEEPER` instantiated** (#10757), on the Spartan-3E, the Spartan-6 and the 7-series with the Silinx toolchain: the pull of the pad that
+  its net reaches, a bus's bit or through a module too, with no message; its cell is no driver and leaves the netlist. On an `input` of the design too, which XST refuses (Xst:871). A pull
+  in the constraints takes its place, with no message, as in ISE. Two different ones on a pin stop the synthesis, at the second one's line, as they stop ISE
+  (NgdBuild:459): "Port <y>: it has both a PULLUP (p) and a PULLDOWN (d) (line 3)". A net inside the device has no pull: it is 1 when nothing drives it, as XST makes it, and
+  where a `PULLDOWN` asks for 0 a warning says so: "p: a PULLDOWN on a net inside the device, which has no pull: the net is 1 when nothing drives it, not 0 (line 5)". One that has no driver
+  at all is the pull's own level. In the simulation a `KEEPER` holds, weakly, the last value that its net had (#10864).
 * **A pad cell on no port** (#10835): on the ECP5, the MachXO2 / MachXO3 and the iCE40 with the Silinx toolchain, an instance of a pad primitive
   (`OB`, `OBZ`, `BB`, `IB`, `TRELLIS_IO`, `SB_IO`…) whose pad is on a net inside the design stops Place & Route, named: "a pad cell is on no port of
   <t>: u (TRELLIS_IO). …"; nextpnr would build it on a pin that the design does not name. Only a port gives a pad its pin.

@@ -7,7 +7,7 @@ import * as V from './values.js';
 import { SynthError, esc, findShiftMems, lit, sgn, yosysCell } from './synth-verilog.js';
 import { mountKept } from './synth-latch.js';
 import { GOWIN_CELLS } from './gowin-prims.js';
-import { PAD_CELL, padAttrText, padCellsText } from './pad-attrs.js';
+import { PAD_CELL, padAttrText, padCellsText, padPullText } from './pad-attrs.js';
 
 const GOWIN_NAMES = new Map([...GOWIN_CELLS].map(n => [n.toUpperCase(), n]));
 
@@ -270,7 +270,7 @@ export function writeModule(ctx) {
   for (const p of top.ports) {
     const s = p.sig, w = wOf(s.t);
     if (nullVec(s.t)) continue;   // (a port of no bit: not a port of the netlist)
-    portDecl.push(`  ${padAttrText(p.pad)}${p.dir === 'in' ? 'input' : p.dir === 'out' ? 'output' : 'inout'} ${p.dir === 'in' ? 'wire' : 'logic'} ${sgn(s.t) ? 'signed ' : ''}${w > 1 || !s.t.scalar ? `[${w - 1}:0] ` : ''}${sigName.get(s)}${p.dir === 'in' ? '' : initOf(s, w)}`);
+    portDecl.push(`  ${padAttrText(p.pad)}${padPullText(p.pulls)}${p.dir === 'in' ? 'input' : p.dir === 'out' ? 'output' : 'inout'} ${p.dir === 'in' ? 'wire' : 'logic'} ${sgn(s.t) ? 'signed ' : ''}${w > 1 || !s.t.scalar ? `[${w - 1}:0] ` : ''}${sigName.get(s)}${p.dir === 'in' ? '' : initOf(s, w)}`);
   }
   for (const s of design.signals) {
     // (a class's handle, a covergroup's too: a test bench's, #8829)

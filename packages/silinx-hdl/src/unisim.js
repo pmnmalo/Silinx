@@ -155,6 +155,8 @@ const buffers = [
   simple('IOBUF', 'I : in std_ulogic; T : in std_ulogic; O : out std_ulogic; IO : inout std_logic', "  IO <= I when T = '0' else 'Z' when T = '1' else 'X';\n  O <= IO;", IO_GENS),
   simple('PULLUP', 'O : out std_logic', "  O <= 'H';"),
   simple('PULLDOWN', 'O : out std_logic', "  O <= 'L';"),
+  // (the net's last value, weakly: what it is when nothing drives it any more; #10864)
+  simple('KEEPER', 'O : inout std_logic', "  process (O) begin\n    if O = '0' or O = 'L' then O <= 'L'; elsif O = '1' or O = 'H' then O <= 'H'; elsif O = 'Z' then O <= 'Z'; else O <= 'W'; end if;\n  end process;"),
   // global clock buffers: clock enable (the output stays low; high for BUFGCE_1) and clock mux
   simple('BUFGCE', 'I : in std_ulogic; CE : in std_ulogic; O : out std_ulogic', "  O <= I when CE = '1' else '0' when CE = '0' else 'X';"),
   simple('BUFGCE_1', 'I : in std_ulogic; CE : in std_ulogic; O : out std_ulogic', "  O <= I when CE = '1' else '1' when CE = '0' else 'X';"),

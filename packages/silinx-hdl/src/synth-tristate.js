@@ -173,6 +173,9 @@ class Reader {
   }
 }
 
+/** What may be Z in a design: a function of a signal, its bits that may be (pull-cells.js). */
+export const mayBeZ = design => { const R = new Reader(design); return sig => R.own.get(sig) ?? 0n; };
+
 // a value that Yosys reads as a tri-state as it is: no Z, all Z, a net's copy, or one choice between a value and Z
 const allZ = v => (v?.k === 'cond' ? allZ(v.a) && allZ(v.b) : v?.k === 'cat' ? v.parts.every(allZ) : v?.k === 'conv' ? allZ(v.a) : isC(v) && zOf(v.val) === ones(v.val.w));
 function plain(v, R, p) {

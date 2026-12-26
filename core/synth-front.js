@@ -10,6 +10,7 @@ import { primitiveSources } from './unisim.js';
 import { synthesisSources } from './translate-off.js';
 import { toVerilog } from './synth-verilog.js';
 import { resolveTristates } from '../packages/silinx-hdl/src/synth-tristate.js';
+import { pullsToPads } from '../packages/silinx-hdl/src/pull-cells.js';
 import { designChecks } from './lint.js';
 import { vhdlTypeErrors } from './lint-vhdl-types.js';
 import { gateAssignments, synthesizeVerilog } from '../packages/silinx-fpga/src/index.js';
@@ -19,7 +20,7 @@ import { gateAssignments, synthesizeVerilog } from '../packages/silinx-fpga/src/
 // instances with their lines (an error on one, #10882), and the gates of the design's single-bit assignments (a design written
 // as gates gets its carry chains recovered, packages/silinx-fpga/src/carry-chain.js, #77)
 export function synthesisInput(given) {
-  const { design, warnings: said } = resolveTristates(given);
+  const pulls = pullsToPads(given), { design, warnings: tri } = resolveTristates(pulls.design), said = [...pulls.warnings, ...tri];
   const { text, top, warnings, recursive, shiftArrays = [], instances = [] } = toVerilog(design);
   return { text, top, warnings: [...said, ...warnings], recursive, shiftArrays, instances, gates: gateAssignments(design) };
 }

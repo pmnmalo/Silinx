@@ -29,7 +29,7 @@ function setting(name, value) {
 const settings = (pairs) => Object.assign({}, ...pairs.map(([k, v]) => setting(k, v)));
 
 /** The attributes the synthesis kept of a pad's settings ({ pad_drive: '8' }), as [name, value]. */
-const kept = (attrs) => Object.entries(attrs ?? {}).filter(([k]) => k.startsWith('pad_')).map(([k, v]) => [k.slice(4), v]);
+const kept = (attrs) => Object.entries(attrs ?? {}).filter(([k]) => k.startsWith('pad_') && k !== 'pad_pull').map(([k, v]) => [k.slice(4), v]);
 
 /** The netlist's port bits with their I/O buffer: [{ bit, k (its place, 0 the last written), port, cell }]. */
 function padsOf(nl) {
@@ -38,8 +38,11 @@ function padsOf(nl) {
   return nl.ports.flatMap(port => port.bits.map((b, k) => ({ bit: b.name, k, port, cell: at.get(b.net) })));
 }
 
+/** The pull that the design instantiates on a port's bit (a PULLUP's cell, #10757). */
+const cellPull = (port, k) => { const pull = PULLS[port.pad?.pad_pull?.split(',').reverse()[k]]; return pull ? { pull } : {}; };
+
 /** The settings given in the source, by port bit: [{ net, attrs, by }], the later ones win; a LOC of a bus is a list, its first pin the
- *  leftmost bit's. */
+ *  leftmost bit's. `quiet`: another's value takes its place with no message, as in ISE. */
 function fromSource(pads, warnings) {
   const out = [];
   for (const { bit, k, port, cell } of pads) {
@@ -48,6 +51,7 @@ function fromSource(pads, warnings) {
     if (own.loc === undefined) delete own.loc;
     if (pins && !k && pins.length !== port.bits.length) warnings.push(`Port <${port.name}>: its LOC in the source gives ${pins.length} pin(s) for ${port.bits.length} bit(s): the first of them the leftmost bit's`);
     out.push({ net: bit, attrs: own, by: 'the port, in the source' });
+    out.push({ net: bit, attrs: cellPull(port, k), quiet: true });
     if (cell) for (const pairs of [Object.entries(cell.params), kept(cell.attrs)]) out.push({ net: bit, attrs: settings(pairs), by: `${cell.name}, in the source` });
   }
   return out.filter(s => Object.keys(s.attrs).length);
@@ -81,9 +85,12 @@ function fromInst(other, pads, placed, missing) {
 /**
  * The constraints' model (readConstraints's of a UCF, or null) with the settings the netlist's source and the UCF's INST give the pads:
  * { model, warnings, missing }, a warning for each setting that another replaces, the INST statements that name no buffer. The same model when they give none.
+ * `ucf` false: another format's model, given the pulls that the design instantiates alone.
  */
-export function withPadSettings(model, nl) {
-  const pads = padsOf(nl), warnings = [], missing = [], given = [...fromSource(pads, warnings), ...fromInst(model?.other, pads, nl.padCells ?? [], missing)];
+export function withPadSettings(model, nl, { ucf = true } = {}) {
+  const pads = padsOf(nl), warnings = [], missing = [];
+  const given = ucf ? [...fromSource(pads, warnings), ...fromInst(model?.other, pads, nl.padCells ?? [], missing)]
+    : pads.map(({ bit, k, port }) => ({ net: bit, attrs: cellPull(port, k), quiet: true })).filter(g => g.attrs.pull);
   if (!given.length) return { model, warnings, missing };
   const names = pads.map(p => p.bit);
   const add = (m) => {
@@ -91,13 +98,13 @@ export function withPadSettings(model, nl) {
     for (const n of new Set(given.map(g => g.net))) setByName(assignments, n, Object.assign({}, ...given.filter(g => g.net === n).map(g => g.attrs), byName(net, n)));
     return { net, model: { ...m, assignments, netStatements: [...given.map(({ net: n, attrs }) => ({ net: n, attrs })), ...(m.netStatements ?? [])] } };
   };
-  const base = model ?? { assignments: {}, clocks: [], other: [], netStatements: [], format: 'ucf', name: null };
+  const base = model ?? { assignments: {}, clocks: [], other: [], netStatements: [], config: {}, format: ucf ? 'ucf' : 'xdc', name: null };
   const made = add(base);
   for (const n of new Set(given.map(g => g.net))) {
     const all = given.filter(g => g.net === n);
     for (const k of Object.keys(NAMES)) {
       const wins = byName(made.net, n)?.[k] !== undefined ? { v: byName(made.net, n)[k], by: 'the UCF\'s NET' } : all.filter(g => g.attrs[k] !== undefined).map(g => ({ v: g.attrs[k], by: g.by })).at(-1);
-      const lost = all.filter(g => g.attrs[k] !== undefined && !same(g.attrs[k], wins.v)).at(-1);
+      const lost = all.filter(g => !g.quiet && g.attrs[k] !== undefined && !same(g.attrs[k], wins.v)).at(-1);
       if (lost) warnings.push(`Port <${n}>: ${said(k, wins.v)} (${wins.by}) is taken, not ${said(k, lost.attrs[k])} (${lost.by})`);
     }
   }

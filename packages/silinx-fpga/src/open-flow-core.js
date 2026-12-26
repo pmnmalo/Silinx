@@ -88,12 +88,12 @@ export async function runFlow(spec, io) {
   const backend = backendOf(spec.family);
   // the constraints, read when a step asks, in the back end's format (constraints.js, #2385)
   const format = backend.constraints || UCF;
-  // (with the netlist read: a UCF's with the pads' settings of the source and of INST, #10901)
+  // (with the netlist read: a UCF's with the pads' settings of the source and of INST, #10901; an XDC's with the pulls instantiated, #10757)
   let model, padded = null;
   const constraints = () => {
     if (model === undefined) model = readConstraints(format, io.ucf, io.ucfName);
-    if (!netlist || format.id !== 'ucf') return model;
-    if (padded?.netlist !== netlist) padded = { netlist, ...withPadSettings(model, netlist) };
+    if (!netlist || !['ucf', 'xdc'].includes(format.id)) return model;
+    if (padded?.netlist !== netlist) padded = { netlist, ...withPadSettings(model, netlist, { ucf: format.id === 'ucf' }) };
     return padded.model;
   };
 

@@ -19,6 +19,10 @@ export function padAttrs(attrs, had = null) {
   return out;
 }
 
+/** The pulls of a port's bits that the design instantiates (pull-cells.js: ['PULLUP', 'NONE'], the leftmost bit's first), as the synthesis's Verilog
+ *  writes them. */
+export const padPullText = (pulls) => (pulls ? `(* pad_pull = "${pulls.join(',')}" *) ` : '');
+
 /** Such settings as the synthesis's Verilog writes them before the port or the instance: (* pad_drive = "8" *) . */
 export const padAttrText = (pad) => Object.entries(pad ?? {}).map(([k, v]) => `(* pad_${k} = "${v.replace(/[^\w.,<> -]/g, '')}" *) `).join('');
 

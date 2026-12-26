@@ -164,6 +164,12 @@ test('#10900 two buffers of one pad that do not agree, in Portuguese with their 
     'Porto <io[2]>: os seus dois buffers são um só pad, com duas normas de E/S: fica LVCMOS33 (u_x), não LVTTL (u_y), a não ser que o UCF dê uma (linha 3)');
 });
 
+test('#10757 the messages of an instantiated pull, in Portuguese with their line', () => {
+  assert.equal(t('synthesis failed: Port <y<1>>: it has both a PULLUP (u.p) and a PULLDOWN (d) (line 3)'), 'a síntese falhou: Porto <y<1>>: tem ao mesmo tempo um PULLUP (u.p) e um PULLDOWN (d) (linha 3)');
+  assert.equal(t('u.p: a PULLDOWN on a net inside the device, which has no pull: the net is 1 when nothing drives it, not 0 (line 5)'),
+    'u.p: um PULLDOWN numa net dentro do dispositivo, que não tem pull: a net é 1 quando nada a comanda, não 0 (linha 5)');
+});
+
 test('#10901 the messages of a pad\'s settings, in Portuguese', () => {
   for (const [en, pt] of [
     ["Port <io<1>>: DRIVE 4 (the UCF's NET) is taken, not DRIVE 8 (u_x, in the source)", 'Porto <io<1>>: fica DRIVE 4 (o NET do UCF), não DRIVE 8 (u_x, no código)'],

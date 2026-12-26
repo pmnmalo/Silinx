@@ -72,6 +72,9 @@ export const SYNTH_PT_PATTERNS = [
   [/^(\d+) INST statement\(s\) of the UCF name no I\/O buffer of the design \(ConstraintSystem:59\)$/, '$1 instrução(ões) INST do UCF não têm nenhum buffer de E/S do projeto com esse nome (ConstraintSystem:59)'],
   [/^Give the setting to the port instead, NET "<port>", or correct the name of the instance\.$/, 'Dê o valor ao porto, NET "<porto>", ou corrija o nome da instância.'],
   [/^port (.+) of (.+): its (.+) is not used: only the ports of the top are pads$/, 'porto $1 de $2: o seu $3 não é usado: só os portos do topo são pads'],
+  // (a pull that the design instantiates, #10757: pull-cells.js)
+  [/^Port <(.+)>: it has both a (\w+) \((.+)\) and a (\w+) \((.+)\)$/, 'Porto <$1>: tem ao mesmo tempo um $2 ($3) e um $4 ($5)'],
+  [/^(.+): a PULLDOWN on a net inside the device, which has no pull: the net is 1 when nothing drives it, not 0$/, '$1: um PULLDOWN numa net dentro do dispositivo, que não tem pull: a net é 1 quando nada a comanda, não 0'],
   [/^synthesis failed: ([\s\S]+)$/, (m, e) => `a síntese falhou: ${t(e)}`],
   // the processes and the instances (synth-module.js, synth-verilog.js)
   [/^SystemVerilog's program '(.*)' cannot be synthesized: it belongs to a test bench$/, `o program '$1' de SystemVerilog não pode ser sintetizado: ${BENCH}`],
