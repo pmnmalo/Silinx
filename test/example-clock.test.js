@@ -140,6 +140,17 @@ test('#10609 the monitor in pieces of a few cycles of the board: every pixel and
   }
 });
 
+test('#11056 the monitor looks at each step of the board\'s cycle for a clock faster than it or no whole part of it, once a cycle for one divided by a whole number', async () => {
+  for (const [m, d, each] of [[11, 14, true], [2, 3, true], [2, 4, false], [2, 2, false], [2, 8, false], [4, 2, true]]) {
+    const text = `module vga(input clk, output reg vga_hsync = 1, vga_vsync = 1, output reg [7:0] rgb = 0); wire fx, c;
+      DCM_SP #(.CLKFX_MULTIPLY(${m}), .CLKFX_DIVIDE(${d})) u (.CLKIN(clk), .RST(1'b0), .CLKFX(fx)); BUFG b (.I(fx), .O(c));
+      always @(posedge c) begin rgb <= rgb + 1; vga_hsync <= &rgb; vga_vsync <= ^rgb; end endmodule`;
+    const { json, top } = await netlistOf(designOf([{ path: 'v.v', lang: 'verilog', text }], 'vga'), { run: yosysNode }), bit = (n, i = 0) => portBit(json, top, n, i);
+    const sim = new CompiledSim(compileNetlist(json, { top, watch: { vga: { hs: bit('vga_hsync'), vs: bit('vga_vsync'), rgb: [...Array(8).keys()].map((i) => bit('rgb', i)) } } }));
+    assert.equal(sim.model.code.includes('Math.floor(g_ct)'), each, `${m}/${d}`);
+  }
+});
+
 test('#10609 New Project, on the server and in the browser edition: vga_clock.vhd in the project, the test bench passes with no warning', { timeout: 600000 }, async () => {
   const files = { ...TEXTS, 'constraints/vga.ucf': '' };
   const browser = await newProject({ name: 'v', example: { json: EX.project, files }, board: 'gatemate-evb-vga', device: null });
