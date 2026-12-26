@@ -558,6 +558,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A VHDL port connected to a part of a signal is that part** (#11145): what processes and ports give one signal in one delta is one change, with no event when the resolved value is the same, and an input port has its value before any process runs (#11175).
 * **`shl` and `shr`** of `std_logic_arith`, `std_logic_unsigned` and `std_logic_signed` (#11149) are in the simulation, the synthesis and the Verilog translation: the count is unsigned in all three, `shl` brings in 0, `shr` brings in 0
   or, for a `signed` and in `std_logic_signed`, the leftmost bit. The value's bits are moved as they are, an unknown one too; an unknown bit in the count makes the result all `'X'`. With none of the three packages they are not declared.
+* **VHDL's weak values** (#11178): `'H'`, `'L'`, `'W'` and `'-'` stay what they are where bits are joined, copied or moved: `&`, an aggregate, `others`, a slice,
+  `resize`, a shift, a port, a record's field. In Verilog a concatenation of a net that a pull drives is a strong value.
 * **The conversions of these packages** (`conv_unsigned`, `conv_signed`, `conv_std_logic_vector`, `ext`, `sxt`; #11150) give all `'X'` when the value has an unknown bit, one cut off too, and `'L'` and `'H'` as `'0'` and `'1'`. Their `abs` gives a
   value whose leftmost bit is a 0 as it is, and all `'X'` when that bit is unknown. The packages' warnings of an unknown operand are not given.
 * **A netlist's primitive on a net of several drivers** (#11193) drives its own value whatever the net shows, and a flip-flop its INIT from the start: the net is unknown where

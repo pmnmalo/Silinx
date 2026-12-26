@@ -155,7 +155,7 @@ test('#3555 a vector aggregate by runs: its bits as before (positions, ranges, o
   // each aggregate's value against its bits written one by one
   const cases = [
     ['(others => \'1\')', '11111111'], ['(0 => \'1\', others => \'0\')', '00000001'], ["('1', '0', '1', '1', others => 'Z')", '1011ZZZZ'],
-    ["(7 downto 4 => '1', 2 => 'X', others => '0')", '11110X00'], ["(1 to 2 => '1', 6 => 'H', others => 'L')", '01000110'],
+    ["(7 downto 4 => '1', 2 => 'X', others => '0')", '11110X00'], ["(1 to 2 => '1', 6 => 'H', others => 'L')", 'LHLLL11L'],
     ["(3 downto 0 => '1', 2 => '0', others => '0')", '00001011'], ["(9 downto 6 => '1', others => '0')", '11000000'],
     ["(0 => '1', 1 => '0', 2 => '1', 3 => '0', 4 => '1', 5 => '0', 6 => '1', 7 => '0')", '01010101'],
   ];

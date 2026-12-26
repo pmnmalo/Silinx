@@ -67,5 +67,5 @@ function structPattern(E, items, keyed, dflt, t, loc) {
     const b = bindTo(E, v, m.t, loc);
     return b.t.w === m.t.w ? b : { k: 'conv', a: b, ext: !!b.t.s, t: m.t };
   });
-  return { k: 'cat', parts, t };
+  return { k: 'cat', parts, t, vl: true };
 }

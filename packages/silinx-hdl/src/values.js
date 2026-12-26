@@ -95,7 +95,9 @@ export function resize(a, w, s = a.s) {
     if ((a.x >> BigInt(a.w - 1)) & 1n) x |= ext;
     if (msb(a)) v |= ext;   // (a z's too: x and v both, IEEE 1800-2017 11.8.4, #11136)
   }
-  return marked(a) ? weak({ w, v, x, s }, a.h || 0n, a.d) : { w, v, x, s };
+  if (!marked(a)) return { w, v, x, s };
+  const of = m => (a.s && ((m || 0n) >> BigInt(a.w - 1)) & 1n ? m | (mask(w) ^ mask(a.w)) : m || 0n);   // (a sign bit's strength in its copies, as numeric_std's resize)
+  return weak({ w, v, x, s }, of(a.h), of(a.d));
 }
 
 export const withSign = (a, s) => (a.s === s ? a : { ...a, s });
@@ -201,7 +203,7 @@ export function shr(a, n, w, arithmetic = false) {
   const sv = BigInt.asIntN(w, a.v) >> kk, sx = BigInt.asIntN(w, a.x) >> kk;
   return mk(w, BigInt.asUintN(w, sv), BigInt.asUintN(w, sx), a.s);
 }
-// a shifted by the shift f with its L, H, W and - kept as they are (VHDL's shl and shr, #11149)
+// a shifted or rotated by f with its L, H, W and - kept as they are (VHDL's, #11149, #11178)
 export function moved(a, n, f) {
   const r = f(a, n, a.w), plane = p => (n.x ? 0n : f(mk(a.w, p || 0n, 0n, a.s), n, a.w).v);
   return a.h || a.d ? weak(r, plane(a.h), plane(a.d)) : r;
@@ -270,7 +272,8 @@ export function concat(parts) {
     v = (v << k) | p.v; x = (x << k) | p.x; w += p.w;
   }
   const r = mk(w, v, x, false);
-  return parts.some(p => p.d) ? weak(r, 0n, parts.reduce((d, p) => (d << BigInt(p.w)) | (p.d || 0n), 0n)) : r;
+  const of = k => parts.reduce((m, p) => (m << BigInt(p.w)) | (p[k] || 0n), 0n);
+  return parts.some(marked) ? weak(r, of('h'), of('d')) : r;   // (VHDL's H, L, W and '-' stay: #11178)
 }
 
 // (by doubling, #3555: the copies joined one at a time took a time of the square of the width)
@@ -282,7 +285,8 @@ export function repl(n, a) {
     if (k > 1) { pv = (pv << s) | pv; px = (px << s) | px; pw *= 2; }
   }
   const r = mk(w, v, x, false);
-  return a.d ? weak(r, 0n, repl(n, mk(a.w, a.d)).v) : r;
+  const of = m => (m ? repl(n, mk(a.w, m)).v : 0n);
+  return marked(a) ? weak(r, of(a.h), of(a.d)) : r;
 }
 
 // Extract w bits starting at bit position lo (lo may be out of range -> X).

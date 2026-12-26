@@ -229,7 +229,7 @@ function bindExpr0(E, e, expect, loc) {
       if (parts.some(p => p.t.kind === 'str')) return { k: 'strcat', parts, t: STR };
       if (parts.length === 1 && E.lang === 'verilog') return { k: 'conv', a: parts[0], ext: false, t: vecT(parts[0].t.w) };
       if (E.lang === 'vhdl') return concatNode(parts);
-      return fold({ k: 'cat', parts, t: vecT(parts.reduce((a, p) => a + p.t.w, 0)) });
+      return fold({ k: 'cat', parts, t: vecT(parts.reduce((a, p) => a + p.t.w, 0)), vl: true });
     }
     case 'repl': {
       const count = bindExpr(E, e.count, null, loc);
@@ -240,7 +240,7 @@ function bindExpr0(E, e, expect, loc) {
       // (a SystemVerilog string's: its text n times, #8782)
       if (E.lang === 'verilog' && svString(E, a)) return { k: 'strcat', parts: Array(n).fill(a), t: STR };
       a = E.lang === 'verilog' ? strVec(E, a) : a;
-      return fold({ k: 'repl', count: { k: 'c', val: V.fromInt(n), t: INT }, a, t: vecT(n * a.t.w) });
+      return fold({ k: 'repl', count: { k: 'c', val: V.fromInt(n), t: INT }, a, t: vecT(n * a.t.w), ...(E.lang === 'verilog' ? { vl: true } : {}) });
     }
     case 'unary': {
       const v = bindExpr(E, e.a, expect, loc), a = e.o === 'abs' ? slvNum(E, v) : v;
