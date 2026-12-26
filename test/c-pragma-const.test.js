@@ -64,7 +64,7 @@ test('#2750 UNROLL factor= of a constant (global, local, static, enum, of anothe
   const opts = { file: 'acc.c', pipelineLoops: 0 };
   for (const [decl, local, n] of FOURS) {
     const r = same(ACC(decl, local, '#pragma HLS UNROLL factor=4'), ACC(decl, local, `#pragma HLS UNROLL factor=${n}`), opts, `${decl}${local}`);
-    assert.deepEqual(r.gen.report.loops.map(({ unroll, ii }) => ({ unroll, ii })), [{ unroll: 4, ii: 5 }]);
+    assert.deepEqual(r.gen.report.loops.map(({ unroll, ii }) => ({ unroll, ii })), [{ unroll: 4, ii: 4 }]);
   }
   // (C++: constexpr, and a const of a class's static constexpr is not needed: a namespace's constexpr)
   const cpp = { file: 'acc.cpp', pipelineLoops: 0 };

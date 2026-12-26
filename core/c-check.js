@@ -479,6 +479,7 @@ function checkFunction(f, ctx) {
           // (not known: a state machine runs it as is, its latency unknown, as Vitis HLS, #1699)
           if (max === null) report(s.loc, `the number of iterations of this loop is not known: its latency is unknown (#pragma HLS LOOP_TRIPCOUNT max=N in it gives the report a bound)`, 'warning');
           loops.push({ loc: s.loc, trip, max, fn: f.name });
+          s.count = { trip, max };   // (its own: a template's loops, one for each of its values, are at one place)
         }
         stmt(s.body);
         scopes.pop();

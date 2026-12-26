@@ -353,6 +353,7 @@ export function loopsOf(gens, key) {
   return at.size ? [...at.values()] : null;
 }
 
+const notPaired = (why) => `this loop's accesses are not shared between its memories' two ports: ${why}`;
 const notWhole = (why) => `this loop is not pipelined automatically, the loops in it are: ${why}`;
 // (the loops in a nested one pipelined instead: only when that takes no more registers or LUTs, by the estimates, and
 // comes within the blocks: of a loop over a stream's vectors it made twice the logic, and slower)
@@ -360,13 +361,15 @@ const worth = (key, now, m, most) => key !== 'nested' || (now.made <= most && no
 export function fewer(m, most, make) {
   const why = overBlocks(m.made, most), warn = ({ file, line, col }, message) => ({ file, line, col, message, severity: 'warning' });
   let best = { made: m.made, how: null, said: [] }, how = {}, said = [], now = m;
-  for (const [key, opt, text] of [['banked', 'banks', notUnrolled], ['nested', 'nests', notWhole]]) {
+  for (const [key, opt, text] of [['paired', 'pairs', notPaired], ['banked', 'banks', notUnrolled], ['nested', 'nests', notWhole]]) {
     if (best.made <= most || !now[key]) continue;
+    const was = { said, how, now };
     // (a loop said once: what was made of it in the end)
     said = [...said.filter((d) => !now[key].some((at) => at.line === d.line && at.col === d.col)), ...now[key].map((at) => warn(at, text(why)))];
     how = { ...how, [opt]: false };
     now = make(how);
     if (now.made < best.made && worth(key, now, m, most)) best = { made: now.made, how, said };
+    else if (key === 'paired') ({ said, how, now } = was);   // (its ports shared again: no fewer blocks without, #2247)
   }
   return best;
 }

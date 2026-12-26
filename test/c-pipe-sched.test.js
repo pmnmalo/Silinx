@@ -231,11 +231,12 @@ test('#1962 moduloSchedule: a port used once modulo the II; a dependence refused
 });
 
 // #1961: #pragma HLS DEPENDENCE
+// (i ^ 4: not proved apart from the i of another iteration, as i + 4 is, #2247)
 const DEP = (prag) => M('int a[8], int b[8]', `#pragma HLS BIND_STORAGE variable=a type=ram_2p
   for (int i = 0; i < 4; i++) {
 ${P}
 ${prag}
-    a[i + 4] = a[i] + b[i];
+    a[i ^ 4] = a[i] + b[i];
   }`, 'f(t, w);');
 const DEP_II = "5 warning: #pragma HLS PIPELINE II=1: II=2 made (a dependence: another iteration's read of the memory 'a' must come after this one's write)";
 
@@ -257,7 +258,7 @@ test('#1961 DEPENDENCE in the loop around, or the function: it holds in the loop
 ${outer}
     for (int i = 0; i < 4; i++) {
 ${P}
-      a[i + 4] = a[i] + b[i];
+      a[i ^ 4] = a[i] + b[i];
     }
   }
   for (int i = 0; i < 2; i++) {

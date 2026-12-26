@@ -25,7 +25,7 @@ const CASES = {
   'a loop not pipelined': { body: `for (int i = 0; i < 16; i++) {${OFF}c[i] = a[i] + k; }`, latency: { min: 67, max: 67 }, exact: true },
   'a loop in a loop': { body: 'for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) c[i] = a[j * 4 + i] + k;', latency: { min: 35, max: 35 }, exact: true },
   'two loops': { body: 'for (int i = 0; i < 16; i++) c[i] = a[i] + k;\n  for (int i = 0; i < 8; i++) c[i] = a[i] * c[i + 8];', latency: { min: 36, max: 36 }, exact: true },
-  'an unrolled loop': { body: 'for (int i = 0; i < 16; i++) {\n#pragma HLS UNROLL factor=4\nc[i] = a[i]; }', latency: { min: 19, max: 19 }, exact: true },
+  'an unrolled loop': { body: 'for (int i = 0; i < 16; i++) {\n#pragma HLS UNROLL factor=4\nc[i] = a[i]; }', latency: { min: 11, max: 11 }, exact: true },
   'a loop under an if: not entered, too': { body: 'if (k > 1) for (int i = 0; i < 16; i++) c[i] = a[i];', latency: { min: 2, max: 20 }, exact: true },
   'a loop left by a return': { body: 'for (int i = 0; i < 16; i++) { if (a[i] == k) return; c[i] = a[i]; }', latency: { min: 3, max: 35 }, exact: true },
   'an inner loop left by a break': { body: 'for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) { if (a[i] == k) break; c[i + j * 4] = a[j * 4 + i]; }', latency: { min: 27, max: 51 }, exact: true },

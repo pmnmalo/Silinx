@@ -82,7 +82,7 @@ function toHdl(source, opts) {
   // inner loops unrolled over a partitioned array's memories, #2249, as core/c-schedule.js does for one)
   const piped = (g) => [g, ...(g.modules || [])].some((x) => x.report?.loops?.some((l) => l.pipeline));
   const fitted = (gen) => {
-    if (flat || opts.banks === false || opts.nests === false) return gen;
+    if (flat || opts.banks === false || opts.nests === false || opts.pairs === false) return gen;
     const { mults = null, luts = null } = opts, fn = checked.funcs.get(checked.top);
     const less = (p, said) => ({ plain: { ...p, diagnostics: [...p.diagnostics, ...said].sort((a, b) => a.line - b.line || a.col - b.col) } });
     // (loops unrolled past twice the LUTs, and the module over the device's blocks or half its LUTs: as with that limit, #2454)
@@ -145,7 +145,7 @@ function toHdl(source, opts) {
   return gen.ok ? axisTop(gen, names, lang, side()) : gen;
 }
 
-function fromChecked(source, checked, { onePort = [], file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true, roomy = false, uncertainty = null, words = null } = {}) {
+function fromChecked(source, checked, { onePort = [], file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true, pairs = true, roomy = false, uncertainty = null, words = null } = {}) {
   const diagnostics = [...checked.diagnostics];
   checked.onePort = onePort;   // (a sub-module's or a process's arguments accessed on one port, #1901)
   checked.wide = new Set(wide);   // (the arrays of an AXI master: their address whole, #10149)
@@ -184,7 +184,7 @@ function fromChecked(source, checked, { onePort = [], file = 'input.c', lang = '
   // #pragma HLS DATAFLOW: the top's calls processes of their own (#1707); a region not of calls, sequential (said); one
   // with streams of its own cannot be (said, #1931)
   if (checked.dataflow) {
-    const r = cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, clock, family, module, stall, wide, flat, taken, blackboxes, banks, nests, roomy, uncertainty, luts: mults === null ? luts : null });
+    const r = cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, clock, family, module, stall, wide, flat, taken, blackboxes, banks, nests, pairs, roomy, uncertainty, luts: mults === null ? luts : null });
     if (!r.fallback) return r;
     if (hasStreams(checked.funcs.get(checked.top))) {
       const why = { ...r.fallback, severity: 'error', message: r.fallback.message.replace(/: made sequential \(not as processes\)$/, ': its streams are FIFOs between processes, so it cannot be made sequential') };
@@ -201,7 +201,7 @@ function fromChecked(source, checked, { onePort = [], file = 'input.c', lang = '
   const fn = checked.funcs.get(checked.top);
   const lat = latencyPragma(fn);
   // (the functions not inlined, sub-modules, #1960)
-  const { subs, sub, kept } = subsOf(source, checked, { file, lang, headers, pipelineLoops, clock, family, blackboxes, mults, luts, stall, modules, large, banks, nests, roomy, uncertainty });
+  const { subs, sub, kept } = subsOf(source, checked, { file, lang, headers, pipelineLoops, clock, family, blackboxes, mults, luts, stall, modules, large, banks, nests, pairs, roomy, uncertainty });
   // (a region a sub-module of its own: made, #1706)
   if ([...checked.funcs.values()].some((f) => f.body && f !== fn && sub(f) && hasDataflow(f))) diagnostics.splice(0, diagnostics.length, ...diagnostics.filter((d) => !/^#pragma HLS DATAFLOW is accepted and ignored/.test(d.message)));
   const pragmaOf = (f) => f.body.items.find((s) => s.kind === 'pragma' && s.pragma.name === 'INLINE').loc;
@@ -215,7 +215,7 @@ function fromChecked(source, checked, { onePort = [], file = 'input.c', lang = '
   // not combinational (a loop whose count depends on the inputs, a static or global variable): a sequential module,
   // a state machine (core/c-fsmd.js, #1526)
   const seqOnly = df.diagnostics.some((d) => d.severity === 'error') && df.diagnostics.every((d) => d.severity !== 'error' || d.message.includes('#1526'));
-  if (seqOnly) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub, banks, nests }, { clock, family, mults, luts, roomy, uncertainty, observe }), seq: true };
+  if (seqOnly) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub, banks, nests, pairs }, { clock, family, mults, luts, roomy, uncertainty, observe }), seq: true };
   else {
     // (its sums balanced first, as the scheduler balances them, unless EXPRESSION_BALANCE off: the path decided on is
     // the one made, combinational or not, #3028)
@@ -223,7 +223,7 @@ function fromChecked(source, checked, { onePort = [], file = 'input.c', lang = '
     // a combinational top whose longest path does not fit the clock (the project's, syn.clock, else 10 ns): scheduled
     // over cycles, as Vitis HLS does, a sequential module (#1924); kept combinational when it cannot be made so
     if ((!flat || isUnit(checked.top)) && df.ctrl !== 'ap_ctrl_none' && !df.diagnostics.some((d) => d.severity === 'error') && (!fitsClock(df.graph, clock, family) || lat?.min > 0 || (limit !== null && mulsIn(df.graph) > limit))) {
-      const sq = scheduled(checked, { groups, pipelineLoops, subs, sub, banks, nests }, { clock, family, mults, luts, roomy, uncertainty, observe });
+      const sq = scheduled(checked, { groups, pipelineLoops, subs, sub, banks, nests, pairs }, { clock, family, mults, luts, roomy, uncertainty, observe });
       if (!sq.diagnostics.some((d) => d.severity === 'error')) df = { ...sq, seq: true };
     }
   }
@@ -231,7 +231,7 @@ function fromChecked(source, checked, { onePort = [], file = 'input.c', lang = '
   if (lat && df.seq && !df.diagnostics.some((d) => d.severity === 'error')) {
     const { min } = hierarchyReport(df).latency;
     if (df.fnPipe) diagnostics.push({ file, line: lat.loc.line, col: lat.loc.col, message: '#pragma HLS LATENCY of a pipelined function: not made: its stages are its pipeline\'s', severity: 'warning' });
-    else if (lat.min > min) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub, banks, nests, wait: lat.min - min }, { clock, family, mults, luts, roomy, uncertainty, observe }), seq: true };
+    else if (lat.min > min) df = { ...scheduled(checked, { groups, pipelineLoops, subs, sub, banks, nests, pairs, wait: lat.min - min }, { clock, family, mults, luts, roomy, uncertainty, observe }), seq: true };
     const { max } = hierarchyReport(df).latency;
     if (lat.max !== null && max !== null && max > lat.max) diagnostics.push({ file, line: lat.loc.line, col: lat.loc.col, message: `#pragma HLS LATENCY max=${lat.max}: ${max} cycles made at this clock`, severity: 'warning' });
   }
@@ -315,7 +315,7 @@ function fromChecked(source, checked, { onePort = [], file = 'input.c', lang = '
     : { sequential: false };
   return { ok: true, ...(wholes.length ? { wholes } : {}), ...(df.blackboxes?.length ? { blackboxes: bbs.list } : {}), hdl, top: name, ports, diagnostics, sequential: !!df.seq, ...(df.freeRun ? { freeRun: true } : {}), states: df.seq ? df.states.length + 2 : 0, memories: df.seq ? df.extMems.map((x) => ({ ...x, port: rn(x.name) })) : [], fifos: df.seq ? df.fifos.map((x) => ({ ...x, port: rn(x.name) })) : [], report,
     logic,
-    banked: loopsOf([df, ...(df.instances || []).map((i) => i.gen)], 'banked'), nested: loopsOf([df, ...(df.instances || []).map((i) => i.gen)], 'nested'), made: logic.blocks };
+    banked: loopsOf([df, ...(df.instances || []).map((i) => i.gen)], 'banked'), nested: loopsOf([df, ...(df.instances || []).map((i) => i.gen)], 'nested'), paired: loopsOf([df, ...(df.instances || []).map((i) => i.gen)], 'paired'), made: logic.blocks };
 }
 
 /** A function's arguments made constants of its body ({ name: BigInt }): its ports no more (FUNCTION_INSTANTIATE, #2244). */
@@ -330,13 +330,13 @@ function constArgs(fn, consts) {
 
 /** The sub-modules of a top (core/c-submodule.js, #1960): the registry and what is a sub-module; the functions off kept inlined. */
 // (large: a function with no pragma and a loop of its own a sub-module, as Vitis HLS keeps a large one, #2244; off by default)
-export function subsOf(source, checked, { file, lang, headers, pipelineLoops, clock, family, blackboxes = null, mults = null, luts = null, stall = false, modules = null, large = false, banks = true, nests = true, roomy = false, uncertainty = null }) {
+export function subsOf(source, checked, { file, lang, headers, pipelineLoops, clock, family, blackboxes = null, mults = null, luts = null, stall = false, modules = null, large = false, banks = true, nests = true, pairs = true, roomy = false, uncertainty = null }) {
   const fn = checked.funcs.get(checked.top);
   const globals = new Map(checked.ast.items.filter((it) => it.kind === 'var').map((it) => [it.name, it]));
   const { sub, kept, shared } = hierarchy(fn, checked.funcs, globals, checked.ast.structArgs, stall ? 'its caller waits for an AXI master (ap_ce), it would not (not yet)' : null, { large });
   // (a global a sub-module shares with its caller: its argument, the caller's variable passed at each call, #2244)
   for (const [f, names] of shared) sharedGlobals(checked.funcs.get(f), names, globals, checked.funcs);
-  const subs = modules || moduleRegistry({ make: (callee, depths, module, consts, _wide, onePort) => cToHdl(source, { onePort, file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, blackboxes, mults, luts, modules: subs, consts, large, banks, nests, roomy, uncertainty, globals: shared.get(callee) }) });
+  const subs = modules || moduleRegistry({ make: (callee, depths, module, consts, _wide, onePort) => cToHdl(source, { onePort, file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, blackboxes, mults, luts, modules: subs, consts, large, banks, nests, pairs, roomy, uncertainty, globals: shared.get(callee) }) });
   return { subs, sub, kept };
 }
 

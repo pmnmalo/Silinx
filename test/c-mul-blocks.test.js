@@ -130,11 +130,13 @@ const OWN = ": a pipelined loop's multiplications each have their own (#pragma H
 const TAKES = (line, fn, n, most, why = OWN) => `${line} warning: '${fn}' takes about ${n} multiplier blocks in the Silinx toolchain, by an estimate; the device has ${most}${why}`;
 const PARTED = (line, most) => `${line} warning: this loop's inner loops are not unrolled over its arrays' memories: about 52 multiplier blocks, ${most} at most`;   // (#2249's)
 const STENCIL = 'modeling-using-array-stencil-2d', FIFOS = 'task-level-parallelism-control-driven-channels-using-fifos', CYCLIC = 'array-array-partition-block-cyclic', COMPLETE = 'array-array-partition-complete';
+const PAIRED = (line, n, most) => `${line} warning: this loop's accesses are not shared between its memories' two ports: about ${n} multiplier blocks, ${most} at most`;   // (#2247's)
 const LARGE = (most) => ({ [STENCIL]: [TAKES(22, 'Filter2DKernel', 235, most)], [FIFOS]: [TAKES(22, 'diamond', 32, most, '')] });
 const NEXYS2 = (most) => ({ [CYCLIC]: [PARTED(75, most)], [COMPLETE]: [PARTED(70, most)], ...LARGE(most) });
 const OVER = [
   ['Basys2-100', { mults: 4, luts: 1920 }, { [CYCLIC]: [TAKES(24, 'matmul_partition', 7, 4), PARTED(75, 4)], [COMPLETE]: [TAKES(24, 'matmul_partition', 7, 4), PARTED(70, 4)],
-    'pipelining-loops-imperfect-loop': [TAKES(20, 'loop_imperfect', 5, 4)], 'pipelining-loops-perfect-loop': [TAKES(20, 'loop_perfect', 5, 4)], ...LARGE(4) }],
+    'pipelining-loops-imperfect-loop': [TAKES(20, 'loop_imperfect', 5, 4)], 'pipelining-loops-perfect-loop': [TAKES(20, 'loop_perfect', 5, 4)],
+    'modeling-conditional-control-of-pragmas-using-defines': [PAIRED(12, 6, 4)], ...LARGE(4) }],
   ['Nexys2-500', { mults: 20, luts: 9312 }, NEXYS2(20)],
   ['Nexys2-1200', { mults: 28, luts: 17344 }, NEXYS2(28)],
 ];
