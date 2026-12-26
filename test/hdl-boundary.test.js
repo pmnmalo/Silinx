@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-// the front end's package (#1710): its modules moved there from core/, whose old paths re-export them
+// the front end's package (#1710): its modules moved there from core/, whose old paths left re-export them
 const HDL = 'packages/silinx-hdl/src/';
 // the front end's entry points
 const ENTRIES = ['compile.js', 'synth-verilog.js', 'unisim.js'].map((f) => HDL + f);
@@ -137,8 +137,8 @@ test('#1709 HDL boundary: how the imports across are found', () => {
 test('#1709 HDL boundary: the front end\'s modules exist, and are what the entry points reach', () => {
   assert.equal(FRONT_END.size, 109);
   for (const f of FRONT_END) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f}: gone, remove it from FRONT_END`);
-  // the package's modules (#1710), each one's old path in core/ re-exporting it
-  for (const f of FRONT_END) assert.equal(moved(`core/${f.slice(HDL.length)}`), f);
+  // the package's modules (#1710): an old path in core/, where one is left (#11032), re-exports its module
+  for (const f of FRONT_END) { const old = `core/${f.slice(HDL.length)}`; assert.equal(moved(old), fs.existsSync(path.join(ROOT, old)) ? f : old); }
   for (const f of ENTRIES) assert.ok(FRONT_END.has(f), f);
   // not the front end: the toolchain's synth-*.js, the drawings, the IDE's simulation model
   for (const f of ['packages/silinx-fpga/src/synth-open.js', 'packages/silinx-fpga/src/synth-fsm.js', 'core/synth-front.js', 'core/schdoc.js', 'core/sim-model.js']) {

@@ -345,7 +345,7 @@ board design's own testbench in Silinx's simulator when it has one, and the full
 - **`ieee.math_real`** was missing: `ceil`, `floor`, `round`, `trunc`, `sqrt`, `log2`, `log10`,
   `log`, `exp`, `sign`, `realmax`, `realmin`, the `MATH_*` constants and the `UNIFORM` procedure
   (jakubcabal's UART / SPI and their testbenches) (`core/elaborate.js`, `core/interp.js`,
-  `core/vhdl/math-real.js`, `core/vhdl/parser.js`, `core/compile.js`).
+  `packages/silinx-hdl/src/vhdl/math-real.js`, `core/vhdl/parser.js`, `core/compile.js`).
 - **VHDL aggregates as port and generic actuals** (`DIN_ADDR => (others => '0')`,
   `DEV_01_BASE => (others => '0')`): "cannot determine the type of the aggregate"
   (`core/elaborate.js`).

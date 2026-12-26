@@ -153,7 +153,7 @@ export function annotateSdf(text, lang, sdf) {
   const decls = [], stmts = [];
   const seen = new Set();
   const D = x => (vhdl ? `${Math.round(x)} ps` : `${Math.round(x)}`);
-  // a delay: an X_SDFDLY (Silinx's SIMPRIM library, evaluated natively: core/native.js) from `from` to `to`
+  // a delay: an X_SDFDLY (Silinx's SIMPRIM library, evaluated natively: packages/silinx-hdl/src/native.js) from `from` to `to`
   const delay = (inst, from, to, wire, gate) => {
     const name = fresh(`${to}_SDF`), w = Math.round(wire), g = Math.round(gate);
     stmts.push(vhdl ? `  ${name} : X_SDFDLY\n    generic map (\n      WIRE_PS => ${w},\n      GATE_PS => ${g}\n    )\n    port map (\n      I => ${from},\n      O => ${to}\n    );`

@@ -141,7 +141,7 @@ core/          lint, quick fixes, rename;
                hdl-to-sch.js (Convert to Schematic); synth-front.js (the toolchain's input); c-*.js (Silinx
                HLS); adept.js + xcf.js (WebUSB JTAG, FPGA and Platform Flash)
 packages/silinx-hdl/   the HDL front end: VHDL and Verilog parsers, elaborator, simulator, flat Verilog (core/'s
-               old paths re-export it, #1710)
+               old paths still imported re-export it, #1710)
 packages/silinx-fpga/  the Silinx toolchain: Yosys, nextpnr's pack, place and route, timing, bitstream (docs/TOOLCHAIN.md)
 packages/silinx-pic24/ the PIC24's, the PIC16's, the PIC18's and the PIC32MX's emulator, and a PIC16 C compiler (MIT, on npm)
 packages/silinx-cortexm/ the Cortex-M emulator, the STM32 boards' (MIT, not on npm yet, #6647)

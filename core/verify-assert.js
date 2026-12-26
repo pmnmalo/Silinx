@@ -1,6 +1,6 @@
 // Silinx - formal verification of a module's own assertions (#3177): VHDL's assert (of severity warning, error or
 // failure: a note is a message) and Verilog's, immediate (assert / assume (…)) and concurrent (assert / assume property
-// (@(posedge clk) …), core/verilog/parser-assert.js), proved by Yosys's SAT solver as core/verify.js proves an
+// (@(posedge clk) …), packages/silinx-hdl/src/verilog/parser-assert.js), proved by Yosys's SAT solver as core/verify.js proves an
 // equivalence: Silinx's front end writes the module as the open synthesis's flat SystemVerilog with its assertions
 // (core/synth-verilog.js toVerilog's formal), Yosys reads it with -formal and `sat -tempinduct` checks every assertion
 // cycle by cycle from the initial state (the assumptions taken as true), trying at each depth a proof by induction. A

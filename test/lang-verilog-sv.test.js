@@ -157,7 +157,7 @@ endmodule`, 'tb', { allowErrors: true });
   assert.deepEqual(r.log.filter(l => l.kind === 'error').map(l => [l.time / 1000, l.line]), [[0, 4], [20, 7]]);
 });
 
-// #3177: a concurrent assertion of one clock is a process on its edge (core/verilog/parser-assert.js), checked by the
+// #3177: a concurrent assertion of one clock is a process on its edge (packages/silinx-hdl/src/verilog/parser-assert.js), checked by the
 // simulation as by Verify: the values before the edge, |-> in the same cycle, |=> in the next, disable iff, the else
 // action instead of the default message; sequences, $past, cover and |=> with no clock are not checked, with a warning each
 test('concurrent assertions: assert property (@(posedge clk) [disable iff (r)] a |-> b, a |=> b, e), checked at each edge', () => {
