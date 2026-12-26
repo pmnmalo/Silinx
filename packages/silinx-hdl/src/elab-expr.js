@@ -18,7 +18,7 @@ import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, joins
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
-import { besideSigned, bitOf, castSlice, concatNode, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, withLength } from './elab-sign.js';
+import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, withLength } from './elab-sign.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
 const ARITH = new Set(['+', '-', '*', '/', '%', 'mod', 'rem', '**']);
@@ -62,7 +62,7 @@ export function defSubAlias(E, name, target) {
 function refNode(E, entry, name) {
   switch (entry.kind) {
     case 'sig': return { k: 'sig', sig: entry.sig, t: entry.t || entry.sig.t, name };
-    case 'const': return { k: 'c', val: entry.val, t: entry.t, name };
+    case 'const': return { k: 'c', val: entry.val, t: entry.t, name, ...(entry.turn && { turn: true }) };
     case 'loc': return entry.own ? withOwn(E, locNode(E, entry, name), entry.own, name) : locNode(E, entry, name);
     case 'alias': return entry.rv;   // VHDL signal parameter: the actual signal itself
     case 'prop': case 'sprop': return svClasses(ElabError).propRef(E, entry, name, E.at);   // (a class's property in its method, C::x, #8804)
@@ -652,6 +652,7 @@ function bindBinary1(E, e, expect, loc, a) {
     if (E.lang === 'vhdl') {
       const eq = o === '==' || o === '!=', n = { k: 'bin', o, a, b, t: BOOL, vh: eq, ...(e.match && a.t.kind === 'logic' ? { match: true } : {}) };
       const rule = vectorRule(E, a, b); if (!eq || (!n.match && rule)) n.meta = rule ?? true;   // (a boolean, never unknown: interp.js unknownCompare, #11109)
+      if (n.meta === 'arith') cutInteger(E, n, loc);
       return n.vh && !n.match && !E.slvArith && oneMoving(a, b) ? equalLengths(n) : n;
     }
     return { k: 'bin', o, a, b, t: BIT };

@@ -753,7 +753,7 @@ function elabGenFor(E, it) {
   if (it.label) E.sc.def(it.label, arr);
   for (;;) {
     const sc = new Scope(E.sc);
-    sc.def(it.var, { kind: 'const', val: V.resize(V.withSign(i, true), 32), t: INT });
+    sc.def(it.var, { kind: 'const', val: V.resize(V.withSign(i, true), 32), t: INT, turn: true });
     const GE = { ...E, sc, generated: true };
     if (!V.isTrue(constOf(GE, bindExpr(GE, it.cond), it.loc))) break;
     if (++guard > 4096) throw new ElabError('generate loop does not terminate', it.loc);

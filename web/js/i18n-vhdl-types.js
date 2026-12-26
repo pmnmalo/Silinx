@@ -77,6 +77,8 @@ const WHOLE = [
     (m, p, of, n, unit, w, k, e) => `O porto ${p} de ${of} tem ${count(n, unit)} no seu componente, e ${w === 'what is connected to it' ? 'o que lhe está ligado' : w} tem ${k}: ligue ${count(n, unit)}, ou declare o componente como está a entidade, com ${e}`],
   [/^Port (\S+) of (\S+) has (\d+) (bit|element)s? in its entity, and (\d+) in its component: declare the component as the entity is$/,
     (m, p, of, n, unit, k) => `O porto ${p} de ${of} tem ${count(n, unit)} na sua entidade, e ${k} no seu componente: declare o componente como está a entidade`],
+  [/^integer (-?\d+) compared with (a signed|an unsigned) vector of (\d+) bits?(?:: it does not fit, and is taken as (-?\d+)|, which has no such value)$/,
+    (m, n, k, w, as) => `O inteiro ${n} é comparado com um vetor ${k === 'a signed' ? 'com' : 'sem'} sinal de ${w} ${w === '1' ? 'bit' : 'bits'}${as === undefined ? ', que não tem esse valor' : `: não cabe nele, e é tomado como ${as}`}`],
   [/^A range goes over whole numbers or the values of an enumeration, not (an? .+)$/, (m, k) => `Um intervalo percorre números inteiros ou os valores de uma enumeração, não ${kind(k)}`],
   [/^A range's two bounds are of one type, and these are (an? .+) and (an? .+)$/, (m, l, r) => `Os dois limites de um intervalo são do mesmo tipo, e estes são ${kind(l)} e ${kind(r)}`],
 ];

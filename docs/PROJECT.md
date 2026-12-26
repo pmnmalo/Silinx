@@ -548,6 +548,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   With `std_logic_arith`'s `unsigned` and `signed`, and a `std_logic_vector` where `std_logic_unsigned` or `std_logic_signed` is used, two operands with an unknown bit are equal and in no order, and one is not equal to a known
   operand; of these two, an unsigned's `<=` and `>=` are true only when they are for every value the unknown one could have, and a signed's order only when it says that a negative known one is the lesser. `conv_integer` takes an
   unknown bit as a 0. The package is the one the design unit uses.
+* **A vector compared with an integer that does not fit it**, by `std_logic_arith`, `std_logic_unsigned` or `std_logic_signed`, is compared as ISE's XST builds it, in the simulation and in the synthesis: beside a signed of w bits the
+  integer is cut to w bits, and beside an unsigned to w + 1 (`u = 32` is `u = 0` for 4 bits). They are compared as signed with a signed, and with an unsigned when the integer's subtype has a negative value (a constant: when it is
+  one), so an integer with no range is; otherwise as unsigned. A loop's or a generate's index, and what is made of it and of constants, counts as a constant in each turn, of that turn's value, with no warning. An unsigned with an unknown bit is always compared with an integer as signed (`x <= 15` is false, `x > -1` true), as GHDL does. A constant that the vector cannot hold has a warning, once a line, with the value it is taken as; an integer whose range does not fit has none. GHDL differs from this
+  only in the orders of an unsigned with a positive integer whose cut value has its top bit set (`u < 16` is true here and in the hardware, false in GHDL). `numeric_std` compares by value.
+  A vector whose length is known only at run time (a slice with bounds that are signals) is compared by value.
 * **The sign of a VHDL vector** (#9952, `packages/silinx-hdl/src/elab-sign.js`) is numeric_std's, the same in the
   simulation, the synthesis and View C Model: a string literal beside a `signed` is a `signed` (`c(3 downto 0) = "1000"`
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,
