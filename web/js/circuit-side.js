@@ -15,6 +15,7 @@ import { portName } from '/core/circuit.js';
 import { partInfo } from '/core/circuit-part-info.js';
 import { lockFields } from './lock-fields.js';
 import { nodeFields } from './circuit-node-props.js';
+import { keepPanel } from './panel-keep.js';
 import { cableWiringBlock } from './circuit-cable-wiring.js';
 import { isNodePart } from '/core/bench-doc.js';
 import { benchDevices } from '/core/implement-in.js';
@@ -80,7 +81,7 @@ export function mountCircuitSide(ctx) {
     return [field('Rotation', rot), field('Mirrored', mir)];
   }
 
-  function renderSelection() {
+  function renderSelection(selSection) {
     const s = sel();
     // (several items, #7518: how many, their ids; the one-item panel when one)
     if (s && count() > 1) { selSection.replaceChildren(h('h3', {}, `${count()} objects selected`)); return; }
@@ -201,7 +202,7 @@ export function mountCircuitSide(ctx) {
     return box;
   }
 
-  function renderCircuit() {
+  function renderCircuit(circBody) {
     // (its HDL's language: Source Properties', #4240)
     circBody.replaceChildren(field('Name', h('input', { type: 'text', value: M().name, readOnly: true })));
     // (a System's bench, a circuit node holding its boards: its SPI parts' clock, #5384, #6658: its wires answer in a
@@ -214,13 +215,23 @@ export function mountCircuitSide(ctx) {
     }
   }
 
-  function renderSide() {
-    renderSelection();
-    renderCircuit();
+  // (left as it is while it shows the same, and under the user's hands: #11009, panel-keep.js)
+  const locked = () => readOnly || trying();
+  const itemOf = (id) => M().parts.find((x) => x.id === id) ?? M().wires.find((x) => x.id === id) ?? M().cables?.find((x) => x.id === id) ?? null;
+  const renderSide = keepPanel({
+    hosts: [selSection, circBody],
+    item: () => JSON.stringify([count() > 1 ? null : sel()?.id ?? null, locked()]),
+    lost: (item) => { const [id] = JSON.parse(item); return locked() || (id != null && !itemOf(id)); },
+    make: ([selection, circuit]) => {
+      renderSelection(selection);
+      renderCircuit(circuit);
+      // (read only; while trying it, #5365: its fields not edited)
+      if (locked()) lockFields([selection, circuit].flatMap((e) => [...e.querySelectorAll('input, select, button')]));
+    },
+    // (what its handlers read of the part, a rotation's angle: all but its place, which none reads)
+    data: () => { const { x, y, ...rest } = itemOf(sel()?.id) ?? {}; return rest; },
     // (a part or a wire selected: its section only, the circuit's hidden, #4303)
-    circBody.parentElement.hidden = selSection.childElementCount > 0;
-    // (read only; while trying it, #5365: its fields not edited)
-    if (readOnly || trying()) lockFields([selSection, circBody].flatMap((e) => [...e.querySelectorAll('input, select, button')]));
-  }
+    after: () => { circBody.parentElement.hidden = selSection.childElementCount > 0; },
+  });
   return { renderSide };
 }

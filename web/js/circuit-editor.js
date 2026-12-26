@@ -166,7 +166,7 @@ export function mountCircuitEditor(container, opts = {}) {
   const toWorld = (cx, cy) => { const r = svg.getBoundingClientRect(); return { x: (cx - r.left - view.tx) / view.k, y: (cy - r.top - view.ty) / view.k }; };
   const toGrid = (w) => [Math.round(w.x / P), Math.round(w.y / P)];
   const applyView = () => { world.setAttribute('transform', `translate(${view.tx},${view.ty}) scale(${view.k})`); zoomLbl.textContent = `${Math.round(view.k * 100)}%`; };
-  function render() {
+  function render({ project = false } = {}) {   // (project: its files changed, which its Properties read by themselves)
     if (destroyed) return;
     const sim = tryIt.sim();
     applyView(); signals.refresh();
@@ -183,7 +183,7 @@ export function mountCircuitEditor(container, opts = {}) {
     vt.show(); compBtn.classList.toggle('active', !!cv);
     simBtn.disabled = !!cv; if (cv) for (const b of [rotBtn, ...mirBtns]) b.disabled = true;   // (the parts' tools: the parts view's)
     info.set(cv ? cv.counts : [circuitCounts(M), sim ? { text: `t = ${sim.shownTime ?? sim.time} ns`, cls: 'circ-time', noI18n: true } : null, sim?.load?.() ? { text: sim.load(), cls: 'circ-load' } : null].filter(Boolean));
-    renderSide();
+    renderSide({ force: project });
     if (!readOnly) parts.renderParts();
   }
   // whether a grid point holds a pin or a hole (a wire ends there)
@@ -345,7 +345,7 @@ export function mountCircuitEditor(container, opts = {}) {
     canCopy: copyable, canPaste: () => !readOnly && !trying() && clip.has(), canDelete: () => !readOnly && !trying() && !!sel && deletable().length > 0, deleteSelection: () => deleteSelection(),
     // its file written again by the page itself (#10155); its HDL file linked (generatedFile, #245): stepsChanged
     rewrite(f) { if (destroyed) return; stepsChanged(hist, f); M = normalizeCircuit(f(clone(M))); render(); }, setLink(file) { M.generatedFile = file; stepsChanged(hist, (m) => ({ ...m, generatedFile: file })); },
-    fit, ready, print: () => print(), printView: () => (trying() ? print({}) : null), simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render(); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)
+    fit, ready, print: () => print(), printView: () => (trying() ? print({}) : null), simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render({ project: true }); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)
     select(ref) { if (!ref?.id || !itemOf(ref.id)) return; pick.set({ kind: ref.kind || 'part', id: ref.id }); render(); },
     // (a part selected and brought to the middle of the view, the parts' or the components', #7569)
     reveal(ref) {
