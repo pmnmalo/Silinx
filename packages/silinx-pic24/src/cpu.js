@@ -259,6 +259,7 @@ export class CPU {
       if (v & SWTRAP) this.trap(TRAP.SOFT);
       return;
     }
+    if (a === ints.INTCON3) { this.mem[w] = v & (ints.intcon3 ?? 0xffff); return; }
     if (a === ints.INTCON4) { this.mem[w] = v & ints.intcon4; if (v & 1) this.trap(TRAP.HARD); return; }
     this.mem[w] = v;
   }

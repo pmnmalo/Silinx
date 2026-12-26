@@ -3,6 +3,7 @@
 // Y data space, the interrupt controller at its own addresses. The figures are DS70616G's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { CPU } from '../packages/silinx-pic24/src/cpu.js';
 import { DspCPU, MU810, dspAssemble } from '../packages/silinx-pic24/src/dspic/index.js';
 
 function chip(lines, regs = {}, vectors = {}) {
@@ -128,4 +129,18 @@ test('#10954 XMODEND and YMODEND are 0x0001 after any reset and their bit 0 alwa
   for (const a of [0x4a, 0x4e]) { cpu.wr(a, 0x1106, 0); assert.equal(cpu.rd(a, 0), 0x1107); }
   cpu.reset('software');
   assert.deepEqual(group(), [0, 0, 1, 0, 1, 0]);
+});
+
+test('#10955 INTCON3 has UAE, DAE and DOOVR alone (DS70616G register 7-5): the others read as 0, by a word and by a byte', () => {
+  const { cpu } = chip(['nop']);
+  cpu.wr(0x8c4, 0xffff, 0);
+  assert.equal(cpu.rd(0x8c4, 0), 0x0070);
+  cpu.wr(0x8c4, 0, 0);
+  cpu.wr(0x8c5, 0xff, 1);
+  assert.equal(cpu.rd(0x8c4, 0), 0);
+  cpu.wr(0x8c4, 0x2f, 1);
+  assert.equal(cpu.rd(0x8c4, 0), 0x0020);
+  const pic24 = new CPU([]);
+  pic24.wr(0x84, 0xffff, 0);
+  assert.equal(pic24.rd(0x84, 0), 0xffff, 'the PIC24\'s as it was');
 });
