@@ -178,7 +178,7 @@ uiTest('#1960 View C Synthesis Report of a function not inlined: its calls, late
   assert.doesNotMatch(log, /WARNING:SilinxC/);
 });
 
-uiTest('#1707 View C Synthesis Report of a DATAFLOW module: its processes (each a module, when each starts), its buffer between them; C/RTL Co-simulation PASS', E, async (page) => {
+uiTest('#1707 View C Synthesis Report of a DATAFLOW module: its processes (each a module), the FIFO of an array written and read in order; C/RTL Co-simulation PASS', E, async (page) => {
   await makeProject(env, { name: 'CDiamond', top: 'diamond', files: { 'xc3s250e/src/diamond.c': DIAMOND } });
   await page.openProject('CDiamond');
   await page.showMessages();
@@ -187,9 +187,30 @@ uiTest('#1707 View C Synthesis Report of a DATAFLOW module: its processes (each 
   await page.waitConsole(/Process "View C Synthesis Report" completed successfully(?! with)/);
   const log = await page.consoleText();
   assert.match(log, /\nModule: DATAFLOW, ap_ctrl_hs \(ap_clk, ap_rst, ap_start \/ ap_done \/ ap_idle \/ ap_ready\), 2 processes running at once\n/);
+  assert.match(log, /Processes \(the region's latency: [^;]*cycles; its interval: [^)]*cycles\):\n {2}scale_U0 {9}scale: \d+ states, \d+ register bits, latency [^\n]*cycles\n {2}add_U1 {11}add: \d+ states, \d+ register bits, latency [^\n]*cycles\n\nFIFOs:\n {2}t {16}2 words\n/);
+  assert.match(log, /Memories:\n {2}vin {14}4 x 32 bits, ap_memory \(outside the module\)\n {2}vout {13}4 x 32 bits, ap_memory \(outside the module\)\n/);
+  assert.doesNotMatch(log, /starts once|a buffer between processes/);
+  assert.doesNotMatch(log, /WARNING:SilinxC/);
+  await page.setView('sim');
+  await page.treeRow('#procs', 'C/RTL Co-simulation', { dbl: true, exact: true });
+  await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully(?! with)/, { timeout: 60000 });
+  assert.match(await page.consoleText(), /C\/RTL co-simulation PASS: 1 call\(s\), the same results/);
+  await page.setView('impl');
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+});
+
+uiTest('#1707 View C Synthesis Report of a DATAFLOW module whose array is read out of order: a buffer between its processes, the reader starting once the writer is done; C/RTL Co-simulation PASS', E, async (page) => {
+  const src = DIAMOND.replace('b[i] = a[i] + 1', 'b[i] = a[N - 1 - i] + 1').replace('b[3] == 13', 'b[0] == 13');
+  await makeProject(env, { name: 'CBuffer', top: 'diamond', files: { 'xc3s250e/src/diamond.c': src } });
+  await page.openProject('CBuffer');
+  await page.showMessages();
+  await page.treeRow('#hier', 'diamond');
+  await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
+  await page.waitConsole(/Process "View C Synthesis Report" completed successfully(?! with)/);
+  const log = await page.consoleText();
   assert.match(log, /Processes \(the region's latency: [^;]*cycles; its interval: [^)]*cycles\):\n {2}scale_U0 {9}scale: \d+ states, \d+ register bits, latency [^\n]*cycles\n {2}add_U1 {11}add: \d+ states, \d+ register bits, latency [^\n]*cycles; starts once scale is done\n/);
   assert.match(log, /Memories:\n {2}vin {14}4 x 32 bits, ap_memory \(outside the module\)\n {2}vout {13}4 x 32 bits, ap_memory \(outside the module\)\n {2}t {16}4 x 32 bits, a buffer between processes \(block RAM\)\n/);
-  assert.doesNotMatch(log, /WARNING:SilinxC/);
+  assert.doesNotMatch(log, /FIFOs:|WARNING:SilinxC/);
   await page.setView('sim');
   await page.treeRow('#procs', 'C/RTL Co-simulation', { dbl: true, exact: true });
   await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully(?! with)/, { timeout: 60000 });
