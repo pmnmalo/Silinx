@@ -252,6 +252,22 @@ test('#10124 what is not modelled, each said once: the pins\' and events\' start
   ]);
 });
 
+test('#10124 a second of a 1 kHz PWM on the eight timers, the core asleep: their events alone, three a period each, and no more steps than events', () => {
+  const t = gpt(), at = (n, r, v) => t.soc.bus.write(0x40078000 + 0x100 * n + O[r], 4, v >>> 0);
+  t.soc.bus.load(8, Uint8Array.of(0x30, 0xbf, 0xfd, 0xe7));   // (wfi; b its wfi)
+  let events = 0, ticks = 0;
+  for (const g of t.soc.gpts) { const leave = g.leave; g.leave = function () { events++; return leave.call(this); }; }
+  const tick = t.soc.tick;
+  t.soc.tick = function (cycles) { ticks++; return tick.call(this, cycles); };
+  for (let n = 0; n < 8; n++) { at(n, 'PR', 47999); at(n, 'A', 11999 + 100 * n); at(n, 'B', 23999 + 100 * n); at(n, 'IOR', io(0b11001, 0b11001)); at(n, 'SSR', 0x80000000); }
+  at(0, 'STR', 0xff);
+  t.soc.runTo(t.soc.ps + 1e12 + 1e6);
+  t.soc.cpu.catchUp();
+  assert.equal(events, 8 * 3 * 1000);
+  assert.ok(ticks < 24500, `${ticks} steps of the peripherals`);
+  assert.deepEqual(log(t.soc), []);
+});
+
 test('#10124 a program: 1 kHz at 25 % on P111 by GPT3 on PCLKD / 4, its overflows counted by an interrupt; a software reset stops it', async () => {
   const soc = await runRa(`volatile uint32_t n;
 #define GPT3(o) R32(0x40078300 + (o))

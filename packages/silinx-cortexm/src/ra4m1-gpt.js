@@ -3,7 +3,8 @@
 // buffers, the outputs GTIOCnA and GTIOCnB by GTIOR, the 0 % and 100 % duties, their eight events, several started, stopped
 // and cleared at once. The manual's (R01UH0887) section 22.
 // What a count does is done as the counter leaves its value: an overflow is GTPR's change to 0 (22.2.16), and a compare
-// match on GTPR falls with it (table 22.5, note 2), so an output set at 0 and cleared by GTCCRA is high GTCCRA + 1 counts.
+// match on GTPR falls with it (table 22.5, note 2), so an output set at 0 and cleared by GTCCRA is high GTCCRA + 1 counts
+// (no real board has confirmed it).
 // A trough is that of a count down: none as a triangle starts from 0. Not modelled, each said once: the starts, stops, clears
 // and counts by the pins or the event link, the input capture, the dead time, the output disable; the clock's delay to start.
 import { Block } from './ra4m1-periph.js';
@@ -171,11 +172,11 @@ export class Gpt extends Block {
     if (!n) return;
     this.phase = Math.max(0, this.phase - n);
     while (n > 0) {
-      const k = Math.min(n, this.toEvent());
+      const k = this.toEvent(), quiet = Math.min(n, k - 1);   // (the counts before it change nothing: taken at once)
+      this.count += this.up ? quiet : -quiet;
+      if (n < k) break;
       n -= k;
       done += k;
-      const quiet = k - 1;
-      this.count += this.up ? quiet : -quiet;
       soc.eventTime = t0 + (done - from) * p * soc.psPerCycle;
       this.changing(() => this.leave());
     }

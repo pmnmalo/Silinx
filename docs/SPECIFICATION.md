@@ -1313,7 +1313,7 @@ Renesas RA4M1. Its device kind is `mcu:ra4m1`; in New Project it is an Arduino (
 - **Its PWM** is its GPT timers' (GPT0 to GPT7, by the RA4M1's hardware manual, section 22), on every header pin but A0 to A3: saw
   waves up and down, one-shot pulses, the three triangle waves, their buffers, the 0 % and 100 % duties, their interrupts, several
   timers started, stopped or cleared at once. An output set at the cycle's start and cleared by GTCCRA is high for GTCCRA + 1
-  counts of GTPR + 1. Not simulated, each said once: the input capture, the dead time, the output disable, a start, a stop,
+  counts of GTPR + 1 (the manual's table 22.5, note 2; not confirmed on a real board). Not simulated, each said once: the input capture, the dead time, the output disable, a start, a stop,
   a clear or a count by a pin or an event.
 - **Its pins** are its header's, D0 to D13 and A0 to A5 (SCL is A5, SDA A4), at 5 V, the supply of its RA4M1: Check Bench
   warns of one that drives a 3.3 V input over a cable, as an Uno's. Its part's pins have pull-ups and no pull-downs.

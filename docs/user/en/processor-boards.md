@@ -199,8 +199,15 @@ int main(void) {
 }
 ```
 
-`GTCCR[0]` is output A's, `GTCCR[1]` output B's. For 0 % or 100 %, use `GTUDDTYC`. Measuring a pulse with a GPT (input capture)
-and the dead time between two outputs are not simulated; a program that asks for them is told so.
+`GTCCR[0]` is output A's, `GTCCR[1]` output B's. For 0 % or 100 %, use `GTUDDTYC`. Not simulated in the GPT timers:
+
+- the input capture (measuring a pulse on a pin);
+- the dead time between two outputs;
+- the output disable (POEG) and the three-phase outputs (GPT_OPS);
+- a timer started, stopped, cleared or counted by a pin or by an event: only the program does it.
+
+A program that asks for one of them is told so in the console, once. How long an output stays at 1, one count more than `GTCCR`,
+is Renesas's manual's; no real board has confirmed it yet.
 
 An **Arduino Uno R4 WiFi** has the same RA4M1, programmed the same way, with different pins of it on the header: L is P102, and D11
 and D12 need nothing first. `board.c` of its examples has them all. Three things are its own:
