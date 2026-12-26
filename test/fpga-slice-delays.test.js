@@ -123,6 +123,9 @@ test('#10132 the period of isqrt-fpga, its critical path through CIN -> YB: trce
   // (6.884 ns before #10132; 7.082 until #11021, over trce's 6.997 by a G1 that feeds the carry alone timed 0.243 ns too slow,
   // which hid what the model's wires are short here; its delay trce's now, the period is 2.2 % under)
   assert.equal(+c.period.toFixed(3), 6.841);
+  // The limit, 2 % and never under trce's until #11021, is 2.5 % either way since: not a looser check of the slice, whose delays are
+  // each trce's figure (the tests above), but the error of the wires on this path, short by themselves (#11024). Back to 2 % once
+  // that is corrected; the exact period above fails on any change meanwhile.
   assert.ok(Math.abs(c.period - 6.997) / 6.997 < 0.025, `${c.period} against trce's 6.997`);
   assert.ok(c.path.some(x => x.pin === 'YB' && x.kind === 'logic'), c.path.map(x => x.pin).join(' '));
 });
