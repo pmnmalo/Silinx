@@ -46,6 +46,21 @@ test('#5506 EDT ends the loop at the end of the iteration it is set in; it reads
   assert.deepEqual([cpu.W(0), cpu.W(1), r(cpu, 'CORCON') & 0x0f00, cpu.sr & 0x200], [7, 7, 0, 0]);
 });
 
+// DS70359 2.9.2, Early Termination: from the last two instructions, one more iteration
+test('#11051 EDT set by the loop\'s last instruction or the last but one: one more turn, then out; none past its count; an outer loop\'s kept through an inner one', () => {
+  const NOPS = ['nop', 'nop', 'nop', 'nop'];
+  for (const [count, at, turns] of [[4, 0, 1], [4, 1, 1], [4, 2, 2], [4, 3, 2], [0, 2, 1], [0, 3, 1], [1, 3, 2]]) {
+    const body = NOPS.map((n, i) => (i === at ? 'bset CORCON, #11' : n));
+    const { cpu, end } = dsp([`do #${count}, e`, 'inc w0, w0', ...body.slice(0, 3), `e: ${body[3]}`], { W0: 0 });
+    runTo(cpu, end);
+    assert.deepEqual([cpu.W(0), r(cpu, 'CORCON') & 0x0f00, cpu.sr & 0x200, cpu.log], [turns, 0, 0, []], `DO #${count}, EDT by instruction ${at} of 0-3`);
+  }
+  // the outer loop's EDT set by its last instruction, in its first turn: the inner loop of the second keeps its own count
+  const { cpu, end } = dsp(['do #4, a', 'inc w0, w0', 'do #2, b', 'inc w1, w1', 'b: nop', 'nop', 'a: bset CORCON, #11'], { W0: 0, W1: 0 });
+  runTo(cpu, end);
+  assert.deepEqual([cpu.W(0), cpu.W(1)], [2, 6]);
+});
+
 test('#5506 DCOUNT and DOEND written in a loop: the iterations left and its last instruction; DOSTART read-only', () => {
   const { cpu, end } = dsp(['do #99, e', 'mov w1, DCOUNT', 'mov w2, DOSTARTL', 'inc w0, w0', 'e: nop'], { W0: 0, W1: 0, W2: 0x300 });
   runTo(cpu, end);

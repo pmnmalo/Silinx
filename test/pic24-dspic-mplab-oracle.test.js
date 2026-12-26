@@ -64,7 +64,7 @@ test('#10949 the programs in the emulator: at their end, their exact warnings (t
   }
   // (the loops' turns counted by hand; a word table's words; the traps taken)
   assert.deepEqual(W.do.slice(3, 7), [2, 4, 8, 16], 'one to four loops deep, twice each');
-  assert.deepEqual([W.do[7], W.do[9]], [3, 1], 'EDT ends the third turn, the first');
+  assert.deepEqual([W.do[7], W.do[9], W.do[10]], [3, 2, 2], 'EDT ends the third turn; from the last two instructions, the turn after the first');
   assert.deepEqual(W.pages.slice(3, 8), [0x3456, 0x9abc, 0xf0, 0x78, 0x1357]);
   assert.deepEqual([W.traps[10], W.traps[11]], [2, 3]);
   assert.deepEqual([W.trapstack[12], W.trapstack[13]], [1, 1]);

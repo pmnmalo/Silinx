@@ -126,6 +126,26 @@ test('#5506 REPEAT: 15 bits of a literal, all 16 of Wn; 0 a NOP', () => {
   }
 });
 
+// DS70359 figure 2-19: REPEAT #2's RCOUNT and RA at the end of each instruction
+test('#11050 RA and RCOUNT are 0 in a REPEAT\'s last turn; an interrupt before any turn changes no count', () => {
+  const { cpu } = dsp(['repeat #2', 'inc w0, w0', 'nop'], { W0: 0 }), rows = [];
+  for (let i = 0; i < 4; i++) { cpu.step(); rows.push([cpu.mem[0x36 >> 1], (cpu.sr >> 4) & 1, cpu.pc]); }
+  assert.deepEqual([rows, cpu.W(0)], [[[2, 1, 0x202], [1, 1, 0x202], [0, 0, 0x202], [0, 0, 0x204]], 3]);
+  // an interrupt before each step: RA stacked as it stands, the target's three turns whatever
+  for (let at = 0; at <= 5; at++) {
+    const p = dsp(['repeat #2', 'inc w0, w0', 'end: bra end', 'isr: retfie'], { W0: 0, W15: 0x1800 }), c = p.cpu;
+    c.prog[(0x14 + 2 * 3) >> 1] = p.labels.isr;
+    c.mem[0x98 >> 1] = 8;
+    let stacked = null;
+    for (let i = 0; i < 12; i++) {
+      if (i === at) c.raise(3);
+      c.step();
+      if (c.pc === p.labels.isr) { c.raise(3, false); stacked = (c.mem[(c.W(15) - 2) >> 1] >> 12) & 1; }
+    }
+    assert.deepEqual([stacked, c.W(0), c.pc, c.log], [at === 1 || at === 2 ? 1 : 0, 3, p.labels.end, []], `before step ${at}`);
+  }
+});
+
 test('#5506 MOVPAG: a literal or Wn, each page register its own bits', () => {
   for (const [p, a, mask] of [['DSRPAG', 0x32, 0x3ff], ['DSWPAG', 0x34, 0x1ff], ['TBLPAG', 0x54, 0xff]]) {
     const lit = step(`movpag #${mask}, ${p}`), w = step(`movpag w3, ${p}`, { W3: 0xfffe });

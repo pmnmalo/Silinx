@@ -3,9 +3,8 @@
 // the quotient to W0, the remainder to W1, executed 18 times as a REPEAT #17's target).
 
 import { src } from './operands.js';
-import { N, OV, Z, SFR, RA } from './device.js';
+import { N, OV, Z, SFR } from './device.js';
 
-const SRW = SFR.SR >> 1;
 const s16 = (v) => (v << 16) >> 16;
 
 // MUL.xx (0xB8: UU, US; 0xB9: SU, SS by bit 15): Wb's signedness first, the source's second; the literal forms (ppp =
@@ -34,7 +33,7 @@ function mulF(cpu, op) {
 function div(cpu, op) {
   if (op & 0x0030) return cpu.illegal(op);
   const unsigned = (op >> 15) & 1, double = (op >> 6) & 1, t = (op >> 11) & 15, v = (op >> 7) & 15, n = op & 15;
-  const rep = (cpu.mem[SRW] & RA) !== 0, first = !rep || cpu.repFirst, last = !rep || cpu.mem[SFR.RCOUNT >> 1] === 0;
+  const rep = cpu.repeating, first = !rep || cpu.repFirst, last = !rep || cpu.mem[SFR.RCOUNT >> 1] === 0;
   const divisor = cpu.mem[n];
   if (first) {
     if (divisor === 0) { cpu.divideByZero(); return; }

@@ -7,27 +7,26 @@ reason mpy         simulator DS70000157G, MPY and MPY.N: OA and OB are affected;
 reason mixed       simulator DS70000157G section 4.21: W4 and W6 are unsigned in the mixed-sign mode, W6 * W6 too; signed in MPLAB X
 reason ed          simulator DS70000157G, ED and EDAC: SR's accumulator bits alone are affected; MPLAB X changes DC, N, OV, Z and C
 reason dc          open      #10960: DC of a word's operation, out of bit 3 in MPLAB X, of bit 7 here
-reason ra          open      #10961: RA and RCOUNT 0 in a REPEAT's last turn: RA cleared before it in MPLAB X, after it here
 reason div         open      #10961: a division's steps under REPEAT, and C, Z, N and OV between them and at its end; the results are the same
 reason zero        open      #10961: what the steps of a division by 0 leave in W0, W1 and SR, after its trap too
 reason divfw1      open      #10961: DIVF by W1, whose steps overwrite it: 0xFFFF in MPLAB X, 0x8000 with OV here
-reason unsigned    open      #10961: the unsigned mode past bit 31: extended as a sign in MPLAB X, not here
+reason unsigned    simulator DS70359B section 2.6.2: unsigned operands are extended with zeros; MPLAB X extends their product past bit 31 as a sign
 reason reserved    open      #10961: CORCON's US 3, reserved: what each takes it for, and the accumulator it leaves
-reason edt         open      #10961: EDT: DCOUNT cleared in MPLAB X, left here; set by the loop's last instruction, a turn more in MPLAB X
-reason sfa         open      #10961: CORCON's SFA written by a program, and in an interrupt's handler: kept in MPLAB X, not here
+reason edt         open      #10961: DCOUNT once EDT is set: cleared in MPLAB X, left here
+reason edtlast     simulator DS70359B section 2.9.2, Early Termination: EDT set by the last instruction but one gives one more turn; none in MPLAB X (#11051)
+reason sfa         simulator DS70359B section 2.3.5: SFA is read-only, and an interrupt clears it once it is stacked; MPLAB X writes it and leaves it on
 reason timer       open      #10961: Timer1's first count, and its interrupt then
 reason xspace      open      #10961: an X prefetch from the Y data space: an address error trap in MPLAB X, a read of 0 here
 reason adc2        open      #10961: AD2CSSL and AD2CON4 at the register map's 0x0270 and 0x0272: nothing there in MPLAB X
 reason goto        open      #10961: one step of MPLAB X more after a computed or long GOTO
 reason trap        open      #10961: a math error trap an instruction earlier in MPLAB X, DIV0ERR and the overflows' causes with MATHERR
-reason fifth       open      #10961: a fifth DO in four: no trap in MPLAB X, whose DL went down before
+reason fifth       simulator DS70359B section 2.9.2, DO Stack: a fifth DO in four sets DO_OVR and takes the generic soft trap; no trap in MPLAB X
 
 accumulators 0-1      W15       -0800     reset
 
 addressing   0-1      W15       -0800     reset
 addressing   27-28    SR        0000 0200 do
 addressing   42-43    SR        0000 0200 do
-addressing   66       SR        0000 0010 ra
 
 divfw1       0-1      W15       -0800     reset
 divfw1       6        SR        0011 0010 divfw1
@@ -48,7 +47,7 @@ divfw1       18       W0        1ffe 0000 divfw1
 divfw1       19       W0        3ffe 0000 divfw1
 divfw1       20       W0        7ffe 0000 divfw1
 divfw1       21-22    W0        fffe 0000 divfw1
-divfw1       22       SR        0003 0010 divfw1+ra
+divfw1       22       SR        0003 0000 divfw1
 divfw1       23-      SR        0003 0006 divfw1
 divfw1       23-      W0        ffff 8000 divfw1
 
@@ -153,21 +152,18 @@ do           110-113  DOENDL    0236 0242 do
 do           112-113  SR        0100 0000 dc
 do           114      SR        0300 0200 dc
 do           115-117  SR        0310 0210 dc
-do           118      SR        0300 0210 dc+ra
-do           119-122  SR        0300 0200 dc
-do           128      SR        0200 0210 ra
+do           118-122  SR        0300 0200 dc
 do           134      SR        0000 0200 do
 do           134-143  CORCON    0020 0120 do
 do           135-137  SR        0010 0210 do
-do           138      SR        0000 0210 do+ra
-do           139-143  SR        0000 0200 do
+do           138-143  SR        0000 0200 do
 do           163-166  SR        0103 0303 do
 do           163-166  CORCON    0020 0120 do
 do           163-167  DCOUNT    0000 0007 edt
 do           171      SR        0000 0200 do
 do           171      CORCON    0020 0120 do
-do           171-173  DCOUNT    0000 0004 edt
-do           177-     end                 edt
+do           171      DCOUNT    0000 0004 edt
+do           172-     end                 edtlast
 
 flow33e      0-1      W15       -0800     reset
 flow33e      59-      end                 goto
@@ -256,7 +252,7 @@ multiply     162      W0        1400 0000 div
 multiply     163      W0        2800 0000 div
 multiply     164      W0        5000 0000 div
 multiply     165      W0        a000 0000 div
-multiply     166      SR        4900 0018 reserved+ed+div+ra
+multiply     166      SR        4900 0008 reserved+ed+div
 multiply     166      W1        c000 2000 div
 multiply     166      W0        4000 0000 div
 multiply     167-168  SR        4902 0002 reserved+ed
@@ -299,7 +295,7 @@ multiply     184      SR        4919 0012 reserved+ed+div
 multiply     185      W0        6122 0000 div
 multiply     185      W1        0000 e123 div
 multiply     185      SR        491b 0012 reserved+ed+div
-multiply     186      SR        4908 0012 reserved+ed+div+ra
+multiply     186      SR        4908 0002 reserved+ed+div
 multiply     186      W0        c246 0000 div
 multiply     186      W1        c000 e123 div
 multiply     187-188  SR        4902 0002 reserved+ed
@@ -344,7 +340,7 @@ multiply     204      SR        4919 0012 reserved+ed+div
 multiply     205      W0        91a2 0000 div
 multiply     205      W1        2000 e123 div
 multiply     205      SR        4918 0012 reserved+ed+div
-multiply     206      SR        4909 0012 reserved+ed+div+ra
+multiply     206      SR        4909 0002 reserved+ed+div
 multiply     206      W0        2344 0000 div
 multiply     206      W1        b000 e123 div
 multiply     207-209  SR        4909 0008 reserved+ed+div
@@ -369,7 +365,7 @@ multiply     223      W0        1800 0000 div
 multiply     224      W0        3000 0000 div
 multiply     225      W0        6000 0000 div
 multiply     226      W0        c000 0000 div
-multiply     227      SR        4900 0018 reserved+ed+div+ra
+multiply     227      SR        4900 0008 reserved+ed+div
 multiply     227      W0        8000 0000 div
 multiply     227      W1        9000 7000 div
 multiply     228-     SR        4906 0006 reserved+ed
@@ -377,8 +373,6 @@ multiply     228-     SR        4906 0006 reserved+ed
 pages        0-1      W15       -0800     reset
 
 prefetch     0-1      W15       -0800     reset
-prefetch     24       SR        0000 0010 ra
-prefetch     41       SR        0000 0010 ra
 prefetch     50-51    SR        0001 0101 dc
 prefetch     58       SR        0100 0000 dc
 prefetch     60       SR        0100 0000 dc
@@ -390,7 +384,6 @@ prefetch     109      SR        0100 0000 dc
 prefetch     114      SR        0100 0000 dc
 prefetch     126      SR        0100 0000 dc
 prefetch     138-139  SR        0100 0000 dc
-prefetch     179      SR        0103 0113 ra
 
 sfrs         0-1      W15       -0800     reset
 sfrs         13       CORCON    b0f7 b0f3 sfa
@@ -431,9 +424,8 @@ trapdiv      25       W0        7ffe 0000 zero
 trapdiv      25       W1        0032 0000 zero
 trapdiv      26-27    W0        fffe 0000 zero
 trapdiv      26-      W1        0064 0000 zero
-trapdiv      27       SR        0005 0010 zero+ra
+trapdiv      27-      SR        0005 0000 zero
 trapdiv      28       W0        ffff 0000 zero
-trapdiv      28       SR        0005 0000 zero
 trapdiv      28       INTCON1   0000 0040 trap
 trapdiv      29-      end                 trap
 

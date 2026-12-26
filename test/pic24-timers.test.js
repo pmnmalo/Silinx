@@ -117,3 +117,17 @@ test('#5481 an interrupt-driven program: Timer1 every 250 µs (PR1 249), its ISR
   mcu.runTo(2.6e9);
   assert.deepEqual([cpu.W(5), cpu.log], [10, []]);
 });
+
+// DS39704 14.6's note
+test('#11052 a period of 0: no interrupt, alone or in 32 bits; TMRx stays 0; a period written then, and it comes', async () => {
+  for (const [pr, con, on, irqs] of [[[PR1], T1CON, 0x8000, [3]], [[PR1], T1CON, 0x8010, [3]], [[0x019c], 0x01a0, 0x8000, [7]], [[0x019c, 0x019e], 0x01a0, 0x8008, [7, 8]]]) {
+    const { mcu, cpu } = await dev1();
+    for (const a of pr) cpu.wr(a, 0, 0);
+    cpu.wr(con, on, 0);
+    at(mcu, 5000);
+    assert.deepEqual([irqs.map((i) => flag(mcu, i)), cpu.rd(pr[0] === PR1 ? TMR1 : 0x0196, 0), cpu.log], [irqs.map(() => 0), 0, []]);
+    cpu.wr(pr[0], 9, 0);
+    mcu.runTo(mcu.time + 200e6);
+    assert.equal(flag(mcu, irqs.at(-1)), 1);
+  }
+});

@@ -1,6 +1,7 @@
 // silinx-pic24 - Timer1 to Timer5 (#5481, DS30010074 sections 12 and 13): TMRx counting the peripheral clock (Fosc / 2)
 // or, with TCS, the SOSC's 32.768 kHz or the LPRC's 31 kHz (TECS), through TCKPS's prescaler (1, 8, 64, 256); at
-// TMRx = PRx the next count resets it to 0 and sets its interrupt's flag (T1 IRQ 3, T2 7, T3 8, T4 27, T5 28);
+// TMRx = PRx the next count resets it to 0 and sets its interrupt's flag (T1 IRQ 3, T2 7, T3 8, T4 27, T5 28), with a
+// PRx of 0 none (DS39704 14.6); a dsPIC33's flag one cycle after the match (flagAtMatch: DS70362 figure 11-4);
 // Timer2 / 3 and Timer4 / 5 as one 32-bit timer with T2CON's (T4CON's) T32: TMR3:TMR2 against PR3:PR2, Timer3's
 // interrupt, a read of TMR2 latching TMR3 in TMR3HLD, a write of TMR2 taking TMR3HLD's. A timer counts lazily: its
 // value from the time since it started, its period's end scheduled as a clock event (and told to the ADC's trigger).
@@ -28,7 +29,7 @@ const GB610_TIMERS = {
 // a counter: its value at t0 (ps), its rate, its period (PR) and width, its interrupt
 class Counter {
   constructor(mcu, irq, width, name) {
-    Object.assign(this, { mcu, irq, width, name, running: false, paused: false, t0: 0, count0: 0, tickPs: 1, pr: 0xffff, event: null });
+    Object.assign(this, { mcu, irq, width, name, running: false, paused: false, t0: 0, count0: 0, tickPs: 1, pr: 0xffff, event: null, flagEvent: null, flagged: false });
   }
   get max() { return this.width === 32 ? 0xffffffff : 0xffff; }
   ticksAt(t) { return Math.floor((t - this.t0) / this.tickPs + 1e-6); }
@@ -49,18 +50,27 @@ class Counter {
     this.schedule();
   }
 
+  // TMRx written, PRx written: another match, its flag still to come
+  write(count) { this.flagged = false; this.origin(count); }
+  period(pr) { if (pr !== this.pr) this.flagged = false; this.pr = pr; }
+
   schedule() {
     this.mcu.cancel(this.event);
-    this.event = null;
+    this.mcu.cancel(this.flagEvent);
+    this.event = this.flagEvent = null;
     if (!this.running || this.paused) return;
     const c = this.count0, pr = this.pr;
     const ticks = c <= pr ? pr - c + 1 : this.max - c + 1 + pr + 1;
     const at = this.t0 + ticks * this.tickPs;
+    const tcy = 1e12 / this.mcu.fpb, early = this.flagAtMatch && pr && this.tickPs > tcy;
+    if (early && !this.flagged)
+      this.flagEvent = this.mcu.schedule(at - this.tickPs + tcy, () => { this.flagEvent = null; this.flagged = true; this.mcu.cpu.raise(this.irq); });
     this.event = this.mcu.schedule(at, () => {
       this.event = null;
       this.t0 = at;
       this.count0 = 0;
-      this.mcu.cpu.raise(this.irq);
+      this.flagged = false;
+      if (pr && !early) this.mcu.cpu.raise(this.irq);
       this.mcu.timerPeriod?.(this.name);
       this.schedule();
     });
@@ -75,10 +85,11 @@ export class Timers {
     this.spec = spec;
     const T1 = spec.t1;
     this.t1 = new Counter(mcu, 3, 16, 'T1');
-    mcu.register(T1.TMR, { reset: 0, read: () => this.t1.value(), write: (v) => this.t1.origin(v) });
-    mcu.register(T1.PR, { reset: 0xffff, write: (v) => { this.t1.count0 = this.t1.value(); this.t1.t0 = mcu.time; this.t1.pr = v; this.t1.schedule(); } });
+    mcu.register(T1.TMR, { reset: 0, read: () => this.t1.value(), write: (v) => this.t1.write(v) });
+    mcu.register(T1.PR, { reset: 0xffff, write: (v) => { this.t1.count0 = this.t1.value(); this.t1.t0 = mcu.time; this.t1.period(v); this.t1.schedule(); } });
     mcu.register(T1.CON, { reset: 0, mask: spec.masks.t1, write: () => this.configure1() });
     this.pairs = spec.pairs.map((p) => this.pair(p));
+    for (const c of this.counters()) c.flagAtMatch = spec.flagAtMatch;
     this.changeListeners = [];
     mcu.attach(this);
   }
@@ -125,12 +136,12 @@ export class Timers {
       const v = s.wide.value();
       mcu.set(p.HLD, v >>> 16);
       return v & 0xffff;
-    }, write: (v) => { if (t32()) s.wide.origin(((mcu.get(p.HLD) << 16) | v) >>> 0); else s.lo.origin(v); } });
+    }, write: (v) => { if (t32()) s.wide.write(((mcu.get(p.HLD) << 16) | v) >>> 0); else s.lo.write(v); } });
     mcu.register(p.HLD, { reset: 0 });
-    mcu.register(p.TMRhi, { reset: 0, read: () => (t32() ? s.wide.value() >>> 16 : s.hi.value()), write: (v) => { if (!t32()) s.hi.origin(v); } });
+    mcu.register(p.TMRhi, { reset: 0, read: () => (t32() ? s.wide.value() >>> 16 : s.hi.value()), write: (v) => { if (!t32()) s.hi.write(v); } });
     const prs = () => {
       for (const c of [s.lo, s.hi, s.wide]) { c.count0 = c.value(); c.t0 = mcu.time; }
-      s.lo.pr = mcu.get(p.PRlo); s.hi.pr = mcu.get(p.PRhi); s.wide.pr = ((mcu.get(p.PRhi) << 16) | mcu.get(p.PRlo)) >>> 0;
+      s.lo.period(mcu.get(p.PRlo)); s.hi.period(mcu.get(p.PRhi)); s.wide.period(((mcu.get(p.PRhi) << 16) | mcu.get(p.PRlo)) >>> 0);
       for (const c of [s.lo, s.hi, s.wide]) c.schedule();
     };
     mcu.register(p.PRlo, { reset: 0xffff, write: prs });
@@ -150,6 +161,7 @@ export class Timers {
       c.running = (con & 0x8000) !== 0;
       c.origin(was);
     };
+    if (s.wasWide !== ((lo & 8) !== 0)) s.lo.flagged = s.hi.flagged = s.wide.flagged = false;
     if (lo & 8) {
       if (!s.wasWide) s.wide.count0 = ((s.hi.value() << 16) | s.lo.value()) >>> 0;
       s.lo.stop(); s.hi.stop();
@@ -167,7 +179,7 @@ export class Timers {
   counters() { return [this.t1, ...this.pairs.flatMap((s) => [s.lo, s.hi, s.wide])]; }
 
   reset() {
-    for (const c of this.counters()) { this.mcu.cancel(c.event); Object.assign(c, { running: false, paused: false, count0: 0, event: null }); }
+    for (const c of this.counters()) { this.mcu.cancel(c.event); this.mcu.cancel(c.flagEvent); Object.assign(c, { running: false, paused: false, count0: 0, event: null, flagEvent: null, flagged: false }); }
     this.t1.pr = 0xffff;
     for (const s of this.pairs) { s.lo.pr = s.hi.pr = 0xffff; s.wide.pr = 0xffffffff; s.wasWide = false; }
   }

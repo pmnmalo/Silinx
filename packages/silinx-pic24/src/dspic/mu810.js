@@ -79,6 +79,7 @@ const TIMERS = {
   masks: { t1: 0xa076, even: 0xa07a, odd: 0xa072 },
   // TCS: the timer's TxCK pin, Timer1's the secondary oscillator while it is on
   source: (con, n, mcu) => (n === 1 && mcu.osc.soscOn ? SOSC_HZ : null),
+  flagAtMatch: true,
   none: 'a timer\'s external clock input (TCS with TxCK): not emulated, it counts nothing',
 };
 

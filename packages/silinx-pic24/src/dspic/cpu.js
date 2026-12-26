@@ -48,12 +48,13 @@ export class DspCPU extends CPU {
     const { flashEnd, sfrEnd, ramStart, dataBytes, ints } = this.chip;
     Object.assign(this, { flashEnd, sfrEnd, ramStart, dataBytes, intsLo: Math.min(ints.IFS0, ints.INTCON1), intsHi: ints.INTTREG });
     this.ops = DSP_OPS;
+    this.raBeforeLast = true;   // (RA 0 in a REPEAT's last turn: DS70359 figure 2-19)
     this.ySpace = ySpace ?? this.chip.ySpace ?? null;
   }
 
   reset(cause) {
-    this.doStack = [];       // the outer DO loops: { count, start, end }
-    this.edt = false;
+    this.doStack = [];       // the outer DO loops: { count, start, end, edt }
+    this.edt = false;        // EDT set: true, this turn the loop's last; 'next', the one after it
     this.framed = false;     // the address being used is W15's, or W14's while SFA: never paged
     this.paging = true;      // the address being worked out is the data memory's (a table instruction's is not)
     this.crossed = null;     // the instruction's read pointer left its page: { up, post }
@@ -82,7 +83,7 @@ export class DspCPU extends CPU {
   enterDo(count, start, end) {
     const level = this.doLevel;
     if (level === DO_LEVELS) { this.doOverflow(); return; }
-    if (level) this.doStack.push(this.doRegs);
+    if (level) this.doStack.push({ ...this.doRegs, edt: this.edt });
     this.edt = false;
     this.setDo(level + 1, { count, start, end });
   }
@@ -93,10 +94,15 @@ export class DspCPU extends CPU {
   }
   // the innermost loop's last instruction done: again from its start, or out of it, back to the outer one's registers
   endOfDo() {
-    if (this.mem[DCW] && !this.edt) { this.mem[DCW]--; this.pc = (this.mem[DSW + 1] << 16) | this.mem[DSW]; return; }
-    this.edt = false;
-    const level = this.doLevel;
-    this.setDo(level - 1, level > 1 ? this.doStack.pop() : this.doRegs);
+    if (this.mem[DCW] && this.edt !== true) {
+      if (this.edt) this.edt = true;
+      this.mem[DCW]--;
+      this.pc = (this.mem[DSW + 1] << 16) | this.mem[DSW];
+      return;
+    }
+    const level = this.doLevel, outer = level > 1 ? this.doStack.pop() : this.doRegs;
+    this.edt = outer.edt ?? false;
+    this.setDo(level - 1, outer);
   }
 
   step() {
@@ -262,7 +268,8 @@ export class DspCPU extends CPU {
         return;
       }
       case SFR.CORCON:
-        if (v & EDT) this.edt = true;
+        // (from the loop's last two instructions, the turn after this one its last: DS70359 2.9.2, Early Termination)
+        if (v & EDT && this.edt !== true) this.edt = this.pc === this.doRegs.end || this.pc === this.doRegs.end - 2 ? 'next' : true;
         m[w] = (v & 0xb0f3) | (old & (DL_MASK | SFA | (v & IPL3)));
         this.intDirty = true;
         return;

@@ -1742,7 +1742,8 @@ phases: the core, the chip around it, its board on the bench. All three are ther
   over FRCDIV, the watchdog and the JTAG port on); its oscillator, the FRC at 7.37 MHz with OSCTUN, the PLL of PLLPRE, PLLDIV and
   PLLPOST, whose input, VCO and output out of the data sheet's ranges are said; the clock's registers kept through any reset but
   a power-on's; no direct switch between the two PLL sources, said and not done; its ports A to G (RG2 and RG3 inputs only)
-  with the change notification on either edge; its pin select; Timer1 to Timer9 and the four 32-bit pairs; UART1 to UART4; INT0
+  with the change notification on either edge; its pin select; Timer1 to Timer9 and the four 32-bit pairs, a flag one cycle after the count reaches PRx,
+  none with a PRx of 0 (nor on the PIC24); UART1 to UART4; INT0
   to INT4; ADC1 and ADC2 on channel 0, by the program, INT0, Timer3, Timer5 or auto-convert, with the scan, ALTS and BUFM (channels 1 to 3, the
   PWM's triggers and the DMA are said; ADC2's scan register is taken at ADC1's offset, 0x0370, where the data sheet prints 0x0270);
   output compare 1 to 16 and input capture 1 to 16, all their pins through the pin select, their period by SYNCSEL from Timer1 to Timer5 or
