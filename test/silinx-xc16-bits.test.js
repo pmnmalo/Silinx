@@ -15,6 +15,7 @@ import { Pic24Node, device, irqPriority } from '../packages/silinx-pic24/src/ind
 import * as names from '../packages/silinx-pic24/src/gb610-names.js';
 import { fields, struct, deviceFields } from '../packages/silinx-xc16/build/fields.mjs';
 import { fieldsProgram } from '../packages/silinx-xc16/build/gen-fields-program.mjs';
+import { oracleXc16 } from '../packages/silinx-xc16/build/oracle-crt0.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PKG = path.join(ROOT, 'packages/silinx-xc16');
@@ -111,8 +112,7 @@ test('#7815 the oracle\'s fields program is gen-fields-program.mjs\'s: every fie
 test('#7815 XC16\'s builds on its own headers (build/oracle-xc.json) the package\'s on Silinx\'s, at every level; the bits program\'s LEDs', { skip: BUILT }, async () => {
   const oracle = JSON.parse(fs.readFileSync(path.join(PKG, 'build/oracle-xc.json'), 'utf8'));
   assert.deepEqual(Object.keys(oracle), ['bits', 'fields']);
-  const { createXc16 } = await import('../packages/silinx-xc16/src/index.js');
-  const xc16 = await createXc16({ read: (p) => fs.readFileSync(path.join(DIST, p)) });
+  const xc16 = await oracleXc16(DIST);   // (#11063)
   const header = fs.readFileSync(path.join(DIST, 'sysroot/silinx/include/p24FJ1024GB610.h'), 'utf8');
   assert.match(header, /^extern volatile LATABITS LATAbits __attribute__\(\(__sfr__\)\);$/m);
   assert.match(fs.readFileSync(path.join(DIST, 'sysroot/silinx/p24FJ1024GB610.gld'), 'utf8'), /^_LATAbits = 0x0666;$/m);
