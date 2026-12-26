@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { sha256sums, SUMS_FILE } from './checksums.mjs';
 import { leaveOutDownloaded } from './downloaded-packages.mjs';
 import { leaveOutUnused, NOT_RELEASED } from './zip-trim.mjs';
+import { brotliDevices } from './zip-devices.mjs';
 import { markTeachingBuild } from '../server/teaching-build.js';
 import { leaveOutChipdbs } from '../packages/silinx-fpga/src/node.js';
 
@@ -84,6 +85,8 @@ function packageApp() {
     for (const pkg of NEXTPNR_PACKAGES) leaveOutChipdbs(path.join(app, 'node_modules', pkg));
     // the files of the packages the app never reads: source maps, type declarations, tests and demos (#3232)
     leaveOutUnused(app);
+    // the device descriptions in Brotli, 40 % of their gzip's size (#11182)
+    brotliDevices(app);
     fs.rmSync(path.join(app, '.github'), { recursive: true, force: true });
     const zip = path.join(out, `silinx-${version}.zip`);
     fs.rmSync(zip, { force: true });

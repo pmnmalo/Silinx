@@ -156,6 +156,8 @@ const PT_PATTERNS = [
   [/^no bit database for (\S+) yet \(only the (.+)\)$/, 'ainda não há base de dados de bits para o $1 (só para o $2)'],
   [/^no bit database for the pads of the (\S+) in the (\S+) package yet \((?:only (.+)|no package yet)\)$/, (m, d, p, o) => `ainda não há base de dados de bits para os pinos do ${d} no encapsulamento ${p} (${o ? `só ${o}` : 'nenhum encapsulamento ainda'})`],
   [/^no device description of (\S+) ships with Silinx \(the Silinx toolchain supports the (.+)\)$/, 'o Silinx não inclui a descrição do dispositivo $1 (a toolchain Silinx suporta o $2)'],
+  [/^the device description (.+) is damaged \((.+)\): (install Silinx again|delete it, or build it again)$/, (m, f, why, what) => `a descrição do dispositivo ${f} está danificada (${t(why)}): ${what === 'install Silinx again' ? 'instale o Silinx de novo' : 'apague-a ou construa-a de novo'}`],
+  [/^its SHA-256 is not the one it was released with$/, 'o seu SHA-256 não é o da versão publicada'],
   [/^the Silinx toolchain does not support the (\S+) family yet \(only the Spartan-3E (.+)\)$/, 'a toolchain Silinx ainda não suporta a família $1 (só o Spartan-3E $2)'],
   [/^Not met \((\d+) constraints\)$/, 'Não cumpridas ($1 restrições)'],
   [/^Not met \((\d+) failing endpoints\)$/, 'Não cumpridas ($1 terminais em falha)'],

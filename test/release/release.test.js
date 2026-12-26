@@ -53,7 +53,8 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf
 // then elkjs's worker not minified (scripts/zip-trim.mjs): 55.7 → 55.0 MB, unzipped 164.9 MB (2026-12-26)
 // zipMB 56 → 60 (#10099, Pedro's decision): the XC3S1600E's device description (2.65 MB of gzip, which zip does not compress)
 // and its bit database (0.15 MB) took it from 55.3 MB to 58.1 MB, unzipped 170.1 MB (2026-12-26)
-const BUDGET = { zipMB: 60, appMB: 172 };
+// zipMB 60 → 56 (#11182, Pedro's decision): the device descriptions in Brotli (scripts/zip-devices.mjs): 58.1 → 48.5 MB, unzipped 170.1 → 159.9 MB (2026-12-26)
+const BUDGET = { zipMB: 56, appMB: 172 };
 
 const has = (cmd) => { try { execFileSync(cmd, ['-v'], { stdio: 'ignore' }); return true; } catch { return false; } };
 const SKIP = process.platform === 'win32' ? 'the release is packaged on Linux (zip): not on Windows'
@@ -167,6 +168,20 @@ test('release zip: nextpnr\'s chip databases and the tests left out, a manifest 
   }
 });
 
+test('release zip: the device descriptions in Brotli, each loaded by the unzipped app (#11182)', { skip: SKIP }, () => {
+  const files = fs.readdirSync(path.join(APP, 'packages/silinx-fpga/devices')).filter((f) => f !== 'README.md').sort();
+  const parts = fs.readdirSync(path.join(ROOT, 'packages/silinx-fpga/devices')).filter((f) => f.endsWith('.json.gz')).map((f) => f.replace(/\.json\.gz$/, '')).sort();
+  assert.deepEqual(files, ['brotli.json', ...parts.map((p) => `${p}.json.br`)].sort());
+  const code = `const { loadDeviceCache } = await import('./packages/silinx-fpga/src/node.js');
+    console.log(JSON.stringify(${JSON.stringify(parts)}.map((p) => loadDeviceCache(p).part)));`;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: APP, encoding: 'utf8', env: { ...process.env, SILINX_CONFIG_DIR: path.join(APP, 'no-config') } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stderr, '');
+  // (whatever the speed grade: the XC6SLX9's were built from the -2's report)
+  const noGrade = (p) => p.replace(/-\d+$/, '');
+  assert.deepEqual(JSON.parse(r.stdout).map(noGrade), parts.map(noGrade));
+});
+
 test('release zip: within its size budget', { skip: SKIP }, () => {
   const zipMB = fs.statSync(zip).size / 1048576, appMB = sizeOf(APP) / 1048576;
   const biggest = fs.readdirSync(path.join(APP, 'node_modules')).flatMap((f) => (f.startsWith('@') ? fs.readdirSync(path.join(APP, 'node_modules', f)).map((g) => `${f}/${g}`) : [f]))
@@ -188,6 +203,25 @@ test('release zip: its SHA-256 checksum in SHA256SUMS, as sha256sum / shasum che
   const gnu = (() => { try { execFileSync('sha256sum', ['--version'], { stdio: 'ignore' }); return true; } catch { return false; } })();
   const [cmd, args] = gnu ? ['sha256sum', ['-c']] : ['shasum', ['-a', '256', '-c']];
   assert.equal(execFileSync(cmd, [...args, 'SHA256SUMS'], { cwd: out, encoding: 'utf8' }), `silinx-${VERSION}.zip: OK\n`);
+});
+
+test('release zip: a device description missing or damaged, its message from the unzipped app\'s server and toolchain (#11182)', { skip: SKIP, timeout: 90000 }, async () => {
+  const part = 'xc3s250ecp132-4', file = path.join(APP, `packages/silinx-fpga/devices/${part}.json.br`), good = fs.readFileSync(file);
+  const srv = await startLauncher(APP, launchersOf()[0], await fsp.mkdtemp(path.join(tmp, 'damaged-')));
+  try {
+    await fetch(`${srv.url}/api/projects`, { method: 'POST', headers: srv.headers({ 'content-type': 'application/json' }), body: JSON.stringify({ name: 'Gates', template: 'gates-fpga' }) });
+    const status = async () => (await fetch(`${srv.url}/api/projects/Gates/open-status`, { headers: srv.headers() })).json();
+    const ok = await status();
+    assert.deepEqual([ok.available, ok.shipped, ok.part], [true, true, part]);
+    fs.rmSync(file);
+    const missing = await status();
+    assert.equal(missing.available, false);
+    assert.match(missing.reason, /^no device description of xc3s250ecp132-4 ships with Silinx \(the Silinx toolchain supports the /);
+    fs.writeFileSync(file, good.subarray(0, 1000));
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', `(await import('./packages/silinx-fpga/src/node.js')).loadDeviceCache('${part}');`],
+      { cwd: APP, encoding: 'utf8', env: { ...process.env, SILINX_CONFIG_DIR: srv.configDir } });
+    assert.match(r.stderr, /the device description \S.*xc3s250ecp132-4\.json\.br is damaged \(its SHA-256 is not the one it was released with\): install Silinx again/);
+  } finally { fs.writeFileSync(file, good); srv.stop(); }
 });
 
 for (const launcher of launchersOf()) {

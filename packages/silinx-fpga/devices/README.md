@@ -3,7 +3,8 @@
 `<part>.json.gz`: the routing graph of a device (its tiles, sites, wires and routing switches) in
 Silinx's own packed format (`packages/silinx-fpga/src/fpga/device.js`, `packDevice`), used by the Silinx toolchain's
 timing, routing check and bitstream writer (`packages/silinx-fpga/src/fpga/`), and by the Spartan-6's packer and the placer of
-its fixed sites.
+its fixed sites. The release's zip holds them in Brotli, `<part>.json.br` (`scripts/zip-devices.mjs`, #11182), which the local server and
+the command line read as well; here, on the site and in the npm package they are in gzip, which every browser decompresses.
 
 | File | Device | Board |
 |---|---|---|

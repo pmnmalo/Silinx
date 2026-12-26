@@ -256,6 +256,22 @@ for (const [name, part, pkg, ucf, slices, iobs, bytes] of [['N2', 'xc3s1200e', '
   });
 }
 
+test('open mode: a damaged device description fails with its file named, and what to do (#11182)', async () => {
+  const { deviceCachePath } = await import('../packages/silinx-fpga/src/fpga/device-node.js');
+  await writeConfig({ mode: 'silinx' });
+  await app.call('POST', '/projects', { name: 'Damaged', template: 'gates-fpga' });
+  const own = deviceCachePath((await app.call('GET', '/projects/Damaged/open-status')).body.part);
+  fss.mkdirSync(path.dirname(own), { recursive: true });
+  fss.writeFileSync(own, 'not a description');
+  try {
+    const j = await waitJob(jobs, await implement('Damaged', { steps: ['bitgen'] }), { timeoutMs: 120000 });
+    assert.equal(j.status, 'error');
+    const said = j.lines.filter((l) => /device description .* is damaged/.test(l));
+    assert.equal(said.length, 1, j.lines.slice(-8).join('\n'));
+    assert.ok(said[0].includes(`the device description ${own} is damaged (`) && said[0].endsWith('): delete it, or build it again'), said[0]);
+  } finally { fss.rmSync(own); }
+});
+
 test('open mode: a device without a bit database fails with the reason; an unknown step is refused', async () => {
   await writeConfig({ mode: 'silinx' });
   await app.call('POST', '/projects', { name: 'Big', template: 'blinky-fpga', device: DEV('xc3s1600e', 'fg484') });
