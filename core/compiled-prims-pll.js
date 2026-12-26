@@ -1,11 +1,11 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The PLLs of the iCE40, the GateMate and the MachXO2 / MachXO3 and the 7-series' MMCM in the compiled cycle simulator
-// (#10609), as the DCM and the PLL_BASE (core/compiled-prims.js): each a Verilog module around a black box whose output
+// The PLLs of the iCE40, the GateMate, the MachXO2 / MachXO3, the ECP5 and the Gowin (its rPLL; #11068) and the 7-series' MMCM in the
+// compiled cycle simulator (#10609), as the DCM and the PLL_BASE (core/compiled-prims.js): each a Verilog module around a black box whose output
 // clocks are a schedule of their edges in the main clock's cycles. They follow Silinx's own simulation models
-// (packages/silinx-hdl/src/ice40-prims.js, gatemate-prims.js, machxo-prims.js, unisim-mmcm.js), the event-driven simulator's:
+// (packages/silinx-hdl/src/ice40-prims.js, gatemate-prims.js, machxo-prims.js, ecp5-prims.js, gowin-prims.js, unisim-mmcm.js), the event-driven simulator's:
 // LOCKED at the reference's third rising edge; the GateMate's outputs from the third, the others' from the fourth. Not
 // compiled, and said: the iCE40's feedback modes but SIMPLE and its PLLOUT_SELECTs but GENCLK, the GateMate's doubled CLK180
-// and CLK270, what the EHXPLLJ's model does not model, the pins of its dynamic phase and clock enables driven by the design.
+// and CLK270, what the EHXPLLJ's model does not model, the rPLL's dynamic dividers and phase, the pins of its dynamic phase and clock enables driven by the design.
 // Isomorphic module.
 
 // MULT / DIV: the output's frequency by the reference's, or REF and OUT, the two in MHz as text; LATE: the reference's cycles
@@ -86,9 +86,46 @@ ${XO_OUT.map((x, i) => { const ena = [null, null, 'DCRST_ENA', 'DDRST_ENA'][i], 
   assign {${pins('PLLDATO', 8)}} = 8'd0;
 endmodule`;
 
+// the ECP5's EHXPLLL: the EHXPLLJ's box, its coarse phase counted from 0 (the EHXPLLJ's from its divider less one)
+const LL = XO.filter(([n]) => !/^(FRACN|PLL_USE|VCO_BYPASS|PREDIVIDER|OUTDIVIDER)/.test(n));
+const EHXPLLL = `(* blackbox *)
+module SILINX_EHXPLLJ #(${params(XO)}) (input CLKIN, RST, input [6:0] STILL, output ${XO_OUTPUTS.join(', ')});
+endmodule
+module EHXPLLL #(${params(LL)}, ${XO_OUT.map((x) => `parameter CLK${x}_ENABLE = "${x === 'OP' ? 'EN' : 'DIS'}ABLED"`).join(', ')}, ${['A', 'B', 'C', 'D'].map((x) => `parameter OUTDIVIDER_MUX${x} = "DIV${x}"`).join(', ')},
+    parameter CLKOP_TRIM_POL = "RISING", parameter CLKOS_TRIM_POL = "RISING", parameter integer PLL_LOCK_MODE = 0, parameter integer PLL_LOCK_DELAY = 200, parameter INT_LOCK_STICKY = "ENABLED",
+    ${['STDBY_ENABLE', 'REFIN_RESET', 'SYNC_ENABLE', 'DPHASE_SOURCE', 'PLLRST_ENA', 'INTFB_WAKE'].map((n) => `parameter ${n} = "DISABLED"`).join(', ')})
+  (output CLKOP, CLKOS, CLKOS2, CLKOS3, LOCK, INTLOCK, REFCLK, CLKINTFB,
+   input CLKI, CLKFB, PHASESEL1, PHASESEL0, PHASEDIR, PHASESTEP, PHASELOADREG, STDBY, PLLWAKESYNC, RST, ENCLKOP, ENCLKOS, ENCLKOS2, ENCLKOS3);
+  wire ${XO_OUT.map((x) => `c${x}`).join(', ')};
+  SILINX_EHXPLLJ #(${LL.map(([n]) => `.${n}(${n}${/_CPHASE$/.test(n) ? ` + ${n.replace('CPHASE', 'DIV')} - 1` : ''})`).join(', ')}) pll (.CLKIN(CLKI), .RST(RST),
+    .STILL({PHASESTEP, PHASELOADREG, ENCLKOP, ENCLKOS, ENCLKOS2, ENCLKOS3, STDBY}), ${XO_OUT.map((x) => `.CLK${x}(c${x})`).join(', ')}, .LOCKED(LOCK));
+${XO_OUT.map((x) => `  assign CLK${x} = CLK${x}_ENABLE == "ENABLED" ? c${x} : 1'b0;`).join('\n')}
+  generate
+    if (FEEDBK_PATH == "CLKOS" || FEEDBK_PATH == "INT_OS") assign CLKINTFB = cOS; else if (FEEDBK_PATH == "CLKOS2" || FEEDBK_PATH == "INT_OS2") assign CLKINTFB = cOS2;
+    else if (FEEDBK_PATH == "CLKOS3" || FEEDBK_PATH == "INT_OS3") assign CLKINTFB = cOS3; else assign CLKINTFB = cOP;
+  endgenerate
+  assign INTLOCK = LOCK, REFCLK = CLKI;
+endmodule`;
+
+// the Gowin's rPLL: its generics the black box's
+const R_OUTPUTS = ['CLKOUT', 'CLKOUTP', 'CLKOUTD', 'CLKOUTD3', 'LOCKED'];
+const R = [['IDIV_SEL', 'integer', '0'], ['FBDIV_SEL', 'integer', '0'], ['DYN_SDIV_SEL', 'integer', '2'], ['PSDA_SEL', '', '"0000"'], ['DUTYDA_SEL', '', '"1000"'], ['CLKOUTD_SRC', '', '"CLKOUT"'],
+  ['CLKOUTD3_SRC', '', '"CLKOUT"'], ...['IDIV_SEL', 'FBDIV_SEL', 'ODIV_SEL', 'DA_EN'].map((n) => [`DYN_${n}`, '', '"false"'])];
+const yes = (n) => `(${n} == "true" || ${n} == "TRUE" || ${n} == "True")`;
+const rPLL = `(* blackbox *)
+module SILINX_RPLL #(${params(R)}) (input CLKIN, RST, output ${R_OUTPUTS.join(', ')});
+endmodule
+module rPLL #(${params(R)}, parameter FCLKIN = "100.0", parameter integer ODIV_SEL = 8, parameter CLKOUT_FT_DIR = 1'b1, parameter CLKOUTP_FT_DIR = 1'b1, parameter integer CLKOUT_DLY_STEP = 0,
+    parameter integer CLKOUTP_DLY_STEP = 0, parameter CLKFB_SEL = "internal", parameter CLKOUT_BYPASS = "false", parameter CLKOUTP_BYPASS = "false", parameter CLKOUTD_BYPASS = "false", parameter DEVICE = "GW1N-1")
+  (output CLKOUT, LOCK, CLKOUTP, CLKOUTD, CLKOUTD3, input CLKIN, CLKFB, RESET, RESET_P, input [5:0] FBDSEL, IDSEL, ODSEL, input [3:0] PSDA, FDLY, DUTYDA);
+  wire co, cp, cd;
+  SILINX_RPLL #(${same(R)}) pll (.CLKIN(CLKIN), .RST(RESET | RESET_P), .CLKOUT(co), .CLKOUTP(cp), .CLKOUTD(cd), .CLKOUTD3(CLKOUTD3), .LOCKED(LOCK));
+${[['CLKOUT', 'co'], ['CLKOUTP', 'cp'], ['CLKOUTD', 'cd']].map(([o, w]) => `  assign ${o} = ${yes(`${o}_BYPASS`)} ? CLKIN : ${w};`).join('\n')}
+endmodule`;
+
 /** The PLLs' Verilog, by their names, as PRIMITIVE_MODELS'. */
 export const PRIMITIVE_MODELS_PLL = { ...Object.fromEntries([['SB_PLL40_CORE', ice40('SB_PLL40_CORE', 'REFERENCECLK')], ['SB_PLL40_PAD', ice40('SB_PLL40_PAD', 'PACKAGEPIN')], ['CC_PLL', CC_PLL]]
-  .map(([n, v]) => [n, SILINX_PLL + v])), MMCME2_BASE, EHXPLLJ };
+  .map(([n, v]) => [n, SILINX_PLL + v])), MMCME2_BASE, EHXPLLJ, EHXPLLL, rPLL };
 
 const khz = (s) => Math.round(parseFloat(String(s ?? '').replace(/^"|"$/g, '')) * 1000);
 
@@ -97,7 +134,7 @@ const steady = (input, name) => { if (input.pre.length || !input.s) throw new Er
 const wrap = (n, m) => ((n % m) + m) % m;
 
 /** The PLLs' black boxes as CLOCK_CELLS' entries, with core/compiled-prims.js's fractions (F, add, mul) and waveforms (reg). */
-export const pllCells = (tools) => [['SILINX_PLL', simplePll(tools)], ['SILINX_MMCM', mmcm(tools)], ['SILINX_EHXPLLJ', ehxpllj(tools)]];
+export const pllCells = (tools) => [['SILINX_PLL', simplePll(tools)], ['SILINX_MMCM', mmcm(tools)], ['SILINX_EHXPLLJ', ehxpllj(tools)], ['SILINX_RPLL', rpll(tools)]];
 
 const simplePll = ({ F, add, mul, reg, num }) => ({ kind: 'PLL', outputs: OUTPUTS, waves(P, input, name) {
   steady(input, name);
@@ -139,4 +176,14 @@ const ehxpllj = (tools) => ({ kind: 'PLL', outputs: XO_OUTPUTS, waves(P, input, 
   const fed = XO_OUT.find((x) => textOf(P, 'FEEDBK_PATH', 'CLKOP').replace(/^(CLK|INT_)/, '') === x) ?? 'OP';
   const late = (x) => (num(P, `CLK${x}_CPHASE`, 0) - (div(x) - 1)) * 8 + num(P, `CLK${x}_FPHASE`, 0), vco = num(P, 'CLKFB_DIV', 1) * div(fed);
   return { LOCKED, ...Object.fromEntries(XO_OUT.map((x) => [`CLK${x}`, clock(vco, num(P, 'CLKI_DIV', 1) * div(x), wrap(late(x) - late(fed), 8 * div(x)), 8 * div(x))])) };
+} });
+
+const rpll = (tools) => ({ kind: 'PLL', outputs: R_OUTPUTS, waves(P, input, name) {
+  steady(input, name);
+  const { num } = tools, { LOCKED, clock } = timed(tools, input), bits = (k, d) => parseInt(textOf(P, k, d), 2);
+  if (['IDIV_SEL', 'FBDIV_SEL', 'ODIV_SEL', 'DA_EN'].some((k) => textOf(P, `DYN_${k}`, 'FALSE') === 'TRUE')) throw new Error(`the PLL '${name}' has a dynamic divider or phase: the compiled simulator has no model of it`);
+  const m = num(P, 'FBDIV_SEL', 0) + 1, d = num(P, 'IDIV_SEL', 0) + 1, sdiv = num(P, 'DYN_SDIV_SEL', 2), phase = (bits('PSDA_SEL', '0000') % 16) * 22500, duty = Math.floor((bits('DUTYDA_SEL', '1000') * 1000) / 16);
+  if (!(m > 0 && d > 0 && sdiv > 0 && duty > 0 && duty < 1000)) throw new Error(`the PLL '${name}' has a divider or a duty cycle out of its range`);
+  const from = (k) => (textOf(P, k, 'CLKOUT') === 'CLKOUTP' ? phase : 0), divided = (k, by) => clock(m, d * by, Math.floor(from(k) / by), 360000);
+  return { LOCKED, CLKOUT: clock(m, d), CLKOUTP: clock(m, d, phase, 360000, duty), CLKOUTD: divided('CLKOUTD_SRC', sdiv), CLKOUTD3: divided('CLKOUTD3_SRC', 3) };
 } });

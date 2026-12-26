@@ -85,7 +85,9 @@ describe('the examples on the ECP5\'s boards', { concurrency: 2 }, () => {
         // a clocked example: the board's clock met
         const clocked = fs.readFileSync(path.join(dir, project.constraints), 'utf8').includes(`FREQUENCY PORT "clk" ${b.mhz} MHZ;`);
         assert.equal(clocked, name !== 'gates-fpga');
-        if (clocked) assert.match(log, new RegExp(`Clock clk: [\\d.]+ MHz \\(met, ${Math.round(b.mhz)} MHz asked\\)`));
+        // (the OrangeCrab + VGA's pixels' clock made by the PLL, by its name in vga_clock: judged against its own 25.2 MHz, #11068)
+        if (t.board === 'orangecrab-vga') assert.match(log, /Clock pclk: [\d.]+ MHz \(met, 25\.2 MHz asked\)/);
+        else if (clocked) assert.match(log, new RegExp(`Clock clk: [\\d.]+ MHz \\(met, ${Math.round(b.mhz)} MHz asked\\)`));
         const no = noPin(t, name)[1];
         assert.deepEqual(job.lines.filter(l => /warning/i.test(l)).sort(), [
           ...no.map(p => `WARNING:Place - the port ${p} has no pin (LOCATE in the LPF): nextpnr places it anywhere.`),

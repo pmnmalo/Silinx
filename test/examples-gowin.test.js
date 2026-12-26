@@ -20,6 +20,8 @@ const BOARDS = {
   tangnano9k: { ref: ref('apicula-0.32.json'), device: 'gw1nr-9c-6qn88' },
   tangprimer20k: { ref: ref('apicula-0.32-gw2a-18c.json'), device: 'gw2a-18c-8pg256' },
 };
+// (vga's pixels at the board's own 27 MHz here, the design the references were made from; with the PLL's clock, as New Project makes it: examples-pixel-clock.test.js, #11068)
+const built = (name, t) => (name === 'vga-fpga' ? { ...t, ownClock: true } : t);
 const base = board => board.replace(/-vga$/, '');
 // the Tang Nano 9K and the Tang Primer 20K (the Tang Nano 20K's examples: examples-gowin-20k.test.js)
 const TARGETS = GOWIN_TARGETS.filter(t => t.board in BOARDS);
@@ -58,7 +60,7 @@ describe('the examples on the Gowin\'s boards', { concurrency: 2 }, () => {
   for (const name of EXAMPLES) {
     for (const t of TARGETS.map(t => exampleBoard(name, t))) {
       test(`example ${name} on the ${targetName(t)}: a CST from the board, the Silinx toolchain builds its .fs, Apicula\'s byte for byte`, { timeout: 600000 }, async () => {
-        const { dir, project } = exampleProject(name, t, tmp);
+        const { dir, project } = exampleProject(name, built(name, t), tmp);
         assert.match(project.constraints, /\.cst$/);
         const job = await silinxFlow(dir, project, ['synth', 'translate', 'par', 'bitgen']);
         const { ref: REF, device } = BOARDS[base(t.board)];

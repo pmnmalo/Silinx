@@ -10,6 +10,9 @@
 // timing document, SMT640): 25.049 to 25.301 MHz.
 // The Papilio One's 32 MHz (#11055) is faster, and vga.vhd, which divides the board's clock by a whole number, would take it whole: 27 %
 // too fast. Its clock is made too, its vga.vhd asking for it under 37.5 MHz, up to where the example divides by one.
+// So it is on the Tang boards of a 27 MHz clock (#11068: 7 % too fast) and on the OrangeCrab, whose 48 MHz halved is 5 % too slow: asked for under
+// 50 MHz there, the made clock then a pixel a cycle. The boards of a 25, 50 or 100 MHz clock keep it: their 25.000 MHz is what teaching designs use for
+// this picture, and monitors take it. The Tang Nano 4K keeps its 27 MHz: its PLL, the PLLVR, is not in Silinx's gowin_pack.
 // Used where gates-fpga's inverters are (core/example-levels.js). Isomorphic module.
 
 const TITLE = '-- Silinx example: a picture on a VGA monitor (640x480 at 60 Hz)';
@@ -17,8 +20,11 @@ const TITLE = '-- Silinx example: a picture on a VGA monitor (640x480 at 60 Hz)'
 // vga.vhd's and vga_sync.vhd's lines, the example's and the ones with the pixels' clock made
 // (`limit`: the board's clocks it is made under, as vga.vhd says them)
 const SLOWER = { hz: '25_000_000', when: "that is slower than a pixel's 25 MHz" }, NEAR = { hz: '37_500_000', when: "a pixel's 25 MHz is no whole part of it" };
-const LIMITS = [SLOWER, NEAR];
+// (the board's clock halved without it: the made one is a pixel a cycle, its clock divided by one)
+const HALF = { hz: '50_000_000', when: "half of it is no pixel's 25 MHz", edits: [['        if hz < 37_500_000 then return 1; else', '        if hz < 50_000_000 then return 1; else']] };
+const LIMITS = [SLOWER, NEAR, HALF];
 const editsOf = (limit) => ({ 'vga.vhd': [
+  ...(limit.edits || []),
   ["    signal swOn  : STD_LOGIC_VECTOR (0 downto 0);\nbegin\n", `    signal swOn  : STD_LOGIC_VECTOR (0 downto 0);
     -- the pixels' clock: the board's own, or, when ${limit.when}, made from it (vga_clock.vhd)
     signal pclk  : STD_LOGIC;
@@ -89,6 +95,16 @@ const ice40 = (cell, pin) => ({ mhz: 25.125, text: source({
         port map ( ${pin} => clk, PLLOUTGLOBAL => fast, LOCK => locked, RESETB => '1', BYPASS => '0' );
 ` }) });
 
+// the Gowin's rPLL (#11068): its CLKOUTD, as 27 x 14 / 15 alone would have a reference under the PLL's 2.4 or 2.6 MHz
+const rpll = (chip, library) => ({ mhz: 25.2, limit: NEAR, text: source({
+  what: `${chip}'s PLL`, why: ["the board's clock,", '27 MHz, is no whole multiple of the 25.175 MHz of a pixel of 640x480 at 60 Hz.'],
+  how: ['27 MHz x (FBDIV_SEL + 1) / (IDIV_SEL + 1) = 27 x 28 / 5 = 151.2 MHz, divided by DYN_SDIV_SEL: 151.2 / 6 = 25.2 MHz,', 'a line of 800 pixels every 31.75 us (31.5 kHz)'],
+  library: `library ${library};\nuse ${library}.components.all;`,
+  body: `    pll: rPLL
+        generic map ( FCLKIN => "27", IDIV_SEL => 4, FBDIV_SEL => 27, ODIV_SEL => 4, DYN_SDIV_SEL => 6, DEVICE => "${chip}" )
+        port map ( CLKIN => clk, CLKFB => '0', RESET => '0', RESET_P => '0', CLKOUTD => fast, LOCK => locked );
+` }) });
+
 // the 7-series' MMCM (CLKIN1_PERIOD: the board's clock's)
 const mmcm = (period) => ({ mhz: 25.2, text: source({
   what: "7-series' MMCM",
@@ -141,6 +157,19 @@ export const VGA_CLOCKS = {
         generic map ( CLKI_DIV => 1, CLKFB_DIV => 3, CLKOP_DIV => 14, CLKOP_CPHASE => 13, CLKOS_DIV => 20, CLKOS_CPHASE => 19 )
         port map ( CLKI => clk, CLKFB => feedback, CLKOP => feedback, CLKOS => fast, RST => '0', STDBY => '0', LOCK => locked );
 ` }) },
+  'orangecrab-vga': { mhz: 25.2, limit: HALF, text: source({
+    what: "ECP5's PLL", why: ["half of the board's clock,", '48 MHz, is 24 MHz: too slow for the 25.175 MHz of a pixel of 640x480 at 60 Hz.'],
+    how: ['the VCO at 48 MHz x CLKFB_DIV x CLKOP_DIV / CLKI_DIV = 48 x 3 x 14 / 4 = 504 MHz, divided by CLKOS_DIV: 504 / 20 = 25.2 MHz,', 'a line of 800 pixels every 31.75 us (31.5 kHz)'],
+    library: 'library ecp5u;\nuse ecp5u.components.all;',
+    decls: '    signal feedback : STD_LOGIC;\n',
+    body: `    pll: EHXPLLL
+        generic map ( CLKI_DIV => 4, CLKFB_DIV => 3, CLKOP_DIV => 14, CLKOP_CPHASE => 13, CLKOS_ENABLE => "ENABLED", CLKOS_DIV => 20, CLKOS_CPHASE => 19 )
+        port map ( CLKI => clk, CLKFB => feedback, CLKOP => feedback, CLKOS => fast, RST => '0', STDBY => '0', LOCK => locked );
+` }) },
+  'tangnano9k-vga': rpll('GW1NR-9C', 'gw1nr'),
+  'tangnano20k-vga': rpll('GW2AR-18C', 'gw2ar'),
+  'tangprimer20k-vga': rpll('GW2A-18C', 'gw2a'),
+  'tangnano1k-vga': rpll('GW1NZ-1', 'gw1nz'),
   'elbert-v2': dcm("Spartan-3A's DCM", { from: 12, m: 21, d: 10, period: '83.333', mhz: 25.2, line: '31.75 us (31.5 kHz)' }),
   'papilio-one': PAPILIO,
   'papilio-one-vga': PAPILIO,
@@ -176,7 +205,7 @@ export function clockForBoard(project, texts, resolved) {
   if (!made) return result({ files, path, clock, mhz: null, drop: has ? clock : null }, list);
   const text = eolOf(texts[path])(made.text);
   if (done && texts[clock] === text) return null;
-  return result({ files: { ...files, [clock]: text }, path, clock, mhz: made.mhz, faster: made.limit === NEAR, drop: null }, list);
+  return result({ files: { ...files, [clock]: text }, path, clock, mhz: made.mhz, faster: !!made.limit, drop: null }, list);
 }
 const eolOf = (text) => (t) => (text.includes('\r\n') ? t.replace(/\n/g, '\r\n') : t);
 const result = (r, list) => ({ ...r, list: listWith(list, r) });

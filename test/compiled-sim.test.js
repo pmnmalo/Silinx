@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { EXAMPLES, example, ROOT } from './examples-lib.mjs';
-import { diffCycles, designOf, rng } from './compiled-diff.js';
+import { diffCycles, designOf, randomInputs, rng, same } from './compiled-diff.js';
 import { compileDesign, compileNetlist, CompiledSim, CompileError, netlistOf, portBit, segmentsOf, clustered, chunks, prepCommands, gateLevel } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { timingGenerics, autoTimeScale, scaledGenerics } from '../core/emulate.js';
@@ -17,21 +17,6 @@ import { clockModule } from '../core/clocking.js';
 const FIX = path.join(ROOT, 'test/fixtures/compiled-sim');
 const fixture = name => [{ path: name, lang: name.endsWith('.vhd') ? 'vhdl' : 'verilog', role: 'design', text: fs.readFileSync(path.join(FIX, name), 'utf8') }];
 const src = (name, text) => [{ path: name, lang: name.endsWith('.vhd') ? 'vhdl' : 'verilog', role: 'design', text }];
-
-// random inputs: each input port changes with probability p in a cycle (all of them in cycle 0)
-function randomInputs(sources, top, { seed = 1, p = 1, generics } = {}) {
-  const ins = designOf(sources, top, { generics }).top.ports.filter(x => x.dir === 'in');
-  const r = rng(seed), cur = {};
-  const word = w => { let v = 0n; for (let i = 0; i < w; i += 16) v |= BigInt(Math.floor(r() * 65536)) << BigInt(i); return BigInt.asUintN(w, v); };
-  return k => { for (const x of ins) if (k === 0 || r() < p) cur[x.name] = word(x.sig.t.w); return cur; };
-}
-async function same(sources, top, o = {}) {
-  for (const wide of [false, true]) {
-    const r = await diffCycles(sources, top, { cycles: 400, nets: true, inputs: randomInputs(sources, top, o), wide, ...o });
-    assert.deepEqual(r.mismatches, [], `${top}${wide ? ' (wide)' : ''}`);
-    assert.ok(r.bits >= (o.minBits ?? 10000), `${top}: ${r.bits} bits compared`);
-  }
-}
 
 // ------------------------------------------------------------------ the examples
 for (const name of EXAMPLES) {

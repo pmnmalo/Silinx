@@ -429,7 +429,7 @@ export function dcmSchedule(chans, { limit = 1 << 20 } = {}) {
   for (const { wave: w } of chans) {
     for (const [t] of w.pre) { T = lcm(T, t[1]); S = Math.max(S, Math.ceil(t[0] / t[1])); }
     if (!w.s) continue;
-    T = lcm(lcm(T, w.s[1]), high(w)[1]);
+    T = lcm(lcm(lcm(T, w.s[1]), w.q[1]), high(w)[1]);   // (the period's own too: a phase and a duty cycle may leave none of its thirds, #11068)
     S = Math.max(S, Math.ceil(w.s[0] / w.s[1]));
   }
   for (const { wave: w } of chans) if (w.s) H = lcm(H, lcm(T, w.q[0] * (T / w.q[1])) / T);

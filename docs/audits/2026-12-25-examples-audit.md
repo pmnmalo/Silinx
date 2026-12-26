@@ -166,6 +166,8 @@ marked reduced where the fourth digit matters.
 
 **`vga-fpga`'s frame rate.** Five boards give a picture away from 60 Hz: 57.1 Hz on the OrangeCrab + VGA and 64.3 Hz on the
 Tang boards + VGA with a 27 MHz clock. All were counted as working; whether a given monitor takes them was not tried.
+Since #11068 their PLL makes the pixels' 25.2 MHz, a picture of 60 Hz; the Tang Nano 4K + VGA alone keeps 64.3 Hz (its PLL, the PLLVR, is not in Silinx's
+gowin_pack).
 
 **The boards with no build here.** The Silinx toolchain does not implement the devices of six boards: the Cmod S6, the
 Papilio One, the Spartan-3 and Spartan-3A Starter Kits, the Elbert V2 and the Pano Logic G1. Their 72 pairs were only simulated.
@@ -295,8 +297,8 @@ warning known, Xst:2677 on `mode_3` (#8431), every port of both on its pin. Not 
 ten of the display's eleven pins (J2's 19–24 and J3's 9–12: 34, 43, 36, 42, 38, 28, 12, 21, 13, 19), which by the maker's constraints file nothing else on the board has;
 the FPGA's PLL makes the pixels' 25.125 MHz. On the Tang Nano 20K it is on J6's 1–5 and 8–10 and on J5's 5 and 6 (73, 74, 75, 85, 77, 27, 28, 25, 42, 41). Only nine header
 pins were free, so the header's LEDs 0–5 are not on this board: its LEDs are the board's own six, then LEDs 6 and 7. By Sipeed's LCD example 77, 27, 28, 42 and 41
-are the LCD connector's, and by LiteX's board file 85 is the memory card's and 25 the HDMI's CEC: all three stay empty. Its picture is at 64.3 Hz, as the other Tang boards'
-of a 27 MHz clock. Neither board + VGA has the display. Not tried on a real board.
+are the LCD connector's, and by LiteX's board file 85 is the memory card's and 25 the HDMI's CEC: all three stay empty. Its PLL makes the pixels' 25.2 MHz, as on the
+other Tang boards of a 27 MHz clock (#11068). Neither board + VGA has the display. Not tried on a real board.
 
 **The two Tang Nanos do not build an example with a port that has no pin.** nextpnr's Gowin tool places none, and the build
 stops with an error. The marks ◐ there are the emulator's alone.

@@ -1,6 +1,6 @@
 // The examples on the Tang Nano 20K (#6641, its GW2AR-18C): each example's CST made from the board's pins (its display on J6,
 // its anodes on J5, #8770; its LEDs LED0..LED5 then J5's, its switches on J5; BTN0 and BTN1 its S1 and S2), built by the Silinx toolchain
-// through nextpnr-himbaechel-gowin and gowin_pack (Silinx's port) to its .fs, the board's 27 MHz met, no warning; the .fs byte for
+// through nextpnr-himbaechel-gowin and gowin_pack (Silinx's port) to its .fs, the board's 27 MHz met, no warning (vga on the + VGA board: examples-pixel-clock.test.js); the .fs byte for
 // byte Apicula 0.32's (test/fixtures/gowin-pack/apicula-0.32-gw2ar-18c.json: its SHA-256, and the routed design's it was made
 // from). vga on the Tang Nano 20K + VGA (#10936), built with no warning, no reference of Apicula's made for it. micro80's ROM, a 36-bit block SRAM, with no hold violation (#6847: nextpnr's chip
 // database corrected, test/gowin-chipdb-timing.test.js).
@@ -45,13 +45,4 @@ describe('the examples on the Tang Nano 20K', { concurrency: 2 }, () => {
       assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
     });
   }
-});
-
-test('#10936 vga-fpga on the Tang Nano 20K + VGA: its .fs, the 27 MHz met, no warning', { timeout: 600000 }, async () => {
-  const { dir, project } = exampleProject('vga-fpga', { board: 'tangnano20k-vga' }, tmp);
-  const job = await silinxFlow(dir, project, ['synth', 'translate', 'par', 'bitgen']), log = job.lines.join('\n');
-  assert.equal(job.status, 'ok', log.slice(-3000));
-  assert.match(log, /Bitstream: build\/vga\.fs \(4618782 bytes, gowin_pack in /);
-  assert.match(log, /Clock clk: [\d.]+ MHz \(met, 27 MHz asked\)/);
-  assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
 });

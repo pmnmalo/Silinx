@@ -1026,11 +1026,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   OrangeCrab's, the MachXO3LF Starter Kit's…), a 2-bit one, `inv_led`, between its gates and its port `led`; its test bench and its Try it stimuli inverted with
   each, #9753, `core/example-levels.js`; Design Properties and Change… draw them or take them away with
   a device's board and say so, and leave a drawing the user changed there as it is; **vga-fpga's pixels' clock** is made by the
-  FPGA's own PLL, MMCM or DCM where the board's clock is slower than a pixel's 25 MHz, or faster and no whole multiple of it (#10609, #11055, `core/example-clock.js`: the iCEBreaker +
+  FPGA's own PLL, MMCM or DCM where the board's clock is slower than a pixel's 25 MHz, or faster and no whole multiple of it (#10609, #11055, #11068, `core/example-clock.js`: the iCEBreaker +
   VGA, the iCEstick + VGA and the UPduino + VGA, 25.125 MHz; the GateMate Evaluation Board + VGA, the Cmod A7, the Arty S7, the MachXO3LF Starter
   Kit + VGA and the Elbert V2, 25.2 MHz; HSYNC within 0.5 % of
-  31.5 kHz, the pixels' clock within VESA's 0.5 % of 25.175 MHz; and the Papilio One, with its VGA or without, whose 32 MHz would be a picture 27 % too fast: 25.143 MHz): such a project has one more source, `vga_clock.vhd`, in VHDL as the example's others, and vga.vhd clocks its pixels
-  with it where CLK_HZ is under 25 MHz (37.5 MHz on the Papilio One), so the test bench, which gives 50 MHz, runs with the clock past it; the design is in reset
+  31.5 kHz, the pixels' clock within VESA's 0.5 % of 25.175 MHz; and the Papilio One, with its VGA or without, whose 32 MHz would be a picture 27 % too fast: 25.143 MHz;
+  the Tang Nano 9K, 20K and 1K + VGA and the Tang Primer 20K + VGA, 27 MHz, 7 % too fast, and the OrangeCrab + VGA, whose 48 MHz halved is 5 % too slow:
+  25.2 MHz; the boards of a 25, 50 or 100 MHz clock keep it, 25.000 MHz a pixel, 0.7 % slow, which monitors take for 25.175, and the Tang Nano 4K + VGA
+  its 27 MHz, its PLL, the PLLVR, not in Silinx's gowin_pack): such a project has one more source, `vga_clock.vhd`, in VHDL as the example's others, and vga.vhd clocks its pixels
+  with it where CLK_HZ is under 25 MHz (37.5 MHz on the Papilio One and the Tang boards, 50 MHz on the OrangeCrab), so the test bench, which gives 50 MHz, runs with the clock past it; the design is in reset
   until that clock is locked (vga_sync.vhd's counters, the pulses and the colour); every other board's
   project is the example's; Design Properties and Change… put it in, change it for another family's or take it away with the
   board and say so, and leave both files as they are when the user changed one there), and in the

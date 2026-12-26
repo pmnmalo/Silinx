@@ -11,6 +11,7 @@
 // within it; those the DCM model rounds down to a whole ps, up to M ps early, still after: the times
 // are 40 ps away from the rising edge). An
 // output bit the event-driven simulator has as X or Z is not compared (the compiled simulator has none).
+import assert from 'node:assert/strict';
 import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 import { primitiveSources } from '../core/unisim.js';
@@ -130,4 +131,20 @@ export async function diffCycles(sources, top, { cycles = 200, inputs = () => ({
     compare(k);
   }
   return { cycles, bits, mismatches, sim, log: ev.log };
+}
+
+// random inputs: each input port changes with probability p in a cycle (all of them in cycle 0)
+export function randomInputs(sources, top, { seed = 1, p = 1, generics } = {}) {
+  const ins = designOf(sources, top, { generics }).top.ports.filter(x => x.dir === 'in');
+  const r = rng(seed), cur = {};
+  const word = w => { let v = 0n; for (let i = 0; i < w; i += 16) v |= BigInt(Math.floor(r() * 65536)) << BigInt(i); return BigInt.asUintN(w, v); };
+  return k => { for (const x of ins) if (k === 0 || r() < p) cur[x.name] = word(x.sig.t.w); return cur; };
+}
+/** The two simulators the same, at both word widths, `minBits` bits compared at least. */
+export async function same(sources, top, o = {}) {
+  for (const wide of [false, true]) {
+    const r = await diffCycles(sources, top, { cycles: 400, nets: true, inputs: randomInputs(sources, top, o), wide, ...o });
+    assert.deepEqual(r.mismatches, [], `${top}${wide ? ' (wide)' : ''}`);
+    assert.ok(r.bits >= (o.minBits ?? 10000), `${top}: ${r.bits} bits compared`);
+  }
 }

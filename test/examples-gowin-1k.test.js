@@ -39,7 +39,8 @@ test('the examples on the Tang Nano 1K: all but isqrt, uart, micro80 and selftes
 describe('the examples on the Tang Nano 1K', { concurrency: 2 }, () => {
   for (const name of BUILT) {
     test(`example ${name} on the Tang Nano 1K: a CST from the board, the Silinx toolchain builds its .fs, Apicula's byte for byte`, { timeout: 600000 }, async () => {
-      const t = exampleBoard(name, T1K);
+      // (vga's pixels at the board's own 27 MHz, the reference's design; with the PLL's clock: examples-pixel-clock.test.js, #11068)
+      const t = { ...exampleBoard(name, T1K), ownClock: name === 'vga-fpga' };
       const { dir, project } = exampleProject(name, t, tmp);
       assert.match(project.constraints, /\.cst$/);
       const job = await silinxFlow(dir, project, ['synth', 'translate', 'par', 'bitgen']);
