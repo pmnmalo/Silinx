@@ -139,6 +139,9 @@ export class Simulator {
     this.active = [];
     this.nbaQ = [];
     this.several = false;       // (a VHDL signal has several writes in nbaQ: made as one, sim-drivers.js, #11131)
+    this.disabled = this.design.disables ? new Set([...this.design.disables.values()].flatMap(d => d.to)) : null;
+    this.runs = new Map();      // of each block a disable may name: its runs (entered)
+    this.born = 0;
     this.inactive = [];         // Verilog `#0`: resume once no active event is left
     this.nextDelta = [];        // VHDL `wait for 0 ns`: resume in the next delta
     this.reactiveQ = [];        // SystemVerilog programs' processes, run once the time step's design has settled (#8814)
@@ -511,7 +514,7 @@ export class Simulator {
       if (r.done) {
         rt.done = true;
         if (rt.proc) this.procEnded(rt);   // (its process's await(), #8665)
-        if (rt.fork) this.threadDone(rt, r.value);
+        if (rt.fork) this.threadDone(rt);
         else if (this.programProcs && isProgram(rt.p) && !--this.programProcs) this.finish('program');
         return;
       }
@@ -524,23 +527,29 @@ export class Simulator {
         // VHDL `wait for 0 ns` resumes after the pending signal updates (next delta);
         // Verilog `#0` stays in the current one, after every active event (its inactive region, IEEE 1800-2017 4.4.2, #11135)
         if (req.delay <= 0) (rt.p.lang === 'vhdl' ? this.nextDelta : this.inactive).push({ rt, val: 'delay' });
-        else this.heap.push(this.now + req.delay, { wake: rt });
+        else this.heap.push(this.now + req.delay, rt.parked = { wake: rt });
       } else if (req.triggers) {
         const rec = { rt, triggers: req.triggers, fired: false };
         for (const tr of req.triggers) tr.sig.waiters.add(rec);
         if (req.deadline != null) this.heap.push(req.deadline, { timeout: rec });
-        rt.rec = rec;
+        rt.rec = rt.parked = rec;
         rt.waits = true;   // (its generator at its wait: a plain connection's next run may be direct, runDirect)
         for (let t = rt; t; t = t.parent) t.evWaits++;   // (a fork's thread: its process's too)
       } else if (req.forever) {
         rt.done = true;   // (a thread blocked forever never completes its fork)
+        rt.parked = 'ever';
       } else if (req.fork) {
         if (this.spawn(rt, req.fork, req.ctx)) { val = undefined; continue; }
       } else if (req.waitFork) {
         if (!rt.kids?.size) { val = undefined; continue; }
         rt.waitKids = true;
+        rt.parked = 'kids';
       } else if (req.disableFork) {
         this.killKids(rt);
+        val = undefined; continue;
+      } else if (req.disable) {   // (blocks and tasks another thread may run, and this one, #11134)
+        this.disable(req.disable);
+        if (rt.done) return;
         val = undefined; continue;
       } else if (req.kill) {   // (a process's kill(): its thread, maybe this one or one it runs in, #8665)
         this.killProcess(req.kill);
@@ -571,29 +580,53 @@ export class Simulator {
   // running thread. Returns true when rt goes on at once (join_none).
   spawn(rt, s, ctx) {
     const F = { parent: rt, mode: s.join, left: s.branches.length, woke: s.join === 'none' };
+    rt.parked = F;
     if (!rt.kids) rt.kids = new Set();
     for (const b of s.branches) {
       const cctx = { ...ctx };
-      const kid = { p: rt.p, gen: exec(b, cctx), done: false, rec: null, ctx: cctx, fork: F, parent: rt, kids: null, waitKids: false, evWaits: 0 };
+      const kid = { p: rt.p, gen: exec(b, cctx), done: false, rec: null, ctx: cctx, fork: F, parent: rt, kids: null, waitKids: false, evWaits: 0, born: ++this.born };
       rt.kids.add(kid);
       this.active.push({ rt: kid, val: undefined });
     }
     return F.woke;
   }
-  // child thread kid finished (res: its branch's result): wake the thread waiting on its fork / on `wait fork`
-  threadDone(kid, res) {
+  // child thread kid finished: wake the thread waiting on its fork / on `wait fork`
+  threadDone(kid) {
     const F = kid.fork, par = kid.parent;
     par.kids.delete(kid);
     F.left--;
-    // its branch disabled a block enclosing the fork (`disable w`, the event-with-a-timeout idiom): the fork's other
-    // branches end, and the waiting thread goes on with the disable, which leaves that block (IEEE 1364-2005 11, #5464)
-    if (res?.brk === 'disable' && !F.woke) {
-      for (const k of par.kids) if (k.fork === F) { this.killThread(k); par.kids.delete(k); }
-      F.woke = true; this.active.push({ rt: par, val: res });
-      return;
-    }
     if (!F.woke && (F.mode === 'any' || F.left === 0)) { F.woke = true; this.active.push({ rt: par, val: 'fork' }); }
     else if (par.waitKids && !par.kids.size) { par.waitKids = false; this.active.push({ rt: par, val: 'fork' }); }
+  }
+  // `disable name` (IEEE 1800-2017 9.6.2, #11134): the runs of the blocks, forks and tasks `to` end, whichever threads they are
+  // in, with the threads forked in them; each goes on after its block, now (guarded, interp.js), this one's too.
+  entered(t) {
+    const act = { rt: this.curRt, since: this.born, off: false };
+    if (!this.runs.has(t)) this.runs.set(t, new Set());
+    this.runs.get(t).add(act);
+    return act;
+  }
+  left(t, act) { this.runs.get(t)?.delete(act); }
+  disable(to) {
+    for (const t of to) for (const act of this.runs.get(t) || []) {
+      const { rt } = act;
+      if (rt.killed) { this.left(t, act); continue; }
+      act.off = true;
+      for (const kid of rt.kids || []) if (kid.born > act.since) { this.killThread(kid); rt.kids.delete(kid); }
+      if (rt !== this.curRt) this.unpark(rt);
+    }
+  }
+  // Thread rt resumed now, whatever it waits for (nothing: it is to run already)
+  unpark(rt) {
+    const p = rt.parked;
+    rt.parked = null;
+    if (!p) return;
+    if (p === 'ever') rt.done = false;
+    else if (p === 'kids') { if (!rt.waitKids) return; rt.waitKids = false; }
+    else if (p.triggers) { this.fire(p, 'disable'); return; }
+    else if (p.wake) p.cancelled = true;
+    else { if (p.woke) return; p.woke = true; }
+    this.active.push({ rt, val: 'disable' });
   }
   // `disable fork`: terminate every child thread of rt (and their descendants)
   killKids(rt) {
@@ -612,7 +645,7 @@ export class Simulator {
   // a process's kill() (sv-process.js, #8665): thread rt and its forks' threads end; a fork's branch counts as done
   killProcess(rt) {
     this.killThread(rt);
-    if (rt.fork && rt.parent.kids?.has(rt)) this.threadDone(rt, undefined);
+    if (rt.fork && rt.parent.kids?.has(rt)) this.threadDone(rt);
   }
   // thread rt ended: those waiting on its process's await() look again
   procEnded(rt) {
@@ -726,7 +759,7 @@ export class Simulator {
 
   // An item of the heap whose time has come
   mature(item) {
-    if (item.wake) this.active.push({ rt: item.wake, val: 'delay' });
+    if (item.wake) { item.wake.parked = null; this.active.push({ rt: item.wake, val: 'delay' }); }
     else if (item.timeout) { if (!item.timeout.fired) this.fire(item.timeout, 'timeout'); }
     else if (item.upd) {
       // Verilog `<= #d`: NBA region of that step; VHDL `after`: updated before the step's processes run

@@ -6,6 +6,7 @@ import { THIS_CALLS, joins, openParam, paramDefault, recvMethod, stringOf, svMet
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { hasLength } from './elab-sign.js';
 import { bindLengths, chooseCall, loopSpan, ownRange } from './elab-length.js';
+import { namedBlock } from './elab-disable.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
@@ -152,18 +153,22 @@ function bindStmt0(E, s, loc) {
       // name, dut.blk.x, from the process's frame; #12)
       const path = s.label && E.lang === 'verilog' && E.procRef && E.blockPath ? [...E.blockPath, s.label] : null;
       if (path) BE.blockPath = path;
+      const named = s.label && E.lang === 'verilog' ? namedBlock(E, BE, s.label) : null;
       for (const d of s.decls || []) {
         if (d.kind === 'signal') d.net = 'variable';
         bindDecl(BE, d);
         const ent = path && d.kind === 'signal' ? sc.local(d.name) : null;
         if (ent?.kind === 'loc' && E.inst) (E.inst.blockVars ??= new Map()).set(`${E.prefix}${path.join('.')}.${d.name}`, { ref: E.procRef, i: ent.i, t: ent.t });
       }
-      return { k: 'blk', stmts: bindStmts(BE, s.stmts, loc), loc, ...(s.label ? { label: s.label } : {}) };
+      const blk = { k: 'blk', stmts: bindStmts(BE, s.stmts, loc), loc, ...(s.label ? { label: s.label } : {}) };
+      named?.push(blk);
+      return blk;
     }
     case 'fork': {   // Verilog fork: each statement runs as a child thread of the process
       if (!E.fb) throw new ElabError('fork is only allowed in initial / always blocks and tasks', loc);
       const sc = new Scope(E.sc);
-      const BE = { ...E, sc };
+      const BE = { ...E, sc }, named = s.label ? namedBlock(E, BE, s.label) : null;
+      BE.own = [];   // (a branch is a thread of its own)
       // (its variables: a frame of their own each time it starts, shared by its threads, their initializers run then,
       // in the process: fork automatic int j = k; … join_none in a loop, each run its own j, #9062)
       const fk = ++forkIds, slots = [];
@@ -173,7 +178,9 @@ function bindStmt0(E, s, loc) {
         if (ent?.kind === 'loc') { ent.fk = fk; slots.push(ent.i); }
       }
       const inits = (s.inits || []).map(x => bindStmt(BE, x, loc)).filter(Boolean);
-      return { k: 'fork', branches: s.stmts.map(x => bindStmt(BE, x, loc)).filter(Boolean), join: s.join || 'all', loc, ...(slots.length ? { fk, slots, inits, init: E.fb.makeInit() } : {}) };
+      const fork = { k: 'fork', branches: s.stmts.map(x => bindStmt(BE, x, loc)).filter(Boolean), join: s.join || 'all', loc, ...(slots.length ? { fk, slots, inits, init: E.fb.makeInit() } : {}) };
+      named?.push(fork);
+      return fork;
     }
     case 'waitfork': return { k: 'waitfork', loc };
     case 'disablefork': return { k: 'disablefork', loc };
@@ -285,7 +292,12 @@ function bindStmt0(E, s, loc) {
     // (void'(f(…)): its value computed and dropped, an if with nothing in it, #8821)
     case 'void': return { k: 'if', c: bindExpr(E, s.e, null, loc), then: { k: 'null', loc }, else: null, loc };
     case 'delay': return { k: 'delay', amount: vsize(E, bindExpr(E, s.amount, null, loc)), unit: E.timeUnit, prec: E.timePrec, stmt: s.stmt ? bindStmt(E, s.stmt, loc) : null, loc };
-    case 'disable': return { k: 'disable', label: s.label, loc };
+    case 'disable': {
+      const node = { k: 'disable', label: s.label, loc }, own = !!E.own?.includes(s.label);
+      // (a block of this thread's is left at once; in a task, its other calls' too)
+      if (!own || E.inFunction) (E.ctx.disables ??= []).push({ E, node, own });
+      return node;
+    }
     case 'event': {
       const stmt = s.stmt ? bindStmt(E, s.stmt, loc) : null;
       const triggers = s.events === 'all' ? triggersOfReads(stmt) : s.events.flatMap(ev => bindTrigger(E, ev.expr, ev.edge, loc));

@@ -610,6 +610,30 @@ function loopCtl(r, s) {
 
 const severities = { note: 0, warning: 1, error: 2, failure: 3 };
 
+function* block(s, ctx) {
+  for (const x of s.stmts) {
+    const r = yield* exec(x, ctx);
+    if (r) return r.brk === 'disable' && r.label === s.label ? undefined : r;   // disable <this block>
+  }
+}
+
+// run: the statements of the block, fork or task t, which a disable of another thread, or of a branch of its own fork, may end
+// (#11134): the simulator marks its run (off) and resumes its thread, which goes on after it.
+function* guarded(t, ctx, run) {
+  const act = ctx.sim.entered(t);
+  try {
+    let r = run.next();
+    while (!r.done) {
+      const val = yield r.value;
+      if (act.off) { run.return(); return undefined; }
+      r = run.next(val);
+    }
+    return r.value;
+  } finally { ctx.sim.left(t, act); }
+}
+const guards = (t, ctx) => !ctx.inFn && !!ctx.sim?.disabled?.has(t);
+function* started(s, ctx) { yield { fork: s, ctx }; }
+
 export function* exec(s, ctx) {
   // (a debugger's stop before the statement, #6650: sim-debug.js; a function's statements run at once, never stopped)
   const dbg = ctx.sim?.dbg, cov = ctx.sim?.cov;
@@ -617,12 +641,18 @@ export function* exec(s, ctx) {
   if (cov) cov.st(s);   // (its coverage, #8661: sim-coverage.js)
   switch (s.k) {
     case 'blk':
+      if (s.label) return yield* (guards(s, ctx) ? guarded(s, ctx, block(s, ctx)) : block(s, ctx));
       for (const x of s.stmts) {
         const r = yield* exec(x, ctx);
-        if (r) return r.brk === 'disable' && r.label === s.label ? undefined : r;   // disable <this block>
+        if (r) return r;
       }
       return;
-    case 'disable': return { brk: 'disable', label: s.label };
+    case 'disable': {
+      const d = ctx.sim?.design.disables?.get(s);
+      if (!d || (d.own && ctx.inFn)) return { brk: 'disable', label: s.label };
+      if (ctx.inFn) ctx.sim.disable(d.to); else yield { disable: d.to };
+      return;
+    }
     case 'asg':
       ctx.loc = s.loc;
       if (s.intra) { yield* doAssignIntra(s, ctx); return; }
@@ -753,7 +783,7 @@ export function* exec(s, ctx) {
         const sub = calleeCtx(f, frame, ctx);
         // (its call, a debugger's call stack and steps', #6650)
         Object.assign(sub, { fn: f, up: ctx, callAt: s, calls: (ctx.calls ?? 0) + 1 });
-        const r = yield* exec(f.body, sub);
+        const r = yield* (guards(f, sub) ? guarded(f, sub, exec(f.body, sub)) : exec(f.body, sub));
         if (r && r.brk === 'disable' && r.label !== f.name) return r;   // (disable of an enclosing block)
         // copy back outputs
         s.args.forEach((a, k) => {
@@ -769,12 +799,11 @@ export function* exec(s, ctx) {
     case 'textio': textio(s, ctx); return;
     // Verilog fork / join: the simulator starts one child thread per branch (sharing this frame)
     // and resumes this one when all (join) / any (join_any) / none (join_none) of them are done.
-    // A branch's `disable` of a block enclosing the fork ended its other branches: it goes on from here (#5464).
     case 'fork': {
       ctx.loc = s.loc;
       if (s.fk) ctx = yield* forkFrame(s, ctx);   // (its variables', #9062)
-      const r = s.branches.length ? yield { fork: s, ctx } : undefined;
-      return r?.brk === 'disable' ? r : undefined;
+      if (s.branches.length) yield* (guards(s, ctx) ? guarded(s, ctx, started(s, ctx)) : started(s, ctx));
+      return;
     }
     case 'waitfork': yield { waitFork: true }; return;
     case 'disablefork': yield { disableFork: true }; return;
