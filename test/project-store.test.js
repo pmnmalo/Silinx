@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { scratchEnv, HERE } from './server-helpers.js';
 import { projectFromBench, benchFromProject } from '../core/device-settings.js';
 import { BENCH_PATH } from '../core/bench-doc.js';
@@ -397,14 +398,23 @@ test('the fake folder: kept in a Storage and read back (a page reload), its perm
 // a hidden file in an example's folder (a Mac's .DS_Store, left by the Finder) is not copied into a
 // project, neither by the server nor by the single-file edition's build (scripts/build-standalone.mjs)
 test('hidden files of an example (.DS_Store) are not part of the projects made from it', async () => {
-  const hidden = path.join(EXDIR, 'pong-fpga', '.silinx-hidden-test');
-  fs.writeFileSync(hidden, 'not a project file\n');
-  try {
-    await P.createProject({ name: 'HiddenPong', template: 'pong-fpga' });
-    assert.deepEqual(Object.keys(diskTree(P.projectDir('HiddenPong'))).filter((k) => k.split('/').some((s) => s.startsWith('.'))), []);
-    const build = fs.readFileSync(path.join(HERE, '..', 'scripts', 'build-standalone.mjs'), 'utf8');
-    assert.match(build, /if \(e\.name\.startsWith\('\.'\)\) continue;/, 'the single-file edition skips hidden files too');
-  } finally { fs.rmSync(hidden, { force: true }); }
+  // (in a copy of the server, whose examples are those beside it: a file in the repository's own examples/ is seen by the
+  // tests that run meanwhile, #11121)
+  const root = path.join(HERE, '..'), app = path.join(tmp, 'app'), example = path.join(app, 'examples', 'pong-fpga');
+  fs.cpSync(path.join(root, 'server'), path.join(app, 'server'), { recursive: true });
+  fs.copyFileSync(path.join(root, 'package.json'), path.join(app, 'package.json'));
+  for (const d of ['core', 'packages', 'web', 'node_modules']) fs.symlinkSync(fs.realpathSync(path.join(root, d)), path.join(app, d), 'junction');
+  fs.cpSync(path.join(EXDIR, 'pong-fpga'), example, { recursive: true });
+  fs.writeFileSync(path.join(example, '.silinx-hidden-test'), 'not a project file\n');
+  fs.writeFileSync(path.join(example, 'src', '.DS_Store'), 'not a project file\n');
+  const { createProject, projectDir, EXAMPLES_DIR } = await import(pathToFileURL(path.join(app, 'server', 'projects.js')).href);
+  assert.equal(fs.realpathSync(EXAMPLES_DIR), fs.realpathSync(path.join(app, 'examples')));
+  await createProject({ name: 'HiddenPong', template: 'pong-fpga' });
+  const made = Object.keys(diskTree(projectDir('HiddenPong')));
+  assert.ok(made.includes('silinx.json') && made.some((k) => k.endsWith('/pong.v')), made.join(' '));
+  assert.deepEqual(made.filter((k) => k.split('/').some((s) => s.startsWith('.'))), []);
+  const build = fs.readFileSync(path.join(root, 'scripts', 'build-standalone.mjs'), 'utf8');
+  assert.match(build, /if \(e\.name\.startsWith\('\.'\)\) continue;/, 'the single-file edition skips hidden files too');
 });
 
 // #126: a build's results in the project's build/ folder (as the full application keeps them), read
