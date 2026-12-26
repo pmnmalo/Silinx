@@ -191,6 +191,10 @@ function castOf(a, t) {
 // what asks for the type of its first argument alone
 const SHAPE_OF = new Set(['$bits', '$left', '$right', '$low', '$high', '$size', '$increment', '$dimensions', '$unpacked_dimensions']);
 
+// The type of a keyword that a cast names, or undefined; two: a 2-state one's
+const castType = tn => ({ __proto__: null, int: { ...INT, two: true }, byte: { ...vecT(8, true), two: true }, shortint: { ...vecT(16, true), two: true }, longint: { ...vecT(64, true), two: true },
+  bit: { ...BIT, two: true }, integer: INT, time: vecT(64), logic: BIT, reg: BIT })[tn];
+
 /** SystemVerilog's cast to a size, W'(x): the value of the node a at W bits, extended by its own sign, its signedness kept; size:
  *  the node of W, a constant (#11173). */
 function sizeCast(E, size, a, loc) {
@@ -234,7 +238,7 @@ export function bindVlogCall(E, e, expect, loc) {
         if (['real', 'realtime', 'shortreal'].includes(tn)) return a.t.kind === 'real' ? a : fold({ k: 'conv', a, ext: !!a.t.s, t: REAL });   // (real'(n), #8665)
         const te = E.sc.lookup(tn);
         if (te?.kind === 'const') return sizeCast(E, bindTo(E, e.args[0], null, loc), a, loc);   // (P'(x), P a parameter, #11173)
-        const t = te?.kind === 'type' ? te.t : tn === 'int' || tn === 'integer' ? INT : { byte: vecT(8, true), shortint: vecT(16, true), longint: vecT(64, true), time: vecT(64), bit: BIT, logic: BIT, reg: BIT }[tn];
+        const t = te?.kind === 'type' ? te.t : castType(tn);
         if (!t || t.kind === 'array' || t.kind === 'real' || t.kind === 'str') throw new ElabError(`cast to '${tn}' is not supported`, loc);
         return castOf(a, t);
       }

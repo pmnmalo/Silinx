@@ -3472,7 +3472,8 @@ including file's messages name the including file.
 - **A Verilog `parameter`** (#11166) may use, in its value and its range, what the module declares before it: a `localparam`, a type, a function. What is declared after it is not declared yet, an error.
 - **A Verilog `specparam`** (#11232) may take the value of a parameter or of another specparam, and be used in the module, `#delay`. The value of a `parameter` or a `localparam` cannot use one: an error, said once for each specparam it names, in Check Syntax, the simulation and the synthesis.
 - **A SystemVerilog cast** (#11165) to a type or a size computes its expression as wide as the cast when that is wider: `4'(a + b)` of 3-bit `a` and `b` keeps the carry. `signed'` and `unsigned'` keep the expression's width. The size is a constant expression, a number or a
-  parameter's name, `P'(a)`, or in brackets, `(P+1)'(a)`, and a type may be its package's, `pk::t'(a)` (#11173).
+  parameter's name, `P'(a)`, or in brackets, `(P+1)'(a)`, and a type may be its package's, `pk::t'(a)` (#11173). A cast to a 2-state type (`int'`, `bit'`)
+  makes x and z 0 (#11174).
 - **SystemVerilog's concatenation assigned to an unpacked array** (#10462), `q <= {x, q[0:2]}`, is the array of its parts' elements, left to right, each sized as one assigned is.
   A number of elements other than the array's, or an unpacked array in a concatenation of bits, is an error at its line.
 - **An overloaded VHDL subprogram given an aggregate** (#10468) is the one whose parameter the aggregate fits: its elements' types, their number, a record's fields.

@@ -181,6 +181,7 @@ export function evalE(n, ctx) {
       if (n.arith) return a.x ? V.allX(n.t.w, n.t.s) : V.withSign(V.weak(V.resize(V.withSign(a, n.ext), n.t.w), 0n), n.t.s);   // (#11150)
       if (n.known && a.x) return n.known === 'all' ? V.mk(n.t.w, 0n, 0n, true) : V.withSign(V.resize(V.mk(a.w, a.v & ~a.x, 0n, n.ext), n.t.w), true);   // (to_integer, #11109)
       const r = V.withSign(V.resize(V.withSign(a, n.ext), n.t.w), n.t.s);
+      if (n.cast && n.t.two && r.x) return V.withSign(V.twoState(r), n.t.s);   // (int'(x): as a variable of the type holds it, #11174)
       return n.strong && (r.h || r.d || r.x & r.v) ? V.mk(r.w, r.v & ~r.x, r.x, r.s) : r;   // (to_X01's: a Z an X too, #11184)
     }
     case 'textio_eof': {   // endfile(f): no line left to read
