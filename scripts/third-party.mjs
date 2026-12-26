@@ -24,12 +24,44 @@ const STANDALONE = new Set(['elkjs', ...importMapPackages()]);
 // version shipped, which NOTICE says too, the same (test/third-party.test.js)
 const SOURCE = { elkjs: elkSource };
 // the ELK release each elkjs is made from: its worker is generated from ELK's Java code, and the two versions' last
-// numbers may differ (elkjs's README), so an elkjs update stops here until its release's notes are read (#10422)
-const ELK_OF = Object.freeze({ elkjs: '0.12.2', elk: '0.12.2' });
+// numbers may differ (elkjs's README), so an elkjs update stops here until its release's notes are read (#10422).
+// libraries: those GWT compiles into the worker with it, which elkjs's package does not name: at the versions its build.gradle
+// has at its tag, the copyright and the licence as the source files compiled in state them
+const ELK_OF = Object.freeze({ elkjs: '0.12.2', elk: '0.12.2', libraries: [
+  { name: 'Eclipse EMF, its port to GWT', version: '2.12.4', license: 'EPL-1.0', packages: ['org.eclipse.emf'], copyright: ['Copyright (c) 2002-2014 IBM Corporation, itemis AG, CEA, and others.', 'Copyright (c) 2009-2010 Ed Merks and others.'],
+    source: 'https://github.com/Axellience/emfgwt (no tag of that version; its source archives: https://repo1.maven.org/maven2/com/genmymodel/emf/gwt/)' },
+  { name: 'Apache Xerces\'s regular expressions, in EMF\'s RegEx', version: '(version not stated in EMF\'s source)', license: 'Apache-1.1', packages: ['org.eclipse.emf.ecore.xml.type.internal'],
+    copyright: ['Copyright (c) 1999-2004 The Apache Software Foundation. All rights reserved.', 'This product includes software developed by the Apache Software Foundation (http://www.apache.org/).'],
+    source: 'EMF\'s, org/eclipse/emf/ecore/xml/type/internal/RegEx.java' },
+  { name: 'Guava', version: '31.1', license: 'Apache-2.0', packages: ['com.google.common'], copyright: ['Copyright (C) 2007 The Guava Authors'], source: 'https://github.com/google/guava/tree/v31.1' },
+  { name: 'GWT, its client library and its emulation of Java\'s', version: '2.13.0', license: 'Apache-2.0', packages: ['com.google.gwt', 'java', 'javaemul'],
+    copyright: ['Copyright 2007-2016 Google Inc.', 'java.math and part of java.util: licensed to the Apache Software Foundation (ASF) under one or more contributor license agreements;',
+      '  includes modifications by Richard Zschech as well as Google', 'Its date formats are generated from the Unicode CLDR and ICU data (their version is not stated in GWT\'s source)'],
+    source: 'https://github.com/gwtproject/gwt/tree/2.13.0' },
+  { name: 'Xbase\'s library, of Eclipse Xtext', version: '2.36.0', license: 'EPL-2.0', packages: ['org.eclipse.xtext.xbase'], copyright: ['Copyright (c) 2012 itemis AG (http://www.itemis.eu) and others.'],
+    source: 'https://github.com/eclipse-xtext/xtext/tree/v2.36.0' },
+] });
+// the texts kept in scripts/licences/ of the libraries' licences that elkjs's own (the EPL-2.0) is not
+const ELK_LICENCES = ['EPL-1.0', 'Apache-1.1-xerces', 'Apache-2.0'];
+
+/** What is known of the installed elkjs (ELK_OF), for its version alone. */
+export function elkOf(version, of = ELK_OF) {
+  if (version !== of.elkjs) throw new Error(`elkjs ${version}: the ELK it is made from is not known. Read its release (https://github.com/kieler/elkjs/releases) and its build.gradle at its tag, check that both tags exist on GitHub, then write them and the libraries compiled into its worker, their versions, copyrights and licences, in ELK_OF (scripts/third-party.mjs) and in NOTICE`);
+  return of;
+}
+
+/** What follows elkjs's own licence in its section, so that Silinx.html has it too: the libraries in its layout worker, and
+ *  the texts of their licences that are not elkjs's. */
+export function elkLibraries(version, of = ELK_OF) {
+  const texts = ELK_LICENCES.map(l => fs.readFileSync(path.join(root, 'scripts', 'licences', `${l}.txt`), 'utf8').replace(/\r\n/g, '\n').trim());
+  return [`elkjs's layout worker (elk-worker.min.js, and elk.bundled.js, which holds it) is compiled by GWT from ELK's Java code and from\nthese libraries, each under its own licence:`,
+    ...elkOf(version, of).libraries.map(l => [`${l.name} ${l.version} - ${l.license}`, ...l.copyright.map(c => `  ${c}`), `  Source code: ${l.source}`].join('\n')),
+    ...texts].join('\n\n');
+}
 
 /** The sentence that says where the source code of the elkjs shipped is: its own tag and that of the ELK it is made from. */
 export function elkSource(version, of = ELK_OF) {
-  if (version !== of.elkjs) throw new Error(`elkjs ${version}: the ELK it is made from is not known. Read its release (https://github.com/kieler/elkjs/releases), check that both tags exist on GitHub, then write them in ELK_OF (scripts/third-party.mjs) and in NOTICE`);
+  elkOf(version, of);
   return `The source code of elkjs ${version} is available under the Eclipse Public License 2.0 at https://github.com/kieler/elkjs/tree/${version}, `
     + `and that of the Eclipse Layout Kernel ${of.elk}, from whose Java code its layout worker is generated, at https://github.com/eclipse-elk/elk/tree/v${of.elk}.`;
 }
@@ -72,6 +104,7 @@ function describe(d) {
   let text = file ? fs.readFileSync(path.join(d.dir, file), 'utf8').replace(/\r\n/g, '\n').trim() : '';
   // the licences of what the package bundles, each in a file of its own (LICENSE-mistral: @silinx/nextpnr-mistral's Mistral, #5377)
   for (const f of fs.readdirSync(d.dir).filter(f => /^licen[cs]e-.+/i.test(f) && f !== file).sort()) text += `\n\n${fs.readFileSync(path.join(d.dir, f), 'utf8').replace(/\r\n/g, '\n').trim()}`;
+  if (d.name === 'elkjs') text += `\n\n${elkLibraries(d.version)}`;
   // no licence file in the package: the text kept in scripts/licences/ (e.g. @yowasp/yosys: YoWASP,
   // Yosys and ABC, which its WebAssembly build contains)
   const kept = path.join(root, 'scripts', 'licences', `${d.name.replace('/', '__')}.txt`);
