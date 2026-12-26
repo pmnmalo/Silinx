@@ -93,15 +93,16 @@ export function resize(a, w, s = a.s) {
   if (a.s && a.w > 0) {
     const ext = mask(w) ^ mask(a.w);
     if ((a.x >> BigInt(a.w - 1)) & 1n) x |= ext;
-    else if (msb(a)) v |= ext;
+    if (msb(a)) v |= ext;   // (a z's too: x and v both, IEEE 1800-2017 11.8.4, #11136)
   }
   return marked(a) ? weak({ w, v, x, s }, a.h || 0n, a.d) : { w, v, x, s };
 }
 
 export const withSign = (a, s) => (a.s === s ? a : { ...a, s });
 
-// Truthiness: 1 if any known 1 bit, X if only unknowns, else 0.
+// Truthiness: 1 if any known 1 bit, X if only unknowns, else 0. A real's: its own value, not its rounded bits (0.3, inf, #11141).
 export function truth(a) {
+  if (a.real !== undefined) return a.real === 0 ? 0 : 1;
   if (a.v & ~a.x) return 1;
   if (a.cls) return 1;   // (a class handle to an object, #8804; null's false)
   return a.x ? -1 : 0;

@@ -1,9 +1,8 @@
 // SystemVerilog's packed arrays (logic [3:0][7:0], my_t [3:0]) as elab-expr.js binds them, read and written: an element, and
 // a part of several elements, x[2:1], x[i+:2] (#11133: IEEE 1800-2017 7.4.5, 7.4.6: consecutive elements of the first dimension).
 import * as V from './values.js';
-import { INT, diag, vecT } from './elaborate.js';
+import { ElabError, INT, diag, probeCtx, vecT } from './elaborate.js';
 import { bitpos, evalE } from './interp.js';
-import { probeCtx, ElabError } from './elaborate.js';
 
 /** An element of a packed array (logic [0:3][7:0], my_t [3:0]): its bits of the vector, the
  *  first element the most significant when the range is ascending, the last when descending. */
