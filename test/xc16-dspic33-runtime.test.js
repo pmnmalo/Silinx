@@ -186,3 +186,24 @@ test('#11044 __delay32 on the dsPIC33E: max(cycles, 21) instruction cycles from 
   assert.deepEqual(took, calls.map((n) => Math.max(n, 21)));
   assert.deepEqual(cpu.log.filter((l) => l.kind !== 'info').map((l) => l.text), []);
 });
+
+test('#11044 Silinx\'s port of picolibc (build/picolibc/) compiled for the dsPIC33E with this chip\'s header, no message: as the package\'s build does', async () => {
+  const { xc16 } = await toolchain(), dist = await xc16OpenFolder(), dir = path.join(ROOT, 'packages/silinx-xc16/build/picolibc'), work = {};
+  const inc = path.join(dist, 'sysroot/picolibc/include');
+  for (const f of fs.readdirSync(inc, { recursive: true })) if (f.endsWith('.h')) work[`inc/${f}`] = fs.readFileSync(path.join(inc, f));
+  for (const f of fs.readdirSync(dir)) work[`cfg/${f}`] = fs.readFileSync(path.join(dir, f));
+  // (stdlib-free.c includes picolibc's own source: the build's)
+  const sources = fs.readdirSync(dir).filter((f) => /\.[cs]$/.test(f) && f !== 'stdlib-free.c');
+  assert.deepEqual(sources, ['exit.c', 'sbrk.c', 'setjmp.s', 'stderr.c', 'stdin.c', 'stdout.c', 'uart1.c']);
+  for (const f of sources) {
+    let s = work[`cfg/${f}`];
+    if (f.endsWith('.c')) {
+      const c = await xc16.run('cc1', ['-quiet', '-nostdinc', '-isystem', 'cfg', '-isystem', 'inc', '-isystem', '/sysroot/silinx/include', '-isystem', '/sysroot/include', '-D_LIBC', '-include', 'cfg/picolibc.h',
+        '-msmart-io=0', `cfg/${f}`, '-mresource=/xc16/bin/c30_device.info', `-mcpu=${NAME}`, '-merrata=psrd_psrd', '-O2', '-o', 'x.s'], work);
+      assert.deepEqual([f, c.code, c.log.trim()], [f, 0, '']);
+      s = c.work['x.s'];
+    }
+    const a = await xc16.run('as', [`-p${CORE}`, '-mdfp=/xc16', '-o', 'x.o', 'x.s'], { 'x.s': s });
+    assert.deepEqual([f, a.code, a.log.trim()], [f, 0, '']);
+  }
+});
