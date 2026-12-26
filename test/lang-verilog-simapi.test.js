@@ -38,8 +38,8 @@ test('addClock with a duty cycle, an offset, starting high, and a stop time', ()
   sim.addClock(c, { period: 10, duty: 0.3, offset: 2, startHigh: true, until: 30 });
   sim.run(100);
   assert.deepEqual(c.wave.t, [0, 2, 5, 12, 15, 22, 25]);
-  // (the unconnected top-level input starts unknown)
-  assert.deepEqual(c.wave.v.map(v => V.toBin(v)), ['x', '1', '0', '1', '0', '1', '0']);
+  // (the top-level input starts at z: nothing drives it, #11112)
+  assert.deepEqual(c.wave.v.map(v => V.toBin(v)), ['z', '1', '0', '1', '0', '1', '0']);
 });
 
 test('force overrides the drivers until release; release lets them drive again', () => {

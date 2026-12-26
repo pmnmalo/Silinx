@@ -15,6 +15,7 @@ export function mk(w, v = 0n, x = 0n, s = false) {
 }
 
 export const allX = (w, s = false) => mk(w, 0n, mask(w), s);
+export const allZ = (w, s = false) => mk(w, mask(w), mask(w), s);
 // a value written to a 2-state variable (SystemVerilog's bit, int…, IEEE 1800-2017 6.3.2, #8805): its x and z bits 0;
 // an array's elements each
 // a packed struct's or union's 2-state mark: a 2-state type's when all its members (fields: { t }) are (IEEE 1800-2017 7.2.1)
