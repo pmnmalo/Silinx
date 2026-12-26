@@ -4,14 +4,21 @@
 // buffer: an IOBUF's O, or the O of the IOBUF that an OBUFT becomes, by its name, with its parameters and its attributes. An output of the
 // design that copies the pin gets its OBUF. A pin with an input buffer of the design (IBUF, IBUFG) that something else
 // reads too, or with two of them, is refused at the buffer's line, as XST does (Xst:2035). An OBUFT and an IBUF on one pin are the two
-// halves of a bidirectional pad (#10900): one IOBUF, as ISE's Map makes them. A netlist with no such pin is not touched.
+// halves of a bidirectional pad (#10900): one IOBUF, as ISE's Map makes them; an OBUF and an IBUF too, one that is always on (#11002).
+// An IBUF beside an IOBUF, which has its own, is refused. A netlist with no such pin is not touched.
 import { asText } from './synth-open-yosys.js';
 import { RESYNTH_FILE, SRL_CELLS, SRL_CELLS_FILE, cellCounts, resynthCommands, utilization } from './synth-open.js';
 
 const DRIVES = { OBUFT: 'O', IOBUF: 'IO' }, READS = /^IBUFG?$/;
 
+/** The error `text`, at the line of the design that `at` ({ file, line }) says. */
+const refuse = (text, at) => { throw Object.assign(new Error(text + (at?.line ? ` (line ${at.line})` : '')), { loc: at, file: at?.file }); };
+
 /** The error of a pin with an input buffer and another reader: what says it. */
 const pinReadTwice = (port, cell, type) => `Port <${port}> has illegal connections. This port is connected to an input buffer (${cell}, ${type}) and other components: read the output of the buffer`;
+
+/** The error of an input buffer on an IOBUF's pin (ISE's Map: LIT:118). */
+const twoInputs = (port, io, input, type) => `Port <${port}>: the ${type} ${input} is beside an IOBUF, ${io}, which has an input buffer of its own: read the O of ${io}`;
 
 /** What an OBUFT and an input buffer on one pin say when they do not agree: the error of two pins, the warning of two I/O standards. */
 const twoPins = (port, out, a, input, b) => `Port <${port}>: its two buffers are one pad, placed on two pins: ${a} (${out}) and ${b} (${input})`;
@@ -50,18 +57,18 @@ function padsOnPins(m, cells) {
   }
 }
 
-/** An OBUFT (`out`: { name, c }) takes the input buffer `half` of its pin, whose cell goes: the parameters and attributes that the OBUFT does not
+/** An OBUFT or an OBUF (`out`: { name, c }) takes the input buffer `half` of its pin, whose cell goes: the parameters and attributes that the OBUFT does not
  *  give itself, in either way. Two LOCs are an error, at the input buffer's line; of two I/O standards the OBUFT's stays, whichever is written
  *  first, with a warning. Returns the warnings. */
 function takeInput(m, out, half, port, lineOf) {
-  const at = lineOf(half.name), line = at?.line ? ` (line ${at.line})` : '', warnings = [];
+  const at = lineOf(half.name), warnings = [];
   const mine = out.c, its = half.c;
   for (const c of [mine, its]) { c.parameters ??= {}; c.attributes ??= {}; }
   const of = (c, k) => c.attributes[k] ?? c.parameters[k];   // (an attribute over the parameter, as XST: Xst:2591)
   const differ = k => of(mine, k) !== undefined && of(its, k) !== undefined && String(of(mine, k)).trim().toUpperCase() !== String(of(its, k)).trim().toUpperCase();
-  const say = (text, k) => text(port, out.name, of(mine, k), half.name, of(its, k)) + line;
-  if (differ('LOC')) throw Object.assign(new Error(say(twoPins, 'LOC')), { loc: at, file: at?.file });
-  if (differ('IOSTANDARD')) warnings.push(say(twoStandards, 'IOSTANDARD'));
+  const say = (text, k) => text(port, out.name, of(mine, k), half.name, of(its, k));
+  if (differ('LOC')) refuse(say(twoPins, 'LOC'), at);
+  if (differ('IOSTANDARD')) warnings.push(say(twoStandards, 'IOSTANDARD') + (at?.line ? ` (line ${at.line})` : ''));
   const given = new Set([...Object.keys(mine.parameters), ...Object.keys(mine.attributes)]);
   for (const kind of ['parameters', 'attributes']) for (const [k, v] of Object.entries(its[kind])) if (!given.has(k)) mine[kind][k] = v;
   delete m.cells[half.name];
@@ -78,12 +85,12 @@ export function readThroughPads(json, top, lineOf = () => null) {
   const text = asText(json), found = text ? JSON.parse(text) : json, all = Object.values(found.modules ?? {});
   const m = found.modules?.[top] || all.find(x => Number(x.attributes?.top)) || all[0];   // (an escaped name is written without its \)
   if (!m) return null;
-  const cells = Object.entries(m.cells ?? {}), drivers = new Map(), buffers = new Map(), readers = new Map();
+  const cells = Object.entries(m.cells ?? {}), drivers = new Map(), always = new Map(), buffers = new Map(), readers = new Map();
   const put = (map, key, v) => { if (map.has(key)) map.get(key).push(v); else map.set(key, [v]); };
   padsOnPins(m, cells);
   for (const [name, c] of cells) {
-    const pad = DRIVES[c.type], bit = c.connections[pad]?.[0];
-    if (typeof bit === 'number') put(drivers, bit, { name, c });
+    const pad = DRIVES[c.type] ?? (c.type === 'OBUF' ? 'O' : ''), bit = c.connections[pad]?.[0];
+    if (typeof bit === 'number') put(c.type === 'OBUF' ? always : drivers, bit, { name, c });
   }
   const { pins, copies } = pinsOf(m);
   for (const [name, c] of cells) {
@@ -95,8 +102,7 @@ export function readThroughPads(json, top, lineOf = () => null) {
   const port = (bit) => copies.filter(x => x.bit === bit);
   for (const [bit, bs] of buffers) {
     if (bs.length < 2 && !readers.has(bit) && !port(bit).length) continue;
-    const at = lineOf(bs.at(-1).name);
-    throw Object.assign(new Error(pinReadTwice(pins.get(bit).name, bs.at(-1).name, bs.at(-1).c.type) + (at?.line ? ` (line ${at.line})` : '')), { loc: at, file: at?.file });
+    refuse(pinReadTwice(pins.get(bit).name, bs.at(-1).name, bs.at(-1).c.type), lineOf(bs.at(-1).name));
   }
   const pads = [], outputs = [], warnings = [];
   let next = 0;
@@ -104,16 +110,19 @@ export function readThroughPads(json, top, lineOf = () => null) {
     if (!next) for (const x of [...Object.values(m.ports), ...Object.values(m.netnames ?? {})].flatMap(o => o.bits).concat(cells.flatMap(([, c]) => Object.values(c.connections).flat()))) if (typeof x === 'number' && x >= next) next = x + 1;
     return next++;
   };
+  // (an OBUF matters beside an input buffer only: the two are a pad that is always on)
+  for (const [bit, ds] of always) if (buffers.has(bit) && !drivers.has(bit)) drivers.set(bit, ds);
   for (const [bit, ds] of drivers) {
-    const rs = readers.get(bit) ?? [], outs = port(bit), half = ds[0].c.type === 'OBUFT' ? buffers.get(bit)?.[0] : null;
+    const rs = readers.get(bit) ?? [], outs = port(bit), half = buffers.get(bit)?.[0];
     if (ds.length !== 1 || !pins.has(bit) || !(rs.length || outs.length || half)) continue;
     const { name, c } = ds[0], was = c.type;
+    if (half && was === 'IOBUF') refuse(twoInputs(pins.get(bit).name, name, half.name, half.c.type), lineOf(half.name));
     if (half) warnings.push(...takeInput(m, ds[0], half, pins.get(bit).name, lineOf));
-    if (was === 'OBUFT') {
+    if (was !== 'IOBUF') {
       c.type = 'IOBUF';
       const { O: _, ...rest } = c.connections, { O: __, ...dirs } = c.port_directions;
-      c.connections = { ...rest, IO: [bit] };
-      c.port_directions = { ...dirs, IO: 'inout' };
+      c.connections = { T: ['0'], ...rest, IO: [bit] };
+      c.port_directions = { T: 'input', ...dirs, IO: 'inout' };
     }
     if (half) c.connections.O = half.c.connections.O;
     if (typeof c.connections.O?.[0] !== 'number') c.connections.O = [fresh()];

@@ -181,3 +181,28 @@ test('#10900 the two halves and another reader of the pin: refused as an input b
   await assert.rejects(synth(mod('input a, t, inout io, output r, s', `${X()}\n${Y}\nassign s = io;`)),
     { message: 'Port <io> has illegal connections. This port is connected to an input buffer (y, IBUF) and other components: read the output of the buffer (line 3)' });
 });
+
+// An OBUF and an input buffer on one pin are a pad that is always on, as ISE's Map makes them; beside an IOBUF, which has its own, an input
+// buffer is refused, as Map does (LIT:118) (#11002).
+for (const [name, text, opts] of [
+  ['on an inout', mod('input a, t, inout io, output r', `OBUF x (.I(a), .O(io));\n${Y}`)],
+  ['on an output', mod('input a, t, output io, output r', `OBUF x (.I(a), .O(io));\n${Y}`)],
+  ['read by logic', mod('input a, t, inout io, output r', 'wire n;\nIBUF y (.I(io), .O(n));\nOBUF #(.DRIVE(8)) x (.I(a), .O(io));\nassign r = n ^ t;')],
+]) {
+  test(`#11002 an OBUF and an IBUF on one pin, ${name}: one IOBUF, always on, the netlist does what the source does`, { timeout: 300000 }, async () => {
+    const r = await synth(text), { x, y } = r.top.cells;
+    assert.deepEqual(r.said, []);
+    assert.deepEqual([x.type, x.connections.T, x.connections.IO, y], ['IOBUF', ['0'], r.top.ports.io.bits, undefined]);
+    assert.deepEqual(r.pads, [{ cell: 'x', port: 'io', was: 'OBUF', input: 'y' }]);
+    assert.equal(differ(text, r.files['t_yosys.v'], opts ?? {}), null);
+  });
+}
+
+test('#11002 an input buffer beside an IOBUF: refused at its line; an OBUF with no input buffer is not touched', { timeout: 300000 }, async () => {
+  for (const [type, line, body] of [['IBUF', 3, 'IOBUF x (.I(a), .T(t), .IO(io), .O(s));\nIBUF y (.I(io), .O(r));'], ['IBUFG', 2, 'IBUFG y (.I(io), .O(r));\nIOBUF x (.I(a), .T(t), .IO(io), .O(s));']]) {
+    await assert.rejects(synth(mod('input a, t, inout io, output r, s', body)),
+      { message: `Port <io>: the ${type} y is beside an IOBUF, x, which has an input buffer of its own: read the O of x (line ${line})` });
+  }
+  const r = await synth(mod('input a, output io, r', 'OBUF x (.I(a), .O(io));\nassign r = ~a;'));
+  assert.deepEqual([r.pads, r.top.cells.x.type], [undefined, 'OBUF']);
+});

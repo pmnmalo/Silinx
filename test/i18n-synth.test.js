@@ -163,3 +163,8 @@ test('#10900 two buffers of one pad that do not agree, in Portuguese with their 
   assert.equal(t('Port <io[2]>: its two buffers are one pad, with two I/O standards: LVCMOS33 (u_x) is kept, LVTTL (u_y) is not (line 3)'),
     'Porto <io[2]>: os seus dois buffers são um só pad, com duas normas de E/S: fica LVCMOS33 (u_x), não LVTTL (u_y) (linha 3)');
 });
+
+test('#11002 an input buffer beside an IOBUF, refused in Portuguese with its line', () => {
+  assert.equal(t('synthesis failed: Port <io[2]>: the IBUF u_y is beside an IOBUF, u_x, which has an input buffer of its own: read the O of u_x (line 3)'),
+    'a síntese falhou: Porto <io[2]>: o IBUF u_y está ao lado de um IOBUF, u_x, que tem o seu próprio buffer de entrada: leia o O de u_x (linha 3)');
+});

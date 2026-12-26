@@ -749,6 +749,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `IOSTANDARD`s the `OBUFT`'s is kept, with a warning: "Port <io>: its two buffers are one pad, with two I/O standards: LVCMOS33 (x) is kept, LVTTL (y) is not
   (line 3)"; ISE's Map keeps the first written in the source instead, also with a warning (Pack:1186). Two different `LOC`s stop the synthesis, at the
   `IBUF`'s line, as they stop Map (Pack:1107): "Port <io>: its two buffers are one pad, placed on two pins: M5 (x) and N5 (y) (line 3)".
+  An `OBUF` and an `IBUF` on one pin are built so too, as an `IOBUF` that is always on (#11002). An `IBUF` beside an `IOBUF`, which has an input buffer of its own, stops
+  the synthesis, as it stops Map (LIT:118): "Port <io>: the IBUF y is beside an IOBUF, x, which has an input buffer of its own: read the O of x (line 3)".
 * **A pad cell on no port** (#10835): on the ECP5, the MachXO2 / MachXO3 and the iCE40 with the Silinx toolchain, an instance of a pad primitive
   (`OB`, `OBZ`, `BB`, `IB`, `TRELLIS_IO`, `SB_IO`…) whose pad is on a net inside the design stops Place & Route, named: "a pad cell is on no port of
   <t>: u (TRELLIS_IO). …"; nextpnr would build it on a pin that the design does not name. Only a port gives a pad its pin.

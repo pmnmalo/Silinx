@@ -60,6 +60,7 @@ export const SYNTH_PT_PATTERNS = [
   [/^signal (.+): a tri-state net that logic reads is made of logic: it reads 1 when nothing drives it$/, 'sinal $1: uma net tri-state lida por lógica é feita em lógica: lê-se 1 quando nada a comanda'],
   [/^signal (.+): the synthesis does not follow its tri-state(?:, given by '(.+)')?: a pin of it may be driven when it should be off$/, (m, n, by) => `sinal ${n}: a síntese não segue o seu tri-state${by ? `, dado por '${by}'` : ''}: um pino seu pode ficar comandado quando devia estar desligado`],
   [/^Port <(.+)> has illegal connections\. This port is connected to an input buffer \((.+), (\w+)\) and other components: read the output of the buffer$/, 'O porto <$1> tem ligações ilegais. Está ligado a um buffer de entrada ($2, $3) e a outros componentes: leia a saída do buffer'],
+  [/^Port <(.+)>: the (\w+) (.+) is beside an IOBUF, (.+), which has an input buffer of its own: read the O of \4$/, 'Porto <$1>: o $2 $3 está ao lado de um IOBUF, $4, que tem o seu próprio buffer de entrada: leia o O de $4'],
   [/^Port <(.+)>: its two buffers are one pad, placed on two pins: (\S+) \((.+)\) and (\S+) \((.+)\)$/, 'Porto <$1>: os seus dois buffers são um só pad, posto em dois pinos: $2 ($3) e $4 ($5)'],
   [/^Port <(.+)>: its two buffers are one pad, with two I\/O standards: (\S+) \((.+)\) is kept, (\S+) \((.+)\) is not$/, 'Porto <$1>: os seus dois buffers são um só pad, com duas normas de E/S: fica $2 ($3), não $4 ($5)'],
   [/^synthesis failed: ([\s\S]+)$/, (m, e) => `a síntese falhou: ${t(e)}`],
