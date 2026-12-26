@@ -75,8 +75,7 @@ const isReal = (v, t) => v.real !== undefined || t?.kind === 'real';
 function fmtOne(v, t, spec, width, ctx, prec = '') {
   if (isStr(v)) return v.str;
   if (V.isObj(v)) return V.svText(v);   // (a class handle, #8804: its class and object's number, or null)
-  if (Array.isArray(v)) return toStr(v, t);
-  if (v instanceof Map) return V.svText(v, t);   // (an associative array: '{key:value, …}, in its keys' order, #10563)
+  if (Array.isArray(v) || v instanceof Map) return V.svText(v, t);   // (an assignment pattern, IEEE 1800-2017 21.2.1, #10563, #11118)
   let s;
   if ((spec === 'f' || spec === 'e' || spec === 'g') || (isReal(v, t) && (spec === 'p' || spec === 'd'))) {
     const x = V.toReal(v), p = prec === '' ? 6 : +prec;
