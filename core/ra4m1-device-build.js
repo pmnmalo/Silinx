@@ -7,7 +7,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { ra4m1Elf, ra4m1Program } from './ra4m1-compile.js';
-import { buildArmNode } from './stm32-device-build.js';
+import { buildClangNode } from './clang-device-build.js';
 
 /** The node `node`'s program `prog` (nodeRa4m1's) built, as buildStm32Node's. */
-export const buildRa4m1Node = (node, prog, read, run, opts = {}) => buildArmNode(node, prog, read, run, { ...opts, program: ra4m1Program, check: ra4m1Elf });
+export const buildRa4m1Node = (node, prog, read, run, opts = {}) => buildClangNode(node, prog, read, run, { ...opts, program: ra4m1Program, check: ra4m1Elf });
