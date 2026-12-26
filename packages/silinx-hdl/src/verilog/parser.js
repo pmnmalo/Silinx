@@ -860,8 +860,12 @@ class Parser {
       let t = type;
       const dims = this.unpackedDims();
       for (let k = dims.length - 1; k >= 0; k--) t = { kind: 'array', range: dims[k], elem: t };
-      port.dir = dir; port.type = t; port.declared = true; port.net = net; port.isNet = isNet;
-      if (attrs) port.attrs = attrs;
+      port.dir = dir; port.declared = true; port.isNet = isNet;
+      const v = port.variable;   // (its variable or net declared before its direction, byte x; output x;: the type is that one's, #11139)
+      delete port.variable;
+      if (v) port.type = { ...(t.range || t.kind !== 'logic' ? t : v.type), ...(type.signed || v.type.signed ? { signed: true } : {}) };
+      else Object.assign(port, { type: t, net });
+      if (attrs) port.attrs = { ...port.attrs, ...attrs };
       if (WIRED[net]) port.wired = WIRED[net];
       if (this.accept('=')) port.default = this.expr();
     } while (this.accept(','));
@@ -905,6 +909,7 @@ class Parser {
         // `output q; reg [3:0] q;` -> refine the port declaration
         if ((type.range || type.kind !== 'logic') && !port.type.range) port.type = type;
         if (type.signed) port.type = { ...port.type, signed: true };
+        if (port.declared === false) port.variable = { type };
         port.net = kw === 'logic' ? 'logic' : net;
         if (wired) port.wired = wired;
         if (attrs) port.attrs = { ...port.attrs, ...attrs };
