@@ -558,7 +558,8 @@ export function resolveBoard(id, { variant, part, boards = BOARDS, fallback = 'f
   }
   const ov = v?.resourceOverrides || {};
   const resources = b.resources.map(r => (ov[r.name] ? { ...r, ...ov[r.name] } : { ...r }));
-  return { board: b, variant: v, device: { ...(v?.device || b.device) }, resources };
+  // (spare: its parts on other parts' pins, #10932, which the bench's boardWiring reads, #11036)
+  return { board: b, variant: v, device: { ...(v?.device || b.device) }, resources, ...(b.spare ? { spare: b.spare } : {}) };
 }
 
 /** A project's board as the page reads it (app.js projectBoard, #5092): the board with the device and the resources of

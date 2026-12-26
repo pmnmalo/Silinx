@@ -50,8 +50,11 @@ export function ledNumbers(board) {
     out[r.name] = n;
     n += r.pins.length;
   }
+  // (a spare part's, after them all, #10934: the OrangeCrab's LD3..LD7, its RGB LED's numbers as they were)
+  if (board?.spare?.some((r) => r.name === 'led')) out[SPARE_LED] = n;
   return out;
 }
+const SPARE_LED = 'led (spare)';   // (ledNumbers' name of a spare part's LEDs)
 const periodPs = (p) => {
   const m = /([\d.]+)\s*(ps|ns|us)?/i.exec(String(p || ''));
   if (!m) return 20000;
@@ -84,7 +87,7 @@ export function boardWiring({ ports, assignments = {}, board: given, levels = {}
   });
   for (const r of board?.resources || []) r.before?.forEach((pin, idx) => byPin.set(pin, [...(byPin.get(pin) ?? []), { res: r, idx, before: true }]));
   // (a spare part's pin, #10932: for a port of its kind, that part's alone, no LED's of the pin)
-  const spareOf = (loc, port) => { const s = spareAtPin(board, loc, (n) => n === portKind(port.name)); return s && [{ res: s.res, idx: (s.res.at ?? 0) + s.idx }]; };
+  const spareOf = (loc, port, bit) => { const s = spareAtPin(board, loc, (n) => n === portKind(port.name), bit); return s && [{ res: s.res, idx: (s.res.at ?? 0) + s.idx, nth: s.idx }]; };
   const asg = new Map(Object.entries(assignments).map(([k, v]) => [k.toLowerCase(), v]));
   const leds = ledNumbers(board);
   const bits = [], unmapped = [], clocks = [];
@@ -93,13 +96,13 @@ export function boardWiring({ ports, assignments = {}, board: given, levels = {}
       // a 1-bit port also matches the other spelling (x / x<0>), as older UCFs may have it
       const a = asg.get(b.name.toLowerCase()) || (port.sig.t.w === 1 ? asg.get((b.index == null ? `${port.name}<0>` : port.name).toLowerCase()) : null);
       const loc = a?.loc ? String(a.loc).toUpperCase() : null;
-      const hits = loc ? spareOf(loc, port) ?? byPin.get(loc) : null;
+      const hits = loc ? spareOf(loc, port, b.index) ?? byPin.get(loc) : null;
       if (!hits) { unmapped.push({ port: port.name, bit: b.name, dir: port.dir, loc, sig: port.sig, pos: b.pos }); continue; }
       for (const hit of hits) {
         const entry = { port: port.name, dir: port.dir, sig: port.sig, pos: b.pos, bit: b.name, res: hit.res, idx: hit.idx, kind: kindOf(hit.res), loc, ...(hit.before ? { before: true } : {}) };
         if (hits.length > 1 && hit.res.shares && hit.res.place && portKind(port.name) === 'an') continue;   // (a digit's, no LED of the breadboard's)
         if (hits.length > 1 && entry.kind !== 'led' && portKind(port.name) === 'led') continue;   // (an LED's, no line of a display or a VGA)
-        if (entry.kind === 'led') entry.led = leds[hit.res.name] + hit.idx;   // (its number among the board's LEDs)
+        if (entry.kind === 'led') entry.led = hit.nth === undefined ? leds[hit.res.name] + hit.idx : leds[SPARE_LED] + hit.nth;   // (its number among the board's LEDs)
         bits.push(entry);
         if (entry.kind === 'clk' && port.dir === 'in') clocks.push({ ...entry, period: periodPs(hit.res.extra?.period) });
       }

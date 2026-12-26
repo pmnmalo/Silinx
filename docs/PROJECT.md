@@ -220,16 +220,23 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   with twelve pins for it (#10933), so that every example has every port there: the Tang Nano 9K + VGA (J7's 76 to 70, then 48, 49, 31 and
   32, and J6's 37 for the point, the memory card's line: the HDMI, the LCD connectors and the card's slot are left empty with it, which
   Board Resources says), the Tang Primer 25K + VGA (J3's 7 to 10 and 15 to 22, not its I2C's 13 and 14; no SDRAM module on J3) and the
-  CrossLink-NX Evaluation Board + VGA (PMOD2's 3, 4 and 7 to 10, JP5's 26, 35 to 38 and 40, but not its ID EEPROM's 27 and 28); a + VGA board
-  with fewer pins left has no display, never a part of one; none tried on a board; a project made before keeps its
+  CrossLink-NX Evaluation Board + VGA (PMOD2's 3, 4 and 7 to 10, JP5's 26, 35 to 38 and 40, but not its ID EEPROM's 27 and 28), and
+  on the UPduino (J2's 19 to 24 and J3's 6 for `seg`, J3's 9 to 12 for `an`: its last eleven; its point below); a + VGA board
+  with fewer pins left has no display, never a part of one; the OrangeCrab + VGA's `led<3..7>` (#10934: the Feather header's 1, 6, 5, SCL
+  and SDA, active low, after its RGB LED's three, for any top; no I2C FeatherWing on SCL and SDA with them), so that it has the eight; none tried on a board; a project made before keeps its
   constraints and its bench; **a part may be on pins another part of the board has, only while the design leaves them free**
-  (#10932, the maintainer's decision; a board's `spare`, `core/spare-parts.js`), on three boards: the STEP-MXO2's (with and without
+  (#10932, the maintainer's decision; a board's `spare`, `core/spare-parts.js`): the STEP-MXO2's (with and without
   VGA) `sw<4..7>` on the header's LD0, LD1, BTN0 and BTN1 (N3, P2, B2, A10), free in a top with `LED_LOW` and `BTN_LOW`, whose first LEDs
   and buttons are the board's own; the Tang Nano 1K's on its LD4 to LD7 (P5_5 to P5_8), and its serial port on SW2 and SW3 (P5_11 its
-  `rx`, P5_12 its `tx`); the Tang Nano 4K's `sw<4..7>` on its LD4 to LD7 (P6_5 to P6_8, at 1.8 V). The list says the condition; the board's
+  `rx`, P5_12 its `tx`); the Tang Nano 4K's `sw<4..7>` on its LD4 to LD7 (P6_5 to P6_8, at 1.8 V); the iCEBreaker's `led<5..7>` on SW1 to SW3 (P1B2 to P1B4,
+  active high; no `btn<3>`: active high as its others, and an iCE40 has no pull-down for it); the OrangeCrab's (#10934) serial port on the Feather
+  header's 0 (`rx`) and 1 (`tx`), its LD0 and LD1 when the design does not take the RGB LED, `btn<2..3>` on the same two, `led<3..7>` on MISO, 0, 1, 5
+  and SCL (active low, after the RGB LED), `sw<4..7>` on MISO, 0, 1 and SDA; the OrangeCrab + VGA's `sw<1..3>` on its LD4 to LD6 (6, 5, SCL); the UPduino's display's `dp` on the header's
+  LD0 (J2's 11, pin 23), free in a top with `LED_LOW`, as every example's (#10933). An LED on
+  MISO, SCL or SDA is an output on a line that a FeatherWing drives, or reads as a bus: none is plugged in with it. The list says the condition; the board's
   own parts come first, and the second part is given after every other port, whole or not at all, never on a pin that the design
   uses, in its constraints already too; a design that uses both is an error that names the pin and the two parts. So isqrt, micro80 and
-  selftest-fpga have every port on the STEP-MXO2, isqrt and uart-fpga on the Tang Nano 1K, isqrt-fpga on the Tang Nano 4K; none tried on a board; **a port the board has no part for is left unconnected**, its bits commented out in
+  selftest-fpga have every port on the STEP-MXO2, isqrt and uart-fpga on the Tang Nano 1K, isqrt-fpga on the Tang Nano 4K, uart-fpga on the iCEBreaker, traffic and isqrt-fpga on the OrangeCrab, gates-fpga on the OrangeCrab + VGA; none tried on a board; **a port the board has no part for is left unconnected**, its bits commented out in
   the file as before, and the console says it (`WARNING: evb/constraints/digital_clock.ccf: the Cologne Chip GateMate FPGA Evaluation Board + VGA
   has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a
   connector's pins)`), but on a board whose description has free header pins of no use of its own (`Headers`: the Mimas V2's,
@@ -965,7 +972,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   on its bench), its pins the board's and its top's generics the board's clock and levels (#36, #3710; the LEDs' level,
   LED_LOW, #8481: true where the board's own LEDs come first, active low, an example's LEDs then lit at '0'; how many of its
   `led` are the board's own, LED_COUNT, #10321: blinky-fpga's moving light turns back at the last one, six on the Tang Nano 9K and
-  20K, three on the OrangeCrab, whose header has no room for the others (#9792), four on an Arty A7; 8 where they are all on a header or a Pmod, or fewer than four are the board's and a header takes the others; its test bench
+  20K, three on the OrangeCrab, whose header has no room for the others (#9792; its + VGA board's has, #10934), four on an Arty A7; 8 where they are all on a header or a Pmod, or fewer than four are the board's and a header takes the others; its test bench
   sets in its instance the clock it gives, CLK_HZ, and the levels it drives and reads, BTN_LOW, SW_LOW, LED_LOW, LED_COUNT, AN_LOW, so it
   passes whatever the board's or the bench's, #8122; **gates-fpga, a schematic, has no generic**: where the switches its
   `sw` goes on read '0' when on, the Mimas V2's, the Elbert V2's, the Certus-NX Versa's, the iCEstick's and the UPduino's, and there only, its drawing has

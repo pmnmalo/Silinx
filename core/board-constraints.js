@@ -101,7 +101,7 @@ export function partAtPin(board, loc, kind = null) {
     let k = (r.pins ?? []).findIndex((p) => up(p) === L);
     if (k < 0 && own) k = (r.before ?? []).findIndex((p) => up(p) === L);
     if (k < 0) continue;
-    const part = { res: r.name, k, kind: resourceKind(r.name) };
+    const part = { res: r.name, k: k + (r.at ?? 0), kind: resourceKind(r.name) };   // (after the board's own, `at`, #10934)
     if (!kind || own) return part;
     first ??= part;
   }

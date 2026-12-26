@@ -17,7 +17,7 @@ another processor board is built and loaded as [processor boards](processor-boar
 |---|---|---|
 | Spartan-3E | Basys2-100 / 250, Nexys2-500 / 1200, Spartan-3E Starter Kit (gates-fpga only: it has no 7-segment display) | the Silinx toolchain |
 | Spartan-6 | Nexys3, Atlys, Mimas V2 (its display's fourth digit on a header pin), EDGE Spartan 6 | the Silinx toolchain |
-| iCE40 | iCEBreaker, iCEstick; UPduino v3 (gates-fpga only: no room for a display) | the Silinx toolchain |
+| iCE40 | iCEBreaker, iCEstick; UPduino v3 (not vga) | the Silinx toolchain |
 | ECP5 | ULX3S; OrangeCrab r0.2 (a Feather board: the examples on its headers, the ports it has no pin for warned); Colorlight i5 (in its extension board) | the Silinx toolchain |
 | MachXO2, MachXO3 | STEP-MXO2 V1.1; Lattice MachXO3LF Starter Kit | the Silinx toolchain |
 | CrossLink-NX, Certus-NX | Lattice CrossLink-NX Evaluation Board, Lattice Certus-NX Versa Evaluation Board | the Silinx toolchain |

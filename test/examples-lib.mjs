@@ -68,15 +68,15 @@ export const targetsOf = name => (S6_EXAMPLES.includes(name) ? TARGETS : S3E_TAR
 // PmodVGA, a board of its own (icebreaker-vga). Its ports with no pin on the board, warned (btn<3>, led<5..7>…). The
 // iCEstick (#6637, its HX1K): every example fits its 1280 LUTs; the display on its Pmod, the switches and the buttons on its
 // headers J1 and J3, vga on the icestick-vga; only led<5..7> warned (its 5 LEDs). The UPduino v3 (#6638): its LEDs,
-// switches and buttons on its headers (a breadboard), no room for the 4-digit display: `examples` the ones it builds, those
-// with no display (the others need the display, or vga a VGA connector)
-export const ICE40_TARGETS = [{ board: 'icebreaker' }, { board: 'icestick' }, { board: 'upduino', examples: ['gates-fpga'] }];
+// switches, buttons and display on its headers (a breadboard, #10933): `examples` the ones it builds, all but vga (no VGA
+// connector)
+export const ICE40_TARGETS = [{ board: 'icebreaker' }, { board: 'icestick' }, { board: 'upduino', examples: EXAMPLES.filter(n => n !== 'vga-fpga') }];
 /** The targets an example runs on: those of the list that build it. */
 export const targetsFor = (name, targets) => targets.filter(t => !t.examples || t.examples.includes(name));
 // the ECP5's board (#2302): the examples on the ULX3S (its 85F), the display on its GPIO header; vga on its header too, a
 // board of its own (ulx3s-vga). Its ports with no pin on the board, warned (sw<4..7>). The OrangeCrab (#6639, its 25F): the
-// display, LEDs, switches and buttons on its Feather headers' 20 pins, vga on the orangecrab-vga; led<2..7>, btn<2..3>,
-// sw<4..7> and the UART warned. The Colorlight i5 (#6640, its 25F): the examples' LEDs on its extension board's Pmod P5, their
+// display, LEDs, switches and buttons on its Feather headers' 20 pins, vga on the orangecrab-vga; led<3..7> warned (not
+// traffic's nor isqrt's), selftest's sw<4..7> too: the others on pins the example leaves free (#10934). The Colorlight i5 (#6640, its 25F): the examples' LEDs on its extension board's Pmod P5, their
 // display, switches, buttons and VGA on its other Pmods (#3709), every port on a pin, no warning
 // The ULX3S's other sizes (#8958): its 12F, 25F and 45F, the same board and pins, every example built (the 12F's die the 25F's,
 // its bitstream as long)

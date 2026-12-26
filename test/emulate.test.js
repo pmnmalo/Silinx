@@ -67,7 +67,7 @@ test('board emulation: wiring, LED brightness and multiplexed digits', () => {
 // their own, numbered after LED1..LED5
 test('the iCEBreaker: the PCF\'s pins, the red and green LEDs numbered after LED1..LED5, lit when low', () => {
   const board = BOARDS.find((b) => b.id === 'icebreaker');
-  assert.deepEqual(ledNumbers(board), { led: 0, ledr_n: 5, ledg_n: 6 });
+  assert.deepEqual(ledNumbers(board), { led: 0, ledr_n: 5, ledg_n: 6, 'led (spare)': 7 });   // (LEDs 5 to 7 on switches' pins last, #10934)
   assert.deepEqual(ledNumbers(BOARD), { led: 0 });   // (a board with LED1..LEDn only: as before)
   const src = `library ieee; use ieee.std_logic_1164.all;
 entity top is port(clk, btn_n : in std_logic; led : out std_logic_vector(4 downto 0); ledr_n, ledg_n : out std_logic); end top;

@@ -60,7 +60,7 @@ uiTest('#8553 the STEP MXO2\'s chip turned 45 degrees under Show inside: over th
 }, { timeout: 240000 });
 
 uiTest('#8553 the Arty A7\'s, the iCEBreaker\'s and the UPduino\'s turned chips: each inside over its drawn chip', E, async (page) => {
-  for (const [board, rot, wires] of [['arty-a7', '45', 27], ['icebreaker', '45', 24], ['upduino', '-90', 15]]) {
+  for (const [board, rot, wires] of [['arty-a7', '45', 27], ['icebreaker', '45', 24], ['upduino', '-90', 27]]) {
     await openInside(page, `Turn-${board}`, board, wires);
     const m = await measure(page, []);
     assert.equal(m.rot, rot, board);

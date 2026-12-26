@@ -79,15 +79,15 @@ writes byte for byte for the same routing (in the browser edition too, #2103: [d
 folder> <out folder>`.
 Beyond Xilinx, it takes **the 1BitSquared iCEBreaker** (Lattice iCE40UP5K-SG48): Yosys's `synth_ice40`,
 nextpnr-ice40 and icepack, to `build/<top>.bin`, its pins written as a PCF (programmed into its SPI flash from Silinx: over WebUSB in the browser, or with openFPGALoader locally, #2298).
-The examples run on it with their seven-segment display and switches on its Pmods 1A and 1B; vga on the
+The examples run on it with their seven-segment display and switches on its Pmods 1A and 1B, and LEDs 5 to 7 on P1B2 to P1B4 while the design does not use
+switches 1 to 3, as uart does not (take a PmodSWT off then, #10934); vga on the
 **1BitSquared iCEBreaker + PmodVGA**, a Digilent PmodVGA in those Pmods. It takes **the Lattice iCEstick** too
 (iCE40HX1K-TQ144, #6637): every example fits its 1280 LUTs, its switches on its header J1, its buttons (both
 active low, wired to GND) and the display's anodes on J3, the display's segments on its Pmod; vga on the **Lattice iCEstick + VGA** (the colours on the Pmod, the syncs
 on J3). Its `.bin` goes into its SPI flash through its FT2232H, as the iCEBreaker's. It takes **the tinyVision.ai UPduino v3** too (v3.0 and
 v3.1, the same iCE40UP5K-SG48 on a DIP-48 module for a breadboard, #6638): its RGB LED, its 12 MHz oscillator (on pin 20 once
-its OSC jumper is shorted) and its FT232H's UART; the examples' LEDs, switches and buttons (active low, wired to GND) on its headers, a breadboard. It has
-no room for the four-digit display beside them: gates-fpga runs on it, the examples with a display (or
-vga) do not. Its SPI flash is programmed over its FT232H, as the iCEBreaker's.
+its OSC jumper is shorted) and its FT232H's UART; the examples' LEDs, switches and buttons (active low, wired to GND) and their four-digit display (its decimal point on LD0's pin, there while the design leaves it free) on its headers, a breadboard: every
+example but vga runs on it. Its SPI flash is programmed over its FT232H, as the iCEBreaker's.
 
 On the Spartan-6 the Silinx toolchain needs every clock to come in by a clock pin (GCLK): a clock made by the design's own logic, gated
 (`clk and enable`) or divided (a counter's bit), stops Place & Route with a message that names it. Clock everything with the board's
@@ -180,8 +180,12 @@ local server's openFPGALoader -b ulx3s, or the browser over WebUSB, #2298). The 
 **ULX3S + VGA-12f / 25f / 45f / 85f** (the Radiona ULX3S + VGA), a VGA connector on that header.
 It takes **the GsD OrangeCrab** too (Good Stuff Department's Feather board, an LFE5U-25F in csfBGA285 at speed 8, #6639):
 the same flow, its pins from its examples' constraints. The examples run on it with their display, LEDs, switches and buttons on
-its Feather headers' 20 pins (a breadboard): LD0, LD1, SW0..SW3, BTN0, BTN1, the 4-digit display; the ports it has no pin for
-(led<2..7>, btn<2..3>, sw<4..7>, and the UART: its USB goes to the FPGA) are warned; vga on the **GsD OrangeCrab + VGA**.
+its Feather headers' 20 pins (a breadboard): LD0, LD1, SW0..SW3, BTN0, BTN1, the 4-digit display; the first LEDs of an example are its RGB LED. Buttons 2 and 3, LEDs 3 to 7,
+switches 4 to 7 and a serial port for a USB-UART adapter (`rx` on 0, `tx` on 1: its USB goes to the FPGA) are on pins that others of these have, each there only
+while the design leaves its pins free (#10934): traffic and isqrt have all they use. With an LED on MISO, SCL or SDA, plug in no FeatherWing that uses that pin: it would
+drive the same line, or take the LED's changes for a bus. The ports with no pin (led<3..7> of most examples) are warned; vga on the **GsD OrangeCrab + VGA**,
+whose header has room for LEDs 3 to 7 too (1, 6, 5, SCL and SDA, active low: no I2C FeatherWing there with them, #10934), and, while
+the design does not use LEDs 4 to 6, for switches 1 to 3 on their pins (gates).
 *Configure Target Device* writes the `.bit` into its SPI flash through its DFU bootloader (hold its button while plugging it in):
 the local server's openFPGALoader -b orangecrab, or the browser over WebUSB (DFU).
 

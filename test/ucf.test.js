@@ -654,7 +654,8 @@ test('#8479 boardAutoAssign: a resource\'s `first`, the board\'s own buttons and
   assert.deepEqual(own('tangprimer20k'), ['btn_n btn_n btn_n btn_n', 'dip_n dip_n dip_n dip_n sw sw sw sw']);
   // (the Tang Primer 25K's S1 on a global clock's pin: its buttons the Pmod's, #8479)
   assert.deepEqual(own('tangprimer25k'), ['btn btn btn btn', 'sw sw sw sw sw sw sw sw']);
-  assert.deepEqual(own('step-mxo2'), ['btn_n btn_n btn btn', 'sw sw sw sw']);
+  // (SW4..SW7 on the header's LD0, LD1, BTN0 and BTN1, which btn on btn_n and no led leave free, #10932, #11036; not below, btn the header's whole)
+  assert.deepEqual(own('step-mxo2'), ['btn_n btn_n btn btn', 'sw sw sw sw led led btn btn']);
   assert.deepEqual(own('machxo3-sk'), ['btn_n btn btn btn', 'sw_n sw_n sw_n sw_n sw sw sw sw']);
   assert.deepEqual(own('gatemate-evb'), ['btn_n btn btn btn', 'sw sw sw sw sw sw sw sw']);
   for (const id of ['tangnano9k', 'tangnano9k-vga', 'tangprimer20k', 'step-mxo2', 'machxo3-sk', 'gatemate-evb']) {

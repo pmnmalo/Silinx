@@ -16,6 +16,12 @@ const ICEBREAKER_BOARD = [
   { name: 'tx', label: 'UART TX (to the FTDI)', pins: ['9'], dir: 'out', iostandard: 'SB_LVCMOS', group: 'UART' },
 ];
 
+// LD5..LD7 on SW1..SW3's pins, there while the design leaves them free (#10934, core/spare-parts.js: uart's). 1BitSquared's schematic, V1.0e:
+// bank 0, 3.3 V by its bridge J19, 33 ohm in series, nothing else on them. No BTN3 on P1B4: active high as its BTN1..BTN3, and an iCE40 has no pull-down
+const ICEBREAKER_SPARE = [{ name: 'led', at: 5, pins: ['38', '34', '31'], dir: 'out', iostandard: 'SB_LVCMOS', group: 'LEDs', extra: { activeHigh: true }, verified: false, of: ['sw'],
+  when: 'LEDs 5 to 7, only if the design does not use the switches on these pins',
+  label: 'LEDs LED6..LED8 on Pmod 1B (P1B2..4; a breadboard, no PmodSWT there with them), only if the design does not use SW1..SW3 on these pins' }];
+
 export const ICEBREAKER_BOARDS = [
   {
     // (#2468) the iCE40's first board; the PCF names the pins by the package's balls/pins (SG48: 1..48). The RGB LED (39..41)
@@ -35,6 +41,7 @@ export const ICEBREAKER_BOARDS = [
     sourceUrl: 'https://github.com/YosysHQ/icestorm/blob/master/examples/icebreaker/icebreaker.pcf',
     // (#2517) no switches, no seven-segment display: the examples' are on its Pmods 1A (P1A1..4, P1A7..10: 4 2 47 45 3 48
     // 46 44) and 1B (P1B1..4, P1B7..10: 43 38 34 31 42 36 32 28), as the Atlys's on its VHDCI connector (#732)
+    spare: ICEBREAKER_SPARE,
     resources: [
       ...ICEBREAKER_BOARD,
       { name: 'seg', label: '7-segment cathodes CA..CG on Pmod 1A (P1A1..4, P1A7..9; a 4-digit display on a breadboard; active low)', pins: ['4', '2', '47', '45', '3', '48', '46'], dir: 'out', iostandard: 'SB_LVCMOS', group: '7-segment', extra: { activeLow: true }, verified: false },
@@ -147,9 +154,10 @@ export const ICESTICK_BOARDS = [
 // nets). Its own resources: the RGB LED (D3, its cathodes on the SB_RGBA_DRV's pins RGB0..RGB2, active low), the 12 MHz
 // oscillator (on pin 20 when the OSC jumper R16 is shorted), the FT232H's UART (its one channel's ADBUS0 / ADBUS1, the
 // flash's SCK and MOSI too: a design that uses it leaves the flash deselected). The examples' LEDs, switches and
-// buttons on its headers (a breadboard, as the Tang Nano 9K's, #2303): 20 of its 31 free pins; none verified on a board.
-// No room for the examples' 4-digit display beside them (12 more pins): the examples that need it, or VGA, are not
-// built on it (test/examples-lib.mjs ICE40_TARGETS). Its .bin written into its SPI flash over the FT232H (iceprog's
+// buttons on its headers (a breadboard, as the Tang Nano 9K's, #2303), 20 of its 31 free pins; none verified on a board.
+// The examples' 4-digit display on the eleven left (#10933), its decimal point on the header's LD0's
+// (UPDUINO_SPARE); no VGA connector: vga
+// is not built on it (test/examples-lib.mjs ICE40_TARGETS). Its .bin written into its SPI flash over the FT232H (iceprog's
 // protocol, as the iCEBreaker's FT2232H's: core/ftdi-ice40.js; the server's openFPGALoader -b ice40_generic -c ft232).
 
 const UPDUINO_PCF = 'UPduino v3.0 upduino.pcf and its PCB\'s headers J2 / J3 (tinyvision-ai-inc/UPduino-v3.0)';
@@ -176,7 +184,16 @@ const UPDUINO_RESOURCES = [
   // (active low, wired to GND, pulled up, as the iCEstick's, #9752)
   { ...upHeader('sw', 'Switches SW0..SW7 (active low) on J3', ['44', '4', '3', '48', '45', '47', '46', '2'], 'in', 'Switches', { activeLow: true }), pull: 'up' },
   { ...upHeader('btn', 'Push buttons BTN0..BTN3 (active low) on J3', ['18', '11', '9', '6'], 'in', 'Buttons', { activeLow: true }), pull: 'up' },
+  // (#10933: the digits' display, on the eleven pins left: J2's 19..24 and J3's 6 and 9..12)
+  upHeader('seg', '7-segment cathodes CA..CG (active low) on J2 and J3', ['34', '43', '36', '42', '38', '28', '10'], 'out', '7-segment', { activeLow: true }),
+  upHeader('an', '7-segment anodes AN0..AN3 (active low) on J3', ['12', '21', '13', '19'], 'out', '7-segment', { activeLow: true }),
 ];
+
+// the display's decimal point on the header's LD0's pin, there while the design leaves it free (#10932, core/spare-parts.js): a top with
+// LED_LOW, whose LD0..LD2 are the RGB LED (#9792), as every example's
+const UPDUINO_SPARE = [{ ...upHeader('dp', '7-segment decimal point (active low) on J2', ['23'], 'out', '7-segment', { activeLow: true }), of: ['led'],
+  when: 'Decimal point, only if the design does not use the LED on this pin' }];
+UPDUINO_SPARE[0].label += ', only if the design does not use the header\'s LD0 on this pin';
 
 export const UPDUINO_BOARDS = [{
   id: 'upduino',
@@ -193,5 +210,5 @@ export const UPDUINO_BOARDS = [{
   },
   source: UPDUINO_PCF,
   sourceUrl: UPDUINO_PCF_URL,
-  resources: UPDUINO_RESOURCES,
+  resources: UPDUINO_RESOURCES, spare: UPDUINO_SPARE,
 }];
