@@ -13,16 +13,20 @@ import { mcuBoard } from './bench-doc.js';
 import { AVR_FQBN } from './avr-compile.js';
 import { PIC24_TOOLS } from './pic24-program.js';
 
-// each STM32 board's user LED: its name, the register that clocks its port, the port's mode bits, its set / reset writes
-const STM32_LEDS = {
-  // (LD2 on PA5: RCC_AHB1ENR's GPIOAEN, GPIOA_MODER's MODER5 = 01 output, GPIOA_BSRR's BS5 on, BR5 off)
-  'nucleo-f401re': { led: 'LD2', target: 'target/stm32f4x.cfg', clock: [0x40023830, 0x1], mode: [0x40020000, 0x400, 0xc00], on: [0x40020018, 0x20], off: [0x40020018, 0x200000] },
-  'nucleo-f446re': { led: 'LD2', target: 'target/stm32f4x.cfg', clock: [0x40023830, 0x1], mode: [0x40020000, 0x400, 0xc00], on: [0x40020018, 0x20], off: [0x40020018, 0x200000] },
-  // (PC13, active low: RCC_APB2ENR's IOPCEN, GPIOC_CRH's CNF13 MODE13 = 0010 push-pull output, GPIOC_BSRR's BR13 on, BS13 off)
-  bluepill: { led: 'PC13', target: 'target/stm32f1x.cfg', clock: [0x40021018, 0x10], mode: [0x40011004, 0x200000, 0xf00000], on: [0x40011010, 0x20000000], off: [0x40011010, 0x2000] },
-  // (PC13, active low, #10122: RCC_AHB1ENR's GPIOCEN, GPIOC_MODER's MODER13 = 01 output, GPIOC_BSRR's BR13 on, BS13 off)
-  blackpill: { led: 'PC13', target: 'target/stm32f4x.cfg', clock: [0x40023830, 0x4], mode: [0x40020800, 0x4000000, 0xc000000], on: [0x40020818, 0x20000000], off: [0x40020818, 0x2000] },
-};
+// an STM32 board's own LED (its row's `led`, on at 0 when `ledOn` is, core/boards-mcu.js) as OpenOCD drives it: its name, its part's
+// script, the register that clocks its port, the port's mode bits (an output, push-pull), its set / reset writes; or null
+function stm32Led(board) {
+  const b = mcuBoard(board);
+  if (b?.programmer !== 'stlink') return null;
+  const [, letter, n] = /^P([A-H])(\d+)$/.exec(b.led), port = letter.charCodeAt(0) - 65, bit = Number(n), f1 = b.chip.startsWith('stm32f1');
+  // (the F1's: RCC_APB2ENR's IOPxEN, GPIOx_CRL or CRH's CNF 00 MODE 10; the F4's: RCC_AHB1ENR's GPIOxEN, GPIOx_MODER's 01)
+  const gpio = (f1 ? 0x40010800 : 0x40020000) + 0x400 * port, bsrr = gpio + (f1 ? 0x10 : 0x18);
+  const at = f1 ? 4 * (bit % 8) : 2 * bit, set = 2 ** bit, reset = 2 ** (bit + 16), low = b.ledOn === 0;
+  return { led: b.ledName.startsWith('LED ') ? b.led : b.ledName.split(' ')[0], target: `target/stm32f${f1 ? 1 : 4}x.cfg`,
+    clock: f1 ? [0x40021018, 2 ** (port + 2)] : [0x40023830, 2 ** port],
+    mode: f1 ? [gpio + (bit < 8 ? 0 : 4), 2 * 2 ** at, 15 * 2 ** at] : [gpio, 2 ** at, 3 * 2 ** at],
+    on: [bsrr, low ? reset : set], off: [bsrr, low ? set : reset] };
+}
 const hex = (v) => `0x${v.toString(16).padStart(8, '0')}`;
 const ROUNDS = 3;
 
@@ -30,7 +34,7 @@ const ROUNDS = 3;
  *  PIC24's reset by its PKOB4), or null. */
 export function mcuIdentifyHow(board) {
   if (AVR_FQBN[board] && mcuBoard(board)?.portResets) return 'reset';
-  if (STM32_LEDS[board]) return 'openocd';
+  if (stm32Led(board)) return 'openocd';
   if (PIC24_TOOLS[board]) return 'ipecmd';
   return null;
 }
@@ -48,7 +52,7 @@ export function mcuIdentifySign(board, n) {
   const how = mcuIdentifyHow(board);
   if (how === 'reset') return 'L LED flashing (reset: its bootloader starts), then its sketch running again';
   if (how === 'ipecmd') return 'its program started again (its PIC24 held in reset by its PKOB4, then released): its LEDs and LCD restart';
-  if (how === 'openocd') return `LED ${STM32_LEDS[board].led} blinking ${n} time${n === 1 ? '' : 's'}, ${ROUNDS} rounds, then its program running again`;
+  if (how === 'openocd') return `LED ${stm32Led(board).led} blinking ${n} time${n === 1 ? '' : 's'}, ${ROUNDS} rounds, then its program running again`;
   return null;
 }
 
@@ -58,7 +62,7 @@ export function mcuIdentifySign(board, n) {
  * bits set and cleared), { mww: [address, value] }, { sleep: ms }]. OpenOCD's script and the browser's ST-Link run them.
  */
 export function stm32IdentifyOps(board, n) {
-  const L = STM32_LEDS[board];
+  const L = stm32Led(board);
   if (!L) throw new Error(`no Identify sign for the board ${board}`);
   if (!Number.isInteger(n) || n < 1 || n > 99) throw new Error(`candidate ${n}: from 1 to 99`);
   const ops = [{ mmw: [L.clock[0], L.clock[1], 0] }, { mmw: L.mode }];
@@ -74,7 +78,7 @@ export function stm32IdentifyOps(board, n) {
  * part halted, its LED blinked `n` times a round (its port clocked and made an output), the part reset to run its program.
  */
 export function stm32IdentifyScript({ board, serial, n }) {
-  const L = STM32_LEDS[board];
+  const L = stm32Led(board);
   const ops = stm32IdentifyOps(board, n);
   return [
     `# Silinx: Identify (#8232), a ${mcuBoard(board).name}'s LED ${L.led} blinking ${n} time(s), its program then run again`,
