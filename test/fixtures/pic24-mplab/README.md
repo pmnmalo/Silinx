@@ -29,7 +29,8 @@ On a computer with MPLAB X (v6.x; its simulator, MDB, is part of it), Node.js 22
 node scripts/pic24-mplab-traces.mjs
 ```
 
-It finds MDB where MPLAB X installs it (`/Applications/microchip/mplabx/<version>/mplab_platform/bin/mdb.sh` on macOS,
+It finds MDB where MPLAB X installs it (on macOS `/Applications/microchip/mplabx/<version>/mplab_platform/bin/mdb.sh`, or
+the same `mplab_platform` inside that folder's `mplab_ide.app/Contents/Resources`;
 `/opt/microchip/mplabx/…` on Linux, `C:\Program Files\Microchip\MPLABX\…\mdb.bat` on Windows; `--mdb <path>` another),
 writes each program's command file to a scratch folder, runs MDB on it and reads its output back into
 `traces/<name>.trace`. `--only alu,flow` runs some programs. It installs nothing and sends nothing anywhere. Then commit

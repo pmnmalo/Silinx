@@ -19,23 +19,28 @@ import { mdbCommands, parseMdbLog, formatTrace, sha256 } from '../test/pic24-tra
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'test/fixtures/pic24-mplab');
 
-/** MDB where MPLAB X installs it, its newest version: macOS's, Linux's and Windows' folders ({ mdb, version }, or null). */
+/** MDB where MPLAB X installs it, its newest version: macOS's (mplab_platform in the version's folder, or inside its
+ *  mplab_ide.app), Linux's and Windows' folders ({ mdb, version }, or null). */
 export function findMdb({ env = process.env, platform = process.platform, exists = fs.existsSync, list = (d) => fs.readdirSync(d) } = {}) {
   const p = platform === 'win32' ? path.win32 : path.posix;
   const roots = platform === 'win32'
     ? [p.join(env.ProgramFiles || 'C:\\Program Files', 'Microchip', 'MPLABX')]
     : ['/Applications/microchip/mplabx', '/opt/microchip/mplabx'];
   const exe = platform === 'win32' ? 'mdb.bat' : 'mdb.sh';
+  const places = [[], ...(platform === 'darwin' ? [['mplab_ide.app', 'Contents', 'Resources']] : [])];
   for (const r of roots) {
     if (!exists(r)) continue;
     const versions = list(r).filter((v) => /^v\d/.test(v)).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
     for (const v of versions) {
-      const f = p.join(r, v, 'mplab_platform', 'bin', exe);
-      if (exists(f)) return { mdb: f, version: v };
+      const f = places.map((at) => p.join(r, v, ...at, 'mplab_platform', 'bin', exe)).find(exists);
+      if (f) return { mdb: f, version: v };
     }
   }
   return null;
 }
+
+/** The MPLAB X version in an MDB's path, its v<n> folder's; none there, 'unknown'. */
+export const mdbVersion = (mdb) => /[\\/](v\d[^\\/]*)[\\/](?:.*[\\/])?mplab_platform[\\/]/.exec(mdb)?.[1] ?? 'unknown';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 
@@ -54,7 +59,7 @@ export function makeTraces({ dir, list, lib }) {
   fs.mkdirSync(work, { recursive: true });
   let found = null;
   if (!parse && !process.argv.includes('--commands')) {
-    found = arg('--mdb') ? { mdb: arg('--mdb'), version: path.basename(path.resolve(arg('--mdb'), '../../..')) } : findMdb();
+    found = arg('--mdb') ? { mdb: arg('--mdb'), version: mdbVersion(path.resolve(arg('--mdb'))) } : findMdb();
     if (!found || !fs.existsSync(found.mdb)) { console.error('no MDB found (MPLAB X\'s mplab_platform/bin/mdb.sh, or mdb.bat): --mdb <its path>'); process.exit(2); }
     console.log(`MDB: ${found.mdb}`);
   }
