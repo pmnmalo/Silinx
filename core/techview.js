@@ -69,6 +69,14 @@ function instanceAliases(netnames, groupOf) {
   return out;
 }
 
+/** A port of the netlist (readYosysJson's) as a model's entity declares it: { bus, msb, lsb, bits: each with its index, null
+ *  in a scalar }; a vector of one element, whose bit has the port's own name, is a vector too (#10888). */
+export function portRange(p) {
+  const bits = p.bits.map(b => { const m = /<(-?\d+)>$/.exec(b.name); return { ...b, index: m ? +m[1] : p.oneBitBus ? 0 : null }; });
+  const bus = bits.some(b => b.index !== null), idx = bits.map(b => b.index);
+  return { bus, msb: bus ? Math.max(...idx) : null, lsb: bus ? Math.min(...idx) : null, bits };
+}
+
 /**
  * The netlist of the open synthesis as a schematic model and as structural VHDL.
  * json: Yosys's JSON (text or object); top: its top module (default: the one Yosys marked);
@@ -159,12 +167,7 @@ export function technologyNetlist(json, { top, groups } = {}) {
   // ---- names: ports, signals, then instances (one name space, case-insensitive)
   const taken = new Set(labels.map(l => l.toLowerCase()));
   const uniq = base => { let s = base, k = 1; while (taken.has(s.toLowerCase())) s = `${base}_${k++}`; taken.add(s.toLowerCase()); return s; };
-  const ports = nl.ports.map(p => {
-    const bits = p.bits.map(b => ({ ...b, index: /<(-?\d+)>$/.test(b.name) ? +/<(-?\d+)>$/.exec(b.name)[1] : null }));
-    const bus = bits.some(b => b.index !== null);
-    const idx = bits.map(b => b.index);
-    return { name: p.name, ident: uniq(vhdlName(p.name)), dir: p.dir, bus, msb: bus ? Math.max(...idx) : null, lsb: bus ? Math.min(...idx) : null, bits };
-  });
+  const ports = nl.ports.map(p => ({ name: p.name, ident: uniq(vhdlName(p.name)), dir: p.dir, ...portRange(p) }));
   // what each net is in the VHDL: a constant, a port bit (an input's, else the first one's), or a signal
   const expr = new Array(nets.length).fill(null);
   expr[0] = "'0'"; expr[1] = "'1'";
@@ -172,7 +175,7 @@ export function technologyNetlist(json, { top, groups } = {}) {
   const bitExpr = (p, b) => (p.bus ? `${p.ident}(${b.index})` : p.ident);
   const signals = [];
   for (const p of [...ports.filter(p => p.dir !== 'out'), ...ports.filter(p => p.dir === 'out')]) {
-    if (p.dir === 'out' && p.bus) {
+    if (p.dir === 'out' && p.bits.length > 1) {
       // an output bus: its bits as signals of their own (the schematic draws the buffers driving
       // them, then the bus), assigned to the port at once
       for (const b of p.bits) if (expr[b.net] === null) { expr[b.net] = uniq(vhdlName(b.name)); signals.push({ net: b.net, name: expr[b.net] }); }

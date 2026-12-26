@@ -229,7 +229,7 @@ test('the example pong-fpga, synthesized by Yosys: a technology netlist by insta
 test('#1673 core/fpga/techview.js re-exports the module moved to core/techview.js', async () => {
   const old = await import('../core/fpga/techview.js');
   const moved = await import('../core/techview.js');
-  assert.deepEqual(Object.keys(old).sort(), ['initBits', 'lutFunction', 'technologyNetlist', 'vhdlName']);
+  assert.deepEqual(Object.keys(old).sort(), ['initBits', 'lutFunction', 'portRange', 'technologyNetlist', 'vhdlName']);
   for (const k of Object.keys(old)) assert.equal(old[k], moved[k], k);
   assert.deepEqual(Object.keys(moved).sort(), Object.keys(old).sort());
 });

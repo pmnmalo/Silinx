@@ -5657,6 +5657,8 @@ Simulate and Implement have the same kind of tree (#5581's parts 3 and 4, #7660)
 **An FPGA device's models** (#5612, `core/bench-models.js`): an FPGA device is emulated on its RTL or on one of the models
 its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Place & Route), as a lone FPGA's Try it is. The Silinx
 toolchain makes a GateMate's, a CrossLink-NX's and a Certus-NX's (#9212) Post-Synthesis model only, and none of a MachXO2 or a MachXO3.
+A VHDL model's entity has the top's ports as bits and vectors, a vector of one element a vector too, `(0 downto 0)`, so that the
+test bench's port map is right on it (#10888).
 
 - A lone FPGA has the same (#8118, `web/js/try-own-model.js`, `server/own-model.js`): its row's menu's **Try it
   Properties…**, right after its Try it, chooses its model (the dialog has no devices to tick), kept by the same key; the

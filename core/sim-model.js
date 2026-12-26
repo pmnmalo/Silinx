@@ -10,7 +10,7 @@
 // generics (a clock divider of 2 instead of 50 000 000, to simulate quickly) would test another
 // design. As ISE's model, this one has no generics; it is synthesized with the generics the test bench
 // gives its instance of the top (dutGenerics), and says so in its header.
-import { technologyNetlist, vhdlName } from './fpga/techview.js';
+import { portRange, technologyNetlist, vhdlName } from './fpga/techview.js';
 import { paramBits, paramInt, SPEED_4, instArcs, padDelays, asText } from '../packages/silinx-fpga/src/index.js';
 import { primitiveInterface } from './netlist-hier.js';
 import { validIdent } from './schdoc.js';
@@ -168,11 +168,7 @@ class Structure {
     this.insts = [];
     this.alias = new Map();
     this.name = this.uniq(name);
-    this.ports = nl.ports.map(p => {
-      const bits = p.bits.map(b => ({ ...b, index: /<(-?\d+)>$/.test(b.name) ? +/<(-?\d+)>$/.exec(b.name)[1] : null }));
-      const bus = bits.some(b => b.index !== null), idx = bits.map(b => b.index);
-      return { name: p.name, ident: this.uniq(p.name), dir: p.dir, bus, msb: bus ? Math.max(...idx) : null, lsb: bus ? Math.min(...idx) : null, bits };
-    });
+    this.ports = nl.ports.map(p => ({ name: p.name, ident: this.uniq(p.name), dir: p.dir, ...portRange(p) }));
     this.portBit = new Map();
     for (const p of this.ports) for (const b of p.bits) this.portBit.set(cleanName(b.name), { p: p.ident, i: p.bus ? b.index : null });
   }
