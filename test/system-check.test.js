@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { checkSystem, systemCheckLines, analyzeSystem, wiringLines } from '../core/bench-check.js';
 import { normalizeSystem, LINK_KINDS } from '../core/bench-doc.js';
 import { linkTypeOf } from '../core/bench-links.js';
+import { PROCESSOR_BOARDS_TEXT } from './processor-board-ids.js';
 
 // the uart example's top (its ports), and a module of the project whose ports are not known (it does not elaborate)
 const MODULES = { uart: [{ name: 'clk', dir: 'in', width: 1 }, { name: 'rx', dir: 'in', width: 1 }, { name: 'tx', dir: 'out', width: 1 },
@@ -104,7 +105,7 @@ test('the nodes: ids, kinds, modules, boards, firmware', () => {
     'error: Two devices are named uno [node:uno]', 'error: A device (terminal) has no id [node:]', 'error: x: no device kind \'robot\' (the kinds: fpga, mcu, terminal, circuit, design, broker) [node:x]']);
   assert.deepEqual(run(s => { Object.assign(N(s, 'fpga'), { module: 'nomod', board: 'zedboard' }); Object.assign(N(s, 'uno'), { board: 'esp32', firmware: 'fw/echo.bin' }); }), [
     'error: fpga: no module \'nomod\' in the project [node:fpga]', 'error: fpga: no FPGA board \'zedboard\' (variant 250) [node:fpga]',
-    'error: uno: no microcontroller board \'esp32\' (the boards: arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3, explorer-1632, explorer-1632-dspic33, explorer-1632-pic32, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-devkit-v1, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, uno-r4-wifi, msp-exp430g2et, msp-exp430fr2433) [node:uno]', 'error: uno: its firmware fw/echo.bin is not a .hex or an .elf [node:uno]']);
+    'error: uno: no microcontroller board \'esp32\' (the boards: ' + PROCESSOR_BOARDS_TEXT + ') [node:uno]', 'error: uno: its firmware fw/echo.bin is not a .hex or an .elf [node:uno]']);
   assert.deepEqual(run(s => { Object.assign(N(s, 'fpga'), { module: null, board: null }); N(s, 'uno').board = null; }), [
     'error: fpga: an FPGA with no module [node:fpga]', 'error: fpga: an FPGA with no board [node:fpga]', 'error: uno: a microcontroller with no board [node:uno]']);
   assert.deepEqual(run(s => { N(s, 'uno').firmware = 'fw/other.hex'; }), ['error: uno: no firmware fw/other.hex in the project [node:uno]']);
