@@ -67,8 +67,8 @@ its postscaler). The analog inputs have no voltage (the ADC reads what the simul
 ## What MPLAB X 6.35.1 gave
 
 16 programs, 1611 instructions (2026-12-26); `bits`, `flow`, `gpio`, `pps`, `osc` and `uart` are the same to the end. The
-documents read (#10961) call the emulator wrong in two things, corrected: DSRPAG and DSWPAG after a reset (#11028), UTXEN once
-UARTEN is cleared (#11029).
+documents read (#10961) call the emulator wrong in three things, corrected: DSRPAG and DSWPAG after a reset (#11028), UTXEN once
+UARTEN is cleared (#11029), the SPI's transmit buffer (#11030).
 
 Open, the emulator as it is (#10960, #10961):
 

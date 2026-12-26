@@ -425,7 +425,6 @@ const WARNINGS = {
   'the USB device has no CDC serial port (no CDC data interface with bulk endpoints)': 'o dispositivo USB não tem porta série CDC (nenhuma interface de dados CDC com endpoints bulk)',
   // packages/silinx-pic24/src: the PIC24
   '{}: I2CxTRN written while a byte is shifting (TBF): ignored': '{1}: I2CxTRN escrito enquanto um byte é deslocado (TBF): ignorado',
-  '{}: SPIxBUF written while a word is shifting (SPITBF): the word is lost': '{1}: SPIxBUF escrito enquanto uma palavra é deslocada (SPITBF): a palavra perde-se',
   '{}: UxTXREG written with its buffer full (UTXBF): the character is lost': '{1}: UxTXREG escrito com o seu buffer cheio (UTXBF): o carácter perde-se',
   'PC 0x{}: {}: the device resets': 'PC 0x{1}: {2}: o dispositivo faz reset',
   'PC 0x{}: {}: {} trap': 'PC 0x{1}: {2}: trap de {3}',

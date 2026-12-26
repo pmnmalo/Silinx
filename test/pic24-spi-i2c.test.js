@@ -9,7 +9,7 @@ import { deviceWith, runUntil } from './pic24-lib.mjs';
 import { Explorer1632, Eeprom25lc256 } from '../packages/silinx-pic24/src/index.js';
 
 const FWDT_OFF = { FWDT: 0xffff9f };
-const SPI1 = { CON1L: 0x03f4, STATL: 0x03fc, BUFL: 0x0400, BRGL: 0x0404 };
+const SPI1 = { CON1L: 0x03f4, STATL: 0x03fc, BUFL: 0x0400, BUFH: 0x0402, BRGL: 0x0404 };
 const I2C1 = { RCV: 0x0494, TRN: 0x0496, BRG: 0x0498, CON1: 0x049a, STAT: 0x049e };
 const dev16 = (lines = ['bra $'], opts = {}) => deviceWith(lines, { config: FWDT_OFF, fcy: 16e6, ...opts });
 const flag = (mcu, irq) => (mcu.get(0x0088 + 2 * (irq >> 4)) >> (irq & 15)) & 1;
@@ -22,7 +22,7 @@ test('#5481 SPI1 master, 8 bits: a word over 8 clocks at Fpb / (2 · (BRG + 1)),
   cpu.wr(SPI1.CON1L, 0x8020, 0);           // SPIEN, MSTEN
   assert.equal(spi.sck, 1e6);
   cpu.wr(SPI1.BUFL, 0x5a, 0);
-  assert.equal(cpu.rd(SPI1.STATL, 0) & 0x0802, 0x0802, 'SPIBUSY, SPITBF');
+  assert.equal(cpu.rd(SPI1.STATL, 0) & 0x088a, 0x0808, 'SPIBUSY; the word in the shift register, SPITBE and no SPITBF');
   const t0 = mcu.time;
   while (!(cpu.rd(SPI1.STATL, 0) & 1)) cpu.step();
   assert.ok(mcu.time - t0 >= 8e6 - 1e5 && mcu.time - t0 < 8.3e6);
@@ -41,6 +41,40 @@ test('#5481 SPI1 master, 8 bits: a word over 8 clocks at Fpb / (2 · (BRG + 1)),
   const e = await dev16();
   e.cpu.wr(SPI1.CON1L, 0x8020, 0); e.cpu.wr(SPI1.BUFL, 0, 0); e.mcu.runTo(e.mcu.time + 2e6);
   assert.equal(e.cpu.rd(SPI1.BUFL, 0), 0xff);
+});
+
+test('#11030 regression: SPI1\'s transmit buffer: a second word waits (SPITBF) and goes out right after the first, a third is lost and said; SRMT with none left; off, the buffer emptied', async () => {
+  const { dev, mcu, cpu } = await dev16(), w = (a, v) => cpu.wr(a, v, 0), st = () => cpu.rd(SPI1.STATL, 0), us = (n) => mcu.runTo(mcu.time + n * 1e6);
+  const heard = [];
+  dev.spis[0].onTransfer((v) => { heard.push([v, Math.round((mcu.time - t0) / 1e5) / 10]); return v ^ 0xff; });
+  assert.equal(st(), 0x0028, 'the reset: SPIRBE, SPITBE (table 4-7)');
+  w(SPI1.BRGL, 7); w(SPI1.CON1L, 0x8020);                           // 1 MHz: 8 µs a byte
+  const t0 = mcu.time;
+  w(SPI1.BUFL, 0x11);
+  assert.equal(st(), 0x0828, 'SPIBUSY, SPIRBE, SPITBE: the first word is in the shift register');
+  w(SPI1.BUFL, 0x22);
+  assert.equal(st(), 0x0822, 'SPITBF: the second waits');
+  assert.deepEqual(cpu.log, []);
+  w(SPI1.BUFL, 0x33);
+  assert.deepEqual(cpu.log.map((l) => l.text), ['SPI1: SPIxBUF written while its transmit buffer is full (SPITBF): the word is lost']);
+  us(9);
+  assert.equal(st(), 0x0809, 'SPIBUSY, SPITBE, SPIRBF: the second shifts, the first\'s reply waits');
+  assert.equal(cpu.rd(SPI1.BUFL, 0), 0xee);
+  us(8);
+  assert.equal(st(), 0x0089, 'SRMT, SPITBE, SPIRBF');
+  assert.deepEqual([cpu.rd(SPI1.BUFL, 0), heard, st()], [0xdd, [[0x11, 8], [0x22, 16]], 0x00a8]);
+  // turned off with a word waiting: neither goes out, then or once on again
+  w(SPI1.BUFL, 0x44); w(SPI1.BUFL, 0x55); w(SPI1.CON1L, 0);
+  assert.equal(st(), 0x0028);
+  w(SPI1.CON1L, 0x8020); us(40);
+  assert.deepEqual([heard.length, st()], [2, 0x0028]);
+  // 32 bits (MODE32): a word is BUFL then BUFH, the second one waits whole
+  heard.length = 0;
+  w(SPI1.CON1L, 0); w(SPI1.CON1L, 0x8820);
+  for (const [lo, hi] of [[0x5678, 0x1234], [0xdef0, 0x9abc]]) { w(SPI1.BUFL, lo); w(SPI1.BUFH, hi); }
+  us(70);
+  assert.deepEqual(heard.map(([v]) => v), [0x12345678, 0x9abcdef0]);
+  assert.equal(cpu.log.length, 1, 'no other warning');
 });
 
 test('#10639 SPI1 turned off in the middle of a word: SCK\'s and SDO\'s pins the port\'s at once and for good, no interrupt; on again, a whole word', async () => {

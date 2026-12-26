@@ -291,9 +291,9 @@ timers       29       TMR1      0001 0002 timer
 timers       35       IFS0      0008 0000 timer
 timers       36-      end                 timer
 
-spi          19-29    SPI1STATL 0028 0822 spi
-spi          20-      W1        0028 0822 spi
-spi          30       SPI1STATL 0028 0009 spi
+spi          19-29    SPI1STATL 0028 0828 spi
+spi          20-      W1        0028 0828 spi
+spi          30       SPI1STATL 0028 0089 spi
 spi          30       IFS0      0000 0400 spi
 spi          31-      end                 spi
 
