@@ -578,6 +578,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   only in the orders of an unsigned with a positive integer whose cut value has its top bit set (`u < 16` is true here and in the hardware, false in GHDL). `numeric_std` compares by value.
   A vector whose length is known only at run time (a slice with bounds that are signals) is compared by value.
 * **A non-ANSI port's type** (#11139) is the one declared for its name, before its direction (`byte x; output x;`) or after it (IEEE 1800-2017, 23.2.2).
+* **A Verilog `defparam`** names an instance by its hierarchical name (IEEE 1800-2017, 23.10.1), one of an array of instances (`defparam b[1].P = 5;`, a constant expression as its index) and one in the generate block it is
+  written in too (#11138). One that names no instance is a warning, and is ignored.
 * **The sign of a VHDL vector** (#9952, `packages/silinx-hdl/src/elab-sign.js`) is numeric_std's, the same in the
   simulation, the synthesis and View C Model: a string literal beside a `signed` is a `signed` (`c(3 downto 0) = "1000"`
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,
