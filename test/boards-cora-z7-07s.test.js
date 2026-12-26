@@ -5,6 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { scratchEnv, writeConfig } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { rewrite } from './mcp-rewrite-helper.js';
@@ -70,9 +71,9 @@ set_property -dict { PACKAGE_PIN D20 IOSTANDARD LVCMOS33 } [get_ports {btn}]
 set_property -dict { PACKAGE_PIN N15 IOSTANDARD LVCMOS33 } [get_ports {led}]
 `;
 test('#4692 a design of 51 block RAMs: refused on the XC7Z007S, which has 50, its reason said; built on the XC7Z010', { timeout: 900000 }, async () => {
-  const dir = fs.mkdtempSync(`${tmp}/rams-`);
-  fs.writeFileSync(`${dir}/rams.v`, rams(51));
-  fs.writeFileSync(`${dir}/rams.xdc`, XDC);
+  const dir = fs.mkdtempSync(path.join(tmp, 'rams-'));
+  fs.writeFileSync(path.join(dir, 'rams.v'), rams(51));
+  fs.writeFileSync(path.join(dir, 'rams.xdc'), XDC);
   const project = (variant) => ({ name: 'rams', top: 'rams', board: 'cora-z7', boardVariant: variant, device: resolveBoard('cora-z7', { variant }).device, constraints: 'rams.xdc', files: [{ path: 'rams.v', lang: 'verilog', role: 'design' }] });
   const no = await run(dir, project('07s'), ['synth', 'translate', 'par']);
   assert.equal(no.error?.message, "Silinx toolchain failed in step 'par': see the messages above.");
