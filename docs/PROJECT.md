@@ -583,6 +583,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A Verilog net's value in its declaration** (`wire y = a & b;`) is a continuous assignment (IEEE 1800-2017, 10.3.1), a non-ANSI output's too (`output y; wire y = a & b;`, #11161).
 * **A Verilog string literal** (#11143) has the escapes of IEEE 1800-2017's table 5-1 (`\n`, `\t`, `\v`, `\f`, `\a`, `\\`, `\"`, `\101` octal, `\x42` hexadecimal; a line that ends in `\` goes on in the next). Under a conversion other
   than `%s` or `%p` it is a vector of 8 bits a character (5.9): `$display("%0d", "A")` writes 65. Under a format that is not read (`%-10s`) it keeps its text.
+* **A character of a SystemVerilog string** is written with `s[i] = c`, `s[0]` its first one (#11140; IEEE 1800-2017, 6.16), as `s.putc(i, c)`: out of range, or with a 0, `s` stays as it was. With `<=`, with a
+  delay, in a concatenation or as a task's output it is an error that says so.
 * **The sign of a VHDL vector** (#9952, `packages/silinx-hdl/src/elab-sign.js`) is numeric_std's, the same in the
   simulation, the synthesis and View C Model: a string literal beside a `signed` is a `signed` (`c(3 downto 0) = "1000"`
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,
