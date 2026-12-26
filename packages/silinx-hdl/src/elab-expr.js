@@ -250,7 +250,9 @@ function bindExpr0(E, e, expect, loc) {
       if (e.o === '~' || e.o === '-' || e.o === 'abs') t = a.t.kind === 'bool' ? BOOL : (a.t.kind === 'int' || a.t.kind === 'time' ? a.t : { ...vecT(a.t.w, a.t.s), ...markOf(a.t) });
       else t = E.lang === 'vhdl' && e.o === '!' ? BOOL : BIT;
       if (e.o === '~' && a.t.kind === 'logic' && a.t.scalar) t = bitOf(a.t.s);
-      return withLength(e.o, fold({ k: 'un', o: e.o, a, t }), loc);
+      // (keep: std_logic_arith's and std_logic_signed's abs gives a value that starts with a 0 as it is, #11150)
+      const keep = e.o === 'abs' && a.t.kind === 'logic' && (v.t.mark ? E.slvArith : E.arith);
+      return withLength(e.o, fold({ k: 'un', o: e.o, a, t, ...(keep && { keep: true }) }), loc);
     }
     case 'binary': return fold(bindBinary(E, e, expect, loc));
     case 'incdec': return bindIncdec(E, e, loc);   // (n++, --n inside an expression, #8809)

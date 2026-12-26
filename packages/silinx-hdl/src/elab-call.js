@@ -85,6 +85,8 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
   const A = i => bindExpr(E, args[i], null, loc);
   const C = i => V.toNum(constOf(E, A(i), loc));
   const conv = (a, w, s, ext = a.t.s, kind) => fold({ k: 'conv', a, ext, t: kind === 'int' ? INT : vecT(w, s) });
+  // (std_logic_arith's conversions: an unknown bit makes the whole result X, #11150)
+  const arith = (a, w, s, ext = a.t.s) => fold({ k: 'conv', a, ext, arith: true, t: vecT(w, s) });
   const slv = n => ({ ...n, t: { ...n.t, mark: 'std_logic_vector' } });
   switch (name) {
     case 'rising_edge': case 'falling_edge': {
@@ -95,8 +97,8 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     case 'to_unsigned': return conv(A(0), C(1), false, true);
     case 'to_signed': return conv(A(0), C(1), true, true);
     // std_logic_arith's: the argument's type says how it is extended, an unsigned's and a std_logic's with 0s (#10049)
-    case 'conv_unsigned': case 'conv_signed': return conv(A(0), C(1), name === 'conv_signed');
-    case 'conv_std_logic_vector': return slv(conv(A(0), C(1), false));
+    case 'conv_unsigned': case 'conv_signed': return arith(A(0), C(1), name === 'conv_signed');
+    case 'conv_std_logic_vector': return slv(arith(A(0), C(1), false));
     // (unknown bits: numeric_std's to_integer gives 0, std_logic_arith's conv_integer takes each as a 0, #11109)
     case 'to_integer': case 'conv_integer': case 'integer': case 'natural': case 'positive': {
       const a = slvNum(E, A(0));
@@ -110,8 +112,8 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
       if (a.t.s && a.t.kind === 'logic' && w < a.t.w) return fold({ k: 'conv', a, ext: true, sres: true, t: vecT(w, true) });
       return conv(a, w, a.t.s);
     }
-    case 'ext': return slv(conv(A(0), C(1), false, false));
-    case 'sxt': { const a = A(0); return slv(conv(hasLength(a) ? castSlice(a, vecT(a.t.w, true)) : a, C(1), false, true)); }
+    case 'ext': return slv(arith(A(0), C(1), false, false));
+    case 'sxt': { const a = A(0); return slv(arith(hasLength(a) ? castSlice(a, vecT(a.t.w, true)) : a, C(1), false, true)); }
     case 'unsigned': case 'std_logic_vector': case 'std_ulogic_vector': case 'to_stdlogicvector': case 'to_bitvector': case 'to_stdulogicvector': case 'bit_vector': {
       const a = A(0);
       if (a.t.kind === 'int') throw new ElabError(`cannot convert an integer with ${name}(); use to_unsigned(x, n)`, loc);
