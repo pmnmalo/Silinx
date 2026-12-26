@@ -59,9 +59,7 @@ export class CPU {
     this.mem.fill(0);
     this.mem[15] = ramStart;               // W15, the stack pointer (table 4-4)
     this.mem[CORW] = corcon;
-    // (DSRPAG and DSWPAG 0x0001 from the reset, DS30010074's register map: the EDS window the RAM above 0x7FFF, #6023)
-    this.mem[SFR.DSRPAG >> 1] = 1;
-    this.mem[SFR.DSWPAG >> 1] = 1;
+    // (DSRPAG and DSWPAG 0, DS30010074 table 4-4: the EDS window traps until the program sets them, #11028)
     this.mem[ints.INTCON2 >> 1] = GIE;
     ints.ipc.forEach((v, i) => { this.mem[(ints.IPC0 >> 1) + i] = v; });   // (every interrupt at priority 4)
     this.pc = 0;

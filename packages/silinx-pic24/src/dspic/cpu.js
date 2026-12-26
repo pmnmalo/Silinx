@@ -61,6 +61,7 @@ export class DspCPU extends CPU {
     this.agu = null;         // the modulo and bit-reversed addressing, while on (agu.js)
     super.reset(cause);
     this.mem[CORW] = SATDW;
+    this.mem[DSRPAG] = this.mem[DSWPAG] = 1;   // (DS70616G's CPU core map: the PIC24F's are 0)
     this.mem[DSP_SFR.XMODEND >> 1] = this.mem[DSP_SFR.YMODEND >> 1] = 1;   // (their bit 0 always 1)
   }
 

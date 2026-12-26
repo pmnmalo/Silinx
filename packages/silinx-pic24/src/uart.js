@@ -20,13 +20,13 @@ const UARTS = [
 const MODE = 0, STA = 2, TXREG = 4, RXREG = 6, BRG = 8, ADMD = 10;
 const UARTEN = 0x8000, LPBACK = 0x0040, BRGH = 0x0008;
 // the PIC24FJ1024GB610's: a dsPIC33's its own (#5506). sta: UxSTA's writable bits; rxen: its receiver's enable (0: UARTEN alone); admd:
-// UxADMD there
-const GB610_UARTS = { uarts: UARTS, sta: 0xfce2, rxen: 0x1000, admd: true };
+// UxADMD there; off: the control bits UARTEN's clearing clears (UTXBRK, UTXEN: DS39708B 21.4.2, #11029)
+const GB610_UARTS = { uarts: UARTS, sta: 0xfce2, rxen: 0x1000, admd: true, off: 0x0c00 };
 const UTXEN = 0x0400, UTXBF = 0x0200, TRMT = 0x0100, RIDLE = 0x0010, PERR = 0x0008, FERR = 0x0004, OERR = 0x0002, URXDA = 0x0001;
 
 class Uart {
   constructor(mcu, { n, base, rx, tx, err }, spec) {
-    Object.assign(this, { mcu, n, base, rxen: spec.rxen, irq: { rx, tx, err } });
+    Object.assign(this, { mcu, n, base, rxen: spec.rxen, off: spec.off ?? 0, irq: { rx, tx, err } });
     this.txq = [];
     this.rxq = [];
     this.shifting = null;       // the character in the shift register: { v, end }
@@ -112,7 +112,7 @@ class Uart {
     return s;
   }
 
-  clear() { this.stopTx(); this.rxq.length = 0; this.setSta(this.sta & ~(OERR | FERR | PERR)); }
+  clear() { this.stopTx(); this.rxq.length = 0; this.setSta((this.sta & ~(OERR | FERR | PERR | this.off)) | (this.off ? RIDLE : 0)); }
 
   // the transmitter stopped: its buffer emptied, the character being sent dropped (its end and its bits to come, #6260)
   stopTx() { this.txq.length = 0; this.mcu.cancel(this.shifting?.event); this.shifting = null; this.txGen++; }

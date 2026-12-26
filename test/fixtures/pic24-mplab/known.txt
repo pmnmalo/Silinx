@@ -4,11 +4,11 @@
 reason dc          open      #10960: DC of a word's operation, out of bit 3 in MPLAB X, of bit 7 here
 reason ra          open      #10961: RA and RCOUNT 0 in a REPEAT's last turn: RA cleared before it in MPLAB X, after it here
 reason div         open      #10961: a division's steps under REPEAT, and C, Z, N and OV between them and at its end; the results are the same
-reason pages       open      #10961: DSRPAG and DSWPAG after a reset: 0 in MPLAB X, 1 here
-reason epmp        open      #10961: a write to the EPMP's window: an address error trap in MPLAB X
+reason epmp        simulator DS30010074 table 4-13: only page 0 of the EDS window traps; MPLAB X does at page 4, the EPMP's
 reason timer       open      #10961: Timer1's first count, and its interrupt then
-reason flags       open      #10961: when the SPI's, I2C's and ADC's flags change, and how long the program waits for them
-reason utxen       open      #10961: U1STA's UTXEN once UARTEN is cleared: cleared in MPLAB X, kept here
+reason spi         simulator DS70005136A section 3.4.1: the word written goes out and SPIRBF is set; never in MPLAB X, in 700 steps
+reason i2c         simulator DS70000195G section 5.1: the start condition ends, SEN 0, S and MI2C1IF 1; never in MPLAB X, in 700 steps
+reason adc         simulator DS39739B section 51.18: a 12-bit conversion ends after 14 TAD, DONE 1; never in MPLAB X, in 700 steps
 
 alu          71-72    SR        0001 0101 dc
 alu          103      SR        0009 0109 dc
@@ -16,7 +16,6 @@ alu          105      SR        0009 0109 dc
 
 shift        15       SR        0100 0000 dc
 
-move         0-6      DSRPAG    0000 0001 pages
 move         37-38    SR        0001 0101 dc
 move         117-118  SR        0001 0101 dc
 
@@ -292,23 +291,19 @@ timers       29       TMR1      0001 0002 timer
 timers       35       IFS0      0008 0000 timer
 timers       36-      end                 timer
 
-uart         79-      U1STA     0110 0510 utxen
+spi          19-29    SPI1STATL 0028 0822 spi
+spi          20-      W1        0028 0822 spi
+spi          30       SPI1STATL 0028 0009 spi
+spi          30       IFS0      0000 0400 spi
+spi          31-      end                 spi
 
-spi          19-29    SPI1STATL 0028 0822 flags
-spi          20-      W1        0028 0822 flags
-spi          30       SPI1STATL 0028 0009 flags
-spi          30       IFS0      0000 0400 flags
-spi          31-      end                 flags
+i2c          23       I2C1CONL  8001 8000 i2c
+i2c          23       I2C1STAT  0000 0008 i2c
+i2c          23       IFS1      0000 0002 i2c
+i2c          24-      end                 i2c
 
-i2c          23       I2C1CONL  8001 8000 flags
-i2c          23       I2C1STAT  0000 0008 flags
-i2c          23       IFS1      0000 0002 flags
-i2c          24-      end                 flags
+adc          55       AD1CON1   8400 8401 adc
+adc          55       IFS0      0000 2000 adc
+adc          56-      end                 adc
 
-adc          55       AD1CON1   8400 8401 flags
-adc          55       IFS0      0000 2000 flags
-adc          56-      end                 flags
-
-pmp          0-6      DSRPAG    0000 0001 pages
-pmp          0-19     DSWPAG    0000 0001 pages
 pmp          23-      end                 epmp
