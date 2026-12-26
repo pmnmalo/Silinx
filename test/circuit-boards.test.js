@@ -289,10 +289,10 @@ test('#6758 the Terasic boards\' 2 x 20 GPIO headers (the DE10-Nano\'s Arduino h
     [[0, 0, 'PIN_AC18'], [1, 0, 'PIN_Y17'], [1, 4, 'PIN_AJ16'], [0, 6, 'PIN_AH18'], [1, 13, 'PIN_AD20'], [0, 15, 'PIN_AE18'], [1, 19, 'PIN_AJ21'], [8, 0, 'PIN_AB17'], [9, 19, 'PIN_AC22']]);
   assert.deepEqual(at('fpga-de2-115', 'JP5_1', 'JP5_2', 'JP5_13', 'JP5_38', 'JP5_39', 'JP5_40'), [[0, 0, 'PIN_AB22'], [1, 0, 'PIN_AC15'], [0, 6, 'PIN_AC19'], [1, 18, 'PIN_AH26'], [0, 19, 'PIN_AH23'], [1, 19, 'PIN_AG26']]);
   // (the DE10-Nano's JP1 along its top edge, its odd pins in its inner row, left to right; JP7 along its bottom edge, its
-  // pin 1 at its right end, 22 rows under; the Arduino header two rows under JP1 (D7..D0 0.2 inch right of D8, as the Uno
-  // part's) and one row over JP7, its A5 under its D0)
+  // pin 1 at its right end, 24 rows under (#10731); the Arduino header two rows under JP1 (D7..D0 0.2 inch right of D8, as the Uno
+  // part's) and three rows over JP7, its A5 under its D0)
   assert.deepEqual(at('fpga-de10-nano', 'JP1_1', 'JP1_2', 'JP1_40', 'JP7_1', 'JP7_2', 'JP7_40', 'IO15', 'IO14', 'IO8', 'IO7', 'IO0', 'RESET'),
-    [[0, 0, 'PIN_V12'], [0, -1, 'PIN_E8'], [19, -1, 'PIN_AA11'], [19, 22, 'PIN_Y15'], [19, 23, 'PIN_AC24'], [0, 23, 'PIN_AE17'], [0, 2, 'PIN_AG11'], [1, 2, 'PIN_AH9'], [9, 2, 'PIN_AF17'], [11, 2, 'PIN_AH8'], [18, 2, 'PIN_AG13'], [6, 21, 'PIN_AH7']]);
+    [[0, 0, 'PIN_V12'], [0, -1, 'PIN_E8'], [19, -1, 'PIN_AA11'], [19, 24, 'PIN_Y15'], [19, 25, 'PIN_AC24'], [0, 25, 'PIN_AE17'], [0, 2, 'PIN_AG11'], [1, 2, 'PIN_AH9'], [9, 2, 'PIN_AF17'], [11, 2, 'PIN_AH8'], [18, 2, 'PIN_AG13'], [6, 21, 'PIN_AH7']]);
   for (const [id, n, res] of [['de1-soc', 80, ['gpio_0', 'gpio_1']], ['de10-nano', 102, ['gpio_0', 'gpio_1', 'arduino_io', 'arduino_reset_n']], ['de2-115', 40, ['gpio']]]) {
     const d = PARTS[`fpga-${id}`], io = d.pins.filter((p) => p.dir === 'board'), b = BOARDS.find((x) => x.id === id);
     assert.equal(d.pins.length, n, id);
@@ -306,7 +306,7 @@ test('#6758 the Terasic boards\' 2 x 20 GPIO headers (the DE10-Nano\'s Arduino h
   assert.deepEqual(PARTS['fpga-de2-115'].bridges, [[12, 30]]);
   assert.deepEqual(PARTS['fpga-de10-nano'].pins.filter((p) => p.supply && p.dy > 1 && p.dy < 22).map((p) => [p.name, p.dx, p.dy]), [['GND', 3, 2], ['3V3', 7, 21], ['5V', 8, 21], ['GND', 9, 21], ['GND', 10, 21]]);
   assert.deepEqual(['de1-soc', 'de10-nano', 'de2-115'].map((id) => [PARTS[`fpga-${id}`].title, PARTS[`fpga-${id}`].size]), [['Terasic DE1-SoC', { x0: -54.86, y0: -16, x1: 10.5, y1: 35.21 }],
-    ['Terasic DE10-Nano', { x0: -8.41, y0: -1.5, x1: 32.41, y1: 24.27 }], ['Terasic DE2-115', { x0: -72.17, y0: -19.5, x1: 10.83, y1: 41.92 }]]);
+    ['Terasic DE10-Nano', { x0: -9.14, y0: -1.59, x1: 32.95, y1: 25.41 }], ['Terasic DE2-115', { x0: -72.17, y0: -19.5, x1: 10.83, y1: 41.92 }]]);
   assert.match(partInfo('fpga-de2-115').about, /its HSMC connector drawn, not pins/);
   assert.deepEqual(partInfo('fpga-de1-soc').pins[10], { n: 11, name: '5V', role: 'supply +5 V' });
   assert.deepEqual(partInfo('fpga-de10-nano').pins.find((p) => p.name === 'RESET'), { n: 98, name: 'RESET', role: "the board's pin", loc: 'PIN_AH7' });

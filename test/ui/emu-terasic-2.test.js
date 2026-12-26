@@ -115,7 +115,7 @@ uiTest('#6758 the DE10-Nano drawn as the real board on the bench: blue, JP1 alon
   const { node, sel } = await tryOn(page, 'de10-nano', 'Emu-de10-nano');
   await page.screenshot(`${env.shotDir}/emu-de10-nano.png`);
   const g = await boardGeometry(page, node);
-  assert.deepEqual([g.W, g.H], [898, 567]);   // (103.6 x 65.4 mm)
+  assert.deepEqual([g.W, g.H], [926, 594]);   // (106.9 x 68.6 mm, #10731)
   assert.equal(await pcbColour(page, sel), '#1d3f7a');
   assert.deepEqual(await counts(page, sel), [8, 4, 2, 1, 0]);
   // no power switch on the board: the emulator's by the jack (top left), upright

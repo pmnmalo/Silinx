@@ -444,14 +444,15 @@ function vgaBoard([id, base, over]) {
 // manuals' pin arrangement figures); the DE10-Nano's Arduino header too (its ARDUINO_IO0..15, its RESET; its AREF, IOREF,
 // VIN and analog pins, the ADC's, drawn, not pins)
 const gpioOf = (id, res) => BOARDS.find((x) => x.id === id).resources.find((r) => r.name === res).pins;
-// a header's pins as a kit board's: `J`_n, at(n) its place on the grid from the part's pin 1 (terasicGpio40's, #6755)
-const header40 = (id, res, J, at) => terasicGpio40(gpioOf(id, res)).map((loc, i) => [`${J}_${i + 1}`, ...at(i + 1), loc]);
+// a header's pins as a kit board's: `J`_n, at(n) its place on the grid from the part's pin 1 (terasicGpio40's, #6755),
+// was(n) the one it had before it moved
+const header40 = (id, res, J, at, was) => terasicGpio40(gpioOf(id, res)).map((loc, i) => [`${J}_${i + 1}`, ...at(i + 1), loc, ...(was ? [undefined, undefined, was(i + 1)] : [])]);
 // (the DE1-SoC's JP1 and JP2 and the DE2-115's JP5 upright, their odd pins in their left column, top to bottom; the
 // DE10-Nano's JP1 along its top edge, its odd pins in its inner row, left to right, its JP7 along its bottom edge turned
-// round, its pin 1 at its right end)
+// round, its pin 1 at its right end, 24 rows under JP1: 23.8 on the board, 22 before #10731)
 const upright = (dx) => (n) => [dx + (n - 1) % 2, (n - 1) >> 1];
 /** The DE10-Nano's Arduino header (the Uno's, its D7..D0 0.04 inch further right, as the Uno part's): its rows' pins left
- *  to right (null: drawn, not a pin), J2 and J3 two rows under JP1, J4 and J5 one row over JP7. */
+ *  to right (null: drawn, not a pin), J2 and J3 two rows under JP1 (2.4 on the board), J4 and J5 three rows over JP7 (2.4), 19 rows apart as on the board. */
 export const DE10_NANO_ARDUINO = { j2: ['IO15', 'IO14', null, 'GND', 'IO13', 'IO12', 'IO11', 'IO10', 'IO9', 'IO8'], j3: ['IO7', 'IO6', 'IO5', 'IO4', 'IO3', 'IO2', 'IO1', 'IO0'],
   j4: [null, null, 'RESET', '3V3', '5V', 'GND', 'GND', null], at: { j2: [0, 2], j3: [11, 2], j4: [4, 21], j5: [13, 21] } };
 function de10NanoArduino() {
@@ -461,7 +462,7 @@ function de10NanoArduino() {
 const TERASIC_BOARDS = [
   kitBoard('de1-soc', 'Terasic DE1-SoC', [...header40('de1-soc', 'gpio_0', 'JP1', upright(0)), ...header40('de1-soc', 'gpio_1', 'JP2', upright(8))]),
   kitBoard('de10-nano', 'Terasic DE10-Nano', [...header40('de10-nano', 'gpio_0', 'JP1', (n) => [(n - 1) >> 1, (n - 1) % 2 ? -1 : 0]),
-    ...header40('de10-nano', 'gpio_1', 'JP7', (n) => [19 - ((n - 1) >> 1), 22 + (n - 1) % 2]), ...de10NanoArduino()]),
+    ...header40('de10-nano', 'gpio_1', 'JP7', (n) => [19 - ((n - 1) >> 1), 24 + (n - 1) % 2], (n) => [19 - ((n - 1) >> 1), 22 + (n - 1) % 2]), ...de10NanoArduino()]),
   kitBoard('de2-115', 'Terasic DE2-115', header40('de2-115', 'gpio', 'JP5', upright(0))),
 ];
 

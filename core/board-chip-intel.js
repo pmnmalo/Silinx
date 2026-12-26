@@ -68,11 +68,11 @@ export const INTEL_CHIPS = {
     },
   },
   'de10-nano': {
-    chip: { x: 363, y: 126, w: 198, h: 191 },
+    chip: { x: 376, y: 131, w: 198, h: 196 },
     points: {
       led: { dx: -6, y: 4 }, sw: { dx: 0, y: 0 }, btn: { y: 0 },
       // (its clocks by the chip)
-      ...row(['clk 0', 'fpga_clk2_50 0', 'fpga_clk3_50 0'], 343, 200, 0, 10, { exit: 'left' }),
+      ...row(['clk 0', 'fpga_clk2_50 0', 'fpga_clk3_50 0'], 366, 220, 0, 10, { exit: 'left' }),
     },
   },
   'de2-115': {

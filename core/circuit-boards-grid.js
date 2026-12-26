@@ -157,11 +157,11 @@ export const BOARD_ART = {
   'de0-cv': { w: 908, h: 705, pitch: 19.05, pin1: [718, 210] },
   'de0-nano': { w: 902, h: 588, pitch: 30.48, pin1: [196, 56] },
   // (#6758, Terasic's: the DE1-SoC's pin 1 JP1's 1, the top of its left 2 x 20 header upright on its right side (166 x 130
-  // mm: a pitch 14 pixels); the DE10-Nano's JP1's 1, the left of its top edge's header's inner row (103.6 x 65.4 mm, its
-  // mechanical drawing's: a pitch 22); the DE2-115's JP5's 1, the top of its 2 x 20 header upright by its HSMC connector
+  // mm: a pitch 14 pixels); the DE10-Nano's JP1's 1, the left of its top edge's header's inner row (106.9 x 68.6 mm, its
+  // mechanical drawing's, #10731: a pitch 22); the DE2-115's JP5's 1, the top of its 2 x 20 header upright by its HSMC connector
   // (210.8 x 156 mm: a pitch 12)
   'de1-soc': { w: 915, h: 717, pitch: 14, pin1: [768, 224] },
-  'de10-nano': { w: 898, h: 567, pitch: 22, pin1: [185, 33] },
+  'de10-nano': { w: 926, h: 594, pitch: 22, pin1: [201, 35] },
   'de2-115': { w: 996, h: 737, pitch: 12, pin1: [866, 234], lcd: true },
   // (#6638: the UPduino v3, 62 x 22.2 mm at 15 pixels a millimetre, its pin 1 J3's pin 24, the left end of its bottom row)
   upduino: { w: 930, h: 334, pitch: 38.1, pin1: [28.5, 300] },
