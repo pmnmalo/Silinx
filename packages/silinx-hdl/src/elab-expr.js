@@ -17,6 +17,7 @@ import {
 import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, joins, ownVector, positional, stringOf, svMethod, turnTo } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
+import { divisionByInteger } from './elab-division.js';
 import { besideSigned, bitOf, castSlice, concatNode, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, withLength } from './elab-sign.js';
 export { BUILTIN_SUBPROGRAMS, TEXTIO_PROCS, aggregateParamType, bindTextio, boundFunction, checkCallNesting, pickOverload, positional } from './elab-call.js';
 
@@ -662,6 +663,8 @@ function bindBinary1(E, e, expect, loc, a) {
     if (E.lang === 'vhdl') { n.vs = true; if (a.t.mark === 'bit_vector') n.fill = true; }
     return n;
   }
+  const wider = E.lang === 'vhdl' && (o === '/' || o === 'mod' || o === 'rem') && divisionByInteger(E, o, a, b);   // (#11206)
+  if (wider) return wider;
   if (E.lang === 'vhdl' && (ARITH.has(o) && o !== '**')) [a, b] = harmonizeVhdl(a, b);
   if (E.lang === 'vhdl' && ARITH.has(o) && o !== '**') [a, b] = mixedSign(a, b);
   const s = a.t.s && b.t.s;

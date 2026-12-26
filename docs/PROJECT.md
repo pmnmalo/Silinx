@@ -522,6 +522,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     simulation top runs its bench by Try it for `time_ns` (its inputs as they are), as the interface's Simulate runs it
     (#8129): `The bench has no HDL test bench: its circuit run by Try it for <n> ns, its inputs as they are (#8219).`;
     what only an HDL test bench takes (signals, model, pause, forces…) refused.
+* **numeric_std's `/`, `mod` and `rem` of a vector and an integer** (#11206, `packages/silinx-hdl/src/elab-division.js`)
+  are the package's when the integer does not fit the vector: computed at the wider of the two widths, the result then
+  of the vector's (a signed one keeps its sign bit, as `resize`), so `e(1 downto 0) mod 5` is `e(1 downto 0)`, not 0.
+  The simulator, the synthesis, the C model and Convert to Verilog agree with GHDL's `ieee.numeric_std`, whose table is
+  the test's (`test/fixtures/numeric-std-division.txt`); its odd ends are kept: a vector divided by an integer that does
+  not fit it is 0 (in 4 bits, -8 / 8 too), and -16 / -1 is -8. An integer that is no constant is as wide as its subtype,
+  or as the vector `to_integer` reads: a `natural` with no range makes a divider of 31 bits. Divided by 0, x.
 * **The sign of a VHDL vector** (#9952, `packages/silinx-hdl/src/elab-sign.js`) is numeric_std's, the same in the
   simulation, the synthesis and View C Model: a string literal beside a `signed` is a `signed` (`c(3 downto 0) = "1000"`
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,

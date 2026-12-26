@@ -7,7 +7,7 @@
 // packages' names, procedures, a wait in a process with a sensitivity list…). Isomorphic ES module.
 import { at, atLine, cannot, intOf, intRangeBits, reservedInVerilog, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
 import { walkItems } from './util.js';
-import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, convertOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
+import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, byInteger, convertOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
 import { arrayAssigns, arrayCompare, arrayNamed } from './translate-ver-arrays.js';
 import { chosenOf, functionsOf } from './translate-vhdl-types.js';
 import { componentOf, unmappedDefaults } from '../packages/silinx-hdl/src/vhdl-components.js';
@@ -925,7 +925,8 @@ function binary1V(cx, e, a) {
   const p = PREC[o];
   if (p == null) return cannot(`the operator '${e.o}'`, e);
   const t = ['==', '!=', '<', '<=', '>', '>=', '&&', '||'].includes(o) ? 'bool' : a.t === 'int' ? b.t : a.t;
-  return e.o === 'mod' ? modOf(a, b, t, intOf(e.b)) : binaryOf(o, a, b, t);
+  const r = e.o === 'mod' ? modOf(a, b, t, intOf(e.b)) : binaryOf(o, a, b, t);
+  return o === '/' || o === '%' ? byInteger(e.o, r, a, b, intOf(a.int ? e.a : e.b)) : r;
 }
 function attrV(cx, e) {
   const R = e.prefix?.op === 'ref' ? typeOfExpr(cx, e.prefix) : null;
