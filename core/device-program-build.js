@@ -1,13 +1,13 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A microcontroller device's program found and compiled by the toolchains it is given (moved from web/js/bench-firmware-build.js,
 // #7894), written nowhere: an Arduino's .asm by Silinx's AVR assembler (#5933), its sketch by avr-gcc (#5934); a PIC24's
-// assembly by silinx-pic24's (#5932), its C by Silinx's XC16 (#7813); an STM32's (#6647) and a Raspberry Pi Pico's C (#9231)
+// assembly by silinx-pic24's (#5932), its C and a dsPIC33's (#11044) by Silinx's XC16 (#7813); an STM32's (#6647) and a Raspberry Pi Pico's C (#9231)
 // by clang-arm, an ESP32-C3's by clang-riscv (#9232), an MSP430's by msp430-elf-gcc (#6648), a PIC16's by Silinx's own
 // compiler (#10325). What a build does with it (its files, its record) is its caller's: the
 // page's Build and Build All (web/js/bench-firmware-build.js). Isomorphic module.
 import { assembleNode, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
-import { isPic24, nodeProgram } from './xc16-compile.js';
+import { isXc16, nodeProgram } from './xc16-compile.js';
 import { buildRecordPath, isEsp32c3C, isGivenFirmware, isMsp430, isPic16, isRa4m1, isRp2040C, isStm32, nodeEsp32c3, nodeMsp430, nodePic16, nodeRa4m1, nodeRp2040, nodeStm32 } from './bench-plan.js';
 import { builtFirmwarePath } from './bench-layout.js';
 import { isPythonNode } from './python-build.js';
@@ -24,7 +24,7 @@ export function nodeProgramOf(node, files) {
   if (isRa4m1(node)) return of('ra4m1', nodeRa4m1(node, files));
   if (isMsp430(node)) return of('msp430', nodeMsp430(node, files));
   if (isPic16(node)) return of('pic16', nodePic16(node, files));
-  if (isPic24(node)) {
+  if (isXc16(node)) {
     const asm = nodePic24Assembly(node, files);
     return asm ? of('pic24-asm', asm) : of('pic24-c', nodeProgram(node, files));
   }

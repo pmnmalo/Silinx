@@ -63,7 +63,7 @@ function templates(path, cpu) {
   const lang = editorLangOf(path, { cpu });
   if (lang === 'arduino' || (lang === 'cpp' && cpu === 'avr')) return SKETCH;
   if (lang === 'c' && cpu === 'avr') return AVR_C;
-  if ((lang === 'c' || lang === 'cpp') && cpu === 'pic24') return PIC_C;
+  if ((lang === 'c' || lang === 'cpp') && (cpu === 'pic24' || cpu === 'dspic33')) return PIC_C;
   if (lang === 'asm-avr') return AVR_ASM;
   if (lang === 'asm-pic24') return PIC_ASM;
   if (lang === 'python') return [...MICROPYTHON, ...CIRCUITPYTHON];

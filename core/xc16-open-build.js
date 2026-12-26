@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A PIC24 node's C built by Silinx's XC16 (#7813): Microchip's XC16 v2.10 in WebAssembly, the package @silinx/xc16
+// A PIC24's or a dsPIC33's (#11044) C built by Silinx's XC16 (#7813): Microchip's XC16 v2.10 in WebAssembly, the package @silinx/xc16
 // (core/xc16-pin.js), in the browser edition's worker (web/js/xc16-worker.js) and on the local server alike
 // (server/xc16-open.js): the steps Microchip's xc16-gcc would run for core/xc16-compile.js's xc16Commands (or Try it's
 // xc16TryCommands), on the package's runtime: each unit compiled in its order (XC16_OPT, -g, -Wall), linked to
@@ -14,9 +14,7 @@ import { TRY_HARNESS } from './try-c-pic24.js';
 import { mcuBoard } from './bench-doc.js';
 import { relInNode } from './bench-layout.js';
 import { firmwareMemory, memoryLines, xc16Ram } from './mcu-memory.js';
-import { parseHex } from '../packages/silinx-pic24/src/hex.js';
-import { readConfig } from '../packages/silinx-pic24/src/config.js';
-import { FLASH_END } from '../packages/silinx-pic24/src/device.js';
+import { xc16Chip } from './xc16-chip.js';
 
 /**
  * The tools' steps ([{ tool, args }], the package's) that build the node `id`'s program for the device `mcpu`
@@ -72,10 +70,9 @@ export async function buildPic24Node(run, node, prog, read, listed = []) {
     return { ok: false, hex: null, elf: null, size: 0, lines, errors: n, warnings: warnings.length, error: `${id}: its program did not compile (${n} error(s), ${warnings.length} warning(s))` };
   }
   const hex = typeof hexText === 'string' ? hexText : new TextDecoder().decode(hexText);
-  const parsed = parseHex(hex);
+  const chip = await xc16Chip(node.board), parsed = chip.parse(hex);
   // (#6027: the JTAG port left on while the program uses port A, its configuration words the .hex's)
-  const config = readConfig((a) => (a <= FLASH_END ? parsed.program[a >> 1] : parsed.config.get(a) ?? 0xffffff));
-  const jtag = jtagWarning(id, config, await Promise.all(prog.units.map(async (f) => ({ path: f, text: await read(f) }))));
+  const jtag = jtagWarning(id, chip.config(parsed), await Promise.all(prog.units.map(async (f) => ({ path: f, text: await read(f) }))));
   if (jtag) { lines.push(jtag); warnings.push(jtag); }
   lines.push(`${id}: its firmware ${prog.hex}, ${parsed.words} program word(s).`);
   const map = r.out[`out/${id}.map`];

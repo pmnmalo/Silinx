@@ -1,4 +1,4 @@
-// Silinx - a PIC24 node's program compiled by XC16 (#5482, roadmap #5479's phase 1, docs/SPECIFICATION.md): what the local
+// Silinx - a PIC24's or a dsPIC33's (#11044) program compiled by XC16 (#5482, roadmap #5479's phase 1, docs/SPECIFICATION.md): what the local
 // server's Compile Firmware needs besides XC16 itself (server/xc16-compile.js): the node's sources (its folder's C and
 // assembly), its device's options, the commands that make its .hex (xc16-gcc compiles and links to an ELF, xc16-bin2hex
 // writes its Intel HEX), and the compiler's messages as the console says them, by the project's file and line.
@@ -12,8 +12,12 @@ import { nodeArch } from './bench-doc.js';
 import { relInNode, builtFirmwarePath } from './bench-layout.js';
 import { compilerMessages } from './avr-compile.js';
 
-/** Each PIC24 board's device for XC16: its -mcpu, its family (the folder of its linker script) and its script. */
-export const XC16_DEVICES = { 'explorer-1632': { mcpu: '24FJ1024GB610', family: 'PIC24F', gld: 'p24FJ1024GB610.gld' } };
+/** Each board's device for XC16: its -mcpu, its family (the folder of its linker script), its script, and whether silinx-pic24's
+ *  assembler builds a program all in assembly (`asm`: the PIC24's alone, #5932; the dsPIC33's by XC16's, #11044). */
+export const XC16_DEVICES = {
+  'explorer-1632': { mcpu: '24FJ1024GB610', family: 'PIC24F', gld: 'p24FJ1024GB610.gld', asm: true },
+  'explorer-1632-dspic33': { mcpu: '33EP512MU810', family: 'dsPIC33E', gld: 'p33EP512MU810.gld', asm: false },
+};
 /** The optimisation level (XC16's free licence: -O0, -O1, -O2; -O3, -Os and -mpa need a PRO licence). */
 export const XC16_OPT = '-O1';
 /** The heap's size in bytes (the C library's input and output need one: XC16's guide's 512). */
@@ -21,7 +25,7 @@ export const XC16_HEAP = 512;
 /** The Docker image of XC16 on the ISE machine, built from Microchip's Linux installer (never shipped): its tag XC16's version. */
 export const XC16_IMAGE = 'silinx/xc16:2.10';
 // (reported by the monthly Pins workflow, scripts/check-pins.mjs, #5649: Microchip's installer is not public to a workflow)
-export const PINNED = [{ kind: 'reported', name: 'XC16 (the PIC24 nodes\' compiler, its Docker image)', current: XC16_IMAGE,
+export const PINNED = [{ kind: 'reported', name: 'XC16 (the PIC24 and dsPIC33 nodes\' compiler, its Docker image)', current: XC16_IMAGE,
   note: 'Microchip\'s newest XC16 at microchip.com/xc16; the image built again from its installer' }];
 // a node's sources: its C, its headers, its assembly (.s, and .S preprocessed)
 const SOURCE = /\.(c|h|s|S)$/;
@@ -44,8 +48,10 @@ export function nodeProgram(node, files) {
   return { device, sources, units, hex: fw || builtFirmwarePath(node.id, node.id) };
 }
 
-/** Whether the node (a System's) is a PIC24's: its firmware XC16's. */
+/** Whether the node (a System's) is a PIC24's. */
 export const isPic24 = node => nodeArch(node) === 'pic24';
+/** Whether XC16 builds the node's C: a PIC24's or a dsPIC33's (#11044). */
+export const isXc16 = node => Object.hasOwn(XC16_DEVICES, node?.board ?? '');
 
 /**
  * The commands that make the node's .hex in its build folder, from its sources copied into src/ (`units`: their paths
@@ -92,7 +98,7 @@ const rootArg = rest => (/^[\w./=,:+-]+$/.test(rest) ? `"${ROOT}${rest}"` : `"${
 export function xc16Script({ id, device, units, harness, commands = xc16Commands }) {
   const cmds = commands({ id, device, units, harness, bin: '$XC16_BIN', root: ROOT })
     .map(([c, a]) => [`"${c}"`, ...a.map((x, i) => (a[i - 1] === '-T' && x.startsWith(`${ROOT}/`) ? rootArg(x.slice(ROOT.length)) : sh(x)))].join(' '));
-  return ['#!/bin/bash', '# Silinx: a PIC24 node\'s firmware made by XC16 (#5482)',
+  return ['#!/bin/bash', '# Silinx: a device\'s firmware made by XC16 (#5482)',
     'if [ -z "$XC16_BIN" ]; then',
     '  gcc=$(command -v xc16-gcc || ls -d /opt/microchip/xc16/*/bin/xc16-gcc 2>/dev/null | sort -V | tail -n 1)',
     '  [ -n "$gcc" ] || { echo "ERROR: no xc16-gcc in this image" >&2; exit 127; }',

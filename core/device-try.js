@@ -13,7 +13,7 @@
 import { mcuBoard } from './bench-doc.js';
 import { relInNode } from './bench-layout.js';
 import { nodeAssembly, nodeSketch } from './avr-compile.js';
-import { nodeProgram, isPic24 } from './xc16-compile.js';
+import { nodeProgram, isXc16 } from './xc16-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
 import { isRa4m1, isStm32, nodeArm, isMsp430, nodeMsp430, isRp2040C, nodeRp2040, isEsp32c3C, nodeEsp32c3 } from './bench-plan.js';
 import { isPythonNode } from './python-build.js';
@@ -35,7 +35,7 @@ function program(n, files) {
     const f = py.find(x => x === n.firmware) || py.find(x => /\/main\.py$/i.test(x)) || py.find(x => /\/code\.py$/i.test(x)) || py[0];
     return f ? { file: f } : { error: `${n.id}: no .py in its folder ${n.id}/ to try` };
   }
-  if (isPic24(n)) {
+  if (isXc16(n)) {
     const asm = nodePic24Assembly(n, files);
     if (asm?.error) return asm;
     if (asm) return { file: asm.main };

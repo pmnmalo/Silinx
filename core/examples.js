@@ -13,7 +13,7 @@ export const SYSTEM_ORDER = ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart
  *  one microcontroller node, its board named), by Board Type (core/processor-board.js BOARD_TYPES' ids): the FPGA
  *  examples' designs (blinky, traffic, stopwatch, clock, lock), the same behaviour on the board's own LEDs, buttons
  *  and display, named with the board's suffix, so that the hardware and the software solutions of a problem compare.
- *  The Explorer 16/32's in PIC24 assembly; the Pico's in MicroPython on its shield (#5898: LEDs, buttons, switches,
+ *  The Explorer 16/32's in C (XC16's); the Pico's in MicroPython on its shield (#5898: LEDs, buttons, switches,
  *  an LCD), uart on its console; the ESP32's the same (its uart reads its console a line at a time, #6171); the Arduino's
  *  sketches (C++) on its shield, its LEDs on a 74HC595, uart on its USB serial port (#6171). */
 export const PROCESSOR_EXAMPLES = {
@@ -23,6 +23,8 @@ export const PROCESSOR_EXAMPLES = {
     // (the Uno R4 Minima's and the WiFi's, #10124: the STM32 boards' programs in C on the LaunchPads' shield; scripts/uno-r4-examples.mjs)
     ...['unor4', 'unor4wifi'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`))],
   pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
+  // (the same board's with its dsPIC33 module, #11044: the PIC24's programs, its LCD on this chip's parallel port)
+  dspic33: ['blinky', 'traffic', 'stopwatch', 'clock', 'lock'].map(n => `${n}-dspic33`),
   // (the PICDEMs', #10325: in C, built by Silinx's own compiler; the PICDEM 4 has no display here, so no stopwatch nor clock)
   pic16: [...['blinky', 'traffic', 'stopwatch', 'clock', 'lock'].map(n => `${n}-picdem2plus`), ...['blinky', 'traffic', 'lock'].map(n => `${n}-picdem4`)],
   rp2040: ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'],

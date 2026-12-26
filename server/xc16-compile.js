@@ -1,4 +1,4 @@
-// Silinx - a System's PIC24 node's firmware compiled by XC16 (#5482, roadmap #5479's phase 1, docs/SPECIFICATION.md): its
+// Silinx - a System's PIC24's or dsPIC33's (#11044) firmware compiled by XC16 (#5482, roadmap #5479's phase 1, docs/SPECIFICATION.md): its
 // node's Compile Firmware (server/avr-compile.js's startFirmwareCompile, which hands a PIC24 node here; Build All's,
 // server/bench-build-all.js). XC16 is the user's, as ISE is (Silinx installs nothing, ships nothing of it), found in one
 // of two places (detectXc16):
@@ -22,11 +22,9 @@ import { loadConfig, which } from './toolchain.js';
 import { localImage, runInImage, runInLocalImage } from './image-remote.js';
 import { XC16_IMAGE, XC16_OPT, jtagWarning, nodeProgram, pic24FileOf, xc16Commands, xc16Messages, xc16Script } from '../core/xc16-compile.js';
 import { mcuBoard } from '../core/bench-doc.js';
-import { parseHex } from '../packages/silinx-pic24/src/hex.js';
 import { isPic30Elf } from '../core/pic24-c-debug.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
-import { readConfig } from '../packages/silinx-pic24/src/config.js';
-import { FLASH_END } from '../packages/silinx-pic24/src/device.js';
+import { xc16Chip } from '../core/xc16-chip.js';
 import { takeBuildRecord, writeBuildRecord, emptyBuildFolder } from './bench-plan.js';
 import { listedCode } from '../core/listed-code.js';
 import { pic24PlanSources } from '../core/bench-plan.js';
@@ -178,6 +176,8 @@ export async function compilePic24(job, name, sys, node, tool = null) {
  */
 export async function runXc16(quiet, { name, node, root, tool, commands, device, units, harness, remoteTag = 'xc16' }, said) {
   if (tool.via === 'silinx') return runOpenXc16(quiet, { root, id: node.id, device, units, harness });
+  // (this computer's XC16 with the device's family installed: detectXc16 looks at the PIC24F's alone)
+  if (tool.via === 'local' && !fss.existsSync(path.join(tool.root, 'support', device.family, 'gld', device.gld))) throw new P.HttpError(400, `${node.id}: XC16 ${tool.version || ''} installed here has no linker script of the ${mcuBoard(node.board).mcu} (its ${device.family} support)`.replace('  ', ' '));
   if (tool.via === 'local') return runLocal(quiet, root, commands({ id: node.id, device, units, harness, bin: tool.bin, root: tool.root }), null);
   await fs.writeFile(path.join(root, 'build.sh'), xc16Script({ id: node.id, device, units, harness, commands }));
   if (tool.via === 'docker') return runInLocalImage(quiet, { root, image: tool.image, docker: tool.docker }, null);
@@ -214,13 +214,13 @@ export async function xc16Build(job, name, node, files, tool, listed = []) {
   }
   const hex = await fs.readFile(path.join(root, 'out', `${node.id}.hex`), 'utf8').catch(() => null);
   if (hex == null) throw new Error(`${node.id}: xc16-bin2hex made no out/${node.id}.hex`);
+  const chip = await xc16Chip(node.board);
   let parsed;
-  try { parsed = parseHex(hex); } catch (e) { throw new Error(`${node.id}: XC16's out/${node.id}.hex: ${e.message}`); }
+  try { parsed = chip.parse(hex); } catch (e) { throw new Error(`${node.id}: XC16's out/${node.id}.hex: ${e.message}`); }
   const words = parsed.words;
   // (#6027: the JTAG port left on while the program uses port A, its configuration words the .hex's)
-  const config = readConfig(a => (a <= FLASH_END ? parsed.program[a >> 1] : parsed.config.get(a) ?? 0xffffff));
   const texts = await Promise.all(prog.units.map(async f => ({ path: f, text: await fs.readFile(P.safeJoin(P.projectDir(name), f), 'utf8').catch(() => '') })));
-  const jtag = jtagWarning(node.id, config, texts);
+  const jtag = jtagWarning(node.id, chip.config(parsed), texts);
   if (jtag) { job.log(jtag); warnings.push(jtag); }
   await P.writeFile(name, prog.hex, hex);
   // (its ELF kept, its debugger's: its C lines and globals in a Simulate run, #7069: core/pic24-c-debug.js)

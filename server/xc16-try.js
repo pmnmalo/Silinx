@@ -10,7 +10,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { relInNode } from '../core/bench-layout.js';
-import { isPic24, nodeProgram, pic24FileOf, xc16Messages, xc16TryCommands } from '../core/xc16-compile.js';
+import { isXc16, nodeProgram, pic24FileOf, xc16Messages, xc16TryCommands } from '../core/xc16-compile.js';
 import { TRY_HARNESS, TRY_PIC24_CYCLES, tryPic24Function } from '../core/try-c-pic24.js';
 
 // the node's sources (`texts`: path → text) and the caller written into a fresh build folder; its path
@@ -53,9 +53,9 @@ export async function tryPic24(name, { file, fn, args = [], text = null, maxCycl
   const pj = await P.readProject(name);
   const { projectSystemOf } = await import('./bench-plan.js');
   const { model } = await projectSystemOf(name);
-  const node = model.nodes.find(n => isPic24(n) && relInNode(file, n.id) != null);
-  if (!node) throw new P.HttpError(400, `${file} is in no PIC24 node's folder of the project '${name}'`);
-  if (!/\.c$/i.test(file)) throw new P.HttpError(400, `${file}: a PIC24's function is tried in its C (a .c file)`);
+  const node = model.nodes.find(n => isXc16(n) && relInNode(file, n.id) != null);
+  if (!node) throw new P.HttpError(400, `${file} is in no PIC24's nor dsPIC33's folder of the project '${name}'`);
+  if (!/\.c$/i.test(file)) throw new P.HttpError(400, `${file}: a function is tried in its C (a .c file)`);
   const prog = nodeProgram(node, await P.fileTree(name));
   if (prog.error) throw new P.HttpError(400, prog.error);
   const texts = {};
@@ -67,7 +67,7 @@ export async function tryPic24(name, { file, fn, args = [], text = null, maxCycl
   // Silinx's in WebAssembly runs in its sandbox)
   const refusal = (await import('./avr-compile.js')).nativeRefusal(name, pj, { xc16: tool.available ? tool : null });
   if (refusal) throw new P.HttpError(403, refusal);
-  if (!tool.available) throw new P.HttpError(400, `Try it a PIC24's C needs XC16 on the local server or the ISE machine: ${tool.reason}`);
+  if (!tool.available) throw new P.HttpError(400, `Try it XC16's C needs XC16 on the local server or the ISE machine: ${tool.reason}`);
   const files = { [relInNode(file, node.id)]: texts[file] };
   const r = await tryPic24Function({ build: o => build(name, node, prog, texts, o.harness, tool), board: node.board, files, file: relInNode(file, node.id), fn, args, maxCycles });
   return { node: node.id, ...r };

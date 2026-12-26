@@ -15,7 +15,7 @@ import { relInNode } from './bench-layout.js';
 import { readFirmware } from './avr-firmware.js';
 import { avrFlash } from './avr-chips.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
-import { isPic24, nodeProgram } from './xc16-compile.js';
+import { isXc16, nodeProgram } from './xc16-compile.js';
 import { pic24CDebug } from './pic24-c-debug.js';
 import { mcuBoard } from './bench-doc.js';
 import { isRa4m1, isStm32, nodeArm, isMsp430, nodeMsp430, isEsp32c3C, nodeEsp32c3, isRp2040C, nodeRp2040 } from './bench-plan.js';
@@ -61,7 +61,7 @@ export async function programDebug(node, files, read, hex) {
       if (prog.error || prog.hex !== node.firmware) return null;
       return await msp430HexDebug(node, files, read, hex, prog.device);
     }
-    if (isPic24(node)) {
+    if (isXc16(node)) {
       const prog = nodePic24Assembly(node, files);
       // (a C program's, #7069: its Build's ELF, XC16's)
       if (!prog) return pic24CDebugOf(node, files, read, hex);
@@ -92,7 +92,7 @@ export async function programDebug(node, files, read, hex) {
   return { file, vars: data.filter(v => v.size <= VAR_MAX), data, routines, code, lines: Object.entries(code).map(([line, addr]) => ({ file, line: Number(line), addr })) };
 }
 
-// a PIC24's C program's (#7069): its Build's ELF (XC16's, core/pic24-c-debug.js), its firmware's; its sources its build
+// a PIC24's or a dsPIC33's (#11044) C program's (#7069): its Build's ELF (XC16's, core/pic24-c-debug.js), its firmware's; its sources its build
 // folder's src/ (server/xc16-compile.js), its globals its variables
 async function pic24CDebugOf(node, files, read, hex) {
   const prog = nodeProgram(node, files);
@@ -100,12 +100,12 @@ async function pic24CDebugOf(node, files, read, hex) {
   let elf;
   try { elf = elfFromText(await read(debugElfPath(node.id))); } catch { return null; }
   if (!elf) return null;
-  const { parseHex } = await import('../packages/silinx-pic24/src/hex.js');
+  const chip = await (await import('./xc16-chip.js')).xc16Chip(node.board);
   let program;
-  try { program = parseHex(hex).program; } catch { return null; }
+  try { program = chip.parse(hex).program; } catch { return null; }
   // (its sources by their build folder's names, src/…, or by their own in the node's folder, as XC16 built elsewhere has them)
   const names = Object.fromEntries(prog.units.flatMap(f => [[relInNode(f, node.id), f], [`src/${relInNode(f, node.id)}`, f]]));
-  const d = pic24CDebug(elf, program, names);
+  const d = pic24CDebug(elf, program, names, chip.ram);
   return d && { file: d.lines[0].file, vars: d.data.filter(v => v.size <= VAR_MAX), data: d.data, routines: d.routines, code: {}, lines: d.lines };
 }
 

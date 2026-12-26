@@ -79,9 +79,9 @@ export const DEVICE_CLASSES = {
       pic24: { text: 'a PIC24', type: 'PIC24', buses: BUSES, usbUart: 'UART', firmware: 'firmware: a .hex of the project (XC16\'s)',
         builds: ['pic24-asm', 'xc16'], programmers: ['pickit'], langs: ['c'], sources: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
         imports: ['.c', '.h', '.s', '.asm', '.hex', DRAWING], exts: GNU_ASM },
-      // (its C written here, built outside Silinx: no dsPIC33 C compiler of Silinx's yet, #5506; no I²C bus of its board's)
-      dspic33: { text: 'a dsPIC33', type: 'dsPIC33', buses: ['spi'], usbUart: 'UART', firmware: 'firmware: a .hex of the project (made outside Silinx: XC16\'s)', outside: 'XC16',
-        builds: [], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
+      // (its C by Silinx's XC16, #11044; its drawings' C not made yet; no I²C bus of its board's)
+      dspic33: { text: 'a dsPIC33', type: 'dsPIC33', buses: ['spi'], usbUart: 'UART', firmware: 'firmware: a .hex of the project (XC16\'s)',
+        builds: ['xc16'], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },
       // (its C the same way, no PIC32 C compiler of Silinx's yet, #5506; its I²C modules not in its engine yet)
       pic32: { text: 'a PIC32', type: 'PIC32', buses: ['spi'], usbUart: 'UART', firmware: 'firmware: a .hex of the project (made outside Silinx: XC32\'s)', outside: 'XC32',
         builds: [], programmers: ['ipe'], langs: ['c'], sources: ['c_source', 'c_header'], imports: ['.c', '.h', '.hex'] },

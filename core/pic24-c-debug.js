@@ -8,8 +8,6 @@
 // the memory's labels). Isomorphic module, no DOM.
 import { elfSections, elfSection, elfSymbols, dwarfLines } from './elf-dwarf.js';
 
-// the data memory's addresses (silinx-pic24's RAM_START and RAM_END: not imported, this module loaded where no PIC24 runs)
-const RAM = [0x0800, 0x8800];
 const EM_DSPIC30F = 118;
 
 /** Whether the bytes are XC16's ELF (32-bit, little-endian, its machine EM_DSPIC30F). */
@@ -25,10 +23,10 @@ const cName = s => s.replace(/^_/, '');
 /**
  * The debugging of the C program whose ELF is `elf` (its bytes), its firmware's program memory `program` (its words by
  * their PC / 2, silinx-pic24's parseHex), `names` mapping a source's name as XC16 had it (src/main.c) to its project's
- * path (pic/main.c): { lines: [{ file, line, addr (its PC) }], routines: [{ name, addr }], data: [{ name, addr (its data
+ * path (pic/main.c), `ram` its chip's data memory (its first and last byte, core/xc16-chip.js's): { lines: [{ file, line, addr (its PC) }], routines: [{ name, addr }], data: [{ name, addr (its data
  * memory's byte), size }] }, or null (not XC16's ELF, not the firmware's, no line of the project's).
  */
-export function pic24CDebug(elf, program, names) {
+export function pic24CDebug(elf, program, names, ram = [0x0800, 0x87ff]) {
   if (!isPic30Elf(elf) || !program) return null;
   // (its code the firmware's: each .text's words at their PC)
   for (const s of elfSections(elf).filter(x => x.name === '.text')) {
@@ -54,7 +52,7 @@ export function pic24CDebug(elf, program, names) {
   const syms = elfSymbols(elf), secs = elfSections(elf);
   const routines = syms.filter(s => s.type === 2 && s.size > 0).map(s => ({ name: cName(s.name), addr: s.value }));
   // (a constant's section is not written to; a symbol of no section, its section's number none of the ELF's, by its address)
-  const data = syms.filter(s => s.type === 1 && s.size > 0 && (!secs[s.section] || isDataSection(secs[s.section])) && s.value >= RAM[0] && s.value < RAM[1] && !s.name.startsWith('__'))
+  const data = syms.filter(s => s.type === 1 && s.size > 0 && (!secs[s.section] || isDataSection(secs[s.section])) && s.value >= ram[0] && s.value <= ram[1] && !s.name.startsWith('__'))
     .map(s => ({ name: cName(s.name), addr: s.value, size: s.size })).sort((a, b) => a.addr - b.addr);
   return { lines, routines, data };
 }

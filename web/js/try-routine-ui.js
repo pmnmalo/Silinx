@@ -21,7 +21,7 @@ import { filesState } from './state-files.js';
 import { relInNode } from '/core/bench-layout.js';
 import { mcuBoard } from '/core/bench-doc.js';
 import { nodeSketch } from '/core/avr-compile.js';   // (the page's start's already: a dynamic import would make it a namespace there)
-import { isPic24 } from '/core/xc16-compile.js';
+import { isXc16 } from '/core/xc16-compile.js';
 import { parseRegisters, routinesOf, tryRoutine } from '/core/try-routine.js';
 
 // the processor node of the file `path` (its folder's), or null
@@ -211,7 +211,7 @@ export async function toggleTryRoutine(d, el, path, btn) {
   const node = nodeOf(path);
   if (!node) { logError(`Try it: ${path} is in no processor node's folder`); return; }
   const build = mcuBoard(node.board)?.build;
-  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : build === 'stm32' || build === 'ra4m1' ? STM32_ASM : ASM) : /\.py$/i.test(path) ? PY : isPic24(node) ? PIC24_C : build === 'stm32' || build === 'ra4m1' ? STM32_C : build === 'rp2040' ? RP2040_C : build === 'esp32c3' ? ESP32C3_C : build === 'msp430' ? MSP430_C : C;
+  const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : build === 'stm32' || build === 'ra4m1' ? STM32_ASM : ASM) : /\.py$/i.test(path) ? PY : isXc16(node) ? PIC24_C : build === 'stm32' || build === 'ra4m1' ? STM32_C : build === 'rp2040' ? RP2040_C : build === 'esp32c3' ? ESP32C3_C : build === 'msp430' ? MSP430_C : C;
   const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });
   const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: kind.title[1] });
   const out = h('div', { class: 'try-routine-out' });

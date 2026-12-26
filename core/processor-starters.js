@@ -162,10 +162,10 @@ void main(void) {
 }
 `;
 
-// the Explorer 16/32's with a dsPIC33 (#5506), for XC16: its LED D3 (RA0) blinked every half second, at the FRC's Fcy
-const dspic33Starter = (b) => `/* main.c: the starter program of an ${b.name} project, for Microchip's XC16. Its LED D3 (RA0)
- * blinks every half second. Silinx has no compiler for it: build it in MPLAB X with XC16, import the .hex into this folder and
- * make it the device's Firmware (its Properties), then try it on its board (Try it). */
+// the Explorer 16/32's with a dsPIC33 (#5506), built by Silinx's XC16 (#11044): its LED D3 (RA0) blinked every half second, at
+// the FRC's Fcy
+const dspic33Starter = (b) => `/* main.c: the starter program of an ${b.name} project. Its LED D3 (RA0)
+ * blinks every half second. Build it (Implement ▸ Build), then try it on its board (Try it). */
 #define FCY 3685000UL         /* the instruction clock, for __delay_ms: the FRC, 7.37 MHz, divided by 2 */
 #include <xc.h>
 #include <libpic30.h>
@@ -340,7 +340,7 @@ export const STARTERS = {
   // (its .hex built when it runs or by its Build into the project's build/, #7787: none shipped)
   avr: { assembly: (b, id) => ({ firmware: builtFirmwarePath(id, 'blink'), files: [{ path: `${id}/blink.asm`, text: AVR_ASMS[b.id] ?? AVR_ASM }] }) },
   pic24: { c: inC((b) => pic24Starter(b.id)) },                  // (by Silinx's XC16, #7896)
-  dspic33: { c: outsideC(dspic33Starter) },                      // (by XC16, #5506)
+  dspic33: { c: inC(dspic33Starter) },                           // (by Silinx's XC16, #5506, #11044)
   pic32: { c: outsideC(pic32Starter) },                          // (by XC32, #5506)
   pic16: { c: inC((b) => pic16Starter(b)) },                     // (by Silinx's own compiler, #5506, #10325)
   rp2040: { micropython: inPython((b) => MICROPYTHON(b.name, b.id === 'pico-w' ? '"LED"' : 25)), circuitpython: circuitPython, c: inC((b) => picoCStarter(b.id)) },

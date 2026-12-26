@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// Try it a C function of a PIC24 (#6652, #6541's phase 3 for XC16's C; an Arduino's: core/try-c.js): a function of a
+// Try it a C function of a PIC24 or a dsPIC33 (#11044) (#6652, #6541's phase 3 for XC16's C; an Arduino's: core/try-c.js): a function of a
 // PIC24 node's .c (its top-level definitions of scalar parameters and result, as an Arduino's: core/try-c.js cFunctions)
 // called with its arguments by a caller generated in place of the program's main() (pic24Harness; the node's own C
 // compiled with -Dmain=__silinx_user_main, not run: core/xc16-compile.js xc16TryCommands), the program built by XC16
@@ -11,7 +11,8 @@
 // the same lines (core/try-c.js cLines). Isomorphic module, no DOM.
 import { cFunctions, cLines, TYPES } from './try-c.js';
 import { mcuBoard } from './bench-doc.js';
-import { isPic24 } from './xc16-compile.js';
+import { isXc16 } from './xc16-compile.js';
+import { xc16Chip } from './xc16-chip.js';
 import { elfSections, elfSymbols } from './elf-dwarf.js';
 import { isDataSection } from './pic24-c-debug.js';
 
@@ -19,8 +20,6 @@ import { isDataSection } from './pic24-c-debug.js';
 export const TRY_PIC24_CYCLES = 5e6;
 /** The caller's file, beside the node's sources (its messages said by this name). */
 export const TRY_HARNESS = '__silinx_try.c';
-// the data memory (its SFRs below 0x800, its RAM to 0x87FF): a global's address
-const RAM = [0x800, 0x87ff];
 
 /** The caller of the function `f` (cFunctions') with the arguments `args`, in place of the program's main(). */
 export function pic24Harness(f, args) {
@@ -40,11 +39,11 @@ function resultOf(type, bytes) {
   return signed && u >= 2 ** (8 * n - 1) ? u - 2 ** (8 * n) : u;
 }
 
-/** The program's C globals (the ELF `elf`'s objects of 1 to 4 bytes in data memory): [{ name (its C name), addr, size }]. */
-export function pic24Globals(elf) {
+/** The program's C globals (the ELF `elf`'s objects of 1 to 4 bytes in the data memory `ram`, its first and last byte): [{ name (its C name), addr, size }]. */
+export function pic24Globals(elf, ram = [0x800, 0x87ff]) {
   const secs = elfSections(elf);
   return elfSymbols(elf).filter(s => s.type === 1 && s.size >= 1 && s.size <= 4 && isDataSection(secs[s.section])
-    && /^_[A-Za-z]/.test(s.name) && s.value >= RAM[0] && s.value + s.size - 1 <= RAM[1])
+    && /^_[A-Za-z]/.test(s.name) && s.value >= ram[0] && s.value + s.size - 1 <= ram[1])
     .map(s => ({ name: s.name.slice(1), addr: s.value, size: s.size }));
 }
 
@@ -56,7 +55,7 @@ export function pic24Globals(elf) {
  */
 export async function tryPic24Function({ build, board, files, file, fn, args = [], maxCycles = TRY_PIC24_CYCLES }) {
   const b = mcuBoard(board);
-  if (!isPic24({ board })) return { error: `a PIC24's C function is tried on a PIC24's node (not ${board})` };
+  if (!isXc16({ board })) return { error: `a C function of XC16's is tried on a PIC24's or a dsPIC33's node (not ${board})` };
   const fns = cFunctions(files[file] ?? '', file), f = fns.find(x => x.name === fn);
   if (!f) return { error: `no function '${fn}' of scalar parameters in ${file} (its functions: ${fns.map(x => x.name).join(', ') || 'none'})` };
   if (args.length !== f.params.length) return { error: `${fn} takes ${f.params.length} argument(s) (${f.params.map(p => `${p.type} ${p.name}`).join(', ') || 'none'}), not ${args.length}` };
@@ -65,7 +64,8 @@ export async function tryPic24Function({ build, board, files, file, fn, args = [
   // (a C function's symbol: its name with XC16's underscore)
   const sym = elfSymbols(r.elf).find(s => s.type === 2 && s.name === `_${fn}`);
   if (!sym) return { error: `${fn}: not in its program (inlined or left out by the linker)` };
-  const run = await callIn(r.hex, b, sym.value, pic24Globals(r.elf), maxCycles);
+  const chip = await xc16Chip(board);
+  const run = await callIn(r.hex, b, chip, sym.value, pic24Globals(r.elf, chip.ram), maxCycles);
   if (run.error) return run;
   const { w, ...out } = run, result = run.returned ? resultOf(f.ret, w) : null;
   // (XC16's warnings on its program, as Compile Firmware's lines)
@@ -73,17 +73,17 @@ export async function tryPic24Function({ build, board, files, file, fn, args = [
   return { name: fn, ...out, result, warnings, lines: cLines(f, args, run, result) };
 }
 
-// the program (its .hex `hex`) run on the board's PIC24 from its reset to the function's entry (program address
+// the program (its .hex `hex`) run on the board's `chip` (xc16Chip's) from its reset to the function's entry (program address
 // `entry`), then to its return
-async function callIn(hex, b, entry, globals, maxCycles) {
-  const { Pic24Node, Explorer1632 } = await import('../packages/silinx-pic24/src/index.js');
+async function callIn(hex, b, chip, entry, globals, maxCycles) {
+  const { Node, Board } = await chip.emulator();
   let node;
-  try { node = new Pic24Node({ hex, primaryHz: 8e6 }); } catch (e) { return { error: `its program cannot be run: ${e.message}` }; }
-  const ports = new Explorer1632(node.device) && node.device.ports;
+  try { node = new Node({ hex, primaryHz: 8e6 }); } catch (e) { return { error: `its program cannot be run: ${e.message}` }; }
+  const ports = new Board(node.device) && node.device.ports;
   const cpu = node.cpu, m = cpu.mem;
   for (const c0 = cpu.cycles; cpu.pc !== entry; cpu.step()) if (cpu.cycles - c0 > maxCycles) return { error: `its program did not reach the function within ${maxCycles} cycles` };
-  // (a CALL's return address: PC<15:0>, then PC<22:16>, below W15)
-  const sp = m[15], ret = m[(sp - 4) >> 1] | ((m[(sp - 2) >> 1] & 0x7f) << 16);
+  // (a CALL's return address: PC<15:0>, its bit 0 a dsPIC33E's SFA, then PC<22:16>, below W15)
+  const sp = m[15], ret = (m[(sp - 4) >> 1] & 0xfffe) | ((m[(sp - 2) >> 1] & 0x7f) << 16);
   const byte = a => (m[a >> 1] >> ((a & 1) * 8)) & 0xff;
   const val = g => { let x = 0; for (let k = g.size - 1; k >= 0; k--) x = x * 256 + byte(g.addr + k); return x; };
   const level = p => { try { return ports.level(p); } catch { return undefined; } };

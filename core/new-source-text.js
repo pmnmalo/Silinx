@@ -46,7 +46,7 @@ export async function sourceText(kind, { file, lang = 'vhdl', pj = {}, entity, a
     case 'lab': return `${JSON.stringify((await import('./labs.js')).newLab(file, { top: pj.top, simTop: pj.simTop }), null, 2)}\n`;
     // a microcontroller's (#5873: core/source-types.js): its program's files, empty
     case 'sketch': return `// ${file}.ino: an Arduino sketch.\n\nvoid setup() {\n}\n\nvoid loop() {\n}\n`;
-    case 'c_source': return device === 'pic24' ? pic24C(file) : device === 'dspic33' ? `/* ${file}.c: a C source of the dsPIC33's program (XC16). */\n#include <xc.h>\n` : device === 'pic32' ? `/* ${file}.c: a C source of the PIC32's program (XC32). */\n#include <xc.h>\n` : device === 'pic16' ? `/* ${file}.c: a C source of the PIC16's program (xc.h: the device's registers). */\n#include <xc.h>\n` : device === 'stm32' ? `/* ${file}.c: a C source of the program (Silinx's stm32.h: the part's registers). */\n#include "stm32.h"\n` : device === 'ra4m1' ? `/* ${file}.c: a C source of the program (Silinx's ra4m1.h: the part's registers). */\n#include "ra4m1.h"\n` : device === 'msp430' ? `/* ${file}.c: a C source of the program (TI's msp430.h: the device's registers). */\n#include <msp430.h>\n` : `// ${file}.c: a C source of the program.\n`;
+    case 'c_source': return device === 'pic24' ? pic24C(file, 'PIC24') : device === 'dspic33' ? pic24C(file, 'dsPIC33') : device === 'pic32' ? `/* ${file}.c: a C source of the PIC32's program (XC32). */\n#include <xc.h>\n` : device === 'pic16' ? `/* ${file}.c: a C source of the PIC16's program (xc.h: the device's registers). */\n#include <xc.h>\n` : device === 'stm32' ? `/* ${file}.c: a C source of the program (Silinx's stm32.h: the part's registers). */\n#include "stm32.h"\n` : device === 'ra4m1' ? `/* ${file}.c: a C source of the program (Silinx's ra4m1.h: the part's registers). */\n#include "ra4m1.h"\n` : device === 'msp430' ? `/* ${file}.c: a C source of the program (TI's msp430.h: the device's registers). */\n#include <msp430.h>\n` : `// ${file}.c: a C source of the program.\n`;
     case 'cpp_source': return `// ${file}.cpp: a C++ source of the program.\n`;
     case 'assembly': return device === 'pic24' ? pic24Asm(file) : device === 'stm32' || device === 'ra4m1' ? stm32Asm(file) : device === 'msp430' ? msp430Asm(file) : `; ${file}.asm: an AVR assembly program (avra).\nloop:\n    rjmp loop\n`;
     case 'c_header': { const g = `${n.toUpperCase()}_H`; return `// ${file}.h: a C header of the program.\n#ifndef ${g}\n#define ${g}\n\n#endif\n`; }
@@ -55,11 +55,11 @@ export async function sourceText(kind, { file, lang = 'vhdl', pj = {}, entity, a
   }
 }
 
-// a PIC24's C (#6093): its main.c XC16's starter (its device's header, the JTAG port off: RA0, RA1, RA4 and RA5 the
+// a PIC24's C (#6093) and a dsPIC33's (#11044): its main.c XC16's starter (its device's header, the JTAG port off: RA0, RA1, RA4 and RA5 the
 // Explorer 16/32's LEDs D3, D4, D7, D8, #6027; the watchdog off; the LEDs on), another file a unit of the program
-const pic24C = file => (file === 'main'
-  ? `// main.c: the PIC24's program (XC16).\n#include <xc.h>\n\n#pragma config JTAGEN = OFF   // the JTAG port off: RA0, RA1, RA4, RA5 free for the LEDs D3, D4, D7, D8\n#pragma config FWDTEN = OFF   // the watchdog off\n\nint main(void) {\n    ANSA = 0;                  // port A digital\n    TRISA = 0xff00;            // RA0-RA7 outputs: the LEDs D3-D10\n    LATA = 0x00ff;\n    while (1) {\n    }\n}\n`
-  : `// ${file}.c: a C source of the PIC24's program (XC16).\n#include <xc.h>\n`);
+const pic24C = (file, chip) => (file === 'main'
+  ? `// main.c: the ${chip}'s program (XC16).\n#include <xc.h>\n\n${chip === 'PIC24' ? '' : '#pragma config FNOSC = FRC    // the device\'s own oscillator, 7.37 MHz\n'}#pragma config JTAGEN = OFF   // the JTAG port off: RA0, RA1, RA4, RA5 free for the LEDs D3, D4, D7, D8\n#pragma config FWDTEN = OFF   // the watchdog off\n\nint main(void) {\n    ${chip === 'PIC24' ? 'ANSA = 0;    ' : 'ANSELA = 0;  '}              // port A digital\n    TRISA = 0xff00;            // RA0-RA7 outputs: the LEDs D3-D10\n    LATA = 0x00ff;\n    while (1) {\n    }\n}\n`
+  : `// ${file}.c: a C source of the ${chip}'s program (XC16).\n#include <xc.h>\n`);
 // a PIC24's assembly program in xc16-as's syntax (#6093, #5931): its device's names, its entry __reset, the stack, the
 // watchdog off as main.c's (silinx-pic24's assembler builds it, #5932; xc16-as warns that its config directive is deprecated)
 // an STM32's assembly (#6647): GNU as's unified Thumb syntax, a function its C calls (a startup of its own is startup.s)

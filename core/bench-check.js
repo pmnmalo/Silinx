@@ -30,6 +30,7 @@ import { psMapProblems, psFnProblems, psEmioProblems } from './zynq-ps-map.js';
 import { chipNotRun } from './bench-fpga-project.js';
 import { psAlone } from './project-devices.js';
 import { relInNode } from './bench-layout.js';
+import { isXc16 } from './xc16-compile.js';
 
 const node = id => ({ kind: 'node', id });
 const link = id => ({ kind: 'link', id });
@@ -260,7 +261,7 @@ function checkMcu(n, at, { files }, { err, warn }) {
     const both = b && runsPython(boardKind(b)) && compiles(boardKind(b), 'c'), exts = both ? (n.lang === 'c' ? ['hex'] : ['py']) : b?.firmwares ?? ['hex', 'elf'], ext = /\.([a-z0-9]+)$/i.exec(n.firmware)?.[1]?.toLowerCase();
     // (its program in C, a .py still its firmware: what to do, #9231)
     if (both && n.lang === 'c' && ext === 'py') err(`${n.id}: its program is in C, but its firmware ${n.firmware} is a Python program: clear its Firmware (Implement's Build makes its .hex from its C), or set its Base language to MicroPython, in its Properties`, ref);
-    else if (!exts.includes(ext)) err(`${n.id}: its firmware ${n.firmware} is not ${exts.map(e => (e === 'elf' ? 'an .elf' : `a .${e}`)).join(' or ')}${b?.arch === 'pic24' ? ' (XC16\'s Intel HEX)' : ''}`, ref);
+    else if (!exts.includes(ext)) err(`${n.id}: its firmware ${n.firmware} is not ${exts.map(e => (e === 'elf' ? 'an .elf' : `a .${e}`)).join(' or ')}${isXc16(n) ? ' (XC16\'s Intel HEX)' : ''}`, ref);
     // (its build's output, in its folder's build/: made when it runs or is programmed, #7787)
     else if (/^build\//.test(relInNode(n.firmware, n.id) ?? '')) { /* nothing to check */ }
     // (an STM32's .hex its Build makes from its folder's C, #6647: not built yet, a warning)

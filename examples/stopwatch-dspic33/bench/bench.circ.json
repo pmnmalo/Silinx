@@ -1,0 +1,28 @@
+{
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "system": "stopwatch_dspic33",
+  "parts": [
+    {
+      "id": "X1",
+      "type": "explorer-1632-dspic33",
+      "x": 44,
+      "y": 40,
+      "label": "dspic",
+      "firmware": "dspic/build/stopwatch.hex",
+      "lang": "c",
+      "interfaces": [
+        {
+          "name": "UART",
+          "kind": "uart",
+          "baud": 9600,
+          "frame": "8N1"
+        }
+      ]
+    }
+  ],
+  "wires": [],
+  "vhdlStandard": "2008"
+}

@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { XC16_OPEN } from '../core/xc16-pin.js';
+import { XC16_DEVICES } from '../core/xc16-compile.js';
 import { openXc16Steps, runOpenXc16Steps } from '../core/xc16-open-build.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
@@ -18,7 +19,13 @@ const ROOT = path.join(import.meta.dirname, '..');
 process.env.SILINX_XC16_DIR ??= path.join(os.tmpdir(), 'silinx-xc16-tests', XC16_OPEN.version);
 const built = new Map();
 
-/** The program of the folder `dir` (its .c and .h): { code, hex, log }, built once a process. */
+/** Why the dsPIC33's C is not built in this run, or false (#11044): the package pinned is the last with no dsPIC33 support. A newer
+ *  one's pin runs its tests, with nothing to change here. */
+export const NO_DSPIC33 = XC16_OPEN.version === '0.1.2' && 'the pinned @silinx/xc16 0.1.2 builds no dsPIC33: run once a newer version is published and pinned';
+// (the example's folder, its node's: its device)
+const DEVICE = { pic: XC16_DEVICES['explorer-1632'], dspic: XC16_DEVICES['explorer-1632-dspic33'] };
+
+/** The program of the folder `dir` (its .c and .h; its name says its device, DEVICE): { code, hex, log }, built once a process. */
 export function exampleBuild(dir) {
   if (!built.has(dir)) built.set(dir, (async () => {
     const { serverXc16 } = await import('../server/xc16-open.js');
@@ -27,7 +34,7 @@ export function exampleBuild(dir) {
     for (const f of fs.readdirSync(dir).filter((f) => /\.[ch]$/.test(f))) files[`src/${f}`] = fs.readFileSync(path.join(dir, f));
     const units = Object.keys(files).filter((f) => /\.c$/.test(f)).sort();
     const lines = [];
-    const r = await runOpenXc16Steps(xc16, openXc16Steps({ id: 'pic', mcpu: '24FJ1024GB610', units }), files, { log: (l) => lines.push(l) });
+    const r = await runOpenXc16Steps(xc16, openXc16Steps({ id: 'pic', mcpu: DEVICE[path.basename(dir)].mcpu, units }), files, { log: (l) => lines.push(l) });
     const hex = r.out['out/pic.hex'];
     return { code: r.code, log: lines.join('\n'), hex: hex == null ? null : typeof hex === 'string' ? hex : new TextDecoder().decode(hex) };
   })());

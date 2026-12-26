@@ -15,7 +15,7 @@ import { pickitOf } from './boards-mcu.js';
 import { BUILDS, USB_WAYS, archProgrammer, compiles, outsideCompiler, programmedSaid, runsPython } from './device-classes.js';
 import { relInNode, builtFirmwarePath, listedDrawings } from './bench-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
-import { nodeProgram, pic24Sources } from './xc16-compile.js';
+import { isXc16, nodeProgram, pic24Sources } from './xc16-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
 import { listedFiles, nodeBoard, nodeDevice, nodeRefusal } from './bench-fpga-project.js';
 import { bitstreamExtOf } from '../packages/silinx-fpga/src/parts.js';
@@ -291,22 +291,23 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     return { ...e, programmer, state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
   if (outsideCompiler(boardKind(b))) {
-    // (a dsPIC33's or a PIC32's: its .hex given, made outside Silinx, #5506; its C not compiled here)
+    // (a PIC32's: its .hex given, made outside Silinx, #5506; its C not compiled here)
     const fw = /\.hex$/i.test(n.firmware || '') ? n.firmware : null, given = { ...e, programmer: b.programmer, pickit: b.pickit };
     if (fw && exists.has(fw)) return { ...given, image: fw, state: 'given', reason: `its .hex ${fw}, made outside Silinx` };
     return { ...given, state: 'not buildable',
       reason: `Silinx has no C compiler for its ${b.mcu}${fw ? ` and its .hex ${fw} is missing` : ''}: build its C with ${outsideCompiler(boardKind(b))} (in MPLAB X) and give the .hex as its Firmware` };
   }
-  if (b.arch === 'pic24') {
-    // (its assembly alone by silinx-pic24's assembler, #5932; its C and assembly compiled by XC16, #5482; else a .hex given,
-    // made outside Silinx)
+  if (isXc16(n)) {
+    // (its assembly alone by silinx-pic24's assembler, #5932; its C and assembly compiled by XC16, #5482, as a dsPIC33's,
+    // #11044; else a .hex given, made outside Silinx)
+    const by = { programmer: archProgrammer(boardKind(b)), ...(b.pickit ? { pickit: b.pickit } : {}) };
     const asm = nodePic24Assembly(n, files);
-    if (asm && !asm.error) return withState({ ...e, build: 'pic24-asm', image: asm.hex, programmer: 'pickit', sources: asm.sources }, n, { hashes, records, exists });
+    if (asm && !asm.error) return withState({ ...e, build: 'pic24-asm', image: asm.hex, ...by, sources: asm.sources }, n, { hashes, records, exists });
     const prog = nodeProgram(n, files);
-    if (!prog.error) return withState({ ...e, build: 'xc16', image: prog.hex, programmer: 'pickit', sources: withDrawings(pic24PlanSources(files, n.id), n, files) }, n, { hashes, records, exists });
+    if (!prog.error) return withState({ ...e, build: 'xc16', image: prog.hex, ...by, sources: withDrawings(pic24PlanSources(files, n.id), n, files) }, n, { hashes, records, exists });
     const fw = /\.hex$/i.test(n.firmware || '') ? n.firmware : null;
-    if (fw && exists.has(fw)) return { ...e, image: fw, programmer: 'pickit', state: 'given', reason: `its .hex ${fw}, made outside Silinx` };
-    return { ...e, programmer: 'pickit', state: 'not buildable',
+    if (fw && exists.has(fw)) return { ...e, image: fw, ...by, state: 'given', reason: `its .hex ${fw}, made outside Silinx` };
+    return { ...e, ...by, state: 'not buildable',
       reason: `no C or assembly in its folder ${n.id}/ and no .hex for its firmware${fw ? ` (${fw} is missing)` : ''}: write its C, or give it the .hex XC16 made` };
   }
   const refused = firmwareRefusal(n);

@@ -10,7 +10,7 @@
 // changed.
 import { toolError, projectText } from './mcp-util.js';
 import { mcuBoard } from '../core/bench-doc.js';
-import { isPic24 } from '../core/xc16-compile.js';
+import { isXc16 } from '../core/xc16-compile.js';
 import { isRa4m1, isStm32, isMsp430, isRp2040C, isEsp32c3C } from '../core/bench-plan.js';
 import { relInNode } from '../core/bench-layout.js';
 import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';
@@ -116,7 +116,7 @@ export async function tryProgram(name, { file, routine, registers = {}, argument
   const n = await nodeOf(name, file);
   if (py) return tryPy(name, n, file, routine, args, maxMs);
   if (isRp2040C(n) || isEsp32c3C(n)) return tryPicoC(name, n, file, routine, args, maxCycles);
-  if (/\.c$/i.test(file) && isPic24(n)) return tryPic24C(name, file, routine, args, maxCycles);
+  if (/\.c$/i.test(file) && isXc16(n)) return tryPic24C(name, file, routine, args, maxCycles);
   if (isStm32(n) || isRa4m1(n)) return tryStm32(name, file, routine, args, registers, maxCycles);
   if (isMsp430(n)) return tryMsp430(name, file, routine, args, registers, maxCycles);
   if (/\.(ino|c|cpp|cc|cxx)$/i.test(file)) return tryC(name, n, file, routine, args, maxCycles);
