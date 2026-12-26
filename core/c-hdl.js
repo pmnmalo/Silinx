@@ -148,7 +148,7 @@ function toHdl(source, opts) {
   return gen.ok ? axisTop(gen, names, lang, side()) : gen;
 }
 
-function fromChecked(source, checked, { onePort = [], file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true, pairs = true, roomy = false, uncertainty = null, words = null } = {}) {
+function fromChecked(source, checked, { onePort = [], whole = [], file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true, pairs = true, roomy = false, uncertainty = null, words = null } = {}) {
   const diagnostics = [...checked.diagnostics];
   checked.onePort = onePort;   // (a sub-module's or a process's arguments accessed on one port, #1901)
   checked.wide = new Set(wide);   // (the arrays of an AXI master: their address whole, #10149)
@@ -187,7 +187,7 @@ function fromChecked(source, checked, { onePort = [], file = 'input.c', lang = '
   // #pragma HLS DATAFLOW: the top's calls processes of their own (#1707); a region not of calls, sequential (said); one
   // with streams of its own cannot be (said, #1931)
   if (checked.dataflow) {
-    const r = cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, clock, family, module, stall, wide, flat, taken, blackboxes, banks, nests, pairs, roomy, uncertainty, luts: mults === null ? luts : null });
+    const r = cProcesses(source, checked, { file, lang, headers, cToHdl, pipelineLoops, clock, family, module, stall, wide, flat, taken, blackboxes, banks, nests, pairs, roomy, uncertainty, luts: mults === null ? luts : null, words });
     if (!r.fallback) return r;
     if (hasStreams(checked.funcs.get(checked.top))) {
       const why = { ...r.fallback, severity: 'error', message: r.fallback.message.replace(/: made sequential \(not as processes\)$/, ': its streams are FIFOs between processes, so it cannot be made sequential') };
@@ -213,7 +213,8 @@ function fromChecked(source, checked, { onePort = [], file = 'input.c', lang = '
   // (a stream or an array of structs one of its words, #1668; AGGREGATE / DISAGGREGATE: how, or not)
   const prag = flat ? { how: new Map(), named: [] } : structPragmas(fn);
   // (an array argument's ARRAY_RESHAPE a memory of wide words, its elements their slices, #2424)
-  const groups = flat ? [] : [...wordGroups(sargs, fn, prag.how, words), ...reshapeGroups(fn)];
+  // (a process's own, its caller's word: wholes, their members, #2455)
+  const groups = flat ? wordGroups(sargs, fn, prag.how, new Set(whole)).filter((g) => g.kind === 'mem' && whole.includes(g.fields[0].param)) : [...wordGroups(sargs, fn, prag.how, words), ...reshapeGroups(fn)];
   const wholes = flat || words || !checked.wide.size ? [] : wordGroups(sargs, fn, prag.how, checked.wide).filter((g) => wholeWord(g.w) && !groups.some((x) => x.name === g.name)).map((g) => ({ name: g.name, param: g.fields[0].param }));
   // not combinational (a loop whose count depends on the inputs, a static or global variable): a sequential module,
   // a state machine (core/c-fsmd.js, #1526)

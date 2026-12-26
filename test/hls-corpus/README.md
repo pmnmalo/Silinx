@@ -96,7 +96,7 @@ Not part of `npm test` (it needs the network once).
 | task-level-parallelism-control-driven-channels-merge-split-split-load-balance | C++ | pass | pass | pass | 120 |  |
 | task-level-parallelism-control-driven-channels-merge-split-split-round-robin | C++ | pass | pass | pass | 120 |  |
 | task-level-parallelism-control-driven-channels-simple-fifos | C++ | pass | pass | pass | 107 |  |
-| task-level-parallelism-control-driven-channels-using-fifos | C++ | pass | pass | pass | 566 |  |
+| task-level-parallelism-control-driven-channels-using-fifos | C++ | pass | pass | pass | 69 |  |
 | task-level-parallelism-control-driven-channels-using-stream-of-blocks | C++ | pass | pass | pass | 431-433 |  |
 | task-level-parallelism-data-driven-mixed-control-and-data-driven | C++ | pass | pass | pass | 139 |  |
 | task-level-parallelism-data-driven-simple-data-driven | C++ | pass | pass | pass | 45 |  |
@@ -190,7 +190,7 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 | task-level-parallelism-control-driven-channels-merge-split-split-load-balance | pass / pass | pass / pass | same | 18 / 120 | VITIS_LOOP_22_1 1 / - |
 | task-level-parallelism-control-driven-channels-merge-split-split-round-robin | pass / pass | pass / pass | same | 18 / 120 | VITIS_LOOP_22_1 1 / - |
 | task-level-parallelism-control-driven-channels-simple-fifos | pass / pass | pass / pass | same | 109 / 107 | Loop0 1 / - |
-| task-level-parallelism-control-driven-channels-using-fifos | pass / pass | pass / pass | same | 27-91 / 566 | Loop_Ld 2 / - |
+| task-level-parallelism-control-driven-channels-using-fifos | pass / pass | pass / pass | same | 27-91 / 69 | Loop_Ld 2 / - |
 | task-level-parallelism-control-driven-channels-using-stream-of-blocks | pass / pass | pass / pass | same | 264 / 431-433 | funcA_Loop0 10 / - |
 | task-level-parallelism-data-driven-mixed-control-and-data-driven | pass / pass | pass / pass | same | - / 139 | VITIS_LOOP_26_1 2 / - |
 | task-level-parallelism-data-driven-simple-data-driven | pass / pass | pass / pass | same | 3 / 45 | - |

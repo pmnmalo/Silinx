@@ -3740,7 +3740,8 @@ design made so takes a tenth fewer cycles, by its report, than with an access an
 and than the other's (a sum of a vector's `float`, which would be added in one cycle, stays by its elements). Outside, nothing tells the two apart: the
 same ports, the same bytes in memory. An argument written in part only (one element of a vector) stays by its elements, as the word
 would be read first; so does one whose vector is not a power of 2 bytes (3 `float`), or is over 1024 bits, or is of
-`std::complex` or of fixed point numbers, or is read or written by a `DATAFLOW` process. The address of an `hls::vector` argument is a
+`std::complex` or of fixed point numbers. The same holds of a vector that a `DATAFLOW` process reads or writes on an AXI master, of integers too
+(#2455). A run that accesses no vector may take one cycle more. The address of an `hls::vector` argument is a
 multiple of its size where that is a power of 2, as its class aligns it.
 
 ## A part of a part, synthesized

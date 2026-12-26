@@ -175,14 +175,14 @@ export function moduleRegistry({ make }) {
     // (binds: FUNCTION_INSTANTIATE's arguments a constant at the call, { name: BigInt }, a module of their own, #2244)
     // (wide: its arrays that are an AXI master's, their address whole, #10149)
     // (onePort: its arrays that are its caller's memories of one port, accessed on one, #1901)
-    // (fifos: its arrays that are FIFOs between two processes, core/c-array-fifo.js, #2455)
-    of(callee, depths = {}, binds = null, wide = [], onePort = [], fifos = []) {
-      const key = `${callee} ${JSON.stringify(depths)}${binds ? ` ${JSON.stringify(Object.entries(binds).map(([k, v]) => [k, `${v}`]))}` : ''}${wide.length ? ` ${wide}` : ''}${onePort.length ? ` one ${onePort}` : ''}${fifos.length ? ` fifo ${fifos}` : ''}`;
+    // (fifos: its arrays that are FIFOs between two processes, core/c-array-fifo.js, #2455; whole: its vectors on an AXI master, a word each)
+    of(callee, depths = {}, binds = null, wide = [], onePort = [], fifos = [], whole = []) {
+      const key = `${callee} ${JSON.stringify(depths)}${binds ? ` ${JSON.stringify(Object.entries(binds).map(([k, v]) => [k, `${v}`]))}` : ''}${wide.length ? ` ${wide}` : ''}${onePort.length ? ` one ${onePort}` : ''}${fifos.length ? ` fifo ${fifos}` : ''}${whole.length ? ` whole ${whole}` : ''}`;
       if (!mods.has(key)) {
         const same = [...mods.values()].filter((m) => m.callee === callee).length;
         const m = { callee, depths, binds, module: `${portOf(hdlName(callee))}${same ? `_${same}` : ''}`, gen: null };
         mods.set(key, m);
-        m.gen = make(callee, depths, m.module, binds, wide, onePort, fifos);
+        m.gen = make(callee, depths, m.module, binds, wide, onePort, fifos, whole);
         if (m.gen?.module) m.module = m.gen.module;   // (a module of its own name: an RTL blackbox's process, #2340)
         made.push(m);
       }

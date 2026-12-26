@@ -68,13 +68,11 @@
   ],
   "task-level-parallelism-control-driven-channels-using-fifos": [
     "28 warning: assert is ignored by synthesis (the C simulation checks it)",
-    "42 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=16 made (it accesses a memory, an access a state); #pragma HLS PIPELINE off in it turns that off",
     "43 warning: #pragma HLS PERFORMANCE is accepted and ignored: Silinx does not make it",
     "53 warning: #pragma HLS PERFORMANCE is accepted and ignored: Silinx does not make it",
     "65 warning: #pragma HLS PERFORMANCE is accepted and ignored: Silinx does not make it",
     "75 warning: #pragma HLS PERFORMANCE is accepted and ignored: Silinx does not make it",
     "84 warning: #pragma HLS PERFORMANCE is accepted and ignored: Silinx does not make it",
-    "92 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=16 made (it accesses a memory, an access a state); #pragma HLS PIPELINE off in it turns that off",
     "93 warning: #pragma HLS PERFORMANCE is accepted and ignored: Silinx does not make it"
   ]
 }

@@ -356,7 +356,7 @@ other side effect in it; the index of a memory has no side effect; a memory is a
   function's argument or in a larger expression; comparisons; a function's result in `e`.
 - **An `m_axi` argument of `hls::vector<float, N>` or `<double, N>`** (#2454), its size a power of 2 bytes up to 128: read and written a
   whole vector an access, where that takes a tenth fewer cycles and fits the clock as well (16 vectors of 16 `float` copied: 48 cycles, 289 by elements); else
-  an element an access. The ports are the same. Its address is a multiple of the vector's size.
+  an element an access. A `DATAFLOW` process's too, of integers as well (#2455). The ports are the same. Its address is a multiple of the vector's size.
 - **`std::complex<T>`** (`<complex>`): `c.real()`, `c.real(x)`, `c.imag()`, `c.imag(x)`, `c = {a, b}`, `==`, `!=`, its default
   value 0; `hls::axis<T, U, TI, TD>` (`ap_axi_sdata.h`) of a builtin type, an `ap_int`, an `ap_uint` or a complex of one. Not
   yet: its arithmetic.
