@@ -139,6 +139,7 @@ export class Simulator {
     this.active = [];
     this.nbaQ = [];
     this.several = false;       // (a VHDL signal has several writes in nbaQ: made as one, sim-drivers.js, #11131)
+    this.inactive = [];         // Verilog `#0`: resume once no active event is left
     this.nextDelta = [];        // VHDL `wait for 0 ns`: resume in the next delta
     this.reactiveQ = [];        // SystemVerilog programs' processes, run once the time step's design has settled (#8814)
     this.drvTx = new Map();     // VHDL drivers: proc -> Map(target key -> pending heap items)
@@ -521,8 +522,8 @@ export class Simulator {
       this.dbg?.yielded(rt);
       if (req.delay !== undefined) {
         // VHDL `wait for 0 ns` resumes after the pending signal updates (next delta);
-        // Verilog `#0` stays in the current one
-        if (req.delay <= 0) (rt.p.lang === 'vhdl' ? this.nextDelta : this.active).push({ rt, val: 'delay' });
+        // Verilog `#0` stays in the current one, after every active event (its inactive region, IEEE 1800-2017 4.4.2, #11135)
+        if (req.delay <= 0) (rt.p.lang === 'vhdl' ? this.nextDelta : this.inactive).push({ rt, val: 'delay' });
         else this.heap.push(this.now + req.delay, { wake: rt });
       } else if (req.triggers) {
         const rec = { rt, triggers: req.triggers, fired: false };
@@ -656,6 +657,7 @@ export class Simulator {
           if (this.stopped) { this.active = [{ rt, val: undefined }, ...q.slice(i + 1), ...this.active]; return; }
         }
       }
+      if (this.inactive.length) { this.active = this.inactive; this.inactive = []; continue; }
       if (!this.nbaQ.length && !this.nextDelta.length) {
         if (this.reactiveQ.length) { this.active = this.reactiveQ; this.reactiveQ = []; continue; }
         this.settled = this.stamp;
