@@ -436,15 +436,25 @@ function catParts(L, R) {
   const out = L.parts.map((l, k) => catParts(l, R.parts[k]));
   return out.every(Boolean) ? out.flat() : null;
 }
-const partRoot = n => (n?.k === 'sig' ? n : ['bit', 'slice', 'dslice', 'pslice'].includes(n?.k) ? partRoot(n.base) : null);
-const sameRoot = (l, r) => { const a = partRoot(l), b = partRoot(r); return !!a && !!b && a.sig === b.sig && a.t.kind === 'logic'; };
+const isBits = n => ['bit', 'slice', 'dslice', 'pslice'].includes(n?.k);
+const partRoot = n => (n?.k === 'sig' ? n : isBits(n) || n?.k === 'elem' ? partRoot(n.base) : null);
+// the element of a record or an array that a part is of (its place a constant), its path from the signal; null for a signal's own bits
+const elementOf = n => (isBits(n) ? elementOf(n.base) : n.k !== 'elem' ? null : n);
+const pathTo = n => (n.k === 'sig' ? [] : n.k !== 'elem' || n.index.k !== 'c' ? [NaN] : [...pathTo(n.base), V.toNum(n.index.val) - n.base.t.lo]);
+const sameRoot = (l, r) => {
+  const a = partRoot(l), b = partRoot(r);
+  if (!a || !b || a.sig !== b.sig) return false;
+  const e = elementOf(l), f = elementOf(r);
+  return e || f ? !!e && !!f && !pathTo(e).includes(NaN) && String(pathTo(e)) === String(pathTo(f)) : a.t.kind === 'logic' || l.k === 'sig';
+};
 // the two glues between bits of the port (fl, its rvalue fr) and a part of a signal or a signal (al, ar): false, none made, for another actual
 function glueBothWays(E, p, sig, conn, fl, fr, al, ar) {
   if (!sameRoot(al, ar) || !sameRoot(fl, fr)) return false;
-  const pE = conn.E, outer = partRoot(al).sig;
-  const seen = (n, x) => (n.k === 'sig' ? x : { ...n, base: seen(n.base, x) });
-  const resx = s => ({ k: 'resx', sig: s, except: null, t: s.t });
-  const around = resx(outer), back = resx(sig);
+  const pE = conn.E, outer = partRoot(al).sig, el = elementOf(ar);
+  if (el && pE.lang !== 'vhdl') return false;   // (a Verilog array's element: the port drives it only)
+  const seen = (n, x) => (n.k === 'sig' || n === el ? x : { ...n, base: seen(n.base, x) });
+  const resx = (s, e) => ({ k: 'resx', sig: s, path: e ? pathTo(e) : null, except: null, t: e ? e.t : s.t });   // (an element's, #11176)
+  const around = resx(outer, el), back = resx(sig, null);
   const asg = (target, value) => ({ k: 'asg', target, value, nb: false, delay: null, loc: conn.loc });
   const pin = addProc(E, { name: `${p.name}<=`, kind: 'glue', mode: 'comb', body: asg(fl, seen(ar, around)), triggers: [{ sig: outer, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: E.inst, glueOf: p.name, part: { of: outer, way: 'in' } });
   const pout = addProc(pE, { name: `${p.name}=>`, kind: 'glue', mode: 'comb', body: asg(al, seen(fr, back)), triggers: [{ sig, edge: 'any' }], lang: 'verilog', loc: conn.loc, file: pE.file, inst: pE.inst, glueOf: `${E.inst.name}.${p.name}`, part: { of: outer, way: 'out', port: fl } });

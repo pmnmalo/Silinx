@@ -12,13 +12,13 @@ import { applyElem, applyWrite } from './interp-assign.js';
 
 const partsOf = tx => tx.parts ?? [tx];
 // the containers down to a write's own: the outer indices, then its element's; [] for the signal itself
-const pathOf = wr => (wr.elem == null ? [] : wr.path ? [...wr.path, wr.elem] : [wr.elem]);
+export const pathOf = wr => (wr.elem == null ? [] : wr.path ? [...wr.path, wr.elem] : [wr.elem]);
 const at = (wr, path, val) => ({
   sig: wr.sig, elem: path.length ? path.at(-1) : null, ...(path.length > 1 && { path: path.slice(0, -1) }), lo: 0,
   w: Array.isArray(val) ? 0 : val.w, whole: !path.length, sub: Array.isArray(val),
 });
 const childrenOf = ({ wr, val }) => { const p = pathOf(wr); return val.map((v, k) => ({ wr: at(wr, [...p, k], v), val: v })); };
-function* leavesOf(part) { if (Array.isArray(part.val)) for (const c of childrenOf(part)) yield* leavesOf(c); else yield part; }
+export function* leavesOf(part) { if (Array.isArray(part.val)) for (const c of childrenOf(part)) yield* leavesOf(c); else yield part; }
 
 const same = (a, b) => a === b || (V.same(a, b) && a.real === b.real && a.str === b.str);
 // the bits from..to of a part (those of its element), or the part itself when it is all of it
@@ -97,7 +97,7 @@ export function replaceTransactions(old, wr, val, t, mech, now) {
 
 /** The writes q ({ wr, val, drv, parts?, cancelled? }) that become the signal sig's values in one delta, as one change. */
 function commit(sim, sig, q) {
-  if (sig.res) { sim.driveAll(sig, q.flatMap(tx => (tx.cancelled ? [] : partsOf(tx).map(({ wr, val }) => ({ wr, val, drv: tx.drv }))))); return; }
+  if (sig.res || sig.parts) { sim.driveAll(sig, q.flatMap(tx => (tx.cancelled ? [] : partsOf(tx).map(({ wr, val }) => ({ wr, val, drv: tx.drv }))))); return; }
   if (sig.forced) return;
   const writes = q.filter(tx => !tx.cancelled).flatMap(partsOf);
   if (Array.isArray(sig.val) && writes.every(({ wr }) => wr.elem != null && !wr.path)) {
