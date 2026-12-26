@@ -47,6 +47,7 @@ export class Pic18Cpu {
     this.holding = new Uint8Array(8).fill(0xff);   // the table writes' holding registers (section 5.2)
     this.readHooks = Object.create(null);
     this.writeHooks = Object.create(null);
+    this.buffered = new Set();   // (the registers whose write takes a buffer that their read fills: the timers' low bytes)
     this.onReset = null;    // (cause) after a reset
     this.onClrwdt = null;   // the watchdog cleared (CLRWDT, SLEEP)
     this.onSleep = null;
@@ -145,6 +146,9 @@ export class Pic18Cpu {
   /** The same by an instruction that then writes it: PCL's read does not load PCLATH and PCLATU, which the jump takes as
    *  the program set them (ADDWF PCL, section 4.8.1). */
   rdToWrite(a) { return a === PCL ? this.npc & 0xff : this.rd(a); }
+  /** The read of an instruction that only writes (MOVWF, CLRF, SETF: their Q2), its value not used: its effect, but for a
+   *  timer's low byte, whose write takes the high byte that the program put in the buffer (sections 10.4, 11.5). */
+  dummyRead(a) { if (!this.buffered.has(a)) this.rdToWrite(a); }
 
   /** A register written. setsFlags: by an instruction that affects one of STATUS's bits, whose own results those five
    *  take, not the value written (register 4-2). */

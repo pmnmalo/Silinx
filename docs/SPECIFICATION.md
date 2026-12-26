@@ -1663,8 +1663,9 @@ device of the bench yet.
   the resets by their causes, the configuration registers, a `.hex` read. The extended instruction set is not the
   PIC18F452's: its opcodes are none.
 - **The peripherals**: the ports with their latches (a write of PORT or LAT the latch, PORT read the pins, LAT read the
-  latch), INT0 to INT2 and the PORTB change interrupt; Timer0 to Timer3, the two CCP modules on Timer1 or Timer3 (CCP2 on RC1
-  or RB3, by the configuration); the USART, the A/D converter and the MSSP as an I2C master, the mid-range's; the data EEPROM
+  latch), INT0 to INT2 and the PORTB change interrupt; Timer0 to Timer3, a 16-bit one's low byte
+  written with the high byte that the program put in TMRxH, by any instruction that only writes; the two CCP modules on Timer1
+  or Timer3 (CCP2 on RC1 or RB3, by the configuration); the USART, the A/D converter and the MSSP as an I2C master, the mid-range's; the data EEPROM
   and the program memory written by the program, which halts 2 ms; the watchdog with its postscaler. The clock is the board's,
   four times it with the PLL, up to 40 MHz, or Timer1's crystal by OSCCON. Not emulated, said when a program turns it on:
   the MSSP's SPI and slave modes, the Parallel Slave Port, the low-voltage detect, the configuration written by the program.

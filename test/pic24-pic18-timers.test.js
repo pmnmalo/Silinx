@@ -3,7 +3,7 @@
 // special event, the PWM. The expected values are computed from the sections' rules.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mcuWith, write, read, raised, steps, texts } from './pic24-pic18-lib.mjs';
+import { mcuWith, write, read, raised, steps, texts, R } from './pic24-pic18-lib.mjs';
 
 const pulse = (mcu, pin, n = 1) => { for (let i = 0; i < n; i++) { mcu.ports.setInput(pin, 1); mcu.ports.setInput(pin, 0); } };
 const wide = (mcu, n) => { const low = read(mcu, `TMR${n}L`); return (read(mcu, `TMR${n}H`) << 8) | low; };
@@ -32,6 +32,30 @@ test('#5506 Timer0\'s 16 bits: TMR0H a buffer, TMR0L\'s read fills it, its write
   assert.equal(read(mcu, 'TMR0H'), 0x12);
   assert.equal(read(mcu, 'TMR0L'), 0x10);
   assert.equal(read(mcu, 'TMR0H'), 0x13);
+});
+
+// each timer's 16 bits loaded as a program does: its high byte's buffer, then its low byte by `name`; what it holds, its buffer
+const loaded = (n, name, { con, before = 0xab00 }) => {
+  const f = (r) => R[r] & 0xff, mcu = mcuWith([['MOVLW', 0x12], ['MOVWF', f(`TMR${n}H`)], ['MOVLW', 0x34], name === 'MOVFF' ? [name, R.WREG, R[`TMR${n}L`]] : [name, f(`TMR${n}L`)]]);
+  write(mcu, n ? `T${n}CON` : 'T0CON', con);
+  write(mcu, `TMR${n}H`, before >> 8);
+  write(mcu, `TMR${n}L`, before & 0xff);
+  steps(mcu.cpu, 4);
+  assert.deepEqual(texts(mcu.cpu), []);
+  return [mcu[`timer${n}`].counter.value, mcu.get(`TMR${n}H`)];
+};
+for (const [n, con] of [[0, 0x08], [1, 0x80], [3, 0x80]]) {
+  test(`#10948 Timer${n}'s 16 bits loaded by MOVWF, CLRF, SETF and MOVFF to TMR${n}L: the high byte is TMR${n}H's buffer`, () => {
+    const load = (name, options) => loaded(n, name, { con, ...options });
+    assert.deepEqual(['MOVWF', 'CLRF', 'SETF', 'MOVFF'].map((name) => load(name)), [[0x1234, 0x12], [0x1200, 0x12], [0x12ff, 0x12], [0x1234, 0x12]]);
+    // (an instruction that uses what it reads takes the timer's high byte: NEGF)
+    assert.deepEqual(load('NEGF', { before: 0xab01 }), [0xabff, 0xab]);
+  });
+}
+
+test('#10948 with no buffer (Timer0 of 8 bits, RD16 0) the same instructions write the low byte alone', () => {
+  assert.deepEqual(['MOVWF', 'CLRF', 'SETF'].map((name) => loaded(0, name, { con: 0x48 })[0]), [0x34, 0, 0xff]);
+  for (const n of [1, 3]) assert.deepEqual(['MOVWF', 'CLRF', 'SETF'].map((name) => loaded(n, name, { con: 0 })[0]), [0x1234, 0x1200, 0x12ff]);
 });
 
 test('#5506 Timer0 stopped by TMR0ON; its counts of RA4\'s edges, none in Sleep; after a reset it counts RA4', () => {

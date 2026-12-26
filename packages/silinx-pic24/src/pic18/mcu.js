@@ -70,10 +70,11 @@ export class Pic18Mcu {
   }
 
   /** A peripheral's register: read() -> its value (undefined: the stored one); written(value, old) after its writable
-   *  bits are stored. */
-  register(name, { read, written }) {
+   *  bits are stored; buffered: its write takes a buffer that its read fills (the CPU's dummyRead). */
+  register(name, { read, written, buffered = false }) {
     const { cpu } = this, a = this.regs[name], bits = this.device.writable[a], interrupts = cpu.controlsInterrupts(a);
     if (read) cpu.readHooks[a] = read;
+    if (buffered) cpu.buffered.add(a);
     if (written) {
       cpu.writeHooks[a] = (v, old) => {
         cpu.mem[a] = (v & bits) | (old & ~bits);
