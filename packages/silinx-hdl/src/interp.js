@@ -374,15 +374,15 @@ function evalUn(n, ctx) {
 
 // A comparison of std_logic_arith's vectors, or of std_logic_unsigned / _signed's, with an unknown bit in a or in b (#11109).
 // Two unknown operands are equal, and in no order; an unknown one and a known one differ. Their order: of unsigned, <= and >=
-// hold when they do for every value the unknown one could have; of signed, a negative known one is the lesser.
+// hold when they do for every value the unknown one could have at the comparison's width (#11156); of signed, a negative known
+// one is the lesser, and so it is of a vector and an integer, both signed at the width the integer is cut to (n.cut).
 function unknownCompare(n, o, a, b) {
   if (a.x && b.x) return o === '==';
   if (o === '==' || o === '!=') return o === '!=';
-  const [known, t, other] = a.x ? [b, n.b.t, a] : [a, n.a.t, b], value = V.toBig(V.withSign(known, !!t.s));
+  const [known, t] = a.x ? [b, n.b.t] : [a, n.a.t], value = V.toBig(n.cut ? V.withSign(V.resize(known, n.cut, true), true) : V.withSign(known, !!t.s));
   const lesser = (o[0] === '<') === !a.x;   // (whether the comparison says that the known one is the lesser)
-  if ([n.a.t, n.b.t].some(u => u.kind === 'logic' && u.s)) return lesser && value < 0n;
-  if (o.length === 1) return lesser && value < 0n;
-  return lesser ? value <= 0n : value >= V.mask(other.w);
+  if (o.length === 1 || n.cut || [n.a.t, n.b.t].some(u => u.kind === 'logic' && u.s)) return lesser && value < 0n;
+  return lesser ? value <= 0n : value >= V.mask(Math.max(a.w, b.w));
 }
 
 // A chain of binary operators (a + b + c …, each left operand a binary operator, as deep as the chain is long) in a

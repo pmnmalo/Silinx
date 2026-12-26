@@ -2,7 +2,7 @@
 // string literal beside a signed is a signed (c = "1000", c + "111"), a concatenation with a signed among its parts is
 // one, and one of literals and bits alone (a & "000") is what its neighbour is. Out of elab-expr.js, which calls them.
 import * as V from './values.js';
-import { BIT, BOOL, ElabError, INT, collectRW, containsKind, fold, vecT, walk } from './elaborate.js';
+import { BIT, BOOL, ElabError, INT, collectRW, containsKind, diag, fold, vecT, walk } from './elaborate.js';
 
 /** A bit; Verilog's `reg signed s` a signed one, which a wider expression extends with its sign (#9962). */
 export const bitOf = s => (s ? { ...BIT, s: true } : BIT);
@@ -50,6 +50,50 @@ export function mixedSign(a, b) {
   if (a.t.kind !== 'logic' || b.t.kind !== 'logic' || !!a.t.s === !!b.t.s) return [a, b];
   const widen = n => { const c = fold({ k: 'conv', a: n, ext: false, t: vecT(n.t.w + 1, true) }); return hasLength(n) ? { ...c, len: plus(lengthOf(n), cint(1)) } : c; };
   return a.t.s ? [a, widen(b)] : [widen(a), b];
+}
+
+// A loop's variable that n is, one of the loops n is in; whether n is made of such ones and constants alone: a constant of its own in each turn
+const loopOf = (E, n) => (n.k === 'loc' && !n.up ? E.loops?.find(l => l.fb === E.fb && l.i === n.i) : undefined);
+const eachTurn = (E, n) => n.k === 'c' || !!loopOf(E, n) || (n.k === 'bin' ? eachTurn(E, n.a) && eachTurn(E, n.b) : (n.k === 'un' || n.k === 'conv') && eachTurn(E, n.a));
+
+// Whether the constant n is made of a generate's index
+const ofGenerate = n => !!n && (!!n.turn || [n.src, n.a, n.b].some(ofGenerate));
+
+// The least and the greatest value of the integer n: a constant's own, a loop's variable the loop's, a sum's of such ones, else its subtype's (INTEGER's with no range)
+function spanOf(E, n) {
+  if (n.k === 'c' && !n.val.x) return [V.toBig(n.val), V.toBig(n.val)];
+  const loop = loopOf(E, n), sum = n.k === 'bin' && (n.o === '+' || n.o === '-') && eachTurn(E, n);
+  if (!loop && !sum) return [BigInt(n.t.rlo ?? -2147483648), BigInt(n.t.rhi ?? 2147483647)];
+  const [a, b] = spanOf(E, loop ? loop.from : n.a), [c, d] = spanOf(E, loop ? loop.to : n.b);
+  return loop ? [a < c ? a : c, b > d ? b : d] : n.o === '+' ? [a + c, b + d] : [a - d, b - c];
+}
+
+/** The comparison n of a vector with an integer, by std_logic_arith, std_logic_unsigned or std_logic_signed, as XST builds it (#11156,
+ *  #11152): the integer cut to the vector's width, one bit more beside an unsigned (`n.cut`); of an unsigned, both as signed if
+ *  the integer's subtype has a negative value (a constant, and a loop's variable in each turn: if it is one). What fits stays as it is. A vector whose length is
+ *  known only at run time is compared by value. */
+export function cutInteger(E, n, loc) {
+  const [i, v] = n.a.t.kind === 'int' ? ['a', 'b'] : ['b', 'a'], int = n[i], vec = n[v];
+  if (int.t.kind !== 'int' || vec.t.kind !== 'logic' || vec.t.moving || hasLength(vec)) return;
+  const own = vec.t.s, w = n.cut = own ? vec.t.w : vec.t.w + 1, known = int.k === 'c' && !int.val.x;
+  const [lo, hi] = spanOf(E, int);
+  const s = own || lo < 0n, top = 1n << BigInt(s ? w - 1 : w), fits = lo >= (s ? -top : 0n) && hi < top;
+  if (!own && lo < 0n && hi >= top && eachTurn(E, int)) {   // (a loop's with values of both: by the value of each turn, both one bit wider)
+    const as = signed => fold({ k: 'conv', a: fold({ k: 'conv', a: int, ext: true, t: vecT(w, signed) }), ext: signed, t: vecT(w + 1, true) });
+    n[i] = fold({ k: 'cond', c: { k: 'bin', o: '>=', a: int, b: cint(0), t: BOOL }, a: as(false), b: as(true), t: vecT(w + 1, true) });
+    n[v] = fold({ k: 'conv', a: vec, ext: false, t: vecT(w + 1, true) });
+    return;
+  }
+  if (s && !own) n[v] = fold({ k: 'conv', a: vec, ext: false, t: vecT(w, true) });
+  if (!known) { if (!fits) n[i] = fold({ k: 'conv', a: int, ext: true, t: vecT(w, s) }); return; }
+  const taken = s ? BigInt.asIntN(w, lo) : BigInt.asUintN(w, lo), limit = 1n << BigInt(w - 1);
+  const quiet = ofGenerate(int);
+  if (!fits) n[i] = { k: 'c', val: V.fromInt(Number(taken)), t: int.t };
+  if (quiet || (lo >= (own ? -limit : 0n) && lo < limit)) return;
+  const said = `${own ? 'a signed' : 'an unsigned'} vector of ${vec.t.w} bit${vec.t.w === 1 ? '' : 's'}`;
+  const text = fits ? `integer ${lo} compared with ${said}, which has no such value` : `integer ${lo} compared with ${said}: it does not fit, and is taken as ${taken}`;
+  const at = loc?.line ? loc : E.at || loc, file = at?.file || E.file;   // (once a line, whatever the instances)
+  if (!E.ctx.design.diags.some(d => d.message === text && d.line === (at?.line || 1) && d.file === file)) diag(E, text, at, 'warning');
 }
 
 const cint = v => ({ k: 'c', val: V.fromInt(v), t: INT });
