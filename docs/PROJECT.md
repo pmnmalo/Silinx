@@ -580,6 +580,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A non-ANSI port's type** (#11139) is the one declared for its name, before its direction (`byte x; output x;`) or after it (IEEE 1800-2017, 23.2.2).
 * **A Verilog `defparam`** names an instance by its hierarchical name (IEEE 1800-2017, 23.10.1), one of an array of instances (`defparam b[1].P = 5;`, a constant expression as its index) and one in the generate block it is
   written in too (#11138). One that names no instance is a warning, and is ignored.
+  Its path may start at the top module or at its own module's name (`defparam top.u.P = 5;`), inside the module it is written in (#11210); to another part of the design, or a parameter of its own module, it is not applied, a warning.
 * **A Verilog net's value in its declaration** (`wire y = a & b;`) is a continuous assignment (IEEE 1800-2017, 10.3.1), a non-ANSI output's too (`output y; wire y = a & b;`, #11161).
 * **A Verilog string literal** (#11143) has the escapes of IEEE 1800-2017's table 5-1 (`\n`, `\t`, `\v`, `\f`, `\a`, `\\`, `\"`, `\101` octal, `\x42` hexadecimal; a line that ends in `\` goes on in the next). Under a conversion other
   than `%s` or `%p` it is a vector of 8 bits a character (5.9): `$display("%0d", "A")` writes 65. Under a format that is not read (`%-10s`) it keeps its text.
