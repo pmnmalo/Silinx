@@ -218,7 +218,7 @@ are the boards' as they were audited:
 | Switches 4–7, the serial port | 4 and 2 | ULX3S, STEP-MXO2, Tang Nano 4K, and the Tang Nano 1K where its pins allow | #10932 |
 | The missing LEDs and buttons | up to 7 | iCEstick, iCEBreaker, OrangeCrab, as their free pins allow | #10934 |
 | Everything | up to 48 | the Papilio One, which has no part of its own | #10935 |
-| A VGA connector | 10 | UPduino, Tang Nano 20K; the Papilio One has it since | #10936 |
+| A VGA connector | 10 | UPduino, Tang Nano 20K, Papilio One: the three have it since | #10936 |
 
 **Added since (#10932).** Switches 4–7 on the ULX3S and the ULX3S + VGA, switches 4–7 and the serial port on the Tang Nano 1K +
 VGA, the serial port on the Tang Nano 4K + VGA, on pins that no other part has. `isqrt`, `micro80` and `selftest` have all they
@@ -290,6 +290,13 @@ too. The ten pins are those of Gadget Factory's own LogicStart MegaWing, from it
 pins, `papilio_one.ucf` for the package's). `vga` ran 27 % too fast on the board's 32 MHz clock (76 Hz): the FPGA's DCM makes 25.143 MHz now.
 ISE 14.7 builds `vga` there with no warning and its timing met (one DCM of the four; the pixels' clock 39.773 ns asked, 9.159 ns needed) and `selftest` with the one
 warning known, Xst:2677 on `mode_3` (#8431), every port of both on its pin. Not tried on a real board.
+
+**Added since (#10936).** The UPduino v3 + VGA and the Tang Nano 20K + VGA: `vga` builds on both with no warning, its clock met. On the UPduino the connector is on
+ten of the display's eleven pins (J2's 19–24 and J3's 9–12: 34, 43, 36, 42, 38, 28, 12, 21, 13, 19), which by the maker's constraints file nothing else on the board has;
+the FPGA's PLL makes the pixels' 25.125 MHz. On the Tang Nano 20K it is on J6's 1–5 and 8–10 and on J5's 5 and 6 (73, 74, 75, 85, 77, 27, 28, 25, 42, 41). Only nine header
+pins were free, so the header's LEDs 0–5 are not on this board: its LEDs are the board's own six, then LEDs 6 and 7. By Sipeed's LCD example 77, 27, 28, 42 and 41
+are the LCD connector's, and by LiteX's board file 85 is the memory card's and 25 the HDMI's CEC: all three stay empty. Its picture is at 64.3 Hz, as the other Tang boards'
+of a 27 MHz clock. Neither board + VGA has the display. Not tried on a real board.
 
 **The two Tang Nanos do not build an example with a port that has no pin.** nextpnr's Gowin tool places none, and the build
 stops with an error. The marks ◐ there are the emulator's alone.

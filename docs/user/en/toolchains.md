@@ -87,8 +87,7 @@ active low, wired to GND) and the display's anodes on J3, the display's segments
 on J3). Its `.bin` goes into its SPI flash through its FT2232H, as the iCEBreaker's. It takes **the tinyVision.ai UPduino v3** too (v3.0 and
 v3.1, the same iCE40UP5K-SG48 on a DIP-48 module for a breadboard, #6638): its RGB LED, its 12 MHz oscillator (on pin 20 once
 its OSC jumper is shorted) and its FT232H's UART; its header J3 has GND on pin 7 and the 12 MHz output on pin 8, two names that the first
-boards' silkscreen has exchanged (the maker's errata, #10722); the examples' LEDs, switches and buttons (active low, wired to GND) and their four-digit display (its decimal point on LD0's pin, there while the design leaves it free) on its headers, a breadboard: every
-example but vga runs on it. Its SPI flash is programmed over its FT232H, as the iCEBreaker's.
+boards' silkscreen has exchanged (the maker's errata, #10722); the examples' LEDs, switches and buttons (active low, wired to GND) and their four-digit display (its decimal point on LD0's pin, there while the design leaves it free) on its headers, a breadboard; vga on the **tinyVision.ai UPduino v3 + VGA** (its VGA on J2's 19 to 24 and J3's 9 to 12, where the display was). Its SPI flash is programmed over its FT232H, as the iCEBreaker's.
 
 On the Spartan-6 the Silinx toolchain needs every clock to come in by a clock pin (GCLK): a clock made by the design's own logic, gated
 (`clk and enable`) or divided (a counter's bit), stops Place & Route with a message that names it. Clock everything with the board's
@@ -238,7 +237,7 @@ dual-port memory may now report a lower clock frequency than it did, or a timing
 changed, the report was wrong.
 It takes **the Sipeed Tang Nano 20K** too (Gowin GW2AR-18C, #6641), the same way (its `.fs` byte for byte Apicula's on the examples):
 the examples' first six LEDs are its own LED0…LED5, the last two on its header J5; their switches are on J5 (the last on J6), their
-display's segments on J6 and its anodes on J5 (pins 42, 41, 56 and 54), BTN0 and BTN1 its S1 and S2; not vga (its HDMI is not a VGA). Programming it (openFPGALoader -b tangnano20k) is not verified yet.
+display's segments on J6 and its anodes on J5 (pins 42, 41, 56 and 54), BTN0 and BTN1 its S1 and S2; vga on the **Sipeed Tang Nano 20K + VGA** (its VGA on J6's 1 to 5 and 8 to 10 and J5's 5 and 6; its LCD connector, HDMI and memory card's slot left empty; no display). Programming it (openFPGALoader -b tangnano20k) is not verified yet.
 
 It takes **the Sipeed Tang Primer 20K** too (Gowin GW2A-18C, its SoM on its Dock, #6642): the same tools (its `.fs` Apicula's byte
 for byte on the examples), loaded by openFPGALoader -b tangprimer20k or the browser over WebUSB (the Dock's BL702). The examples run

@@ -4105,7 +4105,7 @@ the breadboard's power; its + VGA board's VGA over PMOD0 and PMOD1's pins 1–6;
 and buttons PUSHBUTTON1..3 and CAM_RST drawn where they are and tried on the bench, PROGRAM drawn, not a part; the digit, a
 design's `hex0`, is the board's fifth, after the four of a display on its Pmods, so that neither shows the other's), the Tang Nano 20K (#6641, #6908: its J5 and J6, J5_1…J5_20 and J6_1…J6_20, each its FPGA's
 pin, its 5V, 3V3 and GND the breadboard's power; its LED0..LED5 each lit while its pin, 15 to 20, is low, whatever the
-design's port on it is called, #8770; no + VGA board, #6847), the Tang Nano 4K (#6961: its P7 and P6, P7_1…P7_22 and
+design's port on it is called, #8770; its + VGA board's VGA over J6_1…J6_10, LED0's and LED1's lines among them, and J5_5 and J5_6, #10936), the Tang Nano 4K (#6961: its P7 and P6, P7_1…P7_22 and
 P6_1…P6_22, pin 1 of each at its HDMI's end, each its FPGA's pin at its bank's voltage, 1.8, 2.5 or 3.3 V, its 5V, 3V3 and GND the
 breadboard's power, its 1V8 and 2V5 drawn, not pins; its LED lit while its pin, 10, is high, #10299; its + VGA board's VGA over P7_1…P7_10), the Tang Nano 1K (#6984: its P5 and P4,
 P5_1…P5_20 and P4_1…P4_20, pin 1 of each at its LCD connector's end, each its FPGA's pin at 3.3 V, its 5V, 3V3 and GND the
@@ -4128,7 +4128,7 @@ by pad as its pinout gives them, numbered as a ribbon cable's, its 5V, 3V3 and G
 Ethernet's, drawn, not pins), the Tang Primer 20K and 25K (#6902: their Docks' Pmods, pins 1–12 each, the 20K's from PMOD3 at the left to
 PMOD0 at the right, each one's 3V3 and GND at its left end, its pins numbered as a Pmod's, not as Sipeed's schematic
 numbers its connectors, its DIP switch's SW5 at the top (#10727), and the 25K's
-40-pin header J3; their 3V3 and GND the breadboard's power; a + VGA board's VGA board over its two headers' pins), RealDigital's
+40-pin header J3; their 3V3 and GND the breadboard's power; a + VGA board's VGA board over its two headers' pins; the UPduino + VGA's over J2_19…J2_24 and J3_9…J3_12, #10936), RealDigital's
 Boolean Board and Urbana (#6883: their Pmod+ headers upright on their edges, the Boolean's JA..JD, the Urbana's JA, JB
 and JAB's 6 pins; their 3V3 and GND the breadboard's power),
 the PYNQ-Z1 (#4692: its PMODA and PMODB, JA and JB in its constraints file, along its top edge, 0.9 inch apart),

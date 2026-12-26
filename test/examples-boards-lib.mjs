@@ -58,8 +58,8 @@ const ICEBREAKER_NO_PIN = { 'gates-fpga': [], 'traffic-fpga': LEDS, 'blinky-fpga
 const ICESTICK_NO_PIN = Object.fromEntries(EXAMPLES.map(n => [n, ['gates-fpga', 'vga-fpga', 'isqrt-fpga'].includes(n) ? [] : LEDS]));
 const ICE40_NO_PIN = { icebreaker: ICEBREAKER_NO_PIN, 'icebreaker-vga': ICEBREAKER_NO_PIN, icestick: ICESTICK_NO_PIN, 'icestick-vga': ICESTICK_NO_PIN,
   // (#10933)
-  upduino: Object.fromEntries(EXAMPLES.filter(n => n !== 'vga-fpga').map(n => [n, []])) };
-const ICE40_BIN = { icebreaker: 104090, 'icebreaker-vga': 104090, icestick: 32220, 'icestick-vga': 32220, upduino: 104090 };
+  upduino: Object.fromEntries(EXAMPLES.map(n => [n, []])), 'upduino-vga': { 'vga-fpga': [] } };
+const ICE40_BIN = { icebreaker: 104090, 'icebreaker-vga': 104090, icestick: 32220, 'icestick-vga': 32220, upduino: 104090, 'upduino-vga': 104090 };
 /** The examples on the iCE40's boards. */
 export function ice40BoardTests() {
   describe('the examples on the iCE40\'s boards', { concurrency: 2 }, () => {

@@ -121,6 +121,7 @@ const PAPILIO = { limit: NEAR, ...dcm("Spartan-3E's DCM", { from: 32, m: 11, d: 
 export const VGA_CLOCKS = {
   'icebreaker-vga': ice40('SB_PLL40_PAD', 'PACKAGEPIN'),
   'icestick-vga': ice40('SB_PLL40_CORE', 'REFERENCECLK'),
+  'upduino-vga': ice40('SB_PLL40_CORE', 'REFERENCECLK'),
   'gatemate-evb-vga': { mhz: 25.2, text: source({
     what: "GateMate's PLL",
     how: ['10 MHz to 25.2 MHz: a line of 800 pixels every 31.75 us (31.5 kHz)'],

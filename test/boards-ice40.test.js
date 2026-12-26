@@ -8,7 +8,7 @@ import * as boards from '../core/boards.js';
 const OWN = [...ice40.ICEBREAKER_BOARDS, ...ice40.ICESTICK_BOARDS, ...ice40.UPDUINO_BOARDS];
 
 test('the iCE40\'s boards: the ones of BOARDS, the same objects in the same order', () => {
-  assert.deepEqual(OWN.map((b) => b.id), ['icebreaker', 'icebreaker-vga', 'icestick', 'icestick-vga', 'upduino']);
+  assert.deepEqual(OWN.map((b) => b.id), ['icebreaker', 'icebreaker-vga', 'icestick', 'icestick-vga', 'upduino', 'upduino-vga']);
   const listed = boards.BOARDS.filter((b) => b.device?.family === 'ice40');
   assert.equal(listed.length, OWN.length);
   listed.forEach((b, i) => assert.equal(b, OWN[i], b.id));

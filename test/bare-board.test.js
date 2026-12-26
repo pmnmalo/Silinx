@@ -39,7 +39,7 @@ test('#9792 vga-fpga on a board whose clock is slower than a pixel\'s: marked wi
   assert.deepEqual(Object.fromEntries(BOARDS.map(({ id }) => [id, aloneMark('vga-fpga', id)]).filter(([, m]) => m && m !== NOTHING_ALONE)), {
     'crosslink-nx-evn-vga': slow(12) });
   // (made there: a picture on the Elbert V2's own connector and the "+ VGA" boards', or on a VGA module, the user's part)
-  assert.deepEqual(Object.fromEntries(Object.keys(VGA_CLOCKS).map(id => [id, aloneMark('vga-fpga', id)])), { 'icebreaker-vga': null, 'icestick-vga': null, 'gatemate-evb-vga': null,
+  assert.deepEqual(Object.fromEntries(Object.keys(VGA_CLOCKS).map(id => [id, aloneMark('vga-fpga', id)])), { 'icebreaker-vga': null, 'icestick-vga': null, 'upduino-vga': null, 'gatemate-evb-vga': null,
     'cmod-a7': NOTHING_ALONE, 'arty-s7': NOTHING_ALONE, 'machxo3-sk-vga': null, 'elbert-v2': null, 'papilio-one': NOTHING_ALONE, 'papilio-one-vga': null });
   // (its VGA outputs on no pin: nothing to see is the reason)
   for (const id of ['icebreaker', 'icestick', 'crosslink-nx-evn', 'gatemate-evb', 'tangnano9k']) assert.equal(aloneMark('vga-fpga', id), NOTHING_ALONE, id);
@@ -48,8 +48,8 @@ test('#9792 vga-fpga on a board whose clock is slower than a pixel\'s: marked wi
 });
 
 test('#10891 vga-fpga on the boards chosen with their VGA ("+ VGA"): no mark, but the CrossLink-NX\'s clock; every other mark of every board as it was', () => {
-  const plus = ['papilio-one-vga', 'icebreaker-vga', 'icestick-vga', 'ulx3s-vga', 'orangecrab-vga', 'step-mxo2-vga', 'machxo3-sk-vga', 'crosslink-nx-evn-vga', 'certus-nx-versa-vga',
-    'tangnano9k-vga', 'tangprimer20k-vga', 'tangprimer25k-vga', 'tangnano4k-vga', 'tangnano1k-vga', 'gatemate-evb-vga'];
+  const plus = ['papilio-one-vga', 'icebreaker-vga', 'icestick-vga', 'upduino-vga', 'ulx3s-vga', 'orangecrab-vga', 'step-mxo2-vga', 'machxo3-sk-vga', 'crosslink-nx-evn-vga', 'certus-nx-versa-vga',
+    'tangnano9k-vga', 'tangnano20k-vga', 'tangprimer20k-vga', 'tangprimer25k-vga', 'tangnano4k-vga', 'tangnano1k-vga', 'gatemate-evb-vga'];
   // (the ids' ending, which the rule reads, and the names the user reads say the same)
   assert.deepEqual(BOARDS.filter(b => / \+ (Pmod)?VGA$/.test(b.name)).map(b => b.id), plus);
   assert.deepEqual(BOARDS.filter(b => b.id.endsWith('-vga')).map(b => b.id), plus);

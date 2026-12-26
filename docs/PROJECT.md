@@ -222,7 +222,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   Board Resources says), the Tang Primer 25K + VGA (J3's 7 to 10 and 15 to 22, not its I2C's 13 and 14; no SDRAM module on J3) and the
   CrossLink-NX Evaluation Board + VGA (PMOD2's 3, 4 and 7 to 10, JP5's 26, 35 to 38 and 40, but not its ID EEPROM's 27 and 28), and
   on the UPduino (J2's 19 to 24 and J3's 6 for `seg`, J3's 9 to 12 for `an`: its last eleven; its point below); a + VGA board
-  with fewer pins left has no display, never a part of one; the OrangeCrab + VGA's `led<3..7>` (#10934: the Feather header's 1, 6, 5, SCL
+  with fewer pins left has no display, never a part of one (the UPduino + VGA, whose VGA is on ten of its display's pins, and the Tang Nano 20K + VGA, on J6's 1 to 5
+  and 8 to 10 and J5's 5 and 6, whose LEDs are the board's six and LD6 and LD7 on J5, #10936); the OrangeCrab + VGA's `led<3..7>` (#10934: the Feather header's 1, 6, 5, SCL
   and SDA, active low, after its RGB LED's three, for any top; no I2C FeatherWing on SCL and SDA with them), so that it has the eight; none tried on a board; a project made before keeps its
   constraints and its bench; **a part may be on pins another part of the board has, only while the design leaves them free**
   (#10932, the maintainer's decision; a board's `spare`, `core/spare-parts.js`): the STEP-MXO2's (with and without
@@ -1023,7 +1024,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   each, #9753, `core/example-levels.js`; Design Properties and Change… draw them or take them away with
   a device's board and say so, and leave a drawing the user changed there as it is; **vga-fpga's pixels' clock** is made by the
   FPGA's own PLL, MMCM or DCM where the board's clock is slower than a pixel's 25 MHz, or faster and no whole multiple of it (#10609, #11055, `core/example-clock.js`: the iCEBreaker +
-  VGA and the iCEstick + VGA, 25.125 MHz; the GateMate Evaluation Board + VGA, the Cmod A7, the Arty S7, the MachXO3LF Starter
+  VGA, the iCEstick + VGA and the UPduino + VGA, 25.125 MHz; the GateMate Evaluation Board + VGA, the Cmod A7, the Arty S7, the MachXO3LF Starter
   Kit + VGA and the Elbert V2, 25.2 MHz; HSYNC within 0.5 % of
   31.5 kHz, the pixels' clock within VESA's 0.5 % of 25.175 MHz; and the Papilio One, with its VGA or without, whose 32 MHz would be a picture 27 % too fast: 25.143 MHz): such a project has one more source, `vga_clock.vhd`, in VHDL as the example's others, and vga.vhd clocks its pixels
   with it where CLK_HZ is under 25 MHz (37.5 MHz on the Papilio One), so the test bench, which gives 50 MHz, runs with the clock past it; the design is in reset

@@ -40,8 +40,8 @@ uiTest('#6638 New Project: the UPduino v3 in the board list, its device the iCE4
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
   const board = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Evaluation Development Board:').nextElementSibling);
   const listed = await page.eval(() => [...[...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Evaluation Development Board:').nextElementSibling.options]
-    .map((o) => [o.value, o.textContent]).filter(([v]) => v === 'upduino' || v === 'icebreaker'));
-  assert.deepEqual(listed, [['icebreaker', '1BitSquared iCEBreaker'], ['upduino', 'tinyVision.ai UPduino v3']]);
+    .map((o) => [o.value, o.textContent]).filter(([v]) => ['icebreaker', 'upduino', 'upduino-vga'].includes(v)));
+  assert.deepEqual(listed, [['icebreaker', '1BitSquared iCEBreaker'], ['upduino', 'tinyVision.ai UPduino v3'], ['upduino-vga', 'tinyVision.ai UPduino v3 + VGA']]);
   assert.ok(await board());
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'UpNew');
   await page.eval(() => { const s = [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Evaluation Development Board:').nextElementSibling; s.value = 'upduino'; s.dispatchEvent(new Event('change', { bubbles: true })); });

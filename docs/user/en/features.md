@@ -406,7 +406,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   example that drives one puts it on its expansion headers, J18, J20 and FX2 J17, and says each pin, #3872; the Spartan-3E's alike, on J1, J2 and J4, #8997); Numato
   Mimas V2 and Elbert V2; Papilio One (a Gadget Factory Papilio One + VGA for VGA, #10936); EDGE Spartan 6 (#3873); Digilent Basys 3, Nexys A7, Arty A7 (#6635), Cmod A7 (#6636: a DIP module, its -35T and -15T), Arty S7, Zybo Z7 (#3895), Arty Z7 (#4682), PYNQ-Z1 (#4692) and Cora Z7 (#4692: the Z7-10 and the Z7-07S); TUL PYNQ-Z2 (#4692); RealDigital Boolean Board and Urbana (#6643, Spartan-7);
   1BitSquared iCEBreaker (iCE40, its pins written as a PCF; a 1BitSquared iCEBreaker + PmodVGA for VGA); Lattice iCEstick
-  (iCE40HX1K, a PCF; a Lattice iCEstick + VGA for VGA); tinyVision.ai UPduino v3 (iCE40, a DIP module on a breadboard, #6638);
+  (iCE40HX1K, a PCF; a Lattice iCEstick + VGA for VGA); tinyVision.ai UPduino v3 (iCE40, a DIP module on a breadboard, #6638; a tinyVision.ai UPduino v3 + VGA for VGA, #10936);
   Radiona ULX3S
   (ECP5, its pins written as an LPF; a Radiona ULX3S + VGA for VGA); GsD OrangeCrab r0.2 (ECP5-25F, a Feather board, #6639; a + VGA
   board too); Colorlight i5 (ECP5 LFE5U-25F, in its extension board, an LPF,
@@ -414,7 +414,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   (MachXO3), their pins written as an LPF, each with a + VGA board; Lattice CrossLink-NX Evaluation Board (CrossLink-NX
   LIFCL-40, its pins written as a PDC, a + VGA board, #9212); Lattice Certus-NX Versa Evaluation Board (Certus-NX LFD2NX-40, a PDC too, each
   pin at its bank's voltage, a + VGA board, #9212); Sipeed Tang Nano 9K (Gowin, its pins written as a CST; a
-  Sipeed Tang Nano 9K + VGA for VGA); Sipeed Tang Nano 20K (Gowin GW2AR-18C, its pins written as a CST); Sipeed Tang Nano 4K (Gowin GW1NSR-4C, a CST, each pin at its bank's voltage; a Sipeed Tang Nano 4K + VGA for VGA, #6961); Sipeed Tang Nano 1K (Gowin GW1NZ-1, a CST; a Sipeed Tang Nano 1K + VGA for VGA, #6984); Sipeed Tang Primer 20K (Gowin GW2A-18C, a CST; a Sipeed Tang Primer 20K + VGA for VGA) and Sipeed Tang Primer 25K (Gowin GW5A-25A, a CST; a Sipeed Tang Primer 25K + VGA for VGA,
+  Sipeed Tang Nano 9K + VGA for VGA); Sipeed Tang Nano 20K (Gowin GW2AR-18C, its pins written as a CST; a Sipeed Tang Nano 20K + VGA for VGA, #10936); Sipeed Tang Nano 4K (Gowin GW1NSR-4C, a CST, each pin at its bank's voltage; a Sipeed Tang Nano 4K + VGA for VGA, #6961); Sipeed Tang Nano 1K (Gowin GW1NZ-1, a CST; a Sipeed Tang Nano 1K + VGA for VGA, #6984); Sipeed Tang Primer 20K (Gowin GW2A-18C, a CST; a Sipeed Tang Primer 20K + VGA for VGA) and Sipeed Tang Primer 25K (Gowin GW5A-25A, a CST; a Sipeed Tang Primer 25K + VGA for VGA,
   #6642); Cologne Chip GateMate FPGA Evaluation Board (GateMate, its pins written as a CCF; a Cologne
   Chip GateMate FPGA Evaluation Board + VGA for VGA).
   Ports are mapped to board resources by name (*Auto-assign from Board*: by the names, then the inputs on the switches

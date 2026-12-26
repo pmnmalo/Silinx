@@ -59,7 +59,7 @@ test('the Tang Nano 1K in the board data: its clock, its keys, its RGB LED on th
   for (const r of [...b.resources, ...v.resources]) assert.equal(r.verified, r.name === 'clk', r.name);
   assert.equal(b.programmer.tools.openFPGALoader.board, 'tangnano1k');
   assert.equal(b.programmer.tools.openFPGALoader.webusb, undefined);
-  assert.deepEqual(BOARDS.filter(x => /^tangnano/.test(x.id)).map(x => x.id), ['tangnano9k', 'tangnano9k-vga', 'tangnano20k', 'tangnano4k', 'tangnano4k-vga', 'tangnano1k', 'tangnano1k-vga']);
+  assert.deepEqual(BOARDS.filter(x => /^tangnano/.test(x.id)).map(x => x.id), ['tangnano9k', 'tangnano9k-vga', 'tangnano20k', 'tangnano20k-vga', 'tangnano4k', 'tangnano4k-vga', 'tangnano1k', 'tangnano1k-vga']);
 });
 
 test('the GW1NZ-1: its device for nextpnr (GW1NZ-LV1QN48C6/I5) and gowin_pack (Apicula\'s GW1NZ-1, READY and DONE as GPIO), the device database\'s counts, its IDCODE', () => {

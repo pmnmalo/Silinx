@@ -35,10 +35,10 @@ const DIR = path.join(ROOT, 'examples', 'gates-fpga');
 const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 const FILES = { 'src/gates.sch.json': read('src/gates.sch.json'), 'src/gates.vhd': read('src/gates.vhd'), 'sim/tb_gates.vhd': read('sim/tb_gates.vhd') };
 const PROJECT = JSON.parse(read('silinx.json')), DRAWING = JSON.parse(FILES['src/gates.sch.json']);
-const LOW = ['mimas-v2', 'elbert-v2', 'icestick', 'icestick-vga', 'upduino', 'certus-nx-versa', 'certus-nx-versa-vga'];
+const LOW = ['mimas-v2', 'elbert-v2', 'icestick', 'icestick-vga', 'upduino', 'upduino-vga', 'certus-nx-versa', 'certus-nx-versa-vga'];
 // (every board whose own LEDs, active low, are its `led`'s first, #9792; the OrangeCrab + VGA's and the Tang Nano 1K + VGA's RGB LEDs their whole, #10299)
-const LEDS_LOW = ['upduino', 'orangecrab', 'orangecrab-vga', 'colorlight-i5', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'crosslink-nx-evn', 'crosslink-nx-evn-vga',
-  'certus-nx-versa', 'certus-nx-versa-vga', 'tangnano9k', 'tangnano9k-vga', 'tangnano20k', 'tangprimer20k', 'tangprimer20k-vga', 'tangnano1k-vga', 'gatemate-evb', 'gatemate-evb-vga'];
+const LEDS_LOW = ['upduino', 'upduino-vga', 'orangecrab', 'orangecrab-vga', 'colorlight-i5', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'crosslink-nx-evn', 'crosslink-nx-evn-vga',
+  'certus-nx-versa', 'certus-nx-versa-vga', 'tangnano9k', 'tangnano9k-vga', 'tangnano20k', 'tangnano20k-vga', 'tangprimer20k', 'tangprimer20k-vga', 'tangnano1k-vga', 'gatemate-evb', 'gatemate-evb-vga'];
 const levelsOf = (board) => ({ sw: LOW.includes(board), led: LEDS_LOW.includes(board) });
 const SWITCHES = { sw: true, led: false }, LEDS = { sw: false, led: true }, NONE = { sw: false, led: false };
 const PRIMES = [2, 3, 5, 7, 11, 13];

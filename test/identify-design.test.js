@@ -20,6 +20,7 @@ const REFUSED = {
   icestick: 'the Lattice iCEstick is programmed into its flash, not its FPGA alone: Identify would overwrite its design',
   'icestick-vga': 'the Lattice iCEstick + VGA is programmed into its flash, not its FPGA alone: Identify would overwrite its design',
   upduino: 'the tinyVision.ai UPduino v3 is programmed into its flash, not its FPGA alone: Identify would overwrite its design',
+  'upduino-vga': 'the tinyVision.ai UPduino v3 + VGA is programmed into its flash, not its FPGA alone: Identify would overwrite its design',
 };
 
 test('#8232 every board: its design in Verilog and VHDL elaborated with no error or warning, its ports on its pins; the others refused', () => {

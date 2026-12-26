@@ -156,8 +156,7 @@ export const ICESTICK_BOARDS = [
 // flash's SCK and MOSI too: a design that uses it leaves the flash deselected). The examples' LEDs, switches and
 // buttons on its headers (a breadboard, as the Tang Nano 9K's, #2303), 20 of its 31 free pins; none verified on a board.
 // The examples' 4-digit display on the eleven left (#10933), its decimal point on the header's LD0's
-// (UPDUINO_SPARE); no VGA connector: vga
-// is not built on it (test/examples-lib.mjs ICE40_TARGETS). Its .bin written into its SPI flash over the FT232H (iceprog's
+// (UPDUINO_SPARE); vga-fpga on its + VGA board (#10936), a VGA connector on ten of the display's pins. Its .bin written into its SPI flash over the FT232H (iceprog's
 // protocol, as the iCEBreaker's FT2232H's: core/ftdi-ice40.js; the server's openFPGALoader -b ice40_generic -c ft232).
 
 const UPDUINO_PCF = 'UPduino v3.0 upduino.pcf and its PCB\'s headers J2 / J3 (tinyvision-ai-inc/UPduino-v3.0)';
@@ -196,9 +195,7 @@ const UPDUINO_SPARE = [{ ...upHeader('dp', '7-segment decimal point (active low)
   when: 'Decimal point, only if the design does not use the LED on this pin' }];
 UPDUINO_SPARE[0].label += ', only if the design does not use the header\'s LD0 on this pin';
 
-export const UPDUINO_BOARDS = [{
-  id: 'upduino',
-  name: 'tinyVision.ai UPduino v3',
+const UPDUINO_BOARD = {
   vendor: 'tinyVision.ai',
   device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' },
   deviceNotes: 'The UPduino v3.0 and v3.1 (the same pins). Its 12 MHz oscillator reaches the FPGA (pin 20) only when the OSC jumper (R16) is shorted.',
@@ -211,5 +208,22 @@ export const UPDUINO_BOARDS = [{
   },
   source: UPDUINO_PCF,
   sourceUrl: UPDUINO_PCF_URL,
-  resources: UPDUINO_RESOURCES, spare: UPDUINO_SPARE,
-}];
+};
+// (#10936) with a VGA connector where the display was: its ten pins on J2's 19..24 and J3's 9..12 (J3's 6 left free); the
+// LEDs, switches, buttons and serial port as they were, no display (not enough pins left)
+const upVga = (name, label, pins, where) => upHeader(name, `VGA ${label} on ${where}`, pins, 'out', 'VGA');
+
+export const UPDUINO_BOARDS = [
+  { id: 'upduino', name: 'tinyVision.ai UPduino v3', ...UPDUINO_BOARD, resources: UPDUINO_RESOURCES, spare: UPDUINO_SPARE },
+  {
+    id: 'upduino-vga', name: 'tinyVision.ai UPduino v3 + VGA', ...UPDUINO_BOARD,
+    resources: [
+      ...UPDUINO_RESOURCES.filter((r) => r.group !== '7-segment'),
+      upVga('vga_red', 'red R0..R2', ['34', '43', '36'], 'J2'),
+      upVga('vga_green', 'green G0..G2', ['42', '38', '28'], 'J2'),
+      upVga('vga_blue', 'blue B0..B1', ['12', '21'], 'J3'),
+      upVga('vga_hsync', 'HSYNC', ['13'], 'J3'),
+      upVga('vga_vsync', 'VSYNC', ['19'], 'J3'),
+    ],
+  },
+];

@@ -13,8 +13,8 @@ const SHORT = {
   's3-starter': 'Spartan-3 Starter Board', 'papilio-one': 'Papilio One', 'papilio-one-vga': 'Papilio One + VGA', 'elbert-v2': 'Elbert V2', basys3: 'Basys 3', 'nexys-a7': 'Nexys A7',
   'arty-a7': 'Arty A7', 'cmod-a7': 'Cmod A7', 'arty-s7': 'Arty S7', 'zybo-z7': 'Zybo Z7', 'arty-z7': 'Arty Z7', 'pynq-z1': 'PYNQ-Z1', 'pynq-z2': 'PYNQ-Z2', 'cora-z7': 'Cora Z7', boolean: 'Boolean Board',
   urbana: 'Urbana', icebreaker: 'iCEBreaker', 'icebreaker-vga': 'iCEBreaker + PmodVGA', icestick: 'iCEstick', 'icestick-vga': 'iCEstick + VGA',
-  upduino: 'UPduino v3', ulx3s: 'ULX3S', 'ulx3s-vga': 'ULX3S + VGA', orangecrab: 'OrangeCrab', 'orangecrab-vga': 'OrangeCrab + VGA',
-  'colorlight-i5': 'i5', 'step-mxo2': 'STEP-MXO2 V1.1', 'machxo3-sk': 'MachXO3LF Starter Kit', tangnano9k: 'Tang Nano 9K', tangnano20k: 'Tang Nano 20K', tangnano4k: 'Tang Nano 4K', tangnano1k: 'Tang Nano 1K',
+  upduino: 'UPduino v3', 'upduino-vga': 'UPduino v3 + VGA', ulx3s: 'ULX3S', 'ulx3s-vga': 'ULX3S + VGA', orangecrab: 'OrangeCrab', 'orangecrab-vga': 'OrangeCrab + VGA',
+  'colorlight-i5': 'i5', 'step-mxo2': 'STEP-MXO2 V1.1', 'machxo3-sk': 'MachXO3LF Starter Kit', tangnano9k: 'Tang Nano 9K', tangnano20k: 'Tang Nano 20K', 'tangnano20k-vga': 'Tang Nano 20K + VGA', tangnano4k: 'Tang Nano 4K', tangnano1k: 'Tang Nano 1K',
   tangprimer20k: 'Tang Primer 20K', 'gatemate-evb': 'GateMate FPGA Evaluation Board', 'de10-lite': 'DE10-Lite', 'de0-cv': 'DE0-CV', 'de1-soc': 'DE1-SoC',
   'de10-nano': 'DE10-Nano', 'de0-nano': 'DE0-Nano', 'de2-115': 'DE2-115',
 };
