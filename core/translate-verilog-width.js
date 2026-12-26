@@ -17,6 +17,7 @@
 //   frag     its value changes with its context's sign (>>>, a signed quotient, an operand extended)
 //   wide     (w) => the same expression, its own width w
 // A result with no w (a time, a string, a width not known) is left as it is.
+import { isIdent } from './ident.js';
 import { cannot } from './translate-util.js';
 
 export const PREC = { '**': 11, '*': 10, '/': 10, '%': 10, '+': 9, '-': 9, '<<': 8, '>>': 8, '<<<': 8, '>>>': 8, '<': 7, '<=': 7, '>': 7, '>=': 7,
@@ -25,9 +26,43 @@ export const ATOM = 13, UNARY = 12;
 export const wrap = (r, p) => (r.p < p ? `(${r.c})` : r.c);
 export const bits = n => ({ n, c: String(n) });
 const W32 = bits(32);
-const same = (a, b) => !!a && !!b && (a.n != null && b.n != null ? a.n === b.n : a.c != null && a.c === b.c);
-const atLeast = (a, b) => same(a, b) || a?.n != null && b?.n != null && a.n > b.n;
-const larger = ws => ws.reduce((a, b) => (same(a, b) ? a : a.n != null && b.n != null ? (a.n > b.n ? a : b) : { n: null, c: null }));
+// a width's text as a sum, its names' factors and its constant (under '') added up: 'N + 1' and '(N)-(0)+1' are one width (#11217);
+// null when it is more than sums, differences and products by a number
+function sumOf(c) {
+  const at = c.match(/\w+|\S/g) ?? [];
+  let i = 0;
+  const add = (a, b, k) => { const r = new Map(a); for (const [n, v] of b) r.set(n, (r.get(n) ?? 0) + k * v); return r; };
+  const only = m => ([...m].every(([n, v]) => n === '' || !v) ? m.get('') ?? 0 : null);
+  const atom = () => {
+    const t = at[i++];
+    if (t === '(') { const r = sum(); return at[i++] === ')' ? r : null; }
+    return /^\d+$/.test(t) ? new Map([['', Number(t)]]) : isIdent(t) ? new Map([[t, 1]]) : null;
+  };
+  const term = () => {
+    let a = atom();
+    while (a && at[i] === '*') { i++; const b = atom(), k = b && only(b), j = only(a); a = !b ? null : k != null ? add(new Map(), a, k) : j != null ? add(new Map(), b, j) : null; }
+    return a;
+  };
+  function sum() {
+    let a = term();
+    while (a && /^[+-]$/.test(at[i] ?? '')) { const k = at[i++] === '+' ? 1 : -1, b = term(); a = b && add(a, b, k); }
+    return a;
+  }
+  const r = sum();
+  return i === at.length ? r : null;
+}
+/** How many bits more than b a has: { least, most }, null where the generics decide (a generic of a width: a positive). */
+function more(a, b) {
+  const x = a?.c != null && sumOf(a.c), y = b?.c != null && sumOf(b.c);
+  if (!x || !y) return { least: null, most: null };
+  const d = new Map(x);
+  for (const [n, v] of y) d.set(n, (d.get(n) ?? 0) - v);
+  const k = d.get('') ?? 0, of = [...d].filter(([n, v]) => n !== '' && v).map(([, v]) => v);
+  return { least: of.every(v => v > 0) ? k : null, most: of.every(v => v < 0) ? k : null };
+}
+const same = (a, b) => !!a && !!b && (a.n != null && b.n != null ? a.n === b.n : a.c != null && (a.c === b.c || more(a, b).least === 0 && more(a, b).most === 0));
+const atLeast = (a, b) => same(a, b) || (a?.n != null && b?.n != null ? a.n > b.n : more(a, b).least >= 0 && more(a, b).least != null);
+const larger = ws => ws.reduce((a, b) => (atLeast(a, b) ? a : atLeast(b, a) ? b : { n: null, c: null }));
 const own = rs => larger(rs.map(r => r.V));
 
 /** What a value of its own (a name, a literal, a cast) is: its VHDL width and sign, and Verilog's when they differ. */
@@ -40,12 +75,20 @@ const parens = c => (/^\w+$/.test(c) ? c : `(${c})`);
 function castTo(r, w) {
   if (w.n != null) return leaf({ c: `${w.n}'(${r.c})`, p: ATOM, t: r.t }, w, r.s, { S: r.S, int: r.int, nn: r.nn });
   if (same(r.V, w)) return leaf(r.s ? { c: `$signed(${r.c})`, p: ATOM, t: r.t } : { c: `{${r.c}}`, p: ATOM, t: r.t }, w, r.s, { int: r.int, nn: r.nn });
-  if (r.s || !w.c) return cannot('a signed operation of a width that is a generic\'s, read at another width,');
+  // (a mask is unsigned: what it extends by its sign would get zeros, #11217)
+  if (r.s || !w.c || r.S && !atLeast(r.V, w)) return cannot('a signed operation of a width that is a generic\'s, read at another width,');
   return leaf({ c: `(${wrap(r, PREC['&'])} & {${w.c}{1'b1}})`, p: ATOM, t: r.t }, w, false, { V: { n: null, c: null }, int: r.int, nn: r.nn });
 }
 // the same expression, its own width w (its first operand extended)
 function widen(r, w) {
+  if (!r.wide && r.S && r.s === false && r.short && !r.leaf) return cannot('a signed operation of a width that is a generic\'s, read at another width,');
   if (r.wide) return { ...r.wide(w), w: r.w, s: r.s, int: r.int, nn: r.nn, ...(w.n == null ? { V: { n: null, c: null }, short: false } : {}) };
+  // (an unsigned resized, then read as signed: zeros up to its own width, never signed() nor unsigned(), which come back here, #11217)
+  if (r.short && !r.leaf && r.s && !r.S) {
+    if (!same(w, r.w) || !r.V.c || r.w.n == null && !r.w.c) return cannot('a signed operation of a width that is a generic\'s, read at another width,');
+    const x = widen({ ...r, s: false, int: false }, w);
+    return leaf({ c: `$signed(${x.c})`, p: ATOM, t: r.t }, r.w, true, { int: r.int, nn: r.nn });
+  }
   const x = r.s && !r.S ? signed(r) : r.s === false ? unsigned(r) : r;
   if (w.n != null) return { ...castTo(x, w), w: r.w };
   if (x.S || !w.c || !x.V.c) return cannot('a signed operation of a width that is a generic\'s');
@@ -77,6 +120,7 @@ export function signed(r) {
     return { ...x, c: `$signed({1'b0, ${x.c}})`, p: ATOM, S: true, V: x.V.n != null ? bits(x.V.n + 1) : { n: null, c: x.V.c && `${parens(x.V.c)}+1` }, wide: null, frag: false };
   }
   const x = selfOf(r);
+  if (x.S && same(x.V, r.w)) return x;
   return leaf({ c: `$signed(${x.c})`, p: ATOM, t: r.t }, r.w, true, { V: x.V, int: r.int, nn: r.nn });
 }
 /** An unsigned read as the signed number of its value: one bit more, a 0 on its left (std_logic_arith's, beside a signed). */
@@ -258,7 +302,9 @@ export function resizeOf(x, w, name) {
   if (same(x.w, w)) return x;
   const from = x.w, s = x.s === true, vec = (c, S) => leaf({ c, p: ATOM, t: 'vec' }, w, x.s, { S });
   if (from.n == null || w.n == null) {
-    const y = alone(x), up = w.c.startsWith(`${from.c} + `) || w.c.startsWith(`${from.c}+`);
+    // (made narrower, or from a generic's width to a number that may be less: the sign is not in the low bits, #11217)
+    if (s && !atLeast(w, from) && (w.n != null || atLeast(from, w))) return cannot('a signed operation of a width that is a generic\'s, read at another width,');
+    const y = s ? signed(alone(x)) : x.s === false ? unsigned(alone(x)) : alone(x), up = atLeast(w, from);
     return { ...y, w, s: x.s, tight: false, leaf: up, low: !up, short: up, frag: y.S, wide: null };
   }
   if (w.n < from.n) {

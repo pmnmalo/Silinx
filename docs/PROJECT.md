@@ -629,7 +629,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   VHDL gives it (numeric_std: a sum its longest operand's, an integer beside a vector the vector's, a product both
   operands'), where Verilog would take its context's; a cast (`8'(a + 1) == 0`, `$signed({1'b0, i})`; a generic's width, a
   concatenation or a mask) is written where the value would change, none elsewhere (`y = a + 1`); a signed operation resized to
-  more bits is computed at its own width first (`9'($signed(c + d))`: in the cast alone it would keep its carry, #11197); `mod` has the divisor's
+  more bits is computed at its own width first (`9'($signed(c + d))`: in the cast alone it would keep its carry, #11197); a signed value resized to a
+  generic's width keeps its sign (`resize(g, N + 1)` is `g`, `resize(g(2 downto 0), N)` is `$signed(g[2:0])`), and is refused when it is made narrower (`resize(c, N - 1)`)
+  or goes from a generic's width to a number (#11217); from a number of bits to a generic's width, it is taken as widened; `mod` has the divisor's
   sign. An `integer` generic that gives a vector its width is taken as a positive one. **An array of vectors assigned or
   compared whole** (#10476, `core/translate-ver-arrays.js`), a slice of it, an `&` of arrays or an aggregate, is written one element
   at a time, as Verilog has it (a variable's copy over itself in the order that keeps its values); refused where a slice's bounds are

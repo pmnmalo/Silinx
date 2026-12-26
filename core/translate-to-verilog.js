@@ -763,7 +763,7 @@ function applyV(cx, e, want) {
   }
   const a = args.map(x => (x.named !== undefined ? x.value : x));
   switch (e.name) {
-    case 'signed': { const r = selfOf(readAs(exprV(cx, a[0], want), true)); return leaf({ c: `$signed(${r.c})`, p: ATOM, t: 'vec' }, r.w, true, r.w ? { V: r.V } : {}); }
+    case 'signed': { const x = readAs(exprV(cx, a[0], want), true), r = selfOf(x); return r.S && !x.S ? r : leaf({ c: `$signed(${r.c})`, p: ATOM, t: 'vec' }, r.w, true, r.w ? { V: r.V } : {}); }
     case 'to_unsigned': case 'to_signed': case 'conv_std_logic_vector': {
       const v = intOf(a[0]), w = intOf(a[1]), s = e.name === 'to_signed';
       if (v != null && w != null) {
