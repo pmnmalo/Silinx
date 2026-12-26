@@ -9,7 +9,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import './git-env.js';   // (git's own variables taken out, #10549)
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, flowWorkerTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped, TIMED_MODEL, TIMED_MODEL_TESTS, namedToolTests, NAMED_TOOL_TESTS, libraryLists } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, mcpToolModules, MCP_TOOL_TESTS, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS, BOARD_TESTS, FAMILY_FLOWS, familyExamples, exampleFamilies, mcpFlowTests, flowWorkerTests, changedFiles, nearestUiTests, NEAR_UI_TESTS, wrapped, TIMED_MODEL, TIMED_MODEL_TESTS, namedToolTests, NAMED_TOOL_TESTS, libraryLists } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -614,6 +614,25 @@ test('#6905 related tests: a board or device description\'s change selects the M
   assert.doesNotMatch(repo['test/mcp-tangprimer20k.test.js'], /boards-tangnano9k/);
   const lists = Object.keys(repo).filter((t) => /^test\/mcp[^/]*\.test\.js$/.test(t) && /'list_devices'/.test(repo[t]));
   assert.ok(lists.length >= 10 && lists.every((t) => unit.includes(t)), lists.join(' '));
+});
+
+// #10962: four switches of the ULX3S moved to its header (core/boards-ulx3s.js, #10932) broke test/web-emulator.test.js, which reads the
+// boards through the server's database, and the pull request's check did not run it
+test('#10962 related tests: a board\'s description selects the quick unit tests that check every board; another module of core/ none of them', () => {
+  const files = { 'core/boards-xfamily.js': 'export const X = [];\n', 'core/board-xother.js': 'export const o = 1;\n', 'test/xother.test.js': "import '../server/xdb.js';\n",
+    ...Object.fromEntries(BOARD_TESTS.map((t) => [t, "import '../server/xdb.js';\n"])) };
+  const its = (f) => relatedTests(files, [f]).unit.filter((t) => t in files);
+  assert.deepEqual(its('core/boards-xfamily.js'), [...BOARD_TESTS].sort());
+  assert.deepEqual(its('core/board-xother.js').filter((t) => BOARD_TESTS.includes(t)), []);
+  // (a test of the list not in the repository: not selected)
+  const { [BOARD_TESTS[0]]: _, ...less } = files;
+  assert.ok(!relatedTests(less, ['core/boards-xfamily.js']).unit.includes(BOARD_TESTS[0]));
+  // the repository: every one of the list is there, once; the change that broke one selects them all
+  const repo = sources();
+  assert.deepEqual(BOARD_TESTS.filter((t) => repo[t] == null), []);
+  assert.equal(new Set(BOARD_TESTS).size, BOARD_TESTS.length);
+  const unit = relatedTests(repo, ['core/boards-ulx3s.js']).unit;
+  assert.deepEqual(BOARD_TESTS.filter((t) => !unit.includes(t)), []);
 });
 
 // #8382: PRs 8367 and 8369 changed boards' drawn parts (web/js/circuit-draw-board.js, the emulators' drawings) and broke

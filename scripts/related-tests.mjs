@@ -26,7 +26,8 @@
 // only those named after a tool of the nearest tool modules or after the module (try_it: test/mcp-try-it.test.js), at most
 // NAMED_TOOL_TESTS (#10065); a changed board or
 // device description (core/boards*.js, core/devices*.js) the MCP tests that list them all (list_devices) and its boards'
-// and parts' own (test/mcp-<id>.test.js, #6905); a changed board drawing the UI tests that draw every board, and an emulator's
+// and parts' own (test/mcp-<id>.test.js, #6905); a changed board description the quick unit tests that check every board
+// (BOARD_TESTS, #10962); a changed board drawing the UI tests that draw every board, and an emulator's
 // (web/js/emulator-<id>.js) its board's UI test (#8382); a changed module of a family's flow (packages/silinx-fpga/src)
 // the examples' test files of that family's boards, and the MCP tests that run its flow on one of them (mcpFlowTests, #9628),
 // one shared by several one file of the examples of each (familyExamples, #9363), and, when the browser's flow worker loads
@@ -210,6 +211,13 @@ export const BOARD_LOOKS = /^(?:core\/(?:boards[^/]*|circuit-boards(?:-(?:grid|m
 /** The UI tests that draw every board and count its parts (#5366's circuit-board-look and its parts, the Parts panel's
  *  drawings). */
 export const BOARD_LOOK_TESTS = /^test\/ui\/(?:circuit-board-look[^/]*|circuit-parts-panel)\.test\.js$/;
+
+/** The quick unit tests that check every FPGA board (#10962), which read the boards through core/devices.js or the server's database, no
+ *  import of a board's description: a changed one (core/boards*.js) selects them, about 20 s in all. The long ones (board-chip-wiring,
+ *  grade-boards, open-flow-clocks) are the nightly's. A new test that goes over every board is added here. */
+export const BOARD_TESTS = ['web-emulator', 'boards', 'board-description', 'board-drawn-parts', 'board-generics', 'board-name', 'board-port-kinds',
+  'board-own-inputs', 'board-supply-pins', 'board-resolver', 'own-leds', 'header-pulls', 'example-levels', 'registries-agree', 'pin-board',
+  'package-pins', 'input-only-pins', 'identify-design'].map((n) => `test/${n}.test.js`);
 
 /** The MCP tools a module of the server defines (#5951): each tool's name, as its definition gives it with its title
  *  ({ name: 'new_source', title: 'New Source', … }). */
@@ -603,6 +611,8 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
     const own = [...files[f].matchAll(/\b(?:id|part): '([a-z0-9][a-z0-9-]*)'/g)].map(m => `test/mcp-${m[1]}.test.js`);
     for (const [t, text] of Object.entries(files)) if (/^test\/mcp[^/]*\.test\.js$/.test(t) && (quoted('list_devices').test(text) || own.includes(t))) unit.add(t);
   }
+  // the unit tests that check every board, of a changed board description (#10962)
+  if (changed.some(f => /^core\/boards[^/]*\.js$/.test(f))) for (const t of BOARD_TESTS) if (files[t] != null) unit.add(t);
   // the examples' timed simulations, of the static timing's or the post-place & route model's (#10211)
   if (changed.some(f => TIMED_MODEL.test(f))) for (const t of TIMED_MODEL_TESTS) if (files[t] != null) unit.add(t);
   // the tests that read the whole library of circuit parts, of a changed module whose list it spreads into PARTS
