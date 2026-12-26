@@ -1,6 +1,7 @@
 // vga-fpga on the boards whose clock is slower than a pixel's, 25 MHz (#10609, core/example-clock.js): its pixels' clock made
 // by the iCE40's PLL (the iCEBreaker + VGA, the iCEstick + VGA), the GateMate's (its evaluation board + VGA), the MachXO3's
-// (its Starter Kit + VGA), the 7-series' MMCM (the Cmod A7, the Arty S7) and the Spartan-3A's DCM (the Elbert V2); the project of every other board the example's, byte for byte. HSYNC measured on the
+// (its Starter Kit + VGA), the 7-series' MMCM (the Cmod A7, the Arty S7) and the Spartan-3A's DCM (the Elbert V2); on the Papilio One, whose 32 MHz clock is
+// faster and no whole multiple of a pixel's (#11055), by the Spartan-3E's DCM; the project of every other board the example's, byte for byte. HSYNC measured on the
 // simulation's waveform and by the Board Emulator's monitor, its picture pixel by pixel; the test bench with no warning; the
 // board changed to and from such a one (change_device, set_design_properties), the example's files back; the user's own
 // vga.vhd left alone.
@@ -37,7 +38,7 @@ async function ok(name, args = {}) {
   return { text: r.content[0].text, data: r.structuredContent };
 }
 const EX = example('vga-fpga'), TEXTS = Object.fromEntries(EX.sources.map((s) => [s.path, s.text]));
-const MADE = { 'icebreaker-vga': 25.125, 'icestick-vga': 25.125, 'gatemate-evb-vga': 25.2, 'cmod-a7': 25.2, 'arty-s7': 25.2, 'machxo3-sk-vga': 25.2, 'elbert-v2': 25.2 };
+const MADE = { 'icebreaker-vga': 25.125, 'icestick-vga': 25.125, 'gatemate-evb-vga': 25.2, 'cmod-a7': 25.2, 'arty-s7': 25.2, 'machxo3-sk-vga': 25.2, 'elbert-v2': 25.2, 'papilio-one': 25.143 };
 
 // vga-fpga's design on a board, its generics the board's
 function onBoard(board) {
@@ -138,6 +139,24 @@ test('#10609 the monitor in pieces of a few cycles of the board: every pixel and
     assert.deepEqual([...pieces.vga.state], [...whole.vga.state]);
     assert.equal(Buffer.compare(Buffer.from(pieces.vga.fb.buffer), Buffer.from(whole.vga.fb.buffer)), 0);
   }
+});
+
+test('#11055 the Papilio One\'s 32 MHz, no whole multiple of a pixel\'s: made under 37.5 MHz, the test bench\'s 50 MHz past it; from and to a slower board\'s, each its own limit; said, in Portuguese too', () => {
+  const on = (texts, project, board) => { const r = clockForBoard(project, texts, resolveBoard(board)); return { r, texts: { ...texts, ...r.files }, project: { ...project, files: r.list } }; };
+  const at = (x) => /made: if CLK_HZ < (\S+) generate[^]*own: if CLK_HZ >= (\S+) generate/.exec(x.texts['src/vga.vhd']).slice(1);
+  const papilio = on(TEXTS, EX.project, 'papilio-one'), slower = on(papilio.texts, papilio.project, 'icebreaker-vga'), again = on(slower.texts, slower.project, 'papilio-one');
+  assert.deepEqual([papilio, slower, again].map(at), [['37_500_000', '37_500_000'], ['25_000_000', '25_000_000'], ['37_500_000', '37_500_000']]);
+  assert.deepEqual([again.texts, again.project], [papilio.texts, papilio.project]);
+  assert.equal(slower.texts['src/vga_clock.vhd'], VGA_CLOCKS['icebreaker-vga'].text);
+  assert.match(papilio.texts['src/vga.vhd'], /or, when a pixel's 25 MHz is no whole part of it, made from it/);
+  assert.match(papilio.texts['src/vga_clock.vhd'], /CLKFX_MULTIPLY => 11, CLKFX_DIVIDE => 14, CLKIN_PERIOD => 31\.25,/);
+  // (without it, 32 MHz taken whole: vga.vhd divides by one under 37.5 MHz)
+  assert.match(TEXTS['src/vga.vhd'], /if hz < 37_500_000 then return 1;/);
+  const back = on(again.texts, again.project, 'basys2');
+  assert.deepEqual([back.texts['src/vga.vhd'], back.texts['src/vga_sync.vhd'], back.r.drop], [TEXTS['src/vga.vhd'], TEXTS['src/vga_sync.vhd'], 'src/vga_clock.vhd']);
+  const line = clockForBoardLine(papilio.r, 'Gadget Factory Papilio One'), [re, to] = LOCALES.pt.patterns.find(([x]) => x.test(line));
+  assert.equal(line, "src/vga.vhd: its pixels' clock, 25.143 MHz, made from the Gadget Factory Papilio One's, no whole multiple of a pixel's 25 MHz, by src/vga_clock.vhd.");
+  assert.equal(line.replace(re, to), 'src/vga.vhd: o relógio dos seus píxeis, 25.143 MHz, feito a partir do da Gadget Factory Papilio One, que não é um múltiplo inteiro dos 25 MHz de um píxel, por src/vga_clock.vhd.');
 });
 
 test('#11056 the monitor looks at each step of the board\'s cycle for a clock faster than it or no whole part of it, once a cycle for one divided by a whole number', async () => {

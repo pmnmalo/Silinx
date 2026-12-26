@@ -8,21 +8,26 @@
 // lines the user changed there, both are left as they are.
 // The pixels' clock: 640x480 at 60 Hz has 25.175 MHz, 0.5 % more or less (the pixel clock's tolerance in VESA's safe mode
 // timing document, SMT640): 25.049 to 25.301 MHz.
+// The Papilio One's 32 MHz (#11055) is faster, and vga.vhd, which divides the board's clock by a whole number, would take it whole: 27 %
+// too fast. Its clock is made too, its vga.vhd asking for it under 37.5 MHz, up to where the example divides by one.
 // Used where gates-fpga's inverters are (core/example-levels.js). Isomorphic module.
 
 const TITLE = '-- Silinx example: a picture on a VGA monitor (640x480 at 60 Hz)';
 
 // vga.vhd's and vga_sync.vhd's lines, the example's and the ones with the pixels' clock made
-const EDITS = { 'vga.vhd': [
+// (`limit`: the board's clocks it is made under, as vga.vhd says them)
+const SLOWER = { hz: '25_000_000', when: "that is slower than a pixel's 25 MHz" }, NEAR = { hz: '37_500_000', when: "a pixel's 25 MHz is no whole part of it" };
+const LIMITS = [SLOWER, NEAR];
+const editsOf = (limit) => ({ 'vga.vhd': [
   ["    signal swOn  : STD_LOGIC_VECTOR (0 downto 0);\nbegin\n", `    signal swOn  : STD_LOGIC_VECTOR (0 downto 0);
-    -- the pixels' clock: the board's own, or, when that is slower than a pixel's 25 MHz, made from it (vga_clock.vhd)
+    -- the pixels' clock: the board's own, or, when ${limit.when}, made from it (vga_clock.vhd)
     signal pclk  : STD_LOGIC;
     signal rst   : STD_LOGIC;                      -- '1' until the made clock is locked
 begin
-    made: if CLK_HZ < 25_000_000 generate
+    made: if CLK_HZ < ${limit.hz} generate
         clock: entity work.vga_clock port map (clk => clk, pclk => pclk, rst => rst);
     end generate;
-    own: if CLK_HZ >= 25_000_000 generate
+    own: if CLK_HZ >= ${limit.hz} generate
         pclk <= clk;
         rst  <= '0';
     end generate;
@@ -38,12 +43,12 @@ begin
   ["    Port ( clk    : in  STD_LOGIC;\n", "    Port ( clk    : in  STD_LOGIC;\n           rst    : in  STD_LOGIC;                 -- '1': the counters at the picture's start\n"],
   ["            if half = '1' then\n                if hc = H_TOTAL - 1 then\n",
     "            if rst = '1' then\n                pace <= 0;\n                half <= '0';\n                hc <= 0;\n                vc <= 0;\n                hvis <= '1';\n                vvis <= '1';\n                vis  <= '1';\n            elsif half = '1' then\n                if hc = H_TOTAL - 1 then\n"],
-] };
+] });
 
 // (rst: '1' until LOCKED, then two edges of the made clock more; back to '1' at once when the lock is lost)
-const source = ({ what, how, library, decls = '', body }) => `----------------------------------------------------------------------------------
--- Silinx example (vga): the pixels' clock, made by the ${what}: the board's clock is
--- slower than the 25.175 MHz of a pixel of 640x480 at 60 Hz.
+const source = ({ what, how, library, decls = '', body, why = ['the board\'s clock is', 'slower than the 25.175 MHz of a pixel of 640x480 at 60 Hz.'] }) => `----------------------------------------------------------------------------------
+-- Silinx example (vga): the pixels' clock, made by the ${what}: ${why[0]}
+-- ${why[1]}
 ${how.map((l) => `--   ${l}`).join('\n')}
 ----------------------------------------------------------------------------------
 library IEEE;
@@ -96,7 +101,20 @@ const mmcm = (period) => ({ mhz: 25.2, text: source({
     net: BUFG port map ( I => made, O => fast );
 ` }) });
 
-/** The boards whose vga-fpga makes its pixels' clock: { mhz: its frequency, text: vga_clock.vhd }. */
+// the Spartan-3A's and the Spartan-3E's DCM: CLKFX, the board's clock x m / d
+const dcm = (what, { from, m, d, period, mhz, line, why }) => ({ mhz, text: source({
+  what, ...(why ? { why } : {}),
+  how: [`${from} MHz x CLKFX_MULTIPLY / CLKFX_DIVIDE = ${from} x ${m} / ${d} = ${mhz} MHz: a line of 800 pixels every ${line}`],
+  library: 'library UNISIM;\nuse UNISIM.VComponents.all;',
+  decls: '    signal clk_in, fx : STD_LOGIC;\n',
+  body: `    pin: IBUFG port map ( I => clk, O => clk_in );
+    dcm: DCM_SP
+        generic map ( CLKFX_MULTIPLY => ${m}, CLKFX_DIVIDE => ${d}, CLKIN_PERIOD => ${period}, CLK_FEEDBACK => "NONE" )
+        port map ( CLKIN => clk_in, CLKFB => '0', RST => '0', DSSEN => '0', PSCLK => '0', PSEN => '0', PSINCDEC => '0', CLKFX => fx, LOCKED => locked );
+    net: BUFG port map ( I => fx, O => fast );
+` }) });
+
+/** The boards whose vga-fpga makes its pixels' clock: { mhz: its frequency, text: vga_clock.vhd, limit: vga.vhd's (SLOWER) }. */
 export const VGA_CLOCKS = {
   'icebreaker-vga': ice40('SB_PLL40_PAD', 'PACKAGEPIN'),
   'icestick-vga': ice40('SB_PLL40_CORE', 'REFERENCECLK'),
@@ -119,27 +137,21 @@ export const VGA_CLOCKS = {
         generic map ( CLKI_DIV => 1, CLKFB_DIV => 3, CLKOP_DIV => 14, CLKOP_CPHASE => 13, CLKOS_DIV => 20, CLKOS_CPHASE => 19 )
         port map ( CLKI => clk, CLKFB => feedback, CLKOP => feedback, CLKOS => fast, RST => '0', STDBY => '0', LOCK => locked );
 ` }) },
-  'elbert-v2': { mhz: 25.2, text: source({
-    what: "Spartan-3A's DCM",
-    how: ['12 MHz x CLKFX_MULTIPLY / CLKFX_DIVIDE = 12 x 21 / 10 = 25.2 MHz: a line of 800 pixels every 31.75 us (31.5 kHz)'],
-    library: 'library UNISIM;\nuse UNISIM.VComponents.all;',
-    decls: '    signal clk_in, fx : STD_LOGIC;\n',
-    body: `    pin: IBUFG port map ( I => clk, O => clk_in );
-    dcm: DCM_SP
-        generic map ( CLKFX_MULTIPLY => 21, CLKFX_DIVIDE => 10, CLKIN_PERIOD => 83.333, CLK_FEEDBACK => "NONE" )
-        port map ( CLKIN => clk_in, CLKFB => '0', RST => '0', DSSEN => '0', PSCLK => '0', PSEN => '0', PSINCDEC => '0', CLKFX => fx, LOCKED => locked );
-    net: BUFG port map ( I => fx, O => fast );
-` }) },
+  'elbert-v2': dcm("Spartan-3A's DCM", { from: 12, m: 21, d: 10, period: '83.333', mhz: 25.2, line: '31.75 us (31.5 kHz)' }),
+  'papilio-one': { limit: NEAR, ...dcm("Spartan-3E's DCM", { from: 32, m: 11, d: 14, period: '31.25', mhz: 25.143, line: '31.82 us (31.43 kHz)',
+    why: ["the board's clock,", "32 MHz, is no whole multiple of the 25.175 MHz of a pixel of 640x480 at 60 Hz."] }) },
 };
 
-const swap = (name, text, k) => {   // k 0: the example's lines to the made clock's; 1: back. null: a line is not there
+const swap = (name, text, k, limit) => {   // k 0: the example's lines to the made clock's; 1: back. null: a line is not there
   let out = text;
-  for (const e of EDITS[name]) {
+  for (const e of editsOf(limit)[name]) {
     if (out.split(e[k]).length !== 2) return null;
     out = out.replace(e[k], () => e[1 - k]);
   }
   return out;
 };
+// the example's lines from those of a made clock, whatever its limit; null: they are not a made clock's
+const exampleLines = (name, text) => LIMITS.map((l) => swap(name, text, 1, l)).find((x) => x !== null) ?? null;
 
 /** A project made from vga-fpga for a board (resolveBoard's result, or the board itself): `texts` { path: text } its files, `project` its
  *  silinx.json. { files: { path: text } what to write, list: its silinx.json's new `files`, drop: its source of the pixels'
@@ -153,13 +165,14 @@ export function clockForBoard(project, texts, resolved) {
   let done = true;   // (changed there already: made again only for another family's clock)
   for (const [f, name] of [[path, 'vga.vhd'], [path.replace(/vga\.vhd$/i, 'vga_sync.vhd'), 'vga_sync.vhd']]) {
     if (texts[f] == null) return null;
-    const text = texts[f].replace(/\r\n/g, '\n'), changed = swap(name, text, made ? 0 : 1);
-    if (changed !== null) { files[f] = eolOf(texts[f])(changed); done = false; } else if (!(made && has && swap(name, text, 1) !== null)) return null;   // (the user's own lines: left)
+    const text = texts[f].replace(/\r\n/g, '\n'), was = exampleLines(name, text), changed = made ? swap(name, was ?? text, 0, made.limit ?? SLOWER) : was;
+    if (changed === null || (made && was !== null && !has)) return null;   // (the user's own lines: left)
+    if (changed !== text) { files[f] = eolOf(texts[f])(changed); done = false; }
   }
   if (!made) return result({ files, path, clock, mhz: null, drop: has ? clock : null }, list);
   const text = eolOf(texts[path])(made.text);
   if (done && texts[clock] === text) return null;
-  return result({ files: { ...files, [clock]: text }, path, clock, mhz: made.mhz, drop: null }, list);
+  return result({ files: { ...files, [clock]: text }, path, clock, mhz: made.mhz, faster: made.limit === NEAR, drop: null }, list);
 }
 const eolOf = (text) => (t) => (text.includes('\r\n') ? t.replace(/\n/g, '\r\n') : t);
 const result = (r, list) => ({ ...r, list: listWith(list, r) });
@@ -172,7 +185,7 @@ function listWith(list, r) {
 
 /** The console's line of it. */
 export const clockForBoardLine = (r, boardName) => (r.mhz
-  ? `${r.path}: its pixels' clock, ${r.mhz} MHz, made from the ${boardName}'s, slower than a pixel's 25 MHz, by ${r.clock}.`
+  ? `${r.path}: its pixels' clock, ${r.mhz} MHz, made from the ${boardName}'s, ${r.faster ? 'no whole multiple of' : 'slower than'} a pixel's 25 MHz, by ${r.clock}.`
   : `${r.path}: its pixels' clock from the ${boardName}'s own again${r.drop ? `; ${r.drop} taken away` : ''}.`);
 
 /** The same in a project's files, its device's board changed to `board` (resolveBoard's result): the project `name` of the
