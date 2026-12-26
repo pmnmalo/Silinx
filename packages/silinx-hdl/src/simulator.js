@@ -785,7 +785,8 @@ export function toVCD(design, sim, { signals = design.signals, timescale = '1ps'
     if (t !== cur) { lines.push(`#${t}`); cur = t; }
     // (a string's value: its text, a backslash and white space escaped as \xNN)
     if (typeof w === 'object') lines.push(`s${V.svText(v, w).replace(/[\\\s]/g, c => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`)} ${id}`);
-    else lines.push(w === 1 ? `${V.toBin(v)}${id}` : `b${V.toBin(v).replace(/^0+(?=.)/, '')} ${id}`);
+    // (its leading zeros left out, but the last one before an x or a z: a reader extends those on the left, #11110)
+    else lines.push(w === 1 ? `${V.toBin(v)}${id}` : `b${V.toBin(v).replace(/^0+(?=[01])/, '')} ${id}`);
   }
   return lines.join('\n') + '\n';
 }
