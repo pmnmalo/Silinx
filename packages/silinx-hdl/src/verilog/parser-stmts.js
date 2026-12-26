@@ -8,6 +8,9 @@ import { insideExpr } from './parser-exprs.js';
 const QUALIFIERS = new Set(['unique', 'unique0', 'priority']);
 
 /** Parser's methods of this part, assigned to its prototype by parser.js. */
+// The statements a label names for a disable (a block's label is its name)
+const LABELLED = new Set(['if', 'case', 'for', 'while', 'repeat', 'forever']);
+
 export const stmtMethods = {
   // ---------------- statements ----------------
   // (a statement in another one level deeper: at most MAX_NESTING, #3490)
@@ -41,7 +44,8 @@ export const stmtMethods = {
         this.next(); this.next();
         const s = this.stmt();
         if (s && s.kind === 'block' && !s.label) s.label = t.v;
-        return s;
+        // (of another statement, `M: for (…)`: the name `disable M` ends it by, #11168)
+        return s && LABELLED.has(s.kind) ? { kind: 'block', label: t.v, decls: [], stmts: [s] } : s;
       }
       // immediate assertions: assert (e) [pass] [else fail]; a false, x or z value fails
       if (t.t === 'id' && ASSERTIONS.has(t.v) && (this.is('(', this.peek()) || this.isWord('property', this.peek()) || this.isWord('final', this.peek()) || this.is('#', this.peek()))) {

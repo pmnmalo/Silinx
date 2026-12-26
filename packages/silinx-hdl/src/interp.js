@@ -657,7 +657,7 @@ export function* exec(s, ctx) {
     case 'disable': {
       const d = ctx.sim?.design.disables?.get(s);
       if (!d || (d.own && ctx.inFn)) return { brk: 'disable', label: s.label };
-      if (ctx.inFn) ctx.sim.disable(d.to); else yield { disable: d.to };
+      if (ctx.inFn) ctx.sim.disable(d.to, d.mine); else yield { disable: d.to, mine: d.mine };
       return;
     }
     case 'asg':

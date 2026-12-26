@@ -140,6 +140,7 @@ export class Simulator {
     this.disabled = this.design.disables ? new Set([...this.design.disables.values()].flatMap(d => d.to)) : null;
     this.runs = new Map();      // of each block a disable may name: its runs (entered)
     this.born = 0;
+    this.inside = new Map();    // of each block a disable may name: the threads forked in its runs, ended or not (#11168)
     this.inactive = [];         // Verilog `#0`: resume once no active event is left
     this.nextDelta = [];        // VHDL `wait for 0 ns`: resume in the next delta
     this.reactiveQ = [];        // SystemVerilog programs' processes, run once the time step's design has settled (#8814)
@@ -568,7 +569,7 @@ export class Simulator {
         this.killKids(rt);
         val = undefined; continue;
       } else if (req.disable) {   // (blocks and tasks another thread may run, and this one, #11134)
-        this.disable(req.disable);
+        this.disable(req.disable, req.mine);
         if (rt.done) return;
         val = undefined; continue;
       } else if (req.kill) {   // (a process's kill(): its thread, maybe this one or one it runs in, #8665)
@@ -606,6 +607,7 @@ export class Simulator {
       const cctx = { ...ctx };
       const kid = { p: rt.p, gen: exec(b, cctx), done: false, rec: null, ctx: cctx, fork: F, parent: rt, kids: null, waitKids: false, evWaits: 0, born: ++this.born };
       rt.kids.add(kid);
+      if (this.disabled) this.forkedIn(rt, kid);
       this.active.push({ rt: kid, val: undefined });
     }
     return F.woke;
@@ -614,6 +616,7 @@ export class Simulator {
   threadDone(kid) {
     const F = kid.fork, par = kid.parent;
     par.kids.delete(kid);
+    this.leftBy(kid, par);
     F.left--;
     if (!F.woke && (F.mode === 'any' || F.left === 0)) { F.woke = true; this.active.push({ rt: par, val: 'fork' }); }
     else if (par.waitKids && !par.kids.size) { par.waitKids = false; this.active.push({ rt: par, val: 'fork' }); }
@@ -621,20 +624,41 @@ export class Simulator {
   // `disable name` (IEEE 1800-2017 9.6.2, #11134): the runs of the blocks, forks and tasks `to` end, whichever threads they are
   // in, with the threads forked in them; each goes on after its block, now (guarded, interp.js), this one's too.
   entered(t) {
-    const act = { rt: this.curRt, since: this.born, off: false };
+    const act = { t, rt: this.curRt, since: this.born, off: false };
     if (!this.runs.has(t)) this.runs.set(t, new Set());
     this.runs.get(t).add(act);
+    (act.rt.in ??= []).push(act);
     return act;
   }
-  left(t, act) { this.runs.get(t)?.delete(act); }
-  disable(to) {
+  left(t, act) { if (this.runs.get(t)?.delete(act)) act.rt.in.splice(act.rt.in.lastIndexOf(act), 1); }
+  // Thread kid is of every run of such a block that its parent rt is in, or was forked in: `disable` of one ends it, its run over or
+  // not (join_any and join_none leave it running, #11168)
+  forkedIn(rt, kid) {
+    const of = new Set([...(rt.from || []), ...(rt.in || [])]);
+    if (!of.size) return;
+    kid.from = of;
+    for (const { t } of of) { if (!this.inside.has(t)) this.inside.set(t, new Set()); this.inside.get(t).add(kid); }
+  }
+  // Thread kid ended: the threads it leaves running are of its parent's, which a `disable fork` of it ends too
+  leftBy(kid, par) {
+    for (const { t } of kid.from || []) this.inside.get(t).delete(kid);
+    kid.strayOf?.delete(kid);
+    if (!kid.kids?.size && !kid.strays?.size) return;
+    const into = kid.strayOf ?? (par.strays ??= new Set());   // (its parent ended before it: where it was itself)
+    for (const k of [...kid.kids, ...(kid.strays || [])]) { into.add(k); k.strayOf = into; }
+  }
+  // mine: a block that the thread itself is in: its run there and what its runs left running; another thread's runs stay
+  disable(to, mine = false) {
+    const own = mine ? this.curRt.in?.findLast(a => to.includes(a.t)) : null;
     for (const t of to) for (const act of this.runs.get(t) || []) {
+      if (own && act !== own) continue;
       const { rt } = act;
       if (rt.killed) { this.left(t, act); continue; }
       act.off = true;
       for (const kid of rt.kids || []) if (kid.born > act.since) { this.killThread(kid); rt.kids.delete(kid); }
       if (rt !== this.curRt) this.unpark(rt);
     }
+    for (const t of to) for (const kid of [...(this.inside.get(t) || [])]) if (!kid.killed && (!own || [...kid.from].some(a => a.t === t && a.rt === own.rt))) this.killProcess(kid);
   }
   // Thread rt resumed now, whatever it waits for (nothing: it is to run already)
   unpark(rt) {
@@ -650,12 +674,15 @@ export class Simulator {
   }
   // `disable fork`: terminate every child thread of rt (and their descendants)
   killKids(rt) {
+    for (const kid of rt.strays || []) this.killThread(kid);
+    rt.strays?.clear();
     if (!rt.kids) return;
     for (const kid of rt.kids) this.killThread(kid);
     rt.kids.clear();
   }
   killThread(kid) {
     kid.done = kid.killed = true;
+    for (const { t } of kid.from || []) this.inside.get(t).delete(kid);
     if (kid.proc) this.procEnded(kid);
     const rec = kid.rec;
     if (rec && !rec.fired) { rec.fired = true; for (const tr of rec.triggers) tr.sig.waiters.delete(rec); }

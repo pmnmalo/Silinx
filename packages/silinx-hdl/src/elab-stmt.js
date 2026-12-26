@@ -146,8 +146,8 @@ function bindIf(E, s, loc) {
 // stack once for each statement around another, and calls nested MAX_CALL_NESTING deep would overflow it (#11284)
 function bindDisable(E, s, loc) {
   const node = { k: 'disable', label: s.label, loc }, own = !!E.own?.includes(s.label);
-  // (a block of this thread's is left at once; in a task, its other calls' too)
-  if (!own || E.inFunction) (E.ctx.disables ??= []).push({ E, node, own });
+  // (a block of this thread's is left at once; in a task, its other calls' too; with the threads its forks left running, #11168)
+  (E.ctx.disables ??= []).push({ E, node, own, mine: own && !E.inFunction });
   return node;
 }
 
@@ -167,6 +167,7 @@ function bindFork(E, s, loc) {   // Verilog fork: each statement runs as a child
   const inits = (s.inits || []).map(x => bindStmt(BE, x, loc)).filter(Boolean);
   const fork = { k: 'fork', branches: s.stmts.map(x => bindStmt(BE, x, loc)).filter(Boolean), join: s.join || 'all', loc, ...(slots.length ? { fk, slots, inits, init: E.fb.makeInit() } : {}) };
   named?.push(fork);
+  if (fork.join !== 'all') E.ctx.leaves = true;
   return fork;
 }
 
