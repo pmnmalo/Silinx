@@ -85,6 +85,7 @@ function machine(checked, opts, { clock = DEFAULT_CLOCK, family = 'artix7', mult
   // more multiplier blocks, past the device's: as it was, #10953)
   const words = m.wordLoops, blocks = (x) => (mults !== null && words?.size ? mulBlocks(x) : 0), most = Math.max(mults, blocks(m));
   const gains = (now, k) => {
+    if (now.holds.has(k)) return false;   // (one that never ends, a stream read in a later stage: its last values would stay in, #11077)
     const was = words?.get(k);
     return !was || !((now.lateLoops?.has(k) && (!was.late || now.crowded.get(k) > was.ii)) || blocks(now) > most);
   };

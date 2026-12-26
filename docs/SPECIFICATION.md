@@ -3849,6 +3849,10 @@ a clock that the states fit (but for an inner loop unrolled, whose II is lower),
 limits of any other's (the device's multiplier blocks, the LUTs), with the same warning when they are not. Its first
 result then comes some cycles later; its II is no higher for it, but where a write must wait for a value computed over several stages.
 
+**A loop that never ends, in Silinx HLS** (`while (1)`, an `hls::task`'s, a `break` in it or not, #11077), pipelined: made in
+stages, it starts no iteration while a stream of its first stage waits, and the iterations before go on, so every value read is
+written with nothing after it. One that reads a stream in a later stage keeps its states, its path said when it is longer than the clock.
+
 **An array between two processes of Silinx HLS made a FIFO** (#2455): one process writes it and one other reads it, each in one
 loop `for (i = 0; i < n; i++)` of the same constant count, at index `i`; the write is made in every iteration, and a read made twice, or
 only in some iterations, is taken once in each. No `break`, `continue`, `return` or `goto` leaves the loop, it is not unrolled,

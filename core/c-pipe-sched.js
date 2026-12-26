@@ -407,7 +407,9 @@ export const pipelineSchedMethods = {
       lr.brk = brk;
       exitNode = lr.brk;
       // (its condition's effects, k-- or a call's: not in the iteration a break ended, #10666)
-      if (p.cond) exitNode = this.or(exitNode, this.not(this.bool(this.expr(p.cond, this.guard(this.T)))));
+      const done = p.cond ? this.not(this.bool(this.expr(p.cond, this.guard(this.T)))) : this.F;
+      if (p.cond) exitNode = this.or(exitNode, done);
+      p.endless = done === this.F;   // (while (1): nothing but a break ends it)
     }
     // the next values: of the variables, but those of the body's own and of the memories' reads, gone with their iteration
     const updates = [], vals = new Map(), together = [], element = new Map();
@@ -593,7 +595,14 @@ export const pipelineSchedMethods = {
     const ph = ii > 1 ? this.regNode(this.reg(`${pre}_ph`, phT)) : null;
     const ph0 = ii > 1 ? g.add('eq', [ph, g.const(0, phT)], BOOL) : this.T;
     const stop = p.fn ? null : reg1(`${pre}_stop`);
-    const v0 = p.fn ? this.and(start, ph0) : this.and(this.not(stop), ph0);
+    let v0 = p.fn ? this.and(start, ph0) : this.and(this.not(stop), ph0);
+    // (a loop that never ends, #11077: an iteration whose first stage's streams wait not started, those before it going on to
+    // write their values, which none after would push out; one that reads in a later stage: its states kept, core/c-schedule.js)
+    if (p.endless) ops.forEach((op, k) => {
+      if (!op.stream) return;
+      if (plan.opStage[k] === 0) v0 = this.and(v0, this.or(this.not(at(0, op.a.g)), op.a.ok));
+      else if (!op.write) p.info.holds = true;
+    });
     const last = p.fn ? D : D - 1;   // (a function: a call done when its last stage's values are in their registers)
     const valid = [v0];
     for (let k = 1; k <= last; k++) valid.push(reg1(`${pre}_v${k}`));
