@@ -725,6 +725,7 @@ export const REPO_WIDE = [
   'test/silinx-hdl-package.test.js',    // 0.3 s: core/'s old paths of the HDL package's modules (#1710)
   'test/silinx.test.js',                // 0.3 s: web/js, web/css: the colours written in the scripts, no ISE style rule (#6333)
   'test/success-patterns.test.js',     // 0.2 s: the tests' patterns of a run's success, none that a run with warnings passes (#6288)
+  'test/tool-reasons.test.js',          // 1.3 s: server/, web/js, core/: why a tool cannot be used, each message translated (#9542, #11022)
   'test/toolchain-boundary.test.js',    // 0.3 s: every source's imports (the package's API, #1678)
   'test/top-type-removed.test.js',      // 0.8 s: no code names the Top-Level Source Type (#5786)
   'test/trusted-types.test.js',         // 0.4 s: web/, core/: every script's address through the policy (#7168)
