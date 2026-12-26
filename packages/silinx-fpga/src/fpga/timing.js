@@ -81,8 +81,10 @@ export const SPEED_4 = {
     Tbyy: [0.850, 0.850],      // BY (select) -> Y
     Topcyf: [1.162, 1.162],    // F1-4 -> COUT (trce's, #2286)
     Topcyg: [1.001, 1.131],    // G1-4 -> COUT (trce's, #2286)
-    TopcyfDI: [1.162, 1.162],  // F1 / F2 -> COUT when it is also the carry's data input (CY0F) (trce: 1.162 the worst)
-    TopcygDI: [1.131, 1.131],  // G1 / G2 -> COUT when it is also the carry's data input (CY0G)
+    // a LUT pin that feeds the carry's data input alone (CY0F / CY0G), the LUT's equation not reading it (trce's, #11021); one
+    // the LUT reads too takes the way through it, above, the slower
+    TopcyfDI: [0.953, 0.953],  // F1 / F2 -> COUT
+    TopcygDI: [0.888, 0.888],  // G1 / G2 -> COUT (the SLICEM's est., as the SLICEL's: F's are the same on both)
     Tbycy: [0.972, 0.945],     // BY (CY0G) -> COUT
     Tbxcy: [1.095, 1.106],     // BX (CYINIT) -> COUT
     Tbyp: [0.118, 0.130],      // CIN -> COUT
@@ -90,13 +92,14 @@ export const SPEED_4 = {
     Tciny: [0.869, 0.883],     // CIN -> Y (through the F stage and the G XOR)
     Topx: [1.060, 1.118],      // F1-4 -> X (XOR) (trce's, #2286)
     Topy: [1.641, 1.732],      // F1-4 -> Y (carry of the F stage, G XOR)
+    TopyDI: [1.432, 1.523],    // F1 / F2 -> Y when it feeds the carry's data input alone (trce's, #11021; the SLICEL's est.)
     Togy: [1.231, 1.288],      // G1-4 -> Y (XOR) (trce's Topgy, #2286)
     Tbxxor: [1.0, 1.0],        // BX (CYINIT) -> X / Y through the XOR (est.)
     Tbxy: [1.574, 1.676],      // BX (CY0F, the F stage's carry data input) -> Y (the G XOR)
     TckoX: [0.591, 0.592],     // CLK -> XQ
     TckoY: [0.587, 0.652],     // CLK -> YQ
     // the carry out on YB (#10132, #10388): trce's from CIN; from the others 0.152 later than on COUT, trce's too from BX, BY
-    // and the LUT pins (from one that is also the carry's data input: est.)
+    // and the LUT pins (from one that feeds the carry's data input alone too: 0.953 + 0.152, trce's 1.105, #11021)
     Tcinyb: [0.542, 0.465],    // CIN -> YB
     Tcyyb: [0.152, 0.152],     // added to a way into the chain to COUT, for the same way to YB
     // the F stage's carry out on XB (#591, #2286, #10388: trce's)

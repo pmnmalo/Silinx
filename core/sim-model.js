@@ -751,9 +751,9 @@ function sliceModel(M, i, name, c, val, pin, inv, out, T = null, mem = null) {
     { IA: pos(di(val('CY0F'), 'F')), IB: pos(cinBX ? t('Tbxcy') - half : half), SEL: pos(t('Topcyf') - t('Tilo') - half) }));
   const CYG = once(() => M.mux(cy0(val('CY0G'), 'G'), CYF(), val('CYSELG') === '1' ? { c: 1 } : G, c.get('CYMUXG')?.name || `${name}_CYMUXG`,
     { IA: pos(di(val('CY0G'), 'G')), IB: half, SEL: pos(t('Topcyg') - t('Tilo')) }));
-  // the F stage's carry into the G XOR: BX (CY0F) Tbxy, a LUT pin Topy, CIN Tciny (BX: Tbxxor)
+  // the F stage's carry into the G XOR: BX (CY0F) Tbxy, a LUT pin TopyDI (Topy through the LUT), CIN Tciny (BX: Tbxxor)
   const CYF2 = T ? once(() => M.mux(cy0(val('CY0F'), 'F'), cin, selF(), `${name}_CYMUXF2`,
-    { IA: val('CY0F') === 'BX' ? t('Tbxy') : /^F[12]$/.test(val('CY0F')) ? t('Topy') : 0, IB: cinBX ? t('Tbxxor') : t('Tciny'), SEL: pos(t('Topy') - t('Tilo')) })) : CYF;
+    { IA: val('CY0F') === 'BX' ? t('Tbxy') : /^F[12]$/.test(val('CY0F')) ? t('TopyDI') : 0, IB: cinBX ? t('Tbxxor') : t('Tciny'), SEL: pos(t('Topy') - t('Tilo')) })) : CYF;
   // XB, the F stage's carry out of the slice: its own copy with trce's delays (#2286: Topxb from the LUT, TopxbDI / Tbxxb
   // from the carry's data input, Tcinxb from CIN; BX as CYINIT half of BX -> COUT short of it, as the timing's arcs)
   const XBpin = T ? once(() => M.mux(cy0(val('CY0F'), 'F'), cin, selF(), `${name}_CYMUXFXB`,
