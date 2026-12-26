@@ -4,6 +4,30 @@ What changed in each version of @silinx/xc16, Microchip's XC16 compiler in WebAs
 first. Its versions are its own (semver, 0.x until its API is stable), apart from Silinx's. What changed since the last
 release is in [changes/](changes/).
 
+## 0.2.0
+
+In short:
+
+- C programs for the dsPIC33EP512MU810, beside the PIC24FJ1024GB610's: `device: '33EP512MU810'`.
+- A C program with an `__eds__` variable above 0x7FFF reaches `main`, on the device as in the emulator.
+
+In detail:
+
+- **The comparison with XC16's own `.hex` (#11063)** links the start-up code XC16's builds were recorded with, kept beside them
+  (`build/oracle-crt0.s`): the package's own can change (#11034) without every `.hex` looking different.
+- **The dsPIC33EP512MU810 (#11044):** its header, linker script and `#pragma config` table, from its data sheet; its own start-up code,
+  GCC's helpers, C library and `<libpic30.h>` delays (`max(cycles, 21)` instruction cycles). It is checked by its programs' results
+  on Silinx's emulator, not against XC16's own `.hex`.
+- Its stack stays below 0x8000, so that a plain pointer to a local variable is always good; a deeper one is a Stack error.
+- The linker is given the libraries of its device only.
+- **The start-up code sets DSWPAG (#11034):** each initial data record's destination is written through its own EDS page, which the
+  record carries; the page was left as the reset has it, 0 on the PIC24FJ1024GB610, and the write trapped.
+- **The running of the tools in a module of its own (#11032):** `src/tools.js`, the same file in @silinx/avr-gcc,
+  @silinx/msp430-gcc and @silinx/xc16. What the package exports and what it builds are the same.
+- **The tools' functions made by the caller (#7168):** the toolchain's `scriptFunction` option, `(params, body) =>
+  function`, makes each tool's function of its module's text, so that a page runs it through its Trusted Types policy;
+  `new Function` by default, as before.
+
 ## 0.1.2
 
 In detail:
