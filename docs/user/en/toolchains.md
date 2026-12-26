@@ -147,7 +147,7 @@ On these **Zynq-7000 boards** (#4679):
   with a warning when the program uses the programmable logic. This connection was not seen on a real board yet. A register map on AXI4-Lite joins it to the
   programmable logic, and Simulate and Try it run both sides together, its UART on a serial terminal (the examples
   `uart-zynq` and `regs-zynq`; [a bench of several devices](bench-devices.md)).
-- **The program's memory:** the on-chip memory's 192 KB, or, on the Arty Z7 and the Cora Z7, the board's DDR (the device's
+- **The program's memory:** the on-chip memory's 192 KB, or, on the Arty Z7, the Cora Z7 and the PYNQ-Z2, the board's DDR (the device's
   Properties, *PS program's memory*): compile the program again after changing it. *Run PS Program* sets the DDR up, trains it
   and tries it before it loads the program, and says so if it does not work. **It was not tried on a real board yet.**
 - **Started from an SD card:** *Compile PS Program* also makes a boot image, `BOOT.bin`, in the project's
@@ -170,7 +170,7 @@ On these **Zynq-7000 boards** (#4679):
   register map's interrupt are not described to PYNQ: the notebook reads and writes the registers, and is not interrupted.
   It was tried with PYNQ 2.7's and 3.0.1's own Python on a computer, memory in place of the board: they read the registers, their addresses and
   the clock as the design has them, and the driver and the notebook run. **Neither the bitstream nor the driver has run on a real board yet.**
-- **What is not there yet:** the DDR of the Zybo Z7 and the PYNQ boards, a boot image with a bitstream
+- **What is not there yet:** the DDR of the Zybo Z7 and the PYNQ-Z1, a boot image with a bitstream
   larger than the 192 KB hold, interrupts from the programmable logic (#4692), and debugging the program on the board (#4691).
 - **Timing:** the boards' clock is 125 MHz (the Ethernet PHY's); micro80 (its light8080 core) and pong on the Arty Z7 and the PYNQ boards
   are below it by nextpnr's estimate and say so (#4877, #3803); Vivado meets it.

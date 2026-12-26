@@ -268,7 +268,11 @@ const PYNQ_Z2 = {
   id: 'pynq-z2',
   name: 'TUL PYNQ-Z2',
   vendor: 'TUL',
-  deviceNotes: PYNQ_Z1.deviceNotes.replace('PYNQ-Z1 (Rev. C)', 'PYNQ-Z2'),
+  deviceNotes: PYNQ_Z1.deviceNotes.replace('PYNQ-Z1 (Rev. C)', 'PYNQ-Z2').replace('in the on-chip memory, over JTAG; no DDR,', 'in the on-chip memory or the DDR, over JTAG;'),
+  // its DDR3 (#4692) by TUL's board file (Xilinx/XilinxBoardStore c0383f6, Apache-2.0: boards/TUL/pynq-z2/A.0/preset.xml): an MT41J256M16
+  // RE-125, 16 bits at 525 MHz, this board's own delays (PYNQ's base design has the Arty Z7's). TUL's schematic and manual name
+  // another part, MT41K512M16HA-125, for the same 512 MB. The PYNQ-Z1's is an ISSI IS43TR16256A by its manual, its times not read: none there
+  ps: { ...PYNQ_Z1.ps, ddr: { ...ARTY_Z7.ps.ddr, delayNs: [0.279, 0.260], dqsToClkNs: [-0.051, -0.006] } },
   programmer: {
     preferred: 'openFPGALoader',
     tools: { openFPGALoader: { ...PYNQ_Z1.programmer.tools.openFPGALoader, board: 'pynq_z2' } },
