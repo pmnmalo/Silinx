@@ -52,6 +52,7 @@ export class Adc {
   get source() { return (this.con1.value >> 5) & 7; }
 
   written(v, old) {
+    if (!(old & DONE)) v = this.con1.value &= ~DONE;   // (a program only clears it)
     if (!(v & ON)) { this.stop(); this.con1.value &= ~SAMP; this.count = 0; this.second = false; this.muxB = false; this.scanned = -1; return; }
     if (this.stopped) return;
     if (!(old & ON)) {
