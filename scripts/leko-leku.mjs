@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { download } from './download.mjs';
 
 const REPO = 'minkovich/LEKO_LEKU';
 const COMMIT = '7a281b3f97735d50acf29eb5a660c730d9cd0de2';
@@ -77,10 +78,9 @@ export async function fetchFile(dir, file) {
   const local = path.join(dir, file);
   if (!fs.existsSync(local)) {
     const url = `https://raw.githubusercontent.com/${REPO}/${COMMIT}/${file.split('/').map(encodeURIComponent).join('/')}`;
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    const bytes = await download(url);
     fs.mkdirSync(path.dirname(local), { recursive: true });
-    fs.writeFileSync(local, await r.text());
+    fs.writeFileSync(local, bytes);
   }
   return fs.readFileSync(local, 'utf8');
 }

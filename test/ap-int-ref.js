@@ -8,6 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { lf } from './c-helpers.js';
+import { download } from '../scripts/download.mjs';
 
 export const AP_INT_COMMIT = '200a9aecaadf471592558540dc5a88256cbf880f';
 const FILES = {
@@ -35,9 +36,8 @@ export async function apIntHeaders() {
   try {
     for (const f of Object.keys(FILES)) {
       if (ok(f)) continue;
-      const res = await fetch(`https://raw.githubusercontent.com/Xilinx/HLS_arbitrary_Precision_Types/${AP_INT_COMMIT}/include/${f}`);
-      if (!res.ok) return { dir: null, why: `AMD's ap_int.h could not be fetched (${res.status})` };
-      const buf = Buffer.from(await res.arrayBuffer());
+      // (short pauses: a machine with no network skips its tests soon)
+      const buf = await download(`https://raw.githubusercontent.com/Xilinx/HLS_arbitrary_Precision_Types/${AP_INT_COMMIT}/include/${f}`, { pauses: [500, 2000], log: () => {} });
       if (blobHash(buf) !== FILES[f]) throw new Error(`${f}: not the file of commit ${AP_INT_COMMIT}`);
       fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       fs.writeFileSync(path.join(dir, f), buf);
