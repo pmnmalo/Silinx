@@ -106,6 +106,10 @@ LEDs and the 4-digit display are the design's.
 On a board that has not all an FPGA example uses (a Tang Nano 20K has no switches and no 7-segment display), the new project's
 bench has the missing parts beside the board, wired to its header pins; Try it on the bench shows and uses them.
 
+The Papilio One has no part of its own for them but its clock and its serial port: they are all on its wings, on the pins each design leaves
+free. **They are not on the same pins from one example to the next** (LD0 is on A4 in gates-fpga and on A6 in blinky-fpga), so the breadboard is wired again
+between two examples; the bench and the constraints file say which pin each part is on. Silinx takes the wings' I/O as at 3.3 V: check the board's jumpers, which set it.
+
 With a board chosen, New Project's *Example:* list says **(shows nothing on this board alone)** after an example whose LEDs,
 display and other outputs are all on the board's headers: it works, but nothing is seen until you wire parts to them (its bench
 shows which). They are every example on the Tang Nano 1K, every one but gates-fpga on the Tang Nano 4K, every one but uart-fpga (its serial port) on the Tang Primer

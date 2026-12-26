@@ -593,9 +593,9 @@ export const BOARDS = [
       { name: 'clk', label: '32 MHz oscillator', pins: ['P89'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '31.25 ns' } },
       { name: 'uart_rx', label: 'USB-UART RXD (FT2232 channel B -> FPGA)', pins: ['P88'], dir: 'in', iostandard: 'LVCMOS33', group: 'USB-UART' },
       { name: 'uart_tx', label: 'USB-UART TXD (FPGA -> FT2232 channel B)', pins: ['P90'], dir: 'out', iostandard: 'LVCMOS33', drive: 4, slew: 'slow', group: 'USB-UART' },
-      { name: 'wing_a', label: 'Wing A0..A15 (Wing1 column A)', pins: ['P18', 'P23', 'P26', 'P33', 'P35', 'P40', 'P53', 'P57', 'P60', 'P62', 'P65', 'P67', 'P70', 'P79', 'P84', 'P86'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Wings' },
-      { name: 'wing_b', label: 'Wing B0..B15 (Wing1 column B)', pins: ['P85', 'P83', 'P78', 'P71', 'P68', 'P66', 'P63', 'P61', 'P58', 'P54', 'P41', 'P36', 'P34', 'P32', 'P25', 'P22'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Wings' },
-      { name: 'wing_c', label: 'Wing C0..C15 (Wing2 column A)', pins: ['P91', 'P92', 'P94', 'P95', 'P98', 'P2', 'P3', 'P4', 'P5', 'P9', 'P10', 'P11', 'P12', 'P15', 'P16', 'P17'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Wings' },
+      { name: 'wing_a', label: 'Wing A0..A15 (Wing1 column A)', pins: ['P18', 'P23', 'P26', 'P33', 'P35', 'P40', 'P53', 'P57', 'P60', 'P62', 'P65', 'P67', 'P70', 'P79', 'P84', 'P86'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Headers' },
+      { name: 'wing_b', label: 'Wing B0..B15 (Wing1 column B)', pins: ['P85', 'P83', 'P78', 'P71', 'P68', 'P66', 'P63', 'P61', 'P58', 'P54', 'P41', 'P36', 'P34', 'P32', 'P25', 'P22'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Headers' },
+      { name: 'wing_c', label: 'Wing C0..C15 (Wing2 column A)', pins: ['P91', 'P92', 'P94', 'P95', 'P98', 'P2', 'P3', 'P4', 'P5', 'P9', 'P10', 'P11', 'P12', 'P15', 'P16', 'P17'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Headers' },
     ],
   },
   {

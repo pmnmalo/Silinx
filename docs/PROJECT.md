@@ -233,7 +233,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   the file as before, and the console says it (`WARNING: evb/constraints/digital_clock.ccf: the Cologne Chip GateMate FPGA Evaluation Board + VGA
   has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a
   connector's pins)`), but on a board whose description has free header pins of no use of its own (`Headers`: the Mimas V2's,
-  the Spartan-3A and Spartan-3E Starter Kits'), where it goes on them, an input pulled to off, and its line in the file and
+  the Spartan-3A and Spartan-3E Starter Kits', the Papilio One's three wings, #10935: it has a clock and a serial port alone, and its
+  examples' LEDs, switches, buttons and display are all there, on other pins from one example to the next; its I/O taken as at
+  3.3 V, which the board's jumpers set; a project made before keeps its files), where it goes on them, an input pulled to off, and its line in the file and
   the build say which pin; a header that `holds` a display (the Spartan-3E Starter Kit's J1, J2 and J4, 12 pins that take a
   wire, #8997) is a display's while the design has one, the upper switches then on its FX2 connector, the MCP's `new_project_from_example` alike (its `warnings` too); the browser edition's Update
   Constraints its own line as before. A constraints file that puts a port on another kind's part (another board's,

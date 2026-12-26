@@ -243,6 +243,13 @@ serial port on the Tang Nano 1K, are there only while the design leaves those pi
 `isqrt`, `micro80` and `selftest` on the STEP-MXO2, `isqrt` and `uart` on the Tang Nano 1K, `isqrt` on the Tang Nano 4K. `micro80` and
 `selftest` stay reduced on the two Tang Nanos: they use the eight LEDs too. Not tried on a real board.
 
+**Added since (#10935).** The Papilio One: every example has every port on a pin, on the wings' 48, given as the Spartan-3E Starter Kit's
+headers are, in the order of the design's ports. The pins are those of Gadget Factory's constraints file, already in the board's description; so is their use as
+I/O at 3.3 V, which is assumed: a reseller's wiki says that jumpers set each bank to 1.2, 2.5 or 3.3 V, and no document read says how they come. No
+schematic of the board was found, so what else is on these pins is not confirmed; by Xilinx's table of the package, none is an input only.
+A part is on another pin from one example to the next, which the guide and the board's Part info say. `vga` has its pins, and no connector on the bench yet
+(#10936). Not built with ISE, nor tried on a real board.
+
 **The two Tang Nanos do not build an example with a port that has no pin.** nextpnr's Gowin tool places none, and the build
 stops with an error. The marks ◐ there are the emulator's alone.
 
