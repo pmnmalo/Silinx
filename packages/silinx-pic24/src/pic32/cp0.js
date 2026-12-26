@@ -41,7 +41,7 @@ export class Cp0 {
     this.cause = 0;
     this.epc = 0; this.errorepc = 0; this.depc = 0; this.desave = 0; this.debug = DEBUG;
     this.ebase = 0x80000000 | 0;
-    this.k0 = 2;
+    this.k0 = 2; this.ku = 2;
     this.held = false;
     this.setCount(0);
   }
@@ -85,7 +85,7 @@ export class Cp0 {
       case 14 * 8: return this.epc;
       case 15 * 8: return 0x00018700;                  // PRId: MIPS's, an M4K (its revision left 0)
       case 15 * 8 + 1: return this.ebase;
-      case 16 * 8: return (0xa4010580 | this.k0) | 0;  // Config: the fixed mapping, release 2, little-endian
+      case 16 * 8: return (0xa0010580 | (this.ku << 25) | this.k0) | 0;  // Config: the fixed mapping, release 2, little-endian
       case 16 * 8 + 1: return 0x80000006 | 0;          // Config1: MIPS16e, a debug port; no caches, no FPU
       case 16 * 8 + 2: return 0x80000000 | 0;
       case 16 * 8 + 3: return 0x60;                    // Config3: vectored interrupts, an external controller
@@ -127,7 +127,7 @@ export class Cp0 {
       }
       case 14 * 8: this.epc = v; break;
       case 15 * 8 + 1: this.ebase = (v & 0x3ffff000) | 0x80000000; break;
-      case 16 * 8: this.k0 = v & 7; break;
+      case 16 * 8: this.k0 = v & 7; this.ku = (v >>> 25) & 7; break;   // (K23 is read-only)
       case 23 * 8: break;                              // (the debugger's)
       case 24 * 8: this.depc = v; break;
       case 30 * 8: this.errorepc = v; break;
