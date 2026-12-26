@@ -1,6 +1,7 @@
 // UI: the Design pane's rows of device primitives (#4188): a primitive placed in a schematic (RAMB16_S9, BUFG) or
 // instantiated in HDL (Verilog's BUFG, VHDL's DCM_SP) is a leaf marked "(primitive)" with the chip's icon, on a Basys2's
 // Spartan-3E and a Nexys3's Spartan-6; a module that is not in the project stays "(missing)", with the error's icon;
+// so are the other families' (#11069: the iCE40's, ECP5's, Gowin's, GateMate's, MachXO3's PLLs), named as their makers write them;
 // the chip's icon, the device's row's too, with no "X" in it (#5777); in Portuguese too; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,3 +71,21 @@ for (const [board, device] of [
     }
   });
 }
+
+// (#11069) each family's PLL on a board of it, in VHDL by its name in lower case; another family's a module the project has not
+const PLLS = [['icestick', 'SB_PLL40_CORE'], ['ulx3s', 'EHXPLLL'], ['tangnano9k', 'rPLL'], ['gatemate-evb', 'CC_PLL'], ['machxo3-sk', 'EHXPLLJ'], ['basys3', 'MMCME2_BASE']];
+uiTest('#11069 the Design pane: every family\'s primitives "(primitive)" on its boards, another family\'s "(missing)"; Portuguese', E, async (page) => {
+  const rows = () => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => /^u/.test(r.querySelector('.lbl').textContent)).map((r) => `${r.querySelector('.lbl').textContent} ${r.querySelector('.meta')?.textContent}`).sort());
+  for (const [board, pll] of PLLS) {
+    const other = board === 'ulx3s' ? 'SB_GB' : 'DCCA', name = `Pll_${board.replace(/-/g, '')}`;
+    const text = `entity t is port (clk : in bit); end t;\narchitecture a of t is\n  component ${pll.toLowerCase()} is end component;\n  component ${other} is end component;\nbegin\n  u1 : ${pll.toLowerCase()};\n  u2 : ${other};\nend a;\n`;
+    await makeProject(env, { name, top: 't', board, files: { [`${folderBase(board)}/src/t.vhd`]: text } });
+    await page.openProject(name);
+    const want = [`u1 : ${pll} (primitive)`, `u2 : ${other} (missing)`];
+    await page.waitFor((w) => [...document.querySelectorAll('#hier .row')].some((r) => `${r.querySelector('.lbl').textContent} ${r.querySelector('.meta')?.textContent}` === w), [want[0]], { what: `${board}: ${want[0]}` });
+    assert.deepEqual((await rows()).map((x) => x.replace(/^(u2 : )dcca|^(u2 : )sb_gb/i, `u2 : ${other}`)), want, board);
+  }
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try { await page.waitFor(() => [...document.querySelectorAll('#hier .row .meta')].some((m) => m.textContent === '(primitiva)'), [], { what: 'the PT rows' }); }
+  finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+});

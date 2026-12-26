@@ -452,7 +452,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     **Remove** and Add Source… (#7940): its Remove, the menu's or the Delete key's, asked nothing, takes the reference
     away at its row's place (the chip deleted, the listing dropped, the top unset), deletes no file, the console saying
     `<module> removed from the project: its source is missing, no file to delete.` (the MCP's `remove_from_project`
-    `module`, `place`); an instance of it in another module's HDL has none (that module's code). A module renamed renames
+    `module`, `place`); an instance of it in another module's HDL has none (that module's code). An
+    instance of a primitive of the device's family (#4188, #11069: `BUFG`, `SB_PLL40_CORE`, `rPLL`) is no missing module: a leaf, `name (primitive)`,
+    named as its maker writes it, the names those of Silinx's simulation models (`core/unisim-names.js`, `core/family-primitives.js`); another
+    non-Xilinx family's, or one with no model, is `(missing)`. A module renamed renames
     its chips and its devices' tops and listings on the bench with it (#7941). Several rows selected (Ctrl/Cmd
     and Shift-click, Esc clearing them, #5720), its commands act on each. A drawing's signal renamed in its
     Properties is renamed everywhere: its conditions, the module's instances in the schematics and HDL sources, its

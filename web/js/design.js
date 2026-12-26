@@ -30,7 +30,8 @@ import { openFocused } from './doc-focus.js';
 import { treeMove } from './tree-keys.js';
 import { inSelection, multiClick, paint, selectionKeys, selectionMenu, selectOne } from './design-select.js';
 import { removal } from './design-removal.js';
-import { devicesInFolders, topRow, psBranch, fileDevices, isDeviceTop } from './design-bench.js';
+import { devicesInFolders, topRow, psBranch, fileDevices, isDeviceTop, shownDevices } from './design-bench.js';
+import { deviceFamily } from '/packages/silinx-fpga/src/parts.js';
 import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
@@ -52,6 +53,17 @@ const moduleContextMenu = viaMenus('moduleContextMenu'), cpuDrawingMenu = viaMen
 export const fileContextMenu = viaMenus('fileContextMenu');
 export const projectContextMenu = viaMenus('projectContextMenu');
 export const addFromFolderDialog = viaMenus('addFromFolderDialog');
+// the other families' primitives (#11069, core/family-primitives.js): loaded with the first instance of a module the project has
+// not, on a device of such a family; the pane drawn again once they are
+let familyPrims = null;
+async function loadFamilyPrims(families) {
+  const m = await import('/core/family-primitives.js');
+  if (!m.primitivesToLoad(families)) return;
+  await m.loadFamilyPrimitives(families);
+  familyPrims = m;
+  renderHierarchy();
+}
+
 // the Silinx interface (#799): one tree, no views: the design (as the Implementation view shows it); the test
 // benches Simulate's (its Simulation, #1161); each device's top its [I/O Pins], its I/O Pin Planning (#8302:
 // web/js/design-constraints.js; its constraints files no rows, #8069's, the Files view's)
@@ -99,6 +111,9 @@ export function renderHierarchy() {
   const hasTops = !noDevice(S.project) && (!!topName || !!sysRow?.tops?.size);
   // (a source's kind of device, its node's: the views its drawing shows beside it, #6157)
   const deviceOf = fileDevices();
+  // (a row's device's family, #11069: its node's; a row of no node's, the project's device's or every node's)
+  const nodeDevices = shownDevices()?.nodes, wanted = new Set();
+  const familiesOf = path => { const id = rowDevice(path), of = nodeDevices ? nodeDevices.filter(n => !id || n.id === id).map(n => n.device) : [S.project.device]; return [...new Set(of.map(deviceFamily).filter(Boolean))]; };
   // (cpu: a CPU node's base language's name, #5488: its drawing's last badge that language's, not its HDL's, and no
   // hardware view of it, a schematic; its code is generated from it by #5486)
   // (above: the modules above it, #7195: no depth limit, a module that holds itself a leaf where it comes back)
@@ -109,8 +124,10 @@ export function renderHierarchy() {
   const addModule = (parentUl, modName, instName, depth, path, cpu = null, above = [], inLib = false, tags = [], arch = null) => {
     const info = moduleInfo(modName);
     // a device primitive (#4188): the device's, a leaf, not a module missing from the project
-    const prim = !info && isUnisimPrimitive(modName);
-    if (prim) modName = String(modName).toUpperCase();
+    const families = info ? null : familiesOf(String(path)), own = families && familyPrims?.familyPrimitive(modName, families);
+    const prim = !info && (!!own || isUnisimPrimitive(modName));
+    if (prim) modName = own || String(modName).toUpperCase();
+    else if (families) families.forEach(f => wanted.add(f));
     // (the root's row only: the top's instances are plain rows, #2877; a Circuit project's top a chip of its bench, its chip's
     // row, #8223)
     const isTop = (!inLib && !instName && isTopName(modName, rowDevice(String(path), info?.file))) || (String(path).startsWith('chip:') && !path.includes('/') && noDevice(S.project) && isTopName(modName));
@@ -285,6 +302,7 @@ export function renderHierarchy() {
       onSelect: () => select({ type: 'file', file: p.file }), onOpen: () => (drawn ? openView(drawn) : openFile(p.file, u.loc?.line)), onContext: e => (twin ? rowContextMenu(e, x => fileContextMenu(x, p.file, { mod: u.name })) : fileContextMenu(e, p.file)) });
     it.setLeaf(); under(p.file).append(it.li);
   }
+  if (wanted.size) loadFamilyPrims([...wanted]).catch(() => {});   // (not loaded, the network gone: its rows as they are)
   sysRow?.finish();   // (a node's branch with no row: a leaf, #5488)
   if (libRow) root.ul.append(libRow.li);   // (the Library's row last, #7516)
   host.append(tree);
