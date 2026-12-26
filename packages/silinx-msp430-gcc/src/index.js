@@ -8,6 +8,8 @@
 //   const r = await gcc.build({ files: { 'main.c': '#include <msp430.h>\nint main(void) { WDTCTL = WDTPW | WDTHOLD; for (;;); }\n' } });
 //   r.ok, r.hex, r.elf, r.size, r.data, r.log
 import { compileSteps, linkSteps, DEVICES } from './flags.js';
+import { createTools } from './tools.js';
+import { dataSize, hexSize } from './sizes.js';
 
 export { DEVICES, compileSteps, linkSteps } from './flags.js';
 
@@ -20,13 +22,6 @@ const NEEDS = {
 };
 const SOURCE = /\.(c|S|s)$/;
 
-/** A tool's factory from its module's text (a classic Emscripten module, createTool): a function of its text, as Silinx's
- *  pages run the YoWASP bundles (no Blob script under its Content-Security-Policy); in Node, its require given. The
- *  function made by `scriptFunction(params, body)`: new Function's, or a page's, through its Trusted Types policy. */
-function factoryOf(text, require, scriptFunction = (params, body) => new Function(...params, body)) {
-  return scriptFunction(['require', '__filename', '__dirname'], `${text.replace(/^#!.*/, '')}\n;return createTool;`)(require, '/tool.js', '/');
-}
-
 /**
  * The toolchain: { build, compile, run } over the package's files. read(path) gives a dist/ file's bytes (a Promise or
  * not); require: Node's (createRequire), so that the tools' module runs there; scriptFunction(params, body): what
@@ -34,47 +29,11 @@ function factoryOf(text, require, scriptFunction = (params, body) => new Functio
  * default).
  */
 export async function createMsp430Gcc({ read, require, scriptFunction }) {
-  // (a module name of a variable: a page's bundler leaves Node's module out)
-  const nodeModule = 'node:module';
-  if (!require && globalThis.process?.versions?.node) require = (await import(nodeModule)).createRequire(import.meta.url);
-  const bytes = async (p) => { const b = await read(p); if (!b) throw new Error(`@silinx/msp430-gcc: no ${p} in the package`); return b instanceof Uint8Array ? b : new Uint8Array(b); };
-  const manifest = JSON.parse(new TextDecoder().decode(await bytes('manifest.json')));
-  const tools = {};
-  async function tool(name) {
-    if (!tools[name]) {
-      const [js, wasm] = await Promise.all([bytes(`tools/${name}.js`), bytes(`tools/${name}.wasm`)]);
-      tools[name] = { factory: factoryOf(new TextDecoder().decode(js), require, scriptFunction), module: await WebAssembly.compile(wasm), files: null };
-    }
-    const t = tools[name];
-    if (!t.files) t.files = NEEDS[name] ? await Promise.all(manifest.files.filter((f) => NEEDS[name].test(f)).map(async (f) => [`/${f}`, await bytes(f)])) : [];
-    return t;
-  }
-
-  /** One tool run in /w with `work` (path → bytes or text): { code, log, work (its files after the run) }. */
-  async function run(name, args, work) {
-    // (in Node, Emscripten's runtime sets process.exitCode to a tool's non-zero exit: kept as it was, #7372)
-    const proc = globalThis.process, exitCode = proc?.exitCode;
-    try { return await runTool(name, args, work); } finally { if (proc) proc.exitCode = exitCode; }
-  }
-  async function runTool(name, args, work) {
-    const t = await tool(name), log = [];
-    const m = await t.factory({
-      // (the tool's name in its messages, as TI's: "msp430-elf-ld: …", cc1's "cc1: …")
-      thisProgram: name === 'cc1' ? 'cc1' : `msp430-elf-${name}`,
-      print: (s) => log.push(s), printErr: (s) => { if (!/^warning: unsupported syscall/.test(s)) log.push(s); },
-      instantiateWasm: (imports, done) => { WebAssembly.instantiate(t.module, imports).then((i) => done(i)); return {}; },
-    });
-    for (const [p, b] of t.files) { m.FS.mkdirTree(p.slice(0, p.lastIndexOf('/'))); m.FS.writeFile(p, b); }
-    m.FS.mkdirTree('/w');
-    for (const [p, b] of Object.entries(work)) { if (p.includes('/')) m.FS.mkdirTree(`/w/${p.slice(0, p.lastIndexOf('/'))}`); m.FS.writeFile(`/w/${p}`, b); }
-    m.FS.chdir('/w');
-    let code;
-    try { code = m.callMain([...args]); } catch (e) { code = typeof e?.status === 'number' ? e.status : (log.push(String(e?.message || e)), 1); }
-    const out = {};
-    const walk = (d, rel) => { for (const e of m.FS.readdir(d)) { if (e === '.' || e === '..') continue; const p = `${d}/${e}`, r = rel ? `${rel}/${e}` : e; if (m.FS.isDir(m.FS.stat(p).mode)) walk(p, r); else out[r] = m.FS.readFile(p); } };
-    walk('/w', '');
-    return { code, log: log.join('\n'), work: out };
-  }
+  const { run, manifest } = await createTools({
+    name: '@silinx/msp430-gcc', read, require, scriptFunction, needs: NEEDS,
+    // (as TI's: "msp430-elf-ld: …", cc1's "cc1: …")
+    programName: (tool) => (tool === 'cc1' ? 'cc1' : `msp430-elf-${tool}`),
+  });
 
   /** A source (`src`, in `work`) compiled to its object `obj`: { ok, log, work }. */
   async function compile(src, obj, work, options = {}) {
@@ -124,24 +83,4 @@ export async function createMsp430Gcc({ read, require, scriptFunction }) {
     return { ok: true, hex, elf: work['program.elf'], size, data, log };
   }
   return { build, compile, run, manifest, devices: Object.keys(DEVICES), tools: TOOLS };
-}
-
-/** The RAM an ELF's sections take (.data, .bss, .noinit; msp430-elf-size's data and bss). */
-function dataSize(elf) {
-  const v = new DataView(elf.buffer, elf.byteOffset, elf.byteLength), sh = v.getUint32(32, true), n = v.getUint16(48, true), str = v.getUint16(50, true);
-  const at = (i) => sh + i * 40, names = v.getUint32(at(str) + 16, true);
-  let total = 0;
-  for (let i = 0; i < n; i++) {
-    let name = '', o = names + v.getUint32(at(i), true);
-    while (elf[o]) name += String.fromCharCode(elf[o++]);
-    if (['.data', '.bss', '.noinit'].includes(name)) total += v.getUint32(at(i) + 20, true);
-  }
-  return total;
-}
-
-/** The bytes an Intel HEX's data records hold. */
-function hexSize(hex) {
-  let n = 0;
-  for (const l of String(hex).split(/\r?\n/)) if (/^:[0-9A-Fa-f]{10}/.test(l) && l.slice(7, 9) === '00') n += parseInt(l.slice(1, 3), 16);
-  return n;
 }

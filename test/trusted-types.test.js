@@ -184,9 +184,12 @@ test('#7168 no code made of a string in web/ and core/ but through scriptFunctio
 test('#7168 the compilers\' packages: new Function only as factoryOf\'s default (Node\'s); their pages\' workers give scriptFunction', () => {
   for (const [pkg, make, worker] of [['silinx-avr-gcc', 'createAvrGcc', 'avr-gcc'], ['silinx-msp430-gcc', 'createMsp430Gcc', 'msp430-gcc'],
     ['silinx-xc16', 'createXc16', 'xc16']]) {
-    const src = fs.readFileSync(path.join(ROOT, `packages/${pkg}/src/index.js`), 'utf8');
-    assert.deepEqual([...src.matchAll(DYNAMIC)].map((m) => src.slice(src.lastIndexOf('\n', m.index) + 1, src.indexOf('\n', m.index)).trim()),
-      ['function factoryOf(text, require, scriptFunction = (params, body) => new Function(...params, body)) {'], pkg);
+    // (every module of the package, one of a folder too: #11032)
+    const found = fs.readdirSync(path.join(ROOT, 'packages', pkg, 'src'), { recursive: true }).map(String).filter((f) => f.endsWith('.js')).sort().flatMap((f) => {
+      const src = fs.readFileSync(path.join(ROOT, 'packages', pkg, 'src', f), 'utf8');
+      return [...src.matchAll(DYNAMIC)].map((m) => `${f}: ${src.slice(src.lastIndexOf('\n', m.index) + 1, src.indexOf('\n', m.index)).trim()}`);
+    });
+    assert.deepEqual(found, ['tools.js: function factoryOf(text, require, scriptFunction = (params, body) => new Function(...params, body)) {'], pkg);
     const w = fs.readFileSync(path.join(ROOT, `web/js/${worker}-worker.js`), 'utf8');
     assert.match(w, new RegExp(`${make}\\(\\{ read: .*, scriptFunction \\}\\)`),`${worker}-worker.js gives its package scriptFunction`);
   }
