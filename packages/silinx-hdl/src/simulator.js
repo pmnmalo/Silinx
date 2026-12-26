@@ -8,7 +8,8 @@ import * as V from './values.js';
 import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, sameDeep, locFrame, newBudget } from './interp.js';
 import { directOf, interpretAll } from './sim-direct.js';
 import { commitAll, replaceTransactions } from './sim-drivers.js';
-import { firstDrivers, givenSignals, holdWrites, portOrder, settlePorts, targetBits } from './sim-vhdl-drivers.js';
+import { elementDrivers, firstDrivers, givenSignals, holdWrites, portOrder, settlePorts, targetBits } from './sim-vhdl-drivers.js';
+import { driveElements, elementsExcept } from './sim-elements.js';
 
 class Heap {
   constructor() { this.a = []; this.seq = 0; }
@@ -61,14 +62,16 @@ function resolveWired(sig) {
 
 // The value of sig without the driver of process id (a glue of an inout connected to a part of a signal, #4360): the
 // other drivers' resolved value; a forced signal's own value
-export const resolveExcept = (sig, id) => (sig.forced || !sig.res ? sig.val : resolve(sig, id));
+// (path: of the element of a record or an array that is read, #11176)
+export const resolveExcept = (sig, id, path = null) => (!sig.forced && sig.parts ? elementsExcept(sig, path ?? [], id)
+  : path ? path.reduce((v, k) => v?.[k], sig.val) : sig.forced || !sig.res ? sig.val : resolve(sig, id));
 
 // std_logic / Verilog wire resolution of the drivers of sig, per bit as IEEE 1164's resolution table (#3926): an X or
 // a strong 0 and 1 make X, else a strong value wins; with none, a W or a weak L and H make W, else the weak value
 // (L, H) wins; Z when every driver is Z (the 'U' of std_logic is X here, and a '-' too but its only driver's, which stays, #9708). Verilog's drivers are all strong.
 // Bits no driver has assigned yet keep the signal's current value. except: a driver left out, whose bits no other
 // driver has assigned are Z (an inout's value seen from one side of its connection, #4360).
-function resolve(sig, except) {
+export function resolve(sig, except) {
   if (sig.wired && except === undefined) return resolveWired(sig);
   const w = sig.t.w, M = V.mask(w);
   let s0 = 0n, s1 = 0n, sx = 0n, w0 = 0n, w1 = 0n, wx = 0n, dash = 0n, D = except === undefined ? 0n : M;
@@ -167,6 +170,7 @@ export class Simulator {
       s.lastT = undefined;   // time of the last event (VHDL 'last_event / 'stable(T))
       s.waiters = new Set();
       s.forced = null;
+      s.parts = null;
       // (a fixed array's none; a test bench's strings, queues and associative arrays recorded too, #8782)
       s.wave = Array.isArray(s.init) && !V.isSvType(s.t) ? null : { t: [0], v: [s.val] };
     }
@@ -193,6 +197,7 @@ export class Simulator {
     // (a netlist's flip-flop drives its INIT from the start, on a net of several drivers too, #11193)
     for (const p of this.design.procs) for (const [sig, val] of p.nativeInit ?? []) sig.res?.set(driverKey(p), { val, m: V.mask(sig.t.w) });
     this.driversStart = firstDrivers(this.design.procs, driverKey);
+    elementDrivers(this.design.procs, drivers, driverKey);
     this.ports = portOrder(this.design.procs);
     this.held = new Map();   // (a VHDL design's writes of this delta to the signals that ports' parts drive: settlePorts)
   }
@@ -274,7 +279,7 @@ export class Simulator {
   // ---------------------------------------------------------- signal updates
   write(wr, val, drv = this.curProc) {
     const sig = wr.sig;
-    if (sig.res) { this.writeResolved(sig, wr, val, drv); return; }
+    if (sig.res || sig.parts) { this.writeResolved(sig, wr, val, drv); return; }
     if (wr.elem != null && !wr.path && Array.isArray(sig.val) && !V.isSvType(sig.t)) {
       // memory element: compare and update that element only (the array is the signal's own; a queue's or a dynamic
       // array's, its waveform's values, a new one, #8782)
@@ -292,9 +297,13 @@ export class Simulator {
   // the drivers of sig given the writes q ({ wr, val, drv }), then its resolved value: one change (#11131)
   driveAll(sig, q) { if (!this.ports || !holdWrites(this, sig, q)) this.driveNow(sig, q); }
   driveNow(sig, q) {
-    const before = sig.val, moved = new Set();
-    for (const { wr, val, drv } of q) if (this.drive(sig, wr, val, drv)) moved.add(drv);
-    this.setSignal(sig, resolve(sig));
+    const before = sig.val;
+    let moved = new Set();
+    if (sig.parts) { const to = driveElements(sig, q, driverKey); moved = to.moved; this.setSignal(sig, to.val); }
+    else {
+      for (const { wr, val, drv } of q) if (this.drive(sig, wr, val, drv)) moved.add(drv);
+      this.setSignal(sig, resolve(sig));
+    }
     // (the drivers changed and their resolved value did not: an inout's glues read it without their own, #10880)
     if (sig.bidir && sig.val === before && moved.size) for (const rec of [...sig.waiters]) if (rec.rt.p.part && (moved.size > 1 || !moved.has(rec.rt.p))) this.fire(rec, 'event');
   }

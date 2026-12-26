@@ -4,6 +4,8 @@
 // delta are one change of each signal, made before any other process runs (#11145, #11175): settlePorts.
 import { walk } from './bound-walk.js';
 import { resolveTarget } from './interp-assign.js';
+import { pathOf } from './sim-drivers.js';
+import { overlap } from './sim-elements.js';
 import * as V from './values.js';
 
 const fixed = L => (L.k === 'cat' ? L.parts.every(fixed) : [L.index, L.start, L.left, L.right].every(i => i == null || typeof i !== 'object' || i.k === 'c') && (!L.base || fixed(L.base)));
@@ -15,6 +17,18 @@ export function targetBits(L, sig) {
   const out = [];
   resolveTarget(L, {}, out);
   return out.reduce((m, wr) => (wr.sig !== sig || wr.invalid ? m : wr.whole ? all : m | (V.mask(wr.lo + wr.w) & ~V.mask(Math.max(wr.lo, 0)) & all)), 0n);
+}
+
+// What the target L may write of the record or array sig: [{ path, m }], down to where its place is a constant (the longest static
+// prefix of its name), m its bits there, null for all that is under the path
+function targetElements(L, sig) {
+  if (L.k === 'cat') return L.parts.flatMap(p => targetElements(p, sig));
+  if (!rootsOf(L).includes(sig)) return [];
+  let at = L;
+  for (let x = L; x.base; x = x.base) if (!fixed({ ...x, base: null })) at = x.base;
+  const out = [];
+  resolveTarget(at, {}, out);
+  return out.filter(wr => !wr.invalid).map(wr => ({ path: pathOf(wr), m: wr.part ? V.mask(wr.lo + wr.w) & ~V.mask(Math.max(wr.lo, 0)) : null }));
 }
 
 const rootsOf = L => (L.k === 'cat' ? L.parts.flatMap(rootsOf) : L.base ? rootsOf(L.base) : L.k === 'sig' ? [L.sig] : []);
@@ -39,6 +53,29 @@ export function givenSignals(p) {
   return p.given;
 }
 
+// each target of an assignment that the process p makes, or a procedure it calls, and each signal it gives to a procedure
+function eachTarget(p, add) {
+  eachBody(p, (body, given) => {
+    given.forEach(add);
+    walk(body, x => { if (x.k === 'asg') add(x.target); else if (x.k === 'task') x.outTargets.forEach(add); });
+  });
+}
+
+/** The records and arrays that several processes of a VHDL design drive, drivers: Map(signal -> its drivers' keys): `parts` (the
+ *  drivers of each element, sim-elements.js) for those of which two reach one element, or that an inout port's part is. */
+export function elementDrivers(procs, drivers, key) {
+  const reach = new Map(), asks = sig => Array.isArray(sig.init) && !V.isSvType(sig.t) && (sig.bidir || drivers.get(sig)?.size > 1);
+  for (const p of procs) {
+    const sigs = [...new Set([...(p.writes ?? []), ...givenSignals(p)])].filter(asks);
+    if (!sigs.length) continue;
+    const vhdl = p.lang === 'vhdl' || p.inst?.lang === 'vhdl';
+    for (const sig of sigs) { if (!reach.has(sig)) reach.set(sig, { vhdl: true, all: [] }); if (!vhdl) reach.get(sig).vhdl = false; }
+    const add = L => { if (L) for (const sig of new Set(rootsOf(L))) if (reach.has(sig)) for (const r of targetElements(L, sig)) reach.get(sig).all.push({ key: key(p), ...r, first: isDriver(p) }); };
+    if (p.body) eachTarget(p, add); else for (const sig of sigs) reach.get(sig).all.push({ key: key(p), path: [], m: null, first: false });
+  }
+  for (const [sig, { vhdl, all }] of reach) if (vhdl && (sig.bidir || overlap(all))) sig.parts = { first: all.filter(r => r.first), at: new Map() };
+}
+
 /** Each VHDL process's driver of the signals that have several (their `res`), at the signal's initial value, on the bits that an
  *  assignment in it, or in a procedure it calls, may reach, or that it gives to a procedure; key(p): the driver's key. Returned:
  *  a function that gives them the signals' values as the run starts (registers put at 0, as an FPGA powers up), a forced one's not. */
@@ -47,10 +84,7 @@ export function firstDrivers(procs, key) {
   for (const p of procs) {
     if (!isDriver(p) || ![...(p.writes ?? []), ...givenSignals(p)].some(s => s.res)) continue;
     const bits = new Map(), add = L => { if (L) for (const sig of new Set(rootsOf(L))) if (sig.res) bits.set(sig, (bits.get(sig) ?? 0n) | targetBits(L, sig)); };
-    eachBody(p, (body, given) => {
-      given.forEach(add);
-      walk(body, x => { if (x.k === 'asg') add(x.target); else if (x.k === 'task') x.outTargets.forEach(add); });
-    });
+    eachTarget(p, add);
     for (const [sig, m] of bits) if (m) { const d = { val: sig.val, m }; sig.res.set(key(p), d); made.push([sig, d]); }
   }
   return () => { for (const [sig, d] of made) if (!sig.forced) d.val = sig.val; };
@@ -84,7 +118,7 @@ export function portOrder(procs) {
     for (const { p, from } of own) {
       at.set(p.id, base + Math.max(0, ...from.map(level)));
       to.set(p.id, base + Math.max(0, ...[...p.writes].map(level)));
-      if (isOut) for (const sig of p.writes) if (sig.res) out.set(sig, level(sig));
+      if (isOut) for (const sig of p.writes) if (sig.res || sig.parts) out.set(sig, level(sig));
       top = Math.max(top, to.get(p.id));
     }
     base = top + 1;
