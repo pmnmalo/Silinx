@@ -120,7 +120,8 @@ const cpu = new DspCPU(words, { ySpace: [0x1800, 0x1fff] });   // (the Y data sp
 - `dspAssemble`: the PIC24's assembler with these instructions, xc16-as's words for them.
 
 Its encodings are checked against xc16-as; its arithmetic against the Programmer's Reference Manual's worked
-examples (DS70000157) and a reference written in its tests from its description; not yet against MPLAB X's simulator nor a device.
+examples (DS70000157) and a reference written in its tests from its description; not yet against MPLAB X's simulator
+(its comparison is ready, `test/fixtures/dspic33-mplab/` in Silinx's repository) nor a device.
 The dsPIC33E's own instructions (CALL.L, GOTO.L, CPBxx, MOVPAG, MULW, REPEAT's 15 bits and its Wn), the stack frame's SFA and its cycles are
 there too.
 
@@ -226,7 +227,8 @@ nor its RS-232 port. The chips it takes: `PICDEM_4.chips`; an 8-pin PIC12 or a 1
 (`picdem4Of('PIC12F675')`, from the board's schematic, which a table of the guide does not agree with).
 
 Its reference is the PIC16F87XA's data sheet (DS39582C). It is checked against that only: not yet against MPLAB X's
-simulator (its comparison is ready, `test/fixtures/pic16-mplab/` in Silinx's repository) nor a device. Two things the
+simulator (its comparison is ready, `test/fixtures/pic16-mplab/` in Silinx's repository, and the PIC16F628A's,
+`test/fixtures/pic16f628a-mplab/`) nor a device. Two things the
 data sheet does not settle, as they are here: after an instruction (RETFIE too) that lets a waiting interrupt in, one
 more instruction runs before it; and the unknown values after a power-on (the RAM's, W's, the ports' latches') are 0.
 
@@ -336,7 +338,8 @@ mcu.runTo(1e12);                     // to 1 s
 Not emulated, and said when a program turns it on: the MSSP's SPI and slave modes, the Parallel Slave Port, the low-voltage
 detect, the configuration registers written by the program. Not modelled: the start-up times after a power-on, the pins'
 currents, the clock out on RA6. The code protections are read; the table reads' and the program's own writes' are applied. Its reference is the
-PIC18FXX2's data sheet (DS39564C), checked against that only: not yet against MPLAB X's simulator nor a device. As in the
+PIC18FXX2's data sheet (DS39564C), checked against that only: not yet against MPLAB X's simulator
+(its comparison is ready, `test/fixtures/pic18-mplab/` in Silinx's repository) nor a device. As in the
 mid-range's, the unknown values after a power-on are 0, and one more instruction runs before a waiting interrupt let in by
 another. The device ID's revision reads as 0. Where the data sheet differs from itself, its registers' own figures are
 followed: STKFUL for a full stack and STKUNF for an empty one (table 3-2 has them the other way round).

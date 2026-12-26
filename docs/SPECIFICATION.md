@@ -1650,8 +1650,8 @@ whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC16F819, a PIC16F
   debugger does not show its C's lines nor its variables yet. Silinx does not program the real
   board: Program says to load the `.hex` with MPLAB IPE and a PICkit on its ICD connector.
 - Its reference is the PIC16F87XA's data sheet (DS39582C); MPLAB X's simulator will be its oracle, as the PIC24's:
-  the programs, the script that makes the traces and the comparison are ready (`test/fixtures/pic16-mplab/`), no trace
-  has been made yet.
+  the programs, the script that makes the traces and the comparison are ready (`test/fixtures/pic16-mplab/`, and
+  the PIC16F628A's in `test/fixtures/pic16f628a-mplab/`, #10878), no trace has been made yet.
 
 **The PIC18** (#5506), the PIC18F452 its first chip, has its core and its peripherals (`silinx-pic24/pic18`, MIT), and is no
 device of the bench yet.
@@ -1673,7 +1673,8 @@ device of the bench yet.
   a two-word instruction with no second word, `MOVFF` to PCL or to the top of the stack, which the instruction may not
   write (nothing is written), or to an interrupt control register while the interrupts are enabled, which the data sheet
   says not to do. A `.hex` with no configuration bytes takes the unprogrammed ones, said.
-- **Its reference** is the PIC18FXX2's data sheet (DS39564C), and it is checked against that only.
+- **Its reference** is the PIC18FXX2's data sheet (DS39564C), and it is checked against that only; its comparison with
+  MPLAB X's simulator is ready (`test/fixtures/pic18-mplab/`, #10878), no trace has been made yet.
 
 ### The dsPIC33
 
@@ -1719,7 +1720,8 @@ phases: the core, the chip around it, its board on the bench. All three are ther
   the reference clock is told once; their registers are memory. A flash write ends at once and changes nothing.
 - **The PIC24 is not changed by it:** the DSP instructions are illegal on it, as on the device, and it loads none of them.
 - Its reference is the Programmer's Reference Manual (DS70000157) and its worked examples, its registers and addressing the
-  dsPIC33EP512MU810's data sheet (DS70616); its encodings are checked against xc16-as.
+  dsPIC33EP512MU810's data sheet (DS70616); its encodings are checked against xc16-as. Its comparison with MPLAB X's simulator
+  is ready (`test/fixtures/dspic33-mplab/`, #10949), no trace has been made yet.
 - **Its board on the bench** (`explorer-1632-dspic33`, `core/bench-sim-dspic33.js`): the Explorer 16/32 with the
   dsPIC33EP512MU810's plug-in module (MA330025-1), named "Explorer 16/32 (dsPIC33EP512MU810)": each plug-in module is a board of
   its own (decided, Pedro, 2026-12-25), one table telling them apart (`core/explorer-boards.js`); the PIC24's board stays as it is.
