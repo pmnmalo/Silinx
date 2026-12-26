@@ -11,6 +11,24 @@ import { PAD_CELL, padAttrText, padCellsText, padPullText } from './pad-attrs.js
 
 const GOWIN_NAMES = new Map([...GOWIN_CELLS].map(n => [n.toUpperCase(), n]));
 
+// the head of the block `text`: an always @* that reads no signal, but its own ones it has just written whole, waits for a change
+// that never comes, and what it writes stays unknown in a simulator: an always_comb, which runs once at the start (#11115). One
+// that keeps a value stays as it is: Yosys refuses an always_comb's latch.
+const namesOf = new WeakMap();   // (sigName -> the signals' names there)
+function headOf(head, text, ctx, sigName) {
+  if (head !== 'always @*') return head;
+  if (!namesOf.has(sigName)) namesOf.set(sigName, new Set([...sigName.values()].map(x => x.trim())));
+  const signals = namesOf.get(sigName), own = new Set([...ctx.locals.values(), ...(ctx.extraLocals || [])].map(l => l.name.trim())), written = new Set();
+  for (const line of text.split('\n')) {
+    const [, ind, to, op] = /^( *)(\\\S+|[A-Za-z_][\w$]*) *((?:\[[^=]*\] )?<?=(?!=))?/.exec(line) || [];
+    for (const { 0: name, index } of line.matchAll(/\\\S+|(?<![\w$'])[A-Za-z_][\w$]*/g)) {
+      if (!(op && index === ind.length) && !written.has(name) && (signals.has(name) || own.has(name))) return head;
+    }
+    if (op === '=' && ind.length === 4) written.add(to);
+  }
+  return 'always_comb';
+}
+
 /** The module's text and what the synthesis needs to know of it (toVerilog's result); setShiftMems: the shift-chain
  *  arrays found, for the translator's values. */
 export function writeModule(ctx) {
@@ -149,7 +167,7 @@ export function writeModule(ctx) {
         body = !cb.trim() && rb.every(x => !x.trim()) ? '' : resets.length ? `${txt}    else begin\n${cb}    end\n` : cb;
       }
       if (hasEdge(p.body) && !head.includes('edge')) fail('a clock edge not at the top of the process', p);
-      blocks.push(...[blockOf(p, ctx, head, body), ...(ctx.keptBlocks ?? [])].filter(Boolean));
+      blocks.push(...[blockOf(p, ctx, headOf(head, body, ctx, sigName), body), ...(ctx.keptBlocks ?? [])].filter(Boolean));
     } catch (err) {
       if (err instanceof SynthError) { err.file ||= file; err.proc = p.name; }
       throw err;
