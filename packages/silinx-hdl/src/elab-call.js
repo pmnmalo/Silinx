@@ -12,7 +12,7 @@ import { asText, bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNu
 import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
-import { besideSigned, castSlice, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, resultType, withLength } from './elab-sign.js';
+import { besideSigned, castSlice, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
@@ -96,7 +96,11 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     // std_logic_arith's: the argument's type says how it is extended, an unsigned's and a std_logic's with 0s (#10049)
     case 'conv_unsigned': case 'conv_signed': return conv(A(0), C(1), name === 'conv_signed');
     case 'conv_std_logic_vector': return slv(conv(A(0), C(1), false));
-    case 'to_integer': case 'conv_integer': case 'integer': case 'natural': case 'positive': { const a = slvNum(E, A(0)); return conv(a, 32, true, a.t.s, 'int'); }
+    // (unknown bits: numeric_std's to_integer gives 0, std_logic_arith's conv_integer takes each as a 0, #11109)
+    case 'to_integer': case 'conv_integer': case 'integer': case 'natural': case 'positive': {
+      const a = slvNum(E, A(0));
+      return a.t.kind === 'logic' ? fold({ k: 'conv', a, ext: a.t.s, t: INT, known: name === 'conv_integer' ? 'bits' : 'all' }) : conv(a, 32, true, a.t.s, 'int');
+    }
     case 'real': { const a = A(0); return fold({ k: 'conv', a, ext: a.t.s, t: REAL }); }
     // boolean(c): a conversion to the type it already has (NEORV32: boolean(BOOT_MODE_SELECT = 0))
     case 'boolean': { const a = A(0); if (a.t.kind !== 'bool') throw new ElabError(`cannot convert to boolean`, loc); return a; }
@@ -147,7 +151,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     }
     case 'minimum': case 'maximum': {
       const a = besideSigned(A(0), A(1)), b = besideSigned(A(1), a);
-      const c = { k: 'bin', o: name === 'minimum' ? '<' : '>', a, b, t: BOOL };
+      const c = { k: 'bin', o: name === 'minimum' ? '<' : '>', a, b, t: BOOL, meta: true };
       return fold({ k: 'cond', c, a, b, t: a.t });
     }
     case 'now': return { k: 'now', t: TIME, unit: 1 };
@@ -296,7 +300,7 @@ export function bindVlogCall(E, e, expect, loc) {
 // 'bit_vector', none for unsigned and signed }, or null where its operands do not say (a literal, an & of bits). An
 // operator's node has its value's width and sign alone, so its type is its operands' (#10477): `not x`, `x and y` and
 // `x & y` are of x's type, with std_logic_unsigned or std_logic_signed `x + y` too; a function's result is of the declared
-// one, a conversion of its own. (With a stack of its own: a chain of thousands of operators nests as deep, #3375.)
+// one, a conversion of its own. Its comparisons too (elab-expr.js, #11109). (With a stack of its own: a chain of thousands of operators nests as deep, #3375.)
 function argType(n) {
   const todo = [n];
   let found = null;
@@ -313,6 +317,12 @@ function argType(n) {
     else if (x.k !== 'c' || x.strText === undefined || t.s) found ??= { s: !!t.s };
   }
   return found;
+}
+
+/** Whether the vectors a and b compared, or the one beside an integer, are unsigned or signed: by numeric_std's operators, not std_logic_1164's (#11109). */
+export function numericStd(a, b) {
+  const t = [a, b].filter(x => x.t.kind === 'logic' && !untyped(x)).map(argType).find(Boolean);
+  return !!t && !t.mark;
 }
 
 const sameType = (t, pt) => !!t?.s === !!pt.s && (t?.mark || '') === (pt.mark || '');

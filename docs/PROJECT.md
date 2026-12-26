@@ -529,6 +529,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   the test's (`test/fixtures/numeric-std-division.txt`); its odd ends are kept: a vector divided by an integer that does
   not fit it is 0 (in 4 bits, -8 / 8 too), and -16 / -1 is -8. An integer that is no constant is as wide as its subtype,
   or as the vector `to_integer` reads: a `natural` with no range makes a divider of 31 bits. Divided by 0, x.
+* **Unknown bits in an `unsigned` or a `signed`** (`'U'`, `'X'`, `'Z'`, `'W'`, `'-'`; #11109) are in the simulation as `numeric_std` says (IEEE 1076-2008, 16.8): with one in
+  either operand `=`, `<`, `<=`, `>` and `>=` are false and `/=` is true, and `to_integer` gives 0. `std_logic_vector`'s own `=` and `/=` compare value by value (`'X' = 'X'` is true). A
+  comparison is always true or false, never unknown. `numeric_std`'s warnings ("metavalue detected") are not given.
 * **The sign of a VHDL vector** (#9952, `packages/silinx-hdl/src/elab-sign.js`) is numeric_std's, the same in the
   simulation, the synthesis and View C Model: a string literal beside a `signed` is a `signed` (`c(3 downto 0) = "1000"`
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,

@@ -26,7 +26,7 @@ end;`);
   assert.deepEqual(r, ['10 -6 10', '000101 1111 001', '11101 001010 111010', '001010 111010']);
 });
 
-test('numeric_std: to_integer of a vector with metavalues is 0 (with a warning in numeric_std); std_logic_vector casts keep the bits', () => {
+test('numeric_std: to_integer of an unsigned, a signed and a cast vector; std_logic_vector casts keep the bits', () => {
   const r = out(vproc(`
     report integer'image(to_integer(unsigned(s)) ) & " " & integer'image(to_integer(signed(std_logic_vector'("1110"))));
     v := std_logic_vector(to_signed(-2, 4)); report to_string(v);
