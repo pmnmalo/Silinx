@@ -1,4 +1,4 @@
-// @silinx/xc16 (#7812): a PIC24 board's C program (the Explorer 16/32's PIC24FJ1024GB610) built to its .hex in the browser
+// @silinx/xc16 (#7812): a PIC24 board's C program (the Explorer 16/32's PIC24FJ1024GB610, or its dsPIC33EP512MU810, #11044) built to its .hex in the browser
 // or in Node, by Microchip's XC16 v2.10 compiler and binutils built from their GPL source to WebAssembly (the package's
 // dist/tools/), with Silinx's own runtime (its crt0, linker script and device header: dist/sysroot/silinx/; gcc's
 // freestanding headers: dist/sysroot/include/). Isomorphic, no dependency: the caller gives the package's files
@@ -22,6 +22,11 @@ const NEEDS = {
   bin2hex: /^xc16\/bin\//,
 };
 const SOURCE = /\.(c|S|s)$/;
+/** A file that ld needs for the device of its -p<device>: any but another device's library. */
+function ofDevice(file, args) {
+  const d = DEVICES[args.find((a) => a.startsWith('-p'))?.slice(2)], [, folder] = /^\/sysroot\/silinx\/(lib(?:\/.*)?)\/[^/]+$/.exec(file) ?? [];
+  return !d || !folder || folder === d.lib;
+}
 
 /**
  * The toolchain: { build, compile, run } over the package's files. read(path) gives a dist/ file's bytes (a Promise or
@@ -35,6 +40,8 @@ export async function createXc16({ read, require, files, scriptFunction }) {
     name: '@silinx/xc16', read, require, scriptFunction, files, needs: NEEDS,
     // (as XC16's: "xc16-ld: …", cc1's "cc1: …")
     programName: (tool) => (tool === 'cc1' ? 'cc1' : `xc16-${tool}`),
+    // (the linker given its own device's libraries, not the others')
+    filesFor: (tool, list, args) => (tool === 'ld' ? list.filter(([p]) => ofDevice(p, args)) : list),
   });
 
   /** Steps run one after another on `work`, stopping at a failed one: { ok, log, work }. */
@@ -54,7 +61,7 @@ export async function createXc16({ read, require, files, scriptFunction }) {
 
   /**
    * A program built: files (its folder's: name → text or bytes; .c compiled, .S preprocessed and assembled, .s assembled,
-   * .h included), device ('24FJ1024GB610'); debug: -g (its ELF's line table and symbols, a debugger's); optimize ('-O1',
+   * .h included), device ('24FJ1024GB610', '33EP512MU810'); debug: -g (its ELF's line table and symbols, a debugger's); optimize ('-O1',
    * the free edition's levels); extra: more compiler flags (-Dname, -Wall). { ok, hex, elf (its bytes), map (the linker's
    * map), words (the program memory's instruction words), data (the RAM's static bytes), log (the tools' messages, the
    * program's files and lines; then a line of its sizes) }.

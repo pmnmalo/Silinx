@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { createXc16, LEVELS } from '../src/index.js';
+import { oracleXc16 } from './oracle-crt0.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const [dist, out] = process.argv.slice(2).map((p) => path.resolve(p));
@@ -17,6 +18,7 @@ const programFiles = (dir, name) => Object.fromEntries(fs.readdirSync(path.join(
   .map((f) => [f, fs.readFileSync(path.join(HERE, dir, name, f), 'utf8')]));
 
 const xc16 = await createXc16({ read: (p) => fs.readFileSync(path.join(dist, p)) });
+const same = await oracleXc16(dist);   // (#11063: linked with the start-up code XC16's builds are)
 const diffs = [];
 /** build/<dir>/'s programs: XC16's builds (oracle.sh's <out>/<sub>/) recorded, the package's compared with them. */
 async function record(dir, sub) {
@@ -32,7 +34,7 @@ async function record(dir, sub) {
       const log = fs.readFileSync(path.join(o, 'log.txt'), 'utf8').replaceAll(`${dir}/${p}/`, '').split('\n')
         .filter((l) => l.trim() && !/^Info: Loading file: /.test(l)).join('\n').replace(/^\S*\/elf-ld: /gm, 'xc16-ld: ');
       oracle[p][O] = { hex: sha(hex), log };
-      const r = await xc16.build({ files: programFiles(dir, p), optimize: O });
+      const r = await same.build({ files: programFiles(dir, p), optimize: O });
       const mine = r.log.split('\n').filter((l) => l && !l.startsWith('Program: ')).join('\n');
       if (!r.ok) diffs.push(`${p} ${O}: not built\n${r.log}`);
       else if (sha(r.hex) !== oracle[p][O].hex) diffs.push(`${p} ${O}: another .hex`);

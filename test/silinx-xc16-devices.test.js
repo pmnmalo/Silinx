@@ -65,8 +65,8 @@ test('#7811 the database trimmed to the devices named: their records and those o
   assert.deepEqual(readDatabase(trimDatabase(full, ['24FJ64GA002', '33EP512MU810'])).records.map((r) => [r.name, r.id]),
     [['33EP512MU810', 0x200], ['24FJ64GA002', 0x100], ['_T1Interrupt', 0x200], ['_FamilyInterrupt', 0], ['program', 0x100], ['CG', 0x200]]);
   // by default the package's devices
-  assert.deepEqual(Object.keys(DEVICES), ['24FJ1024GB610']);
-  assert.deepEqual(trimDatabase(full), trimmed);
+  assert.deepEqual(Object.keys(DEVICES), ['24FJ1024GB610', '33EP512MU810']);
+  assert.deepEqual(trimDatabase(full), trimDatabase(full, Object.keys(DEVICES)));
 });
 
 test('#7811 the errors: a device not in the database, a file not a database', () => {
@@ -81,9 +81,9 @@ test('#7811 the errors: a device not in the database, a file not a database', ()
 test('#7811 the package\'s database: the board\'s device\'s records alone, a few kilobytes', { skip: BUILT }, () => {
   const buf = fs.readFileSync(path.join(DIST, 'xc16/bin/c30_device.info'));
   const db = readDatabase(buf);
-  assert.deepEqual(db.records.filter((r) => r.kind === 4).map((r) => r.name), ['24FJ1024GB610']);
-  const id = db.records[0].id;
-  assert.ok(db.records.every((r) => r.kind === 4 || r.id === id || r.id === 0));
+  const devices = db.records.filter((r) => r.kind === 4);
+  assert.deepEqual(devices.map((r) => r.name).sort(), ['24FJ1024GB610', '33EP512MU810']);
+  assert.ok(db.records.every((r) => r.id === 0 || devices.some((d) => d.id === r.id)));
   // its vectors (the timers', the UARTs'…), its memories, its configuration words' addresses and its CodeGuard settings
   const kinds = db.records.reduce((k, r) => ({ ...k, [r.kind]: (k[r.kind] ?? 0) + 1 }), {});
   assert.deepEqual(Object.keys(kinds).sort(), ['1', '2', '4', '8']);
