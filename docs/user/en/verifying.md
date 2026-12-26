@@ -62,6 +62,19 @@ When it takes several resets to set every register, a warning says what each one
 A processor's design takes a few seconds; **Stop** ends the check.
 It tries a few power-ups, not all of them, so a design it accepts can still have a fault: simulate it with its reset too.
 
+### A project for a chip
+
+[LibreLane](https://github.com/librelane/librelane) is a free program that turns Verilog into the layout of a chip. *File ▸ Export
+Project (.zip)…* with **LibreLane (chip)** gives it one module of your design, whatever you drew or wrote it in: choose the **Top module**, the
+**Clock period** and the **Process**. Check for a Chip runs first, and a design with an error makes no file.
+
+Unzip it, and in its folder run the command its `README.md` gives: `librelane --pdk sky130A config.json`. You install LibreLane yourself, on
+Linux or macOS; Silinx does not run it. A small design takes one to two minutes. At the end LibreLane says whether the layout
+keeps the process's rules and matches the design.
+
+- **The timing is not met:** give a longer clock period, in `config.json` or in a new export.
+- **`PDN-0185`, insufficient width:** the design is only a few gates, too small for the power grid. The README has the two settings to add.
+
 ## Coverage
 
 A test bench passing says the cases it tried are right; **coverage** says how much of the design those cases exercised.

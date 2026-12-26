@@ -5,12 +5,25 @@ import { t } from './i18n.js';
 
 export const CHIP_PT = {
   'Check for a Chip': 'Verificar para um Chip',
+  // (Export Project (.zip)…'s LibreLane project, #11128: web/js/chip-export.js)
+  'Top module:': 'Módulo de topo:', 'Clock period (ns):': 'Período do relógio (ns):', 'Process:': 'Processo:',
+  'The project has no HDL module to make a chip of.': 'O projeto não tem nenhum módulo HDL a partir do qual fazer um chip.',
+  'A project for LibreLane, which makes the layout of a chip: one module of the design as a flat Verilog file, its settings and its timing constraints. Check for a Chip runs first; a design with an error makes no file.':
+    'Um projeto para o LibreLane, que faz o layout de um chip: um módulo do circuito num único ficheiro Verilog, as suas definições e as suas restrições de tempo. Verificar para um Chip corre primeiro; um circuito com um erro não dá nenhum ficheiro.',
   'the design has no reset input that sets it.': 'o circuito não tem uma entrada de reset que o inicialize.',
   'the reset was not checked to the end, so the design is neither accepted nor refused': 'o reset não foi verificado até ao fim, por isso o circuito não é aceite nem recusado',
   'it takes too long': 'demora demasiado', 'the simulation ended': 'a simulação terminou',
 };
 const and = names => names.replace(/ and (\d+) more$/, ' e mais $1');
 export const CHIP_PT_PATTERNS = [
+  [/^The clock period is a number of ns from (\d+) to (\d+), of 3 decimal places at most$/, 'O período do relógio é um número de ns de $1 a $2, com 3 casas decimais no máximo'],
+  [/^LibreLane ends with an error \(setup violations\) when the design does not meet the (\S+) ns period: give CLOCK_PERIOD a longer one in config\.json\.$/,
+    'O LibreLane termina com um erro (setup violations) quando o circuito não cumpre o período de $1 ns: dê a CLOCK_PERIOD um maior no config.json.'],
+  [/^Exported (\S+): LibreLane project of (\S+) \((\d+) KB\)\.$/, 'Exportado $1: projeto LibreLane de $2 ($3 KB).'],
+  [/^The (module|clock)'s name, <(.*)>, goes into the files and the commands of a project for a chip: give it one of letters, digits and _ alone, not starting with a digit\.$/,
+    (m, w, n) => `O nome do ${w === 'module' ? 'módulo' : 'relógio'}, <${n}>, vai para os ficheiros e os comandos de um projeto para um chip: dê-lhe um só com letras, algarismos e _, que não comece por um algarismo.`],
+  [/^The design has (\d+) clocks: (.*)\. Its project for a chip is made for one\.$/, 'O circuito tem $1 relógios: $2. O seu projeto para um chip é feito para um só.'],
+  [/^The design's clock is a bit of <(.*)>: its project for a chip takes a clock input of one bit\.$/, 'O relógio do circuito é um bit de <$1>: o seu projeto para um chip precisa de uma entrada de relógio de um bit.'],
   [/^Register <(.*)> has a known value at the start of the simulation, and an unknown one on a chip: (.*)$/, (m, r, why) => `O registo <${r}> tem um valor conhecido no início da simulação e um valor desconhecido num chip: ${t(why)}`],
   [/^the reset (\S+) does not set it\.$/, 'o reset $1 não o inicializa.'],
   [/^Register <(.*)> makes the reset of (a register|(\d+) registers) \((.*)\) by counting from its initial value, which a chip does not have: reset them from an input\.$/,

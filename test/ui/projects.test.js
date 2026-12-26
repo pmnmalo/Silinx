@@ -935,14 +935,14 @@ uiTest('#3703 #8837 Export Project (.zip)…\'s Software row, the choice kept; I
     const r = l.querySelector('input');
     return `${l.textContent}${r.checked ? ' (checked)' : ''}${r.disabled ? ` (disabled: ${l.title})` : ''}`;
   }));
-  const hint = () => page.eval(() => document.querySelector('.dlg-overlay .form-grid + .hint').textContent);
+  const hint = () => page.eval(() => document.querySelector('.dlg-overlay .chip-fields + .hint').textContent);
   const checked = (id) => page.waitFor((i) => document.querySelector(`.dlg-overlay input[data-field=software-${i}]`).checked, [id], { what: `${id} checked` });
   const VIVADO = 'AMD Vivado (not yet) (disabled: Silinx does not read or write an AMD Vivado project (.xpr) yet.)';
   const QUARTUS = 'Intel Quartus (not yet) (disabled: Silinx does not read or write an Intel Quartus project (.qpf, .qsf) yet.)';
   // the export: Silinx by default, its hint following the choice
   await page.menu('File', 'Export Project (.zip)…');
   await page.waitDialog('Export Project');
-  assert.deepEqual(await row(), ['Silinx (checked)', 'Xilinx ISE', VIVADO, QUARTUS]);
+  assert.deepEqual(await row(), ['Silinx (checked)', 'Xilinx ISE', 'LibreLane (chip)', VIVADO, QUARTUS]);
   assert.match(await hint(), /^The whole Silinx project: silinx\.json and every project file/);
   await page.click('.dlg-overlay input[data-field=software-xilinx]');
   assert.match(await hint(), /^A Xilinx ISE 14\.7 project: its \.xise and its sources/);
@@ -952,7 +952,7 @@ uiTest('#3703 #8837 Export Project (.zip)…\'s Software row, the choice kept; I
   // …kept: Xilinx ISE checked the next time
   await page.menu('File', 'Export Project (.zip)…');
   await page.waitDialog('Export Project');
-  assert.deepEqual(await row(), ['Silinx', 'Xilinx ISE (checked)', VIVADO, QUARTUS]);
+  assert.deepEqual(await row(), ['Silinx', 'Xilinx ISE (checked)', 'LibreLane (chip)', VIVADO, QUARTUS]);
   await page.click('.dlg-overlay input[data-field=software-silinx]');
   await page.dialogButton('Export');
   const silinxZip = await waitDownload(page, 'SoftSrc-silinx.zip');

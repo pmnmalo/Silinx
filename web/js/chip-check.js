@@ -19,7 +19,7 @@ import { topSources } from './top-sources.js';
 const PROCESS = 'Check for a Chip';
 const plain = ({ path, lang, role, text, vhdl2008 }) => ({ path, lang, role, text, vhdl2008 });
 
-/** chipCheck's answer for `chip` ({ sources, top }), from a Worker of its own; null once `job` is stopped. Where no Worker
+/** chipRun's answer (core/chip-export.js) for `chip` ({ sources, top, options }), from a Worker of its own; null once `job` is stopped. Where no Worker
  *  starts, in the page. */
 async function inWorker(chip, job) {
   let worker = null;
@@ -33,11 +33,13 @@ async function inWorker(chip, job) {
     });
     if (r.stopped) return null;
     if (r.error) throw new Error(r.error);
-    return r.inPage ? (await import('/core/chip-checks.js')).chipResult(chip.sources, chip.top) : r.result;
+    return r.inPage ? (await import('/core/chip-export.js')).chipRun(chip.sources, chip.top, chip.options) : r.result;
   } finally { worker?.terminate(); }
 }
 
-export async function checkForChip(mod) {
+/** Check for a Chip of the module `mod`; with `wanted` ({ kind, period, process }), its project's files too (`files`, none with
+ *  an error: web/js/chip-export.js, #11128). Its answer, or null (stopped, not started, a syntax error). */
+export async function checkForChip(mod, wanted = null) {
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return null; }
   if (!await checkSyntax(mod, false, { hierarchy: true })) return null;
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return null; }   // (one started meanwhile)
@@ -45,7 +47,7 @@ export async function checkForChip(mod) {
   procState.busy = true; runState.currentJob = job; runState.stopRequested = false;
   try {
     const sources = withBadgeStandards(topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, false)), mod)).map(plain);
-    const r = await inWorker({ sources, top: mod }, job);
+    const r = await inWorker({ sources, top: mod, options: { export: wanted } }, job);
     if (!r) { R.stopped(); return null; }
     const diags = r.diags.map(d => ({ ...d, draw: () => t(d.message) }));
     setDiagnostics(diags);

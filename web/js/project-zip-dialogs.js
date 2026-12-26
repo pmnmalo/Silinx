@@ -1,6 +1,7 @@
 // Import Project… and Export Project (.zip)… (#3703): one action each. The export's software chosen in its window, its
 // first row (Software:): Silinx (the whole project: silinx.json and every file) or Xilinx ISE (its .xise and its
-// sources); AMD Vivado and Intel Quartus disabled, their reason their tip (core/project-software.js); the choice last
+// sources), or LibreLane (chip), a module's project for a chip's flow (#11128, its fields: web/js/chip-export.js); AMD
+// Vivado and Intel Quartus disabled, their reason their tip (core/project-software.js); the choice last
 // made kept per viewer (Silinx by default). The import's found in what is chosen (#8837). The export itself: menus.js
 // exportProjectZip.
 import { api } from './api.js';
@@ -12,6 +13,7 @@ import { SOFTWARE, SUPPORTED, describesFiles, detectProject, silinxJsonOf } from
 import { projectNameError, projectNameFrom } from '/core/project-name.js';
 import { askReplaceProject, field, replaceProjectWith, zipFolderSelection } from './wizards.js';
 import { noDevice } from '/core/project-devices.js';
+import { chipFields, exportChip } from './chip-export.js';
 import { projectChooser, zipListing } from './project-chooser.js';
 
 // what Import Project needs (#4747: said in its dialog, else in the console)
@@ -21,14 +23,14 @@ const EXPORT_KEY = prefKey('silinx.export-software');
 const saved = key => { try { const v = localStorage.getItem(key); return SUPPORTED.includes(v) ? v : 'silinx'; } catch { return 'silinx'; } };
 const keep = (key, id) => { try { localStorage.setItem(key, id); } catch { /* this page only */ } };
 
-/** The window's Software: row (form-grid's label and radios), `id` checked; onChange(id) when another is chosen.
+/** The window's Software: row (form-grid's label and radios) of `list` (SOFTWARE's), `id` checked; onChange(id) when another is chosen.
  *  Returns { el: [label, radios], set(id) }. */
-function softwareRow(id, onChange, group) {
-  const radios = SOFTWARE.map(s => {
+function softwareRow(list, id, onChange, group) {
+  const radios = list.map(s => {
     const r = h('input', { type: 'radio', name: group, value: s.id, 'data-field': `software-${s.id}`, checked: s.id === id, disabled: !!s.reason });
     r.addEventListener('change', () => { if (r.checked) onChange(s.id); });
     return { r, el: h('label', { class: `software-${s.id}`, title: s.reason || '', style: { marginRight: '12px', whiteSpace: 'nowrap' } },
-      r, h('span', {}, s.reason ? `${s.label} (not yet)` : s.label)) };
+      r, h('span', {}, s.reason && !s.chip ? `${s.label} (not yet)` : s.label)) };
   });
   return {
     el: field('Software:', h('div', { class: 'software-row' }, ...radios.map(x => x.el))),
@@ -40,24 +42,30 @@ function softwareRow(id, onChange, group) {
 const EXPORT_HINTS = {
   silinx: 'The whole Silinx project: silinx.json and every project file (sources, ASM charts, schematics, constraints, simulation files). It opens in Silinx.',
   xilinx: 'A Xilinx ISE 14.7 project: its .xise and its sources, the schematics as ISE schematics, the other drawings and the C sources as their HDL. It opens in Xilinx ISE.',
+  librelane: 'A project for LibreLane, which makes the layout of a chip: one module of the design as a flat Verilog file, its settings and its timing constraints. Check for a Chip runs first; a design with an error makes no file.',
 };
 
 export async function exportProjectDialog() {
   if (!S.project) return;
-  // (a design project's: Silinx's alone, no Xilinx ISE project of its HDL, #3891)
-  const design = noDevice(S.project);
-  let software = design ? 'silinx' : saved(EXPORT_KEY);
+  // (a design project's: no Xilinx ISE project of its HDL, #3891; a chip's flow, for its modules, #11128)
+  const design = noDevice(S.project), chip = chipFields();
+  const list = SOFTWARE.filter(s => !design || s.id === 'silinx' || s.chip).map(s => (s.chip && !chip ? { ...s, reason: 'The project has no HDL module to make a chip of.' } : s));
+  const kept = list.find(s => s.id === saved(EXPORT_KEY));
+  let software = kept && !kept.reason ? kept.id : 'silinx';
   const hint = h('div', { class: 'hint', style: { marginTop: '10px' } });
-  const row = softwareRow(software, id => { software = id; hint.textContent = EXPORT_HINTS[id]; }, 'export-software');
-  hint.textContent = EXPORT_HINTS[software];
+  const show = id => { software = id; hint.textContent = EXPORT_HINTS[id]; if (chip) chip.el.hidden = id !== 'librelane'; };
+  const row = softwareRow(list, software, show, 'export-software');
+  show(software);
   const r = await dialog({
-    title: 'Export Project', width: 560,
-    body: h('div', {}, design ? null : h('div', { class: 'form-grid' }, ...row.el), hint),
-    buttons: [{ label: 'Export', primary: true, value: true }, { label: 'Cancel', value: null }],
+    title: 'Export Project', width: 620,
+    body: h('div', {}, h('div', { class: 'form-grid' }, ...row.el), chip?.el, hint),
+    buttons: [{ label: 'Export', primary: true, value: true, validate: () => software !== 'librelane' || chip.ok() }, { label: 'Cancel', value: null }],
   });
   if (!r) return;
-  if (!design) keep(EXPORT_KEY, software);
-  await (await import('./menus.js')).exportProjectZip(software);
+  // (a design project's Silinx, its default, keeps the choice made in another's)
+  if (!design || software !== 'silinx') keep(EXPORT_KEY, software);
+  if (software === 'librelane') await exportChip(chip.value());
+  else await (await import('./menus.js')).exportProjectZip(software);
 }
 
 // ------------------------------------------------------------------ Import Project…

@@ -42,7 +42,8 @@ repository's too, its GitHub repository kept).
 ## Export and import
 
 *File ▸ Export Project (.zip)…* first asks the software the zip goes to: **Silinx** saves the whole project (its
-drawings included), **Xilinx ISE** a zip that opens in Xilinx ISE 14.7. *File ▸ Import Project…* takes either back:
+drawings included), **Xilinx ISE** a zip that opens in Xilinx ISE 14.7. **LibreLane (chip)** makes [a project for a chip](verifying.md#a-project-for-a-chip) of one
+module. *File ▸ Import Project…* takes the first two back:
 a Silinx project's zip or its folder (the one with its `silinx.json`), or an ISE project, its folder, its `.xise` or a
 zip, its schematics too. Its **Project:** row has one **Choose…** button, for the project's **Folder…** or its **.zip /
 .xise file(s)…**; you can also drop the folder or the zip on that row. There is no format to pick: Silinx finds it in

@@ -4024,6 +4024,44 @@ An accepted design is one where nothing was found, not a proof. The power-ups do
 - the instant the reset ends: its setup to the clock, a metastable value, clocks not in step (all get the same edges);
 - what the design does after its reset, nor whether the values its reset sets are the right ones.
 
+## A project for a chip's flow
+
+**LibreLane (chip)** (#11128, `core/chip-export.js`, `core/chip-librelane.js`), in Export Project (.zip)…'s Software row, exports one
+module as a project that [LibreLane](https://github.com/librelane/librelane) makes the layout of, unedited. Silinx does not run
+LibreLane. The MCP's `export_chip` (the `verify` set) does the same, into the exchange folder.
+
+- **Its fields:** the top module (the project's top at first), the clock's period in ns (20 at first, from 1 to 10,000, kept per viewer
+  and never in the project) and the process. Only a process that was tried is offered: SKY130.
+- **The check first:** Check Syntax, then Check for a Chip on that module, off the page's thread, with its messages in the console. An error
+  makes no file, nor does a reset not checked to the end, whose reason is said; a warning does not stop it otherwise. Two more refusals: a design of several clocks, and a clock that is a bit of a bus.
+- **Plain names alone:** the module's name and the clock's go into file names, LibreLane's settings and its Tcl commands, and a project may come
+  from someone else. One that is not of letters, digits and `_` alone, not starting with a digit (a Verilog escaped identifier, a VHDL extended one),
+  is refused with an error at its line. No other name of the design reaches the commands. The README quotes the resets, the messages and the
+  sources' paths as they are, never as Markdown; a line break in a path is a space, in the flat Verilog's comments too.
+- **The clock** is found, not asked for: the input the registers are clocked by. A design with none is timed from its inputs to its outputs.
+- **A project with no device** has the row too, with Silinx and LibreLane (chip) alone. With no HDL module, LibreLane (chip) is disabled, with
+  the reason in its tip.
+- **Output:** `<module>-librelane.zip`, downloaded; nothing is added to the project. The MCP server never replaces a file.
+
+| File | What it is |
+|---|---|
+| `<module>.v` | the design as one flat Verilog module, the one Silinx's own synthesis reads |
+| `config.json` | LibreLane's settings: the module, the clock, its period, the constraints file |
+| `<module>.sdc` | the timing constraints, each with its reason in a comment |
+| `README.md` | the command to run, the clock, the reset and its level, the check's messages, the source files, whose licences the design keeps |
+
+**The timing constraints** are Silinx's own. The period is read from `config.json`, so it is changed in one place. 20 % of it is kept for
+what drives the inputs and 20 % for what reads the outputs; the clock's uncertainty, the cells' drive, the load and the limits are the
+process's figures, from LibreLane.
+
+**A period not met** ends LibreLane with an error. Silinx does not know it beforehand, so the export says it, and where to change the period, in the
+console, the MCP's answer and the README. The period has to hold in the slowest case LibreLane checks (slow, 100 °C, 1.6 V). The traffic lights and
+the square root, with a reset everywhere, meet the default 20 ns; the micro80 processor misses 25 ns by 0.23 ns and meets 30 ns.
+
+**A design of a few gates** (a layout less than about 21 µm wide; a 4-bit counter is larger) has no room for the power grid, and LibreLane stops with
+`PDN-0185`: the README says which two settings give it a fixed size. They are not written for it, since Silinx does not know the
+layout's size before LibreLane's synthesis.
+
 ## Unbounded proofs
 
 Verify Assertions and Verify Property (`core/verify-assert.js`) prove first by Yosys's SAT solver to the depth, then

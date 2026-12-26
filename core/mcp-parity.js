@@ -32,7 +32,7 @@ export const MENU_PARITY = {
   'File > New Project…': ['new_project', 'new_project_from_example', 'list_examples'],
   'File > Open Project…': ['list_projects', 'project_info'],
   'File > Import Project…': ['import_project'],
-  'File > Export Project (.zip)…': ['export_project'],
+  'File > Export Project (.zip)…': ['export_project', 'export_chip'],
   'File > Share Project…': ['share_project', 'follow_project', 'link make'],
   'File > Open from GitHub Repository…': ['git repositories', 'git clone'],
   'File > Short Links…': ['link list', 'link delete'],

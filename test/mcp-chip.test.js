@@ -3,6 +3,9 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { readZip, textOf } from '../core/zip.js';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { mcpTools } from './mcp-tools.js';
@@ -93,4 +96,51 @@ test('#11127 check_chip: a reset not checked to the end is no verdict, and does 
   assert.deepEqual([r.data.ok, r.data.checked, r.data.errors, r.data.warnings.length, r.data.notes], [false, false, [], 1, []]);
   assert.match(r.data.warnings[0].message, /^Whether the reset sets every register was not checked: .*\.$/);
   assert.equal(said(r).at(-1), 'Process "Check for a Chip" of <cnt> failed: the reset was not checked to the end, so the design is neither accepted nor refused.');
+});
+
+test('#11128 export_chip: checked first, an error makes no file; the project\'s files; its arguments', async () => {
+  const folder = path.join(tmp, 'xchg-chip'), before = process.env.SILINX_MCP_FOLDER;
+  fs.mkdirSync(folder);
+  process.env.SILINX_MCP_FOLDER = folder;
+  try {
+    await ok('new_project', { name: 'x' });
+    await ok('write_file', { project: 'x', path: FILE, text: CNT });
+    await ok('set_top', { project: 'x', top: 'cnt' });
+    const fails = async (args, re) => { const r = await call('export_chip', { project: 'x', path: 'no.zip', ...args }); assert.equal(r.isError, true, r.text); assert.match(r.text, re); assert.deepEqual(fs.readdirSync(folder), []); };
+    await fails({}, /no file made: <cnt> cannot be made as a chip\n.*Register <t> has a known value.*the reset rst does not set it\./);
+    await ok('write_file', { project: 'x', path: FILE, text: CNT.replace('    t <= ~t;', '    if (rst) t <= 0; else t <= ~t;') });
+    await fails({ clock_period: 0 }, /clock_period: the clock period is a number of ns from 1 to 10000/);
+    await fails({ module: 'none' }, /none/);
+    await fails({ path: 'no.txt' }, /path: 'no\.txt' is not a \.zip/);
+    const r = await ok('export_chip', { project: 'x', path: 'cnt.zip', clock_period: 25 });
+    assert.deepEqual([r.data.flow, r.data.module, r.data.clock, r.data.files, r.data.warnings], ['librelane', 'cnt', 'clk', ['cnt.v', 'config.json', 'cnt.sdc', 'README.md'], []]);
+    assert.match(r.text, /The reset is rst, active high\.\nExported <cnt> of 'x' as a LibreLane project: .*\nLibreLane ends with an error \(setup violations\) when the design does not meet the 25 ns period: give CLOCK_PERIOD a longer one in config\.json\.$/);
+    const entries = await readZip(new Uint8Array(fs.readFileSync(path.join(folder, 'cnt.zip'))), { inflate: d => zlib.inflateRawSync(d) });
+    assert.deepEqual(entries.map(e => e.path), r.data.files);
+    assert.equal(JSON.parse(textOf(entries[1])).CLOCK_PERIOD, 25);
+    // (never replaced)
+    const again = await call('export_chip', { project: 'x', path: 'cnt.zip' });
+    assert.match(again.text, /exists/);
+    // a project with no device: LibreLane's too
+    await ok('new_project', { name: 'nd', start: 'circuit' });
+    await ok('write_file', { project: 'nd', path: 'src/inv.v', text: 'module inv (input a, output y);\n  assign y = ~a;\nendmodule\n' });
+    const n = await ok('export_chip', { project: 'nd', module: 'inv', path: 'inv.zip' });
+    assert.deepEqual([n.data.clock, n.data.warnings], [null, []]);
+    // a module or a clock whose name would leave the folder, or be a command: no file
+    const src = (top, clk) => `module ${top}(input ${clk}, input rst, output reg q = 0);\n  always @(posedge ${clk}) if (rst) q <= 0; else q <= ~q;\nendmodule\n`;
+    await ok('write_file', { project: 'nd', path: 'src/a.v', text: src('\\a/../b ', 'clk') });
+    await ok('write_file', { project: 'nd', path: 'src/c.v', text: src('c', '\\c}];x ') });
+    for (const [module, why] of [['a/../b', /ERROR.*src\/a\.v.*The module's name, <a\/\.\.\/b>, goes into the files/], ['c', /ERROR.*src\/c\.v.*The clock's name, <c}\];x>, goes into the files/]]) {
+      const n = await call('export_chip', { project: 'nd', module, path: 'n.zip' });
+      assert.equal(n.isError, true, n.text);
+      assert.match(n.text, /no file made: <.*> cannot be made as a chip\n/);
+      assert.match(n.text, why);
+    }
+    // a reset not checked to the end: no file, and why
+    await ok('write_file', { project: 'nd', path: 'src/cnt.vhd', text: UNRUN });
+    const u = await call('export_chip', { project: 'nd', module: 'cnt', path: 'u.zip' });
+    assert.equal(u.isError, true, u.text);
+    assert.match(u.text, /no file made: <cnt>: the reset was not checked to the end, so the design is neither accepted nor refused\n.*Whether the reset sets every register was not checked: /);
+    assert.deepEqual(fs.readdirSync(folder).sort(), ['cnt.zip', 'inv.zip']);
+  } finally { if (before == null) delete process.env.SILINX_MCP_FOLDER; else process.env.SILINX_MCP_FOLDER = before; }
 });

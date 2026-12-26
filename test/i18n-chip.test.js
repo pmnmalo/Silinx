@@ -34,5 +34,14 @@ test('#11127 the messages of Check for a Chip in Portuguese', async () => {
     ['The design has 2 resets: rst_a, active high, sets a, b, c, d and 2 more; b[1], active low, sets e. Hold both at power-up; Tiny Tapeout has one reset pin.', 'O circuito tem 2 resets: rst_a, ativo a 1, inicializa a, b, c, d e mais 2; b[1], ativo a 0, inicializa e. Mantenha ambos ativos ao ligar; o Tiny Tapeout tem um só pino de reset.'],
     ['The design has 3 resets: r1, active high, sets a; r2, active high, sets b; r3, active high, sets c. Hold them all at power-up; Tiny Tapeout has one reset pin.', 'O circuito tem 3 resets: r1, ativo a 1, inicializa a; r2, ativo a 1, inicializa b; r3, ativo a 1, inicializa c. Mantenha todos ativos ao ligar; o Tiny Tapeout tem um só pino de reset.'],
     ['"m.v" Line 2: a 16 x 16 multiplier, about 8600 um2 on SKY130.', '"m.v" Linha 2: um multiplicador de 16 x 16, cerca de 8600 um2 em SKY130.'],
+    // (Export Project's LibreLane project, #11128)
+    ['The clock period is a number of ns from 1 to 10000, of 3 decimal places at most', 'O período do relógio é um número de ns de 1 a 10000, com 3 casas decimais no máximo'],
+    ['Exported cnt-librelane.zip: LibreLane project of cnt (3 KB).', 'Exportado cnt-librelane.zip: projeto LibreLane de cnt (3 KB).'],
+    ['LibreLane ends with an error (setup violations) when the design does not meet the 12.5 ns period: give CLOCK_PERIOD a longer one in config.json.', 'O LibreLane termina com um erro (setup violations) quando o circuito não cumpre o período de 12.5 ns: dê a CLOCK_PERIOD um maior no config.json.'],
+    ['The module\'s name, <a/../b>, goes into the files and the commands of a project for a chip: give it one of letters, digits and _ alone, not starting with a digit.', 'O nome do módulo, <a/../b>, vai para os ficheiros e os comandos de um projeto para um chip: dê-lhe um só com letras, algarismos e _, que não comece por um algarismo.'],
+    ['The clock\'s name, <c}];x>, goes into the files and the commands of a project for a chip: give it one of letters, digits and _ alone, not starting with a digit.', 'O nome do relógio, <c}];x>, vai para os ficheiros e os comandos de um projeto para um chip: dê-lhe um só com letras, algarismos e _, que não comece por um algarismo.'],
+    ['The design has 2 clocks: ca, cb. Its project for a chip is made for one.', 'O circuito tem 2 relógios: ca, cb. O seu projeto para um chip é feito para um só.'],
+    ['The design\'s clock is a bit of <c>: its project for a chip takes a clock input of one bit.', 'O relógio do circuito é um bit de <c>: o seu projeto para um chip precisa de uma entrada de relógio de um bit.'],
+    ['Clock period (ns):', 'Período do relógio (ns):'], ['Top module:', 'Módulo de topo:'], ['Process:', 'Processo:'],
   ]) assert.equal(t(en), pt);
 });
