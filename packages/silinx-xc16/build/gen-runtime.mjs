@@ -26,9 +26,10 @@ const GB610 = {
 };
 
 // the header: each register an SFR the linker places (_NAME = its address), as XC16's headers declare them
-const header = ({ name, sheet, issue, registers: regs, fields: bits, numbers }) => [
+const header = ({ name, sheet, issue, registers: regs, fields: bits, numbers, note }) => [
   `/* Silinx's ${name.startsWith('33') ? 'ds' : ''}PIC${name} header (@silinx/xc16, ${issue}): its special function registers, from the data sheet (${sheet}),`,
   `   as ${numbers ? 'silinx-pic24\'s assembler names them (#5931)' : 'it names them'}. The linker script places each one (_NAME = its address). */`,
+  ...(note ? [`/* ${note} */`] : []),
   `#ifndef SILINX_P${name}_H`, `#define SILINX_P${name}_H`,
   ...regs.map(([k]) => `extern volatile unsigned int ${k} __attribute__((__sfr__));`),
   ...(numbers ? ['/* the bits\' numbers (TON, T1IF…): (1u << _T1IF_BIT) */', ...numbers.map(([k, v]) => `#define ${k}_BIT ${v}`)] : []),
