@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { THIRD_PARTY } from '../core/third-party.js';
 import { importMapPackages } from '../server/import-map.js';
+import { elkSource } from '../scripts/third-party.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -42,9 +43,29 @@ test('every component has a known licence and its full text; the editor\'s modul
   assert.match(md, /## avr-libc 2\.0\.0 — BSD-3-Clause[\s\S]*Copyright \(c\) 2007 Atmel Corporation[\s\S]*core\/avr-m328p\.js holds the ATmega328P/);
   // (the KiCad catalogue's previews, #4346: drawings derived from SparkFun's footprints, CC-BY-4.0)
   assert.match(md, /## SparkFun-KiCad-Libraries v10\.0\.0 — CC-BY-4\.0[\s\S]*Attribution 4\.0 International[\s\S]*By SparkFun Electronics\. core\/kicad-catalogue-data\.js/);
-  assert.match(md, /source code of elkjs \(EPL-2\.0 OR GPL-3\.0-or-later\) is available at https:\/\/github\.com\/kieler\/elkjs/);
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   for (const d of Object.keys(pkg.dependencies)) assert.ok(THIRD_PARTY.some(c => c.name === d), `direct dependency ${d} listed`);
+});
+
+test('#10422 where elkjs\'s source code is, and ELK\'s, its worker\'s: the same sentence in both notices, for package-lock.json\'s version', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\s+/g, ' ');
+  const { version } = JSON.parse(read('package-lock.json')).packages['node_modules/elkjs'];
+  const said = f => [...read(f).matchAll(/The source code of elkjs (\S+) is available .*?github\.com\/kieler\/elkjs\/tree\/(\S+), and that of the Eclipse Layout Kernel (\S+), .*?github\.com\/eclipse-elk\/elk\/tree\/v(\d+\.\d+\.\d+)\./g)];
+  for (const f of ['THIRD-PARTY-NOTICES.md', 'NOTICE']) {
+    const all = said(f);
+    assert.equal(all.length, 1, `${f}: the sentence, once`);
+    const [text, elkjs, tag, elk, elkTag] = all[0];
+    assert.deepEqual([elkjs, tag], [version, version], `${f}: elkjs's version is package-lock.json's`);
+    assert.equal(elk, elkTag, `${f}: ELK's version and its tag`);
+    // (elkjs's README: "the minor version number is always the same but the revision number may diverge")
+    assert.equal(elk.split('.').slice(0, 2).join('.'), version.split('.').slice(0, 2).join('.'), `${f}: ELK's minor version is elkjs's`);
+    assert.equal(text, elkSource(version), f);
+  }
+});
+
+test('#10422 an elkjs whose ELK is not written down stops the notices, saying what to do', () => {
+  assert.throws(() => elkSource('0.12.3'), /elkjs 0\.12\.3: the ELK it is made from is not known.*ELK_OF.*NOTICE/);
+  assert.match(elkSource('0.12.3', { elkjs: '0.12.3', elk: '0.12.2' }), /elkjs\/tree\/0\.12\.3, .*Kernel 0\.12\.2, .*elk\/tree\/v0\.12\.2\.$/);
 });
 
 test('licence: GNU AGPL-3.0 (LICENSE, package.json), NOTICE with the copyright and the elkjs permission; README has a Licence section', () => {

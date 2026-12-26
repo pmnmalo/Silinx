@@ -20,8 +20,19 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // embedded in the standalone Silinx.html (scripts/build-standalone.mjs): elkjs and the editor's
 // modules (CodeMirror 6, the import map of web/index.html)
 const STANDALONE = new Set(['elkjs', ...importMapPackages()]);
-// where to get the source of copyleft components (EPL-2.0 asks for it)
-const SOURCE = { elkjs: 'https://github.com/kieler/elkjs' };
+// where to get the source of copyleft components (EPL-2.0 asks for it, NOTICE's permission too): a sentence made for the
+// version shipped, which NOTICE says too, the same (test/third-party.test.js)
+const SOURCE = { elkjs: elkSource };
+// the ELK release each elkjs is made from: its worker is generated from ELK's Java code, and the two versions' last
+// numbers may differ (elkjs's README), so an elkjs update stops here until its release's notes are read (#10422)
+const ELK_OF = Object.freeze({ elkjs: '0.12.2', elk: '0.12.2' });
+
+/** The sentence that says where the source code of the elkjs shipped is: its own tag and that of the ELK it is made from. */
+export function elkSource(version, of = ELK_OF) {
+  if (version !== of.elkjs) throw new Error(`elkjs ${version}: the ELK it is made from is not known. Read its release (https://github.com/kieler/elkjs/releases), check that both tags exist on GitHub, then write them in ELK_OF (scripts/third-party.mjs) and in NOTICE`);
+  return `The source code of elkjs ${version} is available under the Eclipse Public License 2.0 at https://github.com/kieler/elkjs/tree/${version}, `
+    + `and that of the Eclipse Layout Kernel ${of.elk}, from whose Java code its layout worker is generated, at https://github.com/eclipse-elk/elk/tree/v${of.elk}.`;
+}
 
 // this repository's own packages (its npm workspaces, packages/*: silinx-fpga, #1677): not third-party, their
 // dependencies are
@@ -72,7 +83,7 @@ function describe(d) {
   }
   // (not in the zip: downloaded on its first use, #2444, #2570)
   const downloaded = DOWNLOADED_PACKAGES.includes(d.name);
-  return { name: d.name, version: d.version, license, url, text, standalone: STANDALONE.has(d.name), source: SOURCE[d.name] || null,
+  return { name: d.name, version: d.version, license, url, text, standalone: STANDALONE.has(d.name), source: SOURCE[d.name]?.(d.version) || null,
     ...(downloaded ? { downloaded, note: 'Not in silinx-<version>.zip: Silinx downloads it from npm\'s registry on its first use.' } : {}) };
 }
 
@@ -170,7 +181,7 @@ function build() {
     '|---|---|---|---|---|',
     ...comps.map(c => `| ${c.name} | ${c.version} | ${c.license} | ${c.standalone ? 'standalone' : ''} | ${c.url} |`),
     '',
-    ...comps.filter(c => c.source).map(c => `The source code of ${c.name} (${c.license}) is available at ${c.source}.`),
+    ...comps.filter(c => c.source).map(c => c.source),
     '',
     ...comps.flatMap(c => [`## ${c.name} ${c.version} — ${c.license}`, '', c.url, '', '```text', c.text || `(no licence file in the package; licence: ${c.license})`, '```', '', ...(c.note ? [c.note, ''] : [])]),
   ].join('\n');
