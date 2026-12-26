@@ -194,6 +194,22 @@ test('#5506 the SPI\'s buffers: a word waiting, one more lost, said; the overflo
     "warning: SPI1: the framed mode (FRMEN) is not emulated: it works without its frame's pulse"]);
 });
 
+test('#10984 AD1CON1\'s DONE: a program clears it and cannot set it (DS61104E, register 17-1); the converter sets it', () => {
+  const pic = chip();
+  const done = () => get(pic, 'AD1CON1') & 1;
+  put(pic, 'AD1CON1', 1); assert.equal(done(), 0, 'off');
+  put(pic, 'AD1CON3', 2); put(pic, 'AD1CON1', 0x8001);
+  for (const name of ['AD1CON1', 'AD1CON1SET', 'AD1CON1INV']) { put(pic, name, name === 'AD1CON1' ? 0x8001 : 1); assert.equal(done(), 0, name); }
+  assert.equal(get(pic, 'AD1CON1'), 0x8000);
+  const convert = () => { put(pic, 'AD1CON1SET', 2); put(pic, 'AD1CON1CLR', 2); assert.equal(done(), 0); pic.run(200); assert.equal(done(), 1); };
+  convert();
+  put(pic, 'AD1CON1SET', 1); assert.equal(done(), 1, 'a 1 changes nothing');
+  put(pic, 'AD1CON1CLR', 1); assert.equal(done(), 0, 'CLR');
+  convert();
+  put(pic, 'AD1CON1', 0x8000); assert.equal(done(), 0, 'a 0 written');
+  assert.deepEqual(texts(pic.cpu), []);
+});
+
 test('#5506 the A/D converter by the program: the manual\'s example, 12 periods, its codes and FORM\'s formats', () => {
   const pic = chip(), { adc } = pic;
   put(pic, 'AD1PCFG', 0xfffb); put(pic, 'AD1CHS', 0x00020000); put(pic, 'AD1CON3', 2); put(pic, 'AD1CON1SET', 0x8000);
