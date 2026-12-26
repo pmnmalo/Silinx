@@ -83,7 +83,7 @@ from the IDE. It imports neither `core/version.js` nor `core/third-party.js` nor
 ### What imports the toolchain
 
 - **server/**: `open-flow.js` (the processes, the devices, the bit database), `open-flow-run.js` (the flow's
-  process), `impl-routes.js` (the FPGA view's data), and `devices.js`, `ise.js`, `programmer.js`,
+  process), `impl-routes.js` (the FPGA view's data), and `devices.js`, `ise.js` with `ise-scripts.js` and `ise-build.js`, `programmer.js`,
   `project-create.js`, `xise.js` (for `packages/silinx-fpga/src/family.js`, `packages/silinx-fpga/src/ucf.js`, `packages/silinx-fpga/src/resources.js`); `bin/silinx.js`
   (its `ucf` command).
 - **web/js** (by absolute URL, `/core/…`, served by `server/server.js`, bundled by the standalone build):
