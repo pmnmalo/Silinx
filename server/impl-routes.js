@@ -177,7 +177,7 @@ export async function startScan(b = {}) {
 
 /**
  * Start an implementation of a project: POST /projects/:p/implement, and the MCP server's run_process
- * (server/mcp.js). body: { steps, toolchain ('silinx' | 'vivado' | 'quartus'; 'ise' refused, #6940), synthUpToDate, generateOnly }. A 7-series device's
+ * (server/mcp.js). body: { steps, toolchain ('silinx' | 'vivado' | 'quartus'; 'ise' refused, #6940), synthUpToDate, checked, generateOnly }. A 7-series device's
  * flow is AMD Vivado's (#1649, server/vivado.js). Returns the job.
  */
 export async function startImplementation(name, body = {}) {
@@ -241,7 +241,7 @@ export async function startImplementation(name, body = {}) {
   // (the synthesis up to date, #280: the run starts at Translate from its netlist)
   const synthUpToDate = !!body.synthUpToDate && !lone;   // (a lone Zynq's top is written at each build)
   try { steps = openSteps(body.steps, { synthUpToDate, family: openFamilyOf(deviceFamily(project.device)) }); } catch (e) { throw bad(e.message); }
-  const job = createJob('implement', j => recorded(true, async () => runOpenImplementation(j, { project: lone ? await lone.prepare(j, name, project, steps) : project, projectDir, steps, synthUpToDate })), { meta: { project: name, steps, toolchain: 'silinx' } });
+  const job = createJob('implement', j => recorded(true, async () => runOpenImplementation(j, { project: lone ? await lone.prepare(j, name, project, steps) : project, projectDir, steps, synthUpToDate, checked: !!body.checked })), { meta: { project: name, steps, toolchain: 'silinx' } });
   implJobs.set(key, job.id);
   return job;
 }

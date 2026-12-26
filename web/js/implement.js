@@ -325,7 +325,7 @@ async function runImplInner(mod, steps, opts, pjName) {
       R.log('The build directory, run.tcl and run.sh are still generated so they can be run on a machine with Vivado 2025.2. Configure it in Toolchain Settings (the gear in the toolbar).', 'info', { draw: appText });
     }
     if (synthUpToDate) { procState.status.synth = runState.synthDone.status; renderProcesses(); }
-    const { job } = await api.implement(S.project.name, { steps, generateOnly: !ran, ...(synthUpToDate && { synthUpToDate }) });
+    const { job } = await api.implement(S.project.name, { steps, generateOnly: !ran, ...(synthUpToDate && { synthUpToDate }), ...(!alone && { checked: true }) });
     runState.currentJob = job;
     runState.stopRequested = false;
     renderProcesses();

@@ -49,6 +49,7 @@ export const IMPLEMENT_BODY = {
     steps: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] },
     toolchain: { type: 'string', enum: ['silinx', 'open', 'vivado', 'quartus'] },   // ('open': the Silinx toolchain's older name; 'ise' no more, #6940)
     synthUpToDate: { type: 'boolean' },
+    checked: { type: 'boolean' },   // (Check Syntax has just said the design's warnings: the synthesis does not, #11158)
     generateOnly: { type: 'boolean' },
     node: { type: 'string' },   // (a System's FPGA node, its id, or '*' every one: server/bench-implement.js, #5446)
   },

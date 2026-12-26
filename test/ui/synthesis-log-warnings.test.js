@@ -1,0 +1,50 @@
+// UI (#11158): the warnings of a design's elaboration in a build. Synthesize of the project's top runs Check Syntax first, which
+// says them: listed once, the build told so (`checked`). A device of the bench has no Check Syntax before its build, whose log says
+// them: a line in the interface's language, a link to its file and line. The log's lines are a stand-in job's.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const FILE = 'basys2/src/top.v';
+const TOP = "module gate2(input a, input b, output y);\n  assign y = a | b;\nendmodule\nmodule top(input a, output y);\n  gate2 u (.a(a), .y(y));\nendmodule\n";
+const SAID = `WARNING:Silinx - "${FILE}" line 5: input port 'b' of 'u' is not connected`;
+const settled = (page) => page.eval(() => new Promise((r) => setTimeout(r, 120)));   // (the tabs drawn at most every 50 ms)
+
+uiTest('#11158 a build\'s warnings of the design: said by Check Syntax or by its log, once, in Portuguese too', E, async (page) => {
+  await makeProject(env, { name: 'LogWarn', board: 'basys2', top: 'top', files: { [FILE]: TOP } });
+  await page.openProject('LogWarn');
+  await page.eval(async (line) => {
+    const { api } = await import('/js/api.js');
+    window.__was = Object.fromEntries(['implement', 'job'].map((n) => [n, [Object.hasOwn(api, n), api[n]]]));
+    window.__asked = [];
+    api.implement = async (name, body) => { window.__asked.push(body); window.__lines = body.checked ? [] : [line]; return { job: 'stand-in' }; };
+    api.job = async () => ({ status: 'ok', error: null, lines: window.__lines, next: 1 });
+  }, SAID);
+  try {
+    // the top's: Check Syntax first, the build told that its warnings are said
+    await page.eval(async () => (await import('/js/implement.js')).runImpl('top', ['synth']));
+    await settled(page);
+    const listed = () => page.eval(() => window.Silinx.diags.filter((d) => /is not connected/.test(d.message)).map((d) => [d.severity, d.file, d.line]));
+    assert.deepEqual(await listed(), [['warning', FILE, 5]]);
+    assert.equal(await page.eval(() => window.__asked.at(-1).checked), true);
+    // a device's of the bench: no Check Syntax, its log says them
+    await page.eval(async () => { (await import('/js/console.js')).clearConsole(); await (await import('/js/bench-implement-ui.js')).runNodeImpl('basys2', ['synth'], 'Synthesize'); });
+    await settled(page);
+    assert.equal(await page.eval(() => 'checked' in window.__asked.at(-1)), false);
+    const line = () => page.eval(() => { const l = [...document.querySelectorAll('#console-log .ln')].find((x) => /"basys2\/src\/top\.v" (line|linha) 5: /.test(x.textContent)); return l && { text: l.firstChild.nodeValue, link: l.classList.contains('mc-link'), at: l.message.location }; });
+    assert.deepEqual(await line(), { text: SAID, link: true, at: { file: FILE, line: 5 } });
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((x) => x.textContent.includes(`"basys2/src/top.v" linha 5: o porto de entrada 'b' de 'u' não está ligado`)), [], { what: 'the line in Portuguese' });
+    assert.equal((await line()).text, `WARNING:Silinx - "${FILE}" linha 5: o porto de entrada 'b' de 'u' não está ligado`);
+  } finally {
+    await page.eval(async () => {
+      (await import('/js/i18n.js')).setLanguage('en');
+      const { api } = await import('/js/api.js');
+      for (const [n, [had, f]] of Object.entries(window.__was)) { if (had) api[n] = f; else delete api[n]; }
+    });
+  }
+});

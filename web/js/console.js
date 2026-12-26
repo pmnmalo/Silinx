@@ -2,7 +2,7 @@
 // collects, and the quick fixes of the messages (#405: out of app.js).
 import { icon } from './icons.js';
 import { h } from './ui.js';
-import { t, onLanguageChange, getLanguage } from './i18n.js';
+import { diagText, t, onLanguageChange, getLanguage } from './i18n.js';
 import { messageList } from './message-list.js';
 import { drawnMessage, hintRow, hintsLoaded, sevWord } from './diaghelp.js';
 import { S, app } from './app.js';
@@ -161,9 +161,13 @@ const TOOL_LINES = [
 // (the Silinx toolchain's refusal of a design, #9654: why its synthesis failed, a bench's device's named first, and the line after
 // it; their Portuguese in web/js/i18n-synth.js)
 const REFUSAL_LINE = /^ERROR:(?:Silinx - | \w+: Silinx toolchain failed: )synthesis failed: |^The Silinx toolchain does not support this yet\.$/;
+// (a warning of the design's elaboration that the synthesis says, #11158: as Check Syntax says it, its file and line before it)
+const DESIGN_LINE = /^(WARNING:Silinx - "[^"]+" )line( \d+: )(.*)$/s;
 /** Whether a process's line is Silinx's own, drawn in the interface's language: its header, its result, a missing tool, a refusal. */
-const ownProcessLine = line => PROCESS_LINE.test(line) || REFUSAL_LINE.test(line) || TOOL_LINES.some(re => re.test(line));
+const ownProcessLine = line => PROCESS_LINE.test(line) || DESIGN_LINE.test(line) || REFUSAL_LINE.test(line) || TOOL_LINES.some(re => re.test(line));
 export function appText(line) {
+  const own = DESIGN_LINE.exec(line);
+  if (own) return own[1] + (getLanguage() === 'pt' ? 'linha' : 'line') + own[2] + diagText(own[3]);
   const m = TAGGED.exec(line);
   return m ? m[1] + t(m[2]) : t(line);
 }
