@@ -8,6 +8,7 @@ import * as V from './values.js';
 import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, sameDeep, locFrame, newBudget } from './interp.js';
 import { resolveTarget } from './interp-assign.js';
 import { directOf, interpretAll } from './sim-direct.js';
+import { commitAll, replaceTransactions } from './sim-drivers.js';
 
 class Heap {
   constructor() { this.a = []; this.seq = 0; }
@@ -100,7 +101,6 @@ function mayDrive(p, sig) {
 
 // a SystemVerilog program's initial procedure (its threads share it): reactive, and the simulation's end when all have ended
 const isProgram = p => p.mode === 'initial' && !p.init && !!p.inst?.mod?.program;
-const sameVal = (a, b) => (Array.isArray(a) || Array.isArray(b) ? a === b : V.same(a, b) && a.real === b.real);
 // an item left in the heap that will do nothing: a transaction its driver deleted, the timeout of a wait another event
 // ended, the delay of a thread that was ended (`disable fork`, kill()): no event, its time never the simulation's (#9492)
 const isDead = it => !!it.cancelled || (it.timeout !== undefined && it.timeout.fired) || (it.wake !== undefined && it.wake.done);
@@ -138,6 +138,7 @@ export class Simulator {
     this.heap = new Heap();
     this.active = [];
     this.nbaQ = [];
+    this.several = false;       // (a VHDL signal has several writes in nbaQ: made as one, sim-drivers.js, #11131)
     this.nextDelta = [];        // VHDL `wait for 0 ns`: resume in the next delta
     this.reactiveQ = [];        // SystemVerilog programs' processes, run once the time step's design has settled (#8814)
     this.drvTx = new Map();     // VHDL drivers: proc -> Map(target key -> pending heap items)
@@ -163,6 +164,7 @@ export class Simulator {
       s.val = Array.isArray(s.init) ? s.init.map(x => x) : s.init;
       s.prev = null;
       s.evStamp = -1;
+      s.queued = null;   // (the nbaQ that has a VHDL write of it, nba)
       s.lastT = undefined;   // time of the last event (VHDL 'last_event / 'stable(T))
       s.waiters = new Set();
       s.forced = null;
@@ -282,50 +284,53 @@ export class Simulator {
     }
     this.setSignal(sig, applyWrite(sig.val, wr, val));
   }
-  writeResolved(sig, wr, val, drv) {
+  writeResolved(sig, wr, val, drv) { this.driveAll(sig, [{ wr, val, drv }]); }
+  // the drivers of sig given the writes q ({ wr, val, drv }), then its resolved value: one change (#11131)
+  driveAll(sig, q) {
+    const before = sig.val, moved = new Set();
+    for (const { wr, val, drv } of q) if (this.drive(sig, wr, val, drv)) moved.add(drv);
+    this.setSignal(sig, resolve(sig));
+    // (the drivers changed and their resolved value did not: an inout's glues read it without their own, #10880)
+    if (sig.bidir && sig.val === before && moved.size) for (const rec of [...sig.waiters]) if (rec.rt.p.part && (moved.size > 1 || !moved.has(rec.rt.p))) this.fire(rec, 'event');
+  }
+  // one driver of sig given a write: whether it changed
+  drive(sig, wr, val, drv) {
     const key = drv ? driverKey(drv) : 'ext', w = sig.t.w;
     let d = sig.res.get(key);
     if (!d) { d = { val: V.allX(w, sig.t.s), m: 0n }; sig.res.set(key, d); }
-    const was = d.val, m = d.m, before = sig.val;
+    const was = d.val, m = d.m;
     d.val = applyWrite(d.val, wr, val);
     d.m |= wr.whole ? V.mask(w) : (V.mask(Math.min(wr.lo + wr.w, w)) & ~V.mask(Math.max(wr.lo, 0)));
-    this.setSignal(sig, resolve(sig));
-    // (the drivers changed and their resolved value did not: an inout's glues read it without their own, #10880)
-    if (sig.bidir && sig.val === before && (d.m !== m || !V.same(was, d.val))) for (const rec of [...sig.waiters]) if (rec.rt.p.part && rec.rt.p !== drv) this.fire(rec, 'event');
+    return d.m !== m || !V.same(was, d.val);
   }
-  nba(wr, val) { this.nbaQ.push({ wr, val, drv: this.curProc }); }
-  // mech (VHDL only): { mech: 'inertial' | 'transport', reject: ps | null, cont: waveform element > 1 }
+  // vhdl: a VHDL signal assignment's (its driver's transactions, sim-drivers.js); several: a signal has two in this delta
+  nba(wr, val, vhdl = false) {
+    if (vhdl) { if (wr.sig.queued === this.nbaQ) this.several = true; else wr.sig.queued = this.nbaQ; }
+    this.nbaQ.push({ wr, val, drv: this.curProc, vhdl });
+  }
+  // mech: { mech: 'inertial' | 'transport', reject: ps | null, cont: waveform element > 1, vhdl: a VHDL assignment's }
   after(wr, val, delay, nb, mech = null) {
     const t = this.now + delay;
-    const item = { upd: true, wr, val, nb, vh: !!mech, t, drv: this.curProc };
+    const item = { upd: true, wr, val, nb, vh: !!mech, vhdl: !!mech?.vhdl, t, drv: this.curProc };
     if (mech) this.preempt(wr, val, t, mech, item);
     this.heap.push(t, item);
   }
-  // VHDL driver update for a new transaction (val at time t) on the current process' driver of
-  // `wr`: delete the pending transactions at or after t; for inertial delay, also those inside
-  // the reject window [t - reject, t) except the run of equal values right before t.
+  // The current process's driver of `wr` given a new transaction (val at time t): its pending ones replaced as sim-drivers.js
+  // says; item: the transaction, null for one of this delta (nba's).
   preempt(wr, val, t, mech, item) {
     const p = this.curProc;
     if (!p) return;
     let m = this.drvTx.get(p);
     if (!m) { if (!item) return; m = new Map(); this.drvTx.set(p, m); }
-    const key = `${wr.sig.id}:${wr.path ? wr.path.join('.') + '.' : ''}${wr.elem}:${wr.lo}:${wr.w}`;
-    const old = m.get(key);
-    if (!old && !item) return;
-    const keep = [];
-    for (const it of old || []) {
-      if (it.cancelled || it.t <= this.now) continue;
-      if (it.t >= t) it.cancelled = true; else keep.push(it);
-    }
-    if (mech.mech !== 'transport' && !mech.cont) {
-      const win = t - (mech.reject ?? (t - this.now));
-      let i = keep.length - 1;
-      while (i >= 0 && keep[i].t >= win && sameVal(keep[i].val, val)) i--;
-      for (; i >= 0 && keep[i].t >= win; i--) keep[i].cancelled = true;
-    }
-    const live = keep.filter(it => !it.cancelled);
+    const { sig } = wr, old = (m.get(sig) || []).filter(it => !it.cancelled && it.t > this.now);
+    // (those of this delta: the queue's last ones, the process's own)
+    const own = [];
+    if (item && mech.vhdl) for (let k = this.nbaQ.length - 1; k >= 0 && this.nbaQ[k].drv === p; k--) if (this.nbaQ[k].wr.sig === sig) { this.nbaQ[k].t = this.now; own.unshift(this.nbaQ[k]); }
+    if (own.length) this.several = true;   // (what is left of them is commitAll's)
+    replaceTransactions(own.length ? [...own, ...old] : old, wr, val, t, mech, this.now);
+    const live = old.filter(it => !it.cancelled);
     if (item) live.push(item);
-    if (live.length) m.set(key, live); else m.delete(key);
+    if (live.length) m.set(sig, live); else m.delete(sig);
   }
 
   setSignal(sig, nv) {
@@ -661,7 +666,8 @@ export class Simulator {
       this.stamp++;
       this.delta++;
       this.stats.deltas++;
-      for (const { wr, val, drv } of q) { if (wr.locw) wr.locw(val); else this.write(wr, val, drv); }   // (a variable's, #8665)
+      const one = ({ wr, val, drv }) => { if (wr.locw) wr.locw(val); else this.write(wr, val, drv); };   // (a variable's, #8665)
+      if (this.several) { this.several = false; commitAll(this, q, one); } else for (const tx of q) one(tx);
       if (this.nextDelta.length) { this.active.push(...this.nextDelta); this.nextDelta = []; }
       if (++deltas > this.maxDeltas) { loops(this.maxDeltas); return; }
       rounds = 0;
@@ -708,25 +714,30 @@ export class Simulator {
       this.stamp++;
       this.delta = 0;
       while (this.heap.size && this.heap.peek().t === this.now) {
-        const { item } = this.heap.pop();
-        if (item.cancelled) continue;
-        if (item.wake) this.active.push({ rt: item.wake, val: 'delay' });
-        else if (item.timeout) { if (!item.timeout.fired) this.fire(item.timeout, 'timeout'); }
-        else if (item.upd) {
-          // Verilog `<= #d`: NBA region of that step; VHDL `after`: updated before the step's processes run
-          if (item.nb && !item.vh) this.nbaQ.push({ wr: item.wr, val: item.val, drv: item.drv });
-          else this.write(item.wr, item.val, item.drv);
-        }
-        else if (item.stim) this.forceOrSet(item.sig, item.val);
-        else if (item.fn) item.fn(this);
-        else if (item.clock) {
-          this.forceOrSet(item.sig, item.val);
-          const nxt = item.val.v ? V.ZERO : V.ONE;
-          const t = this.now + (item.val.v ? item.hi : item.lo);
-          if (t <= item.until) this.heap.push(t, { ...item, val: nxt });
-        }
+        const due = [];
+        while (this.heap.size && this.heap.peek().t === this.now) due.push(this.heap.pop().item);
+        if (due.length === 1 && !due[0].parts) { if (!due[0].cancelled) this.mature(due[0]); } else commitAll(this, due, (item) => this.mature(item));
       }
       this.deltaLoop();
+    }
+  }
+
+  // An item of the heap whose time has come
+  mature(item) {
+    if (item.wake) this.active.push({ rt: item.wake, val: 'delay' });
+    else if (item.timeout) { if (!item.timeout.fired) this.fire(item.timeout, 'timeout'); }
+    else if (item.upd) {
+      // Verilog `<= #d`: NBA region of that step; VHDL `after`: updated before the step's processes run
+      if (item.nb && !item.vh) this.nbaQ.push({ wr: item.wr, val: item.val, drv: item.drv });
+      else this.write(item.wr, item.val, item.drv);
+    }
+    else if (item.stim) this.forceOrSet(item.sig, item.val);
+    else if (item.fn) item.fn(this);
+    else if (item.clock) {
+      this.forceOrSet(item.sig, item.val);
+      const nxt = item.val.v ? V.ZERO : V.ONE;
+      const t = this.now + (item.val.v ? item.hi : item.lo);
+      if (t <= item.until) this.heap.push(t, { ...item, val: nxt });
     }
   }
 
