@@ -124,10 +124,10 @@ uiTest('#10299 the Tang Nano 4K: its own LED lit by a design\'s port of any name
   const PP = '.doc:not([hidden]) .pin-planner';
   await page.waitFor((p) => document.querySelector(`${p} .pp-status`)?.textContent === '2/2 I/Os assigned', [PP], { what: 'the planner' });
   const names = () => page.eval((p) => [...document.querySelectorAll(`${p} .pp-grp h3`)].map((h) => h.textContent).filter((t) => /LEDs/.test(t)), PP);
-  assert.deepEqual(await names(), ['LEDs', 'LEDs on P6 (a breadboard)']);
+  assert.deepEqual(await names(), ['LEDs', 'LEDs on P6 (a breadboard)', 'Switches 4 to 7, only if the design does not use the LEDs on these pins']);
   await setLang('pt');
   await page.waitFor(() => document.documentElement.lang === 'pt');
-  assert.deepEqual(await names(), ['LEDs', 'LEDs em P6 (uma placa de ensaio)']);
+  assert.deepEqual(await names(), ['LEDs', 'LEDs em P6 (uma placa de ensaio)', 'Interruptores 4 a 7, só se o projeto não usar os LEDs nestes pinos']);
   await setLang('en');
   const node = await tryOwnOnBench(page), art = await boardArtOf(page, node);
   const lit = (want) => page.waitFor((s, w, parts) => JSON.stringify(parts.map((k) => +document.querySelector(`${s} [data-part="${k}"]`).classList.contains('circ-bd-on'))) === w, [art, JSON.stringify(want), ['led_board']], { what: `its own LEDs ${want}` });

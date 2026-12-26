@@ -30,9 +30,8 @@ test('the examples on the Tang Nano 1K: all but isqrt, uart, micro80 and selftes
   assert.deepEqual(BUILT, EXAMPLES.filter(n => !['isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)));
   assert.deepEqual(Object.keys(REF), BUILT);
   for (const name of BUILT) assert.deepEqual(exampleUcf(name, exampleBoard(name, T1K)).unmatched, [], name);
-  // (the ones left out: their switches 4..7 (isqrt's, selftest's), uart's rx and tx have no pin)
-  assert.deepEqual(exampleUcf('isqrt-fpga', T1K).unmatched.length > 0, true);
-  assert.deepEqual(exampleUcf('uart-fpga', T1K).unmatched.length > 0, true);
+  // (of the ones left out, selftest's and micro80's switches 4..7 have no pin; isqrt's and uart's have, built below, #10932)
+  assert.deepEqual(['isqrt-fpga', 'uart-fpga', 'micro80-fpga'].map(n => exampleUcf(n, T1K).unmatched), [[], [], ['sw[4..]']]);
   assert.deepEqual(exampleUcf('selftest-fpga', T1K).unmatched, ['sw[4..]']);
   assert.equal(exampleBoard('vga-fpga', T1K).board, 'tangnano1k-vga');
 });
@@ -64,6 +63,16 @@ describe('the examples on the Tang Nano 1K', { concurrency: 2 }, () => {
       assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
     });
   }
+});
+
+// (#10932: the examples whose switches 4 to 7 or serial port are on pins the design leaves free, core/spare-parts.js: built, with no reference
+// of Apicula's yet)
+for (const name of ['isqrt-fpga', 'uart-fpga']) test(`#10932 example ${name} on the Tang Nano 1K: every port with a pin, its .fs built, no warning`, { timeout: 600000 }, async () => {
+  const { dir, project } = exampleProject(name, T1K, tmp), job = await silinxFlow(dir, project, ['synth', 'translate', 'par', 'bitgen']), log = job.lines.join('\n');
+  assert.equal(job.status, 'ok', log.slice(-3000));
+  assert.ok(job.lines.includes('Device: gw1nz-1-6qn48: nextpnr-himbaechel-gowin and gowin_pack.'), log.slice(0, 2000));
+  assert.match(log, /Clock clk: [\d.]+ MHz \(met, 27 MHz asked\)/);
+  assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
 });
 
 test('a design too big for the GW1NZ-1 refused at its synthesis, its LUTs said', { timeout: 600000 }, async () => {

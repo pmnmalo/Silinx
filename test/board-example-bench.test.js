@@ -210,6 +210,18 @@ test('#10932 uart\'s rx and tx on the Tang Nano 4K + VGA (P7_14, P7_15) and the 
   }
 });
 
+// (#10932: switches 4 to 7 on pins another part of the board has, left free by the example: core/spare-parts.js)
+test('#10932 switches 4 to 7 of the STEP-MXO2, the Tang Nano 1K and the Tang Nano 4K on the bench, on the pins their LEDs and buttons leave free, none on a pin of another part', async () => {
+  const PINS = { 'step-mxo2': ['N3', 'P2', 'B2', 'A10'], tangnano1k: ['20', '34', '35', '42'], tangnano4k: ['23', '22', '21', '20'] };
+  for (const [board, name] of [['step-mxo2', 'isqrt-fpga'], ['step-mxo2', 'micro80-fpga'], ['step-mxo2', 'selftest-fpga'], ['tangnano1k', 'isqrt-fpga'], ['tangnano4k', 'isqrt-fpga']]) {
+    const m = await benchOf(name, board), pins = partDefOf(m.parts.find((p) => p.id === 'F1')).pins;
+    assert.deepEqual([4, 5, 6, 7].map((k) => {
+      const p = m.parts.find((x) => new RegExp(`^sw\\[?${k}\\]?$`).test(x.label ?? '')), net = netOf(m, `${p.id}.1`).filter((n) => !/\./.test(n));
+      return [p.type, net.length, String(pins.find((q) => q.name === net[0])?.loc ?? net[0]).toUpperCase()];
+    }), PINS[board].map((pin) => ['logic-switch', 1, pin]), `${name} on ${board}`);
+  }
+});
+
 test('#10932 a project made on the ULX3S before: its constraints without sw 4 to 7, its bench still known as the example\'s and made as it was', async () => {
   const { ex, files } = example('isqrt-fpga'), pj = { ...ex, board: 'ulx3s', device: resolveBoard('ulx3s').device, constraints: 'constraints/isqrt.lpf' };
   const before = exampleUcf('isqrt-fpga', { board: 'ulx3s' }).text.split('\n').filter((l) => !/"sw\[[4-7]\]"/.test(l)).join('\n');

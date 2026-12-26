@@ -20,5 +20,9 @@ export const PINS_PT = {
 
 export const PINS_PT_PATTERNS = [
   [/^LEDs on (.+) \(a breadboard\)$/, 'LEDs em $1 (uma placa de ensaio)'],   // (a board's LEDs that are a header's, #8770)
+  // (a part on another part's pins, #10932: core/boards-*.js `spare`)
+  [/^Switches 4 to 7, only if the design does not use the LEDs on these pins$/, 'Interruptores 4 a 7, só se o projeto não usar os LEDs nestes pinos'],
+  [/^Switches 4 to 7, only if the design does not use the LEDs and buttons on these pins$/, 'Interruptores 4 a 7, só se o projeto não usar os LEDs e os botões nestes pinos'],
+  [/^Serial port, only if the design does not use the switches on these pins$/, 'Porta série, só se o projeto não usar os interruptores nestes pinos'],
   [/^Remove (\S+) from its pin$/, 'Retirar $1 do seu pino'],
 ];

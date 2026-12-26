@@ -184,7 +184,8 @@ D2 (active low) is left to your designs. It is loaded into the FPGA by *Configur
 It takes **the STEP-MXO2 V1.1** (Lattice MachXO2, LCMXO2-1200HC in csBGA132) and **the MachXO3LF Starter Kit-lf / l** (Lattice
 MachXO3, LCMXO3LF-6900C or, on the MachXO3L kit, LCMXO3L-6900C in caBGA256) too: Yosys's `synth_lattice`, nextpnr-machxo2 and
 ecppack (Project Trellis), to `build/<top>.bit`, their pins written as an LPF (#6184). The examples run on them with their LEDs,
-switches, buttons and display on their headers (the STEP-MXO2's has 4 of the 8 switches); vga on the **STEP-MXO2 V1.1 + VGA** and
+switches, buttons and display on their headers (the STEP-MXO2's switches 4 to 7 on the pins of the header's LD0, LD1, BTN0 and BTN1, there only while
+the design does not use those, as the examples do not, #10932); vga on the **STEP-MXO2 V1.1 + VGA** and
 the **MachXO3LF Starter Kit + VGA-lf / l**. No simulation models yet. *Configure Target Device* loads the `.bit` into the FPGA's
 SRAM: the local server's openFPGALoader (`-b machXO3SK`, `-b step-mxo2_v1.1`) or the browser over WebUSB (#6200), through the
 kit's FT2232H or the STEP-MXO2's STEP-FT232H module on its JTAG header.
@@ -236,15 +237,17 @@ And **the Sipeed Tang Nano 4K** (Gowin GW1NSR-4C, #6961): the same tools (its `.
 by openFPGALoader -b tangnano4k (the board's BL702; not from the browser). Its banks are at 1.8 V (the left header's pins, the keys),
 2.5 V (the HDMI's pins) and 3.3 V, and its constraints give each pin its bank's I/O standard. The examples run on it with their display
 on its header P7 (its DP on the line of the board's LED, which lights while the point is off), their LEDs (gates' first one the board's own), four switches, BTN2 and BTN3 on P6, BTN0 and BTN1 its keys KEY1
-and KEY2 (active low); vga on the **Sipeed Tang Nano 4K + VGA**; not isqrt, micro80 nor selftest (8 switches), nor uart (the board has no
+and KEY2 (active low); vga on the **Sipeed Tang Nano 4K + VGA**; isqrt's switches 4 to 7 on the pins of its LD4 to
+LD7, there only while the design does not use those LEDs (#10932); not micro80 nor selftest (8 switches and 8 LEDs), nor uart (the board has no
 UART; the + VGA board has pins for a USB-UART adapter, P7's 14 and 15, for a design of yours: the examples' display has none there, so they do not build). Programming it is not verified yet.
 
 And **the Sipeed Tang Nano 1K** (Gowin GW1NZ-1, #6984): the same tools (its `.fs` Apicula's byte for byte on the examples), loaded
 by openFPGALoader -b tangnano1k (the board's BL702; not from the browser). The GW1NZ-1 has no DSP (Yosys puts the multipliers in the
 logic) and 1152 LUTs. The examples run on it with their LEDs and four switches on its header P5, their display, BTN2 and BTN3 on P4,
 the display's AN0..AN2 on the lines of the board's RGB LED (which lights with their digits), BTN0 and BTN1 its keys A and B (active
-low); vga on the **Sipeed Tang Nano 1K + VGA**; not isqrt, micro80 nor selftest (8 switches), nor uart (the
-board has no UART); the + VGA board has eight switches and pins for a USB-UART adapter on P5, for a design of yours: the examples' display has none there, so they do not build. Programming it is not verified yet.
+low); vga on the **Sipeed Tang Nano 1K + VGA**; isqrt's switches 4 to 7 on the pins of its
+LD4 to LD7, and uart's `rx` and `tx`, for a USB-UART adapter, on those of its SW2 and SW3, each there only while the design does not
+use the LEDs or the switches on them (#10932); not micro80 nor selftest (8 switches and 8 LEDs); the + VGA board has eight switches and pins for a USB-UART adapter on P5, for a design of yours: the examples' display has none there, so they do not build. Programming it is not verified yet.
 It takes **the Cologne Chip GateMate FPGA Evaluation Board** too (Cologne Chip GateMate CCGM1A1): Yosys's `synth_gatemate`,
 nextpnr-himbaechel-gatemate and gmpack (Project Peppercorn), to `build/<top>.bit`, its pins written as a CCF, its Post-Synthesis
 model simulated with Silinx's models of the GateMate's cells (#2431). The examples

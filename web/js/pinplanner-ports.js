@@ -5,6 +5,7 @@
 // core/pin-board.js.
 import { h } from './dom.js';
 import { boardDrop, digitTarget, pinLabels, portBit, portNets, resourceOfPin } from '/core/pin-board.js';
+import { spareParts } from '/core/spare-parts.js';
 
 const NEAR = 28;   // (px: a drop beside a small part, an LED, still on it)
 
@@ -94,7 +95,7 @@ export function mountPinPorts({ list, root, board, ports, assignments, drop, rem
   };
 
   function dropOn(p, el) {
-    const t = el.dataset.digit != null ? digitTarget(board, p, +el.dataset.digit) : { res: resOf(el.dataset.res), index: +el.dataset.idx };
+    const t = el.dataset.digit != null ? digitTarget(board, p, +el.dataset.digit) : { res: el.dataset.spare ? spareParts(board).find((r) => r.name === el.dataset.res) : resOf(el.dataset.res), index: +el.dataset.idx };
     if (!t?.res) return;
     drop(boardDrop({ port: p, res: t.res, index: t.index, assignments: assignments() }), p);
   }

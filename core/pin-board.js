@@ -7,6 +7,7 @@
 // Isomorphic ES module (browser + Node), no DOM.
 import { bitName, periodNs } from '../packages/silinx-fpga/src/parts.js';
 import { BOARD_ART, BOARD_PARTS } from './circuit-boards.js';
+import { spareAtPin } from './spare-parts.js';
 
 /** Whether the bench has a drawing of this FPGA board, what the Board view shows (the Pano Logic G1 has none yet, #10667). */
 export function boardDrawn(board) {
@@ -30,11 +31,11 @@ export const portBit = (port, bit) => ({ name: bitName(port.name, bit), dir: por
 export const pinLabels = (res) => res.labels || res.pins.map((_, i) => (res.pins.length > 1 ? `${res.name}<${i}>` : res.name));
 
 /** A resource's heading in Board Resources: its group's, but the LEDs of a header or a Pmod (`place`), which are a
- *  breadboard's and not the board's own (#8770): LEDs on J5 (a breadboard). */
-export const groupTitle = (res) => (res.group === 'LEDs' && res.place ? `LEDs on ${res.place} (a breadboard)` : res.group || 'Other');
+ *  breadboard's and not the board's own (#8770): LEDs on J5 (a breadboard); a spare part's its condition (#10932). */
+export const groupTitle = (res) => res.when ?? (res.group === 'LEDs' && res.place ? `LEDs on ${res.place} (a breadboard)` : res.group || 'Other');
 
 /** The board's resource of a pin and its index: { res, idx } or null; of a pin of two resources (#8770: the Tang Nano
- *  20K's J5, a breadboard's LD2 and its display's AN0), the one the net `net` on it is named after (an<0>), else the first. */
+ *  20K's J5, a breadboard's LD2 and its display's AN0), the one the net `net` on it is named after (an<0>; a spare part, #10932: sw<4>), else the first. */
 export function resourceOfPin(board, loc, net = null) {
   const L = String(loc || '').toUpperCase(), name = String(net ?? '').toLowerCase().replace(/<.*$/, '');
   let first = null;
@@ -44,7 +45,7 @@ export function resourceOfPin(board, loc, net = null) {
     if (!name || res.name.toLowerCase() === name) return { res, idx };
     first ??= { res, idx };
   }
-  return first;
+  return (name && spareAtPin(board, loc, (n) => n === name)) || first;
 }
 
 /**

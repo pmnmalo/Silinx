@@ -7,6 +7,7 @@
 
 import { boardAutoAssign, boardConstraintsText, deviceLabel } from '../packages/silinx-fpga/src/parts.js';
 import { resolveBoard } from './devices.js';
+import { spareAtPin } from './spare-parts.js';
 
 /** A top port as the constraints read it: { name, dir, width, msb, lsb } (msb / lsb: a bus's, else null). */
 export function ucfPort(p) {
@@ -104,7 +105,9 @@ export function partAtPin(board, loc, kind = null) {
     if (!kind || own) return part;
     first ??= part;
   }
-  return first;
+  // (a port of a spare part's kind, #10932: that part)
+  const s = kind && spareAtPin(board, loc, (n) => same(resourceKind(n), kind));
+  return s ? { res: s.res.name, k: (s.res.at ?? 0) + s.idx, kind: resourceKind(s.res.name) } : first;
 }
 
 // a part's name as the console says it (core/board-chip-wiring.js boardIo's: LED0, VGA_VSYNC, RS232_DTE_TXD).

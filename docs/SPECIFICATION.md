@@ -2188,6 +2188,12 @@ are:
     LED on pin 10, active high (`led_board`), its display's point or its + VGA board's green there; the Tang Nano 1K's RGB LED on
     pins 9, 11 and 10, active low (`rgb_n`: red, green, blue), its display's AN0..AN2 there. On the bench it lights by what the
     pin carries, a display's line or a port of any name.
+  - A part that is on another part's pins only while the design leaves them free (#10932, a board's `spare`) is listed after the board's
+    others, under a heading that says so: "Switches 4 to 7, only if the design does not use the LEDs on these pins" (the Tang
+    Nano 1K's and 4K's), "… the LEDs and buttons on these pins" (the STEP-MXO2's), "Serial port, only if the design does not use the
+    switches on these pins" (the Tang Nano 1K's). Its rows are the bits it has, `sw<4>` to `sw<7>`. The table's list of pins has them too, and
+    the MCP's `list_devices` says both parts of such a pin, the second with its condition. A pin is the board's own part's unless its port is
+    named after the other one.
   - A project made before keeps its constraints: its anodes on those pins of `before` are still its display's (Try it, the
     MCP's `try_it`, Check Constraints, Change…).
   - Its Text view is the file as text; with no file yet, the table's text, the file made when it is saved.
@@ -6061,7 +6067,8 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
 - **Off its pin**: a port's or a bit's `✕` in the Ports list, or *Remove … from its pin* on a used resource's right-click
   menu. A clock's period goes with it.
 - **The same pin on two ports**, typed in the table, is accepted and saved. Both cells are marked, and the console warns
-  each time the set of such pins changes: *pins assigned more than once: M5, P11.*
+  each time the set of such pins changes: *pins assigned more than once: M5, P11.* Where two parts of the board are on the pin (#10932), it
+  names them: *20: LED4 and SW4 are both on it, and a design uses only one of them*.
 - **Clear All** takes every port off its pin. Undo and Redo cover the pins and the file's other lines together.
 
 ### Auto-assign from Board
@@ -6070,6 +6077,8 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
 - A port that already has a pin moves to the one found for it. Its I/O standard, pull and slew stay where the
   board sets none.
 - Ports no name matches go by direction: inputs to the free switches, then the free buttons; outputs to the free LEDs.
+- A part on another part's pins (#10932: the Tang Nano 1K's switches 4 to 7 on its LEDs 4 to 7) is given last, after the ports by name and by
+  direction: all the bits the port needs, or none when another port is on one of those pins, or was in the file and is not moved.
 - An inout is never guessed. A display, serial or clock port (`seg`, `tx`, `rx`, `clk`) never goes by direction.
 - The pull, the drive and the clock's period come from the board. The console says how many were assigned, those by direction,
   and those *not assigned*; when none is, as a warning.
@@ -6112,6 +6121,8 @@ text again from the table. `pin_planning` writes it again too, as follows.
 | A drive or slew the family does not have | error | error |
 | Port bits with no pin | warning, once a pin is placed | warning |
 
+- One pin given to two ports, where two parts of the board are on it (#10932), says which: *the pin 20 is given to led[4] too (line 1): LED4 and
+  SW4 are both on it, and a design uses only one of them*; `pin_planning` refuses it in the same words.
 - An XDC's first syntax error and a slew the family does not have are errors; a name that is no port, a warning.
 - A UCF also reports a whole bus given a pin with no bit, a bit out of the bus's range, a missing `;`, a timing group nothing
   defines and a wildcard that matches no port (errors), and an attribute it does not know (warning).

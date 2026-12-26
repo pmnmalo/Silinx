@@ -1,7 +1,7 @@
 // The examples on the MachXO2's and MachXO3's boards (#6184): each example's LPF made from the board's pins (its LEDs, switches,
 // buttons and display on its headers; vga on the board with its VGA on a header, the -vga board), built by the Silinx toolchain
-// to its .bit through nextpnr-machxo2 and ecppack, the board's clock met; the ports the board has no pin for (the STEP-MXO2's
-// sw<4..7>, isqrt's and micro80's) warned, by Silinx alone, every other example with no warning. The MachXO3L Starter Kit
+// to its .bit through nextpnr-machxo2 and ecppack, the board's clock met, no warning (the STEP-MXO2's
+// sw<4..7> on the pins its header's LEDs and buttons leave free, #10932). The MachXO3L Starter Kit
 // (#8958): the MachXO3LF kit's pins, its LCMXO3L-6900C.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,13 +22,10 @@ const BOARD = {
   'machxo3-sk-l': { device: 'LCMXO3L-6900C-5BG256C', lpf: '12.000048', mhz: 12, bit: 191835, bram: { 'stopwatch-fpga': 194167, 'micro80-fpga': 195333 } },
 };
 const boardOf = t => BOARD[[t.board.replace(/-vga$/, ''), t.variant].filter(Boolean).join('-')];
-// the ports a board has no pin for: the STEP-MXO2's header has 4 of the 8 switches (isqrt's and micro80's sw<4..7> warned)
-const SW = ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]'];
-const NO_PIN = { 'step-mxo2': { 'isqrt-fpga': SW, 'micro80-fpga': SW, 'selftest-fpga': SW } };
 
-test('the examples\' ports on the MachXO boards: every one with a pin but the STEP-MXO2\'s switches\' upper half; vga on the -vga board', () => {
+test('the examples\' ports on the MachXO boards: every one with a pin; vga on the -vga board', () => {
   for (const t0 of MACHXO_TARGETS) {
-    for (const name of EXAMPLES) assert.deepEqual(exampleUcf(name, exampleBoard(name, t0)).unmatched, NO_PIN[t0.board]?.[name] ? ['sw[4..]'] : [], `${name} on ${t0.board}`);
+    for (const name of EXAMPLES) assert.deepEqual(exampleUcf(name, exampleBoard(name, t0)).unmatched, [], `${name} on ${t0.board}`);
     assert.deepEqual(exampleBoard('vga-fpga', t0), { ...t0, board: `${t0.board}-vga` });
   }
 });
@@ -36,7 +33,7 @@ test('the examples\' ports on the MachXO boards: every one with a pin but the ST
 describe('the examples on the MachXO2\'s and MachXO3\'s boards', { concurrency: 2 }, () => {
   for (const name of EXAMPLES) {
     for (const t of MACHXO_TARGETS.map(x => exampleBoard(name, x))) {
-      test(`example ${name} on the ${targetName(t)}: an LPF from the board, the Silinx toolchain builds the .bit, the ports with no pin warned`, { timeout: 600000 }, async () => {
+      test(`example ${name} on the ${targetName(t)}: an LPF from the board, the Silinx toolchain builds the .bit, no warning`, { timeout: 600000 }, async () => {
         const b = boardOf(t);
         const { dir, project } = exampleProject(name, t, tmp);
         assert.match(project.constraints, /\.lpf$/);
@@ -50,8 +47,7 @@ describe('the examples on the MachXO2\'s and MachXO3\'s boards', { concurrency: 
         // (vga's pixels' clock on the MachXO3 Starter Kit, made by its PLL, #10609: judged against its own 25.2 MHz)
         const [clock, mhz] = name === 'vga-fpga' && t.board.startsWith('machxo3-sk') ? ['pclk', '25\\.2'] : ['clk', b.mhz];
         if (clocked) assert.match(log, new RegExp(`Clock ${clock}: [\\d.]+ MHz \\(met, ${mhz} MHz asked\\)`));
-        const no = NO_PIN[t.board]?.[name] || [];
-        assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), no.map(p => `WARNING:Place - the port ${p} has no pin (LOCATE in the LPF): nextpnr places it anywhere.`));
+        assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
       });
     }
   }

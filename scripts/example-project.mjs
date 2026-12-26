@@ -65,7 +65,7 @@ export function exampleDesign(name, { board, variant }) {
 export function exampleUcf(name, { board, variant }) {
   const ex = example(name);
   const r = resolveBoard(board, { variant });
-  const b = { name: `${r.board.name}${r.variant ? ` ${r.variant.name || r.variant.id}` : ''}`, device: r.device, resources: r.resources };
+  const b = { name: `${r.board.name}${r.variant ? ` ${r.variant.name || r.variant.id}` : ''}`, device: r.device, resources: r.resources, spare: r.board.spare };
   const design = elaborate(compile(exampleDesign(name, { board, variant })), ex.project.top);
   const ports = design.top.ports.map(ucfPort);
   const { assignments, clocks, unmatched } = boardAutoAssign(ports, b, { generics: topGenerics(design.top) });

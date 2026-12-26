@@ -8,6 +8,7 @@
 import { bitName, boardAutoAssign, constraintsFormatOf, deviceLabel } from '../packages/silinx-fpga/src/parts.js';
 import { PIN_ATTRS, constraintsDiagnostics } from './constraints-check.js';
 import { readPins, writePins } from './constraints-format.js';
+import { bothPartsSaid } from './spare-parts.js';
 
 // a format's article: an LPF, an XDC, a PCF
 export const article = F => (/^[LX]/.test(F) ? 'an' : 'a');
@@ -21,7 +22,7 @@ export function pinsError({ device, board = null, assignments, text }) {
   const used = new Map();
   for (const [net, a] of Object.entries(assignments)) {
     const k = String(a.loc).toUpperCase();
-    if (used.has(k)) return `The pin ${a.loc} is given to ${used.get(k)} and ${net}.`;
+    if (used.has(k)) return `The pin ${a.loc} is given to ${used.get(k)} and ${net}${bothPartsSaid(board, k)}.`;
     used.set(k, net);
   }
   const format = constraintsFormatOf(device);
@@ -84,7 +85,8 @@ export function planPins({ device, board = null, top, ports, generics = [], text
   let r = null;
   if (auto) {
     if (!board) throw new Error('auto: the project has no board to assign its pins from');
-    r = boardAutoAssign(ports, board, { byDirection: true, generics });
+    const given = Object.entries(pins).map(([net, pin]) => [net, { loc: String(pin ?? '').trim(), given: true }]);
+    r = boardAutoAssign(ports, board, { byDirection: true, generics, kept: { ...assignments, ...Object.fromEntries(given) } });
     for (const [net, a] of Object.entries(r.assignments)) put(assignments, net, { ...own(net), ...a, ...(cst && !a.iostandard && standardOf(a.loc) ? { iostandard: standardOf(a.loc) } : {}) });
     for (const c of r.clocks) if (!clocks.some(x => x.net === c.net)) clocks.push(c);
   }
