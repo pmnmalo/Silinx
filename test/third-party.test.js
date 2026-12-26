@@ -32,7 +32,7 @@ test('every component has a known licence and its full text; the editor\'s modul
   const cm = importMapPackages();
   assert.ok(['@codemirror/state', '@codemirror/view', '@codemirror/lint', '@codemirror/legacy-modes', 'style-mod'].every(p => cm.includes(p)), cm.join(', '));
   assert.deepEqual(THIRD_PARTY.filter(c => c.standalone).map(c => `${c.name}:${c.license}`).sort(),
-    ['adepttool:MIT', 'avr-libc:BSD-3-Clause', 'codal-microbit-v2:MIT', 'elkjs:EPL-2.0 OR GPL-3.0-or-later', 'nextpnr-mistral-pll-solver:ISC', 'SparkFun-KiCad-Libraries:CC-BY-4.0', ...cm.map(p => `${p}:MIT`)].sort());
+    ['adepttool:MIT', 'avr-libc:BSD-3-Clause', 'codal-microbit-v2:MIT', 'elkjs:EPL-2.0 OR GPL-3.0-or-later', 'nextpnr-mistral-pll-solver:ISC', 'SparkFun-KiCad-Libraries:CC-BY-4.0', 'ttsky-verilog-template:Apache-2.0', ...cm.map(p => `${p}:MIT`)].sort());
   // (the Clocking Wizard's Cyclone V PLL settings, #9219: DeanoC's solver ported, its ISC notice, the commit named)
   assert.match(md, /## nextpnr-mistral-pll-solver 1656e47 — ISC[\s\S]*Permission to use, copy, modify, and\/or distribute[\s\S]*core\/pll-solver-intel\.js \(the Cyclone V's PLL settings/);
   // (the micro:bit's built-in sounds, #7098: CODAL's, its notice kept, the commit named)
@@ -43,6 +43,8 @@ test('every component has a known licence and its full text; the editor\'s modul
   assert.match(md, /## avr-libc 2\.0\.0 — BSD-3-Clause[\s\S]*Copyright \(c\) 2007 Atmel Corporation[\s\S]*core\/avr-m328p\.js holds the ATmega328P/);
   // (the KiCad catalogue's previews, #4346: drawings derived from SparkFun's footprints, CC-BY-4.0)
   assert.match(md, /## SparkFun-KiCad-Libraries v10\.0\.0 — CC-BY-4\.0[\s\S]*Attribution 4\.0 International[\s\S]*By SparkFun Electronics\. core\/kicad-catalogue-data\.js/);
+  // (Tiny Tapeout's project template, #11129: nine files copied, the commit named)
+  assert.match(md, /## ttsky-verilog-template 9b7c4c5 — Apache-2\.0[\s\S]*core\/tiny-tapeout-template\.js holds nine of its files as they are at commit 9b7c4c5441c83268b3e53596b471a4e92a3e2ab5/);
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   for (const d of Object.keys(pkg.dependencies)) assert.ok(THIRD_PARTY.some(c => c.name === d), `direct dependency ${d} listed`);
 });

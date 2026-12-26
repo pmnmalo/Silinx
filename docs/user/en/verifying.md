@@ -75,6 +75,17 @@ keeps the process's rules and matches the design.
 - **The timing is not met:** give a longer clock period, in `config.json` or in a new export.
 - **`PDN-0185`, insufficient width:** the design is only a few gates, too small for the power grid. The README has the two settings to add.
 
+### A Tiny Tapeout project
+
+[Tiny Tapeout](https://tinytapeout.com) makes chips that hold many small designs, one of them yours. **Tiny Tapeout (chip)**, in the same window, writes the
+project it takes. Check for a Chip runs first; then you give the title, your name, a description, the size in tiles, the licence and the pin of each port.
+Silinx submits nothing: unzip the project, put it in a GitHub repository of yours, and submit it yourself.
+
+- **It becomes public:** Tiny Tapeout publishes the designs it receives, and the licence you give it cannot be withdrawn.
+- **You write the datasheet**, `info.md` in its folder `docs`: Silinx leaves its three parts empty.
+- **Too many ports:** there are 8 input pins, 8 output pins and 8 that can be either. A display of four digits may not fit.
+- **The reset** of your design is on the pin `rst_n`, whatever its level.
+
 ## Coverage
 
 A test bench passing says the cases it tried are right; **coverage** says how much of the design those cases exercised.

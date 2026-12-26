@@ -144,3 +144,28 @@ test('#11128 export_chip: checked first, an error makes no file; the project\'s 
     assert.deepEqual(fs.readdirSync(folder).sort(), ['cnt.zip', 'inv.zip']);
   } finally { if (before == null) delete process.env.SILINX_MCP_FOLDER; else process.env.SILINX_MCP_FOLDER = before; }
 });
+
+test('#11129 export_chip of a Tiny Tapeout project: its fields asked for, its pins, its files, its notes', async () => {
+  const folder = path.join(tmp, 'xchg-tt'), before = process.env.SILINX_MCP_FOLDER;
+  fs.mkdirSync(folder);
+  process.env.SILINX_MCP_FOLDER = folder;
+  try {
+    await ok('new_project', { name: 'tt' });
+    await ok('write_file', { project: 'tt', path: FILE, text: CNT.replace('    t <= ~t;', '    if (rst) t <= 0; else t <= ~t;') });
+    await ok('set_top', { project: 'tt', top: 'cnt' });
+    const who = { title: 'A counter', author: 'A Student', description: 'It counts' };
+    const fails = async (args, re) => { const r = await call('export_chip', { project: 'tt', path: 'no.zip', flow: 'tinytapeout', ...args }); assert.equal(r.isError, true, r.text); assert.match(r.text, re); assert.deepEqual(fs.readdirSync(folder), []); };
+    await fails({}, /no file made:\nGive the project's title\.\nGive the project's author\.\nGive the project's description\.$/);
+    await fails({ ...who, pins: { t: 'ui[0]' } }, /t is an output: ui\[0\] is not a pin for it\./);
+    await fails({ ...who, flow: 'librelane' }, /title: a Tiny Tapeout project's \(flow tinytapeout\)/);
+    const r = await ok('export_chip', { project: 'tt', path: 'cnt.zip', flow: 'tinytapeout', ...who, pins: { t: 'uio[7]' }, licence: 'none' });
+    assert.deepEqual([r.data.flow, r.data.clock, r.data.warnings, r.data.notes], ['tinytapeout', 'clk', [], [
+      'The project has no LICENSE file: add one before you submit it. Tiny Tapeout asks for terms compatible with Apache-2.0.',
+      'A design submitted to Tiny Tapeout is published, and the licence given to Tiny Tapeout cannot be withdrawn.',
+      'LibreLane ends with an error (setup violations) when the design does not meet the 20 ns period: give CLOCK_PERIOD a longer one in config.json.']]);
+    assert.match(r.text, /Exported <cnt> of 'tt' as a Tiny Tapeout project: /);
+    const entries = await readZip(new Uint8Array(fs.readFileSync(path.join(folder, 'cnt.zip'))), { inflate: d => zlib.inflateRawSync(d) });
+    assert.deepEqual(entries.map(e => e.path), r.data.files);
+    assert.match(textOf(entries.find(e => e.path === 'info.yaml')), /^ {2}uio\[7\]: "t"$/m);
+  } finally { if (before == null) delete process.env.SILINX_MCP_FOLDER; else process.env.SILINX_MCP_FOLDER = before; }
+});

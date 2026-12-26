@@ -870,6 +870,14 @@ export const THIRD_PARTY = [
     "standalone": false
   },
   {
+    "name": "ttsky-verilog-template",
+    "version": "9b7c4c5",
+    "license": "Apache-2.0",
+    "url": "https://github.com/TinyTapeout/ttsky-verilog-template",
+    "standalone": true,
+    "ported": true
+  },
+  {
     "name": "type-is",
     "version": "2.1.0",
     "license": "MIT",

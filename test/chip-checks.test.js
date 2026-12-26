@@ -294,8 +294,9 @@ test('#11127 two resets that together set every register: accepted, a warning na
 });
 
 test('#11127 the answer a Worker posts: chipCheck\'s as plain data, the flat design left out', () => {
-  const src = [two('input rst_a, input rst_b', 'rst_a', 'rst_b')], { input, ...r } = chipCheck(src, 'm');
+  const src = [two('input rst_a, input rst_b', 'rst_a', 'rst_b')], { input, ports, ...r } = chipCheck(src, 'm');
   assert.ok(input);
+  assert.deepEqual(ports.map(p => [p.name, p.dir, p.bits.length]), [['clk', 'in', 1], ['rst_a', 'in', 1], ['rst_b', 'in', 1], ['a', 'out', 4], ['b', 'out', 4]]);
   const posted = chipResult(src, 'm');
   assert.deepEqual(posted, JSON.parse(JSON.stringify(r)));
   assert.deepEqual(structuredClone(posted), posted);

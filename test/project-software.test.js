@@ -8,8 +8,8 @@ import { ISE_OUTPUT } from '../server/impl-routes.js';
 import { TRANSFER_TOOLS } from '../server/mcp-transfer.js';
 
 test('#3703 SOFTWARE: Silinx and Xilinx ISE supported, the export\'s kinds; Vivado and Quartus disabled with their reason', () => {
-  assert.deepEqual(SOFTWARE.map(s => s.id), ['silinx', 'xilinx', 'librelane', 'vivado', 'quartus']);
-  assert.deepEqual(SUPPORTED, ['silinx', 'xilinx', 'librelane']);   // (LibreLane's, an export's alone, #11128)
+  assert.deepEqual(SOFTWARE.map(s => s.id), ['silinx', 'xilinx', 'librelane', 'tinytapeout', 'vivado', 'quartus']);
+  assert.deepEqual(SUPPORTED, ['silinx', 'xilinx', 'librelane', 'tinytapeout']);   // (LibreLane's and Tiny Tapeout's, an export's alone, #11128, #11129)
   // (the MCP's export_project kinds: the same software, #2674)
   assert.deepEqual(SUPPORTED.filter(id => !SOFTWARE.find(s => s.id === id).chip).sort(), TRANSFER_TOOLS.find(t => t.name === 'export_project').inputSchema.properties.kind.enum.sort());
   for (const s of SOFTWARE.filter(x => !SUPPORTED.includes(x.id))) assert.match(s.reason, /^Silinx does not read or write an? .+ project \(.+\) yet\.$/);

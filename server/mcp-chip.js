@@ -1,15 +1,16 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The MCP server's Check for a Chip (#11127, server/mcp.js): a module checked for a chip's flow, as the interface's command
 // does it (core/chip-checks.js, the same messages): Check Syntax first, whose errors stop it. And a module's project for a
-// chip's flow (#11128, core/chip-export.js), as Export Project (.zip)…'s LibreLane (chip).
+// chip's flow (#11128, core/chip-export.js), as Export Project (.zip)…'s LibreLane (chip) and Tiny Tapeout (chip) (#11129).
 import fs from 'node:fs';
 import { toolError, elaborateView, diagLine, diagJson, diagMessage, STR, PROJECT } from './mcp-util.js';
 import { makeMessage, messageData } from '../core/message.js';
 import { PERIOD, PROCESSES, periodError, periodNote, processOf } from '../core/chip-process.js';
+import { LICENCES, TILES } from '../core/tiny-tapeout-fields.js';
 
 const PROCESS = 'Check for a Chip';
 /** The flows a chip's project is made for (core/chip-export.js). */
-const FLOWS = { librelane: 'a LibreLane project' };
+const FLOWS = { librelane: 'a LibreLane project', tinytapeout: 'a Tiny Tapeout project' };
 
 export const CHIP_TOOLS = [
   {
@@ -42,19 +43,25 @@ export const CHIP_TOOLS = [
   },
   {
     name: 'export_chip', title: 'Export a chip\'s project (.zip)',
-    description: 'Write a module as a project for a chip\'s flow, a .zip in the exchange folder (the user\'s Downloads, or SILINX_MCP_FOLDER), as Export Project (.zip)…\'s LibreLane (chip): its flat Verilog, LibreLane\'s settings, the timing constraints, a README. Check Syntax and check_chip run first: with an error, no file. For a design of one clock, or of none.',
+    description: 'Write a module as a project for a chip\'s flow, a .zip in the exchange folder (the user\'s Downloads, or SILINX_MCP_FOLDER), as Export Project (.zip)…\'s: LibreLane (chip), its flat Verilog, settings and timing constraints; or Tiny Tapeout (chip), its wrapper, pins and Tiny Tapeout\'s own files (title, author, description needed; nothing is submitted). Check Syntax and check_chip run first: with an error, no file. For a design of one clock, or of none.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, module: STR('The module to make a chip of (default: the project\'s top).'), node: STR('The bench\'s FPGA whose module it is, of several (its own of that name).'),
       flow: { type: 'string', enum: Object.keys(FLOWS), description: 'The flow whose project it is (default librelane).' },
       clock_period: { type: 'number', description: `The clock's period, ns (default ${PERIOD}).` },
       process: { type: 'string', enum: PROCESSES.map(p => p.id), description: 'The chip\'s process: those tried (default sky130).' },
+      title: STR('Tiny Tapeout: the project\'s title, the user\'s own words.'), author: STR('Tiny Tapeout: the author\'s name, as the user gives it; it is published.'),
+      description: STR('Tiny Tapeout: one line on what it does.'), name: STR('Tiny Tapeout: the project\'s top module, tt_um_… (default tt_um_ and the module\'s name).'),
+      tiles: { type: 'string', enum: TILES, description: 'Tiny Tapeout: its size, in tiles (default 1x1).' },
+      licence: { type: 'string', enum: LICENCES.map(l => l.id), description: 'Tiny Tapeout: the author\'s choice (default apache-2.0); no LICENSE file over a source that names another.' },
+      pins: { type: 'object', additionalProperties: { type: 'string' }, description: 'Tiny Tapeout: a port\'s bit and its pin, {"btn(0)": "ui[3]", "rst": "!rst_n"}: ui[0..7] in, uo[0..7] out, uio[0..7] either, rst_n the reset pin, !rst_n its inverse (default: filled in order, the resets on rst_n).' },
       path: STR('The .zip to write, in the exchange folder: its name (cnt-librelane.zip), a path in it, or an absolute path inside it; it must not exist yet.'),
     }, required: ['project', 'path'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ project: name, module: mod, node = null, flow = 'librelane', clock_period: period = PERIOD, process: on = PROCESSES[0].id, path: to }) {
+    async run({ project: name, module: mod, node = null, flow = 'librelane', clock_period: period = PERIOD, process: on = PROCESSES[0].id, path: to, ...own }) {
       if (!Object.hasOwn(FLOWS, flow)) throw toolError(`flow: one of ${Object.keys(FLOWS).join(', ')}`);
       if (periodError(period)) throw toolError(`clock_period: ${periodError(period)}`);
       if (!processOf(on)) throw toolError(`process: one of ${PROCESSES.map(p => p.id).join(', ')}`);
+      if (flow !== 'tinytapeout' && Object.keys(own).length) throw toolError(`${Object.keys(own)[0]}: a Tiny Tapeout project's (flow tinytapeout)`);
       const { exchangePath, exchangeDir, writeExchange } = await import('./mcp-transfer.js');
       const file = await exchangePath(to, 'path');
       if (!/\.zip$/i.test(file)) throw toolError(`path: '${to}' is not a .zip`);
@@ -68,12 +75,18 @@ export const CHIP_TOOLS = [
       }
       const said = [...r.diags.map(diagLine), ...r.notes];
       if (!r.ok) throw toolError(`no file made: <${view.top}>${r.diags.some(d => d.severity === 'error') ? ' cannot be made as a chip' : `: ${r.unchecked}`}\n${said.join('\n')}`);
+      let { files } = r, notes = r.clock ? [periodNote(period)] : [];
+      if (r.plan) {
+        const made = (await import('../core/tiny-tapeout.js')).projectOf(r.plan, own);
+        if (made.errors.length) throw toolError(`no file made:\n${made.errors.join('\n')}`);
+        ({ files, notes } = made);
+      }
       const [{ createZip }, { NODE_CODEC }] = await Promise.all([import('../core/zip.js'), import('./impl-routes.js')]);
-      const zip = await createZip(r.files.map(f => ({ path: f.path, data: f.text })), NODE_CODEC);
+      const zip = await createZip(files.map(f => ({ path: f.path, data: f.text })), NODE_CODEC);
       await writeExchange(file, zip, { taken });
       return { untrusted: said.length ? 'the check\'s messages, which quote the design\'s names and files' : undefined,
-        text: [...said, `Exported <${view.top}> of '${name}' as ${FLOWS[flow]}: ${file} (${zip.length} bytes).`, ...(r.clock ? [periodNote(period)] : [])].join('\n'),
-        data: { project: name, flow, module: view.top, clock: r.clock, path: file, folder: exchangeDir(), bytes: zip.length, files: r.files.map(f => f.path), warnings: r.diags.map(diagJson) } };
+        text: [...said, `Exported <${view.top}> of '${name}' as ${FLOWS[flow]}: ${file} (${zip.length} bytes).`, ...notes].join('\n'),
+        data: { project: name, flow, module: view.top, clock: r.clock, path: file, folder: exchangeDir(), bytes: zip.length, files: files.map(f => f.path), warnings: r.diags.map(diagJson), notes } };
     },
   },
 ];

@@ -78,6 +78,53 @@ uiTest('#11128 Export Project in a project with no HDL module: LibreLane (chip) 
   await page.openProject('ChipNone');
   await open(page);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .software-row label')].map((l) => [l.textContent, l.querySelector('input').disabled, l.title])),
-    [['Silinx', false, ''], ['LibreLane (chip)', true, 'The project has no HDL module to make a chip of.']]);
+    [['Silinx', false, ''], ['LibreLane (chip)', true, 'The project has no HDL module to make a chip of.'], ['Tiny Tapeout (chip)', true, 'The project has no HDL module to make a chip of.']]);
   await page.dialogButton('Cancel');
 }, { timeout: 60000 });
+
+uiTest('#11129 Export Project\'s Tiny Tapeout (chip): checked first, then its window; a field missing, a pin twice; the .zip; what is kept, the author never in the project; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'TinyBad', top: 'cnt', files: { [FILE]: CNT('t <= ~t;') } });
+  await makeProject(env, { name: 'Tiny', top: 'cnt', files: { [FILE]: CNT('if (rst) t <= 0; else t <= ~t;') } });
+  const set = (name, v) => page.eval((n, x) => { const i = document.querySelector(`.dlg-overlay [data-field="tt-${n}"]`); i.value = x; i.dispatchEvent(new Event(i.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, name, v);
+  const value = name => page.eval(n => document.querySelector(`.dlg-overlay [data-field="tt-${n}"]`)?.value, name);
+  const wrong = () => page.eval(() => document.querySelector('.dlg-overlay .verify-error').textContent);
+  const go = async (pt = false) => { await open(page, pt); await page.click('.dlg-overlay input[data-field=software-tinytapeout]'); await page.dialogButton(pt ? 'Exportar' : 'Export'); await page.waitDialog(pt ? 'Projeto Tiny Tapeout' : 'Tiny Tapeout Project', { timeout: 30000 }); };
+  // a design refused by the check: its message in the console, no window
+  await page.openProject('TinyBad');
+  await open(page);
+  await page.click('.dlg-overlay input[data-field=software-tinytapeout]');
+  assert.equal(await fields(page), true);
+  await page.dialogButton('Export');
+  await page.waitConsole(/Process "Check for a Chip" failed \(1 error\(s\), 0 warning\(s\)\)/, { timeout: 30000 });
+  assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false);
+
+  await page.openProject('Tiny');
+  await go();
+  assert.deepEqual([await value('name'), await value('tiles'), await value('licence'), await value('pin-rst'), await value('pin-q[0]'), await value('pin-t'), await value('author')], ['tt_um_cnt', '1x1', 'apache-2.0', '!rst_n', 'uo[0]', 'uo[4]', '']);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .tt-project .hint').textContent), /is published, and the licence given to Tiny Tapeout cannot be withdrawn\./);
+  await page.dialogButton('Export');
+  assert.equal(await wrong(), 'Give the project\'s title.');
+  for (const [k, v] of [['title', 'A counter'], ['author', 'A Student'], ['description', 'It counts'], ['pin-t', 'uo[0]']]) await set(k, v);
+  await page.dialogButton('Export');
+  assert.equal(await wrong(), 'q[0] and t are both on uo[0].');
+  await set('pin-t', 'uio[7]');
+  await page.dialogButton('Export');
+  const zip = await waitDownload(page, 'cnt-tinytapeout.zip', 30000);
+  await page.waitConsole(/Exported cnt-tinytapeout\.zip: Tiny Tapeout project of cnt \(\d+ KB\)\.\s+A design submitted to Tiny Tapeout is published/);
+  const entries = await readZip(new Uint8Array(await fs.readFile(zip)), { inflate: d => zlib.inflateRawSync(d) });
+  assert.match(textOf(entries.find(e => e.path === 'info.yaml')), /^ {2}author: {7}"A Student"[^]*^ {2}uio\[7\]: "t"$/m);
+  assert.ok(entries.some(e => e.path === 'LICENSE'));
+
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await go(true);
+  assert.deepEqual([await value('title'), await value('author'), await value('pin-t')], ['A counter', 'A Student', 'uio[7]'], 'kept for the next');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .tt-project .form-grid')[0].querySelectorAll('label')].map(l => l.textContent)), ['Título:', 'Autor:', 'Descrição:', 'Módulo de topo:', 'Blocos (tiles):', 'Licença:']);
+  await set('title', '');
+  await page.dialogButton('Exportar');
+  assert.equal(await wrong(), 'Dê o título do projeto.');
+  await page.dialogButton('Cancelar');
+  await page.waitNoDialog();
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.ok(!JSON.stringify(await page.eval(async () => (await import('/js/app.js')).S.project)).includes('A Student'), 'the author is not in the project');
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 120000 });

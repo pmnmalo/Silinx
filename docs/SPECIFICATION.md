@@ -4168,7 +4168,7 @@ LibreLane. The MCP's `export_chip` (the `verify` set) does the same, into the ex
   is refused with an error at its line. No other name of the design reaches the commands. The README quotes the resets, the messages and the
   sources' paths as they are, never as Markdown; a line break in a path is a space, in the flat Verilog's comments too.
 - **The clock** is found, not asked for: the input the registers are clocked by. A design with none is timed from its inputs to its outputs.
-- **A project with no device** has the row too, with Silinx and LibreLane (chip) alone. With no HDL module, LibreLane (chip) is disabled, with
+- **A project with no device** has the row too, with Silinx and the two chip choices alone. With no HDL module, those are disabled, with
   the reason in its tip.
 - **Output:** `<module>-librelane.zip`, downloaded; nothing is added to the project. The MCP server never replaces a file.
 
@@ -4190,6 +4190,41 @@ the square root, with a reset everywhere, meet the default 20 ns; the micro80 pr
 **A design of a few gates** (a layout less than about 21 µm wide; a 4-bit counter is larger) has no room for the power grid, and LibreLane stops with
 `PDN-0185`: the README says which two settings give it a fixed size. They are not written for it, since Silinx does not know the
 layout's size before LibreLane's synthesis.
+
+## A Tiny Tapeout project
+
+**Tiny Tapeout (chip)** (#11129, `core/tiny-tapeout.js`, `web/js/chip-tiny-tapeout.js`), in the same Software row, exports one module as a project
+of [Tiny Tapeout](https://tinytapeout.com), which puts many small designs on one chip. Silinx submits nothing. The MCP's `export_chip` does the
+same with `flow: tinytapeout`.
+
+- **The check first:** as for LibreLane, with the same fields. Refused besides: a port of both directions, a three-state output, and more bits than there are
+  pins (8 inputs, 8 outputs, 8 of either). A refused design is told so in the console, before anything is asked for.
+- **Then its window:** the title, the author and the description (each needed, never invented), the top module's name (`tt_um_…`), the tiles,
+  the licence and the pin of each port's bit. They are kept per viewer, never in the project, since the author's name is personal.
+- **The pins** are filled in order: the inputs on `ui`, the outputs on `uo`, what is left of each on `uio`. Each can be changed; two bits on one pin are refused.
+- **The licence** is the author's choice: Apache-2.0 at first, or none, to be chosen later. The window says that Tiny Tapeout publishes the design and that the
+  licence given to it cannot be withdrawn. When a source file names another licence in a comment, no `LICENSE` is written: the console says
+  which file and which licence, and that Tiny Tapeout asks for terms compatible with Apache-2.0. Silinx does not say whether they are.
+- **The reset:** Tiny Tapeout has one reset pin, `rst_n`. It drives every reset the check found, each at its level; with none found, a
+  one-bit input named as a reset is put on it, and can be moved. **Tiny Tapeout's pages do not say whether `rst_n` is in step with the
+  clock, so this is Silinx's choice:** a button can drive it, so it is taken as coming at any time. It acts at once, and is released through
+  two flip-flops, at the second clock edge after it rises, for synchronous and asynchronous resets alike.
+- **Initial values** of the registers are left out of the design's text, as a chip has none, and a constant is given in an `always_comb`: in
+  Icarus, which simulates the project on GitHub, the logic that reads them would otherwise stay unknown.
+- **Output:** `<module>-tinytapeout.zip`, downloaded; the MCP server never replaces a file.
+
+| File | What it is |
+|---|---|
+| `src/project.v` | the wrapper with Tiny Tapeout's pins, then the design as one flat Verilog module |
+| `info.yaml`, and `tb.v` in the folder `test` | Tiny Tapeout's own, filled in, with a first line that says Silinx changed them |
+| `src/config.json` | Tiny Tapeout's own; its clock period is the one change, said in the README |
+| `.github/workflows/`, and `Makefile` and `requirements.txt` in `test` | Tiny Tapeout's own, as they are |
+| `test.py` in `test` | resets the design and checks that none of its outputs is unknown |
+| `info.md` in the folder `docs` | the datasheet's headings alone: its author writes it |
+| `LICENSE` | Apache-2.0's text, when it is the licence; otherwise `LICENSES/Apache-2.0.txt`, which covers Tiny Tapeout's files only |
+| `README.md` | what to do next, the pins, the reset, the clock, the licences the sources name, the check's messages |
+
+Tiny Tapeout's files are those of one commit of its SKY130 template, Apache-2.0 (`core/tiny-tapeout-template.js`, a pin that `pins.yml` follows).
 
 ## Unbounded proofs
 
