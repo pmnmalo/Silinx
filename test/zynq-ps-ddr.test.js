@@ -135,6 +135,16 @@ test('#4692 the memory\'s mode registers, by its datasheet: CL 7, write recovery
   assert.deepEqual([reg(r, 0x30), reg(r, 0x2C)], [0x00040930, 0x00000008]);
 });
 
+test('#4692 the PYNQ-Z2\'s DDR: the Arty Z7\'s set-up but its own training\'s starting points, its DQS longer than its clock', () => {
+  // the gate: 2 x 0.279 ns = 0.293 clocks, 2 x 0.260 ns = 0.273, less 0.125, the half clock added; write leveling's below 0: 0
+  assert.deepEqual(ddrTrainingStart(ps('pynq-z2').ddr, 525), { invert: true, writeLevel: [0, 0], gate: [170, 165] });
+  const z2 = ddrInit(ps('pynq-z2')), a7 = ddrInit(ps('arty-z7'));
+  assert.deepEqual([z2.error, z2.bytes, z2.clocks], [undefined, 512 * 1024 * 1024, a7.clocks]);
+  assert.equal(z2.init.length, a7.init.length);
+  assert.deepEqual(z2.init.map((o, i) => [o.addr, o.value, a7.init[i].value]).filter(([, v, w]) => v !== w),
+    [[0xF800612C, 170 << 10, (155 << 10) | 5], [0xF8006130, 165 << 10, (152 << 10) | 7]]);
+});
+
 test('#4692 what UG585 has no rule for: Xilinx\'s values, each in its field, named with their files, their commit and licence', () => {
   assert.deepEqual(PHY_FIELDS, { weToRe: 8, localOdt: 3, rdLocalOdt: 0, dllLockDiff: 15 });
   const r = ddrInit(ps('arty-z7'));
@@ -147,9 +157,10 @@ test('#4692 what UG585 has no rule for: Xilinx\'s values, each in its field, nam
   }
 });
 
-test('#4692 the boards with a DDR described: the Arty Z7 and the Cora Z7, the same set-up; their PS\'s own unchanged by it', () => {
-  assert.deepEqual(VIVADO_BOARDS.filter((b) => b.ps?.ddr).map((b) => [b.id, b.ps.ddr.memory]), [['arty-z7', 'MT41J256M16'], ['cora-z7', 'MT41K256M16']]);
+test('#4692 the boards with a DDR described: the Arty Z7 and the Cora Z7, the same set-up, and the PYNQ-Z2; their PS\'s own unchanged by it', () => {
+  assert.deepEqual(VIVADO_BOARDS.filter((b) => b.ps?.ddr).map((b) => [b.id, b.ps.ddr.memory]), [['arty-z7', 'MT41J256M16'], ['pynq-z2', 'MT41J256M16'], ['cora-z7', 'MT41K256M16']]);
   assert.deepEqual(ddrInit(ps('cora-z7')), ddrInit(ps('arty-z7')));
+  assert.equal(ddrInit(ps('pynq-z1')).error, 'its DDR: not described for this board');
   const { ddr, ...none } = ps('arty-z7');
   assert.deepEqual(ps7Init(ps('arty-z7')), ps7Init(none));
   assert.ok(ps7Init(none).init.every((o) => o.addr < DDRC_WINDOW[0] && !/DDR/.test(o.reg)));

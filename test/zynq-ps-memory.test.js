@@ -31,7 +31,8 @@ test('#4692 the memory of a program: the on-chip one, or the DDR its device asks
   assert.deepEqual(DDR, { id: 'ddr', start: 0x00100000, end: 0x20000000, region: 'DDR', name: 'the DDR', busBits: 16 });
   assert.equal(psMemory(nodePs({ ...NODE, psMem: undefined })), OCM_MEMORY);
   assert.deepEqual([OCM_MEMORY.start, OCM_MEMORY.end, memorySize(OCM_MEMORY), memorySize(DDR)], [OCM.start, OCM.end, '192 KB', '511 MB']);
-  assert.deepEqual([nodePs({ ...NODE, board: 'zybo-z7' }).mem, nodePs({ ...NODE, board: 'cora-z7', variant: '10' }).mem], [undefined, 'ddr']);
+  assert.deepEqual([nodePs({ ...NODE, board: 'zybo-z7' }).mem, nodePs({ ...NODE, board: 'cora-z7', variant: '10' }).mem,
+    nodePs({ ...NODE, board: 'pynq-z1', variant: undefined }).mem, nodePs({ ...NODE, board: 'pynq-z2', variant: undefined }).mem], [undefined, 'ddr', undefined, 'ddr']);
   assert.deepEqual(psMemory({ mem: 'ddr' }), { error: 'its DDR: not described for this board' });
   assert.deepEqual([psMemError('ddr', PS), psMemError('ram', PS), psMemError('ddr', null)], [null,
     'its PS program\'s memory is \'ddr\' (its board\'s DDR), or \'\' (the on-chip memory), not \'ram\'', 'its board has no processing system']);

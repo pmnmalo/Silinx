@@ -4456,9 +4456,9 @@ preset 5 x 4, Silinx's rule). A PL design that takes FCLK0 as its clock is for l
 
 **The PS's DDR** (#4692) is opt-in: a PS program runs in the on-chip memory unless its device asks for the DDR, `psMem:
 'ddr'`, set in the device's Properties (PS program's memory, shown for a board whose DDR is described) or through the MCP's
-`edit_circuit` (`psMem`; `''` removes it). A board describes its DDR as `ps.ddr`: the Arty Z7 and the Cora Z7, 512 MB on 16
-bits at 525 MHz; the Zybo Z7's DDR3L later; none is known for the PYNQ boards. On another board the setting is refused, with
-that reason. With it (`core/zynq-ps-memory.js`):
+`edit_circuit` (`psMem`; `''` removes it). A board describes its DDR as `ps.ddr`: the Arty Z7, the Cora Z7 and
+the PYNQ-Z2, 512 MB on 16 bits at 525 MHz, by their makers' board files; the Zybo Z7's DDR3L later; the PYNQ-Z1's not, its
+memory's datasheet not read. On another board the setting is refused, with that reason. With it (`core/zynq-ps-memory.js`):
 
 - the program is linked from 0x00100000, where every master sees the DDR, to the DDR's end; the startup code gives CPU 0 its
   vectors' address (VBAR), as address 0 is still the on-chip memory's. The compiled program's record says which memory it
@@ -6476,7 +6476,7 @@ What is done is marked so; the rest is still to do.
      a board's `ps` description (`core/boards-vivado.js`: the Zybo Z7's, the Arty Z7's, the PYNQ boards' and the Cora Z7's PS_CLK, PLLs, CPU, UART on the
      MIO, FCLK0), with no DDR (a program in the OCM): the MIO, the ARM and IO PLLs, the clocks, then after the PL is
      configured the level shifters and the PL's resets; data the JTAG loader runs through the ARM DAP (#4687); the DDR's own
-     writes for the Arty Z7 and the Cora Z7 (#4692, `core/zynq-ps-ddr.js`), run after it for a program in the DDR;
+     writes for the Arty Z7, the Cora Z7 and the PYNQ-Z2 (#4692, `core/zynq-ps-ddr.js`), run after it for a program in the DDR;
    - a Zynq board as a co-design device (roadmap #5412; #4686, part 2): no device kind of its own (Pedro's model) but an
      FPGA device on a board with a `ps` (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7), its PL built as any FPGA board's (the Cora Z7-07S's
      XC7Z007S, #4692, with the XC7Z010's databases, its die's, under its own ID code, a design past its own LUTs, registers, block RAMs

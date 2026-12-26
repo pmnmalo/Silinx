@@ -23,7 +23,7 @@ import { bootRom, inMemory, program, stage, u32 } from './zynq-ps-boot-lib.mjs';
 
 const OCM = nodePs({ board: 'arty-z7', variant: '20' }), DDR = nodePs({ board: 'arty-z7', variant: '20', psMem: 'ddr' });
 // every Zynq board and variant with a PS, each in the on-chip memory and, where its board's is described, in the DDR
-const ALL = BOARDS.filter((b) => b.ps).flatMap((b) => (b.variants ?? [{}]).flatMap((v) => ['', 'ddr'].map((psMem) => ({ name: `${b.id} ${v.id ?? ''} ${psMem}`.trim(), ps: nodePs({ board: b.id, variant: v.id, psMem }), psMem }))))
+const ALL = BOARDS.filter((b) => b.ps).flatMap((b) => (b.variants ?? [{}]).flatMap((v) => ['', 'ddr'].map((psMem) => ({ name: [b.id, v.id, psMem].filter(Boolean).join(' '), ps: nodePs({ board: b.id, variant: v.id, psMem }), psMem }))))
   .filter((x) => x.ps && (x.ps.mem ?? '') === x.psMem);
 const image = (elf, ps) => psBootImage({ elf: psElf(elf, psMemory(ps)), ps });
 
@@ -65,7 +65,7 @@ test('#4692 a mask\'s value outside its mask is not written: the table\'s as loa
 
 test('#4692 booted, every Zynq board and variant is as after the JTAG load: its SLCR, its DDR controller, the program where it runs, the CPU at its entry', async () => {
   assert.deepEqual(ALL.map((x) => x.name), ['zybo-z7 20', 'zybo-z7 10', 'arty-z7 20', 'arty-z7 20 ddr', 'arty-z7 10', 'arty-z7 10 ddr',
-    'pynq-z1', 'pynq-z2', 'cora-z7 10', 'cora-z7 10 ddr', 'cora-z7 07s', 'cora-z7 07s ddr']);
+    'pynq-z1', 'pynq-z2', 'pynq-z2 ddr', 'cora-z7 10', 'cora-z7 10 ddr', 'cora-z7 07s', 'cora-z7 07s ddr']);
   for (const { ps, psMem, name } of ALL) {
     const addr = psMem ? DDR_START : 0;
     const elf = program(3000, addr), dap = new SimZynqDap(), cpu = bootRom(image(elf, ps).bytes, dap);
