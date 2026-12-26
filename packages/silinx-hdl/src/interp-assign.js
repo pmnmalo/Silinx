@@ -172,6 +172,18 @@ function gateValue(s, ctx) {
   return !c.x && (c.v ? 'a' : 'b') === s.gate ? evalE(n, ctx) : noZ(evalE(n, ctx));
 }
 
+// The delay in time units of a Verilog gate or continuous assignment to the value val (#11153, IEEE 1800-2017 28.16): s.delays,
+// its rise, fall and turn-off ones: to 1, to 0, to z; the smallest to x, and to z with two. A vector's (10.3.3): to a value
+// all 0, all z, and the rise for any other.
+function changeDelay(s, val, ctx) {
+  const real = e => { const d = evalE(e, ctx); return d.real ?? V.toNum(d); };
+  if (!s.delays) return real(s.delay);
+  const all = s.delays.map(real), least = Math.min(...all), ones = V.mask(val.w), z = val.x & val.v;
+  if (!val.x) return val.v ? all[0] : all[1];
+  if (z === ones) return all[2] ?? least;
+  return val.w === 1 ? least : all[0];
+}
+
 function prepAssign(s, ctx) {
   const val = s.gate ? gateValue(s, ctx) : evalE(s.value, ctx);
   const writes = [];
@@ -182,8 +194,7 @@ function prepAssign(s, ctx) {
   else parts = splitOver(writes, val);
   let delay = 0;
   if (s.delay) {
-    const d = evalE(s.delay, ctx);
-    delay = (d.real ?? V.toNum(d)) * (s.delayUnit || 1);
+    delay = changeDelay(s, val, ctx) * (s.delayUnit || 1);
     if (s.prec) delay = Math.round(delay / s.prec) * s.prec;
   }
   return { writes, parts, delay };

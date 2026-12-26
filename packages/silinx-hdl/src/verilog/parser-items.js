@@ -231,8 +231,7 @@ export const itemMethods = {
   gateInst(items) {
     const loc = this.loc();
     const g = this.next().v;
-    let delay = null;
-    if (this.is('#')) { this.next(); delay = this.delayValue(); }
+    const delay = this.netDelay();
     do {
       if (this.tok.t === 'id') this.next(); // instance name (optional)
       this.expect('(');
@@ -244,7 +243,7 @@ export const itemMethods = {
       if (g === 'not' || g === 'buf') {
         // not / buf: every terminal but the last is an output (not (o1, o2, i))
         const i = args[args.length - 1];
-        for (const o of args.slice(0, -1)) items.push({ kind: 'assign', target: o, value: g === 'not' ? { op: 'unary', o: '~', a: i } : i, delay, loc, gate: true });
+        for (const o of args.slice(0, -1)) items.push({ kind: 'assign', target: o, value: g === 'not' ? { op: 'unary', o: '~', a: i } : i, ...delay, loc, gate: true });
         continue;
       } else if (g.includes('if')) {   // bufif1 (out, in, enable): in when enabled, z otherwise
         const d = g.startsWith('not') ? { op: 'unary', o: '~', a: ins[0] } : ins[0];
@@ -256,7 +255,7 @@ export const itemMethods = {
         value = ins.reduce((acc, e) => ({ op: 'binary', o, a: acc, b: e }));
         if (g[0] === 'n' || g === 'xnor') value = { op: 'unary', o: '~', a: value };
       }
-      items.push({ kind: 'assign', target: out, value, delay, loc, gate: off });
+      items.push({ kind: 'assign', target: out, value, ...delay, loc, gate: off });
     } while (this.accept(','));
     this.expect(';');
   },
@@ -305,8 +304,16 @@ export const itemMethods = {
     this.expect(';');
   },
 
-  delayValue() {
-    if (this.accept('(')) { const e = this.expr(); if (this.accept(',')) { this.expr(); if (this.accept(',')) this.expr(); } this.expect(')'); return e; }
+  // The delay of a gate or a continuous assignment, if it has one: delays: its rise, fall and turn-off ones, when it gives two or three (#11153)
+  netDelay() {
+    if (!this.accept('#')) return { delay: null };
+    const more = [], delay = this.delayValue(more);
+    return more.length ? { delay, delays: [delay, ...more] } : { delay };
+  },
+
+  // more: given the delays after the first
+  delayValue(more = []) {
+    if (this.accept('(')) { const e = this.expr(); while (more.length < 2 && this.accept(',')) more.push(this.expr()); this.expect(')'); return e; }
     // a name is the delay, never called: in `x <= #Tp (a) ? b : c` the parenthesis starts the expression (#373)
     if (this.tok.t === 'id' && this.is('(', this.peek())) { const name = this.tok.v; this.next(); return { op: 'ref', name }; }
     return this.primary();

@@ -451,6 +451,7 @@ function elabAssignItem(E, it) {
   if (it.gate && !['bin', 'un'].includes(value.k)) body.gate = it.gate;
   if (E.lang === 'vhdl') { Object.assign(body, vhdlMech(E, it)); rangeCheck(body); }
   else if (body.delay) body.inertial = true;   // Verilog: a change before the delay elapses replaces the pending one
+  if (it.delays) body.delays = [body.delay, ...it.delays.slice(1).map(d => vsize(E, bindExpr(E, d)))];
   addProc(E, {
     name: `assign_${it.loc?.line ?? ''}`, kind: 'assign', mode: 'comb', body, triggers: triggersOfReads(body),
     lang: E.lang, loc: it.loc, file: E.file, item: it,
