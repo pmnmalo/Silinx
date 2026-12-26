@@ -144,7 +144,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
       const a = A(0), b = A(1);
       if (hasLength(a) && /^rot/.test(name)) noLength(name, loc);
       const o = name === 'shift_left' ? '<<' : name === 'shift_right' ? (a.t.s ? '>>>' : '>>') : name === 'rotate_left' ? 'rol' : 'ror';
-      return withLength(o, fold({ k: 'bin', o, a, b, t: a.t }), loc);
+      return withLength(o, fold({ k: 'bin', o, a, b, t: a.t, moved: true }), loc);
     }
     case 'and_reduce': case 'or_reduce': case 'xor_reduce': case 'nand_reduce': case 'nor_reduce': case 'xnor_reduce': {
       const o = { and_reduce: '&', or_reduce: '|', xor_reduce: '^', nand_reduce: '~&', nor_reduce: '~|', xnor_reduce: '~^' }[name];

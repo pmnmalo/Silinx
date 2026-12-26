@@ -163,10 +163,10 @@ export function evalE(n, ctx) {
     case 'un': return evalUn(n, ctx);
     case 'bin': return evalBin(n, ctx);
     case 'cond': return evalCond(n, ctx);
-    case 'cat': return V.withSign(V.concat(n.parts.map(p => V.resize(evalE(p, ctx), p.t.w))), !!n.t.s);   // (VHDL's, of a signed part: signed, #9952)
+    case 'cat': return V.withSign(joined(n, V.concat(n.parts.map(p => V.resize(evalE(p, ctx), p.t.w)))), !!n.t.s);   // (VHDL's, of a signed part: signed, #9952)
     case 'repl': {
       const c = evalE(n.count, ctx);
-      return V.withSign(V.repl(V.toNum(c), V.resize(evalE(n.a, ctx), n.a.t.w)), !!n.t.s);
+      return V.withSign(joined(n, V.repl(V.toNum(c), V.resize(evalE(n.a, ctx), n.a.t.w))), !!n.t.s);
     }
     case 'conv': { // resize/sign conversion; ext = signedness used for extension
       const a = evalE(n.a, ctx);
@@ -272,6 +272,8 @@ function fit(v, w, s) { return V.withSign(V.resize(v, w), s); }
 // an operand at the width and sign of its operator (Verilog comparisons, shifts, ?:): the operand
 // takes the sign of the expression first, then is extended (IEEE 1364-2005 5.5.4: a signed operand
 // of an unsigned expression is zero-extended)
+// the value v of a concatenation or a replication n: Verilog's (vl) has no weak bits, as a net that a pull drives is read (#11178)
+const joined = (n, v) => (n.vl && v.h ? V.weak(v, 0n, v.d) : v);
 function fitOp(v, w, s) { return V.resize(V.withSign(v, s), w); }
 // the sign an operator evaluates with: the context's (Verilog, elaborate.js ctxSize), else its own
 const esign = n => n.es ?? n.t.s;
@@ -458,8 +460,8 @@ function evalBin1(n, ctx, a) {
     case '<<': case '<<<': return n.moved ? V.moved(a, b, V.shl) : V.shl(fitOp(a, w, s), b, w);
     case '>>': return n.moved ? V.moved(a, b, V.shr) : V.shr(fitOp(a, w, s), b, w, false);
     case '>>>': return n.moved ? V.moved(a, b, (p, k, c) => V.shr(p, k, c, true)) : V.shr(fitOp(a, w, s), b, w, true);
-    case 'rol': return V.rotl(fitOp(a, w, s), b);
-    case 'ror': return V.rotr(fitOp(a, w, s), b);
+    case 'rol': return V.moved(fitOp(a, w, s), b, V.rotl);
+    case 'ror': return V.moved(fitOp(a, w, s), b, V.rotr);
   }
   a = V.withSign(a, s); b = V.withSign(b, s);
   if (n.dz && !b.x && b.v === 0n && !ctx.probe) throw new SimError(`division by zero (operator ${o === '/' ? '/' : o})`);
@@ -496,15 +498,16 @@ function vhShift(o, a, b, w, fill) {
   if (k < 0n) { o = OPPOSITE[o]; k = -k; }
   const cnt = V.fromInt(Number(o === 'rol' || o === 'ror' ? k % BigInt(w || 1) : k > BigInt(w) ? BigInt(w) : k), 32, false);
   switch (o) {
-    case '<<': return V.shl(a, cnt, w);
-    case '>>': return V.shr(a, cnt, w, false);
-    case 'rol': return V.rotl(a, cnt);
-    case 'ror': return V.rotr(a, cnt);
+    case '<<': return V.moved(a, cnt, V.shl);
+    case '>>': return V.moved(a, cnt, V.shr);
+    case 'rol': return V.moved(a, cnt, V.rotl);
+    case 'ror': return V.moved(a, cnt, V.rotr);
   }
-  if (!fill) return o === '<<<' ? V.shl(a, cnt, w) : V.shr(a, cnt, w, true);
+  const right = (p, k, c) => V.shr(p, k, c, true);
+  if (!fill) return V.moved(a, cnt, o === '<<<' ? V.shl : right);
   const m = Number(cnt.v);
   const edge = o === '<<<' ? V.getBits(a, 0, 1) : V.getBits(a, w - 1, 1);
-  const r = o === '<<<' ? V.shl(a, cnt, w) : V.shr(V.withSign(a, false), cnt, w, false);
+  const r = V.moved(V.withSign(a, false), cnt, o === '<<<' ? V.shl : V.shr);
   return V.setBits(r, o === '<<<' ? 0 : w - m, m, V.repl(m, edge));
 }
 
