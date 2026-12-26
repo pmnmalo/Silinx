@@ -59,7 +59,8 @@ export function writesOfL(L) {
   return w;
 }
 
-export function collectRW(body) {
+// loopOf: a signal whose reads in the loops `for (it = …)` are left out
+export function collectRW(body, loopOf = null) {
   const reads = new Set(), writes = new Set();
   const visitL = L => {
     if (L.k === 'cat') { L.parts.forEach(visitL); return; }
@@ -71,6 +72,10 @@ export function collectRW(body) {
     if (x.k === 'sig') writes.add(x.sig);
   };
   walk(body, x => {
+    if (loopOf && x.k === 'for' && startOf(x, loopOf)) {
+      for (const s of readsOf(startOf(x, loopOf).value)) reads.add(s);
+      return false;
+    }
     if (x.k === 'asg') {
       visitL(x.target);
       for (const s of readsOf(x.value)) reads.add(s);
@@ -90,6 +95,18 @@ export function collectRW(body) {
     if (x.k === 'call' && x.fn) for (const s of fnRW(x.fn).reads) reads.add(s);
   });
   return { reads, writes };
+}
+
+// The assignment that starts the loop x's variable, the signal sig (for (sig = …; …)), or undefined
+const startsOf = x => (x.init?.k === 'blk' ? x.init.stmts : [x.init]).filter(a => a?.k === 'asg' && a.target.k === 'sig');
+const startOf = (x, sig) => startsOf(x).find(a => a.target.sig === sig);
+
+/** What Verilog's @* of the statement n waits for: the signals it reads, but a loop's own variable, which each run gives its values
+ *  (#11170, as Icarus Verilog and Verilator do: two blocks whose loops share an integer would wake each other for ever). */
+export function triggersOfStar(n) {
+  const vars = new Set();
+  if (n) walk(n, x => { if (x.k === 'for') for (const a of startsOf(x)) vars.add(a.target.sig); });
+  return triggersOfReads(n).filter(t => !vars.has(t.sig) || collectRW(n, t.sig).reads.has(t.sig));
 }
 
 /** The signals read by the procedures that a statement calls, and by those that they or its functions call (#10963). */
