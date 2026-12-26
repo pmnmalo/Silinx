@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serverXc16 } from '../server/xc16-open.js';
 import { DIR, buildProgram, stepsTo } from '../scripts/pic24-trace-programs.mjs';
-import { findMdb } from '../scripts/pic24-mplab-traces.mjs';
+import { findMdb, mdbVersion } from '../scripts/pic24-mplab-traces.mjs';
 import { sha256 } from './pic24-trace-lib.mjs';
 
 const PROGRAMS = JSON.parse(fs.readFileSync(path.join(DIR, 'programs.json'), 'utf8')).programs;
@@ -40,4 +40,15 @@ test('#5483 MDB found where MPLAB X installs it, its newest version (v6.25 after
   const win = ['D:\\Apps\\Microchip\\MPLABX\\v6.25\\mplab_platform\\bin\\mdb.bat'];
   assert.deepEqual(findMdb({ platform: 'win32', env: { ProgramFiles: 'D:\\Apps' }, ...tree(win) }), { mdb: win[0], version: 'v6.25' });
   assert.equal(findMdb({ platform: 'darwin', ...tree([]) }), null);
+});
+
+test('#10878 MDB inside MPLAB X\'s application on macOS (mplab_ide.app), the newest version whichever its layout; the version read from a path given', () => {
+  const app = (v) => `/Applications/microchip/mplabx/${v}/mplab_ide.app/Contents/Resources/mplab_platform/bin/mdb.sh`, plain = (v) => `/Applications/microchip/mplabx/${v}/mplab_platform/bin/mdb.sh`;
+  const find = (files, platform = 'darwin') => findMdb({ platform, exists: (f) => files.some((x) => x === f || x.startsWith(`${f}/`)), list: (d) => [...new Set(files.map((x) => x.slice(d.length + 1).split('/')[0]))] });
+  assert.deepEqual(find([app('v6.25')]), { mdb: app('v6.25'), version: 'v6.25' });
+  assert.deepEqual(find([plain('v6.20'), app('v6.25')]), { mdb: app('v6.25'), version: 'v6.25' });
+  assert.deepEqual(find([app('v6.20'), plain('v6.25')]), { mdb: plain('v6.25'), version: 'v6.25' });
+  assert.deepEqual(find([app('v6.25'), plain('v6.25')]), { mdb: plain('v6.25'), version: 'v6.25' });
+  assert.equal(find([app('v6.25').replace('mdb.sh', 'x')]), null);
+  assert.deepEqual([app('v6.25'), plain('v6.20'), 'D:\\Microchip\\MPLABX\\v6.30\\mplab_platform\\bin\\mdb.bat', '/opt/mplab/mplab_platform/bin/mdb.sh', '/w/mdb.sh'].map(mdbVersion), ['v6.25', 'v6.20', 'v6.30', 'unknown', 'unknown']);
 });
