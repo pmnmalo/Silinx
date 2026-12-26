@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # @silinx/xc16's oracle (#7812): the oracle's programs (build/oracle/) built by Microchip's own XC16 v2.10 (xc16-gcc,
 # xc16-bin2hex: the Docker image silinx/xc16:2.10 of core/xc16-compile.js, built from Microchip's Linux installer, which no
-# GitHub runner has) on Silinx's runtime (the package's dist/sysroot/: its headers, its linker script, its crt0's source
-# assembled by XC16's own assembler), at each of the free edition's levels, as the package's driver builds them (src/flags.js).
+# GitHub runner has) on Silinx's runtime (the package's dist/sysroot/: its headers, its linker script; its crt0's source
+# as the oracle keeps it, build/oracle-crt0.s, #11063, assembled by XC16's own assembler), at each of the free edition's levels, as the package's driver builds them (src/flags.js).
 # Their .hex files' SHA-256 and the compiler's messages are build/oracle.json's (node build/oracle.mjs), which the package's
-# test (test/silinx-xc16-package.test.js) checks its own builds against. Run in the image, from a folder holding oracle/ and
-# sysroot/; writes out/<program>/<level>/program.hex and log.txt.
+# test (test/silinx-xc16-package.test.js) checks its own builds against. Run in the image, from a folder holding oracle/,
+# oracle-crt0.s and sysroot/; writes out/<program>/<level>/program.hex and log.txt.
 set -uo pipefail
 gcc=$(command -v xc16-gcc || ls -d /opt/microchip/xc16/*/bin/xc16-gcc | sort -V | tail -n 1); B=$(dirname "$gcc")
 "$gcc" --version | head -1
 I=(-msmart-io=0 -nostdinc -isystem sysroot/silinx/include -isystem sysroot/picolibc/include -isystem sysroot/include)
 CPU=(-mcpu=24FJ1024GB610 -omf=elf)
-mkdir -p out/crt0 && "$B/xc16-as" -p24FJ1024GB610 -omf=elf sysroot/silinx/silinx-crt0.s -o out/crt0/silinx-crt0.o || exit 1
+mkdir -p out/crt0 && "$B/xc16-as" -p24FJ1024GB610 -omf=elf oracle-crt0.s -o out/crt0/silinx-crt0.o || exit 1
 # build <program folder> <out folder> <include options…>: its sources compiled, linked on Silinx's crt0 and linker script
 build() { local d=$1 out=$2; shift 2; local p; p=$(basename "$d"); for O in O0 O1 O2 Os O3; do
   o="$out/$p/$O"; mkdir -p "$o"; objs=()

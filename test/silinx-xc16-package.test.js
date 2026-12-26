@@ -11,6 +11,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Pic24Node } from '../packages/silinx-pic24/src/index.js';
+import { oracleXc16 } from '../packages/silinx-xc16/build/oracle-crt0.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PKG = path.join(ROOT, 'packages/silinx-xc16');
@@ -56,7 +57,8 @@ test('#7812 @silinx/xc16\'s modules import one another only; its package.json; i
   // Microchip's files are never in the repository: the database and the libraries come from the source at build time
   assert.deepEqual(fs.readdirSync(path.join(PKG, 'build')).sort(), ['SOURCES.md', 'assemble.mjs', 'build.sh', 'config.mjs', 'devices.mjs', 'expat', 'fields.mjs',
     'gen-config-programs.mjs', 'gen-fields-program.mjs', 'gen-runtime.mjs', 'libgcc', 'libgcc.mjs', 'libpic30', 'libpic30.mjs', 'mu810-registers.txt', 'mu810.mjs', 'oracle', 'oracle-config',
-    'oracle-config.json', 'oracle-libc', 'oracle-libc.json', 'oracle-libs', 'oracle-libs.json', 'oracle-reactive', 'oracle-reactive.json', 'oracle-xc',
+    'oracle-config.json', 'oracle-crt0.mjs', 'oracle-crt0.s',
+    'oracle-libc', 'oracle-libc.json', 'oracle-libs', 'oracle-libs.json', 'oracle-reactive', 'oracle-reactive.json', 'oracle-xc',
     'oracle-xc.json', 'oracle.json', 'oracle.mjs', 'oracle.sh', 'patches', 'picolibc', 'picolibc.mjs', 'targets.mjs']);
 });
 
@@ -84,9 +86,10 @@ function leds(hex, ms) {
 
 test('#7812 every oracle program at each level: XC16\'s own .hex, no warning; its sizes; its files and their sums', { skip: BUILT }, async () => {
   const oracle = JSON.parse(fs.readFileSync(path.join(PKG, 'build/oracle.json'), 'utf8'));
+  const same = await oracleXc16(DIST);   // (#11063: linked with the start-up code XC16's builds are)
   for (const p of PROGRAMS) {
     for (const O of LEVELS) {
-      const r = await xc16.build({ files: program(p), optimize: O });
+      const r = await same.build({ files: program(p), optimize: O });
       assert.equal(r.ok, true, `${p} ${O}: ${r.log}`);
       assert.deepEqual(r.log.split('\n').filter((l) => l.trim()), [...messages(O, cSources(p)).split('\n').filter(Boolean), sizes(r)], `${p} ${O}`);
       assert.equal(sha(r.hex), oracle[p][O].hex, `${p} ${O}: XC16's .hex`);
