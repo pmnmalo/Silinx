@@ -1,8 +1,9 @@
 # MPLAB X's simulator as the PIC18F452's oracle (#10878)
 
 MPLAB X's simulator is to be `silinx-pic24/pic18`'s oracle, as it is the PIC24's ([its README](../pic24-mplab/README.md),
-#5483). **No reference trace has been made yet:** until a program has one its comparison is skipped, and the emulator is
-checked against the data sheet (DS39564C) only.
+#5483). The traces were made with MPLAB X
+6.35.1 (2026-12-26) and are not here yet: how the test takes the differences below is being settled, and until then its
+comparisons are skipped.
 
 - `src/<name>.asm`: Silinx's own test programs (MIT, no Microchip code): `alu`, `ccp`, `flow`, `interrupts`, `memory`,
   `ports`, `reset`, `sfrs`, `tables`, `timers`, `usart`: every instruction but SLEEP. `watch` names the registers a
@@ -32,3 +33,27 @@ registers 0x000 to 0x00F and the program's watched registers.
 
 What the traces are to settle: how many instructions run after GIE lets a pending interrupt in (`interrupts`), an address
 that holds nothing (`memory`), the holding registers after a write (`tables`), the timers' count after a write (`timers`).
+
+## What MPLAB X 6.35.1 gave
+
+11 programs, 679 instructions; `ccp` and `memory` are the same to the end.
+
+The simulator's, by the data sheet (DS39564C):
+
+- RCON's RI is 0 after a power-on (`interrupts`, `reset` row 0): 1 (table 3-2).
+- DEVID2 reads 0xFF (`tables` row 19): 0x04 (register 19-13, the PIC18F452's ID).
+- TRISE keeps the IBF and OBF written (`sfrs` row 27, 0xE7): both are read-only (register 9-1).
+- DC is 1 after 0x80 - 0xFF with a borrow (`alu` row 10): no carry comes out of bit 3 when the second operand's complement is
+  added, so 0 (section 4.13, the STATUS register's DC, whose text names the subtractions without a borrow).
+
+No difference but in the steps: a skip over a two-word instruction is a step more in MPLAB X, the second word run as a NOP
+(`flow` row 40), as section 4.7.1 has it; here the skip's one step leaves both words behind.
+
+Open, neither called wrong:
+
+- RA4 driven to 1 with nothing on it (`ports` row 24): 1 in MPLAB X, 0 here. Its output is open drain (section 9.1), its
+  level then the circuit's.
+- A holding register never loaded before a write (`tables` row 65): 0x00 in MPLAB X, 0xFF here. Section 5.5 asks for all eight
+  to be loaded and does not say.
+- GIE lets a pending interrupt in an instruction earlier in MPLAB X (`interrupts`); Timer0's count after a write (`timers` row
+  28); TXIF an instruction later (`usart`).
