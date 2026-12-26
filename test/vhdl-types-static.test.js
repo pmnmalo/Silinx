@@ -1,6 +1,7 @@
 // The values of VHDL's choices (#10242, core/vhdl-types-static.js): a case's choice that is a signal, a variable or a loop's
 // parameter, and the choice of an aggregate with others outside the range it is given to, are errors at their line, in
-// every design check; what is legal, and what is not decided (a generic, a constant's value from one), has nothing said.
+// every design check; a computed one in a with … select and a package's
+// deferred constant in a case's, which XST builds wrong, are warnings; what is legal, and what XST takes, has nothing said.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkVhdlTypes } from '../core/vhdl-types.js';
@@ -39,7 +40,7 @@ test('a choice that is a signal, a variable or a loop\'s parameter is an error',
   assert.deepEqual(both(design(caseOn('s', 'work.p.g'), '', { before })), ['6 error choice-static A choice is a constant value, and work.p.g is a signal: compare it with an if, as in if s = work.p.g then.']);
 });
 
-test('a constant choice, and what is not decided, has nothing said', () => {
+test('a constant choice, and one that XST takes, has nothing said', () => {
   const G = { generic: 'generic (g : integer := 1; gv : std_logic_vector(1 downto 0) := "01");' };
   for (const [sel, choice, decl] of [
     ['s', '"01"'], ['n', '1'], ['n', '0 to 1'], ['s', 'c', 'constant c : std_logic_vector(1 downto 0) := "01";'],
@@ -52,6 +53,36 @@ test('a constant choice, and what is not decided, has nothing said', () => {
   // (a generate's and a function's parameter)
   assert.deepEqual(both(design("g : for i in 0 to 1 generate process (n, e) begin case n is when i => q(i) <= e; when others => q(i) <= '0'; end case; end process; end generate;")), []);
   assert.deepEqual(both(design('y <= pick(n, 1, e, f);', 'function pick (a, b : integer; c, d : std_logic) return std_logic is begin case a is when b => return c; when others => return d; end case; end pick;')), []);
+});
+
+test('the choices that XST builds wrong are warnings: a computed one in a with … select, a package\'s deferred constant in a case\'s', () => {
+  const G = { generic: 'generic (g : integer := 1; gv : std_logic_vector(1 downto 0) := "01");' };
+  const LOST = w => [`5 warning choice-select ISE's XST loses the assignment of a with … select when a choice is neither a literal nor a constant with a literal, as ${w}: write one of the two.`];
+  const sel = (on, choice) => `with ${on} select y <= e when ${choice}, f when others;`;
+  // (each as measured on XST 14.7: its assignment lost)
+  const ARRAY = 'type a is array (0 to 1) of integer; constant c : a := (1, 2);';
+  for (const [on, choice, decl, at = choice] of [['n', 'g'], ['s', 'gv'], ['s', '"00" | gv', '', 'gv'], ['n', 'g + 1'], ['n', '0 to g'], ['n', 'c', 'constant c : integer := g;'], ['n', 'c', 'constant c : integer := g + 1;'],
+    ['s', 'c', 'constant c : std_logic_vector(1 downto 0) := std_logic_vector(to_unsigned(1, 2));'], ['s', 'std_logic_vector(to_unsigned(1, 2))', '', 'to_unsigned(1, 2)'], ['n', 'c(0)', ARRAY], ['n', 'd', `${ARRAY} constant d : integer := c(1);`]])
+    assert.deepEqual(both(design(sel(on, choice), decl, G)), LOST(at), `${choice} ${decl}`);
+  // (a literal, or a constant with one; and what was not measured)
+  for (const [on, choice, decl] of [['n', '1'], ['n', '0 to 1'], ['s', 'c', 'constant c : std_logic_vector(1 downto 0) := "01";'], ['n', 'g', 'constant g : integer := 1;'],   // (the architecture's g, not the generic)
+    ['n', 'c', 'constant b : integer := 1; constant c : integer := b + 1;'], ['s', "c & '1'", "constant c : std_logic := '0';"], ['st', 'k1', 'type t2 is (k1, k2); signal st : t2;'], ['n', "k'length"]])
+    assert.deepEqual(both(design(sel(on, choice), decl, G)), [], `${choice} ${decl}`);
+  // (a generate's parameter: not measured)
+  assert.deepEqual(both(design("i0 : for i in 0 to 1 generate with n select q(i) <= e when i, f when others; end generate;")), []);
+
+  // (the constant's value in the package, `value`, or in its body; `inside`: the body's function's)
+  const pkg = (value, inside = '') => ({ before: `package p is constant c : integer${value}; function f (n : integer) return integer; end p;
+package body p is ${value ? '' : 'constant c : integer := 1; '}function f (n : integer) return integer is begin ${inside} return 0; end f; end p;\n` });
+  const STOPS = w => [`7 warning choice-deferred ISE's XST stops at a choice with a constant whose value is in the package's body, ${w}: write a literal, or give the constant its literal in the package.`];
+  for (const choice of ['work.p.c', 'work.p.c + 1', '0 to work.p.c']) assert.deepEqual(both(design(caseOn('n', choice), '', pkg(''))), STOPS('work.p.c'), choice);
+  assert.deepEqual(both(design(sel('n', 'work.p.c'), '', pkg(''))), LOST('work.p.c').map(m => m.replace(/^5/, '7')), 'a with … select loses it');
+  // (a constant made from it: XST stops at the constant, whatever the choice)
+  assert.deepEqual(both(design(caseOn('n', 'd'), 'constant d : integer := work.p.c;', pkg(''))), []);
+  assert.deepEqual(both(design(caseOn('n', 'c'), '', pkg('')).replace('entity t', 'use work.p.all; entity t')), STOPS('c'), 'by a use clause');
+  assert.deepEqual(both(design(caseOn('n', 'work.p.c'), '', pkg(' := 1'))), [], 'its literal in the package');
+  assert.deepEqual(both(design(caseOn('n', '1'), '', pkg('', 'case n is when c => return 1; when others => null; end case;'))), [], 'in the package\'s body, after its value');
+  assert.deepEqual(both(design('y <= e when n = work.p.c else f;', '', pkg(''))), [], 'not a choice');
 });
 
 const OUT = (choice, range, of) => [`5 error choice-range Choice ${choice} is not in the range ${range} of ${of}: an aggregate with others takes the indexes of its target.`];
@@ -84,15 +115,21 @@ test('an aggregate that is right, with its own range, or whose range is not know
 });
 
 test('the design checks say them, once each, with their help; a comment silences one', () => {
-  const run = (text) => {
+  const run = (text, lint = false) => {
     const sources = [{ path: 't.vhd', lang: 'vhdl', text }], lib = compile(sources), d = elaborate(lib, 't');
     assert.deepEqual([...lib.errors, ...d.diags], [], 'the compiler itself takes them');
-    return designChecks(lib, d, { sources, lint: false });
+    return designChecks(lib, d, { sources, lint });
   };
   const text = design(`${caseOn('s', 'k')}\n  q <= (9 => e, others => '0');`);
   const found = run(text);
   assert.deepEqual(found.map(d => `${d.severity} ${d.line} ${d.check}`), ['error 5 static-choice', 'error 6 aggregate-range']);
   for (const d of found) { assert.equal(hintFor(d).id, d.check); assert.equal(hintFor({ message: d.message }).id, d.check); }
   assert.deepEqual(run(text.replace("others => '0');", "others => '0');   -- silinx: ignore aggregate-range")).map(d => d.check), ['static-choice']);
+  // (the warnings: off with the design checks' others, silenced by a comment)
+  const lost = design('with n select y <= e when g, f when others;\n  q <= w & w;', '', { generic: 'generic (g : integer := 1);' });
+  const [w] = run(lost, true).filter(d => d.check === 'literal-choice');
+  assert.equal(`${w.severity} ${w.line}`, 'warning 5'); assert.equal(hintFor(w).id, 'literal-choice'); assert.equal(hintFor({ message: w.message }).id, 'literal-choice');
+  assert.deepEqual(run(lost), []);
+  assert.deepEqual(run(lost.replace('others;', 'others;   -- silinx: ignore literal-choice'), true).filter(d => d.check === 'literal-choice'), []);
   assert.deepEqual(run(design(`${caseOn('s', '"01"')}\n  q <= (7 => e, others => '0');`)), [], 'the corrected design has none');
 });

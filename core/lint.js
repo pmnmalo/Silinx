@@ -35,7 +35,7 @@ import { driverChecks } from './lint-drivers.js';
 import { vhdlTypeRules } from './lint-vhdl-types.js';
 
 export const LINT_CHECKS = ['latch', 'sensitivity', 'comb-loop', 'unassigned-output', 'unused-input', 'unused-inout', 'unused-signal',
-  'unassigned-signal', 'clock-as-data', 'data-as-clock', 'blocking', 'nonblocking', 'case-default', 'name-case', 'integer-range'];
+  'unassigned-signal', 'clock-as-data', 'data-as-clock', 'blocking', 'nonblocking', 'case-default', 'name-case', 'integer-range', 'literal-choice'];
 export const RULE_CHECKS = ['mode-in', 'mode-out', 'type-mismatch', 'missing-library', 'expression-type', 'operator-brackets', 'static-choice', 'aggregate-range', 'wire-procedural', 'reg-continuous', 'multi-driver'];
 
 // ------------------------------------------------------------------------- tree helpers

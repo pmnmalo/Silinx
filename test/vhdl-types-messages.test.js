@@ -9,11 +9,13 @@ import { hintFor } from '../core/hints.js';
 import { hdlText } from '../web/js/i18n-hdl.js';
 import { vhdlTypeText } from '../web/js/i18n-vhdl-types.js';
 
-const design = (body, uses = 'use ieee.std_logic_1164.all; use ieee.numeric_std.all;') => `library ieee; ${uses}
+const design = (body, uses = 'use ieee.std_logic_1164.all; use ieee.numeric_std.all;') => `package late is constant k : integer; end late;
+package body late is constant k : integer := 1; end late;
+library ieee; ${uses}
 entity sub is generic (g : integer := 1); port (d : in std_logic_vector(3 downto 0)); end sub;
 architecture r of sub is begin end r;
 library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
-entity t is port (a, b, c : in std_logic; v : in std_logic_vector(3 downto 0); u : in unsigned(3 downto 0); y : out std_logic; q : out std_logic_vector(3 downto 0)); end t;
+entity t is generic (num : integer := 1); port (a, b, c : in std_logic; v : in std_logic_vector(3 downto 0); u : in unsigned(3 downto 0); y : out std_logic; q : out std_logic_vector(3 downto 0)); end t;
 architecture rtl of t is
   type st is (idle, run); signal s : st; signal k : boolean; signal n : integer range 0 to 15; signal m : unsigned(3 downto 0); signal txt : string(1 to 4);
   function f (x : integer) return std_logic is begin return 1; end f;
@@ -66,6 +68,8 @@ const CASES = [
   [inProc('case v is when std_logic_vector(u) => null; when others => null; end case;'), 'choice-static', 'A choice is a constant value, and u is a signal: compare it with an if, as in if v = std_logic_vector(u) then.', 'Uma escolha é um valor constante, e u é um sinal: compare com um if, como em if v = std_logic_vector(u) then.'],
   ['process (a) variable x : integer; begin case n is when x => null; when others => null; end case; end process;', 'choice-static', 'A choice is a constant value, and x is a variable: compare it with an if, as in if n = x then.', 'Uma escolha é um valor constante, e x é uma variável: compare com um if, como em if n = x then.'],
   [inProc('for i in 0 to 1 loop case n is when i => null; when others => null; end case; end loop;'), 'choice-static', "A choice is a constant value, and i is a loop's parameter: compare it with an if, as in if n = i then.", 'Uma escolha é um valor constante, e i é o parâmetro de um ciclo: compare com um if, como em if n = i then.'],
+  ['with n select y <= a when num, b when others;', 'choice-select', "ISE's XST loses the assignment of a with … select when a choice is neither a literal nor a constant with a literal, as num: write one of the two.", 'O XST do ISE perde a atribuição de um with … select quando uma escolha não é um literal nem uma constante com um literal, como num: escreva um dos dois.'],
+  [inProc('case n is when work.late.k => null; when others => null; end case;'), 'choice-deferred', "ISE's XST stops at a choice with a constant whose value is in the package's body, work.late.k: write a literal, or give the constant its literal in the package.", 'O XST do ISE para numa escolha com uma constante cujo valor está no corpo do package, work.late.k: escreva um literal, ou dê à constante o seu literal no package.'],
   ["q <= (4 => a, others => '0');", 'choice-range', 'Choice 4 is not in the range 3 downto 0 of q: an aggregate with others takes the indexes of its target.', 'A escolha 4 não está na gama 3 downto 0 de q: um agregado com others usa os índices do seu destino.'],
 ];
 
@@ -99,8 +103,8 @@ test('every way to correct written in the code has its Portuguese; what is not a
 
 test('each message has its help, found by its text too', () => {
   for (const [, rule, en] of CASES) {
-    const id = { 'mixed-logic': 'operator-brackets', 'choice-static': 'static-choice', 'choice-range': 'aggregate-range' }[rule] || 'expression-type', h = hintFor({ check: id, message: en });
+    const id = { 'mixed-logic': 'operator-brackets', 'choice-static': 'static-choice', 'choice-range': 'aggregate-range', 'choice-select': 'literal-choice', 'choice-deferred': 'literal-choice' }[rule] || 'expression-type', h = hintFor({ check: id, message: en });
     assert.equal(h.id, id);
-    if (['mixed-logic', 'condition', 'operator', 'choice-static', 'choice-range'].includes(rule)) assert.equal(hintFor({ message: en })?.id, id);
+    if (['mixed-logic', 'condition', 'operator', 'choice-static', 'choice-range', 'choice-select', 'choice-deferred'].includes(rule)) assert.equal(hintFor({ message: en })?.id, id);
   }
 });

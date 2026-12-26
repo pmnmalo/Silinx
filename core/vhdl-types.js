@@ -16,16 +16,16 @@ import { COMPONENTS_ONLY, standardPackage } from './vhdl-types-std.js';
 import { Declarer, Scope } from './vhdl-types-scope.js';
 import { valueMethods } from './vhdl-types-values.js';
 import { Resolver } from './vhdl-types-resolve.js';
-import { varying } from './vhdl-types-static.js';
+import { losesInXst, varying } from './vhdl-types-static.js';
 import { boundsOfName, subtypeBounds } from './vhdl-types-width.js';
 import { typeMessage } from './vhdl-types-messages.js';
 
 /** Each rule's severity (#9697, the maintainer's decision): an error is what the language does not allow, the
- *  conversion of an aggregate too, whatever a synthesizer makes of it. */
+ *  conversion of an aggregate too, whatever a synthesizer makes of it; a warning, a choice that XST builds wrong (#10242). */
 export const TYPE_SEVERITY = {
   condition: 'error', operator: 'error', 'mixed-logic': 'error', argument: 'error', 'argument-count': 'error', conversion: 'error', 'conversion-literal': 'error',
   'conversion-aggregate': 'error', qualified: 'error', port: 'error', generic: 'error', choice: 'error', index: 'error', indexed: 'error', range: 'error', element: 'error', value: 'error',
-  'choice-static': 'error', 'choice-range': 'error',
+  'choice-static': 'error', 'choice-range': 'error', 'choice-select': 'warning', 'choice-deferred': 'warning',
 };
 export const TYPE_RULES = Object.keys(TYPE_SEVERITY);
 
@@ -75,6 +75,7 @@ export class Pass {
     if (std) for (const u of known.uses) s.imports.push({ from: this.packageScope(...u.split('.')), name: null });
     else { this.file = known.file; this.uses(known.u, s); s.unknown ||= !!known.u.open; }
     for (const d of std ? known.decls : known.u.decls) this.declarer.declare(d, s);
+    if (!std) for (const d of known.u.decls) if (d.k === 'obj' && d.cls === 'constant' && !d.init) for (const x of s.names.get(d.name) || []) x.deferred = true;
     this.file = file;
     return s;
   }
@@ -92,6 +93,7 @@ export class Pass {
     this.uses(known.u, s);
     for (const d of [...known.u.generics, ...known.u.ports, ...known.u.decls]) this.declarer.declare(d, s);
     for (const p of known.u.ports) for (const d of s.names.get(p.name) || []) d.port = true;
+    for (const g of known.u.generics) for (const d of s.names.get(g.name) || []) if (d.node === g) d.generic = true;
     this.file = file;
     return s;
   }
@@ -181,7 +183,7 @@ export class Pass {
       }
       case 'selasg': {
         const set = this.value(s.e, scope), t = this.target(s.t, scope);
-        for (const a of s.alts) { this.waves(a.e, t, s, scope); this.choices(a.ch, set, scope, s.e); }
+        for (const a of s.alts) { this.waves(a.e, t, s, scope); this.choices(a.ch, set, scope, s.e, true); }
         break;
       }
       case 'call': this.procedure(s.p, scope); break;
@@ -208,13 +210,16 @@ export class Pass {
       if (w.after) this.expect(w.after, this.standard.time, scope, 'value');
     }
   }
-  choices(ch, set, scope, on) {
+  /** A case's choices, or a with … select's (`select`), on `on`. */
+  choices(ch, set, scope, on, select = false) {
     for (const c of ch) {
       if (c.k === 'others') continue;
       const got = this.rangeTypes(c, scope);
       if (!isAny(set) && !isAny(got) && !set.some(t => got.some(x => unify(x, t)))) { this.report('choice', c, { set: got, wanted: set }); continue; }
       const v = varying(this, c, scope);
-      if (v) this.report('choice-static', c, { of: v.e, what: v.what, on });
+      if (v) { this.report('choice-static', c, { of: v.e, what: v.what, on }); continue; }
+      const lost = losesInXst(this, c, scope, select);
+      if (lost) this.report(lost.rule, c, { of: lost.e });
     }
   }
   procedure(p, scope) {
