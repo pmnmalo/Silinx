@@ -89,6 +89,18 @@ test('s6/timing: the model of a part\'s speed grade (#7066): -2\'s the Mimas V2\
   }
 });
 
+test('#11073 nextpnr is given a LUT RAM\'s delays: its output after the clock, its address, its data and write enable before it, the part\'s grade\'s', () => {
+  // a RAM64X1D: the write address on D, the read's on C, the data on DX
+  const pins = ['CLK', 'CE', 'DX', 'C6', 'D6'], cfg = { C6RAMMODE: 'DPRAM64', D6RAMMODE: 'DPRAM64', C6LUT: '#RAM:O6=0x0', D6LUT: '#RAM:O6=0x0', DDI1MUX: 'DX', CDI1MUX: 'DX', WEMUX: 'CE', CLKINV: 'CLK' };
+  const design = { name: 'top', insts: [{ ...inst('m', 'SLICEM', cfg, 'SLICE_X2Y2'), tile: 'CLEXM_X1Y2', placed: false }, ...[...pins, 'o'].map(p => ({ ...inst(`t${p}`, 'TIEOFF'), placed: false }))],
+    nets: [...pins.map(p => ({ name: `n${p}`, outpins: [{ inst: `t${p}`, pin: 'O' }], inpins: [{ inst: 'm', pin: p }] })), { name: 'q', outpins: [{ inst: 'm', pin: 'C' }], inpins: [{ inst: 'to', pin: 'I' }] }] };
+  for (const [part, m] of [['xc6slx9csg324-3', S6_SPEED_3], ['xc6slx9csg324-2', S6_SPEED_2]]) {
+    const t = siteNetlist({ ...design, part }, {}).modules.top.cells.m.parameters.TMG, T = { ...m.arcs, ...m.arcs.classes['CLEXM lm'] }, ps = ns => Math.round(ns * 1000);
+    const arcs = [`c C6 C ${ps(T.Tilo)}`, `c D6 D ${ps(T.Tilo)}`, 'k CLK r', `s DX CLK ${ps(T.TdsRamDX)}`, `s D6 CLK ${ps(T.TasRam[5])}`, `s CE CLK ${ps(T.Tceck)}`, `q C CLK ${ps(T.TshckoRam)}`, `q D CLK ${ps(T.TshckoRam)}`];
+    assert.deepEqual([t.trim().split(';'), ps(T.TasRam[5]) > 0], [arcs, true], part);
+  }
+});
+
 test('s6/timing: a design routed by the open flow timed: its clock\'s period and critical path, its pads\' paths', async () => {
   const part = 'xc6slx16csg324-3', { device } = s6Device(part);
   // (placed and routed by nextpnr, #2824, #4776: the pads on the Nexys3's switches and LEDs)

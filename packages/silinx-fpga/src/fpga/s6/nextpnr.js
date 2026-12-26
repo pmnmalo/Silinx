@@ -60,9 +60,8 @@ const str = s => `${s} `;
  */
 export function siteNetlist(design, { top = design.name, fixed = new Map(), chains = [], generalOk = new Set(), device }) {
   const cells = {}, netnames = {};
-  // (the part's grade's delays, #7066; a LUT RAM's setups are not measured ones: they judge a routing, periodOf's, they do
-  // not steer it, #9905)
-  const arcs = arcsS6(design, speedModelS6(design.part), { lutRams: false });
+  // (the part's grade's delays, #7066; a LUT RAM's too, #11073)
+  const arcs = arcsS6(design, speedModelS6(design.part));
   const ins = new Map();
   for (const inst of design.insts) {
     cells[inst.name] = { type: cellType(inst.type), port_directions: {}, connections: {}, attributes: {}, parameters: {} };

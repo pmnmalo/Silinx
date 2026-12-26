@@ -112,10 +112,10 @@ export function padUnmeasuredS6(inst, model = S6_SPEED_3) {
 /**
  * The arcs function of a design for timingGraph (instArcs's shape: { comb, setup, clkToOut, input, output, clock }):
  * a slice's by its settings and site class, a block RAM's and a DSP48A1's on their pins in use, an IOB's input (I,
- * Tiopi), output and output enable (O and T, Tioop: trce's Tiotp is the same, #10755). lutRams false: without the LUT RAMs' (nextpnr's netlist, nextpnr.js). limits: with
+ * Tiopi), output and output enable (O and T, Tioop: trce's Tiotp is the same, #10755). limits: with
  * the least periods inside a DSP48A1 (#10488), for a period: no pin has them.
  */
-export function arcsS6(design, model = S6_SPEED_3, { lutRams = true, limits = false } = {}) {
+export function arcsS6(design, model = S6_SPEED_3, { limits = false } = {}) {
   const ins = new Map(), outs = new Map(), consts = new Map(), add = (m, i, p) => (m.get(i) ?? m.set(i, []).get(i)).push(p);
   for (const n of design.nets) { for (const p of n.inpins) add(ins, p.inst, p.pin); for (const p of n.outpins) add(outs, p.inst, p.pin); }
   for (const n of design.nets) if (isConstNet(n)) for (const p of n.inpins) (consts.get(p.inst) ?? consts.set(p.inst, new Map()).get(p.inst)).set(p.pin, /^[vp]/i.test(n.type) ? 1 : 0);
@@ -126,7 +126,7 @@ export function arcsS6(design, model = S6_SPEED_3, { lutRams = true, limits = fa
       for (const pin of ['O', 'T']) if ((ins.get(inst.name) ?? []).includes(pin)) out.output.push([pin, padDelaysS6(inst, model).Tioop]);
       return out;
     }
-    const a = /^SLICE/.test(inst.type) ? sliceArcs6(inst, { ...model.arcs, ...(model.arcs.classes?.[siteClass(inst)] ?? {}) }, lutRams ? ins.get(inst.name) : [])
+    const a = /^SLICE/.test(inst.type) ? sliceArcs6(inst, { ...model.arcs, ...(model.arcs.classes?.[siteClass(inst)] ?? {}) }, ins.get(inst.name))
       : hardArcs6(inst, ins.get(inst.name) ?? [], outs.get(inst.name) ?? [], model.arcs, consts.get(inst.name));
     // (a limit: a path from the register to itself, on a pin of its name, whatever the routing)
     if (limits) for (const [name, d] of a.limits ?? []) { a.clkToOut.push([name, d]); a.setup.push([name, 0, 0, undefined, undefined, true]); }

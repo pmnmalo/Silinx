@@ -710,8 +710,8 @@ LUT RAM, a shift register, a block RAM's port (whose clock pin then sets none of
 flip-flop or a latch becomes its site's own inversion, no LUT; and what reads a
 clock as data (a LUT, a pin) reads it from the pad's input buffer, before the global one, since of the 16 global clock lines only
 0 to 7 have a switch to a LUT's inputs. A LUT RAM's read and write and a shift register's output, cascade output (MC31), data, address and write
-enable are timed (`memArcs`) with the delays ISE's trce gives them at each speed grade (`packages/silinx-fpga/research/s6/mem-arcs6.mjs`, #10392); a LUT
-RAM's only judge the routings, nextpnr is not given them. So is the carry chain (`carry` in the models): by stage and by the slice's
+enable are timed (`memArcs`) with the delays ISE's trce gives them at each speed grade (`packages/silinx-fpga/research/s6/mem-arcs6.mjs`, #10392),
+and nextpnr routes with them too (#11073). So is the carry chain (`carry` in the models): by stage and by the slice's
 tile, a flip-flop's setup in the arcs that end at it (`packages/silinx-fpga/research/s6/carry-arcs6.mjs`, #10432). A wire that passes over a
 column of block RAMs, of DSP48A1s or of the clocks is longer than the same wire over slices, by the column and by the wire's class
 (single, double, quad): the analysis counts it from where the route's switches are (`src/fpga/s6/wire-columns.js`, #10540), at each speed
