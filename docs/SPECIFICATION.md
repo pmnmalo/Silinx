@@ -1467,8 +1467,8 @@ it needs the emulation.
   line `ipecmd`: `-TPPKOB4 -TS<serial> -P24FJ1024GB610 -M -F<hex> -Y -OL` (its PKOB4 picked by its USB serial number;
   the whole device programmed, verified, released from reset to run); a PKOB4 with no serial number, the first ipecmd
   finds (a NOTE says so). `config.json`'s `paths.ipecmd` names it, else the PATH's `ipecmd.sh` / `ipecmd`, else the newest
-  of MPLAB X's install folders (`/Applications/microchip/mplabx/<version>/mplab_platform/bin/`, `/opt/microchip/mplabx/…`,
-  `C:\Program Files\Microchip\MPLABX\…`); Silinx never installs it. Its lines in the console, its errors said with
+  of MPLAB X's install folders (`/Applications/microchip/mplabx/<version>/`, `/opt/microchip/mplabx/…`,
+  `C:\Program Files\Microchip\MPLABX\…`: in its `mplab_platform/mplab_ipe/` or `mplab_platform/bin/`, #10951); Silinx never installs it. Its lines in the console, its errors said with
   what to do (`… (no PKOB4 found: is the board connected, and not used by another program, MPLAB X or MPLAB IPE?)`,
   `… (the PKOB4 found no PIC24: is the board powered and its PIM in place?)`, a verify that fails). With no ipecmd the
   local server's Program says why and offers the `.hex` to load with MPLAB IPE (**Program the PIC24 Board**). A browser
