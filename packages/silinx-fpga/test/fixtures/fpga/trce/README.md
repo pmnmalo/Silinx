@@ -50,6 +50,10 @@ a net whose driver's pin has seven branches or more, in the same two routings; t
 `isqrt-yb.xdl.gz` (#10132): Silinx's routing, with nextpnr, of examples/isqrt-fpga (XC3S250E-CP132, seed 1), whose critical path
 leaves a carry chain by YB (trce's minimum period 6.997 ns).
 
+`wire-reach.json.gz` (#11024): ISE 14.7's delay of 161 connections of four of Silinx's examples (blinky, lock, selftest, uart) on the four
+boards' dies, each with its PIPs, routed with nextpnr: every one with a hex across a block RAM or DCM column or turning at the die's edge,
+or a long line, and no branch on its way (`kind`: the largest of the four). The model was not fitted on these designs.
+
 `pads-trce.json` (#10075): trce's data sheet (each input's setup and hold, each output's clock to pad, ns) of six of these routings:
 hard_prim and mult_reg on LVCMOS33, stopwatch, stopwatch-ram, micro80-ram and isqrt-yb on LVCMOS25. What a wire into an
 output pad adds, the one figure fitted, was not fitted on the last four; trce's own delays are the same in every report.

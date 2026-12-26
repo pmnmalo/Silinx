@@ -24,6 +24,7 @@
 import { clockSources } from './timing-checks.js';
 import { instArcs, padDelays } from './timing-arcs.js';
 import { derivedClocks, derivedSkew, isConstNet } from './timing-clocks.js';
+import { reachDelay } from './timing-reach.js';
 export { instArcs } from './timing-arcs.js';
 export {
   checkCross, checkOffsets, checkPeriods, checkSwitching, clockPort, clockRequirement, clockSources, parseOffsets,
@@ -61,12 +62,18 @@ export const SPEED_4 = {
   // hard_addr: those into a block RAM's address, BRAM_ADDRA_B…, 0.18 ns short with the delay of the others, #10069: fitted on
   // 198 connections of two designs, rms error 0.08 ns, and 0.08 on the 39 of two others. The others' is about 0.1 ns long for
   // the data and a multiplier's operands, kept: without it the periods through a multiplier are shorter than trce's)
-  wire: [0, 0, 0.345, 0.269, 0.350, 0.445, 0.208, 0.414, 0.162, 0.3, 0.240, 0, 0.423],
+  wire: [0, 0, 0.345, 0.269, 0.350, 0.445, 0.208, 0.414, 0.116, 0.3, 0.240, 0, 0.423],
   branch: [0, 0, 0.027, 0.013, 0.018, 0, 0.213, 0.033, 0, 0, 0, 0, 0],
   // added at a LUT's input pin 1..4 (F1 / G1 … F4 / G4): ISE's delay differs by the pin (#1359: fitted on the residuals
   // of 31 748 connections of 9 designs, reportgen -delay; the same in every design, inputs 3 and 4 the fastest; the
   // common offset set on trce's periods of 114 routings: mean −0.37 % → +0.09 %)
   lutPin: [0.06, 0, -0.06, -0.05],
+  // what the part of a wire the path goes along adds to its class's figure (#11024): a hex that crosses a block RAM column
+  // (hexBram) or the DCMs' (hexDcm), or that turns at the die's edge (hexTurn), the clock spine adding nothing; a long line, by the
+  // tile (longTile; one net has it the other way, #11072). Fitted with pad.wire and the pads' input wire (wire[WIRE.IO], 0.162 before)
+  // on 27 179 connections of eight designs on the four boards' dies; of the 10 703 of the four designs left out (blinky, lock,
+  // selftest, uart), 62 were more than 0.3 ns from ISE's, 25 with it
+  reach: { hexBram: 0.105, hexDcm: 0.307, hexTurn: 0.28, longTile: 0.01 },
   dist: { base: 0.55, perTile: 0.1, knee: 12, far: 0.03 },
   // logic: [SLICEL, SLICEM]
   slice: {
@@ -119,15 +126,14 @@ export const SPEED_4 = {
   // Tiopi pad -> I (early: less by this at its earliest), Tioop O1 -> pad: trce's (#10075), those of LVCMOS25 at
   // 12 mA, SLOW for an I/O standard not in std and a drive not in drives (mA: [SLOW, FAST], #10164: each as trce gives it; no
   // output on 1.8, 1.5 or 1.2 V was measured: the bit database has none); wire: added to a wire into an output
-  // pad's O1, which the wires' classes have short (the median of 111 connections of eight designs; 0.008 ns off on the 83
-  // of five others). The IOB's registers' (#96, #10164): trce's, one value each on ten routings: Tiockiq clock -> IQ1 / IQ2, Tioock the
+  // pad's O1, which the wires' classes have short (fitted with reach, #11024; 0.170 before it). The IOB's registers' (#96, #10164): trce's, one value each on ten routings: Tiockiq clock -> IQ1 / IQ2, Tioock the
   // setup at O1, Tioock2 at O2, Tiotck at T1 (T2, which the flow never uses, taken the same), Tioceck at ICE, OCE and TCE, Tiosrck at SR of the
-  // input registers and of the output and output-enable ones (synchronous); wireIQ, wireT: added to a wire out of IQ1 / IQ2 and into T1
-  // (the medians of 64 and 5 connections; on 35 and 8 of two designs held out, the rms error from 0.35 to 0.14 and 0.26 to 0.06 ns); wireO2, wireCtl: into O2,
-  // and into SR, REV and the enables (the medians of 12 and 96 connections; on 14 and 64 of three designs held out, from 0.41 to 0.32 and
-  // 0.32 to 0.22 ns)
+  // input registers and of the output and output-enable ones (synchronous); wireIQ, wireT: added to a wire out of IQ1 / IQ2 and into T1;
+  // wireO2, wireCtl: into O2, and into SR, REV and the enables. The four are the medians of 40, 5, 8 and 38 connections of four designs,
+  // over reach's (#11024; 0.271, 0.243, 0.137 and 0.173 before it); on 33, 16, 14 and 110 of four designs held out the rms error is 0.08,
+  // 0.13, 0.13 and 0.17 ns
   pad: {
-    Tiopi: 1.300, Tioop: 3.248, early: 0.260, wire: 0.170, wireIQ: 0.271, wireT: 0.243, wireO2: 0.137, wireCtl: 0.173,
+    Tiopi: 1.300, Tioop: 3.248, early: 0.260, wire: 0.138, wireIQ: 0.228, wireT: 0.168, wireO2: 0.164, wireCtl: 0.121,
     Tiockiq: 0.508, Tioock: 0.684, Tioock2: 0.650, Tiotck: 0.483, Tioceck: 0.737, Tiosrck: { I: 1.259, O: 0.952, T: 0.952 },
     std: {
       LVCMOS33: { Tiopi: 1.726, Tioop: 2.983, drives: { 2: [7.853, 7.438], 4: [4.460, 4.083], 6: [3.603, 2.959], 8: [3.260, 2.912], 12: [2.983, 2.864], 16: [2.996, 2.864] } },
@@ -144,11 +150,11 @@ export const SPEED_4 = {
     // a DCM's clocks (#601), each on a global buffer: from the arrival at its CLKIN to the flip-flops' (trce's clock path:
     // the input, Tdcmino, the buffer and the global line), fitted with the model's data paths to trce's
     // data sheet of Silinx's routing of six DCM designs (research/s3e-route/dcm-timing.mjs, dcm-timing-compare.mjs:
-    // 27 setup, 27 hold, 27 clock to pad). [latest (clock to pad), earliest (setup), hold] ns: pad, CLKIN from a pad
+    // 27 setup, 27 hold, 27 clock to pad; pad again with reach, #11024: -1.466, -2.195, -1.513 before it). [latest (clock to pad), earliest (setup), hold] ns: pad, CLKIN from a pad
     // (deskewed, DESKEW_ADJUST 7, SYSTEM_SYNCHRONOUS); global, CLKIN from a global line (a cascade: after the first
     // DCM's clock); tap, each tap of DESKEW_ADJUST below 7 later (0: SOURCE_SYNCHRONOUS), from trce's Tdcmino. Between
     // two outputs trce counts no skew (within ±0.02 ns) and no uncertainty (0 on the Spartan-3E).
-    dcm: { pad: [-1.466, -2.195, -1.513], global: [0.02, 0.015, 0.02], tap: [0.176, 0.26, 0.176] },
+    dcm: { pad: [-1.357, -2.025, -1.345], global: [0.02, 0.015, 0.02], tap: [0.176, 0.26, 0.176] },
     // a global clock's load reached through general routing (#2224): later than on the global lines by a + b x the model's
     // delay of the general wires from where it leaves them (clockDetour), fitted to ISE's delay of the clock net's
     // connections (reportgen -delay, as trce's clock paths: 0.07-0.12 ns on the global lines) on 129 such loads of nine
@@ -307,28 +313,28 @@ export function nodeDelays(device, model = SPEED_4) {
 // ------------------------------------------------------------------ routed nets
 /**
  * The routing tree of a routed net: from its source nodes through its PIPs. Returns
- * { parent: Map node -> parent node (-1 for a source), children: Map node -> count } or null when a
- * PIP is not in the device.
+ * { parent: Map node -> parent node (-1 for a source), children: Map node -> count, at: Map node -> the
+ * tile of the PIP that reaches it } or null when a PIP is not in the device.
  */
 export function netTree(pips, sources, device) {
   const adj = new Map();
-  const edge = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b); };
+  const edge = (a, b, k) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push([b, k]); };
   for (const p of pips) {
     const k = device.tile(p.tile);
     const i = k === undefined ? -1 : device.findPip(k, p.from, p.to);
     if (i < 0) return null;
     const [a, b] = device.pipNodes(k, i);
-    edge(a, b);
-    if (device.pipIsBidi(k, i)) edge(b, a);
+    edge(a, b, k);
+    if (device.pipIsBidi(k, i)) edge(b, a, k);
   }
-  const parent = new Map(), children = new Map();
+  const parent = new Map(), children = new Map(), at = new Map();
   const q = [];
   for (const s of sources) if (!parent.has(s)) { parent.set(s, -1); q.push(s); }
   while (q.length) {
     const a = q.shift();
-    for (const b of adj.get(a) || []) if (!parent.has(b)) { parent.set(b, a); children.set(a, (children.get(a) || 0) + 1); q.push(b); }
+    for (const [b, k] of adj.get(a) || []) if (!parent.has(b)) { parent.set(b, a); at.set(b, k); children.set(a, (children.get(a) || 0) + 1); q.push(b); }
   }
-  return { parent, children };
+  return { parent, children, at };
 }
 
 /** The nodes from the source to `sink` in a tree (source first), or null when not reached. */
@@ -348,7 +354,8 @@ export function pathDelay(path, tree, device, model = SPEED_4) {
   for (let j = 1; j < path.length; j++) {
     const n = path[j], c = cls[n];
     if (c > WIRE.OUT) routed = true;
-    d += model.wire[c] + model.branch[c] * Math.max(0, (tree.children.get(n) || 0) - 1);
+    d += model.wire[c] + model.branch[c] * Math.max(0, (tree.children.get(n) || 0) - 1)
+      + reachDelay(c, tree.at?.get(n), tree.at?.get(path[j + 1]), device, model.reach);
   }
   const lut = model.lutPin && lutPinIndex(device)[path[path.length - 1]];
   const P = model.pad, end = path[path.length - 1];

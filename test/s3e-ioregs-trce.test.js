@@ -79,11 +79,11 @@ test('#10164 the model\'s wires into O2, and into SR, REV and the enables: neare
   }
   const rms = (e, k) => Math.sqrt(e.reduce((a, x) => a + x[k] ** 2, 0) / e.length);
   assert.deepEqual([errors.O2.length, errors.control.length], [14, 64]);
-  for (const [k, now, before] of [['O2', 0.319, 0.414], ['control', 0.222, 0.317]]) {
+  for (const [k, now, before] of [['O2', 0.128, 0.222], ['control', 0.199, 0.250]]) {
     for (const [i, want] of [now, before].entries()) assert.ok(Math.abs(rms(errors[k], i) - want) < 0.002, `${k}: rms ${rms(errors[k], i).toFixed(3)}`);
   }
-  // the periods: nearer trce's 9.290, 5.059 and 5.133, still short by wires one figure a pin cannot give (#10069)
-  for (const [n, want] of [['next_ddr', [8.974]], ['next_second', [4.914, 4.284]], ['next_ctl', [4.851]]]) {
+  // the periods: nearer trce's 9.290, 5.059 and 5.133 than before #11024 (8.974, 4.914, 4.851), still short
+  for (const [n, want] of [['next_ddr', [9.026]], ['next_second', [5.046, 4.602]], ['next_ctl', [5.106]]]) {
     const mine = periods(analyzeTiming(design(n), dev).clocks);
     assert.equal(mine.length, want.length, n);
     mine.forEach((p, i) => assert.ok(Math.abs(p - want[i]) < 0.002, `${n}: ${p}`));

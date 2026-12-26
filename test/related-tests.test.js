@@ -1091,7 +1091,7 @@ test('#10211 related tests: the static timing or the post-place & route model se
   const repo = sources(), fpga = 'packages/silinx-fpga/src/fpga/';
   for (const t of TIMED_MODEL_TESTS) assert.ok(repo[t] != null, t);
   assert.deepEqual(Object.keys(repo).filter((f) => TIMED_MODEL.test(f)).sort(),
-    [...['core/sdf', 'core/sim-model'].map(js), ...['timing-arcs', 'timing-checks', 'timing-clocks', 'timing'].map((n) => js(fpga + n))]);
+    [...['core/sdf', 'core/sim-model'].map(js), ...['timing-arcs', 'timing-checks', 'timing-clocks', 'timing-reach', 'timing'].map((n) => js(fpga + n))]);
   const { unit } = relatedTests(repo, ['timing-arcs', 'timing'].map((n) => js(fpga + n)));
   for (const t of TIMED_MODEL_TESTS) assert.ok(unit.includes(t), t);
   assert.ok(!unit.includes('test/sim-model-par-micro80.test.js'), 'the longer ones are the nightly\'s');

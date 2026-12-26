@@ -81,7 +81,7 @@ test('routed connection delays: the path in the net\'s tree, node delays and bra
   assert.equal(treePath(tree, device.node('CLB_X3Y0', 'X0')), null);
   const W = SPEED_4.wire, B = SPEED_4.branch, P1 = SPEED_4.lutPin[0];
   // OMUX0 has two branches (to LH0 and to E2BEG0): one extra branch load; F1 / G1: a LUT's input 1 (#1359)
-  close(pathDelay(treePath(tree, f1), tree, device), SPEED_4.base + W[WIRE.OMUX] + B[WIRE.OMUX] + W[WIRE.LONG] + W[WIRE.PIN] + P1);
+  close(pathDelay(treePath(tree, f1), tree, device), SPEED_4.base + W[WIRE.OMUX] + B[WIRE.OMUX] + W[WIRE.LONG] + 2 * SPEED_4.reach.longTile + W[WIRE.PIN] + P1);   // (two tiles along the long line, #11024)
   close(pathDelay(treePath(tree, g1), tree, device), SPEED_4.base + W[WIRE.OMUX] + B[WIRE.OMUX] + 2 * W[WIRE.DOUBLE] + P1);
   // no general routing wire on the path (a carry chain, F5 -> FXINA): no delay
   assert.equal(pathDelay([src, f1], { children: new Map() }, device), 0);
@@ -230,9 +230,9 @@ test('analyzeTiming: connection delays from the design\'s routing, or from the d
   const slow = design(net('d', [['a', 'XQ']], [['b', 'F1']], ['CLB_X1Y0 XQ0 -> OMUX0', 'CLB_X1Y0 OMUX0 -> E2BEG0', 'CLB_X2Y0 E2END0 -> E2BEG1', 'CLB_X3Y0 E2END1 -> F1_B_PINWIRE0']));
   const W = SPEED_4.wire, P1 = SPEED_4.lutPin[0];   // (b.F1: a LUT's input 1, #1359)
   const rf = analyzeTiming(fast, device), rs = analyzeTiming(slow, device);
-  close(rf.conns[0].delay, SPEED_4.base + W[WIRE.OMUX] + W[WIRE.LONG] + P1);
+  close(rf.conns[0].delay, SPEED_4.base + W[WIRE.OMUX] + W[WIRE.LONG] + 2 * SPEED_4.reach.longTile + P1);
   close(rs.conns[0].delay, SPEED_4.base + W[WIRE.OMUX] + 2 * W[WIRE.DOUBLE] + P1);
-  close(rs.period - rf.period, 2 * W[WIRE.DOUBLE] - W[WIRE.LONG]);
+  close(rs.period - rf.period, 2 * W[WIRE.DOUBLE] - W[WIRE.LONG] - 2 * SPEED_4.reach.longTile);
   assert.deepEqual(rf.conns.map(c => [c.net, c.from, c.to, c.crit]), [['d', 'a.XQ', 'b.F1', 1]]);
 });
 
@@ -300,7 +300,7 @@ test('block RAM and multiplier arcs, as trce times them (#457): clock to out, se
 test('static timing against trce on routed designs with block RAMs and multipliers (#457)', async () => {
   const { loadDeviceCache } = await import('../packages/silinx-fpga/src/fpga/device-node.js');
   const g = loadDeviceCache('xc3s250ecp132-4');
-  for (const [name, trce, period] of [['hard_prim', 7.147, 7.170], ['mult_reg', 8.722, 8.711], ['stopwatch', 12.719, 12.602]]) {
+  for (const [name, trce, period] of [['hard_prim', 7.147, 7.170], ['mult_reg', 8.722, 8.851], ['stopwatch', 12.719, 12.707]]) {
     const d = parseXdl(zlib.gunzipSync(fs.readFileSync(path.join(FIX, 'trce', `${name}.xdl.gz`))).toString('utf8'));
     const sta = analyzeTiming(d, g);
     assert.ok(Math.abs(sta.period - period) < 0.0005, `${name}: ${sta.period}`);
@@ -682,8 +682,8 @@ test('#601 static timing of a DCM\'s clocks against trce on routed designs: the 
     assert.equal(offs.filter(o => o.dir === 'in').length, t.setup.length, name);
   }
   const rms = a => Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length);
-  // (fitted: rms 0.124 / 0.098 / 0.115 ns, the paths between two clocks 0.179, the model's data paths' error)
-  for (const [k, max, r] of [['setup', 0.35, 0.14], ['hold', 0.25, 0.1], ['toPad', 0.4, 0.125], ['cross', 0.3, 0.19]]) {
+  // (fitted: rms 0.079 / 0.059 / 0.115 ns, 0.124 / 0.098 / 0.115 before #11024; the paths between two clocks, in no fit, 0.033, 0.179 before)
+  for (const [k, max, r] of [['setup', 0.2, 0.09], ['hold', 0.16, 0.07], ['toPad', 0.4, 0.125], ['cross', 0.07, 0.045]]) {
     assert.ok(err[k].length >= 9, k);
     assert.ok(Math.max(...err[k].map(Math.abs)) < max, `${k}: ${err[k].map(x => x.toFixed(3))}`);
     assert.ok(rms(err[k]) < r, `${k}: rms ${rms(err[k])}`);
@@ -874,8 +874,9 @@ test('#10075 the pads\' setup, hold and clock to pad against trce\'s, on six rou
     };
     for (const [k, e] of Object.entries(err)) {
       // (the hold was 0.5 ns under trce's: an input's hold that fails would have been said met; hard_prim's wires out of
-      // its input pads are 0.2 ns long in the model, its setup with them)
-      assert.ok(e.length >= 4 && Math.abs(mean(e)) < (name === 'hard_prim' && k === 'setup' ? 0.26 : 0.12), `${name}, ${k}: ${mean(e).toFixed(3)}`);
+      // its input pads are 0.2 ns long in the model, its setup with them; stopwatch's setup is late by 0.140, 0.116 before #11024, each
+      // of its inputs by 0.07 to 0.33: the safe side)
+      assert.ok(e.length >= 4 && Math.abs(mean(e)) < ({ 'hard_prim setup': 0.22, 'stopwatch setup': 0.15 }[`${name} ${k}`] ?? 0.12), `${name}, ${k}: ${mean(e).toFixed(3)}`);
     }
   }
 });

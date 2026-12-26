@@ -267,7 +267,7 @@ export function namedToolTests(f, tools, tests) {
 
 /** The Spartan-3E's static timing and the post-place & route model with its SDF (#10211), which the examples' timed
  *  simulations reach through the flow only (core/flow-ide.js), no import of theirs. */
-export const TIMED_MODEL = /^(?:core\/(?:sim-model|sdf)|packages\/silinx-fpga\/src\/fpga\/timing(?:-arcs|-checks|-clocks)?)\.js$/;
+export const TIMED_MODEL = /^(?:core\/(?:sim-model|sdf)|packages\/silinx-fpga\/src\/fpga\/timing(?:-arcs|-checks|-clocks|-reach)?)\.js$/;
 
 /** The timed simulations a change of TIMED_MODEL selects (#10211): the short one and vga-fpga's, in VHDL and in Verilog
  *  (35 s, 344 s and 386 s: PR 10137's timing broke vga's); the other examples' (sim-model-par-examples*, -micro80: 41

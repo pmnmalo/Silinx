@@ -696,6 +696,27 @@ pad-to-pad figures.
   feat_mult's outputs stay 0.26 ns short (long wires, eastward from the multiplier: #10069); feat_const_bram's hold, 0.35 long, is
   into a block RAM, whose hold margin the model does not have (0). Pad to pad has no data sheet in these designs: it is the
   sum of parts each checked, 0.2 (LVCMOS25) to 0.4 ns (LVCMOS33) more than before.
+- **What a wire crosses (#11024, 2026-12-26).** A wire's class had one delay, however far the path goes along it. ISE's delays (`reportgen
+  -delay`) of nextpnr's routings of twelve examples on the four boards' dies: a hex across a block RAM column is slower, one across
+  the DCMs' columns more, and one that turns at the die's edge; the clock spine adds nothing; a long line is slower by the tile. A figure per column crossed made the two small dies worse, so it is what is crossed that counts.
+  Fitted by least squares on 27,179 connections of eight designs, `pad.wire` and the class of the pads' input wires with them, as the
+  pads' figures had what the wires were short: `reach` 0.105 / 0.307 / 0.280 ns and 0.0100 a tile, `pad.wire` 0.138 (0.170 before), `io` 0.116 (0.162).
+  Then `wireIQ`, `wireT`, `wireO2`, `wireCtl` (0.228, 0.168, 0.164, 0.121), the medians of four designs, and the DCMs' arrival from a pad
+  (-1.357, -2.025, -1.345), on the six DCM designs' data sheets. rms error, ns, and connections more than 0.3 ns off:
+
+  | | before | now |
+  |---|---|---|
+  | connections of the four designs left out (10,703) | 0.071, 62 | 0.066, 25 |
+  | the XC3S100E's of them (2,676) | 0.069, 5 | 0.071, 14 |
+  | lock's of them (3,163) | 0.066, 8 | 0.066, 12 |
+  | setup / hold of 150 inputs | 0.186 / 0.167 | 0.139 / 0.125 |
+  | clock to pad of 173 outputs | 0.150 | 0.139 |
+  | the paths between two DCM clocks | 0.179 | 0.033 |
+
+  The XC3S100E's loss: a net whose long lines are driven at the die's bottom edge has the delay per tile the other way (#11072); no term
+  is fitted to it. Of the largest errors at a clock to pad, two that were early are earlier: inputs_low's o4 by 0.408 (0.376), bram_33's
+  do0 by 0.525 (0.493). The inputs' setup is 0.060 late in the mean (0.007). Of 45 periods 3 change: uart on the XC3S100E, 5.3 to
+  4.0 % under ISE's, and on the XC3S500E, by 3 ps; micro80 on the XC3S100E, 1.2 to 2.2 % over.
 - **Other standards, drives and slews, and a block RAM's hold (#10164, 2026-12-24)**, from trce's reports of seven more routings
   (six of them in test/fixtures/fpga/trce, `pads-10164-*`). An element's delay is one figure in every report, so none is fitted:
   Tioop by standard, drive and slew (`model.pad.std`, `drives`: 2.572 ns for LVCMOS25, 12 mA, FAST; 7.982 for LVTTL, 2 mA, SLOW),
@@ -807,7 +828,8 @@ gets a PCF in the form map writes (`silinxPcf`: a TIMEGRP of each clock's flip-f
 phase. The terms are fitted with the model's data paths, to trce's data sheet of Silinx's routing:
 three of them, the latest (clock to pad), the earliest (setup) and the one of the inputs' hold (one for both clock to
 pad and hold left 0.36 ns between their means; fitted again with the pads' own delays, #10075, the two are 0.05 ns apart: -1.466, -2.195 and
--1.513 from a pad, setup rms 0.124, hold 0.098, clock to pad 0.115). Model - trce (ns), Silinx's routing of the six designs:
+-1.513 from a pad, setup rms 0.124, hold 0.098, clock to pad 0.115; again with what a wire crosses, #11024: -1.357, -2.025 and -1.345,
+rms 0.079, 0.059 and 0.115). Model - trce (ns), Silinx's routing of the six designs:
 
 | | setup | hold | clock to pad | between two clocks (data path) |
 |---|---|---|---|---|

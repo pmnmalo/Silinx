@@ -46,13 +46,17 @@ test('#10164 a block RAM\'s hold by pin; EN\'s, not settled, stays 0; no minimum
 });
 
 // Model - trce, ns: [setup, hold, clock to pad], the mean's bound and the largest error's. lock33 was in no fit.
+// Since #11024 (what a wire crosses) most errors are smaller, pads_33's largest at a setup 0.155 for 0.580. Three are larger, their
+// bounds raised: bram_25's setups are 0.107 late in the mean, 0.071 before, the safe side; the largest at a clock to pad are early, the
+// optimistic side, as they were: inputs_low's o4 by 0.408, 0.376 before, and bram_33's do0 by 0.525, 0.493 before (a wire into an output
+// pad adds 0.138, not 0.170: it had what the wires were short).
 const BOUNDS = {
-  pads_33: [[0.10, 0.60], [0.10, 0.51], [0.10, 0.42]],
-  pads_25: [[0.10, 0.47], [0.10, 0.40], [0.10, 0.49]],
-  inputs_low: [[0.10, 0.45], [0.10, 0.39], [0.12, 0.39]],
-  bram_33: [[0.10, 0.52], [0.10, 0.73], [0.10, 0.50]],
-  bram_25: [[0.10, 0.52], [0.10, 0.42], [0.10, 0.60]],
-  lock33: [[0.10, 0.32], [0.10, 0.29], [0.10, 0.19]],
+  pads_33: [[0.10, 0.17], [0.10, 0.18], [0.10, 0.39]],
+  pads_25: [[0.10, 0.42], [0.10, 0.36], [0.10, 0.22]],
+  inputs_low: [[0.10, 0.20], [0.10, 0.19], [0.12, 0.42]],
+  bram_33: [[0.10, 0.25], [0.10, 0.41], [0.10, 0.54]],
+  bram_25: [[0.12, 0.36], [0.10, 0.29], [0.10, 0.33]],
+  lock33: [[0.10, 0.16], [0.10, 0.13], [0.10, 0.17]],
 };
 
 test('#10164 every pad\'s setup, hold and clock to pad against trce\'s data sheet, on six routings: other standards, drives and slews, block RAMs fed from the pads, one design out of the fit', () => {
