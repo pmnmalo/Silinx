@@ -8,7 +8,6 @@
 // its memory report. With no arm-none-eabi-gcc here, or for a project not trusted, by clang and ld.lld in WebAssembly
 // (@silinx/clang-arm in Node, in its sandbox: core/stm32-device-build.js, as the browser edition builds it), installed or
 // downloaded by its first use (#7817, server/clang-arm.js; #7787: an example's firmware built before it runs).
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { mcuBoard } from '../core/bench-doc.js';
@@ -17,12 +16,12 @@ import { stm32Program } from '../core/stm32-compile.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { firmwareMemory, memoryLines } from '../core/mcu-memory.js';
 import { writeHex } from '../packages/silinx-cortexm/src/image.js';
-import { takeBuildRecord, writeBuildRecord } from './bench-plan.js';
+import { writeBuildRecord } from './bench-plan.js';
 import { writeMemoryReport } from './mcu-memory.js';
-import { listedCode, withListed } from '../core/listed-code.js';
 import { buildStm32Node } from '../core/stm32-device-build.js';
 import { buildRa4m1Node } from '../core/ra4m1-device-build.js';
 import { clangArm } from './clang-arm.js';
+import { keepFirmware, nodeSources } from './device-build.js';
 
 const decoder = new TextDecoder();
 
@@ -53,12 +52,7 @@ export async function stm32Gcc(detect = null) {
 export async function compileStm32Node(job, name, sys, node, gcc) {
   const prog = nodeStm32(node, sys.files);
   if (prog.error) throw new Error(prog.error);
-  // (the drawn modules it lists, #7388: their C made for its pins, #7842, units of its build beside its own)
-  const listed = await listedCode(node, sys.files, (f) => P.readFile(name, f), sys.preferred);
-  for (const l of [...listed.lines, ...listed.errors]) job.log(l);
-  if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
-  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, [...prog.sources, ...listed.units.map((u) => u.from)]);
-  const own = withListed(node.id, prog.sources, (f) => P.readFile(name, f), listed.units);
+  const { own, record } = await nodeSources(job, name, sys, node, prog);
   const b = mcuBoard(node.board);
   const build = stm32Program(prog.part, own.sources, { dir: node.id, name: node.id });
   if (build.error) throw new Error(build.error);
@@ -86,20 +80,10 @@ export async function compileStm32Node(job, name, sys, node, gcc) {
 export async function compileStm32NodeClang(job, name, sys, node, run = clangRunner((l) => job.log(l))) {
   const prog = nodeArm(node, sys.files);
   if (prog.error) throw new Error(prog.error);
-  const listed = await listedCode(node, sys.files, (f) => P.readFile(name, f), sys.preferred);
-  for (const l of [...listed.lines, ...listed.errors]) job.log(l);
-  if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
-  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, [...prog.sources, ...listed.units.map((u) => u.from)]);
-  // (the modules it lists: their C beside its own, #7842)
-  const own = withListed(node.id, prog.sources, (f) => P.readFile(name, f), listed.units);
+  const { own, record } = await nodeSources(job, name, sys, node, prog);
   const r = await (isRa4m1(node) ? buildRa4m1Node : buildStm32Node)(node, { ...prog, sources: own.sources }, own.read, run, { where: 'in WebAssembly on this computer' });
   job.checkCancelled?.();
   for (const l of r.lines) job.log(l);
   if (!r.ok) throw new Error(`${node.id}: ${r.error}`);
-  await P.writeFile(name, prog.hex, r.hex);
-  await P.writeFile(name, debugElfPath(node.id), elfText(r.elf));
-  await fs.mkdir(P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware')), { recursive: true });
-  await writeBuildRecord(name, node, record);
-  await writeMemoryReport(name, r.memory);
-  return { node: node.id, hex: prog.hex, warnings: r.warnings, set: !node.firmware };
+  return keepFirmware(name, node, prog, r, record);
 }
