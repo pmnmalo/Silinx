@@ -38,6 +38,19 @@ A loop with no delay (`assign a = en & ~b; assign b = a;`) changes for ever at o
 *delta cycle limit (…) exceeded at 5 ns: combinational loop?*: look for signals that depend on each other with no
 flip-flop between them.
 
+## Pull-ups in VHDL: 'H' is not '1'
+
+A line that only a pull-up holds is `'H'` in the simulation, a weak 1, and `'L'` with a pull-down. To VHDL's `=` they are values
+of their own: `sda = '1'` is false when `sda` is `'H'`, though on the board the pin reads a 1. Read such a line with `to_X01`,
+which gives its level:
+
+```vhdl
+if to_X01(sda) = '1' then …      -- true for '1' and for 'H'
+```
+
+Without it the simulation says, at the comparison's line, that the weak value is not `'1'`. `rising_edge`, and the comparisons of
+`numeric_std`'s `unsigned` and `signed`, read the level already.
+
 ## Making a test bench
 
 - **The Test Bench Wizard** (*New Test Bench…*, or a module's right-click menu) writes a self-checking test bench:

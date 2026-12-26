@@ -228,3 +228,15 @@ test('the same verdicts as SymbiYosys\'s (abc bmc3, abc pdr), natively', { skip:
     else assert.deepEqual([r.status, s.bmc, s.cycle], ['bounded', 'PASS', null], what);
   }
 });
+
+test("#11184 a counterexample of outputs that give 'H': the test bench compares and writes levels, as Verify does, with no warning", async () => {
+  const mod = (name, w, v, q) => ({ path: `${name}.vhd`, lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;
+entity ${name} is port (a : in std_logic; w : out std_logic; v : out std_logic_vector(1 downto 0); q : out std_logic); end;
+architecture rtl of ${name} is begin w <= ${w}; v <= ${v}; q <= ${q}; end;` });
+  const files = [mod('pulled', "'H'", '"HL"', 'a'), mod('strong', "'1'", '"10"', 'not a')];
+  const r = await check(files, 'pulled', 'strong');
+  assert.deepEqual([r.status, r.differs], ['failed', ['q']]);   // (w and v equal, by level)
+  const sim = simulate([...files, { path: 'tb.vhd', lang: 'vhdl', text: counterexampleBench(r, { name: 'tb' }) }], 'tb', { until: 1e9 }).sim;
+  assert.deepEqual(sim.log.filter(l => l.kind === 'warning').map(l => l.text), []);
+  assert.equal(sim.log.filter(l => /the reference's/.test(l.text)).length, 1);   // (q's alone)
+});

@@ -152,7 +152,7 @@ const buffers = [
   ...['IBUF', 'IBUFG', 'OBUF', 'IBUFG_LVCMOS33', 'IBUF_LVCMOS33', 'OBUF_LVCMOS33'].map((b) => simple(b, 'I : in std_ulogic; O : out std_ulogic', BUF_X01, IO_GENS)),
   ...['BUF', 'BUFG', 'BUFGP'].map((b) => simple(b, 'I : in std_ulogic; O : out std_ulogic', BUF_X01)),
   simple('OBUFT', 'I : in std_ulogic; T : in std_ulogic; O : out std_ulogic', "  O <= I when T = '0' else 'Z' when T = '1' else 'X';", IO_GENS),
-  simple('IOBUF', 'I : in std_ulogic; T : in std_ulogic; O : out std_ulogic; IO : inout std_logic', "  IO <= I when T = '0' else 'Z' when T = '1' else 'X';\n  O <= IO;", IO_GENS),
+  simple('IOBUF', 'I : in std_ulogic; T : in std_ulogic; O : out std_ulogic; IO : inout std_logic', "  IO <= I when T = '0' else 'Z' when T = '1' else 'X';\n  O <= '1' when IO = 'H' else '0' when IO = 'L' else IO;", IO_GENS),
   simple('PULLUP', 'O : out std_logic', "  O <= 'H';"),
   simple('PULLDOWN', 'O : out std_logic', "  O <= 'L';"),
   // (the net's last value, weakly: what it is when nothing drives it any more; #10864)

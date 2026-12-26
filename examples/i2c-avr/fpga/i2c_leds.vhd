@@ -7,7 +7,8 @@
 --   LD7..LD0 : the last byte written
 -- Each byte is acknowledged; a read gets the switches, again and again until the
 -- master says no more (its NACK). SCL and SDA are sampled with the clock (two
--- flip-flops each): SCL much slower than clk (100 kHz against 50 MHz).
+-- flip-flops each): SCL much slower than clk (100 kHz against 50 MHz). A line that
+-- its pull-up holds is 'H' in a simulation, not '1': to_X01 reads its level.
 ----------------------------------------------------------------------------------
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
@@ -34,8 +35,8 @@ begin
         variable rise, fall : boolean;
     begin
         if rising_edge(clk) then
-            scl_s <= scl_s(1 downto 0) & scl;
-            sda_s <= sda_s(1 downto 0) & sda;
+            scl_s <= scl_s(1 downto 0) & to_X01(scl);
+            sda_s <= sda_s(1 downto 0) & to_X01(sda);
             rise := scl_s(2) = '0' and scl_s(1) = '1';
             fall := scl_s(2) = '1' and scl_s(1) = '0';
             if scl_s(1) = '1' and sda_s(2) = '1' and sda_s(1) = '0' then      -- START

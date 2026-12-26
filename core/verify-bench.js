@@ -73,9 +73,9 @@ export function counterexampleBench(r, { name = benchName(r.top), lang = r.lang 
       if (!alone && refName.get(p.name) !== p.name) L.push(`  signal ${refName.get(p.name)} : ${vtype(p.ref, range)};`);
     }
     if (clks.length) L.push(`  constant ${N.CLK_PERIOD} : time := ${PERIOD} ns;`);
-    L.push('', '  -- a bit as a character (VHDL-93 has no to_string)',
+    L.push('', "  -- a bit as a character (VHDL-93 has no to_string); a pulled line's 'H' and 'L' by their levels",
       `  function ${N.chr}(b : std_logic) return character is`, '  begin',
-      "    case b is when '0' => return '0'; when '1' => return '1'; when 'Z' => return 'Z'; when 'U' => return 'U'; when '-' => return '-'; when others => return 'X'; end case;",
+      "    case b is when '0' | 'L' => return '0'; when '1' | 'H' => return '1'; when 'Z' => return 'Z'; when 'U' => return 'U'; when '-' => return '-'; when others => return 'X'; end case;",
       '  end function;', '', 'begin', '',
       `  ${N.uut} : entity work.${r.top}`, `    port map (${r.ports.map(p => `${p.name} => ${p.name}`).join(', ')});`);
     if (alone) return vhdlAlone(L);
@@ -86,7 +86,9 @@ export function counterexampleBench(r, { name = benchName(r.top), lang = r.lang 
       `    -- the outputs of both modules compared: each difference reported`,
       `    procedure ${N.check}(${N.cycle} : integer) is`, '    begin');
     for (const p of outs) {
-      L.push(`      if ${bits(p.uut, p.name)} /= ${bits(p.ref, refName.get(p.name))} then`,
+      // (by their levels, as Verify compares them: 'H' is not '1' to a VHDL /=, #11184)
+      const level = (q, e) => (q.kind === 'int' ? bits(q, e) : `to_X01(${bits(q, e)})`);
+      L.push(`      if ${level(p.uut, p.name)} /= ${level(p.ref, refName.get(p.name))} then`,
         `        report "clock cycle " & integer'image(${N.cycle}) & ": ${p.name} = " & ${text(p.uut, p.name)} & ", the reference's ${p.name} = " & ${text(p.ref, refName.get(p.name))} severity error;`,
         `        ${N.errors} := ${N.errors} + 1;`, '      end if;');
     }

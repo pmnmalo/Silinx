@@ -235,10 +235,10 @@ architecture test of tb_isqrt_random is
   constant ZERO : std_logic_vector(8 downto 0) := (others => '0');
   signal done : boolean := false;
 
-  -- a bit as a character (VHDL-93 has no to_string)
+  -- a bit as a character (VHDL-93 has no to_string); a pulled line's 'H' and 'L' by their levels
   function chr(b : std_logic) return character is
   begin
-    case b is when '0' => return '0'; when '1' => return '1'; when 'Z' => return 'Z'; when 'U' => return 'U'; when '-' => return '-'; when others => return 'X'; end case;
+    case b is when '0' | 'L' => return '0'; when '1' | 'H' => return '1'; when 'Z' => return 'Z'; when 'U' => return 'U'; when '-' => return '-'; when others => return 'X'; end case;
   end function;
   -- an expected bit as a character: - when it is not checked
   function ech(e, m : std_logic) return character is
@@ -288,8 +288,8 @@ begin
         wait until falling_edge(ap_clk);
         waited := waited + 1;
         cyc := cyc + 1;
-        if remainder_ap_vld = '1' then got(8 downto 4) := std_logic_vector(remainder); end if;
-        seen := ap_done = '1';
+        if to_X01(remainder_ap_vld) = '1' then got(8 downto 4) := std_logic_vector(remainder); end if;
+        seen := to_X01(ap_done) = '1';
       end loop;
       if not seen then
         report "vector " & integer'image(k) & ": no ap_done within 1000 cycle(s)" severity error;

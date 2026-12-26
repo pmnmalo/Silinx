@@ -7,6 +7,7 @@ import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { hasLength } from './elab-sign.js';
 import { bindLengths, chooseCall, loopSpan, ownRange } from './elab-length.js';
 import { namedBlock } from './elab-disable.js';
+import { weakTold } from './interp-weak.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
@@ -250,7 +251,7 @@ function bindStmt0(E, s, loc) {
         for (const c of choices) ctxSize(c, m, ss);
         return { k: 'case', sel, items, def: s.default ? bindStmt(E, s.default, loc) : null, variant: s.variant || 'case', loc, cw: m, ss, ...qualifier(s) };
       }
-      return { k: 'case', sel, items, def: s.default ? bindStmt(E, s.default, loc) : null, variant: s.variant || 'case', ...(s.matching ? { match: true } : {}), loc };
+      return { k: 'case', sel, items, def: s.default ? bindStmt(E, s.default, loc) : null, variant: s.variant || 'case', ...(s.matching ? { match: true } : weakTold(E, loc)), loc };
     }
     case 'for': return {
       k: 'for', init: bindStmt(E, s.init, loc), cond: vsize(E, bindExpr(E, s.cond, null, loc)), step: bindStmt(E, s.step, loc),

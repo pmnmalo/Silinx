@@ -49,8 +49,8 @@ test('std_logic resolution: a pull-up (H) and an open collector (0 or Z), as in 
     wait;
   end process;`, `  signal n : std_logic := 'Z';
   signal d : std_logic := '0';`));
-  // ('H' is a 1 to the operators, as to_x01 says: the simulator's = compares the levels)
-  assert.deepEqual(r, ["'H'", "'0'", "'H' true '1'"]);
+  // ('H' is a value of its own to =, whose level to_x01 reads, #11184)
+  assert.deepEqual(r, ["'H'", "'0'", "the weak value 'H' of n is not '1' in this comparison: to_X01(n) reads its level", "'H' false '1'"]);
 });
 
 test('std_logic_vector resolution: weak bits per bit, kept through a slice, a copy and to_string; an event from H to 1', () => {

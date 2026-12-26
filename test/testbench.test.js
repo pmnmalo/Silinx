@@ -191,3 +191,36 @@ test('#2740 a module\'s port named as the test bench\'s own names: tb_ before th
     }
   }
 });
+
+// #11184: 'H' is not '1' to a VHDL case: the bench writes a pulled line's level all the same, and the wizard keeps it as an expected value
+test("#11184 a bidirectional port with a pull-up, and an output that gives 'H': their levels in the bench's report and as expected values, no warning", () => {
+  const dut = { path: 'od.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;
+entity od is port (pull : in std_logic; sda : inout std_logic; b : inout std_logic_vector(1 downto 0); w : out std_logic); end;
+architecture a of od is begin sda <= '0' when pull = '1' else 'Z'; sda <= 'H'; b <= "HL"; w <= 'H'; end;` };
+  const ports = tbPorts(elaborate(compile([dut]), 'od'), {});
+  const outs = [...ports.filter(p => p.dir === 'out'), ...ports.filter(p => p.dir === 'inout')];
+  const vectors = (exp) => [['0', 'Z'], ['1', 'Z'], ['0', '0']].map(([pull, sda]) => ({ in: { pull }, drv: { sda, b: 'ZZ' }, exp }));
+  const log = (lang, exp, trace) => {
+    const text = generateTestbench({ name: 'tb', lang, uut: { name: 'od', params: [] }, ports, vectors: vectors(exp), settleNs: 10, trace });
+    const r = simulate([dut, { path: lang === 'vhdl' ? 'tb.vhd' : 'tb.v', lang, text }], 'tb', { until: 1e12 });
+    assert.deepEqual(r.sim.log.filter(l => l.kind === 'warning').map(l => l.text), []);
+    return r.sim.log.map(l => l.text);
+  };
+  for (const lang of ['vhdl', 'verilog']) {
+    assert.deepEqual(expectedFromTrace(log(lang, {}, true), outs, 3), [{ w: '1', sda: '1', b: '10' }, { w: '1', sda: '0', b: '10' }, { w: '1', sda: '0', b: '10' }], lang);
+    assert.match(log(lang, { sda: '0' }, false)[0], /^vector 0: .*, got 1110$/, lang);   // (a mismatch reported)
+  }
+  // a handshake whose done and valid are pulled up, open-drain outputs: seen, each transaction checked
+  const hs = { path: 'hs.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;
+entity hs is port (clk, go, a : in std_logic; done : out std_logic; v : out std_logic_vector(0 downto 0); q : out std_logic); end;
+architecture a of hs is signal d : std_logic := '0'; begin
+  process (clk) begin if rising_edge(clk) then d <= go and not d; end if; end process;
+  done <= 'H' when d = '1' else '0'; v <= "H" when d = '1' else "0"; q <= a;
+end;` };
+  for (const lang of ['vhdl', 'verilog']) {
+    const text = generateTestbench({ name: 'tb', lang, uut: { name: 'hs', params: [] }, ports: tbPorts(elaborate(compile([hs]), 'hs'), {}), clock: { port: 'clk', periodNs: 20 }, reset: null,
+      vectors: ['1', '0'].map(a => ({ in: { a }, drv: {}, exp: { q: a } })), handshake: { start: 'go', done: 'done', valid: { q: 'v' }, ignore: [], timeoutCycles: 5 } });
+    const said = simulate([hs, { path: lang === 'vhdl' ? 'tb.vhd' : 'tb.v', lang, text }], 'tb', { until: 1e12 }).sim.log.filter(l => l.kind !== 'note' || /TEST/.test(l.text)).map(l => l.text);
+    assert.deepEqual(said, ['TEST PASSED: 2 vector(s)'], lang);
+  }
+});

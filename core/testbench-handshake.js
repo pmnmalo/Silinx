@@ -53,8 +53,8 @@ export function handshakeOf(ports, hs, clock) {
   return { start: start.name, done: done.name, valid, ignore, timeout, control, startOff };
 }
 
-// (a port's single bit as the language reads it: a std_logic, or a one-bit vector's)
-const vhdlBit = (p) => (p.kind === 'sl' ? p.name : `${p.name}(${p.desc === false ? p.left : p.right})`);
+// (a port's single bit as the language reads it: a std_logic, or a one-bit vector's; its level, a pulled line's 'H' a 1, #11184)
+const vhdlBit = (p) => `to_X01(${p.kind === 'sl' ? p.name : `${p.name}(${p.desc === false ? p.left : p.right})`})`;
 const vhdlBitSet = (p, v) => (p.kind === 'sl' ? `${p.name} <= '${v}';` : `${p.name} <= "${v}";`);
 
 /** The bench's header lines for a handshake. */

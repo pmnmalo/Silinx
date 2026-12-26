@@ -109,7 +109,7 @@ uiTest('Test Bench Wizard, handshake: each vector a transaction, the expected va
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/sim/tb_hs.vhd'), [], { what: 'the bench written' });
   const tb = await readWs(env, 'TbwHs', 'xc3s250e/sim/tb_hs.vhd');
   assert.match(tb, /-- Handshake: each vector a transaction: its inputs set and ap_start raised, then ap_done waited for \(at most 50 cycle\(s\)\),/);
-  assert.match(tb, /if y_ap_vld = '1' then got\(15 downto 8\) := std_logic_vector\(y\); end if;/);
+  assert.match(tb, /if to_X01\(y_ap_vld\) = '1' then got\(15 downto 8\) := std_logic_vector\(y\); end if;/);
   // unticked: one vector per clock cycle, every output a column again
   await newSourceWizardOf(page, 'Test Bench', 'tb_cyc', 'Test Bench Wizard');
   await next(page, 'Clock and Reset');

@@ -109,7 +109,7 @@ function vSpi(regs, st) {
 function vI2c(regs, st) {
   const load = ind => [`${ind}tx <= rbyte(6 downto 0) & '0';`, `${ind}pull <= not rbyte(7);`, `${ind}${vInc}`, `${ind}bits <= to_unsigned(1, 4);`, `${ind}state <= S_RDATA;`];
   return ['    process (clk)', '        variable rise, fall : boolean;', '    begin', '        if rising_edge(clk) then',
-    '            scl_s <= scl_s(1 downto 0) & scl;', '            sda_s <= sda_s(1 downto 0) & sda;', ...st.map(r => `            ${r.name}_wr_q <= '0';`),
+    '            scl_s <= scl_s(1 downto 0) & to_X01(scl);', '            sda_s <= sda_s(1 downto 0) & to_X01(sda);', ...st.map(r => `            ${r.name}_wr_q <= '0';`),
     '            rise := scl_s(2) = \'0\' and scl_s(1) = \'1\';', '            fall := scl_s(2) = \'1\' and scl_s(1) = \'0\';',
     '            if scl_s(1) = \'1\' and sda_s(2) = \'1\' and sda_s(1) = \'0\' then      -- START', '                state <= S_ADDR;', '                bits <= (others => \'0\');', '                pull <= \'0\';',
     '            elsif scl_s(1) = \'1\' and sda_s(2) = \'0\' and sda_s(1) = \'1\' then   -- STOP', '                state <= S_IDLE;', '                pull <= \'0\';', '            else', '                case state is',
