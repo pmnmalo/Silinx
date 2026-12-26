@@ -33,6 +33,13 @@ both('#11127 a register with an initial value and no reset is refused',
   verilog('input clk, output [3:0] q', "  reg [3:0] c = 4'd5;\n  assign q = c;\n  always @(posedge clk) c <= c + 1'b1;"),
   l => [noReset('c', l === 'vhdl' ? 4 : 2)]);
 
+test('#11148 the bits of one register in processes of their own: the bit that no reset sets is refused, whatever the other is written', () => {
+  const src = second => vhdl('clk, rst, en : in std_logic; d : in std_logic_vector(1 downto 0); q : out std_logic_vector(1 downto 0)', '  signal r : std_logic_vector(1 downto 0) := "00";', `  process (clk) begin if rising_edge(clk) then if rst = '1' then r(0) <= '0'; else r(0) <= d(0); end if; end if; end process;
+  process (clk) begin if rising_edge(clk) then if ${second} elsif en = '1' then r(1) <= d(1); end if; end if; end process;\n  q <= r;`);
+  assert.deepEqual(check(src("rst = '1' then r(1) <= '0';")), [HIGH]);
+  assert.deepEqual(check(src('false then null;')), [noReset('r', 4)]);
+});
+
 both('#11127 the same register, set by a reset: accepted, the reset said',
   vhdl('clk, rst : in std_logic; q : out std_logic_vector(3 downto 0)', '  signal c : unsigned(3 downto 0) := "0101";', "  process (clk) begin if rising_edge(clk) then if rst = '1' then c <= \"0101\"; else c <= c + 1; end if; end if; end process;\n  q <= std_logic_vector(c);"),
   verilog('input clk, input rst, output [3:0] q', "  reg [3:0] c = 4'd5;\n  assign q = c;\n  always @(posedge clk) if (rst) c <= 4'd5; else c <= c + 1'b1;"),

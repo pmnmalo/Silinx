@@ -588,7 +588,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
         // (with the bounds and the direction its own subtype gives, its elements the actual's left to right, #10272)
         const own = n => n && aliasBounds(FE, p, n, decl.name), rv = own(a.rv);
         sc.def(p.name, { kind: 'alias', rv, lv: own(a.lv), t: rv.t });
-        fn.params.push({ alias: true, dir: p.dir, name: p.name });
+        fn.params.push({ alias: true, dir: p.dir, name: p.name, lv: own(a.lv) });
         return;
       }
       let t = elabType(FE, p.type, true), own = null;

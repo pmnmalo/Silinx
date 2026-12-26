@@ -266,3 +266,34 @@ test('#10328 try_it: isqrt-fpga on the MachXO3LF Starter Kit, its DIP switch sw_
   assert.deepEqual(await run(on(0)), shows('0100'));
   assert.deepEqual(await run(on(0, 1, 2, 3)), shows('0306'));
 });
+
+// the bits of one vector clocked in processes of their own (#11148): each lights its LED while it is 0, LD1's alone is written
+test('#11148 try_it: registers power up at 0, or at their initial value, on either engine, one bit of their vector written', async () => {
+  const leds = (init) => `library ieee; use ieee.std_logic_1164.all;
+entity up is port (clk : in std_logic; btn : in std_logic_vector(3 downto 0); led : out std_logic_vector(3 downto 0)); end up;
+architecture rtl of up is
+  signal q : std_logic_vector(3 downto 0)${init};
+begin
+  g : for i in 0 to 3 generate
+    process (clk) begin if rising_edge(clk) then if btn(i) = '1' then q(i) <= '1'; end if; end if; end process;
+  end generate;
+  led <= not q;
+end rtl;
+`;
+  const ucf = ['NET "clk" LOC = "B8";', ...['G12', 'C11', 'M4', 'A7'].map((l, i) => `NET "btn<${i}>" LOC = "${l}";`), ...['M5', 'M11', 'P7', 'P6'].map((l, i) => `NET "led<${i}>" LOC = "${l}";`)].join('\n');
+  assert.equal((await call('new_project', { name: 'up', board: 'basys2' })).isError, false);
+  assert.equal((await call('write_file', { project: 'up', path: 'basys2/constraints/top.ucf', text: ucf })).isError, false);
+  for (const [init, before, after] of [['', [1, 1, 1, 1], [1, 0, 1, 1]], [' := "0100"', [1, 1, 0, 1], [1, 0, 0, 1]]]) {
+    assert.equal((await call('write_file', { project: 'up', path: 'basys2/src/up.vhd', text: leds(init) })).isError, false);
+    assert.equal((await call('set_top', { project: 'up', top: 'up' })).isError, false);
+    for (const engine of ['compiled', 'event']) {
+      const run = async (controls) => {
+        const r = await ok({ project: 'up', device: 'basys2', time_ns: 2e5, engines: { basys2: engine }, controls });
+        assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
+        return r.data.boards.basys2.leds.slice(0, 4).map(Math.round);   // (the part of the time each is lit)
+      };
+      assert.deepEqual(await run([]), before, `${engine}${init}: nothing written`);
+      assert.deepEqual(await run([{ node: 'basys2', control: 'btn1', on: true, at_ns: 0 }]), after, `${engine}${init}: q(1) written`);
+    }
+  }
+});

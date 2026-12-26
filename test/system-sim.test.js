@@ -12,6 +12,7 @@ import { EventNode } from '../core/bench-sim-event.js';
 import { REMOTE_KINDS, hostSystem } from '../core/bench-sim-remote.js';
 import { CompiledSim, compileNetlist, netlistOf, portBit } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
+import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 import * as V from '../core/values.js';
 import { MESSAGE, bytesOf, uartDesign, uartModel, uartNode, uartSystem } from './system-sim-lib.mjs';
@@ -479,4 +480,20 @@ test('#5658 runAsync: a node whose advanceTo is a promise awaited, the same wind
   const y = make(Scripted);
   await y.sys.runAsync(1e9);
   assert.deepEqual(y.l.sent, plain.l.sent);
+});
+
+test('#11148 registers of one vector clocked in processes of their own start at 0 on the bench, as the FPGA powers up', () => {
+  const design = elaborate(compile([{ path: 't.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;
+entity t is port (clks, d : in std_logic_vector(1 downto 0); q : out std_logic_vector(1 downto 0)); end;
+architecture a of t is begin
+  g : for i in 0 to 1 generate
+    process (clks) begin if falling_edge(clks(i)) then q(i) <= not d(i); end if; end process;
+  end generate;
+end;` }]), 't');
+  assert.deepEqual(design.diags, []);
+  const node = (powerUp) => new EventNode({ design, pins: ['q[0]', 'q[1]'], powerUp });
+  // q(1) alone clocked: q(0) is still what it started at
+  const after = (n) => { n.setPin('clks', 3); n.setPin('d', 0); n.at(1000, (x) => x.setPin('clks[1]', 0)); n.advanceTo(5000); return ['q[0]', 'q[1]'].map((p) => n.value(p)); };
+  assert.deepEqual(after(node('zero')), [0, 1]);
+  assert.deepEqual(after(node('x')), [null, 1], 'with no power-up: unknown until its clock');
 });
