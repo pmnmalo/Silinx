@@ -11,22 +11,25 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import './xc16-example-build.mjs';   // (the tests' shared folder of the package, SILINX_XC16_DIR)
 import { xc16OpenFolder } from '../server/xc16-open.js';
-import { createXc16 } from '../packages/silinx-xc16/src/index.js';
+import { TARGETS } from '../packages/silinx-xc16/build/targets.mjs';
+import { createXc16, DEVICES } from '../packages/silinx-xc16/src/index.js';
 import { readDatabase } from '../packages/silinx-xc16/build/devices.mjs';
 import { DspicNode } from '../packages/silinx-pic24/src/dspic/index.js';
 import { readMu810Config } from '../packages/silinx-pic24/src/dspic/config.js';
 
 const ROOT = path.join(import.meta.dirname, '..'), NAME = '33EP512MU810', CORE = 'GENERIC-16DSP-EP', GLD = `sysroot/silinx/p${NAME}.gld`;
+const TARGET = TARGETS.find((t) => t.name === NAME);
 const LEVELS = ['-O0', '-O1', '-Os'];
 const NO_NAMES = `cc1: warning: No interrupt vector names defined for ${NAME}`;   // (the record's: the archive's database has them)
 const OS_NOTICE = 'Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\n';
 
-/** The database with one device, the dsPIC33: the PIC24's record of the package's under its name, its family's bit the dsPIC33E's. */
+/** The database with one device, the dsPIC33: the PIC24's record of the package's under its name, its family's bit the dsPIC33E's,
+ *  and the one that says its stack may be above 0x7FFF (cc1 warns of a local's address, ld lets the stack go there: as the archive's does). */
 function database(buf) {
   const { header, records } = readDatabase(buf), r = Buffer.from(records.find((x) => x.kind === 4).bytes);
   r.fill(0, 0, 32);
   Buffer.from([...Buffer.from(NAME)].map((l) => { const s = ((l << 1) & 0xaa) | ((l >> 1) & 0x55); return ((s >> 4) | (s << 4)) & 0xff; })).copy(r);
-  r.writeUInt32LE(((r.readUInt32LE(32) & ~0xff) | 0x40) >>> 0, 32);
+  r.writeUInt32LE(((r.readUInt32LE(32) & ~0xff) | 0x8040) >>> 0, 32);
   return Buffer.concat([header, r]);
 }
 
@@ -49,7 +52,7 @@ const toolchain = () => tools ??= (async () => {
   files['xc16/bin/c30_device.info'] = database(fs.readFileSync(path.join(dist, 'xc16/bin/c30_device.info')));
   const include = fs.readdirSync(path.join(dist, 'sysroot/include')).map((f) => `sysroot/include/${f}`);
   const xc16 = await createXc16({ read: (p) => files[p] ?? fs.readFileSync(path.join(dist, p)), files: [...Object.keys(files), ...include] });
-  const as = await xc16.run('as', [`-p${CORE}`, '-mdfp=/xc16', '-o', 'crt0.o', 'crt0.s'], { 'crt0.s': crt0 });
+  const as = await xc16.run('as', [`-p${CORE}`, '-mdfp=/xc16', ...TARGET.crt0, '-o', 'crt0.o', 'crt0.s'], { 'crt0.s': crt0 });
   assert.deepEqual([as.code, as.log], [0, ''], 'crt0 assembled, no warning');
   return { xc16, crt0: as.work['crt0.o'] };
 })();
@@ -63,7 +66,7 @@ async function build(c, level, said) {
     return r.work;
   };
   const cc = await run('cc1', ['-quiet', '-nostdinc', '-isystem', '/sysroot/silinx/include', '-isystem', '/sysroot/include', '-Wall', 'p.c',
-    '-mresource=/xc16/bin/c30_device.info', `-mcpu=${NAME}`, '-merrata=psrd_psrd', level, '-o', 'p.s'], { 'p.c': c }, `${level === '-Os' ? OS_NOTICE : ''}${said}`.trim());
+    '-mresource=/xc16/bin/c30_device.info', `-mcpu=${NAME}`, ...DEVICES[NAME].cc1, level, '-o', 'p.s'], { 'p.c': c }, `${level === '-Os' ? OS_NOTICE : ''}${said}`.trim());
   const o = await run('as', ['--relax', `-p${CORE}`, '-mdfp=/xc16', '-o', 'p.o', 'p.s'], { 'p.s': cc['p.s'] }, '');
   // (the dsPIC33E's fault of two program memory reads in a row: the compiler keeps them apart; the linker's check of it runs xc16-objdump, not there)
   const elf = await xc16.run('ld', [`-p${CORE}`, '-mdfp=/xc16', '--no-psrd-psrd-check', '--heap=0', '-T', `/${GLD}`, '-Map', 'p.map', '-o', 'p.elf', 'crt0.o', 'p.o'], { 'crt0.o': crt0, 'p.o': o['p.o'] });
@@ -199,11 +202,36 @@ test('#11044 Silinx\'s port of picolibc (build/picolibc/) compiled for the dsPIC
     let s = work[`cfg/${f}`];
     if (f.endsWith('.c')) {
       const c = await xc16.run('cc1', ['-quiet', '-nostdinc', '-isystem', 'cfg', '-isystem', 'inc', '-isystem', '/sysroot/silinx/include', '-isystem', '/sysroot/include', '-D_LIBC', '-include', 'cfg/picolibc.h',
-        '-msmart-io=0', `cfg/${f}`, '-mresource=/xc16/bin/c30_device.info', `-mcpu=${NAME}`, '-merrata=psrd_psrd', '-O2', '-o', 'x.s'], work);
+        '-msmart-io=0', `cfg/${f}`, '-mresource=/xc16/bin/c30_device.info', `-mcpu=${NAME}`, ...DEVICES[NAME].cc1, '-O2', '-o', 'x.s'], work);
       assert.deepEqual([f, c.code, c.log.trim()], [f, 0, '']);
       s = c.work['x.s'];
     }
     const a = await xc16.run('as', [`-p${CORE}`, '-mdfp=/xc16', '-o', 'x.o', 'x.s'], { 'x.s': s });
     assert.deepEqual([f, a.code, a.log.trim()], [f, 0, '']);
+  }
+});
+
+test('#11044 the stack ends below 0x8000: a pointer to a local is good however deep the calls, with no warning; a deeper stack is a Stack error, not another page read', async () => {
+  const program = (n) => `volatile int ready; volatile long sum; volatile unsigned top;
+    static __attribute__((noinline)) long down(int n, const int *up) {
+      int here = n; volatile int pad[120];
+      pad[n & 63] = n;
+      if ((unsigned)&here > top) top = (unsigned)&here;
+      return n ? *up + down(n - 1, &here) + (pad[n & 63] - n) : *up;
+    }
+    int main(void) { int first = 1000; sum = down(${n}, &first); ready = 1; while (1); }`;
+  for (const level of LEVELS) {
+    const run = async (n) => {
+      const { hex, sym } = await build(program(n), level, ''), { cpu } = new DspicNode({ hex }), at = (s) => cpu.mem[sym(s) >> 1];
+      for (let i = 0; i < 40000 && at('ready') !== 1 && !cpu.log.some((l) => l.kind !== 'info'); i++) cpu.step();
+      return { ready: at('ready'), sum: at('sum'), top: at('top'), log: cpu.log.filter((l) => l.kind !== 'info').map((l) => l.text) };
+    };
+    const deep = await run(90);
+    assert.deepEqual([deep.ready, deep.sum, deep.log], [1, 1000 + (90 * 91) / 2, []], level);
+    assert.ok(deep.top > 0x5000 && deep.top < 0x8000, `${level}: ${deep.top.toString(16)}`);
+    const more = await run(150);
+    assert.deepEqual([more.ready, more.log.length], [0, 1], level);
+    assert.match(more.log[0], /[Ss]tack [Ee]rror/, level);
+    assert.ok(more.top < 0x8000, level);
   }
 });

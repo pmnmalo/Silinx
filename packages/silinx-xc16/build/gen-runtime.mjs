@@ -96,7 +96,11 @@ writeFileSync(`${out}/silinx-crt0.s`, [
   '; handler resets.',
   '    .section .init, code', '    .global __reset', '    .global __resetPRI',
   '__reset:', '__resetPRI:',
-  '    mov #__SP_init, w15', '    mov #__SPLIM_init, w0', '    mov w0, _SPLIM', '    nop',
+  '    mov #__SP_init, w15', '    mov #__SPLIM_init, w0',
+  // (#11044: the dsPIC33E's linker lets the stack grow above 0x7FFF, where W15 goes without a page and a plain pointer, a local's
+  // address, through DSRPAG: the limit is below, assemble.mjs's --defsym, and a deeper stack is a Stack error)
+  '    .ifdef STACK_LIMIT', '    mov #STACK_LIMIT, w1', '    cp w0, w1', '    bra leu, 1f', '    mov w1, w0', '1:', '    .endif',
+  '    mov w0, _SPLIM', '    nop',
   '    mov #__const_psvpage, w0', '    mov w0, _DSRPAG',
   '    mov #__dinit_tbloffset, w0', '    mov #__dinit_tblpage, w1', '    mov w1, _TBLPAG',
   // (#5938: a program with no C data to initialise has no .dinit, the linker's __dinit_tbloffset and __dinit_tblpage 0:

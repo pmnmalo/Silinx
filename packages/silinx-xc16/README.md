@@ -42,6 +42,8 @@ tool and no Microchip library.
   `#pragma config` and libraries of its own, `__delay32` there `max(cycles, 21)` cycles. **It is not compared with XC16:** no
   `.hex` of XC16's for this chip is at hand. Its programs are checked by what they compute on Silinx's dsPIC33 emulator, at every
   level; the names of its configuration settings' values follow the data sheet (DS70616G) and XC16's usual ones.
+  Its stack ends at 0x7FF0, where XC16's linker lets it grow to the RAM's end: above 0x7FFF a plain pointer to a local would read
+  another page. A deeper stack is a Stack error, and XC16's warning on a local's address ("may require an extended pointer") is off.
 
 ```js
 import fs from 'node:fs';

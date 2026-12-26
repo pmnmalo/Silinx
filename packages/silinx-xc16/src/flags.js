@@ -9,11 +9,12 @@
  * The devices: their family; the program memory's instruction words (the configuration words' page excluded), the RAM's bytes;
  * their linker script and libraries' folder (in /sysroot/silinx); more for cc1 and ld. The dsPIC33EP512MU810's (#11044): a
  * silicon fault of its family (two reads of the program memory in a row, psrd_psrd) kept out by the compiler; ld's own check
- * of it runs xc16-objdump through a shell, neither of them here.
+ * of it runs xc16-objdump through a shell, neither of them here. Its cc1 warns that a local's address "may require an extended
+ * pointer", since the stack may grow above 0x7FFF: Silinx's crt0 keeps it below, so every plain pointer is good (-mno-eds-warn).
  */
 export const DEVICES = {
   '24FJ1024GB610': { family: '24F', words: 0x0abf00 / 2, ram: 0x8000, gld: 'p24FJ1024GB610.gld', lib: 'lib', cc1: [], ld: [] },
-  '33EP512MU810': { family: '33E', words: 0x055800 / 2, ram: 0xd000, gld: 'p33EP512MU810.gld', lib: 'lib/33EP512MU810', cc1: ['-merrata=psrd_psrd'], ld: ['--no-psrd-psrd-check'] },
+  '33EP512MU810': { family: '33E', words: 0x055800 / 2, ram: 0xd000, gld: 'p33EP512MU810.gld', lib: 'lib/33EP512MU810', cc1: ['-merrata=psrd_psrd', '-mno-eds-warn'], ld: ['--no-psrd-psrd-check'] },
 };
 /** The optimisation levels XC16's free edition has (-O3 is -O2 there, -Os without its size optimisation: patch 07). */
 export const LEVELS = ['-O0', '-O1', '-O2', '-Os', '-O3'];

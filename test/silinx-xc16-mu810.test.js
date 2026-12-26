@@ -48,7 +48,7 @@ test('#11044 the interrupts: 113 of them, each with its enable and its priority,
   }
   for (let i = 0; i < 36; i++) assert.equal([0, 1, 2, 3].reduce((v, j) => v | (IRQ_NAMES[4 * i + j] ? 4 << 4 * j : 0), 0), CHIP.ints.ipc[i], `IPC${i}`);
   // (their vectors, table 7-1's; the traps', figure 7-1's)
-  assert.deepEqual(['T1', 'ADC1', 'U1RX', 'U1Err', 'SPI1Err', 'SPI1', 'RTCC', 'C1RxRdy', 'PWM6', 'DMA8', 'IC16'].map((n) => VECTORS[`__${n}Interrupt`]),
+  assert.deepEqual(['T1', 'AD1', 'U1RX', 'U1Err', 'SPI1Err', 'SPI1', 'RTCC', 'C1RxRdy', 'PWM6', 'DMA8', 'IC16'].map((n) => VECTORS[`__${n}Interrupt`]),
     [0x1a, 0x2e, 0x2a, 0x96, 0x26, 0x28, 0x90, 0x58, 0xda, 0x100, 0x12e]);
   assert.equal(new Set(Object.values(VECTORS)).size, 120);
   CHIP.traps.forEach((t) => t && assert.ok(Object.entries(VECTORS).some(([n, a]) => a === t.vector && !/Interrupt$/.test(n)), t.name));
