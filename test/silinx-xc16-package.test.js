@@ -55,7 +55,7 @@ test('#7812 @silinx/xc16\'s modules import one another only; its package.json; i
   for (const p of PROGRAMS) assert.equal(oracle[p]['-O3'].hex, oracle[p]['-O2'].hex, p);
   // Microchip's files are never in the repository: the database and the libraries come from the source at build time
   assert.deepEqual(fs.readdirSync(path.join(PKG, 'build')).sort(), ['SOURCES.md', 'assemble.mjs', 'build.sh', 'config.mjs', 'devices.mjs', 'expat', 'fields.mjs',
-    'gen-config-programs.mjs', 'gen-fields-program.mjs', 'gen-runtime.mjs', 'libgcc', 'libgcc.mjs', 'libpic30', 'libpic30.mjs', 'oracle', 'oracle-config',
+    'gen-config-programs.mjs', 'gen-fields-program.mjs', 'gen-runtime.mjs', 'libgcc', 'libgcc.mjs', 'libpic30', 'libpic30.mjs', 'mu810-registers.txt', 'mu810.mjs', 'oracle', 'oracle-config',
     'oracle-config.json', 'oracle-libc', 'oracle-libc.json', 'oracle-libs', 'oracle-libs.json', 'oracle-reactive', 'oracle-reactive.json', 'oracle-xc',
     'oracle-xc.json', 'oracle.json', 'oracle.mjs', 'oracle.sh', 'patches', 'picolibc', 'picolibc.mjs']);
 });
