@@ -750,8 +750,8 @@ class Parser {
         this.next();
         do {
           const loc = this.loc();
-          const path = this.hierName(); this.expect('=');
-          items.push({ kind: 'defparam', path, value: this.expr(), loc });
+          const path = this.hierName(), segs = this.hierPath; this.expect('=');
+          items.push({ kind: 'defparam', path, ...(segs ? { segs } : {}), value: this.expr(), loc });
         } while (this.accept(','));
         this.expect(';');
         return;

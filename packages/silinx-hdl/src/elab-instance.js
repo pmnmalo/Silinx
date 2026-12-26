@@ -144,13 +144,8 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   if (classes.length) safe(E, mod.loc, () => svClasses(ElabError, mod.loc).checkClasses(E, classes));
   // Verilog defparam: overrides for the parameters of instances below this one (path, value)
   E.defparams = [...(paramOverrides.defparams || [])];
-  for (const it of mod.items || []) {
-    if (it.kind !== 'defparam') continue;
-    safe(E, it.loc, () => {
-      const n = bindExpr(E, it.value, null, it.loc);
-      E.defparams.push({ path: it.path.split('.'), val: constOf(E, n, it.loc), t: n.t });
-    });
-  }
+  const passed = E.defparams.length;
+  addDefparams(E, mod.items);
   elabItems(E, mod.items, true);
   // items with a hierarchical name into a generate block that comes after them (a forward
   // reference): elaborated again, now that every generate block exists
@@ -158,6 +153,8 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   E.deferred.done = true;
   for (const [GE, it] of deferred) elabItems(GE, [it]);
   if (!parentInst) resolveDisables(ctx);
+  // (a defparam of this module, or of its generate blocks, that named no instance: said, #11138)
+  if (!ctx.tooDeep && !inst.children.some(c => c.blackbox)) for (const { it, used } of E.defparams.slice(passed)) if (!used.yes) diag(E, `defparam '${it.path}': there is no such instance, ignored`, it.loc, 'warning');
   return inst;
 }
 
@@ -402,10 +399,24 @@ export function addProc(E, proc) {
   return proc;
 }
 
+// The defparams among a module's or a generate block's items (its instances named from the module, by the block's prefix), for the
+// instances elaborated after them: { path (its names, an index in its own, b[1]), val, t, it, used }
+function addDefparams(E, items) {
+  for (const it of items || []) {
+    if (it.kind !== 'defparam') continue;
+    safe(E, it.loc, () => {
+      const n = bindExpr(E, it.value, null, it.loc);
+      // (an index that is an expression, b[N] or c[g]: its value here, #11138)
+      const names = it.segs ? it.segs.map(s => (s.index ? `${s.name}[${V.toDec(constOf(E, bindExpr(E, s.index, null, it.loc), it.loc), true)}]` : s.name)) : it.path.split('.');
+      E.defparams.push({ path: [...E.prefix.split('.').slice(0, -1), ...names], val: constOf(E, n, it.loc), t: n.t, it, used: {} });
+    });
+  }
+}
+
 // (the clocking blocks first: the processes and initializers before them name them too, #8836)
 const declareClockings = (E, items) => { for (const it of items) if (it.kind === 'clocking') safe(E, it.loc, () => svClasses(ElabError, it.loc).declareClocking(E, it)); };
 function elabItems(E, items, declared = false) {
-  if (!declared) declareClockings(E, items);
+  if (!declared) { declareClockings(E, items); addDefparams(E, items); }
   for (const it of items) {
     try {
       switch (it.kind) {
@@ -641,17 +652,6 @@ function elabChild(E, it) {
     ov.set(pname, { val: constOf(E, n, it.loc), t: n.t, text: n.strText });
   });
   componentDefaults(E, it, mod, ov);
-  // defparams naming this instance: its own parameters, and the ones further down (passed on)
-  // (an instance in generate blocks is named by them: foo.mod_a, bar[0].mod_b)
-  const segs = name.split('.');
-  for (const dp of E.defparams || []) {
-    if (dp.path.length <= segs.length || segs.some((s, i) => s !== dp.path[i])) continue;
-    const rest = dp.path.slice(segs.length);
-    if (rest.length > 1) { (ov.defparams ||= []).push({ ...dp, path: rest }); continue; }
-    const decl = mod.params.find(x => x.name === rest[0] || (ci && x.name.toLowerCase() === rest[0].toLowerCase()));
-    if (!decl) { diag(E, `defparam: module '${mod.name}' has no parameter '${rest[0]}'`, it.loc); continue; }
-    ov.set(decl.name, { val: dp.val, t: dp.t });
-  }
   // an array of instances (u [3:0] (…), IEEE 1364-2005 12.1.2): one instance per index, u[3] … u[0];
   // an actual as wide as the port goes to every instance, one n times as wide is split, its most
   // significant part to the leftmost index (arrayConn, when the port's width is known)
@@ -665,7 +665,7 @@ function elabChild(E, it) {
     const iname = idx === null ? name : `${name}[${idx}]`;
     let pc = portConns;
     if (idx !== null) pc = new Map([...portConns].map(([k, c]) => [k, c.parts ? c : { ...c, arr: { n: idxs.length, j } }]));
-    const child = elabInstance(E.ctx, mod, iname, `${E.inst.path}.${iname}`, ov, pc, E.inst, (E.depth || 0) + 1, site);
+    const child = elabInstance(E.ctx, mod, iname, `${E.inst.path}.${iname}`, withDefparams(E, it, mod, iname, ov, ci), pc, E.inst, (E.depth || 0) + 1, site);
     child.loc = it.loc; child.instFile = E.file;
     if (it.attrs || E.labelPads) child.pad = padAttrs(it.attrs, E.labelPads?.get(it.name));
     child.connInfo = mod.ports.map(p => {
@@ -689,6 +689,23 @@ function elabChild(E, it) {
     }
     E.inst.children.push(child);
   });
+}
+
+// The overrides ov of the instance named iname (one of an array of instances: b[1], #11138) with the defparams that name it:
+// its own parameters, and the ones further down (passed on). An instance in generate blocks is named by them: foo.mod_a, bar[0].mod_b
+function withDefparams(E, it, mod, iname, ov, ci) {
+  const segs = iname.split('.'), own = (E.defparams || []).filter(dp => dp.path.length > segs.length && segs.every((s, i) => s === dp.path[i]));
+  if (!own.length) return ov;
+  const out = Object.assign(new Map(ov), { defparams: [] });
+  for (const dp of own) {
+    const rest = dp.path.slice(segs.length);
+    if (rest.length > 1) { out.defparams.push({ ...dp, path: rest }); continue; }
+    dp.used.yes = true;
+    const decl = mod.params.find(x => x.name === rest[0] || (ci && x.name.toLowerCase() === rest[0].toLowerCase()));
+    if (!decl) { diag(E, `defparam: module '${mod.name}' has no parameter '${rest[0]}'`, it.loc); continue; }
+    out.set(decl.name, { val: dp.val, t: dp.t });
+  }
+  return out;
 }
 
 // The generics the instance `it` does not map, of the values its component declares (#10893), added to the map `ov`; a default
