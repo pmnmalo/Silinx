@@ -148,7 +148,8 @@ export const ICESTICK_BOARDS = [
 // oscillator (on pin 20 when the OSC jumper R16 is shorted), the FT232H's UART (its one channel's ADBUS0 / ADBUS1, the
 // flash's SCK and MOSI too: a design that uses it leaves the flash deselected). The examples' LEDs, switches and
 // buttons on its headers (a breadboard, as the Tang Nano 9K's, #2303), 20 of its 31 free pins; none verified on a board.
-// The examples' 4-digit display on the eleven left (#10933), one short of its decimal point's; no VGA connector: vga
+// The examples' 4-digit display on the eleven left (#10933), its decimal point on the header's LD0's
+// (UPDUINO_SPARE); no VGA connector: vga
 // is not built on it (test/examples-lib.mjs ICE40_TARGETS). Its .bin written into its SPI flash over the FT232H (iceprog's
 // protocol, as the iCEBreaker's FT2232H's: core/ftdi-ice40.js; the server's openFPGALoader -b ice40_generic -c ft232).
 
@@ -181,6 +182,12 @@ const UPDUINO_RESOURCES = [
   upHeader('an', '7-segment anodes AN0..AN3 (active low) on J3', ['12', '21', '13', '19'], 'out', '7-segment', { activeLow: true }),
 ];
 
+// the display's decimal point on the header's LD0's pin, there while the design leaves it free (#10932, core/spare-parts.js): a top with
+// LED_LOW, whose LD0..LD2 are the RGB LED (#9792), as every example's
+const UPDUINO_SPARE = [{ ...upHeader('dp', '7-segment decimal point (active low) on J2', ['23'], 'out', '7-segment', { activeLow: true }), of: ['led'],
+  when: 'Decimal point, only if the design does not use the LED on this pin' }];
+UPDUINO_SPARE[0].label += ', only if the design does not use the header\'s LD0 on this pin';
+
 export const UPDUINO_BOARDS = [{
   id: 'upduino',
   name: 'tinyVision.ai UPduino v3',
@@ -196,5 +203,5 @@ export const UPDUINO_BOARDS = [{
   },
   source: UPDUINO_PCF,
   sourceUrl: UPDUINO_PCF_URL,
-  resources: UPDUINO_RESOURCES,
+  resources: UPDUINO_RESOURCES, spare: UPDUINO_SPARE,
 }];

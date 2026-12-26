@@ -126,8 +126,9 @@ the Nexys A7, the Arty A7, the Cmod A7-35T (its display, LEDs and switches on it
 DE0-CV, DE1-SoC and DE10-Nano ([boards and toolchains](boards.md)). The Spartan-3E Starter Kit, with no 7-segment display, runs gates-fpga only. What a board lacks (a display,
 switches) is on its Pmods or its headers, as the constraints say; vga needs a VGA connector (on the iCEBreaker, a PmodVGA). The
 iCEBreaker with its PmodVGA has no switches: the examples' first ones are the buttons they leave free, on while held. The
-UPduino v3, a DIP module on a breadboard, has the LEDs, switches, buttons and four-digit display on its headers, the display
-without its decimal point: every example but vga runs on it. On the iCEstick and the UPduino v3 wire the switches and the buttons to GND
+UPduino v3, a DIP module on a breadboard, has the LEDs, switches, buttons and four-digit display on its headers: every
+example but vga runs on it. Its display's decimal point is on the header's pin for LD0, which the examples leave free (their first three LEDs are
+the board's RGB LED); in a design of yours without `LED_LOW`, LD0 is there and the point has no pin. On the iCEstick and the UPduino v3 wire the switches and the buttons to GND
 (active low): their FPGA has pull-ups only. A project made there by an earlier Silinx reads a switch or a button not wired as on:
 use Auto-assign from Board in I/O Pin Planning and set `SW_LOW` and `BTN_LOW` to `true` in its top (gates-fpga has none: make its
 project again). On the Tang boards and the GateMate board a header's switch or button with nothing

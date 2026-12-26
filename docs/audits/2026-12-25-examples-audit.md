@@ -236,8 +236,13 @@ the Tang Primer 25K and the CrossLink-NX. Not tried on a real board. What the ma
 
 The other boards + VGA are left without a display, their pins too few for its twelve (free ones, by the board's description): the
 Tang Nano 4K 10, the ULX3S and the STEP-MXO2 8 each, the OrangeCrab 5, the iCEstick and the MachXO3LF Starter Kit 2 each, the Tang Nano 1K 1,
-the iCEBreaker, the Certus-NX Versa, the Tang Primer 20K and the GateMate EVB none. The UPduino has 11, one short of the point's: its display is there
-without its decimal point, and every example but `vga` builds. Not tried on a real board.
+the iCEBreaker, the Certus-NX Versa, the Tang Primer 20K and the GateMate EVB none. The UPduino is below.
+
+**The UPduino v3 (#10933).** It has the whole display, and every example but `vga` builds. This audit first counted 11 free header pins there, one short of the
+point's. That count was wrong: it was made on the board's description, whose header has a place for LD0 to LD2, and the examples have
+those three on the board's RGB LED (#9792). J2's 11, 12 and 13 are free in every example with a display, so 14 pins at least are. The segments and
+digits are on the 11; the point is on J2's 11, there only while the design leaves it free, as in the next paragraph. The pins are those of the maker's
+constraints file and board drawing, already in the board's description. Not tried on a real board.
 
 **On pins another part has (#10932).** Switches 4–7 on the STEP-MXO2 (with and without VGA), the Tang Nano 1K and the Tang Nano 4K, and the
 serial port on the Tang Nano 1K, are there only while the design leaves those pins free. Six pairs then have all they use:

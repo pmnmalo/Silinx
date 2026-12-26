@@ -24,5 +24,6 @@ export const PINS_PT_PATTERNS = [
   [/^Switches 4 to 7, only if the design does not use the LEDs on these pins$/, 'Interruptores 4 a 7, só se o projeto não usar os LEDs nestes pinos'],
   [/^Switches 4 to 7, only if the design does not use the LEDs and buttons on these pins$/, 'Interruptores 4 a 7, só se o projeto não usar os LEDs e os botões nestes pinos'],
   [/^Serial port, only if the design does not use the switches on these pins$/, 'Porta série, só se o projeto não usar os interruptores nestes pinos'],
+  [/^Decimal point, only if the design does not use the LED on this pin$/, 'Ponto decimal, só se o projeto não usar o LED neste pino'],
   [/^Remove (\S+) from its pin$/, 'Retirar $1 do seu pino'],
 ];

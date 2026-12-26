@@ -221,13 +221,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   32, and J6's 37 for the point, the memory card's line: the HDMI, the LCD connectors and the card's slot are left empty with it, which
   Board Resources says), the Tang Primer 25K + VGA (J3's 7 to 10 and 15 to 22, not its I2C's 13 and 14; no SDRAM module on J3) and the
   CrossLink-NX Evaluation Board + VGA (PMOD2's 3, 4 and 7 to 10, JP5's 26, 35 to 38 and 40, but not its ID EEPROM's 27 and 28), and
-  on the UPduino without its point (J2's 19 to 24 and J3's 6 for `seg`, J3's 9 to 12 for `an`: its last eleven); a + VGA board
+  on the UPduino (J2's 19 to 24 and J3's 6 for `seg`, J3's 9 to 12 for `an`: its last eleven; its point below); a + VGA board
   with fewer pins left has no display, never a part of one; none tried on a board; a project made before keeps its
   constraints and its bench; **a part may be on pins another part of the board has, only while the design leaves them free**
-  (#10932, the maintainer's decision; a board's `spare`, `core/spare-parts.js`), on three boards: the STEP-MXO2's (with and without
+  (#10932, the maintainer's decision; a board's `spare`, `core/spare-parts.js`), on four boards: the STEP-MXO2's (with and without
   VGA) `sw<4..7>` on the header's LD0, LD1, BTN0 and BTN1 (N3, P2, B2, A10), free in a top with `LED_LOW` and `BTN_LOW`, whose first LEDs
   and buttons are the board's own; the Tang Nano 1K's on its LD4 to LD7 (P5_5 to P5_8), and its serial port on SW2 and SW3 (P5_11 its
-  `rx`, P5_12 its `tx`); the Tang Nano 4K's `sw<4..7>` on its LD4 to LD7 (P6_5 to P6_8, at 1.8 V). The list says the condition; the board's
+  `rx`, P5_12 its `tx`); the Tang Nano 4K's `sw<4..7>` on its LD4 to LD7 (P6_5 to P6_8, at 1.8 V); the UPduino's display's `dp` on the header's LD0 (J2's 11, pin 23), free in a top
+  with `LED_LOW`, as every example's (#10933). The list says the condition; the board's
   own parts come first, and the second part is given after every other port, whole or not at all, never on a pin that the design
   uses, in its constraints already too; a design that uses both is an error that names the pin and the two parts. So isqrt, micro80 and
   selftest-fpga have every port on the STEP-MXO2, isqrt and uart-fpga on the Tang Nano 1K, isqrt-fpga on the Tang Nano 4K; none tried on a board; **a port the board has no part for is left unconnected**, its bits commented out in

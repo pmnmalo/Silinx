@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A board's part on pins another part of it has (#10932, core/spare-parts.js, the maintainer's three conditions): listed with its
 // condition, given only while the design leaves the pins free, and two ports on such a pin an error that names both parts. The
-// STEP-MXO2 (with and without VGA), the Tang Nano 1K and the Tang Nano 4K.
+// STEP-MXO2 (with and without VGA), the Tang Nano 1K and 4K, the UPduino v3 (its display's point, #10933).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARDS, resolveBoard } from '../core/devices.js';
@@ -25,12 +25,12 @@ const locs = (a) => Object.fromEntries(Object.entries(a).map(([n, x]) => [n, x.l
 const swOf = (a) => [4, 5, 6, 7].map((k) => a[`sw<${k}>`]?.loc);
 const LOW = ['LED_LOW', 'BTN_LOW', 'SW_LOW', 'AN_LOW'];
 const LEDS = 'Switches 4 to 7, only if the design does not use the LEDs on these pins', BOTH = 'Switches 4 to 7, only if the design does not use the LEDs and buttons on these pins';
-const SERIAL = 'Serial port, only if the design does not use the switches on these pins';
+const SERIAL = 'Serial port, only if the design does not use the switches on these pins', POINT = 'Decimal point, only if the design does not use the LED on this pin';
 
 test('#10932 the boards with such parts, each on the pins of the parts it names, its level theirs, under a heading that says its condition', () => {
   const said = Object.fromEntries(BOARDS.filter((b) => b.spare).map((b) => [b.id, spareParts(b).map((s) => [groupTitle(s), ...s.pins.map((p, i) => `${pinLabels(s)[i]} ${p}`)])]));
   const step = [[BOTH, 'sw<4> N3', 'sw<5> P2', 'sw<6> B2', 'sw<7> A10']];
-  assert.deepEqual(said, { 'step-mxo2': step, 'step-mxo2-vga': step,
+  assert.deepEqual(said, { upduino: [[POINT, 'dp 23']], 'step-mxo2': step, 'step-mxo2-vga': step,
     tangnano4k: [[LEDS, 'sw<4> 23', 'sw<5> 22', 'sw<6> 21', 'sw<7> 20']],
     tangnano1k: [[LEDS, 'sw<4> 20', 'sw<5> 34', 'sw<6> 35', 'sw<7> 42'], [SERIAL, 'rx 41'], [SERIAL, 'tx 40']] });
   for (const b of BOARDS.filter((x) => x.spare)) for (const s of b.spare) {
@@ -49,8 +49,8 @@ test('#10932 the boards with such parts, each on the pins of the parts it names,
 
 test('#10932 the headings in Portuguese', () => {
   const pt = (s) => PINS_PT_PATTERNS.filter(([re]) => re.test(s)).map(([re, to]) => s.replace(re, to));
-  assert.deepEqual([LEDS, BOTH, SERIAL].map(pt), [['Interruptores 4 a 7, só se o projeto não usar os LEDs nestes pinos'],
-    ['Interruptores 4 a 7, só se o projeto não usar os LEDs e os botões nestes pinos'], ['Porta série, só se o projeto não usar os interruptores nestes pinos']]);
+  assert.deepEqual([LEDS, BOTH, SERIAL, POINT].map(pt), [['Interruptores 4 a 7, só se o projeto não usar os LEDs nestes pinos'],
+    ['Interruptores 4 a 7, só se o projeto não usar os LEDs e os botões nestes pinos'], ['Porta série, só se o projeto não usar os interruptores nestes pinos'], ['Ponto decimal, só se o projeto não usar o LED neste pino']]);
 });
 
 test('#10932 the six examples they complete: every port with a pin, none twice; micro80 and selftest on the two Tang Nanos still without sw 4 to 7', () => {
@@ -150,4 +150,10 @@ test('#11036 a resolved board has its spare parts, which the bench reads: a port
   const sig = { t: { w: 8, left: 7, right: 0, desc: true, kind: 'logic' } }, r = resolveBoard('tangnano1k');
   const on = (name, dir) => boardWiring({ ports: [{ name, dir, sig }], assignments: { [`${name}<4>`]: { loc: '20' } }, board: r }).bits.map((x) => [x.kind, x.idx]);
   assert.deepEqual([on('sw', 'in'), on('led', 'out')], [[['sw', 4]], [['led', 4]]]);
+});
+
+test('#10933 the UPduino\'s point on LD0\'s pin, on the bench: the display\'s, no LED lit by it', () => {
+  const sig = { t: { w: 1, left: 0, right: 0, desc: true, kind: 'logic' } };
+  const on = (port) => boardWiring({ ports: [{ name: port, dir: 'out', sig }], assignments: { [port]: { loc: '23' } }, board: resolveBoard('upduino') }).bits.map((x) => [x.kind, x.idx]);
+  assert.deepEqual([on('dp'), on('led')], [[['dp', 0]], [['led', 0]]]);
 });
