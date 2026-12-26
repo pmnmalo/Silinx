@@ -5,7 +5,7 @@ import * as V from './values.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { resolveDisables } from './elab-disable.js';
 import { bindExpr, hierResolve } from './elab-expr.js';
-import { walk } from './bound-walk.js';
+import { triggersOfStar, walk } from './bound-walk.js';
 import { turnTo } from './elab-call.js';
 import { nativePrimitive } from './native.js';
 import { isUnisimPrimitive } from './unisim-names.js';
@@ -578,7 +578,7 @@ function elabProcess(E, it) {
   let body = bindBlock(PE, it.body, it.loc);
   let mode, triggers = [];
   if (it.sens === null) mode = it.initial ? 'initial' : 'loop';
-  else if (it.sens === 'all') { mode = 'comb'; triggers = triggersOfReads(body, { calls: E.lang === 'vhdl' }); }
+  else if (it.sens === 'all') { mode = 'comb'; triggers = E.lang === 'vhdl' ? triggersOfReads(body, { calls: true }) : triggersOfStar(body); }
   else {
     triggers = it.sens.flatMap(s => bindTrigger(PE, s.expr, s.edge, it.loc));
     const edged = triggers.some(t => t.edge !== 'any');

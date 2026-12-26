@@ -8,6 +8,7 @@ import { hasLength } from './elab-sign.js';
 import { bindLengths, chooseCall, loopSpan, ownRange } from './elab-length.js';
 import { namedBlock } from './elab-disable.js';
 import { weakTold } from './interp-weak.js';
+import { triggersOfStar } from './bound-walk.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
@@ -236,7 +237,7 @@ function bindAssign(E, s, loc) {
 
 function bindEventStmt(E, s, loc) {
   const stmt = s.stmt ? bindStmt(E, s.stmt, loc) : null;
-  const triggers = s.events === 'all' ? triggersOfReads(stmt) : s.events.flatMap(ev => bindTrigger(E, ev.expr, ev.edge, loc));
+  const triggers = s.events === 'all' ? triggersOfStar(stmt) : s.events.flatMap(ev => bindTrigger(E, ev.expr, ev.edge, loc));
   return { k: 'event', triggers, stmt, loc, ...(triggers.some(t => t.dyn) ? { dyn: true } : {}) };
 }
 
