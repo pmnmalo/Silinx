@@ -10,7 +10,7 @@ import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { DspicNode, DspicExplorer1632 } from '../packages/silinx-pic24/src/dspic/index.js';
 import { mcpTools } from './mcp-tools.js';
-import { exampleBuild, NO_DSPIC33 } from './xc16-example-build.mjs';
+import { exampleBuild } from './xc16-example-build.mjs';
 import { explorerExampleTests } from './explorer-examples-lib.mjs';
 import { PROCESSOR_EXAMPLES } from '../core/examples.js';
 import { oneDevice } from '../core/project-devices.js';
@@ -56,7 +56,7 @@ test('#11044 each example\'s bench checked by the MCP: one device, no error, no 
   }
 });
 
-test('#11044 each example\'s C built by Silinx\'s XC16: no error, no warning; its .hex in this chip\'s flash, the JTAG port and the watchdog off, its FRC', { timeout: 300000, skip: NO_DSPIC33 }, async () => {
+test('#11044 each example\'s C built by Silinx\'s XC16: no error, no warning; its .hex in this chip\'s flash, the JTAG port and the watchdog off, its FRC', { timeout: 300000 }, async () => {
   const chip = await xc16Chip(BOARD);
   for (const n of NAMES) {
     const built = await exampleBuild(path.join(EX(n), 'dspic'));
@@ -67,4 +67,4 @@ test('#11044 each example\'s C built by Silinx\'s XC16: no error, no warning; it
   }
 });
 
-explorerExampleTests({ issue: '#11044', suffix: 'dspic33', id: 'dspic', Node: DspicNode, Board: DspicExplorer1632, made, ok, skip: NO_DSPIC33 });
+explorerExampleTests({ issue: '#11044', suffix: 'dspic33', id: 'dspic', Node: DspicNode, Board: DspicExplorer1632, made, ok });

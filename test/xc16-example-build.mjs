@@ -19,9 +19,6 @@ const ROOT = path.join(import.meta.dirname, '..');
 process.env.SILINX_XC16_DIR ??= path.join(os.tmpdir(), 'silinx-xc16-tests', XC16_OPEN.version);
 const built = new Map();
 
-/** Why the dsPIC33's C is not built in this run, or false (#11044): the package pinned is the last with no dsPIC33 support. A newer
- *  one's pin runs its tests, with nothing to change here. */
-export const NO_DSPIC33 = XC16_OPEN.version === '0.1.2' && 'the pinned @silinx/xc16 0.1.2 builds no dsPIC33: run once a newer version is published and pinned';
 // (the example's folder, its node's: its device)
 const DEVICE = { pic: XC16_DEVICES['explorer-1632'], dspic: XC16_DEVICES['explorer-1632-dspic33'] };
 

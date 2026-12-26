@@ -2,14 +2,14 @@
 // Build and as the page's Build builds it, the same .hex, no warning, run on silinx-pic24's dsPIC33; the JTAG port's warning; an
 // error and a warning by the project's file and line; its assembly beside its C; Try it's function called (its result, its global
 // above 0x8000, its cycles); the debugger's lines and variables; the MCP's Build and Try it; a Microchip XC16 of this computer
-// without this chip's support, said. What needs the package's dsPIC33 is not run with a pin that has none (NO_DSPIC33).
+// without this chip's support, said.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob } from './server-helpers.js';
 import { mcpTools } from './mcp-tools.js';
-import { NO_DSPIC33 } from './xc16-example-build.mjs';
+import './xc16-example-build.mjs';   // (the package kept in the tests' shared folder)
 import { DspicExplorer1632, DspicNode } from '../packages/silinx-pic24/src/dspic/index.js';
 import { sourceText } from '../core/new-source-text.js';
 import { nodeProgram, isPic24, isXc16, xc16Commands } from '../core/xc16-compile.js';
@@ -29,7 +29,7 @@ const { projectSystemOf } = await import('../server/bench-plan.js');
 const { handle } = await import('../server/mcp.js');
 
 const BOARD = 'explorer-1632-dspic33', NAME = 'Explorer 16/32 (dsPIC33EP512MU810)', NODE = { id: 'dspic', kind: 'mcu', board: BOARD };
-const RUN = { skip: NO_DSPIC33, timeout: 300000 };
+const RUN = { timeout: 300000 };
 const { ok } = mcpTools(handle);
 // a project of the board, its starter's main.c or `files` in its place; its Build's job
 async function project(name, files = null) {

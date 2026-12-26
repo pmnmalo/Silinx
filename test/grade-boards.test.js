@@ -18,7 +18,7 @@ import { BENCH_PATH, MCU_BOARDS, mcuBoard, newSystem, systemFileText } from '../
 import { addNode } from '../core/bench-edit.js';
 import { processorNodeId, starterFiles } from '../core/processor-board.js';
 import { gradeSubmission, processFlags } from '../server/grade.js';
-import { NO_DSPIC33 } from './xc16-example-build.mjs';
+import './xc16-example-build.mjs';   // (the package kept in the tests' shared folder)
 import { programTools, toolFolders } from '../server/grade-tools.js';
 
 const run = (id, more) => ({ id, visible: true, points: 10, kind: 'run', ms: 1000, ...more });
@@ -35,7 +35,7 @@ const PYTHON = { allow: { languages: ['micropython'] } };
 // a C board's own starter blinks its LED every half second: when it is on and when off
 const BLINKS = { 'explorer-1632': ['RA0', 1, 0], 'explorer-1632-dspic33': ['RA0', 1, 0], 'nucleo-f401re': ['PA5', 1, 0], bluepill: ['PC13', 1, 0], 'msp-exp430g2et': ['P1_0', 0, 1], 'msp-exp430fr2433': ['P1_0', 0, 1], pico: ['GP25', 1, 0], 'esp32-c3-devkitm': ['GPIO2', 1, 0], picdem2plus: ['RB1', 1, 0], picdem4: ['RB5', 1, 0], 'xiao-esp32c3': ['GPIO10', 1, 0] };
 for (const [board, [pin, first, then]] of Object.entries(BLINKS)) {
-  test(`#7894 ${board}: a program in C built and graded on its LED, right and wrong, no warning`, { timeout: 180000, skip: /dspic33$/.test(board) && NO_DSPIC33 }, async () => {
+  test(`#7894 ${board}: a program in C built and graded on its LED, right and wrong, no warning`, { timeout: 180000 }, async () => {
     const id = processorNodeId(board), c = ['pico', 'esp32-c3-devkitm', 'xiao-esp32c3'].includes(board) ? { lang: 'c' } : {};
     const files = Object.fromEntries(starterFiles(board, id, null, c.lang ?? null).files.map(f => [f.path, f.text]));
     const at = (ms, value) => ({ pin, value, at_ms: ms });
@@ -75,7 +75,7 @@ test('#7894 microbit-v2: a MicroPython program graded on its pins and its consol
 test('#7894 each board\'s starter project, in each of its languages: built with no warning, does nothing', { timeout: 300000 }, async () => {
   const PIN = { avr: 'D13', ra4m1: 'D13', pic24: 'RA0', dspic33: 'RA0', stm32: 'PA5', msp430: 'P1_0', rp2040: 'GP5', rp2350: 'GP5', esp32: 'GPIO5', nrf52: 'P0', pic16: 'RB2', nrf52840: 'P45' };
   // (a Pro Micro has no D13, and Arduino's core drives its RX LED's D17 itself, #10121)
-  for (const b of MCU_BOARDS.filter(m => GRADE_BOARDS.includes(m.id) && !(m.arch === 'dspic33' && NO_DSPIC33))) {
+  for (const b of MCU_BOARDS.filter(m => GRADE_BOARDS.includes(m.id))) {
     for (const lang of boardLanguages(b.id)) {
       const pin = /^pro-micro/.test(b.id) ? 'D9' : PIN[b.arch], ex = exercise(b.id, [run('run', { ms: 20, expect: [{ pin, value: 1 }] })], { allow: { languages: [lang] } });
       const files = starterProject(ex), r = await graded(ex, { name: 's', project: JSON.parse(files.get('silinx.json')), files });

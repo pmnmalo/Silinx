@@ -9,7 +9,7 @@ import { unlabelled } from './mcp-label.js';
 import { mcpTools } from './mcp-tools.js';
 import { processorProject } from '../core/processor-board.js';
 import { showHex } from './dspic33-node-lib.mjs';
-import { NO_DSPIC33 } from './xc16-example-build.mjs';
+import './xc16-example-build.mjs';   // (the package kept in the tests' shared folder)
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-system-dspic33-'); });
@@ -34,7 +34,7 @@ test('#5506 a project of the dsPIC33\'s board by the MCP: its starter; a .hex gi
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
 });
 
-test('#11044 its starter simulated by the MCP with no .hex yet: its C built first by Silinx\'s XC16, then run, no warning', { timeout: 300000, skip: NO_DSPIC33 }, async () => {
+test('#11044 its starter simulated by the MCP with no .hex yet: its C built first by Silinx\'s XC16, then run, no warning', { timeout: 300000 }, async () => {
   await ok('new_project', { name: 'c', start: 'single', board: 'explorer-1632-dspic33' });
   const at = async (ms) => { const s = await ok('try_it', { project: 'c', bench: BENCH, time_ns: ms * 1e6 }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); const { leds } = s.data.boards.dspic; return Object.keys(leds).filter((d) => leds[d] > 0.5); };
   // (D10: RA7, S5's input here, lit by its pull-up: #5880)

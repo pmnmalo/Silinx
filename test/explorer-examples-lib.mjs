@@ -12,9 +12,8 @@ const LEDS = ['D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10'];
 const bits = (n, from = 0) => LEDS.filter((_, i) => i >= from && ((n >> (i - from)) & 1));
 
 /** The five examples' tests: `suffix` theirs (pic24), `id` their node's (its folder), `Node` and `Board` its emulator's,
- *  `made(example)` a project made from one ({ name, sys }), `ok(tool, args)` the MCP's call, `issue` the tests' own; `skip`: why they
- *  are not run, or false. */
-export function explorerExampleTests({ issue, suffix, id, Node, Board, made, ok, skip = false }) {
+ *  `made(example)` a project made from one ({ name, sys }), `ok(tool, args)` the MCP's call, `issue` the tests' own. */
+export function explorerExampleTests({ issue, suffix, id, Node, Board, made, ok }) {
   // the Explorer 16/32 emulated to `ms` (the Board Emulator's run: simulate with controls), [control, at ms, on | value]
   // each: its LEDs lit, its LCD's rows; no warning nor error
   async function emulate(p, ms, controls = []) {
@@ -39,7 +38,7 @@ export function explorerExampleTests({ issue, suffix, id, Node, Board, made, ok,
     return b;
   }
 
-  test(`${issue} blinky-${suffix}: the knight rider on D3..D10, a step every 320 ms, counted on the LCD; S3 the binary counter, S4 / S6 faster / slower`, { timeout: 300000, skip }, async () => {
+  test(`${issue} blinky-${suffix}: the knight rider on D3..D10, a step every 320 ms, counted on the LCD; S3 the binary counter, S4 / S6 faster / slower`, { timeout: 300000 }, async () => {
     const p = await made(`blinky-${suffix}`);
     for (const [ms, led, steps] of [[100, 'D3', 0], [400, 'D4', 1], [2400, 'D10', 7], [2700, 'D9', 8]]) {
       assert.deepEqual(await emulate(p, ms), { leds: [led], lcd: ['Knight rider    ', `Steps ${String(steps).padStart(4, '0')}  sp 5`] }, `${ms} ms`);
@@ -51,7 +50,7 @@ export function explorerExampleTests({ issue, suffix, id, Node, Board, made, ok,
     assert.equal((await emulate(p, 300, [['S6', 100]])).lcd[1], 'Steps 0000  sp 6');
   });
 
-  test(`${issue} traffic-${suffix}: the cars' green until S3; yellow, all red, walk (the seconds left to cross), walk blinking, all red, green again; S6 night`, { timeout: 300000, skip }, async () => {
+  test(`${issue} traffic-${suffix}: the cars' green until S3; yellow, all red, walk (the seconds left to cross), walk blinking, all red, green again; S6 night`, { timeout: 300000 }, async () => {
     const p = await made(`traffic-${suffix}`);
     const CARS = ['D4', 'D8'], BLANK = '                ';
     assert.deepEqual(await emulate(p, 7000), { leds: CARS, lcd: ['Cars: green     ', BLANK] }, 'no request: the cars keep their green');
@@ -74,7 +73,7 @@ export function explorerExampleTests({ issue, suffix, id, Node, Board, made, ok,
     assert.deepEqual(await emulate(p, 3000, [['S6', 100], ['S6', 200, false], ['S6', 300]]), { leds: CARS, lcd: ['Cars: green     ', BLANK] });
   });
 
-  test(`${issue} stopwatch-${suffix}: S3 start / stop, S4 laps (D3..D9 their count), S5 recall, S6 clear when stopped`, { timeout: 300000, skip }, async () => {
+  test(`${issue} stopwatch-${suffix}: S3 start / stop, S4 laps (D3..D9 their count), S5 recall, S6 clear when stopped`, { timeout: 300000 }, async () => {
     const p = await made(`stopwatch-${suffix}`);
     const D = l => l.filter(d => d !== 'D10');   // (D10: RA7, S5's input here, lit by its pull-up while S5 is up: #5880)
     const run = async (ms, controls) => { const e = await emulate(p, ms, controls); return [D(e.leds), e.lcd]; };
@@ -90,7 +89,7 @@ export function explorerExampleTests({ issue, suffix, id, Node, Board, made, ok,
     assert.deepEqual(await run(2000, [['S3', 100], ['S3', 500, false], ['S3', 600], ['S6', 1500]]), [[], ['Time    00.00   ', 'Laps 00  stopped']]);
   });
 
-  test(`${issue} clock-${suffix}: HH:MM, its colon blinking; the seconds on D3..D8, D9 each second's first half; S3 / S4 hours / minutes + 1, S6 the seconds to 0, S5 MM:SS`, { timeout: 300000, skip }, async () => {
+  test(`${issue} clock-${suffix}: HH:MM, its colon blinking; the seconds on D3..D8, D9 each second's first half; S3 / S4 hours / minutes + 1, S6 the seconds to 0, S5 MM:SS`, { timeout: 300000 }, async () => {
     const p = await made(`clock-${suffix}`);
     const D = l => l.filter(d => d !== 'D10');   // (D10: RA7, S5's input, its pull-up: #5880)
     const run = async (ms, controls = []) => { const e = await emulate(p, ms, controls); return [D(e.leds), e.lcd]; };
@@ -109,7 +108,7 @@ export function explorerExampleTests({ issue, suffix, id, Node, Board, made, ok,
     assert.equal(b.lcd()[0], '     00:00      ');
   });
 
-  test(`${issue} lock-${suffix}: R6 the digit, S3 Enter: 2 0 2 6 opens; a wrong one locks out 3 s, then 6 s; the third the alarm until reset; S6 Clear`, { timeout: 300000, skip }, async () => {
+  test(`${issue} lock-${suffix}: R6 the digit, S3 Enter: 2 0 2 6 opens; a wrong one locks out 3 s, then 6 s; the third the alarm until reset; S6 Clear`, { timeout: 300000 }, async () => {
     const p = await made(`lock-${suffix}`);
     const digit = d => (d + 0.5) / 10;   // (R6's travel for the digit d)
     const enter = ds => ds.flatMap((d, i) => [['R6', 300 + 400 * i, digit(d)], ['S3', 400 + 400 * i], ['S3', 500 + 400 * i, false]]);

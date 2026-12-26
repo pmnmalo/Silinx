@@ -1,7 +1,7 @@
 // UI (#11044): the Explorer 16/32 with the dsPIC33EP512MU810's module, its example blinky-dspic33 on its bench in the browser
 // edition: Try it builds its C in the page by Silinx's XC16 (its worker, the package's tarball the pinned one, kept by the local
 // server and given to the page's Cache Storage), then runs it: the LCD's rows ("Knight rider"), its LEDs; S3 pressed on the drawing,
-// the binary counter; stopped, dark. The Build's lines exact, no warning. Skipped until the package pinned builds this chip (NO_DSPIC33).
+// the binary counter; stopped, dark. The Build's lines exact, no warning.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,13 +9,13 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { consoleLines as lines } from './console-helpers.js';
 import { browserEdition } from './browser-edition.mjs';
-import { NO_DSPIC33 } from '../xc16-example-build.mjs';   // (SILINX_XC16_DIR, the tests' shared folder)
+import '../xc16-example-build.mjs';   // (SILINX_XC16_DIR, the tests' shared folder)
 import { XC16_OPEN, XC16_OPEN_NAME } from '../../core/xc16-pin.js';
 
 let env, tarball = null;
 before(async () => {
   env = await setupUi();
-  if (NO_DSPIC33 || env.skip) return;
+  if (env.skip) return;
   const { xc16OpenDir, xc16OpenFolder } = await import('../../server/xc16-open.js');
   await xc16OpenFolder();
   tarball = fs.readFileSync(path.join(xc16OpenDir(), 'package.tgz')).toString('base64');
@@ -58,4 +58,4 @@ uiTest('#11044 blinky-dspic33 in the browser edition: Try it builds its C in the
     assert.deepEqual(await lit(page), []);
   } finally { await page.eval(browserEdition, false); }
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
-}, { timeout: 300000, skip: NO_DSPIC33 });
+}, { timeout: 300000 });
