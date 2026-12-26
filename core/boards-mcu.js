@@ -82,7 +82,8 @@ const usb = (vendor, product, not = null) => ({ vendor, product, ...(not ? { not
  *  words'); its SPI buses its mikroBUS sockets' (silinx-pic24's EXPLORER_1632.mikrobus: any SPI module its program maps
  *  there through PPS, SS the program's pin, #6074), its I²C bus I2C1's pins (RA14, RA15: both sockets').
  *  Then what the rest of Silinx reads of a board (#11096): its node's id in a new project (`nodeId`) and, where it is another,
- *  when it is placed on the bench (`placedId`);
+ *  when it is placed on the bench (`placedId`); its examples' suffix, when it has examples of its own (`examples`: another's of its type are not
+ *  its, their bench wired to their board's headers, #6645);
  *  its memories (`memory`): its flash (an AVR's bytes under Arduino's bootloader, as arduino-cli counts them), its RAM (`stack`:
  *  the static data warned past three quarters of it, arduino-cli's "Low memory available"), a Python board's RAM its chip's
  *  (MicroPython's heap a part of it) and `fs` its MicroPython firmware's file system; its USB ids, as its maker gives them
@@ -168,7 +169,7 @@ const BOARD_ROWS = [
   // no SPI bus: the MSSP's is not simulated)
   { id: 'picdem2plus', name: 'PICDEM 2 Plus', arch: 'pic16', mcu: 'PIC16F877A', clockHz: 4e6, vio: 5, pins: pic16Pins(), firmwares: ['hex'], build: 'pic16', programmer: 'ipe',
     uarts: { UART: { tx: 'RC6', rx: 'RC7' } }, spis: {}, i2cs: { I2C: { scl: 'RC3', sda: 'RC4' } },
-    nodeId: 'pic16',
+    nodeId: 'pic16', examples: 'picdem2plus',
     memory: { flash: words(8192), ram: bytes(368) } },   // (DS39582C's first page)
   // (Microchip's PICDEM 4 of 2003, #10068: a PIC16F628A in its socket of 18 pins, 5 V, its RC oscillator's 2 MHz; its UART
   // the USART's pins, not its RS-232 connector's; no SPI nor I²C bus: the device has none; its RA5 an input only; `mcus`: the
@@ -177,7 +178,7 @@ const BOARD_ROWS = [
   { id: 'picdem4', name: 'PICDEM 4', arch: 'pic16', mcu: 'PIC16F628A', clockHz: 2e6, vio: 5, pins: ['RA', 'RB'].flatMap((p) => Array.from({ length: 8 }, (_, k) => `${p}${k}`)), inputOnly: ['RA5'], firmwares: ['hex'], build: 'pic16', programmer: 'ipe',
     uarts: { UART: { tx: 'RB2', rx: 'RB1' } }, spis: {}, i2cs: {},
     mcus: { PIC16F628A: {}, PIC16F627A: {}, PIC16F648A: {}, PIC16F88: { uarts: { UART: { tx: 'RB5', rx: 'RB2' } } }, PIC16F819: { uarts: {} }, PIC16F818: { uarts: {} }, PIC12F675: PIC12_U5, PIC12F629: PIC12_U5, PIC16F676: PIC14_U5, PIC16F630: PIC14_U5, PIC16F684: PIC14_U5 },
-    nodeId: 'picdem4',
+    nodeId: 'picdem4', examples: 'picdem4',
     memory: { flash: words(2048), ram: bytes(224) } },   // (DS40044G's first page)
   // (a Raspberry Pi Pico, #5494: its RP2040 under MicroPython's own firmware, its program a .py; its pins GP0..GP22, the LED's
   // GP25, GP26..GP28; MicroPython's UART(0) and UART(1), SPI(0) and SPI(1), I2C(0) and I2C(1) on their default pins, #9095;
@@ -212,7 +213,7 @@ const BOARD_ROWS = [
   // program's pin, CS0's; its Wi-Fi Silinx's network, the Pico W's, #9038, as the C3's and the S3's)
   { id: 'esp32-devkitc', name: 'ESP32 DevKitC', arch: 'esp32', mcu: 'ESP32-WROOM-32', clockHz: 240e6, vio: 3.3, pins: esp32Pins(), firmwares: ['py'], network: true, inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' }, SPI2: { sck: 'GPIO18', mosi: 'GPIO23', miso: 'GPIO19', ss: 'GPIO5' } }, i2cs: { I2C0: { scl: 'GPIO18', sda: 'GPIO19' }, I2C1: { scl: 'GPIO25', sda: 'GPIO26' } },
-    nodeId: 'esp32',
+    nodeId: 'esp32', examples: 'esp32',
     memory: { ram: bytes(520 * 1024), fs: 2048 * 1024 },   // (its firmware's 2 MiB partition)
     usbIds: [usb('10c4', 'ea60'), usb('1a86', '7523'), usb('1a86', '55d4')] },   // (its USB-UART bridge, Silicon Labs' CP210x, WCH's CH340 or CH9102)
   // (DOIT's ESP32 DevKit V1, #10123, the 30-pin one: the DevKitC's module, buses and MicroPython, the generic build's; its pins,
@@ -220,7 +221,7 @@ const BOARD_ROWS = [
   // "esp32_Schematic Prints.pdf", March 2017, whose sheet does not name the board); GPIO0, its BOOT button's, on no header)
   { id: 'esp32-devkit-v1', name: 'ESP32 DevKit V1', arch: 'esp32', mcu: 'ESP32-WROOM-32', led: 'GPIO2', starterLed: 'GPIO2', clockHz: 240e6, vio: 3.3, pins: esp32Pins().filter(p => p !== 'GPIO0'), firmwares: ['py'], network: true, inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' }, SPI2: { sck: 'GPIO18', mosi: 'GPIO23', miso: 'GPIO19', ss: 'GPIO5' } }, i2cs: { I2C0: { scl: 'GPIO18', sda: 'GPIO19' }, I2C1: { scl: 'GPIO25', sda: 'GPIO26' } },
-    nodeId: 'devkitv1',
+    nodeId: 'devkitv1', examples: 'devkitv1',
     memory: { ram: bytes(520 * 1024), fs: 2048 * 1024 },   // (the DevKitC's, the same module's)
     usbIds: [usb('10c4', 'ea60')] },   // (its CP2102)
   // (Espressif's ESP32-C3-DevKitM-1 and ESP32-S3-DevKitC-1, #6645: the same node, its chip's MicroPython (`chip`,
@@ -230,12 +231,12 @@ const BOARD_ROWS = [
   // SPI(2)'s GPIO39; the S3's module a WROOM-1 of quad PSRAM or none, N8 or N8R2, its GPIO35…GPIO37 free)
   { id: 'esp32-c3-devkitm', name: 'ESP32-C3-DevKitM-1', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3-MINI-1', clockHz: 160e6, vio: 3.3, pins: esp32c3Pins(), firmwares: ['py', 'hex'], build: 'esp32c3', network: true, cConsole: { uart: 'UART0', tx: 'GPIO21', rx: 'GPIO20', baud: 115200 }, uarts: { UART1: { tx: 'GPIO10', rx: 'GPIO9' } },
     spis: { SPI1: { sck: 'GPIO6', mosi: 'GPIO7', miso: 'GPIO2', ss: 'GPIO10' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } },
-    nodeId: 'esp32c3',
+    nodeId: 'esp32c3', examples: 'esp32c3',
     memory: { ram: bytes(400 * 1024), fs: 2048 * 1024 },   // (its flash's 4 MiB past 2 MiB, #6645)
     usbIds: [usb('10c4', 'ea60'), usb('303a', '1001')] },   // (its CP210x; the chip's own USB serial / JTAG)
   { id: 'esp32-s3-devkitc', name: 'ESP32-S3-DevKitC-1', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3-WROOM-1', clockHz: 160e6, vio: 3.3, pins: esp32s3Pins(), firmwares: ['py'], network: true, uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO12', mosi: 'GPIO11', miso: 'GPIO13', ss: 'GPIO10' }, SPI2: { sck: 'GPIO36', mosi: 'GPIO35', miso: 'GPIO37', ss: 'GPIO39' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } },
-    nodeId: 'esp32s3',
+    nodeId: 'esp32s3', examples: 'esp32s3',
     memory: { ram: bytes(512 * 1024), fs: 6144 * 1024 },   // (the -N8's 8 MiB of flash past 2 MiB, #6645)
     usbIds: [usb('10c4', 'ea60'), usb('303a', '4001'), usb('303a', '1001')] },   // (its CP210x; MicroPython's own USB port, the chip's serial / JTAG)
   // (Seeed Studio's XIAO ESP32C3, #10123: the C3 on a board of 14 pads, D0…D10 their silkscreen; its pins from Seeed's wiki
@@ -247,7 +248,7 @@ const BOARD_ROWS = [
   // sheet 3), none 5 V tolerant: an input's highest level VDD + 0.3 V (Espressif's ESP32-C3 data sheet v2.5, table 5-4))
   { id: 'xiao-esp32c3', name: 'XIAO ESP32C3', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3', starterLed: 'GPIO10', clockHz: 160e6, vio: 3.3, pins: xiaoC3Pins(), firmwares: ['py', 'hex'], build: 'esp32c3', network: true, uarts: { UART0: { tx: 'GPIO21', rx: 'GPIO20' }, UART1: { tx: 'GPIO10', rx: 'GPIO9' } },
     spis: { SPI1: { sck: 'GPIO8', mosi: 'GPIO10', miso: 'GPIO9', ss: 'GPIO20' } }, i2cs: { I2C0: { scl: 'GPIO7', sda: 'GPIO6' } },
-    nodeId: 'xiaoc3',
+    nodeId: 'xiaoc3', examples: 'xiaoc3',
     memory: { ram: bytes(400 * 1024), fs: 2048 * 1024 },   // (its 4 MiB of flash as the DevKitM-1's, by Seeed's wiki)
     usbIds: [usb('303a', '1001')] },   // (no USB-UART chip: the C3's own USB serial / JTAG)
   // (its S3, #10123: the same pads; its pins from Seeed's wiki (wiki.seeedstudio.com/xiao_esp32s3_getting_started) and its
@@ -256,7 +257,7 @@ const BOARD_ROWS = [
   // its LED on GPIO21, on no pad, lit at 0; none of its pads 5 V tolerant (Espressif's ESP32-S3 data sheet v2.2, table 5-4))
   { id: 'xiao-esp32s3', name: 'XIAO ESP32S3', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3', led: 'GPIO21', ledOn: 0, starterLed: 'GPIO21', clockHz: 240e6, vio: 3.3, pins: xiaoS3Pins(), firmwares: ['py'], network: true, uarts: { UART0: { tx: 'GPIO43', rx: 'GPIO44' } },
     spis: { SPI1: { sck: 'GPIO7', mosi: 'GPIO9', miso: 'GPIO8', ss: 'GPIO44' } }, i2cs: { I2C0: { scl: 'GPIO6', sda: 'GPIO5' } },
-    nodeId: 'xiaos3',
+    nodeId: 'xiaos3', examples: 'xiaos3',
     memory: { ram: bytes(512 * 1024), fs: 6144 * 1024 },   // (its own 512 KiB, its 8 MiB of PSRAM not counted; its 8 MiB of flash as the DevKitC-1's)
     usbIds: [usb('303a', '4001'), usb('303a', '1001')] },   // (MicroPython's own USB port, the S3's serial / JTAG)
   // (the ESP32-C3 SuperMini, #10123: Nologo Tech's (www.nologo.tech's page of it, its schematic, pin map and dimensions; others
@@ -266,7 +267,7 @@ const BOARD_ROWS = [
   // GPIO8 and GPIO9 (UR15, UR10, UR6) not in the circuit; none of its pads 5 V tolerant, as the XIAO's)
   { id: 'esp32c3-supermini', name: 'ESP32-C3 SuperMini', arch: 'esp32', chip: 'esp32c3', mcu: 'ESP32-C3', led: 'GPIO8', ledOn: 0, starterLed: 'GPIO8', clockHz: 160e6, vio: 3.3, pins: superMiniPins(), firmwares: ['py', 'hex'], build: 'esp32c3', network: true, uarts: { UART1: { tx: 'GPIO10', rx: 'GPIO9' }, UART0: { tx: 'GPIO21', rx: 'GPIO20' } },
     spis: { SPI1: { sck: 'GPIO6', mosi: 'GPIO7', miso: 'GPIO2', ss: 'GPIO10' } }, i2cs: { I2C0: { scl: 'GPIO9', sda: 'GPIO8' } },
-    nodeId: 'supermini',
+    nodeId: 'supermini', examples: 'supermini',
     memory: { ram: bytes(400 * 1024), fs: 2048 * 1024 },   // (its ESP32-C3FN4's 4 MiB, by Nologo's page)
     usbIds: [usb('303a', '1001')] },   // (the C3's own USB serial / JTAG)
   // (the Arduino Nano ESP32, #10123, ABX00083: a u-blox NORA-W106-10B, its ESP32-S3; its pins from Arduino's data sheet
@@ -277,7 +278,7 @@ const BOARD_ROWS = [
   // 5 V tolerant (the data sheet's section 11.2))
   { id: 'nano-esp32', name: 'Arduino Nano ESP32', arch: 'esp32', chip: 'esp32s3', mcu: 'ESP32-S3', led: 'GPIO48', starterLed: 'GPIO48', clockHz: 240e6, vio: 3.3, pins: nanoEsp32Pins(), firmwares: ['py'], network: true, uarts: { UART0: { tx: 'GPIO43', rx: 'GPIO44' } },
     spis: { SPI1: { sck: 'GPIO48', mosi: 'GPIO38', miso: 'GPIO47', ss: 'GPIO21' } }, i2cs: { I2C0: { scl: 'GPIO12', sda: 'GPIO11' } },
-    nodeId: 'nanoesp32',
+    nodeId: 'nanoesp32', examples: 'nanoesp32',
     memory: { ram: bytes(512 * 1024), fs: 9600 * 1024 },   // (its MicroPython's partition table's, of its 16 MiB; its 8 MiB of PSRAM not counted)
     usbIds: [usb('2341', '056b'), usb('2341', '0070')] },   // (MicroPython's, Arduino's own)
   // (the ESP8266's first board, #10123: WEMOS's D1 mini V4.0.0 (www.wemos.cc/en/latest/d1/d1_mini.html), its pins the numbers
@@ -287,7 +288,7 @@ const BOARD_ROWS = [
   // `boot`: the pins the chip reads as it starts and the level each needs to run its program (core/circuit-check.js))
   { id: 'd1-mini', name: 'LOLIN D1 mini', arch: 'esp32', port: 'esp8266', chip: 'esp8266', mcu: 'ESP8266EX', led: 'GPIO2', ledOn: 0, starterLed: 'GPIO2', clockHz: 80e6, vio: 3.3, pins: d1MiniPins(), firmwares: ['py'], network: true, inputOnly: ['A0'],
     boot: { GPIO0: 1, GPIO2: 1, GPIO15: 0 }, uarts: { UART0: { tx: 'GPIO1', rx: 'GPIO3' } }, spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' } }, i2cs: { I2C0: { scl: 'GPIO5', sda: 'GPIO4' } },
-    nodeId: 'd1mini',
+    nodeId: 'd1mini', examples: 'd1mini',
     memory: { ram: bytes(80 * 1024), fs: 3 * 1024 * 1024 - 20 * 1024 },   // (its data RAM's 80 KiB, its MicroPython's linker script's; its 4 MiB of flash past 1 MiB, less the SDK's last 20 KiB)
     usbIds: [usb('1a86', '7523')] },   // (its CH340)
   // (the ESP8266's second, #10123: the NodeMCU DevKit v1.0, github.com/nodemcu/nodemcu-devkit-v1.0's pin map, whose D0…D8 are
@@ -295,7 +296,7 @@ const BOARD_ROWS = [
   // module's, on GPIO2 (a second, its schematic's LED1, on GPIO16 and lit at 0 too, not live); its flash's pins, SD0…SD3, CMD and CLK, not simulated)
   { id: 'nodemcu-v1', name: 'NodeMCU DevKit v1.0', arch: 'esp32', port: 'esp8266', chip: 'esp8266', mcu: 'ESP8266EX', led: 'GPIO2', ledOn: 0, starterLed: 'GPIO2', clockHz: 80e6, vio: 3.3, pins: d1MiniPins(), firmwares: ['py'], network: true, inputOnly: ['A0'],
     boot: { GPIO0: 1, GPIO2: 1, GPIO15: 0 }, uarts: { UART0: { tx: 'GPIO1', rx: 'GPIO3' } }, spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' } }, i2cs: { I2C0: { scl: 'GPIO5', sda: 'GPIO4' } },
-    nodeId: 'nodemcu',
+    nodeId: 'nodemcu', examples: 'nodemcu',
     memory: { ram: bytes(80 * 1024), fs: 3 * 1024 * 1024 - 20 * 1024 },   // (the D1 mini's)
     usbIds: [usb('10c4', 'ea60')] },   // (its CP2102)
   // (a BBC micro:bit v2, #6646: its nRF52833 in MicroPython, behavioural as the ESP32's, its program a .py; its edge
@@ -315,7 +316,7 @@ const BOARD_ROWS = [
   // section 1))
   { id: 'nano-33-ble', name: 'Arduino Nano 33 BLE Rev2', arch: 'nrf52840', type: 'avr', port: 'nrf', chip: 'nrf52840', mcu: 'nRF52840', led: 'P13', starterLed: 'LED_BUILTIN', clockHz: 64e6, vio: 3.3, pins: nano33BlePins(), firmwares: ['py'], pinPrefix: 'P', uarts: { UART0: { tx: 'P35', rx: 'P42' } },
     spis: { SPI0: { sck: 'P13', mosi: 'P33', miso: 'P40', ss: 'P34' } }, i2cs: { I2C0: { scl: 'P2', sda: 'P31' } },
-    nodeId: 'nano33ble',
+    nodeId: 'nano33ble', examples: 'nano33ble',
     memory: { ram: bytes(256 * 1024), fs: 64 * 1024 },   // (its linker script's, v1.29.0's ports/nrf/boards/memory.ld)
     usbIds: [usb('2341', '025a'), usb('2341', '805a')] },   // (MicroPython's, Arduino's own)
   // (the STM32 boards, #6647: silinx-cortexm's parts, their programs in C (the project's main.c and Silinx's stm32.h),
@@ -331,20 +332,20 @@ const BOARD_ROWS = [
   { id: 'nucleo-f401re', name: 'Nucleo-F401RE', arch: 'stm32', chip: 'stm32f401re', mcu: 'STM32F401RE', clockHz: 84e6, vio: 3.3, pins: nucleoPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
     hse: { hz: 8e6, bypassOnly: true }, led: 'PA5', buttons: { B1: 'PC13' }, usbUart: 'USART2', uarts: { USART2: { tx: 'PA2', rx: 'PA3' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PB6' } }, i2cs: { I2C1: { scl: 'PB8', sda: 'PB9' } },
-    nodeId: 'nucleo',
+    nodeId: 'nucleo', examples: 'nucleo',
     memory: { flash: bytes(512 * 1024), ram: bytes(96 * 1024) },
     usbIds: [usb('0483', '374b'), usb('0483', '3752')] },   // (its ST-Link/V2-1, with or without its mass storage)
   // (#10122: the Nucleo-F446RE, the same Nucleo-64 board, MB1136, with another chip: UM1724's tables 19 and 29)
   { id: 'nucleo-f446re', name: 'Nucleo-F446RE', arch: 'stm32', chip: 'stm32f446re', mcu: 'STM32F446RE', clockHz: 180e6, vio: 3.3, pins: nucleoPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
     hse: { hz: 8e6, bypassOnly: true }, led: 'PA5', buttons: { B1: 'PC13' }, usbUart: 'USART2', uarts: { USART2: { tx: 'PA2', rx: 'PA3' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PB6' } }, i2cs: { I2C1: { scl: 'PB8', sda: 'PB9' } },
-    nodeId: 'nucleof446',
+    nodeId: 'nucleof446', examples: 'nucleof446',
     memory: { flash: bytes(512 * 1024), ram: bytes(128 * 1024) },
     usbIds: [usb('0483', '374b'), usb('0483', '3752')] },   // (its ST-Link the F401RE's)
   { id: 'bluepill', name: 'Blue Pill', arch: 'stm32', chip: 'stm32f103c8', mcu: 'STM32F103C8', clockHz: 72e6, vio: 3.3, pins: bluePillPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
     hse: { hz: 8e6 }, led: 'PC13', ledOn: 0, bootloader: 'USART1', usbUart: 'USART1', uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PA4' } }, i2cs: { I2C1: { scl: 'PB6', sda: 'PB7' } },
-    nodeId: 'bluepill',
+    nodeId: 'bluepill', examples: 'bluepill',
     memory: { flash: bytes(64 * 1024), ram: bytes(20 * 1024) },
     usbIds: [usb('0483', '3748')], serialUsbIds: [] },   // (its ST-Link V2 dongle, its programmer, which has no serial port)
   // (#10122: the Black Pill, WeAct Studio's MiniSTM32F4x1 V3.1, its schematic's: its LED on PC13 (on at 0), KEY on PA0 (0
@@ -353,7 +354,7 @@ const BOARD_ROWS = [
   { id: 'blackpill', name: 'Black Pill', arch: 'stm32', chip: 'stm32f411ce', mcu: 'STM32F411CE', clockHz: 100e6, vio: 3.3, pins: blackPillPins(), firmwares: ['elf', 'hex'], build: 'stm32', programmer: 'stlink',
     hse: { hz: 25e6 }, led: 'PC13', ledOn: 0, buttons: { KEY: 'PA0' }, pullups: [], bootloader: 'USART1', usbUart: 'USART1', uarts: { USART1: { tx: 'PA9', rx: 'PA10' } },
     spis: { SPI1: { sck: 'PA5', mosi: 'PA7', miso: 'PA6', ss: 'PA4' } }, i2cs: { I2C1: { scl: 'PB6', sda: 'PB7' } },
-    nodeId: 'blackpill',
+    nodeId: 'blackpill', examples: 'blackpill',
     memory: { flash: bytes(512 * 1024), ram: bytes(128 * 1024) },
     usbIds: [usb('0483', '3748')], serialUsbIds: [] },   // (its ST-Link V2 dongle too)
   // (an Arduino Uno R4 Minima, #10124: its RA4M1 on silinx-cortexm, its programs in C on Silinx's ra4m1.h, started after
@@ -364,7 +365,7 @@ const BOARD_ROWS = [
   // header's SCL and SDA are, by Arduino's pinout: its IIC1's)
   { id: 'uno-r4-minima', name: 'Arduino Uno R4 Minima', arch: 'ra4m1', type: 'avr', mcu: 'RA4M1', clockHz: 48e6, vio: 5, pins: [...digital(14), ...analog(6)], firmwares: ['elf', 'hex'], build: 'ra4m1',
     led: 'D13', leds: { TX: ['P012', 'yellow'], RX: ['P013', 'yellow'] }, ledsOn: 0, onBoard: ['P012', 'P013'], usbUart: 'SCI2', uarts: { SCI2: { tx: 'D1', rx: 'D0' } }, spis: { SPI1: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { IIC1: { scl: 'A5', sda: 'A4' } }, headerI2c: { scl: 'A5', sda: 'A4' },
-    nodeId: 'unor4',
+    nodeId: 'unor4', examples: 'unor4',
     memory: { flash: bytes(240 * 1024), ram: bytes(32 * 1024) },   // (the RA4M1's 256 KB but the bootloader's 16: core/ra4m1-compile.js RA4M1_START)
     serialUsbIds: [] },
   // (an Arduino Uno R4 WiFi, #10124: the Minima's part, ten of its header's pins others of it (its schematic, ABX00087). Its LED
@@ -374,7 +375,7 @@ const BOARD_ROWS = [
   { id: 'uno-r4-wifi', name: 'Arduino Uno R4 WiFi', arch: 'ra4m1', type: 'avr', mcu: 'RA4M1', clockHz: 48e6, vio: 5, pins: [...digital(14), ...analog(6)], firmwares: ['elf', 'hex'], build: 'ra4m1',
     led: 'D13', leds: { TX: ['P109', 'yellow'], RX: ['P110', 'yellow'] }, ledsOn: 0, matrix: MATRIX_PINS, onBoard: ['P109', 'P110', ...MATRIX_PINS],
     usbUart: 'SCI9', usbOnly: ['SCI9'], uarts: { SCI9: { tx: 'P109', rx: 'P110' }, SCI2: { tx: 'D1', rx: 'D0' } }, spis: { SPI0: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { IIC1: { scl: 'A5', sda: 'A4' } }, headerI2c: { scl: 'A5', sda: 'A4' },
-    nodeId: 'unor4wifi',
+    nodeId: 'unor4wifi', examples: 'unor4wifi',
     memory: { flash: bytes(240 * 1024), ram: bytes(32 * 1024) },   // (the Minima's)
     serialUsbIds: [] },
   // (the MSP430 LaunchPads, #6648: silinx-msp430's devices, their programs in C (the project's main.c and TI's msp430.h),
@@ -393,13 +394,13 @@ const BOARD_ROWS = [
   { id: 'msp-exp430g2et', name: 'MSP-EXP430G2ET', arch: 'msp430', chip: 'msp430g2553', mcu: 'MSP430G2553', clockHz: 16e6, vio: 3.3, pins: [...G2ET_J1, ...G2ET_J2], firmwares: ['elf', 'hex'], build: 'msp430', programmer: 'mspdebug',
     leds: { D1: ['P1_0', 'green'], D2: ['P1_6', 'red'], 'D3 red': ['P2_1', 'red'], 'D3 green': ['P2_3', 'green'], 'D3 blue': ['P2_5', 'blue'] }, led: 'P1_0', buttons: { S1: 'P1_3' }, pullups: ['S1'], crystal: false,
     usbUart: 'UCA0', uarts: { UCA0: { tx: 'P1_2', rx: 'P1_1' } }, spis: { UCB0: { sck: 'P1_5', mosi: 'P1_7', miso: 'P1_6', ss: 'P2_5' } }, i2cs: { UCB0: { scl: 'P1_6', sda: 'P1_7' } },
-    nodeId: 'g2et',
+    nodeId: 'g2et', examples: 'g2et',
     memory: { flash: bytes(16 * 1024), ram: bytes(512) },
     usbIds: [usb('2047', '0013')] },   // (its eZ-FET's MSP Debug Interface)
   { id: 'msp-exp430fr2433', name: 'MSP-EXP430FR2433', arch: 'msp430', chip: 'msp430fr2433', mcu: 'MSP430FR2433', clockHz: 16e6, vio: 3.3, pins: [...FR2433_J1, ...FR2433_J2], firmwares: ['elf', 'hex'], build: 'msp430', programmer: 'mspdebug',
     leds: { LED1: ['P1_0', 'red'], LED2: ['P1_1', 'green'] }, led: 'P1_0', buttons: { S1: 'P2_3', S2: 'P2_7' }, pullups: [], crystal: false,
     usbUart: 'UCA0', uarts: { UCA0: { tx: 'P1_4', rx: 'P1_5' }, UCA1: { tx: 'P2_6', rx: 'P2_5' } }, spis: { UCA1: { sck: 'P2_4', mosi: 'P2_6', miso: 'P2_5', ss: 'P3_1' } }, i2cs: { UCB0: { scl: 'P1_3', sda: 'P1_2' } },
-    nodeId: 'fr2433',
+    nodeId: 'fr2433', examples: 'fr2433',
     memory: { flash: bytes(15 * 1024 + 512), ram: bytes(4 * 1024) },   // (15.5 KB of FRAM, its program's, the vectors' included)
     usbIds: [usb('2047', '0013')] },   // (its eZ-FET's MSP Debug Interface)
 ];
