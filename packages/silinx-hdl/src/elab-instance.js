@@ -24,6 +24,21 @@ import {
 // ---------------------------------------------------------------- instances
 // Whether the type t of a Verilog parameter gives its value a width: an expression is as wide as it, a carry kept (#11137, IEEE 1800-2017 10.8, 11.6.1)
 const sizes = t => !!t && ['logic', 'int', 'enum'].includes(t.kind) && !t.unconstrained && !t.signedOnly;
+// A Verilog instance's value for a parameter, the expression e in the scope E, as wide as the parameter's type
+const sizedValue = (E, e, loc) => ({ E, loc, at: t => { const n = strVec(E, bindExpr(E, e, null, loc)); ctxSize(n, t.w); return constOf(E, n, loc); } });
+
+/** What the instance gives (ov) the parameter `name` of the module mod, of the type t, wider than the expression: computed as wide as t.
+ *  Where the expression's own width gives another value, which ISE builds, a warning at the override (#11137), once a parameter and line. */
+function overSized(ov, t, name, mod) {
+  const { E, loc, at } = ov.sized, val = at(t), here = v => fitVal(turnVal(v, ov.t, t), t), a = here(val), b = here(ov.val);
+  if (!V.same(a, b)) {
+    const said = d => d.line === loc?.line && d.file === (loc?.file || E.file) && d.message.startsWith(`parameter '${name}' of '${mod.name}' is `);
+    if (!E.ctx.design.diags.some(said)) {
+      diag(E, `parameter '${name}' of '${mod.name}' is ${V.toDec(a, t.s)}, its value computed at the parameter's ${t.w} bits; ISE builds ${V.toDec(b, t.s)}, computed at the ${ov.t.w} bits of the expression`, loc, 'warning');
+    }
+  }
+  return { ...ov, val };
+}
 
 /** The default of a module's parameter p, of the type ptype (null: none declared), in the module's scope E. */
 function ownDefault(E, p, ptype) {
@@ -94,12 +109,13 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
     let entry, given = false;
     E.at = p.loc?.line ? p.loc : undefined;   // (for diagnostics without a location, #16)
     try {
-      const ov = paramOverrides.get(p.name) ?? paramOverrides.get(p.name.toLowerCase());
+      let ov = paramOverrides.get(p.name) ?? paramOverrides.get(p.name.toLowerCase());
       // (an unconstrained array type: the actual gives the range, as light8080's OBJ_CODE : obj_code_t)
       const ptype = p.type ? elabType(E, p.type, true) : null;
       refuseSpecparam(E, p.default, p.loc);
       if (ov && !p.local) {
         given = true;
+        if (ov.sized && sizes(ptype) && sizes(ov.t) && ptype.w > ov.t.w) ov = overSized(ov, ptype, p.name, mod);
         entry = { kind: 'const', val: ov.val, t: ov.t };
         // a VHDL boolean generic set from Verilog: "TRUE" / "FALSE", as Xilinx writes boolean attributes
         if (ptype?.kind === 'bool' && /^(true|false)$/i.test(ov.val?.str ?? '')) entry = { kind: 'const', val: V.fromBool(/^true$/i.test(ov.val.str)), t: ptype };
@@ -427,7 +443,7 @@ function addDefparams(E, items) {
       // (an index that is an expression, b[N] or c[g]: its value here, #11138)
       const names = it.segs ? it.segs.map(s => (s.index ? `${s.name}[${V.toDec(constOf(E, bindExpr(E, s.index, null, it.loc), it.loc), true)}]` : s.name)) : it.path.split('.');
       const own = ownPath(E, items, names), far = !own && names[0] === E.inst.path.split('.')[0];
-      E.defparams.push({ own: (own || names).length === 1, far, path: own || [...E.prefix.split('.').slice(0, -1), ...names], val: constOf(E, n, it.loc), t: n.t, it, used: {} });
+      E.defparams.push({ own: (own || names).length === 1, far, path: own || [...E.prefix.split('.').slice(0, -1), ...names], val: constOf(E, n, it.loc), t: n.t, sized: sizedValue(E, it.value, it.loc), it, used: {} });
     });
   }
 }
@@ -679,7 +695,7 @@ function elabChild(E, it) {
       try { if (pd?.type) expect = elabType(E, pd.type); } catch (e) { if (!(e instanceof ElabError)) throw e; }
     }
     const n = bindExpr(E, p.value, expect, it.loc);
-    ov.set(pname, { val: constOf(E, n, it.loc), t: n.t, text: n.strText });
+    ov.set(pname, { val: constOf(E, n, it.loc), t: n.t, text: n.strText, ...(E.lang === 'verilog' && { sized: sizedValue(E, p.value, p.loc ?? it.loc) }) });
   });
   componentDefaults(E, it, mod, ov);
   // an array of instances (u [3:0] (…), IEEE 1364-2005 12.1.2): one instance per index, u[3] … u[0];
@@ -733,7 +749,7 @@ function withDefparams(E, it, mod, iname, ov, ci) {
     dp.used.yes = true;
     const decl = mod.params.find(x => x.name === rest[0] || (ci && x.name.toLowerCase() === rest[0].toLowerCase()));
     if (!decl) { diag(E, `defparam: module '${mod.name}' has no parameter '${rest[0]}'`, it.loc); continue; }
-    out.set(decl.name, { val: dp.val, t: dp.t });
+    out.set(decl.name, { val: dp.val, t: dp.t, sized: dp.sized });
   }
   return out;
 }

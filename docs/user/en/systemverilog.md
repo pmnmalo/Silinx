@@ -55,6 +55,16 @@ byte for byte the one the same example gives in Verilog.
 - **Xilinx ISE** does not read SystemVerilog (neither XST nor ISim). It refuses a project with a `.sv` file and says
   which files those are. Use the Silinx toolchain for the Spartan-3E and Spartan-6 boards.
 
+## A parameter's value
+
+The value given to a parameter with a range or a type is computed as wide as the parameter, in Verilog too. With two
+3-bit values `a` = 4 and `b` = 5, `#(.S(a + b))` gives 9 to a `parameter [3:0] S`. Other tools compute it as wide as the
+expression, and give 1: Xilinx ISE, Yosys reading your source itself, and Verilator. For a parameter with only a range,
+the standard does not say which is right.
+
+Silinx warns at that line, with both values, when they are different. To have one value in every tool, write the
+expression as wide as the parameter: `#(.S({1'b0, a} + b))`.
+
 ## 2-state types
 
 A variable of a 2-state type (`bit`, `byte`, `shortint`, `int`, `longint`, or a packed struct whose members are all

@@ -269,11 +269,12 @@ export const itemMethods = {
         this.next();
         if (!this.is(')')) {
           do {
+            const at = this.loc();
             if (this.accept('.')) {
               const n = this.ident(); this.expect('(');
-              params.push({ name: n, value: this.is(')') ? null : this.expr() });
+              params.push({ name: n, value: this.is(')') ? null : this.expr(), loc: at });
               this.expect(')');
-            } else params.push({ name: null, value: this.expr() });
+            } else params.push({ name: null, value: this.expr(), loc: at });
           } while (this.accept(','));
         }
         this.expect(')');
