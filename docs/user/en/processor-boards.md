@@ -268,6 +268,21 @@ simulated: nothing reads what they send.
 
 The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
 
+### The Explorer 16/32 with a PIC24: C variables above 0x7FFF
+
+A C program's ordinary variables are below 0x8000 and need nothing. The PIC24FJ1024GB610's last 2 KB of RAM, 0x8000 to 0x87FF,
+are reached through a page register, for a variable declared `__eds__`. The start-up code of Silinx's XC16 (version 0.1.2) does not
+set that page before it gives such a variable its initial value: on the board the program never reaches `main`, and starts again
+and again. Until a version that sets it, use one of these:
+
+- let the program set the page before the variables are initialised, with this function in the C file:
+
+  ```c
+  void __attribute__((priority(1))) eds_page(void) { DSWPAG = 1; }
+  ```
+
+- or add `noload` to the variable's attributes, and give it its value in `main`.
+
 ### The Explorer 16/32 with a dsPIC33
 
 The Explorer 16/32 takes its processor on a plug-in module. Silinx has three of them as boards: the PIC24FJ1024GB610's
