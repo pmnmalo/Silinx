@@ -153,6 +153,7 @@ const HDL_PT_PATTERNS = [
   [/^port '(.*)' of '(.*)' has no bounds of its own, and its actual gives none: connect it to a signal or a slice$/,
     "o porto '$1' de '$2' não tem limites próprios, e o que lhe está ligado não lhe dá nenhuns: ligue-o a um sinal ou a uma fatia de um sinal"],
   [/^too many port connections for '(.*)'$/, "ligações a portos a mais em '$1'"],
+  [/^disable: no block or task named '(.*)' is found: it does nothing$/, "disable: não se encontra nenhum bloco ou tarefa com o nome '$1': não faz nada"],
   [/^too many parameter overrides for '(.*)'$/, "valores de parâmetros a mais para '$1'"],
   [/^defparam: module '(.*)' has no parameter '(.*)'$/, "defparam: o módulo '$1' não tem nenhum parâmetro '$2'"],
   [/^module '(.*)' has no (port|parameter) '(.*)'$/, (m, mod, w, n) => `o módulo '${mod}' não tem nenhum ${w === 'port' ? 'porto' : 'parâmetro'} '${n}'`],

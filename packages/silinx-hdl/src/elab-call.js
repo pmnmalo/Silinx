@@ -9,6 +9,7 @@ import {
 import { SimError, opposed } from './interp.js';
 import * as V from './values.js';
 import { asText, bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
+import { namedTask } from './elab-disable.js';
 import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
@@ -555,6 +556,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts, exact = false) {
   // them from one call to the next; one set per declaration, so per instance of its module)
   if (DE.lang === 'verilog' && !decl.automatic) fn.static = entry.static ??= Symbol(decl.name);
   if (!sigActuals) entry.cache.set(key, fn);
+  if (DE.lang === 'verilog') namedTask(DE, FE, fn);
   const fail = () => { if (!sigActuals && entry.cache.get(key) === fn) entry.cache.delete(key); };
   let ok = false;
   callDepth++;

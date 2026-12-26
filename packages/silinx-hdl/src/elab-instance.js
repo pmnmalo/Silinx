@@ -3,6 +3,7 @@
 import { SimError, isStr, strToVal, turnVal } from './interp.js';
 import * as V from './values.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
+import { resolveDisables } from './elab-disable.js';
 import { bindExpr } from './elab-expr.js';
 import { turnTo } from './elab-call.js';
 import { nativePrimitive } from './native.js';
@@ -146,6 +147,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   const deferred = E.deferred;
   E.deferred.done = true;
   for (const [GE, it] of deferred) elabItems(GE, [it]);
+  if (!parentInst) resolveDisables(ctx);
   return inst;
 }
 
