@@ -191,6 +191,15 @@ function castOf(a, t) {
 // what asks for the type of its first argument alone
 const SHAPE_OF = new Set(['$bits', '$left', '$right', '$low', '$high', '$size', '$increment', '$dimensions', '$unpacked_dimensions']);
 
+/** SystemVerilog's cast to a size, W'(x): the value of the node a at W bits, extended by its own sign, its signedness kept; size:
+ *  the node of W, a constant (#11173). */
+function sizeCast(E, size, a, loc) {
+  if (!isConstNode(size)) throw new ElabError('the size of a cast is a constant expression', loc);
+  const v = constOf(E, size, loc), w = v.x || v.str !== undefined || v.real !== undefined ? 0 : V.toNum(v);
+  if (!(w >= 1)) throw new ElabError('the size of a cast is a number of bits, 1 or more', loc);
+  return castOf(a, vecT(w, a.t.s));
+}
+
 export function bindVlogCall(E, e, expect, loc) {
   const name = e.name;
   if (name === 'process::self') return svClasses(ElabError, loc).processSelf(e.args, loc);   // (#8665)
@@ -211,7 +220,7 @@ export function bindVlogCall(E, e, expect, loc) {
       case '$signed': { const a = A(0); return fold({ k: 'conv', a, ext: a.t.s, t: vecT(a.t.w, true) }); }
       case '$unsigned': { const a = A(0); return fold({ k: 'conv', a, ext: a.t.s, t: vecT(a.t.w, false) }); }
       // SystemVerilog size cast W'(expr): the value at W bits, extended by its own sign, signedness kept
-      case '$__size_cast': { const w = Number(e.args[0].value), a = A(1); return castOf(a, vecT(w, a.t.s)); }
+      case '$__size_cast': return sizeCast(E, bindTo(E, e.args[0], null, loc), A(1), loc);
       // a cast to a type T'(expr): signed'(x), unsigned'(x), int'(x), my_t'(x) (IEEE 1800-2017 6.24.1)
       case '$__type_cast': {
         const tn = e.args[0].name, qt = e.args[1]?.op === 'stream' && E.sc.lookup(tn)?.t;
@@ -224,7 +233,8 @@ export function bindVlogCall(E, e, expect, loc) {
         if (tn === 'signed' || tn === 'unsigned') return fold({ k: 'conv', a, ext: a.t.s, t: vecT(a.t.w, tn === 'signed') });
         if (['real', 'realtime', 'shortreal'].includes(tn)) return a.t.kind === 'real' ? a : fold({ k: 'conv', a, ext: !!a.t.s, t: REAL });   // (real'(n), #8665)
         const te = E.sc.lookup(tn);
-        const t = te?.kind === 'type' ? te.t : tn === 'int' || tn === 'integer' ? INT : { byte: vecT(8, true), shortint: vecT(16, true), longint: vecT(64, true), bit: BIT }[tn];
+        if (te?.kind === 'const') return sizeCast(E, bindTo(E, e.args[0], null, loc), a, loc);   // (P'(x), P a parameter, #11173)
+        const t = te?.kind === 'type' ? te.t : tn === 'int' || tn === 'integer' ? INT : { byte: vecT(8, true), shortint: vecT(16, true), longint: vecT(64, true), time: vecT(64), bit: BIT, logic: BIT, reg: BIT }[tn];
         if (!t || t.kind === 'array' || t.kind === 'real' || t.kind === 'str') throw new ElabError(`cast to '${tn}' is not supported`, loc);
         return castOf(a, t);
       }

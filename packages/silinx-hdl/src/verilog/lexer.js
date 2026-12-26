@@ -253,8 +253,9 @@ export function tokenize(src, file, errors, opts = {}) {
       toks.push({ t: 'id', v: s, line: l0, col: c0 });
       continue;
     }
-    // an assignment pattern's '{ (IEEE 1800-2017 10.9, #8665)
+    // an assignment pattern's '{ (IEEE 1800-2017 10.9, #8665); the mark of a cast of a size in brackets, (N+1)'(expr) (#11173)
     if (c === "'" && ch(i + 1) === '{') { adv(); adv(); toks.push({ t: 'op', v: "'{", line: l0, col: c0 }); continue; }
+    if (c === "'" && ch(i + 1) === '(') { adv(); toks.push({ t: 'cast', v: "'", line: l0, col: c0 }); continue; }
     // numbers: [size]'[s]base digits | decimal | real (a time literal: timeUnit)
     if (/[0-9']/.test(c)) {
       let size = '';
@@ -273,8 +274,6 @@ export function tokenize(src, file, errors, opts = {}) {
         // SystemVerilog size cast: 8'(expr) -> the width and a cast mark
         if (ch(i) === "'" && ch(i + 1) === '(') {
           toks.push({ t: 'int', v: size.replace(/_/g, ''), line: l0, col: c0 });
-          adv();
-          toks.push({ t: 'cast', v: "'", line, col });
           continue;
         }
         // allow whitespace between size and '
