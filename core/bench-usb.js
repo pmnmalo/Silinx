@@ -10,7 +10,7 @@
 //   m.nodes: [{ id, device, message, candidates, stale }]; boardLines(m, devices)
 //
 // Isomorphic ES module, no DOM.
-import { mcuBoard } from './bench-doc.js';
+import { MCU_BOARDS, mcuBoard } from './bench-doc.js';
 import { nodeBoard } from './bench-fpga-project.js';
 import { usbOf, usbTarget } from './usb-program.js';
 import { bitstreamExtOf } from '../packages/silinx-fpga/src/parts.js';
@@ -18,72 +18,19 @@ import { usbIdText } from './usb-id.js';
 
 const hex4 = v => Number(v).toString(16).padStart(4, '0');
 
-/** The microcontroller boards' USB ids: { vendor, product } (product null: any of the vendor's), as their makers give
- *  them. The Uno's ATmega16U2 (Arduino's two vendor ids) and the CH340 of its clones; the Nano's FT232RL and CH340; the
- *  Explorer 16/32's PKOB4 debugger, a Microchip device; an STM32 board's ST-Link; an MSP430 LaunchPad's eZ-FET (TI's
- *  vendor id, its MSP Debug Interface). */
-export const MCU_USB = {
-  'arduino-uno': [{ vendor: '2341', product: '0043' }, { vendor: '2341', product: '0001' }, { vendor: '2341', product: '0243' }, { vendor: '2a03', product: '0043' }, { vendor: '1a86', product: '7523' }],
-  'arduino-nano': [{ vendor: '0403', product: '6001' }, { vendor: '1a86', product: '7523' }],
-  // (#10121: no USB of its own: the adapter's on its serial header, an FT232R (SparkFun's FTDI Basic) or a CH340)
-  'arduino-pro-mini': [{ vendor: '0403', product: '6001' }, { vendor: '1a86', product: '7523' }],
-  'arduino-pro-mini-3v3': [{ vendor: '0403', product: '6001' }, { vendor: '1a86', product: '7523' }],
-  // (#10121: the Mega's ATmega16U2 and the CH340 of its clones; the ids Arduino's own boards.txt gives it)
-  'arduino-mega': [{ vendor: '2341', product: '0010' }, { vendor: '2341', product: '0042' }, { vendor: '2a03', product: '0010' }, { vendor: '2a03', product: '0042' }, { vendor: '2341', product: '0210' }, { vendor: '2341', product: '0242' }, { vendor: '1a86', product: '7523' }],
-  // (#10121: the Leonardo's own USB, its bootloader's and its sketch's, Arduino's boards.txt's)
-  'arduino-leonardo': [{ vendor: '2341', product: '0036' }, { vendor: '2341', product: '8036' }, { vendor: '2a03', product: '0036' }, { vendor: '2a03', product: '8036' }],
-  // (#10121: the Pro Micro's own USB, its bootloader's and its sketch's, SparkFun's pin data sheet's; its sketch's built as a Leonardo's)
-  'pro-micro': [{ vendor: '1b4f', product: '9205' }, { vendor: '1b4f', product: '9206' }, { vendor: '2341', product: '8036' }],
-  // (#10430: the one at 3.3 V, SparkFun's own boards.txt's)
-  'pro-micro-3v3': [{ vendor: '1b4f', product: '9203' }, { vendor: '1b4f', product: '9204' }, { vendor: '2341', product: '8036' }],
-  // (#8492: its PKOB4, any Microchip product but the MCP2221A's 00dd, the board's USB-UART, which is not its debugger)
-  'explorer-1632': [{ vendor: '04d8', product: null, not: ['00dd'] }],
-  'explorer-1632-dspic33': [{ vendor: '04d8', product: null, not: ['00dd'] }],
-  'explorer-1632-pic32': [{ vendor: '04d8', product: null, not: ['00dd'] }],
-  // (#6647: the Nucleo's ST-Link/V2-1, with or without its mass storage; the Blue Pill's ST-Link V2 dongle, its programmer)
-  'nucleo-f401re': [{ vendor: '0483', product: '374b' }, { vendor: '0483', product: '3752' }],
-  'nucleo-f446re': [{ vendor: '0483', product: '374b' }, { vendor: '0483', product: '3752' }],   // (#10122: its ST-Link the F401RE's)
-  bluepill: [{ vendor: '0483', product: '3748' }],
-  blackpill: [{ vendor: '0483', product: '3748' }],   // (#10122: its ST-Link V2 dongle too)
-  // (#6648: the eZ-FET's MSP Debug Interface, both LaunchPads')
-  'msp-exp430g2et': [{ vendor: '2047', product: '0013' }],
-  'msp-exp430fr2433': [{ vendor: '2047', product: '0013' }],
-  // (#8945: MicroPython's USB serial port on the RP2040 and the RP2350; the ESP32 DevKits' USB-UART bridges, Silicon Labs'
-  // CP210x and WCH's CH340 and CH9102, and the S3's and the C3's own USB, MicroPython's and the chip's USB serial / JTAG)
-  pico: [{ vendor: '2e8a', product: '0005' }],
-  'pico-w': [{ vendor: '2e8a', product: '0005' }],
-  pico2: [{ vendor: '2e8a', product: '0005' }],
-  'pico2-w': [{ vendor: '2e8a', product: '0005' }],
-  'esp32-devkitc': [{ vendor: '10c4', product: 'ea60' }, { vendor: '1a86', product: '7523' }, { vendor: '1a86', product: '55d4' }],
-  'esp32-devkit-v1': [{ vendor: '10c4', product: 'ea60' }],   // (#10123: its CP2102)
-  'esp32-c3-devkitm': [{ vendor: '10c4', product: 'ea60' }, { vendor: '303a', product: '1001' }],
-  'esp32-s3-devkitc': [{ vendor: '10c4', product: 'ea60' }, { vendor: '303a', product: '4001' }, { vendor: '303a', product: '1001' }],
-  // (#10123: no USB-UART chip: the C3's own USB serial / JTAG)
-  'xiao-esp32c3': [{ vendor: '303a', product: '1001' }],
-  'esp32c3-supermini': [{ vendor: '303a', product: '1001' }],
-  'nano-esp32': [{ vendor: '2341', product: '056b' }, { vendor: '2341', product: '0070' }],   // (#10123: MicroPython's, Arduino's own)
-  'xiao-esp32s3': [{ vendor: '303a', product: '4001' }, { vendor: '303a', product: '1001' }],   // (MicroPython's own USB port, the S3's serial / JTAG)
-  'd1-mini': [{ vendor: '1a86', product: '7523' }],   // (#10123: its CH340)
-  'nodemcu-v1': [{ vendor: '10c4', product: 'ea60' }],   // (#10123: its CP2102)
-  // (#8486: its DAPLink, the id the Micro:bit Educational Foundation's own library asks WebUSB for)
-  'microbit-v2': [{ vendor: '0d28', product: '0204' }],
-  'nano-33-ble': [{ vendor: '2341', product: '025a' }, { vendor: '2341', product: '805a' }],   // (#10124: MicroPython's, Arduino's own)
-};
+/** The microcontroller boards' USB ids, by board (those that have some: their rows' `usbIds`, core/boards-mcu.js). */
+export const MCU_USB = Object.fromEntries(MCU_BOARDS.filter(b => b.usbIds).map(b => [b.id, b.usbIds]));
 
 // (#8486: the Raspberry Pi boards' chips waiting in BOOTSEL, by Raspberry Pi's list of its USB product ids: no board of a
 // device, since Silinx writes none there, #9231; said beside `no board connected for it`)
-const BOOTSEL_USB = { pico: '0003', 'pico-w': '0003', pico2: '000f', 'pico2-w': '000f' };
 const bootsel = (node, devices) => {
-  const waits = devices.filter(d => d.vendor === '2e8a' && d.product === BOOTSEL_USB[node.board]);
+  const waits = devices.filter(d => d.vendor === '2e8a' && d.product === mcuBoard(node.board)?.bootselUsb);
   return waits.length ? `; in BOOTSEL mode: ${waits.map(deviceText).join('; ')}: copy a .uf2 to its drive, or plug it in again without BOOTSEL held to run what it has` : '';
 };
 
-// (#9395: the boards whose serial port is not on the USB device they are programmed through: the Explorer 16/32's USB-UART,
-// its MCP2221A, beside its PKOB4; the Blue Pill's and the Black Pill's ST-Link V2 dongle has none, their UART through an adapter of any kind)
-const MCU_SERIAL_USB = { 'explorer-1632': [{ vendor: '04d8', product: '00dd' }], 'explorer-1632-dspic33': [{ vendor: '04d8', product: '00dd' }], 'explorer-1632-pic32': [{ vendor: '04d8', product: '00dd' }], bluepill: [], blackpill: [], 'uno-r4-minima': [], 'uno-r4-wifi': [] };
 /** The USB ids of the node's serial port when it is a USB device of its own, not the one its board is programmed through
  *  ([{ vendor, product }]; [] when it is an adapter, any), or null: its board's own USB device has it. */
-export const nodeSerialIds = node => (Object.hasOwn(MCU_SERIAL_USB, node?.board ?? '') ? MCU_SERIAL_USB[node.board] : null);
+export const nodeSerialIds = node => mcuBoard(node?.board)?.serialUsbIds ?? null;
 
 // (an FPGA board's on-board programmer whose USB the browser does not drive, by its tools' cable, #8485: an embedded
 // Xilinx Platform Cable (xc3sprog's xpc: Xilinx's vendor id, its product before and after its firmware), an FT2232 (the
