@@ -1,6 +1,6 @@
 // Verilog-2001 (+ a few SystemVerilog conveniences) recursive-descent parser producing the Silinx IR.
 // See docs/IR.md.
-import { tokenize, tokenText } from './lexer.js';
+import { markScales, tokenize, tokenText } from './lexer.js';
 import { ATOMS, GATES, PORT_NETS, SYS_NOARG, Sync, TYPEWORDS, WIRED, lit1, timeType } from './parser-defs.js';
 import { itemMethods } from './parser-items.js';
 import { stmtMethods } from './parser-stmts.js';
@@ -13,8 +13,9 @@ import { genChain } from '../util.js';
 // opts.include(name): the text of a project file for `include (null when there is none)
 export function parse(source, file = 'input', opts = {}) {
   const errors = [];
-  const { tokens, timescale } = tokenize(source, file, errors, { include: opts.include });
-  const p = new Parser(tokens, file, errors, timescale);
+  const { tokens, scales } = tokenize(source, file, errors, { include: opts.include });
+  markScales(tokens, scales);
+  const p = new Parser(tokens, file, errors);
   // (typedef names of other files: a package's types, so that `w_t x;` reads as a declaration)
   for (const n of opts.typeNames || []) p.typeNames.add(n);
   const units = p.parseFile();
@@ -30,8 +31,8 @@ const NAME_END = new Set([',', ')', ';', '=']);
 const SV_OPS = new Set(['++', '--', '+=', '-=', '*=', '/=', '%=', '|=', '&=', '^=', '<<=', '>>=', '<<<=', '>>>=', '::']);
 
 class Parser {
-  constructor(tokens, file, errors, timescale) {
-    this.toks = tokens; this.i = 0; this.file = file; this.errors = errors; this.timescale = timescale;
+  constructor(tokens, file, errors) {
+    this.toks = tokens; this.i = 0; this.file = file; this.errors = errors;
     this.typeNames = new Set();   // typedef names (a declaration may start with one)
     this.genScopes = [];          // generate scopes: the count of their generate constructs
     this.blockDepth = 0;          // inside generate blocks (their declarations are their own)
@@ -253,7 +254,7 @@ class Parser {
     const name = this.ident();
     this.expect(';');
     const pkg = { kind: 'package', name, lang: 'verilog', file: start.file ?? this.file, loc: this.loc(start), decls: [], uses: [] };
-    if (this.timescale) pkg.timescale = this.timescale;
+    if (start.timescale) pkg.timescale = start.timescale;
     const items = [];
     this.cur = { params: [], uses: pkg.uses };
     this.portExprDecls = new Map(); this.portNames = new Map();   // (a package has no ports: none of a module before it)
@@ -323,7 +324,7 @@ class Parser {
       kind: 'module', name, lang: 'verilog', file: start.file ?? this.file, loc: this.loc(start),
       params: [], ports: [], decls: [], items: [], uses: [], ...(prog ? { program: true } : {}),
     };
-    if (this.timescale) mod.timescale = this.timescale;
+    if (start.timescale) mod.timescale = start.timescale;
     this.cur = mod;
     this.portNames = new Map();
     this.portExprSigs = new Map();   // explicit port expressions .p(x): x -> its ports

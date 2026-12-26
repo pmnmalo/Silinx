@@ -24,6 +24,16 @@ const MAX_DEPTH = 1000, MAX_TEXT = 1 << 23;
 
 const UNIT = { s: 1e12, ms: 1e9, us: 1e6, ns: 1e3, ps: 1, fs: 1e-3 };
 
+const UNITS = new Set(['module', 'macromodule', 'package', 'program', 'interface']);
+
+/** The design units of a file's `tokens` marked with the `timescale in force at each: one holds until another (IEEE 1364-2005
+ *  19.8, #11116); scales: tokenize's. */
+export function markScales(tokens, scales) {
+  scales.forEach(({ at, timescale }, k) => {
+    for (let i = at, end = scales[k + 1]?.at ?? tokens.length; i < end; i++) if (UNITS.has(tokens[i].v)) tokens[i].timescale = timescale;
+  });
+}
+
 // opts.include(name): the text of an `include file (null: not found); opts.defines: the macro table
 // (shared with included files and macro bodies).
 // the unit of a time literal written next to its number, 10ns or 1.5us (IEEE 1800-2017 5.8, #8665), or null
@@ -34,7 +44,7 @@ export function tokenize(src, file, errors, opts = {}) {
   const attrSpecs = [];   // (the attribute instances: the index of the token they precede, their text)
   const defines = opts.defines || new Map();   // name -> { params: [names] | null, body }
   const cond = []; // stack of { active, taken }
-  let timescale = opts.timescale;
+  let timescale = opts.timescale; const scales = [];   // (each `timescale: { at: the index of the token it precedes, timescale })
   const active = () => cond.every(c => c.active);
   let i = 0, line = 1, col = 1, lastId = null, joinId = null;
   const err = (msg, l = line, c = col, sev = 'error') => errors.push({ file, line: l, col: c, message: msg, severity: sev });
@@ -157,7 +167,7 @@ export function tokenize(src, file, errors, opts = {}) {
         defines.delete(restOfLine().trim());
       } else if (name === 'timescale') {
         const m = /^\s*(\d+)\s*(s|ms|us|ns|ps|fs)\s*\/\s*(\d+)\s*(s|ms|us|ns|ps|fs)/.exec(restOfLine());
-        if (m) timescale = { unit: +m[1] * UNIT[m[2]], precision: +m[3] * UNIT[m[4]] };
+        if (m) scales.push({ at: toks.length, timescale: timescale = { unit: +m[1] * UNIT[m[2]], precision: +m[3] * UNIT[m[4]] } });
         else err('bad `timescale');
       } else if (name === 'include') {
         const m = /^\s*["<]([^">]+)[">]/.exec(restOfLine());
@@ -172,6 +182,7 @@ export function tokenize(src, file, errors, opts = {}) {
           const inFile = opts.include.path?.(m[1]) ?? m[1];
           const sub = tokenize(text, inFile, errors, { ...opts, name: m[1], defines, timescale, budget, depth: (opts.depth || 0) + 1 });
           if (sub.timescale) timescale = sub.timescale;
+          for (const s of sub.scales) scales.push({ ...s, at: s.at + toks.length });
           for (const t of sub.tokens) if (t.t !== 'eof') { t.file ??= inFile; toks.push(t); }
           if (budget.halt) break;   // (a limit's one error)
         }
@@ -326,7 +337,7 @@ export function tokenize(src, file, errors, opts = {}) {
   toks.push({ t: 'eof', v: '', line, col });
   Object.defineProperty(toks, 'src', { value: done.join('') + src });   // (tokenText)
   for (const { at, text } of attrSpecs) if (toks[at]) toks[at].attrs = { ...toks[at].attrs, ...attrInstance(text) };
-  return { tokens: toks, timescale, defines };
+  return { tokens: toks, timescale, scales, defines };
 }
 
 
