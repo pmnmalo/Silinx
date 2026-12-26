@@ -143,6 +143,16 @@ test('ISE builds example vga-fpga for the elbert-v2, its pixels\' clock from a D
   assert.match(par, /All constraints were met/);
 });
 
+// (#11055, #10936) and on the Papilio One + VGA, whose 32 MHz clock is no whole multiple of a pixel's: 25.143 MHz by the Spartan-3E's DCM_SP
+test('ISE builds example vga-fpga for the papilio-one-vga, its pixels\' clock from a DCM_SP, with no warning of ISE\'s and its timing met', { skip, timeout: 30 * 60000 }, async () => {
+  const job = await iseBuild('vga-fpga', { board: 'papilio-one-vga' }, []);
+  // (Silinx's own: its switch and its four buttons on wing A's free pins)
+  assert.deepEqual(job.lines.filter(l => /^WARNING: /.test(l)), ['sw<0>', 'btn<0>', 'btn<1>', 'btn<2>', 'btn<3>'].map((p, i) => `WARNING: ${p}: the papilio-one-vga has no pin for it; it is on the header pin wing_a<${i}> (the board's constraints)`));
+  const par = fs.readFileSync(path.join(job.result.buildDir, 'vga.par'), 'utf8');
+  assert.match(par, /Number of DCMs\s+1 out of/);
+  assert.match(par, /All constraints were met/);
+});
+
 // (#3869) the clock on the Spartan-3 Starter Board, an XC3S200 (a Spartan-3, ISE only): its bitgen takes the .ut's
 // options (its ConfigRate from 3 MHz; the Elbert V2's, a Spartan-3A, has no DCMShutdown: the test above), no warning
 test('ISE builds example clock-fpga for the s3-starter, with the expected warnings', { skip, timeout: 30 * 60000 }, async () => {

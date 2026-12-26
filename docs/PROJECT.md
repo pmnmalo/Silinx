@@ -242,7 +242,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   connector's pins)`), but on a board whose description has free header pins of no use of its own (`Headers`: the Mimas V2's,
   the Spartan-3A and Spartan-3E Starter Kits', the Papilio One's three wings, #10935: it has a clock and a serial port alone, and its
   examples' LEDs, switches, buttons and display are all there, on other pins from one example to the next; its I/O taken as at
-  3.3 V, which the board's jumpers set; a project made before keeps its files), where it goes on them, an input pulled to off, and its line in the file and
+  3.3 V, which the board's jumpers set; a project made before keeps its files; the Papilio One + VGA, #10936: its VGA connector on wing B's
+  B0 to B9, the examples' other parts on the 38 pins left), where it goes on them, an input pulled to off, and its line in the file and
   the build say which pin; a header that `holds` a display (the Spartan-3E Starter Kit's J1, J2 and J4, 12 pins that take a
   wire, #8997) is a display's while the design has one, the upper switches then on its FX2 connector, the MCP's `new_project_from_example` alike (its `warnings` too); the browser edition's Update
   Constraints its own line as before. A constraints file that puts a port on another kind's part (another board's,
@@ -1024,7 +1025,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   FPGA's own PLL, MMCM or DCM where the board's clock is slower than a pixel's 25 MHz, or faster and no whole multiple of it (#10609, #11055, `core/example-clock.js`: the iCEBreaker +
   VGA and the iCEstick + VGA, 25.125 MHz; the GateMate Evaluation Board + VGA, the Cmod A7, the Arty S7, the MachXO3LF Starter
   Kit + VGA and the Elbert V2, 25.2 MHz; HSYNC within 0.5 % of
-  31.5 kHz, the pixels' clock within VESA's 0.5 % of 25.175 MHz; and the Papilio One, whose 32 MHz would be a picture 27 % too fast: 25.143 MHz): such a project has one more source, `vga_clock.vhd`, in VHDL as the example's others, and vga.vhd clocks its pixels
+  31.5 kHz, the pixels' clock within VESA's 0.5 % of 25.175 MHz; and the Papilio One, with its VGA or without, whose 32 MHz would be a picture 27 % too fast: 25.143 MHz): such a project has one more source, `vga_clock.vhd`, in VHDL as the example's others, and vga.vhd clocks its pixels
   with it where CLK_HZ is under 25 MHz (37.5 MHz on the Papilio One), so the test bench, which gives 50 MHz, runs with the clock past it; the design is in reset
   until that clock is locked (vga_sync.vhd's counters, the pulses and the colour); every other board's
   project is the example's; Design Properties and Change… put it in, change it for another family's or take it away with the

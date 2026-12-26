@@ -46,9 +46,13 @@ export function papilioOneArt(board) {
     ${POWER_PINS.map((k) => text(at(WC, '', k)[0] - 13, at(WC, '', k)[1] + 4, ['GND', '2V5', '3V3', '5V'][k % 4], { size: 8, anchor: 'end', weight: 'normal' })).join('')}`;
 }
 
+// (#10936) the VGA connector's signals on wing B's pins 0..9, on the + VGA board, whose other pins there are wing_b10_15's
+const VGA_ON_B = [['vga_vsync', 0], ['vga_hsync', 0], ['vga_blue', 0], ['vga_blue', 1], ...[0, 1, 2].map((k) => ['vga_green', k]), ...[0, 1, 2].map((k) => ['vga_red', k])];
+
 /** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): the power switch, the wings' pins
  *  numbered, the design's ports beside them. */
 export function papilioOnePlaces(board) {
+  const vga = board.resources.some((r) => r.name === 'vga_red'), onB = (k) => VGA_ON_B[k] ?? ['wing_b10_15', k - VGA_ON_B.length];
   const out = [], put = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright by the jack, its LED the PWR LED
   put('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'pap-power'] });
@@ -56,7 +60,8 @@ export function papilioOnePlaces(board) {
   for (let k = 15; k >= 0; k--) for (const [res, w, silk, port] of [['wing_c', WC, 108, 146], ['wing_b', WB, 632, 602], ['wing_a', WA, 768, 540]]) {
     const y = at(w, k)[1] - 7;
     put('silk', silk, y, { text: `${k}` });
-    put('port', port, y, { res, k });
+    const [on, i] = vga && res === 'wing_b' ? onB(k) : [res, k];
+    put('port', port, y, { res: on, k: i });
   }
   return out;
 }

@@ -14,6 +14,7 @@ import { boardAutoAssign } from '../packages/silinx-fpga/src/parts.js';
 
 const REFUSED = {
   'papilio-one': 'the Gadget Factory Papilio One has neither LEDs nor a seven-segment display to signal with',
+  'papilio-one-vga': 'the Gadget Factory Papilio One + VGA has neither LEDs nor a seven-segment display to signal with',
   icebreaker: 'the 1BitSquared iCEBreaker is programmed into its flash, not its FPGA alone: Identify would overwrite its design',
   'icebreaker-vga': 'the 1BitSquared iCEBreaker + PmodVGA is programmed into its flash, not its FPGA alone: Identify would overwrite its design',
   icestick: 'the Lattice iCEstick is programmed into its flash, not its FPGA alone: Identify would overwrite its design',

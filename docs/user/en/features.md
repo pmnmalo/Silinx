@@ -404,7 +404,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 - **Boards and I/O Pin Planning**: Digilent Basys2, Nexys2, Nexys3, Atlys, Cmod S6; Xilinx
   Spartan-3E / Spartan-3A / Spartan-3 starter kits (the Spartan-3A's has no 7-segment display: ISE's build of an
   example that drives one puts it on its expansion headers, J18, J20 and FX2 J17, and says each pin, #3872; the Spartan-3E's alike, on J1, J2 and J4, #8997); Numato
-  Mimas V2 and Elbert V2; Papilio One; EDGE Spartan 6 (#3873); Digilent Basys 3, Nexys A7, Arty A7 (#6635), Cmod A7 (#6636: a DIP module, its -35T and -15T), Arty S7, Zybo Z7 (#3895), Arty Z7 (#4682), PYNQ-Z1 (#4692) and Cora Z7 (#4692: the Z7-10 and the Z7-07S); TUL PYNQ-Z2 (#4692); RealDigital Boolean Board and Urbana (#6643, Spartan-7);
+  Mimas V2 and Elbert V2; Papilio One (a Gadget Factory Papilio One + VGA for VGA, #10936); EDGE Spartan 6 (#3873); Digilent Basys 3, Nexys A7, Arty A7 (#6635), Cmod A7 (#6636: a DIP module, its -35T and -15T), Arty S7, Zybo Z7 (#3895), Arty Z7 (#4682), PYNQ-Z1 (#4692) and Cora Z7 (#4692: the Z7-10 and the Z7-07S); TUL PYNQ-Z2 (#4692); RealDigital Boolean Board and Urbana (#6643, Spartan-7);
   1BitSquared iCEBreaker (iCE40, its pins written as a PCF; a 1BitSquared iCEBreaker + PmodVGA for VGA); Lattice iCEstick
   (iCE40HX1K, a PCF; a Lattice iCEstick + VGA for VGA); tinyVision.ai UPduino v3 (iCE40, a DIP module on a breadboard, #6638);
   Radiona ULX3S

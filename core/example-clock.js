@@ -114,6 +114,9 @@ const dcm = (what, { from, m, d, period, mhz, line, why }) => ({ mhz, text: sour
     net: BUFG port map ( I => fx, O => fast );
 ` }) });
 
+// the Papilio One's, bare and with its VGA connector (#11055, #10936)
+const PAPILIO = { limit: NEAR, ...dcm("Spartan-3E's DCM", { from: 32, m: 11, d: 14, period: '31.25', mhz: 25.143, line: '31.82 us (31.43 kHz)',
+  why: ["the board's clock,", "32 MHz, is no whole multiple of the 25.175 MHz of a pixel of 640x480 at 60 Hz."] }) };
 /** The boards whose vga-fpga makes its pixels' clock: { mhz: its frequency, text: vga_clock.vhd, limit: vga.vhd's (SLOWER) }. */
 export const VGA_CLOCKS = {
   'icebreaker-vga': ice40('SB_PLL40_PAD', 'PACKAGEPIN'),
@@ -138,8 +141,8 @@ export const VGA_CLOCKS = {
         port map ( CLKI => clk, CLKFB => feedback, CLKOP => feedback, CLKOS => fast, RST => '0', STDBY => '0', LOCK => locked );
 ` }) },
   'elbert-v2': dcm("Spartan-3A's DCM", { from: 12, m: 21, d: 10, period: '83.333', mhz: 25.2, line: '31.75 us (31.5 kHz)' }),
-  'papilio-one': { limit: NEAR, ...dcm("Spartan-3E's DCM", { from: 32, m: 11, d: 14, period: '31.25', mhz: 25.143, line: '31.82 us (31.43 kHz)',
-    why: ["the board's clock,", "32 MHz, is no whole multiple of the 25.175 MHz of a pixel of 640x480 at 60 Hz."] }) },
+  'papilio-one': PAPILIO,
+  'papilio-one-vga': PAPILIO,
 };
 
 const swap = (name, text, k, limit) => {   // k 0: the example's lines to the made clock's; 1: back. null: a line is not there

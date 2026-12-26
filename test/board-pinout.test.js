@@ -48,6 +48,18 @@ test('#9710 #10440 every pin of the boards\' Pmods, at each turn: a saved wire o
   }
 });
 
+test('#10936 a + VGA board keeps its board\'s older places: each wire saved on one on its pin still, the part marked; the Papilio One + VGA, newer than them, has none', () => {
+  const moved = (type) => PARTS[type].pins.filter((p) => p.was);
+  const vga = Object.keys(PARTS).filter((t) => /^fpga-.*-vga$/.test(t) && moved(t).length);
+  assert.deepEqual(Object.fromEntries(vga.map((t) => [t, moved(t).length])), { 'fpga-machxo3-sk-vga': 4, 'fpga-crosslink-nx-evn-vga': 12, 'fpga-tangprimer20k-vga': 32 });
+  for (const type of vga) {
+    const m = normalizeCircuit(saved(type, moved(type).map((p) => [100 + p.was[0], 50 + p.was[1]]))), at = new Map(partPins(m.parts[0]).map((p) => [`${p.x},${p.y}`, p.n]));
+    assert.deepEqual(m.wires.map((w) => at.get(w.points[0].join())), moved(type).map((p) => p.n), type);
+    assert.equal(m.parts[0].pinout, PINOUT, type);
+  }
+  assert.equal(withPinout({ id: 'F1', type: 'fpga-papilio-one-vga', x: 0, y: 0 }).pinout, undefined);
+});
+
 test('#9710 not moved: a circuit written since, a wire\'s middle point, another board\'s wires', () => {
   const now = { ...saved('fpga-basys3', [[101, 55]]), parts: [withPinout({ id: 'F1', type: 'fpga-basys3', x: 100, y: 50 })] };
   assert.deepEqual(onWires(normalizeCircuit(now)), { w1: ['JA1'] });

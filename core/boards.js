@@ -36,6 +36,37 @@ const DIGILENT_XDC = 'https://github.com/Digilent/digilent-xdc/blob/c8644a9fe31c
 // the configuration's properties both master XDCs give "for all designs" (Vivado's DRC CFGBVS-1 without the first two)
 const DIGILENT_XDC_CONFIG = { CONFIG_VOLTAGE: '3.3', CFGBVS: 'VCCO', 'BITSTREAM.GENERAL.COMPRESS': 'TRUE', 'BITSTREAM.CONFIG.CONFIGRATE': '33', CONFIG_MODE: 'SPIx4' };
 
+// (#10936) the Papilio One's, its + VGA board's too: all but their names and what is on their wings
+const PAPILIO_BOARD = {
+  vendor: 'Gadget Factory',
+  device: { family: 'spartan3e', part: 'xc3s500e', package: 'vq100', speed: '-4' },
+  variants: [
+    { id: '250', label: 'Papilio One 250K (XC3S250E)', device: { family: 'spartan3e', part: 'xc3s250e', package: 'vq100', speed: '-4' } },
+    { id: '500', label: 'Papilio One 500K (XC3S500E)', device: { family: 'spartan3e', part: 'xc3s500e', package: 'vq100', speed: '-4' }, default: true },
+  ],
+  deviceNotes: 'The UCF targets board revision 2.03+ (32 MHz oscillator; Gadget Factory notes 32 MHz from revision 2.02 on). Older boards used a different oscillator frequency.',
+  jtagChain: [{ name: 'xc3s250e/xc3s500e', role: 'fpga' }],
+  flash: { type: 'spi', part: null, xcf: false, verified: false, note: 'SPI flash (4 Mbit class, part varies by revision) written via JTAG by papilio-prog / openFPGALoader -f / xc3sprog -I.' },
+  programmer: {
+    preferred: 'openFPGALoader',
+    tools: {
+      openFPGALoader: { cable: 'papilio', board: 'papilio_one', position: 0, onboard: true, note: 'On-board FT2232 (channel A = JTAG, channel B = UART). openFPGALoader board "papilio_one" is defined for the XC3S500E; for the 250K use -c papilio.' },
+      xc3sprog: { cable: 'papilio', position: 0, onboard: true, note: 'xc3sprog cablelist entry "papilio" (FT2232, 0403:6010).' },
+      impact: { cable: 'auto', position: 1, onboard: false, note: 'iMPACT does not drive FTDI cables; use openFPGALoader or xc3sprog.' },
+    },
+  },
+  source: PAPILIO_UCF,
+  sourceUrl: 'https://github.com/GadgetFactory/Arduino-Soft-Core/blob/master/sources/Papilio_One.ucf (Jack Gassett, BPC3003_2.03+.ucf)',
+};
+const PAPILIO_OWN = [
+  { name: 'clk', label: '32 MHz oscillator', pins: ['P89'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '31.25 ns' } },
+  { name: 'uart_rx', label: 'USB-UART RXD (FT2232 channel B -> FPGA)', pins: ['P88'], dir: 'in', iostandard: 'LVCMOS33', group: 'USB-UART' },
+  { name: 'uart_tx', label: 'USB-UART TXD (FPGA -> FT2232 channel B)', pins: ['P90'], dir: 'out', iostandard: 'LVCMOS33', drive: 4, slew: 'slow', group: 'USB-UART' },
+];
+const PAPILIO_WING_A = { name: 'wing_a', label: 'Wing A0..A15 (Wing1 column A)', pins: ['P18', 'P23', 'P26', 'P33', 'P35', 'P40', 'P53', 'P57', 'P60', 'P62', 'P65', 'P67', 'P70', 'P79', 'P84', 'P86'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Headers' };
+const PAPILIO_WING_C = { name: 'wing_c', label: 'Wing C0..C15 (Wing2 column A)', pins: ['P91', 'P92', 'P94', 'P95', 'P98', 'P2', 'P3', 'P4', 'P5', 'P9', 'P10', 'P11', 'P12', 'P15', 'P16', 'P17'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Headers' };
+const papilioVga = (name, label, pins) => ({ name, label: `VGA ${label}`, pins, dir: 'out', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'VGA' });
+
 export const BOARDS = [
   {
     id: 's3e-starter',
@@ -568,34 +599,29 @@ export const BOARDS = [
     ],
   },
   {
-    id: 'papilio-one',
-    name: 'Gadget Factory Papilio One',
-    vendor: 'Gadget Factory',
-    device: { family: 'spartan3e', part: 'xc3s500e', package: 'vq100', speed: '-4' },
-    variants: [
-      { id: '250', label: 'Papilio One 250K (XC3S250E)', device: { family: 'spartan3e', part: 'xc3s250e', package: 'vq100', speed: '-4' } },
-      { id: '500', label: 'Papilio One 500K (XC3S500E)', device: { family: 'spartan3e', part: 'xc3s500e', package: 'vq100', speed: '-4' }, default: true },
-    ],
-    deviceNotes: 'The UCF targets board revision 2.03+ (32 MHz oscillator; Gadget Factory notes 32 MHz from revision 2.02 on). Older boards used a different oscillator frequency.',
-    jtagChain: [{ name: 'xc3s250e/xc3s500e', role: 'fpga' }],
-    flash: { type: 'spi', part: null, xcf: false, verified: false, note: 'SPI flash (4 Mbit class, part varies by revision) written via JTAG by papilio-prog / openFPGALoader -f / xc3sprog -I.' },
-    programmer: {
-      preferred: 'openFPGALoader',
-      tools: {
-        openFPGALoader: { cable: 'papilio', board: 'papilio_one', position: 0, onboard: true, note: 'On-board FT2232 (channel A = JTAG, channel B = UART). openFPGALoader board "papilio_one" is defined for the XC3S500E; for the 250K use -c papilio.' },
-        xc3sprog: { cable: 'papilio', position: 0, onboard: true, note: 'xc3sprog cablelist entry "papilio" (FT2232, 0403:6010).' },
-        impact: { cable: 'auto', position: 1, onboard: false, note: 'iMPACT does not drive FTDI cables; use openFPGALoader or xc3sprog.' },
-      },
-    },
-    source: PAPILIO_UCF,
-    sourceUrl: 'https://github.com/GadgetFactory/Arduino-Soft-Core/blob/master/sources/Papilio_One.ucf (Jack Gassett, BPC3003_2.03+.ucf)',
+    id: 'papilio-one', name: 'Gadget Factory Papilio One', ...PAPILIO_BOARD,
     resources: [
-      { name: 'clk', label: '32 MHz oscillator', pins: ['P89'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '31.25 ns' } },
-      { name: 'uart_rx', label: 'USB-UART RXD (FT2232 channel B -> FPGA)', pins: ['P88'], dir: 'in', iostandard: 'LVCMOS33', group: 'USB-UART' },
-      { name: 'uart_tx', label: 'USB-UART TXD (FPGA -> FT2232 channel B)', pins: ['P90'], dir: 'out', iostandard: 'LVCMOS33', drive: 4, slew: 'slow', group: 'USB-UART' },
-      { name: 'wing_a', label: 'Wing A0..A15 (Wing1 column A)', pins: ['P18', 'P23', 'P26', 'P33', 'P35', 'P40', 'P53', 'P57', 'P60', 'P62', 'P65', 'P67', 'P70', 'P79', 'P84', 'P86'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Headers' },
+      ...PAPILIO_OWN,
+      PAPILIO_WING_A,
       { name: 'wing_b', label: 'Wing B0..B15 (Wing1 column B)', pins: ['P85', 'P83', 'P78', 'P71', 'P68', 'P66', 'P63', 'P61', 'P58', 'P54', 'P41', 'P36', 'P34', 'P32', 'P25', 'P22'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Headers' },
-      { name: 'wing_c', label: 'Wing C0..C15 (Wing2 column A)', pins: ['P91', 'P92', 'P94', 'P95', 'P98', 'P2', 'P3', 'P4', 'P5', 'P9', 'P10', 'P11', 'P12', 'P15', 'P16', 'P17'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Headers' },
+      PAPILIO_WING_C,
+    ],
+  },
+  {
+    // (#10936) with a VGA connector on its wing B, whose pins B0..B9 are the VGA's of Gadget Factory's own LogicStart MegaWing (its
+    // Papilio-Schematic-Library: LogicStart_MegaWing_Pinout.vhd, papilio_one.ucf; not tried on a board); wings A and C and
+    // B10..B15 stay free, for the examples' other parts
+    id: 'papilio-one-vga', name: 'Gadget Factory Papilio One + VGA', ...PAPILIO_BOARD,
+    resources: [
+      ...PAPILIO_OWN,
+      papilioVga('vga_red', 'red R0..R2 (wing B7..B9)', ['P61', 'P58', 'P54']),
+      papilioVga('vga_green', 'green G0..G2 (wing B4..B6)', ['P68', 'P66', 'P63']),
+      papilioVga('vga_blue', 'blue B0..B1 (wing B2..B3)', ['P78', 'P71']),
+      papilioVga('vga_hsync', 'HSYNC (wing B1)', ['P83']),
+      papilioVga('vga_vsync', 'VSYNC (wing B0)', ['P85']),
+      PAPILIO_WING_A,
+      { name: 'wing_b10_15', label: 'Wing B10..B15 (Wing1 column B, below the VGA connector)', names: ['B10', 'B11', 'B12', 'B13', 'B14', 'B15'], pins: ['P41', 'P36', 'P34', 'P32', 'P25', 'P22'], dir: 'inout', iostandard: 'LVCMOS33', drive: 8, slew: 'fast', group: 'Headers' },
+      PAPILIO_WING_C,
     ],
   },
   {

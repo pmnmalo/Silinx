@@ -4083,7 +4083,8 @@ the one by it, pin 1 at the top on the right edge and at the bottom, under 3V3 a
 Spartan-3 boards (#6610: the S3A Starter's accessory headers J18, J20 and J19, the S3E Starter's J1, J2 and J4 (#8997, by UG230), the Papilio One's wings A, B and C, #10720: each wing's
 16 signals in one column, C's and B's pin 0 at the top, A's at the bottom, B beside A and 21 pitches from C (its
 examples' parts on their free pins, #10935, which Part info says are others from one example to the next), its supplies in a
-column beside them, GND, 2V5, 3V3, 5V by its pins 0–3 and 8–11, C's and A's on the outer side, B's on the inner one; the S3
+column beside them, GND, 2V5, 3V3, 5V by its pins 0–3 and 8–11, C's and A's on the outer side, B's on the inner one; its + VGA board's (#10936)
+VGA over B0…B9 and the supplies beside them, VSYNC, HSYNC, blue, green and red from B0 on, as Gadget Factory's LogicStart MegaWing has them; the S3
 Starter and the Elbert V2 no pins, their headers drawn, not in their descriptions; the Elbert V2, 122 x 86 mm, as Numato's
 dimensions' figure and schematic have it, #10721: its headers P1, P2, P4 and P6 right-angle sockets at its lower edge, pin 1 the
 upper right one, its LED0 the leftmost, D8, its DPSwitch0 the DIP switch's top one, 8), the Mimas V2 (120 × 73 mm, #10538) and

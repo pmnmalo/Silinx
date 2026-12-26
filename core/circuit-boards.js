@@ -420,12 +420,14 @@ const VGA_BOARDS = [
   ['tangprimer25k-vga', 'tangprimer25k', [{ x0: 16, x1: 19, y0: 10, y1: 10 }, { x0: 0, x1: 2, y0: -1, y1: 0 }], 'VGA'],
   ['tangnano4k-vga', 'tangnano4k', { x0: -9, x1: 0, y0: 0, y1: 0 }, 'VGA'],   // (P7_1..P7_10, #6961)
   ['tangnano1k-vga', 'tangnano1k', [{ x0: -8, x1: 0, y0: 7, y1: 7 }, { x0: -12, x1: -12, y0: 7, y1: 7 }], 'VGA'],   // (P4_1..P4_9 and P4_13, #6984)
+  ['papilio-one-vga', 'papilio-one', { x0: -2, x1: -1, y0: 0, y1: 9 }, 'VGA'],   // (wing B's B0..B9, the supplies beside them under it, #10936)
 ];
 /** A VGA board's covered pins' rectangle on its part's grid (or a list of them, #6902), and its module's name, by its board's id (#6753). */
 export const VGA_OVER = Object.fromEntries(VGA_BOARDS.map(([id, , over, module]) => [id, { over, module }]));
 function vgaBoard([id, base, over]) {
-  const b = KIT_BOARDS.find((d) => d.board === base), under = (q) => [over].flat().some((o) => q.dx >= o.x0 && q.dx <= o.x1 && q.dy >= o.y0 && q.dy <= o.y1);
-  const pins = b.pins.filter((q) => !under(q)).map((q, i) => ({ ...q, n: i + 1 }));
+  const b = base === 'papilio-one' ? papilio() : KIT_BOARDS.find((d) => d.board === base), under = (q) => [over].flat().some((o) => q.dx >= o.x0 && q.dx <= o.x1 && q.dy >= o.y0 && q.dy <= o.y1);
+  // (a pin's older place, `was`, kept: a circuit saved then has its wires there; but the Papilio One's, whose + VGA is newer than them, #10936)
+  const pins = b.pins.filter((q) => !under(q)).map(({ was, ...q }, i) => ({ ...q, ...(was && id !== 'papilio-one-vga' ? { was } : {}), n: i + 1 }));
   return { ...b, type: `fpga-${id}`, title: BOARDS.find((x) => x.id === id).name, board: id, art: base, pins, bridges: power(pins) };
 }
 

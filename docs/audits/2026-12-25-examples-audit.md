@@ -218,7 +218,7 @@ are the boards' as they were audited:
 | Switches 4–7, the serial port | 4 and 2 | ULX3S, STEP-MXO2, Tang Nano 4K, and the Tang Nano 1K where its pins allow | #10932 |
 | The missing LEDs and buttons | up to 7 | iCEstick, iCEBreaker, OrangeCrab, as their free pins allow | #10934 |
 | Everything | up to 48 | the Papilio One, which has no part of its own | #10935 |
-| A VGA connector | 10 | UPduino, Tang Nano 20K, Papilio One | #10936 |
+| A VGA connector | 10 | UPduino, Tang Nano 20K; the Papilio One has it since | #10936 |
 
 **Added since (#10932).** Switches 4–7 on the ULX3S and the ULX3S + VGA, switches 4–7 and the serial port on the Tang Nano 1K +
 VGA, the serial port on the Tang Nano 4K + VGA, on pins that no other part has. `isqrt`, `micro80` and `selftest` have all they
@@ -284,6 +284,12 @@ A part is on another pin from one example to the next, which the guide and the b
 (#10936). ISE 14.7 builds `blinky` with no warning and `selftest` with its one known warning (Xst:2677 on `mode_3`, #8431), every port on the pin of the
 constraints file and the 32 MHz clock met (8.2 and 7.7 ns of 31.25); the other examples were not built with it. It takes each pin as LVCMOS25, its default, since
 the file gives no I/O standard, as every Spartan board's here (#10539). Not tried on a real board.
+
+**Added since (#10936, #11055).** The Papilio One + VGA: a VGA connector on wing B's B0 to B9, which leaves 38 pins, so every example has every port on a pin there
+too. The ten pins are those of Gadget Factory's own LogicStart MegaWing, from its Papilio-Schematic-Library (`LogicStart_MegaWing_Pinout.vhd` for the wing's
+pins, `papilio_one.ucf` for the package's). `vga` ran 27 % too fast on the board's 32 MHz clock (76 Hz): the FPGA's DCM makes 25.143 MHz now.
+ISE 14.7 builds `vga` there with no warning and its timing met (one DCM of the four; the pixels' clock 39.773 ns asked, 9.159 ns needed) and `selftest` with the one
+warning known, Xst:2677 on `mode_3` (#8431), every port of both on its pin. Not tried on a real board.
 
 **The two Tang Nanos do not build an example with a port that has no pin.** nextpnr's Gowin tool places none, and the build
 stops with an error. The marks ◐ there are the emulator's alone.

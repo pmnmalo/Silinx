@@ -12,7 +12,7 @@ const ORDER = ['gates', 'traffic', 'blinky', 'pong', 'stopwatch', 'clock', 'vga'
 const SEES = {
   's3e-starter': 'CPPPPPPPPPPP', 'panologic-g1': 'PPPPPPNPPPPP', basys2: 'CCCCCCCCPCCC', nexys2: 'CCCCCCCCCCCC', nexys3: 'CCCCCCCCCCCC',
   atlys: 'CPPPPPNPPPPP', 'mimas-v2': 'CPPPPPCPPPPP', 'edge-spartan6': 'CCCCCCCCCCCC', 'cmod-s6': 'PPPPPPNPPPPP',
-  's3a-starter': 'CPPPPPCPPPPP', 's3-starter': 'CCCCCCPCCCCC', 'papilio-one': 'NNNNNNNNPNNN',
+  's3a-starter': 'CPPPPPCPPPPP', 's3-starter': 'CCCCCCPCCCCC', 'papilio-one': 'NNNNNNNNPNNN', 'papilio-one-vga': 'NNNNNNPNPNNN',
   'elbert-v2': 'CPPPPPCPPPPP', basys3: 'CCCCCCCCCCCC', 'nexys-a7': 'CCCCCCCCCCCC', 'arty-a7': 'CPPPPPNPPPPP',
   'cmod-a7': 'PPPPPPNPPPPP', 'arty-s7': 'PPPPPPNPPPPP', 'zybo-z7': 'CPPPPPNPPPPP', 'arty-z7': 'PPPPPPNPPPPP',
   'pynq-z1': 'PPPPPPNPPPPP', 'pynq-z2': 'PPPPPPNPPPPP', 'cora-z7': 'PPPPPPNPPPPP',
