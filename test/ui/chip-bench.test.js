@@ -50,14 +50,12 @@ uiTest('#6898 New Project from blinky with no board: its bench the chip and the 
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#6898 the same on another package: the parts placed, not wired, said as a warning', E, async (page) => {
-  // (a package whose pins Silinx knows not: the XC4VLX15 FF676, of which Xilinx publishes no package file; the XC3S250E
-  // PQ208 one until #8212)
+uiTest('#11180 the same on the XC4VLX15 FF676: its pins by UG075, the parts wired, said; its family\'s warning alone', E, async (page) => {
   await newProject(page, 'ChipUiPq', 'gates-fpga', 'ff676', { family: 'virtex4', part: 'xc4vlx15' });
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes('ChipUiPq: its bench')), [], { what: 'the console\'s line' });
-  // (and the Virtex-4's own: a family the Silinx toolchain implements not)
-  assert.deepEqual(await problems(page), ['WARNING: the Silinx toolchain does not implement the XC4VLX15 (Virtex-4), which only Xilinx ISE\'s XST did, and Silinx no longer runs it: a project on it is for design and simulation, with no implementation.',
-    'WARNING: ChipUiPq: its bench bench.circ.json: the XC4VLX15 FF676 and around it 6 part(s) on its ports, as a board would give them; not wired, its constraints placing them on no pin of the XC4VLX15 FF676 (an example\'s pins are its own board\'s device\'s): sw[0], sw[1], sw[2], sw[3], led[0], led[1]; place them in I/O Pin Planning, then wire them to the chip\'s pins.']);
+  // (the Virtex-4's own: a family the Silinx toolchain implements not)
+  assert.deepEqual(await problems(page), ['WARNING: the Silinx toolchain does not implement the XC4VLX15 (Virtex-4), which only Xilinx ISE\'s XST did, and Silinx no longer runs it: a project on it is for design and simulation, with no implementation.']);
+  assert.ok((await consoleLines(page)).includes('ChipUiPq: its bench bench.circ.json: the XC4VLX15 FF676 and around it 6 part(s) on its ports, as a board would give them; its pins chosen by Silinx among the XC4VLX15 FF676\'s free I/O pins (the example\'s are its own board\'s device\'s), written to its constraints: change them in I/O Pin Planning.'));
 });
 
 // #8049 (Pedro: "Make the default pin assignment on packages Silinx knows"): another family's package whose pins Silinx

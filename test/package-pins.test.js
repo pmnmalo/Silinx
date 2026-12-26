@@ -20,6 +20,7 @@ import { PACKAGE_IO_XC7 } from '../core/package-io-xc7.js';
 import { PACKAGE_IO_VIRTEX } from '../core/package-io-virtex.js';
 import { PACKAGE_IO_S3 } from '../core/package-io-s3.js';
 import { readS3Table, csvCells } from '../scripts/gen-package-io-xc7.mjs';
+import { readGuide, guidePins, guideDifferences } from '../scripts/gen-package-io-ug075.mjs';
 import { PACKAGE_IO_GATEMATE } from '../core/package-io-gatemate.js';
 import { readPinList } from '../scripts/gen-package-io-gatemate.mjs';
 import { PACKAGE_IO_GOWIN } from '../core/package-io-gowin.js';
@@ -54,20 +55,20 @@ test('#8049 every package known: its bonded user I/O the datasheet\'s count, eac
   assert.deepEqual(packagePins(dev('xc3s250e', 'cp132')).input, ['B8', 'C8', 'E2', 'G12', 'M6', 'N3', 'N6']);
   assert.equal(packagePins(dev('xc6slx9', 'tqg144')).from, 'description');
   assert.equal(packagePins(dev('xc6slx4', 'cpg196')).from, 'package file');
-  assert.equal(packagePins(dev('xc4vlx15', 'ff676')), null);   // (no description, no package file, no board, #8212)
+  assert.equal(packagePins(dev('xc4vlx25', 'ff676')), null);   // (a package Silinx offers not, #11180)
   assert.equal(packagePins(null), null);
 });
 
 test('#8049 a package of a board only: the pins its board wires, its inputs\' input only, none of its clock\'s', () => {
-  // (a board of a package Silinx knows not, the XC4VLX15 FF676: every board's device has a package file since #8212, the
+  // (a board of a package Silinx knows not, the XC4VLX25 FF676, which it offers not: every board's device has a package file since #8212, the
   // Papilio One's Spartan-3E VQ100 the last one of a board only; the iCEBreaker's iCE40 SG48 one until #8057)
-  const board = { id: 'ff676-board', name: 'An FF676 board', device: { family: 'virtex4', part: 'xc4vlx15', package: 'ff676' },
+  const board = { id: 'ff676-board', name: 'An FF676 board', device: { family: 'virtex4', part: 'xc4vlx25', package: 'ff676' },
     resources: [{ name: 'clk', pins: ['AB12'], dir: 'in', group: 'Clock' }, { name: 'sw', pins: ['A10', 'a3'], dir: 'in' },
       { name: 'led', pins: ['B4', 'A10'], dir: 'out' }, { name: 'btn', pins: ['C2'], dir: 'in' }] };
-  const vq = packagePins(dev('xc4vlx15', 'ff676'), { boards: [board] });
+  const vq = packagePins(dev('xc4vlx25', 'ff676'), { boards: [board] });
   assert.deepEqual([vq.from, vq.io, vq.input, vq.clock], ['An FF676 board', ['A10', 'B4'], ['A3', 'C2'], []]);
   assert.ok(!vq.io.includes('AB12') && !vq.input.includes('AB12'));   // (its oscillator's pin)
-  assert.equal(packagePins(dev('xc4vlx15', 'ff676'), { boards: [] }), null);
+  assert.equal(packagePins(dev('xc4vlx25', 'ff676'), { boards: [] }), null);
   // (every board's device known so; its pins the drawn chip's but where the chip is drawn with fewer: defaultPins's `on`)
   for (const b of BOARDS) {
     const p = packagePins(b.device);
@@ -112,7 +113,9 @@ test('#8049 the default pins: the clock on the oscillator\'s pin, inputs on inpu
   const cmod = new Set(partPins({ type: chipType('xc6slx4', 'cpg196') }).map((q) => q.name.toUpperCase()));
   assert.deepEqual(defaultPins(dev('xc6slx4', 'cpg196'), bits, { on: cmod }).locs, { clk: 'N8', 'sw<0>': 'A2', 'sw<1>': 'A3', 'led<0>': 'A4' });
   assert.deepEqual(defaultPins(dev('xc6slx9', 'cpg196'), bits).locs, { clk: 'B6', 'sw<0>': 'A2', 'sw<1>': 'A3', 'led<0>': 'A4' });
-  assert.equal(defaultPins(dev('xc4vlx15', 'ff676'), bits), null);
+  assert.equal(defaultPins(dev('xc4vlx25', 'ff676'), bits), null);
+  // (the XC4VLX15 FF676's: UG075's, #11180)
+  assert.deepEqual(defaultPins(dev('xc4vlx15', 'ff676'), bits).locs, { clk: 'A13', 'sw<0>': 'A2', 'sw<1>': 'A3', 'led<0>': 'A4' });
 });
 
 // #8120 (Pedro: lock-fpga on a bare XC6SLX4 CPG196, its LEDs and digits not wired to the chip): Silinx knew six pins of
@@ -178,7 +181,7 @@ test('#8057 every 7-series and Zynq package by its package file: the datasheet\'
 });
 
 // #8212: the Virtex-4's, -5's and -6's packages, Silinx knew none of their pins: a bare chip got no default pin; every one
-// now by Xilinx's package files but the XC4VLX15 FF676's, which Xilinx publishes none of
+// now by Xilinx's package files but the XC4VLX15 FF676's, which Xilinx publishes none of: its UG075's table (#11180, below)
 test('#8212 every Virtex package by its package file: the datasheet\'s user I/O, its global clocks\' pins; the clock on the first GC P pin', () => {
   const vx = PARTS.filter((p) => /^virtex[456]$/.test(p.family)).flatMap((p) => Object.keys(p.packages).map((k) => `${p.part}-${k}`));
   assert.equal(vx.length, 21);
@@ -194,7 +197,6 @@ test('#8212 every Virtex package by its package file: the datasheet\'s user I/O,
     const p = packagePins(dev(part, pkg));
     assert.deepEqual([p.io.length, p.input, p.from], [io.length, [], 'package file'], k);
   }
-  assert.equal(packagePins(dev('xc4vlx15', 'ff676')), null);
   // (the first GC P pin in the pins' natural order, as Xilinx's files name them: the SF363's A7 IO_L8P_GC_LC_3, the FF324's
   // A6 IO_L6P_GC_3, the FF484's D12 IO_L18P_GC_35; its DONE not I/O)
   assert.deepEqual(['xc4vlx15-sf363', 'xc5vlx30-ff324', 'xc6vlx75t-ff484'].map((k) => PACKAGE_IO_VIRTEX[k].clock.split(' ')[0]), ['A7', 'A6', 'D12']);
@@ -546,4 +548,41 @@ test('#9212 the Nexus packages by Project Oxide\'s database: their PIOs\' pads, 
   assert.deepEqual(oxidePins(iodb, 'QFN8', { refused: ['5'] }), { io: ['3', '6', '1', '4'], clock: ['6', '3'], adc: 1, refused: 1 });
   assert.deepEqual(oxidePins(iodb, 'BGA4'), { io: ['B1', 'A2'], clock: ['B1'], adc: 1, refused: 0 });
   assert.equal(oxidePins(iodb, 'TQFP100'), null);
+});
+
+// #11180: the XC4VLX15 FF676, the one package Silinx offered and knew no pin of: Xilinx's UG075, Table 2-4
+test('#11180 every device\'s every package has its pins, a clock\'s among them', () => {
+  const none = PARTS.flatMap((p) => Object.keys(p.packages ?? {}).filter((k) => !packagePins(dev(p.part, k))?.clock.length).map((k) => `${p.part} ${k}`));
+  assert.deepEqual(none, []);
+});
+
+test('#11180 the XC4VLX15 FF676\'s: its datasheet\'s user I/O, 32 global clock pins, each a ball of its grid', () => {
+  const r = packagePins(dev('xc4vlx15', 'ff676')), balls = new Set(partPins({ type: chipType('xc4vlx15', 'ff676') }).map((q) => q.name));
+  assert.deepEqual([r.io.length, new Set(r.io).size, r.input, r.clock.length, r.from], [findPart('xc4vlx15').packages.ff676.userIo, 320, [], 32, 'package file']);
+  assert.ok(r.clock.every((c) => r.io.includes(c)));
+  assert.equal(balls.size, 676);
+  assert.deepEqual(r.io.filter((p) => !balls.has(p)), []);
+  // (its configuration's pins, Table 2-4's bank 0, none of them)
+  assert.deepEqual(['K16', 'M14', 'K17', 'L15', 'T10', 'U11'].filter((p) => r.io.includes(p)), []);
+});
+
+test('#11180 the guide\'s tables read: a name, its ball, no connection in the LX15, over pages; another table and a chapter\'s left', () => {
+  const g = readGuide(['      Table 2-1:   SF363 Package — LX15, LX25, and FX12 Devices', '        Bank   Pin Description   Pin Number', '         0      TDI_0      A1', '    3    IO_L1P_GC_LC_3      B2',
+    '      Table 2-1:   SF363 Package — LX15 Devices (Continued)', '    3    IO_L1N_GC_LC_3      AA10', '    9    IO_L2P_9     C3      NC', '   N/A    GND    D4', '   UG075 (v3.3) September 19, 2008',
+    '      Table 2-3:   FF672 Package', '    1    IO_L9P_1      E5', '      Table 3-1:   SF363 Diagram', '    1    IO_L9P_1      E6'].join('\n'));
+  assert.deepEqual(g, { SF363: [{ name: 'TDI_0', pin: 'A1', nc: false }, { name: 'IO_L1P_GC_LC_3', pin: 'B2', nc: false }, { name: 'IO_L1N_GC_LC_3', pin: 'AA10', nc: false }, { name: 'IO_L2P_9', pin: 'C3', nc: true }, { name: 'GND', pin: 'D4', nc: false }], FF668: [], FF676: [] });
+  assert.deepEqual([guidePins(g.SF363), guidePins(g.SF363, { nc: true }).io], [{ io: ['B2', 'C3', 'AA10'], clock: ['B2', 'AA10'] }, ['B2', 'AA10']]);
+});
+
+test('#11180 the guide checked against the SF363\'s and the FF668\'s package files before anything is written: the same, or what differs said', () => {
+  // (rows made of the package files' pins, as the guide gives them: a P pin first, a pin of the LX25 alone no connection in the LX15)
+  const rows = (pkg, n) => {
+    const all = PACKAGE_IO_VIRTEX[`xc4vlx25-${pkg}`], small = new Set(PACKAGE_IO_VIRTEX[`xc4vlx15-${pkg}`].io.split(' ')), clock = all.clock.split(' ');
+    const io = all.io.split(' ').map((pin) => ({ name: clock.includes(pin) ? `IO_L1${clock.indexOf(pin) < 16 ? 'P' : 'N'}_GC_LC_3` : 'IO_L2P_1', pin, nc: !small.has(pin) }));
+    return [...io, ...Array.from({ length: n - io.length }, (_, i) => ({ name: 'GND', pin: `ZZ${i}`, nc: false }))];
+  };
+  const good = { SF363: rows('sf363', 363), FF668: rows('ff668', 668), FF676: Array.from({ length: 676 }, (_, i) => ({ name: 'GND', pin: `A${i}`, nc: false })) };
+  assert.deepEqual(guideDifferences(good), []);
+  const bad = { ...good, SF363: good.SF363.map((r, i) => (i ? r : { ...r, name: 'GND' })), FF676: good.FF676.slice(1) };
+  assert.deepEqual(guideDifferences(bad), ['FF676: 675 rows, 675 balls, not 676', "xc4vlx15 SF363: its io pins not its package file's", "xc4vlx25 SF363: its io pins not its package file's"]);
 });

@@ -30,7 +30,7 @@ let rpc = 0;
 const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++rpc, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
 
 const PQ208 = { family: 'spartan3e', part: 'xc3s250e', package: 'pq208', speed: '-4' };
-// a package whose pins Silinx knows not (#8212: Xilinx publishes no package file of it; the PQ208 one until then)
+// a package of its pins by Xilinx's UG075 (#11180: Xilinx publishes no package file of it; the one Silinx knew not until then)
 const FF676 = { family: 'virtex4', part: 'xc4vlx15', package: 'ff676', speed: '-10' };
 const at = (d, name) => { const q = d.pins.find((x) => x.name === name); return q ? [q.dx, q.dy] : null; };
 
@@ -152,15 +152,13 @@ test('#8049 an example with no board on a package Silinx knows: its pins chosen,
   ]) assert.deepEqual(await call('new_project_from_example', { name: 'ChipBad', example: 'gates-fpga', ...args }).then((x) => [x.isError, x.text]), [true, text]);
 });
 
-test('#6898 an example with no board on another package: its parts placed, not wired (their pins not the package\'s), each said', async () => {
+test('#11180 an example with no board on the XC4VLX15 FF676: its pins chosen from UG075\'s, written, wired, said; checked clean', async () => {
   await P.createProject({ name: 'ChipGatesPq', template: 'gates-fpga', board: null, device: FF676 });
   const bench = JSON.parse(await P.readFile('ChipGatesPq', 'bench.circ.json'));
   assert.equal(bench.parts[0].type, 'chip:xc4vlx15-ff676');
-  assert.deepEqual(bench.wires.map((w) => w.color), ['black', 'black']);
-  assert.equal((await import('../core/chip-bench.js')).chipBenchLine(bench), 'its bench bench.circ.json: the XC4VLX15 FF676 and around it 6 part(s) on its ports, as a board would give them; not wired, its constraints placing them on no pin of the XC4VLX15 FF676 (an example\'s pins are its own board\'s device\'s): sw[0], sw[1], sw[2], sw[3], led[0], led[1]; place them in I/O Pin Planning, then wire them to the chip\'s pins');
-  // (Check Circuit: the switches joining nothing; the LEDs on GND)
+  assert.match((await import('../core/chip-bench.js')).chipBenchLine(bench), /^its bench bench\.circ\.json: the XC4VLX15 FF676 and around it 6 part\(s\) on its ports, as a board would give them/);
   const c = await call('check_drawing', { project: 'ChipGatesPq', file: 'bench.circ.json' });
-  assert.deepEqual([c.data.errors, c.data.warnings.map((w) => w.message)], [[], [1, 2, 3, 4].map((i) => `S${i} (Logic switch) joins nothing`)]);
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
 });
 
 test('#6901 every device\'s package has its chip: the Spartan-7\'s, the Zynq\'s, the Virtex\'s, the large 7-series\', ECP5 TQFP144, GateMate, iCE40 SWG16TR, Intel\'s by its size', () => {
