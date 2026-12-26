@@ -843,7 +843,7 @@ function ctxSize1(n, w, s, tasks) {
       break;
     case 'cat': for (const p of n.parts) self(p); break;
     case 'repl': self(n.a); break;
-    case 'conv': self(n.a); break;
+    case 'conv': if (n.cast) size(n.a, Math.max(n.a.t.w, n.t.w), n.a.t.s); else self(n.a); break;   // (a cast's: as one assigned, #11165)
     case 'bit': case 'elem': self(n.index); break;
     case 'c':
       if (n.src) {
