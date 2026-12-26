@@ -174,13 +174,14 @@ export function moduleRegistry({ make }) {
   return {
     // (binds: FUNCTION_INSTANTIATE's arguments a constant at the call, { name: BigInt }, a module of their own, #2244)
     // (wide: its arrays that are an AXI master's, their address whole, #10149)
-    of(callee, depths = {}, binds = null, wide = []) {
-      const key = `${callee} ${JSON.stringify(depths)}${binds ? ` ${JSON.stringify(Object.entries(binds).map(([k, v]) => [k, `${v}`]))}` : ''}${wide.length ? ` ${wide}` : ''}`;
+    // (onePort: its arrays that are its caller's memories of one port, accessed on one, #1901)
+    of(callee, depths = {}, binds = null, wide = [], onePort = []) {
+      const key = `${callee} ${JSON.stringify(depths)}${binds ? ` ${JSON.stringify(Object.entries(binds).map(([k, v]) => [k, `${v}`]))}` : ''}${wide.length ? ` ${wide}` : ''}${onePort.length ? ` one ${onePort}` : ''}`;
       if (!mods.has(key)) {
         const same = [...mods.values()].filter((m) => m.callee === callee).length;
         const m = { callee, depths, binds, module: `${portOf(hdlName(callee))}${same ? `_${same}` : ''}`, gen: null };
         mods.set(key, m);
-        m.gen = make(callee, depths, m.module, binds, wide);
+        m.gen = make(callee, depths, m.module, binds, wide, onePort);
         if (m.gen?.module) m.module = m.gen.module;   // (a module of its own name: an RTL blackbox's process, #2340)
         made.push(m);
       }
@@ -288,7 +289,9 @@ export const subMethods = {
       const k = this.expr(a, this.T);
       if (this.g.isConst(k.id)) binds[v] = this.g.k(k.id);
     }
-    const m = this.subs.of(s.callee, depths, Object.keys(binds).length ? binds : null);
+    // (one of two ports, one that reads and one that writes: accessed on one, its writes given to the second)
+    const onePort = f.params.filter((pa, i) => { const sl = slotOf(s.args[i]); return sl?.kind === 'mem' && (sl.onePort || sl.storage === '2p'); }).map((pa) => pa.name);
+    const m = this.subs.of(s.callee, depths, Object.keys(binds).length ? binds : null, [], onePort);
     if (!m.gen.ok) this.error(s.loc, `'${s.callee}' could not be made a module of its own (#pragma HLS INLINE off)`);
     if (!m.gen.ports.some((p) => p.name === 'ap_done')) this.error(s.loc, `'${s.callee}' has no block protocol: it cannot be called as a sub-module`);
     const inst = this.instanceOf(m, s);
@@ -320,13 +323,17 @@ export const subMethods = {
       const sl = slotOf(a);
       if (p.role === 'mem') {
         if (sl?.kind !== 'mem' || sl.group || sl.bram) this.error(a.loc, `the argument of '${pa.name}' in the call of '${f.name}', a sub-module: an array that is a memory of ap_memory's (its name)`);
-        if (!mems.has(sl)) mems.set(sl, { addr: this.g.const(0, U(sl.aw)), ce: this.F, we: this.F, d: null, free: true });
-        const acc = mems.get(sl);
-        if (sfx === '_address0') acc.addr = this.conv(this.v(I(p.name, U(p.w)), U(p.w)), U(sl.aw)).id;
-        else if (sfx === '_ce0') acc.ce = I(p.name, BOOL);
-        else if (sfx === '_we0') { acc.we = I(p.name, BOOL); sl.written = true; if (sl.rom) this.error(a.loc, `'${sl.name}' is constant: '${f.name}' writes it`); }
-        else if (sfx === '_d0') acc.d = this.fromBits(I(p.name, U(p.w)), p.w, sl.t);
-        else if (sfx === '_q0') { sl.read = true; drive.set(p.name, this.toBits(this.memQ(sl), sl.t, p.w)); }
+        // (its second port, the caller's memory then of two too, #1901)
+        const second = sfx.endsWith('1');
+        if (second) sl.storage ??= 't2p';
+        const key = second ? `${sl.name}#1` : sl.name, sig = sfx.slice(0, -1);
+        if (!mems.has(key)) mems.set(key, { addr: this.g.const(0, U(sl.aw)), ce: this.F, we: this.F, d: null, free: true });
+        const acc = mems.get(key);
+        if (sig === '_address') acc.addr = this.conv(this.v(I(p.name, U(p.w)), U(p.w)), U(sl.aw)).id;
+        else if (sig === '_ce') acc.ce = I(p.name, BOOL);
+        else if (sig === '_we') { acc.we = I(p.name, BOOL); sl.written = true; if (sl.rom) this.error(a.loc, `'${sl.name}' is constant: '${f.name}' writes it`); }
+        else if (sig === '_d') acc.d = this.fromBits(I(p.name, U(p.w)), p.w, sl.t);
+        else if (sig === '_q') { sl.read = true; drive.set(p.name, this.toBits(this.memQ(sl, second ? 1 : 0), sl.t, p.w)); }
         continue;
       }
       if (p.role === 'fifo') {
@@ -342,7 +349,10 @@ export const subMethods = {
       }
       this.error(a.loc, `the port '${p.name}' of '${f.name}', a sub-module, is not made yet`);
     }
-    for (const [sl, acc] of mems) this.access.set(sl.name, acc);
+    for (const [key, acc] of mems) {
+      if (this.slots.get(key)?.storage === '2p' && acc.d !== null) { this.access.set(`${key}#1`, { ...acc, ce: acc.we }); acc.we = this.F; acc.d = null; }
+      this.access.set(key, acc);
+    }
     for (const [sl, acc] of fifos) this.fifoAcc.set(sl.name, acc);
     this.stall = this.or(this.stall, this.and(g, this.not(done)));
     this.callNow = { inst, drive };

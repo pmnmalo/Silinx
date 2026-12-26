@@ -18,6 +18,8 @@ import { hdlName } from './c-graph.js';
 import { portOf, ctrlNone, ctrlChain } from './c-names.js';
 import { firHdl } from './hls-fir-hdl.js';
 import { moduleRegistry } from './c-submodule.js';
+import { bufferOf, verilogBuffer, verilogBufferSignals, vhdlBuffer, vhdlBufferSignals } from './c-process-buffers.js';
+import { storageAsked } from './c-mem.js';
 import { WIDE } from './c-mem.js';
 import { structPragmas, wordGroups } from './c-aggregate.js';
 import { wordAdapter, wordPorts } from './c-processes-word.js';
@@ -116,12 +118,12 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
   // (the modules of the design: a process's and a sub-module's alike, core/c-submodule.js, #1960; an hls::FIR's run():
   // the filter's own hardware, core/hls-fir-hdl.js, #1942)
   const elem = (t) => typeOf(t.kind === 'ptr' ? t.to : t.kind === 'array' || t.kind === 'stream' ? t.of : t);
-  const reg = moduleRegistry({ make: (callee, depths, module, _binds, wide) => {
+  const reg = moduleRegistry({ make: (callee, depths, module, _binds, wide, onePort) => {
     const fir = checked.ast.firs?.get(callee), f = checked.funcs.get(callee);
     // (an RTL blackbox: its module inside a process's, core/c-blackbox-process.js, #2340)
     if (f?.blackbox) return blackboxProcess(f, { lang, module: `${module}_bb`, file });
     return fir ? firHdl(fir, { lang, module, src: file.split('/').pop(), types: Object.fromEntries(f.params.map((pa) => [pa.name, elem(pa.type)])) })
-      : cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, stall, wide, modules: reg, blackboxes, banks, nests, roomy, uncertainty, luts, ...(/^Loop_\d+_proc$/.test(callee) ? { host: checked.top } : {}) });
+      : cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, stall, wide, onePort, modules: reg, blackboxes, banks, nests, roomy, uncertainty, luts, ...(/^Loop_\d+_proc$/.test(callee) ? { host: checked.top } : {}) });
   } });
   const sizeOf = (a) => {
     if (a?.kind !== 'id') return null;
@@ -130,12 +132,14 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
   };
   const locals = (n) => rg.locals.get(n);
   const awOf = (pa) => (wide?.includes(pa.name) ? WIDE : clog2(Number(pa.type.length)));   // (#10149)
+  const asked = storageAsked(fn);   // (a memory of one port, asked for: its process's too, #1901)
   rg.calls.forEach((c, k) => {
     const f = checked.funcs.get(c.callee);
     if (!f?.body && !f?.blackbox) { fail(c.loc, `'${c.callee}' is not defined`); return; }
     const depths = {};
     f.params.forEach((pa, i) => { const n = sizeOf(c.args[i]); if (n && pa.name) depths[pa.name] = n; });
-    const m = reg.of(c.callee, depths, null, f.params.filter((pa, i) => c.args[i]?.kind === 'id' && wide?.includes(c.args[i].name)).map((pa) => pa.name));
+    const given = (is) => f.params.filter((pa, i) => c.args[i]?.kind === 'id' && is(c.args[i].name)).map((pa) => pa.name);
+    const m = reg.of(c.callee, depths, null, given((n) => wide?.includes(n)), given((n) => asked.get(n) === '1p'));
     procs.push({ k, call: c, f, mod: m, inst: `${m.module}_U${k}`, deps: new Set(), task: !!c.task });
   });
   const diagnostics = [];
@@ -174,7 +178,7 @@ export function cProcesses(source, checked, { file, lang, headers, cToHdl, pipel
       if (port.unused && locals(a.name)) continue;
       const u = of(a.name);
       u.ports.push({ p, port });
-      const w = port.role === 'fifo' ? /_din$|_write$|_full_n$/.test(port.name) : /_we0$|_d0$/.test(port.name);
+      const w = port.role === 'fifo' ? /_din$|_write$|_full_n$/.test(port.name) : /_(we|d)[01]$/.test(port.name);
       const list = w ? u.writers : u.readers;
       if (!list.includes(p)) list.push(p);
     }
@@ -331,7 +335,7 @@ function pieces(net) {
     const n2 = Number(l.type.length), w = typeOf(l.type.of)?.w ?? params.get(n)?.w;
     const aw = clog2(n2);
     const portsOf = (sfx) => u.ports.filter((x) => x.port.name.endsWith(sfx)).map((x) => ({ s: sig(x.p, x.port), w: x.port.w }));
-    bufs.push({ name: bn, n: n2, w, aw, addr: portsOf('_address0'), ce: portsOf('_ce0'), we: portsOf('_we0'), d: portsOf('_d0'), q: portsOf('_q0') });
+    bufs.push(bufferOf(bn, n2, w, aw, portsOf));
   }
   return { sigs, links, fifos, bufs, sig };
 }
@@ -370,8 +374,7 @@ function vhdlTop(net) {
   // (ap_ctrl_none: the block protocol's signals inside the module, ap_start 1: the processes started again once all are
   // done, #1900)
   if (net.free) L.push("  signal ap_start : std_logic := '1';", '  signal ap_done, ap_idle, ap_ready : std_logic;');
-  for (const b of bufs) L.push(`  type ${b.name}_t is array (0 to ${b.n - 1}) of std_logic_vector(${b.w - 1} downto 0);`, `  signal ${b.name} : ${b.name}_t;`,
-    `  signal ${b.name}_addr : unsigned(${b.aw - 1} downto 0);`, `  signal ${b.name}_ce, ${b.name}_we : std_logic;`, `  signal ${b.name}_d, ${b.name}_q : std_logic_vector(${b.w - 1} downto 0);`);
+  for (const b of bufs) L.push(...vhdlBufferSignals(b));
   L.push('begin');
   for (const p of procs) {
     // (a process's own ap_ctrl_chain: the top's machine takes its ap_done at once)
@@ -388,22 +391,7 @@ function vhdlTop(net) {
   for (const t of net.ties) L.push(`  ${t.name} <= ${t.w === 1 ? "'0'" : "(others => '0')"};`);
   for (const l of links) L.push(`  ${l.dst} <= ${l.k !== undefined ? (l.dw === 1 ? `'${l.k & 1n}'` : `std_logic_vector(to_${l.k < 0n ? 'signed' : 'unsigned'}(${l.k}, ${l.dw}))`) : conv(l.src, l.sw, l.dw, l.s)};`);
   fifos.forEach((f, i) => L.push(`  ${f.name} : entity work.${name}_ap_fifo${i} port map (ap_clk => ap_clk, ap_rst => ap_rst, ${net.stall ? 'ap_ce => ap_ce, ' : ''}din => ${f.din}, wr => ${f.wr}, full_n => ${f.full}, dout => ${f.dout}, rd => ${f.rd}, empty_n => ${f.empty});`));
-  for (const b of bufs) {
-    // (a buffer: its writer's port while it writes, its readers' after; read the cycle after the address)
-    const ce = b.ce.map((x) => x.s).join(' or ');
-    const wce = b.we.length ? b.ce.find((x) => b.we.some((y) => y.s.replace(/_we0$/, '') === x.s.replace(/_ce0$/, ''))) : null;
-    const addrOf = (x) => (x.w === 1 ? `(0 => ${x.s}, others => '0')` : `resize(unsigned(${x.s}), ${b.aw})`);
-    const others = b.addr.filter((x) => !wce || x.s.replace(/_address0$/, '') !== wce.s.replace(/_ce0$/, ''));
-    const waddr = wce ? b.addr.find((x) => x.s.replace(/_address0$/, '') === wce.s.replace(/_ce0$/, '')) : null;
-    let a = others.length ? addrOf(others.at(-1)) : `to_unsigned(0, ${b.aw})`;
-    for (const x of others.slice(0, -1).reverse()) a = `${addrOf(x)} when ${x.s.replace(/_address0$/, '_ce0')} = '1' else ${a}`;
-    if (waddr) a = `${addrOf(waddr)} when ${wce.s} = '1' else ${a}`;
-    L.push(`  ${b.name}_ce <= ${ce || "'0'"};`, `  ${b.name}_addr <= ${a};`, `  ${b.name}_we <= ${b.we.map((x) => x.s).join(' or ') || "'0'"};`,
-      `  ${b.name}_d <= ${b.d.length ? conv(b.d[0].s, b.d[0].w, b.w) : '(others => \'0\')'};`);
-    for (const q of b.q) L.push(`  ${q.s} <= ${conv(`${b.name}_q`, b.w, q.w)};`);
-    L.push('  process (ap_clk)', '  begin', '    if rising_edge(ap_clk) then', `      if ${b.name}_ce = '1'${net.stall ? " and ap_ce = '1'" : ''} then`, `        if ${b.name}_we = '1' then`, `          ${b.name}(to_integer(${b.name}_addr)) <= ${b.name}_d;`, '        end if;',
-      `        ${b.name}_q <= ${b.name}(to_integer(${b.name}_addr));`, '      end if;', '    end if;', '  end process;');
-  }
+  for (const b of bufs) L.push(...vhdlBuffer(b, conv, net.stall));
   const ctl = control(procs);
   for (const c of ctl) L.push(`  ${c.inst}_ap_start <= ${[`${c.inst}_pend`, ...c.deps.map((d) => `${d}_fin`)].join(' and ')};`);
   for (const p of procs) if (p.task) L.push(`  ${p.inst}_ap_start <= '1';`);
@@ -450,25 +438,14 @@ function verilogTop(net) {
   L.push('  wire ap_all_done;');
   if (chain) L.push("  reg ap_done_reg = 1'b0;");
   if (net.free) L.push("  wire ap_start = 1'b1;", '  wire ap_done, ap_idle, ap_ready;');
-  for (const b of bufs) L.push(`  reg [${b.w - 1}:0] ${b.name} [0:${b.n - 1}];`, `  reg [${b.w - 1}:0] ${b.name}_q;`, `  wire [${b.aw - 1}:0] ${b.name}_addr;`, `  wire ${b.name}_ce, ${b.name}_we;`, `  wire [${b.w - 1}:0] ${b.name}_d;`);
+  for (const b of bufs) L.push(...verilogBufferSignals(b));
   for (const p of procs) L.push(`  ${p.mod.module} ${p.inst} (${p.mod.gen.ports.map((port) => `.${port.name}(${port.name === 'ap_continue' ? "1'b1" : SHARED.includes(port.name) ? port.name : OPEN.includes(port.name) ? '' : sig(p, port)})`).join(', ')});`);
   net.words.forEach((g, i) => L.push(`  ${name}_ap_word${i} ap_word${i} (${wordMap(net, g).map(([a, b]) => `.${a}(${b})`).join(', ')});`));
   const conv = (s0, sw, dw, sg = false) => (dw > sw && sg && sw > 1 ? `{{${dw - sw}{${s0}[${sw - 1}]}}, ${s0}}` : dw < sw ? (dw === 1 ? `${s0}[0]` : `${s0}[${dw - 1}:0]`) : s0);
   for (const t of net.ties) L.push(`  assign ${t.name} = ${t.w}'d0;`);
   for (const l of links) L.push(`  assign ${l.dst} = ${l.k !== undefined ? `${l.dw}'d${BigInt.asUintN(l.dw, l.k)}` : conv(l.src, l.sw, l.dw, l.s)};`);
   fifos.forEach((f, i) => L.push(`  ${name}_ap_fifo${i} ${f.name} (.ap_clk(ap_clk), .ap_rst(ap_rst), ${net.stall ? '.ap_ce(ap_ce), ' : ''}.din(${f.din}), .wr(${f.wr}), .full_n(${f.full}), .dout(${f.dout}), .rd(${f.rd}), .empty_n(${f.empty}));`));
-  for (const b of bufs) {
-    const wce = b.we.length ? b.ce.find((x) => b.we.some((y) => y.s.replace(/_we0$/, '') === x.s.replace(/_ce0$/, ''))) : null;
-    const waddr = wce ? b.addr.find((x) => x.s.replace(/_address0$/, '') === wce.s.replace(/_ce0$/, '')) : null;
-    const others = b.addr.filter((x) => x !== waddr);
-    let a = others.length ? others.at(-1).s : `${b.aw}'d0`;
-    for (const x of others.slice(0, -1).reverse()) a = `${x.s.replace(/_address0$/, '_ce0')} ? ${x.s} : ${a}`;
-    if (waddr) a = `${wce.s} ? ${waddr.s} : ${a}`;
-    L.push(`  assign ${b.name}_ce = ${b.ce.map((x) => x.s).join(' | ') || "1'b0"};`, `  assign ${b.name}_addr = ${a};`, `  assign ${b.name}_we = ${b.we.map((x) => x.s).join(' | ') || "1'b0"};`,
-      `  assign ${b.name}_d = ${b.d.length ? b.d[0].s : `${b.w}'d0`};`);
-    for (const q of b.q) L.push(`  assign ${q.s} = ${conv(`${b.name}_q`, b.w, q.w)};`);
-    L.push(`  always @(posedge ap_clk) if (${b.name}_ce${net.stall ? ' && ap_ce' : ''}) begin`, `    if (${b.name}_we) ${b.name}[${b.name}_addr] <= ${b.name}_d;`, `    ${b.name}_q <= ${b.name}[${b.name}_addr];`, '  end');
-  }
+  for (const b of bufs) L.push(...verilogBuffer(b, conv, net.stall));
   const ctl = control(procs);
   for (const c of ctl) L.push(`  assign ${c.inst}_ap_start = ${[`${c.inst}_pend`, ...c.deps.map((d) => `${d}_fin`)].join(' & ')};`);
   for (const p of procs) if (p.task) L.push(`  assign ${p.inst}_ap_start = 1'b1;`);

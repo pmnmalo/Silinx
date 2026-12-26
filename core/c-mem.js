@@ -40,19 +40,32 @@ const namesIn = (x, out = new Set()) => {
   return out;
 };
 
+/** The memories' ports a function's pragmas ask for (#1901): Map name -> '1p' | '2p' | 't2p'. */
+export function storageAsked(fn) {
+  const out = new Map();
+  const scan = (x) => {
+    if (!x || typeof x !== 'object') return;
+    if (Array.isArray(x)) { x.forEach(scan); return; }
+    if (x.kind === 'pragma') {
+      const { name, args: a } = x.pragma, v = name === 'BIND_STORAGE' ? a.variable : name === 'INTERFACE' ? a.port : null;
+      if (v && storageOf(x.pragma)) out.set(String(v), storageOf(x.pragma));
+      return;
+    }
+    for (const [k, y] of Object.entries(x)) if (k !== 'loc' && k !== 'type') scan(y);
+  };
+  scan(fn.body);
+  return out;
+}
+
 export const memMethods = {
   /** The memories asked for by name (#1901): Map name -> '1p' | '2p' | 't2p'; a memory argument of a loop with UNROLL
    *  (not factor=1) 't2p', when no pragma says. */
   memStorage(fn) {
-    const out = new Map(), args = new Set(fn.params.filter((pa) => pa.type.kind === 'array').map((pa) => pa.name));
+    const out = storageAsked(fn), args = new Set(fn.params.filter((pa) => pa.type.kind === 'array').map((pa) => pa.name));
     const scan = (x, unrolled) => {
       if (!x || typeof x !== 'object') return;
       if (Array.isArray(x)) { for (const y of x) scan(y, unrolled); return; }
-      if (x.kind === 'pragma') {
-        const { name, args: a } = x.pragma, v = name === 'BIND_STORAGE' ? a.variable : name === 'INTERFACE' ? a.port : null;
-        if (v && storageOf(x.pragma)) out.set(String(v), storageOf(x.pragma));
-        return;
-      }
+      if (x.kind === 'pragma') return;
       if (unrolled && x.kind === 'index' && x.e.kind === 'id' && args.has(x.e.name) && !out.has(x.e.name)) inferred.add(x.e.name);
       const items = x.body?.kind === 'block' ? x.body.items : null;
       const u = items?.find((s) => s?.kind === 'pragma' && s.pragma.name === 'UNROLL')?.pragma.args;
@@ -61,6 +74,8 @@ export const memMethods = {
     const inferred = new Set();
     scan(fn.body, false);
     for (const n of inferred) if (!out.has(n)) out.set(n, 't2p');
+    // (a sub-module's or a process's argument its caller's memory of one port: accessed on one)
+    for (const n of this.c.onePort || []) out.delete(n);
     return out;
   },
   /** The memories BIND_STORAGE names an impl= of (#1961): Map name -> 'block' | 'distributed' | 'register'. */
@@ -93,7 +108,7 @@ export const memMethods = {
     if (!init && !ext && v.static) init = [];
     const st = this.storage?.get(v.orig ?? v.name);
     const style = this.impls?.get(v.orig ?? v.name);
-    return { ...(style && style !== 'register' ? { style } : {}), kind: 'mem', name: v.name, t: et, n: Number(n), aw: ext && this.c.wide?.has(v.name) ? WIDE : clog2(Number(n)), ext, init, rom: !!v.const, static: !!v.static, read: false, written: false, loc: v.loc, reads: 0, ...(st === '2p' || st === 't2p' ? { storage: st } : {}) };
+    return { ...(style && style !== 'register' ? { style } : {}), kind: 'mem', name: v.name, t: et, n: Number(n), aw: ext && this.c.wide?.has(v.name) ? WIDE : clog2(Number(n)), ext, init, rom: !!v.const, static: !!v.static, read: false, written: false, loc: v.loc, reads: 0, ...(st === '2p' || st === 't2p' ? { storage: st } : st === '1p' ? { onePort: true } : {}) };
   },
   isMem(e) { return e?.kind === 'index' && e.e.kind === 'id' && this.slots.get(e.e.name)?.kind === 'mem'; },
   hasMem(x) {
