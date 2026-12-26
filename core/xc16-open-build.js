@@ -12,6 +12,7 @@ import { XC16_OPT, jtagWarning, pic24FileOf, xc16Messages } from './xc16-compile
 import { XC16_OPEN_NAME } from './xc16-pin.js';
 import { TRY_HARNESS } from './try-c-pic24.js';
 import { mcuBoard } from './bench-doc.js';
+import { chipOnBoard } from './boards-mcu.js';
 import { relInNode } from './bench-layout.js';
 import { firmwareMemory, memoryLines, xc16Ram } from './mcu-memory.js';
 import { xc16Chip } from './xc16-chip.js';
@@ -59,7 +60,7 @@ export async function buildPic24Node(run, node, prog, read, listed = []) {
   for (const f of prog.sources) files[`src/${relInNode(f, id)}`] = await read(f);
   for (const u of listed) files[`src/${u.file}`] = u.text;
   const units = [...prog.units.map((f) => `src/${relInNode(f, id)}`), ...listed.filter((u) => /\.c$/.test(u.file)).map((u) => `src/${u.file}`)];
-  const lines = [`${id}: its program (${prog.units.length} C and assembly file(s) of ${id}/) for the ${b.mcu} (${b.name}), by ${XC16_OPEN_NAME}, ${XC16_OPT} (XC16's free licence: -O0 to -O2).`];
+  const lines = [`${id}: its program (${prog.units.length} C and assembly file(s) of ${id}/) for the ${chipOnBoard(b)}, by ${XC16_OPEN_NAME}, ${XC16_OPT} (XC16's free licence: -O0 to -O2).`];
   const r = await run({ files, id, mcpu: prog.device.mcpu, units });
   const { errors, warnings } = xc16Messages(r.log, (p) => pic24FileOf(p, '', id));
   lines.push(...errors, ...warnings);

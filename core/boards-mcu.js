@@ -287,6 +287,8 @@ export const MCU_BOARDS = BOARD_ROWS.map(b => ({ ...b, langs: archLangs(mcuKind(
 export const mcuBoard = id => MCU_BOARDS.find(b => b.id === id) || null;
 /** A board's name with its chip, said once where the name has it (an Explorer 16/32 (dsPIC33EP512MU810)). */
 export const boardWithChip = b => (b.name.endsWith(`(${b.mcu})`) ? b.name : `${b.name} (${b.mcu})`);
+/** A chip with its board, as a build's line says them: the chip, its board after it; the board's name alone where it has the chip. */
+export const chipOnBoard = b => (b.name.endsWith(`(${b.mcu})`) ? b.name : `${b.mcu} (${b.name})`);
 /** What programs a board loaded by hand with MPLAB IPE (`programmer` 'ipe', #5506): its own debugger, else a PICkit on it. */
 export const pickitOf = b => b?.pickit ?? 'a PICkit on the board\'s ICD connector';
 /** The kind of a microcontroller's board, whose row its sources, languages and builds are (core/device-classes.js mcuKind: its

@@ -64,7 +64,7 @@ test('#11044 the board\'s starter built by the server\'s Build, no warning, the 
   const j = await build('start');
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(told(j.lines), []);
-  assert.ok(j.lines.some((l) => l.startsWith(`dspic: its program (1 C and assembly file(s) of dspic/) for the dsPIC33EP512MU810 (${NAME}), by ${XC16_OPEN_NAME}, -O1`)), j.lines.join('\n'));
+  assert.ok(j.lines.some((l) => l.startsWith(`dspic: its program (1 C and assembly file(s) of dspic/) for the ${NAME}, by ${XC16_OPEN_NAME}, -O1`)), j.lines.join('\n'));
   const hex = fs.readFileSync(path.join(P.projectDir('start'), 'dspic/build/dspic.hex'), 'utf8');
   // (the page's: its worker's run, here in this process)
   const { serverXc16 } = await import('../server/xc16-open.js');

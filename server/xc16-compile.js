@@ -22,6 +22,7 @@ import { loadConfig, which } from './toolchain.js';
 import { localImage, runInImage, runInLocalImage } from './image-remote.js';
 import { XC16_IMAGE, XC16_OPT, jtagWarning, nodeProgram, pic24FileOf, xc16Commands, xc16Messages, xc16Script } from '../core/xc16-compile.js';
 import { mcuBoard } from '../core/bench-doc.js';
+import { chipOnBoard } from '../core/boards-mcu.js';
 import { isPic30Elf } from '../core/pic24-c-debug.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { xc16Chip } from '../core/xc16-chip.js';
@@ -199,7 +200,7 @@ export async function xc16Build(job, name, node, files, tool, listed = []) {
   const units = [...prog.units.map(f => `src/${f.slice(node.id.length + 1)}`), ...listed.filter(u => /\.c$/.test(u.file)).map(u => `src/${u.file}`)];
   const b = mcuBoard(node.board);
   const where = tool.via === 'silinx' ? XC16_OPEN_NAME : tool.via === 'local' ? `XC16 ${tool.version || ''} on this computer`.replace('  ', ' ') : `XC16 in the image ${tool.image} ${tool.via === 'docker' ? 'in this computer\'s Docker' : 'on the ISE machine'}`;
-  job.log(`${node.id}: its program (${prog.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by ${where}, ${XC16_OPT} (XC16's free licence: -O0 to -O2), in build/nodes/${node.id}/firmware/.`);
+  job.log(`${node.id}: its program (${prog.units.length} C and assembly file(s) of ${node.id}/) for the ${chipOnBoard(b)}, by ${where}, ${XC16_OPT} (XC16's free licence: -O0 to -O2), in build/nodes/${node.id}/firmware/.`);
   const text = [];
   // (its lines the console's once parsed: the job's own log not the compiler's raw output, which names the build folder)
   const quiet = { get cancelled() { return job.cancelled; }, procs: job.procs, log: l => text.push(String(l)) };

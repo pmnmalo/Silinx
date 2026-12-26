@@ -154,13 +154,15 @@ uiTest('#7735 em português: a new Pico project bench only, no System document; 
 });
 
 uiTest('#6104 #7896 New Project: an Explorer 16/32 alone, its starter main.c: the console\'s line says its Build makes its firmware; Portuguese', E, async (page) => {
-  for (const [l, name, line] of [
+  for (const [l, name, line, type = 'pic24'] of [
+    [L.en, 'DspB', 'Project \'DspB\' made for the Explorer 16/32 (dsPIC33EP512MU810): its program dspic/main.c, which blinks its LED: Implement\'s Build makes its firmware dspic/build/dspic.hex.', 'dspic33'],   // (#11044)
+    [L.pt, 'DspPt', 'Projeto \'DspPt\' criado para a Explorer 16/32 (dsPIC33EP512MU810): o seu programa dspic/main.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware dspic/build/dspic.hex.', 'dspic33'],
     [L.en, 'PicB', 'Project \'PicB\' made for the Explorer 16/32: its program pic/main.c, which blinks its LED: Implement\'s Build makes its firmware pic/build/pic.hex.'],
     [L.pt, 'PicPt', 'Projeto \'PicPt\' criado para a Explorer 16/32: o seu programa pic/main.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware pic/build/pic.hex.'],
   ]) {
     if (l === L.pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {
-      await toSettings(page, name, l, 'pic24');
+      await toSettings(page, name, l, type);
       await page.dialogButton(l.next);
       await page.dialogButton(l.finish);
       await page.waitNoDialog();

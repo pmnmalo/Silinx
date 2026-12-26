@@ -7,7 +7,7 @@ import * as doc from '../core/bench-doc.js';
 import * as firmware from '../core/rp2040-firmware.js';
 
 test('#5496 the processor boards moved: core/bench-doc.js gives the same functions and the same table', () => {
-  const { RP2040_RUNTIMES, RUNTIME_NAMES, boardWithChip, pickitOf, ...table } = boards;   // (the last two its own, #5506)
+  const { RP2040_RUNTIMES, RUNTIME_NAMES, boardWithChip, chipOnBoard, pickitOf, ...table } = boards;   // (the last three its own, #5506, #11044)
   assert.deepEqual(Object.keys(table).sort(), ['MCU_BOARDS', 'boardKind', 'mcuBoard', 'mcuType']);
   for (const [name, v] of Object.entries(table)) assert.equal(doc[name], v, name);
   // (the Pico's firmwares' names, beside the table: the firmware's module gives the same ones, and the table's Picos have them)
@@ -20,6 +20,8 @@ test('#5496 the processor boards moved: core/bench-doc.js gives the same functio
 });
 
 test('#5506 a board\'s name with its chip, said once where the name ends with it; what programs a board loaded by hand', () => {
+  // (a build's line: the chip, then its board; the chip once, #11044)
+  assert.deepEqual(['explorer-1632', 'explorer-1632-dspic33'].map((id) => boards.chipOnBoard(boards.mcuBoard(id))), ['PIC24FJ1024GB610 (Explorer 16/32)', 'Explorer 16/32 (dsPIC33EP512MU810)']);
   const said = (id) => boards.boardWithChip(boards.mcuBoard(id));
   assert.deepEqual(['explorer-1632', 'explorer-1632-dspic33', 'explorer-1632-pic32', 'esp32c3-supermini'].map(said), ['Explorer 16/32 (PIC24FJ1024GB610)', 'Explorer 16/32 (dsPIC33EP512MU810)', 'Explorer 16/32 (PIC32MX360F512L)', 'ESP32-C3 SuperMini (ESP32-C3)']);
   assert.deepEqual(['explorer-1632-dspic33', 'explorer-1632-pic32', 'picdem4'].map((id) => boards.pickitOf(boards.mcuBoard(id))), ['the board\'s own debugger (PKOB4)', 'the board\'s own debugger (PKOB4)', 'a PICkit on the board\'s ICD connector']);
