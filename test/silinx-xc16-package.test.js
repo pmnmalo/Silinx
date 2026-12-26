@@ -192,6 +192,6 @@ test('#7812 a program\'s error and warning at its own file and line; the RAM ove
   assert.equal(warn.ok, true, warn.log);
   assert.match(warn.log, /^main\.c:2:22: warning: unused variable 'unused'$/m);
   assert.deepEqual(await xc16.build({ files: { 'notes.txt': 'x' } }), { ok: false, hex: null, words: 0, data: 0, log: 'no C or assembly file to build' });
-  await assert.rejects(xc16.build({ files: { 'main.c': 'int main(void) { return 0; }\n' }, device: '33FJ128GP802' }), /no device '33FJ128GP802' \(24FJ1024GB610\)/);
+  await assert.rejects(xc16.build({ files: { 'main.c': 'int main(void) { return 0; }\n' }, device: '33FJ128GP802' }), /no device '33FJ128GP802' \(24FJ1024GB610, 33EP512MU810\)/);
   await assert.rejects(xc16.build({ files: { 'main.c': 'int main(void) { return 0; }\n' }, optimize: '-O9' }), /no optimisation level '-O9' \(-O0, -O1, -O2, -Os, -O3\)/);
 });
