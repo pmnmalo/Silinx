@@ -33,6 +33,14 @@ function ownDefault(E, p, ptype) {
 }
 const sameValue = (a, { val: b }) => (a?.str ?? null) === (b?.str ?? null) && a?.v === b?.v && a?.x === b?.x;
 
+// The localparams, types and functions among decls, which a Verilog parameter written after them may use (#11166): declared for it
+// with nothing said; they are bound again with the module's other declarations, which tells their errors.
+function declareBefore(E, decls) {
+  const { diags } = E.ctx.design, n0 = diags.length;
+  for (const d of decls) if (['const', 'type', 'function'].includes(d.kind)) { try { bindDecl(E, d); } catch (e) { if (!(e instanceof ElabError || e instanceof SimError)) throw e; } }
+  diags.length = n0;
+}
+
 export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, parentInst, depth, site = null) {
   // (said once: the instances left are not elaborated, two at each level would double the work 64 times, #10244)
   if (depth > ctx.design.maxDepth) { ctx.tooDeep = true; throw new ElabError(tooDeepError(mod, path, parentInst, ctx.design.maxDepth)); }
@@ -62,7 +70,9 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
     diags.length = n0;
   }
   // parameters / generics
+  let declared = 0;
   for (const p of mod.params) {
+    if (p.after > declared) { declareBefore(E, mod.decls.slice(declared, p.after)); declared = p.after; }
     // given: set by the instance (generic map / #(…)), or by its component's default (then the expression, byDefault), not the default
     let entry, given = false;
     E.at = p.loc?.line ? p.loc : undefined;   // (for diagnostics without a location, #16)

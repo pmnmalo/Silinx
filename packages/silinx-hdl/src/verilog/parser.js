@@ -703,7 +703,7 @@ class Parser {
           const pn = this.ident(); this.expect('=');
           const value = this.expr();
           if (local) decls.push({ kind: 'const', name: pn, type, value, loc: this.loc(t) });
-          else this.cur.params.push({ name: pn, type, default: value, local: false, loc: ploc });
+          else this.cur.params.push({ name: pn, type, default: value, local: false, loc: ploc, ...(decls.length && { after: decls.length }) });   // (after: the declarations before it, #11166)
         } while (this.accept(','));
         this.expect(';');
         return;
