@@ -57,6 +57,7 @@ export class DspCPU extends CPU {
     this.agu = null;         // the modulo and bit-reversed addressing, while on (agu.js)
     super.reset(cause);
     this.mem[CORW] = SATDW;
+    this.mem[DSP_SFR.XMODEND >> 1] = this.mem[DSP_SFR.YMODEND >> 1] = 1;   // (their bit 0 always 1)
   }
 
   // ---- the DO loop: the innermost's in DCOUNT, DOSTART and DOEND, its level in CORCON's DL, DA while one runs
