@@ -190,6 +190,25 @@ export function modOf(a, b, t, by) {
   const x = condOf(binaryOf('&&', binaryOf('!=', r, zero, 'bool'), other, 'bool'), binaryOf('+', r, b, t), r);
   return x;
 }
+/**
+ * r, VHDL's / or mod (o) of a and b, a vector and an integer that may not fit it (#11206): numeric_std divides at the wider
+ * width and resizes the result to the vector's, a signed one's sign kept; k: the integer when it is a constant. A quotient
+ * of the integer and a signed vector's mod are the ones that may not fit; a vector divided by an integer that does not
+ * fit it is 0, in 4 bits -8 / 8 too, and -8 / -1, -16 / -1 and the further powers are -8 (the package's).
+ */
+export function byInteger(o, r, a, b, k) {
+  const v = a.int ? b : a, i = a.int ? a : b, w = v.w?.n, s = v.s === true;
+  if (v.int || !i.int || w == null || !i.w || o === 'rem') return r;
+  const least = 2 ** (w - 1), fits = k == null ? atLeast(v.w, i.V) && (s || i.nn) && !(s && i.nn && !i.S && i.V.n === w) : s ? k >= -least && k < least : k < 2 ** w;
+  if (fits || (o === 'mod' && (!s || a.int))) return r;
+  if (!s) return a.int ? { ...r, low: true } : r;
+  const num = x => intLeaf({ c: `${x}`, p: x < 0 ? UNARY : ATOM, t: 'int' }, { nn: x >= 0 }), lit = x => leaf({ c: x ? `-${w}'sd${-x}` : `${w}'sd0`, p: x ? UNARY : ATOM, t: 'vec' }, v.w, true);
+  if (o === '/' && v === a) return k != null ? lit(0) : i.V.n > w || i.nn ? condOf(binaryOf('==', i, num(least), 'bool'), lit(0), r) : r;
+  const cut = resizeOf({ ...r, w: bits(Math.max(w, i.V.n ?? 32)), int: false, s: true, low: false, short: false }, v.w, false);
+  if (o !== '/' || i.nn || (k != null && !(k < 0 && Number.isInteger(Math.log2(-k))))) return cut;
+  const and = (x, y) => binaryOf('&&', x, y, 'bool'), neg = unaryOf('-', i), ends = binaryOf('==', v, num(-1), 'bool');
+  return condOf(k != null ? ends : and(and(ends, binaryOf('<=', i, num(-least), 'bool')), binaryOf('==', binaryOf('&', i, neg, 'int'), neg, 'bool')), lit(-least), cut);
+}
 function shift(o, x, k, t) {
   const by = selfOf(k), right = o[0] === '>';
   if (o === '>>>') x = signed(x);
