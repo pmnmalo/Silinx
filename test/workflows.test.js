@@ -374,7 +374,10 @@ test('workflows: the firmwares the tests download from GitHub\'s cache: every jo
   for (const f of pins) assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /sha256: '[0-9a-f]{64}'/, f);
   assert.match(action, /- if: inputs\.firmwares == 'true' && steps\.firmwares\.outputs\.cache-hit != 'true' && steps\.fetched\.outputs\.complete == 'true'\n {6}uses: actions\/cache\/save@/);
   const users = FILES.flatMap(f => Object.entries(jobs(read(f))).filter(([, l]) => /uses: \.\/\.github\/actions\/setup\n\s+with:\n\s+firmwares: 'true'/.test(l.join('\n'))).map(([name]) => `${f}:${name}`));
-  assert.deepEqual(users, ['ci.yml:unit', 'ci.yml:ui', 'dev-release.yml:firmwares', 'pr-tests.yml:tests']);
+  assert.deepEqual(users, ['ci.yml:unit', 'ci.yml:ui', 'dev-release.yml:firmwares', 'pages.yml:build', 'pr-tests.yml:tests']);
+  // (the site's editions publish them: there before the first one is built, #10981)
+  const pages = read('pages.yml');
+  assert.ok(pages.indexOf("firmwares: 'true'") < pages.indexOf('node scripts/build-standalone.mjs'));
   // (no older cache taken for a changed pin's; main's job reads the repository and nothing else, looks the same key up and
   // stops there when it is kept, and neither its time nor its failure is the publishing's)
   assert.doesNotMatch(action, /restore-keys/);
