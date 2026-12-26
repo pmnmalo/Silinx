@@ -59,5 +59,6 @@ test('#9718 the flow, an output at LVCMOS18: refused before the placement when i
   assert.deepEqual(bit.lines.filter(l => /warning/i.test(l)), []);
   const par = await run(['synth', 'translate', 'map', 'par', 'trce']);
   assert.equal(par.ok, true, par.lines.join('\n'));
-  assert.deepEqual(par.lines.filter(l => /warning/i.test(l)), ['WARNING:Place - y: an output at LVCMOS18: LVCMOS25, LVCMOS33 or LVTTL only in the Silinx toolchain\'s bit database: the bitstream cannot be made']);
+  assert.deepEqual(par.lines.filter(l => /warning/i.test(l)), ['WARNING:Place - y: an output at LVCMOS18: LVCMOS25, LVCMOS33 or LVTTL only in the Silinx toolchain\'s bit database: the bitstream cannot be made',
+    'WARNING:Timing - no delay measured for an output at LVCMOS18, LVCMOS25\'s in its place: the times at y may be longer than said']);   // (#10898)
 });
