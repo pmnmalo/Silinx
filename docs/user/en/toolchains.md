@@ -171,7 +171,7 @@ On these **Zynq-7000 boards** (#4679):
   It was tried with PYNQ 2.7's and 3.0.1's own Python on a computer, memory in place of the board: they read the registers, their addresses and
   the clock as the design has them, and the driver and the notebook run. **Neither the bitstream nor the driver has run on a real board yet.**
 - **What is not there yet:** the DDR of the Zybo Z7 and the PYNQ-Z1, a boot image with a bitstream
-  larger than the 192 KB hold, interrupts from the programmable logic (#4692), and debugging the program on the board (#4691).
+  larger than the 192 KB hold (#4692), and debugging the program on the board (#4691).
 - **Timing:** the boards' clock is 125 MHz (the Ethernet PHY's); micro80 (its light8080 core) and pong on the Arty Z7 and the PYNQ boards
   are below it by nextpnr's estimate and say so (#4877, #3803); Vivado meets it.
 It takes **the Radiona ULX3S-12f / 25f / 45f / 85f** too (Lattice ECP5, LFE5U in CABGA381): Yosys's `synth_ecp5`, nextpnr-ecp5
