@@ -49,7 +49,8 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf
 // appMB 166 → 172 (#10177, Pedro's decision): the repository's own files grew by 6.4 MB since 2026-12-08 (core/ 2.1, the
 // CHANGELOG 1.3, packages/ 1.3, docs/ 0.8, web/ 0.7…; no dependency changed version) and took the unzipped app to 166.7 MB,
 // the zip 54.5 MB, within its 56 MB (2026-12-24)
-// docs/research/, docs/audits/ and scripts/licences/ left out (#10422): the zip 56.4 → 55.6 MB, unzipped 169.5 MB (2026-12-26)
+// docs/research/, docs/audits/ and scripts/licences/ left out (#10422): the zip 56.4 → 55.6 MB, unzipped 169.5 MB (2026-12-26);
+// then elkjs's worker not minified (scripts/zip-trim.mjs): 55.7 → 55.0 MB, unzipped 164.9 MB (2026-12-26)
 const BUDGET = { zipMB: 56, appMB: 172 };
 
 const has = (cmd) => { try { execFileSync(cmd, ['-v'], { stdio: 'ignore' }); return true; } catch { return false; } };
@@ -247,6 +248,50 @@ test('release zip: a bitstream with the Silinx toolchain, from the unzipped app,
     throw e;
   } finally {
     await page?.close();
+    srv.stop();
+    await env.teardown();
+  }
+});
+
+// #10422: elkjs's worker not minified is left out; the two ways the app lays a drawing out load what is left
+test('release zip: a schematic laid out by ELK in the unzipped app, on the page and in its worker: no request refused', { skip: SKIP, timeout: 120000 }, async (t) => {
+  assert.deepEqual(fs.readdirSync(path.join(APP, 'node_modules/elkjs/lib')).sort(), ['elk-api.js', 'elk-worker.min.js', 'elk.bundled.js', 'main.js']);
+  const env = await setupUi({ server: false, offline: true });
+  if (env.skip) { t.skip(env.skip); return; }
+  const srv = await startLauncher(APP, launchersOf()[0], await fsp.mkdtemp(path.join(tmp, 'elk-')));
+  const pages = [];
+  // (each request the page made since `performance.clearResourceTimings()`, its answer's status; ELK's apart)
+  const requests = (page) => page.eval(() => performance.getEntriesByType('resource').map((r) => [new URL(r.name).pathname, r.responseStatus]));
+  const check = (all, elk) => {
+    assert.deepEqual(all.filter(([, status]) => status >= 400), [], 'no request refused');
+    assert.deepEqual([...new Set(all.map(([u]) => u).filter((u) => u.startsWith('/vendor/elk/')))].sort(), elk);
+  };
+  // (each way falls back when ELK does not load, and says so on the browser's console: '[schematic] …')
+  const noFallback = (page) => {
+    assert.deepEqual(page.console.filter((m) => /\[schematic\]/.test(m.text)), [], 'laid out by ELK');
+    assert.deepEqual(page.errors.filter((e) => !/api\.github\.com|Failed to fetch|NetworkError|Load failed/.test(e)), []);
+  };
+  try {
+    // on the page (web/js/elk.js): a module converted to a schematic
+    await fetch(`${srv.url}/api/projects`, { method: 'POST', headers: srv.headers({ 'content-type': 'application/json' }), body: JSON.stringify({ name: 'Drawn', template: 'blinky-fpga' }) });
+    const app = await env.newPage(srv.open);
+    pages.push(app);
+    await app.booted({ timeout: 30000 });
+    await app.openProject('Drawn');
+    await app.eval(() => { performance.setResourceTimingBufferSize(5000); performance.clearResourceTimings(); });
+    await app.eval(async () => { await (await import('/js/drawings.js')).convertToSchematic('top'); });
+    await app.waitFor(() => window.Silinx.active?.schEditor?.getDoc().symbols.length > 1, [], { what: 'converted', timeout: 30000 });
+    check(await requests(app), ['/vendor/elk/elk.bundled.js']);
+    noFallback(app);
+    // in its worker (web/js/schematic-view.js)
+    const view = await env.newPage(`${srv.url}/schematic-demo.html`);
+    pages.push(view);
+    await view.waitFor(() => document.querySelectorAll('#sch svg [data-node]').length > 2, [], { what: 'the schematic drawn', timeout: 30000 });
+    // (Chrome's own request for an icon apart: the page names none)
+    check((await requests(view)).filter(([u]) => u !== '/favicon.ico'), ['/vendor/elk/elk-api.js', '/vendor/elk/elk-worker.min.js']);
+    noFallback(view);
+  } finally {
+    for (const p of pages) await p.close();
     srv.stop();
     await env.teardown();
   }

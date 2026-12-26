@@ -65,6 +65,19 @@ test('on this checkout\'s packages: no entry point, no import map target, no lic
   assert.ok(n > 40, `${n} packages looked at`);
 });
 
+test('#10422 elkjs: its worker not minified left out, which none of its scripts, nor the app\'s code, loads; the four it loads stay', () => {
+  const dir = path.join(ROOT, 'node_modules', 'elkjs');
+  assert.deepEqual(filesOf(dir).filter(f => /\.js$/.test(f) && unused('elkjs', f)), ['lib/elk-worker.js']);
+  for (const f of ['lib/elk-worker.min.js', 'lib/elk-api.js', 'lib/elk.bundled.js', 'lib/main.js', 'LICENSE.md', 'README.md']) assert.equal(unused('elkjs', f), false, f);
+  assert.equal(unused('other', 'lib/elk-worker.js'), false);
+  const names = /elk-worker(\.js)?['"`]/;
+  assert.ok(names.test("require('./elk-worker.js')") && names.test("require('./elk-worker')") && !names.test("'elk-worker.min.js'"));
+  assert.deepEqual(['main.js', 'elk-api.js', 'elk.bundled.js', 'elk-worker.min.js'].filter(f => names.test(fs.readFileSync(path.join(dir, 'lib', f), 'utf8'))), []);
+  const code = tracked().filter(f => /^(server|core|web|bin|scripts|packages\/[^/]+\/(src|bin))\/.*\.(js|mjs|cjs|html)$/.test(f));
+  assert.ok(code.length > 500, `${code.length} code files read`);
+  assert.deepEqual(code.filter(f => names.test(read(f))), []);
+});
+
 // #10422: the repository's own files the zip leaves out (NOT_RELEASED): nothing in the zip needs one of them
 const tracked = () => execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 }).split('\0').filter(f => f && fs.existsSync(path.join(ROOT, f)));
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');

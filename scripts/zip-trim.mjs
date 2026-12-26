@@ -3,6 +3,7 @@
 // - of every package: its source maps and its type declarations (nothing loads them when the app runs);
 // - of the shared projects' packages: their tests, demos and coverage, which their own npm packages ship;
 // - of CodeMirror's legacy modes: all but the editor's (VHDL, Verilog, C);
+// - of elkjs: its worker not minified (4.7 MB), generated code too: the app loads the minified one (#10422);
 // - of the ESP32 node's MicroPython: its builds but the one Silinx loads, with settrace (#5816).
 // Their entry points, the import map's targets (web/index.html) and their licences stay (test/zip-trim.test.js).
 // And of the repository's own files, those of NOT_RELEASED (scripts/package-release.mjs).
@@ -26,6 +27,8 @@ const UNUSED_IN = Object.freeze({
   'y-codemirror.next': [/^dist\/(demo|test)\.(cjs|js|mjs)$/],
   // (the editor's modes of the hundred: web/js/editor.js and editor-modes.js, the import map)
   '@codemirror/legacy-modes': [/^mode\/(?!(vhdl|verilog|clike|tcl|toml|shell|gas)\.)/],
+  // (web/js/schematic-view.js: elk-worker.min.js and elk-api.js; web/js/elk.js and server/: elk.bundled.js)
+  elkjs: [/^lib\/elk-worker\.js$/],
   // (server/esp32-worker.js and web/js/esp32-worker.js: micropython.mjs and micropython-settrace.wasm, the URL given)
   '@micropython/micropython-webassembly-pyscript': [/^micropython(-ulab|-settrace-ulab)?\.wasm$/],
 });
