@@ -58,7 +58,7 @@ test('#8616 no tool missing: the walk\'s own finds (#8642-#8644) all made', () =
 });
 
 test('#10605 the text editor\'s right-click menu: every item its source has is in the table, Rename Symbol… by rename_symbol', () => {
-  const app = fs.readFileSync(new URL('../web/js/app.js', import.meta.url), 'utf8'), at = app.indexOf("ed.view.dom.addEventListener('contextmenu'"), menu = app.slice(at, app.indexOf('longPressMenu(ed.view.dom', at));
+  const app = fs.readFileSync(new URL('../web/js/text-doc.js', import.meta.url), 'utf8'), at = app.indexOf("ed.view.dom.addEventListener('contextmenu'"), menu = app.slice(at, app.indexOf('longPressMenu(ed.view.dom', at));
   // (a submenu's items, a name each, as `*`; Open <the drawing>; the primitives' submenu, its own function)
   const labels = [...menu.matchAll(/\blabel: (?:'([^']+)'|`(Open) \$\{)(, submenu)?/g)].map((m) => (m[2] ? 'Open *' : m[1] + (m[3] ? ' > *' : '')));
   assert.ok(labels.length >= 20, labels.join(', '));

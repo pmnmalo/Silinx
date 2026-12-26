@@ -1,16 +1,14 @@
 // Silinx — the main application shell of an open digital and embedded systems lab in the browser.
-import { VIEW_RE } from '/core/drawing-kinds.js';
 import { convertedLine } from '/core/file-bytes.js';
 import { api, followJob } from './api.js';
 import { icons, icon } from './icons.js';
-import { h, dialog, confirmDlg, popupMenu, splitter, setMessageSink, setActionRunner, longPressMenu, LEFT_SPLIT } from './ui.js';
-import { instTemplate, snippetsFor } from './editor-templates.js';
+import { h, confirmDlg, popupMenu, splitter, setMessageSink, setActionRunner, LEFT_SPLIT } from './ui.js';
 import { typeText } from '/core/type-text.js';
-import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, debuggable, functionMoves, hlsClock, hlsFamily, hlsLuts, hlsMults, isC, mcuOfFile, noteFailedC } from './c-source.js';
+import { hlsClock, hlsFamily, hlsLuts, hlsMults, isC, noteFailedC } from './c-source.js';
 import { compile, implRoots, topCandidates } from '/core/compile.js';
 import { compileForList } from '/core/uvm-outline.js';
 import { addToProject as addEntry, declares, drawnHdlOf, missingTops } from '/core/project-entries.js';
-import { primitiveSources, loadPrimitives } from '/core/unisim-lazy.js';
+import { primitiveSources } from '/core/unisim-lazy.js';
 import * as wiz from './wizards.js';
 import { PRODUCT, VERSION_LABEL } from '/core/version.js';
 import { startI18n, t } from './i18n.js';
@@ -18,7 +16,6 @@ import { applyPrefs, retiredInterface } from './silinx.js';
 import { initLeftTabs } from './narrow.js';
 import { initPhone } from './phone.js';
 import { mountPhoneToolbar, fitPhoneMenus } from './phone-toolbar.js';
-import { phoneNotice } from './phone-readonly.js';
 import { initTasks, restoreStartTask } from './tasks.js';
 import { registerServiceWorker } from './pwa.js';
 import { createHistory, notRemovedLine } from './history.js';
@@ -29,39 +26,30 @@ import { hdlReady } from '/core/c-hdl-lazy.js';   // (#9987, #5093)
 import { simBench } from '/core/circuit.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { deviceScopes, inCpuNode, modulesOfSources } from '/core/drawing-code.js';
-import { isConstraintsFile } from '/core/file-kinds.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { circuitPartModules, moduleParts } from '/core/circuit-modules.js';
 import { setModuleParts } from '/core/circuit-parts.js';
 import { drawingRounds } from '/core/drawing-rounds.js';
-import { isLabFile } from '/core/labs.js';
-import { primitiveTemplates } from '/core/prim-templates.js';
-import { deviceFamily } from '/packages/silinx-fpga/src/parts.js';
 import { projectBoardOf } from '/core/devices.js';
-import { appLog, clearConsole, commandError, log, logError, logInfo, logLine, logWarning, renderDiagnostics, setDiagnostics, showConsolePage, uiLog } from './console.js';
+import { appLog, clearConsole, commandError, log, logError, logInfo, logLine, logWarning, setDiagnostics, showConsolePage, uiLog } from './console.js';
 import { watchStale } from './stale-page.js';
 import { isOwnFailure } from './own-error.js';
 import { renderTeachingPage, showTeachingTab } from './teaching-page.js';
 import { teachingOn } from '/core/teaching-tab.js';
 import { persistBrowserStorage } from './storage-persist.js';
-import { openProject, closeProject, projectRequested, reloadProject, updateTitle, renderStartPage, refreshBlackboxes } from './project.js';
-import { boardUcf, checkUcfFile, constraintsData, constraintsTargetOf, regenerateUcf, stepTracker, ucfDiagnostics } from './implement.js';
-import { adoptDrawnHdl, drawnHdlClashes, freshHdl, openAsm, openFsm, openPetri, openSch,
-  openTt, openTtSchematic, openView, projectPart, refreshSyncBanner, schModules, staleHdl, syncBanner, viewTitle } from './drawings.js';
-import { loadDesignChecks } from './diaghelp.js';
-import { checkFileSyntax, ownChecker, hdlDiagnostics, liveHdlDiagnostics, markStale, openMode, renderProcesses, saveAll, projectTool } from './processes.js';
+import { openProject, closeProject, projectRequested, reloadProject, updateTitle, renderStartPage } from './project.js';
+import { boardUcf, regenerateUcf, stepTracker } from './implement.js';
+import { freshHdl, openAsm, openFsm, openPetri, openSch, openTt, openTtSchematic, projectPart, schModules, staleHdl } from './drawings.js';
+import { markStale, openMode, renderProcesses, saveAll, projectTool } from './processes.js';
 import { ownBench as isOwnBench } from '/core/project-devices.js';
 import { inView, renderHierarchy, saveProjectJson, select, serialOp, setTop } from './design.js';
 import { printActive, printable, refreshSteps, settingsItems, setupMenus, setupToolbar, showPalette } from './menus.js';
 import { runSimulation } from './viewers.js';
-import { renameSymbolIn } from './rename.js';
-import { writeClip, readClip, noteCopy, canPasteText } from './clipboard.js';
+import { noteCopy } from './clipboard.js';
 import { prefKey } from './prefs.js';
-import { keepCursor, keptCursor } from './doc-cursor.js';
-import { docEditorItems } from './open-editor.js';
-import { mountSplit, placeSplit, splitClosed, splitItems, tabInSight, tabTip } from './split-view.js';
+import { mountSplit } from './split-view.js';
 import { closeAllDocs, restoreViewState, saveViewState } from './view-state.js';
-import { following, followNotice, editsHere } from './collab-state.js';
+import { following } from './collab-state.js';
 import { openFpgaView, openImpact, openPinPlanner, openSummary, refreshSummary, syncFpgaView } from './impl-views.js';
 import { syncState } from './state-sync.js';
 import { cState } from './state-c.js';
@@ -74,6 +62,8 @@ import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 import { instancesOf } from '/core/hier-order.js';
+import { docPath, findDoc, openDoc, activateDoc, setDirty, flushDoc, closeDoc } from './documents.js';
+import { openFile } from './text-doc.js';
 
 // ------------------------------------------------------------------ state
 // Every field of the page's state, by concern (#4767). The fields first written later start undefined, as they did before
@@ -144,19 +134,6 @@ export const S = {
 window.Silinx = S; // handy for debugging from the console
 
 const $ = id => document.getElementById(id);
-
-// the messages of one file checked again (after a quick fix), when the tabs list some of them
-async function recheckFile(path) {
-  if (!S.project || !procState.diags.some(x => x.file === path)) return;
-  await Promise.all([loadPrimitives(), loadDesignChecks()]);   // (the primitives' libraries, #7107, the design checks, #9697)
-  const doc = docsState.docs.find(o => o.path === path && o.editor);
-  let fresh;
-  try { fresh = hdlDiagnostics(path, doc ? doc.editor.getValue() : null).filter(x => x.file === path); } catch { return; }
-  procState.diags = [...procState.diags.filter(x => x.file !== path), ...fresh];
-  renderDiagnostics();
-  doc?.editor.setDiagnostics(fresh);
-}
-
 
 // ------------------------------------------------------------------ compile
 // Sources plus Silinx's UNISIM models when they instantiate Xilinx primitives (VHDL `library
@@ -322,7 +299,6 @@ export { instancesOf };
 // command palette command is recorded (what it changes in the project folder and settings); the
 // processes (runs, simulations) are not commands that change the project
 const NOT_RECORDED = /^(Implement|Generate Programming File|Synthesize|Simulate|Run|Rerun|Re-run|Emulate|Configure Target|Program|Initialize Chain|Check Syntax|View RTL|Analyze|Undo|Redo|Open|Find|Replace(?! in Project)|Go to|Print|Download|Export|Help|About|Check for Updates|Language|Theme|Interface|Zoom|Close|New Project|Open Project|Recent|(?:Cut|Copy|Paste|Delete)$|(?:Rename (?:Input|Output)…|Duplicate Output|Insert (?:Input|Output) (?:Before|After)|Delete (?:Input|Output)|Move (?:Left|Right))$)/;   // (a truth table column's menu: the document's own edits, its Undo's, #5869; Find in Project's Replace in Project a command of the project's, #8602)
-const docPath = d => d.path || (/^(file|sch|asm|tt|fsm):/.test(String(d.id || '')) ? String(d.id).replace(/^[a-z]+:/, '') : null);
 export const history = createHistory(api, {
   project: () => S.project?.name,
   files: () => filesState.diskTree || filesState.fileTree || [],
@@ -372,12 +348,6 @@ setActionRunner((label, fn, opts) => {
 
 // Undo / Redo (Edit menu, toolbar, Ctrl+Z / Ctrl+Y outside an editor): the project's last command
 // when it is newer than the last edit of the active document, else the document's own undo
-// the Language Templates' Device Primitives (#792): an instantiation template of each primitive of the project's family,
-// its count on the part in its comment; none for a family without them
-function primTemplatesMenu(d, lang) {
-  const part = projectPart(), list = primitiveTemplates(part?.family || deviceFamily(S.project?.device), lang, part);
-  return { label: 'Device Primitives', disabled: !list.length, submenu: list.map(t => ({ label: t.name, action: () => d.editor.insertText(t.text) })) };
-}
 // (a read-only document, the HDL generated from a drawing (#1176): none, its Undo / Redo greyed out, #1192)
 export const docEditor = d => d && (d.editor ? (d.editor.readOnly?.() ? null : { undo: () => d.editor.exec('undo'), redo: () => d.editor.exec('redo') }) : d.schEditor || d.asmEditor || d.fsmEditor || d.ttEditor || d.petriEditor || d.circuitEditor || d.regsEditor || d.partEditor || d.symEditor || d.pinPlanner || null);
 export const undoesProject = () => history.canUndo() && !(docsState.active?._editedAt > history.lastAt() && docEditor(docsState.active));
@@ -394,53 +364,6 @@ export async function projectRedo() {
 }
 export const undoAny = () => (undoesProject() ? projectUndo() : docEditor(docsState.active)?.undo());
 export const redoAny = () => (redoesProject() ? projectRedo() : docEditor(docsState.active)?.redo());
-
-// Cut / Copy / Paste / Delete (Edit menu, toolbar, #677): the active editor's. A text editor's selection through
-// the app's clipboard (web/js/clipboard.js); a drawing editor's by its own copy / paste (its selection, pasted
-// with fresh names)
-const textClip = ed => {
-  const ro = () => !!ed.view?.state.readOnly;
-  const done = () => ed.focus();
-  return {
-    canCopy: () => ed.somethingSelected(), canDelete: () => !ro() && ed.somethingSelected(), canPaste: () => !ro() && canPasteText(),
-    copy() { if (ed.somethingSelected()) writeClip('text', ed.getSelection()); done(); },
-    cut() { if (!ed.somethingSelected() || ro()) return; writeClip('text', ed.getSelection()); ed.replaceSelection(''); done(); },
-    async paste() { const t = await readClip('text'); if (t != null && !ro()) ed.replaceSelection(t); done(); },
-    deleteSelection() { if (!ro()) ed.replaceSelection(''); done(); },
-  };
-};
-// a text field in focus (a drawing's name, an expression, a property): its own selection
-const fieldClip = el => {
-  const ro = () => el.readOnly || el.disabled;
-  const any = () => el.selectionEnd > el.selectionStart;
-  const put = t => { el.setRangeText(t, el.selectionStart, el.selectionEnd, 'end'); el.dispatchEvent(new Event('input', { bubbles: true })); el.focus(); };
-  return {
-    canCopy: any, canDelete: () => !ro() && any(), canPaste: () => !ro() && canPasteText(),
-    copy() { if (any()) writeClip('text', el.value.slice(el.selectionStart, el.selectionEnd)); el.focus(); },
-    cut() { if (!any() || ro()) return; writeClip('text', el.value.slice(el.selectionStart, el.selectionEnd)); put(''); },
-    async paste() { const t = await readClip('text'); if (t != null && !ro()) put(el.tagName === 'INPUT' ? t.replace(/\r?\n/g, ' ') : t); },
-    deleteSelection() { if (!ro()) put(''); },
-  };
-};
-const focusedField = () => {
-  const el = document.activeElement;
-  return el && !el.closest('.cm-editor, .dlg-overlay') && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|url|)$/i.test(el.getAttribute('type') || ''))) ? el : null;
-};
-const clipEditor = d => {
-  const f = focusedField();
-  if (f) return fieldClip(f);
-  if (!d) return null;
-  if (d.editor) return textClip(d.editor);
-  const x = d.schEditor || d.asmEditor || d.fsmEditor || d.ttEditor || d.petriEditor || d.circuitEditor;
-  return x?.copy ? x : null;
-};
-export const canCopyAny = () => !!clipEditor(docsState.active)?.canCopy();
-export const canPasteAny = () => !!clipEditor(docsState.active)?.canPaste();
-export const canDeleteAny = () => { const c = clipEditor(docsState.active); return !!c && !!(c.canDelete ? c.canDelete() : c.canCopy()); };
-export const cutAny = () => clipEditor(docsState.active)?.cut();
-export const copyAny = () => clipEditor(docsState.active)?.copy();
-export const pasteAny = () => clipEditor(docsState.active)?.paste();
-export const deleteAny = () => clipEditor(docsState.active)?.deleteSelection();
 
 // put a file of the project folder (back) into the project
 /** Add to Project of `file`: false when refused, else the HDL file of a drawing added back with it (#7530), or null. */
@@ -461,330 +384,12 @@ async function addNow(file) {
 
 // ------------------------------------------------------------------ implementation (web/js/implement.js)
 
-// ------------------------------------------------------------------ documents
-function docTab(doc) {
-  const tab = h('div', { class: 'tab', role: 'tab', 'aria-selected': 'false', title: tabTip(doc), tabindex: '0' }, icon(doc.icon || 'file'), h('span', { class: 'tlabel', ...(doc.path && { 'data-no-i18n': '' }) }, doc.title),   // a file's name: not translated (#4705)
-    h('span', { class: 'tclose', title: 'Close', 'aria-hidden': 'true' }, '✕'));
-  tab.addEventListener('mousedown', e => { if (e.button === 0 && !e.target.closest('.tclose')) activateDoc(doc); });
-  tab.querySelector('.tclose').addEventListener('click', e => { e.stopPropagation(); closeDoc(doc); });
-  tab.addEventListener('auxclick', e => { if (e.button === 1) closeDoc(doc); });
-  tab.addEventListener('contextmenu', e => {
-    e.preventDefault();
-    popupMenu([
-      { label: 'Close', action: () => closeDoc(doc) },
-      { label: 'Close Others', action: () => docsState.docs.filter(d => d !== doc).forEach(closeDoc) },
-      { label: 'Close All', action: () => [...docsState.docs].forEach(closeDoc) },
-      ...splitItems(doc),   // (two documents side by side, #1619)
-      // (a text file in the user's editor, at the cursor's line, #4017)
-      ...docEditorItems(doc),
-    ], e.clientX, e.clientY);
-  });
-  longPressMenu(tab);
-  return tab;
-}
-
-export function findDoc(id) { return docsState.docs.find(d => d.id === id); }
-
-// doc: { id, title, icon, create(el) -> controller }, controller: { onActivate, save, destroy, editor }
-// (a diagram editor fits its view once, when its canvas first has a size, never on activation: the
-// view is the user's, and a late fit moved the drawing under the pointer, #233, #244)
-export function openDoc(spec) {
-  let doc = findDoc(spec.id);
-  if (doc) { activateDoc(doc, spec); return doc; }
-  doc = { ...spec, el: h('div', { class: 'doc' }), project: S.project?.name };
-  // the user's own actions in the document (Edit ▸ Undo: was the last change an edit of theirs?)
-  for (const ev of ['keydown', 'pointerdown', 'input', 'paste', 'drop']) doc.el.addEventListener(ev, () => { doc._userAt = Date.now(); }, true);
-  $('workspace').append(doc.el);
-  doc.tab = docTab(doc);
-  $('doc-tabs').append(doc.tab);
-  docsState.docs.push(doc);
-  activateDoc(doc, spec);
-  Object.assign(doc, spec.create(doc.el, doc) || {});
-  doc.onActivate?.();
-  refreshSteps();   // (its editor made: the toolbar's Undo / Redo follow it at once, not at the next click or second, #2589)
-  saveViewState();
-  dispatchEvent(new CustomEvent('silinx:doc-opened', { detail: doc }));   // (its file changed while it was opening: web/js/project-watch.js, #10113)
-  return doc;
-}
-
-// background: opened with the project, not by the user
-export function activateDoc(doc, { background = false } = {}) {
-  docsState.active = doc;
-  for (const d of docsState.docs) { d.el.hidden = d !== doc; d.tab.classList.toggle('active', d === doc); d.tab.setAttribute('aria-selected', String(d === doc)); }
-  placeSplit(doc);   // (on its side, the other side's document shown beside it, #1619, #1652)
-  // (its tab in sight in a full strip, once the Tasks layout and the split have placed it: web/js/tab-sight.js, #3304)
-  tabInSight();
-  doc.onActivate?.();
-  saveViewState();
-  refreshSteps();   // (the toolbar's buttons follow the document in front, #2589)
-  // (said, for the Tasks layout to bring its task forward, also when it was in front already behind another task: #1191)
-  dispatchEvent(new CustomEvent('silinx:doc-activated', { detail: { doc, background } }));
-}
-
-// Editing always saves: a document with changes is written ~0.8 s after the last edit.
-// user (the text editor says it, #534): true, the change is the user's own in the editor; false, written
-// by the application; undefined (the other editors), judged by the timing below.
-export function setDirty(doc, dirty, { user } = {}) {
-  if (following()) dirty = false;   // (a project followed, #3181: read only, nothing of it saved)
-  doc.dirty = dirty;
-  // (an edit of the user: a change right after their action in the document, while no command,
-  // Undo or Redo writes; a document opened or updated by a command is not edited by the user. The text
-  // editor knows: typing while a command's tail still runs after its Rename is the user's edit, #534)
-  if (dirty) { if (user === true || (user === undefined && !history.busy() && Date.now() - (doc._userAt || 0) < 2000)) doc._editedAt = Date.now(); doc._edits = (doc._edits || 0) + 1; }   // (Edit ▸ Undo: the last action was an edit or a removal?)
-  doc.tab.classList.toggle('dirty', dirty);
-  clearTimeout(doc._autosave);
-  if (dirty && doc.save) doc._autosave = setTimeout(() => flushDoc(doc, { auto: true }), 800);
-}
-// opts: auto, the autosave's; user, Ctrl+S; keep, the editor's version chosen over the disk's (a bench's save, #9296)
-export async function flushDoc(doc, opts) {
-  clearTimeout(doc._autosave);
-  // one save at a time per document: two at once could reach the server in the wrong order (its whole flush awaited, its
-  // work after the save too: its save's promise, already resolved, awaited again and again starved the page, #6686)
-  while (doc._flush) await doc._flush;
-  if (!doc.dirty || !doc.save) return true;
-  // never write a document into another project (e.g. a retry after the project was switched)
-  if (doc.project && S.project?.name !== doc.project) return false;
-  if (doc._diskHeld) return false;   // (its file changed outside, told and not shown or asked yet: web/js/project-watch.js, #9301)
-  const edits = doc._edits;
-  let flushed;
-  doc._flush = new Promise((r) => { flushed = r; });
-  try {
-    doc._saving = history.unrecorded(() => doc.save(opts));
-    // (a save refused, said already: nothing written, nothing after it, #6686: a bench changed meanwhile, its If-Match; still
-    // to save: closing asks, a process does not start, #9296; not tried again by itself)
-    if ((await doc._saving)?.refused) return false;
-    if (doc._saveFailed) { doc._saveFailed = false; uiLog(`${doc.path || doc.title} saved.`, 'ok'); }
-    // edited while it was being saved (the save marked it clean): those edits are saved next
-    if (doc._edits !== edits) setDirty(doc, true);
-    dispatchEvent(new CustomEvent('silinx:doc-saved', { detail: { doc } }));   // (I/O Pin Planning follows its file's editor, #5788)
-    // a drawn source without an HDL file: its module follows (#177), and it gets its HDL file as soon
-    // as it has no errors (#207)
-    const vp = docPath(doc);
-    if (isLabFile(vp) && S.project) import('./lab-view.js').then(m => m.labFileSaved(vp)).catch(() => {});   // (a guided lab checked as it is edited, #3179)
-    if (vp && VIEW_RE.test(vp) && !designState.schOwners?.[vp] && S.project) {
-      try {
-        designState.viewTexts = { ...(designState.viewTexts || {}), [vp]: await api.readFile(S.project.name, vp) };
-        await circuitsReady();   // (the text saved: a bench's first chip, #9987)
-        compileProject();
-        if (await adoptDrawnHdl()) { await reloadProject(false); markStale(); } else { await drawnHdlClashes(); renderHierarchy(); }
-      } catch { /* read later */ }
-    }
-  } catch (e) {
-    // keep the changes and retry; report once until it works again
-    // (its file changed outside, #9301: told at the same time, the question which to keep coming)
-    if (!doc._saveFailed && !doc._diskHeld) uiLog(`ERROR: cannot save ${doc.path || doc.title}: ${e.message}. Your changes are kept and saved as soon as it is possible again.`, 'err');
-    doc._saveFailed = true;
-    doc.dirty = true; doc.tab.classList.add('dirty');
-    clearTimeout(doc._autosave);
-    doc._autosave = setTimeout(() => flushDoc(doc, opts), 3000);
-    return false;
-  } finally { doc._saving = null; doc._flush = null; flushed(); }
-  return true;
-}
-
-export async function closeDoc(doc, { saved = null } = {}) {   // (`saved`: whether it was, when it was saved just now)
-  if (!(saved ?? await flushDoc(doc)) && doc.dirty && !await confirmDlg('Close', `${doc.path || doc.title} could not be saved. Close it and lose the unsaved changes?`)) return false;
-  clearTimeout(doc._autosave);
-  doc.closed = true;
-  doc.destroy?.();
-  doc.el.remove(); doc.tab.remove();
-  docsState.docs = docsState.docs.filter(d => d !== doc);
-  const other = splitClosed(doc);   // (its side's next document in front, #1619, #1652)
-  if (docsState.active === doc) { const last = other || docsState.docs[docsState.docs.length - 1]; if (last) activateDoc(last); else docsState.active = null; }
-  saveViewState();
-  return true;
-}
-
+// ---- moved out, each a module of its own: Edit ▸ Cut / Copy / Paste / Delete, the open documents, a text file's document
+export { canCopyAny, canPasteAny, canDeleteAny, cutAny, copyAny, pasteAny, deleteAny } from './edit-clip.js';
+export { findDoc, openDoc, activateDoc, setDirty, flushDoc, closeDoc, closeDocByPath } from './documents.js';
+export { openFile } from './text-doc.js';
 // ---- where the user was (#160, #163): web/js/view-state.js (#2886: moved as it was)
 export { closeAllDocs, restoreViewState, saveViewState } from './view-state.js';
-export function closeDocByPath(path) { for (const d of [...docsState.docs]) if (d.path === path) { d.dirty = false; closeDoc(d); } }
-
-// ---- HDL / text editor
-// (no task of its own since #8545: one task, Design, its documents every one; Simulate's from the Simulation tree before,
-// #1332)
-export async function openFile(path, line, col) {
-  if (!S.project) return;
-  if (VIEW_RE.test(path)) return openView(path);   // (a drawing, its name in any case, #10707)
-  // (a System document of before, not migrated onto a bench, #6678: a text file, the console saying why)
-  if (path.endsWith('.sys.json') && !findDoc(`file:${path}`)) import('./bench-doc-note.js').then(m => m.noteSystemDoc(path));
-  if (/\.sym\.json$/i.test(path)) return (await import('./symbol-doc.js')).openSymbol(path);   // (a module's symbol, #3755)
-  if (/\.silinx-part\.json$/i.test(path)) return (await import('./part-doc.js')).openPart(path);   // (a part package, the Part editor, #6394)
-  if (path.endsWith('.exercise.json')) return (await import('./exercise-view.js')).openExercise(path);   // (#3192)
-  if (/(^|\/)([^/]+\.)?grades\.json$/i.test(path)) return (await import('./grade-results-view.js')).openResultsFile(path);   // (a class's results, #3864)
-  const id = `file:${path}`;
-  let doc = findDoc(id);
-  const fresh = !doc;
-  if (!doc) {
-    const pj = S.project.name;
-    let text;
-    try { text = await api.readFile(pj, path); }
-    catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
-    // (the editor, CodeMirror, loaded when a text file is first opened, not at the page's start: #5093; Rename Symbol with it, #10526)
-    const [{ createEditor, viewMenu, tryButton, tryHdlButton }] = await Promise.all([import('./editor.js'), import('./refactor.js')]);
-    if (S.project?.name !== pj) return;   // another project opened during the read (or the editor's load): not its file (#1231)
-    // (an assembly program, a JSON or TOML file: checked as it is typed, by its own checker, #6465, #6475)
-    const own = await ownChecker(path);
-    let consTarget = null;   // (a System's FPGA node's constraints file's target, #6476: liveUcf's)
-    // (its Language Templates: an HDL's and Silinx HLS's, else its own: a processor's C and assembly, Python, constraints…,
-    // core/source-templates.js, #6532)
-    const cpuNow = cpuOf(path), hdlTemplates = !/\.ucf$/i.test(path) && !cpuNow ? snippetsFor(/\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : isC(path) ? 'c' : '', path) : null;
-    const templates = hdlTemplates ?? (await import('/core/source-templates.js')).templatesOf(path, cpuOfFile(path), mcuOfFile(path));
-    const cpu = cpuOf(path), lang = /\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : isConstraintsFile(path) ? 'ucf' : isC(path) || cpu ? 'c' : 'text';   // (ucf: every family's constraints file, its check, #6475; c: Silinx HLS, #1524; C++ too, #1590; a processor's C, its own checks, #6127)
-    doc = openDoc({
-      id, path, title: path.split('/').pop(), tooltip: path, icon: /\.ucf$/i.test(path) ? 'ucf' : (await import('./file-kind-icons.js')).fileKind(path).icon,   // (its kind's, #6126)
-      create(el, d) {
-        // the HDL generated from a drawing is read-only: the drawing is the base, edited instead (#1176)
-        // (on a phone, #5121: read only, the phone's notice; a generated or followed file's own notice instead)
-        const phone = designState.hdlToSch?.[path] || following() ? null : phoneNotice();
-        const generated = () => !!designState.hdlToSch?.[path] || (following() && !editsHere(path)) || !!phone;   // (a project followed, #3181: read only too, but an editor's text files, #3182)
-        const tplBtn = h('button', { class: 'btn', style: { minWidth: '0' }, title: 'Language Templates' }, 'Templates ▾');
-        // (no Undo / Redo, the main toolbar's; no path, the tab's tip: #2514)
-        const editing = [];
-        const bar = h('div', { class: 'editor-bar' },
-          h('button', { class: 'tb-btn', title: 'Find (Ctrl+F)', html: icons.find, onclick: () => d.editor.exec('findToggle') }),   // (again: closed, #1328)
-          templates ? tplBtn : null,   // (C / C++ too, #1855; HLS's: not a processor's; every language's own, #6532)
-          ...(lang === 'c' && !cpu ? cRunButtons(path) : []),   // (C Simulation, C/RTL Co-simulation: #1528; HLS's)
-          cpuOfFile(path) ? tryButton(d, el, path, cpuOfFile(path)) : lang === 'vhdl' || lang === 'verilog' ? tryHdlButton(path, () => d.editor.getCursor().line + 1) : null,   // (a processor's assembly routine tried, #6577; a sketch's C function, #6592; an MSP430's .S, #7432; an HDL module, #9243)
-          (lang === 'vhdl' || lang === 'verilog' || lang === 'ucf' || lang === 'c' || own || isLabFile(path)) ? h('button', { class: 'btn', style: { minWidth: '0' }, title: 'Check Syntax of this file',   // (a guided lab's: #3179)
-            onclick: () => (lang === 'ucf' ? constraintsTargetOf(path).then(t => checkUcfFile(path, t ? { target: t } : {})) : isLabFile(path) ? import('./lab-view.js').then(m => m.checkLabFile(path)) : checkFileSyntax(path)) }, h('span', { class: 'ico-inline', html: icons.ok }), ' Check Syntax') : null,
-          syncBanner(path), followNotice(path), phone);
-        editing.push(tplBtn);
-        const hdlLang = lang === 'vhdl' || lang === 'verilog';
-        tplBtn.addEventListener('click', e => {
-          const r = tplBtn.getBoundingClientRect();
-          popupMenu([
-            ...templates.map(s => ({ label: s.name, action: () => d.editor.insertText(s.text) })),
-            hdlLang ? '-' : null,
-            hdlLang ? primTemplatesMenu(d, lang) : null,
-            hdlLang ? { label: 'Instantiate module', submenu: designState.modules.filter(m => m.file !== path).map(m => ({ label: m.name, action: () => d.editor.insertText(instTemplate(m, lang) + '$0') })) } : null,
-          ], r.left, r.bottom);
-        });
-        const host = h('div', { class: 'editor-host' });
-        el.append(bar, host);
-        d.editor = createEditor(host, {
-          text, lang, path, cpu: cpuOfFile(path), mcu: mcuOfFile(path), readOnly: generated(), breakpoints: debuggable(path), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : own && !own.async ? (t) => own.check(t) : null,   // (cpu: its processor's, its assembly's language, #6407)
-          project: () => ({ modules: designState.modules, constraints: lang === 'ucf' ? constraintsData(consTarget) : null, files: filesState.fileTree || [], read: (f) => api.readFile(S.project.name, f) }),   // (a constraints file's words, #6512; files, read: Go to Definition's, #6518)
-          onChange: (info) => { setDirty(d, !d.editor.isClean(), info); if (lang === 'ucf') liveUcf(); else if (lang === 'vhdl' || lang === 'verilog') liveHdl(); else if (own?.async) liveOwn(); },
-          onSave: () => flushDoc(d),
-          onGotoDefinition: ({ file, line: ln }) => openFile(file, ln),
-          onCursor: (l, c) => { clearTimeout(d.cursorTimer); d.cursorTimer = setTimeout(() => keepCursor(S.project?.name, path, { line: l - 1, ch: c - 1 }), 300); },
-          onRename: () => renameSymbolIn(d, lang, path),
-          onFix: () => recheckFile(path),
-        });
-        el.append(d.editor.status);   // (its status line: the line and column, the language, #2763)
-        // (its ⋮ menu: indentation, whitespace, guides, wrapping, #6426; after its tools, before its notices, the read-only
-        // notice its bar's last element as in every toolbar, the ⋮ drawn at its right end by the CSS, #6524)
-        const tools = [...bar.children].filter(e => e.tagName === 'BUTTON'), more = viewMenu(d.editor).el;
-        editing.push(more.querySelector('[data-format]'));   // (Format Document: hidden on a read-only file, #6536)
-        if (tools.length) tools.at(-1).after(more); else bar.prepend(more);
-        if (path === 'build/open/timing.txt' || path === `build/${S.project?.top}.twr` || path === `build/${S.project?.top}_timing.rpt`) d.paths = import('./timing-paths.js').then(m => m.mountTimingPaths(d, el, host));   // (its Paths panel, #3178: ISE's and Vivado's too)
-        d.editor.setDiagnostics(procState.diags.filter(x => x.file === path));
-        let ucfTimer = null;
-        // (a System's FPGA node's file: its node's top, board and device, as Check Constraints checks it, #6476)
-        const liveUcf = () => { clearTimeout(ucfTimer); ucfTimer = setTimeout(async () => { consTarget = await constraintsTargetOf(path); if (d.editor) d.editor.setDiagnostics(await ucfDiagnostics(d.editor.getValue(), path, consTarget)); }, 400); };
-        if (lang === 'ucf') liveUcf();
-        // (a Python program's: its checker asynchronous, MicroPython's compiler, #6479; none where it cannot be loaded)
-        let ownTimer = null;
-        const liveOwn = () => { clearTimeout(ownTimer); ownTimer = setTimeout(async () => { const ds = d.editor && await own.check(d.editor.getValue()); if (ds && d.editor) d.editor.setDiagnostics(ds); }, 400); };
-        if (own?.async) liveOwn();
-        // HDL: full check (parse + elaboration against the rest of the project) as you type
-        let hdlTimer = null;
-        const liveHdl = () => {
-          clearTimeout(hdlTimer);
-          hdlTimer = setTimeout(async () => {   // (in a Web Worker, #4773: null, a newer check asked meanwhile)
-            if (!d.editor || !S.project) return;
-            try { const ds = await liveHdlDiagnostics(path, d.editor.getValue()); if (ds && d.editor) d.editor.setDiagnostics(ds.filter(x => x.file === path)); } catch { /* keep the parser markers */ }
-          }, 600);
-        };
-        if (lang === 'vhdl' || lang === 'verilog') liveHdl();
-        d.liveCheck = lang === 'ucf' ? liveUcf : (lang === 'vhdl' || lang === 'verilog') ? liveHdl : own?.async ? liveOwn : null;
-        // (a file linked to a drawing, or no longer, while open: read-only or editable again, after a reload)
-        d.applyReadOnly = () => {
-          const ro = generated();
-          d.editor.setReadOnly(ro);
-          for (const b of editing) b.hidden = ro;
-          refreshSyncBanner(path);
-        };
-        d.applyReadOnly();
-        const ed = d.editor;
-        ed.view.dom.addEventListener('contextmenu', e => {
-          e.preventDefault();
-          const hdl = lang === 'vhdl' || lang === 'verilog';
-          const hasSel = ed.somethingSelected(), clip = textClip(ed);
-          const sch = designState.hdlToSch?.[path];
-          const at = ed.posAt(e.clientX, e.clientY);
-          const edit = hdl && !sch;   // (the HDL generated from a drawing: read-only, #1176)
-          popupMenu([
-            sch ? null : { label: 'Undo', action: () => ed.exec('undo'), disabled: !ed.historySize().undo },
-            sch ? null : { label: 'Redo', action: () => ed.exec('redo'), disabled: !ed.historySize().redo },
-            sch ? null : '-',
-            // (through the app's clipboard, as Edit ▸ Cut / Copy / Paste: a read-only file's copy pasted elsewhere, #5732)
-            sch ? null : { label: 'Cut', action: () => clip.cut(), disabled: !clip.canDelete() },
-            { label: 'Copy', action: () => clip.copy(), disabled: !hasSel },
-            sch ? null : { label: 'Paste', action: () => clip.paste(), disabled: !clip.canPaste() },
-            { label: 'Select All', action: () => ed.exec('selectAll') },
-            '-',
-            edit || (!sch && ed.view.state.languageDataAt('commentTokens', 0).length) ? { label: 'Toggle Comment', action: () => ed.exec('toggleComment') } : null,   // (every language with comments, #6407)
-            { label: 'Find…', action: () => ed.exec('findPersistent') },
-            sch || ed.readOnly() ? null : { label: 'Format Document', shortcut: 'Shift+Alt+F', action: () => ed.exec('formatDocument') },   // (#6536)
-            // (C's, an assembly's, Python's, #6518)
-            ed.symbols ? { label: 'Go to Definition', shortcut: 'F12', action: () => { ed.setCursor(at); ed.exec('gotoDefinition'); } } : null,
-            ed.symbols ? { label: 'Go to Symbol…', shortcut: 'Ctrl+Shift+O', action: () => ed.exec('goToSymbol') } : null,
-            edit ? { label: 'Rename Symbol…', shortcut: 'F2', action: () => { if (!hasSel) ed.setCursor(at); renameSymbolIn(d, lang, path); } } : null,
-            edit ? { label: 'Quick Fix…', shortcut: 'Ctrl+.', action: () => { ed.setCursor(at); d.editor.showFixMenu(at.line); }, disabled: !d.editor.fixesOnLine(at.line).length } : null,
-            edit ? '-' : null,
-            templates && !sch ? { label: 'Language Templates', submenu: templates.map(sn => ({ label: sn.name, action: () => d.editor.insertText(sn.text) })) } : null,   // (every language's own, #6532)
-            edit ? primTemplatesMenu(d, lang) : null,
-            edit ? { label: 'Instantiate module', submenu: designState.modules.filter(m => m.file !== path).map(m => ({ label: m.name, action: () => d.editor.insertText(instTemplate(m, lang) + '$0') })) } : null,
-            hdl ? '-' : null,
-            hdl ? { label: 'Check Syntax', action: () => checkFileSyntax(path) } : null,
-            lang === 'c' ? { label: 'Check Syntax', action: () => checkFileSyntax(path) } : null,   // (Silinx HLS, #1524)
-            ...(ed.readOnly() ? [] : functionMoves(path, ed.getValue(), at.line + 1)),   // (a Zynq's PS program's function, #9246)
-            lang === 'ucf' ? '-' : null,
-            lang === 'ucf' ? { label: 'Check Syntax', action: () => constraintsTargetOf(path).then(t => checkUcfFile(path, t ? { target: t } : {})) } : null,
-            lang === 'ucf' ? { label: 'I/O Pin Planning', action: () => openPinPlanner() } : null,
-            sch ? { label: `Open ${viewTitle(sch)}`, action: () => openView(sch) } : null,
-          ].filter(Boolean), e.clientX, e.clientY);
-        });
-        longPressMenu(ed.view.dom, { select: true });
-        return {
-          lang,
-          onActivate: () => setTimeout(() => d.editor?.refresh(), 0),
-          save: async (opts) => {
-            // (the HDL generated from a drawing is written by the drawing only, #1176)
-            if (generated()) { setDirty(d, false); return; }
-            const text = d.editor.getValue();
-            // (over the text the editor had only, #9328; else the question which to keep comes)
-            if (!await (await import('./docs-written.js')).saveText(d, path, text, opts)) return { refused: true };
-            // (only the text written is clean: an edit made meanwhile is saved next, see flushDoc)
-            if (d.editor.getValue() === text) d.editor.markClean();
-            setDirty(d, false);
-            const src = designState.sources.find(s => s.path === path && !s.view);
-            if (isC(path)) designState.viewTexts[path] = text; else if (src) src.text = text;   // (a C source: its HDL made again, #1531)
-            else await reloadProject(false);
-            await refreshBlackboxes(path);   // (an RTL blackbox's module or C model: the C sources' HDL made with it, #2342)
-            await circuitsReady();
-            compileProject(); renderHierarchy(); markStale();
-            // the other open editors depend on this file (ports, instances): check them again
-            for (const od of docsState.docs) if (od !== d) od.liveCheck?.();
-          },
-          destroy: () => d.editor.destroy(),
-        };
-      },
-    });
-  } else activateDoc(doc);
-  // (opened again, no line asked for: where its cursor was, #1299)
-  const kept = fresh && !line && doc?.editor && keptCursor(S.project.name, path);
-  if (kept) setTimeout(() => { try { doc.editor?.setCursor(kept); } catch { /* the file is shorter now */ } }, 30);
-  if (line) {
-    // jump once the editor is laid out, unless the user has already moved the cursor (a delayed
-    // timer, e.g. in a background tab, must not pull the cursor away from where they type)
-    const ed = doc.editor, at = ed && JSON.stringify(ed.getCursor());
-    setTimeout(() => { if (!ed || JSON.stringify(ed.getCursor()) === at) doc.editor?.gotoLine(line, col); }, 30);
-  }
-  return doc;
-}
-
 // ------------------------------------------------------------------ viewers: schematics, SSim, Board Emulator (web/js/viewers.js)
 
 // ------------------------------------------------------------------ drawings and their HDL (web/js/drawings.js)

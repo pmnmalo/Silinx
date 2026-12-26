@@ -1,5 +1,5 @@
 // The cursor of each source kept in this browser, per project (#1299): the page reloaded, or the source opened again,
-// comes back to where it was (web/js/app.js openFile: unless a line is asked for, an error's, Go to Source's).
+// comes back to where it was (web/js/text-doc.js openFile: unless a line is asked for, an error's, Go to Source's).
 // Its edition's own key (web/js/prefs.js), at most MAX sources a project (the ones moved in last).
 import { prefKey } from './prefs.js';
 

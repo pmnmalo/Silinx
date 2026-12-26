@@ -62,7 +62,7 @@ const TRASH = '\\n(They are moved to the workspace\'s .trash folder, from where 
 // the templates the samples miss, by their file and their text's start: the values that reach the translation, or the
 // reason there is none
 const REVIEWED = {
-  'app.js: Open ${viewTitle(sch)}': ['Schematic'],
+  'text-doc.js: Open ${viewTitle(sch)}': ['Schematic'],
   'app.js: Browser edition: projects are stored ${where}. Imp': ['in this browser (File > Export Project (.zip)… to keep a copy)'],
   'asm-sim.js: The reset (active-${M().reset.active}, ${M().reset': ['high', 'synchronous'],
   'bench-implement-tree.js: Firmware: ${given.split(\'/\').pop()}': 'the same in Portuguese: Firmware and a file\'s name',
