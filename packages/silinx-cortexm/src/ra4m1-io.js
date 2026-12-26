@@ -9,6 +9,8 @@ const PODR = 1, PDR = 4, PCR = 0x10, NCODR = 0x40, ASEL = 0x8000, PMR = 0x10000;
 const KEPT = 0x1f01fd75;   // (PmnPFS's bits a program writes)
 const PORTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const INPUT_ONLY = new Set(['P200', 'P214', 'P215']);
+// (every pin's function: [its port, its number, PSEL, the block's name])
+const FUNCTIONS = Object.entries(PSEL).flatMap(([pin, fns]) => Object.entries(fns).map(([k, [block]]) => [Number(pin[1]), Number(pin.slice(2)), Number(k), block]));
 const pinOf = (port, n) => `P${port}${String(n).padStart(2, '0')}`;
 
 class Port extends Block {
@@ -62,13 +64,18 @@ export class Io extends Block {
 
   refreshAll() { for (const p of PORTS) for (let n = 0; n < 16; n++) this.refresh(p, n); }
 
+  /** The pins given to a block told again: its outputs changed. */
+  refreshOf(block) {
+    for (const [port, n, k, of] of FUNCTIONS) { const c = this.pfs[port * 16 + n]; if (of === block && c & PMR && ((c >>> 24) & 31) === k) this.refresh(port, n); }
+  }
+
   /** A pin's drive and pull told to the part. */
   refresh(port, n) {
     const name = pinOf(port, n);
     if (!this.has.has(name)) return;
     const c = this.pfs[port * 16 + n], drain = !!(c & NCODR);
     let v = null, out = !(c & PMR) && !!(c & PDR);
-    if (c & PMR) { const fn = PSEL[name]?.[(c >>> 24) & 31]; out = fn?.[1] === 'TXD'; v = fn ? this.soc.sci(fn[0])?.output(fn[1]) ?? null : null; }
+    if (c & PMR) { const fn = PSEL[name]?.[(c >>> 24) & 31]; v = fn ? this.soc.block(fn[0])?.output(fn[1]) ?? null : null; out = fn?.[1] === 'TXD' || v !== null; }
     else if (out) v = c & PODR;
     this.soc.pinChanged(name, drain && v === 1 ? null : v, (c & PCR) && !out ? 1 : null, drain);
   }

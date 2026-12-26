@@ -176,9 +176,31 @@ We have not tried it on a real board.
 An **Arduino Uno R4 Minima** is an Arduino on the outside, with a different processor: a Renesas RA4M1, an ARM Cortex-M4. Its
 program in Silinx is C on the part's registers (`#include "ra4m1.h"`), not a sketch. Its pins are at 5 V, as an Uno's.
 Its serial port is on D1 and D0, and its terminal on the bench stands for a USB-serial adapter there: the board's own USB is not
-simulated. Its PWM, analog inputs, SPI and I²C are not simulated yet; a program that uses them is told so. D11 and D12 belong
+simulated. Its analog inputs, SPI and I²C are not simulated yet; a program that uses them is told so. D11 and D12 belong
 to the debugger after a reset, so a program that uses them first writes 0 to their `PmnPFS`, as `board.c` of its
 examples does. Silinx does not write it on the board yet: Build makes its `.hex`.
+
+Its **PWM** comes from its eight GPT timers, on any header pin but A0 to A3. Each timer has two outputs, A and B; the board's pins
+say which (D9 is `GTIOC7B`: timer 7, output B). This program gives D9 1 kHz at 25 %, on the Minima and on the WiFi:
+
+```c
+#include "ra4m1.h"
+
+int main(void) {
+  R_MSTP->MSTPCRD &= ~R_MSTP_MSTPCRD_MSTPD6_Msk;          /* GPT2 to GPT7 on (MSTPD5: GPT0 and GPT1) */
+  R_PFS_Unlock();
+  R_PFS->PORT[3].PIN[3].PmnPFS = (3UL << R_PFS_PORT_PIN_PmnPFS_PSEL_Pos) | R_PFS_PORT_PIN_PmnPFS_PMR_Msk;   /* D9: P303 */
+  R_PFS_Lock();
+  R_GPT7->GTPR = 48000 - 1;                               /* the period: 48000 counts of 48 MHz, 1 ms */
+  R_GPT7->GTCCR[1] = 12000 - 1;                           /* output B at 1 for 12000 of them */
+  R_GPT7->GTIOR = R_GPT0_GTIOR_OBE_Msk | (0x19UL << R_GPT0_GTIOR_GTIOB_Pos);   /* 1 as a period starts, 0 at GTCCR[1] */
+  R_GPT7->GTCR = R_GPT0_GTCR_CST_Msk;                     /* it counts */
+  for (;;) __WFI();
+}
+```
+
+`GTCCR[0]` is output A's, `GTCCR[1]` output B's. For 0 % or 100 %, use `GTUDDTYC`. Measuring a pulse with a GPT (input capture)
+and the dead time between two outputs are not simulated; a program that asks for them is told so.
 
 An **Arduino Uno R4 WiFi** has the same RA4M1, programmed the same way, with different pins of it on the header: L is P102, and D11
 and D12 need nothing first. `board.c` of its examples has them all. Three things are its own:

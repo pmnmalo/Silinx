@@ -147,9 +147,10 @@ Cortex-M4F with 256 KB of flash at 0 and 32 KB of SRAM, from Renesas's RA4M1 Gro
 - a start after a bootloader (`createRa4m1({ start: 0x4000 })`, the Uno R4's), the bootloader itself not run;
 - its power-on and its software reset, with RSTSR0 to RSTSR2's flags and the registers each keeps;
 - its ports, by PCNTR1 to PCNTR3 and by each pin's PFS (pull-up, open drain, the peripheral it is given to);
+- the general PWM timers GPT0 to GPT7: saw and triangle waves, one-shot pulses, buffers, outputs, duties, events;
 - the ICU's links from an event to the NVIC, AGT0 and AGT1 as timers, SCI0, SCI1, SCI2 and SCI9 as UARTs.
 
-A stopped module reads 0 and ignores writes, said once, and so do the blocks not modelled yet (GPT, the ADC, SPI, I²C,
+A stopped module reads 0 and ignores writes, said once, and so do the blocks not modelled yet (the ADC, SPI, I²C,
 the USB, CAN…). Its pins are named as Renesas names them: P111, P301.
 
 The tests are Silinx's (`test/cortexm-*.test.js`). They use programs assembled and compiled by LLVM (clang and lld

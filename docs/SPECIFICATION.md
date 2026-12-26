@@ -1307,10 +1307,14 @@ An Arduino Uno R4 Minima (`board: 'uno-r4-minima'`, #10124) is a microcontroller
 Renesas RA4M1. Its device kind is `mcu:ra4m1`; in New Project it is an Arduino (its Board Type), its examples its own.
 
 - **Its engine** is silinx-cortexm (`core/bench-sim-ra4m1.js`): the Cortex-M4F instruction by instruction, and the
-  RA4M1's clocks, ports, interrupt links (ICU), AGT timers and SCI0, SCI1, SCI2 and SCI9 as UARTs. Its program starts at 0x4000, as
-  after Arduino's bootloader, which is not run. Not simulated yet, each said when the program uses it: the GPT timers and
-  their PWM, the ADC, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA. Its board part has no **+ SPI** nor
-  **+ I²C** until then.
+  RA4M1's clocks, ports, interrupt links (ICU), AGT timers, GPT timers and SCI0, SCI1, SCI2 and SCI9 as UARTs. Its program starts
+  at 0x4000, as after Arduino's bootloader, which is not run. Not simulated yet, each said when the program uses it: the ADC, the
+  DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA. Its board part has no **+ SPI** nor **+ I²C** until then.
+- **Its PWM** is its GPT timers' (GPT0 to GPT7, by the RA4M1's hardware manual, section 22), on every header pin but A0 to A3: saw
+  waves up and down, one-shot pulses, the three triangle waves, their buffers, the 0 % and 100 % duties, their interrupts, several
+  timers started, stopped or cleared at once. An output set at the cycle's start and cleared by GTCCRA is high for GTCCRA + 1
+  counts of GTPR + 1. Not simulated, each said once: the input capture, the dead time, the output disable, a start, a stop,
+  a clear or a count by a pin or an event.
 - **Its pins** are its header's, D0 to D13 and A0 to A5 (SCL is A5, SDA A4), at 5 V, the supply of its RA4M1: Check Bench
   warns of one that drives a 3.3 V input over a cable, as an Uno's. Its part's pins have pull-ups and no pull-downs.
 - **Its LEDs**: L is on D13; TX and RX are on P012 and P013, pins of its part on no header, on at 0 (each LED from 5 V

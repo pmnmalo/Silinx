@@ -253,12 +253,12 @@ const NOTES = {
   // an Arduino Uno R4's
   "the Cortex-M4F instruction by instruction at ICLK (as its clock registers set it): its exceptions, NVIC, SysTick, DSP instructions and FPU":
     'o Cortex-M4F instrução a instrução a ICLK (como os seus registos de relógio o configuram): as suas exceções, o NVIC, o SysTick, as instruções DSP e a FPU',
-  "the RA4M1's clocks, ports, interrupt links (ICU), AGT timers and SCI0, SCI1, SCI2 and SCI9 as UARTs":
-    'os relógios, os portos, as ligações de interrupções (ICU), os temporizadores AGT do RA4M1 e o SCI0, o SCI1, o SCI2 e o SCI9 como UARTs',
+  "the RA4M1's clocks, ports, interrupt links (ICU), AGT timers, GPT timers with their PWM and SCI0, SCI1, SCI2 and SCI9 as UARTs":
+    'os relógios, os portos, as ligações de interrupções (ICU), os temporizadores AGT, os temporizadores GPT com o seu PWM do RA4M1 e o SCI0, o SCI1, o SCI2 e o SCI9 como UARTs',
   "the instructions' cycles as the Cortex-M4 manual gives them, no flash wait states; an oscillator is stable as soon as it is started":
     'os ciclos das instruções como o manual do Cortex-M4 os dá, sem ciclos de espera da flash; um oscilador está estável logo que arranca',
-  "Arduino's bootloader (the program is started at 0x4000, as after it), the GPT timers and their PWM, the ADC, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said (their registers read 0)":
-    'o bootloader do Arduino (o programa arranca em 0x4000, como depois dele), os temporizadores GPT e o seu PWM, o ADC, o DAC, o SPI, o I²C, o CAN, o USB, o RTC, os watchdogs, o DMA: cada um é dito (os seus registos leem 0)',
+  "Arduino's bootloader (the program is started at 0x4000, as after it), the GPT timers' input capture, dead time and starts by a pin, the ADC, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said":
+    'o bootloader do Arduino (o programa arranca em 0x4000, como depois dele), a captura, o tempo morto e o arranque por um pino dos temporizadores GPT, o ADC, o DAC, o SPI, o I²C, o CAN, o USB, o RTC, os watchdogs, o DMA: cada um é dito',
   // an Explorer 16/32's dsPIC33 (#5506)
   "the dsPIC33EP512MU810 instruction by instruction at Fcy, from its data sheet (DS70616G), not compared with MPLAB X's simulator yet: its core with the DSP engine, its ports, PPS, timers, input captures and output compares, UARTs, both A/D converters, interrupts and watchdog":
     'o dsPIC33EP512MU810 instrução a instrução a Fcy, da sua folha de dados (DS70616G), ainda não comparado com o simulador do MPLAB X: o seu núcleo com o motor DSP, os seus portos, o PPS, os temporizadores, as capturas de entrada e as comparações de saída, as UARTs, os dois conversores A/D, as interrupções e o watchdog',
@@ -387,6 +387,18 @@ const WARNINGS = {
   "{} at {}, past the {} of the {} mode (OPCM in OPCCR)": '{1} a {2}, acima dos {3} do modo {4} (OPCM em OPCCR)',
   "MEMWAIT is 1 in the {} mode: only the High-speed mode allows it (OPCM in OPCCR)": 'MEMWAIT está a 1 no modo {1}: só o modo High-speed o permite (OPCM em OPCCR)',
   "AGT0 counts its own underflows (AGTMR1's TCK is 5): only AGT1 can; it does not count": 'AGT0 conta os seus próprios underflows (TCK de AGTMR1 a 5): só o AGT1 o pode fazer; não conta',
+  "{}'s sources in {} (a pin's edges, events) are not modelled: only the program starts, stops and clears it": 'as fontes do {1} em {2} (flancos de um pino, eventos) não são modeladas: só o programa o arranca, para e põe a zero',
+  "{}'s count of a pin's edges or of events (GTUPSR, GTDNSR) is not modelled: it does not count": 'a contagem de flancos de um pino ou de eventos do {1} (GTUPSR, GTDNSR) não é modelada: não conta',
+  "{}'s input capture (GTICASR, GTICBSR) is not modelled: nothing is captured": 'a captura do {1} (GTICASR, GTICBSR) não é modelada: nada é capturado',
+  "{}'s output disable (GTINTAD's GRPABH and GRPABL) is not modelled: its outputs go on": 'o corte das saídas do {1} (GRPABH e GRPABL de GTINTAD) não é modelado: as saídas continuam',
+  "{}'s dead time (GTDTCR's TDE) is not modelled: GTCCRB is as written": 'o tempo morto do {1} (TDE de GTDTCR) não é modelado: GTCCRB fica como escrito',
+  "{}'s register at offset 0x{} written while its GTWP protects it (WP is 1): the write is lost": 'o registo do {1} no deslocamento 0x{2} escrito com o seu GTWP a protegê-lo (WP a 1): a escrita perde-se',
+  "{}'s GTCNT written while it counts: the write is lost": 'GTCNT do {1} escrito enquanto conta: a escrita perde-se',
+  "{}'s GTCNT starts past its GTPR, which the manual forbids: it counts to its last value": 'GTCNT do {1} arranca acima do seu GTPR, o que o manual proíbe: conta até ao seu último valor',
+  "{}'s GTPR is 0 in a triangle wave: it does not count": 'GTPR do {1} está a 0 numa onda triangular: não conta',
+  "{}'s mode or prescaler (GTCR's MD, TPCS) changed while it counts: they are to be set while it is stopped": 'o modo ou o prescaler do {1} (MD, TPCS de GTCR) mudou enquanto conta: definem-se com ele parado',
+  "{}'s mode {} (GTCR's MD) is prohibited: it counts as a saw wave": 'o modo {2} do {1} (MD de GTCR) é proibido: conta como onda em dente de serra',
+  "{}'s prescaler {} (GTCR's TPCS) is prohibited: it does not count": 'o prescaler {2} do {1} (TPCS de GTCR) é proibido: não conta',
   "{}: {} written while it transmits or receives (SCR's TE or RE is 1): the write is lost": '{1}: {2} escrito enquanto transmite ou recebe (TE ou RE de SCR a 1): a escrita perde-se',
   "{}: TDR written with the transmitter off (SCR's TE): the character is lost": '{1}: TDR escrito com o transmissor desligado (TE de SCR): o carácter perde-se',
   "{}'s clock synchronous mode (SMR's CM) is not modelled": 'o modo síncrono do {1} (CM de SMR) não é modelado',

@@ -4,6 +4,7 @@
 // and restored; the same program as an ELF, an Intel HEX and a binary; its messages.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { contractProblems, fidelityProblem } from '../core/bench-contract.js';
 import { unoR4Contract, UnoR4Board, UNO_R4_FIDELITY, UNO_R4_MINIMA_PINS } from '../core/bench-sim-ra4m1.js';
 import { ra4m1Elf, ra4m1Program } from '../core/ra4m1-compile.js';
@@ -108,4 +109,27 @@ test('#10124 the same program as an ELF, an Intel HEX and a binary at 0x4000; a 
   const adc = unoR4Contract({ firmware: await firmware('#include "ra4m1.h"\nint main(void) { (void) *(volatile uint16_t *) 0x4005C000; for (;;) { } }\n') });
   adc.run(1e9);
   assert.deepEqual(adc.messages().map((m) => [m.kind, m.text]), [['warning', 'ADC0 is not modelled yet: its registers read 0 and ignore writes (at 0x4005C000)']]);
+});
+
+test('#10124 the guide\'s PWM on D9, on both Uno R4s: 1 kHz at 25 % by GPT7; the board\'s own LED at half by its timer; saved and restored', async () => {
+  const guide = fs.readFileSync(new URL('../docs/user/en/processor-boards.md', import.meta.url), 'utf8');
+  const c = /```c\n(#include "ra4m1\.h"[^`]*R_GPT7[^`]*)```/.exec(guide)[1];
+  for (const [board, port, gpt, out] of [['uno-r4-minima', 11, 3, 0], ['uno-r4-wifi', 2, 2, 1]]) {
+    const led = `  R_PFS->PORT[1].PIN[${port}].PmnPFS = (3UL << R_PFS_PORT_PIN_PmnPFS_PSEL_Pos) | R_PFS_PORT_PIN_PmnPFS_PMR_Msk;
+  R_GPT${gpt}->GTPR = 24000 - 1;
+  R_GPT${gpt}->GTCCR[${out}] = 12000 - 1;
+  R_GPT${gpt}->GTIOR = 0x119UL << ${16 * out};
+  R_GPT${gpt}->GTCR = R_GPT0_GTCR_CST_Msk;
+  R_PFS_Lock();
+`;
+    const fw = await firmware(c.replace('  R_PFS_Lock();\n', () => led)), node = unoR4Contract({ board, firmware: fw });
+    const shape = (outs, pin) => { const e = edges(outs, pin), k = e.findIndex(([, v]) => v === 1); return e.slice(k).map(([t, v]) => [v, Math.round((t - e[k][0]) / 1e6)]); };
+    const first = node.run(3.5e9).outputs;
+    assert.deepEqual(shape(first, 'D9'), [[1, 0], [0, 250], [1, 1000], [0, 1250], [1, 2000], [0, 2250], [1, 3000], [0, 3250]], board);
+    assert.deepEqual(shape(first, 'D13').slice(0, 4), [[1, 0], [0, 250], [1, 500], [0, 750]], board);
+    const saved = node.save(), more = node.run(6e9).outputs, again = unoR4Contract({ board, firmware: fw });
+    again.restore(saved);
+    assert.deepEqual(again.run(6e9).outputs, more);
+    assert.deepEqual(node.messages(), []);
+  }
 });

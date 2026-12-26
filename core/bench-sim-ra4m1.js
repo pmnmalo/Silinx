@@ -20,9 +20,9 @@ const PINS = { 'uno-r4-minima': UNO_R4_MINIMA_PINS, 'uno-r4-wifi': UNO_R4_WIFI_P
 /** What silinx-cortexm models of the RA4M1 and what it does not (the node contract's fidelity notes, #5499). */
 export const UNO_R4_FIDELITY = [
   { kind: 'models', text: 'the Cortex-M4F instruction by instruction at ICLK (as its clock registers set it): its exceptions, NVIC, SysTick, DSP instructions and FPU' },
-  { kind: 'models', text: 'the RA4M1\'s clocks, ports, interrupt links (ICU), AGT timers and SCI0, SCI1, SCI2 and SCI9 as UARTs' },
+  { kind: 'models', text: 'the RA4M1\'s clocks, ports, interrupt links (ICU), AGT timers, GPT timers with their PWM and SCI0, SCI1, SCI2 and SCI9 as UARTs' },
   { kind: 'approximates', text: 'the instructions\' cycles as the Cortex-M4 manual gives them, no flash wait states; an oscillator is stable as soon as it is started' },
-  { kind: 'omits', text: 'Arduino\'s bootloader (the program is started at 0x4000, as after it), the GPT timers and their PWM, the ADC, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said (their registers read 0)' },
+  { kind: 'omits', text: 'Arduino\'s bootloader (the program is started at 0x4000, as after it), the GPT timers\' input capture, dead time and starts by a pin, the ADC, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said' },
 ];
 
 /** The Uno R4 WiFi's: the same part's, and what of the board itself is simulated. */
