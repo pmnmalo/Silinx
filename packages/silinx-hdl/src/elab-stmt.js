@@ -1,6 +1,6 @@
 // Silinx elaboration - statements (#405: out of core/elaborate.js): sequential statements bound (assignments, if,
 // case, loops, waits, calls of procedures and tasks, their triggers), VHDL's delay mechanisms and dynamic ranges.
-import { SimError, bitpos } from './interp.js';
+import { SimError, bitpos, caseHit, evalE } from './interp.js';
 import { TEXTIO_PROCS, aggregateParamType, bindExpr, bindTo, bindTextio, boundFunction, checkCallNesting, hierResolve, lookupScoped, notDeclared, pickOverload } from './elab-expr.js';
 import { THIS_CALLS, joins, openParam, paramDefault, recvMethod, stringOf, svMethod, textActual, thisCall, turnTo } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
@@ -10,7 +10,7 @@ import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
   ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, constOf, containsKind, ctxSize, defaultValue, diag, evalRange, fitVal, isConstNode,
-  lroot, packageScope, rangeCheck, readsOf, stdTypeName, strVec, triggersOfReads, vsize, walk
+  lroot, packageScope, probeCtx, rangeCheck, readsOf, stdTypeName, strVec, triggersOfReads, vsize, walk
 } from './elaborate.js';
 
 // ---------------------------------------------------------------- statements
@@ -39,22 +39,65 @@ export function atEntry(E, d, t, fixed = false) {
 }
 
 // A turn of a function that calls itself, bound for the lengths and the values of that turn (E.turn, #10695, #10811): of an
-// if whose condition is constant there, the branch taken alone, as the others would call the function again without end (what
-// they have wrong is said by the function's binding for any value, made first)
+// if or a case, the branches that its constants leave (n = 0, n = 0 and e = '1': #11083), as the others would call the
+// function again without end (what they have wrong is said by the function's binding for any value, made first)
 function bindTurnIf(E, s, loc) {
-  const c = bindExpr(E, s.cond, null, loc);
-  if (!isConstNode(c)) return bindIf(E, s, loc);
-  const taken = V.truth(constOf(E, c, loc)) === 1 ? s.then : s.else;
-  return taken ? bindStmt(E, taken, loc) : { k: 'null', loc };
+  let head = null, last = null;
+  const add = n => { if (last) last.else = n; else head = n; return n; };
+  for (; s; s = s.else) {
+    if (s.kind !== 'if') { add(bindStmt(E, s, loc)); break; }
+    loc = s.loc || loc;
+    let c;
+    try { c = bindExpr(E, s.cond, null, loc); } catch (e) { add(stmtError(E, e, loc)); break; }
+    const is = truthOf(E, c, loc);
+    if (is === false) continue;
+    if (is) { add(bindStmt(E, s.then, loc)); break; }
+    last = add({ k: 'if', c, then: bindStmt(E, s.then, loc), else: null, loc });
+  }
+  return head ?? { k: 'null', loc };
 }
-const returns = n => n?.k === 'ret' || (n?.k === 'blk' && returns(n.stmts.at(-1)));
 
-export function bindBlock(E, stmts, loc) {
-  if (!E.turn) return { k: 'blk', stmts: stmts.map(s => bindStmt(E, s, loc)).filter(Boolean), loc };
-  const out = [];
-  for (const s of stmts) { const n = bindStmt(E, s, loc); if (n) out.push(n); if (returns(n)) break; }   // (a turn's: none after its return, #10695)
-  return { k: 'blk', stmts: out, loc };
+// a turn's condition: true or false where its constants tell it, null where they do not
+function truthOf(E, c, loc) {
+  if (isConstNode(c)) return V.truth(constOf(E, c, loc)) === 1;
+  if (c.k !== 'bin' || c.t.kind !== 'bool' || (c.o !== '&' && c.o !== '|')) return null;
+  const a = truthOf(E, c.a, loc), b = truthOf(E, c.b, loc), ends = c.o === '|';   // (ends: the value one side is enough for)
+  return a === ends || b === ends ? ends : a === null || b === null ? null : !ends;
 }
+
+// the statement a turn's case takes, its selector constant
+function turnCase(E, s, sel, choicesOf) {
+  const ctx = probeCtx(E), v = evalE(sel, ctx), at = { sel, match: s.matching, variant: 'case' };
+  return (s.items.find(it => choicesOf(it).some(ch => caseHit(at, v, ch, ctx))) ?? { body: s.default }).body;
+}
+
+// whether a turn's statement returns whatever its signals are: nothing after it is done (#11083)
+function returns(n) {
+  switch (n?.k) {
+    case 'ret': return true;
+    case 'blk': return returns(n.stmts.at(-1));
+    case 'if': return returns(n.then) && returns(n.else);
+    case 'case': return n.items.every(it => returns(it.body)) && (n.def ? returns(n.def) : allChosen(n));
+    case 'forrange': return n.from.k === 'c' && n.to.k === 'c' && returns(n.body) && !containsKind(n.body, ['exit', 'next'])
+      && (n.down ? V.toNum(n.from.val) >= V.toNum(n.to.val) : V.toNum(n.from.val) <= V.toNum(n.to.val));
+    default: return false;
+  }
+}
+// (a case with no others: every value of its enumeration, or of a boolean, chosen)
+function allChosen({ sel: { t }, items }) {
+  const all = t.kind === 'bool' ? 2 : t.kind === 'enum' ? t.names.length : Infinity, chosen = items.flatMap(it => it.choices);
+  return chosen.every(ch => ch.k === 'c') && new Set(chosen.map(ch => V.toNum(ch.val))).size === all;
+}
+
+// the statements of a block, bound; a turn's: none after it returns (#10695)
+function bindStmts(E, stmts, loc) {
+  if (!E.turn) return stmts.map(s => bindStmt(E, s, loc)).filter(Boolean);
+  const out = [];
+  for (const s of stmts) { const n = bindStmt(E, s, loc); if (n) out.push(n); if (returns(n)) break; }
+  return out;
+}
+
+export const bindBlock = (E, stmts, loc) => ({ k: 'blk', stmts: bindStmts(E, stmts, loc), loc });
 
 function bindStmt(E, s, ploc) {
   const loc = s.loc || ploc;
@@ -115,7 +158,7 @@ function bindStmt0(E, s, loc) {
         const ent = path && d.kind === 'signal' ? sc.local(d.name) : null;
         if (ent?.kind === 'loc' && E.inst) (E.inst.blockVars ??= new Map()).set(`${E.prefix}${path.join('.')}.${d.name}`, { ref: E.procRef, i: ent.i, t: ent.t });
       }
-      return { k: 'blk', stmts: s.stmts.map(x => bindStmt(BE, x, loc)).filter(Boolean), loc, ...(s.label ? { label: s.label } : {}) };
+      return { k: 'blk', stmts: bindStmts(BE, s.stmts, loc), loc, ...(s.label ? { label: s.label } : {}) };
     }
     case 'fork': {   // Verilog fork: each statement runs as a child thread of the process
       if (!E.fb) throw new ElabError('fork is only allowed in initial / always blocks and tasks', loc);
@@ -180,18 +223,16 @@ function bindStmt0(E, s, loc) {
       if (E.lang === 'vhdl' && sel.t.kind === 'logic' && !caseStatic(E, s.expr)) {
         diag(E, 'the subtype of the case expression is not locally static (XST: HDLCompiler:803): qualify it with a constrained subtype (subtype t is std_logic_vector(1 downto 0); … case t\'(a & b) is)', loc, 'warning');
       }
-      const items = s.items.map(it => ({
-        choices: it.choices.map(ch => {
-          if (ch.range) {
-            const r = ch.range;
-            if (r.of) { const er = evalRange(E, r); return { range: { lo: cI(er.left), hi: cI(er.right) } }; }
-            return { range: { lo: bindExpr(E, r.left, null, loc), hi: bindExpr(E, r.right, null, loc) } };
-          }
-          const c = bindExpr(E, ch, sel.t, loc);
-          return c;
-        }),
-        body: bindStmt(E, it.body, loc),
-      }));
+      const choicesOf = it => it.choices.map(ch => {
+        if (ch.range) {
+          const r = ch.range;
+          if (r.of) { const er = evalRange(E, r); return { range: { lo: cI(er.left), hi: cI(er.right) } }; }
+          return { range: { lo: bindExpr(E, r.left, null, loc), hi: bindExpr(E, r.right, null, loc) } };
+        }
+        return bindExpr(E, ch, sel.t, loc);
+      });
+      if (E.turn && isConstNode(sel)) { const taken = turnCase(E, s, sel, choicesOf); return taken ? bindStmt(E, taken, loc) : { k: 'null', loc }; }
+      const items = s.items.map(it => ({ choices: choicesOf(it), body: bindStmt(E, it.body, loc) }));
       if (E.lang === 'verilog') {
         // the case expression and the items are sized with each other, signed only when all are
         // (IEEE 1364-2005 9.5)

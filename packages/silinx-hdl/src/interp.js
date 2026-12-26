@@ -785,7 +785,7 @@ export function* exec(s, ctx) {
 }
 
 // whether the case `s`'s choice `ch` matches its expression's value `sel`
-function caseHit(s, sel, ch, ctx) {
+export function caseHit(s, sel, ch, ctx) {
   if (ch.range) {
     if (sel.x) return false;
     const v = V.toBig(V.withSign(sel, s.sel.t.s));

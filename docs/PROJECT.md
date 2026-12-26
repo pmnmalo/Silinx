@@ -547,7 +547,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   arguments, so each turn has the lengths of its own, when these have 128 values at most (a constant, a `range`, a loop's
   variable, a few bits converted). With others the simulator still runs it, with a warning, at the call's line, if the lengths of
   its results differ, as they may then be wrong; the synthesis takes it only if the number of turns is constant, and otherwise
-  names the function and its line.
+  names the function and its line. A turn ends the calls where it returns whatever the signals are: from
+  an `if` with its `else`, a `case` or a loop, inside others or not; its own `if` or `case` of constants (`n = 0`, `n = 0 and
+  e = '1'`, `case n is`) takes the branches they leave (#11083).
 * **Statements that leave others** (#10732, #10742): a `return` leaves its function or procedure from inside its loops too, an
   `exit` its loop, a `next` its turn, or the loop its label names, with `when` on its condition alone; nothing after them is
   done, nor in the loop's later turns, in the synthesis as in the simulation: a priority encoder gives its first match.
