@@ -6122,7 +6122,8 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
   board sets none.
 - Ports no name matches go by direction: inputs to the free switches, then the free buttons; outputs to the free LEDs.
 - A part on another part's pins (#10932: the Tang Nano 1K's switches 4 to 7 on its LEDs 4 to 7) is given last, after the ports by name and by
-  direction: all the bits the port needs, or none when another port is on one of those pins, or was in the file and is not moved.
+  direction: all the bits the port needs, or none when another port is on one of those pins, or was in the file and is not moved. The bench's
+  Try it shows and sets a port there as that part's, not the other's (#11036).
 - An inout is never guessed. A display, serial or clock port (`seg`, `tx`, `rx`, `clk`) never goes by direction.
 - The pull, the drive and the clock's period come from the board. The console says how many were assigned, those by direction,
   and those *not assigned*; when none is, as a warning.

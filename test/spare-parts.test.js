@@ -144,3 +144,10 @@ test('#10932 the MCP\'s list_devices: the pin\'s two parts, the second\'s condit
   assert.match(at('step-mxo2', 'B2'), /; Switches SW4\.\.SW7 on the header's GPIO1, 2, 13, 14 \(a breadboard\), only if the design does not use the header's LD0, LD1, BTN0 and BTN1 on these pins$/);
   assert.match(boardPins('tangnano1k').text, /^ {2}41 \(.*; UART RX \(from a USB-UART adapter\) on P5 \(a breadboard\), only if the design does not use SW2 on this pin\)/m);
 });
+
+test('#11036 a resolved board has its spare parts, which the bench reads: a port on such a pin that part\'s, the other part\'s port still its own', () => {
+  for (const b of BOARDS) assert.equal(resolveBoard(b.id).spare, b.spare, b.id);
+  const sig = { t: { w: 8, left: 7, right: 0, desc: true, kind: 'logic' } }, r = resolveBoard('tangnano1k');
+  const on = (name, dir) => boardWiring({ ports: [{ name, dir, sig }], assignments: { [`${name}<4>`]: { loc: '20' } }, board: r }).bits.map((x) => [x.kind, x.idx]);
+  assert.deepEqual([on('sw', 'in'), on('led', 'out')], [[['sw', 4]], [['led', 4]]]);
+});

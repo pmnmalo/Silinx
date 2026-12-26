@@ -144,6 +144,21 @@ test('#10324 blinky tried on the bench: the display\'s zeros on the Tang Nano 20
   }
 });
 
+// (the board alone on the bench: its own switches, those on other parts' pins, #10932, with them)
+test('#11036 isqrt with the board alone on the bench: SW4, on another part\'s pin, is there (16: its root 4); uart on the Tang Nano 1K has its serial port', async () => {
+  const alone = async (name, board, controls = []) => {
+    const project = `T${++made}`;
+    await call('new_project_from_example', { name: project, example: name, board });
+    const m = JSON.parse(await P.readFile(project, 'bench.circ.json')), f = m.parts.find((p) => p.id === 'F1');
+    await P.writeFile(project, 'bench.circ.json', JSON.stringify({ ...m, parts: [f], wires: [] }));
+    const r = await call('try_it', { project, bench: true, time_ns: 2e7, controls: controls.map((c) => ({ node: f.label, control: c, on: true, at_ns: 1000 })) });
+    assert.deepEqual([r.data.warnings, r.data.errors], [[], []], `${name} on ${board}`);
+    return /'s board: ([^\n]*)\.$/m.exec(r.text)[1];
+  };
+  for (const board of ['step-mxo2', 'tangnano4k', 'tangnano1k']) assert.match(await alone('isqrt-fpga', board, ['SW4']), /; display 0400$/, board);
+  assert.match(await alone('uart-fpga', 'tangnano1k'), /; serial nothing sent$/);
+});
+
 // a button's levels: from the board's 3V3, pulled down when released; to GND, pulled up, where BTN_LOW (the Tang Nano 4K)
 test('#10324 a button at the level the top reads: pressed \'1\' on the Tang Primer 25K, \'0\' on the Tang Nano 4K', async () => {
   for (const [board, rail, pull] of [['tangprimer25k', '3V3', 'pull-down'], ['tangnano4k', 'GND', 'pull-up']]) {
