@@ -59,6 +59,24 @@ it steps again (`compareTrace`). Any other difference is a divergence.
 The programs run with the JTAG port off (FICD) and the watchdog off (FWDT); the oscillator is the reset's (FRC through
 its postscaler). The analog inputs have no voltage (the ADC reads what the simulator's pins give, with no stimulus).
 
+## What MPLAB X 6.35.1 gave
+
+16 programs, 1611 instructions (2026-12-26); `bits`, `flow`, `gpio`, `pps` and `osc` are the same to the end. The traces are
+not here yet: how the test takes the differences below is being settled. No difference is called the simulator's or the
+emulator's: all are open (#10960, #10961), and the emulator stays as it is.
+
+- DC of a word's operation (`alu` row 71, `shift` 15, `move` 37, `muldiv` 37): the carry out of bit 3 in MPLAB X, of bit 7
+  here. DS70000157G says both: SR's description the 8th low-order bit for words, the example of INC W1, W2 (0xFF7F to 0xFF80,
+  DC 1) the 4th. A real chip settles it (#10960).
+- RCOUNT 0 in a REPEAT's last turn (`muldiv` row 263): SR's RA is cleared before it in MPLAB X, after it here.
+- A division's steps under REPEAT: the quotients and the remainders are the same, what is between is not, nor C at the end,
+  whose value the manual says is not to be used.
+- DSRPAG and DSWPAG after a reset (`move`, `pmp` row 0): 0 in MPLAB X, 1 here; a write to the EPMP's window (`pmp` row 23): an
+  address error trap in MPLAB X. DS30010074 is to be read.
+- One or two cycles: Timer1's first count (`interrupts` row 61, `timers` 24), the flags of the UART (`uart` 79), SPI (`spi` 19), I2C
+  (`i2c` 23) and ADC (`adc` 55). `spi`, `i2c` and `adc` end in their wait loops in MPLAB X: they need more steps. The family
+  manual's chapters are to be read.
+
 ## LabWired, the second cross-check
 
 LabWired (github.com/w1ne/labwired-core, MIT, Rust) has a dsPIC33FJ32MC204 model: the same programs' ELF files (built

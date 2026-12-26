@@ -1,8 +1,8 @@
 # MPLAB X's simulator as the PIC16F628A's oracle (#10878)
 
 The PIC16F628A's own programs, as the PIC16F877A's ([its README](../pic16-mplab/README.md), whose rows, comparison and
-steps are the same). **No reference trace has been made yet:** until a program has one its comparison is skipped, and the
-chip is checked against its data sheet (DS40044G) only.
+steps are the same). The traces were made with MPLAB X 6.35.1 (2026-12-26) and are not here yet: how the test takes the differences below is being settled, and until then its
+comparisons are skipped.
 
 - `src/<name>.asm`: `banks`, `comparators`, `eeprom`, `flow`, `ports`, `pwm`, `sfrs` (MIT, no Microchip code). `alu`,
   `interrupts`, `timers` and `usart` are the PIC16F877A's, run on this chip too.
@@ -17,3 +17,15 @@ node scripts/pic16-mplab-traces.mjs --chip PIC16F628A
 CMCON is never watched: a read of it ends the change CMIF waits for. The EEPROM's write is begun, not followed to its end.
 What the traces are to settle: how soon CMIF is set after a change of CMCON (`comparators`), PORTA's comparator inputs
 read as 0 (`ports`), the PWM's edges on RB3 against TMR2 (`pwm`).
+
+## What MPLAB X 6.35.1 gave
+
+11 programs, 571 instructions; `alu`, `comparators`, `eeprom`, `flow` and `pwm` are the same to the end.
+
+The simulator's, by the data sheet:
+
+- PORTA's pins that are comparator inputs read 1 (`ports` row 5, 0xDF): they read as 0 (DS40044G section 5.1).
+- An address with no memory (0x150, 0x1A0) keeps what is written there (`banks` row 10): it reads as 0 (DS40044G figure 4-2).
+
+Open, neither called wrong: PCON's BOR after a power-on, 0 in MPLAB X, 1 here (`sfrs` row 0), which the data sheet says is
+unknown; Timer0's count and TXIF, as the PIC16F877A's.

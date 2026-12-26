@@ -1,8 +1,9 @@
 # MPLAB X's simulator as the dsPIC33EP512MU810's oracle (#10949)
 
 MPLAB X's simulator is to be `silinx-pic24/dspic`'s oracle, as it is the PIC24's ([its README](../pic24-mplab/README.md),
-#5483): the same `.hex` runs in both, and their traces are compared instruction by instruction. **No reference trace has
-been made yet:** until a program has one its comparison is skipped.
+#5483): the same `.hex` runs in both, and their traces are compared instruction by instruction. The traces were made with MPLAB X
+6.35.1 (2026-12-26) and are not here yet: how the test takes the differences below is being settled, and until then its
+comparisons are skipped.
 
 - `src/<name>.s`: Silinx's own test programs (MIT, no Microchip code): `accumulators`, `multiply`, `prefetch`, `do`,
   `addressing` (modulo and bit-reversed), `flow33e` (the dsPIC33E's own instructions), `traps`, `trapdiv`, `trapstack`,
@@ -40,6 +41,38 @@ The manuals do not say, or say it twice differently:
 - DIVF by W1, where it keeps its remainder (`divfw1`);
 - in which of a DO loop's last instructions EDT may be set and still end that turn (`do`);
 - where the write-back rounds, by CORCON's RND (`prefetch`), and whether MUL.xx to an accumulator saturates (`accumulators`);
-- a pointer that steps past its page's end (`pages`): the emulator leaves the page register as it is;
 - a REPEATed division by 0: the turns left after the trap's return (`trapdiv`);
 - the addresses of AD2CSSL and AD2CON4 (`sfrs`): 0x0270 and 0x0272 in the register map, 0x0370 and 0x0372 by ADC1's offsets.
+
+## What MPLAB X 6.35.1 gave
+
+14 programs, 1614 instructions. Four differences were the emulator's, corrected by the documents: #10954, #10955, #10957,
+#10958. The rows are the first ones that differ.
+
+The simulator's, by the documents:
+
+- W15 is 0x0800 after a reset, in every program: 0x1000 (DS70616G section 4.4.4; DS70000157G, W15's description).
+- DA and DL go down when a DO loop's last pass begins (`do` row 10): when the loop ends (DS70000157G section 2.16.3).
+- MPY of -1 by -1 does not set OB (`multiply` row 14): MPY affects OA and OB, and 1.0 is past bit 31 (DS70000157G, MPY).
+
+Ours by analogy, not the data sheet's: table 4-73 of DS70616G, which the emulator follows for a pointer that leaves its page
+(#10958), has no line for two cases. A write that goes below page 1 is taken as a read is: DSWPAG stays 1, the address is the
+base data space's (MPLAB X turns it to 0). An instruction that reads and writes at one pointer (`bset [w1++], #1`) turns DSRPAG
+and DSWPAG both (MPLAB X turns DSWPAG alone).
+
+No difference but in the steps: a skip over a two-word instruction is a step more in MPLAB X, the second word run as a NOP
+(`flow33e` row 12), which is how the device does it (DS70000157G, the instructions' cycles: three, two of them NOPs).
+
+Open, neither called wrong; the emulator stays as it is:
+
+- DC of a word's operation (`prefetch`): the PIC24's README.
+- DIVF by W1 (`divfw1`): 0xFFFF in MPLAB X; 0x8000 with OV here. The manual does not say.
+- MAC in the unsigned mode (`multiply` row 48): MPLAB X extends bit 32 as a sign, here it is not; the manual speaks of the
+  signed product only.
+- An X prefetch from the Y data space (`spaces` row 10): an address error trap in MPLAB X; a read of 0 here. Not said.
+- CORCON's SFA written by a program (`sfrs` row 13): kept in MPLAB X, not here. An interrupt in a stack frame
+  (`interrupts` row 25): SFA stays on in MPLAB X's handler, here it is cleared.
+- A fifth DO in four (`trapstack` row 12): no trap in MPLAB X, whose levels are the DL of the list above.
+- The arithmetic traps come an instruction earlier in MPLAB X, DIV0ERR with MATHERR (`trapdiv` row 7, `traps` row 20).
+- AD2CSSL and AD2CON4 answer at 0x0370 and 0x0372 in MPLAB X, not at the register map's 0x0270 and 0x0272 (`sfrs` rows 20, 21).
+- RCOUNT and RA in a REPEAT's last turn, a division's steps, a timer's first count: the PIC24's README.

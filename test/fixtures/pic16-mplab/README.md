@@ -1,9 +1,9 @@
 # MPLAB X's simulator as the PIC16F877A's oracle (#5506)
 
 MPLAB X's simulator is to be `silinx-pic24/pic16`'s oracle, as it is the PIC24's ([its README](../pic24-mplab/README.md),
-#5483): the same `.hex` runs in both, and their traces are compared instruction by instruction. **No reference trace has
-been made yet:** until a program has one its comparison is skipped, and the emulator is checked against the data sheet
-(DS39582C) only.
+#5483): the same `.hex` runs in both, and their traces are compared instruction by instruction. The traces were made with MPLAB X
+6.35.1 (2026-12-26) and are not here yet: how the test takes the differences below is being settled, and until then its
+comparisons are skipped.
 
 - `src/<name>.asm`: Silinx's own test programs (MIT, no Microchip code): `alu`, `banks`, `flow`, `interrupts`, `ports`,
   `sfrs`, `timers`, `usart`. `watch` names the registers whose values a program's rows have too (never RCREG: a read
@@ -48,3 +48,9 @@ the program's watched registers, each as `x /r1xb <address>` gives it.
 What the traces are to settle, where the data sheet does not: how many instructions run after GIE lets a pending
 interrupt in (`interrupts`), Timer0's count after a write to TMR0 (`timers`), the cycle at which TXIF and TRMT change
 (`usart`).
+
+## What MPLAB X 6.35.1 gave
+
+8 programs, 475 instructions; `alu`, `banks`, `flow`, `ports` and `sfrs` are the same to the end. Open, neither called wrong
+(DS39582C is to be read again): Timer0's count, by one or two cycles (`interrupts` row 8, `timers` row 5), and TXIF, an
+instruction later in MPLAB X (`usart`).
