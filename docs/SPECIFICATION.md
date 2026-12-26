@@ -2264,6 +2264,7 @@ made from it, is as before. The name is checked: a port's, and no register's, st
   modes nor vectors: a device whose map has an interrupt is refused there, the message naming the setting to change.
 - The bench's wires take 1 µs each way, which on the chip are some clocks. So the line is not looked at from a write of the PL made with the interrupt off or in its
   handler until that write's answer is back (two wires and two clocks of the module): a request answered calls the function once, one never answered over and over.
+  The interrupt is taken at the same clock whether the program's waits are passed or run turn by turn, and whatever the windows it is run in.
 - Built by the Silinx toolchain (its line routed to the PS7), its handler run on Silinx's Cortex-A9 emulator; not tried on a board.
 
 **Its Python module** (#10769, `core/regmap-py.js`) takes the header's place for a microcontroller in MicroPython or CircuitPython.
