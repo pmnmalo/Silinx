@@ -51,6 +51,18 @@ if to_X01(sda) = '1' then …      -- true for '1' and for 'H'
 Without it the simulation says, at the comparison's line, that the weak value is not `'1'`. `rising_edge`, and the comparisons of
 `numeric_std`'s `unsigned` and `signed`, read the level already.
 
+## Two VHDL processes that fill one vector
+
+Two processes may each drive their own half of a vector, but not with a `for` loop each: the loop's index is a variable to VHDL, so
+each process drives every bit of the vector, and the simulation shows `X`, as GHDL's does:
+
+```vhdl
+process (d) begin for i in 0 to 1 loop r(i) <= d(i); end loop; end process;
+process (d) begin for i in 2 to 3 loop r(i) <= d(i); end loop; end process;   -- r is "XXXX"
+```
+
+Assign a slice in each process (`r(1 downto 0) <= d(1 downto 0);`), or use a `for … generate`, whose index is a constant.
+
 ## Making a test bench
 
 - **The Test Bench Wizard** (*New Test Bench…*, or a module's right-click menu) writes a self-checking test bench:

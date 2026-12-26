@@ -48,3 +48,35 @@ ${LIBS}entity tb is end; architecture a of tb is signal g : std_logic_vector(1 d
   u : entity work.ff port map (c, g(1)); v : entity work.ff port map (g(0), g(1));
 end;`), ["d = '1'", "d = '1'"]);
 });
+
+// (a pad three entities deep, on a bit of a bus: b follows d while en is '1'; what each simulator shows of the bus and of the pad's reading, and
+// how many times the bus changed)
+const CHAIN = `${LIBS}entity leaf is port (en, d : in std_logic; b : inout std_logic; r : out std_logic); end;
+architecture a of leaf is begin b <= d when en = '1' else 'Z'; r <= b; end;
+${['mid leaf', 'pad mid'].map(x => x.split(' ')).map(([e, of]) => `${LIBS}entity ${e} is port (en, d : in std_logic; b : inout std_logic; r : out std_logic); end;
+architecture a of ${e} is begin u : entity work.${of} port map (en, d, b, r); end;`).join('\n')}
+`;
+const SAY = 'report str(s) & " " & std_logic\'image(r0)(2) & std_logic\'image(r1)(2) & " " & integer\'image(n);';
+
+test("#11148 a tri-state bus whose drivers all start at 'Z', one of them taking it later, with inout ports three entities deep on its bits", () => {
+  assert.deepEqual(outW(`${CHAIN}${LIBS}entity tb is end;
+architecture a of tb is
+  ${STR}
+  signal s : std_logic_vector(3 downto 0) := (others => 'Z'); signal e0, e1, d, all1, r0, r1 : std_logic := '0'; signal n : integer := 0;
+begin
+  u0 : entity work.pad port map (e0, d, s(0), r0);
+  u1 : entity work.pad port map (e1, d, s(1), r1);
+  process (all1) begin if all1 = '1' then s <= "0101"; else s <= (others => 'Z'); end if; end process;
+  process begin s <= (others => 'Z'); wait for 5 ns; s(3) <= '1'; wait; end process;
+  process (s) begin n <= n + 1; end process;
+  process begin
+    wait for 1 ns; ${SAY}
+    e0 <= '1'; d <= '1'; wait for 1 ns; ${SAY}
+    e1 <= '1'; d <= '0'; wait for 1 ns; ${SAY}
+    all1 <= '1'; wait for 1 ns; ${SAY}
+    e0 <= '0'; e1 <= '0'; wait for 1 ns; ${SAY}
+    all1 <= '0'; wait for 1 ns; ${SAY}
+    wait;
+  end process;
+end;`), ['ZZZZ ZZ 2', 'ZZZ1 1Z 3', 'ZZ00 00 4', '010X X0 5', '0101 10 6', '1ZZZ ZZ 8']);
+});
