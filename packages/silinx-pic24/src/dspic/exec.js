@@ -6,7 +6,7 @@
 import { src, dst } from '../operands.js';
 import { quotient } from '../exec-muldiv.js';
 import { acc, setAcc, putAcc, product, shifted, stored, combined, mathTrap, OA, OB, SA, SB, IF, SFTACERR } from './acc.js';
-import { SFR, RA } from '../device.js';
+import { SFR } from '../device.js';
 
 const SRW = SFR.SR >> 1;
 const s16 = (v) => (v << 16) >> 16;
@@ -114,7 +114,7 @@ function shiftAcc(cpu, op) {
 // (exec-muldiv.js) keeps its dividend, the last writes the quotient to W0 and the remainder to W1
 function divf(cpu, op) {
   if (op & 0x87f0) return cpu.illegal(op);
-  const divisor = cpu.mem[op & 15], rep = (cpu.mem[SRW] & RA) !== 0;
+  const divisor = cpu.mem[op & 15], rep = cpu.repeating;
   if (!rep || cpu.repFirst) {
     if (divisor === 0) { cpu.divideByZero(); return; }
     cpu.setW(1, cpu.mem[(op >> 11) & 15]);

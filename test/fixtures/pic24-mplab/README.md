@@ -75,12 +75,15 @@ Open, the emulator as it is (#10960, #10961):
 - DC of a word's operation (`alu` row 71, `shift` 15, `move` 37, `muldiv` 37): the carry out of bit 3 in MPLAB X, of bit 7
   here. DS70000157G says both: SR's description the 8th low-order bit for words, as DS30010074's register 3-1, the example of
   INC W1, W2 (0xFF7F to 0xFF80, DC 1) the 4th. A real chip settles it (#10960).
-- RCOUNT 0 in a REPEAT's last turn (`muldiv` row 263): SR's RA is cleared before it in MPLAB X, after it here.
+- RCOUNT 0 in a REPEAT's last turn (`muldiv` row 263): SR's RA is cleared before it in MPLAB X, after it here,
+  as DS70000157G section 2.16.2 says. The dsPIC33E's own manual has it before, and its emulator too (#11050); the PIC24F's
+  document that would say it cycle by cycle is not at hand.
 - A division's steps under REPEAT: the quotients and the remainders are the same, what is between is not, nor C at the end,
   whose value the manual says is not to be used.
 - Timer1's first count after TON (`interrupts` row 61, `timers` 24), a cycle later in MPLAB X: DS39704A gives none. T1IF
   (`timers` 35): MPLAB X sets it as the count reaches PR1, the emulator as it goes back to 0; the manual's figure 14-5 shows a 1:1
-  prescaler, where the two are a cycle apart, not the program's 1:8.
+  prescaler, where the two are a cycle apart, not the program's 1:8. The dsPIC33E's figure has a prescaler, and its emulator
+  follows it (#11053).
 
 The simulator's:
 

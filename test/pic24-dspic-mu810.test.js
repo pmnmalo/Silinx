@@ -149,6 +149,40 @@ test('#5506 Timer6 to Timer9 and their 32-bit pairs, each with its interrupt; Ti
   assert.deepEqual(n.texts(), ['a timer\'s external clock input (TCS with TxCK): not emulated, it counts nothing']);
 });
 
+// DS70362 11.5's note and figure 11-4
+test('#11052, #11053 a timer\'s flag: one cycle after TMRx reaches PRx, whatever its prescaler, once a period; none with a period of 0', () => {
+  const T1IF = (d) => (d.r(0x800) >> 3) & 1;
+  for (const [tckps, k] of [[0, 1], [1, 8], [2, 64], [3, 256]]) {
+    const d = chip({ fcy: 1e6 });
+    d.mcu.runTo(10e6);   // (past the reset's GOTO: a cycle an instruction)
+    d.w(0x102, 9); d.w(0x104, 0x8000 | tckps << 4);
+    const t0 = d.mcu.time, us = (n) => d.mcu.runTo(t0 + n * 1e6), first = 9 * k + 1;
+    for (const n of [0, 1, 2]) {
+      const t = first + n * 10 * k;
+      us(t - 1); assert.equal(T1IF(d), 0, `1:${k}: none before ${t}`);
+      us(t); assert.deepEqual([T1IF(d), d.r(0x100)], [1, k === 1 ? 0 : 9], `1:${k}: at ${t}`);
+      d.w(0x800, 0);
+    }
+    assert.deepEqual(d.texts(), []);
+  }
+  // T1CON written again while TMR1 is PR1: the flag once; TMR1 written with PR1's value: another match
+  const d = chip({ fcy: 1e6 });
+  d.w(0x102, 9); d.w(0x104, 0x8010);
+  d.mcu.runTo(d.mcu.time + 74e6);
+  assert.deepEqual([T1IF(d), d.r(0x100)], [1, 9]);
+  d.w(0x800, 0); d.w(0x104, 0x8010);
+  d.mcu.runTo(d.mcu.time + 4e6); assert.deepEqual([T1IF(d), d.r(0x100)], [0, 9]);
+  d.w(0x100, 9);
+  d.mcu.runTo(d.mcu.time + 3e6); assert.equal(T1IF(d), 1);
+  for (const [prs, con, irqs] of [[[0x102], 0x104, [3]], [[0x10c], 0x110, [7]], [[0x10c, 0x10e], 0x110, [7, 8]]]) {
+    const z = chip({ fcy: 1e6 });
+    for (const a of prs) z.w(a, 0);
+    z.w(con, prs.length > 1 ? 0x8018 : 0x8010);
+    z.mcu.runTo(5e9);
+    assert.deepEqual(irqs.map((i) => (z.r(0x800) >> i) & 1), irqs.map(() => 0));
+  }
+});
+
 test('#5506 the UARTs: UART1 out on the pin PPS maps, UART4 in, UARTEN alone turning the receiver on; IOLOCK holds the mapping', () => {
   const d = chip({ fcy: 16e6 }), sent = [];
   d.uarts[0].onTransmit((b) => sent.push(b));
