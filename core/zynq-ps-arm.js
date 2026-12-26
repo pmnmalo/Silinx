@@ -87,19 +87,21 @@ export class PsArm {
   /** Runs to `t` (ps) or until its error; the program's end is a wait for ever, as on the chip. `each` (a debugger's): called
    *  before each instruction, or each stretch of sleep, true to stop there; `then`: after it. */
   runTo(t, each = null, then = null) {
-    // (the PL's line looked at again from a time on the way: run to it first)
-    const at = this.gic?.until ?? 0;
-    if (at > this.time && at < t) {
-      this.runOn(at, each, then);
-      if (this.time < at) return;   // (stopped before it)
+    // (the PL's line looked at again from a time on the way: run to it first. A write of the program's may give that time as it
+    // runs, its `trip` later: no stretch longer, so that it is never inside one, whatever the caller's windows)
+    for (const gic = this.gic; gic;) {
+      this.ask();
+      const now = this.time, at = Math.min(gic.until > now ? gic.until : Infinity, gic.trip > 0 ? now + gic.trip : Infinity);
+      if (!(at < t)) break;
+      if (!this.runOn(at, each, then)) return;   // (stopped before it)
     }
-    if (this.gic) this.ask();
     this.runOn(t, each, then);
   }
 
+  // whether it got there
   runOn(t, each, then) {
-    const cpu = this.cpu, n = Math.ceil(t / this.model.cyclePs) - cpu.cycles;
-    if (this.error || n <= 0) return;
+    const cpu = this.cpu, last = Math.ceil(t / this.model.cyclePs), n = last - cpu.cycles;
+    if (this.error || n <= 0) return !this.error;
     try {
       if (!each) (this.idle ?? cpu).run(n);
       else {
@@ -116,6 +118,7 @@ export class PsArm {
       if (!(e instanceof Stop)) throw e;
       this.error = `${e.message}, by the instruction at ${hex(cpu.pc)}`;
     }
+    return !this.error && cpu.cycles >= last;
   }
 
   /** The exceptions taken since the last call: { time, text }. */
