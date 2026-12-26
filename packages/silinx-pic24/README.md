@@ -401,7 +401,8 @@ The core:
 - **the exceptions**, each at its vector, with EPC and BD right in a delay slot, those a program did not ask for said; the
   interrupts as an external controller asks for them (`cpu.request(level, vector, set)`), their vectors' spacing, the
   shadow register set, WAIT;
-- **the fixed mapping** of the addresses (kseg0, kseg1, kuseg), user mode, a bus error where there is no memory;
+- **the fixed mapping** of the addresses (kseg0, kseg1, kuseg), user mode, a bus error where there is no memory (unless BMXCON's
+  BMXERRDS or BMXERRIS is 0: then none, said, and 0 read);
 - **the `.hex`** by physical or virtual address, its configuration words.
 
 The chip's peripherals, each register with its CLR, SET and INV:
@@ -424,7 +425,7 @@ What it does not do, or assumes:
 
 - an instruction takes 1 cycle and an interrupt's entry 1 more. A product waits 1 or 2 for its result, a division 12, 19, 26
   or 33 by its dividend's size (the data sheet's table 3-1). The flash's wait states, the prefetch cache and the clock that an
-  instruction waits for the load just before it are not modelled: the registers that set them (CHECON, the bus matrix's) are kept only;
+  instruction waits for the load just before it are not modelled: the registers that set them (CHECON, the bus matrix's others) are kept only;
 - not there, said when the program touches one of their registers: I2C, input capture, output compare, DMA,
   the comparators and their reference, the real-time clock, the flash's programming, the CRC. Not there and said when set: the
   UARTs' infrared, ABAUD, simplex RTS and ADM_EN, the SPI's framed mode, the parallel port's slave modes;

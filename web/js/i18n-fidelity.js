@@ -505,6 +505,7 @@ const WARNINGS = {
   // packages/silinx-pic24/src/pic32 (#5506)
   'exception: {}': 'exceção: {1}',
   'the exception handler at 0x{} raises an exception at its first instruction: the program goes no further': 'o tratamento de exceções em 0x{1} levanta uma exceção na sua primeira instrução: o programa não avança mais',
+  "no exception, as BMXCON's {} is 0: {}": 'sem exceção, porque o {1} do BMXCON está a 0: {2}',
   'a branch or jump in the delay slot of another: what the device does is not defined': 'um salto no delay slot de outro: o que o dispositivo faz não está definido',
   'a division by zero: the result in HI and LO is not defined': 'uma divisão por zero: o resultado em HI e LO não está definido',
   "coprocessor 0's register {}, select {}, is not there or not emulated: it reads 0 and ignores writes": 'o registo {1}, select {2}, do coprocessador 0 não existe ou não é emulado: lê-se 0 e ignora as escritas',

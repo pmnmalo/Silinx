@@ -151,3 +151,44 @@ test('#5506 the pins that a reset gives to others: port B analog, read 0; the JT
   put(pic, 'DDPCONCLR', 8);
   assert.equal(get(pic, 'PORTA'), 0xff);
 });
+
+test('#10985 BMXCON: at 0, BMXERRDS (the data) and BMXERRIS (the instructions) turn off the bus errors of an address with nothing there (DS61115E, register 3-1)', () => {
+  const lui = (t, i) => m32('LUI', { t, i }), li = (t, v) => [lui(t, v >>> 16), m32('ORI', { s: t, t, i: v & 0xffff })];
+  // BMXCON written, then a load, a halfword's load and a store at 0xBF000000, where there is nothing
+  const run = (bmx, last = []) => {
+    const words = [...li(8, bmx), ...li(9, SFR + 0x82000), m32('SW', { s: 9, t: 8 }), lui(4, 0xbf00), m32('ADDIU', { t: 5, i: 7 }), m32('ADDIU', { t: 6, i: 7 }),
+      m32('LW', { s: 4, t: 5 }), m32('LHU', { s: 4, t: 6, i: 2 }), m32('SW', { s: 4, t: 8 }), ...last];
+    const pic = chip(words);
+    for (let i = 0; i < words.length && !(pic.cpu.cp0.status & 2); i++) pic.cpu.step();   // (up to the first exception)
+    return pic;
+  };
+  const cause = (pic) => (pic.cpu.cp0.cause >> 2) & 31, nothing = 'the physical address 0x1F000000: no memory or device there', none = 'no exception, as BMXCON\'s BMXERRDS is 0:';
+  for (const bmx of [0x001f0042, 0x00020042]) {
+    const on = run(bmx);
+    assert.equal(cause(on), 7, 'a data bus error');
+    assert.equal(on.cpu.r[5], 7, 'no result');
+    assert.equal(texts(on.cpu)[0], `warning: exception: read of ${nothing}`);
+  }
+  for (const bmx of [0x00000042, 0x001d0042]) {
+    const off = run(bmx);
+    assert.deepEqual([cause(off), off.cpu.cp0.epc, off.cpu.r[5], off.cpu.r[6]], [0, 0, 0, 0], 'no exception, and 0 read');
+    assert.deepEqual(texts(off.cpu), [`warning: ${none} read of ${nothing}`, `warning: ${none} read of the physical address 0x1F000002: no memory or device there`, `warning: ${none} write to ${nothing}`]);
+  }
+  // what is there keeps its own: a store to the flash, a misaligned load
+  const flash = run(0x42, [lui(4, 0xbd00), m32('SW', { s: 4, t: 8 })]);
+  assert.deepEqual([cause(flash), texts(flash.cpu).at(-1)], [7, 'warning: exception: write to the physical address 0x1D000000: the program flash is read-only']);
+  assert.equal(cause(run(0x42, [m32('LW', { s: 4, t: 5, i: 2 })])), 4);
+  // the instructions': by their own bit, the word there a NOP
+  const jump = [lui(4, 0xbf00), m32('JR', { s: 4 }), 0, 0], other = run(0x00010042, jump), own = run(0x42, jump);
+  assert.equal(cause(other), 6, 'an instruction bus error');
+  assert.deepEqual([cause(own), own.cpu.pc >>> 0, texts(own.cpu).at(-1)], [0, 0xbf000004, `warning: no exception, as BMXCON's BMXERRIS is 0: read of ${nothing}`]);
+  // the program goes on from word to word, each a NOP: said once, not at each
+  const before = texts(own.cpu).length;
+  for (let i = 0; i < 400; i++) own.cpu.step();
+  assert.deepEqual([own.cpu.pc >>> 0, cause(own), texts(own.cpu).length], [0xbf000004 + 4 * 400, 0, before]);
+  assert.equal(texts(own.cpu).filter((t) => t.includes('BMXERRIS')).length, 1);
+  // a reset turns them on again
+  own.reset();
+  assert.equal(get(own, 'BMXCON'), 0x001f0042);
+  assert.throws(() => own.cpu.load(0xbf000000, 4), /no memory or device there$/);
+});
