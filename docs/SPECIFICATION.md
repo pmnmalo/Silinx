@@ -3379,6 +3379,7 @@ including file's messages name the including file.
   array copied over itself, `v(1 to 3) := v(0 to 2)`, is built as simulated: all of it read before any of it is written (#10456).
 - **A part of a SystemVerilog vector of several packed dimensions** (#11133) takes consecutive elements of its first dimension: `x[2:1]`, `x[i+:2]` and `x[i-:2]` of a `logic [3:0][7:0]` are 16 bits, read and written, in the
   simulation, the synthesis and the C model. A part outside the elements is a warning, and one against their order an error.
+- **The default of a Verilog parameter with a range or a type** (#11137) is computed as wide as the parameter: `3'd4 + 3'd5` in a `[3:0]` is 9. One with neither has the width of its value.
 - **SystemVerilog's concatenation assigned to an unpacked array** (#10462), `q <= {x, q[0:2]}`, is the array of its parts' elements, left to right, each sized as one assigned is.
   A number of elements other than the array's, or an unpacked array in a concatenation of bits, is an error at its line.
 - **An overloaded VHDL subprogram given an aggregate** (#10468) is the one whose parameter the aggregate fits: its elements' types, their number, a record's fields.

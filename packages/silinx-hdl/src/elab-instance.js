@@ -20,10 +20,13 @@ import {
 } from './elaborate.js';
 
 // ---------------------------------------------------------------- instances
+// Whether the type t of a Verilog parameter gives its value a width: an expression is as wide as it, a carry kept (#11137, IEEE 1800-2017 10.8, 11.6.1)
+const sizes = t => !!t && ['logic', 'int', 'enum'].includes(t.kind) && !t.unconstrained && !t.signedOnly;
+
 /** The default of a module's parameter p, of the type ptype (null: none declared), in the module's scope E. */
 function ownDefault(E, p, ptype) {
   let n = strVec(E, bindExpr(E, p.default, ptype));
-  if (ptype?.signedOnly) n = signedOnly(n);
+  if (ptype?.signedOnly) n = signedOnly(n); else if (E.lang === 'verilog' && sizes(ptype)) ctxSize(n, ptype.w);
   const val = constOf(E, n, p.loc);
   return { kind: 'const', val: ptype && ptype.kind !== 'str' && !ptype.signedOnly ? fitVal(val, ptype) : val, t: ptype && !ptype.signedOnly ? ptype : n.t };
 }
