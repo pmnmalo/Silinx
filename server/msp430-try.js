@@ -16,7 +16,7 @@ async function nodeProgram(name, file, unit) {
   const { projectSystemOf } = await import('./bench-plan.js');
   const { model } = await projectSystemOf(name);
   const node = model.nodes.find(n => isMsp430(n) && relInNode(file, n.id) != null);
-  if (!node) throw new P.HttpError(400, `${file} is in no MSP430 node's folder of the project '${name}'`);
+  if (!node) throw new P.HttpError(400, `${file} is in no MSP430's folder of the project '${name}'`);
   if (!unit.test(file)) throw new P.HttpError(400, `${file}: an MSP430's ${unit === C ? 'function is tried in its C (a .c file)' : 'routine is tried in its assembly (a .s file)'}`);
   const prog = nodeMsp430(node, await P.fileTree(name));
   if (prog.error) throw new P.HttpError(400, prog.error);

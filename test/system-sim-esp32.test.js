@@ -137,8 +137,8 @@ test('#5495 an engine that does not answer: said, the node stopped; where the pa
   assert.equal(esp32Problem({ SharedArrayBuffer, crossOriginIsolated: false, isSecureContext: true, location: { protocol: 'https:' } }), null, 'Node runs it anywhere');
   // (a page: isolated, or why not, the console's words)
   assert.equal(esp32Problem({ SharedArrayBuffer, crossOriginIsolated: true }, false), null);
-  assert.equal(esp32Problem({ crossOriginIsolated: false, isSecureContext: true, location: { protocol: 'https:' } }, false), 'an ESP32 node runs in a page cross-origin isolated: the page is not cross-origin isolated: its server sent no Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy, or the browser refused them');
-  assert.equal(esp32Problem({ location: { protocol: 'file:' } }, false), 'an ESP32 node runs in a page cross-origin isolated: the page is opened from a file, which cannot be cross-origin isolated: open the site or the local server');
+  assert.equal(esp32Problem({ crossOriginIsolated: false, isSecureContext: true, location: { protocol: 'https:' } }, false), 'an ESP32 runs in a page cross-origin isolated: the page is not cross-origin isolated: its server sent no Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy, or the browser refused them');
+  assert.equal(esp32Problem({ location: { protocol: 'file:' } }, false), 'an ESP32 runs in a page cross-origin isolated: the page is opened from a file, which cannot be cross-origin isolated: open the site or the local server');
 });
 
 test('#5495 the check (an ESP32 in C refused, a .py its program), the editor\'s ESP32, its plan', () => {

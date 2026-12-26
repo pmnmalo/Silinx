@@ -34,11 +34,11 @@ test('#5500 edit_circuit places a broker and two Pico Ws; check_drawing describe
     { op: 'add', type: 'pico-w', at: [0, 0], label: 'sub' }, { op: 'add', type: 'pico-w', at: [0, 40] }, { op: 'add', type: 'mqtt-broker', at: [60, 0] }, { op: 'set', id: 'RP2', label: 'pub' },
   ] });
   assert.deepEqual(e.text.split('\n').slice(0, 7), ['RP1 (pico-w) added', 'sub: on the bench, its Raspberry Pi Pico W (RP1, labelled sub)', 'RP2 (pico-w) added', 'pico: on the bench, its Raspberry Pi Pico W (RP2, labelled pico)',
-    'MB1 (mqtt-broker) added', 'broker: on the bench, its MQTT broker (MB1, labelled broker)', 'RP2: its node pico renamed pub']);
+    'MB1 (mqtt-broker) added', 'broker: on the bench, its MQTT broker (MB1, labelled broker)', 'RP2: its device pico renamed pub']);
   await ok('write_file', { project: 'm', path: 'sub/main.py', text: SUB });
   await ok('write_file', { project: 'm', path: 'pub/main.py', text: PUB });
   const f = await ok('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'set', id: 'RP1', firmware: 'sub/main.py' }, { op: 'set', id: 'RP2', firmware: 'pub/main.py' }] });
-  assert.deepEqual(f.text.split('\n'), ['RP1 (node sub): firmware "sub/main.py"', 'RP2 (node pub): firmware "pub/main.py"',
+  assert.deepEqual(f.text.split('\n'), ['RP1 (device sub): firmware "sub/main.py"', 'RP2 (device pub): firmware "pub/main.py"',
     'WARNING: RP1 (Raspberry Pi Pico W) joins nothing', 'WARNING: RP2 (Raspberry Pi Pico W) joins nothing', 'WARNING: MB1 (MQTT broker) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 3 warning(s).']);
   // (an MQTT link, #6701: edit_circuit's cable from a board's MQTT interface to the broker's, kept by the broker's part, no
   // cable; its client's end first)
@@ -60,8 +60,8 @@ test('#5500 edit_circuit places a broker and two Pico Ws; check_drawing describe
   assert.deepEqual(d.text.split('\n'), ['c1 deleted', 'mqtt2: an MQTT link from pub.mqtt to broker.mqtt', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'm', file: BENCH });
   assert.equal(c.text.split('\n').at(-1), `Process "Check Bench" of bench.circ.json completed successfully.`);
-  assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|  mqtt)/.test(l)), ['node sub: Raspberry Pi Pico W, program sub/main.py, in MicroPython', '  mqtt: MQTT', 'node pub: Raspberry Pi Pico W, program pub/main.py, in MicroPython', '  mqtt: MQTT',
-    'node broker: MQTT broker', '  mqtt: MQTT', 'node bench: the bench, circuit bench.circ.json', 'link mqtt: MQTT sub.mqtt ↔ broker.mqtt', 'link mqtt2: MQTT pub.mqtt ↔ broker.mqtt']);
+  assert.deepEqual(c.text.split('\n').filter(l => /^(device|bench|link|  mqtt)/.test(l)), ['device sub: Raspberry Pi Pico W, program sub/main.py, in MicroPython', '  mqtt: MQTT', 'device pub: Raspberry Pi Pico W, program pub/main.py, in MicroPython', '  mqtt: MQTT',
+    'device broker: MQTT broker', '  mqtt: MQTT', 'bench: the bench, circuit bench.circ.json', 'link mqtt: MQTT sub.mqtt ↔ broker.mqtt', 'link mqtt2: MQTT pub.mqtt ↔ broker.mqtt']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   const s = await ok('simulate', { project: 'm', top: BENCH, time_ns: 1200e6 });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
@@ -92,8 +92,8 @@ test('#9038 an ESP32 DevKitC subscribes as the Pico W does: edit_circuit places 
   const L = await ok('edit_circuit', { project: 'e', path: BENCH, operations: [{ op: 'cable', a: 'sub.mqtt', b: 'broker.mqtt', id: 'mqtt' }, { op: 'cable', a: 'pub.mqtt', b: 'broker.mqtt', id: 'mqtt2' }] });
   assert.deepEqual(L.text.split('\n'), ['mqtt: an MQTT link from sub.mqtt to broker.mqtt', 'mqtt2: an MQTT link from pub.mqtt to broker.mqtt', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'e', file: BENCH });
-  assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|  mqtt)/.test(l)), ['node sub: ESP32 DevKitC, program sub/main.py, in MicroPython', '  mqtt: MQTT', 'node pub: Raspberry Pi Pico W, program pub/main.py, in MicroPython', '  mqtt: MQTT',
-    'node broker: MQTT broker', '  mqtt: MQTT', 'node bench: the bench, circuit bench.circ.json', 'link mqtt: MQTT sub.mqtt ↔ broker.mqtt', 'link mqtt2: MQTT pub.mqtt ↔ broker.mqtt']);
+  assert.deepEqual(c.text.split('\n').filter(l => /^(device|bench|link|  mqtt)/.test(l)), ['device sub: ESP32 DevKitC, program sub/main.py, in MicroPython', '  mqtt: MQTT', 'device pub: Raspberry Pi Pico W, program pub/main.py, in MicroPython', '  mqtt: MQTT',
+    'device broker: MQTT broker', '  mqtt: MQTT', 'bench: the bench, circuit bench.circ.json', 'link mqtt: MQTT sub.mqtt ↔ broker.mqtt', 'link mqtt2: MQTT pub.mqtt ↔ broker.mqtt']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   const s = await ok('simulate', { project: 'e', top: BENCH, time_ns: 1200e6 });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);

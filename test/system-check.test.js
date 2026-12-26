@@ -67,7 +67,7 @@ test('TX crossed with RX: an FPGA\'s TX an input of its module; an Arduino\'s TX
   assert.deepEqual(run(s => { F(s, 'uno', 'Serial').name = 'Serial1'; }), ['error: uno: the Arduino Uno has no UART Serial1 (its UART: Serial) [node:uno]']);
 });
 
-test('an FPGA node\'s ports: of its module, in their direction, each on a pin of its board, one per pin', () => {
+test('an FPGA\'s ports: of its module, in their direction, each on a pin of its board, one per pin', () => {
   assert.deepEqual(run(s => { F(s, 'fpga', 'led0').pins = ['leds<0>']; }), ['error: fpga.led0: leds<0> is no port of uart [node:fpga]']);
   assert.deepEqual(run(s => { F(s, 'fpga', 'led0').pins = ['rx<0>']; }), ['error: fpga.led0: rx<0> is no port of uart [node:fpga]'], 'a bit of a port of one bit');
   assert.deepEqual(run(s => { delete N(s, 'fpga').pins['led<0>']; }), ['error: fpga.led0: led<0> has no pin of the board [node:fpga]']);
@@ -91,9 +91,9 @@ test('the wires: driven twice, driven by nothing, a pin or an interface in two l
 
 test('the links: their ids, kinds and ends', () => {
   assert.deepEqual(run(s => { s.links[1].b = 'uno.Serial'; }), ['error: w1: a GPIO link, uno.Serial is a UART [link:w1]']);
-  assert.deepEqual(run(s => { s.links[1].b = 'fpga.sw0'; }), ['error: w1: both ends on fpga: a link joins two nodes [link:w1]', 'warning: uno joins nothing: no link reaches it [node:uno]']);
+  assert.deepEqual(run(s => { s.links[1].b = 'fpga.sw0'; }), ['error: w1: both ends on fpga: a link joins two devices [link:w1]', 'warning: uno joins nothing: no link reaches it [node:uno]']);
   assert.deepEqual(run(s => s.links.push({ id: 'w3', kind: 'gpio', a: 'fpga', b: 'nobody.x' }, { id: 'w4', kind: 'gpio', a: 'uno.nothing', b: 'fpga.sw0' })), [
-    'error: w3: its end \'fpga\' is not node.interface [link:w3]', 'error: w3: no node nobody [link:w3]', 'error: w4: uno has no interface nothing [link:w4]']);
+    'error: w3: its end \'fpga\' is not device.interface [link:w3]', 'error: w3: no device nobody [link:w3]', 'error: w4: uno has no interface nothing [link:w4]']);
   assert.deepEqual(run(s => s.links.push({ id: 'w1', kind: 'gpio', a: 'uno.out', b: 'fpga.sw0' }, { id: '', kind: 'gpio', a: 'uno.out', b: 'fpga.sw0' }, { id: 'w5', kind: 'can', a: 'uno.out', b: 'fpga.sw0' })), [
     'error: Two links are named w1 [link:w1]', 'error: A link (uno.out to fpga.sw0) has no id [link:]', 'error: w5: no link kind \'can\' (the kinds: uart, gpio, spi, i2c, mqtt) [link:w5]']);
   assert.deepEqual(run(s => { s.links.splice(1, 1); }), ['warning: uno joins nothing: no link reaches it [node:uno]']);
@@ -101,12 +101,12 @@ test('the links: their ids, kinds and ends', () => {
 
 test('the nodes: ids, kinds, modules, boards, firmware', () => {
   assert.deepEqual(run(s => s.nodes.push({ id: 'uno', kind: 'mcu', board: 'arduino-uno' }, { kind: 'terminal' }, { id: 'x', kind: 'robot' })), [
-    'error: Two nodes are named uno [node:uno]', 'error: A node (terminal) has no id [node:]', 'error: x: no node kind \'robot\' (the kinds: fpga, mcu, terminal, circuit, design, broker) [node:x]']);
+    'error: Two devices are named uno [node:uno]', 'error: A device (terminal) has no id [node:]', 'error: x: no device kind \'robot\' (the kinds: fpga, mcu, terminal, circuit, design, broker) [node:x]']);
   assert.deepEqual(run(s => { Object.assign(N(s, 'fpga'), { module: 'nomod', board: 'zedboard' }); Object.assign(N(s, 'uno'), { board: 'esp32', firmware: 'fw/echo.bin' }); }), [
     'error: fpga: no module \'nomod\' in the project [node:fpga]', 'error: fpga: no FPGA board \'zedboard\' (variant 250) [node:fpga]',
     'error: uno: no microcontroller board \'esp32\' (the boards: arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3, explorer-1632, explorer-1632-dspic33, explorer-1632-pic32, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-devkit-v1, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, uno-r4-wifi, msp-exp430g2et, msp-exp430fr2433) [node:uno]', 'error: uno: its firmware fw/echo.bin is not a .hex or an .elf [node:uno]']);
   assert.deepEqual(run(s => { Object.assign(N(s, 'fpga'), { module: null, board: null }); N(s, 'uno').board = null; }), [
-    'error: fpga: an FPGA node with no module [node:fpga]', 'error: fpga: an FPGA node with no board [node:fpga]', 'error: uno: a microcontroller with no board [node:uno]']);
+    'error: fpga: an FPGA with no module [node:fpga]', 'error: fpga: an FPGA with no board [node:fpga]', 'error: uno: a microcontroller with no board [node:uno]']);
   assert.deepEqual(run(s => { N(s, 'uno').firmware = 'fw/other.hex'; }), ['error: uno: no firmware fw/other.hex in the project [node:uno]']);
   assert.deepEqual(run(s => { N(s, 'uno').firmware = null; }), [], 'no firmware yet: not an error of the System');
 });

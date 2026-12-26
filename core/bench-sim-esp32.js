@@ -80,7 +80,7 @@ export function esp32Backend(g = globalThis, forced = null) {
  *  isolated; `node`: in Node, always), or null. */
 export function esp32Problem(g = globalThis, node = isNode) {
   if (typeof g.SharedArrayBuffer === 'function' && (node || g.crossOriginIsolated)) return null;
-  return `an ESP32 node runs in a page cross-origin isolated: ${isolationProblem(g) ?? 'no SharedArrayBuffer here'}`;
+  return `an ESP32 runs in a page cross-origin isolated: ${isolationProblem(g) ?? 'no SharedArrayBuffer here'}`;
 }
 
 /** The engines of the ESP32 nodes `ids` made, each its MicroPython loaded (before the System's run is built), on the

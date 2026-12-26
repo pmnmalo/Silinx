@@ -129,11 +129,11 @@ test('#9657 what needs a module, said as before: no EMIO line, no program, a reg
   await edit('n', { psEmio: null });
   const none = await errors();
   assert.equal(none.length, 1, none.join('\n'));
-  assert.match(none[0], /zybo: an FPGA node with no module/);
+  assert.match(none[0], /zybo: an FPGA with no module/);
   const b = await call('run_process', { project: 'n', process: 'implement', node: 'zybo' });
   assert.equal(b.isError, true, b.text);
   await edit('n', { psEmio: EMIO, ps: '' });
-  assert.ok((await errors()).some((m) => /zybo: an FPGA node with no module/.test(m)));
+  assert.ok((await errors()).some((m) => /zybo: an FPGA with no module/.test(m)));
 });
 
 // (LD0 lit while SW0 is on, once gcd(48, 36), in the PL, has given 12)

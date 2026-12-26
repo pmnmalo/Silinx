@@ -25,7 +25,7 @@ const FSM = JSON.stringify({ name: 'ctl', lang: 'vhdl', states: [{ id: 's0', nam
 
 test('#6157 related_view schematic: refused on a shield (a node that is no device) and on a microcontroller\'s drawing; an FPGA\'s as before', async () => {
   await ok('new_project_from_example', { name: 'uno', example: 'blinky-arduino' });
-  await fails('related_view', { project: 'uno', path: 'bench.circ.json', view: 'schematic' }, 'bench.circ.json: no hardware view on a node that is no device (a circuit, a shield: its drawing alone)');
+  await fails('related_view', { project: 'uno', path: 'bench.circ.json', view: 'schematic' }, 'bench.circ.json: no hardware view on a part that is no device (a circuit, a shield: its drawing alone)');
   await ok('write_file', { project: 'uno', path: 'uno/ctl.fsm.json', text: FSM });
   await fails('related_view', { project: 'uno', path: 'uno/ctl.fsm.json', view: 'schematic' }, 'uno/ctl.fsm.json: no hardware view on a microcontroller (its program is made from it)');
   await ok('new_project_from_example', { name: 'fpga', example: 'traffic-fpga' });
@@ -36,7 +36,7 @@ test('#6157 related_view schematic: refused on a shield (a node that is no devic
 // interface's the same, web/js/design-bench.js fileDevices: its HDL made, src/bench.vhd, the System's FPGA ran no more)
 test('#7426 related_view schematic: refused on a multi-device project\'s bench at its root', async () => {
   await ok('new_project_from_example', { name: 'multi', example: 'i2c-avr' });
-  await fails('related_view', { project: 'multi', path: 'bench.circ.json', view: 'schematic' }, 'bench.circ.json: no hardware view on a node that is no device (a circuit, a shield: its drawing alone)');
+  await fails('related_view', { project: 'multi', path: 'bench.circ.json', view: 'schematic' }, 'bench.circ.json: no hardware view on a part that is no device (a circuit, a shield: its drawing alone)');
 });
 
 test('#6160 a shield\'s circuit saved: no HDL file written (a node that is no device); convert_module finds no module of it', async () => {

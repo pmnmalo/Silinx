@@ -40,7 +40,7 @@ const asRun = (model, texts) => {
 function asDocument(pj, files, texts) {
   const sys = projectBenchModel(pj, { files, texts });
   const ported = withNodePins(sys.model, texts).system;
-  const nodes = ported.nodes.map(({ pins, bench, ...n }) => n);   // (its bench a circuit node, as the documents had it)
+  const nodes = ported.nodes.map(({ pins, bench, ...n }) => n);   // (its bench a circuit, as the documents had it)
   const doc = `${pj.name ?? 'example'}.sys.json`.replace(/\W(?=.*\.sys\.json$)/g, '_');
   const bench = JSON.parse(texts[sys.system]);
   const keys = new Set(Object.values(NODE_PROPS).flat());
@@ -68,7 +68,7 @@ test('#6477 every System example bench-only; its System made a document of befor
   assert.ok(n >= 33, `${n} examples`);
 });
 
-test('#6477 an FPGA node\'s interfaces on its board\'s pins: each port on a connector\'s pin named by it; any other kept', () => {
+test('#6477 an FPGA\'s interfaces on its board\'s pins: each port on a connector\'s pin named by it; any other kept', () => {
   const n = { id: 'fpga', board: 'basys2', interfaces: [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx' }, { name: 'bus', kind: 'i2c', scl: 'scl', sda: 'sda' }, { name: 'leds', kind: 'gpio', pins: ['led<0>'], dir: 'out' }] };
   assert.deepEqual(interfacePins(n, { tx: 'A3', rx: 'J3', scl: 'B2', 'led<0>': 'M5' }), [{ name: 'uart', kind: 'uart', tx: 'JA2', rx: 'JA3' }, { name: 'bus', kind: 'i2c', scl: 'JA1', sda: 'sda' },
     { name: 'leds', kind: 'gpio', pins: ['led<0>'], dir: 'out' }]);

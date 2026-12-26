@@ -64,8 +64,8 @@ const deviceItems = (page) => page.eval(async (ced) => {
     const mi = await until(() => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === 'Properties…'), 2000);
     if (!mi) { document.querySelector('body > .menu-popup')?.remove(); continue; }
     mi.click();
-    // (its node's block: the side panel's title 'Node <name>', its fields and buttons up to the next title)
-    const title = await until(() => [...document.querySelectorAll(`${ced} .circ-lib-title`)].find((t) => /^Node /.test(t.textContent.trim())));
+    // (its node's block: the side panel's title 'Device <name>', its fields and buttons up to the next title)
+    const title = await until(() => [...document.querySelectorAll(`${ced} .circ-lib-title`)].find((t) => /^Device /.test(t.textContent.trim())));
     if (!title) continue;
     for (let el = title.nextElementSibling; el && !el.classList.contains('circ-lib-title'); el = el.nextElementSibling) {
       for (const l of [el, ...el.querySelectorAll('label.asm-field')].filter((x) => x.matches?.('label.asm-field') && x.querySelector(':scope > .circ-node-in'))) fields.add(l.querySelector('span').textContent.trim());

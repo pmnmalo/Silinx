@@ -1,6 +1,6 @@
 // Tests of a drawing's generated code by its node's base language (#5486, core/drawing-code.js): a drawing in a System's
 // CPU node (base language C or C++) gets its C (a unit of its node's Arduino program, core/reactive-c.js generateUnit),
-// next to it as <module>.c (.cpp in C++); in an FPGA node, an FPGA project or at a System's root its HDL, as before (core/view-hdl.js); a schematic, a circuit and
+// next to it as <module>.c (.cpp in C++); in an FPGA, an FPGA project or at a System's root its HDL, as before (core/view-hdl.js); a schematic, a circuit and
 // a register map refused in a CPU node, with their messages; in a MicroPython node its MicroPython (core/reactive-py.js,
 // #5487), <module>.py, on an Arduino board the ESP32's, said; the node's GPIO interfaces named as the drawing's ports
 // give their pins.
@@ -53,7 +53,7 @@ test('a drawing in a C node: its unit of the node\'s program, the model\'s gener
   assert.deepEqual([cpp.lang, cpp.target, cpp.text], ['cpp', 'uno/traffic.cpp', want.code]);
   assert.deepEqual([drawnCodePath('uno/a.fsm.json', 'traffic'), drawnCodePath('a.fsm.json', 'x'), drawnCodePath('uno/a.fsm.json', 'y', 'cpp'), isCodeFile('uno/x.INO'), isCodeFile('uno/x.c'), isCodeFile('uno/x.cpp'), isCodeFile('src/x.vhd')],
     ['uno/traffic.c', 'src/x.c', 'uno/y.cpp', true, true, true, false]);
-  // (in an FPGA node, or none: its HDL, viewHdl's)
+  // (in an FPGA, or none: its HDL, viewHdl's)
   assert.deepEqual(drawingCode('fpga/traffic.fsm.json', TRAFFIC, { nodeLang: 'vhdl' }), viewHdl('fpga/traffic.fsm.json', TRAFFIC));
   assert.deepEqual(drawingCode('src/traffic.fsm.json', TRAFFIC), viewHdl('src/traffic.fsm.json', TRAFFIC));
 });
@@ -88,7 +88,7 @@ test('#5487 a drawing in a MicroPython node: its program, the model\'s generateM
   assert.equal(drawingC('esp/traffic.fsm.json', TRAFFIC, { lang: 'micropython' }).text, generateMicroPython(model).code);
   const uno = drawingC('uno/traffic.fsm.json', TRAFFIC, { lang: 'micropython', board: 'arduino-uno', pins: { phase: ['A0', 'A1', 'A2'] } });
   assert.deepEqual([uno.text, uno.target, uno.errors, uno.warnings], [generateMicroPython(model).code, 'uno/traffic.py', [],
-    ["uno/traffic.fsm.json: the node's board, the Arduino Uno, does not run MicroPython: its program is the ESP32 DevKit's, on its free pins"]]);
+    ["uno/traffic.fsm.json: the device's board, the Arduino Uno, does not run MicroPython: its program is the ESP32 DevKit's, on its free pins"]]);
   // (its errors and its warnings, the generator's, each with its path)
   assert.deepEqual(drawingC('esp/t.fsm.json', TRAFFIC, { lang: 'micropython', board: 'esp32', pins: { req: 'GPIO7' } }).errors, ["esp/t.fsm.json: GPIO7 is the ESP32 DevKit's flash memory's: 'req' cannot use it"]);
   assert.deepEqual(drawingC('esp/t.fsm.json', TRAFFIC.replace(/\bdone\b/g, 'pass'), { lang: 'micropython' }).warnings, ["esp/t.fsm.json: 'pass' is a word of Python or of MicroPython, or a name of the program's: it is pass_v in the program"]);
@@ -99,7 +99,7 @@ test('#5487 a drawing in a MicroPython node: its program, the model\'s generateM
 test('a path in a CPU node\'s folder: its board\'s program, not Silinx HLS\'s nor the FPGA\'s design (#5486); none in an FPGA project', () => {
   const cpu = inCpuNode(PJ, { files, texts });
   assert.deepEqual(['uno/f.c', 'UNO/t.fsm.json', 'fpga/f.c', 'src/f.c', 'f.c'].map(cpu), [true, true, false, false, false]);
-  assert.equal(hlsRefusal('uno/f.c', cpu), "uno/f.c is a microcontroller node's C: it is built for its board, not by Silinx HLS");
+  assert.equal(hlsRefusal('uno/f.c', cpu), "uno/f.c is a microcontroller's C: it is built for its board, not by Silinx HLS");
   assert.equal(hlsRefusal('src/f.c', cpu), null);
   const fpga = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/silinx.json'), 'utf8'));
   assert.equal(inCpuNode(fpga, { files: ['uno/f.c'] })('uno/f.c'), false);

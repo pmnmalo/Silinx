@@ -2,7 +2,7 @@
 // branch per node with its folder's rows (the FPGA node's module and its folder's other modules and packages, the
 // Arduino's firmware first and then its folder's sources); the rows in no node's folder under the project's row itself, the
 // project its bench (its top row, #6633, #6834). New
-// Source puts a source in the selected node's folder, in its base language (an FPGA node in Verilog), else in the first
+// Source puts a source in the selected node's folder, in its base language (an FPGA in Verilog), else in the first
 // FPGA node's. A CPU node's drawing: its last badge its node's language (C), in Portuguese too. No warnings. Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';

@@ -96,7 +96,7 @@ test('#5448 the refusals: no bootloader, a wrong baud rate, another chip, a byte
   slow.delay = async () => {};
   await assert.rejects(stk500Upload({ ...slow, read: (n) => slow.read(n, 5) }, image), /^Error: no bootloader answered after 10 tries/);
   await slow.close();
-  await assert.rejects(stk500Upload(direct(new Optiboot({ faults: { signature: [0x1e, 0x95, 0x14] } })), image), { message: 'the chip\'s signature is 0x1E 0x95 0x14, not 0x1E 0x95 0x0F: another chip than the node\'s board\'s' });
+  await assert.rejects(stk500Upload(direct(new Optiboot({ faults: { signature: [0x1e, 0x95, 0x14] } })), image), { message: 'the chip\'s signature is 0x1E 0x95 0x14, not 0x1E 0x95 0x0F: another chip than the device\'s board\'s' });
   const stuck = new Optiboot({ faults: { stuck: 3 } });
   await assert.rejects(stk500Upload(direct(stuck), image), { message: 'verification failed: the byte at 0x03 is 0xFF in the flash, 0xB9 in the firmware' });
   assert.equal(stuck.started, 0, 'not started after a failed verification');

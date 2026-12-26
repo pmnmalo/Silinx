@@ -2,7 +2,7 @@
 // server/msp430-program.js, server/bench-program.js), never a real board: mspdebug's, MSP430Flasher's and the USB
 // listing's stand-ins (test/fixtures/mspdebug-stub, test/fixtures/msp430flasher-stub, test/fixtures/usb-devices-stub).
 // Their command lines (mspdebug's tilib with prog and verify; MSP430Flasher's device, write, verify, VCC) and their lines
-// read back (their errors with what to do). A G2ET's node: Program Node finds its eZ-FET by its USB id, mspdebug programs
+// read back (their errors with what to do). A G2ET's node: Program Device finds its eZ-FET by its USB id, mspdebug programs
 // its .hex, the lines and the summary; MSP430Flasher when it is the one configured; no eZ-FET answering, a verify that
 // fails, neither tool here: each said, the job failed, the plan says the tool's availability; its board not seen: the
 // user may pick one; two LaunchPads connected: refused (#9287), a damaged .hex too (#9288); the MCP's program_board with node, its toolchain_info.

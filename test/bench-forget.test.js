@@ -74,7 +74,7 @@ test('#10577 a node\'s inputs not kept once told: none in memory, its state said
     it.save();
     assert.equal(given(node).length, 4);
     it.unkept(); type();
-    assert.deepEqual([given(node).length, it.unsaved], [0, 'the node\'s state cannot be saved: its inputs are not kept in this run']);
+    assert.deepEqual([given(node).length, it.unsaved], [0, 'the device\'s state cannot be saved: its inputs are not kept in this run']);
     assert.throws(() => it.save(), /its inputs are not kept in this run/);
   }
 });

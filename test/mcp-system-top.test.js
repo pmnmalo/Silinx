@@ -47,7 +47,7 @@ test('#6714 regression: set_top on a System document of an FPGA project refused 
   // (set_design_properties mode system no more: a lone device is a single device, format 6, #7925)
 });
 
-test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA node\'s folder that node\'s top, the System still the project\'s top; refused outside it', async () => {
+test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA\'s folder that node\'s top, the System still the project\'s top; refused outside it', async () => {
   await ok('new_project_from_example', { name: 's2', example: 'uart-avr' });
   const ent = n => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is\n  port (clk : in std_logic; led : out std_logic);\nend ${n};\narchitecture rtl of ${n} is\nbegin\n  led <= clk;\nend rtl;\n`;
   await ok('write_file', { project: 's2', path: 'fpga/other.vhd', text: ent('other') });
@@ -114,7 +114,7 @@ test('#7925 run_process with no device chosen on a bench of several devices: eve
 test('#5446 run_process node: a System\'s FPGA node synthesized on its own board; another process, or no such node, refused', async () => {
   await ok('new_project_from_example', { name: 'rp2', example: 'uart-avr' });
   const r = await ok('run_process', { project: 'rp2', process: 'synthesize', node: 'fpga', toolchain: 'silinx' });
-  assert.match(r.text, /^Process "synthesize" of <node fpga> completed successfully(?! with)/m);
+  assert.match(r.text, /^Process "synthesize" of <device fpga> completed successfully(?! with)/m);
   assert.ok(r.text.includes('fpga: its module uart on basys2 (250), its constraints fpga/uart.ucf, built in build/nodes/fpga/.'), r.text);
   assert.ok(fs.existsSync(path.join(P.projectDir('rp2'), 'build/nodes/fpga/build/open/uart.json')), 'its netlist in its own folder');
   await fails('run_process', { project: 'rp2', process: 'timing', node: 'fpga' }, 'node: a device of the bench runs synthesize, implement, bitstream or a simulation model (not timing)');
@@ -127,7 +127,7 @@ test('#5446 run_process node: a System whose node\'s id is no identifier refused
   const f = path.join(P.projectDir('rp3'), BENCH), bench = JSON.parse(fs.readFileSync(f, 'utf8'));
   bench.parts.find((p) => p.label === 'fpga').label = '../x';
   fs.writeFileSync(f, JSON.stringify(bench, null, 2));
-  await fails('run_process', { project: 'rp3', process: 'synthesize', node: '../x' }, `${BENCH}: '../x' is not a node's id: a letter, then letters, digits and _`);
+  await fails('run_process', { project: 'rp3', process: 'synthesize', node: '../x' }, `${BENCH}: '../x' is not a device's id: a letter, then letters, digits and _`);
   assert.equal(fs.existsSync(path.join(P.projectDir('rp3'), 'build')), false, 'nothing built');
 });
 

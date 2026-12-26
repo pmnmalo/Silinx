@@ -110,9 +110,9 @@ test('#5581 each kind of link\'s open end: a UART\'s a terminal (its id free), a
 });
 
 test('#5581 refused: a node it has not, a terminal, none', () => {
-  assert.deepEqual(runningSystem(uartAvr(), ['fpga', 'x']), { error: 'x: no such node to run in uart_avr (its nodes: uno, fpga)' });
-  assert.deepEqual(runningSystem(mixed(), ['term']), { error: 'term: no such node to run in mix (its nodes: uno, fpga, board)' });
-  assert.deepEqual(runningSystem(uartAvr(), []), { error: 'no node of uart_avr is chosen to run' });
+  assert.deepEqual(runningSystem(uartAvr(), ['fpga', 'x']), { error: 'x: no such device to run in uart_avr (its devices: uno, fpga)' });
+  assert.deepEqual(runningSystem(mixed(), ['term']), { error: 'term: no such device to run in mix (its devices: uno, fpga, board)' });
+  assert.deepEqual(runningSystem(uartAvr(), []), { error: 'no device of uart_avr is chosen to run' });
   assert.equal(runRefusal(uartAvr(), null), null);
   assert.equal(runRefusal(uartAvr(), ['uno', 'fpga']), null);
 });
@@ -126,17 +126,17 @@ test('#5581 the Emulation Properties\' nodes in silinx.json: kept in the documen
   // (both: the setting left out; other System settings kept)
   assert.deepEqual(withEmulateNodes({ ...one, system: { ...one.system, other: 1 } }, sys, ['fpga', 'uno']), { name: 'ua', top: '', system: { other: 1 } });
   assert.deepEqual(withEmulateNodes(one, sys, null), { name: 'ua', top: '' });
-  assert.deepEqual(withEmulateNodes(pj, sys, ['x']), { error: 'x: no such node to run in uart_avr (its nodes: uno, fpga)' });
-  assert.deepEqual(withEmulateNodes(pj, sys, []), { error: 'no node of uart_avr is chosen to run' });
+  assert.deepEqual(withEmulateNodes(pj, sys, ['x']), { error: 'x: no such device to run in uart_avr (its devices: uno, fpga)' });
+  assert.deepEqual(withEmulateNodes(pj, sys, []), { error: 'no device of uart_avr is chosen to run' });
   // (a node renamed or removed since: not run; every node left: null)
   assert.deepEqual(emulateNodesOf({ system: { emulate: { nodes: ['old', 'fpga'] } } }, sys), ['fpga']);
   assert.equal(emulateNodesOf({ system: { emulate: { nodes: ['fpga', 'uno', 'old'] } } }, sys), null);
 });
 
-test('#5581 a run\'s name: Simulate Bench, Simulate Node <id> for one node (#8051: no Emulate\'s)', () => {
+test('#5581 a run\'s name: Simulate Bench, Simulate Device <id> for one node (#8051: no Emulate\'s)', () => {
   assert.equal(runName('Simulate', null), 'Simulate Bench');
   assert.equal(runName('Simulate', ['fpga', 'uno']), 'Simulate Bench');
-  assert.equal(runName('Simulate', ['uno']), 'Simulate Node uno');
+  assert.equal(runName('Simulate', ['uno']), 'Simulate Device uno');
 });
 
 test('#5581 a GPIO input held at 0, its link cut: in the engine, the Uno\'s D4 (an input with its pull-up, copied to D13) reads 0, not its pull-up\'s 1; the plan says so', async () => {
@@ -175,8 +175,8 @@ test('#5581 the Simulation Properties in silinx.json: the nodes, the run\'s time
   assert.deepEqual(withSimulateSettings(set, sys, { nodes: null, ms: SIMULATE_MS, stimulus: '' }), { name: 'ua' });
   assert.deepEqual(withSimulateSettings(set, sys, { nodes: ['uno', 'fpga'] }).system.simulate, { ms: 20, stimulus: 'ua.stim.json' });
   const no = (s, error, files = ['ua.stim.json']) => assert.deepEqual(withSimulateSettings(pj, sys, s, files), { error });
-  no({ nodes: ['x'] }, 'x: no such node to run in uart_avr (its nodes: uno, fpga)');
-  no({ nodes: [] }, 'no node of uart_avr is chosen to run');
+  no({ nodes: ['x'] }, 'x: no such device to run in uart_avr (its devices: uno, fpga)');
+  no({ nodes: [] }, 'no device of uart_avr is chosen to run');
   no({ ms: 0 }, 'its run\'s time: more than 0 and at most 10000 ms (10 s)');
   no({ ms: 20000 }, 'its run\'s time: more than 0 and at most 10000 ms (10 s)');
   no({ stimulus: 'a.json' }, 'a.json: a stimulus file is a .stim.json');

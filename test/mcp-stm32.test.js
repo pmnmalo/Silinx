@@ -97,7 +97,7 @@ test('#6647 #7817 run_process firmware: this computer\'s arm-none-eabi-gcc build
     assert.equal(b.isError, false, b.text);
     assert.ok(lines(b.text).includes('bluepill: its program (1 C and assembly file(s) of bluepill/) for the STM32F103C8 (Blue Pill), by clang and lld in WebAssembly on this computer.'), b.text);
     assert.ok(lines(b.text).some(l => /^bluepill: its firmware bluepill\/build\/bluepill\.hex, \d+ byte\(s\) of flash\.$/.test(l)), b.text);
-    assert.equal(lines(b.text).at(-1), 'Process "firmware" of <node bluepill> completed successfully (clang and lld in WebAssembly).');
+    assert.equal(lines(b.text).at(-1), 'Process "firmware" of <device bluepill> completed successfully (clang and lld in WebAssembly).');
     assert.deepEqual(lines(b.text).filter(l => /^(WARNING|ERROR)/.test(l)), []);
   }
 });
@@ -107,7 +107,7 @@ test('#9039 edit_circuit gives an STM32 board its SPI1 as its Properties\' + SPI
   const e = await ok('edit_circuit', { project: 'sp', path: 'bench.circ.json', operations: [
     { op: 'add', type: 'nucleo-f401re', at: [0, 0], label: 'nu' }, { op: 'add', type: 'bluepill', at: [200, 0], label: 'bp' },
     { op: 'interface', id: 'NU1', add: { kind: 'spi', hz: 1e6 } }, { op: 'interface', id: 'BP1', add: { kind: 'spi' } }] });
-  assert.deepEqual(lines(e.text).filter(l => /SPI1/.test(l)), ['NU1 (node nu): nu.SPI1 added', 'BP1 (node bp): bp.SPI1 added']);
+  assert.deepEqual(lines(e.text).filter(l => /SPI1/.test(l)), ['NU1 (device nu): nu.SPI1 added', 'BP1 (device bp): bp.SPI1 added']);
   const c = await call('check_drawing', { project: 'sp', file: 'bench.circ.json' });
   assert.deepEqual(lines(c.text).filter(l => /SPI/.test(l)), ['  SPI1: SPI 1000000 Hz mode 0, SCK PA5, MOSI PA7, MISO PA6, SS PB6', '  SPI1: SPI 125000 Hz mode 0, SCK PA5, MOSI PA7, MISO PA6, SS PA4', NOT_SIMULATED]);
   const two = await call('edit_circuit', { project: 'sp', path: 'bench.circ.json', operations: [{ op: 'interface', id: 'NU1', add: { kind: 'spi' } }] });
@@ -119,7 +119,7 @@ test('#9039 edit_circuit gives an STM32 board its I2C1 as its Properties\' + I²
   const e = await ok('edit_circuit', { project: 'ic', path: 'bench.circ.json', operations: [
     { op: 'add', type: 'nucleo-f401re', at: [0, 0], label: 'nu' }, { op: 'add', type: 'bluepill', at: [200, 0], label: 'bp' },
     { op: 'interface', id: 'NU1', add: { kind: 'i2c', hz: 400000 } }, { op: 'interface', id: 'BP1', add: { kind: 'i2c' } }] });
-  assert.deepEqual(lines(e.text).filter(l => /I2C1/.test(l)), ['NU1 (node nu): nu.I2C1 added', 'BP1 (node bp): bp.I2C1 added']);
+  assert.deepEqual(lines(e.text).filter(l => /I2C1/.test(l)), ['NU1 (device nu): nu.I2C1 added', 'BP1 (device bp): bp.I2C1 added']);
   const c = await call('check_drawing', { project: 'ic', file: 'bench.circ.json' });
   assert.deepEqual(lines(c.text).filter(l => /I²C/.test(l)), ['  I2C1: I²C 400000 Hz, SCL PB8, SDA PB9', '  I2C1: I²C 100000 Hz, SCL PB6, SDA PB7', NOT_SIMULATED]);
   const two = await call('edit_circuit', { project: 'ic', path: 'bench.circ.json', operations: [{ op: 'interface', id: 'BP1', add: { kind: 'i2c' } }] });

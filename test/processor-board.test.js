@@ -146,7 +146,7 @@ test('#6086 a single device project\'s processor node: its node on a processor b
     assert.equal(processorNodeOf(sys)?.id, r.node, b.id);
     assert.equal(processorNodeOf(sys).board, b.id, b.id);
   }
-  // (an FPGA node before it: the processor board's node; a node of kind mcu on no processor board: none)
+  // (an FPGA before it: the processor board's node; a node of kind mcu on no processor board: none)
   const sys = { nodes: [{ id: 'fpga', kind: 'fpga', board: 'basys2-250' }, { id: 'uno', kind: 'mcu', board: 'arduino-uno' }] };
   assert.equal(processorNodeOf(sys), sys.nodes[1]);
   assert.equal(processorNodeOf({ nodes: [{ id: 'u', kind: 'mcu', board: 'basys2-250' }, { id: 'f', kind: 'fpga' }] }), undefined);

@@ -182,7 +182,7 @@ export function psNodeOfProject(name, pj, files, texts, node, tool) {
   if (node == null || node === '') return no(`node: the device whose PS program is compiled (its Zynq devices: ${zynq.map((n) => n.id).join(', ') || 'none'})`);
   const n = r.model.nodes.find((x) => x.id === node);
   if (!n) return no(`no device '${node}' on the bench of '${name}' (its Zynq devices: ${zynq.map((x) => x.id).join(', ') || 'none'})`);
-  if (!zynq.includes(n)) return no(`${n.id}: not an FPGA node on a Zynq board (${zynqBoardsSaid()}): no processing system`);
+  if (!zynq.includes(n)) return no(`${n.id}: not an FPGA on a Zynq board (${zynqBoardsSaid()}): no processing system`);
   return { node: n };
 }
 

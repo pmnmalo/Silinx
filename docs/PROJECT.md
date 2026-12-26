@@ -150,8 +150,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   its old name again, and the error says so, or that it could not be put back (#10942). Unset as Top Module leaves the constraints in the project as they
   are (the maintainer's decision of 2026-12-13). The examples are laid out so too (the maintainer's decision of
   2026-12-13): each FPGA example's constraints file is named after its top in `examples/` itself (`stopwatch-fpga`'s
-  `constraints/stopwatch.ucf`, `traffic-fpga`'s `constraints/top.ucf`), a multi-device example's after its node's top in
-  its node's folder (`uart-avr`'s `fpga/uart.ucf`), so a project made from one has it as it is. A test design
+  `constraints/stopwatch.ucf`, `traffic-fpga`'s `constraints/top.ucf`), a multi-device example's after its device's top in
+  its device's folder (`uart-avr`'s `fpga/uart.ucf`), so a project made from one has it as it is. A test design
   (`test-designs/`) has it named after its top as its copy is made (`core/top-constraints.js` topNamedProject), and an
   example's link compares the project with it so named. **Format 7**: a project of before format 7 that opens (trusted, as every
   migration) has each device's file named otherwise renamed after its top, once, one version kept first, the console
@@ -310,7 +310,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **Reserved names** (#7426, #8610): `src`, `sim`, `lib`, `constraints`, `build` and `labs` are the project root's own
   folders (the bench's sources and test benches, the Library, a device's constraints, Silinx's outputs, New Source's guided
   labs), so no device's folder (its part's label) may take one of them, in any case, whether the folder is there yet or
-  not: a rename to one (its Properties…' Id, a node's on the bench), a new device so named and the MCP's `edit_circuit`
+  not: a rename to one (its Properties…' Id, a device's on the bench), a new device so named and the MCP's `edit_circuit`
   are refused with a console message
   (`core/bench-layout.js` reservedNameError); a default name is never one of them (`core/device-folder.js` deviceFolderName). A project of before with a
   device so named has it renamed `<name>_2` as it opens, its folder, files and bench with it, the console warning
@@ -355,7 +355,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     taken since. A move or a copy of a module takes the one of its row's place; the MCP's `rename_module`, `move_module`, `move_to_library` and
     `copy_module`, given a name several places have, ask whose (`node`), naming them. Two devices whose files declare one name
     (each its own `top`) each use their own (#10308, `core/device-sources.js`): what a device's run (Try it,
-    Simulate Bench, Simulate Node, on both engines), its Check Syntax, Check Bench, I/O Pin Planning and Set as Top
+    Simulate Bench, Simulate Device, on both engines), its Check Syntax, Check Bench, I/O Pin Planning and Set as Top
     Module read is its folder's module, then the Library's, then the rest of the project's (of several there, the last read); its build reads its folder
     and the Library's modules it lists alone, in the same order. Only the module (entity with its architectures, package) whose
     name is taken gives way: the others of its file stay, so that no flow is given two of one name. A module run by its name (a test bench simulated, a regression's check, Verify,
@@ -388,7 +388,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     was taken back.") or names the files that could not be put back, and the command can be tried again; so with Move to ▸,
     a module given to another place, Rename Module, Implement in…, Convert to Schematic and a device's change (Change…,
     `change_device`), its folder renamed back, its rename and its removal (its folder moved back from the trash), Rename
-    Folder…, and the MCP's `set_design_properties` and `edit_circuit` (#9369); a node renamed on the bench has its
+    Folder…, and the MCP's `set_design_properties` and `edit_circuit` (#9369); a device renamed on the bench has its
     folder's old name again until the bench can be saved. **Remove of a used Library module** (#8231, the maintainer's): its uses named, asked first **Make Local
     Copies** (Make Local Copy at each place that uses it: each device listing it or whose top it is, the bench for its
     chips) or **Remove** (its uses on the bench removed with it, its instances in modules then shown missing), or Cancel;
@@ -889,7 +889,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   FPGA whose sources sit in its folder's `src/` (or at the root) as its row under the bench's; else each device its row,
   its folder's. No kind of project is named or told apart: the rows follow what the bench holds.
 * **The MCP's reports read the bench** (#7925, `core/project-devices.js` `devicesApart`): `project_info` and
-  `list_projects` say a project's devices each in its folder (its tree the bench's devices', its `nodes` line, no board or
+  `list_projects` say a project's devices each in its folder (its tree the bench's devices', its `devices` line, no board or
   device of the project's own) when its bench holds some device and not one FPGA alone whose project holds its
   constraints file; with no device on the bench, its tree is the bench's alone; never by its profile. They say no start,
   mode, kind nor profile (#7925 A2c), each project its `devices` (`list_projects`' line: `on its bench uno, fpga` or `no

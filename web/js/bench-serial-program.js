@@ -1,5 +1,5 @@
 // An Arduino node's firmware loaded on its board over Web Serial, in the browser (#5448, docs/SPECIFICATION.md, Real boards):
-// its Program Node in the browser edition, and in the local server's when the user chooses Web Serial for its board (the
+// its Program Device in the browser edition, and in the local server's when the user chooses Web Serial for its board (the
 // server does not see it, or has no arduino-cli). Its image (a .hex or an .elf: the node's firmware, or its sketch's
 // build) read and checked (core/avr-firmware.js), its board's port asked for among the board's USB ids, then its
 // bootloader's STK500 (core/stk500.js: reset by DTR, sync, the chip's signature, the pages written and read back). Its

@@ -299,7 +299,7 @@ test('#5482 MCP: run_process firmware on a PIC24 node, its errors, warnings and 
   const name = await project({ 'pic/main.c': '#warning check the baud\nint main(void) { for (;;); }\n' });
   const r = await tool('run_process').run({ project: name, process: 'firmware', node: 'pic' });
   assert.equal(r.isError, false);
-  assert.ok(r.text.includes('Process "firmware" of <node pic> completed successfully with 1 warning(s) (XC16).'), r.text);
+  assert.ok(r.text.includes('Process "firmware" of <device pic> completed successfully with 1 warning(s) (XC16).'), r.text);
   assert.deepEqual([r.data.toolchain, r.data.ok, r.data.errors, r.data.warnings], ['xc16', true, [], ['WARNING: pic/main.c:1:2: #warning check the baud']]);
   assert.deepEqual(r.data.locations, [{ severity: 'warning', text: 'WARNING: pic/main.c:1:2: #warning check the baud', file: 'pic/main.c', line: 1, col: 2 }]);
   await P.writeFile(name, 'pic/main.c', 'int main(void) {\n#error nope\n}\n');
@@ -307,7 +307,7 @@ test('#5482 MCP: run_process firmware on a PIC24 node, its errors, warnings and 
   assert.equal(e.isError, true);
   assert.deepEqual(e.data.errors, ['ERROR: pic/main.c:2:2: #error nope', 'ERROR: pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the device(s) pic failed']);
   assert.deepEqual(e.data.warnings, []);
-  await assert.rejects(tool('run_process').run({ project: name, process: 'firmware', node: 'pic', toolchain: 'ise' }), { message: 'toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler; a PIC16\'s C by Silinx\'s own compiler): no toolchain to choose' });
+  await assert.rejects(tool('run_process').run({ project: name, process: 'firmware', node: 'pic', toolchain: 'ise' }), { message: 'toolchain: a firmware is compiled by its device\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler; a PIC16\'s C by Silinx\'s own compiler): no toolchain to choose' });
   const t = await tool('toolchain_info').run({});
   assert.equal(t.text.split('\n').find(l => l.startsWith('XC16')), 'XC16 2.10 (a PIC24\'s Build): available, on this computer: XC16 2.10 installed here.');
   assert.deepEqual(t.data.xc16, { available: true, via: 'local', version: '2.10', reason: 'XC16 2.10 installed here', local: 'XC16 2.10 installed here', remote: 'not used (config.json\'s xc16.mode is local)' });

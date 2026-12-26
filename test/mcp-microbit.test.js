@@ -63,7 +63,7 @@ test('#6646 regression (#6323): a micro:bit\'s program reaches nothing of this c
   await ok('new_project', { name: 'mb3', board: 'microbit-v2' });
   await ok('write_file', { project: 'mb3', path: 'microbit/main.py', text: `import js, _silinx\nprint("calling")\n_silinx.line.constructor("return process")().getBuiltinModule("node:fs").writeFileSync(${JSON.stringify(mark)}, "x")\nprint("wrote")\n` });
   const s = await call('simulate', { project: 'mb3', time_ns: 10e6 });
-  const refused = "a MicroPython node's program reaches no JavaScript but its node's (machine, microbit, time): js and jsffi give it nothing to call";
+  const refused = "a MicroPython device's program reaches no JavaScript but its device's (machine, microbit, time): js and jsffi give it nothing to call";
   assert.equal(s.isError, false, s.text);
   assert.deepEqual(s.data.terminals, { 'microbit.repl': `calling\n${refused}\n` });
   assert.deepEqual([s.data.errors, s.data.warnings], [[`microbit: its program: ${refused}`], []]);

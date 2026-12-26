@@ -185,7 +185,7 @@ const MSP430_ASM = {
 
 // a MicroPython file's: its functions, their arguments (Python's), one called on its node as Simulate runs it
 const PY = {
-  title: ['The function called: one of this file\'s', 'Its arguments, as Python\'s, separated by commas', 'Call the function on its node, as Simulate runs it'],
+  title: ['The function called: one of this file\'s', 'Its arguments, as Python\'s, separated by commas', 'Call the function on its device, as Simulate runs it'],
   async list(d) {
     const { pyFunctions } = await import('/core/try-python.js');
     const fns = pyFunctions(d.editor.getValue());
@@ -209,7 +209,7 @@ const PY = {
 export async function toggleTryRoutine(d, el, path, btn) {
   if (d.tryPanel) { d.tryPanel.remove(); d.tryPanel = null; d.tryDock?.destroy(); d.tryDock = null; el.querySelector('.try-routine-host > .dock-preview')?.remove(); btn?.classList.remove('active'); return; }
   const node = nodeOf(path);
-  if (!node) { logError(`Try it: ${path} is in no processor node's folder`); return; }
+  if (!node) { logError(`Try it: ${path} is in no processor's folder`); return; }
   const build = mcuBoard(node.board)?.build;
   const kind = /\.(asm|s)$/i.test(path) ? (build === 'msp430' ? MSP430_ASM : build === 'stm32' || build === 'ra4m1' ? STM32_ASM : ASM) : /\.py$/i.test(path) ? PY : isXc16(node) ? PIC24_C : build === 'stm32' || build === 'ra4m1' ? STM32_C : build === 'rp2040' ? RP2040_C : build === 'esp32c3' ? ESP32C3_C : build === 'msp430' ? MSP430_C : C;
   const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });

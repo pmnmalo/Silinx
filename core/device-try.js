@@ -66,7 +66,7 @@ function drawing(n, files, texts) {
   if (!n.module) return { error: `${n.id}: no top module to try (its Top module, in its Properties)` };
   const own = Object.fromEntries(Object.entries(texts).filter(([p]) => relInNode(p, n.id) != null && TRY_DRAWING.test(p)));
   const file = tryDrawing(own, n.module);
-  return file ? { file } : { error: `${n.id}: its top module ${n.module} is no drawing (a schematic, a state diagram, a Petri net, an ASM chart or a circuit): Simulate Node runs it` };
+  return file ? { file } : { error: `${n.id}: its top module ${n.module} is no drawing (a schematic, a state diagram, a Petri net, an ASM chart or a circuit): Simulate Device runs it` };
 }
 
 // each node kind's Try it (#6051: by a table, not by its kind's name): what it opens, how it finds it, whether it reads

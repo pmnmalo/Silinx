@@ -37,7 +37,7 @@ test('#7863 a PIC24 takes no schematic: move_module, make_local_copy refused; a 
   // a state diagram is a PIC24's: moved (its C made from it)
   await ok('new_source', { project: 'up', type: 'fsm', name: 'seq', node: 'fpga' });
   const m = await ok('move_module', { project: 'up', module: 'seq', to: 'pic' });
-  assert.equal(m.text, "Move to pic: seq (fpga/seq.vhd → pic/seq.vhd, fpga/seq.fsm.json → pic/seq.fsm.json); pic/seq.fsm.json: its node's language is C: its file is now pic/seq.c (pic/seq.vhd removed).");
+  assert.equal(m.text, "Move to pic: seq (fpga/seq.vhd → pic/seq.vhd, fpga/seq.fsm.json → pic/seq.fsm.json); pic/seq.fsm.json: its device's language is C: its file is now pic/seq.c (pic/seq.vhd removed).");
 });
 
 test('#7863 the Library takes no register map: move_to_library and move_module refused', async () => {

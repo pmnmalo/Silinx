@@ -173,7 +173,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   pins the PIM puts it on, MCLR on its pin 13 and the MCLR button, its supplies to VDD_PIM and GND; the LEDs D3-D10, the
   buttons S3-S6, R6, the TC1047A, the MCP2221A's UART, the crystal Y3, the 25LC256 and its CS jumper J27, the LCD (the
   mikroBUS sockets, the Pmod footprints and the USB jumpers not wired). The wires are the board's: drawn
-  whatever the program does, none selected, moved or deleted. A double click on the chip opens the program (its node's:
+  whatever the program does, none selected, moved or deleted. A double click on the chip opens the program (its device's:
   the sketch, `core/device-try.js`). The MCP's `check_drawing` with `inside` says it, a line a board (`Inside uno (Arduino
   Uno): ATMEGA328P PDIP28, its pins wired by the board: PC6 → RESET, RESET button; PD0 → D0, 16U2 TX; …`), and gives each
   board's chip, pins and wires in its data.
@@ -255,7 +255,7 @@ generated HDL and the MCP server.
 | | 7-segment display (common cathode and common anode, with its point), LED bar (10) | 2 |
 | | character LCD 16×2 (HD44780, #5330): its 16 pins in a row (VSS, VDD, V0, RS, RW, E, D0..D7, A, K), its controller simulated (a write on E's falling edge, RS a command or a character, 8-bit or 4-bit mode as LiquidCrystal drives it, the cursor and display shifts), its two lines drawn on its glass; off until its program turns it on; its RW tied to GND (reads are not simulated). In the HDL an instance of its own entity, simulation only, that reports its lines after each write (`LCD1 \|Hello …\|`), in VHDL and in Verilog | 5 |
 | | graphic OLED 128×64 (SSD1306 on I²C, #5336): its 4 pins as the common module's (GND, VCC, SCL, SDA), its I²C peripheral at 0x3C (each byte acknowledged, SDA pulled low; a read not simulated) and its controller simulated (the control byte, the addressing modes, the column and page addresses, the charge pump, remap, COM scan, inverse), its 128×64 pixels drawn as they light; SCL and SDA each need a pull-up (the check says so). In the HDL an instance of its own entity, simulation only, that reports what it shows after each STOP (`OLED1 on 14 0 0 0 0 0 0 0`), in VHDL and in Verilog | 5 |
-| | servo SG90 (PWM, #5347), in the Outputs: its 3 wires (GND, VCC, its signal), each pulse measured (0.5 ms 0°, 2.5 ms 180°, every 20 ms), its arm drawn moving to the angle at its speed (60° in 0.1 s); a pulse or a period that is no servo's said. Driven by an Arduino's PWM or an FPGA's through a circuit node. In the HDL an instance of its own entity, simulation only, saying each angle its pulses ask for (`M1 to 135`) | 5 |
+| | servo SG90 (PWM, #5347), in the Outputs: its 3 wires (GND, VCC, its signal), each pulse measured (0.5 ms 0°, 2.5 ms 180°, every 20 ms), its arm drawn moving to the angle at its speed (60° in 0.1 s); a pulse or a period that is no servo's said. Driven by an Arduino's PWM or an FPGA's through a circuit. In the HDL an instance of its own entity, simulation only, saying each angle its pulses ask for (`M1 to 135`) | 5 |
 | | temperature sensor LM75 (I²C, #5342), in the Inputs: a DIP-8 (SDA, SCL, OS, GND, A2, A1, A0, VCC), its I²C peripheral at 0x48 + A2..A0 read and written (the pointer; the temperature, 9 bits, 0.5 °C; the configuration; THYST and TOS), its OS output (open drain) in comparator or interrupt mode; its temperature set while trying it (its − and +, its Properties' Temperature, the bench's Try it, the MCP's controls). In the HDL an instance of its own entity, simulation only, answering with its saved temperature and saying each byte it sends (`U1 sends 25`) | 5 |
 | | 4×4 matrix keypad (#5364), in the Inputs: a membrane keypad (1 2 3 A / 4 5 6 B / 7 8 9 C / * 0 # D), its ribbon's 8 pins (R1..R4, C1..C4); each key joins its row to its column while pressed (held while the mouse is down in Try it; two keys at once, and a real keypad's ghosting); each key an input of the HDL (KP1_1 … KP1_star, KP1_hash, KP1_D); scanned by a program through the bench's own circuit (its rows driven low one at a time, its columns pulled up and read) | Systems |
 | | Rotary encoder (#5451), in the Inputs: a KY-040 module, its pins CLK (A), DT (B), SW, + and GND; turning it joins CLK and DT to GND in quadrature (A first clockwise), 20 detents a turn, its pull-ups holding them high; its knob pushes SW to GND (no pull-up: the program's). In Try it, ↺ and ↻ turn it a detent and the knob is pushed; try_it turns it by its id (+n, −n). Its turns and its switch are inputs of the HDL | 5 |
@@ -989,7 +989,7 @@ standard), `wireStyle` (when not Direct), `description`, `spiHz`, `system`, `mod
 module, #7925) and `cables` (a bench's communication cables, #6328), and a part's own settings: a module's chip's
 `generics`, a clock's `hz`, a sensor's values (`temp`, `hum`, `cm`, `lux`, `pos`, `duty`), an analog part's (`ohms`, `farads`, a
 generator's `hz`, `vhigh`, `vlow` and its wave), the PIR's `hold` and `retrigger`, the oscilloscope's settings and a
-board's or an instrument's node settings. The file is plain JSON. Silinx's drawing
+board's or an instrument's device settings. The file is plain JSON. Silinx's drawing
 merge takes it (#4203, `core/drawing-merge.js`): two versions merged object by object, never as text.
 
 ## The phases

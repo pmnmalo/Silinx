@@ -70,6 +70,6 @@ test('#8301 pin_planning node: a device with no file gets <id>/<module>.ucf; its
   // (its top unset: the interface's message, its file as it was)
   await ok('unset_top', { project: 'b3', top: 'top', node: 'fpga' });
   const before = await P.readFile('b3', 'fpga/top.ucf');
-  await fails('pin_planning', { project: 'b3', node: 'fpga', auto: true }, 'fpga: an FPGA node with no module');
+  await fails('pin_planning', { project: 'b3', node: 'fpga', auto: true }, 'fpga: an FPGA with no module');
   assert.equal(await P.readFile('b3', 'fpga/top.ucf'), before);
 });

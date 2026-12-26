@@ -92,7 +92,7 @@ async function planNode(name, pj, node, { clear, auto, pins, attributes }) {
   const n = fpgas.find(x => String(x.id).toLowerCase() === String(node).toLowerCase());
   if (!n) throw toolError(`node: no FPGA device '${node}' on the bench (${fpgas.map(x => x.id).join(', ') || 'none'})`);
   // (the interface's messages, web/js/bench-constraints-ui.js openNodePins)
-  if (!n.module) throw toolError(`${n.id}: an FPGA node with no module`);
+  if (!n.module) throw toolError(`${n.id}: an FPGA with no module`);
   const device = nodeDevice(n), board = nodeBoard(n);
   if (!device) throw toolError(`${n.id}: no FPGA board '${n.board}'`);
   const tree = await P.fileTree(name), path = nodeConstraintsIn(n, tree), has = tree.includes(path);

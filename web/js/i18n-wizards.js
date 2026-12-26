@@ -185,8 +185,8 @@ export const WIZARDS_PT_PATTERNS = [
   [/^(\w+) is a module of the bench\. Move it into (.+) and make it its top module\?$/, (m, mod, to) => `${mod} é um módulo da bancada. Movê-lo para ${to.replaceAll(' or ', ' ou ')} e fazer dele o seu módulo de topo?`],
   [/^(\S+): '(.+)', the top module of (\S+), is a module of the bench: an FPGA board's top module is a module of its folder \(left as it is, (and still built|but not built with several devices on the bench): (move it into \S+, its row's Move to ▸ \S+|a circuit is no source of an FPGA, its Convert to Schematic makes a schematic, which can move into \S+)\)$/,
     (m, f, mod, d, built, way) => `${f}: '${mod}', o módulo de topo de ${d}, é um módulo da bancada: o módulo de topo de uma placa FPGA é um módulo da sua pasta (deixado como está, ${built === 'and still built' ? 'e ainda construído' : 'mas não construído com vários dispositivos na bancada'}: ${way.startsWith('a circuit') ? `um circuito não é código de uma FPGA, o seu Converter em Esquema faz um esquema, que pode ir para ${d}` : `mova-o para ${d}, Mover para ▸ ${d} da sua linha`})`],
-  [/^'(.+)' is in the folder of (\S+), a (.+) node: only an FPGA node has a top module, a microcontroller a program$/,
-    (m, mod, n, k) => `'${mod}' está na pasta de ${n}, um nó ${{ Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k] ?? k}: só um nó FPGA tem módulo de topo, um microcontrolador um programa`],
+  [/^'(.+)' is in the folder of (\S+) \((.+)\): only an FPGA has a top module, a microcontroller a program$/,
+    (m, mod, n, k) => `'${mod}' está na pasta de ${n} (${{ Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k] ?? k}): só uma FPGA tem módulo de topo, um microcontrolador um programa`],
   // (a microcontroller's program as its top, #7197)
   [/^(Set as Top Module: )?(\S+) is now (\S+)'s program, its top \(its firmware (\S+)\)\.?$/,
     (m, p, f, n, fw) => `${p ? 'Definir como Módulo de Topo: ' : ''}${f} é agora o programa de ${n}, o seu topo (o seu firmware ${fw})${m.endsWith('.') ? '.' : ''}`],

@@ -85,8 +85,8 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   await P.updateProject(name, () => next);
   // (what was given said)
   const on = emulateNodesOf(next, r.system), mods = emulateModelsOf(next, r.system), sim = simulateSettingsOf(next, r.system), said = [];
-  if (nodes !== undefined) said.push(`The bench's Try it runs ${on ? on.join(', ') : 'every node'}${Object.entries(mods).map(([id, m]) => `, ${id} on its ${MODEL_NAMES[m]} model`).join('')}`);
-  if (simulation !== undefined) said.push(`Simulate Bench runs ${sim.nodes ? sim.nodes.join(', ') : 'every node'} for ${sim.ms} ms${sim.stimulus ? `, its stimulus ${sim.stimulus}` : ''}${sim.breakpoints.length ? `, its breakpoints ${sim.breakpoints.map(b => `${b.file}:${b.line}`).join(', ')}` : ''}${sim.triggers.length ? `, its triggers ${sim.triggers.map(triggerText).join('; ')}` : ''}${sim.real.length ? `, its real boards ${sim.real.join(', ')}` : ''}`);
+  if (nodes !== undefined) said.push(`The bench's Try it runs ${on ? on.join(', ') : 'every device'}${Object.entries(mods).map(([id, m]) => `, ${id} on its ${MODEL_NAMES[m]} model`).join('')}`);
+  if (simulation !== undefined) said.push(`Simulate Bench runs ${sim.nodes ? sim.nodes.join(', ') : 'every device'} for ${sim.ms} ms${sim.stimulus ? `, its stimulus ${sim.stimulus}` : ''}${sim.breakpoints.length ? `, its breakpoints ${sim.breakpoints.map(b => `${b.file}:${b.line}`).join(', ')}` : ''}${sim.triggers.length ? `, its triggers ${sim.triggers.map(triggerText).join('; ')}` : ''}${sim.real.length ? `, its real boards ${sim.real.join(', ')}` : ''}`);
   return { text: `${name}: ${said.join('; ')}.`, data: { project: name, ...(nodes !== undefined ? { tryNodes: on ?? runnableNodes(r.system), tryModels: mods } : {}),
     ...(simulation !== undefined ? { simulation: { nodes: sim.nodes ?? runnableNodes(r.system), ms: sim.ms, stimulus: sim.stimulus, ...(sim.breakpoints.length ? { breakpoints: sim.breakpoints } : {}), ...(sim.triggers.length ? { triggers: sim.triggers } : {}), ...(sim.real.length ? { real: sim.real } : {}) } } : {}) } };
 }
@@ -216,7 +216,7 @@ export const SETTINGS_TOOLS = [
       // none of these, #6267)
       if (device && systemOnBench(pj)) {
         const mcu = processorBoardOf(pj);
-        throw toolError(mcu ? `the project '${name}' is a processor board's (${mcuBoard(mcu).name}): its board and language are its node's, its part's on its bench (edit_circuit)`
+        throw toolError(mcu ? `the project '${name}' is a processor board's (${mcuBoard(mcu).name}): its board and language are its device's, its part's on its bench (edit_circuit)`
           : `the project '${name}' has several devices on its bench: each names its board and language, its part on the bench (edit_circuit)`);
       }
       // (a project with no device on its bench given a board: its board placed on its bench, as edit_circuit places it, #7925

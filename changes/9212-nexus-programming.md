@@ -7,7 +7,7 @@ In short:
 In detail:
 
 - **The Nexus boards programmed (#9212, phase 3):** their `.bit` loaded into the FPGA's SRAM through the board's FT2232H, by the
-  local server's openFPGALoader (`-b crosslinknx_evn -m`, `-b certusnx_versa_evn -m`), Program All and Program Node (the board
+  local server's openFPGALoader (`-b crosslinknx_evn -m`, `-b certusnx_versa_evn -m`), Program All and Program Device (the board
   picked by its serial number), the MCP's `program_board` and the browser edition over WebUSB (`core/nexus-sram.js`:
   openFPGALoader 1.2.0's steps, at its 1 MHz). Checked on simulated boards only. The SPI flash is not written.
 - **A damaged Nexus `.bit` refused before anything is sent (#9212):** the file read whole, the CRC of each of its frames and its

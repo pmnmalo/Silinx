@@ -17,14 +17,16 @@ const levelPT = (why) => { const m = /\((at least|at most) ([\d.]+) V, it needs 
 const hotPT = (node, rail) => (node ? `de ${node}, ` : rail ? 'uma alimentação, ' : 'alimentado a ');
 
 // a node's kind, an interface's kind (core/bench-layout.js KIND_TEXT, core/bench-edit.js kindText)
-const KIND = { 'an FPGA node': 'um nó FPGA', 'a design node': 'um nó de projeto', 'a microcontroller node': 'um nó microcontrolador', 'a terminal node': 'um nó terminal',
-  'a circuit node': 'um nó circuito' };
+const KIND = { 'an FPGA': 'uma FPGA', 'a design': 'um projeto', 'a microcontroller': 'um microcontrolador', 'a terminal': 'um terminal',
+  'a circuit': 'um circuito' };
 const kind = k => KIND[k] ?? k;
 // where a PS's program is (core/zynq-ps-memory.js)
 const PS_MEM = { 'the DDR': 'a DDR', 'the on-chip memory': 'a memória interna do chip' };
 const IFACE = { 'a UART': 'uma UART', GPIO: 'GPIO', 'an SPI bus': 'um barramento SPI', 'an I²C bus': 'um barramento I²C', 'an MQTT interface': 'uma interface MQTT' };
 const iface = k => IFACE[k] ?? k;
-const NODE_KIND = { FPGA: 'FPGA', microcontroller: 'microcontrolador', 'serial terminal': 'terminal série', circuit: 'circuito', 'MQTT broker': 'broker MQTT', design: 'projeto' };
+const NODE_KIND = { fpga: 'FPGA', mcu: 'microcontrolador', microcontroller: 'microcontrolador', 'serial terminal': 'terminal série', circuit: 'circuito', broker: 'broker MQTT', 'mqtt broker': 'broker MQTT', design: 'projeto' };
+// (a kind as a message names it: 'Microcontroller', mcu)
+const kindName = k => NODE_KIND[k.toLowerCase()] ?? k;
 
 export const SYSTEM_ERRORS_PT = {
   // (a cable's Properties, #5498)
@@ -40,12 +42,12 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^not a System document \(its format is not '(.+)'\)$/, "não é um documento System (o seu formato não é '$1')"],
   [/^a (System document|stimulus file) of version (\d+): this Silinx reads version (\d+)$/,
     (m, w, v, r) => `${w === 'System document' ? 'um documento System' : 'um ficheiro de estímulos'} da versão ${v}: este Silinx lê a versão ${r}`],
-  [/^node ([A-Za-z]\w*): ([\s\S]+)$/, (m, id, e) => `nó ${id}: ${t(e)}`],
+  [/^device ([A-Za-z]\w*): ([\s\S]+)$/, (m, id, e) => `dispositivo ${id}: ${t(e)}`],
   // (a System document migrated onto its bench, #6433: core/bench-doc.js benchFromSystem)
   [/^(\S+): a circuit of no board, not on the bench \((.+)\)$/, '$1: um circuito sem placa, fora da bancada ($2)'],
   [/^(\S+): its board (\S+) has no part to place on the bench$/, '$1: a sua placa $2 não tem peça para pôr na bancada'],
-  [/^(an FPGA node|a design node|a microcontroller node|a terminal node|a circuit node|a \S+ node) has no base language$/, (m, k) => `${kind(k)} não tem linguagem de base`],
-  [/^'(.+)' is not (an FPGA node|a design node|a microcontroller node|a terminal node|a circuit node|a \S+ node)'s base language: (.+)$/,
+  [/^(an FPGA|a design|a microcontroller|a terminal|a circuit|a \S+ device) has no base language$/, (m, k) => `${kind(k)} não tem linguagem de base`],
+  [/^'(.+)' is not (an FPGA|a design|a microcontroller|a terminal|a circuit|a \S+ device)'s base language: (.+)$/,
     (m, l, k, ls) => `'${l}' não é a linguagem de base de ${kind(k)}: ${ls}`],
   [/^not JSON: ([\s\S]*)$/, 'não é JSON: $1'],
   [/^not a stimulus file \(its format is not '(.+)'\)$/, "não é um ficheiro de estímulos (o seu formato não é '$1')"],
@@ -107,7 +109,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): the event-driven engine runs it: its module (\S+) does not compile for the compiled engine \(([\s\S]*)\)$/,
     (m, id, mod, e) => `${id}: corre no motor por eventos: o seu módulo ${mod} não compila para o motor compilado (${diagText(t(e))})`],
   [/^no module '(.+)' that elaborates \(Check Syntax says why\)$/, "nenhum módulo '$1' que elabore (Verificar Sintaxe diz porquê)"],
-  [/^([A-Za-z]\w*): no such node in (.+)$/, '$1: não há esse nó em $2'],
+  [/^([A-Za-z]\w*): no such device in (.+)$/, '$1: não há esse dispositivo em $2'],
   [/^its stimulus file: ([\s\S]*)$/, (m, e) => `o seu ficheiro de estímulos: ${t(e)}`],
   // its run's warnings and refusals (core/bench-build.js, bench-alone.js, bench-check.js, bench-circuit.js: the tail of
   // "Emulate Bench: …", "Simulate Bench: …", Check Bench's lines, #6428)
@@ -155,7 +157,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   // (a pin's tip: on its data sheet's condition, #5498: core/board-description.js takes5V)
   [/^takes 5 V only (.+)$/, (m, when) => `só aceita 5 V ${when5V(when)}`],
   // its edits (core/bench-edit.js: the System editor's, edit_system's)
-  [/^no node kind '(.+)': (.+)$/, "nenhum tipo de nó '$1': $2"],
+  [/^no device kind '(.+)': (.+)$/, "nenhum tipo de dispositivo '$1': $2"],
   [/^no microcontroller board '(.+)': (.+)$/, "nenhuma placa de microcontrolador '$1': $2"],
   // (with its device's name, Check Bench's and Properties'; its Build's and its plan's, what to do with it, #9619)
   [/^(?:([A-Za-z]\w*): )?the (.+) runs (.+), not (.+?)(: set its Base language in its Properties)?$/, (m, id, b, l, no, set) => `${id ? `${id}: ` : ''}a ${b} corre ${l.replace(/ or /g, ' ou ')}, não ${no}${set ? ': escolha a sua Linguagem de base nas suas Propriedades' : ''}`],
@@ -163,7 +165,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): vhdlStandard: '93' or '2008', not '(.*)'$/, "$1: vhdlStandard: '93' ou '2008', não '$2'"],   // (a device's VHDL standard, #7191)
   [/^([A-Za-z]\w*): verilogStandard: '2001' or 'sv', not '(.*)'$/, "$1: verilogStandard: '2001' ou 'sv', não '$2'"],   // (a device's Verilog's, SystemVerilog, #8034)
   [/^([A-Za-z]\w*): its sources (.+) cannot run in (.+): not changed \(rewrite them, or remove them, first\)$/, '$1: as suas fontes $2 não correm em $3: não mudada (reescreva-as, ou retire-as, primeiro)'],   // (a device's language changed, #7192)
-  [/^([A-Za-z]\w*): a (.+?) node has no field '(.+)' \((.+)\)$/, (m, id, k, f, l) => `${id}: um nó ${NODE_KIND[k] ?? k} não tem o campo '${f}' (${l})`],
+  [/^([A-Za-z]\w*) \((.+?)\) has no field '(.+)' \((.+)\)$/, (m, id, k, f, l) => `${id} (${kindName(k)}) não tem o campo '${f}' (${l})`],
   // (an STM32's .hex its Build makes, #6647)
   [/^([A-Za-z]\w*): its board (\S+) is not a PIC16 board$/, '$1: a sua placa $2 não é uma placa PIC16'],
   [/^([A-Za-z]\w*): its board (\S+) is not an STM32 board$/, '$1: a sua placa $2 não é uma placa STM32'],
@@ -173,7 +175,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^Silinx does not program its board yet \(its firmware is (\S+)\)$/, 'O Silinx ainda não programa a sua placa (o seu firmware é $1)'],
   [/^([A-Za-z]\w*): Silinx does not program its board yet \(its firmware is (\S+)\)$/, '$1: o Silinx ainda não programa a sua placa (o seu firmware é $2)'],
   // (a UART its board's USB alone reaches: a Zynq's PS's, #4687, an Uno R4 WiFi's SCI9, #10124)
-  [/^([A-Za-z]\w*): (\S+) is its board's USB serial port: link it to a serial terminal \((\S+) is a (\S+) node's\)$/, (m, l, e, o, k) => `${l}: ${e} é a porta série USB da sua placa: ligue-a a um terminal série (${o} é de um nó ${NODE_KIND[k] ?? k})`],
+  [/^([A-Za-z]\w*): (\S+) is its board's USB serial port: link it to a serial terminal \((\S+) is an? (\S+) device's\)$/, (m, l, e, o, k) => `${l}: ${e} é a porta série USB da sua placa: ligue-a a um terminal série (${o} é de um dispositivo ${kindName(k)})`],
   // (an MSP430 LaunchPad's, #6648)
   [/^([A-Za-z]\w*): its board (\S+) is not an MSP430 LaunchPad$/, '$1: a sua placa $2 não é uma LaunchPad MSP430'],
   [/^([A-Za-z]\w*): no C or assembly in its folder (\S+) \(its main\.c: write one\)$/, '$1: nenhum C nem assembly na sua pasta $2 (o seu main.c: escreva um)'],
@@ -215,7 +217,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): the (.+)'s firmware is (.+), not (.+)$/, "$1: o firmware da $2 é $3, não $4"],
   [/^([A-Za-z]\w*): the (.+) has no Python firmware to choose$/, '$1: a $2 não tem firmware Python para escolher'],
   [/^([A-Za-z]\w*): its SPI clock is a frequency from 1 Hz to 100 MHz, not '(.*)'$/, "$1: o seu relógio SPI é uma frequência de 1 Hz a 100 MHz, não '$2'"],
-  [/^([A-Za-z]\w*): a PS UART is a Zynq board's FPGA node's \((the [^()]+)\)$/, (m, id, bs) => `${id}: uma UART do PS é de um nó FPGA de uma placa Zynq (${theBoards(bs)})`],
+  [/^([A-Za-z]\w*): a PS UART is a Zynq board's \((the [^()]+)\)$/, (m, id, bs) => `${id}: uma UART do PS é de uma placa Zynq (${theBoards(bs)})`],
   [/^([A-Za-z]\w*): a PS interface is a UART \(its PS's UART(\d+)\)$/, '$1: uma interface do PS é uma UART (a UART$2 do seu PS)'],
   [/^([A-Za-z]\w*): a PS UART's pins are its board's MIO (\d+) \(TX\) and (\d+) \(RX\), not tx and rx ports$/,
     '$1: os pinos de uma UART do PS são os MIO $2 (TX) e $3 (RX) da sua placa, não portos tx e rx'],
@@ -232,13 +234,17 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): a serial terminal has one UART, its own$/, '$1: um terminal série tem uma UART, a sua'],
   [/^([A-Za-z]\w*): an MQTT broker has one interface, its own$/, '$1: um broker MQTT tem uma interface, a sua'],
   [/^([A-Za-z]\w*): an MQTT interface is a network's: a Pico W's, a Pico 2 W's or an ESP32's$/, '$1: uma interface MQTT é de uma rede: a de um Pico W, de um Pico 2 W ou de um ESP32'],
-  [/^([A-Za-z]\w*): a circuit node has no interfaces: its boards' pins it wires are its links$/, '$1: um nó circuito não tem interfaces: os pinos das placas que liga são as suas ligações'],
+  // (the bench's circuit's boards against its devices: core/bench-circuit.js, #10939)
+  [/^([A-Za-z]\w*): its circuit's (\S+) \((.+)\) names no device: its label, (.*), is to be a device's id$/, '$1: $2 ($3) do seu circuito não nomeia nenhum dispositivo: a sua etiqueta, $4, tem de ser o nome de um dispositivo'],
+  [/^([A-Za-z]\w*): its circuit's (\S+) is an? (.+), the device (\S+) is (on no board|on its chip \S+|on \S+|a \S+)$/,
+    (m, id, p, d, n, w) => `${id}: ${p} do seu circuito é ${d}, mas o dispositivo ${n} ${w === 'on no board' ? 'não tem placa' : w.startsWith('on its chip ') ? `está no seu chip ${w.slice(12)}` : w.startsWith('on ') ? `está em ${w.slice(3)}` : `é um ${kindName(w.slice(2))}`}`],
+  [/^([A-Za-z]\w*): a circuit has no interfaces: its boards' pins it wires are its links$/, '$1: um circuito não tem interfaces: os pinos das placas que liga são as suas ligações'],
   [/^([A-Za-z]\w*)\.(\S+): this interface has no field '(.+)' to change \((.+)\)$/, "$1.$2: esta interface não tem o campo '$3' para mudar ($4)"],
-  [/^([A-Za-z]\w*)\.(\S+): the (board's|terminal's) UART stays \(remove the node instead\)$/,
-    (m, id, n, w) => `${id}.${n}: a UART ${w === "board's" ? 'da placa' : 'do terminal'} fica (remova antes o nó)`],
-  [/^'(.+)' is not a link's end: node\.interface$/, "'$1' não é o extremo de uma ligação: nó.interface"],
+  [/^([A-Za-z]\w*)\.(\S+): the (board's|terminal's) UART stays \(remove the device instead\)$/,
+    (m, id, n, w) => `${id}.${n}: a UART ${w === "board's" ? 'da placa' : 'do terminal'} fica (remova antes o dispositivo)`],
+  [/^'(.+)' is not a link's end: device\.interface$/, "'$1' não é o extremo de uma ligação: dispositivo.interface"],
   [/^(\S+) is linked already \((\S+)\): an interface joins one link$/, '$1 já está ligada ($2): uma interface junta-se a uma ligação'],
-  [/^a link joins two nodes: (\S+) and (\S+) are both of ([A-Za-z]\w*)$/, 'uma ligação junta dois nós: $1 e $2 são ambos de $3'],
+  [/^a link joins two devices: (\S+) and (\S+) are both of ([A-Za-z]\w*)$/, 'uma ligação junta dois dispositivos: $1 e $2 são ambos de $3'],
   [/^(\S+) is (a UART|GPIO|an SPI bus|an I²C bus|an MQTT interface|\S+), (\S+) is (a UART|GPIO|an SPI bus|an I²C bus|an MQTT interface|\S+): a link joins two interfaces of one kind$/,
     (m, a, ka, b, kb) => `${a} é ${iface(ka)}, ${b} é ${iface(kb)}: uma ligação junta duas interfaces do mesmo tipo`],
   [/^(\S+) and (\S+): an MQTT link joins a client and a broker$/, '$1 e $2: uma ligação MQTT junta um cliente e um broker'],
@@ -252,8 +258,8 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^(\S+) is a reserved name of the project \(its root's src, sim, lib, constraints, build, labs\): name the device otherwise$/, '$1 é um nome reservado do projeto (as pastas src, sim, lib, constraints, build e labs da sua raiz): dê outro nome ao dispositivo'],
   [/^the device (\S+) renamed (\S+): (\S+) is a reserved name of the project \(its root's src, sim, lib, constraints, build, labs\); its folder (\S+)\/ is (\S+)\/ now$/, 'o dispositivo $1 passou a chamar-se $2: $3 é um nome reservado do projeto (as pastas src, sim, lib, constraints, build e labs da sua raiz); a sua pasta $4/ é agora $5/'],
   [/^the device (\S+): (\S+) is a reserved name of the project, and it could not be renamed: (.+)$/, (m, a, b, c) => `o dispositivo ${a}: ${b} é um nome reservado do projeto, e não foi possível mudar-lhe o nome: ${t(c)}`],
-  [/^the node (\S+) renamed (\S+): its folder cannot be renamed, '(.+)' already exists$/, "o nó $1 mudado para $2: a sua pasta não pode mudar de nome, '$3' já existe"],
-  [/^the node (\S+) renamed (\S+): its folder (\S+) could not be renamed$/, 'o nó $1 mudado para $2: a sua pasta $3 não pôde mudar de nome'],
+  [/^the device (\S+) renamed (\S+): its folder cannot be renamed, '(.+)' already exists$/, "o dispositivo $1 mudado para $2: a sua pasta não pode mudar de nome, '$3' já existe"],
+  [/^the device (\S+) renamed (\S+): its folder (\S+) could not be renamed$/, 'o dispositivo $1 mudado para $2: a sua pasta $3 não pôde mudar de nome'],
   // (why it was not, #9590: core/bench-migrate.js, in web/js/bench-doc-note.js's line)
   [/^(\S+): its circuit cannot be read$/, '$1: o seu circuito não pôde ser lido'],
   [/^its bench (\S+) is not a project's bench \((\S+)\)$/, 'a sua bancada $1 não é a bancada de um projeto ($2)'],

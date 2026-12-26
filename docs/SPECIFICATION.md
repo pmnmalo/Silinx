@@ -139,7 +139,7 @@ A board or a chip names its sub-class, and so its class; a new family or archite
 microcontroller's chip whose programs are not all its architecture's others' has a row of its own inside its
 architecture's (`chips`, #9232): its board takes its languages, sources, builds and programmers from it, and is run and
 drawn as its architecture. A
-co-design device is on the bench an FPGA node, its fabric, with its processing system beside it (#4686); what its board
+co-design device is on the bench an FPGA device, its fabric, with its processing system beside it (#4686); what its board
 gives of it (the PS's UART) is asked of the board's description, never of its name. The DE1-SoC and the DE10-Nano are
 FPGAs: Silinx offers nothing for their processor. The bench and the Library hold sources too, but are places, not
 classes.
@@ -301,7 +301,7 @@ its analog header's pins, the XADC's VAUXP and VAUXN: the Basys 3's JXADC (XA1 V
 - **The XADC.** An FPGA's XADC reads each VAUX channel's VAUXP − VAUXN, with a free side at 0 V, held to its unipolar
   range of 0 to 1 V (below 0 V it reads 000h, above 1 V FFFh). This works on either engine.
 - **The circuit's channels.** A VAUX input that a cable sets is the circuit's. The Analog inputs box and `try_it`'s
-  `xadc` control are refused on it, with "<node>: vaux6 is its circuit's: J3 wired on the bench".
+  `xadc` control are refused on it, with "<device>: vaux6 is its circuit's: J3 wired on the bench".
 
 **The device contract** (#5485). The scheduler's `run(t1, inputEvents)` becomes the contract of every device, in the
 spirit of SystemC/TLM's loosely-timed models and FMI's co-simulation:
@@ -382,7 +382,7 @@ editor (#6590): its components and its parts and wires. The System editor, the l
   board's PKOB4 for the PIC24 (#8492).
 - The order: the FPGAs first, then the microcontrollers one after another, each starting once it is programmed.
 - Boards are told apart by their USB id (vendor, product, serial number), each matched to its device.
-- **Program All** and **Program Node**, one line a device in the console (`uno: programmed.`); the MCP's
+- **Program All** and **Program Device**, one line a device in the console (`uno: programmed.`); the MCP's
   `program_board` with `device`.
 
 **Analog** is roadmap #5387: behavioural first (sensor curves, a potentiometer on an ADC, PWM through an RC filter),
@@ -622,7 +622,7 @@ written) or `circuitpython`: Adafruit's CircuitPython (10.3.2, MIT), pinned and 
   (`test/system-sim-circuitpython.test.js`): `board`, `digitalio` (pulls too), `analogio.AnalogIn` (its circuit's voltage, else 0 V or 3.3 V),
   `pwmio.PWMOut`, `time`, `busio.UART`; `busio.SPI` and `busio.I2C` on its SPI and I²C cables, as MicroPython's (#9095:
   `test/system-rp2040-buses.test.js`; an absent I²C address is ENODEV, "No such device", as CircuitPython says it).
-- **A real Pico** (Program Node, MCP `program_board`, `server/circuitpy-copy.js`): the local server copies the program as
+- **A real Pico** (Program Device, MCP `program_board`, `server/circuitpy-copy.js`): the local server copies the program as
   `code.py` and its folder's other `.py` files to the CIRCUITPY drive mounted (macOS `/Volumes`, Linux's media folders,
   Windows' drives; told by its `boot_out.txt`); CircuitPython runs it again. None mounted, or the browser edition: the
   console says how to copy them by hand.
@@ -658,7 +658,7 @@ its `firmwares` `py` and `hex`, its `build` `rp2040` (`core/boards-mcu.js`).
   before the image's last one, as elf2uf2 writes it) as its RPI-RP2 drive takes it: the Build writes the `.hex`
   alone, and takes away the `.uf2` Program made of the build before. Its
   memory report is the flash's 2 MB and the SRAM, no file system.
-- **Its Program** (Program Node, Program All, the MCP's `program_board`) gives its `.uf2`; Silinx does not write it on the board.
+- **Its Program** (Program Device, Program All, the MCP's `program_board`) gives its `.uf2`; Silinx does not write it on the board.
   The firmware is built first when it is not, or out of date, then its `.hex` is checked as its ELF is (the flash, boot2 and
   its CRC: `rp2040HexUf2`, `core/rp2040-compile.js`) and made a `.uf2`. No board needs to be connected. The local server writes
   it in the folder's `build/`, named as the `.hex` (`<id>/build/<id>.uf2`; of a `pico/mine.hex`, `pico/build/mine.uf2`), never
@@ -1184,7 +1184,7 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
   - **What is refused:** a file in a subfolder (the micro:bit's file system has no folders), and files that leave no
     room.
   - **Its memory report** counts its files against the file system's 20 KiB.
-  - **Program** (Program Node, the MCP's `program_board`) copies the .hex onto the micro:bit's MICROBIT drive
+  - **Program** (Program Device, the MCP's `program_board`) copies the .hex onto the micro:bit's MICROBIT drive
     (`server/microbit-drive.js`: the drive whose DETAILS.TXT is DAPLink's, as CIRCUITPY's is found; `SILINX_MICROBIT`
     names a folder instead). The micro:bit's interface chip writes it into its flash and the micro:bit starts the
     program. With none mounted, the error says how to copy it by hand; the browser edition says so too. Program is off
@@ -1462,7 +1462,7 @@ device whose program is C or assembly (#6648). Its device kind is `mcu:msp430`.
   their silkscreen names, J3's 5V and GND; the G2ET's MSP430G2553 in its DIP-20 socket, S1 on its left edge, its crystal,
   D1 with J6, the RGB D3 with J8, D2 with J7; the FR2433's MSP430FR2433, S1 and S2 on its edges, its crystal, LED1, LED2
   and the supercapacitor's place. The circuit editor's parts are `msp-exp430g2et` and `msp-exp430fr2433` (J1, J2, J3).
-- **Programming** (#6648, `core/msp430-program.js`, `server/msp430-program.js`): Program All and Program Node program
+- **Programming** (#6648, `core/msp430-program.js`, `server/msp430-program.js`): Program All and Program Device program
   the device's .hex over the board's eZ-FET by the local server's mspdebug (its `tilib` driver: TI's MSP430 library, which
   mspdebug needs beside it) or else TI's MSP430Flasher, written and verified; `config.json`'s `paths.mspdebug` or
   `paths.msp430flasher` name one, else the PATH's is used; Silinx installs neither. Both LaunchPads have the eZ-FET's
@@ -1897,7 +1897,7 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
   own notes, its `…_FIDELITY` list, by kind of device in `core/bench-kinds.js` (`fidelity`: one list an engine, a Pico's
   MicroPython, CircuitPython and C apart, an ESP32-C3's MicroPython and C; an ESP32 and an ESP32-S3 have MicroPython's
   alone). They reach the user in three places:
-  - **short, when the bench runs:** Simulate Bench, Simulate Node and Try it say in the console what is not simulated, one
+  - **short, when the bench runs:** Simulate Bench, Simulate Device and Try it say in the console what is not simulated, one
     line for the devices that share an engine (`uno, nano: not simulated: …`), once a project while the page is open, not
     at every run (`core/bench-fidelity.js`); the MCP's `check_drawing` of a bench, `simulate` and `try_it` say the same
     lines, their texts in their data (`notSimulated`). A device whose engine leaves nothing out has no line, nor has a real
@@ -2328,7 +2328,7 @@ are:
   own file; its top may be a Library module (#8228).
 - Its **I/O Pin Planning** edits it: from its row in the Design pane, its device's menu, and the Implementation
   tab's tree, always opened on the Design page (#8085); never the project's (its top being the bench), a device with no top
-  module said (`fpga: an FPGA node with no module`). The MCP's `pin_planning` with `node` does the same (#8301); with
+  module said (`fpga: an FPGA with no module`). The MCP's `pin_planning` with `node` does the same (#8301); with
   none on a bench of several devices, it asks for one.
   - Its Table and Board views show its module's ports on its board, and write the file.
   - Its Board view draws the board as the bench draws it (#8372: its SVG drawing, `drawBoard` of
@@ -2529,7 +2529,7 @@ PS program and EMIO lines: its PL is Silinx's top alone, `<device>_zynq` (`__` m
 refuses: `cpu_` gives `cpu_zynq`): the PS7, the lines and its PL function, if any. Check Bench calls it complete, Simulate,
 Try it and Implement run it, and the Implementation tab has its processes. Its build's constraints are its lines' alone: a
 constraints file left of a module it had is not read. With a register map it needs a module, whose ports are the map's
-registers; with neither a module nor EMIO lines it is an FPGA node with no module, as any other.
+registers; with neither a module nor EMIO lines it is an FPGA with no module, as any other.
 
 A Zynq device **alone on its project's bench**, no terminal nor other device, is checked, built, simulated and tried the same
 (#9683, `core/zynq-pl-build.js` `loneBuild`, both editions'). Its register map, its PL function and its lines are its part's, read into the
@@ -2573,7 +2573,7 @@ generated from it (`core/view-hdl.js`), its row in the Design pane (its **Regist
 (`web/js/regmap-editor.js`), its bus (its protocol, an I²C address, an AXI4-Lite base address) in its Properties panel,
 never its toolbar (#8604), its Check (the MCP's `check_drawing`), its Header button (the MCP's `related_view` header, written in the same place with the same
 message, `core/regmap-header.js`, #8948: the bench's first microcontroller's folder, `<id>/<name>.h`, `<id>/<name>.py` where it runs Python, else
-`firmware/<name>.h`; an AXI4-Lite map's its Zynq node's `ps/`, a single device's `ps/<name>.h`); the
+`firmware/<name>.h`; an AXI4-Lite map's its Zynq device's `ps/`, a single device's `ps/<name>.h`); the
 MCP edits it through `write_file`, as its editor saves it; Simulate Bench says a cable's accesses when its FPGA end is
 a module made from a map or one that instances its slave (the device's hierarchy, `hierModules`), its lines in the
 console when a run stops. **Its Try it** (#8654, `core/regmap-try.js`) runs the map with no HDL, a bench's map too (which
@@ -2640,7 +2640,7 @@ bench as, #7926; no `nodes` nor `system`, their old keys, #10767. The answer of 
 processor board has the same `devices`, and `bench`, its bench's document, as `set_top`'s has when the bench is the top; their old names, `node` and
 `system`, are beside them for one release, #10872). Each puts its own runs under those rows; a device with none there (a terminal, a circuit on the Implementation tab)
 keeps its row, disabled, its tip why. One device alone on its bench keeps under its top only Simulation Properties…,
-Build Plan and Connected Boards: its board's own Try it, Simulate Node, Build and Program run the whole project with its
+Build Plan and Connected Boards: its board's own Try it, Simulate Device, Build and Program run the whole project with its
 bench.
 
 **Try it an HDL module** (#9243, #7785, `core/hdl-try.js`, `web/js/try-hdl.js`): the code editor of a VHDL or Verilog
@@ -2845,10 +2845,10 @@ place of the test benches:
 - each device's row: an FPGA device's test benches (its folder's `sim/`, each simulated as a lone FPGA's), one under the
   other, each naming the module it tests (`tb_uart (uart)`) with its unit under test under it, as a single device's
   Simulation tab (#8875: no module's row; its modules' hierarchy with each test bench under the module it tests before,
-  #8650), then **Simulate Node**; no Try it row (#8966, the maintainer's: no process tree has one, #8444; a device's Try it
+  #8650), then **Simulate Device**; no Try it row (#8966, the maintainer's: no process tree has one, #8444; a device's Try it
   is its row's menu's, the bench's its toolbar's and its menu's).
 
-Simulate Bench and Simulate Node open
+Simulate Bench and Simulate Device open
 the bench's simulation view in a document of its own, `syssim:<file>`, in the document area (`web/js/bench-sim-open.js`):
 its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The run goes on for the run's time.
 Simulated again, the time of the run before is gone at once; Run or `Run 100 ms` clicked before the bench is ready is the
@@ -2858,13 +2858,13 @@ nothing more, and a run asked meanwhile (**Run 100 ms**, a line typed in a termi
 it is said paused, nothing it shows changes (#10668).
 
 - **The Simulation Properties** are the project's (`silinx.json`'s `system.simulate`, `core/bench-alone.js`):
-  - the devices Simulate Bench runs, cut as Try it's are, each open end said (`WARNING: Simulate Node fpga: link serial:
+  - the devices Simulate Bench runs, cut as Try it's are, each open end said (`WARNING: Simulate Device fpga: link serial:
     …`);
   - the run's time, 100 ms by default (the view's `Run 100 ms`): more than 0 and at most 10000 ms (10 s), and at least
     one device chosen; the Simulation and Try it Properties, the project's settings and the MCP's `simulate` refuse the
     rest with the same check and words (#6257, `core/bench-alone.js` runTimeRefusal, runRefusal): the MCP's
     `set_process_properties` refuses `simulation.nodes: []` and `try_nodes: []` as the dialogs refuse no device ticked
-    (`no node of <bench> is chosen to run`, #8617), `null` running every device (the choice kept removed), a field left
+    (`no device of <bench> is chosen to run`, #8617), `null` running every device (the choice kept removed), a field left
     out leaving the choice as it was;
   - a device whose firmware is still starting when the run reaches its time (booting, its program not run yet: a Pico's
     CircuitPython boots in about 270 ms, past the 100 ms by default, #8606) is said in the console, an information line
@@ -2885,7 +2885,7 @@ it is said paused, nothing it shows changes (#10668).
   - **Its assertions** (`expect`, #6555, `core/bench-expect.js`) are checked at their times, after the controls and the
     text of the same time: a pin's level on the board (0, 1 or `"z"`: what its device drives, a UART's RX its program takes as an output
     too (#9642), else what reaches it, as its wave shows it), or the text a terminal has received by then. One that holds is a line of the console
-    (`Simulate Node uno: stimulus: expect[0]: uno.D13 is 1 at 500 µs, as expected`); one that does not, an ERROR with
+    (`Simulate Device uno: stimulus: expect[0]: uno.D13 is 1 at 500 µs, as expected`); one that does not, an ERROR with
     what it was (`… uno.D13 is 1 at 600 µs, not 0`). The MCP's simulate says the same lines and gives `assertions: {
     passed, failed }`. One naming no device, pin or terminal is refused; one after the run's end is not checked (the MCP's
     simulate warns).
@@ -4355,7 +4355,7 @@ oscillator's, and the wire is not in the run. With another part on its net each 
 slow, said as a warning. A source at another frequency than the design is written for (its top's `CLK_HZ`) is a warning of
 Check and of the run, with the frequency to set. A bench holding boards alone
 (no wire) is left out of the run (`core/circuit-cables.js` `withoutBareBenches`), and a bench is not run on its own (no
-Simulate Node, its own Try it nor a row in the Simulation and Try it Properties' devices: `core/bench-alone.js`
+Simulate Device, its own Try it nor a row in the Simulation and Try it Properties' devices: `core/bench-alone.js`
 `runnableNodes`): it runs with its boards. The bench's Try it draws it beside the boards as the Circuit editor draws it
 (#5322): its LEDs lit from the run, a click on a switch or a DIP switch's lever turning it, a button held down while
 pressed; the MCP's `try_it` takes its switches and buttons as controls (`S1`, a lever `DIP1:2`) and says which of its
@@ -4402,7 +4402,7 @@ the board alone on it too (#8555: before, the board's row was the top till Add B
 none, always), the board under it and the
 board's program under the board, the board's double-click opening the bench, its part selected (#7569; its program
 opened by its own row); the board's Try it
-and Simulate Node, and the Simulate page's, run the board with its bench (`withShield`); another device placed on the
+and Simulate Device, and the Simulate page's, run the board with its bench (`withShield`); another device placed on the
 bench keeps it (the bench's own circuit), and so does that device taken off. The Explorer 16/32 has its
 own buttons and display, and no part for a circuit: no shield. A real shield that plugs onto the board's headers (the
 Multi-function Shield, #6321) is a part of that circuit, placed on the board: its pins are the board's header's, joined
@@ -4426,10 +4426,10 @@ answer; their Properties dialogs and the MCP's texts too).
 | Action | The whole bench | One device |
 | --- | --- | --- |
 | Check | **Check Bench**: the bench as a circuit and as its devices and cables (#4697) | its module's Check Syntax; its firmware read; a processor's program, each source by its editor's Check Syntax (the MCP's `check_syntax` with nothing named on a single processor board's project, #8605; on a bench of chips alone or of several devices it refuses, naming `check_drawing`) |
-| Simulate | **Simulate Bench**: every device simulated together (#4701) | its **Simulate Node**; an FPGA device's test bench |
+| Simulate | **Simulate Bench**: every device simulated together (#4701) | its **Simulate Device**; an FPGA device's test bench |
 | Try it (the emulation, #7927, #8051) | **Try it** on the bench: everything on it emulated, every board drawn | the device's **Try it** on its board |
 | Implement | **Implement Bench** (every FPGA device implemented), **Build All** (every device not up to date built); with no device chosen, Build builds every device (#7925, the maintainer's decision: the MCP's `run_process` synthesize, implement or bitstream with no `node` on a bench of devices each in its folder runs them on every FPGA, as `node` `*`) | Implement Design for its board; a processor's **Build** |
-| Program | **Program All**: every board programmed, one after another, the explicit choice of every device; Program with no device chosen programs the one alone on the bench and asks which when there are several, never taking one on its own (#7925: the MCP's `program_board` with no `node` refuses and lists them) | its **Program Node**; the AVR over Web Serial |
+| Program | **Program All**: every board programmed, one after another, the explicit choice of every device; Program with no device chosen programs the one alone on the bench and asks which when there are several, never taking one on its own (#7925: the MCP's `program_board` with no `node` refuses and lists them) | its **Program Device**; the AVR over Web Serial |
 
 Each action says its devices' results in the console, one line a device; the MCP server does the same (#2674).
 
@@ -4996,7 +4996,7 @@ configured as the Spartan-3E is; neither board has been tried yet.
   Generate Programming File and a processor's Build are its build.
 - The MCP's `run_process` process `build` (a device's id, built whatever its state; `*` Build All) and `check_drawing`'s
   `plan`.
-- **Program All** (the Bench row), **Program Node** (an FPGA's row) and **Program** (a processor's row, #6542) program the devices in the plan's
+- **Program All** (the Bench row), **Program Device** (an FPGA's row) and **Program** (a processor's row, #6542) program the devices in the plan's
   order (#5489's part 3, #5447, `core/bench-program.js`, `server/bench-program.js`), only on the user's action and a
   trusted project's: an FPGA device's bitstream by its board's programmer, over JTAG or by its own USB (said by the plan and by
   the step: an iCE40 board's SPI flash, the OrangeCrab's DFU bootloader; the GateMate's board is not programmed from Silinx, and is refused with the command to run), its board picked by its serial
@@ -5093,7 +5093,7 @@ shows the bench's tree where it said "No top module is set":
 - the Bench's row: Build Plan, Connected Boards, Build All and Program All;
 - a row per device, in the Design pane's order (the Build Plan says the build's, the FPGA devices first), its plan's state its mark (✓ up to date or given, ! out of date) and
   its plan's line its tip;
-- an FPGA device's I/O Pin Planning, Synthesize, Implement Design, Generate Programming File (its build) and Program Node;
+- an FPGA device's I/O Pin Planning, Synthesize, Implement Design, Generate Programming File (its build) and Program Device;
 - a processor device's Implement (#6542, `web/js/bench-implement-tree.js`, the FPGA's shape): its **Build** (an Arduino's or
   a PIC24's program to its `.hex`; a Python device's program checked by MicroPython's compiler; its firmware, when it is
   given and has no sources) with its **View Memory Report** under it, and its **Program** (a PIC24's disabled, its tip why: MPLAB
@@ -5275,7 +5275,7 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
 - **No menu while it runs** (#8506, the old view's #1985): a context menu over a part of the bench (a finger's long press
   holding a board's button on a tablet) opens none, Silinx's nor the browser's.
 - **Its clock in the console** (#8496: the old view's note under its board): once, when Try it first runs, a line per
-  FPGA, `Try it: bench: <node>: Clock clk: 50 MHz on the board` (assumed when its constraints have none, a manual clock's
+  FPGA, `Try it: bench: <device>: Clock clk: 50 MHz on the board` (assumed when its constraints have none, a manual clock's
   buttons, or no clock), and after it `· not emulated: …` the parts its design wires that the run does not show (not its
   LEDs, digits, switches, buttons, knob, its LCD when its drawing writes it, its VGA monitor, its serial port's lines);
   what a wire of the run joins, a cable's or the bench's circuit's, is emulated (#10218): a connector (`ja`) is listed when
@@ -5554,7 +5554,7 @@ The bench's Try it:
 - **Breakpoints and stepping** (#6565, `core/bench-breaks.js`): a click in the gutter left of an assembly program's line
   numbers (a processor's `.asm` or `.s`, `web/js/editor-breakpoints.js`) sets or clears a breakpoint, a red dot, kept in
   the Simulation Properties (`system.simulate.breakpoints: [{ file, line }]`; a line with no instruction its next
-  one's). A Simulate run (Simulate Node, Simulate Bench) stops before its instruction: `Simulate Node uno: uno stopped
+  one's). A Simulate run (Simulate Device, Simulate Bench) stops before its instruction: `Simulate Device uno: uno stopped
   at uno/blink.asm:9, at 250 ns.` in the console (a link to the line), the registers shown; **Step** runs one instruction
   of the stopped processor, **Run** goes on to the next stop. The line's address is its instruction's, from the source
   assembled again and matched with the firmware (the assemblers' `code`). While a processor has breakpoints the
@@ -5625,7 +5625,7 @@ The bench's Try it:
   `build/nodes/<id>/firmware.elf.b64` (the server's arm-none-eabi-gcc's and the browser's clang's, as an Arduino's):
   `programDebug` (`core/program-vars.js`, `core/stm32-debug.js` stm32HexDebug) reads it when its loaded bytes are the
   `.hex`'s (none for a source edited and not built since). The editor of the device's `.c` has the breakpoint gutter;
-  Simulate Node stops at its lines, shows its registers, call stack and SRAM, and its globals in the waves; the MCP's
+  Simulate Device stops at its lines, shows its registers, call stack and SRAM, and its globals in the waves; the MCP's
   `simulate` does the same (`debug`'s steps, its globals and registers in the VCD).
 - **A Raspberry Pi Pico's C** (#9231, `core/bench-sim-rp2040-c.js`): as an STM32's, by the same ELF reader and `ArmCalls`,
   before each of rp2040js's instructions; an exception is taken there, so its handler's first line can stop. Its call
@@ -5835,7 +5835,7 @@ end, through the same functions.
 | Device | How it is programmed |
 |---|---|
 | FPGA | as today: the Silinx toolchain, Vivado or Quartus, then WebUSB or the server |
-| AVR | over **Web Serial**, with the Arduino bootloader's STK500 protocol (#5448: `core/stk500.js`, tested against a simulated Optiboot, `core/stk500-sim.js`; an Uno's and a Nano's: a Mega 2560 and a Leonardo are refused there, said, #10168; the browser edition's Program Node, and the local server's when the user chooses Web Serial for a board it does not see); from the server, arduino-cli's upload (avrdude) on its serial port |
+| AVR | over **Web Serial**, with the Arduino bootloader's STK500 protocol (#5448: `core/stk500.js`, tested against a simulated Optiboot, `core/stk500-sim.js`; an Uno's and a Nano's: a Mega 2560 and a Leonardo are refused there, said, #10168; the browser edition's Program Device, and the local server's when the user chooses Web Serial for a board it does not see); from the server, arduino-cli's upload (avrdude) on its serial port |
 | STM32 | OpenOCD over its ST-Link from the server; WebUSB or Web Serial in the browser |
 | MSP430 | mspdebug or MSP430Flasher over its eZ-FET, from the server |
 | PIC24 | MPLAB IPE's `ipecmd` over the board's PKOB4, from the server (#8492); the browser reaches no PKOB4: its `.hex` offered for MPLAB IPE |
@@ -5854,7 +5854,7 @@ Arduino's USB ids, `MCU_USB`; the Explorer 16/32's USB-UART, its MCP2221A, 04d8:
 shows the board's bytes as the simulation's text (`bytesText`), so a class compares the simulation, the emulation and the
 board, and the line typed goes to the board; Disconnect, or the board unplugged (said), gives it back to the emulation.
 The local server does the same for the MCP's `serial_terminal` (`server/serial-monitor.js`) through arduino-cli's monitor
-(no serial library of Silinx's): a device's board (`device`) matched by its USB id as Program Node's and Program's, or a port given. An Explorer 16/32's port is its USB-UART's, its PKOB4
+(no serial library of Silinx's): a device's board (`device`) matched by its USB id as Program Device's and Program's, or a port given. An Explorer 16/32's port is its USB-UART's, its PKOB4
 connected or not; with none connected, several, or two Explorers on the bench and one USB-UART, it is refused, said: the
 port is given.
 
@@ -6800,7 +6800,7 @@ The general model's phases (roadmap #5479, which generalises this one, #4695):
    - #5486 the synchronous reactive model, its C generator for the Arduino (done);
    - #5487 its MicroPython generator (done);
    - #5488 devices as folders, the Design pane grouped by device (done);
-   - #5489 the build and programming plan (Program All, Program Node; done).
+   - #5489 the build and programming plan (Program All, Program Device; done).
 
 ## In a release
 
@@ -6834,7 +6834,7 @@ release never shows it as it starts.
   (`core/bench-top.js`, #5402); a System document of before is no top (#7925): only the migration reads it, and
   `set_top` refuses one that was not migrated, as not the project's bench. A top module is a device's, not the bench's (Pedro, #5583): Set as Top Module (the MCP's `set_top`) on a
   module of an FPGA device's folder makes it that device's top module (its `module`, which Build Node, Implement and
-  Program Node use), and the bench stays the project's top. A Library module is a device's top too (#8228): Set as Top
+  Program Device use), and the bench stays the project's top. A Library module is a device's top too (#8228): Set as Top
   Module on its row under a device makes it that device's (the device listing it), the MCP's `set_top` with `node`, the
   device (with none, the one board listing it, else refused, the boards named). A module in no device's folder nor
   in the Library, another device's, or a microcontroller's, is refused. Unset as Top Module (`unset_top` with `top`, its

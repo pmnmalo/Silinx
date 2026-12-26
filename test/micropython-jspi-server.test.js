@@ -62,8 +62,8 @@ test('#5658 refused: another SHA-256 (nothing kept), an HTTP error, no network, 
   await assert.rejects(micropythonJspiPath('bad.mjs', { files: bad, fetch: fakeFetch({ 'https://example.test/micropython.mjs': 'tampered' }, []) }),
     { message: `the test's module downloaded from https://example.test/micropython.mjs is not the one Silinx expects (its SHA-256 ${sha(new TextEncoder().encode('tampered'))}, not ${sha(MJS)}): not used` });
   assert.ok(!fs.existsSync(path.join(dir, 'bad.mjs')));
-  await assert.rejects(micropythonJspiPath('bad.mjs', { files: bad, fetch: fakeFetch({}, []) }), { message: 'the test\'s module could not be downloaded from https://example.test/micropython.mjs (HTTP 404): the ESP32 node\'s JSPI back end needs it once' });
-  await assert.rejects(micropythonJspiPath('bad.mjs', { files: bad, fetch: fakeFetch({ 'https://example.test/micropython.mjs': 'down' }, []) }), { message: 'the test\'s module could not be downloaded from https://example.test/micropython.mjs (getaddrinfo ENOTFOUND): the ESP32 node\'s JSPI back end needs it once' });
+  await assert.rejects(micropythonJspiPath('bad.mjs', { files: bad, fetch: fakeFetch({}, []) }), { message: 'the test\'s module could not be downloaded from https://example.test/micropython.mjs (HTTP 404): the ESP32\'s JSPI back end needs it once' });
+  await assert.rejects(micropythonJspiPath('bad.mjs', { files: bad, fetch: fakeFetch({ 'https://example.test/micropython.mjs': 'down' }, []) }), { message: 'the test\'s module could not be downloaded from https://example.test/micropython.mjs (getaddrinfo ENOTFOUND): the ESP32\'s JSPI back end needs it once' });
   await assert.rejects(micropythonJspiPath('../etc/passwd'), { message: 'no file \'../etc/passwd\' in Silinx\'s MicroPython build (micropython.mjs, micropython.wasm)' });
 });
 

@@ -114,7 +114,7 @@ test('#7842 #7839 an empty state diagram on an MSP430 node: its unit made (no pi
   assert.deepEqual([t.errors, t.warnings, t.target, t.pins.req], [[], [], 'lp/traffic.c', ['P2_0']]);
   assert.ok(t.ports.every((p) => p.volts === 3.3), JSON.stringify(t.ports));
   const cpp = drawingC('lp/traffic.fsm.json', JSON.stringify(readJson(EXAMPLE_DRAWINGS[0][1])), { board: 'msp-exp430g2et', lang: 'cpp' });
-  assert.deepEqual([cpp.errors, cpp.notMade], [['lp/traffic.fsm.json: the MSP-EXP430G2ET\'s MSP430G2553 runs C (msp430-elf-gcc\'s): its node\'s language is C, not C++'], true]);
+  assert.deepEqual([cpp.errors, cpp.notMade], [['lp/traffic.fsm.json: the MSP-EXP430G2ET\'s MSP430G2553 runs C (msp430-elf-gcc\'s): its device\'s language is C, not C++'], true]);
 });
 
 test('#7842 a Library drawing an MSP430 node lists: its C made for its pins, built with the node\'s main.c by msp430-elf-gcc (buildMsp430Node), no warning', async () => {

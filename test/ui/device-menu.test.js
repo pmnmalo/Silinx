@@ -103,7 +103,7 @@ uiTest('#5878 #5939 #6834 a Circuit project: its project\'s row\'s menu (no Desi
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#5878 #5939 #7606 #8051 a System: each node\'s device items in its menu (an FPGA node\'s I/O Pin Planning, an Arduino\'s none); Check Bench in the project\'s; no [I/O Pins]; Portuguese', E, async (page) => {
+uiTest('#5878 #5939 #7606 #8051 a System: each node\'s device items in its menu (an FPGA\'s I/O Pin Planning, an Arduino\'s none); Check Bench in the project\'s; no [I/O Pins]; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'DevSys', template: 'uart-avr' });
   await page.openProject('DevSys');
   await page.leftTab('design');

@@ -38,7 +38,7 @@ export async function moveNodeFolders(renames, bench) {
     const { dir } = folderOf(from);
     if (!dir) continue;   // (no file yet: no folder)
     if (to.toLowerCase() !== from.toLowerCase() && folderOf(to).dir) {
-      const e = new Error(`the node ${from} renamed ${to}: its folder cannot be renamed, '${to}' already exists`);
+      const e = new Error(`the device ${from} renamed ${to}: its folder cannot be renamed, '${to}' already exists`);
       await takenBack(back, e);
       throw e;
     }

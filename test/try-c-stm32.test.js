@@ -77,7 +77,7 @@ test('#7081 errors: no such function, the arguments\' count, a program that does
   assert.deepEqual(await tryIt('add', [1]), { error: 'add takes 2 argument(s) (int a, int b), not 1' });
   const bad = await tryIt('add', [1, 2], { text: MAIN.replace('return a + b;', 'return a + c;') });
   assert.match(bad.error, /^its program does not build: ERROR: nucleo\/main\.c:4:\d+: use of undeclared identifier 'c'/);
-  assert.deepEqual(await tryStm32Function({ build: null, board: 'arduino-uno', files: {}, file: 'main.c', fn: 'add' }), { error: 'an STM32\'s C function is tried on an STM32\'s node (not arduino-uno)' });
+  assert.deepEqual(await tryStm32Function({ build: null, board: 'arduino-uno', files: {}, file: 'main.c', fn: 'add' }), { error: 'an STM32\'s C function is tried on an STM32 (not arduino-uno)' });
 });
 
 test('#7081 the globals: the ELF\'s objects of 1 to 4 bytes in the SRAM; the node\'s Try it its main.c', { timeout: 120000 }, async () => {

@@ -31,7 +31,7 @@ export function cableRefusal(sys, m, { a, b }, { isBoard, except = null } = {}) 
   const boards = boardsOf(m, isBoard), ends = [];
   for (const e of [a, b]) {
     const x = linkEnd(e);
-    if (!x) return `'${e}' is not a cable's end: node.interface`;
+    if (!x) return `'${e}' is not a cable's end: device.interface`;
     const n = sys?.nodes?.find((q) => lc(q.id) === lc(x.node));
     if (!n) return `no device '${x.node}' on the bench`;
     if (!boards.has(lc(n.id))) return `${n.id}: its board is not on the bench (a board part labelled ${n.id})`;

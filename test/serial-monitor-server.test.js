@@ -40,7 +40,7 @@ test('#5449 a session: the port at the link\'s baud and frame, the board\'s gree
   await assert.rejects(serialSession({ port: '/dev/none', listenMs: 2000 }), { message: 'arduino-cli monitor on /dev/none: Port monitor error: command \'open\' failed: Serial port not found' });
   delete process.env.STUB_MONITOR_FAIL;
   await assert.rejects(serialSession({ port: '/dev/x', link: { frame: '5N1' } }), { message: 'a serial port has 7 or 8 data bits, not 5 (the frame 5N1)' });
-  await assert.rejects(serialSession({}), { message: 'no serial port: give the board\'s (its address: /dev/cu.usbmodem101, COM3) or its node' });
+  await assert.rejects(serialSession({}), { message: 'no serial port: give the board\'s (its address: /dev/cu.usbmodem101, COM3) or its device' });
   await writeConfig({ mode: 'silinx', paths: { 'usb-devices': USB, 'arduino-cli': path.join(tmp, 'no-such-cli') } });
   try {
     await assert.rejects(serialSession({ port: '/dev/x' }), { message: 'a real board\'s serial port needs arduino-cli on the local server (its monitor opens the port; install it from arduino.cc)' });
@@ -67,7 +67,7 @@ test('#5449 a System node\'s port: its board by its USB id, its UART\'s baud and
   // (the FPGA board: its programmer has no serial port; a USB-UART adapter's port given)
   await assert.rejects(serialPortOf({ project: 'ser', node: 'fpga' }), { message: 'fpga: its board (USB 1443:0007, serial D1 (Digilent USB Device)) has no serial port Silinx sees: give its port (an FPGA board\'s, its USB-UART adapter\'s)' });
   assert.deepEqual(await serialPortOf({ project: 'ser', node: 'fpga', port: '/dev/cu.usbserial-1' }), { port: '/dev/cu.usbserial-1', link: { baud: 9600, frame: '8N1' }, node: 'fpga' });
-  // (a terminal node: the board at its link's other end, at the terminal's settings)
+  // (a terminal: the board at its link's other end, at the terminal's settings)
   // (its System its bench's, #6477: the terminal a part of it, its link a cable, the bench's only one)
   const BENCH = 'bench.circ.json', file = path.join(P.projectDir('ser'), BENCH), text = fs.readFileSync(file, 'utf8');
   const sys = readBenchModel(text, { path: BENCH }).system;

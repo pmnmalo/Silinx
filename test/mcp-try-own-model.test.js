@@ -53,7 +53,7 @@ test('#8118 try_it model: gates-fpga on each of its models, made once, its LEDs 
 test('#8118 a lone FPGA\'s Try it Properties: set_process_properties try_nodes; its device, its bench and its file run it; refusals', async () => {
   const id = await example('p', 'gates-fpga');
   const s = await ok('set_process_properties', { project: 'p', try_nodes: [`${id}@postsynth`] });
-  assert.deepEqual([s.text, s.data], [`p: The bench's Try it runs every node, ${id} on its Post-Synthesis model.`, { project: 'p', tryNodes: [id], tryModels: { [id]: 'postsynth' } }]);
+  assert.deepEqual([s.text, s.data], [`p: The bench's Try it runs every device, ${id} on its Post-Synthesis model.`, { project: 'p', tryNodes: [id], tryModels: { [id]: 'postsynth' } }]);
   assert.deepEqual(json('p').system, { emulate: { models: { [id]: 'postsynth' } } });
   const at = { project: 'p', time_ns: 1000, controls: [{ node: id, control: 'sw1', on: true, at_ns: 100 }] };
   const d = await ok('try_it', { ...at, device: id });
@@ -71,8 +71,8 @@ test('#8118 a lone FPGA\'s Try it Properties: set_process_properties try_nodes; 
   assert.doesNotMatch((await ok('try_it', { ...at, device: id, model: 'rtl' })).text, /model/);
   await ok('set_process_properties', { project: 'p', try_nodes: [id] });
   assert.equal(json('p').system, undefined);
-  await no('set_process_properties', { project: 'p', try_nodes: [] }, 'set_process_properties: try_nodes: no node of p is chosen to run');
-  await no('set_process_properties', { project: 'p', try_nodes: ['x'] }, `set_process_properties: try_nodes: x: no such node to run in p (its nodes: ${id})`);
+  await no('set_process_properties', { project: 'p', try_nodes: [] }, 'set_process_properties: try_nodes: no device of p is chosen to run');
+  await no('set_process_properties', { project: 'p', try_nodes: ['x'] }, `set_process_properties: try_nodes: x: no such device to run in p (its devices: ${id})`);
   await no('try_it', { ...at, bench: true, model: 'rtl' }, 'try_it: model: a device\'s (device), each bench\'s FPGA its Try it Properties\' (set_process_properties try_nodes)');
 });
 

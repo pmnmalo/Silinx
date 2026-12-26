@@ -66,7 +66,7 @@ test('#8606 the line in Portuguese, its run\'s name too', async () => {
   const { lateDictionaries, t } = await import('../web/js/i18n.js');
   await lateDictionaries;
   assert.equal(t(`Simulate Bench: ${TEXT}`), 'Simular a Bancada: pico ainda estava a arrancar quando a simulação terminou aos 100 ms (o seu firmware CircuitPython arranca em cerca de 270 ms): simule durante 400 ms ou mais');
-  assert.equal(t('Simulate Node pico: pico was still starting when the run ended at 1 s: run it for longer'), 'Simular o Nó pico: pico ainda estava a arrancar quando a simulação terminou aos 1 s: simule durante mais tempo');
+  assert.equal(t('Simulate Device pico: pico was still starting when the run ended at 1 s: run it for longer'), 'Simular Dispositivo pico: pico ainda estava a arrancar quando a simulação terminou aos 1 s: simule durante mais tempo');
 });
 
 test('#8606 a Pico 2 on CircuitPython, its emulator\'s boot time (about 280 ms): still starting at 100 ms, started at 400 ms', { timeout: 300000 }, async () => {

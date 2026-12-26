@@ -123,7 +123,7 @@ function toolchainLines(supported, own) {
 export const BOARD_TOOLS = [
   {
     name: 'program_board', title: 'Program the board',
-    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, ECP5, MachXO, Nexus), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. device: a device of the bench, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an MCU by its tool (arduino-cli upload, OpenOCD, mspdebug or MSP430Flasher, MPLAB IPE\'s ipecmd); a Pico\'s C program a .uf2 the user copies (data.given); each device\'s outcome (data.devices). A trusted project only.',
+    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, ECP5, MachXO, Nexus), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. device: a device of the bench, each on its board by USB id (Program All / Program Device), an FPGA over JTAG, an MCU by its tool (arduino-cli upload, OpenOCD, mspdebug or MSP430Flasher, MPLAB IPE\'s ipecmd); a Pico\'s C program a .uf2 the user copies (data.given); each device\'s outcome (data.devices). A trusted project only.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       tool: { type: 'string', enum: TOOLS, description: 'The programmer (default: the board\'s, else Toolchain Settings\').' },
@@ -146,7 +146,7 @@ export const BOARD_TOOLS = [
       }
       // (a Zynq board's PS program loaded and started by OpenOCD, #4687: server/zynq-ps-run.js, Run PS Program)
       if (ps) return runPsProgram(name, { node, tool, position, connected }, signal);
-      // (a device of the bench, or every one, on its board, #5489, #5447: server/bench-program.js, Program All / Program Node)
+      // (a device of the bench, or every one, on its board, #5489, #5447: server/bench-program.js, Program All / Program Device)
       if (node !== undefined) return programNodes(name, { node, connected, tool, position, force }, signal);
       const pj = await readProject(name);
       // (no device chosen, its devices each in its folder (#7925, the maintainer's decision): the one alone programmed, several

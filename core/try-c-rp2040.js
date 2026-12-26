@@ -15,7 +15,7 @@ export const buildRp2040Try = (node, { part, sources, led }, read, run, harness)
 /** The function `fn` of the Pico's C file `file` called with `args`: tryStm32Function's parameters and result. */
 export async function tryRp2040Function({ build, board, files, file, fn, args = [], maxCycles = TRY_STM32_CYCLES }) {
   const b = mcuBoard(board);
-  if (b?.build !== 'rp2040') return { error: `a Raspberry Pi Pico's C function is tried on a Pico's node (not ${board})` };
+  if (b?.build !== 'rp2040') return { error: `a Raspberry Pi Pico's C function is tried on a Pico (not ${board})` };
   return tryArmFunction({ build, files, file, fn, args, call: (elf, entry) => callIn(elf, b, entry, maxCycles) });
 }
 

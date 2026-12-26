@@ -1,5 +1,5 @@
 // Silinx - a MicroPython device's program written on its board over its raw REPL (#8945, docs/SPECIFICATION.md, Real
-// boards): Program Node of a Pico, a Pico 2 or an ESP32 in MicroPython, as mpremote's `cp` does it, with no tool of the
+// boards): Program Device of a Pico, a Pico 2 or an ESP32 in MicroPython, as mpremote's `cp` does it, with no tool of the
 // user's. Its program interrupted (Ctrl-C), the raw REPL entered (Ctrl-A, its banner awaited), each file written by
 // Python's open() and write() in chunks, its folders made, each file read back (hexlified) and compared, then the raw REPL
 // left (Ctrl-B) and the board soft-reset (Ctrl-D): MicroPython runs its main.py. The device's program (its top, `firmware`)

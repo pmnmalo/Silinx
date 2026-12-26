@@ -325,7 +325,7 @@ async function ownPrograms(io) {
     }
     if (changed) await io.writeFile(BENCH_PATH, JSON.stringify(bench, null, 2));
   }
-  return { migrated: [], removed: [], refused: null, moved: `${made.map((x) => x.f).join(', ')}: the program Silinx made from the drawings before is yours now, its node's top (#7197): add a call to a new drawing's <module>_init() and <module>_tick() yourself` };
+  return { migrated: [], removed: [], refused: null, moved: `${made.map((x) => x.f).join(', ')}: the program Silinx made from the drawings before is yours now, its device's top (#7197): add a call to a new drawing's <module>_init() and <module>_tick() yourself` };
 }
 
 // the plan that moves a single device's project of before into its device's folder (#7013, its bench `bench`'s when it

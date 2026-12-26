@@ -51,7 +51,7 @@ test('#4686 the PS described: its program, the Cortex-A9\'s clock, its UART\'s M
   assert.equal(psSummary({ ...zybo, board: 'arty-z7', ps: 'zybo/ps/main.c' }), 'its PS\'s program zybo/ps/main.c: the Cortex-A9 at 650 MHz, UART0 on MIO 15 (TX) and 14 (RX), FCLK0 100 MHz');
   assert.equal(psSummary({ ...zybo }), null);
   assert.equal(describeSystem(sys({ ...zybo, ps: 'zybo/ps/main.c' }))[1],
-    'node zybo: FPGA, module top on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz');
+    'device zybo: FPGA, module top on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz');
 });
 
 test('#4686 the starter program: the board\'s UART at 115200 baud from its 100 MHz clock (124 x 7), the Zybo Z7\'s LD4 blinking; C the host compiles', () => {

@@ -51,7 +51,7 @@ test('#6645 new_project on each: its node and starter, project_info, checked; si
 
 test('#6645 set_design_properties: its board its node\'s (refused, said)', async () => {
   await ok('new_project', { name: 'm1', board: 'esp32-s3-devkitc' });
-  await fails('set_design_properties', { project: 'm1', board: 'esp32-c3-devkitm' }, 'the project \'m1\' is a processor board\'s (ESP32-S3-DevKitC-1): its board and language are its node\'s, its part\'s on its bench (edit_circuit)');
+  await fails('set_design_properties', { project: 'm1', board: 'esp32-c3-devkitm' }, 'the project \'m1\' is a processor board\'s (ESP32-S3-DevKitC-1): its board and language are its device\'s, its part\'s on its bench (edit_circuit)');
   // (its mode up to System and down again no more: a lone device is a single device, format 6, #7925)
   assert.equal((await P.readProject('m1')).board, 'esp32-s3-devkitc');
 });

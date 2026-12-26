@@ -1,4 +1,4 @@
-// The Systems' scheduler's benchmark (scripts/bench-system-sim.mjs, #4696) with a microcontroller node (#5912): node b an
+// The Systems' scheduler's benchmark (scripts/bench-system-sim.mjs, #4696) with a microcontroller (#5912): node b an
 // Arduino Uno's echo program (avr8js) on its D1 / D0, its USART at the UBRR nearest the baud rate; every row run, the
 // bytes it sent back received by the FPGA node a, no message of the scheduler's (warning, error), none late.
 import { test } from 'node:test';

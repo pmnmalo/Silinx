@@ -1,5 +1,5 @@
 // Try it a node from the bench (#6651): core/device-try.js nodeTry, the file a node's Try it opens: a processor's program
-// (MicroPython, AVR assembly, a sketch, a PIC24's assembly or C), an FPGA node's top module's drawing, a circuit node's
+// (MicroPython, AVR assembly, a sketch, a PIC24's assembly or C), an FPGA's top module's drawing, a circuit's
 // circuit; the refusals of a node with nothing to try.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,7 +34,7 @@ test('a PIC24\'s: its assembly program, else its C', () => {
   assert.equal(nodeTry(pic, []).error, 'pic: no C or assembly in its folder pic/ (a .c or a .s: write one)');
 });
 
-test('an FPGA node\'s top module\'s drawing, by its name or its generated HDL\'s module; an HDL top refused', () => {
+test('an FPGA\'s top module\'s drawing, by its name or its generated HDL\'s module; an HDL top refused', () => {
   const fpga = { id: 'fpga', kind: 'fpga', board: 'basys2', module: 'Top' };
   const files = ['fpga/top.sch.json', 'fpga/top.vhd', 'fpga/fsm.fsm.json', 'other/top.sch.json'];
   const texts = { 'fpga/top.sch.json': JSON.stringify({ name: 'top' }), 'fpga/fsm.fsm.json': JSON.stringify({ name: 'ctl' }), 'other/top.sch.json': JSON.stringify({ name: 'top' }) };
@@ -42,13 +42,13 @@ test('an FPGA node\'s top module\'s drawing, by its name or its generated HDL\'s
   assert.deepEqual(nodeTry(fpga, files, texts), { file: 'fpga/top.sch.json', how: 'drawing' });
   assert.deepEqual(nodeTry({ ...fpga, module: 'ctl' }, files, texts), { file: 'fpga/fsm.fsm.json', how: 'drawing' });
   // (another node's drawing of that name not its)
-  assert.deepEqual(nodeTry({ ...fpga, id: 'f2' }, files, texts), { error: 'f2: its top module Top is no drawing (a schematic, a state diagram, a Petri net, an ASM chart or a circuit): Simulate Node runs it' });
+  assert.deepEqual(nodeTry({ ...fpga, id: 'f2' }, files, texts), { error: 'f2: its top module Top is no drawing (a schematic, a state diagram, a Petri net, an ASM chart or a circuit): Simulate Device runs it' });
   assert.deepEqual(nodeTry({ ...fpga, module: undefined }, files, texts), { error: 'fpga: no top module to try (its Top module, in its Properties)' });
-  // (a design node's alike)
+  // (a design's alike)
   assert.deepEqual(nodeTry({ id: 'fpga', kind: 'design', module: 'top' }, files, texts), { file: 'fpga/top.sch.json', how: 'drawing' });
 });
 
-test('a circuit node\'s circuit; a terminal, a broker and a board that is no processor\'s refused', () => {
+test('a circuit\'s circuit; a terminal, a broker and a board that is no processor\'s refused', () => {
   assert.deepEqual(nodeTry({ id: 'bench', kind: 'circuit', circuit: 'bench.circ.json' }), { file: 'bench.circ.json', how: 'drawing' });
   assert.deepEqual(nodeTry({ id: 'c', kind: 'circuit' }), { error: 'c: no circuit to try' });
   assert.deepEqual(nodeTry({ id: 'term', kind: 'terminal' }), { error: 'term: a terminal has no Try it' });

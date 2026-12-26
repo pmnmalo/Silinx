@@ -49,7 +49,7 @@ const reaching = (sys, node, iface = null) => sys.links.filter(l => [l.a, l.b].s
  * pins are its links). Returns { system, id } or { error }.
  */
 export function addNode(sys, { kind, id = null, board = null, chip = null, module = null, circuit = null, lang = null, runtime = null, x = 0, y = 0 } = {}) {
-  if (!NODE_KINDS.includes(kind)) return { error: `no node kind '${kind}': ${NODE_KINDS.join(', ')}` };
+  if (!NODE_KINDS.includes(kind)) return { error: `no device kind '${kind}': ${NODE_KINDS.join(', ')}` };
   if (lang != null && langError(kind, lang)) return { error: langError(kind, lang) };
   const out = copy(sys);
   const nid = id ?? freeId(out, kind === 'mcu' ? 'mcu' : kind === 'terminal' ? 'term' : kind === 'circuit' ? 'circuit' : kind === 'broker' ? 'broker' : 'fpga');
@@ -99,7 +99,7 @@ export function changeNode(sys, id, fields = {}) {
   if (!n) return { error: `no device '${id}' on the bench` };
   const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psEngine', 'psClocks', 'psMem', 'psMap', 'psFn', 'psEmio', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'mcu', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
     ...(nodeLangs(n.kind).length ? ['lang'] : [])];
-  for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})` };
+  for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${id} (${NODE_KIND_NAMES[n.kind] || n.kind}) has no field '${k}' (${allowed.join(', ')})` };
   if (fields.id != null && fields.id !== n.id) {
     const bad = idError(out, fields.id, n) ?? reservedNameError(fields.id);   // (#7426)
     if (bad) return { error: bad };
@@ -294,7 +294,7 @@ export function addInterface(sys, id, f = {}) {
   // (a Zynq's PS UART, #4687: on its board's MIO, no ports; named as its PS's, PS_UART1; 115200 baud, the starter's)
   if (f.ps) {
     const ps = n.kind === 'fpga' ? psOfBoard(n.board, n.variant) : null;
-    if (!ps) return { error: `${id}: a PS UART is a Zynq board's FPGA node's (${zynqBoardsSaid()})` };
+    if (!ps) return { error: `${id}: a PS UART is a Zynq board's (${zynqBoardsSaid()})` };
     if (kind !== 'uart') return { error: `${id}: a PS interface is a UART (its PS's UART${ps.uart.id})` };
     if (f.tx != null || f.rx != null) return { error: `${id}: a PS UART's pins are its board's MIO ${ps.uart.tx} (TX) and ${ps.uart.rx} (RX), not tx and rx ports` };
     const had = n.interfaces.find((i) => i.kind === 'uart' && i.ps);
@@ -311,7 +311,7 @@ export function addInterface(sys, id, f = {}) {
   if (n.kind === 'terminal') return { error: `${id}: a serial terminal has one UART, its own` };
   if (n.kind === 'broker') return { error: `${id}: an MQTT broker has one interface, its own` };
   if (kind === 'mqtt' && (n.kind !== 'mcu' || !mcuBoard(n.board)?.network)) return { error: `${id}: an MQTT interface is a network's: a Pico W's, a Pico 2 W's or an ESP32's` };
-  if (n.kind === 'circuit') return { error: `${id}: a circuit node has no interfaces: its boards' pins it wires are its links` };
+  if (n.kind === 'circuit') return { error: `${id}: a circuit has no interfaces: its boards' pins it wires are its links` };
   // (a microcontroller's bus with no name: its board's first one it has no interface for, an ESP32's SPI1 then SPI2, #5495)
   const unused = list => list.find(s => !n.interfaces.some(i => lc(i.name) === lc(s))) ?? list[0];
   const spis = n.kind === 'mcu' ? Object.keys(mcuBoard(n.board)?.spis || {}) : null;
@@ -372,7 +372,7 @@ export function removeInterface(sys, id, name) {
   if (!n) return { error: `no device '${id}' on the bench` };
   const f = n.interfaces.find(i => i.name === name);
   if (!f) return { error: `${id}: no interface '${name}'` };
-  if (n.kind !== 'fpga' && f.kind === 'uart') return { error: `${id}.${name}: the ${n.kind === 'mcu' ? "board's" : "terminal's"} UART stays (remove the node instead)` };
+  if (n.kind !== 'fpga' && f.kind === 'uart') return { error: `${id}.${name}: the ${n.kind === 'mcu' ? "board's" : "terminal's"} UART stays (remove the device instead)` };
   const gone = new Set(reaching(out, id, name).map(l => l.id));
   n.interfaces = n.interfaces.filter(i => i !== f);
   // (its board's UART of the same module, that gave way to it, back: #10565)
@@ -389,13 +389,13 @@ export function addLink(sys, { a, b, id = null } = {}) {
   const out = copy(sys);
   const ends = [a, b].map(e => { const x = linkEnd(e); const n = x && nodeOf(out, x.node); const f = n?.interfaces.find(i => i.name === x.iface); return { e, x, n, f }; });
   for (const { e, x, n, f } of ends) {
-    if (!x) return { error: `'${e}' is not a link's end: node.interface` };
+    if (!x) return { error: `'${e}' is not a link's end: device.interface` };
     if (!n) return { error: `no device '${x.node}' on the bench` };
     if (!f) return { error: `${x.node}: no interface '${x.iface}'` };
     const other = n.kind !== 'broker' && reaching(out, x.node, x.iface)[0];   // (a broker's: every client's, #5500)
     if (other) return { error: `${e} is linked already (${other.id}): an interface joins one link` };
   }
-  if (ends[0].n === ends[1].n) return { error: `a link joins two nodes: ${a} and ${b} are both of ${ends[0].n.id}` };
+  if (ends[0].n === ends[1].n) return { error: `a link joins two devices: ${a} and ${b} are both of ${ends[0].n.id}` };
   if (ends[0].f.kind !== ends[1].f.kind) return { error: `${a} is ${kindText(ends[0].f.kind)}, ${b} is ${kindText(ends[1].f.kind)}: a link joins two interfaces of one kind` };
   if (ends[0].f.kind === 'mqtt' && (ends[0].n.kind === 'broker') === (ends[1].n.kind === 'broker')) return { error: `${a} and ${b}: an MQTT link joins a client and a broker` };
   const lid = id ?? freeId(out, { uart: 'serial', spi: 'spi', i2c: 'i2c', mqtt: 'mqtt' }[ends[0].f.kind] ?? 'wires');
@@ -493,7 +493,7 @@ export function describeSystem(sys, { paths = null } = {}) {
     // (a CircuitPython node's language its firmware's, said, #5697; a Zynq board's PS, #4686)
     const ps = n.kind === 'fpga' ? [psSummary(n), psMapSummary(n), psFnSummary(n), psEmioSummary(n)].filter(Boolean).join('; ') || null : null;
     const lang = programLang(n, paths);
-    lines.push(`node ${n.id}: ${what}${lang ? `, in ${lang}` : ''}${ps ? `; ${ps}` : ''}`);
+    lines.push(`${n.bench ? '' : 'device '}${n.id}: ${what}${lang ? `, in ${lang}` : ''}${ps ? `; ${ps}` : ''}`);
     for (const f of n.interfaces) lines.push(`  ${ifaceText(n, f)}`);
   }
   for (const l of sys.links) lines.push(`link ${l.id}: ${l.kind === 'i2c' ? 'I²C' : String(l.kind).toUpperCase()} ${l.a} ↔ ${l.b}${l.shifter ? ', through a level shifter' : ''}`);

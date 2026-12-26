@@ -38,10 +38,10 @@ function wayOf(sys, nodes, x) {
 /** A circuit node's fields: its circuit given, a .circ.json, in the project (`files`; null: not checked); no interfaces. */
 export function checkCircuitFields(n, { files }, { err }) {
   const ref = node(n.id);
-  if (!n.circuit) err(`${n.id}: a circuit node with no circuit (a .circ.json of the project)`, ref);
+  if (!n.circuit) err(`${n.id}: a circuit with no file (a .circ.json of the project)`, ref);
   else if (!/\.circ\.json$/i.test(n.circuit)) err(`${n.id}: its circuit ${n.circuit} is not a .circ.json`, ref);
   else if (files && !files.includes(n.circuit)) err(`${n.id}: no circuit ${n.circuit} in the project`, ref);
-  if (n.interfaces.length) err(`${n.id}: a circuit node has no interfaces: its boards' pins it wires are its links`, ref);
+  if (n.interfaces.length) err(`${n.id}: a circuit has no interfaces: its boards' pins it wires are its links`, ref);
 }
 
 // the parts of the circuit `m` that join something: a wire, or another part's pin, on a net of theirs (as Check Circuit's

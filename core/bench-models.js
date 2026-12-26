@@ -48,7 +48,7 @@ export const nodeReportsPath = id => `build/nodes/${id}/build/reports.json`;
 /** Why the model `m` is no model of the FPGA node `n`, or null (rtl: always one). */
 export function modelRefusal(n, m) {
   if (m === 'rtl' || m == null) return null;
-  if (!hasModels(n)) return `${n?.id ?? '?'}: only an FPGA node has models`;
+  if (!hasModels(n)) return `${n?.id ?? '?'}: only an FPGA has models`;
   const made = nodeModels(n);
   return made.includes(m) ? null : `${n.id}: no model '${m}' (its board's toolchain makes ${['rtl', ...made].join(', ')})`;
 }
@@ -64,7 +64,7 @@ export function withEmulateModels(pj, sys, models) {
   const next = { ...(pj.system?.emulate?.models || {}) };
   for (const [id, m] of Object.entries(models)) {
     const n = sys.nodes.find(x => x.id === id);
-    if (!n) return { error: `${id}: no such node in ${sys.name}` };
+    if (!n) return { error: `${id}: no such device in ${sys.name}` };
     const why = modelRefusal(n, m);
     if (why) return { error: why };
     if (m == null || m === 'rtl') delete next[id]; else next[id] = m;

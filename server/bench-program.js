@@ -1,5 +1,5 @@
 // Silinx - a System's nodes programmed on their boards (#5489's part 3, #5447, docs/SPECIFICATION.md): the System row's Program
-// All and a node's Program Node (POST /projects/:p/program-system with { node, chosen }), and the MCP's program_board
+// All and a node's Program Device (POST /projects/:p/program-system with { node, chosen }), and the MCP's program_board
 // with node. The build plan (server/bench-plan.js) and the boards matched by their USB id (server/usb-devices.js), or
 // the board the user picks (`chosen`), give the steps (core/bench-program.js), in the plan's order: the FPGA nodes
 // first, each node's bitstream over JTAG by the board's programmer (server/programmer.js programJob, its board picked by

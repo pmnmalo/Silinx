@@ -124,8 +124,8 @@ test('#9542 what needs the tool, and its reason, in Portuguese, exactly', async 
       'A programação de FPGA falhou: openFPGALoader não encontrado no PATH. Instale-o ou defina o seu caminho nas definições da toolchain.'],
     ['Toolchain settings saved (docker: no docker image configured (docker.image)).', 'Definições da Toolchain guardadas (docker: nenhuma imagem Docker configurada (docker.image)).'],
     ['Identify uno: its sign needs OpenOCD on the local server: ssh not found', 'Identificar uno: o seu sinal precisa do OpenOCD no servidor local: ssh não encontrado'],
-    ['Program Node: nuc: the local server cannot program it: neither mspdebug nor MSP430Flasher found (install one: on the PATH or in config.json\'s paths.mspdebug or paths.msp430flasher; Silinx installs neither)',
-      `${t('Program Node')}: nuc: o servidor local não a pode programar: nem o mspdebug nem o MSP430Flasher encontrados (instale um deles: no PATH ou em paths.mspdebug ou paths.msp430flasher do config.json; o Silinx não instala nenhum)`],
+    ['Program Device: nuc: the local server cannot program it: neither mspdebug nor MSP430Flasher found (install one: on the PATH or in config.json\'s paths.mspdebug or paths.msp430flasher; Silinx installs neither)',
+      `${t('Program Device')}: nuc: o servidor local não a pode programar: nem o mspdebug nem o MSP430Flasher encontrados (instale um deles: no PATH ou em paths.mspdebug ou paths.msp430flasher do config.json; o Silinx não instala nenhum)`],
     ['nuc: the local server has no OpenOCD (ssh not found): program it from this browser?', 'nuc: o servidor local não tem o OpenOCD (ssh não encontrado): programá-la a partir deste navegador?'],
   ];
   assert.deepEqual(said.map(([en]) => t(en)), said.map(([, pt]) => pt));

@@ -1,5 +1,5 @@
 // Silinx - a MicroPython device's program written on its board by the local server (#8945, docs/SPECIFICATION.md, Real
-// boards): Program Node and Program All of a Pico, a Pico 2 or an ESP32 in MicroPython, and the MCP's program_board.
+// boards): Program Device and Program All of a Pico, a Pico 2 or an ESP32 in MicroPython, and the MCP's program_board.
 // Its board's serial port opened by arduino-cli's monitor, as the server's serial terminal opens it (server/serial-monitor.js:
 // Silinx adds no serial library), at 115200 baud, and the raw REPL spoken through it (core/raw-repl.js): its program as
 // main.py, its folder's other .py files at their places, each read back and compared, then the board soft-reset.

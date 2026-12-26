@@ -1,4 +1,4 @@
-// UI (#6555, #6541's phase 2b): Simulate Node of an Arduino's single device project with a stimulus that expects (its Simulation
+// UI (#6555, #6541's phase 2b): Simulate Device of an Arduino's single device project with a stimulus that expects (its Simulation
 // Properties' file): each assertion said in the console as the run reaches it, one that holds as a line, one that does
 // not as an ERROR with what it was, in the order they were checked. In Portuguese, the same lines translated.
 import { before, after } from 'node:test';
@@ -18,7 +18,7 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const STIMULUS = { format: 'silinx-stimulus', version: 1, controls: [{ node: 'uno', control: 'D2', value: 1, at_ns: 1e6 }],
   expect: [{ node: 'uno', pin: 'D13', value: 1, at_ns: 2e6 }, { node: 'uno', pin: 'D2', value: 1, at_ns: 2e6 }, { node: 'uno', pin: 'D13', value: 0, at_ns: 3e6 }] };
 
-uiTest('#6555 Simulate Node with a stimulus that expects: each assertion in the console, a failure an ERROR; Portuguese', E, async (page) => {
+uiTest('#6555 Simulate Device with a stimulus that expects: each assertion in the console, a failure an ERROR; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -40,28 +40,28 @@ uiTest('#6555 Simulate Node with a stimulus that expects: each assertion in the 
     await saveProjectJson();
   }, STIMULUS);
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'the Uno\'s Simulate Node' });
-  await run(page, 'Simulate Node');
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'the Uno\'s Simulate Device' });
+  await run(page, 'Simulate Device');
   await page.waitConsole(/: paused at 5 ms\.$/m, { timeout: 60000 });
   const said = (await lines(page)).filter((l) => /expect\[/.test(l));
   assert.deepEqual(said, [
-    'Simulate Node uno: stimulus: expect[0]: uno.D13 is 1 at 2 ms, as expected',
-    'Simulate Node uno: stimulus: expect[1]: uno.D2 is 1 at 2 ms, as expected',
-    'ERROR: Simulate Node uno: stimulus: expect[2]: uno.D13 is 1 at 3 ms, not 0',
+    'Simulate Device uno: stimulus: expect[0]: uno.D13 is 1 at 2 ms, as expected',
+    'Simulate Device uno: stimulus: expect[1]: uno.D2 is 1 at 2 ms, as expected',
+    'ERROR: Simulate Device uno: stimulus: expect[2]: uno.D13 is 1 at 3 ms, not 0',
   ]);
   // (no other warning nor error)
-  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), ['ERROR: Simulate Node uno: stimulus: expect[2]: uno.D13 is 1 at 3 ms, not 0']);
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), ['ERROR: Simulate Device uno: stimulus: expect[2]: uno.D13 is 1 at 3 ms, not 0']);
   // in Portuguese: the run again, its lines translated
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.eval(async () => (await import('/js/console.js')).clearConsole());
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simular o Nó'), [], { what: 'Simular o Nó' });
-  await run(page, 'Simular o Nó');
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simular Dispositivo'), [], { what: 'Simular Dispositivo' });
+  await run(page, 'Simular Dispositivo');
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /expect\[2\]: uno\.D13 está a 1 aos 3 ms, não a 0$/.test(l.textContent)), [], { what: 'the failure in Portuguese', timeout: 60000 });
   const pt = (await lines(page)).filter((l) => /expect\[/.test(l)).slice(-3);
   assert.deepEqual(pt, [
-    'Simular o Nó uno: estímulo: expect[0]: uno.D13 está a 1 aos 2 ms, como esperado',
-    'Simular o Nó uno: estímulo: expect[1]: uno.D2 está a 1 aos 2 ms, como esperado',
-    'ERROR: Simular o Nó uno: estímulo: expect[2]: uno.D13 está a 1 aos 3 ms, não a 0',
+    'Simular Dispositivo uno: estímulo: expect[0]: uno.D13 está a 1 aos 2 ms, como esperado',
+    'Simular Dispositivo uno: estímulo: expect[1]: uno.D2 está a 1 aos 2 ms, como esperado',
+    'ERROR: Simular Dispositivo uno: estímulo: expect[2]: uno.D13 está a 1 aos 3 ms, não a 0',
   ]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

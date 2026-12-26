@@ -63,7 +63,7 @@ async function place(page, type, x, y) {
 async function select(page, node) {
   const id = await page.eval((n) => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.label === n).id, node);
   await page.eval((i) => window.Silinx.active.circuitEditor.select({ id: i }), id);
-  await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Node ${n}`), [ED, node], { what: `${node}'s properties` });
+  await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Device ${n}`), [ED, node], { what: `${node}'s properties` });
   return id;
 }
 const setProp = (page, prop, value) => page.eval((ed, k, v) => { const el = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=${k}]`); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, ED, prop, value);
@@ -103,7 +103,7 @@ uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .p
   // in Portuguese
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Nó pico'), [ED], { what: 'Portuguese' });
+    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Dispositivo pico'), [ED], { what: 'Portuguese' });
     // (its Parts panel's title too, #6673)
     assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="pico"]`).title, ED), 'Raspberry Pi Pico: clique nela e depois no desenho (Esc: terminar)');
     assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-in[data-prop=firmware], ${ed} .circ-selection .circ-node-in[data-prop=lang], ${ed} .circ-selection .circ-node-in[data-prop=runtime]`)].map((i) => i.closest('.asm-field').querySelector('span').textContent), ED),

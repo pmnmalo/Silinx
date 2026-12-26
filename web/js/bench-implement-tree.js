@@ -3,7 +3,7 @@
 // (web/js/processes.js draws it, as Emulate's and Simulate's): the System's row, its Build Plan, Connected Boards, Build
 // All and Program All (#5489: the FPGA nodes first, then the microcontrollers); a row per node of the plan, its build
 // plan's state its mark (✓ up to date or given, ! out of date) and its plan's line its tip; an FPGA node's User
-// Constraints, Synthesize, Implement Design and Generate Programming File (its Build Node, #5446) and Program Node; a
+// Constraints, Synthesize, Implement Design and Generate Programming File (its Build Node, #5446) and Program Device; a
 // processor node's Build (#5503, #6542: an Arduino's or a PIC24's program to its .hex, a Python node's checked), its View
 // Memory Report under it, and Program (a PIC24's by MPLAB IPE's ipecmd, #8492).
 // The plan is the local server's (GET /projects/:p/build-plan) or, in the browser edition, the page's (#7988:
@@ -77,7 +77,7 @@ export const programRow = (node, id, refused = null) => ({ id, label: 'Program',
   ...(refused ? { disabled: true, title: refused } : { run: async () => (await import('./bench-program-ui.js')).runProgramNodes(node, 'Program') }) });
 
 /** Why Silinx does not program the node `n` (a micro:bit's or a MicroPython node's with no program: core/bench-plan.js),
- *  its plan's entry `e` if known, or null: its Program Node disabled, its tip this. A PIC24's is programmed since #8492. */
+ *  its plan's entry `e` if known, or null: its Program Device disabled, its tip this. A PIC24's is programmed since #8492. */
 export function unprogrammed(n, e) {
   const by = n.kind === 'mcu' ? programmerOf(n, e) : 'jtag';
   // (a micro:bit's, #6646, and a MicroPython node's, #8945: its plan's refusal, its .hex not built yet, no program; a PIC16's,
@@ -91,7 +91,7 @@ export function unprogrammed(n, e) {
 function nodeProcesses(file, n, e) {
   const id = n.id;
   const by = n.kind === 'mcu' ? programmerOf(n, e) : 'jtag';
-  // (a node Silinx does not program yet: its Program Node disabled, said why)
+  // (a node Silinx does not program yet: its Program Device disabled, said why)
   const refused = unprogrammed(n, e);
   const given = e ? (e.state === 'given' && !e.build ? e.image : null) : by === 'pickit' ? n.firmware || null : null;
   const kids = [
@@ -102,7 +102,7 @@ function nodeProcesses(file, n, e) {
     ...(given ? [{ id: `impl-given-${id}`, label: `Firmware: ${given.split('/').pop()}`, ico: 'process', disabled: true, title: `${id}: its firmware ${given}, made outside Silinx: nothing to build` }]
       : canBuild(n) ? [buildRow(n, file, { id: `impl-firmware-${id}`, report: `impl-memrep-${id}` })] : []),
     mcuBoard(n.board) ? programRow(id, `impl-program-${id}`, refused)
-      : { id: `impl-program-${id}`, label: 'Program Node', ico: 'board', ...(refused ? { disabled: true, title: refused } : { run: program(id) }) },
+      : { id: `impl-program-${id}`, label: 'Program Device', ico: 'board', ...(refused ? { disabled: true, title: refused } : { run: program(id) }) },
   ];
   // (its device's menu, as an FPGA project's device's row, #5878: web/js/device-menu.js)
   return { id: `impl-n-${id}`, ...nodeNamed(n), ico: n.kind === 'fpga' ? 'chip' : 'board', children: kids,
@@ -112,7 +112,7 @@ function nodeProcesses(file, n, e) {
 
 /** The Implement panel's tree of the open multi-device project, or null (no System read): the Design pane's rows, in its order
  *  (#6537, web/js/system-task-tree.js: the Build Plan says the build's, the FPGAs first); a single device project's Build Plan and
- *  Connected Boards under its top (its board's Build Node and Program Node the whole project's). */
+ *  Connected Boards under its top (its board's Build Node and Program Device the whole project's). */
 export function systemImplementProcesses() {
   const s = shownSystem();
   if (!s?.system) return null;

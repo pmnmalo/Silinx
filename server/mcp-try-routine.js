@@ -22,7 +22,7 @@ async function nodeOf(name, file) {
   let model;
   try { ({ model } = await projectSystemOf(name)); } catch (e) { throw toolError(e.message); }
   const n = model.nodes.find(x => mcuBoard(x.board) && relInNode(file, x.id) != null);
-  if (!n) throw toolError(`file: ${file} is in no processor node's folder of the project '${name}'`);
+  if (!n) throw toolError(`file: ${file} is in no processor's folder of the project '${name}'`);
   return n;
 }
 

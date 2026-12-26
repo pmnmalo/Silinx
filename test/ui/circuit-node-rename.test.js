@@ -58,11 +58,11 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
   };
 
   // its Properties: the node's id field, the Uno's and the FPGA's; not a LED's (no node)
-  await select('M1', 'Node uno');
+  await select('M1', 'Device uno');
   assert.equal(await idIn(), 'uno');
-  await select('F1', 'Node fpga');
+  await select('F1', 'Device fpga');
   assert.equal(await idIn(), 'fpga');
-  await select('M1', 'Node uno');
+  await select('M1', 'Device uno');
 
   // refused: no identifier, an id used already; with the System's words in the console, the part as it was
   await setId('1x');
@@ -111,7 +111,7 @@ uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder
   // in Portuguese: its field, a refusal
   try {
     await ed(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-    await select('M1', 'Nó avr');
+    await select('M1', 'Dispositivo avr');
     assert.ok(await ed((e) => [...document.querySelectorAll(`${e} .circ-selection label span`)].some((s) => s.textContent === 'Nome'), ED));   // (its Name, #7594: Id before)
     await setId('fpga');
     await page.waitFor(() => window.__console().includes("bench.circ.json: o identificador 'fpga' já está a ser usado"), [], { what: 'its refusal in Portuguese' });

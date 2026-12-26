@@ -262,7 +262,7 @@ test('#6250 regression: a ContractNode keeps its inputs for a replay up to its l
   b.restore(s);
   assert.deepEqual(b.save(), s);
   a.run(36 * BIT, frame(0x43, 25 * BIT));
-  assert.deepEqual([a.events.length, a.unsaved], [0, 'the node\'s state cannot be saved: more than 25 inputs given since its start, not kept (a long run)']);
+  assert.deepEqual([a.events.length, a.unsaved], [0, 'the device\'s state cannot be saved: more than 25 inputs given since its start, not kept (a long run)']);
   assert.throws(() => a.save(), /more than 25 inputs/);
   // (its run goes on: the third byte received as the first two)
   assert.deepEqual(a.engine.received.map(r => r.byte), [0x41, 0x42, 0x43]);

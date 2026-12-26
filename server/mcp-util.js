@@ -218,7 +218,7 @@ async function fileDeviceKind(name, rel) {
 export async function noGatesRefusal(name, rel) {
   const kind = await fileDeviceKind(name, rel);
   if ((await import('../core/source-types.js')).deviceViews(kind).gates) return null;
-  return `${rel}: no hardware view on ${kind ? 'a microcontroller (its program is made from it)' : 'a node that is no device (a circuit, a shield: its drawing alone)'}`;
+  return `${rel}: no hardware view on ${kind ? 'a microcontroller (its program is made from it)' : 'a part that is no device (a circuit, a shield: its drawing alone)'}`;
 }
 
 export async function cpuRefusal(name, rel) {

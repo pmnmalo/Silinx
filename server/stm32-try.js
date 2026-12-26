@@ -23,7 +23,7 @@ async function nodeProgram(name, file, unit, what) {
   const { projectSystemOf } = await import('./bench-plan.js');
   const { model } = await projectSystemOf(name);
   const node = model.nodes.find(n => isStm32Board(n.board) && relInNode(file, n.id) != null);
-  if (!node) throw new P.HttpError(400, `${file} is in no STM32 node's folder of the project '${name}'`);
+  if (!node) throw new P.HttpError(400, `${file} is in no STM32's folder of the project '${name}'`);
   if (!unit.test(file)) throw new P.HttpError(400, `${file}: an STM32's ${what}`);
   const prog = nodeArm(node, await P.fileTree(name));
   if (prog.error) throw new P.HttpError(400, prog.error);

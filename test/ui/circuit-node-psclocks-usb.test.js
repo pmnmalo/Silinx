@@ -29,7 +29,7 @@ uiTest('#6675 a Zynq\'s PS clocks and a board\'s USB id in its Properties: set, 
   const part = (id) => page.eval((i) => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === i), id);
   const select = async (id, node) => {
     await page.eval((i) => window.Silinx.active.circuitEditor.select({ id: i }), id);
-    await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Node ${n}`), [ED, node], { what: `${node}'s properties` });
+    await page.waitFor((ed, n) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === `Device ${n}`), [ED, node], { what: `${node}'s properties` });
   };
   const set = (cls, value) => page.eval((ed, c, v) => { const el = document.querySelector(`${ed} .circ-selection .${c}`); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, ED, cls, value);
   const value = (cls) => page.eval((ed, c) => document.querySelector(`${ed} .circ-selection .${c}`)?.value ?? null, ED, cls);

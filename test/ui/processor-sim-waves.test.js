@@ -1,4 +1,4 @@
-// UI (#6550, #6541's phase 2a): Simulate Node of an Arduino's single device project, alone (no bench): the run, then Waves: its
+// UI (#6550, #6541's phase 2a): Simulate Device of an Arduino's single device project, alone (no bench): the run, then Waves: its
 // pins in the waveform viewer each once, its unlinked LED pin among them (D13, driven by its starter), its serial
 // terminal's line D0; a stimulus holding D2 (its Simulation Properties' file): D2's wave. Portuguese (the Waves button).
 // No warnings.
@@ -24,7 +24,7 @@ const waveRows = async (page, name) => {
   return page.eval((n) => window.SilinxApp.findDoc(`syswaves:${n}`).view.getState().rows.map((r) => r.path), name);
 };
 
-uiTest('#6550 Simulate Node of an Arduino alone: its pins in the waves each once, its LED\'s among them; a stimulus holding D2; Portuguese', E, async (page) => {
+uiTest('#6550 Simulate Device of an Arduino alone: its pins in the waves each once, its LED\'s among them; a stimulus holding D2; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -47,8 +47,8 @@ uiTest('#6550 Simulate Node of an Arduino alone: its pins in the waves each once
     await saveProjectJson();
   });
   await page.click('#task-switch .task-btn[data-task="sim"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'the Uno\'s Simulate Node' });
-  await run(page, 'Simulate Node');
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Device'), [], { what: 'the Uno\'s Simulate Device' });
+  await run(page, 'Simulate Device');
   // its pins each once: D0 (its serial terminal's line, idle high), D2 (held by the stimulus), D13 (its LED, the starter's)
   const rows = await waveRows(page, 'UnoWaves');
   const uno = rows.filter((r) => r.split('.').at(-2) === 'uno').map((r) => r.split('.').pop());

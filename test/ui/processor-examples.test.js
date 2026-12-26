@@ -133,7 +133,7 @@ uiTest('#6171 #6172 New Project from uart-arduino: the Uno with its shield, its 
   const r = await make(page, { name: 'UartUno', example: 'uart-arduino', tab: 'uart.ino', type: 'avr' });
   assert.deepEqual([r.project.board, r.project.system], ['arduino-uno', { simulate: { stimulus: 'uart.stim.json', ms: 600 } }]);
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Simulate Node'), [], { what: 'its processes' });   // (no Try it row, #8444)
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Simulate Device'), [], { what: 'its processes' });   // (no Try it row, #8444)
   // (its row's Try it, on the bench's drawing, #8372, #8503: its USB serial terminal in its Try it panel)
   await tryDeviceOnBench(page, 'uno');
   const term = '.doc:not([hidden]) .circ-simbar .sys-term-out[data-term="uno.usb"]';

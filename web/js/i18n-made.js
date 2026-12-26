@@ -67,7 +67,7 @@ export const MADE_PT_PATTERNS = [
     (m, n, port, link, baud, frame) => `ligado à placa real${n ? ` de ${n}` : ''} (${port}, ${link ? `ligação ${link}` : 'a sua porta série USB'}) a ${baud} baud, ${frame}, por Web Serial.`],
   [/^the device: (.+)$/, (m, x) => `o dispositivo: ${t(x)}`],
   [/^(\S+) is not in version (.+)$/, '$1 não está na versão $2'],
-  [/^(\S+) is in no processor node's folder$/, '$1 não está na pasta de nenhum nó com processador'],
+  [/^(\S+) is in no processor's folder$/, '$1 não está na pasta de nenhum dispositivo com processador'],
   [/^no netlist of '(.+?)' \((.+)\): run Synthesize\.$/, "não há netlist de '$1' ($2): execute Sintetizar."],
   [/^About (\S+)$/, 'Acerca do $1'],
   [/^Button (\d+)$/, 'Botão $1'],

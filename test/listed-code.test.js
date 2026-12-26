@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The code of the drawn modules a microcontroller node lists (#7193's step 3, core/listed-code.js): its drawings outside
+// The code of the drawn modules a microcontroller lists (#7193's step 3, core/listed-code.js): its drawings outside
 // its folder found by their module's name, each made for the node's pins in its language, beside its own sources in its
 // build; a name of no drawing said; a node of no CPU's, or listing nothing, none.
 import { test } from 'node:test';
@@ -29,7 +29,7 @@ test('#7193 a microcontroller\'s listed drawing made in its language for its pin
   assert.deepEqual(esp.units.map((u) => u.file), ['traffic.py']);
 });
 
-test('#7193 none for an FPGA node or a node listing nothing', async () => {
+test('#7193 none for an FPGA or a node listing nothing', async () => {
   assert.deepEqual(await listedCode({ id: 'fpga', kind: 'fpga', modules: ['traffic'] }, files, read), { units: [], lines: [], errors: [] });
   assert.deepEqual(await listedCode({ id: 'uno', kind: 'mcu', board: 'arduino-uno', lang: 'c' }, files, read), { units: [], lines: [], errors: [] });
 });

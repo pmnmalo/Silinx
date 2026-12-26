@@ -86,7 +86,7 @@ uiTest('#11009 the Properties: left as they are when they show the same; drawn a
   assert.equal(await same(), true, 'a drawing loaded');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await settle(page);
-  assert.equal(await page.eval((s) => document.querySelector(`${s} .circ-lib-title`).textContent, SEL), 'Nó esp');
+  assert.equal(await page.eval((s) => document.querySelector(`${s} .circ-lib-title`).textContent, SEL), 'Dispositivo esp');
   assert.equal(await same(), true, 'translated in place');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await elsewhere(page, (p) => { p.interfaces[0].baud = 4800; });
@@ -122,7 +122,7 @@ uiTest('#11009 a press\'s wait ends: released elsewhere, pointercancel, the wind
   // another part selected, the button still down: shown at once
   let at = await press(page, SPI);
   await select(page, 'fpga');
-  assert.equal(await title(page), 'Node fpga');
+  assert.equal(await title(page), 'Device fpga');
   await release(page, at);
   // the part deleted
   await select(page, 'esp');
@@ -158,7 +158,7 @@ uiTest('#11009 a field left focused: the panel around it follows; its text kept,
   const fpga = await part(page, 'fpga');
   await select(page, 'fpga');
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.label === 'esp').interfaces[0].baud === 57600, [], { what: 'the ESP32\'s rate' });
-  assert.equal(await title(page), 'Node fpga');
+  assert.equal(await title(page), 'Device fpga');
   assert.deepEqual(await part(page, 'fpga'), fpga);
   // Undo: what was set goes back, and the panel with it
   await page.eval(() => window.Silinx.active.circuitEditor.undo());

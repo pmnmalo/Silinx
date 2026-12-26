@@ -84,7 +84,7 @@ export function stm32Globals(elf, sram, base = SRAM_BASE) {
  */
 export async function tryStm32Function({ build, board, files, file, fn, args = [], maxCycles = TRY_STM32_CYCLES }) {
   const b = mcuBoard(board);
-  if (!isStm32Board(board)) return { error: `an STM32's C function is tried on an STM32's node (not ${board})` };
+  if (!isStm32Board(board)) return { error: `an STM32's C function is tried on an STM32 (not ${board})` };
   return tryArmFunction({ build, files, file, fn, args, call: (elf, entry) => callIn(elf, b, entry, maxCycles) });
 }
 

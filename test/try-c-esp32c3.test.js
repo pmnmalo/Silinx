@@ -73,7 +73,7 @@ test('#9232 its cycles: a loop of n turns n times its turn\'s, busy_wait_us its 
 test('#9232 errors: no such function, the arguments\' count, a board not an ESP32-C3; the file its Try it opens', async () => {
   assert.deepEqual(await tryIt('nope', []), { error: `no function 'nope' of scalar parameters in main.c (its functions: ${NAMES})` });
   assert.deepEqual(await tryIt('add', [1]), { error: 'add takes 2 argument(s) (int a, int b), not 1' });
-  assert.deepEqual(await tryEsp32c3Function({ build: null, board: 'esp32-devkitc', files: {}, file: 'main.c', fn: 'add' }), { error: 'an ESP32-C3\'s C function is tried on an ESP32-C3\'s node (not esp32-devkitc)' });
+  assert.deepEqual(await tryEsp32c3Function({ build: null, board: 'esp32-devkitc', files: {}, file: 'main.c', fn: 'add' }), { error: 'an ESP32-C3\'s C function is tried on an ESP32-C3 (not esp32-devkitc)' });
   assert.deepEqual(nodeTry(NODE, [`${ID}/a.c`, FILE, `${ID}/main.py`]), { file: FILE, how: 'program' });
   assert.deepEqual(nodeTry({ ...NODE, lang: 'micropython', firmware: null }, [FILE, `${ID}/main.py`]), { file: `${ID}/main.py`, how: 'program' });
 });

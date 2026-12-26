@@ -41,7 +41,7 @@ uiTest('#10124 the Circuit editor: the Uno R4 Minima drawn beside an Uno, each p
   assert.deepEqual([await unmatched(page, 'A1'), await unmatched(page, 'A2')], [[], []]);
   await page.screenshot(`${env.shotDir}/uno-r4-circuit.png`);
   await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'A1' }));
-  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Node unor4'), [ED], { what: 'its Properties' });
+  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Device unor4'), [ED], { what: 'its Properties' });
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-add-iface`)].map((b) => b.textContent.trim()), ED), ['+ GPIO', '+ SPI', '+ I²C']);
   // (neither wired: the Check's two warnings, no other)
   await page.click(`${ED} .circ-check`);

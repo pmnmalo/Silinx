@@ -1,4 +1,4 @@
-// The System's simulation view (#4701, docs/SPECIFICATION.md): Simulate Bench's and Simulate Node's document. Its System
+// The System's simulation view (#4701, docs/SPECIFICATION.md): Simulate Bench's and Simulate Device's document. Its System
 // made ready (core/bench-run.js: the FPGA nodes' modules compiled by Yosys, the firmware read: `prepare`, the page's),
 // then run in its Web Worker (web/js/bench-remote.js) in slices (Run, Pause, Run 100 ms, Restart), its time in the
 // panel's bar; a
@@ -10,7 +10,7 @@
 // decoders' warnings go to the console (`onMessage`), never into the panel (docs/UI-GUIDELINES.md).
 //
 //   const v = mountSystemSim(host, { system: () => model, prepare(model, signal) -> run (startSystemRun's) | { error }, onMessage(text, level),
-//     openWaves(design, now, name), ms() (its run's time, #5581), name() (Simulate Bench, Simulate Node <id>), status (a
+//     openWaves(design, now, name), ms() (its run's time, #5581), name() (Simulate Bench, Simulate Device <id>), status (a
 //     document's status line, its time there), cursor(file) (its editor's cursor's line, #6609), onStop(stopped) (a processor
 //     stopped at a line, { file, line }, or null when the run goes on, #9165: its line marked in its editor) });
 //     lost ([addresses], #4690: the breakpoints by address of the view this one takes the place of, said once);
@@ -42,7 +42,7 @@ export function mountSystemSim(host, opts) {
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
   const runBtn = btn('▶ Run', 'Run the bench until Pause', () => (timer || landing() ? pauseRun() : runFor(Infinity)), 'sys-run');
   // (its run's time the Simulation Properties', 100 ms by default, #5581; `name` what the run is called: Simulate Bench,
-  // Simulate Node <id>)
+  // Simulate Device <id>)
   const ms = () => opts.ms?.() ?? 100, NAME = () => opts.name?.() ?? 'Simulate Bench';
   const stepBtn = btn(`Run ${ms()} ms`, `Run the bench for ${ms()} ms`, () => runFor(ms() * 1e9), 'sys-run-for');
   // (the stopped processor's steps, #6565, #6609: shown only while one is stopped; web/js/bench-debug-view.js)

@@ -42,7 +42,7 @@ test('#6328 a cable added between the two boards\' UARTs; its refusals', () => {
   assert.equal(no({ a: 'esp.UART2', b: 'esp.UART2' }), 'a cable joins two boards: esp.UART2 and esp.UART2 are both of esp');
   assert.equal(no({ a: 'nobody.x', b: 'fpga.uart' }), 'no device \'nobody\' on the bench');
   assert.equal(no({ a: 'esp.SPI', b: 'fpga.uart' }), 'esp: no interface \'SPI\'');
-  assert.equal(no({ a: 'esp', b: 'fpga.uart' }), '\'esp\' is not a cable\'s end: node.interface');
+  assert.equal(no({ a: 'esp', b: 'fpga.uart' }), '\'esp\' is not a cable\'s end: device.interface');
   // (a board not on the bench)
   const off = { ...r.model, parts: r.model.parts.filter((p) => p.id !== 'B1'), cables: [] };
   assert.equal(addCable(off, sys, { a: 'esp.UART2', b: 'fpga.uart' }, { isBoard }).error, 'fpga: its board is not on the bench (a board part labelled fpga)');

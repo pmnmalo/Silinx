@@ -13,7 +13,7 @@ test('#5488 a node\'s folder: its id; a file\'s path in it; ids and names that w
   assert.equal(nodePath('uno', 'firmware/hello.hex'), 'uno/firmware/hello.hex');
   // (a node's id an identifier: a traversal, a separator, a dot, an empty one refused)
   for (const id of ['..', '.', '', 'a/b', 'a\\b', '../x', '_x', '1a', 'a.b', 'a b', null, undefined]) {
-    assert.throws(() => nodeDir(id), new RegExp(`^Error: '${String(id).replace(/[.\\]/g, '\\$&')}' is not a node's id: a letter, then letters, digits and _$`), String(id));
+    assert.throws(() => nodeDir(id), new RegExp(`^Error: '${String(id).replace(/[.\\]/g, '\\$&')}' is not a device's id: a letter, then letters, digits and _$`), String(id));
   }
   // (a file's name: no part that leaves the folder, nothing absolute, no backslash, no NUL)
   const bad = { '': 'an empty path', '..': "'..' escapes its folder", '../x.vhd': "'../x.vhd' escapes its folder", 'a/../../x': "'a/../../x' escapes its folder",
@@ -58,10 +58,10 @@ test('#5488 a node\'s base language: its kind\'s, its own kept, the project\'s p
   assert.equal(baseLang({ kind: 'terminal' }), null);
   assert.equal(baseLang(null), null);
   assert.equal(langError('fpga', 'verilog'), null);
-  assert.equal(langError('fpga', 'cpp'), "'cpp' is not an FPGA node's base language: vhdl, verilog");
-  assert.equal(langError('mcu', 'vhdl'), "'vhdl' is not a microcontroller node's base language: c, cpp, micropython");
-  assert.equal(langError('terminal', 'c'), 'a terminal node has no base language');
-  assert.equal(langError('circuit', 'c'), 'a circuit node has no base language');
+  assert.equal(langError('fpga', 'cpp'), "'cpp' is not an FPGA's base language: vhdl, verilog");
+  assert.equal(langError('mcu', 'vhdl'), "'vhdl' is not a microcontroller's base language: c, cpp, micropython");
+  assert.equal(langError('terminal', 'c'), 'a terminal has no base language');
+  assert.equal(langError('circuit', 'c'), 'a circuit has no base language');
 });
 
 test('#5488 languages mix in a node only where the toolchain joins them; a source\'s language by its name', () => {

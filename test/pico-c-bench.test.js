@@ -132,8 +132,8 @@ test('#9231 a Pico by its language: the program its Open shows, the source its t
   assert.deepEqual(programFirmware(py, 'pico/main.py'), { firmware: 'pico/main.py' });
   assert.deepEqual(programFirmware(py, 'pico/main.c'), { error: 'pico/main.c is no program of pico (a MicroPython .py)' });
   const said = (n) => describeSystem(normalizeSystem({ format: 'silinx-system', name: 's', nodes: [n], links: [] }))[1];
-  assert.equal(said({ ...c, firmware: 'pico/build/pico.hex' }), 'node pico: Raspberry Pi Pico, firmware pico/build/pico.hex, in C');
-  assert.equal(said({ ...py, firmware: 'pico/main.py' }), 'node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython');
+  assert.equal(said({ ...c, firmware: 'pico/build/pico.hex' }), 'device pico: Raspberry Pi Pico, firmware pico/build/pico.hex, in C');
+  assert.equal(said({ ...py, firmware: 'pico/main.py' }), 'device pico: Raspberry Pi Pico, program pico/main.py, in MicroPython');
 });
 
 test('#9231 a node that says no language: a Pico\'s MicroPython (its board\'s first, never C), its own when said, the other boards\' as before', () => {

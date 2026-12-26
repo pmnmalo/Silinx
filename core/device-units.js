@@ -47,7 +47,7 @@ export function pinClashes(id, units) {
       owners.set(pin, [...os, { module: u.module, port, out }]);
     }
   }
-  return [...clashes].map(([k, pins]) => `${id}: ${pins.join(' ')} ${pins.length > 1 ? 'are' : 'is'} ${k}: give one of them its pins (a GPIO interface of the node named as its port)`);
+  return [...clashes].map(([k, pins]) => `${id}: ${pins.join(' ')} ${pins.length > 1 ? 'are' : 'is'} ${k}: give one of them its pins (a GPIO interface of the device named as its port)`);
 }
 
 /** The drawings' units among a node's folder's texts (`texts`: { path: text }): [{ module, file, code }], by file. */

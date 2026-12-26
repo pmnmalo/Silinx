@@ -102,7 +102,7 @@ test('#7842 #7839 an empty state diagram on an STM32 node: its unit made (no pin
   assert.deepEqual([t.errors, t.warnings, t.target, t.pins.req], [[], [], 'nucleo/traffic.c', ['PB8']]);
   assert.ok(t.ports.every((p) => p.volts === 3.3), JSON.stringify(t.ports));
   const cpp = drawingC('nucleo/traffic.fsm.json', JSON.stringify(readJson(EXAMPLE_DRAWINGS[0][1])), { board: 'bluepill', lang: 'cpp' });
-  assert.deepEqual([cpp.errors, cpp.notMade], [['nucleo/traffic.fsm.json: the Blue Pill\'s STM32F103C8 runs C (arm-none-eabi-gcc\'s or clang\'s): its node\'s language is C, not C++'], true]);
+  assert.deepEqual([cpp.errors, cpp.notMade], [['nucleo/traffic.fsm.json: the Blue Pill\'s STM32F103C8 runs C (arm-none-eabi-gcc\'s or clang\'s): its device\'s language is C, not C++'], true]);
 });
 
 test('#7842 a Library drawing an STM32 node lists: its C made for its pins, built with the node\'s main.c by clang (buildStm32Node, the browser\'s build), no warning', { timeout: 300000 }, async () => {

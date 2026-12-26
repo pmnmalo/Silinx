@@ -161,7 +161,7 @@ test('#5484 #5552 a drawing in a PIC24 node: its C made on the PIC24\'s register
   for (const l of ['#include <xc.h>', '  ANSA &= ~(1u << 0);', '  TRISA &= ~(1u << 0);   // RA0 an output', '  if (led) LATA |= 1u << 0; else LATA &= ~(1u << 0);   // RA0']) assert.ok(r.text.split('\n').includes(l), l);
   assert.ok(!/digitalWrite|Arduino/.test(r.text), 'no Arduino API');
   const cpp = drawingCode('pic/blink.fsm.json', fsm, { nodeLang: 'cpp', node: { ...node, lang: 'cpp' } });
-  assert.deepEqual([cpp.errors, cpp.notMade, cpp.target], [["pic/blink.fsm.json: the Explorer 16/32's PIC24FJ1024GB610 runs C (XC16's): its node's language is C, not C++"], true, null]);
+  assert.deepEqual([cpp.errors, cpp.notMade, cpp.target], [["pic/blink.fsm.json: the Explorer 16/32's PIC24FJ1024GB610 runs C (XC16's): its device's language is C, not C++"], true, null]);
 });
 
 test('#9268 a voltage pin\'s events: RB5\'s voltage its AN5\'s from its time, its pin\'s level\'s again when null', () => {

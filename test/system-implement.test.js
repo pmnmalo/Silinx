@@ -54,9 +54,9 @@ test('#5446 a node\'s constraints from its pins: the uart example\'s UCF on the 
 
 test('#5446 the refusals: no FPGA node, no module, no board, an unknown board, no pin', () => {
   assert.equal(nodeRefusal(NODE), null);
-  assert.equal(nodeRefusal({ id: 'uno', kind: 'mcu' }), 'uno: only an FPGA node is implemented on a board');
-  assert.equal(nodeRefusal({ ...NODE, module: null }), 'fpga: an FPGA node with no module');
-  assert.equal(nodeRefusal({ ...NODE, board: null }), 'fpga: an FPGA node with no board');
+  assert.equal(nodeRefusal({ id: 'uno', kind: 'mcu' }), 'uno: only an FPGA is implemented on a board');
+  assert.equal(nodeRefusal({ ...NODE, module: null }), 'fpga: an FPGA with no module');
+  assert.equal(nodeRefusal({ ...NODE, board: null }), 'fpga: an FPGA with no board');
   assert.equal(nodeRefusal({ ...NODE, board: 'robot' }), 'fpga: no FPGA board \'robot\' (variant 250)');
   assert.equal(nodeRefusal({ ...NODE, pins: {} }), 'fpga: its module\'s ports are on no pin of its board (its I/O Pin Planning)');
   assert.equal(nodeBoard({ board: 'nexys2', variant: '1200' }).device.part, 'xc3s1200e');
@@ -96,7 +96,7 @@ test('#5446 the uart-avr example\'s FPGA node implemented on its Basys2: the uar
 });
 
 const BAD_IDS = ['../x', 'a/b', '..', '/tmp/x', '../../..'];
-const idError = (id) => `'${id}' is not a node's id: a letter, then letters, digits and _`;
+const idError = (id) => `'${id}' is not a device's id: a letter, then letters, digits and _`;
 
 test('#5446 a node\'s id is an identifier: refused by the reading, the check and the implementation, with their messages', () => {
   for (const id of BAD_IDS) {

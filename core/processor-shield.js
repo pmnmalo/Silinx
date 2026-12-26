@@ -5,7 +5,7 @@
 // `bench`, its circuit `bench.circ.json` as a multi-device project's (#6788: `shield/shield.circ.json` before, renamed when
 // the project opens, core/bench-migrate.js), whose board part is the project's board, labelled with its node's id.
 // The project stays a single device project (its bench holding its board alone, core/project-devices.js oneDevice); its Try it and
-// Simulate Node run the board with its shield. The Explorer 16/32 has its own buttons and display: no shield (its part
+// Simulate Device run the board with its shield. The Explorer 16/32 has its own buttons and display: no shield (its part
 // is a System's circuit's, #5484). Isomorphic module.
 import { mcuBoard, readBenchModel, writeSystem, BENCH_PATH } from './bench-doc.js';
 import { addNode } from './bench-edit.js';
@@ -79,7 +79,7 @@ export function addShield(pj, { path, text }) {
 /** What a bench made is, said (Add Bench's line, the MCP's add_bench's text, #6322, #6466). */
 export const shieldText = (name, board, circuit) => `${name}: a bench for its ${mcuBoard(board).name}, ${circuit}: place parts and shields on it and wire them to the board's pins; its Try it runs the board with it.`;
 
-/** The nodes a device's Try it and its Simulate Node run (#5898): a processor board's with its shield, as the board and
+/** The nodes a device's Try it and its Simulate Device run (#5898): a processor board's with its shield, as the board and
  *  what is around it; any other node alone. */
 export function withShield(sys, id) {
   const s = shieldOf(sys), mcu = boardNodeOf(sys);

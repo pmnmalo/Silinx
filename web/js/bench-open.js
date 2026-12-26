@@ -116,7 +116,7 @@ function sayFidelity(byNode) {
   }
 }
 
-/** A System's simulation view (Simulate Bench and Simulate Node's document, #5581:
+/** A System's simulation view (Simulate Bench and Simulate Device's document, #5581:
  *  web/js/bench-sim-open.js): the System cut to the nodes that run (`o.nodes()`, else the Simulation Properties'), its
  *  links' open ends said; its run's time; its stimulus file applied; its real boards' serial ports `o.ports`, #9248. */
 export function mountSimulation(host, o) {

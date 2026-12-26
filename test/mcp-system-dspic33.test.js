@@ -27,7 +27,7 @@ test('#5506 a project of the dsPIC33\'s board by the MCP: its starter; a .hex gi
   await ok('edit_circuit', { project: 'd', path: BENCH, operations: [{ op: 'set', id: part, firmware: 'dspic/a.hex' }] });
   const c = await ok('check_drawing', { project: 'd', file: BENCH });
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
-  assert.ok(c.text.split('\n').includes(`node dspic: ${NAME}, firmware dspic/a.hex, in C`), c.text);
+  assert.ok(c.text.split('\n').includes(`device dspic: ${NAME}, firmware dspic/a.hex, in C`), c.text);
   const s = await ok('try_it', { project: 'd', bench: BENCH, time_ns: 40e6, controls: [{ node: 'dspic', control: 'S3', on: true, at_ns: 5e6 }, { node: 'dspic', control: 'R6', value: 0.25, at_ns: 5e6 }] });
   const b = s.data.boards.dspic;
   assert.deepEqual([Object.keys(b.leds).filter((d) => b.leds[d] > 0.5), b.held, b.analog, b.lcd], [['D3', 'D4', 'D5'], { S3: true }, { R6: 0.25, TC1047A: 25 }, ['Silinx dsPIC33  ', 'Explorer 16/32  ']]);

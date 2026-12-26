@@ -150,7 +150,7 @@ test('#10124 Check Bench: a cable from SCI9 to another board refused, to a seria
   const said = (name, other) => checkSystem(normalizeSystem({ name: 's', nodes: [{ id: 'u', kind: 'mcu', board: ID, interfaces: uart(name) }, other], links: [{ id: 'serial', kind: 'uart', a: `u.${name}`, b: `${other.id}.${other.interfaces[0].name}` }] }), {})
     .filter((x) => /^serial/.test(x.message)).map((x) => `${x.severity}: ${x.message}`);
   const nucleo = { id: 'nu', kind: 'mcu', board: 'nucleo-f401re', interfaces: uart('USART2') };
-  const refused = "serial: u.SCI9 is its board's USB serial port: link it to a serial terminal (nu.USART2 is a mcu node's)";
+  const refused = "serial: u.SCI9 is its board's USB serial port: link it to a serial terminal (nu.USART2 is an mcu device's)";
   assert.deepEqual(said('SCI9', nucleo), [`error: ${refused}`]);
   assert.deepEqual(said('SCI9', { id: 't', kind: 'terminal', interfaces: uart('uart') }), []);
   assert.deepEqual(said('SCI2', nucleo), ['warning: serial: nu\'s PA2, a 3.3 V output, drives u\'s D0, a 5 V input of the Arduino Uno R4 WiFi: the input may not read it high (at most 3.3 V, it needs 4 V); use a level shifter']);

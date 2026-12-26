@@ -45,7 +45,7 @@ test('#7431 uart-two-fpga made with the MCP server: checked (no warning), simula
   assert.doesNotMatch(s.text, /WARNING|ERROR/);
   for (const node of ['sender', 'receiver']) {
     const b = await ok('run_process', { project: 'tw', process: 'bitstream', node, toolchain: 'silinx' });
-    assert.match(b.text, new RegExp(`^Process "bitstream" of <node ${node}> completed successfully \\(Silinx toolchain\\)\\.$`, 'm'));
+    assert.match(b.text, new RegExp(`^Process "bitstream" of <device ${node}> completed successfully \\(Silinx toolchain\\)\\.$`, 'm'));
     assert.doesNotMatch(b.text, /WARNING|ERROR/, node);
     for (const f of ['uart_rx.vhd', 'sevenseg.vhd']) assert.ok(fs.existsSync(path.join(P.projectDir('tw'), 'build', 'nodes', node, 'lib', f)), `${node}: ${f}`);
   }

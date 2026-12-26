@@ -90,7 +90,7 @@ uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel,
   assert.deepEqual([esp.label, tm.label], ['esp32', 'term']);
   // its Properties: its program, its language, its board's SPI and I²C buses (#5495)
   await page.eval((i) => window.Silinx.active.circuitEditor.select({ id: i }), esp.id);
-  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Node esp32'), [ED], { what: 'its properties' });
+  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Device esp32'), [ED], { what: 'its properties' });
   // (its program's fields; its id and USB fields: circuit-node-rename, circuit-node-psclocks-usb's tests)
   const props = () => page.eval((ed) => {
     const s = document.querySelector(`${ed} .circ-selection`);
@@ -104,7 +104,7 @@ uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel,
   // in Portuguese
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Nó esp32'), [ED], { what: 'Portuguese' });
+    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Dispositivo esp32'), [ED], { what: 'Portuguese' });
     assert.deepEqual(await page.eval((ed) => [document.querySelector(`${ed} .circ-lib-part[data-part="esp32-devkitc"]`).title, ...[...document.querySelectorAll(`${ed} .circ-selection .circ-node-in[data-prop=firmware], ${ed} .circ-selection .circ-node-in[data-prop=lang], ${ed} .circ-selection .circ-node-in[data-prop=runtime]`)].map((i) => i.closest('.asm-field').querySelector('span').textContent),
       ...[...document.querySelectorAll(`${ed} .circ-selection .circ-add-iface`)].slice(1).map((b) => b.title)], ED),
     ['ESP32 DevKitC: clique nela e depois no desenho (Esc: terminar)', 'Firmware', 'Linguagem de base',
@@ -260,7 +260,7 @@ uiTest('#5495 the uart-fpga-esp32 example: Simulate Bench, its hello echoed by t
   await openBench(page);
   const id = await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.label === 'esp').id);
   await page.eval((i) => window.Silinx.active.circuitEditor.select({ id: i }), id);
-  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Node esp'), [ED], { what: 'its properties' });
+  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Device esp'), [ED], { what: 'its properties' });
   await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-add-spi`).scrollIntoView({ block: 'center' }), ED);
   await page.click(`${ED} .circ-selection .circ-add-spi`);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-iface[data-iface="SPI1"]`), [ED], { what: 'its SPI1' });
@@ -305,7 +305,7 @@ const REACH = ['import js, _silinx', 'def probe(name):', '    try:', '        ge
 uiTest('#6323 regression: an ESP32\'s program reaches none of the page\'s JavaScript (js, its bridge\'s constructor), on JSPI and in a Worker: refused, nothing set', E, async (page) => {
   await systemProject('EspReach', { [DOC]: alone(), 'mcu/main.py': REACH });
   await page.openProject('EspReach');
-  const refused = "a MicroPython node's program reaches no JavaScript but its node's (machine, microbit, time): js and jsffi give it nothing to call";
+  const refused = "a MicroPython device's program reaches no JavaScript but its device's (machine, microbit, time): js and jsffi give it nothing to call";
   const names = ['globalThis', 'document', 'window', 'self', 'caches', 'indexedDB', 'fetch', 'postMessage', 'localStorage', 'Silinx'];
   for (const backend of [null, 'worker']) {
     const { said, run } = await runOn(page, backend, { term: 'mcu.repl', has: 'done\n' });

@@ -75,7 +75,7 @@ test('#4692 uart-zynq on the PYNQ-Z2: checked, simulated (its hello on the termi
   await ok('change_device', { project: 'uz', device: 'zybo', board: 'pynq-z2' });
   await rewrite(ok, { project: 'uz', path: 'zybo/ps/main.c', text: psStarter(psOfBoard('pynq-z2'), 'TUL PYNQ-Z2') });
   const c = (await ok('check_drawing', { project: 'uz', file: 'bench.circ.json' })).text.split('\n');
-  assert.equal(c[1], 'node zybo: FPGA, module leds on pynq-z2, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 650 MHz, UART0 on MIO 15 (TX) and 14 (RX), FCLK0 100 MHz');
+  assert.equal(c[1], 'device zybo: FPGA, module leds on pynq-z2, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 650 MHz, UART0 on MIO 15 (TX) and 14 (RX), FCLK0 100 MHz');
   assert.equal(c.at(-1), 'Process "Check Bench" of bench.circ.json completed successfully.');
   const s = await ok('simulate', { project: 'uz', time_ns: 5e6 });
   assert.deepEqual([s.data.warnings, s.data.errors, s.data.terminals], [[], [], { term: 'Hello from the Cortex-A9 of TUL PYNQ-Z2\r\n' }]);

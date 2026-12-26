@@ -71,7 +71,7 @@ test('#6433 a project\'s System file: its bench, never a System document of befo
   // (a bench read as a System; a node id that is no identifier refused, as a System document's)
   const bench = (label) => JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label, firmware: 'uno/a.hex' }], wires: [] });
   assert.deepEqual(readBenchModel(bench('uno')).system.nodes.map((n) => [n.id, n.kind, n.firmware ?? null]), [['uno', 'mcu', 'uno/a.hex'], ['bench', 'circuit', null]]);
-  assert.deepEqual(readBenchModel(bench('2uno')), { error: "'2uno' is not a node's id: a letter, then letters, digits and _" });
+  assert.deepEqual(readBenchModel(bench('2uno')), { error: "'2uno' is not a device's id: a letter, then letters, digits and _" });
 });
 
 for (const [example, ns] of [['uart-avr', 30e6], ['spi-avr', 30e6], ['uart-fpga-esp32', 20e6]]) {
@@ -98,7 +98,7 @@ test('#6433 a bench-only project\'s node settings set by edit_circuit on its par
   await ok('new_project_from_example', { name: 'set_node', example: 'uart-avr' });
   benchOnly('set_node');
   const r = await ok('edit_circuit', { project: 'set_node', path: BENCH_PATH, operations: [{ op: 'set', id: 'M1', firmware: 'uno/other.hex' }] });
-  assert.match(r.text, /^M1 \(node uno\): firmware "uno\/other\.hex"$/m);
+  assert.match(r.text, /^M1 \(device uno\): firmware "uno\/other\.hex"$/m);
   const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('set_node'), BENCH_PATH), 'utf8'));
   assert.equal(bench.parts.find((p) => p.label === 'uno').firmware, 'uno/other.hex');
   assert.equal((await ok('project_info', { project: 'set_node' })).data.deviceDetails.find((n) => n.id === 'uno').files.includes('uno/other.hex'), true);   // (its firmware among its files, as a document's node's)
@@ -124,7 +124,7 @@ test('#6433 an FPGA board\'s interfaces on its pins: uart-avr\'s UART on JA2 and
   const check0 = await ok('check_drawing', { project: 'ua_pins', file: sysFile }), run0 = await ok('simulate', { project: 'ua_pins', time_ns: 30e6 });
   benchOnly('ua_pins');
   const r = await ok('edit_circuit', { project: 'ua_pins', path: BENCH_PATH, operations: [{ op: 'set', id: 'F1', interfaces: [{ name: 'uart', kind: 'uart', tx: 'JA2', rx: 'JA3', baud: 9600, frame: '8N1' }] }] });
-  assert.match(r.text, /^F1 \(node fpga\): interfaces /m);
+  assert.match(r.text, /^F1 \(device fpga\): interfaces /m);
   const check = await ok('check_drawing', { project: 'ua_pins', file: BENCH_PATH });
   assert.deepEqual([wiresOf(check.data), check.data.errors, check.data.warnings], [wiresOf(check0.data), check0.data.errors, check0.data.warnings]);
   const run = await ok('simulate', { project: 'ua_pins', time_ns: 30e6 });
@@ -142,14 +142,14 @@ test('#6656 a board\'s interfaces edited one at a time, as its Properties do: ad
   const r = await edit([{ op: 'interface', id: 'M1', add: { kind: 'gpio' } }, { op: 'interface', id: 'M1', change: 'gpio1', fields: { pins: ['D2'], dir: 'out' } },
     { op: 'interface', id: 'F1', change: 'uart', fields: { name: 'serial' } }, { op: 'interface', id: 'F1', add: { kind: 'spi' } }, { op: 'interface', id: 'F1', remove: 'spi1' }]);
   assert.equal(r.error, false, r.text);
-  assert.deepEqual(r.text.split('\n').slice(0, 5), ['M1 (node uno): uno.gpio1 added', 'M1 (node uno): uno.gpio1 changed: pins ["D2"], dir "out"', 'F1 (node fpga): fpga.serial changed: name "serial"',
-    'F1 (node fpga): fpga.spi1 added', 'F1 (node fpga): fpga.spi1 removed']);
+  assert.deepEqual(r.text.split('\n').slice(0, 5), ['M1 (device uno): uno.gpio1 added', 'M1 (device uno): uno.gpio1 changed: pins ["D2"], dir "out"', 'F1 (device fpga): fpga.serial changed: name "serial"',
+    'F1 (device fpga): fpga.spi1 added', 'F1 (device fpga): fpga.spi1 removed']);
   const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('ua_ifaces'), BENCH_PATH), 'utf8'));
   assert.deepEqual(bench.parts.find((p) => p.id === 'M1').interfaces.at(-1), { name: 'gpio1', kind: 'gpio', pins: ['D2'], dir: 'out' });
   assert.deepEqual(bench.parts.find((p) => p.id === 'F1').interfaces.map((f) => f.name), ['serial']);
   assert.ok(bench.cables.some((c) => [c.a, c.b].includes('fpga.serial')), JSON.stringify(bench.cables));
   // (refused: nothing written)
   const no = await edit([{ op: 'interface', id: 'M1', remove: 'gpio1' }, { op: 'interface', id: 'M1', remove: 'Serial' }]);
-  assert.deepEqual([no.error, no.text], [true, "edit_circuit: operation 1 (interface): uno.Serial: the board's UART stays (remove the node instead) (nothing written)"]);
+  assert.deepEqual([no.error, no.text], [true, "edit_circuit: operation 1 (interface): uno.Serial: the board's UART stays (remove the device instead) (nothing written)"]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('ua_ifaces'), BENCH_PATH), 'utf8')).parts, bench.parts);
 });

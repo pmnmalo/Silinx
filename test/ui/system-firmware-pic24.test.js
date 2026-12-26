@@ -61,7 +61,7 @@ uiTest('#5482 a PIC24 node\'s Build from its row: XC16, its .hex the node\'s fir
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'pic'), [], { what: 'the nodes' });
   await page.treeRow('#hier', 'pic', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Build'), [], { what: 'the node\'s processes' });
-  assert.deepEqual(await procs(page), ['View/Edit Bench', 'Build', 'View Memory Report', 'Program', 'Simulate Node']);   // (no Try it row, #8444)
+  assert.deepEqual(await procs(page), ['View/Edit Bench', 'Build', 'View Memory Report', 'Program', 'Simulate Device']);   // (no Try it row, #8444)
   await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
   await page.waitConsole(/^Process "Build \(pic\)" completed successfully$/m, { timeout: 60000 });
   const all = await lines(page);

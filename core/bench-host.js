@@ -87,7 +87,7 @@ export function hostSystemRun(port) {
     set({ node, pin, value }) {
       const b = boards?.find(x => x.id === node);
       // (a processor board's header pin too, #5885)
-      if (!b) throw new Error(`no board of an FPGA node, a circuit or a processor board '${node}'`);
+      if (!b) throw new Error(`no board of an FPGA, a circuit or a processor board '${node}'`);
       setBoardInput(run.sim, b, pin, value);
     },
     // (an FPGA board's levels in time, its rotary encoder's turn, the line typed to its serial port, #8051 phase 3c:

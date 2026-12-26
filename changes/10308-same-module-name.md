@@ -8,7 +8,7 @@ In detail:
 - **Two FPGAs of a bench whose modules have the same name (#10308):** a run compiled every HDL file of the project together
   and kept each FPGA's design by its module's name, so of two devices' `top`, or two submodules, VHDL packages or
   architectures of one name, the one read last ran on both. Each device now runs its own folder's module, then the
-  Library's, then the rest of the project's: Try it, Simulate Bench and Simulate Node, on the compiled engine and on the
+  Library's, then the rest of the project's: Try it, Simulate Bench and Simulate Device, on the compiled engine and on the
   event-driven one, in Verilog and in VHDL. Its Check Syntax, Check Bench, I/O Pin Planning and Set as Top Module read the
   same module; a device was refused its own `top`. The MCP's `set_top`, `simulate` and `check_syntax` of a name two devices
   have ask which device's (`node`).

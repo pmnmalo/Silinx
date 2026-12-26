@@ -31,8 +31,8 @@ test('#4687 a PS UART added: its PS\'s name, 115200 baud 8N1, no ports; the Arty
 
 test('#4687 a PS UART refused: a board with no PS, a microcontroller, tx or rx ports, another kind, a second one', () => {
   const add = (n, f) => addInterface(sys(n), n.id, { ps: true, ...f }).error;
-  assert.equal(add({ ...zybo, board: 'basys3', variant: undefined }), 'zybo: a PS UART is a Zynq board\'s FPGA node\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7)');
-  assert.equal(add({ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }), 'uno: a PS UART is a Zynq board\'s FPGA node\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7)');
+  assert.equal(add({ ...zybo, board: 'basys3', variant: undefined }), 'zybo: a PS UART is a Zynq board\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7)');
+  assert.equal(add({ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }), 'uno: a PS UART is a Zynq board\'s (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7)');
   assert.equal(add(zybo, { tx: 'tx' }), 'zybo: a PS UART\'s pins are its board\'s MIO 48 (TX) and 49 (RX), not tx and rx ports');
   assert.equal(add(zybo, { kind: 'gpio' }), 'zybo: a PS interface is a UART (its PS\'s UART1)');
   const once = addInterface(sys(zybo), 'zybo', { ps: true }).system;
@@ -50,11 +50,11 @@ test('#4687 a PS UART described and checked: linked to a terminal, no wires; wit
   // (the terminal at another baud: said, as any UART link)
   const slow = normalizeSystem({ ...s, nodes: [s.nodes[0], { ...term, interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }] }] });
   assert.ok(diags(slow).includes('error: serial: zybo.PS_UART1 at 115200 baud, term.serial at 9600: a UART\'s ends at one baud'));
-  // (to an FPGA node's UART: refused, the PS's UART reaches the USB serial port only)
+  // (to an FPGA's UART: refused, the PS's UART reaches the USB serial port only)
   const b2 = { id: 'b2', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', interfaces: [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx', baud: 115200, frame: '8N1' }], x: 600, y: 0 };
   let w = addInterface(sys(zybo, b2), 'zybo', { ps: true }).system;
   w = addLink(w, { a: 'zybo.PS_UART1', b: 'b2.uart' }).system;
-  assert.ok(diags(w).includes('error: serial: zybo.PS_UART1 is its board\'s USB serial port: link it to a serial terminal (b2.uart is a fpga node\'s)'), diags(w).join('\n'));
+  assert.ok(diags(w).includes('error: serial: zybo.PS_UART1 is its board\'s USB serial port: link it to a serial terminal (b2.uart is an fpga device\'s)'), diags(w).join('\n'));
   // (written by hand: on a board with no PS, with ports, twice)
   const hand = (ifaces, board = 'zybo-z7') => diags(sys({ ...zybo, board, interfaces: ifaces })).filter((d) => d.startsWith('error'));
   assert.deepEqual(hand([{ name: 'P', kind: 'uart', ps: true, baud: 115200, frame: '8N1' }], 'basys3'), ['error: zybo.P: a PS UART, but its board basys3 has no processing system']);

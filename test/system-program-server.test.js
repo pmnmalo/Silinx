@@ -207,7 +207,7 @@ test('#6236 programPlan refuses an untrusted project (the plan the browser\'s We
   assert.deepEqual(plan.steps.map(s => [s.id, s.refused ?? null, s.warning ?? null]), [['uno', null, null]]);
 });
 
-test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark) by check_system; the PIC24\'s Program Node with no board for it (#8492)', { skip: POSIX_ONLY }, async () => {
+test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark) by check_system; the PIC24\'s Program Device with no board for it (#8492)', { skip: POSIX_ONLY }, async () => {
   await P.createProject({ name: 'pic', template: 'uart-fpga-pic24' });
   // (its PIC24's .hex given: no program to build, #5932, the programming this test is about; the assembly's, #7787, #7898)
   await asAssembly(P, 'pic', 'uart-fpga-pic24', 'lcd_uart');

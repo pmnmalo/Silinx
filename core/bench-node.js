@@ -33,7 +33,7 @@ export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH, sources = 
   const node = String(p.label || p.id), allowed = NODE_FIELDS[kind];
   // (an FPGA's pins are its constraints file's, #5581: not a setting of its part, as its Properties have none, #6700)
   if ('pins' in fields && allowed.includes('constraints')) return { error: `${p.id} (${node}): its pins are in its constraints file${p.constraints ? `, ${p.constraints}` : ''}: write them there (write_file, Edit Constraints), not on its part` };
-  for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${p.id} (${node}) has no node setting '${k}' (${allowed.join(', ') || 'none'})` };
+  for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${p.id} (${node}) has no device setting '${k}' (${allowed.join(', ') || 'none'})` };
   // (a Pico's or an ESP32-C3's language changed, #9231, #9232, '' its default, MicroPython: a firmware of the other language taken off, the new
   // one's found by its build: its C's .hex, its MicroPython's main.py; its Python firmware with C)
   const langs = mcuBoard(partDefOf(p)?.board)?.langs ?? [];

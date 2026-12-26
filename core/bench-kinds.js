@@ -60,15 +60,15 @@ import { EXTERNAL_REFUSAL, RealTimeClock, externalContract } from './bench-realt
 let rp2350Unread = null;
 
 /** Why an ESP32's state is not saved (its MicroPython's; an ESP32-C3's in C is, its inputs replayed, #9232). */
-export const ESP32_REFUSAL = 'an ESP32 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
+export const ESP32_REFUSAL = 'an ESP32\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
 /** Why a behavioural Pico 2's state is not saved (#6644: its MicroPython an ESP32's engine; the emulated one's is, #7038). */
-export const RP2350_REFUSAL = 'a Pico 2 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
+export const RP2350_REFUSAL = 'a Pico 2\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
 /** Why a micro:bit's state is not saved (#6646): its engine the ESP32's. */
-export const MICROBIT_REFUSAL = 'a micro:bit node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
+export const MICROBIT_REFUSAL = 'a micro:bit\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
 /** Why a Nano 33 BLE's state is not saved (#10124, #10566): its engine the ESP32's. */
-const NANO33_REFUSAL = 'a Nano 33 BLE node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
+const NANO33_REFUSAL = 'a Nano 33 BLE\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
 /** Why a Zynq PS's state is not saved. */
-export const PS_REFUSAL = 'a Zynq PS node\'s state cannot be saved: its program runs in a Worker of its own, its engine made once';
+export const PS_REFUSAL = 'a Zynq PS\'s state cannot be saved: its program runs in a Worker of its own, its engine made once';
 
 export { psNodeId };   // (a Zynq FPGA node's PS, a node of the run of its own, #4689: its name)
 
@@ -307,7 +307,7 @@ export const NODE_KIND_LIST = [
       return { node, terminal: terminalView(node) };
     },
   },
-  { id: 'design', kind: 'design', create: null, why: 'a design is no node of the run: its project simulates it' },
+  { id: 'design', kind: 'design', create: null, why: 'a design is no device of the run: its project simulates it' },
   {
     // (a Zynq FPGA node's PS, its program in a Worker of its own, #4689: the plan's ps entry, its FPGA node `node`)
     id: 'zynq-ps', run: true, saves: PS_REFUSAL,
@@ -358,7 +358,7 @@ export const nodeKind = id => BY_ID.get(id) ?? null;
 export function nodeKindOf(n) {
   if (n?.real) return NODE_KIND_LIST.find(k => k.id === 'real');
   const docKinds = NODE_KIND_LIST.filter(k => !k.run && k.kind === n?.kind);
-  if (!docKinds.length) throw new Error(`${n?.id}: a node of no kind Silinx knows ('${n?.kind}')`);
+  if (!docKinds.length) throw new Error(`${n?.id}: a device of no kind Silinx knows ('${n?.kind}')`);
   if (!docKinds.some(k => k.arch)) return docKinds[0];
   const arch = nodeArch(n), k = docKinds.find(x => x.arch === arch);
   if (!k) throw new Error(`${n.id}: no simulation of the board '${n.board}'${arch ? ` (its architecture ${arch})` : ''}`);

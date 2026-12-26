@@ -1,6 +1,6 @@
-// A project's assemblies (#6314, the assembly model's phase 1, roadmap #6313; core/project-assembly.js): a circuit node
+// A project's assemblies (#6314, the assembly model's phase 1, roadmap #6313; core/project-assembly.js): a circuit
 // whose circuit holds boards is an assembly, its devices the nodes those boards name. Checked on every example against
-// core/bench-circuit.js's own reading of a circuit node's boards (circuitNodePins), and on its edge cases.
+// core/bench-circuit.js's own reading of a circuit's boards (circuitNodePins), and on its edge cases.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

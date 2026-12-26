@@ -167,7 +167,7 @@ export async function systemRun(name, top, { ms, ports: serial = null, signal = 
   cut.system = withRealDevices(cut.system, set?.real);   // (its real boards, #9248)
   // (a project from outside does not open a serial port of this computer until the user trusts it, as Program)
   if (cut.system.nodes.some(n => n.real) && !isTrusted(pj)) throw toolError(untrustedMessage(name, 'a real board on the bench', pj));
-  // (its name: try_it's, `as`; Try it's with controls, Emulate gone, #8051 phase 5; else Simulate Bench's, Simulate Node's)
+  // (its name: try_it's, `as`; Try it's with controls, Emulate gone, #8051 phase 5; else Simulate Bench's, Simulate Device's)
   const run = as ?? (controls ? `Try it: ${only != null ? ids.join(', ') : 'bench'}` : runName('Simulate', ids));
   if (check) await checkFpgas(name, cut.system, run);
   const said = [...pinned.problems.map(p => p.message), ...cut.warnings].map(w => `WARNING: ${run}: ${w}`);

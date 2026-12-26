@@ -130,7 +130,7 @@ test('#5214 an I²C interface added and changed as the editor and edit_system do
   assert.deepEqual(addLink(s, { a: 'uno.Wire', b: 'fpga.u' }), { error: 'uno.Wire is an I²C bus, fpga.u is a UART: a link joins two interfaces of one kind' });
 });
 
-test('#5214 an FPGA node\'s pad as a link\'s pin: what the design drives on it (null where its enable is 0), its value and enable changed in one cycle one change', async () => {
+test('#5214 an FPGA\'s pad as a link\'s pin: what the design drives on it (null where its enable is 0), its value and enable changed in one cycle one change', async () => {
   const { compiledNodeModel, CompiledNode } = await import('../core/bench-sim-compiled.js');
   const V = 'module p(input clk, input d, input e, inout io, output reg q); assign io = e ? d : 1\'bz; always @(posedge clk) q <= io; endmodule\n';
   const n = await netlistOf(designOf([{ path: 'p.v', lang: 'verilog', role: 'design', text: V }], 'p'), { run: yosysNode });

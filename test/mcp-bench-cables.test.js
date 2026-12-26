@@ -108,7 +108,7 @@ test('#6328 new_project of a System starts on a bench; edit_circuit places two U
   assert.equal((await nodesOf('fresh')).length, 3);
 });
 
-test('#6433 edit_circuit places a Zybo Z7 on a System\'s bench: an FPGA node of its board, its Pmods\' pins the part\'s', async () => {
+test('#6433 edit_circuit places a Zybo Z7 on a System\'s bench: an FPGA of its board, its Pmods\' pins the part\'s', async () => {
   // (a Terminal with it: two devices, a multi-device project, #7925; one alone is a single device)
   await ok('new_project', { name: 'zybench', start: 'multi' });
   const r = await ok('edit_circuit', { project: 'zybench', path: BENCH, operations: [{ op: 'add', type: 'fpga-zybo-z7', at: [10, 30] }, { op: 'add', type: 'terminal', at: [120, 30] }] });
@@ -118,7 +118,7 @@ test('#6433 edit_circuit places a Zybo Z7 on a System\'s bench: an FPGA node of 
   assert.match(parts.text, /Digilent Zybo Z7/);
 });
 
-test('#6602 edit_circuit places a Basys 3, a Nexys A7 and an Arty Z7 on a System\'s bench: each an FPGA node of its board', async () => {
+test('#6602 edit_circuit places a Basys 3, a Nexys A7 and an Arty Z7 on a System\'s bench: each an FPGA of its board', async () => {
   await ok('new_project', { name: 'x7bench', start: 'multi' });
   const r = await ok('edit_circuit', { project: 'x7bench', path: BENCH, operations: [{ op: 'add', type: 'fpga-basys3', at: [10, 30] },
     { op: 'add', type: 'fpga-nexys-a7', at: [120, 30] }, { op: 'add', type: 'fpga-arty-z7', at: [200, 30] }] });
@@ -130,7 +130,7 @@ test('#6602 edit_circuit places a Basys 3, a Nexys A7 and an Arty Z7 on a System
   assert.match(parts.text, /JXADC1/);
 });
 
-test('#6607 edit_circuit places a Nexys3 and an Atlys on a System\'s bench: each an FPGA node of its board', async () => {
+test('#6607 edit_circuit places a Nexys3 and an Atlys on a System\'s bench: each an FPGA of its board', async () => {
   await ok('new_project', { name: 's6bench', start: 'multi' });
   const r = await ok('edit_circuit', { project: 's6bench', path: BENCH, operations: [{ op: 'add', type: 'fpga-nexys3', at: [20, 10] }, { op: 'add', type: 'fpga-atlys', at: [100, 50] }] });
   assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-nexys3) added', 'fpga: on the bench, its Digilent Nexys3 (F1, labelled fpga)',
@@ -139,7 +139,7 @@ test('#6607 edit_circuit places a Nexys3 and an Atlys on a System\'s bench: each
   assert.match((await ok('circuit_parts', { type: 'fpga-atlys' })).text, /its silkscreen's JB/);
 });
 
-test('#6610 edit_circuit places the Spartan-3 boards on a System\'s bench: each an FPGA node of its board, the S3E Starter\'s with no pins too', async () => {
+test('#6610 edit_circuit places the Spartan-3 boards on a System\'s bench: each an FPGA of its board, the S3E Starter\'s with no pins too', async () => {
   await ok('new_project', { name: 's3bench', start: 'multi' });
   const r = await ok('edit_circuit', { project: 's3bench', path: BENCH, operations: [{ op: 'add', type: 'fpga-s3e-starter', at: [0, 0] }, { op: 'add', type: 'fpga-papilio-one', at: [140, 20] }] });
   assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-s3e-starter) added', 'fpga: on the bench, its Xilinx Spartan-3E Starter Kit (F1, labelled fpga)',
@@ -174,7 +174,7 @@ test('#6617 edit_circuit places a Tang Nano 9K and an iCEBreaker on a System\'s 
   assert.match((await ok('circuit_parts', { type: 'fpga-tangnano9k' })).text, /J7_1…J7_24/);
 });
 
-test('#6748 edit_circuit places a GateMate Evaluation Board on a System\'s bench: an FPGA node of its board, its Pmods\' pins', async () => {
+test('#6748 edit_circuit places a GateMate Evaluation Board on a System\'s bench: an FPGA of its board, its Pmods\' pins', async () => {
   await ok('new_project', { name: 'gm', start: 'multi' });
   // (a Terminal with it: two devices, a multi-device project, #7925)
   const r = await ok('edit_circuit', { project: 'gm', path: BENCH, operations: [{ op: 'add', type: 'fpga-gatemate-evb', at: [40, 10] }, { op: 'add', type: 'terminal', at: [160, 10] }] });
@@ -254,7 +254,7 @@ test('#7790 edit_circuit\'s cable to a board with no interface: its node alone, 
   // (no kind, a kind its board does not take, one not the cable's: refused with the kinds, nothing written)
   for (const [op, why] of [[{ a: 'esp.UART2', b: 'fpga' }, 'fpga has no interface to join: add one of the kinds its board takes for this cable (uart)'],
     [{ a: 'fpga', b: 'esp.UART2', add: 'mqtt' }, 'fpga has no interface to join: add one of the kinds its board takes for this cable (uart), not \'mqtt\''],
-    [{ a: 'fpga', b: 'esp', add: 'uart' }, '\'esp\' is not a cable\'s end: node.interface']]) {
+    [{ a: 'fpga', b: 'esp', add: 'uart' }, '\'esp\' is not a cable\'s end: device.interface']]) {
     const r = await call('edit_circuit', { project: 'cb7790', path: BENCH, operations: [{ op: 'cable', ...op }] });
     assert.deepEqual([r.error, r.text], [true, `edit_circuit: operation 0 (cable): ${why} (nothing written)`]);
   }
@@ -283,8 +283,8 @@ test('#7834 a Circuit-start project with two Unos on its bench: a System of them
     'Process "Check Circuit" of bench.circ.json completed successfully with 2 warning(s).']);
   assert.deepEqual(await nodesOf('circ2'), [['uno', 'mcu', 'arduino-uno'], ['uno2', 'mcu', 'arduino-uno'], ['bench', 'circuit', null]]);
   const c = await ok('check_drawing', { project: 'circ2', file: BENCH });
-  assert.deepEqual(benchLines(c.text), ['Bench circ2: 2 devices, 0 cables', 'node uno: Arduino Uno, firmware (none), in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0',
-    'node uno2: Arduino Uno, firmware (none), in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0', 'node bench: the bench, circuit bench.circ.json',
+  assert.deepEqual(benchLines(c.text), ['Bench circ2: 2 devices, 0 cables', 'device uno: Arduino Uno, firmware (none), in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0',
+    'device uno2: Arduino Uno, firmware (none), in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0', 'bench: the bench, circuit bench.circ.json',
     'No wires: no link joins two resolved interfaces.', 'WARNING: uno joins nothing: no link reaches it', 'WARNING: uno2 joins nothing: no link reaches it',
     'Process "Check Bench" of bench.circ.json completed successfully with 2 warning(s).']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], ['uno', 'uno2'].map((item) => ({ message: `${item} joins nothing: no link reaches it`, item }))]);

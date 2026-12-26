@@ -44,7 +44,7 @@ export const clangHere = clangRunner();
  *  that says what is missing. */
 export async function stm32Gcc(detect = null) {
   const g = await (detect ?? (await import('./zynq-ps-compile.js')).detectArmGcc)();
-  if (g.via !== 'local') throw new Error(`an STM32 node's Build needs arm-none-eabi-gcc on this computer (the Arm GNU Toolchain): ${g.local?.reason ?? g.reason}`);
+  if (g.via !== 'local') throw new Error(`an STM32's Build needs arm-none-eabi-gcc on this computer (the Arm GNU Toolchain): ${g.local?.reason ?? g.reason}`);
   return g;
 }
 

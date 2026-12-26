@@ -58,7 +58,7 @@ const marked = (page, name) => page.eval((n) => document.querySelector(`#hier .r
 // (its node's settings its board part's on its bench, #6477)
 const nodeModule = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'SysNodeTop/bench.circ.json'), 'utf8')).parts.find((p) => p.label === 'fpga').module;
 
-uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node\'s top module, the System still the project\'s top; marked in the Design pane; Portuguese', E, async (page) => {
+uiTest('#5583 Set as Top Module on a module of an FPGA\'s folder: that node\'s top module, the System still the project\'s top; marked in the Design pane; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysNodeTop', template: 'uart-avr', files: { 'fpga/other.vhd': BLINK.replace(/blink/g, 'other'), 'lone.vhd': BLINK.replace(/blink/g, 'lone') } });
   await page.openProject('SysNodeTop');
   await page.leftTab('design');

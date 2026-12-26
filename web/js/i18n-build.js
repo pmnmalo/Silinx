@@ -55,7 +55,7 @@ export const BUILD_PT = {
   "its objects live in MicroPython's heap at run time": 'os seus objetos vivem na heap do MicroPython ao correr', "its objects live in CircuitPython's heap at run time": 'os seus objetos vivem na heap do CircuitPython ao correr',
   "its variables, its functions' own among them": 'as suas variáveis, com as das suas funções',
   'its static data (its global variables)': 'os seus dados estáticos (as suas variáveis globais)',
-  'an FPGA node with no module': 'um nó FPGA sem módulo', 'an FPGA node with no board': 'um nó FPGA sem placa',
+  'an FPGA with no module': 'uma FPGA sem módulo', 'an FPGA with no board': 'uma FPGA sem placa',
   "its module's ports are on no pin of its board (its I/O Pin Planning)": 'os portos do seu módulo não estão em nenhum pino da sua placa (o seu Planeamento de Pinos de E/S)',
 };
 export const BUILD_PT_PATTERNS = [
@@ -139,7 +139,7 @@ export const BUILD_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its module (\S+) \(its Modules\) is no drawing of the Library \(lib\/\)$/, '$1: o seu módulo $2 (os seus Módulos) não é nenhum desenho da Biblioteca (lib/)'],
   [/^([A-Za-z]\w*): (\S+): a drawing's code for CircuitPython is not made yet: only MicroPython's is$/, '$1: $2: o código de um desenho em CircuitPython ainda não se faz: só em MicroPython'],
   [/^([A-Za-z]\w*): (\S+): a drawing's MicroPython for the (.+) is not made yet: only an ESP32's and a Pico's are$/, '$1: $2: o MicroPython de um desenho para a placa $3 ainda não se faz: só para um ESP32 e um Pico'],
-  [/^([A-Za-z]\w*): (.+) (?:is|are) (\w+)'s (\S+) and (\w+)'s (\S+): give one of them its pins \(a GPIO interface of the node named as its port\)$/,
+  [/^([A-Za-z]\w*): (.+) (?:is|are) (\w+)'s (\S+) and (\w+)'s (\S+): give one of them its pins \(a GPIO interface of the device named as its port\)$/,
     (m, id, pins, a, p, b, q) => `${id}: ${pins} ${pins.includes(' ') ? 'são' : 'é'} ${p} de ${a} e ${q} de ${b}: dê a um deles os seus pinos (uma interface GPIO do dispositivo com o nome do seu porto)`],
   [/^([A-Za-z]\w*): its program leaves the JTAG port on \(FICD's JTAGEN, erased\) and (\S+) uses port A: RA0, RA1, RA4 and RA5 \(the LEDs D3, D4, D7, D8\) are the JTAG port's TMS, TCK, TDI and TDO, not the program's \((#pragma config JTAGEN = OFF); in assembly (config __FICD, JTAGEN_OFF)\)$/,
     '$1: o seu programa deixa o porto JTAG ligado (o JTAGEN de FICD, apagado) e $2 usa o porto A: RA0, RA1, RA4 e RA5 (os LEDs D3, D4, D7, D8) são TMS, TCK, TDI e TDO do porto JTAG, não do programa ($3; em assembly $4)'],
@@ -186,10 +186,10 @@ export const BUILD_PT_PATTERNS = [
   [/^path escapes project$/, 'o caminho sai do projeto'],
   [/^cancelled by user$/, 'cancelado pelo utilizador'],
   // why one failed: its device named before, the reason one of those below or of the dictionary's
-  [/^([A-Za-z]\w*): ((?:the )?Silinx toolchain [\s\S]+|the \S+ \(.+, an experimental family\) [\s\S]+|the (?:module|register map) [\s\S]+|the PS's EMIO lines? [\s\S]+|the board \S+ has no processing system[\s\S]*|\w+'s port \S+ has the name of [\s\S]+|an FPGA node with [\s\S]+|no FPGA board '[\s\S]+|\w+'s \w+ is [\s\S]+|'.*' is not a node's id: [\s\S]+|\S+: not a register map[\s\S]*)$/,
+  [/^([A-Za-z]\w*): ((?:the )?Silinx toolchain [\s\S]+|the \S+ \(.+, an experimental family\) [\s\S]+|the (?:module|register map) [\s\S]+|the PS's EMIO lines? [\s\S]+|the board \S+ has no processing system[\s\S]*|\w+'s port \S+ has the name of [\s\S]+|an FPGA with [\s\S]+|no FPGA board '[\s\S]+|\w+'s \w+ is [\s\S]+|'.*' is not a device's id: [\s\S]+|\S+: not a register map[\s\S]*)$/,
     (m, id, e) => `${id}: ${t(e)}`],
-  [/^'(.*)' is not a node's id: a letter, then letters, digits and _$/, "'$1' não é um nome de dispositivo: uma letra, depois letras, algarismos e _"],
-  [/^(\S+): only an FPGA node is implemented on a board$/, '$1: só uma FPGA é implementada numa placa'],
+  [/^'(.*)' is not a device's id: a letter, then letters, digits and _$/, "'$1' não é um nome de dispositivo: uma letra, depois letras, algarismos e _"],
+  [/^(\S+): only an FPGA is implemented on a board$/, '$1: só uma FPGA é implementada numa placa'],
   [/^the module '(.+)' does not elaborate: ([\s\S]+)$/, (m, mod, e) => `o módulo '${mod}' não elabora: ${e === 'it has errors' ? 'tem erros' : diagText(t(e))}`],
   // (a Zynq's register map and its module's ports: core/regmap.js, core/zynq-pl-top.js)
   [/^(\S+): not a register map(?: \((?:its format is not '(.+)'|(no version))\))?(?:: ([\s\S]+))?$/,

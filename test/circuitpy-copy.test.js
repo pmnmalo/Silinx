@@ -30,6 +30,6 @@ test('#5697 a drive told by its boot_out.txt; the files written at their places;
   assert.deepEqual(copyToDrive(d, { program: { data: 'print(1)\n' }, files: [{ name: 'lib/a.py', data: 'A = 1\n' }, { name: 'data.bin', data: new Uint8Array([1, 2]) }] }), ['code.py', 'lib/a.py', 'data.bin']);
   assert.deepEqual([fs.readFileSync(path.join(d, 'code.py'), 'utf8'), fs.readFileSync(path.join(d, 'lib/a.py'), 'utf8'), [...fs.readFileSync(path.join(d, 'data.bin'))]], ['print(1)\n', 'A = 1\n', [1, 2]]);
   assert.deepEqual(fs.readdirSync(d).sort(), ['boot_out.txt', 'code.py', 'data.bin', 'lib'], 'no temporary file left');
-  assert.throws(() => copyToDrive(d, { program: { data: '' }, files: [{ name: '../x.py', data: '' }] }), { message: '\'../x.py\' is not a file of the node\'s folder' });
+  assert.throws(() => copyToDrive(d, { program: { data: '' }, files: [{ name: '../x.py', data: '' }] }), { message: '\'../x.py\' is not a file of the device\'s folder' });
   assert.equal(copyHint('pico/main.py'), 'copy pico/main.py as code.py to the Pico\'s CIRCUITPY drive (the Pico running CircuitPython, connected by USB)');
 });

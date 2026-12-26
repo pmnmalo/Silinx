@@ -3,7 +3,7 @@
 // by the server. arduino-cli's monitor (which the user installs; Silinx adds no serial library) opens the port at the
 // link's baud and frame (core/serial-line.js monitorConfig), the bytes given are sent, and what the board sends for a
 // while is read, as the terminal shows it (the simulation's text). The board's port: one given, or its System node's
-// board matched by its USB id (core/bench-usb.js), as Program Node's.
+// board matched by its USB id (core/bench-usb.js), as Program Device's.
 //
 //   const r = await serialSession({ port: '/dev/cu.usbmodem101', link: { baud: 9600, frame: '8N1' }, send, listenMs });
 //   r.text, r.bytes, r.sent
@@ -27,7 +27,7 @@ const MAX_LISTEN_MS = 30000;
  * an error before the time (the port not there, busy).
  */
 export async function serialSession({ port, link = {}, send = [], sendAfterMs = 0, listenMs = 2000, until = null, settleMs = 300 } = {}) {
-  if (!port) throw new Error('no serial port: give the board\'s (its address: /dev/cu.usbmodem101, COM3) or its node');
+  if (!port) throw new Error('no serial port: give the board\'s (its address: /dev/cu.usbmodem101, COM3) or its device');
   const config = monitorConfig(link);
   const cli = arduinoCliPath(await loadConfig());
   if (!cli) throw new Error('a real board\'s serial port needs arduino-cli on the local server (its monitor opens the port; install it from arduino.cc)');
@@ -123,7 +123,7 @@ function usbUartPort(n, ids, model, devices) {
 
 /**
  * The port and the link of a session: `port` given, or the board of the System node `node` of the project `project` (an
- * Arduino's or an FPGA board's matched by its USB id, as Program Node's; an Explorer 16/32's USB-UART by its own, #9395; a
+ * Arduino's or an FPGA board's matched by its USB id, as Program Device's; an Explorer 16/32's USB-UART by its own, #9395; a
  * terminal node: the board at its link's other end); its baud and frame given, else the node's UART's (the terminal's),
  * else 9600 8N1. { port, link: { baud, frame }, node (the board's node, or null) }; throws why there is none.
  */
@@ -148,7 +148,7 @@ export async function serialPortOf({ project, node, port, baud, frame } = {}) {
     if (!p.node) throw new Error(`the terminal ${n.id} has no UART link to a board`);
     n = p.node;
   }
-  if (n.kind !== 'mcu' && n.kind !== 'fpga') throw new Error(`${n.id} is a ${n.kind} node: a real board's serial port is a microcontroller's or an FPGA board's`);
+  if (n.kind !== 'mcu' && n.kind !== 'fpga') throw new Error(`${n.id} is a ${n.kind} device: a real board's serial port is a microcontroller's or an FPGA board's`);
   if (!port) {
     const devices = await listUsbDevices();
     const own = nodeSerialIds(n);

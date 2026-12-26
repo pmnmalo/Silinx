@@ -78,13 +78,13 @@ test('#4700 a node\'s fields: by its kind, its pins merged and removed, a varian
   assert.deepEqual([s.nodes[1].firmware, s.nodes[1].board], ['mcu/echo.hex', 'arduino-nano']);
   assert.equal(ok(changeNode(s, 'mcu', { firmware: '' })).system.nodes[1].firmware, null);
   assert.deepEqual(changeNode(s, 'mcu', { board: 'esp32' }), { error: "no microcontroller board 'esp32': arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3, explorer-1632, explorer-1632-dspic33, explorer-1632-pic32, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-devkit-v1, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, uno-r4-wifi, msp-exp430g2et, msp-exp430fr2433" });
-  assert.deepEqual(changeNode(s, 'mcu', { module: 'uart' }), { error: "mcu: a Microcontroller node has no field 'module' (id, board, firmware, runtime, mcu, modules, usb, x, y, lang)" });
-  assert.deepEqual(changeNode(s, 'term', { board: 'basys2' }), { error: "term: a Serial terminal node has no field 'board' (id, x, y)" });
-  assert.deepEqual(changeNode(s, 'fpga', { firmware: 'a.hex' }), { error: "fpga: a FPGA node has no field 'firmware' (id, module, board, variant, pins, constraints, ps, psEngine, psClocks, psMem, psMap, psFn, psEmio, vhdlStandard, verilogStandard, modules, usb, x, y, lang)" });
+  assert.deepEqual(changeNode(s, 'mcu', { module: 'uart' }), { error: "mcu (Microcontroller) has no field 'module' (id, board, firmware, runtime, mcu, modules, usb, x, y, lang)" });
+  assert.deepEqual(changeNode(s, 'term', { board: 'basys2' }), { error: "term (Serial terminal) has no field 'board' (id, x, y)" });
+  assert.deepEqual(changeNode(s, 'fpga', { firmware: 'a.hex' }), { error: "fpga (FPGA) has no field 'firmware' (id, module, board, variant, pins, constraints, ps, psEngine, psClocks, psMem, psMap, psFn, psEmio, vhdlStandard, verilogStandard, modules, usb, x, y, lang)" });
   assert.deepEqual(changeNode(s, 'nope', {}), { error: "no device 'nope' on the bench" });
 });
 
-test('#8034 an FPGA node\'s Verilog standard: sv its SystemVerilog, 2001 or none Verilog\'s; another refused', () => {
+test('#8034 an FPGA\'s Verilog standard: sv its SystemVerilog, 2001 or none Verilog\'s; another refused', () => {
   let s = built();
   s = ok(changeNode(s, 'fpga', { lang: 'verilog', verilogStandard: 'sv' })).system;
   assert.deepEqual([s.nodes[0].lang, s.nodes[0].verilogStandard], ['verilog', 'sv']);
@@ -95,7 +95,7 @@ test('#8034 an FPGA node\'s Verilog standard: sv its SystemVerilog, 2001 or none
 
 test('#4700 nodes added: every kind, an unknown kind or board refused', () => {
   const s = newSystem('x');
-  assert.deepEqual(addNode(s, { kind: 'pico' }), { error: "no node kind 'pico': fpga, mcu, terminal, circuit, design, broker" });
+  assert.deepEqual(addNode(s, { kind: 'pico' }), { error: "no device kind 'pico': fpga, mcu, terminal, circuit, design, broker" });
   assert.deepEqual(addNode(s, { kind: 'mcu', board: 'esp32' }), { error: "no microcontroller board 'esp32': arduino-uno, arduino-nano, arduino-pro-mini, arduino-pro-mini-3v3, arduino-mega, arduino-leonardo, pro-micro, pro-micro-3v3, explorer-1632, explorer-1632-dspic33, explorer-1632-pic32, picdem2plus, picdem4, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-devkit-v1, esp32-c3-devkitm, esp32-s3-devkitc, xiao-esp32c3, xiao-esp32s3, esp32c3-supermini, nano-esp32, d1-mini, nodemcu-v1, microbit-v2, nano-33-ble, nucleo-f401re, nucleo-f446re, bluepill, blackpill, uno-r4-minima, uno-r4-wifi, msp-exp430g2et, msp-exp430fr2433" });
   const f = ok(addNode(s, { kind: 'fpga' }));
   assert.deepEqual(f.system.nodes[0], { id: 'fpga', kind: 'fpga', module: null, board: 'basys2', lang: 'vhdl', interfaces: [], x: 0, y: 0 });
@@ -134,8 +134,8 @@ test('#4700 interfaces: added, changed, renamed in the links, removed with their
   assert.deepEqual(addInterface(s, 'fpga', { name: 'a b' }), { error: "fpga: 'a b' is not an interface's name: a letter, then letters, digits and _" });
   assert.deepEqual(addInterface(s, 'mcu', { kind: 'uart' }), { error: "mcu: a microcontroller's UARTs are its board's (Serial)" });
   assert.deepEqual(addInterface(s, 'term', { kind: 'gpio' }), { error: 'term: a serial terminal has one UART, its own' });
-  assert.deepEqual(removeInterface(s, 'mcu', 'Serial'), { error: "mcu.Serial: the board's UART stays (remove the node instead)" });
-  assert.deepEqual(removeInterface(s, 'term', 'serial'), { error: "term.serial: the terminal's UART stays (remove the node instead)" });
+  assert.deepEqual(removeInterface(s, 'mcu', 'Serial'), { error: "mcu.Serial: the board's UART stays (remove the device instead)" });
+  assert.deepEqual(removeInterface(s, 'term', 'serial'), { error: "term.serial: the terminal's UART stays (remove the device instead)" });
   const r = ok(removeInterface(s, 'fpga', 'serial'));
   assert.deepEqual([r.system.nodes[0].interfaces, r.system.links], [[], []]);
 });
@@ -148,8 +148,8 @@ test('#4700 links: of one kind, two nodes, each end free; their errors', () => {
   assert.deepEqual(r.system.links[1], { id: 'wires', kind: 'gpio', a: 'fpga.leds', b: 'mcu.btn' });
   assert.deepEqual(addLink(s, { a: 'term.serial', b: 'fpga.uart' }), { error: 'fpga.uart is linked already (serial): an interface joins one link' });
   assert.deepEqual(addLink(s, { a: 'term.serial', b: 'mcu.btn' }), { error: 'term.serial is a UART, mcu.btn is GPIO: a link joins two interfaces of one kind' });
-  assert.deepEqual(addLink(s, { a: 'fpga.leds', b: 'fpga.leds' }), { error: 'a link joins two nodes: fpga.leds and fpga.leds are both of fpga' });
-  assert.deepEqual(addLink(s, { a: 'term', b: 'fpga.leds' }), { error: "'term' is not a link's end: node.interface" });
+  assert.deepEqual(addLink(s, { a: 'fpga.leds', b: 'fpga.leds' }), { error: 'a link joins two devices: fpga.leds and fpga.leds are both of fpga' });
+  assert.deepEqual(addLink(s, { a: 'term', b: 'fpga.leds' }), { error: "'term' is not a link's end: device.interface" });
   assert.deepEqual(addLink(s, { a: 'x.y', b: 'fpga.leds' }), { error: "no device 'x' on the bench" });
   assert.deepEqual(addLink(s, { a: 'term.y', b: 'fpga.leds' }), { error: "term: no interface 'y'" });
   assert.deepEqual(addLink(s, { a: 'fpga.leds', b: 'mcu.btn', id: 'mcu' }), { error: "the id 'mcu' is used already" });
@@ -180,12 +180,12 @@ test('#4700 a System described: its nodes, their interfaces, its links', () => {
   s = ok(addInterface(s, 'mcu', { kind: 'gpio', name: 'btn', pins: ['D2'] })).system;
   assert.deepEqual(describeSystem(s), [
     'Bench uart_avr: 3 devices, 1 cable',
-    'node fpga: FPGA, module uart on basys2-250, in VHDL',
+    'device fpga: FPGA, module uart on basys2-250, in VHDL',
     '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)',
-    'node mcu: Arduino Uno, firmware (none), in C',
+    'device mcu: Arduino Uno, firmware (none), in C',
     '  Serial: UART 9600 baud 8N1, TX D1, RX D0',
     '  btn: GPIO in, D2',
-    'node term: Serial terminal',
+    'device term: Serial terminal',
     '  serial: UART 9600 baud 8N1',
     'link serial: UART mcu.Serial ↔ fpga.uart',
   ]);
@@ -196,12 +196,12 @@ test('#9169 a System described: the bench\'s own circuit not counted as a device
   let s = ok(changeNode(built(), 'mcu', { firmware: 'mcu/build/hello.hex' })).system;
   // (the bench's node as a project's System has it, core/bench-doc.js: none of addNode's)
   s = { ...s, nodes: [...s.nodes, { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', bench: true, interfaces: [] }] };
-  const said = (paths) => describeSystem(s, { paths }).filter((l) => /^(Bench|node (mcu|bench))/.test(l));
+  const said = (paths) => describeSystem(s, { paths }).filter((l) => /^(Bench|device mcu|bench:)/.test(l));
   // (its bench's node a node of its runs, not a device: the FPGA, the Uno and the terminal counted)
-  assert.deepEqual(said(null), ['Bench uart_avr: 3 devices, 1 cable', 'node mcu: Arduino Uno, firmware mcu/build/hello.hex, in C', 'node bench: the bench, circuit bench.circ.json']);
+  assert.deepEqual(said(null), ['Bench uart_avr: 3 devices, 1 cable', 'device mcu: Arduino Uno, firmware mcu/build/hello.hex, in C', 'bench: the bench, circuit bench.circ.json']);
   // (its program's language its source's: hello.asm or hello.S assembly, hello.c C, whatever the node's base language)
-  for (const src of ['mcu/hello.asm', 'mcu/hello.S']) assert.equal(said(new Set([src]))[1], 'node mcu: Arduino Uno, firmware mcu/build/hello.hex, in assembly', src);
-  assert.equal(said(new Set(['mcu/hello.c', 'mcu/other.asm']))[1], 'node mcu: Arduino Uno, firmware mcu/build/hello.hex, in C');
+  for (const src of ['mcu/hello.asm', 'mcu/hello.S']) assert.equal(said(new Set([src]))[1], 'device mcu: Arduino Uno, firmware mcu/build/hello.hex, in assembly', src);
+  assert.equal(said(new Set(['mcu/hello.c', 'mcu/other.asm']))[1], 'device mcu: Arduino Uno, firmware mcu/build/hello.hex, in C');
 });
 
 test('#5488 a node\'s base language: its kind\'s default when added, given or changed; refused when not its kind\'s; kept through a rename', () => {
@@ -209,13 +209,13 @@ test('#5488 a node\'s base language: its kind\'s default when added, given or ch
   s = addNode(s, { kind: 'fpga', module: 'top', board: 'basys2' }).system;
   s = addNode(s, { kind: 'mcu', board: 'esp32-devkitc', lang: 'micropython' }).system;
   assert.deepEqual(s.nodes.map(n => n.lang), ['vhdl', 'micropython']);
-  assert.deepEqual(addNode(s, { kind: 'fpga', lang: 'c' }), { error: "'c' is not an FPGA node's base language: vhdl, verilog" });
-  assert.deepEqual(addNode(s, { kind: 'circuit', lang: 'vhdl' }), { error: 'a circuit node has no base language' });
+  assert.deepEqual(addNode(s, { kind: 'fpga', lang: 'c' }), { error: "'c' is not an FPGA's base language: vhdl, verilog" });
+  assert.deepEqual(addNode(s, { kind: 'circuit', lang: 'vhdl' }), { error: 'a circuit has no base language' });
   s = changeNode(s, 'fpga', { lang: 'verilog', id: 'top' }).system;
   assert.deepEqual(s.nodes.map(n => [n.id, n.lang]), [['top', 'verilog'], ['mcu', 'micropython']]);
-  assert.deepEqual(changeNode(s, 'mcu', { lang: 'verilog' }), { error: "mcu: 'verilog' is not a microcontroller node's base language: c, cpp, micropython" });
+  assert.deepEqual(changeNode(s, 'mcu', { lang: 'verilog' }), { error: "mcu: 'verilog' is not a microcontroller's base language: c, cpp, micropython" });
   const t = addNode(s, { kind: 'terminal' }).system;
-  assert.deepEqual(changeNode(t, 'term', { lang: 'c' }), { error: "term: a Serial terminal node has no field 'lang' (id, x, y)" });
+  assert.deepEqual(changeNode(t, 'term', { lang: 'c' }), { error: "term (Serial terminal) has no field 'lang' (id, x, y)" });
 });
 
 test('#5910 #6906 edit_system\'s add_node: every node kind added, no profile refusing one', () => {

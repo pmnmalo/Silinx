@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The tests' programs of a microcontroller node calling its drawings' units (#5486, #5552): an Arduino's sketch, a PIC24's
+// The tests' programs of a microcontroller calling its drawings' units (#5486, #5552): an Arduino's sketch, a PIC24's
 // main.c, each drawing's <module>_init() and <module>_tick() every TICK_MS milliseconds. Silinx made them from the node's
 // drawings until #7197 (core/reactive-c-main.js, core/node-main-sync.js, retired: the node's program is the user's, set as
 // its top); the tests that run the drawings' C on the chips still call them so, as a student's program would.

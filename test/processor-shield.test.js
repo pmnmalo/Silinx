@@ -1,5 +1,5 @@
 // A processor board's shield (#5898, core/processor-shield.js): a circuit around an Arduino's, a Pico's or an ESP32's
-// board in its single device project, a circuit node of its System whose board part is the project's board, labelled with its
+// board in its single device project, a circuit of its System whose board part is the project's board, labelled with its
 // node's id; the Explorer 16/32 none; the refusals. The Pico and Pico W as a circuit's parts (core/circuit-boards.js):
 // their 40 pins, their supply pins. A Pico and an ESP32 on a shield, run with the MCP server as Emulate Node runs them: a
 // switch read by the program, an LED lit by it (the System's check of a circuit took an Arduino's part only before);

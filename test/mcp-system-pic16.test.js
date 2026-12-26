@@ -33,7 +33,7 @@ test('#5506 a project of a PICDEM 2 Plus by the MCP: its C built first and run; 
   await ok('edit_circuit', { project: 'p', path: BENCH, operations: [{ op: 'set', id: 'PD1', firmware: 'pic16/a.hex' }] });
   const c = await ok('check_drawing', { project: 'p', file: BENCH });
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
-  assert.ok(c.text.split('\n').includes('node pic16: PICDEM 2 Plus, firmware pic16/a.hex, in C'), c.text);
+  assert.ok(c.text.split('\n').includes('device pic16: PICDEM 2 Plus, firmware pic16/a.hex, in C'), c.text);
   const s = await ok('try_it', { project: 'p', bench: BENCH, time_ns: 30e6, controls: [
     { node: 'pic16', control: 'S2', on: true, at_ns: 5e6 }, { node: 'pic16', control: 'R16', value: 0.75, at_ns: 5e6 }, { node: 'pic16', control: 'TC74', value: 30, at_ns: 6e6 }] });
   const b = s.data.boards.pic16;
@@ -75,7 +75,7 @@ test('#10068 the PICDEM 4\'s chip by the MCP: listed, set, its program built for
   assert.doesNotMatch(s.text, /WARNING|ERROR/);
   const c = await ok('check_drawing', { project: 'r', file: BENCH });
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
-  assert.ok(c.text.split('\n').some((x) => /^node picdem4: PICDEM 4 \(PIC16F88\), /.test(x)), c.text);
+  assert.ok(c.text.split('\n').some((x) => /^device picdem4: PICDEM 4 \(PIC16F88\), /.test(x)), c.text);
   assert.ok((await ok('project_info', { project: 'r' })).text.startsWith('r: one device on its bench, the PICDEM 4 (PIC16F88)'));
   // (changed again: out of date, built first)
   assert.equal((await set({ mcu: 'PIC16F628A' })).isError, false);
@@ -89,6 +89,6 @@ test('#10068 the PICDEM 4\'s chip by the MCP: listed, set, its program built for
   await call('write_file', { project: 'r', path: BENCH, text: JSON.stringify(d) });
   for (const [tool, args] of [['check_drawing', { file: BENCH }], ['simulate', { top: BENCH, time_ns: 1e6 }], ['try_it', { bench: BENCH, time_ns: 1e6 }]]) {
     const r = await call(tool, { project: 'r', ...args });
-    assert.ok(r.text.includes(`node picdem4: ${why}`), `${tool}: ${r.text}`);
+    assert.ok(r.text.includes(`device picdem4: ${why}`), `${tool}: ${r.text}`);
   }
 });

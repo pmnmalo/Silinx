@@ -1,6 +1,6 @@
 // Silinx - a simulated MicroPython board's REPL (#8945, core/raw-repl.js): its friendly REPL and its raw REPL as
 // MicroPython's pyexec.c answers them (Ctrl-A's banner, a command's OK, its output and error streams each ended by
-// Ctrl-D, the prompt), on a file system of its own, for the tests of Program Node (unit, and the interface's through a fake
+// Ctrl-D, the prompt), on a file system of its own, for the tests of Program Device (unit, and the interface's through a fake
 // Web Serial port, core/stk500-sim.js simulatedPort) where no board is. It runs the commands the programmer sends (a
 // folder made, a file opened, written, closed, read back hexlified), each by its form; any other code runs as nothing.
 // Its faults, for the tests: silent (no MicroPython: it answers nothing), full (its flash holds `capacity` bytes: a write

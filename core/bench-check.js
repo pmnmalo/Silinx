@@ -111,22 +111,22 @@ function nodePorts(nodes) {
 function checkNodes(sys, ctx, { err, warn }) {
   const nodes = new Map();
   for (const n of sys.nodes) {
-    if (!n.id) { err(`A node (${n.kind || 'no kind'}) has no id`, node(n.id)); continue; }
+    if (!n.id) { err(`A device (${n.kind || 'no kind'}) has no id`, node(n.id)); continue; }
     if (!isName(n.id)) { err(nodeIdError(n.id), node(n.id)); continue; }   // (#5446)
-    if (nodes.has(lc(n.id))) { err(`Two nodes are named ${n.id}`, node(n.id)); continue; }
-    if (!NODE_KINDS.includes(n.kind)) { err(`${n.id}: no node kind '${n.kind}' (the kinds: ${NODE_KINDS.join(', ')})`, node(n.id)); continue; }
+    if (nodes.has(lc(n.id))) { err(`Two devices are named ${n.id}`, node(n.id)); continue; }
+    if (!NODE_KINDS.includes(n.kind)) { err(`${n.id}: no device kind '${n.kind}' (the kinds: ${NODE_KINDS.join(', ')})`, node(n.id)); continue; }
     const at = { n, ifaces: new Map(), volts: null };
     nodes.set(lc(n.id), at);
     // (its board's USB id and serial number, #5489: one serial number one board)
     const usbWhy = usbError(n.usb);
     if (usbWhy) err(`${n.id}: ${usbWhy}`, node(n.id));
     const twin = n.usb?.serial && [...nodes.values()].find(o => o.n !== n && o.n.usb?.serial === n.usb.serial);
-    if (twin) err(`${twin.n.id} and ${n.id} have the same USB serial number ${n.usb.serial}: one board is one node`, node(n.id));
+    if (twin) err(`${twin.n.id} and ${n.id} have the same USB serial number ${n.usb.serial}: one board is one device`, node(n.id));
     if (n.kind === 'fpga') checkFpga(n, at, ctx, { err, warn });
     else if (n.kind === 'mcu') checkMcu(n, at, ctx, { err, warn });
     else if (n.kind === 'circuit') checkCircuitFields(n, ctx, { err, warn });
     else if (n.kind === 'broker') checkBroker(n, at, { err });
-    else if (n.kind === 'design') { if (n.interfaces.length) err(`${n.id}: a design node has no interfaces (its drawings are simulated, on no board)`, node(n.id)); }
+    else if (n.kind === 'design') { if (n.interfaces.length) err(`${n.id}: a design has no interfaces (its drawings are simulated, on no board)`, node(n.id)); }
     else for (const f of n.interfaces) {
       if (!checkInterface(n, f, at, { err, warn })) continue;
       if (f.kind !== 'uart') { err(`${n.id}: a serial terminal has UART interfaces only (${f.name} is ${f.kind})`, node(n.id)); continue; }
@@ -175,7 +175,7 @@ function checkInterface(n, f, at, { err, warn }) {
 // an FPGA node: its module, its board, its ports' pins
 function checkFpga(n, at, { modules, ownPorts, files, texts }, { err, warn }) {
   const ref = node(n.id);
-  if (!n.module && !psAlone(n)) err(`${n.id}: an FPGA node with no module`, ref);   // (a Zynq's program on its EMIO lines needs none, #9657)
+  if (!n.module && !psAlone(n)) err(`${n.id}: an FPGA with no module`, ref);   // (a Zynq's program on its EMIO lines needs none, #9657)
   // (a Zynq board's processing system: its program, its board's PS, #4686)
   for (const p of psProblems(n, files ?? null)) err(p, ref);
   // (its PS–PL register map, #4688)
@@ -188,7 +188,7 @@ function checkFpga(n, at, { modules, ownPorts, files, texts }, { err, warn }) {
   const board = fpgaBoardOf(n);
   // (a device's own chip, #7189: a node, run with the circuit its pins are wired to, #8049, not implemented here: said)
   if (!n.board && n.chip) warn(chipNotRun(n), ref);
-  else if (!n.board) err(`${n.id}: an FPGA node with no board`, ref);
+  else if (!n.board) err(`${n.id}: an FPGA with no board`, ref);
   else if (!board) err(`${n.id}: no FPGA board '${n.board}'${n.variant ? ` (variant ${n.variant})` : ''}`, ref);
   // its pins: each on its board, one port each
   const onPin = new Map();
@@ -331,9 +331,9 @@ function checkLinks(sys, nodes, { err, warn }, wiresOut) {
     if (!LINK_KINDS.includes(l.kind)) { err(`${l.id}: no link kind '${l.kind}' (the kinds: ${LINK_KINDS.join(', ')})`, ref); continue; }
     const ends = [l.a, l.b].map(e => {
       const x = linkEnd(e);
-      if (!x) { err(`${l.id}: its end '${e}' is not node.interface`, ref); return null; }
+      if (!x) { err(`${l.id}: its end '${e}' is not device.interface`, ref); return null; }
       const at = nodes.get(lc(x.node));
-      if (!at) { err(`${l.id}: no node ${x.node}`, ref); return null; }
+      if (!at) { err(`${l.id}: no device ${x.node}`, ref); return null; }
       used.add(lc(x.node));
       const f = at.n.interfaces.find(i => lc(i.name) === lc(x.iface));
       if (!f) { err(`${l.id}: ${x.node} has no interface ${x.iface}`, ref); return null; }
@@ -345,7 +345,7 @@ function checkLinks(sys, nodes, { err, warn }, wiresOut) {
     });
     if (ends.some(e => !e)) continue;
     const [a, b] = ends;
-    if (a.at === b.at) { err(`${l.id}: both ends on ${a.at.n.id}: a link joins two nodes`, ref); continue; }
+    if (a.at === b.at) { err(`${l.id}: both ends on ${a.at.n.id}: a link joins two devices`, ref); continue; }
     if (!a.r || !b.r) continue;   // (an interface in error: said)
     // (a Zynq's PS UART, #4687: its board's USB serial port, a terminal's only, no wires; its program simulated, the PS a
     // node of the run of its own, #4689)
@@ -353,7 +353,7 @@ function checkLinks(sys, nodes, { err, warn }, wiresOut) {
     const psEnd = [a, b].find((e) => e.r.f?.ps), usbEnd = psEnd ?? [a, b].find((e) => mcuBoard(e.at.n.board)?.usbOnly?.includes(e.r.f?.name));
     if (usbEnd) {
       const other = usbEnd === a ? b : a;
-      if (other.at.n.kind !== 'terminal') { err(`${l.id}: ${usbEnd.name} is its board's USB serial port: link it to a serial terminal (${other.name} is a ${other.at.n.kind} node's)`, ref); continue; }
+      if (other.at.n.kind !== 'terminal') { err(`${l.id}: ${usbEnd.name} is its board's USB serial port: link it to a serial terminal (${other.name} is ${/^[fm]/.test(other.at.n.kind) ? 'an' : 'a'} ${other.at.n.kind} device's)`, ref); continue; }
     }
     if (psEnd) {
       uartWires(l, a, b, { err });

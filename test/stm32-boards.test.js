@@ -176,7 +176,7 @@ test('#6647 the local server\'s build: arm-none-eabi-gcc (a stand-in) makes its 
     assert.ok(!(await P.fileTree('nu')).includes('nucleo/traffic.c'), 'nothing written beside the node\'s sources');
     // (no arm-none-eabi-gcc on this computer: said; the ISE machine's image not used for an STM32)
     await assert.rejects(stm32Gcc(async () => ({ available: true, via: 'ssh', local: { reason: 'arm-none-eabi-gcc not found' } })),
-      { message: 'an STM32 node\'s Build needs arm-none-eabi-gcc on this computer (the Arm GNU Toolchain): arm-none-eabi-gcc not found' });
+      { message: 'an STM32\'s Build needs arm-none-eabi-gcc on this computer (the Arm GNU Toolchain): arm-none-eabi-gcc not found' });
   } finally {
     process.env.SILINX_WORKSPACE = prev;
     delete process.env.STUB_ADDR;
