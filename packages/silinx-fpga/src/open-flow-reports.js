@@ -5,6 +5,7 @@ import { bitBinary } from './fpga/s6/bitstream.js';
 import { ESTIMATE_ERROR_PERCENT, estimatePower, powerReport } from './power.js';
 import { checkCross, checkOffsets, checkPeriods, clockNamer, clockPort, parseOffsets, switchingLine, timingReport, untimedClocks } from './fpga/timing.js';
 import { boundsText } from './fpga/timing-bounds.js';
+import { metUnmeasured, unmeasuredLine, unmeasuredPads } from './fpga/timing-pads.js';
 import { timingPaths } from './fpga/timing-paths.js';
 import { besideCapture, metOnTimed, untimedLine } from './timing-untimed.js';
 import { pinsUcf } from './ucf.js';
@@ -15,7 +16,7 @@ import { StepError } from './open-flow-core.js';
 export const PATHS = 20;
 
 /** { bitfile, runFpgaView, runPins, runPower, runTiming } of runOpenFlow (routedText(): the routed design's XDL, read
- *  again from an earlier run by routedOrEarlier, #2384). reports: the family's { analyze, bounds (optional), switching, model, bitstream }
+ *  again from an earlier run by routedOrEarlier, #2384). reports: the family's { analyze, bounds (optional), switching, unmeasured, model, bitstream }
  *  (open-flow-backends.js, #2360). */
 export function mountFlowReports(ctx) {
   const {
@@ -39,7 +40,9 @@ export function mountFlowReports(ctx) {
     const clockName = clockNamer(design, sta), lines = timingReport(sta, checks, clockName);
     // (#10235: the Spartan-3E's: how far each period is from the least it could be)
     const bounds = reports.bounds?.(design, io.device(), sta) ?? [], leastOf = new Map(bounds.map(b => [b.clock, b]));
-    report.files.timing = io.write('open/timing.txt', `Static timing analysis of ${top} (Silinx toolchain, delay model of ${reports.model})\n\n${[...lines, ...(bounds.length ? ['', ...boundsText(bounds, clockName)] : [])].join('\n')}\n`);
+    // (#10898: the pads timed with another I/O standard's delay)
+    const unmeasured = unmeasuredPads(design, sta, reports.unmeasured, offsets), notMeasured = unmeasured.pads.map(unmeasuredLine);
+    report.files.timing = io.write('open/timing.txt', `Static timing analysis of ${top} (Silinx toolchain, delay model of ${reports.model})\n\n${[...lines, ...(notMeasured.length ? ['', ...notMeasured.map(l => `${l}.`)] : []), ...(bounds.length ? ['', ...boundsText(bounds, clockName)] : [])].join('\n')}\n`);
     // (#3178: the slowest paths, stage by stage, back to the source lines: the timing report's Paths panel, the MCP's timing_paths)
     // (the netlist this run routed, its top the synthesis's: a logic analyzer's wrapper, #3176; else the build folder's)
     const json = ctx.netlistText?.() ?? io.read(`open/${top}.json`);
@@ -63,6 +66,7 @@ export function mountFlowReports(ctx) {
     for (const c of offFailed) log(`WARNING:Timing - constraint ${c.text} not met on ${c.port}${onClocks(c) > 1 ? `, clock ${c.clock}` : ''}: ${c.dir === 'in' ? 'pad to setup' : 'clock to pad'} ${c.value.toFixed(3)} ns`);
     for (const c of offsets.filter(c => c.missing)) log(`WARNING:Timing - constraint ${c.text}: no pad of the design is bounded by it`);
     for (const c of offsets.filter(c => c.unsupported)) log(`WARNING:Timing - constraint ${c.text}: not analyzed (the Silinx toolchain reads OFFSET on a NET or on all pads)`);
+    for (const l of notMeasured) log(`WARNING:Timing - ${l}`);
     const worst = sta.clocks.reduce((a, c) => Math.max(a, c.period), 0);
     const nErr = failed.length + offFailed.length + crossFailed.length + swFailed.length;
     report.timing = {
@@ -85,9 +89,10 @@ export function mountFlowReports(ctx) {
     // (#9892: a constraint met says nothing of the paths between two clocks not timed against each other: named, never left out)
     const untimed = constraints.length || offsets.length ? besideCapture(untimedClocks(cross, clockName), spec.capture) : [];
     if (untimed.length) report.timing.untimed = untimed;
+    if (notMeasured.length) report.timing.unmeasured = unmeasured;
     for (const [a, b] of untimed) log(untimedLine([a, b], 'unrelated clocks: not from one port with a PERIOD constraint'));
     log(nFailed ? `${nFailed} constraint(s) not met.` : !(constraints.length || offsets.length) ? 'No timing constraints (PERIOD) in the UCF.'
-      : untimed.length ? metOnTimed(untimed) : 'All constraints were met.');
+      : [...(untimed.length ? [metOnTimed(untimed)] : []), ...(unmeasured.constraints ? [metUnmeasured(unmeasured.constraints)] : [])].join(' ') || 'All constraints were met.');
   }
 
   // (bin: its configuration data alone written too, as bitgen -g Binary:yes, the .bin of a board's flash tool, #6956)

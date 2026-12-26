@@ -103,6 +103,12 @@ export function padDelaysS6(inst, model = S6_SPEED_3) {
   return { Tiopi: std[of('ISTANDARD')]?.Tiopi ?? pad.Tiopi, Tioop: row ? row[k] ?? row.at(-1) : pad.Tioop };
 }
 
+/** What padDelaysS6 takes LVCMOS25's delay for, never measured (#10898): { in, out }, the pad's I/O standard or null. */
+export function padUnmeasuredS6(inst, model = S6_SPEED_3) {
+  const of = attr => { const v = inst?.cfg?.find(c => c.attr === attr)?.value; return v && v !== '#OFF' && !model.pad.std?.[v] ? v : null; };
+  return { in: of('ISTANDARD'), out: of('OSTANDARD') };
+}
+
 /**
  * The arcs function of a design for timingGraph (instArcs's shape: { comb, setup, clkToOut, input, output, clock }):
  * a slice's by its settings and site class, a block RAM's and a DSP48A1's on their pins in use, an IOB's input (I,

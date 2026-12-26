@@ -13,6 +13,13 @@ export function padDelays(inst, model = SPEED_4) {
   return { Tiopi, early: Tiopi - early, Tioop: drives?.[of('DRIVEATTRBOX')]?.[of('SLEW') === 'FAST' ? 1 : 0] ?? Tioop };
 }
 
+/** What padDelays takes LVCMOS25's delay for, never measured (#10898): { in, out }, the pad's I/O standard or null. An output's is
+ *  measured with its drives (the model's std, drives); a drive not in them takes 12 mA's. */
+export function padUnmeasured(inst, model = SPEED_4) {
+  const s = inst.cfg?.find(c => c.attr === 'IOATTRBOX')?.value, of = model.pad.std?.[s];
+  return { in: s && !of ? s : null, out: s && !of?.drives ? s : null };
+}
+
 /**
  * The timing arcs of a placed instance (parseXdl's inst) from its type and configuration:
  * { comb: [[input pin, output pin, ns]], setup: [[input pin, ns, hold, clock pin, element]] (into a flip-flop or latch,

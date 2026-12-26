@@ -699,6 +699,12 @@ while their routes differ by less than two JTAG clocks. On the Spartan-3E a flip
 clock on the falling edge is the slice's own inversion (`lowerControlInverters`), a block RAM's the block's (`CLKAINV`,
 `CLKBINV`, #9904), no LUT; each port of a block RAM is timed by its own clock and its own edge.
 
+**A pad with no measured delay** (#10898, `src/fpga/timing-pads.js`): on the Spartans a pad of an I/O standard ISE's delays were never
+measured for (on the Spartan-3E also an output at LVCMOS18, LVCMOS15 or LVCMOS12) is timed with LVCMOS25's, which may be shorter.
+The timing step warns of each such standard with its pads, when a path of the report goes through one, and so does `open/timing.txt`;
+when an OFFSET counts one, its own pad or its clock's, the verdict says how many constraints do, never "All constraints were met.",
+in the Design Summary and the MCP server's report too. A Spartan-6 drive above those measured takes the highest one's delay, the longer: no warning.
+
 **The Spartan-6's clocks** (#9905, `src/fpga/s6/clock-netlist.js`, `clock-lines.js`): before Map an inverter on the clock of a
 LUT RAM, a shift register, a block RAM's port (whose clock pin then sets none of its bits: they are the rising edge's), a
 flip-flop or a latch becomes its site's own inversion, no LUT; and what reads a

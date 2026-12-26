@@ -263,6 +263,27 @@ uiTest('#9903 Design Summary: the constraints met on the paths timed, the clocks
   }
 });
 
+// #10898: pads timed with another I/O standard's delay: not 'All constraints met' over an OFFSET that counts one, the pads named
+uiTest('#10898 Design Summary: the constraints met with pads whose delay was not measured, those pads by I/O standard; in Portuguese too', E, async (page) => {
+  await makeProject(env, { name: 'UnmeasuredSum', template: 'blinky-fpga', device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' }, synthTool: 'silinx' });
+  const rep = JSON.parse(ICE40_REPORTS);
+  rep.timing.unmeasured = { pads: [{ dir: 'out', standard: 'SSTL18_I', pads: ['q', 'r'] }, { dir: 'in', standard: 'HSTL_I', pads: ['d'] }], constraints: 1 };
+  await writeWs(env, 'UnmeasuredSum', 'build/reports.json', JSON.stringify(rep));
+  await page.openProject('UnmeasuredSum');
+  await page.eval(() => window.SilinxApp.openSummary());
+  const title = 'Timing (post Place & Route, nextpnr\'s analysis)';
+  await page.waitFor((x) => window.SilinxApp.findDoc('summary') && (document.querySelector('.doc:not([hidden])')?.textContent || '').includes(x), [title], { what: 'the summary\'s timing' });
+  assert.deepEqual((await page.eval(TABLE, title)).slice(0, 3), [['Timing Constraints', 'Met, with pads whose delay was not measured'], ['Pad delays not measured', 'SSTL18_I: q, r'], ['Pad delays not measured', 'HSTL_I: d']]);
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  try {
+    const pt = 'Temporização (após Posicionar e Encaminhar, análise do nextpnr)';
+    await page.waitFor((x) => (document.querySelector('.doc:not([hidden])')?.textContent || '').includes(x), [pt], { what: 'the summary in Portuguese' });
+    assert.deepEqual((await page.eval(TABLE, pt)).slice(0, 2), [['Restrições de Temporização', 'Cumpridas, com pinos cujo atraso não foi medido'], ['Atrasos de pinos não medidos', 'SSTL18_I: q, r']]);
+  } finally {
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  }
+});
+
 // #9372, #9373: no constraint asks for any clock (the timing's met null): said so, not 'All constraints met'
 uiTest('#9372 Design Summary of a run with no clock constraint: No clock constraint, the clock\'s frequency alone; in Portuguese too', E, async (page) => {
   const rep = JSON.parse(ICE40_REPORTS);

@@ -19,10 +19,11 @@
 // implements fail there, as they did, at the device they have no description of.
 import { analyzeTiming, checkSwitching } from './fpga/timing.js';
 import { bitgen } from './fpga/bitgen.js';
-import { analyzeTimingS6 } from './fpga/s6/timing.js';
+import { analyzeTimingS6, padUnmeasuredS6 } from './fpga/s6/timing.js';
 import { bitstreamS6 } from './fpga/s6/bitgen.js';
 import { parseXdl } from './xdl.js';
 import { readYosysJson } from './fpga/netlist.js';
+import { padUnmeasured } from './fpga/timing-arcs.js';
 import { periodBounds } from './fpga/timing-bounds.js';
 import { periodBoundsS6 } from './fpga/s6/timing-bounds.js';
 import { mountFlowReports } from './open-flow-reports.js';
@@ -48,6 +49,7 @@ import { CROSSLINKNX, CERTUSNX } from './open-flow-nexus.js';
 
 const S3E_REPORTS = {
   analyze: analyzeTiming,
+  unmeasured: inst => padUnmeasured(inst),   // (#10898)
   // (the least period its placement and its logic allow, #10235)
   bounds: periodBounds,
   switching: checkSwitching,
@@ -65,6 +67,7 @@ const S3E_REPORTS = {
 const S6_REPORTS = {
   // (its arcs and delays fitted to ISE's trce, fpga/s6/timing.js, #732)
   analyze: analyzeTimingS6,
+  unmeasured: inst => padUnmeasuredS6(inst),   // (#10898: both grades have the same standards)
   bounds: periodBoundsS6,   // (#10258)
   switching: () => [],
   model: 'fpga/s6/timing.js, fitted to ISE\'s trce',

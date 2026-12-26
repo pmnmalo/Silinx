@@ -76,6 +76,7 @@ export { analyzeTiming, SPEED_4 } from './fpga/timing.js';
 export { periodBounds } from './fpga/timing-bounds.js';   // the least period (#10235)
 export { instArcs, padDelays } from './fpga/timing-arcs.js';
 export { timingReport } from './fpga/timing-checks.js';
+export { unmeasuredLine } from './fpga/timing-pads.js';   // (the pads timed with another I/O standard's delay, said, #10898)
 export { untimedBlockLines } from './timing-untimed.js';   // (the 7-series' blocks nextpnr does not time in full, said, #9916)
 // the slowest paths, stage by stage, back to their source lines (#3178)
 export { betweenPaths, pathHighlight, pathsText, timingPaths } from './fpga/timing-paths.js';
