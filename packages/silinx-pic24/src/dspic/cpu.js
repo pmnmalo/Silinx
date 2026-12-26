@@ -22,6 +22,7 @@ export const DSP_SFR = {
   MODCON: 0x46, XMODSRT: 0x48, XMODEND: 0x4a, YMODSRT: 0x4c, YMODEND: 0x4e, XBREV: 0x50,
 };
 const SRW = SFR.SR >> 1, CORW = SFR.CORCON >> 1, DCW = DSP_SFR.DCOUNT >> 1, DSW = DSP_SFR.DOSTARTL >> 1, DEW = DSP_SFR.DOENDL >> 1;
+const DSRPAG = SFR.DSRPAG >> 1, DSWPAG = SFR.DSWPAG >> 1;
 const DO_LEVELS = 4, DOOVR = 0x0010, VAR = 0x8000;
 const CPU_SFR_END = 0x59;   // (the CPU's own registers: read in one cycle, any other SFR in two)
 const s16 = (v) => (v << 16) >> 16, hex = (v, n = 4) => v.toString(16).toUpperCase().padStart(n, '0');
@@ -54,6 +55,9 @@ export class DspCPU extends CPU {
     this.doStack = [];       // the outer DO loops: { count, start, end }
     this.edt = false;
     this.framed = false;     // the address being used is W15's, or W14's while SFA: never paged
+    this.paging = true;      // the address being worked out is the data memory's (a table instruction's is not)
+    this.crossed = null;     // the instruction's read pointer left its page: { up, post }
+    this.turned = null;      // the pages to turn once its access is done: [[DSRPAG or DSWPAG, page], …]
     this.agu = null;         // the modulo and bit-reversed addressing, while on (agu.js)
     super.reset(cause);
     this.mem[CORW] = SATDW;
@@ -97,7 +101,11 @@ export class DspCPU extends CPU {
   step() {
     this.framed = false;
     this.npc = -1;           // (an exception's entry, or a cycle asleep, runs no instruction)
-    if (!(this.mem[SRW] & DA)) return super.step();
+    const n = this.mem[SRW] & DA ? this.stepInDo() : super.step();
+    if (this.crossed !== null || this.turned !== null) this.endOfTurn();
+    return n;
+  }
+  stepInDo() {
     const end = (this.mem[DEW + 1] << 16) | this.mem[DEW], last = this.pc === end;
     const n = super.step();
     if (last && this.npc === end + 2 && this.pc === end + 2) this.endOfDo();
@@ -177,10 +185,42 @@ export class DspCPU extends CPU {
   }
 
   // ---- the addresses: a pointer's step, or an offset from it, as modulo and bit-reversed addressing have them
-  mod(n, v, dest) { return super.mod(n, this.agu === null ? v : this.agu.step(n, this.mem[n], v - this.mem[n], dest), dest); }
+  mod(n, v, dest, post) {
+    const a = this.mem[n], up = v > a;
+    let to = (this.agu === null ? v : this.agu.step(n, a, v - a, dest)) & 0xffff;
+    if (a & 0x8000 && !(to & 0x8000) && !this.framed && this.paging) {
+      if (this.agu?.owns(n, dest)) to |= 0x8000;
+      else {
+        if (!dest) this.crossed = { up, post };
+        if (this.turn(dest ? DSWPAG : DSRPAG, up, post)) to |= 0x8000;
+      }
+    }
+    return super.mod(n, to, dest);
+  }
   /** A pointer given its next address, already worked out (a prefetch's, the write-back's). */
   point(n, v, dest) { super.mod(n, v, dest); }
-  offset(n, a, d) { return this.agu === null ? super.offset(n, a, d) : this.agu.x(n, a, s16(d)); }
+  offset(n, a, d, reg) {
+    const to = this.agu === null ? super.offset(n, a, d) : this.agu.x(n, a, s16(d));
+    return reg && a & 0x8000 && !this.framed && this.paging ? to | 0x8000 : to;
+  }
+
+  // ---- a pointer pre- or post-modified out of its page (DS70616G 4.4, table 4-73): the next page's or the one before's,
+  // its register turned (a post-modified one's after its access), true; at an end of the pages (0x1FF, 0x3FF, 1, 0x200; page 0
+  // is none) the page stays and the address is the base data space's, false. A register offset, modulo and bit-reversed addressing
+  // wrap in the page. The table has no line for a write below page 1: as a read's.
+  turn(reg, up, post) {
+    const page = this.mem[reg];
+    if (page === 0 || (up ? (page & 0x1ff) === 0x1ff : page === 1 || page === 0x200)) return false;
+    const to = up ? page + 1 : page - 1;
+    if (post) (this.turned ??= []).push([reg, to]); else this.mem[reg] = to;
+    return true;
+  }
+  /** An operand about to be written back where it was read: DSWPAG turned as DSRPAG was. */
+  turnWrite() { if (this.crossed !== null) this.turn(DSWPAG, this.crossed.up, this.crossed.post); }
+  endOfTurn() {
+    for (const [reg, page] of this.turned ?? []) this.mem[reg] = page;
+    this.crossed = this.turned = null;
+  }
 
   // ---- the X and Y data spaces, as the prefetches read them
   inY(ea) { return ea >= this.ySpace[0] && ea <= this.ySpace[1]; }

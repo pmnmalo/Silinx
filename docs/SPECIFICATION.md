@@ -1689,7 +1689,10 @@ phases: the core, the chip around it, its board on the bench. All three are ther
   with CORCON's VAR set (9 to 13 on the device, DS70000600), and clears that bit, which no manual read says.
 - **The dsPIC33EP512MU810's memory map:** 175,104 flash words, registers to 0x0FFF, 52 Kbytes of RAM from 0x1000 (the Y data space
   from 0x9000), the interrupt controller at 0x0800; an address with no memory reads 0. W15, and W14 while its frame is
-  active, never go through a page. A pointer that leaves its page does not change DSRPAG or DSWPAG, as the device's does.
+  active, never go through a page. A pointer pre- or post-modified out of its page turns DSRPAG (a read's) or
+  DSWPAG (a write's) by one and goes on at the next page's other end, as the data sheet's table 4-73 has it (#10958): past 0x1FF
+  and 0x3FF, below page 1 and below 0x200 the page stays and the address is the base data space's. A register offset, modulo
+  and bit-reversed addressing wrap in the page; a table instruction's address and a prefetch's turn none.
   The assembler places a program's data from 0x1000 to 0x7FFF at most and its stack after it, to the end of the RAM
   (`__SPLIM_init` 0xDFF0), as XC16's linker does for this device.
 - **The dsPIC33EP512MU810 around the core** (`createMu810`): its configuration words at 0xF80004 (an absent one erased: the FRC

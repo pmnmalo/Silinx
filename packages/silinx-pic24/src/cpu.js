@@ -147,14 +147,15 @@ export class CPU {
     return this.mem[n];
   }
   // a pointer's pre/post modification (marked as a destination's write when it is the destination's): the address it
-  // comes to (a dsPIC's modulo and bit-reversed addressing its own, dspic/cpu.js, #5506)
-  mod(n, v, dest) {
+  // comes to (post: after its access; a dsPIC's modulo and bit-reversed addressing and its pages its own, dspic/cpu.js,
+  // #5506)
+  mod(n, v, dest, post) {
     this.mem[n] = n === 15 ? v & 0xfffe : v & 0xffff;
     if (dest) this.dmask |= 1 << n;
     return v & 0xffff;
   }
-  // an address d past the pointer Wn's, a, the pointer as it was
-  offset(n, a, d) { return (a + d) & 0xffff; }
+  // an address d past the pointer Wn's, a, the pointer as it was (reg: d a register's, not a literal)
+  offset(n, a, d, reg) { return (a + d) & 0xffff; }
   // an EA from W15 (DS30010074 4.2.6): above SPLIM (once set), or below the RAM, a stack error
   stackCheck(ea) {
     if ((this.splimSet && ea > this.mem[SFR.SPLIM >> 1]) || ea < RAM_START)
