@@ -71,9 +71,9 @@ export function exampleBoardType(name) {
  *  project's modules, its state diagram and schematic a chip on its bench; the combination lock every kind of source (a
  *  schematic, state diagrams, a truth table, an ASM chart, a Petri net, a circuit), its top a chip on its bench
  *  (core/circuit-module-bench.js); then the analog ones (ANALOG_ORDER). */
-export const CIRCUIT_ORDER = ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'rc-circuit', 'oscillator-circuit'];
-/** Those of the analog parts (#10947): their bench alone, an oscilloscope on it, solved in volts and in time. */
-export const ANALOG_ORDER = ['rc-circuit', 'oscillator-circuit'];
+export const CIRCUIT_ORDER = ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'rc-circuit', 'oscillator-circuit', 'debounce-circuit', 'pwm-circuit', 'ladder-circuit', 'nightlight-circuit'];
+/** Those of the analog parts (#10947): their bench alone, an oscilloscope or a voltmeter on it, solved in volts and in time. */
+export const ANALOG_ORDER = ['rc-circuit', 'oscillator-circuit', 'debounce-circuit', 'pwm-circuit', 'ladder-circuit', 'nightlight-circuit'];
 /** The simulation-only examples (#9116), named with the suffix -sim: no device on their bench, their modules and test
  *  benches the bench's own (the root's src/ and sim/), simulated, never built; isqrt's C function (Silinx HLS) with a
  *  class-based test bench and its covergroup, and a UVM one. Made with no device, as the Circuit examples. */

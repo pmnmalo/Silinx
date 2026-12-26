@@ -331,7 +331,7 @@ test('#3901 check drawing: a circuit as Check Circuit checks it, its errors, exa
   const at = 'bench/bench.circ.json', edited = f => exampleIo('gates-circuit', { [at]: t => { const m = JSON.parse(t); f(m); return JSON.stringify(m); } });
   assert.deepEqual(await run({ check: 'drawing', path: at }, exampleIo('gates-circuit')), []);
   // each -circuit example that holds a circuit: no error, no warning
-  for (const [ex, f] of [['blinky-circuit', at], ['breadboard-circuit', at], ['stopwatch-circuit', at], ['rc-circuit', at], ['oscillator-circuit', at], ['lock-circuit', 'src/sync.circ.json']]) assert.deepEqual(await run({ check: 'drawing', path: f }, exampleIo(ex)), [], ex);
+  for (const [ex, f] of [['blinky-circuit', at], ['breadboard-circuit', at], ['stopwatch-circuit', at], ['rc-circuit', at], ['oscillator-circuit', at], ['debounce-circuit', at], ['pwm-circuit', at], ['ladder-circuit', at], ['nightlight-circuit', at], ['lock-circuit', 'src/sync.circ.json']]) assert.deepEqual(await run({ check: 'drawing', path: f }, exampleIo(ex)), [], ex);
   const half = f => { const m = halfAdder(); f?.(m); return exampleIo('gates-circuit', { 'src/half_adder.circ.json': JSON.stringify(m) }); };
   const check = (warnings, io) => run({ check: 'drawing', path: 'src/half_adder.circ.json', ...(warnings ? { warnings } : {}) }, io);
   assert.deepEqual(await check(null, half()), []);
