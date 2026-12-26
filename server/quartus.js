@@ -24,11 +24,11 @@ import fss from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { FAMILY_INFO, bitstreamExtOf, deviceFamily, deviceLabel, quartusDevice, readQsf, writeQsf, writeSdc } from '../packages/silinx-fpga/src/parts.js';
-import { generateBuild, runDocker, runSsh } from './ise.js';
+import { generateBuild } from './ise.js';
 import { loadConfig, which } from './toolchain.js';
 import { runCommand } from './jobs.js';
 import { IDENT } from './ident.js';
-import { progressReader } from './flow-progress.js';
+import { runVendorFlow } from './vendor-run.js';
 import { hiddenIn, within } from './paths.js';
 import { collectQuartusReports } from './quartus-reports.js';
 
@@ -241,39 +241,15 @@ export async function detectQuartusToolchain(cfg, helpers, { capture } = {}) {
 /** Job body of an implementation on an Intel device: { project, projectDir, steps, generateOnly? }. */
 export async function runQuartus(job, { project, projectDir, steps, generateOnly = false }) {
   const st = quartusSteps(steps);
-  job.log(`Silinx implementation (Intel Quartus Prime): ${project.name} top=${project.top} device=${quartusTarget(project.device).device}`);
-  const gen = await generateQuartusBuild(project, projectDir);
-  for (const w of gen.warnings) job.log(`WARNING: ${w}`);
-  job.log(`Generated ${gen.files.join(', ')} in ${gen.buildDir}`);
-  const result = { buildDir: gen.buildDir, generated: gen.files, steps: st, warnings: gen.warnings, mode: null, reports: null, completedSteps: [], failedStep: null, toolchain: 'quartus' };
-  if (generateOnly) { job.log('Scripts generated only (generateOnly). Run build/run.sh on a machine with Quartus.'); return result; }
-  const cfg0 = await loadConfig(), cfg = quartusRunConfig(cfg0);
-  const helpers = { bash: which('bash'), docker: which(cfg.docker.command || 'docker'), ssh: which('ssh'), tar: which('tar') };
-  const status = quartusStatus(cfg0, { quartus: detectQuartus(cfg0), helpers });
-  result.mode = cfg.mode;
-  if (!status.available) {
-    job.log(`Quartus is not available in mode '${cfg.mode}': ${status.reason}`);
-    job.log(`How to fix: ${status.help}`);
-    throw Object.assign(new Error(`Intel Quartus Prime not available (${cfg.mode} mode): ${status.reason.replace(/\.$/, '')}. Configure it in Toolchain Settings (quartus in ~/.silinx/config.json, PUT /api/toolchain), or run ${path.join(gen.buildDir, 'run.sh')} on a machine with Quartus.`), { result });
-  }
-  job.log(`Running the Quartus flow in '${cfg.mode}' mode: ${status.reason}`);
-  const onLine = progressReader(job, result);
-  // the reports of an earlier run are not this one's
-  if (st.includes('synth')) await fs.rm(path.join(gen.buildDir, 'output_files'), { recursive: true, force: true });
-  let code;
-  try {
-    if (cfg.mode === 'local') {
-      const bin = cfg0.quartus?.path || detectQuartus(cfg0).path;
-      code = await runCommand(job, helpers.bash || 'bash', ['run.sh', ...st], { cwd: gen.buildDir, env: bin ? { QUARTUS_BIN: bin } : {}, onLine });
-    } else if (cfg.mode === 'docker') code = await runDocker(job, cfg, gen, st, onLine);
-    else code = await runSsh(job, cfg, { helpers }, project, gen, st, onLine, { env: cfg0.quartus?.path ? { QUARTUS_BIN: cfg0.quartus.path } : {} });
-  } finally {
-    try {
-      result.reports = await collectQuartusReports(gen.buildDir, gen.top, gen.device, gen.clocks);
-      await fs.writeFile(path.join(gen.buildDir, 'reports.json'), JSON.stringify(result.reports, null, 2) + '\n');
-    } catch (e) { job.log(`WARNING: report parsing failed: ${e.message}`); }
-  }
-  if (code !== 0) throw Object.assign(new Error(`Quartus flow failed${result.failedStep ? ` in step '${result.failedStep}'` : ''} (exit code ${code})`), { result });
-  job.log(result.reports?.bit ? `Programming file: ${result.reports.bit.path}` : 'Flow finished.');
-  return result;
+  return runVendorFlow(job, {
+    id: 'quartus', name: 'Quartus', vendorName: 'Intel Quartus Prime', product: 'Programming file',
+    device: `device=${quartusTarget(project.device).device}`,
+    generate: () => generateQuartusBuild(project, projectDir),
+    runConfig: quartusRunConfig,
+    status: (cfg, helpers) => quartusStatus(cfg, { quartus: detectQuartus(cfg), helpers }),
+    clean: (buildDir) => fs.rm(path.join(buildDir, 'output_files'), { recursive: true, force: true }),
+    env: (cfg) => { const bin = cfg.quartus?.path || detectQuartus(cfg).path; return bin ? { QUARTUS_BIN: bin } : {}; },
+    sshOptions: (cfg) => ({ env: cfg.quartus?.path ? { QUARTUS_BIN: cfg.quartus.path } : {} }),
+    collect: (gen) => collectQuartusReports(gen.buildDir, gen.top, gen.device, gen.clocks),
+  }, { project, steps: st, generateOnly });
 }

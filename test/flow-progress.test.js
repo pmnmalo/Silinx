@@ -30,7 +30,7 @@ test('a line that is no marker changes nothing, nor the job', () => {
 });
 
 test('no flow reads the markers by a copy of its own', () => {
-  for (const f of ['ise', 'quartus', 'vivado', 'open-flow']) {
+  for (const f of ['ise', 'vendor-run', 'open-flow']) {   // (vendor-run.js: Quartus's and Vivado's, #11032)
     const src = fs.readFileSync(new URL(`../server/${f}.js`, import.meta.url), 'utf8');
     assert.match(src, /const onLine = progressReader\(job, result\);/, f);
   }

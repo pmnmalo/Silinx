@@ -69,6 +69,14 @@ export function textsOf(e, sample, consts = new Map()) {
 /** An error or a job's line that says a tool is missing. */
 export const TOOL_MISSING = /\bnot installed\b|\bis not in this installation\b|\bcommand not found\b|\bnot found (?:on (?:PATH|this computer)|locally|with a local)|\bnot found: install\b|\bwas not found on this computer|\b(?:needs|through|uses) [\w-]+(?: [\w-]+){0,4},? on (?:the local server|this computer)|\bnot available \(\S+ mode\)|\bis not available in mode\b/;
 
+/** What the callers of server/vendor-run.js say of their tool: for each, its `tool.id`, `tool.name`, `tool.vendorName` as constants, so
+ *  that the messages written once there are read as each tool gives them (#11032). */
+function vendorTools() {
+  return fs.readdirSync(path.join(ROOT, 'server')).filter(f => f.endsWith('.js')).sort()
+    .flatMap(f => [...fs.readFileSync(path.join(ROOT, 'server', f), 'utf8').matchAll(/\brunVendorFlow\(job, \{\s*id: ('[^']+'), name: ('[^']+'), vendorName: ('[^']+')/g)])
+    .map(([, id, name, vendorName]) => new Map([['tool.id', id], ['tool.name', name], ['tool.vendorName', vendorName]]));
+}
+
 /** Every such message of the sources: [{ file, line, texts, reason }] (`reason`: a status's; else an error's or a line's). */
 export function toolMessages(sample) {
   const out = [];
@@ -82,8 +90,9 @@ export function toolMessages(sample) {
       if (/^['`]/.test(e) || textsOf(e, () => null).length === 2) consts.set(m[1], e);
     }
     for (const [name, text] of Object.entries(NAMES)) if (new RegExp(`^import .*\\b${name}\\b`, 'm').test(src)) consts.set(name, JSON.stringify(text));
+    const tools = file === 'server/vendor-run.js' ? vendorTools() : [new Map()];
     const add = (m, reason) => {
-      const at = m.index + m[0].length, texts = textsOf(expression(src, at), sample, consts).filter(t => /[a-z]{3}/i.test(t) && / /.test(t.trim()));
+      const at = m.index + m[0].length, texts = tools.flatMap(own => textsOf(expression(src, at), sample, new Map([...consts, ...own]))).filter(t => /[a-z]{3}/i.test(t) && / /.test(t.trim()));
       const line = src.slice(0, m.index).split('\n').length;
       if (/^\s*(?:\/\/|\*)/.test(src.split('\n')[line - 1])) return;
       if (texts.length && (reason || texts.some(t => TOOL_MISSING.test(t)))) out.push({ file, line, texts, reason });

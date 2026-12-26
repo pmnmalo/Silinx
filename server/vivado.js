@@ -21,11 +21,11 @@ import fs from 'node:fs/promises';
 import fss from 'node:fs';
 import path from 'node:path';
 import { vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
-import { generateBuild, collectReports, runDocker, runSsh } from './ise.js';
+import { generateBuild, collectReports } from './ise.js';
 import { loadConfig, which } from './toolchain.js';
 import { capture, runCommand } from './jobs.js';
 import { IDENT } from './ident.js';
-import { progressReader } from './flow-progress.js';
+import { runVendorFlow } from './vendor-run.js';
 import { hiddenIn, within } from './paths.js';
 import { parseUtilization, utilizationSummary, summaryRows, parseRouteStatus, parseTimingSummary, parseDrc, parsePower, logMessages, logCommands } from './vivado-reports.js';
 import { escRegExp } from '../core/escape.js';
@@ -298,41 +298,17 @@ export async function detectVivadoToolchain(cfg, helpers) {
 /** Job body of an implementation on an Artix-7 device: { project, projectDir, steps, board?, generateOnly? }. */
 export async function runVivado(job, { project, projectDir, steps, board = null, generateOnly = false }) {
   const st = vivadoSteps(steps);
-  job.log(`Silinx implementation (AMD Vivado): ${project.name} top=${project.top} part=${vivadoPart(project.device)}`);
-  const gen = await generateVivadoBuild(project, projectDir, { board });
-  for (const w of gen.warnings) job.log(`WARNING: ${w}`);
-  job.log(`Generated ${gen.files.join(', ')} in ${gen.buildDir}`);
-  const result = { buildDir: gen.buildDir, generated: gen.files, steps: st, warnings: gen.warnings, mode: null, reports: null, completedSteps: [], failedStep: null, toolchain: 'vivado' };
-  if (generateOnly) { job.log('Scripts generated only (generateOnly). Run build/run.sh on a machine with Vivado.'); return result; }
-  const cfg0 = await loadConfig(), cfg = vivadoRunConfig(cfg0);
-  const helpers = { bash: which('bash'), docker: which(cfg.docker.command || 'docker'), ssh: which('ssh'), tar: which('tar') };
-  const status = vivadoStatus(cfg0, { vivado: detectVivado(cfg0), helpers });
-  result.mode = cfg.mode;
-  if (!status.available) {
-    job.log(`Vivado is not available in mode '${cfg.mode}': ${status.reason}`);
-    job.log(`How to fix: ${status.help}`);
-    throw Object.assign(new Error(`AMD Vivado not available (${cfg.mode} mode): ${status.reason.replace(/\.$/, '')}. Configure it in Toolchain Settings (vivado in ~/.silinx/config.json, PUT /api/toolchain), or run ${path.join(gen.buildDir, 'run.sh')} on a machine with Vivado.`), { result });
-  }
-  job.log(`Running the Vivado flow in '${cfg.mode}' mode: ${status.reason}`);
-  const onLine = progressReader(job, result);
-  // the reports of an earlier run are not this one's
-  if (st.includes('synth')) for (const f of await fs.readdir(gen.buildDir)) if (/\.(rpt|dcp|bit)$/.test(f) || f === 'vivado.log') await fs.rm(path.join(gen.buildDir, f), { force: true });
-  let code;
-  try {
-    if (cfg.mode === 'local') {
-      const s = cfg0.vivado?.settings;
-      code = await runCommand(job, helpers.bash || 'bash', ['run.sh', ...st], { cwd: gen.buildDir, env: s ? { VIVADO_SETTINGS: s } : {}, onLine });
-    } else if (cfg.mode === 'docker') code = await runDocker(job, cfg, gen, st, onLine);
-    else code = await runSsh(job, cfg, { helpers }, project, gen, st, onLine, vivadoSshOptions(cfg0));
-  } finally {
-    try {
-      result.reports = await collectVivadoReports(gen.buildDir, gen.top, gen.device);
-      await fs.writeFile(path.join(gen.buildDir, 'reports.json'), JSON.stringify(result.reports, null, 2) + '\n');
-    } catch (e) { job.log(`WARNING: report parsing failed: ${e.message}`); }
-  }
-  if (code !== 0) throw Object.assign(new Error(`Vivado flow failed${result.failedStep ? ` in step '${result.failedStep}'` : ''} (exit code ${code})`), { result });
-  job.log(result.reports?.bit ? `Bitstream: ${result.reports.bit.path}` : 'Flow finished.');
-  return result;
+  return runVendorFlow(job, {
+    id: 'vivado', name: 'Vivado', vendorName: 'AMD Vivado', product: 'Bitstream',
+    device: `part=${vivadoPart(project.device)}`,
+    generate: () => generateVivadoBuild(project, projectDir, { board }),
+    runConfig: vivadoRunConfig,
+    status: (cfg, helpers) => vivadoStatus(cfg, { vivado: detectVivado(cfg), helpers }),
+    clean: async (buildDir) => { for (const f of await fs.readdir(buildDir)) if (/\.(rpt|dcp|bit)$/.test(f) || f === 'vivado.log') await fs.rm(path.join(buildDir, f), { force: true }); },
+    env: (cfg) => (cfg.vivado?.settings ? { VIVADO_SETTINGS: cfg.vivado.settings } : {}),
+    sshOptions: vivadoSshOptions,
+    collect: (gen) => collectVivadoReports(gen.buildDir, gen.top, gen.device),
+  }, { project, steps: st, generateOnly });
 }
 
 async function readIf(p) { try { return await fs.readFile(p, 'utf8'); } catch { return null; } }
