@@ -798,6 +798,15 @@ function applyV(cx, e, want) {
       const x = exprV(cx, a[0]);
       return binaryOf(e.name === 'shift_left' ? '<<' : x.s ? '>>>' : '>>', x, exprV(cx, a[1]), 'vec');
     }
+    // std_logic_arith's, std_logic_unsigned's and std_logic_signed's (#11149): the count unsigned, as Verilog's; a std_logic_vector
+    // signed in std_logic_signed
+    case 'shl': case 'shr': {
+      const pkg = cx.chosen.get(e)?.overload?.pkg;
+      if (!pkg) return cannot(`${e.name}() of a type not known`, e);
+      const v = exprV(cx, a[0]), x = e.name === 'shr' && pkg === 'ieee.std_logic_signed' ? signed(readAs(v, true)) : v;
+      const r = binaryOf(e.name === 'shl' ? '<<' : x.s ? '>>>' : '>>', x, exprV(cx, a[1]), 'vec');
+      return x === v ? r : readAs(r, false);
+    }
     case 'rising_edge': case 'falling_edge': return cannot(`${e.name}() in this place`, e);
   }
   if (CONV_SAME.has(e.name) && a.length === 1) {

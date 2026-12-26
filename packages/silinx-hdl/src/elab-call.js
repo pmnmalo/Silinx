@@ -35,7 +35,7 @@ export function positional(args) { return args.map(a => (a && a.named !== undefi
 // names of the built-in VHDL subprograms (bindBuiltin; finish / stop: std.env procedures)
 export const BUILTIN_SUBPROGRAMS = new Set(`rising_edge falling_edge to_unsigned conv_unsigned to_signed conv_signed conv_std_logic_vector
 to_integer conv_integer resize ext sxt to_stdlogicvector to_bitvector to_stdulogicvector to_01 to_x01 to_stdulogic to_bit
-shift_left shift_right rotate_left rotate_right and_reduce or_reduce xor_reduce nand_reduce nor_reduce xnor_reduce
+shl shr shift_left shift_right rotate_left rotate_right and_reduce or_reduce xor_reduce nand_reduce nor_reduce xnor_reduce
 to_string to_bstring to_hstring minimum maximum now std_match finish stop`.split(/\s+/));
 
 // std.textio (and std_logic_textio / VHDL-2008's hwrite, owrite, bwrite, hread…): writing lines to
@@ -127,6 +127,17 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     case 'std_logic': case 'to_stdulogic': return A(0);
     // (strong: an L / H / W made 0 / 1 / X, #3926)
     case 'to_01': case 'to_x01': case 'to_bit': { const a = A(0), n = fold({ k: 'conv', a, ext: a.t.s, strong: true, t: a.t }); return hasLength(a) ? ofLength(n, lengthOf(a), a.t, a.t) : n; }
+    // std_logic_arith's, std_logic_unsigned's and std_logic_signed's (#11149): the count unsigned, whatever its type; shr of a signed
+    // value, or of a std_logic_vector in std_logic_signed, brings in its leftmost bit
+    case 'shl': case 'shr': {
+      if (!E.arith && !E.slvArith) throw new ElabError(`'${name}' is not declared`, loc);
+      const a = A(0), b = A(1), s = a.t.s || (!!a.t.mark && E.slvArith === 'signed'), t = { ...vecT(a.t.w, s), ...(a.t.mark ? { mark: a.t.mark } : {}) };
+      if (a.t.kind !== 'logic' || b.t.kind !== 'logic') throw new ElabError(`${name}: the value and the count are vectors`, loc);
+      if (hasLength(a) || hasLength(b)) noLength(name, loc);
+      const x = s === !!a.t.s ? a : { k: 'conv', a, ext: s, t: vecT(a.t.w, s) };
+      const r = fold({ k: 'bin', o: name === 'shl' ? '<<' : s ? '>>>' : '>>', a: x, b, t: { ...t, s }, moved: true });
+      return s === !!a.t.s ? r : slv(fold({ k: 'conv', a: r, ext: s, t: vecT(a.t.w, a.t.s) }));
+    }
     case 'shift_left': case 'shift_right': case 'rotate_left': case 'rotate_right': {
       const a = A(0), b = A(1);
       if (hasLength(a) && /^rot/.test(name)) noLength(name, loc);

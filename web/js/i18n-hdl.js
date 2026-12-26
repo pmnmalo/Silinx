@@ -123,6 +123,7 @@ const HDL_PT_PATTERNS = [
   [/^part-select (\[.*?\]) of '(.*)' in the opposite order of its range (\[.*\])$/, "seleção $1 de '$2' na ordem inversa à dos seus limites $3"],
   [/^aggregate has no element for index (.*)$/, 'o agregado não tem elemento para o índice $1'],
   [/^string aggregate: no value for character (.*)$/, 'agregado de uma string: nenhum valor para o carácter $1'],
+  [/^(.+): the value and the count are vectors$/, '$1: o valor e o número de posições são vetores'],
   [/^'(\S+) of a string is not supported \(use std_logic_vector\)$/, "'$1 de uma string não é suportado (use std_logic_vector)"],
   [/^'value of '(.*)' is not supported$/, "'value de '$1' não é suportado"],
   [/^'(\S+) requires a whole signal$/, "'$1 precisa de um sinal inteiro, não de uma parte"],
