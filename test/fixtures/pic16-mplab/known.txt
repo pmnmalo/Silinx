@@ -1,8 +1,8 @@
 # The known differences between MPLAB X 6.35.1's simulator and silinx-pic24/pic16, the PIC16F877A (#5506): test/pic24-known-lib.mjs
 # has the format. Any other difference fails, and a line that is not true any more.
 
-reason timer       open      #10961: Timer0's count after a write, and its interrupt then
-reason txif        open      #10961: TXIF and TRMT, an instruction later in MPLAB X
+reason timer       open      #10961: Timer0's first count after a write of OPTION_REG that changes its clock, and its interrupt then
+reason txif        simulator DS39582C section 10.2.1: TXIF is set by TXEN and TRMT falls as the word goes to TSR; in MPLAB X TXIF by SPEN, TRMT never
 
 interrupts   8        TMR0      0001 0000 timer
 interrupts   9        TMR0      0002 0001 timer

@@ -4,8 +4,8 @@
 reason comparators simulator DS40044G section 5.1: PORTA's comparator inputs read as 0; 1 in MPLAB X
 reason nomemory    simulator DS40044G figure 4-2: an address with no memory reads as 0; MPLAB X keeps what is written there
 reason bor         open      #10961: PCON's BOR after a power-on, unknown by the data sheet: 0 in MPLAB X, 1 here
-reason timer       open      #10961: Timer0's count after a write, and its interrupt then
-reason txif        open      #10961: TXIF and TRMT, an instruction later in MPLAB X
+reason timer       open      #10961: Timer0's first count after a write of OPTION_REG that changes its clock, and its interrupt then
+reason txif        simulator DS40044G section 12.2.1: TXIF is set by TXEN and TRMT falls as the word goes to TSR; in MPLAB X TXIF by SPEN, TRMT never
 
 banks        10       STATUS    0078 007c nomemory
 banks        11-16    STATUS    0058 005c nomemory

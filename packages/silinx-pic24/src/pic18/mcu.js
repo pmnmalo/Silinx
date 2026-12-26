@@ -51,7 +51,7 @@ export class Pic18Mcu {
     this.timer1 = new Timer1(this);
     this.timer2 = new Timer2(this);
     this.timer3 = new Timer3(this);
-    this.usart = new Usart(this);
+    this.usart = new Usart(this, { lateTxif: true });
     this.adc = new Adc(this);
     this.ccps = createCcps(this);
     this.mssp = new Mssp(this);

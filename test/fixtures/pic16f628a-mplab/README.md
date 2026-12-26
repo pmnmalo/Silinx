@@ -25,7 +25,8 @@ read as 0 (`ports`), the PWM's edges on RB3 against TMR2 (`pwm`).
 The simulator's, by the data sheet:
 
 - PORTA's pins that are comparator inputs read 1 (`ports` row 5, 0xDF): they read as 0 (DS40044G section 5.1).
+- The USART's TXIF waits for SPEN and TRMT stays 1 (`usart` row 5), as on the PIC16F877A: DS40044G section 12.2.1.
 - An address with no memory (0x150, 0x1A0) keeps what is written there (`banks` row 10): it reads as 0 (DS40044G figure 4-2).
 
 Open, neither called wrong: PCON's BOR after a power-on, 0 in MPLAB X, 1 here (`sfrs` row 0), which the data sheet says is
-unknown; Timer0's count and TXIF, as the PIC16F877A's.
+unknown; Timer0's first count after a write of OPTION_REG, as the PIC16F877A's.

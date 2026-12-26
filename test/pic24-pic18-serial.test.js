@@ -81,6 +81,21 @@ test('#5506 the USART\'s rates (section 16.1) and a frame on RC6, at 4 and 40 MH
   }
 });
 
+test('#11031 regression: TXIF is valid from the second instruction after TXREG\'s write (section 16.2.1\'s note): the first reads the old 1; a word the shift register takes at once leaves it 1; TXEN cleared, 0 at once', () => {
+  const PIR = R.PIR1 & 0xff, TX = R.TXREG & 0xff;
+  // two words: the first to the shift register, the second waits; PIR1 read by the two instructions after each write
+  const lines = [['MOVWF', TX], ['MOVFF', R.PIR1, 0x10], ['MOVFF', R.PIR1, 0x11],
+    ['MOVWF', TX], ['BTFSC', PIR, 4], ['BSF', 0x20, 0], ['BTFSC', PIR, 4], ['BSF', 0x20, 1],
+    ['BCF', R.TXSTA & 0xff, 5], ['BTFSC', PIR, 4], ['BSF', 0x20, 2], ['BRA', -1]];
+  const mcu = mcuWith({ 0x200: lines }), { cpu } = mcu;
+  write(mcu, 'SPBRG', 25); write(mcu, 'RCSTA', 0x80); write(mcu, 'TXSTA', 0x24);
+  assert.equal(mcu.get('PIR1') & 0x10, 0x10, 'TXEN sets it');
+  cpu.pc = 0x200; cpu.step();
+  assert.equal(mcu.get('PIR1') & 0x10, 0x10, 'not cleared by the write itself');
+  for (let i = 0; i < 14; i++) cpu.step();
+  assert.deepEqual([cpu.mem[0x10] & 0x10, cpu.mem[0x11] & 0x10, cpu.mem[0x20] & 7, texts(cpu)], [0x10, 0x10, 1, []]);
+});
+
 test('#5506 a word on RC7: RCIF, its high-priority interrupt at 0x0008, RCREG', () => {
   const mcu = mcuWith({ 0x08: [['MOVFF', R.RCREG, 0x10], ['INCF', 0x11, 1, 0], ['RETFIE', 1]] }), BIT = 104;
   mcu.cpu.pc = 0x100;
