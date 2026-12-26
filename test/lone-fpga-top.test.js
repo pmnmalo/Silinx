@@ -27,15 +27,16 @@ const HDL = { vhd: (n) => `entity ${n} is port (a : in bit; y : out bit); end ${
 // the project implemented, no warnings: its bitstreams (the board's, the PROM's), each from its sync word on (its header has
 // the time), by name
 async function bitstreams(project) {
-  for (const process of ['implement', 'bitstream']) assert.doesNotMatch((await ok('run_process', { project, process })).text, /^(WARNING|ERROR)/m);
+  let said = '';
+  for (const process of ['implement', 'bitstream']) { said = (await ok('run_process', { project, process })).text; assert.doesNotMatch(said, /^(WARNING|ERROR)/m); }
   const dir = P.projectDir(project), out = {};
-  for (const f of fs.readdirSync(dir, { recursive: true }).map(String).filter((x) => x.endsWith('.bit')).sort()) {
+  for (const f of fs.readdirSync(dir, { recursive: true }).map((x) => String(x).replaceAll('\\', '/')).filter((x) => x.endsWith('.bit')).sort()) {
     const b = fs.readFileSync(path.join(dir, f)), at = b.indexOf(Buffer.from([0xaa, 0x99, 0x55, 0x66]));
     assert.ok(at > 0, f);
     out[f] = b.subarray(at).toString('base64');
     fs.rmSync(path.join(dir, f));
   }
-  assert.ok(out['build/inv.bit'], 'its bitstream');
+  assert.ok(out['build/inv.bit'], `its bitstream: ${Object.keys(out).join(', ') || 'none'}; the run said:\n${said}`);
   return out;
 }
 

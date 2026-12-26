@@ -73,16 +73,19 @@ uiTest('#7892 a project with no device\'s editors: their HDL fields, as an FPGA 
   await page.waitFor((d) => document.querySelector(`${d} .tt-hdl`), [D], { what: 'the truth table\'s results' });
   const ticks = await page.eval((d) => [...new Set([...document.querySelectorAll(`${d} .tt-hdl`)].map((e) => e.title))], D);
   assert.deepEqual(ticks, ['The HDL logic of this output: its module and its schematic in this form']);
-  // the ASM chart's generics
+  // the ASM chart's generics: their table, the chart's own in it (its paragraph is in the guide, #10766)
   await open(page, 'src/seq.asm.json', 'asm:src/seq.asm.json');
-  assert.ok((await texts(page)).some((t) => t.includes('Generics are integer VHDL generics / Verilog parameters')));
+  const en = await texts(page);
+  assert.deepEqual(['Generics', 'Add an integer generic / parameter'].filter((t) => !en.includes(t)), []);
+  assert.equal(await page.eval((d) => document.querySelector(`${d} [aria-label="Default of N"]`)?.value, D), '4');
 
   // in Portuguese
   await page.eval(() => Promise.all(window.Silinx.docs.filter((d) => d.id === 'asm:src/seq.asm.json').map((d) => window.SilinxApp.closeDoc(d))));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await open(page, 'src/seq.asm.json', 'asm:src/seq.asm.json');
-    assert.ok((await texts(page)).some((t) => /genéricos/i.test(t)), 'PT');
+    const pt = await texts(page);
+    assert.deepEqual(['Genéricos', 'Adicionar um genérico / parâmetro inteiro'].filter((t) => !pt.includes(t)), []);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
