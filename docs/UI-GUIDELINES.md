@@ -363,6 +363,11 @@ panel uses it rather than its own:
   panel never moves below or above the canvas (#266).
 - **Read-only:** shown, its text fields read only (their text still selected and copied, #5736: `web/js/lock-fields.js`),
   its other fields disabled, its buttons hidden.
+- **Drawn again, it leaves the user's hands alone** (#11009, `keepPanel` of `web/js/panel-keep.js`; the circuit editor's
+  so far): showing the same, it is left as it is. Changed while a button or a field is held down, it is drawn at the
+  release, or when the press is given up (the window left, another item selected). Changed while a field is being edited,
+  that field's row stays, its text as typed, and the rest is drawn at once; the row follows when the field is left. A
+  text typed is set on its own item, whatever is selected next, and dropped only when that item is gone or locked.
 - **Tests:** a UI test folds and expands it, reloads (the fold kept), and opens and closes it on a narrow window;
   `test/ui/side-resize.test.js` drags its edge.
 
