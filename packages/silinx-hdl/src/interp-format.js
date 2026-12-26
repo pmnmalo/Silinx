@@ -58,8 +58,11 @@ export function formatDisplay(args, ctx, defaultRadix = 'd') {
         k = j;
         if (spec === '%') { out += '%'; continue; }
         if (spec === 'm') { out += ctx.scopeName || ''; continue; }
+        // (a string literal under a conversion of a number: a vector, 8 bits a character, IEEE 1800-2017 5.9, #11143; its text under %s, %p and one
+        // that is not read, %-10s)
+        const arg = args[i], literal = (arg?.k === 'str' || (arg?.k === 'c' && isStr(arg.val))) && /^[bcdefghotx]$/.test(spec);
         const { v, t } = nextVal();
-        out += fmtOne(v, t, spec, width, ctx, prec);
+        out += literal ? fmtOne(strToVal(v.str), undefined, spec, width || (spec === 'd' ? String(Math.ceil(Math.max(8, v.str.length * 8) * Math.log10(2))) : ''), ctx, prec) : fmtOne(v, t, spec, width, ctx, prec);
       }
     } else {
       const { v, t } = nextVal();
