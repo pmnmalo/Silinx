@@ -5,9 +5,10 @@ import { S, app, moduleInfo } from './app.js';
 import { api } from './api.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
-import { appLog, uiLog } from './console.js';
+import { appLog, commandError, uiLog } from './console.js';
 import { markStale, renderProcesses } from './processes.js';
 import { topRefusal } from '/core/project-entries.js';
+import { takenBack } from '/core/take-back.js';
 import { cState } from './state-c.js';
 import { panes } from './state-panes.js';
 import { devicesInFolders } from './design-bench.js';
@@ -66,10 +67,18 @@ export async function setTop(mod, sim, node = null) {
   // (loaded when needed: the start-up's budget, #5093)
   const [{ projectTopConstraints, renamedLine }, { deviceDir }] = await Promise.all([import('/core/top-constraints.js'), import('/core/import-source.js')]);
   const c = sim ? null : projectTopConstraints(S.project, mod, { files: filesState.fileTree || [], modules: (designState.modules || []).map(m => m.name) });
-  if (c?.rename) { try { await api.renameFile(S.project.name, c.rename.from, c.rename.to); } catch (e) { uiLog(`ERROR: Set as Top Module: ${e.message}.`, 'err'); return; } }
-  if (sim) S.project.simTop = mod; else S.project.top = mod;
-  if (c) S.project.constraints = c.constraints;
-  await saveProjectJson();
+  const pj = S.project, { top, simTop, constraints } = pj;
+  try {
+    await takenBack(async (undo) => {   // (the settings not written: the file its old name again, or said, #10942)
+      if (c?.rename) {
+        await api.renameFile(pj.name, c.rename.from, c.rename.to);
+        undo(`${c.rename.to} → ${c.rename.from}`, () => api.renameFile(pj.name, c.rename.to, c.rename.from));
+      }
+      if (sim) pj.simTop = mod; else pj.top = mod;
+      if (c) pj.constraints = c.constraints;
+      await saveProjectJson();
+    });
+  } catch (e) { Object.assign(pj, { top, simTop, constraints }); commandError('Set as Top Module', e.message); return; }
   markStale();
   renderHierarchy();
   appLog(`Top-level ${sim ? 'simulation ' : ''}module set to '${mod}'.`, 'info');   // (in the interface's language, #5223)

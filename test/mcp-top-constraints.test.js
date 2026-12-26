@@ -4,10 +4,12 @@
 // file to its top's (knight's made by pin_planning, top's kept and taken back untouched); a new project's file, named after
 // no module, renamed after its first top; two devices sharing a Library top each with its own file, switched on its own;
 // remove_from_project with files delete deleting the module's constraints files too (the maintainer's decision of
-// 2026-12-13), with files keep leaving them; pin_planning of a top with no file yet starting from the board's pins.
+// 2026-12-13), with files keep leaving them; pin_planning of a top with no file yet starting from the board's pins; a set_top
+// whose bench or settings cannot be written, its constraints file its old name again, or said (#10942).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import { scratchEnv } from './server-helpers.js';
 
 let tmp;
@@ -101,4 +103,33 @@ test('#8302 rename_module: a module\'s constraints files renamed with it, its de
   // (Set as Top takes its renamed file)
   await ok('set_top', { project: 'rn', top: 'rider' });
   assert.deepEqual(await parts('rn'), [['basys2', 'rider', 'basys2/constraints/rider.ucf']]);
+});
+
+// `fn` with the disk's files made by a rename onto a path that `refuse(to)` says refused, as on a full disk
+async function refusing(refuse, fn) {
+  const real = fsp.rename;
+  fsp.rename = async (a, b) => { if (refuse(String(b))) throw Object.assign(new Error('no space left'), { code: 'ENOSPC' }); return real(a, b); };
+  try { return await fn(); } finally { fsp.rename = real; }
+}
+const VHD = (n) => `library ieee; use ieee.std_logic_1164.all;\nentity ${n} is port (clk : in std_logic; led : out std_logic); end;\narchitecture a of ${n} is begin led <= clk; end;\n`;
+
+test('#10942 set_top of a device whose bench cannot be written: its constraints file its old name again, said; or what could not be put back', async () => {
+  await ok('new_project_from_example', { name: 'back', example: 'blinky-fpga' });
+  await ok('edit_circuit', { project: 'back', path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [60, 0], label: 'fpga' }] });
+  await P.writeFile('back', 'fpga/src/inv.vhd', VHD('inv'));
+  await P.writeFile('back', 'fpga/constraints/pins.ucf', 'NET "clk" LOC = "B8" ;\n');
+  const m = JSON.parse(await P.readFile('back', 'bench.circ.json'));
+  m.parts.find((x) => x.label === 'fpga').constraints = 'fpga/constraints/pins.ucf';
+  await P.writeFile('back', 'bench.circ.json', JSON.stringify(m, null, 2));
+  const was = [await ucfs('back'), await parts('back')];
+  const bench = (to) => to.endsWith('/bench.circ.json');
+  const r = await refusing(bench, () => call('set_top', { project: 'back', top: 'inv', node: 'fpga' }));
+  assert.equal(r.isError, true);
+  assert.equal(r.text, 'set_top: no space left\nNothing was changed: what was done before the error was taken back.');
+  assert.deepEqual([await ucfs('back'), await parts('back')], was);
+  // (the rename back refused too: said, with why)
+  const s = await refusing((to) => bench(to) || to.endsWith('/pins.ucf'), () => call('set_top', { project: 'back', top: 'inv', node: 'fpga' }));
+  assert.equal(s.isError, true);
+  assert.match(s.text, /^set_top: no space left\nWhat was done before the error could not all be taken back: fpga\/constraints\/inv\.ucf → fpga\/constraints\/pins\.ucf \(.*no space left.*\)\.$/);
+  assert.deepEqual(await ucfs('back'), ['basys2/constraints/top.ucf', 'fpga/constraints/inv.ucf']);
 });

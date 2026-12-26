@@ -146,7 +146,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   project (a new project's `top.ucf` before any module `top`) is renamed after the first top instead, its pins kept, the
   console saying it (`basys2: its constraints file basys2/constraints/top.ucf renamed basys2/constraints/counter.ucf, its top
   counter's (a constraints file per top module, #8302)`); the interface's Set as Top Module and the MCP's `set_top` alike,
-  a lone device's and a device's on a bench of several. Unset as Top Module leaves the constraints in the project as they
+  a lone device's and a device's on a bench of several; when the bench or the settings then cannot be written, the file has
+  its old name again, and the error says so, or that it could not be put back (#10942). Unset as Top Module leaves the constraints in the project as they
   are (the maintainer's decision of 2026-12-13). The examples are laid out so too (the maintainer's decision of
   2026-12-13): each FPGA example's constraints file is named after its top in `examples/` itself (`stopwatch-fpga`'s
   `constraints/stopwatch.ucf`, `traffic-fpga`'s `constraints/top.ucf`), a multi-device example's after its node's top in
