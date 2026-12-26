@@ -275,9 +275,13 @@ function colorlightI5() {
     ...header('P4', Array.from({ length: 30 }, (_, i) => at(H.P4, i + 1)[col(i + 1)]), (n) => [(odd(n) ? 0 : 1) - 37, 6 + col(n)]),
     ...row('P5', 0, 26, false), ...row('P6', 23, 26, false)]);
 }
-// (the ULX3S's J1: GP n on its outer column, GN n on its inner one, on row n + 2 (n < 7) or n + 4: the rows between its
-// supplies', drawn, not pins (their places not in its documents), as its J2)
-const ULX3S_ROW = (n) => n + (n < 7 ? 0 : 2);
+// (the ULX3S's J1: GP n on its outer column, GN n on its inner one, on row n + 2 (n < 7) or n + 4, its 3V3 and GND rows
+// between; its J2 (#10726, its maker's ulx3s.kicad_pcb): the same upwards on the right edge, GP14 and GN14 lowest, its GP on
+// its outer column, 36 from J1's, its 5V out over them, the 5V in beside it drawn, not a pin)
+const ULX3S_ROW = (n) => n < 14 ? n + (n < 7 ? 0 : 2) : n < 21 ? 29 - n : 27 - n;
+const ulx3sHeader = (J, n0, gp, gn, supplies) => [
+  ...Array.from({ length: 14 }, (_, i) => n0 + i).flatMap((n) => [[`GP${n}`, gp, ULX3S_ROW(n), ULX3S_GP[n], 3.3, J], [`GN${n}`, gn, ULX3S_ROW(n), ULX3S_GN[n], 3.3, J]]),
+  ...supplies.flatMap(([s, y]) => [[s, gp, y, s, null, J], [s, gn, y, s, null, J]])];
 // (the MachXO3LF Starter Kit's strips: pin n at its right end's column less (n - 1) / 2, the odd pins on its upper row; J8
 // four rows under J6, two before #10763: its pins' `was`)
 const MACHXO3_PIN = (n) => [-Math.floor((n - 1) / 2) || 0, (n - 1) % 2];
@@ -330,7 +334,8 @@ const topPmods = (list) => list.flatMap(([J, locs, dx]) =>
 const KIT_BOARDS = [
   kitBoard('icebreaker', '1BitSquared iCEBreaker', [[ICEBREAKER_PMOD1A, '1A', 0], [ICEBREAKER_PMOD1B, '1B', 10]].flatMap(([locs, P, dx]) =>
     [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`P${P}${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
-  kitBoard('ulx3s', 'Radiona ULX3S', Array.from({ length: 14 }, (_, n) => [[`GP${n}`, 0, ULX3S_ROW(n), ULX3S_GP[n], 3.3, 'J1'], [`GN${n}`, 1, ULX3S_ROW(n), ULX3S_GN[n], 3.3, 'J1']]).flat().concat([['3V3', -2], ['GND', -1], ['3V3', 7], ['GND', 8], ['GND', 16], ['3V3', 17]].flatMap(([s, y]) => [[s, 0, y, s, null, 'J1'], [s, 1, y, s, null, 'J1']]))),
+  kitBoard('ulx3s', 'Radiona ULX3S', [...ulx3sHeader('J1', 0, 0, 1, [['3V3', -2], ['GND', -1], ['3V3', 7], ['GND', 8], ['GND', 16], ['3V3', 17]]),
+    ...ulx3sHeader('J2', 14, 36, 35, [['3V3', 17], ['GND', 16], ['3V3', 8], ['GND', 7], ['GND', -1]]), ['5V', 36, -2, '5V', null, 'J2']]),
   kitBoard('step-mxo2', 'STEP-MXO2 V1.1', [...STEP_P1.map(([t, b], j) => [`P1_${j + 1}`, j, 0, b ?? t]), ...STEP_P2.map(([t, b], j) => [`P2_${j + 1}`, 19 - j, 6, b ?? t])]),
   // (J6's and J8's FPGA pins, then their 3V3 and GND, #10771)
   kitBoard('machxo3-sk', 'Lattice MachXO3LF Starter Kit', [...[['J6', MACHXO3_J6, 0], ['J8', MACHXO3_J8, 4]].flatMap(([J, balls, dy]) => balls.map((b, i) => b && [J, i + 1, dy, b]).filter(Boolean)),

@@ -14,7 +14,7 @@ const E = () => env;
 const ED = '.doc:not([hidden])';
 const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 // blinky-fpga on each board: its chip, its I/O's points, the wires its constraints make, one of them
-const BOARDS = [['ulx3s', 'chip:lfe5u-85f-cabga381', 50, 27, ['GP0', 'seg<0>: B11 → GP0']], ['orangecrab', 'chip:lfe5u-25f-csfbga285', 26, 22, ['A0', 'seg<0>: L4 → A0']],
+const BOARDS = [['ulx3s', 'chip:lfe5u-85f-cabga381', 78, 27, ['GP0', 'seg<0>: B11 → GP0']], ['orangecrab', 'chip:lfe5u-25f-csfbga285', 26, 22, ['A0', 'seg<0>: L4 → A0']],
   ['colorlight-i5', 'chip:lfe5u-25f-cabga381', 99, 27, ['P2_7', 'btn<1>: T18 → P2_7']]];
 
 const inside = (page) => page.eval((ed) => {
@@ -55,7 +55,7 @@ uiTest('#8225 the ECP5 boards\' chips in Portuguese: the same drawing', E, async
   await openInside(page, 'EC5-pt', 'ulx3s');
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-board-chip .circ-chip-wire`).length === 27, [ED], { what: 'the wires', timeout: 30000 });
   const s = await inside(page);
-  assert.deepEqual([s.points, s.wires.GP0], [50, 'seg<0>: B11 → GP0']);
+  assert.deepEqual([s.points, s.wires.GP0], [78, 'seg<0>: B11 → GP0']);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-inside span`).textContent, ED), 'Mostrar o interior');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(await bad(page), []);

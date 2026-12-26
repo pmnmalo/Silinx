@@ -49,7 +49,7 @@ test('#8225 a board\'s I/O: its connectors\' pins first, then its parts\', each 
   // (its UART's rx and tx on JA's pins: JA3 and JA2, once)
   assert.deepEqual(io.filter((x) => ['J3', 'A3'].includes(x.loc)).map((x) => x.name), ['JA2', 'JA3']);
   assert.equal(new Set(io.map((x) => x.loc)).size, io.length);
-  for (const [b, n] of [['nexys2', 72], ['nexys3', 122], ['icebreaker', 30], ['ulx3s', 50]]) assert.equal(boardIo(part(b)).length, n, b);
+  for (const [b, n] of [['nexys2', 72], ['nexys3', 122], ['icebreaker', 30], ['ulx3s', 78]]) assert.equal(boardIo(part(b)).length, n, b);
   assert.deepEqual(boardIo(null), []);
 });
 
@@ -143,7 +143,7 @@ test('#8225 each board drawn with its chip: its chip and its points on its drawi
 test('#8225 blinky-fpga on every FPGA board: each one\'s wires, the MCP\'s line', async () => {
   for (const [board, n, free] of [['nexys2', 27, 45], ['s3e-starter', 27, 44], ['papilio-one', 27, 24],
     ['nexys3', 27, 95], ['atlys', 27, 51], ['mimas-v2', 27, 52], ['cmod-s6', 7, 0], ['edge-spartan6', 27, 65],
-    ['icebreaker', 24, 6], ['upduino', 27, 10], ['icestick', 24, 11], ['ulx3s', 27, 23], ['orangecrab', 22, 4], ['colorlight-i5', 27, 72],
+    ['icebreaker', 24, 6], ['upduino', 27, 10], ['icestick', 24, 11], ['ulx3s', 27, 51], ['orangecrab', 22, 4], ['colorlight-i5', 27, 72],
     ['tangnano9k', 27, 29], ['tangnano20k', 27, 12], ['tangnano4k', 27, 12], ['tangnano1k', 27, 2], ['tangprimer20k', 27, 23], ['tangprimer25k', 27, 42],
     ['basys3', 27, 69], ['nexys-a7', 27, 74], ['arty-a7', 27, 81], ['cmod-a7', 27, 35], ['arty-s7', 27, 25], ['zybo-z7', 27, 21],
     ['arty-z7', 27, 20], ['pynq-z1', 27, 20], ['pynq-z2', 27, 40], ['boolean', 27, 74], ['urbana', 27, 64],

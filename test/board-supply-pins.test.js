@@ -18,20 +18,20 @@ test('#10771 every board with pins to wire has a supply and a ground among them,
 });
 
 // name, column, row, volts: from GP0, and from J6's pin 1
-const ULX3S = [-2, 7, 17].flatMap((y) => [['3V3', 0, y, 3.3], ['3V3', 1, y, 3.3]]).concat([-1, 8, 16].flatMap((y) => [['GND', 0, y, null], ['GND', 1, y, null]]));
+// (its J2's too, on columns 36 and 35, with its 5V output, #10726)
+const ULX3S = [[0, 1, [-2, 7, 17], [-1, 8, 16]], [36, 35, [8, 17], [-1, 7, 16]]].flatMap(([a, b, vcc, gnd]) => [...vcc.flatMap((y) => [['3V3', a, y, 3.3], ['3V3', b, y, 3.3]]), ...gnd.flatMap((y) => [['GND', a, y, null], ['GND', b, y, null]])]).concat([['5V', 36, -2, 5]]);
 const J = (dy, vcc, gnd) => [...vcc.map((n) => ['3V3', n, 3.3]), ...gnd.map((n) => ['GND', n, null])].map(([s, n, v]) => [s, -Math.floor((n - 1) / 2) || 0, (n - 1) % 2 + dy, v]);
 // (J8's row from its own FPGA pins', wherever the board's drawing has it, #10763)
 const J8 = PARTS['fpga-machxo3-sk'].pins.find((p) => p.name === 'J8_3').dy;
 const MACHXO3 = [...J(0, [1, 2], [11, 12, 21, 22]), ...J(J8, [1, 2], [11, 12])];
 const sorted = (l) => l.map((x) => JSON.stringify(x)).sort();
 
-for (const [type, want, last] of [['fpga-ulx3s', ULX3S, ['GN13', 28]], ['fpga-machxo3-sk', MACHXO3, ['J8_16', 34]]]) {
+for (const [type, want, last] of [['fpga-ulx3s', ULX3S, ['GN27', [[1, 28], [41, 68]]]], ['fpga-machxo3-sk', MACHXO3, ['J8_16', [[1, 34]]]]]) {
   test(`#10771 ${type}: its supply and ground pins, their volts and places; its FPGA pins as they were; its VGA variant\'s, those its module leaves free`, () => {
     const d = PARTS[type], own = wirable(d).filter((p) => !p.supply), place = (p) => [p.name, p.dx, p.dy, p.volts ?? null];
-    // (no 5 V on these connectors)
     assert.deepEqual(sorted(supplies(type).map(place)), sorted(want));
-    // (the FPGA pins first, their numbers kept)
-    assert.deepEqual([own.map((p) => p.n), own.at(-1).name], [Array.from({ length: last[1] }, (_, i) => i + 1), last[0]]);
+    // (the FPGA pins first, their numbers kept; the ULX3S's J2's after J1's supplies)
+    assert.deepEqual([own.map((p) => p.n), own.at(-1).name], [last[1].flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)), last[0]]);
     const vga = supplies(`${type}-vga`).map(place).map((x) => JSON.stringify(x)), all = new Set(sorted(want));
     assert.deepEqual(vga.filter((x) => !all.has(x)), []);
     for (const t of [type, `${type}-vga`]) {

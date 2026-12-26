@@ -4148,7 +4148,8 @@ Lattice's guide FPGA-EB-02036, #10763: J8 four rows under J6 on the grid, 3.7 on
 header's balls printed beside it) and the
 Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, their headers' pins from
 `core/circuit-boards.js`, the ULX3S's J1's and the MachXO3LF Starter Kit's J6's and J8's with their connectors' 3V3 and
-GND, #10771; the Tang Nano 9K's each at its bank's voltage, J7's 79 to 86 at 1.8 V, bank 3's, #9709), the CrossLink-NX Evaluation Board (#9212: its Raspberry Pi header JP5 upright on its left edge,
+GND, #10771, and the ULX3S's J2's, GP14…GP27 and GN14…GN27 from the bottom up on its right edge, with its 3V3, GND and
+5V output, #10726; the Tang Nano 9K's each at its bank's voltage, J7's 79 to 86 at 1.8 V, bank 3's, #9709), the CrossLink-NX Evaluation Board (#9212: its Raspberry Pi header JP5 upright on its left edge,
 JP5_1…JP5_40, its odd pins in its outer column, and its Pmods PMOD0..PMOD2 (J17..J19) upright on its right edge, J17_1…J19_12,
 pins 1–6 in their inner column, pin 1 at the top, 9 pitches from one to the next (#10762), each its FPGA's ball; its 5V, 3V3 and GND the breadboard's power; its + VGA board's VGA over
 PMOD0 and PMOD1; its own LEDs D3..D16, DIP switch SW1 and buttons PB0, PB1 and GSRN drawn where they are and tried on the
