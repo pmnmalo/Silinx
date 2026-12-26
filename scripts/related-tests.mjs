@@ -695,6 +695,7 @@ export const REPO_WIDE = [
   'test/i18n-templates.test.js',        // 0.2 s: web/js's template-literal labels translated (#4748)
   'test/ident-escape.test.js',          // 1 s: the identifier rules', XML and RegExp escapes' copies, none written again (#4772):
                                         // it imports no module it scans (#8392)
+  'test/import-cycles.test.js',         // 0.6 s: core/, web/js, server/, the packages' src/: no import cycle larger, nor one more (#10853)
   'test/import-gate-coverage.test.js',  // 0.2 s: core/, server/ and web/js: every file input, drop, zip or upload through the
                                         // import gate or listed with its reason (#2830): a new importer imports nothing it checks (#6399)
   'test/import-urls.test.js',           // 0.3 s: tests' and scripts' import() of a path through a file URL (Windows, #8315)
