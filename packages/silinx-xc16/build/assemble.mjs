@@ -11,7 +11,7 @@ const dist = path.resolve(process.argv[2]);
 const xc16 = await createXc16({ read: (p) => fs.readFileSync(path.join(dist, p)), files: ['xc16/bin/c30_device.info'] });
 const src = fs.readFileSync(path.join(dist, 'sysroot/silinx/silinx-crt0.s'));
 for (const t of TARGETS) {
-  const r = await xc16.run('as', [...t.as, '-o', 'silinx-crt0.o', 'silinx-crt0.s'], { 'silinx-crt0.s': src });
+  const r = await xc16.run('as', [...t.as, ...t.crt0, '-o', 'silinx-crt0.o', 'silinx-crt0.s'], { 'silinx-crt0.s': src });
   if (r.code !== 0 || !r.work['silinx-crt0.o']) { console.error(r.log); process.exit(1); }
   fs.mkdirSync(path.join(dist, t.lib), { recursive: true });
   fs.writeFileSync(path.join(dist, t.lib, 'silinx-crt0.o'), r.work['silinx-crt0.o']);

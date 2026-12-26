@@ -20,13 +20,21 @@ const xc16 = async () => (await import('../packages/silinx-xc16/src/index.js')).
 async function ran(x, source, level, steps = 3e6) {
   const r = await x.build({ files: { 'main.c': source }, device, optimize: level, extra: ['-Wall'] });
   assert.ok(r.ok, `${level}: ${r.log}`);
-  assert.match(r.log, new RegExp(`^${['-Os', '-O3'].includes(level) ? NOTICE.replace(/[./]/g, '\\$&') : ''}Program: \\d+ instruction words of 33EP512MU810's 175104 \\(\\d+%\\), static data \\d+ bytes of its 53248 of RAM \\(\\d+%\\)\\n$`), level);
+  // (every message of the build in the failure, not the pattern alone)
+  assert.ok(new RegExp(`^${['-Os', '-O3'].includes(level) ? NOTICE.replace(/[./]/g, '\\$&') : ''}Program: \\d+ instruction words of 33EP512MU810's 175104 \\(\\d+%\\), static data \\d+ bytes of its 53248 of RAM \\(\\d+%\\)\\n$`).test(r.log), `${level}: ${r.log}`);
   const sym = (n) => parseInt(new RegExp(`0x([0-9a-f]+)\\s+_${n}\\b`).exec(r.map)[1], 16);
   const { cpu } = new DspicNode({ hex: r.hex }), at = (n, i = 0) => cpu.mem[(sym(n) >> 1) + i];
   for (let i = 0; i < steps && at('ready') !== 1; i++) cpu.step();
   assert.equal(at('ready'), 1, `${level}: main ran to its end`);
   assert.deepEqual(cpu.log.filter((l) => l.kind !== 'info').map((l) => l.text), [], level);
   return { at };
+}
+
+/** A check at every level, the failed ones told together (a build of the package waits long: one run says them all). */
+async function everyLevel(check) {
+  const failed = [];
+  for (const level of LEVELS) await check(level).catch((e) => failed.push(e.message.startsWith(level) ? e.message : `${level}: ${e.message}`));
+  assert.equal(failed.length, 0, failed.join('\n'));
 }
 
 const HEAD = `#include <xc.h>
@@ -77,10 +85,10 @@ test('#11044 32-bit and 64-bit division, floats and doubles, a structure by valu
     Number(BigInt.asUintN(32, q)), Number(BigInt.asUintN(32, q >> 32n)), Math.trunc(f(f(123456.79) * 10)), bits(-123456789), sum, bits(3.5), 14285, 5 ^ 7].map((x) => x >>> 0);
   assert.ok(2 * want.length <= 96);
   const x = await xc16();
-  for (const level of LEVELS) {
+  await everyLevel(async (level) => {
     const { at } = await ran(x, program, level);
     assert.deepEqual(want.map((_, i) => at('out', 2 * i) + 65536 * at('out', 2 * i + 1)), want, level);
-  }
+  });
 });
 
 test('#11044 the C library and <libpic30.h>: snprintf, strtol, malloc, setjmp; __delay_us by Timer1', { skip: BUILT }, async () => {
@@ -101,18 +109,22 @@ test('#11044 the C library and <libpic30.h>: snprintf, strtol, malloc, setjmp; _
       while (1) ;
     }`;
   const x = await xc16();
-  for (const level of LEVELS) {
+  await everyLevel(async (level) => {
     const { at } = await ran(x, program, level), long = (i) => at('out', 2 * i) + 65536 * at('out', 2 * i + 1);
     let s = '';
     for (let i = 0; i < 96 && !s.includes('\0'); i++) s += String.fromCharCode((at('text', i >> 1) >> (8 * (i & 1))) & 0xff);
     assert.equal(s.split('\0')[0], '-5 1234567 beef 2.500 ok', level);
     assert.deepEqual([long(0), long(1), long(2)], [1, (-70000) >>> 0, 9], level);
     assert.ok(long(3) >= 700 && long(3) < 712, `${level}: ${long(3)} cycles for 700`);
-  }
+  });
 });
 
-test('#11044 the interrupt vectors\' names of Silinx\'s header and linker script are those the compiler knows for this chip', { skip: BUILT }, () => {
+test('#11044 the interrupt vectors of Silinx\'s header and linker script are the compiler\'s for this chip: each name at its address', { skip: BUILT }, () => {
   const { records } = readDatabase(fs.readFileSync(path.join(DIST, 'xc16/bin/c30_device.info'))), id = records.find((r) => r.kind === 4 && r.name === device).id;
-  const plain = (k) => k.replace(/^_+/, ''), known = new Set(records.filter((r) => r.kind !== 4 && (r.id === id || r.id === 0)).map((r) => plain(r.name)));
-  assert.deepEqual(Object.keys(VECTORS).filter((k) => !known.has(plain(k))), []);
+  // (a vector's record: its address less the reset's GOTO, 4; the alternate table's, AltT1Interrupt, one more)
+  const known = {};
+  for (const r of records) if (r.kind === 2 && r.id === id && !/^_+Alt/.test(r.name)) (known[r.bytes.readUInt16LE(33) + 4] ??= []).push(r.name.replace(/^_+/, ''));
+  assert.ok(Object.keys(known).length > 80, 'the records read');
+  const other = Object.entries(VECTORS).filter(([k, a]) => !known[a]?.includes(k.replace(/^_+/, ''))).map(([k, a]) => `${k} at 0x${a.toString(16)}: ${known[a]?.join(', ') ?? 'none'}`);
+  assert.deepEqual(other, []);
 });

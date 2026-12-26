@@ -34,7 +34,7 @@ export const IRQ_NAMES = Object.fromEntries(Object.entries(FIELDS).filter(([r]) 
 /** The IRQs' count (table 7-1), and the vector of the first. */
 export const IRQS = 246, irqVector = (n) => 0x14 + 2 * n;
 // (the vectors XC16 names otherwise than the flag)
-const VECTOR_NAME = { AD1: 'ADC1', AD2: 'ADC2', RTC: 'RTCC', PSEM: 'PWMSpEventMatch', PSESM: 'PWMSecSpEventMatch', C1RX: 'C1RxRdy', C2RX: 'C2RxRdy',
+const VECTOR_NAME = { CM: 'CM1', RTC: 'RTCC', PSEM: 'PWMSpEventMatch', PSESM: 'PWMSecSpEventMatch', C1RX: 'C1RxRdy', C2RX: 'C2RxRdy',
   C1TX: 'C1TxReq', C2TX: 'C2TxReq', ...Object.fromEntries([1, 2, 3, 4].flatMap((n) => [[`U${n}E`, `U${n}Err`], [`SPI${n}E`, `SPI${n}Err`]])) };
 /** The vectors a program names (its handlers' labels) -> program address: the traps' (figure 7-1), the interrupts'. */
 export const VECTORS = {

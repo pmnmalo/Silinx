@@ -51,7 +51,7 @@ test('#11044 the dsPIC33EP512MU810: its own name, linker script and libraries; t
   const device = '33EP512MU810';
   assert.deepEqual(compileSteps('main.c', 'main.c.o', { device }), [
     { tool: 'cc1', args: ['-quiet', ...INC, '-msmart-io=0', 'main.c', '-mresource=/xc16/bin/c30_device.info', '-quiet', '-dumpbase', 'main.c', '-mcpu=33EP512MU810',
-      '-merrata=psrd_psrd', '-auxbase-strip', 'main.c.o', '-g', '-O1', '-o', 'main.c.s'] },
+      '-merrata=psrd_psrd', '-mno-eds-warn', '-auxbase-strip', 'main.c.o', '-g', '-O1', '-o', 'main.c.s'] },
     { tool: 'as', args: ['--relax', '-p33EP512MU810', '-mdfp=/xc16', '-o', 'main.c.o', 'main.c.s'] },
   ]);
   assert.deepEqual(linkSteps(['main.c.o'], { device })[0].args, ['-p33EP512MU810', '-mdfp=/xc16', '--no-psrd-psrd-check', '--heap=512', '-L/sysroot/silinx/lib/33EP512MU810',
