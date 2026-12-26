@@ -318,8 +318,8 @@ test('#6638 the UPduino v3: a DIP-48 0.7 inch wide (as the Pico), J2 along its t
   assert.equal(d.dip, 48);
   // (its pins numbered as its pinout: J2's 1..24, then J3's 24..1 as 25..48; the place its J3's pin 24, bottom left)
   assert.deepEqual(at('J2_5', 'J2_11', 'J2_24', 'J3_24', 'J3_17', 'J3_5'), [[5, 19, -7, '41'], [11, 13, -7, '23'], [24, 0, -7, '28'], [25, 0, 0, '2'], [32, 7, 0, '44'], [44, 19, 0, '20']]);
-  assert.deepEqual(d.pins.filter((p) => p.supply).map((p) => [p.n, p.name, p.dx, p.dy]), [[1, 'GND', 23, -7], [8, '5V', 16, -7], [9, '3V3', 15, -7], [10, 'GND', 14, -7], [41, 'GND', 16, 0]]);
-  assert.deepEqual(d.bridges, [[1, 10], [1, 41]]);
+  assert.deepEqual(d.pins.filter((p) => p.supply).map((p) => [p.n, p.name, p.dx, p.dy]), [[1, 'GND', 23, -7], [8, '5V', 16, -7], [9, '3V3', 15, -7], [10, 'GND', 14, -7], [42, 'GND', 17, 0]]);
+  assert.deepEqual(d.bridges, [[1, 10], [1, 42]]);
   // (VIO, RST, DONE, the flash's 4 and the oscillator's 12M not pins: 48 less 8)
   assert.equal(d.pins.length, 40);
   assert.deepEqual([BOARD_ART.upduino, d.size], [{ w: 930, h: 334, pitch: 38.1, pin1: [28.5, 300] }, { x0: -0.75, y0: -7.87, x1: 23.66, y1: 0.89 }]);

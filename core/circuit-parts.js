@@ -285,7 +285,8 @@ export const withPinout = (part) => {
 };
 
 /** The pins that moved (#9710) of the circuit `m`'s parts saved before: Map('x,y' where each was → [x, y] where it is),
- *  turned with its part: where a saved wire's end goes, its connection kept. */
+ *  turned with its part: where a saved wire's end goes, its connection kept. A DIP's pin (#10722) is in a breadboard:
+ *  the wires in its column's other holes go with it too (movedColumn). */
 export function movedPins(m) {
   const out = new Map();
   for (const part of m.parts ?? []) {
@@ -295,9 +296,26 @@ export function movedPins(m) {
       if (!p.was) continue;
       const [dx, dy] = turn(p.dx, p.dy, part.rot || 0), [wx, wy] = turn(p.was[0], p.was[1], part.rot || 0);
       out.set(`${part.x + wx},${part.y + wy}`, [part.x + dx, part.y + dy]);
+      if (d.dip) movedColumn(m, [part.x + wx, part.y + wy], [part.x + dx, part.y + dy], out);
     }
   }
   return out;
+}
+
+/** The holes of the breadboard's column a DIP board's pin was in at `from`, each to the same hole of the one it is in now,
+ *  at `to`, put in the Map `out`: only when no other part has a pin in either column (it would be parted from its wires) and
+ *  no wire ends in the new one (it would be joined to them). */
+function movedColumn(m, from, to, out) {
+  const key = ([x, y]) => `${x},${y}`;
+  for (const bb of m.parts) {
+    const holes = partHoles(bb), column = (at) => { const h = holes.find((q) => q.x === at[0] && q.y === at[1]); return h ? holes.filter((q) => q.strip === h.strip).map((q) => [q.x, q.y]) : []; };
+    const old = column(from), now = column(to);
+    if (!old.length || !now.length) continue;
+    const pins = new Set(m.parts.flatMap((p) => partPins(p).map((q) => key([q.x, q.y])))), ends = new Set((m.wires ?? []).flatMap((w) => [w.points[0], w.points.at(-1)].map(key)));
+    if ([...old, ...now].some((q) => key(q) !== key(to) && pins.has(key(q))) || now.some((q) => ends.has(key(q)))) return;
+    for (const q of old) out.set(key(q), [q[0] + to[0] - from[0], q[1] + to[1] - from[1]]);
+    return;
+  }
 }
 
 /** A part's body's corners on the grid, turned with it, when it is larger than its pins (a board, #5215; a character

@@ -165,10 +165,11 @@ const UPDUINO_PCF_URL = 'https://github.com/tinyvision-ai-inc/UPduino-v3.0/blob/
 
 /** Its headers, pin 1 at the USB end (J2 along the top edge, J3 along the bottom one, 0.7 inch apart), each pin's FPGA
  *  pin or what it is (its PCB's nets): RGB2..RGB0 (R, G, B) the LED's, 12M the oscillator's output, SS..SO the flash's.
- *  J3's 12M and GND as the boards have them (their silkscreen, the repository's photo and pinout: J3_7 12M, J3_8 GND);
- *  the repository's last KiCad file (Board/v3.0) swaps them, its v1.0 and v2.0 do not. */
+ *  J3's pin 7 GND and its pin 8 the 12M (#10722): the maker's documentation, its errata (docs/source/features/specs.rst)
+ *  and its KiCad files v3.0 and v3.01; the first boards' silkscreen, and the repository's photo, have the two names
+ *  exchanged. */
 export const UPDUINO_J2 = ['GND', 'VIO', 'RST', 'DONE', '41', '39', '40', '5V', '3V3', 'GND', '23', '25', '26', '27', '32', '35', '31', '37', '34', '43', '36', '42', '38', '28'];
-export const UPDUINO_J3 = ['SS', 'SCK', 'SI', 'SO', '20', '10', '12M', 'GND', '12', '21', '13', '19', '18', '11', '9', '6', '44', '4', '3', '48', '45', '47', '46', '2'];
+export const UPDUINO_J3 = ['SS', 'SCK', 'SI', 'SO', '20', '10', 'GND', '12M', '12', '21', '13', '19', '18', '11', '9', '6', '44', '4', '3', '48', '45', '47', '46', '2'];
 
 const upIo = (name, label, pins, dir, more = {}) => ({ name, label, pins, dir, iostandard: 'SB_LVCMOS', ...more });
 const upHeader = (name, label, pins, dir, group, extra) => upIo(name, `${label} on a breadboard`, pins, dir, { group, verified: false, ...(extra ? { extra } : {}) });
