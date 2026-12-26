@@ -153,9 +153,11 @@ test('#9542 a job\'s line that says one is drawn in the interface\'s language; a
 });
 
 test('#9542 the flow scripts\' own words when the tool is missing where they run', () => {
-  let n = 0;
-  for (const f of ['ise', 'open-flow', 'quartus', 'vivado']) for (const m of fs.readFileSync(path.join(ROOT, 'server', `${f}.js`), 'utf8').matchAll(/echo "ERROR: ([^"]+ not found\. [^"]+)" >&2/g)) { portuguese(m[1]); n++; }
-  assert.equal(n, 4);
+  // (every module of server/ read, so that a script moved to another is not lost, #11022; the tools exactly)
+  const tools = [];
+  for (const f of fs.readdirSync(path.join(ROOT, 'server')).filter((x) => x.endsWith('.js')))
+    for (const m of fs.readFileSync(path.join(ROOT, 'server', f), 'utf8').matchAll(/echo "ERROR: ([^"]+ not found\. [^"]+)" >&2/g)) { portuguese(m[1]); tools.push(m[1].split(' not found. ')[0]); }
+  assert.deepEqual(tools.sort(), ['AMD Vivado (vivado)', 'Intel Quartus Prime (quartus_sh)', 'Xilinx ISE tools (xdl)', 'Xilinx ISE tools (xst)']);
 });
 
 test('#9542 the MCP server\'s lines stay in English: it reads no dictionary', () => {
