@@ -1457,7 +1457,8 @@ it needs the emulation.
   potentiometer, the temperature sensor), the character LCD through the PMP, PPS. A UART's PERR and FERR are those of
   the character at the top of its receive buffer, each read of UxRXREG bringing the next one's; either error raises the
   UART's error interrupt (#9294). A UART turned off loses its UTXEN and UTXBRK too: on again, it sends once the program sets
-  UTXEN (#11029).
+  UTXEN (#11029). An SPI has a transmit buffer beside its shift register: a word written while one shifts waits (SPITBF) and goes out
+  right after it, one more is lost and said; SRMT when none is left (#11030).
 - **Its page registers**: DSRPAG and DSWPAG are 0 after every reset (#11028): a program that reads or writes above 0x7FFF
   before it sets them takes an address error trap, as on the chip. The dsPIC33E's are 1.
 - **XC16**: Silinx's, Microchip's XC16 in WebAssembly (#7813), by default, on the local server, through the MCP and in

@@ -22,7 +22,6 @@ class DspSpi extends Spi {
   }
 
   setUp(mcu, base) {
-    this.waiting = null;   // the word in the transmit buffer
     mcu.register(base + STAT, { reset: 0, mask: 0xa05c, read: () => this.status(), write: (v, old) => {
       // (SPIROV: cleared by the program, never set)
       if (v & SPIROV && !(old & SPIROV)) mcu.set(base + STAT, v & ~SPIROV);
@@ -34,7 +33,7 @@ class DspSpi extends Spi {
       if (v & FRMEN) mcu.cpu.say('warning', `${this.name}: the framed modes (SPIxCON2's FRMEN) are not emulated: no frame pulse`, `${this.name}-frame`);
       if (v & SPIBEN) mcu.cpu.say('warning', `${this.name}: the enhanced buffer (SPIxCON2's SPIBEN) is not emulated: one word deep`, `${this.name}-spiben`);
     } });
-    mcu.register(base + BUF, { reset: 0, read: () => this.read(0), write: (v) => this.write(v) });
+    mcu.register(base + BUF, { reset: 0, read: () => this.read(0), write: (v) => this.write(v, 0) });
   }
 
   // SPIEN or SPIxCON1 written: the pins, the slave mode said
@@ -49,27 +48,17 @@ class DspSpi extends Spi {
   get sck() { const c = this.mcu.get(this.base + CON1); return this.mcu.fpb / (64 >> (2 * (c & 3)) || 1) / (8 - ((c >> 2) & 7)); }
 
   status() {
-    return (this.mcu.get(this.base + STAT) & ~(SPITBF | SPIRBF)) | (this.waiting != null ? SPITBF : 0) | (this.full ? SPIRBF : 0);
+    return (this.mcu.get(this.base + STAT) & ~(SPITBF | SPIRBF)) | (this.waiting ? SPITBF : 0) | (this.full ? SPIRBF : 0);
   }
 
   // (no word is received until the program clears SPIROV: DS70569 18.3.6)
   get deaf() { return (this.mcu.get(this.base + STAT) & SPIROV) !== 0; }
 
-  write(v) {
-    if (!this.busy) { super.write(v, 0); return; }
-    if (this.waiting != null) { this.mcu.cpu.say('warning', `${this.name}: SPIxBUF written while its transmit buffer is full (SPITBF): the word is lost`, `${this.name}-tbf`); return; }
-    this.waiting = v;
-  }
-
   received(lost) {
-    const cpu = this.mcu.cpu, next = this.waiting;
+    const { cpu } = this.mcu;
     if (lost && !this.deaf) { this.mcu.set(this.base + STAT, this.mcu.get(this.base + STAT) | SPIROV); cpu.raise(this.irq.gen); }
     cpu.raise(this.irq.tx);
-    this.waiting = null;
-    if (next != null) super.write(next, 0);
   }
-
-  stop() { super.stop(); this.waiting = null; }
 }
 
 /** SPI1 to SPI4; pins(n): SPIn's pins, { set(signal, level) ('SCK', 'SDO'; undefined: not driven), sdi() -> SDI's level }. */
