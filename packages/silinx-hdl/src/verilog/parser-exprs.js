@@ -66,13 +66,14 @@ export const exprMethods = {
     return left;
   },
 
-  // (a run of unary operators read in a loop, each one a level deeper, #3395)
+  // (a run of unary operators read in a loop, each one a level deeper, #3395; the last one and the ( after it one level, as VHDL's `not (`, #11198)
   unary() {
     const ops = [];
     while (this.tok.t === 'op' && UNARY.has(this.tok.v)) ops.push(this.next().v);
     if (!ops.length) return this.primary();
+    const levels = this.is('(') ? ops.length - 1 : ops.length;
     try {
-      this.deeper(ops.length);
+      this.deeper(levels);
       let a = this.primary();
       for (let i = ops.length - 1; i >= 0; i--) {
         const o = ops[i];
@@ -82,7 +83,7 @@ export const exprMethods = {
         else a = { op: 'unary', o, a };
       }
       return a;
-    } finally { this.nesting -= ops.length; }
+    } finally { this.nesting -= levels; }
   },
 
   primary() {

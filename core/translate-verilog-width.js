@@ -223,8 +223,8 @@ function shift(o, x, k, t) {
 }
 /** ~a or -a. */
 export function unaryOf(o, a) {
-  // (- -a, not --a, which is another operator)
-  const r = { c: `${o}${wrap(a, a.c[0] === '-' ? ATOM : UNARY)}`, p: UNARY, t: a.t };
+  // (-(-a), ~(~a): the operand is a primary, IEEE 1364-2005 A.8.3, #11198)
+  const r = { c: `${o}${wrap(a, ATOM)}`, p: UNARY, t: a.t };
   return a.w ? { ...a, ...r, low: !a.int, nn: false, min: null, ...(a.int ? { w: W32, short: !atLeast(a.V, W32) } : {}), s: a.int ? true : a.s, leaf: false, wide: n => unaryOf(o, widen(a, n)) } : r;
 }
 /** c ? a : b */
@@ -269,7 +269,10 @@ export function resizeOf(x, w, name) {
   }
   const k = w.n - from.n, y = sizedOf(x), fill = b => (k === 1 ? b : `{${k}{${b}}}`);
   if (!s) return vec(`{${fill("1'b0")}, ${y.c}}`, false);
-  return name ? vec(`{${fill(`${x.c}[${from.n - 1}]`)}, ${x.c}}`, false) : vec(`${w.n}'(${signed(y).c})`, true);
+  if (name) return vec(`{${fill(`${x.c}[${from.n - 1}]`)}, ${x.c}}`, false);
+  // (an operation computed at its own width first: in the cast it would be at the cast's, its carry kept, #11197)
+  const z = signed(y);
+  return vec(`${w.n}'(${z.p === ATOM ? z.c : `$signed(${z.c})`})`, true);
 }
 /** An integer x given w bits (to_unsigned, to_signed: s), its low bits or its value extended. */
 export function convertOf(x, w, s) {

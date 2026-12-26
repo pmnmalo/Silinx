@@ -46,7 +46,15 @@ const CASES = [
   // divided, converted, resized
   [{ type: u(8), text: '(a + b) / 2' }, "8'(a + b) / 2", { a: 200, b: 100 }, 22],
   [{ type: s(16), text: 'signed(a * b)' }, "$signed(16'(a) * b)", { a: 200, b: 100 }, 20000],
-  [{ type: s(9), text: 'resize(c + d, 9)' }, "9'(c + d)", { c: -5, d: -6 }, -11],
+  [{ type: s(9), text: 'resize(c + d, 9)' }, "9'($signed(c + d))", { c: -5, d: -6 }, -11],
+  // (its carry lost at its own 8 bits, before the resize: #11197)
+  [{ type: s(9), text: 'resize(c + c, 9)' }, "9'($signed(c + c))", { c: -92 }, 72],
+  [{ type: s(13), text: 'resize(shift_left(g, to_integer(h)), 13)' }, "13'($signed(g << h))", { g: -1, h: 4 }, 0],
+  [{ type: s(16), text: 'resize(c, 16) + 1' }, "{{8{c[7]}}, c} + 1", { c: -3 }, -2],
+  // (a unary operator's operand is a primary: #11198)
+  [{ type: u(8), text: 'not (not a)' }, '~(~a)', { a: 5 }, 5],
+  [{ type: s(8), text: '-(not c)' }, '-(~c)', { c: 5 }, 6],
+  [{ type: s(8), text: '-(-c)' }, '-(-c)', { c: 5 }, 5],
   [{ type: s(4), text: 'resize(c, 4)' }, '{c[7], c[2:0]}', { c: -121 }, -1],
   // signs: a vector read as unsigned, a literal beside a signed one, mod (of the divisor's sign)
   [bool('unsigned(c) > 5'), "$unsigned(c) > 5 ? 1'b1 : 1'b0", { c: -1 }, 1],
