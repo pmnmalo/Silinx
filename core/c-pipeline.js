@@ -216,6 +216,20 @@ export const pipelineMethods = {
   },
   /** A stream's member function called in x. */
   hasFifo(x) { let hit = false; walk(x, (n) => { if (this.fifoOp(n) != null) hit = true; return !hit; }); return hit; },
+  /** A loop on a memory of structs or of vectors (its words) that pipeMem makes: a pipeline of stages only where it does
+   *  not fit the clock, as one with a stream (#10953). */
+  wordsFirst(s) {
+    let hit = false;
+    walk(s, (n) => { if (this.isMem(n) && this.slots.get(n.e.name).group) hit = true; return !hit; });
+    return hit && !this.pipeMemWhy(s);
+  },
+  /** Whether a loop in s accesses a memory of structs or of vectors (its words): unrolled with it, a copy of its operations
+   *  each turn (#10953). */
+  wordsInner(s) {
+    let hit = false;
+    walk(s, (n) => { if (n !== s && isLoop(n)) walk(n, (y) => { if (this.isMem(y) && this.slots.get(y.e.name).group) hit = true; return !hit; }); return !hit; });
+    return hit;
+  },
   /** A pipelined loop that accesses a memory or a stream (#1919): its body's states one after the other, each merged
    *  with the next when they use no port of the same memory or stream and the next reads no value the other's read
    *  gives (a memory's comes a cycle later; a stream's is there at once); its step and its condition in its last

@@ -232,13 +232,14 @@ class SeqFlow extends Flow {
             // as a pipeline of stages, its key in deep, #2182)
             // (its partitioned arrays' accesses each of a memory known: a pipeline of stages, its inner loops unrolled, #2249)
             const parted = bad ? null : this.bankPiped(s);
-            if (parted) { (this.banked ||= new Map()).set(loopKey(s), { file: this.file(), line: s.loc.line, col: s.loc.col, ...(pp.auto ? { auto: true } : {}) }); for (const l of this.bankInner.get(parted)) this.loopInfo(l).unroll = 'whole'; cur = this.pipeFull(parted, cur, mk, lp, info); continue; }
+            const unrolled = () => (this.banked ||= new Map()).set(loopKey(s), { file: this.file(), line: s.loc.line, col: s.loc.col, ...(pp.auto ? { auto: true } : {}) });
+            if (parted) { unrolled(); for (const l of this.bankInner.get(parted)) this.loopInfo(l).unroll = 'whole'; cur = this.pipeFull(parted, cur, mk, lp, info); continue; }
             const key = loopKey(s), deep = !!this.deep?.has(key), full = !bad && !this.pipeFullWhy(s);
             // (several accesses of a stream an iteration, its inner loops' too: a pipeline of stages when its II is less, #2455)
             const many = !full && !pp.auto && !hasSub(s.body) ? this.streamsPiped(s) : 0;
             if (many && deep) { cur = this.pipeFull(s, cur, mk, lp, info); continue; }
-            if (full && (deep || ((this.hasMem(s) || hasContinue(s.body)) && !this.hasFifo(s)))) { cur = this.pipeFull(s, cur, mk, lp, info); continue; }
-            if (!bad && this.hasMem(s)) { cur = this.pipeMem(s, cur, mk, lp, info); if (full || (many && many < info.blocks.filter(Boolean).length)) info.deepKey = key; continue; }
+            if (full && (deep || ((this.hasMem(s) || hasContinue(s.body)) && !this.hasFifo(s) && !this.wordsFirst(s)))) { if (this.wordsInner(s)) unrolled(); cur = this.pipeFull(s, cur, mk, lp, info); continue; }
+            if (!bad && this.hasMem(s)) { cur = this.pipeMem(s, cur, mk, lp, info); if (full || (many && many < info.blocks.filter(Boolean).length)) info.deepKey = key; if (full && this.wordsFirst(s)) info.words = true; continue; }
             if (!bad) {
               // one state an iteration: if its condition holds, the body and the step; else out
               if (s.kind === 'for' && s.init) { if (this.hasMem(s.init)) cur = this.wordsBefore(null, this.lowerMem(s.init, cur, mk, lp), mk, lp); else cur.stmts.push(s.init); }
@@ -552,7 +553,7 @@ class SeqFlow extends Flow {
     if (!unrollable(s.body)) return 'a loop is in it whose count is not a constant: it cannot be unrolled';
     if (this.bankPiped(s)) return null;
     // (a loop with a stream is made as pipeMem makes it first, a pipeline of stages only when that does not fit the clock, #2182)
-    if ((this.hasMem(s) || hasContinue(s.body)) && !this.pipeFullWhy(s) && !this.hasFifo(s)) return this.pipeBodyWhy(s);
+    if ((this.hasMem(s) || hasContinue(s.body)) && !this.pipeFullWhy(s) && !this.hasFifo(s) && !this.wordsFirst(s)) return this.pipeBodyWhy(s);
     return this.hasMem(s) ? this.pipeMemWhy(s) : hasContinue(s.body) ? "a 'continue' is in it" : s.kind === 'do' ? 'a do-while' : null;
   }
   /** A pipelined loop's body with its inner loops unrolled whole (each in the report). */
@@ -710,7 +711,12 @@ class SeqFlow extends Flow {
         this.unitsNs = r.unitsNs;
         this.chains = r.chains;
         this.slowLoops = this.slowPipes(r.late, r.slow);
-        this.deepen = [...new Set((this.loopReport || []).filter((l) => l.deepKey && l.blocks.some((b) => r.slow.has(b.num))).map((l) => l.deepKey))];
+        // (one on a memory's words, its registers wide: only where the report says it misses the clock, #10953)
+        this.deepen = [...new Set((this.loopReport || []).filter((l) => l.deepKey && l.blocks.some((b) => (l.words ? r.late : r.slow).has(b.num))).map((l) => l.deepKey))];
+        // (those on words, their II and whether they miss the clock; and the loops that miss it: core/c-schedule.js)
+        const loops = this.loopReport || [], late = (l) => l.blocks.some((b) => r.late.has(b.num));
+        this.wordLoops = new Map(loops.filter((l) => l.words).map((l) => [l.deepKey, { ii: l.blocks.filter((b) => b.num).length, late: late(l) }]));
+        this.lateLoops = new Set(loops.filter((l) => l.pipeline && late(l)).map(loopKey));
       }
     }
     this.mems = this.memPorts(this.states);
@@ -796,7 +802,7 @@ class SeqFlow extends Flow {
       instances: this.instances || [], stateT: this.stateT, ports, outputs, ctrl: this.ctrl ?? 'ap_ctrl_hs', diagnostics: this.diags, mems: (this.mems || []).filter((x) => !x.ext),
       ...(this.freeRun ? { freeRun: this.freeRun, fnPipe: { ii: this.fnPipe.pipeII, depth: this.fnPipe.depth, ...(this.fnPipe.memII ? { why: this.fnPipe.memII } : {}) } } : {}),
       ...(this.statesAdded ? { overflow: this.statesAdded } : {}), ...(this.subStates ? { subStates: this.subStates, units: this.units, unitsNs: this.unitsNs, chains: this.chains } : {}), slowLoops: this.slowLoops || [],
-      ...(this.deepen?.length ? { deepen: this.deepen } : {}), crowded: this.crowdedLoops(), ...(this.banked ? { banked: [...this.banked.values()] } : {}), ...(this.nested ? { nested: [...this.nested.values()] } : {}), ...(this.paired ? { paired: [...this.paired.values()] } : {}),
+      ...(this.deepen?.length ? { deepen: this.deepen } : {}), crowded: this.crowdedLoops(), wordLoops: this.wordLoops, lateLoops: this.lateLoops, ...(this.banked ? { banked: [...this.banked.values()] } : {}), ...(this.nested ? { nested: [...this.nested.values()] } : {}), ...(this.paired ? { paired: [...this.paired.values()] } : {}),
       loops: this.loops || [], blocks: this.reached || [], loopStates: (this.loopReport || []).map((l) => l.blocks.filter((b) => b.num).map((b) => b.num)), loopLeft: (this.loopReport || []).map((l) => l.leaves), fifos: (this.fifos || []).filter((x) => x.used).map((x) => ({ name: x.port ?? x.name, dir: x.dir, w: x.t.w, s: x.t.s, ...(x.polled ? { polled: true } : {}), ...(x.ptr ? { ptr: x.ptr } : {}), ...(x.hs ? { hs: true } : {}), ...(x.fields ? { fields: x.fields } : {}) })),
       extMems: (this.mems || []).filter((x) => x.ext).map((x) => ({ name: x.port ?? x.name, n: x.n, w: x.t.w, s: x.t.s, aw: x.aw, read: x.read, written: x.written, ...(x.fields ? { fields: x.fields } : {}), ...(x.bram ? { bram: x.bram } : {}), ...(x.part ? { part: x.part } : {}), ...(x.storage ? { storage: x.storage } : {}) })),
     };

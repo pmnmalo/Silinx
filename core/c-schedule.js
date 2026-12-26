@@ -32,6 +32,10 @@ import { isRouted, loadsOf, missesClock, routedPeriod } from './c-routed.js';
 // (its loops unrolled past twice the LUTs, marked: core/c-hdl.js goes back to that limit when the whole module is too large)
 const roomyOf = (m) => ({ ...m, banked: m.banked?.map((at) => ({ ...at, roomy: true })) });
 
+// (a loop on a memory's words in stages that misses a clock its states fit, no loop starting more often for it, #10953)
+const missed = (m, states) => [...(states.wordLoops || [])].some(([k, w]) => !w.late && m.lateLoops?.has(k))
+  && m.loops.every((l) => !l.pipeline || states.loops.some((x) => x.line === l.line && x.pipeline && x.ii <= l.ii));
+
 /** A sequential function's machine (core/c-fsmd.js) with its states split by the clock (ns). */
 export function scheduled(checked, opts = {}, timing = {}) {
   const m = machine(checked, opts, timing), { mults = null, luts = null, roomy = false } = timing;
@@ -51,7 +55,8 @@ export function scheduled(checked, opts = {}, timing = {}) {
     return { ...p, diagnostics: [...p.diagnostics, ...not.map(({ file, line, col }) => ({ file, line, col, message: notUnrolled(why), severity: 'warning' }))] };
   };
   const how = { inLuts: mults === null && luts !== null, ...lutsOf(timing.family) }, now = logicOf(m, how);
-  const was = logicOf(machine(checked, { ...opts, banks: false }, { ...timing, observe: null }), how);
+  const without = machine(checked, { ...opts, banks: false }, { ...timing, observe: null }), was = logicOf(without, how);
+  if (missed(m, without)) return timing.observe ? machine(checked, { ...opts, banks: false }, timing) : without;
   if (now > 2 * was) {
     // (roomy: the loops pipelined by their pragma up to half the device's LUTs, the whole module's, core/c-hdl.js; those
     // pipelined automatically up to twice the LUTs without any, by what they alone add, #2454)
@@ -76,12 +81,26 @@ function machine(checked, opts, { clock = DEFAULT_CLOCK, family = 'artix7', mult
   // its iteration over several cycles at its II, as Vitis HLS makes it, #2182)
   let deep = m.deepen ? new Set(m.deepen) : null;
   const crowded = m.crowded;
-  if (deep) m = make({ deep });
+  // (one on a memory's words in stages that misses the clock, as it did, at a greater II, or as it did not; or that takes
+  // more multiplier blocks, past the device's: as it was, #10953)
+  const words = m.wordLoops, blocks = (x) => (mults !== null && words?.size ? mulBlocks(x) : 0), most = Math.max(mults, blocks(m));
+  const gains = (now, k) => {
+    const was = words?.get(k);
+    return !was || !((now.lateLoops?.has(k) && (!was.late || now.crowded.get(k) > was.ii)) || blocks(now) > most);
+  };
+  if (deep) {
+    m = make({ deep });
+    const kept = [...deep].filter((k) => gains(m, k));
+    if (kept.length < deep.size) {
+      deep = kept.length ? new Set(kept) : null;
+      m = make({ deep });
+    }
+  }
   // (or one with a stream, its accesses a state each, whose II is more than asked: as a pipeline of stages when that makes
   // its II less, #2455)
   if (crowded?.size) {
     const tried = make({ deep: new Set([...(deep || []), ...crowded.keys()]) });
-    const less = [...crowded].filter(([k, ii]) => !deep?.has(k) && (tried.crowded?.get(k) ?? Infinity) < ii).map(([k]) => k);
+    const less = [...crowded].filter(([k, ii]) => !deep?.has(k) && (tried.crowded?.get(k) ?? Infinity) < ii && gains(tried, k)).map(([k]) => k);
     if (less.length) deep = new Set([...(deep || []), ...less]);
     if (less.length || observe) m = make({ deep });   // (the observer's last machine the one kept)
   }

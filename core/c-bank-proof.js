@@ -217,7 +217,7 @@ export const bankProofMethods = {
     if (this.banksApart === false || this.hasFifo(s)) return null;   // (more multipliers than the device's: core/c-schedule.js)
     if (this.banksApart === 'pragma' && !loopPragma(s, 'PIPELINE')) return null;   // (only those pipelined by their pragma, #2454)
     const b = this.bankLoop(s);
-    return b && !this.pipeFullWhy(b) && !this.pipeBodyWhy(b) ? b : null;
+    return b && !this.pipeFullWhy(b, false, true) && !this.pipeBodyWhy(b) ? b : null;
   },
   /** Whether its iterations unrolled gain: the accesses of its busiest memory, each index once, fewer than its inner loops'
    *  iterations (else the inner loop pipelined alone is as fast, with one copy of its operations). */

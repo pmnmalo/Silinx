@@ -337,8 +337,8 @@ test("#10752 the report's latency of a PIPELINE loop that keeps its inner loop i
     "7 warning: this loop's inner loops are not unrolled over its arrays' memories: about 12 multiplier blocks, 4 at most",
     "9 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=3 made (it accesses a memory, an access a state); #pragma HLS PIPELINE off in it turns that off",
   ]);
-  // (unrolled, a pipeline of its own: as before)
-  assert.equal(run(KEPT(4, 'a[i][j]'), small).latency.max, 20);
+  // (unrolled, a pipeline of its own; a field put in its word takes no stage, #10953)
+  assert.equal(run(KEPT(4, 'a[i][j]'), small).latency.max, 19);
   // (a loop of one state: the cycle that finds it over counted; a do-while's, none)
   const scalar = (body) => `int f(int a, int b) {\n  int s = a, i;\n  ${body}\n  return s;\n}\nint main() { return f(3, 9) == 0; }\n`;
   assert.equal(run(scalar('for (i = 0; i < 9; i++) { s += b ^ i; }'), { clock: 10 }).latency.max, 12);

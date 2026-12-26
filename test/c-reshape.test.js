@@ -142,7 +142,6 @@ int main() {
 `;
 const AUTO = (line, ii) => `${line} warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=${ii} made (it accesses a memory, an access a state); #pragma HLS PIPELINE off in it turns that off`;
 const PORT = (line, ii, n) => `${line} warning: #pragma HLS PIPELINE II=1: II=${ii} made (the memory 'b' has one port, accessed ${n} times an iteration)`;
-const APART = ['4 warning: #pragma HLS PIPELINE II=1: II=6 made (a loop that accesses a memory is in it)', AUTO(6, 2)];
 const EACH = (x, from = 0, to = 4) => `    for (int j = ${from}; j < ${to}; j++) ${x}`;
 const COPY = EACH('b[i * 4 + j] = a[i * 4 + j] + 1;');
 
@@ -163,9 +162,14 @@ test('#2454 the words in the C\'s order: in place, the word after, two loops, a 
   ]) assert.equal(both(ROWS(body), warnings).latency.max, cycles, body);
 });
 
-test('#2454 an element whose place in the word is not known, a block, a word of 3 with rows of 4: an access an element, as before', () => {
-  for (const [body, pragmas] of [[EACH('b[i * 4 + j] = a[i + j];')], [EACH('b[i * 4 + j] = a[i * 4 + j];'), RESHAPE('a', 4, 'block') + RESHAPE('b', 4)], [EACH('b[i * 4 + j] = a[i * 4 + j];'), RESHAPE('a', 3) + RESHAPE('b', 4)]]) {
-    assert.equal(both(ROWS(body, pragmas ? { pragmas } : {}), APART).latency.max, 99, body);
+test('#2454 an element whose place in the word is not known, a block, a word of 3 with rows of 4: an access an element, the row in one pipeline (#10953), kept in states where the device has few multipliers', () => {
+  for (const [body, cycles, pragmas] of [[EACH('b[i * 4 + j] = a[i + j];'), 36], [EACH('b[i * 4 + j] = a[i * 4 + j];'), 38, RESHAPE('a', 4, 'block') + RESHAPE('b', 4)], [EACH('b[i * 4 + j] = a[i * 4 + j];'), 37, RESHAPE('a', 3) + RESHAPE('b', 4)]]) {
+    const src = ROWS(body, pragmas ? { pragmas } : {});
+    assert.equal(both(src, [PORT(4, 4, 4).replace("'b'", "'a'")]).latency.max, cycles, body);
+    if (!pragmas) continue;
+    const small = cosimulate(src, { file: 'f.c', lang: 'verilog', family: 'spartan3e', luts: 1920, mults: 4 });
+    assert.deepEqual([small.errors, small.pass, small.latency.max], [[], true, 99]);
+    assert.ok(messages(small.gen).some((m) => /not unrolled over its arrays' memories: about \d+ multiplier blocks, 4 at most$/.test(m)));
   }
 });
 

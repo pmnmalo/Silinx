@@ -101,7 +101,7 @@ export function routedPeriod(graph, roots, family) {
   for (const n of nodes) {
     const a = (n.args || []).filter((x) => live(x)), start = latest(a);
     if (!a.length || !live(n.id)) { set(n, 0); continue; }
-    const side = BITWISE.has(n.op) && n.args.length === 2 && !(live(n.id) & ~known(n.args[0]) & ~known(n.args[1]));
+    const side = n.wires || BITWISE.has(n.op) && n.args.length === 2 && !(live(n.id) & ~known(n.args[0]) & ~known(n.args[1]));
     if (['ext', 'slice', 'not'].includes(n.op) || ((n.op === 'shl' || n.op === 'shr') && !live(n.args[1]))) wire(n, a[0]);
     else if (side) { set(n, start, latest(a, first)); if (a.length === 1) cone.set(n.id, cone.get(a[0]) ?? own(a[0])); }   // (their bits side by side, or a mask's)
     else if (BITWISE.has(n.op)) {

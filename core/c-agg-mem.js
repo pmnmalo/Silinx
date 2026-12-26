@@ -14,6 +14,8 @@ import { WIDE } from './c-mem.js';
 
 const clog2 = (n) => Math.max(1, (n - 1).toString(2).length);
 const U = (w) => ({ w, s: false });
+/** Bits masked by a constant, and two words with no bit of both set put together: wires, no logic. */
+const WIRES = { wires: true };
 const keyOf = (e) => JSON.stringify(e, (k, v) => (k === 'loc' || k === 'type' ? undefined : typeof v === 'bigint' ? `${v}n` : v));
 const ones = (w) => (1n << BigInt(w)) - 1n;
 /** A field's bits in the word, its element `j` (a member array's). */
@@ -248,8 +250,8 @@ export const wordMethods = {
     const lo = f.off + j * f.size;
     const bits = this.g.add('ext', [this.g.add('slice', [v], U(f.w), { hi: f.w - 1, lo: 0 })], U(W));
     const at = lo ? this.g.add('shl', [bits, this.g.const(lo, INT)], U(W)) : bits;
-    const kept = this.g.add('and', [w, this.g.const(ones(W) & ~fieldMask(f, j), U(W))], U(W));
-    return this.g.add('or', [kept, at], U(W));
+    const kept = this.g.add('and', [w, this.g.const(ones(W) & ~fieldMask(f, j), U(W))], U(W), WIRES);
+    return this.g.add('or', [kept, at], U(W), WIRES);
   },
   wordStmt(s, base) {
     const g = this.guard(base);
@@ -283,11 +285,11 @@ export const wordMethods = {
       // (a pipeline of stages: the value of the read before, a stage later, as a memlatch's)
       const q = this.piping ? this.g.add('reg', [], T, { port: { key: `pipeq:${s.reg}`, name: `ap_q_${s.reg}` } }) : this.memQ(G);
       if (this.piping) this.piping.qs.set(G.name, q);
-      w.val = !s.mask ? q : this.g.add('or', [this.g.add('and', [q, this.g.const(ones(G.t.w) & ~s.mask, T)], T), this.g.add('and', [w.val, this.g.const(s.mask, T)], T)], T);
+      w.val = !s.mask ? q : this.g.add('or', [this.g.add('and', [q, this.g.const(ones(G.t.w) & ~s.mask, T)], T, WIRES), this.g.add('and', [w.val, this.g.const(s.mask, T)], T, WIRES)], T, WIRES);
       return;
     }
     // wordwrite: the word whole, its padding 0
     const addr = this.conv(this.expr(s.i, g), U(G.aw)).id;
-    this.access.set(G.name, { addr, ce: g, we: g, d: this.g.add('and', [w.val, this.g.const(G.full, T)], T) });
+    this.access.set(G.name, { addr, ce: g, we: g, d: this.g.add('and', [w.val, this.g.const(G.full, T)], T, WIRES) });
   },
 };

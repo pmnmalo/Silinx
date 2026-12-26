@@ -234,7 +234,7 @@ int main(void) { int s = 0; for (int i = 0; i < 16; i++) s += pointer_multi(i & 
 ` },
   'modeling-free-running-kernel-remerge-ii4to1': { file: 'example.cpp', warnings: [], src: DF },
   // (its loop pipelined automatically, #1919: a, b and c one port each)
-  'interface-aggregation-disaggregation-aggregation-of-nested-structs': { file: 'example.cpp', warnings: ['9 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=2 made (it accesses a memory, an access a state); #pragma HLS PIPELINE off in it turns that off'], src: `#define N 8
+  'interface-aggregation-disaggregation-aggregation-of-nested-structs': { file: 'example.cpp', warnings: [], src: `#define N 8
 struct T { int m; int n; bool o; };
 struct S { int p; T q; };
 void top(S a[N], S b[N], S c[N]) {

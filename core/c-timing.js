@@ -66,6 +66,7 @@ function mulSteps(graph, n, block) {
 export function nodeDelay(graph, n, family = 'artix7', typed = false) {
   const d = FAMILIES[family][n.op];
   const args = n.args || [];
+  if (n.wires) return 0;   // (a field put in its word, core/c-agg-mem.js: no logic, #10953)
   // (a shift by a constant is wiring; the operands' width of a comparison its own)
   const constAmount = (n.op === 'shl' || n.op === 'shr') && args.length > 1 && graph.nodes[args[1]].op === 'const';
   // (a multiplication by a power of 2: a shift by a constant, wiring)

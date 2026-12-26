@@ -2,7 +2,7 @@
 // integers is; and any vector a DATAFLOW process reads or writes there (#2455, core/c-processes.js). By its elements, each is a state of a memory of two ports, though the bus brings them all in one beat. The design is
 // made both ways and the one of whole words is kept where it takes a tenth fewer cycles. An argument written in part (one element of
 // a vector) stays by its elements: the word would be read first to be written back, one more access on the bus. So does a design
-// with a longer path in a cycle: a loop over a word's elements is not cut in stages (core/c-pipe-sched.js), a sum of float in one.
+// with a longer path in a cycle than by its elements.
 // Isomorphic ES module: no DOM and no Node APIs.
 //
 //   withWords(plain, make, clock) -> { gen, words }: the design to keep, and its arguments (their members' names) whole, or null

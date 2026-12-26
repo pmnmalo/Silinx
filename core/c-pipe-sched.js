@@ -23,7 +23,7 @@ import { balanceSums } from './c-balance.js';
 import { bottomUp } from './c-graph.js';
 import { BOOL } from './c-types.js';
 import { nodeDelay, over } from './c-timing.js';
-import { dependenceOf } from './c-pragma.js';
+import { dependenceOf, loopPragma } from './c-pragma.js';
 import { iterationsApart } from './c-iter-apart.js';
 import { leastII } from './c-least.js';
 import { neverSame, sharedPorts } from './c-ports.js';
@@ -276,9 +276,12 @@ export const pipelineSchedMethods = {
     return fnDeps;
   },
   /** Why a loop's or a function's body cannot be made as a pipeline here, or null. many: a stream may be accessed several
-   *  times an iteration, or hold structs (#2455). */
-  pipeFullWhy(x, many = false) {
+   *  times an iteration, or hold structs (#2455). proved: the accesses of a memory's words are those core/c-bank-proof.js
+   *  proved, no other. */
+  pipeFullWhy(x, many = false, proved = false) {
     let why = null;
+    // (its inner loops over a memory's words not unrolled: more multipliers than the device's, or LUTs, core/c-schedule.js)
+    const rolled = proved || this.wordsInner(x) && (this.banksApart === false || (this.banksApart === 'pragma' && !loopPragma(x, 'PIPELINE')));
     const streams = new Set();
     const see = (n) => {
       if (why) return false;
@@ -289,7 +292,7 @@ export const pipelineSchedMethods = {
       // (a loop's stream read or written once an iteration: an access in its stage, the stages held while it waits, #2182)
       else if (op != null && (this.fnPiping || (op !== 'read' && op !== 'write') || f?.ptr || f?.hs || (!many && (f?.group || streams.has(f))))) why = 'it reads or writes a stream';
       else if (op != null) streams.add(f);
-      else if (n.kind === 'id' && this.slots.get(n.name)?.group) why = 'it accesses a memory of structs';
+      else if (n.kind === 'id' && this.slots.get(n.name)?.group && (this.fnPiping || this.slots.get(n.name).kind !== 'mem' || rolled)) why = 'it accesses a memory of structs';
       else if (n.kind === 'id' && this.slots.get(n.name)?.banks) why = 'it accesses a partitioned array';
       return !why;
     };

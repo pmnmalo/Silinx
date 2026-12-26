@@ -3842,6 +3842,13 @@ ended, when that takes at least a tenth fewer cycles an iteration. Its copies ar
 between them, a branch, a loop or a stream in its body, or, with a warning, when they would take more multiplier blocks than the
 device has.
 
+**A pipelined loop on a memory of structs or of whole vectors, in Silinx HLS** (#10953) takes an access of a word a state, and is
+made a pipeline of stages when the report would say that they miss the clock, when that lowers its II, or when an inner loop,
+unrolled, accesses the memory. It keeps its states when the stages would miss the clock too, at a higher II, when they would miss
+a clock that the states fit (but for an inner loop unrolled, whose II is lower), or when they would take more multiplier blocks, past the device's. Its inner loops are unrolled within the
+limits of any other's (the device's multiplier blocks, the LUTs), with the same warning when they are not. Its first
+result then comes some cycles later; its II is no higher for it, but where a write must wait for a value computed over several stages.
+
 **An array between two processes of Silinx HLS made a FIFO** (#2455): one process writes it and one other reads it, each in one
 loop `for (i = 0; i < n; i++)` of the same constant count, at index `i`; the write is made in every iteration, and a read made twice, or
 only in some iterations, is taken once in each. No `break`, `continue`, `return` or `goto` leaves the loop, it is not unrolled,
