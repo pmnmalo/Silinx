@@ -35,3 +35,7 @@ export function hlsMultsOf(device, part) {
 
 /** The LUTs the hardware of a C function has (#2249): the device's, else no limit. part: the device's part record. */
 export const hlsLutsOf = (device, part) => (device?.part && part?.luts) || null;
+
+/** The registers and the block RAMs it has (core/c-room.js, #2454): { ffs, brams, bramSize (Kbits) }, the device's, else no
+ *  limit. part: the device's part record. */
+export const hlsRoomOf = (device, part) => (device?.part && part ? { ffs: part.ffs ?? null, brams: part.brams ?? null, bramSize: part.bramSize ?? 18 } : null);

@@ -64,13 +64,13 @@ export function cStructs(input, report, cpp) {
   // (structs: name -> { name, members: [{ name, type: tokens, dims: [tokens], struct, init }] }; sigs: the functions
   // with struct parameters or results, name -> { params: [{ name, S, kind: 'val' | 'ref' | 'ptr' | 'arr', dims }],
   // ret }; structArgs: their members, the top's ports, core/c-hdl.js)
-  const cx = { structs: new Map(), enums: new Set(), enumVals: new Map(), sigs: new Map(), structArgs: new Map(), resetCtors: new Set(), report, cpp };
+  const cx = { structs: new Map(), enums: new Set(), enumVals: new Map(), sigs: new Map(), structArgs: new Map(), vectors: new Map(), resetCtors: new Set(), report, cpp };
   const defs = definitions(foldApWidths(cpp ? refArrays(input) : input), cx);
   const streamArgs = new Map();
   const toks = cpp ? structStreams(defs, cx.structs, report, streamArgs) : defs;
   signatures(toks, cx);
   for (const [f, a] of streamArgs) cx.structArgs.set(f, [...a, ...(cx.structArgs.get(f) || [])]);
-  return { tokens: uses(toks, cx), structArgs: cx.structArgs, resetCtors: cx.resetCtors };
+  return { tokens: uses(toks, cx), structArgs: cx.structArgs, vectors: cx.vectors, resetCtors: cx.resetCtors };
 }
 
 // ------------------------------------------------------------------ the definitions
@@ -628,6 +628,11 @@ function uses(toks, cx) {
       const isStatic = quals.some((x) => isId(x, 'static')) || scopes.length === 1;
       // the initial values: a list, or a struct copied
       const list = init && op(init[0], '{') && !each.length ? initValues(S, dims, init, name, report) : null;
+      // (an array of hls::vector: its elements in a vector, by its name; two of one name not of the same, none, #2454)
+      if (dims.length && S.members.length === 1 && S.members[0].name === 'ap_d') {
+        const n = `${name.v}_ap_d`, k = Number(constTokens(product(S.members[0].dims)) ?? 0n);
+        cx.vectors.set(n, (cx.vectors.get(n) ?? k) === k ? k : 0);
+      }
       for (const l of leaves(S)) {
         const all = [...dims, ...l.dims];
         dst.push(...quals.map((x) => ({ ...x })), ...l.type.map((x) => ({ ...x })), L(name, `${name.v}${l.suffix}`, 'id'));

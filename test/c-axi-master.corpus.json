@@ -54,15 +54,8 @@
   ],
   "modeling-using-vectors": [
     "21 warning: #pragma HLS INLINE off: 'load_32_float16' is inlined: its caller waits for an AXI master (ap_ce), it would not (not yet)",
-    "22 warning: #pragma HLS PIPELINE II=1: II=16 made (the memory 'lhs_ap_d' has one port, accessed 16 times an iteration)",
-    "22 warning: #pragma HLS PIPELINE II=1: II=16 made (the memory 'rhs_ap_d' has one port, accessed 16 times an iteration)",
     "29 warning: #pragma HLS INLINE off: 'store_32_float16' is inlined: its caller waits for an AXI master (ap_ce), it would not (not yet)",
-    "30 warning: #pragma HLS PIPELINE II=1: II=16 made (the memory 'res_buf_ap_d' has one port, accessed 16 times an iteration)",
     "38 warning: #pragma HLS INLINE off: 'compute_32_float16_float16' is inlined: its caller waits for an AXI master (ap_ce), it would not (not yet)",
-    "39 warning: #pragma HLS PIPELINE II=1: II=16 made (the memory 'lhs_buf_ap_d' has one port, accessed 16 times an iteration)",
-    "45 warning: the struct argument 'res': its members are memories of their own (res_ap_d); Vitis HLS makes one memory of them (not yet: a member not an integer)",
-    "45 warning: the struct argument 'lhs': its members are memories of their own (lhs_ap_d); Vitis HLS makes one memory of them (not yet: a member not an integer)",
-    "45 warning: the struct argument 'rhs': its members are memories of their own (rhs_ap_d); Vitis HLS makes one memory of them (not yet: a member not an integer)",
     "51 warning: the number of iterations of this loop is not known: its latency is unknown (#pragma HLS LOOP_TRIPCOUNT max=N in it gives the report a bound)",
     "56 warning: #pragma HLS DATAFLOW is accepted and ignored: Silinx does not make it"
   ],

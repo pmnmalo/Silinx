@@ -143,6 +143,28 @@ uiTest('#1965 View C Synthesis Report of a module with ap_ctrl_chain: its block 
   assert.doesNotMatch(log, /WARNING:SilinxC/);
 });
 
+uiTest('#2454 View C Synthesis Report of a local array of vectors with no room for them whole on the board\'s device: said', E, async (page) => {
+  const src = '#include "hls_vector.h"\ntypedef hls::vector<int, 4> V;\nvoid cp(V a[32], V b[32]) {\n  V t[32];\n  for (int i = 0; i < 32; i++) t[i] = a[i];\n  for (int i = 0; i < 32; i++) b[i] = t[i];\n}\n';
+  await makeProject(env, { name: 'CVec', top: 'cp', device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' }, files: { 'xc3s100e/src/cp.cpp': src } });
+  await page.openProject('CVec');
+  await page.showMessages();
+  await page.treeRow('#hier', 'cp');
+  await page.treeRow('#procs', 'View C Synthesis Report', { dbl: true, exact: true });
+  await page.waitConsole(/Process "View C Synthesis Report" completed successfully(?! with)/);
+  assert.match(await page.consoleText(), /Local arrays of vectors: read and written an element an access; whole vectors would take fewer cycles, but about 4 block RAMs, over half the device's 4\n/);
+  const said = [...(await page.consoleText()).matchAll(/WARNING:SilinxC - "xc3s100e\/src\/cp\.cpp" (.+)/g)].map((m) => m[1]);
+  assert.deepEqual(said, [5, 6].flatMap((n) => [`line ${n}: this loop is pipelined automatically, as Vitis HLS does (II=1): II=4 made (it accesses a memory, an access a state); #pragma HLS PIPELINE off in it turns that off`,
+    `line ${n}: this loop's inner loops are not unrolled over its arrays' memories: about 586 LUTs, 195 without`]));
+  // (that line in the interface's language, there and in the report's tab; the others as they are)
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  const PT = /Arrays locais de vetores: lidos e escritos um elemento por acesso; com vetores inteiros seriam menos ciclos, mas cerca de 4 block RAMs, mais de metade das 4 do dispositivo/;
+  assert.match(await page.consoleText(), PT);
+  await page.eval(async () => (await import('/js/related-docs.js')).openCReportDoc('xc3s100e/src/cp.cpp'));
+  const tab = await page.eval(() => document.querySelector('.report-text').textContent);
+  assert.match(tab, PT);
+  assert.match(tab, /\nModule: sequential/);
+});
+
 uiTest('#1960 View C Synthesis Report of a function not inlined: its calls, latency and resources; the warnings none', E, async (page) => {
   const src = 'int sum(int n) {\n#pragma HLS INLINE off\n  static int calls = 0;\n  calls = calls + 1;\n  int s = 0;\n  for (int i = 0; i < 8; i++) {\n#pragma HLS PIPELINE off\n    s += n + i;\n  }\n  return s;\n}\nint top(int a) { return sum(a) + sum(a + 1); }\nint main() { return top(1) == 80 ? 0 : 1; }\n';
   await makeProject(env, { name: 'CSub', top: 'top', files: { 'xc3s250e/src/top.c': src } });

@@ -3932,6 +3932,21 @@ would be read first; so does one whose vector is not a power of 2 bytes (3 `floa
 (#2455). A run that accesses no vector may take one cycle more. The address of an `hls::vector` argument is a
 multiple of its size where that is a power of 2, as its class aligns it.
 
+**A local array of vectors in Silinx HLS** (`hls::vector<T, N> t[M]`, of any element type, #2454) that is a memory (over 64 elements) is one of whole
+vectors, an access a vector, on the same terms: the design made so takes a tenth fewer cycles by its report, no path of it is longer than
+the clock's and than the other's, and it takes no more than half as many LUTs again by the estimate. All the function's local arrays of
+vectors are made so, with its arguments on an AXI master, or none is. Where a loop's count is not known, and so neither is the
+latency, the loops are compared: those of a known count together, and one iteration of each of the others, which may not take
+longer. Its loops are unrolled over the words up to the LUTs of the design by the elements, though that is over twice what they
+take not unrolled. With the project's device known, its local arrays are whole only while the design takes at most half the device's
+block RAMs, LUTs and registers, or no more of the one it exceeds than by the elements; else they stay by their elements, and View C
+Synthesis Report says so and why (*Local arrays of vectors: … about 4 block RAMs, over half the device's 4*). The figures are
+estimates of the function alone, its AXI masters with it; the rest of the project is not counted. The block RAMs are those the
+open synthesis gives: a memory under 32 words or 1024 bits on the Spartan-3E, under 256 words or 4096 bits on the Artix-7, is in
+LUTs. A source synthesized with no device has no limit, and nothing is said. An array stays by its elements when a
+vector is over 1024 bits, when an `ARRAY_PARTITION`, an `ARRAY_RESHAPE` or a `BIND_STORAGE` as registers names it, and in a
+`DATAFLOW` region, its processes or a function made a module of its own.
+
 ## A part of a part, synthesized
 
 A write to a part of a part (#10399) reaches the bits its source names, and no others, in the netlist as in the simulation: a bit or a slice of a record's field

@@ -11,6 +11,7 @@
 //     trip(loop) -> its count (a constant) or null; why(loop) -> why it cannot be pipelined, or null; never(loop): not tried
 //   pipelineMethods: SeqFlow's (core/c-fsmd.js) pipeMemWhy(loop), pipeMem(loop, cur, mk, lp, info)
 import { loopPragma } from './c-pragma.js';
+import { leaves } from './c-submodule.js';
 
 export const PIPELINE_LOOPS = 64;
 
@@ -299,7 +300,8 @@ export const pipelineMethods = {
       const pro = mk(L);
       pro.gate = true;
       pro.stmts.push(ahead());
-      pro.term = on();
+      // (its count known, it is entered: but not one left by a return or a break, whose first turn may end it, #11146)
+      pro.term = effect || leaves(s.body) ? on() : { ...on(), enter: true };
       last.stmts.push(ahead());
       last.term = on();
       cur.term = { goto: pro };

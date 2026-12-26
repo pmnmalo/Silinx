@@ -185,3 +185,10 @@ test('#11002 an input buffer beside an IOBUF, refused in Portuguese with its lin
   assert.equal(t('synthesis failed: Port <io[2]>: the IBUF u_y is beside an IOBUF, u_x, which has an input buffer of its own: read the O of u_x (line 3)'),
     'a síntese falhou: Porto <io[2]>: o IBUF u_y está ao lado de um IOBUF, u_x, que tem o seu próprio buffer de entrada: leia o O de u_x (linha 3)');
 });
+
+test('#2454 the C synthesis report\'s line on local arrays of vectors, in Portuguese: block RAMs, LUTs, registers', () => {
+  const en = (what) => `Local arrays of vectors: read and written an element an access; whole vectors would take fewer cycles, but ${what}`;
+  const pt = (what) => `Arrays locais de vetores: lidos e escritos um elemento por acesso; com vetores inteiros seriam menos ciclos, mas cerca de ${what} do dispositivo`;
+  for (const [a, b] of [["about 4 block RAMs, over half the device's 4", '4 block RAMs, mais de metade das 4'], ["about 1 block RAM, over half the device's 0", '1 block RAM, mais de metade das 0'],
+    ["about 961 LUTs, over half the device's 1920", '961 LUTs, mais de metade das 1920'], ["about 961 registers, over half the device's 1920", '961 registos, mais de metade dos 1920']]) assert.equal(t(en(a)), pt(b));
+});

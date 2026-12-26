@@ -359,6 +359,12 @@ other side effect in it; the index of a memory has no side effect; a memory is a
 - **An `m_axi` argument of `hls::vector<float, N>` or `<double, N>`** (#2454), its size a power of 2 bytes up to 128: read and written a
   whole vector an access, where that takes a tenth fewer cycles and fits the clock as well (16 vectors of 16 `float` copied: 48 cycles, 289 by elements); else
   an element an access. A `DATAFLOW` process's too, of integers as well (#2455). The ports are the same. Its address is a multiple of the vector's size.
+- **A local array of `hls::vector`** (#2454), of any element type, a memory: one of whole vectors too, on the same terms and where it takes at most half
+  as many LUTs again (32 vectors of 16 `int` through a local array: 98 cycles, 1058 by elements). It may take more block RAMs, a word being wider than one's: on the Spartan-3E 32 vectors of 4 `int` take 4, not 1. So with a device chosen
+  they are whole only up to half its block RAMs, LUTs and registers, or where they take no more than by elements; else View C Synthesis Report says *Local arrays of
+  vectors: read and written an element an access; whole vectors would take fewer cycles, but about 4 block RAMs, over half the device's 4*. These are estimates
+  of the C function alone: the rest of the project is not counted, so check the whole design's in its Design Summary. Not with an `ARRAY_PARTITION` or
+  an `ARRAY_RESHAPE` of it, nor in a `DATAFLOW` region.
 - **`std::complex<T>`** (`<complex>`): `c.real()`, `c.real(x)`, `c.imag()`, `c.imag(x)`, `c = {a, b}`, `==`, `!=`, its default
   value 0; `hls::axis<T, U, TI, TD>` (`ap_axi_sdata.h`) of a builtin type, an `ap_int`, an `ap_uint` or a complex of one. Not
   yet: its arithmetic.

@@ -83,7 +83,7 @@ Not part of `npm test` (it needs the network once).
 | modeling-using-cpp-templates | C++ | pass | pass | pass | 2 |  |
 | modeling-using-fixed-point | C++ | pass | pass | pass | 1 |  |
 | modeling-using-float-and-double | C | pass | pass | pass | 2 |  |
-| modeling-using-vectors | C++ | pass | pass | pass | 4210 |  |
+| modeling-using-vectors | C++ | pass | pass | pass | 356 |  |
 | modeling-variable-bound-loops | C++ | pass | pass | pass | 2-34 |  |
 | pipelining-functions-function-instantiate | C++ | pass | pass | pass | - |  |
 | pipelining-functions-hier-func | C++ | pass | pass | pass | - |  |
@@ -177,7 +177,7 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 | modeling-using-cpp-templates | pass / pass | pass / pass | same | 1 / 2 | - |
 | modeling-using-fixed-point | pass / pass | pass / pass | same | 3 / 1 | - |
 | modeling-using-float-and-double | pass / pass | pass / pass | same | 2 / 2 | - |
-| modeling-using-vectors | pass / pass | pass / pass | same | - / 4210 | - |
+| modeling-using-vectors | pass / pass | pass / pass | same | - / 356 | - |
 | modeling-variable-bound-loops | pass / pass | pass / pass | same | 1-63 / 2-34 | - |
 | pipelining-functions-function-instantiate | pass / pass | pass / pass | same | 0 / - | - |
 | pipelining-functions-hier-func | pass / pass | pass / pass | same | 0 / - | - |

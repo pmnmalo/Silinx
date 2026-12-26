@@ -512,7 +512,7 @@ export function parse(source, file = 'input.c', opts = {}) {
   }
   // (an expression too deep for the passes after the parser: cut, its error, #3558)
   cutDeep(items, (n, message) => errors.push({ file, line: n.loc?.line || 1, col: n.loc?.col || 1, message, severity: 'error' }));
-  const ast = { file, items, pragmas: filePragmas, includes: lx.includes, errors, structArgs: lx.structArgs || new Map(), resetCtors: lx.resetCtors || new Set(), firs: lx.firs || new Map(), ffts: lx.ffts || new Map(), apFloats: lx.apFloats || [], tbProgram: lx.tbProgram || null };
+  const ast = { file, items, pragmas: filePragmas, includes: lx.includes, errors, structArgs: lx.structArgs || new Map(), vectors: lx.vectors || new Map(), resetCtors: lx.resetCtors || new Set(), firs: lx.firs || new Map(), ffts: lx.ffts || new Map(), apFloats: lx.apFloats || [], tbProgram: lx.tbProgram || null };
   if (cpp) cppTree(ast, (n, message) => errors.push({ file, line: n?.loc?.line || 1, col: n?.loc?.col || 1, message, severity: 'error' }), lx.streams);
   return ast;
 }

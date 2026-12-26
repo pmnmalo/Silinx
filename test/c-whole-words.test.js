@@ -104,7 +104,7 @@ test('#2454 the choice: a tenth fewer cycles, the same ports, no error, the late
   for (const was of [gen(100), { ...plain, report: { latency: { min: 1, max: null } } }, { ...plain, ok: false }]) assert.equal(withWords(was, never).gen, was);
   // (read only to be written back: left by its elements, and no other: the design as it was)
   const written = { ...plain, memories: [{ name: 'a_ap_d', read: false, written: true }] };
-  assert.deepEqual(withWords(written, () => gen(10)), { gen: written, words: null });
+  assert.deepEqual(withWords(written, () => gen(10)), { gen: written, words: null, most: 0, free: {} });
 });
 
 // ------------------------------------------------------------------ a DATAFLOW region's processes (#2455)
