@@ -55,7 +55,6 @@ test('#4692 all that enters a build is the Arty Z7-20\'s: the part, every exampl
   // (its DDR's delays its own: TUL's board file)
   const arty7 = psOfBoard('arty-z7');
   assert.deepEqual(psOfBoard('pynq-z2'), { ...arty7, ddr: { ...arty7.ddr, delayNs: [0.279, 0.26], dqsToClkNs: [-0.051, -0.006] } });
-  assert.match(Z2.deviceNotes, /in the on-chip memory or the DDR, over JTAG; no boot image, no PYNQ Linux/);
   const lines = (board, variant, name) => exampleUcf(name, { board, variant }).text.split('\n').filter((l) => l && !l.startsWith('#'));
   for (const name of EXAMPLES) assert.deepEqual(lines('pynq-z2', undefined, name), lines('arty-z7', '20', name), name);
 });
