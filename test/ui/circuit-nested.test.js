@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { problems } from './console-helpers.js';
 import { moduleBenchModel } from '../../core/circuit-module-bench.js';
 import { normalizeCircuit } from '../../core/circuit.js';
 
@@ -12,7 +13,6 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const ED = '.doc:not([hidden]) .circuit-editor';
-const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 
 const port = (name, dir) => ({ name, dir, width: 1 });
 const PORTS = [port('a', 'in'), port('b', 'in'), port('y', 'out'), port('z', 'out')];

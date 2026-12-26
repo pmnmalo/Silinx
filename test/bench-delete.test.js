@@ -13,6 +13,7 @@ import { benchDeleteRefusal } from '../core/device-settings.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
 import { CONSOLE_PT_PATTERNS } from '../web/js/i18n-console.js';
+import { mcpTools } from './mcp-tools.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-bench-delete-'); });
@@ -20,12 +21,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
-let id = 0;
-async function call(name, args = {}) {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
-}
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const { call, ok } = mcpTools(handle, { data: unlabelled });
 const REFUSED = `${BENCH_PATH} holds the project's device (its board, device and settings): not deleted; take the device off the bench first`;
 
 test('#7923 benchDeleteRefusal: a bench whose one FPGA holds the settings, refused; no device, several, none to read: null', () => {

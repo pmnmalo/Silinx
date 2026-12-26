@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { problems } from './console-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -25,7 +26,6 @@ const place = (page, type) => page.eval(async (ed, t) => {
   const s = document.querySelector(`${ed} .circ-canvas`), r = s.getBoundingClientRect();
   s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width * 0.3, clientY: r.top + r.height * 0.4 }));
 }, ED, type);
-const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 
 uiTest('#6590 #6906 #7716 the Parts panel: the bench and its circuits (src/) its boards and instruments, a device\'s own circuit none (#6809); every project\'s bench all, no mode refusing them', E, async (page) => {
   await makeProject(env, { name: 'ModeC', start: 'circuit', files: { 'src/c.circ.json': C } });

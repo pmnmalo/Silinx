@@ -9,18 +9,14 @@ import zlib from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { scratchEnv } from './server-helpers.js';
 import { createZip } from '../core/zip.js';
+import { mcpTools } from './mcp-tools.js';
 
 let tmp;
 before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-mcp-kicad-libs-')); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const { handle } = await import('../server/mcp.js');
 const K = await import('../server/kicad-libraries.js');
-let id = 0;
-async function call(name, args = {}) {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
-}
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const { call, ok } = mcpTools(handle);
 const fails = async (name, args, text) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${text}`); return r; };
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');

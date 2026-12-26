@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
+import { consoleLines as lines } from './console-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -17,7 +18,6 @@ const AVR = ['.dseg', 'res: .byte 1', '.cseg', 'main: rjmp main', '; r24 + r22',
 const LINES = ['add2 returned after 11 cycle(s).', 'Registers changed: r24 0xC8 → 0x2C.', 'Flags: I=0 T=0 H=0 S=0 V=0 N=0 Z=0 C=1.', 'Memory changed: res 0x00 → 0x2C.', 'Pins changed: D13 z → 1.'];
 const P = '.doc:not([hidden]) .try-routine';
 const shown = (page) => page.eval((p) => [...document.querySelectorAll(`${p} .try-routine-line`)].map((l) => l.textContent), P);
-const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 
 uiTest('#6577 Try it an assembly routine: the panel, its routines, a call\'s results, a mistyped register; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);

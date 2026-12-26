@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { BENCH_PATH } from '../core/bench-doc.js';
+import { mcpTools } from './mcp-tools.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-device-standard-'); });
@@ -18,12 +19,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const D = await import('../server/drawing-sync.js');
 const { handle } = await import('../server/mcp.js');
-let id = 0;
-async function call(name, args = {}) {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
-}
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const { call, ok } = mcpTools(handle, { data: unlabelled });
 const PN = 'fpga/ctl.fsm.json', HDL = 'fpga/ctl.vhd';
 // (a drawing with processes: the FSM Wizard's 4-state counter, its HDL VHDL-2008's process(all) or VHDL-93's lists)
 const FSM = { type: 'fsm', name: 'ctl', node: 'fpga', template: 'counter', template_params: { n: 4 } };

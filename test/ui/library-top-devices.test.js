@@ -9,12 +9,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { consoleLines as lines } from './console-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 
 // the rows of top: [the device it is under, top-mod, its icon, selected]
 const tops = (page) => page.eval(() => [...document.querySelectorAll('#hier .row[data-module="top"]')].map((r) => {

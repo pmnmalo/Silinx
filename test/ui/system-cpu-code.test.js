@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { consoleLines as lines } from './console-helpers.js';
 import { oldSystemProject } from './old-system.js';
 
 let env;
@@ -15,7 +16,6 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', n
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', lang: 'c', firmware: 'uno/hello.hex', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 },
   { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { clk: 'B8', rx: 'J3', tx: 'A3' }, interfaces: [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx', baud: 9600, frame: '8N1' }], x: 300, y: 0 },
 ], links: [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }] }, null, 2);
-const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent.trim()));
 
 uiTest('#5486 a CPU node\'s C is not compiled by Silinx HLS: not a module of the design, its errors not the FPGA\'s', E, async (page) => {
