@@ -18,6 +18,7 @@ export class Timer0 {
     this.high = 0;   // (the high byte kept while it is of 8 bits)
     this.counter = new Counter(mcu, { top: () => (this.wide ? 0x10000 : 0x100), wrapped: () => mcu.cpu.setFlag(mcu.regs.INTCON, TMR0IF) });
     mcu.register('TMR0L', {
+      buffered: true,
       // (16 bits: TMR0H is a buffer, taken from the high byte by TMR0L's read and given to it by TMR0L's write, section 10.4)
       read: () => {
         const { value } = this.counter;
@@ -80,6 +81,7 @@ class Timer16 {
     const high = `TMR${n}H`, low = `TMR${n}L`;
     // (RD16: TMRxH is a buffer, taken from the high byte by TMRxL's read and given to it by TMRxL's write, section 11.5)
     mcu.register(low, {
+      buffered: true,
       read: () => {
         const { value } = this.counter;
         if (this.control & RD16) mcu.cpu.mem[mcu.regs[high]] = value >> 8;

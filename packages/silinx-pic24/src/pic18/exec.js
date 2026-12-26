@@ -1,6 +1,6 @@
 // silinx-pic24 - the PIC18's 75 instructions (#5506): each opcode decoded and executed, its flags and its cycles, as the
-// PIC18FXX2's data sheet gives them (DS39564C table 20-2 and section 20.1). An instruction that only writes a file
-// register reads it too, as its Q cycles say: a peripheral's read has its effect.
+// PIC18FXX2's data sheet gives them (DS39564C table 20-2 and section 20.1). MOVWF, CLRF and SETF, which only write a file
+// register, read it too, as their Q cycles say: RCREG's and SSPBUF's reads have their effect, not the timers' (dummyRead).
 
 import { REG, C, DC, Z, OV, N, GIEH, GIEL, IPEN } from './device.js';
 
@@ -82,7 +82,8 @@ function product(cpu, p) { cpu.mem[PRODL] = p & 0xff; cpu.mem[PRODH] = p >> 8; }
 
 // those on the file register alone: 0110 oooa ffff ffff
 function fileOp(cpu, op) {
-  const a = cpu.ea(op), w = cpu.mem[WREG], code = (op >> 9) & 7, f = code < 4 ? cpu.rd(a) : cpu.rdToWrite(a);
+  const a = cpu.ea(op), w = cpu.mem[WREG], code = (op >> 9) & 7;
+  const f = code < 4 ? cpu.rd(a) : code === 6 ? cpu.rdToWrite(a) : cpu.dummyRead(a);
   switch (code) {
     case 0: if (f < w) cpu.skip(); return;                   // CPFSLT
     case 1: if (f === w) cpu.skip(); return;                 // CPFSEQ

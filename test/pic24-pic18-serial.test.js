@@ -97,6 +97,23 @@ test('#5506 a word on RC7: RCIF, its high-priority interrupt at 0x0008, RCREG', 
   assert.deepEqual([mcu.cpu.mem[0x10], mcu.cpu.mem[0x11], mcu.get('PIR1') & 0x20, texts(mcu.cpu)], [0x53, 1, 0, []]);
 });
 
+test('#10948 MOVWF, CLRF and SETF on RCREG read it, as their Q cycles have it: the word is taken, and nothing written', () => {
+  for (const name of ['MOVWF', 'CLRF', 'SETF']) {
+    const mcu = mcuWith([[name, R.RCREG & 0xff]]);
+    mcu.cpu.pc = 0x100;
+    mcu.ports.setInput('RC7', 1);
+    write(mcu, 'SPBRG', 25);
+    write(mcu, 'TXSTA', 0x04);
+    write(mcu, 'RCSTA', 0x90);
+    [0, 1, 1, 0, 0, 1, 0, 1, 0, 1].forEach((v, i) => mcu.schedule(200 + i * 104, () => mcu.ports.setInput('RC7', v)));   // 0x53
+    mcu.cpu.run(200 + 11 * 104);
+    assert.equal(mcu.get('PIR1') & 0x20, 0x20);
+    mcu.cpu.pc = 0;
+    mcu.cpu.step();
+    assert.deepEqual([mcu.get('PIR1') & 0x20, read(mcu, 'RCREG'), texts(mcu.cpu)], [0, 0x53, []], name);
+  }
+});
+
 // ---- the MSSP
 test('#5506 the I2C master: a start and an address on RC3 and RC4, no acknowledge; the other modes said', () => {
   const mcu = mcuWith(), bits = [];

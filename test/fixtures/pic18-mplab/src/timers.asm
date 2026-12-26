@@ -14,7 +14,7 @@ l1: btfss INTCON, 2
     movlw 0xff
     movwf TMR0H                 ; (its latch)
     movlw 0xf8
-    movff WREG, TMR0L
+    movwf TMR0L
     movlw 0x80                  ; on, 16 bits, 1:2
     movwf T0CON
 l2: btfss INTCON, 2
@@ -25,7 +25,7 @@ l2: btfss INTCON, 2
     movlw 0xff
     movwf TMR1H
     movlw 0xf0
-    movff WREG, TMR1L
+    movwf TMR1L
     movlw 0x81                  ; on, 16 bits at once
     movwf T1CON
 l3: btfss PIR1, 0
@@ -36,7 +36,7 @@ l3: btfss PIR1, 0
     movlw 0xff
     movwf TMR3H
     movlw 0xf0
-    movff WREG, TMR3L
+    movwf TMR3L
     movlw 0x91                  ; 1:2
     movwf T3CON
 l4: btfss PIR2, 1

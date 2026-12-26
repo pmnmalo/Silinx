@@ -5,6 +5,7 @@ reason ri          simulator DS39564C table 3-2: RCON's RI is 1 after a power-on
 reason devid       simulator DS39564C register 19-13: DEVID2 is 0x04; 0xFF in MPLAB X
 reason ibf         simulator DS39564C register 9-1: IBF and OBF are read-only; kept as written in MPLAB X
 reason borrow      simulator DS39564C section 4.13: DC is the carry out of bit 3 as the complement is added: 0 for 0x80 - 0xFF with a borrow
+reason buffer      simulator DS39564C section 11.5, figure 13-2: a read of TMR1L or TMR3L loads its high byte's buffer, BSF's and NEGF's too; not in MPLAB X
 reason ra4         open      #10961: RA4, an open drain output, driven to 1 with nothing on it: 1 in MPLAB X, 0 here
 reason holding     open      #10961: a holding register never loaded before a write: 0x00 in MPLAB X, 0xFF here
 reason gie         open      #10961: a pending interrupt an instruction earlier in MPLAB X after GIE
@@ -15,6 +16,15 @@ alu          10       STATUS    0012 0010 borrow
 
 interrupts   0-       RCON      000c 001c ri
 interrupts   9-       end                 gie
+
+latches      69-72    TMR1H     0025 0024 buffer
+latches      71-76    R01       0025 0024 buffer
+latches      75-      TMR1H     0026 0024 buffer
+latches      77-82    R01       0026 0024 buffer
+latches      105-108  TMR3H     0045 0044 buffer
+latches      107-112  R01       0045 0044 buffer
+latches      111-     TMR3H     0046 0044 buffer
+latches      113-     R01       0046 0044 buffer
 
 ports        24-      R06       003f 002f ra4
 
