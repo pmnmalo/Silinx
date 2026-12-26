@@ -17,7 +17,7 @@ const ENGLISH = /\b(?:the|its|not|of|is|are|with|without|which|and|by|from|said|
 // what says a text, or gives one its reason: how its argument is found, and the line that carries it to the console
 const line = (x) => x;
 const CARRIERS = {
-  'say': line, 'stop': (x) => `lockup: ${x}`, 'warnings.push': line,
+  'say': line, 'sayRepeated': line, 'stop': (x) => `lockup: ${x}`, 'warnings.push': line,
   'new Fault': (x) => `UsageFault at 0x08000100: ${x}`, 'new BusError': (x) => `BusFault at 0x08000100: bus error: read of 0x20005000: ${x}`,
   'refuse': (x) => `BusFault at 0x08000100: bus error: write to 0x08000000: ${x}`,
   'nocp': (x) => `UsageFault at 0x08000100: ${x} 0xEE00 0x0A00`, 'undefined32': (x) => `UsageFault at 0x08000100: ${x} 0xEE00 0x0A00`,
@@ -203,6 +203,12 @@ test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s re
     'BusFault at 0x08000102: bus error: read of 0x30000000: no memory or device there': 'BusFault em 0x08000102: erro de barramento: leitura de 0x30000000: não há aí memória nem dispositivo',
     'lockup: a fault where a HardFault cannot be taken (BKPT #0 with no debugger)': 'bloqueio (lockup): uma falha onde não se pode entrar num HardFault (BKPT #0 sem depurador)',
     'PC 0x000200: a divide by zero: math error trap (PC 0x200)': 'PC 0x000200: uma divisão por zero: trap de erro aritmético (PC 0x200)',
+    // (#11038: a page register at 0, a PIC24's and a dsPIC33's; a repeated trap or reset, with its count)
+    "PC 0x000272: a write at 0x8200, above 0x7FFF, with DSWPAG 0: address error trap. Set DSWPAG to the variable's page first (1 for the RAM above 0x7FFF; in C, see the guide: Processor boards, C variables above 0x7FFF)": 'PC 0x000272: uma escrita em 0x8200, acima de 0x7FFF, com DSWPAG 0: trap de erro de endereço. Põe primeiro em DSWPAG a página da variável (1 para a RAM acima de 0x7FFF; em C, vê o guia: Processor boards, C variables above 0x7FFF)',
+    "PC 0x000200: a read at 0x9000, above 0x7FFF, with DSRPAG 0: address error trap. Set DSRPAG to the variable's page first (1 for the RAM above 0x7FFF)": 'PC 0x000200: uma leitura em 0x9000, acima de 0x7FFF, com DSRPAG 0: trap de erro de endereço. Põe primeiro em DSRPAG a página da variável (1 para a RAM acima de 0x7FFF)',
+    'PC 0x000200: a divide by zero: math error trap (10 times so far)': 'PC 0x000200: uma divisão por zero: trap de erro aritmético (10 vezes até agora)',
+    'PC 0x0002AE: BREAK with no debugger attached: the device resets (1000 times so far)': 'PC 0x0002AE: BREAK sem depurador ligado: o dispositivo faz reset (1000 vezes até agora)',
+    'the watchdog timed out (1.03 ms): the device resets (100 times so far)': 'o watchdog esgotou o seu tempo (1.03 ms): o dispositivo faz reset (100 vezes até agora)',
     // (a dsPIC33's core, #5506)
     'an X prefetch at 0x9000, in the Y data space: it reads 0': 'uma leitura antecipada (prefetch) de X em 0x9000, no espaço de dados Y: lê-se 0',
     'a Y prefetch at 0x1000, outside the Y data space: it reads 0 (PC 0x200)': 'uma leitura antecipada (prefetch) de Y em 0x1000, fora do espaço de dados Y: lê-se 0 (PC 0x200)',

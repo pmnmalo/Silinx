@@ -44,15 +44,15 @@ test('#10949 the oracle\'s programs: every instruction the dsPIC33 has and the P
 });
 
 test('#10949 the programs in the emulator: at their end, their exact warnings (the traps, the prefetches from the other data space), what they compute', () => {
-  const trap = (pc, why, kind) => `PC 0x${pc}: ${why}: ${kind} trap`, twice = (t) => [t, t];
+  const trap = (pc, why, kind) => `PC 0x${pc}: ${why}: ${kind} trap`;   // (one that repeats at its place is said once, #11038)
   const WARNINGS = {
     spaces: ['an X prefetch at 0x9100, in the Y data space: it reads 0', 'a Y prefetch at 0x1100, outside the Y data space: it reads 0'],
-    trapdiv: [trap('00020A', 'a divide by zero', 'math error'), 'DIV executed 17 times, not 18 (as REPEAT #17\'s target): its result is the 18 iterations\'', trap('00020A', 'a divide by zero', 'math error'),
-      ...twice(trap('000210', 'a divide by zero', 'math error')), ...twice(trap('000216', 'a divide by zero', 'math error'))],
+    trapdiv: [trap('00020A', 'a divide by zero', 'math error'), 'DIV executed 17 times, not 18 (as REPEAT #17\'s target): its result is the 18 iterations\'',
+      trap('000210', 'a divide by zero', 'math error'), trap('000216', 'a divide by zero', 'math error')],
     traps: [trap('00020E', 'a word read at the odd address 0x1001', 'address error'), trap('000212', 'a word write at the odd address 0x1001', 'address error'), trap('000218', 'SFTAC by 17, not -16 to 16', 'math error'),
       trap('000222', 'accumulator A overflowed into its guard bits', 'math error'), trap('000234', 'accumulator A overflowed its 40 bits', 'math error')],
     trapstack: [trap('00021C', 'a DO loop in 4 others', 'general software error'), trap('000232', 'the stack pointer at 0x3102 (SPLIM 0x3100)', 'stack error'),
-      ...[4, 6].map((n) => trap('000234', `the stack pointer at 0x310${n} (SPLIM 0x3100)`, 'stack error'))],
+      trap('000234', 'the stack pointer at 0x3104 (SPLIM 0x3100)', 'stack error')],
   };
   const W = {};
   for (const p of PROGRAMS) {

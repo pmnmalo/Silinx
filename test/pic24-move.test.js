@@ -132,7 +132,7 @@ test('#5480 the EDS window: PSV reads of the program memory (DSRPAG 0x200-0x3FF)
   // page 0: the address error trap
   ({ cpu } = exec('mov [w1], w2', { W1: 0x8000, DSRPAG: 0 }, { eds0: true }));
   assert.equal(cpu.trapReq, 1 << 1);
-  assert.match(cpu.log[0].text, /a read at 0x8000 in the EDS window with DSRPAG 0: address error trap/);
+  assert.match(cpu.log[0].text, /a read at 0x8000, above 0x7FFF, with DSRPAG 0: address error trap/);
 });
 
 test('#11028 regression: DSRPAG and DSWPAG 0 after every reset (DS30010074 table 4-4): a first write at 0x8000 an address error trap (table 4-13); with the pages set, the RAM there', () => {
@@ -153,8 +153,8 @@ test('#11028 regression: DSRPAG and DSWPAG 0 after every reset (DS30010074 table
       const said = cpu.log.filter((l) => l.kind !== 'info').map((l) => l.text);
       if (pages) assert.deepEqual([cpu.W(2), cpu.mem[0x8000 >> 1], cpu.trapReq, cpu.pc, said], [0x1234, 0x1234, 0, 0x20c, []], `${reset ?? 'power-on'}: through the window to the RAM`);
       else {
-        assert.equal(cpu.mem[0x8000 >> 1], 0, 'nothing written');
-        assert.deepEqual(said, ['PC 0x000202: a write at 0x8000 in the EDS window with DSWPAG 0: address error trap'], reset ?? 'power-on');
+        assert.deepEqual([cpu.mem[0x8000 >> 1], cpu.trapReq !== 0], [0, true], 'nothing written, the trap asked for');
+        assert.deepEqual(said, reset ? [] : ["PC 0x000202: a write at 0x8000, above 0x7FFF, with DSWPAG 0: address error trap. Set DSWPAG to the variable's page first (1 for the RAM above 0x7FFF; in C, see the guide: Processor boards, C variables above 0x7FFF)"], reset ?? 'power-on');
       }
     }
   }

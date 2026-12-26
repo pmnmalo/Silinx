@@ -83,5 +83,5 @@ test('#10958 no page is turned by the stack, by a frame\'s W14, by a table instr
   is('tblrdl [w1++], w3', 0xfffe, { r: 0x201 }, [0x201, 1, 0]);
   is('tblwtl w0, [w1++]', 0xfffe, { w: 2 }, [1, 2, 0]);
   const zero = run('mov [w1++], w3', 0xfffe, { r: 0 });
-  assert.deepEqual([zero.after, zero.cpu.log.map((l) => l.text)], [[0, 1, 0], ['PC 0x000200: a read at 0xFFFE in the EDS window with DSRPAG 0: address error trap']]);
+  assert.deepEqual([zero.after, zero.cpu.log.map((l) => l.text)], [[0, 1, 0], ["PC 0x000200: a read at 0xFFFE, above 0x7FFF, with DSRPAG 0: address error trap. Set DSRPAG to the variable's page first (1 for the RAM above 0x7FFF)"]]);
 });

@@ -1489,6 +1489,9 @@ it needs the emulation.
   right after it, one more is lost and said; SRMT when none is left (#11030).
 - **Its page registers**: DSRPAG and DSWPAG are 0 after every reset (#11028): a program that reads or writes above 0x7FFF
   before it sets them takes an address error trap, as on the chip. The dsPIC33E's are 1.
+- **A trap or a reset the program repeats** (the PIC24 and the dsPIC33): a line in the console the first time, then at the 10th, the 100th,
+  the 1000th…, with its count; two different ones are counted apart. A trap for a page register at 0 says what to set it to.
+  The PIC16s', the PIC18's and the PIC32's emulators say such a line once in a run (#11038).
 - **XC16**: Silinx's, Microchip's XC16 in WebAssembly (#7813), by default, on the local server, through the MCP and in
   the browser edition; or Microchip's, installed by the user like ISE, on the local server or in its Docker image on the
   ISE machine (#5482: compiling a PIC24 device's firmware, below).

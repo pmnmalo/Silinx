@@ -190,7 +190,7 @@ export class Pic24Board {
   /** The emulator's log since the last call, its times in ps (a message's cycle at the node's Fcy now). */
   messages() {
     const cyc = 1e12 / this.pic.fcy;
-    for (const m of this.pic.messages()) this.log.push({ kind: m.kind, time: Math.round(m.cycle * cyc), text: m.pc != null ? `${m.text} (PC 0x${m.pc.toString(16)})` : m.text });
+    for (const m of this.pic.messages()) this.log.push({ kind: m.kind, time: Math.round(m.cycle * cyc), text: m.pc != null && !m.text.startsWith('PC 0x') ? `${m.text} (PC 0x${m.pc.toString(16)})` : m.text });
     return this.log.slice(this.logN, (this.logN = this.log.length));
   }
 
