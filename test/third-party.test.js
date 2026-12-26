@@ -97,6 +97,8 @@ test('licence: GNU AGPL-3.0 (LICENSE, package.json), NOTICE with the copyright a
   assert.match(notice, /Copyright 2026 Pedro Maló/);
   assert.match(notice, /GNU Affero General Public License, version 3/);
   assert.match(notice, /Additional permission under GNU AGPL version 3 section 7[\s\S]*elkjs[\s\S]*Eclipse Public License 2\.0/);
+  // (#10422) the libraries in its layout worker too, whose licences are not all elkjs's
+  assert.match(notice.replace(/\s+/g, ' '), /licensed under the Eclipse Public License 2\.0, including the libraries compiled into its layout worker, under their own licences, among them the Eclipse Public License 1\.0 and the Apache Software License 1\.1, the licensors of this program grant you additional permission to convey the resulting work\./);
   assert.match(fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8'), /^\s*GNU AFFERO GENERAL PUBLIC LICENSE\s+Version 3, 19 November 2007/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).license, 'AGPL-3.0-only');
   assert.match(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8'), /## Licence[\s\S]*THIRD-PARTY-NOTICES\.md/);

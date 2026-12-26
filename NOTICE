@@ -12,10 +12,11 @@ Source code: https://github.com/pmnmalo/Silinx
 Additional permission under GNU AGPL version 3 section 7:
 If you modify this program, or any covered work, by linking or combining it with elkjs (the
 Eclipse Layout Kernel for JavaScript, https://github.com/kieler/elkjs), or a modified version of
-it, licensed under the Eclipse Public License 2.0, the licensors of this program grant you
-additional permission to convey the resulting work. Corresponding Source for a non-source form
-of such a combination shall include the source code for the parts of elkjs used as well as that
-of the covered work.
+it, licensed under the Eclipse Public License 2.0, including the libraries compiled into its layout
+worker, under their own licences, among them the Eclipse Public License 1.0 and the Apache Software
+License 1.1, the licensors of this program grant you additional permission to convey the resulting
+work. Corresponding Source for a non-source form of such a combination shall include the source code
+for the parts of elkjs used as well as that of the covered work.
 
 Its toolchain, silinx-fpga (packages/silinx-fpga: synthesis, pack, place, route, timing, bitstream and the
 device data), is Copyright 2026 Pedro Maló too, under the Apache License 2.0 (its LICENSE and NOTICE).
