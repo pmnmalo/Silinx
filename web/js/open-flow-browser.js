@@ -169,7 +169,7 @@ function stopWorker(error) {
  * signal (an AbortSignal): Stop; the worker is terminated and the run rejects with { cancelled: true }.
  * Resolves { ok, report, error, view }.
  */
-export async function runBrowserFlow({ project, files, steps, resources = null, synthUpToDate = null, onLine, onWrite = () => {}, onReport = () => {}, signal = null }) {
+export async function runBrowserFlow({ project, files, steps, resources = null, synthUpToDate = null, checked = false, onLine, onWrite = () => {}, onReport = () => {}, signal = null }) {
   const st = browserOpenStatus(project.device || {});
   if (!st.available) throw new Error(`the Silinx toolchain cannot implement this design: ${st.reason}`);
   const top = project.top;
@@ -218,6 +218,7 @@ export async function runBrowserFlow({ project, files, steps, resources = null, 
   if (missing.length) throw new Error(`the Silinx toolchain has no ${missing.join(', ')} for ${st.part} yet (only ${st.steps.join(', ')})`);
   const spec = { top, part: st.part, device: dev, pkg, speed: String(project.device.speed || ''), family: st.family, graph: st.graph, steps: runSteps, seed: 1, effort: 1, startupClk: project.impl?.startupClk || 'JtagClk', engine: engineOf(project.impl), s6Map: s6MapOf(project.impl), xc7Seeds: xc7SeedsOf(project.impl), ...(maximumOf(project.impl) && { maximum: true }), simTop: project.simTop || null, synthEffort: synthEffort(project.impl), synthGoal: synthGoal(project.impl), ...(resources && { resources }) };
   if (synthUpToDate && !spec.steps.includes('synth')) spec.synthUpToDate = synthUpToDate;
+  if (checked) spec.checked = true;   // (Check Syntax has said the design's warnings, #11158)
   // (a board whose maker's tool writes its flash, the Mimas V2's MimasV2Config: the PROM bitstream as a .bin too, #6956)
   if (vendorFlash(findBoard(project.board), top)) spec.promBin = true;
   // (the logic analyzer's capture, inserted by the front end: core/flow-ide.js, #3176)

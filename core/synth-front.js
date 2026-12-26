@@ -33,7 +33,8 @@ export async function synthesizeOpen(design, options = {}) {
 // The open flow's front end (packages/silinx-fpga/src/open-flow-core.js io.frontEnd, #1675): the sources ([{ path, lang, text }]) compiled with
 // the UNISIM primitives they use and `top` elaborated (with these generics); { errors: ['file:line message'] of the
 // sources and the elaboration, input(): the design's synthesis input (synthesisInput) }; the sources as synthesis reads
-// them (no translate_off region, core/translate-off.js, #3901)
+// them (no translate_off region, core/translate-off.js, #3901); warnings: ['"file" line N: message'] of the sources and the
+// elaboration, each once, none of a primitive's (#11158: no Check Syntax said them, or runFlow's spec.checked)
 export function flowFrontEnd(sources, top, { generics } = {}) {
   const srcs = synthesisSources(sources);
   const lib = compile([...primitiveSources(srcs), ...srcs]);
@@ -44,5 +45,7 @@ export function flowFrontEnd(sources, top, { generics } = {}) {
   const spare = new Set(), driven = designChecks(lib, design, { lint: false, spare }).filter(d => d.check === 'multi-driver' || d.check === 'mode-in');
   const types = vhdlTypeErrors(lib, design).filter(e => !driven.some(d => d.file === e.file && d.line === e.line));
   const errors = [...lib.errors, ...design.diags, ...driven, ...types].filter(d => d.severity === 'error').map(e => `${e.file}:${e.line} ${e.message}`);
-  return { errors, input: () => synthesisInput(spare.size ? { ...design, procs: design.procs.filter(p => !spare.has(p)) } : design) };
+  const own = new Set(sources.map(s => s.path));
+  const warnings = [...new Set([...lib.errors, ...design.diags].filter(d => d.severity === 'warning' && own.has(d.file)).map(e => `"${e.file}" line ${e.line}: ${e.message}`))];
+  return { errors, warnings, input: () => synthesisInput(spare.size ? { ...design, procs: design.procs.filter(p => !spare.has(p)) } : design) };
 }

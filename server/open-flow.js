@@ -203,7 +203,7 @@ export const simSourcesOf = (project, projectDir) => (project.files || []).filte
  * @param {object} job
  * @param {object} o { project, projectDir, steps?, seed?, effort? }
  */
-export async function runOpenImplementation(job, { project, projectDir, steps, seed = 1, effort = 1, synthUpToDate = false }) {
+export async function runOpenImplementation(job, { project, projectDir, steps, seed = 1, effort = 1, synthUpToDate = false, checked = false }) {
   const st = openSteps(steps, { synthUpToDate, family: openFamilyOf(deviceFamily(project.device)) });
   const status = openStatus(project.device || {});
   job.log(`Silinx implementation with the Silinx toolchain (no ISE): ${project.name} top=${project.top} device=${status.part || '?'}`);
@@ -242,7 +242,7 @@ export async function runOpenImplementation(job, { project, projectDir, steps, s
     sources: gen.sources.map(s => ({ path: s.path, lang: s.lang, file: path.join(gen.buildDir, s.buildPath) })),
     ucf: gen.hasUcf ? path.join(gen.buildDir, gen.constraintsFile || `${gen.top}.ucf`) : null,
     buildDir: gen.buildDir, outDir, steps: st, seed, effort, startupClk: project.impl?.startupClk || 'JtagClk', synthEffort: synthEffort(project.impl), synthGoal: synthGoal(project.impl), engine: engineOf(project.impl), s6Map: s6MapOf(project.impl), xc7Seeds: xc7SeedsOf(project.impl), ...(maximumOf(project.impl) && { maximum: true }),
-    ...(!st.includes('synth') && { synthUpToDate: { report: earlier } }),
+    ...(!st.includes('synth') && { synthUpToDate: { report: earlier } }), ...(checked && { checked }),
     // the part's resources: the synthesis's used of available and its check (#795)
     ...(findPart(project.device.part) && { resources: resourcesOf(findPart(project.device.part), project.device.package) }),
     // the test bench, for the simulation models' generics (#120, #121)

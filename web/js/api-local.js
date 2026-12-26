@@ -517,7 +517,7 @@ export const api = {
   openStatus: async name => browserOpenStatus((await projectJson(name)).device || {}),
   buildPlan: async name => (await buildAllHere()).buildPlan(name),   // (the bench's, #7988)
   buildSystem: async (name, node) => (await buildAllHere()).buildSystem(name, node),
-  implement: async (name, { steps, synthUpToDate = false, node = null } = {}) => {
+  implement: async (name, { steps, synthUpToDate = false, checked = false, node = null } = {}) => {
     // (an FPGA device of the bench, or every one ('*'), #7984: its own build, as the local server's)
     if (node) return nodeImplement(name, { steps, node });
     const p = await ops.load(name);   // (its top and constraints read as the project's, #7191)
@@ -564,7 +564,7 @@ export const api = {
       // (the part's resources: the synthesis's used of available and its check, #795)
       resources: findPart(json.device?.part) ? resourcesOf(findPart(json.device.part), json.device.package) : null,
       synthUpToDate: upToDate ? { report: before ? { synthesis: before.synthesis, files: { netlist: before.files?.netlist, synthesis: before.files?.synthesis } } : null } : null,
-      onLine: push, signal: ctl.signal,
+      onLine: push, signal: ctl.signal, checked,
       onWrite: (path, data) => {
         if (job.cancelled) return;
         b.files[path] = data;

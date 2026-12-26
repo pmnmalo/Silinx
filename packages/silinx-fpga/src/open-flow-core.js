@@ -14,8 +14,8 @@
 //                                      the Design Summary shows it (build/open/…, build/top.bit)
 //   io.read(name)                      a file written by an earlier run (or null)
 //   io.save(report)                    the report so far (after every step: the Design Summary)
-//   io.frontEnd(sources, top)          the HDL front end (core/synth-front.js flowFrontEnd): { errors, input() } of the
-//                                      synthesis; without it the sources are the flat Verilog Yosys synthesizes (#1675)
+//   io.frontEnd(sources, top)          the HDL front end (core/synth-front.js flowFrontEnd): { errors, input(), warnings? } of the
+//                                      synthesis (its warnings said in the log, but with spec.checked: said already, #11158); without it the sources are the flat Verilog Yosys synthesizes (#1675)
 //   io.simModels(ctx)                  the simulation models' steps (core/flow-models.js mountSimModels), optional
 //   io.nextpnr                         { <micro-architecture>: { run(args, files, onLine) -> files, chipdb(part) -> Uint8Array } }:
 //                                      nextpnr-himbaechel, the place and route engine (#2136, #2360, #2137): spartan3e (open-flow-nextpnr.js: its
@@ -103,6 +103,9 @@ export async function runFlow(spec, io) {
     for (const s of srcs) log(`${s.lang === 'vhdl' ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${s.path}"`);
     const fe = (io.frontEnd || flatVerilog)(srcs, top);
     if (fe.errors.length) throw new StepError('the design has errors', fe.errors, 'Fix them (Check Syntax shows them in the Errors tab).');
+    // (the front end's own, an unconnected input, an implicit net…: said here but when Check Syntax has just said them, #11158)
+    const said = spec.checked ? [] : fe.warnings ?? [];
+    for (const w of said) log(`WARNING:Silinx - ${w}`);
     log(`Writing <${top}> as one flat module for Yosys; Yosys (WebAssembly) maps it onto the ${spec.family} cells.`);
     // (the synthesis's Optimization Effort, #282)
     if (goal === 'fast') log('Optimization Fast: one mapping, none of the mappings for speed but for a design limited by its logic depth; one placement, no register replication.');
@@ -153,7 +156,7 @@ export async function runFlow(spec, io) {
       row('iob', name('iob'))].filter(i => i.used);
     log('Device utilization (open synthesis):');
     for (const i of items) log(`  ${i.name}: ${i.used}${i.total != null ? ` out of ${i.total} ${i.percent}%` : ''}`);
-    report.synthesis = { tool: 'Yosys', utilization: items, cells: u.cells, warnings: r.warnings.length, errors: 0,
+    report.synthesis = { tool: 'Yosys', utilization: items, cells: u.cells, warnings: r.warnings.length + said.length, errors: 0,
       summary: { luts: { used: u.luts || 0 }, ffs: { used: u.flipFlops || 0 }, iobs: { used: u.ios || 0 } } };
     // (the netlist's name is the elaborated top's: a VHDL top is lower case, #31)
     report.files.netlist = paths[`${r.top}.json`];
