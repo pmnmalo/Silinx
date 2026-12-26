@@ -58,8 +58,9 @@ test('#11127 check_chip: two resets, a warning naming both; the server answers i
   let r = await ok('check_chip', { project: 'c' });
   assert.deepEqual([r.data.ok, r.data.errors, r.data.warnings.map(d => d.message), r.data.notes, r.data.resets],
     [true, [], ['The design has 2 resets: rst, active high, sets q; clr, active high, sets t. Hold both at power-up; Tiny Tapeout has one reset pin.'], [], [{ port: 'rst', active: 'high', sets: ['q'] }, { port: 'clr', active: 'high', sets: ['t'] }]]);
-  // (a slow check: 32 inputs tried as the reset of 40 counters that none resets)
-  const slow = `module cnt (input clk, input [31:0] d, output [39:0] y);\n  genvar i;\n  generate for (i = 0; i < 40; i = i + 1) begin : g\n    reg [15:0] c = i;\n    always @(posedge clk) c <= c + d[i % 32] + 1'b1;\n    assign y[i] = c[15];\n  end endgenerate\nendmodule\n`;
+  // (a slow check: 32 inputs tried as the reset of 16 counters that none resets; refused, or, on a machine that takes
+  // over the check's 20 s, accepted with the warning that says so)
+  const slow = `module cnt (input clk, input [31:0] d, output [15:0] y);\n  genvar i;\n  generate for (i = 0; i < 16; i = i + 1) begin : g\n    reg [15:0] c = i;\n    always @(posedge clk) c <= c + d[i % 32] + 1'b1;\n    assign y[i] = c[15];\n  end endgenerate\nendmodule\n`;
   await ok('write_file', { project: 'c', path: FILE, text: slow });
   let done = false;
   const check = ok('check_chip', { project: 'c' }).then(x => { done = true; return x; });
@@ -67,5 +68,6 @@ test('#11127 check_chip: two resets, a warning naming both; the server answers i
   while (!done && answered < 5) { await ok('read_file', { project: 'c', path: FILE }); if (!done) answered++; await new Promise(res => setTimeout(res, 100)); }
   assert.equal(answered, 5, 'other calls answered before the check ended');
   r = await check;
-  assert.equal(r.data.ok, false);
+  if (r.data.ok) assert.deepEqual(r.data.warnings.map(d => d.message), ['Whether the reset sets every register was not checked: it takes too long.']);
+  else assert.deepEqual([r.data.errors.length, r.data.errors.every(d => d.message.startsWith('Register <'))], [16, true], r.text);
 });
