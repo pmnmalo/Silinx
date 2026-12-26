@@ -160,9 +160,11 @@ CircuitPython's drive, a C program's .uf2). An FPGA family's row names the Silin
 
 An architecture's row has the rest that its boards share: the buses an interface can be added for, the UART behind their
 USB serial port, their Board Type in New Project, and what the bench says one with no firmware lacks. What differs from
-one board to another is the board's own (`core/boards-mcu.js` MCU_BOARDS): its pins, buses and clock, the names its node takes, its
-memories, its USB identities, its examples' suffix and its LED's name (#11096). Its drawing, its chip's view and the text about it
-are in modules of their own; `test/processor-board-rows.test.js` says which boards have each.
+one board to another is the board's own (`core/boards-mcu.js` MCU_BOARDS): its pins, buses and clock, the names its node
+takes, its memories, its USB identities, its examples' suffix and its LED's name, and by its kind an AVR's port pins and
+bootloader, an STM32 board's pins in use and what MicroPython's build for an ESP board changes (#11096). Its drawing, its
+chip's view and the text about it are in modules of their own; `test/processor-board-rows.test.js` says which boards have
+each.
 
 A board is described once, whatever its class (#5496; `core/board-description.js`): its name, its class, its connectors, its
 clocks and its pins, each with its I/O standard and its level: a pin's own standard, else that of what it is wired to on the board. A
@@ -822,7 +824,7 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is
   - **Its pads**, from Seeed's wiki (its pin map and pinout picture): D0 GPIO2, D1 GPIO3, D2 GPIO4, D3 GPIO5, D4 GPIO6,
     D5 GPIO7, D6 GPIO21, D7 GPIO20, D8 GPIO8, D9 GPIO9, D10 GPIO10, with 5V, GND and 3V3, in two rows 0.6 inch apart. The
     device's pins are the GPIOs; the drawing and the part's details give the board's names too.
-  - **A pin by its name** (`ESP32_BOARDS`, `core/esp32-chips.js`): MicroPython v1.29.0 has a build of its own for the board,
+  - **A pin by its name** (`micropython` in the board's row, `core/boards-mcu.js`): MicroPython v1.29.0 has a build of its own for the board,
     so its program takes `Pin('D0')`, `Pin.board.D0`, A0 to A2 and BOOT, wherever a pin is given; a name the board has not
     is `ValueError: invalid pin`. The boards with no such build take numbers only, as theirs do.
   - **Its buses' default pins** are that build's, not its chip's: SPI(1) on GPIO8, GPIO10 and GPIO9, I2C(0) on GPIO7 and

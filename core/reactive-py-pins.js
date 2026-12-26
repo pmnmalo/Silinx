@@ -19,14 +19,11 @@ export const PY_BOARDS = {
 // a chip's GPIOs never given on their own: its strapping pins (read as it starts) and its own USB's (Espressif's data sheets:
 // the ESP32-C3's section 3, the ESP32-S3's section 3, the ESP8266EX's section 2)
 const KEPT = { esp32c3: [2, 8, 9, 18, 19], esp32s3: [0, 3, 19, 20, 45, 46], esp8266: [0, 2, 15] };
-// the boards whose USB serial port, or whose firmware's console, is a UART: its GPIOs (the others' is the chip's own USB)
-const CONSOLE = { 'esp32-c3-devkitm': [20, 21], 'esp32c3-supermini': [20, 21], 'esp32-s3-devkitc': [43, 44], 'd1-mini': [1, 3], 'nodemcu-v1': [1, 3] };
-const NO_PAD = { 'xiao-esp32s3': [21] };   // (its LED's, on none of its pads)
 // (the other ESP boards, #10564: each its own GPIOs, core/boards-mcu.js's)
 for (const b of MCU_BOARDS) {
   if (!KEPT[b.chip]) continue;
-  const gpios = b.pins.map((p) => /^GPIO(\d+)$/.exec(p)?.[1]).filter((n) => n != null).map(Number).sort((x, y) => x - y), serial = CONSOLE[b.id] ?? [];
-  const not = new Set([...KEPT[b.chip], ...serial, ...(NO_PAD[b.id] ?? [])]);
+  const gpios = b.pins.map((p) => /^GPIO(\d+)$/.exec(p)?.[1]).filter((n) => n != null).map(Number).sort((x, y) => x - y), serial = b.consolePins ?? [];
+  const not = new Set([...KEPT[b.chip], ...serial, ...(b.noPad ?? [])]);
   PY_BOARDS[b.id] = { name: b.name, prefix: 'GPIO', vio: b.vio, gpios, free: gpios.filter((n) => !not.has(n)), serial, flash: [], inputOnly: [] };
 }
 /** The row of PY_BOARDS a node's board has ('esp32' the ESP32 DevKitC's, 'pico' every Pico's, another ESP board's its id), or

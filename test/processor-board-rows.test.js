@@ -79,3 +79,17 @@ test('#11096 every AVR board, and no other, has its chip\'s pins, arduino-cli\'s
   const avr = MCU_BOARDS.filter((b) => b.arch === 'avr').map((b) => b.id).sort();
   for (const [what, table] of Object.entries({ AVR_BOARDS, AVR_FQBN, GCC_BOARDS })) assert.deepEqual(Object.keys(table).sort(), avr, what);
 });
+
+test('#11096 every STM32 board says what its pins are used for, and the ESP boards which UART is their console\'s', () => {
+  const stm32 = MCU_BOARDS.filter((b) => b.arch === 'stm32');
+  assert.deepEqual(MCU_BOARDS.filter((b) => b.pinsUsed).map((b) => b.id), stm32.map((b) => b.id));
+  for (const b of stm32) {
+    const free = [...(b.pinsFirst ?? []), ...(b.pinsLast ?? [])];
+    for (const p of [...free, ...Object.keys(b.pinsUsed)]) assert.ok(b.pins.includes(p), `${b.id} ${p}`);
+    assert.deepEqual(free.filter((p) => b.pinsUsed[p] || p === b.led), [], `${b.id}: a pin given to a program and used`);
+  }
+  // (the others' the chip's own USB; the DevKitC and the DevKit V1 have a row of their own, core/reactive-py-pins.js PY_BOARDS)
+  const esp = MCU_BOARDS.filter((b) => b.arch === 'esp32');
+  assert.deepEqual(esp.filter((b) => !b.consolePins).map((b) => b.id), ['esp32-devkitc', 'esp32-devkit-v1', 'xiao-esp32c3', 'xiao-esp32s3', 'nano-esp32']);
+  for (const b of esp) for (const n of b.consolePins ?? []) assert.ok(b.pins.includes(`GPIO${n}`), `${b.id} GPIO${n}`);
+});
