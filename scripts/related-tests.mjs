@@ -348,7 +348,8 @@ function targetBoards(files, families) {
  *  exampleProject), or calls a function of a test helper that does (boardTests, svBoardTests, at any depth). Its boards:
  *  those of the call's arguments (boardTests(['nexys3']), svBoardTests(…, GOWIN_TARGETS, …), a constant of the file
  *  followed), else those the helper's function names (ice40BoardTests(): ICE40_TARGETS); in a file that runs the flow
- *  itself, those it names. A board is a target list's (FAMILY_FLOWS' targets) or its identifier in one. */
+ *  itself, those it names. A board is a target list's (FAMILY_FLOWS' targets) or its identifier in one, with its VGA connector
+ *  too (tangnano9k-vga: tangnano9k's family). */
 export function exampleFamilies(files, families = FAMILY_FLOWS) {
   const tests = Object.keys(files).filter(f => (UNIT_TESTS.test(f) || /^test\/[^/]+\.mjs$/.test(f)) && /\b(?:silinxFlow|runOpenImplementation|exampleProject|\w+-lib\.mjs)\b/.test(files[f]));
   const code = Object.fromEntries(tests.map(f => [f, codeOf(files[f])]));
@@ -356,7 +357,7 @@ export function exampleFamilies(files, families = FAMILY_FLOWS) {
   // the families a piece of a file's code names: its board's identifiers, its target lists, the file's constants followed
   const named = (f, text, seen = new Set()) => {
     const out = new Set();
-    for (const m of text.matchAll(/'([a-z0-9-]+)'/g)) for (const id of boards[m[1]] ?? []) out.add(id);
+    for (const m of text.matchAll(/'([a-z0-9-]+)'/g)) for (const id of boards[m[1]] ?? boards[m[1].replace(/-vga$/, '')] ?? []) out.add(id);
     for (const [w] of text.matchAll(/\b[A-Z][A-Z0-9_]*\b/g)) {
       const own = new RegExp(`^(?:export )?const ${w} = ([\\s\\S]*?);\\n`, 'm').exec(code[f])?.[1];
       if (own != null && !seen.has(w)) { seen.add(w); for (const id of named(f, own, seen)) out.add(id); }

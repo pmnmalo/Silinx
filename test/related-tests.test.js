@@ -926,13 +926,15 @@ export function names() {
     'test/examples-every.test.js': "import { boardTests } from './boards-lib.mjs';\nboardTests('every board :)', [...B_TARGETS, ...C_TARGETS]);",
     // a constant of the file followed, one that hides the list of its name; the flow run by the file itself
     'test/examples-own.test.js': "import { C_TARGETS, exampleProject, silinxFlow } from './examples-lib.mjs';\nconst TARGETS = C_TARGETS.filter(Boolean);\nfor (const t of TARGETS) silinxFlow(exampleProject('gates', t));",
+    // a board with its VGA connector: its board's family
+    'test/examples-vga.test.js': "import { exampleProject, silinxFlow } from './examples-lib.mjs';\nfor (const board of ['b-one-vga', 'x-vga']) silinxFlow(exampleProject('vga', { board }));",
     // no build: the lists read, a helper's function that builds nothing, the flow on no example
     'test/pins.test.js': "import { A_TARGETS, exampleProject } from './examples-lib.mjs';\nexampleProject('gates', A_TARGETS[0]);",
     'test/names.test.js': "import { names } from './boards-lib.mjs';\nnames('a-one');",
     'test/flow.test.js': "import { silinxFlow } from './examples-lib.mjs';\nsilinxFlow('a-one');",
   };
   assert.deepEqual(exampleFamilies(files, families), {
-    a: ['test/examples-a.test.js', 'test/examples-one.test.js'], b: ['test/examples-every.test.js'],
+    a: ['test/examples-a.test.js', 'test/examples-one.test.js'], b: ['test/examples-every.test.js', 'test/examples-vga.test.js'],
     c: ['test/examples-one.test.js', 'test/examples-every.test.js', 'test/examples-own.test.js'] });
 });
 
@@ -946,6 +948,7 @@ test('related tests: every examples\' test file that builds on a family\'s board
   assert.deepEqual(familiesOf('examples-sv-lattice'), ['ice40', 'ecp5', 'machxo', 'gatemate']);
   assert.deepEqual(familiesOf('examples-sv-s3e-s6'), ['spartan3e', 'spartan6']);
   assert.deepEqual(familiesOf('open-flow-zynq-server'), ['xc7']);
+  assert.deepEqual(familiesOf('examples-pixel-clock'), ['gowin']);   // (the boards with a VGA connector, #11068)
   // the examples' files of no family, each with its reason: a new one that builds is read as a family's, or is added here
   const NONE = {
     'examples-bare-chips': 'a chip of every family', 'examples-bench-top': 'the benches', 'examples-compilers': 'the processors\' compilers',
