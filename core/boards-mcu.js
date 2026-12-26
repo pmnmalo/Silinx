@@ -64,7 +64,7 @@ const PIC14_U5 = { lines: { RA0: 'RA0', RA1: 'RA1', RA2: 'RA2', RA5: 'RA3', RA6:
   pins: ['RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'RA5', 'RC0', 'RC1', 'RC2', 'RC3', 'RC4', 'RC5'], inputOnly: ['RA3'], uarts: {} };
 
 /** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32, nrf52 (the micro:bit) and nrf52840, MicroPython in WebAssembly; stm32 and ra4m1, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
- *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
+ *  voltage, their network (`network`: an MQTT interface it may have), the QEMU machine that runs their real firmware (`qemu`: server/qemu-machines.js's, #9773), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
  *  takes (`langs`, its kind's, the first its default), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
  *  ({ name: { scl, sda } }). The Explorer 16/32's UART is its USB-UART's pins (the MCP2221A's: the device's TX RF5, its
  *  RX RF4), any UART module its program maps there through PPS; its clock the 8 MHz crystal (Fcy its configuration
@@ -116,7 +116,7 @@ const BOARD_ROWS = [
   // (an ESP32 DevKitC, #5495: MicroPython behavioural, its program a .py; its GPIOs, 34 to 39 inputs only; MicroPython's
   // UART(2) on GPIO17 and GPIO16, SPI(1) and SPI(2) (HSPI, VSPI) and I2C(0) and I2C(1) on their default pins, SS the
   // program's pin, CS0's; its Wi-Fi Silinx's network, the Pico W's, #9038, as the C3's and the S3's)
-  { id: 'esp32-devkitc', name: 'ESP32 DevKitC', arch: 'esp32', mcu: 'ESP32-WROOM-32', clockHz: 240e6, vio: 3.3, pins: esp32Pins(), firmwares: ['py'], network: true, inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
+  { id: 'esp32-devkitc', name: 'ESP32 DevKitC', arch: 'esp32', mcu: 'ESP32-WROOM-32', clockHz: 240e6, vio: 3.3, pins: esp32Pins(), firmwares: ['py'], network: true, qemu: 'esp32', inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' }, SPI2: { sck: 'GPIO18', mosi: 'GPIO23', miso: 'GPIO19', ss: 'GPIO5' } }, i2cs: { I2C0: { scl: 'GPIO18', sda: 'GPIO19' }, I2C1: { scl: 'GPIO25', sda: 'GPIO26' } } },
   // (Espressif's ESP32-C3-DevKitM-1 and ESP32-S3-DevKitC-1, #6645: the same node, its chip's MicroPython (`chip`,
   // core/esp32-chips.js: its GPIOs, its buses' default pins); no input-only pins; their UART, SPI and I²C on MicroPython's

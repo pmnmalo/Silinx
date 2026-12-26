@@ -38,7 +38,7 @@ import { fidelityLines } from '../core/bench-fidelity.js';
 import { watchValues } from '../core/bench-emu-watch.js';
 import { fpgaScopes, startFpgaScopes, fpgaScopeResults } from './mcp-bench-scope.js';
 import { engineOf } from '../core/bench-contract.js';
-import { withRealDevices, realText, realLagText, controlsWithReal } from '../core/bench-real.js';
+import { withRealDevices, realWord, realText, qemuText, realLagText, controlsWithReal } from '../core/bench-real.js';
 import { RealTimeClock } from '../core/bench-realtime.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { SCOPE_PROPS, scopeSettingError, scopeValue } from '../core/circuit-scope.js';
@@ -162,9 +162,10 @@ export async function systemRun(name, top, { ms, ports: serial = null, signal = 
   const pinned = withNodePins(r.system, await constraintsTexts(name, r.system, await P.fileTree(name)));
   const cut = runningSystem(pinned.system, ids, { circuits: await circuitsOf(name, r.system, texts) });
   if (cut.error) throw toolError(`top: ${cut.error}`);
-  cut.system = withRealDevices(cut.system, set?.real);   // (its real boards, #9248)
-  // (a project from outside does not open a serial port of this computer until the user trusts it, as Program)
-  if (cut.system.nodes.some(n => n.real) && !isTrusted(pj)) throw toolError(untrustedMessage(name, 'a real board on the bench', pj));
+  cut.system = withRealDevices(cut.system, set?.real, set?.qemu);   // (its real boards, #9248; its ESP32s in QEMU, #9773)
+  // (a project from outside does not open a serial port of this computer, nor starts a QEMU, until the user trusts it, as Program)
+  const outside = cut.system.nodes.find(n => n.real);
+  if (outside && !isTrusted(pj)) throw toolError(untrustedMessage(name, `${realWord(outside)} on the bench`, pj));
   // (its name: try_it's, `as`; Try it's with controls, Emulate gone, #8051 phase 5; else Simulate Bench's, Simulate Node's)
   const run = as ?? (controls ? `Try it: ${only != null ? ids.join(', ') : 'bench'}` : runName('Simulate', ids));
   if (check) await checkFpgas(name, cut.system, run);
@@ -220,11 +221,11 @@ export async function systemRun(name, top, { ms, ports: serial = null, signal = 
     },
   };
   // (a stimulus that sets a board's controls: the boards emulated, their steps set as the run goes, #5581)
-  const stray = Object.keys(serial ?? {}).find(id => !sys.nodes.some(n => n.id === id && n.real));
+  const stray = Object.keys(serial ?? {}).find(id => !sys.nodes.some(n => n.id === id && n.real && !n.qemu));
   if (stray) throw toolError(`ports: '${stray}' is not a real device of the run (set_process_properties' simulation: { real })`);
-  if (setsControls(stimulus) && sys.nodes.some(n => n.real)) throw toolError(controlsWithReal(set.stimulus, sys.nodes.filter(n => n.real).map(n => n.id)));
+  if (setsControls(stimulus) && sys.nodes.some(n => n.real)) throw toolError(controlsWithReal(set.stimulus, sys.nodes.filter(n => n.real).map(n => n.id), sys.nodes.some(n => n.qemu)));
   const emu = controls || setsControls(stimulus) ? await emulated(sys, how) : null;
-  // (the real boards' wall clock: a cancelled call, or a port that never opened, ends the run)
+  // (the real boards' and the QEMUs' wall clock: a cancelled call, or a port that never opened, ends the run)
   const clock = new RealTimeClock();
   signal?.addEventListener('abort', () => clock.stop(toolError('cancelled')), { once: true });
   const ready = emu ? emu.ready : await prepareSystem(sys, { ...how, record: true, clock, real: b => realBoard(name, sys, b, { port: serial?.[b.id], said, run, clock, signal }) });   // (its FPGA nodes' every output, #6651)
@@ -232,9 +233,14 @@ export async function systemRun(name, top, { ms, ports: serial = null, signal = 
   return { file: at, sys, ready, emu, stimulus, set, ms, said, ids, run, designs };
 }
 
-// a real board of the run (#9248): its serial port given (simulate's `ports`), or matched by its USB id as Program's, opened; said
+// a real board of the run (#9248), or its firmware in a QEMU (#9773): its serial port given (simulate's `ports`), or matched by its USB id as Program's, opened; said
 async function realBoard(name, sys, b, { port, said, run, clock, signal }) {
   if (signal?.aborted) throw new Error('cancelled');
+  if (b.qemu) {
+    const channel = await (await import('./qemu-device.js')).qemuChannel({ project: name, machine: mcuBoard(sys.nodes.find(n => n.id === b.id).board).qemu, files: { flash: b.qemu } });
+    said.push(`${run}: ${qemuText(b, channel.version)}.`);
+    return channel;
+  }
   const { serialPortOf, serialChannel } = await import('./serial-monitor.js');
   const at = await serialPortOf({ project: name, node: b.id, port, baud: b.baud, frame: b.frame });
   const channel = await serialChannel({ port: at.port, link: at.link, boot: !!mcuBoard(sys.nodes.find(n => n.id === b.id).board)?.portResets,

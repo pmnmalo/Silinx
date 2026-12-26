@@ -383,8 +383,8 @@ editor (#6590): its components and its parts and wires. The System editor, the l
 real circuits with ngspice (#5386) later.
 
 **OS-based devices** (a Raspberry Pi, the Zynq's Linux) are a real board, or QEMU on the local server, only: no
-emulation of an operating system in the browser. No device of the bench offers QEMU yet; what is there is the server's
-part (#5501):
+emulation of an operating system in the browser. The ESP32 runs its real firmware in QEMU so ("An ESP32 in QEMU", below,
+#9773); no other device of the bench does yet. The server's part (#5501):
 
 - **The program** is the user's: QEMU, or Espressif's for the ESP32, installed by them and found by the server
   (`server/qemu-find.js`: config.json's `paths["qemu-system-…"]`, Espressif's tools' folder, the usual folders, PATH).
@@ -1764,9 +1764,9 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module; no board has it ye
     line for the devices that share an engine (`uno, nano: not simulated: …`), once a project while the page is open, not
     at every run (`core/bench-fidelity.js`); the MCP's `check_drawing` of a bench, `simulate` and `try_it` say the same
     lines, their texts in their data (`notSimulated`). A device whose engine leaves nothing out has no line, nor has a real
-    board on the bench (#9248), which nothing emulates;
+    board on the bench (#9248), which nothing emulates; an ESP32 in QEMU (#9773) has its own;
   - **whole, in the device's Part Info:** its section Simulation, every note of every engine it can run on, a Zynq board's
-    processing system too, and which of that board's own parts the bench has or not (its LEDs and buttons, its HDMI, its
+    processing system and an ESP32's real firmware in QEMU too, and which of a Zynq board's own parts the bench has or not (its LEDs and buttons, its HDMI, its
     audio: `PS_BOARD_FIDELITY`, an entry for each board with a processing system, asked of a new one by the notes'
     test), and a processor board's own notes, beside its engine's (`MCU_BOARD_FIDELITY`: the XIAOs', the ESP32-C3 SuperMini's, the Arduino Nano ESP32's, the ESP8266 boards' and the Nano 33 BLE Rev2's); the MCP's
     `part_info` the same;
@@ -2727,7 +2727,7 @@ The engines:
 | MSP430 | Silinx's emulator (`silinx-msp430`) | MIT | its program a `.hex` |
 | ESP32-C3, in C | Silinx's RISC-V emulator (`silinx-riscv`) | MIT | its program a `.hex` (#9232) |
 | ESP32 | MicroPython's [WebAssembly port](https://github.com/micropython/micropython/tree/master/ports/webassembly) with a `machine` module of Silinx's (Pin, UART, SPI, I2C, PWM, ADC, a simulated `network`) | MIT and Silinx's | behavioural, and it says so: it is not the chip (no real interrupts); its time is virtual, a time per line through `sys.settrace`. The same `.py` runs on the real board. It runs under JSPI where the browser has it, else in a Worker with Atomics (a cross-origin isolated page): see the ESP32 device above. The ESP8266 boards, the micro:bit and the Nano 33 BLE run on it too, each its own port's machine |
-| ESP32, real firmware (later, optional) | [Espressif's QEMU](https://github.com/espressif/qemu) on the local server, in real time, joined by its serial port only (#5501; not offered by a device yet) | GPL-2.0 | a separate program the user installs; GPL-2.0 is not combined with Silinx's AGPL-3.0 code. There is no Xtensa QEMU in WebAssembly |
+| ESP32, real firmware (later, optional) | [Espressif's QEMU](https://github.com/espressif/qemu) on the local server, in real time, joined by its serial port only (#5501; the ESP32 DevKitC's, #9773) | GPL-2.0 | a separate program the user installs; GPL-2.0 is not combined with Silinx's AGPL-3.0 code. There is no Xtensa QEMU in WebAssembly |
 | Circuit | the circuit's Try it (`core/circuit-sim.js`) | Silinx's | already event-driven in ns |
 | Peripherals | JS models, shared with #3902 | Silinx's | — |
 
@@ -5477,6 +5477,22 @@ Properties' **In Simulate Bench** on the bench (Simulated, Real board), kept in 
   bench whose device is set to its real board is graded with that device simulated, its program built from the submission,
   and no port is opened. Not checked on real hardware yet.
 
+**An ESP32 in QEMU** (#9773, `server/qemu-device.js`). In a Simulate run an ESP32 runs its behavioural MicroPython, or its
+real firmware (ESP-IDF's, Arduino's, MicroPython's own) in Espressif's QEMU on the local server. The Simulation Properties
+say which: `system.simulate.qemu`, `{ device: its flash image }`, set by the MCP's `set_process_properties`,
+`simulation: { qemu: { esp: "esp/flash.bin" } }`. The interface cannot choose it yet: a device set so says **In QEMU** at
+its Properties' In Simulate Bench, until Simulated or Real board is chosen there; its Simulate Bench runs the device's
+MicroPython, with a warning.
+
+- **It joins the bench as a real board does**, and what is said above of one holds: one UART cable, its other pins left out
+  with a warning, nothing of it built for the run, a trusted project only, the bench in real time, Try it without it. The
+  same device cannot be both.
+- **The UART on its cable is the firmware's UART0**, its console, whatever UART the cable names: its boot messages cross the
+  cable too, as a DevKitC's USB port sends them. The console says it.
+- **Its flash image** is one file of 2, 4, 8 or 16 MB, of the project or of the user's images' folder. The user's `main.py`
+  is not run: MicroPython's firmware runs what its own image holds.
+- **The ESP32 alone**: not its S3 nor its C3. Not tried with the real QEMU yet.
+
 What it is for, and what is planned:
 
 - **A real microcontroller and a simulated FPGA.** The board's USB serial port is joined to the simulated FPGA
@@ -6281,7 +6297,7 @@ Every action is a tool (#2674), through the same functions as the interface:
 | `program_board` with `device` | programs a device's board, `*` every one (#5489, #5447: in place of a `program_node`, #5520) |
 | `try_it` | runs the bench, pressing, setting and reading each device (its `controls`); a device named by its label, as the bench shows it, or by its part's id on the bench (`F1`, #9166) |
 
-`set_process_properties` sets a device simulated or real (`simulation: { real }`, #9248).
+`set_process_properties` sets a device simulated or real (`simulation: { real }`, #9248), an ESP32 in QEMU (`{ qemu }`, #9773).
 
 `capture` serves the FPGA devices; `program_board` with no `device` programs the project's one device; `serial_terminal` is a
 board's serial port, read and written.

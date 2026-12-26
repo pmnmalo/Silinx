@@ -296,6 +296,9 @@ const ERROR_EXAMPLES = {
   "'${mod || file}' is neither in ${n.id}'s folder nor in the Library${out.way}": "'inv' is neither in fpga's folder nor in the Library; move it into fpga first (its row's Move to ▸ fpga; the MCP's move_module)",
   "'${mod}' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder${out.way}": "'inv' is in no board's folder of the bench: with several devices on the bench the project's top is its bench, and an FPGA board's top module is a module of its folder; move it into fpga first (its row's Move to ▸ fpga; the MCP's move_module)",
   "'${mod}' is in no board's folder of the bench: an FPGA board's top module is a module of its folder${out.way}": "'two' is in no board's folder of the bench: an FPGA board's top module is a module of its folder; a circuit is no source of an FPGA: its Convert to Schematic (the MCP's convert_drawing) makes a schematic, which can move into basys2",
+  // (a real board, or a QEMU, on the bench, #9248, #9773)
+  "${n.id}: ${realWord(n)} is on the bench by a UART cable alone: its cable${other.length > 1 ? 's' : ''} ${other.map(l => l.id).join(', ')} cannot reach it": 'esp: a QEMU is on the bench by a UART cable alone: its cables led, spi cannot reach it',
+  "${n.id}: ${realWord(n)} needs one UART cable, its serial port's: it has ${mine.length || 'none'}": "esp: a QEMU needs one UART cable, its serial port's: it has none",
   // (a System document not made a bench, #9590)
   '${doc}: ${r.error}: kept as it is': 'top.sys.json: not a System document (no version): kept as it is',
   "${doc}: ${r.warnings.join('; ')}: kept as it is": 'top.sys.json: fpga: its board old has no part to place on the bench: kept as it is',

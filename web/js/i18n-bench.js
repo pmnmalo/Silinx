@@ -110,7 +110,7 @@ export const SYSTEM_PT = {
   'Terminals': 'Terminais',
   // (a terminal joined to a real board over Web Serial, #5449: web/js/bench-serial-ui.js)
   // (a device of the bench simulated or real, #9248: web/js/circuit-node-props.js)
-  'In Simulate Bench': 'Em Simular a Bancada', 'Simulated': 'Simulado', 'Real board': 'Placa real',
+  'In Simulate Bench': 'Em Simular a Bancada', 'Simulated': 'Simulado', 'Real board': 'Placa real', 'In QEMU': 'No QEMU',
   'In Simulate Bench: simulated, or its real board on a USB serial port, by its UART cable': 'Em Simular a Bancada: simulado, ou a sua placa real numa porta série USB, pelo seu cabo UART',
   'Real Board…': 'Placa Real…', 'Disconnect': 'Desligar', 'Give the terminal back to the emulation': 'Devolver o terminal à emulação',
   "Join this terminal to a real board's USB serial port (Web Serial), at its link's baud and frame": 'Ligar este terminal à porta série USB de uma placa real (Web Serial), com o baud e a trama da sua ligação',

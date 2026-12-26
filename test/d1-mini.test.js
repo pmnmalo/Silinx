@@ -16,6 +16,7 @@ import { memorySizes } from '../core/mcu-memory.js';
 import { MCU_USB } from '../core/bench-usb.js';
 import { partFidelity, MCU_BOARD_FIDELITY } from '../core/bench-kinds.js';
 import { ESP32_FIDELITY, ESP8266_FIDELITY } from '../core/bench-sim-esp32.js';
+import { ESP32_QEMU_FIDELITY } from '../core/bench-realtime.js';
 import { adcPins } from '../core/bench-analog.js';
 import { sayMissingModule } from '../core/micropython-missing.js';
 import { processorNodeId, starterFiles, examplesFit } from '../core/processor-board.js';
@@ -56,7 +57,7 @@ test('#10123 its part: its two rows as WEMOS\'s pictures; its text, memory, USB,
   assert.ok(files[0].text.includes('its LED on GPIO2 on and off') && files[0].text.includes('led = Pin(2, Pin.OUT)\non = False\n'), files[0].text);
   assert.deepEqual([['esp32-devkitc', ID], ['xiao-esp32c3', ID], [ID, 'esp32-devkitc'], [ID, ID]].map(([f, t]) => examplesFit(f, t)), [false, false, false, true]);
   assert.deepEqual(partFidelity(partDef(ID)), [{ name: 'MicroPython', notes: ESP8266_FIDELITY }, { name: 'The board', notes: MCU_BOARD_FIDELITY[ID] }]);
-  assert.deepEqual(partFidelity(partDef('esp32-devkitc')), [{ name: null, notes: ESP32_FIDELITY }]);
+  assert.deepEqual(partFidelity(partDef('esp32-devkitc')), [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'Its real firmware, in QEMU', notes: ESP32_QEMU_FIDELITY }]);   // (#9773)
 });
 
 // Espressif's ESP8266EX data sheet, table 2-1: some of its 32 pins; WEMOS's schematic V4.0.0: the U1 pin of each of J2's and J3's

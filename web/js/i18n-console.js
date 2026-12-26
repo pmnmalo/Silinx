@@ -25,6 +25,8 @@ const eachError = (errs) => {
   }
   return out.join('; ');
 };
+// (what stands for a real device of the bench: core/bench-real.js realWord)
+const REAL = { 'real board': 'uma placa real', QEMU: 'um QEMU' };
 
 export const CONSOLE_PT = {
   // (the help of an error drawn in Portuguese, #9788: web/js/diaghelp.js)
@@ -476,13 +478,16 @@ export const CONSOLE_PT_PATTERNS = [
   [/^the real board's serial port was lost \(([\s\S]*)\): the terminal shows the emulation again\.$/, (m, e) => `a porta série da placa real perdeu-se (${t(e)}): o terminal mostra de novo a emulação.`],
   // (a bench's real boards, #9248: core/bench-real.js, web/js/bench-real-ports.js, web/js/circuit-node-props.js)
   [/^(\S+) is the real board on (.+) \((\d+) baud, (\S+)\): the bench runs in real time\.$/, (m, id, at, b, f) => `${id} é a placa real em ${t(at)} (${b} baud, ${f}): a bancada corre em tempo real.`],
+  [/^(\S+): set to run its firmware in QEMU, which only the MCP server's simulate does: its MicroPython is simulated here$/, '$1: definido para correr o seu firmware no QEMU, o que só o simulate do servidor MCP faz: aqui é simulado o seu MicroPython'],
+  [/^(.+): a real board or in QEMU, not both$/, '$1: uma placa real ou no QEMU, não os dois'],
+  [/^(\S+) runs (.+) in QEMU (\S+), its UART0 on the cable (\S+) \((\d+) baud, (\S+)\): the bench runs in real time\.$/, (m, id, file, v, c, b, f) => `${id} corre ${file} no QEMU ${v}, a sua UART0 no cabo ${c} (${b} baud, ${f}): a bancada corre em tempo real.`],
   [/^the bench was at most (\d+) ms behind real time(?:, (\d+) ms of it not caught up)?\.$/, (m, n, l) => `a bancada esteve no máximo ${n} ms atrasada em relação ao tempo real${l ? `, ${l} ms deles não recuperados` : ''}.`],
   [/^(?:(\S+): )?the bench is slower than real time: ([\d.]+) s behind the device outside it so far$/, (m, id, s) => `${id ? `${id}: ` : ''}a bancada é mais lenta do que o tempo real: ${s.replace('.', ',')} s atrasada em relação ao dispositivo fora dela até agora`],
   [/^(\S+): (\S+) driven to ([01]) while (\S+)'s (\S+) drives it to ([01]) over the cable (\S+): a short circuit$/, '$1: $2 posto a $3 enquanto $5 de $4 o põe a $6 pelo cabo $7: um curto-circuito'],
-  [/^(\S+): a real board, only its serial port is on the bench: its (.+) in the circuit (?:is|are) left out$/, '$1: uma placa real, só a sua porta série está na bancada: $2 no circuito fica de fora'],
-  [/^(\S+): a real board is on the bench by a UART cable alone: its cables? (.+) cannot reach it$/, '$1: uma placa real está na bancada só por um cabo UART: $2 não chega a ela'],
-  [/^(\S+): a real board needs one UART cable, its serial port's: it has (\S+)$/, (m, id, n) => `${id}: uma placa real precisa de um cabo UART, o da sua porta série: tem ${n === 'none' ? 'nenhum' : n}`],
-  [/^(\S+): it sets a board's controls, in a run with real boards \((.+)\): not together yet$/, '$1: define os controlos de uma placa, numa execução com placas reais ($2): ainda não em conjunto'],
+  [/^(\S+): a (real board|QEMU), only its serial port is on the bench: its (.+) in the circuit (?:is|are) left out$/, (m, id, w, p) => `${id}: ${REAL[w]}, só a sua porta série está na bancada: ${p} no circuito fica de fora`],
+  [/^(\S+): a (real board|QEMU) is on the bench by a UART cable alone: its cables? (.+) cannot reach it$/, (m, id, w, c) => `${id}: ${REAL[w]} está na bancada só por um cabo UART: ${c} não chega ${w === 'QEMU' ? 'a ele' : 'a ela'}`],
+  [/^(\S+): a (real board|QEMU) needs one UART cable, its serial port's: it has (\S+)$/, (m, id, w, n) => `${id}: ${REAL[w]} precisa de um cabo UART, o da sua porta série: tem ${n === 'none' ? 'nenhum' : n}`],
+  [/^(\S+): it sets a board's controls, in a run with (real boards|devices outside it) \((.+)\): not together yet$/, (m, p, w, ids) => `${p}: define os controlos de uma placa, numa execução com ${w === 'real boards' ? 'placas reais' : 'dispositivos fora dela'} (${ids}): ainda não em conjunto`],
   [/^(\S+): the browser asks for its serial port only right after a click: run it again$/, '$1: o navegador só pede a sua porta série logo após um clique: execute de novo'],
   [/^(\S+): its serial port is another device's: run it again and choose its own$/, '$1: a sua porta série é a de outro dispositivo: execute de novo e escolha a dele'],
   [/^(\S+): no longer connected: ([\s\S]*)$/, (m, id, e) => `${id}: já não está ligado: ${t(e)}`],

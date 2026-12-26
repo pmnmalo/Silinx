@@ -274,6 +274,12 @@ const NOTES = {
   'the times of its bytes: when they reach the bench, some milliseconds after they were sent; the bench runs in real time, and a run is not repeated the same':
     'os tempos dos seus bytes: quando chegam à bancada, alguns milissegundos depois de enviados; a bancada corre em tempo real, e uma execução não se repete igual',
   'its other pins': 'os seus outros pinos',
+  "the ESP32's processor running the firmware of its flash image, in Espressif's QEMU; its UART0's bytes, both ways, at its cable's baud and frame":
+    'o processador do ESP32 a correr o firmware da sua imagem da flash, no QEMU da Espressif; os bytes da sua UART0, nos dois sentidos, ao baud e trama do seu cabo',
+  "the time: QEMU runs at the computer's speed, not at the chip's, and the bench in real time beside it; its bytes reach the bench some milliseconds after they were sent; a run is not repeated the same":
+    'o tempo: o QEMU corre à velocidade do computador, não à do chip, e a bancada em tempo real ao seu lado; os seus bytes chegam à bancada alguns milissegundos depois de enviados; uma execução não se repete igual',
+  'its pins in the circuit (GPIO, PWM), its ADC, SPI and I²C, its UARTs but UART0, its Wi-Fi and Bluetooth':
+    'os seus pinos no circuito (GPIO, PWM), o seu ADC, SPI e I²C, as suas UARTs além da UART0, o seu Wi-Fi e Bluetooth',
   "a Zynq's processing system, behavioural: Silinx's C interpreter runs the program's bare-metal C, its memory-mapped registers the PS's model's (its UART, GPIO banks 0, 2 and 3, M_AXI_GP0's window), the PS as Silinx's ps7_init sets it up":
     'o sistema de processamento de um Zynq, comportamental: o interpretador de C do Silinx corre o C sem sistema operativo do programa, os seus registos mapeados em memória os do modelo do PS (a sua UART, os bancos de GPIO 0, 2 e 3, a janela de M_AXI_GP0), o PS como o ps7_init do Silinx o configura',
   "the program's timing: each step of the interpreter one clock of the Cortex-A9, not its instructions' cycles; the UART's frames at the baud its registers make; a function in the PL cycle by cycle at FCLK0, the AXI transfers of its registers taking no time":
@@ -762,6 +768,7 @@ export const FIDELITY_PT = {
   // Part Info's section
   Simulation: 'Simulação', Modelled: 'Modelado', Approximate: 'Aproximado', 'Not simulated': 'Não simulado',
   'Compiled engine': 'Motor compilado', 'Event-driven engine': 'Motor por eventos', 'Its processing system (PS)': 'O seu sistema de processamento (PS)', 'Its processing system (PS), its program compiled': 'O seu sistema de processamento (PS), o seu programa compilado', 'The board': 'A placa',
+  'Its real firmware, in QEMU': 'O seu firmware real, no QEMU',
   'MicroPython, its firmware not read (behavioural)': 'MicroPython, o seu firmware não lido (comportamental)',
 };
 

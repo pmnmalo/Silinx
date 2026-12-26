@@ -8,6 +8,7 @@ import { scratchEnv } from './server-helpers.js';
 import { AVR_FIDELITY } from '../core/bench-sim-avr.js';
 import { RP2040_FIDELITY, CIRCUITPYTHON_FIDELITY } from '../core/bench-sim-rp2040.js';
 import { ESP32_FIDELITY } from '../core/bench-sim-esp32.js';
+import { ESP32_QEMU_FIDELITY } from '../core/bench-realtime.js';
 import { ESP32C3_FIDELITY } from '../core/bench-sim-esp32c3.js';
 import { RP2040_C_FIDELITY } from '../core/bench-sim-rp2040-c.js';
 import { PS_BOARD_FIDELITY } from '../core/bench-kinds.js';
@@ -57,7 +58,7 @@ test('#5499 part_info: a device\'s simulation notes whole, an engine at a time; 
   const c3 = await ok('part_info', { type: 'esp32-c3-devkitm' });
   assert.deepEqual(c3.data.simulation, [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'C', notes: ESP32C3_FIDELITY }]);
   assert.ok(c3.text.split('\n').includes('  C:'));
-  assert.deepEqual((await ok('part_info', { type: 'esp32-devkitc' })).data.simulation, [{ name: null, notes: ESP32_FIDELITY }]);
+  assert.deepEqual((await ok('part_info', { type: 'esp32-s3-devkitc' })).data.simulation, [{ name: null, notes: ESP32_FIDELITY }]);
   const zybo = (await ok('part_info', { type: 'fpga-zybo-z7' })).data.simulation;
   assert.deepEqual(zybo.map((f) => f.name), ['Compiled engine', 'Event-driven engine', 'Its processing system (PS)', 'Its processing system (PS), its program compiled', 'The board']);
   assert.deepEqual(zybo[3].notes, PS_ARM_FIDELITY); // (the ARM engine's, #4690)
@@ -73,6 +74,8 @@ test('#5499 part_info: a device\'s simulation notes whole, an engine at a time; 
   const cora = await ok('part_info', { type: 'fpga-cora-z7' });
   assert.deepEqual(cora.data.simulation.at(-1), { name: 'The board', notes: PS_BOARD_FIDELITY['cora-z7'] });
   assert.ok(cora.text.split('\n').includes('    Not simulated: its unloaded header J1, its analog inputs, Ethernet, USB host, the microSD card and the DDR memory'), cora.text);
+  // (an ESP32 DevKitC's: its MicroPython here, its real firmware in QEMU, #9773)
+  assert.deepEqual((await ok('part_info', { type: 'esp32-devkitc' })).data.simulation, [{ name: 'MicroPython', notes: ESP32_FIDELITY }, { name: 'Its real firmware, in QEMU', notes: ESP32_QEMU_FIDELITY }]);
   const gate = await ok('part_info', { type: '7400' });
   assert.deepEqual([gate.data.simulation, gate.text.includes('Simulation')], [undefined, false]);
 });

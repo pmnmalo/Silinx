@@ -11,7 +11,7 @@ import { scratchEnv, writeConfig, POSIX_ONLY } from './server-helpers.js';
 import { SystemSim } from '../core/bench-sim.js';
 import { TerminalNode } from '../core/bench-sim-terminal.js';
 import { contractProblems } from '../core/bench-contract.js';
-import { RealTimeClock } from '../core/bench-realtime.js';
+import { RealTimeClock, externalContract, ESP32_QEMU_FIDELITY } from '../core/bench-realtime.js';
 
 const FAKE = fileURLToPath(new URL('./fake-qemu.mjs', import.meta.url));
 const MS = 1e9, BAUD = 1e6;
@@ -43,7 +43,11 @@ async function bench(mode) {
   await writeConfig({ paths: { 'qemu-system-xtensa': bin } });
   let ms = 0;
   const clock = new RealTimeClock({ now: () => ms, wait: async d => { ms += d; await new Promise(r => setImmediate(r)); } });
-  const node = await D.qemuDevice({ project: 'q', machine: 'esp32', files: { flash: 'flash.bin' }, clock, baud: BAUD });
+  const channel = await D.qemuChannel({ project: 'q', machine: 'esp32', files: { flash: 'flash.bin' } });
+  assert.equal(channel.version, '9.2.2');
+  const node = externalContract({ baud: BAUD, volts: 3.3, clock, channel, fidelity: ESP32_QEMU_FIDELITY });
+  if (mode === 'ok') await new Promise(r => setTimeout(r, 200));   // (its first bytes sent before the bench is built)
+  channel.join(node.engine);
   nodes.push(node);
   const sim = new SystemSim(), pc = new TerminalNode({ baud: BAUD });
   sim.addNode('pc', pc);
@@ -59,7 +63,7 @@ test('its console on the terminal, both ways, no warning; stopped with the bench
   const b = await bench('ok');
   assert.deepEqual(contractProblems(b.node), []);
   assert.deepEqual(b.node.ports.map(p => [p.name, p.dir, p.volts]), [['tx', 'out', 3.3], ['rx', 'in', 3.3]]);
-  assert.match(b.node.fidelity[0].text, /^ESP32 \(Espressif's QEMU\): /);
+  assert.equal(b.node.fidelity, ESP32_QEMU_FIDELITY);
   await b.run(() => b.text() === 'boot\n', 'its first bytes');
   b.pc.send([0x6f, 0x6b]);
   await b.run(() => b.text() === 'boot\nOK', 'its answer');
@@ -94,6 +98,5 @@ test('a machine that ends on its own: an error, the bench on; refused as startQe
   await b.run(() => b.sim.log.length, 'its end said');
   assert.deepEqual(b.sim.log.map(m => [m.node, m.kind, m.text]), [['esp', 'error', 'no longer connected: the machine shut down']]);
   assert.equal(b.sim.finished, null);
-  const clock = new RealTimeClock();
-  await assert.rejects(D.qemuDevice({ project: 'q', machine: 'pc', files: {}, clock }), { status: 400, message: 'no QEMU machine \'pc\' (esp32, zynq-7000)' });
+  await assert.rejects(D.qemuChannel({ project: 'q', machine: 'pc', files: {} }), { status: 400, message: 'no QEMU machine \'pc\' (esp32, zynq-7000)' });
 });

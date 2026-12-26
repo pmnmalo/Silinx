@@ -25,7 +25,7 @@ import { psPlPlan } from './bench-ps-pl.js';
 import { nodeEmio } from './zynq-ps-map.js';
 import { psAlone } from './project-devices.js';
 import { usbSerialPlan, usbSimNode, usbTerminalId } from './bench-usb-serial.js';
-import { realPlan } from './bench-real.js';
+import { realPlan, realWord } from './bench-real.js';
 import { nodeKind, nodeKindOf, createNode, psNodeId, cableOf } from './bench-kinds.js';
 import { circuitNodePins, circuitLatency } from './bench-circuit.js';
 
@@ -282,6 +282,6 @@ export function buildSystem(sys, plan, { fpga = {}, psFns = {}, firmware = {}, r
     a.setPin = (pin, value) => { set(pin, value); if (pin === m.pin) c.setPin(m.name, value); };
   }
   for (const { node, pin, value } of plan.idle) sim.nodes.get(node).setPin(pin, value);
-  for (const r of plan.real ?? []) if (r.unjoined.length) sim.log.push({ node: r.id, kind: 'warning', time: 0, text: `a real board, only its serial port is on the bench: its ${r.unjoined.join(', ')} in the circuit ${r.unjoined.length > 1 ? 'are' : 'is'} left out` });
+  for (const r of plan.real ?? []) if (r.unjoined.length) sim.log.push({ node: r.id, kind: 'warning', time: 0, text: `${realWord(r)}, only its serial port is on the bench: its ${r.unjoined.join(', ')} in the circuit ${r.unjoined.length > 1 ? 'are' : 'is'} left out` });
   return { sim, terminals, wires: plan.wires };
 }

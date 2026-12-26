@@ -92,21 +92,33 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null, in
 }
 
 // the device simulated, or its real board on a serial port, in the bench's Simulate runs (#9248: core/bench-real.js), kept in
-// the project's Simulation Properties (core/bench-alone.js `real`), as the MCP's set_process_properties keeps it
+// the project's Simulation Properties (core/bench-alone.js `real`), as the MCP's set_process_properties keeps it; one the MCP
+// set to run in QEMU says so, until another is chosen (#9773)
 function realField(p, field) {
   const id = String(p.label || p.id);
   const sel = h('select', { class: 'circ-node-in circ-node-real', title: 'In Simulate Bench: simulated, or its real board on a USB serial port, by its UART cable' },
     h('option', { value: '' }, 'Simulated'), h('option', { value: 'real' }, 'Real board'));
+  sel.dataset.node = id;
   const tools = async () => ({ ...(await import('./app.js')), ...(await import('./design-bench.js')), ...(await import('/core/bench-alone.js')) });
-  tools().then(({ S, shownSystem, simulateSettingsOf }) => { const sys = shownSystem()?.system; if (sys && simulateSettingsOf(S.project, sys).real.includes(id)) sel.value = 'real'; }).catch(() => {});
+  let chosen = false;
+  tools().then(({ S, shownSystem, deviceRun }) => {
+    const sys = shownSystem()?.system;
+    if (chosen || !sys) return;   // (chosen before this was read: the choice stays)
+    const now = deviceRun(S.project, sys, id);
+    if (now === 'qemu') sel.append(h('option', { value: 'qemu' }, 'In QEMU'));
+    sel.value = now;
+  }).catch(() => {});
   sel.addEventListener('change', async () => {
-    const { S, shownSystem, simulateSettingsOf, withSimulateSettings } = await tools(), { log, logError } = await import('./console.js');
+    chosen = true;
+    const { S, shownSystem, deviceRun, withDeviceRun } = await tools(), { log, logError } = await import('./console.js');
     const sys = shownSystem()?.system, on = sel.value === 'real';
     if (!sys) return;
-    const now = simulateSettingsOf(S.project, sys).real.filter(x => x !== id);
-    const pj = withSimulateSettings(S.project, sys, { real: on ? [...now, id] : now });
-    if (pj.error) { sel.value = on ? '' : 'real'; logError(`${id}: ${pj.error}`); return; }
+    const pj = withDeviceRun(S.project, sys, id, on);
+    if (pj.error) { sel.value = deviceRun(S.project, sys, id); logError(`${id}: ${pj.error}`); return; }
     S.project = pj;
+    // (the panel may have been drawn again meanwhile, its field read before the choice was kept; In QEMU no longer offered:
+    // its flash image is the MCP's to give)
+    for (const e of [sel, ...document.querySelectorAll('.circ-node-real')].filter(x => x.dataset.node === id)) { e.value = on ? 'real' : ''; e.querySelector('option[value="qemu"]')?.remove(); }
     (await import('./bench-real-ports.js')).forgetPort(pj, id);   // (its port asked for again)
     await (await import('./design.js')).saveProjectJson();
     log(`${id}: ${on ? 'its real board in Simulate Bench, on a serial port chosen when it runs' : 'simulated in Simulate Bench'}`);

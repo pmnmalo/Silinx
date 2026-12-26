@@ -105,7 +105,8 @@ export async function checkBench(name, file, { boards = false, inside = false } 
   // (Show inside's, #8225: its boards' chips wired to their I/O by their constraints)
   const W = inside && byPath[file] ? await import('../core/board-chip-wiring.js') : null;
   // (what its devices' engines do not simulate, #5499: as a run says it, a bench of boards and cables alone no device of it; its real boards, none)
-  const omitted = fidelityLines((await import('../core/bench-kinds.js')).systemFidelity(withRealDevices(withoutBareBenches(ran, circuits, { isBoard }).system, simulateSettingsOf(await P.readProject(name), system).real)));
+  const set = simulateSettingsOf(await P.readProject(name), system);
+  const omitted = fidelityLines((await import('../core/bench-kinds.js')).systemFidelity(withRealDevices(withoutBareBenches(ran, circuits, { isBoard }).system, set.real, set.qemu)));
   // (its wires: the editor's Wiring view, a line each, after the System described, #5216)
   return { text: [...describeSystem(ran, { paths: new Set(files) }), ...wiringLines(wires), ...(byPath[file] ? signalLines(byPath[file], signals) : []), ...(W ? W.insideLines(byPath[file], signals, system) : []), ...omitted.map(l => l.text), ...lines].join('\n'),
     data: { project: name, file, system, notSimulated: omitted.map(({ ids, omits }) => ({ ids, omits })), ok: !errors.length, errors, warnings, wires, ports, ...(byPath[file] ? { signals } : {}), ...(W ? { inside: W.insideData(byPath[file], signals, system) } : {}), plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,
