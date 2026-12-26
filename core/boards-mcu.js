@@ -74,6 +74,26 @@ const bytes = (size) => ({ size, unit: 'bytes' }), words = (size) => ({ size, un
 const avrMemory = (flash, ram = 2048) => ({ flash: bytes(flash), ram: bytes(ram), stack: true });
 const usb = (vendor, product, not = null) => ({ vendor, product, ...(not ? { not } : {}) });
 
+// the AVR boards' header pins, each its chip's port pin (their Arduino variants' pins_arduino.h, core/avr-chips.js):
+// names in order, each its port pin: D0 PD0, D1 PD1…
+const named = (prefix, pins) => Object.fromEntries(pins.split(' ').map((p, i) => [`${prefix}${i}`, p]));
+
+const MEGA_PORTS = {
+  ...named('D', ['PE0 PE1 PE4 PE5 PG5 PE3 PH3 PH4 PH5 PH6 PB4 PB5 PB6 PB7 PJ1 PJ0 PH1 PH0 PD3 PD2 PD1 PD0',
+    'PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PC7 PC6 PC5 PC4 PC3 PC2 PC1 PC0 PD7 PG2 PG1 PG0 PL7 PL6 PL5 PL4 PL3 PL2 PL1 PL0 PB3 PB2 PB1 PB0'].join(' ')),
+  ...named('A', 'PF0 PF1 PF2 PF3 PF4 PF5 PF6 PF7 PK0 PK1 PK2 PK3 PK4 PK5 PK6 PK7'),
+};
+const UNO_PORTS = { ...named('D', 'PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7 PB0 PB1 PB2 PB3 PB4 PB5'), ...named('A', 'PC0 PC1 PC2 PC3 PC4 PC5') };
+
+// (its SPI on the ICSP header alone; A6 to A11 are D4, D6, D8, D9, D10 and D12)
+const LEONARDO_PORTS = {
+  ...named('D', 'PD2 PD3 PD1 PD0 PD4 PC6 PD7 PE6 PB4 PB5 PB6 PB7 PD6 PC7'), ...named('A', 'PF7 PF6 PF5 PF4 PF1 PF0'),
+  MISO: 'PB3', SCK: 'PB1', MOSI: 'PB2',
+};
+// (SparkFun's names, the Leonardo's core's numbers; its bootloader taken as the Leonardo's Caterina, SparkFun's not read: its SPI on D14 to D16; D17 its RX LED's alone, on no header)
+const PRO_MICRO_PORTS = { ...named('D', 'PD2 PD3 PD1 PD0 PD4 PC6 PD7 PE6 PB4 PB5 PB6'), D14: 'PB3', D15: 'PB1', D16: 'PB2', D17: 'PB0', ...named('A', 'PF7 PF6 PF5 PF4') };
+const NANO_PORTS = { ...UNO_PORTS, A6: 'ADC6', A7: 'ADC7' };
+
 /** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, dspic33, pic16 and pic32, silinx-pic24's; rp2040, rp2040js's; esp32, nrf52 (the micro:bit) and nrf52840, MicroPython in WebAssembly; stm32 and ra4m1, silinx-cortexm's; msp430, silinx-msp430's), their pins, their I/O
  *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
  *  takes (`langs`, its kind's, the first its default), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
@@ -90,27 +110,42 @@ const usb = (vendor, product, not = null) => ({ vendor, product, ...(not ? { not
  *  (MicroPython's heap a part of it) and `fs` its MicroPython firmware's file system; its USB ids, as its maker gives them
  *  (`usbIds`: product null, any of the vendor's but `not`), those of its serial port when it is not on the USB device the board is
  *  programmed through (`serialUsbIds`: [] an adapter of any kind, #9395), and a Raspberry Pi chip's product waiting in BOOTSEL
- *  (`bootselUsb`, by Raspberry Pi's list, #8486). */
+ *  (`bootselUsb`, by Raspberry Pi's list, #8486).
+ *  An AVR board's (core/avr-chips.js, core/avr-compile.js, core/stk500.js): its Fully Qualified Board Name (`fqbn`) and what
+ *  arduino-cli is told besides (`cliProperties`), its pins' port pins (`avrPorts`), the pins it pulls up (`pullUps`), its bootloader's
+ *  cycles from a reset not the RESET pin's (which makes it wait for an upload) to the program (`bootCycles`), one that leaves
+ *  MCUSR and the watchdog as they are (`keepsWatchdog`), and its speed and the flash it leaves the program (`stk500`). */
 const BOARD_ROWS = [
   // (portResets: opening its USB serial port restarts it, its bootloader first: a real one waited for, #9248)
   { id: 'arduino-uno', name: 'Arduino Uno', arch: 'avr', portResets: true, mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(6)], firmwares: ['hex', 'elf'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } },
     nodeId: 'uno', ledName: 'LED L (D13)',
+    fqbn: 'arduino:avr:uno', avrPorts: UNO_PORTS,
+    bootCycles: 26, stk500: { baud: 115200, flash: 32256 },   // (Optiboot, 512 bytes at the flash's top; its cycles counted on Arduino's own optiboot_atmega328.hex)
     memory: avrMemory(32256),
     usbIds: [usb('2341', '0043'), usb('2341', '0001'), usb('2341', '0243'), usb('2a03', '0043'), usb('1a86', '7523')] },   // (its ATmega16U2, Arduino's two vendor ids; the CH340 of its clones)
   { id: 'arduino-nano', name: 'Arduino Nano', arch: 'avr', portResets: true, mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(8)], firmwares: ['hex', 'elf'], inputOnly: ['A6', 'A7'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } },
     nodeId: 'nano', ledName: 'LED L (D13)',
+    fqbn: 'arduino:avr:nano:cpu=atmega328', avrPorts: NANO_PORTS,
+    bootCycles: 26, stk500: { baud: 115200, flash: 32256 },
     memory: avrMemory(30720),
     usbIds: [usb('0403', '6001'), usb('1a86', '7523')] },   // (its FT232RL; the CH340)
   // (the Arduino Pro Mini at 5 V and 16 MHz, #10121: SparkFun's DEV-11113; no USB (`adapter`): its Serial and its programs through
   // a USB-serial adapter on its serial header, whose DTR restarts it)
   { id: 'arduino-pro-mini', name: 'Arduino Pro Mini', arch: 'avr', portResets: true, adapter: true, mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(8)], firmwares: ['hex', 'elf'], inputOnly: ['A6', 'A7'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } },
     nodeId: 'mini', ledName: 'LED (D13)',
+    fqbn: 'arduino:avr:pro:cpu=16MHzatmega328', avrPorts: NANO_PORTS,
+    // (Arduino's ATmegaBOOT_168_atmega328.hex, run instruction by instruction, reads neither MCUSR nor the watchdog and has no `wdr`: after a
+    // watchdog reset, the watchdog on at 16 ms, its 22,209,788 cycles (1.39 s) never end: reset again until its power is cut)
+    keepsWatchdog: true, stk500: { baud: 57600, flash: 30720 },   // (its older bootloader, ATmegaBOOT_168's, 2 KB at its top)
     memory: avrMemory(30720),
     usbIds: [usb('0403', '6001'), usb('1a86', '7523')] },   // (no USB of its own: the adapter's on its serial header, an FT232R (SparkFun's FTDI Basic) or a CH340)
   // (the same board at 3.3 V and 8 MHz, #10430: SparkFun's DEV-11114; another board, not a choice of the one above: 8 MHz is within the
   // ATmega328P's 10 MHz from 2.7 V, DS40002061B, 29.3)
   { id: 'arduino-pro-mini-3v3', name: 'Arduino Pro Mini 3.3 V', arch: 'avr', portResets: true, adapter: true, mcu: 'ATmega328P', clockHz: 8e6, vio: 3.3, pins: [...digital(14), ...analog(8)], firmwares: ['hex', 'elf'], inputOnly: ['A6', 'A7'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } },
     nodeId: 'mini', ledName: 'LED (D13)',
+    fqbn: 'arduino:avr:pro:cpu=8MHzatmega328', avrPorts: NANO_PORTS,
+    // (#10430: Arduino's ATmegaBOOT_168_atmega328_pro_8MHz.hex does the same: 11,109,791 cycles, 1.39 s at 8 MHz)
+    keepsWatchdog: true, stk500: { baud: 57600, flash: 30720 },
     memory: avrMemory(30720),
     usbIds: [usb('0403', '6001'), usb('1a86', '7523')] },   // (as the one at 5 V)
   // (the Arduino Mega 2560 R3, #10121: its headers' D0..D53 and A0..A15; its Serial on D0 and D1, through its ATmega16U2 the
@@ -119,6 +154,8 @@ const BOARD_ROWS = [
     uarts: { Serial: { tx: 'D1', rx: 'D0' }, Serial1: { tx: 'D18', rx: 'D19' }, Serial2: { tx: 'D16', rx: 'D17' }, Serial3: { tx: 'D14', rx: 'D15' } },
     spis: { SPI: { sck: 'D52', mosi: 'D51', miso: 'D50', ss: 'D53' } }, i2cs: { Wire: { scl: 'D21', sda: 'D20' } },
     nodeId: 'mega', ledName: 'LED L (D13)',
+    fqbn: 'arduino:avr:mega:cpu=atmega2560', avrPorts: MEGA_PORTS, pullUps: ['D20', 'D21'],   // (its SDA and SCL, 10 kΩ, RN1 of its schematic)
+    bootCycles: 13421797,   // (stk500v2, counted on Arduino's own stk500boot_v2_mega2560.hex: it waits for an upload at every reset, 0.84 s)
     memory: avrMemory(253952, 8192),
     usbIds: [usb('2341', '0010'), usb('2341', '0042'), usb('2a03', '0010'), usb('2a03', '0042'), usb('2341', '0210'), usb('2341', '0242'), usb('1a86', '7523')] },   // (its ATmega16U2, the ids Arduino's own boards.txt gives it; the CH340 of its clones)
   // (the Arduino Leonardo, #10121: its Serial its ATmega32U4's own USB, no pins of its own (`usbCdc`), Serial1 on D0 and D1; its SPI on
@@ -126,6 +163,8 @@ const BOARD_ROWS = [
   { id: 'arduino-leonardo', name: 'Arduino Leonardo', arch: 'avr', mcu: 'ATmega32U4', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(6), 'MISO', 'SCK', 'MOSI'], firmwares: ['hex', 'elf'], usbCdc: 'Serial',
     uarts: { Serial1: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'SCK', mosi: 'MOSI', miso: 'MISO', ss: 'D10' } }, i2cs: { Wire: { scl: 'D3', sda: 'D2' } },
     nodeId: 'leonardo', ledName: 'LED L (D13)',
+    fqbn: 'arduino:avr:leonardo', avrPorts: LEONARDO_PORTS,
+    bootCycles: 1744,   // (Caterina, counted on Arduino's own Caterina-Leonardo.hex: after a watchdog's reset it starts the program with no wait for an upload)
     memory: avrMemory(28672, 2560),
     usbIds: [usb('2341', '0036'), usb('2341', '8036'), usb('2a03', '0036'), usb('2a03', '8036')] },   // (its own USB, its bootloader's and its sketch's, Arduino's boards.txt's)
   // (SparkFun's Pro Micro at 5 V and 16 MHz, #10121, DEV-12640: the Leonardo's chip on a DIP-24, D11, D12, D13, A4 and A5 on no pin
@@ -133,6 +172,8 @@ const BOARD_ROWS = [
   { id: 'pro-micro', name: 'SparkFun Pro Micro', arch: 'avr', mcu: 'ATmega32U4', clockHz: 16e6, vio: 5, pins: [...digital(11), 'D14', 'D15', 'D16', 'D17', ...analog(4)], led: 'D17', ledOn: 0, firmwares: ['hex', 'elf'], usbCdc: 'Serial',
     uarts: { Serial1: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D15', mosi: 'D16', miso: 'D14', ss: 'D10' } }, i2cs: { Wire: { scl: 'D3', sda: 'D2' } },
     nodeId: 'micro', ledName: 'RX LED (D17)',
+    fqbn: 'arduino:avr:leonardo', avrPorts: PRO_MICRO_PORTS,   // (Arduino's core has no Pro Micro)
+    bootCycles: 1744,   // (taken as the Leonardo's)
     memory: avrMemory(28672, 2560),
     usbIds: [usb('1b4f', '9205'), usb('1b4f', '9206'), usb('2341', '8036')] },   // (its own USB, its bootloader's and its sketch's, SparkFun's pin data sheet's; its sketch's built as a Leonardo's)
   // (the same board at 3.3 V and 8 MHz, #10430: SparkFun's DEV-12587; another board, as the Pro Mini's: 8 MHz is the ATmega32U4's
@@ -140,6 +181,8 @@ const BOARD_ROWS = [
   { id: 'pro-micro-3v3', name: 'SparkFun Pro Micro 3.3 V', arch: 'avr', mcu: 'ATmega32U4', clockHz: 8e6, vio: 3.3, pins: [...digital(11), 'D14', 'D15', 'D16', 'D17', ...analog(4)], led: 'D17', ledOn: 0, firmwares: ['hex', 'elf'], usbCdc: 'Serial',
     uarts: { Serial1: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D15', mosi: 'D16', miso: 'D14', ss: 'D10' } }, i2cs: { Wire: { scl: 'D3', sda: 'D2' } },
     nodeId: 'micro', ledName: 'RX LED (D17)',
+    fqbn: 'arduino:avr:leonardo', cliProperties: ['build.f_cpu=8000000L'], avrPorts: PRO_MICRO_PORTS,
+    bootCycles: 1744,   // (#10430: SparkFun's own Caterina for 8 MHz not read: the same count taken for it)
     memory: avrMemory(28672, 2560),
     usbIds: [usb('1b4f', '9203'), usb('1b4f', '9204'), usb('2341', '8036')] },   // (SparkFun's own boards.txt's)
   { id: 'explorer-1632', name: 'Explorer 16/32', arch: 'pic24', mcu: 'PIC24FJ1024GB610', clockHz: 8e6, vio: 3.3, pins: pic24Pins(), firmwares: ['hex'], uarts: { UART: { tx: 'RF5', rx: 'RF4' } },

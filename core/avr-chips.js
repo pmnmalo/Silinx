@@ -2,22 +2,14 @@
 // The AVR chips the bench runs (#10121), as their engine needs them (core/bench-sim-avr.js, over avr8js): each one's
 // memories, its return address, the port pins its peripherals are on, the avr8js configuration of each; and the boards
 // they are on: each header pin's own port pin. What a chip adds goes here, not in the engine: a chip's datasheet and its
-// avr-libc header, a board's schematic and its Arduino variant (pins_arduino.h).
+// avr-libc header; a board's schematic and its Arduino variant (pins_arduino.h), its row in core/boards-mcu.js.
 //
 // A port pin is named as the datasheet names it ('PB5'), a pin with an ADC channel and no port 'ADC6'. Data, no avr8js:
 // its configurations by their names. Isomorphic ES module, no DOM.
+import { MCU_BOARDS, mcuBoard } from './boards-mcu.js';
 
-/** Optiboot's cycles from the reset to the program's start, the reset not the RESET pin's (which makes it wait for an
- *  upload): counted on Arduino's own optiboot_atmega328.hex. */
-export const BOOT_CYCLES = 26;
-
-/** The Arduino Mega 2560's bootloader's (stk500v2), counted the same way on Arduino's own stk500boot_v2_mega2560.hex: it
- *  waits for an upload at every reset, 0.84 s. */
-const MEGA_BOOT_CYCLES = 13421797;
-
-/** The Arduino Leonardo's (Caterina), counted on Arduino's own Caterina-Leonardo.hex: after a watchdog's reset it starts
- *  the program with no wait for an upload. */
-const CATERINA_CYCLES = 1744;
+/** An Arduino Uno's bootloader's cycles, Optiboot's (its row's `bootCycles`, core/boards-mcu.js). */
+export const BOOT_CYCLES = mcuBoard('arduino-uno').bootCycles;
 
 // ---- the ATmega2560's peripherals (its data sheet, DS40002211A, and avr-libc's iomxx0_1.h)
 // a 16-bit timer: its registers from TCCRnA on, its vectors from its capture's on, its pins
@@ -147,41 +139,11 @@ export const AVR_CHIPS = {
   },
 };
 
-// names in order, each its port pin: D0 PD0, D1 PD1…
-const named = (prefix, pins) => Object.fromEntries(pins.split(' ').map((p, i) => [`${prefix}${i}`, p]));
-
-const MEGA = {
-  ...named('D', ['PE0 PE1 PE4 PE5 PG5 PE3 PH3 PH4 PH5 PH6 PB4 PB5 PB6 PB7 PJ1 PJ0 PH1 PH0 PD3 PD2 PD1 PD0',
-    'PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PC7 PC6 PC5 PC4 PC3 PC2 PC1 PC0 PD7 PG2 PG1 PG0 PL7 PL6 PL5 PL4 PL3 PL2 PL1 PL0 PB3 PB2 PB1 PB0'].join(' ')),
-  ...named('A', 'PF0 PF1 PF2 PF3 PF4 PF5 PF6 PF7 PK0 PK1 PK2 PK3 PK4 PK5 PK6 PK7'),
-};
-const UNO = { ...named('D', 'PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7 PB0 PB1 PB2 PB3 PB4 PB5'), ...named('A', 'PC0 PC1 PC2 PC3 PC4 PC5') };
-
-// (its SPI on the ICSP header alone; A6 to A11 are D4, D6, D8, D9, D10 and D12)
-const LEONARDO = {
-  ...named('D', 'PD2 PD3 PD1 PD0 PD4 PC6 PD7 PE6 PB4 PB5 PB6 PB7 PD6 PC7'), ...named('A', 'PF7 PF6 PF5 PF4 PF1 PF0'),
-  MISO: 'PB3', SCK: 'PB1', MOSI: 'PB2',
-};
-// (SparkFun's names, the Leonardo's core's numbers; its bootloader taken as the Leonardo's Caterina, SparkFun's not read: its SPI on D14 to D16; D17 its RX LED's alone, on no header)
-const PRO_MICRO = { ...named('D', 'PD2 PD3 PD1 PD0 PD4 PC6 PD7 PE6 PB4 PB5 PB6'), D14: 'PB3', D15: 'PB1', D16: 'PB2', D17: 'PB0', ...named('A', 'PF7 PF6 PF5 PF4') };
-
-/** The boards (core/bench-doc.js's ids): their chip, their pins ({ D13: 'PB5' }), `boot`: their bootloader's cycles from a
- *  reset not the RESET pin's to the program, `pullUps`: the pins the board pulls up (a Mega's SDA and SCL, 10 kΩ, RN1 of its
- *  schematic; an Uno has none), `keepsWatchdog`: its bootloader leaves MCUSR and the watchdog as they are (the Pro Mini's,
- *  Arduino's ATmegaBOOT_168_atmega328.hex, run instruction by instruction: it reads neither and has no `wdr`), so after a
- *  watchdog reset, the watchdog on at 16 ms, its 22,209,788 cycles (1.39 s) never end: reset again until its power is cut. */
-export const AVR_BOARDS = {
-  'arduino-uno': { chip: 'atmega328p', pins: UNO, boot: BOOT_CYCLES },
-  'arduino-nano': { chip: 'atmega328p', pins: { ...UNO, A6: 'ADC6', A7: 'ADC7' }, boot: BOOT_CYCLES },
-  'arduino-mega': { chip: 'atmega2560', pins: MEGA, boot: MEGA_BOOT_CYCLES, pullUps: ['D20', 'D21'] },
-  'arduino-leonardo': { chip: 'atmega32u4', pins: LEONARDO, boot: CATERINA_CYCLES },
-  'arduino-pro-mini': { chip: 'atmega328p', pins: { ...UNO, A6: 'ADC6', A7: 'ADC7' }, keepsWatchdog: true },
-  // (#10430: Arduino's ATmegaBOOT_168_atmega328_pro_8MHz.hex does the same: 11,109,791 cycles, 1.39 s at 8 MHz)
-  'arduino-pro-mini-3v3': { chip: 'atmega328p', pins: { ...UNO, A6: 'ADC6', A7: 'ADC7' }, keepsWatchdog: true },
-  'pro-micro': { chip: 'atmega32u4', pins: PRO_MICRO, boot: CATERINA_CYCLES },
-  // (#10430: SparkFun's own Caterina for 8 MHz not read either: the same count taken for it)
-  'pro-micro-3v3': { chip: 'atmega32u4', pins: PRO_MICRO, boot: CATERINA_CYCLES },
-};
+/** The AVR boards, by id, from their rows (core/boards-mcu.js): their chip, their pins ({ D13: 'PB5' }), `boot` their bootloader's
+ *  cycles, `pullUps` the pins the board pulls up, `keepsWatchdog` a bootloader that leaves the watchdog as it is. */
+export const AVR_BOARDS = Object.fromEntries(MCU_BOARDS.filter((b) => b.avrPorts).map((b) => [b.id, {
+  chip: b.mcu.toLowerCase(), pins: b.avrPorts, ...(b.bootCycles ? { boot: b.bootCycles } : {}), ...(b.pullUps ? { pullUps: b.pullUps } : {}), ...(b.keepsWatchdog ? { keepsWatchdog: true } : {}),
+}]));
 
 /** A port pin's letter and bit ({ port: 'B', bit: 5 }), or null (an ADC channel with no port, no pin). */
 export function portPin(name) {

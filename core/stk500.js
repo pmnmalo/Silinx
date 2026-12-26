@@ -9,6 +9,7 @@
 //   const r = await stk500Upload(transport, flashBytes, { signature: [0x1e, 0x95, 0x0f], onProgress });
 //
 // Isomorphic ES module, no DOM.
+import { MCU_BOARDS } from './boards-mcu.js';
 
 /** The protocol's bytes (Atmel's AVR061, STK500 version 1). */
 export const STK = {
@@ -17,15 +18,11 @@ export const STK = {
   LOAD_ADDRESS: 0x55, UNIVERSAL: 0x56, PROG_PAGE: 0x64, READ_PAGE: 0x74, READ_SIGN: 0x75,
 };
 
-/** The Arduino boards' bootloaders (Optiboot; the Pro Mini's ATmegaBOOT): their baud rate, their chip, its signature and flash page, the flash the
- *  bootloader leaves the program (Optiboot's 512 bytes at its top). */
-export const BOOTLOADERS = {
-  'arduino-uno': { baud: 115200, chip: 'ATmega328P', signature: [0x1e, 0x95, 0x0f], page: 128, flash: 32256 },
-  'arduino-nano': { baud: 115200, chip: 'ATmega328P', signature: [0x1e, 0x95, 0x0f], page: 128, flash: 32256 },
-  // (#10121: its older bootloader, ATmegaBOOT_168's, 2 KB at its top)
-  'arduino-pro-mini': { baud: 57600, chip: 'ATmega328P', signature: [0x1e, 0x95, 0x0f], page: 128, flash: 30720 },
-  'arduino-pro-mini-3v3': { baud: 57600, chip: 'ATmega328P', signature: [0x1e, 0x95, 0x0f], page: 128, flash: 30720 },
-};
+// an ATmega328P's signature and flash page
+const ATMEGA328P = { signature: [0x1e, 0x95, 0x0f], page: 128 };
+/** The Arduino boards' bootloaders that speak it (Optiboot; the Pro Mini's ATmegaBOOT), all on an ATmega328P: their baud rate, their
+ *  chip, its signature and flash page, the flash the bootloader leaves the program (their rows' `stk500`, core/boards-mcu.js). */
+export const BOOTLOADERS = Object.fromEntries(MCU_BOARDS.filter((b) => b.stk500).map((b) => [b.id, { baud: b.stk500.baud, chip: b.mcu, ...ATMEGA328P, flash: b.stk500.flash }]));
 
 /** The command packets, as the programmer sends them (each ends with CRC_EOP). */
 export const packet = {
