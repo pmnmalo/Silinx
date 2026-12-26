@@ -30,5 +30,7 @@ export const CHIP_PT_PATTERNS = [
   [/^Output <(.*)> has no driver for (\d+) of its (\d+) bits\.$/, 'A saída <$1> não tem fonte em $2 dos seus $3 bits.'],
   [/^Whether the reset sets every register was not checked: (.*)\.$/, (m, why) => `Não se verificou se o reset inicializa todos os registos: ${t(why)}.`],
   [/^The reset is (\S+), active (high|low)\.$/, (m, r, l) => `O reset é ${r}, ativo a ${l === 'high' ? '1' : '0'}.`],
+  [/^No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too\.$/, 'Não se procurou um reset: não se viu nenhum registo que precise do seu valor inicial; um que não o tenha é desconhecido também na simulação.'],
+  [/^Input (\S+), active (high|low), sets (.*): one reset input must set every register\.$/, (m, r, l, names) => `A entrada ${r}, ativa a ${l === 'high' ? '1' : '0'}, inicializa ${and(names)}: uma só entrada de reset tem de inicializar todos os registos.`],
   [/^"(.*)" Line (\d+): a (\d+) x (\d+) multiplier, about (.*) on (\w+)\.$/, '"$1" Linha $2: um multiplicador de $3 x $4, cerca de $5 em $6.'],
 ];

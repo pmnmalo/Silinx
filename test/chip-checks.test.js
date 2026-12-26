@@ -21,6 +21,7 @@ const verilog = (ports, body) => ({ path: 'm.v', lang: 'verilog', text: `module 
 const said = r => [...r.diags.map(d => `${d.severity} ${d.check} ${d.line}: ${d.message}`), ...r.notes];
 const check = (src, o) => { const r = chipCheck([src].flat(), 'm', o); assert.equal(r.ok, !r.diags.some(d => d.severity === 'error')); assert.equal(!!r.input, r.ok, 'the flat Verilog of an accepted design alone'); return said(r); };
 const both = (name, V, L, want) => test(name, () => { assert.deepEqual(check(V), want('vhdl')); assert.deepEqual(check(L), want('verilog')); });
+const NONE = 'No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.';
 const HIGH = 'The reset is rst, active high.';
 const noReset = (n, line, why = 'the design has no reset input that sets it.') => `error chip-no-reset ${line}: Register <${n}> has a known value at the start of the simulation, and an unknown one on a chip: ${why}`;
 
@@ -46,17 +47,17 @@ both('#11127 a reset made by a counter from its initial value is refused, with w
 
 both('#11127 inputs through registers with initial values and no reset: accepted, their value is the input\'s after two clocks',
   vhdl('clk, d : in std_logic; q : out std_logic', "  signal a, b : std_logic := '0';", '  process (clk) begin if rising_edge(clk) then a <= d; b <= a; end if; end process;\n  q <= b;'),
-  verilog('input clk, input d, output q', '  reg a = 0, b = 0;\n  assign q = b;\n  always @(posedge clk) begin a <= d; b <= a; end'), () => []);
+  verilog('input clk, input d, output q', '  reg a = 0, b = 0;\n  assign q = b;\n  always @(posedge clk) begin a <= d; b <= a; end'), () => [NONE]);
 
 const MEM = (n, w) => `Memory <mem> (${n} x ${w}) becomes ${n * w} flip-flops on a chip, about`;
 const ram = (l, addr, init) => (l === 'vhdl'
   ? vhdl(`clk, we : in std_logic; a : in std_logic_vector(${addr - 1} downto 0); d : in std_logic_vector(7 downto 0); q : out std_logic_vector(7 downto 0)`, `  type t is array (0 to ${2 ** addr - 1}) of std_logic_vector(7 downto 0);\n  signal mem : t${init ? ' := (others => x"3C")' : ''};`, "  process (clk) begin if rising_edge(clk) then if we = '1' then mem(to_integer(unsigned(a))) <= d; end if; q <= mem(to_integer(unsigned(a))); end if; end process;")
   : verilog(`input clk, input we, input [${addr - 1}:0] a, input [7:0] d, output reg [7:0] q`, `  integer i;\n  reg [7:0] mem [0:${2 ** addr - 1}];\n${init ? `  initial for (i = 0; i < ${2 ** addr}; i = i + 1) mem[i] = 8'h3C;\n` : ''}  always @(posedge clk) begin if (we) mem[a] <= d; q <= mem[a]; end`));
 const memLine = l => (l === 'vhdl' ? 5 : 3);
-both('#11127 a written memory: a warning with its area', ram('vhdl', 4), ram('verilog', 4), l => [`warning chip-memory ${memLine(l)}: ${MEM(16, 8)} 4900 um2 on SKY130.`]);
-both('#11127 a written memory of 1 KB, the limit: a warning', ram('vhdl', 10), ram('verilog', 10), l => [`warning chip-memory ${memLine(l)}: ${MEM(1024, 8)} 0.31 mm2 on SKY130.`]);
+both('#11127 a written memory: a warning with its area', ram('vhdl', 4), ram('verilog', 4), l => [`warning chip-memory ${memLine(l)}: ${MEM(16, 8)} 4900 um2 on SKY130.`, NONE]);
+both('#11127 a written memory of 1 KB, the limit: a warning', ram('vhdl', 10), ram('verilog', 10), l => [`warning chip-memory ${memLine(l)}: ${MEM(1024, 8)} 0.31 mm2 on SKY130.`, NONE]);
 both('#11127 a written memory past the limit: refused', ram('vhdl', 11), ram('verilog', 11),
-  l => [`warning chip-memory ${memLine(l)}: ${MEM(2048, 8)} 0.62 mm2 on SKY130.`, `error chip-memory-size ${memLine(l)}: The design's written memories hold 16384 bits, all flip-flops on a chip: at most ${MEMORY_LIMIT}.`]);
+  l => [`warning chip-memory ${memLine(l)}: ${MEM(2048, 8)} 0.62 mm2 on SKY130.`, `error chip-memory-size ${memLine(l)}: The design's written memories hold 16384 bits, all flip-flops on a chip: at most ${MEMORY_LIMIT}.`, NONE]);
 
 test('#11127 a written memory with first contents is refused, in VHDL and in Verilog', () => {
   for (const l of ['vhdl', 'verilog']) {
@@ -66,9 +67,9 @@ test('#11127 a written memory with first contents is refused, in VHDL and in Ver
   }
 });
 
-both('#11127 a ROM is accepted, no message',
+both('#11127 a ROM is accepted, no warning',
   vhdl('clk : in std_logic; a : in std_logic_vector(1 downto 0); q : out std_logic_vector(3 downto 0)', '  type t is array (0 to 3) of std_logic_vector(3 downto 0);\n  constant rom : t := (x"1", x"4", x"9", x"0");', '  process (clk) begin if rising_edge(clk) then q <= rom(to_integer(unsigned(a))); end if; end process;'),
-  verilog('input clk, input [1:0] a, output reg [3:0] q', "  reg [3:0] rom [0:3];\n  initial begin rom[0] = 1; rom[1] = 4; rom[2] = 9; rom[3] = 0; end\n  always @(posedge clk) q <= rom[a];"), () => []);
+  verilog('input clk, input [1:0] a, output reg [3:0] q', "  reg [3:0] rom [0:3];\n  initial begin rom[0] = 1; rom[1] = 4; rom[2] = 9; rom[3] = 0; end\n  always @(posedge clk) q <= rom[a];"), () => [NONE]);
 
 both('#11127 a vendor\'s primitive is refused by its name; the registers of a clock through a buffer checked all the same',
   { path: 'm.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;
@@ -88,36 +89,36 @@ end a;
 both('#11127 an asynchronous load of a value that is not constant is refused',
   vhdl('clk, l, d, v : in std_logic; q : out std_logic', '', "  process (clk, l, v) begin\n    if l = '1' then q <= v;\n    elsif rising_edge(clk) then q <= d; end if;\n  end process;"),
   verilog('input clk, input l, input d, input v, output reg q', '  always @(posedge clk or posedge l)\n    if (l) q <= v; else q <= d;'),
-  l => [`error chip-async-load ${l === 'vhdl' ? 7 : 3}: Register <q> is loaded asynchronously with a value that is not constant: no cell of the chip does it. Load it on the clock edge.`]);
+  l => [`error chip-async-load ${l === 'vhdl' ? 7 : 3}: Register <q> is loaded asynchronously with a value that is not constant: no cell of the chip does it. Load it on the clock edge.`, NONE]);
 
 both('#11127 an asynchronous set and reset together are accepted',
   vhdl('clk, r, s, d : in std_logic; q : out std_logic', '', "  process (clk, r, s) begin if r = '1' then q <= '0'; elsif s = '1' then q <= '1'; elsif rising_edge(clk) then q <= d; end if; end process;"),
-  verilog('input clk, input r, input s, input d, output reg q', '  always @(posedge clk or posedge r or posedge s) if (r) q <= 0; else if (s) q <= 1; else q <= d;'), () => []);
+  verilog('input clk, input r, input s, input d, output reg q', '  always @(posedge clk or posedge r or posedge s) if (r) q <= 0; else if (s) q <= 1; else q <= d;'), () => [NONE]);
 
 both('#11127 a latch: a warning',
   vhdl('g, d : in std_logic; q : out std_logic', '', "  process (g, d) begin if g = '1' then q <= d; end if; end process;"),
   verilog('input g, input d, output reg q', '  always @* if (g) q = d;'),
-  l => [`warning chip-latch ${l === 'vhdl' ? 6 : 2}: Signal <q> is a latch: LibreLane stops at one unless the project says it is meant.`]);
+  l => [`warning chip-latch ${l === 'vhdl' ? 6 : 2}: Signal <q> is a latch: LibreLane stops at one unless the project says it is meant.`, NONE]);
 
 both('#11127 a three-state port: a warning',
   vhdl('oe, d : in std_logic; p : inout std_logic; q : out std_logic', '', "  p <= d when oe = '1' else 'Z';\n  q <= p;"),
   verilog('input oe, input d, inout p, output q', "  assign p = oe ? d : 1'bz;\n  assign q = p;"),
-  l => [`warning chip-tristate ${l === 'vhdl' ? 6 : 2}: Signal <p> is three-state: it takes three-state cells, and Tiny Tapeout's bidirectional pins need an output enable (uio_oe) in place of it.`]);
+  l => [`warning chip-tristate ${l === 'vhdl' ? 6 : 2}: Signal <p> is three-state: it takes three-state cells, and Tiny Tapeout's bidirectional pins need an output enable (uio_oe) in place of it.`, NONE]);
 
 both('#11127 an output with no driver, or some of its bits, is refused',
   vhdl('a : in std_logic; y, z : out std_logic; w : out std_logic_vector(3 downto 0)', '', '  y <= a;\n  w(0) <= a; w(2) <= a;'),
   verilog('input a, output y, output z, output [3:0] w', '  assign y = a;\n  assign w[0] = a, w[2] = a;'),
-  l => [`error chip-undriven ${l === 'vhdl' ? 2 : 1}: Output <z> has no driver.`, `error chip-undriven ${l === 'vhdl' ? 2 : 1}: Output <w> has no driver for 2 of its 4 bits.`]);
+  l => [`error chip-undriven ${l === 'vhdl' ? 2 : 1}: Output <z> has no driver.`, `error chip-undriven ${l === 'vhdl' ? 2 : 1}: Output <w> has no driver for 2 of its 4 bits.`, NONE]);
 
 both('#11127 a clock made by logic: a warning',
   vhdl('clk, rst, d : in std_logic; q : out std_logic', '  signal c : std_logic;', "  process (clk) begin if rising_edge(clk) then if rst = '1' then c <= '0'; else c <= not c; end if; end if; end process;\n  process (c) begin if rising_edge(c) then q <= d; end if; end process;"),
   verilog('input clk, input rst, input d, output reg q', '  reg c;\n  always @(posedge clk) if (rst) c <= 0; else c <= ~c;\n  always @(posedge c) q <= d;'),
-  l => [`warning chip-clock ${l === 'vhdl' ? 7 : 4}: Signal <c> is a clock made by logic: the chip's timing is checked for the clocks that come from a pin.`]);
+  l => [`warning chip-clock ${l === 'vhdl' ? 7 : 4}: Signal <c> is a clock made by logic: the chip's timing is checked for the clocks that come from a pin.`, NONE]);
 
 both('#11127 a multiplier: its area said',
   vhdl('a, b : in std_logic_vector(15 downto 0); p : out std_logic_vector(31 downto 0)', '', '  p <= std_logic_vector(unsigned(a) * unsigned(b));'),
   verilog('input [15:0] a, input [15:0] b, output [31:0] p', '  assign p = a * b;'),
-  l => [`"m.${l === 'vhdl' ? 'vhd' : 'v'}" Line ${l === 'vhdl' ? 6 : 2}: a 16 x 16 multiplier, about 8600 um2 on SKY130.`]);
+  l => [`"m.${l === 'vhdl' ? 'vhd' : 'v'}" Line ${l === 'vhdl' ? 6 : 2}: a 16 x 16 multiplier, about 8600 um2 on SKY130.`, NONE]);
 
 test('#11127 a VHDL process variable: one that keeps its value is a register, one assigned before it is read is not', () => {
   const src = (init, tmp) => vhdl('clk, rst : in std_logic; q : out std_logic', '', `  process (clk)
@@ -147,7 +148,7 @@ test('#11127 the reset asked for: its bit, its level, either when not said; one 
   assert.deepEqual(check(src, { reset: { port: 'b[1]' } }), ['The reset is b[1], active low.']);
   assert.deepEqual(check(src, { reset: { port: 'B(1)', high: false } }), ['The reset is b[1], active low.']);
   assert.deepEqual(check(src, { reset: { port: 'b[1]', high: true } }), [noReset('q', 1, 'the reset b[1] does not set it.'), 'The reset is b[1], active high.']);
-  assert.deepEqual(check(src, { reset: { port: 'b[0]', high: true } }), [noReset('q', 1, 'the reset b[0] does not set it.'), 'The reset is b[0], active high.']);
+  assert.deepEqual(check(src, { reset: { port: 'b[0]', high: true } }), [noReset('q', 1, 'the reset b[0] does not set it.'), 'The reset is b[0], active high.', 'Input b[1], active low, sets q: one reset input must set every register.']);
   assert.throws(() => check(src, { reset: { port: 'rst' } }), { message: "reset: the design has no one-bit input 'rst'" });
 });
 
@@ -167,7 +168,7 @@ test('#11127 a register that an input alone loads is not reset by it', () => {
 test('#11127 a design with errors: its own, nothing checked; one that cannot be built: why', () => {
   const r = chipCheck([verilog('input a, output y', '  assign y = b;')], 'm');
   assert.deepEqual([r.ok, r.input, r.diags.length > 0, r.diags.every(d => d.severity === 'error')], [false, null, true, true]);
-  assert.deepEqual(check(vhdl('a : in std_logic; q : out std_logic', '', '  process begin q <= a; wait for 10 ns; end process;')).length, 1);
+  assert.deepEqual(check(vhdl('a : in std_logic; q : out std_logic', '', '  process begin q <= a; wait for 10 ns; end process;')), ['error chip-synthesis 6: an initial block that reads the input a cannot be synthesized (line 6)', NONE]);
 });
 
 test('#11127 the check leaves the design as it was: the same answer again, its signals at their initial values', () => {
@@ -177,6 +178,32 @@ test('#11127 the check leaves the design as it was: the same answer again, its s
   assert.deepEqual(resetCheck(d).dead.map(x => x.name), a.dead.map(x => x.name));
 });
 
+// a counter a and a counter b, their resets as each case has them
+const two = (ports, resetA, resetB) => verilog(`input clk, ${ports}, output reg [3:0] a = 1, output reg [3:0] b = 2`, `  always @(posedge clk) begin\n    if (${resetA}) a <= 1; else a <= a + 1'b1;\n    if (${resetB}) b <= 2; else b <= b + a;\n  end`);
+test('#11127 the reset found whatever its name and its level, and always said', () => {
+  for (const [port, on, level] of [['rst_n', '!rst_n', 'low'], ['reset', 'reset', 'high'], ['go', 'go', 'high'], ['run', '!run', 'low']]) {
+    assert.deepEqual(check(two(`input ${port}`, on, on)), [`The reset is ${port}, active ${level}.`], port);
+  }
+  // (a synchronous reset active low, in VHDL)
+  assert.deepEqual(check(vhdl('clk, res_n : in std_logic; q : out std_logic', "  signal a : std_logic := '1';", "  process (clk) begin if rising_edge(clk) then if res_n = '0' then a <= '1'; else a <= not a; end if; end if; end process;\n  q <= a;")), ['The reset is res_n, active low.']);
+});
+
+test('#11127 two resets: each its own registers, refused, the second said; either sets all, accepted, the one taken said; both needed, refused', () => {
+  const ab = 'input rst_a, input rst_b';
+  assert.deepEqual(check(two(ab, 'rst_a', '!rst_b')), [noReset('b', 1, 'the reset rst_a does not set it.'), 'The reset is rst_a, active high.', 'Input rst_b, active low, sets b: one reset input must set every register.']);
+  assert.deepEqual(check(two(ab, 'rst_a | rst_b', 'rst_a | rst_b')), ['The reset is rst_a, active high.']);
+  assert.deepEqual(check(two(ab, 'rst_a & rst_b', 'rst_a & rst_b')), [noReset('a', 1), noReset('b', 1)]);
+  // (an input that is not the reset, asked for: refused, the one that is said)
+  assert.deepEqual(check(two('input en, input rst', 'rst', 'rst'), { reset: { port: 'en', high: true } }),
+    [noReset('a', 1, 'the reset en does not set it.'), noReset('b', 1, 'the reset en does not set it.'), 'The reset is en, active high.', 'Input rst, active high, sets a, b: one reset input must set every register.']);
+});
+
+test('#11127 what the check cannot see (the specification says it): a register with no initial value and no reset, a power-up state too rare to be drawn', () => {
+  assert.deepEqual(check(verilog('input clk, output reg q', '  always @(posedge clk) q <= ~q;')), [NONE]);
+  // (c stops for good at one of its 2^32 values)
+  assert.deepEqual(check(verilog('input clk, output reg [31:0] c = 0', "  always @(posedge clk) c <= c == 32'hdeadbeef ? c : 0;")), [NONE]);
+});
+
 // ---- the examples (the study, #11108: their netlists after LibreLane and after Yosys simulated from unknown registers)
 const names = (r, c) => r.diags.filter(d => d.check === c).map(d => /<([^>]+)>/.exec(d.message)[1]).sort();
 test('#11127 traffic-fpga: the display\'s two registers alone, the reset sw(0)', () => {
@@ -184,14 +211,50 @@ test('#11127 traffic-fpga: the display\'s two registers alone, the reset sw(0)',
   assert.deepEqual(said(r), [noReset('u_display.count', 28, 'the reset sw(0) does not set it.'), noReset('u_display.sel', 29, 'the reset sw(0) does not set it.'), 'The reset is sw(0), active high.']);
   assert.deepEqual(r.diags.map(d => d.file), ['src/sevenseg.v', 'src/sevenseg.v']);
 });
+const start = (n) => noReset(n, 0).slice('error chip-no-reset 0: '.length);
+const at = r => r.diags.map(d => `${d.file}:${d.line} ${d.message}`);
+const boot = (file, line, n, names) => `${file}:${line} Register <boot> makes the reset of ${n} registers (${names}) by counting from its initial value, which a chip does not have: reset them from an input.`;
 test('#11127 isqrt-fpga: its reset made by boot, and its display', () => {
   const r = chipCheck(example('isqrt-fpga').design, 'isqrt_top');
-  assert.deepEqual([names(r, 'chip-power-up'), names(r, 'chip-no-reset'), r.diags.length], [['boot'], ['display.count', 'display.sel'], 3]);
+  assert.deepEqual([r.ok, at(r), r.notes], [false, [boot('src/isqrt_top.vhd', 36, 6, 'sqrt.ap_cs_fsm, sqrt.ap_r_remainder_vld_reg, remainder, sqrt.ap_r_left and 2 more'),
+    `src/sevenseg.vhd:24 ${start('display.count')}`, `src/sevenseg.vhd:25 ${start('display.sel')}`], []]);
 });
 test('#11127 micro80-fpga: its reset made by boot, its memory\'s contents and its size', () => {
-  const r = chipCheck(example('micro80-fpga').design, 'micro80_top');
-  assert.deepEqual([names(r, 'chip-power-up'), names(r, 'chip-memory-contents'), names(r, 'chip-memory')], [['boot'], ['memory'], ['cpu.rbank', 'memory']]);
-  assert.equal(r.diags.filter(d => d.check === 'chip-memory-size').length, 1);
+  const r = chipCheck(example('micro80-fpga').design, 'micro80_top'), top = 'src/micro80_top.vhd', cpu = 'src/light8080.vhdl';
+  assert.deepEqual([r.ok, at(r), r.notes], [false, [
+    `${cpu}:215 Memory <cpu.rbank> (16 x 8) becomes 128 flip-flops on a chip, about 4900 um2 on SKY130.`,
+    `${top}:52 Memory <memory> (1024 x 8) becomes 8192 flip-flops on a chip, about 0.31 mm2 on SKY130.`,
+    `${top}:52 The design's written memories hold 8320 bits, all flip-flops on a chip: at most 8192.`,
+    boot(top, 42, 11, 'cpu.ir, cpu.ucode, cpu.uc_addr, cpu.uc_ret_addr and 7 more'), `${cpu}:207 ${start('cpu.do')}`,
+    `${top}:52 Memory <memory> is written and has first contents, which a chip loses: make it a constant, or have the design write them after its reset.`,
+    `${top}:58 ${start('digits')}`, `${top}:59 ${start('leds')}`, `${top}:60 ${start('count')}`, `src/sevenseg.vhd:24 ${start('display.count')}`, `src/sevenseg.vhd:25 ${start('display.sel')}`,
+    `${cpu}:200 ${start('cpu.t2')}`, `${top}:61 ${start('flag')}`], []]);
+});
+
+// the example with a reset from an input, rst, in place of its counter's, as the study's chip versions: `edits` of its top, those of its display's
+const BOOT = /^ *signal (boot|rst) .*\n| *if boot \/= "1+" then boot <= boot \+ 1; end if;\n| *rst <= '1' when boot .*\n/gm;
+const edited = (text, edits) => edits.reduce((t, [from, to]) => { assert.ok(t.includes(from), from); return t.replace(from, () => to); }, text);
+const chipVersion = (name, top, edits) => example(name).design.map(s => {
+  if (/sevenseg/.test(s.path)) return { ...s, text: edited(s.text, [['Port ( clk ', 'Port ( rst : in STD_LOGIC; clk '], ['if count = REFRESH - 1 then', 'if rst = \'1\' then count <= 0; sel <= "00"; elsif count = REFRESH - 1 then']]) };
+  if (!s.path.endsWith(top)) return s;
+  return { ...s, text: edited(s.text.replace(BOOT, ''), [['Port ( clk ', 'Port ( rst : in STD_LOGIC; clk '], ['port map ( clk => clk, digits', 'port map ( clk => clk, rst => rst, digits'], ...edits]) };
+});
+test('#11127 isqrt-fpga with a reset from an input (the study\'s chip version): accepted', () => {
+  assert.deepEqual(said(chipCheck(chipVersion('isqrt-fpga', 'isqrt_top.vhd', [
+    ['            sw_meta <= swOn;', "            if rst = '1' then sw_meta <= (others => '0'); n <= (others => '0'); remainder <= (others => '0'); root <= (others => '0'); else\n            sw_meta <= swOn;"],
+    ['root <= unsigned(root_now); end if;', 'root <= unsigned(root_now); end if;\n            end if;'],
+  ]), 'isqrt_top')), [HIGH]);
+});
+test('#11127 micro80-fpga with a reset from an input, its program a constant and 32 bytes of memory (the study\'s chip version): accepted', () => {
+  const r = chipCheck(chipVersion('micro80-fpga', 'micro80_top.vhd', [
+    ['    signal memory   : memory_t := PROGRAM_BYTES;', '    type ram_t is array (0 to 31) of STD_LOGIC_VECTOR (7 downto 0);\n    signal ram : ram_t;'],
+    ['addr(15 downto 10) = "000000" then', 'addr(15 downto 8) = "00000011" then'],
+    ['memory(to_integer(unsigned(addr(9 downto 0)))) <= data_out;', 'ram(to_integer(unsigned(addr(4 downto 0)))) <= data_out;'],
+    ['mem_data <= memory(to_integer(unsigned(addr(9 downto 0))));', "if addr(9) = '1' then mem_data <= ram(to_integer(unsigned(addr(4 downto 0)))); else mem_data <= PROGRAM_BYTES(to_integer(unsigned(addr(6 downto 0)))); end if;"],
+    ['            sw_meta <= swOn;', "            if rst = '1' then sw_meta <= (others => '0'); sw_sync <= (others => '0'); io_last <= '0'; io_data <= (others => '0'); digits <= (others => '1'); leds <= (others => '0'); count <= 0; flag <= '0'; else\n            sw_meta <= swOn;"],
+    ['                count <= count + 1;\n            end if;', '                count <= count + 1;\n            end if;\n            end if;'],
+  ]), 'micro80_top');
+  assert.deepEqual([r.ok, r.diags.map(d => d.message), r.notes], [true, ['Memory <cpu.rbank> (16 x 8) becomes 128 flip-flops on a chip, about 4900 um2 on SKY130.', 'Memory <ram> (32 x 8) becomes 256 flip-flops on a chip, about 9700 um2 on SKY130.'], [HIGH]]);
 });
 test('#11127 traffic-fpga with a reset for its display (the study\'s chip version): accepted', () => {
   const edit = (text, from, to) => { assert.ok(text.includes(from), from); return text.replace(from, to); };

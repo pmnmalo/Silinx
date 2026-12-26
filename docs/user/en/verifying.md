@@ -57,7 +57,8 @@ registers your reset leaves out, a reset made by counting at power-up, a memory 
 parts (`BUFG`, block RAMs, clock managers). It also warns of latches, three-state signals, clocks made by logic and written
 memories, which become flip-flops: 1 KB takes about 0.31 mm² on SKY130, an open process.
 
-Each message has its file and line. The check says which input it took as the reset.
+Each message has its file and line. The check says which input it took as the reset: make sure it is the one you mean.
+It tries a few power-ups, not all of them, so a design it accepts can still have a fault: simulate it with its reset too.
 
 ## Coverage
 

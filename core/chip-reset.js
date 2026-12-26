@@ -4,11 +4,12 @@
 // the power-up, and which the simulation as it is (from the initial values) knows, is one the chip starts without. No
 // X: a comparison with an unknown value would take a branch the chip may not take. Isomorphic (no DOM, no Node APIs).
 //
-//   resetCheck(design, { reset }) = { reset, dead, causes, failed }
+//   resetCheck(design, { reset }) = { reset, dead, causes, other, failed }
 //     reset: { port, high } asked ('rst', 'btn(0)', high left out: either); none: the input that sets the most registers
-//     -> reset: { name, sig, bit, high } used, or null; dead: [{ name, sig?, line, file, mem }] the registers left unknown;
+//     -> reset: { name, sig, bit, high } used, or null (none sets a register, or none is needed); dead: [{ name, sig?, line, file, mem }] the registers left unknown;
 //        causes: [{ name, file, line, of: [name] }] the registers that make the others' reset by counting from their own initial
-//        value; failed: why the simulation did not run (nothing said of the registers then), or null
+//        value; other: { name, high, of: [name] } the input that sets registers `reset` leaves unknown (a second reset), or
+//        null; failed: why the simulation did not run (nothing said of the registers then), or null
 import { Simulator } from './simulator.js';
 import { clocksOf } from './schematic.js';
 import * as V from './values.js';
@@ -165,7 +166,7 @@ export function resetCheck(design, { reset = null } = {}) {
     return { dead, values };
   };
 
-  const failed = () => ({ reset: null, dead: [], causes: [], failed: failure || 'its registers could not be read' });
+  const failed = () => ({ reset: null, dead: [], causes: [], other: null, failed: failure || 'its registers could not be read' });
   let rst = null;
   if (reset) {
     const asked = bits.filter(b => plain(b.name) === plain(reset.port));
@@ -182,8 +183,15 @@ export function resetCheck(design, { reset = null } = {}) {
   if (!r) return failed();
   const causes = r.dead.size ? countersOf(r.dead) : [];
   const caused = new Set(causes.flatMap(c => c.of));
+  // (a design with two resets: the one that sets what the first leaves)
+  const left = new Set([...r.dead].filter(i => !caused.has(i)));
+  let other = rst && left.size ? findReset(bits.filter(b => b.sig !== rst.sig || b.bit !== rst.bit), left, w => deadWith(w, { pairs: 1 })) : null;
+  if (other) {
+    const still = deadWith(other, { wide: true })?.dead, of = still ? [...left].filter(i => !still.has(i)) : [];
+    other = of.length ? { name: other.name, high: other.high, of: of.map(i => said(state[i]).name) } : null;
+  }
   new Simulator(design, { maxWaveEvents: 0 });   // (the design's signals at their initial values again)
-  return { reset: rst, dead: [...r.dead].filter(i => !caused.has(i)).map(i => said(state[i])), causes: causes.map(c => ({ ...said(state[c.i]), of: c.of.map(i => said(state[i]).name) })), failed: null };
+  return { reset: rst, dead: [...left].map(i => said(state[i])), other, causes: causes.map(c => ({ ...said(state[c.i]), of: c.of.map(i => said(state[i]).name) })), failed: null };
 
   // the registers that make a reset by counting: whatever the power-up and the inputs they stop at one value, not their
   // initial one, and, kept at their initial value alone (with the memories, whose lost contents a program's registers

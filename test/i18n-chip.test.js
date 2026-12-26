@@ -28,6 +28,8 @@ test('#11127 the messages of Check for a Chip in Portuguese', async () => {
     ['Output <w> has no driver for 2 of its 4 bits.', 'A saída <w> não tem fonte em 2 dos seus 4 bits.'],
     ['Whether the reset sets every register was not checked: it takes too long.', 'Não se verificou se o reset inicializa todos os registos: demora demasiado.'],
     ['The reset is rst_n, active low.', 'O reset é rst_n, ativo a 0.'],
+    ['No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.', 'Não se procurou um reset: não se viu nenhum registo que precise do seu valor inicial; um que não o tenha é desconhecido também na simulação.'],
+    ['Input rst_b, active low, sets a, b, c, d and 2 more: one reset input must set every register.', 'A entrada rst_b, ativa a 0, inicializa a, b, c, d e mais 2: uma só entrada de reset tem de inicializar todos os registos.'],
     ['"m.v" Line 2: a 16 x 16 multiplier, about 8600 um2 on SKY130.', '"m.v" Linha 2: um multiplicador de 16 x 16, cerca de 8600 um2 em SKY130.'],
   ]) assert.equal(t(en), pt);
 });

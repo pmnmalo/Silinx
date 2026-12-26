@@ -67,6 +67,8 @@ export function chipCheck(sources, top, { reset = null } = {}) {
     if (r.failed) add('warning', 'chip-reset', { file: design.top.file, line: design.top.mod?.loc?.line }, `Whether the reset sets every register was not checked: ${r.failed}.`);
     registers(r, add);
     if (used) notes.push(`The reset is ${used.name}, active ${used.high ? 'high' : 'low'}.`);
+    else if (!r.failed && !r.dead.length && !r.causes.length) notes.push('No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.');
+    if (r.other) notes.push(`Input ${r.other.name}, active ${r.other.high ? 'high' : 'low'}, sets ${list(r.other.of)}: one reset input must set every register.`);
   }
   if (diags.some(d => d.severity === 'error')) return result(used);
   try {

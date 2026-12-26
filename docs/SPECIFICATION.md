@@ -3995,9 +3995,19 @@ its complement, with the reset held for 40 clock cycles, the other inputs at fix
 simulation from the initial values knows its value and the power-ups end with others. So a synchronizer, which takes its
 input's value, needs no reset; a register with no initial value that only a power-up counter resets is refused; and one
 the simulation itself leaves unknown is not reported, since the simulation shows it. The reset is the input, or the bit
-of one, that sets the most registers; the check says which it took and its level. A power-up that stops the simulation
+of one, that sets the most registers, whatever its name; the check always says which it took and its level, or that no reset was looked
+for since no register needs one. A second input that sets what the first leaves is said too, the design still refused: one
+reset input must set every register. A power-up that stops the simulation
 (a VHDL index out of its range) is drawn again; when nearly all do, a warning says that the reset was not checked. A
 design with a vendor's primitive other than a buffer has its reset checked once the primitive is gone.
+
+An accepted design is one where nothing was found, not a proof. The power-ups do not see:
+
+- a wrong state that few power-ups lead to (one value of a wide register where it stays): a few are drawn, always the same;
+- a register with neither an initial value nor a reset, unknown in the simulation too, and the value a latch keeps;
+- a reset held for fewer than 40 clock cycles, and inputs that change while it is held (they stay at fixed values);
+- the instant the reset ends: its setup to the clock, a metastable value, clocks not in step (all get the same edges);
+- what the design does after its reset, nor whether the values its reset sets are the right ones.
 
 ## Unbounded proofs
 
