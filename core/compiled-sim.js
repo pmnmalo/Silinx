@@ -34,7 +34,7 @@
 // Isomorphic ES module (browser + Node), no DOM.
 import { toVerilog } from './synth-verilog.js';
 import { scriptFunction } from './trusted-types.js';
-import { scriptTopError } from '../packages/silinx-fpga/src/parts.js';
+import { scriptTopError, tellRecursion } from '../packages/silinx-fpga/src/parts.js';
 import { PRIMITIVE_MODELS, bramInit, simprimCell } from './compiled-prims.js';
 import { gateModel } from './compiled-tables.js';
 import { designLevels } from './emulate-headers.js';
@@ -87,7 +87,7 @@ export async function netlistOf(design, { run, words = true }) {
   const lines = [];
   let out;
   try {
-    out = await run(['-q', '-p', `${lib ? 'read_verilog silinx_cs_prims.v; ' : ''}read_verilog -sv ${v.top}_cs.v; ${prepCommands(v.top, { gates: gateLevel(v.primitives), names: !logicCells(v.primitives) })}; write_json ${v.top}_cs.json`], files, l => lines.push(l));
+    out = await tellRecursion(run, v.recursive)(['-q', '-p', `${lib ? 'read_verilog silinx_cs_prims.v; ' : ''}read_verilog -sv ${v.top}_cs.v; ${prepCommands(v.top, { gates: gateLevel(v.primitives), names: !logicCells(v.primitives) })}; write_json ${v.top}_cs.json`], files, l => lines.push(l));
   } catch (e) { throw new CompileError(lines.find(l => /^ERROR:/.test(l))?.replace(/^ERROR:\s*/, '') || e.message); }
   const text = out[`${v.top}_cs.json`];
   if (!text) throw new CompileError('Yosys wrote no netlist');

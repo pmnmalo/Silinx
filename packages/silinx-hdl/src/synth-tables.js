@@ -13,7 +13,7 @@ const SWAPPED = ['a', 'b', 'c', 'base', 'index', 'left', 'right', 'start', 'coun
 /** { call, romRef, tabulate } of toVerilog. */
 export function mountTables(ctx) {
   const {
-    name, tables, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt, uniq, wOf
+    name, tables, recursive, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt, uniq, wOf
   } = ctx;
 
   // ---------------- expressions of few input bits, as tables
@@ -223,6 +223,7 @@ export function mountTables(ctx) {
     }
     if (!f || !f.body) fail(`function ${n.name || ''} cannot be synthesized (no body)`, n);
     if (!funcName.has(f)) {
+      if (f.recursive) recursive.push(`'${f.name}'${f.loc ? ` (${f.file || ''}:${f.loc.line})` : ''} calls itself more times than the synthesis can tell: write it with a loop, or give its integer argument a range of 128 values at most`);
       const fname = esc(uniq(`fn_${(f.name || 'f').replace(/[^\w]/g, '_')}`));
       funcName.set(f, fname);
       const fctx = { fn: f, locals: new Map(), base: fname, flags: [], level: f.level };
