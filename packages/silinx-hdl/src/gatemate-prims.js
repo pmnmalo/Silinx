@@ -150,7 +150,7 @@ const IN_SET = "PULLUP, PULLDOWN, KEEPER, SCHMITT_TRIGGER, FF_IBF : std_ulogic :
 const OUT_SET = "DRIVE, SLEW : string := \"UNDEFINED\"; FF_OBF : std_ulogic := 'X'; DELAY_OBF : std_logic_vector(3 downto 0) := \"XXXX\"";
 const PULLS = "PULLUP, PULLDOWN, KEEPER : std_ulogic := 'X'";
 const LVDS = "LVDS_RTERM, LVDS_BOOST, FF_IBF, FF_OBF : std_ulogic := 'X'; DELAY_IBF, DELAY_OBF : std_logic_vector(3 downto 0) := \"XXXX\"";
-const drive = (o, a, t) => `  ${o} <= 'Z' when ${t} = '1' else ${a} when ${t} = '0' else 'X';`;
+const drive = (o, a, t) => `  ${o} <= 'Z' when ${t} = '1' else to_x01(${a}) when ${t} = '0' else 'X';`;
 const IO = [
   entity('CC_IBUF', 'Y : out std_ulogic; I : in std_ulogic', BUF_X01('Y', 'I'), { gens: `${PIN}; ${IN_SET}` }),
   entity('CC_OBUF', 'O : out std_ulogic; A : in std_ulogic', BUF_X01('O', 'A'), { gens: `${PIN}; ${OUT_SET}` }),

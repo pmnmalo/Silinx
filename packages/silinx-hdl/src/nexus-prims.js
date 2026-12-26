@@ -76,8 +76,8 @@ const FLIP_FLOPS = [['BX', 'PD', true], ['DX', 'CD', true], ['IX', 'CD', false],
 const IOS = [
   entity('IB', 'O : out std_ulogic; I : in std_logic', BUF_X01('O', 'I')),
   entity('OB', 'O : out std_logic; I : in std_ulogic', BUF_X01('O', 'I')),
-  entity('OBZ', "O : out std_logic; I : in std_ulogic; T : in std_ulogic := '0'", `  O <= 'Z' when ${T_OFF('T')} else I;`),
-  entity('BB', "B : inout std_logic; O : out std_ulogic; I : in std_ulogic; T : in std_ulogic := '0'", `  B <= 'Z' when ${T_OFF('T')} else I;\n${BUF_X01('O', 'B')}`),
+  entity('OBZ', "O : out std_logic; I : in std_ulogic; T : in std_ulogic := '0'", `  O <= 'Z' when ${T_OFF('T')} else to_x01(I);`),
+  entity('BB', "B : inout std_logic; O : out std_ulogic; I : in std_ulogic; T : in std_ulogic := '0'", `  B <= 'Z' when ${T_OFF('T')} else to_x01(I);\n${BUF_X01('O', 'B')}`),
 ];
 
 const CLOCKS = [

@@ -1,4 +1,5 @@
-// A Verilog assignment drives its net strongly whatever it copies, a pulled net's 0 or 1 too (IEEE 1800-2017 10.3.4, #11202); a connection of ports passes the pull as it is. The values are Icarus Verilog 13.0's for the
+// A Verilog assignment drives its net strongly whatever it copies, a pulled net's 0 or 1 too (IEEE 1800-2017 10.3.4, #11202), and so does
+// a tri-state buffer of a netlist (#11199); a connection of ports passes the pull as it is. The values are Icarus Verilog 13.0's for the
 // same modules, its PULLUP and PULLDOWN made of pullup and pulldown, its OBUFT and IOBUF of bufif0.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,4 +62,23 @@ test("#11202 a VHDL copy keeps the weak value, IEEE 1076's; the Verilog assign a
   const vhdl = `library ieee;\nuse ieee.std_logic_1164.all;\nentity vc is\n  port (i : in std_logic; o : out std_logic);\nend entity;\narchitecture a of vc is\nbegin\n  o <= i;\nend architecture;\n`;
   assert.equal(run(`${DOWN} vc c(.i(n), .o(m)); assign m = 1'b1;`, ['m'], '', vhdl), '1');
   assert.equal(run(`${DOWN} wire k; vc c(.i(n), .o(k)); assign m = k; assign m = 1'b1;`, ['m'], '', vhdl), 'x');
+});
+
+test('#11199 a tri-state buffer drives a pulled input strongly, as the other buffers', () => {
+  for (const [buf, off] of [['OBUF b(.I(n), .O(m));'], ["OBUFT b(.I(n), .T(1'b0), .O(m));", "OBUFT b(.I(n), .T(1'b1), .O(m));"], ["wire o; IOBUF b(.I(n), .T(1'b0), .O(o), .IO(m));", "wire o; IOBUF b(.I(n), .T(1'b1), .O(o), .IO(m));"],
+    ["X_OBUFT b(.I(n), .CTL(1'b0), .O(m));", "X_OBUFT b(.I(n), .CTL(1'b1), .O(m));"], ["X_TRI b(.I(n), .CTL(1'b1), .O(m));", "X_TRI b(.I(n), .CTL(1'b0), .O(m));"]]) {
+    assert.equal(row(`${DOWN} ${buf}`), 'x0000', buf);
+    assert.equal(row(`${UP} ${buf}`), '1x111', buf);
+    if (off) assert.equal(row(`${DOWN} ${off}`), '10z10', off);
+  }
+});
+
+test('#11199 the other families\' tri-state buffers', () => {
+  const pull = (n, v) => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is\n  port (o : out std_logic);\nend entity;\narchitecture a of ${n} is\nbegin\n  o <= '${v}';\nend architecture;\n`;
+  const FAMILIES = { Gowin: 'TBUF b(.I(n), .OEN(1\'b0), .O(m));', 'Gowin, bidirectional': "wire o; IOBUF b(.I(n), .OEN(1'b0), .O(o), .IO(m));", ECP5: "OBZ b(.I(n), .T(1'b0), .O(m));", 'ECP5, bidirectional': "wire o; BB b(.I(n), .T(1'b0), .O(o), .B(m));",
+    GateMate: "CC_TOBUF b(.A(n), .T(1'b0), .O(m));", 'GateMate, bidirectional': "wire o; CC_IOBUF b(.A(n), .T(1'b0), .Y(o), .IO(m));", iCE40: "SB_IO #(.PIN_TYPE(6'b011001)) b(.PACKAGE_PIN(m), .D_OUT_0(n));" };
+  for (const [name, buf] of Object.entries(FAMILIES)) {
+    assert.equal(run(`dn p(.o(n)); ${buf} assign m = 1'b1;`, ['m'], '', pull('dn', 'L')), 'x', name);
+    assert.equal(run(`up p(.o(n)); ${buf} dn q(.o(m));`, ['m'], '', pull('dn', 'L') + pull('up', 'H')), '1', name);
+  }
 });

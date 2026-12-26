@@ -131,7 +131,7 @@ ${BUF_X01(p.i1, 'din_q1')}
   dout <= (not dout_q0) when PIN_TYPE(3 downto 2) = "11" else ${p.d0} when PIN_TYPE(3 downto 2) = "10"
           else dout_q0 when PIN_TYPE(2) = '1' or oc = '1' else dout_q1;
   en <= '0' when PIN_TYPE(5 downto 4) = "00" else '1' when PIN_TYPE(5 downto 4) = "01" else ${p.oe} when PIN_TYPE(5 downto 4) = "10" else oe_q;
-  ${p.pin} <= ${od ? "'0' when en = '1' and dout = '0' else 'Z' when en = '0' or dout = '1' else 'X'" : "dout when en = '1' else 'Z' when en = '0' else 'X'"};${gb ? `\n${BUF_X01('GLOBAL_BUFFER_OUTPUT', p.pin)}` : ''}`, {
+  ${p.pin} <= ${od ? "'0' when en = '1' and dout = '0' else 'Z' when en = '0' or dout = '1' else 'X'" : "to_x01(dout) when en = '1' else 'Z' when en = '0' else 'X'"};${gb ? `\n${BUF_X01('GLOBAL_BUFFER_OUTPUT', p.pin)}` : ''}`, {
   gens: `PIN_TYPE : bit_vector(5 downto 0) := "000000"; PULLUP : bit := '0'; NEG_TRIGGER : bit := '0'; IO_STANDARD : string := "SB_LVCMOS"`,
   // (en and dout unknown until computed: not a 0 on the pad at the start, before the cells that drive D_OUT_0 have)
   decls: "  signal oc, ce_ri, ce_ro : std_ulogic := '0';\n  signal en, dout : std_ulogic;\n  signal pin_in, din_q0, din_q1, dout_q0, dout_q1, oe_q : std_ulogic := '0';\n",
