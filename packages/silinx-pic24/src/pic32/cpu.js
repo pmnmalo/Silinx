@@ -85,19 +85,29 @@ export class Pic32Cpu {
     const a = address >>> 0;
     if (a & (size - 1)) throw new Trap(ADEL, `misaligned load of ${size} bytes at 0x${hex(a)}`, { address: a });
     const p = this.translate(a);
-    try { return this.bus.read(p, size); } catch (e) { throw busTrap(e, DBE); }
+    try { return this.bus.read(p, size); } catch (e) { return this.busError(e, DBE); }
   }
   store(address, size, value) {
     const a = address >>> 0;
     if (a & (size - 1)) throw new Trap(ADES, `misaligned store of ${size} bytes at 0x${hex(a)}`, { address: a });
     const p = this.translate(a, true);
-    try { this.bus.write(p, size, value); } catch (e) { throw busTrap(e, DBE); }
+    try { this.bus.write(p, size, value); } catch (e) { this.busError(e, DBE); }
   }
   /** `size` bytes of the program. */
   fetch(address, size) {
     if (address & (size - 1)) throw new Trap(ADEL, `misaligned instruction address 0x${hex(address)}`, { address });
     const p = this.translate(address);
-    try { return this.bus.read(p, size); } catch (e) { throw busTrap(e, IBE); }
+    try { return this.bus.read(p, size); } catch (e) { return this.busError(e, IBE); }
+  }
+
+  /** An access the bus refuses: its exception; with BMXCON's enable for it off, at an address with nothing there, none, and 0
+   *  read (what the device reads the manual does not say): said once at each place for the data, once in all for the
+   *  instructions, as the program goes on through the empty words. */
+  busError(e, code) {
+    if (!(e instanceof BusError)) throw e;
+    if (!e.empty || this.bus.raises(code === IBE)) throw new Trap(code, e.message);
+    this.say('warning', `no exception, as BMXCON's ${code === IBE ? 'BMXERRIS' : 'BMXERRDS'} is 0: ${e.message}`, code === IBE ? 'bus-fetch' : `bus-${this.pc}`);
+    return 0;
   }
 
   // ---- the program counter: an instruction's own calls
@@ -294,4 +304,3 @@ export class Pic32Cpu {
   }
 }
 
-const busTrap = (e, code) => (e instanceof BusError ? new Trap(code, e.message) : e);

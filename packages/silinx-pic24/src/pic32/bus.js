@@ -1,18 +1,23 @@
 // silinx-pic24 - the PIC32's memory by physical address (#5506): its memories (bytes, little-endian) and its devices (a
 // peripheral's registers: read(offset, size), write(offset, size, value), size in bytes). An address with neither, or a
-// store to a read-only memory, is a bus error (BusError), which the core makes an exception.
+// store to a read-only memory, is a bus error (BusError), which the core makes an exception; at an address
+// with neither, only while its kind of access has them on (raises).
 
 const hex = (v) => `0x${(v >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
 
 export class BusError extends Error {
-  constructor(address, write, why) {
+  constructor(address, write, why, empty = false) {
     super(`${write ? 'write to' : 'read of'} the physical address ${hex(address)}: ${why}`);
     this.address = address >>> 0;
+    this.empty = empty;   // nothing is there
   }
 }
 
 export class Bus {
-  constructor() { this.regions = []; this.last = null; }
+  constructor() {
+    this.regions = []; this.last = null;
+    this.raises = () => true;   // (fetch) the bus errors of an address with nothing there are on, for the data or the instructions
+  }
 
   /** A memory of `size` bytes at `base`, each `fill` at first; readOnly: a program's store to it is refused. */
   memory(name, base, size, { readOnly = false, fill = 0 } = {}) {
@@ -41,7 +46,7 @@ export class Bus {
   /** `size` bytes (1, 2 or 4, at a multiple of it) read, unsigned. */
   read(address, size) {
     const r = this.find(address);
-    if (!r) throw new BusError(address, false, 'no memory or device there');
+    if (!r) throw new BusError(address, false, 'no memory or device there', true);
     const off = address - r.base;
     if (r.read) return r.read(off, size) >>> 0;
     return size === 4 ? r.view.getUint32(off, true) : size === 2 ? r.view.getUint16(off, true) : r.bytes[off];
@@ -49,7 +54,7 @@ export class Bus {
 
   write(address, size, value) {
     const r = this.find(address);
-    if (!r) throw new BusError(address, true, 'no memory or device there');
+    if (!r) throw new BusError(address, true, 'no memory or device there', true);
     const off = address - r.base;
     if (r.write) { r.write(off, size, value >>> 0); return; }
     if (r.readOnly) throw new BusError(address, true, `${r.name} is read-only`);
