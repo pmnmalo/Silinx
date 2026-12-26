@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+import { mcpTools } from './mcp-tools.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-tangnano1k-'); });
@@ -14,12 +15,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
-let id = 0;
-async function call(name, args = {}) {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
-}
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const { ok } = mcpTools(handle);
 
 test('#6984 list_devices: the Tang Nano 1K and its + VGA board, their GW1NZ-1; the GW1NZ-1 among the Gowin\'s parts', async () => {
   const all = await ok('list_devices');

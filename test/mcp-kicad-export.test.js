@@ -10,17 +10,13 @@ import { scratchEnv } from './server-helpers.js';
 import { kicadPartsOf } from '../core/circuit-kicad.js';
 import { readPcmPackage } from '../core/kicad-pcm.js';
 import { EXPORTED_ICS, EXPORTED_PARTS, partsLibrary } from '../core/kicad-export.js';
+import { mcpTools } from './mcp-tools.js';
 
 let tmp, ex;
 before(async () => { tmp = fs.realpathSync(await scratchEnv('silinx-mcp-kicad-export-')); ex = path.join(tmp, 'exchange'); fs.mkdirSync(ex); process.env.SILINX_MCP_FOLDER = ex; });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const { handle } = await import('../server/mcp.js');
-let id = 0;
-async function call(name, args = {}) {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
-}
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const { call, ok } = mcpTools(handle);
 const fails = async (name, args, text) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${text}`); return r; };
 const CODEC = { inflate: (d, limit) => zlib.inflateRawSync(d, { maxOutputLength: Math.max(1, limit) }) };
 

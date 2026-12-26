@@ -20,18 +20,14 @@ import { exampleSystem } from './example-system.mjs';
 import { systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { readStamp, cacheState } from '../core/hdl-cache.js';
+import { mcpTools } from './mcp-tools.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-cpu-drawing-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
-let id = 0;
-async function call(name, args = {}) {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
-}
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const { call, ok } = mcpTools(handle, { data: unlabelled });
 // (the example's drawing copied: its HDL file not linked)
 const unlinked = (p) => { const m = JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8')); delete m.generatedFile; return JSON.stringify(m, null, 2); };
 const TRAFFIC = unlinked('examples/traffic-fpga/src/traffic.fsm.json');

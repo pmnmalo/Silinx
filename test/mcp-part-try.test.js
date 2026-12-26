@@ -10,18 +10,14 @@ import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { draftProblems } from '../core/part-edit.js';
 import { partCheck } from '../core/part-try.js';
+import { mcpTools } from './mcp-tools.js';
 
 // (here, not in a before: two of a file's top level start together, and the next one's calls need the workspace, #10624)
 const tmp = await scratchEnv('silinx-mcp-part-try-');
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
-let id = 0;
-async function call(name, args = {}) {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
-}
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const { call, ok } = mcpTools(handle, { data: unlabelled });
 const no = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); return r.text; };
 const fixture = (f) => JSON.parse(fs.readFileSync(new URL(`./fixtures/parts/${f}`, import.meta.url), 'utf8'));
 const MAJ = 'parts/maj3.silinx-part.json', TOG = 'parts/toggle.silinx-part.json';
