@@ -137,6 +137,14 @@ test('timingExport: each PIP the class of the node it drives, Silinx\'s delays',
   assert.deepEqual(timing.lutPin, [0.06, 0, -0.06, -0.05]);
 });
 
+test('#11024 timingExport: the pads\' wires from before what a wire crosses, which nextpnr does not have; every other figure the model\'s', () => {
+  const { timing } = timingExport(device), { wire, wireIQ, wireT, wireO2, wireCtl, ...own } = SPEED_4.pad;
+  // (0.162: the delay by which nextpnr's spartan3e.cc knows an IOB's input wire)
+  assert.deepEqual(timing.wire, SPEED_4.wire.map((d, c) => (c === WIRE.IO ? 0.162 : d)));
+  assert.deepEqual(timing.pad, { ...own, wire: 0.170, wireIQ: 0.271, wireT: 0.243, wireO2: 0.137, wireCtl: 0.173 });
+  assert.ok(!('reach' in timing) && wire < 0.170, 'the lower ones only with the crossings\' figures');
+});
+
 test('the scripts the README and the usage lines name exist, from the repository\'s root (#2120)', () => {
   const dir = new URL('../research/nextpnr-s3e/', import.meta.url), root = new URL('../../../', import.meta.url);
   const texts = fs.readdirSync(dir).filter(f => /\.(md|mjs)$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, dir), 'utf8')]);
@@ -376,7 +384,7 @@ test('#2192 simCheck: the IOBs\' registers follow the netlist on both edges; a w
 
 test('#2192 timingExport: the IOB registers\' delays (SPEED_4.pad)', () => {
   const { std, ...pad } = timingExport(device).timing.pad;
-  assert.deepEqual(pad, { Tiopi: 1.3, Tioop: 3.248, early: 0.26, wire: 0.138, wireIQ: 0.228, wireT: 0.168, wireO2: 0.164, wireCtl: 0.121, Tiockiq: 0.508, Tioock: 0.684, Tioock2: 0.65, Tiotck: 0.483, Tioceck: 0.737,
+  assert.deepEqual(pad, { Tiopi: 1.3, Tioop: 3.248, early: 0.26, wire: 0.17, wireIQ: 0.271, wireT: 0.243, wireO2: 0.137, wireCtl: 0.173, Tiockiq: 0.508, Tioock: 0.684, Tioock2: 0.65, Tiotck: 0.483, Tioceck: 0.737,
     Tiosrck: { I: 1.259, O: 0.952, T: 0.952 } });
   // (by I/O standard, #10075, #10164; its drives and slews: test/s3e-pads-trce.test.js)
   assert.deepEqual(Object.fromEntries(Object.entries(std).map(([k, v]) => [k, [v.Tiopi, v.Tioop]])), {

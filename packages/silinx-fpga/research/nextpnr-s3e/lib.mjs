@@ -3,7 +3,7 @@
 // this folder are the command lines of these functions; README.md tells the whole flow.
 import { evalLut } from '../../src/xdl.js';
 import { knownRouting } from '../../src/fpga/bitgen.js';
-import { SPEED_4, WIRE_NAMES, nodeClasses, lutPinIndex } from '../../src/fpga/timing.js';
+import { SPEED_4, WIRE, WIRE_NAMES, nodeClasses, lutPinIndex } from '../../src/fpga/timing.js';
 
 const topModule = json => Object.entries(json.modules).find(([, m]) => m.attributes?.top) || Object.entries(json.modules)[0];
 const esc = x => String(x).replace(/:/g, '_');
@@ -39,11 +39,20 @@ export function unknownPips(device, db) {
   return { pips, total, unknown };
 }
 
+// The wires at the pads for nextpnr: SPEED_4's from before #11024, ns. The lower ones it has now go with what a hex or a long line
+// adds by what it crosses (SPEED_4.reach), which the chip database does not have, and alone they take nextpnr further from ISE's
+// delays: of 10,703 connections of four designs in no fit, 147 more than 0.3 ns off with these, 154 with the lower. On the PIPs that leave
+// them the hexes' figures would give 92, but about double the databases (6.5 to 14.9 MB, the XC3S1200E's): for the C++ (#11088).
+// spartan3e.cc also tells an IOB's input wire, and so its branches' load, by its 162 ps.
+const NEXTPNR_IO_WIRE = 0.162;
+const NEXTPNR_PAD_WIRES = { wire: 0.170, wireIQ: 0.271, wireT: 0.243, wireO2: 0.137, wireCtl: 0.173 };
+
 /**
  * Silinx's delay model (SPEED_4, fitted to ISE's trce) for the chip database: nextpnr counts a PIP's delay, not a
  * wire's, so each PIP takes the class of the node it drives (pipClass: per template, class x 5 + the LUT input it
  * reaches, the most frequent where the template's tiles disagree), and the model's delays (wire per class, the LUT
- * pins' offsets, the connection's fixed part, the distance estimate, SLICEL's slice delays).
+ * pins' offsets, the connection's fixed part, the distance estimate, SLICEL's slice delays); the pads' wires as they were before
+ * #11024, and nothing of SPEED_4.reach (above).
  * Returns { timing, disagree } (disagree: template PIPs whose tiles disagree on the class).
  */
 export function timingExport(device) {
@@ -62,7 +71,8 @@ export function timingExport(device) {
   let disagree = 0;
   for (const [t, v] of votes) pipClass[t] = v.map(m => { if (m.size > 1) disagree++; return mostFrequent(m); });
   const slice = Object.fromEntries(Object.entries(SPEED_4.slice).map(([k, [l]]) => [k, l]));
-  const timing = { wireNames: WIRE_NAMES, wire: SPEED_4.wire, lutPin: SPEED_4.lutPin, base: SPEED_4.base, dist: SPEED_4.dist, slice, bram: SPEED_4.bram, mult: SPEED_4.mult, pad: SPEED_4.pad, mem: SPEED_4.mem, pipClass };
+  const wire = SPEED_4.wire.map((d, c) => (c === WIRE.IO ? NEXTPNR_IO_WIRE : d)), pad = { ...SPEED_4.pad, ...NEXTPNR_PAD_WIRES };
+  const timing = { wireNames: WIRE_NAMES, wire, lutPin: SPEED_4.lutPin, base: SPEED_4.base, dist: SPEED_4.dist, slice, bram: SPEED_4.bram, mult: SPEED_4.mult, pad, mem: SPEED_4.mem, pipClass };
   return { timing, disagree };
 }
 
