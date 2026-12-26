@@ -10,7 +10,7 @@
 // its own, SILINX_SIM_INTERPRET=1 in the environment (the local server's, the tests') or globalThis.SILINX_SIM_INTERPRET
 // = true in the browser's console, before the simulation starts.
 import { evalE } from './interp.js';
-import { noZ, resolveTarget } from './interp-assign.js';
+import { noZ, resolveTarget, strongOf } from './interp-assign.js';
 import * as V from './values.js';
 
 /** Whether the environment asks for a run by the interpreter alone. */
@@ -45,5 +45,5 @@ export function directOf(p) {
   const [wr] = writes;
   if (writes.length !== 1 || !wr.sig || wr.invalid) return null;
   const value = reader(s.value);
-  return { s, wr, value: s.gate ? () => noZ(value()) : value };   // (a buf's: no z, #11117)
+  return { s, wr, value: s.gate ? () => strongOf(noZ(value())) : s.strong ? () => strongOf(value()) : value };   // (a buf's: no z, #11117)
 }
