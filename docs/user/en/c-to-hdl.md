@@ -605,7 +605,9 @@ raises it. A local array of registers that the body reads and writes only at the
 the counter stepped by a constant and written nowhere else) is no dependence: each iteration writes its own element. A loop with no memory, one state an iteration when it fits the clock, is made so too when it does not;
 so is a loop that reads or writes streams (below, a state an access) when its states do not fit the clock and each
 stream is read or written once an iteration (a statement of its own, `empty()` / `full()` not read): its access in its
-stage, the value read there and carried on, every stage held while one waits (its FIFO empty or full). An exit known only after the next iteration has started squashes
+stage, the value read there and carried on, every stage held while one waits (its FIFO empty or full). With a `PIPELINE` pragma a stream may be accessed
+several times an iteration, in inner loops too, unrolled then (#2455): an access a cycle, in the C's order, so an II of at least their number; made where it is a tenth
+faster, up to 64 accesses. An exit known only after the next iteration has started squashes
 that iteration, if none has written anything by then but the loop's own variables. A warning says the II made only
 when the II asked cannot be met, and why: a memory's one port, or a dependence (a variable or a memory another iteration
 reads, the exit). A loop with a stream, a memory of structs, a `return` or a `goto` is made as below, its accesses a state each (a path

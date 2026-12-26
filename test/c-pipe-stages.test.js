@@ -173,7 +173,7 @@ test('#2182 an array of registers read and written at the loop\'s counter (b[i])
   assert.deepEqual(prev.slow, []);
 });
 
-test('#2182 a pipelined loop with a stream and a continue: made as before, an access a state (not a pipeline of stages it cannot be)', () => {
+test('#2182 a pipelined loop with a stream and a continue: a pipeline of stages too, at the II asked (#2455)', () => {
   // (the corpus's task-level-parallelism-control-driven-channels-using-stream-of-blocks: an exception while this was made)
   const src = `#include "hls_stream.h"
 void f(hls::stream<int> &xs, hls::stream<int> &ys) {
@@ -194,5 +194,5 @@ int main() {
 }
 `;
   const r = run(src, { file: 't.cpp', top: 'f', clock: 10 });
-  assert.deepEqual([r.slow, r.messages], [[], ["3 warning: #pragma HLS PIPELINE II=1: II=4 made (a 'continue' or a 'goto' is in it)"]]);
+  assert.deepEqual([r.slow, r.messages], [[], []]);
 });

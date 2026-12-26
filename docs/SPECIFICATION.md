@@ -3722,6 +3722,10 @@ together, or all the elements when a process takes its arrays in different loops
 
 **A pipelined loop of Silinx HLS with a stream and a memory** (#2455) is made a pipeline of stages where that lowers its II: two
 reads of one element, or a read and a write of different memories beside a stream, no longer take a state each.
+So is a loop with a `PIPELINE` pragma that accesses one stream several times an iteration, in inner loops of constant count too, which are
+unrolled in it: up to 64 accesses, where its II is a tenth less than the cycles an iteration takes with its inner loops one after another. A
+stream's accesses are one a cycle, in the C's order in each iteration and from one iteration to the next: the II is at least their
+number, and the warning of an II above the one asked names the stream. A loop pipelined automatically keeps its inner loops.
 
 **The address of an AXI master's argument in Silinx HLS** (#2454) is a multiple of its element's size, as C aligns it; the
 largest member's for a struct's members. Nothing checks it in hardware: at another address the module reads and writes the

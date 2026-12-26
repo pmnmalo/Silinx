@@ -135,19 +135,23 @@ export const fifoMethods = {
     return at.cur;
   },
   // ------------------------------------------------------------------ run in a state
-  fifoIn(f, port) { const P = f.port ?? f.name, sfx = fifoSuffix(f, port); return this.g.add('in', [], port === 'dout' ? f.t : BOOL, { port: { key: `${P}${sfx}`, name: `${P}${sfx}`, param: P, suffix: sfx } }); },
+  fifoIn(f, port, nth = '') { const P = f.port ?? f.name, sfx = fifoSuffix(f, port); return this.g.add('in', [], port === 'dout' ? f.t : BOOL, { port: { key: `${P}${sfx}${nth}`, name: `${P}${sfx}`, param: P, suffix: sfx } }); },
   fifoStmt(s, base) {
     const f = this.slots.get(s.fifo);
     const g = this.guard(base);
+    // (in a pipeline of stages each access counts, two ifs' of a stream too, #2455)
+    const access = (a) => (this.piping ? this.piping.fifo.push([f.name, a]) : this.fifoAcc.set(f.name, a));
     if (s.kind === 'fiforead') {
       const ok = this.fifoIn(f, 'empty_n');
-      this.slots.get(s.tmp).val = this.fifoIn(f, 'dout');
-      this.fifoAcc.set(f.name, { g, ok });
+      // (in a pipeline of stages each read's value a node of its own, each in its stage, #2455)
+      const q = this.piping ? this.fifoIn(f, 'dout', `#${this.piping.reads = (this.piping.reads ?? 0) + 1}`) : this.fifoIn(f, 'dout');
+      this.slots.get(s.tmp).val = q;
+      access({ g, ok, ...(this.piping ? { q } : {}) });
       this.stall = this.or(this.stall, this.and(g, this.not(ok)));
       return;
     }
     const ok = this.fifoIn(f, 'full_n');
-    this.fifoAcc.set(f.name, { g, ok, d: this.conv(this.expr(s.v, g), f.t).id });
+    access({ g, ok, d: this.conv(this.expr(s.v, g), f.t).id });
     this.stall = this.or(this.stall, this.and(g, this.not(ok)));
   },
   /** s.empty(), s.full(): the FIFO's flags; the other member functions of a stream: hoisted before (or said). */

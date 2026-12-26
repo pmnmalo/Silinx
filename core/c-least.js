@@ -74,6 +74,8 @@ function bodyOf({ g, ops, updates, exit, family, dep = () => false, sameIndex = 
   const meets = [];
   ops.forEach((x, i) => ops.forEach((y, j) => {
     const m = memOf(x.mem), way = !x.write ? 'war' : y.write ? 'waw' : 'raw';
+    // (a stream's: the C's order, reads too, #2455)
+    if (i !== j && x.stream && y.mem === x.mem) { meets.push({ x: i, y: j, gap: 1, far: 1, mem: m }); return; }
     if (i === j || (!x.write && !y.write) || memOf(y.mem) !== m || dep(m, 'inter', way)) return;
     const far = sameIndex(x, y);
     if (far !== true) meets.push({ x: i, y: j, gap: way === 'war' ? 0 : 1, far: far || 1, mem: m });

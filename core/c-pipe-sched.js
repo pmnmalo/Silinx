@@ -38,8 +38,9 @@ const isLoop = (s) => s && (s.kind === 'for' || s.kind === 'while' || s.kind ===
 const extraOf = ({ id, op, args, w, s, ...extra }) => extra;
 // (an access's memory, from its key: `a`, or `a#1` on its second port, each port an access a cycle of its own, #1901)
 const memOf = (key) => key.replace(/#1$/, '');
+const isStream = (key) => key.startsWith('fifo:');
 // (why a memory's accesses raise an II: n of them on the port accessed the most, `all` on its two)
-const saidPorts = (name, n, all, one = false) => one ? `the memory '${name}' is accessed ${n} times an iteration on one of its two ports` : all > n ? `the memory '${name}' has two ports, accessed ${all} times an iteration` : `the memory '${name}' has one port, accessed ${n} times an iteration`;
+const saidPorts = (name, n, all, one = false, stream = false) => stream ? `the stream '${name}' is accessed ${n} times an iteration, once a cycle` : one ? `the memory '${name}' is accessed ${n} times an iteration on one of its two ports` : all > n ? `the memory '${name}' has two ports, accessed ${all} times an iteration` : `the memory '${name}' has one port, accessed ${n} times an iteration`;
 // (the most the clock raises an II by, past which the iteration's path stays one long path, said in the report)
 const MAX_RAISE = 64;
 
@@ -54,7 +55,28 @@ const MAX_RAISE = 64;
  *   no other iteration reads (an array's at the loop's counter, #2182).
  * -> { stage: Map node -> stage, opStage: [stage], read: Map register's node -> its stage, written: Map -> its stage, depth }
  */
-export function moduloSchedule({ g, ops, updates, exit, pinned = [], own = new Set(), free = new Set(), sameIndex = () => false, together = [], budget = Infinity, family = 'artix7', dep = () => false, floor = null }, ii) {
+export function moduloSchedule(problem, ii) {
+  // (a stream's accesses in the C's order in every iteration: its last before the next iteration's first, or that first as
+  // late as it takes, #2455)
+  const from = new Map(), sides = streamEnds(problem.ops);
+  for (let k = 0; k < TURNS; k++) {
+    const plan = stagesAt(problem, ii, from);
+    if (plan.fail) return plan;
+    const late = sides.filter(([a, b]) => plan.opStage[b] - plan.opStage[a] >= ii);
+    if (!late.length) return plan;
+    if (k === TURNS - 1) return { fail: { kind: 'stream', mem: problem.ops[late[0][0]].mem } };
+    for (const [a, b] of late) from.set(a, plan.opStage[b] - ii + 1);
+  }
+}
+// (the tries at a stream's first access later)
+const TURNS = 8;
+/** The first and the last access of each stream accessed several times an iteration: [[index, index]]. */
+function streamEnds(ops) {
+  const ends = new Map();
+  ops.forEach((op, k) => { if (op.stream) ends.set(op.mem, [ends.get(op.mem)?.[0] ?? k, k]); });
+  return [...ends.values()].filter(([a, b]) => a !== b);
+}
+function stagesAt({ g, ops, updates, exit, pinned = [], own = new Set(), free = new Set(), sameIndex = () => false, together = [], budget = Infinity, family = 'artix7', dep = () => false, floor = null }, ii, from) {
   const stage = new Map(), at = new Map();
   const ensure = (roots) => {
     for (const n of g.needed(roots)) {
@@ -75,7 +97,7 @@ export function moduloSchedule({ g, ops, updates, exit, pinned = [], own = new S
   const ports = new Map(), last = new Map(), lastRead = new Map(), lastWrite = new Map(), opStage = [], apart = neverSame(g);
   for (const [k, op] of ops.entries()) {
     ensure(op.roots);
-    let s = op.roots.reduce((m, r) => Math.max(m, stage.get(r)), 0);
+    let s = op.roots.reduce((m, r) => Math.max(m, stage.get(r)), from.get(k) ?? 0);
     if (last.has(op.mem)) s = Math.max(s, last.get(op.mem) + 1);
     // (the other port's, in the C's order: a read after a write sees it, a write is not before a read, #1901)
     const m = memOf(op.mem);
@@ -150,11 +172,11 @@ export function moduloSchedule({ g, ops, updates, exit, pinned = [], own = new S
     if (commits.some((w) => w < e)) return { fail: { kind: 'exit' } };
   }
   // (two accesses of a memory, one a write: this iteration's before a later one's, in the C's order, a write seen the cycle
-  // after it; the later one the next, or with the same index in both as far as it needs to be the same again)
+  // after it; a stream's: moduloSchedule; the later one the next, or with the same index in both as far as it needs to be the same again)
   for (let x = 0; x < ops.length; x++) {
     for (let y = 0; y < ops.length; y++) {
       const m = memOf(ops[x].mem);
-      if (x === y || (!ops[x].write && !ops[y].write) || memOf(ops[y].mem) !== m) continue;
+      if (x === y || ops[x].stream || (!ops[x].write && !ops[y].write) || memOf(ops[y].mem) !== m) continue;
       const way = !ops[x].write ? 'war' : ops[y].write ? 'waw' : 'raw';
       if (opStage[x] + (way === 'war' ? 0 : 1) <= opStage[y] + ii || dep(m, 'inter', way)) continue;
       const far = sameIndex(ops[x], ops[y]);
@@ -227,7 +249,7 @@ export function tooEarly({ g, ops, updates, exit }, plan) {
 // (core/c-least.js's proof as the report says it, #10171)
 const leastSaid = ({ ii, depth, by }, called, value) => ({ ii, depth, ...(by.clock ? { clock: true } : {}),
   why: by.kind === 'one' ? null
-    : by.kind === 'port' ? `the memory '${called(by.mem)}' is accessed ${by.n} times an iteration, ${by.ports > 1 ? 'twice' : 'once'} a cycle at most`
+    : by.kind === 'port' ? `the ${isStream(by.mem) ? 'stream' : 'memory'} '${called(by.mem)}' is accessed ${by.n} times an iteration, ${by.ports > 1 ? 'twice' : 'once'} a cycle at most`
       : by.kind === 'var' ? `the next iteration needs this one's value of ${value(by.reg)}`
         : by.kind === 'mem' ? `another iteration may need what this one does in the memory '${called(by.mem)}'`
           : by.kind === 'exit' ? 'the next iteration needs to know that the loop goes on' : 'the next iteration needs values of this one' });
@@ -253,8 +275,9 @@ export const pipelineSchedMethods = {
     go(body, fnDeps);
     return fnDeps;
   },
-  /** Why a loop's or a function's body cannot be made as a pipeline here, or null. */
-  pipeFullWhy(x) {
+  /** Why a loop's or a function's body cannot be made as a pipeline here, or null. many: a stream may be accessed several
+   *  times an iteration, or hold structs (#2455). */
+  pipeFullWhy(x, many = false) {
     let why = null;
     const streams = new Set();
     const see = (n) => {
@@ -264,7 +287,7 @@ export const pipelineSchedMethods = {
       if (n.kind === 'goto') why = "a 'goto' is in it";
       else if (n.kind === 'return' && !this.fnPiping) why = "a 'return' is in it";
       // (a loop's stream read or written once an iteration: an access in its stage, the stages held while it waits, #2182)
-      else if (op != null && (this.fnPiping || (op !== 'read' && op !== 'write') || f?.group || f?.ptr || f?.hs || streams.has(f))) why = 'it reads or writes a stream';
+      else if (op != null && (this.fnPiping || (op !== 'read' && op !== 'write') || f?.ptr || f?.hs || (!many && (f?.group || streams.has(f))))) why = 'it reads or writes a stream';
       else if (op != null) streams.add(f);
       else if (n.kind === 'id' && this.slots.get(n.name)?.group) why = 'it accesses a memory of structs';
       else if (n.kind === 'id' && this.slots.get(n.name)?.banks) why = 'it accesses a partitioned array';
@@ -278,6 +301,8 @@ export const pipelineSchedMethods = {
   flatBody(x) {
     if (!x || typeof x !== 'object') return x;
     if (Array.isArray(x)) return x.map((y) => this.flatBody(y));
+    // (a loop's name: the report's; no goto to it, pipeFullWhy)
+    if (x.kind === 'label') return this.flatBody(isLoop(x.stmt) ? { ...x.stmt, label: x.name } : x.stmt);
     if (isLoop(x) && this.hasMem(x)) {
       const n = this.tripOf(x);
       if (x.kind !== 'for') this.error(x.loc, 'internal: a loop that cannot be unrolled in a pipeline');
@@ -345,7 +370,7 @@ export const pipelineSchedMethods = {
     const ops = [];
     for (const blk of p.sts) {
       this.access = new Map();
-      this.fifoAcc = new Map();
+      this.piping.fifo = [];
       for (const s of blk.stmts) this.stmt(s, this.T);
       // (the value of a read: of the read before this block's, whose latch this block holds)
       for (const [mem, q] of this.piping.qs) {
@@ -355,9 +380,9 @@ export const pipelineSchedMethods = {
       }
       this.piping.qs = new Map();
       // (a stream's access: its value there in its stage, #2182)
-      for (const [name, a] of this.fifoAcc) {
+      for (const [name, a] of this.piping.fifo) {
         const f = this.slots.get(name), read = a.d === undefined;
-        ops.push({ mem: `fifo:${name}`, fifo: name, a, write: !read, roots: read ? [a.g] : [a.g, a.d], q: read ? this.fifoIn(f, 'dout') : null, stream: true });
+        ops.push({ mem: `fifo:${name}`, fifo: name, a, write: !read, roots: read ? [a.g] : [a.g, a.d], q: read ? a.q : null, stream: true });
       }
       for (const [mem, a] of this.access) {
         // (a read of the element read before, no write of the memory between: that read, its value the same)
@@ -408,7 +433,7 @@ export const pipelineSchedMethods = {
     let perMem;
     const count = () => { perMem = new Map(); for (const op of ops) perMem.set(op.mem, (perMem.get(op.mem) || 0) + 1); };
     count();
-    const called = (mem) => { const x = this.slots.get(mem); return x?.fields ? x.port : mem; };   // (wide words': the array's name)
+    const called = (mem) => { const x = this.slots.get(mem.replace(/^fifo:/, '')); if (x?.kind === 'fifo') return x.port ?? x.name; return x?.fields ? x.port : mem; };   // (wide words': the array's name)
     const dep = (mem, way, dir) => (p.deps || []).some((d) => (d.variable == null || d.variable === called(mem) || d.variable === this.slots.get(mem)?.part?.of) && d.inter === (way === 'inter') && d[dir]);
     // (a sum of many terms a tree, as Vitis HLS's EXPRESSION_BALANCE, #2613)
     if (this.balance !== false) balanceSums(g, [...ops.flatMap((op) => op.roots), ...updates.map((u) => u[1]), ...(exitNode != null ? [exitNode] : [])], 4, new Map(updates.map(([r, v]) => [v, r])));
@@ -483,10 +508,11 @@ export const pipelineSchedMethods = {
     if (slowWhy) why = slowWhy;
     if (ii > asked) {
       const clockSaid = slowWhy ? ' at this clock' : '';
-      p.info.memII = crowded && crowded[1] >= ii && !found.both ? saidPorts(called(memOf(crowded[0])), crowded[1], (perMem.get(memOf(crowded[0])) || 0) + (perMem.get(`${memOf(crowded[0])}#1`) || 0), !this.pairs && !!sharedPorts(ops, (m) => this.slots.get(m)?.storage === 't2p'))
+      p.info.memII = crowded && crowded[1] >= ii && !found.both ? saidPorts(called(memOf(crowded[0])), crowded[1], (perMem.get(memOf(crowded[0])) || 0) + (perMem.get(`${memOf(crowded[0])}#1`) || 0), !this.pairs && !!sharedPorts(ops, (m) => this.slots.get(m)?.storage === 't2p'), isStream(crowded[0]))
         : why?.kind === 'var' ? `a dependence${clockSaid}: the next iteration reads ${element.has(why.reg) ? `an element of '${element.get(why.reg)}'` : `'${vals.get(why.reg).name}'`} before this one has written it`
           : why?.kind === 'mem' ? `a dependence${clockSaid}: another iteration's ${why.way === 'raw' ? 'read' : 'write'} of the memory '${called(why.mem)}' must come after this one's ${why.way === 'war' ? 'read' : 'write'}`
-            : why?.kind === 'exit' ? `a dependence${clockSaid}: the next iteration must wait for this one to say the loop goes on` : null;
+            : why?.kind === 'stream' ? `the stream '${called(why.mem)}' is accessed in the order of the iterations`
+              : why?.kind === 'exit' ? `a dependence${clockSaid}: the next iteration must wait for this one to say the loop goes on` : null;
     }
     p.info.pipeII = ii;
     p.info.depth = plan.depth;
@@ -514,7 +540,7 @@ export const pipelineSchedMethods = {
     const memo = new Map(), upd = new Map();
     const inOf = new Map(latched.map((r) => { const id = r.latch; r.latch = null; return [this.regNode(r), id]; }));
     const qMem = new Map(ops.filter((o) => !o.stream).flatMap((o) => [o.q, ...(o.alias || [])].filter((q) => q != null).map((q) => [q, o.mem])));
-    const qFifo = new Set(ops.filter((o) => o.stream && o.q != null).map((o) => o.q));
+    const qFifo = new Map(ops.filter((o) => o.stream && o.q != null).map((o) => [o.q, this.fifoIn(this.slots.get(o.fifo), 'dout')]));
     const stageOf = (v) => {
       if (qMem.has(v) || qFifo.has(v)) return plan.stage.get(v);
       if (!g.get(v).args.length) return vals.has(v) || inOf.has(v) ? (plan.read.get(v) ?? 0) : -1;
@@ -543,7 +569,7 @@ export const pipelineSchedMethods = {
       let out = v;
       if (s < 0) out = v;
       else if (s < c && !widened(v)) out = cut(v, c);
-      else if (qFifo.has(v)) out = v;
+      else if (qFifo.has(v)) out = qFifo.get(v);
       else if (qMem.has(v)) out = this.memQ(this.slots.get(memOf(qMem.get(v))), qMem.get(v) === memOf(qMem.get(v)) ? 0 : 1);
       else if (inOf.has(v)) out = inOf.get(v);
       else if (node.args.length) {
@@ -574,7 +600,9 @@ export const pipelineSchedMethods = {
     ops.forEach((op, k) => {
       if (!op.stream) return;
       const c = plan.opStage[k], g0 = this.and(valid[c], at(c, op.a.g));
-      fifo.set(op.fifo, { g: g0, ok: op.a.ok, ...(op.write ? { d: at(c, op.a.d) } : {}) });
+      // (several of a stream an iteration: no two in a cycle, #2455)
+      const was = fifo.get(op.fifo), f = this.slots.get(op.fifo);
+      fifo.set(op.fifo, { g: was ? this.or(was.g, g0) : g0, ok: op.a.ok, ...(op.write ? { d: was ? this.mux(valid[c], at(c, op.a.d), was.d, f.t) : at(c, op.a.d) } : {}) });
       stall = this.or(stall, this.and(g0, this.not(op.a.ok)));
     });
     const go = this.not(stall);
