@@ -45,6 +45,8 @@ export const HDL_SV_PT = {
   'a coverpoint covers an integral value (bit, logic, int…)': 'um coverpoint cobre um valor integral (bit, logic, int…)',
   'a cross crosses two coverpoints or more': 'um cross cruza dois ou mais coverpoints',
   // the processes, semaphores and mailboxes (sv-process.js, sv-mailbox.js)
+  'a character of a string is assigned on its own, s[i] = c: not here': 'um carácter de uma string é atribuído sozinho, s[i] = c: não aqui',
+  'a character of a string is assigned with =, at once: not with <= nor with a delay': 'um carácter de uma string é atribuído com =, logo: nem com <= nem com um atraso',
   'process has no parameters': 'process não tem parâmetros',
   "semaphore has no parameters: #(…) gives a mailbox its messages' type": 'semaphore não tem parâmetros: #(…) dá a um mailbox o tipo das suas mensagens',
   "mailbox #(T) takes one type, its messages'": 'mailbox #(T) recebe um tipo, o das suas mensagens',

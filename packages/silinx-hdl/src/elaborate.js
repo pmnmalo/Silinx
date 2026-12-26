@@ -17,7 +17,7 @@ import { declaredNames, interfaceNames, labelErrors, declarationErrors } from '.
 import {
   BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, packedElem, partNode, positional, sliceNode,
 } from './elab-expr.js';
-import { atEntry, bindBlock, cI, writeTarget } from './elab-stmt.js';
+import { atEntry, bindBlock, cI, stringChar, writeTarget } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, newSignal, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
@@ -903,7 +903,7 @@ export function bindLvalue(E, e, loc) {
       const chk = E.lang === 'vhdl' ? { chk: true } : {};
       if (base.t.packed) return packedElem(base, index);
       if (base.t.kind === 'array' || base.t.kind === 'queue') return { k: 'elem', base, index, t: base.t.elem, ...chk };
-      if (base.t.kind === 'str') return { k: 'chr', base, index, t: CHAR };
+      if (base.t.kind === 'str') return E.lang === 'verilog' ? stringChar(E, e, base, index, loc) : { k: 'chr', base, index, t: CHAR };   // (#11140)
       return { k: 'bit', base, index, t: BIT, ...chk };
     }
     case 'slice': {

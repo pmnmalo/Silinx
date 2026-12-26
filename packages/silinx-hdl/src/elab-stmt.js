@@ -12,7 +12,7 @@ import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
   ElabError, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, constOf, containsKind, ctxSize, defaultValue, diag, evalRange, fitVal, isConstNode,
-  lroot, packageScope, probeCtx, rangeCheck, readsOf, stdTypeName, strVec, triggersOfReads, vsize, walk
+  lroot, packageScope, probeCtx, rangeCheck, readsOf, stdTypeName, strVec, triggersOfReads, vecT, vsize, walk
 } from './elaborate.js';
 
 // ---------------------------------------------------------------- statements
@@ -189,7 +189,8 @@ function bindStmt0(E, s, loc) {
       if (s.target.op === 'stream') return svClasses(ElabError, loc).bindUnstream(E, s, loc);   // ({>> {a, b}} = e, #8665)
       const aw = E.lang === 'verilog' && s.target.op === 'index' ? assocWrite(E, s, loc) : null;   // (m[k] = v of an associative array, #8782)
       if (aw) return aw;
-      const target = bindLvalue(E, s.target, loc);
+      const target = bindLvalue(s.target.op === 'index' ? { ...E, charOf: s.target } : E, s.target, loc);
+      if (target.k === 'chr' && E.lang === 'verilog') return putChar(E, s, target, loc);
       // (others => v) into a slice of run-time bounds: v into each of its elements (#11)
       const evMsg = () => `event '${target.name}' is triggered by -> ${target.name}: it is not assigned another event or null`;
       if (target.t.event && s.value.op === 'ref' && s.value.name === 'null') throw new ElabError(evMsg(), loc);
@@ -540,6 +541,21 @@ export function assocTarget(E, L) {
   let t = refType(E, L);
   for (let k = keys.length; k-- > 0;) { if (t?.kind !== 'assoc') return null; t = t.elem; }
   return t;
+}
+
+/** A character of a string as an assignment's target (the parser's e; base: the string's), s[i] = c the only one it is: a
+ *  { k: 'chr' } for putChar; refused elsewhere, in a concatenation, a task's output or a part of the character (#11140). */
+export function stringChar(E, e, base, index, loc) {
+  if (E.charOf !== e) throw new ElabError('a character of a string is assigned on its own, s[i] = c: not here', loc);
+  return { k: 'chr', base, index, t: vecT(8) };
+}
+// s[i] = c of a SystemVerilog string (IEEE 1800-2017 6.16, table 6-9): s = s.putc(i, c), its first character s[0]; out of
+// range, or with a 0, s as it was (#11140)
+function putChar(E, s, target, loc) {
+  if (s.nonblocking || s.delay) throw new ElabError('a character of a string is assigned with =, at once: not with <= nor with a delay', loc);
+  const c = bindExpr(E, s.value, target.t, loc);
+  ctxSize(c, 8);
+  return { k: 'asg', target: target.base, value: { k: 'svs', op: 'putc', args: [bindExpr(E, s.target.base, null, loc), target.index, c], t: STR }, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc };
 }
 
 /** The assignment m[k] = v (statement s, of an associative array m by name; m[a][b] = v through its keys, #8665), or
