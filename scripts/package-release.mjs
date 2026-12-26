@@ -17,7 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { sha256sums, SUMS_FILE } from './checksums.mjs';
 import { leaveOutDownloaded } from './downloaded-packages.mjs';
-import { leaveOutUnused } from './zip-trim.mjs';
+import { leaveOutUnused, NOT_RELEASED } from './zip-trim.mjs';
 import { markTeachingBuild } from '../server/teaching-build.js';
 import { leaveOutChipdbs } from '../packages/silinx-fpga/src/node.js';
 import { notOffered } from './not-offered.mjs';
@@ -31,11 +31,6 @@ if (!/^(\d+\.\d+\.\d+|dev)$/.test(version)) { console.error('usage: node scripts
 const out = path.resolve(opt('out', path.join(root, 'out')));
 const appOnly = argv.includes('--app-only');
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: ['ignore', 'inherit', 'inherit'], shell: process.platform === 'win32' && cmd === 'npm' });
-
-/** The tracked files the app never reads, left out of the zip: the device measurements (#3, #1541), the tests (#2329), the
- *  repository's own research (research/: the ink models, the synthesis's measurements, records; nothing reads it, #6232).
- *  (The README's and the guide's pictures stay: the guide read offline, #4556.) */
-const NOT_RELEASED = /^(packages\/silinx-fpga\/research\/s3e-device\/data|test|packages\/silinx-fpga\/test|research)\//;
 
 // (the Spartan-6's and the 7-series' packages left out whole, downloaded on their first use, #6244)
 const NEXTPNR_PACKAGES = ['@silinx/nextpnr-himbaechel-spartan3e'];

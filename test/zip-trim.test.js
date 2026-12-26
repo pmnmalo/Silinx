@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { leaveOutUnused, unused, filesOf } from '../scripts/zip-trim.mjs';
+import { execFileSync } from 'node:child_process';
+import { leaveOutUnused, unused, filesOf, NOT_RELEASED } from '../scripts/zip-trim.mjs';
 import { importMap } from '../server/import-map.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,4 +63,32 @@ test('on this checkout\'s packages: no entry point, no import map target, no lic
     n++;
   }
   assert.ok(n > 40, `${n} packages looked at`);
+});
+
+// #10422: the repository's own files the zip leaves out (NOT_RELEASED): nothing in the zip needs one of them
+const tracked = () => execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 }).split('\0').filter(f => f && fs.existsSync(path.join(ROOT, f)));
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+
+test('#10422 the audits, the research and the licences\' sources are left out of the zip; the guide, the notices and the scripts are not', () => {
+  for (const f of ['docs/research/optimality-gaps/front.md', 'docs/audits/a.md', 'scripts/licences/adepttool.txt', 'research/README.md', 'test/a.test.js', 'packages/silinx-fpga/test/a.test.js', 'packages/silinx-fpga/research/s3e-device/data/a.json']) assert.ok(NOT_RELEASED.test(f), f);
+  for (const f of ['THIRD-PARTY-NOTICES.md', 'NOTICE', 'LICENSE', 'docs/PROJECT.md', 'docs/user/en/README.md', 'docs/images/hero.webp', 'scripts/third-party.mjs', 'packages/silinx-fpga/LICENSE', 'packages/silinx-fpga/research/s3e-route/open-flow.mjs']) assert.ok(!NOT_RELEASED.test(f), f);
+});
+
+test('#10422 every licence kept in scripts/licences/ is whole in THIRD-PARTY-NOTICES.md, which the zip has', () => {
+  const words = s => s.replace(/\s+/g, ' ').trim();
+  const notices = words(read('THIRD-PARTY-NOTICES.md')), kept = tracked().filter(f => f.startsWith('scripts/licences/'));
+  assert.ok(kept.length >= 34, `${kept.length} licences`);
+  assert.deepEqual(kept.filter(f => !words(read(f)) || !notices.includes(words(read(f)))), []);
+});
+
+test('#10422 no page in the zip links to a file left out of it, and the app\'s code names none of the three folders', () => {
+  const files = tracked().filter(f => !NOT_RELEASED.test(f) && !f.startsWith('.github/'));
+  const links = files.filter(f => /\.(md|html)$/.test(f)).flatMap(f => [...read(f).matchAll(/\]\(<?([^)\s>]+)|^\s*\[[^\]]+\]:\s*(\S+)|(?:href|src)="([^"]+)"/gm)]
+    .map(m => m[1] || m[2] || m[3]).filter(u => !/^([a-z]+:|#|\/)/i.test(u))
+    .map(u => [f, path.posix.join(path.posix.dirname(f), u.split(/[#?]/)[0])]));
+  assert.ok(links.length > 300, `${links.length} links read`);
+  assert.deepEqual(links.filter(([, to]) => NOT_RELEASED.test(`${to}/`)), [], 'link to it on GitHub (https://github.com/pmnmalo/Silinx/blob/main/…)');
+  const code = files.filter(f => /^(server|core|web|bin|packages\/[^/]+\/(src|bin))\/.*\.(js|mjs|cjs|html|json)$/.test(f));
+  assert.ok(code.length > 500, `${code.length} code files read`);
+  assert.deepEqual(code.filter(f => /docs\/(research|audits)|scripts\/licences/.test(read(f))), []);
 });

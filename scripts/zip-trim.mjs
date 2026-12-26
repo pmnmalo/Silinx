@@ -5,9 +5,17 @@
 // - of CodeMirror's legacy modes: all but the editor's (VHDL, Verilog, C);
 // - of the ESP32 node's MicroPython: its builds but the one Silinx loads, with settrace (#5816).
 // Their entry points, the import map's targets (web/index.html) and their licences stay (test/zip-trim.test.js).
+// And of the repository's own files, those of NOT_RELEASED (scripts/package-release.mjs).
 //   leaveOutUnused(app) -> { files, bytes }: what was removed from app/node_modules
 import fs from 'node:fs';
 import path from 'node:path';
+
+/** The tracked files the app never reads, left out of the zip: the device measurements (#3, #1541), the tests (#2329), the
+ *  repository's own research (research/: the ink models, the synthesis's measurements, records; nothing reads it, #6232),
+ *  docs/research/ and docs/audits/ (records for who develops Silinx) and scripts/licences/ (what scripts/third-party.mjs
+ *  makes THIRD-PARTY-NOTICES.md from: that file, in the zip, holds each of its texts whole), #10422.
+ *  (The README's and the guide's pictures stay: the guide read offline, #4556.) */
+export const NOT_RELEASED = /^(packages\/silinx-fpga\/research\/s3e-device\/data|test|packages\/silinx-fpga\/test|research|docs\/research|docs\/audits|scripts\/licences)\//;
 
 /** Of every package. */
 const UNUSED = /\.(map|d\.ts|d\.mts|d\.cts)$/;
