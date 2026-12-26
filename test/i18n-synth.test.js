@@ -160,8 +160,19 @@ test('#10882 an input buffer\'s pin read elsewhere, refused in Portuguese with i
 test('#10900 two buffers of one pad that do not agree, in Portuguese with their line: two pins refused, of two I/O standards one kept', () => {
   assert.equal(t('synthesis failed: Port <io[2]>: its two buffers are one pad, placed on two pins: M5 (u_x) and N5 (u_y) (line 3)'),
     'a síntese falhou: Porto <io[2]>: os seus dois buffers são um só pad, posto em dois pinos: M5 (u_x) e N5 (u_y) (linha 3)');
-  assert.equal(t('Port <io[2]>: its two buffers are one pad, with two I/O standards: LVCMOS33 (u_x) is kept, LVTTL (u_y) is not (line 3)'),
-    'Porto <io[2]>: os seus dois buffers são um só pad, com duas normas de E/S: fica LVCMOS33 (u_x), não LVTTL (u_y) (linha 3)');
+  assert.equal(t('Port <io[2]>: its two buffers are one pad, with two I/O standards: LVCMOS33 (u_x) is kept, LVTTL (u_y) is not, unless the UCF gives one (line 3)'),
+    'Porto <io[2]>: os seus dois buffers são um só pad, com duas normas de E/S: fica LVCMOS33 (u_x), não LVTTL (u_y), a não ser que o UCF dê uma (linha 3)');
+});
+
+test('#10901 the messages of a pad\'s settings, in Portuguese', () => {
+  for (const [en, pt] of [
+    ["Port <io<1>>: DRIVE 4 (the UCF's NET) is taken, not DRIVE 8 (u_x, in the source)", 'Porto <io<1>>: fica DRIVE 4 (o NET do UCF), não DRIVE 8 (u_x, no código)'],
+    ['Port <io>: PULLUP (INST "x") is taken, not KEEPER (the port, in the source)', 'Porto <io>: fica PULLUP (INST "x"), não KEEPER (o porto, no código)'],
+    ["Port <io>: its LOC in the source gives 1 pin(s) for 2 bit(s): the first of them the leftmost bit's", 'Porto <io>: o seu LOC no código dá 1 pino(s) para 2 bit(s): o primeiro é o do bit mais à esquerda'],
+    ['1 INST statement(s) of the UCF name no I/O buffer of the design (ConstraintSystem:59)', '1 instrução(ões) INST do UCF não têm nenhum buffer de E/S do projeto com esse nome (ConstraintSystem:59)'],
+    ['Give the setting to the port instead, NET "<port>", or correct the name of the instance.', 'Dê o valor ao porto, NET "<porto>", ou corrija o nome da instância.'],
+    ['port io of p: its DRIVE, LOC is not used: only the ports of the top are pads (line 2)', 'porto io de p: o seu DRIVE, LOC não é usado: só os portos do topo são pads (linha 2)'],
+  ]) assert.equal(t(en), pt);
 });
 
 test('#11002 an input buffer beside an IOBUF, refused in Portuguese with its line', () => {

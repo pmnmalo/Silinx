@@ -96,7 +96,7 @@ export const declarationMethods = {
       case 'attribute': {
         // attribute declaration `attribute name : type_mark;` (not analysed) or specification
         // `attribute name of names : entity_class is expression;`: a signal's -> { kind: 'attrspec', name, targets, cls,
-        // value } (synthesis reads its rom_style and ram_style, #7065), another's not analysed
+        // value } (synthesis reads its rom_style and ram_style, #7065, a pad's settings, #10901, a label's too), another's not analysed
         const tok = this.next();
         const name = this.expectId('attribute name');
         let spec = null;
@@ -110,7 +110,7 @@ export const declarationMethods = {
           const cls = String(this.next().value).toLowerCase();   // the entity class: signal, entity, label…
           this.expectKw('is');
           const value = this.parseExpression();
-          if (cls === 'signal') spec = { kind: 'attrspec', name, targets, cls, value, loc: this.loc(tok) };
+          if (cls === 'signal' || cls === 'label') spec = { kind: 'attrspec', name, targets, cls, value, loc: this.loc(tok) };
         }
         this.expectOp(';');
         return spec ? [spec] : [];

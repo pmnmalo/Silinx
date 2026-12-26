@@ -147,7 +147,7 @@ test('#10900 the IOBUF: the OBUFT\'s name and settings, and the IBUF\'s that the
   const out = 'OBUFT #(.IOSTANDARD("LVCMOS33"), .DRIVE(8)) x (.I(a), .T(t), .O(io));', input = 'IBUF #(.IOSTANDARD("LVTTL")) y (.I(io), .O(r));';
   for (const [body, line] of [[`${out}\n${input}`, 3], [`${input}\n${out}`, 2]]) {
     const r = await synth(mod('input a, t, inout io, output r', body));
-    assert.deepEqual(r.said, [`Port <io>: its two buffers are one pad, with two I/O standards: LVCMOS33 (x) is kept, LVTTL (y) is not (line ${line})`]);
+    assert.deepEqual(r.said, [`Port <io>: its two buffers are one pad, with two I/O standards: LVCMOS33 (x) is kept, LVTTL (y) is not, unless the UCF gives one (line ${line})`]);
     assert.deepEqual([r.top.cells.x.parameters.IOSTANDARD, parseInt(r.top.cells.x.parameters.DRIVE, 2)], ['LVCMOS33', 8]);
   }
 });
@@ -156,17 +156,17 @@ test('#10900 the halves\' settings, as parameters or as attributes: an attribute
   const pair = (x, y) => ({ modules: { t: { ports: { io: { direction: 'inout', bits: [2] } }, netnames: {}, cells: {
     x: { type: 'OBUFT', port_directions: { I: 'input', T: 'input', O: 'output' }, connections: { I: [3], T: [4], O: [2] }, ...x },
     y: { type: 'IBUF', port_directions: { I: 'input', O: 'output' }, connections: { I: [2], O: [5] }, ...y } } } } });
-  const of = (x, y) => { const r = readThroughPads(pair(x, y), 't', () => ({ file: 't', line: 7 })), { parameters, attributes } = r.json.modules.t.cells.x; return [parameters, attributes, r.warnings]; };
-  const said = (a, b) => [`Port <io>: its two buffers are one pad, with two I/O standards: ${a} (x) is kept, ${b} (y) is not (line 7)`];
-  const p = v => ({ parameters: { IOSTANDARD: v } }), a = v => ({ attributes: { IOSTANDARD: v } });
+  const of = (x, y) => { const r = readThroughPads(pair(x, y), 't', () => ({ file: 't', line: 7 })), { parameters, attributes: { half_of_pad, ...attributes } } = r.json.modules.t.cells.x; assert.equal(half_of_pad, 'y'); return [parameters, attributes, r.warnings]; };
+  const said = (a, b) => [`Port <io>: its two buffers are one pad, with two I/O standards: ${a} (x) is kept, ${b} (y) is not, unless the UCF gives one (line 7)`];
+  const p = v => ({ parameters: { IOSTANDARD: v } }), a = v => ({ attributes: { pad_iostandard: v } });
   assert.deepEqual(of(p('LVCMOS33'), a('LVTTL')), [{ IOSTANDARD: 'LVCMOS33' }, {}, said('LVCMOS33', 'LVTTL')]);
-  assert.deepEqual(of(a('LVCMOS33'), p('LVTTL')), [{}, { IOSTANDARD: 'LVCMOS33' }, said('LVCMOS33', 'LVTTL')]);
+  assert.deepEqual(of(a('LVCMOS33'), p('LVTTL')), [{}, { pad_iostandard: 'LVCMOS33' }, said('LVCMOS33', 'LVTTL')]);
   assert.deepEqual(of(p('LVCMOS33'), a('lvcmos33')), [{ IOSTANDARD: 'LVCMOS33' }, {}, []]);
   assert.deepEqual(of(p('LVCMOS33'), { ...p('LVTTL'), ...a('LVCMOS33') }), [{ IOSTANDARD: 'LVCMOS33' }, {}, []]);
-  assert.deepEqual(of({}, { ...p('LVTTL'), ...a('LVCMOS33') }), [{ IOSTANDARD: 'LVTTL' }, { IOSTANDARD: 'LVCMOS33' }, []]);
-  assert.deepEqual(of({}, { attributes: { LOC: 'M5' } }), [{}, { LOC: 'M5' }, []]);
-  assert.deepEqual(of({ attributes: { LOC: 'M5' } }, { attributes: { LOC: 'm5' } }), [{}, { LOC: 'M5' }, []]);
-  assert.throws(() => of({ attributes: { LOC: 'M5' } }, { attributes: { LOC: 'N5' } }), { message: 'Port <io>: its two buffers are one pad, placed on two pins: M5 (x) and N5 (y) (line 7)', file: 't' });
+  assert.deepEqual(of({}, { ...p('LVTTL'), ...a('LVCMOS33') }), [{ IOSTANDARD: 'LVTTL' }, { pad_iostandard: 'LVCMOS33' }, []]);
+  assert.deepEqual(of({}, { attributes: { pad_loc: 'M5' } }), [{}, { pad_loc: 'M5' }, []]);
+  assert.deepEqual(of({ attributes: { pad_loc: 'M5' } }, { attributes: { pad_loc: 'm5' } }), [{}, { pad_loc: 'M5' }, []]);
+  assert.throws(() => of({ attributes: { pad_loc: 'M5' } }, { attributes: { pad_loc: 'N5' } }), { message: 'Port <io>: its two buffers are one pad, placed on two pins: M5 (x) and N5 (y) (line 7)', file: 't' });
 });
 
 test('#10900 the pin a clock, by an IBUFG: the clock buffer reads the IOBUF', { timeout: 300000 }, async () => {

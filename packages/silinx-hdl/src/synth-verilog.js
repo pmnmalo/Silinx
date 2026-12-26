@@ -31,6 +31,7 @@
 import * as V from './values.js';
 import { bitpos, psliceLo, exec, evalE, sameDeep } from './interp.js';
 import { writeModule } from './synth-module.js';
+import { unusedPads } from './pad-attrs.js';
 import { mountStatements } from './synth-stmts.js';
 import { mountTables } from './synth-tables.js';
 import { mountOperators } from './synth-operators.js';
@@ -294,6 +295,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   });
 
   // ---------------- processes (synth-module.js)
+  unusedPads(top, warn);
   return writeModule({
     design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, startWords, portOf, prefix, primDriven,
     prims, recursive, localName, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where,

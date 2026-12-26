@@ -19,7 +19,8 @@ import {
 } from './elab-expr.js';
 import { atEntry, bindBlock, cI, writeTarget } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
-import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, newSignal, setSigAttr } from './elab-instance.js';
+import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, newSignal, setPadAttr, setSigAttr } from './elab-instance.js';
+import { PAD_ATTRS } from './pad-attrs.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
 export { architectureOf, instanceModule, usedArchitectures } from './architectures.js';
@@ -412,12 +413,12 @@ export function bindDecl(E, d) {
       E.sc.def(d.name, { kind: 'alias', rv, lv, t: rv.t });
       return;
     }
-    case 'attrspec': {   // (a signal's rom_style / ram_style, for synthesis, #7065; the other attributes not analysed)
-      if (d.cls !== 'signal' || !MEM_STYLES.includes(d.name)) return;
+    case 'attrspec': {   // (a signal's rom_style / ram_style, for synthesis, #7065, a pad's settings, #10901; the other attributes not analysed)
+      if (!(d.cls === 'signal' && MEM_STYLES.includes(d.name)) && !PAD_ATTRS.includes(d.name)) return;
       let v = null;
       try { v = attrText(constOf(E, bindExpr(E, d.value, null, d.loc), d.loc)); } catch { return; }
       for (const x of d.targets) { const s = E.sc.local(x); if (s?.kind === 'sig') setSigAttr(s.sig, d.name, v); }
-      return;
+      return setPadAttr(E, d, v);
     }
     default:
       return;

@@ -417,8 +417,9 @@ class Parser {
     mod.ports.push(port); this.portNames.set(name, port);
   }
   ansiPorts(mod) {
-    let dir = 'in', type = null, net = 'wire', isNet = true;
+    let dir = 'in', type = null, net = 'wire', isNet = true, attrs;   // (attrs: a pad's settings, #10901)
     do {
+      if (this.tok.attrs || this.isAny('input', 'output', 'inout')) attrs = this.tok.attrs;
       if (this.isInterfacePort()) { this.interfacePort(mod); continue; }
       if (this.isAny('input', 'output', 'inout')) {
         const d = this.next().v;
@@ -432,7 +433,7 @@ class Parser {
       for (let k = dims.length - 1; k >= 0; k--) t = { kind: 'array', range: dims[k], elem: t };
       let def = null;
       if (this.accept('=')) def = this.expr();
-      const port = { name: pn, dir, type: t, default: def, loc, net, isNet };
+      const port = { name: pn, dir, type: t, default: def, loc, net, isNet, ...(attrs ? { attrs } : {}) };
       if (WIRED[net]) port.wired = WIRED[net];
       if (this.portNames.has(pn)) { this.error(`port '${pn}' is declared twice`, this.toks[this.i - 1]); continue; }
       mod.ports.push(port); this.portNames.set(pn, port);
@@ -829,7 +830,7 @@ class Parser {
   }
 
   portDecl() {
-    const d = this.next().v;
+    const { attrs, v: d } = this.next();
     const dir = d === 'input' ? 'in' : d === 'output' ? 'out' : 'inout';
     const { net, type, isNet } = this.portType();
     do {
@@ -859,6 +860,7 @@ class Parser {
       const dims = this.unpackedDims();
       for (let k = dims.length - 1; k >= 0; k--) t = { kind: 'array', range: dims[k], elem: t };
       port.dir = dir; port.type = t; port.declared = true; port.net = net; port.isNet = isNet;
+      if (attrs) port.attrs = attrs;
       if (WIRED[net]) port.wired = WIRED[net];
       if (this.accept('=')) port.default = this.expr();
     } while (this.accept(','));
@@ -904,6 +906,7 @@ class Parser {
         if (type.signed) port.type = { ...port.type, signed: true };
         port.net = kw === 'logic' ? 'logic' : net;
         if (wired) port.wired = wired;
+        if (attrs) port.attrs = { ...port.attrs, ...attrs };
         if (kw === 'supply0' || kw === 'supply1') port.net = kw;
         if (init) items.push({ kind: 'process', label: null, sens: null, initial: true, decls: [], body: [{ kind: 'assign', target: { op: 'ref', name }, value: init, nonblocking: false, delay: null }], loc });
         continue;

@@ -52,6 +52,9 @@ export const SYNTH_PT = {
   'return outside a function': 'return fora de uma função',
 };
 
+// where a pad's setting is given: the UCF's NET, an INST, the port or an instance of the source
+const givenBy = (by) => by.replace(/^the UCF's NET$/, 'o NET do UCF').replace(/^the port, in the source$/, 'o porto, no código').replace(/, in the source$/, ', no código');
+
 export const SYNTH_PT_PATTERNS = [
   // the line that carries one, its tag kept by the console
   [/^the net '(.+)' of the netlist is driven twice, in a design with no tri-state: the netlist is not the design's$/, "a net '$1' da netlist tem dois drivers, num projeto sem tri-state: a netlist não é a do projeto"],
@@ -62,7 +65,13 @@ export const SYNTH_PT_PATTERNS = [
   [/^Port <(.+)> has illegal connections\. This port is connected to an input buffer \((.+), (\w+)\) and other components: read the output of the buffer$/, 'O porto <$1> tem ligações ilegais. Está ligado a um buffer de entrada ($2, $3) e a outros componentes: leia a saída do buffer'],
   [/^Port <(.+)>: the (\w+) (.+) is beside an IOBUF, (.+), which has an input buffer of its own: read the O of \4$/, 'Porto <$1>: o $2 $3 está ao lado de um IOBUF, $4, que tem o seu próprio buffer de entrada: leia o O de $4'],
   [/^Port <(.+)>: its two buffers are one pad, placed on two pins: (\S+) \((.+)\) and (\S+) \((.+)\)$/, 'Porto <$1>: os seus dois buffers são um só pad, posto em dois pinos: $2 ($3) e $4 ($5)'],
-  [/^Port <(.+)>: its two buffers are one pad, with two I\/O standards: (\S+) \((.+)\) is kept, (\S+) \((.+)\) is not$/, 'Porto <$1>: os seus dois buffers são um só pad, com duas normas de E/S: fica $2 ($3), não $4 ($5)'],
+  [/^Port <(.+)>: its two buffers are one pad, with two I\/O standards: (\S+) \((.+)\) is kept, (\S+) \((.+)\) is not, unless the UCF gives one$/, 'Porto <$1>: os seus dois buffers são um só pad, com duas normas de E/S: fica $2 ($3), não $4 ($5), a não ser que o UCF dê uma'],
+  // (a pad's settings, given twice or to no buffer, #10901: open-flow-core.js's Translate)
+  [/^Port <(.+)>: (.+) \((.+)\) is taken, not (.+) \((.+)\)$/, (m, port, a, by, b, was) => `Porto <${port}>: fica ${a} (${givenBy(by)}), não ${b} (${givenBy(was)})`],
+  [/^Port <(.+)>: its LOC in the source gives (\d+) pin\(s\) for (\d+) bit\(s\): the first of them the leftmost bit's$/, 'Porto <$1>: o seu LOC no código dá $2 pino(s) para $3 bit(s): o primeiro é o do bit mais à esquerda'],
+  [/^(\d+) INST statement\(s\) of the UCF name no I\/O buffer of the design \(ConstraintSystem:59\)$/, '$1 instrução(ões) INST do UCF não têm nenhum buffer de E/S do projeto com esse nome (ConstraintSystem:59)'],
+  [/^Give the setting to the port instead, NET "<port>", or correct the name of the instance\.$/, 'Dê o valor ao porto, NET "<porto>", ou corrija o nome da instância.'],
+  [/^port (.+) of (.+): its (.+) is not used: only the ports of the top are pads$/, 'porto $1 de $2: o seu $3 não é usado: só os portos do topo são pads'],
   [/^synthesis failed: ([\s\S]+)$/, (m, e) => `a síntese falhou: ${t(e)}`],
   // the processes and the instances (synth-module.js, synth-verilog.js)
   [/^SystemVerilog's program '(.*)' cannot be synthesized: it belongs to a test bench$/, `o program '$1' de SystemVerilog não pode ser sintetizado: ${BENCH}`],

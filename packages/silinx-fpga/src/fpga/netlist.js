@@ -101,7 +101,9 @@ export function readYosysJson(json, { top } = {}) {
     });
     // a one-bit bus with no offset ([0:0], std_logic_vector(0 downto 0)) is x, as a scalar, but its UCF name x<0>: Yosys marks it
     const oneBit = !bus && mod.netnames?.[yname]?.attributes?.single_bit_vector !== undefined;
-    ports.push({ name: pname, dir, bits, ...(oneBit ? { oneBitBus: true } : {}) });
+    // (its pad's settings given in the source: pad_drive…, #10901)
+    const attrs = mod.netnames?.[yname]?.attributes, pad = attrs && Object.keys(attrs).some(k => k.startsWith('pad_')) ? attrs : null;
+    ports.push({ name: pname, dir, bits, ...(oneBit ? { oneBitBus: true } : {}), ...(pad ? { pad } : {}) });
     for (const b of bits) if (nets[b.net].const === undefined) nets[b.net].port = b.name;
   }
 
@@ -144,5 +146,6 @@ export function readYosysJson(json, { top } = {}) {
   // names last: the cells add nets too
   for (const [b, k] of byBit) nets[k].name = nameOf(b, k);
   // nets that only exist as names (not connected to anything) are not needed; their ids stay
-  return { name, ports, cells, nets };
+  const padCells = mod.attributes?.pad_cells;   // (the I/O buffers the design places, those with nothing to do too: #10901)
+  return { name, ports, cells, nets, ...(padCells ? { padCells: padCells.split(' ') } : {}) };
 }

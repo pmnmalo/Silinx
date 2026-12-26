@@ -746,11 +746,21 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   the output of the buffer (line 2)". A `PULLUP`, `PULLDOWN` or `KEEPER` on the pin is no reader.
   An `OBUFT` and an `IBUF` (or `IBUFG`) on one pin are the two halves of a bidirectional pad (#10900): they are built as one `IOBUF`, as ISE does, with the
   `OBUFT`'s name, parameters and attributes, and those of the `IBUF` that the `OBUFT` does not give. Of two different
-  `IOSTANDARD`s the `OBUFT`'s is kept, with a warning: "Port <io>: its two buffers are one pad, with two I/O standards: LVCMOS33 (x) is kept, LVTTL (y) is not
-  (line 3)"; ISE's Map keeps the first written in the source instead, also with a warning (Pack:1186). Two different `LOC`s stop the synthesis, at the
+  `IOSTANDARD`s the `OBUFT`'s is kept, with a warning: "Port <io>: its two buffers are one pad, with two I/O standards: LVCMOS33 (x) is kept, LVTTL (y) is not,
+  unless the UCF gives one (line 3)"; ISE's Map keeps the first written in the source instead, also with a warning (Pack:1186). Two different `LOC`s stop the synthesis, at the
   `IBUF`'s line, as they stop Map (Pack:1107): "Port <io>: its two buffers are one pad, placed on two pins: M5 (x) and N5 (y) (line 3)".
   An `OBUF` and an `IBUF` on one pin are built so too, as an `IOBUF` that is always on (#11002). An `IBUF` beside an `IOBUF`, which has an input buffer of its own, stops
   the synthesis, as it stops Map (LIT:118): "Port <io>: the IBUF y is beside an IOBUF, x, which has an input buffer of its own: read the O of x (line 3)".
+* **A pad's settings** (#10901), on the Spartan-3E and the Spartan-6 with the Silinx toolchain: `LOC`, `IOSTANDARD`, `DRIVE`, `SLEW` and a pull (`PULLUP`,
+  `PULLDOWN`, `KEEPER`) reach the pad from every place that ISE takes them from: the attributes of a port of the top (`(* DRIVE = "8" *) output io`, `attribute
+  drive of io : signal is "8"`), an I/O buffer's parameters or generics, its attributes (`attribute drive of x : label is "8"`), the UCF's `INST` and the UCF's
+  `NET`. Each replaces those before it in this order, as in ISE. An `INST` names a buffer by its path in the design (`u/x`), or, for
+  one that the synthesis adds, by XST's name for it (`io_OBUF`, `led_3_OBUF`), wildcards too. A bus's `LOC` is a list of pins, the leftmost bit's first (`"M11,M5"`).
+  The checks (a bank's one VCCO) read the result. A setting that another one with a different value replaces is a warning of
+  Translate: "Port <io>: DRIVE 4 (the UCF's NET) is taken, not DRIVE 8 (x, in the source)". A `LOC` with another number of pins than the
+  port has bits is a warning too. An `INST` that gives a setting to a name that no I/O buffer of the design has stops Translate, as it stops ISE (ConstraintSystem:59).
+  The attributes of a port of a module inside the design give no pad anything, with a warning: "port io of p: its DRIVE is not used: only the ports of the top are pads (line 2)"
+  (XST puts an `IOSTANDARD` on whatever pad the port's net has).
 * **A pad cell on no port** (#10835): on the ECP5, the MachXO2 / MachXO3 and the iCE40 with the Silinx toolchain, an instance of a pad primitive
   (`OB`, `OBZ`, `BB`, `IB`, `TRELLIS_IO`, `SB_IO`…) whose pad is on a net inside the design stops Place & Route, named: "a pad cell is on no port of
   <t>: u (TRELLIS_IO). …"; nextpnr would build it on a pin that the design does not name. Only a port gives a pad its pin.

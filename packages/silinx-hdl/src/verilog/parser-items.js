@@ -261,7 +261,7 @@ export const itemMethods = {
   },
 
   instance(items) {
-    const loc = this.loc();
+    const loc = this.loc(), attrs = this.tok.attrs;   // (attrs: an I/O buffer's settings, #10901)
     const module = this.ident();
     const params = [];
     if (this.accept('#')) {
@@ -299,7 +299,7 @@ export const itemMethods = {
         } while (this.accept(','));
       }
       this.expect(')');
-      items.push({ kind: 'instance', name, module, params, conns, loc: items.length && name !== undefined ? iloc : loc, ...(array ? { array } : {}) });
+      items.push({ kind: 'instance', name, module, params, conns, loc: items.length && name !== undefined ? iloc : loc, ...(array ? { array } : {}), ...(attrs ? { attrs } : {}) });
     } while (this.accept(','));
     this.expect(';');
   },

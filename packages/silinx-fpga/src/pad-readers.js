@@ -22,7 +22,7 @@ const twoInputs = (port, io, input, type) => `Port <${port}>: the ${type} ${inpu
 
 /** What an OBUFT and an input buffer on one pin say when they do not agree: the error of two pins, the warning of two I/O standards. */
 const twoPins = (port, out, a, input, b) => `Port <${port}>: its two buffers are one pad, placed on two pins: ${a} (${out}) and ${b} (${input})`;
-const twoStandards = (port, out, a, input, b) => `Port <${port}>: its two buffers are one pad, with two I/O standards: ${a} (${out}) is kept, ${b} (${input}) is not`;
+const twoStandards = (port, out, a, input, b) => `Port <${port}>: its two buffers are one pad, with two I/O standards: ${a} (${out}) is kept, ${b} (${input}) is not, unless the UCF gives one`;
 
 /** The top module's pins, by their net's bit: Map(bit -> { name: the port, or its bit as io[2]; dir }), an output that is another port's
  *  net (`assign r = io;`) in `copies`: [{ port, k, bit, name }]. */
@@ -64,13 +64,15 @@ function takeInput(m, out, half, port, lineOf) {
   const at = lineOf(half.name), warnings = [];
   const mine = out.c, its = half.c;
   for (const c of [mine, its]) { c.parameters ??= {}; c.attributes ??= {}; }
-  const of = (c, k) => c.attributes[k] ?? c.parameters[k];   // (an attribute over the parameter, as XST: Xst:2591)
+  const pad = k => `pad_${k.toLowerCase()}`;   // (an attribute as the synthesis keeps it, #10901)
+  const of = (c, k) => c.attributes[pad(k)] ?? c.parameters[k];   // (an attribute over the parameter, as XST: Xst:2591)
   const differ = k => of(mine, k) !== undefined && of(its, k) !== undefined && String(of(mine, k)).trim().toUpperCase() !== String(of(its, k)).trim().toUpperCase();
   const say = (text, k) => text(port, out.name, of(mine, k), half.name, of(its, k));
   if (differ('LOC')) refuse(say(twoPins, 'LOC'), at);
   if (differ('IOSTANDARD')) warnings.push(say(twoStandards, 'IOSTANDARD') + (at?.line ? ` (line ${at.line})` : ''));
-  const given = new Set([...Object.keys(mine.parameters), ...Object.keys(mine.attributes)]);
+  const given = new Set([...Object.keys(mine.parameters).flatMap(k => [k, pad(k)]), ...Object.keys(mine.attributes).flatMap(k => [k, k.replace(/^pad_/, '').toUpperCase()])]);
   for (const kind of ['parameters', 'attributes']) for (const [k, v] of Object.entries(its[kind])) if (!given.has(k)) mine[kind][k] = v;
+  mine.attributes.half_of_pad = half.name;   // (the UCF's INST may name it: pad-settings.js)
   delete m.cells[half.name];
   return warnings;
 }

@@ -29,6 +29,7 @@
 import { cellCounts, DEEP_RULE, FAST_SYNTH } from './synth-open.js';
 import { usedOfPrimitives, overResources, overMessage } from './resource-check.js';
 import { UCF, readConstraints } from './constraints.js';
+import { withPadSettings } from './pad-settings.js';
 import { readYosysJson } from './fpga/netlist.js';
 import { backendOf } from './open-flow-backends.js';
 import { memoryStyled } from './synth-mem-style.js';
@@ -87,8 +88,14 @@ export async function runFlow(spec, io) {
   const backend = backendOf(spec.family);
   // the constraints, read when a step asks, in the back end's format (constraints.js, #2385)
   const format = backend.constraints || UCF;
-  let model;
-  const constraints = () => (model === undefined ? (model = readConstraints(format, io.ucf, io.ucfName)) : model);
+  // (with the netlist read: a UCF's with the pads' settings of the source and of INST, #10901)
+  let model, padded = null;
+  const constraints = () => {
+    if (model === undefined) model = readConstraints(format, io.ucf, io.ucfName);
+    if (!netlist || format.id !== 'ucf') return model;
+    if (padded?.netlist !== netlist) padded = { netlist, ...withPadSettings(model, netlist) };
+    return padded.model;
+  };
 
   async function runSynth() {
     const t = now();
@@ -179,6 +186,9 @@ export async function runFlow(spec, io) {
     netlistText = text;
     let ucf = null;
     try { ucf = constraints(); } catch (e) { throw new StepError(`the constraints cannot be read: ${e.message}`, [], 'Fix the constraints (Check Constraints).'); }
+    const lost = padded?.missing ?? [];
+    if (lost.length) throw new StepError(`${lost.length} INST statement(s) of the UCF name no I/O buffer of the design (ConstraintSystem:59)`, lost, 'Give the setting to the port instead, NET "<port>", or correct the name of the instance.');
+    for (const w of padded?.warnings ?? []) log(`WARNING:Translate - ${w}`);
     const locs = Object.values(ucf?.assignments || {}).filter(a => a.loc).length;
     log(`Netlist of <${top}> read; constraints: ${ucf ? `${io.ucfName || `the ${format.id.toUpperCase()}`}, ${locs} pin location(s), ${(ucf.clocks || []).length} PERIOD constraint(s)` : 'none'}.`);
     // (#9403: a UCF's clock whose jitter the timing analysis does not count, a PERIOD it does not read: said)

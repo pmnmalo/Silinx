@@ -10,6 +10,7 @@ import { isUnisimPrimitive } from './unisim-names.js';
 import { architecturesText, instanceModule } from './architectures.js';
 import { componentOf, unmapped } from './vhdl-components.js';
 import { countInstance } from './instance-count.js';
+import { PAD_ATTRS, padAttrs } from './pad-attrs.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { actualProblem } from './vhdl/actual.js';
 import {
@@ -186,6 +187,14 @@ export function setSigAttr(sig, name, value) {
   (sig.attrs ||= {})[k] = String(value).trim().toLowerCase();
 }
 
+/** The attribute specification `d` (its value v) of a pad's setting (#10901): on a port of the top, or on the labels of instances, which
+ *  elabInstanceItem reads. */
+export function setPadAttr(E, d, v) {
+  if (v == null || !PAD_ATTRS.includes(d.name)) return;
+  if (d.cls === 'label') { E.labelPads = new Map(E.labelPads); for (const x of d.targets) E.labelPads.set(x, padAttrs({ [d.name]: v }, E.labelPads.get(x))); return; }
+  for (const x of d.targets) { const p = E.inst.ports.find(q => q.name === x); if (p) p.pad = padAttrs({ [d.name]: v }, p.pad); }
+}
+
 export function newSignal(E, name, t, init, kind, loc) {
   const d = E.ctx.design;
   const sig = {
@@ -223,6 +232,9 @@ function portGlue(target, value, loc) {
   return { k: 'blk', stmts: Array.from({ length: target.t.len }, (_, k) => asg(at(target, k), turnTo(at(value, k), target.t.elem))), loc };
 }
 
+/** A port's settings of a pad (#10901; used on the top's ports), with its line. */
+const padOf = p => { const pad = p.attrs ? padAttrs(p.attrs) : null; return { loc: p.loc, ...(pad ? { pad } : {}) }; };
+
 function elabPort(E, p, conn) {
   let t = elabType(E, p.type, E.lang === 'vhdl' && !!conn);
   if (t.unconstrained && (conn || p.default)) t = actualBounds(E, p, t, conn);
@@ -256,7 +268,7 @@ function elabPort(E, p, conn) {
     }
     if (p.wired && !sig.wired) { sig.wired = p.wired; sig.netZ = false; }   // (input wor x: the net resolves as wired-or)
     E.sc.def(p.name, { kind: 'sig', sig, t });
-    E.inst.ports.push({ name: p.name, dir: p.dir, sig, t, alias: true, conn: conn.text, ...(conn.fromArr ? { connNode: conn.node, connLnode: conn.lnode } : {}) });
+    E.inst.ports.push({ name: p.name, dir: p.dir, sig, t, alias: true, conn: conn.text, ...padOf(p), ...(conn.fromArr ? { connNode: conn.node, connLnode: conn.lnode } : {}) });
     return;
   }
   const sig = newSignal(E, p.name, t, init, 'port', p.loc);
@@ -270,7 +282,7 @@ function elabPort(E, p, conn) {
   if (p.default && E.lang === 'verilog' && !lateInit) sig.hasInit = true;   // (input [3:0] d = 10, output logic q = 1)
   if (lateInit) initOnce(sig);
   E.sc.def(p.name, { kind: 'sig', sig, t });
-  E.inst.ports.push({ name: p.name, dir: p.dir, sig, t, alias: false, conn: conn?.text ?? null, ...(conn?.fromArr ? { connNode: conn.node, connLnode: conn.lnode } : {}) });
+  E.inst.ports.push({ name: p.name, dir: p.dir, sig, t, alias: false, conn: conn?.text ?? null, ...padOf(p), ...(conn?.fromArr ? { connNode: conn.node, connLnode: conn.lnode } : {}) });
   if (!conn) return;
   const pE = conn.E;
   if (conn.parts) {
@@ -630,6 +642,7 @@ function elabChild(E, it) {
     if (idx !== null) pc = new Map([...portConns].map(([k, c]) => [k, c.parts ? c : { ...c, arr: { n: idxs.length, j } }]));
     const child = elabInstance(E.ctx, mod, iname, `${E.inst.path}.${iname}`, ov, pc, E.inst, (E.depth || 0) + 1, site);
     child.loc = it.loc; child.instFile = E.file;
+    if (it.attrs || E.labelPads) child.pad = padAttrs(it.attrs, E.labelPads?.get(it.name));
     child.connInfo = mod.ports.map(p => {
       const c = pc.get(p.name);
       const port = child.ports.find(x => x.name === p.name);
