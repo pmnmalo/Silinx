@@ -8,12 +8,18 @@ let worker = null, failed = false, nextId = 1;
 const waiting = new Map();   // id -> resolve
 const latest = new Map();    // path -> the id of its last check
 
+/** A Worker of web/js/hdl-check-worker.js started: the checks' as one types, and Check for a Chip's own, ended with its run
+ *  or by Stop (web/js/chip-check.js, #11127). */
+export function startHdlWorker() {
+  // (the standalone edition's, from a Blob: a classic worker, which a page opened from file:// can start, #512)
+  const src = globalThis.SILINX_HDL_WORKER_SRC;
+  return src ? new Worker(trustedScriptUrl(scriptBlobUrl(src))) : new Worker(trustedScriptUrl('/js/hdl-check-worker.js'), { type: 'module' });
+}
+
 function workerOf() {
   if (worker || failed) return worker;
   try {
-    // (the standalone edition's, from a Blob: a classic worker, which a page opened from file:// can start, #512)
-    const src = globalThis.SILINX_HDL_WORKER_SRC;
-    worker = src ? new Worker(trustedScriptUrl(scriptBlobUrl(src))) : new Worker(trustedScriptUrl('/js/hdl-check-worker.js'), { type: 'module' });
+    worker = startHdlWorker();
   } catch { failed = true; return null; }
   worker.onmessage = ({ data }) => { const r = waiting.get(data.id); waiting.delete(data.id); r?.(data); };
   worker.onerror = e => {

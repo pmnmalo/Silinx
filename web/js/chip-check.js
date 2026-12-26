@@ -1,25 +1,52 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Check for a Chip (#11127): a module's command in the Design pane, loaded on its first use. Check Syntax first, then what an
 // FPGA gives the design and a chip does not (core/chip-checks.js, as the MCP's check_chip): its messages in the console and
-// its Errors / Warnings tabs.
-import { chipCheck } from '/core/chip-checks.js';
+// its Errors / Warnings tabs. A process as an implementation: one at a time, in a Worker (a processor's design takes
+// seconds of simulation), which Stop ends.
 import { diagLocation } from '/core/message.js';
 import { inView } from './design.js';
+import { withBadgeStandards } from './design-only.js';
 import { drawnMessage, sevWord } from './diaghelp.js';
-import { appText, setDiagnostics, showProblems, startRun, uiLog } from './console.js';
+import { appText, logError, setDiagnostics, showProblems, startRun } from './console.js';
+import { startHdlWorker } from './hdl-check-client.js';
 import { t } from './i18n.js';
 import { checkSyntax } from './processes.js';
 import { designState } from './state-design.js';
+import { procState } from './state-proc.js';
+import { runState } from './state-run.js';
 import { topSources } from './top-sources.js';
 
 const PROCESS = 'Check for a Chip';
+const plain = ({ path, lang, role, text, vhdl2008 }) => ({ path, lang, role, text, vhdl2008 });
+
+/** chipCheck's answer for `chip` ({ sources, top }), from a Worker of its own; null once `job` is stopped. Where no Worker
+ *  starts, in the page. */
+async function inWorker(chip, job) {
+  let worker = null;
+  try {
+    const r = await new Promise(resolve => {
+      job.stop = () => resolve({ stopped: true });
+      try { worker = startHdlWorker(); } catch { resolve({ inPage: true }); return; }
+      worker.onmessage = ({ data }) => resolve(data);
+      worker.onerror = e => { e.preventDefault?.(); resolve({ inPage: true }); };
+      worker.postMessage({ id: 1, chip });
+    });
+    if (r.stopped) return null;
+    if (r.error) throw new Error(r.error);
+    return r.inPage ? (await import('/core/chip-checks.js')).chipResult(chip.sources, chip.top) : r.result;
+  } finally { worker?.terminate(); }
+}
 
 export async function checkForChip(mod) {
+  if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return null; }
   if (!await checkSyntax(mod, false, { hierarchy: true })) return null;
-  const R = startRun({ process: PROCESS, source: 'check', of: ` of ${mod}` });
+  if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return null; }   // (one started meanwhile)
+  const R = startRun({ process: PROCESS, source: 'check', of: ` of ${mod}` }), job = {};
+  procState.busy = true; runState.currentJob = job; runState.stopRequested = false;
   try {
-    const srcs = topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, false)), mod);
-    const r = chipCheck(srcs, mod);
+    const sources = withBadgeStandards(topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, false)), mod)).map(plain);
+    const r = await inWorker({ sources, top: mod }, job);
+    if (!r) { R.stopped(); return null; }
     const diags = r.diags.map(d => ({ ...d, draw: () => t(d.message) }));
     setDiagnostics(diags);
     for (const d of diags) {
@@ -32,5 +59,6 @@ export async function checkForChip(mod) {
     if (r.ok) R.log(`\nProcess "${PROCESS}" completed successfully${nw ? ` with ${nw} warning(s)` : ''}`, 'ok');
     else R.log(`\nProcess "${PROCESS}" failed (${ne} error(s), ${nw} warning(s))`, 'err', { diag: false });
     return r;
-  } catch (e) { uiLog(`ERROR: ${e.message}`, 'err'); return null; }
+  } catch (e) { R.failed(e.message); return null; }
+  finally { procState.busy = false; runState.currentJob = null; }
 }

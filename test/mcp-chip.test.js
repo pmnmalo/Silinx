@@ -52,3 +52,20 @@ test('#11127 check_chip: a wrong reset, a level with no reset, and a design with
   assert.ok(r.data.errors.length && r.data.errors.every(d => d.file === FILE));
   assert.deepEqual(r.data.notes, []);
 });
+
+test('#11127 check_chip: two resets, a warning naming both; the server answers its other calls while the check runs', async () => {
+  await ok('write_file', { project: 'c', path: FILE, text: CNT.replace('input rst,', 'input rst, input clr,').replace('    t <= ~t;', '    if (clr) t <= 0; else t <= ~t;') });
+  let r = await ok('check_chip', { project: 'c' });
+  assert.deepEqual([r.data.ok, r.data.errors, r.data.warnings.map(d => d.message), r.data.notes, r.data.resets],
+    [true, [], ['The design has 2 resets: rst, active high, sets q; clr, active high, sets t. Hold both at power-up; Tiny Tapeout has one reset pin.'], [], [{ port: 'rst', active: 'high', sets: ['q'] }, { port: 'clr', active: 'high', sets: ['t'] }]]);
+  // (a slow check: 32 inputs tried as the reset of 40 counters that none resets)
+  const slow = `module cnt (input clk, input [31:0] d, output [39:0] y);\n  genvar i;\n  generate for (i = 0; i < 40; i = i + 1) begin : g\n    reg [15:0] c = i;\n    always @(posedge clk) c <= c + d[i % 32] + 1'b1;\n    assign y[i] = c[15];\n  end endgenerate\nendmodule\n`;
+  await ok('write_file', { project: 'c', path: FILE, text: slow });
+  let done = false;
+  const check = ok('check_chip', { project: 'c' }).then(x => { done = true; return x; });
+  let answered = 0;
+  while (!done && answered < 5) { await ok('read_file', { project: 'c', path: FILE }); if (!done) answered++; await new Promise(res => setTimeout(res, 100)); }
+  assert.equal(answered, 5, 'other calls answered before the check ended');
+  r = await check;
+  assert.equal(r.data.ok, false);
+});

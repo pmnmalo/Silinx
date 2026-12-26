@@ -3986,6 +3986,7 @@ are of SKY130, the one process tried, by the study's figures.
 | An output, or some of its bits, with no driver | an error |
 | A written memory | a warning, with its flip-flops and their area |
 | A latch, a three-state signal, a clock made by logic | a warning |
+| Several resets that set every register only together | a warning, with what each sets |
 | A multiplier | its area, said |
 
 A memory only read (a ROM) and an asynchronous set and reset together are accepted.
@@ -3996,10 +3997,21 @@ simulation from the initial values knows its value and the power-ups end with ot
 input's value, needs no reset; a register with no initial value that only a power-up counter resets is refused; and one
 the simulation itself leaves unknown is not reported, since the simulation shows it. The reset is the input, or the bit
 of one, that sets the most registers, whatever its name; the check always says which it took and its level, or that no reset was looked
-for since no register needs one. A second input that sets what the first leaves is said too, the design still refused: one
-reset input must set every register. A power-up that stops the simulation
+for since no register needs one.
+
+**Several resets:** when registers are left, the input that sets the most of them is held with the first, and so on, four at
+most. Together they set every register: the design is accepted, since a chip whose resets are all held at power-up starts, with a warning
+that names each, its level and what it sets, and says that Tiny Tapeout has one reset pin. A register that none sets is refused. A
+reset asked for (the MCP's `reset`) is the only one held.
+
+A power-up that stops the simulation
 (a VHDL index out of its range) is drawn again; when nearly all do, a warning says that the reset was not checked. A
 design with a vendor's primitive other than a buffer has its reset checked once the primitive is gone.
+
+**Where it runs:** the simulations take from a tenth of a second to a few seconds (micro80-fpga: 1.3 s), so they run off the page's
+thread, in a Worker of their own (`web/js/hdl-check-worker.js`), as a process: one at a time, its project not closed meanwhile, **Stop**
+ends it. The MCP server runs them in a worker thread (`server/chip-thread.js`) and answers its other calls meanwhile. After 20 s
+a warning says that the reset was not checked.
 
 An accepted design is one where nothing was found, not a proof. The power-ups do not see:
 

@@ -29,7 +29,9 @@ test('#11127 the messages of Check for a Chip in Portuguese', async () => {
     ['Whether the reset sets every register was not checked: it takes too long.', 'Não se verificou se o reset inicializa todos os registos: demora demasiado.'],
     ['The reset is rst_n, active low.', 'O reset é rst_n, ativo a 0.'],
     ['No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.', 'Não se procurou um reset: não se viu nenhum registo que precise do seu valor inicial; um que não o tenha é desconhecido também na simulação.'],
-    ['Input rst_b, active low, sets a, b, c, d and 2 more: one reset input must set every register.', 'A entrada rst_b, ativa a 0, inicializa a, b, c, d e mais 2: uma só entrada de reset tem de inicializar todos os registos.'],
+    [start('a.b', 'the resets rst_a, rst_b do not set it.'), 'O registo <a.b> tem um valor conhecido no início da simulação e um valor desconhecido num chip: os resets rst_a, rst_b não o inicializam.'],
+    ['The design has 2 resets: rst_a, active high, sets a, b, c, d and 2 more; b[1], active low, sets e. Hold both at power-up; Tiny Tapeout has one reset pin.', 'O circuito tem 2 resets: rst_a, ativo a 1, inicializa a, b, c, d e mais 2; b[1], ativo a 0, inicializa e. Mantenha ambos ativos ao ligar; o Tiny Tapeout tem um só pino de reset.'],
+    ['The design has 3 resets: r1, active high, sets a; r2, active high, sets b; r3, active high, sets c. Hold them all at power-up; Tiny Tapeout has one reset pin.', 'O circuito tem 3 resets: r1, ativo a 1, inicializa a; r2, ativo a 1, inicializa b; r3, ativo a 1, inicializa c. Mantenha todos ativos ao ligar; o Tiny Tapeout tem um só pino de reset.'],
     ['"m.v" Line 2: a 16 x 16 multiplier, about 8600 um2 on SKY130.', '"m.v" Linha 2: um multiplicador de 16 x 16, cerca de 8600 um2 em SKY130.'],
   ]) assert.equal(t(en), pt);
 });

@@ -39,3 +39,20 @@ uiTest('#11127 Check for a Chip: a register the reset leaves out, an error with 
   assert.deepEqual(await rows(), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 120000 });
+
+// 32 inputs tried as the reset of 40 counters that none resets: seconds of simulation
+const SLOW = `module cnt (input clk, input [31:0] d, output [39:0] y);\n  genvar i;\n  generate for (i = 0; i < 40; i = i + 1) begin : g\n    reg [15:0] c = i;\n    always @(posedge clk) c <= c + d[i % 32] + 1'b1;\n    assign y[i] = c[15];\n  end endgenerate\nendmodule\n`;
+uiTest('#11127 Check for a Chip runs off the page\'s thread: the page answers, a second process is refused, Stop ends it', E, async (page) => {
+  await makeProject(env, { name: 'ChipSlow', top: 'cnt', files: { [FILE]: SLOW } });
+  await page.openProject('ChipSlow');
+  await run(page, 'Check for a Chip');
+  await page.waitFor(() => !!window.Silinx.currentJob, [], { what: 'the check running' });
+  await run(page, 'Check for a Chip');
+  await page.waitConsole(/ERROR: A process is already running \(use Stop to cancel it\)/, { timeout: 5000 });
+  assert.equal(await page.eval(() => !!window.Silinx.currentJob), true, 'still running');
+  // (its command is no step of Undo, nor do the others wait for it: Stop from the Process menu)
+  await page.menu('Process', 'Stop');
+  await page.waitConsole(/Stopping…[\s\S]*Process stopped by the user\./, { timeout: 5000 });
+  assert.deepEqual(await page.eval(() => [window.Silinx.currentJob, /Process "Check for a Chip"/.test(window.__console())]), [null, false]);
+  assert.equal(await page.eval(async () => (await import('/js/app.js')).undoesProject()), false, 'no Undo step');
+}, { timeout: 60000 });

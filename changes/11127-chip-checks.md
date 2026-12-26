@@ -9,5 +9,6 @@ In detail:
   (the `verify` set). Refused: a register or a memory whose initial value the reset does not set (found by simulating the
   design from several power-ups with its reset held), a reset made by a counter from its own initial value, a vendor's
   primitive, an asynchronous load of a value that is not constant, an output with no driver, written memories of more than
-  8,192 bits. Warned of: a written memory, with its area on SKY130, a latch, a three-state signal, a clock made by logic. The
-  reset found and the multipliers' areas are said.
+  8,192 bits. Warned of: several resets that set every register only together, a written memory, with its area on SKY130, a
+  latch, a three-state signal, a clock made by logic. The reset found and the multipliers' areas are said. It runs in a Worker
+  (the MCP's, in a thread), and Stop ends it.

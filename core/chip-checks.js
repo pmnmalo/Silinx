@@ -2,11 +2,12 @@
 // chip does not, on the elaborated design, each message with its file and line. A chip's flow says little of it: a register
 // whose initial value is lost passes every check of the layout, and the chip does not start (the study, #11108).
 //
-//   chipCheck(sources, top, { reset }) = { ok, top, diags, notes, reset, input }
+//   chipCheck(sources, top, { reset }) = { ok, top, diags, notes, reset, resets, input }
 //     sources: [{ path, lang, text }] with the primitives' models they use (core/unisim.js primitiveSources) or without
 //     reset: { port, high } the reset input, or none: found (core/chip-reset.js)
 //     diags: [{ severity: 'error' | 'warning', file, line, col, message, check: 'chip-…', tool: 'Silinx' }]
-//     notes: [message] what is only said (the reset used, a multiplier's area); reset: { name, high } or null
+//     notes: [message] what is only said (the reset used, a multiplier's area); reset: { name, high } or null;
+//     resets: [{ name, high, of }] all of them, a design with several (core/chip-reset.js)
 //     input: the flat Verilog of a design with no error (core/synth-front.js synthesisInput), else null
 // Isomorphic (no DOM, no Node APIs); loaded on first use.
 import { compile, elaborate } from './compile.js';
@@ -37,7 +38,8 @@ export function chipCheck(sources, top, { reset = null } = {}) {
   const add = (severity, check, at, message) => {
     if (!diags.some(d => d.message === message && d.file === at.file && d.line === at.line)) diags.push({ severity, file: at.file || srcs[0]?.path || '', line: at.line || 1, col: 1, message, check, tool: 'Silinx' });
   };
-  const result = (used = null, input = null) => ({ ok: !diags.some(d => d.severity === 'error'), top, diags, notes, reset: used && { name: used.name, high: used.high }, input });
+  let resets = [];
+  const result = (used = null, input = null) => ({ ok: !diags.some(d => d.severity === 'error'), top, diags, notes, reset: used && { name: used.name, high: used.high }, resets, input });
   // (a design with errors: Check Syntax's, which its callers run first)
   const wrong = [...lib.errors, ...design.diags].filter(d => d.severity === 'error');
   if (wrong.length || !design.top) { diags.push(...wrong.map(d => ({ check: 'syntax', tool: 'HDLCompiler', ...d }))); if (!diags.length) add('error', 'syntax', {}, `cannot elaborate '${top}'`); return result(); }
@@ -64,11 +66,13 @@ export function chipCheck(sources, top, { reset = null } = {}) {
   if (!primitives.some(i => i.blackbox || !BUFFERS.test(i.module.toUpperCase()))) {
     const r = resetCheck(design, { reset });
     used = r.reset;
+    resets = r.resets;
     if (r.failed) add('warning', 'chip-reset', { file: design.top.file, line: design.top.mod?.loc?.line }, `Whether the reset sets every register was not checked: ${r.failed}.`);
     registers(r, add);
-    if (used) notes.push(`The reset is ${used.name}, active ${used.high ? 'high' : 'low'}.`);
+    // (each reset on a chip's pin held at its power-up: the design starts)
+    if (resets.length > 1) add('warning', 'chip-resets', { file: design.top.file, line: design.top.mod?.loc?.line }, `The design has ${resets.length} resets: ${resets.map(x => `${x.name}, active ${x.high ? 'high' : 'low'}, sets ${list(x.of)}`).join('; ')}. Hold ${resets.length > 2 ? 'them all' : 'both'} at power-up; Tiny Tapeout has one reset pin.`);
+    else if (used) notes.push(`The reset is ${used.name}, active ${used.high ? 'high' : 'low'}.`);
     else if (!r.failed && !r.dead.length && !r.causes.length) notes.push('No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.');
-    if (r.other) notes.push(`Input ${r.other.name}, active ${r.other.high ? 'high' : 'low'}, sets ${list(r.other.of)}: one reset input must set every register.`);
   }
   if (diags.some(d => d.severity === 'error')) return result(used);
   try {
@@ -81,6 +85,12 @@ export function chipCheck(sources, top, { reset = null } = {}) {
   }
 }
 
+/** chipCheck's answer as a Worker posts it (web/js/hdl-check-worker.js, server/chip-worker.js): plain data, without the flat design. */
+export function chipResult(sources, top, options) {
+  const { input: _, ...r } = chipCheck(sources, top, options);
+  return JSON.parse(JSON.stringify(r));
+}
+
 // ------------------------------------------------------------------ the rows
 /** The instances of an FPGA's parts, and of modules with no description (each once, not what is in it). */
 function primitivesOf(top) {
@@ -91,11 +101,12 @@ function primitivesOf(top) {
 }
 
 /** The registers a chip starts without, the counters that make a reset, the memories whose first contents are lost. */
-function registers({ reset, dead, causes }, add) {
+function registers({ resets, dead, causes }, add) {
+  const why = resets.length > 1 ? `the resets ${resets.map(x => x.name).join(', ')} do not set it.` : resets.length ? `the reset ${resets[0].name} does not set it.` : 'the design has no reset input that sets it.';
   for (const c of causes) add('error', 'chip-power-up', c, `Register <${c.name}> makes the reset of ${c.of.length === 1 ? 'a register' : `${c.of.length} registers`} (${list(c.of)}) by counting from its initial value, which a chip does not have: reset them from an input.`);
   for (const r of dead) {
     if (r.mem) add('error', 'chip-memory-contents', r, `Memory <${r.name}> is written and has first contents, which a chip loses: make it a constant, or have the design write them after its reset.`);
-    else add('error', 'chip-no-reset', r, `Register <${r.name}> has a known value at the start of the simulation, and an unknown one on a chip: ${reset ? `the reset ${reset.name} does not set it.` : 'the design has no reset input that sets it.'}`);
+    else add('error', 'chip-no-reset', r, `Register <${r.name}> has a known value at the start of the simulation, and an unknown one on a chip: ${why}`);
   }
 }
 

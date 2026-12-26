@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../core/c-hdl-ready.js';
-import { chipCheck, MEMORY_LIMIT } from '../core/chip-checks.js';
+import { chipCheck, chipResult, MEMORY_LIMIT } from '../core/chip-checks.js';
 import { resetCheck } from '../core/chip-reset.js';
 import { compile, elaborate } from '../core/compile.js';
 import { example } from '../scripts/example-project.mjs';
@@ -148,7 +148,7 @@ test('#11127 the reset asked for: its bit, its level, either when not said; one 
   assert.deepEqual(check(src, { reset: { port: 'b[1]' } }), ['The reset is b[1], active low.']);
   assert.deepEqual(check(src, { reset: { port: 'B(1)', high: false } }), ['The reset is b[1], active low.']);
   assert.deepEqual(check(src, { reset: { port: 'b[1]', high: true } }), [noReset('q', 1, 'the reset b[1] does not set it.'), 'The reset is b[1], active high.']);
-  assert.deepEqual(check(src, { reset: { port: 'b[0]', high: true } }), [noReset('q', 1, 'the reset b[0] does not set it.'), 'The reset is b[0], active high.', 'Input b[1], active low, sets q: one reset input must set every register.']);
+  assert.deepEqual(check(src, { reset: { port: 'b[0]', high: true } }), [noReset('q', 1, 'the reset b[0] does not set it.'), 'The reset is b[0], active high.']);
   assert.throws(() => check(src, { reset: { port: 'rst' } }), { message: "reset: the design has no one-bit input 'rst'" });
 });
 
@@ -171,6 +171,15 @@ test('#11127 a design with errors: its own, nothing checked; one that cannot be 
   assert.deepEqual(check(vhdl('a : in std_logic; q : out std_logic', '', '  process begin q <= a; wait for 10 ns; end process;')), ['error chip-synthesis 6: an initial block that reads the input a cannot be synthesized (line 6)', NONE]);
 });
 
+test('#11127 the time is over in the search for a reset too: a warning, and no more simulations', () => {
+  // (64 inputs to try, none a reset; the clock 1 s on at each look)
+  const src = verilog('input clk, input [63:0] d, output reg q = 0', '  always @(posedge clk) q <= ~q ^ ^d;'), now = Date.now;
+  let looks = 0;
+  Date.now = () => now() + 1000 * looks++;
+  try { assert.deepEqual(check(src), ['warning chip-reset 1: Whether the reset sets every register was not checked: it takes too long.']); } finally { Date.now = now; }
+  assert.ok(looks < 400, `${looks} looks at the clock`);
+});
+
 test('#11127 the check leaves the design as it was: the same answer again, its signals at their initial values', () => {
   const src = verilog('input clk, output reg [3:0] q = 5', "  always @(posedge clk) q <= q + 1'b1;");
   const d = elaborate(compile([src]), 'm'), a = resetCheck(d), q = d.top.ports.find(p => p.name === 'q').sig;
@@ -188,14 +197,31 @@ test('#11127 the reset found whatever its name and its level, and always said', 
   assert.deepEqual(check(vhdl('clk, res_n : in std_logic; q : out std_logic', "  signal a : std_logic := '1';", "  process (clk) begin if rising_edge(clk) then if res_n = '0' then a <= '1'; else a <= not a; end if; end if; end process;\n  q <= a;")), ['The reset is res_n, active low.']);
 });
 
-test('#11127 two resets: each its own registers, refused, the second said; either sets all, accepted, the one taken said; both needed, refused', () => {
-  const ab = 'input rst_a, input rst_b';
-  assert.deepEqual(check(two(ab, 'rst_a', '!rst_b')), [noReset('b', 1, 'the reset rst_a does not set it.'), 'The reset is rst_a, active high.', 'Input rst_b, active low, sets b: one reset input must set every register.']);
+test('#11127 two resets that together set every register: accepted, a warning naming both and what each sets; a register that neither sets: refused', () => {
+  const ab = 'input rst_a, input rst_b', both2 = sets => `The design has 2 resets: ${sets}. Hold both at power-up; Tiny Tapeout has one reset pin.`;
+  assert.deepEqual(check(two(ab, 'rst_a', '!rst_b')), [`warning chip-resets 1: ${both2('rst_a, active high, sets a; rst_b, active low, sets b')}`]);
+  const V = vhdl('clk, rst_a, rst_b : in std_logic; q, p : out std_logic', "  signal a, b : std_logic := '0';", "  process (clk) begin if rising_edge(clk) then a <= not a; if rst_a = '1' then a <= '0'; end if; end if; end process;\n  process (clk, rst_b) begin if rst_b = '1' then b <= '0'; elsif rising_edge(clk) then b <= not b; end if; end process;\n  q <= a; p <= b;");
+  assert.deepEqual(check(V), [`warning chip-resets 2: ${both2('rst_a, active high, sets a; rst_b, active high, sets b')}`]);
+  // (three: all of them)
+  const three = c => verilog('input clk, input r1, input r2, input r3, output reg a = 0, output reg b = 0, output reg c = 0', `  always @(posedge clk) begin a <= !r1 & ~a; b <= !r2 & ~b; c <= ${c}; end`);
+  assert.deepEqual(check(three('!r3 & ~c')), ['warning chip-resets 1: The design has 3 resets: r1, active high, sets a; r2, active high, sets b; r3, active high, sets c. Hold them all at power-up; Tiny Tapeout has one reset pin.']);
+  assert.deepEqual(check(three('~c')), [noReset('c', 1, 'the resets r1, r2 do not set it.'), `warning chip-resets 1: ${both2('r1, active high, sets a; r2, active high, sets b')}`]);
+  // (either sets all: one is enough; both needed at once: no reset found)
   assert.deepEqual(check(two(ab, 'rst_a | rst_b', 'rst_a | rst_b')), ['The reset is rst_a, active high.']);
   assert.deepEqual(check(two(ab, 'rst_a & rst_b', 'rst_a & rst_b')), [noReset('a', 1), noReset('b', 1)]);
-  // (an input that is not the reset, asked for: refused, the one that is said)
+  // (one asked for is the only one held)
+  assert.deepEqual(check(two(ab, 'rst_a', '!rst_b'), { reset: { port: 'rst_a' } }), [noReset('b', 1, 'the reset rst_a does not set it.'), 'The reset is rst_a, active high.']);
   assert.deepEqual(check(two('input en, input rst', 'rst', 'rst'), { reset: { port: 'en', high: true } }),
-    [noReset('a', 1, 'the reset en does not set it.'), noReset('b', 1, 'the reset en does not set it.'), 'The reset is en, active high.', 'Input rst, active high, sets a, b: one reset input must set every register.']);
+    [noReset('a', 1, 'the reset en does not set it.'), noReset('b', 1, 'the reset en does not set it.'), 'The reset is en, active high.']);
+});
+
+test('#11127 the answer a Worker posts: chipCheck\'s as plain data, the flat design left out', () => {
+  const src = [two('input rst_a, input rst_b', 'rst_a', 'rst_b')], { input, ...r } = chipCheck(src, 'm');
+  assert.ok(input);
+  const posted = chipResult(src, 'm');
+  assert.deepEqual(posted, JSON.parse(JSON.stringify(r)));
+  assert.deepEqual(structuredClone(posted), posted);
+  assert.deepEqual(posted.resets, [{ name: 'rst_a', high: true, of: ['a'] }, { name: 'rst_b', high: true, of: ['b'] }]);
 });
 
 test('#11127 what the check cannot see (the specification says it): a register with no initial value and no reset, a power-up state too rare to be drawn', () => {

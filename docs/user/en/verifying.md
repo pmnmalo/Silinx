@@ -58,6 +58,8 @@ parts (`BUFG`, block RAMs, clock managers). It also warns of latches, three-stat
 memories, which become flip-flops: 1 KB takes about 0.31 mm² on SKY130, an open process.
 
 Each message has its file and line. The check says which input it took as the reset: make sure it is the one you mean.
+When it takes several resets to set every register, a warning says what each one sets: hold them all when the chip powers up.
+A processor's design takes a few seconds; **Stop** ends the check.
 It tries a few power-ups, not all of them, so a design it accepts can still have a fault: simulate it with its reset too.
 
 ## Coverage
