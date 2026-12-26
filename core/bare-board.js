@@ -55,7 +55,7 @@ function placed(name, id) {
   if (!r) return null;
   const board = { ...r.board, device: r.device, resources: r.resources };
   const generics = name !== 'gates-fpga' ? ['BTN_LOW', 'SW_LOW', 'LED_LOW', 'AN_LOW'] : boardGenericValues(board).LED_LOW ? ['LED_LOW'] : [];
-  return { board, pins: Object.entries(boardAutoAssign(ports, board, { byDirection: true, generics }).assignments).map(([net, a]) => [net.toLowerCase().replace(/<.*/, ''), a.loc]) };
+  return { board, pins: Object.entries(boardAutoAssign(ports, board, { byDirection: true, generics }).assignments).map(([net, a]) => [net.toLowerCase().split('<')[0], a.loc]) };
 }
 
 // a board chosen with its VGA, the "+ VGA" ones (their ids end so): its module is there, a picture seen on it (#10891)
