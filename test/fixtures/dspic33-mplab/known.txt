@@ -1,0 +1,452 @@
+# The known differences between MPLAB X 6.35.1's simulator and silinx-pic24/dspic (#10949): test/pic24-known-lib.mjs has the
+# format. Any other difference fails, and a line that is not true any more.
+
+reason reset       simulator DS70616G section 4.4.4: W15 is 0x1000 after a reset; 0x0800 in MPLAB X
+reason do          simulator DS70000157G section 2.16.3: DA, DL and the DO stack go down when the loop ends; MPLAB X as its last pass begins
+reason mpy         simulator DS70000157G, MPY and MPY.N: OA and OB are affected; MPLAB X sets neither, the next MAC does
+reason mixed       simulator DS70000157G section 4.21: W4 and W6 are unsigned in the mixed-sign mode, W6 * W6 too; signed in MPLAB X
+reason ed          simulator DS70000157G, ED and EDAC: SR's accumulator bits alone are affected; MPLAB X changes DC, N, OV, Z and C
+reason dc          open      #10960: DC of a word's operation, out of bit 3 in MPLAB X, of bit 7 here
+reason ra          open      #10961: RA and RCOUNT 0 in a REPEAT's last turn: RA cleared before it in MPLAB X, after it here
+reason div         open      #10961: a division's steps under REPEAT, and C, Z, N and OV between them and at its end; the results are the same
+reason zero        open      #10961: what the steps of a division by 0 leave in W0, W1 and SR, after its trap too
+reason divfw1      open      #10961: DIVF by W1, whose steps overwrite it: 0xFFFF in MPLAB X, 0x8000 with OV here
+reason unsigned    open      #10961: the unsigned mode past bit 31: extended as a sign in MPLAB X, not here
+reason reserved    open      #10961: CORCON's US 3, reserved: what each takes it for, and the accumulator it leaves
+reason edt         open      #10961: EDT: DCOUNT cleared in MPLAB X, left here; set by the loop's last instruction, a turn more in MPLAB X
+reason sfa         open      #10961: CORCON's SFA written by a program, and in an interrupt's handler: kept in MPLAB X, not here
+reason timer       open      #10961: Timer1's first count, and its interrupt then
+reason xspace      open      #10961: an X prefetch from the Y data space: an address error trap in MPLAB X, a read of 0 here
+reason adc2        open      #10961: AD2CSSL and AD2CON4 at the register map's 0x0270 and 0x0272: nothing there in MPLAB X
+reason goto        open      #10961: one step of MPLAB X more after a computed or long GOTO
+reason trap        open      #10961: a math error trap an instruction earlier in MPLAB X, DIV0ERR and the overflows' causes with MATHERR
+reason fifth       open      #10961: a fifth DO in four: no trap in MPLAB X, whose DL went down before
+
+accumulators 0-1      W15       -0800     reset
+
+addressing   0-1      W15       -0800     reset
+addressing   27-28    SR        0000 0200 do
+addressing   42-43    SR        0000 0200 do
+addressing   66       SR        0000 0010 ra
+
+divfw1       0-1      W15       -0800     reset
+divfw1       6        SR        0011 0010 divfw1
+divfw1       7        W0        0002 0000 divfw1
+divfw1       7-21     SR        0013 0010 divfw1
+divfw1       7-22     W1        0000 2000 divfw1
+divfw1       8        W0        0006 0000 divfw1
+divfw1       9        W0        000e 0000 divfw1
+divfw1       10       W0        001e 0000 divfw1
+divfw1       11       W0        003e 0000 divfw1
+divfw1       12       W0        007e 0000 divfw1
+divfw1       13       W0        00fe 0000 divfw1
+divfw1       14       W0        01fe 0000 divfw1
+divfw1       15       W0        03fe 0000 divfw1
+divfw1       16       W0        07fe 0000 divfw1
+divfw1       17       W0        0ffe 0000 divfw1
+divfw1       18       W0        1ffe 0000 divfw1
+divfw1       19       W0        3ffe 0000 divfw1
+divfw1       20       W0        7ffe 0000 divfw1
+divfw1       21-22    W0        fffe 0000 divfw1
+divfw1       22       SR        0003 0010 divfw1+ra
+divfw1       23-      SR        0003 0006 divfw1
+divfw1       23-      W0        ffff 8000 divfw1
+
+do           0-1      W15       -0800     reset
+do           10-11    SR        0000 0200 do
+do           10-11    CORCON    0020 0120 do
+do           18-19    SR        0000 0200 do
+do           18-19    CORCON    0020 0120 do
+do           21-22    CORCON    0020 0120 do
+do           21-23    DOSTARTL  0212 021a do
+do           21-23    DOENDL    0214 021c do
+do           21-22    SR        0000 0200 do
+do           32-33    CORCON    0320 0420 do
+do           32-33    DCOUNT    0001 0000 do
+do           32-33    DOSTARTL  022e 0234 do
+do           32-33    DOENDL    023a 0236 do
+do           36-37    CORCON    0220 0320 do
+do           36-37    DCOUNT    0001 0000 do
+do           36-37    DOSTARTL  0228 022e do
+do           36-37    DOENDL    023e 023a do
+do           38-39    CORCON    0320 0420 do
+do           40-41    CORCON    0220 0420 do
+do           40-41    DOSTARTL  0228 0234 do
+do           40-41    DOENDL    023e 0236 do
+do           40-43    DCOUNT    0001 0000 do
+do           42-43    CORCON    0220 0320 do
+do           42-43    DOSTARTL  0228 022e do
+do           42-43    DOENDL    023e 023a do
+do           46-47    CORCON    0120 0220 do
+do           46-47    DCOUNT    0001 0000 do
+do           46-47    DOSTARTL  0222 0228 do
+do           46-47    DOENDL    0242 023e do
+do           48-49    CORCON    0220 0320 do
+do           50-51    CORCON    0320 0420 do
+do           52-53    CORCON    0220 0420 do
+do           52-53    DCOUNT    0001 0000 do
+do           52-53    DOSTARTL  022e 0234 do
+do           52-53    DOENDL    023a 0236 do
+do           54-55    CORCON    0220 0320 do
+do           56-57    CORCON    0120 0320 do
+do           56-57    DCOUNT    0001 0000 do
+do           56-57    DOSTARTL  0222 022e do
+do           56-57    DOENDL    0242 023a do
+do           58-59    CORCON    0220 0420 do
+do           60-61    CORCON    0120 0420 do
+do           60-61    DOSTARTL  0222 0234 do
+do           60-61    DOENDL    0242 0236 do
+do           60-65    DCOUNT    0001 0000 do
+do           62-63    CORCON    0120 0320 do
+do           62-63    DOSTARTL  0222 022e do
+do           62-63    DOENDL    0242 023a do
+do           64-65    CORCON    0120 0220 do
+do           64-65    DOSTARTL  0222 0228 do
+do           64-65    DOENDL    0242 023e do
+do           68-69    CORCON    0020 0120 do
+do           68-69    SR        0000 0200 do
+do           70-71    CORCON    0120 0220 do
+do           72-73    CORCON    0220 0320 do
+do           74-75    CORCON    0320 0420 do
+do           76-77    CORCON    0220 0420 do
+do           76-77    DCOUNT    0001 0000 do
+do           76-77    DOSTARTL  022e 0234 do
+do           76-77    DOENDL    023a 0236 do
+do           78-79    CORCON    0220 0320 do
+do           80-81    CORCON    0120 0320 do
+do           80-81    DCOUNT    0001 0000 do
+do           80-81    DOSTARTL  0228 022e do
+do           80-81    DOENDL    023e 023a do
+do           82-83    CORCON    0220 0420 do
+do           84-85    CORCON    0120 0420 do
+do           84-85    DOSTARTL  0228 0234 do
+do           84-85    DOENDL    023e 0236 do
+do           84-87    DCOUNT    0001 0000 do
+do           86-87    CORCON    0120 0320 do
+do           86-87    DOSTARTL  0228 022e do
+do           86-87    DOENDL    023e 023a do
+do           88-89    CORCON    0120 0220 do
+do           90-91    CORCON    0020 0220 do
+do           90-91    SR        0000 0200 do
+do           92-93    CORCON    0120 0320 do
+do           94-95    CORCON    0220 0420 do
+do           96-97    CORCON    0120 0420 do
+do           96-97    DOSTARTL  022e 0234 do
+do           96-97    DOENDL    023a 0236 do
+do           96-97    DCOUNT    0001 0000 do
+do           98-99    CORCON    0120 0320 do
+do           100-101  CORCON    0020 0320 do
+do           100-101  SR        0000 0200 do
+do           102-103  CORCON    0120 0420 do
+do           104      SR        0000 0200 do
+do           104-105  CORCON    0020 0420 do
+do           105-111  SR        0100 0200 do+dc
+do           106-107  CORCON    0020 0320 do
+do           106-107  DOSTARTL  0234 022e do
+do           106-107  DOENDL    0236 023a do
+do           108-109  CORCON    0020 0220 do
+do           108-109  DOSTARTL  0234 0228 do
+do           108-109  DOENDL    0236 023e do
+do           110-111  CORCON    0020 0120 do
+do           110-113  DOSTARTL  0234 0222 do
+do           110-113  DOENDL    0236 0242 do
+do           112-113  SR        0100 0000 dc
+do           114      SR        0300 0200 dc
+do           115-117  SR        0310 0210 dc
+do           118      SR        0300 0210 dc+ra
+do           119-122  SR        0300 0200 dc
+do           128      SR        0200 0210 ra
+do           134      SR        0000 0200 do
+do           134-143  CORCON    0020 0120 do
+do           135-137  SR        0010 0210 do
+do           138      SR        0000 0210 do+ra
+do           139-143  SR        0000 0200 do
+do           163-166  SR        0103 0303 do
+do           163-166  CORCON    0020 0120 do
+do           163-167  DCOUNT    0000 0007 edt
+do           171      SR        0000 0200 do
+do           171      CORCON    0020 0120 do
+do           171-173  DCOUNT    0000 0004 edt
+do           177-     end                 edt
+
+flow33e      0-1      W15       -0800     reset
+flow33e      59-      end                 goto
+
+interrupts   0-1      W15       -0800     reset
+interrupts   11       TMR1      0000 0001 timer
+interrupts   12       TMR1      0001 0002 timer
+interrupts   13       TMR1      0002 0003 timer
+interrupts   14       TMR1      0006 0007 timer
+interrupts   15       TMR1      0007 0008 timer
+interrupts   16       TMR1      000b 000c timer
+interrupts   17       TMR1      000c 000d timer
+interrupts   18       TMR1      0010 0011 timer
+interrupts   19       TMR1      0011 0012 timer
+interrupts   20       TMR1      0015 0016 timer
+interrupts   21       TMR1      0016 0017 timer
+interrupts   22       TMR1      001a 001b timer
+interrupts   23       TMR1      001b 001c timer
+interrupts   24       TMR1      0000 0001 timer
+interrupts   25       TMR1      000b 000e timer
+interrupts   25-      CORCON    0024 0020 sfa
+interrupts   26       TMR1      000c 000f timer
+interrupts   27       TMR1      000e 0011 timer
+interrupts   28-      end                 timer
+
+multiply     0-1      W15       -0800     reset
+multiply     14       SR        0000 4800 mpy
+multiply     41       SR        0101 4901 mpy
+multiply     42       SR        8901 c901 mpy
+multiply     45       SR        8901 c901 mpy
+multiply     48-52    ACCAU     ffff 0001 unsigned
+multiply     72       SR        0101 4901 mpy
+multiply     73       SR        8901 c901 mpy
+multiply     76       SR        8901 c901 mpy
+multiply     79-83    SR        4901 c901 mixed
+multiply     79-83    ACCAH     2121 2125 mixed
+multiply     79-83    ACCAU     0000 0001 mixed
+multiply     92-97    SR        4901 c901 mixed
+multiply     92-101   ACCAH     1090 9092 mixed
+multiply     98-99    SR        4800 c800 mixed
+multiply     100-101  SR        4903 c903 mixed
+multiply     102-103  ACCAH     8001 7fff reserved
+multiply     102-103  ACCAU     ffff 0000 reserved
+multiply     103      SR        0103 4903 mpy+reserved
+multiply     104-105  ACCAH     c000 4000 reserved
+multiply     104      SR        8903 c903 mpy+reserved
+multiply     104-108  ACCAU     fffe 0001 reserved
+multiply     105-106  ACCBH     4123 3edd reserved
+multiply     106-108  ACCAH     c1b4 41b4 reserved
+multiply     107      SR        8903 c903 mpy+reserved
+multiply     110-114  ACCAU     ffff 0001 reserved
+multiply     111-115  ACCBH     7fff 8001 reserved
+multiply     111-115  ACCBU     0001 0000 reserved
+multiply     115-116  ACCAH     c000 3fff reserved
+multiply     115-121  ACCAU     ffff 0000 reserved
+multiply     117-118  ACCAH     6000 a000 reserved
+multiply     118-119  ACCBH     a091 9f6e reserved
+multiply     119-121  ACCAH     60da a0da reserved
+multiply     124-128  SR        c903 8903 reserved
+multiply     124-     ACCBH     bfff 4000 reserved
+multiply     129-130  SR        c800 8800 reserved
+multiply     131-142  SR        c808 8808 reserved
+multiply     143      SR        4900 0008 reserved+ed
+multiply     144      SR        4909 0008 reserved+ed
+multiply     145-148  SR        4900 0008 reserved+ed
+multiply     149      SR        4910 0018 reserved+ed
+multiply     150      SR        4911 0018 reserved+ed+div
+multiply     151      W0        0002 0000 div
+multiply     151      W1        c000 2000 div
+multiply     151      SR        4910 0018 reserved+ed+div
+multiply     152      W0        0004 0000 div
+multiply     152      W1        0000 2000 div
+multiply     152      SR        4913 0018 reserved+ed+div
+multiply     153      W0        000a 0000 div
+multiply     153-165  W1        8000 2000 div
+multiply     153-165  SR        4910 0018 reserved+ed+div
+multiply     154      W0        0014 0000 div
+multiply     155      W0        0028 0000 div
+multiply     156      W0        0050 0000 div
+multiply     157      W0        00a0 0000 div
+multiply     158      W0        0140 0000 div
+multiply     159      W0        0280 0000 div
+multiply     160      W0        0500 0000 div
+multiply     161      W0        0a00 0000 div
+multiply     162      W0        1400 0000 div
+multiply     163      W0        2800 0000 div
+multiply     164      W0        5000 0000 div
+multiply     165      W0        a000 0000 div
+multiply     166      SR        4900 0018 reserved+ed+div+ra
+multiply     166      W1        c000 2000 div
+multiply     166      W0        4000 0000 div
+multiply     167-168  SR        4902 0002 reserved+ed
+multiply     169      SR        4912 0012 reserved+ed
+multiply     170      SR        4918 0012 reserved+ed+div
+multiply     171      W1        4246 e123 div
+multiply     171-172  SR        4919 0012 reserved+ed+div
+multiply     172      W0        0002 0000 div
+multiply     172      W1        048c e123 div
+multiply     173      W0        0006 0000 div
+multiply     173      W1        8918 e123 div
+multiply     173-176  SR        4918 0012 reserved+ed+div
+multiply     174      W0        000c 0000 div
+multiply     174      W1        9230 e123 div
+multiply     175      W0        0018 0000 div
+multiply     175      W1        a460 e123 div
+multiply     176      W0        0030 0000 div
+multiply     176      W1        c8c0 e123 div
+multiply     177      W0        0060 0000 div
+multiply     177      W1        1180 e123 div
+multiply     177      SR        4919 0012 reserved+ed+div
+multiply     178      W0        00c2 0000 div
+multiply     178      W1        a300 e123 div
+multiply     178-179  SR        4918 0012 reserved+ed+div
+multiply     179      W0        0184 0000 div
+multiply     179      W1        c600 e123 div
+multiply     180      W0        0308 0000 div
+multiply     180      W1        0c00 e123 div
+multiply     180      SR        4919 0012 reserved+ed+div
+multiply     181      W0        0612 0000 div
+multiply     181      W1        9800 e123 div
+multiply     181-183  SR        4918 0012 reserved+ed+div
+multiply     182      W0        0c24 0000 div
+multiply     182      W1        b000 e123 div
+multiply     183      W0        1848 0000 div
+multiply     183      W1        e000 e123 div
+multiply     184      W0        3090 0000 div
+multiply     184      W1        4000 e123 div
+multiply     184      SR        4919 0012 reserved+ed+div
+multiply     185      W0        6122 0000 div
+multiply     185      W1        0000 e123 div
+multiply     185      SR        491b 0012 reserved+ed+div
+multiply     186      SR        4908 0012 reserved+ed+div+ra
+multiply     186      W0        c246 0000 div
+multiply     186      W1        c000 e123 div
+multiply     187-188  SR        4902 0002 reserved+ed
+multiply     189      SR        4912 0012 reserved+ed
+multiply     190      SR        4919 0012 reserved+ed+div
+multiply     191      W0        0002 0000 div
+multiply     191      W1        a246 e123 div
+multiply     191-192  SR        4918 0012 reserved+ed+div
+multiply     192      W0        0004 0000 div
+multiply     192      W1        648c e123 div
+multiply     193      W0        0008 0000 div
+multiply     193      W1        e918 e123 div
+multiply     193      SR        4919 0012 reserved+ed+div
+multiply     194      W0        0012 0000 div
+multiply     194      W1        b230 e123 div
+multiply     194-196  SR        4918 0012 reserved+ed+div
+multiply     195      W0        0024 0000 div
+multiply     195      W1        8460 e123 div
+multiply     196      W0        0048 0000 div
+multiply     196      W1        28c0 e123 div
+multiply     197      W0        0090 0000 div
+multiply     197      W1        7180 e123 div
+multiply     197-198  SR        4919 0012 reserved+ed+div
+multiply     198      W0        0122 0000 div
+multiply     198      W1        c300 e123 div
+multiply     199      W0        0246 0000 div
+multiply     199      W1        6600 e123 div
+multiply     199      SR        4918 0012 reserved+ed+div
+multiply     200      W0        048c 0000 div
+multiply     200      W1        ec00 e123 div
+multiply     200      SR        4919 0012 reserved+ed+div
+multiply     201      W0        091a 0000 div
+multiply     201      W1        b800 e123 div
+multiply     201-203  SR        4918 0012 reserved+ed+div
+multiply     202      W0        1234 0000 div
+multiply     202      W1        9000 e123 div
+multiply     203      W0        2468 0000 div
+multiply     203      W1        4000 e123 div
+multiply     204      W0        48d0 0000 div
+multiply     204      W1        a000 e123 div
+multiply     204      SR        4919 0012 reserved+ed+div
+multiply     205      W0        91a2 0000 div
+multiply     205      W1        2000 e123 div
+multiply     205      SR        4918 0012 reserved+ed+div
+multiply     206      SR        4909 0012 reserved+ed+div+ra
+multiply     206      W0        2344 0000 div
+multiply     206      W1        b000 e123 div
+multiply     207-209  SR        4909 0008 reserved+ed+div
+multiply     210      SR        4919 0018 reserved+ed+div
+multiply     211      SR        4911 0018 reserved+ed+div
+multiply     212      W0        0002 0000 div
+multiply     212      W1        0000 7000 div
+multiply     212      SR        4913 0018 reserved+ed+div
+multiply     213      W0        0006 0000 div
+multiply     213-226  W1        2000 7000 div
+multiply     213-226  SR        4910 0018 reserved+ed+div
+multiply     214      W0        000c 0000 div
+multiply     215      W0        0018 0000 div
+multiply     216      W0        0030 0000 div
+multiply     217      W0        0060 0000 div
+multiply     218      W0        00c0 0000 div
+multiply     219      W0        0180 0000 div
+multiply     220      W0        0300 0000 div
+multiply     221      W0        0600 0000 div
+multiply     222      W0        0c00 0000 div
+multiply     223      W0        1800 0000 div
+multiply     224      W0        3000 0000 div
+multiply     225      W0        6000 0000 div
+multiply     226      W0        c000 0000 div
+multiply     227      SR        4900 0018 reserved+ed+div+ra
+multiply     227      W0        8000 0000 div
+multiply     227      W1        9000 7000 div
+multiply     228-     SR        4906 0006 reserved+ed
+
+pages        0-1      W15       -0800     reset
+
+prefetch     0-1      W15       -0800     reset
+prefetch     24       SR        0000 0010 ra
+prefetch     41       SR        0000 0010 ra
+prefetch     50-51    SR        0001 0101 dc
+prefetch     58       SR        0100 0000 dc
+prefetch     60       SR        0100 0000 dc
+prefetch     72-73    SR        0100 0000 dc
+prefetch     84       SR        0100 0000 dc
+prefetch     96       SR        0100 0000 dc
+prefetch     107      SR        0100 0000 dc
+prefetch     109      SR        0100 0000 dc
+prefetch     114      SR        0100 0000 dc
+prefetch     126      SR        0100 0000 dc
+prefetch     138-139  SR        0100 0000 dc
+prefetch     179      SR        0103 0113 ra
+
+sfrs         0-1      W15       -0800     reset
+sfrs         13       CORCON    b0f7 b0f3 sfa
+sfrs         20-      AD2CSSL_MAP 0000 ffff adc2
+sfrs         21-      AD2CON4_MAP 0000 0007 adc2
+
+spaces       0-1      W15       -0800     reset
+spaces       10-      end                 xspace
+
+trapdiv      0-1      W15       -0800     reset
+trapdiv      7        W0        00c8 0000 zero
+trapdiv      7        SR        0015 0010 zero
+trapdiv      7        INTCON1   0050 0040 trap
+trapdiv      8        SR        0067 0060 zero
+trapdiv      8-12     W0        0192 0000 zero
+trapdiv      8-12     RCOUNT    000f 0010 trap
+trapdiv      10       INTCON1   0000 0040 trap
+trapdiv      12-20    SR        0017 0010 zero
+trapdiv      13       W0        0326 0000 zero
+trapdiv      14       W0        064e 0000 zero
+trapdiv      15       W0        0c9e 0000 zero
+trapdiv      16       W0        193e 0000 zero
+trapdiv      17       W0        327e 0000 zero
+trapdiv      18       W0        64fe 0000 zero
+trapdiv      19       W0        c9fe 0000 zero
+trapdiv      20       W0        93fe 0000 zero
+trapdiv      20       W1        0001 0000 zero
+trapdiv      21       W0        27fe 0000 zero
+trapdiv      21       W1        0003 0000 zero
+trapdiv      21-26    SR        0015 0010 zero
+trapdiv      22       W0        4ffe 0000 zero
+trapdiv      22       W1        0006 0000 zero
+trapdiv      23       W0        9ffe 0000 zero
+trapdiv      23       W1        000c 0000 zero
+trapdiv      24       W0        3ffe 0000 zero
+trapdiv      24       W1        0019 0000 zero
+trapdiv      25       W0        7ffe 0000 zero
+trapdiv      25       W1        0032 0000 zero
+trapdiv      26-27    W0        fffe 0000 zero
+trapdiv      26-      W1        0064 0000 zero
+trapdiv      27       SR        0005 0010 zero+ra
+trapdiv      28       W0        ffff 0000 zero
+trapdiv      28       SR        0005 0000 zero
+trapdiv      28       INTCON1   0000 0040 trap
+trapdiv      29-      end                 trap
+
+traps        0-1      W15       -0800     reset
+traps        20       INTCON1   0090 0080 trap
+traps        26-27    INTCON1   0000 0080 trap
+traps        34-      end                 trap
+
+trapstack    0-1      W15       -0800     reset
+trapstack    8        CORCON    0020 0120 do
+trapstack    8-       SR        0000 0200 do
+trapstack    9        CORCON    0020 0220 do
+trapstack    10       CORCON    0020 0320 do
+trapstack    11-      CORCON    0020 0420 do
+trapstack    12       INTCON3   0000 0010 fifth
+trapstack    13-      end                 fifth

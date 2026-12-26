@@ -1,9 +1,8 @@
 # MPLAB X's simulator as the PIC16F877A's oracle (#5506)
 
 MPLAB X's simulator is to be `silinx-pic24/pic16`'s oracle, as it is the PIC24's ([its README](../pic24-mplab/README.md),
-#5483): the same `.hex` runs in both, and their traces are compared instruction by instruction. The traces were made with MPLAB X
-6.35.1 (2026-12-26) and are not here yet: how the test takes the differences below is being settled, and until then its
-comparisons are skipped.
+#5483): the same `.hex` runs in both, and their traces are compared instruction by instruction. The traces are MPLAB X 6.35.1's
+(2026-12-26); what is known to differ is in `known.txt`, each with its reason, and any other difference fails.
 
 - `src/<name>.asm`: Silinx's own test programs (MIT, no Microchip code): `alu`, `banks`, `flow`, `interrupts`, `ports`,
   `sfrs`, `timers`, `usart`. `watch` names the registers whose values a program's rows have too (never RCREG: a read
@@ -13,8 +12,8 @@ comparisons are skipped.
   older source is refused.
 - `traces/<name>.trace`: MPLAB X's reference traces, made on a computer with MPLAB X, never in CI.
 
-`test/pic24-pic16-mplab-oracle.test.js` compares the emulator with each trace and says the first divergence: its row, the
-PC of the instruction before it, and every column that differs. Every divergence found becomes an issue of its own,
+`test/pic24-pic16-mplab-oracle.test.js` compares the emulator with each trace, row by row, up to its end or to where the PC
+goes another way. Every fault found becomes an issue of its own,
 fixed with a regression test.
 
 ## Making the reference traces

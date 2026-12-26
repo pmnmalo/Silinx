@@ -1461,7 +1461,8 @@ it needs the emulation.
   the browser edition; or Microchip's, installed by the user like ISE, on the local server or in its Docker image on the
   ISE machine (#5482: compiling a PIC24 device's firmware, below).
 - **MPLAB X's simulator is the oracle** (#5483): the same `.hex` in both, compared trace by trace, as ISE is the open
-  toolchain's.
+  toolchain's. Its traces of Silinx's own programs are kept for every PIC emulator but the PIC32's, with what is known to
+  differ, each difference with its reason (`known.txt`, #10878); any other one fails.
 - **Programming** (#8492, `core/pic24-program.js`, `server/pic24-program.js`): Program All and Program program the
   device's `.hex` over the board's on-board debugger, its PKOB4 (PICkit On Board 4), by the user's MPLAB IPE, its command
   line `ipecmd`: `-TPPKOB4 -TS<serial> -P24FJ1024GB610 -M -F<hex> -Y -OL` (its PKOB4 picked by its USB serial number;
@@ -1649,9 +1650,8 @@ whose sockets take a PIC16F627A, a PIC16F648A, a PIC16F88, a PIC16F819, a PIC16F
   that XC8 reads too. Check Syntax warns of a header the compiler does not have. Its drawings make no code yet, and the
   debugger does not show its C's lines nor its variables yet. Silinx does not program the real
   board: Program says to load the `.hex` with MPLAB IPE and a PICkit on its ICD connector.
-- Its reference is the PIC16F87XA's data sheet (DS39582C); MPLAB X's simulator will be its oracle, as the PIC24's:
-  the programs, the script that makes the traces and the comparison are ready (`test/fixtures/pic16-mplab/`, and
-  the PIC16F628A's in `test/fixtures/pic16f628a-mplab/`, #10878), no trace has been made yet.
+- Its reference is the PIC16F87XA's data sheet (DS39582C); MPLAB X's simulator is its oracle, as the PIC24's
+  (`test/fixtures/pic16-mplab/`, and the PIC16F628A's in `test/fixtures/pic16f628a-mplab/`, #10878).
 
 **The PIC18** (#5506), the PIC18F452 its first chip, has its core and its peripherals (`silinx-pic24/pic18`, MIT), and is no
 device of the bench yet.
@@ -1673,8 +1673,8 @@ device of the bench yet.
   a two-word instruction with no second word, `MOVFF` to PCL or to the top of the stack, which the instruction may not
   write (nothing is written), or to an interrupt control register while the interrupts are enabled, which the data sheet
   says not to do. A `.hex` with no configuration bytes takes the unprogrammed ones, said.
-- **Its reference** is the PIC18FXX2's data sheet (DS39564C), and it is checked against that only; its comparison with
-  MPLAB X's simulator is ready (`test/fixtures/pic18-mplab/`, #10878), no trace has been made yet.
+- **Its reference** is the PIC18FXX2's data sheet (DS39564C); MPLAB X's simulator is its oracle
+  (`test/fixtures/pic18-mplab/`, #10878).
 
 ### The dsPIC33
 
@@ -1720,8 +1720,8 @@ phases: the core, the chip around it, its board on the bench. All three are ther
   the reference clock is told once; their registers are memory. A flash write ends at once and changes nothing.
 - **The PIC24 is not changed by it:** the DSP instructions are illegal on it, as on the device, and it loads none of them.
 - Its reference is the Programmer's Reference Manual (DS70000157) and its worked examples, its registers and addressing the
-  dsPIC33EP512MU810's data sheet (DS70616); its encodings are checked against xc16-as. Its comparison with MPLAB X's simulator
-  is ready (`test/fixtures/dspic33-mplab/`, #10949), no trace has been made yet.
+  dsPIC33EP512MU810's data sheet (DS70616); its encodings are checked against xc16-as; MPLAB X's simulator is its oracle
+  (`test/fixtures/dspic33-mplab/`, #10949).
 - **Its board on the bench** (`explorer-1632-dspic33`, `core/bench-sim-dspic33.js`): the Explorer 16/32 with the
   dsPIC33EP512MU810's plug-in module (MA330025-1), named "Explorer 16/32 (dsPIC33EP512MU810)": each plug-in module is a board of
   its own (decided, Pedro, 2026-12-25), one table telling them apart (`core/explorer-boards.js`); the PIC24's board stays as it is.
@@ -1736,7 +1736,7 @@ phases: the core, the chip around it, its board on the bench. All three are ther
   Silinx does not program the real board: Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
 - **37 of its port pins take 5 V** while the board is powered, as its data sheet's pin diagram marks them (RA0 to RA5, RD0 to RD5, RF0 to
   RF5…); the pins that are analog inputs, among them all of RB and RE, do not.
-- Its reference is its data sheet (DS70616G) and the family's manuals; it has not been compared with MPLAB X's simulator.
+- Its reference is its data sheet (DS70616G) and the family's manuals; of its peripherals, Timer1 alone is compared with MPLAB X's simulator.
 
 ### The PIC32
 

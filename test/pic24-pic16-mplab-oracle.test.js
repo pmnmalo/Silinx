@@ -1,8 +1,8 @@
 // MPLAB X's simulator as silinx-pic24/pic16's oracle (#5506, test/pic24-pic16-trace-lib.mjs), as the PIC24's (#5483):
 // Silinx's own programs (test/fixtures/pic16-mplab/src: every instruction, the banks, the interrupts, the ports, the
 // timers, the USART's transmitter) run in the emulator against the traces MPLAB X's simulator made of the same .hex
-// (traces/<name>.trace, by scripts/pic16-mplab-traces.mjs on the user's computer), row by row, the first divergence said. A
-// program with no trace yet is skipped, said why. The assembler, the trace's format, the comparison, MDB's command files
+// (traces/<name>.trace, by scripts/pic16-mplab-traces.mjs on the user's computer), row by row; the
+// known differences are listed with their reasons (known.txt), any other one fails. The assembler, the trace's format, the comparison, MDB's command files
 // and the reading of its output are tested here on traces made from the emulator itself: they say nothing of MPLAB X. The
 // PIC16F628A's the same (#10878, test/fixtures/pic16f628a-mplab).
 import { test } from 'node:test';
@@ -14,6 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { TABLE, texts } from './pic24-pic16-lib.mjs';
 import { divergenceText, sha256 } from './pic24-byte-trace-lib.mjs';
 import { ORACLES, step } from './pic24-pic16-trace-lib.mjs';
+import { checkKnown, oracleFolder, strangers } from './pic24-known-lib.mjs';
 
 const { DIR, CORE, assemble, program, programNames, load, silinxRow, formatTrace, parseTrace, compareTrace, mdbCommands, mdbReads, parseMdbLog } = ORACLES.PIC16F877A;
 
@@ -196,15 +197,16 @@ test('#10878 the script\'s --chip: the PIC16F628A\'s command files, for that dev
   assert.throws(() => F628A.assemble('  watch CMCON'), /CMCON cannot be watched: reading it changes what CMIF waits for/);
 });
 
-// the reference traces, MPLAB X's (a program with none yet: skipped)
-for (const [chip, o, programs] of [['PIC16F877A', ORACLES.PIC16F877A, PROGRAMS], ['PIC16F628A', F628A, OF628A]]) for (const p of programs) {
-  const file = path.join(o.DIR, 'traces', `${p.name}.trace`), folder = path.basename(o.DIR);
-  const why = fs.existsSync(file) ? false : `no reference trace yet: node scripts/pic16-mplab-traces.mjs --chip ${chip} on a computer with MPLAB X (test/fixtures/${folder}/README.md)`;
-  test(`${chip === 'PIC16F877A' ? '#5506' : '#10878'} ${chip}, ${p.name}: silinx-pic24/pic16 as MPLAB X's simulator, step by step`, { skip: why }, () => {
-    const ref = o.parseTrace(fs.readFileSync(file, 'utf8'), `${p.name}.trace`);
+// the reference traces, MPLAB X's: any difference that known.txt does not list, with its reason, fails
+for (const [chip, issue, o, programs] of [['PIC16F877A', '#5506', ORACLES.PIC16F877A, PROGRAMS], ['PIC16F628A', '#10878', F628A, OF628A]]) {
+  const { known, traceOf, title } = oracleFolder(o.DIR);
+  test(`${issue} ${chip}: each program has its trace, and known.txt names no other`, () => {
+    assert.deepEqual([programs.filter((p) => traceOf(p.name) === null).map((p) => p.name), strangers(known, programs.map((p) => p.name))], [[], []]);
+  });
+  for (const p of programs) test(`${issue} ${chip}, ${p.name}: silinx-pic24/pic16 as MPLAB X's simulator but for the known differences, ${title(p.name)}`, () => {
+    const ref = o.parseTrace(traceOf(p.name), `${p.name}.trace`);
     assert.equal(ref.hex, sha256(p.hex), `${p.name}.trace was made of another ${p.name}.asm: made again`);
     assert.deepEqual(ref.watch, p.watch);
-    const r = o.compareTrace(p.hex, ref);
-    assert.equal(r.divergence, null, r.divergence && divergenceText(`${p.name}.trace`, r.divergence));
+    assert.deepEqual(checkKnown(known, p.name, o.differences(p.hex, ref)), []);
   });
 }

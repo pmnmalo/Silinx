@@ -2,7 +2,7 @@
 // Silinx's own programs (test/fixtures/pic18-mplab/src: every instruction but SLEEP, the banks, the tables, the
 // interrupts, the ports, the timers, the CCP modules, the USART's transmitter, RESET) run in the emulator against the traces
 // MPLAB X's simulator made of the same .hex (traces/<name>.trace, by scripts/pic18-mplab-traces.mjs on the user's computer),
-// row by row, the first divergence said. A program with no trace yet is skipped, said why. What the mid-range's test
+// row by row; the known differences are listed with their reasons (known.txt), any other one fails. What the mid-range's test
 // checks of the traces' format (test/pic24-byte-trace-lib.mjs) is not checked again.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { TABLE, op, texts } from './pic24-pic18-lib.mjs';
 import { divergenceText, sha256 } from './pic24-byte-trace-lib.mjs';
-import { DIR, CORE, address, assemble, program, programNames, load, silinxRow, step, formatTrace, parseTrace, compareTrace, mdbCommands, mdbReads, parseMdbLog } from './pic24-pic18-trace-lib.mjs';
+import { DIR, CORE, address, assemble, program, programNames, load, silinxRow, step, formatTrace, parseTrace, compareTrace, differences, mdbCommands, mdbReads, parseMdbLog } from './pic24-pic18-trace-lib.mjs';
+import { checkKnown, oracleFolder, strangers } from './pic24-known-lib.mjs';
 
 const PROGRAMS = programNames().map(program), named = (name) => PROGRAMS.find((p) => p.name === name);
 
@@ -98,15 +99,16 @@ test('#10878 MDB\'s output read back into the PIC18\'s rows', () => {
   assert.deepEqual(parseMdbLog(`${log}\n@end`, p.watch), t.rows);
 });
 
-// the reference traces, MPLAB X's (a program with none yet: skipped)
+// the reference traces, MPLAB X's: any difference that known.txt does not list, with its reason, fails
+const ORACLE = oracleFolder(DIR);
+test('#10878 each program has its trace, and known.txt names no other', () => {
+  assert.deepEqual([PROGRAMS.filter((p) => ORACLE.traceOf(p.name) === null).map((p) => p.name), strangers(ORACLE.known, PROGRAMS.map((p) => p.name))], [[], []]);
+});
 for (const p of PROGRAMS) {
-  const file = path.join(DIR, 'traces', `${p.name}.trace`);
-  const why = fs.existsSync(file) ? false : 'no reference trace yet: node scripts/pic18-mplab-traces.mjs on a computer with MPLAB X (test/fixtures/pic18-mplab/README.md)';
-  test(`#10878 PIC18F452, ${p.name}: silinx-pic24/pic18 as MPLAB X's simulator, step by step`, { skip: why }, () => {
-    const ref = parseTrace(fs.readFileSync(file, 'utf8'), `${p.name}.trace`);
+  test(`#10878 PIC18F452, ${p.name}: silinx-pic24/pic18 as MPLAB X's simulator but for the known differences, ${ORACLE.title(p.name)}`, () => {
+    const ref = parseTrace(ORACLE.traceOf(p.name), `${p.name}.trace`);
     assert.equal(ref.hex, sha256(p.hex), `${p.name}.trace was made of another ${p.name}.asm: made again`);
     assert.deepEqual(ref.watch, p.watch);
-    const r = compareTrace(p.hex, ref);
-    assert.equal(r.divergence, null, r.divergence && divergenceText(`${p.name}.trace`, r.divergence));
+    assert.deepEqual(checkKnown(ORACLE.known, p.name, differences(p.hex, ref)), []);
   });
 }

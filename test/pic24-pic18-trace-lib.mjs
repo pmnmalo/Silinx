@@ -73,6 +73,7 @@ export function program(name) {
 export const programNames = () => fs.readdirSync(path.join(DIR, 'src')).map((f) => f.replace(/\.asm$/, '')).sort();
 
 const CORE_REGISTERS = ['PCL', 'STATUS', 'WREG', 'BSR', 'FSR0L', 'FSR0H', 'FSR1L', 'FSR1H', 'FSR2L', 'FSR2H', 'PRODL', 'PRODH', 'STKPTR', 'INTCON'];
-export const { CORE, silinxRow, formatTrace, parseTrace, compareTrace, mdbReads, mdbCommands, parseMdbLog } = byteTracer({
+export const { CORE, silinxRow, formatTrace, parseTrace, compareTrace, differences, mdbReads, mdbCommands, parseMdbLog } = byteTracer({
   device: 'PIC18F452', title: 'silinx-pic24/pic18\'s reference trace (#10878)', core: CORE_REGISTERS, ram: { from: 0, bytes: 16 }, address, load, step,
+  secondWord: (cpu, at) => cpu.prog[at >> 1] >> 12 === 0xf,
 });

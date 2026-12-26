@@ -1,0 +1,23 @@
+# The known differences between MPLAB X 6.35.1's simulator and silinx-pic24/pic16, the PIC16F877A (#5506): test/pic24-known-lib.mjs
+# has the format. Any other difference fails, and a line that is not true any more.
+
+reason timer       open      #10961: Timer0's count after a write, and its interrupt then
+reason txif        open      #10961: TXIF and TRMT, an instruction later in MPLAB X
+
+interrupts   8        TMR0      0001 0000 timer
+interrupts   9        TMR0      0002 0001 timer
+interrupts   10       TMR0      0003 0002 timer
+interrupts   19       TMR0      0002 0001 timer
+interrupts   35-      end                 timer
+
+timers       5        TMR0      0001 0000 timer
+timers       7        TMR0      0002 0001 timer
+timers       23       TMR0      0005 0004 timer
+timers       24       TMR0      0006 0005 timer
+timers       25       TMR0      0007 0006 timer
+
+usart        5-7      PIR1      0000 0010 txif
+usart        10       PIR1      0010 0000 txif
+usart        11-      TXSTA     0026 0024 txif
+usart        15-      PIR1      0010 0000 txif
+usart        17-      end                 txif

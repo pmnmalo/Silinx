@@ -1,0 +1,39 @@
+# The known differences between MPLAB X 6.35.1's simulator and silinx-pic24/pic18 (#10878): test/pic24-known-lib.mjs has the
+# format. Any other difference fails, and a line that is not true any more.
+
+reason ri          simulator DS39564C table 3-2: RCON's RI is 1 after a power-on; 0 in MPLAB X
+reason devid       simulator DS39564C register 19-13: DEVID2 is 0x04; 0xFF in MPLAB X
+reason ibf         simulator DS39564C register 9-1: IBF and OBF are read-only; kept as written in MPLAB X
+reason borrow      simulator DS39564C section 4.13: DC is the carry out of bit 3 as the complement is added: 0 for 0x80 - 0xFF with a borrow
+reason ra4         open      #10961: RA4, an open drain output, driven to 1 with nothing on it: 1 in MPLAB X, 0 here
+reason holding     open      #10961: a holding register never loaded before a write: 0x00 in MPLAB X, 0xFF here
+reason gie         open      #10961: a pending interrupt an instruction earlier in MPLAB X after GIE
+reason timer       open      #10961: Timer0's count after a write, and its interrupt then
+reason txif        open      #10961: TXIF and TRMT, an instruction later in MPLAB X
+
+alu          10       STATUS    0012 0010 borrow
+
+interrupts   0-       RCON      000c 001c ri
+interrupts   9-       end                 gie
+
+ports        24-      R06       003f 002f ra4
+
+reset        0        RCON      000c 001c ri
+reset        1-       end                 ri
+
+sfrs         27-      TRISE     00e7 0027 ibf
+
+tables       19-34    TABLAT    00ff 0004 devid
+tables       20-      R04       00ff 0004 devid
+tables       65-      TABLAT    0000 00ff holding
+tables       66-      R09       0000 00ff holding
+
+timers       28       INTCON    0004 0000 timer
+timers       29-      end                 timer
+
+usart        4-5      PIR1      0000 0010 txif
+usart        8        PIR1      0010 0000 txif
+usart        8        TXSTA     0024 0026 txif
+usart        35-38    PIR1      0010 0000 txif
+usart        62-      TXSTA     0026 0024 txif
+usart        64-      end                 txif

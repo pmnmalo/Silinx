@@ -1,8 +1,8 @@
 # MPLAB X's simulator as the PIC16F628A's oracle (#10878)
 
 The PIC16F628A's own programs, as the PIC16F877A's ([its README](../pic16-mplab/README.md), whose rows, comparison and
-steps are the same). The traces were made with MPLAB X 6.35.1 (2026-12-26) and are not here yet: how the test takes the differences below is being settled, and until then its
-comparisons are skipped.
+steps are the same). The traces are MPLAB X 6.35.1's (2026-12-26); what is known to differ is in `known.txt`, each with its
+reason, and any other difference fails.
 
 - `src/<name>.asm`: `banks`, `comparators`, `eeprom`, `flow`, `ports`, `pwm`, `sfrs` (MIT, no Microchip code). `alu`,
   `interrupts`, `timers` and `usart` are the PIC16F877A's, run on this chip too.

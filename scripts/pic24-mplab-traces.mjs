@@ -9,12 +9,15 @@
 //   node scripts/pic24-mplab-traces.mjs [--mdb <mdb.sh or mdb.bat>] [--only alu,flow] [--work <folder>]
 //   node scripts/pic24-mplab-traces.mjs --commands [--work <folder>]   (MDB's command files written, MDB not run)
 //   node scripts/pic24-mplab-traces.mjs --parse <folder>               (the traces made again from a folder's MDB logs)
+//   node scripts/pic24-mplab-traces.mjs --known                        (the differences as known.txt's lines, their reasons
+//                                                                       left for a person to write; no MDB needed)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { mdbCommands, parseMdbLog, formatTrace, sha256 } from '../test/pic24-trace-lib.mjs';
+import { mdbCommands, parseMdbLog, formatTrace, parseTrace, differences, sha256 } from '../test/pic24-trace-lib.mjs';
+import { candidates } from '../test/pic24-known-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'test/fixtures/pic24-mplab');
@@ -47,13 +50,21 @@ const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? pro
 /**
  * The command's work, for a device's programs (this one's, the PIC16F877A's: scripts/pic16-mplab-traces.mjs). dir: their
  * fixtures' folder, its traces/ written; list: [{ name, hex (its text), steps, watch, stale (why its .hex is not to be
- * used) }]; lib: the device's mdbCommands, parseMdbLog and formatTrace.
+ * used) }]; lib: the device's mdbCommands, parseMdbLog and formatTrace, and its parseTrace and differences for --known.
  */
 export function makeTraces({ dir, list, lib }) {
   if (process.env.CI) { console.error('MPLAB X\'s traces are made on the user\'s computer, never in CI'); process.exit(2); }
   const only = arg('--only')?.split(',');
   const programs = only ? list.filter((p) => only.includes(p.name)) : list;
   if (only && programs.length !== only.length) { console.error(`no program ${only.filter((n) => !list.some((p) => p.name === n)).join(', ')}`); process.exit(2); }
+  if (process.argv.includes('--known')) {
+    for (const p of programs) {
+      const file = path.join(dir, 'traces', `${p.name}.trace`);
+      if (!fs.existsSync(file)) { console.error(`${p.name}: no trace`); continue; }
+      for (const l of candidates(p.name, lib.differences(p.hex, lib.parseTrace(fs.readFileSync(file, 'utf8'), `${p.name}.trace`)))) console.log(l);
+    }
+    return;
+  }
   const parse = arg('--parse');
   const work = parse ?? arg('--work') ?? fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-mplab-'));
   fs.mkdirSync(work, { recursive: true });
@@ -95,7 +106,7 @@ function main() {
     const hex = fs.readFileSync(path.join(DIR, 'hex', `${p.name}.hex`), 'utf8');
     return { ...p, hex, stale: sha256(hex) === p.sha256 ? null : 'its .hex is not programs.json\'s: node scripts/pic24-trace-programs.mjs first' };
   });
-  makeTraces({ dir: DIR, list, lib: { mdbCommands, parseMdbLog, formatTrace } });
+  makeTraces({ dir: DIR, list, lib: { mdbCommands, parseMdbLog, formatTrace, parseTrace, differences } });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
