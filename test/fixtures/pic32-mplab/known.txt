@@ -7,6 +7,10 @@ reason slot      simulator DS61113E section 2.12.9: an exception in a delay slot
 reason link      simulator DS61143H, the instructions' table: BLTZAL, BLTZALL and BGEZALL write r31 taken or not; MPLAB X only when taken
 reason likely    simulator DS61143H, the instructions' table: a likely branch not taken skips its delay slot; run in MPLAB X
 reason badvaddr  simulator DS61113E section 2.12.2: a bus error does not write BadVAddr; it does in MPLAB X
+reason zero      simulator DS61113E section 2.12.2, DS61115E section 3.5.2: a load at address 0 out of the error level is a bus error; an address error in MPLAB X
+reason swl       simulator MD00086, SWL's figure of the bytes stored: at offsets 2 and 3 of a little-endian word, three and four; two in MPLAB X
+reason kept      simulator MD00249 sections 4.1 and 4.8.8: a load that raises a bus error is cancelled, its register kept; 0 in MPLAB X
+reason ids       simulator MD00249 tables 5.15 and 5.21: PRId's company 1 and processor 0x87, Debug's EJTAG version 2; both 0 in MPLAB X
 reason status    simulator DS61113E register 2-5: Status's bits 15-13, 9 and 8 are not there, and a program sets no SR; MPLAB X keeps them
 reason ip        simulator DS61113E register 2-9: Cause's IP1 and IP0 are read as written; 0 in MPLAB X
 reason config    simulator DS61113E register 2-13: Config's SB is 0, K23 read-only; SB 1 and K23 written in MPLAB X
@@ -28,13 +32,10 @@ reason intstat   simulator DS61108E register 8-2: INTSTAT is the latest interrup
 reason first     simulator DS61105F tables 14-3 and 14-4: a timer's first count after ON; a cycle later in MPLAB X
 reason prescale  simulator DS61105F section 14.3.3: at 1:N the count goes to 0 N timer clocks after the match; N - 1 in MPLAB X
 reason event     simulator DS61105F section 14.3.3: Timer1's event is half a timer clock after its match, and T1IF 1 PBCLK and 2 SYSCLK later; sooner in MPLAB X
-reason swl       open      #10986: SWL at offsets 2 and 3: two bytes stored in MPLAB X, three and four here
-reason sc        open      #10986: a second SC with no LL before it: stored, 1 given in MPLAB X; not here
+reason sc        open      #10986: a second SC with no LL before it, not defined: stored, 1 given in MPLAB X; not here
 reason neg       open      #10986: MIPS16e's NEG: the other register written in MPLAB X
-reason kept      open      #10986: a load that raises a bus error: 0 in its register in MPLAB X, kept here
-reason zero      open      #10986: a load at address 0 out of the error level: an address error in MPLAB X, a data bus error here
 reason divzero   open      #10986: HI and LO after a division by zero, not defined
-reason ids       open      #10986: PRId, Config3's ITL and Debug's bit 16
+reason itl       open      #10986: Config3's ITL: 1 in MPLAB X, 0 here
 reason count     open      #10986: Count's phase, it goes up every other cycle, and its value once stopped by Cause's DC
 reason request   open      #10986: the core timer's and the software interrupts' requests: one or two instructions later in MPLAB X
 reason adc       open      #10986: the end of a conversion: two cycles later in MPLAB X
@@ -91,7 +92,7 @@ count           50       Count     000d 000c count
 cp0             0-14     Status    500007 500004 reset
 cp0             1-       s0        500007 500004 reset
 cp0             2-       s1        a4210582 a4010582 config
-cp0             5-       s4        0160 0060 ids
+cp0             5-       s4        0160 0060 itl
 cp0             6-       s5        0000 18700 ids
 cp0             7-       s6        2000000 2010000 ids
 cp0             40-43    t1        fe210587 ae010587 config

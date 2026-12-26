@@ -58,6 +58,15 @@ The simulator's, by the documents:
   `linklikely` row 5).
 - DS61143H, the instructions' table: a likely branch not taken skips its delay slot; run in MPLAB X (`linklikely` row 7).
 - DS61113E section 2.12.2: a bus error does not write BadVAddr; it does in MPLAB X (`buserr` row 12).
+- DS61113E section 2.12.2, DS61115E section 3.5.2: an address error is an unaligned address's, or a kernel address's in user
+  mode; an address with no memory gives a bus error, address 0 too, out of the error level; an address error in MPLAB X
+  (`buserr` row 37).
+- MD00086, SWL's figure of the bytes stored: in a little-endian word, three at offset 2 and four at offset 3; two in MPLAB X
+  (`memory` row 35, `unaligned` row 16).
+- MD00249 sections 4.1 and 4.8.8: an exception cancels its instruction, and this core's bus errors are precise, so the load that
+  raises one leaves its register as it was; 0 in MPLAB X (`buserr` row 12).
+- MD00249 tables 5.15 and 5.21: PRId's company is 1 and its processor 0x87, and Debug's EJTAG version is 2, read out of debug mode
+  too; PRId is 0 and the version's bit 16 is 0 in MPLAB X (`cp0` rows 6 and 7).
 - DS61113E register 2-5: Status's bits 15-13, 9 and 8 are not there, and a program sets no SR; MPLAB X keeps them (`status` row
   6).
 - DS61113E register 2-9: Cause's IP1 and IP0 are read as written; 0 in MPLAB X (`softint` row 33).
@@ -87,14 +96,12 @@ The simulator's, by the documents:
 
 Open, neither called wrong (#10986); the emulator stays as it is:
 
-- Status's EXL and IE after a reset, not defined: 1 in MPLAB X, 0 here (every program).
-- SWL at offsets 2 and 3: two bytes stored in MPLAB X, three and four here (`memory` row 35, `unaligned` row 16).
-- A second SC with no LL before it: stored, 1 given in MPLAB X; not here (`memory` row 47).
+- Status's EXL and IE after a reset, not defined (MD00249 section 5.2.5): 1 in MPLAB X, 0 here (every program).
+- A second SC with no LL before it, not defined (MD00249, SC: its result is unpredictable): stored, 1 given in MPLAB X; not here
+  (`memory` row 47).
 - MIPS16e's NEG: the other register written in MPLAB X (`mips16neg` row 7).
-- A load that raises a bus error: 0 in its register in MPLAB X, kept here (`buserr` row 12).
-- A load at address 0 out of the error level: an address error in MPLAB X, a data bus error here (`buserr` row 37).
-- HI and LO after a division by zero, not defined (`divedge` row 10).
-- PRId, Config3's ITL and Debug's bit 16 (`cp0` row 5).
+- HI and LO after a division by zero, not defined (MD00086, DIV and DIVU; `divedge` row 10).
+- Config3's ITL, preset by the chip's maker (MD00249 table 5.20): 1 in MPLAB X, 0 here (`cp0` row 5).
 - Count's phase, it goes up every other cycle, and its value once stopped by Cause's DC (`count` row 2, `alu` row 58).
 - The core timer's and the software interrupts' requests: one or two instructions later in MPLAB X (`coretimer` row 53,
   `softint` row 33).
@@ -104,3 +111,9 @@ Open, neither called wrong (#10986); the emulator stays as it is:
 - PR1 written below TMR1 with the timer on: from 0 in MPLAB X, counting on here (`timer1` row 129).
 - SYSKEY read after the unlock: 1 in MPLAB X, 0 here (`osc` row 22).
 - What the SPI reads with nothing on its input (`spi` row 44).
+
+The MIPS manuals named above, not kept here: the MIPS32 M4K Processor Core Software User's Manual, this chip's core (MD00249
+revision 02.03), and the MIPS32 Instruction Set (MD00086 revision 6.04). This one is release 6's edition, while the chip is a
+release 2 core: an earlier one was not at hand. It still describes SWL, as removed in release 6. NEG waits for MIPS16e's manual
+(MD00076-2B-MIPS1632-AFP), the one still wanted: MD00249 only lists it. MD00249 has Count go up every other clock, and gives
+neither its phase nor the requests' cycles.
