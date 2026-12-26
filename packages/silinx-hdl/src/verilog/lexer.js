@@ -318,8 +318,8 @@ export function tokenize(src, file, errors, opts = {}) {
       adv(); let s = '';
       while (has(i) && ch(i) !== '"') {
         if (ch(i) === '\\') {
-          adv(); const e = ch(i);
-          s += e === 'n' ? '\n' : e === 't' ? '\t' : e; adv(); continue;
+          adv(); const [c1, n] = (ch(i + 3), stringEscape(src.slice(i, i + 3)));   // (the text read so far has it)
+          s += c1; adv(n); continue;
         }
         if (ch(i) === '\n') { err('unterminated string', l0, c0); break; }
         s += ch(i); adv();
@@ -341,6 +341,16 @@ export function tokenize(src, file, errors, opts = {}) {
 }
 
 
+
+// A string literal's escape, the text after its \ : [the characters it stands for, its length]. IEEE 1800-2017 5.9.1, table 5-1
+// (#11143): \ddd one to three octal digits, \xdd one or two hexadecimal, \n \t \v \f \a; a line that ends in \ goes on in
+// the next; another character is itself.
+function stringEscape(t) {
+  const m = /^(?:([0-7]{1,3})|x([0-9a-fA-F]{1,2}))/.exec(t);
+  if (m) return [String.fromCharCode((m[1] ? parseInt(m[1], 8) : parseInt(m[2], 16)) & 255), m[0].length];
+  if (t.startsWith('\r\n')) return ['', 2];
+  return [{ n: '\n', t: '\t', v: '\v', f: '\f', a: '\x07', '\n': '' }[t[0]] ?? t[0] ?? '', 1];
+}
 
 /** A `define's text (after `define): { name, params, body }, params null (no parentheses) or [{ name, def? }] (a
  *  parameter `name` or `name = default text`, SystemVerilog), or null when it names nothing (#8888: out of tokenize). */
