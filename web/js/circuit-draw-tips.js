@@ -39,19 +39,9 @@ export function partTip(id, part) {
   return null;
 }
 
-// (the boards whose LED is on a pin of their own: an Arduino's L on D13, a Pico's on GP25; a W's is its wireless chip's,
-// not drawn live, #8515)
-const OWN_LED = { 'arduino-uno': 'LED L (D13)', 'arduino-nano': 'LED L (D13)', 'arduino-mega': 'LED L (D13)', 'arduino-leonardo': 'LED L (D13)', 'arduino-pro-mini': 'LED (D13)', 'arduino-pro-mini-3v3': 'LED (D13)', 'pro-micro': 'RX LED (D17)', 'pro-micro-3v3': 'RX LED (D17)', 'nano-33-ble': 'LED L (D13)', 'nano-esp32': 'LED L (D13)', 'uno-r4-minima': 'LED L (D13)', 'uno-r4-wifi': 'LED L (D13)', pico: 'LED (GP25)', pico2: 'LED (GP25)' };
-
-/** The tip of the board `id`'s own LED (the one its program lights: an Arduino's L, a Pico's, the Nucleo's LD2), or null. */
-export function ledTip(id) {
-  if (OWN_LED[id]) return OWN_LED[id];
-  const b = mcuBoard(id);
-  if (id === 'bluepill' || id === 'esp32-devkit-v1') return `LED (${b.led})`;
-  if (id === 'xiao-esp32s3' || id === 'esp32c3-supermini' || id === 'blackpill' || b?.port === 'esp8266') return `LED (${b.led}, on at 0)`;
-  if (id.startsWith('nucleo-')) return `LD2 (${b.led})`;
-  return null;
-}
+/** The tip of the board `id`'s own LED (the one its program lights: an Arduino's L, a Pico's, the Nucleo's LD2: its row's
+ *  `ledName`, core/boards-mcu.js), or null. */
+export const ledTip = (id) => mcuBoard(id)?.ledName ?? null;
 
 /** `el` (a drawn part) with its tip, when it has one: in the interface's language (the drawing drawn again when it
  *  changes, as the bench's other tips, web/js/circuit-draw-bench.js). */

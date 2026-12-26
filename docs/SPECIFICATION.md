@@ -160,7 +160,9 @@ CircuitPython's drive, a C program's .uf2). An FPGA family's row names the Silin
 
 An architecture's row has the rest that its boards share: the buses an interface can be added for, the UART behind their
 USB serial port, their Board Type in New Project, and what the bench says one with no firmware lacks. What differs from
-one board to another is the board's own (`core/boards-mcu.js` MCU_BOARDS).
+one board to another is the board's own (`core/boards-mcu.js` MCU_BOARDS): its pins, buses and clock, the names its node takes, its
+memories, its USB identities, its examples' suffix and its LED's name (#11096). Its drawing, its chip's view and the text about it
+are in modules of their own; `test/processor-board-rows.test.js` says which boards have each.
 
 A board is described once, whatever its class (#5496; `core/board-description.js`): its name, its class, its connectors, its
 clocks and its pins, each with its I/O standard and its level: a pin's own standard, else that of what it is wired to on the board. A
