@@ -6,9 +6,11 @@
 // word a program's #pragma config sets (.config_<setting>, at its address), the others left erased. The single
 // partition's words (the board's: FBTSEQ, the dual partition's, not there). Checked against XC16's own builds: every
 // value of every setting (build/oracle-config/, build/oracle-config.json).
+// The dsPIC33EP512MU810's bytes (#11044): mu810.mjs's CONFIG, from its data sheet, not checked against XC16's builds.
 //   usage: node config.mjs <dist folder>
 import fs from 'node:fs';
 import path from 'node:path';
+import { MU810, CONFIG as MU810_CONFIG } from './mu810.mjs';
 
 // word -> [address, its default (an erased word's, 24 bits, but FSEC's upper byte and FBSLIM's bits over BSLIM's: zeros,
 // as XC16's), its settings]: [name, low bit, width, { value name: its field's value }, description]
@@ -83,8 +85,10 @@ export function configurationData(table = CONFIG) {
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-  const dir = path.join(path.resolve(process.argv[2]), 'xc16/bin/config/24FJ1024GB610');
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'configuration.data'), configurationData());
-  console.log(`configuration.data: ${Object.keys(CONFIG).length} words, ${Object.values(CONFIG).reduce((n, [, , s]) => n + s.length, 0)} settings`);
+  for (const [device, table] of [['24FJ1024GB610', CONFIG], [MU810.name, MU810_CONFIG]]) {
+    const dir = path.join(path.resolve(process.argv[2]), 'xc16/bin/config', device);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'configuration.data'), configurationData(table));
+    console.log(`${device}/configuration.data: ${Object.keys(table).length} words, ${Object.values(table).reduce((n, [, , s]) => n + s.length, 0)} settings`);
+  }
 }
