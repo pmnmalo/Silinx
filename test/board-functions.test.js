@@ -94,9 +94,7 @@ test('#5496 the ADC\'s pins a run reads are the bench\'s, but a PIC16F628A\'s, i
   for (const b of MCU_BOARDS) assert.deepEqual(pinsOf(b.id, (f) => f.kind === 'adc' && f.run).sort(), b.mcu === 'PIC16F628A' ? [] : adcPins({ board: b.id }).sort(), b.id);
   const not = (id) => pinsOf(id, (f) => f.kind === 'adc' && !f.run);
   assert.deepEqual(not('explorer-1632').sort(), ['RA6', 'RA7', 'RC4', 'RE9', 'RG6', 'RG7', 'RG8', 'RG9']);
-  // (an Uno R4's: its ADC14 not run yet, #10124; D4 and D5 on two of its channels too)
-  assert.deepEqual([not('uno-r4-minima').sort(), not('uno-r4-wifi').sort()], [['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'D4', 'D5'], ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'D10', 'D13']]);
-  for (const b of MCU_BOARDS) if (!['explorer-1632', 'uno-r4-minima', 'uno-r4-wifi'].includes(b.id)) assert.deepEqual(not(b.id), [], b.id);
+  for (const b of MCU_BOARDS) if (b.id !== 'explorer-1632') assert.deepEqual(not(b.id), [], b.id);
 });
 
 test('#5496 the PWM pins: an Arduino\'s as avr8js\'s timers have them, a PIC24\'s fixed outputs as its engine has them', () => {
@@ -156,11 +154,11 @@ test('#5496 the five small boards\' pins: an ESP8266\'s own SPI and UARTs, its A
   }
 });
 
-test('#10124 an Arduino Uno R4 Minima\'s pins as its RA4M1\'s data sheet has them (R01DS0355EJ0110, section 1.7), on the pins of Arduino\'s pinout: its GPIO, its UARTs and its GPTs\' PWM run, the rest said not to', () => {
+test('#10124 an Arduino Uno R4 Minima\'s pins as its RA4M1\'s data sheet has them (R01DS0355EJ0110, section 1.7), on the pins of Arduino\'s pinout: its GPIO, its UARTs, its GPTs\' PWM and its ADC run, the rest said not to', () => {
   const some = (kind) => Object.fromEntries([...boardFunctions('uno-r4-minima').pins].map(([p, fs]) => [p, fs.filter((f) => f.kind === kind).map((f) => `${f.name} ${f.role}${f.run ? '' : ' (not run)'}`).join(', ')]).filter(([, l]) => l));
   const off = (o) => Object.fromEntries(Object.entries(o).map(([p, l]) => [p, l.split(', ').map((x) => `${x} (not run)`).join(', ')]));
   assert.deepEqual(some('uart'), { D0: 'SCI2 rx', D1: 'SCI2 tx', D3: 'SCI0 rx', D5: 'SCI2 tx', D10: 'SCI2 tx', D11: 'SCI9 tx', D12: 'SCI9 rx', A4: 'SCI0 tx', A5: 'SCI0 rx' });
-  assert.deepEqual(some('adc'), off({ D4: 'AN019 in', D5: 'AN020 in', A0: 'AN009 in', A1: 'AN000 in', A2: 'AN001 in', A3: 'AN002 in', A4: 'AN021 in', A5: 'AN022 in' }));
+  assert.deepEqual(some('adc'), { D4: 'AN019 in', D5: 'AN020 in', A0: 'AN009 in', A1: 'AN000 in', A2: 'AN001 in', A3: 'AN002 in', A4: 'AN021 in', A5: 'AN022 in' });
   assert.deepEqual(some('pwm'), { D0: 'GTIOC4B out', D1: 'GTIOC4A out', D2: 'GTIOC1A out', D3: 'GTIOC1B out', D4: 'GTIOC2A out', D5: 'GTIOC2B out', D6: 'GTIOC0B out', D7: 'GTIOC0A out',
     D8: 'GTIOC7A out', D9: 'GTIOC7B out', D10: 'GTIOC3B out', D11: 'GTIOC1A out', D12: 'GTIOC1B out', D13: 'GTIOC3A out', A4: 'GTIOC5A out', A5: 'GTIOC5B out' });
   assert.deepEqual(some('spi'), off({ D0: 'SPI1 ss', D1: 'SPI1 ss', D2: 'SPI0 ss', D3: 'SPI0 ss', D4: 'SPI0 ss', D5: 'SPI0 sck', D6: 'SPI0 ss', D10: 'SPI1 ss', D11: 'SPI1 mosi', D12: 'SPI1 miso', D13: 'SPI1 sck', A4: 'SPI0 mosi', A5: 'SPI0 miso' }));

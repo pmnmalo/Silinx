@@ -176,7 +176,7 @@ We have not tried it on a real board.
 An **Arduino Uno R4 Minima** is an Arduino on the outside, with a different processor: a Renesas RA4M1, an ARM Cortex-M4. Its
 program in Silinx is C on the part's registers (`#include "ra4m1.h"`), not a sketch. Its pins are at 5 V, as an Uno's.
 Its serial port is on D1 and D0, and its terminal on the bench stands for a USB-serial adapter there: the board's own USB is not
-simulated. Its analog inputs, SPI and I²C are not simulated yet; a program that uses them is told so. D11 and D12 belong
+simulated. Its SPI and I²C are not simulated yet; a program that uses them is told so. D11 and D12 belong
 to the debugger after a reset, so a program that uses them first writes 0 to their `PmnPFS`, as `board.c` of its
 examples does. Silinx does not write it on the board yet: Build makes its `.hex`.
 
@@ -208,6 +208,37 @@ int main(void) {
 
 A program that asks for one of them is told so in the console, once. How long an output stays at 1, one count more than `GTCCR`,
 is Renesas's manual's; no real board has confirmed it yet.
+
+Its **analog inputs** are A0 to A5, and D4 and D5 on the Minima, D10 and D13 on the WiFi. Its 14-bit ADC reads 0 to 5 V as 0 to
+16383 (0 to 4095 in 12 bits): wire a potentiometer to A0 on the bench and turn it. Each pin is a channel of the ADC (A0 is
+`AN009`); the board's pins say which. This program puts D9 at 1 while A0 is over 2.5 V, on both boards:
+
+```c
+#include "ra4m1.h"
+
+int main(void) {
+  R_MSTP->MSTPCRD &= ~R_MSTP_MSTPCRD_MSTPD16_Msk;         /* the ADC on */
+  R_PFS_Unlock();
+  R_PFS->PORT[0].PIN[14].PmnPFS = R_PFS_PORT_PIN_PmnPFS_ASEL_Msk;   /* A0: P014, an analog pin */
+  R_PFS_Lock();
+  R_PORT3->PDR |= 1U << 3;                                /* D9: P303, an output */
+  R_ADC0->ADCER = 3U << R_ADC0_ADCER_ADPRC_Pos;           /* 14 bits */
+  R_ADC0->ADANSA[0] = 1U << 9;                            /* AN009 alone */
+  for (;;) {
+    R_ADC0->ADCSR = R_ADC0_ADCSR_ADST_Msk;                /* one conversion */
+    while (R_ADC0->ADCSR & R_ADC0_ADCSR_ADST_Msk) { }
+    if (R_ADC0->ADDR[9] > 8191) R_PORT3->POSR = 1U << 3; else R_PORT3->PORR = 1U << 3;
+  }
+}
+```
+
+On the bench the ADC has no noise and no error: on a real board the last bits move. Not simulated in it, each said once:
+
+- a scan started by a timer or by a pin (the triggers), the group scan and the double trigger;
+- the comparison with a window;
+- the disconnection detection.
+
+A voltage on AREF is not simulated either: the reference is the board's 5 V.
 
 An **Arduino Uno R4 WiFi** has the same RA4M1, programmed the same way, with different pins of it on the header: L is P102, and D11
 and D12 need nothing first. `board.c` of its examples has them all. Three things are its own:

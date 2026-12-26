@@ -6,10 +6,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { contractProblems, fidelityProblem } from '../core/bench-contract.js';
-import { unoR4Contract, UnoR4Board, UNO_R4_FIDELITY, UNO_R4_MINIMA_PINS } from '../core/bench-sim-ra4m1.js';
+import { unoR4Contract, UnoR4Board, UNO_R4_FIDELITY, UNO_R4_MINIMA_PINS, UNO_R4_WIFI_PINS } from '../core/bench-sim-ra4m1.js';
 import { ra4m1Elf, ra4m1Program } from '../core/ra4m1-compile.js';
 import { stm32ClangBuild } from '../core/stm32-clang.js';
 import { RA4M1_PINS, writeHex } from '../packages/silinx-cortexm/src/index.js';
+import { AN } from '../packages/silinx-cortexm/src/ra4m1-maps.js';
 import { clangRun } from './stm32-lib.mjs';
 
 const BLINK = `#include "ra4m1.h"
@@ -41,9 +42,11 @@ test('#10124 the Uno R4\'s node meets the contract: its header\'s pins at 5 V, t
   assert.deepEqual(contractProblems(node), []);
   assert.equal(fidelityProblem(UNO_R4_FIDELITY), null);
   const pins = node.ports.filter((p) => p.kind === 'pin').map((p) => p.name);
-  assert.equal(node.ports.length, pins.length, 'no analog input yet');
+  const analog = node.ports.filter((p) => p.kind === 'analog');
+  assert.deepEqual(analog.map((p) => [p.name, p.dir]), ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'D4', 'D5'].map((p) => [`~${p}`, 'in']));
+  assert.equal(node.ports.length, pins.length + analog.length);
   assert.equal(pins.length, RA4M1_PINS.length);
-  assert.ok(node.ports.every((p) => p.volts === 5 && p.dir === 'inout'));
+  assert.ok(node.ports.filter((p) => p.kind === 'pin').every((p) => p.volts === 5 && p.dir === 'inout'));
   const header = Object.keys(UNO_R4_MINIMA_PINS), parts = Object.values(UNO_R4_MINIMA_PINS);
   assert.equal(header.length, 20);
   assert.equal(new Set(parts).size, 20);
@@ -106,9 +109,9 @@ test('#10124 the same program as an ELF, an Intel HEX and a binary at 0x4000; a 
   const none = new UnoR4Board({ firmware: { name: 'n.txt', data: '' } });
   assert.equal(none.finished, 'error');
   assert.deepEqual(none.messages(), [{ kind: 'error', time: 0, text: 'its firmware n.txt: n.txt is not an .elf, a .hex or a .bin' }]);
-  const adc = unoR4Contract({ firmware: await firmware('#include "ra4m1.h"\nint main(void) { (void) *(volatile uint16_t *) 0x4005C000; for (;;) { } }\n') });
-  adc.run(1e9);
-  assert.deepEqual(adc.messages().map((m) => [m.kind, m.text]), [['warning', 'ADC0 is not modelled yet: its registers read 0 and ignore writes (at 0x4005C000)']]);
+  const dac = unoR4Contract({ firmware: await firmware('#include "ra4m1.h"\nint main(void) { (void) *(volatile uint16_t *) 0x4005E000; for (;;) { } }\n') });
+  dac.run(1e9);
+  assert.deepEqual(dac.messages().map((m) => [m.kind, m.text]), [['warning', 'DAC is not modelled yet: its registers read 0 and ignore writes (at 0x4005E000)']]);
 });
 
 test('#10124 the guide\'s PWM on D9, on both Uno R4s: 1 kHz at 25 % by GPT7; the board\'s own LED at half by its timer; saved and restored', async () => {
@@ -131,5 +134,26 @@ test('#10124 the guide\'s PWM on D9, on both Uno R4s: 1 kHz at 25 % by GPT7; the
     again.restore(saved);
     assert.deepEqual(again.run(6e9).outputs, more);
     assert.deepEqual(node.messages(), []);
+  }
+});
+
+test('#10124 the guide\'s analog program, on both Uno R4s: A0\'s voltage in 14 bits, D9 at 1 over 2.5 V; each ADC pin of the header its own channel; saved and restored', async () => {
+  const guide = fs.readFileSync(new URL('../docs/user/en/processor-boards.md', import.meta.url), 'utf8');
+  const c = /```c\n(#include "ra4m1\.h"[^`]*R_ADC0[^`]*)```/.exec(guide)[1];
+  for (const [board, pins, own] of [['uno-r4-minima', UNO_R4_MINIMA_PINS, ['D4', 'D5']], ['uno-r4-wifi', UNO_R4_WIFI_PINS, ['D10', 'D13']]]) {
+    const fw = await firmware(c), node = unoR4Contract({ board, firmware: fw });
+    const out = edges(node.run(4e9, [{ pin: '~A0', t: 0, value: 1 }, { pin: '~A0', t: 1e9, value: 2.6 }, { pin: '~A0', t: 2e9, value: 2.4 }]).outputs, 'D9');
+    assert.deepEqual(out.map(([t, v]) => [Math.floor(t / 1e8), v]).slice(-2), [[10, 1], [20, 0]], board);
+    const saved = node.save(), late = [{ pin: '~A0', t: 4.5e9, value: 5 }], more = node.run(6e9, late).outputs, again = unoR4Contract({ board, firmware: fw });
+    again.restore(saved);
+    assert.deepEqual(again.run(6e9, late).outputs, more);
+    assert.equal(more.filter((o) => o.pin === 'D9').at(-1).value, 1);
+    assert.deepEqual(node.messages(), []);
+    // each pin's own voltage on its own channel
+    const e = new UnoR4Board({ board, firmware: fw }), adc = ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', ...own], soc = e.node.soc;
+    assert.deepEqual(e.inputs.filter((p) => p.startsWith('~')), adc.map((p) => `~${p}`));
+    e.run(1e9, adc.map((p, k) => ({ pin: `~${p}`, t: 0, value: (k + 1) / 2 })));
+    const channel = Object.fromEntries(Object.entries(AN).map(([n, p]) => [p, n]));
+    assert.deepEqual(adc.map((p) => soc.adc.volts(channel[pins[p]])), adc.map((p, k) => (k + 1) / 2));
   }
 });

@@ -1,6 +1,7 @@
 // silinx-cortexm - the RA4M1 (#10124), the Arduino Uno R4's Renesas R7FA4M1AB: a Cortex-M4F, 256 KB of flash at 0, 32 KB
 // of SRAM, 8 KB of data flash (read only here), its clocks and module stops (ra4m1-system.js), ports (ra4m1-io.js), interrupt
-// links (ra4m1-icu.js), AGT0 and AGT1 (ra4m1-agt.js), the general PWM timers (ra4m1-gpt.js) and SCIs as UARTs (ra4m1-sci.js);
+// links (ra4m1-icu.js), AGT0 and AGT1 (ra4m1-agt.js), the general PWM timers (ra4m1-gpt.js), SCIs as UARTs (ra4m1-sci.js)
+// and 14-bit ADC (ra4m1-adc.js);
 // the other blocks read 0 and ignore writes, said once. Its time and pins are soc.js's, its pins named as the part's: P111.
 //
 //   const soc = createRa4m1();
@@ -18,14 +19,16 @@ import { Icu } from './ra4m1-icu.js';
 import { Agt } from './ra4m1-agt.js';
 import { Gpt } from './ra4m1-gpt.js';
 import { Sci } from './ra4m1-sci.js';
-import { AGT, GPT, LINKS, OTHER, RA4M1_PINS, SCI } from './ra4m1-maps.js';
+import { Adc } from './ra4m1-adc.js';
+import { ADC, AGT, GPT, LINKS, OTHER, RA4M1_PINS, SCI } from './ra4m1-maps.js';
 
 export const RA4M1 = { name: 'R7FA4M1AB', core: 'cortex-m4', maxHz: 48e6, flash: 256 * 1024, sram: 32 * 1024, dataFlash: 8 * 1024, irqs: LINKS };
 
 export class Ra4m1 extends Soc {
   /** mosc: the board's crystal (Hz), or null; start: its program's vector table when a bootloader is before it in the flash
-   *  (the Uno R4's: 0x4000), entered from there at each reset: the bootloader itself is not run. */
-  constructor({ mosc = null, start = 0, log = null } = {}) {
+   *  (the Uno R4's: 0x4000), entered from there at each reset: the bootloader itself is not run;
+   *  avcc: AVCC0 and VREFH0 (V). */
+  constructor({ mosc = null, start = 0, avcc = 5, log = null } = {}) {
     const bus = new Bus({ bitBand: false });   // (its memory map has none: 4.1, those addresses reserved)
     const flash = bus.memory('flash', 0, RA4M1.flash, { readOnly: true });
     flash.bytes.fill(0xff);
@@ -46,7 +49,8 @@ export class Ra4m1 extends Soc {
     this.agts = AGT.map((s) => new Agt(this, s));
     this.gpts = GPT.map((s) => new Gpt(this, s));
     for (const s of SCI) this.scis.set(s.name, new Sci(this, s));
-    this.peripherals.push(...this.agts, ...this.gpts, ...this.scis.values());
+    this.adc = new Adc(this, ADC, avcc);
+    this.peripherals.push(...this.agts, ...this.gpts, ...this.scis.values(), this.adc);
     for (const o of OTHER) new NotModelled(this, o);
     this.cpu.tickers.push(this);
     this.cpu.clock = () => this.time;
@@ -71,13 +75,13 @@ export class Ra4m1 extends Soc {
 
   /** The power-on's reset: every register. */
   resetPeripherals() {
-    for (const p of [this.icu, this.system, this.fcache, ...this.agts, ...this.gpts, ...this.scis.values(), this.io]) p.reset();
+    for (const p of [this.icu, this.system, this.fcache, ...this.agts, ...this.gpts, ...this.scis.values(), this.adc, this.io]) p.reset();
   }
 
   /** A software reset (table 5.3): every register but the reset flags, the sub-clock's and LOCO's, and the AGTs'. */
   systemReset() {
     this.system.softwareReset();
-    for (const p of [this.icu, this.fcache, ...this.gpts, ...this.scis.values(), this.io]) p.reset();
+    for (const p of [this.icu, this.fcache, ...this.gpts, ...this.scis.values(), this.adc, this.io]) p.reset();
   }
 
   /** The program at `at` entered as a bootloader does: VTOR its table, its stack, its reset handler. */

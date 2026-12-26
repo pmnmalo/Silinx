@@ -253,12 +253,14 @@ const NOTES = {
   // an Arduino Uno R4's
   "the Cortex-M4F instruction by instruction at ICLK (as its clock registers set it): its exceptions, NVIC, SysTick, DSP instructions and FPU":
     'o Cortex-M4F instrução a instrução a ICLK (como os seus registos de relógio o configuram): as suas exceções, o NVIC, o SysTick, as instruções DSP e a FPU',
-  "the RA4M1's clocks, ports, interrupt links (ICU), AGT timers, GPT timers with their PWM and SCI0, SCI1, SCI2 and SCI9 as UARTs":
-    'os relógios, os portos, as ligações de interrupções (ICU), os temporizadores AGT, os temporizadores GPT com o seu PWM do RA4M1 e o SCI0, o SCI1, o SCI2 e o SCI9 como UARTs',
+  "the RA4M1's clocks, ports, interrupt links (ICU), AGT timers, GPT timers with their PWM, 14-bit ADC and SCI0, SCI1, SCI2 and SCI9 as UARTs":
+    'os relógios, os portos, as ligações de interrupções (ICU), os temporizadores AGT, os temporizadores GPT com o seu PWM, o ADC de 14 bits do RA4M1 e o SCI0, o SCI1, o SCI2 e o SCI9 como UARTs',
   "the instructions' cycles as the Cortex-M4 manual gives them, no flash wait states; an oscillator is stable as soon as it is started":
     'os ciclos das instruções como o manual do Cortex-M4 os dá, sem ciclos de espera da flash; um oscilador está estável logo que arranca',
-  "Arduino's bootloader (the program is started at 0x4000, as after it), the GPT timers' input capture, dead time and starts by a pin, the ADC, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said":
-    'o bootloader do Arduino (o programa arranca em 0x4000, como depois dele), a captura, o tempo morto e o arranque por um pino dos temporizadores GPT, o ADC, o DAC, o SPI, o I²C, o CAN, o USB, o RTC, os watchdogs, o DMA: cada um é dito',
+  "an ADC input at its circuit's voltage, else its pin's level, 0 V or 5 V, with no noise and no error; the temperature sensor at 25 °C":
+    'uma entrada do ADC à tensão do seu circuito, senão ao nível do seu pino, 0 V ou 5 V, sem ruído nem erro; o sensor de temperatura a 25 °C',
+  "Arduino's bootloader (the program is started at 0x4000, as after it), the GPT timers' input capture, dead time and starts by a pin, the ADC's triggers, group scan and comparison, the DAC, SPI, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said":
+    'o bootloader do Arduino (o programa arranca em 0x4000, como depois dele), a captura, o tempo morto e o arranque por um pino dos temporizadores GPT, os disparos, o varrimento por grupos e a comparação do ADC, o DAC, o SPI, o I²C, o CAN, o USB, o RTC, os watchdogs, o DMA: cada um é dito',
   // an Explorer 16/32's dsPIC33 (#5506)
   "the dsPIC33EP512MU810 instruction by instruction at Fcy, from its data sheet (DS70616G), not compared with MPLAB X's simulator yet: its core with the DSP engine, its ports, PPS, timers, input captures and output compares, UARTs, both A/D converters, interrupts and watchdog":
     'o dsPIC33EP512MU810 instrução a instrução a Fcy, da sua folha de dados (DS70616G), ainda não comparado com o simulador do MPLAB X: o seu núcleo com o motor DSP, os seus portos, o PPS, os temporizadores, as capturas de entrada e as comparações de saída, as UARTs, os dois conversores A/D, as interrupções e o watchdog',
@@ -387,6 +389,27 @@ const WARNINGS = {
   "{} at {}, past the {} of the {} mode (OPCM in OPCCR)": '{1} a {2}, acima dos {3} do modo {4} (OPCM em OPCCR)',
   "MEMWAIT is 1 in the {} mode: only the High-speed mode allows it (OPCM in OPCCR)": 'MEMWAIT está a 1 no modo {1}: só o modo High-speed o permite (OPCM em OPCCR)',
   "AGT0 counts its own underflows (AGTMR1's TCK is 5): only AGT1 can; it does not count": 'AGT0 conta os seus próprios underflows (TCK de AGTMR1 a 5): só o AGT1 o pode fazer; não conta',
+  "{} started while it is in standby (ADHVREFCNT's ADSLP is 1): it does not convert": '{1} arrancado enquanto está em standby (ADSLP de ADHVREFCNT a 1): não converte',
+  '{} started with no channel selected (ADANSA0, ADANSA1): nothing is converted': '{1} arrancado sem nenhum canal escolhido (ADANSA0, ADANSA1): nada é convertido',
+  "{}'s group scan (ADCSR's ADCS is 1) is not modelled: group A is scanned once, as the program starts it": 'o varrimento por grupos do {1} (ADCS de ADCSR a 1) não é modelado: o grupo A é varrido uma vez, quando o programa o arranca',
+  "{}'s scan mode 3 (ADCSR's ADCS) is prohibited: it scans once": 'o modo de varrimento 3 do {1} (ADCS de ADCSR) é proibido: varre uma vez',
+  "{}'s double trigger mode (ADCSR's DBLE) is not modelled: the channels of ADANSA0 and ADANSA1 are scanned": 'o modo de duplo disparo do {1} (DBLE de ADCSR) não é modelado: são varridos os canais de ADANSA0 e ADANSA1',
+  "{}'s temperature sensor or internal reference (ADEXICR) is converted alone, in a single scan: its other channels are not": 'o sensor de temperatura ou a referência interna do {1} (ADEXICR) é convertido sozinho, num varrimento único: os outros canais não o são',
+  "{}'s accuracy {} (ADCER's ADPRC) is prohibited: it converts in 12 bits": 'a precisão {2} do {1} (ADPRC de ADCER) é proibida: converte em 12 bits',
+  "{}'s ADADC at 0x{} is prohibited (a mean of 2 or 4 conversions; a sum of 16 in 12 bits only)": 'ADADC do {1} a 0x{2} é proibido (uma média de 2 ou 4 conversões; uma soma de 16 só em 12 bits)',
+  "{} started with no reference (ADHVREFCNT's HVSEL is 3): its results are 0": '{1} arrancado sem referência (HVSEL de ADHVREFCNT a 3): os seus resultados são 0',
+  "{}'s temperature sensor or internal reference cannot be converted against the internal reference (ADHVREFCNT's HVSEL is 2)": 'o sensor de temperatura ou a referência interna do {1} não se pode converter contra a referência interna (HVSEL de ADHVREFCNT a 2)',
+  "{}'s clock (PCLKC) at {}, out of its range, 1 to {} MHz": 'o relógio do {1} (PCLKC) a {2}, fora da sua gama, 1 a {3} MHz',
+  "{}'s PCLKB at {} and PCLKC at {}: their ratio is to be 8, 4, 2, 1, 1/2 or 1/4": 'PCLKB do {1} a {2} e PCLKC a {3}: a sua razão tem de ser 8, 4, 2, 1, 1/2 ou 1/4',
+  "{}'s sampling time of {} states (its register at offset 0x{}): at least 5": 'o tempo de amostragem do {1} de {2} estados (o seu registo no deslocamento 0x{3}): pelo menos 5',
+  "{}'s temperature sensor or internal reference sampled for {} µs: at least 5 µs (ADSSTRT, ADSSTRO)": 'o sensor de temperatura ou a referência interna do {1} amostrado durante {2} µs: pelo menos 5 µs (ADSSTRT, ADSSTRO)',
+  "{} converted: the board's part has no pin for it, it reads 0": '{1} convertido: o chip da placa não tem pino para ele, lê-se 0',
+  "{} ({}) converted while its pin is not an analog one (PmnPFS's ASEL is 0)": '{1} ({2}) convertido sem o seu pino ser analógico (ASEL de PmnPFS a 0)',
+  "{}'s comparison with its windows (ADCMPCR) is not modelled: no event and no flag of it comes": 'a comparação do {1} com as suas janelas (ADCMPCR) não é modelada: não surge nenhum evento nem flag dela',
+  "{}'s disconnection detection (ADDISCR) is not modelled: it converts as without it": 'a deteção de desconexão do {1} (ADDISCR) não é modelada: converte como sem ela',
+  "{}'s register at offset 0x{} changed during a scan: it is to be set while ADST is 0": 'o registo do {1} no deslocamento 0x{2} mudou durante um varrimento: define-se com ADST a 0',
+  "{}'s ADHSC changed while it is not in standby (ADHVREFCNT's ADSLP is 0)": 'ADHSC do {1} mudou sem ele estar em standby (ADSLP de ADHVREFCNT a 0)',
+  "{}'s start by a trigger (ADCSR's TRGE) is not modelled: only the program's ADST starts it": 'o arranque do {1} por um disparo (TRGE de ADCSR) não é modelado: só o ADST do programa o arranca',
   "{}'s sources in {} (a pin's edges, events) are not modelled: only the program starts, stops and clears it": 'as fontes do {1} em {2} (flancos de um pino, eventos) não são modeladas: só o programa o arranca, para e põe a zero',
   "{}'s count of a pin's edges or of events (GTUPSR, GTDNSR) is not modelled: it does not count": 'a contagem de flancos de um pino ou de eventos do {1} (GTUPSR, GTDNSR) não é modelada: não conta',
   "{}'s input capture (GTICASR, GTICBSR) is not modelled: nothing is captured": 'a captura do {1} (GTICASR, GTICBSR) não é modelada: nada é capturado',

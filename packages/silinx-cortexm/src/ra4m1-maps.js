@@ -17,6 +17,12 @@ export const EVENTS = { AGT0_INT: 30, AGT0_COMPARE_A: 31, AGT0_COMPARE_B: 32, AG
 ['CAPTURE_COMPARE_A', 'CAPTURE_COMPARE_B', 'COMPARE_C', 'COMPARE_D', 'COMPARE_E', 'COMPARE_F', 'COUNTER_OVERFLOW', 'COUNTER_UNDERFLOW']
   .forEach((e, k) => { for (let n = 0; n < 8; n++) EVENTS[`GPT${n}_${e}`] = 0x57 + 8 * n + k; });   // (table 13.4)
 
+EVENTS.ADC0_SCAN_END = 0x29;
+
+/** The ADC's channels on the package's pins: AN000 to AN010, AN016 to AN022. */
+export const AN = { ...range(0, 0, 4), ...Object.fromEntries(range(0, 10, 15).map((p, k) => [5 + k, p])), ...Object.fromEntries([...range(5, 0, 2), 'P103', 'P102', 'P101', 'P100'].map((p, k) => [16 + k, p])) };
+export const ADC = { name: 'ADC0', base: 0x4005c000, stop: { reg: 'MSTPCRD', bit: 16 } };
+
 /** A module's stop bit: { reg: 'MSTPCRB'…, bit } (1: stopped). */
 export const SCI = [0, 1, 2, 9].map((n) => ({ name: `SCI${n}`, base: 0x40070000 + 0x20 * n, stop: { reg: 'MSTPCRB', bit: 31 - n } }));
 export const AGT = [0, 1].map((n) => ({ name: `AGT${n}`, index: n, base: 0x40084000 + 0x100 * n, stop: { reg: 'MSTPCRD', bit: 3 - n } }));
@@ -27,7 +33,7 @@ export const GPT = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `GPT${n}`, index
 export const OTHER = [
   ['DMAC', 0x40005000, 0x200], ['DTC', 0x40005400, 0x20], ['ELC', 0x40041000, 0x100], ['RTC', 0x40044000, 0x100],
   ['WDT', 0x40044200, 0x10], ['IWDT', 0x40044400, 0x10], ['CAC', 0x40044600, 0x10], ['CAN0', 0x40050000, 0x1000],
-  ['IIC0', 0x40053000, 0x100], ['IIC1', 0x40053100, 0x100], ['DOC', 0x40054100, 0x10], ['ADC0', 0x4005c000, 0x200],
+  ['IIC0', 0x40053000, 0x100], ['IIC1', 0x40053100, 0x100], ['DOC', 0x40054100, 0x10],
   ['DAC', 0x4005e000, 0x10], ['SPI0', 0x40072000, 0x100], ['SPI1', 0x40072100, 0x100], ['CRC', 0x40074000, 0x10],
   ['POEG', 0x40042000, 0x200], ['GPT_OPS', 0x40078ff0, 0x10],
   ['KINT', 0x40080000, 0x10], ['CTSU', 0x40081000, 0x20], ['SLCDC', 0x40082000, 0x140], ['ACMPLP', 0x40085e00, 0x10],

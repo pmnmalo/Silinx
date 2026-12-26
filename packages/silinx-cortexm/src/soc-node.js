@@ -48,6 +48,8 @@ export class SocNode {
   }
 
   setInput(pin, value) { this.soc.setInput(pin, value); }
+  /** An ADC's pin's voltage (V), null none. */
+  setAnalog(pin, volts) { this.soc.setAnalog(pin, volts); }
 
   /** The program run to t1 (ps; its last instruction may end past it), each input event at its time: the outputs'
    *  changes since the last call, in time order, and the time reached. */

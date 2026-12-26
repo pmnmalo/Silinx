@@ -175,13 +175,13 @@ int main(void) { IELSR(0) = 163; IELSR(1) = 166; ISER = MASK; uart(0, 0x70); for
 });
 
 test('#10124 the node: its pins by the part\'s names, a run\'s outputs; a block not modelled said once', async () => {
-  const image = await buildRa('int main(void) { clock48(); PCNTR1(1) = (1u << 27) | (1u << 11); R32(0x4005C000) = 1; R32(0x4005C004) = 1; for (;;) { } }');
+  const image = await buildRa('int main(void) { clock48(); PCNTR1(1) = (1u << 27) | (1u << 11); R32(0x4005E000) = 1; R32(0x4005E004) = 1; for (;;) { } }');
   const node = new Ra4m1Node({ image });
   const { outputs } = node.run(1e9);
   assert.deepEqual(outputs.map((o) => [o.pin, o.value]), [['P111', 1]]);
   assert.ok(['P301', 'P302', 'P111', 'P014', 'P000'].every((p) => node.pins.includes(p)));
   assert.equal(new Set(RA4M1_PINS).size, RA4M1_PINS.length);
-  assert.deepEqual(node.messages().map((m) => m.text), ['ADC0 is not modelled yet: its registers read 0 and ignore writes (at 0x4005C000)']);
+  assert.deepEqual(node.messages().map((m) => m.text), ['DAC is not modelled yet: its registers read 0 and ignore writes (at 0x4005E000)']);
 });
 
 test('#10124 the 16-bit and 8-bit registers: PODR at 0, PDR at 2, PORR at 8, POSR at 10, PIDR at 6; PmnPFS_HA and _BY its low bits', async () => {

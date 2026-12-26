@@ -165,7 +165,7 @@ export class ArmBoard {
 
   run(t1, inputEvents = []) {
     if (this.finished) return { outputs: [], t: Math.max(t1, this.now) };
-    return runWithVolts((t, e) => this.node.run(t, e), t1, inputEvents, (pin, v) => this.node.soc.setAnalog(pin, v));
+    return runWithVolts((t, e) => this.node.run(t, e), t1, inputEvents, (pin, v) => this.node.setAnalog(pin, v));
   }
 
   /** Its log since the last call (the firmware's refusal first), its times in ps. */

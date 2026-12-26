@@ -83,6 +83,9 @@ export class Io extends Block {
   /** What a program reads on a pin: its level, 0 when it floats or is analog. */
   input(port, n) { return this.pfs[port * 16 + n] & ASEL ? 0 : this.soc.pinLevel(pinOf(port, n)) ?? 0; }
 
+  /** Whether a pin is an analog one (ASEL). */
+  analog(pin) { return !!(this.pfs[Number(pin[1]) * 16 + Number(pin.slice(2))] & ASEL); }
+
   /** The first pin given to an SCI's signal, or null. */
   pinFor(sci, signal) {
     for (const [pin, fns] of Object.entries(PSEL)) {

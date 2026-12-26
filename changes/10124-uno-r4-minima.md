@@ -2,7 +2,7 @@ In short:
 
 - **Arduino Uno R4 Minima:** a new processor board, its programs in C on its RA4M1's registers, built in the browser
   and on the local server with nothing to install, run on the bench with its LEDs and its pins at 5 V, with six examples
-  (blinky-unor4 … uart-unor4). Its analog inputs, SPI, I²C and USB are not simulated yet, nor is it programmed.
+  (blinky-unor4 … uart-unor4). Its SPI, I²C and USB are not simulated yet, nor is it programmed.
 
 In detail:
 
@@ -16,5 +16,5 @@ In detail:
 - **A board Silinx does not program yet (#10124):** Program says so and names its firmware (the Uno R4's, the ESP32-C3's C),
   instead of "nothing to program".
 - **The Uno R4 Minima's pins and levels (#10124):** what each header pin can do (`core/board-functions.js`), from the RA4M1's
-  data sheet, with its ADC, SPI and I²C marked as not run yet; its inputs need 4 V to read a 1, so Check Bench warns of a
+  data sheet, with its SPI and I²C marked as not run yet; its inputs need 4 V to read a 1, so Check Bench warns of a
   3.3 V board's output on any of them.
