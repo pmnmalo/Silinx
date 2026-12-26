@@ -32,7 +32,7 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 const BENCH = 'bench.circ.json';
 const ICS = 'its bench its top (a circuit alone), no board.';
 const SAID = {
-  'gates-circuit': ICS, 'breadboard-circuit': ICS, 'blinky-circuit': ICS, 'stopwatch-circuit': ICS, 'rc-circuit': ICS, 'oscillator-circuit': ICS,
+  'gates-circuit': ICS, 'breadboard-circuit': ICS, 'blinky-circuit': ICS, 'stopwatch-circuit': ICS, 'rc-circuit': ICS, 'oscillator-circuit': ICS, 'debounce-circuit': ICS, 'pwm-circuit': ICS, 'ladder-circuit': ICS, 'nightlight-circuit': ICS,
   'traffic-circuit': 'top crossing, no board. Its bench bench.circ.json: the module crossing as a chip on a breadboard, 2 clocks, 1 button, 2 switches, 8 LEDs on its ports.',
   'lock-circuit': 'top safe, no board. Its bench bench.circ.json: the module safe as a chip on a breadboard, 2 clocks, 3 buttons, 4 switches, 9 LEDs on its ports.',
 };
@@ -41,7 +41,7 @@ const project = (ex) => ex.replace('-', '_');
 const leds = (text) => text.split('\n').filter((l) => /^step /.test(l)).map((l) => /LEDs (.*)$/.exec(l)?.[1] ?? '');
 
 test('#7044 the Circuit examples: gates and breadboard, the crossing, the knight rider, the stopwatch, the lock, the analog ones; their bench files the script\'s', () => {
-  assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'rc-circuit', 'oscillator-circuit']);
+  assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'rc-circuit', 'oscillator-circuit', 'debounce-circuit', 'pwm-circuit', 'ladder-circuit', 'nightlight-circuit']);
   assert.deepEqual(['gates-fpga', 'gates-circuit'].map(exampleStarts), [['single'], ['circuit']]);
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/circuit-example-benches.mjs')], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -102,6 +102,37 @@ test('#10947 oscillator-circuit tried: the output and the capacitor on the oscil
   assert.match(s.text, /; OSC1 CH2 f 2\.(29|3) Hz, T 43[56] ms, D 33\.8 %, Vpp 2\.9 V, /);
   const blink = s.data.steps.map((x) => x.leds.blink).join('');
   assert.match(blink, /10+1+0/, 'on, off, on and off again in a second');
+  assert.deepEqual(s.data.warnings, []);
+});
+
+test('#10947 debounce-circuit tried: a press held 57 ms, twice: the clean count one a press, the direct one more', async () => {
+  const press = [{ press: 1 }, { after_us: 57000 }, { press: 0 }, { after_us: 57000 }];
+  const s = await ok('try_it', { project: 'debounce_circuit', file: BENCH, cycles: [{ after_us: 100000 }, ...press, ...press] });
+  const count = (l, n) => 4 * l[`${n}[2]`] + 2 * l[`${n}[1]`] + l[`${n}[0]`], at = (k) => s.data.steps[k].leds;
+  assert.deepEqual([0, 4, 8].map((k) => count(at(k), 'clean')), [0, 1, 2]);
+  assert.ok(count(at(4), 'direct') > 1, 'the chatter counted');
+  assert.deepEqual(s.data.warnings, []);
+});
+
+test('#10947 pwm-circuit tried: its duty cycle turned to 25 %: a mean of 1.25 V; ngspice\'s reading as Silinx\'s', async () => {
+  const s = await ok('try_it', { project: 'pwm_circuit', file: BENCH, cycles: [{ after_us: 100000 }, { FG1: 25 }, { after_us: 100000 }], ngspice: true });
+  assert.match(s.text, /; OSC1 CH2 f 1 kHz, T 1 ms, D [\d.]+ %, Vpp 124 mV, Vavg 2\.5 V/);
+  assert.match(s.text, /; OSC1 CH2 f 1 kHz, T 1 ms, D [\d.]+ %, Vpp 93\.\d mV, Vavg 1\.25 V/);
+  assert.ok(Math.abs(s.data.ngspice.meters.VM1.ngspice - s.data.ngspice.meters.VM1.silinx) < 5e-3);
+  assert.deepEqual(s.data.warnings, []);
+});
+
+test('#10947 ladder-circuit tried: a clock\'s edge a step of the staircase, 16 of them', async () => {
+  const s = await ok('try_it', { project: 'ladder_circuit', file: BENCH, cycles: [{ after_us: 50000 }, ...Array.from({ length: 16 }, () => [{ clk: 1, after_us: 1000 }, { clk: 0, after_us: 1000 }]).flat()] });
+  const v = s.data.steps.filter((_, k) => k % 2 === 0).map((x) => x.volts.VM1);
+  assert.deepEqual(v.map((x) => Math.round(Math.abs(x) / (5 / 16))), [...Array(16).keys(), 0]);
+  assert.deepEqual(s.data.warnings, []);
+});
+
+test('#10947 nightlight-circuit tried: off at 100 lux, lit at 50; its threshold turned; ngspice\'s readings as Silinx\'s (#10950)', async () => {
+  const s = await ok('try_it', { project: 'nightlight_circuit', file: BENCH, cycles: [{}, { LDR1: 50 }, { after_us: 1000 }, { RV1: 80 }, { after_us: 1000 }], ngspice: true });
+  assert.deepEqual(s.data.steps.map((x) => x.leds.light), [0, 1, 1, 0, 0]);
+  for (const [id, x] of Object.entries(s.data.ngspice.meters)) assert.ok(Math.abs(x.ngspice - x.silinx) < 5e-3, `${id}: ${JSON.stringify(x)}`);
   assert.deepEqual(s.data.warnings, []);
 });
 

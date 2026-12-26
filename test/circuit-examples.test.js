@@ -48,7 +48,7 @@ test('#9457 the notes of the crossing and the lock describe their own project, n
 });
 
 test('#5757 #7044 the Circuit examples: four circuits of ICs alone, the crossing and the lock, the analog ones; their start', () => {
-  assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'rc-circuit', 'oscillator-circuit']);
+  assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'rc-circuit', 'oscillator-circuit', 'debounce-circuit', 'pwm-circuit', 'ladder-circuit', 'nightlight-circuit']);
   assert.deepEqual(CIRCUIT_ORDER.filter((n) => !ALONE.includes(n)), Object.keys(VERSIONS));
   assert.deepEqual(CIRCUIT_EXAMPLES.map(exampleStarts), CIRCUIT_EXAMPLES.map(() => ['circuit']));
   // (each a Circuit project's as it is shipped: no board, no constraints, no HDL or C of its own; a circuit alone no source

@@ -1,0 +1,274 @@
+{
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "parts": [
+    {
+      "id": "P1",
+      "type": "supply",
+      "x": -4,
+      "y": -4
+    },
+    {
+      "id": "BB1",
+      "type": "breadboard-half",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "FG1",
+      "type": "function-generator",
+      "x": 2,
+      "y": -7,
+      "duty": 50,
+      "hz": 1000,
+      "vhigh": 5,
+      "vlow": 0,
+      "wave": "square"
+    },
+    {
+      "id": "OSC1",
+      "type": "oscilloscope",
+      "x": 15,
+      "y": -7,
+      "tdiv": 0.0005,
+      "vdiv": 1,
+      "vdiv2": 1,
+      "on1": true,
+      "on2": true,
+      "pos1": 2,
+      "pos2": 2,
+      "source": 1,
+      "level": 2.5,
+      "edge": "rise",
+      "mode": "auto"
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "x": 4,
+      "y": 1,
+      "ohms": 10000
+    },
+    {
+      "id": "C1",
+      "type": "capacitor",
+      "x": 12,
+      "y": 4,
+      "farads": 0.000001
+    },
+    {
+      "id": "VM1",
+      "type": "voltmeter",
+      "x": 17,
+      "y": 4
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          -4,
+          -4
+        ],
+        [
+          0,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          -4,
+          -3
+        ],
+        [
+          0,
+          -3
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          29,
+          -4
+        ],
+        [
+          31,
+          -4
+        ],
+        [
+          31,
+          15
+        ],
+        [
+          29,
+          15
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          29,
+          -3
+        ],
+        [
+          30,
+          -3
+        ],
+        [
+          30,
+          14
+        ],
+        [
+          29,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          2,
+          -7
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "color": "yellow"
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          3,
+          -7
+        ],
+        [
+          3,
+          -3
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          8,
+          3
+        ],
+        [
+          12,
+          3
+        ]
+      ],
+      "color": "blue"
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          12,
+          1
+        ],
+        [
+          17,
+          1
+        ]
+      ],
+      "color": "blue"
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          13,
+          0
+        ],
+        [
+          13,
+          -3
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w10",
+      "points": [
+        [
+          18,
+          0
+        ],
+        [
+          18,
+          -3
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w11",
+      "points": [
+        [
+          15,
+          -7
+        ],
+        [
+          15,
+          -2
+        ],
+        [
+          4,
+          -2
+        ],
+        [
+          4,
+          0
+        ]
+      ],
+      "color": "yellow"
+    },
+    {
+      "id": "w12",
+      "points": [
+        [
+          16,
+          -7
+        ],
+        [
+          16,
+          -1
+        ],
+        [
+          12,
+          -1
+        ],
+        [
+          12,
+          0
+        ]
+      ],
+      "color": "blue"
+    }
+  ]
+}

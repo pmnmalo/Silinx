@@ -66,7 +66,7 @@ test('#4702 the starts\' rules: multi-device empty or from a System example; a n
   assert.equal(createRefusal(null, 'uart'), null);
   assert.equal(createRefusal('multi', 'uart'), 'multi-device starts empty or from a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, adc-xadc, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, gpio-zynq, regs-zynq, irq-zynq, crc-zynq, uart-two-fpga)');
   assert.equal(createRefusal(null, 'uart-avr'), null);   // (the example's start)
-  assert.equal(createRefusal('circuit', 'uart-avr'), 'a circuit starts empty or from a Circuit or simulation-only example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit, rc-circuit, oscillator-circuit, isqrt-sim)');
+  assert.equal(createRefusal('circuit', 'uart-avr'), 'a circuit starts empty or from a Circuit or simulation-only example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit, rc-circuit, oscillator-circuit, debounce-circuit, pwm-circuit, ladder-circuit, nightlight-circuit, isqrt-sim)');
   // (a single device, never from a System example)
   assert.equal(createRefusal('single', 'uart-avr'), 'a single device starts from an FPGA or a processor board\'s example: uart-avr is a System example (start multi)');
   assert.equal(createRefusal('single', 'uart'), null);
@@ -75,7 +75,7 @@ test('#4702 the starts\' rules: multi-device empty or from a System example; a n
   assert.equal(boardRefusal({ name: 'uart-avr', onBench: two }, { board: 'basys2' }), 'uart-avr: its bench holds several devices, each its own board: give no board nor device');
   assert.equal(boardRefusal({ name: 'uart-avr', kind: 'system' }, { board: 'basys2' }), null);
   assert.equal(boardRefusal({ name: 'uart', board: 'basys2' }, { board: 'nexys2' }), null);
-  assert.equal(createRefusal('circuit', 'uart'), 'a circuit starts empty or from a Circuit or simulation-only example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit, rc-circuit, oscillator-circuit, isqrt-sim)');
+  assert.equal(createRefusal('circuit', 'uart'), 'a circuit starts empty or from a Circuit or simulation-only example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit, rc-circuit, oscillator-circuit, debounce-circuit, pwm-circuit, ladder-circuit, nightlight-circuit, isqrt-sim)');
   // (no start of that name: a kind of before's names none, #7892)
   for (const s of ['pico', 'design', 'system', 'fpga', 'embedded', 'logic']) assert.equal(createRefusal(s, 'empty'), `no start '${s}' (the starts: circuit, single, multi)`, s);
   const j = newProjectJson('sys1', { start: 'multi' });

@@ -13,11 +13,16 @@
 //   - stopwatch-circuit: a 10 Hz clock ANDed with a switch run (7408) into two 7490s (BCD: tenths, then seconds on the
 //     first one's QD), each on a 7447 and a common anode display; a button clear resets both (press it first: a 7490 starts
 //     at no count, as the Circuit Wizard's counter).
-// The analog ones (#10947), each of a few parts on a half breadboard, its holes given by hand, its instruments above it:
+// The analog ones (#10947), each of a few parts on a breadboard, its holes given by hand, its instruments above it:
 //   - rc-circuit: a function generator (a square wave, 100 Hz) charging and discharging 100 nF through 10 kΩ, the generator
 //     and the capacitor on an oscilloscope, 1 ms (a time constant) a division;
 //   - oscillator-circuit: a 7414's inverter with 330 Ω from its output to its input and 1000 µF to GND, both on an
-//     oscilloscope, its output through a second inverter on an LED.
+//     oscilloscope, its output through a second inverter on an LED;
+//   - debounce-circuit: a contact that chatters (a button to a function generator, 200 Hz: Try it's button does not bounce),
+//     counted straight and through 10 kΩ, 1 µF and a Schmitt trigger (a 40106), each count on three LEDs (a 4520);
+//   - pwm-circuit: a 1 kHz PWM through 10 kΩ and 1 µF, a voltmeter and an oscilloscope;
+//   - ladder-circuit: a 4520 counting a 50 Hz clock on an R-2R ladder (10 kΩ, 20 kΩ), its staircase on an oscilloscope;
+//   - nightlight-circuit: a light-dependent resistor under 2.2 kΩ, an LM393, its threshold a potentiometer's, an LED.
 // Run: node scripts/circuit-example-benches.mjs [--write] (writes examples/<name>/bench/bench.circ.json; without --write
 // it checks that the files are the ones it makes).
 import fs from 'node:fs';
@@ -48,7 +53,8 @@ function byHand(m) {
     wire(color, from, to, ...via) { ok(addWire(c, { from: at(from), to: at(to), color, via })); },
   };
 }
-const half = () => byHand(circuitTemplate('boards', { n: 1, size: 'half' }, { name: 'bench', lang: 'vhdl' }));
+const byHandOn = (size) => byHand(circuitTemplate('boards', { n: 1, size }, { name: 'bench', lang: 'vhdl' }));
+const half = () => byHandOn('half'), full = () => byHandOn('full');
 
 function gates() {
   const b = board('bench');
@@ -167,12 +173,93 @@ function oscillator() {
   return b.model;
 }
 
+function debounce() {
+  const h = full();
+  // the contact: the button to the generator, whose 5 V one millisecond in five opens it again; its line pulled up by R1,
+  // straight to a 40106's inverter, and through R2 and C1 to another; each inverter's output on a counter of the 4520 (both
+  // cleared as the power comes on by C2 and R3), its three bits on LEDs through 1 kΩ (a 4520's
+  // output at 5 V gives about 1 mA). The probe on the generator's line says what it stands for
+  h.put('oscilloscope', [13, -7], { tdiv: 5e-3, vdiv: 1, level: 2.5, edge: 'fall', mode: 'normal' });
+  h.put('function-generator', [1, 20], { hz: 200, vhigh: 5, vlow: 0, duty: 20 });
+  h.put('button', 'j2', { label: 'press' });
+  h.put('resistor', 'h1', { ohms: 10e3 }); h.put('resistor', 'g5', { ohms: 10e3 }); h.put('capacitor', 'i9', { farads: 1e-6 });
+  h.wire('red', 'j1', 'bp1'); h.wire('black', 'j10', 'bn10');
+  h.wire('yellow', 'FG1.OUT', 'i2', [1, 21], [-3, 21], [-3, 10]); h.wire('black', 'FG1.COM', 'bn8', [2, 22], [7, 22]);
+  h.put('probe', 'g2', { label: 'contact_chatter' });
+  h.put('40106', 'f11'); h.wire('red', 'a11', 'tp11'); h.wire('black', 'j17', 'bn17');
+  for (const k of [11, 13, 15]) h.wire('black', `j${k}`, `bn${k}`); h.wire('black', 'a14', 'tn14');
+  h.wire('yellow', 'f5', 'c12', [4, 6], [7, 6], [7, 2]); h.wire('blue', 'f9', 'd16', [8, 3]);
+  h.put('4520', 'f22'); h.wire('red', 'a22', 'tp22'); h.wire('black', 'j29', 'bn29'); h.wire('red', 'j23', 'bp23'); h.wire('red', 'a28', 'tp28');
+  h.wire('yellow', 'a13', 'a29', [12, -1], [28, -1]); h.wire('blue', 'c17', 'h22', [17, 2], [17, 6], [20, 6], [20, 9]);
+  h.put('capacitor', 'h19', { farads: 100e-9 }); h.put('resistor', 'i20', { rot: 1, ohms: 100e3 }); h.wire('red', 'j19', 'bp19');
+  h.wire('white', 'j20', 'j28', [20, 11], [20, 13], [27, 13]); h.wire('white', 'f20', 'd23', [19, 3]);
+  for (const [k, c, top, bottom] of [[2, 33, 'b', 'i'], [1, 38, 'c', 'h'], [0, 43, 'd', 'g']]) {
+    h.put('led', `e${c}`, { label: `direct[${k}]` });
+    h.put('resistor', [c, -3], { rot: 1, ohms: 1e3 });
+    h.wire('yellow', `${top}${27 - k}`, `${top}${c}`);
+    h.put('led', `f${c}`, { label: `clean[${k}]`, color: 'green' });
+    h.put('resistor', [c, 10], { rot: 1, ohms: 1e3 });
+    h.wire('blue', `${bottom}${24 + k}`, `${bottom}${c}`);
+  }
+  h.wire('yellow', 'OSC1.CH1', 'a12', [13, -2], [11, -2]); h.wire('blue', 'OSC1.CH2', 'a16', [14, -1], [15, -1]);
+  return h.model;
+}
+
+function pwm() {
+  const b = half();
+  // the generator (a PWM, its duty cycle turned while trying it) through R1 into C1, read by VM1
+  b.put('function-generator', [2, -7], { hz: 1000, vhigh: 5, vlow: 0, duty: 50 });
+  b.put('oscilloscope', [15, -7], { tdiv: 5e-4, vdiv: 1, level: 2.5 });
+  b.put('resistor', 'b5', { ohms: 10e3 }); b.put('capacitor', 'e13', { farads: 1e-6 }); b.put('voltmeter', 'e18');
+  b.wire('yellow', 'FG1.OUT', 'c5', [2, 2]); b.wire('black', 'FG1.COM', 'tn4');
+  b.wire('blue', 'd9', 'd13'); b.wire('blue', 'b13', 'b18'); b.wire('black', 'a14', 'tn14'); b.wire('black', 'a19', 'tn19');
+  b.wire('yellow', 'OSC1.CH1', 'a5', [15, -2], [4, -2]); b.wire('blue', 'OSC1.CH2', 'a13', [16, -1], [12, -1]);
+  return b.model;
+}
+
+function ladder() {
+  const b = half();
+  // the 4520's first counter on the clock (its enable high), cleared as the power comes on by C1 and R1; the second one's
+  // inputs on −. Its Q1…Q4 each through 20 kΩ to a node of the ladder, 10 kΩ between the nodes, 20 kΩ from the first to −
+  b.put('oscilloscope', [10, -7], { tdiv: 0.05, vdiv: 1, level: 2.5, on2: false }); b.put('voltmeter', [28, -7]);
+  b.put('4520', 'f7'); const CK = b.put('clock', [-4, 6], { label: 'clk', hz: 50 });
+  b.wire('red', 'a7', 'tp7'); b.wire('black', 'j14', 'bn14'); b.wire('red', 'j8', 'bp8');
+  for (const k of [8, 13, 14]) b.wire('black', `a${k}`, `tn${k}`);
+  b.wire('yellow', `${CK}.out`, 'g7', [5, 6], [5, 8]);
+  b.put('capacitor', 'h3', { farads: 100e-9 }); b.put('resistor', 'i4', { rot: 1, ohms: 100e3 });
+  b.wire('red', 'j3', 'bp3'); b.wire('white', 'j4', 'j13', [5, 11], [5, 13], [12, 13]);
+  [17, 21, 25, 29].forEach((c) => b.put('resistor', `e${c}`, { rot: 1, ohms: 20e3 }));
+  b.put('resistor', 'c13', { ohms: 20e3 });
+  for (const h of ['b17', 'c21', 'd25']) b.put('resistor', h, { ohms: 10e3 });
+  b.wire('green', 'j9', 'j17'); b.wire('green', 'i10', 'i21'); b.wire('green', 'h11', 'h25'); b.wire('green', 'j12', 'j29', [11, 12], [28, 12]);
+  b.wire('blue', 'VM1.+', 'a29'); b.wire('black', 'VM1.COM', 'tn30');
+  b.wire('yellow', 'OSC1.CH1', 'b29', [10, -1], [26, -1], [26, 1]);
+  return b.model;
+}
+
+function nightLight() {
+  const b = half();
+  // the light's divider (R1 over LDR1) on the second comparator's IN−, the threshold (RV1) on its IN+: in the dark the
+  // first is above the second, the output low, the LED lit through R2, 4.7 mA (an
+  // LM393 is guaranteed to sink 6 mA); R3 its pull-up. The first comparator's inputs on −
+  b.put('voltmeter', [21, -7]); b.put('voltmeter', [26, -7]);
+  b.put('lm393', 'f12'); b.wire('red', 'a12', 'tp12'); b.wire('black', 'j15', 'bn15'); b.wire('black', 'j13', 'bn13'); b.wire('black', 'j14', 'bn14');
+  b.put('resistor', [17, -4], { rot: 1, ohms: 2200 }); b.put('ldr', 'e22', { lux: 100 }); b.wire('black', 'a23', 'tn23');
+  b.put('potentiometer', 'e26', { ohms: 10e3, pos: 50 }); b.wire('black', 'a26', 'tn26'); b.wire('red', 'a28', 'tp28');
+  b.wire('blue', 'c22', 'c18'); b.wire('blue', 'b18', 'b14'); b.wire('green', 'b27', 'a15', [24, 1], [24, -1], [14, -1]);
+  b.put('resistor', 'b5', { ohms: 680 }); b.wire('red', 'a5', 'tp5'); b.put('led', 'e9', { label: 'light' }); b.wire('blue', 'd10', 'd13'); b.put('resistor', [12, -4], { rot: 1, ohms: 10e3 });
+  b.wire('blue', 'VM1.+', 'a22'); b.wire('black', 'VM1.COM', 'tn24', [22, -5], [23, -5]);
+  b.wire('green', 'VM2.+', 'a27'); b.wire('black', 'VM2.COM', 'tn29', [27, -5], [28, -5]);
+  return b.model;
+}
+
 // (breadboard-fpga's circuit before that example was removed, #8041: the bench keeps it as it is)
 const breadboardCircuit = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/breadboard-circuit/bench/bench.circ.json'), 'utf8'));
 
 /** The benches, by example. */
 const BENCHES = { 'gates-circuit': gates, 'breadboard-circuit': breadboardCircuit, 'blinky-circuit': blinky, 'stopwatch-circuit': stopwatch,
-  'rc-circuit': rc, 'oscillator-circuit': oscillator };
+  'rc-circuit': rc, 'oscillator-circuit': oscillator,
+  'debounce-circuit': debounce, 'pwm-circuit': pwm, 'ladder-circuit': ladder, 'nightlight-circuit': nightLight };
 /** An example's bench's text, as the file holds it. */
 const benchText = (name) => `${JSON.stringify(normalizeCircuit(BENCHES[name]()), null, 2)}\n`;
 

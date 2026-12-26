@@ -13,7 +13,7 @@ import { normalizeCircuit } from '../core/circuit.js';
 import { createCircuitSim, runMessages } from '../core/circuit-sim.js';
 import { checkCircuit } from '../core/circuit-check.js';
 import { isAnalogCircuit } from '../core/circuit-analog.js';
-import { INPUT_SPEC, OUTPUT_SPEC } from '../core/circuit-analog-parts.js';
+import { INPUT_SPEC, OUTPUT_SPEC, ldrOhms } from '../core/circuit-analog-parts.js';
 import { GENERATOR_OHMS } from '../core/circuit-analog-devices.js';
 import { createTrace, crossings, measure } from '../core/scope.js';
 import { spiceNetlist, readSpiceResult } from '../core/circuit-spice.js';
@@ -27,17 +27,23 @@ const part = (m, id) => m.parts.find((p) => p.id === id);
 const ng = await createNgspice();
 after(() => ng.close());
 
-/** The bench `m` run for `seconds`, the pins `pins` ('C1.1') traced: { sim, own, spice }, each { pin: its trace } (core/scope.js),
- *  Silinx's sampled at each of its updates, ngspice's on the same run; no warning from either. */
-async function run(m, pins, seconds) {
-  const traces = () => Object.fromEntries(pins.map((p) => [p, createTrace()]));
-  const own = traces(), spice = traces();
-  let sim = null;
-  sim = createCircuitSim(m, { onUpdate: (t) => { if (sim) for (const p of pins) own[p].add(t * 1e-9, sim.pinVolts(p)); } });
+/** The bench `m` run for `seconds`, the pins `pins` ('C1.1') traced: { sim, own, spice, t0 }, own and spice each { pin: its
+ *  trace } (core/scope.js), Silinx's sampled at each of its updates, ngspice's on the same run; no warning from either.
+ *  `still`: a circuit with nothing moving but its changes, its voltages held between them. `before(sim)`: what is done first, not traced; the run starts at `t0`. `during(sim)`: the run itself, else `seconds`. */
+async function run(m, pins, seconds, { before = () => {}, during = null, still = false } = {}) {
+  const traces = (o) => Object.fromEntries(pins.map((p) => [p, createTrace(o)]));
+  const own = traces({ step: still }), spice = traces();
+  let sim = null, on = false;
+  sim = createCircuitSim(m, { onUpdate: (t) => { if (on) for (const p of pins) own[p].add(t * 1e-9, sim.pinVolts(p)); } });
   assert.equal(sim.analog, true);
-  sim.recordSpice();
   const r = [sim.run()];
-  while (sim.time < seconds * 1e9) r.push(sim.advance(Math.min(0.1e9, seconds * 1e9 - sim.time)));
+  before(sim);
+  sim.recordSpice();
+  on = true;
+  for (const p of pins) own[p].add(sim.time * 1e-9, sim.pinVolts(p));
+  const t0 = sim.time * 1e-9, end = sim.time + seconds * 1e9;
+  if (during) during(sim);
+  while (sim.time < end) r.push(sim.advance(Math.min(0.1e9, end - sim.time)));
   assert.deepEqual([...new Set(r.flatMap((x) => runMessages(sim, x)))], [], 'the run: no warnings');
   assert.deepEqual(sim.servoWarnings(), [], 'no part with too much current');
   const n = spiceNetlist(sim.spiceRecord());
@@ -46,8 +52,8 @@ async function run(m, pins, seconds) {
   const { result, errors } = await ng.run(n.text.replace(/^\.tran \S+ (\S+) UIC$/m, `.tran ${step} $1 0 ${step} UIC`));
   assert.deepEqual(errors, []);
   const w = readSpiceResult(result, n.nodes);
-  for (const p of pins) { const v = w.byNet.get(sim.nets.pinNet.get(p)); w.t.forEach((t, i) => spice[p].add(t, v[i])); }
-  return { sim, own, spice };
+  for (const p of pins) { const v = w.byNet.get(sim.nets.pinNet.get(p)); w.t.forEach((t, i) => spice[p].add(t0 + t, v[i])); }
+  return { sim, own, spice, t0 };
 }
 // (the two solvers' traces, each with its voltage's tolerance)
 const both = ({ own, spice }) => [['Silinx', own, MV], ['ngspice', spice, MV_SPICE]];
@@ -121,4 +127,120 @@ test('#10947 oscillator-circuit: the 7414\'s hysteresis and its two exponentials
     if (high) near(mA, 6, 0.05, 'its current (mA)'); else assert.ok(mA < 0.05, `off: ${mA} mA`);
   }
   assert.deepEqual([[...seen[0]], [...seen[1]]], [['0'], ['1']]);
+});
+
+// a square wave between `lo` and `hi` volts, high for the share `d` of its period T, through a resistance into a capacitor
+// (τ `tau`), once settled: its mean and its ripple, peak to peak
+const filtered = ({ hi, lo = 0, d, T, tau }) => ({ mean: lo + d * (hi - lo), ripple: (hi - lo) * (1 - Math.exp(-d * T / tau)) * (1 - Math.exp(-(1 - d) * T / tau)) / (1 - Math.exp(-T / tau)) });
+
+test('#10947 pwm-circuit: the mean its duty cycle\'s share of 5 V, its ripple by the exponentials, at 50 % and at 25 %; ngspice the same', async () => {
+  const m = bench('pwm-circuit'), { hz, vhigh, duty } = part(m, 'FG1'), T = 1 / hz;
+  const tau = (part(m, 'R1').ohms + GENERATOR_OHMS) * part(m, 'C1').farads;
+  assert.deepEqual([hz, vhigh, duty], [1000, 5, 50]);
+  near(filtered({ hi: 5, d: 0.5, T, tau }).ripple, 0.124, 0.001, 'the ripple by the formula');
+  for (const d of [50, 25]) {
+    const f = filtered({ hi: vhigh, d: d / 100, T, tau });
+    // (settled: ten τ and more before the run)
+    const r = await run(m, ['C1.1', 'VM1.1'], 10 * T, { before: (s) => { s.setSensed('FG1', 'duty', d); s.advance(0.12e9); } });
+    for (const [who, tr, mv] of both(r)) {
+      const q = measure(tr['C1.1'], r.t0 + 2 * T, r.t0 + 8 * T);
+      near(q.mean, f.mean, mv, `${who}, ${d} %: its mean`);
+      near(q.vpp, f.ripple, mv, `${who}, ${d} %: its ripple`);
+      near(tr['VM1.1'].at(r.t0 + 5 * T), tr['C1.1'].at(r.t0 + 5 * T), 1e-9, 'the voltmeter on the capacitor');
+    }
+  }
+});
+
+test('#10947 ladder-circuit: the 16 steps by Thévenin, stage by stage, within 20 mV of 5 V × code / 16; ngspice the same', async () => {
+  const m = bench('ladder-circuit'), o = OUTPUT_SPEC.cmos;
+  assert.deepEqual(m.parts.filter((p) => p.type === 'resistor' && p.id !== 'R1').map((p) => p.ohms).sort((a, b) => a - b), [...Array(3).fill(10e3), ...Array(5).fill(20e3)]);
+  // from the end on −, each bit joins its node through 20 kΩ and its output's 400 Ω, then 10 kΩ to the next
+  const volts = (code) => {
+    let v = 0, ohms = 20e3;
+    for (let k = 0; k < 4; k++) {
+      const vk = (code >> k) & 1 ? o.voh : o.vol, leg = 20e3 + ((code >> k) & 1 ? o.rh : o.rl);
+      v = (v / ohms + vk / leg) / (1 / ohms + 1 / leg); ohms = 1 / (1 / ohms + 1 / leg);
+      if (k < 3) ohms += 10e3;
+    }
+    return v;
+  };
+  const step = 0.002, clk = m.parts.find((p) => p.type === 'clock').id;
+  const r = await run(m, ['VM1.1'], 17 * step, { before: (s) => s.advance(0.1e9),
+    during: (s) => { for (let k = 0; k < 16; k++) { s.set(clk, true); s.advance(step * 5e8); s.set(clk, false); s.advance(step * 5e8); } } });
+  for (const [who, tr, mv] of both(r)) {
+    for (let k = 0; k < 16; k++) {
+      const code = (k + 1) % 16;
+      near(tr['VM1.1'].at(r.t0 + (k + 0.75) * step), volts(code), mv, `${who}: the code ${code}`);
+      // (the outputs' 400 Ω, 2 % of a leg: a fifteenth of a step at most. A real 4520's, up to about 800 Ω at 5 V, more)
+      near(volts(code), 5 * code / 16, 0.02, `the code ${code} by the ideal ladder`);
+    }
+  }
+});
+
+test('#10947 nightlight-circuit: the divider and the threshold by Ohm\'s law, the light it switches at by the LDR\'s curve; ngspice the same', async () => {
+  const m = bench('nightlight-circuit'), R = part(m, 'R1').ohms;
+  // the light at which the LDR\'s share of 5 V is the potentiometer\'s: R(lux) = R1 pos / (1 − pos), R(lux) = 10 kΩ (lux / 10)^−0.7
+  const luxAt = (pos) => 10 * (10e3 / (R * pos / (1 - pos))) ** (1 / 0.7);
+  near(luxAt(0.5), 87, 0.1, 'the threshold in the middle: 87 lux');
+  const s = createCircuitSim(m);
+  s.run();
+  assert.equal(s.outputs().light, '0', 'as it opens, 100 lux: off');
+  s.setSensed('LDR1', 'lux', 20); s.run();
+  near(s.lampCurrents()[m.parts.find((p) => p.label === 'light').id], 4.7, 0.05, 'the LED\'s current (mA), under the 6 mA an LM393 is guaranteed to sink');
+  for (const pos of [30, 50, 70]) {
+    s.setSensed('RV1', 'pos', pos);
+    const x = luxAt(pos / 100);
+    for (const [lux, lit] of [[Math.ceil(x), '0'], [Math.floor(x), '1'], [0, '1'], [1000, '0']]) {
+      s.setSensed('LDR1', 'lux', lux); s.run();
+      assert.equal(s.outputs().light, lit, `${pos} %, ${lux} lux (switching at ${x.toFixed(1)})`);
+    }
+  }
+  const r = await run(m, ['VM1.1', 'VM2.1'], 4e-3, { still: true, during: (x) => { x.advance(1e6); x.setSensed('LDR1', 'lux', 20); x.advance(1e6); x.setSensed('RV1', 'pos', 80); x.advance(1e6); } });
+  const divider = (lux) => 5 * ldrOhms(lux) / (R + ldrOhms(lux));
+  for (const [who, tr, mv] of both(r)) {
+    for (const [ms, lux, pos] of [[0.5, 100, 50], [1.5, 20, 50], [2.5, 20, 80]]) {
+      near(tr['VM1.1'].at(r.t0 + ms * 1e-3), divider(lux), mv, `${who}: the light's voltage at ${lux} lux`);
+      near(tr['VM2.1'].at(r.t0 + ms * 1e-3), 5 * pos / 100, mv, `${who}: the threshold at ${pos} %`);
+    }
+  }
+});
+
+test('#10947 debounce-circuit: the contact\'s chatter filtered under the Schmitt trigger\'s threshold, its release an exponential; one count a press; ngspice the same', async () => {
+  const m = bench('debounce-circuit'), { hz, vhigh, duty } = part(m, 'FG1'), T = 1 / hz;
+  const pull = part(m, 'R1').ohms, R = part(m, 'R2').ohms, C = part(m, 'C1').farads, { vtp, vtn } = INPUT_SPEC.cmos.schmitt;
+  const press = m.parts.find((p) => p.label === 'press').id;
+  assert.equal(part(m, 'U1').type, '40106');
+  // pressed: the line the generator's, through its 50 Ω against R1's 5 V; its mean and its ripple on C1
+  const line = (v) => (v / GENERATOR_OHMS + 5 / pull) / (1 / GENERATOR_OHMS + 1 / pull), src = 1 / (1 / GENERATOR_OHMS + 1 / pull);
+  const tau = (R + src) * C, f = filtered({ hi: line(vhigh), lo: line(0), d: duty / 100, T, tau });
+  assert.ok(f.mean + f.ripple < vtn, `held, the chatter stays under both thresholds: ${f.mean} V, ${f.ripple} V of ripple`);
+  const held = await run(m, ['C1.1'], 10 * T, { before: (s) => { s.advance(0.2e9); s.set(press, true); s.advance(0.15e9); } });
+  for (const [who, tr, mv] of both(held)) {
+    const q = measure(tr['C1.1'], held.t0 + T, held.t0 + 9 * T);
+    near(q.mean, f.mean, 2 * mv, `${who}, held: its mean`);
+    near(q.vpp, f.ripple, 2 * mv, `${who}, held: its ripple`);
+  }
+  // let go: C1 charged through R1 and R2, up to the rising threshold
+  const up = (pull + R) * C, free = await run(m, ['C1.1'], 0.06, { before: (s) => { s.advance(0.2e9); s.set(press, true); s.advance(0.15e9); s.set(press, false); } });
+  for (const [who, tr, mv] of both(free)) {
+    const c = tr['C1.1'], v0 = c.at(free.t0 + 1e-4);
+    for (const t of [5e-3, 20e-3, 50e-3]) near(c.at(free.t0 + 1e-4 + t), 5 - (5 - v0) * Math.exp(-t / up), mv, `${who}, let go: ${t} s on`);
+    const [x] = crossings(c, vtp, free.t0), want = 1e-4 + up * Math.log((5 - v0) / (5 - vtp));
+    near(x.t - free.t0, want, 2 * REL * want, `${who}: the time to ${vtp} V`);
+  }
+  // ten presses of different lengths: the clean count one more each, the direct one every falling edge of the line
+  const s = createCircuitSim(m), count = (n) => [2, 1, 0].reduce((v, k) => 2 * v + Number(s.outputs()[`${n}[${k}]`]), 0);
+  s.run(); s.advance(0.1e9);
+  assert.deepEqual([count('direct'), count('clean')], [0, 0], 'both cleared as the power comes on');
+  let edges = 0, last = s.pin('U1', 13);
+  const wait = (ms) => { for (let k = 0; k < ms * 10; k++) { s.advance(1e5); const v = s.pin('U1', 13); if (last === '1' && v === '0') edges++; last = v; } };
+  for (let k = 1; k <= 10; k++) {
+    const was = edges;
+    s.set(press, true); wait(40 + 7 * k); s.set(press, false); wait(60);
+    assert.equal(count('clean'), k % 8, `press ${k}`);
+    assert.ok(edges - was > 5, `press ${k}: ${edges - was} edges of the contact`);
+    assert.equal(count('direct'), edges % 8, `press ${k}: the direct count its edges`);
+    // (the LEDs lit by a 4520's output at 5 V, in Silinx: about 1 mA from a real one)
+    for (const mA of Object.values(s.lampCurrents())) assert.ok(mA < 0.001 || (mA > 2.2 && mA < 2.5), `an LED's ${mA} mA`);
+  }
 });

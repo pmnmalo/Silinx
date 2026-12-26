@@ -28,7 +28,7 @@ the gates-fpga example in Try it, `#open=example:traffic&top=traffic&view=try` t
 
 A Circuit example starts with no device on its bench. It opens on its bench, a breadboard ready to try: flip its switches, press its
 buttons, run its clocks and watch its LEDs and displays (Try it), or simulate it. Four are circuits alone, 74xx chips and
-nothing else; two show the project's own modules as chips on the breadboard; two are analog, a few parts and an oscilloscope
+nothing else; two show the project's own modules as chips on the breadboard; six are analog, a few parts and their instruments
 ([below](#the-analog-ones)).
 
 | Example | What it holds | What it teaches |
@@ -42,6 +42,10 @@ nothing else; two show the project's own modules as chips on the breadboard; two
 
 | **rc-circuit** | a function generator, a 10 kΩ resistor, a 100 nF capacitor, an oscilloscope | an RC's charge and discharge: 63 % of the way after a time constant, 1 ms, a division of the oscilloscope |
 | **oscillator-circuit** | a 7414, a 330 Ω resistor, a 1000 µF capacitor, an LED, an oscilloscope | a Schmitt trigger's hysteresis makes an oscillator: the capacitor between its two thresholds, 0.8 V and 1.6 V, the LED blinking 2.3 times a second |
+| **debounce-circuit** | a button, a function generator as its chattering contact, a 40106, a 4520 (two counters), LEDs, an oscilloscope | a contact's chatter counted straight, and filtered by an RC and a Schmitt trigger: one count a press |
+| **pwm-circuit** | a function generator (a PWM), a 10 kΩ resistor, a 1 µF capacitor, a voltmeter, an oscilloscope | a PWM's mean is its duty cycle: a simple DAC, and its ripple |
+| **ladder-circuit** | a 4520 counting a clock, 10 kΩ and 20 kΩ resistors, a voltmeter, an oscilloscope | an R-2R ladder: a 4-bit DAC, its 16 steps a staircase |
+| **nightlight-circuit** | a light-dependent resistor, an LM393, a potentiometer, an LED, two voltmeters | a divider and a comparator: the LED on in the dark, the potentiometer its threshold |
 
 traffic-circuit and lock-circuit have no HDL file: their modules are the bench's, each drawing run by its own engine, and
 Try it is their simulation (a bench has no HDL test bench). Their `tick` is a second: on the breadboard a 1 Hz clock goes
@@ -52,8 +56,8 @@ gates-fpga is the same design on an FPGA board.
 
 ### The analog ones
 
-rc-circuit and oscillator-circuit are solved in volts and in time ([Analog parts](circuits-reference.md#analog-parts-and-the-analogdigital-boundary)):
-press **Try it** and read the oscilloscope, its keys and its cursors working while it runs. Their figures are worked out by
+They are solved in volts and in time ([Analog parts](circuits-reference.md#analog-parts-and-the-analogdigital-boundary)):
+press **Try it** and read the oscilloscope and the voltmeters, the oscilloscope's keys and cursors working while it runs. Their figures are worked out by
 hand in the project's tests, and agree with Silinx's solver and with ngspice.
 
 - **rc-circuit:** the time constant is τ = (R + 50 Ω) × C = 1.005 ms, the generator's 50 Ω in series with R1. In the 5 ms
@@ -63,13 +67,30 @@ hand in the project's tests, and agree with Silinx's solver and with ngspice.
   a period of 0.436 s, high for a third of it. The halves differ because a 74LS14's input gives current of its own and its high level is 3.4 V, not
   5 V. The LED is lit while the output is high: a second inverter sinks its
   6 mA from + through 470 Ω. A 74LS output may sink 8 mA but source only 0.4 mA, so an LED goes between it and +, not −.
+- **debounce-circuit:** **Try it's button does not bounce**, so the button joins the line to a function generator, which opens the
+  contact for 1 ms in every 5. It chatters for as long as the button is held; a real contact does so for a few milliseconds
+  as it closes and as it opens. The red LEDs count the line's falling edges, the green ones the same line after 10 kΩ,
+  1 µF and a Schmitt trigger, both in binary from 0 to 7. The probe on the
+  generator's line, `contact_chatter`, says what it stands for. Hold the button for a moment: the green count goes up by one, the
+  red one by as many as the contact chattered, 200 a second (going round from 7 to 0). The capacitor stays near 1 V while the
+  button is held, under the 40106's 1.9 V. A second RC clears the two counters as the power comes on.
+  A real 4520 at 5 V gives an LED only about 1 mA: dimmer than Silinx draws it.
+- **pwm-circuit:** 1 kHz, 5 V; turn the generator's duty cycle by its − and +: the mean is 5 V × the duty cycle, 2.5 V at 50 %, and the
+  ripple 0.12 V there, the period being a tenth of the 10 ms time constant. A larger capacitor makes the ripple smaller and the answer slower.
+- **ladder-circuit:** the output is 5 V × code / 16, 0.31 V a step, up to 4.68 V. The 4520's outputs have 400 Ω of their own, 2 % of
+  the 20 kΩ they drive: the steps are within 20 mV of the ideal ones. A real 4520's outputs have more, up to about 800 Ω at 5 V, and its steps may be a few
+  per cent off: larger ladder resistors help. A 74LS counter, its high level 3.4 V, would do worse.
+- **nightlight-circuit:** it opens at 100 lux, the LED off; turn the light down by its −: at 50 lux it is lit. In the middle of the
+  potentiometer it switches at 87 lux, where the LDR's resistance is that of the 2.2 kΩ above it. The LM393's output is open
+  collector: it takes the LED's 4.7 mA to − while it is low (680 Ω, as an LM393 is guaranteed to sink only 6 mA), and the 10 kΩ pull-up holds it high while it is off.
 
 **Try it is their simulation**, in the interface and by the MCP server's `try_it` (a step's `after_us` lets the time pass; `ngspice: true`
 runs ngspice too, as the Try it bar's **ngspice** does). HDL has no volts: the HDL view of such a circuit is its logic without its
-capacitors, rc-circuit's empty and oscillator-circuit's an inverter looped on itself, as fast as its delay
+capacitors and its analog parts, rc-circuit's and pwm-circuit's empty, ladder-circuit's and
+debounce-circuit's their counters alone (no ladder, no chatter), nightlight-circuit's an LED never lit, oscillator-circuit's an inverter looped on itself, as fast as its delay
 and not at the RC's period, so it is not to be simulated,
-synthesized nor put on an FPGA. Convert to Schematic says the same: it refuses rc-circuit, which has no LED, and warns that
-oscillator-circuit's capacitor is left out.
+synthesized nor put on an FPGA. Convert to Schematic says the same: it refuses all but
+oscillator-circuit, and warns that that one's capacitor is left out.
 
 ## The simulation-only examples
 
