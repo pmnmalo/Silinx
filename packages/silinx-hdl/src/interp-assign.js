@@ -198,7 +198,7 @@ export function doAssign(s, ctx) {
   let mech = null;
   if (s.inertial) mech = { mech: 'inertial', cont: false, reject: null };
   if (s.vh) {
-    mech = { mech: s.mech, cont: s.cont, reject: null };
+    mech = { mech: s.mech, cont: s.cont, reject: null, vhdl: true };
     if (s.reject) { const r = evalE(s.reject, ctx); mech.reject = (r.real ?? V.toNum(r)) * (s.delayUnit || 1); }
   }
   writes.forEach((wr, k) => {
@@ -208,7 +208,7 @@ export function doAssign(s, ctx) {
     // a queued array value must not change if the source container is updated in place later
     const v = Array.isArray(parts[k]) ? parts[k].slice() : parts[k];
     if (delay > 0) ctx.sim.after(wr, v, delay, s.nb, mech);
-    else if (s.nb) { if (mech) ctx.sim.preempt(wr, v, ctx.sim.now, mech, null); ctx.sim.nba(wr, v); }
+    else if (s.nb) { if (mech) ctx.sim.preempt(wr, v, ctx.sim.now, mech, null); ctx.sim.nba(wr, v, !!s.vh); }
     else ctx.sim.write(wr, v);
   });
 }

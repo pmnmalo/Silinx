@@ -534,6 +534,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   for ns. `%0d` of `$time` is in the module's own unit.
 * **A Verilog net that nothing drives reads `z`** in the simulation, whatever makes it: a declaration, an implicit net, an input port left out of the instance or connected to nothing
   (`.a()`), a top module's too (#10896, #11112). An input that is a variable (`input var logic`) reads `x`, a 2-state one 0.
+* **A VHDL signal takes one value a delta** (#11131; IEEE 1076-1993, 8.4.1): a process's later assignment replaces its earlier ones of the same elements at the same time or later (a slice, its own bits alone), and an inertial
+  delay those in its reject window; the values of several processes are resolved together. A signal that keeps its value has no event: no `'event`, no `rising_edge`, no process woken.
 * **A VHDL signal connected to an output port starts at the port's value** (#11113), its default or, with none, `'U'` (an integer's or an enumeration's first value), whatever the signal's own initial
   value: the port drives it from time 0 (IEEE 1076-1993, 12.6.4). The synthesis takes the same start, so a register's initial value is given where the register is.
 * **Each Verilog module's time unit is that of the `` `timescale `` in force where it is declared** (#11116; IEEE 1364-2005, 19.8), an `` `include ``d file's too; a module before a file's first one is in ns.
