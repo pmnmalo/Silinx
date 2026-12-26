@@ -65,7 +65,6 @@ function repeat(cpu, op) {
   cpu.mem[SFR.RCOUNT >> 1] = k;
   cpu.mem[SRW] |= RA;
   cpu.repFirst = true;
-  cpu.lastTurns.delete(cpu.npc);
 }
 
 // CPBGT, CPBLT (0xE6), CPBNE, CPBEQ (0xE7): Wb against Wn (signed), a branch by op<9:4> when it holds, 5 cycles; by 1,

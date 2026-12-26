@@ -6,6 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpuWith, set, get } from './pic24-lib.mjs';
+import { dsp } from './pic24-dspic-lib.mjs';
 import { ENTRY_CYCLES, irqPriority } from '../packages/silinx-pic24/src/index.js';
 
 const IFS0 = 0x88, IEC0 = 0x98, IPC0 = 0xa8;
@@ -125,6 +126,29 @@ test('#5480 a REPEAT interrupted: the target\'s PC and RA stacked, RCOUNT kept; 
   assert.deepEqual([cpu.pc, cpu.sr & 0x10], [0x202, 0x10]);
   for (let i = 0; i < 7; i++) cpu.step();
   assert.deepEqual([cpu.W(0), cpu.W(7), cpu.pc, cpu.sr & 0x10], [10, 1, 0x204, 0]);
+});
+
+// 100000 / 7 and the handler's 50 / 8, RCOUNT and the registers saved as DS70359 2.9.1 asks
+test('#11054 a division interrupted before any of its turns by a handler that divides: both right, no warning; by one routine for both too; the state saved and restored', () => {
+  const save = ['push.d w0', 'push.d w2', 'push w4', 'push RCOUNT'], restore = ['pop RCOUNT', 'pop w4', 'pop.d w2', 'pop.d w0', 'retfie'];
+  const DIV = ['repeat #17', 'div.ud w2, w4'];
+  const own = [...DIV, 'end: bra end', 'isr: nop', ...save, 'mov #50, w2', 'clr w3', 'mov #8, w4', ...DIV, 'mov w0, w8', ...restore];
+  const shared = ['rcall div', 'end: bra end', 'div: nop', ...DIV, 'return', 'isr: nop', ...save, 'mov #50, w2', 'clr w3', 'mov #8, w4', 'rcall div', 'mov w0, w8', ...restore];
+  const regs = { W2: 100000 & 0xffff, W3: 1, W4: 7, W8: 0, W15: 0x1800 };
+  const pic24 = (lines) => { const p = cpuWith(lines); for (const [k, v] of Object.entries(regs)) set(p.cpu, k, v); return p; };
+  for (const [core, make] of [['PIC24', pic24], ['dsPIC33', (lines) => dsp(lines, regs)]]) for (const lines of [own, shared]) for (let at = 0; at <= 24; at++) {
+    const { cpu, labels } = make(lines);
+    cpu.prog[(0x14 + 2 * 3) >> 1] = labels.isr;
+    cpu.mem[cpu.chip.ints.IEC0 >> 1] = 1 << 3;
+    let taken = 0;
+    for (let i = 0; i < 120; i++) {
+      if (i === at) cpu.raise(3);
+      cpu.step();
+      if (cpu.pc === labels.isr) { cpu.raise(3, false); taken++; }
+      if (i === at + 12) { const s = cpu.save(); cpu.repFirst = cpu.repLast = true; cpu.divIter = 0; cpu.interrupted.clear(); cpu.restore(s); }
+    }
+    assert.deepEqual([taken, cpu.W(0), cpu.W(1), cpu.W(8), cpu.pc, cpu.log.map((l) => l.text)], [1, 14285, 5, 6, labels.end, []], `${core}, ${lines === own ? 'two divisions' : 'one routine'}, before step ${at}`);
+  }
 });
 
 test('#5480 PWRSAV: an interrupt wakes the CPU and is taken; one at a priority not above the IPL wakes it to go on', () => {

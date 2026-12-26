@@ -73,10 +73,9 @@ export class CPU {
     this.intDirty = true;
     this.irq = null;
     this.sleeping = null;                  // 'sleep', 'idle' (PWRSAV)
-    this.repFirst = false;
-    this.lastTurns = new Set();            // (raBeforeLast) the REPEAT targets whose last turn is still to run, RA cleared
-    this.repeating = false;                // the instruction runs as a REPEAT's target
-    this.divIter = 0;
+    // the REPEAT: its first turn is to come; its last one is, RA already 0 (raBeforeLast); the instruction runs as its target;
+    // the turns a division has had; the same of the REPEATs that exceptions interrupted, each by the W15 it was taken at
+    Object.assign(this, { repFirst: false, repLast: false, repeating: false, divIter: 0, interrupted: new Map() });
     this.resetCause = cause;
     this.onReset?.(cause);
   }
@@ -348,8 +347,9 @@ export class CPU {
       return this.cycles - c0;
     }
     const pc = this.pc, op = this.fetch(pc);
-    const lastTurn = this.lastTurns.delete(pc), repeating = lastTurn || (this.mem[SRW] & RA) !== 0;
+    const lastTurn = this.repLast, repeating = lastTurn || (this.mem[SRW] & RA) !== 0;
     this.repeating = repeating;
+    this.repLast = false;
     this.npc = (pc + 2) & 0x7ffffe;
     this.cyc = 1;
     this.stall = 0;
@@ -366,14 +366,14 @@ export class CPU {
       if (this.mem[RCW] > 0) {
         this.mem[RCW]--;
         this.npc = pc;
-        if (this.raBeforeLast && !this.mem[RCW]) { this.mem[SRW] &= ~RA; this.lastTurns.add(pc); }
+        if (this.raBeforeLast && !this.mem[RCW]) { this.mem[SRW] &= ~RA; this.repLast = true; }
       }
       else this.mem[SRW] &= ~RA;
     }
     // PSV's (and the EDS's) reads take more cycles: outside a REPEAT always, inside one its first and last iterations
     // (DS30010074 4.3.3)
     let extra = this.stall;
-    if (this.psvHit && (!repeating || this.repFirst || lastTurn || !(this.mem[SRW] & RA || this.lastTurns.has(pc)))) extra += this.psvCost;
+    if (this.psvHit && (!repeating || this.repFirst || lastTurn || !(this.mem[SRW] & RA || this.repLast))) extra += this.psvCost;
     else if (this.edsHit && (!repeating || this.repFirst)) extra += 1;
     if (repeating) this.repFirst = false;
     this.pc = this.npc;
@@ -401,7 +401,7 @@ export class CPU {
       mem: this.mem.slice(), prog: this.prog.slice(), latches: [...this.latches], pc: this.pc, cycles: this.cycles,
       winit: this.winit, splimSet: this.splimSet, dmask: this.dmask, trapReq: this.trapReq, sleeping: this.sleeping,
       repeats: new Map(this.repeats),
-      repFirst: this.repFirst, lastTurns: [...this.lastTurns], divIter: this.divIter, shadow: this.shadow && { w: [...this.shadow.w], sr: this.shadow.sr },
+      repFirst: this.repFirst, repLast: this.repLast, divIter: this.divIter, interrupted: new Map(this.interrupted), shadow: this.shadow && { w: [...this.shadow.w], sr: this.shadow.sr },
     };
   }
   restore(s) {
@@ -409,9 +409,9 @@ export class CPU {
     this.prog.set(s.prog);
     this.latches = new Map(s.latches);
     this.repeats = new Map(s.repeats);
-    this.lastTurns = new Set(s.lastTurns);
+    this.interrupted = new Map(s.interrupted);
     Object.assign(this, { pc: s.pc, cycles: s.cycles, winit: s.winit, splimSet: s.splimSet, dmask: s.dmask, trapReq: s.trapReq,
-      sleeping: s.sleeping, repFirst: s.repFirst, divIter: s.divIter, shadow: s.shadow && { w: [...s.shadow.w], sr: s.shadow.sr } });
+      sleeping: s.sleeping, repFirst: s.repFirst, repLast: s.repLast, divIter: s.divIter, shadow: s.shadow && { w: [...s.shadow.w], sr: s.shadow.sr } });
     this.intDirty = true;
     this.irq = null;
   }
