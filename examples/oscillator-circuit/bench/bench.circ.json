@@ -1,0 +1,350 @@
+{
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "parts": [
+    {
+      "id": "P1",
+      "type": "supply",
+      "x": -4,
+      "y": -4
+    },
+    {
+      "id": "BB1",
+      "type": "breadboard-half",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "OSC1",
+      "type": "oscilloscope",
+      "x": 6,
+      "y": -7,
+      "tdiv": 0.1,
+      "vdiv": 1,
+      "vdiv2": 1,
+      "on1": true,
+      "on2": true,
+      "pos1": 2,
+      "pos2": 2,
+      "source": 1,
+      "level": 1.2,
+      "edge": "rise",
+      "mode": "auto"
+    },
+    {
+      "id": "U1",
+      "type": "7414",
+      "x": 11,
+      "y": 7
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "x": 3,
+      "y": 1,
+      "ohms": 330
+    },
+    {
+      "id": "C1",
+      "type": "capacitor",
+      "x": 2,
+      "y": 4,
+      "farads": 0.001
+    },
+    {
+      "id": "R2",
+      "type": "resistor",
+      "x": 18,
+      "y": 1,
+      "ohms": 470
+    },
+    {
+      "id": "D1",
+      "type": "led",
+      "x": 22,
+      "y": 4,
+      "label": "blink",
+      "color": "green"
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "points": [
+        [
+          -4,
+          -4
+        ],
+        [
+          0,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "points": [
+        [
+          -4,
+          -3
+        ],
+        [
+          0,
+          -3
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w3",
+      "points": [
+        [
+          29,
+          -4
+        ],
+        [
+          31,
+          -4
+        ],
+        [
+          31,
+          15
+        ],
+        [
+          29,
+          15
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "points": [
+        [
+          29,
+          -3
+        ],
+        [
+          30,
+          -3
+        ],
+        [
+          30,
+          14
+        ],
+        [
+          29,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w5",
+      "points": [
+        [
+          11,
+          0
+        ],
+        [
+          11,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w6",
+      "points": [
+        [
+          17,
+          11
+        ],
+        [
+          17,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w7",
+      "points": [
+        [
+          3,
+          2
+        ],
+        [
+          12,
+          2
+        ]
+      ],
+      "color": "blue"
+    },
+    {
+      "id": "w8",
+      "points": [
+        [
+          7,
+          3
+        ],
+        [
+          13,
+          3
+        ]
+      ],
+      "color": "green"
+    },
+    {
+      "id": "w9",
+      "points": [
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          -3
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w10",
+      "points": [
+        [
+          13,
+          1
+        ],
+        [
+          14,
+          1
+        ]
+      ],
+      "color": "green"
+    },
+    {
+      "id": "w11",
+      "points": [
+        [
+          18,
+          0
+        ],
+        [
+          18,
+          -4
+        ]
+      ],
+      "color": "red"
+    },
+    {
+      "id": "w12",
+      "points": [
+        [
+          15,
+          3
+        ],
+        [
+          23,
+          3
+        ]
+      ],
+      "color": "blue"
+    },
+    {
+      "id": "w13",
+      "points": [
+        [
+          11,
+          11
+        ],
+        [
+          11,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w14",
+      "points": [
+        [
+          13,
+          11
+        ],
+        [
+          13,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w15",
+      "points": [
+        [
+          15,
+          11
+        ],
+        [
+          15,
+          14
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w16",
+      "points": [
+        [
+          16,
+          0
+        ],
+        [
+          16,
+          -3
+        ]
+      ],
+      "color": "black"
+    },
+    {
+      "id": "w17",
+      "points": [
+        [
+          6,
+          -7
+        ],
+        [
+          6,
+          -1
+        ],
+        [
+          3,
+          -1
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "color": "blue"
+    },
+    {
+      "id": "w18",
+      "points": [
+        [
+          7,
+          -7
+        ],
+        [
+          7,
+          0
+        ]
+      ],
+      "color": "green"
+    }
+  ]
+}

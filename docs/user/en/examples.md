@@ -28,7 +28,8 @@ the gates-fpga example in Try it, `#open=example:traffic&top=traffic&view=try` t
 
 A Circuit example starts with no device on its bench. It opens on its bench, a breadboard ready to try: flip its switches, press its
 buttons, run its clocks and watch its LEDs and displays (Try it), or simulate it. Four are circuits alone, 74xx chips and
-nothing else; two show the project's own modules as chips on the breadboard.
+nothing else; two show the project's own modules as chips on the breadboard; two are analog, a few parts and an oscilloscope
+([below](#the-analog-ones)).
 
 | Example | What it holds | What it teaches |
 |---|---|---|
@@ -39,12 +40,36 @@ nothing else; two show the project's own modules as chips on the breadboard.
 | **stopwatch-circuit** | a 7408, two 7490 decade counters, two 7447 decoders and two 7-segment displays | tenths and seconds counted and shown, a switch to run it, a button to clear it |
 | **lock-circuit** | a state diagram, a truth table, an ASM chart, a Petri net, schematics, a circuit; its top a chip on the breadboard | the combination lock made of every kind of drawing, wired to its switches, buttons and LEDs |
 
+| **rc-circuit** | a function generator, a 10 kΩ resistor, a 100 nF capacitor, an oscilloscope | an RC's charge and discharge: 63 % of the way after a time constant, 1 ms, a division of the oscilloscope |
+| **oscillator-circuit** | a 7414, a 330 Ω resistor, a 1000 µF capacitor, an LED, an oscilloscope | a Schmitt trigger's hysteresis makes an oscillator: the capacitor between its two thresholds, 0.8 V and 1.6 V, the LED blinking 2.3 times a second |
+
 traffic-circuit and lock-circuit have no HDL file: their modules are the bench's, each drawing run by its own engine, and
 Try it is their simulation (a bench has no HDL test bench). Their `tick` is a second: on the breadboard a 1 Hz clock goes
 through a 7474 (`tick_pulse`), whose two flip-flops make each second a pulse of one cycle of the 50 Hz `clk`, so the timers
 count it once: each phase of the crossing lasts 4 seconds, and a wrong digit locks the lock out for 3. In MCP `try_it`
 steps, hold `tick` at 1 for two cycles of `clk` or more: the pulse comes with the first and is counted by the second.
 gates-fpga is the same design on an FPGA board.
+
+### The analog ones
+
+rc-circuit and oscillator-circuit are solved in volts and in time ([Analog parts](circuits-reference.md#analog-parts-and-the-analogdigital-boundary)):
+press **Try it** and read the oscilloscope, its keys and its cursors working while it runs. Their figures are worked out by
+hand in the project's tests, and agree with Silinx's solver and with ngspice.
+
+- **rc-circuit:** the time constant is τ = (R + 50 Ω) × C = 1.005 ms, the generator's 50 Ω in series with R1. In the 5 ms
+  of each half period, five time constants, the capacitor gets to within 0.7 % of the end: 4.97 V, then 0.03 V. Change R1 or C1 in
+  their Properties and the curve stretches with their product.
+- **oscillator-circuit:** the capacitor charges while the output is high (0.147 s) and discharges while it is low (0.289 s):
+  a period of 0.436 s, high for a third of it. The halves differ because a 74LS14's input gives current of its own and its high level is 3.4 V, not
+  5 V. The LED is lit while the output is high: a second inverter sinks its
+  6 mA from + through 470 Ω. A 74LS output may sink 8 mA but source only 0.4 mA, so an LED goes between it and +, not −.
+
+**Try it is their simulation**, in the interface and by the MCP server's `try_it` (a step's `after_us` lets the time pass; `ngspice: true`
+runs ngspice too, as the Try it bar's **ngspice** does). HDL has no volts: the HDL view of such a circuit is its logic without its
+capacitors, rc-circuit's empty and oscillator-circuit's an inverter looped on itself, as fast as its delay
+and not at the RC's period, so it is not to be simulated,
+synthesized nor put on an FPGA. Convert to Schematic says the same: it refuses rc-circuit, which has no LED, and warns that
+oscillator-circuit's capacitor is left out.
 
 ## The simulation-only examples
 

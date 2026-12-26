@@ -6,6 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
+import { CIRCUIT_ORDER } from '../core/examples.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-sim-example-'); });
@@ -22,7 +23,7 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 
 test('#9116 list_examples: isqrt-sim a simulation-only example, a circuit\'s start, after the Circuit examples; none of a single device\'s', async () => {
   const c = await ok('list_examples', { start: 'circuit' });
-  assert.deepEqual(c.data.examples.map(e => e.name).slice(-2), ['lock-circuit', 'isqrt-sim']);
+  assert.deepEqual(c.data.examples.map(e => e.name).slice(-2), [CIRCUIT_ORDER.at(-1), 'isqrt-sim']);
   assert.deepEqual(c.data.examples.at(-1), { name: 'isqrt-sim', starts: ['circuit'], simulation: true, boardType: null, top: null, simTop: 'tb_isqrt_cov', board: null, device: null, files: 4 });
   assert.equal(c.text.split('\n').at(-1), 'isqrt-sim: a simulation-only example (modules and their test benches, no device), test bench tb_isqrt_cov, 4 file(s)');
   // (the others say nothing of it)
