@@ -100,6 +100,11 @@ export const fifoMethods = {
     if (!t) this.error(pa.loc, `the stream '${pa.name}': a stream of integers`);
     return { kind: 'fifo', name: pa.name, t, read: false, written: false, reads: 0, loc: pa.loc, ...(mode ? { ptr: pa.type.kind === 'ptr' ? 'scalar' : 'array', ...(mode === 'ap_hs' ? { hs: true } : {}) } : {}) };
   },
+  /** (e) => the type of the values of the stream of fn's e reads, as an expression (s.read()), else null (#11078). */
+  streamRead(fn) {
+    const of = new Map(fn.params.flatMap((pa) => (pa.type.kind === 'stream' ? [[pa.name, pa.type.of]] : this.ptrFifoMode(pa) ? [[pa.name, pa.type.to ?? pa.type.of]] : [])));
+    return (e) => (e.kind === 'call' && e.callee.kind === 'member' && e.callee.name === 'read' && !e.args.length && e.callee.e.kind === 'id' ? of.get(e.callee.e.name) ?? null : null);
+  },
   /** e is s.<op>(…) of a stream argument: its op, else null. */
   fifoOp(e) {
     if (e?.kind !== 'call' || e.callee.kind !== 'member' || e.callee.e.kind !== 'id') return null;

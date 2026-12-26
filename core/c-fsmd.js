@@ -31,6 +31,7 @@ import { markAutoPipeline, innerLoops, pipelineMethods, PIPELINE_LOOPS } from '.
 import { outFirstMethods } from './c-out-first.js';
 import { pipelineSchedMethods } from './c-pipe-sched.js';
 import { mergeLoops } from './c-loop-merge.js';
+import { condReads } from './c-cond-read.js';
 import { balances } from './c-balance.js';
 
 // (pipelineLoops: Vitis HLS's syn.compile.pipeline_loops, the threshold of the loops pipelined automatically; 0 none, #1919)
@@ -329,6 +330,7 @@ class SeqFlow extends Flow {
       this.fn = inl;
       inl.body = mergeLoops(inl.body, { trip: (l) => this.loopCount(l), warn: (loc, m) => this.warn(loc, m) });   // (LOOP_FLATTEN, LOOP_MERGE, #1961)
       this.ptrFifoAccesses(inl);   // (a pointer with ap_fifo or ap_hs: a stream's accesses, #1901)
+      inl.body = condReads(inl.body, this.streamRead(inl), (loc, m) => this.error(loc, m));   // (a read after &&, || or ?:, #11078)
       const { body, decls } = this.renameLocals(inl);
       this.insts = new Map();
       this.memArgs = new Set([...this.subArrays(body), ...this.bbArrays(body)]);   // (a blackbox's memory port too, #2339)

@@ -132,6 +132,8 @@ so its hardware is the C's:
   `empty`, `full`, passed to a function, named by a pragma. The top's is one `ap_fifo` of the struct's words (#1668,
   below), a word a struct read or written; an `ap_axis`'s side channels are members of its words, on `axis`'s ports of
   their own (below, #1894).
+- **A read in an operand of `?:`, after `&&` or `||`** (`c ? s.read() : 0`, #11078) takes a value only when C evaluates it.
+  In a loop's header, or beside another side effect of its statement (`++`, `--`, an assignment), it is refused with a message.
 - **Arrays of streams** (#1739): `hls::stream<T> s[N]`, a parameter `s[N]` or `(&s)[N]`: each element a stream of its
   own (its ap_fifo ports `s_0_dout`…, a FIFO in a DATAFLOW region); `s[k]` by a constant that stream, `s[i]` by a
   variable the statement made for each element (an `if` on the index); the array passed whole, its elements; its

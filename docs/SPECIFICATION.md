@@ -3849,6 +3849,9 @@ a clock that the states fit (but for an inner loop unrolled, whose II is lower),
 limits of any other's (the device's multiplier blocks, the LUTs), with the same warning when they are not. Its first
 result then comes some cycles later; its II is no higher for it, but where a write must wait for a value computed over several stages.
 
+**A stream's read that may not run, in Silinx HLS** (an operand of `?:`, after `&&` or `||`, #11078): made only when C evaluates it,
+in an `if` of its condition before its statement, in C's order. In a loop's header, or beside another side effect, it is an error.
+
 **A loop that never ends, in Silinx HLS** (`while (1)`, an `hls::task`'s, a `break` in it or not, #11077), pipelined: made in
 stages, it starts no iteration while a stream of its first stage waits, and the iterations before go on, so every value read is
 written with nothing after it. One that reads a stream in a later stage keeps its states, its path said when it is longer than the clock.
