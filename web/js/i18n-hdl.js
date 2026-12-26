@@ -41,6 +41,7 @@ const HDL_PT = {
   "'range of a string is not supported (use std_logic_vector)": "'range de uma string não é suportado (use std_logic_vector)",
   'array value expected': 'esperava-se o valor de um array',
   'expression is not constant': 'a expressão não é constante',
+  'range is not constant': 'os limites não são constantes',
   'invalid assignment target': 'destino de atribuição inválido',
   // the simulation (interp*.js, simulator.js)
   "the simulation's time limit was reached in a process that does not wait": 'o limite de tempo da simulação foi atingido num processo que não espera',
