@@ -51,7 +51,7 @@ const NEXTPNR_PAD_WIRES = { wire: 0.170, wireIQ: 0.271, wireT: 0.243, wireO2: 0.
  * Silinx's delay model (SPEED_4, fitted to ISE's trce) for the chip database: nextpnr counts a PIP's delay, not a
  * wire's, so each PIP takes the class of the node it drives (pipClass: per template, class x 5 + the LUT input it
  * reaches, the most frequent where the template's tiles disagree), and the model's delays (wire per class, the LUT
- * pins' offsets, the connection's fixed part, the distance estimate, SLICEL's slice delays); the pads' wires as they were before
+ * pins' offsets, the connection's fixed part, the distance estimate, a SLICEL's delays and a SLICEM's, sliceM); the pads' wires as they were before
  * #11024, and nothing of SPEED_4.reach (above).
  * Returns { timing, disagree } (disagree: template PIPs whose tiles disagree on the class).
  */
@@ -70,9 +70,9 @@ export function timingExport(device) {
   const pipClass = {};
   let disagree = 0;
   for (const [t, v] of votes) pipClass[t] = v.map(m => { if (m.size > 1) disagree++; return mostFrequent(m); });
-  const slice = Object.fromEntries(Object.entries(SPEED_4.slice).map(([k, [l]]) => [k, l]));
+  const [slice, sliceM] = [0, 1].map(c => Object.fromEntries(Object.entries(SPEED_4.slice).map(([k, v]) => [k, v[c]])));
   const wire = SPEED_4.wire.map((d, c) => (c === WIRE.IO ? NEXTPNR_IO_WIRE : d)), pad = { ...SPEED_4.pad, ...NEXTPNR_PAD_WIRES };
-  const timing = { wireNames: WIRE_NAMES, wire, lutPin: SPEED_4.lutPin, base: SPEED_4.base, dist: SPEED_4.dist, slice, bram: SPEED_4.bram, mult: SPEED_4.mult, pad, mem: SPEED_4.mem, pipClass };
+  const timing = { wireNames: WIRE_NAMES, wire, lutPin: SPEED_4.lutPin, base: SPEED_4.base, dist: SPEED_4.dist, slice, sliceM, bram: SPEED_4.bram, mult: SPEED_4.mult, pad, mem: SPEED_4.mem, pipClass };
   return { timing, disagree };
 }
 

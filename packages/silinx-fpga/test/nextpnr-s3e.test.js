@@ -134,6 +134,9 @@ test('timingExport: each PIP the class of the node it drives, Silinx\'s delays',
   // a LUT input pin: class and input (F3)
   assert.equal(cls('F3_B3', 'F3_B_PINWIRE3') % 5, 3);
   assert.equal(timing.slice.Tilo, 0.704);
+  // both slices' delays, each the model's: nextpnr's generator had a copy by hand of a SLICEM's, whose carry figures stayed at the old ones
+  assert.deepEqual(Object.fromEntries(Object.entries(timing.slice).map(([k, l]) => [k, [l, timing.sliceM[k]]])), SPEED_4.slice);
+  assert.deepEqual([timing.sliceM.Tilo, timing.sliceM.TopcyfDI, timing.sliceM.TopcygDI], [0.759, 0.953, 0.888]);
   assert.deepEqual(timing.lutPin, [0.06, 0, -0.06, -0.05]);
 });
 
