@@ -15,6 +15,7 @@ import { Pic24Node } from '../packages/silinx-pic24/src/index.js';
 import { CONFIG_WORDS } from '../packages/silinx-pic24/src/device.js';
 import { CONFIG_SETTINGS } from '../packages/silinx-pic24/src/gb610-names.js';
 import { CONFIG, configurationData } from '../packages/silinx-xc16/build/config.mjs';
+import { oracleXc16 } from '../packages/silinx-xc16/build/oracle-crt0.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PKG = path.join(ROOT, 'packages/silinx-xc16');
@@ -97,7 +98,7 @@ test('#5938 XC16\'s builds of every value of every setting (build/oracle-config.
     for (const v of Object.keys(values)) assert.match(pragmas, new RegExp(`\\b${name} = ${v}\\b`), `${name} = ${v}`);
   }
   assert.match(pragmas, /\bBSLIM = \d+\b/);
-  const x = await xc16();
+  const x = await oracleXc16(DIST);
   // (the linker's warning where a program's boot segment ends out of the memory, BSLIM's value: XC16's, the package's)
   const bslim = (end) => `xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x${end}   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region`;
   assert.equal(oracle.value1['-O1'].log, bslim('eff800'));

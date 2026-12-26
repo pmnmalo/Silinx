@@ -14,6 +14,7 @@ import { TICK_MS } from '../core/reactive-c.js';
 import { PIC24_FCY } from '../core/reactive-c-pic24.js';
 import { randomVectors, runModel } from './reactive-lib.mjs';
 import { reactivePrograms } from './xc16-reactive-programs.mjs';
+import { oracleXc16 } from '../packages/silinx-xc16/build/oracle-crt0.mjs';
 
 const PKG = path.join(path.dirname(fileURLToPath(import.meta.url)), '../packages/silinx-xc16');
 const DIST = path.join(PKG, 'dist');
@@ -63,8 +64,7 @@ test('#5938 the oracle\'s reactive programs (build/oracle-reactive/) are the dra
 
 test('#5938 XC16\'s builds of the reactive programs (build/oracle-reactive.json): the package\'s the same .hex and messages at every level', { skip: BUILT, timeout: 600000 }, async () => {
   const { createHash } = await import('node:crypto');
-  const { createXc16 } = await import('../packages/silinx-xc16/src/index.js');
-  const xc16 = await createXc16({ read: (p) => fs.readFileSync(path.join(DIST, p)) });
+  const xc16 = await oracleXc16(DIST);   // (#11063)
   const oracle = JSON.parse(fs.readFileSync(path.join(PKG, 'build/oracle-reactive.json'), 'utf8'));
   const dir = path.join(PKG, 'build/oracle-reactive');
   assert.deepEqual(Object.keys(oracle), fs.readdirSync(dir).sort());
