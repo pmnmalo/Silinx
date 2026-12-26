@@ -3,6 +3,7 @@
 // DCM (DCM_PAD). Moved as they were from fpga/route.js and fpga/place.js, Silinx's router and placer, removed (#2137): the
 // device descriptions' tests and the research's generators of ISE designs read the clock network with them.
 import { PIP_ROUTETHRU } from './device.js';
+import { deviceSites } from './device-sites.js';
 
 // The clock pad ISE's placer gives a DCM's CLKIN when the pad has no LOC (#92: a design of one DCM on
 // each site, implemented by ISE): one of the pads whose dedicated path reaches that DCM
@@ -104,6 +105,28 @@ export function bufgReach(device, siteName, pin, allowPip = null, [toType, toPin
       if (allowPip && !allowPip(device.tileNames[E.edgeTile[e]], from, to)) continue;
       seen[m] = 1;
       q.push(m);
+    }
+  }
+  return out;
+}
+
+/**
+ * The DCMs of a routed design whose CLKIN comes from a pad with no dedicated path to it, so through general routing, with more
+ * delay and skew: a text each, with the pads that have one (#2768, #11219). said: the placer's own lines, a DCM that they say left out.
+ */
+export function dcmClockWarnings(design, device, said = []) {
+  const insts = new Map(design.insts.map(i => [i.name, i])), key = s => s.replace(/\W/g, '_');
+  const known = new Set(said.map(l => /DCM (.+): its CLKIN comes from the pad /.exec(l)).filter(Boolean).map(m => key(m[1])));
+  const reaches = (pad, dcm) => bufgReach(device, pad, 'I', null, ['DCM', 'CLKIN']).includes(dcm);
+  const out = [];
+  for (const net of design.nets) {
+    const from = net.outpins.find(p => p.pin === 'I' && /^(IOB|IBUF|DIFF[MS]I?)$/.test(insts.get(p.inst)?.type)), pad = from && insts.get(from.inst).site;
+    if (!pad) continue;
+    for (const p of net.inpins) {
+      const d = insts.get(p.inst);
+      if (p.pin !== 'CLKIN' || d?.type !== 'DCM' || known.has(key(d.name)) || reaches(pad, d.site)) continue;
+      const pads = [...deviceSites(device).pads.keys()].filter(s => reaches(s, d.site));
+      out.push(`DCM ${d.name}: its CLKIN comes from the pad ${pad} through general routing: ${pads.length ? `only ${pads.join(', ')} reach${pads.length === 1 ? 'es' : ''}` : 'no pad reaches'} its CLKIN on a dedicated path.`);
     }
   }
   return out;

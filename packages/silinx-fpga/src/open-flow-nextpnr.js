@@ -13,6 +13,7 @@ import { parseXdl, writeXdl } from './xdl.js';
 import { loadChipdb } from './nextpnr-io.js';
 import { usedOfPrimitives, overResources, overMessage } from './resource-check.js';
 import { checkRouting } from './fpga/route-check.js';
+import { dcmClockWarnings } from './fpga/clock-reach.js';
 import { deviceSites, bankOfPad, vccoOfStandard } from './fpga/device-sites.js';
 import { analyzeTiming } from './fpga/timing.js';
 import { nextpnrToXdl, xdlSize } from './fpga/nextpnr-xdl.js';
@@ -542,6 +543,7 @@ export function mountNextpnrSteps(ctx) {
     if (!best) throw failed.e;
     // (nextpnr's own estimate of each clock, met or not, is no warning: the timing step says whether a PERIOD is met, #2820)
     for (const l of best.lines) if (/^Warning:/.test(l) && !/Max frequency/.test(l)) log(`WARNING:nextpnr - ${l.replace(/^Warning:\s*/, '')}`);
+    for (const w of dcmClockWarnings(best.design, io.device(), best.lines)) log(`WARNING:nextpnr - ${w}`);   // (nextpnr 1.7.0 misses some, #11219)
     if (tried > 1) log(`Kept the fastest of ${tried} placements: seed ${best.seed}, ${best.period.toFixed(3)} ns.`);
     const fmax = best.lines.map(l => /Max frequency for clock '(.*)': ([0-9.]+) MHz/.exec(l)).filter(Boolean).at(-1);
     log(`Placed and routed by nextpnr in ${ms(t)}${fmax ? ` (its estimate: ${fmax[2]} MHz)` : ''}.`);
