@@ -3966,6 +3966,39 @@ and `synopsys`), which synthesis skips, are the simulation's:
 - **the counterexample of an assertion** is replayed on the sources as they are. When that does not show the failure, it is
   replayed on them as Verify read them.
 
+## Check for a Chip
+
+An FPGA gives a design things that a chip made of standard cells does not, above all the registers' initial values, and a chip's
+flow says little of it: the layout passes every check and the chip does not start (the study, #11108). **Check for a Chip**
+(#11127, `core/chip-checks.js`), in a module's menu in the Design pane after Check Syntax, runs Check Syntax, whose errors stop it,
+then checks the module and what is under it, as synthesis reads its sources. The MCP's `check_chip` (the `verify` set)
+does the same, and takes the reset (`reset`, `active`) when it is not to be found. Each message has its file and line. The areas
+are of SKY130, the one process tried, by the study's figures.
+
+| Case | Result |
+|---|---|
+| A register that the simulation starts at a known value and the reset does not set | an error |
+| A reset made by a register that counts from its own initial value | an error on that register, which names those it resets |
+| A written memory with first contents that nothing sets again | an error |
+| Written memories of more than 8,192 bits in all | an error |
+| A vendor's primitive (a buffer too), or a module with no description | an error, by its name |
+| A register loaded asynchronously with a value that is not constant | an error |
+| An output, or some of its bits, with no driver | an error |
+| A written memory | a warning, with its flip-flops and their area |
+| A latch, a three-state signal, a clock made by logic | a warning |
+| A multiplier | its area, said |
+
+A memory only read (a ROM) and an asynchronous set and reset together are accepted.
+
+**The reset** (`core/chip-reset.js`): the design is simulated from several power-ups, every register at a random value and at
+its complement, with the reset held for 40 clock cycles, the other inputs at fixed values. A register is refused when the
+simulation from the initial values knows its value and the power-ups end with others. So a synchronizer, which takes its
+input's value, needs no reset; a register with no initial value that only a power-up counter resets is refused; and one
+the simulation itself leaves unknown is not reported, since the simulation shows it. The reset is the input, or the bit
+of one, that sets the most registers; the check says which it took and its level. A power-up that stops the simulation
+(a VHDL index out of its range) is drawn again; when nearly all do, a warning says that the reset was not checked. A
+design with a vendor's primitive other than a buffer has its reset checked once the primitive is gone.
+
 ## Unbounded proofs
 
 Verify Assertions and Verify Property (`core/verify-assert.js`) prove first by Yosys's SAT solver to the depth, then

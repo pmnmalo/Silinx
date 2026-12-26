@@ -46,6 +46,7 @@ const { HDL_TOOLS } = await import('../server/mcp-hdl.js');
 const { WCFG_TOOLS } = await import('../server/mcp-wcfg.js');
 const { HLS_TOOLS } = await import('../server/mcp-hls.js');
 const { VERIFY_TOOLS } = await import('../server/mcp-verify.js');
+const { CHIP_TOOLS } = await import('../server/mcp-chip.js');
 const { REGRESSION_TOOLS } = await import('../server/mcp-regression.js');
 const { MUTATION_TOOLS } = await import('../server/mcp-mutation.js');
 const { PROCESS_TOOLS, PROCESSES, REPORT_FILES, OPEN_REPORTS } = await import('../server/mcp-processes.js');
@@ -123,6 +124,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(Object.keys(GIT_TOOLS[0].actions), ['repositories', 'clone', 'init', 'status', 'commit', 'push', 'pull', 'log', 'diff', 'checks', 'pull_request', 'branch', 'switch', 'merge']);
   assert.deepEqual(names(HDL_TOOLS), ['check_syntax', 'simulate']);
   assert.deepEqual(names(VERIFY_TOOLS), ['verify']);
+  assert.deepEqual(names(CHIP_TOOLS), ['check_chip']);   // (Check for a Chip, #11127)
   assert.deepEqual(names(REGRESSION_TOOLS), ['verification_plan', 'regression']);
   assert.deepEqual(names(MUTATION_TOOLS), ['mutation', 'module_spec']);
   assert.deepEqual(names(WCFG_TOOLS), ['save_wave_config', 'load_wave_config']);
@@ -134,7 +136,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(TIMING_TOOLS), ['timing_paths']);
   assert.deepEqual(names(LAB_TOOLS), ['lab']);   // (the guided labs, #3179)
   assert.deepEqual(names(GRADE_TOOLS), ['grade']);   // (automatic grading, #3192)
-  assert.deepEqual(mcp.TOOLS, [...SET_TOOLS, ...PROJECT_TOOLS, ...SETTINGS_TOOLS, ...NEW_SOURCE_TOOLS, ...WIZARD_TOOLS, ...PIN_PLANNING_TOOLS, ...CONSTRAINTS_TOOLS, ...TEST_BENCH_TOOLS, ...CONVERT_TOOLS, ...DRAWING_TARGET_TOOLS, ...VIEW_TOOLS, ...PNML_TOOLS, ...TABLE_TOOLS, ...NOTATION_TOOLS, ...CHECK_TOOLS, ...FSM_TOOLS, ...SIGNAL_TOOLS, ...CIRCUIT_TOOLS, ...DEVICE_CHANGE_TOOLS, ...ZYNQ_MOVE_TOOLS, ...KICAD_TOOLS, ...PART_TOOLS, ...SCHEMATIC_TOOLS, ...SYMBOL_TOOLS, ...SYMBOL_INFO_TOOLS, ...PART_INFO_TOOLS, ...TRY_IT_TOOLS, ...SOURCE_TOOLS, ...LIBRARY_MOVE_TOOLS, ...FORMAT_TOOLS, ...FIND_TOOLS, ...QUICKFIX_TOOLS, ...RENAME_SYMBOL_TOOLS, ...EDITOR_TOOLS, ...WORKSPACE_TOOLS, ...TRANSFER_TOOLS, ...MERGE_TOOLS, ...VERSION_TOOLS, ...LINK_TOOLS, ...GIT_TOOLS, ...COLLAB_TOOLS, ...RELAY_TOOLS, ...HDL_TOOLS, ...VERIFY_TOOLS, ...REGRESSION_TOOLS, ...MUTATION_TOOLS, ...WCFG_TOOLS, ...HLS_TOOLS, ...PROCESS_TOOLS, ...BOARD_TOOLS, ...CAPTURE_TOOLS, ...TIMING_TOOLS, ...LAB_TOOLS, ...GRADE_TOOLS]);
+  assert.deepEqual(mcp.TOOLS, [...SET_TOOLS, ...PROJECT_TOOLS, ...SETTINGS_TOOLS, ...NEW_SOURCE_TOOLS, ...WIZARD_TOOLS, ...PIN_PLANNING_TOOLS, ...CONSTRAINTS_TOOLS, ...TEST_BENCH_TOOLS, ...CONVERT_TOOLS, ...DRAWING_TARGET_TOOLS, ...VIEW_TOOLS, ...PNML_TOOLS, ...TABLE_TOOLS, ...NOTATION_TOOLS, ...CHECK_TOOLS, ...FSM_TOOLS, ...SIGNAL_TOOLS, ...CIRCUIT_TOOLS, ...DEVICE_CHANGE_TOOLS, ...ZYNQ_MOVE_TOOLS, ...KICAD_TOOLS, ...PART_TOOLS, ...SCHEMATIC_TOOLS, ...SYMBOL_TOOLS, ...SYMBOL_INFO_TOOLS, ...PART_INFO_TOOLS, ...TRY_IT_TOOLS, ...SOURCE_TOOLS, ...LIBRARY_MOVE_TOOLS, ...FORMAT_TOOLS, ...FIND_TOOLS, ...QUICKFIX_TOOLS, ...RENAME_SYMBOL_TOOLS, ...EDITOR_TOOLS, ...WORKSPACE_TOOLS, ...TRANSFER_TOOLS, ...MERGE_TOOLS, ...VERSION_TOOLS, ...LINK_TOOLS, ...GIT_TOOLS, ...COLLAB_TOOLS, ...RELAY_TOOLS, ...HDL_TOOLS, ...VERIFY_TOOLS, ...CHIP_TOOLS, ...REGRESSION_TOOLS, ...MUTATION_TOOLS, ...WCFG_TOOLS, ...HLS_TOOLS, ...PROCESS_TOOLS, ...BOARD_TOOLS, ...CAPTURE_TOOLS, ...TIMING_TOOLS, ...LAB_TOOLS, ...GRADE_TOOLS]);
   assert.equal(new Set(names(mcp.TOOLS)).size, mcp.TOOLS.length);
   for (const t of mcp.TOOLS) {
     assert.equal(typeof t.run, 'function', t.name);

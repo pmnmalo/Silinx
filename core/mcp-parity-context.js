@@ -103,6 +103,7 @@ export const CONTEXT_PARITY = {
     'View RTL Schematic': { view: VIEW },
     'View State Machine (FSM)': ['related_view'],
     'Edit Symbol': ['read_symbol', 'edit_symbol'],
+    'Check for a Chip': ['check_chip'],
     'Verify Equivalence…': ['verify'],
     'Verify Assertions…': ['verify'],
     'Convert to Schematic (editable)…': ['convert_module'],

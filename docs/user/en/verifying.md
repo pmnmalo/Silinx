@@ -48,6 +48,17 @@ Verify Equivalence and Verify Assertions are in a module's right-click menu in t
 value once per cycle, a register with no initial value starting at 0, as the FPGA's do. The same proof grades
 exercises: see [Automatic grading](grading.md).
 
+
+## Checking a design for a chip
+
+A design that works on an FPGA may not work as a chip. An FPGA starts every register at its initial value; a chip starts
+them at any value, so only a reset can set them. **Check for a Chip**, in a module's right-click menu, finds the
+registers your reset leaves out, a reset made by counting at power-up, a memory that needs its first contents, and the FPGA's own
+parts (`BUFG`, block RAMs, clock managers). It also warns of latches, three-state signals, clocks made by logic and written
+memories, which become flip-flops: 1 KB takes about 0.31 mm² on SKY130, an open process.
+
+Each message has its file and line. The check says which input it took as the reset.
+
 ## Coverage
 
 A test bench passing says the cases it tried are right; **coverage** says how much of the design those cases exercised.

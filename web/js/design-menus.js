@@ -54,6 +54,7 @@ export function moduleContextMenu(e, mod, file) {
     designState.hdlToSch?.[file] ? { label: 'Eject', action: () => import('./eject-ui.js').then(m => m.ejectFile(file)) } : null,
     ...removeItems((how, use) => removeModule(file, how, use), e),   // (after Duplicate, #5897; its row's Library use, #7625)
     { label: 'Check Syntax', action: () => checkSyntax(mod, isSimView) },
+    isSimView ? null : { label: 'Check for a Chip', action: () => import('./chip-check.js').then(m => m.checkForChip(mod)) },   // (what a chip's flow refuses, #11127)
     { label: 'View RTL Schematic', action: () => openSchematic(mod) },
     // (its symbol in the schematics, the Symbol Editor's: its pins' order and sides, #3755)
     { label: 'Edit Symbol', action: () => import('./symbol-doc.js').then(m => m.editSymbol(mod)) },

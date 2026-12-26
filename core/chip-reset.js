@@ -1,0 +1,237 @@
+// Silinx - what a chip's design has after its reset (#11127, core/chip-checks.js). An FPGA loads every register's initial
+// value with its configuration; a chip powers up with any value in them. So the design is simulated from several power-ups,
+// each register at a random value, its reset held for some clock cycles: a register whose value then still depends on
+// the power-up, and which the simulation as it is (from the initial values) knows, is one the chip starts without. No
+// X: a comparison with an unknown value would take a branch the chip may not take. Isomorphic (no DOM, no Node APIs).
+//
+//   resetCheck(design, { reset }) = { reset, dead, causes, failed }
+//     reset: { port, high } asked ('rst', 'btn(0)', high left out: either); none: the input that sets the most registers
+//     -> reset: { name, sig, bit, high } used, or null; dead: [{ name, sig?, line, file, mem }] the registers left unknown;
+//        causes: [{ name, file, line, of: [name] }] the registers that make the others' reset by counting from their own initial
+//        value; failed: why the simulation did not run (nothing said of the registers then), or null
+import { Simulator } from './simulator.js';
+import { clocksOf } from './schematic.js';
+import * as V from './values.js';
+
+const CYCLES = 40;          // the clock cycles the reset is held (a reset's synchronizer, a shift register emptied)
+const PAIRS = 3;            // the power-ups tried, each with its complement (a one-bit register differs in the two)
+const TRIES = 12;           // the pairs drawn at most (a VHDL range or an index out of its bounds stops one)
+const BUDGET_MS = 20000;
+const isModel = p => String(p.file || p.inst?.mod?.file || '').startsWith('<silinx>/');
+const ones = w => (1n << BigInt(w)) - 1n;
+
+// ------------------------------------------------------------------ values
+/** A generator of 32-bit numbers, the same at every run. */
+function numbers(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0; };
+}
+/** A power-up's value in place of `v`, of type t: random, or (flip) its complement; of an enumeration or a range, one of its values. */
+function powerUp(t, v, next, flip) {
+  if (Array.isArray(v)) return v.map((x, i) => powerUp(t?.fields ? t.fields[i]?.t : t?.elem, x, next, flip));
+  if (!v || typeof v !== 'object' || v.v === undefined || !(v.w > 0)) return v;   // (a real, a string: no register)
+  let x = 0n;
+  for (let i = 0; i < v.w; i += 32) x = (x << 32n) | BigInt(next());
+  const lo = t?.kind === 'int' ? BigInt(t.rlo ?? -(2 ** 31)) : 0n;
+  const hi = t?.kind === 'int' ? BigInt(t.rhi ?? 2 ** 31 - 1) : t?.kind === 'enum' && t.names?.length ? BigInt(t.names.length - 1) : ones(v.w);
+  x = (x & ones(v.w)) % (hi - lo + 1n);
+  return V.mk(v.w, (flip ? hi - x : lo + x) & ones(v.w), 0n, v.s);
+}
+const copyOf = v => (Array.isArray(v) ? v.map(copyOf) : v);
+const same = (a, b) => (Array.isArray(a) ? a.every((x, i) => same(x, b[i])) : a === b || (a?.v !== undefined ? a.v === b?.v && a.x === b.x : a?.str !== undefined ? a.str === b?.str : false));
+const unknown = v => (Array.isArray(v) ? v.some(unknown) : v?.v !== undefined && v.x !== 0n);
+
+// ------------------------------------------------------------------ the design's registers
+// a process's variables read before they are assigned in it: those that keep a value from one clock edge to the next, its
+// registers (the others are its wires, whose value left from a branch means nothing)
+function keptVariables(p) {
+  const kept = new Set();
+  const reads = (n, set) => {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) { for (const x of n) reads(x, set); return; }
+    if (n.k === 'loc') { if (n.up == null && !set.has(n.i)) kept.add(n.i); return; }
+    for (const [k, x] of Object.entries(n)) if (x && typeof x === 'object' && !['sig', 't', 'fn', 'val', 'loc', 'src'].includes(k)) reads(x, set);
+  };
+  const target = (L, set) => {
+    if (L?.k === 'loc') { set.add(L.i); return; }
+    if (L?.k === 'cat') { L.parts.forEach(x => target(x, set)); return; }
+    reads(L, set);   // (a part of a variable: the rest of it is kept)
+  };
+  const both = (a, b) => new Set([...a].filter(x => b.has(x)));
+  const go = (s, set) => {   // -> what is assigned after it
+    if (!s) return set;
+    if (Array.isArray(s)) return s.reduce((r, x) => go(x, r), set);
+    switch (s.k) {
+      case 'blk': return go(s.stmts, set);
+      case 'if': reads(s.c, set); return both(go(s.then, new Set(set)), go(s.else, new Set(set)));
+      case 'case': {
+        reads(s.sel, set); reads(s.items.map(i => i.choices), set);
+        const ways = [...s.items.map(i => i.body), s.def].map(b => go(b, new Set(set)));
+        return ways.reduce(both);
+      }
+      case 'asg': { reads(s.value, set); const r = new Set(set); target(s.target, r); return r; }
+      case 'forrange': { reads([s.from, s.to], set); const r = new Set(set); if (Number.isInteger(s.var)) r.add(s.var); go(s.body, new Set(r)); return set; }
+      case 'for': { const r = go(s.init, new Set(set)); reads(s.cond, r); go(s.step, go(s.body, new Set(r))); return r; }
+      default: reads(Object.fromEntries(Object.entries(s).filter(([k]) => k !== 'loc')), set); return set;
+    }
+  };
+  go(p.body, new Set());
+  return kept;
+}
+
+/** The clocked processes of a design (its models of primitives apart), its registers and the inputs its clocks come from. */
+function registersOf(design) {
+  const regs = new Map(), clocks = new Set(), procs = [], makers = new Map();
+  for (const p of design.procs) {
+    if (p.mode === 'initial' || p.mode === 'loop') continue;
+    const own = clocksOf(p).clocks;
+    if (!own.size) { for (const s of p.writes || []) makers.set(s, [...(makers.get(s) || []), p]); continue; }
+    if (isModel(p)) { for (const s of p.writes || []) makers.set(s, [...(makers.get(s) || []), p]); continue; }
+    procs.push(p);
+    for (const c of own) clocks.add(c);
+    for (const s of p.writes || []) if (!regs.has(s)) regs.set(s, p);
+  }
+  const inputs = design.top.ports.filter(p => p.dir === 'in').map(p => p.sig), from = new Set();
+  for (const stack = [...clocks]; stack.length;) {   // (a clock through a buffer, a port's connection)
+    const s = stack.pop();
+    if (from.has(s)) continue;
+    from.add(s);
+    if (!regs.has(s)) for (const p of makers.get(s) || []) stack.push(...(p.reads || []));
+  }
+  const state = [...regs].map(([sig, p]) => ({ sig, p, t: sig.t }));
+  for (const p of procs) for (const i of keptVariables(p)) state.push({ p, i, t: p.varTypes?.[i] });
+  const clockInputs = inputs.filter(s => clocks.has(s));
+  return { state, procs, inputs, clocks: clockInputs.length ? clockInputs : inputs.filter(s => from.has(s) && s.t.w === 1) };
+}
+
+// ------------------------------------------------------------------ the runs
+const known = v => (Array.isArray(v) ? v.some(known) : v?.v !== undefined && v.w > 0 && v.x !== ones(v.w));
+
+export function resetCheck(design, { reset = null } = {}) {
+  const { state, procs, inputs, clocks } = registersOf(design);
+  const until = Date.now() + BUDGET_MS;
+  let failure = null;
+  /** The registers' values once the reset was held; seed null: from the initial values. null: the run stopped. */
+  const run = ({ seed = null, flip = false, given, rst, keep = null }) => {
+    const sim = new Simulator(design, { maxWaveEvents: 0 });
+    const set = (s, v) => sim.setSignal(s, V.withSign(V.mk(s.t.w, v), s.t.s));
+    const level = on => { if (rst) set(rst.sig, rst.high === on ? rst.sig.val.v | (1n << BigInt(rst.bit)) : rst.sig.val.v & ~(1n << BigInt(rst.bit)) & ones(rst.sig.t.w)); };
+    for (const s of inputs) set(s, clocks.includes(s) ? 0n : given.get(s) ?? 0n);
+    level(false);
+    let t = 0;
+    const step = f => { t += 1000; sim.at(t, f); sim.run(t); };
+    sim.run(0);
+    step(() => {
+      if (seed != null) {
+        const next = numbers(seed);
+        for (const r of state) {
+          const f = r.sig ? null : sim.frameOf(r.p), v = powerUp(r.t, r.sig ? r.sig.val : f?.[r.i], next, flip);
+          if (keep?.has(r)) continue;   // (drawn all the same: the others' values are those of the run without it)
+          if (r.sig) sim.setSignal(r.sig, v); else if (f) f[r.i] = v;
+        }
+      }
+      level(true);
+    });
+    for (let i = 0; i < CYCLES && !sim.finished; i++) { step(() => clocks.forEach(c => set(c, 1n))); step(() => clocks.forEach(c => set(c, 0n))); }
+    if (sim.finished) { failure ||= sim.log.findLast(l => l.kind === 'error')?.text || 'the simulation ended'; return null; }
+    return state.map(r => copyOf(r.sig ? r.sig.val : sim.frameOf(r.p)?.[r.i]));
+  };
+  const bits = inputs.filter(s => !clocks.includes(s) && s.t.kind === 'logic').flatMap(sig => Array.from({ length: sig.t.w }, (_, bit) => ({ sig, bit, name: bitName(sig, bit, design.top.lang) })));
+  // the inputs' values tried: all 0, all 1, then those of each bit of an input's number, and their complements
+  const levels = f => { const m = new Map(); bits.forEach((b, i) => { if (f(i)) m.set(b.sig, (m.get(b.sig) ?? 0n) | (1n << BigInt(b.bit))); }); return m; };
+  const patterns = [levels(() => false), levels(() => true)];
+  for (let k = 1; k < bits.length; k *= 2) patterns.push(levels(i => i & k), levels(i => !(i & k)));
+  /** The registers the reset leaves unknown (their places in `state`), or null: no run went to its end; values: those of
+   *  the inputs at 0 and at 1; wide: any two inputs tried at different values too (one input's level hides what another's
+   *  leaves unknown). */
+  const deadWith = (rst, { keep = null, pairs = PAIRS, wide = false } = {}) => {
+    const dead = new Set(), values = [];
+    for (const given of wide ? patterns : patterns.slice(0, 2)) {
+      const ref = run({ given, rst });
+      if (!ref) return null;
+      values.push(ref);
+      let good = 0;
+      for (let k = 1; k <= TRIES && good < 2 * pairs; k++) {
+        if (Date.now() > until) { failure = 'it takes too long'; return null; }
+        for (const flip of [false, true]) {
+          const r = run({ seed: k * 7919, flip, given, rst, keep });
+          if (!r) continue;
+          good++;
+          ref.forEach((v, i) => { if (!unknown(v) && !same(v, r[i])) dead.add(i); });
+        }
+      }
+      if (good < 2) return null;
+    }
+    return { dead, values };
+  };
+
+  const failed = () => ({ reset: null, dead: [], causes: [], failed: failure || 'its registers could not be read' });
+  let rst = null;
+  if (reset) {
+    const asked = bits.filter(b => plain(b.name) === plain(reset.port));
+    if (!asked.length) throw new Error(`reset: the design has no one-bit input '${reset.port}'`);
+    const ways = (reset.high == null ? [true, false] : [reset.high]).map(high => ({ ...asked[0], high }));
+    const tried = ways.map(w => ({ w, r: ways.length > 1 ? deadWith(w, { pairs: 1 }) : null }));
+    rst = tried.sort((a, b) => (a.r?.dead.size ?? Infinity) - (b.r?.dead.size ?? Infinity) || 0)[0].w;
+  } else {
+    const none = deadWith(null, { pairs: 1, wide: true });
+    if (!none) return failed();
+    if (none.dead.size) rst = findReset(bits, none.dead, w => deadWith(w, { pairs: 1 }));
+  }
+  const r = deadWith(rst, { wide: true });
+  if (!r) return failed();
+  const causes = r.dead.size ? countersOf(r.dead) : [];
+  const caused = new Set(causes.flatMap(c => c.of));
+  new Simulator(design, { maxWaveEvents: 0 });   // (the design's signals at their initial values again)
+  return { reset: rst, dead: [...r.dead].filter(i => !caused.has(i)).map(i => said(state[i])), causes: causes.map(c => ({ ...said(state[c.i]), of: c.of.map(i => said(state[i]).name) })), failed: null };
+
+  // the registers that make a reset by counting: whatever the power-up and the inputs they stop at one value, not their
+  // initial one, and, kept at their initial value alone (with the memories, whose lost contents a program's registers
+  // follow), others are reset
+  function countersOf(dead) {
+    const mems = new Set(state.filter(s => Array.isArray(s.sig?.init) && s.t?.kind === 'array'));
+    const base = deadWith(rst, { keep: mems })?.dead ?? dead, out = [], [at0, at1] = r.values;
+    state.forEach((s, i) => {
+      if (dead.has(i) || !s.sig || mems.has(s) || !known(s.sig.init) || !s.p.reads?.has(s.sig) || !same(at0[i], at1[i]) || same(at0[i], s.sig.init)) return;
+      const b = deadWith(rst, { keep: new Set([...mems, s]) })?.dead;
+      const of = b ? [...base].filter(x => dead.has(x) && !b.has(x)) : [];
+      if (of.length) out.push({ i, of });
+    });
+    return out;
+  }
+}
+
+/** The input that is the design's reset: the one that leaves the fewest registers unknown, those it sets at values that
+ *  are not the other inputs'. */
+function findReset(bits, none, dead) {
+  let best = null;
+  const names = b => (/rst|reset|clr|clear/i.test(b.name) ? 0 : 1);
+  for (const b of [...bits].sort((x, y) => names(x) - names(y)).slice(0, 64)) for (const high of /_?n$/i.test(b.sig.name) ? [false, true] : [true, false]) {
+    const r = dead({ ...b, high });
+    if (!r) continue;
+    const set = [...none].filter(i => !r.dead.has(i));
+    // (one that sets few of them, and is not named as one, is only an input a register looks at: a serial line)
+    if (!set.length || (names(b) && set.length * 5 < none.size) || set.some(i => !same(r.values[0][i], r.values[1][i]))) continue;
+    if (!best || r.dead.size < best.size) best = { size: r.dead.size, rst: { ...b, high } };
+    if (!r.dead.size) return best.rst;
+  }
+  return best?.rst ?? null;
+}
+
+const plain = n => String(n).replace(/\s/g, '').replace(/[()]/g, c => (c === '(' ? '[' : ']')).toLowerCase();
+/** A signal's bit as its language writes it: rst, btn(0), btn[0]. */
+function bitName(sig, bit, lang) {
+  if (sig.t.scalar || (sig.t.w === 1 && lang !== 'vhdl' && sig.t.left === undefined)) return sig.name;
+  const at = sig.t.desc === false ? sig.t.right - bit : sig.t.right + bit;
+  return lang === 'verilog' ? `${sig.name}[${at}]` : `${sig.name}(${at})`;
+}
+/** A signal's name from the top's: u_display.count. */
+export const nameOf = sig => String(sig.path ?? sig.name).split('.').slice(1).join('.') || sig.name;
+/** A register as the messages say it, with the place of its declaration. */
+function said(r) {
+  if (!r.sig) {
+    const inst = String(r.p.inst?.path ?? '').split('.').slice(1).join('.');
+    return { name: `${inst ? `${inst}.` : ''}${r.p.varNames?.[r.i] ?? 'variable'}`, file: r.p.file, line: r.p.loc?.line, mem: r.t?.kind === 'array' && !r.t.fields ? r.t : null };
+  }
+  return { name: nameOf(r.sig), sig: r.sig, file: r.sig.file ?? r.p.file, line: r.sig.loc?.line ?? r.p.loc?.line, mem: r.t?.kind === 'array' && !r.t.fields ? r.t : null };
+}
