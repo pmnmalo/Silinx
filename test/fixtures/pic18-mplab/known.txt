@@ -9,8 +9,10 @@ reason buffer      simulator DS39564C section 11.5, figure 13-2: a read of TMR1L
 reason ra4         open      #10961: RA4, an open drain output, driven to 1 with nothing on it: 1 in MPLAB X, 0 here
 reason holding     open      #10961: a holding register never loaded before a write: 0x00 in MPLAB X, 0xFF here
 reason gie         open      #10961: a pending interrupt an instruction earlier in MPLAB X after GIE
-reason timer       open      #10961: Timer0's count after a write, and its interrupt then
-reason txif        open      #10961: TXIF and TRMT, an instruction later in MPLAB X
+reason txen        simulator DS39564C section 16.2.1, note 2: TXIF is set when TXEN is; with SPEN in MPLAB X
+reason txif        simulator DS39564C section 16.2.1's last note: TXIF is valid from the second cycle after TXREG's write; a full TXREG's 0 at once in MPLAB X
+reason timer       open      #10961: Timer0's first count after a write of T0CON, and its interrupt then
+reason stop        open      #10961: a word's end at its stop bit's start in MPLAB X (figure 16-2), at its end here (section 16.2.1's text), and TRMT's fall a cycle earlier
 
 alu          10       STATUS    0012 0010 borrow
 
@@ -41,9 +43,9 @@ tables       66-      R09       0000 00ff holding
 timers       28       INTCON    0004 0000 timer
 timers       29-      end                 timer
 
-usart        4-5      PIR1      0000 0010 txif
-usart        8        PIR1      0010 0000 txif
-usart        8        TXSTA     0024 0026 txif
-usart        35-38    PIR1      0010 0000 txif
-usart        62-      TXSTA     0026 0024 txif
-usart        64-      end                 txif
+usart        4-5      PIR1      0000 0010 txen
+usart        8        TXSTA     0024 0026 stop
+usart        13       PIR1      0000 0010 txif
+usart        35-38    PIR1      0010 0000 stop
+usart        62-      TXSTA     0026 0024 stop
+usart        64-      end                 stop

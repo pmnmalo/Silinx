@@ -1670,7 +1670,8 @@ device of the bench yet.
   latch), INT0 to INT2 and the PORTB change interrupt, whose mismatch ends when an instruction reads PORTB, the writing
   ones too but `MOVFF`; Timer0 to Timer3, a 16-bit one's low byte written with the high byte that the program put in
   TMRxH, by any instruction that only writes; the two CCP modules on Timer1 or Timer3 (CCP2 on RC1 or RB3, by the
-  configuration); the USART, the A/D converter and the MSSP as an I2C master, the mid-range's; the data EEPROM and the
+  configuration); the USART (its TXIF valid from the second cycle after TXREG's write, not at once as the mid-range's,
+  #11031), the A/D converter and the MSSP as an I2C master, the mid-range's; the data EEPROM and the
   program memory written by the program, which halts 2 ms; the watchdog with its postscaler. The clock is the board's,
   four times it with the PLL, up to 40 MHz, or Timer1's crystal by OSCCON. Not emulated, said when a program turns it on:
   the MSSP's SPI and slave modes, the Parallel Slave Port, the low-voltage detect, the configuration written by the

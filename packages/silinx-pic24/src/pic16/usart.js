@@ -6,6 +6,8 @@
 // The generator runs freely, from SPBRG's last write: a frame starts at its next shift clock (figure 10-2). The receiver
 // starts at a falling edge and reads each bit once, at its middle, not the majority of three samples (section 10.1.1).
 //
+// On the PIC18 (lateTxif) TXIF is not cleared by TXREG's write itself: it is valid from the second cycle after (DS39564C 16.2.1's note, #11031).
+//
 // Where the data sheet is silent: SPEN gives the pins only, as figure 10-1 draws it (the transmitter shifts without it);
 // TXEN cleared empties TXREG too; CREN cleared keeps the words received, SPEN cleared drops them; FERR and RX9D keep the
 // last word's once the FIFO is empty.
@@ -17,8 +19,9 @@ const RCS = { SPEN: 0x80, RX9: 0x40, CREN: 0x10, ADDEN: 0x08, FERR: 0x04, OERR: 
 const TXIF = 0x10, RCIF = 0x20;
 
 export class Usart {
-  constructor(mcu) {
+  constructor(mcu, { lateTxif = false } = {}) {
     this.mcu = mcu;
+    this.lateTxif = lateTxif;
     this.pins = mcu.device.usart;
     this.clear();
     mcu.register('TXSTA', { written: (v, old) => this.writeTxsta(v, old) });
@@ -35,6 +38,7 @@ export class Usart {
     this.full = false;      // TXREG holds a word that the shift register has not taken
     this.loadAt = null;     // (the cycle at which it takes it)
     this.loading = null;
+    this.held = null;       // (TXIF as it was until this event, lateTxif)
     this.frame = null;      // the word being sent: { bits, i } (i -1: its start bit not yet out)
     this.shifting = null;
     this.rx = null;         // the word being received: { n (the bit), v, nine, event }
@@ -52,7 +56,9 @@ export class Usart {
   // a register's read-only bits
   put(name, bits, on) { const { cpu, regs } = this.mcu, a = regs[name]; cpu.mem[a] = on ? cpu.mem[a] | bits : cpu.mem[a] & ~bits; }
   flag(bit, on) { this.mcu.cpu.setFlag(this.mcu.regs.PIR1, bit, on); }
-  txFlag() { this.flag(TXIF, this.sending && !this.full); }
+  txFlag() { if (!this.held) this.flag(TXIF, this.sending && !this.full); }
+  // (TXIF held no longer: its value now)
+  release() { if (this.held) { this.mcu.cancel(this.held); this.held = null; this.txFlag(); } }
 
   // ---- the baud rate generator
   restartClock() {
@@ -69,6 +75,7 @@ export class Usart {
   // ---- the registers
   writeTxsta(v, old) {
     this.settle(old);
+    this.release();
     if (v & ~old & CSR.SYNC) this.mcu.cpu.say('warning', `the USART's synchronous modes (TXSTA's SYNC) are not emulated: ${this.pins.tx} and ${this.pins.rx} stay ports`, 'usart-sync');
     if ((v ^ old) & CSR.BRGH) this.restartClock();
     const was = (old & (CSR.TXEN | CSR.SYNC)) === CSR.TXEN;
@@ -96,11 +103,14 @@ export class Usart {
   // ---- the transmitter (section 10.2.1)
   write(v) {
     this.settle();
+    this.release();
     if (this.full) this.mcu.cpu.say('warning', 'TXREG written before the USART took its last word (TXIF 0): that word is lost', 'usart-txreg');
     this.txreg = v;
     this.full = true;
-    this.txFlag();
+    if (!this.lateTxif) this.txFlag();
     if (this.sending && !this.frame) this.load();
+    // (after the load: a word taken at once leaves TXIF 1 throughout)
+    if (this.lateTxif) this.held = this.mcu.schedule(this.mcu.cpu.now + 1, () => { this.held = null; this.txFlag(); });
   }
 
   /** The shift register takes TXREG's word a cycle from now (TXIF set again then). */

@@ -40,6 +40,8 @@ that holds nothing (`memory`), the holding registers after a write (`tables`), t
 
 The simulator's, by the data sheet (DS39564C):
 
+- TXIF waits for SPEN (`usart` row 4): TXEN sets it (section 16.2.1, note 2). A second word's write clears it at once (row 13):
+  it is valid from the second cycle after the write; the emulator cleared it at once for every word, corrected (#11031).
 - RCON's RI is 0 after a power-on (`interrupts`, `reset` row 0): 1 (table 3-2).
 - DEVID2 reads 0xFF (`tables` row 19): 0x04 (register 19-13, the PIC18F452's ID).
 - TRISE keeps the IBF and OBF written (`sfrs` row 27, 0xE7): both are read-only (register 9-1).

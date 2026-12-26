@@ -51,5 +51,8 @@ interrupt in (`interrupts`), Timer0's count after a write to TMR0 (`timers`), th
 ## What MPLAB X 6.35.1 gave
 
 8 programs, 475 instructions; `alu`, `banks`, `flow`, `ports` and `sfrs` are the same to the end. Open, neither called wrong
-(DS39582C is to be read again): Timer0's count, by one or two cycles (`interrupts` row 8, `timers` row 5), and TXIF, an
-instruction later in MPLAB X (`usart`).
+(#10961): Timer0's first count after a write of OPTION_REG that changes its clock or its prescaler (`interrupts` row 8, `timers` row 5), a cycle
+earlier in MPLAB X, which DS39582C does not give; after a write to TMR0 the two are the same, with section 5.0's two inhibited cycles.
+
+The simulator's: the USART's transmitter (`usart` row 5). TXIF is set when TXEN is, and TRMT falls as a word goes to the shift
+register (section 10.2.1, figure 10-2); in MPLAB X TXIF waits for SPEN and TRMT stays 1.
