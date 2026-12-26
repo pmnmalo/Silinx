@@ -106,6 +106,9 @@ function registersOf(design) {
   return { state, procs, inputs, clocks: clockInputs.length ? clockInputs : inputs.filter(s => from.has(s) && s.t.w === 1) };
 }
 
+/** The inputs a design's clocks come from: their signals (a chip's project is made for one, core/chip-export.js). */
+export const clockInputsOf = design => registersOf(design).clocks;
+
 // ------------------------------------------------------------------ the runs
 const known = v => (Array.isArray(v) ? v.some(known) : v?.v !== undefined && v.w > 0 && v.x !== ones(v.w));
 

@@ -124,7 +124,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(Object.keys(GIT_TOOLS[0].actions), ['repositories', 'clone', 'init', 'status', 'commit', 'push', 'pull', 'log', 'diff', 'checks', 'pull_request', 'branch', 'switch', 'merge']);
   assert.deepEqual(names(HDL_TOOLS), ['check_syntax', 'simulate']);
   assert.deepEqual(names(VERIFY_TOOLS), ['verify']);
-  assert.deepEqual(names(CHIP_TOOLS), ['check_chip']);   // (Check for a Chip, #11127)
+  assert.deepEqual(names(CHIP_TOOLS), ['check_chip', 'export_chip']);   // (Check for a Chip, #11127, and its export, #11128)
   assert.deepEqual(names(REGRESSION_TOOLS), ['verification_plan', 'regression']);
   assert.deepEqual(names(MUTATION_TOOLS), ['mutation', 'module_spec']);
   assert.deepEqual(names(WCFG_TOOLS), ['save_wave_config', 'load_wave_config']);

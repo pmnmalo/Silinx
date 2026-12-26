@@ -3,11 +3,11 @@
 // answers its other calls meanwhile (as Verify's Yosys, packages/silinx-fpga/src/synth-open-node.js).
 import { Worker } from 'node:worker_threads';
 
-/** core/chip-checks.js chipResult(sources, top, options) from a worker thread, ended with it. (In a process that may not start
+/** core/chip-export.js chipRun(sources, top, options) from a worker thread, ended with it. (In a process that may not start
  *  threads, Node's permission model without --allow-worker: in the process.) */
 export async function chipInThread(sources, top, options) {
   const plain = sources.map(({ path, lang, role, text, vhdl2008 }) => ({ path, lang, role, text, vhdl2008 }));
-  if (process.permission?.has('worker') === false) return (await import('../core/chip-checks.js')).chipResult(plain, top, options);
+  if (process.permission?.has('worker') === false) return (await import('../core/chip-export.js')).chipRun(plain, top, options);
   const thread = new Worker(new URL('./chip-worker.js', import.meta.url), { workerData: { sources: plain, top, options } });
   try {
     return await new Promise((resolve, reject) => {

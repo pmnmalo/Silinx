@@ -6,7 +6,7 @@ import * as P from './projects.js';
 
 /** The tools that run a flow on the project's sources: the drawings checked before each. */
 export const FLOW_TOOLS = new Set(['check_syntax', 'check_constraints', 'simulate', 'try_it', 'verify', 'run_process', 'timing_paths',
-  'export_project', 'grade', 'c_simulation', 'c_cosimulation']);
+  'export_project', 'export_chip', 'grade', 'c_simulation', 'c_cosimulation']);
 
 /** The drawings of the tool's project checked before it runs (server/mcp.js): the lines to say (what was made again,
  *  the HDL files changed outside Silinx), [] for none or another tool. */

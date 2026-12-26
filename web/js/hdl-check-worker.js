@@ -10,9 +10,9 @@ const ready = loadInterfaces().catch(() => {});
 self.onmessage = async ({ data: { id, job, chip } }) => {
   await ready;
   let out;
-  // (Check for a Chip's run, #11127, in a Worker of its own: its checks loaded with it)
+  // (Check for a Chip's run, #11127, and a chip project's export, #11128, in a Worker of its own: its checks loaded with it)
   if (chip) {
-    try { out = { id, result: (await import('/core/chip-checks.js')).chipResult(chip.sources, chip.top) }; } catch (e) { out = { id, error: e.message }; }
+    try { out = { id, result: (await import('/core/chip-export.js')).chipRun(chip.sources, chip.top, chip.options) }; } catch (e) { out = { id, error: e.message }; }
     self.postMessage(out);
     return;
   }

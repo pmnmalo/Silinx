@@ -1,10 +1,15 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The MCP server's Check for a Chip (#11127, server/mcp.js): a module checked for a chip's flow, as the interface's command
-// does it (core/chip-checks.js, the same messages): Check Syntax first, whose errors stop it.
+// does it (core/chip-checks.js, the same messages): Check Syntax first, whose errors stop it. And a module's project for a
+// chip's flow (#11128, core/chip-export.js), as Export Project (.zip)…'s LibreLane (chip).
+import fs from 'node:fs';
 import { toolError, elaborateView, diagLine, diagJson, diagMessage, STR, PROJECT } from './mcp-util.js';
 import { makeMessage, messageData } from '../core/message.js';
+import { PERIOD, PROCESSES, periodError, periodNote, processOf } from '../core/chip-process.js';
 
 const PROCESS = 'Check for a Chip';
+/** The flows a chip's project is made for (core/chip-export.js). */
+const FLOWS = { librelane: 'a LibreLane project' };
 
 export const CHIP_TOOLS = [
   {
@@ -33,6 +38,42 @@ export const CHIP_TOOLS = [
       const messages = [...r.diags.map(d => diagMessage(d, { process: PROCESS })), messageData(makeMessage({ text: lines.at(-1), severity: r.ok ? 'ok' : 'error', source: 'check', process: PROCESS }))];
       return { untrusted: r.diags.length || r.notes.length ? 'the check\'s messages, which quote the design\'s names and files' : undefined, text: lines.join('\n'),
         data: { project: name, module: view.top, ok: r.ok, checked: !r.unchecked, errors: errors.map(diagJson), warnings: warnings.map(diagJson), notes: r.notes, reset: r.reset && { port: r.reset.name, active: r.reset.high ? 'high' : 'low' }, resets: r.resets.map(x => ({ port: x.name, active: x.high ? 'high' : 'low', ...(x.of ? { sets: x.of } : {}) })), messages }, isError: false };
+    },
+  },
+  {
+    name: 'export_chip', title: 'Export a chip\'s project (.zip)',
+    description: 'Write a module as a project for a chip\'s flow, a .zip in the exchange folder (the user\'s Downloads, or SILINX_MCP_FOLDER), as Export Project (.zip)…\'s LibreLane (chip): its flat Verilog, LibreLane\'s settings, the timing constraints, a README. Check Syntax and check_chip run first: with an error, no file. For a design of one clock, or of none.',
+    inputSchema: { type: 'object', properties: {
+      project: PROJECT, module: STR('The module to make a chip of (default: the project\'s top).'), node: STR('The bench\'s FPGA whose module it is, of several (its own of that name).'),
+      flow: { type: 'string', enum: Object.keys(FLOWS), description: 'The flow whose project it is (default librelane).' },
+      clock_period: { type: 'number', description: `The clock's period, ns (default ${PERIOD}).` },
+      process: { type: 'string', enum: PROCESSES.map(p => p.id), description: 'The chip\'s process: those tried (default sky130).' },
+      path: STR('The .zip to write, in the exchange folder: its name (cnt-librelane.zip), a path in it, or an absolute path inside it; it must not exist yet.'),
+    }, required: ['project', 'path'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false },
+    async run({ project: name, module: mod, node = null, flow = 'librelane', clock_period: period = PERIOD, process: on = PROCESSES[0].id, path: to }) {
+      if (!Object.hasOwn(FLOWS, flow)) throw toolError(`flow: one of ${Object.keys(FLOWS).join(', ')}`);
+      if (periodError(period)) throw toolError(`clock_period: ${periodError(period)}`);
+      if (!processOf(on)) throw toolError(`process: one of ${PROCESSES.map(p => p.id).join(', ')}`);
+      const { exchangePath, exchangeDir, writeExchange } = await import('./mcp-transfer.js');
+      const file = await exchangePath(to, 'path');
+      if (!/\.zip$/i.test(file)) throw toolError(`path: '${to}' is not a .zip`);
+      const taken = `'${file}' exists: an export does not replace a file (give another path)`;
+      if (fs.existsSync(file)) throw toolError(taken);
+      const view = await elaborateView(name, { top: mod, lint: false, hierarchy: true, device: node, one: true });
+      let r = { ok: false, diags: view.diags.filter(d => d.severity === 'error'), notes: [] };
+      if (!r.diags.length) {
+        const { chipInThread } = await import('./chip-thread.js');
+        try { r = await chipInThread(view.srcs, view.top, { export: { kind: flow, period: +period, process: on } }); } catch (e) { throw toolError(e.message); }
+      }
+      const said = [...r.diags.map(diagLine), ...r.notes];
+      if (!r.ok) throw toolError(`no file made: <${view.top}>${r.diags.some(d => d.severity === 'error') ? ' cannot be made as a chip' : `: ${r.unchecked}`}\n${said.join('\n')}`);
+      const [{ createZip }, { NODE_CODEC }] = await Promise.all([import('../core/zip.js'), import('./impl-routes.js')]);
+      const zip = await createZip(r.files.map(f => ({ path: f.path, data: f.text })), NODE_CODEC);
+      await writeExchange(file, zip, { taken });
+      return { untrusted: said.length ? 'the check\'s messages, which quote the design\'s names and files' : undefined,
+        text: [...said, `Exported <${view.top}> of '${name}' as ${FLOWS[flow]}: ${file} (${zip.length} bytes).`, ...(r.clock ? [periodNote(period)] : [])].join('\n'),
+        data: { project: name, flow, module: view.top, clock: r.clock, path: file, folder: exchangeDir(), bytes: zip.length, files: r.files.map(f => f.path), warnings: r.diags.map(diagJson) } };
     },
   },
 ];

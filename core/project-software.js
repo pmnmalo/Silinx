@@ -3,7 +3,8 @@
 // .xise and its sources); not yet an AMD Vivado project (.xpr) nor an Intel Quartus one (.qpf, .qsf): those are shown
 // disabled, their reason their tip, never a choice that fails.
 //
-//   SOFTWARE: [{ id, label, reason? }]   (id: an export's kind, server/project-zip.js; reason: why it is disabled)
+//   SOFTWARE: [{ id, label, reason?, chip? }]   (id: an export's kind, server/project-zip.js; reason: why it is disabled;
+//     chip: a chip's flow, an export's alone)
 //   projectFile(paths, software?), detectProject(paths, software?): the project of a zip's (or a folder's) files, as the
 //     import reads it (#8837: Import Project… has no Software: row, the software found in what is chosen): a silinx.json
 //     first, then a .xise, a .xpr, a .qpf or a .qsf.
@@ -13,11 +14,13 @@ import { VIEW_KINDS } from './drawing-kinds.js';
 export const SOFTWARE = Object.freeze([
   { id: 'silinx', label: 'Silinx' },
   { id: 'xilinx', label: 'Xilinx ISE' },
+  // (a chip's flow: a design's project, made of one module, never imported, #11128: core/chip-export.js)
+  { id: 'librelane', label: 'LibreLane (chip)', chip: true },
   { id: 'vivado', label: 'AMD Vivado', reason: 'Silinx does not read or write an AMD Vivado project (.xpr) yet.' },
   { id: 'quartus', label: 'Intel Quartus', reason: 'Silinx does not read or write an Intel Quartus project (.qpf, .qsf) yet.' },
 ].map(Object.freeze));
 
-/** The software Silinx reads and writes a project of (an export's kinds). */
+/** The software Silinx writes a project of (an export's kinds). */
 export const SUPPORTED = Object.freeze(SOFTWARE.filter(s => !s.reason).map(s => s.id));
 
 // each software's project file (its marker), in the order a project of several is taken: silinx.json first (a Silinx
