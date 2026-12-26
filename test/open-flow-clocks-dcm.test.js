@@ -103,3 +103,23 @@ for (const [part, pkg] of [['xc3s100e', 'cp132'], ['xc3s250e', 'cp132'], ['xc3s5
     assert.doesNotMatch(routed, /_TO_OMUX/);
   });
 }
+
+// A DCM's clock on a pad that does not reach it on a dedicated path (#11219): the pad B8, which reaches another of the device's
+// DCMs, and the DCM on its site by the UCF. Said once, by nextpnr or by Silinx (nextpnr 1.7.0 misses some), with the site's own pads.
+for (const [part, pkg, site, pads] of [['xc3s250e', 'cp132', 'DCM_X1Y1', 'B9, A9, A10, C9'], ['xc3s500e', 'fg320', 'DCM_X1Y1', 'B10, A10, D10, E10'], ['xc3s1200e', 'fg320', 'DCM_X0Y1', 'K3, K4, K6, K5']]) {
+  test(`the open flow: a DCM of the ${part.toUpperCase()}-${pkg.toUpperCase()} on ${site}, its CLKIN from B8 through general routing, said once (#11219)`, { timeout: 300000 }, () => {
+    const dir = path.join(tmp, `dcm-far-${part}`);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(path.join(ROOT, 'test/fixtures/open-flow/feat_dcm/top.vhd'), path.join(dir, 'top.vhd'));
+    fs.writeFileSync(path.join(dir, 'top.ucf'), `NET "clk" LOC = "B8" | IOSTANDARD = LVCMOS33 ;\nNET "clk" CLOCK_DEDICATED_ROUTE = FALSE ;\nINST "u_dcm" LOC = "${site}" ;\n`);
+    fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ name: `dcm-far-${part}`, version: 1, device: { family: 'spartan3e', part, package: pkg, speed: '-4' }, top: 'top',
+      files: [{ path: 'top.vhd', lang: 'vhdl', role: 'design' }], constraints: 'top.ucf' }));
+    const r = openFlow(dir, path.join(dir, 'out'));
+    assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+    assert.match(r.stdout, /top\.bit: complete \(every feature in the bit database\)/);
+    assert.deepEqual(r.warnings, [`WARNING:nextpnr - DCM u_dcm: its CLKIN comes from the pad B8 through general routing: only ${pads} reach its CLKIN on a dedicated path.`]);
+    const routed = fs.readFileSync(path.join(dir, 'out', 'routed.xdl'), 'utf8');
+    assert.match(routed, new RegExp(`^inst "u_dcm" "DCM",placed \\S+ ${site} `, 'm'));
+    assert.match(padNet(routed, 'clk'), GENERAL);
+  });
+}
