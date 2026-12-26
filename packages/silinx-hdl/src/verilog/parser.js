@@ -889,6 +889,8 @@ class Parser {
     }
     const net = kw === 'reg' || kw === 'logic' || kw === 'integer' || kw === 'time' || kw === 'real' ? 'reg' : 'wire';
     const wired = WIRED[kw];
+    // a net's value in its declaration: a continuous assignment, IEEE 1800-2017 10.3.1 (output y; wire y = a & b; too, #11161)
+    const drive = (name, value, loc) => items.push({ kind: 'assign', target: { op: 'ref', name }, value, delay: null, loc });
     do {
       const loc = this.loc();
       const name = this.ident();
@@ -901,7 +903,7 @@ class Parser {
       if (pe) {
         if (type.range || type.kind !== 'logic') { pe.decl.type = t; pe.type = t; }
         pe.decl.net = net;
-        if (init) pe.decl.init = init;
+        if (init && net === 'wire') drive(name, init, loc); else if (init) pe.decl.init = init;
         continue;
       }
       const port = local ? null : this.portNames.get(name);
@@ -914,12 +916,13 @@ class Parser {
         if (wired) port.wired = wired;
         if (attrs) port.attrs = { ...port.attrs, ...attrs };
         if (kw === 'supply0' || kw === 'supply1') port.net = kw;
-        if (init) items.push({ kind: 'process', label: null, sens: null, initial: true, decls: [], body: [{ kind: 'assign', target: { op: 'ref', name }, value: init, nonblocking: false, delay: null }], loc });
+        if (init && net === 'wire') drive(name, init, loc);
+        else if (init) items.push({ kind: 'process', label: null, sens: null, initial: true, decls: [], body: [{ kind: 'assign', target: { op: 'ref', name }, value: init, nonblocking: false, delay: null }], loc });
         continue;
       }
       if (net === 'wire' && init) {
         decls.push({ kind: 'signal', name, type: t, init: null, net, loc, ...(wired ? { wired } : {}) });
-        items.push({ kind: 'assign', target: { op: 'ref', name }, value: init, delay: null, loc });
+        drive(name, init, loc);
       } else {
         if (kw === 'supply0') init = { op: 'int', value: '0' };
         if (kw === 'supply1') init = { op: 'lit', bits: '1', signed: false, sized: true };
