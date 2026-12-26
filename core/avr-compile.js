@@ -2,15 +2,16 @@
 // Compile Firmware needs besides arduino-cli itself (server/avr-compile.js): the node's sketch (its folder's C and C++,
 // a hand-written sketch or the one a drawing generates, core/drawing-code.js), its board's FQBN, the .hex it makes, and
 // the compiler's messages as the console says them, by the project's file and line. Isomorphic ES module, no DOM.
-import { boardKind, boardLangError, mcuBoard } from './bench-doc.js';
+import { MCU_BOARDS, boardKind, boardLangError, mcuBoard } from './bench-doc.js';
 import { relInNode, builtFirmwarePath } from './bench-layout.js';
 import { compiles } from './device-classes.js';
 import { avrAssemble, avrMessage, avrNames } from './avr-asm.js';
 
-/** The boards arduino-cli compiles for (a sketch), and Silinx's AVR assembler assembles for (an .asm, #5933): their Fully Qualified Board Name (the Arduino AVR core's, arduino:avr). */
-export const AVR_FQBN = { 'arduino-uno': 'arduino:avr:uno', 'arduino-nano': 'arduino:avr:nano:cpu=atmega328', 'arduino-mega': 'arduino:avr:mega:cpu=atmega2560', 'arduino-leonardo': 'arduino:avr:leonardo', 'arduino-pro-mini': 'arduino:avr:pro:cpu=16MHzatmega328', 'arduino-pro-mini-3v3': 'arduino:avr:pro:cpu=8MHzatmega328', 'pro-micro': 'arduino:avr:leonardo', 'pro-micro-3v3': 'arduino:avr:leonardo' };
-/** What arduino-cli is told of a board whose FQBN is another's, at another clock (#10430: Arduino's core has no Pro Micro). */
-export const AVR_PROPERTIES = { 'pro-micro-3v3': ['build.f_cpu=8000000L'] };
+/** The boards arduino-cli compiles for (a sketch), and Silinx's AVR assembler assembles for (an .asm, #5933): their Fully Qualified
+ *  Board Name (the Arduino AVR core's, arduino:avr), their rows' `fqbn` (core/boards-mcu.js). */
+export const AVR_FQBN = Object.fromEntries(MCU_BOARDS.filter((b) => b.fqbn).map((b) => [b.id, b.fqbn]));
+/** What arduino-cli is told of a board whose FQBN is another's, at another clock (#10430): its row's `cliProperties`. */
+export const AVR_PROPERTIES = Object.fromEntries(MCU_BOARDS.filter((b) => b.cliProperties).map((b) => [b.id, b.cliProperties]));
 /** The Arduino core arduino-cli needs (`arduino-cli core install arduino:avr`). */
 export const AVR_CORE = 'arduino:avr';
 // a sketch's files, as the Arduino IDE builds them (its .ino joined into one, the others compiled and linked with it)
