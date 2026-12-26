@@ -56,10 +56,10 @@ export class Ports {
   registers(p) {
     const { mcu } = this, { cpu, regs } = mcu, port = regs[`PORT${p}`];
     mcu.register(`PORT${p}`, { read: () => this.read(p) });
+    // (PORTB's mismatch: ended by a read, an instruction's before its write too; MOVFF has none, section 9.2)
     cpu.writeHooks[port] = (v) => {
       cpu.mem[regs[`LAT${p}`]] = v & mcu.device.writable[port];
       this.update();
-      if (p === 'B') { this.read('B'); this.compareB(); }   // (a write ends the mismatch too)
       return true;
     };
     mcu.register(`LAT${p}`, { written: () => this.update() });
