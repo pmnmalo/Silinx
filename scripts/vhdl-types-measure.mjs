@@ -15,6 +15,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { primitiveEntities } from '../core/lint-vhdl-types.js';
+import { primitiveSources } from '../core/unisim.js';
 import { checkVhdlTypes } from '../core/vhdl-types.js';
 import '../core/c-hdl-ready.js';   // (viewHdl of a C source)
 import { viewHdl, isView, isCSource } from '../core/view-hdl.js';
@@ -189,7 +191,7 @@ for (const g of only) {
   const n = { designs: designs.length, lines: 0, values: 0, unknown: 0, unread: 0, found: 0, ms: 0 };
   for (const d of designs) {
     const t0 = performance.now();
-    const r = checkVhdlTypes(d.sources, { standard: d.standard || '93' });
+    const r = checkVhdlTypes(d.sources, { standard: d.standard || '93', primitive: primitiveEntities(primitiveSources(d.sources.map(s => ({ ...s, lang: 'vhdl' }))).map(s => ({ ...s, file: s.path }))) });
     const ms = performance.now() - t0, lines = d.sources.reduce((k, s) => k + s.text.split('\n').length, 0);
     n.ms += ms; n.lines += lines; n.values += r.count.values; n.unknown += r.count.unknown; n.unread += r.unread.length; n.found += r.findings.length;
     times.push({ name: `${g}: ${d.name}`, ms, lines });

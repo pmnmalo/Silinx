@@ -4,7 +4,7 @@ import { isAny, isInt, isVector } from './vhdl-types-ops.js';
 const MAX = 32;
 
 /** An expression as written, for a message; '' when it is long. */
-function written(e) {
+export function written(e) {
   const list = args => args.map(a => (a.f ? `${show(a.f)} => ` : '') + (a.e ? show(a.e) : 'open')).join(', ');
   const show = (x) => {
     switch (x.k) {
@@ -140,6 +140,12 @@ export function typeMessage(rule, d) {
       const { left, dir, right } = d.within, own = written(e), value = text(d.out), to = typeof d.into === 'string' ? d.into : written(d.into);
       return `Choice ${own && own !== value ? `${own}, ${value},` : value} is not in the range ${left.n} ${dir} ${right.n} of ${to || 'its target'}: an aggregate with others takes the indexes of its target.`;
     }
+    case 'port-length': {
+      const bits = n => `${n} ${d.unit}${n === 1 ? '' : 's'}`;
+      const own = d.entity != null && d.entity !== d.port;   // (a component that is not as its entity is, too)
+      return `${d.part ? `${d.part} of` : `Port ${d.param} of`} ${d.name} has ${bits(d.port)}${own ? ' in its component' : ''}, and ${written(e) || 'what is connected to it'} has ${d.actual}: connect ${bits(d.port)}${own ? `, or declare the component as the entity is, with ${d.entity}` : ''}.`;
+    }
+    case 'component-length': return `Port ${d.param} of ${d.name} has ${d.entity} ${d.unit}${d.entity === 1 ? '' : 's'} in its entity, and ${d.port} in its component: declare the component as the entity is.`;
     case 'range': return isAny(d.right) || words(d.set) === words(d.right) ? `A range goes over whole numbers or the values of an enumeration, not ${an(words(d.set))}.` : `A range's two bounds are of one type, and these are ${an(words(d.set))} and ${an(words(d.right))}.`;
     default: return `${place(rule, d)} ${an(wantedWords(d.wanted))}${rule === 'argument' ? ' here' : ''}, and ${is(e, d.set)}: ${convertHint(d.set, e, d.wanted)}.`;
   }

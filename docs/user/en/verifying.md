@@ -190,6 +190,10 @@ Two more errors are of a **choice's value**: a `case` choice that is a signal, a
 Two choices that Silinx takes are **warnings**, as ISE builds them wrong: in a `with … select`, one computed from a generic, a
 function or an array; in a `case`, one with a package's constant whose value is in the package's body. Write a literal, or a constant with a literal.
 
+A **vector connected to a port of another length** is an error too, in a VHDL port map: `p => v` with 8 bits for a port of 4.
+The message gives the two lengths, each instance's own when a generic sets them. For an instance of a component, the length is
+the component's; when the component is not as its entity is, the message says so.
+
 ## Timing
 
 After *Implement Design*, the **Static Timing Report** (the Silinx toolchain's or AMD Vivado's) gives

@@ -170,6 +170,13 @@ export const HINTS = [
       fix: "Escreva os índices do próprio destino: y(7 downto 4) <= (4 => e, others => '0'); ou, por posição a partir da esquerda, y(7 downto 4) <= ('0', '0', '0', e);" },
   },
   {
+    id: 'port-length', check: 'port-length', re: /^.+ of \S+ has \d+ (?:bit|element)s?(?:, and .+ has \d+: connect | in its (?:entity|component), and )/,
+    en: { explain: "In VHDL a port map connects each vector to one of the same length: a bit of the port goes with a bit of what is connected to it, and nothing is cut or filled with zeros. The length of a port may come from a generic, of the value the instance gives it. A component is a copy of its entity's declaration, so its ports have the same lengths. Other tools refuse this code too.",
+      fix: "Connect as many bits as the port has: a part of a longer vector, p => v(3 downto 0); for a shorter one, declare a signal of the port's length, give it its value (s <= '0' & v;) and connect it; for an output longer than what is wanted, connect a signal of its length and use a part of it. When the component is wrong, copy the entity's ports into it, or instantiate the entity itself: u : entity work.e port map (…);" },
+    pt: { explain: "Em VHDL um port map liga cada vetor a um do mesmo comprimento: um bit do porto vai com um bit do que lhe está ligado, e nada é cortado nem preenchido com zeros. O comprimento de um porto pode vir de um genérico, com o valor que a instância lhe dá. Um componente é uma cópia da declaração da sua entidade, por isso os seus portos têm os mesmos comprimentos. As outras ferramentas também recusam este código.",
+      fix: "Ligue tantos bits quantos o porto tem: uma parte de um vetor maior, p => v(3 downto 0); para um menor, declare um sinal com o comprimento do porto, dê-lhe o valor (s <= '0' & v;) e ligue-o; para uma saída maior do que a pretendida, ligue um sinal com o comprimento dela e use uma parte. Se o componente é que está errado, copie para ele os portos da entidade, ou instancie a própria entidade: u : entity work.e port map (…);" },
+  },
+  {
     id: 'width-mismatch', re: /^width mismatch: target is (\d+) bits, value is (\d+) bits/,
     en: { explain: "The target has $1 bits but the value has $2 bits. In VHDL both sides of an assignment must have the same number of bits (ISE stops with an error); in Verilog the value is silently cut or extended with zeros, which is usually a bug.",
       fix: "Make the widths equal: assign a slice (v(3 downto 0)), extend with resize(unsigned(x), $1) or '0' & x, or fix the declared range of one of the signals." },
