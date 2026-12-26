@@ -35,7 +35,8 @@ test('the Tang Nano 9K in the board data: its own pins, the breadboard\'s on its
   for (const x of [b, v]) for (const r of x.resources) for (const p of r.pins) assert.equal(r.pinIostandards?.[p] ?? r.iostandard, at18.includes(p) ? 'LVCMOS18' : 'LVCMOS33', `${x.id} ${r.name} ${p}`);
   assert.deepEqual(v.device, b.device);
   const vpins = Object.fromEntries(v.resources.map(r => [r.name, r.pins]));
-  assert.deepEqual(vpins, { ...OWN, ...breadboard, vga_red: J7.slice(0, 3), vga_green: J7.slice(3, 6), vga_blue: J7.slice(6, 8), vga_hsync: [J7[8]], vga_vsync: [J7[9]] });
+  assert.deepEqual(vpins, { ...OWN, ...breadboard, vga_red: J7.slice(0, 3), vga_green: J7.slice(3, 6), vga_blue: J7.slice(6, 8), vga_hsync: [J7[8]], vga_vsync: [J7[9]],
+    seg: ['76', '75', '74', '73', '72', '71', '70'], dp: ['37'], an: ['48', '49', '31', '32'] });   // (#10933)
   for (const r of [...b.resources, ...v.resources]) assert.equal(r.verified, !Object.keys({ ...breadboard, seg: 1, dp: 1, an: 1 }).includes(r.name) && !/^vga_/.test(r.name), r.name);
 });
 

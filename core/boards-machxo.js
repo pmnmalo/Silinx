@@ -153,7 +153,8 @@ export const MACHXO_BOARDS = [
 // no display, and its FT2232H's second channel reaches the FPGA only through two resistors not fitted (R15, R17): its
 // headers are landings, the examples' LEDs, switches and buttons on the Raspberry Pi header JP5 (its own when they are free,
 // #8481), their display on the Pmods PMOD0 and PMOD1 and their UART on PMOD2 (an adapter's), a breadboard's, as the
-// iCEBreaker's Pmods (#2517); vga's VGA on the same pins of PMOD0 and PMOD1 (crosslink-nx-evn-vga); none verified on a board. Its .bit
+// iCEBreaker's Pmods (#2517); vga's VGA on the same pins of PMOD0 and PMOD1 (crosslink-nx-evn-vga: its
+// display on PMOD2's and JP5's pins nothing else has, #10933); none verified on a board. Its .bit
 // from prjoxide, loaded into the SRAM by openFPGALoader -b crosslinknx_evn or the browser over WebUSB, through the FT2232H's JTAG.
 //
 // Lattice's Certus-NX Versa Evaluation Board (LFD2NX-VERSA-EVN: its LFD2NX-40-8BG256C), its pins from Lattice's user guide
@@ -185,7 +186,7 @@ const pmod = (what, where, dir = 'out') => ({ dir, iostandard: NX_IO, verified: 
 // the Raspberry Pi header JP5's GPIOs (bank 6, table 8.3), by the header's pin: the examples' LEDs on 3..13, switches on 15..24,
 // buttons on 29..33 (its ID EEPROM's 27, 28 left free)
 const RPI = { 3: 'L6', 5: 'L5', 7: 'M3', 8: 'M2', 10: 'L1', 11: 'L2', 12: 'R2', 13: 'R1', 15: 'P2', 16: 'P1', 18: 'K7', 19: 'N4', 21: 'K6', 22: 'K5', 23: 'N7', 24: 'P6',
-  29: 'K8', 31: 'L7', 32: 'L8', 33: 'M5' };
+  26: 'N5', 29: 'K8', 31: 'L7', 32: 'L8', 33: 'M5', 35: 'M6', 36: 'N6', 37: 'P5', 38: 'R3', 40: 'R4' };
 const rpi = nums => nums.map(n => RPI[n]);
 const NX_BREADBOARD = [
   // (its own LEDs, DIP switch and buttons, #8481, #8479: a top with LED_LOW, SW_LOW and BTN_LOW, led, sw and btn the board's
@@ -214,6 +215,11 @@ const NX_BOARD = nexusBoard(NX_DEVICE, 'The LIFCL-40-9BG400C; the first boards\'
 // the display's pins on PMOD0 and PMOD1, and the VGA's (certus-nx-versa-vga's and crosslink-nx-evn-vga's)
 const NX_SEGMENTS = ['PMOD0 pins 1..4, 7..9', 'PMOD0 pin 10', 'PMOD1 pins 1..4'], NX_VGA = ['PMOD0 pins 1..3', 'PMOD0 pins 4, 7, 8', 'PMOD0 pins 9, 10', 'PMOD1 pin 1', 'PMOD1 pin 2'];
 
+// the display of the CrossLink-NX's + VGA (#10933): PMOD2's pins after its UART's (bank 7, fixed at 3.3 V; 9 and 10 bank 0) and
+// JP5's last GPIOs (bank 6), banks 0 and 6 at 3.3 V by their jumpers' default (FPGA-EB-02028's table 3.1), nothing else of the
+// board on any of them by its tables and its schematic; JP5's 27 and 28, its ID EEPROM's, still free
+const NX_VGA_DISPLAY = segments(pmod, [...PMOD2.slice(2), ...rpi([26, 35, 36, 37, 38, 40])], ['PMOD2 pins 3, 4, 7..10 and JP5\'s pin 26', 'JP5\'s pin 35', 'JP5\'s pins 36, 37, 38, 40']);
+
 const CV_SOURCE = 'Lattice FPGA-EB-02032 (Certus-NX Versa Evaluation Board User Guide, 1.2): its schematic (Rev B) and its tables of the clocks, LEDs, display, switches, buttons and Pmods';
 const CV_SOURCE_URL = 'https://www.latticesemi.com/products/developmentboardsandkits/certus_nx_versa_eval';
 // its Pmods' pins 1..4, 7..10 (the schematic's sheets of banks 2 and 6)
@@ -236,12 +242,12 @@ const CV_BREADBOARD = [
 const CV_BOARD = nexusBoard({ family: 'certusnx', part: 'lfd2nx-40', package: 'bg256', speed: '-8' }, 'The LFD2NX-40-8BG256C; the LFD2NX-VERSA-B-EVN is the same board without its Ethernet PHYs.',
   'SPI flash U26', 'certusnx_versa_evn', CV_SOURCE, CV_SOURCE_URL);
 // a board and its + VGA: the examples' display on its PMOD0 and PMOD1, or a VGA's wiring in its place
-const pair = (id, name, board, own, P0, P1) => [
+const pair = (id, name, board, own, P0, P1, vgaDisplay = []) => [
   { id, name, ...board, resources: [...own, ...segments(pmod, [...P0, ...P1], NX_SEGMENTS)] },
-  { id: `${id}-vga`, name: `${name} + VGA`, ...board, resources: [...own, ...vga(pmod, [...P0, ...P1], NX_VGA)] },
+  { id: `${id}-vga`, name: `${name} + VGA`, ...board, resources: [...own, ...vga(pmod, [...P0, ...P1], NX_VGA), ...vgaDisplay] },
 ];
 
 export const NEXUS_BOARDS = [
-  ...pair('crosslink-nx-evn', 'Lattice CrossLink-NX Evaluation Board', NX_BOARD, [...NX_OWN, ...NX_BREADBOARD, ...NX_UART], PMOD0, PMOD1),
+  ...pair('crosslink-nx-evn', 'Lattice CrossLink-NX Evaluation Board', NX_BOARD, [...NX_OWN, ...NX_BREADBOARD, ...NX_UART], PMOD0, PMOD1, NX_VGA_DISPLAY),
   ...pair('certus-nx-versa', 'Lattice Certus-NX Versa Evaluation Board', CV_BOARD, [...CV_OWN, ...CV_BREADBOARD], CV_PMOD0, CV_PMOD1),
 ];

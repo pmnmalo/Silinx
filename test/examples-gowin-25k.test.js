@@ -34,6 +34,20 @@ test('the examples on the Tang Primer 25K: all of them, every port with a pin; a
   assert.equal(exampleBoard('vga-fpga', T25K).board, 'tangprimer25k-vga');
 });
 
+// (#10933: the examples with the display on the + VGA board, whose build stopped at its ports with no pin before; no reference of Apicula's)
+for (const name of ['isqrt-fpga', 'selftest-fpga']) test(`#10933 example ${name} on the Tang Primer 25K + VGA: every port with a pin, its .fs built, nextpnr's warnings of general routing alone`, { timeout: 600000 }, async () => {
+  const t = { board: 'tangprimer25k-vga' };
+  assert.deepEqual(exampleUcf(name, t).unmatched, []);
+  const { dir, project } = exampleProject(name, t, tmp), job = await silinxFlow(dir, project, ['synth', 'translate', 'par', 'bitgen']), log = job.lines.join('\n');
+  assert.equal(job.status, 'ok', log.slice(-3000));
+  assert.ok(job.lines.includes('Device: gw5a-25a-1mg121: nextpnr-himbaechel-gowin and gowin_pack.'), log.slice(0, 2000));
+  assert.match(log, /Clock clk: [\d.]+ MHz \(met, 50 MHz asked\)/);
+  assert.ok(fs.existsSync(path.join(dir, 'build', `${project.top}.fs`)));
+  const warnings = job.lines.filter(l => /warning/i.test(l));
+  assert.deepEqual(warnings.filter(l => !FALLBACK.test(l)), []);
+  assert.equal(warnings.length, DEDICATED[name], warnings.join('\n'));
+});
+
 describe('the examples on the Tang Primer 25K', { concurrency: 2 }, () => {
   for (const name of BUILT) {
     test(`example ${name} on the Tang Primer 25K: a CST from the board, the Silinx toolchain builds its .fs, Apicula's byte for byte`, { timeout: 600000 }, async () => {
