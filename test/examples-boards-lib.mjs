@@ -46,11 +46,12 @@ export function boardTests(boards, { variant = null } = {}) {
 }
 
 // (#2517) the examples on the iCEBreaker: the display and the switches on its Pmods, vga on its PmodVGA; the ports the
-// board has no pin for (5 LEDs, 3 buttons, the PmodSWT's 4 switches), each warned, by Silinx and by nextpnr; on the iCEstick
+// board has no pin for (5 LEDs, three more on the pins of switches 1 to 3 in stopwatch and uart, which leave them free, #10934; 3 buttons, the PmodSWT's
+// 4 switches), each warned, by Silinx and by nextpnr; on the iCEstick
 // (#6637) too. (#6638) the UPduino v3's: every port of the two it builds on a pin of its headers, no warning
 const LEDS = ['led[5]', 'led[6]', 'led[7]'];
-const ICEBREAKER_NO_PIN = { 'gates-fpga': [], 'traffic-fpga': LEDS, 'blinky-fpga': LEDS, 'pong-fpga': ['btn[3]', ...LEDS], 'stopwatch-fpga': ['btn[3]', ...LEDS], 'clock-fpga': ['btn[3]', ...LEDS],
-  'vga-fpga': ['sw', 'btn[3]'], 'isqrt-fpga': ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]'], 'uart-fpga': LEDS, 'micro80-fpga': ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]', ...LEDS], 'lock-fpga': LEDS,
+const ICEBREAKER_NO_PIN = { 'gates-fpga': [], 'traffic-fpga': LEDS, 'blinky-fpga': LEDS, 'pong-fpga': ['btn[3]', ...LEDS], 'stopwatch-fpga': ['btn[3]'], 'clock-fpga': ['btn[3]', ...LEDS],
+  'vga-fpga': ['sw', 'btn[3]'], 'isqrt-fpga': ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]'], 'uart-fpga': [], 'micro80-fpga': ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]', ...LEDS], 'lock-fpga': LEDS,
   'selftest-fpga': ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]', 'btn[3]', ...LEDS] };
 // (#6637) the iCEstick: its 8 switches and 4 buttons on its headers, its 5 LEDs: led[5..7] alone warned (none on gates, vga
 // and isqrt, which light no more than 5); its HX1K's .bin

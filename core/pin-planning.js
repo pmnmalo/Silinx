@@ -22,7 +22,7 @@ export function pinsError({ device, board = null, assignments, text }) {
   const used = new Map();
   for (const [net, a] of Object.entries(assignments)) {
     const k = String(a.loc).toUpperCase();
-    if (used.has(k)) return `The pin ${a.loc} is given to ${used.get(k)} and ${net}${bothPartsSaid(board, k)}.`;
+    if (used.has(k)) return `The pin ${a.loc} is given to ${used.get(k)} and ${net}${bothPartsSaid(board, k, [used.get(k), net])}.`;
     used.set(k, net);
   }
   const format = constraintsFormatOf(device);

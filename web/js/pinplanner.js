@@ -325,7 +325,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
     const u = used();
     const dup = [...u.entries()].filter(([, v]) => v.length > 1);
     // (a message the console's, not its status line's, #2784: once, until the pins in question change; saved, the tab's mark)
-    const dups = dup.map(([k]) => `${k}${bothPartsSaid(board, k)}`).join(', ');
+    const dups = dup.map(([k, nets]) => `${k}${bothPartsSaid(board, k, nets)}`).join(', ');
     if (dups && dups !== lastDups) app.log(`I/O Pin Planning: pins assigned more than once: ${dups}.`, 'warn');
     lastDups = dups;
     if (!target) pj.constraints = S.project.constraints ||= `constraints/top${constraintsExt(pj.device)}`;

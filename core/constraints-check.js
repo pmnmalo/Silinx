@@ -140,7 +140,7 @@ function pinDiagnostics(id, model, { device, board, lineOf, iostandards }) {
       const pin = String(a.loc).toUpperCase(), bad = device && packagePinError(a.loc, device.package);
       if (bad) err(`${PIN_COMMAND[id]} ${net}: ${bad}`);
       const prev = taken.get(pin);
-      if (prev && prev.net !== net) err(`${PIN_COMMAND[id]} ${net}: the pin ${a.loc} is given to ${prev.net} too (line ${prev.line})${bothPartsSaid(board, pin)}`);
+      if (prev && prev.net !== net) err(`${PIN_COMMAND[id]} ${net}: the pin ${a.loc} is given to ${prev.net} too (line ${prev.line})${bothPartsSaid(board, pin, [prev.net, net])}`);
       else taken.set(pin, { net, line });
       if (!bad && onBoard && !onBoard.has(pin)) warn(`${PIN_COMMAND[id]} ${net}: the pin ${a.loc} is on no resource of the ${board.name}`);
     }

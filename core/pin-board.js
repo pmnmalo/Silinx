@@ -37,7 +37,9 @@ export const groupTitle = (res) => res.when ?? (res.group === 'LEDs' && res.plac
 /** The board's resource of a pin and its index: { res, idx } or null; of a pin of two resources (#8770: the Tang Nano
  *  20K's J5, a breadboard's LD2 and its display's AN0), the one the net `net` on it is named after (an<0>; a spare part, #10932: sw<4>), else the first. */
 export function resourceOfPin(board, loc, net = null) {
-  const L = String(loc || '').toUpperCase(), name = String(net ?? '').toLowerCase().replace(/<.*$/, '');
+  const L = String(loc || '').toUpperCase(), name = String(net ?? '').toLowerCase().replace(/<.*$/, ''), bit = /<(\d+)>$/.exec(String(net ?? ''))?.[1];
+  const spare = name && spareAtPin(board, loc, (n) => n === name, bit === undefined ? null : Number(bit));
+  if (spare) return spare;
   let first = null;
   for (const res of board?.resources || []) {
     const idx = res.pins.findIndex((p) => p.toUpperCase() === L);
@@ -45,7 +47,7 @@ export function resourceOfPin(board, loc, net = null) {
     if (!name || res.name.toLowerCase() === name) return { res, idx };
     first ??= { res, idx };
   }
-  return (name && spareAtPin(board, loc, (n) => n === name)) || first;
+  return first;
 }
 
 /**

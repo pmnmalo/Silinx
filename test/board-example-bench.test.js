@@ -146,7 +146,7 @@ test('#10324 blinky tried on the bench: the display\'s zeros on the Tang Nano 20
 });
 
 // (the board alone on the bench: its own switches, those on other parts' pins, #10932, with them)
-test('#11036 isqrt with the board alone on the bench: SW4, on another part\'s pin, is there (16: its root 4); uart on the Tang Nano 1K has its serial port', async () => {
+test('#11036 isqrt with the board alone on the bench: SW4, on another part\'s pin, is there (16: its root 4); uart has its serial port on the Tang Nano 1K and the OrangeCrab', async () => {
   const alone = async (name, board, controls = []) => {
     const project = `T${++made}`;
     await call('new_project_from_example', { name: project, example: name, board });
@@ -156,8 +156,10 @@ test('#11036 isqrt with the board alone on the bench: SW4, on another part\'s pi
     assert.deepEqual([r.data.warnings, r.data.errors], [[], []], `${name} on ${board}`);
     return /'s board: ([^\n]*)\.$/m.exec(r.text)[1];
   };
-  for (const board of ['step-mxo2', 'tangnano4k', 'tangnano1k']) assert.match(await alone('isqrt-fpga', board, ['SW4']), /; display 0400$/, board);
+  for (const board of ['step-mxo2', 'tangnano4k', 'tangnano1k', 'orangecrab']) assert.match(await alone('isqrt-fpga', board, ['SW4']), /; display 0400$/, board);
   assert.match(await alone('uart-fpga', 'tangnano1k'), /; serial nothing sent$/);
+  // (the OrangeCrab's serial port on its LD0's and LD1's pins, #10934: neither lit by it)
+  assert.match(await alone('uart-fpga', 'orangecrab'), /^LEDs off; .*; serial nothing sent$/);
 });
 
 // a button's levels: from the board's 3V3, pulled down when released; to GND, pulled up, where BTN_LOW (the Tang Nano 4K)
@@ -420,6 +422,31 @@ test('#10934 a project made on the OrangeCrab + VGA before: its constraints with
   const { ex, files } = example('traffic-fpga'), pj = { ...ex, board: 'orangecrab-vga', device: resolveBoard('orangecrab-vga').device, constraints: 'constraints/traffic.lpf' };
   const before = exampleUcf('traffic-fpga', { board: 'orangecrab-vga' }).text.split('\n').filter((l) => !/"led\[[3-7]\]"/.test(l)).join('\n');
   assert.match(before, /"led\[2\]" SITE "J3"/);
+  const had = { ...files, [pj.constraints]: before }, bench = await exampleBoardBench(pj, had, { constraints: before });
+  assert.equal(count(JSON.parse(bench)).led, undefined);
+  assert.deepEqual((await untouchedBench(bench, pj, had))?.ownPins, false);
+});
+
+// (#10934: the parts on pins others of the board have, on the bench: the iCEBreaker's and the OrangeCrab's)
+test('#10934 the bench of the examples they complete: each part on its pin, none on a pin of another; tried: isqrt on the OrangeCrab with sw 5 on 0, and traffic\'s LEDs', async () => {
+  const locs = (m, port, bits, pin) => { const pins = partDefOf(m.parts.find((p) => p.id === 'F1')).pins; return bits.map((k) => {
+    const p = m.parts.find((x) => new RegExp(`^${port}\\[?${k}\\]?$`).test(x.label ?? '')), on = netOf(m, `${p.id}.${pin}`).filter((n) => !/\./.test(n));
+    return [on.length, String(pins.find((q) => q.name === on[0])?.loc ?? on[0]).toUpperCase()];
+  }); };
+  const one = (pins) => pins.map((p) => [1, p]);
+  const uart = await benchOf('uart-fpga', 'icebreaker'), traffic = await benchOf('traffic-fpga', 'orangecrab'), isqrt = await benchOf('isqrt-fpga', 'orangecrab'), gates = await benchOf('gates-fpga', 'orangecrab-vga');
+  assert.deepEqual(locs(uart, 'led', [5, 6, 7], 1), one(['38', '34', '31']));           // (active high: from the pin to GND)
+  assert.deepEqual(locs(traffic, 'led', [3, 4, 5, 6, 7], 2), one(['N15', 'N17', 'M18', 'B10', 'C9']));   // (active low: from 3V3 to the pin)
+  assert.deepEqual(locs(isqrt, 'sw', [4, 5, 6, 7], 1), one(['N15', 'N17', 'M18', 'C10']));
+  assert.deepEqual(locs(gates, 'sw', [1, 2, 3], 1), one(['B9', 'B10', 'C9']));
+  for (const m of [uart, traffic, isqrt, gates]) assert.deepEqual(checkCircuit(m).filter((d) => d.severity !== 'info'), []);
+  const shown = {}, r = await tried('isqrt-fpga', 'orangecrab', 8.5, { 'sw[5]': true });
+  for (const x of [...r.lit].map((s) => /^digit(\d)_([a-g])$/.exec(s)).filter(Boolean)) (shown[x[1]] ??= []).push(x[2]);
+  assert.equal([3, 2, 1, 0].map((k) => DIGIT[(shown[k] ?? []).sort().join('')]).join(''), '0507');
+});
+test('#10934 a project made on the OrangeCrab before: traffic\'s constraints without LEDs 3 to 7, its bench made as it was', async () => {
+  const { ex, files } = example('traffic-fpga'), pj = { ...ex, board: 'orangecrab', device: resolveBoard('orangecrab').device, constraints: 'constraints/traffic.lpf' };
+  const before = exampleUcf('traffic-fpga', { board: 'orangecrab' }).text.split('\n').filter((l) => !/"led\[[3-7]\]"/.test(l)).join('\n');
   const had = { ...files, [pj.constraints]: before }, bench = await exampleBoardBench(pj, had, { constraints: before });
   assert.equal(count(JSON.parse(bench)).led, undefined);
   assert.deepEqual((await untouchedBench(bench, pj, had))?.ownPins, false);
