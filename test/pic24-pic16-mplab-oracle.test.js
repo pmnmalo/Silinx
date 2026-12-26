@@ -3,7 +3,8 @@
 // timers, the USART's transmitter) run in the emulator against the traces MPLAB X's simulator made of the same .hex
 // (traces/<name>.trace, by scripts/pic16-mplab-traces.mjs on the user's computer), row by row, the first divergence said. A
 // program with no trace yet is skipped, said why. The assembler, the trace's format, the comparison, MDB's command files
-// and the reading of its output are tested here on traces made from the emulator itself: they say nothing of MPLAB X.
+// and the reading of its output are tested here on traces made from the emulator itself: they say nothing of MPLAB X. The
+// PIC16F628A's the same (#10878, test/fixtures/pic16f628a-mplab).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +12,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { TABLE, texts } from './pic24-pic16-lib.mjs';
-import { DIR, CORE, assemble, program, programNames, load, silinxRow, step, formatTrace, parseTrace, compareTrace, divergenceText, mdbCommands, mdbReads, parseMdbLog, sha256 } from './pic24-pic16-trace-lib.mjs';
+import { divergenceText, sha256 } from './pic24-byte-trace-lib.mjs';
+import { ORACLES, step } from './pic24-pic16-trace-lib.mjs';
+
+const { DIR, CORE, assemble, program, programNames, load, silinxRow, formatTrace, parseTrace, compareTrace, mdbCommands, mdbReads, parseMdbLog } = ORACLES.PIC16F877A;
 
 const PROGRAMS = programNames().map(program), named = (name) => PROGRAMS.find((p) => p.name === name);
 
@@ -150,15 +154,57 @@ test('#5506 MDB\'s output read back, an address and bytes or bytes alone; a read
   assert.throws(() => parseMdbLog('Error: unknown command', []), /no row in MDB's output/);
 });
 
+// ---- the PIC16F628A (#10878): its own programs, and four of the PIC16F877A's
+const F628A = ORACLES.PIC16F628A, OF628A = F628A.programNames().map(F628A.program);
+
+test('#10878 the PIC16F628A\'s programs: each reaches its end with no warning, its registers what it says; its own traces compared with no divergence', () => {
+  // (0x20 on, as the programs' comments have them; the PIC16F877A's as above)
+  const RAM = {
+    alu: [0, 0x73, 0x70, 0xf1, 0x71, 0, 0, 0x1f, 0, 0, 0xf8], interrupts: [1, 2, 1, 0x55], timers: [4], usart: [1],
+    banks: [0, 0x34, 0x31, 0x42, 0, 0x34], comparators: [0xc2, 0x32, 0x6a, 0x07], eeprom: [0xc3, 0x5a], flow: [3, 0, 1, 0x33],
+    ports: [0xc0, 0xcf, 0x0f, 0x5a, 0x0b], pwm: [0, 1], sfrs: [0],
+  };
+  assert.deepEqual(OF628A.map((p) => p.name), Object.keys(RAM).sort());
+  for (const p of OF628A) {
+    const mcu = F628A.load(p.hex), rows = [F628A.silinxRow(mcu, p.watch)];
+    assert.equal(mcu.cpu.config.oscillator, 'INTOSC', p.name);
+    for (let i = 0; i < p.steps; i++) { step(mcu); rows.push(F628A.silinxRow(mcu, p.watch)); }
+    assert.equal(mcu.cpu.pc, p.labels.get('done'), `${p.name}: at its done`);
+    assert.deepEqual([...mcu.cpu.mem.slice(0x20, 0x20 + RAM[p.name].length)], RAM[p.name], p.name);
+    assert.deepEqual(texts(mcu.cpu), [], p.name);
+    const text = F628A.formatTrace({ program: p.name, hex: sha256(p.hex), source: 'a test', watch: p.watch, rows });
+    assert.match(text, /^# silinx-pic24\/pic16's reference trace of the PIC16F628A \(#10878\): /);
+    const r = F628A.compareTrace(p.hex, F628A.parseTrace(text));
+    assert.equal(r.divergence, null, r.divergence && divergenceText(p.name, r.divergence));
+  }
+  // (DS40044G table 4-3 to 4-6's bits, RA5 an input alone, RCSTA's flags read-only)
+  const sfrs = OF628A.find((p) => p.name === 'sfrs'), mcu = F628A.load(sfrs.hex);
+  for (let i = 0; i < sfrs.steps; i++) step(mcu);
+  assert.deepEqual(F628A.silinxRow(mcu, sfrs.watch).slice(F628A.CORE.length), [0xff, 0xff, 0xf7, 0xff, 0xaf, 0x0b, 0x3e, 0xc7, 0x30, 0, 0xff]);
+});
+
+test('#10878 the script\'s --chip: the PIC16F628A\'s command files, for that device; another chip refused; CMCON is not watched', (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-mplab-test-'));
+  t.after(() => fs.rmSync(work, { recursive: true, force: true }));
+  const run = (chip) => spawnSync(process.execPath, [path.join(DIR, '../../../scripts/pic16-mplab-traces.mjs'), '--chip', chip, '--commands', '--work', work], { encoding: 'utf8', env: { ...process.env, CI: '' } });
+  const r = run('PIC16F628A');
+  assert.deepEqual([r.status, r.stderr], [0, '']);
+  assert.deepEqual(fs.readdirSync(work).sort(), OF628A.flatMap((p) => [`${p.name}.hex`, `${p.name}.mdb.txt`]).sort());
+  assert.match(fs.readFileSync(path.join(work, 'pwm.mdb.txt'), 'utf8'), /^device PIC16F628A\nhwtool SIM\n/);
+  const bad = run('PIC16F1');
+  assert.deepEqual([bad.status, bad.stderr], [2, '--chip PIC16F1: PIC16F877A or PIC16F628A\n']);
+  assert.throws(() => F628A.assemble('  watch CMCON'), /CMCON cannot be watched: reading it changes what CMIF waits for/);
+});
+
 // the reference traces, MPLAB X's (a program with none yet: skipped)
-for (const p of PROGRAMS) {
-  const file = path.join(DIR, 'traces', `${p.name}.trace`);
-  const why = fs.existsSync(file) ? false : 'no reference trace yet: node scripts/pic16-mplab-traces.mjs on a computer with MPLAB X (test/fixtures/pic16-mplab/README.md)';
-  test(`#5506 ${p.name}: silinx-pic24/pic16 as MPLAB X's simulator, step by step`, { skip: why }, () => {
-    const ref = parseTrace(fs.readFileSync(file, 'utf8'), `${p.name}.trace`);
+for (const [chip, o, programs] of [['PIC16F877A', ORACLES.PIC16F877A, PROGRAMS], ['PIC16F628A', F628A, OF628A]]) for (const p of programs) {
+  const file = path.join(o.DIR, 'traces', `${p.name}.trace`), folder = path.basename(o.DIR);
+  const why = fs.existsSync(file) ? false : `no reference trace yet: node scripts/pic16-mplab-traces.mjs --chip ${chip} on a computer with MPLAB X (test/fixtures/${folder}/README.md)`;
+  test(`${chip === 'PIC16F877A' ? '#5506' : '#10878'} ${chip}, ${p.name}: silinx-pic24/pic16 as MPLAB X's simulator, step by step`, { skip: why }, () => {
+    const ref = o.parseTrace(fs.readFileSync(file, 'utf8'), `${p.name}.trace`);
     assert.equal(ref.hex, sha256(p.hex), `${p.name}.trace was made of another ${p.name}.asm: made again`);
     assert.deepEqual(ref.watch, p.watch);
-    const r = compareTrace(p.hex, ref);
+    const r = o.compareTrace(p.hex, ref);
     assert.equal(r.divergence, null, r.divergence && divergenceText(`${p.name}.trace`, r.divergence));
   });
 }
