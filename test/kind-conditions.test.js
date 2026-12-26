@@ -29,7 +29,7 @@ const ARCH_ALLOWED = new Map([
 const BUILD_ALLOWED = new Map([
   ['web/js/api-local-build.js', 1], ['web/js/bench-stm32-program.js', 1], ['web/js/try-routine-ui.js', 1],
   ['core/arm-boards.js', 1], ['core/bench-plan.js', 5], ['core/mcu-memory.js', 1], ['core/msp430-program.js', 1],
-  ['core/program-vars.js', 1], ['core/try-c-esp32c3.js', 1], ['core/try-c-rp2040.js', 1], ['server/bench-build-all.js', 2],
+  ['core/program-vars.js', 1], ['core/try-c-esp32c3.js', 1], ['core/try-c-rp2040.js', 1], ['server/bench-build-all.js', 1],
 ]);
 // the conditions on a node's kind of today
 const KIND_ALLOWED = new Map([

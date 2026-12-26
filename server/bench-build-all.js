@@ -10,6 +10,8 @@ import * as P from './projects.js';
 import { createJob, getJob } from './jobs.js';
 import { buildByPlan, buildRunning, chosenBuilds } from '../core/bench-build-all.js';
 import { isTrusted } from '../core/trust.js';
+import { MCU_KINDS } from '../core/device-classes.js';
+import { boardKind, mcuBoard } from '../core/bench-doc.js';
 import { planOf, projectSystemOf } from './bench-plan.js';
 
 const running = new Map();   // project -> job id
@@ -49,40 +51,53 @@ export async function startSystemBuild(name, { node } = {}) {
   return job;
 }
 
-// a PIC24's C by XC16 (#5482: server/xc16-compile.js), a trusted project's; its assembly by silinx-pic24's assembler, no XC16
-// needed (#5932)
-async function pic24(j, name, sys, n) {
-  const { detectXc16, compilePic24 } = await import('./xc16-compile.js');
-  const { nodePic24Assembly } = await import('../core/pic24-asm-device.js');
-  const tool = nodePic24Assembly(n, sys.files) ? null : await detectXc16();
-  const refused = (await import('./avr-compile.js')).nativeRefusal(name, sys.pj, { xc16: tool });
+// the compilers a build looks for on this computer or on the ISE machine: `find(node, System)` the one it is built by, null when it
+// needs none (an assembly program: Silinx's assemblers, #5932, #5933), `needs` what is said when it is not there
+const TOOLS = {
+  sketch: { needs: 'arduino-cli on the local server', find: async (n, sys) => {
+    const { nodeAssembly } = await import('../core/avr-compile.js');
+    return nodeAssembly(n, sys.files) ? null : (await import('./avr-compile.js')).sketchCompiler();
+  } },
+  xc16: { needs: 'XC16 on the local server or the ISE machine', find: async (n, sys) => {
+    const { nodePic24Assembly } = await import('../core/pic24-asm-device.js');
+    return nodePic24Assembly(n, sys.files) ? null : (await import('./xc16-compile.js')).detectXc16();
+  } },
+  // (a trusted project's only, #7946; none: clang-arm in WebAssembly, in its sandbox, #7817; `detect` a test's)
+  gcc: { find: async (n, sys, detect) => (isTrusted(sys.pj) ? (await import('./stm32-device-build.js')).stm32Gcc(detect).catch(() => null) : null) },
+};
+// the tool `key` of the node `n`'s build: the one `tools` has (buildTools', looked for once for every device), else found now,
+// refused when its project is not trusted or it is not there
+async function toolOf(key, name, sys, n, tools) {
+  if (tools) return tools[key] ?? null;
+  const tool = await TOOLS[key].find(n, sys);
+  const refused = (await import('./avr-compile.js')).nativeRefusal(name, sys.pj, { [key]: tool });
   if (refused) throw new Error(refused);
-  if (tool && !tool.available) throw new Error(`its firmware needs XC16 on the local server or the ISE machine: ${tool.reason}`);
-  return compilePic24(j, name, sys, n, tool);
+  if (tool && !tool.available) throw new Error(`its firmware needs ${TOOLS[key].needs}: ${tool.reason}`);
+  return tool;
 }
 
-// an Arduino's sketch, by arduino-cli (a trusted project's) or Silinx's avr-gcc; its .asm by Silinx's AVR assembler, no
-// arduino-cli needed (#5933)
-async function avr(j, name, sys, n) {
-  const { sketchCompiler, compileOne, nativeRefusal } = await import('./avr-compile.js');
-  const { nodeAssembly } = await import('../core/avr-compile.js');
-  const tool = nodeAssembly(n, sys.files) ? null : await sketchCompiler();
-  const refused = nativeRefusal(name, sys.pj, { sketch: tool });
-  if (refused) throw new Error(refused);
-  if (tool && !tool.available) throw new Error(`its firmware needs arduino-cli on the local server: ${tool.reason}`);
-  return compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null);
+// a PIC24's C by XC16 (#5482: server/xc16-compile.js), a trusted project's; its assembly by silinx-pic24's assembler
+async function pic24(j, name, sys, n, { tools } = {}) {
+  const tool = await toolOf('xc16', name, sys, n, tools);
+  return (await import('./xc16-compile.js')).compilePic24(j, name, sys, n, tool);
+}
+
+// an Arduino's sketch, by arduino-cli (a trusted project's) or Silinx's avr-gcc; its .asm by Silinx's AVR assembler
+async function avr(j, name, sys, n, { tools } = {}) {
+  const tool = await toolOf('sketch', name, sys, n, tools);
+  return (await import('./avr-compile.js')).compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null);
 }
 
 // an STM32's C by this computer's arm-none-eabi-gcc for a trusted project, #6647; else by clang-arm in WebAssembly, in its
 // sandbox, installed or downloaded by its first use, #7817
-async function stm32(j, name, sys, n, { clang, gcc: detect } = {}) {
+async function stm32(j, name, sys, n, { clang, gcc: detect, tools } = {}) {
   const S = await import('./stm32-device-build.js');
-  const gcc = isTrusted(sys.pj) ? await S.stm32Gcc(detect).catch(() => null) : null;
+  const gcc = tools ? tools.gcc : await TOOLS.gcc.find(n, sys, detect);
   return gcc ? S.compileStm32Node(j, name, sys, n, gcc) : S.compileStm32NodeClang(j, name, sys, n, clang ?? undefined);
 }
 
 /** What makes each firmware here, by its build's id (core/device-classes.js BUILDS, a plan's `build`): (job, project, System, node,
- *  { clang: clang-arm's runner, gcc: the arm-none-eabi-gcc detection }, a test's) → the firmware made: Build All's, a device's own and the
+ *  { tools: buildTools' (none: each looks for its own), clang: clang-arm's runner, gcc: the arm-none-eabi-gcc detection, a test's }) → the firmware made: Build All's, a device's own and the
  *  one made before a run (server/firmware-first.js). A compiler of this computer for a trusted project only; Silinx's in WebAssembly in their sandbox (#7946). */
 export const FIRMWARE_BUILDS = {
   'avr-gcc': avr, 'arduino-cli': avr, 'avr-asm': avr,
@@ -99,12 +114,45 @@ export const FIRMWARE_BUILDS = {
   pic16: async (j, name, sys, n) => (await import('./pic16-device-build.js')).compilePic16Node(j, name, sys, n),
 };
 
+// the builds of the table: the tool each looks for (TOOLS), and its toolchain's name, its job's (`tools` those found); several
+// devices built at once are named by the first here
+const SKETCH = { tool: 'sketch', toolchain: ({ sketch }) => (!sketch ? 'avr-asm' : sketch.kind === 'avr-gcc' ? 'avr-gcc' : 'arduino') };
+const XC16 = { tool: 'xc16', toolchain: ({ xc16 }) => (xc16 ? 'xc16' : 'pic24-asm') };
+/** Each build of FIRMWARE_BUILDS: { tool (a key of TOOLS, or none), toolchain(tools) }. */
+export const BUILD_TOOLCHAINS = {
+  'avr-gcc': SKETCH, 'arduino-cli': SKETCH, 'avr-asm': SKETCH,
+  xc16: XC16, 'pic24-asm': XC16,
+  stm32: { tool: 'gcc', toolchain: ({ gcc }) => (gcc ? 'arm-gcc' : 'clang-arm') }, ra4m1: { toolchain: () => 'clang-arm' },
+  msp430: { toolchain: () => 'msp430-gcc' }, rp2040: { toolchain: () => 'clang-arm' }, esp32c3: { toolchain: () => 'clang-riscv' },
+  pic16: { toolchain: () => 'pic16-cc' },
+};
+
+/** The build of the microcontroller `n`, by its kind's row alone (core/device-classes.js `builds`: those of one kind are made by one
+ *  function here, which chooses by its files), its program there or not. */
+export const buildOf = (n) => MCU_KINDS[boardKind(mcuBoard(n.board))].builds[0];
+
+/** The tools the builds of the devices `nodes` need, each looked for once: { tools, missing: [why each that is not there is
+ *  needed], toolchain (their job's) }. A project not trusted is its caller's to refuse (server/avr-compile.js nativeRefusal). */
+export async function buildTools(sys, nodes) {
+  const tools = {}, rows = nodes.map((n) => BUILD_TOOLCHAINS[buildOf(n)]);
+  for (const [i, n] of nodes.entries()) if (rows[i]?.tool) tools[rows[i].tool] ??= await TOOLS[rows[i].tool].find(n, sys);
+  const missing = Object.keys(TOOLS).filter((k) => tools[k] && tools[k].available === false).map((k) => `${TOOLS[k].needs}: ${tools[k].reason}`);
+  const first = Object.values(BUILD_TOOLCHAINS).find((r) => rows.includes(r)) ?? SKETCH;
+  return { tools, missing, toolchain: rows.includes(SKETCH) && rows.includes(XC16) ? 'arduino+xc16' : first.toolchain(tools) };
+}
+
+/** The firmware of the node `n` made by the build `build`, `tools` buildTools': what it made (a micro:bit's .hex, #9397: its program
+ *  checked and put in MicroPython's file system, nothing native run), its document not written (setMadeFirmwares). */
+export async function makeFirmware(j, name, sys, n, build, tools = null) {
+  const { ownBuild, pythonOne } = await import('./avr-compile.js');
+  if (!FIRMWARE_BUILDS[build]) return pythonOne(j, name, sys, n);
+  return ownBuild(name, sys, n, x => FIRMWARE_BUILDS[build](j, name, sys, x, { tools }));
+}
+
 // a node's firmware made, as its Compile Firmware; set in the System document when it had none: its path (a micro:bit's: null, its entry's)
 async function compileFirmware(j, name, sys, n, build) {
-  const { ownBuild, pythonOne, setMadeFirmwares } = await import('./avr-compile.js');
-  // (a micro:bit's .hex, #9397: its program checked and put in MicroPython's file system; nothing native runs)
-  if (build === 'microbit-hex') { await pythonOne(j, name, sys, n); return null; }
-  const made = await ownBuild(name, sys, n, x => FIRMWARE_BUILDS[build](j, name, sys, x));
-  await setMadeFirmwares(j, name, sys, [made]);
+  const made = await makeFirmware(j, name, sys, n, build);
+  if (!FIRMWARE_BUILDS[build]) return null;
+  await (await import('./avr-compile.js')).setMadeFirmwares(j, name, sys, [made]);
   return made.hex;
 }
