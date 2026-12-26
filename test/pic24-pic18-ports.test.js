@@ -98,7 +98,7 @@ test('#5506 INT1 wakes the device and is served at the low priority\'s vector', 
   assert.deepEqual(texts(mcu.cpu), []);
 });
 
-test('#5506 the PORTB change interrupt: a mismatch sets RBIF until PORTB is read or written; outputs excluded', () => {
+test('#5506 the PORTB change interrupt: a mismatch sets RBIF until PORTB is read; outputs excluded', () => {
   const mcu = mcuWith();
   write(mcu, 'TRISB', 0x7f);
   const flag = () => mcu.get('INTCON') & 1;
@@ -115,10 +115,21 @@ test('#5506 the PORTB change interrupt: a mismatch sets RBIF until PORTB is read
   read(mcu, 'PORTB');
   clear();
   assert.equal(flag(), 0);
-  mcu.ports.setInput('RB4', 0);
-  write(mcu, 'PORTB', 0x80);
-  clear();
-  assert.equal(flag(), 0);
+});
+
+test('#11005 an instruction that writes PORTB ends the mismatch by the read before it; MOVFF to PORTB, which has none, does not', () => {
+  const f = R.PORTB & 0xff, after = (line) => {
+    const mcu = mcuWith([line]);
+    read(mcu, 'PORTB');
+    mcu.ports.setInput('RB4', 1);
+    assert.equal(mcu.get('INTCON') & 1, 1);
+    steps(mcu.cpu);
+    write(mcu, 'INTCON', 0);
+    assert.deepEqual(texts(mcu.cpu), []);
+    return [mcu.get('INTCON') & 1, mcu.get('LATB')];
+  };
+  assert.deepEqual([['MOVWF', f], ['CLRF', f], ['SETF', f], ['BSF', f, 0], ['MOVF', f, 0]].map(after), [[0, 0], [0, 0], [0, 0xff], [0, 0x11], [0, 0]]);
+  assert.deepEqual([['MOVFF', 0x20, R.PORTB], ['MOVFF', R.PORTB, 0x20], ['MOVWF', R.LATB & 0xff]].map(after), [[1, 0], [0, 0], [1, 0]]);
 });
 
 test('#5506 the pins the configuration takes are not driven, and it is said', () => {
