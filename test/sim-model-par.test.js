@@ -335,6 +335,17 @@ test('#10200 a carry out on YB: the model\'s delay from every pin of the slice i
   }
 });
 
+test('#11021 a LUT pin that feeds the carry alone, or the LUT too: the model\'s delay to COUT, YB and Y is the static timing\'s', () => {
+  for (const col of [0, 1]) for (const [eq, faster] of [['A2', true], ['(A1@A2)', false]]) {
+    const cfg = { F: `#LUT:D=${eq}`, G: `#LUT:D=${eq}`, CYSELF: 'F', CYSELG: 'G', CYINIT: 'CIN', CY0F: 'F1', CY0G: 'G1' };
+    for (const [from, to, more] of [['F1', 'COUT', {}], ['G1', 'COUT', {}], ['F1', 'YB', { YBUSED: '0' }], ['G1', 'YB', { YBUSED: '0' }], ['F1', 'Y', { GYMUX: 'GXOR' }]]) {
+      const r = sliceBySdf(col, { ...cfg, ...more }, from, to), what = `SLICE${col ? 'M' : 'L'} ${from} -> ${to}, ${faster ? 'the carry alone' : 'the LUT too'}`;
+      assert.equal(r.arcs, 1, what);
+      assert.ok(Math.abs(r.sdf - r.sta) <= 2, `${what}: ${r.sdf} ps by the SDF, ${r.sta} by the static timing`);
+    }
+  }
+});
+
 test('#10200 a driver with many branches: the SDF\'s connections have the static timing\'s ceiling (#10074), the period of a routed micro80 the same by both, with the ceiling and without', () => {
   const xdl = zlib.gunzipSync(fs.readFileSync(new URL('../packages/silinx-fpga/test/fixtures/fpga/trce/micro80-ram.xdl.gz', import.meta.url))).toString('utf8');
   const design = parseXdl(xdl), periods = [];

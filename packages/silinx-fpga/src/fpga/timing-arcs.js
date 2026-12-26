@@ -78,7 +78,7 @@ export function instArcs(inst, model = SPEED_4) {
   if (gy === 'GXOR') {
     for (const p of gIn) toY.push([p, T('Togy')]);
     // the F stage's carry (its LUT, or its data input) into the G XOR
-    for (const p of F_PINS) if (fIn.includes(p) || m.get('CY0F') === p) toY.push([p, T('Topy')]);
+    for (const p of F_PINS) if (fIn.includes(p) || m.get('CY0F') === p) toY.push([p, T(fIn.includes(p) ? 'Topy' : 'TopyDI')]);
     toY.push([cin, cin === 'BX' ? T('Tbxxor') : T('Tciny')]);
     // BX as the F stage's carry data input reaches the G XOR through the F stage's carry
     if (m.get('CY0F') === 'BX' && cin !== 'BX') toY.push(['BX', T('Tbxy')]);
@@ -89,9 +89,10 @@ export function instArcs(inst, model = SPEED_4) {
   arc(['FXINA', 'FXINB'], 'FX', T('Tinafx')); comb.push(['BY', 'FX', T('Tbyfx')]);
   // the carry chain: the LUT selects (S), CY0F / CY0G the data input (DI: a LUT pin, BX / BY or a constant)
   const cy = cin === 'BX' ? T('Tbxcy') : T('Tbyp');
-  const cyF = F_PINS.filter(p => fIn.includes(p) || m.get('CY0F') === p).map(p => [p, m.get('CY0F') === p ? T('TopcyfDI') : T('Topcyf')]);
+  // (a pin the LUT reads takes the way through it, the slower, its carry's data input too: trce's, #11021)
+  const cyF = F_PINS.filter(p => fIn.includes(p) || m.get('CY0F') === p).map(p => [p, T(fIn.includes(p) ? 'Topcyf' : 'TopcyfDI')]);
   if (m.get('CY0F') === 'BX') cyF.push(['BX', T('Tbxcy')]);
-  const cyG = G_PINS.filter(p => gIn.includes(p) || m.get('CY0G') === p).map(p => [p, m.get('CY0G') === p ? T('TopcygDI') : T('Topcyg')]);
+  const cyG = G_PINS.filter(p => gIn.includes(p) || m.get('CY0G') === p).map(p => [p, T(gIn.includes(p) ? 'Topcyg' : 'TopcygDI')]);
   if (m.get('CY0G') === 'BY') cyG.push(['BY', T('Tbycy')]);
   for (const [p, d] of [...cyF, ...cyG]) comb.push([p, 'COUT', d], [p, 'YB', d + T('Tcyyb')]);
   // (YB is later than COUT, trce's, #10132: from BX and BY by the same Tcyyb, from CIN Tcinyb)

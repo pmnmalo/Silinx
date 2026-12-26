@@ -126,12 +126,12 @@ test('slice arcs: LUT, F5 / FX multiplexers, carry chain (its data input), flip-
   assert.deepEqual(find(w, 'F1', 'F5'), [S.Tif5[0]]);
   assert.deepEqual(find(w, 'FXINA', 'FX'), [S.Tinafx[0]]);
   assert.ok(!w.clock && !w.clkToOut.length && !w.setup.length);
-  // carry: CYINIT = CIN; the G LUT pin that is also CY0G's data input is slower; BX as CY0F
+  // carry: CYINIT = CIN; a LUT pin the LUT reads, CY0G's data input too, takes the way through the LUT (#11021); BX as CY0F
   const c = sl('SLICE_X1Y0', [['FXMUX', 'FXOR'], ['GYMUX', 'GXOR'], ['CYINIT', 'CIN'], ['CY0F', 'BX'], ['CY0G', 'G1']]);
   assert.deepEqual(find(c, 'CIN', 'COUT'), [S.Tbyp[0]]);
   assert.deepEqual(find(c, 'CIN', 'Y'), [S.Tciny[0]]);
   assert.deepEqual(find(c, 'CIN', 'X'), [S.Tcinx[0]]);
-  assert.deepEqual(find(c, 'G1', 'COUT'), [S.TopcygDI[0]]);
+  assert.deepEqual(find(c, 'G1', 'COUT'), [S.Topcyg[0]]);
   assert.deepEqual(find(c, 'G2', 'COUT'), [S.Topcyg[0]]);
   assert.deepEqual(find(c, 'BX', 'COUT'), [S.Tbxcy[0]]);
   assert.deepEqual(find(c, 'F2', 'Y'), [S.Topy[0]]);
@@ -139,12 +139,12 @@ test('slice arcs: LUT, F5 / FX multiplexers, carry chain (its data input), flip-
   // critical path went through it, unseen by the analysis before 15.10.3)
   assert.deepEqual(find(c, 'BX', 'Y'), [S.Tbxy[0]]);
   assert.deepEqual(find(c, 'BX', 'X'), []);
-  // F1 as CY0F: its own arc to COUT (TopcyfDI), another F pin Topcyf's
+  // F1 as CY0F, read by the LUT too: the way through the LUT, as another F pin's
   const cf = sl('SLICE_X1Y0', [['FXMUX', 'FXOR'], ['GYMUX', 'GXOR'], ['CYINIT', 'CIN'], ['CY0F', 'F1'], ['CY0G', 'G1']]);
-  assert.deepEqual(find(cf, 'F1', 'COUT'), [S.TopcyfDI[0]]);
+  assert.deepEqual(find(cf, 'F1', 'COUT'), [S.Topcyf[0]]);
   assert.deepEqual(find(cf, 'F2', 'COUT'), [S.Topcyf[0]]);
-  // (#2286: trce's from a LUT pin is as slow as the model's from the data input, 1.162 ns)
-  assert.ok(S.TopcyfDI[0] >= S.Topcyf[0]);
+  // (the data input alone is the faster, trce's: #11021, test/fpga-slice-delays.test.js)
+  assert.ok(S.TopcyfDI[0] < S.Topcyf[0]);
   assert.deepEqual(find(cf, 'BX', 'Y'), []);
   // CYINIT = BX: the chain starts from BX
   const c0 = sl('SLICE_X1Y0', [['GYMUX', 'GXOR'], ['CYINIT', 'BX']]);

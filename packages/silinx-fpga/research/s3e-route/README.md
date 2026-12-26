@@ -660,7 +660,8 @@ pad-to-pad figures.
   shortest data paths.
 - **A slice's ways through the carry chain's XORs and onto XB** (#2286) are trce's own maximum delays, read from the
   setup paths of the nine routings of #2224 (their "Maximum Data Path"): Topx 1.060 / 1.118, Togy (trce's Topgy) 1.231
-  / 1.288, Topy 1.641 / 1.732, Topcyf 1.162, Topcyg 1.001 / 1.131 (from a LUT pin; the model had 0.953 / 0.888 there),
+  / 1.288, Topy 1.641 / 1.732, Topcyf 1.162, Topcyg 1.001 / 1.131 (from a LUT pin; the model had 0.953 / 0.888 there,
+  which are those of a pin that feeds the carry's data input alone, #11021: 0.953 / 0.888 to COUT, the latter seen on a SLICEL, 1.105 to YB and 1.523 to Y on a SLICEM),
   Tdick 0.308 / 0.360, Tbxy 1.676 (SLICEM); XB (#591): Tcinxb 0.495 (the model had half of CIN -> COUT, 0.065), Topxb
   1.344, from the carry's data input 1.135 (a LUT pin) / 1.288 (BX), on the SLICEM; on the SLICEL (#10388) Tcinxb 0.404,
   Topxb 1.176, from the data input on a LUT pin 0.967, BX's taken the SLICEM's. The
