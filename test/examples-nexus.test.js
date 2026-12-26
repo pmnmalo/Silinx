@@ -28,7 +28,9 @@ test('the examples\' ports on the Nexus\'s boards: every one with a pin; vga on 
 
 describe('the examples on the Lattice Nexus\'s boards', { concurrency: 2 }, () => {
   for (const name of EXAMPLES) {
-    for (const t of NEXUS_TARGETS.map(x => exampleBoard(name, x))) {
+    // (#10933: two of them on the CrossLink-NX's + VGA too, their display on PMOD2 and JP5)
+    const plus = ['isqrt-fpga', 'selftest-fpga'].includes(name) ? [{ board: 'crosslink-nx-evn-vga' }] : [];
+    for (const t of [...NEXUS_TARGETS.map(x => exampleBoard(name, x)), ...plus]) {
       test(`example ${name} on the ${targetName(t)}: a PDC from the board, the Silinx toolchain builds the .bit, no warning`, { timeout: 900000 }, async () => {
         const b = BOARD[t.board.replace(/-vga$/, '')];
         const { dir, project } = exampleProject(name, t, tmp);

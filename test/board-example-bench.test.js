@@ -14,7 +14,7 @@ import { BOARDS, resolveBoard } from '../core/devices.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
 import { scratchEnv } from './server-helpers.js';
-import { exampleUcf } from './examples-lib.mjs';
+import { exampleUcf, EXAMPLES as FPGA_EXAMPLES } from './examples-lib.mjs';
 import { readPins } from '../core/constraints-format.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
@@ -208,6 +208,56 @@ test('#10932 uart\'s rx and tx on the Tang Nano 4K + VGA (P7_14, P7_15) and the 
     assert.deepEqual(Object.fromEntries(['rx', 'tx'].map((n) => [n, [at[n].loc, at[n].pull]])), want, board);
     assert.deepEqual(u.unmatched.filter((n) => /^[rt]x$/.test(n)), [], board);
   }
+});
+
+// (#10933: the display on three + VGA boards, on header pins nothing else of the board has; [a..g], the point, digits 0..3)
+const DISPLAYS = {
+  'tangnano9k-vga': [['76', '75', '74', '73', '72', '71', '70'], '37', ['48', '49', '31', '32']],
+  'tangprimer25k-vga': [['G1', 'G2', 'L3', 'L4', 'F1', 'F2', 'A1'], 'E1', ['D1', 'E3', 'J2', 'J1']],
+  'crosslink-nx-evn-vga': [['K2', 'K1', 'K3', 'K4', 'D17', 'E18', 'N5'], 'M6', ['N6', 'P5', 'R3', 'R4']],
+};
+test('#10933 the display of three + VGA boards: every example with every port on a pin, at 3.3 V; no pin of it another part\'s', () => {
+  for (const [board, [seg, dp, an]] of Object.entries(DISPLAYS)) {
+    const res = resolveBoard(board).resources, of = (n) => res.find((r) => r.name === n);
+    assert.deepEqual([of('seg').pins, of('dp').pins, of('an').pins], [seg, [dp], an], board);
+    for (const n of ['seg', 'dp', 'an']) assert.deepEqual([of(n).iostandard, of(n).pinIostandards, of(n).extra.activeLow, of(n).verified], ['LVCMOS33', undefined, true, false], `${board} ${n}`);
+    const all = res.flatMap((r) => r.pins);
+    assert.deepEqual(all.filter((p, i) => all.indexOf(p) !== i), [], board);
+    for (const name of FPGA_EXAMPLES) {
+      const u = exampleUcf(name, { board }), at = readPins(u.device, u.text).assignments;
+      assert.deepEqual(u.unmatched, [], `${name} on ${board}`);
+      if (at.dp) assert.deepEqual([[0, 1, 2, 3, 4, 5, 6].map((k) => at[`seg<${k}>`].loc), at.dp.loc, [0, 1, 2, 3].map((k) => at[`an<${k}>`].loc)], [seg, dp, an], `${name} on ${board}`);
+    }
+  }
+});
+
+test('#10933 their display on the bench New Project makes: four digits, each segment and digit on its header pin', async () => {
+  for (const [board, [seg, dp, an]] of Object.entries(DISPLAYS)) {
+    const m = await benchOf('blinky-fpga', board), pins = partDefOf(m.parts.find((p) => p.id === 'F1')).pins, u = m.parts.find((p) => p.type === '7404').id;
+    const loc = (ref) => netOf(m, ref).filter((n) => !/\./.test(n)).map((n) => String(pins.find((q) => q.name === n)?.loc ?? n).toUpperCase());
+    const inputs = [1, 3, 5, 9, 11, 13].flatMap((k) => loc(`${u}.${k}`));
+    assert.equal(count(m)['seg7-ca'], 4, board);
+    assert.deepEqual([...inputs].sort(), [...an].sort(), board);
+    const digit = m.parts.find((p) => p.label === 'digit0'), on = partDefOf(digit).pins.flatMap((q) => loc(`${digit.id}.${q.n}`));
+    assert.deepEqual([...new Set(on)].sort(), [...seg, dp].sort(), board);
+    assert.deepEqual(checkCircuit(m).filter((d) => d.severity !== 'info'), [], board);
+  }
+});
+
+test('#10933 isqrt tried on the three benches: 32 = 5² + 7 on the display; 0 on the CrossLink-NX\'s, its switches the board\'s own, open', async () => {
+  for (const [board, set, want] of [['tangnano9k-vga', { 'sw[5]': true }, '0507'], ['tangprimer25k-vga', { 'sw[5]': true }, '0507'], ['crosslink-nx-evn-vga', {}, '0000']]) {
+    const shown = {}, r = await tried('isqrt-fpga', board, 8.5, set);
+    for (const x of [...r.lit].map((s) => /^digit(\d)_([a-g])$/.exec(s)).filter(Boolean)) (shown[x[1]] ??= []).push(x[2]);
+    assert.equal([3, 2, 1, 0].map((k) => DIGIT[(shown[k] ?? []).sort().join('')]).join(''), want, board);
+  }
+});
+
+test('#10933 a project made on the Tang Nano 9K + VGA before: its constraints without the display, its bench made as it was, with none', async () => {
+  const { ex, files } = example('blinky-fpga'), pj = { ...ex, board: 'tangnano9k-vga', device: resolveBoard('tangnano9k-vga').device, constraints: 'constraints/blinky.cst' };
+  const before = exampleUcf('blinky-fpga', { board: 'tangnano9k-vga' }).text.split('\n').filter((l) => !/"(seg\[\d\]|an\[\d\]|dp)"/.test(l)).join('\n');
+  const had = { ...files, [pj.constraints]: before }, bench = await exampleBoardBench(pj, had, { constraints: before });
+  assert.equal(count(JSON.parse(bench))['seg7-ca'], undefined);
+  assert.deepEqual((await untouchedBench(bench, pj, had))?.ownPins, false);
 });
 
 // (#10932: switches 4 to 7 on pins another part of the board has, left free by the example: core/spare-parts.js)

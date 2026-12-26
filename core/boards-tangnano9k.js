@@ -3,7 +3,7 @@
 // and J7). The board's own resources: the 27 MHz clock, 6 LEDs and 2 buttons (active low, its bank 3 at 1.8 V), the BL702's
 // UART. nextpnr-himbaechel-gowin places no port without a pin, so every port of the examples has one: their LEDs (the
 // first six its own, #9792), switches, buttons and seven-segment display on its headers (a breadboard, as the iCEBreaker's Pmods, #2517), vga's VGA
-// on the same pins (tangnano9k-vga); none verified on a board. Its .fs from gowin_pack (Silinx's port, #2303); not programmed from
+// on the same pins (tangnano9k-vga, its display on J7's other pins and J6's 37, #10933); none verified on a board. Its .fs from gowin_pack (Silinx's port, #2303); not programmed from
 // Silinx yet (#2298).
 
 import { headerPull } from './boards-family.js';
@@ -27,7 +27,7 @@ const header = (what, where, pins, dir = 'out') => {
   const iostandard = tang9kStandard(pins[0]), other = Object.fromEntries(pins.filter(p => tang9kStandard(p) !== iostandard).map(p => [p, tang9kStandard(p)]));
   return { dir, iostandard, ...(Object.keys(other).length ? { pinIostandards: other } : {}), verified: false, pins, label: `${what} on the header ${where} (a breadboard)` };
 };
-// the examples' inputs and LEDs on J6 (its pins 36..39 are the SD card's: left out)
+// the examples' inputs and LEDs on J6 (its pins 36..39 are the SD card's: left out, but the + VGA board's 37)
 const BREADBOARD = [
   // (its own LED1..LED6 LD0..LD5 for a top with LED_LOW, #9792, as the Tang Nano 20K's: at 1.8 V, bank 3's, as the display's
   // pins on J7 are since #9709)
@@ -68,6 +68,12 @@ export const TANGNANO9K_BOARDS = [
       { ...header('VGA blue B0..B1', 'J7', ['81', '80']), name: 'vga_blue', group: 'VGA' },
       { ...header('VGA HSYNC', 'J7', ['79']), name: 'vga_hsync', group: 'VGA' },
       { ...header('VGA VSYNC', 'J7', ['77']), name: 'vga_vsync', group: 'VGA' },
+      // (the display on J7's other pins and one of J6's, #10933; Sipeed's pinout diagram: banks 1 and 2, at 3.3 V; 70..75 the
+      // HDMI's data lines too, 76, 48 and 49 the SPI LCD's, 31, 32 and 70..75 the RGB LCD's, 37 the memory card's TF_MOSI, an
+      // input of the card: no pin is free of them all, so the HDMI, the two LCD connectors and the card's slot stay empty)
+      { ...header('7-segment cathodes CA..CG (active low; the HDMI and the LCD connectors left empty)', 'J7', ['76', '75', '74', '73', '72', '71', '70']), name: 'seg', group: '7-segment', extra: { activeLow: true } },
+      { ...header('7-segment decimal point (active low; the memory card\'s slot left empty)', 'J6', ['37']), name: 'dp', group: '7-segment', extra: { activeLow: true } },
+      { ...header('7-segment anodes AN0..AN3 (active low; the LCD connectors left empty)', 'J7', ['48', '49', '31', '32']), name: 'an', group: '7-segment', extra: { activeLow: true } },
     ],
   },
 ];
@@ -209,7 +215,7 @@ export const TANGPRIMER20K_BOARDS = [
 // writes them as GPIO, as LiteX's ready_as_gpio and done_as_gpio, open-flow-steps.js) and its two keys, the BL616's UART. The
 // examples' LEDs, switches, buttons and display on the Dock's headers (a breadboard, as the Tang Primer 20K's Pmods): the LEDs on
 // J4, the switches on J5, the buttons on J6's pins 1..4, the display on J6's pins 7..10 and J3's 1..8 (none of them a configuration
-// pin: J3's 13, 14 are the I2C's); vga's VGA on J6 and J3 (tangprimer25k-vga); none verified on a board. Its .fs from gowin_pack (Silinx's port, the GW5A-25A, #6864).
+// pin: J3's 13, 14 are the I2C's); vga's VGA on J6 and J3 (tangprimer25k-vga, its display on J3's 7..10 and 15..22, #10933); none verified on a board. Its .fs from gowin_pack (Silinx's port, the GW5A-25A, #6864).
 const PRIMER25K_SOURCE = 'LiteX\'s sipeed_tang_primer_25k.py and its TangPrimer25KDock (litex-boards), Sipeed\'s TangPrimer-25K-example constraint files';
 const PRIMER25K_URL = 'https://github.com/litex-hub/litex-boards/blob/master/litex_boards/platforms/sipeed_tang_primer_25k.py';
 // the Dock's Pmods J4, J5, J6, each its 8 signal pins (pins 1..4, then 7..10), and its header J3's pins 1..10
@@ -224,7 +230,7 @@ export const PRIMER25K_J3 = ['K2', 'K1', 'L1', 'L2', 'K4', 'J4', 'G1', 'G2', 'L3
 /** Where the Dock's Pmods J4, J5, J6 are on the 0.1 inch grid (#6902), J3's pin 1 at 0, 0 (its odd pins its bottom row, its
  *  even ones the row over it): each one's pin 1 column, and the row of pins 1–6 (7–12 the row under it). */
 export const PRIMER25K_PMOD_AT = { cols: [-2, 7, 16], row: 9 };
-const [J4P, J5P, J6P] = PRIMER25K_PMODS, J3P = PRIMER25K_J3.slice(0, 10);
+const [J4P, J5P, J6P] = PRIMER25K_PMODS, J3P = PRIMER25K_J3.slice(0, 10), j3 = nums => nums.map(n => PRIMER25K_J3[n - 1]);
 const PRIMER25K_OWN = [
   { name: 'clk', label: '50 MHz oscillator', pins: ['E2'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '20 ns' } },
   { name: 'led_dock', label: 'LEDs READY and DONE (active high)', pins: ['E8', 'D7'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', verified: false, extra: { activeHigh: true } },
@@ -270,6 +276,11 @@ export const TANGPRIMER25K_BOARDS = [
       { ...pmod('VGA blue B0..B1', 'J3 (pins 3, 4)'), name: 'vga_blue', pins: J3P.slice(2, 4), group: 'VGA' },
       { ...pmod('VGA HSYNC', 'J3 (pin 5)'), name: 'vga_hsync', pins: [J3P[4]], group: 'VGA' },
       { ...pmod('VGA VSYNC', 'J3 (pin 6)'), name: 'vga_vsync', pins: [J3P[5]], group: 'VGA' },
+      // (the display on J3's next pins, #10933, not 13 and 14, the I2C's; 3.3 V by Sipeed's pmod_led.cst, their places on the
+      // header by LiteX's file; an SDRAM module on J3 has the same pins: with the display, none)
+      { ...pmod('7-segment cathodes CA..CG (active low; no SDRAM module)', 'J3 (pins 7..10, 15..17)'), name: 'seg', pins: j3([7, 8, 9, 10, 15, 16, 17]), group: '7-segment', extra: { activeLow: true } },
+      { ...pmod('7-segment decimal point (active low)', 'J3 (pin 18)'), name: 'dp', pins: j3([18]), group: '7-segment', extra: { activeLow: true } },
+      { ...pmod('7-segment anodes AN0..AN3 (active low)', 'J3 (pins 19..22)'), name: 'an', pins: j3([19, 20, 21, 22]), group: '7-segment', extra: { activeLow: true } },
     ],
   },
 ];

@@ -224,6 +224,20 @@ are the boards' as they were audited:
 VGA, the serial port on the Tang Nano 4K + VGA, on pins that no other part has. `isqrt`, `micro80` and `selftest` have all they
 use on the ULX3S; the boards + VGA still lack the display. Not tried on a real board.
 
+**Added since (#10933).** The four-digit display on three boards + VGA, and every example has all its ports there: the Tang Nano 9K,
+the Tang Primer 25K and the CrossLink-NX. Not tried on a real board. What the makers' documents say of the twelve pins:
+
+- **CrossLink-NX + VGA** (Lattice's FPGA-EB-02028, 1.7): PMOD2's 3, 4, 7 to 10 and JP5's 26, 35 to 38, 40; nothing else is on them. Bank 7
+  is fixed at 3.3 V, banks 0 and 6 are at 3.3 V by their jumpers' default.
+- **Tang Nano 9K + VGA** (Sipeed's pinout diagram): 3.3 V. No twelve pins there are free of a connector: 70 to 75 are the HDMI's data
+  lines, 70 to 76, 31, 32, 48 and 49 the two LCD connectors', 37 the memory card's. The connectors and the slot stay empty.
+- **Tang Primer 25K + VGA** (Sipeed's `pmod_led.cst`, LiteX's file): J3's 7 to 10 and 15 to 22, at 3.3 V; an SDRAM module on J3 has the same
+  pins. Sipeed's schematic was not read, so what else is wired to them is not confirmed.
+
+The other boards + VGA are left without a display, their pins too few for its twelve (free ones, by the board's description): the
+Tang Nano 4K 10, the ULX3S and the STEP-MXO2 8 each, the OrangeCrab 5, the iCEstick and the MachXO3LF Starter Kit 2 each, the Tang Nano 1K 1,
+the iCEBreaker, the Certus-NX Versa, the Tang Primer 20K and the GateMate EVB none. The UPduino has 11, one short of the point's: open.
+
 **On pins another part has (#10932).** Switches 4–7 on the STEP-MXO2 (with and without VGA), the Tang Nano 1K and the Tang Nano 4K, and the
 serial port on the Tang Nano 1K, are there only while the design leaves those pins free. Six pairs then have all they use:
 `isqrt`, `micro80` and `selftest` on the STEP-MXO2, `isqrt` and `uart` on the Tang Nano 1K, `isqrt` on the Tang Nano 4K. `micro80` and
@@ -232,8 +246,8 @@ serial port on the Tang Nano 1K, are there only while the design leaves those pi
 **The two Tang Nanos do not build an example with a port that has no pin.** nextpnr's Gowin tool places none, and the build
 stops with an error. The marks ◐ there are the emulator's alone.
 
-Four boards stay reduced: the Mimas V2 and the Elbert V2, whose three digits are their own, and the iCEBreaker + VGA and the
-GateMate EVB + VGA, with no free pin.
+Four boards have no pin for a part: the Mimas V2 and the Elbert V2, whose three digits are their own, and the iCEBreaker + VGA and
+the GateMate EVB + VGA, with no free pin.
 
 ## 5. What was not checked
 

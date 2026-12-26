@@ -194,7 +194,8 @@ Certus-NX's other parts on a bare chip (the LIFCL-17 and LIFCL-40, the LFD2NX-40
 prjoxide (Project Oxide), YoWASP's package downloaded on first use (7 MB), to `build/<top>.bit`, the pins written as a PDC, Lattice
 Radiant's constraints (#9212). The examples run on it with their LEDs, switches and buttons on its Raspberry Pi header (in a top
 with the level generics, its own D3..D16, DIP switch and buttons PB0, PB1 and GSRN first, active low), their display and UART on
-its Pmods; vga on the **Lattice CrossLink-NX Evaluation Board + VGA** (its VGA on PMOD0 and PMOD1). *Generate Post-Synthesis
+its Pmods; vga on the **Lattice CrossLink-NX Evaluation Board + VGA** (its VGA on PMOD0 and PMOD1; the other
+examples' display on PMOD2 and JP5, #10933). *Generate Post-Synthesis
 Simulation Model* writes Yosys's netlist, simulated with Silinx's own models of the Nexus's cells, on both families (no Post-Place & Route
 model; a cell Silinx has no model of, as the PLL, is an error that names it). *Configure
 Target Device* loads the `.bit` into the FPGA's SRAM, until the board is powered off, through the board's FT2232H: the local
@@ -210,9 +211,11 @@ as the CrossLink-NX's board (`-b certusnx_versa_evn`).
 It takes **the Sipeed Tang Nano 9K** too (Gowin GW1NR-9C): Yosys's `synth_gowin`, nextpnr-himbaechel-gowin (Project Apicula)
 and gowin_pack, Silinx's JavaScript port of Apicula's (its `.fs` byte for byte Apicula's on the examples), to `build/<top>.fs`,
 its pins written as a CST, loaded into the FPGA by *Configure Target Device* (the local server's openFPGALoader -b tangnano9k, or the browser over WebUSB, #2298). The examples run on it with
-their first six LEDs its own, the last two, their switches, buttons and display on its headers (every port needs a pin there); vga on the **Sipeed Tang Nano 9K + VGA**.
+their first six LEDs its own, the last two, their switches, buttons and display on its headers (every port needs a pin there); vga on the **Sipeed Tang Nano 9K + VGA**,
+where the other examples run too, their display on J7's other pins and pin 37 of J6 (#10933): leave the HDMI, the two LCD connectors and the
+memory card's slot empty with it, whose lines these are.
 Its header J7's pins 79 to 86 are at 1.8 V, as its own LEDs and buttons (the FPGA's bank 3); its other header pins are at 3.3 V. The
-7-segment display's segments CB to CG, DP and AN0, and on the VGA board all but R0 and VSYNC, are on those: a part made for 3.3 V
+7-segment display's segments CB to CG, DP and AN0, and on the VGA board all the VGA but R0 and VSYNC, are on those: a part made for 3.3 V
 needs a level shifter there.
 On every Gowin, wide functions are made of LUT4s, not of its MUX2_LUT5 to LUT8 multiplexers: smaller circuits, and on most of the
 examples faster ones; a design whose slowest path is a very wide multiplexer (64 inputs) is slower so.
@@ -230,7 +233,8 @@ on it with their LEDs, switches, buttons and display on the Dock's four Pmods; v
 And **the Sipeed Tang Primer 25K** (Gowin GW5A-25A, its SoM on its Dock, #6642): the same tools (its `.fs` Apicula's byte for byte
 on the examples, gowin_pack's port of the GW5A, #6864), loaded by openFPGALoader -b tangprimer25k (the Dock's BL616; not from the
 browser). The examples run on it with their LEDs on the Dock's Pmod J4, their switches on J5, their buttons and display on J6 and
-its header J3; vga on the **Sipeed Tang Primer 25K + VGA**. The Dock's
+its header J3; vga on the **Sipeed Tang Primer 25K + VGA**, where the other examples' display is on
+J3's pins 7 to 10 and 15 to 22 (#10933; no SDRAM module on J3 with it). The Dock's
 two LEDs are on the FPGA's READY and DONE pins, which its `.fs` makes I/O pins.
 
 And **the Sipeed Tang Nano 4K** (Gowin GW1NSR-4C, #6961): the same tools (its `.fs` Apicula's byte for byte on the examples), loaded

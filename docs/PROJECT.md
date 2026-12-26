@@ -216,7 +216,12 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   ULX3S's and the ULX3S + VGA's `sw<4..7>` on J1 (gp8, gn8, gp9, gn9) after its DIP switch's four, the Tang Nano 1K + VGA's on
   P5_3 to P5_6, all pulled down, and a serial port for a USB-UART adapter on the Tang Nano 1K + VGA (P5_7 its `rx`, P5_8 its
   `tx`) and the Tang Nano 4K + VGA (P7_14 and P7_15, at 3.3 V), where the examples that use them run in the Board Emulator and do not build (nextpnr places no
-  Gowin port without a pin, and their display has none); none tried on a board; a project made before keeps its
+  Gowin port without a pin, and their display has none); the four-digit display (`seg`, `dp`, `an`, active low) on three boards + VGA
+  with twelve pins for it (#10933), so that every example has every port there: the Tang Nano 9K + VGA (J7's 76 to 70, then 48, 49, 31 and
+  32, and J6's 37 for the point, the memory card's line: the HDMI, the LCD connectors and the card's slot are left empty with it, which
+  Board Resources says), the Tang Primer 25K + VGA (J3's 7 to 10 and 15 to 22, not its I2C's 13 and 14; no SDRAM module on J3) and the
+  CrossLink-NX Evaluation Board + VGA (PMOD2's 3, 4 and 7 to 10, JP5's 26, 35 to 38 and 40, but not its ID EEPROM's 27 and 28); a + VGA board
+  with fewer pins left has no display, never a part of one; none tried on a board; a project made before keeps its
   constraints and its bench; **a part may be on pins another part of the board has, only while the design leaves them free**
   (#10932, the maintainer's decision; a board's `spare`, `core/spare-parts.js`), on three boards: the STEP-MXO2's (with and without
   VGA) `sw<4..7>` on the header's LD0, LD1, BTN0 and BTN1 (N3, P2, B2, A10), free in a top with `LED_LOW` and `BTN_LOW`, whose first LEDs

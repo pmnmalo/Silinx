@@ -46,7 +46,8 @@ test('the Tang Primer 25K in the board data: its own pins, the breadboard\'s on 
   const v = findBoard('tangprimer25k-vga');
   assert.deepEqual([v.name, v.device], ['Sipeed Tang Primer 25K + VGA', DEVICE]);
   const vpins = Object.fromEntries(v.resources.map(r => [r.name, r.pins]));
-  assert.deepEqual(vpins, { ...OWN, ...breadboard, vga_red: J6.slice(4, 7), vga_green: [J6[7], J3[0], J3[1]], vga_blue: J3.slice(2, 4), vga_hsync: [J3[4]], vga_vsync: [J3[5]] });
+  assert.deepEqual(vpins, { ...OWN, ...breadboard, vga_red: J6.slice(4, 7), vga_green: [J6[7], J3[0], J3[1]], vga_blue: J3.slice(2, 4), vga_hsync: [J3[4]], vga_vsync: [J3[5]],
+    seg: ['G1', 'G2', 'L3', 'L4', 'F1', 'F2', 'A1'], dp: ['E1'], an: ['D1', 'E3', 'J2', 'J1'] });   // (#10933: J3's 7 to 10 and 15 to 22)
   // (verified: the clock and the UART, in Sipeed's and LiteX's files alike; not: the LEDs' and keys' levels, the breadboard's parts)
   const unverified = n => ['led_dock', 'btn_dock', 'led', 'sw', 'btn', 'seg', 'dp', 'an'].includes(n) || /^vga_/.test(n);
   for (const r of [...b.resources, ...v.resources]) assert.equal(r.verified, !unverified(r.name), r.name);
