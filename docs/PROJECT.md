@@ -222,7 +222,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   Board Resources says), the Tang Primer 25K + VGA (J3's 7 to 10 and 15 to 22, not its I2C's 13 and 14; no SDRAM module on J3) and the
   CrossLink-NX Evaluation Board + VGA (PMOD2's 3, 4 and 7 to 10, JP5's 26, 35 to 38 and 40, but not its ID EEPROM's 27 and 28), and
   on the UPduino (J2's 19 to 24 and J3's 6 for `seg`, J3's 9 to 12 for `an`: its last eleven; its point below); a + VGA board
-  with fewer pins left has no display, never a part of one; none tried on a board; a project made before keeps its
+  with fewer pins left has no display, never a part of one; the OrangeCrab + VGA's `led<3..7>` (#10934: the Feather header's 1, 6, 5, SCL
+  and SDA, active low, after its RGB LED's three, for any top; no I2C FeatherWing on SCL and SDA with them), so that it has the eight; none tried on a board; a project made before keeps its
   constraints and its bench; **a part may be on pins another part of the board has, only while the design leaves them free**
   (#10932, the maintainer's decision; a board's `spare`, `core/spare-parts.js`), on four boards: the STEP-MXO2's (with and without
   VGA) `sw<4..7>` on the header's LD0, LD1, BTN0 and BTN1 (N3, P2, B2, A10), free in a top with `LED_LOW` and `BTN_LOW`, whose first LEDs
@@ -967,7 +968,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   on its bench), its pins the board's and its top's generics the board's clock and levels (#36, #3710; the LEDs' level,
   LED_LOW, #8481: true where the board's own LEDs come first, active low, an example's LEDs then lit at '0'; how many of its
   `led` are the board's own, LED_COUNT, #10321: blinky-fpga's moving light turns back at the last one, six on the Tang Nano 9K and
-  20K, three on the OrangeCrab, whose header has no room for the others (#9792), four on an Arty A7; 8 where they are all on a header or a Pmod, or fewer than four are the board's and a header takes the others; its test bench
+  20K, three on the OrangeCrab, whose header has no room for the others (#9792; its + VGA board's has, #10934), four on an Arty A7; 8 where they are all on a header or a Pmod, or fewer than four are the board's and a header takes the others; its test bench
   sets in its instance the clock it gives, CLK_HZ, and the levels it drives and reads, BTN_LOW, SW_LOW, LED_LOW, LED_COUNT, AN_LOW, so it
   passes whatever the board's or the bench's, #8122; **gates-fpga, a schematic, has no generic**: where the switches its
   `sw` goes on read '0' when on, the Mimas V2's, the Elbert V2's, the Certus-NX Versa's, the iCEstick's and the UPduino's, and there only, its drawing has

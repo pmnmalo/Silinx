@@ -127,6 +127,10 @@ export const ORANGECRAB_BOARDS = [
     id: 'orangecrab-vga', name: 'GsD OrangeCrab + VGA', ...ORANGECRAB_BOARD,
     resources: [
       ...ORANGECRAB_OWN,
+      // (#10934: LD3..LD7 after the RGB LED's LD0..LD2, at its level, on the five header pins nothing else of the board has; its
+      // schematic: 3.3 V, banks 0, 1 and 8, no resistor on SCL and SDA)
+      onFeather('led', 'LEDs LD3..LD7 (active low, after the RGB LED\'s LD0..LD2; no I2C FeatherWing on SCL and SDA with them)', ['1', '6', '5', 'SCL', 'SDA'], 'out', 'LEDs',
+        { place: 'the Feather header', first: 'rgb_n', at: 3, labels: [3, 4, 5, 6, 7].map((k) => `led<${k}>`), extra: { activeLow: true } }),
       onFeather('sw', 'Switch SW0', ['9'], 'in', 'Switches'),
       onFeather('btn', 'Push buttons BTN0..BTN3 (active high)', ['13', '12', '11', '10'], 'in', 'Buttons', { extra: { activeHigh: true } }),
       onFeather('vga_red', 'VGA red R0..R2', ['A0', 'A1', 'A2'], 'out', 'VGA'),

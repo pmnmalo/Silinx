@@ -244,6 +244,12 @@ those three on the board's RGB LED (#9792). J2's 11, 12 and 13 are free in every
 digits are on the 11; the point is on J2's 11, there only while the design leaves it free, as in the next paragraph. The pins are those of the maker's
 constraints file and board drawing, already in the board's description. Not tried on a real board.
 
+**Added since (#10934), on free pins.** LEDs 3–7 on the OrangeCrab + VGA: the Feather header's 1, 6, 5, SCL and SDA, after its RGB LED's
+three. Every example has its LEDs there; `stopwatch` lacks the display alone. By the maker's schematic and pinout (r0.2, r0.2.1): banks 0, 1
+and 8 are noted 3.3 V, no resistor is on SCL or SDA and nothing else is on the five nets. Which supply pin feeds bank 8 (pin 1) was read from
+the note alone. An I²C FeatherWing on SCL and SDA would see the LEDs' levels as a bus and could pull SDA against the FPGA: none with them.
+Not tried on a real board.
+
 **On pins another part has (#10932).** Switches 4–7 on the STEP-MXO2 (with and without VGA), the Tang Nano 1K and the Tang Nano 4K, and the
 serial port on the Tang Nano 1K, are there only while the design leaves those pins free. Six pairs then have all they use:
 `isqrt`, `micro80` and `selftest` on the STEP-MXO2, `isqrt` and `uart` on the Tang Nano 1K, `isqrt` on the Tang Nano 4K. `micro80` and
