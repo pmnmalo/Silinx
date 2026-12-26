@@ -24,6 +24,7 @@ import { bufferOf, verilogBuffer, verilogBufferSignals, vhdlBuffer, vhdlBufferSi
 import { storageAsked } from './c-mem.js';
 import { WIDE } from './c-mem.js';
 import { structPragmas, wordGroups } from './c-aggregate.js';
+import { wholeWord } from './c-whole-words.js';
 import { wordAdapter, wordPorts } from './c-processes-word.js';
 import { blackboxProcess } from './c-blackbox-process.js';
 import { vhdlEntity, vhdlType, vhdlWidthPorts, vlogModule, vlogRange, vlogWidthPorts } from './hdl-emit.js';
@@ -105,7 +106,7 @@ function inside(gens) {
 
 export function cProcesses(source, checked, opts) {
   // (buffers: the arrays not made FIFOs, #2455)
-  const { file, lang, headers, cToHdl, pipelineLoops, clock, family, module = null, stall = false, wide = null, flat = false, taken = null, blackboxes = null, banks = true, nests = true, pairs = true, roomy = false, uncertainty = null, luts = null, buffers = [] } = opts;
+  const { file, lang, headers, cToHdl, pipelineLoops, clock, family, module = null, stall = false, wide = null, flat = false, taken = null, blackboxes = null, banks = true, nests = true, pairs = true, roomy = false, uncertainty = null, luts = null, buffers = [], words: asWords = null } = opts;
   const fn = checked.funcs.get(checked.top);
   const rg = region(fn, checked.consts);
   // (a top running an hls::FIR has none, #1942)
@@ -122,12 +123,12 @@ export function cProcesses(source, checked, opts) {
   // (the modules of the design: a process's and a sub-module's alike, core/c-submodule.js, #1960; an hls::FIR's run():
   // the filter's own hardware, core/hls-fir-hdl.js, #1942)
   const elem = (t) => typeOf(t.kind === 'ptr' ? t.to : t.kind === 'array' || t.kind === 'stream' ? t.of : t);
-  const reg = moduleRegistry({ make: (callee, depths, module, _binds, wide, onePort, fifos) => {
+  const reg = moduleRegistry({ make: (callee, depths, module, _binds, wide, onePort, fifos, whole) => {
     const fir = checked.ast.firs?.get(callee), f = checked.funcs.get(callee);
     // (an RTL blackbox: its module inside a process's, core/c-blackbox-process.js, #2340)
     if (f?.blackbox) return blackboxProcess(f, { lang, module: `${module}_bb`, file });
     return fir ? firHdl(fir, { lang, module, src: file.split('/').pop(), types: Object.fromEntries(f.params.map((pa) => [pa.name, elem(pa.type)])) })
-      : cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, stall, wide, onePort, modules: reg, blackboxes, banks, nests, pairs, roomy, uncertainty, luts, fifos, ...(/^Loop_\d+_proc$/.test(callee) ? { host: checked.top } : {}) });
+      : cToHdl(source, { file, lang, headers, top: callee, depths, module, flat: true, pipelineLoops, clock, family, stall, wide, onePort, modules: reg, blackboxes, banks, nests, pairs, roomy, uncertainty, luts, fifos, whole, ...(/^Loop_\d+_proc$/.test(callee) ? { host: checked.top } : {}) });
   } });
   const sizeOf = (a) => {
     if (a?.kind !== 'id') return null;
@@ -136,6 +137,11 @@ export function cProcesses(source, checked, opts) {
   };
   const locals = (n) => rg.locals.get(n);
   const awOf = (pa) => (wide?.includes(pa.name) ? WIDE : clog2(Number(pa.type.length)));   // (#10149)
+  // (an AXI master's vector one word, not its elements one by one, #2455: its argument's name -> its group; wholes: those that
+  // may be, `words` those that are, core/c-whole-words.js)
+  const may = new Map(flat ? [] : wordGroups(checked.ast.structArgs?.get(checked.top) || [], fn, structPragmas(fn).how, new Set(wide)).filter((g) => g.kind === 'mem' && g.fields.length === 1 && wide?.includes(g.fields[0].param) && wholeWord(g.w)).map((g) => [g.fields[0].param, g]));
+  const whole = new Map([...may].filter(([n]) => asWords?.has(n)));
+  const outer = (n) => whole.get(n)?.name ?? n;
   const queues = new Map([...arrayFifos(fn, checked.funcs, checked.consts, checked.ast.firs)].filter(([n, q]) => !buffers.includes(n) && ![q.from, q.to].some((e) => /^Loop_\d+_proc$/.test(e.callee))));   // (#2455)
   const asked = storageAsked(fn);   // (a memory of one port, asked for: its process's too, #1901)
   rg.calls.forEach((c, k) => {
@@ -144,7 +150,7 @@ export function cProcesses(source, checked, opts) {
     const depths = {};
     f.params.forEach((pa, i) => { const n = sizeOf(c.args[i]); if (n && pa.name) depths[pa.name] = n; });
     const given = (is) => f.params.filter((pa, i) => c.args[i]?.kind === 'id' && is(c.args[i].name)).map((pa) => pa.name);
-    const m = reg.of(c.callee, depths, null, given((n) => wide?.includes(n)), given((n) => asked.get(n) === '1p'), given((n) => queues.has(n)));
+    const m = reg.of(c.callee, depths, null, given((n) => wide?.includes(n)), given((n) => asked.get(n) === '1p'), given((n) => queues.has(n)), given((n) => whole.has(n)));
     procs.push({ k, call: c, f, mod: m, inst: `${m.module}_U${k}`, deps: new Set(), task: !!c.task });
   });
   const diagnostics = [];
@@ -174,7 +180,7 @@ export function cProcesses(source, checked, opts) {
     p.wires = [];
     for (const port of p.mod.gen.ports) {
       if (CTRL.includes(port.name) || port.name === 'ap_continue' || port.name === 'ap_ce') continue;
-      const i = p.f.params.findIndex((pa) => pa.name === port.param);
+      const i = p.f.params.findIndex((pa) => pa.name === port.param || p.mod.gen.memories?.some((m) => m.name === port.param && m.fields?.[0].param === pa.name));
       // (*s: a reference to a stream, an argument of a function declared before its definition)
       const a0 = p.call.args[i], a = a0?.kind === 'unary' && a0.op === '*' && a0.e.kind === 'id' ? a0.e : a0;
       // (a pointer output, given an output of the top: its port and its ap_vld the top's, #1706)
@@ -250,13 +256,14 @@ export function cProcesses(source, checked, opts) {
       fifos.push({ name: g.name, dir: g.dir, w: g.w, s: false, fields: g.fields, port: R });
     }
     if (u) {
-      for (const { port } of u.ports) (g ? inner : ports).push({ name: rn(pa.name) + port.name.slice(rn(port.param).length), dir: port.dir, w: port.role === 'mem' && /_address0$/.test(port.name) ? awOf(pa) : port.w, role: port.role, param: pa.name });
+      for (const { port } of u.ports) (g ? inner : ports).push({ name: rn(outer(pa.name)) + port.name.slice(rn(port.param).length), dir: port.dir, w: port.role === 'mem' && /_address0$/.test(port.name) ? awOf(pa) : port.w, role: port.role, param: outer(pa.name) });
       if (g) continue;
       const pm = u.ports[0].p.mod.gen;
       const callee = u.ports[0].port.param;
       const m = pm.memories.find((x) => x.name === callee), f = pm.fifos.find((x) => x.name === callee);
       if (m) {
-        memories.push({ ...m, name: pa.name, n: Number(pa.type.length), aw: awOf(pa), port: rn(pa.name) });
+        const v = whole.get(pa.name);
+        memories.push({ ...m, name: outer(pa.name), n: v ? v.n : Number(pa.type.length), aw: awOf(pa), port: rn(outer(pa.name)), ...(v ? { fields: v.fields } : {}) });
         // (a memory of the top: both ports, as Vitis HLS makes it; what no process uses driven 0, #1901; not one a pragma
         // makes another interface, nor one an AXI master takes, core/c-axi.js (taken: the top's module inside the AXI or
         // AXI4-Stream one, #1706), nor a sub-module's)
@@ -280,7 +287,7 @@ export function cProcesses(source, checked, opts) {
   const name = module || rn(checked.top);
   const src = file.split('/').pop();
   if (stall) ports.splice(2, 0, { name: 'ap_ce', dir: 'in', w: 1 });
-  const net = { stall, name, src, procs, use, locals: rg.locals, params, ports, rn, fn, free, ties, inner, words };
+  const net = { outer, stall, name, src, procs, use, locals: rg.locals, params, ports, rn, fn, free, ties, inner, words };
   const top = lang === 'vhdl' ? vhdlTop(net) : verilogTop(net);
   const hdl = [...reg.modules().map((m) => m.gen.hdl), ...top].join('\n');
   const report = { sequential: true, dataflow: true, tasks: procs.some((p) => p.task), ...regionTiming(procs), processes: procs.map((p) => ({ name: p.call.callee, module: p.mod.module, instance: p.inst, states: p.mod.gen.report.states, registerBits: p.mod.gen.report.registerBits, latency: p.mod.gen.report.latency ?? null, ...(p.mod.gen.report.blackbox ? { blackbox: p.mod.gen.report.blackbox } : {}), after: [...p.deps].map((d) => d.call.callee), ...(p.task ? { task: p.call.task } : {}) })),
@@ -288,7 +295,7 @@ export function cProcesses(source, checked, opts) {
     fifos: [...rg.locals].filter(([, l]) => l.kind === 'stream').map(([n, l]) => ({ name: n, depth: l.depth })), waits, loops: [] };
   // (the RTL blackboxes, a process's or in one, #2340: their files the co-simulation's)
   const bbs = [...new Map(reg.modules().flatMap((m) => m.gen.blackboxes || []).map((d) => [d.file, d])).values()];
-  return { ok: true, ...(bbs.length ? { blackboxes: bbs } : {}), hdl, top: name, ports, diagnostics: diagnostics.sort(byLine), sequential: true, states: 0, memories, fifos, report, dataflow: true,
+  return { ok: true, ...(may.size && !asWords ? { wholes: [...may].map(([param, g]) => ({ name: g.name, param })) } : {}), ...(bbs.length ? { blackboxes: bbs } : {}), hdl, top: name, ports, diagnostics: diagnostics.sort(byLine), sequential: true, states: 0, memories, fifos, report, dataflow: true,
     ...inside(procs.map((p) => p.mod.gen)) };
 }
 
@@ -334,7 +341,7 @@ function pieces(net) {
     if (!l) {
       // (an argument of the top: its process's ports are its)
       for (const { p, port } of u.ports) {
-        const tp = `${rn(n)}${port.name.slice(rn(port.param).length)}`, w = [...net.ports, ...net.inner].find((q) => q.name === tp).w;
+        const tp = `${rn(net.outer(n))}${port.name.slice(rn(port.param).length)}`, w = [...net.ports, ...net.inner].find((q) => q.name === tp).w;
         if (port.dir === 'in') links.push({ dst: sig(p, port), dw: port.w, src: tp, sw: w });
         else links.push({ dst: tp, dw: w, src: sig(p, port), sw: port.w });
       }

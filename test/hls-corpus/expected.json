@@ -744,9 +744,9 @@
     "synth": "pass",
     "cosim": "pass",
     "latency": {
-      "min": 566,
-      "max": 566,
-      "avg": 566
+      "min": 69,
+      "max": 69,
+      "avg": 69
     },
     "reason": null
   },
