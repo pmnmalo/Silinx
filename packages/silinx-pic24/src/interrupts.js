@@ -77,6 +77,10 @@ function wakes(cpu) {
 export function enterException(cpu, e) {
   const pc = cpu.pc, sr = cpu.mem[SRW], { ints } = cpu.chip;
   cpu.dmask = 0;
+  // (what the emulator holds of an interrupted REPEAT, which the handler's own would change: given back by its RETFIE)
+  const { repFirst, repLast, divIter } = cpu;
+  cpu.interrupted.set(cpu.mem[15], { repFirst, repLast, divIter });
+  cpu.repLast = false;
   cpu.push(pc & 0xffff);
   cpu.push(((sr & 0xff) << 8) | (cpu.mem[CORW] & IPL3 ? 0x80 : 0) | ((pc >> 16) & 0x7f));
   cpu.mem[SRW] &= ~RA;
@@ -96,7 +100,9 @@ export function enterException(cpu, e) {
 
 /** RETFIE's return (DS70000157 RETFIE): the frame popped, SRL, IPL3 and the PC restored. */
 export function returnFromException(cpu) {
-  const hi = cpu.pop(), lo = cpu.pop();
+  const hi = cpu.pop(), lo = cpu.pop(), at = cpu.mem[15];
+  Object.assign(cpu, cpu.interrupted.get(at));
+  cpu.interrupted.delete(at);
   cpu.mem[SRW] = (cpu.mem[SRW] & 0xff00) | (hi >> 8);
   cpu.mem[CORW] = (cpu.mem[CORW] & ~IPL3) | (hi & 0x80 ? IPL3 : 0);
   cpu.npc = ((hi & 0x7f) << 16) | (lo & 0xfffe);
