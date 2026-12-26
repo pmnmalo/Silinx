@@ -53,3 +53,36 @@ test('#1743 load_balance: made as round_robin, said', () => {
     "10 warning: hls::split::load_balance 's': made as round_robin (each output in turn)",
     "11 warning: hls::merge::load_balance 'm': made as round_robin (each input in turn)"]);
 });
+
+// N workers between a split and a merge, L values a call, three calls: the channels live across them.
+const RATE = (n, each) => `#include "hls_np_channel.h"
+#include "hls_stream.h"
+void prod(hls::stream<int>& o, hls::stream<int>& a) { for (int i = 0; i < ${n * each}; i++) o.write(a.read()); }
+void work(hls::stream<int>& a, hls::stream<int>& o) { for (int i = 0; i < ${each}; i++) o.write(a.read() + 1); }
+void dut(hls::stream<int>& a, hls::stream<int>& b) {
+#pragma HLS DATAFLOW
+  hls_thread_local hls::split::round_robin<int, ${n}> s;
+  hls_thread_local hls::merge::round_robin<int, ${n}> m;
+  prod(s.in, a);
+${Array.from({ length: n }, (_, k) => `  work(s.out[${k}], m.in[${k}]);`).join('\n')}
+  prod(b, m.out);
+}
+int main() {
+  hls::stream<int> a, b;
+  for (int c = 0; c < 3; c++) {
+    for (int i = 0; i < ${n * each}; i++) a.write(i * 3 + c);
+    dut(a, b);
+    for (int i = 0; i < ${n * each}; i++) if (b.read() != i * 3 + c + 1) return 1;
+  }
+  return 0;
+}
+`;
+
+test('#2455 a split and a merge move a value a cycle, at a clock their choice of a stream does not fit too; nothing said, no value left in', () => {
+  const measured = (n, each, opts) => ['vhdl', 'verilog'].map((lang) => {
+    const r = cosimulate(RATE(n, each), { file: 'd.cpp', lang, top: 'dut', maxCycles: 5000, ...opts });
+    assert.deepEqual([r.errors, r.pass, r.gen.diagnostics.map((d) => d.message)], [[], true, []], lang);
+    return r.latency.max;
+  });
+  assert.deepEqual([measured(4, 16), measured(1, 8), measured(3, 5), measured(8, 4, { family: 'spartan3e' })], [[105, 105], [21, 21], [32, 32], [57, 57]]);   // (534, 54, 122 and 338 before)
+});

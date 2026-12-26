@@ -407,7 +407,8 @@ is refused.
 
 **`hls::split` and `hls::merge`** (`hls_np_channel.h`, #1743): `hls::split::round_robin<T, N, D> s;` (its processes
 writing `s.in`, reading `s.out[i]`) and `hls::merge::round_robin<T, N, D> m;` (writing `m.in[i]`, reading `m.out`) are
-FIFOs and a task of their own moving each value, a split's to its outputs in turn, a merge's from its inputs in turn.
+FIFOs and a task of their own moving a value a cycle (#2455), a split's to its outputs in turn, a merge's from its inputs in turn;
+the report gives the task the latency of one value.
 `load_balance` (Vitis HLS's a free output, an input with data, in the schedule's order) is made as `round_robin`, with a
 warning.
 

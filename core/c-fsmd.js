@@ -224,6 +224,7 @@ class SeqFlow extends Flow {
           if (pp && !pp.off) {
             info.pipeline = Number(pp.ii ?? 1);
             if (pp.auto) info.auto = true;
+            if (pp.quiet) info.quiet = true;   // (a loop of Silinx's own, core/cpp-np-channel.js: its II for the report alone, #2455)
             if (pp.auto && innerLoops(s.body).length) (this.nested ||= new Map()).set(loopKey(s), { file: this.file(), line: s.loc.line, col: s.loc.col });
             const bad = this.pipeWhy(s);
             // (its memory accesses: a state each, the loop's head and step in them, #1919)
@@ -614,7 +615,7 @@ class SeqFlow extends Flow {
     return (this.loopReport || []).map((l) => {
       const ii = l.unroll === 'whole' ? 0 : l.pipeII ?? l.blocks.filter((b) => b.num).length;
       // (the II asked, or Vitis HLS's 1 for a loop pipelined automatically, not met: said, and why, #1919)
-      if (l.pipeline && (l.notPipelined || ii > l.pipeline)) {
+      if (l.pipeline && !l.quiet && (l.notPipelined || ii > l.pipeline)) {
         const why = l.notPipelined || l.memII || null;
         const what = l.auto ? 'this loop is pipelined automatically, as Vitis HLS does (II=1)' : `#pragma HLS PIPELINE II=${l.pipeline}`;
         const m = `${what}: II=${ii} made${why ? ` (${why})` : ''}${l.auto ? '; #pragma HLS PIPELINE off in it turns that off' : ''}`;

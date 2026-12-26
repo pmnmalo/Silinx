@@ -3852,6 +3852,8 @@ result then comes some cycles later; its II is no higher for it, but where a wri
 **A loop that never ends, in Silinx HLS** (`while (1)`, an `hls::task`'s, a `break` in it or not, #11077), pipelined: made in
 stages, it starts no iteration while a stream of its first stage waits, and the iterations before go on, so every value read is
 written with nothing after it. One that reads a stream in a later stage keeps its states, its path said when it is longer than the clock.
+The task of an `hls::split` or an `hls::merge` is such a loop, a value a cycle (#2455); where the clock lets it start one only every
+few cycles, no message says so: it is not the user's loop.
 
 **An array between two processes of Silinx HLS made a FIFO** (#2455): one process writes it and one other reads it, each in one
 loop `for (i = 0; i < n; i++)` of the same constant count, at index `i`; the write is made in every iteration, and a read made twice, or

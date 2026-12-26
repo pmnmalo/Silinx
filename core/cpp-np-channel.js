@@ -51,10 +51,16 @@ export function npChannels(toks, report, later = false) {
       // (its task, before the function it is in)
       // (its names its own: an array of streams' names are the file's, core/c-stream-array.js)
       const [I, O, K, V] = [`${fn}_in`, `${fn}_out`, `${fn}_k`, `${fn}_v`];
-      const body = kind === 'split'
-        ? `static void ${fn}(hls::stream<${T}> &${I}, hls::stream<${T}${d}> (&${O})[${n}]) { static int ${K} = 0; ${T} ${V} = ${I}.read(); ${O}[${K}].write(${V}); ${K} = ${K} == ${n - 1n} ? 0 : ${K} + 1; }`
-        : `static void ${fn}(hls::stream<${T}${d}> (&${I})[${n}], hls::stream<${T}> &${O}) { static int ${K} = 0; ${T} ${V} = ${I}[${K}].read(); ${O}.write(${V}); ${K} = ${K} == ${n - 1n} ? 0 : ${K} + 1; }`;
-      out.splice(start, 0, ...lex(body, t));
+      // (its loop never ends, a value an iteration, read and written in one state: a value a cycle, none held between two, #2455;
+      // its trip count, the report's latency of a value)
+      const [head, from, to] = kind === 'split'
+        ? [`static void ${fn}(hls::stream<${T}> &${I}, hls::stream<${T}${d}> (&${O})[${n}])`, I, `${O}[${K}]`]
+        : [`static void ${fn}(hls::stream<${T}${d}> (&${I})[${n}], hls::stream<${T}> &${O})`, `${I}[${K}]`, O];
+      const pragma = (name, args) => ({ ...t, t: 'pragma', v: { name, args, text: `HLS ${name} ${Object.entries(args).map(([a, v]) => `${a}=${v}`).join(' ')}` } });
+      const count = n <= 256n ? 'unsigned char' : 'int';   // (as narrow as it can be: its next value within the clock)
+      const made = [...lex(`${head} { static ${count} ${K} = 0; while (1) {`, t), pragma('PIPELINE', { ii: '1', quiet: true }), pragma('LOOP_TRIPCOUNT', { min: '1', max: '1' }),
+        ...lex(`${T} ${V} = ${from}.read(); ${to}.write(${V}); ${K} = ${K} == ${n - 1n} ? 0 : ${K} + 1; } }`, t)];
+      out.splice(start, 0, ...made);
       // (static before it: hls_thread_local, core/cpp-lex.js's static, kept for the streams)
       const decl = kind === 'split' ? `hls::stream<${T}> ${nm}_in; hls::stream<${T}${d}> ${nm}_out[${n}];` : `hls::stream<${T}${d}> ${nm}_in[${n}]; hls::stream<${T}> ${nm}_out;`;
       const lead = out.length && isId(out.at(-1), 'hls_thread_local') ? out.pop() : null;
