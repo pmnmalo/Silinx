@@ -138,7 +138,7 @@ export function resetCheck(design, { reset = null, budget = BUDGET_MS } = {}) {
         for (const r of state) {
           const f = r.sig ? null : sim.frameOf(r.p), v = powerUp(r.t, r.sig ? r.sig.val : f?.[r.i], next, flip);
           if (keep?.has(r)) continue;   // (drawn all the same: the others' values are those of the run without it)
-          if (r.sig) sim.setSignal(r.sig, v); else if (f) f[r.i] = v;
+          if (r.sig) sim.deposit(r.sig, v, procs); else if (f) f[r.i] = v;
         }
       }
       level(true);

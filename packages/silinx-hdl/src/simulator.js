@@ -6,9 +6,9 @@
 // transactions, and inertial delay also rejects pulses shorter than the reject limit.
 import * as V from './values.js';
 import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, sameDeep, locFrame, newBudget } from './interp.js';
-import { resolveTarget } from './interp-assign.js';
 import { directOf, interpretAll } from './sim-direct.js';
 import { commitAll, replaceTransactions } from './sim-drivers.js';
+import { firstDrivers, givenSignals, targetBits } from './sim-vhdl-drivers.js';
 
 class Heap {
   constructor() { this.a = []; this.seq = 0; }
@@ -91,13 +91,7 @@ function resolve(sig, except) {
 
 // The bits of a net that a process may drive (#10896): a continuous assignment's or a connection's target, its place a constant; all of them
 // when its place is not, or when it is another kind of process (a native model)
-function mayDrive(p, sig) {
-  const all = V.mask(sig.t.w), fixed = L => (L.k === 'cat' ? L.parts.every(fixed) : [L.index, L.start, L.left, L.right].every(i => i == null || typeof i !== 'object' || i.k === 'c') && (!L.base || fixed(L.base)));
-  if (p.body?.k !== 'asg' || !fixed(p.body.target)) return all;
-  const out = [];
-  resolveTarget(p.body.target, {}, out);
-  return out.reduce((m, wr) => (wr.sig !== sig || wr.invalid ? m : wr.whole ? all : m | (V.mask(wr.lo + wr.w) & ~V.mask(Math.max(wr.lo, 0)) & all)), 0n);
-}
+const mayDrive = (p, sig) => (p.body?.k === 'asg' ? targetBits(p.body.target, sig) : V.mask(sig.t.w));
 
 // a SystemVerilog program's initial procedure (its threads share it): reactive, and the simulation's end when all have ended
 const isProgram = p => p.mode === 'initial' && !p.init && !!p.inst?.mod?.program;
@@ -181,7 +175,7 @@ export class Simulator {
     // a Verilog module counts as one driver) keeps one value per driver and resolves them.
     const drivers = new Map(), nets = new Map();   // (nets: the bits of each Verilog net that a driver may write)
     for (const p of this.design.procs) {
-      for (const sig of p.writes || []) {
+      for (const sig of [...(p.writes || []), ...givenSignals(p)]) {
         if (sig.netZ) nets.set(sig, (nets.get(sig) ?? 0n) | mayDrive(p, sig));
         if (!drivers.has(sig)) drivers.set(sig, new Set());
         drivers.get(sig).add(driverKey(p));
@@ -197,6 +191,7 @@ export class Simulator {
     }
     // (a netlist's flip-flop drives its INIT from the start, on a net of several drivers too, #11193)
     for (const p of this.design.procs) for (const [sig, val] of p.nativeInit ?? []) sig.res?.set(driverKey(p), { val, m: V.mask(sig.t.w) });
+    this.driversStart = firstDrivers(this.design.procs, driverKey);
   }
 
   // ---------------------------------------------------------- logging
@@ -337,6 +332,15 @@ export class Simulator {
     const live = old.filter(it => !it.cancelled);
     if (item) live.push(item);
     if (live.length) m.set(sig, live); else m.delete(sig);
+  }
+
+  /** The register sig of the processes procs given the value val, as a power-up does: their drivers hold it too, and the bits that
+   *  another process drives (a constant's) keep theirs. */
+  deposit(sig, val, procs) {
+    const keys = new Set(procs.map(driverKey)), mix = (a, m) => V.weak(V.mk(sig.t.w, (a.v & m) | (val.v & ~m), (a.x & m) | (val.x & ~m), sig.t.s), (a.h ?? 0n) & m, (a.d ?? 0n) & m);
+    let others = 0n;
+    for (const [key, d] of sig.res ?? []) if (keys.has(key)) d.val = mix(d.val, ~d.m); else others |= d.m;
+    this.setSignal(sig, others ? mix(sig.val, others) : val);
   }
 
   setSignal(sig, nv) {
@@ -658,6 +662,7 @@ export class Simulator {
   start() {
     if (this.started) return;
     this.started = true;
+    this.driversStart();   // (the values that the signals start from, #11148)
     // (variable initializers evaluated at time 0 first: integer b = a + 1; IEEE 1800-2017 10.5)
     // (a SystemVerilog program's initial procedures: when they have all ended, the simulation ends, IEEE 1800 24.7, #8814)
     this.programProcs = this.rts.filter(r => isProgram(r.p)).length;
