@@ -177,6 +177,7 @@ export function evalE(n, ctx) {
         const w = n.t.w, low = w > 1 ? V.getBits(a, 0, w - 1) : V.mk(0);
         return V.withSign(V.concat([V.getBits(a, a.w - 1, 1), low]), true);
       }
+      if (n.arith) return a.x ? V.allX(n.t.w, n.t.s) : V.withSign(V.weak(V.resize(V.withSign(a, n.ext), n.t.w), 0n), n.t.s);   // (#11150)
       if (n.known && a.x) return n.known === 'all' ? V.mk(n.t.w, 0n, 0n, true) : V.withSign(V.resize(V.mk(a.w, a.v & ~a.x, 0n, n.ext), n.t.w), true);   // (to_integer, #11109)
       const r = V.withSign(V.resize(V.withSign(a, n.ext), n.t.w), n.t.s);
       return n.strong && (r.h || r.d) ? V.weak(r, 0n) : r;
@@ -364,6 +365,7 @@ function evalUn(n, ctx) {
     case '-': return V.neg(V.withSign(a, s), w, s);
     case '!': { const t = V.truth(a); return t < 0 ? V.X1 : V.fromBool(!t); }
     case 'abs': {
+      if (n.keep && !(((a.v | a.x) >> BigInt(a.w - 1)) & 1n)) return V.withSign(a, !!n.t.s);
       if (a.x) return V.allX(w, true);
       const v = V.toBig(a);
       return V.mk(w, BigInt.asUintN(w, v < 0n ? -v : v), 0n, n.t.s);
