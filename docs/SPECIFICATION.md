@@ -3380,6 +3380,7 @@ including file's messages name the including file.
 - **A part of a SystemVerilog vector of several packed dimensions** (#11133) takes consecutive elements of its first dimension: `x[2:1]`, `x[i+:2]` and `x[i-:2]` of a `logic [3:0][7:0]` are 16 bits, read and written, in the
   simulation, the synthesis and the C model. A part outside the elements is a warning, and one against their order an error.
 - **The default of a Verilog parameter with a range or a type** (#11137) is computed as wide as the parameter: `3'd4 + 3'd5` in a `[3:0]` is 9. One with neither has the width of its value.
+- **A Verilog `parameter`** (#11166) may use, in its value and its range, what the module declares before it: a `localparam`, a type, a function. What is declared after it is not declared yet, an error.
 - **A SystemVerilog cast** (#11165) to a type or a size computes its expression as wide as the cast when that is wider: `4'(a + b)` of 3-bit `a` and `b` keeps the carry. `signed'` and `unsigned'` keep the expression's width.
 - **SystemVerilog's concatenation assigned to an unpacked array** (#10462), `q <= {x, q[0:2]}`, is the array of its parts' elements, left to right, each sized as one assigned is.
   A number of elements other than the array's, or an unpacked array in a concatenation of bits, is an error at its line.
