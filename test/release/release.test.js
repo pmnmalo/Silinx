@@ -51,7 +51,9 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf
 // the zip 54.5 MB, within its 56 MB (2026-12-24)
 // docs/research/, docs/audits/ and scripts/licences/ left out (#10422): the zip 56.4 → 55.6 MB, unzipped 169.5 MB (2026-12-26);
 // then elkjs's worker not minified (scripts/zip-trim.mjs): 55.7 → 55.0 MB, unzipped 164.9 MB (2026-12-26)
-const BUDGET = { zipMB: 56, appMB: 172 };
+// zipMB 56 → 60 (#10099, Pedro's decision): the XC3S1600E's device description (2.65 MB of gzip, which zip does not compress)
+// and its bit database (0.15 MB) took it from 55.3 MB to 58.1 MB, unzipped 170.1 MB (2026-12-26)
+const BUDGET = { zipMB: 60, appMB: 172 };
 
 const has = (cmd) => { try { execFileSync(cmd, ['-v'], { stdio: 'ignore' }); return true; } catch { return false; } };
 const SKIP = process.platform === 'win32' ? 'the release is packaged on Linux (zip): not on Windows'

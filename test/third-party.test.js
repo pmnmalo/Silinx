@@ -161,9 +161,8 @@ test('silinx-fpga: npm pack holds src/, bin/, bitdb/, devices/ and the notices, 
   const files = new Set(packed.files.map(f => f.path));
   assert.deepEqual([...new Set([...files].map(f => f.split('/')[0]))].sort(),
     ['LICENSE', 'NOTICE', 'README.md', 'THIRD-PARTY-NOTICES.md', 'bin', 'bitdb', 'devices', 'package.json', 'src']);
-  // (a die measured but not offered, #10099)
-  assert.deepEqual([...files].filter(f => f.includes('xc3s1600e')), []);
-  assert.ok(files.has('bitdb/xc3s1200e-lut.json') && files.has('devices/xc3s1200efg320-4.json.gz'));
+  // (each Spartan-3E die's, the XC3S1600E's too, #10099)
+  for (const d of ['xc3s1200e', 'xc3s1600e']) assert.ok(files.has(`bitdb/${d}-lut.json`) && files.has(`devices/${d}fg320-4.json.gz`), d);
   const code = [...files].filter(f => /\.(m?js)$/.test(f));
   assert.ok(code.length > 50 && files.has('src/index.js') && files.has('src/node.js') && files.has('src/parts.js'));
   const missing = [];

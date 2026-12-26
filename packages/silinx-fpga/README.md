@@ -19,7 +19,9 @@ silinx-fpga build <file.v ...|netlist.json> --part <part> [--top name] [--ucf pi
 
 It synthesizes the Verilog with Yosys, or reads a Yosys JSON netlist, then packs, places, routes, checks the timing
 and writes the bitstream; it places and routes with nextpnr (the one engine, #2137: `io.nextpnr`). The parts are those of
-the Basys2 (`xc3s250e-cp132-4`, `xc3s100e-cp132-4`) and of the Nexys2 (`xc3s500e-fg320-4`, `xc3s1200e-fg320-4`). The
+the Basys2 (`xc3s250e-cp132-4`, `xc3s100e-cp132-4`), of the Nexys2 (`xc3s500e-fg320-4`, `xc3s1200e-fg320-4`) and of the
+Pano Logic G1 (`xc3s1600e-fg320-5`), each at any speed grade. The periods
+reported are the -4 grade's, within about 4 % of ISE's on Silinx's examples; no other grade was compared. The
 out folder (`build`) gets the netlist, the routed design (`routed.xdl`) and the
 timing report (`timing.txt`); the warnings and errors go to stderr. It exits with 0 when the `.bit` is written, 1
 when the flow fails (the design, the constraints, the routing) and 2 when the command line is wrong. VHDL needs

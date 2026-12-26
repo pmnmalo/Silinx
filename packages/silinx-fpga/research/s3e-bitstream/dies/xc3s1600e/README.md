@@ -7,10 +7,11 @@ the 888 pad values (LVCMOS33 and LVCMOS25 on the 250 pads).
 
 Its files in `bitdb/` (`xc3s1600e-*.json`), what a Spartan-3E die needs besides the family's `s3e-tiles.json`, measured with Silinx's own scripts
 (`../../measure-die.mjs`, FG320 package) and ISE 14.7 on 2026-12-23 and 24. The layout, LUT
-and block RAM files are the ones Quiddle11 wrote, their values the same as ours; the pads' add ours to theirs. **The part is
-not offered**: it is in `S3E_NOT_OFFERED` (`src/fpga/bitstream.js`), so no flow, page or command takes it, and its files are in no
-package, release zip or page (`scripts/not-offered.mjs`), until a release of nextpnr has its chip database, which is built from
-`bitdb/` and the device description.
+and block RAM files are the ones Quiddle11 wrote, their values the same as ours; the pads' add ours to theirs. nextpnr's chip
+database of the part is built from them and the device description.
+
+The 12 FPGA examples, placed and routed by Silinx for this part with the Nexys2-1200's pins, then given to ISE, pass its DRC with no
+error or warning, and its bitstreams are Silinx's, the headers apart.
 
 | File | What it holds | Measured by | Agreement with ISE |
 |---|---|---|---|

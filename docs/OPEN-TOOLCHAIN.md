@@ -28,14 +28,14 @@ or to get around any protection.
 | Synthesis | Yosys `synth_xilinx -family xc3se` (ISC), compiled to WebAssembly by YoWASP: it runs in the browser | independent open-source projects |
 | Pack, place and route | nextpnr-himbaechel, the fork pmnmalo/nextpnr-spartan (`@silinx/nextpnr-himbaechel-spartan3e` / `-spartan6`, ISC), compiled to WebAssembly; on the Spartan-6, nextpnr packs into the sites of Silinx's packer (AGPL-3.0), which writes their settings | an independent open-source project, its Spartan micro-architectures written for Silinx |
 | Bitstream | Silinx (AGPL-3.0), from the bit database below | written for Silinx |
-| Device description (the chip's wires and routing switches) | The Spartan-3E boards' devices (XC3S100E-CP132, XC3S250E-CP132, XC3S500E-FG320, XC3S1200E-FG320) and the Spartan-6 boards' (XC6SLX16-CSG324, XC6SLX45-CSG324, XC6SLX9-CSG324): shipped with Silinx (`packages/silinx-fpga/devices/`). Other devices: each user builds it once from their own ISE | computed by Silinx from the output of ISE's documented `xdl -report` command |
+| Device description (the chip's wires and routing switches) | The Spartan-3E boards' devices (XC3S100E-CP132, XC3S250E-CP132, XC3S500E-FG320, XC3S1200E-FG320, XC3S1600E-FG320) and the Spartan-6 boards' (XC6SLX16-CSG324, XC6SLX45-CSG324, XC6SLX9-CSG324): shipped with Silinx (`packages/silinx-fpga/devices/`). Other devices: each user builds it once from their own ISE | computed by Silinx from the output of ISE's documented `xdl -report` command |
 
 The bitstream generator needs a **bit database**: which configuration bits set each feature of the
 chip (each LUT memory bit, each multiplexer setting inside a slice, each I/O setting, each routing
 switch). It is built by black-box observation, as described below.
 
 **Devices.** The Silinx toolchain is developed for the Spartan-3E: the XC3S250E (Basys2-250) first,
-then the other Spartan-3E boards (XC3S100E, XC3S500E, XC3S1200E: their bit databases share the
+then the other Spartan-3E boards (XC3S100E, XC3S500E, XC3S1200E, XC3S1600E: their bit databases share the
 tile types' bits with the XC3S250E's; packages/silinx-fpga/research/s3e-bitstream/README.md, stage F). **The Spartan-6 boards** (Nexys3,
 Atlys, Mimas V2, EDGE Spartan 6) are in the Silinx toolchain of the local server and the browser (the browser too, #2103; nextpnr places and routes, #2824): it synthesizes, maps, places, routes, times and writes the
 bitstream of a design for the XC6SLX16 and the XC6SLX45 (#732), and for the Mimas V2's XC6SLX9 at its -2 speed grade
@@ -84,7 +84,7 @@ documentation: the Spartan-3 Generation Configuration User Guide (UG332) and XAP
 - **No Xilinx code, and no Xilinx data files, in Silinx.** The bit database is Silinx's own record
   of observations. It does not contain any file produced by Xilinx. The device descriptions shipped
   for the Spartan-3E boards' devices (XC3S100E-CP132, XC3S250E-CP132, XC3S500E-FG320,
-  XC3S1200E-FG320) and the Spartan-6 boards' (XC6SLX16-CSG324, XC6SLX45-CSG324, XC6SLX9-CSG324) are Silinx's own packed descriptions of the chips' wires and switches
+  XC3S1200E-FG320, XC3S1600E-FG320) and the Spartan-6 boards' (XC6SLX16-CSG324, XC6SLX45-CSG324, XC6SLX9-CSG324) are Silinx's own packed descriptions of the chips' wires and switches
   (`packages/silinx-fpga/src/fpga/device.js`), computed from the output of ISE's documented `xdl -report -pips
   -all_conns` command; it is neither that report nor any file of ISE's installation.
 - **No redistribution of ISE.** The Docker image with ISE that Silinx's developers use is private
@@ -106,10 +106,10 @@ documentation: the Spartan-3 Generation Configuration User Guide (UG332) and XAP
 ### The device descriptions
 
 The device descriptions are shipped for the devices of the supported boards, so that the Silinx toolchain works
-without ISE on them: the four Spartan-3E ones since 2026-10-11, the two Spartan-6 ones since 2026-10-21
+without ISE on them: four Spartan-3E ones since 2026-10-11, the XC3S1600E's since #10099, the two Spartan-6 ones since 2026-10-21
 ([#723](https://github.com/pmnmalo/Silinx/issues/723)). For every other device each user builds one from their own
 ISE installation. Project X-Ray publishes the equivalent description of the Xilinx 7-series chips, obtained from
-Vivado. The four Spartan-3E dies are also measured by black-box observation, as the bit database is
+Vivado. Those four Spartan-3E dies are also measured by black-box observation, as the bit database is
 ([#3](https://github.com/pmnmalo/Silinx/issues/3), the XC3S1200E's long-line splitters
 [#2483](https://github.com/pmnmalo/Silinx/issues/2483), the grid, the sites and the layout
 [#2502](https://github.com/pmnmalo/Silinx/issues/2502)): each fact shown by an experiment on ISE, and the examples and

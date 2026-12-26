@@ -147,8 +147,8 @@ cables that join a bench's devices.
 ## Contributors
 
 - [Martijn Vervoort (Quiddle11)](https://github.com/Quiddle11) proposed the Spartan-3E XC3S1600E and the Pano Logic G1 board,
-  and wrote the first version of both ([#10099](https://github.com/pmnmalo/Silinx/issues/10099)). The board's
-  pins are in Silinx; the Silinx toolchain does not offer its chip yet.
+  and wrote the first version of both ([#10099](https://github.com/pmnmalo/Silinx/issues/10099)). The Silinx
+  toolchain builds the board's bitstreams.
 
 How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
 

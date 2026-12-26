@@ -1,4 +1,4 @@
-// #10099: the XC3S1600E's own bit database (bitdb/) and device description (devices/), measured and not offered yet: its files
+// #10099: the XC3S1600E's own bit database (bitdb/) and device description (devices/), measured with ISE: its files
 // against the die (DS312) and the family's, and designs of Silinx's scripts written to the frames of ISE's bitstreams
 // (fixtures/fpga/xc3s1600e-designs.json.gz: the designs, the SHA-256 of ISE's frames, the tile and place of each pad).
 import test from 'node:test';
@@ -14,7 +14,7 @@ import { loadDb, loadDeviceCache } from '../src/node.js';
 import { deviceSites } from '../src/fpga/device-sites.js';
 import { padsFromDevice } from '../src/fpga/bitgen.js';
 import { unknownPips, timingExport } from '../research/nextpnr-s3e/lib.mjs';
-import { S3E_DEVICES, S3E_NOT_OFFERED } from '../src/fpga/bitstream.js';
+import { S3E_DEVICES } from '../src/fpga/bitstream.js';
 
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const json = Object.fromEntries(Object.entries(dbFileNames('xc3s1600e', 'fg320')).map(([k, f]) => [k, read(`${DB_DIR}/${f}`)]));
@@ -105,13 +105,12 @@ test('XC3S1600E: what nextpnr\'s chip database is built from: the switches not t
   assert.ok(a.unknown / a.total < b.unknown / b.total, `${a.unknown} of ${a.total}, ${b.unknown} of ${b.total}`);
 });
 
-test('XC3S1600E: its bitstream format, the layout\'s; not offered, its files not in the npm package (#10099)', () => {
+test('XC3S1600E: its bitstream format, the layout\'s; its files in the npm package (#10099)', () => {
   const { idcode, frameWords, frames } = S3E_DEVICES.xc3s1600e;
   assert.deepEqual([Number(json.layout.idcode), json.layout.frameWords, json.layout.frames], [idcode, frameWords, frames]);
-  assert.ok(S3E_NOT_OFFERED.includes('xc3s1600e'));
   assert.equal(hasBitDb('xc3s1600e', { pkg: 'fg320' }), true);
   const { files } = read(new URL('../package.json', import.meta.url));
-  for (const f of ['!bitdb/xc3s1600e-*', '!devices/xc3s1600e*']) assert.ok(files.includes(f), f);
+  assert.deepEqual(files.filter(f => f.startsWith('!')), []);
 });
 
 test('XC3S1600E: the clock pad of each DCM is ISE\'s own choice on this die: a clock input of the package (#10099)', () => {
