@@ -2,7 +2,7 @@
 // chip does not, on the elaborated design, each message with its file and line. A chip's flow says little of it: a register
 // whose initial value is lost passes every check of the layout, and the chip does not start (the study, #11108).
 //
-//   chipCheck(sources, top, { reset, budget }) = { ok, unchecked, top, at, diags, notes, reset, resets, clocks, input }
+//   chipCheck(sources, top, { reset, budget }) = { ok, unchecked, top, at, diags, notes, reset, resets, clocks, ports, input }
 //     sources: [{ path, lang, text }] with the primitives' models they use (core/unisim.js primitiveSources) or without
 //     reset: { port, high } the reset input, or none: found; budget: the ms its check may take (core/chip-reset.js)
 //     ok: accepted, with no error and its reset checked to the end; unchecked: why it is not when the reset was not, or null
@@ -11,6 +11,7 @@
 //     notes: [message] what is only said (the reset used, a multiplier's area); reset: { name, high } or null;
 //     resets: [{ name, high, of }] all of them, a design with several (core/chip-reset.js)
 //     clocks: [{ name, w, file, line }] the inputs its clocks come from
+//     ports: [{ name, dir: 'in' | 'out' | 'inout', bits: [name] }] the top's, in order, each bit as its language names it, the lowest first
 //     input: the flat Verilog of an accepted design (core/synth-front.js synthesisInput), else null
 // Isomorphic (no DOM, no Node APIs); loaded on first use.
 import { compile, elaborate } from './compile.js';
@@ -18,7 +19,7 @@ import { designChecks, eachStmt, exprsOf, hasEdgeOf, targetBits } from './lint.j
 import { primitiveSources } from './unisim.js';
 import { synthesisInput } from './synth-front.js';
 import { synthesisSources } from './translate-off.js';
-import { clockInputsOf, nameOf, resetCheck } from './chip-reset.js';
+import { bitName, clockInputsOf, nameOf, resetCheck } from './chip-reset.js';
 
 /** What the figures are of, and the bits of written memories a design may have in all: 1 KB, the most the study measured (0.31 mm2). */
 const CHIP_PROCESS = 'SKY130';
@@ -44,12 +45,13 @@ export function chipCheck(sources, top, { reset = null, budget } = {}) {
   const add = (severity, check, at, message) => {
     if (!diags.some(d => d.message === message && d.file === at.file && d.line === at.line)) diags.push({ severity, file: at.file || srcs[0]?.path || '', line: at.line || 1, col: 1, message, check, tool: 'Silinx' });
   };
-  let resets = [], clocks = [], unchecked = UNCHECKED;
-  const result = (used = null, input = null) => ({ ok: !unchecked && !diags.some(d => d.severity === 'error'), unchecked, top, at: { file: design.top?.file, line: design.top?.mod?.loc?.line }, diags, notes, reset: used && { name: used.name, high: used.high }, resets, clocks, input });
+  let resets = [], clocks = [], ports = [], unchecked = UNCHECKED;
+  const result = (used = null, input = null) => ({ ok: !unchecked && !diags.some(d => d.severity === 'error'), unchecked, top, at: { file: design.top?.file, line: design.top?.mod?.loc?.line }, diags, notes, reset: used && { name: used.name, high: used.high }, resets, clocks, ports, input });
   // (a design with errors: Check Syntax's, which its callers run first)
   const wrong = [...lib.errors, ...design.diags].filter(d => d.severity === 'error');
   if (wrong.length || !design.top) { diags.push(...wrong.map(d => ({ check: 'syntax', tool: 'HDLCompiler', ...d }))); if (!diags.length) add('error', 'syntax', {}, `cannot elaborate '${top}'`); return result(); }
 
+  ports = design.top.ports.map(p => ({ name: p.name, dir: p.dir, bits: Array.from({ length: p.sig.t.w || 0 }, (_, i) => bitName(p.sig, i, design.top.lang)) }));
   clocks = clockInputsOf(design).map(x => ({ name: x.name, w: x.t.w, file: x.file || design.top.file, line: x.loc?.line }));
   const procs = design.procs.filter(p => !isModel(p.file) && !isModel(p.inst?.mod?.file) && p.mode !== 'initial' && p.mode !== 'loop');
   const primitives = primitivesOf(design.top);
@@ -95,7 +97,7 @@ export function chipCheck(sources, top, { reset = null, budget } = {}) {
 
 /** chipCheck's answer as a Worker posts it (web/js/hdl-check-worker.js, server/chip-worker.js): plain data, without the flat design. */
 export function chipResult(sources, top, options) {
-  const { input: _, ...r } = chipCheck(sources, top, options);
+  const { input: _, ports: _ports, ...r } = chipCheck(sources, top, options);
   return JSON.parse(JSON.stringify(r));
 }
 

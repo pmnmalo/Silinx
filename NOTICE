@@ -54,6 +54,8 @@ https://github.com/kieler/elkjs/tree/0.12.2, and that of the Eclipse Layout Kern
 layout worker is generated, at https://github.com/eclipse-elk/elk/tree/v0.12.2.
 That worker includes Eclipse EMF (EPL-1.0) with Apache Xerces's regular expressions (Apache-1.1), Guava (Apache-2.0), GWT (Apache-2.0)
 and Xbase's library (EPL-2.0): THIRD-PARTY-NOTICES.md, elkjs's section, has their versions, copyrights, sources and licences.
+A Tiny Tapeout project that Silinx exports has files of Tiny Tapeout's template (Apache-2.0,
+https://github.com/TinyTapeout/ttsky-verilog-template), kept in core/tiny-tapeout-template.js.
 The micro80 example includes light8080 (LGPL-2.1, https://github.com/jaruiz/light8080).
 An Arduino node's sketch is built by Arduino's AVR toolchain in WebAssembly, the package @silinx/avr-gcc (GCC 7.3.0
 and GNU binutils 2.26, GPL-3.0-or-later, their sources at the URLs packages/silinx-avr-gcc/build/build.sh pins; libgcc

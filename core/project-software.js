@@ -16,6 +16,7 @@ export const SOFTWARE = Object.freeze([
   { id: 'xilinx', label: 'Xilinx ISE' },
   // (a chip's flow: a design's project, made of one module, never imported, #11128: core/chip-export.js)
   { id: 'librelane', label: 'LibreLane (chip)', chip: true },
+  { id: 'tinytapeout', label: 'Tiny Tapeout (chip)', chip: true },   // (#11129)
   { id: 'vivado', label: 'AMD Vivado', reason: 'Silinx does not read or write an AMD Vivado project (.xpr) yet.' },
   { id: 'quartus', label: 'Intel Quartus', reason: 'Silinx does not read or write an Intel Quartus project (.qpf, .qsf) yet.' },
 ].map(Object.freeze));

@@ -296,7 +296,7 @@ function findReset(bits, none, dead) {
 
 const plain = n => String(n).replace(/\s/g, '').replace(/[()]/g, c => (c === '(' ? '[' : ']')).toLowerCase();
 /** A signal's bit as its language writes it: rst, btn(0), btn[0]. */
-function bitName(sig, bit, lang) {
+export function bitName(sig, bit, lang) {
   if (sig.t.scalar || (sig.t.w === 1 && lang !== 'vhdl' && sig.t.left === undefined)) return sig.name;
   const at = sig.t.desc === false ? sig.t.right - bit : sig.t.right + bit;
   return lang === 'verilog' ? `${sig.name}[${at}]` : `${sig.name}(${at})`;

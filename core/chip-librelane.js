@@ -5,6 +5,8 @@
 //
 //   librelaneProject({ input, clock, period, process, resets, warnings, notes, sources }) = [{ path, text }]
 
+import { code } from './chip-text.js';
+
 /** The part of the clock's period kept for what is outside the chip, on its inputs and on its outputs. */
 const OUTSIDE = 0.2;
 
@@ -67,9 +69,6 @@ set_timing_derate -early [expr {1 - $derate}]
 set_timing_derate -late [expr {1 + $derate}]
 `;
 }
-
-/** A name, a path or a message as the README quotes it: one line, its characters as they are, no Markdown nor HTML of its own. */
-const code = s => `\`${String(s).replace(/[\x00-\x1f\x7f]+/g, ' ').replaceAll('`', '\'')}\``;
 
 function readme({ top, clock, period, process, resets, warnings, notes, sources }) {
   const own = [...new Set(sources.map(s => s.path).filter(p => p && !p.startsWith('<')))];

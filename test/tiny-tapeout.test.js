@@ -1,0 +1,215 @@
+// A design exported as a Tiny Tapeout project (#11129, core/tiny-tapeout.js, core/tiny-tapeout-template.js): the nine files
+// copied from Tiny Tapeout's template, by their git hashes; the pins filled in and chosen; what is refused; the licence, its
+// author's; the wrapper compiled and simulated beside the design, in VHDL and in Verilog, its reset released all around the
+// clock's edge, for a synchronous reset and an asynchronous one.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import '../core/c-hdl-ready.js';
+import { chipRun } from '../core/chip-export.js';
+import { PINNED, TEMPLATE, TEMPLATE_COMMIT } from '../core/tiny-tapeout-template.js';
+import { LICENCES, PUBLIC_NOTE, TILES, defaultPins, pinsFor, projectOf } from '../core/tiny-tapeout.js';
+import { chipText } from '../core/chip-text.js';
+import { sourceLicences } from '../core/source-licence.js';
+import { compile, elaborate } from '../core/compile.js';
+import { Simulator } from '../core/simulator.js';
+import * as V from '../core/values.js';
+
+const verilog = (ports, body, name = 'm') => ({ path: `src/${name}.v`, lang: 'verilog', text: `module ${name} (${ports});\n${body}\nendmodule\n` });
+const CNT = async_ => verilog('input clk, input rst, input [3:0] d, output reg [3:0] q = 0', `  always @(posedge clk${async_ ? ' or posedge rst' : ''}) if (rst) q <= 0; else q <= q + d;`, 'cnt');
+const VHDL = async_ => ({ path: 'src/cnt.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity cnt is port (clk, rst_n : in std_logic; d : in std_logic_vector(3 downto 0); q : out std_logic_vector(3 downto 0)); end cnt;
+architecture a of cnt is signal c : unsigned(3 downto 0) := "0000"; begin
+  q <= std_logic_vector(c);
+  ${async_ ? `process (clk, rst_n) begin if rst_n = '0' then c <= "0000"; elsif rising_edge(clk) then c <= c + unsigned(d); end if; end process;`
+    : `process (clk) begin if rising_edge(clk) then if rst_n = '0' then c <= "0000"; else c <= c + unsigned(d); end if; end if; end process;`}
+end a;
+` });
+const run = (src, top, period = 20) => chipRun([src].flat(), top, { export: { kind: 'tinytapeout', period } });
+const said = r => r.diags.map(d => `${d.severity} ${d.check} ${d.file}:${d.line} ${d.message}`);
+const WHO = { title: 'A counter', author: 'A Student', description: 'It counts' };
+const file = (p, name) => p.files.find(f => f.path === name)?.text;
+const made = (src, top, fields = {}, period) => { const r = run(src, top, period); assert.deepEqual([r.ok, said(r)], [true, []]); const p = projectOf(r.plan, { ...WHO, ...fields }); assert.deepEqual(p.errors, []); return p; };
+const errors = (plan, fields) => projectOf(plan, { ...WHO, ...fields }).errors;
+
+test('#11129 the template: nine files, each the one of its commit (their git hashes), under a pin', () => {
+  const git = text => createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0${text}`).digest('hex');
+  assert.deepEqual(Object.fromEntries(Object.entries(TEMPLATE).map(([p, t]) => [p, git(t)])), {
+    'src/config.json': '87e3edd8a0e252e1f9b40f696caf792dadd35800',
+    '.github/workflows/gds.yaml': '70bdb56054e21a0623a6b67ce762350c2abe487a',
+    '.github/workflows/docs.yaml': 'a0056a15d85026da9c88b6890600e69793845663',
+    '.github/workflows/test.yaml': '2d97058beefbd053b2434b4fc7eada3136b885a6',
+    'test/Makefile': 'c3a1c5f1f4593aa803adfc9dd56a21bd02655ad0',
+    'test/requirements.txt': '51f85c59310b036a3d587cec0156c045a3d93290',
+    LICENSE: '261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64',
+    'info.yaml': 'c80cb74794a3ecff9d550b0c80b4cbf523eab01e',
+    'test/tb.v': 'c9f37ee33b882f89c3f52fb3b1dd0f0385b4e8fd',
+  });
+  assert.deepEqual([PINNED.length, PINNED[0].kind, PINNED[0].commit, PINNED[0].watch], [1, 'commit', TEMPLATE_COMMIT, Object.keys(TEMPLATE)]);
+});
+
+test('#11129 the project\'s files: the template\'s as they are, what is filled in marked', () => {
+  const p = made(CNT(false), 'cnt');
+  assert.deepEqual(p.files.map(f => f.path), ['src/project.v', 'src/config.json', 'info.yaml', 'docs/info.md', 'test/tb.v', 'test/test.py', 'test/Makefile', 'test/requirements.txt',
+    '.github/workflows/gds.yaml', '.github/workflows/docs.yaml', '.github/workflows/test.yaml', '.gitignore', 'LICENSE', 'README.md']);
+  for (const same of ['src/config.json', 'test/Makefile', 'test/requirements.txt', '.github/workflows/gds.yaml', '.github/workflows/docs.yaml', '.github/workflows/test.yaml', 'LICENSE']) assert.equal(file(p, same), TEMPLATE[same], same);
+  const changed = (name) => { const was = TEMPLATE[name].split('\n'); return file(p, name).split('\n').filter(l => !was.includes(l)); };
+  assert.deepEqual(changed('test/tb.v'), ['// Changed by Silinx from TinyTapeout/ttsky-verilog-template (commit 9b7c4c5441, Apache-2.0): the top module\'s name.', '  tt_um_cnt user_project (']);
+  assert.deepEqual(changed('info.yaml').map(l => l.trim()), ['# Changed by Silinx from TinyTapeout/ttsky-verilog-template (commit 9b7c4c5441, Apache-2.0): the project\'s values and its pinout.',
+    'title:        "A counter"      # Project title', 'author:       "A Student"      # Your name', 'description:  "It counts"      # One line description of what your project does',
+    'clock_hz:     50000000       # Clock frequency in Hz (or 0 if not applicable)', 'top_module:  "tt_um_cnt"',
+    ...[0, 1, 2, 3].map(i => `ui[${i}]: "d[${i}]"`), ...[0, 1, 2, 3].map(i => `uo[${i}]: "q[${i}]"`)]);
+  assert.deepEqual(p.notes, [PUBLIC_NOTE, 'LibreLane ends with an error (setup violations) when the design does not meet the 20 ns period: give CLOCK_PERIOD a longer one in config.json.']);
+  // (the datasheet is the student's: its headings alone)
+  assert.equal(file(p, 'docs/info.md').replace(/<!--.*-->/, '').trim(), '## How it works\n\n## How to test\n\n## External hardware');
+  assert.match(file(p, 'README.md'), new RegExp(`\\*\\*${PUBLIC_NOTE}\\*\\*`));
+  // another period: config.json's one change, said in the README
+  const slow = made(CNT(false), 'cnt', {}, 25), was = TEMPLATE['src/config.json'].split('\n');
+  assert.deepEqual(file(slow, 'src/config.json').split('\n').filter((l, i) => l !== was[i]), ['  "CLOCK_PERIOD": 25,']);
+  assert.match(file(slow, 'README.md'), /25 ns, `CLOCK_PERIOD` in `src\/config\.json` \(Silinx changed it from 20, the only change to that file\)/);
+  assert.match(file(slow, 'info.yaml'), /clock_hz: {5}40000000 /);
+  // the words a user writes stay one line, quoted
+  assert.match(file(made(CNT(false), 'cnt', { title: ' a "b"\n x: #' }), 'info.yaml'), /^ {2}title: {8}"a \\"b\\" x: #" /m);
+});
+
+test('#11129 the pins: filled in order, the rest on uio; chosen; the resets on rst_n', () => {
+  const wide = run(verilog('input [9:0] a, input [1:0] s, output [11:0] y', '  assign y = {s, a};'), 'm').plan;
+  const { pins } = defaultPins(wide);
+  assert.deepEqual([pins['a[0]'], pins['a[7]'], pins['a[8]'], pins['s[1]'], pins['y[7]'], pins['y[8]'], pins['y[11]']], ['ui[0]', 'ui[7]', 'uio[0]', 'uio[3]', 'uo[7]', 'uio[4]', 'uio[7]']);
+  assert.match(file(projectOf(wide, WHO), 'src/project.v'), /assign uio_oe {2}= 8'b11110000;/);
+  const plan = run(CNT(false), 'cnt').plan;
+  assert.equal(defaultPins(plan).pins.rst, '!rst_n');
+  assert.deepEqual(errors(plan, { pins: { 'q[0]': 'uio[7]', rst: 'ui[7]' } }), []);
+  assert.deepEqual(errors(plan, { pins: { 'q[0]': 'ui[7]' } }), ['q[0] is an output: ui[7] is not a pin for it.']);
+  assert.deepEqual(errors(plan, { pins: { 'q[0]': 'rst_n' } }), ['q[0] is an output: rst_n is not a pin for it.']);
+  assert.deepEqual(errors(plan, { pins: { 'd[0]': 'ui[1]' } }), ['d[0] and d[1] are both on ui[1].']);
+  assert.deepEqual(errors(plan, { pins: { clk: 'ui[7]', x: 'ui[7]' } }), ['The design has no port clk to place.', 'The design has no port x to place.']);
+  assert.deepEqual([pinsFor('in').length, pinsFor('out').length], [18, 16]);
+  // registers with no initial value need no reset to be found: a one-bit input named as one is still on rst_n, at its name's level
+  for (const [name, pin] of [['rst', '!rst_n'], ['reset_n', 'rst_n'], ['nrst', 'rst_n'], ['load', 'ui[0]']]) {
+    const r = run(verilog(`input clk, input ${name}, input d, output reg q`, `  always @(posedge clk) if (${name}) q <= 0; else q <= d;`), 'm');
+    assert.deepEqual([r.plan.resets, defaultPins(r.plan).pins[name]], [[], pin], name);
+  }
+  const none = projectOf(run(verilog('input clk, input d, output reg q', '  always @(posedge clk) q <= d;'), 'm').plan, WHO);
+  assert.equal(none.notes[0], 'No port of the design is on rst_n: nothing resets it when the chip starts.');
+});
+
+test('#11129 a reset not checked to the end (the time over): no project, whatever the design', () => {
+  const now = Date.now;
+  let looks = 0;
+  Date.now = () => now() + 60000 * looks++;
+  let r;
+  try { r = run(CNT(false), 'cnt'); } finally { Date.now = now; }
+  assert.deepEqual([r.ok, r.plan, r.files, r.unchecked, said(r)], [false, null, [], 'the reset was not checked to the end, so the design is neither accepted nor refused',
+    ['warning chip-reset src/cnt.v:1 Whether the reset sets every register was not checked: it takes too long.']]);
+});
+
+test('#11129 names of any characters: the module\'s and the clock\'s refused, no project; a port\'s quoted in every file, the wrapper compiled', () => {
+  const nasty = (top, clk) => ({ path: 'src/m.v', lang: 'verilog', text: `module ${top}(input ${clk}, input rst, output reg q = 0);\n  always @(posedge ${clk}) if (rst) q <= 0; else q <= ~q;\nendmodule\n` });
+  for (const [src, top, what] of [[nasty('\\a/../b ', 'clk'), 'a/../b', "module's name, <a/../b>"], [nasty('m', '\\c}];x '), 'm', "clock's name, <c}];x>"]]) {
+    const r = run(src, top);
+    assert.deepEqual([r.ok, r.plan, r.files, said(r)], [false, null, [], [`error chip-name src/m.v:1 The ${what}, goes into the files and the commands of a project for a chip: give it one of letters, digits and _ alone, not starting with a digit.`]]);
+  }
+  const p = made({ path: 'src/a`\n# b.v', lang: 'verilog', text: 'module m (input clk, input \\r}`|x , input \\d"#: , output reg \\q*/ = 0);\n  always @(posedge clk) if (\\r}`|x ) \\q*/ <= 0; else \\q*/ <= \\q*/ ^ ~\\d"#: ;\nendmodule\n' }, 'm');
+  assert.deepEqual(p.files.map(f => f.path).filter(f => !/^[A-Za-z0-9_./-]+$/.test(f) || f.includes('..')), []);
+  const yaml = file(p, 'info.yaml').split('\n');
+  assert.ok(yaml.includes('  ui[0]: "d\\"#:"') && yaml.includes('  uo[0]: "q*/"'), yaml.filter(l => /u[io]\[0/.test(l)).join('\n'));
+  const readme = file(p, 'README.md');
+  for (const l of ["| `r}'\\|x` | `rst_n` (inverted) |", "  `src/a' # b.v`, whose licences it keeps."]) assert.ok(readme.split('\n').includes(l), readme);
+  const lib = compile([{ path: 'src/project.v', lang: 'verilog', text: file(p, 'src/project.v') }]), d = elaborate(lib, 'tt_um_m');
+  assert.deepEqual([...lib.errors, ...d.diags].filter(x => x.severity === 'error'), []);
+});
+
+test('#11129 refused: more ports than pins, a port of both directions, a three-state output, a field missing or wrong', () => {
+  assert.deepEqual(errors(run(verilog('input [12:0] a, output [12:0] y', '  assign y = a;'), 'm').plan),
+    ['The design has 13 input bits and 13 output bits besides its clock and its reset: Tiny Tapeout has 8 input pins, 8 output pins and 8 of either.']);
+  assert.deepEqual(errors(run(verilog('input [11:0] a, output [11:0] y', '  assign y = a;'), 'm').plan), [], '24 fit');
+  const io = run(verilog('input e, input a, inout p, output y', '  assign p = e ? a : 1\'bz;\n  assign y = p;'), 'm');
+  assert.deepEqual([io.ok, io.plan, said(io).filter(s => /^error/.test(s))], [false, null, ['error chip-ports src/m.v:1 Port <p> is of both directions: a Tiny Tapeout pin takes an input, an output and its enable apart.']]);
+  const z = run(verilog('input e, input a, output y', '  assign y = e ? a : 1\'bz;'), 'm');
+  assert.deepEqual([z.ok, z.plan, said(z).filter(s => /^error/.test(s))], [false, null, ['error chip-ports src/m.v:1 Output <y> is three-state: a Tiny Tapeout output pin is always driven.']]);
+  const bad = run({ ...CNT(false), text: CNT(false).text.replace('if (rst) q <= 0; else ', '') }, 'cnt');
+  assert.deepEqual([bad.ok, bad.plan, bad.files], [false, null, []]);
+  const plan = run(CNT(false), 'cnt').plan;
+  assert.deepEqual(projectOf(plan, { title: ' ' }), { errors: ['Give the project\'s title.', 'Give the project\'s author.', 'Give the project\'s description.'], notes: [], files: [] });
+  assert.deepEqual(errors(plan, { name: 'cnt' }), ['The top module is named tt_um_ and letters, digits or _.']);
+  assert.deepEqual(errors(plan, { name: 'tt_um_wokwi_1' }), ['Tiny Tapeout keeps the names that begin with tt_um_wokwi_ for itself.']);
+  assert.deepEqual(errors(plan, { tiles: '3x3' }), [`The tiles are one of ${TILES.join(', ')}.`]);
+  assert.deepEqual(errors(plan, { licence: 'x' }), ['The licence is one of apache-2.0, none.']);
+  assert.deepEqual(errors({ ...plan, top: 'tt_um_a' }, { name: 'tt_um_a' }), ['The design\'s own module is named tt_um_a: give the project\'s top module another name.']);
+});
+
+test('#11129 the licence is the author\'s: no LICENSE over a file that names one of its own; the template\'s text goes with its files', () => {
+  const paths = p => p.files.map(f => f.path).filter(x => /LICENSE/.test(x));
+  const none = made(CNT(false), 'cnt', { licence: 'none' });
+  assert.deepEqual([paths(none), none.notes[0]], [['LICENSES/Apache-2.0.txt'], 'The project has no LICENSE file: add one before you submit it. Tiny Tapeout asks for terms compatible with Apache-2.0.']);
+  const own = made({ ...CNT(false), text: `// Licensed under the LGPL-2.1\n${CNT(false).text}` }, 'cnt');
+  assert.deepEqual([paths(own), own.notes[0]], [['LICENSES/Apache-2.0.txt'], '"src/cnt.v" Line 1: the file names a licence of its own (LGPL-2.1): the project has no LICENSE file. Tiny Tapeout asks for terms compatible with Apache-2.0; whether they are is for you to find out.']);
+  assert.equal(file(own, 'LICENSES/Apache-2.0.txt'), TEMPLATE.LICENSE);
+  assert.match(file(own, 'README.md'), /- `src\/cnt\.v` line 1: `LGPL-2\.1/);
+  assert.ok(!/SPDX/.test(file(own, 'src/project.v')) && /SPDX-License-Identifier: Apache-2\.0/.test(file(made(CNT(false), 'cnt'), 'src/project.v')));
+  assert.deepEqual(paths(made({ ...CNT(false), text: `// SPDX-License-Identifier: Apache-2.0\n${CNT(false).text}` }, 'cnt')), ['LICENSE']);
+  assert.deepEqual(LICENCES.map(l => l.id), ['apache-2.0', 'none']);
+});
+
+test('#11129 the licences the files name: in comments only, each once', () => {
+  const of = (text, lang = 'vhdl') => sourceLicences([{ path: 'a', lang, text }]).map(l => `${l.line} ${l.licence}`);
+  assert.deepEqual(of('-- x\n-- This file is freeware (See COPYING.TXT)'), ['2 freeware']);
+  assert.deepEqual(of('-- (Jose, LGPL-2.1, a.vhdl)\n-- LGPL-2.1 again'), ['1 LGPL-2.1']);
+  assert.deepEqual(of('/* a\n * GNU Lesser General Public License\n */ wire GPL; // MIT License', 'verilog'), ['2 GNU Lesser General Public License', '3 MIT License']);
+  assert.deepEqual(of('// SPDX-License-Identifier: GPL-2.0-only OR MIT', 'verilog'), ['1 GPL-2.0-only OR MIT']);
+  assert.deepEqual(of('constant s : string := "-- MIT License"; signal bsd : bit;\n-- the limit of the submitted value'), []);
+  assert.deepEqual(sourceLicences([{ path: '<silinx>/unisim.v', lang: 'verilog', text: '// MIT License' }]), []);
+});
+
+test('#11129 the design\'s text, for Tiny Tapeout\'s simulator: the registers\' initial values left out, constants given at the start', () => {
+  const at = file(made({ ...CNT(false), text: `module cnt (input clk, input rst, input [3:0] d, output reg [3:0] q = 0, output [2:0] k, output e);
+  reg [3:0] never = 4'd9;
+  assign k = 3'd5; assign e = never == 4'd9;
+  always @(posedge clk) if (rst) q <= 0; else q <= q + d;
+endmodule
+` }, 'cnt'), 'src/project.v');
+  assert.match(at, /^ {2}output logic \[3:0\] q,$/m);
+  assert.match(at, /^ {2}wire \[3:0\] never = 4'h9;$/m, 'one the design does not write keeps its value: a constant');
+  assert.equal(at.match(/^ {2}always_comb begin$/gm)?.length, 2, at);
+  assert.ok(!/^ {2}always @\*/m.test(at));
+  // what reads a signal, writes in parts or escapes a name
+  const text = "module m (\n  output logic [3:0] y = 4'h0\n);\n  logic [1:0] \\u.a  = 2'h1;\n  always @* begin\n    \\u.a  <= 2'h2;\n  end\n  always @* begin\n    y[1:0] <= \\u.a ;\n    y[3:2] <= 2'h0;\n  end\nendmodule\n";
+  assert.equal(chipText(text), "module m (\n  output logic [3:0] y\n);\n  logic [1:0] \\u.a ;\n  always_comb begin\n    \\u.a  = 2'h2;\n  end\n  always @* begin\n    y[1:0] <= \\u.a ;\n    y[3:2] <= 2'h0;\n  end\nendmodule\n");
+});
+
+// ------------------------------------------------------------------ the wrapper, simulated
+const PERIOD_T = 1000;
+/** The wrapper run with rst_n released `at` after a clock edge: the outputs after each edge from there, and reset_n's changes. */
+function released(p, at) {
+  const lib = compile([{ path: 'project.v', lang: 'verilog', text: file(p, 'src/project.v') }]), design = elaborate(lib, 'tt_um_cnt');
+  assert.deepEqual([...lib.errors, ...design.diags].map(d => d.message), [], 'no error, no warning');
+  const sim = new Simulator(design, { maxWaveEvents: 0 }), port = n => design.top.ports.find(x => x.name === n).sig, inner = design.signals.find(s => s.name === 'reset_n');
+  const set = (n, v) => sim.setSignal(port(n), V.withSign(V.mk(port(n).t.w, BigInt(v)), port(n).t.s)), out = [], level = [];
+  const EDGES = 12, HELD = 4, back = HELD * PERIOD_T + at;   // (edges at k * PERIOD_T)
+  sim.at(1, () => { set('clk', 0); set('ena', 1); set('ui_in', 3); set('uio_in', 0); set('rst_n', 0); });
+  const events = [[back, () => set('rst_n', 1)], [9 * PERIOD_T + 300, () => set('rst_n', 0)]];
+  for (let k = 1; k <= EDGES; k++) events.push([k * PERIOD_T, () => set('clk', 1)], [k * PERIOD_T + 500, () => set('clk', 0)]);
+  for (const [t, f] of events) sim.at(t, f);
+  let was = null;
+  for (let t = 1; t < (EDGES + 1) * PERIOD_T; t++) {
+    sim.run(t);
+    const now = Number(inner.val.v);
+    if (now !== was) { level.push([t, now]); was = now; }
+    // (no initial value: before the first edge a synchronous reset has set nothing yet)
+    if (t % PERIOD_T === 499) { if (t > PERIOD_T) assert.equal(port('uo_out').val.x ?? 0n, 0n, 'no unknown output'); out.push(Number(port('uo_out').val.v)); }
+  }
+  return { out: out.slice(1), level };
+}
+
+for (const lang of ['Verilog', 'VHDL']) for (const async_ of [false, true]) test(`#11129 the wrapper of a ${lang} design, reset ${async_ ? 'asynchronous' : 'synchronous'}: asserted at once, released with the clock wherever rst_n is`, () => {
+  const p = made(lang === 'VHDL' ? VHDL(async_) : CNT(async_), 'cnt');
+  for (const at of [-400, -2, -1, 1, 2, 400]) {
+    const { out, level } = released(p, at), first = at < 0 ? 4 : 5;   // the first edge after the release
+    // (released[0] at that edge, reset_n at the next; the design counts from the one after)
+    assert.deepEqual(level, [[1, 0], [(first + 1) * PERIOD_T, 1], [9 * PERIOD_T + 300, 0]], `${at}`);
+    // (rst_n falls between edges 9 and 10: an asynchronous reset clears it there, a synchronous one at the next edge)
+    const counts = Array.from({ length: 13 }, (_, k) => (k > first + 1 && k < (async_ ? 9 : 10) ? (3 * (k - first - 1)) % 16 : 0));
+    assert.deepEqual(out, counts.slice(1), `${at}`);
+  }
+});

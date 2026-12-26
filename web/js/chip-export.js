@@ -44,17 +44,21 @@ export function chipFields() {
 }
 
 /** The module checked and its project's .zip downloaded; what stops it is in the console. */
-export async function exportChip({ top, period, process }) {
+export async function exportChip({ top, period, process, kind = 'librelane' }) {
   try { localStorage.setItem(PERIOD_KEY, String(period)); } catch { /* this page only */ }
   try {
     if (!await (await import('./processes.js')).saveAll()) return;
     await (await import('./drawing-check.js')).checkProjectDrawings();
-    const r = await (await import('./chip-check.js')).checkForChip(top, { kind: 'librelane', period, process });
-    if (!r?.files?.length) return;
+    const r = await (await import('./chip-check.js')).checkForChip(top, { kind, period, process });
+    if (kind === 'tinytapeout' && !r?.plan || kind === 'librelane' && !r?.files?.length) return;
+    // (Tiny Tapeout's: what the check cannot know asked for now, #11129)
+    const made = r.plan ? await (await import('./chip-tiny-tapeout.js')).tinyTapeoutDialog(r.plan) : { errors: [], notes: r.clock ? [periodNote(period)] : [], files: r.files };
+    if (!made) return;
+    if (made.errors.length) { commandError('Export Project', made.errors[0]); return; }
     const { createZip, browserCodec } = await import('/core/zip.js');
-    const blob = new Blob([await createZip(r.files.map(f => ({ path: f.path, data: f.text })), browserCodec())], { type: 'application/zip' }), name = `${top}-librelane.zip`;
+    const blob = new Blob([await createZip(made.files.map(f => ({ path: f.path, data: f.text })), browserCodec())], { type: 'application/zip' }), name = `${top}-${kind}.zip`;
     downloadBlob(name, blob);
-    appLog(`Exported ${name}: LibreLane project of ${top} (${Math.max(1, Math.round(blob.size / 1024))} KB).`, 'ok');
-    if (r.clock) appLog(periodNote(period));
+    appLog(`Exported ${name}: ${kind === 'librelane' ? 'LibreLane' : 'Tiny Tapeout'} project of ${top} (${Math.max(1, Math.round(blob.size / 1024))} KB).`, 'ok');
+    for (const n of made.notes) appLog(n);
   } catch (e) { commandError('Export Project', e.message); }
 }

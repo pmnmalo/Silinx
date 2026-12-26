@@ -45,6 +45,15 @@ test('#11127 the messages of Check for a Chip in Portuguese', async () => {
     ['The clock\'s name, <c}];x>, goes into the files and the commands of a project for a chip: give it one of letters, digits and _ alone, not starting with a digit.', 'O nome do relógio, <c}];x>, vai para os ficheiros e os comandos de um projeto para um chip: dê-lhe um só com letras, algarismos e _, que não comece por um algarismo.'],
     ['The design has 2 clocks: ca, cb. Its project for a chip is made for one.', 'O circuito tem 2 relógios: ca, cb. O seu projeto para um chip é feito para um só.'],
     ['The design\'s clock is a bit of <c>: its project for a chip takes a clock input of one bit.', 'O relógio do circuito é um bit de <c>: o seu projeto para um chip precisa de uma entrada de relógio de um bit.'],
+    // (its Tiny Tapeout project, #11129)
+    ['Exported cnt-tinytapeout.zip: Tiny Tapeout project of cnt (9 KB).', 'Exportado cnt-tinytapeout.zip: projeto Tiny Tapeout de cnt (9 KB).'],
+    ['"src/a.vhd" Line 6: the file names a licence of its own (LGPL-2.1): the project has no LICENSE file. Tiny Tapeout asks for terms compatible with Apache-2.0; whether they are is for you to find out.', '"src/a.vhd" Linha 6: o ficheiro indica uma licença própria (LGPL-2.1): o projeto não tem um ficheiro LICENSE. O Tiny Tapeout pede termos compatíveis com a Apache-2.0; cabe-lhe saber se o são.'],
+    ['d[0] and btn(1) are both on ui[1].', 'd[0] e btn(1) estão ambos em ui[1].'],
+    ['The design has 2 input bits and 20 output bits besides its clock and its reset: Tiny Tapeout has 8 input pins, 8 output pins and 8 of either.', 'O circuito tem 2 bits de entrada e 20 bits de saída além do relógio e do reset: o Tiny Tapeout tem 8 pinos de entrada, 8 de saída e 8 de qualquer dos dois.'],
+    ['Port <p> is of both directions: a Tiny Tapeout pin takes an input, an output and its enable apart.', 'O porto <p> é dos dois sentidos: um pino do Tiny Tapeout recebe à parte uma entrada, uma saída e a ativação desta.'],
+    ['Output <y> is three-state: a Tiny Tapeout output pin is always driven.', 'A saída <y> é de três estados: um pino de saída do Tiny Tapeout está sempre ativo.'],
+    ['Tiny Tapeout keeps the names that begin with tt_um_wokwi_ for itself.', 'O Tiny Tapeout reserva para si os nomes que começam por tt_um_wokwi_.'],
+    ['Give the project\'s title.', 'Dê o título do projeto.'], ['Tiny Tapeout Project', 'Projeto Tiny Tapeout'],
     ['Clock period (ns):', 'Período do relógio (ns):'], ['Top module:', 'Módulo de topo:'], ['Process:', 'Processo:'],
   ]) assert.equal(t(en), pt);
 });
