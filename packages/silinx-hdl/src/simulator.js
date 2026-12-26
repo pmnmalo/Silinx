@@ -195,6 +195,8 @@ export class Simulator {
       s.res = !Array.isArray(s.init) && s.t.kind === 'logic' && (drivers.get(s)?.size > 1 || s.bidir || (s.wired && drivers.get(s)?.size)) ? new Map() : null;
       if (s.res && s.net === 'reg' && s.hasInit) s.res.set('vproc', { val: s.init, m: V.mask(s.t.w) });
     }
+    // (a netlist's flip-flop drives its INIT from the start, on a net of several drivers too, #11193)
+    for (const p of this.design.procs) for (const [sig, val] of p.nativeInit ?? []) sig.res?.set(driverKey(p), { val, m: V.mask(sig.t.w) });
   }
 
   // ---------------------------------------------------------- logging
