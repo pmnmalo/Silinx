@@ -53,7 +53,7 @@ test('the OrangeCrab in the board data: its device, its own parts, the examples\
   const v = findBoard('orangecrab-vga');
   assert.deepEqual(v.device, b.device);
   assert.deepEqual(Object.fromEntries(v.resources.slice(4).map(r => [r.name, r.pins])), {
-    sw: h('9'), btn: h('13', '12', '11', '10'), vga_red: h('A0', 'A1', 'A2'), vga_green: h('A3', 'A4', 'A5'), vga_blue: h('SCK', 'MOSI'), vga_hsync: h('MISO'), vga_vsync: h('0'),
+    led: h('1', '6', '5', 'SCL', 'SDA'), sw: h('9'), btn: h('13', '12', '11', '10'), vga_red: h('A0', 'A1', 'A2'), vga_green: h('A3', 'A4', 'A5'), vga_blue: h('SCK', 'MOSI'), vga_hsync: h('MISO'), vga_vsync: h('0'),
   });
 });
 
@@ -108,5 +108,6 @@ test('the Board Emulator\'s OrangeCrab: its own parts\' places, the power switch
   assert.ok(parts.slice(0, 5).every(p => p.y < 0) && parts.slice(5).every(p => p.y > 413), JSON.stringify(parts.map(p => p.y)));
   assert.deepEqual(q.filter(p => p.kind === 'silk').map(p => p.text), ['SW0', 'SW1', 'SW2', 'SW3', 'BTN0', 'BTN1', 'LD0', 'LD1', 'AN3', 'AN2', 'AN1', 'AN0']);
   const vga = orangecrabPlaces(findBoard('orangecrab-vga')).filter(p => p.kind === 'silk').map(p => p.text);
-  assert.deepEqual(vga, ['SW0', 'BTN0', 'BTN1', 'BTN2', 'BTN3']);
+  // (LD3..LD7 after the RGB LED's LD0..LD2, #10934)
+  assert.deepEqual(vga, ['SW0', 'BTN0', 'BTN1', 'BTN2', 'BTN3', 'LD3', 'LD4', 'LD5', 'LD6', 'LD7']);
 });

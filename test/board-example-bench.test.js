@@ -16,6 +16,7 @@ import { memStorage } from './fixtures/mem-storage.js';
 import { scratchEnv } from './server-helpers.js';
 import { exampleUcf, EXAMPLES as FPGA_EXAMPLES } from './examples-lib.mjs';
 import { readPins } from '../core/constraints-format.js';
+import { boardAutoAssign } from '../packages/silinx-fpga/src/parts.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 function example(name) {
@@ -373,4 +374,38 @@ test('#10324 change_device: pins the user moved kept by their names, the bench o
   const m = await bench('Pins'), defs = partDefOf(m.parts[0]).pins, seg = Object.keys(now).filter((k) => /^an</.test(k) && defs.some((d) => d.loc === now[k].loc && !d.onboard));
   assert.ok(seg.length);
   for (const k of seg) assert.ok(circuitNets(m).nets.some((n) => n.pins.some((q) => q.part === 'F1' && defs.find((d) => d.n === q.n)?.loc === now[k].loc) && n.pins.some((q) => q.part.startsWith('U'))), k);
+});
+
+// (#10934: LEDs 3 to 7 on the five header pins nothing else of the OrangeCrab + VGA has, after its RGB LED)
+test('#10934 the OrangeCrab + VGA\'s eight LEDs: LD0 to LD2 its RGB LED as before, LD3 to LD7 on 1, 6, 5, SCL and SDA, in every example, each pin once; its bench five LEDs from 3V3', async () => {
+  const board = 'orangecrab-vga', b = resolveBoard(board), all = b.resources.flatMap((r) => r.pins), LED = ['K4', 'M3', 'J3', 'M18', 'B9', 'B10', 'C9', 'C10'];
+  assert.deepEqual(all.filter((p, i) => all.indexOf(p) !== i), []);
+  const led = b.resources.find((r) => r.name === 'led');
+  assert.deepEqual([led.at, led.pins, led.labels, led.iostandard, led.extra.activeLow, led.verified], [3, LED.slice(3), ['led<3>', 'led<4>', 'led<5>', 'led<6>', 'led<7>'], 'LVCMOS33', true, false]);
+  for (const name of FPGA_EXAMPLES) {
+    const u = exampleUcf(name, { board }), at = readPins(u.device, u.text).assignments, leds = Object.keys(at).filter((n) => /^led</.test(n));
+    assert.deepEqual(leds.map((n) => at[n].loc), LED.slice(0, leds.length), name);
+    assert.deepEqual(u.unmatched.filter((x) => /^led/.test(x)), [], name);
+  }
+  // (a top with no LED_LOW too, one LED named alone, and a design with a port on the RGB LED: the header's alone)
+  const bus = (name, dir, width) => ({ name, dir, width, msb: width - 1, lsb: 0 }), given = (ports) => Object.fromEntries(Object.entries(boardAutoAssign(ports, b, { byDirection: true }).assignments).map(([n, a]) => [n, a.loc]));
+  assert.deepEqual(Object.values(given([bus('led', 'out', 8)])), LED);
+  assert.deepEqual(given([{ name: 'led3', dir: 'out', width: 1, msb: null, lsb: null }]), { led3: 'M18' });
+  assert.deepEqual(given([bus('rgb_n', 'out', 3), bus('led', 'out', 2)]), { 'rgb_n<0>': 'K4', 'rgb_n<1>': 'M3', 'rgb_n<2>': 'J3', 'led<0>': 'M18', 'led<1>': 'B9' });
+  const m = await benchOf('blinky-fpga', board), pins = partDefOf(m.parts.find((p) => p.id === 'F1')).pins;
+  assert.deepEqual([3, 4, 5, 6, 7].map((k) => {
+    const p = m.parts.find((x) => new RegExp(`^led\\[?${k}\\]?$`).test(x.label ?? '')), on = [1, 2].map((n) => netOf(m, `${p.id}.${n}`).filter((q) => !/\./.test(q)).map((q) => pins.find((x) => x.name === q).loc ?? q));
+    return [p.type, ...on];
+  }), LED.slice(3).map((pin) => ['led', ['3V3'], [pin]]));
+  assert.equal(count(m).led, 5);
+  assert.deepEqual(checkCircuit(m).filter((d) => d.severity !== 'info'), []);
+});
+
+test('#10934 a project made on the OrangeCrab + VGA before: its constraints with three LEDs, its bench made as it was, with none', async () => {
+  const { ex, files } = example('traffic-fpga'), pj = { ...ex, board: 'orangecrab-vga', device: resolveBoard('orangecrab-vga').device, constraints: 'constraints/traffic.lpf' };
+  const before = exampleUcf('traffic-fpga', { board: 'orangecrab-vga' }).text.split('\n').filter((l) => !/"led\[[3-7]\]"/.test(l)).join('\n');
+  assert.match(before, /"led\[2\]" SITE "J3"/);
+  const had = { ...files, [pj.constraints]: before }, bench = await exampleBoardBench(pj, had, { constraints: before });
+  assert.equal(count(JSON.parse(bench)).led, undefined);
+  assert.deepEqual((await untouchedBench(bench, pj, had))?.ownPins, false);
 });

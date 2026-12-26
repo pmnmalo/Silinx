@@ -90,12 +90,13 @@ export function orangecrabPlaces(board) {
   // the switches, buttons and LEDs on the headers: over J1's pins, under J2's
   const cls = { sw: 'emu-sw icb-sw ocb-sw', btn: 'emu-btn ocb-btn', led: 'emu-led b2-led ocb-bbled' }, name = { sw: 'SW', btn: 'BTN', led: 'LD' };
   for (const res of ['sw', 'btn', 'led']) {
+    const from = board.resources.find((r) => r.name === res)?.at ?? 0;   // (LD3 the first after the RGB LED's, #10934)
     pinsOf(board, res).forEach((p, k) => {
       const hd = headerOf(p);
       if (!hd) return;
       const y = (hd.top ? TOP_Y : BOT_Y) - T;
       at(res, hd.x, y - (res === 'sw' ? 24 : 12), { k, cls: cls[res] });
-      at('silk', hd.x, hd.top ? y - 42 : y + 24, { text: `${name[res]}${k}`, wrap: 'ocb-dark' });
+      at('silk', hd.x, hd.top ? y - 42 : y + 24, { text: `${name[res]}${from + k}`, wrap: 'ocb-dark' });
       at('port', hd.x, hd.top ? y + 26 : y + 36, { res, k, wrap: 'ocb-vport' });
     });
   }

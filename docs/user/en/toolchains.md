@@ -181,7 +181,8 @@ local server's openFPGALoader -b ulx3s, or the browser over WebUSB, #2298). The 
 It takes **the GsD OrangeCrab** too (Good Stuff Department's Feather board, an LFE5U-25F in csfBGA285 at speed 8, #6639):
 the same flow, its pins from its examples' constraints. The examples run on it with their display, LEDs, switches and buttons on
 its Feather headers' 20 pins (a breadboard): LD0, LD1, SW0..SW3, BTN0, BTN1, the 4-digit display; the ports it has no pin for
-(led<2..7>, btn<2..3>, sw<4..7>, and the UART: its USB goes to the FPGA) are warned; vga on the **GsD OrangeCrab + VGA**.
+(led<2..7>, btn<2..3>, sw<4..7>, and the UART: its USB goes to the FPGA) are warned; vga on the **GsD OrangeCrab + VGA**,
+whose header has room for LEDs 3 to 7 too (1, 6, 5, SCL and SDA, active low: no I2C FeatherWing there with them, #10934).
 *Configure Target Device* writes the `.bit` into its SPI flash through its DFU bootloader (hold its button while plugging it in):
 the local server's openFPGALoader -b orangecrab, or the browser over WebUSB (DFU).
 
