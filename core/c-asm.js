@@ -34,7 +34,7 @@ export function cAsm(source, { file = 'input.c', lang = 'vhdl', headers = null, 
   // (the module's HDL: whether its inner loops are unrolled over its memories, #2249, and the ports it is made with: ap_ctrl_none's none of the block protocol, an argument renamed, #1927)
   const gen = cToHdl(source, { file, lang, headers, top, clock, family, blackboxes, mults, luts, axis: false });
   if (!gen.ok) return { ok: false, model: null, diagnostics: gen.diagnostics };
-  const m = scheduled(checked, { subs, sub, banks: !!gen.banked, nests: !!gen.nested }, { clock, family });
+  const m = scheduled(checked, { subs, sub, banks: !!gen.banked, nests: !!gen.nested, pairs: !!gen.paired }, { clock, family });
   if (m.diagnostics.some((d) => d.severity === 'error')) return { ok: false, model: null, diagnostics: m.diagnostics };
   return { ok: true, model: asmLayout(chart(checked.top, m, lang, gen.ports)), diagnostics: m.diagnostics };
 }

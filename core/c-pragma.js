@@ -9,7 +9,8 @@
 //   readPragma(text after #pragma) -> { name, args, text } | null
 //   tripcountArgs(a LOOP_TRIPCOUNT's text) -> { min?, max?, avg? }: its values' texts
 //   dependenceOf(pragma) -> { variable, inter, raw, war, waw } of a DEPENDENCE saying a dependence is false, else null (#1961)
-//   unrollBy(loop, n) -> the loop with n copies of its body (a 'for'), each after the first if its condition holds
+//   unrollBy(loop, n, exits) -> the loop with n copies of its body (a 'for'), each after the first, unless `exits` is false (its
+//     count a multiple of n), if its condition holds
 //   constArgs(pragma, value) -> its numeric arguments given by constants (factor=N) their values, in place (#2750)
 
 import { localReshapeIn, reshapeOf } from './c-reshape.js';
@@ -208,12 +209,12 @@ export function checkPragmas(ast, funcs, report, top = null) {
 }
 
 /** `for (init; cond; step) body` with `n` copies of body (and step) an iteration: copy k + 1 runs if cond still holds. */
-export function unrollBy(loop, n) {
+export function unrollBy(loop, n, exits = true) {
   const items = (loop.body?.kind === 'block' ? loop.body.items : [loop.body]).filter((s) => !(s?.kind === 'pragma' && (s.pragma.name === 'UNROLL' || s.pragma.name === 'PIPELINE')));
   const step = loop.step ? [{ kind: 'expr', e: loop.step, loc: loop.loc }] : [];
   const copies = [];
   for (let k = 0; k < n; k++) {
-    if (k) copies.push({ kind: 'if', cond: { kind: 'unary', op: '!', e: loop.cond, loc: loop.loc }, then: { kind: 'break', loc: loop.loc }, else: null, loc: loop.loc });
+    if (k && exits) copies.push({ kind: 'if', cond: { kind: 'unary', op: '!', e: loop.cond, loc: loop.loc }, then: { kind: 'break', loc: loop.loc }, else: null, loc: loop.loc });
     copies.push({ kind: 'block', items: [...items], loc: loop.loc }, ...step);
   }
   return { ...loop, step: null, body: { kind: 'block', items: copies, loc: loop.loc }, unrolledBy: n };

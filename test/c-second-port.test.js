@@ -33,7 +33,7 @@ const BENCH = `int main() {
 `;
 const FILL = 'for (int i = 0; i < 17; i++) t[i] = a[i];';
 const II = (line, n, why) => `${line} warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=${n} made (${why}); #pragma HLS PIPELINE off in it turns that off`;
-const PORT = (line, n = 2) => II(line, n, `the memory 'a' has one port, accessed ${n} times an iteration`);
+const PORT = (line, n = 2) => II(line, n, n === 2 ? "the memory 'a' has two ports, accessed 4 times an iteration" : `the memory 'a' has one port, accessed ${n} times an iteration`);
 const CASES = {
   'a sub-module': [pair(OFF) + top('A(a, c);')],
   'a sub-module, BIND_STORAGE ram_t2p': [pair(`${OFF}\n${bind('a', 'ram_t2p')}`, '') + top('A(a, c);')],
@@ -84,7 +84,7 @@ int main() { int a[32], c[32]; for (int i = 0; i < 32; i++) { a[i] = i * i + 3; 
   for (const lang of ['vhdl', 'verilog']) for (const busDelays of [false, true]) {
     const r = cosimulate(src, { file: 'a.cpp', top: 'f', lang, busDelays });
     assert.deepEqual([r.errors, r.mismatches, r.pass, r.gen.diagnostics.map((d) => `${d.line} ${d.severity}: ${d.message}`)],
-      [[], [], true, [II(8, 3, "a dependence at this clock: another iteration's read of the memory 'c' must come after this one's write")]], `${lang} ${busDelays}`);
+      [[], [], true, [II(8, 2, "the memory 'c' has one port, accessed 2 times an iteration")]], `${lang} ${busDelays}`);
   }
 });
 

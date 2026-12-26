@@ -53,14 +53,14 @@ test('#1529 a loop\'s PIPELINE and UNROLL: the cycles of a call (co-simulated: t
   assert.equal(whole.cycles, 3);   // (its 16 multiplications' sum: over several cycles, #2080; a tree, #2613: was 7)
   assert.deepEqual(whole.loops, [{ line: 4, unroll: 'whole', pipeline: null, ii: 0, cycles: 0 }]);
   const by4 = alone(ACC('#pragma HLS UNROLL factor=4'));
-  assert.equal(by4.cycles, 23);
-  assert.deepEqual(by4.loops, [{ line: 4, unroll: 4, pipeline: null, ii: 5, cycles: 21 }]);
-  // (four products and four additions an iteration, s through them: in stages at 10 ns, the II raised for s, #2182: was
-  // II=1, 7 cycles, its path over the clock)
+  assert.equal(by4.cycles, 19);   // (no exit between the copies, 16 a multiple of 4, #2247: was 23)
+  assert.deepEqual(by4.loops, [{ line: 4, unroll: 4, pipeline: null, ii: 4, cycles: 17 }]);
+  // (four products and four additions an iteration, s through them: in stages at 10 ns, #2182; with no exit between
+  // the copies, 16 a multiple of 4, II=1, #2247: was II=2, 12 cycles)
   const both = alone(ACC('#pragma HLS UNROLL factor=4\n#pragma HLS PIPELINE'));
-  assert.equal(both.cycles, 12);
-  assert.deepEqual(both.loops, [{ line: 4, unroll: 4, pipeline: 1, ii: 2, cycles: 10 }]);
-  assert.deepEqual(both.messages, ["4 warning: #pragma HLS PIPELINE II=1: II=2 made (a dependence at this clock: the next iteration reads 's' before this one has written it)"]);
+  assert.equal(both.cycles, 8);
+  assert.deepEqual(both.loops, [{ line: 4, unroll: 4, pipeline: 1, ii: 1, cycles: 6 }]);
+  assert.deepEqual(both.messages, []);
   // a factor that does not divide the count: the last iteration's copies skipped
   const by5 = alone(ACC('#pragma HLS UNROLL factor=5'));
   assert.deepEqual(by5.loops, [{ line: 4, unroll: 5, pipeline: null, ii: 5, cycles: 21 }]);

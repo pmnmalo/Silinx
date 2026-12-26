@@ -6,9 +6,12 @@
 //
 //   iterationsApart({ g, updates, varying, trip }) -> (node) => the least number of iterations after which the index `node` may be
 //     the same again: 1, not proved; Infinity, never
+//     its between(a, b): the least number of iterations after which the index b may be what the index a is now, the two one
+//     variable and two constants (i, i + 1 of a loop unrolled by two: never), else 1 (#2247)
 //       updates: [[register's node, its next value's]]; varying: the nodes whose value is an iteration's own (a memory's or a
 //       stream's read, a variable of the body); trip: the loop's iterations, or null
 import { Graph } from './c-graph.js';
+import { indexParts } from './c-ports.js';
 
 const WIDE = 32;   // (from it on, no counter comes back to a value while an iteration is in flight)
 const MAX_DEPTH = 200;
@@ -133,7 +136,7 @@ export function iterationsApart({ g, updates, varying = new Set(), trip = null }
     if (n.op !== 'add' && n.op !== 'sub') return null;
     return a === null || b === null ? null : n.op === 'add' ? a + b : a - b;
   };
-  return (id) => {
+  const apart = (id) => {
     // (the index cut to the memory's address: inside the array, so not one that comes back)
     const n = g.get(id), top = n.op === 'ext' && g.get(n.args[0]).w > n.w ? n.args[0] : id;
     if (varying.has(id)) return 1;
@@ -141,4 +144,15 @@ export function iterationsApart({ g, updates, varying = new Set(), trip = null }
     if (!v || !v.by) return 1;
     return trip !== null && v.apart >= trip ? Infinity : v.apart;
   };
+  apart.between = (a, b) => {
+    const x = indexParts(g, a), y = indexParts(g, b), w = Math.min(x.w, y.w);
+    if (x.base !== y.base || w > 64) return 1;
+    const size = 1n << BigInt(w), v = x.base === null ? { by: 0, cyc: null } : linear(x.base), d = x.k - y.k;
+    if (!v || v.cyc !== null) return 1;
+    // (the variable moves by `by` an iteration: the first that makes up for the constants' difference)
+    const most = Math.min(trip ?? Infinity, MAX_CYCLE);
+    for (let n = 1; n < most; n++) if ((BigInt(v.by) * BigInt(n) - d) % size === 0n) return n;
+    return trip !== null && trip <= MAX_CYCLE ? Infinity : v.by || d % size === 0n ? most : Infinity;
+  };
+  return apart;
 }

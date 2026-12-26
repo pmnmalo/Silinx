@@ -26,6 +26,7 @@ import { nodeDelay, over } from './c-timing.js';
 import { dependenceOf } from './c-pragma.js';
 import { iterationsApart } from './c-iter-apart.js';
 import { leastII } from './c-least.js';
+import { neverSame, sharedPorts } from './c-ports.js';
 
 const walk = (x, f) => {
   if (!x || typeof x !== 'object') return;
@@ -37,6 +38,8 @@ const isLoop = (s) => s && (s.kind === 'for' || s.kind === 'while' || s.kind ===
 const extraOf = ({ id, op, args, w, s, ...extra }) => extra;
 // (an access's memory, from its key: `a`, or `a#1` on its second port, each port an access a cycle of its own, #1901)
 const memOf = (key) => key.replace(/#1$/, '');
+// (why a memory's accesses raise an II: n of them on the port accessed the most, `all` on its two)
+const saidPorts = (name, n, all, one = false) => one ? `the memory '${name}' is accessed ${n} times an iteration on one of its two ports` : all > n ? `the memory '${name}' has two ports, accessed ${all} times an iteration` : `the memory '${name}' has one port, accessed ${n} times an iteration`;
 // (the most the clock raises an II by, past which the iteration's path stays one long path, said in the report)
 const MAX_RAISE = 64;
 
@@ -69,8 +72,8 @@ export function moduloSchedule({ g, ops, updates, exit, pinned = [], own = new S
       at.set(n.id, t + d);
     }
   };
-  const ports = new Map(), last = new Map(), lastRead = new Map(), lastWrite = new Map(), opStage = [];
-  for (const op of ops) {
+  const ports = new Map(), last = new Map(), lastRead = new Map(), lastWrite = new Map(), opStage = [], apart = neverSame(g);
+  for (const [k, op] of ops.entries()) {
     ensure(op.roots);
     let s = op.roots.reduce((m, r) => Math.max(m, stage.get(r)), 0);
     if (last.has(op.mem)) s = Math.max(s, last.get(op.mem) + 1);
@@ -78,6 +81,8 @@ export function moduloSchedule({ g, ops, updates, exit, pinned = [], own = new S
     const m = memOf(op.mem);
     if (op.write && lastRead.has(m) && !dep(m, 'intra', 'war')) s = Math.max(s, lastRead.get(m));
     if (!op.write && lastWrite.has(m) && !dep(m, 'intra', 'raw')) s = Math.max(s, lastWrite.get(m) + 1);
+    // (two writes, one a port: the second after the first, but at two elements proved two, #2247)
+    if (op.write && lastWrite.has(m) && !dep(m, 'intra', 'waw')) for (let j = 0; j < k; j++) if (ops[j].write && ops[j].mem !== op.mem && memOf(ops[j].mem) === m && !apart(ops[j].a.addr, op.a.addr)) s = Math.max(s, opStage[j] + 1);
     const used = ports.get(op.mem) || new Set();
     while (used.has(s % ii)) s++;
     used.add(s % ii);
@@ -396,12 +401,13 @@ export const pipelineSchedMethods = {
     const varying = new Set(ops.flatMap((op) => [op.q, ...(op.alias || [])]).filter((q) => q != null));
     for (const [name, slot] of this.slots) if (slot.kind === 'var' && (p.locals.has(name) || /^ap_(mem|fifo|sel|w)_/.test(name))) varying.add(this.regNode(slot.reg));
     const apart = iterationsApart({ g, updates, varying, trip: p.src?.kind === 'for' ? this.tripOf(p.src) : null });
-    const sameIndex = (x, y) => { const n = x.a.addr === y.a.addr ? apart(x.a.addr) : 1; return n === Infinity || (n > 1 ? n : false); };
+    const sameIndex = (x, y) => { const n = x.a.addr === y.a.addr ? apart(x.a.addr) : apart.between(x.a.addr, y.a.addr); return n === Infinity || (n > 1 ? n : false); };
     const own = new Set([...vals].filter(([, r]) => p.own?.has(r.name)).map(([n]) => n));
     const asked = Math.max(1, Number(p.ii) || 1);
     // (a memory's port: an access a cycle, so at least its accesses an iteration)
-    const perMem = new Map();
-    for (const op of ops) perMem.set(op.mem, (perMem.get(op.mem) || 0) + 1);
+    let perMem;
+    const count = () => { perMem = new Map(); for (const op of ops) perMem.set(op.mem, (perMem.get(op.mem) || 0) + 1); };
+    count();
     const called = (mem) => { const x = this.slots.get(mem); return x?.fields ? x.port : mem; };   // (wide words': the array's name)
     const dep = (mem, way, dir) => (p.deps || []).some((d) => (d.variable == null || d.variable === called(mem) || d.variable === this.slots.get(mem)?.part?.of) && d.inter === (way === 'inter') && d[dir]);
     // (a sum of many terms a tree, as Vitis HLS's EXPRESSION_BALANCE, #2613)
@@ -439,22 +445,37 @@ export const pipelineSchedMethods = {
       for (const r of fail.regs) if (sched(n, budget, true, new Set([...free, ...[...fail.regs].filter((x) => x !== r)])).fail) return { ...fail, reg: r };
       return fail;
     };
-    let ii = Math.max(asked, ...perMem.values()), plan = null, why = null;
-    for (; ; ii++) {
-      plan = sched(ii, Infinity);
-      if (!plan.fail) break;
-      why ||= plan.fail;
+    const search = () => {
+      let ii = Math.max(asked, ...perMem.values()), plan = null, why = null;
+      for (; ; ii++) {
+        plan = sched(ii, Infinity);
+        if (!plan.fail) break;
+        why ||= plan.fail;
+      }
+      if (why) why = blame(why, ii - 1, Infinity);
+      // (the stages by the clock; when they do not keep that II, a recurrence longer than the clock (s += x through a float
+      // addition), the II raised until they do, as Vitis HLS raises it, #2182)
+      let timed = this.pipeTiming ? sched(ii, this.pipeTiming.budget, !!plan.retried) : plan, slowWhy = null, last = timed.fail;
+      for (let k = ii; timed.fail && k <= ii + MAX_RAISE; k++) {
+        const t = sched(k, this.pipeTiming.budget, true);
+        if (!t.fail) { if (k > ii) slowWhy = blame(last, k - 1, this.pipeTiming.budget); ii = k; timed = t; }
+        else last = t.fail;
+      }
+      return { ii, plan: timed.fail ? plan : timed, timed, why, slowWhy };
+    };
+    let found = search();
+    // (a two-port memory's accesses shared between its ports, where the II is lower so, #2247)
+    const shared = this.pairs && found.ii > asked ? sharedPorts(ops, (m) => this.slots.get(m)?.storage === 't2p') : null;
+    if (shared) {
+      const was = ops.map((op) => op.mem), first = found, take = (mems) => { ops.forEach((op, k) => { op.mem = mems[k]; }); count(); };
+      take(shared);
+      found = search();
+      // (no lower: as it was, and what keeps the II is what kept it with both ports)
+      if (found.ii >= first.ii || (found.timed.fail && !first.timed.fail)) { const by = found.slowWhy || found.why; take(was); found = by ? { ...first, why: by, slowWhy: found.slowWhy, both: true } : first; }
+      else (this.paired ||= new Map()).set(p.info, { file: this.file(), line: p.info.loc.line, col: p.info.loc.col });
     }
-    if (why) why = blame(why, ii - 1, Infinity);
-    // (the stages by the clock; when they do not keep that II, a recurrence longer than the clock (s += x through a float
-    // addition), the II raised until they do, as Vitis HLS raises it, #2182)
-    let timed = this.pipeTiming ? sched(ii, this.pipeTiming.budget, !!plan.retried) : plan, slowWhy = null, last = timed.fail;
-    for (let k = ii; timed.fail && k <= ii + MAX_RAISE; k++) {
-      const t = sched(k, this.pipeTiming.budget, true);
-      if (!t.fail) { if (k > ii) slowWhy = blame(last, k - 1, this.pipeTiming.budget); ii = k; timed = t; }
-      else last = t.fail;
-    }
-    if (!timed.fail) plan = timed;
+    const { ii, plan, timed, slowWhy } = found;
+    let { why } = found;
     // (no hardware of a plan that uses a value before it is there, #10187)
     const early = tooEarly({ g, ops, updates, exit: exitNode }, plan);
     if (early) this.error(p.loc, `internal: this pipelined loop's schedule uses a value before it is there (${early}): not made; #pragma HLS PIPELINE off in it makes it without a pipeline`);
@@ -462,7 +483,7 @@ export const pipelineSchedMethods = {
     if (slowWhy) why = slowWhy;
     if (ii > asked) {
       const clockSaid = slowWhy ? ' at this clock' : '';
-      p.info.memII = crowded && crowded[1] >= ii ? `the memory '${called(memOf(crowded[0]))}' has one port, accessed ${crowded[1]} times an iteration`
+      p.info.memII = crowded && crowded[1] >= ii && !found.both ? saidPorts(called(memOf(crowded[0])), crowded[1], (perMem.get(memOf(crowded[0])) || 0) + (perMem.get(`${memOf(crowded[0])}#1`) || 0), !this.pairs && !!sharedPorts(ops, (m) => this.slots.get(m)?.storage === 't2p'))
         : why?.kind === 'var' ? `a dependence${clockSaid}: the next iteration reads ${element.has(why.reg) ? `an element of '${element.get(why.reg)}'` : `'${vals.get(why.reg).name}'`} before this one has written it`
           : why?.kind === 'mem' ? `a dependence${clockSaid}: another iteration's ${why.way === 'raw' ? 'read' : 'write'} of the memory '${called(why.mem)}' must come after this one's ${why.way === 'war' ? 'read' : 'write'}`
             : why?.kind === 'exit' ? `a dependence${clockSaid}: the next iteration must wait for this one to say the loop goes on` : null;

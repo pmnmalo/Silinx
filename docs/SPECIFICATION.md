@@ -3684,6 +3684,13 @@ accesses its array on two ports has both in its module, and its caller's array, 
 as well. Where the caller's array was asked for with fewer, `ram_1p`, or `ram_2p` whose ports are one that reads and one that
 writes, the called module accesses it on one port. Both ports stop while an AXI master makes the module wait.
 
+**A loop unrolled by a factor and pipelined, in Silinx HLS** (#2247): the accesses of its copies to a two-port memory are shared
+between the ports, one then the other, where that lowers the II. Two accesses of a memory hold the II only when they may reach
+the same element: two indexes of one counter and different constants (`i`, `i + 1`) are compared by the counter's step an
+iteration. When the count is a constant and a multiple of the factor there is no exit between the copies. The II's warning says
+which it was, the ports (`has two ports, accessed 4 times an iteration`) or a dependence. A module that so takes more multiplier
+blocks than the device has is made on one port, with a warning, when it takes fewer then.
+
 **The address of an AXI master's argument in Silinx HLS** (#2454) is a multiple of its element's size, as C aligns it; the
 largest member's for a struct's members. Nothing checks it in hardware: at another address the module reads and writes the
 elements at the multiple below it. View C Synthesis Report lists, under "AXI masters", each bus's width and the multiple each

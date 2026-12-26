@@ -18,7 +18,7 @@ export function hdlName(name) {
 }
 
 export class Graph {
-  constructor() { this.nodes = []; this.keys = new Map(); this.ops = 0; }   // (ops: its operations, its constants not counted, #10100)
+  constructor() { this.nodes = []; this.keys = new Map(); this.ops = 0; this.steps = false; }   // (ops: its operations, its constants not counted, #10100)
   get(id) { return this.nodes[id]; }
   isConst(id) { return this.nodes[id].op === 'const'; }
   k(id) { return this.nodes[id].k; }
@@ -69,6 +69,12 @@ export class Graph {
         if (op === 'and') return n[x].k ? args[y] : this.const(0, t);
         return n[x].k ? this.const(1, t) : args[y];
       }
+    }
+    // (a constant added to what one was added to, i + 1 + 1 of a loop unrolled: one adder, #2247; a machine's graph only, core/c-fsmd.js:
+    // whether a function is combinational is chosen as before)
+    if (this.steps && !allConst && op === 'add' && n[1].op === 'const' && n[0].op === 'add') {
+      const [x, k] = n, [of, y] = x.args.map((a) => this.nodes[a]);
+      if (y.op === 'const' && [x, of, y, k].every((m) => m.w === t.w && m.s === !!t.s)) return this.add('add', [of.id, this.const(y.k + k.k, t)], t);
     }
     if (!allConst) return undefined;
     const [a, b] = n.map((x) => x.k);

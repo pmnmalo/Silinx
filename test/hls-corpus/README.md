@@ -71,8 +71,8 @@ Not part of `npm test` (it needs the network once).
 | modeling-pointers-stream-better | C | pass | pass | pass | 6-9 |  |
 | modeling-pointers-stream-good | C | pass | pass | pass | 6 |  |
 | modeling-pointers-using-double | C | pass | pass | pass | 21 |  |
-| modeling-conditional-control-of-pragmas-using-defines | C++ | pass | pass | pass | 30 |  |
-| modeling-conditional-control-of-pragmas-using-template-function | C++ | pass | pass | pass | 60 |  |
+| modeling-conditional-control-of-pragmas-using-defines | C++ | pass | pass | pass | 22 |  |
+| modeling-conditional-control-of-pragmas-using-template-function | C++ | pass | pass | pass | 54 |  |
 | modeling-cpp-templates-for-multiple-instances | C++ | pass | pass | pass | 18 |  |
 | modeling-fixed-point-sqrt | C++ | pass | pass | pass | 65 |  |
 | modeling-free-running-kernel-remerge-ii4to1 | C++ | pass | pass | pass | 80 |  |
@@ -90,7 +90,7 @@ Not part of `npm test` (it needs the network once).
 | pipelining-loops-imperfect-loop | C++ | pass | pass | pass | 563 |  |
 | pipelining-loops-perfect-loop | C++ | pass | pass | pass | 1723 |  |
 | pipelining-loops-using-free-running-pipeline | C++ | pass | pass | pass | 107 |  |
-| task-level-parallelism-control-driven-channels-autorestart | C++ | pass | pass | pass | 322 |  |
+| task-level-parallelism-control-driven-channels-autorestart | C++ | pass | pass | pass | 172 |  |
 | task-level-parallelism-control-driven-channels-merge-split-merge-load-balance | C++ | pass | pass | pass | 530 |  |
 | task-level-parallelism-control-driven-channels-merge-split-merge-round-robin | C++ | pass | pass | pass | 530 |  |
 | task-level-parallelism-control-driven-channels-merge-split-split-load-balance | C++ | pass | pass | pass | 120 |  |
@@ -165,8 +165,8 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 | modeling-pointers-stream-better | pass / pass | pass / pass | same | 5 / 6-9 | - |
 | modeling-pointers-stream-good | pass / pass | pass / pass | same | 6 / 6 | - |
 | modeling-pointers-using-double | pass / pass | pass / pass | missing m_axi_gmem_AWVALID, m_axi_gmem_AWREADY, m_axi_gmem_AWADDR, m_axi_gmem_AWID, m_axi_gmem_AWLEN, m_axi_gmem_AWSIZE, m_axi_gmem_AWBURST, m_axi_gmem_AWLOCK, m_axi_gmem_AWCACHE, m_axi_gmem_AWPROT, m_axi_gmem_AWQOS, m_axi_gmem_AWREGION, m_axi_gmem_AWUSER, m_axi_gmem_WVALID, m_axi_gmem_WREADY, m_axi_gmem_WDATA, m_axi_gmem_WSTRB, m_axi_gmem_WLAST, m_axi_gmem_WID, m_axi_gmem_WUSER, m_axi_gmem_ARVALID, m_axi_gmem_ARREADY, m_axi_gmem_ARADDR, m_axi_gmem_ARID, m_axi_gmem_ARLEN, m_axi_gmem_ARSIZE, m_axi_gmem_ARBURST, m_axi_gmem_ARLOCK, m_axi_gmem_ARCACHE, m_axi_gmem_ARPROT, m_axi_gmem_ARQOS, m_axi_gmem_ARREGION, m_axi_gmem_ARUSER, m_axi_gmem_RVALID, m_axi_gmem_RREADY, m_axi_gmem_RDATA, m_axi_gmem_RLAST, m_axi_gmem_RID, m_axi_gmem_RUSER, m_axi_gmem_RRESP, m_axi_gmem_BVALID, m_axi_gmem_BREADY, m_axi_gmem_BRESP, m_axi_gmem_BID, m_axi_gmem_BUSER | 59 / 21 | Loop1 2 / - |
-| modeling-conditional-control-of-pragmas-using-defines | pass / pass | pass / pass | same | 18 / 30 | DP_LOOP 2 / 4 |
-| modeling-conditional-control-of-pragmas-using-template-function | pass / pass | pass / pass | same | 20 / 60 | - |
+| modeling-conditional-control-of-pragmas-using-defines | pass / pass | pass / pass | same | 18 / 22 | DP_LOOP 2 / 2 |
+| modeling-conditional-control-of-pragmas-using-template-function | pass / pass | pass / pass | same | 20 / 54 | - |
 | modeling-cpp-templates-for-multiple-instances | pass / pass | pass / pass | same | 17 / 18 | - |
 | modeling-fixed-point-sqrt | pass / pass | pass / pass | same | 33 / 65 | - |
 | modeling-free-running-kernel-remerge-ii4to1 | pass / pass | pass / pass | same | 78 / 80 | VITIS_LOOP_52_1 1 / - |
@@ -184,7 +184,7 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 | pipelining-loops-imperfect-loop | pass / pass | pass / pass | same | 405 / 563 | LOOP_I_LOOP_J 1 / - |
 | pipelining-loops-perfect-loop | pass / pass | pass / pass | same | 405 / 1723 | LOOP_I_LOOP_J 1 / - |
 | pipelining-loops-using-free-running-pipeline | pass / pass | pass / pass | same | 190 / 107 | VITIS_LOOP_63_1 1 / - |
-| task-level-parallelism-control-driven-channels-autorestart | pass / pass | pass / pass | same | 303-306 / 322 | Loop0 2 / - |
+| task-level-parallelism-control-driven-channels-autorestart | pass / pass | pass / pass | same | 303-306 / 172 | Loop0 2 / - |
 | task-level-parallelism-control-driven-channels-merge-split-merge-load-balance | pass / pass | pass / pass | same | 66 / 530 | VITIS_LOOP_21_1 1 / - |
 | task-level-parallelism-control-driven-channels-merge-split-merge-round-robin | pass / pass | pass / pass | same | 66 / 530 | VITIS_LOOP_21_1 1 / - |
 | task-level-parallelism-control-driven-channels-merge-split-split-load-balance | pass / pass | pass / pass | same | 18 / 120 | VITIS_LOOP_22_1 1 / - |
