@@ -33,10 +33,11 @@ export function nextException(cpu) {
   cpu.intDirty = false;
   const ipl = cpu.ipl;
   if (cpu.trapReq) {
+    const traps = cpu.chip.traps ?? TRAPS;   // (a dsPIC33E's have levels of their own)
     let best = -1;
-    for (let n = 0; n < TRAPS.length; n++)
-      if ((cpu.trapReq >> n) & 1 && TRAPS[n].priority > ipl && (best < 0 || TRAPS[n].priority > TRAPS[best].priority)) best = n;
-    if (best >= 0) return { trap: best, priority: TRAPS[best].priority, vector: TRAPS[best].vector };
+    for (let n = 0; n < traps.length; n++)
+      if ((cpu.trapReq >> n) & 1 && traps[n].priority > ipl && (best < 0 || traps[n].priority > traps[best].priority)) best = n;
+    if (best >= 0) return { trap: best, priority: traps[best].priority, vector: traps[best].vector };
   }
   const { ints } = cpu.chip, intcon2 = cpu.mem[ints.INTCON2 >> 1], IFS = ints.IFS0 >> 1, IEC = ints.IEC0 >> 1;
   if (!(intcon2 & GIE) || ipl >= 7) {
