@@ -209,15 +209,23 @@ the same name, and the six pass with it. A project made before it stays dark: th
 
 The maintainer's rule (2026-12-25): where a board lacks what an example uses, parts are added on its free header pins, on
 the bench, as far as that restores the example. Pins come from the maker's own document, the board's own parts are used
-first, and no pin is shared with something the example uses. These are proposals until their pull requests:
+first, and no pin is shared with something the example uses. These are proposals until their pull requests; the tables above
+are the boards' as they were audited:
 
-| Part | Pins | Boards |
-|---|---|---|
-| A four-digit display | 12 | the boards "+ VGA" with that many free, the UPduino |
-| Switches 4–7, the serial port | 4 and 2 | ULX3S, STEP-MXO2, Tang Nano 4K, and the Tang Nano 1K where its pins allow |
-| The missing LEDs and buttons | up to 7 | iCEstick, iCEBreaker, OrangeCrab, as their free pins allow |
-| Everything | up to 48 | the Papilio One, which has no part of its own |
-| A VGA connector | 10 | UPduino, Tang Nano 20K, Papilio One |
+| Part | Pins | Boards | Issue |
+|---|---|---|---|
+| A four-digit display | 12 | the boards "+ VGA" with that many free, the UPduino | #10933 |
+| Switches 4–7, the serial port | 4 and 2 | ULX3S, STEP-MXO2, Tang Nano 4K, and the Tang Nano 1K where its pins allow | #10932 |
+| The missing LEDs and buttons | up to 7 | iCEstick, iCEBreaker, OrangeCrab, as their free pins allow | #10934 |
+| Everything | up to 48 | the Papilio One, which has no part of its own | #10935 |
+| A VGA connector | 10 | UPduino, Tang Nano 20K, Papilio One | #10936 |
+
+**Added since (#10932).** Switches 4–7 on the ULX3S and the ULX3S + VGA, switches 4–7 and the serial port on the Tang Nano 1K +
+VGA, the serial port on the Tang Nano 4K + VGA, on pins that no other part has. `isqrt`, `micro80` and `selftest` have all they
+use on the ULX3S; the boards + VGA still lack the display. Not tried on a real board.
+
+**The two Tang Nanos do not build an example with a port that has no pin.** nextpnr's Gowin tool places none, and the build
+stops with an error. The marks ◐ there are the emulator's alone.
 
 Four boards stay reduced: the Mimas V2 and the Elbert V2, whose three digits are their own, and the iCEBreaker + VGA and the
 GateMate EVB + VGA, with no free pin.

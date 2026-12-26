@@ -20,31 +20,28 @@ const TARGETS = [...XC7_TARGETS, ...ECP5_TARGETS, ...GOWIN_TARGETS, ...GATEMATE_
 const BOARDS = [...new Set(TARGETS.map((t) => t.board))];
 // (the examples a board takes: the Tang Nano 20K's all but vga, #6641)
 const takes = (board, name) => TARGETS.some((t) => t.board === board && (!t.examples || t.examples.includes(name)));
-// the ports with no pin on the board, as the wizard warns them (exampleUcf's unmatched, the wiring's unmapped): the ULX3S's
-// four switches (sw<4..7> of isqrt and micro80); the OrangeCrab's (#6639: led<3..7>, btn<2..3>, sw<4..7>, the UART); none elsewhere
+// the ports with no pin on the board, as the wizard warns them (exampleUcf's unmatched, the wiring's unmapped): the OrangeCrab's (#6639: led<3..7>, btn<2..3>, sw<4..7>, the UART); none elsewhere
 const down = (p, hi, lo) => Array.from({ length: hi - lo + 1 }, (_, i) => `${p}<${hi - i}>`);
 const SW4 = [down('sw', 7, 4), ['sw[4..]']], LED3 = [down('led', 7, 3), ['led[3..]']];
 const BTN_LED = [[...down('btn', 3, 2), ...down('led', 7, 3)], ['btn[2..]', 'led[3..]']];
-const UNMAPPED = { 'ulx3s isqrt-fpga': SW4, 'ulx3s micro80-fpga': SW4,
+const UNMAPPED = {
   'orangecrab traffic-fpga': LED3, 'orangecrab blinky-fpga': LED3, 'orangecrab pong-fpga': BTN_LED,
   'orangecrab stopwatch-fpga': BTN_LED, 'orangecrab clock-fpga': BTN_LED, 'orangecrab isqrt-fpga': SW4,
   'orangecrab uart-fpga': [['rx', 'tx', ...down('led', 7, 3)], ['rx', 'tx', 'led[3..]']], 'orangecrab micro80-fpga': [[...down('sw', 7, 4), ...down('led', 7, 3)], ['sw[4..]', 'led[3..]']],
-  'orangecrab lock-fpga': [['btn<2>', ...down('led', 7, 3)], ['btn[2..]', 'led[3..]']], 'ulx3s selftest-fpga': SW4,
+  'orangecrab lock-fpga': [['btn<2>', ...down('led', 7, 3)], ['btn[2..]', 'led[3..]']],
   'orangecrab selftest-fpga': [[...down('sw', 7, 4), ...down('btn', 3, 2), ...down('led', 7, 3)], ['sw[4..]', 'btn[2..]', 'led[3..]']] };
-// and the LPF's check says so (core/constraints-check.js): the line of the last LOCATE
-const LPF_WARNING = { 'isqrt-fpga': [26, 'isqrt_top'], 'micro80-fpga': [32, 'micro80_top'], 'selftest-fpga': [40, 'selftest'] };
-// (the OrangeCrab's, #6639: its warning's line, its top, its bits)
+// and the LPF's check says so (core/constraints-check.js), #6639: its warning's line (the last LOCATE's), its top, its bits
 const up = (p, lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => `${p}[${lo + i}]`);
 const crab = (line, top, bits) => [line, top, `${bits.length} port bit(s) of '${top}' have no pin (LOCATE COMP): ${bits.join(', ')}`];
 const LEDS = up('led', 3, 7), BTNS = [...up('btn', 2, 3), ...LEDS];
-Object.assign(LPF_WARNING, {
+const LPF_WARNING = {
   'orangecrab traffic-fpga': crab(25, 'top', LEDS), 'orangecrab blinky-fpga': crab(31, 'top', LEDS),
   'orangecrab pong-fpga': crab(27, 'pong', BTNS), 'orangecrab stopwatch-fpga': crab(25, 'stopwatch', BTNS), 'orangecrab clock-fpga': crab(27, 'digital_clock', BTNS),
   'orangecrab isqrt-fpga': crab(26, 'isqrt_top', up('sw', 4, 7)), 'orangecrab uart-fpga': crab(21, 'uart', ['rx', 'tx', ...LEDS]),
   'orangecrab micro80-fpga': crab(27, 'micro80_top', [...up('sw', 4, 7), ...LEDS]), 'orangecrab lock-fpga': crab(31, 'top', ['btn[2]', ...LEDS]),
   // (selftest's 11: the first ten named, #7983)
   'orangecrab selftest-fpga': [31, 'selftest', `11 port bit(s) of 'selftest' have no pin (LOCATE COMP): ${[...up('sw', 4, 7), ...BTNS].slice(0, 10).join(', ')}, …`],
-});
+};
 // what both engines show, alike to 1e-4: the Tang Nano 9K's 27 MHz clock is 37037 ps, its halves 18519 and 18518 ps in the
 // event-driven engine (a rising edge 1 ps off the compiled engine's cycle boundary), the brightness of an LED or a segment up to 2e-5 apart
 const near = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-4
@@ -283,8 +280,8 @@ for (const board of BOARDS) {
       const [unmapped, unmatched] = UNMAPPED[`${board} ${name}`] || [[], []];
       assert.deepEqual(b.wiring.unmapped.map((u) => u.bit), unmapped);
       assert.deepEqual(b.unmatched, unmatched);
-      const w = LPF_WARNING[`${board} ${name}`] ?? (board === 'ulx3s' && LPF_WARNING[name]);
-      assert.deepEqual(b.diags, w ? [{ severity: 'warning', line: w[0], message: w[2] ?? `4 port bit(s) of '${w[1]}' have no pin (LOCATE COMP): sw[4], sw[5], sw[6], sw[7]` }] : []);
+      const w = LPF_WARNING[`${board} ${name}`];
+      assert.deepEqual(b.diags, w ? [{ severity: 'warning', line: w[0], message: w[2] }] : []);
       assert.equal(b.cb.clock, name === 'gates-fpga' ? null : 'clk');
       const ins = b.design.top.ports.filter((p) => p.dir === 'in' && p.name !== 'clk');
       const r = rng(5);

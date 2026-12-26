@@ -70,6 +70,8 @@ test('#9792 a part of the board\'s own: not a header\'s, nor one its label says 
   assert.deepEqual([r('LEDs LD0..LD7'), r('LEDs', 'Headers'), r('LEDs (a breadboard)'), r('LEDs on the Pmod JA')].map(x => isOwnPart('kit', x, 0)), [true, false, false, false]);
   const btn = r('BTN0, BTN1 (KEY1, KEY2), the others on a breadboard', 'Buttons', 'btn');
   assert.deepEqual([0, 1, 2].map(i => isOwnPart('tangnano4k', btn, i)), [true, true, false]);
+  // (the ULX3S's DIP switch and the header's after it, #10932)
+  for (const id of ['ulx3s', 'ulx3s-vga']) assert.deepEqual([3, 4].map(i => isOwnPart(id, r('DIP switches SW1..SW4 and switches on J1 (a breadboard)', 'Switches', 'sw'), i)), [true, false], id);
   assert.deepEqual([['led', 'rgb0'], ['led', 'sw'], ['vga_red', 'vga_green'], ['tx', 'uart_tx'], ['tx', 'led']].map(([p, name]) => isKind(p, { name })), [true, false, true, true, false]);
 });
 

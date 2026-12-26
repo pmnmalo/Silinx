@@ -1,7 +1,8 @@
 // Silinx - the ECP5's boards (#2302): Radiona's ULX3S, its pins from its LPF (emard/ulx3s, doc/constraints/ulx3s_v20.lpf: the
 // boards v2.x.x and v3.0.x). Its LFE5U in CABGA381 at speed 6, in four sizes (its variants). The board's own resources;
 // the examples' seven-segment display and their VGA on its GPIO header J1 (gp/gn 0..7: a breadboard, as the iCEBreaker's
-// Pmods, #2517), not verified on a board. No programming from Silinx yet (#2298): its .bit for openFPGALoader -b ulx3s.
+// Pmods, #2517), and their switches SW4..SW7 (#10932: gp8, gn8, gp9, gn9, the LPF's pins of J1 no other part of the board is on; gp/gn
+// 11..13 are the ESP32's too), not verified on a board. No programming from Silinx yet (#2298): its .bit for openFPGALoader -b ulx3s.
 
 const ULX3S_LPF = 'ULX3S ulx3s_v20.lpf (emard/ulx3s, boards v2.x.x and v3.0.x)';
 const ULX3S_LPF_URL = 'https://github.com/emard/ulx3s/blob/master/doc/constraints/ulx3s_v20.lpf';
@@ -9,14 +10,14 @@ const IO = 'LVCMOS33';
 const device = size => ({ family: 'ecp5', part: `lfe5u-${size}`, package: 'cabga381', speed: '-6' });
 
 // the board's own: the clock, 8 LEDs, the 6 buttons F1, F2, UP, DOWN, LEFT, RIGHT (active high, pulled down; PWR active
-// low, pulled up), the 4 DIP switches (pulled down), the FTDI's UART
+// low, pulled up), the 4 DIP switches (pulled down; the examples' other four on J1 after them, pulled down too), the FTDI's UART
 const ULX3S_OWN = [
   { name: 'clk', label: '25 MHz oscillator (clk_25mhz)', pins: ['G2'], dir: 'in', iostandard: IO, group: 'Clock', extra: { period: '40 ns' } },
   { name: 'led', label: 'LEDs D0..D7', pins: ['B2', 'C2', 'C1', 'D2', 'D1', 'E2', 'E1', 'H3'], dir: 'out', iostandard: IO, group: 'LEDs', extra: { activeHigh: true } },
   { name: 'btn', label: 'Buttons F1, F2, UP, DOWN, LEFT, RIGHT (btn[1..6] of the board\'s LPF)', pins: ['R1', 'T1', 'R18', 'V1', 'U1', 'H16'], dir: 'in', iostandard: IO, pull: 'down', group: 'Buttons',
     extra: { activeHigh: true, order: 'btn[0]=F1 btn[1]=F2 btn[2]=UP btn[3]=DOWN btn[4]=LEFT btn[5]=RIGHT' } },
   { name: 'btn_pwr_n', label: 'Button PWR (btn[0] of the board\'s LPF; active low)', pins: ['D6'], dir: 'in', iostandard: IO, pull: 'up', group: 'Buttons', extra: { activeLow: true } },
-  { name: 'sw', label: 'DIP switches SW1..SW4', pins: ['E8', 'D8', 'D7', 'E7'], dir: 'in', iostandard: IO, pull: 'down', group: 'Switches' },
+  { name: 'sw', label: 'DIP switches SW1..SW4 (sw[0..3]) and switches sw[4..7] on the GPIO header J1 (gp8, gn8, gp9, gn9; a breadboard)', pins: ['E8', 'D8', 'D7', 'E7', 'A4', 'A5', 'A2', 'B1'], dir: 'in', iostandard: IO, verified: false, pull: 'down', group: 'Switches' },
   { name: 'rx', label: 'UART RX (ftdi_txd, from the FTDI)', pins: ['M1'], dir: 'in', iostandard: IO, group: 'UART' },
   { name: 'tx', label: 'UART TX (ftdi_rxd, to the FTDI)', pins: ['L4'], dir: 'out', iostandard: IO, group: 'UART' },
 ];
