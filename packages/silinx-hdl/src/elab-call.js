@@ -162,6 +162,13 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
   throw new ElabError(`'${name}' is not declared`, loc);
 }
 
+// A cast of a to the type t (IEEE 1800-2017 6.24.1): the value a variable of t assigned a would have, a's carry kept when t is wider
+// (#11165). cast: so sized, whatever its context (ctxSize)
+function castOf(a, t) {
+  ctxSize(a, Math.max(a.t.w, t.w));
+  return fold({ k: 'conv', a, ext: a.t.s, cast: true, t });
+}
+
 export function bindVlogCall(E, e, expect, loc) {
   const name = e.name;
   if (name === 'process::self') return svClasses(ElabError, loc).processSelf(e.args, loc);   // (#8665)
@@ -181,7 +188,7 @@ export function bindVlogCall(E, e, expect, loc) {
       case '$signed': { const a = A(0); return fold({ k: 'conv', a, ext: a.t.s, t: vecT(a.t.w, true) }); }
       case '$unsigned': { const a = A(0); return fold({ k: 'conv', a, ext: a.t.s, t: vecT(a.t.w, false) }); }
       // SystemVerilog size cast W'(expr): the value at W bits, extended by its own sign, signedness kept
-      case '$__size_cast': { const w = Number(e.args[0].value), a = A(1); return fold({ k: 'conv', a, ext: a.t.s, t: vecT(w, a.t.s) }); }
+      case '$__size_cast': { const w = Number(e.args[0].value), a = A(1); return castOf(a, vecT(w, a.t.s)); }
       // a cast to a type T'(expr): signed'(x), unsigned'(x), int'(x), my_t'(x) (IEEE 1800-2017 6.24.1)
       case '$__type_cast': {
         const tn = e.args[0].name, qt = e.args[1]?.op === 'stream' && E.sc.lookup(tn)?.t;
@@ -196,8 +203,7 @@ export function bindVlogCall(E, e, expect, loc) {
         const te = E.sc.lookup(tn);
         const t = te?.kind === 'type' ? te.t : tn === 'int' || tn === 'integer' ? INT : { byte: vecT(8, true), shortint: vecT(16, true), longint: vecT(64, true), bit: BIT }[tn];
         if (!t || t.kind === 'array' || t.kind === 'real' || t.kind === 'str') throw new ElabError(`cast to '${tn}' is not supported`, loc);
-        ctxSize(a, Math.max(a.t.w, t.w));
-        return fold({ k: 'conv', a, ext: a.t.s, t });
+        return castOf(a, t);
       }
       case '$clog2': {
         diag(E, '$clog2 is not supported by XST (ISE 14.7); use a constant function instead', loc, 'warning', 'Silinx');   // (Silinx's own message)
