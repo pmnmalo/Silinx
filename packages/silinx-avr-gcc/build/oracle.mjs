@@ -12,6 +12,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createAvrGcc, BOARDS, CHIPS } from '../src/index.js';
+import { fcpuOf } from '../src/flags.js';
 import { ORACLE_BOARDS, boardsOf } from './oracle-sketches.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -23,10 +24,10 @@ if (!BOARDS_RUN.every((b) => ORACLE_BOARDS.includes(b))) { console.error(`--boar
 const bin = (t) => path.join(tc, 'bin', `avr-${t}`);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'avr-oracle-'));
 // arduino-cli's name of each board, and the -D of its own USB (platform.txt's build.usb_flags)
-const FQBN = { 'arduino-uno': 'arduino:avr:uno', 'arduino-mega': 'arduino:avr:mega', 'arduino-leonardo': 'arduino:avr:leonardo' };
+const FQBN = { 'arduino-uno': 'arduino:avr:uno', 'arduino-pro-mini-3v3': 'arduino:avr:pro:cpu=8MHzatmega328', 'arduino-mega': 'arduino:avr:mega', 'arduino-leonardo': 'arduino:avr:leonardo' };
 const flagsOf = (board) => {
   const { chip, define, variant, usb } = BOARDS[board];
-  return [`-mmcu=${chip}`, '-DF_CPU=16000000L', '-DARDUINO=10607', `-D${define}`, '-DARDUINO_ARCH_AVR',
+  return [`-mmcu=${chip}`, `-DF_CPU=${fcpuOf(board)}`, '-DARDUINO=10607', `-D${define}`, '-DARDUINO_ARCH_AVR',
     ...(usb ? [`-DUSB_VID=${usb.vid}`, `-DUSB_PID=${usb.pid}`, `-DUSB_MANUFACTURER="${usb.maker}"`, `-DUSB_PRODUCT="${usb.product}"`] : []),
     `-I${core}/cores/arduino`, `-I${core}/variants/${variant}`, `-I${core}/libraries/Wire/src`, `-I${core}/libraries/Wire/src/utility`, `-I${core}/libraries/SPI/src`];
 };

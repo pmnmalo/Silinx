@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A processor board's USB serial port as a terminal (#5885, docs/SPECIFICATION.md, Emulation): an Arduino Uno's or Nano's
-// Serial (D1, D0: its ATmega16U2's, its FT232RL's or its CH340's USB serial port) and the Explorer 16/32's USB-UART
+// Serial (D1, D0: its ATmega16U2's, its FT232RL's or its CH340's USB serial port; a Pro Mini's its adapter's, #10121) and the Explorer 16/32's USB-UART
 // (the MCP2221A, RF5 and RF4: the UART its program maps there through PPS) are a terminal of their own, `<id>.usb`, when
 // the board is alone in its System (a single device project's, #5756), or with its shield (#5898, #6172: the single device project's circuit
 // around it, its bench, #6477), no link takes the UART and no other wire uses its pins: what the program sends shows there, a line typed reaches the

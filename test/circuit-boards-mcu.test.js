@@ -11,7 +11,7 @@ import { MCU_BOARDS } from '../core/boards-mcu.js';
 test('the processor boards\' parts: each board of the table once, on its board, at its level; first in BOARD_PARTS, in their order', () => {
   const ids = mcu.MCU_BOARD_PARTS.map((p) => p.type);
   assert.deepEqual([...ids].sort(), MCU_BOARDS.map((b) => b.id).sort());
-  assert.deepEqual(ids.slice(0, 6), ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'nano-33-ble', 'uno-r4-minima']);
+  assert.deepEqual(ids.slice(0, 10), ['arduino-uno', 'arduino-nano', 'arduino-pro-mini', 'arduino-pro-mini-3v3', 'arduino-mega', 'arduino-leonardo', 'pro-micro', 'pro-micro-3v3', 'nano-33-ble', 'uno-r4-minima']);
   for (const p of mcu.MCU_BOARD_PARTS) {
     const b = MCU_BOARDS.find((x) => x.id === p.type);
     assert.deepEqual([p.kind, p.board, p.title, p.vio], ['board', b.id, b.name, b.vio], p.type);

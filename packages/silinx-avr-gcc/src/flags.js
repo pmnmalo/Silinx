@@ -14,15 +14,24 @@ export const CHIPS = {
   atmega32u4: { name: 'ATmega32U4', arch: 'avr5', segments: 1, data: '0x800100', libs: '/sysroot/avr/lib', gccLibs: '/sysroot/gcc/lib', arduino: '/arduino/lib/atmega32u4' },
 };
 /** The boards: their chip, their -D defines and variant, their upload's most bytes and their RAM (the core's boards.txt;
- *  the Nano's ATmega328 one, its old bootloader's), a board with its chip's own USB its names there (`usb`). */
+ *  the Nano's ATmega328 one, its old bootloader's; the Pro Mini's 5 V, 16 MHz one), a board with its chip's own USB its names there (`usb`),
+ *  one not at 16 MHz its clock (`fcpu`, #10430: its Arduino core is then compiled, src/core-build.js). */
 export const BOARDS = {
   'arduino-uno': { chip: 'atmega328p', define: 'ARDUINO_AVR_UNO', variant: 'standard', flash: 32256, ram: 2048 },
   'arduino-nano': { chip: 'atmega328p', define: 'ARDUINO_AVR_NANO', variant: 'eightanaloginputs', flash: 30720, ram: 2048 },
+  'arduino-pro-mini': { chip: 'atmega328p', define: 'ARDUINO_AVR_PRO', variant: 'eightanaloginputs', flash: 30720, ram: 2048 },
+  'arduino-pro-mini-3v3': { chip: 'atmega328p', define: 'ARDUINO_AVR_PRO', variant: 'eightanaloginputs', flash: 30720, ram: 2048, fcpu: '8000000L' },
   'arduino-mega': { chip: 'atmega2560', define: 'ARDUINO_AVR_MEGA2560', variant: 'mega', flash: 253952, ram: 8192 },
   'arduino-leonardo': { chip: 'atmega32u4', define: 'ARDUINO_AVR_LEONARDO', variant: 'leonardo', flash: 28672, ram: 2560, usb: { vid: '0x2341', pid: '0x8036', maker: 'Unknown', product: 'Arduino Leonardo' } },
+  // (SparkFun's, on Arduino's own core: built as a Leonardo, the same chip, pins' numbers and LEDs' levels)
+  'pro-micro': { chip: 'atmega32u4', define: 'ARDUINO_AVR_LEONARDO', variant: 'leonardo', flash: 28672, ram: 2560, usb: { vid: '0x2341', pid: '0x8036', maker: 'Unknown', product: 'Arduino Leonardo' } },
+  'pro-micro-3v3': { chip: 'atmega32u4', define: 'ARDUINO_AVR_LEONARDO', variant: 'leonardo', flash: 28672, ram: 2560, usb: { vid: '0x2341', pid: '0x8036', maker: 'Unknown', product: 'Arduino Leonardo' }, fcpu: '8000000L' },
 };
 /** A board's chip (CHIPS's). */
 export const chipOf = (board) => CHIPS[BOARDS[board].chip];
+/** A board's clock, F_CPU's value; the clock the package's archives are built for. */
+export const CORE_FCPU = '16000000L';
+export const fcpuOf = (board) => BOARDS[board]?.fcpu ?? CORE_FCPU;
 /** A board's Arduino archives, in their link's order (the libraries before the core they call). */
 export const archivesOf = (board) => ['Wire', 'SPI', 'core'].map((a) => `${chipOf(board).arduino}/${a}.a`);
 const usbDefines = (u) => (u ? [`-DUSB_VID=${u.vid}`, `-DUSB_PID=${u.pid}`, `-DUSB_MANUFACTURER="${u.maker}"`, `-DUSB_PRODUCT="${u.product}"`] : []);
@@ -37,7 +46,7 @@ const targetOf = (chip) => [`-mn-flash=${chip.segments}`, '-mno-skip-bug', `-mmc
  * A source's compile: [{ tool, args }] (cc1 / cc1plus to its assembly, then as; a .S preprocessed by cc1, then as).
  * `src` its path in /w, `obj` its object's; board, fcpu as the build's; extra: more flags for the compiler (-Dname).
  */
-export function compileSteps(src, obj, { board = 'arduino-uno', fcpu = '16000000L', extra = [] } = {}) {
+export function compileSteps(src, obj, { board = 'arduino-uno', fcpu = fcpuOf(board), extra = [] } = {}) {
   const s = obj.replace(/\.o$/, '.s'), base = src.split('/').pop(), inc = includes(board), defs = [...DEFINES(board, fcpu), ...extra], chip = chipOf(board), target = targetOf(chip);
   const as = { tool: 'as', args: [`-mmcu=${chip.arch}`, '-mno-skip-bug', '-o', obj, s] };
   if (/\.S$/.test(src)) return [{ tool: 'cc1', args: ['-E', '-lang-asm', '-quiet', ...inc, ...defs, src, ...target, '-fno-directives-only', '-o', s] }, as];

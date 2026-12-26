@@ -89,7 +89,7 @@ export function circuitNodePins(sys, n, m, { ports = null, nodePorts = {}, level
     // (a microcontroller's board: an Arduino's, an ESP32's, a Pico's, #5898)
     const mcu = !!mcuBoard(d.board);
     if (chip ? T.kind !== 'fpga' || T.board || `chip:${T.chip}` !== p.type : mcu ? T.kind !== 'mcu' || T.board !== d.board : T.kind !== 'fpga' || T.board !== d.board) {
-      err(`${n.id}: its circuit's ${p.id} is ${d.title === 'Arduino Uno' || d.title === 'Arduino Nano' ? 'an' : 'a'} ${d.title}, the node ${T.id} ${T.kind === 'mcu' || T.kind === 'fpga' ? `is on ${T.board ?? (T.chip ? `its chip ${String(T.chip).toUpperCase()}` : 'no board')}` : `is a ${T.kind} node`}`);
+      err(`${n.id}: its circuit's ${p.id} is ${/^Arduino /.test(d.title) ? 'an' : 'a'} ${d.title}, the node ${T.id} ${T.kind === 'mcu' || T.kind === 'fpga' ? `is on ${T.board ?? (T.chip ? `its chip ${String(T.chip).toUpperCase()}` : 'no board')}` : `is a ${T.kind} node`}`);
       continue;
     }
     boards.push({ part: p.id, title: d.title, node: T.id });

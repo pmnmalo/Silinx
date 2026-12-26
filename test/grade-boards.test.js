@@ -73,9 +73,10 @@ test('#7894 microbit-v2: a MicroPython program graded on its pins and its consol
 
 test('#7894 each board\'s starter project, in each of its languages: built with no warning, does nothing', { timeout: 300000 }, async () => {
   const PIN = { avr: 'D13', ra4m1: 'D13', pic24: 'RA0', stm32: 'PA5', msp430: 'P1_0', rp2040: 'GP5', rp2350: 'GP5', esp32: 'GPIO5', nrf52: 'P0', pic16: 'RB2', nrf52840: 'P45' };
+  // (a Pro Micro has no D13, and Arduino's core drives its RX LED's D17 itself, #10121)
   for (const b of MCU_BOARDS.filter(m => GRADE_BOARDS.includes(m.id))) {
     for (const lang of boardLanguages(b.id)) {
-      const pin = PIN[b.arch], ex = exercise(b.id, [run('run', { ms: 20, expect: [{ pin, value: 1 }] })], { allow: { languages: [lang] } });
+      const pin = /^pro-micro/.test(b.id) ? 'D9' : PIN[b.arch], ex = exercise(b.id, [run('run', { ms: 20, expect: [{ pin, value: 1 }] })], { allow: { languages: [lang] } });
       const files = starterProject(ex), r = await graded(ex, { name: 's', project: JSON.parse(files.get('silinx.json')), files });
       assert.deepEqual(r.slice(0, 3), ['WA', [], []], `${b.id} ${lang}`);
       assert.match(r[3][0].slice(1).join(), new RegExp(`^at 20 ms: ${pin} is [0z], expected 1$`), `${b.id} ${lang}`);

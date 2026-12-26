@@ -88,8 +88,15 @@ const PROGRAM_LINES = [
   // Connected Boards, and a device with no board (core/bench-usb.js matchBoards)
   [/^Connected USB devices \((\d+)\):$/, 'Dispositivos USB ligados ($1):'],
   [/^(?:([A-Za-z]\w*): )?(USB \w{4}:\w{4}, (?:serial \S+|no serial number)(?: \(.+\))?)$/, (m, id, d) => `${id ? `${id}: ` : ''}${usb(d)}`],
-  [/^([A-Za-z]\w*(?:, \w+)*): ((?:no board connected for it|\d+ connected boards|one connected board|its board \(serial|Silinx knows no USB id) [\s\S]+)$/, (m, id, r) => `${id}: ${t(r)}`],
+  [/^([A-Za-z]\w*(?:, \w+)*): ((?:no board connected for it|\d+ connected boards|one connected board|its board \(serial|no USB-serial adapter connected for it|\d+ connected USB-serial adapters|its adapter \(serial|Silinx knows no USB id) [\s\S]+)$/, (m, id, r) => `${id}: ${t(r)}`],
   [/^no board connected for it \((.+?)\)(; in BOOTSEL mode: .+)?$/, (m, w, b) => `nenhuma placa ligada para ele (${usb(w)})${boot(b)}`],
+  // (an Arduino Pro Mini, #10121: its adapter, never its board; core/bench-usb.js adapterNote)
+  [/^no USB-serial adapter connected for it \((.+?)\); (the .+ has no USB: .+)$/, (m, w, a) => `nenhum adaptador USB-série ligado para ele (${usb(w)}); ${t(a)}`],
+  [/^(\d+) connected USB-serial adapters could be its \((.+)\): give it its adapter's serial number$/, (m, n, l) => `${n} adaptadores USB-série ligados podem ser o seu (${usb(l)}): dê-lhe o número de série do seu adaptador`],
+  [/^its adapter \(serial (\S+)\) is not connected; another USB-serial adapter is \((.+)\): use it if its board is on it$/, (m, s, d) => `o seu adaptador (número de série ${s}) não está ligado; está outro adaptador USB-série (${usb(d)}): use-o se a sua placa estiver nele`],
+  [/^its adapter \(serial (\S+)\) is not connected; (\d+) other USB-serial adapters are \((.+)\): use the one its board is on$/, (m, s, n, l) => `o seu adaptador (número de série ${s}) não está ligado; estão ${n} outros adaptadores USB-série (${usb(l)}): use aquele em que está a sua placa`],
+  [/^(?:([A-Za-z]\w*): )?a USB-serial adapter, (USB .+)$/, (m, id, d) => `${id ? `${id}: ` : ''}um adaptador USB-série, ${usb(d)}`],
+  [/^(?:([A-Za-z]\w*): )?the (.+) has no USB: its programs go in through a USB-serial adapter on its serial header, the adapter's DTR joined to its DTR; an adapter does not say which board is on it: it is taken for the project's(\.?)$/, (m, id, b, dot) => `${id ? `${id}: ` : ''}o ${b} não tem USB: os seus programas entram por um adaptador USB-série no seu conector série, com o DTR do adaptador ligado ao seu DTR; um adaptador não diz que placa está nele: toma-se pela do projeto${dot}`],
   [/^(\d+) connected boards share the serial number (\S+) \((.+)\): identify the one to use \(by its port\)$/, (m, n, s, l) => `${n} placas ligadas têm o mesmo número de série ${s} (${usb(l)}): identifique a que quer usar (pela sua porta)`],
   [/^(\d+) connected boards could be it \((.+)\): give it its board's serial number$/, (m, n, l) => `${n} placas ligadas podem ser a sua (${usb(l)}): dê-lhe o número de série da sua placa`],
   [/^one connected board could be any of them \((.+)\): give each its board's serial number$/, (m, d) => `uma placa ligada pode ser a de qualquer deles (${usb(d)}): dê a cada um o número de série da sua placa`],

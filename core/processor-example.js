@@ -34,7 +34,9 @@ export function exampleOnBoard(pj, { path, text }, board) {
   if (!examplesFit(pj.board, board)) {
     // (a board with no suffix of its own has its type's first board's, an Arduino Uno's `-arduino`, #10124)
     const names = PROCESSOR_EXAMPLES[mcuType(to)], suffix = (b) => BOARD_SUFFIX[b] ?? names.find(n => !exampleBoardOf(n))?.split('-').at(-1);
-    const own = names.find(n => n === pj.name.replace(new RegExp(`-${suffix(pj.board)}$`), `-${suffix(board)}`));
+    // (one that fits it: none is a Pro Micro's, #10121)
+    const fits = n => examplesFit(exampleBoardOf(n) ?? boardsOfType(mcuType(to))[0].id, board);
+    const own = names.find(n => fits(n) && n === pj.name.replace(new RegExp(`-${suffix(pj.board)}$`), `-${suffix(board)}`));
     return { error: `${pj.name} is wired to the ${from.name}'s pins, not the ${to.name}'s: ${own ? `its own is ${own}` : `start the ${to.name}'s project empty`}` };
   }
   const r = readBenchModel(text, { path });

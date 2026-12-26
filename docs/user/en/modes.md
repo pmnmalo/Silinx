@@ -11,7 +11,7 @@ the project holds. There is no menu to change it.
 | Start with | What it is for | What it shows |
 |---|---|---|
 | **Circuit** | Elementary components with no board: gates, flip-flops, circuits on a breadboard, schematics, truth tables, state machines, ASM charts, Petri nets, drawn and simulated. | Its drawings and their simulation. No board, no constraints, no synthesis or implementation, its drawings' HDL shown as in any project. Its circuits hold parts and wires; a board or a chip placed on its bench is its device. |
-| **Single device** | Exactly one device, with its own flow, Try it and programming. The board is an FPGA board (its design synthesized, implemented and programmed as a bitstream) or a processor board: an Arduino Uno, Nano, Mega 2560 or Leonardo, the Explorer 16/32 (PIC24), a Raspberry Pi Pico or Pico W, an ESP32 DevKitC (its firmware built and run). | An FPGA board: the sources, the constraints and the whole flow, Try it. A processor board: its firmware, its bench (the board, its shields and the parts around it), and its board's Try it, Simulate and Program. |
+| **Single device** | Exactly one device, with its own flow, Try it and programming. The board is an FPGA board (its design synthesized, implemented and programmed as a bitstream) or a processor board: an Arduino Uno, Nano, Pro Mini (5 V or 3.3 V), Mega 2560 or Leonardo, a SparkFun Pro Micro (5 V or 3.3 V), the Explorer 16/32 (PIC24), a Raspberry Pi Pico or Pico W, an ESP32 DevKitC (its firmware built and run). | An FPGA board: the sources, the constraints and the whole flow, Try it. A processor board: its firmware, its bench (the board, its shields and the parts around it), and its board's Try it, Simulate and Program. |
 | **Multi-device** | Several devices cabled by UART, SPI, I²C or GPIO: FPGA boards, microcontrollers, a serial terminal, an MQTT broker, the parts between them. | Its bench (several boards, the Terminal and the MQTT broker, the cables between them) with its component view, each board's files in its folder, and the bench's simulation, emulation, builds and programming (see [A bench of several devices](bench-devices.md)). |
 
 ## Starting a project
@@ -167,7 +167,7 @@ Open the project's bench (double-click the project's row in the Design pane) and
   Project's fields: an FPGA board becomes another FPGA board, of any family, or a device on its own chip; a processor
   board another of its type (an Arduino Uno a Nano, a Pico a Pico W), or, its program in MicroPython, a board of another
   type that runs it (an ESP32, a micro:bit), its program kept; a microcontroller's bare chip its board, and back (an
-  ATmega328P an Arduino Uno or a Nano). A device still named after its board or its chip takes the new one's name, its
+  ATmega328P an Arduino Uno, a Nano or a Pro Mini). A device still named after its board or its chip takes the new one's name, its
   folder with it. Its interfaces, cables, wires and constraints
   follow it to the new board, the dialog says first what will change, and one Undo brings it all back
   ([A bench of several devices](bench-devices.md)).

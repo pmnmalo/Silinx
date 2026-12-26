@@ -1,4 +1,4 @@
-// @silinx/avr-gcc (#5934): an Arduino Uno's, Nano's, Mega 2560's or Leonardo's sketch built to its .hex in the browser or in Node, by Arduino's own
+// @silinx/avr-gcc (#5934): an Arduino Uno's, Nano's, Pro Mini's, Mega 2560's or Leonardo's, or a Pro Micro's sketch built to its .hex in the browser or in Node, by Arduino's own
 // avr-gcc 7.3.0 and binutils compiled to WebAssembly (the package's dist/tools/), with Arduino's sysroot (dist/sysroot/) and
 // its AVR core, Wire and SPI precompiled (dist/arduino/). Isomorphic, no dependency: the caller gives the package's files
 // (`read(path)`: a dist/ file's bytes, as Silinx's loader keeps them), each tool runs in a WebAssembly instance of its own
@@ -7,7 +7,8 @@
 //   const gcc = await createAvrGcc({ read: (p) => fs.promises.readFile(new URL(`../dist/${p}`, import.meta.url)) });
 //   const r = await gcc.buildSketch({ files: { 'blink.ino': 'void setup() {}\nvoid loop() {}\n' } });
 //   r.ok, r.hex, r.size, r.messages, r.log
-import { archivesOf, chipOf, compileSteps, linkSteps, BOARDS, ARDUINO_CORE } from './flags.js';
+import { buildCore } from './core-build.js';
+import { archivesOf, chipOf, fcpuOf, CORE_FCPU, compileSteps, linkSteps, BOARDS, ARDUINO_CORE } from './flags.js';
 import { sketchCpp } from './sketch.js';
 import { createTools } from './tools.js';
 import { dataSize, hexSize } from './sizes.js';
@@ -52,6 +53,20 @@ export async function createAvrGcc({ read, require, scriptFunction }) {
     return { ok: true, log, work: files };
   }
 
+  // (a source of the package's core: src/tools.js, shared by three packages, keeps its own reader to itself)
+  const bytes = async (p) => { const b = await read(p); if (!b) throw new Error(`@silinx/avr-gcc: no ${p} in the package`); return b instanceof Uint8Array ? b : new Uint8Array(b); };
+  // (each clock's archives, built once: a Promise by the board's chip, variant, define and clock)
+  const cores = {};
+  /** The archives a link of `board` takes: { archives (their paths), files (those of them that go in /w, built here) }. */
+  async function coreOf(board, fcpu = fcpuOf(board)) {
+    if (fcpu === CORE_FCPU) return { archives: archivesOf(board), files: {} };
+    const { chip, variant, define } = BOARDS[board], key = [chip, variant, define, fcpu].join(' ');
+    cores[key] ??= buildCore({ compile, run, files: manifest.files, bytes }, { board, fcpu });
+    cores[key].catch(() => { delete cores[key]; });
+    const files = await cores[key];
+    return { archives: Object.keys(files), files };
+  }
+
   /**
    * A sketch built: files (its folder's: name → text; .ino joined, .c / .cpp / .S compiled, .h included), main (its main
    * .ino: the first else), board (one of BOARDS); debug: its sources compiled with -g, as the Arduino AVR
@@ -60,7 +75,7 @@ export async function createAvrGcc({ read, require, scriptFunction }) {
    * lines; then arduino-cli's two lines of its sizes, and its "Sketch too big" or "Not enough memory" past the board's),
    * cpp (the .ino made C++) }.
    */
-  async function buildSketch({ files, main = null, board = 'arduino-uno', fcpu = '16000000L', debug = true }) {
+  async function buildSketch({ files, main = null, board = 'arduino-uno', fcpu = fcpuOf(board), debug = true }) {
     if (!BOARDS[board]) throw new Error(`@silinx/avr-gcc: no board '${board}' (${Object.keys(BOARDS).join(', ')})`);
     // (this driver with an earlier version's files, which have the ATmega328P's alone)
     const archives = archivesOf(board);
@@ -90,7 +105,9 @@ export async function createAvrGcc({ read, require, scriptFunction }) {
     // the core's and the libraries' archives (an archive's member linked only when the sketch uses it)
     // (the sketch's objects in their names' order, as arduino-cli links them: counter.cpp.o before multi.ino.cpp.o)
     objs.sort();
-    for (const step of linkSteps(objs, archives, { board })) {
+    const lib = await coreOf(board, fcpu);
+    work = { ...work, ...lib.files };
+    for (const step of linkSteps(objs, lib.archives, { board })) {
       const r = await run(step.tool, step.args, work);
       log += r.log ? `${r.log}\n` : '';
       work = r.work;
@@ -105,5 +122,5 @@ export async function createAvrGcc({ read, require, scriptFunction }) {
     if (data > b.ram) return { ok: false, hex: null, size, log: `${log}Not enough memory: ${data} bytes of static data, ${board} has ${b.ram}\n`, cpp: cpp?.cpp ?? null };
     return { ok: true, hex, elf: work['sketch.elf'], size, data, log, cpp: cpp?.cpp ?? null };
   }
-  return { buildSketch, compile, run, manifest, core: ARDUINO_CORE, tools: TOOLS };
+  return { buildSketch, compile, run, coreOf, manifest, core: ARDUINO_CORE, tools: TOOLS };
 }

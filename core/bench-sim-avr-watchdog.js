@@ -10,7 +10,8 @@
 //     at 16 ms.
 //   - On a board its bootloader runs first (Optiboot 4.4, the one Arduino ships for the Uno and the Nano): it clears MCUSR
 //     and turns the watchdog off, then jumps to the program, so that is how the program finds them. Not its code: what it
-//     leaves in both, and its cycles. A chip on its own (`node.bootloader` false) has none.
+//     leaves in both, and its cycles. A chip on its own (`node.bootloader` false) has none. A Pro Mini's (#10121, its board's
+//     `keepsWatchdog`) leaves both as the reset made them: a watchdog reset is then followed by others, its program never run.
 // Not avr8js's AVRWatchdog, which differs in most of these (setting WDE refused without the sequence, WDRF not holding
 // WDE, the count restarted by any write, the I/O registers kept by a reset). Isomorphic module, no DOM.
 
@@ -33,7 +34,7 @@ export class AvrWatchdog {
   constructor(node, flags = null) {
     const cpu = node.cpu, d = cpu.data;
     Object.assign(this, { cpu, hz: node.hz, from: cpu.cycles, due: 0, opened: -Infinity, expired: null });
-    if (node.bootloader) d[MCUSR] = d[WDTCSR] = 0;
+    if (node.bootloader && !node.avr.keepsWatchdog) d[MCUSR] = d[WDTCSR] = 0;
     else {
       d[MCUSR] = flags === null ? PORF : flags | WDRF;
       if (flags !== null) d[WDTCSR] = WDE;

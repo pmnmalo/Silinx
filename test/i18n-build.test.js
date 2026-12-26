@@ -217,7 +217,7 @@ test('#9907 a processor with nothing to run: told a file its board takes, every 
   const PICO = ['n: no program: a .py of the project (MicroPython or CircuitPython)', 'n: sem programa: um .py do projeto (MicroPython ou CircuitPython)'];
   const ANY = ['n: no firmware: a .hex or an .elf of the project', 'n: sem firmware: um .hex ou um .elf do projeto'];
   const BUILT = ['n: no firmware: a .hex of the project (its Build\'s) or an .elf', 'n: sem firmware: um .hex do projeto (o do seu Construir) ou um .elf'];
-  const SAID = { 'arduino-uno': ANY, 'arduino-nano': ANY, 'arduino-mega': ANY, 'arduino-leonardo': ANY, 'explorer-1632': ['n: no firmware: a .hex of the project (XC16\'s)', 'n: sem firmware: um .hex do projeto (do XC16)'],
+  const SAID = { 'arduino-uno': ANY, 'arduino-nano': ANY, 'arduino-pro-mini': ANY, 'arduino-pro-mini-3v3': ANY, 'arduino-mega': ANY, 'arduino-leonardo': ANY, 'pro-micro': ANY, 'pro-micro-3v3': ANY, 'explorer-1632': ['n: no firmware: a .hex of the project (XC16\'s)', 'n: sem firmware: um .hex do projeto (do XC16)'],
     'explorer-1632-pic32': ['n: no firmware: a .hex of the project (made outside Silinx: XC32\'s)', 'n: sem firmware: um .hex do projeto (feito fora do Silinx: do XC32)'],
     'explorer-1632-dspic33': ['n: no firmware: a .hex of the project (made outside Silinx: XC16\'s)', 'n: sem firmware: um .hex do projeto (feito fora do Silinx: do XC16)'],
     picdem2plus: ['n: no firmware: a .hex of the project (its Build\'s or XC8\'s)', 'n: sem firmware: um .hex do projeto (o do seu Construir ou do XC8)'],

@@ -1,4 +1,4 @@
-// Silinx - the Arduino Uno, Nano and Uno R4 Minima (#5212, #10124; the Mega 2560's, the Leonardo's and the Uno R4 WiFi's own parts: emulator-arduino-mega.js, -leonardo.js, -r4-wifi.js): Silinx's own drawing, as the FPGA boards' (web/js/emulator-pcb.js): the
+// Silinx - the Arduino Uno, Nano and Uno R4 Minima (#5212, #10124; the Mega 2560's, the Leonardo's, the Pro Mini's and the Uno R4 WiFi's own parts: emulator-arduino-mega.js, -leonardo.js, -pro-mini.js, -r4-wifi.js): Silinx's own drawing, as the FPGA boards' (web/js/emulator-pcb.js): the
 // board, its microcontroller, its USB connector, its headers, its LED L (D13) and its power LED. The pins'
 // names are data (the board's, core/bench-doc.js MCU_BOARDS). Its headers are where the circuit's part has its pins
 // (core/circuit-boards.js: BOARD_ART, the part's pins), and its drawing (arduinoArt) is the circuit editor's too (#5366).
@@ -7,6 +7,8 @@ import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
 import { megaArt } from './emulator-arduino-mega.js';
 import { leonardoArt } from './emulator-arduino-leonardo.js';
 import { UNO_R4_WIFI_L, UNO_R4_WIFI_ON, unoR4WifiParts } from './emulator-arduino-r4-wifi.js';
+import { proMiniArt } from './emulator-arduino-pro-mini.js';
+import { proMicroArt } from './emulator-arduino-pro-micro.js';
 
 const C = { pcb: '#00748a', edge: '#004f5e', metal: '#b9bec2', metalEdge: '#7d8286', black: '#151515', dark: '#202020', silk: '#eaf6f8' };
 // an Uno's headers, [first, last, row] on the grid (its power header's first pin not connected)
@@ -49,6 +51,8 @@ function unoR4Parts(board) {
 export function arduinoArt(board) {
   if (board.id === 'arduino-mega') return megaArt(board, C);
   if (board.id === 'arduino-leonardo') return leonardoArt(board, C);
+  if (/^arduino-pro-mini/.test(board.id)) return proMiniArt(board, C);
+  if (/^pro-micro/.test(board.id)) return proMicroArt(board, C);
   const nano = board.id === 'arduino-nano', wifi = board.id === 'uno-r4-wifi', r4 = wifi || board.id === 'uno-r4-minima';
   const a = BOARD_ART[board.id], part = BOARD_PARTS.find(p => p.type === board.id);
   const W = a.w, H = a.h, xy = (dx, dy) => ({ x: a.pin1[0] + dx * a.pitch, y: a.pin1[1] + dy * a.pitch });
@@ -90,4 +94,3 @@ export function arduinoArt(board) {
     + labels;
   return { art, W, H, at, l, on };
 }
-

@@ -90,7 +90,7 @@ const TAKES_5V = {
   pico2: ['while its board is powered', 'GP0 GP1 GP2 GP3 GP4 GP5 GP6 GP7 GP8 GP9 GP10 GP11 GP12 GP13 GP14 GP15 GP16 GP17 GP18 GP19 GP20 GP21 GP22 GP25', ''],
 };
 TAKES_5V['pico2-w'] = [TAKES_5V.pico2[0], TAKES_5V.pico2[1].replace(' GP25', ''), ''];   // (its LED its wireless chip's, #9711)
-const NONE_5V = ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'msp-exp430g2et', 'msp-exp430fr2433', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble', 'esp32c3-supermini', 'nano-esp32'];
+const NONE_5V = ['esp32-devkitc', 'esp32-c3-devkitm', 'esp32-s3-devkitc', 'msp-exp430g2et', 'msp-exp430fr2433', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble', 'esp32c3-supermini', 'nano-esp32', 'arduino-pro-mini-3v3', 'pro-micro-3v3'];
 
 test('#5496 the pins that take 5 V, pin by pin, their condition and their source; not known: said by no source, an FPGA\'s among them', () => {
   for (const b of MCU_BOARDS) {
@@ -136,7 +136,7 @@ test('#5496 what a board has on it is drawn at its own level: the description\'s
   let n = 0;
   for (const part of BOARD_PARTS) {
     for (const q of part.pins.filter((x) => x.onboard)) {
-      const p = boardDescription(part.board).pins.get(String(q.loc).toUpperCase());
+      const p = boardDescription(part.board).pins.get(String(q.loc ?? q.name).toUpperCase());   // (a Pro Mini's A4 to A7, off the grid, by their names)
       assert.equal(q.volts, p.volts ?? 3.3, `${part.type} ${q.name}`);
       if (q.volts !== 3.3) n++;
     }
@@ -195,7 +195,7 @@ test('#5496 the connectors as the boards\' documents have them, and none named o
   // (Nologo Tech's schematic: H1 from GPIO5, at the socket, H2 from GPIO0, at the antenna)
   assert.deepEqual([conns('esp32c3-supermini').H1.pins[0], conns('esp32c3-supermini').H2.pins[0]].map((p) => [p.no, p.name]), [[1, 'GPIO5'], [1, 'GPIO0']]);
   assert.deepEqual(conns('msp-exp430g2et').J2.pins.map((p) => p.no), [20, 19, 18, 17, 16, 15, 14, 13, 12, 11]);
-  for (const id of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'arduino-leonardo', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble', 'uno-r4-minima', 'uno-r4-wifi', 'pico', 'bluepill', 'microbit-v2', 'cmod-a7']) assert.deepEqual(names(id), [], id);
+  for (const id of ['arduino-uno', 'arduino-nano', 'arduino-pro-mini', 'arduino-pro-mini-3v3', 'arduino-mega', 'arduino-leonardo', 'pro-micro', 'pro-micro-3v3', 'xiao-esp32c3', 'xiao-esp32s3', 'd1-mini', 'nodemcu-v1', 'nano-33-ble', 'uno-r4-minima', 'uno-r4-wifi', 'pico', 'bluepill', 'microbit-v2', 'cmod-a7']) assert.deepEqual(names(id), [], id);
   // (UG230, figs. 15-8 to 15-11: #8997)
   assert.deepEqual(names('s3e-starter'), ['J1', 'J2', 'J4']);
   assert.deepEqual([names('esp32-devkitc'), names('orangecrab'), names('papilio-one'), names('nexys2')], [['J2', 'J3'], ['J2', 'J1'], ['A', 'B', 'C'], ['JA', 'JB', 'JC']]);

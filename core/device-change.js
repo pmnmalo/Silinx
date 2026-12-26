@@ -111,9 +111,22 @@ export function remapInterfaces(interfaces = [], from, to) {
 
 // ------------------------------------------------------------------ the bench
 
+// a processor board's one supply may be called VCC, its pins' own (a Pro Mini's, 5 V or 3.3 V, #10121): where the supply `name` of the
+// board part `old` is on `now`, a board with a VCC or changed from one: the pins' own supply on the pins' own (an Uno's 5V and
+// a Pro Mini's VCC), else one of its voltage; its point, or null (an Uno's 3V3 on a Pro Mini at 5 V: none)
+function supplyOn(old, now, name) {
+  const own = (p) => mcuBoard(partDefOf(p)?.board)?.vio, volts = (p) => partDefOf(p).pins.filter((q) => q.supply && q.dir === 'vcc');
+  if (own(old) == null || own(now) == null) return null;
+  const from = volts(old).find((q) => UP(q.name) === name), to = volts(now);
+  if (!from || (name !== 'VCC' && !to.some((q) => q.name === 'VCC'))) return null;
+  const q = (from.volts === own(old) && to.find((x) => x.volts === own(now))) || to.find((x) => x.volts === from.volts), at = q && partPins(now).find((x) => x.n === q.n);
+  return at ? [at.x, at.y] : null;
+}
+
 // the wires of the bench `m` once its part `old` is `now` (the same id): a wire's end on a pin of `old` on the pin of
 // `now` of the same name (an elbow added to keep it square), else the wire removed (#7604, decision 5); a microcontroller
-// chip's pin by its board's pin's name (PB5 the Uno's D13, #7675). { wires, moved, removed } (their counts).
+// chip's pin by its board's pin's name (PB5 the Uno's D13, #7675); a board's supply with no pin of its name, on the
+// one supplyOn gives (an Uno's 5V, a Pro Mini's VCC, #10121). { wires, moved, removed } (their counts).
 export function movedWires(m, old, now) {
   const key = (p) => { const d = partDefOf(p); return d?.kind === 'chip' ? (q) => d.pins.find((x) => x.n === q.n)?.as ?? q.name : (q) => q.name; };
   const at = (p) => new Map(partPins(p).map((q) => [`${q.x},${q.y}`, key(p)(q)]));
@@ -128,7 +141,7 @@ export function movedWires(m, old, now) {
     for (const end of [pts.length - 1, 0]) {
       const name = before.get(`${pts[end][0]},${pts[end][1]}`);
       if (name == null) continue;
-      const to = byName.get(UP(name));
+      const to = byName.get(UP(name)) ?? supplyOn(old, now, UP(name));
       if (!to) { gone = true; break; }
       if (to[0] === pts[end][0] && to[1] === pts[end][1]) continue;
       const next = pts[end === 0 ? 1 : end - 1];

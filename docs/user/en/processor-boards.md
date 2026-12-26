@@ -13,7 +13,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 
 | Device Type | Boards | Its program | Built by | Run in Silinx by |
 |---|---|---|---|---|
-| **Arduino** | Arduino Uno, Arduino Nano, Arduino Mega 2560, Arduino Leonardo | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz, the Mega's ATmega2560, the Leonardo's ATmega32U4 |
+| **Arduino** | Arduino Uno, Arduino Nano, Arduino Pro Mini, Arduino Pro Mini 3.3 V, Arduino Mega 2560, Arduino Leonardo, SparkFun Pro Micro | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz (8 MHz on the Pro Mini 3.3 V), the Mega's ATmega2560, the Leonardo's and the Pro Micro's ATmega32U4 |
 | **Arduino** | Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython (no sketches, no C) | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **Arduino** (Uno R4) | Arduino Uno R4 Minima, Arduino Uno R4 WiFi | C (`.c`, with `ra4m1.h`) or assembly; no sketch yet | Silinx's clang (in the browser too) | Silinx's Cortex-M emulator: its RA4M1 at 48 MHz |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
@@ -278,6 +278,45 @@ prints shows in the board's *Serial (USB)* terminal; it has no baud. D0 and D1 a
 header alone (MISO, SCK, MOSI: the six pins on its right edge), its `Wire` on D2 (SDA) and D3 (SCL), and D4, D6, D8, D9, D10 and D12
 are analog inputs too (`A6` to `A11`). Its LED L is PC7, for a program that writes the ports itself. `Keyboard` and `Mouse` are not
 simulated: nothing reads what they send.
+
+**The Arduino Pro Mini**, the one at 5 V and 16 MHz, has the Uno's ATmega328P, so a sketch for the Uno runs on it as it is; it has two more
+analog inputs, A6 and A7. Its A4 to A7 are holes inside the board: on a breadboard a wire goes to each. Three things are its own:
+
+- **It has no USB**: a USB-serial adapter on its serial header programs it and carries its `Serial` (the bench's *Serial (USB)* terminal).
+  Silinx sees the adapter, not what is on it: it takes the board for the project's, so look that it is this one.
+- **After a watchdog reset it does not start again.** Its bootloader leaves the watchdog on at 16 ms and takes longer than that, so the
+  board is reset again and again until its power is cut. The bench does so too, and the console says it. `wdt_disable()` at the start of
+  the sketch does not help: the sketch never gets there. On the real board, cut its power, then load a sketch that calls `wdt_reset()`
+  in time.
+- **A sketch can read why it started**: `MCUSR` keeps its bits.
+
+**The Arduino Pro Mini 3.3 V is another board**, at 8 MHz, though it looks the same: choose the one you have. Read what is written on yours, or
+measure its VCC. Its pins are at 3.3 V: 5 V on one may damage it, so its adapter is a 3.3 V one too. Its first build takes a little
+longer: the Arduino core is compiled for its clock.
+
+A program built for one and loaded on the other runs, at the wrong speed: the 5 V board's on the 3.3 V one takes twice the time (a `delay(500)`
+lasts a second), the 3.3 V board's on the 5 V one half, and the *Serial* terminal shows garbage, as the baud rate is halved or doubled
+too. Build it again for the board you have.
+
+Not simulated on either: RAW (its regulator) and RST. Programming it was not tried on a real board, neither from the
+browser nor with arduino-cli.
+
+**The SparkFun Pro Micro**, the one at 5 V and 16 MHz, has the Leonardo's ATmega32U4 and its own USB as `Serial`, on a board of 24 pins: D0 to
+D10, D14 to D16 (its SPI: MISO, SCK, MOSI) and A0 to A3. A sketch is built for it as for a Leonardo. Mind two things:
+
+- **`LED_BUILTIN` lights nothing**: there is no LED on D13. Use its RX LED: `pinMode(17, OUTPUT); digitalWrite(17, LOW);` lights it,
+  `HIGH` turns it off. What comes by USB lights it too. The Language Templates blink the Leonardo's LED: change it there too.
+- **D11, D12, D13, A4 and A5 are on no pin**: a sketch for the Uno that uses them needs other pins, the examples' too, which are not
+  offered on it.
+
+**The SparkFun Pro Micro 3.3 V is another board**, at 8 MHz, though it looks the same: choose the one you have. Measure its VCC if you are not
+sure. Its pins are at 3.3 V: 5 V on one may damage it. A program built for one Pro Micro and loaded on the other runs at the wrong speed
+(twice the time, or half), and **its USB does not work**: the computer does not see the board, so there is no *Serial* terminal and no
+port to load the next program by. The bench's console says it. The real board needs the program built for it.
+
+Not simulated on either: RAW (its regulator), RST and the TX LED. Their bootloader is SparkFun's own; what it does after a watchdog
+reset is taken from Arduino's, for the Leonardo. The real boards are programmed by the local server, through arduino-cli, as a
+Leonardo; this was not tried on a real board.
 
 The watchdog also wakes a sleeping program by its interrupt (`WDIE`, `ISR(WDT_vect)`), from power-down too.
 

@@ -80,6 +80,12 @@ const BOARD_ROWS = [
   // (portResets: opening its USB serial port restarts it, its bootloader first: a real one waited for, #9248)
   { id: 'arduino-uno', name: 'Arduino Uno', arch: 'avr', portResets: true, mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(6)], firmwares: ['hex', 'elf'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
   { id: 'arduino-nano', name: 'Arduino Nano', arch: 'avr', portResets: true, mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(8)], firmwares: ['hex', 'elf'], inputOnly: ['A6', 'A7'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
+  // (the Arduino Pro Mini at 5 V and 16 MHz, #10121: SparkFun's DEV-11113; no USB (`adapter`): its Serial and its programs through
+  // a USB-serial adapter on its serial header, whose DTR restarts it)
+  { id: 'arduino-pro-mini', name: 'Arduino Pro Mini', arch: 'avr', portResets: true, adapter: true, mcu: 'ATmega328P', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(8)], firmwares: ['hex', 'elf'], inputOnly: ['A6', 'A7'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
+  // (the same board at 3.3 V and 8 MHz, #10430: SparkFun's DEV-11114; another board, not a choice of the one above: 8 MHz is within the
+  // ATmega328P's 10 MHz from 2.7 V, DS40002061B, 29.3)
+  { id: 'arduino-pro-mini-3v3', name: 'Arduino Pro Mini 3.3 V', arch: 'avr', portResets: true, adapter: true, mcu: 'ATmega328P', clockHz: 8e6, vio: 3.3, pins: [...digital(14), ...analog(8)], firmwares: ['hex', 'elf'], inputOnly: ['A6', 'A7'], uarts: { Serial: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D13', mosi: 'D11', miso: 'D12', ss: 'D10' } }, i2cs: { Wire: { scl: 'A5', sda: 'A4' } } },
   // (the Arduino Mega 2560 R3, #10121: its headers' D0..D53 and A0..A15; its Serial on D0 and D1, through its ATmega16U2 the
   // USB's, Serial1 to Serial3 on D14..D19; its SPI on D50..D53, its Wire on D20 and D21)
   { id: 'arduino-mega', name: 'Arduino Mega 2560', arch: 'avr', portResets: true, mcu: 'ATmega2560', clockHz: 16e6, vio: 5, pins: [...digital(54), ...analog(16)], firmwares: ['hex', 'elf'],
@@ -89,6 +95,14 @@ const BOARD_ROWS = [
   // its ICSP header alone, its Wire on D2 and D3; opening its serial port does not restart it)
   { id: 'arduino-leonardo', name: 'Arduino Leonardo', arch: 'avr', mcu: 'ATmega32U4', clockHz: 16e6, vio: 5, pins: [...digital(14), ...analog(6), 'MISO', 'SCK', 'MOSI'], firmwares: ['hex', 'elf'], usbCdc: 'Serial',
     uarts: { Serial1: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'SCK', mosi: 'MOSI', miso: 'MISO', ss: 'D10' } }, i2cs: { Wire: { scl: 'D3', sda: 'D2' } } },
+  // (SparkFun's Pro Micro at 5 V and 16 MHz, #10121, DEV-12640: the Leonardo's chip on a DIP-24, D11, D12, D13, A4 and A5 on no pin
+  // of its; its program's LED its RX LED, D17, on no header, lit at 0)
+  { id: 'pro-micro', name: 'SparkFun Pro Micro', arch: 'avr', mcu: 'ATmega32U4', clockHz: 16e6, vio: 5, pins: [...digital(11), 'D14', 'D15', 'D16', 'D17', ...analog(4)], led: 'D17', ledOn: 0, firmwares: ['hex', 'elf'], usbCdc: 'Serial',
+    uarts: { Serial1: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D15', mosi: 'D16', miso: 'D14', ss: 'D10' } }, i2cs: { Wire: { scl: 'D3', sda: 'D2' } } },
+  // (the same board at 3.3 V and 8 MHz, #10430: SparkFun's DEV-12587; another board, as the Pro Mini's: 8 MHz is the ATmega32U4's
+  // highest at 2.7 V, its data sheet's features, Atmel-7766)
+  { id: 'pro-micro-3v3', name: 'SparkFun Pro Micro 3.3 V', arch: 'avr', mcu: 'ATmega32U4', clockHz: 8e6, vio: 3.3, pins: [...digital(11), 'D14', 'D15', 'D16', 'D17', ...analog(4)], led: 'D17', ledOn: 0, firmwares: ['hex', 'elf'], usbCdc: 'Serial',
+    uarts: { Serial1: { tx: 'D1', rx: 'D0' } }, spis: { SPI: { sck: 'D15', mosi: 'D16', miso: 'D14', ss: 'D10' } }, i2cs: { Wire: { scl: 'D3', sda: 'D2' } } },
   { id: 'explorer-1632', name: 'Explorer 16/32', arch: 'pic24', mcu: 'PIC24FJ1024GB610', clockHz: 8e6, vio: 3.3, pins: pic24Pins(), firmwares: ['hex'], uarts: { UART: { tx: 'RF5', rx: 'RF4' } },
     spiMapped: true, spis: { mikroBUS_A: { sck: 'RG6', mosi: 'RG8', miso: 'RG7', ss: 'RG9' }, mikroBUS_B: { sck: 'RB0', mosi: 'RF8', miso: 'RD2', ss: 'RB2' } }, i2cs: { I2C1: { scl: 'RA14', sda: 'RA15' } } },
   // (the same board with the dsPIC33EP512MU810's module, MA330025-1, #5506: core/explorer-boards.js. RG2 and RG3, its USB's pins, are

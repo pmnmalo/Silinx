@@ -267,5 +267,5 @@ test('#10121 the real board: Arduino\'s USB ids; Web Serial says it is the local
   assert.deepEqual(MCU_USB['arduino-mega'].map((u) => `${u.vendor}:${u.product}`), ['2341:0010', '2341:0042', '2a03:0010', '2a03:0042', '2341:0210', '2341:0242', '1a86:7523']);
   const said = [];
   assert.equal(await programOverWebSerial({ project: 'p', node: { id: 'mega', board: 'arduino-mega' }, image: 'x.hex', log: (l, c) => said.push([l, c]), nav: {} }), false);
-  assert.deepEqual(said, [['ERROR: mega: Silinx loads a firmware over Web Serial on an Arduino Uno or Nano: an Arduino Mega 2560 is programmed by the local server, with arduino-cli', 'err']]);
+  assert.deepEqual(said, [['ERROR: mega: Silinx loads a firmware over Web Serial on an Arduino Uno, Nano or Pro Mini: an Arduino Mega 2560 is programmed by the local server, with arduino-cli', 'err']]);
 });

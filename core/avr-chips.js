@@ -162,15 +162,25 @@ const LEONARDO = {
   ...named('D', 'PD2 PD3 PD1 PD0 PD4 PC6 PD7 PE6 PB4 PB5 PB6 PB7 PD6 PC7'), ...named('A', 'PF7 PF6 PF5 PF4 PF1 PF0'),
   MISO: 'PB3', SCK: 'PB1', MOSI: 'PB2',
 };
+// (SparkFun's names, the Leonardo's core's numbers; its bootloader taken as the Leonardo's Caterina, SparkFun's not read: its SPI on D14 to D16; D17 its RX LED's alone, on no header)
+const PRO_MICRO = { ...named('D', 'PD2 PD3 PD1 PD0 PD4 PC6 PD7 PE6 PB4 PB5 PB6'), D14: 'PB3', D15: 'PB1', D16: 'PB2', D17: 'PB0', ...named('A', 'PF7 PF6 PF5 PF4') };
 
 /** The boards (core/bench-doc.js's ids): their chip, their pins ({ D13: 'PB5' }), `boot`: their bootloader's cycles from a
  *  reset not the RESET pin's to the program, `pullUps`: the pins the board pulls up (a Mega's SDA and SCL, 10 kΩ, RN1 of its
- *  schematic; an Uno has none). */
+ *  schematic; an Uno has none), `keepsWatchdog`: its bootloader leaves MCUSR and the watchdog as they are (the Pro Mini's,
+ *  Arduino's ATmegaBOOT_168_atmega328.hex, run instruction by instruction: it reads neither and has no `wdr`), so after a
+ *  watchdog reset, the watchdog on at 16 ms, its 22,209,788 cycles (1.39 s) never end: reset again until its power is cut. */
 export const AVR_BOARDS = {
   'arduino-uno': { chip: 'atmega328p', pins: UNO, boot: BOOT_CYCLES },
   'arduino-nano': { chip: 'atmega328p', pins: { ...UNO, A6: 'ADC6', A7: 'ADC7' }, boot: BOOT_CYCLES },
   'arduino-mega': { chip: 'atmega2560', pins: MEGA, boot: MEGA_BOOT_CYCLES, pullUps: ['D20', 'D21'] },
   'arduino-leonardo': { chip: 'atmega32u4', pins: LEONARDO, boot: CATERINA_CYCLES },
+  'arduino-pro-mini': { chip: 'atmega328p', pins: { ...UNO, A6: 'ADC6', A7: 'ADC7' }, keepsWatchdog: true },
+  // (#10430: Arduino's ATmegaBOOT_168_atmega328_pro_8MHz.hex does the same: 11,109,791 cycles, 1.39 s at 8 MHz)
+  'arduino-pro-mini-3v3': { chip: 'atmega328p', pins: { ...UNO, A6: 'ADC6', A7: 'ADC7' }, keepsWatchdog: true },
+  'pro-micro': { chip: 'atmega32u4', pins: PRO_MICRO, boot: CATERINA_CYCLES },
+  // (#10430: SparkFun's own Caterina for 8 MHz not read either: the same count taken for it)
+  'pro-micro-3v3': { chip: 'atmega32u4', pins: PRO_MICRO, boot: CATERINA_CYCLES },
 };
 
 /** A port pin's letter and bit ({ port: 'B', bit: 5 }), or null (an ADC channel with no port, no pin). */
@@ -193,7 +203,7 @@ export function avrConfig(lib, { config, at = {}, pins = null }) {
   return c;
 }
 
-/** A board as its engine needs it: { chip, boot, pullUps (a Set), at: each pin's { port, bit } by its name, nameOf(port pin): its board's
+/** A board as its engine needs it: { chip, boot, keepsWatchdog, pullUps (a Set), at: each pin's { port, bit } by its name, nameOf(port pin): its board's
  *  name, or null }; null for a board with no AVR chip described. */
 export function avrBoard(id) {
   const b = Object.hasOwn(AVR_BOARDS, id) ? AVR_BOARDS[id] : null;
@@ -204,5 +214,5 @@ export function avrBoard(id) {
     if (p) at.set(name, p);
     if (!names.has(pin)) names.set(pin, name);
   }
-  return { chip: AVR_CHIPS[b.chip], boot: b.boot, pullUps: new Set(b.pullUps), at, nameOf: (pin) => names.get(pin) ?? null };
+  return { chip: AVR_CHIPS[b.chip], boot: b.boot, keepsWatchdog: !!b.keepsWatchdog, pullUps: new Set(b.pullUps), at, nameOf: (pin) => names.get(pin) ?? null };
 }
