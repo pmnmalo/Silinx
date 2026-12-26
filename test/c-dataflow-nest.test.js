@@ -88,6 +88,7 @@ static void a(int x[N], int y[N]) { for (int i = 0; i < N; i++) y[i] = x[i] + 1;
 static void b(int y[N], int z[N]) { for (int i = 0; i < N; i++) z[i] = y[i] * 2; }
 void t(int x[N], int z[N]) {
 #pragma HLS DATAFLOW
+#pragma HLS STREAM variable=y type=pipo
   int y[N];
   a(x, y);
   b(y, z);

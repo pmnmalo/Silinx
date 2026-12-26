@@ -74,8 +74,17 @@ function machine(checked, opts, { clock = DEFAULT_CLOCK, family = 'artix7', mult
   let m = make({});
   // (a pipelined loop of one state an iteration whose path does not fit the clock: made again as a pipeline of stages,
   // its iteration over several cycles at its II, as Vitis HLS makes it, #2182)
-  const deep = m.deepen ? new Set(m.deepen) : null;
+  let deep = m.deepen ? new Set(m.deepen) : null;
+  const crowded = m.crowded;
   if (deep) m = make({ deep });
+  // (or one with a stream, its accesses a state each, whose II is more than asked: as a pipeline of stages when that makes
+  // its II less, #2455)
+  if (crowded?.size) {
+    const tried = make({ deep: new Set([...(deep || []), ...crowded.keys()]) });
+    const less = [...crowded].filter(([k, ii]) => !deep?.has(k) && (tried.crowded?.get(k) ?? Infinity) < ii).map(([k]) => k);
+    if (less.length) deep = new Set([...(deep || []), ...less]);
+    if (less.length || observe) m = make({ deep });   // (the observer's last machine the one kept)
+  }
   // (the state's register wide enough for the states added: the machine made again with room for them)
   if (m.overflow) m = make({ spare: m.overflow, deep });
   if (m.diagnostics.some((d) => d.severity === 'error')) return m;

@@ -3711,6 +3711,18 @@ iteration. When the count is a constant and a multiple of the factor there is no
 which it was, the ports (`has two ports, accessed 4 times an iteration`) or a dependence. A module that so takes more multiplier
 blocks than the device has is made on one port, with a warning, when it takes fewer then.
 
+**An array between two processes of Silinx HLS made a FIFO** (#2455): one process writes it and one other reads it, each in one
+loop `for (i = 0; i < n; i++)` of the same constant count, at index `i`; the write is made in every iteration, and a read made twice, or
+only in some iterations, is taken once in each. No `break`, `continue`, `return` or `goto` leaves the loop, it is not unrolled,
+and no pragma but `STREAM` names the array. With no depth asked, the FIFO has 2 words where the array is the only way between
+the two processes. Where they are joined by another way too, it has as many as the iterations those processes have under way
+together, or all the elements when a process takes its arrays in different loops: no process waits for another for ever. Past
+32 words the array stays a buffer; so does one whose reader waits for the writer's end all the same, through another array that is a buffer, and one of an
+`hls::FIR` or of an RTL blackbox, whose hardware is its own. A depth asked for is made as given, the co-simulation saying so when a call does not end.
+
+**A pipelined loop of Silinx HLS with a stream and a memory** (#2455) is made a pipeline of stages where that lowers its II: two
+reads of one element, or a read and a write of different memories beside a stream, no longer take a state each.
+
 **The address of an AXI master's argument in Silinx HLS** (#2454) is a multiple of its element's size, as C aligns it; the
 largest member's for a struct's members. Nothing checks it in hardware: at another address the module reads and writes the
 elements at the multiple below it. View C Synthesis Report lists, under "AXI masters", each bus's width and the multiple each
@@ -6333,9 +6345,12 @@ Names are not case-sensitive. A loop's pragma is inside the loop.
 - `UNROLL factor=0`, `PIPELINE II=0` and `ARRAY_PARTITION` with no variable are errors.
 - With no pragma, an innermost loop is a pipeline of II = 1 where it can be, and an inner loop of at most 64 iterations is
   unrolled in the loop around it.
-- `DATAFLOW`: a stream's depth is its pragma's, else its type's, else 2. An array between two processes is a buffer: its
-  reader starts once its writer is done. A stream has one writer and one reader, else an error. A region with other
-  statements and no stream is made sequential, with a warning.
+- `DATAFLOW`: a stream's depth is its pragma's, else its type's, else 2. An array between two processes that one writes and
+  the other reads an element an iteration, in order, is a FIFO, both running at once (below); any other is a buffer: its reader
+  starts once its writer is done. A stream has one writer and one reader, else an error. A region with other statements and no
+  stream is made sequential, with a warning.
+- `STREAM variable=<array>`: `depth=` the FIFO's, as given; `type=pipo` or `off` keeps the buffer. An array that cannot be a
+  FIFO stays a buffer, with a warning.
 
 ### An RTL module called from C
 

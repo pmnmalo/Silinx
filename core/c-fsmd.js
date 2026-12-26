@@ -590,6 +590,16 @@ class SeqFlow extends Flow {
     (this.loopReport ||= []).push(info);
     return info;
   }
+  /** The pipelined loops made as pipeMem makes them whose II is more than asked, that a pipeline of stages may meet: key -> II;
+   *  those already made so (deep): key -> II (core/c-schedule.js, #2455). */
+  crowdedLoops() {
+    const out = new Map();
+    for (const l of this.loopReport || []) {
+      const key = l.deepKey ?? loopKey(l), ii = l.pipeII ?? l.blocks.filter((b) => b.num).length;
+      if (this.deep?.has(key) || (l.deepKey && ii > l.pipeline)) out.set(key, Math.max(ii, out.get(key) ?? 0));
+    }
+    return out;
+  }
   /** The loops' report, once the states are numbered: the states an iteration (II), the cycles of the loop. */
   loopsDone() {
     const said = new Set();
@@ -779,7 +789,7 @@ class SeqFlow extends Flow {
       instances: this.instances || [], stateT: this.stateT, ports, outputs, ctrl: this.ctrl ?? 'ap_ctrl_hs', diagnostics: this.diags, mems: (this.mems || []).filter((x) => !x.ext),
       ...(this.freeRun ? { freeRun: this.freeRun, fnPipe: { ii: this.fnPipe.pipeII, depth: this.fnPipe.depth, ...(this.fnPipe.memII ? { why: this.fnPipe.memII } : {}) } } : {}),
       ...(this.statesAdded ? { overflow: this.statesAdded } : {}), ...(this.subStates ? { subStates: this.subStates, units: this.units, unitsNs: this.unitsNs, chains: this.chains } : {}), slowLoops: this.slowLoops || [],
-      ...(this.deepen?.length ? { deepen: this.deepen } : {}), ...(this.banked ? { banked: [...this.banked.values()] } : {}), ...(this.nested ? { nested: [...this.nested.values()] } : {}), ...(this.paired ? { paired: [...this.paired.values()] } : {}),
+      ...(this.deepen?.length ? { deepen: this.deepen } : {}), crowded: this.crowdedLoops(), ...(this.banked ? { banked: [...this.banked.values()] } : {}), ...(this.nested ? { nested: [...this.nested.values()] } : {}), ...(this.paired ? { paired: [...this.paired.values()] } : {}),
       loops: this.loops || [], blocks: this.reached || [], loopStates: (this.loopReport || []).map((l) => l.blocks.filter((b) => b.num).map((b) => b.num)), loopLeft: (this.loopReport || []).map((l) => l.leaves), fifos: (this.fifos || []).filter((x) => x.used).map((x) => ({ name: x.port ?? x.name, dir: x.dir, w: x.t.w, s: x.t.s, ...(x.polled ? { polled: true } : {}), ...(x.ptr ? { ptr: x.ptr } : {}), ...(x.hs ? { hs: true } : {}), ...(x.fields ? { fields: x.fields } : {}) })),
       extMems: (this.mems || []).filter((x) => x.ext).map((x) => ({ name: x.port ?? x.name, n: x.n, w: x.t.w, s: x.t.s, aw: x.aw, read: x.read, written: x.written, ...(x.fields ? { fields: x.fields } : {}), ...(x.bram ? { bram: x.bram } : {}), ...(x.part ? { part: x.part } : {}), ...(x.storage ? { storage: x.storage } : {}) })),
     };
