@@ -4,6 +4,7 @@
 // live as its steps (web/js/collab-try.js, #4244). A System's bench holding its devices runs whole, on its drawing, as
 // Emulate Bench runs it (#7785: web/js/circuit-try-bench.js), its boards' own inputs set (boardInput), shared live as its
 // run (#8478: running or paused, its rate, its inputs as set; a follower's own run given them).
+import { advanceClocked, clocksOf } from '/core/circuit-clocks.js';
 import { adoptOps, recordCircuit, replayCircuit, replayPlan, tryOps } from '/core/collab-try.js';
 import { checkCircuit } from '/core/circuit-check.js';
 import { boardsNote } from '/core/circuit-parts.js';
@@ -34,6 +35,7 @@ const benchRuns = (m, path, system) => !!system?.nodes.some((n) => n.circuit ===
 export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   let sim = null, steps = null, saidServo = 0, detents = {};
   let ticks = [];                       // the clocks' timers while trying it (each ticking at its frequency, in real time)
+  let clocks = [];                      // (those of a circuit that keeps time, each with its next flip in simulated time)
   let wakeTimer = null, seen = 0;       // (a device's own wake-up, its timer; the real time last caught up with, #5456)
   let rec = null, views = {};           // (the oscilloscopes' recording, and each one's settings and cursors while trying it, #5383)
   let bench = null, starting = false;   // (the bench's whole run, #7785, and whether it is being prepared)
@@ -68,14 +70,18 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     runSim();
     // (a clock source flips its level every half period, in real time; the simulated time moves on by as much; held
     // while the circuit is not seen, its time standing still, and on again with no burst of ticks, #5276)
-    ticks = M().parts.filter((p) => p.type === 'clock').map((p) => intervalWhileSeen(root, 500 / (p.hz || 1), () => {
-      if (!sim || destroyed()) return;
-      if (timed()) catchUp(); else sim.advance(5e8 / (p.hz || 1));   // (its real time, with a sensor that keeps time)
-      setInput(p.id, !sim.inputs()[p.id]);
-    }));
+    // (a circuit that keeps time: its clocks flipped at their own instants of it, core/circuit-clocks.js, one timer moving
+    // them on, so that an oscilloscope reads their frequency on a slow computer too, #11090)
+    clocks = timed() ? clocksOf(M().parts, sim.time) : [];
+    ticks = clocks.length ? [intervalWhileSeen(root, Math.min(50, ...clocks.map((c) => c.half / 1e6)), () => { if (!sim || destroyed()) return; catchUp(); runSim(); })]
+      : M().parts.filter((p) => p.type === 'clock').map((p) => intervalWhileSeen(root, 500 / (p.hz || 1), () => {
+        if (!sim || destroyed()) return;
+        sim.advance(5e8 / (p.hz || 1));
+        setInput(p.id, !sim.inputs()[p.id]);
+      }));
     // (an oscilloscope's screen, #5383: in real time, twenty times a second)
     // (an analog circuit's own steps redraw it already)
-    if (rec.scopes.length && !sim.analog) ticks.push(intervalWhileSeen(root, 50, () => { if (!sim || destroyed()) return; catchUp(); render(); }));
+    if (rec.scopes.length && !sim.analog && !clocks.length) ticks.push(intervalWhileSeen(root, 50, () => { if (!sim || destroyed()) return; catchUp(); render(); }));
   }
   // the bench run whole, on its drawing (#7785): its run prepared (compiled, its worker started), then shown
   async function startBench(b) {
@@ -101,17 +107,18 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   function boardPower(id, on) { if (!bench) return; sim.power(id, on); render(); }   // (a board's power switch, #8504)
   // (a Terminal's screen clicked: a line typed over it, sent to the run; web/js/circuit-try-terminal.js)
   function terminalLine(id, screen) { if (!bench) return; const s = sim; import('./circuit-try-terminal.js').then((m) => m.typeLine(root, screen, (line) => s.type(id, line))); }
-  function stopTicks() { for (const t of ticks) t.stop(); ticks = []; clearTimeout(wakeTimer); wakeTimer = null; }
+  function stopTicks() { for (const t of ticks) t.stop(); ticks = []; clocks = []; clearTimeout(wakeTimer); wakeTimer = null; }
   // (a device that keeps time, #5456: an ultrasonic sensor, a motion sensor (#5463), a DHT (#5470), a stepper motor
   // (#5476); the simulated time follows the real one, at most a second at a time, so that a trigger pressed by hand lasts
   // what it lasted; its wake-ups reached in real time)
   // (an analog circuit, its capacitors charging, #5382; an oscilloscope's, #5383)
   const timed = () => M().parts.some((p) => ['hc-sr04', 'hc-sr501', 'dht11', 'dht22', 'stepper-28byj48', 'oscilloscope'].includes(p.type)) || isAnalogCircuit(M());
   function catchUp() {
-    // (an analog circuit, an oscilloscope: a tenth of a second at a time, slower than real time rather than falling behind)
-    const t = performance.now(), ns = Math.min(sim?.analog || rec?.scopes.length ? 1e8 : 1e9, Math.round((t - seen) * 1e6));
+    // (an analog circuit, an oscilloscope, a clock: a tenth of a second at a time, slower than real time rather than falling
+    // behind; a clock's circuit not seen: its time standing still, #5276)
+    const t = performance.now(), ns = Math.min(sim?.analog || rec?.scopes.length || clocks.length ? 1e8 : 1e9, Math.round((t - seen) * 1e6));
     seen = t;
-    if (ns > 0 && timed()) sim.advance(ns);
+    if (ns > 0 && timed() && !(clocks.length && ticks[0]?.held())) advanceClocked(sim, clocks, ns, sayRun);
   }
   function pumpWakes() {
     clearTimeout(wakeTimer); wakeTimer = null;
@@ -119,7 +126,7 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     if (at == null) return;
     // (an analog circuit's steps, #5382: in real time, a frame at a time)
     if (sim.analog) { wakeTimer = setTimeout(() => { wakeTimer = null; if (!sim || destroyed()) return; catchUp(); runSim(); }, Math.min(40, Math.max(1, (at - sim.time) / 1e6))); return; }
-    wakeTimer = setTimeout(() => { wakeTimer = null; if (!sim || destroyed()) return; seen = performance.now(); sim.advance(Math.max(0, at - sim.time)); runSim(); }, Math.max(1, (at - sim.time) / 1e6));
+    wakeTimer = setTimeout(() => { wakeTimer = null; if (!sim || destroyed()) return; seen = performance.now(); advanceClocked(sim, clocks, Math.max(0, at - sim.time), sayRun); runSim(); }, Math.max(1, (at - sim.time) / 1e6));
   }
   // a rotary encoder turned a detent (`dir` 1 clockwise, -1 anticlockwise, #5451): its quadrature a quarter at a time, the
   // simulated time moving on between them, its knob's detents counted
@@ -132,10 +139,10 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   }
   // one of a part's inputs set while trying it, then run
   function setInput(id, v, index = 0) { if (bench) { sim.set(id, v, index); render(); return; } catchUp(); sim.set(id, v, index); runSim(); }
+  function sayRun(r) { for (const line of runMessages(sim, r)) status(line.replace(/^(ERROR|WARNING): /, ''), true); }
   function runSim() {
     if (bench) { render(); return; }
-    const r = sim.run();
-    for (const line of runMessages(sim, r)) status(line.replace(/^(ERROR|WARNING): /, ''), true);
+    sayRun(sim.run());
     // (a servo's pulses that are no servo's, #5347: once each)
     const ws = sim.servoWarnings();
     for (const w of ws.slice(saidServo)) status(w, true);

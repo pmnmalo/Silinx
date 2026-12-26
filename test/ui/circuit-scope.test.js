@@ -76,3 +76,22 @@ uiTest('#5383 Circuit editor: an oscilloscope on an RC oscillator: its traces, m
   assert.deepEqual((await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
+
+// (#11090) a 50 Hz clock on the oscilloscope of a page too busy to serve a 10 ms timer: its own frequency still read
+const CLOCKED = { format: 'silinx-circuit', version: 1, name: 'clocked', lang: 'vhdl',
+  parts: [{ id: 'CK1', type: 'clock', x: 0, y: 0, hz: 50 }, { id: 'OSC1', type: 'oscilloscope', x: 20, y: 30, tdiv: 0.01, level: 2.5 }],
+  wires: [{ id: 'w1', points: [[20, 30], [0, 0]], color: 'yellow' }] };
+uiTest('#11090 a clock source on the oscilloscope: 50 Hz read on a busy page too, its timers served 40 ms apart; no warnings', E, async (page) => {
+  await makeProject(env, { name: 'CircClocked', start: 'circuit', top: '', files: { 'src/clocked.circ.json': JSON.stringify(CLOCKED, null, 2) } });
+  await page.setViewport(1440, 900);
+  await page.openProject('CircClocked');
+  await page.eval(() => window.SilinxApp.openFile('src/clocked.circ.json'));
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=OSC1] .circ-scope-screen`), [ED], { what: 'the scope drawn' });
+  await page.eval(() => { window.busy11090 = setInterval(() => { const t = performance.now(); while (performance.now() - t < 40); }, 0); });
+  await page.click(`${ED} .circ-sim-btn`);
+  await page.waitFor((ed) => /^CH1 f 50 Hz T 20 ms D 50 % Vpp 5 V /.test(document.querySelector(`${ed} .circ-canvas [data-id=OSC1] .circ-scope-meas`)?.textContent ?? ''), [ED], { what: '50 Hz', timeout: 60000 });
+  await page.eval(() => clearInterval(window.busy11090));
+  await page.key('Escape');
+  await page.waitFor((ed) => !document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'stopped' });
+  assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
+}, { timeout: 180000 });

@@ -616,7 +616,9 @@ folder, with `libraries` to choose among them.
   their pull's level; the chip not powered, they are off. While a control is unknown, a net only such a switch would
   drive is X. Two nets driven to opposite levels and joined are a short circuit: X, as two outputs on one net.
 - **The clock source** is an input like a switch, which Try it flips in real time at its frequency (0.1 to 50 Hz): the
-  gates' nanoseconds settle between its ticks.
+  gates' nanoseconds settle between its ticks. In a circuit that keeps time (an oscilloscope, an analog part, a sensor that
+  measures time) it flips at its own instants of the simulated time (#11090): on a slow computer the whole circuit runs slower,
+  and an oscilloscope still reads the clock's own frequency.
 - **At power-on** every IC's output is unknown (X) until its inputs make it known, as in the generated HDL: a latch is X
   until it is set or reset, and a ring of inverters with no gate stays X (a gated one, a NAND enabled by a switch,
   starts from a known level and oscillates once enabled).
