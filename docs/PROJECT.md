@@ -577,6 +577,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   one), so an integer with no range is; otherwise as unsigned. A loop's or a generate's index, and what is made of it and of constants, counts as a constant in each turn, of that turn's value, with no warning. An unsigned with an unknown bit is always compared with an integer as signed (`x <= 15` is false, `x > -1` true), as GHDL does. A constant that the vector cannot hold has a warning, once a line, with the value it is taken as; an integer whose range does not fit has none. GHDL differs from this
   only in the orders of an unsigned with a positive integer whose cut value has its top bit set (`u < 16` is true here and in the hardware, false in GHDL). `numeric_std` compares by value.
   A vector whose length is known only at run time (a slice with bounds that are signals) is compared by value.
+* **A non-ANSI port's type** (#11139) is the one declared for its name, before its direction (`byte x; output x;`) or after it (IEEE 1800-2017, 23.2.2).
 * **The sign of a VHDL vector** (#9952, `packages/silinx-hdl/src/elab-sign.js`) is numeric_std's, the same in the
   simulation, the synthesis and View C Model: a string literal beside a `signed` is a `signed` (`c(3 downto 0) = "1000"`
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,
