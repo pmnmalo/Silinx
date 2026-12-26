@@ -646,6 +646,7 @@ A resistor's resistance and a capacitor's capacitance are set in their Propertie
 - **A circuit with an analog part is solved as a circuit too** (`core/analog-mna.js`, a modified-nodal-analysis solver,
   DC and in time): its nets that an analog part or an LED touches are analog nodes; the others stay logic as before. A
   circuit with no analog part is the logic it always was (its LEDs lit by their levels).
+  The examples rc-circuit and oscillator-circuit show it ([the analog ones](examples.md#the-analog-ones)).
 - **The boundary at the pins:** an output drives its levels through its output resistance (a 74LS output's 1 is 3.4 V
   through about 70 Ω, its 0 through 30 Ω; a 4000's 5 V and 0 V through 400 Ω; a switch, a clock, a board's pin 25 Ω; a
   pull-up 10 kΩ; the supply 0.05 Ω); an input reads its node's voltage against its thresholds: a 74LS input 0 under

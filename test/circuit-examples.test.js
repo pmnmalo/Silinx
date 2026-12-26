@@ -7,7 +7,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
-import { CIRCUIT_EXAMPLES, CIRCUIT_ORDER, exampleStarts } from '../core/examples.js';
+import { ANALOG_ORDER, CIRCUIT_EXAMPLES, CIRCUIT_ORDER, exampleStarts } from '../core/examples.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-circuit-examples-'); });
@@ -29,7 +29,7 @@ const VERSIONS = {
   'traffic-circuit': ['crossing', '22 signals, 17 processes'],
   'lock-circuit': ['safe', '70 signals, 56 processes'],
 };
-const ALONE = ['gates-circuit', 'breadboard-circuit', 'blinky-circuit', 'stopwatch-circuit'];
+const ALONE = ['gates-circuit', 'breadboard-circuit', 'blinky-circuit', 'stopwatch-circuit', ...ANALOG_ORDER];   // (the analog ones, #10947: test/analog-examples.test.js)
 
 // (the notes of an example's drawings: their descriptions and comments, at any depth)
 const notesOf = (x) => (x && typeof x === 'object' ? Object.entries(x).flatMap(([k, v]) => (['description', 'comment'].includes(k) && typeof v === 'string' ? [v] : notesOf(v))) : []);
@@ -47,8 +47,8 @@ test('#9457 the notes of the crossing and the lock describe their own project, n
   }
 });
 
-test('#5757 #7044 the Circuit examples: four circuits alone, the crossing and the lock; their start', () => {
-  assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
+test('#5757 #7044 the Circuit examples: four circuits of ICs alone, the crossing and the lock, the analog ones; their start', () => {
+  assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'rc-circuit', 'oscillator-circuit']);
   assert.deepEqual(CIRCUIT_ORDER.filter((n) => !ALONE.includes(n)), Object.keys(VERSIONS));
   assert.deepEqual(CIRCUIT_EXAMPLES.map(exampleStarts), CIRCUIT_EXAMPLES.map(() => ['circuit']));
   // (each a Circuit project's as it is shipped: no board, no constraints, no HDL or C of its own; a circuit alone no source

@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { scratchEnv } from './server-helpers.js';
-import { CIRCUIT_EXAMPLES, exampleStarts } from '../core/examples.js';
+import { ANALOG_ORDER, CIRCUIT_EXAMPLES, exampleStarts } from '../core/examples.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
 
@@ -30,9 +30,9 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 const BENCH = 'bench.circ.json';
-const ICS = 'its bench its top (a circuit of ICs alone), no board.';
+const ICS = 'its bench its top (a circuit alone), no board.';
 const SAID = {
-  'gates-circuit': ICS, 'breadboard-circuit': ICS, 'blinky-circuit': ICS, 'stopwatch-circuit': ICS,
+  'gates-circuit': ICS, 'breadboard-circuit': ICS, 'blinky-circuit': ICS, 'stopwatch-circuit': ICS, 'rc-circuit': ICS, 'oscillator-circuit': ICS,
   'traffic-circuit': 'top crossing, no board. Its bench bench.circ.json: the module crossing as a chip on a breadboard, 2 clocks, 1 button, 2 switches, 8 LEDs on its ports.',
   'lock-circuit': 'top safe, no board. Its bench bench.circ.json: the module safe as a chip on a breadboard, 2 clocks, 3 buttons, 4 switches, 9 LEDs on its ports.',
 };
@@ -40,13 +40,13 @@ const project = (ex) => ex.replace('-', '_');
 // a circuit's steps' LEDs (or a display's segments), each step's line's
 const leds = (text) => text.split('\n').filter((l) => /^step /.test(l)).map((l) => /LEDs (.*)$/.exec(l)?.[1] ?? '');
 
-test('#7044 the Circuit examples: gates and breadboard, the crossing, the knight rider, the stopwatch, the lock; their bench files the script\'s', () => {
-  assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
+test('#7044 the Circuit examples: gates and breadboard, the crossing, the knight rider, the stopwatch, the lock, the analog ones; their bench files the script\'s', () => {
+  assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'rc-circuit', 'oscillator-circuit']);
   assert.deepEqual(['gates-fpga', 'gates-circuit'].map(exampleStarts), [['single'], ['circuit']]);
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/circuit-example-benches.mjs')], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   // (a circuit alone: no source but its bench)
-  for (const ex of ['gates-circuit', 'breadboard-circuit', 'blinky-circuit', 'stopwatch-circuit']) {
+  for (const ex of ['gates-circuit', 'breadboard-circuit', 'blinky-circuit', 'stopwatch-circuit', ...ANALOG_ORDER]) {
     const files = fs.readdirSync(path.join(ROOT, 'examples', ex), { recursive: true }).filter((f) => !fs.statSync(path.join(ROOT, 'examples', ex, f)).isDirectory())
       .map((f) => f.split(path.sep).join('/')).sort();   // (#7117: Windows' readdirSync names them with \)
     assert.deepEqual(files, ['bench/bench.circ.json', 'silinx.json'], ex);   // (an example's of format 3: its copies' at their root, #7426)
@@ -87,6 +87,22 @@ test('#7044 stopwatch-circuit simulated: clear, run, 23 tenths: 2.3 on its displ
   const shown = (l, d) => 'abcdefg'.split('').filter((g) => new RegExp(`${d}_${g}=1`).test(l)).join('');
   const last = leds(s.text).at(-1);
   assert.deepEqual([shown(last, 'secs'), shown(last, 'tenths')], ['abdeg', 'abcdg'], '2 and 3');
+});
+
+// (the analog examples, #10947: their figures test/analog-examples.test.js's; here what try_it says of them)
+test('#10947 rc-circuit tried: the generator and the capacitor on the oscilloscope, two periods at 2 ms a division; ngspice\'s line', async () => {
+  const s = await ok('try_it', { project: 'rc_circuit', file: BENCH, cycles: [{ after_us: 60000, 'OSC1.tdiv': 0.002 }], ngspice: true });
+  assert.match(s.text, /; OSC1 CH1 f 100 Hz, T 10 ms, D 50 %, Vpp 5 V, Vavg 2\.5 V; OSC1 CH2 f 100 Hz, T 10 ms, D 50 %, Vpp 4\.93 V, Vavg 2\.5 V/);
+  assert.match(s.text, /^ngspice: OSC1 CH2 from 0\.00\d V to 4\.96\d V, /m);
+  assert.deepEqual(s.data.warnings, []);
+});
+
+test('#10947 oscillator-circuit tried: the output and the capacitor on the oscilloscope, 2.3 Hz; its LED blinks', async () => {
+  const s = await ok('try_it', { project: 'oscillator_circuit', file: BENCH, cycles: [{ after_us: 1e6 }, ...Array.from({ length: 20 }, () => ({ after_us: 50000 }))] });
+  assert.match(s.text, /; OSC1 CH2 f 2\.(29|3) Hz, T 43[56] ms, D 33\.8 %, Vpp 2\.9 V, /);
+  const blink = s.data.steps.map((x) => x.leds.blink).join('');
+  assert.match(blink, /10+1+0/, 'on, off, on and off again in a second');
+  assert.deepEqual(s.data.warnings, []);
 });
 
 test('#7044 the browser edition: the lock\'s bench its module, the gates\' its own file', async () => {

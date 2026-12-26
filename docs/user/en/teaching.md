@@ -13,7 +13,8 @@ the same hardware:
 1. **Gates and Boolean algebra**: **gates-fpga** (a schematic, a function from its Karnaugh map) and a truth table of one's
    own, its minimal forms and its Karnaugh map ([designing](designing.md)); the guided lab *First steps*.
 2. **Chips on the bench**: **breadboard-circuit**, 74LS chips wired on a breadboard and tried live, then resistors, an LED's
-   current and the oscilloscope ([circuits](circuits.md)).
+   current and the oscilloscope ([circuits](circuits.md)): **rc-circuit** and **oscillator-circuit**, a time constant, thresholds
+   and hysteresis.
 3. **State machines**: **traffic-fpga** (a state diagram and its lamps' truth table) and **blinky-fpga** (an ASM chart), stepped
    clock edge by clock edge in Try it, then running on their board in Try it.
 4. **HDL and simulation**: **stopwatch-fpga** and **clock-fpga** in VHDL and Verilog, their test benches and waveforms

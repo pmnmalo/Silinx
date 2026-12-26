@@ -357,7 +357,7 @@ export const PROJECT_TOOLS = [
         const mb = (await import('../core/circuit-module-bench.js')).moduleBenchText(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null')));
         // (a simulation-only one, #9116: its test benches what runs, simulate and regression)
         if (simulationExample(example)) return { text: `Project '${name}' made from the example ${example}: no device on its bench, its modules and test benches simulated (simulate, its test bench ${pj.simTop}; regression, every one of its verification plan).${opensText(opens)}${UNTRUSTED}`, data: { project: name, top: pj.top || null, simTop: pj.simTop || null, board: null, opens, trusted: false } };
-        return { text: `Project '${name}' made from the example ${example}: ${pj.top ? `top ${pj.top}` : 'its bench its top (a circuit of ICs alone)'}, no board.${mb ? ` ${mb[0].toUpperCase()}${mb.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: null, opens, trusted: false } };
+        return { text: `Project '${name}' made from the example ${example}: ${pj.top ? `top ${pj.top}` : 'its bench its top (a circuit alone)'}, no board.${mb ? ` ${mb[0].toUpperCase()}${mb.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: null, opens, trusted: false } };
       }
       // (an example, as New Project's Start from: not a test design, #5108)
       const dir = P.EXAMPLES_DIR;

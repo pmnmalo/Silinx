@@ -26,7 +26,8 @@ the project holds. There is no menu to change it.
   on 7-segment displays); and two whose top module is a chip on the breadboard, wired to switches, buttons and LEDs:
   **traffic-circuit** (the crossing's state diagram and lamps' truth table, its timer a counter of the palette) and
   **lock-circuit** (the combination lock: a state diagram, a truth table, an ASM chart, a Petri net and a 74LS175 on a
-  breadboard), each tried on its bench with Try it; or the simulation-only example **isqrt-sim** (a C function's hardware and
+  breadboard); and two analog ones with an oscilloscope, **rc-circuit** (a capacitor charged through a resistor) and
+  **oscillator-circuit** (a 7414 as an oscillator), each tried on its bench with Try it; or the simulation-only example **isqrt-sim** (a C function's hardware and
   its SystemVerilog test benches, one with a covergroup, one with UVM), opened on its test bench and simulated.
 - **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, PIC16, Raspberry Pi Pico, ESP32, micro:bit, STM32 or MSP430
   LaunchPad, and the settings page
