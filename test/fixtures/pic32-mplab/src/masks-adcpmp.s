@@ -1,0 +1,41 @@
+; Silinx's PIC32 oracle program (#10976): the bits a program writes: the converter and the parallel port, off.
+; Copyright 2026 Pedro Maló, MIT.
+watch AD1CON1 AD1CON2 AD1CON3 AD1CHS AD1CSSL AD1PCFG PMCON PMMODE PMADDR PMDOUT PMAEN PMSTAT
+put AD1CON2, 0xFFFFFFFF
+get t0, AD1CON2
+put AD1CON2, 0
+put AD1CON3, 0xFFFFFFFF
+get t0, AD1CON3
+put AD1CON3, 0
+put AD1CHS, 0xFFFFFFFF
+get t0, AD1CHS
+put AD1CHS, 0
+put AD1CSSL, 0xFFFFFFFF
+get t0, AD1CSSL
+put AD1CSSL, 0
+put AD1PCFG, 0xFFFFFFFF
+get t0, AD1PCFG
+put AD1PCFG, 0
+put AD1CON1, 0xFFFF7FF9
+get t0, AD1CON1
+put AD1CON1, 0
+put PMAEN, 0xFFFFFFFF
+get t0, PMAEN
+put PMAEN, 0
+put PMADDR, 0xFFFFFFFF
+get t0, PMADDR
+put PMADDR, 0
+put PMDOUT, 0xFFFFFFFF
+get t0, PMDOUT
+put PMDOUT, 0
+put PMMODE, 0xFFFFFFFF
+get t0, PMMODE
+put PMMODE, 0
+put PMSTAT, 0xFFFFFFFF
+get t0, PMSTAT
+put PMSTAT, 0
+put PMCON, 0xFFFF7FFF
+get t0, PMCON
+put PMCON, 0
+done: BEQ zero, zero, done
+NOP

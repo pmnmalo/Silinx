@@ -1,0 +1,90 @@
+; Silinx's PIC32 oracle program (#10976): timer 1's interrupt by its vector, with a priority; a lower one waits.
+; Copyright 2026 Pedro Maló, MIT.
+watch IFS0 IEC0 IPC1 INTSTAT TMR1
+li t0, 0x9D000000
+li t1, 0x00400000
+MTC0 t1, Status
+MTC0 t0, EBase
+MTC0 zero, Status
+li t2, 0x100
+MTC0 t2, IntCtl
+li t2, 0x00800000
+MTC0 t2, Cause
+put INTCONSET, 0x1000
+
+put IPC1SET, 0x16
+put IEC0SET, 0x10
+put PR1, 30
+EI zero
+put T1CON, 0x8000
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+done: BEQ zero, zero, done
+NOP
+.org 0x9D000600
+MFC0 k0, Cause
+MFC0 a0, Status
+MFC0 a1, EPC
+get a2, INTSTAT
+put IFS0CLR, 0x10
+put T1CONCLR, 0x8000
+ERET
+NOP

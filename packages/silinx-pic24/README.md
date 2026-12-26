@@ -455,9 +455,11 @@ What it does not do, or assumes:
 MIPS32's encodings agree with the tests of LLVM's assembler (`llvm/test/MC/Mips` at `llvmorg-23.1.8`): each instruction with its
 bytes there, by whole words but for BLTZ and JALX, by some of their bits.
 
-**What it is not checked against:** EXT, MOVZ, MOVN, RDPGPR, WRPGPR and MIPS16e have no bytes in those tests, and Microchip's
-documents give no encoding: those in the tests were written for them. Nor was it run with a compiler's program, or compared with
-MPLAB X's simulator or a device.
+EXT, MOVZ, MOVN, RDPGPR, WRPGPR and MIPS16e have no bytes there, and Microchip's documents give no encoding: they are checked
+against MPLAB X's simulator, as the rest of the core and the peripherals are, by 41 programs of Silinx's own
+(`test/fixtures/pic32-mplab/` in Silinx's repository, with what differs; MIPS16e's NEG is open).
+
+**What it is not checked against:** a compiler's program, or a device.
 
 ## The package
 

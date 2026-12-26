@@ -1,0 +1,127 @@
+; Silinx's PIC32 oracle program (#10976): timer 1: its count, its prescaler, the period's match, its flag.
+; Copyright 2026 Pedro Maló, MIT.
+watch T1CON TMR1 PR1 IFS0
+put PR1, 9
+put T1CON, 0x8000
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+
+put T1CONCLR, 0x8000
+put IFS0CLR, 0x10
+put TMR1, 0
+put PR1, 2
+put T1CON, 0x8010
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+
+put TMR1, 0
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+
+put PR1, 1
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+
+put T1CON, 0x0
+put TMR1, 5
+put T1CON, 0x8000
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+done: BEQ zero, zero, done
+NOP
