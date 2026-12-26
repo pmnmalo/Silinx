@@ -137,7 +137,8 @@ answer here.
   7. The inputs are changed in its body too, not only on the drawing (#8214, the maintainer's decision, 2026-12-12), by one
      control in every editor (`simInputControls` of `web/js/sim-panel.js`), each doing what the drawing's control does:
      a bit is a button `name = 1`, green while 1, a click toggling it (as its switch, its marker or its pin); a push
-     button's is pressed while it is held; a clock source's level is shown, disabled (it changes by itself), the
+     button's is pressed while it is held; a clock source is no input: its name and
+     its frequency are said on a row of their own, "Clocks: clk 50 MHz", with no level (#11163); the
      schematic's clock marker's button gives one clock cycle; a bus is `name =` and a field with its value (in the
      schematic, in its Buses' format), a value typed (hex `0x1F`, binary `0b101` or decimal) set by Enter or by leaving
      the field, ↑ / ↓ adding / subtracting 1, one that does not fit refused (the field red, the input as it was); a

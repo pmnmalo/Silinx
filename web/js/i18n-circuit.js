@@ -71,7 +71,7 @@ export const CIRCUIT_PT = {
   'Parts': 'Peças', 'Search parts…': 'Procurar peças…', '☰ Parts': '☰ Peças', 'Show / hide the parts panel': 'Mostrar / esconder o painel das peças',
   'Collapse the Parts panel': 'Recolher o painel das peças', 'Expand the Parts panel': 'Expandir o painel das peças', 'Breadboards': 'Placas de ensaio', 'Power': 'Alimentação', 'Inputs': 'Entradas', 'Outputs': 'Saídas', 'Gates (74LS)': 'Portas (74LS)',
   'Label': 'Etiqueta', 'Colour': 'Cor', 'Gates (4000)': 'Portas (4000)', 'MSI (74LS, 4000)': 'MSI (74LS, 4000)', 'Sequential (74LS, 4000)': 'Sequenciais (74LS, 4000)',
-  'On': 'Ligado', 'Levers on': 'Alavancas ligadas', 'Frequency (Hz)': 'Frequência (Hz)',
+  'On': 'Ligado', 'Levers on': 'Alavancas ligadas', 'Frequency (Hz)': 'Frequência (Hz)', 'Clocks:': 'Relógios:',
   'Implement in': 'Implementar em', 'Implement': 'Implementar',   // (a chip of the bench, #7196)
   'red': 'vermelho', 'green': 'verde', 'yellow': 'amarelo', 'blue': 'azul', 'white': 'branco', 'black': 'preto', 'orange': 'laranja', 'purple': 'roxo',
   // a part's details (#4126, core/circuit-part-info.js)
@@ -705,7 +705,7 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^Short circuit at (\S+) ns: (.+) driven to 0 and 1 at once$/, 'Curto-circuito aos $1 ns: $2 levado a 0 e a 1 ao mesmo tempo'],
   [/^The circuit oscillates: still changing (\S+) ns after (\S+) ns \((.*)\)$/, 'O circuito oscila: ainda a mudar $1 ns depois de $2 ns ($3)'],
   [/^(\S+): no clear orthogonal path \(the parts' pins and the other wires in the way\): drawn straight there$/, '$1: nenhum caminho ortogonal livre (os pinos das peças e os outros fios no caminho): desenhado a direito aí'],
-  [/^hz: a frequency from (\S+) to (\S+) Hz$/, 'hz: uma frequência de $1 a $2 Hz'],
+  [/^hz: a frequency from (\S+) to (\S+) Hz$/, 'hz: uma frequência de $1 a $2 Hz'], [/^hz: a frequency from (\S+) Hz to (\S+ [kM]?Hz)$/, 'hz: uma frequência de $1 Hz a $2'],
   // its Check's errors and warnings (core/circuit-check.js, core/circuit-kicad-hdl.js checkModels, #5185)
   [/^A wire and a part are both named (\S+)$/, 'Um fio e uma peça têm ambos o nome $1'],
   [/^(.+) are on the same hole \((\S+)\) \((\S+)\)$/, (m, q, h, k) => `${pins(q)} estão no mesmo furo (${h}) (${k})`],

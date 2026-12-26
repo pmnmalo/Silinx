@@ -13,6 +13,10 @@ export const partInputs = (p) => (partDefOf(p)?.inputs || []).map((x, index) => 
 /** A part's lamps: [{ port, part, index, a, k }] (its anode's and cathode's pin numbers). */
 export const partLamps = (p) => (partDefOf(p)?.lamps || []).map((x, index) => ({ port: portOf(p, x.name), part: p.id, index, a: x.a, k: x.k }));
 
+/** The outputs of a run that says its lamps by part (`leds`: core/circuit-lamps.js take's): { port: '1' while lit, else '0' }. */
+export const lampOutputs = (parts, leds) => Object.fromEntries(parts.filter((p) => leds?.[p.id] != null).flatMap((p) => partLamps(p)
+  .map((x, i) => [x.port, (Array.isArray(leds[p.id]) ? leds[p.id][i] : leds[p.id]) === 'on' ? '1' : '0'])));
+
 /** A part's inputs as saved: a switch's levels (its `on`, a DIP switch's list), a button released, a clock at 0. */
 export function savedInputs(p) {
   const d = partDefOf(p);

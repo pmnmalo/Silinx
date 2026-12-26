@@ -1105,7 +1105,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   that its count draws right, a full grid or its corners empty, not written again, #8159), the others' by their count; an FPGA example made with no board, None
   Specified in New Project, the MCP's `new_project_from_example` board `none`, gets around its chip the parts its top needs,
   a clock, switches, buttons, LEDs, 7-segment displays, each wired to the pin the example's constraints give it when its
-  package is the example's, its top's levels active high, #6898: `core/chip-bench.js`; on another package, another
+  package is the example's, its top's levels active high, #6898: `core/chip-bench.js`; its clock source at the frequency
+  the design is written for (its generic `CLK_HZ`, else its constraints' period, else 50 MHz) and run as the chip's own
+  clock (docs/SPECIFICATION.md, #11163), one of a bench made before, at 50 Hz, set to it when the project opens, its version
+  before kept, unless the user set it to 50 Hz or wired another part to it (`core/chip-bench-clock.js`); on another package, another
   family's too, the example's pins (its board's device's) are not its own: on a package whose pins Silinx knows
   (`core/package-pins.js`, #8049: every bonded user I/O of a package it ships a device description of, XC3S100E/250E
   CP132, XC3S500E/1200E FG320, XC6SLX9/16/45 CSG324, XC6SLX9 TQG144; else every Spartan-3's, -3E's, -3A's, -3AN's and

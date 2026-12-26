@@ -72,7 +72,7 @@ export const FSM_PT = {
   // (Try it's inputs' controls, every editor's: sim-panel.js, #8214)
   'Press and hold to press the button': 'Carregue e mantenha para carregar no botão', 'Click for one clock cycle': 'Clique para um ciclo de relógio',
   'Click: driven 0, driven 1, released (Z) in turn': 'Clique: forçado a 0, forçado a 1, libertado (Z), à vez',
-  'A clock source: its level changes by itself': 'Uma fonte de relógio: o seu nível muda sozinho', '■ Stop': '■ Parar', '▶ Run': '▶ Correr', 'Apply a clock edge every second': 'Aplicar um flanco de relógio a cada segundo',
+  '■ Stop': '■ Parar', '▶ Run': '▶ Correr', 'Apply a clock edge every second': 'Aplicar um flanco de relógio a cada segundo',
   '⟲ Reset': '⟲ Reiniciar', 'Back to the initial state': 'Voltar ao estado inicial', 'Clock ↑': 'Relógio ↑',
   // the ASM chart's Simulate panel (#2880, asm-sim.js; its other labels the state diagram's)
   'Step through the chart: set the inputs, apply clock edges, see the state, the path taken and the outputs': 'Percorrer o fluxograma passo a passo: definir as entradas, aplicar flancos de relógio, ver o estado, o caminho seguido e as saídas',

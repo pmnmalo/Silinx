@@ -28,6 +28,7 @@ import { usbSerialPlan, usbSimNode, usbTerminalId } from './bench-usb-serial.js'
 import { realPlan } from './bench-real.js';
 import { nodeKind, nodeKindOf, createNode, psNodeId, cableOf } from './bench-kinds.js';
 import { circuitNodePins, circuitLatency } from './bench-circuit.js';
+import { takeOwnClocks, sourceNotes } from './bench-own-clock.js';
 
 const CLOCK_NAME = /^(clk|clock|mclk|sys_?clk|clk_?in)$/i;
 const periodPs = text => { const m = /^([\d.]+)\s*ns$/i.exec(String(text || '')); return m ? Math.round(Number(m[1]) * 1000) : null; };
@@ -90,7 +91,8 @@ function endOf(sys, end) {
  * What to simulate: { fpga: [{ id, module, clock, pins }] (each FPGA node: its module, its clock ({ port, period, hz }),
  * the output pins its links read), circuits: [{ id, model, latency, pins }] (each circuit node: its circuit, its wires'
  * latency (circuitLatency's, #5384), its pins of the nodes, #5215; clocks: [{ name, half (ps) }], its pins a board's clock
- * ticks, #8971), mirrors: [{ node, pin, circuit, name }] (an FPGA's input a board's control sets, its circuit's pin set
+ * ticks, #8971; still: its clock sources that are an FPGA's own clock, #11163), clockNotes: what is said of them (sourceNotes', by `written`, { node: the Hz its design is
+ * written for }), mirrors: [{ node, pin, circuit, name }] (an FPGA's input a board's control sets, its circuit's pin set
  * to it too, #8971), wires: [{ name, link, kind, from, to, baud, frame,
  * latency }], idle: [{ node, pin, value, held }] (held: a GPIO
  * input held at 0, its link cut, #5581), usb: [usbSerialOf's] (a board's USB serial port, core/bench-usb-serial.js, #5885), ps: [{ id, node, program, pl }] (a Zynq FPGA node's PS and its program, #4689;
@@ -102,8 +104,8 @@ function endOf(sys, end) {
  * (`ports`: { module: [{ name, dir, width }] }, `nodePorts`: { id: them } first, two devices' modules of one name told apart, #10308; `circuits`: { id: its circuit, read }). An error: the System cannot be
  * simulated (a node with no module, no clock, no firmware, no circuit; a circuit's board that names no node).
  */
-export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns = {}, nodePorts = {} } = {}) {
-  const errors = [], wires = [], idle = [], mirrors = [], outs = new Map();
+export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns = {}, nodePorts = {}, written = {} } = {}) {
+  const clockNotes = [], errors = [], wires = [], idle = [], mirrors = [], outs = new Map();
   const fpga = [], circ = [], ps = [], real = [];
   for (const n of sys.nodes) {
     // (a real board, #9248: nothing of it compiled nor read)
@@ -196,6 +198,10 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns 
     // (a real board's pins, #9248: only its serial port is on the bench)
     for (const q of r.pins) real.find(x => x.id === q.node)?.unjoined.push(q.pin);
     r.pins = r.pins.filter(q => !real.some(x => x.id === q.node));
+    // (a clock source above 50 Hz an FPGA's own clock, #11163: no wire of the run, its engine at its frequency)
+    clockNotes.push(...sourceNotes(circuits[n.id], r.pins, id => fpga.some(f => f.id === id), written));
+    const { taken, still } = takeOwnClocks(circuits[n.id], r.pins, fpga);
+    r.pins = r.pins.filter(q => !taken.has(q.name));
     for (const q of r.pins) {
       const name = `${n.id}_${q.part}_${q.pin}`;
       // (a board's own control on its design's input, #8971: its clock's ticks at its period, else the level the board
@@ -220,7 +226,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns 
       if (adc.includes(at)) q.analog = at;
       if (q.analog) wires.push({ name: `${name}_volts`, link: n.id, kind: 'analog', from: `${n.id}.${analogPin(q.name)}`, to: `${q.node}.${analogPin(q.analog)}` });
     }
-    circ.push({ id: n.id, model: circuits[n.id], latency: lat, ...(clocks.length ? { clocks } : {}), pins: r.pins.map(q => ({ name: q.name, part: q.part, n: q.n, ...(q.to === 'both' ? { node: q.node, nodePin: q.nodePin } : {}), ...(q.analog ? { analog: true } : {}) })) });
+    circ.push({ id: n.id, model: circuits[n.id], latency: lat, ...(clocks.length ? { clocks } : {}), ...(still.length ? { still } : {}), pins: r.pins.map(q => ({ name: q.name, part: q.part, n: q.n, ...(q.to === 'both' ? { node: q.node, nodePin: q.nodePin } : {}), ...(q.analog ? { analog: true } : {}) })) });
   }
   // (a processor board's USB serial port its UART's no link takes: a terminal of its own, `<id>.usb`, #5885)
   const heldPins = (sys.held ?? []).flatMap(end => (endOf(sys, end)?.pins ?? []).map(pin => `${linkEnd(end).node}.${pin}`));
@@ -234,7 +240,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {}, psFns 
   // (a GPIO input whose link's other node does not run: held at 0, #5581: core/bench-alone.js's `held`)
   for (const end of sys.held ?? []) for (const pin of endOf(sys, end)?.pins ?? []) idle.push({ node: linkEnd(end).node, pin, value: 0, held: true });
   for (const f of fpga) f.pins = [...outs.get(f.id)];
-  return { fpga, circuits: circ, wires, idle, mirrors, ps, usb, real, errors };
+  return { fpga, circuits: circ, wires, idle, mirrors, ps, usb, real, errors, ...(clockNotes.length ? { clockNotes } : {}) };
 }
 
 /** The frames of the plan's UART wires ({ name: '8N1' }), for linkTraffic. */

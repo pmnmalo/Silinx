@@ -143,8 +143,12 @@ export const PARTS = Object.fromEntries([...OTHERS, ...BOARD_PARTS, ...INSTRUMEN
 export const PART_ORDER = [...OTHERS, ...BOARD_PARTS, ...INSTRUMENTS, ...SHIELDS, ...ICS, ...MSI, ...SEQ, ...MODEL_ICS, ...COUNTER_ICS, ...SHIFT_ICS, ...DECODER_ICS, ...MUX_ICS, ...MEMORY_ICS, ...SWITCH_ICS, ...MONOSTABLE_ICS].map((d) => d.type);
 export const LED_COLORS = ['red', 'green', 'yellow', 'blue', 'white'];
 export const WIRE_COLORS = ['red', 'black', 'blue', 'green', 'yellow', 'orange', 'white', 'purple'];
-/** A clock's frequency (Hz): the live simulation's, in real time. */
-export const CLOCK_HZ = { min: 0.1, max: 50, default: 1 };
+/** A clock's frequency (Hz): the live simulation's, in real time, up to `max`; up to `device` where an FPGA is, as its own
+ *  clock (#11163, core/bench-own-clock.js). */
+export const CLOCK_HZ = { min: 0.1, max: 50, default: 1, device: 200e6 };
+/** The highest frequency (Hz) of a clock source among the parts `parts`: a device's own clock's where an FPGA is one of them (its
+ *  chip or its board), else CLOCK_HZ.max. */
+export const clockMax = (parts) => (parts.some((p) => /^fpga-/.test(p?.type) || (/^chip:/.test(p?.type) && !partDefOf(p)?.board)) ? CLOCK_HZ.device : CLOCK_HZ.max);
 
 // ------------------------------------------------------------------ the project's own parts
 // a project's KiCad parts (#4280, core/circuit-kicad.js): the symbols of its parts/ folder, each a part whose type is

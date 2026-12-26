@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // An FPGA example's project with no evaluation board (#6898; Pedro: with no board chosen, a circuit around the device,
 // with switches, LEDs, whatever the example needs to show it): its bench the device's chip (#6840) and, around it, what a
-// board would give the example's top: a clock source on its clock input, a logic switch on each switch input's bit, a
+// board would give the example's top: a clock source on its clock input, at the frequency the design is written for (#11163), a logic switch on each switch input's bit, a
 // push button on each button's (from +5 V, a pull-down on the chip's side), an LED on each output's bit (its cathode on
 // GND), and 7-segment displays, common anode, when the top drives segments and digit enables (seg, dp, an: each digit's
 // segments joined to the next one's, its common to its enable). Each part labelled with its port (sw[0], led[3]: the
@@ -12,10 +12,11 @@
 // server's New Project (server/projects.js), the browser edition's (web/js/project-store.js) and so the MCP's. Isomorphic
 // module.
 import { normalizeCircuit } from './circuit.js';
-import { partPins, CLOCK_HZ, partDefOf, chipType } from './circuit-parts.js';
+import { partPins, partDefOf, chipType } from './circuit-parts.js';
 import { circuitNets } from './circuit-net.js';
 import { setGenericDefaults, topFileOf } from './board-generics.js';
 import { hdlLanguageOf } from './preferred-language.js';
+import { writtenHz } from './bench-own-clock.js';
 import { defaultPins, packagePins, boardClockPin } from './package-pins.js';
 
 const CLOCK = /^(m?clk|clock|sys_?clk|clk_?in|osc)$/i;
@@ -26,6 +27,8 @@ export const SEG_PIN = { a: 7, b: 6, c: 4, d: 2, e: 1, f: 9, g: 10, dp: 5 };
 export const COM = 8;
 // (the header that says a constraints file's pins Silinx's default ones, #8049)
 const CHOSEN = 'Pins chosen by Silinx';
+/** A bare chip's clock where its design and its constraints say none (Hz), as a run's (core/bench-build.js fpgaClock). */
+const CHIP_HZ = 50e6;
 /** The levels of a bench's parts, active high, as the top's generics' defaults (core/board-generics.js). */
 export const BENCH_LEVELS = Object.freeze({ BTN_LOW: false, SW_LOW: false, LED_LOW: false, AN_LOW: false });
 
@@ -50,9 +53,9 @@ export function chainDigits(shown, pins) {
 /**
  * The parts and wires around the chip `chip` (a placed chip part at 0, 0) for the top's ports `ports` (core/board-constraints.js
  * ucfPort's), their pins `locs` ({ 'sw<0>': 'P11' }): { parts (the chip's first), wires, unwired: [label] (no pin of
- * the chip's for it) }.
+ * the chip's for it) }. `hz`: its clock source's frequency (#11163).
  */
-export function chipCircuit(chip, ports, locs) {
+export function chipCircuit(chip, ports, locs, hz = CHIP_HZ) {
   const size = partDefOf(chip)?.size ?? { x0: 0, y0: 0, x1: 0, y1: 0 };
   const pinAt = new Map(partPins(chip).map((q) => [String(q.name).toUpperCase(), [q.x, q.y]]));
   const at = (key) => pinAt.get(String(locs[key] ?? '').toUpperCase()) ?? null;
@@ -75,7 +78,7 @@ export function chipCircuit(chip, ports, locs) {
       parts.push({ id: id('B'), type: 'button', x: xL - 3, y, label: b.label }, { id: id('R'), type: 'pull-down', x: xL, y: y + 1 });
       wire('black', [xL, y + 1], [xL, y]);
       wire('red', [xL - 3, y], [xL - 5, y], [xL - 5, supL[1]], supL);
-    } else parts.push({ id: id(b.kind === 'clock' ? 'X' : 'S'), type: b.kind === 'clock' ? 'clock' : 'logic-switch', x: xL, y, label: b.label, ...(b.kind === 'clock' ? { hz: CLOCK_HZ.max } : {}) });
+    } else parts.push({ id: id(b.kind === 'clock' ? 'X' : 'S'), type: b.kind === 'clock' ? 'clock' : 'logic-switch', x: xL, y, label: b.label, ...(b.kind === 'clock' ? { hz } : {}) });
     if (to) wire('blue', [xL, y], [col, y], [col, to[1]], to); else unwired.push(b.label);
   });
 
@@ -115,16 +118,24 @@ export function chipCircuit(chip, ports, locs) {
   return { parts, wires, unwired };
 }
 
+/** The frequency (Hz) of the clock a design is written for (#11163): its top's CLK_HZ (`params`, elaborated), else its clock's
+ *  period in its constraints (`constraints` read), else CHIP_HZ. */
+export function designHz(params, ports, constraints) {
+  const clk = ports.find((p) => p.dir === 'in' && CLOCK.test(p.name) && !(p.width > 1))?.name;
+  const ns = Number((constraints?.clocks ?? []).find((c) => c.net === clk)?.period);
+  return writtenHz(params) ?? (ns > 0 ? Math.round(1e9 / ns) : CHIP_HZ);
+}
+
 /**
  * The bench of an FPGA example's project with no board (#6898): `pj` its silinx.json (its device's chip on it), `ports`
  * its top's (ucfPort's), `constraints` its constraints read ({ assignments: { 'sw<0>': { loc } } }), `sources` its HDL
- * ([{ path, lang, text }]): { text (the bench's), top: { path, text } | null (the top with the parts' levels), line (the
+ * ([{ path, lang, text }]), `params` its top's generics elaborated: { text (the bench's), top: { path, text } | null (the top with the parts' levels), line (the
  * console's), unwired }, or null (no chip for its device, no ports).
  */
-export function chipBench(pj, chip, ports, constraints, sources = []) {
+export function chipBench(pj, chip, ports, constraints, sources = [], params = []) {
   if (!chip || !ports?.length) return null;
   const locs = Object.fromEntries(Object.entries(constraints?.assignments ?? {}).filter(([, a]) => a?.loc).map(([k, a]) => [k, a.loc]));
-  const { parts, wires, unwired } = chipCircuit(chip, ports, locs);
+  const { parts, wires, unwired } = chipCircuit(chip, ports, locs, designHz(params, ports, constraints));
   const m = normalizeCircuit({ name: 'bench', lang: hdlLanguageOf(pj), parts, wires });
   const f = topFileOf(sources, pj.top), top = f ? setGenericDefaults(f.text, f.lang, BENCH_LEVELS) : null;
   return { text: `${JSON.stringify(m, null, 2)}\n`, top: top?.changed.length ? { path: f.path, text: top.text } : null, line: chipBenchLine(m), unwired };
@@ -151,6 +162,29 @@ export function chipBenchLine(m, constraints = null) {
     + (chosen ? `; its pins chosen by Silinx among the ${title}'s free I/O pins (the example's are its own board's device's), written to its constraints: change them in I/O Pin Planning` : '');
 }
 
+// the project `pj`'s top elaborated from these files ({ path: text }): { sources, top, ports, P (the constraints' readers) }, or null
+async function elaborated(pj, files) {
+  const sources = (pj.files || []).filter((f) => f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang) && typeof files[f.path] === 'string')
+    .map((f) => ({ path: f.path, lang: f.lang, text: files[f.path] }));
+  const [{ compile, elaborate }, { primitiveSources }, { ucfPort }, P] = await Promise.all([import('./compile.js'), import('./unisim.js'),
+    import('./board-constraints.js'), import('../packages/silinx-fpga/src/parts.js')]);
+  let top;
+  try { top = elaborate(compile([...primitiveSources(sources), ...sources]), pj.top)?.top; } catch { return null; }
+  return { sources, top, ports: top?.ports.map(ucfPort), P };
+}
+
+// the constraints file `text` of `pj` read by its format's reader (UCF, PCF, LPF, CST, CCF, XDC, QSF; its names the top's ports'), or null
+function readFor(P, pj, text, ports) {
+  const format = P.CONSTRAINTS_FORMATS.find((f) => String(pj.constraints || '').toLowerCase().endsWith(f.ext));
+  return text && P[format?.label] ? P.readConstraints(P[format.label], text)?.forPorts(ports) : null;
+}
+
+/** designHz of the project `pj` of these files ({ path: text }), null when its top does not elaborate. */
+export async function exampleHz(pj, files) {
+  const at = await elaborated(pj, files);
+  return at?.ports ? designHz(at.top.params, at.ports, readFor(at.P, pj, files[pj.constraints], at.ports)) : null;
+}
+
 /**
  * chipBench for a project `pj` (its silinx.json, no board) of these files ({ path: text }: its HDL, its constraints):
  * its top elaborated for its ports, its constraints read (when its package is that of `from`, the example's device; else
@@ -163,21 +197,16 @@ export async function exampleChipBench(pj, files, { from = null } = {}) {
   // (an FPGA single device project's: not a Circuit's nor a System's, an example's as its description says, #7925)
   const chip = !pj.board && pj.top && benchedProject(pj) && !benchOfNone(pj) ? fpgaBenchPart(null, pj.device) : null;
   if (!chip) return null;
-  const sources = (pj.files || []).filter((f) => f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang) && typeof files[f.path] === 'string')
-    .map((f) => ({ path: f.path, lang: f.lang, text: files[f.path] }));
-  const [{ compile, elaborate }, { primitiveSources }, { ucfPort }, P] = await Promise.all([import('./compile.js'), import('./unisim.js'),
-    import('./board-constraints.js'), import('../packages/silinx-fpga/src/parts.js')]);
-  let ports;
-  try { ports = elaborate(compile([...primitiveSources(sources), ...sources]), pj.top)?.top?.ports.map(ucfPort); } catch { return null; }
+  const at = await elaborated(pj, files);
+  if (!at) return null;
+  const { sources, top, ports, P } = at;
   // (its pins the example's when its package is the example's device's, `from`: another's are not its)
   const own = !from || String(from.package).toLowerCase() === String(pj.device?.package).toLowerCase();
   const text = pj.constraints && own ? files[pj.constraints] : null;
-  const format = P.CONSTRAINTS_FORMATS.find((f) => String(pj.constraints || '').toLowerCase().endsWith(f.ext));
-  // (its format's reader: UCF, PCF, LPF, CST, CCF, XDC, QSF, its names the top's ports')
-  const constraints = text && P[format?.label] ? P.readConstraints(P[format.label], text)?.forPorts(ports) : null;
+  const constraints = readFor(P, pj, text, ports);
   // (another package's: its pins Silinx's default ones when it knows the package's, #8049, its constraints written so)
   const chosen = !own && pj.constraints ? await chosenPins(pj, from, ports, files[pj.constraints]) : null;
-  const r = chipBench(pj, chip, ports, chosen?.constraints ?? constraints, sources);
+  const r = chipBench(pj, chip, ports, chosen?.constraints ?? constraints, sources, top?.params);
   return r && chosen ? { ...r, constraints: { path: pj.constraints, text: chosen.text }, line: chipBenchLine(JSON.parse(r.text), chosen.text) } : r;
 }
 

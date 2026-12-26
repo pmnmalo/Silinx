@@ -3,7 +3,7 @@
 // core/circuit-parts.js; its nets: core/circuit-net.js; its checks: core/circuit-check.js; its simulation:
 // core/circuit-sim.js; its HDL: core/circuit-hdl.js. Isomorphic module (browser + Node).
 import { modelStandard } from './preferred-language.js';
-import { partDef, onStep, LED_COLORS, WIRE_COLORS, CLOCK_HZ, BB_COLS, BB_RAILS, partDefOf, mirrorable, partPins, onboardPoints, movedOnboard, movedPins, withPinout, hundredth } from './circuit-parts.js';
+import { partDef, onStep, LED_COLORS, WIRE_COLORS, CLOCK_HZ, clockMax, BB_COLS, BB_RAILS, partDefOf, mirrorable, partPins, onboardPoints, movedOnboard, movedPins, withPinout, hundredth } from './circuit-parts.js';
 import { portName, partInputs, partLamps } from './circuit-io.js';
 import { isName } from './ident.js';
 import { LM75_TEMP } from './circuit-lm75.js';
@@ -30,6 +30,7 @@ export function normalizeCircuit(m = {}) {
   // (a board's Pmods' pins moved since it was saved, #9710: its wires' ends follow them, its connections kept)
   const ends = (Array.isArray(m.wires) ? m.wires : []).filter((w) => Array.isArray(w?.points)).map((w) => ({ points: w.points.filter((q) => Array.isArray(q) && q.length >= 2).map(([x, y]) => [int(x), int(y)]) }));
   const moved = movedPins({ parts: given.map((p) => ({ ...p, type: String(p.type ?? ''), x: int(p.x), y: int(p.y), rot: ((int(p.rot) % 4) + 4) % 4 })), wires: ends.filter((w) => w.points.length) });
+  const fastest = clockMax(given);   // (a clock source's, #11163)
   const parts = given.map((p) => {
     const out = { id: String(p.id ?? ''), type: String(p.type ?? ''), x: int(p.x), y: int(p.y) };
     const r = ((int(p.rot) % 4) + 4) % 4;
@@ -61,7 +62,8 @@ export function normalizeCircuit(m = {}) {
     if (d?.kind === 'sensor') { const t = Number(p.temp); out.temp = Number.isFinite(t) ? Math.min(LM75_TEMP.max, Math.max(LM75_TEMP.min, Math.round(t * 2) / 2)) : LM75_TEMP.default; }
     if (d?.type === 'clock') {
       const hz = Number(p.hz);
-      out.hz = Number.isFinite(hz) ? Math.min(CLOCK_HZ.max, Math.max(CLOCK_HZ.min, Math.round(hz * 10) / 10)) : CLOCK_HZ.default;
+      out.hz = Number.isFinite(hz) ? Math.min(fastest, Math.max(CLOCK_HZ.min, Math.round(hz * 10) / 10)) : CLOCK_HZ.default;
+      if (p.hzSet === true && out.hz === CLOCK_HZ.max) out.hzSet = true;   // (50 Hz chosen, not a bare chip's bench's of before, core/chip-bench-clock.js)
     }
     // (a board's or an instrument's node settings, #6431: the System made from the bench, core/bench-doc.js)
     Object.assign(out, partNodeProps(p, d));

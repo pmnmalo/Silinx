@@ -2,6 +2,7 @@
 // (its circuit, a .circ.json of the project; no interfaces), and, its circuit read, its boards (each a node of the
 // System of that board, by its label) and their pins (an FPGA's on a port of its module, not an inout one; an
 // output and an input of a lower level on one net, #5498; a node's pin both a link's and the circuit's). Isomorphic module.
+import { sourceNotes } from './bench-own-clock.js';
 import { circuitNodePins } from './bench-circuit.js';
 import { boardDescription, takes5V } from './board-description.js';
 import { icVih } from './part-datasheet.js';
@@ -9,7 +10,7 @@ import { circuitNets } from './circuit-net.js';
 import { partDef } from './circuit-parts.js';
 import { unbridgedPins } from './circuit-check.js';
 import { benchLinks, cableRefusal } from './circuit-cables.js';
-import { isNodePart, nodeMcuBoard } from './bench-doc.js';
+import { isNodePart, nodeMcuBoard, CLOCKED_KINDS } from './bench-doc.js';
 
 const node = (id) => ({ kind: 'node', id });
 const up = (s) => String(s).toUpperCase();
@@ -61,12 +62,13 @@ function joinedParts(m) {
  * (their ids, lower case, the circuit nodes' too): a board the circuit's wires or parts reach, #9258, or the System's one
  * device, with nothing to join.
  */
-export function checkCircuitNodes(sys, { circuits, modules, nodePorts, nodes }, wires, { err, warn }) {
+export function checkCircuitNodes(sys, { circuits, modules, nodePorts, written = {}, nodes }, wires, { err, warn }) {
   const used = new Set(), one = sys.nodes.filter((x) => !x.circuit).length < 2;
   for (const n of sys.nodes.filter((x) => x.kind === 'circuit' && x.circuit && circuits?.[x.circuit])) {
     const r = circuitNodePins(sys, n, circuits[n.circuit], { ports: modules, nodePorts, levelsOf: (x) => levelsOf(sys, x), icVih, wayOf: (x) => wayOf(sys, nodes, x) });
     for (const p of r.problems) (p.severity === 'error' ? err : warn)(p.message, node(n.id));
     for (const x of unbridgedPins(circuits[n.circuit])) warn(x.message, node(n.id));   // (a Nucleo's PA2 and PA3)
+    for (const t of sourceNotes(circuits[n.circuit], r.pins, (id) => sys.nodes.some((x) => x.id === id && CLOCKED_KINDS.includes(x.kind)), written)) warn(t, node(n.id));   // (#11163)
     if (r.boards.length) used.add(n.id.toLowerCase());
     const joined = joinedParts(circuits[n.circuit]);
     for (const b of r.boards) if (one || joined.has(b.part)) used.add(b.node.toLowerCase());

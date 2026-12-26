@@ -10,7 +10,9 @@ import { toolIcon, toolWide, zoomTools } from './editor-icons.js';
 import { panelToggle, PROPS_KEY, CIRCUIT_PARTS_KEY } from './narrow.js';
 import { statusLine } from './status-line.js';
 import { simInputControls } from './sim-panel.js';
-import { partDefOf } from '/core/circuit-parts.js';
+import { partDefOf, CLOCK_HZ } from '/core/circuit-parts.js';
+import { clockText } from '/core/circuit-clocks.js';
+import { portName } from '/core/circuit-io.js';
 
 /** { tools, delBtn, rotBtn, mirBtns, checkBtn, simBtn, compBtn, zoomLbl, info, toolbar } of mountCircuitEditor. */
 export function mountCircuitToolbar(ctx) {
@@ -65,6 +67,8 @@ export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
   const ins = h('span', { class: 'mono circ-try-ins' }), outs = h('span', { class: 'mono circ-try-outs', 'data-no-i18n': '' });
   // (a circuit with no inputs or no outputs: the row says so, 'none' being the masculine nenhum, #8280)
   const insB = h('b', {}, 'Inputs:'), outsB = h('b', {}, 'Outputs:');
+  // (its clock sources, #11163: their names and frequencies, no level)
+  const clocks = h('span', { class: 'mono circ-try-clocks', 'data-no-i18n': '' }), clocksRow = h('div', { class: 'try-row' }, h('b', {}, 'Clocks:'), clocks);
   const runEl = h('span', { class: 'try-tools circ-run-tools' });   // (a bench's run's controls, #8372 phase 2)
   const dbgEl = h('div', { class: 'try-row circ-run-panels' });
   const moreEl = h('span', { class: 'try-more' });   // (a bench run's ⋮, When hidden, at the bar's right before ⇆ and ✕, #8476)   // (its panels: its FPGAs', its terminals, its debugger's, #8372 phases 3, 4)
@@ -73,7 +77,7 @@ export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
     btn('Reset', 'Start the simulation again from time 0', () => reset(), 'asm-small circ-reset'),
     // (ngspice, #5386: an analog circuit's run so far, on the local server; its lines in the console)
     btn('ngspice', 'Simulate the run so far again with ngspice, from time 0: one way (the digital outputs as Silinx simulated them); its voltmeters and oscilloscope channels in the console', () => ngspice(), 'asm-small circ-ngspice'), runEl],
-  body: [h('div', { class: 'try-row' }, insB, ins), h('div', { class: 'try-row' }, outsB, outs), dbgEl] });
+  body: [clocksRow, h('div', { class: 'try-row' }, insB, ins), h('div', { class: 'try-row' }, outsB, outs), dbgEl] });
   p.bar.insertBefore(moreEl, p.bar.lastElementChild);
   let dock = null, sides = null, was = false;
   function host(canvas, { root, parts, side, fold }) {
@@ -101,6 +105,9 @@ export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
     if (!same(dbgEl, dbg)) dbgEl.replaceChildren(...dbg);
     if (!sim) return;
     now = { sim, M };
+    const ck = M.parts.filter((x) => x.type === 'clock').map((x) => `${portName(x)} ${clockText(x.hz ?? CLOCK_HZ.default)}`).join('  ');
+    clocksRow.hidden = !ck;
+    if (clocks.textContent !== ck) clocks.textContent = ck;
     const el = controls();
     label(insB, el ? 'Inputs:' : 'No inputs');
     if (!el) ins.replaceChildren(); else if (ins.firstChild !== el) ins.replaceChildren(el);
@@ -109,15 +116,14 @@ export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
     outs.textContent = o;
   }
   // (each part's inputs, by its label, a lever's by its number: a switch's or a lever's button toggling it, a push
-  // button's pressed while held, a clock source's level shown, #8214)
+  // button's pressed while held, #8214; a clock source is none of them, #11163)
   let now = null;
   const level = (id, k) => { const v = now.sim.inputs?.()[id]; return Array.isArray(v) ? v[k] : v; };
   const inputs = () => Object.entries(now.sim.inputs?.() ?? {}).flatMap(([id, v]) => {
     const p = now.M.parts.find((x) => x.id === id), kinds = partDefOf(p)?.inputs ?? [], n = Array.isArray(v) ? v.length : 1;
-    return Array.from({ length: n }, (_, k) => {
+    return Array.from({ length: n }, (_, k) => k).filter((k) => kinds[k]?.kind !== 'clock').map((k) => {
       const kind = kinds[k]?.kind ?? 'level', name = n > 1 ? `${p?.label ?? id}.${kinds[k]?.k ?? k + 1}` : p?.label ?? id;
       const it = { name, width: 1, text: () => (level(id, k) ? '1' : '0'), on: () => !!level(id, k) };
-      if (kind === 'clock') return { ...it, fixed: true, title: 'A clock source: its level changes by itself' };
       if (kind === 'momentary') return { ...it, press: (down) => input(id, down, k) };
       return { ...it, toggle: () => input(id, !level(id, k), k) };
     });

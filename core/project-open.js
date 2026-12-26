@@ -11,7 +11,8 @@
 // bench.circ.json (#6788); a description of before format 6 written so, what the project is read from its bench (#7925).
 // Then a microcontroller's program Silinx made from its drawings before is the user's, its node's top (#7197: none made
 // since). Then the bench's drawings' HDL files of before removed (#8219, core/bench-hdl-migrate.js). Last, each FPGA device's
-// constraints file named after its top (#8302: format 7, in the opening that finds a project of before it). Each step keeps the project's version first ('before-migrate'). A project not trusted (imported, cloned: the
+// constraints file named after its top (#8302: format 7, in the opening that finds a project of before it); then a bare chip's bench's clock source
+// at its design's frequency (#11163, core/chip-bench-clock.js). Each step keeps the project's version first ('before-migrate'). A project not trusted (imported, cloned: the
 // user's to open as it is) is left as it is, and so are one a newer Silinx saved (read-only, #7190) and one the migration
 // refuses (a board with no bench part). The files are the caller's: `io` reads and writes them.
 import { systemOnBench, devicesOnBench } from './project-devices.js';
@@ -69,7 +70,11 @@ export async function openMigration(io) {
   if (!rooted && !lib && !first) {
     const hdl = await benchHdlStep(io);
     const r = hdl && { migrated: [], removed: [], refused: null, moved: hdl.lines.join('\n') };
-    return (await withConstraints(io, r, v0)) ?? r;
+    const done = (await withConstraints(io, r, v0)) ?? r;
+    if (done) return done;
+    // (last, once no step changes the project: a bare chip's bench of before, its clock source at its design's frequency, #11163)
+    const clock = await (await import('./chip-bench-clock.js')).chipClockStep(io);
+    return clock && { migrated: [], removed: [], refused: null, moved: clock };
   }
   const rest = await withConstraints(io, first ?? (rooted || lib ? { migrated: [], removed: [], refused: null, moved: '' } : null), v0) ?? first;
   if (!rooted && !lib) return rest;

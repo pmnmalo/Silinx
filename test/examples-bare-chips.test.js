@@ -74,6 +74,8 @@ for (const ex of EXAMPLES) {
       assert.equal(chip.type, `chip:${part}-${pkg}`, where);
       assert.ok(placed.length > 0, where);
       assert.deepEqual(unwired.map((p) => p.label), [], where);
+      // (its clock source at the frequency its design is written for, #11163)
+      assert.deepEqual(m.parts.filter((p) => p.type === 'clock').map((p) => p.hz), ex === 'gates-fpga' ? [] : [50e6], where);
       const c = await ok('check_drawing', { project: name, file: 'bench.circ.json' });
       assert.deepEqual([c.data.errors, c.data.warnings], [[], []], `${where}: ${c.text}`);
       // (the test bench's sources the same on every chip: one simulation stands for them all)

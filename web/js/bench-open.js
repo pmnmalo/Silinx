@@ -19,6 +19,7 @@ import { readBenchModel } from '/core/bench-doc.js';
 import { relInNode } from '/core/bench-layout.js';
 import { checkSystem } from '/core/bench-check.js';
 import { systemInputs } from '/core/bench-run.js';
+import { writtenClocks, writtenHz } from '/core/bench-own-clock.js';
 import { fidelityLines } from '/core/bench-fidelity.js';
 import { simulateSettingsOf, withSimulateSettings, runningSystem, runName } from '/core/bench-alone.js';
 import { readStimulus, setsControls } from '/core/bench-stimulus.js';
@@ -31,17 +32,17 @@ import { nodePinsHere, constraintsHere } from './bench-constraints-ui.js';
 import { benchLinks } from '/core/circuit-cables.js';
 
 // the project's modules ({ name: ports, null when not elaborated }): every module, the FPGA nodes' elaborated;
-// and their own ports ({ id: ports }), each from its device's sources (#10308): { modules, nodePorts }
+// and their own ports ({ id: ports }), each from its device's sources (#10308): { modules, nodePorts, written (the clock, Hz, each is written for, #11163) }
 function projectModules(sys) {
-  const out = {}, nodePorts = {}, lib = designState.lib;
+  const out = {}, nodePorts = {}, written = {}, lib = designState.lib;
   if (!lib) return { modules: null };
   const hdl = hdlHere();
   for (const m of lib.modules.values()) out[m.name] = null;
   for (const n of sys.nodes.filter(x => x.kind === 'fpga' && x.module)) {
     const top = String(n.module), own = deviceSources(hdl, n.id);
-    try { const d = elaborate(own === hdl ? lib : compile(own), top); if (d?.top) out[top] = nodePorts[n.id] = d.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width })); } catch { /* its errors: Check Syntax's */ }
+    try { const d = elaborate(own === hdl ? lib : compile(own), top); if (d?.top) written[n.id] = writtenHz(d.top.params), out[top] = nodePorts[n.id] = d.top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width })); } catch { /* its errors: Check Syntax's */ }
   }
-  return { modules: out, nodePorts };
+  return { modules: out, nodePorts, written };
 }
 // the project's HDL, its drawings' made in memory
 const hdlHere = () => [...(designState.sources || []), ...(designState.viewSources || [])].filter(x => x.lang === 'vhdl' || x.lang === 'verilog');
@@ -74,7 +75,7 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
   const { emulatorYosys } = await import('./emulator-yosys.js');
   const run = await emulatorYosys(api.standalone);
   const inputs = await systemInputs(sys, {
-    nodePorts: ports,
+    nodePorts: ports, written: writtenClocks(designs),
     // (an FPGA node's model, #5612: its netlist compiled with the device's primitives, in place of its module's RTL, at
     // its module's levels, a model having no generics, #10608)
     netlist: async (m, id, gen) => { if (models?.[id]) return { ...await netlistOf(modelDesign(models[id], m), { run }), levels: designLevels(designs[id]?.top?.params) }; if (!designs[id]) throw new Error(`no module '${m}' that elaborates (Check Syntax says why)`); return netlistOf(gen ? elaborate(libs[id], m, { generics: gen }) : designs[id], { run }); },

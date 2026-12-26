@@ -27,9 +27,10 @@ const SAMPLE = Math.round(1e12 / ANALOG_HZ);   // (ps) an analog pin's samples a
 export class CircuitNode {
   /** model: the circuit (normalized); pins: [{ name, part, n }], its pins of the System's nodes; runner: its chips of the
    *  project's modules' (#7194: core/circuit-live-model.js chipRunner), none: they drive nothing; clocks: [{ name, half
-   *  (ps) }], its pins a board's clock ticks, from 0 (#8971); a pin's `analog`: its voltage an output too, `~<name>`
+   *  (ps) }], its pins a board's clock ticks, from 0 (#8971); still: its clock sources that are
+   *  devices' own clocks, read by nothing in it: they do not tick (#11163); a pin's `analog`: its voltage an output too, `~<name>`
    *  (#9268). */
-  constructor({ model, pins, runner = null, clocks = [] }) {
+  constructor({ model, pins, runner = null, clocks = [], still = [] }) {
     const nets = circuitNets(model);
     this.refs = new Map(pins.map((p) => [p.name, `${p.part}.${p.n}`]));
     this.inputs = [...this.refs.keys()];
@@ -69,7 +70,7 @@ export class CircuitNode {
     this.finished = null;
     this.lit = new Map(Object.entries(this.sim.outputs()).map(([k, v]) => [k, { on: v === '1', times: v === '1' ? 1 : 0 }]));
     // (its clocks: each its half period, ps, and its next edge, #5322)
-    this.clocks = model.parts.filter((p) => p.type === 'clock').map((p) => ({ id: p.id, half: Math.round(5e11 / (p.hz || 1)), next: Math.round(5e11 / (p.hz || 1)) }));
+    this.clocks = model.parts.filter((p) => p.type === 'clock' && !still.includes(p.id)).map((p) => ({ id: p.id, half: Math.round(5e11 / (p.hz || 1)), next: Math.round(5e11 / (p.hz || 1)) }));
     for (const c of clocks) { this.clocks.push({ pin: c.name, half: c.half, next: c.half }); this.setPin(c.name, 0); }
   }
 

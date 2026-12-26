@@ -101,7 +101,7 @@ uiTest('#8214 the schematic\'s inputs changed in Try it\'s panel: a bit as its m
   assert.deepEqual(await messages(page), before0);
 }, { timeout: 120000 });
 
-uiTest('#8214 the circuit\'s and the part\'s inputs changed in Try it\'s panel: a switch as on the drawing, a push button held, a clock shown; Portuguese', E, async (page) => {
+uiTest('#8214 the circuit\'s and the part\'s inputs changed in Try it\'s panel: a switch as on the drawing, a push button held, the clock source on a row of its own (#11163); Portuguese', E, async (page) => {
   await page.setViewport(1600, 900);
   await makeProject(env, { name: 'TryInsC', top: '', files: FILES });
   await page.openProject('TryInsC');
@@ -114,9 +114,10 @@ uiTest('#8214 the circuit\'s and the part\'s inputs changed in Try it\'s panel: 
     await page.click(`${C} .circ-sim-btn`);
     await page.waitFor((p) => !document.querySelector(p).hidden && !!document.querySelector(`${p} .fsm-bit[data-input=sw]`), [P], { what: 'the circuit\'s Try it' });
     const ins = await inputs(page, P);
-    assert.deepEqual([ins.sw, ins.go, ins.ck[2]], [['sw = 0', false, false], ['go = 0', false, false], true], JSON.stringify(ins));
-    assert.deepEqual(await titles(page, P), lang ? ['Clique para trocar a entrada', 'Carregue e mantenha para carregar no botão', 'Uma fonte de relógio: o seu nível muda sozinho']
-      : ['Click to toggle the input', 'Press and hold to press the button', 'A clock source: its level changes by itself']);
+    assert.deepEqual(ins, { sw: ['sw = 0', false, false], go: ['go = 0', false, false] });
+    assert.deepEqual(await page.eval((p) => { const r = document.querySelector(`${p} .circ-try-clocks`).parentElement; return [r.hidden, r.querySelector('b').textContent, r.querySelector('.circ-try-clocks').textContent]; }, P), [false, lang ? 'Relógios:' : 'Clocks:', 'ck 1 Hz']);
+    assert.deepEqual(await titles(page, P), lang ? ['Clique para trocar a entrada', 'Carregue e mantenha para carregar no botão']
+      : ['Click to toggle the input', 'Press and hold to press the button']);
     await page.click(`${P} .fsm-bit[data-input=sw]`);
     await page.waitFor((c) => !!document.querySelector(`${c} .circ-canvas [data-id=S1] .circ-sw-knob.on`), [C], { what: 'its switch on, on the drawing' });
     assert.deepEqual((await inputs(page, P)).sw, ['sw = 1', true, false]);

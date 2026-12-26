@@ -4,6 +4,12 @@
 // on; a slow computer runs the whole circuit slower, and its oscilloscope still reads the clock's own frequency.
 // (#11090) Isomorphic module: the circuit editor's Try it (web/js/circuit-try.js) uses it.
 
+/** A clock's frequency as it is said: 50 MHz, 32.768 kHz, 0.5 Hz (#11163). */
+export function clockText(hz) {
+  const [u, f] = hz >= 1e6 ? ['MHz', 1e6] : hz >= 1e3 ? ['kHz', 1e3] : ['Hz', 1];
+  return `${Number((hz / f).toPrecision(6))} ${u}`;
+}
+
 /** The clocks of a circuit's parts, from the time `now` (ns): [{ id, half (its half period, ns), at (its next flip) }]. */
 export const clocksOf = (parts, now = 0) => parts.filter((p) => p.type === 'clock').map((p) => {
   const half = 5e8 / (p.hz || 1);

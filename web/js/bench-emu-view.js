@@ -35,6 +35,7 @@ import { mountEmuDebugger } from './bench-emu-debug.js';
 import { api } from './api.js';
 import { loadText, slowWarning, slowWatch } from '/core/emulation-load.js';
 import { runLength, MAX_STEP, RUN_MS } from '/core/bench-run-length.js';
+import { PLAN_KINDS } from '/core/bench-doc.js';
 
 // (the status line's rewrites while running: twice a second at most, the Board Emulator's #1106, #8135: every frame, its
 // figures changed too fast to be read; paused or stopped, at once)
@@ -59,7 +60,7 @@ export function mountSystemEmulator(opts) {
   let stopLooks = () => {};   // (its FPGAs' Watch, oscilloscope and XADC: web/js/bench-emu-look.js lookInto)
   const reals = new Map();   // (each terminal's Real Board, #5449)
   // (its devices, the bench's boards; its slowness watched, #7199)
-  const slow = slowWatch(), devices = () => boards.filter(b => b.board).length;   // (a device: a board; a circuit none)
+  const slow = slowWatch(), devices = () => (ready?.system ?? opts.system()).nodes.filter(n => !n.real && PLAN_KINDS.includes(n.kind)).length;   // (its FPGAs and processors, a chip with no board too, #11163)
   let wall0 = 0, sim0 = 0, rate = null, rateAt = { wall: 0, sim: 0 }, said = new Map(), factor = 1, preparing = null, pausedSay = false, flight = null;   // (factor: the run's rate against real time, #5613)
   let max = false; const engines = {}, scales = {}, pace = runLength();   // (Max speed: the run unpaced; each FPGA's engine, its side panel's: #8051 phase 3b)
   const say = (text, level = 'info') => opts.onMessage?.(text, level);

@@ -14,7 +14,7 @@ import { constraintsPaths, withNodePins } from '/core/bench-constraints.js';
 
 const EVENTS = ['silinx:doc-saved', 'silinx:disk-changes', 'silinx:design-changed'];
 
-/** ctx: { bench() (the editor's opts.bench, or none), M() (its circuit), render() }. Returns { shown() (partSignals', or
+/** ctx: { bench() (the editor's opts.bench, or none), M() (its circuit), render(), said() (what is said of its clock sources changed) }. Returns { shown() (partSignals', or
  *  null), devices() (each board's or chip's project device by part id, { part, package }: its chip under Show inside, #8225), refresh() (a cheap check, from each drawing: read again only when its devices changed), destroy() }. */
 // a lone Zynq device's PS's problems (#9683: its program, its register map, its EMIO lines, as Check Bench says those of
 // one of several), its checks loaded with the first such device; null: another project
@@ -27,14 +27,21 @@ async function psProblemsOf(b) {
   return lonePsProblems(node, b.files?.() ?? null, map != null ? { [node.psMap]: map } : null);
 }
 
-/** (pins(id): the part `id`'s module's pins, { port: loc }, its constraints file's, read again (a promise; + EMIO Line's, #9245); device(): a lone Zynq device's PS's problems, for the circuit's check, or null) */
-export function mountCircuitSignals({ bench, M, render }) {
-  let ps = null, shown = null, devices = null, pins = {}, key = null, sys0 = null, turn = 0;
-  const show = (s, p = null) => { if (JSON.stringify([s, p]) !== JSON.stringify([shown, ps])) { shown = s; ps = p; render(); } };
+// a single device's bench's clock sources against its design (#11163: core/bench-clock-check.js, loaded with the first one)
+async function clockNotesOf(b, sys, m) {
+  if (b.system || !b.hdl || !m.parts.some((p) => p.type === 'clock')) return null;
+  const notes = await (await import('/core/bench-clock-check.js')).benchClockNotes(sys, m, b.hdl);
+  return notes.length ? notes : null;
+}
+
+/** (clocks(): what is said of a single device's bench's clock sources, for the circuit's check, or null; pins(id): the part `id`'s module's pins, { port: loc }, its constraints file's, read again (a promise; + EMIO Line's, #9245); device(): a lone Zynq device's PS's problems, for the circuit's check, or null) */
+export function mountCircuitSignals({ bench, M, render, said = () => {} }) {
+  let ps = null, clocks = null, shown = null, devices = null, pins = {}, key = null, sys0 = null, turn = 0;
+  const show = (s, p = null, c = null) => { if (JSON.stringify([s, p, c]) !== JSON.stringify([shown, ps, clocks])) { const news = JSON.stringify(c) !== JSON.stringify(clocks); shown = s; ps = p; clocks = c; render(); if (news) said(); } };
   // the bench read; its parts' pins as this read them, whatever read is under way after it (undefined: nothing read)
   async function read(force = false) {
     const b = bench?.();
-    const parts = (M().parts ?? []).filter((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)).map((p) => [p.id, p.label ?? null, p.type]);
+    const parts = (M().parts ?? []).filter((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)).map((p) => [p.id, p.label ?? null, p.type]).concat((M().parts ?? []).filter((p) => p.type === 'clock').map((p) => [p.id, p.hz]));
     const k = JSON.stringify([b?.path ?? null, parts]);
     if (!force && k === key && (b?.system ?? null) === sys0) return;
     key = k; sys0 = b?.system ?? null;
@@ -49,11 +56,12 @@ export function mountCircuitSignals({ bench, M, render }) {
     }
     const wrong = await psProblemsOf(b).catch(() => null);
     const pinned = withNodePins(sys, texts).system;
+    const said = await clockNotesOf(b, pinned, M()).catch(() => null);
     const own = Object.fromEntries((M().parts ?? []).map((p) => [p.id, pinned.nodes.find((x) => x.id === boardNodeId(p))?.pins ?? {}]));
     if (my !== turn) return own;   // (a later read under way: what is shown is its)
     devices = Object.fromEntries((M().parts ?? []).flatMap((p) => { const n = sys.nodes.find((x) => x.id === boardNodeId(p)); return n?.device ? [[p.id, n.device]] : []; }));
     pins = own;
-    show(partSignals(pinned, M()), wrong);
+    show(partSignals(pinned, M()), wrong, said);
     return own;
   }
   const again = () => { read(true).catch(() => {}); };
@@ -61,7 +69,7 @@ export function mountCircuitSignals({ bench, M, render }) {
   return {
     shown: () => shown,
     devices: () => devices,
-    device: () => ps,
+    device: () => ps, clocks: () => clocks,
     pins: async (id) => ((await read(true).catch(() => null)) ?? pins)[id] ?? {},
     refresh: () => { read().catch(() => {}); },
     destroy: () => { for (const e of EVENTS) removeEventListener(e, again); },

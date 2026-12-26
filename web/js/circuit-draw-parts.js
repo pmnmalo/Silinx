@@ -5,6 +5,7 @@
 // its lamps' states (on, off, x).
 import { sv } from './dom.js';
 import { portName } from '/core/circuit.js';
+import { clockText } from '/core/circuit-clocks.js';
 
 const P = 20;
 // a display's segment from a to b, t thick: a long hexagon, its ends pointed (a shield's display's too, circuit-draw-shield.js)
@@ -55,7 +56,7 @@ export function drawPart2(g, p, box, { on, lamps, glow = null, level }) {
       // (a crystal oscillator's metal can, #5367)
       g.append(sv('rect', { x: box.x0 - P * 2.6, y: box.y0 - P * 0.7, width: P * 2.3, height: P * 1.4, rx: 5, class: 'circ-supply-body circ-osc-body' }),
         sv('path', { d: `M${box.x0 - P * 2.3},${box.y0 + 4}h5v-8h7v8h7v-8h5`, class: `circ-clock-wave${on ? ' on' : ''}` }),
-        label(box.x0 - P * 1.45, box.y0 - P * 0.95, `${portName(p)} ${p.hz ?? 1} Hz`));
+        label(box.x0 - P * 1.45, box.y0 - P * 0.95, `${portName(p)} ${clockText(p.hz ?? 1)}`));
       return true;
     }
     case 'pull-up': case 'pull-down': {

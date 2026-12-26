@@ -81,6 +81,16 @@ test('#8280 the five labels translated two ways: one meaning each', () => {
     ['Para', '⟲ Reiniciar', 'Portos', 'nenhum', 'Firmware', 'Firmware: main.hex', 'Sem entradas', 'Sem saídas', 'Portos do Topo']);
 });
 
+test('#11163 a clock source\'s messages: its range, its design\'s clock, its events, a bench of before', () => {
+  assert.equal(t('hz: a frequency from 0.1 Hz to 200 MHz'), 'hz: uma frequência de 0.1 Hz a 200 MHz');
+  assert.equal(t("fpga: its clock source clk is at 50 Hz, its design is written for 50 MHz (CLK_HZ): it runs 1,000,000 times too slowly; set the source's Frequency to 50 MHz"),
+    'fpga: a sua fonte de relógio clk está a 50 Hz, o seu desenho foi escrito para 50 MHz (CLK_HZ): corre 1,000,000 vezes mais devagar do que devia; ponha a Frequência da fonte a 50 MHz');
+  assert.equal(t('clk: a clock source of 50 MHz wired to tick: each of its edges is an event of the circuit, and the bench runs far slower than real time'),
+    'clk: uma fonte de relógio de 50 MHz ligada a tick: cada um dos seus flancos é um acontecimento do circuito, e a bancada corre muito mais devagar do que o tempo real');
+  assert.equal(t('Project "a": its bench\'s clock source clk set to 50 MHz, the clock its design is written for (50 Hz before, #11163), its version before kept.'),
+    'Projeto "a": a fonte de relógio clk da sua bancada posta a 50 MHz, o relógio para que o seu desenho foi escrito (50 Hz antes, #11163), guardada antes a sua versão.');
+});
+
 test('t(): exact strings, patterns, surrounding whitespace, unknown text unchanged', () => {
   assert.equal(t('File'), 'Ficheiro');
   assert.equal(t('  Check Syntax  '), '  Verificar Sintaxe  ');

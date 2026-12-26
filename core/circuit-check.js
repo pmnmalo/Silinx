@@ -68,8 +68,9 @@ export function unbridgedPins(m, nets = circuitNets(m)) {
   }));
 }
 
-export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner = null, path = null, circuitChips = null, bench = null, signals = null, device = null } = {}) {
+export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner = null, path = null, circuitChips = null, bench = null, signals = null, device = null, clocks = null } = {}) {
   const out = (device ?? []).map((message) => ({ severity: 'error', message }));   // (its lone Zynq's PS's problems, #9683)
+  for (const message of clocks ?? []) out.push({ severity: 'warning', message });   // (its clock sources against its design, #11163: core/bench-clock-check.js)
   const say = { err: (message, ref) => out.push({ severity: 'error', message, ref }), warn: (message, ref) => out.push({ severity: 'warning', message, ref }) };
   // (`bench`: the project's bench's module, lower case, #7780: a chip of it said)
   const ids = checkNames(m, say, bench);

@@ -18,7 +18,7 @@ const KINDS = [
   { re: /\.sch\.json$/i, what: 'Check Schematic', check: async (m, ctx) => { const S = await import('../core/schdoc.js'); const modules = ctx.modules ?? {}; const doc = S.normalizeDoc(m, { modules }); return S.generateHdl(doc, { lang: doc.lang, modules }).diagnostics; } },
   // a part package's (#8643): its editor's Check, its draft's problems and a state machine's or a module's deeper check
   { re: /\.silinx-part\.json$/i, what: 'Check Part', check: async m => (await import('../core/part-try.js')).partCheck(m) },
-  { re: /\.circ\.json$/i, what: 'Check Circuit', check: async (m, ctx) => (await import('../core/circuit-check.js')).checkCircuit((await import('../core/circuit.js')).normalizeCircuit(m), undefined, { modules: ctx.modules ?? null, runner: ctx.runner ?? null, path: ctx.path ?? null, bench: ctx.bench ?? null, signals: ctx.signals ?? null, device: ctx.device ?? null }) },
+  { re: /\.circ\.json$/i, what: 'Check Circuit', check: async (m, ctx) => (await import('../core/circuit-check.js')).checkCircuit((await import('../core/circuit.js')).normalizeCircuit(m), undefined, { modules: ctx.modules ?? null, runner: ctx.runner ?? null, path: ctx.path ?? null, bench: ctx.bench ?? null, signals: ctx.signals ?? null, device: ctx.device ?? null, clocks: ctx.clocks ?? null }) },
 ];
 // the item a message is about (the editor selects it when the message is clicked)
 const itemOf = d => d.ref?.id ?? d.nodeId ?? d.state ?? d.transition ?? null;
@@ -89,7 +89,7 @@ export const CHECK_TOOLS = [
       // (a single device's bench: the design's signals at its board's parts or its chip's pins, as its drawing shows them, #8070;
       // its check's too: a port on another kind's part, #8356)
       const sig = /\.circ\.json$/i.test(file) ? await benchSignals(name, file, m) : null;
-      const { lines, errors, warnings } = await checkDrawing(file, m, { ...ctx, signals: sig?.signals ?? null, device: sig ? await devicePs(name, text) : null });
+      const { lines, errors, warnings } = await checkDrawing(file, m, { ...ctx, signals: sig?.signals ?? null, device: sig ? await devicePs(name, text) : null, clocks: sig ? await (await import('../core/circuit-check-project.js')).clockNotesOf(await import('./projects.js'), name, sig) : null });
       // (Show inside's, #8225: its board's chip wired to its I/O by its constraints)
       const W = inside && sig ? await import('../core/board-chip-wiring.js') : null;
       const ins = W ? W.insideLines(sig.circuit, sig.signals, sig.sys) : [];

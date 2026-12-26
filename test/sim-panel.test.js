@@ -59,26 +59,24 @@ test('#8214 values() inputs (the state diagram\'s, the ASM chart\'s, the Petri n
   assert.notEqual(C.simInputControls({ inputs: () => [{ name: 'go', width: 2 }], values: () => vals, changed() {} })(), el);
 });
 
-test('#8214 an editor\'s own inputs: its toggle, a held button\'s press and release, a clock source\'s level disabled, its set and step', () => {
+test('#8214 an editor\'s own inputs: its toggle, a held button\'s press and release, its set and step', () => {
   const log = [];
-  let lv = { a: '0', b: false, clk: true }, bus = 5n;
+  let lv = { a: '0', b: false }, bus = 5n;
   const inputs = () => [
     { name: 'a', width: 1, text: () => lv.a, on: () => lv.a === '1', toggle: () => { log.push('toggle a'); lv.a = lv.a === '1' ? '0' : '1'; } },
     { name: 'b', width: 1, text: () => (lv.b ? '1' : '0'), on: () => lv.b, press: (down) => { log.push(`press b ${down}`); lv.b = down; } },
-    { name: 'clk', width: 1, fixed: true, text: () => (lv.clk ? '1' : '0'), on: () => lv.clk, title: 'A clock source: its level changes by itself' },
     { name: 'd', width: 8, text: () => bus.toString(16), set: (s) => { if (!/^[0-9a-f]+$/i.test(s)) return false; bus = BigInt(`0x${s}`); return true; }, step: (d) => { bus += BigInt(d); } },
   ];
   const controls = C.simInputControls({ inputs, values: () => ({}), changed: () => log.push('changed') });
   const el = controls();
-  const [a, b, clk] = el.find('fsm-bit'), [d] = el.find('fsm-bus');
-  assert.deepEqual([a, b, clk].map((x) => x.textContent), ['a = 0', 'b = 0', 'clk = 1']);
-  assert.deepEqual([b.classList.contains('fsm-press'), b.attrs.title, clk.disabled, clk.classList.contains('on')], [true, 'Press and hold to press the button', true, true]);
+  const [a, b] = el.find('fsm-bit'), [d] = el.find('fsm-bus');
+  assert.deepEqual([a, b].map((x) => x.textContent), ['a = 0', 'b = 0']);
+  assert.deepEqual([b.classList.contains('fsm-press'), b.attrs.title], [true, 'Press and hold to press the button']);
   a.fire('click');
   b.fire('pointerdown');
   assert.ok(b.classList.contains('held'));
   b.fire('pointerup'); b.fire('lostpointercapture');
-  clk.fire('click');
-  assert.deepEqual(log, ['toggle a', 'changed', 'press b true', 'changed', 'press b false', 'changed'], 'pressed once, released once; the clock not clicked');
+  assert.deepEqual(log, ['toggle a', 'changed', 'press b true', 'changed', 'press b false', 'changed'], 'pressed once, released once');
   b.fire('keydown', { key: ' ' }); b.fire('keyup', { key: ' ' });
   assert.deepEqual(log.slice(-4), ['press b true', 'changed', 'press b false', 'changed'], 'Space presses it too');
   controls();
@@ -91,7 +89,7 @@ test('#8214 an editor\'s own inputs: its toggle, a held button\'s press and rele
   d.fire('keydown', { key: 'ArrowDown' });
   assert.deepEqual([bus, d.value, d.classList.contains('bad')], [30n, '1e', false]);
   // (the handlers of the last call: an input's closures made again keep their controls)
-  lv = { a: '0', b: false, clk: false };
+  lv = { a: '0', b: true };
   controls();
-  assert.deepEqual([a.textContent, clk.classList.contains('on')], ['a = 0', false]);
+  assert.deepEqual([a.textContent, b.textContent], ['a = 0', 'b = 1']);
 });

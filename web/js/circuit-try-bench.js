@@ -21,6 +21,7 @@ import { singleBenchSystem, bareChipRefusal } from '/core/project-bench-model.js
 import { knobSteps } from '/core/bench-emu-fpga-io.js';
 import { createSensed } from '/core/bench-sensed.js';
 import { fpgaNotes } from '/core/fpga-note.js';
+import { lampOutputs } from '/core/circuit-io.js';
 import { touchStrips } from './circuit-try-touch.js';
 
 /** The run's name in the console, as the MCP's try_it says it: the bench's, or the device's whose own Try it it is (#10766). */
@@ -173,7 +174,8 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
     get shownTime() { const t = this.time; pace(!v.running(), () => { shown = t; }); return shown; },
     analog: false,
     inputs: () => mine()?.inputs ?? {},
-    outputs: () => ({}),
+    /** Its lamps' levels, as a circuit's Try it says its outputs (#11163). */
+    outputs: () => lampOutputs(model().parts, mine()?.leds),
     /** A board's header pin's level (its part `id`'s pin `n`, by its name: GPIO2, GP0, D13), '1' or '0' as its run drives
      *  it (the circuit's levels), null when nothing does, as the old Try it view's header showed it (#8514); a chip's none. */
     pin(id, n) { const p = part(id), name = partDefOf(p)?.pins?.find((q) => q.n === n)?.name, lv = v.state()?.boards?.[p?.label || id]?.pins?.[name]; return lv === 0 || lv === 1 ? String(lv) : null; },

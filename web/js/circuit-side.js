@@ -7,6 +7,7 @@ import { LED_COLORS, WIRE_COLORS, CLOCK_HZ, partDefOf, mirrorable } from '/core/
 import { LM75_TEMP } from '/core/circuit-lm75.js';
 import { PIR_HOLD } from '/core/circuit-pir.js';
 import { formatSi } from '/core/circuit-analog-parts.js';
+import { clockText } from '/core/circuit-clocks.js';
 import { TIMEBASES, VSCALES, POSITION, LEVELS } from '/core/scope.js';
 import { scopeSettings, scopeValue } from '/core/circuit-scope.js';
 import { setPartProps, setWireProps, setCircuitSpiHz, rotatePart, mirrorPart } from '/core/circuit-edit.js';
@@ -150,8 +151,8 @@ export function mountCircuitSide(ctx) {
         kids.push(field('Hold time (s)', hold), field('Retriggering (H)', re));
       }
       if (d?.type === 'clock') {
-        const hz = h('input', { type: 'number', class: 'circ-hz-in', min: String(CLOCK_HZ.min), max: String(CLOCK_HZ.max), step: '0.1', value: String(p.hz ?? CLOCK_HZ.default) });
-        hz.addEventListener('change', () => apply(setPartProps(M(), p.id, { hz: Number(hz.value) })));
+        const hz = h('input', { type: 'text', class: 'circ-hz-in', value: clockText(p.hz ?? CLOCK_HZ.default), spellcheck: 'false' });
+        hz.addEventListener('change', () => apply(setPartProps(M(), p.id, { hz: hz.value })));
         kids.push(field('Frequency (Hz)', hz));
       }
       if (d?.kind === 'output') {

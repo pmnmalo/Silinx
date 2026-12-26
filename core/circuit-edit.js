@@ -1,13 +1,14 @@
 // A circuit's edits (#3897, docs/CIRCUITS.md), the editor's and the MCP server's edit_circuit's: one function each, the
 // same checks and messages. A place is a grid point [x, y], a breadboard's hole ('BB1.f10'), or a part's pin ('U1.3',
 // 'S1.out', 'D1.A'). Each edit returns { model } (a new one) or { error }. Isomorphic module.
-import { partDef, onStep, partPins, partHoles, LED_COLORS, WIRE_COLORS, CLOCK_HZ, partDefOf, mirrorable, onboardPoints, withPinout, hundredth } from './circuit-parts.js';
+import { partDef, onStep, partPins, partHoles, LED_COLORS, WIRE_COLORS, CLOCK_HZ, clockMax, partDefOf, mirrorable, onboardPoints, withPinout, hundredth } from './circuit-parts.js';
 import { normalizeCircuit, newId } from './circuit.js';
 import { circuitNets } from './circuit-net.js';
 import { clone } from './util.js';
 import { LM75_TEMP } from './circuit-lm75.js';
 import { PIR_HOLD } from './circuit-pir.js';
 import { parseSi, formatSi, sig3 } from './circuit-analog-parts.js';
+import { clockText } from './circuit-clocks.js';
 import { SCOPE_PROPS, scopeSettingError, scopeValue } from './circuit-scope.js';
 import { shieldFits, SNAP } from './circuit-shields.js';
 import { WIRE_STYLES, isWireStyle, setWireStyle as setStyleOf } from './wire-style.js';
@@ -271,7 +272,13 @@ export const setPartProps = (m, id, props = {}) => edit(m, (c) => {
     } else if (k === 'hold') { const h = Number(v); if (!Number.isFinite(h) || h < PIR_HOLD.min || h > PIR_HOLD.max) return `hold: a time from ${PIR_HOLD.min} to ${PIR_HOLD.max} s`; p.hold = Math.round(h); }
     else if (k === 'retrigger') p.retrigger = !!v;
     else if (k === 'temp') { const t = Number(v); if (!Number.isFinite(t) || t < LM75_TEMP.min || t > LM75_TEMP.max) return `temp: a temperature from ${LM75_TEMP.min} to ${LM75_TEMP.max} °C`; p.temp = Math.round(t * 2) / 2; }
-    else if (k === 'hz') { const hz = Number(v); if (!Number.isFinite(hz) || hz < CLOCK_HZ.min || hz > CLOCK_HZ.max) return `hz: a frequency from ${CLOCK_HZ.min} to ${CLOCK_HZ.max} Hz`; p.hz = hz; }
+    // (above 50 Hz where an FPGA is, whose own clock it is then, #11163)
+    else if (k === 'hz') {
+      const hz = parseSi(v), max = clockMax(c.parts);
+      if (!Number.isFinite(hz) || hz < CLOCK_HZ.min || hz > max) return max > CLOCK_HZ.max ? `hz: a frequency from ${CLOCK_HZ.min} Hz to ${clockText(max)}` : `hz: a frequency from ${CLOCK_HZ.min} to ${CLOCK_HZ.max} Hz`;
+      p.hz = hz;
+      if (hz === CLOCK_HZ.max && max > hz) p.hzSet = true; else delete p.hzSet;
+    }
     else if (levels === 1) p.on = !!v;
     else if (Array.isArray(v)) { if (v.length !== levels) return `on: a list of ${levels} levers' positions`; p.on = v.map(Boolean); }
     else if (v && typeof v === 'object' && Number.isInteger(v.lever) && v.lever >= 1 && v.lever <= levels) { p.on = [...(p.on || [])]; p.on[v.lever - 1] = !!v.on; }

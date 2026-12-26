@@ -33,16 +33,15 @@ const plainInput = (i, values) => {
  * to an element no longer there):
  *   - a bit: a button "name = 1", green while 1, a click toggling it (as its switch on the drawing);
  *   - a button held (`press`): "name = 1" while it is pressed;
- *   - one the editor sets alone (`fixed`, a clock source): its level shown, disabled;
  *   - a vector (a bus): "name = " and its value's field, the value typed (hex 0x1F, binary 0b101 or decimal, Enter or
  *     leaving it), ↑ / ↓ adding / subtracting 1; a value that is none: the field red, the input as it was.
- * inputs() [{ name, width, title?, text?(), on?(), toggle?(), press?(down), fixed?, set?(text) → false when invalid,
+ * inputs() [{ name, width, title?, text?(), on?(), toggle?(), press?(down), set?(text) → false when invalid,
  * step?(d) }]: an input with none of them is values()'s (changed in place); changed() after a change. Returns controls()
  * → the element, showing the values.
  */
 export function simInputControls({ inputs, values, changed }) {
   let made = null;   // { key: the inputs (names, widths, kinds), el: their controls, list: the inputs now, set(): the controls show them }
-  const kind = (i) => (i.fixed ? 'f' : i.press ? 'p' : i.width === 1 ? 'b' : 'v');
+  const kind = (i) => (i.press ? 'p' : i.width === 1 ? 'b' : 'v');
   return () => {
     const list = inputs().map((i) => (i.text ? i : { ...plainInput(i, values), ...i }));
     const key = JSON.stringify(list.map((i) => [i.name, i.width, kind(i)]));
@@ -50,8 +49,8 @@ export function simInputControls({ inputs, values, changed }) {
       const sets = [];
       const now = (k) => made.list[k];   // (the input's handlers of the last call)
       const el = h('div', { class: 'fsm-sim-inputs' }, ...list.map((i, k) => {
-        if (i.width === 1 || i.fixed || i.press) {
-          const b = h('button', { type: 'button', class: `asm-btn fsm-bit${i.press ? ' fsm-press' : ''}`, 'data-input': i.name, disabled: !!i.fixed,
+        if (i.width === 1 || i.press) {
+          const b = h('button', { type: 'button', class: `asm-btn fsm-bit${i.press ? ' fsm-press' : ''}`, 'data-input': i.name,
             title: i.title || (i.press ? 'Press and hold to press the button' : 'Click to toggle the input') });
           if (i.press) {
             const up = () => { if (b.classList.contains('held')) { b.classList.remove('held'); now(k).press(false); changed(); } };
@@ -59,7 +58,7 @@ export function simInputControls({ inputs, values, changed }) {
             for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, up);
             b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && !b.classList.contains('held')) { e.preventDefault(); b.classList.add('held'); now(k).press(true); changed(); } });
             b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') up(); });
-          } else if (!i.fixed) b.addEventListener('click', () => { now(k).toggle(); changed(); });
+          } else b.addEventListener('click', () => { now(k).toggle(); changed(); });
           sets.push(() => {
             const t = `${i.name} = ${now(k).text()}`;
             if (b.textContent !== t) b.replaceChildren(h('span', NAME, t));   // (its name never translated, #4964; its tip translated)

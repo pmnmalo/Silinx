@@ -20,6 +20,7 @@ import { flattenBench } from '../core/bench-flatten.js';
 import { benchTexts } from './bench-texts.js';
 
 const CIRCUIT = /\.circ\.json$/i;
+import { writtenClocks } from '../core/bench-own-clock.js';
 import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/bench-alone.js';
 import { readStimulus, setsControls, stimulusSteps, runSteps } from '../core/bench-stimulus.js';
 import { debugRun, memoryText, codeLines } from './mcp-bench-debug.js';
@@ -190,7 +191,7 @@ export async function systemRun(name, top, { ms, ports: serial = null, signal = 
   const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');
   const { deviceSources } = await import('../core/device-sources.js');
   const how = {
-    nodePorts: ports,
+    nodePorts: ports, written: writtenClocks(designs),
     netlist: async (m, id) => {
       if (models[id]) { const d = elaborate(compile([...primitiveSources([models[id]]), models[id]]), m); if (!d.top) throw new Error(`its model ${models[id].path} does not elaborate`); return { ...await netlistOf(d, { run: yosysNode }), levels: designLevels(designs[id]?.top?.params) }; }   // (a model has no generics: its module's levels, #10608)
       if (!designs[id]) throw new Error(`no module '${m}' that elaborates in the project`); return netlistOf(designs[id], { run: yosysNode });

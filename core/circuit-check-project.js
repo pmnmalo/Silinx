@@ -21,9 +21,17 @@ export async function benchSignalsOf(P, name, file, m) {
   return { signals, lines: signalLines(c, signals), sys: tried, circuit: c };
 }
 
+/** What is said of a single device's bench's clock sources (`sig`: benchSignalsOf's, or null), #11163: core/bench-clock-check.js. */
+export async function clockNotesOf(P, name, sig) {
+  if (!sig?.circuit.parts.some((p) => p.type === 'clock')) return null;
+  const { benchClockNotes } = await import('./bench-clock-check.js');
+  const { sourcesWithDrawn } = await import('./drawn-sources.js');
+  return benchClockNotes(sig.sys, sig.circuit, () => sourcesWithDrawn(P, name));
+}
+
 /** The circuit `m` at `file` of the project `name`: its Check's messages, [{ severity, message, ref }]. */
 export async function checkProjectCircuit(P, name, file, m) {
   await useProjectParts(P, name);
   const hdl = await projectHdl(P, name), sig = await benchSignalsOf(P, name, file, m);
-  return checkCircuit(normalizeCircuit(m), undefined, { ...hdl, path: file, signals: sig?.signals ?? null });
+  return checkCircuit(normalizeCircuit(m), undefined, { ...hdl, path: file, signals: sig?.signals ?? null, clocks: await clockNotesOf(P, name, sig) });
 }

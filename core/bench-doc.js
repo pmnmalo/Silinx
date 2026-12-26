@@ -52,6 +52,8 @@ export const RUN_KINDS = ['fpga', 'mcu', 'circuit', 'design'];
 /** The kinds of node the plan builds or programs, the devices, each its folder; the others (a terminal, a circuit, a
  *  peripheral) are the simulation's. */
 export const PLAN_KINDS = ['fpga', 'mcu'];
+/** The kinds of node a clock source of the bench can be the clock of (#11163, core/bench-own-clock.js). */
+export const CLOCKED_KINDS = ['fpga'];
 /** The nodes that can be ticked to run, in the document's order: their ids. */
 export const runnableNodes = sys => (sys?.nodes || []).filter(n => RUN_KINDS.includes(n.kind) && !n.bench).map(n => n.id);   // (a bench runs with its boards, #6328)
 export const LINK_KINDS = ['uart', 'gpio', 'spi', 'i2c', 'mqtt'];

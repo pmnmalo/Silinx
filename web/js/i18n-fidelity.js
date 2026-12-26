@@ -876,6 +876,10 @@ export const FIDELITY_PT_PATTERNS = [
   // (core/bench-mqtt.js: what a client asks the broker for)
   [/^([A-Za-z]\w*): MQTT: (\S+) asks for (.+), which the broker does not simulate: done without it$/, (m, id, c, x) => `${id}: MQTT: ${c} pede ${ASKS[x] ?? x}, que o broker não simula: feito sem isso`],
   // (core/bench-run.js: a second clock of the board)
+  // (a clock source that is not the design's, or whose every edge is an event, #11163: core/bench-own-clock.js)
+  [/^([A-Za-z]\w*): its clock source (.+) is at (\S+ [kM]?Hz), its design is written for (\S+ [kM]?Hz) \(CLK_HZ\): it runs (\S+) times too (slowly|fast); set the source's Frequency to (\S+ [kM]?Hz)$/,
+    (m, id, s, hz, w, k, way) => `${id}: a sua fonte de relógio ${s} está a ${hz}, o seu desenho foi escrito para ${w} (CLK_HZ): corre ${k} vezes ${way === 'fast' ? 'mais depressa' : 'mais devagar'} do que devia; ponha a Frequência da fonte a ${w}`],
+  [/^(.+): a clock source of (\S+ [kM]?Hz) wired to (.+): each of its edges is an event of the circuit, and the bench runs far slower than real time$/, '$1: uma fonte de relógio de $2 ligada a $3: cada um dos seus flancos é um acontecimento do circuito, e a bancada corre muito mais devagar do que o tempo real'],
   [/^([A-Za-z]\w*): its clock (\S+) is not simulated, it stays 0: a run drives one clock of the board(?:, (\S+))?$/, (m, id, p, main) => `${id}: o seu relógio ${p} não é simulado, fica a 0: uma execução gera um só relógio da placa${main ? `, ${main}` : ''}`],
   // (the engines' own warnings, #9830)
   ...Object.entries(WARNINGS).map(([en, pt]) => warningPattern(en, pt)),

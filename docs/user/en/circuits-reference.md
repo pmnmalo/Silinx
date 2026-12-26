@@ -250,7 +250,7 @@ generated HDL and the MCP server.
 | Chips (#7658, a bench of several devices) | Every FPGA the toolchains support, in each of its packages (`list_devices`'s devices: the XC3S250E CP132, an iCE40, an ECP5…), drawn as the chip seen from above; folded at first, found by a search on its part; placed on a bench, a device of its own named after its part (`xc3s250e`), with its row in the Design pane, whether the bench holds other devices or none. Then the microcontrollers' chips (#7662): an ATmega328P (PDIP-28), an RP2040 (QFN-56), an MSP430G2553 (PDIP-20), their pins their datasheets' (PD0, GPIO0, P1.0), each run as its board's (an Uno's, a Pico's, a G2ET LaunchPad's: its language, its firmware, its build, its emulator), each pin its board's pin (PB5 the Uno's D13); their supply, crystal and reset pins not simulated | — |
 | Shields (#6321) | Multi-function Shield: placed on an Arduino Uno (dropped near one, it goes onto it; moving the Uno moves it), its pins the Uno's header's, joined with no wire. LEDs D1–D4 on D13, D12, D11, D10 (lit at 0); buttons S1–S3 on A1, A2, A3 (pulled up, 0 while pressed); the buzzer on D3 (sounding at 0); a four-digit display on two 74HC595s (data D8, clock D7, latch D4: the segments' byte, active low, then the digits' select, bits 0–3), its digits seen with the eye's persistence and said as text in a run (`SH1 shows \|12.34\|`); a potentiometer on A0, drawn (its reading waits for the Uno's ADC) | — |
 | Inputs | logic switch (a slide switch giving 0 or 1, as a trainer kit's), push button (SPST, momentary) | 1 |
-| | SPDT slide switch (break before make), DIP switch (4 / 8), pull-up and pull-down (weak 1 / weak 0), clock source (its frequency, 0.1 to 50 Hz, ticking in real time) | 2 |
+| | SPDT slide switch (break before make), DIP switch (4 / 8), pull-up and pull-down (weak 1 / weak 0), clock source (its frequency, 0.1 to 50 Hz, ticking in real time; up to 200 MHz beside an FPGA, its clock) | 2 |
 | Outputs | LED (anode, cathode; its colour) | 1 |
 | | 7-segment display (common cathode and common anode, with its point), LED bar (10) | 2 |
 | | character LCD 16×2 (HD44780, #5330): its 16 pins in a row (VSS, VDD, V0, RS, RW, E, D0..D7, A, K), its controller simulated (a write on E's falling edge, RS a command or a character, 8-bit or 4-bit mode as LiquidCrystal drives it, the cursor and display shifts), its two lines drawn on its glass; off until its program turns it on; its RW tied to GND (reads are not simulated). In the HDL an instance of its own entity, simulation only, that reports its lines after each write (`LCD1 \|Hello …\|`), in VHDL and in Verilog | 5 |
@@ -615,10 +615,16 @@ folder, with `libraries` to choose among them.
   chip's delay after they change: either way, and through several in series. All of them off, their nets float, or keep
   their pull's level; the chip not powered, they are off. While a control is unknown, a net only such a switch would
   drive is X. Two nets driven to opposite levels and joined are a short circuit: X, as two outputs on one net.
-- **The clock source** is an input like a switch, which Try it flips in real time at its frequency (0.1 to 50 Hz): the
+- **The clock source** is an input like a switch, which Try it flips in real time at its frequency (0.1 to 50 Hz; above that, an FPGA's own clock, below): the
   gates' nanoseconds settle between its ticks. In a circuit that keeps time (an oscilloscope, an analog part, a sensor that
   measures time) it flips at its own instants of the simulated time (#11090): on a slow computer the whole circuit runs slower,
-  and an oscilloscope still reads the clock's own frequency.
+  and an oscilloscope still reads the clock's own frequency. Try it's panel says its name and frequency on a row of its own,
+  Clocks, with no level (#11163).
+- **A clock source beside an FPGA** (#11163), its chip or its board, goes up to 200 MHz (`50 MHz`, `50M` or `50000000`). Above
+  50 Hz it is the clock of the FPGA whose pin it is wired to: the design runs at that frequency, as from a board's
+  oscillator, and its edges are not events of the circuit. With another part on its wire (an LED, an IC) each edge is one, and
+  the bench runs far slower than real time: Check and Try it warn. They warn too when the source's frequency is not the one
+  the design is written for (its generic `CLK_HZ`): at 50 Hz, a design written for 50 MHz runs a million times too slowly.
 - **At power-on** every IC's output is unknown (X) until its inputs make it known, as in the generated HDL: a latch is X
   until it is set or reset, and a ring of inverters with no gate stays X (a gated one, a NAND enabled by a switch,
   starts from a known level and oscillates once enabled).

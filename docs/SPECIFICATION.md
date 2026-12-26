@@ -4289,7 +4289,12 @@ pin both a cable's and a wire's, a 5 V Arduino pin on one net with a 3.3 V FPGA 
 part's output, the supply or another FPGA output drives, a board's own input pin as an output, its control's (#8931,
 #8971: `Short circuit: F1 LED1 and S2 out drive one net (a short whenever they differ)`, `Short circuit: F1 BTN0 and S1 out
 drive one net (a short whenever they differ)`, as a single device's Check says it). A run says each circuit's
-lamps (lit at the end, the times each lit) and a short. Its clocks tick at their frequency. A bench holding boards alone
+lamps (lit at the end, the times each lit) and a short. Its clock sources up to 50 Hz tick at their frequency, each edge an
+event of the circuit. One above 50 Hz, up to 200 MHz where the bench has an FPGA (#11163, `core/bench-own-clock.js`), is the
+clock of each FPGA it is wired to that has no clock of its board's: the FPGA's engine runs at its frequency, as at a board's
+oscillator's, and the wire is not in the run. With another part on its net each of its edges is an event too, true and
+slow, said as a warning. A source at another frequency than the design is written for (its top's `CLK_HZ`) is a warning of
+Check and of the run, with the frequency to set. A bench holding boards alone
 (no wire) is left out of the run (`core/circuit-cables.js` `withoutBareBenches`), and a bench is not run on its own (no
 Simulate Node, its own Try it nor a row in the Simulation and Try it Properties' devices: `core/bench-alone.js`
 `runnableNodes`): it runs with its boards. The bench's Try it draws it beside the boards as the Circuit editor draws it

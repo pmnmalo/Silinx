@@ -81,7 +81,7 @@ export function mountCircuitEditor(container, opts = {}) {
   // the toolbar's options (Keep connections, Show inside) and its ⋮ menu (Wires, Wire crossings): circuit-options.js
   const { keepBox, insideBox, more, keep, inside, hops, sync, style: wireStyle, setStyle: setWireStyle, setOwn: ownWireStyle } = mountCircuitOptions({ M: () => M, readOnly, applyEdit: (...a) => applyEdit(...a), render: () => render(), kicadExport: opts.kicadExport || null });
   const { tools, delBtn, rotBtn, mirBtns, tplBtn, simBtn, compBtn, zoomLbl, info, toolbar } = mountCircuitToolbar({ keepBox, insideBox, more,
-    root, btn, sep, setTool, deleteSelection, rotateSelection: (...a) => turn.rotate(...a), mirrorSelection: (...a) => turn.mirror(...a), check: () => opts.onCheck?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null, signals: signals.shown(), device: signals.device() })),
+    root, btn, sep, setTool, deleteSelection, rotateSelection: (...a) => turn.rotate(...a), mirrorSelection: (...a) => turn.mirror(...a), check: () => opts.onCheck?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null, signals: signals.shown(), device: signals.device(), clocks: signals.clocks() })),
     toggleSim, toggleComponents: () => toggleComponents(), zoomBtn, fit: () => fit(), templates: () => !readOnly && import('./circuit-templates-ui.js').then((t) => t.insertTemplateDialog({ M: () => M, applyEdit: (...a) => applyEdit(...a), refusal: (type) => opts.partRefusal?.(type, M) ?? null })),
   });
   // the Try it bar (#4067, as the schematic's): above the canvas while trying it, its Reset (from time 0) and Stop (Esc);
@@ -108,7 +108,7 @@ export function mountCircuitEditor(container, opts = {}) {
   if (readOnly) readOnlyTools({ root, tools, rotBtn, tplBtn, keepBox, parts, toolbar, banner: opts.banner });
 
   // (a multi-device project's bench: its cables drawn, the Cable tool, #6328: circuit-cables-ui.js)
-  cables = mountCircuitCables({ M: () => M, bench: opts.bench, applyEdit: (...a) => applyEdit(...a), setTool: (...a) => setTool(...a), status }); const signals = mountCircuitSignals({ bench: opts.bench, M: () => M, render: () => render() });   // (the signals at its boards and chips, #8070)
+  cables = mountCircuitCables({ M: () => M, bench: opts.bench, applyEdit: (...a) => applyEdit(...a), setTool: (...a) => setTool(...a), status }); const signals = mountCircuitSignals({ bench: opts.bench, M: () => M, render: () => render(), said: () => problems() });   // (the signals at its boards and chips, #8070)
   // (the Cable tool and the component view, #6590 (a multi-device project's bench's, its default there; its module loaded
   // on first use): shown while the bench is a System's, known at each drawing, #7632)
   const vt = circuitViewTools({ tools, compBtn, cables: () => cables, readOnly, comp: () => comp, M: () => M });   // (cables edited in the component view alone, wires in the parts view alone, #8552)
@@ -128,7 +128,7 @@ export function mountCircuitEditor(container, opts = {}) {
     if (tryIt.sim()) startSim();
     render();
   }
-  const problems = () => opts.onProblems?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null, signals: signals.shown(), device: signals.device() }));   // (its path's, #6809)
+  const problems = () => opts.onProblems?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null, signals: signals.shown(), device: signals.device(), clocks: signals.clocks() }));   // (its path's, #6809)
   const restore = (i) => { hi = i; M = normalizeCircuit(JSON.parse(hist[hi])); pick.keep((id) => !!itemOf(id)); opts.onChange?.(clone(M)); problems(); if (tryIt.sim()) startSim(); render(); };
   const undo = () => { if (trying()) return; if (shared) shared.undo(); else if (hi > 0) restore(hi - 1); };
   const redo = () => { if (trying()) return; if (shared) shared.redo(); else if (hi < hist.length - 1) restore(hi + 1); };

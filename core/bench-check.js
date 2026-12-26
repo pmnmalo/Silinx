@@ -69,7 +69,7 @@ export const checkSystem = (sys, ctx = {}) => analyzeSystem(sys, ctx).diags;
  * nodes' PS–PL register maps read ({ path: text }, #4688: their bus checked; null: their places only). `nodePorts`: the
  * FPGA nodes' own modules' ports ({ id: ports }, #10308: two devices' modules of one name), before `modules`'.
  */
-export function analyzeSystem(sys, { modules = null, nodePorts: ownPorts = {}, files = null, circuits = null, constraints = null, texts = null } = {}) {
+export function analyzeSystem(sys, { modules = null, nodePorts: ownPorts = {}, written = {}, files = null, circuits = null, constraints = null, texts = null } = {}) {
   const out = [], wires = [];
   // (the nodes' typed ports: { node: [port] }, each resolved pin of their interfaces once)
   const say = { err: (message, ref) => out.push({ severity: 'error', message, ref }), warn: (message, ref) => out.push({ severity: 'warning', message, ref }) };
@@ -80,7 +80,7 @@ export function analyzeSystem(sys, { modules = null, nodePorts: ownPorts = {}, f
   if (circuits) sys = withBenchCables(sys, circuits, say);
   const nodes = checkNodes(sys, { modules, ownPorts, files, texts }, say);
   const used = checkLinks(sys, nodes, say, wires);
-  for (const id of checkCircuitNodes(sys, { circuits, modules, nodePorts: ownPorts, nodes }, wires, say)) used.add(id);
+  for (const id of checkCircuitNodes(sys, { circuits, modules, nodePorts: ownPorts, written, nodes }, wires, say)) used.add(id);
   // (a System of one node, a processor board's single device project's, #5756: nothing to join it to, no warning; a bench with no
   // board on it yet not counted, #6328)
   const empty = emptyBenches(sys, circuits);
