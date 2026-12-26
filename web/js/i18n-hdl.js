@@ -158,6 +158,7 @@ const HDL_PT_PATTERNS = [
   [/^too many port connections for '(.*)'$/, "ligações a portos a mais em '$1'"],
   [/^disable: no block or task named '(.*)' is found: it does nothing$/, "disable: não se encontra nenhum bloco ou tarefa com o nome '$1': não faz nada"],
   [/^too many parameter overrides for '(.*)'$/, "valores de parâmetros a mais para '$1'"],
+  [/^\$sscanf does not read '(.*)': it stops there$/, "$$sscanf não lê '$1': para aí"],
   [/^defparam '(.*)': there is no such instance, ignored$/, "defparam '$1': não há nenhuma instância com esse nome, ignorado"],
   [/^defparam: module '(.*)' has no parameter '(.*)'$/, "defparam: o módulo '$1' não tem nenhum parâmetro '$2'"],
   [/^module '(.*)' has no (port|parameter) '(.*)'$/, (m, mod, w, n) => `o módulo '${mod}' não tem nenhum ${w === 'port' ? 'porto' : 'parâmetro'} '${n}'`],

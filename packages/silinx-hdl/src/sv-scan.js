@@ -1,13 +1,14 @@
 // Silinx - $sscanf(str, format, var, …) (IEEE 1800-2017 21.3, #8665: UVM reads numbers from its strings with it):
 // the format's conversions, %d (a decimal, its sign too), %b, %o, %h / %x, %s (a word, up to white space) and %c (a
-// character), each into the next variable; white space in the format skips any; another character must be the next
+// character), %f, %e and %g (a real, #11142), each into the next variable, a width the most characters it reads (%2d) and a *
+// reading with no variable (%*d); white space in the format skips any; another character must be the next
 // of the string. Its value: the number of variables assigned, or -1 when the string ends before the first conversion.
 // $test$plusargs(s) and $value$plusargs(format, var) (IEEE 1800-2017 21.6, #9118) read the run's plusargs (the
 // simulator's option `plusargs`, Simulate's Simulation Properties: ['UVM_TESTNAME=t', …], each without its +): the first
 // that begins with s, or with the format's text before its %, its rest read as $sscanf reads (%s: all of it).
 // Loaded with the classes (svClasses: off the start-up); its nodes { k: 'svc', op: 'sscanf' | 'plusargs' } evaluated
 // by evalScan and evalPlusargs (evalSvc's).
-import { ElabError, bindLvalue, vecT } from './elaborate.js';
+import { ElabError, bindLvalue, diag, vecT } from './elaborate.js';
 import { bindExpr } from './elab-expr.js';
 import { doAssign, evalE } from './interp.js';
 import { strToVal, vecText } from './interp-format.js';
@@ -15,6 +16,7 @@ import * as V from './values.js';
 
 const INT = vecT(32, true);
 const DIGITS = { __proto__: null, d: /^[+-]?[0-9_]+/, b: /^[01xzXZ_]+/, o: /^[0-7xzXZ_]+/, h: /^[0-9a-fA-FxzXZ_]+/, x: /^[0-9a-fA-FxzXZ_]+/ };
+const REAL = /^[+-]?(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d+)?/;
 const BASE = { __proto__: null, d: 10, b: 2, o: 8, h: 16, x: 16 };
 
 /** $sscanf's call (its arguments: expressions), bound: a node of type int. */
@@ -22,6 +24,9 @@ export function bindScan(E, args, loc) {
   if (args.length < 2) throw new ElabError('$sscanf takes a string, a format and the variables it assigns', loc);
   const [str, fmt] = args.slice(0, 2).map(a => bindExpr(E, a, null, loc));
   const outs = args.slice(2).map(a => bindLvalue(E, a, loc));
+  // (a conversion it does not read, %v, %u, %z, %t…: said where the format is a literal, #11142)
+  const not = fmt.k === 'str' && [...fmt.value.matchAll(/%(?:%|\*?\d*(.))/gs)].find(m => m[1] && !/[dbohxscfeg]/i.test(m[1]));
+  if (not) diag(E, `$sscanf does not read '${not[0]}': it stops there`, loc, 'warning');
   return { k: 'svc', op: 'sscanf', str, fmt, outs, t: INT };
 }
 
@@ -64,42 +69,44 @@ function scan(s, f, outs, ctx, whole = false) {
       if (s[i] !== c) break;
       i++; continue;
     }
-    let conv = f[++j];
-    while (/[0-9]/.test(conv)) conv = f[++j];   // (a width: ignored)
+    let conv = f[++j], width = '';
+    const drop = conv === '*';   // (read, with no variable)
+    if (drop) conv = f[++j];
+    while (/[0-9]/.test(conv)) { width += conv; conv = f[++j]; }
     conv = conv?.toLowerCase();
     if (conv !== 'c') skip();
     if (i >= s.length) return V.fromInt(got || k ? got : -1, 32);
-    const L = n.outs[k++];
-    if (conv === 'c') { if (L) put(L, L.t.kind === 'str' ? { str: s[i] } : V.mk(L.t.w, BigInt(s.charCodeAt(i)))); i++; got++; continue; }
-    if (conv === 's') {
-      const m = whole ? s.slice(i) : /^\S+/.exec(s.slice(i))[0];
-      i += m.length;
-      if (L) put(L, L.t.kind === 'str' ? { str: m } : V.resize(strToVal(m), L.t.w, false));
-      got++; continue;
-    }
-    const re = DIGITS[conv];
-    if (!re) break;
-    const m = re.exec(s.slice(i))?.[0];
-    if (!m || !/[0-9a-fA-FxzXZ]/.test(m)) break;
+    const rest = +width ? s.slice(i, i + +width) : s.slice(i), L = drop ? null : n.outs[k++];
+    const m = conv === 'c' ? rest[0] : conv === 's' ? (whole ? rest : /^\S+/.exec(rest)[0]) : (/^[feg]$/.test(conv) ? REAL : DIGITS[conv])?.exec(rest)?.[0];
+    if (!m || (DIGITS[conv] && !/[0-9a-fA-FxzXZ]/.test(m))) break;
+    const real = !DIGITS[conv] && /[feg]/.test(conv);
+    if (real && /^e/i.test(rest.slice(m.length))) break;   // (1.5e, its exponent without digits: no real, as C's scanf)
     i += m.length;
-    if (L) put(L, number(m.replace(/_/g, ''), BASE[conv], L.t.w ?? 32, !!L.t.s));
-    got++;
+    if (!drop) got++;
+    if (!L) continue;
+    if (conv === 'c') put(L, L.t.kind === 'str' ? { str: m } : V.mk(L.t.w, BigInt(m.charCodeAt(0))));
+    else if (conv === 's') put(L, L.t.kind === 'str' ? { str: m } : V.resize(strToVal(m), L.t.w, false));
+    else put(L, real || (conv === 'd' && L.t.kind === 'real') ? realFor(L.t, Number(m.replace(/_/g, ''))) : number(m.replace(/_/g, ''), BASE[conv], L.t.w ?? 32, !!L.t.s));
   }
   return V.fromInt(got, 32);
 }
 
-// a number's digits read in base b, at w bits: an x or a z digit unknown (all its bits)
+// the real x for a variable of type t: an integer one takes the nearest, a half away from 0
+function realFor(t, x) {
+  if (t.kind === 'real') return V.real(x);
+  if (!Number.isFinite(x)) x = 0;   // (1e999: no integer has it)
+  return V.mk(t.w ?? 32, BigInt.asUintN(t.w ?? 32, BigInt(Math.sign(x) * Math.floor(Math.abs(x) + 0.5))), 0n, !!t.s);
+}
+
+// a number's digits read in base b, at w bits: an x or a z digit all its bits', the first one's to the left too, as a literal's
+// (5.7.1, #11142)
 function number(d, b, w, s) {
   const neg = d[0] === '-';
   if (d[0] === '-' || d[0] === '+') d = d.slice(1);
   if (b !== 10 && /[xz]/i.test(d)) {
     const per = { 2: 1, 8: 3, 16: 4 }[b];
-    let v = 0n, x = 0n;
-    for (const ch of d) {
-      v <<= BigInt(per); x <<= BigInt(per);
-      if (/[xz]/i.test(ch)) x |= (1n << BigInt(per)) - 1n; else v |= BigInt(parseInt(ch, b));
-    }
-    return V.mk(w, v, x, s);
+    const bits = [...d].map(ch => (/[xz]/i.test(ch) ? ch.toLowerCase().repeat(per) : parseInt(ch, b).toString(2).padStart(per, '0'))).join('');
+    return V.resize(V.fromBits(/^[xz]/.test(bits) ? bits.padStart(w, bits[0]) : bits, false), w, false);
   }
   let v = [...d].reduce((a, ch) => a * BigInt(b) + BigInt(parseInt(ch, b)), 0n);
   if (neg) v = -v;

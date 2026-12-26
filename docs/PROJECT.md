@@ -585,6 +585,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   than `%s` or `%p` it is a vector of 8 bits a character (5.9): `$display("%0d", "A")` writes 65. Under a format that is not read (`%-10s`) it keeps its text.
 * **A character of a SystemVerilog string** is written with `s[i] = c`, `s[0]` its first one (#11140; IEEE 1800-2017, 6.16), as `s.putc(i, c)`: out of range, or with a 0, `s` stays as it was. With `<=`, with a
   delay, in a concatenation or as a task's output it is an error that says so.
+* **`$sscanf`** (#11142; IEEE 1800-2017, 21.3.4) reads `%d`, `%b`, `%o`, `%h` / `%x`, `%s`, `%c` and the reals `%f`, `%e`, `%g` (into an integer: the nearest), with a width (`%2d`) or read with no variable (`%*d`);
+  an `x` or `z` digit is all its bits', the first one's to the left too. Another conversion in its format is a warning: it stops there.
 * **The sign of a VHDL vector** (#9952, `packages/silinx-hdl/src/elab-sign.js`) is numeric_std's, the same in the
   simulation, the synthesis and View C Model: a string literal beside a `signed` is a `signed` (`c(3 downto 0) = "1000"`
   compares with -8, `c + "111"` takes 1 away), as is a concatenation of literals and bits alone; a slice of a `signed`,
