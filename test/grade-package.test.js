@@ -34,11 +34,13 @@ test('#3841 the starter project from the statement: its top compiles with the st
       assert.deepEqual(portProblems(d.top, ex.ports, ex.top), [], `${lang} ${ex.top}`);
     }
     // (graded: no design verdict, no warning; each test a Wrong Answer)
+    // (nothing drives its output: 'U' in VHDL, shown x, and z in Verilog)
+    const z = lang === 'vhdl' ? 'x' : 'z';
     const ex = counterExercise();
     ex.tests = ex.tests.filter(t => t.kind !== 'reference');
     const r = await gradeTests(ex, { project: JSON.parse(starterProject(ex, { lang }).get('silinx.json')), files: starterProject(ex, { lang }) });
     assert.deepEqual(r.design, { verdict: null, messages: [], warnings: [] }, lang);
-    assert.deepEqual(r.tests.map(t => [t.id, t.verdict, t.messages]), [['count', 'WA', ['cycle 0 (vectors line 3): q is XXXX, expected 0000']],
+    assert.deepEqual(r.tests.map(t => [t.id, t.verdict, t.messages]), [['count', 'WA', [`cycle 0 (vectors line 3): q is ${z.toUpperCase().repeat(4)}, expected 0000`]],
       ['bench', 'WA', ['after ten counts q is x at 112 ns (tb/tb_counter4.v line 9)']]], lang);
   }
   assert.equal(starterProject(counterExercise(), { lang: 'verilog' }).get('src/counter4.v'),

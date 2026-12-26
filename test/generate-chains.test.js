@@ -79,7 +79,7 @@ for (const [lang, kinds] of [['verilog', VERILOG], ['vhdl', VHDL]]) {
         const { text: v, warnings } = synthesisInput(elaborate(compile([{ path: file(lang), text: design[lang](body(N), p) }]), 'chain'));
         assert.deepEqual(warnings, []);
         const line = first + Math.min(p, N);
-        assert.match(v, new RegExp(`// assign_${line} \\(${file(lang)}:${line}\\)\\n  always @\\* begin\\n    y <?= 8'h${ref(p).toString(16)};\\n  end\\nendmodule`), v);
+        assert.match(v, new RegExp(`// assign_${line} \\(${file(lang)}:${line}\\)\\n  always_comb begin\\n    y <?= 8'h${ref(p).toString(16)};\\n  end\\nendmodule`), v);
       }
     });
   }

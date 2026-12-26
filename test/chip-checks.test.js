@@ -322,10 +322,10 @@ test('#11127 micro80-fpga: its reset made by boot, its memory\'s contents and it
     `${cpu}:215 Memory <cpu.rbank> (16 x 8) becomes 128 flip-flops on a chip, about 4900 um2 on SKY130.`,
     `${top}:52 Memory <memory> (1024 x 8) becomes 8192 flip-flops on a chip, about 0.31 mm2 on SKY130.`,
     `${top}:52 The design's written memories hold 8320 bits, all flip-flops on a chip: at most 8192.`,
-    boot(top, 42, 11, 'cpu.ir, cpu.ucode, cpu.uc_addr, cpu.uc_ret_addr and 7 more'), `${cpu}:207 ${start('cpu.do')}`,
+    boot(top, 42, 11, 'cpu.ir, cpu.ucode, cpu.uc_addr, cpu.uc_ret_addr and 7 more'), `${cpu}:263 ${start('cpu.daa_res9')}`, `${cpu}:217 ${start('cpu.flag_reg')}`,
     `${top}:52 Memory <memory> is written and has first contents, which a chip loses: make it a constant, or have the design write them after its reset.`,
     `${top}:58 ${start('digits')}`, `${top}:59 ${start('leds')}`, `${top}:60 ${start('count')}`, `src/sevenseg.vhd:24 ${start('display.count')}`, `src/sevenseg.vhd:25 ${start('display.sel')}`,
-    `${cpu}:200 ${start('cpu.t2')}`, `${top}:61 ${start('flag')}`], []]);
+    `${cpu}:200 ${start('cpu.t2')}`, `${top}:61 ${start('flag')}`, `${cpu}:244 ${start('cpu.reg_aux_cy')}`], []]);
 });
 
 // the example with a reset from an input, rst, in place of its counter's, as the study's chip versions: `edits` of its top, those of its display's
