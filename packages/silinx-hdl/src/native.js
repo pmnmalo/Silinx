@@ -56,11 +56,12 @@ function primitive(name, params, ports, proj, lib) {
   // drive outputs one delta later. The comparison is with the value last scheduled in this time step
   // (not the current one): the process can run twice in a delta (an input written by a glue process
   // in the same delta), and a second result equal to the current value must still replace the
-  // pending one, as a VHDL signal assignment replaces the projected transaction.
+  // pending one, as a VHDL signal assignment replaces the projected transaction. A net of several drivers
+  // shows their resolved value: there it is with this primitive's own last one, none at the start.
   const set = (sim, sigs, b) => {
     for (const s of sigs) {
       const p = proj.get(s);
-      const cur = p && p[0] === sim.stamp ? p[1] : s.val.w !== 1 ? -1 : bit(s.val);
+      const cur = p && (s.res || p[0] === sim.stamp) ? p[1] : s.res || s.val.w !== 1 ? -1 : bit(s.val);
       if (cur !== b) { sim.nba({ sig: s, whole: true }, VAL[b]); proj.set(s, [sim.stamp, b]); }
     }
   };
