@@ -8,6 +8,7 @@
 //     (compareTrace: the first divergence), MDB's side (mdbCommands, a program's command file; parseMdbLog, its output
 //     read back into rows)
 import { createHash } from 'node:crypto';
+import { comparison } from './pic24-known-lib.mjs';
 
 export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const hx = (v, n = 2) => v.toString(16).padStart(n, '0');
@@ -82,13 +83,14 @@ export function divergenceText(name, { row, before, diffs }) {
 }
 
 /**
- * A chip's traces, { CORE, silinxRow, formatTrace, parseTrace, compareTrace, mdbReads, mdbCommands, parseMdbLog }.
+ * A chip's traces, { CORE, silinxRow, formatTrace, parseTrace, compareTrace, differences, mdbReads, mdbCommands, parseMdbLog }.
  * device: its name in MPLAB X; title: its traces' first line; core: every program's registers, by name, PCL first (the
  * PC's high bits are at no address); ram: the file registers a row has too, { from, bytes }; address: a register's
  * address by its name; load(hex): the emulator with a .hex, after its power-on; step(mcu): one step of it, true for an
- * interrupt's entry (no instruction run).
+ * interrupt's entry (no instruction run); secondWord(cpu, at): whether the word at an address is a two-word instruction's
+ * second, for a chip that has them.
  */
-export function byteTracer({ device, title, core, ram, address, load, step }) {
+export function byteTracer({ device, title, core, ram, address, load, step, secondWord = null }) {
   const CORE = [...core, ...Array.from({ length: ram.bytes }, (_, i) => `R${hx(ram.from + i)}`)];
 
   /** Silinx's state as a row. */
@@ -134,24 +136,30 @@ export function byteTracer({ device, title, core, ram, address, load, step }) {
   /**
    * The program (its .hex) run in the emulator against a reference trace (parseTrace's): after the reset, then after
    * each of MPLAB X's steps. Silinx's step is an instruction or an interrupt's entry; when it was an entry and its PC is
-   * not MPLAB X's, MDB's step had the handler's first instruction too: one more. { rows (compared), divergence: null, or
-   * { row, before (the PC before it), diffs: [{ column, mplab, silinx }] } }.
+   * not MPLAB X's, MDB's step had the handler's first instruction too: one more. A skip over a two-word instruction (a
+   * PIC18's) is a step more in MPLAB X, at the second word, run as a NOP: Silinx's state after the skip is compared with
+   * both rows, the PC with the second. Each row: { row, before (the PC before it), diffs: [{ column, mplab, silinx }] }, to
+   * the end or to a PC that is not MPLAB X's.
    */
-  function compareTrace(hex, ref) {
-    const mcu = load(hex), cols = [...CORE, ...ref.watch];
-    let before = null;
+  function* walk(hex, ref) {
+    const mcu = load(hex), { cpu } = mcu, cols = [...CORE, ...ref.watch];
+    let before = null, second = false;
     for (let row = 0; row < ref.rows.length; row++) {
       const want = ref.rows[row];
-      if (row) {
-        before = mcu.cpu.pc;
-        if (step(mcu) && (mcu.cpu.pc & 0xff) !== want[0]) step(mcu);
+      if (second) second = false;
+      else if (row) {
+        before = cpu.pc;
+        if (step(mcu) && (cpu.pc & 0xff) !== want[0]) step(mcu);
+        second = secondWord !== null && want[0] === ((before + 4) & 0xff) && cpu.pc === before + 6 && ref.rows[row + 1]?.[0] === (cpu.pc & 0xff) && secondWord(cpu, before + 4);
       }
       const got = silinxRow(mcu, ref.watch);
+      if (second) got[0] = want[0];
       const diffs = cols.flatMap((column, i) => (got[i] === want[i] ? [] : [{ column, mplab: want[i], silinx: got[i] }]));
-      if (diffs.length) return { rows: row, divergence: { row, before, diffs } };
+      yield { row, before, diffs };
+      if (got[0] !== want[0]) return;
     }
-    return { rows: ref.rows.length, divergence: null };
   }
+  const { compareTrace, differences } = comparison(walk);
 
   /** What MDB reads, a row's: the core's registers one by one, the RAM's in one examine, then each watched register. */
   const mdbReads = (watch = []) => [...core.map((name) => ({ name, addr: address(name), n: 1 })), { name: 'RAM', addr: ram.from, n: ram.bytes },
@@ -192,5 +200,5 @@ export function byteTracer({ device, title, core, ram, address, load, step }) {
     });
   }
 
-  return { CORE, silinxRow, formatTrace, parseTrace, compareTrace, mdbReads, mdbCommands, parseMdbLog };
+  return { CORE, silinxRow, formatTrace, parseTrace, compareTrace, differences, mdbReads, mdbCommands, parseMdbLog };
 }

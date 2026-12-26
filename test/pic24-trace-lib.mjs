@@ -4,12 +4,14 @@
 // MDB: scripts/pic24-mplab-traces.mjs, by the user on a computer with MPLAB X, never in CI) and in silinx-pic24; their
 // traces compared, row by row: the PC, W0-W15, SR, RCOUNT and the SFRs a program watches.
 //   - the trace's format: formatTrace / parseTrace (traces/<program>.trace, one row a step, hexadecimal columns)
-//   - Silinx's side: silinxRow, compareTrace (the first divergence: its row, the PC before it, each column that differs)
+//   - Silinx's side: silinxRow, compareTrace (the first divergence: its row, the PC before it, each column that differs),
+//     differences (every one, for the known ones' list: test/pic24-known-lib.mjs)
 //   - MDB's side: mdbCommands (the command file of one program), parseMdbLog (its output read back into rows)
 //   - tracer: all of it for another 16-bit chip (the dsPIC33's, test/pic24-dspic-trace-lib.mjs, #10949); this file's
 //     own functions are the PIC24's
 // It imports the package alone (silinx-pic24's own tests, test/pic24-*.test.js, run with it by its release workflow).
 import { createHash } from 'node:crypto';
+import { comparison } from './pic24-known-lib.mjs';
 import { Pic24Node } from '../packages/silinx-pic24/src/index.js';
 import { REGISTERS } from '../packages/silinx-pic24/src/gb610-names.js';
 
@@ -51,7 +53,7 @@ export function divergenceText(name, d) {
 }
 
 /**
- * A 16-bit chip's traces, { formatTrace, parseTrace, silinxRow, compareTrace, mdbReads, mdbCommands, parseMdbLog }.
+ * A 16-bit chip's traces, { formatTrace, parseTrace, silinxRow, compareTrace, differences, mdbReads, mdbCommands, parseMdbLog }.
  * device: its name in MPLAB X; title: its traces' first line; Node: its emulator, new Node({ hex }).cpu; address: a
  * watched SFR's address by its name.
  */
@@ -109,31 +111,40 @@ export function tracer({ device, title, Node, address }) {
    * The program (`hex`: its Intel HEX) run in the emulator against a reference trace (`ref`: parseTrace's): the state
    * after the reset, then after each of MPLAB X's steps. Silinx's step is one instruction, an exception's entry or a
    * REPEAT's iteration: when its PC and RCOUNT are not yet MPLAB X's and its step was an entry or an iteration, it steps
-   * again (ALIGN at most). { rows (compared), steps (Silinx's), divergence: null, or { row, before (the PC before it),
-   * diffs: [{ column, mplab, silinx }] } }.
+   * again (ALIGN at most); when its next step is an entry to MPLAB X's PC, MDB's step had the trap's entry with the
+   * instruction that caused it. A skip over a two-word instruction is a step more in MPLAB X, at the second word, run as a NOP:
+   * Silinx's state after the skip is compared with both rows, the PC with the second. Each row: { row, steps (Silinx's),
+   * before (the PC before it), diffs: [{ column, mplab, silinx }] }, to the end or to a PC that is not MPLAB X's.
    */
-  function compareTrace(hex, ref) {
-    const node = new Node({ hex });
-    const cpu = node.cpu;
-    let steps = 0, before = null;
+  function* walk(hex, ref) {
+    const { cpu } = new Node({ hex }), cols = [...CORE, ...ref.watch];
+    let steps = 0, before = null, second = false;
     for (let r = 0; r < ref.rows.length; r++) {
       const want = ref.rows[r];
-      if (r > 0) {
+      if (second) second = false;
+      else if (r > 0) {
         before = cpu.pc;
         let s = step(cpu), extra = 0;
         steps++;
-        while ((cpu.pc !== want[0] || cpu.mem[RCOUNT >> 1] !== want[CORE.indexOf('RCOUNT')]) && (s.entry || s.repeating) && extra++ < ALIGN) {
+        while ((cpu.pc !== want[0] || (!s.entry && cpu.mem[RCOUNT >> 1] !== want[CORE.indexOf('RCOUNT')])) && (s.entry || s.repeating) && extra++ < ALIGN) {
           s = step(cpu);
           steps++;
         }
+        second = want[0] === before + 4 && cpu.pc === before + 6 && ref.rows[r + 1]?.[0] === cpu.pc && cpu.progWord(want[0]) >>> 16 === 0;
       }
-      const got = silinxRow(cpu, ref.watch);
-      const cols = [...CORE, ...ref.watch];
+      let got = silinxRow(cpu, ref.watch);
+      if (second) got[0] = want[0];
+      else if (r > 0 && got[0] !== want[0]) {   // (a trap's entry in the step of the instruction that caused it)
+        const s = step(cpu);
+        steps++;
+        if (s.entry && cpu.pc === want[0]) got = silinxRow(cpu, ref.watch);
+      }
       const diffs = cols.flatMap((column, i) => (got[i] !== want[i] ? [{ column, mplab: want[i], silinx: got[i] }] : []));
-      if (diffs.length) return { rows: r, steps, divergence: { row: r, before, diffs } };
+      yield { row: r, steps, before, diffs };
+      if (got[0] !== want[0]) return;
     }
-    return { rows: ref.rows.length, steps, divergence: null };
   }
+  const { compareTrace, differences } = comparison(walk);
 
   // ---- MDB's side
 
@@ -195,8 +206,8 @@ export function tracer({ device, title, Node, address }) {
     return out;
   }
 
-  return { formatTrace, parseTrace, silinxRow, compareTrace, mdbReads, mdbCommands, parseMdbLog };
+  return { formatTrace, parseTrace, silinxRow, compareTrace, differences, mdbReads, mdbCommands, parseMdbLog };
 }
 
-export const { formatTrace, parseTrace, silinxRow, compareTrace, mdbReads, mdbCommands, parseMdbLog } =
+export const { formatTrace, parseTrace, silinxRow, compareTrace, differences, mdbReads, mdbCommands, parseMdbLog } =
   tracer({ device: 'PIC24FJ1024GB610', title: 'silinx-pic24\'s reference trace (#5483)', Node: Pic24Node, address: sfrAddress });

@@ -1,9 +1,8 @@
 # MPLAB X's simulator as the dsPIC33EP512MU810's oracle (#10949)
 
 MPLAB X's simulator is to be `silinx-pic24/dspic`'s oracle, as it is the PIC24's ([its README](../pic24-mplab/README.md),
-#5483): the same `.hex` runs in both, and their traces are compared instruction by instruction. The traces were made with MPLAB X
-6.35.1 (2026-12-26) and are not here yet: how the test takes the differences below is being settled, and until then its
-comparisons are skipped.
+#5483): the same `.hex` runs in both, and their traces are compared instruction by instruction. The traces are MPLAB X 6.35.1's
+(2026-12-26); what is known to differ is in `known.txt`, each with its reason, and any other difference fails.
 
 - `src/<name>.s`: Silinx's own test programs (MIT, no Microchip code): `accumulators`, `multiply`, `prefetch`, `do`,
   `addressing` (modulo and bit-reversed), `flow33e` (the dsPIC33E's own instructions), `traps`, `trapdiv`, `trapstack`,
@@ -14,8 +13,8 @@ comparisons are skipped.
   trace holds its `.hex`'s SHA-256: one made of an older source is refused.
 - `traces/<name>.trace`: MPLAB X's reference traces, made on a computer with MPLAB X, never in CI.
 
-`test/pic24-dspic-mplab-oracle.test.js` compares the emulator with each trace and says the first divergence: its row, the
-PC of the instruction before it, and every column that differs. A divergence says only that the two differ: the family's
+`test/pic24-dspic-mplab-oracle.test.js` compares the emulator with each trace, row by row, up to its end or to where the PC
+goes another way. A difference says only that the two differ: the family's
 manuals are read before either is called wrong, and each becomes an issue of its own, fixed with a regression test when
 the emulator is.
 
@@ -53,7 +52,10 @@ The simulator's, by the documents:
 
 - W15 is 0x0800 after a reset, in every program: 0x1000 (DS70616G section 4.4.4; DS70000157G, W15's description).
 - DA and DL go down when a DO loop's last pass begins (`do` row 10): when the loop ends (DS70000157G section 2.16.3).
-- MPY of -1 by -1 does not set OB (`multiply` row 14): MPY affects OA and OB, and 1.0 is past bit 31 (DS70000157G, MPY).
+- MPY and MPY.N leave OA and OB clear when the product is past bit 31 (`multiply` rows 14, 41): both are affected
+  (DS70000157G, MPY and MPY.N). The next MAC sets them.
+- W6 * W6 in the mixed-sign mode is signed (`multiply` row 79): W4 and W6 are unsigned (DS70000157G section 4.21).
+- ED and EDAC change DC, N and C (`multiply` row 143): the accumulators' bits alone (DS70000157G, ED and EDAC).
 
 Ours by analogy, not the data sheet's: table 4-73 of DS70616G, which the emulator follows for a pointer that leaves its page
 (#10958), has no line for two cases. A write that goes below page 1 is taken as a read is: DSWPAG stays 1, the address is the
@@ -68,7 +70,8 @@ Open, neither called wrong; the emulator stays as it is:
 - DC of a word's operation (`prefetch`): the PIC24's README.
 - DIVF by W1 (`divfw1`): 0xFFFF in MPLAB X; 0x8000 with OV here. The manual does not say.
 - MAC in the unsigned mode (`multiply` row 48): MPLAB X extends bit 32 as a sign, here it is not; the manual speaks of the
-  signed product only.
+  signed product only. CORCON's US 3 (row 102), reserved, is signed or mixed there, unsigned here.
+- EDT (`do` rows 163, 177): DCOUNT is cleared in MPLAB X; set by the loop's last instruction, a turn more runs there.
 - An X prefetch from the Y data space (`spaces` row 10): an address error trap in MPLAB X; a read of 0 here. Not said.
 - CORCON's SFA written by a program (`sfrs` row 13): kept in MPLAB X, not here. An interrupt in a stack frame
   (`interrupts` row 25): SFA stays on in MPLAB X's handler, here it is cleared.

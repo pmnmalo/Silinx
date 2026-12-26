@@ -62,5 +62,5 @@ export function program(name) {
 }
 export const programNames = () => fs.readdirSync(path.join(DIR, 'src')).map((f) => f.replace(/\.s$/, '')).sort();
 
-export const { formatTrace, parseTrace, silinxRow, compareTrace, mdbReads, mdbCommands, parseMdbLog } =
+export const { formatTrace, parseTrace, silinxRow, compareTrace, differences, mdbReads, mdbCommands, parseMdbLog } =
   tracer({ device: 'dsPIC33EP512MU810', title: 'silinx-pic24/dspic\'s reference trace (#10949)', Node: DspicNode, address });

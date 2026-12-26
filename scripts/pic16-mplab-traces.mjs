@@ -9,6 +9,7 @@
 //   node scripts/pic16-mplab-traces.mjs [--chip PIC16F628A] [--mdb <mdb.sh or mdb.bat>] [--only alu,flow] [--work <folder>]
 //   node scripts/pic16-mplab-traces.mjs --commands [--work <folder>]   (MDB's command files written, MDB not run)
 //   node scripts/pic16-mplab-traces.mjs --parse <folder>               (the traces made again from a folder's MDB logs)
+//   node scripts/pic16-mplab-traces.mjs [--chip PIC16F628A] --known   (the differences as known.txt's lines, their reasons to write)
 import { makeTraces } from './pic24-mplab-traces.mjs';
 import { ORACLES } from '../test/pic24-pic16-trace-lib.mjs';
 

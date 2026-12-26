@@ -14,11 +14,15 @@ their traces are compared instruction by instruction: the PC, W0-W15, SR, RCOUNT
 - `programs.json`: the programs, in order, with the SFRs each watches (`watch`, `gb610-names.js`' names; never a
   register a read changes, a receive buffer).
 - `traces/<name>.trace`: MPLAB X's reference traces, made by `scripts/pic24-mplab-traces.mjs` on a computer with MPLAB
-  X, never in CI. Until a program has one, its comparison is skipped, and says why.
+  X, never in CI.
+- `known.txt`: what is known to differ, by program, rows and register, both values and the reason: `open` (its issue named)
+  or `simulator` (the document that says so). Any other difference fails, and so does a line that is not true any more.
+  `node scripts/pic24-mplab-traces.mjs --known` writes the lines of what differs now; the reasons are a person's to write
+  (`test/pic24-known-lib.mjs` has the format).
 
-`test/pic24-mplab-oracle.test.js` compares the emulator with each trace and says the first divergence: its row, the PC
-of the instruction before it, and every column that differs. `test/xc16-pic24-trace-programs.test.js` checks the
-committed `.hex` files are Silinx's XC16's build of the sources. Every divergence found becomes an issue of its own,
+`test/pic24-mplab-oracle.test.js` compares the emulator with each trace, row by row, up to its end or to where the PC
+goes another way (`end` in `known.txt`); each test's name has the rows compared. `test/xc16-pic24-trace-programs.test.js` checks the
+committed `.hex` files are Silinx's XC16's build of the sources. Every fault found becomes an issue of its own,
 fixed with a regression test.
 
 ## Making the reference traces
@@ -54,15 +58,15 @@ reads them again once the reading is adjusted (`parseMdbLog`, `test/pic24-trace-
 A row of the emulator is the state after its `step()`: one instruction, one iteration of a REPEAT, or an exception's
 entry (no instruction run, its PC pushed). MDB's `stepi` may run an exception's entry with its handler's first
 instruction, or a whole REPEAT, as one step: where the emulator's PC and RCOUNT are not yet MPLAB X's after such a step,
-it steps again (`compareTrace`). Any other difference is a divergence.
+it steps again; and a trap's entry with the instruction that caused it. A skip over two words is a row more in MPLAB X, at the
+second word, run as a NOP. Any other difference is one.
 
 The programs run with the JTAG port off (FICD) and the watchdog off (FWDT); the oscillator is the reset's (FRC through
 its postscaler). The analog inputs have no voltage (the ADC reads what the simulator's pins give, with no stimulus).
 
 ## What MPLAB X 6.35.1 gave
 
-16 programs, 1611 instructions (2026-12-26); `bits`, `flow`, `gpio`, `pps` and `osc` are the same to the end. The traces are
-not here yet: how the test takes the differences below is being settled. No difference is called the simulator's or the
+16 programs, 1611 instructions (2026-12-26); `bits`, `flow`, `gpio`, `pps` and `osc` are the same to the end. No difference is called the simulator's or the
 emulator's: all are open (#10960, #10961), and the emulator stays as it is.
 
 - DC of a word's operation (`alu` row 71, `shift` 15, `move` 37, `muldiv` 37): the carry out of bit 3 in MPLAB X, of bit 7

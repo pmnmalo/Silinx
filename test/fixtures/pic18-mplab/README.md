@@ -1,9 +1,8 @@
 # MPLAB X's simulator as the PIC18F452's oracle (#10878)
 
 MPLAB X's simulator is to be `silinx-pic24/pic18`'s oracle, as it is the PIC24's ([its README](../pic24-mplab/README.md),
-#5483). The traces were made with MPLAB X
-6.35.1 (2026-12-26) and are not here yet: how the test takes the differences below is being settled, and until then its
-comparisons are skipped.
+#5483). The traces are MPLAB X 6.35.1's
+(2026-12-26); what is known to differ is in `known.txt`, each with its reason, and any other difference fails.
 
 - `src/<name>.asm`: Silinx's own test programs (MIT, no Microchip code): `alu`, `ccp`, `flow`, `interrupts`, `memory`,
   `ports`, `reset`, `sfrs`, `tables`, `timers`, `usart`: every instruction but SLEEP. `watch` names the registers a

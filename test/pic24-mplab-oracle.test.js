@@ -1,8 +1,8 @@
 // MPLAB X's simulator as silinx-pic24's oracle (#5483, test/pic24-trace-lib.mjs): Silinx's own programs
 // (test/fixtures/pic24-mplab: every instruction class, the addressing modes, the interrupts and traps, each peripheral of
 // #5481) run in the emulator against the traces MPLAB X's simulator made of the same .hex (traces/<name>.trace, by
-// scripts/pic24-mplab-traces.mjs on the user's computer): row by row, the PC, W0-W15, SR, RCOUNT and the watched SFRs, the
-// first divergence said. A program with no trace yet is skipped, said why. The trace's format, the comparison (its
+// scripts/pic24-mplab-traces.mjs on the user's computer): row by row, the PC, W0-W15, SR, RCOUNT and the watched SFRs; the
+// known differences are listed with their reasons (known.txt), any other one fails. The trace's format, the comparison (its
 // alignment of MDB's steps with the emulator's), MDB's command files and the reading of its output are tested here on
 // traces made from the emulator itself. The package's own test (it imports the package alone).
 import { test } from 'node:test';
@@ -14,7 +14,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Pic24Node } from '../packages/silinx-pic24/src/index.js';
 import { MNEMONICS } from '../packages/silinx-pic24/src/asm.js';
-import { CORE, formatTrace, parseTrace, silinxRow, compareTrace, divergenceText, mdbCommands, mdbReads, parseMdbLog, sfrAddress, sha256 } from './pic24-trace-lib.mjs';
+import { CORE, formatTrace, parseTrace, silinxRow, compareTrace, differences, divergenceText, mdbCommands, mdbReads, parseMdbLog, sfrAddress, sha256 } from './pic24-trace-lib.mjs';
+import { checkKnown, oracleFolder, strangers } from './pic24-known-lib.mjs';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'pic24-mplab');
 const PROGRAMS = JSON.parse(fs.readFileSync(path.join(DIR, 'programs.json'), 'utf8')).programs;
@@ -178,15 +179,16 @@ test('#5483 MDB\'s output read back: the rows of an address-and-words or a words
   assert.throws(() => parseMdbLog('Error: unknown command', []), /no row in MDB's output/);
 });
 
-// the reference traces, MPLAB X's (a program with none yet: skipped)
+// the reference traces, MPLAB X's: any difference that known.txt does not list, with its reason, fails
+const ORACLE = oracleFolder(DIR);
+test('#5483 each program has its trace, and known.txt names no other', () => {
+  assert.deepEqual([PROGRAMS.filter((p) => ORACLE.traceOf(p.name) === null).map((p) => p.name), strangers(ORACLE.known, PROGRAMS.map((p) => p.name))], [[], []]);
+});
 for (const p of PROGRAMS) {
-  const file = path.join(DIR, 'traces', `${p.name}.trace`);
-  const why = fs.existsSync(file) ? false : `no reference trace yet: node scripts/pic24-mplab-traces.mjs on a computer with MPLAB X (test/fixtures/pic24-mplab/README.md)`;
-  test(`#5483 ${p.name}: silinx-pic24 as MPLAB X's simulator, step by step`, { skip: why }, () => {
-    const ref = parseTrace(fs.readFileSync(file, 'utf8'), `${p.name}.trace`);
-    assert.equal(ref.hex, p.sha256, `${p.name}.trace was made of another build of ${p.name}.hex: made again`);
-    assert.deepEqual(ref.watch, p.watch, `${p.name}.trace watches programs.json's SFRs`);
-    const r = compareTrace(hexOf(p.name), ref);
-    assert.equal(r.divergence, null, r.divergence && divergenceText(`${p.name}.trace`, r.divergence));
+  test(`#5483 ${p.name}: silinx-pic24 as MPLAB X's simulator but for the known differences, ${ORACLE.title(p.name)}`, () => {
+    const ref = parseTrace(ORACLE.traceOf(p.name), `${p.name}.trace`);
+    assert.equal(ref.hex, p.sha256, `${p.name}.trace was made of another ${p.name}.hex: made again`);
+    assert.deepEqual(ref.watch, p.watch);
+    assert.deepEqual(checkKnown(ORACLE.known, p.name, differences(hexOf(p.name), ref)), []);
   });
 }
