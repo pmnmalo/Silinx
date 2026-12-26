@@ -11,7 +11,7 @@ export const MU810 = {
   flashEnd: 0x0557fe, sfrEnd: 0x0fff, ramStart: 0x1000, dataBytes: 0xe000, devid: null, corcon: 0x0020, ySpace: [0x9000, 0xdfff],
   ints: {
     INTCON1: 0x08c0, INTCON2: 0x08c2, INTCON3: 0x08c4, INTCON4: 0x08c6, INTTREG: 0x08c8, IFS0: 0x0800, IEC0: 0x0820, IPC0: 0x0840,
-    words: 9, irqs: 143, intcon4: 0x0001,
+    words: 9, irqs: 143, intcon3: 0x0070, intcon4: 0x0001,
     // (IPC19 and IPC25-28 not there)
     ipc: Object.assign(new Array(36).fill(0x4444), { 15: 0x0444, 16: 0x4440, 18: 0x4040, 19: 0, 20: 0x4440, 21: 0x4400, 25: 0, 26: 0, 27: 0, 28: 0, 29: 0x4400, 33: 0x4404, 35: 0x0444 }),
   },
