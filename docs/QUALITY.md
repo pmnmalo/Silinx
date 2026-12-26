@@ -2,7 +2,7 @@
 
 How small and how fast are the circuits the Silinx toolchain generates (Yosys synthesis, nextpnr's
 pack, place and route), against Xilinx ISE 14.7 (XST, map, par) on the same designs? The designs are
-the open-source ones of the [design corpus](../test/designs-corpus/README.md) (CPUs, peripherals,
+the open-source ones of the [design corpus](https://github.com/pmnmalo/Silinx/blob/main/test/designs-corpus/README.md) (CPUs, peripherals,
 crypto, benchmarks), each built by both flows for the same chip, the XC3S1200E-FG320 (Nexys2-1200),
 with the same top (a design with more ports than the package has pins goes through the same I/O
 wrapper in both).

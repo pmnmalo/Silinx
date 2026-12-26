@@ -1,5 +1,5 @@
 // The command-line tools the user's guide documents (`node <path>.mjs` in docs/user/) run from a release zip (#6235):
-// none of them imports, directly or through the modules it imports, a file the release leaves out (scripts/package-release.mjs
+// none of them imports, directly or through the modules it imports, a file the release leaves out (scripts/zip-trim.mjs
 // NOT_RELEASED: test/, the toolchain's test/, research/…). open-flow.mjs imported test/designs-corpus/lib.mjs, and failed
 // from the zip with "Cannot find module".
 import { test } from 'node:test';
@@ -7,12 +7,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NOT_RELEASED } from '../scripts/zip-trim.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rd = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
-
-// the release's rule, read from the script that packages it (it runs when imported)
-const NOT_RELEASED = new RegExp(/\nconst NOT_RELEASED = \/(.+)\/;\n/.exec(rd('scripts/package-release.mjs'))[1]);
 
 /** The tools docs/user/ tells the user to run: their paths. */
 function documentedTools() {

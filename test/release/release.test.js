@@ -49,6 +49,7 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf
 // appMB 166 → 172 (#10177, Pedro's decision): the repository's own files grew by 6.4 MB since 2026-12-08 (core/ 2.1, the
 // CHANGELOG 1.3, packages/ 1.3, docs/ 0.8, web/ 0.7…; no dependency changed version) and took the unzipped app to 166.7 MB,
 // the zip 54.5 MB, within its 56 MB (2026-12-24)
+// docs/research/, docs/audits/ and scripts/licences/ left out (#10422): the zip 56.4 → 55.6 MB, unzipped 169.5 MB (2026-12-26)
 const BUDGET = { zipMB: 56, appMB: 172 };
 
 const has = (cmd) => { try { execFileSync(cmd, ['-v'], { stdio: 'ignore' }); return true; } catch { return false; } };
@@ -133,6 +134,8 @@ test('release zip: the launchers are executable (Linux, macOS) and the Windows o
 });
 
 test('release zip: the device measurements left out, the bit database the app reads kept (#1541)', { skip: SKIP }, () => {
+  // (records and what THIRD-PARTY-NOTICES.md is made from, #10422: test/zip-trim.test.js checks that nothing needs them)
+  for (const f of ['docs/research', 'docs/audits', 'scripts/licences']) assert.equal(exists(f), false, `${f} not packaged`);
   assert.equal(exists('packages/silinx-fpga/research/s3e-device/data'), false, 'packages/silinx-fpga/research/s3e-device/data (#3) not packaged');
   // (the guide in it, its pages and their pictures: #4556)
   for (const f of ['docs/user/en/README.md', 'docs/images/hero.webp']) assert.ok(exists(f), f);

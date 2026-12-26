@@ -111,7 +111,7 @@ export function qualityPage(res, { epfl = null } = {}) {
   L.push('# Quality of the Silinx toolchain against Xilinx ISE', '');
   L.push('How small and how fast are the circuits the Silinx toolchain generates (Yosys synthesis, Silinx\'s',
     'pack, place and route), against Xilinx ISE 14.7 (XST, map, par) on the same designs? The designs are',
-    'the open-source ones of the [design corpus](../test/designs-corpus/README.md) (CPUs, peripherals,',
+    'the open-source ones of the [design corpus](https://github.com/pmnmalo/Silinx/blob/main/test/designs-corpus/README.md) (CPUs, peripherals,',
     'crypto, benchmarks), each built by both flows for the same chip, the XC3S1200E-FG320 (Nexys2-1200),',
     'with the same top (a design with more ports than the package has pins goes through the same I/O',
     'wrapper in both).', '');
@@ -182,7 +182,7 @@ export function qualityPage(res, { epfl = null } = {}) {
       if (r.silinxHigh?.error && r.silinxHigh.error !== r.silinx?.error) L.push(`- ${r.name}, ${N.err2}: ${code(r.silinxHigh.error)}`);
       if (r.ise?.error) L.push(XST_CANNOT.test(r.ise.error) ? `- ${r.name}: XST cannot read it (${code(r.ise.error)}); Silinx reads it.` : `- ${r.name}, ISE: ${code(r.ise.error)}`);
     }
-    if (res.notBuilt?.length) L.push(`- ${res.notBuilt.join(', ')}: Silinx cannot read or synthesize ${res.notBuilt.length > 1 ? 'them' : 'it'} yet (the design corpus's [results](../test/designs-corpus/README.md)), so neither flow was compared.`);
+    if (res.notBuilt?.length) L.push(`- ${res.notBuilt.join(', ')}: Silinx cannot read or synthesize ${res.notBuilt.length > 1 ? 'them' : 'it'} yet (the design corpus's [results](https://github.com/pmnmalo/Silinx/blob/main/test/designs-corpus/README.md)), so neither flow was compared.`);
   }
   L.push(...pageEnd(res, epfl));
   return L.join('\n');
@@ -290,7 +290,7 @@ function goalsPage(res, epfl) {
   L.push('# Quality of the Silinx toolchain against Xilinx ISE', '');
   L.push('How small and how fast are the circuits the Silinx toolchain generates (Yosys synthesis, nextpnr\'s',
     'pack, place and route), against Xilinx ISE 14.7 (XST, map, par) on the same designs? The designs are',
-    'the open-source ones of the [design corpus](../test/designs-corpus/README.md) (CPUs, peripherals,',
+    'the open-source ones of the [design corpus](https://github.com/pmnmalo/Silinx/blob/main/test/designs-corpus/README.md) (CPUs, peripherals,',
     'crypto, benchmarks), each built by both flows for the same chip, the XC3S1200E-FG320 (Nexys2-1200),',
     'with the same top (a design with more ports than the package has pins goes through the same I/O',
     'wrapper in both).', '');
@@ -345,7 +345,7 @@ function goalsPage(res, epfl) {
   }
   if (notes.length || res.notBuilt?.length) {
     L.push('', '## Not built by one of the flows', '', ...notes);
-    if (res.notBuilt?.length) L.push(`- ${res.notBuilt.join(', ')}: Silinx cannot read or synthesize ${res.notBuilt.length > 1 ? 'them' : 'it'} yet (the design corpus's [results](../test/designs-corpus/README.md)), so neither flow was compared.`);
+    if (res.notBuilt?.length) L.push(`- ${res.notBuilt.join(', ')}: Silinx cannot read or synthesize ${res.notBuilt.length > 1 ? 'them' : 'it'} yet (the design corpus's [results](https://github.com/pmnmalo/Silinx/blob/main/test/designs-corpus/README.md)), so neither flow was compared.`);
   }
   if (missing.length) {
     L.push('', '## Not measured yet', '', 'The builds this run did not reach before its deadline, made by the next run:', '');
