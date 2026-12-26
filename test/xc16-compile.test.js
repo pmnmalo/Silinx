@@ -16,8 +16,10 @@ const FILES = ['uart_fpga_pic24.sys.json', 'pic/lcd_uart.asm', 'pic/lcd_uart.hex
   'pic/notes.txt', 'pic/build/x.c', 'pic2/other.c', 'fpga/uart.vhd'];
 
 test('#5482 the device: the Explorer 16/32\'s PIC24FJ1024GB610, its family\'s linker script; -O1 the free licence\'s; a heap; the image', () => {
-  assert.deepEqual(XC16_DEVICES, { 'explorer-1632': { mcpu: '24FJ1024GB610', family: 'PIC24F', gld: 'p24FJ1024GB610.gld' } });
+  assert.deepEqual(XC16_DEVICES, { 'explorer-1632': { mcpu: '24FJ1024GB610', family: 'PIC24F', gld: 'p24FJ1024GB610.gld', asm: true },
+    'explorer-1632-dspic33': { mcpu: '33EP512MU810', family: 'dsPIC33E', gld: 'p33EP512MU810.gld', asm: false } });   // (#11044)
   assert.equal(`PIC${XC16_DEVICES['explorer-1632'].mcpu}`, mcuBoard('explorer-1632').mcu, 'the board\'s microcontroller');
+  assert.equal(`dsPIC${XC16_DEVICES['explorer-1632-dspic33'].mcpu}`, mcuBoard('explorer-1632-dspic33').mcu);
   assert.deepEqual([XC16_OPT, XC16_HEAP, XC16_IMAGE], ['-O1', 512, 'silinx/xc16:2.10']);
   assert.equal(isPic24(PIC), true);
   assert.equal(isPic24({ ...PIC, board: 'arduino-uno' }), false);

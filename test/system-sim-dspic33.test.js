@@ -109,7 +109,7 @@ test('#5506 its UART through its link to a terminal: a program echoes', () => {
 test('#5506 a firmware that is no .hex: refused, by the engine and by Check Bench', () => {
   const elf = new Dspic33Board({ board: ID, firmware: fw('', 'dspic/a.elf') });
   assert.deepEqual([elf.finished, elf.messages()], ['error', [{ kind: 'error', time: 0, text: 'its firmware dspic/a.elf: dspic/a.elf is not a .hex' }]]);
-  assert.deepEqual(checkSystem(one({ firmware: 'dspic/a.elf' }), { files: ['dspic/a.elf'] }).map((d) => [d.severity, d.message]), [['error', 'dspic: its firmware dspic/a.elf is not a .hex']]);
+  assert.deepEqual(checkSystem(one({ firmware: 'dspic/a.elf' }), { files: ['dspic/a.elf'] }).map((d) => [d.severity, d.message]), [['error', 'dspic: its firmware dspic/a.elf is not a .hex (XC16\'s Intel HEX)']]);
 });
 
 test('#5506 the mikroBUS limits, errors of Check Bench, in Portuguese too: no I²C on either socket, no SPI on socket B; RG2 an input only', () => {
@@ -159,12 +159,12 @@ test('#5506 the circuit\'s part: its headers\' holes by its own module, P25 RB0;
   assert.deepEqual(names.filter((n) => /^R[A-G]\d+$/.test(n)).sort(), [...mcuBoard(ID).pins].sort());
 });
 
-test('#5506 its starter for XC16; its C built outside Silinx, its .hex loaded by hand, said', () => {
+test('#5506 its starter; its C built by Silinx (#11044) or outside it, its .hex loaded by hand, said', () => {
   const r = processorProject({ name: 'p' }, ID);
-  assert.match(r.writes[1].text, /an Explorer 16\/32 \(dsPIC33EP512MU810\) project, for Microchip's XC16[\s\S]*#define FCY 3685000UL[\s\S]*#pragma config FWDTEN = OFF[\s\S]*#pragma config JTAGEN = OFF[\s\S]*TRISAbits\.TRISA0 = 0;[\s\S]*LATAbits\.LATA0 \^= 1;/);
-  assert.equal(processorProjectText('p', ID, null), `Project 'p' made for the ${NAME}: its program dspic/main.c, which blinks its LED: build it with XC16 (in MPLAB X) and give the .hex as its Firmware.`);
+  assert.match(r.writes[1].text, /an Explorer 16\/32 \(dsPIC33EP512MU810\) project\.[\s\S]*Build it \(Implement ▸ Build\)[\s\S]*#define FCY 3685000UL[\s\S]*#pragma config FWDTEN = OFF[\s\S]*#pragma config JTAGEN = OFF[\s\S]*TRISAbits\.TRISA0 = 0;[\s\S]*LATAbits\.LATA0 \^= 1;/);
+  assert.equal(processorProjectText('p', ID, r.firmware), `Project 'p' made for the ${NAME}: its program dspic/main.c, which blinks its LED: Implement's Build makes its firmware dspic/build/dspic.hex.`);
   const plan = (firmware, files) => systemBuildPlan(one({ firmware }), { files, exists: new Set(files) }).nodes[0];
-  assert.deepEqual([plan(null, ['dspic/main.c']).state, plan(null, ['dspic/main.c']).reason], ['not buildable', 'Silinx has no C compiler for its dsPIC33EP512MU810: build its C with XC16 (in MPLAB X) and give the .hex as its Firmware']);
+  assert.deepEqual([plan(null, ['dspic/main.c']).state, plan(null, ['dspic/main.c']).reason], ['not built', 'no dspic/build/dspic.hex yet']);
   const given = plan('dspic/a.hex', ['dspic/main.c', 'dspic/a.hex']);
   assert.deepEqual([given.state, given.programmer, given.pickit], ['given', 'ipe', 'the board\'s own debugger (PKOB4)']);
   // (its own debugger, not a PICkit, as the PIC24's board, #10566)
