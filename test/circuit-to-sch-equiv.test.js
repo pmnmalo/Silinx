@@ -37,5 +37,9 @@ test('#10947 the analog examples: what Convert to Schematic says of each, its ca
   assert.deepEqual(Object.fromEntries(await Promise.all(ANALOG_ORDER.map(async (n) => [n, await said(n)]))), {
     'rc-circuit': ["the circuit 'bench' has no LED nor display: a schematic of it would have no output"],
     'oscillator-circuit': [without('OSC1 (Oscilloscope)'), without('C1 (Capacitor)')],
+    'debounce-circuit': ['B1 joins two nets that no output nor supply drives itself (LP1 tip, B1 pin 1 (1), FG1 OUT; R2 pin 1 (1), R1 pin 2 (2), B1 pin 2 (2), U1 pin 13 (6A), …): contacts in series cannot be converted'],
+    'pwm-circuit': ["the circuit 'bench' has no LED nor display: a schematic of it would have no output"],
+    'ladder-circuit': ["the circuit 'bench' has no LED nor display: a schematic of it would have no output"],
+    'nightlight-circuit': ["U1 (Dual comparator (LM393)) cannot be converted, and the circuit's logic reads its pin 2OUT"],
   });
 });
