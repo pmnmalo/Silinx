@@ -105,10 +105,11 @@ test('#8302 rename_module: a module\'s constraints files renamed with it, its de
   assert.deepEqual(await parts('rn'), [['basys2', 'rider', 'basys2/constraints/rider.ucf']]);
 });
 
-// `fn` with the disk's files made by a rename onto a path that `refuse(to)` says refused, as on a full disk
+// `fn` with the disk's files made by a rename onto a path that `refuse(to)` says refused, as on a full disk (`to` with /,
+// on Windows too)
 async function refusing(refuse, fn) {
   const real = fsp.rename;
-  fsp.rename = async (a, b) => { if (refuse(String(b))) throw Object.assign(new Error('no space left'), { code: 'ENOSPC' }); return real(a, b); };
+  fsp.rename = async (a, b) => { if (refuse(String(b).replaceAll('\\', '/'))) throw Object.assign(new Error('no space left'), { code: 'ENOSPC' }); return real(a, b); };
   try { return await fn(); } finally { fsp.rename = real; }
 }
 const VHD = (n) => `library ieee; use ieee.std_logic_1164.all;\nentity ${n} is port (clk : in std_logic; led : out std_logic); end;\narchitecture a of ${n} is begin led <= clk; end;\n`;
