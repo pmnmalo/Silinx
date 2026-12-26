@@ -23,7 +23,7 @@ for five minutes at most (a large design still gets the seeds Speed gives it), a
 minutes end it, the number of seeds tried depends on the computer's speed and load, so the same design can come out different on another computer or from one run to the next; the console says how many were tried. On the Spartan-6, Place & Route makes three placements at every Optimization, routes the connections of each one's slowest paths again on the pins of their LUTs that are reached soonest (a LUT's inputs are interchangeable: its equation is written for the pins it gets, and it computes the same function, #10332), and keeps the fastest (a period about 16 % shorter on average by ISE's timing, on eight designs): no clock and no path at a pad slower by Silinx's timing; the console gives the period before and after. A project made before these three is Fast (its Speed and Normal). Implement Design and Generate Programming File do not
 synthesize again while the synthesis is up to date (the design's sources, top, device and Optimization
 unchanged). For the **Basys2-100 and Basys2-250
-(XC3S100E / XC3S250E-CP132) and the Nexys2-500 and Nexys2-1200 (XC3S500E / XC3S1200E-FG320)**
+(XC3S100E / XC3S250E-CP132), the Nexys2-500 and Nexys2-1200 (XC3S500E / XC3S1200E-FG320) and the Pano Logic G1 (XC3S1600E-FG320)**
 Silinx also places and routes (nextpnr) and writes the bitstream: the device descriptions ship with
 Silinx, and the bitstreams it writes for the tested designs are byte for byte those ISE's bitgen writes for the same routing (ISE's DRC finds no error in them). The same holds in the
 local server for the Spartan-6 boards, the **Nexys3, the Atlys, the Mimas V2 and the EDGE Spartan 6** (XC6SLX16 / XC6SLX45-CSG324,

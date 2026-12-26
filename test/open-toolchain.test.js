@@ -59,18 +59,13 @@ test('openStatus: available for the Basys2, Nexys2, Nexys3 and Atlys parts; why 
   assert.equal(ok.part, 'xc3s250ecp132-4');
   assert.equal(ok.shipped, true);
   assert.match(ok.reason, /xc3s250ecp132-4: device description \(shipped with Silinx\) and bit database/);
-  // the other boards' parts (stage E): Basys2-100, Nexys2-500, Nexys2-1200
-  for (const [part, pkg] of [['xc3s100e', 'cp132'], ['xc3s500e', 'fg320'], ['xc3s1200e', 'fg320']]) {
+  // the other boards' parts (stage E): Basys2-100, Nexys2-500, Nexys2-1200, Pano Logic G1 (#10099)
+  for (const [part, pkg] of [['xc3s100e', 'cp132'], ['xc3s500e', 'fg320'], ['xc3s1200e', 'fg320'], ['xc3s1600e', 'fg320']]) {
     const s = OF.openStatus(DEV(part, pkg));
     assert.equal(s.available, true, `${part}: ${s.reason}`);
     assert.equal(s.shipped, true);
     assert.equal(OF.hasBitDatabase(part, pkg), true, part);
   }
-  // a Spartan-3E nextpnr has no chip database of (#10862)
-  const s1600 = OF.openStatus(DEV('xc3s1600e', 'fg320'));
-  assert.equal(s1600.available, false);
-  assert.equal(s1600.canBuild, false);
-  assert.equal(s1600.reason, 'nextpnr has no chip database for the xc3s1600e yet (only for the XC3S100E (CP132), XC3S250E (CP132), XC3S500E (FG320), XC3S1200E (FG320))');
   // same chip, another package: the pads of that package are not measured
   const tq = OF.openStatus(DEV('xc3s250e', 'tq144'));
   assert.equal(tq.available, false);
@@ -93,7 +88,9 @@ test('openStatus: available for the Basys2, Nexys2, Nexys3 and Atlys parts; why 
   assert.match(s3a.reason, /does not support the spartan3a family yet \(only the Spartan-3E XC3S100E \(CP132\), XC3S250E/);
   assert.equal(OF.hasBitDatabase('xc3s250e'), true);
   assert.equal(OF.hasBitDatabase('xc3s250e', 'tq144'), false);
-  assert.equal(OF.hasBitDatabase('xc3s1600e'), false);
+  // (the XC3S1600E's in its FG320, the Pano Logic G1's, #10099; no pads of its FG484)
+  assert.equal(OF.hasBitDatabase('xc3s1600e', 'fg320'), true);
+  assert.equal(OF.hasBitDatabase('xc3s1600e', 'fg484'), false);
 });
 
 test('openSteps: the chain up to the last step; an unknown step is refused', async () => {
@@ -149,7 +146,7 @@ test('toolchain configuration: the Silinx toolchain mode, its ISE for device des
   // (its families from the device database, as About Silinx's Toolchain row: not the Spartan-3E alone, #8609)
   assert.equal(st.reason, 'Silinx toolchain (no ISE): synthesis, place and route and bitstream by Silinx and Yosys, for Spartan-3E, Spartan-6, Artix-7, Spartan-7, Zynq-7000, iCE40, ECP5, Gowin GW1N, GateMate, MachXO2, MachXO3, CrossLink-NX, Certus-NX, Cyclone V');
   assert.match(st.help, /needs no Xilinx tool/);
-  await app.call('POST', '/projects', { name: 'Stat', device: DEV('xc3s1600e', 'fg320') });
+  await app.call('POST', '/projects', { name: 'Stat', device: DEV('xc3s1600e', 'fg484') });
   const r = await app.call('GET', '/toolchain?project=Stat');
   assert.equal(r.body.ise.mode, 'silinx');
   assert.equal(r.body.deviceBuilder.mode, 'ssh');
@@ -157,9 +154,9 @@ test('toolchain configuration: the Silinx toolchain mode, its ISE for device des
   // (the tools are checked first: a Windows runner may have no tar on the test's PATH)
   assert.match(r.body.deviceBuilder.reason, process.platform === 'win32' ? /no ssh host configured|tar not found/ : /no ssh host configured/);
   assert.equal(r.body.open.available, false);
-  assert.match(r.body.open.reason, /nextpnr has no chip database for the xc3s1600e yet/);
+  assert.equal(r.body.open.reason, 'no bit database for the pads of the xc3s1600e in the fg484 package yet (only fg320)');
   assert.equal((await app.call('GET', '/toolchain')).body.open, undefined);
-  assert.equal((await app.call('GET', '/projects/Stat/open-status')).body.part, 'xc3s1600efg320-4');
+  assert.equal((await app.call('GET', '/projects/Stat/open-status')).body.part, 'xc3s1600efg484-4');
 });
 
 test('open mode: Implement + Generate Programming File of blinky, for real: steps, reports, bitstream, FPGA view', { timeout: 420000 }, async () => {
@@ -261,12 +258,12 @@ for (const [name, part, pkg, ucf, slices, iobs, bytes] of [['N2', 'xc3s1200e', '
 
 test('open mode: a device without a bit database fails with the reason; an unknown step is refused', async () => {
   await writeConfig({ mode: 'silinx' });
-  await app.call('POST', '/projects', { name: 'Big', template: 'blinky-fpga', device: DEV('xc3s1600e', 'fg320') });
-  await P.updateProject('Big', pj => { pj.board = null; pj.device = DEV('xc3s1600e', 'fg320'); });
+  await app.call('POST', '/projects', { name: 'Big', template: 'blinky-fpga', device: DEV('xc3s1600e', 'fg484') });
+  await P.updateProject('Big', pj => { pj.board = null; pj.device = DEV('xc3s1600e', 'fg484'); });
   const j = await waitJob(jobs, await implement('Big', { steps: ['synth'] }));
   assert.equal(j.status, 'error');
-  assert.match(j.error, /^Silinx toolchain not available for xc3s1600efg320-4: nextpnr has no chip database for the xc3s1600e yet \(only for the XC3S100E \(CP132\)/);
-  assert.ok(j.lines.some(l => /^ERROR: the Silinx toolchain cannot implement this design: nextpnr has no chip database for the xc3s1600e yet/.test(l)));
+  assert.match(j.error, /^Silinx toolchain not available for xc3s1600efg484-4: no bit database for the pads of the xc3s1600e in the fg484 package yet \(only fg320\)/);
+  assert.ok(j.lines.some(l => /^ERROR: the Silinx toolchain cannot implement this design: no bit database for the pads of the xc3s1600e in the fg484 package yet \(only fg320\)/.test(l)));
   const r = await app.call('POST', '/projects/Big/implement', { steps: ['synth', 'ngdanno'] });
   assert.equal(r.status, 400);
   assert.match(r.body.error, /unknown step 'ngdanno'/);

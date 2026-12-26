@@ -243,10 +243,11 @@ its pins, each with its level, whether it takes 5 V, where it is on them and, a 
 
 <!-- the end of the device classes' table -->
 
-One Spartan-3E part is not offered by the Silinx toolchain yet: the XC3S1600E, the Pano Logic G1's. Its bit database and device
-description are in the repository, but no release of nextpnr has its chip database. A project on it designs and simulates;
-each process that implements it ends with an error that says what is missing: "nextpnr has no chip database for the xc3s1600e
-yet", with the parts offered (#10862). The browser edition and the `silinx-fpga` command say the same.
+The Spartan-3E parts the Silinx toolchain implements are the XC3S100E and the XC3S250E in the CP132, and the XC3S500E, the
+XC3S1200E and the XC3S1600E (the Pano Logic G1's, #10099) in the FG320, at any speed grade. The periods reported are the -4
+grade's whatever the part's: on the 12 examples, on each die, within about 4 % of ISE's (`trce`) at -4, longer or shorter; a
+-5 part, such as the Pano Logic G1's, was not compared at its own grade. The same die in another package is designed and
+simulated only: each process that implements it ends with an error that names the packages whose pads Silinx has.
 
 Each device has its own base language. Languages mix only where the toolchain joins them naturally: C with assembly,
 C with C++. A device is a **folder** of the one project, its label the folder's name, never a sub-project, and the Design pane groups the

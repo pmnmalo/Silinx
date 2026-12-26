@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runFlow, familyOfPart, splitBitPart, findDeviceGraph, loadDeviceCache, loadDb, hasBitDb, S3E_NOT_OFFERED, s3eNotOfferedReason, yosysNode, yosysWorkers, nextpnrNode } from './node.js';
+import { runFlow, familyOfPart, splitBitPart, findDeviceGraph, loadDeviceCache, loadDb, hasBitDb, yosysNode, yosysWorkers, nextpnrNode } from './node.js';
 
 const PKG = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'));
 
@@ -18,7 +18,8 @@ export const USAGE = `usage:
   silinx-fpga build <file.v ...|netlist.json> --part <part> [options]   a design to its .bit
   silinx-fpga --version | help
 
-  <part>           xc3s250e-cp132-4 (Basys2), xc3s100e-cp132-4, xc3s500e-fg320-4 (Nexys2), xc3s1200e-fg320-4
+  <part>           xc3s250e-cp132-4 (Basys2), xc3s100e-cp132-4, xc3s500e-fg320-4 (Nexys2), xc3s1200e-fg320-4,
+                   xc3s1600e-fg320-5 (Pano Logic G1)
   --top <name>     the top module (default: the one no other module instantiates)
   --ucf <file>     the constraints: the pins (LOC), the clocks (PERIOD)
   -o <file.bit>    the bitstream (default: <out-dir>/<top>.bit)
@@ -117,9 +118,7 @@ export async function main(argv, { out = l => console.log(l), err = l => console
   if (!p) return usage(`--part ${o.part}: not a part (xc3s250e-cp132-4)`);
   if (p.family !== 'spartan3e') return usage(`--part ${o.part}: the Silinx toolchain builds Spartan-3E parts`);
   const graph = findDeviceGraph(p.part);
-  // (a die measured but not offered has both, #10099; what it lacks said, #10862)
-  if (S3E_NOT_OFFERED.includes(p.device)) return usage(`--part ${o.part}: ${s3eNotOfferedReason(p.device, 'Basys2\'s and the Nexys2\'s parts')}`);
-  if (!graph || !hasBitDb(p.device, { pkg: p.pkg })) return usage(`--part ${o.part}: no device description or bit database of ${p.device}${p.pkg} (the Basys2's and the Nexys2's parts have them)`);
+  if (!graph || !hasBitDb(p.device, { pkg: p.pkg })) return usage(`--part ${o.part}: no device description or bit database of ${p.device}${p.pkg} (the Basys2's, the Nexys2's and the Pano Logic G1's parts have them)`);
 
   for (const f of [...o.files, ...(o.ucf ? [o.ucf] : [])]) if (!fs.existsSync(f)) { err(`silinx-fpga: ${f}: no such file`); return 1; }
   const vhdl = o.files.filter(f => /\.vhdl?$/i.test(f)), json = o.files.filter(f => /\.json$/i.test(f));

@@ -102,7 +102,7 @@ before(async () => {
   const root = path.join(env.tmp, 'standalone');
   await fs.mkdir(path.join(root, 'scripts'), { recursive: true });
   // (changelog-release.mjs: the changes/ fragments of the development build's Development menu, #707)
-  for (const f of ['build-standalone.mjs', 'build-info.mjs', 'changelog-release.mjs', 'pwa.mjs', 'inline-scripts.mjs', 'not-offered.mjs']) await fs.copyFile(path.join(ROOT, 'scripts', f), path.join(root, 'scripts', f));
+  for (const f of ['build-standalone.mjs', 'build-info.mjs', 'changelog-release.mjs', 'pwa.mjs', 'inline-scripts.mjs']) await fs.copyFile(path.join(ROOT, 'scripts', f), path.join(root, 'scripts', f));
   // a git checkout of its own, its commit untagged: a development build, labelled with it (#135)
   const git = (...a) => spawnSync('git', a, { cwd: root, encoding: 'utf8' });
   git('init', '-q'); git('-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'build');
@@ -2039,7 +2039,7 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
   const ls = async (p) => (await fs.readdir(path.join(site, p))).sort();
   assert.deepEqual(await ls('assets'), [dir.slice(0, -1), 'vendor']);
   assert.deepEqual(await ls(`assets/${dir}`), ['bitdb', 'devices']);
-  assert.deepEqual(await ls(`assets/${dir}devices`), ['xc3s100ecp132-4.json.gz', 'xc3s1200efg320-4.json.gz', 'xc3s250ecp132-4.json.gz', 'xc3s500efg320-4.json.gz',
+  assert.deepEqual(await ls(`assets/${dir}devices`), ['xc3s100ecp132-4.json.gz', 'xc3s1200efg320-4.json.gz', 'xc3s1600efg320-4.json.gz', 'xc3s250ecp132-4.json.gz', 'xc3s500efg320-4.json.gz',
     'xc6slx16csg324-3.json.gz', 'xc6slx45csg324-3.json.gz', 'xc6slx9csg324-3.json.gz', 'xc6slx9tqg144-3.json.gz']);   // (the Spartan-6 ones too: #723, #817; the Mimas V2's, #7066; the EDGE Spartan 6's, #7364, #7419)
   assert.ok((await ls(`assets/${dir}bitdb`)).length >= 20);
   assert.deepEqual(await ls('assets/vendor/yowasp-yosys'), [yosysVersion]);
