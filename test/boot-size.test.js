@@ -260,8 +260,8 @@ test('#10526 Rename Symbol loads with the HDL editor, before F2 can be pressed, 
   // (what starts it does, and the page loads it as it loads the editor: its import() then waits for no download)
   assert.ok(why(r.graph, 'web/js/rename.js'));
   const of = (f, kind) => r.metafile.inputs[f].imports.filter((i) => i.kind === kind).map((i) => i.path);
-  assert.ok(of('web/js/app.js', 'dynamic-import').includes('web/js/refactor.js'));
-  assert.match(fs.readFileSync(new URL('../web/js/app.js', import.meta.url), 'utf8'), /await Promise\.all\(\[import\('\.\/editor\.js'\), import\('\.\/refactor\.js'\)\]\)/);
+  assert.ok(of('web/js/text-doc.js', 'dynamic-import').includes('web/js/refactor.js'));
+  assert.match(fs.readFileSync(new URL('../web/js/text-doc.js', import.meta.url), 'utf8'), /await Promise\.all\(\[import\('\.\/editor\.js'\), import\('\.\/refactor\.js'\)\]\)/);
   assert.ok(of('web/js/rename.js', 'dynamic-import').includes('web/js/refactor.js'));
 });
 

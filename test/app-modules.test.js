@@ -56,6 +56,10 @@ const PARTS = {
     'openSilinxTechSchematic', 'openSchematic', 'readDataFiles', 'runSimulation', 'runSimulationInner',
     'saveStimTestbench', 'confirmElabErrors'],   // (openEmulator gone with the Board Emulator, #8051)
   'rename.js': ['renameSymbolIn', 'extOf', 'dirOf', 'renameDialog', 'renameSource'],
+  // Edit ▸ Cut / Copy / Paste / Delete, the open documents, a text file's document (moved as they were, #10853)
+  'edit-clip.js': ['textClip', 'fieldClip', 'focusedField', 'clipEditor', 'canCopyAny', 'canPasteAny', 'canDeleteAny', 'cutAny', 'copyAny', 'pasteAny', 'deleteAny'],
+  'documents.js': ['docPath', 'docTab', 'findDoc', 'openDoc', 'activateDoc', 'setDirty', 'flushDoc', 'closeDoc', 'closeDocByPath'],
+  'text-doc.js': ['recheckFile', 'primTemplatesMenu', 'openFile'],
   // where the user was (#160, #163; moved as it was, #2886)
   'view-state.js': ['VIEW_KEY', 'inProject', 'REOPEN', 'reopenable', 'reopenKey', 'closeAllDocs', 'saveViewState', 'savedViewState', 'restoreViewState'],
   // the implemented design's documents (moved as they were, #4765)
@@ -75,9 +79,10 @@ test('#405 app.js split: each moved function is defined in its module only', () 
 });
 
 test('#405 app.js split: what app.js imports from a module is exported by it, and what the module imports from app.js is exported there', () => {
-  for (const mod of Object.keys(PARTS)) {
-    const code = read(mod), names = importedFrom(app, mod);
-    assert.ok(names?.length, `app.js imports from ${mod}`);
+  // (edit-clip.js: given on by app.js, not used in it, and using nothing of it; rename.js: used by text-doc.js, not by app.js)
+  for (const mod of Object.keys(PARTS).filter(m => m !== 'edit-clip.js')) {
+    const code = read(mod), user = mod === 'rename.js' ? 'text-doc.js' : 'app.js', names = importedFrom(read(user), mod);
+    assert.ok(names?.length, `${user} imports from ${mod}`);
     const exported = exportsOf(code);
     for (const name of names) assert.ok(exported.has(name), `${mod} exports ${name}`);
     const fromApp = importedFrom(code, 'app.js'), appExports = new Set([...exportsOf(app), 'S', 'app']);
@@ -296,7 +301,8 @@ const LOCAL_NAMES = new Set(['t', 'inProject']);
 const imported = code => new Set([...code.matchAll(/^import (?:\{([^}]*)\}|\* as ([\w$]+)|([\w$]+)) from/gm)]
   .flatMap(m => (m[1] ? m[1].split(',').map(x => x.trim().split(' as ').pop().trim()).filter(Boolean) : [m[2] || m[3]])));
 const topNames = code => new Set([...code.matchAll(/^(?:export )?(?:async )?(?:function\*? |const |let |var |class )([\w$]+)/gm)].map(m => m[1]));
-const codeOnly = code => code.replace(/^import [^;]*;\n/gm, '').replace(/\/\/[^\n]*/g, '')
+// (nor what a module only gives on, `export { … } from`)
+const codeOnly = code => code.replace(/^import [^;]*;\n/gm, '').replace(/^export \{[^}]*\} from [^;]*;\n/gm, '').replace(/\/\/[^\n]*/g, '')
   .replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, "''").replace(/\$\{/g, ' {').replaceAll('...', ' ');
 // ($ only as a call: a regular expression's end of line is not one)
 const usesName = (body, n) => (n === '$' ? /(?<![\w$.])\$\(/.test(body)

@@ -73,7 +73,7 @@ test('#3540 no toast says a file cannot be opened or parsed, nor a check dialog\
   const bad = toasts().filter((x) => /Cannot (open|parse)|e\.message, 'error'|time limit is|depth is|\bwhy\b/.test(`${x.msg}, ${x.kind}`)).map((x) => `${x.file}: ${x.msg}`);
   assert.deepEqual(bad, []);
   // the errors of opening a drawing or a file: logError, an ERROR line of the console with its Errors tab in front
-  for (const f of ['app.js', 'drawings.js', 'drawings-tt.js', 'drawings-circ.js', 'pinplanner.js']) assert.match(fs.readFileSync(path.join(WEB, f), 'utf8'), /logError\(`cannot (open|parse) \$\{/, f);
+  for (const f of ['text-doc.js', 'drawings.js', 'drawings-tt.js', 'drawings-circ.js', 'pinplanner.js']) assert.match(fs.readFileSync(path.join(WEB, f), 'utf8'), /logError\(`cannot (open|parse) \$\{/, f);
 });
 
 test('#3591 no toast of kind error or warning is left: the errors, warnings and refusals are lines of the console', () => {
