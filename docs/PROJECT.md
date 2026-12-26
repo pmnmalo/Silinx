@@ -220,7 +220,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   with twelve pins for it (#10933), so that every example has every port there: the Tang Nano 9K + VGA (J7's 76 to 70, then 48, 49, 31 and
   32, and J6's 37 for the point, the memory card's line: the HDMI, the LCD connectors and the card's slot are left empty with it, which
   Board Resources says), the Tang Primer 25K + VGA (J3's 7 to 10 and 15 to 22, not its I2C's 13 and 14; no SDRAM module on J3) and the
-  CrossLink-NX Evaluation Board + VGA (PMOD2's 3, 4 and 7 to 10, JP5's 26, 35 to 38 and 40, but not its ID EEPROM's 27 and 28); a + VGA board
+  CrossLink-NX Evaluation Board + VGA (PMOD2's 3, 4 and 7 to 10, JP5's 26, 35 to 38 and 40, but not its ID EEPROM's 27 and 28), and
+  on the UPduino without its point (J2's 19 to 24 and J3's 6 for `seg`, J3's 9 to 12 for `an`: its last eleven); a + VGA board
   with fewer pins left has no display, never a part of one; none tried on a board; a project made before keeps its
   constraints and its bench; **a part may be on pins another part of the board has, only while the design leaves them free**
   (#10932, the maintainer's decision; a board's `spare`, `core/spare-parts.js`), on three boards: the STEP-MXO2's (with and without

@@ -56,7 +56,8 @@ const ICEBREAKER_NO_PIN = { 'gates-fpga': [], 'traffic-fpga': LEDS, 'blinky-fpga
 // and isqrt, which light no more than 5); its HX1K's .bin
 const ICESTICK_NO_PIN = Object.fromEntries(EXAMPLES.map(n => [n, ['gates-fpga', 'vga-fpga', 'isqrt-fpga'].includes(n) ? [] : LEDS]));
 const ICE40_NO_PIN = { icebreaker: ICEBREAKER_NO_PIN, 'icebreaker-vga': ICEBREAKER_NO_PIN, icestick: ICESTICK_NO_PIN, 'icestick-vga': ICESTICK_NO_PIN,
-  upduino: { 'gates-fpga': [] } };
+  // (#10933: its display's point, one pin short)
+  upduino: Object.fromEntries(EXAMPLES.filter(n => n !== 'vga-fpga').map(n => [n, n === 'gates-fpga' ? [] : ['dp']])) };
 const ICE40_BIN = { icebreaker: 104090, 'icebreaker-vga': 104090, icestick: 32220, 'icestick-vga': 32220, upduino: 104090 };
 /** The examples on the iCE40's boards. */
 export function ice40BoardTests() {

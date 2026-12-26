@@ -61,7 +61,8 @@ test('#6638 the UPduino v3 in the board data: the UP5K in SG48, its RGB LED, clo
   assert.deepEqual(validateDevice(b.device), []);
   const pins = Object.fromEntries(b.resources.map(r => [r.name, r.pins]));
   assert.deepEqual(pins, { clk: ['20'], rgb_n: ['41', '39', '40'], rx: ['15'], tx: ['14'], led: ['23', '25', '26', '27', '32', '35', '31', '37'],
-    sw: ['44', '4', '3', '48', '45', '47', '46', '2'], btn: ['18', '11', '9', '6'] });
+    sw: ['44', '4', '3', '48', '45', '47', '46', '2'], btn: ['18', '11', '9', '6'],
+    seg: ['34', '43', '36', '42', '38', '28', '10'], an: ['12', '21', '13', '19'] });
   assert.equal(b.resources.find(r => r.name === 'rgb_n').extra.activeLow, true);
   assert.equal(b.resources.find(r => r.name === 'clk').extra.period, '83.333 ns');
   // a pin on one resource only; none verified on a board

@@ -236,7 +236,8 @@ the Tang Primer 25K and the CrossLink-NX. Not tried on a real board. What the ma
 
 The other boards + VGA are left without a display, their pins too few for its twelve (free ones, by the board's description): the
 Tang Nano 4K 10, the ULX3S and the STEP-MXO2 8 each, the OrangeCrab 5, the iCEstick and the MachXO3LF Starter Kit 2 each, the Tang Nano 1K 1,
-the iCEBreaker, the Certus-NX Versa, the Tang Primer 20K and the GateMate EVB none. The UPduino has 11, one short of the point's: open.
+the iCEBreaker, the Certus-NX Versa, the Tang Primer 20K and the GateMate EVB none. The UPduino has 11, one short of the point's: its display is there
+without its decimal point, and every example but `vga` builds. Not tried on a real board.
 
 **On pins another part has (#10932).** Switches 4–7 on the STEP-MXO2 (with and without VGA), the Tang Nano 1K and the Tang Nano 4K, and the
 serial port on the Tang Nano 1K, are there only while the design leaves those pins free. Six pairs then have all they use:

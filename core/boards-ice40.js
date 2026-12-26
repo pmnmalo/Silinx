@@ -147,9 +147,9 @@ export const ICESTICK_BOARDS = [
 // nets). Its own resources: the RGB LED (D3, its cathodes on the SB_RGBA_DRV's pins RGB0..RGB2, active low), the 12 MHz
 // oscillator (on pin 20 when the OSC jumper R16 is shorted), the FT232H's UART (its one channel's ADBUS0 / ADBUS1, the
 // flash's SCK and MOSI too: a design that uses it leaves the flash deselected). The examples' LEDs, switches and
-// buttons on its headers (a breadboard, as the Tang Nano 9K's, #2303): 20 of its 31 free pins; none verified on a board.
-// No room for the examples' 4-digit display beside them (12 more pins): the examples that need it, or VGA, are not
-// built on it (test/examples-lib.mjs ICE40_TARGETS). Its .bin written into its SPI flash over the FT232H (iceprog's
+// buttons on its headers (a breadboard, as the Tang Nano 9K's, #2303), 20 of its 31 free pins; none verified on a board.
+// The examples' 4-digit display on the eleven left (#10933), one short of its decimal point's; no VGA connector: vga
+// is not built on it (test/examples-lib.mjs ICE40_TARGETS). Its .bin written into its SPI flash over the FT232H (iceprog's
 // protocol, as the iCEBreaker's FT2232H's: core/ftdi-ice40.js; the server's openFPGALoader -b ice40_generic -c ft232).
 
 const UPDUINO_PCF = 'UPduino v3.0 upduino.pcf and its PCB\'s headers J2 / J3 (tinyvision-ai-inc/UPduino-v3.0)';
@@ -176,6 +176,9 @@ const UPDUINO_RESOURCES = [
   // (active low, wired to GND, pulled up, as the iCEstick's, #9752)
   { ...upHeader('sw', 'Switches SW0..SW7 (active low) on J3', ['44', '4', '3', '48', '45', '47', '46', '2'], 'in', 'Switches', { activeLow: true }), pull: 'up' },
   { ...upHeader('btn', 'Push buttons BTN0..BTN3 (active low) on J3', ['18', '11', '9', '6'], 'in', 'Buttons', { activeLow: true }), pull: 'up' },
+  // (#10933: the digits' display, on the eleven pins left: J2's 19..24 and J3's 6 and 9..12)
+  upHeader('seg', '7-segment cathodes CA..CG (active low) on J2 and J3', ['34', '43', '36', '42', '38', '28', '10'], 'out', '7-segment', { activeLow: true }),
+  upHeader('an', '7-segment anodes AN0..AN3 (active low) on J3', ['12', '21', '13', '19'], 'out', '7-segment', { activeLow: true }),
 ];
 
 export const UPDUINO_BOARDS = [{

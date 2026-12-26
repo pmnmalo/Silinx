@@ -68,9 +68,9 @@ export const targetsOf = name => (S6_EXAMPLES.includes(name) ? TARGETS : S3E_TAR
 // PmodVGA, a board of its own (icebreaker-vga). Its ports with no pin on the board, warned (btn<3>, led<5..7>…). The
 // iCEstick (#6637, its HX1K): every example fits its 1280 LUTs; the display on its Pmod, the switches and the buttons on its
 // headers J1 and J3, vga on the icestick-vga; only led<5..7> warned (its 5 LEDs). The UPduino v3 (#6638): its LEDs,
-// switches and buttons on its headers (a breadboard), no room for the 4-digit display: `examples` the ones it builds, those
-// with no display (the others need the display, or vga a VGA connector)
-export const ICE40_TARGETS = [{ board: 'icebreaker' }, { board: 'icestick' }, { board: 'upduino', examples: ['gates-fpga'] }];
+// switches, buttons and display on its headers (a breadboard, #10933): `examples` the ones it builds, all but vga (no VGA
+// connector)
+export const ICE40_TARGETS = [{ board: 'icebreaker' }, { board: 'icestick' }, { board: 'upduino', examples: EXAMPLES.filter(n => n !== 'vga-fpga') }];
 /** The targets an example runs on: those of the list that build it. */
 export const targetsFor = (name, targets) => targets.filter(t => !t.examples || t.examples.includes(name));
 // the ECP5's board (#2302): the examples on the ULX3S (its 85F), the display on its GPIO header; vga on its header too, a
