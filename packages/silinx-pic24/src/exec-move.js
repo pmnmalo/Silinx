@@ -145,7 +145,9 @@ function table(cpu, op) {
   if (op >>> 16 === 0xba) {
     const p = pOf(op);
     if (p === 0 || p >= 6) return cpu.illegal(op);
+    cpu.paging = false;   // (an address of the program memory: no data page's)
     const ea = srcEA(cpu, p, sOf(op), B), addr = (page << 16) | (ea & 0xfffe), word = tableWord(cpu, addr);
+    cpu.paging = true;
     let v;
     if (high) v = B && ea & 1 ? 0 : (word >> 16) & 0xff;
     else v = B ? (ea & 1 ? (word >> 8) & 0xff : word & 0xff) : word & 0xffff;
@@ -154,7 +156,10 @@ function table(cpu, op) {
   }
   const q = qOf(op);
   if (q === 0 || q >= 6) return cpu.illegal(op);
-  const v = src(cpu, pOf(op), sOf(op), B), ea = dstEA(cpu, q, dOf(op), B), addr = (page << 16) | (ea & 0xfffe);
+  const v = src(cpu, pOf(op), sOf(op), B);
+  cpu.paging = false;
+  const ea = dstEA(cpu, q, dOf(op), B), addr = (page << 16) | (ea & 0xfffe);
+  cpu.paging = true;
   if (page & 0x80) { cpu.say('warning', 'TBLWT to the configuration space: not allowed (table reads only)', 'tblwt-config'); return; }
   let word = tableWord(cpu, addr);
   if (high) { if (!(B && ea & 1)) word = (word & 0x00ffff) | ((v & 0xff) << 16); }

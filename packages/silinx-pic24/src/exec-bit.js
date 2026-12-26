@@ -23,7 +23,7 @@ function rmw(cpu, p, s, B, fn) {
     return;
   }
   const ea = srcEA(cpu, p, s, B), v = cpu.rd(ea, B), r = fn(v);
-  if (r !== undefined) cpu.wr(ea, r, B);
+  if (r !== undefined) { cpu.turnWrite?.(); cpu.wr(ea, r, B); }
 }
 
 const test = (cpu, v, bit, toC) => {

@@ -21,6 +21,9 @@ class Agu {
     this.xb = reversed(m[XBREVW] & 0x7fff);
   }
 
+  /** Whether the pointer Wn's step is modulo or bit-reversed addressing's. */
+  owns(n, dest) { return n === this.xw || (dest && n === this.bw); }
+
   /** X's address a + d by the pointer Wn: past its buffer's end (d up) or below its start (d down), round it. */
   x(n, a, d) { return n === this.xw ? around(a, d, this.xs, this.xe) : (a + d) & 0xffff; }
   y(n, a, d) { return n === this.yw ? around(a, d, this.ys, this.ye) : (a + d) & 0xffff; }
