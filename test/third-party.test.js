@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { THIRD_PARTY } from '../core/third-party.js';
 import { importMapPackages } from '../server/import-map.js';
-import { elkSource } from '../scripts/third-party.mjs';
+import { elkLibraries, elkOf, elkSource } from '../scripts/third-party.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -68,6 +68,30 @@ test('#10422 an elkjs whose ELK is not written down stops the notices, saying wh
   assert.match(elkSource('0.12.3', { elkjs: '0.12.3', elk: '0.12.2' }), /elkjs\/tree\/0\.12\.3, .*Kernel 0\.12\.2, .*elk\/tree\/v0\.12\.2\.$/);
 });
 
+test('#10422 the libraries compiled into elkjs\'s layout worker: every package in it is ELK\'s or of a library named, each with its version, licence, copyright and source, in both notices', () => {
+  const worker = fs.readFileSync(path.join(ROOT, 'node_modules', 'elkjs', 'lib', 'elk-worker.js'), 'utf8');
+  const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')).packages['node_modules/elkjs'];
+  const { libraries } = elkOf(version), of = p => libraries.filter(l => l.packages.some(q => p === q || p.startsWith(`${q}.`)));
+  // GWT's names of the classes it compiles: createForClass('java.util', 'ArrayList', …)
+  const packages = new Set([...worker.matchAll(/\bcreateFor(?:Class|Interface|Enum|AnonymousClass)\('([a-z][\w.]*)', '/g)].map(m => m[1]));
+  assert.ok(packages.size > 40, `${packages.size} packages`);
+  assert.deepEqual([...packages].filter(p => !p.startsWith('org.eclipse.elk.') && !of(p).length), [], 'packages of no library named');
+  for (const l of libraries) assert.ok([...packages].some(p => of(p).includes(l)), `${l.name}: in the worker`);
+  assert.deepEqual(libraries.map(l => l.license), ['EPL-1.0', 'Apache-1.1', 'Apache-2.0', 'Apache-2.0', 'EPL-2.0']);
+  const md = fs.readFileSync(path.join(ROOT, 'THIRD-PARTY-NOTICES.md'), 'utf8'), section = md.slice(md.indexOf('\n## elkjs ')).split('\n```\n\n## ')[0];   // (its licence has headings of its own)
+  assert.ok(section.includes(elkLibraries(version)), 'elkjs\'s section has them, as the script writes them');
+  for (const l of libraries) for (const t of [`${l.name} ${l.version} - ${l.license}`, ...l.copyright, l.source]) assert.ok(section.includes(t), t);
+  // the licences whole, and the acknowledgment the Apache Software License 1.1 asks for
+  for (const t of ['Eclipse Public License - v 1.0', 'Eclipse Public License - v 2.0', 'The Apache Software License, Version 1.1', 'Version 2.0, January 2004',
+    'This product includes software developed by the Apache Software Foundation (http://www.apache.org/).']) assert.ok(section.includes(t), t);
+  const notice = fs.readFileSync(path.join(ROOT, 'NOTICE'), 'utf8').replace(/\s+/g, ' ');
+  assert.match(notice, /That worker includes Eclipse EMF \(EPL-1\.0\) with Apache Xerces's regular expressions \(Apache-1\.1\), Guava \(Apache-2\.0\), GWT \(Apache-2\.0\) and Xbase's library \(EPL-2\.0\)/);
+});
+
+test('#10422 an elkjs update stops until its worker\'s libraries are checked again', () => {
+  assert.throws(() => elkLibraries('0.12.3'), /elkjs 0\.12\.3: .*build\.gradle.*the libraries compiled into its worker.*ELK_OF/);
+});
+
 test('licence: GNU AGPL-3.0 (LICENSE, package.json), NOTICE with the copyright and the elkjs permission; README has a Licence section', () => {
   const notice = fs.readFileSync(path.join(ROOT, 'NOTICE'), 'utf8');
   assert.match(notice, /Copyright 2026 Pedro Maló/);
@@ -94,6 +118,7 @@ test('the standalone Silinx.html embeds the copyright, the Apache licence and th
     for (const p of importMapPackages()) assert.ok(m[1].includes(`## ${p} `), `the licence of ${p}`);
     assert.match(m[1], /## @codemirror\/view [^\n]* — MIT[\s\S]*Permission is hereby granted/);
     assert.match(m[1], /## elkjs [\s\S]*Eclipse Public License - v 2\.0/);
+    assert.match(m[1], /compiled by GWT from ELK's Java code[\s\S]*Eclipse EMF[\s\S]*Eclipse Public License - v 1\.0/);
   } finally {
     if (before) fs.writeFileSync(dist, before);
   }

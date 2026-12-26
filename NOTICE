@@ -49,6 +49,8 @@ https://gitlab.com/libeigen/eigen), a port of adepttool (MIT), avr8js (MIT: the 
 The source code of elkjs 0.12.2 is available under the Eclipse Public License 2.0 at
 https://github.com/kieler/elkjs/tree/0.12.2, and that of the Eclipse Layout Kernel 0.12.2, from whose Java code its
 layout worker is generated, at https://github.com/eclipse-elk/elk/tree/v0.12.2.
+That worker includes Eclipse EMF (EPL-1.0) with Apache Xerces's regular expressions (Apache-1.1), Guava (Apache-2.0), GWT (Apache-2.0)
+and Xbase's library (EPL-2.0): THIRD-PARTY-NOTICES.md, elkjs's section, has their versions, copyrights, sources and licences.
 The micro80 example includes light8080 (LGPL-2.1, https://github.com/jaruiz/light8080).
 An Arduino node's sketch is built by Arduino's AVR toolchain in WebAssembly, the package @silinx/avr-gcc (GCC 7.3.0
 and GNU binutils 2.26, GPL-3.0-or-later, their sources at the URLs packages/silinx-avr-gcc/build/build.sh pins; libgcc
