@@ -162,6 +162,19 @@ test('#5506 DI, EI, MTC0: what a program changes of Status, Cause, EBase; the so
   assert.deepEqual([cpu.r[2], cpu.r[3], cpu.cp0.status, cpu.cp0.cause, cpu.cp0.ebase >>> 0, cpu.cp0.badvaddr, soft], [0, 1, 0x10001c00, 0x00800300, 0x9d001000, 0, [3]]);
 });
 
+test('#10983 Config: a program writes K0 and KU, bits 27 to 25 (DS61113E, register 2-13); K23, read-only, and the rest stay', () => {
+  const written = (v) => { const cpu = cpuWith({ [AT]: bytes32([m32('MTC0', { t: 4, d: 16 }), m32('MFC0', { t: 5, d: 16 })]) }); cpu.r[4] = v; return [steps(cpu, 2).r[5] >>> 0, cpu]; };
+  assert.equal(cpuWith({}).cp0.read(16, 0) >>> 0, 0xa4010582, 'after a reset: K23 010, KU 010, K0 010');
+  assert.deepEqual([0, 0xffffffff, 0x0a000003, 0x70000000].map((v) => written(v)[0]), [0xa0010580, 0xae010587, 0xaa010583, 0xa0010580]);
+  const [, cpu] = written(0xffffffff);
+  assert.deepEqual(texts(cpu), []);
+  const saved = cpu.save();
+  cpu.reset();
+  assert.equal(cpu.cp0.read(16, 0) >>> 0, 0xa4010582);
+  cpu.restore(saved);
+  assert.equal(cpu.cp0.read(16, 0) >>> 0, 0xae010587);
+});
+
 test('#5506 Status\'s bits: those a program writes, a reset\'s and NMI\'s that it only clears; the reversed bytes said', () => {
   const cpu = cpuWith({}, { boot: true });
   cpu.cp0.write(12, 0, -1);
