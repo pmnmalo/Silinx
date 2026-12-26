@@ -57,6 +57,7 @@ export async function checkForChip(mod) {
     showProblems(diags);
     const ne = diags.filter(d => d.severity === 'error').length, nw = diags.length - ne;
     if (r.ok) R.log(`\nProcess "${PROCESS}" completed successfully${nw ? ` with ${nw} warning(s)` : ''}`, 'ok');
+    else if (!ne) R.log(`\nProcess "${PROCESS}" failed: ${r.unchecked}`, 'err', { diag: false });
     else R.log(`\nProcess "${PROCESS}" failed (${ne} error(s), ${nw} warning(s))`, 'err', { diag: false });
     return r;
   } catch (e) { R.failed(e.message); return null; }

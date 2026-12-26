@@ -4,8 +4,8 @@
 // the power-up, and which the simulation as it is (from the initial values) knows, is one the chip starts without. No
 // X: a comparison with an unknown value would take a branch the chip may not take. Isomorphic (no DOM, no Node APIs).
 //
-//   resetCheck(design, { reset }) = { reset, resets, dead, causes, failed }
-//     reset: { port, high } asked ('rst', 'btn(0)', high left out: either); none: the input that sets the most registers
+//   resetCheck(design, { reset, budget }) = { reset, resets, dead, causes, failed }
+//     budget: the ms it may take (BUDGET_MS); reset: { port, high } asked ('rst', 'btn(0)', high left out: either); none: the input that sets the most registers
 //     -> reset: { name, sig, bit, high } used, or null (none sets a register, or none is needed); dead: [{ name, sig?, line, file, mem }] the registers left unknown;
 //        causes: [{ name, file, line, of: [name] }] the registers that make the others' reset by counting from their own initial
 //        value; resets: [{ name, high, of: [name] }] the inputs held, `reset` first, each with the registers it sets that those
@@ -109,9 +109,9 @@ function registersOf(design) {
 // ------------------------------------------------------------------ the runs
 const known = v => (Array.isArray(v) ? v.some(known) : v?.v !== undefined && v.w > 0 && v.x !== ones(v.w));
 
-export function resetCheck(design, { reset = null } = {}) {
+export function resetCheck(design, { reset = null, budget = BUDGET_MS } = {}) {
   const { state, procs, inputs, clocks } = registersOf(design);
-  const until = Date.now() + BUDGET_MS;
+  const until = Date.now() + budget;
   let failure = null;
   /** The registers' values once the reset was held; seed null: from the initial values. null: the run stopped. */
   const run = ({ seed = null, flip = false, given, held, keep = null }) => {
@@ -196,11 +196,11 @@ export function resetCheck(design, { reset = null } = {}) {
   }
   const causes = r.dead.size ? countersOf(r.dead) : [];
   const caused = new Set(causes.flatMap(c => c.of));
-  if (failure === LATE) return failed();   // (a second reset not looked for to the end: nothing said of the registers)
   if (resets.length) {
     const none = deadWith([], { wide: true, pairs: 1 })?.dead ?? new Set(), one = deadWith([rst], { wide: true })?.dead ?? none;
     resets.unshift({ name: rst.name, high: rst.high, of: [...none].filter(i => !one.has(i)).map(i => said(state[i]).name) });
   } else if (rst) resets.push({ name: rst.name, high: rst.high, of: null });
+  if (failure === LATE) return failed();   // (a second reset, or what each sets, not looked for to the end: nothing said of the registers)
   new Simulator(design, { maxWaveEvents: 0 });   // (the design's signals at their initial values again)
   return { reset: rst, resets, dead: [...r.dead].filter(i => !caused.has(i)).map(i => said(state[i])), causes: causes.map(c => ({ ...said(state[c.i]), of: c.of.map(i => said(state[i]).name) })), failed: null };
 

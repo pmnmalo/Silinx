@@ -27,6 +27,7 @@ test('#11127 the messages of Check for a Chip in Portuguese', async () => {
     ['Output <z> has no driver.', 'A saída <z> não tem nenhuma fonte.'],
     ['Output <w> has no driver for 2 of its 4 bits.', 'A saída <w> não tem fonte em 2 dos seus 4 bits.'],
     ['Whether the reset sets every register was not checked: it takes too long.', 'Não se verificou se o reset inicializa todos os registos: demora demasiado.'],
+    ['Process "Check for a Chip" failed: the reset was not checked to the end, so the design is neither accepted nor refused', 'Processo "Verificar para um Chip" falhou: o reset não foi verificado até ao fim, por isso o circuito não é aceite nem recusado'],
     ['The reset is rst_n, active low.', 'O reset é rst_n, ativo a 0.'],
     ['No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.', 'Não se procurou um reset: não se viu nenhum registo que precise do seu valor inicial; um que não o tenha é desconhecido também na simulação.'],
     [start('a.b', 'the resets rst_a, rst_b do not set it.'), 'O registo <a.b> tem um valor conhecido no início da simulação e um valor desconhecido num chip: os resets rst_a, rst_b não o inicializam.'],

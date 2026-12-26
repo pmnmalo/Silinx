@@ -40,6 +40,21 @@ uiTest('#11127 Check for a Chip: a register the reset leaves out, an error with 
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 120000 });
 
+// an index out of its range at nearly every power-up: the simulation that checks the reset stops
+const UNRUN = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;\nentity cnt is port (clk, rst : in std_logic; q : out std_logic); end cnt;\narchitecture a of cnt is\n  type t is array (0 to 1) of std_logic;\n  constant k : t := (0 => '1', others => '0');\n  signal c : unsigned(7 downto 0) := x"00";\nbegin\n  process (clk) begin if rising_edge(clk) then if rst = '1' then c <= x"00"; else c <= c xor x"01"; end if; end if; end process;\n  q <= k(to_integer(c));\nend a;\n`;
+uiTest('#11127 Check for a Chip, a reset not checked to the end: a warning, and its last line says neither accepted nor refused; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'ChipUnrun', top: 'cnt', files: { 'xc3s250e/src/cnt.vhd': UNRUN } });
+  await page.openProject('ChipUnrun');
+  await run(page, 'Check for a Chip');
+  await page.waitConsole(/Process "Check for a Chip" failed/, { timeout: 30000 });
+  const [, warning, end, ...more] = await last(page);
+  assert.match(warning, /^WARNING:Silinx - "xc3s250e\/src\/cnt\.vhd" Line 2: Whether the reset sets every register was not checked: .*\.$/);
+  assert.deepEqual([end, more], ['Process "Check for a Chip" failed: the reset was not checked to the end, so the design is neither accepted nor refused', []]);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitConsole(/falhou: o reset não foi verificado até ao fim, por isso o circuito não é aceite nem recusado/, { timeout: 10000 });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+}, { timeout: 60000 });
+
 // 32 inputs tried as the reset of 40 counters that none resets: seconds of simulation
 const SLOW = `module cnt (input clk, input [31:0] d, output [39:0] y);\n  genvar i;\n  generate for (i = 0; i < 40; i = i + 1) begin : g\n    reg [15:0] c = i;\n    always @(posedge clk) c <= c + d[i % 32] + 1'b1;\n    assign y[i] = c[15];\n  end endgenerate\nendmodule\n`;
 uiTest('#11127 Check for a Chip runs off the page\'s thread: the page answers, a second process is refused, Stop ends it', E, async (page) => {

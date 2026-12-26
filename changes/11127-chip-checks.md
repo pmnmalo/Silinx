@@ -10,5 +10,6 @@ In detail:
   design from several power-ups with its reset held), a reset made by a counter from its own initial value, a vendor's
   primitive, an asynchronous load of a value that is not constant, an output with no driver, written memories of more than
   8,192 bits. Warned of: several resets that set every register only together, a written memory, with its area on SKY130, a
-  latch, a three-state signal, a clock made by logic. The reset found and the multipliers' areas are said. It runs in a Worker
+  latch, a three-state signal, a clock made by logic. A reset not checked to the end (20 s at most) is no verdict: the design is
+  neither accepted nor refused. The reset found and the multipliers' areas are said. It runs in a Worker
   (the MCP's, in a thread), and Stop ends it.

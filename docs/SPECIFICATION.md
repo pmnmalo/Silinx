@@ -4005,13 +4005,17 @@ that names each, its level and what it sets, and says that Tiny Tapeout has one 
 reset asked for (the MCP's `reset`) is the only one held.
 
 A power-up that stops the simulation
-(a VHDL index out of its range) is drawn again; when nearly all do, a warning says that the reset was not checked. A
+(a VHDL index out of its range) is drawn again; when nearly all do, the reset is not checked (below). A
 design with a vendor's primitive other than a buffer has its reset checked once the primitive is gone.
 
 **Where it runs:** the simulations take from a tenth of a second to a few seconds (micro80-fpga: 1.3 s), so they run off the page's
 thread, in a Worker of their own (`web/js/hdl-check-worker.js`), as a process: one at a time, its project not closed meanwhile, **Stop**
 ends it. The MCP server runs them in a worker thread (`server/chip-thread.js`) and answers its other calls meanwhile. After 20 s
-a warning says that the reset was not checked.
+the check of the reset stops.
+
+**A reset not checked to the end** (the time over, or a simulation that does not run): a warning says so and why, and nothing is said of the
+registers. With no error, the design is then neither accepted nor refused: the process fails, saying that (the MCP's `ok` and `checked`
+are false), so that no design is accepted because the computer is slow.
 
 An accepted design is one where nothing was found, not a proof. The power-ups do not see:
 

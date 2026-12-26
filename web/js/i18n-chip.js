@@ -6,6 +6,7 @@ import { t } from './i18n.js';
 export const CHIP_PT = {
   'Check for a Chip': 'Verificar para um Chip',
   'the design has no reset input that sets it.': 'o circuito não tem uma entrada de reset que o inicialize.',
+  'the reset was not checked to the end, so the design is neither accepted nor refused': 'o reset não foi verificado até ao fim, por isso o circuito não é aceite nem recusado',
   'it takes too long': 'demora demasiado', 'the simulation ended': 'a simulação terminou',
 };
 const and = names => names.replace(/ and (\d+) more$/, ' e mais $1');

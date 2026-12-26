@@ -19,7 +19,9 @@ end a;
 ` });
 const verilog = (ports, body) => ({ path: 'm.v', lang: 'verilog', text: `module m (${ports});\n${body}\nendmodule\n` });
 const said = r => [...r.diags.map(d => `${d.severity} ${d.check} ${d.line}: ${d.message}`), ...r.notes];
-const check = (src, o) => { const r = chipCheck([src].flat(), 'm', o); assert.equal(r.ok, !r.diags.some(d => d.severity === 'error')); assert.equal(!!r.input, r.ok, 'the flat Verilog of an accepted design alone'); return said(r); };
+const check = (src, o) => { const r = chipCheck([src].flat(), 'm', o); assert.equal(r.ok, !r.unchecked && !r.diags.some(d => d.severity === 'error')); assert.equal(!!r.input, r.ok, 'the flat Verilog of an accepted design alone'); return said(r); };
+const UNCHECKED = 'the reset was not checked to the end, so the design is neither accepted nor refused';
+const verdict = r => [r.ok, r.unchecked, !!r.input];
 const both = (name, V, L, want) => test(name, () => { assert.deepEqual(check(V), want('vhdl')); assert.deepEqual(check(L), want('verilog')); });
 const NONE = 'No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.';
 const HIGH = 'The reset is rst, active high.';
@@ -159,6 +161,8 @@ test('#11127 power-ups that stop the simulation (an index out of its range) are 
   const r = check(src(1));
   assert.equal(r.length, 1);
   assert.match(r[0], /^warning chip-reset 2: Whether the reset sets every register was not checked: .*\.$/);
+  assert.deepEqual(verdict(chipCheck([src(99)], 'm')), [true, null, true]);
+  assert.deepEqual(verdict(chipCheck([src(1)], 'm')), [false, UNCHECKED, false]);
 });
 
 test('#11127 a register that an input alone loads is not reset by it', () => {
@@ -169,6 +173,19 @@ test('#11127 a design with errors: its own, nothing checked; one that cannot be 
   const r = chipCheck([verilog('input a, output y', '  assign y = b;')], 'm');
   assert.deepEqual([r.ok, r.input, r.diags.length > 0, r.diags.every(d => d.severity === 'error')], [false, null, true, true]);
   assert.deepEqual(check(vhdl('a : in std_logic; q : out std_logic', '', '  process begin q <= a; wait for 10 ns; end process;')), ['error chip-synthesis 6: an initial block that reads the input a cannot be synthesized (line 6)', NONE]);
+});
+
+test('#11127 a check out of time is no verdict, whatever the design: neither accepted nor refused, its flat Verilog not given', () => {
+  const LATE = 'warning chip-reset 1: Whether the reset sets every register was not checked: it takes too long.';
+  const src = t => verilog('input clk, input rst, output reg q = 0', `  always @(posedge clk) if (rst) ${t} else q <= ~q;`), good = src('q <= 0;'), bad = src(';');
+  assert.deepEqual([verdict(chipCheck([good], 'm')), verdict(chipCheck([bad], 'm'))], [[true, null, true], [false, null, false]]);
+  for (const s of [good, bad]) {
+    const r = chipCheck([s], 'm', { budget: -1 });
+    assert.deepEqual([said(r), verdict(r)], [[LATE], [false, UNCHECKED, false]]);
+  }
+  // an error found without the reset: refused, as with the time
+  const r = chipCheck([verilog('input clk, input rst, output reg q = 0, output z', '  always @(posedge clk) if (rst) q <= 0; else q <= ~q;')], 'm', { budget: -1 });
+  assert.deepEqual([r.ok, r.diags.filter(d => d.severity === 'error').map(d => d.message)], [false, ['Output <z> has no driver.']]);
 });
 
 test('#11127 the time is over in the search for a reset too: a warning, and no more simulations', () => {
