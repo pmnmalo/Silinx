@@ -137,7 +137,7 @@ test('#7813 the browser edition\'s worker, its package not kept and not download
       sent.length = 0;
       await globalThis.self.onmessage({ data: { id: 7, steps: [], work: {} } });
       assert.deepEqual(sent, [
-        { id: 7, line: `xc16: downloading ${XC16_OPEN.package} ${XC16_OPEN.version} (about ${XC16_OPEN.mb} MB, once: the PIC24's C compiler) from npm's registry…` },
+        { id: 7, line: `xc16: downloading ${XC16_OPEN.package} ${XC16_OPEN.version} (about ${XC16_OPEN.mb} MB, once: the PIC24's and dsPIC33's C compiler) from npm's registry…` },
         { id: 7, error: fails ? `Silinx's XC16 (@silinx/xc16) could not be downloaded from ${XC16_OPEN.url} (fetch failed): connect to the Internet once`
           : `Silinx's XC16 (@silinx/xc16) could not be downloaded from ${XC16_OPEN.url} (HTTP 404)` }]);
     }

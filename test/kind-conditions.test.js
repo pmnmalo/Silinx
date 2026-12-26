@@ -21,8 +21,7 @@ const ARCH_ALLOWED = new Map([
   ['web/js/circuit-draw-board.js', 1],
   ['web/js/bench-implement-tree.js', 1], ['core/avr-compile.js', 1],
   ['core/drawing-code.js', 1],
-  ['core/bench-check.js', 1],
-  ['core/bench-plan.js', 4] /* isMsp430, isStm32 and isRp2040C among them, #7899: tests of the board's `build` before, not counted */,
+  ['core/bench-plan.js', 3] /* isMsp430, isStm32 and isRp2040C among them, #7899: tests of the board's `build` before, not counted */,
   ['core/bench-sim-rp2040.js', 1], ['core/xc16-compile.js', 1],
 ]);
 // the conditions on a build's name of today (#7899: a board's or a plan's `build`, core/device-classes.js BUILDS)

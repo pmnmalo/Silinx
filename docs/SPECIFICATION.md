@@ -114,7 +114,7 @@ it is what its bench holds, any device kind on any bench.
 | CPU board: ESP32 | MicroPython; or C on the ESP32-C3 (#9232) | MicroPython in WebAssembly, Silinx's `machine`; the C3's C on Silinx's RISC-V emulator, `packages/silinx-riscv` | `.py` files; its C's `.hex` |
 | CPU board: Pico (RP2040) | MicroPython or CircuitPython; or C (#9231) | rp2040js with MicroPython's or CircuitPython's firmware, or its C's own | a `.uf2`, `.py` files; its C's `.hex`, its `.uf2` |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | Silinx's PIC24 emulator, `packages/silinx-pic24` (#5480) | a `.hex` |
-| Microcontroller: dsPIC33 (the Explorer 16/32 with its dsPIC33EP512MU810 module) | C, built outside Silinx (Microchip's XC16) | Silinx's dsPIC33 emulator, `packages/silinx-pic24`'s `dspic` (#5506) | a given `.hex` |
+| Microcontroller: dsPIC33 (the Explorer 16/32 with its dsPIC33EP512MU810 module) | C with assembly (XC16, #11044) | Silinx's dsPIC33 emulator, `packages/silinx-pic24`'s `dspic` (#5506) | a `.hex` |
 | Microcontroller: PIC32 (the Explorer 16/32 with its PIC32MX360F512L module) | C, built outside Silinx (Microchip's XC32) | Silinx's PIC32MX emulator, `packages/silinx-pic24`'s `pic32` (#5506) | a given `.hex` |
 | Microcontroller: PIC16 (the PICDEM 2 Plus, PIC16F877A; the PICDEM 4, PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630 or PIC16F684) | C (Silinx's own compiler, #10325) | Silinx's mid-range core, `packages/silinx-pic24`'s `pic16` (#5506) | a `.hex`, its Build's or one made elsewhere (Microchip's XC8's) |
 | Microcontroller: STM32 (the Nucleo-F401RE, the Nucleo-F446RE, the Blue Pill, the Black Pill) | C with assembly (arm-none-eabi-gcc on the server, clang in the browser) | Silinx's Cortex-M emulator, `packages/silinx-cortexm` | a `.hex` (its `.elf` kept for the debugger) |
@@ -227,7 +227,7 @@ its pins, each with its level, whether it takes 5 V, where it is on them and, a 
 | FPGA | Cyclone V | Terasic DE0-CV; Terasic DE1-SoC; Terasic DE10-Nano | VHDL; Verilog | the Silinx toolchain; Intel Quartus Prime | over JTAG |
 | Microcontroller | AVR (Arduino) | Arduino Uno; Arduino Nano; Arduino Pro Mini; Arduino Pro Mini 3.3 V; Arduino Mega 2560; Arduino Leonardo; SparkFun Pro Micro; SparkFun Pro Micro 3.3 V | C; C++ | compiled by Silinx's avr-gcc; compiled by arduino-cli; assembled by Silinx's AVR assembler | by avrdude (arduino-cli upload) |
 | Microcontroller | PIC24 | Explorer 16/32 | C | assembled by silinx-pic24's assembler; compiled by XC16 | by its PKOB4 (MPLAB IPE) |
-| Microcontroller | dsPIC33 | Explorer 16/32 (dsPIC33EP512MU810) | C | — | by hand, with MPLAB IPE and its PKOB4 |
+| Microcontroller | dsPIC33 | Explorer 16/32 (dsPIC33EP512MU810) | C | compiled by XC16 | by hand, with MPLAB IPE and its PKOB4 |
 | Microcontroller | PIC32 | Explorer 16/32 (PIC32MX360F512L) | C | — | by hand, with MPLAB IPE and its PKOB4 |
 | Microcontroller | PIC16 | PICDEM 2 Plus; PICDEM 4 | C | compiled by Silinx's PIC16 C compiler | by hand, with MPLAB IPE and a PICkit |
 | Microcontroller | RP2040 (Pico) | Raspberry Pi Pico; Raspberry Pi Pico W | MicroPython; C | compiled by Silinx's clang | over its raw REPL; onto its CIRCUITPY drive; by its .uf2, copied by hand to its RPI-RP2 drive |
@@ -1814,8 +1814,15 @@ phases: the core, the chip around it, its board on the bench. All three are ther
 - **Two buses the board has not with this module**, each an error of Check Bench that says why (decided, 2026-12-25): the mikroBUS
   sockets' I²C (their SCL and SDA are on RG2 and RG3, inputs only) and socket B's SPI (its MISO is on VBUS, no port). Its one SPI is
   `mikroBUS_A` (SCK RG6, MOSI RG8, MISO RG7, SS RG9).
-- **Its program** is a given `.hex`, or C that Silinx does not build yet: a new project has a starter `main.c` for
-  Microchip's XC16 (its LED D3 blinked at the FRC's 3.685 MHz) and no firmware. Its drawings make no code yet, and it is not graded.
+- **Its program** (#11044) is C, with assembly (`.s`) beside it, built by XC16 as the PIC24's: Silinx's by default,
+  on the local server, through the MCP and in the browser edition; Microchip's when config.json asks for it, where it has the dsPIC33E's support (else the Build is refused, saying so). Or it is a given `.hex`. A new project has a starter
+  `main.c` (its LED D3 blinked at the FRC's 3.685 MHz), its firmware `dspic/build/dspic.hex` built when it first runs. Try it calls its
+  C functions, Simulate stops at its lines and shows its global variables, and it is graded, all as the PIC24's.
+- **Its stack ends at 0x7FF0** with Silinx's XC16, where Microchip's linker lets it grow to the RAM's end: above 0x7FFF a plain
+  pointer to a local variable would read another page. The variables, the heap and the stack share about 28 KB, and a deeper stack
+  is a Stack error; a large array goes in the other 24 KB, with `__eds__` and `space(eds)`.
+- **Its assembly** (`.s`) is built by XC16 too, a program all in assembly as well (its `_main` called by the start-up code):
+  silinx-pic24's assembler builds the PIC24's alone. Its drawings make no C yet.
   Silinx does not program the real board: Program says to load the `.hex` with MPLAB IPE, by the board's own debugger (PKOB4).
 - **37 of its port pins take 5 V** while the board is powered, as its data sheet's pin diagram marks them (RA0 to RA5, RD0 to RD5, RF0 to
   RF5…); the pins that are analog inputs, among them all of RB and RE, do not.
@@ -2759,15 +2766,15 @@ the board's emulated chip (an Uno's ATmega328P, a Mega 2560's ATmega2560, a Leon
 (avr-gcc's registers: r24, r25:r24, r25..r22; a float's), the globals it changed by their names, the pins, its cycles from
 entry to return. `try_it` with a C file and `arguments` does the same (a trusted project's).
 
-**Try it a C function of a PIC24** (#6652, #6541's phase 3, `core/try-c-pic24.js`, `server/xc16-try.js`): the editor of a
-PIC24 device's `.c` offers its functions the same way. On the local server the program is built by the XC16 its Build
+**Try it a C function of a PIC24 or a dsPIC33** (#6652, #6541's phase 3, #11044, `core/try-c-pic24.js`, `server/xc16-try.js`): the editor of a
+device's `.c` offers its functions the same way. On the local server the program is built by the XC16 its Build
 finds (Silinx's by default, or Microchip's: this computer's, or its image in Docker or on the ISE machine), a trusted
 project's only, in `build/nodes/<id>/try/` (its firmware's build folder left as it is), from the file as the editor has
 it; in the browser edition (#7897, `core/xc16-open-build.js` buildPic24Try) by Silinx's XC16 in the page's worker, as its
 Build, with the same steps, results and cycles. Each of the
 device's C and assembly units is compiled with its `main` renamed (`-Dmain=__silinx_user_main`: compiled, not run), a
 generated caller's `main()` calls the function, and they are linked as Build links them (the device's linker script,
-`-O1`); XC16's start-up code runs as on the board. The program runs on the emulated PIC24 (silinx-pic24) to the
+`-O1`); XC16's start-up code runs as on the board. The program runs on its emulated chip (silinx-pic24) to the
 function's entry, then to its return (the CALL's return address from the stack): its result (XC16's registers: W0, W1:W0;
 a float's), the globals it changed by their C names (the ELF's objects in a section the program writes, wherever it is placed, #11074), the pins, its cycles from entry to
 return, and XC16's warnings. The page calls `POST /api/projects/<name>/try-c` (the browser edition builds and runs it
@@ -4404,10 +4411,10 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   Program All build first too. A new project's starter ships no `.hex`: its firmware is `<id>/build/<name>.hex`, built
   from its program (the device's folder's `build/`, which git ignores, as the `build/` of every project). The Explorer
   16/32's starter (#7896) is a `main.c` that blinks its LED D3 (RA0) every half second (`<libpic30.h>`'s `__delay_ms` at
-  the Fcy the part starts with, 2 MHz), built by Silinx's XC16 with no warning.
-  The examples ship none either: an Arduino's, an MSP430's, an STM32's and a PIC24's are built from their sources when
+  the Fcy the part starts with, 2 MHz; 3.685 MHz with the dsPIC33's module), built by Silinx's XC16 with no warning.
+  The examples ship none either: an Arduino's, an MSP430's, an STM32's, a PIC24's and a dsPIC33's are built from their sources when
   they first run (a PIC24's assembly by silinx-pic24's assembler, an STM32's C by clang-arm where the computer has no
-  arm-none-eabi-gcc, downloaded by the local server on its first use, #7817, in both editions). A PIC24's C is built by Silinx's XC16
+  arm-none-eabi-gcc, downloaded by the local server on its first use, #7817, in both editions). A PIC24's or a dsPIC33's C is built by Silinx's XC16
   (#7813), on the local server and in the browser edition alike, its package downloaded by its first build.
 - The MCP's `run_process` does the same, with process `firmware` and the device's id (`*`: every device whose
   program is compiled).
@@ -4502,7 +4509,8 @@ they run everywhere.
 - The commands are the XC16 C Compiler User's Guide's: `xc16-gcc -mcpu=24FJ1024GB610 -omf=elf -O1 -Wall -o out/<id>.elf
   <sources> -T <install>/support/PIC24F/gld/p24FJ1024GB610.gld -Wl,--heap=512,-Map=out/<id>.map` (the command line
   always names the linker script; a heap, which the C library's `printf` needs), then `xc16-bin2hex out/<id>.elf -a
-  -omf=elf`, in `build/nodes/<id>/firmware/` (the sources copied into its `src/`).
+  -omf=elf`, in `build/nodes/<id>/firmware/` (the sources copied into its `src/`). A dsPIC33EP512MU810's are the same with
+  `-mcpu=33EP512MU810` and `support/dsPIC33E/gld/p33EP512MU810.gld` (#11044).
 - **The free licence**: XC16's free licence optimises at `-O0`, `-O1` and `-O2` (`-O3`, `-Os` and `-mpa` are PRO's);
   Silinx compiles at `-O1`, and the console's first line says so.
 - gcc's, the assembler's (`file:line: Error:`) and the linker's (`Link Error:`) errors and warnings go to the console
@@ -4830,7 +4838,8 @@ first (in the document's order), then the microcontrollers, each starting once i
 | PIC24, assembly | silinx-pic24's assembler | its `.hex` (its firmware) | by its PKOB4 (MPLAB IPE) |
 | PIC24, C | XC16 (#5482) | its `.hex` (its firmware) | by its PKOB4 (MPLAB IPE) |
 | PIC24, a `.hex` and no C | — (given) | its firmware | by its PKOB4 (MPLAB IPE) |
-| dsPIC33, a `.hex` | — (given, made outside Silinx, #5506) | its firmware | by hand, with MPLAB IPE and its PKOB4 |
+| dsPIC33, C | XC16 (#11044) | its `.hex` (its firmware) | by hand, with MPLAB IPE and its PKOB4 |
+| dsPIC33, a `.hex` and no C | — (given) | its firmware | by hand, with MPLAB IPE and its PKOB4 |
 | PIC32, a `.hex` | — (given, made outside Silinx, #5506) | its firmware | by hand, with MPLAB IPE and its PKOB4 |
 | PIC16, C | Silinx's PIC16 C compiler (#10325) | its `.hex` | by hand, with MPLAB IPE and a PICkit |
 | PIC16, a `.hex` and no C | — (given) | its firmware | by hand, with MPLAB IPE and a PICkit |
@@ -5592,7 +5601,8 @@ The bench's Try it:
   (`dwarfLines`' second argument). A Simulate run reads it when it is the firmware the device runs (each `.text`'s words
   the `.hex`'s at their PC): its C lines by their PCs (its sources named as its build folder's `src/…` or as their own
   in the device's folder), its symbols (a C name with a leading `_`) its routines and its globals in the data memory
-  (0x800 to 0x87FF), those of the sections the program writes, so no constant, whose window begins at 0x8000 (#11074): the waves' variables (`watchVars`, as an assembly program's data), the memory's labels. The PIC24's
+  (0x800 to 0x87FF; a dsPIC33EP512MU810's, #11044, 0x1000 to 0xDFFF), those of the sections the program writes, so no constant,
+  whose window begins at 0x8000 (#11074): the waves' variables (`watchVars`, as an assembly program's data), the memory's labels. The PIC24's
   adapter and debugger are #6565's and #6609's as they are; the editor's breakpoint gutter is on a PIC24's `.c`. The MCP:
   Build (`run_process firmware`) keeps the ELF, `simulate` stops at a C line and steps.
 - **An ESP32's MicroPython** (#6619, #6541's phase 4c, `core/esp32-python.js`, `core/esp32-engine.js`): the program
@@ -5908,7 +5918,8 @@ Leonardo, the Pico's six on the Pico W, the Pico 2 and the Pico 2 W, each wire o
 as it is where the pin is in the same place (the Mega 2560, the Leonardo, the Picos), moved as Change… moves it where it is not (the
 Nano, #10449; the Pro Mini, #10121). The Explorer
 16/32's (`blinky-pic24` … `lock-pic24`) are C (`pic/<name>.c` and `pic/explorer.c`), built by XC16 when they first
-run (#7787: no `.hex` ships); each runs on a 10 ms tick of Timer1, its buttons S3..S6 standing for the FPGA boards' buttons and switches, R6 for
+run (#7787: no `.hex` ships), and those of its dsPIC33EP512MU810 module (`blinky-dspic33` … `lock-dspic33`, #11044) the same programs
+in `dspic/`, with the chip's own registers and pins; each runs on a 10 ms tick of Timer1, its buttons S3..S6 standing for the FPGA boards' buttons and switches, R6 for
 the lock's switches. **On a board with no shield** (#9790) the others' switches and buttons read off: each program pulls
 them down in the chip, a weak level the shield's own wins over (#6072), but where the chip has no pull-down, the Arduino
 Uno's and the ESP32's GPIO34, 35, 36 and 39 (its buttons'); the micro:bit's by MicroPython's default. Blinky also lights
@@ -6612,7 +6623,7 @@ the hardware and the co-simulation the module, one instance a call. A wrong desc
 | The bench's Try it, the waves | yes | yes | — |
 | Compiling C for the ARM boards, the ESP32-C3 and the MSP430s | yes, Silinx's clang and msp430-elf-gcc | yes | clang (Apache-2.0 with LLVM's exceptions), gcc (GPL) |
 | Compiling a PIC16's C | yes, Silinx's own compiler (`silinx-pic24/pic16-cc`, #10325) | yes, the same | Silinx's (MIT) |
-| Compiling a PIC24's C | yes, Silinx's XC16 in WebAssembly (`@silinx/xc16`, #7813) | yes, the same, or the user's XC16 | XC16's GPL sources |
+| Compiling a PIC24's or a dsPIC33's C | yes, Silinx's XC16 in WebAssembly (`@silinx/xc16`, #7813) | yes, the same, or the user's XC16 | XC16's GPL sources |
 | Programming over Web Serial and WebUSB | Chrome, Edge | yes | — |
 
 ## The MCP server
@@ -6626,7 +6637,7 @@ Every action is a tool (#2674), through the same functions as the interface:
 | `check_drawing` on the bench (Check Bench; `check_system`, #4700, removed with no alias, #7925) | describes the bench and runs the check, as Check Bench |
 | `simulate` (a bench) | the existing tool: `top` the bench (a bench of several devices' by default) runs it for a time and returns each wire's bytes, the terminals' text and the warnings; the VCD in `build/<name>.vcd` (#4701); `#a,b` its devices a and b alone, and with `controls` the Try it Properties' devices (#5581) |
 | `set_process_properties` `try_nodes` | the devices the bench's Try it runs, the Try it Properties (#5581; `emulate_nodes` before #8051, no alias) |
-| `run_process` `firmware` | compiles an Arduino device's sketch to its `.hex` with Silinx's avr-gcc (#5934; arduino-cli when config.json names it, #5503), a PIC24 device's C with XC16, a PIC16 device's with Silinx's PIC16 C compiler (#10325), any other processor's program by its compiler, and checks a Python one; its `node` a device's label, `*` every one, none a single device project's board (#9166, as `get_report` `memory` takes it) |
+| `run_process` `firmware` | compiles an Arduino device's sketch to its `.hex` with Silinx's avr-gcc (#5934; arduino-cli when config.json names it, #5503), a PIC24 or a dsPIC33 device's C with XC16, a PIC16 device's with Silinx's PIC16 C compiler (#10325), any other processor's program by its compiler, and checks a Python one; its `node` a device's label, `*` every one, none a single device project's board (#9166, as `get_report` `memory` takes it) |
 | `run_process` `build`, `check_drawing`'s `plan` | the bench's build plan, its devices not up to date built (#5489) |
 | `check_drawing` with `boards` | the connected boards matched to the devices by USB id, as Connected Boards (#5489) |
 | `program_board` with `device` | programs a device's board, `*` every one (#5489, #5447: in place of a `program_node`, #5520) |

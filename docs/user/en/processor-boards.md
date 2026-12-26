@@ -17,7 +17,7 @@ New Project's **Single device** card asks the **Device Type**; each lists its bo
 | **Arduino** | Arduino Nano 33 BLE Rev2 (nRF52840) | MicroPython (no sketches, no C) | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
 | **Arduino** (Uno R4) | Arduino Uno R4 Minima, Arduino Uno R4 WiFi | C (`.c`, with `ra4m1.h`) or assembly; no sketch yet | Silinx's clang (in the browser too) | Silinx's Cortex-M emulator: its RA4M1 at 48 MHz |
 | **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
-| **dsPIC33** | Explorer 16/32 (dsPIC33EP512MU810) | a `.hex` made outside Silinx; its C can be written here | Microchip's XC16, in MPLAB X (Silinx does not build it yet) | Silinx's own dsPIC33 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, temperature sensor and EEPROM |
+| **dsPIC33** | Explorer 16/32 (dsPIC33EP512MU810) | C (`.c`, with `.s` beside it), or a `.hex` | Silinx's XC16 | Silinx's own dsPIC33 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, temperature sensor and EEPROM |
 | **PIC32** | Explorer 16/32 (PIC32MX360F512L) | a `.hex` made outside Silinx; its C can be written here | Microchip's XC32, in MPLAB X (Silinx does not build it yet) | Silinx's own PIC32MX emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons, potentiometer, temperature sensor and EEPROM |
 | **PIC16** | PICDEM 2 Plus (PIC16F877A), the red board of 2002; PICDEM 4 (PIC16F628A, or a PIC16F627A, PIC16F648A, PIC16F88, PIC16F819, PIC16F818, PIC12F675, PIC12F629, PIC16F676, PIC16F630 or PIC16F684) | C (`.c`), or a `.hex` | Silinx's own PIC16 C compiler (in the browser too, nothing to download); or Microchip's XC8, outside Silinx | Silinx's own PIC16 emulator (the `silinx-pic24` package), with the PICDEM 2 Plus's LCD, LEDs, buttons, potentiometer, buzzer, EEPROM and temperature sensor; the PICDEM 4's LEDs, buttons and potentiometers |
 | **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2); or C (the Pico and the Pico W) | nothing to build; C: clang (in the browser too), its `.hex` | rp2040js on MicroPython's or CircuitPython's own firmware, or on your C's, its pins, UART, SPI and I²C (the Pico 2's RP2350 on its own emulator, silinx-cortexm) |
@@ -389,13 +389,13 @@ Arduino's and Renesas's documents and has not been tried on a real board. Silinx
   `.asm` or `.hex`.
 - **Or an example** of its Device Type, the FPGA examples' designs on the board, named with the board's suffix
   ([the examples](examples.md)): blinky, traffic, stopwatch, clock, lock and uart on every board but a few (the Explorer 16/32 has
-  no uart): blinky-arduino … uart-arduino, blinky-pic24 … lock-pic24, blinky-pico … uart-pico, blinky-esp32 …
+  no uart): blinky-arduino … uart-arduino, blinky-pic24 … lock-pic24, blinky-dspic33 … lock-dspic33, blinky-pico … uart-pico, blinky-esp32 …
   uart-esp32 (and the ESP32 DevKit V1's, blinky-devkitv1 …; the ESP32-S3's, the C3's and the XIAOs', blinky-esp32s3 …, blinky-esp32c3 …, blinky-xiaoc3 …, blinky-xiaos3 …, the ESP32-C3 SuperMini's, blinky-supermini …; the Arduino Nano ESP32's, blinky-nanoesp32 …; the D1 mini's and the NodeMCU's, blinky-d1mini …, blinky-nodemcu …, with one chip more for its buttons and switches), blinky-nano33ble … uart-nano33ble, blinky-microbit … uart-microbit,
   blinky-nucleo … uart-nucleo, blinky-nucleof446 … uart-nucleof446, blinky-bluepill … uart-bluepill, blinky-blackpill … uart-blackpill, blinky-g2et … uart-g2et, blinky-fr2433 … uart-fr2433,
   blinky-unor4 … uart-unor4, blinky-unor4wifi … uart-unor4wifi;
   the PICDEM 2 Plus blinky-picdem2plus … lock-picdem2plus (no uart), the PICDEM 4 blinky-picdem4, traffic-picdem4 and lock-picdem4.
   The Explorer 16/32's buttons S3..S6 stand for the FPGA boards' buttons and switches (each program's first lines say
-  which), its LCD for their display, and lock-pic24's code is set with the potentiometer R6.
+  which), its LCD for their display, and lock-pic24's and lock-dspic33's code is set with the potentiometer R6.
 - **Every device has one top**: a processor board's is its program, a file you write (`main.py`, a sketch's `.ino`, the
   PIC24's `main.c`, an assembly program), set by **Set as Top Module** in the Files page. A drawing in the board's folder
   (a state diagram, a truth table…) gets its C, C++ or MicroPython with two functions, `<module>_init()` and
@@ -520,9 +520,19 @@ The Explorer 16/32 takes its processor on a plug-in module. Silinx has three of 
 PIC32MX360F512L's (**Explorer 16/32 (PIC32MX360F512L)**, [below](#the-explorer-1632-with-a-pic32)). The board around them is the same, but the
 device's pins on the headers J46 and J48 are not: hole P25 is RB10 with the PIC24 and RB0 with the dsPIC33 and the PIC32.
 
-Silinx cannot build a dsPIC33's C yet. Build it in MPLAB X with XC16, import the `.hex` into the board's folder (**Import
-Source…**) and choose it as its **Firmware**, in its Properties: **Try it** and **Simulate** then run it. To load it into the real
-board, use MPLAB IPE and the board's own debugger (PKOB4): Silinx does not program it.
+Its C is built by Silinx's XC16, as the PIC24's: **Build**, **Try it** and **Simulate** work the same, and its examples are
+blinky-dspic33, traffic-dspic33, stopwatch-dspic33, clock-dspic33 and lock-dspic33. Assembly (`.s`) is built by XC16 too: its program starts
+at `_main`. A drawing makes no C for this chip yet. A `.hex` made in MPLAB X runs too: import it into the board's
+folder (**Import Source…**) and choose it as its **Firmware**, in its Properties. To load a program into the real board, use
+MPLAB IPE and the board's own debugger (PKOB4): Silinx does not program it.
+
+**Memory:** the variables, the heap and the stack share about 28 KB of the chip's 52, and a stack that grows past 0x7FF0 is a Stack
+error. (With Microchip's own XC16 the stack may go on to the RAM's end.) A large array goes in the other 24 KB, declared like this
+and used by its name or through an `__eds__` pointer:
+
+```c
+__eds__ int samples[10000] __attribute__((eds, space(eds)));
+```
 
 With this module the mikroBUS sockets have **no I²C** (their SCL and SDA are on RG2 and RG3, which are inputs only) and socket B
 has **no SPI** (its MISO is on VBUS, not a port): Check Bench gives an error for either. Socket A's SPI works.

@@ -67,7 +67,7 @@ export async function tryPic24(name, { file, fn, args = [], text = null, maxCycl
   // Silinx's in WebAssembly runs in its sandbox)
   const refusal = (await import('./avr-compile.js')).nativeRefusal(name, pj, { xc16: tool.available ? tool : null });
   if (refusal) throw new P.HttpError(403, refusal);
-  if (!tool.available) throw new P.HttpError(400, `Try it XC16's C needs XC16 on the local server or the ISE machine: ${tool.reason}`);
+  if (!tool.available) throw new P.HttpError(400, `Try it a PIC24's or a dsPIC33's C needs XC16 on the local server or the ISE machine: ${tool.reason}`);
   const files = { [relInNode(file, node.id)]: texts[file] };
   const r = await tryPic24Function({ build: o => build(name, node, prog, texts, o.harness, tool), board: node.board, files, file: relInNode(file, node.id), fn, args, maxCycles });
   return { node: node.id, ...r };

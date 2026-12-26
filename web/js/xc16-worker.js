@@ -24,7 +24,7 @@ function workerXc16({ log = () => {}, fetchFn = fetch } = {}) {
       try { await checkIntegrity(bytes, XC16_OPEN.integrity); } catch { bytes = null; await cache.delete(XC16_OPEN.url).catch(() => {}); }
     }
     if (!bytes) {
-      log(`xc16: downloading ${XC16_OPEN.package} ${XC16_OPEN.version} (about ${XC16_OPEN.mb} MB, once: the PIC24's C compiler) from npm's registry…`);
+      log(`xc16: downloading ${XC16_OPEN.package} ${XC16_OPEN.version} (about ${XC16_OPEN.mb} MB, once: the PIC24's and dsPIC33's C compiler) from npm's registry…`);
       let response;
       try { response = await fetchFn(XC16_OPEN.url); } catch (e) { throw new Error(`Silinx's XC16 (${XC16_OPEN.package}) could not be downloaded from ${XC16_OPEN.url} (${e.message}): connect to the Internet once`); }
       if (!response.ok) throw new Error(`Silinx's XC16 (${XC16_OPEN.package}) could not be downloaded from ${XC16_OPEN.url} (HTTP ${response.status})`);

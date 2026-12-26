@@ -354,7 +354,7 @@ console, with how long to run to see it started. It shows:
   their calls; the **Memory** shows the data memory's rows that hold its named data and its stack's top, in hexadecimal.
   In an Arduino's sketch (.ino, .c, .cpp) the same, by its C lines, once its **Build** has run (the build keeps what the
   debugger needs): breakpoints left of its lines, the steps from line to line, the call stack by its functions, its
-  global variables in the memory. A PIC24's C program (.c) the same, once its **Build** by XC16 has run; its global
+  global variables in the memory. A PIC24's or a dsPIC33's C program (.c) the same, once its **Build** by XC16 has run; its global
   variables are waves too, under the processor's `vars`. An STM32's and a Raspberry Pi Pico's C the same, once its
   **Build** has run.
   In an ESP32's MicroPython program (its .py) the same by its Python lines, with no Build: the call stack by its
@@ -386,7 +386,7 @@ label), the pins it changed. The AI assistant does the same with the MCP server'
 In an Arduino's sketch (.ino, .c, .cpp), **Try it** offers the file's functions instead (those whose parameters and result
 are numbers: char, int, long, their unsigned forms, bool, byte, float): type its arguments (`200, 100`) and **Call**. The
 sketch is built with a caller in place of its `setup()` and `loop()` (they are not run) and the function called after the
-Arduino core's start: its result, the global variables and the pins it changed, its cycles. A PIC24's C (.c) the same way,
+Arduino core's start: its result, the global variables and the pins it changed, its cycles. A PIC24's or a dsPIC33's C (.c) the same way,
 built by XC16 on the local server (a trusted project's), or in the page in the browser edition. An STM32's and a Raspberry
 Pi Pico's C (.c) the same way, built by clang; one that does not return is stopped after 5 000 000 cycles, 40 ms of a
 Pico's time.

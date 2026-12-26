@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A System's dsPIC33 node (#5506; the scheduler: core/bench-sim.js, the contract: core/bench-contract.js): the
-// dsPIC33EP512MU810 on the Explorer 16/32, run by silinx-pic24's `dspic` entry, its firmware a given .hex (XC16's Intel HEX;
-// Silinx has no compiler for it). The PIC24's engine (core/bench-sim-pic24.js) with this chip's node and board: its pins, its
+// dsPIC33EP512MU810 on the Explorer 16/32, run by silinx-pic24's `dspic` entry, its firmware XC16's Intel HEX
+// (its C built by Silinx's, #11044, or a given one). The PIC24's engine (core/bench-sim-pic24.js) with this chip's node and board: its pins, its
 // buttons' pull-ups, its potentiometer, thermometer, LCD and EEPROM by its own module's pins (core/explorer-boards.js).
 // Its emulator is loaded when a bench has one (loadDspic33).
 //

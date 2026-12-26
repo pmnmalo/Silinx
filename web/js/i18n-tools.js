@@ -12,7 +12,7 @@ const THE = { 'arduino-cli': 'do arduino-cli', OpenOCD: 'do OpenOCD', XC16: 'do 
 const WHERE = { 'the local server': 'no servidor local', 'the local server or the ISE machine': 'no servidor local ou na máquina do ISE' };
 const WHO = { 'its firmware': 'o seu firmware precisa', 'its upload': 'o seu carregamento precisa', 'its programming': 'a sua programação precisa', 'its sign': 'o seu sinal precisa',
   Build: 'Construir precisa', 'Compile PS Program': 'Compilar o Programa do PS precisa', 'Run PS Program': 'Correr o Programa do PS precisa',
-  "Try it XC16's C": 'Experimentar o C do XC16 precisa' };
+  "Try it a PIC24's or a dsPIC33's C": 'Experimentar o C de um PIC24 ou de um dsPIC33 precisa' };
 // (what else to do, after the reason)
 const OR = [[/^program it from the browser, over (WebUSB|Web Serial)$/, 'programe-a a partir do navegador, por $1'], [/^load its (\S+) with (UniFlash|MPLAB IPE)$/, 'carregue o seu $1 com o $2']];
 const orElse = s => { const o = OR.find(([re]) => re.test(s)); return o ? s.replace(...o) : s; };

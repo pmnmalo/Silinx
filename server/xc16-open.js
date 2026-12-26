@@ -1,4 +1,4 @@
-// Silinx - a PIC24 node's C built on the local server and the MCP server by Silinx's XC16, Microchip's XC16 v2.10 in
+// Silinx - a PIC24's or a dsPIC33's C built on the local server and the MCP server by Silinx's XC16, Microchip's XC16 v2.10 in
 // WebAssembly (#7813): the package @silinx/xc16 pinned (core/xc16-pin.js), its tarball downloaded by the first use from
 // npm's registry, its SHA-512 checked, its dist/ kept in ~/.silinx/xc16/<version>/ (SILINX_CONFIG_DIR overrides ~/.silinx;
 // SILINX_XC16_DIR a folder of its own, the tests' shared one) and checked again by each process (server/pinned-package.js),
@@ -24,7 +24,7 @@ export const xc16OpenPresent = (pin = XC16_OPEN) => pinnedPresent(xc16OpenDir(pi
  * (server/pinned-package.js). log(line) says the download; offline or a wrong file, an error that says what to do.
  */
 export const xc16OpenFolder = ({ log, fetchFn, pin = XC16_OPEN } = {}) =>
-  pinnedFolder({ dir: xc16OpenDir(pin), pin, tool: 'xc16', what: 'the PIC24\'s C compiler', name: 'Silinx\'s XC16', verified, log, fetchFn });
+  pinnedFolder({ dir: xc16OpenDir(pin), pin, tool: 'xc16', what: 'the PIC24\'s and dsPIC33\'s C compiler', name: 'Silinx\'s XC16', verified, log, fetchFn });
 
 let shared = null;
 /** The process's toolchain (createXc16's, over the folder kept), made by its first use; a failed start tried again. */

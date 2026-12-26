@@ -27,7 +27,7 @@ test('#9168 no processor board\'s starter names the retired Emulate Node: each C
       assert.doesNotMatch(w.text, /Emulate Node|emulate it/, `${b.id}: ${w.path}`);
       // (a PICDEM 2 Plus's: tried on its board; Silinx programs none, #5506)
       if (b.arch === 'pic16') assert.match(w.text, /then try it on its board\n \* \(Try it\)\. \*\//);
-      // (a dsPIC33's, built by XC16, or a PIC32's, by XC32, #5506)
+      // (a dsPIC33's or a PIC32's: Silinx programs neither, #5506)
       else if (['dspic33', 'pic32'].includes(b.arch)) assert.match(w.text, /then try it on its board \(Try it\)\. \*\//);
       else if (/\.c$/.test(w.path)) assert.match(w.text, mcuBoard(b.id).build === 'ra4m1' ? /then try it on its board \(Try it\)\. \*\// : /then try it on its board \(Try it\) or program the board\. \*\//, `${b.id}: ${w.path}`);
     }
@@ -51,7 +51,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
     ['pro-micro', true, 'pro-micro', 'micro', 'micro/build/blink.hex', ['bench.circ.json', 'micro/blink.asm'], [['micro', 'mcu', 'pro-micro', 'micro/build/blink.hex']], 0],
     ['pro-micro-3v3', true, 'pro-micro-3v3', 'micro', 'micro/build/blink.hex', ['bench.circ.json', 'micro/blink.asm'], [['micro', 'mcu', 'pro-micro-3v3', 'micro/build/blink.hex']], 0],
     ['explorer-1632', true, 'explorer-1632', 'pic', 'pic/build/pic.hex', ['bench.circ.json', 'pic/main.c'], [['pic', 'mcu', 'explorer-1632', 'pic/build/pic.hex']], 0],
-    ['explorer-1632-dspic33', true, 'explorer-1632-dspic33', 'dspic', null, ['bench.circ.json', 'dspic/main.c'], [['dspic', 'mcu', 'explorer-1632-dspic33', null]], 0],
+    ['explorer-1632-dspic33', true, 'explorer-1632-dspic33', 'dspic', 'dspic/build/dspic.hex', ['bench.circ.json', 'dspic/main.c'], [['dspic', 'mcu', 'explorer-1632-dspic33', 'dspic/build/dspic.hex']], 0],
     ['explorer-1632-pic32', true, 'explorer-1632-pic32', 'pic32', null, ['bench.circ.json', 'pic32/main.c'], [['pic32', 'mcu', 'explorer-1632-pic32', null]], 0],
     ['picdem2plus', true, 'picdem2plus', 'pic16', 'pic16/build/pic16.hex', ['bench.circ.json', 'pic16/main.c'], [['pic16', 'mcu', 'picdem2plus', 'pic16/build/pic16.hex']], 0],
     ['picdem4', true, 'picdem4', 'picdem4', 'picdem4/build/picdem4.hex', ['bench.circ.json', 'picdem4/main.c'], [['picdem4', 'mcu', 'picdem4', 'picdem4/build/picdem4.hex']], 0],

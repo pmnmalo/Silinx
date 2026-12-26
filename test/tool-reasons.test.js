@@ -143,7 +143,7 @@ test('#9542 a job\'s line that says one is drawn in the interface\'s language; a
   const lines = src.slice(src.indexOf('const TOOL_LINES = [') + 'const TOOL_LINES = '.length, src.indexOf('];', src.indexOf('const TOOL_LINES')) + 1);
   const own = (l) => new Function(`return ${lines}`)().some((re) => re.test(l));
   // every error of the sources that a job ends with ("ERROR: <it>", a bench's device named first: "ERROR: uno: <it>")
-  const REQUEST = /^(?:git|gh|x1) is not installed \(|your repositories are|was not found on this computer|Try it a PIC24|a real board's serial/;   // (a request's: no job's line)
+  const REQUEST = /^(?:git|gh|x1) is not installed \(|your repositories are|was not found on this computer|Try it a PIC24's or a dsPIC33's C|a real board's serial/;   // (a request's: no job's line)
   const jobs = toolMessages(sample).filter((m) => !m.reason).flatMap((m) => m.texts).filter((x) => !REQUEST.test(x) && !/ was not found on this computer/.test(x));
   assert.ok(jobs.length > 30, `${jobs.length}`);
   assert.deepEqual(jobs.map((x) => (/^(ERROR: |NOTE: |\w+ is not available in mode )/.test(x) ? x : `ERROR: ${x}`)).filter((l) => !own(l)), []);

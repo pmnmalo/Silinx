@@ -1642,7 +1642,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | GET | /projects/:p/open-status | the Silinx toolchain for the project's device: `{ available, reason, part, device, graph, shipped, bitDb, canBuild, steps? }` |
 | POST | /projects/:p/implement | `{ steps?: ['synth','translate','map','par','trce','bitgen','prombit'], toolchain?: 'silinx' or 'vivado' or 'quartus', synthUpToDate?, generateOnly?, node? }` -> `{ job }` (`node`: a bench's FPGA device, or `'*'`, #5446; the body checked as `run_process` takes it, #4753) |
 | POST | /projects/:p/firmware | `{ node }` -> `{ job }`: a microcontroller's Build: its C, C++ or assembly by its compiler (an Arduino's Silinx's avr-gcc, or arduino-cli), a Python program checked (`'*'` every one Build All builds, #5503) |
-| POST | /projects/:p/try-c | `{ file, fn, args?, text? }` -> the result `{ …, lines }` or `{ error }`: a PIC24 device's C function tried, built by XC16 (#6652) |
+| POST | /projects/:p/try-c | `{ file, fn, args?, text? }` -> the result `{ …, lines }` or `{ error }`: a PIC24 or a dsPIC33 device's C function tried, built by XC16 (#6652, #11044) |
 | POST | /projects/:p/ps | `{ node? }` -> `{ job }`: a Zynq board's PS program compiled by arm-none-eabi-gcc (#4687) |
 | POST | /projects/:p/ps-run | `{ node? }` -> `{ job }`: the PS program loaded over JTAG and started by OpenOCD (#4687) |
 | POST | /projects/:p/pynq | `{ node? }` -> `{ job }`: a Zynq device's bitstream and PS–PL register map written as a PYNQ overlay (#9247) |

@@ -73,7 +73,7 @@ test('#6652 a function called: its result (int, long, negative char, float, none
 });
 
 test('#6652 the refusals: not a PIC24\'s, no such function, the arguments\' count, a program that does not build, a function left out', async () => {
-  assert.deepEqual(await tryIt('add', [1, 2], { board: 'arduino-uno' }), { error: 'a PIC24\'s C function is tried on a PIC24\'s node (not arduino-uno)' });
+  assert.deepEqual(await tryIt('add', [1, 2], { board: 'arduino-uno' }), { error: 'a C function of XC16\'s is tried on a PIC24\'s or a dsPIC33\'s node (not arduino-uno)' });
   assert.deepEqual(await tryIt('ptr', [1]), { error: 'no function \'ptr\' of scalar parameters in main.c (its functions: add, sum, neg, half, led, forever)' });
   assert.deepEqual(await tryIt('add', [1]), { error: 'add takes 2 argument(s) (int a, int b), not 1' });
   assert.deepEqual(await tryIt('add', [1, 2], { build: () => ({ ok: false, log: 'ERROR: pic/main.c:3:5: \'nope\' undeclared\nWARNING: pic/main.c:2:1: unused' }) }),
@@ -115,10 +115,10 @@ test('#6652 the server\'s refusals: an error of XC16, not a .c, no PIC24 node, n
   const { tryPic24 } = await import('../server/xc16-try.js');
   const name = await project(`${TRY_C}#error not yet\n`);
   assert.deepEqual(await tryPic24(name, { file: 'pic/main.c', fn: 'add', args: [1, 2] }), { node: 'pic', error: 'its program does not build: ERROR: pic/main.c:13:2: #error not yet' });
-  await assert.rejects(tryPic24(name, { file: 'pic/lcd_uart.asm', fn: 'add', args: [] }), { status: 400, message: 'pic/lcd_uart.asm: a PIC24\'s function is tried in its C (a .c file)' });
-  await assert.rejects(tryPic24(name, { file: 'fpga/uart.vhd', fn: 'add', args: [] }), { status: 400, message: 'fpga/uart.vhd is in no PIC24 node\'s folder of the project \'' + name + '\'' });
+  await assert.rejects(tryPic24(name, { file: 'pic/lcd_uart.asm', fn: 'add', args: [] }), { status: 400, message: 'pic/lcd_uart.asm: a function is tried in its C (a .c file)' });
+  await assert.rejects(tryPic24(name, { file: 'fpga/uart.vhd', fn: 'add', args: [] }), { status: 400, message: 'fpga/uart.vhd is in no PIC24\'s nor dsPIC33\'s folder of the project \'' + name + '\'' });
   const none = { available: false, reason: 'no XC16 installed here' };
-  await assert.rejects(tryPic24(name, { file: 'pic/main.c', fn: 'add', args: [1, 2], tool: none }), { status: 400, message: 'Try it a PIC24\'s C needs XC16 on the local server or the ISE machine: no XC16 installed here' });
+  await assert.rejects(tryPic24(name, { file: 'pic/main.c', fn: 'add', args: [1, 2], tool: none }), { status: 400, message: 'Try it a PIC24\'s or a dsPIC33\'s C needs XC16 on the local server or the ISE machine: no XC16 installed here' });
 });
 
 test('#6652 the code editor\'s route: POST /projects/:p/try-c, its body checked', { skip: WIN }, async () => {
@@ -187,5 +187,5 @@ test('#9167 Try it a PIC24\'s C on an untrusted project: refused for this comput
   await assert.rejects(tryPic24('tpu', { ...args, tool: { available: true, via: 'local', bin: STUB } }),
     { status: 403, message: 'project \'tpu\' was made through the MCP server (by an assistant): XC16 runs only once you trust it (Trust Project, in the console when the project opens)' });
   await assert.rejects(tryPic24('tpu', { ...args, tool: { available: false, via: 'silinx', reason: 'not kept yet' } }),
-    { status: 400, message: 'Try it a PIC24\'s C needs XC16 on the local server or the ISE machine: not kept yet' });
+    { status: 400, message: 'Try it a PIC24\'s or a dsPIC33\'s C needs XC16 on the local server or the ISE machine: not kept yet' });
 });

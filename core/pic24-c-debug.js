@@ -14,7 +14,7 @@ const EM_DSPIC30F = 118;
 export const isPic30Elf = (b) => b instanceof Uint8Array && b.length >= 52 && b[0] === 0x7f && b[1] === 0x45 && b[2] === 0x4c && b[3] === 0x46 && b[4] === 1 && b[5] === 1 && (b[18] | (b[19] << 8)) === EM_DSPIC30F;
 
 /** Whether XC16's section `s` is a variable's: written to (its ELF flag), so in the data memory, whatever it is named (one
- *  placed by address() has a made-up name) and not a constant's, seen from 0x8000, among the RAM's addresses. */
+ *  placed by address() or space(eds) has a made-up name) and not a constant's, seen from 0x8000, among the RAM's addresses. */
 export const isDataSection = (s) => ((s?.flags ?? 0) & 1) !== 0;   // (SHF_WRITE)
 
 // a C name as its source says it (XC16's symbol: _count -> count)
