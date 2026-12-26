@@ -160,6 +160,8 @@ const HDL_PT_PATTERNS = [
   [/^too many parameter overrides for '(.*)'$/, "valores de parâmetros a mais para '$1'"],
   [/^\$sscanf does not read '(.*)': it stops there$/, "$$sscanf não lê '$1': para aí"],
   [/^defparam '(.*)': there is no such instance, ignored$/, "defparam '$1': não há nenhuma instância com esse nome, ignorado"],
+  [/^defparam '(.*)': a path from the top module to outside this module is not applied$/, "defparam '$1': um caminho a partir do módulo de topo para fora deste módulo não é aplicado"],
+  [/^defparam '(.*)': a parameter of its own module is not applied$/, "defparam '$1': um parâmetro do próprio módulo não é aplicado"],
   [/^defparam: module '(.*)' has no parameter '(.*)'$/, "defparam: o módulo '$1' não tem nenhum parâmetro '$2'"],
   [/^module '(.*)' has no (port|parameter) '(.*)'$/, (m, mod, w, n) => `o módulo '${mod}' não tem nenhum ${w === 'port' ? 'porto' : 'parâmetro'} '${n}'`],
   [/^module\/entity '(.*)' not found \(instance '(.*)'\)$/, "módulo / entidade '$1' não encontrado (instância '$2')"],

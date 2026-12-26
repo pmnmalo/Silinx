@@ -41,6 +41,28 @@ test('#11138 a defparam that names no instance: a warning, in Portuguese too, th
   assert.equal(pt("defparam 'b[7].P': there is no such instance, ignored"), "defparam 'b[7].P': não há nenhuma instância com esse nome, ignorado");
 });
 
+test('#11138 an instance in an array of instances one level down, used and unused', () => {
+  const src = 'module m; s u (); endmodule\nmodule tb; m b [1:0] (); defparam b[1].u.P = 5; endmodule';
+  assert.deepEqual(run(src), ['tb.b[0].u 1 2', 'tb.b[1].u 5 2']);
+  assert.deepEqual(run(src.replace('b[1].u.P', 'b[2].u.P'), ["3: defparam 'b[2].u.P': there is no such instance, ignored"]), ['tb.b[0].u 1 2', 'tb.b[1].u 1 2']);
+});
+
+test('#11210 a path from the top module, in it and in a module below, and from the module\'s own name', () => {
+  assert.deepEqual(run(`module m; s u (); defparam m.u.P = 5; endmodule
+module k; s u (); defparam tb.b.u.P = 8; endmodule
+module tb; s u (); m a (); k b (); defparam tb.u.P = 6; defparam tb.a.u.Q = 3;
+genvar g; generate for (g = 0; g < 1; g = g + 1) begin : G s x (); defparam tb.G[0].x.P = 9; end endgenerate endmodule`),
+  ['tb.G[0].x 9 2', 'tb.a.u 5 3', 'tb.b.u 8 2', 'tb.u 6 2']);
+});
+
+test('#11210 what is not applied: a path to outside the module, a parameter of its own; a warning each, in Portuguese too', () => {
+  const outside = "a path from the top module to outside this module is not applied", own = 'a parameter of its own module is not applied';
+  assert.deepEqual(run('module j; s w (); defparam tb.v.P = 6; endmodule\nmodule tb; s v (); j c (); parameter A = 1; defparam A = 3; defparam tb.A = 4; defparam tb.nope.P = 5; endmodule',
+    [`2: defparam 'tb.v.P': ${outside}`, `3: defparam 'A': ${own}`, `3: defparam 'tb.A': ${own}`, "3: defparam 'tb.nope.P': there is no such instance, ignored"]), ['tb.c.w 1 2', 'tb.v 1 2']);
+  assert.equal(pt(`defparam 'tb.v.P': ${outside}`), "defparam 'tb.v.P': um caminho a partir do módulo de topo para fora deste módulo não é aplicado");
+  assert.equal(pt(`defparam 'A': ${own}`), "defparam 'A': um parâmetro do próprio módulo não é aplicado");
+});
+
 const ADD = `module add(input clk, input [7:0] d, output reg [7:0] q); parameter K = 1; initial q = 0; always @(posedge clk) q <= q + d + K; endmodule
 module two(input clk, input [7:0] d, output [15:0] q); add u [1:0] (.clk(clk), .d(d), .q(q)); defparam u[1].K = 5; endmodule`;
 

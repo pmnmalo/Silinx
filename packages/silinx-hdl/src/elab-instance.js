@@ -154,7 +154,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   for (const [GE, it] of deferred) elabItems(GE, [it]);
   if (!parentInst) resolveDisables(ctx);
   // (a defparam of this module, or of its generate blocks, that named no instance: said, #11138)
-  if (!ctx.tooDeep && !inst.children.some(c => c.blackbox)) for (const { it, used } of E.defparams.slice(passed)) if (!used.yes) diag(E, `defparam '${it.path}': there is no such instance, ignored`, it.loc, 'warning');
+  if (!ctx.tooDeep && !inst.children.some(c => c.blackbox)) for (const dp of E.defparams.slice(passed)) if (!dp.used.yes) diag(E, unusedDefparam(dp), dp.it.loc, 'warning');
   return inst;
 }
 
@@ -408,10 +408,22 @@ function addDefparams(E, items) {
       const n = bindExpr(E, it.value, null, it.loc);
       // (an index that is an expression, b[N] or c[g]: its value here, #11138)
       const names = it.segs ? it.segs.map(s => (s.index ? `${s.name}[${V.toDec(constOf(E, bindExpr(E, s.index, null, it.loc), it.loc), true)}]` : s.name)) : it.path.split('.');
-      E.defparams.push({ path: [...E.prefix.split('.').slice(0, -1), ...names], val: constOf(E, n, it.loc), t: n.t, it, used: {} });
+      const own = ownPath(E, items, names), far = !own && names[0] === E.inst.path.split('.')[0];
+      E.defparams.push({ own: (own || names).length === 1, far, path: own || [...E.prefix.split('.').slice(0, -1), ...names], val: constOf(E, n, it.loc), t: n.t, it, used: {} });
     });
   }
 }
+
+// A defparam's path from the top module (t.u.P) or from its own module's name (IEEE 1364-2005 12.5): what is left of it inside this module,
+// null when it is not one (an instance here of that name comes first). #11210
+function ownPath(E, items, names) {
+  if (names.length < 2 || items.some(x => x.kind === 'instance' && x.name === names[0])) return null;
+  const at = E.inst.path.split('.');
+  if (names.length > at.length + 1 && at.every((s, i) => s === names[i])) return names.slice(at.length);
+  return names[0] === E.inst.mod?.name ? names.slice(1) : null;
+}
+// (one that names no instance here: a path to another part of the design, or a parameter of the module it is in, is not applied)
+const unusedDefparam = ({ it, own, far }) => `defparam '${it.path}': ${own ? 'a parameter of its own module is not applied' : far ? 'a path from the top module to outside this module is not applied' : 'there is no such instance, ignored'}`;
 
 // (the clocking blocks first: the processes and initializers before them name them too, #8836)
 const declareClockings = (E, items) => { for (const it of items) if (it.kind === 'clocking') safe(E, it.loc, () => svClasses(ElabError, it.loc).declareClocking(E, it)); };
