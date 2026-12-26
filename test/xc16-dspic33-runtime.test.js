@@ -166,3 +166,23 @@ test('#11044 a program\'s arithmetic, pointers above 0x7FFF, structures by value
     assert.deepEqual(want.map((_, n) => at(out + 4 * n) + 65536 * at(out + 4 * n + 2)), want, level);
   }
 });
+
+test('#11044 __delay32 on the dsPIC33E: max(cycles, 21) instruction cycles from its call to its return\'s end', async () => {
+  const { xc16 } = await toolchain(), src = fs.readFileSync(path.join(ROOT, 'packages/silinx-xc16/build/libpic30/33E/delay32.s'), 'utf8');
+  const calls = [0, 1, 20, 21, 22, 23, 24, 25, 26, 27, 28, 100, 70000, 140001];
+  const text = `${src}\n.global __reset\n__reset: mov #0x1800, w15\n${calls.map((n) => `mov #${n & 0xffff}, w0\nmov #${n >>> 16}, w1\ncall ___delay32\nnop`).join('\n')}\n9: bra 9b\n`;
+  const as = await xc16.run('as', [`-p${CORE}`, '-mdfp=/xc16', '-o', 'd.o', 'd.s'], { 'd.s': text });
+  assert.deepEqual([as.code, as.log.trim()], [0, '']);
+  const ld = await xc16.run('ld', [`-p${CORE}`, '-mdfp=/xc16', '--no-psrd-psrd-check', '--heap=0', '-T', `/${GLD}`, '-o', 'd.elf', 'd.o'], { 'd.o': as.work['d.o'] });
+  assert.equal(ld.code, 0, ld.log);
+  const { work } = await xc16.run('bin2hex', ['d.elf', '-a', '-mdfp=/xc16'], { 'd.elf': ld.work['d.elf'] });
+  const { cpu } = new DspicNode({ hex: Buffer.from(work['d.hex']).toString() }), took = [];
+  // (each call from the CALL's own step, the stack back where it was)
+  for (let steps = 0; took.length < calls.length && steps < 1e6; steps++) {
+    const c0 = cpu.cycles, sp = cpu.mem[15];
+    cpu.step();
+    if (cpu.mem[15] === sp + 4) { while (cpu.mem[15] !== sp) cpu.step(); took.push(cpu.cycles - c0); }
+  }
+  assert.deepEqual(took, calls.map((n) => Math.max(n, 21)));
+  assert.deepEqual(cpu.log.filter((l) => l.kind !== 'info').map((l) => l.text), []);
+});
