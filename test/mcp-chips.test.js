@@ -42,7 +42,7 @@ test('#7658 edit_circuit places a chip on a multi-device bench: a device named a
   const parts = JSON.parse(await P.readFile('ch', 'bench.circ.json')).parts.filter((p) => /^chip:/.test(p.type));
   assert.deepEqual(parts.map((p) => [p.id, p.type, p.label]), [['X1', 'chip:xc3s250e-cp132', 'xc3s250e'], ['X2', 'chip:xc3s250e-vq100', 'xc3s250e2']]);
   const info = await ok('project_info', { project: 'ch' });
-  assert.match(info.text, /nodes: .*xc3s250e \(fpga/);
+  assert.match(info.text, /devices: .*xc3s250e \(fpga/);
   const bad = await add('chip:nothing-zz9', [160, 0]);
   assert.equal(bad.isError, true, bad.text);
 });
