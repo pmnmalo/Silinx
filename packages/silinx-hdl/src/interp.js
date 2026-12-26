@@ -453,9 +453,9 @@ function evalBin1(n, ctx, a) {
       if (n.vs) return vhShift(o, fitOp(a, w, s), b, w, n.fill);
   }
   switch (o) {
-    case '<<': case '<<<': return V.shl(fitOp(a, w, s), b, w);
-    case '>>': return V.shr(fitOp(a, w, s), b, w, false);
-    case '>>>': return V.shr(fitOp(a, w, s), b, w, true);
+    case '<<': case '<<<': return n.moved ? V.moved(a, b, V.shl) : V.shl(fitOp(a, w, s), b, w);
+    case '>>': return n.moved ? V.moved(a, b, V.shr) : V.shr(fitOp(a, w, s), b, w, false);
+    case '>>>': return n.moved ? V.moved(a, b, (p, k, c) => V.shr(p, k, c, true)) : V.shr(fitOp(a, w, s), b, w, true);
     case 'rol': return V.rotl(fitOp(a, w, s), b);
     case 'ror': return V.rotr(fitOp(a, w, s), b);
   }

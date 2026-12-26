@@ -201,6 +201,11 @@ export function shr(a, n, w, arithmetic = false) {
   const sv = BigInt.asIntN(w, a.v) >> kk, sx = BigInt.asIntN(w, a.x) >> kk;
   return mk(w, BigInt.asUintN(w, sv), BigInt.asUintN(w, sx), a.s);
 }
+// a shifted by the shift f with its L, H, W and - kept as they are (VHDL's shl and shr, #11149)
+export function moved(a, n, f) {
+  const r = f(a, n, a.w), plane = p => (n.x ? 0n : f(mk(a.w, p || 0n, 0n, a.s), n, a.w).v);
+  return a.h || a.d ? weak(r, plane(a.h), plane(a.d)) : r;
+}
 export function rotl(a, n) {
   if (n.x) return xres(a.w, a.s);
   const k = BigInt(Number(toBig(withSign(n, false))) % a.w), W = BigInt(a.w);
