@@ -65,3 +65,24 @@ uiTest('#2784 I/O Pin Planning: a pin assigned twice warned in the console once,
   await page.waitFor((p) => document.querySelector(`${p} .doc-status .pp-status`).textContent === '4/4 E/S atribuídas', [P], { what: 'Portuguese' });
   await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
 });
+
+uiTest('#10932 I/O Pin Planning: a part on another part\'s pins listed under its condition, its bits by their numbers; both on a pin said in the console, the pin and the two parts; Portuguese', E, async (page) => {
+  const top = TOP.replace(/\(1 downto 0\)/g, '(7 downto 0)');
+  await makeProject(env, { name: 'PinSpare', board: 'tangnano1k', files: { 'tangnano1k/src/top.vhd': top, 'tangnano1k/constraints/top.cst': 'IO_LOC "sw[4]" 20;\n' }, top: 'top' });
+  await page.openProject('PinSpare');
+  await page.menu('Tools', 'I/O Pin Planning');
+  await page.waitFor((p) => window.Silinx.active?.id === 'pins' && document.querySelectorAll(`${p} .pp-table tr`).length === 17, [P], { what: 'the planner' });
+  const spare = () => page.eval((p) => [...document.querySelectorAll(`${p} .pp-side [data-spare]`)].map((e) => [e.closest('.pp-grp').querySelector('h3').textContent, ...[...e.querySelectorAll('span')].map((x) => x.textContent)].join('|')), P);
+  const SW = 'Switches 4 to 7, only if the design does not use the LEDs on these pins', RX = 'Serial port, only if the design does not use the switches on these pins';
+  assert.deepEqual((await spare()).map((t) => t.split('|').slice(0, 3).join('|')), [`${SW}|sw<4>|20`, `${SW}|sw<5>|34`, `${SW}|sw<6>|35`, `${SW}|sw<7>|42`, `${RX}|rx|41`, `${RX}|tx|40`]);
+  await page.eval((p) => {
+    const inp = [...document.querySelectorAll(`${p} .pp-table tr`)].find((r) => r.cells[0]?.textContent === 'led<4>').cells[3].querySelector('input');
+    inp.value = '20'; inp.dispatchEvent(new Event('change'));
+  }, P);
+  await page.waitFor(() => !window.Silinx.active.tab.classList.contains('dirty'), [], { what: 'saved' });
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /assigned more than once/.test(l)),
+    ['I/O Pin Planning: pins assigned more than once: 20: LED4 and SW4 are both on it, and a design uses only one of them.']);
+  await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('pt')));
+  await page.waitFor((p) => [...document.querySelectorAll(`${p} .pp-side h3`)].some((e) => e.textContent === 'Interruptores 4 a 7, só se o projeto não usar os LEDs nestes pinos'), [P], { what: 'Portuguese' });
+  await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
+});

@@ -411,6 +411,7 @@ export function portAssignments(parsed, names, { oneBitBuses = [] } = {}) {
 // (clk/clock -> the board clock, led/leds -> LEDs, sw/switches, btn/buttons, seg, an, ...).
 // ports: [{ name, dir, width, msb, lsb }]; board: an entry of BOARDS (server/devices.js).
 // generics: the names of the top's generics (its LED_LOW, BTN_LOW, SW_LOW: the board's own parts first, withOwnFirst).
+// board.spare: the parts on another part's pins, given last, and never on a pin of `kept`, the pins the design has (onSpare, #10932).
 // Returns { assignments, clocks, matched: [portName], unmatched: [portName] }.
 const ALIASES = {
   clock: 'clk', clk_50mhz: 'clk', mclk: 'clk', sysclk: 'clk', clk_in: 'clk',
@@ -478,7 +479,7 @@ function sharedPins(res, byName, ports, named, levels) {
   return taken;
 }
 
-export function boardAutoAssign(ports, board, { byDirection = false, generics = [] } = {}) {
+export function boardAutoAssign(ports, board, { byDirection = false, generics = [], kept = {} } = {}) {
   const assignments = {}, clocks = [], matched = [], unmatched = [], directed = [];
   const res = board?.resources || [];
   const byName = new Map(res.map(r => [r.name.toLowerCase(), r]));
@@ -526,7 +527,7 @@ export function boardAutoAssign(ports, board, { byDirection = false, generics = 
     }
     matched.push(p.name);
   }
-  if (!byDirection) return onHeaders({ assignments, clocks, matched, unmatched, byDirection: directed }, ports, res);
+  if (!byDirection) return onHeaders(onSpare({ assignments, clocks, matched, unmatched, byDirection: directed }, ports, board?.spare, kept), ports, res);
   // the ports left: by direction, on the pins no port took by name
   const used = new Set(Object.values(assignments).map(a => String(a.loc).toUpperCase()));
   const free = groups => res.filter(r => groups.includes(r.group)).sort((x, y) => groups.indexOf(x.group) - groups.indexOf(y.group))
@@ -570,7 +571,31 @@ export function boardAutoAssign(ports, board, { byDirection = false, generics = 
     directed.push({ port: p.name, nets });
     matched.push(p.name);
   }
-  return onHeaders({ assignments, clocks, matched, unmatched: left, byDirection: directed }, ports, res);
+  return onHeaders(onSpare({ assignments, clocks, matched, unmatched: left, byDirection: directed }, ports, board?.spare, kept), ports, res);
+}
+
+// The port bits no part of the board is left for, on the board's spare parts (#10932, `spare`: [{ name, at, pins, dir, pull }], the
+// part `name`'s bits from `at` on, on pins another part has: the Tang Nano 1K's switches 4 to 7 on its LEDs 4 to 7's): after every
+// other port, its bits all on them or, when another port is on one of their pins, none, still in r.unmatched. kept: the design's pins before
+// ({ net: { loc, given } }): those of a net that r moves are free, unless `given` (they stay).
+function onSpare(r, ports, spare, kept) {
+  if (!spare?.length || !r.unmatched.length) return r;
+  const used = new Set(Object.values(r.assignments).map(a => String(a.loc).toUpperCase())), left = [];
+  for (const entry of r.unmatched) {
+    const [, name, from] = /^(.*?)(?:\[(\d+)\.\.\])?$/.exec(entry), p = ports.find(q => q.name === name), key = name.toLowerCase();
+    const s = p && spare.find(x => x.name === ((Object.hasOwn(ALIASES, key) && ALIASES[key]) || key) && x.dir === p.dir), at = s?.at ?? 0;
+    const width = p?.width || 1, bus = !(width === 1 && (p?.msb === null || p?.msb === undefined)), lo = bus ? Math.min(p.msb, p.lsb) : 0;
+    const pins = s && (from === undefined ? 0 : Number(from) - lo) === at ? s.pins.slice(0, width - at) : [];
+    const others = Object.entries(kept).filter(([net, a]) => a?.loc && net.replace(/<.*$/, '').toLowerCase() !== key && (a.given || !byName(r.assignments, net))).map(([, a]) => String(a.loc).toUpperCase());
+    if (!pins.length || pins.some(pin => used.has(String(pin).toUpperCase()) || others.includes(String(pin).toUpperCase()))) { left.push(entry); continue; }
+    pins.forEach((pin, i) => {
+      used.add(String(pin).toUpperCase());
+      setByName(r.assignments, bus ? bitName(p.name, lo + at + i) : bitName(p.name), { loc: pin, ...(s.pull ? { pull: s.pull } : {}) });
+    });
+    if (!r.matched.includes(p.name)) r.matched.push(p.name);
+    if (at + pins.length < width) left.push(`${p.name}[${lo + at + pins.length}..]`);
+  }
+  return { ...r, unmatched: left };
 }
 
 // The port bits a board has no resource for, on the free pins of its headers (group 'Headers': user I/O that nothing on

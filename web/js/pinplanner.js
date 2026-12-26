@@ -27,7 +27,8 @@ import { h, toast, confirmDlg, popupMenu } from './ui.js';
 import { bitName, boardAutoAssign, deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { compile, elaborate } from '/core/compile.js';
 import { deviceSources, nodeSources } from '/core/device-sources.js';
-import { boardDrawn, boardRemove, groupTitle, resourceOfPin } from '/core/pin-board.js';
+import { boardDrawn, boardRemove, groupTitle, pinLabels, resourceOfPin } from '/core/pin-board.js';
+import { bothPartsSaid, spareParts } from '/core/spare-parts.js';
 import { S, app, setDirty } from './app.js';
 import { statusLine } from './status-line.js';
 import { logError, logWarning } from './console.js';
@@ -80,7 +81,9 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   }
   // board resources -> pins
   const resPins = [];
-  for (const r of board?.resources || []) r.pins.forEach((pin, i) => resPins.push({ res: r, pin, label: r.pins.length > 1 ? `${r.name}<${i}>` : r.name, idx: i }));
+  // (a spare part's after them, on another part's pins, #10932)
+  const parts = [...(board?.resources || []), ...spareParts(board)];
+  for (const r of parts) r.pins.forEach((pin, i) => resPins.push({ res: r, pin, label: pinLabels(r)[i], idx: i }));
   const famId = db?.parts?.find(p => p.part === pj.device.part)?.family || pj.device.family;
   // (the attributes the device's format writes, #2296: a PCF's pull-up only; an LPF's and a CST's own I/O standards, drives…)
   const can = pinAttrsOf(pj.device);
@@ -231,9 +234,9 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
       const loc = h('input', { type: 'text', value: a.loc || '', list: 'pp-pins', style: { textTransform: 'uppercase' } });
       loc.addEventListener('change', () => { set('loc', loc.value.trim().toUpperCase()); render(); });
       const on = a.loc && resourceOfPin(board, a.loc, n.net);   // (one row, a pin of two resources too, #8770)
-      const resSel = h('select', {}, h('option', { value: '' }, '—'), ...resPins.map(r => h('option', { value: r.pin, selected: !!on && r.res === on.res && r.idx === on.idx }, `${r.label} (${r.pin})`)));
+      const resSel = h('select', {}, h('option', { value: '' }, '—'), ...resPins.map(r => h('option', { value: r.pin, selected: !!on && r.res.name === on.res.name && r.label === pinLabels(on.res)[on.idx] }, `${r.label} (${r.pin})`)));
       resSel.addEventListener('change', () => {
-        const r = resPins.find(x => x.pin === resSel.value);
+        const r = resPins[resSel.selectedIndex - 1];
         set('loc', resSel.value);
         if (r?.res.pull) asg[n.net].pull = r.res.pull;
         render();
@@ -267,7 +270,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
     resHost.replaceChildren();
     if (!board) { resHost.append(h('div', { class: 'asm-section pp-none' }, 'No board selected. Choose one in Project ▸ Design Properties to see the board resources and auto-assign pins.')); return; }
     let grp = null, body = null;
-    for (const r of board.resources) {
+    for (const r of parts) {
       if (!body || groupTitle(r) !== grp) {
         grp = groupTitle(r);
         const name = grp;
@@ -278,9 +281,9 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
       // (each pin a target of the Board view's drops, #2715: VGA, PS/2, the Pmods…; its right-click menu, the bits off it)
       r.pins.forEach((pin, i) => {
         const who = u.get(pin);
-        body.append(h('div', { class: `res pp-target${who ? ' used' : ''}`, 'data-res': r.name, 'data-idx': i, oncontextmenu: e => pinMenu(e, pin),
+        body.append(h('div', { class: `res pp-target${who ? ' used' : ''}`, 'data-res': r.name, 'data-idx': i, ...(r.when ? { 'data-spare': 1 } : {}), oncontextmenu: e => pinMenu(e, pin),
           title: `${r.label}${r.verified === false ? ' (unverified)' : ''}${who ? `\nassigned to ${who.join(', ')}` : ''}` },
-          h('span', {}, r.pins.length > 1 ? `${r.name}<${i}>` : r.name), h('span', {}, pin)));
+          h('span', {}, pinLabels(r)[i]), h('span', {}, pin)));
       });
     }
   }
@@ -289,7 +292,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   // switches and buttons, outputs on the LEDs (packages/silinx-fpga/src/ucf.js boardAutoAssign)
   function autoAssign() {
     textView.sync();
-    const r = boardAutoAssign(ports.map(p => ({ name: p.name, dir: p.dir, width: p.width, msb: p.msb, lsb: p.lsb })), board, { byDirection: true, generics: topGenerics(design.top) });
+    const r = boardAutoAssign(ports.map(p => ({ name: p.name, dir: p.dir, width: p.width, msb: p.msb, lsb: p.lsb })), board, { byDirection: true, generics: topGenerics(design.top), kept: asg });
     for (const [net, a] of Object.entries(r.assignments)) asg[net] = { ...(asg[net] || {}), ...a };
     for (const c of r.clocks) if (!clocks.some(x => x.net === c.net)) clocks.push(c);
     changed();
@@ -322,7 +325,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
     const u = used();
     const dup = [...u.entries()].filter(([, v]) => v.length > 1);
     // (a message the console's, not its status line's, #2784: once, until the pins in question change; saved, the tab's mark)
-    const dups = dup.map(([k]) => k).join(', ');
+    const dups = dup.map(([k]) => `${k}${bothPartsSaid(board, k)}`).join(', ');
     if (dups && dups !== lastDups) app.log(`I/O Pin Planning: pins assigned more than once: ${dups}.`, 'warn');
     lastDups = dups;
     if (!target) pj.constraints = S.project.constraints ||= `constraints/top${constraintsExt(pj.device)}`;

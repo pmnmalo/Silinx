@@ -49,8 +49,13 @@ const STEP_BREADBOARD = [
   { ...gpio('UART RX (from a USB-UART adapter)', 'GPIO29', 'in'), name: 'rx', pins: ['P12'], group: 'UART' },
   { ...gpio('UART TX (to a USB-UART adapter)', 'SDA'), name: 'tx', pins: ['B8'], group: 'UART' },
 ];
+// SW4..SW7 on the pins of the header's LD0, LD1, BTN0 and BTN1, there while the design leaves them free (#10932, core/spare-parts.js): a
+// top with LED_LOW and BTN_LOW, on the board's own LD1, LD2, K1 and K2
+const STEP_SPARE = [{ name: 'sw', at: 4, pins: ['N3', 'P2', 'B2', 'A10'], group: 'Switches', of: ['led', 'btn'],
+  when: 'Switches 4 to 7, only if the design does not use the LEDs and buttons on these pins', ...gpio('Switches SW4..SW7', 'GPIO1, 2, 13, 14', 'in') }];
+STEP_SPARE[0].label += ', only if the design does not use the header\'s LD0, LD1, BTN0 and BTN1 on these pins';
 const STEP_BOARD = {
-  vendor: 'STEP', device: STEP_DEVICE,
+  vendor: 'STEP', device: STEP_DEVICE, spare: STEP_SPARE,
   flash: { type: 'internal', sizeMbit: null, xcf: false, verified: false, note: 'The FPGA\'s own flash; not written from Silinx: openFPGALoader -b step-mxo2_v1.1 -f <top>.bit writes it.' },
   jtagChain: [{ name: 'lcmxo2-1200hc', role: 'fpga' }],
   programmer: {

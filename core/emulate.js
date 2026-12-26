@@ -5,6 +5,7 @@
 // Isomorphic ES module (browser + Node), no DOM.
 import { withHeaderModules } from './emulate-headers.js';
 import { portKind } from './board-constraints.js';
+import { spareAtPin } from './spare-parts.js';
 import { atLevelOf } from '../packages/silinx-fpga/src/parts.js';
 
 /** Index of bit `i` of a port (as written in the UCF, e.g. opcode<3>) inside its value (bit 0 = LSB). */
@@ -82,6 +83,8 @@ export function boardWiring({ ports, assignments = {}, board: given, levels = {}
     byPin.set(at, [...both, { res: r, idx }]);
   });
   for (const r of board?.resources || []) r.before?.forEach((pin, idx) => byPin.set(pin, [...(byPin.get(pin) ?? []), { res: r, idx, before: true }]));
+  // (a spare part's pin, #10932: for a port of its kind, that part's alone, no LED's of the pin)
+  const spareOf = (loc, port) => { const s = spareAtPin(board, loc, (n) => n === portKind(port.name)); return s && [{ res: s.res, idx: (s.res.at ?? 0) + s.idx }]; };
   const asg = new Map(Object.entries(assignments).map(([k, v]) => [k.toLowerCase(), v]));
   const leds = ledNumbers(board);
   const bits = [], unmapped = [], clocks = [];
@@ -90,7 +93,7 @@ export function boardWiring({ ports, assignments = {}, board: given, levels = {}
       // a 1-bit port also matches the other spelling (x / x<0>), as older UCFs may have it
       const a = asg.get(b.name.toLowerCase()) || (port.sig.t.w === 1 ? asg.get((b.index == null ? `${port.name}<0>` : port.name).toLowerCase()) : null);
       const loc = a?.loc ? String(a.loc).toUpperCase() : null;
-      const hits = loc ? byPin.get(loc) : null;
+      const hits = loc ? spareOf(loc, port) ?? byPin.get(loc) : null;
       if (!hits) { unmapped.push({ port: port.name, bit: b.name, dir: port.dir, loc, sig: port.sig, pos: b.pos }); continue; }
       for (const hit of hits) {
         const entry = { port: port.name, dir: port.dir, sig: port.sig, pos: b.pos, bit: b.name, res: hit.res, idx: hit.idx, kind: kindOf(hit.res), loc, ...(hit.before ? { before: true } : {}) };

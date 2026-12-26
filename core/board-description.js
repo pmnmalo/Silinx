@@ -9,6 +9,7 @@ import { nodeMcuBoard } from './bench-doc.js';
 import { classOf } from './device-classes.js';
 import { BOARD_PARTS } from './circuit-boards.js';
 import { ioVolts } from './boards.js';
+import { spareParts } from './spare-parts.js';
 import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 
 // Which pins of a 3.3 V processor take 5 V, by its chip, pin by pin from its data sheet: `yes` those it says do, `when` on what
@@ -143,6 +144,8 @@ function fpgaBoard({ board, device, resources }) {
       pins.set(id, { id, label: pins.get(id)?.label ?? (r.label || r.name), std, volts: ioVolts(std), tolerant: null, ...fpgaHighs(kind, std) });
     }
   }
+  // (a spare part's, #10932: after the part whose pin it is, its condition in its label)
+  for (const s of spareParts(board)) for (const p of s.pins) { const x = pins.get(String(p).toUpperCase()); x.label = `${x.label}; ${s.label}`; }
   return { id: board.id, name: board.name, class: classOf(kind), kind, pins, tolerance: null, connectors: connectorsOf(board.id),
     clocks: resources.filter((r) => r.group === 'Clock').map((r) => ({ name: r.name, pin: String(r.pins[0]).toUpperCase(), hz: hzOf(r.extra?.period) })) };
 }

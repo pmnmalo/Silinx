@@ -8,6 +8,7 @@
 //            of the family; the ports with no pin (when the top is known), as checkUcf's
 // The names are the interface's model's (x<1>), nextpnr's in the messages (x[1]).
 import { PCF, LPF, CST, CCF, PDC, XDC, QSF, ucfPattern, CONSTRAINTS_FORMATS, constraintsFormatOf, deviceFamily, familyName } from '../packages/silinx-fpga/src/parts.js';
+import { bothPartsSaid } from './spare-parts.js';
 
 const FORMATS = { pcf: PCF, lpf: LPF, cst: CST, ccf: CCF, pdc: PDC, xdc: XDC, qsf: QSF };
 // a format's command that places a port, and the keyword of an I/O standard, a drive and a slew: the messages' (the
@@ -139,7 +140,7 @@ function pinDiagnostics(id, model, { device, board, lineOf, iostandards }) {
       const pin = String(a.loc).toUpperCase(), bad = device && packagePinError(a.loc, device.package);
       if (bad) err(`${PIN_COMMAND[id]} ${net}: ${bad}`);
       const prev = taken.get(pin);
-      if (prev && prev.net !== net) err(`${PIN_COMMAND[id]} ${net}: the pin ${a.loc} is given to ${prev.net} too (line ${prev.line})`);
+      if (prev && prev.net !== net) err(`${PIN_COMMAND[id]} ${net}: the pin ${a.loc} is given to ${prev.net} too (line ${prev.line})${bothPartsSaid(board, pin)}`);
       else taken.set(pin, { net, line });
       if (!bad && onBoard && !onBoard.has(pin)) warn(`${PIN_COMMAND[id]} ${net}: the pin ${a.loc} is on no resource of the ${board.name}`);
     }

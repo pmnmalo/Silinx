@@ -311,6 +311,10 @@ const NANO4K_BREADBOARD = [
   // KEY1 and KEY2 the first two (Sipeed's key_blink.cst: PULL_MODE=UP, at 1.8 V), BTN2 and BTN3 on P6
   { ...header4k('Push buttons BTN0, BTN1 (KEY1, KEY2), BTN2, BTN3 (active low)', 'P6 (to GND)', ['14', '15', P6(13), P6(16)], 'in'), name: 'btn', pull: 'up', group: 'Buttons', extra: { activeLow: true } },
 ].map(headerPull);
+// SW4..SW7 on LD4..LD7's pins, there while the design leaves them free (#10932, core/spare-parts.js): isqrt's
+const SW47_LEDS = 'Switches 4 to 7, only if the design does not use the LEDs on these pins';
+const spareOf = (r, cond) => { const p = headerPull(r); return { ...p, label: `${p.label}, only if the design does not use ${cond}` }; };
+const NANO4K_SW47 = spareOf({ ...header4k('Switches SW4..SW7 (to 1V8)', 'P6', [5, 6, 7, 8].map(P6), 'in'), name: 'sw', at: 4, group: 'Switches', of: ['led'], when: SW47_LEDS }, 'LD4..LD7 on these pins');
 const NANO4K_BOARD = {
   vendor: 'Sipeed', device: { family: 'gowin', part: 'gw1nsr-4c', package: 'qn48', speed: '-6' },
   flash: { type: 'spi', sizeMbit: 32, xcf: false, verified: false, note: 'Not written from Silinx yet: openFPGALoader -b tangnano4k -f <top>.fs writes the .fs into it.' },
@@ -325,7 +329,7 @@ const NANO4K_BOARD = {
 
 export const TANGNANO4K_BOARDS = [
   {
-    id: 'tangnano4k', name: 'Sipeed Tang Nano 4K', ...NANO4K_BOARD,
+    id: 'tangnano4k', name: 'Sipeed Tang Nano 4K', ...NANO4K_BOARD, spare: [NANO4K_SW47],
     resources: [
       ...NANO4K_OWN, nano4kLed('dp'), ...NANO4K_BREADBOARD,
       { ...header4k('7-segment cathodes CA..CG (active low)', 'P7', [15, 14, 10, 9, 8, 7, 6].map(P7)), name: 'seg', group: '7-segment', extra: { activeLow: true } },
@@ -377,6 +381,14 @@ const nano1kRgb = (more = {}) => ({ name: 'rgb_n', label: 'RGB LED: red, green, 
 const nano1kSw = (what, pins) => headerPull({ ...header1k(`Switches ${what}`, 'P5', 'in'), name: 'sw', pins: pins.map(P5), group: 'Switches' });
 // KEY_A and KEY_B the first two (Sipeed's led_prj.cst: PULL_MODE=UP), BTN2 and BTN3 on a header
 const btn1k = (where, pins) => ({ ...header1k('Push buttons BTN0, BTN1 (KEY_A, KEY_B), BTN2, BTN3 (active low)', `${where} (to GND)`, 'in'), name: 'btn', pins: ['13', '44', ...pins], pull: 'up', group: 'Buttons', extra: { activeLow: true } });
+// parts on other parts' pins, there while the design leaves them free (#10932, core/spare-parts.js): SW4..SW7 on LD4..LD7's (isqrt),
+// an adapter's UART on SW2's and SW3's (uart)
+const SERIAL_SW = 'Serial port, only if the design does not use the switches on these pins';
+const NANO1K_SPARE = [
+  spareOf({ ...header1k('Switches SW4..SW7', 'P5', 'in'), name: 'sw', at: 4, pins: [5, 6, 7, 8].map(P5), group: 'Switches', of: ['led'], when: SW47_LEDS }, 'LD4..LD7 on these pins'),
+  spareOf({ ...header1k('UART RX (from a USB-UART adapter)', 'P5', 'in'), name: 'rx', pins: [P5(11)], group: 'UART', of: ['sw'], when: SERIAL_SW }, 'SW2 on this pin'),
+  spareOf({ ...header1k('UART TX (to a USB-UART adapter)', 'P5'), name: 'tx', pins: [P5(12)], group: 'UART', of: ['sw'], when: SERIAL_SW }, 'SW3 on this pin'),
+];
 const NANO1K_BOARD = {
   vendor: 'Sipeed', device: { family: 'gowin', part: 'gw1nz-1', package: 'qn48', speed: '-6' },
   flash: { type: 'internal', sizeMbit: null, xcf: false, verified: false, note: 'Its FPGA\'s own flash; not written from Silinx yet: openFPGALoader -b tangnano1k -f <top>.fs writes the .fs into it.' },
@@ -391,7 +403,7 @@ const NANO1K_BOARD = {
 
 export const TANGNANO1K_BOARDS = [
   {
-    id: 'tangnano1k', name: 'Sipeed Tang Nano 1K', ...NANO1K_BOARD,
+    id: 'tangnano1k', name: 'Sipeed Tang Nano 1K', ...NANO1K_BOARD, spare: NANO1K_SPARE,
     resources: [
       ...NANO1K_OWN, nano1kRgb({ shares: 'an' }),
       { ...header1k('LEDs LD0..LD7 (active high)', 'P5'), name: 'led', place: 'P5', pins: [1, 2, 3, 4, 5, 6, 7, 8].map(P5), group: 'LEDs', extra: { activeHigh: true } },

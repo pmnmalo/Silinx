@@ -27,9 +27,8 @@ test('the examples on the Tang Nano 4K: all but isqrt, uart, micro80 and selftes
   assert.deepEqual(BUILT, EXAMPLES.filter(n => !['isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)));
   assert.deepEqual(Object.keys(REF), BUILT);
   for (const name of BUILT) assert.deepEqual(exampleUcf(name, exampleBoard(name, T4K)).unmatched, [], name);
-  // (the ones left out: their switches 4..7 (isqrt's, selftest's), uart's rx and tx have no pin)
-  assert.deepEqual(exampleUcf('isqrt-fpga', T4K).unmatched.length > 0, true);
-  assert.deepEqual(exampleUcf('uart-fpga', T4K).unmatched.length > 0, true);
+  // (of the ones left out, selftest's and micro80's switches 4..7, uart's rx and tx have no pin; isqrt's have, built below, #10932)
+  assert.deepEqual(['isqrt-fpga', 'uart-fpga', 'micro80-fpga'].map(n => exampleUcf(n, T4K).unmatched), [[], ['rx', 'tx'], ['sw[4..]']]);
   assert.deepEqual(exampleUcf('selftest-fpga', T4K).unmatched, ['sw[4..]']);
   assert.equal(exampleBoard('vga-fpga', T4K).board, 'tangnano4k-vga');
 });
@@ -60,4 +59,17 @@ describe('the examples on the Tang Nano 4K', { concurrency: 2 }, () => {
       assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
     });
   }
+});
+
+// (#10932: the examples whose switches 4 to 7 or serial port are on pins the design leaves free, core/spare-parts.js: built, with no reference
+// of Apicula's yet)
+for (const name of ['isqrt-fpga']) test(`#10932 example ${name} on the Tang Nano 4K: every port with a pin, its .fs built, nextpnr's two warnings of general routing`, { timeout: 600000 }, async () => {
+  const { dir, project } = exampleProject(name, T4K, tmp), job = await silinxFlow(dir, project, ['synth', 'translate', 'par', 'bitgen']), log = job.lines.join('\n');
+  assert.equal(job.status, 'ok', log.slice(-3000));
+  assert.ok(job.lines.includes('Device: gw1nsr-4c-6qn48: nextpnr-himbaechel-gowin and gowin_pack.'), log.slice(0, 2000));
+  assert.match(log, /Clock clk: [\d.]+ MHz \(met, 27 MHz asked\)/);
+  // (nextpnr's: two of the switches' nets on its general routing, as others are on the Tang Nano 9K, test/examples-gowin.test.js)
+  const warnings = job.lines.filter(l => /warning/i.test(l));
+  assert.equal(warnings.length, 2, warnings.join('\n'));
+  assert.deepEqual(warnings.filter(l => !/^WARNING:Place - Failed to route net 'swon\[\d\]' from \S+ to \S+ using dedicated routing\.$/.test(l)), []);
 });

@@ -224,6 +224,11 @@ are the boards' as they were audited:
 VGA, the serial port on the Tang Nano 4K + VGA, on pins that no other part has. `isqrt`, `micro80` and `selftest` have all they
 use on the ULX3S; the boards + VGA still lack the display. Not tried on a real board.
 
+**On pins another part has (#10932).** Switches 4–7 on the STEP-MXO2 (with and without VGA), the Tang Nano 1K and the Tang Nano 4K, and the
+serial port on the Tang Nano 1K, are there only while the design leaves those pins free. Six pairs then have all they use:
+`isqrt`, `micro80` and `selftest` on the STEP-MXO2, `isqrt` and `uart` on the Tang Nano 1K, `isqrt` on the Tang Nano 4K. `micro80` and
+`selftest` stay reduced on the two Tang Nanos: they use the eight LEDs too. Not tried on a real board.
+
 **The two Tang Nanos do not build an example with a port that has no pin.** nextpnr's Gowin tool places none, and the build
 stops with an error. The marks ◐ there are the emulator's alone.
 
