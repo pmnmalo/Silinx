@@ -1,0 +1,83 @@
+; Silinx's PIC32 oracle program (#10976): UART 1 in loopback: a character sent and received.
+; Copyright 2026 Pedro Maló, MIT.
+watch U1MODE U1STA IFS0
+put U1BRG, 0
+put U1MODE, 0x8048
+put U1STASET, 0x1400
+put U1TXREG, 0x55
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+
+get t0, U1STA
+get t1, U1RXREG
+get t0, U1STA
+done: BEQ zero, zero, done
+NOP

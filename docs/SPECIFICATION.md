@@ -1791,8 +1791,9 @@ PIC32MX360F512L, on the Explorer 16/32 by its plug-in module.
 - **Checked against** Microchip's documents: coprocessor 0, the modes and a reset's values (DS61113E), the interrupts' vectors and
   register sets (DS61108E), the memories, the instructions' names and effects and the divider's latencies (DS61143H; the manual's
   figures for a division differ, and the data sheet's, the chip's own, are used). MIPS32's encodings agree with
-  the tests of LLVM's assembler (`llvm/test/MC/Mips`, `llvmorg-23.1.8`). **Not checked:** the encodings of EXT, MOVZ, MOVN, RDPGPR,
-  WRPGPR and MIPS16e, which have no bytes there and none in Microchip's documents; nothing yet with MPLAB X's simulator or a device.
+  the tests of LLVM's assembler (`llvm/test/MC/Mips`, `llvmorg-23.1.8`). EXT, MOVZ, MOVN, RDPGPR, WRPGPR and MIPS16e
+  have no bytes there and none in Microchip's documents: MPLAB X's simulator checks them. It is the whole chip's oracle
+  (`test/fixtures/pic32-mplab/`, #10976), but for the known differences listed there. **Not checked** with a device.
   The peripherals: each against its section of the family's manual, and the data sheet's register map, pins and limits, which win
   where the two differ.
 

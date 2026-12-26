@@ -1,0 +1,434 @@
+# The known differences between MPLAB X 6.35.1's simulator and silinx-pic24/pic32 (#10976): test/pic24-known-lib.mjs has the
+# format. Any other difference fails, and a line that is not true any more.
+
+reason reset     open      #10986: Status's EXL and IE after a reset, not defined: 1 in MPLAB X, 0 here
+reason break     simulator DS61143H, the exceptions' and the instructions' tables: BREAK raises an exception; passed over in MPLAB X
+reason slot      simulator DS61113E section 2.12.9: an exception in a delay slot has BD at 1 and the branch's address in EPC; not in MPLAB X
+reason link      simulator DS61143H, the instructions' table: BLTZAL, BLTZALL and BGEZALL write r31 taken or not; MPLAB X only when taken
+reason likely    simulator DS61143H, the instructions' table: a likely branch not taken skips its delay slot; run in MPLAB X
+reason badvaddr  simulator DS61113E section 2.12.2: a bus error does not write BadVAddr; it does in MPLAB X
+reason status    simulator DS61113E register 2-5: Status's bits 15-13, 9 and 8 are not there, and a program sets no SR; MPLAB X keeps them
+reason ip        simulator DS61113E register 2-9: Cause's IP1 and IP0 are read as written; 0 in MPLAB X
+reason config    simulator DS61113E register 2-13: Config's SB is 0, K23 read-only; SB 1 and K23 written in MPLAB X
+reason bmxcon    simulator DS61143H table 4-1: BMXCON after a reset; its arbitration mode 1 in MPLAB X
+reason bmxerr    simulator DS61115E register 3-1: BMXERRDS at 0 turns off the bus errors of an address with nothing there; raised in MPLAB X
+reason bmxsize   simulator DS61143H table 1: 32 KB of data memory; BMXDRMSZ says 128 KB in MPLAB X
+reason bmxbase   simulator DS61115E registers 3-2 to 3-4, 3-6: the low 11 bits are always 0; all kept in MPLAB X
+reason wdt       simulator DS61114E register 9-1: WDTCON's ON; 0x600 whatever is written in MPLAB X
+reason osccon    simulator DS61112H register 6-1: SOSCRDY 0 with its oscillator off, FRCDIV 001 after a reset; 1 and 000 in MPLAB X
+reason osctun    simulator DS61112H register 6-2: OSCTUN is not written with the system locked; written in MPLAB X
+reason rcon      simulator DS61118E: a software reset sets SWR alone; POR and BOR set again in MPLAB X
+reason spistat   simulator DS61106G: SPIxSTAT's flags and the module's requests; always 0 in MPLAB X
+reason spicon    simulator DS61143H, the SPI's register map: SPIxCON has no bit 14; kept in MPLAB X
+reason utxbrk    simulator DS61107G: UxSTA's UTXBRK is kept until its Break is sent; not in MPLAB X
+reason busy      simulator DS60001128H: PMMODE's BUSY during an access; 0 in MPLAB X
+reason pmaddr    simulator DS60001128H: PMADDR steps after an access with INCM 01; not in MPLAB X
+reason porta     simulator DS61120D, DS61143H's DDPCON: the JTAG port has its pins until JTAGEN is 0, an open drain drives no 1; both read as LATA in MPLAB X
+reason intstat   simulator DS61108E register 8-2: INTSTAT is the latest interrupt presented; back to 0 with its request in MPLAB X
+reason first     simulator DS61105F tables 14-3 and 14-4: a timer's first count after ON; a cycle later in MPLAB X
+reason prescale  simulator DS61105F section 14.3.3: at 1:N the count goes to 0 N timer clocks after the match; N - 1 in MPLAB X
+reason event     simulator DS61105F section 14.3.3: Timer1's event is half a timer clock after its match, and T1IF 1 PBCLK and 2 SYSCLK later; sooner in MPLAB X
+reason swl       open      #10986: SWL at offsets 2 and 3: two bytes stored in MPLAB X, three and four here
+reason sc        open      #10986: a second SC with no LL before it: stored, 1 given in MPLAB X; not here
+reason neg       open      #10986: MIPS16e's NEG: the other register written in MPLAB X
+reason kept      open      #10986: a load that raises a bus error: 0 in its register in MPLAB X, kept here
+reason zero      open      #10986: a load at address 0 out of the error level: an address error in MPLAB X, a data bus error here
+reason divzero   open      #10986: HI and LO after a division by zero, not defined
+reason ids       open      #10986: PRId, Config3's ITL and Debug's bit 16
+reason count     open      #10986: Count's phase, it goes up every other cycle, and its value once stopped by Cause's DC
+reason request   open      #10986: the core timer's and the software interrupts' requests: one or two instructions later in MPLAB X
+reason adc       open      #10986: the end of a conversion: two cycles later in MPLAB X
+reason uart      open      #10986: TRMT, and the moment a character is received: up to three cycles later in MPLAB X
+reason written   open      #10986: TMR1 written with the timer on: its next counts a cycle later in MPLAB X
+reason pr1       open      #10986: PR1 written below TMR1 with the timer on: from 0 in MPLAB X, counting on here
+reason syskey    open      #10986: SYSKEY read after the unlock: 1 in MPLAB X, 0 here
+reason input     open      #10986: what the SPI reads with nothing on its input
+
+adc             0-       Status    500007 500004 reset
+adc             53-54    AD1CON1   8000 8001 adc
+adc             53-54    IFS1      0000 0002 adc
+
+alu             0-       Status    500007 500004 reset
+alu             58-      a1        001d 001c count
+
+break           0-4      Status    500007 500004 reset
+break           8-       end       break
+
+buserr          0-4      Status    500007 500004 reset
+buserr          12-27    BadVAddr  bf000000 0000 badvaddr
+buserr          12-      t3        0000 0011 kept
+buserr          28-36    BadVAddr  a0100000 0000 badvaddr
+buserr          37-45    Cause     0010 001c zero
+buserr          38-46    k0        0010 001c zero
+buserr          46-      BadVAddr  9d000000 0000 badvaddr
+
+buserroff       0-4      Status    500007 500004 reset
+buserroff       0-10     BMXCON    1f0041 1f0042 bmxcon
+buserroff       16-      end       bmxerr
+
+cn              0-       Status    500007 500004 reset
+
+coretimer       0-4      Status    500007 500004 reset
+coretimer       53       IFS0      0000 0001 request
+coretimer       53       INTSTAT   0000 0200 request
+coretimer       54-      end       request
+
+count           0-       Status    500007 500004 reset
+count           2        Count     0000 0001 count
+count           4        Count     0001 0002 count
+count           6        Count     0002 0003 count
+count           9        Count     1000 1001 count
+count           11       Count     1001 1002 count
+count           14       Count     1003 1004 count
+count           16       Count     1014 1015 count
+count           18       Count     1015 1016 count
+count           20-25    Count     1017 1016 count
+count           21-      t0        1017 1016 count
+count           27       Count     0000 0001 count
+count           48       Count     000c 000b count
+count           50       Count     000d 000c count
+
+cp0             0-14     Status    500007 500004 reset
+cp0             1-       s0        500007 500004 reset
+cp0             2-       s1        a4210582 a4010582 config
+cp0             5-       s4        0160 0060 ids
+cp0             6-       s5        0000 18700 ids
+cp0             7-       s6        2000000 2010000 ids
+cp0             40-43    t1        fe210587 ae010587 config
+
+divedge         0-       Status    500007 500004 reset
+divedge         10       HI        0000 12345678 divzero
+divedge         10       LO        80000000 ffffffff divzero
+divedge         11-      HI        eeeeeeee 12345678 divzero
+divedge         11-      LO        eeeeeeee ffffffff divzero
+divedge         11-      s1        eeeeeeee ffffffff divzero
+divedge         12-      s0        eeeeeeee 12345678 divzero
+
+except          0-4      Status    500007 500004 reset
+
+flow            0-       Status    500007 500004 reset
+flow            28-29    ra        0000 bfc0009c link
+
+jumpflash       0-       Status    500007 500004 reset
+
+linklikely      0-       Status    500007 500004 reset
+linklikely      5-       ra        0000 bfc00018 link
+linklikely      7-       end       likely
+
+masks-adcpmp    0-       Status    500007 500004 reset
+
+masks-int       0-       Status    500007 500004 reset
+
+masks-ports     0-       Status    500007 500004 reset
+
+masks-serial    0-       Status    500007 500004 reset
+
+masks-serialcon 0-       Status    500007 500004 reset
+masks-serialcon 0-       SPI1STAT  0000 0008 spistat
+masks-serialcon 0-       SPI2STAT  0000 0008 spistat
+masks-serialcon 14-19    U1STA     1ffe1f0 1ffe9f0 utxbrk
+masks-serialcon 16-25    t0        1ffe1f0 1ffe9f0 utxbrk
+masks-serialcon 34-39    U2STA     1ffe1f0 1ffe9f0 utxbrk
+masks-serialcon 36-45    t0        1ffe1f0 1ffe9f0 utxbrk
+masks-serialcon 44-49    SPI1CON   e0027fe0 e0023fe0 spicon
+masks-serialcon 46-65    t0        e0027fe0 e0023fe0 spicon
+masks-serialcon 54-59    SPI2CON   e0027fe0 e0023fe0 spicon
+masks-serialcon 66-      t0        0000 0008 spistat
+
+masks-system    0-171    WDTCON    0600 0000 wdt
+masks-system    0-       Status    500007 500004 reset
+masks-system    0-       BMXDRMSZ  20000 8000 bmxsize
+masks-system    0-147    BMXCON    1f0041 1f0042 bmxcon
+masks-system    52-57    BMXDKPBA  ffffffff f800 bmxbase
+masks-system    54-59    t0        ffffffff f800 bmxbase
+masks-system    64-69    BMXDUDBA  ffffffff f800 bmxbase
+masks-system    66-71    t0        ffffffff f800 bmxbase
+masks-system    76-81    BMXDUPBA  ffffffff f800 bmxbase
+masks-system    78-83    t0        ffffffff f800 bmxbase
+masks-system    88-93    BMXPUPBA  ffffffff ff800 bmxbase
+masks-system    90-95    t0        ffffffff ff800 bmxbase
+masks-system    102-113  t0        20000 8000 bmxsize
+masks-system    172-177  WDTCON    0600 8000 wdt
+masks-system    174-179  t0        0600 8000 wdt
+masks-system    178-     WDTCON    0600 0000 wdt
+masks-system    180-     t0        0600 0000 wdt
+
+masks-tcon      0-       Status    500007 500004 reset
+
+masks-timers    0-       Status    500007 500004 reset
+
+memory          0-       Status    500007 500004 reset
+memory          35-38    a2        818200 818283 swl
+memory          38-50    a1        8818200 8818283 swl
+memory          47-      t3        0001 0000 sc
+memory          48-      a0        0001 5060708 sc
+
+mips16          0-       Status    500007 500004 reset
+
+mips16ext       0-       Status    500007 500004 reset
+
+mips16neg       0-       Status    500007 500004 reset
+mips16neg       7        a3        0009 fffffffb neg
+mips16neg       7-       v0        fffffff7 0005 neg
+mips16neg       8-       a3        0008 fffffffa neg
+
+muldiv          0-       Status    500007 500004 reset
+
+osc             0-25     OSCCON    452200 1052200 osccon
+osc             0-       Status    500007 500004 reset
+osc             4-19     OSCTUN    0005 0000 osctun
+osc             22-27    t0        0001 0000 syskey
+osc             26-31    OSCCON    452200 52200 osccon
+osc             28-73    t0        452200 52200 osccon
+osc             32-      OSCCON    457700 57700 osccon
+osc             74-      t0        457700 57700 osccon
+osc             82-      OSCTUN    0007 0005 osctun
+
+pmp             0-       Status    500007 500004 reset
+pmp             20-23    PMMODE    0a45 8a45 busy
+pmp             25-45    PMADDR    0001 0002 pmaddr
+pmp             42-44    PMMODE    0a45 8a45 busy
+pmp             46-      PMADDR    0001 0003 pmaddr
+
+ports           0-       Status    500007 500004 reset
+ports           8-13     PORTA     0055 0044 porta
+ports           10-23    t0        0055 0044 porta
+ports           14-17    PORTA     00ff 00cc porta
+ports           18-21    PORTA     00f0 00c0 porta
+ports           22-29    PORTA     000f 000c porta
+ports           24-25    t0        000f 000c porta
+ports           30-35    PORTA     003c 000c porta
+ports           36-39    PORTA     00c3 00c0 porta
+ports           40-55    PORTA     0003 0000 porta
+ports           42-61    t0        0003 0000 porta
+ports           56-59    PORTA     0003 0002 porta
+ports           60-      PORTA     00c3 00c2 porta
+ports           62-71    t0        00c3 00c2 porta
+
+slot            0-4      Status    500007 500004 reset
+slot            9-13     EPC       bfc00024 bfc0001c slot
+slot            9-       Cause     0020 80000020 slot
+slot            10-      k0        0020 80000020 slot
+slot            11-12    k1        bfc00024 bfc0001c slot
+slot            13-      k1        bfc00028 bfc00020 slot
+slot            14       EPC       bfc00028 bfc00020 slot
+slot            15-      end       slot
+
+softint         0-4      Status    500007 500004 reset
+softint         33       Cause     800000 800100 ip
+softint         33       INTSTAT   0000 0301 request
+softint         33       IFS0      0000 0002 request
+softint         34-36    Cause     800c00 800d00 ip
+softint         35-40    k0        800c00 800d00 ip
+softint         44-52    INTSTAT   0000 0301 intstat
+softint         53       INTSTAT   0000 0302 request
+softint         53-58    Cause     800c00 800e00 ip
+softint         53       IFS0      0000 0004 request
+softint         55-59    k0        800c00 800e00 ip
+softint         63-      INTSTAT   0000 0302 intstat
+
+spi             0-11     SPI1STAT  0000 0008 spistat
+spi             0-       Status    500007 500004 reset
+spi             12       IFS0      0000 1000000 spistat
+spi             12-26    SPI1STAT  0000 0808 spistat
+spi             13-26    IFS0      0000 1000008 spistat
+spi             27-43    SPI1STAT  0000 0009 spistat
+spi             27-      IFS0      0000 3000008 spistat
+spi             44-45    t0        00a5 00ff input
+spi             44-57    SPI1STAT  0000 0008 spistat
+spi             46-139   t0        0000 0008 spistat
+spi             58-120   SPI1STAT  0000 0808 spistat
+spi             121-139  SPI1STAT  0000 0009 spistat
+spi             140-     SPI1STAT  0000 0008 spistat
+spi             140-     t0        12345678 ffffffff input
+
+status          0-2      Status    500007 500004 reset
+status          6-9      Status    40ff00 401c00 status
+status          7-10     t1        40ff00 401c00 status
+status          22-25    Status    500000 400000 status
+status          23-26    t1        500000 400000 status
+
+swreset         0-       Status    500007 500004 reset
+swreset         27-28    t0        0000 0001 rcon
+swreset         27-      k0        0000 0001 rcon
+swreset         27       k1        0000 bf810000 rcon
+swreset         27-      RCON      0043 0040 rcon
+swreset         29-      t0        0043 0040 rcon
+
+timer1          0-       Status    500007 500004 reset
+timer1          8        TMR1      0000 0001 first
+timer1          9        TMR1      0001 0002 first
+timer1          10       TMR1      0002 0003 first
+timer1          11       TMR1      0003 0004 first
+timer1          12       TMR1      0004 0005 first
+timer1          13       TMR1      0005 0006 first
+timer1          14       TMR1      0006 0007 first
+timer1          15       TMR1      0007 0008 first
+timer1          16       TMR1      0008 0009 first
+timer1          17       TMR1      0009 0000 first
+timer1          18       TMR1      0000 0001 first
+timer1          19       TMR1      0001 0002 first
+timer1          20       TMR1      0002 0003 first
+timer1          20       IFS0      0000 0010 first
+timer1          21       TMR1      0003 0004 first
+timer1          22       TMR1      0004 0005 first
+timer1          23       TMR1      0005 0006 first
+timer1          24       TMR1      0006 0007 first
+timer1          25       TMR1      0007 0008 first
+timer1          26       TMR1      0008 0009 first
+timer1          27       TMR1      0009 0000 first
+timer1          28       TMR1      0000 0001 first
+timer1          29       TMR1      0001 0002 first
+timer1          30       TMR1      0002 0003 first
+timer1          31       TMR1      0003 0004 first
+timer1          32       TMR1      0004 0005 first
+timer1          33       TMR1      0005 0006 first
+timer1          34       TMR1      0006 0007 first
+timer1          35       TMR1      0007 0008 first
+timer1          59       TMR1      0000 0001 first
+timer1          67       TMR1      0001 0002 first
+timer1          72-73    IFS0      0010 0000 event
+timer1          98       TMR1      0000 0002 first+prescale
+timer1          113      TMR1      0000 0001 written
+timer1          121      TMR1      0001 0002 written
+timer1          129-136  TMR1      0000 0003 pr1
+timer1          137-141  TMR1      0001 0004 pr1
+timer1          146      TMR1      0005 0006 first
+timer1          147      TMR1      0006 0007 first
+timer1          148      TMR1      0007 0008 first
+timer1          149      TMR1      0008 0009 first
+timer1          150      TMR1      0009 000a first
+timer1          151      TMR1      000a 000b first
+timer1          152      TMR1      000b 000c first
+timer1          153      TMR1      000c 000d first
+timer1          154      TMR1      000d 000e first
+timer1          155      TMR1      000e 000f first
+timer1          156      TMR1      000f 0010 first
+
+timer23         0-       Status    500007 500004 reset
+timer23         11       TMR2      0000 0001 first
+timer23         15       TMR2      0001 0002 first
+timer23         19       TMR2      0002 0003 first
+timer23         38       TMR2      0000 0003 first+prescale
+timer23         42       TMR2      0001 0000 first+prescale
+timer23         46       TMR2      0002 0001 first+prescale
+timer23         50       TMR2      0003 0002 first+prescale
+timer23         72       TMR2      fffc fffd first
+timer23         73       TMR2      fffd fffe first
+timer23         74       TMR2      fffe ffff first
+timer23         75       TMR2      ffff 10000 first
+timer23         75       TMR3      0000 0001 first
+timer23         76       TMR2      10000 10001 first
+timer23         77       TMR2      10001 10002 first
+timer23         78       TMR2      10002 10003 first
+timer23         79       TMR2      10003 10004 first
+timer23         80       TMR2      10004 10005 first
+timer23         81       TMR2      10005 0000 first
+timer23         81       TMR3      0001 0000 first
+timer23         82       TMR2      0000 0001 first
+timer23         83       TMR2      0001 0002 first
+timer23         84       TMR2      0002 0003 first
+timer23         85       TMR2      0003 0004 first
+timer23         86       TMR2      0004 0005 first
+timer23         87       TMR2      0005 0006 first
+timer23         88       TMR2      0006 0007 first
+timer23         89       TMR2      0007 0008 first
+timer23         90       TMR2      0008 0009 first
+timer23         91       TMR2      0009 000a first
+timer23         92       TMR2      000a 000b first
+timer23         93       TMR2      000b 000c first
+timer23         94       TMR2      000c 000d first
+timer23         95       TMR2      000d 000e first
+timer23         96       TMR2      000e 000f first
+timer23         97       TMR2      000f 0010 first
+timer23         98       TMR2      0010 0011 first
+timer23         99       TMR2      0011 0012 first
+timer23         100      TMR2      0012 0013 first
+timer23         101      TMR2      0013 0014 first
+timer23         102      TMR2      0014 0015 first
+timer23         103      TMR2      0015 0016 first
+timer23         116      TMR3      0000 0001 first
+timer23         117      TMR3      0001 0002 first
+timer23         118      TMR3      0002 0003 first
+timer23         119      TMR3      0003 0004 first
+timer23         120      TMR3      0004 0000 first
+timer23         121      TMR3      0000 0001 first
+timer23         122      TMR3      0001 0002 first
+timer23         123      TMR3      0002 0003 first
+timer23         124      TMR3      0003 0004 first
+timer23         125      TMR3      0004 0000 first
+timer23         126      TMR3      0000 0001 first
+timer23         127      TMR3      0001 0002 first
+timer23         128      TMR3      0002 0003 first
+timer23         129      TMR3      0003 0004 first
+timer23         130      TMR3      0004 0000 first
+timer23         131      TMR3      0000 0001 first
+timer23         132      TMR3      0001 0002 first
+
+timerint        0-4      Status    500007 500004 reset
+timerint        34       TMR1      0000 0001 first
+timerint        35       TMR1      0001 0002 first
+timerint        36       TMR1      0002 0003 first
+timerint        37       TMR1      0003 0004 first
+timerint        38       TMR1      0004 0005 first
+timerint        39       TMR1      0005 0006 first
+timerint        40       TMR1      0006 0007 first
+timerint        41       TMR1      0007 0008 first
+timerint        42       TMR1      0008 0009 first
+timerint        43       TMR1      0009 000a first
+timerint        44       TMR1      000a 000b first
+timerint        45       TMR1      000b 000c first
+timerint        46       TMR1      000c 000d first
+timerint        47       TMR1      000d 000e first
+timerint        48       TMR1      000e 000f first
+timerint        49       TMR1      000f 0010 first
+timerint        50       TMR1      0010 0011 first
+timerint        51       TMR1      0011 0012 first
+timerint        52       TMR1      0012 0013 first
+timerint        53       TMR1      0013 0014 first
+timerint        54       TMR1      0014 0015 first
+timerint        55       TMR1      0015 0016 first
+timerint        56       TMR1      0016 0017 first
+timerint        57       TMR1      0017 0018 first
+timerint        58       TMR1      0018 0019 first
+timerint        59       TMR1      0019 001a first
+timerint        60       TMR1      001a 001b first
+timerint        61       TMR1      001b 001c first
+timerint        62       TMR1      001c 001d first
+timerint        63       TMR1      001d 001e first
+timerint        64       TMR1      001e 0000 first
+timerint        65       TMR1      0000 0001 first
+timerint        66       TMR1      0001 0002 first
+timerint        67       TMR1      0002 0003 first
+timerint        67       INTSTAT   0000 0504 first
+timerint        67       IFS0      0000 0010 first
+timerint        68       TMR1      0003 0004 first
+timerint        68-      EPC       bfc00110 bfc0010c first
+timerint        69       TMR1      0004 0005 first
+timerint        70       TMR1      0005 0006 first
+timerint        71       TMR1      0006 0007 first
+timerint        71-      a1        bfc00110 bfc0010c first
+timerint        72       TMR1      0007 0008 first
+timerint        73       TMR1      0008 0009 first
+timerint        74       TMR1      0009 000a first
+timerint        75       TMR1      000a 000b first
+timerint        76       TMR1      000b 000c first
+timerint        77       TMR1      000c 000d first
+timerint        77-      INTSTAT   0000 0504 intstat
+timerint        78       TMR1      000d 000e first
+timerint        79       TMR1      000e 000f first
+timerint        80       TMR1      000f 0010 first
+timerint        82-      end       first
+
+uart            0-       Status    500007 500004 reset
+uart            95       U1STA     1410 1510 uart
+
+uartloop        0-       Status    500007 500004 reset
+uartloop        53-54    U1STA     1400 1411 uart
+uartloop        53-55    IFS0      10000000 18000000 uart
+uartloop        55       U1STA     1400 1511 uart
+uartloop        56-59    U1STA     1501 1511 uart
+
+unaligned       0-       Status    500007 500004 reset
+unaligned       16-27    a2        11818244 11818283 swl
+unaligned       19-30    a3        81823344 81828384 swl

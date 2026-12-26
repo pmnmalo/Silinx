@@ -1,0 +1,84 @@
+; Silinx's PIC32 oracle program (#10976): the converter: a sample taken and converted by hand, its flags.
+; Copyright 2026 Pedro Maló, MIT.
+watch AD1CON1 IFS1
+put AD1PCFG, 0xFFFE
+put AD1CON3, 0x0000
+put AD1CON1, 0x8000
+put AD1CON1SET, 2
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+
+put AD1CON1CLR, 2
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+
+get t0, AD1CON1
+get t0, ADC1BUF0
+done: BEQ zero, zero, done
+NOP

@@ -1,0 +1,58 @@
+; Silinx's PIC32 oracle program (#10976): OSCCON and SYSKEY: locked, unlocked, a switch to the internal oscillator.
+; Copyright 2026 Pedro Maló, MIT.
+watch OSCCON OSCTUN
+put OSCTUN, 5
+put OSCCONSET, 0x1000000
+put SYSKEY, 0xAA996655
+put SYSKEY, 0x556699AA
+put OSCTUN, 5
+get t0, SYSKEY
+put OSCCON, 0x00452200
+get t0, OSCCON
+put OSCCON, 0x00452701
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+
+get t0, OSCCON
+put SYSKEY, 0
+put OSCTUN, 7
+done: BEQ zero, zero, done
+NOP

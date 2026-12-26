@@ -89,7 +89,7 @@ export function makeTraces({ dir, list, lib }) {
       if (r.error || r.status) { console.error(`${p.name}: MDB failed (${r.error?.message ?? `exit ${r.status}`}): its output in ${logFile}`); failed++; continue; }
     }
     try {
-      const rows = lib.parseMdbLog(fs.readFileSync(logFile, 'utf8'), p.watch);
+      const rows = lib.parseMdbLog(fs.readFileSync(logFile, 'utf8'), p.watch, p.steps);
       if (rows.length !== p.steps + 1) throw new Error(`${rows.length} rows, not ${p.steps + 1}`);
       const text = lib.formatTrace({ program: p.name, hex: sha256(p.hex), source: `MPLAB X ${version}'s simulator (MDB, Stepi)`, watch: p.watch, rows });
       fs.mkdirSync(path.join(dir, 'traces'), { recursive: true });

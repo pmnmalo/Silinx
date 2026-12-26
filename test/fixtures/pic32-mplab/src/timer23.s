@@ -1,0 +1,99 @@
+; Silinx's PIC32 oracle program (#10976): timers 2 and 3: the prescaler 1:4, the 32 bits of the pair, their flags.
+; Copyright 2026 Pedro Maló, MIT.
+watch T2CON TMR2 PR2 TMR3 PR3 IFS0
+put PR2, 3
+put T2CON, 0x8020
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+
+put T2CON, 0
+put TMR2, 0xFFFC
+put TMR3, 0
+put PR2, 0x5
+put PR3, 0x1
+put T2CON, 0x8008
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+
+get t0, TMR3
+get t0, TMR2
+put T2CON, 0
+put PR3, 4
+put TMR3, 0
+put T3CON, 0x8000
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+done: BEQ zero, zero, done
+NOP
