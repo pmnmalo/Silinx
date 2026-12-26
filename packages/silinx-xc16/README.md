@@ -38,6 +38,10 @@ tool and no Microchip library.
   (`build/oracle.json`). A program using the bit-field structs is the same `.hex` XC16 builds on its own header
   (`build/oracle-xc.json`: every field written and read). The C that Silinx's drawings generate (the reactive model's,
   with the node's `main.c`) is the same `.hex` XC16 builds (`build/oracle-reactive.json`).
+- **The dsPIC33EP512MU810** (`device: '33EP512MU810'`, #11044) has the same: its header (969 registers), linker script,
+  `#pragma config` and libraries of its own, `__delay32` there `max(cycles, 21)` cycles. **It is not compared with XC16:** no
+  `.hex` of XC16's for this chip is at hand. Its programs are checked by what they compute on Silinx's dsPIC33 emulator, at every
+  level; the names of its configuration settings' values follow the data sheet (DS70616G) and XC16's usual ones.
 
 ```js
 import fs from 'node:fs';

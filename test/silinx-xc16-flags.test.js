@@ -35,14 +35,28 @@ test('#7812 the link: Silinx\'s crt0 first, the objects, its linker script, the 
     { tool: 'bin2hex', args: ['program.elf', '-a', '-mdfp=/xc16'] },
   ]);
   assert.equal(HEAP, 512);
-  assert.deepEqual(Object.keys(DEVICES), ['24FJ1024GB610']);
+  assert.deepEqual(Object.keys(DEVICES), ['24FJ1024GB610', '33EP512MU810']);
   // the program memory up to the configuration words' page (FSEC, 0x0ABF00), the RAM 0x0800..0x87FF
-  assert.deepEqual(DEVICES['24FJ1024GB610'], { words: 0x55f80, ram: 0x8000, gld: 'p24FJ1024GB610.gld' });
+  assert.deepEqual(DEVICES['24FJ1024GB610'], { family: '24F', words: 0x55f80, ram: 0x8000, gld: 'p24FJ1024GB610.gld', lib: 'lib', cc1: [], ld: [] });
 });
 
 test('#7812 the free edition\'s levels only; an unknown device', () => {
   assert.deepEqual(LEVELS, ['-O0', '-O1', '-O2', '-Os', '-O3']);
   assert.throws(() => compileSteps('a.c', 'a.o', { optimize: '-O9' }), /no optimisation level '-O9'/);
-  assert.throws(() => compileSteps('a.c', 'a.o', { device: '30F4011' }), /no device '30F4011' \(24FJ1024GB610\)/);
+  assert.throws(() => compileSteps('a.c', 'a.o', { device: '30F4011' }), /no device '30F4011' \(24FJ1024GB610, 33EP512MU810\)/);
   assert.throws(() => linkSteps(['a.o'], { device: '30F4011' }), /no device '30F4011'/);
+});
+
+test('#11044 the dsPIC33EP512MU810: its own name, linker script and libraries; the family\'s silicon fault kept out by cc1, ld\'s check of it (another program) off', () => {
+  const device = '33EP512MU810';
+  assert.deepEqual(compileSteps('main.c', 'main.c.o', { device }), [
+    { tool: 'cc1', args: ['-quiet', ...INC, '-msmart-io=0', 'main.c', '-mresource=/xc16/bin/c30_device.info', '-quiet', '-dumpbase', 'main.c', '-mcpu=33EP512MU810',
+      '-merrata=psrd_psrd', '-auxbase-strip', 'main.c.o', '-g', '-O1', '-o', 'main.c.s'] },
+    { tool: 'as', args: ['--relax', '-p33EP512MU810', '-mdfp=/xc16', '-o', 'main.c.o', 'main.c.s'] },
+  ]);
+  assert.deepEqual(linkSteps(['main.c.o'], { device })[0].args, ['-p33EP512MU810', '-mdfp=/xc16', '--no-psrd-psrd-check', '--heap=512', '-L/sysroot/silinx/lib/33EP512MU810',
+    '-T', '/sysroot/silinx/p33EP512MU810.gld', '-Map', 'program.map', '-o', 'program.elf', '/sysroot/silinx/lib/33EP512MU810/silinx-crt0.o', 'main.c.o',
+    '--start-group', '-lc', '-lm', '-lpic30', '-lgcc', '--end-group']);
+  // the program memory to 0x0557FE, the RAM 0x1000 to 0xDFFF (DS70616G's figures 4-1 and 4-3)
+  assert.deepEqual([DEVICES[device].words, DEVICES[device].ram], [0x2ac00, 0xd000]);
 });

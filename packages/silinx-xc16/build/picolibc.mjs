@@ -1,14 +1,15 @@
-// @silinx/xc16 (#7816): picolibc, the C library, built for the PIC24 by the package's own cc1, as and ar (dist/tools/):
+// @silinx/xc16 (#7816): picolibc, the C library, built for each device by the package's own cc1, as and ar (dist/tools/):
 // its libc (ctype, string, stdlib, search, errno, tinystdio; libos's fallback: raise, signal, getpid…) and libm (math,
 // common) from its source as it is, by the source lists of its CMakeLists.txt files, with Silinx's configuration and
 // port (build/picolibc/: picolibc.h, the standard streams on UART1, sbrk on the linker's heap, _exit, setjmp and
 // longjmp; free.c through a wrapper, its pragmas being gcc 4.6's). XC16's smart IO off (-msmart-io=0, as the driver's):
-// its cc1 would rename printf and its kin, their definitions too. Writes dist/sysroot/silinx/lib/libc.a and libm.a, and
+// its cc1 would rename printf and its kin, their definitions too. Writes libc.a and libm.a in each device's folder (targets.mjs), and
 // picolibc's headers (with picolibc.h) in dist/sysroot/picolibc/include/. No meson: its options are picolibc.h's.
 //   usage: node picolibc.mjs <dist folder> <picolibc's source folder>
 import fs from 'node:fs';
 import path from 'node:path';
 import { createXc16 } from '../src/index.js';
+import { TARGETS } from './targets.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const [dist, pl] = process.argv.slice(2).map((p) => path.resolve(p));
@@ -113,29 +114,31 @@ const files = ['xc16/bin/c30_device.info', ...['sysroot/include', 'sysroot/silin
   fs.readdirSync(path.join(dist, d)).map((f) => `${d}/${f}`))];
 const xc16 = await createXc16({ read: (p) => fs.readFileSync(path.join(dist, p)), files });
 const fail = (what, r) => { console.error(`${what}:\n${r.log}`); process.exit(1); };
-fs.mkdirSync(path.join(dist, 'sysroot/silinx/lib'), { recursive: true });
-for (const [lib, srcs] of Object.entries(LIBS)) {
-  const objects = {};
-  for (const src of srcs) {
-    const obj = `${src.replace(/^(pl|cfg)\//, '').replaceAll('/', '_').replace(/\.[cs]$/, '')}.o`;
-    let s = src;
-    if (src.endsWith('.c')) {
-      s = 'x.s';
-      const c = await xc16.run('cc1', ['-quiet', '-nostdinc', '-isystem', 'cfg', '-isystem', 'pl/libc/include', '-isystem', '/sysroot/silinx/include',
-        '-isystem', '/sysroot/include', `-I${path.dirname(src).replace(/^cfg$/, 'pl/libc/stdlib')}`, '-Ipl/libc/locale', '-Ipl/libm/common', '-Ipl/libc/stdio',
-        '-D_LIBC', '-include', 'cfg/picolibc.h', '-msmart-io=0', src, '-mresource=/xc16/bin/c30_device.info', '-mcpu=24FJ1024GB610', '-O2', '-o', s], work);
-      if (c.code !== 0 || !c.work[s]) fail(src, c);
-      work[s] = c.work[s];
+for (const t of TARGETS) {
+  fs.mkdirSync(path.join(dist, t.lib), { recursive: true });
+  for (const [lib, srcs] of Object.entries(LIBS)) {
+    const objects = {};
+    for (const src of srcs) {
+      const obj = `${src.replace(/^(pl|cfg)\//, '').replaceAll('/', '_').replace(/\.[cs]$/, '')}.o`;
+      let s = src;
+      if (src.endsWith('.c')) {
+        s = 'x.s';
+        const c = await xc16.run('cc1', ['-quiet', '-nostdinc', '-isystem', 'cfg', '-isystem', 'pl/libc/include', '-isystem', '/sysroot/silinx/include',
+          '-isystem', '/sysroot/include', `-I${path.dirname(src).replace(/^cfg$/, 'pl/libc/stdlib')}`, '-Ipl/libc/locale', '-Ipl/libm/common', '-Ipl/libc/stdio',
+          '-D_LIBC', '-include', 'cfg/picolibc.h', '-msmart-io=0', src, ...t.cc1, '-O2', '-o', s], work);
+        if (c.code !== 0 || !c.work[s]) fail(src, c);
+        work[s] = c.work[s];
+      }
+      const a = await xc16.run('as', [...t.as, '-o', obj, s], { [s]: work[s] });
+      if (a.code !== 0 || !a.work[obj]) fail(`${src} (as)`, a);
+      objects[obj] = a.work[obj];
     }
-    const a = await xc16.run('as', ['-p24FJ1024GB610', '-mdfp=/xc16', '-o', obj, s], { [s]: work[s] });
-    if (a.code !== 0 || !a.work[obj]) fail(`${src} (as)`, a);
-    objects[obj] = a.work[obj];
+    const names = Object.keys(objects).sort();
+    const ar = await xc16.run('ar', ['-mdfp=/xc16', 'rcs', lib, ...names], objects);
+    if (ar.code !== 0 || !ar.work[lib]) fail(`${lib} (ar)`, ar);
+    fs.writeFileSync(path.join(dist, t.lib, lib), ar.work[lib]);
+    console.log(`${t.name}: ${lib}: ${names.length} objects, ${ar.work[lib].length} bytes`);
   }
-  const names = Object.keys(objects).sort();
-  const ar = await xc16.run('ar', ['-mdfp=/xc16', 'rcs', lib, ...names], objects);
-  if (ar.code !== 0 || !ar.work[lib]) fail(`${lib} (ar)`, ar);
-  fs.writeFileSync(path.join(dist, 'sysroot/silinx/lib', lib), ar.work[lib]);
-  console.log(`${lib}: ${names.length} objects, ${ar.work[lib].length} bytes`);
 }
 
 // the headers: picolibc's libc/include/ as it is, and picolibc.h

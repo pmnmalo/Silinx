@@ -57,7 +57,7 @@ test('#7812 @silinx/xc16\'s modules import one another only; its package.json; i
   assert.deepEqual(fs.readdirSync(path.join(PKG, 'build')).sort(), ['SOURCES.md', 'assemble.mjs', 'build.sh', 'config.mjs', 'devices.mjs', 'expat', 'fields.mjs',
     'gen-config-programs.mjs', 'gen-fields-program.mjs', 'gen-runtime.mjs', 'libgcc', 'libgcc.mjs', 'libpic30', 'libpic30.mjs', 'mu810-registers.txt', 'mu810.mjs', 'oracle', 'oracle-config',
     'oracle-config.json', 'oracle-libc', 'oracle-libc.json', 'oracle-libs', 'oracle-libs.json', 'oracle-reactive', 'oracle-reactive.json', 'oracle-xc',
-    'oracle-xc.json', 'oracle.json', 'oracle.mjs', 'oracle.sh', 'patches', 'picolibc', 'picolibc.mjs']);
+    'oracle-xc.json', 'oracle.json', 'oracle.mjs', 'oracle.sh', 'patches', 'picolibc', 'picolibc.mjs', 'targets.mjs']);
 });
 
 const mod = BUILT ? null : await import('../packages/silinx-xc16/src/index.js');

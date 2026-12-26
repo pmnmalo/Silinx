@@ -65,8 +65,8 @@ test('#7811 the database trimmed to the devices named: their records and those o
   assert.deepEqual(readDatabase(trimDatabase(full, ['24FJ64GA002', '33EP512MU810'])).records.map((r) => [r.name, r.id]),
     [['33EP512MU810', 0x200], ['24FJ64GA002', 0x100], ['_T1Interrupt', 0x200], ['_FamilyInterrupt', 0], ['program', 0x100], ['CG', 0x200]]);
   // by default the package's devices
-  assert.deepEqual(Object.keys(DEVICES), ['24FJ1024GB610']);
-  assert.deepEqual(trimDatabase(full), trimmed);
+  assert.deepEqual(Object.keys(DEVICES), ['24FJ1024GB610', '33EP512MU810']);
+  assert.deepEqual(trimDatabase(full), trimDatabase(full, Object.keys(DEVICES)));
 });
 
 test('#7811 the errors: a device not in the database, a file not a database', () => {

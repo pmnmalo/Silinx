@@ -5,9 +5,15 @@
 // (no Microchip library): its crt0, its linker script, its headers. The paths are the tools' virtual file system's: the
 // database in /xc16/bin, gcc's freestanding headers in /sysroot/include, Silinx's runtime in /sysroot/silinx, the build in /w.
 
-/** The devices: the program memory's instruction words (the configuration words' page excluded), the RAM's bytes. */
+/**
+ * The devices: their family; the program memory's instruction words (the configuration words' page excluded), the RAM's bytes;
+ * their linker script and libraries' folder (in /sysroot/silinx); more for cc1 and ld. The dsPIC33EP512MU810's (#11044): a
+ * silicon fault of its family (two reads of the program memory in a row, psrd_psrd) kept out by the compiler; ld's own check
+ * of it runs xc16-objdump through a shell, neither of them here.
+ */
 export const DEVICES = {
-  '24FJ1024GB610': { words: 0x0abf00 / 2, ram: 0x8000, gld: 'p24FJ1024GB610.gld' },
+  '24FJ1024GB610': { family: '24F', words: 0x0abf00 / 2, ram: 0x8000, gld: 'p24FJ1024GB610.gld', lib: 'lib', cc1: [], ld: [] },
+  '33EP512MU810': { family: '33E', words: 0x055800 / 2, ram: 0xd000, gld: 'p33EP512MU810.gld', lib: 'lib/33EP512MU810', cc1: ['-merrata=psrd_psrd'], ld: ['--no-psrd-psrd-check'] },
 };
 /** The optimisation levels XC16's free edition has (-O3 is -O2 there, -Os without its size optimisation: patch 07). */
 export const LEVELS = ['-O0', '-O1', '-O2', '-Os', '-O3'];
@@ -37,14 +43,14 @@ const SMART_IO = '-msmart-io=0';
  * compiler (-Dname, -Wall).
  */
 export function compileSteps(src, obj, { device: name = '24FJ1024GB610', debug = true, optimize = '-O1', extra = [] } = {}) {
-  device(name);
+  const d = device(name);
   const s = obj.replace(/\.o$/, '.s'), base = src.split('/').pop();
   const as = (input, g = false) => ({ tool: 'as', args: ['--relax', `-p${name}`, DFP, ...(g ? ['-g'] : []), '-o', obj, input] });
   if (/\.s$/.test(src)) return [as(src, debug)];
   if (/\.S$/.test(src)) {
     return [{ tool: 'cc1', args: ['-E', '-lang-asm', '-quiet', ...includes, ...extra, src, `-mresource=${RESOURCE}`, `-mcpu=${name}`, '-o', s] }, as(s, debug)];
   }
-  return [{ tool: 'cc1', args: ['-quiet', ...includes, SMART_IO, ...extra, src, `-mresource=${RESOURCE}`, '-quiet', '-dumpbase', base, `-mcpu=${name}`,
+  return [{ tool: 'cc1', args: ['-quiet', ...includes, SMART_IO, ...extra, src, `-mresource=${RESOURCE}`, '-quiet', '-dumpbase', base, `-mcpu=${name}`, ...d.cc1,
     '-auxbase-strip', obj, ...(debug ? ['-g'] : []), level(optimize), '-o', s] }, as(s)];
 }
 
@@ -56,8 +62,8 @@ export function compileSteps(src, obj, { device: name = '24FJ1024GB610', debug =
 export function linkSteps(objs, { device: name = '24FJ1024GB610', elf = 'program.elf', heap = HEAP } = {}) {
   const d = device(name);
   return [
-    { tool: 'ld', args: [`-p${name}`, DFP, `--heap=${heap}`, '-L/sysroot/silinx/lib', '-T', `/sysroot/silinx/${d.gld}`,
-      '-Map', elf.replace(/\.elf$/, '.map'), '-o', elf, '/sysroot/silinx/lib/silinx-crt0.o', ...objs,
+    { tool: 'ld', args: [`-p${name}`, DFP, ...d.ld, `--heap=${heap}`, `-L/sysroot/silinx/${d.lib}`, '-T', `/sysroot/silinx/${d.gld}`,
+      '-Map', elf.replace(/\.elf$/, '.map'), '-o', elf, `/sysroot/silinx/${d.lib}/silinx-crt0.o`, ...objs,
       '--start-group', '-lc', '-lm', '-lpic30', '-lgcc', '--end-group'] },
     { tool: 'bin2hex', args: [elf, '-a', DFP] },
   ];
