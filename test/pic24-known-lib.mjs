@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const KINDS = { open: /#\d+/, simulator: /\bDS\d{5,}/ };
+const KINDS = { open: /#\d+/, simulator: /\b(DS|MD)\d{5,}/ };   // (DS…: Microchip's documents; MD…: MIPS's, the PIC32's core)
 const hx = (v) => v.toString(16).padStart(4, '0');
 
 /** Of walk(hex, ref), which gives each row's { row, before, diffs } to the end or to a PC that is not MPLAB X's. */

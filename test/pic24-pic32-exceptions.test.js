@@ -56,6 +56,11 @@ test('#5506 the exceptions an instruction raises: their codes, BadVAddr, what is
     assert.deepEqual([state(cpu), texts(cpu), cpu.cp0.badvaddr >>> 0, (cpu.cp0.cause >> 28) & 3], [at(c), said.map((x) => `warning: exception: ${x}`), bad, unit]);
     assert.equal(cpu.r[2], 55, 'no result');
   }
+  // a load that raises a bus error is cancelled: its register kept (MD00249 sections 4.1 and 4.8.8, #10986)
+  for (const name of ['LW', 'LH', 'LHU', 'LB', 'LBU', 'LWL', 'LWR', 'LL']) {
+    const cpu = run1(m32(name, { s: 4, t: 5 }), { 4: 0xa0100000, 5: 0x11 });
+    assert.deepEqual([state(cpu), cpu.r[5], texts(cpu)], [at(7), 0x11, ['warning: exception: read of the physical address 0x00100000: no memory or device there']], name);
+  }
   // the trap instructions, on what each compares
   const traps = { TGE: [[1, 1], [0, 1]], TGEU: [[-1, 1], [1, -1]], TLT: [[-1, 1], [1, 1]], TLTU: [[1, -1], [-1, 1]], TEQ: [[3, 3], [3, 4]], TNE: [[3, 4], [3, 3]] };
   for (const [name, [yes, no]] of Object.entries(traps)) for (const [pair, want] of [[yes, 13], [no, 0]]) {
