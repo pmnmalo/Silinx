@@ -46,6 +46,8 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
     slvArith: mod.slvArith,   // VHDL: std_logic_vector arithmetic of std_logic_unsigned / std_logic_signed
     deferred: [],             // items naming a generate block elaborated later (hierResolve), retried at the end
   };
+  // (the unit of %t until $timeformat: the smallest precision of the design's modules, 1 ns for one with no `timescale, #11111)
+  if (mod.lang === 'verilog') ctx.design.precision = Math.min(ctx.design.precision ?? Infinity, mod.timescale?.precision ?? 1000);
   E.modSc = E.sc;             // the module's scope (hierarchical names that start with the module's name)
   // Verilog: the typedefs the parameters' types may name (bound again with the other declarations,
   // once the parameters are known; one that needs a parameter fails here, silently)
