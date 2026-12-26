@@ -185,7 +185,7 @@ function bindExpr0(E, e, expect, loc) {
       }
       if (E.implicitNets && E.lang === 'verilog' && E.inst && !e.name.includes('.')) {
         diag(E, `implicit net '${e.name}' (declare it with 'wire')`, loc, 'warning');
-        const sig = newSignal(E, E.prefix + e.name, BIT, V.allX(1), 'signal', loc);
+        const sig = newSignal(E, E.prefix + e.name, BIT, V.allZ(1), 'signal', loc); sig.netZ = true;   // (z while nothing drives it, #11112)
         E.sc.def(e.name, { kind: 'sig', sig, t: BIT });
         return { k: 'sig', sig, t: BIT, name: e.name };
       }
