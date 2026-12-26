@@ -243,7 +243,7 @@ module tb;
 endmodule
 `);
   assert.deepEqual(warnings, ["randomize() of class 'B' failed at 0 ns: v: \"constraint c (line 4)\", \"randomize() with (line 17)\" cannot all be met"]);
-  assert.deepEqual(out, ['(1, 2, 1) (1, 3)']);
+  assert.deepEqual(out, ['\'{1, 2, 1} \'{1, 3}']);
 });
 
 test('std::randomize(v, …) with { … }: the variables given new values, the caller\'s names read; a failure 0 and its warning', () => {

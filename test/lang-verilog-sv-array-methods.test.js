@@ -35,7 +35,7 @@ test('the locators: find…, min, max, unique, with item, a named iterator and i
     r = q.unique(); $display("%p", r);
     r = q.unique_index with (item % 2); $display("%p", r);
   end
-endmodule`), ['(5, 8, 9)', '(1, 3)', '(2)', '0', '(8)', '(3)', '(2)', '(9)', '(8)', '(5, 2, 8, 9)', '(0, 1)']);
+endmodule`), ['\'{5, 8, 9}', '\'{1, 3}', '\'{2}', '0', '\'{8}', '\'{3}', '\'{2}', '\'{9}', '\'{8}', '\'{5, 2, 8, 9}', '\'{0, 1}']);
 });
 
 test('the ordering methods and the reductions; a fixed array and strings (7.12.2, 7.12.3)', () => {
@@ -59,8 +59,8 @@ test('the ordering methods and the reductions; a fixed array and strings (7.12.2
     s.rsort(); $display("%p", s);
     q.shuffle(); $display("%0d %0d", q.size(), q.sum());
   end
-endmodule`), ['26 1440 9 52', '0 15 4', '44 300', '(2, 4)', '(2, 2, 5, 8, 9)', '(9, 8, 5, 2, 2)', '(2, 2, 5, 8, 9)',
-    '(4, 3, 1, 1)', '(fig, pear, apple)', '(pear, fig, apple)', '5 26']);
+endmodule`), ['26 1440 9 52', '0 15 4', '44 300', '\'{2, 4}', '\'{2, 2, 5, 8, 9}', '\'{9, 8, 5, 2, 2}', '\'{2, 2, 5, 8, 9}',
+    '\'{4, 3, 1, 1}', '\'{"fig", "pear", "apple"}', '\'{"pear", "fig", "apple"}', '5 26']);
 });
 
 test("an associative array's locators and reductions: its elements in its keys' order, item.index its key", () => {
@@ -74,7 +74,7 @@ test("an associative array's locators and reductions: its elements in its keys' 
     k = m.find_index with (item > 2); $display("%p", k);
     k = m.find_first_index with (item.index > "a"); $display("%p", k);
   end
-endmodule`), ['(6, 3) 10', '(b, c)', '(b)']);
+endmodule`), ['\'{6, 3} 10', '\'{"b", "c"}', '\'{"b"}']);
 });
 
 test('random arrays: find, sort, rsort, unique, min, max and sum against JavaScript', () => {
@@ -82,7 +82,7 @@ test('random arrays: find, sort, rsort, unique, min, max and sum against JavaScr
   const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
   for (let round = 0; round < 6; round++) {
     const xs = Array.from({ length: 1 + rnd(12) }, () => rnd(41) - 20), lim = rnd(21) - 10;
-    const p = a => `(${a.join(', ')})`;
+    const p = a => `'{${a.join(', ')}}`;
     const out = run(`module tb;
   int q[$] = {${xs.join(', ')}};
   int r[$];

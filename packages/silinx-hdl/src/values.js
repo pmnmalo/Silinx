@@ -394,19 +394,21 @@ export function toDec(a, signed = a.s) {
 
 /**
  * A SystemVerilog test bench's value as text (#8782), as its waveform, the MCP and the VCD show it: a string quoted,
- * a queue or a dynamic array '{a, b}, an associative array '{key:value, …} in its keys' order, a vector in decimal
+ * a queue, an array or a dynamic array '{a, b}, a structure '{x:a, y:b} (#11118), an enumeration's value by its name, an associative array '{key:value, …} in its keys' order, a vector in decimal
  * (signed by its type), t the value's type.
  */
 export function svText(v, t) {
   if (v?.str !== undefined) return JSON.stringify(v.str);
   if (v?.cls !== undefined) return v.cls ? `${v.cls.tname ?? v.cls.name}#${v.id}` : v.inst ?? 'null';   // (a class handle, #8804; a virtual interface's, its instance, #8836)
-  if (Array.isArray(v)) return `'{${v.map(e => svText(e, t?.elem)).join(', ')}}`;
+  if (Array.isArray(v) && t?.kind === 'array' && t.desc && !t.fields) return svText([...v].reverse(), { ...t, desc: false });   // (int a[1:0]: its left element first)
+  if (Array.isArray(v)) return `'{${v.map((e, k) => (t?.fields ? `${t.fields[k].name}:${svText(e, t.fields[k].t)}` : svText(e, t?.elem))).join(', ')}}`;
   if (v instanceof Map) {
     const num = k => k[0] === 'n', order = ([a], [b]) => (num(a) && num(b) ? (BigInt(a.slice(1)) < BigInt(b.slice(1)) ? -1 : 1) : a < b ? -1 : 1);
     return `'{${[...v].sort(order).map(([, [k, e]]) => `${svText(k, t?.key)}:${svText(e, t?.elem)}`).join(', ')}}`;
   }
   if (v?.real !== undefined) return realText(v.real);
-  return v?.w !== undefined ? toDec(v, t?.s ?? v.s) : String(v);
+  const named = t?.enum && v?.x === 0n && t.enum.find(it => it.val.v === v.v);
+  return named ? named.name : v?.w !== undefined ? toDec(v, t?.s ?? v.s) : String(v);
 }
 /** Whether type t is a test bench's string, queue, dynamic or associative array (svText's values, #8782). */
 export const isSvType = t => t?.kind === 'str' || t?.kind === 'queue' || t?.kind === 'assoc' || t?.kind === 'class' || t?.kind === 'vif';

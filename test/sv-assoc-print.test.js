@@ -25,6 +25,6 @@ test('#10563 its keys strings, its values strings, vectors with x, reals and que
   assert.deepEqual(run('int e[int];', '$display("%p", e);'), ['\'{}']);
 });
 
-test('#10563 an element of it, a queue and an array are printed as they were', () => {
-  assert.deepEqual(run('int m[int]; int q[$]; int a[2];', 'm[3] = 7; q.push_back(3); a[1] = 2; $display("%0d %p %p", m[3], q, a);'), ['7 (3) (0, 2)']);
+test('#10563 an element of it, a queue and an array are printed as patterns too', () => {
+  assert.deepEqual(run('int m[int]; int q[$]; int a[2];', 'm[3] = 7; q.push_back(3); a[1] = 2; $display("%0d %p %p", m[3], q, a);'), ['7 \'{3} \'{0, 2}']);
 });
