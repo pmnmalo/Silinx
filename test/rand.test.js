@@ -1,4 +1,4 @@
-// Constrained-random values (#8689, core/rand.js, core/rand-parse.js, core/rand-solve.js): the seeded generator, the
+// Constrained-random values (#8689, core/rand.js, core/rand-parse.js, packages/silinx-hdl/src/rand-solve.js): the seeded generator, the
 // constraints' syntax (SystemVerilog's subset) and the solver, with SystemVerilog's meaning: every constraint met; the
 // solutions uniform, a dist's values as their weights, solve … before …, randc's cycles, checked against counts made
 // by hand over many draws (a chi-square test, its bound at p = 0.001); the same seed the same values; the messages of

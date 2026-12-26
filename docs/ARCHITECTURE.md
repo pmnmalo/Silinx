@@ -127,7 +127,7 @@ them, and `web/js/drawings.js` keeps a drawing and its HDL module in step.
 ### The HDL front end
 
 The front end is a package of this repository, `packages/silinx-hdl` (#1710): its modules are in its `src/`, and
-core/'s old paths, named below, re-export them. VHDL and Verilog are parsed into one intermediate representation
+core/'s old paths re-export those still imported by them (some named below; a new module needs none, #11032). VHDL and Verilog are parsed into one intermediate representation
 (`core/vhdl/parser.js`, `core/verilog/parser.js`,
 [IR.md](IR.md)), compiled into a library and elaborated into an instance hierarchy with bound, executable expressions
 (`core/compile.js`, `core/elaborate.js`). On it: Check Syntax and the lint (`core/lint.js`, `core/lint-design.js`; the types of
@@ -150,7 +150,7 @@ toolchain receives that, and reads no VHDL itself.
   cycles at one time, or, for Verilog's blocking and continuous assignments, which take effect within a delta cycle, after
   1,000,000 rounds of processes woken in one (#9586).
 - **The simulation models** after each step, post-synthesis to post-route, from either flow (`core/flow-models.js`):
-  netgen-style netlists of the device's primitives (`core/unisim.js`, evaluated natively by `core/native.js`) and, after
+  netgen-style netlists of the device's primitives (`core/unisim.js`, evaluated natively by `packages/silinx-hdl/src/native.js`) and, after
   routing, their delays (`core/sdf.js`).
 - **Try it**: the design running on a picture of its board, its switches, buttons, LEDs, displays and VGA monitor
   (`core/emulate.js`, `core/bench-emu.js`, `web/js/bench-emu-view.js`, #8051), on a compiled

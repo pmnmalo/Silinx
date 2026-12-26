@@ -8,7 +8,7 @@
 // For every design and every model the netlist must compile and elaborate cleanly (no errors, no
 // primitive generics or cells Silinx does not model), and its outputs must equal the RTL's at every
 // clock cycle under the same pseudo-random stimulus. Each netlist runs with the native primitives
-// (core/native.js) after scalarizing (as the app simulates it) and with the VHDL primitive models
+// (packages/silinx-hdl/src/native.js) after scalarizing (as the app simulates it) and with the VHDL primitive models
 // (core/unisim.js) on netgen's text (vector signals kept); the post-synthesis netlist also with the
 // native primitives unscalarized, and regrouped by the design's hierarchy (technology schematic).
 import { test } from 'node:test';

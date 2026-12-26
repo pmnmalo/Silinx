@@ -1,7 +1,7 @@
 // Silinx - Verify's liveness proof (#8774): a module's liveness properties, SystemVerilog's
 // `assert property (@(posedge clk) [a |-> | a |=>] s_eventually b)`, proved for every input sequence or refuted by a
 // loop. The front end lowers each to a wire, silinx$live<N>, 1 while an obligation is outstanding (an a with no b yet,
-// core/verilog/parser-assert.js); the property fails when the design can loop through its states with that wire 1 all
+// packages/silinx-hdl/src/verilog/parser-assert.js); the property fails when the design can loop through its states with that wire 1 all
 // along, the inputs of the loop repeated forever. Yosys makes the flat module an AIG (each live wire an output, the
 // module's assumptions one more, trigger: one fails, `miter -assert`; its safety assertions left to Verify Assertions);
 // here it is made a safety problem (Biere, Artho, Schuppan's liveness to safety): an input that saves the state once,

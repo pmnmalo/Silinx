@@ -1,10 +1,11 @@
 // The HDL front end's package, silinx-hdl (#1710, step 2 of the front end as a package, docs/TOOLCHAIN-SEPARATION.md
 // section 5): an npm workspace of this repository, packages/silinx-hdl/, private until it is published (#1711),
-// Apache-2.0. The front end's modules move into it as they are; core/'s old paths re-export them.
+// Apache-2.0. The front end's modules moved into it as they were; core/'s old paths re-export those still imported by them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -56,11 +57,22 @@ const sources = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: t
   .flatMap((e) => (e.isDirectory() ? sources(`${dir}/${e.name}`) : /\.js$/.test(e.name) ? [`${dir}/${e.name}`] : []));
 const moved = sources('packages/silinx-hdl/src').sort();
 
-test('#1710 the front end\'s modules are in the package, core/\'s old paths re-export them', async () => {
-  assert.equal(shims.length, 111);
-  assert.deepEqual(shims.map(([, m]) => m).sort(), moved, 'every module of the package has its old path');
+// the modules of the repository that import one by its path: { its path: the first importer }
+const importers = new Map();
+for (const f of execFileSync('git', ['ls-files', '*.js', '*.mjs', '*.html'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n')) {
+  if (!f || /(^|\/)(vendor|dist|devices)\//.test(f) || !fs.existsSync(path.join(ROOT, f))) continue;
+  for (const [, , s] of read(path.join(ROOT, f)).matchAll(/(?:\bfrom|\bimport|\bnew URL|\bnew Worker)\s*\(?\s*(['"`])((?:\.{1,2}\/|\/)[^'"`\s]+?\.js)\1/g)) {
+    const to = s.startsWith('/') ? s.slice(1) : path.posix.join(path.posix.dirname(f), s);
+    if (!importers.has(to)) importers.set(to, f);
+  }
+}
+
+test('#1710 the front end\'s modules are in the package; core/\'s old paths re-export those that something still imports by them, no other (#11032)', async () => {
+  assert.ok(shims.length > 0 && importers.size > 1000, `${shims.length} old paths, ${importers.size} modules imported`);
+  assert.deepEqual(shims.filter(([old]) => !importers.has(old)).map(([old]) => old), [], 'an old path nothing imports: delete it (a new module of the package needs none)');
   for (const [old, mod] of shims) {
     assert.equal(mod, `packages/silinx-hdl/src/${old.slice('core/'.length)}`, old);
+    assert.ok(moved.includes(mod), mod);
     assert.match(read(path.join(ROOT, old)), /^\/\/ Silinx - moved to packages\/silinx-hdl\/src\/[\w/-]+\.js \(#1710[^\n]*\n[^\n]+\n$/, `${old}: a comment and the re-export only`);
     const a = await import(pathToFileURL(path.join(ROOT, old)).href), b = await import(pathToFileURL(path.join(ROOT, mod)).href);   // (a URL: on Windows a path's C: reads as a URL's scheme, #3616)
     assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort(), old);
