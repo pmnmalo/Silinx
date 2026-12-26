@@ -301,8 +301,8 @@ function de10Arduino() {
 const de0NanoJp3 = () => { const ins = resPins('de0-nano', 'gpio_2_in'), io = resPins('de0-nano', 'gpio_2');
   return ['3V3', ins[0], ins[1], ins[2], ...io, '', '', '', '', '', '', '', '', 'GND']; };
 const de0NanoGpio = (k) => { const ins = resPins('de0-nano', `gpio_${k}_in`), io = resPins('de0-nano', `gpio_${k}`); return [ins[0], io[0], ins[1], ...io.slice(1)]; };
-// a header's pins as kitBoard's list: pin n (1…) at xy(n), its FPGA pin or supply; '' none (drawn)
-const header = (J, locs, xy) => locs.map((loc, i) => loc && [`${J}_${i + 1}`, ...xy(i + 1), loc]).filter(Boolean);
+// a header's pins as kitBoard's list: pin n (1…) at xy(n), its FPGA pin or supply; '' none (drawn); at was(n) before it moved
+const header = (J, locs, xy, was) => locs.map((loc, i) => loc && [`${J}_${i + 1}`, ...xy(i + 1), loc, ...(was ? [undefined, undefined, was(i + 1)] : [])]).filter(Boolean);
 const odd = (n) => n % 2, col = (n) => Math.floor((n - 1) / 2);
 // (#6902) the Tang Primer Docks, seen from above: a Pmod's pins 1–6 in one row from column c0 (1–4 its FPGA pins, 5 GND,
 // 6 3V3), 7–12 in the row under it; the 20K's four Pmods along its top edge (PMOD0_1…PMOD3_12) from Pmod 3 at the left, each
@@ -359,12 +359,13 @@ const KIT_BOARDS = [
   kitBoard('gatemate-evb', 'Cologne Chip GateMate FPGA Evaluation Board', topPmods([['J17A', GATEMATE_J17A, 0], ['J17B', GATEMATE_J17B, PMOD_W]])),
   // (#6755: the DE10-Lite's JP1 along its top edge, its odd pins on the inner row, and its Arduino header; the DE0-CV's JP1
   // and JP2 upright on its right, their odd pins on the left column; the DE0-Nano's JP1 along its top edge and JP2 along its
-  // bottom edge, their odd pins on the inner rows, and JP3 upright on its right edge)
+  // bottom edge, their odd pins on the inner rows, JP1's pin 1 at the left, JP2's at the right (at the left before #10730), and
+  // JP3 upright on its right edge)
   kitBoard('de10-lite', 'Terasic DE10-Lite', [...header('JP1', terasicGpio40(resPins('de10-lite', 'gpio')), (n) => [col(n), odd(n) ? 0 : -1]), ...de10Arduino()]),
   kitBoard('de0-cv', 'Terasic DE0-CV', [['JP1', 'gpio_0', 0], ['JP2', 'gpio_1', 8]].flatMap(([J, res, dx]) =>
     header(J, terasicGpio40(resPins('de0-cv', res)), (n) => [dx + (odd(n) ? 0 : 1), col(n)]))),
   kitBoard('de0-nano', 'Terasic DE0-Nano', [...header('JP1', terasicGpio40(de0NanoGpio(0)), (n) => [col(n), odd(n) ? 0 : -1]),
-    ...header('JP2', terasicGpio40(de0NanoGpio(1)), (n) => [col(n), odd(n) ? 16 : 17]),
+    ...header('JP2', terasicGpio40(de0NanoGpio(1)), (n) => [19 - col(n), odd(n) ? 16 : 17], (n) => [col(n), odd(n) ? 16 : 17]),
     ...header('JP3', de0NanoJp3(), (n) => [21 + (odd(n) ? 0 : 1), 2 + col(n)])]),
   upduino(),
   orangecrab(),

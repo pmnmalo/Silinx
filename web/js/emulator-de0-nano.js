@@ -13,10 +13,11 @@ const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins
 // its blue PCB
 const C = { pcb: '#2160aa', pcb2: '#1a4f8f', edge: '#0e2c55' };
 const col = (n) => Math.floor((n - 1) / 2);
-// JP1's pin n (along the top edge, its odd pins on the inner row), JP2's (along the bottom edge, the same), JP3's (upright
+// JP1's pin n (along the top edge, its odd pins on the inner row), JP2's (along the bottom edge, turned round: pin 1 at the
+// right end of the inner row, by the manual's Figure 3-9, #10730), JP3's (upright
 // on the right edge, pin 1 at the top, its odd pins in the left column)
 const jp1 = (n) => [A.pin1[0] + col(n) * P, A.pin1[1] - (n % 2 ? 0 : P)];
-const jp2 = (n) => [A.pin1[0] + col(n) * P, A.pin1[1] + (n % 2 ? 16 : 17) * P];
+const jp2 = (n) => [A.pin1[0] + (19 - col(n)) * P, A.pin1[1] + (n % 2 ? 16 : 17) * P];
 const jp3 = (n) => [A.pin1[0] + (n % 2 ? 21 : 22) * P, A.pin1[1] + (2 + col(n)) * P];
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
@@ -37,7 +38,7 @@ export function de0NanoArt() {
     ${hdr(range(1, 40).map(jp1), P, { m: 0.5 })}${silk(137, 40, 'GPIO0', { size: 9, rotate: true })}${silk(156, 40, 'JP1', { size: 9, rotate: true })}
     ${hdr(range(1, 40).map(jp2), P, { m: 0.5 })}${silk(137, 559, 'GPIO1', { size: 9, rotate: true })}${silk(156, 559, 'JP2', { size: 9, rotate: true })}
     ${hdr(range(1, 26).map(jp3), P, { m: 0.5 })}${silk(851, 92, 'JP3', { size: 9 })}
-    ${silk(A.pin1[0], A.pin1[1] + 26, '1', { size: 8 })}${silk(A.pin1[0], A.pin1[1] + 16 * P - 18, '1', { size: 8 })}${silk(jp3(1)[0] - 22, jp3(1)[1] + 4, '1', { size: 8 })}
+    ${silk(A.pin1[0], A.pin1[1] + 26, '1', { size: 8 })}${silk(jp2(1)[0], jp2(1)[1] - 18, '1', { size: 8 })}${silk(jp3(1)[0] - 22, jp3(1)[1] + 4, '1', { size: 8 })}
     <rect x="110" y="64" width="12" height="7" fill="${TC.white}"/><rect x="132" y="64" width="12" height="7" fill="${TC.white}"/>${silk(98, 104, 'POWER', { size: 7, rotate: true })}${silk(116, 86, 'D2', { size: 7 })}${silk(138, 86, 'D4', { size: 7 })}
     ${usbB(0, 128, 66, 88)}${silk(80, 140, 'J3', { size: 8 })}
     <rect x="195" y="120" width="66" height="76" rx="6" fill="${TC.metal}" stroke="${TC.metalEdge}"/>${silk(228, 112, 'Y2 24MHz', { size: 7 })}

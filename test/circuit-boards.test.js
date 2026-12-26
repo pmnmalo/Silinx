@@ -258,11 +258,11 @@ test('#6755 the Terasic boards: their GPIO headers\' pins (and the DE10-Lite\'s 
   // (a header's pins 11, 12, 29 and 30 its supplies; those of one name joined inside the board)
   assert.deepEqual(PARTS['fpga-de0-cv'].pins.filter((p) => p.supply).map((p) => [p.name, p.dx, p.dy]), [['5V', 0, 5], ['GND', 1, 5], ['3V3', 0, 14], ['GND', 1, 14], ['5V', 8, 5], ['GND', 9, 5], ['3V3', 8, 14], ['GND', 9, 14]]);
   assert.equal(PARTS['fpga-de0-cv'].bridges.length, 5);
-  // (the DE0-Nano's JP1 along its top edge, JP2 along its bottom edge, their GPIO_x_IN0 and IN1 on pins 1 and 3 (Figure
+  // (the DE0-Nano's JP1 along its top edge, JP2 along its bottom edge, its pin 1 at the right (#10730), their GPIO_x_IN0 and IN1 on pins 1 and 3 (Figure
   // 3-8); JP3 upright on its right edge, 3V3 at 1, GPIO_2_IN0..2 at 2–4, GPIO_20..212 at 5–17, the ADC's inputs at 18–25
   // (not pins), GND at 26 (Figure 3-9))
   assert.deepEqual(at('fpga-de0-nano', 'JP1_1', 'JP1_2', 'JP1_3', 'JP1_40', 'JP2_1', 'JP2_40', 'JP3_2', 'JP3_5', 'JP3_17'),
-    [[0, 0, 'PIN_A8'], [0, -1, 'PIN_D3'], [1, 0, 'PIN_B8'], [19, -1, 'PIN_B12'], [0, 16, 'PIN_T9'], [19, 17, 'PIN_J14'], [22, 2, 'PIN_E15'], [21, 4, 'PIN_A14'], [21, 10, 'PIN_G15']]);
+    [[0, 0, 'PIN_A8'], [0, -1, 'PIN_D3'], [1, 0, 'PIN_B8'], [19, -1, 'PIN_B12'], [19, 16, 'PIN_T9'], [0, 17, 'PIN_J14'], [22, 2, 'PIN_E15'], [21, 4, 'PIN_A14'], [21, 10, 'PIN_G15']]);
   assert.deepEqual(PARTS['fpga-de0-nano'].pins.filter((p) => p.supply && p.dx > 20).map((p) => [p.name, p.dx, p.dy]), [['3V3', 21, 2], ['GND', 22, 14]]);
   assert.equal(PARTS['fpga-de0-nano'].pins.some((p) => /^JP3_(1[89]|2[0-5])$/.test(p.name)), false);
   // each FPGA pin once, at 3.3 V; every pin of the headers' resources on a pin

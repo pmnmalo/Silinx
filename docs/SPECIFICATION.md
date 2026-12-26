@@ -4165,7 +4165,8 @@ not pins) and the EDGE Spartan 6 (its expansion header J5 upright on its right e
 VGA board, over the header pins it covers, those not the part's: `VGA_OVER`; the GateMate Evaluation Board's over both its
 Pmods, #6760), the Terasic DE10-Lite, DE0-CV and DE0-Nano (#6755: their 2 x 20 GPIO headers' pins, JP1_1…,
 each with its FPGA pin, their 5V, 3V3 and GND; the DE10-Lite's Arduino header's D0…D13, SCL, SDA and RESET; the
-DE0-Nano's 2 x 13 JP3, its analog inputs drawn, not pins), Terasic's DE1-SoC, DE10-Nano and DE2-115 (#6758: their 2 x 20
+DE0-Nano's JP2 along its bottom edge, its pin 1 at the right end, #10730, and its 2 x 13 JP3, its analog inputs drawn, not
+pins), Terasic's DE1-SoC, DE10-Nano and DE2-115 (#6758: their 2 x 20
 GPIO headers' pins, the DE1-SoC's JP1 and JP2 and the DE2-115's JP5 upright on their right side, the DE10-Nano's JP1 and
 JP7 along its top and bottom edges, its Arduino header's IO0..IO15 and RESET inside them, `DE10_NANO_ARDUINO`), the OrangeCrab and the OrangeCrab + VGA (#6893: a
 Feather board across a breadboard's channel, its J2 and J1 0.8 inch apart, their pins named as its silkscreen, its VUSB,
