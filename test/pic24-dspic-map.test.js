@@ -121,3 +121,11 @@ test('#5506 the linker\'s names of the stack (#10685) on this device: after the 
   }
   assert.throws(() => dspAssemble(['.bss', 'v: .space 0x7002', '.text', 'nop']), /the data memory overflowed: \.bss reaches 0x8002, past 0x7fff/);
 });
+
+test('#10954 XMODEND and YMODEND are 0x0001 after any reset and their bit 0 always 1 (DS70616G\'s CPU register map); the other four of the group 0', () => {
+  const cpu = new DspCPU([], { chip: MU810 }), group = () => [0x46, 0x48, 0x4a, 0x4c, 0x4e, 0x50].map((a) => cpu.mem[a >> 1]);
+  assert.deepEqual(group(), [0, 0, 1, 0, 1, 0], 'MODCON, XMODSRT, XMODEND, YMODSRT, YMODEND, XBREV');
+  for (const a of [0x4a, 0x4e]) { cpu.wr(a, 0x1106, 0); assert.equal(cpu.rd(a, 0), 0x1107); }
+  cpu.reset('software');
+  assert.deepEqual(group(), [0, 0, 1, 0, 1, 0]);
+});
