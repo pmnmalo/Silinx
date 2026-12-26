@@ -3948,8 +3948,7 @@ assign the parts one by one.
 The Silinx toolchain does not synthesize an instance whose `inout` is connected to one bit or a slice of a bus, in VHDL and in
 Verilog (#10874): a module's, one that only reads it too, and an `IOBUF`'s `IO`. The design checks accept it, and the synthesis
 stops with "synthesis failed: expression 'resx' not supported by synthesis". An `inout` connected to a whole bus or to a
-one-bit port builds, and so does a tri-state written in the language bit by bit, in a generate loop too;
-on a Spartan-6 none of them routes (#10755).
+one-bit port builds, and so does a tri-state written in the language bit by bit, in a generate loop too.
 
 ## What Verify reads
 
@@ -4872,9 +4871,9 @@ Spartan-3E's and a Spartan-6's timing report, by the Silinx toolchain, ends with
 with its logic as packed (each connection the shortest of its kind on the device), bounds proved by the period's own delays, never an
 estimate; a clock with a skew of its own (off the global lines, through a LUT) has none; `reports.json` has them too
 (`timing.clocks[].leastNs`). A Spartan-6's Place & Route routes the critical connections of nextpnr's routing again on their LUTs'
-faster pins (#10332, [TOOLCHAIN.md](TOOLCHAIN.md)), no path worse than it was: its console has the period before and after. On a
-Spartan-6 an output with an enable, a tri-state or a bidirectional pin, does not route: Place & Route ends with nextpnr's
-error, "Failed to route arc", and no bitstream is made (#10755); plain inputs and outputs build. A
+faster pins (#10332, [TOOLCHAIN.md](TOOLCHAIN.md)), no path worse than it was: its console has the period before and after.
+Tri-state and bidirectional pins build on a Spartan-6 as on a Spartan-3E, an I²C bus's SDA among them; the timing report has the
+paths to a pin's data and those to its enable, each a line of the pin's (#10755). A
 report not made yet is said in the console. An open device summary is read again after the device's run. The MCP's
 `get_report` takes `node`, reading the same summary and reports (`GET /projects/:p/reports?node=<id>`).
 

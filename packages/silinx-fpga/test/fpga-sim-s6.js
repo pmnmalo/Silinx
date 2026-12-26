@@ -2,7 +2,7 @@
 // fpga-sim.js does for the Spartan-3E, without ISE.
 //
 //   netlistSimS6(nl)    the Yosys netlist (src/fpga/netlist.js) as its cells work: LUT1 .. LUT6, INV, MUXF7 / MUXF8,
-//                       CARRY4, the FD* / LD* flip-flops and latches, IBUF / OBUF / OBUFT / BUFG, the distributed RAMs
+//                       CARRY4, the FD* / LD* flip-flops and latches, IBUF / OBUF / OBUFT / IOBUF / BUFG, the distributed RAMs
 //                       (RAM32X1S … RAM256X1S, RAM32X1D … RAM128X1D, RAM32M, RAM64M) and shift registers (SRL16, SRL16E,
 //                       SRLC16E, SRLC32E), the block RAMs (RAMB16BWER, RAMB8BWER) and DSP48A1s (fpga-sim-s6-hard.js)
 //   xdlSimS6(design)    the routed design (src/xdl.js parseXdl of open/routed.xdl): each SLICEX / SLICEL / SLICEM as UG384
@@ -17,7 +17,8 @@
 //
 // Both: step({ port bit: 0 | 1 }) applies the inputs and settles (a flip-flop takes its D on its clock's rising edge,
 // found by comparing the clock with its value at the step before); out() -> { port bit: 0 | 1 | 'z' }; ffs() -> { cell:
-// q }; setFfs({ cell: q }). A cell or a setting neither models is refused (NotModelled), never simulated as something else.
+// q }; setFfs({ cell: q }). A bidirectional port is an input and an output of both: what it reads is the step's input, driven
+// from outside, what out() gives is what the design drives, 'z' with its enable off (#10755). A cell or a setting neither models is refused (NotModelled), never simulated as something else.
 //
 // The wide multiplexers as ISE places them (#7491): F7AMUX = AX ? A : B, F7BMUX = CX ? C : D, F8MUX = BX ? F7AMUX :
 // F7BMUX (select 1 the lower LUT, as ISE puts a RAM128X1S's and a RAM256X1S's halves, research/s6/measured/mem.json:
@@ -36,11 +37,14 @@ export function netlistSimS6(nl) {
   v[1] = 1;
   const inPorts = new Map(), outPorts = new Map();
   for (const p of nl.ports) for (const b of p.bits) (p.dir === 'out' ? outPorts : inPorts).set(b.name, b.net);
+  // a bidirectional port's driver: port bit -> its OBUF, OBUFT or IOBUF
+  const padOf = c => (c.type === 'IOBUF' ? c.pins.IO : /^OBUFT?$/.test(c.type) ? c.pins.O : undefined), inouts = new Set(nl.ports.filter(p => p.dir === 'inout').flatMap(p => p.bits.map(b => b.net)));
+  const onPad = new Map(nl.cells.filter(c => inouts.has(padOf(c))).map(c => [padOf(c), c])), drivers = new Map([...inPorts].filter(([, n]) => onPad.has(n)).map(([k, n]) => [k, onPad.get(n)]));
   const ffs = [];
   for (const c of nl.cells) {
     const m = /^(FDRE|FDSE|FDCE|FDPE|LDCE|LDPE)(_1)?$/.exec(c.type);
     if (m) { ffs.push({ c, kind: m[1], neg: !!m[2], q: paramBits(c.params.INIT)?.[0] ?? (/^(FDSE|FDPE|LDPE)$/.test(m[1]) ? 1 : 0), prev: null }); continue; }
-    if (!/^(LUT[1-6]|INV|MUXF[78]|CARRY4|IBUF|IBUFG|OBUF|OBUFT|BUFG)$/.test(c.type) && !MEM_CELL.test(c.type) && !HARD_CELL.test(c.type)) throw new NotModelled(`the netlist's ${c.type} ${c.name}`);
+    if (!/^(LUT[1-6]|INV|MUXF[78]|CARRY4|IBUF|IBUFG|OBUF|OBUFT|IOBUF|BUFG)$/.test(c.type) && !MEM_CELL.test(c.type) && !HARD_CELL.test(c.type)) throw new NotModelled(`the netlist's ${c.type} ${c.name}`);
   }
   const p = (c, k) => v[c.pins[k]] ?? 0;
   const mems = nl.cells.filter(c => MEM_CELL.test(c.type)).map(c => netlistMem(c, p));
@@ -58,6 +62,8 @@ export function netlistSimS6(nl) {
         if (k) { const bits = paramBits(c.params.INIT) || []; let i = 0; for (let j = 0; j < +k[1]; j++) i |= p(c, `I${j}`) << j; put(c.pins.O, bits[i] || 0); }
         else if (c.type === 'INV') put(c.pins.O, 1 - p(c, 'I'));
         else if (/^MUXF[78]$/.test(c.type)) put(c.pins.O, p(c, 'S') ? p(c, 'I1') : p(c, 'I0'));
+        else if (c.type === 'IOBUF') put(c.pins.O, p(c, 'IO'));
+        else if (onPad.get(padOf(c)) === c) continue;
         else if (/^(IBUF|IBUFG|OBUF|BUFG)$/.test(c.type)) put(c.pins.O, p(c, 'I'));
         else if (c.type === 'OBUFT') put(c.pins.O, p(c, 'T') ? 'z' : p(c, 'I'));
         else if (MEM_CELL.test(c.type)) continue;
@@ -110,7 +116,7 @@ export function netlistSimS6(nl) {
       comb();
       for (let r = 0; r < 4 && edge(); r++) comb();
     },
-    out() { return Object.fromEntries([...outPorts].map(([k, n]) => [k, v[n] ?? 0])); },
+    out() { return Object.fromEntries([...[...outPorts].map(([k, n]) => [k, v[n] ?? 0]), ...[...drivers].map(([k, c]) => [k, c.type !== 'OBUF' && p(c, 'T') ? 'z' : p(c, 'I')])]); },
     ffs() { return Object.fromEntries(ffs.map(f => [f.c.name, f.q])); },
     net: n => v[n],
     // (the flip-flops with no initial value, Yosys's INIT x: whatever the implementation starts them at is right)

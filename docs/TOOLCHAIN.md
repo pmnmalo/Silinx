@@ -648,12 +648,11 @@ The Spartan-6's outputs (#10865) have ISE's bits for each standard and drive tog
 the drive's change added to the standard's; what ISE has not in the pad's bank (LVCMOS15 above 8 mA and LVCMOS12 above 6 mA in banks 0 and 2, their
 default of 12 mA too) is said the same way, with the bank.
 
-**The Spartan-6's tri-state and bidirectional pins** (#10755) do not route yet with the Silinx toolchain: nextpnr's chip database is made
-without the routing switches whose bits Silinx does not know, and those of the way to a pad's T were among them. Silinx has them now, ISE's, on
-every pad of its three dies (`bitdb/s6/s6-pips-flow.json`); a pad's data and its enable are two nets through the pad's one OLOGIC2 (D1 -> OQ
-and T1 -> TQ), which the routing check takes. The next chip database, a release of nextpnr's package, brings them. In the timing
-report a path to a pad's enable is an output's as one to its data: the pad's own delay is the same (trce's Tiotp and Tioop), by I/O standard,
-drive and slew, and the wires to T are timed as ISE's.
+**The Spartan-6's tri-state and bidirectional pins** (#10755) build on the four boards, an output with an enable and an open drain read back
+(an I²C bus's SDA) alike, since nextpnr's package 0.8.0, whose chip databases have the switches to a pad's T, with ISE's bits on every pad of
+the three dies (`bitdb/s6/s6-pips-flow.json`). A pad's data and its enable are two nets through the pad's one OLOGIC2 (D1 -> OQ and
+T1 -> TQ), which the routing check takes. In the timing report a path to a pad's enable is an output's as one to its data: the pad's own
+delay is the same (trce's Tiotp and Tioop), by I/O standard, drive and slew, and the wires to T are timed as ISE's.
 
 **Constraints that change nothing are said** (#9400 to #9405), each a warning naming the port, the clock or the command: an XDC command
 Silinx does not read (a `set_property -dict` keeps the properties it knows; a line ending in a backslash goes on in the next); on the
