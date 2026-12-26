@@ -151,10 +151,12 @@ Cortex-M4F with 256 KB of flash at 0 and 32 KB of SRAM, from Renesas's RA4M1 Gro
 - the 14-bit ADC: single and continuous scans, 14 or 12 bits, sums and means, the self-diagnosis, the temperature sensor and
   the internal reference, each conversion's time (`createRa4m1({ avcc: 5 })`: its reference; `soc.setAnalog('P014', 2.5)`);
 - SPI0 and SPI1: masters and slaves, with their slave selects or without, 8 to 32 bits, the parity, the loopbacks, their events;
+- IIC0 and IIC1: masters and slaves on open-drain pins, with clock stretching, arbitration, low-holds, 7- and 10-bit addresses,
+  the timeout, their events;
 - the ICU's links from an event to the NVIC, AGT0 and AGT1 as timers, SCI0, SCI1, SCI2 and SCI9 as UARTs.
 
-A stopped module reads 0 and ignores writes, said once, and so do the blocks not modelled yet (I²C, the DAC,
-the USB, CAN…). Its pins are named as Renesas names them: P111, P301.
+A stopped module reads 0 and ignores writes, said once, and so do the blocks not modelled yet (the DAC, the USB,
+CAN…). Its pins are named as Renesas names them: P111, P301.
 
 The tests are Silinx's (`test/cortexm-*.test.js`). They use programs assembled and compiled by LLVM (clang and lld
 in WebAssembly, `@silinx/clang-arm`), whose results are checked against references computed apart.

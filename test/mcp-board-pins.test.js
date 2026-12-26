@@ -28,11 +28,11 @@ test('#5496 list_devices board: an Arduino Uno\'s pins, their level and what eac
   assert.equal(r.data.families, undefined);
 });
 
-test('#10124 list_devices board: an Arduino Uno R4\'s PWM, ADC and SPI run on the bench, its I²C said not to', async () => {
+test('#10124 list_devices board: an Arduino Uno R4\'s PWM, ADC, SPI and I²C, all run on the bench', async () => {
   const minima = await list({ board: 'uno-r4-minima' }), wifi = await list({ board: 'uno-r4-wifi' });
   assert.deepEqual([minima.isError, wifi.isError], [false, false]);
   assert.deepEqual(['D9', 'A0', 'D4', 'A4'].map((p) => lineOf(minima.text, p)), ['  D9: 5 V; GPIO, PWM GTIOC7B', '  A0: 5 V; GPIO, ADC AN009', '  D4: 5 V; GPIO, ADC AN019, PWM GTIOC2A, SPI0 SS',
-    '  A4: 5 V; GPIO, ADC AN021, PWM GTIOC5A, UART SCI0 TX, SPI0 MOSI, I2C IIC1 SDA (not run on the bench)']);
+    '  A4: 5 V; GPIO, ADC AN021, PWM GTIOC5A, UART SCI0 TX, SPI0 MOSI, I2C IIC1 SDA']);
   assert.match(lineOf(wifi.text, 'D13'), /ADC AN020, PWM GTIOC2B/);
 });
 

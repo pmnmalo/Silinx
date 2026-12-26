@@ -80,9 +80,9 @@ export class Io extends Block {
   refresh(port, n) {
     const name = pinOf(port, n);
     if (!this.has.has(name)) return;
-    const c = this.pfs[port * 16 + n], drain = !!(c & NCODR);
+    const c = this.pfs[port * 16 + n], given = c & PMR ? PSEL[name]?.[(c >>> 24) & 31] : null, drain = !!(c & NCODR) || !!given?.[0].startsWith('IIC');   // (an IIC's pins: open drain)
     let v = null, out = !(c & PMR) && !!(c & PDR);
-    if (c & PMR) { const fn = PSEL[name]?.[(c >>> 24) & 31]; v = fn ? this.soc.block(fn[0])?.output(fn[1]) ?? null : null; out = fn?.[1] === 'TXD' || v !== null; }
+    if (c & PMR) { v = given ? this.soc.block(given[0])?.output(given[1]) ?? null : null; out = given?.[1] === 'TXD' || v !== null; }
     else if (out) v = c & PODR;
     this.soc.pinChanged(name, drain && v === 1 ? null : v, (c & PCR) && !out ? 1 : null, drain);
   }

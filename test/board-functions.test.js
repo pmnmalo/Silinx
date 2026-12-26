@@ -154,15 +154,14 @@ test('#5496 the five small boards\' pins: an ESP8266\'s own SPI and UARTs, its A
   }
 });
 
-test('#10124 an Arduino Uno R4 Minima\'s pins as its RA4M1\'s data sheet has them (R01DS0355EJ0110, section 1.7), on the pins of Arduino\'s pinout: its GPIO, its UARTs, its GPTs\' PWM, its SPIs and its ADC run, its I²C said not to', () => {
+test('#10124 an Arduino Uno R4 Minima\'s pins as its RA4M1\'s data sheet has them (R01DS0355EJ0110, section 1.7), on the pins of Arduino\'s pinout: its GPIO, its UARTs, its GPTs\' PWM, its SPIs, its IIC1 and its ADC, all of them run', () => {
   const some = (kind) => Object.fromEntries([...boardFunctions('uno-r4-minima').pins].map(([p, fs]) => [p, fs.filter((f) => f.kind === kind).map((f) => `${f.name} ${f.role}${f.run ? '' : ' (not run)'}`).join(', ')]).filter(([, l]) => l));
-  const off = (o) => Object.fromEntries(Object.entries(o).map(([p, l]) => [p, l.split(', ').map((x) => `${x} (not run)`).join(', ')]));
   assert.deepEqual(some('uart'), { D0: 'SCI2 rx', D1: 'SCI2 tx', D3: 'SCI0 rx', D5: 'SCI2 tx', D10: 'SCI2 tx', D11: 'SCI9 tx', D12: 'SCI9 rx', A4: 'SCI0 tx', A5: 'SCI0 rx' });
   assert.deepEqual(some('adc'), { D4: 'AN019 in', D5: 'AN020 in', A0: 'AN009 in', A1: 'AN000 in', A2: 'AN001 in', A3: 'AN002 in', A4: 'AN021 in', A5: 'AN022 in' });
   assert.deepEqual(some('pwm'), { D0: 'GTIOC4B out', D1: 'GTIOC4A out', D2: 'GTIOC1A out', D3: 'GTIOC1B out', D4: 'GTIOC2A out', D5: 'GTIOC2B out', D6: 'GTIOC0B out', D7: 'GTIOC0A out',
     D8: 'GTIOC7A out', D9: 'GTIOC7B out', D10: 'GTIOC3B out', D11: 'GTIOC1A out', D12: 'GTIOC1B out', D13: 'GTIOC3A out', A4: 'GTIOC5A out', A5: 'GTIOC5B out' });
   assert.deepEqual(some('spi'), { D0: 'SPI1 ss', D1: 'SPI1 ss', D2: 'SPI0 ss', D3: 'SPI0 ss', D4: 'SPI0 ss', D5: 'SPI0 sck', D6: 'SPI0 ss', D10: 'SPI1 ss', D11: 'SPI1 mosi', D12: 'SPI1 miso', D13: 'SPI1 sck', A4: 'SPI0 mosi', A5: 'SPI0 miso' });
-  assert.deepEqual(some('i2c'), off({ A4: 'IIC1 sda', A5: 'IIC1 scl' }));
+  assert.deepEqual(some('i2c'), { A4: 'IIC1 sda', A5: 'IIC1 scl' });
   assert.ok([...boardFunctions('uno-r4-minima').pins.values()].every((fs) => fs[0].kind === 'gpio' && fs[0].role === 'io' && fs[0].run));
   assert.deepEqual(boardFunctions('uno-r4-minima').notRun, []);
 });

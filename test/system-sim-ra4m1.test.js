@@ -13,9 +13,11 @@ import { RA4M1_PINS, writeHex } from '../packages/silinx-cortexm/src/index.js';
 import { AN } from '../packages/silinx-cortexm/src/ra4m1-maps.js';
 import { clangRun } from './stm32-lib.mjs';
 import { normalizeSystem } from '../core/bench-doc.js';
-import { checkSystem } from '../core/bench-check.js';
+import { normalizeCircuit } from '../core/circuit.js';
+import { PARTS } from '../core/circuit-parts.js';
+import { analyzeSystem, checkSystem } from '../core/bench-check.js';
 import { systemPlan } from '../core/bench-build.js';
-import { systemFromInputs, systemReport } from '../core/bench-run.js';
+import { systemInputs, systemFromInputs, systemReport } from '../core/bench-run.js';
 import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
@@ -207,5 +209,69 @@ test('#10124 the guide\'s SPI program, on both Uno R4s: a link to an FPGA on D10
     const saved = half.save(), rest = half.run(1e9).outputs.filter((o) => ['D10', 'D11', 'D13'].includes(o.pin));
     assert.equal(rest.filter((o) => o.pin === 'D13' && o.value === 1).length, 12, board);
     assert.deepEqual(run(saved), [rest, [0xff, 0xff, 0xff], []], board);
+  }
+});
+
+test('#10124 the guide\'s I²C program, on both Uno R4s: a link to an FPGA on A4 and A5; 0x07 written at 100 kHz, its LEDs; its switches (0x5A) read back, not acknowledged; saved in the middle of a byte; no pull-up, said', async () => {
+  const guide = fs.readFileSync(new URL('../docs/user/en/processor-boards.md', import.meta.url), 'utf8');
+  const fw = await firmware(/```c\n(#include "ra4m1\.h"[^`]*R_IIC1[^`]*)```/.exec(guide)[1]);
+  const top = 'i2c_leds', text = fs.readFileSync(new URL('../examples/i2c-avr/fpga/i2c_leds.vhd', import.meta.url), 'utf8');
+  const netlist = await netlistOf(designOf([{ path: `src/${top}.vhd`, lang: 'vhdl', role: 'design', text }], top), { run: yosysNode });
+  const ports = { [top]: [['clk', 'in', 1], ['scl', 'in', 1], ['sda', 'inout', 1], ['sw', 'in', 8], ['led', 'out', 8]].map(([name, dir, width]) => ({ name, dir, width })) };
+  for (const board of ['uno-r4-minima', 'uno-r4-wifi']) {
+    const sys = normalizeSystem({ format: 'silinx-system', version: 2, name: 's', nodes: [
+      { id: 'fpga', kind: 'fpga', module: top, board: 'basys2', variant: '250', pins: { clk: 'B8', scl: 'B2', sda: 'A3' }, interfaces: [{ name: 'bus', kind: 'i2c', scl: 'scl', sda: 'sda' }] },
+      { id: 'n', kind: 'mcu', board, firmware: fw.name, interfaces: [{ name: 'IIC1', kind: 'i2c' }] },
+    ], links: [{ id: 'i2c', kind: 'i2c', a: 'n.IIC1', b: 'fpga.bus' }] });
+    assert.deepEqual(checkSystem(sys, { modules: ports, files: [fw.name] }).map((d) => `${d.severity}: ${d.message}`), [['A5', 'scl', 'B2'], ['A4', 'sda', 'A3']].map(([a, port, pin]) =>
+      `warning: i2c: n's ${a}, a 5 V output, drives fpga's ${port} (pin ${pin}), a 3.3 V input of the FPGA (LVCMOS33): the real board may be damaged; use a level shifter or a divider`));
+    const plan = systemPlan(sys, { ports });
+    assert.deepEqual(plan.wires.map((w) => [w.name, w.from, w.to]), [['i2c_scl', 'n.A5', 'fpga.scl'], ['i2c_sda', 'n.A4', 'fpga.sda'], ['i2c_sda_back', 'fpga.sda', 'n.A4']]);
+    const r = systemFromInputs(sys, { plan, netlists: { fpga: netlist }, firmware: { n: fw } });
+    assert.equal(r.error, undefined);
+    r.sim.nodes.get('fpga').setPin('sw', 0x5a);
+    r.sim.run(1e9);
+    const rep = systemReport(r);
+    assert.deepEqual(rep.i2c.map((s) => [s.link, s.from, s.to, s.transfers.map((x) => [x.read ? 'R' : 'W', x.addr, x.ack, x.data.map((d) => [d.byte, d.ack])])]),
+      [['i2c', 'n', 'fpga', [['W', 0x42, true, [[0x07, true]]], ['R', 0x42, true, [[0x5a, false]]]]]], board);
+    assert.ok(Math.abs(rep.i2c[0].hz - 100000) < 200, `${rep.i2c[0].hz} Hz`);
+    assert.equal(r.sim.nodes.get('fpga').value('led'), 0x07);
+    assert.equal(r.sim.nodes.get('n').node.engine.node.soc.bus.read(ra4m1Elf(fw.data).symbols.get('got').value, 1), 0x5a, 'what the RA4M1 read');
+    assert.deepEqual([rep.warnings, rep.errors], [[], []]);
+    // the node alone, no device answering: saved in the middle of the address's byte, the restored one goes on the same
+    const opts = { board, firmware: fw, pullUp: ['A5', 'A4'] }, lines = (r) => r.outputs.filter((o) => ['A4', 'A5'].includes(o.pin)), half = unoR4Contract(opts), whole = unoR4Contract(opts);
+    const start = whole.save(), all = lines(whole.run(1e9)), clocks = edges(all, 'A5').filter(([, v]) => v === 0).map(([t]) => t);
+    assert.ok(clocks.length >= 9, `${clocks.length} clocks`);
+    const at = Math.round((clocks[4] + clocks[5]) / 2), first = lines(half.run(at)), again = unoR4Contract(opts);
+    again.restore(half.save());
+    assert.deepEqual([...first, ...lines(half.run(1e9))], all);
+    assert.deepEqual([...first, ...lines(again.run(1e9))], all);
+    assert.deepEqual(whole.messages(), []);
+    // back to before its pins were given and its module on: a new engine, which keeps nothing of them
+    whole.restore(start);
+    assert.deepEqual([whole.engine.node.soc.io.pinFor('IIC1', 'SCL'), whole.engine.node.soc.peripherals.includes(whole.engine.node.soc.iics[1])], [null, false]);
+    assert.deepEqual(lines(whole.run(1e9)), all);
+    // on a circuit with no pull-up: said, by the board's pin
+    const bare = unoR4Contract({ board, firmware: fw, circuit: ['A5', 'A4'] });
+    bare.run(1e9);
+    assert.deepEqual(bare.messages().map((m) => [m.kind, m.text]), [['warning', 'IIC1: its SCL (A5) has no pull-up: released, it does not rise']]);
+  }
+});
+
+test('#10124 the same program on an LM75 in a circuit, both Uno R4s: its register 3 (0x07\'s two bits) read, 80 °C; without its pull-ups nothing rises, said', async () => {
+  const guide = fs.readFileSync(new URL('../docs/user/en/processor-boards.md', import.meta.url), 'utf8');
+  const fw = await firmware(/```c\n(#include "ra4m1\.h"[^`]*R_IIC1[^`]*)```/.exec(guide)[1].replace('#define ADDRESS 0x42', '#define ADDRESS 0x48'));
+  for (const board of ['uno-r4-minima', 'uno-r4-wifi']) for (const pulls of [true, false]) {
+    const at = (name) => { const q = PARTS[board].pins.find((x) => x.name === name); return [q.dx, q.dy]; };
+    const circ = normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type: board, x: 0, y: 0, label: 'uno' }, { id: 'U1', type: 'lm75', x: 30, y: 25 }, ...(pulls ? [{ id: 'R1', type: 'pull-up', x: 36, y: 20 }, { id: 'R2', type: 'pull-up', x: 38, y: 20 }] : [])],
+      wires: [{ id: 'c', points: [at('A5'), [31, 25]] }, { id: 'd', points: [at('A4'), [30, 25]] }, { id: 'v', points: [at('5V'), [30, 22]] }, { id: 'g', points: [at('GND'), [33, 25]] },
+        ...[31, 32, 33].map((x) => ({ id: `a${x}`, points: [[x, 22], [33, 25]] })), ...(pulls ? [{ id: 'wr1', points: [[36, 20], [31, 25]] }, { id: 'wr2', points: [[38, 20], [30, 25]] }] : [])] });
+    const sys = normalizeSystem({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'uno', kind: 'mcu', board, firmware: fw.name, interfaces: [] }, { id: 'bench', kind: 'circuit', circuit: 'src/bench.circ.json', interfaces: [] }], links: [] });
+    const diags = analyzeSystem(sys, { modules: {}, files: [fw.name, 'src/bench.circ.json'], circuits: { 'src/bench.circ.json': circ } }).diags.map((d) => `${d.severity}: ${d.message}`);
+    const r = systemFromInputs(sys, await systemInputs(sys, { firmware: async () => fw.data, circuit: async () => JSON.stringify(circ), netlist: () => null }));
+    r.sim.run(3e9);
+    const rep = systemReport(r), got = r.sim.nodes.get('uno').node.engine.node.soc.bus.read(ra4m1Elf(fw.data).symbols.get('got').value, 1);
+    assert.deepEqual([diags, rep.errors], [[], []], board);
+    assert.deepEqual([got, rep.warnings], pulls ? [80, []] : [0, ['uno: IIC1: its SCL (A5) has no pull-up: released, it does not rise']], board);
   }
 });

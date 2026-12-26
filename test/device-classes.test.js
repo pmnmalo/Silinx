@@ -198,7 +198,7 @@ test('#7899 the rest by architecture: each row\'s buses, its USB port\'s UART, i
     assert.match(r.firmware, /^(firmware|program): a \.(hex|py) /, `${a}: firmware`);
   }
   assert.deepEqual(rows.filter(([, r]) => !r.buses.length).map(([a]) => a), []);
-  assert.deepEqual(MCU_KINDS.ra4m1.buses, ['spi']);   // (an Uno R4's, #10124: its I²C not simulated yet)
+  assert.deepEqual(MCU_KINDS.ra4m1.buses, ['spi', 'i2c']);   // (an Uno R4's, #10124)
   // (as its boards have, #10565: a bus an architecture's boards have pins for is one of its kinds, and the other way round)
   for (const [k, key] of [['spi', 'spis'], ['i2c', 'i2cs']]) assert.deepEqual(rows.filter(([a, r]) => MCU_BOARDS.some((b) => boardKind(b) === a && Object.keys(b[key]).length) !== r.buses.includes(k)).map(([a]) => a), [], k);
   assert.deepEqual(rows.filter(([, r]) => r.usbUart).map(([a, r]) => [a, r.usbUart]), [['avr', 'Serial'], ['pic24', 'UART'], ['dspic33', 'UART'], ['pic32', 'UART']]);

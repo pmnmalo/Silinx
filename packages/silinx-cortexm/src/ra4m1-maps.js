@@ -1,5 +1,5 @@
 // silinx-cortexm - the RA4M1's map (#10124: the Arduino Uno R4's R7FA4M1AB): its pins, its blocks' addresses and module
-// stop bits, the events the ICU links to the NVIC, the GPTs', SCIs' and SPIs' pins by their function's number (PmnPFS.PSEL).
+// stop bits, the events the ICU links to the NVIC, the GPTs', SCIs', SPIs' and IICs' pins by their function's number (PmnPFS.PSEL).
 
 const range = (port, from, to) => Array.from({ length: to - from + 1 }, (_, i) => `P${port}${String(from + i).padStart(2, '0')}`);
 /** The part's I/O pins on the ports the board's package brings out. */
@@ -19,6 +19,7 @@ export const EVENTS = { AGT0_INT: 30, AGT0_COMPARE_A: 31, AGT0_COMPARE_B: 32, AG
 
 EVENTS.ADC0_SCAN_END = 0x29;
 for (const n of [0, 1]) ['SPRI', 'SPTI', 'SPII', 'SPEI', 'SPTEND'].forEach((e, k) => { EVENTS[`SPI${n}_${e}`] = 0xad + 5 * n + k; });
+for (const n of [0, 1]) ['RXI', 'TXI', 'TEI', 'EEI'].forEach((e, k) => { EVENTS[`IIC${n}_${e}`] = 0x35 + 5 * n + k; });   // (0x39: IIC0's wakeup)
 
 /** The ADC's channels on the package's pins: AN000 to AN010, AN016 to AN022. */
 export const AN = { ...range(0, 0, 4), ...Object.fromEntries(range(0, 10, 15).map((p, k) => [5 + k, p])), ...Object.fromEntries([...range(5, 0, 2), 'P103', 'P102', 'P101', 'P100'].map((p, k) => [16 + k, p])) };
@@ -28,6 +29,7 @@ export const ADC = { name: 'ADC0', base: 0x4005c000, stop: { reg: 'MSTPCRD', bit
 export const SCI = [0, 1, 2, 9].map((n) => ({ name: `SCI${n}`, base: 0x40070000 + 0x20 * n, stop: { reg: 'MSTPCRB', bit: 31 - n } }));
 export const AGT = [0, 1].map((n) => ({ name: `AGT${n}`, index: n, base: 0x40084000 + 0x100 * n, stop: { reg: 'MSTPCRD', bit: 3 - n } }));
 export const SPI = [0, 1].map((n) => ({ name: `SPI${n}`, base: 0x40072000 + 0x100 * n, stop: { reg: 'MSTPCRB', bit: 19 - n } }));
+export const IIC = [0, 1].map((n) => ({ name: `IIC${n}`, base: 0x40053000 + 0x100 * n, stop: { reg: 'MSTPCRB', bit: 9 - n } }));
 /** The general PWM timers: GPT320 and GPT321 (channels 0 and 1) of 32 bits, GPT162 to GPT167 of 16. */
 export const GPT = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `GPT${n}`, index: n, bits: n < 2 ? 32 : 16, base: 0x40078000 + 0x100 * n, stop: { reg: 'MSTPCRD', bit: n < 2 ? 5 : 6 } }));
 
@@ -35,7 +37,7 @@ export const GPT = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `GPT${n}`, index
 export const OTHER = [
   ['DMAC', 0x40005000, 0x200], ['DTC', 0x40005400, 0x20], ['ELC', 0x40041000, 0x100], ['RTC', 0x40044000, 0x100],
   ['WDT', 0x40044200, 0x10], ['IWDT', 0x40044400, 0x10], ['CAC', 0x40044600, 0x10], ['CAN0', 0x40050000, 0x1000],
-  ['IIC0', 0x40053000, 0x100], ['IIC1', 0x40053100, 0x100], ['DOC', 0x40054100, 0x10],
+  ['DOC', 0x40054100, 0x10],
   ['DAC', 0x4005e000, 0x10], ['CRC', 0x40074000, 0x10],
   ['POEG', 0x40042000, 0x200], ['GPT_OPS', 0x40078ff0, 0x10],
   ['KINT', 0x40080000, 0x10], ['CTSU', 0x40081000, 0x20], ['SLCDC', 0x40082000, 0x140], ['ACMPLP', 0x40085e00, 0x10],
@@ -56,4 +58,7 @@ f('P102', 5, 'SCI2', 'TXD');
 // the SPIs' pins, PSEL 6: SPI0's (A in the manual's names) and SPI1's (B)
 for (const [port, from, list] of [[1, 0, '0MISO 0MOSI 0RSPCK 0SSL0 0SSL1 0SSL2 0SSL3'], [1, 8, '1SSL0 1MOSI 1MISO 1RSPCK 1SSL0'], [2, 4, '1RSPCK 1SSL0 1SSL1'], [3, 0, '1SSL1 1SSL2 1SSL3'],
   [4, 7, '1SSL3'], [4, 10, '0MISO 0MOSI']]) list.split(' ').forEach((s, k) => f(`P${port}${String(from + k).padStart(2, '0')}`, 6, `SPI${s[0]}`, s.slice(1)));
+// the IICs' pins, PSEL 7
+[['P204', 0, 'SCL'], ['P400', 0, 'SCL'], ['P408', 0, 'SCL'], ['P401', 0, 'SDA'], ['P407', 0, 'SDA'], ['P100', 1, 'SCL'], ['P205', 1, 'SCL'], ['P101', 1, 'SDA'], ['P206', 1, 'SDA']]
+  .forEach(([p, n, s]) => f(p, 7, `IIC${n}`, s));
 export { PSEL };

@@ -176,7 +176,7 @@ We have not tried it on a real board.
 An **Arduino Uno R4 Minima** is an Arduino on the outside, with a different processor: a Renesas RA4M1, an ARM Cortex-M4. Its
 program in Silinx is C on the part's registers (`#include "ra4m1.h"`), not a sketch. Its pins are at 5 V, as an Uno's.
 Its serial port is on D1 and D0, and its terminal on the bench stands for a USB-serial adapter there: the board's own USB is not
-simulated. Its I²C is not simulated yet; a program that uses it is told so. D11 and D12 belong
+simulated. The parts not simulated say so once in the console. D11 and D12 belong
 to the debugger after a reset, so a program that uses them first writes 0 to their `PmnPFS`, as `board.c` of its
 examples does. Silinx does not write it on the board yet: Build makes its `.hex`.
 
@@ -279,12 +279,80 @@ int main(void) {
 }
 ```
 
-A program that keeps the SPI busy, or computes without a pause, runs slower than real time; the bench's status line says how fast it goes.
+A program that keeps the SPI or the I²C busy, or computes without a pause, runs slower than real time; the bench's status line says how fast it goes.
 
 On the WiFi the same header pins are SPI0's: write `R_SPI0` for `R_SPI1` and `MSTPB19` for `MSTPB18`; D10 is P103, D11 is P411,
 D12 is P410 and D13 is P102. The SPI can drive D10 by itself too (its `SSL0`), and be a slave. A byte written before the last one has
 left the buffer is lost, and the console says so once. A 3.3 V board's output on D12 may not be read: use a level shifter
 (Check Bench warns). Not simulated: its transfers by DMA. We have not tried it on a real board.
+
+Its **I²C** is on A4 (SDA) and A5 (SCL), or SDA and SCL beside AREF, the same pins. **+ I²C** on the board's part gives it the interface.
+It is `IIC1` on both boards. This program writes a byte to the device at the address 0x42, then reads one from it, at 100 kHz:
+
+```c
+#include "ra4m1.h"
+
+#define PIN(port, n) R_PFS->PORT[port].PIN[n].PmnPFS
+#define I2C_PIN ((7UL << R_PFS_PORT_PIN_PmnPFS_PSEL_Pos) | R_PFS_PORT_PIN_PmnPFS_PMR_Msk)
+#define ADDRESS 0x42
+
+volatile uint8_t got;
+
+static void until(uint8_t flag) { while (!(R_IIC1->ICSR2 & (flag | R_IIC0_ICSR2_NACKF_Msk))) { } }   /* or no answer */
+
+static void start(uint8_t byte) {
+  while (R_IIC1->ICCR2 & R_IIC0_ICCR2_BBSY_Msk) { }
+  R_IIC1->ICCR2 |= R_IIC0_ICCR2_ST_Msk;
+  until(R_IIC0_ICSR2_TDRE_Msk);
+  R_IIC1->ICDRT = byte;                                   /* the address, then 0 to write or 1 to read */
+}
+
+static void stop(void) {
+  R_IIC1->ICSR2 &= ~R_IIC0_ICSR2_STOP_Msk;
+  R_IIC1->ICCR2 |= R_IIC0_ICCR2_SP_Msk;
+}
+
+static void stopped(void) {
+  while (!(R_IIC1->ICSR2 & R_IIC0_ICSR2_STOP_Msk)) { }
+  R_IIC1->ICSR2 &= ~(R_IIC0_ICSR2_STOP_Msk | R_IIC0_ICSR2_NACKF_Msk);
+}
+
+int main(void) {
+  R_MSTP->MSTPCRB &= ~R_MSTP_MSTPCRB_MSTPB8_Msk;          /* IIC1 on */
+  R_PFS_Unlock();
+  PIN(1, 0) = I2C_PIN;                                    /* A5: P100, SCL */
+  PIN(1, 1) = I2C_PIN;                                    /* A4: P101, SDA */
+  R_PFS_Lock();
+  R_IIC1->ICCR1 |= R_IIC0_ICCR1_IICRST_Msk;               /* reset, then set up while it is held in it */
+  R_IIC1->ICCR1 |= R_IIC0_ICCR1_ICE_Msk;
+  R_IIC1->ICMR1 = R_IIC0_ICMR1_BCWP_Msk | (2U << R_IIC0_ICMR1_CKS_Pos);   /* counts at 24 MHz / 4: 6 MHz */
+  R_IIC1->ICBRL = 0xE0 | 27;                              /* SCL low, then high: 27 + 3 counts each */
+  R_IIC1->ICBRH = 0xE0 | 27;
+  R_IIC1->ICCR1 &= ~R_IIC0_ICCR1_IICRST_Msk;
+
+  start(ADDRESS << 1);
+  until(R_IIC0_ICSR2_TDRE_Msk);
+  R_IIC1->ICDRT = 0x07;
+  until(R_IIC0_ICSR2_TEND_Msk);
+  stop();
+  stopped();
+
+  start(ADDRESS << 1 | 1);
+  until(R_IIC0_ICSR2_RDRF_Msk);
+  R_IIC1->ICMR3 |= R_IIC0_ICMR3_WAIT_Msk | R_IIC0_ICMR3_ACKWP_Msk;   /* one byte alone: the last, not acknowledged */
+  R_IIC1->ICMR3 |= R_IIC0_ICMR3_ACKBT_Msk;
+  (void) R_IIC1->ICDRR;                                   /* this first read starts the byte's clock */
+  until(R_IIC0_ICSR2_RDRF_Msk);
+  stop();
+  got = R_IIC1->ICDRR;                                    /* the byte; the stop goes out after this read */
+  stopped();
+  for (;;) __WFI();
+}
+```
+
+Each line of the bus needs a pull-up resistor. A cable has them; in a circuit, wire one from SDA and one from SCL to the supply. Without them the console
+says the line does not rise. On a real board SCL is a little slower than here, by the time its lines take to rise. Not simulated:
+waking from standby, and transfers by DMA. We have not tried it on a real board.
 
 An **Arduino Uno R4 WiFi** has the same RA4M1, programmed the same way, with different pins of it on the header: L is P102, and D11
 and D12 need nothing first. `board.c` of its examples has them all. Three things are its own:

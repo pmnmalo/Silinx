@@ -253,14 +253,14 @@ const NOTES = {
   // an Arduino Uno R4's
   "the Cortex-M4F instruction by instruction at ICLK (as its clock registers set it): its exceptions, NVIC, SysTick, DSP instructions and FPU":
     'o Cortex-M4F instrução a instrução a ICLK (como os seus registos de relógio o configuram): as suas exceções, o NVIC, o SysTick, as instruções DSP e a FPU',
-  "the RA4M1's clocks, ports, interrupt links (ICU), AGT timers, GPT timers with their PWM, 14-bit ADC, SPI0 and SPI1, and SCI0, SCI1, SCI2 and SCI9 as UARTs":
-    'os relógios, os portos, as ligações de interrupções (ICU), os temporizadores AGT, os temporizadores GPT com o seu PWM, o ADC de 14 bits, o SPI0 e o SPI1 do RA4M1, e o SCI0, o SCI1, o SCI2 e o SCI9 como UARTs',
+  "the RA4M1's clocks, ports, interrupt links (ICU), AGT timers, GPT timers with their PWM, 14-bit ADC, SPI0 and SPI1, IIC0 and IIC1, and SCI0, SCI1, SCI2 and SCI9 as UARTs":
+    'os relógios, os portos, as ligações de interrupções (ICU), os temporizadores AGT, os temporizadores GPT com o seu PWM, o ADC de 14 bits, o SPI0 e o SPI1, o IIC0 e o IIC1 do RA4M1, e o SCI0, o SCI1, o SCI2 e o SCI9 como UARTs',
   "the instructions' cycles as the Cortex-M4 manual gives them, no flash wait states; an oscillator is stable as soon as it is started":
     'os ciclos das instruções como o manual do Cortex-M4 os dá, sem ciclos de espera da flash; um oscilador está estável logo que arranca',
   "an ADC input at its circuit's voltage, else its pin's level, 0 V or 5 V, with no noise and no error; the temperature sensor at 25 °C":
     'uma entrada do ADC à tensão do seu circuito, senão ao nível do seu pino, 0 V ou 5 V, sem ruído nem erro; o sensor de temperatura a 25 °C',
-  "Arduino's bootloader (the program is started at 0x4000, as after it), the GPT timers' input capture, dead time and starts by a pin, the ADC's triggers, group scan and comparison, the DAC, I²C, CAN, the USB, the RTC, the watchdogs, DMA: each said":
-    'o bootloader do Arduino (o programa arranca em 0x4000, como depois dele), a captura, o tempo morto e o arranque por um pino dos temporizadores GPT, os disparos, o varrimento por grupos e a comparação do ADC, o DAC, o I²C, o CAN, o USB, o RTC, os watchdogs, o DMA: cada um é dito',
+  "Arduino's bootloader (the program is started at 0x4000, as after it), the GPT timers' input capture, dead time and starts by a pin, the ADC's triggers, group scan and comparison, the DAC, CAN, the USB, the RTC, the watchdogs, DMA: each said":
+    'o bootloader do Arduino (o programa arranca em 0x4000, como depois dele), a captura, o tempo morto e o arranque por um pino dos temporizadores GPT, os disparos, o varrimento por grupos e a comparação do ADC, o DAC, o CAN, o USB, o RTC, os watchdogs, o DMA: cada um é dito',
   // an Explorer 16/32's dsPIC33 (#5506)
   "the dsPIC33EP512MU810 instruction by instruction at Fcy, from its data sheet (DS70616G), not compared with MPLAB X's simulator yet: its core with the DSP engine, its ports, PPS, timers, input captures and output compares, UARTs, both A/D converters, interrupts and watchdog":
     'o dsPIC33EP512MU810 instrução a instrução a Fcy, da sua folha de dados (DS70616G), ainda não comparado com o simulador do MPLAB X: o seu núcleo com o motor DSP, os seus portos, o PPS, os temporizadores, as capturas de entrada e as comparações de saída, as UARTs, os dois conversores A/D, as interrupções e o watchdog',
@@ -434,6 +434,17 @@ const WARNINGS = {
   "{}: a slave without SSL0 (SPCR's SPMS) with CPHA 0: prohibited": '{1}: um periférico sem SSL0 (SPMS de SPCR) com CPHA a 0: proibido',
   '{}: a slave with CPHA 0 takes one frame at each assertion of SSL0: the clock that follows it is ignored': '{1}: um periférico com CPHA a 0 recebe uma trama em cada ativação de SSL0: o relógio que se segue é ignorado',
   "{}: SSL0 negated in the middle of a frame (SPCR's MODFEN is 0: no mode fault): the frame is lost": '{1}: SSL0 desativado a meio de uma trama (MODFEN de SPCR a 0: sem falha de modo): a trama perde-se',
+  "{}: a start condition asked with no pin given to its {} (PmnPFS): it is not sent": '{1}: uma condição de start pedida sem pino dado ao seu {2} (PmnPFS): não é enviada',
+  "{}: {}'s {} with {} noise filter stages (ICMR3's NF): it is to be at least {}": '{1}: {2} a {3} com {4} andares do filtro de ruído (NF de ICMR3): tem de ser pelo menos {5}',
+  '{}: its {} ({}) has no pull-up: released, it does not rise': '{1}: o seu {2} ({3}) não tem pull-up: libertado, não sobe',
+  "{}: ICCR1 written with its SOWP, SCLO and SDAO at 0: it holds SCL and SDA low": '{1}: ICCR1 escrito com SOWP, SCLO e SDAO a 0: mantém SCL e SDA a 0',
+  "{}: a condition asked (ICCR2) while it is off (ICCR1's ICE is 0) or in reset (IICRST): it is not sent": '{1}: uma condição pedida (ICCR2) com ele desligado (ICE de ICCR1 a 0) ou em reset (IICRST): não é enviada',
+  "{}: ICDRT written while a restart condition is asked (ICCR2's RS is 1): the byte is lost": '{1}: ICDRT escrito com uma condição de restart pedida (RS de ICCR2 a 1): o byte perde-se',
+  "{}: ICDRT written in receive mode (ICCR2's TRS is 0): it is not sent": '{1}: ICDRT escrito em modo de receção (TRS de ICCR2 a 0): não é enviado',
+  "{}: ICDRT written while it is full (ICSR2's TDRE is 0): the byte that waited in it is lost": '{1}: ICDRT escrito com ele cheio (TDRE de ICSR2 a 0): o byte que lá esperava perde-se',
+  "{}: ICDRT written while ICSR2's NACKF is still 1: nothing is sent until it is cleared": '{1}: ICDRT escrito com NACKF de ICSR2 ainda a 1: nada é enviado até ser posto a 0',
+  "{}: ICMR1's BC written (its BCWP is 0): the bit counter is not modelled as written": '{1}: BC de ICMR1 escrito (BCWP a 0): a escrita do contador de bits não é modelada',
+  "{}: the wakeup (ICWUR's WUE) is not modelled": '{1}: o despertar (WUE de ICWUR) não é modelado',
   "{}'s clock synchronous mode (SMR's CM) is not modelled": 'o modo síncrono do {1} (CM de SMR) não é modelado',
   "{}'s FIFOs (FCR's FM) are not modelled": 'os FIFO do {1} (FM de FCR) não são modelados',
   "ICLK at {} needs a flash wait (MEMWAIT = 1): the part would fetch wrong instructions": 'ICLK a {1} precisa de uma espera da flash (MEMWAIT = 1): o chip leria instruções erradas',

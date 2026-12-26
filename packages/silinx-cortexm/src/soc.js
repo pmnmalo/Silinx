@@ -73,6 +73,9 @@ export class Soc {
    *  them, a pull or the part's own level heard back among it, is no short said here (#10295). */
   onCircuit(names) { for (const name of names) this.pin(name).circuit = true; }
 
+  /** The pins `names` are on a cable that pulls them up (an I²C bus's): 1 while nothing else sets their level. */
+  onPullUp(names) { for (const name of names) { const p = this.pin(name); p.up = 1; this.settle(name, p); } }
+
   /** What drives a pin from outside from now on: 0, 1, or null (nothing). */
   setInput(name, value, { echo = false } = {}) {
     this.cpu.catchUp();   // (the peripherals that see it, at the time now)
@@ -103,7 +106,7 @@ export class Soc {
   }
 
   settle(name, p) {
-    const level = p.driven ?? p.input ?? p.pull ?? null;
+    const level = p.driven ?? p.input ?? p.pull ?? p.up ?? null;
     if (p.driven != null && p.input != null && p.driven !== p.input && !p.echo && !p.openDrain && !p.circuit) {
       this.say(`${name} driven to ${p.driven} by the part and to ${p.input} from outside: a short circuit on the board`, `contention-${name}`);
     }
