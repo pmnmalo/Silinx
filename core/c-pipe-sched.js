@@ -486,6 +486,8 @@ export const pipelineSchedMethods = {
         if (!t.fail) { if (k > ii) slowWhy = blame(last, k - 1, this.pipeTiming.budget); ii = k; timed = t; }
         else last = t.fail;
       }
+      // (not pipelined: an iteration starts when the one before has ended, #2247)
+      for (let most = ii + MAX_RAISE; p.info.apart && !timed.fail && timed.depth > ii && ii < most;) { const t = sched(ii + 1, this.pipeTiming?.budget ?? Infinity); if (t.fail) break; ii++; timed = t; }
       return { ii, plan: timed.fail ? plan : timed, timed, why, slowWhy };
     };
     let found = search();
@@ -499,6 +501,7 @@ export const pipelineSchedMethods = {
       if (found.ii >= first.ii || (found.timed.fail && !first.timed.fail)) { const by = found.slowWhy || found.why; take(was); found = by ? { ...first, why: by, slowWhy: found.slowWhy, both: true } : first; }
       else (this.paired ||= new Map()).set(p.info, { file: this.file(), line: p.info.loc.line, col: p.info.loc.col });
     }
+    if (p.info.apart) (this.paired ||= new Map()).set(p.info, { file: this.file(), line: p.info.loc.line, col: p.info.loc.col, apart: true });
     const { ii, plan, timed, slowWhy } = found;
     let { why } = found;
     // (no hardware of a plan that uses a value before it is there, #10187)
@@ -514,16 +517,17 @@ export const pipelineSchedMethods = {
             : why?.kind === 'stream' ? `the stream '${called(why.mem)}' is accessed in the order of the iterations`
               : why?.kind === 'exit' ? `a dependence${clockSaid}: the next iteration must wait for this one to say the loop goes on` : null;
     }
-    p.info.pipeII = ii;
+    // (not pipelined, and no plan by the clock keeps its iterations apart: never kept, core/c-schedule.js, #2247)
+    p.info.pipeII = p.info.apart && (timed.fail || plan.depth > ii) ? Infinity : ii;
     p.info.depth = plan.depth;
     // (this II and these stages proved the least, or not, for the report, #10171; not of a path longer than the clock)
-    if (this.pipeTiming && !timed.fail) {
+    if (this.pipeTiming && !timed.fail && !p.info.apart) {
       const least = leastII({ g, ops, updates, exit: exitNode, pinned: latched.map((r) => this.regNode(r)), own, free, sameIndex, together, dep, budget: this.pipeTiming.budget, family: this.pipeTiming.family },
         { ii, plan, asked, ports: (mem) => (this.slots.get(mem)?.storage === 't2p' ? 2 : 1) });
       if (least) p.info.least = leastSaid(least, called, (r) => element.has(r) ? `an element of '${element.get(r)}'` : `'${vals.get(r).name}'`);
     }
     // (the pipeline's problem and its schedule, to measure it against an exact one, #6625)
-    this.pipeTiming?.observe?.({ kind: 'modulo', g, ops, updates, exit: exitNode, pinned: latched.map((r) => this.regNode(r)), own, free, sameIndex, together, dep,
+    if (!p.info.apart) this.pipeTiming?.observe?.({ kind: 'modulo', g, ops, updates, exit: exitNode, pinned: latched.map((r) => this.regNode(r)), own, free, sameIndex, together, dep,
       budget: this.pipeTiming.budget, family: this.pipeTiming.family, asked, ii, plan, loc: p.loc ?? b.loc ?? null });
     return this.pipeMachine(b, { ops, updates, exitNode, plan, ii, latched, vals, free });
   },

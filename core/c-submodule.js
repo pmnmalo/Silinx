@@ -246,7 +246,7 @@ export function latencyOf(m, callLatency) {
     // (one that keeps a loop in it, not unrolled, starts no iteration before the last one's end: its states' paths, #10752)
     // (one state of accesses, `gate`: tested at its end, for the next turn, no cycle more, #10752)
     const tested = (c.set.size === 1 && !entry.gate) || (c.set.size > 1 && [entry.term?.goto, entry.term?.t, entry.term?.f].some((x) => x?.num && !c.set.has(x.num))) ? 1 : 0;
-    if (c.l.pipeline && c.l.ii && !loops.some((x) => x !== c && x.set.size < c.set.size && [...x.set].every((s) => c.set.has(s)))) {
+    if ((c.l.pipeline || c.l.depth) && c.l.ii && !loops.some((x) => x !== c && x.set.size < c.set.size && [...x.set].every((s) => c.set.has(s)))) {
       const n = count(c, which);
       // (with no depth, an iteration that skips a branch's states takes fewer)
       const ii = which === 'min' && !c.l.depth ? Math.min(c.l.ii, region(c.set, entry, which)) : c.l.ii;

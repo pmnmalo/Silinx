@@ -38,7 +38,7 @@ import { balances } from './c-balance.js';
 // register, #2080; subs, sub: the design's modules, whether a call of a function is a sub-module's, core/c-submodule.js, #1960)
 // (deep: the keys of the pipelined loops of one state an iteration made a pipeline of stages instead, their iteration over
 // the clock, #2182; banks: false, no inner loop unrolled over a partitioned array's memories, 'pragma', only those of a loop with its own PIPELINE, core/c-bank-proof.js, #2249, #2454; nests: false, no loop with loops in it pipelined
-// automatically, those inside it instead, #9882; pairs: false, no accesses of a pipeline shared between a memory's two ports, #2247)
+// automatically, those inside it instead, #9882; pairs: false, no accesses of a pipeline shared between a memory's two ports, no copies of an unrolled loop together, #2247)
 export function fsmd(checked, { groups = [], pipelineLoops = PIPELINE_LOOPS, spare = 0, split = null, timing = null, subs = null, sub = () => false, wait = 0, deep = null, banks = true, nests = true, pairs = true } = {}) {
   const f = new SeqFlow(checked);
   f.banksApart = banks;
@@ -216,9 +216,11 @@ class SeqFlow extends Flow {
               const bad = s.kind === 'do' ? 'a do-while' : hasContinue(s.body) ? "a 'continue' is in it" : hasLoop(s.body) ? 'a loop is in it' : null;
               if (bad) this.warn(s.loc, `#pragma HLS UNROLL factor=${n}: this loop is not unrolled: ${bad}`);
               // (a count a multiple of the factor: no copy past the last turn, no exit between them, #2247)
-              else { s = unrollBy(s, n, info.trip === null || info.trip % n !== 0); info.unroll = n; }
+              else { const exits = info.trip === null || info.trip % n !== 0; s = unrollBy(s, n, exits); info.unroll = n; info.apart = !exits && this.pairs && (!pp || !!pp.off) && this.stagesApart(s); }
             }
           }
+          // (its copies scheduled together, an iteration starting when the one before has ended: when that takes fewer cycles, #2247)
+          if (info.apart && this.deep?.has(loopKey(s))) { cur = this.pipeFull(s, cur, mk, lp, info); continue; }
           if (pp && !pp.off) {
             info.pipeline = Number(pp.ii ?? 1);
             if (pp.auto) info.auto = true;
@@ -277,7 +279,7 @@ class SeqFlow extends Flow {
             last.term = { goto: head };
           }
           info.blocks = blocks.slice(before + 1);
-          if (info.many) info.deepKey = loopKey(s);
+          if (info.many || info.apart) info.deepKey = loopKey(s);
           cur = exit;
           continue;
         }
@@ -600,7 +602,7 @@ class SeqFlow extends Flow {
   crowdedLoops() {
     const out = new Map();
     for (const l of this.loopReport || []) {
-      const key = l.deepKey ?? loopKey(l), ii = l.pipeII ?? (l.many ? this.unrolledUnder(l) : l.blocks.filter((b) => b.num).length);
+      const key = l.deepKey ?? loopKey(l), ii = l.pipeII ?? (l.many || l.apart ? this.unrolledUnder(l) : l.blocks.filter((b) => b.num).length);
       if (this.deep?.has(key) || (l.deepKey && ii > l.pipeline)) out.set(key, Math.max(ii, out.get(key) ?? 0));
     }
     return out;

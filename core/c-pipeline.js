@@ -109,6 +109,13 @@ export const pipelineMethods = {
     const most = Math.max(0, ...count.values());
     return most > MOST ? 0 : most;
   },
+  /** Whether a loop unrolled and not pipelined may be made as stages, no iteration beside another (#2247): its accesses memories'
+   *  alone, and no branch, whose cycles would then be the longest way's. */
+  stagesApart(s) {
+    let plain = s.kind === 'for' && this.hasMem(s.body) && !this.hasFifo(s) && !this.hasBlackbox(s);
+    walk(s.body, (n) => { if (/^(if|for|while|do|switch|break|continue)$/.test(n.kind) || (n.kind === 'cond' && this.accessesMem(n))) plain = false; return plain; });
+    return plain && !this.pipeWhy(s) && !this.pipeFullWhy(s);
+  },
   /** The II under which a loop is worth its inner loops unrolled, copies of what they compute: a tenth fewer cycles than
    *  its iteration takes, its states and its inner loops' turns. */
   unrolledUnder(l) {

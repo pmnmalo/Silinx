@@ -3837,6 +3837,10 @@ the same element: two indexes of one counter and different constants (`i`, `i + 
 iteration. When the count is a constant and a multiple of the factor there is no exit between the copies. The II's warning says
 which it was, the ports (`has two ports, accessed 4 times an iteration`) or a dependence. A module that so takes more multiplier
 blocks than the device has is made on one port, with a warning, when it takes fewer then.
+Such a loop that is not pipelined (`PIPELINE off`) has its copies made together too, an iteration starting once the one before has
+ended, when that takes at least a tenth fewer cycles an iteration. Its copies are made one after another when there is an exit
+between them, a branch, a loop or a stream in its body, or, with a warning, when they would take more multiplier blocks than the
+device has.
 
 **An array between two processes of Silinx HLS made a FIFO** (#2455): one process writes it and one other reads it, each in one
 loop `for (i = 0; i < n; i++)` of the same constant count, at index `i`; the write is made in every iteration, and a read made twice, or

@@ -125,3 +125,30 @@ test('#2247 #9882 more multiplier blocks than the device has: on one port again,
   assert.deepEqual(most(20), [6, 1, 19, []]);
   assert.deepEqual(most(4), [3, 2, 35, [...auto(2, "the memory 'a' is accessed 2 times an iteration on one of its two ports"), "warning: this loop's accesses are not shared between its memories' two ports: about 6 multiplier blocks, 4 at most"]]);
 });
+
+// (not pipelined: the copies of an iteration together, the next iteration once it has ended; the cycles an iteration, a call's)
+const OFF = '\n#pragma HLS PIPELINE off\n';
+const APART = {
+  'four copies': [loop(4, `${OFF}c[i] = a[i] + k;`), 3, 26],
+  'each element of the one before': [loop(4, `${OFF}c[i + 1] = c[i] + a[i];`, 'int i = 0; i < 28; i++'), 8, 58],
+  'an index read from a memory': [loop(4, `${OFF}c[a[i] & 31] += i;`), 9, 74],
+  'a sum': [`int s = 0; ${loop(4, `${OFF}s += a[i];`)} c[k] = s;`, 3, 26],
+};
+for (const [name, [body, ii, cycles]] of Object.entries(APART)) test(`#2247 an unrolled loop not pipelined, its copies together: ${name}`, () => {
+  for (const lang of ['vhdl', 'verilog']) {
+    const r = cosimulate(SRC(body), { file: 'a.cpp', top: 'f', lang }), l = r.gen.report.loops.at(-1);
+    assert.deepEqual([r.errors, r.mismatches, r.pass, said(r.gen)], [[], [], true, []], lang);
+    // (no iteration beside another; the report's cycles those co-simulated)
+    assert.deepEqual([l.pipeline, l.ii, l.depth <= l.ii, r.gen.report.latency.max, r.latency.max], [null, ii, true, cycles, cycles], lang);
+  }
+});
+
+test('#2247 an unrolled loop not pipelined, as before: a branch, an exit between its copies, PIPELINE off alone, few multiplier blocks', () => {
+  const made = (body, o = {}) => { const g = cToHdl(SRC(body), { file: 'a.cpp', top: 'f', ...o }); return [g.report.loops[0].depth, said(g)]; };
+  assert.deepEqual(made(loop(4, `${OFF}if (a[i] > k) c[i] = a[i];`)), [undefined, []]);
+  assert.deepEqual(made(loop(4, `${OFF}c[i] = a[i] + k;`, 'int i = 0; i < 10; i++')), [undefined, []]);
+  assert.deepEqual(made(`for (int i = 0; i < 32; i++) {${OFF}c[i] = a[i] + k; }`), [undefined, []]);
+  const mul = loop(4, `${OFF}c[i] = a[i] * k;`), how = { family: 'spartan3e', luts: 1920 };
+  assert.deepEqual(made(mul, { ...how, mults: 20 })[1], []);
+  assert.deepEqual(made(mul, { ...how, mults: 4 }), [undefined, ["warning: this loop's copies are made one after another: about 6 multiplier blocks, 4 at most"]]);
+});

@@ -72,7 +72,7 @@ Not part of `npm test` (it needs the network once).
 | modeling-pointers-stream-good | C | pass | pass | pass | 6 |  |
 | modeling-pointers-using-double | C | pass | pass | pass | 21 |  |
 | modeling-conditional-control-of-pragmas-using-defines | C++ | pass | pass | pass | 22 |  |
-| modeling-conditional-control-of-pragmas-using-template-function | C++ | pass | pass | pass | 54 |  |
+| modeling-conditional-control-of-pragmas-using-template-function | C++ | pass | pass | pass | 19 |  |
 | modeling-cpp-templates-for-multiple-instances | C++ | pass | pass | pass | 18 |  |
 | modeling-fixed-point-sqrt | C++ | pass | pass | pass | 65 |  |
 | modeling-free-running-kernel-remerge-ii4to1 | C++ | pass | pass | pass | 80 |  |
@@ -166,7 +166,7 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 | modeling-pointers-stream-good | pass / pass | pass / pass | same | 6 / 6 | - |
 | modeling-pointers-using-double | pass / pass | pass / pass | missing m_axi_gmem_AWVALID, m_axi_gmem_AWREADY, m_axi_gmem_AWADDR, m_axi_gmem_AWID, m_axi_gmem_AWLEN, m_axi_gmem_AWSIZE, m_axi_gmem_AWBURST, m_axi_gmem_AWLOCK, m_axi_gmem_AWCACHE, m_axi_gmem_AWPROT, m_axi_gmem_AWQOS, m_axi_gmem_AWREGION, m_axi_gmem_AWUSER, m_axi_gmem_WVALID, m_axi_gmem_WREADY, m_axi_gmem_WDATA, m_axi_gmem_WSTRB, m_axi_gmem_WLAST, m_axi_gmem_WID, m_axi_gmem_WUSER, m_axi_gmem_ARVALID, m_axi_gmem_ARREADY, m_axi_gmem_ARADDR, m_axi_gmem_ARID, m_axi_gmem_ARLEN, m_axi_gmem_ARSIZE, m_axi_gmem_ARBURST, m_axi_gmem_ARLOCK, m_axi_gmem_ARCACHE, m_axi_gmem_ARPROT, m_axi_gmem_ARQOS, m_axi_gmem_ARREGION, m_axi_gmem_ARUSER, m_axi_gmem_RVALID, m_axi_gmem_RREADY, m_axi_gmem_RDATA, m_axi_gmem_RLAST, m_axi_gmem_RID, m_axi_gmem_RUSER, m_axi_gmem_RRESP, m_axi_gmem_BVALID, m_axi_gmem_BREADY, m_axi_gmem_BRESP, m_axi_gmem_BID, m_axi_gmem_BUSER | 59 / 21 | Loop1 2 / - |
 | modeling-conditional-control-of-pragmas-using-defines | pass / pass | pass / pass | same | 18 / 22 | DP_LOOP 2 / 2 |
-| modeling-conditional-control-of-pragmas-using-template-function | pass / pass | pass / pass | same | 20 / 54 | - |
+| modeling-conditional-control-of-pragmas-using-template-function | pass / pass | pass / pass | same | 20 / 19 | - |
 | modeling-cpp-templates-for-multiple-instances | pass / pass | pass / pass | same | 17 / 18 | - |
 | modeling-fixed-point-sqrt | pass / pass | pass / pass | same | 33 / 65 | - |
 | modeling-free-running-kernel-remerge-ii4to1 | pass / pass | pass / pass | same | 78 / 80 | VITIS_LOOP_52_1 1 / - |

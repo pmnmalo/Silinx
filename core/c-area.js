@@ -353,7 +353,7 @@ export function loopsOf(gens, key) {
   return at.size ? [...at.values()] : null;
 }
 
-const notPaired = (why) => `this loop's accesses are not shared between its memories' two ports: ${why}`;
+const notPaired = (why, at) => (at.apart ? `this loop's copies are made one after another: ${why}` : `this loop's accesses are not shared between its memories' two ports: ${why}`);
 const notWhole = (why) => `this loop is not pipelined automatically, the loops in it are: ${why}`;
 // (the loops in a nested one pipelined instead: only when that takes no more registers or LUTs, by the estimates, and
 // comes within the blocks: of a loop over a stream's vectors it made twice the logic, and slower)
@@ -365,7 +365,7 @@ export function fewer(m, most, make) {
     if (best.made <= most || !now[key]) continue;
     const was = { said, how, now };
     // (a loop said once: what was made of it in the end)
-    said = [...said.filter((d) => !now[key].some((at) => at.line === d.line && at.col === d.col)), ...now[key].map((at) => warn(at, text(why)))];
+    said = [...said.filter((d) => !now[key].some((at) => at.line === d.line && at.col === d.col)), ...now[key].map((at) => warn(at, text(why, at)))];
     how = { ...how, [opt]: false };
     now = make(how);
     if (now.made < best.made && worth(key, now, m, most)) best = { made: now.made, how, said };
