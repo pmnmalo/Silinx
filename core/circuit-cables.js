@@ -51,13 +51,14 @@ export function cableRefusal(sys, m, { a, b }, { isBoard, except = null } = {}) 
 }
 
 /** The System `sys` with its nodes' interfaces those their board parts on the bench `m` (at `path`) carry (#7790: an
- *  interface added in a part's Properties or by the Cable tool, the bench not saved yet), each node's own else. `defOf`: a
+ *  interface added in a part's Properties or by the Cable tool, the bench not saved yet; one an Undo took off, saved
+ *  before it, #11102: a part that carries none has its board's), each node's own else; none changed: `sys`. `defOf`: a
  *  part's definition. */
 export function withBenchInterfaces(sys, m, { path = BENCH_PATH, defOf }) {
-  const carried = (m?.parts ?? []).filter((p) => Array.isArray(p.interfaces));
-  if (!sys?.nodes || !carried.length) return sys;
-  const mine = benchModelOf({ parts: carried }, { path, defOf }).nodes;
-  return { ...sys, nodes: sys.nodes.map((n) => { const x = mine.find((q) => lc(q.id) === lc(n.id)); return x ? { ...n, interfaces: x.interfaces } : n; }) };
+  if (!sys?.nodes || !m?.parts?.length) return sys;
+  const mine = benchModelOf({ parts: m.parts }, { path, defOf }).nodes.filter((n) => !n.circuit), same = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
+  const nodes = sys.nodes.map((n) => { const x = mine.find((q) => lc(q.id) === lc(n.id)); return x && !same(x.interfaces, n.interfaces) ? { ...n, interfaces: x.interfaces } : n; });
+  return nodes.some((n, i) => n !== sys.nodes[i]) ? { ...sys, nodes } : sys;
 }
 
 /** The bench `m` with a cable added ({ a, b, id }: its id, cN by default): { model, id } or { error }. Two MQTT interfaces

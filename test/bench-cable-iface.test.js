@@ -70,6 +70,11 @@ test('an interface added for the cable, as its Properties add it: on the part, i
   assert.deepEqual(now.nodes.find((n) => n.id === 'fpga').interfaces, [{ name: 'uart1', kind: 'uart', baud: 9600, frame: '8N1' }]);
   assert.deepEqual(now.nodes.find((n) => n.id === 'uno'), saved.nodes.find((n) => n.id === 'uno'));
   assert.equal(withBenchInterfaces(saved, m, { defOf: partDef }), saved);
+  // (#11102: the interface saved, then taken off by an Undo not saved yet: none, no cable on it; the other nodes as saved)
+  const kept = benchModelOf(r.model, { defOf: partDef }), undone = withBenchInterfaces(kept, m, { defOf: partDef });
+  assert.equal(kept.nodes.find((n) => n.id === 'fpga').interfaces.length, 1);
+  assert.deepEqual(undone, saved);
+  assert.equal(addCable(m, undone, { a: 'uno.Serial', b: 'fpga.uart1' }, { isBoard }).error, 'fpga: no interface \'uart1\'');
   assert.equal(addCable(r.model, saved, { a: 'uno.Serial', b: 'fpga.uart1' }, { isBoard }).error, 'fpga: no interface \'uart1\'');
   assert.deepEqual(addCable(r.model, now, { a: 'uno.Serial', b: 'fpga.uart1' }, { isBoard }).model.cables, [{ id: 'c1', a: 'uno.Serial', b: 'fpga.uart1' }]);
   // (the others' lines: an SPI, an I²C, GPIO, a Zynq's PS UART)

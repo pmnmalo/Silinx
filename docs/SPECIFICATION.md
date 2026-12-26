@@ -4222,7 +4222,8 @@ tool cancels it. A board with no interface yet (an FPGA's, before its Properties
 interfaces its board takes (`+ UART`, `+ GPIO`, `+ SPI`, `+ I²C`, a Zynq's `+ PS UART`, a microcontroller's buses; of the
 cable's kind when its other end is chosen, `core/bench-node.js` `cableAdds`), the one chosen added as its Properties add
 it (`addCableInterface`, one Undo, its line in the console), then the cable goes on from it; a board that takes none of
-the cable's kind: the console says why. The MCP's `edit_circuit` `cable { a, b, id }` does the same, an end naming a
+the cable's kind: the console says why. A board's interfaces there are the bench's as it is drawn, saved or not: one that Undo took off is no
+longer offered (#11102). The MCP's `edit_circuit` `cable { a, b, id }` does the same, an end naming a
 board with none by its device alone and `add` the kind to give it (`uart`, `gpio`, `spi`, `i2c`, `mqtt`, `ps_uart`; none,
 or one its board does not take: refused, the kinds it takes listed). The check says a cable refused (an end on
 no board of the bench, no interface, two kinds, an interface on two cables, an id a cable's). In a run (Simulate,
