@@ -155,6 +155,8 @@ export const HDL_SYNTAX_PT_PATTERNS = [
   // Verilog's modules and ports (verilog/parser.js)
   [/^the end label '(.*)' is not the name '(.*)' it ends$/, "a etiqueta final '$1' não é o nome '$2' do que termina"],
   [/^port '(.*)' has no direction declaration$/, "o porto '$1' não tem a declaração da sua direção"],
+  [/^'(.*)': a net's delay with no value in its declaration is not supported: give the delay to the assignment that drives it \((.*)\)$/,
+    "'$1': o atraso de uma net sem valor na sua declaração não é suportado: dê o atraso à atribuição que a comanda ($2)"],
   [/^port '(.*)' is declared twice$/, "o porto '$1' está declarado duas vezes"],
   [/^a program block has no (\w+): its processes are initial ones$/, 'um bloco program não tem $1: os seus processos são initial'],
   [/^a program block instantiates no module: '(.*)' is instantiated in a module, the program given its signals as ports$/,

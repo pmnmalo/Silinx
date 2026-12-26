@@ -889,8 +889,10 @@ class Parser {
     }
     const net = kw === 'reg' || kw === 'logic' || kw === 'integer' || kw === 'time' || kw === 'real' ? 'reg' : 'wire';
     const wired = WIRED[kw];
-    // a net's value in its declaration: a continuous assignment, IEEE 1800-2017 10.3.1 (output y; wire y = a & b; too, #11161)
-    const drive = (name, value, loc) => items.push({ kind: 'assign', target: { op: 'ref', name }, value, delay: null, loc });
+    // a net's value in its declaration: a continuous assignment, IEEE 1800-2017 10.3.1 (output y; wire y = a & b; too, #11161),
+    // of the declaration's delay, wire #5 w = a (10.3.3, #11154); a delay with no value, the net's own (6.7), is refused
+    const at = this.tok, own = net === 'wire' ? this.netDelay() : { delay: null };
+    const drive = (name, value, loc) => items.push({ kind: 'assign', target: { op: 'ref', name }, value, ...own, loc });
     do {
       const loc = this.loc();
       const name = this.ident();
@@ -899,6 +901,7 @@ class Parser {
       for (let k = dims.length - 1; k >= 0; k--) t = { kind: 'array', range: dims[k], elem: t };
       let init = null;
       if (this.accept('=')) init = this.expr();
+      else if (own.delay) this.error(`'${name}': a net's delay with no value in its declaration is not supported: give the delay to the assignment that drives it (assign #5 ${name} = …)`, at);
       const pe = local ? null : this.portExprDecls.get(name);
       if (pe) {
         if (type.range || type.kind !== 'logic') { pe.decl.type = t; pe.type = t; }
