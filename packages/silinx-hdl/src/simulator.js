@@ -8,7 +8,7 @@ import * as V from './values.js';
 import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, sameDeep, locFrame, newBudget } from './interp.js';
 import { directOf, interpretAll } from './sim-direct.js';
 import { commitAll, replaceTransactions } from './sim-drivers.js';
-import { firstDrivers, givenSignals, targetBits } from './sim-vhdl-drivers.js';
+import { firstDrivers, givenSignals, holdWrites, portOrder, settlePorts, targetBits } from './sim-vhdl-drivers.js';
 
 class Heap {
   constructor() { this.a = []; this.seq = 0; }
@@ -192,6 +192,8 @@ export class Simulator {
     // (a netlist's flip-flop drives its INIT from the start, on a net of several drivers too, #11193)
     for (const p of this.design.procs) for (const [sig, val] of p.nativeInit ?? []) sig.res?.set(driverKey(p), { val, m: V.mask(sig.t.w) });
     this.driversStart = firstDrivers(this.design.procs, driverKey);
+    this.ports = portOrder(this.design.procs);
+    this.held = new Map();   // (a VHDL design's writes of this delta to the signals that ports' parts drive: settlePorts)
   }
 
   // ---------------------------------------------------------- logging
@@ -287,7 +289,8 @@ export class Simulator {
   }
   writeResolved(sig, wr, val, drv) { this.driveAll(sig, [{ wr, val, drv }]); }
   // the drivers of sig given the writes q ({ wr, val, drv }), then its resolved value: one change (#11131)
-  driveAll(sig, q) {
+  driveAll(sig, q) { if (!this.ports || !holdWrites(this, sig, q)) this.driveNow(sig, q); }
+  driveNow(sig, q) {
     const before = sig.val, moved = new Set();
     for (const { wr, val, drv } of q) if (this.drive(sig, wr, val, drv)) moved.add(drv);
     this.setSignal(sig, resolve(sig));
@@ -683,8 +686,9 @@ export class Simulator {
       this.finish('error');
     };
     for (;;) {
-      while (this.active.length) {
+      while (this.active.length || this.held.size) {
         if (++rounds > this.maxRounds) { loops(this.maxRounds); return; }
+        if (this.ports && settlePorts(this)) { if (this.finished) return; continue; }
         const q = this.active;
         this.active = [];
         for (let i = 0; i < q.length; i++) {

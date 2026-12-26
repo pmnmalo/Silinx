@@ -46,7 +46,7 @@ const FRONT_END = new Set([
   'sv-dpi.js',   // (the DPI: #8852; its parser's methods in verilog/parser-refuse.js, its C engine core/sv-dpi-c.js)
   'sim-direct.js',   // (the simulator's plain connections, run without the interpreter: #9262)
   'sim-drivers.js',   // (the simulator's VHDL drivers, one value a delta: #11131)
-  'sim-vhdl-drivers.js',   // (their first values: #11148)
+  'sim-vhdl-drivers.js',   // (its first drivers, and its ports connected to parts of signals: #11148, #11145)
   'sv-dpi-builtin.js',   // (the DPI functions the simulator gives itself, UVM's command line and regular expressions: #9140)
   'synth-leave.js', 'synth-latch.js', 'synth-module.js', 'synth-operators.js', 'synth-stmts.js', 'synth-tables.js',
   'synth-values.js', 'synth-verilog.js',
