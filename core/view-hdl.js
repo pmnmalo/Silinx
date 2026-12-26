@@ -45,10 +45,10 @@ export const roleIn = (project, path) => (project?.files || []).find(f => f.path
  * (generatedFile) is there, in the project (default: always); when it is not (#231), the HDL is made
  * here as for a source without one, and `lost` names that file. role: the source's role in the project (roleIn).
  */
-export function viewHdl(path, text, { modules = {}, linked = null, lang = 'vhdl', clock, family, hls = null, mults, luts, role } = {}) {
+export function viewHdl(path, text, { modules = {}, linked = null, lang = 'vhdl', clock, family, hls = null, mults, luts, room, role } = {}) {
   // (the simulation's C, a test bench's or one of SystemVerilog's DPI, IEEE 1800's #include "svdpi.h": no HLS source, #8852,
   // #8865)
-  if (isCSource(path)) return isSimC(path, text, role) ? null : cHdl(path, text, lang, clock, family, hls, mults, luts);
+  if (isCSource(path)) return isSimC(path, text, role) ? null : cHdl(path, text, lang, clock, family, hls, mults, luts, room);
   if (!isView(path)) return null;
   let m;
   try { m = JSON.parse(text); } catch (e) { return { path, lang: 'vhdl', text: '', module: null, errors: [`${path}: ${e.message}`] }; }
@@ -63,13 +63,13 @@ export function viewHdl(path, text, { modules = {}, linked = null, lang = 'vhdl'
 // device family's delays (#2080) and its multiplier blocks (#2125); its errors as a drawing's
 // (hls: the project's RTL blackboxes, core/c-blackbox.js, #1903; diagnostics: its errors, each in its own file, a
 // blackbox's description's its own, #2995)
-function cHdl(path, text, lang, clock, family, hls, mults, luts) {
+function cHdl(path, text, lang, clock, family, hls, mults, luts, room) {
   const cToHdl = cHdlCompiler();
   if (!cToHdl) {
     const message = cHdlError();
     return { path, lang: lang === 'verilog' ? 'verilog' : 'vhdl', text: '', module: null, errors: [`${path}: ${message}`], diagnostics: [{ file: path, line: 1, col: 1, severity: 'error', message }], sequential: false, notLoaded: true };
   }
-  const r = cToHdl(String(text ?? ''), { file: path, lang: lang === 'verilog' ? 'verilog' : 'vhdl', clock, family, mults, luts, ...(hls || {}) });
+  const r = cToHdl(String(text ?? ''), { file: path, lang: lang === 'verilog' ? 'verilog' : 'vhdl', clock, family, mults, luts, room, ...(hls || {}) });
   const diagnostics = r.diagnostics.filter((d) => d.severity === 'error').map((d) => ({ ...d, file: d.file || path }));
   const errors = diagnostics.map((d) => `${path}: line ${d.line}: ${d.message}`);
   return { path, lang: lang === 'verilog' ? 'verilog' : 'vhdl', text: r.ok ? r.hdl : '', module: r.top, errors, diagnostics, sequential: !!r.sequential };

@@ -18,6 +18,7 @@
 
 import { typeOf } from './c-types.js';
 import { MEM_MIN } from './c-mem.js';
+import { LOCALS, WIDEST } from './c-whole-words.js';
 
 const kindOf = (a) => String(a.type || (a.block ? 'block' : a.cyclic ? 'cyclic' : 'complete')).toLowerCase();
 
@@ -93,11 +94,19 @@ const U = (w) => ({ w, s: false });
 const clog2 = (n) => Math.max(1, (n - 1).toString(2).length);
 
 export const reshapeMethods = {
+  /** A local array of hls::vector (#2454) as one of whole vectors, if the design made is that one (checked.words, of
+   *  core/c-whole-words.js); else null, and that it may be is said (checked.vectorLocals). */
+  vectorWords(v, isMem) {
+    const N = this.c.ast.vectors?.get(v.orig ?? v.name), L = Number(v.type.length ?? 0), et = typeOf(v.type.of);
+    if (!isMem || !(N > 1) || !L || L % N || !et || et.w * N > WIDEST || this.memArgs?.has(v.name) || this.impls?.get(v.orig ?? v.name) === 'register') return null;
+    this.c.vectorLocals = true;
+    return this.c.words?.has(LOCALS) ? { type: 'cyclic', N, S: L / N, L } : null;
+  },
   /** A local array's slot when ARRAY_RESHAPE makes it a memory of wide words: its member's, the memory (its group's
    *  of core/c-agg-mem.js) a slot of its own; else null. */
   reshapeSlot(v, isMem) {
     const a = this.partPragma?.get(v.orig ?? v.name);
-    const r = a?.reshape ? localReshape(a, v.type, isMem) : null;
+    const r = a?.reshape ? localReshape(a, v.type, isMem) : a ? null : this.vectorWords(v, isMem);
     if (!r) return null;
     const et = typeOf(v.type.of);
     const w = et.w, field = { param: v.name, off: 0, w, size: w, k: r.N, ...(r.type === 'block' ? { block: r.S } : {}) };

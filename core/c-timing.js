@@ -50,9 +50,12 @@ export const FAMILIES = {
 const LUT4_FAMILIES = ['spartan3', 'spartan3a', 'spartan3adsp', 'virtex4', 'ice40', 'ecp5', 'gowin', 'gatemate', 'machxo2', 'machxo3', 'crosslinknx', 'certusnx', 'max10', 'cyclone4e'];
 FAMILIES.lut4 = FAMILIES.artix7;
 
-/** A family's LUTs, for the estimate of how many a module takes (core/c-area.js, #10238): their inputs, and whether its
- *  synthesis narrows a value to its range (an exponent counted down in 32 bits): the 7-series' does, the Spartan-3E's not. */
-const LUTS = new Map([['artix7', { inputs: 6, ranges: true }], ['spartan3e', { inputs: 4, ranges: false }], ['lut4', { inputs: 4, ranges: false }]]);
+/** A family's LUTs, for the estimate of how many a module takes (core/c-area.js, #10238): their inputs, whether its
+ *  synthesis narrows a value to its range (an exponent counted down in 32 bits): the 7-series' does, the Spartan-3E's not; and
+ *  the words and the bits from which it gives a memory a block RAM, not LUTs, and whether an AXI master's read buffer has one
+ *  whatever its size (block, core/c-room.js, #2454: measured). */
+const LUTS = new Map([['artix7', { inputs: 6, ranges: true, block: { words: 256, bits: 4096 } }],
+  ...['spartan3e', 'lut4'].map((f) => [f, { inputs: 4, ranges: false, block: { words: 32, bits: 1024, buffers: true } }])]);
 export const lutsOf = (family = 'artix7') => LUTS.get(family);
 
 /** The blocks one after another a multiplication's path goes through (#10197): the 17-bit limbs of its wider operand, a float's

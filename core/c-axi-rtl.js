@@ -6,6 +6,8 @@
 //     data) } (n words, one write a cycle, each read's value at once: distributed memory, #10129), out(name, w, node), const(k, w), and, or, not, mux,
 //     is(node, k), slice(node, hi, lo), ext(node, w), shl(node, n), cat(hi, lo)
 //   rtl.write(lang, { name, src, ports, instance: { module, map: [[its port, the net]] }, nets: [{ name, w }] }) -> text
+import { graphLuts } from './c-area.js';
+import { lutsOf } from './c-timing.js';
 import { Graph, hdlName } from './c-graph.js';
 import { vhdlNodes, verilogNodes, sig, bin } from './c-hdl.js';
 import { vhdlEntity, vhdlType, vhdlWidthPorts, vlogModule, vlogRange, vlogWidthPorts } from './hdl-emit.js';
@@ -54,6 +56,11 @@ export class Rtl {
   write(lang, m) { return lang === 'vhdl' ? this.vhdl(m) : this.verilog(m); }
   /** The nodes its paths end at: the registers' values, its outputs, its memories' addresses and data. */
   ends() { return [...[...this.regs.values()].map((r) => r.next), ...this.outs.map((o) => o.node), ...this.mems.flatMap((m) => [...m.reads.map((x) => x.at), m.put.on, m.put.at, m.put.d])]; }
+  /** The LUTs, the registers' bits and the memories it takes, by the estimate (core/c-room.js, #2454). */
+  size(family) {
+    return { luts: graphLuts(this.g, this.nodes(), this.ends(), lutsOf(family)), regs: [...this.regs.values()].reduce((a, r) => a + r.w, 0),
+      memories: this.mems.map((m) => ({ words: m.n, bits: m.w, ...(/_rbuf\d+$/.test(m.sg) ? { buffer: true } : {}) })) };
+  }
   nodes() { return this.g.needed(this.ends()); }
   vhdl({ name, src, ports, instance, nets }) {
     const nodes = this.nodes(), regs = [...this.regs.values()], g = this.g;

@@ -57,7 +57,8 @@ export function scheduled(checked, opts = {}, timing = {}) {
   const how = { inLuts: mults === null && luts !== null, ...lutsOf(timing.family) }, now = logicOf(m, how);
   const without = machine(checked, { ...opts, banks: false }, { ...timing, observe: null }), was = logicOf(without, how);
   if (missed(m, without)) return timing.observe ? machine(checked, { ...opts, banks: false }, timing) : without;
-  if (now > 2 * was) {
+  // (a design of whole vectors no larger than the one by their elements: its loops unrolled as they are, #2454)
+  if (now > 2 * was && now > (checked.most ?? 0)) {
     // (roomy: the loops pipelined by their pragma up to half the device's LUTs, the whole module's, core/c-hdl.js; those
     // pipelined automatically up to twice the LUTs without any, by what they alone add, #2454)
     const twice = `about ${now} LUTs, ${was} without`, auto = m.banked.filter((at) => at.auto), most = luts === null ? Infinity : luts / 2;

@@ -95,7 +95,7 @@ const HS = ['ap_start', 'ap_done', 'ap_idle', 'ap_ready'];
 // too long on the Artix-7 and 14 % on the Spartan-3E, for the smallest, and one placement differs from another by 10 % or so)
 const SURE = 1.25;
 
-export function axiWrap(gen, plan, { name, src, lang, file, family = 'artix7', clock = DEFAULT_CLOCK }) {
+export function axiWrap(gen, plan, { name, src, lang, file, family = 'artix7', clock = DEFAULT_CLOCK, measured = false }) {
   const core = gen.ports, has = (n) => core.some((p) => p.name === n);
   const r = new Rtl();
   const diagnostics = [...gen.diagnostics];
@@ -177,6 +177,6 @@ export function axiWrap(gen, plan, { name, src, lang, file, family = 'artix7', c
   // what the co-simulation drives: the function's ports, through a bus's model (core/c-axi-bfm.js)
   const view = core.filter((p) => !HS.includes(p.name) && !['ap_clk', 'ap_rst', 'ap_ce'].includes(p.name));
   const vlds = maps.flatMap((m) => m.regs.filter((g) => g.dir === 'out' && !g.ret && !g.vld).map((g) => ({ name: `${g.port}_ap_vld`, dir: 'out', w: 1, role: 'arg_vld', param: g.param })));
-  return { ...gen, top, ports, ...(over(busNs, clock * SURE) ? { report: { ...gen.report, busNs } } : {}), hdl: `${gen.hdl}\n${wrapper}`, diagnostics: diagnostics.sort((a, b) => a.line - b.line || a.col - b.col),
+  return { ...gen, top, ports, ...(over(busNs, clock * SURE) ? { report: { ...gen.report, busNs } } : {}), ...(measured ? { bus: r.size(family) } : {}), hdl: `${gen.hdl}\n${wrapper}`, diagnostics: diagnostics.sort((a, b) => a.line - b.line || a.col - b.col),
     axi: { lite: maps, buses: buses.map((b) => ({ bundle: b.bundle, w: b.w, clients: b.clients.map(({ name, mem, key, w, bytes, off, stride, steps, n, read, written, offset }) => ({ name, mem, key, w, bytes, off, stride, steps, n, read, written, offset })) })), ret: ctl ? retB : null, core: module, view: { ...gen, top: 'silinx_axi_bfm', ports: [{ name: 'ap_clk', dir: 'in', w: 1 }, { name: 'ap_rst', dir: 'in', w: 1 }, ...(has('ap_start') ? core.filter((p) => HS.includes(p.name)) : []), ...view, ...vlds] } } };
 }

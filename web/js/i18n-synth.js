@@ -118,4 +118,7 @@ export const SYNTH_PT_PATTERNS = [
   [/^(.*) outside a loop$/, '$1 fora de um ciclo'],
   [/^procedure (.*): its out parameter '(.*)' is not assigned on every path: it is then its type's first value, not the one it had before the call$/, "procedimento $1: o seu parâmetro out '$2' não é atribuído em todos os caminhos: fica então com o primeiro valor do seu tipo, não com o que tinha antes da chamada"],
   [/^procedure (.*): its out parameter '(.*)' is not assigned on every path: it is then its value of the last call in the simulation, not the one it had before the call$/, "procedimento $1: o seu parâmetro out '$2' não é atribuído em todos os caminhos: fica então, na simulação, com o valor da última chamada, não com o que tinha antes da chamada"],
+  // (Silinx HLS's report, #2454: core/c-report-text.js, core/c-room.js)
+  [/^Local arrays of vectors: read and written an element an access; whole vectors would take fewer cycles, but about (\d+) (block RAMs?|LUTs?|registers?), over half the device's (\d+)$/,
+    (m, n, what, all) => `Arrays locais de vetores: lidos e escritos um elemento por acesso; com vetores inteiros seriam menos ciclos, mas cerca de ${n} ${what.replace(/^register/, 'registo')}, mais de metade ${what.startsWith('register') ? 'dos' : 'das'} ${all} do dispositivo`],
 ];

@@ -79,6 +79,21 @@ test('#2783 c_synthesis_report and c_cosimulation: within the device\'s multipli
   await ok('delete_file', { project: 'gcd', path: 'basys2/src/six.c' });
 });
 
+test('#2454 c_synthesis_report: a local array of vectors whole within half the device\'s block RAMs, else by its elements, said', async () => {
+  const src = '#include "hls_vector.h"\ntypedef hls::vector<int, 4> V;\nvoid cp(V a[32], V b[32]) {\n  V t[32];\n  for (int i = 0; i < 32; i++) t[i] = a[i];\n  for (int i = 0; i < 32; i++) b[i] = t[i];\n}\n';
+  await ok('set_design_properties', { project: 'gcd', board: 'basys2', variant: '100' });
+  await ok('write_file', { project: 'gcd', path: 'basys2/src/cp.cpp', text: src });
+  for (const [variant, said] of [['100', true], ['250', false]]) {
+    await ok('set_design_properties', { project: 'gcd', board: 'basys2', variant });
+    const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'basys2/src/cp.cpp' });
+    assert.equal(r.text.includes("\nLocal arrays of vectors: read and written an element an access; whole vectors would take fewer cycles, but about 4 block RAMs, over half the device's 4\n"), said, `${variant}: ${r.text}`);
+    assert.equal(r.data.report.latency.max, said ? 261 : 69, variant);
+    assert.deepEqual(r.data.warnings, !said ? [] : [5, 6].flatMap((n) => [`WARNING:SilinxC - "basys2/src/cp.cpp" line ${n}: this loop is pipelined automatically, as Vitis HLS does (II=1): II=4 made (it accesses a memory, an access a state); #pragma HLS PIPELINE off in it turns that off`,
+      `WARNING:SilinxC - "basys2/src/cp.cpp" line ${n}: this loop's inner loops are not unrolled over its arrays' memories: about 586 LUTs, 195 without`]), variant);
+  }
+  await ok('delete_file', { project: 'gcd', path: 'basys2/src/cp.cpp' });
+});
+
 // #2273: ALLOCATION of fmul: the three multiplications one unit, a sub-module called three times (its register bits
 // 2204 since #6996 placed its operations next to their readers, 2876 before; its latency the same, #7131)
 test('#2273 c_synthesis_report and c_cosimulation: ALLOCATION of fmul, one unit and its calls, PASS in VHDL and in Verilog', async () => {

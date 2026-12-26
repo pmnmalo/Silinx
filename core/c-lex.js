@@ -307,7 +307,7 @@ export function lex(source, file = 'input.c', { headers = null, cpp = isCpp(file
     const out = cppTokens(st.tokens, report, streams), eof = tokens.at(-1);
     // (a declaration with no ';' took the file's end with it)
     if (out.at(-1)?.t !== 'eof') { report(eof, "';' expected before the end of the file"); out.push(eof); }
-    return { tokens: out, pragmas, includes, errors, streams, structArgs: st.structArgs, resetCtors: st.resetCtors, firs: fir.firs, ffts: fft.ffts, apFloats: lib.apFloats, tbProgram: tb.program };
+    return { tokens: out, pragmas, includes, errors, streams, structArgs: st.structArgs, vectors: st.vectors, resetCtors: st.resetCtors, firs: fir.firs, ffts: fft.ffts, apFloats: lib.apFloats, tbProgram: tb.program };
   }
   const st = cStructs(cUnions(cDesignated(memcpyLoops(tokens), report), report), report, false);
   return { tokens: st.tokens, pragmas, includes, errors, structArgs: st.structArgs, resetCtors: st.resetCtors };

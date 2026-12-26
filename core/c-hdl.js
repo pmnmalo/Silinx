@@ -28,7 +28,7 @@ import { reshapeGroups } from './c-reshape.js';
 import { axiPlan, axiWrap } from './c-axi.js';
 import { loadBlackboxes, applyBlackboxes, blackboxHdl, declaredBlackboxes } from './c-blackbox.js';
 import { hasMargin, withMargin } from './c-margin.js';
-import { wholeWord, withWords } from './c-whole-words.js';
+import { LOCALS, wholeWord, withWords } from './c-whole-words.js';
 import { latencyPragma, markFabric, mulLimit } from './c-op-pragmas.js';
 import { isUnit, shareUnits, unitSource } from './c-float-units.js';
 import { bindable } from './c-bind.js';
@@ -64,15 +64,15 @@ export function cToHdl(source, opts = {}) {
 function roomFor(source, opts) {
   const { observe = null, family = 'artix7', clock = DEFAULT_CLOCK, ...o } = opts;
   if (opts.flat) return toHdl(source, opts);
-  const { gen: plain, words } = withWords(toHdl(source, { ...o, family, clock }), (w) => toHdl(source, { ...o, family, clock, words: w }), clock);
+  const { gen: plain, words, most, free, why } = withWords(toHdl(source, { ...o, family, clock }), (w, m, f) => toHdl(source, { ...o, family, clock, ...f, words: w, most: m }), clock, { ...o, family });
   let uncertainty = opts.uncertainty ?? null, kept = plain;
   if (uncertainty === null && (opts.luts ?? null) !== null && hasMargin(family)) {
     let tried = null;
-    kept = withMargin(plain, { family, clock }, (u) => { tried = u; return toHdl(source, { ...o, family, clock, words, uncertainty: u }); });
+    kept = withMargin(plain, { family, clock }, (u) => { tried = u; return toHdl(source, { ...o, family, clock, ...free, words, most, uncertainty: u }); });
     if (kept !== plain) uncertainty = tried;
   }
-  if (observe) toHdl(source, { ...opts, words, uncertainty });
-  return kept;
+  if (observe) toHdl(source, { ...opts, ...free, words, most, uncertainty });
+  return why ? { ...kept, report: { ...kept.report, vectors: why } } : kept;
 }
 function toHdl(source, opts) {
   // (a device given: a loop pipelined by its pragma unrolled up to half its LUTs, core/c-schedule.js, #2454)
@@ -139,7 +139,8 @@ function toHdl(source, opts) {
     const name = portOf(checked.top);
     const gen = fitted(fromChecked(source, checked, { ...opts, module: `${name}_core`, stall: axi.masters.size > 0, wide: [...axi.masters.keys()], taken: new Set([...axi.masters].flatMap(([p, m]) => [p, m.of])) }));
     if (gen.plain) return gen.plain;
-    const wrapped = gen.ok ? axiWrap(gen, axi, { name: names.size ? `${name}_axi` : name, src: file.split('/').pop(), lang, file, family: opts.family, clock: opts.clock }) : gen;
+    const wrapped = gen.ok ? axiWrap(gen, axi, { name: names.size ? `${name}_axi` : name, src: file.split('/').pop(), lang, file, family: opts.family, clock: opts.clock, 
+      measured: (opts.luts || opts.room) && (gen.vectorLocals || opts.words?.has(LOCALS)) }) : gen;
     return wrapped.ok && names.size ? axisTop(wrapped, names, lang, side()) : wrapped;
   }
   if (!names.size) { const gen = fitted(fromChecked(source, checked, opts)); return gen.plain ?? gen; }
@@ -148,8 +149,9 @@ function toHdl(source, opts) {
   return gen.ok ? axisTop(gen, names, lang, side()) : gen;
 }
 
-function fromChecked(source, checked, { onePort = [], whole = [], file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true, pairs = true, roomy = false, uncertainty = null, words = null } = {}) {
+function fromChecked(source, checked, { onePort = [], whole = [], file = 'input.c', lang = 'vhdl', headers = null, top = null, depths = null, module = null, flat = false, pipelineLoops, clock = DEFAULT_CLOCK, family = 'artix7', blackboxes = null, mults = null, luts = null, stall = false, wide = null, modules = null, taken = null, host = null, large = false, observe = null, banks = true, nests = true, pairs = true, roomy = false, uncertainty = null, words = null, most = 0 } = {}) {
   const diagnostics = [...checked.diagnostics];
+  Object.assign(checked, { words, most });   // (whole vectors, core/c-whole-words.js, #2454)
   checked.onePort = onePort;   // (a sub-module's or a process's arguments accessed on one port, #1901)
   checked.wide = new Set(wide);   // (the arrays of an AXI master: their address whole, #10149)
   // (syn.blackbox: the functions a project's RTL modules replace, core/c-blackbox.js, #1903; those this source declares,
@@ -317,7 +319,7 @@ function fromChecked(source, checked, { onePort = [], whole = [], file = 'input.
       memories: [...df.mems.map((x) => ({ name: x.port ?? x.name, words: x.n, bits: x.t.w, kind: x.rom || (!x.written && x.init) ? 'ROM' : 'RAM' })), ...df.extMems.map((x) => ({ name: x.name, words: x.n, bits: x.w, kind: 'ap_memory' }))],
       loops: df.loops, ...(df.fnPipe ? { pipeline: df.fnPipe } : {}), slowLoops: df.slowLoops || [], units: df.units || [], blocks: blocksOf(df), unitsNs: df.unitsNs || 0, ...(df.chains?.length ? { chains: df.chains } : {}), ...hierarchyReport(df) }
     : { sequential: false };
-  return { ok: true, ...(wholes.length ? { wholes } : {}), ...(df.blackboxes?.length ? { blackboxes: bbs.list } : {}), hdl, top: name, ports, diagnostics, sequential: !!df.seq, ...(df.freeRun ? { freeRun: true } : {}), states: df.seq ? df.states.length + 2 : 0, memories: df.seq ? df.extMems.map((x) => ({ ...x, port: rn(x.name) })) : [], fifos: df.seq ? df.fifos.map((x) => ({ ...x, port: rn(x.name) })) : [], report,
+  return { ok: true, ...(wholes.length ? { wholes } : {}), ...(checked.vectorLocals && !words && !flat ? { vectorLocals: true } : {}), ...(df.blackboxes?.length ? { blackboxes: bbs.list } : {}), hdl, top: name, ports, diagnostics, sequential: !!df.seq, ...(df.freeRun ? { freeRun: true } : {}), states: df.seq ? df.states.length + 2 : 0, memories: df.seq ? df.extMems.map((x) => ({ ...x, port: rn(x.name) })) : [], fifos: df.seq ? df.fifos.map((x) => ({ ...x, port: rn(x.name) })) : [], report,
     logic,
     banked: loopsOf([df, ...(df.instances || []).map((i) => i.gen)], 'banked'), nested: loopsOf([df, ...(df.instances || []).map((i) => i.gen)], 'nested'), paired: loopsOf([df, ...(df.instances || []).map((i) => i.gen)], 'paired'), made: logic.blocks };
 }
