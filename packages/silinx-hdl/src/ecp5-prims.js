@@ -239,13 +239,13 @@ const IOS = [
   // registers, in place of I / T)
   entity('TRELLIS_IO', "B : inout std_logic; O : out std_ulogic; I, T, IOLDO, IOLTO : in std_ulogic := '0'", `  d <= IOLDO when DATAMUX_ODDR = "IOLDO" else I;
   t_i <= IOLTO when DATAMUX_MDDR = "IOLTO" else T;
-  B <= 'Z' when DIR = "INPUT" or ${T_OFF('t_i')} else d;
+  B <= 'Z' when DIR = "INPUT" or ${T_OFF('t_i')} else to_x01(d);
 ${BUF_X01('o_i', 'B')}
   O <= 'X' when DIR = "OUTPUT" else o_i;`, { gens: 'DIR : string := "INPUT"; DATAMUX_ODDR, DATAMUX_MDDR : string := "PADDO"', decls: '  signal o_i, d, t_i : std_ulogic;\n' }),
   ...['IB', 'IBPU', 'IBPD'].map((n) => entity(n, 'O : out std_ulogic; I : in std_logic', BUF_X01('O', 'I'))),
   entity('OB', 'O : out std_logic; I : in std_ulogic', BUF_X01('O', 'I')),
-  ...['OBZ', 'OBZPU', 'OBZPD'].map((n) => entity(n, "O : out std_logic; I : in std_ulogic; T : in std_ulogic := '0'", `  O <= 'Z' when ${T_OFF('T')} else I;`)),
-  ...['BB', 'BBPU', 'BBPD'].map((n) => entity(n, "B : inout std_logic; O : out std_ulogic; I : in std_ulogic; T : in std_ulogic := '0'", `  B <= 'Z' when ${T_OFF('T')} else I;\n${BUF_X01('O', 'B')}`)),
+  ...['OBZ', 'OBZPU', 'OBZPD'].map((n) => entity(n, "O : out std_logic; I : in std_ulogic; T : in std_ulogic := '0'", `  O <= 'Z' when ${T_OFF('T')} else to_x01(I);`)),
+  ...['BB', 'BBPU', 'BBPD'].map((n) => entity(n, "B : inout std_logic; O : out std_ulogic; I : in std_ulogic; T : in std_ulogic := '0'", `  B <= 'Z' when ${T_OFF('T')} else to_x01(I);\n${BUF_X01('O', 'B')}`)),
   entity('OBCO', 'OT, OC : out std_logic; I : in std_ulogic', `${BUF_X01('OT', 'I')}\n  OC <= not I;`),
   entity('ILVDS', "Z : out std_ulogic; A : in std_logic; AN : in std_logic := '0'", BUF_X01('Z', 'A')),
   entity('OLVDS', 'Z, ZN : out std_logic; A : in std_ulogic', `${BUF_X01('Z', 'A')}\n  ZN <= not A;`),

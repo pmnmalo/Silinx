@@ -148,11 +148,12 @@ const IO_GENS = 'IOSTANDARD : string := "DEFAULT"; CAPACITANCE : string := "DONT
   + 'IBUF_DELAY_VALUE : string := "0"; IFD_DELAY_VALUE : string := "AUTO"; IBUF_LOW_PWR : boolean := TRUE';
 // buffers pass 0 / 1 (and the weak H / L as 1 / 0); anything else (Z, X) gives X, as the native models
 const BUF_X01 = "  O <= '1' when I = '1' or I = 'H' else '0' when I = '0' or I = 'L' else 'X';";
+// (a tri-state one drives its pin as strongly as the others, a pulled input's 0 or 1 too: to_x01, #11199)
 const buffers = [
   ...['IBUF', 'IBUFG', 'OBUF', 'IBUFG_LVCMOS33', 'IBUF_LVCMOS33', 'OBUF_LVCMOS33'].map((b) => simple(b, 'I : in std_ulogic; O : out std_ulogic', BUF_X01, IO_GENS)),
   ...['BUF', 'BUFG', 'BUFGP'].map((b) => simple(b, 'I : in std_ulogic; O : out std_ulogic', BUF_X01)),
-  simple('OBUFT', 'I : in std_ulogic; T : in std_ulogic; O : out std_ulogic', "  O <= I when T = '0' else 'Z' when T = '1' else 'X';", IO_GENS),
-  simple('IOBUF', 'I : in std_ulogic; T : in std_ulogic; O : out std_ulogic; IO : inout std_logic', "  IO <= I when T = '0' else 'Z' when T = '1' else 'X';\n  O <= '1' when IO = 'H' else '0' when IO = 'L' else IO;", IO_GENS),
+  simple('OBUFT', 'I : in std_ulogic; T : in std_ulogic; O : out std_ulogic', "  O <= to_x01(I) when T = '0' else 'Z' when T = '1' else 'X';", IO_GENS),
+  simple('IOBUF', 'I : in std_ulogic; T : in std_ulogic; O : out std_ulogic; IO : inout std_logic', "  IO <= to_x01(I) when T = '0' else 'Z' when T = '1' else 'X';\n  O <= '1' when IO = 'H' else '0' when IO = 'L' else IO;", IO_GENS),
   simple('PULLUP', 'O : out std_logic', "  O <= 'H';"),
   simple('PULLDOWN', 'O : out std_logic', "  O <= 'L';"),
   // (the net's last value, weakly: what it is when nothing drives it any more; #10864)
@@ -745,7 +746,7 @@ end VPACKAGE;`,
   ...['X_BUF', 'X_CKBUF', 'X_IPAD', 'X_OPAD', 'X_BUFGP'].map((n) => xs(n, PP, 'I : in std_ulogic; O : out std_ulogic', BUF_X01)),
   xs('X_OBUF', `${PP}; ${IO_GENS}`, 'I : in std_ulogic; O : out std_ulogic', BUF_X01),
   // output buffer with 3-state control: CTL = '1' releases the pad (like T of OBUFT)
-  xs('X_OBUFT', `${PP}; ${IO_GENS}`, 'I : in std_ulogic; CTL : in std_ulogic; O : out std_ulogic', "  O <= I when CTL = '0' else 'Z' when CTL = '1' else 'X';"),
+  xs('X_OBUFT', `${PP}; ${IO_GENS}`, 'I : in std_ulogic; CTL : in std_ulogic; O : out std_ulogic', "  O <= to_x01(I) when CTL = '0' else 'Z' when CTL = '1' else 'X';"),
   xs('X_PU', '', 'O : out std_logic', "  O <= 'H';"),
   xs('X_PD', '', 'O : out std_logic', "  O <= 'L';"),
   xs('X_INV', PP, 'I : in std_ulogic; O : out std_ulogic', '  O <= not I;'),
@@ -756,7 +757,7 @@ end VPACKAGE;`,
   xs('X_XOR2', PP, 'I0 : in std_ulogic; I1 : in std_ulogic; O : out std_ulogic', '  O <= I0 xor I1;'),
   xs('X_MUX2', PP, 'IA : in std_ulogic; IB : in std_ulogic; SEL : in std_ulogic; O : out std_ulogic', mux2('O', 'IA', 'IB', 'SEL')),
   xs('X_BUFGMUX', 'CLK_SEL_TYPE : string := "SYNC"', 'I0 : in std_ulogic; I1 : in std_ulogic; S : in std_ulogic; O : out std_ulogic', mux2('O', 'I0', 'I1', 'S')),
-  xs('X_TRI', PP, 'I : in std_ulogic; CTL : in std_ulogic; O : out std_ulogic', "  O <= I when CTL = '1' else 'Z';"),
+  xs('X_TRI', PP, 'I : in std_ulogic; CTL : in std_ulogic; O : out std_ulogic', "  O <= to_x01(I) when CTL = '1' else 'Z';"),
   xs('X_ROC', 'ROC_WIDTH : time := 100 ns', 'O : out std_ulogic', "  O <= '0';"),
   xs('X_TOC', '', 'O : out std_ulogic', "  O <= '0';"),
   ...[1, 2, 3, 4, 5, 6].map((n) => `
