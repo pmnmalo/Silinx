@@ -52,7 +52,7 @@ test('#7947 clock-pic24\'s Try it on the bench after a build that failed: built 
   const PROGRAM = `pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`;
   const first = await tryIt();
   assert.equal(first.isError, false, first.text);
-  assert.deepEqual(lines(first.text).slice(0, 3), ['Building pic\'s firmware first (no pic/build/clock.hex yet)', PROGRAM, 'pic: its firmware pic/build/clock.hex, 463 program word(s).']);
+  assert.deepEqual(lines(first.text).slice(0, 3), ['Building pic\'s firmware first (no pic/build/clock.hex yet)', PROGRAM, 'pic: its firmware pic/build/clock.hex, 465 program word(s).']);
   assert.ok(lines(first.text).includes('Try it: bench: 10 ms simulated.'), first.text);
   const good = await P.readFile(name, 'pic/build/clock.hex');
   // (its C broken: built first, its error by file and line, the run not started; twice)
@@ -82,6 +82,6 @@ test('#7947 clock-pic24\'s Try it on the bench after a build that failed: built 
   await P.writeFile(name, 'pic/clock.c', `${src}\n/* edited */\n`);
   const edited = await tryIt();
   assert.equal(edited.isError, false, edited.text);
-  assert.deepEqual(lines(edited.text).slice(0, 3), ['Building pic\'s firmware first (pic/clock.c changed since its last build)', PROGRAM, 'pic: its firmware pic/build/clock.hex, 463 program word(s).']);
+  assert.deepEqual(lines(edited.text).slice(0, 3), ['Building pic\'s firmware first (pic/clock.c changed since its last build)', PROGRAM, 'pic: its firmware pic/build/clock.hex, 465 program word(s).']);
   assert.ok(lines(edited.text).includes('Try it: bench: 10 ms simulated.'), edited.text);
 });

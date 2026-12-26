@@ -108,7 +108,7 @@ test('#7787 #7898 simulate blinky-pic24 with no .hex: its C built first by Silin
   await example('blinky-pic24');
   const s = await simulate('blinky-pic24');
   assert.deepEqual(lines(s.text).slice(0, 3), ['Building pic\'s firmware first (no pic/build/blinky.hex yet)',
-    `pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`, 'pic: its firmware pic/build/blinky.hex, 462 program word(s).']);
+    `pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`, 'pic: its firmware pic/build/blinky.hex, 464 program word(s).']);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.ok(lines(s.text).some(l => /^pic's Explorer 16\/32: LEDs D3; .*LCD "Knight rider"/.test(l)), s.text);
 });

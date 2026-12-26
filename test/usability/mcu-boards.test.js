@@ -66,9 +66,9 @@ const FAMILIES = [
     'g2et: its firmware g2et/build/g2et.hex, 4039 bytes of the flash.',
     ...MEM('g2et', 'MSP430G2553', 'MSP-EXP430G2ET', '4039 of 16384 bytes (25%)', '66 of 512 bytes (13%), its static data (its global variables)')] },
   { id: 'pic24', omits: NOT_SIMULATED.pic24, made: 'pic/build/blinky.hex', device: 'pic', file: 'pic/blinky.c', old: 'Knight rider    ', neu: `${TITLE}       `, board: 'Explorer 16/32', shield: false, build: [
-    'pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by Silinx\'s XC16 v2.10 (Microchip\'s XC16 in WebAssembly, @silinx/xc16 0.1.2), -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.',
-    'pic: its firmware pic/build/blinky.hex, 462 program word(s).',
-    ...MEM('pic', 'PIC24FJ1024GB610', 'Explorer 16/32', '462 of 352256 program words (0%)', 'not known (32768 bytes): not reported by its build')] },
+    'pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by Silinx\'s XC16 v2.10 (Microchip\'s XC16 in WebAssembly, @silinx/xc16 0.2.0), -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.',
+    'pic: its firmware pic/build/blinky.hex, 464 program word(s).',
+    ...MEM('pic', 'PIC24FJ1024GB610', 'Explorer 16/32', '464 of 352256 program words (0%)', 'not known (32768 bytes): not reported by its build')] },
 ];
 // (Try it's lines: the device on its board, the bench compiled, what its engines do not simulate, #5499, #10220, the
 // bench ready: its devices, its boards; then the family's own)

@@ -43,8 +43,8 @@ test('#7946 nativeRefusal: arduino-cli and Microchip\'s XC16 refused for an untr
 });
 
 // each PIC24 example: its program's name and its .hex's size in program words (Silinx's XC16 at -O1)
-const PIC24 = [['blinky-pic24', 'blinky', 462], ['traffic-pic24', 'traffic', 551], ['stopwatch-pic24', 'stopwatch', 487],
-  ['clock-pic24', 'clock', 463], ['lock-pic24', 'lock', 549], ['uart-fpga-pic24', 'lcd_uart', 424]];
+const PIC24 = [['blinky-pic24', 'blinky', 464], ['traffic-pic24', 'traffic', 553], ['stopwatch-pic24', 'stopwatch', 489],
+  ['clock-pic24', 'clock', 465], ['lock-pic24', 'lock', 551], ['uart-fpga-pic24', 'lcd_uart', 426]];
 const built = (prog, words) => [
   `pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`,
   `pic: its firmware pic/build/${prog}.hex, ${words} program word(s).`,

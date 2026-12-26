@@ -57,7 +57,7 @@ test('#5483 the programs: every mnemonic but those the simulator cannot run in a
 test('#5483 the programs in the emulator: each reaches its end in its steps, its exact warnings (an address error trap, a PPS register written while locked, a table write)', () => {
   const WARNINGS = {
     move: ['TBLWT to the configuration space: not allowed (table reads only)'],
-    interrupts: ['PC 0x0002C6: a word read at the odd address 0x0801: address error trap'],
+    interrupts: ['PC 0x0002CA: a word read at the odd address 0x0801: address error trap'],
     pps: ['a PPS register written while OSCCON\'s IOLOCK is set: unchanged'],
   };
   for (const p of PROGRAMS) {
