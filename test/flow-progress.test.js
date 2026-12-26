@@ -33,6 +33,8 @@ test('no flow reads the markers by a copy of its own', () => {
   for (const f of ['ise', 'quartus', 'vivado', 'open-flow']) {
     const src = fs.readFileSync(new URL(`../server/${f}.js`, import.meta.url), 'utf8');
     assert.match(src, /const onLine = progressReader\(job, result\);/, f);
-    assert.doesNotMatch(src, /completedSteps\.push\(result\.currentStep\)/, f);
   }
+  // (every module of server/ read: a flow's code moved to another is not lost, #11022)
+  const server = new URL('../server/', import.meta.url), copies = fs.readdirSync(server).filter((f) => f.endsWith('.js') && /completedSteps\.push\(result\.currentStep\)/.test(fs.readFileSync(new URL(f, server), 'utf8')));
+  assert.deepEqual(copies, ['flow-progress.js']);
 });
