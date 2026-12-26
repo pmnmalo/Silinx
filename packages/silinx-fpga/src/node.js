@@ -4,7 +4,7 @@
 export * from './index.js';
 
 // the devices: the shipped graphs (devices/) and those built from an ISE's xdlrc
-export { loadDeviceCache, findDeviceGraph, shippedDevicePath, buildDeviceCache, devicesDir, SHIPPED_DEVICES_DIR } from './fpga/device-node.js';
+export { loadDeviceCache, findDeviceGraph, shippedDevicePath, buildDeviceCache, devicesDir, SHIPPED_DEVICES_DIR, BROTLI_SUMS } from './fpga/device-node.js';
 // the bit databases (bitdb/)
 export { loadDb, hasBitDb, dbPackages, DB_DIR } from './fpga/bitdb-node.js';
 export { loadBitDbS6, S6_DB_DIR } from './fpga/s6/bitdb-node.js';

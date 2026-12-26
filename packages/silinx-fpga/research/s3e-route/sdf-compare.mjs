@@ -17,15 +17,14 @@ import zlib from 'node:zlib';
 import { parseSdf } from '../../../../core/sdf.js';
 import { parseXdl } from '../../src/xdl.js';
 import { analyzeTiming } from '../../src/fpga/timing.js';
-import { loadDevice } from '../../src/fpga/device.js';
-import { shippedDevicePath } from '../../src/fpga/device-node.js';
+import { shippedDevicePath, loadDeviceCache } from '../../src/fpga/device-node.js';
 import { parseNetgenVhdl, primitiveInterface } from '../../../../core/netlist-hier.js';
 
 const dir = process.argv[2];
 if (!dir) { console.error('usage: node research/s3e-route/sdf-compare.mjs <folder>'); process.exit(2); }
 const read = f => fs.readFileSync(path.join(dir, f), 'utf8');
 const design = parseXdl(read('routed.xdl'));
-const device = loadDevice(JSON.parse(zlib.gunzipSync(fs.readFileSync(shippedDevicePath(design.part.toLowerCase()))).toString('utf8')));
+const device = loadDeviceCache(shippedDevicePath(design.part.toLowerCase()));
 const sta = analyzeTiming(design, device);
 const site = new Map(design.insts.map(i => [i.name, i.site]));
 
