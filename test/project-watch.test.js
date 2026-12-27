@@ -69,7 +69,7 @@ test('a file written, created, renamed and deleted in the project: each told', a
 
 test('the build\'s summary written by a run: told; the build\'s other outputs, hidden files, another project: not', async () => {
   const { w, dir, other, next } = await setup('p2');
-  assert.deepEqual(BUILD_WATCHED, ['build/reports.json', 'build/silinx-status.json']);
+  assert.deepEqual(BUILD_WATCHED, ['build/reports.json', 'build/silinx-status.json', 'build/simulation.json']);   // (the simulations' marks, #11307)
   await fs.writeFile(path.join(dir, 'build', 'reports.json'), '{"top":"top"}\n');
   await fs.writeFile(path.join(dir, 'build', 'silinx-status.json'), '{}\n');
   assert.deepEqual(await next(), [{ path: 'build/reports.json', kind: 'created' }, { path: 'build/silinx-status.json', kind: 'created' }]);
