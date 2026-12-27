@@ -19,6 +19,8 @@ export const ATOMS = { __proto__: null, int: 32, shortint: 16, longint: 64, byte
 // a time variable: an unsigned 64-bit reg (IEEE 1364-2005 4.8, #5467), not an integer's 32 bits
 export const timeType = () => ({ kind: 'logic', range: { left: { op: 'int', value: '63' }, right: { op: 'int', value: '0' }, dir: null }, signed: false });
 export const TYPEWORDS = new Set(['bit', 'string', ...Object.keys(ATOMS)]);   // (string: SystemVerilog's, #8782)
+// an enumeration's base types that are keywords of Verilog's (the others are names to the parser)
+export const ENUM_BASES = ['logic', 'reg', 'integer', 'time'];
 // nets of a port declaration (input wor x): the wired ones resolve their drivers (WIRED)
 export const PORT_NETS = ['wire', 'reg', 'logic', 'tri', 'var', 'supply0', 'supply1', ...Object.keys(WIRED)];
 // immediate and concurrent assertions (assert (e); assert property (e);)

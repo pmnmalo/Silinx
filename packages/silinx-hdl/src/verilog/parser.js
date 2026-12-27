@@ -1,7 +1,7 @@
 // Verilog-2001 (+ a few SystemVerilog conveniences) recursive-descent parser producing the Silinx IR.
 // See docs/IR.md.
 import { markScales, tokenize, tokenText } from './lexer.js';
-import { ATOMS, GATES, PORT_NETS, SYS_NOARG, Sync, TYPEWORDS, WIRED, lit1, timeType } from './parser-defs.js';
+import { ATOMS, ENUM_BASES, GATES, PORT_NETS, SYS_NOARG, Sync, TYPEWORDS, WIRED, lit1, timeType } from './parser-defs.js';
 import { itemMethods } from './parser-items.js';
 import { stmtMethods } from './parser-stmts.js';
 import { exprMethods } from './parser-exprs.js';
@@ -76,7 +76,8 @@ class Parser {
     const t = this.tok;
     if (t.v === 'virtual') return this.isVirtualType();   // (a virtual interface's, #8836)
     if (t.t !== 'id') return false;
-    if (t.v === 'struct' || t.v === 'enum' || t.v === 'union') return this.peek().t === 'id' || this.is('{', this.peek());
+    // (an enumeration's base type may be a keyword of Verilog's: enum logic [1:0] {A, B} s, #11316)
+    if (t.v === 'struct' || t.v === 'enum' || t.v === 'union') return this.peek().t === 'id' || this.is('{', this.peek()) || (t.v === 'enum' && ENUM_BASES.some(b => this.is(b, this.peek())));
     // p::type_t name / p::type_t [7:0] name
     // (not C::m[k] = v, a static array's element: after the brackets, a name, #8665)
     if (this.is('::', this.peek()) && this.peek(2).t === 'id') { const a = this.peek(3); return a.t === 'id' || (this.is('[', a) && this.afterBrackets(this.i + 3).t === 'id') || (this.is('#', a) && this.is('(', this.peek(4))); }
