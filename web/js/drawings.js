@@ -813,12 +813,12 @@ export async function drawingsAsBase() {
 // A schematic, ASM chart, state diagram or truth table on its own as the top: its HDL is generated
 // (kept in sync, the drawing staying the base: as ISE makes a top-level schematic's HDL itself),
 // and the module it defines becomes the top
-export async function setViewAsTop(path) {
+export async function setViewAsTop(path, node = null) {   // (node: its row's device, #11302)
   // a drawn source without an HDL file is a module of the project by itself (its HDL made when it is
   // compiled or implemented, #177): it becomes the top as it is, no file written
   const mod = everyModule().find(m => m.file === path && m.kind !== 'package')?.name || topOfView(path);
   if (mod) {
-    await setTop(mod, false);
+    await setTop(mod, false, node, designState.schOwners?.[path] || path);
     log(`Top module: ${mod} (${path.split('/').pop()}${designState.schOwners?.[path] ? `, its HDL ${designState.schOwners[path].split('/').pop()} generated from it` : ', no HDL file needed'}).`, 'ok');
     return;
   }

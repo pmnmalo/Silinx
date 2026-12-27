@@ -100,7 +100,9 @@ export async function openSummary({ background = false, wanted, node = null } = 
 export function refreshSummary() { const d = findDoc('summary'); d?.refresh?.(); }
 
 // (on the Design page, from wherever it is opened, #8085; view: the view shown first, its table's else)
-export async function openPinPlanner(mod, { view } = {}) {
+// (a bench of several devices: one device's, the one whose folder `file` is in, else the selected row's, #11302)
+export async function openPinPlanner(mod, { view, file = null } = {}) {
+  if ((await import('./design-bench.js')).devicesInFolders()) return (await import('./menu-device.js')).devicePins({ view, file });
   const { mountPinPlanner } = await import('./pinplanner.js');
   const top = mod || S.project.top;
   if (!top) { commandWarning('I/O Pin Planning', 'Select a top-level module first.'); return; }
