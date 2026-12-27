@@ -659,6 +659,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   two drivers disagree, as with two `assign`s.
 * **A Verilog assignment is strong** (#11202; IEEE 1800-2017, 10.3.4): `assign m = n;`, an `always` block's and a gate's give `m` a strong `0` or `1`, also where `n` is only pulled (a `PULLUP`, a `PULLDOWN`, a VHDL
   `'H'`), so another driver that disagrees makes it `x`. A connection of ports is no assignment: the pull stays weak. A VHDL assignment gives the weak value as it is.
+* **Verilog's `pullup` and `pulldown`** (#11221; IEEE 1364-2005, 7.8): a weak `1` or `0` that is always on the net, with a name or with none, several in one statement, on a wire or on a bit of a vector, or on each bit of one with an
+  array of as many (`pullup p [3:0] (b);`). Any strong driver overrides it; beside a pull the other way, a `tri0`'s or a `tri1`'s too, it is `x`. With `(strong1)` it is a strong driver; `(weak1)` is taken as `(pull1)`, and with `(supply1)` it wins over a strong driver of its net
+  (two that disagree, `x`). On a variable (a `reg`, a `logic`) it is an error. It is the
+  simulation's: the synthesis refuses it with its line (a pin's pull is the constraints file's, or the device's primitive), and so does the translation to VHDL.
+* **A `specify` block** (#11221): its path delays are not simulated, and the simulation says so, once for a module; one of 0 and the timing checks are passed over with no message.
 * **A tri-state buffer of a netlist** (`OBUFT`, `IOBUF`, `X_TRI`, and the other families') drives its pin strongly too, whatever drives its input (#11199); a `z` on its input is an `x` on the pin.
 * **A vector compared with an integer that does not fit it**, by `std_logic_arith`, `std_logic_unsigned` or `std_logic_signed`, is compared as ISE's XST builds it, in the simulation and in the synthesis: beside a signed of w bits the
   integer is cut to w bits, and beside an unsigned to w + 1 (`u = 32` is `u = 0` for 4 bits). They are compared as signed with a signed, and with an unsigned when the integer's subtype has a negative value (a constant: when it is

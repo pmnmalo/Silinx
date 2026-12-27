@@ -384,7 +384,7 @@ export function bindDecl(E, d) {
       if (d.wired) sig.wired = d.wired;
       for (const [k, v] of Object.entries(d.attrs || {})) setSigAttr(sig, k, v);   // (Verilog's (* ram_style = … *), #7065)
       if (E.lang === 'verilog' && d.net === 'wire' && !d.init && t.kind === 'logic' && !d.wired) sig.netZ = true;   // (x once it has drivers)
-      E.sc.def(d.name, { kind: 'sig', sig, t });
+      E.sc.def(d.name, { kind: 'sig', sig, t, ...(E.lang === 'verilog' && d.net === 'reg' ? { variable: true } : {}) });
       return;
     }
     case 'function': case 'task': {

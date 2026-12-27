@@ -46,7 +46,7 @@ module dut(input [3:0] a, output [3:0] y); inv u[3:0] (.a(a), .y(y)); endmodule`
       `reg a = 1, b = 0; wire y, z, one, zero; dut d(.a(a), .b(b), .y(y), .z(z), .one(one), .zero(zero)); initial begin #1 $display("%b %b %b %b", y, z, one, zero); end`, ['0 1 1 0']],
     ['typedef struct', `module dut(input logic [7:0] a, output logic [3:0] y); typedef struct packed { logic [3:0] hi; logic [3:0] lo; } s_t; s_t s; assign s = a; assign y = s.hi ^ s.lo; endmodule`,
       `reg [7:0] a = 8'h36; wire [3:0] y; dut d(.a(a), .y(y)); initial begin #1 $display("%h", y); end`, ['5']],
-    ['a specify block', `module dut(input a, output y); assign y = ~a; specify (a => y) = 1; endspecify endmodule`, `reg a = 0; wire y; dut d(.a(a), .y(y)); initial begin #5 $display("%b", y); end`, ['1']],
+    ['a specify block', `module dut(input a, output y); assign y = ~a; specify (a => y) = 1; endspecify endmodule`, `reg a = 0; wire y; dut d(.a(a), .y(y)); initial begin #5 $display("%b", y); end`, ['module dut: the path delays of its specify block are not simulated', '1']],
   ];
   for (const [what, dut, body, want] of C) assert.deepEqual(run(dut, body), want, what);
 });

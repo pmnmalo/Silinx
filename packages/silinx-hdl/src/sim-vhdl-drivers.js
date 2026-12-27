@@ -33,7 +33,8 @@ function targetElements(L, sig) {
   return out.filter(wr => !wr.invalid).map(wr => ({ path: pathOf(wr), m: wr.part ? V.mask(wr.lo + wr.w) & ~V.mask(Math.max(wr.lo, 0)) : null }));
 }
 
-const rootsOf = L => (L.k === 'cat' ? L.parts.flatMap(rootsOf) : L.base ? rootsOf(L.base) : L.k === 'sig' ? [L.sig] : []);
+/** The signals that the target L is of. */
+export const rootsOf = L => (L.k === 'cat' ? L.parts.flatMap(rootsOf) : L.base ? rootsOf(L.base) : L.k === 'sig' ? [L.sig] : []);
 
 // a process's calls: visit(body or null, the signal parameters' actuals that are not an `in`'s) for its body and each subprogram's
 function eachBody(p, visit) {

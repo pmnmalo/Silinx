@@ -160,6 +160,12 @@ const HDL_PT_PATTERNS = [
   [/^port '(.*)' of '(.*)' has no bounds of its own, and its actual gives none: connect it to a signal or a slice$/,
     "o porto '$1' de '$2' não tem limites próprios, e o que lhe está ligado não lhe dá nenhuns: ligue-o a um sinal ou a uma fatia de um sinal"],
   [/^too many port connections for '(.*)'$/, "ligações a portos a mais em '$1'"],
+  // (Verilog's pullup and pulldown, #11221)
+  [/^(.+): '(.*)' is a variable, and only a net can be pulled$/, "$1: '$2' é uma variável, e só uma net pode ter um pull"],
+  [/^module (.*): the path delays of its specify block are not simulated$/, 'módulo $1: os atrasos dos caminhos do seu bloco specify não são simulados'],
+  [/^(.+): a supply strength is not supported on an array's element$/, '$1: uma força supply não é suportada num elemento de um array'],
+  [/^(.+): its terminal is one bit, and this net has (.+)$/, '$1: o seu terminal é de um bit, e esta net tem $2'],
+  [/^(.+): an array of (.+), and this net has (.+)$/, '$1: um array de $2, e esta net tem $3'],
   [/^disable: no block or task named '(.*)' is found$/, "disable: não se encontra nenhum bloco ou tarefa com o nome '$1'"],
   [/^too many parameter overrides for '(.*)'$/, "valores de parâmetros a mais para '$1'"],
   [/^\$sscanf does not read '(.*)': it stops there$/, "$$sscanf não lê '$1': para aí"],

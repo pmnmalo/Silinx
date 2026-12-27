@@ -227,7 +227,7 @@ module bar(input [7:0] I0, I1, output [7:0] O); assign O = I0 + I1; endmodule`;
   }
 });
 
-test('specify blocks and specparams are read and ignored by simulation', () => {
+test('specify blocks and specparams are read; their path delays not simulated, said', () => {
   const r = outW(`
 module buf1(input A, output B);
   specparam a = 1;
@@ -239,7 +239,7 @@ module buf1(input A, output B);
   assign B = A & (a == 1);
 endmodule
 module tb; reg a = 1; wire b; buf1 u(a, b); initial #1 $display("%b", b); endmodule`);
-  assert.deepEqual(r, ['1']);
+  assert.deepEqual(r, ['module buf1: the path delays of its specify block are not simulated', '1']);
 });
 
 test('localparam in functions and in the named blocks of a function', () => {

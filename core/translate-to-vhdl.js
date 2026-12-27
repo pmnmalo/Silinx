@@ -318,6 +318,7 @@ function functionH(cx, f) {
 // ------------------------------------------------------------------ concurrent statements
 function itemH(cx, it, vars) {
   atLine(it);
+  if (it.pull) return cannot(`Verilog's ${it.pull.g}`, it);   // (#11221: a weak value)
   switch (it.kind) {
     case 'assign': return hoisting(cx, targetName(it.target) || 'expr', () => assignH(cx, it.target, it.value, { mode: 'concurrent', vars: new Set() }));
     case 'process': return it.folded ? [] : processH(cx, it, vars);

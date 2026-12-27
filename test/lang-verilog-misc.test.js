@@ -165,7 +165,7 @@ test('file output tasks write to the log ($fopen / $fdisplay / $fwrite / $fclose
   assert.deepEqual(r, ['v=7', 'ab', '3-4', '<a5>']);
 });
 
-test('integer arrays, forever @(posedge), specify blocks are ignored, .* connections, genvar declared in the loop, $realtime', () => {
+test('integer arrays, forever @(posedge), specify blocks with their path delays not simulated, .* connections, genvar declared in the loop, $realtime', () => {
   const r = sim(`\`timescale 1ns/1ps
 module inv(input a, output y); assign y = ~a; specify (a => y) = 1; endspecify endmodule
 module tb;
@@ -180,7 +180,7 @@ module tb;
     forever @(posedge clk) begin n = n + 1; if (n == 3) begin $display("%0t", $time); $finish; end end
   end
 endmodule`).out;
-  assert.deepEqual(r, ['-2 7 0 1010', '1.5', '25000']);
+  assert.deepEqual(r, ['module inv: the path delays of its specify block are not simulated', '-2 7 0 1010', '1.5', '25000']);
 });
 
 test('integer overflow wraps around; ** with negative exponents (1, -1, 0 and other bases)', () => {

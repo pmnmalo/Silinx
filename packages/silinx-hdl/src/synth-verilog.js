@@ -126,6 +126,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   // and a / A or \\mixed\\ / \\Mixed\\ are names of their own, kept as XST keeps them: #83)
   const uniq = n => { let k = n, i = 1; while (used.has(k)) k = `${n}_${i++}`; used.add(k); return k; };
   const portOf = new Map(top.ports.map(p => [p.sig, p]));
+  for (const p of design.procs) if (p.pull) throw new SynthError(`Verilog's ${p.pull} cannot be synthesized: a pin's pull is set in the constraints file, or by the device's own primitive (line ${p.loc?.line})`, p.loc, p.file);   // (#11221)
 
   const decls = [], blocks = [], funcs = [], recursive = [];   // (recursive: the functions written as calling themselves, said if Yosys crashes, #10695)
   const funcName = new Map();    // fn -> Verilog function name

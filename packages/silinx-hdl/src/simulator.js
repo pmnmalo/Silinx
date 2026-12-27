@@ -8,7 +8,7 @@ import * as V from './values.js';
 import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, sameDeep, locFrame, newBudget } from './interp.js';
 import { directOf, interpretAll } from './sim-direct.js';
 import { commitAll, replaceTransactions } from './sim-drivers.js';
-import { elementDrivers, firstDrivers, givenSignals, holdWrites, openPorts, portOrder, settlePorts, targetBits } from './sim-vhdl-drivers.js';
+import { elementDrivers, firstDrivers, givenSignals, holdWrites, openPorts, portOrder, rootsOf, settlePorts, targetBits } from './sim-vhdl-drivers.js';
 import { driveElements, elementsExcept } from './sim-elements.js';
 
 class Heap {
@@ -48,15 +48,22 @@ const driverKey = p => (p.lang === 'verilog' && p.kind === 'process' ? 'vproc' :
 // (wor) wins, then x, then the other value; z only when every driver is z (tri0 / tri1: 0 / 1).
 function resolveWired(sig) {
   const w = sig.t.w, M = V.mask(w), kind = sig.wired;
-  let k0 = 0n, k1 = 0n, kx = 0n;
-  for (const { val: { v, x }, m } of sig.res.values()) { k0 |= m & ~x & ~v; k1 |= m & ~x & v; kx |= m & x & ~v; }
+  let k0 = 0n, k1 = 0n, kx = 0n, w0 = 0n, w1 = 0n, wx = 0n;
+  const tri = kind === 'tri0' || kind === 'tri1';   // (a pull itself: a strong driver overrides a weak one there, #11221)
+  if (tri) for (const { val: { v, x, h = 0n }, m } of sig.res.values()) { const k = m & h; w0 |= k & ~x & ~v; w1 |= k & ~x & v; wx |= k & x & ~v; }
+  for (const { val: { v, x, h = 0n }, m: all } of sig.res.values()) {
+    const m = tri ? all & ~h : all;
+    k0 |= m & ~x & ~v; k1 |= m & ~x & v; kx |= m & x & ~v;
+  }
   let v, x;
   if (kind === 'and') { v = k1 & ~k0 & ~kx; x = kx & ~k0; }
   else if (kind === 'or') { v = k1; x = kx & ~k1; }
   else { const bad = kx | (k0 & k1); v = k1 & ~bad; x = bad; }
   const none = M & ~(k0 | k1 | kx);   // only z drivers
-  if (kind === 'tri0') return V.mk(w, v, x, sig.t.s);
-  if (kind === 'tri1') return V.mk(w, v | none, x, sig.t.s);
+  if (tri) {
+    x |= none & (wx | (kind === 'tri0' ? w1 : w0));   // (a pull the other way)
+    return V.mk(w, kind === 'tri0' ? v : v | (none & ~x), x, sig.t.s);
+  }
   return V.mk(w, v | none, x | none, sig.t.s);
 }
 
@@ -71,7 +78,13 @@ export const resolveExcept = (sig, id, path = null) => (!sig.forced && sig.parts
 // (L, H) wins; Z when every driver is Z (the 'U' of std_logic is X here, and a '-' too but its only driver's, which stays, #9708). Verilog's drivers are all strong.
 // Bits no driver has assigned yet keep the signal's current value. except: a driver left out, whose bits no other
 // driver has assigned are Z (an inout's value seen from one side of its connection, #4360).
-export function resolve(sig, except) {
+export const resolve = (sig, except) => (sig.supply ? supplied(sig, driven(sig, except)) : driven(sig, except));
+// (a supply's strength, pullup (supply1): over a strong driver's, #11221; both, unknown)
+function supplied({ t, supply: { up, down } }, { v, x, h = 0n, d = 0n }) {
+  const none = ~(up | down);
+  return V.weak(V.mk(t.w, (v & none) | (up & ~down), (x & none) | (up & down), t.s), h & none, d & none);
+}
+function driven(sig, except) {
   if (sig.wired && except === undefined) return resolveWired(sig);
   const w = sig.t.w, M = V.mask(w);
   let s0 = 0n, s1 = 0n, sx = 0n, w0 = 0n, w1 = 0n, wx = 0n, dash = 0n, D = except === undefined ? 0n : M;
@@ -198,6 +211,10 @@ export class Simulator {
     }
     // (a netlist's flip-flop drives its INIT from the start, on a net of several drivers too, #11193)
     for (const p of this.design.procs) for (const [sig, val] of p.nativeInit ?? []) sig.res?.set(driverKey(p), { val, m: V.mask(sig.t.w) });
+    for (const p of this.design.procs) if (p.supply) for (const sig of rootsOf(p.body.target)) {
+      const s = sig.supply ??= { up: 0n, down: 0n };
+      s[p.pull === 'pullup' ? 'up' : 'down'] |= targetBits(p.body.target, sig);
+    }
     elementDrivers(this.design.procs, drivers, driverKey);
     openPorts(this.design);
     this.driversStart = firstDrivers(this.design, driverKey);
@@ -704,6 +721,7 @@ export class Simulator {
   start() {
     if (this.started) return;
     this.started = true;
+    for (const mod of this.design.pathDelays ?? []) this.emit({ kind: 'warning', text: `module ${mod.name}: the path delays of its specify block are not simulated`, file: mod.file, line: mod.pathDelay.line });
     this.driversStart();   // (the values that the signals start from, #11148)
     // (variable initializers evaluated at time 0 first: integer b = a + 1; IEEE 1800-2017 10.5)
     // (a SystemVerilog program's initial procedures: when they have all ended, the simulation ends, IEEE 1800 24.7, #8814)
