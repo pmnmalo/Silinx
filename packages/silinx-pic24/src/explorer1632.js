@@ -51,7 +51,7 @@ export class Explorer1632 {
   }
 
   // the LCD on the PMP: no chip select (its E the write strobe of any cycle), RS on PMA0; `rwE`: its R/W on PMRD and its E on
-  // PMWR, which a dsPIC33's port must drive so (dspic/pmp.js)
+  // PMWR, which the port must drive so (pmp.js, dspic/pmp.js)
   connectLcd() {
     this.dev.pmp.attach('any', { rwE: true, write: (a, v) => this.lcd.write(a & 1, v), read: (a) => this.lcd.read(a & 1) });
   }

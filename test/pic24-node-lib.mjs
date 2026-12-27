@@ -36,7 +36,8 @@ const BUTTONS = [
 export const buttonLedHex = () => hexOf(BUTTONS);
 
 // the LCD through the EPMP (CS1 at EDS 0x020000: EA 0x8000 with DSxPAG 4 is RS 0, 0x8001 RS 1), its busy flag polled
-const PMP_ON = ['mov #0x0200, w0', 'mov w0, 0x0132', 'mov #0x8300, w0', 'mov w0, 0x0128', 'mov #4, w0', 'mov w0, 0x0032', 'mov w0, 0x0034', 'mov #0x8000, w1'];
+// (its pins the port's, a direction and an enable, active high: PMCS1CF, PMCON3, PMCON4, #11228)
+const PMP_ON = ['mov #0x0200, w0', 'mov w0, 0x0132', 'mov #0x0700, w0', 'mov w0, 0x0130', 'mov #0xc000, w0', 'mov w0, 0x012c', 'mov #1, w0', 'mov w0, 0x012e', 'mov #0x8300, w0', 'mov w0, 0x0128', 'mov #4, w0', 'mov w0, 0x0032', 'mov w0, 0x0034', 'mov #0x8000, w1'];
 const SEND = (v, rs) => [`mov #${v}, w0`, 'call busy', `mov.b w0, [w1+${rs}]`];
 const text = (t) => [...t].flatMap((c) => SEND(c.charCodeAt(0), 1));
 /** The LCD's two rows written (function set, display on, entry mode, clear), then buttonLedHex's loop. */

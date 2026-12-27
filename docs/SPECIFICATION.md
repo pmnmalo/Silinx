@@ -1524,7 +1524,8 @@ it needs the emulation.
   dsPIC33FJ32MC204 model) was weighed and is not used.
 - **The core:** the PIC24F's 24-bit instructions, W0–W15, the addressing modes, the interrupts.
 - **The Explorer 16/32's peripherals** (#5481): GPIO (the LEDs, the buttons), the Timers, UART, SPI, I²C, the ADC (the
-  potentiometer, the temperature sensor), the character LCD through the PMP, PPS. A UART's PERR and FERR are those of
+  potentiometer, the temperature sensor), the character LCD through the PMP (blank, said, where the program has not made RS, R/W and E the port's
+  and set a direction and an enable, active high, #11228), PPS. A UART's PERR and FERR are those of
   the character at the top of its receive buffer, each read of UxRXREG bringing the next one's; either error raises the
   UART's error interrupt (#9294). A UART turned off loses its UTXEN and UTXBRK too: on again, it sends once the program sets
   UTXEN (#11029). An SPI has a transmit buffer beside its shift register: a word written while one shifts waits (SPITBF) and goes out

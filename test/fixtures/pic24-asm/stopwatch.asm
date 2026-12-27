@@ -206,6 +206,16 @@ init:
     mov w0, T1CON           ; T1CON: Timer1 on
     mov #0x0200, w0
     mov w0, PMCS1BS           ; PMCS1BS: the LCD at EDS 0x020000
+    bclr ANSB, #15           ; ANSB: RB15 digital (PMA0, the LCD's RS)
+    bclr ANSE, #4            ; ANSE: RE4 digital (the LCD's D4)
+    mov #0x0700, w0
+    mov w0, PMCS1CF          ; PMCS1CF: 8 bits; the LCD's R/W on PMRD and its E on PMWR, both active high
+    mov #0x00ff, w0
+    mov w0, PMCS1MD          ; PMCS1MD: the longest waits
+    mov #0xc000, w0
+    mov w0, PMCON3           ; PMCON3: PMRD and PMWR the port's
+    mov #0x0001, w0
+    mov w0, PMCON4           ; PMCON4: PMA0 an address line
     mov #0x8300, w0
     mov w0, PMCON1           ; PMCON1: the EPMP on, master mode
     mov #4, w0

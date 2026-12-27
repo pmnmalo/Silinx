@@ -31,14 +31,23 @@ const tool = (n) => TOOLS.find((t) => t.name === n);
 const NODE = { id: 'pic', board: 'explorer-1632', firmware: 'pic/blink.hex' };
 const XC16 = (body) => ['    .include "p24FJ1024GB610.inc"', '    config __FWDT, FWDTEN_OFF', '    .global __reset', '    .text', '__reset:', ...body].join('\n') + '\n';
 const hexOf = (name, f) => fs.readFileSync(path.join(P.projectDir(name), f), 'utf8');
-// (the SHA-256 of each example's .hex, built from its .asm (none shipped since #7787): XC16's words since #7895, its configuration words' upper byte 0x00 since #8028)
-const SHIPPED = {
+// (the SHA-256 of each example's .hex as first shipped, built from its .asm without the lines that give the LCD its pins (withoutPins), #11228 (none shipped since #7787): XC16's words since #7895, its configuration words' upper byte 0x00 since #8028)
+const FIRST = {
   blinky: '3dcaab916c97bf7a958e24e18a13e13dca97947f5268b055aa361580e4d6ba5b',
   traffic: '3c4e4bc508ea8cebb267602c29dd7b52dbae7aa47d61d2afd47721b47b8a6be1',
   stopwatch: 'f474756290331afafe7cb11e71c443602df9f80572f43d8fb07e182bd7d7d8cf',
   clock: '4b4d504f5f0ddd9ecf07d08254636325ad03ed52b90b6bee816ef8ea73f169be',
   lock: '0e383191942fd60bddf0cf70ff7e62c3fd01d618a1ce9f00d4d628f299c0e837',
   lcd_uart: '55f6f2566eecc9866acf4ae81c11f46c2ee06de9f1fb996d3fe8384c475374ed',
+};
+// (and of each one's .hex now, those lines in)
+const SHIPPED = {
+  blinky: '3ae5ecb511d0cf0da0af565eb88b23fecc2a189550bddaf913be2d9826c23b84',
+  traffic: 'a82224460e648a45c11c8599b76a7a1b9916cb1b9180df6933db9bf6c3bb3396',
+  stopwatch: '99750c3cb8c67ec2209ef03c6f1ea8705e12e8667a2cbe4cfe056c728a836254',
+  clock: '6450d1034dc0a189de455b0654642586637821de54da8648bae435ed4cb05552',
+  lock: 'c9b11d6f3502a95a340923fde4830ec075f5ac96695609eaf3274c9d6efffcd8',
+  lcd_uart: 'ee5573f58a80defe33bb79174634acd1e92f114ea8c5f4c243ac4f2fc6699529',
 };
 const sha = text => crypto.createHash('sha256').update(text).digest('hex');
 
@@ -99,6 +108,16 @@ test('#10685 New Source\'s Assembly alone in a node\'s folder: Compile Firmware 
   const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
+});
+
+// the lines that give the LCD its RS, R/W and E (#11228): RB15 and RE4 digital, PMCS1CF, PMCS1MD, PMCON3 and PMCON4
+const PINS = /^    bclr ANSB, #15 .*\n    bclr ANSE, #4 .*\n(?:    mov #0x[0-9a-f]{4}, w0\n    mov w0, (?:PMCS1CF|PMCS1MD|PMCON3|PMCON4) .*\n){4}/m;
+test('#11228 each assembly program: ten instructions give the LCD its pins; without them, the .hex first shipped, byte for byte', () => {
+  for (const [n, was] of Object.entries(FIRST)) {
+    const text = fs.readFileSync(path.join(ROOT, `test/fixtures/pic24-asm/${n}.asm`), 'utf8'), before = text.replace(PINS, ''), prog = { main: `pic/${n}.asm`, hex: `pic/build/${n}.hex` };
+    const [now, then] = [text, before].map((t) => assemblePic24Node(NODE, prog, t));
+    assert.deepEqual([now.words - then.words, sha(then.hex), sha(now.hex)], [10, was, SHIPPED[n]], n);
+  }
 });
 
 test('#5932 on the server, no XC16 anywhere: the example\'s program assembled to its .hex; Build All; the plan; the MCP', async () => {

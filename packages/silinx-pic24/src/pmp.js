@@ -2,7 +2,9 @@
 // MODE 11): the CPU's reads and writes of the EDS above the RAM (DSRPAG / DSWPAG 2 and up) become bus cycles on its
 // chip selects' regions (PMCS1BS, PMCS2BS, PMCON2's RADDR the end), their offsets on PMA, a byte on PMD[7:0] (an
 // 8-bit port, PMCSxCF's PTSZ; a word two cycles), the interrupt (IRQ 45) at a cycle's end with IRQM 01. A device on
-// the bus (the Explorer 16/32's LCD, pmp.attach) answers its cycles: write(address, byte), read(address).
+// the bus (the Explorer 16/32's LCD, pmp.attach) answers its cycles: write(address, byte), read(address); one with a direction
+// and an enable (`rwE`, an LCD's R/W on PMRD and E on PMWR, its RS on PMA0) only where the program enabled the three pins
+// (PMCON3, PMCON4) and set its chip select's strobes so, active high (PMCSxCF): from reset none is (#11228).
 //
 // Not modelled: the strobes' and address latches' waveforms on the pins (PMRD, PMWR, PMENB, PMALL…: a cycle is one
 // transaction), the wait states' timing (DWAITB, DWAITM, DWAITE, AWAITM: a cycle takes no time), PMACK, the 4- and
@@ -11,6 +13,8 @@
 const PMCON1 = 0x0128, PMCON2 = 0x012a, PMCON3 = 0x012c, PMCON4 = 0x012e;
 const CS = [{ CF: 0x0130, BS: 0x0132, MD: 0x0134 }, { CF: 0x0136, BS: 0x0138, MD: 0x013a }];
 const PMDOUT1 = 0x013c, PMDOUT2 = 0x013e, PMDIN1 = 0x0140, PMDIN2 = 0x0142, PMSTAT = 0x0144, IRQ = 45;
+const STROBES = 0xc000, PTEN0 = 1, RW_E = 0x0700;   // (PMCON3's PTWREN and PTRDEN; PMCON4's; PMCSxCF's WRSP, RDSP and SM)
+const LCD_SAID = "the LCD takes nothing from the parallel port: its RS is on PMA0, its R/W on PMRD and its E on PMWR, all enabled (PMCON4's PTEN0; PMCON3's PTRDEN and PTWREN), a direction and an enable, active high (PMCSxCF's SM, RDSP and WRSP)";
 
 export class Pmp {
   constructor(mcu) {
@@ -36,7 +40,7 @@ export class Pmp {
   base(k) { const bs = this.mcu.get(CS[k].BS); return ((bs >> 7) << 15) | ((bs >> 3) & 1) << 11; }
 
   /** A device on chip select cs (1, 2, or 'any': a device with no chip select, its strobe any cycle's): its
-   *  write(address, byte) and read(address) -> byte. */
+   *  write(address, byte) and read(address) -> byte; rwE: it has a direction (PMRD) and an enable (PMWR), not two strobes. */
   attach(cs, device) { this.devices.push({ cs, ...device }); }
 
   // the EDS address's chip select (2 from its base, else 1 from its) and its offset; null outside both
@@ -63,9 +67,11 @@ export class Pmp {
   }
 
   cycle(cs, offset, v) {
+    const { mcu } = this, rwE = (mcu.get(PMCON3) & STROBES) === STROBES && (mcu.get(PMCON4) & PTEN0) !== 0 && (mcu.get(CS[cs - 1].CF) & RW_E) === RW_E;
     let r = 0;
     for (const dev of this.devices) if (dev.cs === cs || dev.cs === 'any') {
-      if (v == null) r = dev.read?.(offset) ?? 0; else dev.write?.(offset, v);
+      if (dev.rwE && !rwE) mcu.cpu.say('warning', LCD_SAID, 'pmp-lcd');
+      else if (v == null) r = dev.read?.(offset) ?? 0; else dev.write?.(offset, v);
     }
     if ((this.mcu.get(PMCON1) & 3) === 1) this.mcu.cpu.raise(IRQ);
     return r & 0xff;

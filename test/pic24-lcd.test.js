@@ -81,7 +81,8 @@ test('#10684 regression: in 4-bit mode a character read back is one character\'s
 });
 
 // the EPMP in master mode with CS1 at EDS 0x020000 (PMCS1BS 0x0200): EA 0x8000 with DSxPAG 4 is RS 0, 0x8001 RS 1
-const PMP_ON = ['mov #0x0200, w0', 'mov w0, 0x0132', 'mov #0x8300, w0', 'mov w0, 0x0128', 'mov #4, w0', 'mov w0, 0x0032', 'mov w0, 0x0034', 'mov #0x8000, w1'];
+// its three pins the port's (PMCON3 0xC000, PMCON4 1), a direction and an enable, active high (PMCS1CF 0x0700)
+const PMP_ON = ['mov #0x0200, w0', 'mov w0, 0x0132', 'mov #0x0700, w0', 'mov w0, 0x0130', 'mov #0xc000, w0', 'mov w0, 0x012c', 'mov #1, w0', 'mov w0, 0x012e', 'mov #0x8300, w0', 'mov w0, 0x0128', 'mov #4, w0', 'mov w0, 0x0032', 'mov w0, 0x0034', 'mov #0x8000, w1'];
 const SEND = (v, rs) => [`mov #${v}, w0`, 'call busy', `mov.b w0, [w1+${rs}]`];
 
 test('#5481 a program printing two lines on the Explorer 16/32\'s LCD through the EPMP, polling its busy flag', async () => {
@@ -97,6 +98,21 @@ test('#5481 a program printing two lines on the Explorer 16/32\'s LCD through th
   assert.ok(runUntil(cpu, labels.done, 2e6));
   assert.deepEqual(board.lcd.lines(), ['Silinx PIC24    ', 'Explorer 16/32  ']);
   assert.deepEqual(cpu.log, []);
+});
+
+test('#11228 the LCD takes nothing where a pin of its is not the port\'s, or its R/W and its E are not driven as its own; said once', async () => {
+  const said = "the LCD takes nothing from the parallel port: its RS is on PMA0, its R/W on PMRD and its E on PMWR, all enabled (PMCON4's PTEN0; PMCON3's PTRDEN and PTWREN), a direction and an enable, active high (PMCSxCF's SM, RDSP and WRSP)";
+  const lcdWith = async (con3, con4, cf) => {
+    const { dev, cpu } = await deviceWith(['bra $'], { config: FWDT_OFF }), board = new Explorer1632(dev);
+    for (const [a, v] of [[0x0132, 0x0200], [0x0130, cf], [0x012c, con3], [0x012e, con4], [0x0128, 0x8300], [0x0032, 4], [0x0034, 4]]) cpu.wr(a, v, 0);
+    cpu.wr(0x8000, 0x0c, 1); cpu.wr(0x8001, 0x41, 1); cpu.rd(0x8000, 1);
+    return [board.lcd.on, cpu.log.map((l) => l.text)];
+  };
+  assert.deepEqual(await lcdWith(0xc000, 1, 0x0700), [true, ['the LCD was written while busy (its busy flag set): the write is ignored']]);
+  for (const [what, con3, con4, cf] of [
+    ['the examples\' before: nothing but the port on', 0, 0, 0], ['no pin', 0, 0, 0x0700], ['no R/W', 0x8000, 1, 0x0700], ['no E', 0x4000, 1, 0x0700], ['no RS', 0xc000, 0, 0x0700],
+    ['two strobes', 0xc000, 1, 0x0600], ['its E active low', 0xc000, 1, 0x0300], ['its R/W the other way', 0xc000, 1, 0x0500],
+  ]) assert.deepEqual(await lcdWith(con3, con4, cf), [false, [said]], what);
 });
 
 test('#5481 the EPMP: off, an EDS access is nothing (said); a word is two byte cycles, the low first; IRQM 01\'s interrupt', async () => {
