@@ -17,6 +17,10 @@
 //   write(rel, data)              the file written, whole or not at all: { converted }, or nothing
 //   before(), after()             the project as it is before the write and, to be changed and saved, after it
 //   save(project)                 its description saved
+//   movable(moves)                (optional) refuses a bench with devices renamed or taken off, before it is written: a
+//                                 process of the project runs
+//   devicesMoved(moves)           (optional) its bench written with devices renamed or taken off: what is kept by their
+//                                 names, their builds, follows them (#11296, core/bench-device-moves.js)
 // or, for its description (writeDescription):
 //   writeBench(text), writeJson(json)   the bench and silinx.json written; the bench again as it was, silinx.json not written
 // A step that fails has the ones before it taken back, and the error says so (core/take-back.js, #9761).
@@ -75,6 +79,8 @@ export async function writeOver(at, rel, data, text, { ifMatch = null } = {}) {
   // (its bench: the project as it was read with it, its single device's settings kept in its silinx.json if the part that
   // held them goes, #7191)
   const bench = rel === BENCH_PATH, before = bench ? await at.before() : null;
+  const moves = bench && at.devicesMoved ? (await import('./bench-device-moves.js')).deviceMoves(was, text) : null;
+  if (moves) await at.movable?.(moves);
   return takenBack(async undo => {
     const back = await at.keep?.(rel);
     const { converted } = await at.write(rel, data) ?? {};
@@ -85,6 +91,8 @@ export async function writeOver(at, rel, data, text, { ifMatch = null } = {}) {
     const left = bench ? (await import('./device-settings.js')).leftSettings(was, text, before) : null;
     if (left) Object.assign(pj, left);
     if (registerWritten(pj, rel) || left) await at.save(pj);
+    // (last, once the bench and the description are written: a write that fails leaves the builds under the names it has)
+    if (moves) await at.devicesMoved(moves);
     return { converted };
   });
 }

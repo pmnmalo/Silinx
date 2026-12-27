@@ -419,7 +419,7 @@ function oneAtATime(ops, S) {
   };
 }
 /** The API's project calls on the store `getStore()` returns (the one in use). */
-export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {}) {
+export function projectOps(getStore, examples = {}, { beforeMigrate = null, devicesMovable = null, devicesMoved = null } = {}) {
   const S = () => getStore();
   // silinx.json read through its migrations (#5907: in memory) and written in this Silinx's version, a version of the
   // project kept before its first save in it (beforeMigrate, as a document's, #5906)
@@ -602,6 +602,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         keep: async rel => { const was = await S().readBinary(name, rel) ?? known; return () => (was === null ? S().removePath(name, rel) : S().writeFile(name, rel, was, { over: text })); },
         write: (rel, d) => S().writeFile(name, rel, d, { over: known }),
         save: json => saveJson(name, json),
+        movable: moves => devicesMovable?.(name, moves),
+        ...(devicesMoved ? { devicesMoved: moves => devicesMoved(name, moves) } : {}),
       }, path, data, text, { ifMatch });
       return { ok: true, tag: textTag(text), ...(converted ? { converted } : {}) };
     },

@@ -10,7 +10,7 @@ export function localPynqOverlay({ store, load, addJob, jobId, buildOf, buildFil
     const { json, files } = await load(name), paths = Object.keys(files), bench = benchFileOf(paths);
     const { node, error } = pynqNode(name, json, paths, bench ? files[bench] : null, id);
     if (error) throw new Error(error);
-    const job = addJob({ id: jobId(), kind: 'pynq', status: 'running', lines: [], next: 0, error: null });
+    const job = addJob({ id: jobId(), kind: 'pynq', project: name, status: 'running', lines: [], next: 0, error: null });
     const push = (l) => { job.lines.push(l); job.next = job.lines.length; };
     push(`${PYNQ_NAME}: ${node.id}`);
     const write = async () => {

@@ -1,0 +1,51 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The builds of a project's devices in the browser edition as its bench is written (#11296, as the local server's
+// server/device-builds.js): a renamed device's moved with it, a removed one's gone; in this session's build, and in the
+// project's storage (its records, and in a workspace folder its outputs). Loaded when a bench so written is.
+import { REWRITTEN, busyProblem, deviceBuildDir, movedByName, movingDir, namedInBuild, notMoved, rewritten } from '../../core/bench-device-moves.js';
+
+/** Refused: devices renamed or taken off (`moves`) while one of `jobs` runs for the project `name`. */
+export function movable(name, moves, jobs) {
+  const why = busyProblem(name, moves, jobs.some((j) => j.status === 'running' && String(j.project ?? '').toLowerCase() === name.toLowerCase()));
+  if (why) throw Object.assign(new Error(why), { status: 409 });
+}
+
+/** The builds of the project `name` after `moves` (deviceMoves'): `store` its storage, `build` this session's or none. */
+export async function moveLocalBuilds(name, moves, { store, build = null }) {
+  const { renames, drop } = moves, gone = [...drop, ...renames.map((r) => r.to)];
+  // (the storage's: all aside first, as two devices may swap their names; one with no build there: nothing to move. One that
+  // fails: all as they were)
+  const move = (a, b) => store.renamePath(name, a, b).then(() => true, (e) => { if (e.status === 404) return false; throw e; });
+  const done = [];
+  const step = async (id, a, b) => {
+    try { if (await move(a, b)) done.push([a, b]); } catch (e) {
+      for (const [x, y] of done.reverse()) await move(y, x).catch(() => {});
+      throw Object.assign(new Error(notMoved(id, e.message)), { status: 409 });
+    }
+  };
+  const all = [...new Set([...renames.map((r) => r.from), ...gone])];
+  for (const n of all) { await store.removePath(name, movingDir(n)); await step(n, deviceBuildDir(n), movingDir(n)); }
+  for (const r of renames) await step(r.from, movingDir(r.from), deviceBuildDir(r.to));
+  for (const n of all) await store.removePath(name, movingDir(n)).catch(() => {});
+  for (const r of renames) {
+    const dir = deviceBuildDir(r.to);
+    for (const f of REWRITTEN) {
+      const text = await store.readText(name, `${dir}/${f}`) ?? (await store.load(name)).files[`${dir}/${f}`];
+      // (one that cannot be written: gone, its device to be built again)
+      if (typeof text === 'string') await store.writeFile(name, `${dir}/${f}`, rewritten(f, text, r)).catch(() => store.removePath(name, `${dir}/${f}`));
+    }
+    for (const [a, b] of namedInBuild(r)) await move(`${dir}/${a}`, `${dir}/${b}`).catch(() => {});
+  }
+  if (build) {
+    const files = {};
+    for (const [k, v] of Object.entries(build.files)) {
+      const r = renames.find((x) => k.startsWith(`${deviceBuildDir(x.from)}/`));
+      if (r) {
+        const f = k.slice(deviceBuildDir(r.from).length + 1), named = namedInBuild(r).find(([a]) => a === f)?.[1] ?? f;
+        files[`${deviceBuildDir(r.to)}/${named}`] = typeof v === 'string' ? rewritten(f, v, r) : v;
+      } else if (!gone.some((n) => k.startsWith(`${deviceBuildDir(n)}/`))) files[k] = v;
+    }
+    build.files = files;
+    if (build.nodeReports) build.nodeReports = movedByName(build.nodeReports, moves);
+  }
+}

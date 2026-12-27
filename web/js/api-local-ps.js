@@ -30,7 +30,7 @@ export function localPsProgram({ store, load = (name) => store().load(name), add
     if (r.error) throw new Error(r.error);
     const prog = await psProgramIrq(r.node, paths, (f) => p.files[f] ?? '');
     if (prog.error) throw new Error(prog.error);
-    const job = addJob({ id: jobId(), kind: 'ps', status: 'running', lines: [], next: 0, error: null });
+    const job = addJob({ id: jobId(), kind: 'ps', project: name, status: 'running', lines: [], next: 0, error: null });
     const push = (l) => { job.lines.push(l); job.next = job.lines.length; };
     const ctl = new AbortController();
     job.cancel = () => ctl.abort();
