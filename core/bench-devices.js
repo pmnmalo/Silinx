@@ -12,6 +12,7 @@ import { versionField } from './doc-envelope.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { projectBenchModel } from './project-bench-model.js';
 import { nodeDevice, nodeProject } from './bench-fpga-project.js';
+import { isFpga } from './bench-constraints.js';
 
 // the circuits among a project's texts (a bench's sub-circuits' devices, #7716), or null when there is none
 const circuitTexts = (texts) => { const c = Object.entries(texts).filter(([f]) => /\.circ\.json$/i.test(f)); return c.length ? Object.fromEntries(c) : null; };
@@ -166,9 +167,9 @@ export function pathProject(pj, path, at = {}) {
   if (!nodes) return { project: pj, node: null, kind: 'fpga', refusal: null };
   const none = { ...pj, board: null, device: null }, of = (n) => nodeProject(pj, n, n.constraints ?? null);
   const own = nodes.find((n) => relInNode(path, n.id) != null);
-  if (own) return { project: own.kind === 'fpga' ? of(own) : none, node: own.id, kind: deviceKind(own), refusal: null };
+  if (own) return { project: isFpga(own) ? of(own) : none, node: own.id, kind: deviceKind(own), refusal: null };
   if (!inLibrary(path)) return { project: none, node: null, kind: 'bench', refusal: null };
-  const fpgas = nodes.filter((n) => n.kind === 'fpga'), name = String(path).split('/').pop().replace(/\..*$/, '').toLowerCase();
+  const fpgas = nodes.filter(isFpga), name = String(path).split('/').pop().replace(/\..*$/, '').toLowerCase();
   const listing = fpgas.filter((n) => (n.modules ?? []).some((m) => String(m).toLowerCase() === name)), users = listing.length ? listing : fpgas;
   const targets = new Set(users.map((n) => JSON.stringify([n.board ?? null, nodeDevice(n)])));
   return { project: targets.size === 1 ? of(users[0]) : none, node: null, kind: 'library', refusal: targets.size === 1 ? null

@@ -10,6 +10,7 @@ import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub } from '../core/import-source.js';
 import { ipRefusal, pathProject, severalNodes } from '../core/bench-devices.js';
+import { isFpga } from '../core/bench-constraints.js';
 import { benchFileOf } from '../core/bench-doc.js';
 import { benchTexts } from './bench-texts.js';
 const mhzText = x => `${(+x).toFixed(3).replace(/\.?0+$/, '')} MHz`;
@@ -20,7 +21,7 @@ const mhzText = x => `${(+x).toFixed(3).replace(/\.?0+$/, '')} MHz`;
 async function deviceOf(name, { location, edit, type, label }) {
   const pj = await readProject(name), files = await P.fileTree(name), at = { files, texts: await benchTexts(name, files, benchFileOf(files)) };
   if (edit === undefined && location === undefined) {
-    const fpgas = severalNodes(pj, at)?.filter(n => n.kind === 'fpga').map(n => n.id);
+    const fpgas = severalNodes(pj, at)?.filter(isFpga).map(n => n.id);
     if (fpgas && !fpgas.length) throw toolError(`${label}: the bench of '${name}' has no FPGA`);
     if (fpgas?.length > 1) throw toolError(`location: the bench has several FPGAs (${fpgas.join(', ')}): say whose folder it goes to (${fpgas[0]}/src)`);
     if (fpgas) location = `${fpgas[0]}/src`;
