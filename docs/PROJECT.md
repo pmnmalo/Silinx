@@ -1563,6 +1563,9 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - after such a command, an open document with no changes of its own shows the branch's file, with no question, and one of a
   file the branch does not have, or the pull deletes, is closed. In the browser edition, a file the command changes or
   deletes that is edited and saved while GitHub's files come is a conflict: nothing is pulled, and the edit stays (#9524).
+- Pull from GitHub, Switch Branch… and Merge Branch… refused because they would write over files not committed name those
+  files (#11357): the first five and how many more there are, in the console and in the MCP's answer. The hint says to
+  commit them, then to give the same command again; for new files, moving or deleting them serves too. Nothing is changed.
 - Git through GitHub's API in the browser edition (`core/git-rest.js`) carries a workspace folder's files byte for byte
   (#10085): a file that is no UTF-8 text (a picture, a source in Latin-1) is compared, committed, cloned and pulled as
   its bytes. A Latin-1 source changed on both sides is merged by its lines and written in Latin-1; a picture changed on

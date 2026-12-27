@@ -49,6 +49,7 @@ const MADE = {
 };
 // the exports that make no line of the page's console → why
 const NOT_LINES = { stateWord: 'a word', betweenWord: 'a word', changesFirst: 'a list', conflictCount: 'a count', shortCommit: 'a commit',
+  someFiles: 'a list', overwrittenFiles: 'a git failure\'s, in English with its hint (logGitError)',
   betweenText: 'the MCP\'s alone', branchesText: 'the MCP\'s alone', hunkLines: 'the MCP\'s alone' };
 
 test('every line core/git-messages.js makes for the console has its Portuguese; a new export is refused until it is here', () => {
