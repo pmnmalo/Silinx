@@ -48,7 +48,7 @@ Not part of `npm test` (it needs the network once).
 | interface-memory-lmem-2rw | C++ | pass | pass | pass | 16483 |  |
 | interface-memory-manual-burst-manual-burst-example-auto-burst-inference-failure | C++ | pass | pass | pass | 5712 |  |
 | interface-memory-manual-burst-manual-burst-example-manual-burst-inference-success | C++ | pass | pass | pass | 5712 |  |
-| interface-memory-manual-burst-manual-burst-with-conditionals | C++ | pass | pass | pass | 6862 |  |
+| interface-memory-manual-burst-manual-burst-with-conditionals | C++ | pass | pass | pass | 5669 |  |
 | interface-memory-max-widen-port-width | C++ | pass | pass | pass | 97 |  |
 | interface-memory-ram-uram | C++ | pass | pass | pass | 10-19 |  |
 | interface-memory-rom-lookup-table-math | C++ | pass | pass | pass | 2 |  |
@@ -88,7 +88,7 @@ Not part of `npm test` (it needs the network once).
 | pipelining-functions-function-instantiate | C++ | pass | pass | pass | - |  |
 | pipelining-functions-hier-func | C++ | pass | pass | pass | - |  |
 | pipelining-loops-imperfect-loop | C++ | pass | pass | pass | 563 |  |
-| pipelining-loops-perfect-loop | C++ | pass | pass | pass | 1723 |  |
+| pipelining-loops-perfect-loop | C++ | pass | pass | pass | 543 |  |
 | pipelining-loops-using-free-running-pipeline | C++ | pass | pass | pass | 107 |  |
 | task-level-parallelism-control-driven-channels-autorestart | C++ | pass | pass | pass | 172 |  |
 | task-level-parallelism-control-driven-channels-merge-split-merge-load-balance | C++ | pass | pass | pass | 92 |  |
@@ -142,7 +142,7 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 | interface-memory-lmem-2rw | pass / pass | pass / pass | same | 13-14513 / 16483 | - |
 | interface-memory-manual-burst-manual-burst-example-auto-burst-inference-failure | pass / pass | pass / pass | same | - / 5712 | VITIS_LOOP_24_1 1 / 1 |
 | interface-memory-manual-burst-manual-burst-example-manual-burst-inference-success | pass / pass | pass / pass | same | - / 5712 | VITIS_LOOP_29_1 1 / 1 |
-| interface-memory-manual-burst-manual-burst-with-conditionals | pass / pass | pass / pass | same | 1663-1073743492 / 6862 | VITIS_LOOP_29_1 4 / 7 |
+| interface-memory-manual-burst-manual-burst-with-conditionals | pass / pass | pass / pass | same | 1663-1073743492 / 5669 | VITIS_LOOP_29_1 4 / 7 |
 | interface-memory-max-widen-port-width | pass / pass | pass / pass | same | 81 / 97 | VITIS_LOOP_26_1 1 / 1 |
 | interface-memory-ram-uram | pass / pass | skip / pass | - | - / 10-19 | - |
 | interface-memory-rom-lookup-table-math | pass / pass | pass / pass | same | 6 / 2 | - |
@@ -182,7 +182,7 @@ Vitis HLS (xilinx/vitis-hls:2025.2, xc7a35tcpg236-1) against Silinx HLS: the C s
 | pipelining-functions-function-instantiate | pass / pass | pass / pass | same | 0 / - | - |
 | pipelining-functions-hier-func | pass / pass | pass / pass | same | 0 / - | - |
 | pipelining-loops-imperfect-loop | pass / pass | pass / pass | same | 405 / 563 | LOOP_I_LOOP_J 1 / - |
-| pipelining-loops-perfect-loop | pass / pass | pass / pass | same | 405 / 1723 | LOOP_I_LOOP_J 1 / - |
+| pipelining-loops-perfect-loop | pass / pass | pass / pass | same | 405 / 543 | LOOP_I_LOOP_J 1 / - |
 | pipelining-loops-using-free-running-pipeline | pass / pass | pass / pass | same | 190 / 107 | VITIS_LOOP_63_1 1 / - |
 | task-level-parallelism-control-driven-channels-autorestart | pass / pass | pass / pass | same | 303-306 / 172 | Loop0 2 / - |
 | task-level-parallelism-control-driven-channels-merge-split-merge-load-balance | pass / pass | pass / pass | same | 66 / 530 | VITIS_LOOP_21_1 1 / - |

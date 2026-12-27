@@ -131,14 +131,16 @@ export const pipelineMethods = {
   accessesMem(x) { let hit = false; walk(x, (n) => { if (this.isMem(n)) hit = true; return !hit; }); return hit; },
   /** An if a pipelined loop makes in one state (flatIf): its memories' reads made before it whatever its condition (a
    *  read has no effect), so none in its branches may read what it writes first (a variable it assigns in an index,
-   *  a memory it writes); a memory written once in it; a stream read or written once in it, as a statement of its
+   *  a memory it writes); a memory written once in it, or once in each branch of an if (#2247); a stream read or written once in it, as a statement of its
    *  own (made only if it runs it); no loop, no other call. */
   flatOk(s) {
     let ok = true;
     const w = written(s, (n) => this.fifoOp(n)), wrote = new Set(), targets = new Set(), streams = new Set();
     const target = (n) => (n.kind === 'assign' ? n.l : n.kind === 'postfix' || (n.kind === 'unary' && (n.op === '++' || n.op === '--')) ? n.e : null);
     let ops = 0, stmts = 0;
-    walk([s.then, s.else], (n) => {
+    // (the memories written on the way run here, a branch's not the other's)
+    const see = (x, way) => walk(x, (n) => {
+      if (n.kind === 'if') { see(n.cond, way); const a = new Set(way), b = new Set(way); see(n.then, a); see(n.else, b); [...a, ...b].forEach((m) => way.add(m)); return false; }
       if (this.fifoStmt1(n)) stmts++;
       const op = this.fifoOp(n);
       if (isLoop(n) || (n.kind === 'call' && op == null)) ok = false;
@@ -146,9 +148,10 @@ export const pipelineMethods = {
       if ((this.isMem(n) && (this.slots.get(n.e.name).group || this.slots.get(n.e.name).banks)) || (op != null && this.slots.get(n.callee.e.name).group)) ok = false;
       if (op === 'read' || op === 'write') { ops++; if (streams.has(n.callee.e.name)) ok = false; streams.add(n.callee.e.name); }
       const t = target(n);
-      if (t && this.isMem(t)) { if (wrote.has(t.e.name)) ok = false; wrote.add(t.e.name); targets.add(t); }
+      if (t && this.isMem(t)) { if (way.has(t.e.name)) ok = false; way.add(t.e.name); wrote.add(t.e.name); targets.add(t); }
       return ok;
     });
+    see({ ...s, cond: null }, new Set());
     if (!ok || ops !== stmts || [...w].some((v) => v === null)) return false;
     walk([s.then, s.else], (n) => {
       if (this.isMem(n) && !targets.has(n) && (wrote.has(n.e.name) || [...named(n.i)].some((v) => w.has(v)))) ok = false;
@@ -167,6 +170,8 @@ export const pipelineMethods = {
    *  write of a memory and each access of a stream in it made only if it runs it. Returns the last block. */
   flatIf(s, cur, mk, lp) {
     const at = { cur, next: () => { const nb = mk(lp); at.cur.term = { goto: nb }; at.cur = nb; } };
+    // (its branches write no variable an index names, nor a memory they read, flatOk's: so an element is read once in it)
+    if (!this.hasSide(s.cond)) at.same = new Map();
     const writes = [];
     const low = (x) => {
       if (!x || !this.hasMem(x)) return x;
