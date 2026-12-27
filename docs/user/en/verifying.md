@@ -281,6 +281,8 @@ Device* (the Silinx toolchain):
 3. **Analyze Design Using the Logic Analyzer** arms the capture over the board's JTAG cable, waits for the trigger and
    reads the samples back. They open in the waveform viewer, a wave for each signal watched, the cursor on the
    trigger. **View the Last Capture** opens it again (`build/capture.json`).
+   A trigger that does not come in 10 s leaves the capture armed on the board: run it again, and it asks whether to wait for
+   that one again or to arm a new one.
 
 On a bench of several devices each FPGA has its own logic analyzer, in its own processes: its settings, its board (told by
 its USB serial number when two are of one kind: *Identify…*) and its last capture (`build/nodes/<device>/capture.json`).

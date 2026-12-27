@@ -76,6 +76,8 @@ export const CONSOLE_PT = {
   'Analyze Design Using the Logic Analyzer: the project has no capture: Logic Analyzer Settings first.': 'Analisar o Projeto com o Analisador Lógico: o projeto não tem captura: primeiro as Definições do Analisador Lógico.',
   'Analyze Design Using the Logic Analyzer: the device has no capture: Logic Analyzer Settings first.': 'Analisar o Projeto com o Analisador Lógico: o dispositivo não tem captura: primeiro as Definições do Analisador Lógico.',
   'Analyze Design Using the Logic Analyzer: the design has no top module that elaborates: correct it first (Check Syntax).': 'Analisar o Projeto com o Analisador Lógico: o projeto não tem um módulo de topo que elabore: corrija-o primeiro (Verificar Sintaxe).',
+  'Logic analyzer: waiting again for the capture armed on the board…': 'Analisador lógico: de novo à espera da captura armada na placa…',
+  'Logic analyzer: run Analyze Design Using the Logic Analyzer again to wait for its trigger again, or to arm a new capture.': 'Analisador lógico: corra de novo Analisar o Projeto com o Analisador Lógico para esperar outra vez pelo seu disparo, ou para armar uma nova captura.',
   'Logic analyzer: arming the capture on the board…': 'Analisador lógico: a armar a captura na placa…',
   'View the Last Capture: no capture yet: Analyze Design Using the Logic Analyzer first.': 'Ver a Última Captura: ainda não há captura: primeiro Analisar o Projeto com o Analisador Lógico.',
   'the Silinx server is not running (start it with: node bin/silinx.js serve)': 'o servidor do Silinx não está a correr (inicie-o com: node bin/silinx.js serve)',

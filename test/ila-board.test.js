@@ -107,6 +107,13 @@ test('the MCP tool capture on blinky: the samples around the trigger, build/capt
   assert.equal((await call('capture', { project: 'b' })).text, 'capture: The board\'s core is not this capture\'s: 12 bit(s) x 64 samples, not 9 x 16: Implement the design with its capture and program the board again.');
   process.env.SILINX_ILA_STUB = JSON.stringify({ width: 9, depth: 16, fill: 1e9, samples: [] });
   assert.equal((await call('capture', { project: 'b', timeout_s: 0.2 })).text, 'capture: The trigger has not come in 0.2 s: the capture stays armed (run capture with arm: false to wait again).');
+  // (waited for again: the capture armed before, no new one, #11360; a board programmed since has none)
+  process.env.SILINX_ILA_STUB = JSON.stringify({ width: 9, depth: 16, fill: 2, armed: true, samples: samples.map(hex) });
+  const again = await ok('capture', { project: 'b', arm: false, timeout_s: 5 });
+  assert.equal(again.text.split('\n')[0], 'Triggered (2 polls); reading 16 samples.');
+  assert.doesNotMatch(again.text, /Armed|WARNING|ERROR/);
+  process.env.SILINX_ILA_STUB = JSON.stringify({ width: 9, depth: 16, samples: [] });
+  assert.equal((await call('capture', { project: 'b', arm: false, timeout_s: 0.2 })).text, 'capture: No capture is armed on the board: arm a new one.');
   assert.equal((await call('capture', { project: 'b', timeout_s: 0 })).text, 'capture: timeout_s: at least 0.1');   // (the HTTP route's limits too, #4753)
 });
 

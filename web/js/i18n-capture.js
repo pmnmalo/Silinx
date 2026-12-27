@@ -14,6 +14,10 @@ export const CAPTURE_PT = {
   'the first sample': 'a primeira amostra',
   // the processes (Configure Target Device) and the settings' dialog (web/js/capture-ui.js)
   'Analyze Design Using the Logic Analyzer': 'Analisar o Projeto com o Analisador Lógico',
+  // (a capture still armed, its trigger not come, #11360)
+  'The last capture is still armed on the board: wait for its trigger again, or arm a new capture?': 'A última captura continua armada na placa: esperar de novo pelo seu disparo, ou armar uma nova captura?',
+  'Wait Again': 'Esperar de Novo',
+  'Arm a New Capture': 'Armar uma Nova Captura',
   'Logic Analyzer Settings': 'Definições do Analisador Lógico',
   'View the Last Capture': 'Ver a Última Captura',
   'Signals to watch:': 'Sinais a observar:',

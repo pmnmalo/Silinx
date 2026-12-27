@@ -155,7 +155,10 @@ export const CAPTURE_TOOLS = [
       const { captureProject } = await import('./ila-board.js');
       const log = [];
       let r;
-      try { r = await captureProject(name, { arm, timeoutMs: timeout * 1000, device, node, log: l => log.push(l), link }); } catch (e) { throw toolError(e.message); }
+      try { r = await captureProject(name, { arm, timeoutMs: timeout * 1000, device, node, log: l => log.push(l), link }); } catch (e) {
+        const { staysArmed } = await import('../core/ila-link.js');
+        throw toolError(staysArmed(e.message) ? `${e.message} (run capture with arm: false to wait again).` : e.message);
+      }
       const { capture: c } = r, at = c.trigger, from = Math.max(0, at - 2), to = Math.min(c.depth, at + 3);
       const around = c.probes.map(p => `  ${p.path}: ${p.samples.slice(from, to).map(v => BigInt(v).toString(10)).join(' ')}`);
       return {
