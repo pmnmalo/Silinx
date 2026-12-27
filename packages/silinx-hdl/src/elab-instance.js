@@ -51,10 +51,37 @@ const sameValue = (a, { val: b }) => (a?.str ?? null) === (b?.str ?? null) && a?
 
 // The localparams, types and functions among decls, which a Verilog parameter written after them may use (#11166): declared for it
 // with nothing said; they are bound again with the module's other declarations, which tells their errors.
-function declareBefore(E, decls) {
+function declareBefore(E, decls, shapes) {
   const { diags } = E.ctx.design, n0 = diags.length;
-  for (const d of decls) if (['const', 'type', 'function'].includes(d.kind)) { try { bindDecl(E, d); } catch (e) { if (!(e instanceof ElabError || e instanceof SimError)) throw e; } }
+  for (const d of decls) if (['const', 'type', 'function'].includes(d.kind)) { shapes.of = d; try { bindDecl(E, d); } catch (e) { if (!(e instanceof ElabError || e instanceof SimError)) throw e; } }
   diags.length = n0;
+}
+
+// The types of the ports and signals of a Verilog module mod, for what is bound before they are, a parameter or a localparam: $bits(r),
+// $size(r)… of those declared before it (#11252), nothing of their values. of: what is being bound (a declaration, a parameter);
+// within(IE, arg): IE with the names of the expression arg that are such a port or signal
+function shapesOf(E, mod) {
+  const outer = E.sc.parent, known = new Map();
+  for (const x of [...mod.ports, ...mod.decls.filter(d => d.kind === 'signal')]) if (x.type && !known.has(x.name)) known.set(x.name, x);
+  const place = x => (x.loc?.line ?? 0) * 1e6 + (x.loc?.col ?? 0), shapes = { of: null };
+  // (the declarations in their order; a port by its place in the file)
+  const before = x => {
+    const of = shapes.of, i = mod.decls.indexOf(x), j = mod.decls.indexOf(of);
+    return i < 0 || (j < 0 && !mod.params.includes(of)) ? place(x) < place(of) : i < (j < 0 ? of.after ?? 0 : j);
+  };
+  shapes.within = (IE, arg) => {
+    let sc = null;
+    if (!shapes.of) return IE;   // (all are declared: a name still not known had an error of its own)
+    walk(arg, e => {
+      const x = e.op === 'ref' ? known.get(e.name) ?? known.get(e.name.split(/[.[]/)[0]) : null, has = x && IE.sc.lookup(x.name);   // (s.h: a member)
+      if (!x || sc?.get(x.name) || (has && has !== outer?.lookup(x.name)) || !before(x)) return;
+      const was = shapes.of;
+      shapes.of = x;
+      try { const t = elabType(E, x.type); (sc ??= new Scope(IE.sc)).def(x.name, { kind: 'sig', sig: { name: x.name, path: x.name, t, inst: E.inst }, t }); } finally { shapes.of = was; }
+    }, NOT_LOC);
+    return sc ? { ...IE, sc } : IE;
+  };
+  return shapes;
 }
 
 // The specparams that the value of a Verilog parameter or localparam names, each an error (#11232, IEEE 1800-2017 6.20.5: a
@@ -102,9 +129,12 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
     diags.length = n0;
   }
   // parameters / generics
+  const shapes = shapesOf(E, mod);
+  if (mod.lang === 'verilog') E.shapes = shapes;
   let declared = 0;
   for (const p of mod.params) {
-    if (p.after > declared) { declareBefore(E, mod.decls.slice(declared, p.after)); declared = p.after; }
+    if (p.after > declared) { declareBefore(E, mod.decls.slice(declared, p.after), shapes); declared = p.after; }
+    shapes.of = p;
     // given: set by the instance (generic map / #(…)), or by its component's default (then the expression, byDefault), not the default
     let entry, given = false;
     E.at = p.loc?.line ? p.loc : undefined;   // (for diagnostics without a location, #16)
@@ -151,7 +181,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   const ports = () => { for (const p of mod.ports) safe(E, p.loc, () => elabPort(E, p, portConns.get(p.name))); };
   if (mod.lang === 'vhdl') ports();
   for (const d of funcs) safe(E, d.loc, () => bindDecl(E, d));
-  for (const d of early) safe(E, d.loc, () => bindDecl(E, d));
+  for (const d of early) { shapes.of = d; safe(E, d.loc, () => bindDecl(E, d)); }
   if (mod.lang !== 'vhdl') ports();
   // Silinx's own netlist primitives (core/unisim.js) run as native processes (core/native.js)
   if (String(mod.file || '').startsWith('<silinx>/')) {

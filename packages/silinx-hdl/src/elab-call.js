@@ -182,6 +182,9 @@ function castOf(a, t) {
   return fold({ k: 'conv', a, ext: a.t.s, cast: true, t });
 }
 
+// what asks for the type of its first argument alone
+const SHAPE_OF = new Set(['$bits', '$left', '$right', '$low', '$high', '$size', '$increment', '$dimensions', '$unpacked_dimensions']);
+
 export function bindVlogCall(E, e, expect, loc) {
   const name = e.name;
   if (name === 'process::self') return svClasses(ElabError, loc).processSelf(e.args, loc);   // (#8665)
@@ -194,6 +197,7 @@ export function bindVlogCall(E, e, expect, loc) {
   if (sm?.assign) throw new ElabError(`${sm.node.k === 'svq' ? ({ assoc: 'an associative array' }[sm.node.args[0].t.kind] ?? (sm.node.args[0].t.dyn ? 'a dynamic array' : 'a queue')) : 'a string'}'s ${name.slice(name.lastIndexOf('.') + 1)}() changes it: a statement, not a value`, loc);
   if (sm) return sm.node;
   if (name[0] === '$') {
+    if (E.shapes && SHAPE_OF.has(name) && e.args[0]) E = E.shapes.within(E, e.args[0]);   // (#11252)
     const A = i => bindTo(E, e.args[i], null, loc);   // (each self-determined)
     // the type of an argument that may be a type's name ($bits(my_t))
     const T = i => { const a = e.args[i]; if (a?.op === 'type') return elabType(E, a.type); const te = a?.op === 'ref' ? E.sc.lookup(a.name) : null; return te?.kind === 'type' ? te.t : A(i).t; };
