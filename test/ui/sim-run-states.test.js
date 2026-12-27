@@ -32,7 +32,7 @@ const act = (page, dev, name, type = 'dblclick') => page.eval((d, n, t) => {
   const r = [...document.querySelectorAll('#task-sim-page .tree li > .row')].find((x) => x.getClientRects().length && x.querySelector(':scope > .lbl')?.textContent === n && x.parentElement.parentElement.closest('li')?.querySelector(':scope > .row > .lbl')?.textContent === d);
   r.querySelector('.lbl').dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true }));
 }, dev, name, type);
-const edit = (page, file, text) => page.eval(async (f, t) => { await window.SilinxApp.openFile(f); const d = window.SilinxApp.findDoc(`file:${f}`); d.editor.setValue(t); await window.SilinxApp.flushDoc(d); }, file, text);
+const edit = (page, file, text) => page.eval(async (f, t) => { await window.SilinxApp.openFile(f); const d = window.SilinxApp.findDoc(`file:${f}`); d.editor.setValue(t); await window.SilinxApp.saveAll(); }, file, text);
 const sim = async (page) => { await page.click('#left-tabs .tab[data-page="sim"]'); };
 const closeSims = (page) => page.eval(async () => { for (const d of [...window.SilinxApp.S.docs ?? window.Silinx.docs]) if (/^(isim|syssim):/.test(d.id)) await window.SilinxApp.closeDoc(d); });
 const setLang = (page, l) => page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), l);
@@ -113,6 +113,19 @@ uiTest('#11307 Simulate Device and Simulate Bench: their own marks, a program ed
   await waitState(page, 'MarkDevs', 'Simulate Bench', 'running');
   await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('syssim:bench.circ.json')));
   await waitState(page, 'MarkDevs', 'Simulate Bench', 'ok');
+  // a board moved on the bench, saved: nothing out of date (where things are drawn changes no result)
+  const x = () => env.server.api('GET', '/api/projects/MarkDevs/file?path=bench.circ.json', undefined, { text: true }).then((t) => JSON.parse(t).parts[1].x);
+  const from = await x();
+  await page.eval(async () => {
+    await window.SilinxApp.openFile('bench.circ.json');
+    const ed = window.SilinxApp.findDoc('circ:bench.circ.json').circuitEditor, m = structuredClone(ed.getModel());
+    m.parts[1].x += 6; ed.applyModel(m, { mine: true });
+    await window.SilinxApp.saveAll();
+  });
+  assert.equal(await x(), from + 6);
+  await sim(page);
+  await page.eval(async () => (await import('/js/sim-status.js')).loadSimStatus());
+  assert.deepEqual(await states(page), { 'MarkDevs/Simulate Bench': 'ok', 'uno/Simulate Device': 'ok' });
   const uno = await page.eval(() => window.SilinxApp.S.fileTree.find((f) => /^uno\/.*\.(ino|asm|s|c)$/i.test(f)));
   await edit(page, uno, `${await env.server.api('GET', `/api/projects/MarkDevs/file?path=${encodeURIComponent(uno)}`, undefined, { text: true })}\n`); await sim(page);
   await waitState(page, 'uno', 'Simulate Device', 'stale');
@@ -135,7 +148,7 @@ uiTest('#11307 a single device: its test bench\'s mark; one that does not compil
   await act(page, dev, 'tb : gate', 'click');
   await waitState(page, dev, 'tb : gate', 'err');
   assert.equal((await marks(page))[0][3], 'Failed: it did not start');
-  const kept = await env.server.api('GET', '/api/projects/MarkOne/file?path=build%2Fsimulation.json');
+  const kept = JSON.parse(await env.server.api('GET', '/api/projects/MarkOne/file?path=build%2Fsimulation.json', undefined, { text: true }));
   assert.deepEqual(Object.entries(kept.runs).map(([k, r]) => [k, r.state, r.at]), [['basys2/tb', 'err', null]]);
   // (written by another process, as the MCP server's simulate writes it: read again)
   await env.server.api('PUT', '/api/projects/MarkOne/file?path=build%2Fsimulation.json', JSON.stringify({ runs: { 'basys2/tb': { ...kept.runs['basys2/tb'], state: 'ok', at: 10000, finished: true } } }));
