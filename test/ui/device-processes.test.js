@@ -70,6 +70,7 @@ uiTest('#11281 two Basys2, each its own top: a device alone\'s processes under e
   // aa's source changed: aa's steps out of date, bb's as they were
   await put('aa/top.v', top(5));
   await page.reload(); await page.booted({ startup: true });
+  await page.waitFor(() => window.Silinx.project?.name === 'Pair' && document.querySelector('#left-tabs .tab[data-page="impl"]')?.getClientRects().length, [], { what: 'the project open again' });
   await page.implementation();
   await page.waitFor(() => document.querySelector('#procs li[data-proc="impl-impl-aa"] > .row .status')?.dataset.status === 'stale', [], { what: 'aa out of date' });
   assert.deepEqual([await marks(page, 'aa'), await marks(page, 'bb')], [Object.fromEntries(Object.keys(BUILT).map((k) => [k, 'stale'])), BUILT]);

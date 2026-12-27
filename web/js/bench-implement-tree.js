@@ -85,7 +85,9 @@ function sourcesSeen(id) {
 export function deviceStatus(n, row) {
   sourcesSeen(n.id);
   const now = procState.status[rowId(row, n.id)], flow = FLOW_PROCS.includes(row);
-  return deviceMark(now, flow ? plan.built?.[n.id]?.[row] : null, flow ? plan.nodes?.find(e => e.id === n.id)?.state : null);
+  // (a build with no bitstream is not built, its plan's `changed` why it is out of date all the same, #9827)
+  const e = flow ? plan.nodes?.find(x => x.id === n.id) : null;
+  return deviceMark(now, flow ? plan.built?.[n.id]?.[row] : null, e?.changed ? 'out of date' : e?.state);
 }
 /** A run of the device `id`'s build begins: its steps' marks of before gone. */
 export function deviceRunning(id) { for (const s of FLOW_PROCS) delete procState.status[rowId(s, id)]; }
