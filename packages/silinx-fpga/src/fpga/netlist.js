@@ -69,6 +69,15 @@ export function topModule(json, top) {
   throw new Error(`netlist: which top module? (${real.map(([n]) => n).join(', ') || 'none'})`);
 }
 
+/** The netlist's text for nextpnr, without its scope_labels: nextpnr numbers a routed design's nets after the names it has read, and
+ *  one more of them would change the file with nothing in the design changed (#11325). */
+export function withoutLabels(text) {
+  if (!text.includes('"scope_labels"')) return text;
+  const j = JSON.parse(text);
+  for (const m of Object.values(j.modules ?? {})) delete m.attributes?.scope_labels;
+  return JSON.stringify(j);
+}
+
 /** Read Yosys's JSON netlist (object or text). */
 export function readYosysJson(json, { top } = {}) {
   if (typeof json === 'string') json = JSON.parse(json);
@@ -147,5 +156,6 @@ export function readYosysJson(json, { top } = {}) {
   for (const [b, k] of byBit) nets[k].name = nameOf(b, k);
   // nets that only exist as names (not connected to anything) are not needed; their ids stay
   const padCells = mod.attributes?.pad_cells;   // (the I/O buffers the design places, those with nothing to do too: #10901)
-  return { name, ports, cells, nets, ...(padCells ? { padCells: padCells.split(' ') } : {}) };
+  const labels = mod.attributes?.scope_labels;   // (the VHDL blocks' and if-generates' paths: #11603)
+  return { name, ports, cells, nets, ...(padCells ? { padCells: padCells.split(' ') } : {}), ...(labels ? { labels: labels.split(' ') } : {}) };
 }

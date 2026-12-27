@@ -31,7 +31,7 @@ import { usedOfPrimitives, overResources, overMessage } from './resource-check.j
 import { UCF, readConstraints } from './constraints.js';
 import { withPadSettings } from './pad-settings.js';
 import { withNetlistNames } from './constraint-paths.js';
-import { readYosysJson } from './fpga/netlist.js';
+import { readYosysJson, withoutLabels } from './fpga/netlist.js';
 import { backendOf } from './open-flow-backends.js';
 import { memoryStyled } from './synth-mem-style.js';
 import { netsDrivenTwice, twiceMessage } from './net-drivers.js';
@@ -192,7 +192,7 @@ export async function runFlow(spec, io) {
     const text = synth ? synth.files[`${synth.top}.json`] : io.read(`open/${top}.json`);
     if (text == null) throw new StepError('no netlist: run Synthesize first', [], '');
     netlist = readYosysJson(text);
-    netlistText = text;
+    netlistText = withoutLabels(text);
     let ucf = null;
     try { ucf = constraints(); } catch (e) { throw new StepError(`the constraints cannot be read: ${e.message}`, [], 'Fix the constraints (Check Constraints).'); }
     const lost = padded?.missing ?? [];

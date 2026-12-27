@@ -26,6 +26,7 @@
 
 import { captureModule, planCapture } from './ila.js';
 import { compile, elaborate } from './compile.js';
+import { byOldName } from './util.js';
 import { primitiveSources } from './unisim.js';
 
 export const CAPTURE_TOP = 'silinx_capture_top';
@@ -92,7 +93,8 @@ function findSignal(design, path) {
   const top = design.top.path;
   const rel = String(path ?? '').trim().replace(new RegExp(`^${top}\\.`, 'i'), '');
   const want = `${top}.${rel}`.toLowerCase();
-  return rel ? design.signals.find(s => s.path.toLowerCase() === want) || null : null;
+  // (a VHDL block's by its name without the block's label too, as kept before #11325)
+  return rel ? design.signals.find(s => s.path.toLowerCase() === want) || byOldName(design.signals, design.blocks, want) : null;
 }
 // a probe's name in the core: its path, dots and brackets as underscores
 const probeName = path => path.replace(/[.[\]]+/g, '_').replace(/_+$/, '').replace(/^_+/, '') || 'p';

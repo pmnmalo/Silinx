@@ -306,3 +306,13 @@ endmodule`;
   // (sw 2 before the trigger, 3 at it: y rises; sw's later values as the bench gave them, each held 30 ns = 3 samples)
   assert.deepEqual([cap.probes.sw[1], cap.probes.sw[2], cap.probes.y[1], cap.probes.y[2]], [2n, 3n, 0n, 1n]);
 });
+
+test('#11325 a capture kept before a VHDL block\'s signals had its label: its probe, clock and condition found when the name is one signal\'s', () => {
+  const of = (body) => designOf([{ path: 't.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;
+entity top is port (clk : in std_logic; d : in std_logic_vector(3 downto 0)); end; architecture a of top is begin ${body} end;` }]);
+  const B = (l) => `${l}: block signal t : std_logic_vector(3 downto 0); signal k : std_logic; begin t <= d; k <= clk; end block;`;
+  const s = settings({ clock: 'k', probes: ['t'], trigger: { combine: 'and', conditions: [{ probe: 't', op: '=', value: 3 }] } });
+  const r = planInsertion(of(B('b1')), s);
+  assert.deepEqual([r.errors, r.probes.map((p) => p.path)], [[], ['b1.t']]);
+  assert.deepEqual(planInsertion(of(B('b1') + B('b2')), s).errors, ["The probe 't' is not a signal of the design (a signal's path below the top: count, u_ctl.state).", "The clock 'k' is not a signal of the design."]);
+});

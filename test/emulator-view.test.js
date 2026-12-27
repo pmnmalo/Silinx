@@ -67,3 +67,12 @@ test('a module\'s view: checked; changed in part; a channel cleared; an empty on
   assert.deepEqual(withEmulatorView({ name: 'p', emulator: { m: { watch: ['a'] } } }, 'm', { watch: [] }), { name: 'p' });
   assert.deepEqual(emulatorViewOf({}, 'm'), {});
 });
+
+test('#11325 a view kept before a VHDL block\'s signals had its label: found when the name is one signal\'s, else missing', () => {
+  const of = (body) => elaborate(compile([{ path: 'b.vhd', text: `library ieee; use ieee.std_logic_1164.all;
+entity b is port (c : in std_logic_vector(1 downto 0)); end; architecture a of b is begin ${body} end;` }]), 'b');
+  const B = (l) => `${l}: block signal t : std_logic_vector(1 downto 0); begin t <= c; end block;`;
+  const at = (d) => { const r = resolveEmulatorView({ watch: ['t', 'c'], scope: { ch1: 't(1)', ch2: 'c(0)' } }, d); return [r.watch.map((x) => x.name), r.ch.map((x) => x && [x.name, x.bit]), r.missing]; };
+  assert.deepEqual(at(of(B('b1'))), [['b1.t', 'c'], [['b1.t(1)', 1], ['c(0)', 0]], []]);
+  assert.deepEqual(at(of(B('b1') + B('b2'))), [['c'], [null, ['c(0)', 0]], ['t', 't(1)']]);
+});

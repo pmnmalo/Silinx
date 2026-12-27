@@ -13,6 +13,7 @@
 // configuration's rows from and onto an elaborated design's signals, the wave window's (web/js/isim-wcfg.js) and the
 // MCP's (server/mcp-wcfg.js, #2839).
 import { escXmlApos } from './escape.js';
+import { byOldName } from './util.js';
 
 const RADIX = { bin: 'BINARYRADIX', hex: 'HEXRADIX', oct: 'OCTALRADIX', udec: 'UNSIGNEDDECRADIX', sdec: 'SIGNEDDECRADIX', ascii: 'ASCIIRADIX' };
 const RADIX_OF = Object.fromEntries(Object.entries(RADIX).map(([k, v]) => [v, k]));
@@ -208,14 +209,15 @@ export function wcfgSignal(sig, { radix = 'default', expanded = false } = {}) {
 }
 
 /** A configuration's rows on a design's signals: { rows, missing } in the wave window's one level of groups (a group in
- *  a group: its members in the outer one), a signal row's sig the design's; missing: the paths the design has not. */
-export function placeWcfg(cfgRows, signals) {
+ *  a group: its members in the outer one), a signal row's sig the design's; missing: the paths the design has not.
+ *  blocks: the design's VHDL blocks, a signal of one found by the name it had without its block's label (#11325). */
+export function placeWcfg(cfgRows, signals, blocks = null) {
   const byPath = new Map(signals.map(s => [wcfgSigPath(s), s]));
   const missing = [];
   const place = (list, inGroup) => list.flatMap(r => {
     if (r.kind === 'div') return [{ kind: 'div', name: r.name }];
     if (r.kind === 'group') return inGroup ? place(r.rows, true) : [{ kind: 'group', name: r.name, expanded: r.expanded !== false, rows: place(r.rows, true) }];
-    const sig = byPath.get(r.path);
+    const sig = byPath.get(r.path) ?? byOldName(signals, blocks, String(r.path).slice(1).replace(/\//g, '.'));
     if (!sig) { missing.push(r.path); return []; }
     return [{ kind: 'sig', sig, radix: r.radix, expanded: !!r.expanded }];
   });

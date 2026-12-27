@@ -99,19 +99,23 @@ test('wcfg: a signal the design has not: said, left out (as the wave window)', a
   assert.deepEqual([l.data.signals, l.data.missing], [['clk'], ['/tb_top/gone']]);
 });
 
-test('#11367 the waves saved with a signal of a generate and of an instance in one: simulate returns them by default, by the names it takes', async () => {
+test('#11367 the waves saved with a signal of a generate, of a VHDL block and of an instance in one: simulate returns them by default, by the names it takes', async () => {
   await ok('new_project', { name: 'g', start: 'circuit' });
   await ok('write_file', { project: 'g', path: 'tb.vhd', text: `library ieee; use ieee.std_logic_1164.all;
 entity s is port (i : in std_logic); end; architecture x of s is signal k : std_logic; begin k <= i; end;
 library ieee; use ieee.std_logic_1164.all;
 entity tb is end; architecture a of tb is signal c : std_logic := '0'; begin c <= '1' after 5 ns;
-g: for i in 0 to 1 generate signal t : std_logic; begin t <= c; u: entity work.s port map (i => t); end generate; end;` });
-  const names = ['c', 'g[1].t', 'g[1].u/k'], at = { project: 'g', top: 'tb' };
+g: for i in 0 to 1 generate signal t : std_logic; begin t <= c; u: entity work.s port map (i => t); end generate;
+b1: block signal w : std_logic; begin w <= c; u: entity work.s port map (i => w); end block; end;` });
+  const names = ['c', 'g[1].t', 'g[1].u/k', 'b1.w', 'b1.u/k'], at = { project: 'g', top: 'tb' };
   await ok('save_wave_config', { ...at, rows: names });
   const l = await ok('load_wave_config', at);
   assert.deepEqual([l.data.signals, l.data.rows.map((r) => r.signal), l.data.warnings], [names, names, []]);
   const s = await ok('simulate', { ...at, time_ns: 20 });
   assert.deepEqual([Object.keys(s.data.signals), s.data.waves], [names, 'tb.wcfg']);
+  // (#11325: a file saved before the block's label was in its signals' names)
+  fs.writeFileSync(path.join(P.projectDir('g'), 'tb.wcfg'), writeWcfg({ tops: ['tb'], rows: ['/tb/w', '/tb/u/k'].map((p) => ({ kind: 'sig', path: p })), markers: [] }));
+  assert.deepEqual(Object.keys((await ok('simulate', { ...at, time_ns: 20 })).data.signals), ['b1.w', 'b1.u/k']);
 });
 
 test('wcfg: the errors', async () => {

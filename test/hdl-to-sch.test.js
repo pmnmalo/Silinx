@@ -320,7 +320,8 @@ exampleConversionTests(EXAMPLES.filter(name => name !== 'micro80-fpga'));
 // what each behavioural module becomes: the symbols drawn (the rest HDL blocks), the files written
 const EXPECT = {
   'vhdl-pkg-same-file': { kinds: { hdlblock: 10 }, moved: true, hdlPath: 'src/alu_mem.vhd', writes: ['src/alu.vhd', 'src/alu_mem.vhd'] },
-  'vhdl-two-entities': { kinds: { module: 1, hdlblock: 4 }, moved: true, hdlPath: 'src/top2.vhd', writes: ['src/two.vhd', 'src/top2.vhd'] },
+  // (its block statement one HDL block, as a generate is, #11325)
+  'vhdl-two-entities': { kinds: { module: 1, hdlblock: 3 }, moved: true, hdlPath: 'src/top2.vhd', writes: ['src/two.vhd', 'src/top2.vhd'] },
   'verilog-multi': { kinds: { slice: 1, hdlblock: 6, buf: 1 }, moved: true, hdlPath: 'src/proc.v', writes: ['src/proc.v', 'src/adder.v'] },
   'sv-enum': { kinds: { hdlblock: 3, buf: 1 }, moved: false, hdlPath: 'src/sv_fsm.sv', writes: ['src/sv_fsm.sv'] },
   'vhdl-split-files': { kinds: { hdlblock: 3 }, moved: false, hdlPath: 'src/acc_arch.vhd', writes: ['src/acc_ent.vhd', 'src/acc_arch.vhd'] },
@@ -393,6 +394,42 @@ endmodule
     const code = r.writes[r.hdlPath].split('\n');
     assert.ok(code.includes(decl) && code.includes(tap), r.writes[r.hdlPath]);
   }
+});
+
+test('#11325 a VHDL block statement is one HDL block of the schematic, with its declarations: two blocks with one name, an instance in one', async () => {
+  const sources = srcList({
+    'src/t.vhd': `library ieee; use ieee.std_logic_1164.all;
+entity t is port (a, b, c : in std_logic; y, z : out std_logic); end;
+architecture x of t is
+begin
+  b1: block
+    signal n : std_logic;
+  begin
+    n <= a and b;
+    y <= n;
+  end block;
+  b2: block
+    signal n : std_logic;
+  begin
+    u: entity work.inv port map (i => c, o => n);
+    z <= n or a;
+  end block;
+end;
+`,
+    'src/inv.vhd': 'library ieee; use ieee.std_logic_1164.all;\nentity inv is port (i : in std_logic; o : out std_logic); end;\narchitecture x of inv is begin o <= not i; end;\n',
+    'sim/tb.vhd': `library ieee; use ieee.std_logic_1164.all;
+entity tb is end; architecture x of tb is signal a, b, c : std_logic := '0'; signal y, z : std_logic; begin
+  a <= not a after 10 ns; b <= not b after 20 ns; c <= not c after 40 ns;
+  u: entity work.t port map (a => a, b => b, c => c, y => y, z => z);
+end;
+` });
+  const r = await convertModuleToSchematic({ sources, module: 't', layout });
+  assert.deepEqual([kinds(r.doc), r.warnings], [{ hdlblock: 2 }, []]);
+  assert.deepEqual(r.doc.symbols.map(s => s.hdl.split('\n')[0].trim()), ['b1: block', 'b2: block']);
+  const after = applied(sources, r), a = waves(sources, 'tb', 200000);
+  assert.deepEqual(messages(after, 'tb'), messages(sources, 'tb'));
+  assert.ok(a.waves.y.split(' ').length > 4 && a.waves.z.split(' ').length > 4, 'the test bench makes activity');
+  assert.deepEqual(waves(after, 'tb', 200000), a);
 });
 
 for (const c of CASES) {

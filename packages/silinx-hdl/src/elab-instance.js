@@ -928,8 +928,10 @@ function elabGenIf(E, it) {
   if (!c && !it.else?.length && !it.elseDecls?.length) return;
   const label = c ? it.label : it.elseLabel ?? it.label;
   const sc = new Scope(E.sc);
-  const GE = { ...E, sc, generated: true, prefix: label ? `${E.prefix}${label}.` : E.prefix };
-  if (label) E.sc.def(label, { kind: 'gen', sc });
+  const GE = { ...E, sc, generated: !it.block || E.generated, prefix: label ? `${E.prefix}${label}.` : E.prefix };
+  if (c && it.block) (E.ctx.design.blocks ??= new Set()).add(`${E.inst.path}.${E.prefix}${label}`);
+  else if (label && E.lang === 'vhdl') (E.ctx.design.conditions ??= new Set()).add(`${E.inst.path}.${E.prefix}${label}`);
+  if (label && !(it.block && E.sc.get(label))) E.sc.def(label, { kind: 'gen', sc });   // (a block's label that is a declaration's too: said by the parser)
   for (const d of (c ? it.decls : it.elseDecls) || []) safe(GE, d.loc, () => bindDecl(GE, d));
   elabItems(GE, (c ? it.then : it.else) || []);
 }

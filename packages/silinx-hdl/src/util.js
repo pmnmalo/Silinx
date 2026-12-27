@@ -105,3 +105,39 @@ export function constMessage(e, n) {
   const c = wrong(n);
   return c == null ? e.message : `'${c}' is not a std_logic value`;
 }
+
+/** The module `mod` with its VHDL block statements (block: true, #11325) made part of what they are in, for what reads a flat
+ *  architecture (a translation, a state machine's chart): their declarations its own, their statements among its. mod itself if it has
+ *  none. A block that has a name of the rest of the unit's stays. */
+export function liftBlocks(mod) {
+  const names = new Map();   // name -> how many of the unit have it
+  const named = x => [...(x.decls || []), ...(x.then || x.items || [])].map(y => y?.name ?? (y?.kind === 'process' ? null : y?.label)).filter(Boolean).map(n => String(n).toLowerCase());
+  const count = list => { for (const n of new Set(list)) names.set(n, (names.get(n) ?? 0) + 1); };
+  let some = false;
+  count([...(mod.ports || []), ...(mod.params || [])].map(p => String(p.name).toLowerCase()));
+  count(named(mod));
+  walkItems(mod.items, x => { if (x.block) some = true; if (x.kind === 'generate_if' || x.kind === 'generate_for') count(named(x)); });
+  if (!some) return mod;
+  const lift = (items, decls) => items.flatMap(x => {
+    if (x.kind === 'generate_for') { const own = [...(x.decls || [])]; return [{ ...x, items: lift(x.items, own), decls: own }]; }
+    if (x.kind !== 'generate_if') return [x];
+    const own = [...(x.decls || [])], then = lift(x.then, own);
+    if (!x.block || named(x).some(n => names.get(n) > 1)) return [{ ...x, then, decls: own, else: lift(x.else || [], []) }];
+    decls.push(...own);
+    return then;
+  });
+  const decls = [...(mod.decls || [])], items = lift(mod.items || [], decls);
+  return { ...mod, decls, items };
+}
+
+/** What a name kept before VHDL's blocks had their label in it (#11325: `t`, now `b1.t`) is of: the one of `list` whose path (pathOf(x))
+ *  is `old` without the labels of the design's blocks (blocks: the design's `blocks`, their paths); null: none, or more than one. */
+export function byOldName(list, blocks, old, pathOf = x => x.path) {
+  if (!blocks?.size) return null;
+  const plain = path => {
+    let at = '';
+    return path.split('.').filter(s => { at = at ? `${at}.${s}` : s; return !blocks.has(at); }).join('.');
+  };
+  const found = list.filter(x => plain(pathOf(x)).toLowerCase() === old.toLowerCase());
+  return found.length === 1 ? found[0] : null;
+}

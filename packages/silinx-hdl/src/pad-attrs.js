@@ -33,6 +33,13 @@ export function padCellsText(instances) {
   return names.length ? `(* pad_cells = "${names.join(' ')}" *)\n` : '';
 }
 
+/** The labels of the VHDL blocks and if-generates of the design, their paths in the top (prefix: its own), as the synthesis's Verilog writes them
+ *  before the module: ISE's name of a signal in one has no label, and a constraints file has it so (#11603). */
+export function labelsText({ blocks = [], conditions = [] }, prefix) {
+  const paths = [...blocks, ...conditions].filter(p => p.startsWith(prefix)).map(p => p.slice(prefix.length)).filter(p => !/["\\\s]/.test(p));
+  return paths.length ? `(* scope_labels = "${paths.join(' ')}" *)\n` : '';
+}
+
 /** A pad's settings on a port of a module inside the design, which is no pad: said. */
 export function unusedPads(top, warn) {
   for (const c of top.children ?? []) {
