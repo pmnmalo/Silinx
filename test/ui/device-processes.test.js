@@ -25,8 +25,8 @@ const marks = (page, id) => page.eval((n) => Object.fromEntries([...document.que
 const run = (page, id) => page.eval((p) => document.querySelector(`#procs li[data-proc="${p}"] > .row`).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), id);
 const shown = (page, id) => page.waitFor((p) => document.querySelector(`#procs li[data-proc="${p}"]`), [id], { what: id });
 const active = (page, id, what) => page.waitFor((x) => window.Silinx.active?.id === x, [id], { what: what ?? id, timeout: 60000 });
-const OWED = ['Translate', 'Map', 'Back-annotate Pin Locations', 'Analyze Design Using the Logic Analyzer', 'Logic Analyzer Settings', 'View the Last Capture'];   // (#11281's parts 2 and 4)
-const BUILT = { 'Synthesize - Yosys': 'ok', 'Implement Design': 'ok', 'Place & Route': 'ok' };
+const OWED = ['Analyze Design Using the Logic Analyzer', 'Logic Analyzer Settings', 'View the Last Capture'];   // (#11281's part 4)
+const BUILT = { 'Synthesize - Yosys': 'ok', 'Implement Design': 'ok', Translate: 'ok', Map: 'ok', 'Place & Route': 'ok' };
 
 uiTest('#11281 two Basys2, each its own top: a device alone\'s processes under each, each its own build\'s, documents and marks; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'Alone', board: 'basys2', top: 'top', files: { 'basys2/top.v': top(4) } });

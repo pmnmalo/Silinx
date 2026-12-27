@@ -45,7 +45,7 @@ export function deviceProcesses(n, mark, { c = false } = {}) {
     runFlow: (steps) => view(n, 'flow')().then((run) => run(steps)),
     report: (label, r) => openToolReport(n.id, label, r),
     actions: { rtl: view(n, 'rtl'), tech: view(n, 'tech'), check: view(n, 'check'), ...(c ? {} : { cmodel: view(n, 'cmodel') }), trce: view(n, 'timing'), xpwr: view(n, 'power'), fpgaview: view(n, 'fpga'),
-      config: program, impact: program, pin2ucf: program, capture: program, 'capture-settings': program, 'capture-view': program },
+      config: program, impact: program, pin2ucf: view(n, 'pins'), capture: program, 'capture-settings': program, 'capture-view': program },
   });
   // (iMPACT's page takes the project's one FPGA: its row there, disabled, said why)
   const impact = (r) => (r.id === `impl-impact-${n.id}` ? { ...r, run: undefined, disabled: true, title: IMPACT(n.id) } : r.children ? { ...r, children: r.children.map(impact) } : r);

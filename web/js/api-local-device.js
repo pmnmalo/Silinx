@@ -94,7 +94,7 @@ export function localNodeImplement({ load, sources, addJob, jobId, buildOf, fold
 /** One node made ready (its folder's files, its constraints) and implemented, as the local server's implementOne (Build
  *  All's too, #7988: web/js/api-local-build.js). */
 export async function implementOne({ name, p, paths, steps, push, signal, sources, buildOf, folder = () => null, writeFile, reportsOf, resources = () => null, run = runBrowserFlow }, node) {
-  const why = nodeRefusal(node) || pageFlowRefusal(nodeDevice(node));
+  const why = nodeRefusal(node, { pins: false }) || pageFlowRefusal(nodeDevice(node));
   if (why) throw new Error(why);
   let srcs = null;
   const off = node.module ? benchTopError(node, topFiles(node.module, (srcs ||= await sources(name)), paths)) : null;   // (its top the bench's, #10770)

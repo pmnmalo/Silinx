@@ -56,9 +56,36 @@ test('#11281 two Basys2, each its own top: the implemented design, the timing, t
   assert.ok(!fs.existsSync(path.join(P.projectDir(name), 'build/open')), 'the project\'s own build not touched');
   const w = await ok('get_report', { project: name, node: 'aa', report: 'power' });
   assert.deepEqual([w.data.available, w.data.path], [true, 'build/nodes/aa/build/top.pwr']);
-  // (refusals: a device that is no FPGA of the bench; a process a bench's device has not yet)
+  // (refusals: a device that is no FPGA of the bench)
   const r = await view('zz');
   assert.deepEqual([r.status, r.body.error], [400, "no FPGA 'zz' on the bench of 'views' (aa, bb)"]);
   assert.equal((await call('timing_paths', { project: name, node: 'zz' })).text, "timing_paths: no FPGA 'zz' on the bench of 'views' (aa, bb)");
-  assert.equal((await call('run_process', { project: name, process: 'pins', node: 'aa' })).text, 'run_process: node: a device of the bench runs synthesize, implement, bitstream, timing, power or a simulation model (not pins)');
 });
+
+// a device with no pin: what its toolchain says of it alone (a Xilinx board's ports each need one; an iCE40's are placed anywhere)
+const LOC = 'ERROR: 2 top-level port bit(s) have no pin location (LOC) for the basys2 board: clk, led. Assign them in I/O Pin Planning (or remove the board in Design Properties).';
+const FREE = ['clk', 'led'].map((p) => `WARNING:Place - the port ${p} has no pin (set_io in the PCF): nextpnr places it anywhere.`);
+// (nextpnr's own words: alone with no file; a bench's device's made for it, with no pin)
+const OWN = { alone: ['WARNING:Place - No PCF file specified; IO pins will be placed automatically'], beside: ['led', 'clk'].map((p) => `WARNING:Place - IO '${p}' is unconstrained in PCF and will be automatically placed`) };
+const withOwn = (list, of) => (list.length ? [...list, ...OWN[of]] : []);
+for (const [board, want] of [['basys2', { synthesize: [true, [LOC], []], pins: [true, [LOC], []] }], ['icebreaker', { synthesize: [false, [], []], implement: [false, [], FREE] }]]) {
+  test(`#11281 a ${board} with no pin assigned: its own processes say beside another device what they say alone; Build All refuses it`, { timeout: 600000 }, async () => {
+    const name = `nopins_${board}`, lone = `${name}_alone`;
+    await ok('new_project', { name, start: 'multi' });
+    await ok('edit_circuit', { project: name, path: 'bench.circ.json', operations: [{ op: 'add', type: `fpga-${board}`, at: [0, 0], label: 'aa' }, { op: 'add', type: 'arduino-uno', at: [400, 0], label: 'uno' }] });
+    await ok('new_project', { name: lone, board });
+    for (const [project, dir, node] of [[name, 'aa', { node: 'aa' }], [lone, board, {}]]) {
+      await ok('write_file', { project, path: `${dir}/top.v`, text: top(3) });
+      await ok('set_top', { project, top: 'top', ...node });
+    }
+    const said = async (args) => { const r = await call('run_process', args); return [r.isError || r.data.errors.length > 0, r.data?.errors ?? r.text.split('\n').filter((l) => /^ERROR/.test(l)), r.data?.warnings ?? []]; };
+    for (const [process, w] of Object.entries(want)) {
+      assert.deepEqual(await said({ project: lone, process }), [w[0], w[1], withOwn(w[2], 'alone')], `${process} alone`);
+      // (each error with the device's id, then the devices that failed)
+      assert.deepEqual(await said({ project: name, process, node: 'aa' }), [w[0], w[0] ? [...w[1].map((e) => e.replace('ERROR: ', 'ERROR: aa: ')), 'ERROR: the device(s) aa failed'] : [], withOwn(w[2], 'beside')], `${process} beside another`);
+    }
+    // (the bench's own Build All, whose bitstreams Program All loads into the boards: refused, said why)
+    const plan = (await ok('check_drawing', { project: name, file: 'bench.circ.json' })).data.plan.nodes.find((e) => e.id === 'aa');
+    assert.deepEqual([plan.state, plan.reason], ['not buildable', "its module's ports are on no pin of its board (its I/O Pin Planning)"]);
+  });
+}

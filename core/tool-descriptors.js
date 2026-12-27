@@ -521,7 +521,7 @@ export function buildProcesses(tool, { parts = {}, actions = {}, runFlow }) {
 // beside others, made by this one function)
 
 /** The rows a device of a bench of several does not have yet, by their id: the part of #11281 that brings each. */
-export const OWED_ROWS = { translate: 2, map: 2, pin2ucf: 2, capture: 4, 'capture-settings': 4, 'capture-view': 4 };
+export const OWED_ROWS = { capture: 4, 'capture-settings': 4, 'capture-view': 4 };
 // a module's source's, ports' or models' processes, left out of a Zynq's with no module of its own (#9657)
 const MODULE_ROWS = new Set(['pins', 'rtl', 'check', 'cmodel', 'pin2ucf', 'capture', 'capture-settings', 'capture-view', 'postsynth', 'posttrans', 'postmap', 'postpar']);
 // the steps' reports, under their step (#5632): [the row, its label, its step's row, the tool's report]

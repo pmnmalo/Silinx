@@ -2375,6 +2375,9 @@ are:
 - The bench's check, Simulate, Try it, Implement and Build All read each device's pins from its file. A device with no
   file is warned: `fpga: no constraints file fpga/uart.ucf yet: its module's ports are on no pin of its board (its I/O
   Pin Planning)`.
+- An FPGA device with no pin assigned runs its own processes, and its toolchain says what it says of a device alone (#11281): a Xilinx
+  board's ports each need a pin (an error naming them), another family's are placed anywhere, each warned. Build All and Program All,
+  whose bitstreams go to the real boards, leave it out: **not buildable**, its ports on no pin of its board.
 - Implement uses the file as it is. It is one of the device's folder's sources, so a change to it puts the device out of
   date.
 - A System document or a bench of before, with its FPGA devices' `pins` in it and no constraints file named, has them moved
@@ -5262,8 +5265,8 @@ shows the bench's tree where it said "No top module is set":
   same order and with the same names** (#11281, the maintainer's decision: every device has one list, alone or beside others; made
   by one function, `core/tool-descriptors.js` fpgaRows). A Basys2's: Design Summary/Reports; I/O Pin Planning; Synthesize - Yosys, with
   View RTL Schematic, View Technology Schematic, Check Syntax, View C Model (none for a C source) and View Synthesis Report;
-  Implement Design, with Place & Route (Generate Post-Place & Route Static Timing, Generate Text Power Report, View Implemented
-  Design (FPGA)) and View Static Timing Report; Generate Programming File; Configure Target Device, with Manage Configuration
+  Implement Design, with Translate, Map, Place & Route (Generate Post-Place & Route Static Timing, Generate Text Power Report,
+  Back-annotate Pin Locations, View Implemented Design (FPGA)) and View Static Timing Report; Generate Programming File; Configure Target Device, with Manage Configuration
   Project (iMPACT), disabled there: its page is a lone FPGA's. Another family's are its toolchain's, as when it is alone. Each acts
   on its own device: its views open its own build's (`build/nodes/<id>/build/`), in documents of its own, though another device
   has a module of the same name; View Technology Schematic runs its Synthesize first when it is not up to date, View Implemented
@@ -5271,7 +5274,8 @@ shows the bench's tree where it said "No top module is set":
   build's reports; it goes out of date with its own sources or the Library's, never with another device's. An FPGA device with no
   top module has no processes: under its row, why, and Set Top Module…, which asks among its own modules and the Library's, as alone; a Zynq with no module of its own, the row of the top Silinx
   writes, and no process of a module's source. A device alone lacks nothing a bench's has: the two steps' reports are in both.
-  Not on a bench of several yet: Translate, Map, Back-annotate Pin Locations and the logic analyzer's;
+  Translate and Map run alone, as Place & Route does; Back-annotate Pin Locations (the Xilinx families') writes to the device's own
+  constraints file, made and named on the bench when it has none. Not on a bench of several yet: the logic analyzer's;
 - a processor device's Implement (#6542, `web/js/bench-implement-tree.js`, the FPGA's shape): its **Build** (an Arduino's or
   a PIC24's program to its `.hex`; a Python device's program checked by MicroPython's compiler; its firmware, when it is
   given and has no sources) with its **View Memory Report** under it, and its **Program** (a PIC24's disabled, its tip why: MPLAB
@@ -5279,7 +5283,7 @@ shows the bench's tree where it said "No top module is set":
 - the bar: Build All and Program All.
 
 The MCP's: `check_drawing`'s `plan`
-(each device's state), `run_process` (`build`, `firmware`, a flow's steps, `timing` and `power` with `node`), `get_report` and
+(each device's state), `run_process` (`build`, `firmware`, a flow's steps, `timing`, `power` and `pins` with `node`), `get_report` and
 `timing_paths` with `node`, `related_view` `c` of the file's own device, and `program_board` with `device`. The implemented design
 of a device is `GET /projects/:p/fpga-view?node=<id>`.
 **The boards by their USB id** (#5489's part 2, `core/bench-usb.js`). Each FPGA and microcontroller device is matched to

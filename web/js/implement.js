@@ -408,17 +408,24 @@ export async function textPowerReport(mod) {
 export async function backAnnotatePins(mod) {
   if (!await runImpl(mod, [...FLOW_UP_TO.par, 'pin2ucf'])) return;
   await loadUcfText();
+  const file = S.project.constraints || `${S.project.top}.ucf`;
+  await addPins({ file, had: filesState.ucfText, pins: `build/${builtTop(S.project)}_pins.ucf`, ports: topUcfPorts(), tool: openMode() ? 'Silinx toolchain' : 'pin2ucf', named: S.project.constraints || 'the UCF', written: async (text) => {
+    filesState.ucfText = text;
+    if (!S.project.constraints) { S.project.constraints = file; await saveProjectJson(); }
+  } });
+}
+/** The pins of the pin file `pins` (the build's) added to the constraints file `file` (`had`: its text) for the ports with no LOC, once
+ *  confirmed (`named`: the file as the question names it); `written(text)` once it is written (#11281: a bench's device's too). */
+export async function addPins({ file, had, pins, ports, tool, named = file, written }) {
   const { backAnnotateUcf } = await import('/packages/silinx-fpga/src/parts.js');
   let r;
-  try { r = backAnnotateUcf(filesState.ucfText, await readBuildFile(`build/${builtTop(S.project)}_pins.ucf`), { ports: topUcfPorts(), tool: openMode() ? 'Silinx toolchain' : 'pin2ucf' }); } catch (e) { uiLog(`WARNING: no pin file: ${e.message}`, 'warn'); return; }
+  try { r = backAnnotateUcf(had, await readBuildFile(pins), { ports, tool }); } catch (e) { uiLog(`WARNING: no pin file: ${e.message}`, 'warn'); return; }
   const { added: add, lines, text } = r;
   if (!add.length) { uiLog('Back-annotate Pin Locations: every port already has a LOC in the UCF (nothing to add).', 'ok'); return; }
-  if (!await confirmDlg('Back-annotate Pin Locations', `Add the ${add.length} pin location(s) chosen by the tools to ${S.project.constraints || 'the UCF'}?\n\n${lines.slice(0, 12).join('\n')}${add.length > 12 ? '\n…' : ''}`)) return;
-  const file = S.project.constraints || `${S.project.top}.ucf`;
+  if (!await confirmDlg('Back-annotate Pin Locations', `Add the ${add.length} pin location(s) chosen by the tools to ${named}?\n\n${lines.slice(0, 12).join('\n')}${add.length > 12 ? '\n…' : ''}`)) return;
   await api.writeFile(S.project.name, file, text);
-  filesState.ucfText = text;
   refreshOpenEditor(file, text);
-  if (!S.project.constraints) { S.project.constraints = file; await saveProjectJson(); }
+  await written(text);
   await reloadProject(false);
   uiLog(`Back-annotated ${add.length} pin location(s) into ${file}.`, 'ok');
 }

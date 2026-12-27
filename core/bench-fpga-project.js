@@ -36,8 +36,10 @@ export function nodeDevice(node) {
  *  wired to (#8049), not implemented in a System yet. */
 export const chipNotRun = (node) => `${node.id}: the device's own chip (${String(node.chip).toUpperCase()}): run with the circuit its pins are wired to, not implemented on the bench; a board on the bench is`;
 
-/** Why the FPGA node `node` cannot be implemented, or null: not an FPGA node, no module, no board, no pin. */
-export function nodeRefusal(node) {
+/** Why the FPGA node `node` cannot be implemented, or null: not an FPGA node, no module, no board; with `pins`, the bench's Build
+ *  All's and programming's (its build plan), no pin either: a run of its own processes goes on, as a device alone's (#11281: read
+ *  its schematic or its resources before its pins are chosen), its ports placed by the tools. */
+export function nodeRefusal(node, { pins = true } = {}) {
   if (!isName(String(node?.id ?? ''))) return nodeIdError(node?.id ?? '');   // (its id names its build folder, #5446)
   if (node?.kind !== 'fpga') return `${node?.id ?? '?'}: only an FPGA is implemented on a board`;
   if (!node.module && !psAlone(node)) return `${node.id}: an FPGA with no module`;   // (a Zynq's program on its EMIO lines needs none, #9657)
@@ -45,7 +47,7 @@ export function nodeRefusal(node) {
   if (!node.board) return `${node.id}: an FPGA with no board`;
   if (!nodeBoard(node)) return `${node.id}: no FPGA board '${node.board}'${node.variant ? ` (variant ${node.variant})` : ''}`;
   // (a Zynq's PS's EMIO lines are on its board's pins too, #9245: a design of theirs alone)
-  if (!Object.keys(node.pins || {}).length && !Object.keys(node.psEmio || {}).length) return `${node.id}: its module's ports are on no pin of its board (its I/O Pin Planning)`;
+  if (pins && !Object.keys(node.pins || {}).length && !Object.keys(node.psEmio || {}).length) return `${node.id}: its module's ports are on no pin of its board (its I/O Pin Planning)`;
   return null;
 }
 
