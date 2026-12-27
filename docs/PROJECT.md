@@ -1565,7 +1565,9 @@ project before is not done on the new one, and is said; so is one whose module w
 #10173). From the moment the new project is the open one nothing of the one before is left in the Design and Files
 panes. The commands that choose, make or leave a project, and those of the view alone, do not wait. A project that
 cannot be read leaves the one before open; one that fails once it has taken its place is said, and no project is open
-then: the Start page is shown.
+then: the Start page is shown. That one is still the last project, which a reload of the page opens (#11241): a page
+reloaded while a project opens opens it again, and a project that still cannot be opened is said again. Only Close
+Project leaves no last project.
 
 Leaving a project saves its open documents without asking, each in its own project; one that cannot be saved is asked about,
 No keeping the project open. What a save leaves to do is waited for too, in the project it belongs to: a device just placed on

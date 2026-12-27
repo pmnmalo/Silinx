@@ -75,7 +75,7 @@ function emptyDesign() {
 // place, its files not read (#9934: its design not compiled), none is open, the Start page rather than an empty Design pane
 function openingFailed(name, e) {
   commandError('Open Project', e.message);
-  if (S.project?.name === name && !designState.lib) { setNewerProject(null); leaveProject(); }
+  if (S.project?.name === name && !designState.lib) { setNewerProject(null); leaveProject({ forget: false }); }
 }
 
 // Opening and closing projects run one after the other, in call order (#375): a project closed while it was
@@ -368,14 +368,17 @@ async function closeProjectNow() {
   leaveProject();
 }
 
-// No project open: the page of none, its Start page (Close Project's end, and a failed opening's)
-function leaveProject() {
+// No project open: the page of none, its Start page (Close Project's end, and a failed opening's, which does not forget the
+// last project: a reload cuts the requests of an opening still under way, and the page it loads opens it, #11241)
+function leaveProject({ forget = true } = {}) {
   stopWatching();
   S.project = null; emptyDesign();
   setDeviceFlag(null);
   resetProjectState();
-  try { localStorage.removeItem(prefKey('silinx.lastProject')); } catch { /* ignore */ }
-  try { sessionStorage.setItem(prefKey('silinx.lastProject'), ''); } catch { /* ignore */ }   // (this tab's: none)
+  if (forget) {
+    try { localStorage.removeItem(prefKey('silinx.lastProject')); } catch { /* ignore */ }
+    try { sessionStorage.setItem(prefKey('silinx.lastProject'), ''); } catch { /* ignore */ }   // (this tab's: none)
+  }
   updateTitle(); renderHierarchy(); renderProcesses(); renderFilesPage();
   showLeftPage('start');
   dispatchEvent(new Event('silinx:project-closed'));   // (the side panel shown again, the Start page in it, #2169)

@@ -4,8 +4,9 @@
 // the Start page. In the local server and in the browser edition, the opening held at its reads by the test (no delay).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
-import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { setupUi, uiTest, makeProject, readWs, chromeOnly } from './harness.js';
 import { buildSite } from './site-lib.js';
 import { openImport, setFolder } from './zip-helpers.js';
 import { pickSourceType } from './new-source-helpers.js';
@@ -65,6 +66,19 @@ const release = (page) => page.eval(async () => { window.__hold.go(); await wind
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((e) => e.textContent.trim()));
 const errors = async (page) => (await page.consoleText()).split('\n').filter((l) => /^\s*(ERROR|WARNING|ERRO|AVISO)/.test(l));
 const dialog = (page, title) => page.eval((t) => [...document.querySelectorAll('.dlg-overlay')].some((d) => d.textContent.includes(t)), title);
+
+// Every read of a project failing from the moment `name` is the open one, as those a reload cuts
+const cut = (page, name) => page.eval((n) => {
+  let on = false, p = window.Silinx.project;
+  const f = window.fetch, L = window.LockManager?.prototype, r = L?.request, fail = () => { throw new TypeError('the request was cut'); };
+  window.fetch = async (u, o) => { if (on && (o?.method ?? 'GET') === 'GET' && /\/api\/projects\/[^/]+$/.test(new URL(String(u?.url ?? u), location.href).pathname)) fail(); return f(u, o); };
+  if (r && !document.querySelector('script[type="module"][src$="/js/app.js"]')) L.request = async function (...a) { if (on) fail(); return r.apply(this, a); };
+  Object.defineProperty(window.Silinx, 'project', { configurable: true, enumerable: true, get: () => p, set: (v) => { p = v; on = v?.name === n; } });
+}, name);
+const said = (why) => [`WARNING: the drawings' HDL files not checked: ${why}`, `ERROR: Open Project: ${why}`];
+SERVER.cut = said('the Silinx server is not running (start it with: node bin/silinx.js serve)');
+BROWSER.cut = said('the request was cut');
+const last = (page) => page.eval(() => [localStorage, sessionStorage].map((s) => s.getItem(Object.keys(s).find((k) => /lastProject$/.test(k)) ?? 'silinx.lastProject')));
 
 for (const ed of [SERVER, BROWSER]) {
   const ui = (name, fn) => uiTest(`#9934 ${ed.id}: ${name}`, ed.env, fn, { url: ed.url, timeout: 240000 });
@@ -141,6 +155,27 @@ for (const ed of [SERVER, BROWSER]) {
     assert.equal(await ed.text(page, 'FailA', SAME), A[SAME]);
   });
 
+  // (#11241: a reload cuts the requests of an opening still under way, which the page being left takes for a failure)
+  uiTest(`#11241 ${ed.id}: an opening whose reads fail is still this tab's last project: a reload opens it; Close Project forgets it`, ed.env, async (page) => {
+    await ed.make(page, 'CutA', 'CutB');
+    await page.openProject('CutA');
+    await cut(page, 'CutB');
+    await page.eval(() => window.SilinxApp.openProject('CutB'));
+    assert.deepEqual(await page.eval(() => [window.Silinx.project, document.getElementById('left').dataset.page]), [null, 'start']);
+    assert.deepEqual(await errors(page), ed.cut);
+    assert.deepEqual(await last(page), ['CutB', 'CutB']);
+    await page.reload();
+    await page.waitFor(() => window.Silinx.project?.name === 'CutB', [], { what: 'the project opened by the reload' });
+    await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent.trim() === 'only'), [], { what: 'its modules' });
+    assert.deepEqual(await errors(page), []);
+    // (closed: none in this tab, nor in a new one)
+    await page.eval(() => window.SilinxApp.closeProject());
+    assert.deepEqual(await last(page), [null, '']);
+    await page.reload();
+    assert.deepEqual(await page.eval(() => [window.Silinx.project, document.getElementById('left').dataset.page]), [null, 'start']);
+    assert.deepEqual(await errors(page), []);
+  }, { url: ed.url, timeout: 240000 });
+
   // (an opening saves what is open without asking; it asks only of a document that cannot be saved)
   ui('a source changed, another project opened before it is saved: saved in its own project; one that cannot be saved asked about, No keeps the project open', async (page) => {
     await ed.make(page, 'SavA', 'SavB');
@@ -174,6 +209,40 @@ for (const ed of [SERVER, BROWSER]) {
     for (const l of await errors(page)) assert.match(l, /cannot save .*same\.vhd: the disk is full/);
   });
 }
+
+uiTest('#11241 a project that cannot be opened: its error and the Start page, after each reload too, and another opens from there', () => env, async (page) => {
+  await SERVER.make(page, 'BadA', 'BadB');
+  await page.openProject('BadA');
+  await page.eval(() => { for (const s of [localStorage, sessionStorage]) s.setItem('silinx.lastProject', 'BadB'); });
+  // (its first read answered, those after it not: it fails once it is the open one, in every page from now on)
+  const script = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `{ let n = 0; const f = window.fetch;
+    window.fetch = async (u, o) => { if ((o?.method ?? 'GET') === 'GET' && /\\/api\\/projects\\/BadB$/.test(new URL(String(u?.url ?? u), location.href).pathname) && n++) throw new TypeError('the request was cut'); return f(u, o); }; }` });
+  // the project open, the side panel's page and tab shown, its recent projects drawn
+  const start = async () => {
+    await page.waitFor(() => document.querySelector('#start-page [data-recent=BadA]'), [], { what: 'the Start page drawn' });
+    return page.eval(() => [window.Silinx.project, ...['.left-page:not([hidden])', '#left-tabs .tab.active'].map((q) => [...document.querySelectorAll(q)].map((e) => e.dataset.page).join())]);
+  };
+  for (const time of ['first', 'second']) {
+    await page.reload();
+    await page.waitConsole(/^ERROR: Open Project: /m);
+    assert.deepEqual(await start(), [null, 'start', 'start'], time);
+    assert.deepEqual(await errors(page), SERVER.cut, time);
+    assert.deepEqual(await last(page), ['BadB', 'BadB'], time);
+  }
+  await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script.identifier });
+  // (its silinx.json damaged: not read at all)
+  fs.writeFileSync(path.join(env.server.workspace, 'BadB', 'silinx.json'), 'no JSON');
+  await page.reload();
+  await page.waitConsole(/^ERROR: Open Project: /m);
+  assert.deepEqual(await start(), [null, 'start', 'start']);
+  const bad = await errors(page);
+  assert.equal(bad.length, 1, bad.join('\n'));
+  assert.match(bad[0], /^ERROR: Open Project: .*BadB/);
+  await page.click('#start-page [data-recent=BadA] a');
+  await page.waitFor(() => window.Silinx.project?.name === 'BadA' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent.trim() === 'same'), [], { what: 'another project opened from the Start page' });
+  assert.deepEqual(await last(page), ['BadA', 'BadA']);
+  assert.deepEqual(await errors(page), bad);
+}, { skip: chromeOnly });   // (Page.addScriptToEvaluateOnNewDocument)
 
 const addSource = async (page) => { await page.menu('Project', 'Add Source…'); await page.waitDialog('Add Source'); await page.dialogButton('Cancel'); await page.waitNoDialog(); };
 uiTest('#9934 the commands run again however an opening ends: refused while a process runs, a project that is not there, two one after the other', () => env, async (page) => {
