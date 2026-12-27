@@ -2,7 +2,8 @@
 // Block Memory and XADC wizards and Silinx HLS take the device whose folder the file goes to, or is in, never the
 // default one (a Spartan-3E at 50 MHz) that silinx.json has none of: an FPGA beside an Arduino, two FPGAs of different
 // families in both orders, a Library module (asked, never guessed); one device alone, the same answer as beside another. And
-// two FPGAs with a module of one name: the test bench takes its own device's values, or asks whose.
+// two FPGAs with a module of one name: the test bench takes its own device's values, or asks whose. New Source's too: the
+// device in a file's header, the module its test bench is of.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -131,3 +132,47 @@ test('a wizard\'s module in the Library written again: for its FPGAs while they 
   await add('libw', 'fpga-basys3');
   assert.match((await ok('clock_manager', again)).text, /wrote again lib\/ck\.vhd/);
 });
+
+test('New Source: a file\'s header names the device whose folder it is in; the bench\'s own and a project with no device, none', async () => {
+  const made = async (project, name, node, type = 'module') => /^(?:--|\/\/) Target Devices:(.*)$/m.exec(await read(project, (await ok('new_source', { project, type, name, node })).data.path))[1].trim();
+  await ok('new_project', { name: 'heads', board: 'nexys3' });
+  const lone = await made('heads', 'h0', 'nexys3');
+  assert.match(lone, /^xc6slx16-/);
+  await add('heads', 'fpga-basys3');
+  await add('heads', 'arduino-uno');
+  assert.equal(await made('heads', 'h1', 'nexys3'), lone);
+  assert.match(await made('heads', 'h2', 'fpga'), /^xc7a35t-/);
+  assert.match(await made('heads', 'p2', 'fpga', 'package'), /^xc7a35t-/);
+  assert.equal(await made('heads', 'h3', 'bench'), '');
+  assert.equal(await made('heads', 'h4', 'lib'), '', 'a Library module of FPGAs that differ');
+  // (a Library module's, its FPGAs one device: that one)
+  await ok('new_project', { name: 'same', board: 'nexys3' });
+  await add('same', 'fpga-nexys3');
+  assert.equal(await made('same', 'h5', 'lib'), lone);
+  await ok('new_project', { name: 'bare', start: 'circuit' });
+  assert.equal(await made('bare', 'h6'), '', 'no device on the bench');
+  await add('bare', 'arduino-uno');
+  assert.equal(await made('bare', 'h7', 'bench'), '', 'an Arduino alone');
+});
+
+for (const lang of ['vhdl', 'verilog']) {
+  test(`#11287 New Source's test bench (${lang}): of the module of the device whose folder it goes to, else asked`, async () => {
+    const project = `ns_twin_${lang}`, ext = lang === 'vhdl' ? 'vhd' : 'v';
+    // (the second's has a port more, `c`)
+    const gate = (c) => (!c ? GATE[ext]('and') : GATE[ext]('and').replace('a, b :', 'a, b, c :').replace('input b,', 'input b, input c,').replace('and b;', 'and b and c;').replace('& b;', '& b & c;'));
+    await ok('new_project', { name: project, board: 'nexys3', language: lang });
+    await add(project, 'fpga-basys3');
+    await ok('write_file', { project, path: `nexys3/src/gate.${ext}`, text: gate(false) });
+    await ok('write_file', { project, path: `fpga/src/gate.${ext}`, text: gate(true) });
+    for (const [node, c] of [['nexys3', false], ['fpga', true]]) {
+      const { path } = (await ok('new_source', { project, type: 'test_bench', name: `tb_${node}`, module: 'gate', node, language: lang })).data;
+      assert.equal(path, `${node}/sim/tb_${node}.${ext}`);
+      const text = await read(project, path);
+      assert.match(text, lang === 'vhdl' ? /\bb\s*=>\s*b\b/i : /\.b\(b\)/);
+      assert.equal((lang === 'vhdl' ? /\bc\s*=>\s*c\b/i : /\.c\(c\)/).test(text), c, `${node}: ${text}`);
+      const r = await ok('simulate', { project, top: `tb_${node}` });
+      assert.doesNotMatch(r.text, /WARNING|ERROR|FAILED/, node);
+    }
+    await fails('new_source', { project, type: 'test_bench', name: 'tb_x', module: 'gate', node: 'lib' }, "'gate' is a module of nexys3 and of fpga: say whose the test bench is by its location (nexys3/sim)");
+  });
+}

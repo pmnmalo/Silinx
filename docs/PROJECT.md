@@ -375,15 +375,15 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     symbols are its own device's modules. An FPGA alone on its bench follows the same rule (#10562): its folder's module is
     built, run, checked and planned, never the bench's of its name; a module only the bench has is read as before. An exercise's bench is graded the same way. It is legal, and nothing is said of it:
     no "redefined" warning, no marked row. The MCP's `set_top`, `simulate` and `check_syntax` of a name two devices have ask
-    which (`node`). A test bench made by the Test Bench Wizard is of
+    which (`node`). A test bench made by the Test Bench Wizard or by New Source is of
     the module of the device whose folder it goes to, its expected values that module's; of a name two devices have and going to
     neither's folder, it is refused, naming them (#11287).
   - **The device a tool works for** (#11286, #11292, `core/bench-devices.js` `pathProject`): a project of several devices has no
-    device of its own, and none is assumed. The Clocking, Block Memory and XADC wizards and Silinx HLS (its clock, its
-    delays, its limits) take the device whose
+    device of its own, and none is assumed. The Clocking, Block Memory and XADC wizards, New Source (its files' header),
+    Silinx HLS (its clock, its delays, its limits), a schematic's palette and the editor's Device Primitives (#11312) take the device whose
     folder the file goes to, or is in. A Library module's is that of the FPGAs that list it (all of them when none does) while they are one
     board and one device; else the wizards and HLS's report, HDL and co-simulation refuse, naming the FPGAs. The bench's own C is
-    scheduled for no device (20 ns, no limits). The MCP's wizards given no `location` take the bench's one FPGA, and ask of several.
+    scheduled for no device (20 ns, no limits). A file of the bench, or of such a Library module, or of a project with no device, has no device in its header, and no device primitives are offered in it. The MCP's wizards given no `location` take the bench's one FPGA, and ask of several.
     One device alone: the project's own.
   - **Add Source** asks neither place nor language (#7592, #7615, the maintainer's): one panel, *New or Imported Source*
     (its title and its step, the same on its New Source and Import Files tabs, #8036), the source type list with the
