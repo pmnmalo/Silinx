@@ -113,9 +113,9 @@ export const BOARD_ART = {
   's3e-starter': { w: 860, h: 736, pitch: 10.5, pin1: [0, 0], lcd: true },   // (its top left corner, as before its headers had pins, #8997)
   's3-starter': { w: 900, h: 565, pitch: 10, pin1: [0, 0] },
   'elbert-v2': { w: 900, h: 634, pitch: 18.74, pin1: [0, 0] },   // (122 x 86 mm, #10721)
-  // (#6612: the Mimas V2's headers 0.1 inch a 19.5 pixels, the Cmod S6's DIP pins a 36; no pins either)
+  // (#6612: the Mimas V2's headers 0.1 inch a 19.5 pixels, the Cmod S6's DIP pins a 36; the Mimas V2 with no pins)
   'mimas-v2': { w: 900, h: 548, pitch: 19.05, pin1: [0, 0] },
-  'cmod-s6': { w: 936, h: 252, pitch: 36, pin1: [0, 0] },
+  'cmod-s6': { w: 936, h: 252, pitch: 36, pin1: [18, 18] },   // (a pitch left of its pin 24: its left end, as before its DIP had pins, #10748)
   // (#6636: the Cmod A7, 2.8 x 0.7 inch, 360 pixels to the inch, its micro USB on the left; its pin 1 the DIP's 1, the right
   // of its top row, its rows 0.6 inch apart)
   'cmod-a7': { w: 1016, h: 252, pitch: 36, pin1: [888, 18] },

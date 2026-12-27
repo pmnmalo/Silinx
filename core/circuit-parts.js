@@ -268,8 +268,12 @@ export function movedOnboard(m) {
   for (const part of m.parts ?? []) {
     for (const p of partDefOf(part)?.pins ?? []) {
       if (!p.moved || (p.marked && part.pinout === PINOUT)) continue;
-      const [dx, dy] = turn(p.dx, p.dy, part.rot || 0), [wx, wy] = turn(p.moved[0], p.moved[1], part.rot || 0);
-      out.set(`${hundredth(part.x + wx)},${hundredth(part.y + wy)}`, [hundredth(part.x + dx), hundredth(part.y + dy)]);
+      const [dx, dy] = turn(p.dx, p.dy, part.rot || 0);
+      for (const at of [p.older, p.moved]) {   // (one that moved twice: from its first place too, #10748)
+        if (!at) continue;
+        const [wx, wy] = turn(at[0], at[1], part.rot || 0);
+        out.set(`${hundredth(part.x + wx)},${hundredth(part.y + wy)}`, [hundredth(part.x + dx), hundredth(part.y + dy)]);
+      }
     }
   }
   return out;

@@ -139,11 +139,10 @@ test('#6610 the Spartan-3 boards: the S3A Starter\'s accessory headers, the Papi
   assert.match(partInfo('fpga-elbert-v2').about, /not pins of the part/);
 });
 
-test('#6612 the Mimas V2 and the Cmod S6: no pins (their headers\' and DIP pins not placed by their descriptions), their bodies their drawings\'', () => {
-  assert.deepEqual(['mimas-v2', 'cmod-s6'].map((id) => { const d = PARTS[`fpga-${id}`]; return [d.title, d.pins.length, d.bridges.length, d.size]; }),
-    [['Numato Mimas V2', 0, 0, { x0: 0, y0: 0, x1: 47.24, y1: 28.77 }], ['Digilent Cmod S6', 0, 0, { x0: 0, y0: 0, x1: 26, y1: 7 }]]);
+test('#6612 the Mimas V2: no pins (its headers\' not placed by its description), its body its drawing\'s', () => {
+  const d = PARTS['fpga-mimas-v2'];
+  assert.deepEqual([d.title, d.pins.length, d.bridges.length, d.size], ['Numato Mimas V2', 0, 0, { x0: 0, y0: 0, x1: 47.24, y1: 28.77 }]);
   assert.match(partInfo('fpga-mimas-v2').about, /^Its headers \(P6…P9\) drawn, not pins of the part/);
-  assert.match(partInfo('fpga-cmod-s6').about, /^Its DIP pins drawn, not pins of the part/);
 });
 
 test('#6617 the Lattice and Gowin boards alone: their headers\' pins from core/circuit-boards.js\'s tables, each its FPGA pin; their kits\' resources on them', () => {

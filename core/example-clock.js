@@ -117,7 +117,7 @@ const mmcm = (period) => ({ mhz: 25.2, text: source({
     net: BUFG port map ( I => made, O => fast );
 ` }) });
 
-// the Spartan-3A's and the Spartan-3E's DCM: CLKFX, the board's clock x m / d
+// the Spartan-3A's, the Spartan-3E's and the Spartan-6's DCM: CLKFX, the board's clock x m / d
 const dcm = (what, { from, m, d, period, mhz, line, why }) => ({ mhz, text: source({
   what, ...(why ? { why } : {}),
   how: [`${from} MHz x CLKFX_MULTIPLY / CLKFX_DIVIDE = ${from} x ${m} / ${d} = ${mhz} MHz: a line of 800 pixels every ${line}`],
@@ -171,6 +171,8 @@ export const VGA_CLOCKS = {
   'tangprimer20k-vga': rpll('GW2A-18C', 'gw2a'),
   'tangnano1k-vga': rpll('GW1NZ-1', 'gw1nz'),
   'elbert-v2': dcm("Spartan-3A's DCM", { from: 12, m: 21, d: 10, period: '83.333', mhz: 25.2, line: '31.75 us (31.5 kHz)' }),
+  // (the Cmod S6's, with a VGA connector on its DIP pins, #10748)
+  'cmod-s6': dcm("Spartan-6's DCM", { from: 8, m: 22, d: 7, period: '125.0', mhz: 25.143, line: '31.82 us (31.43 kHz)' }),
   'papilio-one': PAPILIO,
   'papilio-one-vga': PAPILIO,
 };

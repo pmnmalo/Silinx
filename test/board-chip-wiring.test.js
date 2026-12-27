@@ -142,7 +142,7 @@ test('#8225 each board drawn with its chip: its chip and its points on its drawi
 
 test('#8225 blinky-fpga on every FPGA board: each one\'s wires, the MCP\'s line', async () => {
   for (const [board, n, free] of [['nexys2', 27, 45], ['s3e-starter', 27, 44], ['papilio-one', 27, 24],
-    ['nexys3', 27, 95], ['atlys', 27, 51], ['mimas-v2', 27, 52], ['cmod-s6', 7, 0], ['edge-spartan6', 27, 65],
+    ['nexys3', 27, 95], ['atlys', 27, 51], ['mimas-v2', 27, 52], ['cmod-s6', 27, 26], ['edge-spartan6', 27, 65],
     ['icebreaker', 24, 6], ['upduino', 27, 10], ['icestick', 24, 11], ['ulx3s', 27, 51], ['orangecrab', 22, 4], ['colorlight-i5', 27, 72],
     ['tangnano9k', 27, 29], ['tangnano20k', 27, 12], ['tangnano4k', 27, 12], ['tangnano1k', 27, 2], ['tangprimer20k', 27, 23], ['tangprimer25k', 27, 42],
     ['basys3', 27, 69], ['nexys-a7', 27, 74], ['arty-a7', 27, 81], ['cmod-a7', 27, 35], ['arty-s7', 27, 25], ['zybo-z7', 27, 21],

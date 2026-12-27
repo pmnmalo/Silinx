@@ -148,12 +148,13 @@ test('#6610 edit_circuit places the Spartan-3 boards on a System\'s bench: each 
   assert.match((await ok('circuit_parts', { type: 'fpga-papilio-one' })).text, /A0…A15/);
 });
 
-test('#6612 edit_circuit places a Mimas V2 and a Cmod S6 on a System\'s bench: FPGA nodes of their boards, no pins', async () => {
+test('#6612 edit_circuit places a Mimas V2 and a Cmod S6 on a System\'s bench: FPGA nodes of their boards, the Cmod S6\'s DIP pins listed (#10748)', async () => {
   await ok('new_project', { name: 'nopins', start: 'multi' });
   const r = await ok('edit_circuit', { project: 'nopins', path: BENCH, operations: [{ op: 'add', type: 'fpga-mimas-v2', at: [0, 0] }, { op: 'add', type: 'fpga-cmod-s6', at: [60, 0] }] });
   assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-mimas-v2) added', 'fpga: on the bench, its Numato Mimas V2 (F1, labelled fpga)',
     'F2 (fpga-cmod-s6) added', 'fpga2: on the bench, its Digilent Cmod S6 (F2, labelled fpga2)']);
   assert.deepEqual(await nodesOf('nopins'), [['fpga', 'fpga', 'mimas-v2'], ['fpga2', 'fpga', 'cmod-s6'], ['bench', 'circuit', null]]);
+  assert.match((await ok('circuit_parts', { type: 'fpga-cmod-s6' })).text, /PIO1…PIO48/);
 });
 
 test('#6753 edit_circuit places a Tang Nano 9K + VGA and an iCEBreaker + PmodVGA on a System\'s bench: FPGA nodes of their boards, the pins their VGA leaves', async () => {

@@ -62,7 +62,8 @@ const IO_CODE = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-
 
 // the I/O points a board had before its drawing was corrected (#10498, #10538), where a circuit saved then has its wires' ends:
 // { board: [its drawing's pin 1 then, [x, y], its pitch then, its points' code, true when its header's pins moved with them: a
-// part marked `pinout` was written since (core/circuit-parts.js movedOnboard), #10727] }. Never dropped: a saved circuit may be old
+// part marked `pinout` was written since (core/circuit-parts.js movedOnboard), #10727, then the code of those that had moved
+// once already, where they were first, #10748] }. Never dropped: a saved circuit may be old
 export const BOARD_IO_WAS = {
   basys2: [[113, 48], 19.4, 'uclk:JO9S'],
   nexys2: [[299.5, 49.5], 15.5, 'clk:K08C clk1:9m90 led:BoIAAOIA8-IA7aIA6AIA4mIA3MIA1yIA sw:CiJaBIJa9uJa8UJa74Ja5gJa4GJa2sJa btn:LcK4JcK4HcK4FcK4 seg:E8H8E8HOE8HeE8HuE8I8E8IOE8Ie dp:E8Iu an:LCHEJCHEHCHEFCHE vga_red:2K482K4S2K4m vga_green:2K542K5O2K5i vga_blue:2K602K6K vga_hsync:2K6e vga_vsync:2K6y ps2_clk:1yDK ps2_data:1yDY rs232_rx:2K8u rs232_tx:2K9C'],
@@ -71,7 +72,7 @@ export const BOARD_IO_WAS = {
   tangprimer20k: [[160, 114], 26, 'dip_n:T67oT68YT69IT6A2', true],
   'elbert-v2': [[0, 0], 22, 'clk:5q9- led:NuDOMwDOLyDOK-DOK0DOJ2DOI4DOH6DO dip:QYAqQYBUQYC8QYCoQYDSQYE6QYEmQYFQ btn:MO3uQY3UOK5wQY76OK9KMO7W seg:A6BuA6CEA6CaA6CwA6DGA6DcA6Dy dp:A6EI an:8wBk6aBk4CBk vga_red:D424DQ24Dm24 vga_green:E624ES24Eo24 vga_blue:F824FU24 vga_hsync:Fq24 vga_vsync:GA24 audio:Ji1-KO1- io_p1:M7G1MpG1NVG1OBG1M7GjMpGjNVGjOBGj io_p2:CRG1D7G1DpG1EVG1CRGjD7GjDpGjEVGj io_p4:7fG18LG191G19jG17fGj8LGj91Gj9jGj io_p5:3LHx4jHx5PHx3LId41Id4jId io_p5_in:41Hx5PId io_p6:HLG1I1G1IjG1JPG1HLGjI1GjIjGjJPGj'],
   'mimas-v2': [[0, 0], 19.5, 'clk:Iq9g led:E4DGF0DGFyDGGuDGHqDGImDGJiDGKeDG sw:R4F6QOF6PiF6P0F6OKF6NeF6MyF6MGF6 btn:KwB0QABON4D4N48yKw7QQA72 seg:30Ag3wAg4qAg5kAg6eAg7YAg8SAg dp:9MAg an:8sDm6SDm42Dm audio:J63GJs3G vga_red:Ae2KB42KBW2K vga_green:By2KCO2KCq2K vga_blue:DG2KDi2K vga_hsync:E82K vga_vsync:Ea2K uart_tx:1a90 io_p6:3YG33YGX49G349GX4mG34mGX5NG35NGX io_p7:8QG38QGX91G391GX9eG39eGXAFG3AFGX io_p8:DIG3DIGXDvG3DvGXEWG3EWGXF7G3F7GX io_p9:IAG3IAGXInG3InGXJOG3JOGXJ_G3J_GX'],
-  'cmod-s6': [[0, 0], 36, 'clk:AS4g btn:NW2qQC2q'],
+  'cmod-s6': [[0, 0], 36, 'clk:8C4g led:KW4wKW40KW36KW2C btn:NW2qRK2q', false, 'clk:AS4g btn:NW2qQC2q'],
   'crosslink-nx-evn': [[28, 300], 17.78, 'clk:P022 led_n:LGC8KSC8JeC8IqC8I0C8HCC8GOC8FaC8EmC8DyC8D8C8CKC8BWC8AiC8 sw_n:2u8C3Q8C3y8C4U8C508C5Y8C648C6c8C btn_n:G8FCIKFCDyFC'],
   'machxo3-sk': [[600, 657], 25.4, 'clk:ASE6 led_n:M25OM26EM274M27wM28mM29cM2ASM2BI sw_n:LcH8LcHmLcIOLcJ0 btn_n:LwJm', true],
   'de10-nano': [[185, 33], 22, 'clk:Ak6G fpga_clk2_50:Ak6a fpga_clk3_50:Ak6u led:PoFKPMFKOwFKOTFKO1FKNbFKN8FKMiFK sw:F0CMDqCMCeCMBQCM btn:LyGQKmGQ', true],
@@ -85,11 +86,12 @@ export function boardIoPoints(id) {
 }
 
 /** The I/O points the board drawing `id` had before (BOARD_IO_WAS): { 'res k': [dx, dy] } in grid steps from its pin 1,
- *  a third item, true, when its header's pins moved with them; null for a board whose points never moved. */
+ *  a third item, true, when its header's pins moved with them; a fourth, [dx, dy], where it was first, moved twice; null for
+ *  a board whose points never moved. */
 export function boardIoWas(id) {
   if (!Object.hasOwn(BOARD_IO_WAS, String(id))) return null;
-  const [[x0, y0], pitch, code, marked] = BOARD_IO_WAS[id];
-  return Object.fromEntries(Object.entries(readIo(code)).map(([k, [x, y]]) => [k, [(x - x0) / pitch, (y - y0) / pitch, ...(marked ? [true] : [])]]));
+  const [[x0, y0], pitch, code, marked, older] = BOARD_IO_WAS[id], at = ([x, y]) => [(x - x0) / pitch, (y - y0) / pitch], first = readIo(older ?? '');
+  return Object.fromEntries(Object.entries(readIo(code)).map(([k, p]) => [k, [...at(p), ...(marked || first[k] ? [!!marked] : []), ...(first[k] ? [at(first[k])] : [])]]));
 }
 
 function readIo(code) {

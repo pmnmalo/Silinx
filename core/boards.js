@@ -143,7 +143,7 @@ export const BOARDS = [
     ],
     deviceNotes: 'Speed grade: both -4 and -5 appear in Basys2 tutorials; check the marking on your chip. The bitstream itself is the same for either grade (only timing analysis differs).',
     speedVerified: false,
-    // Adept USB (Cypress FX2, Digilent firmware). JTAG chain in TDI->TDO order, as iMPACT numbers it (#5080: a
+    // Adept USB (Atmel AT90USB2, by its manual; Digilent firmware). JTAG chain in TDI->TDO order, as iMPACT numbers it (#5080: a
     // Basys2-250 scanned through core/adept.js: position 1 the XC3S250E, position 2 the XCF02S, the PROM nearest TDO).
     jtagChain: [{ name: 'xc3s100e/xc3s250e', role: 'fpga' }, { name: 'xcf02s', role: 'prom' }],
     flash: { type: 'xcf', part: 'xcf02s', xcf: true, verified: true },
@@ -485,6 +485,8 @@ export const BOARDS = [
       { name: 'clk', label: '8 MHz clock from the USB controller (FPGA-GCLK)', pins: ['N8'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '125 ns' } },
       { name: 'led', label: 'LEDs LD0..LD3', pins: ['N3', 'P3', 'N4', 'P4'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs' },
       { name: 'btn', label: 'Push buttons BTN0..BTN1 (pressed = 1, pull-downs on board)', pins: ['P8', 'P9'], dir: 'in', iostandard: 'LVCMOS33', group: 'Buttons' },
+      // (its DIP, sheets 1 and 3, #10748: 24 is VU, a 5 to 15 V supply input, 25 GND; not tried on a board)
+      { name: 'pio', label: 'DIP pins 1..23, 26..48 (pio<0> pin 1, pio<23> pin 26)', pins: ['P5', 'N5', 'N6', 'P7', 'P12', 'N12', 'L14', 'L13', 'K14', 'K13', 'J14', 'J13', 'H14', 'H13', 'F14', 'F13', 'G14', 'G13', 'E14', 'E13', 'D14', 'D13', 'C13', 'A3', 'B3', 'A2', 'B1', 'C1', 'D1', 'D2', 'E1', 'E2', 'F1', 'F2', 'H1', 'H2', 'G1', 'G2', 'J1', 'J2', 'K1', 'K2', 'L1', 'L2', 'M1', 'M2'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
     ],
   },
   {
