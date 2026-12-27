@@ -120,6 +120,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   };
   // (the unit of %t until $timeformat: the smallest precision of the design's modules, 1 ns for one with no `timescale, #11111)
   if (mod.lang === 'verilog') ctx.design.precision = Math.min(ctx.design.precision ?? Infinity, mod.timescale?.precision ?? 1000);
+  (ctx.scopes ??= new Map()).set(inst, E.sc);   // (its constants by hierarchical name, u1.H: hierLookup, #11317)
   E.modSc = E.sc;             // the module's scope (hierarchical names that start with the module's name)
   // Verilog: the typedefs the parameters' types may name (bound again with the other declarations,
   // once the parameters are known; one that needs a parameter fails here, silently)
