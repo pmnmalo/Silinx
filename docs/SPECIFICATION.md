@@ -5984,6 +5984,21 @@ the backlog dropped when it falls behind; the bench's status line has the time a
 `try_it` with `bench` (`simulate` before #7785) takes `controls` (`[{ node, control: btn0, on, at_ns }]`) and says what the boards show at the
 end, through the same functions.
 
+## The PROM, the JTAG chain and the bitstream
+
+What Configure Target Device does besides programming the FPGA, and its MCP tools:
+
+- **The PROM** of a Basys2 or a Nexys2 is programmed with the project's PROM file, made with the bitstream (the flash erased
+  first, then verified unless told not to), verified against that file, read into a backup in `build/prom-backup/`, or erased; the
+  FPGA may be loaded from it, its mode jumper on ROM. An EDGE Spartan 6's SPI flash is only programmed. A file built for
+  another device is refused unless forced, and a project the user does not trust programs nothing. The MCP's `program_prom` does
+  one of these (`op`) and answers with the programmer's log.
+- **Initialize Chain** lists the devices of the board's JTAG chain, by name and IDCODE, and writes nothing. The MCP's `jtag_scan` does
+  it for the project's board, or for the `board` given with no project.
+- **The bitstream's header** says the design, the part and when it was built, with a warning when the part is not the project's. An
+  open family's file has no such header: its size is given. The MCP's `bitstream_info` answers the same, or that there is no
+  bitstream yet.
+
 ## Real boards
 
 **Building and programming each device:**
@@ -6560,6 +6575,33 @@ changes made outside is in [PROJECT.md](PROJECT.md).
 - A document with no changes of its own is reloaded with no question, never with a text read before a save of the page's own
   that ended meanwhile (#11392): the line just typed stays.
 
+## The timing paths
+
+The Static Timing Report's Paths panel lists the slowest path into each register, slowest first, from the newest timing analysis: the
+Silinx toolchain's, ISE's or Vivado's. A path has its clock, its delay, its slack and its stages. Show Path marks it in the HDL,
+in the FPGA view and in the drawing its HDL comes from. The paths between two registers chosen are the Silinx toolchain's only:
+ISE's and Vivado's reports name none. In a large design only each register's slowest paths are kept, said.
+
+The MCP's `timing_paths` lists the first 10 paths, or `count`; with `path`, one path's stages and what Show Path marks; with
+`from` or `to`, those between registers. With no analysis yet, it says to run one.
+
+## The Block Memory and XADC wizards
+
+As the Clocking Wizard, each makes one HDL file that keeps its settings in its header, and by them opens again; the name,
+the language and the folder stay.
+
+- **Block Memory**: a RAM or a ROM in the block RAMs of a Spartan-3E or a Spartan-6, with one port or two, 1 to 256 bits
+  wide and 2 to 1,048,576 words deep. It is written as the device's primitives, in the shape that takes the fewest blocks, or as HDL
+  that synthesis infers. A memory that needs more blocks than the device has is refused. The contents come from a `.mem`
+  (hexadecimal) or a `.coe` file of the project, zero where it says nothing; a word too wide, or past the end, is refused.
+- **XADC**: a module for a 7-series device that converts the channels chosen in turn and keeps each one's last 12-bit code on an
+  output: the die's temperature, the supplies, VP/VN and the 16 auxiliary inputs, each of these with its two pins as ports. Its
+  clock, DCLK, is 8 to 250 MHz; the converter's is DCLK divided by 2 or more, 26 MHz at most. A channel chosen twice, or
+  two ports with one name, is refused.
+
+The MCP's `block_memory` and `xadc_wizard` make the same modules with the same checks, and with `edit` make one again with the
+settings given changed.
+
 ## I/O Pin Planning
 
 I/O Pin Planning puts the ports of an FPGA's top module on the pins of its package, and keeps them in one constraints file.
@@ -7040,6 +7082,10 @@ Every action is a tool (#2674), through the same functions as the interface:
 
 `capture` serves the FPGA devices; `program_board` with no `device` programs the project's one device; `serial_terminal` is a
 board's serial port, read and written.
+
+- The tools come in sets. A session starts with the `core` set, and with those `SILINX_MCP_TOOLS` names (`all`: every one). `tool_sets`
+  lists the sets, enables others and leaves them out again, but `core`; the client is told that its list changed. A
+  call to a tool of a set not enabled is refused, naming the set.
 
 ## Risks and unknowns
 

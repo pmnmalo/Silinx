@@ -185,6 +185,8 @@ Those that change a schematic write nothing when nothing changes. A file that is
   bench. `set_instance_width` sets the Width and the Shared pins of a module's instance.
 - `symbol_info` gives the datasheet; `symbol_composition` the composition's levels, with the values for given inputs.
 - `write_file` gives an instance with an empty name its automatic name.
+- `set_schematic_symbols` sets the shapes the gates are drawn in, or says which are set. They are kept in the server's
+  configuration, not in the project.
 
 ## Symbols
 

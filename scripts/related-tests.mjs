@@ -716,6 +716,7 @@ export const REPO_WIDE = [
   'test/layering.test.js',              // 0.7 s: every source's imports (the research)
   'test/mcp-tools-size.test.js',        // 0.2 s: every MCP tool's descriptions, of server/mcp.js's TOOLS (#4752): a tool's module
                                         // changed (server/mcp-board.js) selects it through no import (#5096)
+  'test/mcp-tools-specified.test.js',   // 0.5 s: every MCP tool named in a document of the specification (#11350), as above
   'test/messages.test.js',              // 0.3 s: web/js, core/: every process's header with its source (#4729)
   'test/old-name.test.js',              // 0.5 s: the tracked files, the old name (#2624)
   'test/private-data.test.js',          // 17 s: the tracked files, no private data, secrets or Xilinx files

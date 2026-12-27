@@ -1663,6 +1663,31 @@ renamed) stays known, unless someone else had changed the file before; what git,
 or a live share brings in is not known until it is read. The tools that change a part of a file read it as they change it:
 they have no such check.
 
+## A project's texts found, formatted, renamed and opened elsewhere
+
+What these commands of the interface do and refuse, and what their MCP tool does differently:
+
+- **Find in Project** searches the project's HDL, C, C++, assembly and Python sources, its constraints, its memory and text
+  files, and its drawings' texts (names, labels, expressions, notes). Replace changes the text files only: an HDL file
+  generated from a drawing is found, not replaced, since its drawing is what is corrected. In the interface it is undone by
+  Edit ▸ Undo. The MCP's `find_in_project` lists 500 results at most, stops a search that takes over 5 s, and with `replace`
+  replaces them all, with no Undo.
+- **Format Document** sets the indentation and the spaces right, never the code: C, C++ and a sketch by their braces, an
+  assembly's labels at the margin, Python's tabs made spaces, JSON written again. Any other source has the spaces at its lines'
+  ends removed and its leading tabs made spaces (a Makefile's stay). In the editor it is one edit, one Undo. The MCP's `format_file` writes the
+  file, when it changed; it refuses a drawing, the project's own file and a build's output.
+- **Rename Symbol…** (F2) renames a signal, port, constant, type or label of an HDL source wherever it is the same object, never in
+  a comment or as another object of that name. A port or generic is renamed in its module's instances in the other files, a
+  package's declaration in the files that use it. A name taken or reserved is refused, and nothing is written. A drawing that
+  instances the module is not changed, said. The MCP's `rename_symbol` keeps a version of the project first, and changes the one
+  file with `this_file`. It refuses a module (`rename_module`'s) and a drawing's generated HDL (`rename_signal`'s).
+- **Rename Project…** takes a name as New Project does, no other project's in any letter case. The whole folder moves, `.git`
+  with it, and `silinx.json`'s name and `<name>.xise` follow; a rename that fails midway is undone. It is refused while a process
+  of the project runs or the project is shared live. The MCP's `rename_project` is the same.
+- **Open in VS Code** opens a file at its line, or the project's folder, in the editor that `config.json`'s `editor` names (VS Code
+  when it names none; `off`: no editor), on the server's own computer only, and for a project the user trusts. When the editor is
+  not found, the page opens the file by the editor's link; the MCP's `open_in_editor`, with no page, refuses.
+
 ## A project edited live
 
 In a project shared live (Share Project…'s Live), the owner's files are the project; the editors' changes are merged into
@@ -1726,6 +1751,14 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
 - **A file's encoding** (#9375): a source in Latin-1 is shared with its accents, and an editor's change is written in the
   encoding the file has, as every write of a file is; a character Latin-1 does not have makes it UTF-8, its accents kept,
   said in the console or `share_project`'s status.
+
+### A Cloudflare relay of one's own
+
+A project may be shared through a relay the user deploys on Cloudflare ([how](user/en/live-relay.md)). It is checked before it is
+kept: it answers as a Silinx relay, and its key opens it. The interface also checks that it lets the page's site in, and keeps it
+in the browser. The MCP's `live_relay` keeps its own in `config.json`, and sets only a Cloudflare Worker's address that the user's
+`relay.relays` names there. It makes a key (`new_key`), checks the relay again and forgets it; the key is in no other answer.
+Deploying the relay is the user's.
 
 ## A run followed
 
