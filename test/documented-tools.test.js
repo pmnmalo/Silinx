@@ -64,8 +64,8 @@ test('#6371 measure-power.mjs runs from a release: its XPower figures and its ex
   const by = closure('scripts/measure-power.mjs');
   assert.equal(by['scripts/example-project.mjs'], 'scripts/measure-power.mjs');
   assert.deepEqual(Object.keys(by).filter((m) => NOT_RELEASED.test(m)), []);
-  assert.deepEqual(readsOf('scripts/measure-power.mjs'), ['scripts/data/xpower-examples.json', 'packages/silinx-fpga/bitdb']);
-  assert.ok(fs.existsSync(path.join(ROOT, 'scripts/data/xpower-examples.json')));
+  assert.deepEqual(readsOf('scripts/measure-power.mjs'), ['scripts/data/xpower-examples.json', 'scripts/data/xpower-examples-25.json', 'packages/silinx-fpga/bitdb']);
+  for (const f of ['xpower-examples.json', 'xpower-examples-25.json']) assert.ok(fs.existsSync(path.join(ROOT, 'scripts/data', f)), f);
   // (the tests' examples-lib re-exports what moved)
   assert.match(rd('test/examples-lib.mjs'), /\nexport \{ S3E_TARGETS, targetName, example, exampleUcf, exampleProject \} from '\.\.\/scripts\/example-project\.mjs';\n/);
   // (the old one's read of test/ is seen: from a release, "no such file")
