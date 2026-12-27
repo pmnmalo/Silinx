@@ -127,10 +127,29 @@ export function triggersOfReads(n, { calls = false } = {}) {
   return [...new Set([...collectRW(n).reads, ...(calls ? readsInCalls(n) : [])])].map(sig => ({ sig, edge: 'any', pos: null }));
 }
 
+// What the function or the task fn writes, by those that it calls too, a function in an expression among them (#11324)
+const written = new WeakMap();
+function writtenBy(fn) {
+  if (written.has(fn)) return written.get(fn);
+  const out = new Set(), seen = new Set([fn]);
+  for (const f of seen) {   // (the set grows while it is walked)
+    if (!f.body) continue;
+    for (const s of collectRW(f.body).writes) out.add(s);
+    walk(f.body, x => { if (x.fn) seen.add(x.fn); });
+  }
+  if (fn.body) written.set(fn, out);
+  return out;
+}
+
 // Whether each run of the process p gives the variable sig a value, all of it and at once, before anything else of it: what it holds
-// from another process, or from an earlier run, is never seen. false: not so, or not known (a wait, a task or a function that uses it)
-function givenFirst(p, sig) {
-  const uses = n => { let u = false; if (n) walk(n, x => { if (x.sig === sig || (x.fn && (fnRW(x.fn).reads.has(sig) || fnRW(x.fn).writes.has(sig)))) u = true; return !u; }); return u; };
+// from another process, or from an earlier run, is never seen. false: not so, or not known (a wait). A task or a function that it calls
+// uses the variable unless it too gives it its value first (#11324; own: a function -> whether it does, false while it is looked at)
+function givenFirst(p, sig, own = new Map()) {
+  const gives = fn => {
+    if (!own.has(fn)) { own.set(fn, false); own.set(fn, givenFirst(fn, sig, own)); }
+    return own.get(fn);
+  };
+  const uses = n => { let u = false; if (n) walk(n, x => { if (x.sig === sig || (x.fn && (fnRW(x.fn).reads.has(sig) || writtenBy(x.fn).has(sig)) && !gives(x.fn))) u = true; return !u; }); return u; };
   let ok = true, jumps = false;
   walk(p.body, x => {
     if (['event', 'delay', 'wait', 'fork'].includes(x.k) || (x.k === 'asg' && !x.nb && (x.delay || x.intra)) || (x.fn && uses({ k: 'call', fn: x.fn }))) ok = false;
@@ -138,11 +157,25 @@ function givenFirst(p, sig) {
     return ok;
   });
   const see = n => { if (uses(n)) ok = false; };
+  // (a function has a variable of its own in the hardware, not its caller's: after a call of one that writes sig, sig has no value yet)
+  const calls = (n, seen = new Set()) => { let c = false; if (n) walk(n, x => { if (x.fn && !seen.has(x.fn) && writtenBy(x.fn).has(sig) && (x.k === 'call' || calls(x.fn.body, seen.add(x.fn)))) c = true; return !c; }); return c; };
+  const apart = calls(p.body);
+  const lost = s => apart && calls(s);
+  const names = (n, seen = new Set()) => { let u = false; if (n) walk(n, x => { if (x.sig === sig || (x.k === 'task' && x.fn && !seen.has(x.fn) && names(x.fn.body, seen.add(x.fn)))) u = true; return !u; }); return u; };
   // (whether sig has its value after s, given that it has none yet before it)
   const run = s => {
     if (!s || !ok) return false;
     switch (s.k) {
-      case 'blk': for (const x of s.stmts) if (run(x)) return true; else if (jumps) { see(s); return false; } return false;
+      case 'blk': {
+        let given = false;
+        for (const x of s.stmts) {
+          if (given && !lost(x)) continue;
+          given = run(x);
+          if (given && !apart) return true;
+          if (!given && jumps) { see(s); return false; }
+        }
+        return given;
+      }
       case 'asg':
         see(s.value);
         if (s.target.k === 'sig' && s.target.sig === sig && !s.nb) return true;
@@ -159,7 +192,7 @@ function givenFirst(p, sig) {
         const each = s.items.map(it => run(it.body));
         return run(s.def) && each.every(Boolean);
       }
-      case 'for': if (run(s.init)) return true; see(s.cond); run(s.body); see(s.step); return false;   // (some turns, or none)
+      case 'for': if (lost(s)) { if (names(s)) ok = false; return false; } if (run(s.init)) return true; see(s.cond); run(s.body); see(s.step); return false;   // (some turns, or none)
       default: see(s); return false;
     }
   };
@@ -169,17 +202,23 @@ function givenFirst(p, sig) {
 
 /** Verilog's variables that several processes share by name alone (#11183: one `integer i` for the loops of a module's blocks): each of
  *  them that uses one gives it its value first, so each has one of its own in the hardware, as XST builds it. sig -> the processes that
- *  write it. procs: the design's; ports: the signals of its ports. */
+ *  write it, by a task or a function too. procs: the design's; ports: the signals of its ports. */
 export function ownVariables(procs, ports) {
   const by = new Map(), out = new Map();
   const listed = new Set();   // (one that a block waits for: in simulation the blocks wake each other, #11170)
+  const calls = new Map();   // (a process -> what it writes, by the functions that it calls too, #11324)
   for (const p of procs) {
     for (const t of p.triggers || []) listed.add(t.sig);
-    if (p.kind === 'process' && p.inst?.lang !== 'vhdl' && p.mode !== 'initial' && p.mode !== 'loop') for (const s of p.writes || []) by.set(s, [...(by.get(s) || []), p]);
+    if (p.kind === 'process' && p.inst?.lang !== 'vhdl') {
+      const w = new Set(p.writes || []);
+      walk(p.body, x => { if (x.fn) for (const s of writtenBy(x.fn)) w.add(s); });
+      calls.set(p, w);
+    }
+    if (p.kind === 'process' && p.inst?.lang !== 'vhdl' && p.mode !== 'initial' && p.mode !== 'loop') for (const s of calls.get(p)) by.set(s, [...(by.get(s) || []), p]);
   }
   for (const [sig, ps] of by) {
     if (ps.length < 2 || sig.wired || listed.has(sig) || ports.has(sig) || !['logic', 'int'].includes(sig.t?.kind)) continue;
-    if (procs.every(p => !(p.reads?.has(sig) || p.writes?.has(sig)) || (p.kind === 'process' && givenFirst(p, sig)))) out.set(sig, ps);
+    if (procs.every(p => !(p.reads?.has(sig) || (calls.get(p) ?? p.writes)?.has(sig)) || (p.kind === 'process' && givenFirst(p, sig)))) out.set(sig, ps);
   }
   return out;
 }

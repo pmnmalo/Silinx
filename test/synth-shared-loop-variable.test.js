@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { designChecks } from '../core/lint.js';
+import { compile, elaborate } from '../core/compile.js';
 import { flowFrontEnd } from '../core/synth-front.js';
 import { toVerilog } from '../core/synth-verilog.js';
 import { ownVariables } from '../core/bound-walk.js';
@@ -40,13 +41,21 @@ const REFUSED = [
 ];
 
 const own = (files) => { const d = designOf(files, 't'); return [...ownVariables(d.procs, new Set(d.top.ports.map((p) => p.sig))).keys()].map((s) => s.name); };
-const checks = (files) => designChecks(designOf(files, 't'), { sources: files }).map((x) => `${x.line} ${x.check}: ${x.message}`);
+const checks = (files) => { const lib = compile(files); return designChecks(lib, elaborate(lib, 't'), { sources: files }).map((x) => `${x.line} ${x.check}: ${x.message}`); };
+
+// (what the design checks say of them: nothing of drivers)
+const blocking = (sig) => [3, 4].map((line) => `${line} blocking: Blocking assignment (=) to <${sig}> in a clocked always block; use a non-blocking assignment (<=).`);
+const CHECKS = {
+  'two combinational blocks': ['1 unused-input: Input <clk> is never used.'],
+  'a reg': blocking('i'), 'a value on every path, no loop': blocking('x'),
+  'three blocks, a loop in a loop, under a condition': ['1 unused-input: Input <c<3:1>> is never used.', '2 unused-signal: Signal <m> is assigned but never used. This unconnected signal will be trimmed during the optimization process.'],
+};
 
 test('#11183 blocks that share their loops\' variable: no error and no warning of the build and of the design checks', () => {
-  for (const [name, files, unread] of BUILT) {
+  for (const [name, files] of BUILT) {
     const f = flowFrontEnd(files, 't');
     assert.deepEqual([f.errors, f.warnings ?? []], [[], []], name);
-    assert.deepEqual(checks(files).filter((x) => !/multi-driver/.test(x) && unread), checks(files), name);
+    assert.deepEqual(checks(files), CHECKS[name] ?? [], name);
     assert.ok(own(files).length, name);
   }
 });

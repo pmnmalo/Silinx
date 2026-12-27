@@ -865,6 +865,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   each driver with its `Z`, a `wand` / `wor`, slices apart, a `PULLUP` / `PULLDOWN` beside a driver and a memory that two processes
   write are no error. Nor is a Verilog variable that several blocks share by name alone, one `integer i` for the loops of a module (or a `reg`): where
   every block that uses it gives it a value first, on every path, each has a variable of its own in the hardware, with no warning, as XST builds it (#11183).
+  A signal assigned by a task, a function or a procedure that a process calls, or that those call, counts as assigned by the process, at the line of its call (#11324); a task's own variables and arguments are no signals. A function called
+  in an expression has a variable of its own too where it gives it a value first; one read after such a call, which has changed it, keeps the error.
   Anything else that reads it (an assignment, an instance, a block that reads it first or waits for it) keeps the error, where XST says nothing and leaves the reader with no driver. A `Z` that a function returns counts, one that calls itself too (#10892). Two drivers are in conflict only where they surely share a bit (#10744):
   a part's bits are worked out wherever its bounds are constant (a slice, `+:`, `-:`, at a parameter, a generic or a genvar, a part of
   a part, a packed element or field); of a part at a loop's index, or at one too narrow to reach them all, only a driver of all the bits it may take is. A module's `inout` on a bit

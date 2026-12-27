@@ -210,6 +210,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   // driver (a continuous assignment, an instance's output) assigns a signal of its own, which starts
   // at the value that does not change the result (all ones for wand, zeros for wor, its bits no
   // driver sets), and the net is the and / or of them
+  const apart = new Set();       // Verilog's variables that each block and each function has its own of (#11183, #11324)
   const wiredDrv = new Map();    // signal -> Map(process -> its driver signal's name)
   for (const s of design.signals) {
     if ((s.wired !== 'and' && s.wired !== 'or') || skipSig.has(s) || s.t.kind === 'array') continue;
@@ -235,6 +236,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
 
   // ---------------- expressions of few input bits, as tables (synth-tables.js)
   const { call, romRef, tabulate, untabled } = mountTables({
+    apart,
     name, tables, recursive, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt: (...a) => stmt(...a),
     uniq, wOf
   });
@@ -299,7 +301,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   return writeModule({
     design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, startWords, portOf, prefix, primDriven,
     prims, recursive, localName, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where,
-    wiredDrv, setShiftMems: (v) => { shiftMems = v; }
+    apart, wiredDrv, setShiftMems: (v) => { shiftMems = v; }
   });
 }
 

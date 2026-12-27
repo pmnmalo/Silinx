@@ -61,6 +61,28 @@ function writesOf(L, written, out = []) {
   out.push(W);
   return out;
 }
+/** What a process writes: [{ s: its assignment, line, called }], those of the tasks and the functions that it calls, and that they call,
+ *  too (#11324): at the line of its call; a task's own variables and arguments are no signals. args: the calls' arguments. */
+function assignments(p) {
+  const out = [], args = [], seen = new Set();
+  const into = (body, at) => {
+    const calls = [];
+    let line = at ?? p.loc?.line;
+    walk(body, x => {
+      if (at == null && x.loc?.line) ({ line } = x.loc);
+      if (x.k === 'asg') out.push({ s: x, line, called: at != null });
+      if (!x.fn) return true;
+      for (const target of x.outTargets ?? []) if (target) out.push({ s: { k: 'asg', target, value: null, vh: true }, line, called: true });
+      if (x.args) args.push(...x.args.filter(Boolean));
+      if (x.fn.body && !seen.has(x.fn)) { seen.add(x.fn); calls.push([x.fn.body, line]); }
+      return true;
+    });
+    return calls;
+  };
+  const todo = into(p.body, null);
+  while (todo.length) todo.push(...into(...todo.shift()));
+  return { all: out, args };
+}
 /** Whether two writes surely share a bit. */
 const overlap = (x, y) => {
   if (x.any || y.any) return false;
@@ -151,17 +173,20 @@ export function driverChecks({ add, procs, all: every, clocked, fileOf, insts, r
   const drivers = new Map(), assigned = [];   // sig -> [{ proc, writes, line, z }]
   for (const p of procs) {
     const per = new Map(), copy = copyOf(p), written = new Set();   // (what it writes itself: a loop's variable among them)
-    eachStmt(p.body, (s) => { if (s.k === 'asg' && s.target.k === 'sig') written.add(s.target.sig); });
-    eachStmt(p.body, (s) => {
-      if (s.k !== 'asg') return;
+    const { all, args } = assignments(p);
+    for (const { s } of all) if (s.target.k === 'sig') written.add(s.target.sig);
+    for (const { s, line, called } of all) {
       for (const w of writesOf(s.target, written)) {
         // (a VHDL shared variable that is an array: a memory of two ports)
         if (w.sig.t?.kind === 'array' && p.inst.lang === 'vhdl' && !s.vh) continue;
-        if (!per.has(w.sig)) per.set(w.sig, { proc: p, sig: w.sig, writes: [], values: [], line: s.loc?.line ?? p.loc?.line, port: copy?.out });
-        per.get(w.sig).writes.push({ ...w, line: s.loc?.line ?? p.loc?.line });
-        per.get(w.sig).values.push(s.value);
+        if (!per.has(w.sig)) per.set(w.sig, { proc: p, sig: w.sig, writes: [], values: [], line, port: copy?.out });
+        const d = per.get(w.sig);
+        d.writes.push({ ...w, line });
+        if (s.value) d.values.push(s.value);
+        if (called) d.called = true;
       }
-    });
+    }
+    for (const d of per.values()) if (d.called) d.values.push(...args);   // (a Z that a call gives its task)
     // (a primitive simulated by a function of its own, an OBUF, a LUT, a flip-flop: its outputs, whole)
     if (p.kind === 'native') for (const pt of p.inst.ports) if (pt.dir === 'out' && pt.sig) per.set(pt.sig, { proc: p, sig: pt.sig, writes: [{ sig: pt.sig, path: [], lo: 0, w: pt.sig.t?.w ?? 1 }], values: [], line: p.loc?.line });
     for (const [sig, d] of per) { assigned.push(d); if (copy?.in) continue; if (drivers.has(sig)) drivers.get(sig).push(d); else drivers.set(sig, [d]); }
