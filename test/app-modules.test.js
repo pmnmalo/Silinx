@@ -115,7 +115,7 @@ function queuesOf(code, { command = null, limit = 30000 } = {}) {
   const left = async (what) => { if (await q.readyToLeave()) return step(what); ran.push(`${what} refused`); return null; };
   let over; const ended = new Promise((r) => { over = r; });
   const given = {
-    S: { project: { name: 'open' } }, filesState: {}, viewOpening: () => {}, blockedByRun: () => false, closeAllDocs: async () => true, projectSaved: async () => {}, projectLeft: () => {},
+    S: { project: { name: 'open' } }, filesState: {}, viewOpening: () => {}, viewLeaving: () => {}, blockedByRun: () => false, closeAllDocs: async () => true, projectSaved: async () => {}, projectLeft: () => {},
     closeGate: () => { ran.push('gate closed'); return () => { ran.push('gate opened'); }; },
     history: { changing: () => command, ended: () => ended }, changing, commandsEnded: (h, o) => commandsEnded(h, { ...o, limit }),
     commandInfo: () => {}, commandError: (name) => { ran.push(`${name} not finished`); },

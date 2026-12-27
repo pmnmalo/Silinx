@@ -312,7 +312,8 @@ whose question it answers, never under a name of its own.
   forward, and its last document is in front, with no extra document (no Design Summary, #8388). Every kind of drawing's
   tab comes back, a circuit's and a register map's too, and is in a copied link's view (#10705). A tab of the side panel
   clicked while it is still opening stays in front, its documents reopened all the same (#9915), a
-  project opened by a design's link too (#10131). So does a
+  project opened by a design's link too (#10131); one clicked before that, while the project before is left, changes
+  none of the documents kept for it (#11270). So does a
   document the user opens meanwhile: a new project's first document (its bench, its program) opens behind it, in front
   only when none was opened (#9965). The side panel's tabs take their places in one step as the project begins to open,
   Design in front, and none moves until it is open (#10093); the Simulation and Implementation tabs, empty until the
