@@ -362,9 +362,11 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
   // written by the 'fpgaview' step; the model is cached in build/fpga-view.json. The Silinx toolchain's
   // routed design (build/open/routed.xdl) with the device description when it is newer than ISE's.
   api.get('/projects/:p/fpga-view', wrap(async req => {
-    const project = await P.readProject(req.params.p);
+    // (`node`: a bench's FPGA's, its own build's, #11281)
+    const own = req.query?.node ? await (await import('./bench-implement.js')).nodeBuild(req.params.p, String(req.query.node)) : null;
+    const project = own?.project ?? await P.readProject(req.params.p);
     if (!topOf(project)) return { available: false, reason: 'no-top' };
-    const root = P.projectDir(req.params.p), dir = path.join(root, 'build');
+    const root = P.projectDir(req.params.p), rel = own?.dir ?? 'build', dir = path.join(root, rel);
     if (!within(root, dir)) return { available: false, reason: 'no-ncd' };   // (a link out of the project: its cache is written there)
     // (its cache read and written with no link on its way, a link at its place replaced: server/own-files.js, #6931)
     const f = name => path.join(dir, name);
@@ -375,10 +377,10 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
       const st = openStatus(project.device || {});
       if (!st.graph) return { available: false, reason: 'error', error: st.reason };
       const graphMtime = await mtime(st.graph), key = `open:${MODEL_VERSION}:${openXdl}:${st.graph}:${graphMtime}`;
-      try { const c = JSON.parse(await readOwn(root, 'build/open/fpga-view.json', 'utf8')); if (c.key === key) return c.model; } catch { /* not cached */ }
+      try { const c = JSON.parse(await readOwn(root, `${rel}/open/fpga-view.json`, 'utf8')); if (c.key === key) return c.model; } catch { /* not cached */ }
       // (built in a worker thread, the device's graph parsed there: the server answers meanwhile, #4774)
       const model = await fpgaViewModel({ source: 'open', xdl: f('open/routed.xdl'), graph: st.graph, graphMtime }, `${dir}:${key}`);
-      await writeOwn(root, 'build/open/fpga-view.json', JSON.stringify({ key, model }));
+      await writeOwn(root, `${rel}/open/fpga-view.json`, JSON.stringify({ key, model }));
       return model;
     }
     if (!ncd) return { available: false, reason: 'no-ncd' };

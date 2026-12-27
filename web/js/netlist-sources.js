@@ -8,11 +8,12 @@ import { primitiveSources, loadPrimitives } from '/core/unisim-lazy.js';
 import { S } from './app.js';
 import { log, uiLog } from './console.js';
 import { generateSimModel, readBuildFile, runImpl } from './implement.js';
-import { EXTRA_STEPS, SIM_MODEL_NAMES, setStatus } from './processes.js';
+import { EXTRA_STEPS, SIM_MODEL_NAMES, markId, setStatus } from './processes.js';
 import { inView } from './design.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 import { openSchematic } from './viewers.js';
+import { topSources } from './top-sources.js';
 
 // ---- schematic
 // Netlist written by netgen for `step` (postsynth / posttrans / postmap / postpar) with the
@@ -94,19 +95,27 @@ export async function openSilinxTechSchematic(mod) {
     top = S.project.top;
     file = await netlistOf();
   }
+  return showTechNetlist(top, file || `build/open/${top}.json`);
+}
+
+/** The netlist `file` of the synthesis of `top` drawn as its Technology Schematic; `device`: a bench's device's, from its
+ *  own build (#11281). */
+export async function showTechNetlist(top, file, { device = null } = {}) {
+  await loadPrimitives();
+  const mark = markId('tech', device);
   let json;
-  try { json = await readBuildFile(file || `build/open/${top}.json`); } catch (e) { uiLog(`ERROR: Technology Schematic: no netlist of '${top}' (${e.message}): run Synthesize.`, 'err'); return; }
-  setStatus('tech', 'running');
+  try { json = await readBuildFile(file); } catch (e) { uiLog(`ERROR: Technology Schematic: no netlist of '${top}' (${e.message}): run Synthesize.`, 'err'); return; }
+  setStatus(mark, 'running');
   let groups;
   try {
-    const design = elaborate(compile(designState.sources.filter(x => inView(x.role, false) && (x.lang === 'vhdl' || x.lang === 'verilog'))), top);
+    const design = elaborate(compile(topSources(designState.sources.filter(x => inView(x.role, false) && (x.lang === 'vhdl' || x.lang === 'verilog')), top, device)), top);
     groups = (design.top?.children || []).map(c => c.name);
   } catch { /* the instances from the netlist's names */ }
   const { technologyNetlist } = await import('/core/fpga/techview.js');
   let r;
-  try { r = technologyNetlist(json, { groups }); } catch (e) { setStatus('tech', 'err'); uiLog(`ERROR: Technology Schematic: ${e.message}`, 'err'); return; }
+  try { r = technologyNetlist(json, { groups }); } catch (e) { setStatus(mark, 'err'); uiLog(`ERROR: Technology Schematic: ${e.message}`, 'err'); return; }
   const blocks = Object.entries(r.groups);
-  log(`Technology Schematic of '${top}': the netlist of the Silinx toolchain's synthesis (${file || `build/open/${top}.json`}), ${r.cells} cells${blocks.length ? ` in ${blocks.length} block(s): ${blocks.map(([g, n]) => `${g} (${n})`).join(', ')}` : ''}.`, 'info');
-  const net = { path: (file || `build/open/${top}.json`).replace(/\.json$/, '_tech.vhd'), lang: 'vhdl', text: r.text, role: 'design', netlist: 'open' };
-  return openSchematic(r.name, { netlist: [...primitiveSources([net]), net] });
+  log(`Technology Schematic of '${top}': the netlist of the Silinx toolchain's synthesis (${file}), ${r.cells} cells${blocks.length ? ` in ${blocks.length} block(s): ${blocks.map(([g, n]) => `${g} (${n})`).join(', ')}` : ''}.`, 'info');
+  const net = { path: file.replace(/\.json$/, '_tech.vhd'), lang: 'vhdl', text: r.text, role: 'design', netlist: 'open' };
+  return openSchematic(r.name, { netlist: [...primitiveSources([net]), net], device });
 }

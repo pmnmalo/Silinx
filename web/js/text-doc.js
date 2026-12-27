@@ -127,7 +127,7 @@ export async function openFile(path, line, col) {
         const tools = [...bar.children].filter(e => e.tagName === 'BUTTON'), more = viewMenu(d.editor).el;
         editing.push(more.querySelector('[data-format]'));   // (Format Document: hidden on a read-only file, #6536)
         if (tools.length) tools.at(-1).after(more); else bar.prepend(more);
-        if (path === 'build/open/timing.txt' || path === `build/${S.project?.top}.twr` || path === `build/${S.project?.top}_timing.rpt`) d.paths = import('./timing-paths.js').then(m => m.mountTimingPaths(d, el, host));   // (its Paths panel, #3178: ISE's and Vivado's too)
+        if (/^build\/(nodes\/[^/]+\/build\/)?open\/timing\.txt$/.test(path) || path === `build/${S.project?.top}.twr` || path === `build/${S.project?.top}_timing.rpt`) d.paths = import('./timing-paths.js').then(m => m.mountTimingPaths(d, el, host));   // (its Paths panel, #3178: ISE's and Vivado's too)
         d.editor.setDiagnostics(procState.diags.filter(x => x.file === path));
         let ucfTimer = null;
         // (a System's FPGA node's file: its node's top, board and device, as Check Constraints checks it, #6476)

@@ -22,13 +22,13 @@ import { loadPrimitives } from '/core/unisim-lazy.js';
 import { logError, logInfo, showProblems, setDiagnostics, startRun, uiLog } from './console.js';
 import { diagLocation } from '/core/message.js';
 import { backAnnotatePins, checkUcfFile, postParTiming, runImpl, stopProcesses,
-  textPowerReport, worst } from './implement.js';
+  textPowerReport } from './implement.js';
 import { isAsm, isFsm, isPn, isTt, openAsm, openFsm, openPetri, openSch, openTt } from './drawings.js';
 import { inView, setTop, testBench } from './design.js';
 import { openWizardModule, wizardProcessOf } from './wizard-modules.js';
 import { openSchematic, openTechSchematic, runSimulation } from './viewers.js';
 import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, mcuOfFile, hlsAt, isC } from './c-source.js';
-import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
+import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, fpgaRows, reportMarks, rowId, simModelsOf, toolOf } from './tool-descriptors.js';
 import { builtTop, flowTop, noDevice, psTopped } from '/core/project-devices.js';
 import { noFlowReason, withBadgeStandards } from './design-only.js';
 import { failedModule, withDrawingErrors } from '/core/drawing-diags.js';
@@ -39,7 +39,9 @@ import { runState } from './state-run.js';
 import { systemProcesses } from './bench-processes.js';
 import { psProcesses } from './zynq-ps-ui.js';
 import { systemSimulateProcesses } from './bench-simulate-ui.js';
-import { systemImplementProcesses } from './bench-implement-tree.js';
+import { isDeviceMark, systemImplementProcesses } from './bench-implement-tree.js';
+import { isFpga } from '/core/bench-constraints.js';
+import { openToolReport } from './bench-device-reports.js';
 import { systemTop, shownSystem } from './design-bench.js';
 import { moduleKey, placeOf, twinPlace } from './place-modules.js';
 import { quietTwins, topSources } from './top-sources.js';
@@ -86,13 +88,9 @@ function procsShown() {
   const top = flowTop(S.project);
   return { sel: top ? { type: 'module', module: top, file: designState.modules.find(m => m.name === top)?.file } : {}, view: 'impl' };
 }
-// a lone Zynq's with no module of its own (#9657): its flow's processes, those of a module's source, ports or models left out
-const MODULE_PROCS = new Set(['pins', 'rtl', 'check', 'cmodel', 'pin2ucf', 'capture', 'capture-settings', 'capture-view', 'postsynth', 'posttrans', 'postmap', 'postpar']);
-const withoutModule = (defs) => defs.filter((p) => !MODULE_PROCS.has(p.id)).map((p) => (p.children ? { ...p, children: withoutModule(p.children) } : p));
 function processDefs(sel, view) {
   if (!S.project) return [];
-  const all = selectionProcesses(sel, view), alone = !S.project.top && sel.type === 'module' && sel.module === flowTop(S.project);
-  const defs = alone ? withoutModule(all) : all;
+  const defs = selectionProcesses(sel, view);
   // (a design and simulation project: no Design Summary, its reports the flow's, #3780)
   if (noDevice(S.project)) return defs.filter(p => p.id !== 'summary');
   return defs.some(p => p.id === 'summary') ? defs : [SUMMARY_PROC, ...defs.filter(p => p.id !== 'none')];
@@ -162,7 +160,10 @@ function selectionProcesses(sel, view) {
                      : { id: 'sch-open', label: 'View/Edit Schematic', ico: 'schematic', run: () => openSch(sel.sch) },
     ] : []),
     ...(sel.wizard ? [{ id: 'wiz-open', label: wizardProcessOf(sel.file), ico: 'template', run: () => openWizardModule(sel.file) }] : []),
-    ...buildProcesses(projectTool(), {
+    // (the same function as a bench's device's, #11281: web/js/bench-device-reports.js; a lone Zynq's with no module of its own, #9657)
+    ...fpgaRows(projectTool(), {
+      module: !!S.project.top || mod !== flowTop(S.project),
+      report: (label, r) => openToolReport(null, label, r),
       parts: { summary: SUMMARY_PROC, constraints: constraintsProcs(mod) },
       runFlow: steps => runImpl(top, steps),
       actions: {
@@ -331,9 +332,12 @@ async function runProcessNow(p) {
   catch (e) { uiLog(`ERROR: ${e.message}`, 'err'); console.error(e); }
 }
 
+/** The id of the mark of the process `id` run on the device `device`: its row's on a bench of several (#11281), else its own. */
+export const markId = (id, device) => (device != null && shownSystem()?.system?.nodes.some(n => n.id === device && isFpga(n)) && systemTop() ? rowId(id, device) : id);
 export function setStatus(id, st) { procState.status[id] = st; renderProcesses(); }
 export function markStale() {
-  for (const k of Object.keys(procState.status)) if (procState.status[k] && procState.status[k] !== 'running') procState.status[k] = 'stale';
+  // (a bench's device's own, each by its own sources, #11281: web/js/bench-implement-tree.js)
+  for (const k of Object.keys(procState.status)) if (procState.status[k] && procState.status[k] !== 'running' && !isDeviceMark(k)) procState.status[k] = 'stale';
   renderProcesses();
   dispatchEvent(new Event('silinx:design-changed'));   // (the Board Emulator refreshed, #1401)
 }
@@ -374,7 +378,7 @@ export async function withUvmSources(srcs, R, top = null) {
   return withUvm(srcs, () => { R?.log(`Using ${UVM_TARBALL.what}`); return uvmLibrary(); }, { top });
 }
 export async function checkSyntax(mod, sim = false, { hierarchy = false, device = null } = {}) {
-  const id = sim ? 'sim-check' : 'check';
+  const id = sim ? 'sim-check' : markId('check', device);
   try { return await checkSyntaxInner(mod, sim, id, hierarchy, device); }
   catch (e) { setStatus(id, 'err'); uiLog(`ERROR: ${e.message}`, 'err'); return false; }
 }
@@ -582,12 +586,7 @@ export async function restoreImplStatus({ fromReports = false } = {}) {
     try { rep = await api.reports(S.project.name); } catch { /* none */ }
     const sum = rep?.summary;
     if (!sum || rep.top !== builtTop(S.project)) { if (fromReports) renderProcesses(); return; }
-    const w = (n) => (n ? 'warn' : 'ok');
-    const mapWarn = (rep.map?.utilization || []).find(u => /warnings/i.test(u.name))?.used;
-    if (sum.synthesized) status.synth = w(rep.synthesis?.warnings);
-    if (sum.mapped) { status.translate = 'ok'; status.map = w(mapWarn); }
-    if (sum.routed) { status.par = sum.timingMet === false ? 'warn' : 'ok'; status.impl = worst(status.translate, status.map, status.par); }
-    if (sum.bitstream) status.bitgen = 'ok';
+    status = reportMarks(rep);
   }
   const fresh = !saved || saved.fingerprint === sourcesFingerprint();
   for (const id of IMPL_IDS) if (status[id]) procState.status[id] = fresh || status[id] === 'err' ? status[id] : 'stale';

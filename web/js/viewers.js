@@ -14,7 +14,7 @@ import { S, app, closeDoc, findDoc, moduleInfo, openDoc, openFile, withPrimitive
 import { asSsim, benchItems, treeItems } from './tasks-sim-tree.js';
 import { appLog, appText, commandError, log, logError, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
 import { reloadProject } from './project.js';
-import { SIM_MODEL_NAMES, checkSyntax, diagsFor, openMode, saveAll, setStatus, withUvmSources } from './processes.js';
+import { SIM_MODEL_NAMES, checkSyntax, diagsFor, markId, openMode, saveAll, setStatus, withUvmSources } from './processes.js';
 import { inView, moduleBadges, openModuleSource, saveProjectJson } from './design.js';
 import { openWcfgFiles, wcfgFiles } from './sim-wcfg.js';
 import { isName } from '/core/ident.js';
@@ -54,7 +54,7 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
   setDiagnostics(diags);
   if (!design.top) { uiLog(`ERROR: cannot elaborate '${mod}'`, 'err'); showConsolePage('errors'); return; }
   if (diags.some(d => d.severity === 'error')) uiLog(`Schematic of '${mod}' generated with errors (see Errors tab).`, 'err', { diag: false });   // (its errors listed: #4728)
-  setStatus(netlist ? 'tech' : sim ? 'rtl-sim' : 'rtl', diags.some(d => d.severity === 'error') ? 'warn' : 'ok');
+  setStatus(sim && !netlist ? 'rtl-sim' : markId(netlist ? 'tech' : 'rtl', device), diags.some(d => d.severity === 'error') ? 'warn' : 'ok');
   const kindName = netlist ? 'Technology' : 'RTL';
   const { mountSchEditor } = await import('./sch-editor.js');
   const { schematicFromHdl, modulesFromLibrary } = await import('/core/schdoc.js');
@@ -63,7 +63,8 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
   // the names as written in the sources (VHDL is lower-cased by the elaborator, #131), the primitives' too (LUT4, FDRE)
   const modules = modulesFromLibrary(lib, { sources: Object.fromEntries(all.map(x => [x.path, x.text])), asWritten: true });
   const layout = await (await import('./elk.js')).elkLayout();
-  const at = netlist ? null : twinPlace(mod, moduleAt(mod, device)?.file);   // (a tab for each place's of one name, #11301)
+  // (a tab for each place's of one name, #11301; a device's netlist its own build's, #11281)
+  const at = netlist ? device : twinPlace(mod, moduleAt(mod, device)?.file);
   const id = `${netlist ? 'tech' : 'rtl'}:${moduleKey(mod, at)}`;
   const existing = findDoc(id);
   if (existing) await closeDoc(existing);

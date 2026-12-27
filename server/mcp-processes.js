@@ -138,7 +138,7 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   if (node === undefined && !builtTop(pj) && devicesApart(pj) && ['synthesize', 'implement', 'bitstream'].includes(proc)) node = '*';
   if (node === undefined && (!builtTop(pj) || (!pj.top && Object.values(MODEL_PROCESS).includes(proc)))) throw toolError(`the project '${name}' has no top module`);   // (a lone Zynq's with no module of its own built, #9657)
   // (a node's simulation models too, its emulation's, #5612)
-  if (node !== undefined && ![...['synthesize', 'implement', 'bitstream'], ...Object.values(MODEL_PROCESS)].includes(proc)) throw toolError(`node: a device of the bench runs synthesize, implement, bitstream or a simulation model (not ${proc})`);
+  if (node !== undefined && ![...['synthesize', 'implement', 'bitstream', 'timing', 'power'], ...Object.values(MODEL_PROCESS)].includes(proc)) throw toolError(`node: a device of the bench runs synthesize, implement, bitstream, timing, power or a simulation model (not ${proc})`);
   // (a model the flow does not make: refused, as simulate refuses it, #3707)
   const model = Object.keys(MODEL_PROCESS).find(m => MODEL_PROCESS[m] === proc);
   const silinx = silinxFlowOf(pj, toolchain);

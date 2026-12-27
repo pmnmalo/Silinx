@@ -8,7 +8,7 @@
 // a module's C model, View C Model (core/c-model.js, #8644). The others are read_file's (a drawing's HDL), c_generated's and
 // c_synthesis_report's (a C source's).
 import * as P from './projects.js';
-import { toolError, readProject, STR, PROJECT, projectText, noGatesRefusal } from './mcp-util.js';
+import { toolError, readProject, STR, PROJECT, projectText, noGatesRefusal, benchIds } from './mcp-util.js';
 import { hdlLangOf } from '../core/file-kinds.js';
 import { notationSetting } from './mcp-notation.js';
 import { NOTATION_IDS, showExpr } from '../core/expr-notation.js';
@@ -148,7 +148,10 @@ async function cModelView(name, rel, text, mod) {
     if (!m.generatedFile) throw toolError(`${rel} has no HDL file: its C model is its device's`);
     file = m.generatedFile;
   }
-  const sources = (await P.readSources(name)).filter(s => !s.missing);
+  // (its own device's modules before others of their names, #11281)
+  const [ids, { nodeOfPath }, { placeSources }] = await Promise.all([benchIds(name, await P.readProject(name)), import('../core/bench-layout.js'), import('../core/device-sources.js')]);
+  const all = (await P.readSources(name)).filter(s => !s.missing), at = nodeOfPath(file, ids);
+  const sources = at == null ? all : placeSources(all, at, ids);
   const { compile } = await import('../core/compile.js');
   let mods = [];
   try { mods = [...compile(sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && s.role !== 'sim')).modules.values()].filter(m => m.file === file).map(m => m.name); } catch { /* its errors: cModelOf's */ }
