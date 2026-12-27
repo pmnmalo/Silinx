@@ -6,7 +6,7 @@
 // errors (a capture that does not trigger, one not armed, a board with another core).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runCapture, adeptLink, USER1, captureLinkError } from '../core/ila-link.js';
+import { runCapture, staysArmed, adeptLink, USER1, captureLinkError } from '../core/ila-link.js';
 import { CAPTURE_CMD } from '../core/ila-capture.js';
 import { SimAdeptBoard } from './fixtures/adept-sim.js';
 import { capSpec, cond, expectedCounts, probeOf, hdlLink, CoreModel, SAMPLES } from './ila-lib.mjs';
@@ -60,7 +60,15 @@ test('a capture\'s errors: no trigger in the time given (the capture stays armed
     try { return await runCapture(link, spec, { ...clock, timeoutMs: 1000, ...o }); } finally { await link.close(); }
   };
   t = 0;
-  await assert.rejects(run(new CoreModel(spec, SAMPLES(spec), { fill: Infinity })), { message: 'The trigger has not come in 1 s: the capture stays armed (run capture with arm: false to wait again).' });
+  await assert.rejects(run(new CoreModel(spec, SAMPLES(spec), { fill: Infinity })), { message: 'The trigger has not come in 1 s: the capture stays armed' });
+  assert.deepEqual([staysArmed('The trigger has not come in 1 s: the capture stays armed'), staysArmed('The capture was not armed on the board in 1 s: is its clock running?'), staysArmed(null)], [true, false, false]);
+  // (waited for again: still armed; a board programmed since: nothing armed, #11360)
+  t = 0;
+  const waiting = new CoreModel(spec, SAMPLES(spec), { fill: Infinity });
+  Object.assign(waiting, { armT: 1, since: 0 });
+  await assert.rejects(run(waiting, { arm: false }), { message: 'The trigger has not come in 1 s: the capture stays armed' });
+  t = 0;
+  await assert.rejects(run(new CoreModel(spec, SAMPLES(spec)), { arm: false }), { message: 'No capture is armed on the board: arm a new one.' });
   t = 0;
   await assert.rejects(run(new CoreModel(spec, SAMPLES(spec), { ack: false })), { message: 'The capture was not armed on the board in 1 s: is its clock running?' });
   await assert.rejects(run(new CoreModel(spec, SAMPLES(spec), { shape: { width: 12, depth: 64 } })),

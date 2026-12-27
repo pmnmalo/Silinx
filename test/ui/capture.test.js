@@ -188,3 +188,51 @@ uiTest('#3767 the logic analyzer\'s settings on the Basys 3: the block RAMs as s
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }
 }, { timeout: 120000 });
+
+uiTest('#11360 a trigger that has not come: the console says what the interface does; run again it asks, waits for the capture armed before, or arms a new one; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'Wait', template: 'blinky-fpga', board: 'basys2' });
+  fs.writeFileSync(path.join(env.server.configDir, 'config.json'), JSON.stringify({ mode: 'silinx', paths: { adepttool: STUB, adepttoolPython: PY } }));
+  const stub = (o) => fs.writeFileSync(path.join(env.server.configDir, 'ila-stub.json'), JSON.stringify({ width: 9, depth: 16, samples: Array.from({ length: 16 }, (_, k) => k.toString(16)), ...o }));
+  const bench = JSON.parse(await readWs(env, 'Wait', 'bench.circ.json')), fpga = bench.parts.find(p => p.type.startsWith('fpga-'));
+  fpga.capture = { probes: ['u_knight.dir', 'u_knight.count'], clock: 'clk', depth: 16, pre: 2 };
+  await env.server.api('PUT', '/api/projects/Wait/file?path=bench.circ.json', JSON.stringify(bench, null, 2));
+  await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
+  await page.openProject('Wait');
+  await reloadToolchain(page);
+  const run = () => page.treeRow('#procs', 'Analyze Design Using the Logic Analyzer', { dbl: true });
+  const from = () => page.eval(() => window.__console().length), said = c => page.eval(n => window.__console().slice(n), c);
+  const ASK = '.dlg', button = (text) => page.eval((d, x) => [...document.querySelectorAll(`${d} .dlg-buttons .btn`)].find(b => b.textContent === x).click(), ASK, text);
+  const asked = () => page.waitFor(d => document.querySelector(`${d} .dlg-buttons`), [ASK], { what: 'the question' });
+  // the trigger does not come
+  stub({ fill: 1e9 });
+  let at = await from();
+  await run();
+  await page.waitConsole(/Logic analyzer: run Analyze Design Using the Logic Analyzer again to wait for its trigger again, or to arm a new capture\./, { timeout: 40000 });
+  const first = await said(at);
+  assert.match(first, /ERROR: The trigger has not come in 10 s: the capture stays armed$/m);
+  assert.doesNotMatch(first, /arm: false/);
+  // run again: asked; cancelled: nothing run, asked again
+  await run(); await asked();
+  assert.deepEqual(await page.eval(d => [...document.querySelectorAll(`${d} .dlg-buttons .btn`)].map(b => b.textContent), ASK), ['Wait Again', 'Arm a New Capture', 'Cancel']);
+  await button('Cancel');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  try {
+    await page.treeRow('#procs', 'Analisar o Projeto com o Analisador Lógico', { dbl: true }); await asked();
+    assert.deepEqual(await page.eval(d => [document.querySelector(`${d} p`).textContent, ...[...document.querySelectorAll(`${d} .dlg-buttons .btn`)].map(b => b.textContent)], ASK),
+      ['A última captura continua armada na placa: esperar de novo pelo seu disparo, ou armar uma nova captura?', 'Esperar de Novo', 'Armar uma Nova Captura', 'Cancelar']);
+    await button('Cancelar');
+  } finally { await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); }); }
+  // waited for again: the capture armed before, none armed anew
+  stub({ fill: 2, armed: true });
+  at = await from();
+  await run(); await asked(); await button('Wait Again');
+  await page.waitFor(() => window.SilinxApp.findDoc('capture'), [], { what: 'the capture\'s window', timeout: 60000 });
+  const again = await said(at);
+  assert.match(again, /Logic analyzer: waiting again for the capture armed on the board…/);
+  assert.doesNotMatch(again, /Armed:|ERROR|WARNING/);
+  // (read: the next run arms a new one, asking nothing)
+  stub({ fill: 2 });
+  at = await from();
+  await run();
+  await page.waitFor(n => /Armed: 16 samples[^]*Logic analyzer: 16 samples of/.test(window.__console().slice(n)), [at], { what: 'a new capture', timeout: 60000 });
+}, { timeout: 180000, skip: !PY && 'no Python 3 here' });

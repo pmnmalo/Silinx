@@ -33,6 +33,8 @@ const uiLog = (text, cls = '', opts = {}) => consoleUiLog(text, cls, { ...opts, 
 
 const DEPTHS = [16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384];
 const OPS = [['=', '='], ['!=', '≠'], ['rise', 'rises'], ['fall', 'falls'], ['change', 'changes']];
+// the captures this page left armed on their boards, their trigger not come (#11360): { its project and device: what it is of }
+const armedOnes = new Map();
 const PERIOD = 20000;   // (ps: a sample a period in the capture's view)
 
 // whose logic analyzer it is: the project itself, its device alone, or its bench's FPGA `id` ({ node, name, top, device, board,
@@ -146,7 +148,7 @@ export async function captureSettings(id = null) {
 }
 
 /** Analyze Design Using the Logic Analyzer: the capture on the board, then its window. */
-export async function runCaptureOnBoard({ arm = true, timeoutS = 10, id = null } = {}) {
+export async function runCaptureOnBoard({ timeoutS = 10, id = null } = {}) {
   const say = sayAs(id);
   await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   const pj = deviceOf(id);
@@ -159,11 +161,25 @@ export async function runCaptureOnBoard({ arm = true, timeoutS = 10, id = null }
   const family = S.devices?.parts.find(p => p.part === pj.device?.part)?.family || 'spartan3e';
   const ins = planInsertion(design, pj.capture, { family });
   if (ins.errors.length) { say(`Analyze Design Using the Logic Analyzer: the capture no longer fits the design: ${ins.errors.join(' ')}`, true); return null; }
-  say('Logic analyzer: arming the capture on the board…');
+  // (its trigger had not come: waited for again, or a new one armed, the user's choice, #11360; other settings: a new one)
+  const key = JSON.stringify([pj.name, id]), what = JSON.stringify([pj.top, pj.capture]);
+  let arm = true;
+  if (armedOnes.get(key) === what) {
+    const r = await dialog({ title: 'Analyze Design Using the Logic Analyzer', body: h('p', {}, 'The last capture is still armed on the board: wait for its trigger again, or arm a new capture?'),
+      buttons: [{ label: 'Wait Again', primary: true, value: 'wait' }, { label: 'Arm a New Capture', value: 'arm' }, { label: 'Cancel', value: null }] });
+    if (!r) return null;
+    arm = r === 'arm';
+  }
+  armedOnes.delete(key);
+  say(arm ? 'Logic analyzer: arming the capture on the board…' : 'Logic analyzer: waiting again for the capture armed on the board…');
   try {
     const { job } = await api.capture(pj.name, { arm, timeoutS, spec: ins.spec, probes: ins.probes.map(({ path, name, width }) => ({ path, name, width })), top: pj.top, clock: captureClockText(pj.capture), ...(id == null ? {} : { node: id, board: pj.board, serial: pj.serial }) });
     // (the job's lines in the console, its error among them)
     const j = await followJob(job, line => consoleLog(line, '', { src: 'impl' }));   // (the job's own lines: as they are)
+    if ((await import('/core/ila-link.js')).staysArmed(j.error)) {
+      armedOnes.set(key, what);
+      say('Logic analyzer: run Analyze Design Using the Logic Analyzer again to wait for its trigger again, or to arm a new capture.');
+    }
     if (j.status !== 'ok' || !j.result?.capture) return null;
     await openCaptureView(j.result.capture, id);
     return j.result.capture;

@@ -22,6 +22,10 @@ class Spartan3(JtagDev):
         self.width, self.depth, self.fill = c['width'], c['depth'], c.get('fill', 3)
         self.cmd = self.arm_t = self.ack = self.armed = self.triggered = self.done = self.raddr = self.captures = 0
         self.since = None
+        # (armed by a run before, #11360)
+        if c.get('armed'):
+            self.arm_t = self.ack = self.armed = 1
+            self.since = 0
         self.log = c.get('log')
 
     def prep_cmd(self, cmd):

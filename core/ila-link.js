@@ -32,6 +32,11 @@ export const captureLinkError = family => (LINK_FAMILIES.includes(family || 'spa
 const bitsOf = (spec, w) => `${readStatus(spec, w).width} bit(s) x ${readStatus(spec, w).depth} samples`;
 const fail = msg => { throw new Error(msg); };
 
+// (the message's end when the trigger has not come: what waits for it again is each side's own to say, #11360)
+const STILL_ARMED = 'the capture stays armed';
+/** Whether a capture's error `message` leaves it armed on the board: runCapture with `arm` false waits for it again (#11360). */
+export const staysArmed = message => String(message ?? '').endsWith(STILL_ARMED);
+
 /**
  * A capture on the board: arm (unless arm: false, a capture already armed), poll the status every pollMs until it is
  * complete or timeoutMs has gone by (now, sleep: the clock, for tests), then read it out. The core on the board must be
@@ -56,7 +61,9 @@ export async function runCapture(link, spec, { timeoutMs = 10000, pollMs = 50, n
     if (now() - t0 >= timeoutMs) {
       fail(st.ack !== st.arm ? `The capture was not armed on the board in ${timeoutMs / 1000} s: is its clock running?`
         : st.triggered ? `The capture triggered but did not complete in ${timeoutMs / 1000} s: is its clock running?`
-          : `The trigger has not come in ${timeoutMs / 1000} s: the capture stays armed (run capture with arm: false to wait again).`);
+          // (the board programmed again since: its new core has armed nothing)
+          : !arm && !st.armed ? 'No capture is armed on the board: arm a new one.'
+            : `The trigger has not come in ${timeoutMs / 1000} s: ${STILL_ARMED}`);
     }
     await sleep(pollMs);
   }

@@ -75,6 +75,6 @@ test('#1830 the cycle on simulated Basys2 boards: built with the logic analyzer,
   // (the design built above, on the board whose trigger never comes: not built again)
   const { captureProject } = await import('../server/ila-board.js'), at = path.join(tmp, 'sim', 'boards', 'silent.json');
   fs.writeFileSync(at, JSON.stringify({ ...JSON.parse(fs.readFileSync(at, 'utf8')), design: sim.read('right').design }));
-  await assert.rejects(captureProject('rig-right-stopwatch-fpga', { device: 3, timeoutMs: 1000 }), { message: 'The trigger has not come in 1 s: the capture stays armed (run capture with arm: false to wait again).' });
+  await assert.rejects(captureProject('rig-right-stopwatch-fpga', { device: 3, timeoutMs: 1000 }), { message: 'The trigger has not come in 1 s: the capture stays armed' });
   assert.equal(sim.read('other').files, undefined, 'another board of its kind: not written');
 });
