@@ -219,3 +219,13 @@ test('#5877 pin_planning: the top\'s ports on the board\'s pins; with no board, 
   await fails('pin_planning', { project: 'n', pins: { 'sw<1>': 'p1' } }, 'The pin P1 is given to clk and sw<1>.');
   await fails('pin_planning', { project: 'n', pins: { 'sw<2>': 'P3' } }, 'pins: \'sw<2>\' is not a net of a (clk, sw<1>, sw<0>, led<1>, led<0>)');
 });
+
+test('#11282 test_bench_wizard: on a bench of several devices, location sim makes the bench\'s own, as the project\'s row\'s [Add]; simulated; its place told', async () => {
+  await ok('new_project_from_example', { name: 'two', example: 'uart-two-fpga' });
+  await ok('write_file', { project: 'two', path: 'src/gc.v', text: 'module gc(input a, output y);\n  assign y = ~a;\nendmodule\n' });
+  const r = await ok('test_bench_wizard', { project: 'two', module: 'gc', location: 'sim', language: 'verilog', expected: 'design' });
+  assert.equal(r.text.split('\n')[0], 'Test Bench Wizard: created sim/tb_gc.v (Verilog), the test bench tb_gc of gc.');
+  assert.equal((await run('two', 'tb_gc')).log[0], 'TEST PASSED: 2 vector(s)');
+  const b = (await ok('project_info', { project: 'two' })).data.simulationTree.benches.find((x) => x.name === 'tb_gc');
+  assert.deepEqual([b.uut.module, b.place, b.device], ['gc', 'bench', undefined]);
+});

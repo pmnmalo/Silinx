@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { uutOf, simBenches, libSimBenches, simBenchLines } from '../core/sim-hierarchy.js';
+import { uutOf, simBenches, libSimBenches, ownedSimBenches, simBenchLines } from '../core/sim-hierarchy.js';
 import { compile } from '../core/compile.js';
 
 // a design: top holds a (twice) and b, a holds leaf; tb_top tests top, tb_a tests a, tb_leaf tests leaf
@@ -78,27 +78,32 @@ test('#8840 a compiled library\'s list (stopwatch-fpga, a test bench added for a
   ]);
 });
 
-test('#8875 a bench of several devices\' list: each test bench its device, by the devices\' order then by name, as text under each device\'s line', () => {
-  const sources = [
-    ['fpga/src/top.v', 'module top(input a, output y);\n  assign y = a;\nendmodule\n', 'design'],
-    ['fpga/sim/tb_top.v', 'module tb_top;\n  reg a; wire y;\n  top uut(.a(a), .y(y));\nendmodule\n', 'sim'],
-    ['fpga/sim/tb_b.v', 'module tb_b;\n  initial $finish;\nendmodule\n', 'sim'],
-    ['alu/src/alu.v', 'module alu(input a, output y);\n  assign y = ~a;\nendmodule\n', 'design'],
-    ['alu/sim/tb_alu.v', 'module tb_alu;\n  reg a; wire y;\n  alu dut(.a(a), .y(y));\nendmodule\n', 'sim'],
-    ['sim/tb_loose.v', 'module tb_loose;\n  initial $finish;\nendmodule\n', 'sim'],
-  ].map(([p, text, role]) => ({ path: p, lang: 'verilog', role, text }));
-  const lib = compile(sources);
-  const ids = ['fpga', 'alu'];
-  const deviceOf = (f) => ids.find((id) => f.startsWith(`${id}/`)) ?? null;
-  const list = libSimBenches(lib, { isBench: (f) => /(^|\/)sim\//.test(f), deviceOf, devices: ids });
-  assert.deepEqual(list.map((b) => [b.device, b.name, b.uut?.module ?? null]), [['fpga', 'tb_b', null], ['fpga', 'tb_top', 'top'], ['alu', 'tb_alu', 'alu'], [null, 'tb_loose', null]]);
-  assert.deepEqual(simBenchLines(list), [
-    'fpga:', '  tb_b (test bench)', '  tb_top : top (test bench)', '    uut : top (unit under test)',
-    'alu:', '  tb_alu : alu (test bench)', '    dut : alu (unit under test)',
-    'tb_loose (test bench)',
-  ]);
-  // (no deviceOf: no device, by name alone, as a single device's)
-  assert.deepEqual(libSimBenches(lib, { isBench: (f) => /(^|\/)sim\//.test(f) }).map((b) => [b.name, 'device' in b]), [['tb_alu', false], ['tb_b', false], ['tb_loose', false], ['tb_top', false]]);
+const LANGS = {
+  verilog: { ext: 'v', gate: (m) => `module ${m}(input a, output y);\n  assign y = a;\nendmodule\n`, tb: (n, m) => `module ${n};\n  reg a; wire y;\n  ${m} uut(.a(a), .y(y));\nendmodule\n`, none: (n) => `module ${n};\n  initial $finish;\nendmodule\n` },
+  vhdl: { ext: 'vhd', gate: (m) => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${m} is\n  port (a : in std_logic; y : out std_logic);\nend ${m};\narchitecture rtl of ${m} is\nbegin\n  y <= a;\nend rtl;\n`,
+    tb: (n, m) => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is\nend ${n};\narchitecture sim of ${n} is\n  signal a, y : std_logic;\nbegin\n  uut : entity work.${m} port map (a => a, y => y);\nend sim;\n`,
+    none: (n) => `entity ${n} is\nend ${n};\narchitecture sim of ${n} is\nbegin\nend sim;\n` },
+};
+for (const [lang, L] of Object.entries(LANGS)) test(`#8875 #11282 #11308 the project's test benches by whose they are (${lang}): each device's in the devices' order, the bench's own, the Library's; one of a name in each place, each its own`, () => {
+  const src = (p, text, role) => ({ path: `${p}.${L.ext}`, lang, role, text }), sim = (p, text) => src(p, text, 'sim');
+  const twins = [src('fpga/src/top', L.gate('top'), 'design'), sim('fpga/sim/tb', L.tb('tb', 'top')), sim('fpga/sim/tb_b', L.none('tb_b')), src('alu/src/alu', L.gate('alu'), 'design'), sim('alu/sim/tb', L.tb('tb', 'alu')),
+    src('src/glue', L.gate('glue'), 'design'), sim('sim/tb', L.tb('tb', 'glue')), src('lib/inv', L.gate('inv'), 'design'), sim('lib/sim/tb', L.tb('tb', 'inv'))];
+  const of = (sources, opts) => ownedSimBenches({ sources, files: new Set(sources.filter((s) => s.role === 'sim').map((s) => s.path)), compiled: compile, ...opts });
+  const short = (list) => list.map((b) => [b.device ?? null, b.place ?? null, b.name, b.uut?.module ?? null]);
+  const list = of(twins, { ids: ['fpga', 'alu'] });
+  assert.deepEqual(short(list), [['fpga', null, 'tb', 'top'], ['fpga', null, 'tb_b', null], ['alu', null, 'tb', 'alu'], [null, 'bench', 'tb', 'glue'], [null, 'lib', 'tb', 'inv']]);
+  assert.deepEqual(simBenchLines(list, { top: 'p' }), ['p',
+    '  fpga:', '    tb : top (test bench)', '      uut : top (unit under test)', '    tb_b (test bench)',
+    '  alu:', '    tb : alu (test bench)', '      uut : alu (unit under test)',
+    '  tb : glue (test bench)', '    uut : glue (unit under test)',
+    '  Library (lib/):', '    tb : inv (test bench)', '      uut : inv (unit under test)']);
+  // (one device: under it, the same way; none: the bench's under the project, the Library's under its row)
+  const one = twins.filter((s) => !s.path.startsWith('alu/'));
+  assert.deepEqual(short(of(one, { ids: ['fpga'], alone: 'fpga' })), [['fpga', null, 'tb', 'top'], ['fpga', null, 'tb_b', null], [null, 'bench', 'tb', 'glue'], [null, 'lib', 'tb', 'inv']]);
+  assert.deepEqual(short(of(twins.slice(5), {})), [[null, null, 'tb', 'glue'], [null, 'lib', 'tb', 'inv']]);
+  // (a project of before, its device with no folder: the files at the root the device's)
+  assert.deepEqual(short(of(twins.slice(5, 7), { alone: 'basys2' })), [['basys2', null, 'tb', 'glue']]);
+  assert.deepEqual(of([twins[0]], { ids: ['fpga'] }), []);
 });
 
 test('#9129 #9131 as text under the project\'s line: each test bench `tb : module`, its name alone when it tests none', () => {

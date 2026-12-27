@@ -110,7 +110,7 @@ export function waveActions(page) {
      *  right-clicked, Add to Wave Window (SSim's Instances and Objects in the side panel's Simulation tab, #8545). */
     async addSignal(inst, name) {
       await page.showSide();
-      await page.click('#task-sim-host .isim-tree .row', { text: `▾${inst}` });
+      await page.click('#task-sim-host .isim-tree .row .lbl', { text: `${inst} : ` });
       const i = await page.waitFor((n) => { const k = [...document.querySelectorAll('#task-sim-host .isim-objs tbody tr')].findIndex((r) => [...(r.querySelector('.c-name')?.childNodes || [])].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('') === n); return k >= 0 ? k + 1 : 0; }, [name], { what: `${name} in the Objects panel` }) - 1;
       await page.rightClick('#task-sim-host .isim-objs tbody tr', { index: i });
       await menuItem('Add to Wave Window');

@@ -5,7 +5,6 @@ import { h, confirmDlg, promptDlg, toast } from './ui.js';
 import { compile, elaborate } from '/core/compile.js';
 import { designSize } from '/core/design-size.js';
 import { loadPrimitives } from '/core/unisim-lazy.js';
-import { naturalCompare } from '/core/hier-order.js';
 import { hierarchySources } from '/core/top-hierarchy.js';
 import { Simulator } from '/core/simulator.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
@@ -13,9 +12,6 @@ import * as wiz from './wizards.js';
 import { countEvent } from './analytics.js';
 import { S, app, closeDoc, findDoc, moduleInfo, openDoc, openFile, withPrimitives } from './app.js';
 import { asSsim, benchItems, treeItems } from './tasks-sim-tree.js';
-import { benchLabel, benchUuts } from './tasks-sim-rows.js';
-import { projectDef } from './task-hierarchy.js';
-import { newBench } from './tasks-sim.js';
 import { appLog, appText, commandError, log, logError, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { SIM_MODEL_NAMES, checkSyntax, diagsFor, openMode, saveAll, setStatus, withUvmSources } from './processes.js';
@@ -183,6 +179,7 @@ async function runSimulationInner(mod, model, stale, device) {
   R.log(`Simulation model ready: ${designSize(design)}. Launching SSim view.`, 'ok');
   setStatus(procId, 'ok');
   const { mountISim } = await import('./isim.js');
+  const { simTree } = await import('./sim-device-tree-ui.js');   // (the Simulation tab's, #11282)
   const { simulateSettingsOf } = await import('/core/bench-alone.js');   // (its breakpoints, #6650)
   // (the behavioural model's waves as they were left, saved at each change, #9136; a netlist's: its own, not saved)
   // (its place's own of its name, #11301: its waves' file, its sources, its test bench made there, itself run again)
@@ -214,33 +211,30 @@ async function runSimulationInner(mod, model, stale, device) {
         onChange: m => { if (bench) return; S.project.stimuli = { ...(S.project.stimuli || {}), [mod]: m }; saveProjectJson().catch(e => logError(`Cannot save the stimuli: ${e.message}`)); },
         onSaveTestbench: m => saveStimTestbench(inst === design.top ? mod : inst.module, inst, m, own),
       };
-      // (the project's test benches in its tree, another one simulated in a document of its own: #1161)
-      const benches = () => designState.modules.filter(m => m.role === 'sim').map(m => m.name).sort(naturalCompare);
-      // (above them the project's row, as the Simulation tab's list, its [Add] New Test Bench…, #9129; each named with the
-      // module it tests, #9131: web/js/tasks-sim-rows.js)
-      const benchTop = () => (S.project ? { ...projectDef(S.project, [], 'isim'), name: S.project.name, add: () => newBench(app), menu: () => asSsim(treeItems(app)) } : null);
-      const benchLabels = () => { const names = benches(); const uuts = benchUuts(app, names); return new Map(names.map(n => [n, benchLabel(n, uuts.get(n))])); };
+      // (each row's types: [Waveform], the simulation's own view, marked, its waveform brought to the front; then the
+      // module's HDL, opened here in Simulation; a drawing's badge Design's, not here: #1316, #1332)
+      const badges = name => [{ text: 'Waveform', base: true, title: 'Show the waveform', open: () => openDoc({ id }) },
+        // (the HDL drawn solid, as [Waveform]: the module's own source, #1357)
+        ...moduleBadges(name, own).filter(b => isHdlBadge(b.text)).map(b => ({ ...b, base: true, title: 'Open the HDL here, in Simulation',
+          open: () => { const i = moduleOf(name, own); if (i) openFile(i.file, i.line); } }))];
       const view = mountISim(el, { design, sim, title: mod, initialRun: 1_000_000, stimuli, wcfg, onOpenSource: ref => ref?.file && openFile(ref.file, ref.line),
         // (the debugger, #6650: the project's breakpoints, the editors' margins'; the stop's line marked in its editor, if open;
         // Run to Cursor's line, its editor's cursor's)
         breakpoints: () => simulateSettingsOf(S.project, { nodes: [] }).breakpoints, onStop: s => markStopLine(s),
         cursor: file => cursorAt(file), onRunEnd: say => coverage?.afterRun(mod, say),
-        benches, benchTop, benchLabels, onBench: name => { const d = findDoc(`isim:${name}`); if (d) openDoc({ id: d.id }); else runSimulation(name); },
-        // (each row's types: [Waveform], the simulation's own view, marked, its waveform brought to the front; then the
-        // module's HDL, opened here in Simulation; a drawing's badge Design's, not here: #1316, #1332)
-        badges: name => [{ text: 'Waveform', base: true, title: 'Show the waveform', open: () => openDoc({ id }) },
-          // (the HDL drawn solid, as [Waveform]: the module's own source, #1357)
-          ...moduleBadges(name, own).filter(b => isHdlBadge(b.text)).map(b => ({ ...b, base: true, title: 'Open the HDL here, in Simulation',
-            open: () => { const i = moduleOf(name, own); if (i) openFile(i.file, i.line); } }))],
+        simTree: simTree({ name: mod, file: own, badges }),
         // (a test bench's menu, the tree's empty space's, and the commands above the tree, as Design's: #1385;
         // web/css/tasks.css shows the bar there only)
-        benchMenu: name => (designState.modules.some(m => m.name === name && m.role === 'sim') ? asSsim(benchItems(app, name, name === mod && at != null ? { file: own, device: at } : null)) : []),
+        benchMenu: name => (designState.modules.some(m => m.name === name && m.role === 'sim') ? asSsim(benchItems(app, name, { file: own, device: at })) : []),
         treeMenu: () => asSsim(treeItems(app)), goToSource: () => name => openModuleSource(name, own) });
       // (no bar above its tree since #5939: New Test Bench… and Import Test Bench… the hierarchy's empty space's menu; no Files
       // page of its own since #8545: the side panel's Files tab, #1395 before)
       // (brought to the front, e.g. its bench clicked in another simulation's tree: its bench shown expanded, #1267)
       // (the project read again, a test bench added, removed or renamed: its tree drawn again, #1364)
-      return { destroy: () => view.destroy?.(), view, onActivate: () => setTimeout(() => { view.openBench?.(); view.refresh?.(); }, 0), onProject: () => view.refresh?.() };
+      // (its processes' states as they change, #11282)
+      const drawn = () => view.drawTree?.();
+      addEventListener('silinx:processes-drawn', drawn);
+      return { destroy: () => { removeEventListener('silinx:processes-drawn', drawn); view.destroy?.(); }, view, onActivate: () => setTimeout(() => { view.openBench?.(); view.refresh?.(); }, 0), onProject: () => view.refresh?.() };
     },
   });
 }

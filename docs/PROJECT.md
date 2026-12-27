@@ -361,7 +361,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     I/O Pin Planning and Design Summary are, with several devices on the bench, the selected row's device's (its own row, or a module's
     under it); I/O Pin Planning and Design Summary with no device selected, or one that is not an FPGA, are refused with the reason
     (#11302). What still goes by the name alone (#11308): the stimuli drawn on a
-    module (one set for every place's of the name), Run Regression and the Simulation tab's list with its commands (the last device's test bench of
+    module (one set for every place's of the name), Run Regression (the last device's test bench of
     the name), a chip added by its module's name, and the FPGA View's names. The MCP's `rename_module`,
     `move_module`, `move_to_library`, `copy_module`, `convert_module`, `read_symbol`, `edit_symbol`, `save_wave_config`, `load_wave_config`, `verify`, `mutation` and `module_spec`, given a
     name several places have, ask whose (`node`), naming them. Two devices whose files declare one name
@@ -994,20 +994,25 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   and the MCP's `run_process` follow what the bench holds (`devicesApart`), never the profile; with no device chosen on a
   bench of devices each in its folder, Build builds every device (the maintainer's decision: `run_process` synthesize,
   implement or bitstream with no `node` runs every FPGA, as `node` `*`, where it was refused).
-* **The Simulation tab lists the test benches** (#8840, #8875, #9129, #9131, the maintainer's decisions, 2026-12-17,
-  2026-12-18 and 2026-12-19; `core/sim-hierarchy.js` `simBenches`, `web/js/tasks-sim-rows.js`, `web/js/tasks-sim-panel.js`,
-  `web/js/isim-tree.js`): a single device's and a Circuit project's Simulation tab is the project's row (its top row, as
-  the Design pane's and the Implementation tab's, named after the project, its `[Add]` the New Test Bench wizard, New
-  Source's test bench, the MCP's `new_source` `test_bench_wizard`) with its test benches under it, one under the other,
-  as SSim lists them (no device's row), each row naming the module it tests after its name as an instance's row names its
-  module (`tb_clock : clock`; its name alone when it tests none; no `(module)` after it, #9130), its unit under test
-  (`uut : <module tested>`) always under it; the same with a simulation open, SSim's Instances in the tab. A bench of
-  several devices' lists each FPGA device's test benches under that device's row, one level, the same way. No longer the
-  design's hierarchy with each test bench under the module it tests (#8650). The unit under test is the one SSim's
+* **The Simulation tab lists the test benches under whose they are** (#8875, #9129, #9131, #11282, the maintainer's
+  decisions, the last on 2026-12-27; `web/js/bench-simulate-ui.js` `simulateProcesses`, `core/sim-hierarchy.js`): its tree is
+  the Design pane's and the Implementation tab's, their rows alike: the project's row (named after the project, with
+  `[Add]`, the New Test Bench wizard, New Source's test bench, the MCP's `new_source` `test_bench_wizard`; on a bench of
+  several devices the bench's own test bench, in the root's `sim/`, whatever is selected, its module by default one of the
+  bench's own, else of the Library's, the MCP's `test_bench_wizard` with `location: sim`; a device's is its row's menu's), each device's row under it, a single device's too, and the test benches by whose they are, in the
+  Design pane's order: a device's (its folder's `sim/`) under its row; the bench's own (the root's `sim/`) directly under the
+  project's row, at the devices' step; the Library's (`lib/sim/`) under a Library row, there when it has some. With no
+  device on the bench its test benches are directly under the project's. In a project of before, whose device has no
+  folder, the root's `sim/` is the device's. Several places with a test bench of one name each list their own, and its row,
+  its menu and its run are its place's (#11308). Each row names the module it tests after its name, as an instance's row
+  names its module (`tb_clock : clock`; its name alone when it tests none), its unit under test (`uut : <module tested>`)
+  always under it, with its other instances. With a simulation open the tree stays (`web/js/sim-device-tree.js`): the
+  simulated test bench's row opens into its instances and processes in its place. The unit under test is the one SSim's
   hierarchy finds (`uutOf`: the instance named `uut` / `dut`, else the highest design module the test bench instantiates).
-  The MCP's `project_info` says it as `simulationTree: { top, benches: [{ name, uut, children, device? }] }` (`top`: the
-  project's name; `device`: a bench of several devices' test bench's) and its text lines (the project's line, then
-  `tb_clock : clock (test bench)` under it, under each device's line `fpga:`), a Circuit project's too.
+  The MCP's `project_info` says it as `simulationTree: { top, benches: [{ name, uut, children, device?, place? }] }` (`top`: the
+  project's name; `device`: a device's test bench's; `place`: `bench`, the bench's own beside a device, or `lib`, the
+  Library's) and its text lines (the project's line, then `tb_clock : clock (test bench)` under it, a device's under its line
+  `fpga:`, the Library's under `Library (lib/):`), a Circuit project's too.
   **The bench is a design module of the simulation** (#9135, the maintainer's decision, 2026-12-20; `core/circuit.js`
   `simBench`, `core/sim-hierarchy.js` `simChoices`): a bench that holds a circuit (an input, an output or an IC: a Circuit
   project's, a single device's beside its board; a bench of several devices' too, a module as its drawings are) is listed in the

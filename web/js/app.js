@@ -41,6 +41,7 @@ import { openProject, closeProject, projectRequested, reloadProject, updateTitle
 import { boardUcf, regenerateUcf, stepTracker } from './implement.js';
 import { freshHdl, openAsm, openFsm, openPetri, openSch, openTt, openTtSchematic, projectPart, schModules, staleHdl } from './drawings.js';
 import { markStale, openMode, renderProcesses, saveAll, projectTool } from './processes.js';
+import { simList } from './bench-simulate-ui.js';
 import { ownBench as isOwnBench } from '/core/project-devices.js';
 import { inView, renderHierarchy, saveProjectJson, select, serialOp, setTop } from './design.js';
 import { printActive, printable, refreshSteps, settingsItems, setupMenus, setupToolbar, showPalette } from './menus.js';
@@ -592,7 +593,7 @@ async function boot() {
   if (!window.SILINX_NO_UPDATE_CHECK) wiz.checkUpdatesOnStart().catch(() => {});
 }
 
-export const app = { history, projectTool, showInSim, saveAll, openTt, openTtSchematic, openFsm, openPetri, openSch, stepTracker, projectBoard, regenerateUcf, boardUcf, openFile, openAsm, openProject, reloadProject, closeProject, renderStartPage, openDoc, activateDoc, log, setDiagnostics, compileProject, renderHierarchy, renderProcesses, saveProjectJson, setTop, openSummary, showLeftPage, showOpenedPage, setDirty, findDoc, closeDoc, reopenFiles, runSimulation, openPinPlanner, openImpact, followJob, logLine, openMode, setView, select, moduleInfo, instancesOf, following, S };
+export const app = { history, projectTool, showInSim, saveAll, openTt, openTtSchematic, openFsm, openPetri, openSch, stepTracker, projectBoard, regenerateUcf, boardUcf, openFile, openAsm, openProject, reloadProject, closeProject, renderStartPage, openDoc, activateDoc, log, setDiagnostics, compileProject, renderHierarchy, renderProcesses, saveProjectJson, setTop, openSummary, showLeftPage, showOpenedPage, setDirty, findDoc, closeDoc, reopenFiles, runSimulation, simList, openPinPlanner, openImpact, followJob, logLine, openMode, setView, select, moduleInfo, instancesOf, following, S };
 window.SilinxApp = app;
 // a promise nobody waits for that fails (a menu's action, the start-up's project): said in the
 // Console and the Errors tab, not lost (#408); the browser's console keeps its stack. Only Silinx's own:

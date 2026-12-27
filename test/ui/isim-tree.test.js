@@ -13,7 +13,7 @@ const E = () => env;
 // top (a, b) with u1 (x; a process p1 at line 3) and u2 (no signal); top's glue process is not shown
 const MOUNT = async () => {
   const { mountTree } = await import('/js/isim-tree.js');
-  const treeEl = document.createElement('ul');
+  const treeEl = document.createElement('div');
   document.body.append(treeEl);
   const sig = (path) => ({ name: path.split('.').pop(), path });
   const u1 = { name: 'u1', path: 'top.u1', module: 'sub', file: 'sub.v', children: [], procs: [{ name: 'p1', kind: 'always', loc: { line: 3 } }],
@@ -30,7 +30,7 @@ const MOUNT = async () => {
     instSignals: (i) => [...i.ports.map((p) => ({ sig: p.sig })), ...i.signals.map((s) => ({ sig: s }))],
     newRow: (s) => ({ id: st.rowSeq++, kind: 'sig', sig: s, name: s.name }), rebuildFlat: rec('rebuildFlat'), updateVScroll: () => {}, invalidate: () => {} });
   const rows = () => [...treeEl.querySelectorAll('.row')].map((r) => `${r.querySelector('.twisty').textContent}${r.querySelector('.lbl').textContent}`
-    + `${r.querySelector('.isim-mod') ? ' ' + r.querySelector('.isim-mod').textContent : ''}${r.classList.contains('sel') ? ' *' : ''}`);
+    + `${r.classList.contains('sel') ? ' *' : ''}`);
   const row = (label) => [...treeEl.querySelectorAll('.row')].find((r) => r.querySelector('.lbl').textContent === label);
   window.__tree = { tree, st, calls, rows, row, menu: () => menu, u1, top };
   return true;
@@ -45,7 +45,7 @@ uiTest('#405 ISim instance tree: instances and processes, the selection, the twi
     r.rows = rows();
     r.titles = [row('top').title, row('p1').title, row('top').draggable];
     // u1 selected: the Objects panel drawn again
-    row('u1').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    row('u1 : sub').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     r.sel = [st.curInst === u1, rows()];
     // top's twisty: closed, then open
     row('top').querySelector('.twisty').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
@@ -53,19 +53,19 @@ uiTest('#405 ISim instance tree: instances and processes, the selection, the twi
     row('top').querySelector('.twisty').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     // a process selects its instance
     row('p1').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    row('u2').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    row('u2 : sub2').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     row('p1').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     r.calls = calls.splice(0);
     // the drag: the instance's path
     const dt = new DataTransfer();
-    row('u1').dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+    row('u1 : sub').dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
     r.drag = dt.getData('text/x-isim');
     return r;
   });
   // (the simulated module's row no `(module)` after its name, #9130)
-  assert.deepEqual(out.rows, ['▾top *', '▾u1 (sub)', 'p1', 'u2 (sub2)']);
+  assert.deepEqual(out.rows, ['▾top *', '▾u1 : sub', 'p1', 'u2 : sub2']);
   assert.deepEqual(out.titles, ['/top', 'always (line 3)', true]);
-  assert.deepEqual(out.sel, [true, ['▾top', '▾u1 (sub) *', 'p1', 'u2 (sub2)']]);
+  assert.deepEqual(out.sel, [true, ['▾top', '▾u1 : sub *', 'p1', 'u2 : sub2']]);
   assert.deepEqual(out.closed, ['▸top']);
   assert.deepEqual(out.calls, [['renderObjects'], ['renderObjects'], ['openSource', 'u2'], ['openSource', 'p1']]);
   assert.equal(out.drag, '{"inst":"top.u1"}');

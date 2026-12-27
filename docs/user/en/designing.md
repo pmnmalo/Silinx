@@ -148,8 +148,8 @@ The task bar at the top has **Design**, **Simulate**, **Implement** and **Collab
 button shows it on its **Design**, **Simulation**, **Implementation** or **Collaboration** tab.
 With no project open the four are off and the empty document area shows **Start**: open or create a project.
 The side panel has the tabs **Start**, **Design**, **Simulation**, **Implementation**, **Files** and **Collaboration**. The
-**Simulation** tab lists the test benches (a click simulates one) and, while a simulation is open, its instances and
-objects; the waveforms open in the document area beside the sources. The **Implementation** tab holds
+**Simulation** tab lists the test benches under whose they are, each device's, the bench's own, the Library's (a click
+simulates one, a double-click on a bench of several devices), and, while a simulation is open, its instances and objects; the waveforms open in the document area beside the sources. The **Implementation** tab holds
 the project's implementation processes (Synthesize, Implement Design, Generate Programming File, their reports, the
 pins, the timing, Configure Target Device…), each with its state, and nothing else: the dot on the **Implement** button
 of the task bar says how the last run went; the constraints file and the memory images are in the Files view, and Try it is in the device's menu and
