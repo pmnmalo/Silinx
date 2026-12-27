@@ -5,7 +5,7 @@
 // pull / drive / slew and a clock's period as Auto-assign sets them (packages/silinx-fpga/src/ucf.js boardAutoAssign).
 //
 // Isomorphic ES module (browser + Node), no DOM.
-import { bitName, periodNs } from '../packages/silinx-fpga/src/parts.js';
+import { bitName, givesStandards, periodNs, standardOnPin } from '../packages/silinx-fpga/src/parts.js';
 import { BOARD_ART, BOARD_PARTS } from './circuit-boards.js';
 import { spareAtPin } from './spare-parts.js';
 
@@ -75,12 +75,13 @@ const DIR_WORD = { in: 'an input', out: 'an output', inout: 'bidirectional' };
  * A port dropped on a resource's pin `index`: { changes, clocks, placed, notes, warnings }. changes: { net: attributes }
  * to merge into the assignments (the port's bits not placed and the bits taken from other ports: loc undefined);
  * clocks: the period of a port placed on a clock; placed: [[net, pin label]]; notes: the pins taken from other ports;
- * warnings: an output on an input of the board, an input on an output, the bits left unplaced.
+ * warnings: an output on an input of the board, an input on an output, the bits left unplaced. board: a UCF's I/O standards
+ * (its resources and its device, #10539).
  */
-export function boardDrop({ port, res, index = 0, assignments = {} }) {
+export function boardDrop({ port, res, index = 0, assignments = {}, board = null }) {
   const nets = portNets(port), labels = pinLabels(res), len = res.pins.length;
   const n = Math.min(nets.length, len), start = Math.max(0, Math.min(index, len - nets.length));
-  const changes = {}, placed = [], notes = [], warnings = [], clocks = [];
+  const changes = {}, placed = [], notes = [], warnings = [], clocks = [], gives = givesStandards(assignments);
   const mine = new Set(nets.map((x) => x.net));
   for (const { net } of nets) changes[net] = { loc: undefined };
   for (let i = 0; i < n; i++) {
@@ -90,7 +91,7 @@ export function boardDrop({ port, res, index = 0, assignments = {} }) {
       changes[other] = { loc: undefined };
       notes.push(`${label} taken from ${other}`);
     }
-    changes[net] = { loc: pin, pull: res.pull, drive: res.drive, slew: res.slew };
+    changes[net] = { loc: pin, pull: res.pull, drive: res.drive, slew: res.slew, ...standardOnPin(board, assignments, net, pin, gives) };
     placed.push([net, label]);
   }
   if (res.group === 'Clock' && n === 1 && !port.bus && !port.net && port.dir === 'in') clocks.push({ net: nets[0].net, period: periodNs(res.extra?.period || '20 ns'), duty: 50 });

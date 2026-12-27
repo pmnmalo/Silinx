@@ -92,9 +92,9 @@ test('boardAutoAssign maps blinky ports to the Basys2 and locsNotOnBoard flags f
   assert.equal(r.assignments['sw<3>'].loc, 'B4');
   assert.equal(r.assignments['led<7>'].loc, 'G1');
   assert.deepEqual(r.unmatched, ['foo']);
-  // the I/O standard is left at the default: no IOSTANDARD written
-  assert.ok(Object.values(r.assignments).every(a => a.iostandard === undefined));
-  assert.doesNotMatch(generateUcf({ ports, assignments: r.assignments, clocks: r.clocks }), /IOSTANDARD/);
+  // (#10539) each pin with its I/O standard, the board's, in the text too
+  assert.ok(Object.values(r.assignments).every(a => a.iostandard === 'LVCMOS33'));
+  assert.equal(generateUcf({ ports, assignments: r.assignments, clocks: r.clocks }).match(/ LOC = "\w+" \| IOSTANDARD = LVCMOS33\b/g).length, Object.keys(r.assignments).length);
   const ucf = parseUcf(generateUcf({ ports, assignments: r.assignments, clocks: r.clocks }));
   assert.deepEqual(locsNotOnBoard(ucf.assignments, board), []);
   assert.deepEqual(locsNotOnBoard({ 'led<1>': { loc: 'E12' } }, board), [{ net: 'led<1>', loc: 'E12' }]);

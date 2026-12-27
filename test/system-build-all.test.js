@@ -105,7 +105,7 @@ test('#5489 Build All: the FPGA node first, then the Arduino\'s sketch; built ag
   const file = path.join(P.projectDir('ua'), 'bench.circ.json');
   const bench = JSON.parse(fs.readFileSync(file, 'utf8'));
   const ucf = path.join(P.projectDir('ua'), 'fpga/uart.ucf');
-  fs.writeFileSync(ucf, fs.readFileSync(ucf, 'utf8').replace('NET "tx"     LOC = "A3" ;', 'NET "tx"     LOC = "B4" ;'));
+  fs.writeFileSync(ucf, fs.readFileSync(ucf, 'utf8').replace('NET "tx"     LOC = "A3" |', 'NET "tx"     LOC = "B4" |'));
   bench.parts.find(p => p.label === 'uno').x = 333;   // (its place on the bench: not its build's)
   fs.writeFileSync(file, JSON.stringify(bench, null, 2));
   assert.deepEqual(await lines('ua'), [

@@ -5,7 +5,7 @@
 // format writes, core/constraints-check.js PIN_ATTRS), and its checks: a pin given twice; in a PCF, an LPF, a CST, a CCF
 // or a QSF, a pin that is no pin of the package and an I/O standard at another voltage than its bank's on the board
 // (Check Constraints' errors). Isomorphic module.
-import { bitName, boardAutoAssign, constraintsFormatOf, deviceLabel } from '../packages/silinx-fpga/src/parts.js';
+import { bitName, boardAutoAssign, constraintsFormatOf, deviceLabel, standardOnPin } from '../packages/silinx-fpga/src/parts.js';
 import { PIN_ATTRS, constraintsDiagnostics } from './constraints-check.js';
 import { readPins, writePins } from './constraints-format.js';
 import { bothPartsSaid } from './spare-parts.js';
@@ -94,7 +94,7 @@ export function planPins({ device, board = null, top, ports, generics = [], text
     if (!nets.includes(net)) throw new Error(`pins: '${net}' is not a net of ${top} (${nets.slice(0, 12).join(', ')}${nets.length > 12 ? '…' : ''})`);
     const loc = String(pin ?? '').trim().toUpperCase();
     if (!loc) { delete assignments[net]; continue; }
-    put(assignments, net, { ...own(net), loc, ...(cst && standardOf(loc) ? { iostandard: standardOf(loc) } : {}) });
+    put(assignments, net, { ...own(net), loc, ...(cst && standardOf(loc) ? { iostandard: standardOf(loc) } : standardOnPin(board, assignments, net, loc)) });
   }
   applyAttributes(device, assignments, attributes);
   // (the board's I/O standards for the pins with none, as the wizard's of before and the board's own file write them)

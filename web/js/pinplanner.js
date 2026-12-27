@@ -24,7 +24,7 @@ import { panelToggle, PORTS_KEY, RESOURCES_KEY } from './narrow.js';
 import { api } from './api.js';
 import { icons } from './icons.js';
 import { h, toast, confirmDlg, popupMenu } from './ui.js';
-import { bitName, boardAutoAssign, deviceLabel } from '/packages/silinx-fpga/src/parts.js';
+import { bitName, boardAutoAssign, deviceLabel, standardOnPin } from '/packages/silinx-fpga/src/parts.js';
 import { compile, elaborate } from '/core/compile.js';
 import { deviceSources, nodeSources } from '/core/device-sources.js';
 import { boardDrawn, boardRemove, groupTitle, pinLabels, resourceOfPin } from '/core/pin-board.js';
@@ -230,14 +230,15 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
     const tbl = h('table', { class: 'grid' }, h('tr', {}, ...['I/O Name', 'Direction', 'Board Resource', 'Site (LOC)', 'I/O Std.', 'Drive', 'Slew', 'Pull', 'Clock period (ns)'].map(t => h('th', {}, t))));
     for (const n of nets) {
       const a = asg[n.net] || {};
-      const set = (k, v) => { asg[n.net] = { ...(asg[n.net] || {}), [k]: v || undefined }; changed(); };
+      const set = (k, v, more) => { asg[n.net] = { ...(asg[n.net] || {}), [k]: v || undefined, ...more }; changed(); };
+      const place = pin => set('loc', pin, standardOnPin(board, asg, n.net, pin));   // (its board's I/O standard, by the file's others, #10539)
       const loc = h('input', { type: 'text', value: a.loc || '', list: 'pp-pins', style: { textTransform: 'uppercase' } });
-      loc.addEventListener('change', () => { set('loc', loc.value.trim().toUpperCase()); render(); });
+      loc.addEventListener('change', () => { place(loc.value.trim().toUpperCase()); render(); });
       const on = a.loc && resourceOfPin(board, a.loc, n.net);   // (one row, a pin of two resources too, #8770)
       const resSel = h('select', {}, h('option', { value: '' }, '—'), ...resPins.map(r => h('option', { value: r.pin, selected: !!on && r.res.name === on.res.name && r.label === pinLabels(on.res)[on.idx] }, `${r.label} (${r.pin})`)));
       resSel.addEventListener('change', () => {
         const r = resPins[resSel.selectedIndex - 1];
-        set('loc', resSel.value);
+        place(resSel.value);
         if (r?.res.pull) asg[n.net].pull = r.res.pull;
         render();
       });

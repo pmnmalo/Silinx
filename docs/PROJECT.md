@@ -1258,8 +1258,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   chooses its pins: a clock on a board's oscillator pin, else on the package's first global clock's P pin (a
   Spartan-3's first GCLK P pin, a Virtex's first GC P pin, a 7-series' first MRCC P pin, a Gowin's first GCLKT pin, an ECP5's or a MachXO's first PCLKT pin, an iCE40's first GBIN pad), the other
   inputs on input-only pins first, the outputs on I/O pins, each in the pins' natural order and only pins the chip is
-  drawn with; they are written to its constraints file, in the device's format with the example's I/O standards and
-  clocks kept, its header saying so, its parts wired to them, and the console says so, to change them in I/O Pin
+  drawn with; they are written to its constraints file, in the device's format with the example's I/O standards (but one the
+  chip's family does not have, a Virtex-6's LVCMOS33, #10539) and clocks kept, its header saying so, its parts wired to them, and the console says so, to change them in I/O Pin
   Planning (a port given none, a clock with no clock pin known or the pins Silinx knows all taken, stays unwired, and the
   console says which pins it knows, how many and whence, all taken, #8120); on a package it knows not,
   its parts are placed, the LEDs' cathodes on GND, none wired to the chip, and the console's warning says why and what to

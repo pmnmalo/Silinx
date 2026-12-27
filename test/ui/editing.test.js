@@ -466,8 +466,8 @@ uiTest('I/O Pin Planning and Check Constraints: escaped port names (\\opcode[0] 
   await page.waitFor(() => document.querySelector('.pp-status').textContent === '3/3 I/Os assigned');
   await page.waitFor(async () => /NET "_res\[0\]_"\s+LOC = "M5"/.test(await (await fetch('/api/projects/EscPj/file?path=basys2/constraints/top.ucf')).text()), [], { what: 'pin planning saved' });
   const ucf = await readWs(env, 'EscPj', 'basys2/constraints/top.ucf');
-  assert.match(ucf, /^NET "_opcode\[0\]_"\s+LOC = "P11" ;$/m);
-  assert.match(ucf, /^NET "_opcode\[1\]_"\s+LOC = "L3" ;$/m);
+  assert.match(ucf, /^NET "_opcode\[0\]_"\s+LOC = "P11" \| IOSTANDARD = LVCMOS33 ;$/m);
+  assert.match(ucf, /^NET "_opcode\[1\]_"\s+LOC = "L3" \| IOSTANDARD = LVCMOS33 ;$/m);
   assert.doesNotMatch(ucf, /NET "opcode\[1\]"/);
   // ... which Check Constraints accepts
   await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));
@@ -526,8 +526,8 @@ uiTest('I/O Pin Planning and Check Constraints: VHDL extended identifiers (\\Mix
   await page.waitFor(() => document.querySelector('.pp-status').textContent === '4/4 I/Os assigned');
   await page.waitFor(async () => /NET "y"\s+LOC = "M5"/.test(await (await fetch('/api/projects/ExtPj/file?path=basys2/constraints/top.ucf')).text()), [], { what: 'pin planning saved' });
   const ucf = await readWs(env, 'ExtPj', 'basys2/constraints/top.ucf');
-  assert.match(ucf, /^NET "_Mixed_"\s+LOC = "P11" ;$/m);
-  assert.match(ucf, /^NET "_Bus_<1>"\s+LOC = "K3" ;$/m);
+  assert.match(ucf, /^NET "_Mixed_"\s+LOC = "P11" \| IOSTANDARD = LVCMOS33 ;$/m);
+  assert.match(ucf, /^NET "_Bus_<1>"\s+LOC = "K3" \| IOSTANDARD = LVCMOS33 ;$/m);
   assert.doesNotMatch(ucf, /NET "(mixed|Mixed|_mixed_)"/);
   // Check Constraints: the saved file is clean; the HDL name written by hand is ngdbuild's error
   await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));

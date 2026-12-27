@@ -1997,7 +1997,7 @@ project's devices (#5414, #5416's phase 2).
   following the new one, its folder with it. Changed for its own chip (board none: a part, a package): on another
   package than its device's of before, one whose pins Silinx knows, its constraints' pins chosen by Silinx among the
   package's free I/O pins as New Project chooses them on a bare chip ([PROJECT.md](PROJECT.md), #8049; `core/chip-bench.js`
-  chosenPins, the same function, #8078), written in the device's format with their I/O standards and clocks kept, its
+  chosenPins, the same function, #8078), written in the device's format with their I/O standards (but one the chip's family does not have, #10539) and clocks kept, its
   header saying so, and the console's line saying how many and to change them in I/O Pin Planning (a port with no pin a
   warning); on the same package, or one Silinx knows not, its constraints kept and the warning to check its pins. A change that fails halfway is taken back, the project as it was,
   said, with no Undo step left ([PROJECT.md](PROJECT.md), #9369). A processor board changed for one with another chip (an
@@ -6472,8 +6472,21 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
 
 - Every format holds a clock's period: a CST, a CCF and a QSF hold it in a `create_clock` comment; a PCF and an LPF hold it
   as a frequency in MHz.
-- A pin with no I/O standard of its own is written with its board's in an XDC, a QSF, a CST and a PDC. A UCF gets none. An
-  I/O standard given by the user wins.
+- A pin with no I/O standard of its own is written with its board's in an XDC, a QSF, a CST and a PDC. An I/O standard given
+  by the user wins.
+- A UCF gets its board's I/O standards pin by pin, as each pin is given (#10539): the Atlys's buttons LVCMOS18, the Spartan-3E
+  Starter Kit's LEDs LVTTL, nearly every other pin LVCMOS33. ISE and the Silinx toolchain build a pin with none as LVCMOS25,
+  and a bank cannot hold 2.5 V and 3.3 V, so:
+  - a new file has them on every pin the board describes: a new project's, a bench device's, Auto-assign's with no port on a
+    pin yet, Update Constraints' (which writes the whole file again);
+  - a file already there is not changed on its own. A pin added to one whose pins have none gets none; added to one whose pins
+    have them, its board's. A file with both goes by the most of its pins, at least half of them for the board's; a `NET` with
+    wildcards counts for the pins it names, and a pin it gives a standard gets no other;
+  - a pin moved takes the new pin's when it had its board's, and keeps another, the user's. A pin left without one where it
+    was stays so, by Auto-assign too;
+  - a pin the board does not describe gets none. Beside pins of 3.3 V in its bank it needs its standard from the user: the
+    Silinx toolchain refuses the bank, on the Spartan-3E and on the Spartan-6, and says of the pin that it has no I/O standard,
+    that it is taken as LVCMOS25, and the line to write (`NET "x" IOSTANDARD = LVCMOS33;`).
 
 ### Placing, moving and clearing
 
@@ -6498,8 +6511,8 @@ panel, [SPECIFICATION.md](SPECIFICATION.md); its toolbar and panels, [UI-GUIDELI
 ### Auto-assign from Board
 
 - A port goes by its name to the board's resource of that name. `btn0` and `led_1` go to that one button or LED.
-- A port that already has a pin moves to the one found for it. Its I/O standard, pull and slew stay where the
-  board sets none.
+- A port that already has a pin moves to the one found for it. Its pull and slew stay where the board sets none; its I/O
+  standard is as in [Properties of a pin](#properties-of-a-pin).
 - Ports no name matches go by direction: inputs to the free switches, then the free buttons; outputs to the free LEDs.
 - A part on another part's pins (#10932: the Tang Nano 1K's switches 4 to 7 on its LEDs 4 to 7) is given last, after the ports by name and by
   direction: all the bits the port needs, or none when another port is on one of those pins, or was in the file and is not moved. The bench's

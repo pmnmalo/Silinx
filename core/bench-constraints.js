@@ -6,7 +6,7 @@
 // document written before, an edit_system's `pins`) are moved into the file when it is saved (pinsToConstraints).
 // Isomorphic module (browser + Node).
 import { readPins, writePins } from './constraints-format.js';
-import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
+import { constraintsExtOf, standardOnPin } from '../packages/silinx-fpga/src/parts.js';
 import { nodeBoard, nodeDevice, nodeConstraints } from './bench-fpga-project.js';
 import { BOARD_PARTS } from './circuit-boards.js';
 import { CONSTRAINTS_FILE } from './flow-files.js';
@@ -144,7 +144,10 @@ export function pinsText(n, text, pins, ports = []) {
   const assignments = { ...(m.assignments || {}) };
   for (const [port, pin] of Object.entries(pins)) {
     if (pin == null || pin === '') delete assignments[port];
-    else assignments[port] = { ...(assignments[port] || {}), loc: String(pin).trim().toUpperCase() };
+    else {
+      const loc = String(pin).trim().toUpperCase();
+      assignments[port] = { ...(assignments[port] || {}), loc, ...standardOnPin(board, assignments, port, loc) };   // (#10539)
+    }
   }
   return writePins(board.device, { assignments, clocks: m.clocks || [], other: m.other || [] });
 }

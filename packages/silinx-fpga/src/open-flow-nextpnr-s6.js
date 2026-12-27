@@ -6,7 +6,8 @@
 // rules fix (fpga/s6/fixed-sites.js); with nextpnr's Map it places them all.
 import { parseXdl, writeXdl } from './xdl.js';
 import { loadChipdb } from './nextpnr-io.js';
-import { iosWithoutBits, refuseWithoutBits } from './open-flow-nextpnr.js';
+import { bankError, iosWithoutBits, refuseWithoutBits } from './open-flow-nextpnr.js';
+import { bankMixes } from './fpga/device-sites.js';
 import { s6Sites } from './fpga/s6/sites.js';
 import { fixedSitesS6, sidePadsS6 } from './fpga/s6/fixed-sites.js';
 import { placedXdlS6 } from './fpga/s6/xdl.js';
@@ -133,6 +134,9 @@ export function mountNextpnrS6(ctx) {
         if (!e.nextpnr) throw e;
         // (a clock no placement routes: the reason at once, #9905)
         if (e.clock?.final) throw new StepError(e.clock.reason, e.list, e.clock.hint);
+        // (a bank at two VCCO, the same with every seed: nextpnr names the second I/O it meets, not the one with no standard, #10539)
+        const mixes = /whose other I\/Os need VCCO/.test([e.message, ...e.list].join('\n')) ? bankMixes(ios.filter(x => sites.pads.has(x.loc)).map(x => ({ name: x.name, pad: x.loc, bank: sites.pads.get(x.loc).bank, std: x.iostandard }))) : [];
+        if (mixes.length) throw bankError(mixes, StepError);
         failed ||= e;
         const why = e.list[0]?.replace(/^ERROR:\s*/, '').replace(/\.$/, '');   // (unless the message says it, #4260)
         log(`nextpnr, seed ${seed}: ${e.message}${why && !e.message.includes(why) ? ` (${why})` : ''}.`);

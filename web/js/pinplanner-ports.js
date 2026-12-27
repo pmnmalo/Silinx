@@ -97,7 +97,7 @@ export function mountPinPorts({ list, root, board, ports, assignments, drop, rem
   function dropOn(p, el) {
     const t = el.dataset.digit != null ? digitTarget(board, p, +el.dataset.digit) : { res: el.dataset.spare ? spareParts(board).find((r) => r.name === el.dataset.res) : resOf(el.dataset.res), index: +el.dataset.idx };
     if (!t?.res) return;
-    drop(boardDrop({ port: p, res: t.res, index: t.index, assignments: assignments() }), p);
+    drop(boardDrop({ port: p, res: t.res, index: t.index, assignments: assignments(), board }), p);
   }
 
   return { render };
