@@ -207,16 +207,16 @@ uiTest('#9136 a test bench\'s waveform: a wave added, one removed, one changed, 
   const paths = () => page.eval(() => window.Silinx.active.view.state.rows.map((r) => [r.sig.path, r.radix]));
   const before = await paths();
   assert.deepEqual(before.map(([p]) => p).slice(0, 4), ['tb_clock.clk', 'tb_clock.sw', 'tb_clock.btn', 'tb_clock.led']);
-  // a wave removed (led unchecked), one added (the unit under test's sec checked), one changed (sw's radix, as the
-  // Radix menu sets it)
+  // a wave removed (led unchecked), one added (the unit under test's sec checked), two changed (sw's and btn's radix, as the
+  // Radix menu sets it; btn's one's complement, no radix of ISim's, #11361)
   await objectBox(page, null, 'led');
   await objectBox(page, 'uut', 'sec');
-  await page.eval(() => { const v = window.Silinx.active.view; v.state.rows.find((r) => r.sig.path === 'tb_clock.sw').radix = 'bin'; v.redraw(); });
+  await page.eval(() => { const v = window.Silinx.active.view; v.state.rows.find((r) => r.sig.path === 'tb_clock.sw').radix = 'bin'; v.state.rows.find((r) => r.sig.path === 'tb_clock.btn').radix = 'c1dec'; v.redraw(); });
   const left = await paths();
   // (the test bench's own file: next to its source)
   const own = (await page.eval(async () => (await import('/js/app.js')).moduleInfo('tb_clock').file)).replace(/\.v$/, '.wcfg');
   assert.match(own, /(^|\/)sim\/tb_clock\.wcfg$/);
-  assert.deepEqual(left, [...before.filter(([p]) => p !== 'tb_clock.led').map(([p, r]) => [p, p === 'tb_clock.sw' ? 'bin' : r]), ['tb_clock.uut.sec', 'default']]);
+  assert.deepEqual(left, [...before.filter(([p]) => p !== 'tb_clock.led').map(([p, r]) => [p, { 'tb_clock.sw': 'bin', 'tb_clock.btn': 'c1dec' }[p] ?? r]), ['tb_clock.uut.sec', 'default']]);
   // (saved a moment later, to the test bench's own file, next to it)
   await waitFile(name, own, /\/tb_clock\/uut\/sec/);
   assert.match(await waitFile(name, own, /BINARYRADIX/), /fp_name="\/tb_clock\/sw"/);

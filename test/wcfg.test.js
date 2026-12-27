@@ -26,20 +26,32 @@ const CFG = {
 test('#1019 wcfg: written and read back the same', () => {
   assert.deepEqual(readWcfg(writeWcfg(CFG)), CFG);
   // every radix
-  for (const radix of ['default', 'bin', 'hex', 'oct', 'udec', 'sdec', 'ascii']) {
+  for (const radix of ['default', 'bin', 'hex', 'oct', 'udec', 'sdec', 'c1dec', 'ascii']) {
     const c = { tops: ['t'], rows: [{ kind: 'sig', path: '/t/x', name: 'x', type: 'array', radix, expanded: false }], markers: [] };
     assert.deepEqual(readWcfg(writeWcfg(c)), c, radix);
   }
-  // one's complement has no ISE radix (#1983): no Radix written, read back as Default
-  const c1 = { tops: ['t'], rows: [{ kind: 'sig', path: '/t/x', name: 'x', type: 'array', radix: 'c1dec', expanded: false }], markers: [] };
-  assert.doesNotMatch(writeWcfg(c1), /Radix/);
-  assert.equal(readWcfg(writeWcfg(c1)).rows[0].radix, 'default');
   // nothing shown, no top
   assert.deepEqual(readWcfg(writeWcfg({})), { tops: [], rows: [], markers: [] });
   // names with XML's special characters
   const odd = { tops: ['a&b'], rows: [{ kind: 'div', name: '<x> & "y" \'z\'' }, { kind: 'group', name: 'a<b', expanded: true, rows: [] }], markers: [0] };
   assert.deepEqual(readWcfg(writeWcfg(odd)), odd);
   assert.match(writeWcfg(odd), /<obj_property name="label">&lt;x&gt; &amp; &quot;y&quot; &apos;z&apos;<\/obj_property>/);
+});
+
+test('#11361 wcfg: one\'s complement, no radix of ISim\'s, in a property of Silinx\'s own; a file without it as before', () => {
+  const file = (props) => `<wave_config><wvobject type="array" fp_name="/t/x"><obj_property name="ElementShortName">x</obj_property>${
+    Object.entries(props).map(([n, v]) => `<obj_property name="${n}">${v}</obj_property>`).join('')}</wvobject></wave_config>`;
+  const radixOf = (props) => readWcfg(file(props)).rows[0].radix;
+  const text = writeWcfg({ tops: ['t'], rows: [{ kind: 'sig', path: '/t/x', name: 'x', type: 'array', radix: 'c1dec' }] });
+  // no Radix of a value ISim does not know: its default there
+  assert.match(text, /<obj_property name="ObjectShortName">x<\/obj_property>\n {6}<obj_property name="SilinxRadix">c1dec<\/obj_property>\n {3}<\/wvobject>/);
+  assert.doesNotMatch(text, /name="Radix"/);
+  // the radixes ISim has: in its own property alone
+  for (const radix of ['default', 'bin', 'hex', 'oct', 'udec', 'sdec', 'ascii']) assert.doesNotMatch(writeWcfg({ rows: [{ kind: 'sig', path: '/t/x', radix }] }), /SilinxRadix/, radix);
+  // a file without it reads as before; ISim's Radix, set there since, over it; one that is not a radix of Silinx's own: none
+  assert.deepEqual([radixOf({}), radixOf({ Radix: 'HEXRADIX' }), radixOf({ Radix: 'NORADIX' })], ['default', 'hex', 'default']);
+  assert.deepEqual([radixOf({ SilinxRadix: 'c1dec' }), radixOf({ Radix: 'HEXRADIX', SilinxRadix: 'c1dec' }), radixOf({ SilinxRadix: 'hex' }), radixOf({ SilinxRadix: 'constructor' })],
+    ['c1dec', 'hex', 'default', 'default']);
 });
 
 test('#1019 wcfg: the text is ISim\'s .wcfg', () => {
