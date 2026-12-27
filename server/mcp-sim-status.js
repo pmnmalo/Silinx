@@ -21,7 +21,7 @@ async function keep(name, key, run) {
   try { await P.writeFile(name, SIM_STATUS_FILE, simStatusText({ ...await kept(name), [key]: madeRun(run) })); } catch { /* best effort: a mark, not the run's result */ }
 }
 
-// the project as the runs' files are asked of it: { owner(file), used(place, module, file), system(ids), textOf(paths) }
+// the project as the runs' files are asked of it: { owner(file), used(place, module, file), nodes(), system(ids), textOf(paths) }
 async function projectOf(name, pj, { sources = null } = {}) {
   const ids = await benchIds(name, pj), files = (await P.fileTree(name)).filter(f => !/^build\//.test(f));
   const srcs = (await viewSourcesOf(name, pj, true, null, { list: true, sources })).filter(s => s.lang === 'vhdl' || s.lang === 'verilog');
@@ -32,9 +32,11 @@ async function projectOf(name, pj, { sources = null } = {}) {
   };
   const alone = ids.length || noDevice(pj) ? null : deviceDir(pj) ?? '';
   const used = (place, module, file) => usedSources(libOf(place), module, srcs, file);
+  let devices = null;   // (the bench's, read once)
   return { srcs, files, used, owner: file => benchOwner(file, ids.length ? ids : alone ? [alone] : [], { alone: alone === '' ? '' : null }),
+    async nodes() { return (devices ??= projectDeviceInfo(pj, { files, texts: await benchTexts(name, files, benchFileOf(files)) }).nodes); },
     async system(nodeIds) {
-      const bench = benchFileOf(files), nodes = projectDeviceInfo(pj, { files, texts: await benchTexts(name, files, bench) }).nodes;
+      const bench = benchFileOf(files), nodes = await this.nodes();
       return systemFiles({ nodes: nodes.filter(n => nodeIds.includes(n.id)), files, extra: [bench, simulateSettingsOf(pj, { nodes }).stimulus].filter(Boolean), used: n => used(n.id, n.module) });
     },
     async textOf(paths) {
@@ -63,17 +65,21 @@ export async function noteSystemRun(name, { only, ids, sys, alone = false, error
   await keep(name, key, { failed, at, finished, sources: hashes(used, await p.textOf(used)), nodes: ran });
 }
 
-/** Each kept run's state as the Simulation tab marks it: { key: { state: 'done' | 'failed' | 'out of date', says } }. */
+/** Each kept run's state as the Simulation tab marks it, of the rows it has now (a device renamed or taken off the bench, a test bench
+ *  gone: its run is not told): { key: { state: 'done' | 'failed' | 'out of date', says } }. */
 export async function simStates(name, pj, { sources = null } = {}) {
   const runs = Object.entries(await kept(name));
   if (!runs.length) return {};
   try {
     const p = await projectOf(name, pj, { sources }), out = {};
     const files = new Map((pj.files || []).filter(f => f.role === 'sim').map(f => [f.path, p.owner(f.path)]));
+    const onBench = new Set([BENCH_RUN, ...runnableNodes({ nodes: await p.nodes() })]);
     for (const [key, run] of runs) {
       let used;
-      if (run.nodes) used = await p.system(run.nodes);
-      else {
+      if (!key.includes('/')) {
+        if (!onBench.has(key) || !run.nodes) continue;
+        used = await p.system(run.nodes);
+      } else {
         const i = key.indexOf('/'), place = key.slice(0, i), module = key.slice(i + 1), file = benchFile(p, files, place, module);
         if (!file) continue;   // (its test bench gone)
         used = p.used(place, module, file);
