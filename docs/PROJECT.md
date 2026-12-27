@@ -134,7 +134,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   follows it too, still up to date (#11296, `core/bench-device-moves.js`): whatever writes the bench, the interface, the MCP, an Undo
   or a version restored, two devices exchanging their names too; a device removed takes its build away, and one placed starts with none.
   A device is told by its part of the bench, never by its name: a device never has the build of another that had its name before. A removed device brought back, by an Undo or
-  otherwise, is not built. A device is neither renamed nor removed while a process of the project runs, as the project is not; nor when its
+  otherwise, is not built. A build's record says its device's part (#11362, `core/device-identity.js`): after a pull, a switch of branch or a merge, which write the
+  bench themselves, a device that took another's name is not built, the reason `its last build is of another device, which had its name`, and Program refuses it. A device is neither renamed nor removed while a process of the project runs, as the project is not; nor when its
   build cannot be moved (a file of it held open) or is behind a link (`build` or `build/nodes`, refused as a build refuses it, below): the
   bench is then as it was, every build in its place, and the message says what to do. A circuit (no device), a multi-device project and a processor board's
   (its folder already) keep their layout. One layout (#7925, the maintainer's decision, replacing #7013's two): a single
@@ -2041,7 +2042,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | POST | /projects/:p/program-system | `{ node, chosen? }` -> `{ job }`: the bench's devices programmed on their boards, the FPGAs first (`chosen`: `{ id: serial or port }`, #5489) |
 | GET | /projects/:p/identify?node= | `{ node, board, serial, how, refused, candidates: [{ number, device, text, of, sign, signal }] }`: Identify's candidate boards (#8232) |
 | POST | /projects/:p/identify | `{ node, serial?, number? }` -> `{ job }`: a candidate made to signal (#8232) |
-| GET | /projects/:p/board-serials | `{ serials: { node: serial or null } }`: this computer's boards of the devices (#8232) |
+| GET | /projects/:p/board-serials | `{ serials: { node: serial or null }, ask: [node] }`: this computer's boards of the devices (#8232), and the devices whose board is asked for again (#11362) |
 | PUT | /projects/:p/board-serial | `{ node, serial or null }` -> `{ node, serial }`: Remember / Forget a device's board (#8232) |
 | POST | /jtag/scan | `{ tool?, cable? }` -> `{ job }` |
 | POST | /projects/:p/editor/open | `{ path?, line? }`: Open in VS Code -> `{ opened, editor, path }` or `{ url, editor, path }` (`POST /editor/open` with `project`: kept) |

@@ -88,7 +88,7 @@ const PROGRAM_LINES = [
   // Connected Boards, and a device with no board (core/bench-usb.js matchBoards)
   [/^Connected USB devices \((\d+)\):$/, 'Dispositivos USB ligados ($1):'],
   [/^(?:([A-Za-z]\w*): )?(USB \w{4}:\w{4}, (?:serial \S+|no serial number)(?: \(.+\))?)$/, (m, id, d) => `${id ? `${id}: ` : ''}${usb(d)}`],
-  [/^([A-Za-z]\w*(?:, \w+)*): ((?:no board connected for it|\d+ connected boards|one connected board|its board \(serial|no USB-serial adapter connected for it|\d+ connected USB-serial adapters|its adapter \(serial|Silinx knows no USB id) [\s\S]+)$/, (m, id, r) => `${id}: ${t(r)}`],
+  [/^([A-Za-z]\w*(?:, \w+)*): ((?:no board connected for it|\d+ connected boards|one connected board|its board \(serial|no USB-serial adapter connected for it|\d+ connected USB-serial adapters|its adapter \(serial|Silinx knows no USB id|the bench's devices were renamed) [\s\S]+)$/, (m, id, r) => `${id}: ${t(r)}`],
   [/^no board connected for it \((.+?)\)(; in BOOTSEL mode: .+)?$/, (m, w, b) => `nenhuma placa ligada para ele (${usb(w)})${boot(b)}`],
   // (an Arduino Pro Mini, #10121: its adapter, never its board; core/bench-usb.js adapterNote)
   [/^no USB-serial adapter connected for it \((.+?)\); (the .+ has no USB: .+)$/, (m, w, a) => `nenhum adaptador USB-série ligado para ele (${usb(w)}); ${t(a)}`],
@@ -102,6 +102,7 @@ const PROGRAM_LINES = [
   [/^one connected board could be any of them \((.+)\): give each its board's serial number$/, (m, d) => `uma placa ligada pode ser a de qualquer deles (${usb(d)}): dê a cada um o número de série da sua placa`],
   [/^its board \(serial (\S+)\) is not connected; another (.+?) is \((.+)\): use it, or identify it$/, (m, s, b, d) => `a sua placa (número de série ${s}) não está ligada; está outra ${b} (${usb(d)}): use-a, ou identifique-a`],
   [/^its board \(serial (\S+)\) is not connected; (\d+) other boards of its kind are \((.+)\): identify the one to use$/, (m, s, n, l) => `a sua placa (número de série ${s}) não está ligada; estão ${n} outras do seu tipo (${usb(l)}): identifique a que quer usar`],
+  [/^the bench's devices were renamed since its board was stored \(connected: (.+)\): identify it, or give its board's serial number again$/, (m, l) => `os dispositivos da bancada mudaram de nome desde que a sua placa foi guardada (ligadas: ${usb(l)}): identifique-a, ou dê de novo o número de série da sua placa`],
   [/^Silinx knows no USB id of its board (.+): give it its board's \(its usb vendor and product\)$/, 'o Silinx não conhece nenhum identificador USB da sua placa $1: dê-lhe o da sua placa (o fabricante e o produto do seu usb)'],
 ];
 

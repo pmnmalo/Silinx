@@ -86,7 +86,7 @@ test('#8232 two Basys2 boards: the candidates numbered, board 2 signals, the one
   assert.deepEqual(await I.rememberBoard('id', { node: 'fpga', serial: 'D2' }), { node: 'fpga', serial: 'D2' });
   assert.doesNotMatch(fs.readFileSync(path.join(P.projectDir('id'), 'bench.circ.json'), 'utf8'), /D2/);
   const pj = await P.readProject('id');
-  assert.deepEqual(JSON.parse(fs.readFileSync(cfgFile('board-serials.json'), 'utf8')).projects[pj.id ?? 'name:id'], { fpga: 'D2' });
+  assert.deepEqual(JSON.parse(fs.readFileSync(cfgFile('board-serials.json'), 'utf8')).projects[pj.id ?? 'name:id'], { fpga: { serial: 'D2', part: 'F1' } });
   const s = await fpgaStep('id');
   assert.deepEqual([s.device, s.refused, s.choose], [D2, null, undefined]);
   assert.equal((await I.identifyCandidates('id', 'fpga')).candidates[1].of, 'fpga');

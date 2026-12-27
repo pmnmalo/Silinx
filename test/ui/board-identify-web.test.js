@@ -56,7 +56,7 @@ const BROWSER = async () => {
     for (const f of pj.fileTree || []) files[f] ??= '';
     return { json: pj, files };
   };
-  const L = localIdentify({ load, serials: () => ({}), run: null, sleep: async () => {},
+  const L = localIdentify({ load, serials: async () => ({ serials: {}, ask: [] }), run: null, sleep: async () => {},
     job: (kind, run) => {
       const id = `web-${++seq}`, j = { status: 'running', lines: [] };
       jobs.set(id, j);
@@ -134,7 +134,7 @@ const BASYS2 = async () => {
     return { json: pj, files };
   };
   // (this browser's serial numbers: the ones the server stored, as the browser edition's storage gives them back)
-  const L = localIdentify({ load, serials: () => window.__serials || {}, sleep: async () => {},
+  const L = localIdentify({ load, serials: async () => ({ serials: window.__serials || {}, ask: [] }), sleep: async () => {},
     run: async (o) => { o.onWrite('build/identify.bit', bit); return { ok: true }; },
     job: (kind, run) => {
       const id = `web-${++seq}`, j = { status: 'running', lines: [] };

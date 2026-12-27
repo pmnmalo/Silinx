@@ -54,7 +54,7 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
   ]);
   const psDir = path.join(env.server.workspace, 'ZyboCc/build/nodes/zybo_z7/ps');
   assert.ok(fs.existsSync(path.join(psDir, 'out/zybo_z7.elf')));
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(psDir, 'built-from.json'), 'utf8')), RECORD({ 'zybo_z7/ps/main.c': MAIN }));
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(psDir, 'built-from.json'), 'utf8')), { ...RECORD({ 'zybo_z7/ps/main.c': MAIN }), part: 'F1' });   // (its device's part on the bench, #11362)
   // Run PS Program: the ELF loaded over JTAG by OpenOCD (its stand-in), its lines in the console (#4687, part 3b)
   await page.treeRow('#procs', 'Run PS Program', { exact: true, dbl: true });
   await page.waitConsole(/^Process "Run PS Program" completed successfully$/m);
@@ -134,6 +134,11 @@ uiTest('#4687 a single device project on the Zybo Z7: Compile PS Program from it
   await page.treeRow('#procs', 'Download BOOT.bin', { exact: true, dbl: true });
   await page.waitFor(() => window.__downloads[0]?.size > 0, [], { what: 'BOOT.bin downloaded' });
   assert.deepEqual(await page.eval(() => window.__downloads), [{ name: 'BOOT.bin', size: await page.eval(() => window.__psBuild.files['build/nodes/zybo_z7/ps/out/BOOT.bin'].length) }]);
+  // (the last compile another device's, that had its name, #11362: refused, nothing downloaded)
+  await page.eval(() => { const f = 'build/nodes/zybo_z7/ps/built-from.json'; window.__psBuild.files[f] = JSON.stringify({ ...JSON.parse(window.__psBuild.files[f]), part: 'F9' }); });
+  await page.treeRow('#procs', 'Download BOOT.bin', { exact: true, dbl: true });
+  await page.waitConsole(/^ERROR: Download BOOT\.bin: build\/nodes\/zybo_z7\/ps\/out\/BOOT\.bin is another device's, which had the name zybo_z7: compile the PS program again \(Compile PS Program\)$/m);
+  assert.equal(await page.eval(() => window.__downloads.length), 1);
   await page.eval(async () => { const { api } = await import('/js/api.js'); if (window.__buildFile) Object.defineProperty(api, 'buildFile', window.__buildFile); else delete api.buildFile; });
   await page.treeRow('#procs', 'Run PS Program', { exact: true, dbl: true });
   await page.waitConsole(/^ERROR: Run PS Program: a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/m);

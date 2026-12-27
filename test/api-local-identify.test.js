@@ -55,7 +55,7 @@ function browser(projects, devices, { serials = {}, usb = true } = {}) {
   const { bit } = fakeBit();
   const I = localIdentify({
     load: async name => projects[name],
-    serials: name => serials[name] || {},
+    serials: async name => ({ serials: serials[name] || {}, ask: [] }),
     job: (kind, run) => { const j = { kind, lines: [] }; jobs.push(j); j.done = run(l => j.lines.push(l)).then(r => Object.assign(j, { status: 'ok', result: r }), e => Object.assign(j, { status: 'error', error: e.message })); return { job: j }; },
     run: async o => { runs.push(o); o.onWrite('build/identify.bit', bit); return { ok: true }; },
     usb: () => (usb ? { getDevices: async () => devices } : undefined),
@@ -129,7 +129,7 @@ test('#8232 the browser: two Nucleos, board 2\'s LD2 blinking twice a round thro
     ['USB 0483:374b, serial 066DFF551 (STM32 STLink)', 'LED LD2 blinking 1 time, 3 rounds, then its program running again'],
     ['USB 0483:374b, serial 066DFF552 (STM32 STLink)', 'LED LD2 blinking 2 times, 3 rounds, then its program running again']]]);
   // (GPIOA's ODR, its LD2's bit 5, read at each pause)
-  const own = localIdentify({ load: async () => loaded('nu'), serials: () => ({}), run: null,
+  const own = localIdentify({ load: async () => loaded('nu'), serials: async () => ({ serials: {}, ask: [] }), run: null,
     job: (kind, run) => { const j = { lines: [] }; j.done = run(l => j.lines.push(l)).then(r => Object.assign(j, { status: 'ok', result: r }), e => Object.assign(j, { status: 'error', error: e.message })); return { job: j }; },
     usb: () => ({ getDevices: async () => [N1, N2] }),
     sleep: async ms => { odr.push([ms, (N2.soc.bus.read(0x40020014, 4) >> 5) & 1]); } });

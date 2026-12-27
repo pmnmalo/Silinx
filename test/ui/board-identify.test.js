@@ -47,6 +47,7 @@ const title = (page, t) => page.waitFor((t) => document.querySelector('.dlg .dlg
 const buttons = (page) => page.eval(() => [...document.querySelectorAll('.dlg:last-of-type .dlg-buttons button')].map((b) => b.textContent));
 const press = (page, label) => page.eval((label) => [...document.querySelectorAll('.dlg .dlg-buttons button')].reverse().find((b) => b.textContent === label).click(), label);
 const progLog = () => { try { return fs.readFileSync(path.join(dir, 'prog.log'), 'utf8'); } catch { return ''; } };
+// (each with its part's id on the bench: another device of its name has none of it, #11362)
 const serials = () => JSON.parse(fs.readFileSync(path.join(dir, 'board-serials.json'), 'utf8')).projects;
 
 uiTest('#8232 Identify: board 2 signals, This One stores it, Program takes it; another board in its place; Portuguese', E, async (page) => {
@@ -85,7 +86,7 @@ uiTest('#8232 Identify: board 2 signals, This One stores it, Program takes it; a
   assert.match(progLog().trim().split('\n').pop(), /^djtgcfg prog -d SN:D2 -i 0 -f .*uart\.bit$/);
   const all = await lines(page);
   assert.deepEqual(all.filter((l) => /^WARNING/.test(l) && /chosen by hand/.test(l)), [], 'its board stored, not chosen by hand');
-  assert.deepEqual(Object.values(serials()), [{ fpga: 'D2' }]);
+  assert.deepEqual(Object.values(serials()), [{ fpga: { serial: 'D2', part: 'F1' } }]);
   // (that board gone, another of its kind there: Use Another Board)
   boards(D1);
   await page.treeRow('#procs', 'Program Device', { exact: true, dbl: true });
@@ -96,7 +97,7 @@ uiTest('#8232 Identify: board 2 signals, This One stores it, Program takes it; a
   await press(page, 'Use This Board');
   await page.waitFor(() => window.__console().split('\n').filter((l) => l === 'Process "Program Device (fpga)" completed successfully').length === 2, [], { what: 'the second Program Device', timeout: 60000 });
   assert.match(progLog().trim().split('\n').pop(), /^djtgcfg prog -d SN:D1 -i 0 -f .*uart\.bit$/);
-  assert.deepEqual(Object.values(serials()), [{ fpga: 'D1' }]);
+  assert.deepEqual(Object.values(serials()), [{ fpga: { serial: 'D1', part: 'F1' } }]);
   // Portuguese: Choose the Board's Identify… and Identify's dialog
   boards(D1, D2);
   await env.server.api('PUT', '/api/projects/Ident/board-serial', { node: 'fpga', serial: null });
@@ -169,7 +170,7 @@ uiTest('#8484 Identify on the local server: two Basys2 with no USB serial number
   await press(page, 'This One');
   await page.waitFor(() => window.__chosen !== undefined, [], { what: 'the dialog closed' });
   assert.equal(await page.eval(() => window.__chosen), '10146A2B3C4E');
-  assert.ok(Object.values(serials()).some((s) => s.fpga === '10146A2B3C4E'), JSON.stringify(serials()));
+  assert.ok(Object.values(serials()).some((s) => s.fpga?.serial === '10146A2B3C4E' && s.fpga.part === 'F1'), JSON.stringify(serials()));
   // in Portuguese: the stored one chosen
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
@@ -203,6 +204,6 @@ uiTest('#8487 Identify: two CH340 boards with no serial number told apart by the
   await press(page, 'This One');
   await page.waitFor(() => window.__picked !== undefined, [], { what: 'This One' });
   assert.equal(await page.eval(() => window.__picked), '/dev/cu.usbserial-120');
-  assert.ok(Object.values(serials()).some((v) => v.uno === '/dev/cu.usbserial-120'), JSON.stringify(serials()));
+  assert.ok(Object.values(serials()).some((v) => v.uno?.serial === '/dev/cu.usbserial-120'), JSON.stringify(serials()));
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
 }, { timeout: 120000 });

@@ -152,8 +152,9 @@ async function compilePs(job, name, files, node, tool) {
   if (elf.error) throw new Error(elf.error);
   const at = `${psBuildDir(node)}/${prog.elf}`;
   // (what it was compiled from, the copies in src/, read as the project's files are, in whatever encoding: a run of the compiled program checks it, #4690)
+  const { projectDeviceParts } = await import('./device-identity.js'), part = (await projectDeviceParts(name))[node.id];   // (#11362)
   const record = await psRecord(prog, async (f) => textOfBytes(await fs.readFile(path.join(root, 'src', f.slice(prog.dir.length + 1)))));
-  await fs.writeFile(P.safeJoin(P.projectDir(name), psRecordPath(node)), JSON.stringify(record, null, 2) + '\n');
+  await fs.writeFile(P.safeJoin(P.projectDir(name), psRecordPath(node)), JSON.stringify({ ...record, ...(part ? { part } : {}) }, null, 2) + '\n');
   job.log(psDoneLine(node, at, elf, prog.memory));
   // (and as a boot image, for an SD card, #4692)
   const { bit, why } = await bitstreamOf(name, node), boot = psBootImage({ elf, ps: nodePs(node), bit }), said = psBootLines(node, boot, why);

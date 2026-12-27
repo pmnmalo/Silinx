@@ -17,7 +17,7 @@ function devicesOf(text) {
 
 /** What the bench's text `now` does to the names of the devices of `was`: { renames: [{ from, to }], removed: [the names of
  *  those taken off], drop: [the names whose build is no device's now: theirs, and one left by a device of before under a
- *  name just taken] }, or null: nothing (or no bench of before, or one that cannot be read). */
+ *  name just taken], remade: [{ name, from, to }: a device's part made again with another id], when there is one }, or null: nothing (or no bench of before, or one that cannot be read). */
 export function deviceMoves(was, now) {
   const a = devicesOf(was), b = a && devicesOf(now);
   if (!b) return null;
@@ -26,7 +26,8 @@ export function deviceMoves(was, now) {
   const renames = [...held].filter(([d, x]) => x && x.name !== d.name).map(([d, x]) => ({ from: x.name, to: d.name }));
   const kept = new Set(held.values()), moved = new Set(renames.map((r) => r.from));
   const removed = a.filter((x) => !kept.has(x)).map((x) => x.name), drop = [...removed, ...[...held].filter(([, x]) => !x).map(([d]) => d.name)];
-  return renames.length || drop.length ? { renames, removed, drop: [...new Set(drop)].filter((n) => !moved.has(n)) } : null;
+  const remade = [...held].filter(([d, x]) => x && x.id !== d.id).map(([d, x]) => ({ name: d.name, from: x.id, to: d.id }));
+  return renames.length || drop.length || remade.length ? { renames, removed, drop: [...new Set(drop)].filter((n) => !moved.has(n)), ...(remade.length ? { remade } : {}) } : null;
 }
 
 /** An object kept by the devices' names ({ name: value }) after `moves`: a renamed device's under its new name, a dropped
@@ -34,6 +35,11 @@ export function deviceMoves(was, now) {
 export function movedByName(kept, { renames, drop }) {
   const to = new Map(renames.map((r) => [r.from, r.to])), taken = new Set([...drop, ...renames.map((r) => r.to)]);
   return Object.fromEntries([...Object.entries(kept).filter(([k]) => !to.has(k) && !taken.has(k)), ...Object.entries(kept).filter(([k]) => to.has(k)).map(([k, v]) => [to.get(k), v])]);
+}
+
+/** The serial numbers `kept` ({ name: core/device-identity.js storedBoard's }) with the new part of each device made again. */
+export function remadeParts(kept, { remade = [] }) {
+  return Object.fromEntries(Object.entries(kept).map(([k, v]) => { const r = remade.find((x) => x.name === k); return [k, r && v?.part === r.from ? { ...v, part: r.to } : v]; }));
 }
 
 /** Why the devices of `moves` are not renamed or removed now, or null: a process of the project `name` runs (`running`), its
@@ -54,17 +60,20 @@ export const movingDir = (name) => `build/nodes/${name}-moving`;
 const BUILD_RECORDS = ['built-from.json', 'firmware/built-from.json', 'ps/built-from.json'];
 const MEMORY = 'memory.txt';
 /** A record of a build (its text) of a device renamed: its sources' paths and its files' in its folder of the new name. */
-function movedRecord(text, { from, to }) {
+function movedRecord(text, { from, to, part = null }) {
   let r;
   try { r = JSON.parse(text); } catch { return text; }
   const at = (p) => (typeof p === 'string' && p.startsWith(`${from}/`) ? to + p.slice(from.length) : p);
+  if (part && r?.part) r.part = part;
   if (r?.sources) r.sources = Object.fromEntries(Object.entries(r.sources).map(([f, h]) => [at(f), h]));
   if (r?.node) r.node = Object.fromEntries(Object.entries(r.node).map(([k, v]) => [k, at(v)]));
   return `${JSON.stringify(r, null, 2)}\n`;
 }
 /** The files of a device's build rewritten when it is renamed: its records, its memory report. */
 export const REWRITTEN = [...BUILD_RECORDS, MEMORY];
-/** The text of its build's file `f` (a path in the build) after the rename `r` ({ from, to }). */
+/** The devices' parts made again (`remade`) as renames of none, for `rewritten`: their records' part the new one. */
+export const remadeRecords = ({ remade = [] }) => remade.map((r) => ({ from: r.name, to: r.name, part: r.to }));
+/** The text of its build's file `f` (a path in the build) after the rename `r` ({ from, to, part: its new part, when it has one }). */
 export const rewritten = (f, text, r) => (BUILD_RECORDS.includes(f) ? movedRecord(text, r)
   : f === MEMORY ? String(text).replace(new RegExp(`^Memory of ${r.from} \\(`), `Memory of ${r.to} (`) : text);
 /** Its files named after it (a Zynq's PS program): [the path before, after] in its build. */

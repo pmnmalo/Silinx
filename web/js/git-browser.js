@@ -28,7 +28,7 @@ const put = (k, v, kind = 'localStorage') => { try { if (v === null) area(kind)?
 export const canRemember = () => { try { return globalThis.location?.protocol !== 'file:'; } catch { return true; } };
 
 /** The api's git functions: store() the storage in use, ops its projectOps, prefix its keys' (the development site's own). */
-export function browserGit({ store, ops, prefix = 'silinx.' }) {
+export function browserGit({ store, ops, keepDeviceParts = null, prefix = 'silinx.' }) {
   const TOKEN = `${prefix}github-token`, WAY = `${prefix}github-sign-in`;
   const metaKey = name => `${prefix}git:${store().kind}:${store().label || ''}:${name}`;
   const token = () => get(TOKEN, 'sessionStorage') ?? (canRemember() ? get(TOKEN) : null);
@@ -54,6 +54,7 @@ export function browserGit({ store, ops, prefix = 'silinx.' }) {
       const { trusted, madeBy, ...json } = p.json;   // eslint-disable-line no-unused-vars
       return { ...files, 'silinx.json': projectJsonText(name, json) };
     },
+    keepDeviceParts: async name => keepDeviceParts?.(name),   // (#11362)
     // a clone: a project from outside, untrusted until the user trusts it
     create: async (name, files) => {
       const { 'silinx.json': pj, ...rest } = files;

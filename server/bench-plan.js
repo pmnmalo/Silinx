@@ -31,7 +31,8 @@ export async function fileHashes(name, files) {
 
 /** The record of the node's build (its sources `sources`, hashed now): written by writeBuildRecord once it succeeded. */
 export async function takeBuildRecord(name, node, sources) {
-  return buildRecord(node, sources, await fileHashes(name, sources));
+  const { projectDeviceParts } = await import('./device-identity.js');
+  return buildRecord(node, sources, await fileHashes(name, sources), (await projectDeviceParts(name))[node.id] ?? null);
 }
 
 /** The node's record written (`record`: takeBuildRecord's), in its build's folder. */
@@ -95,7 +96,8 @@ export async function planOf(name, model, files) {
     const img = first.nodes.find(e => e.id === n.id).image;
     if (img && /^build\//.test(img) && await fs.stat(P.safeJoin(P.projectDir(name), img)).then(s => s.isFile(), () => false)) exists.add(img);
   }
-  return systemBuildPlan(model, { files, hashes, records, exists, sketch, modules });
+  const parts = await (await import('./device-identity.js')).projectDeviceParts(name);
+  return systemBuildPlan(model, { files, hashes, records, exists, sketch, modules, parts });
 }
 
 /** The project `name`'s System's build plan. */

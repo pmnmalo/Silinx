@@ -16,8 +16,8 @@ import { configDir, loadConfig } from './toolchain.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { projectSystemOf } from './bench-plan.js';
 import { listUsbDevices } from './usb-devices.js';
-import { localSerials, setLocalSerial } from './board-serials.js';
-import { matchBoards, nodeUsbIds, withSerials, deviceText, boardKey, fitsUsbId as fits } from '../core/bench-usb.js';
+import { setLocalSerial, storedBoardsNow, withStoredBoards } from './board-serials.js';
+import { matchBoards, nodeUsbIds, deviceText, boardKey, fitsUsbId as fits } from '../core/bench-usb.js';
 import { toolBoard } from '../core/bench-program.js';
 import { nodeBoard } from '../core/bench-fpga-project.js';
 import { mcuBoard } from '../core/bench-doc.js';
@@ -35,7 +35,7 @@ const said = c => (c.device.serial ? ` (serial ${c.device.serial})` : '');
 async function systemNode(name, id) {
   const sys = await projectSystemOf(name);
   if (!isTrusted(sys.pj)) throw new P.HttpError(403, untrustedMessage(name, 'programming the boards', sys.pj));
-  const model = withSerials(sys.model, localSerials(sys.pj, name));
+  const model = await withStoredBoards(sys.model, sys.pj, name);
   const nodes = model.nodes.filter(n => NODE_FIELDS[n.kind]?.includes('usb'));
   const n = nodes.find(x => x.id === id);
   if (!n) throw new P.HttpError(400, `no device '${id}' with a board in the project '${name}' (${nodes.map(x => x.id).join(', ') || 'none'})`);
@@ -148,12 +148,14 @@ export async function rememberBoard(name, { node, serial }) {
     const why = usbError({ serial });
     if (why) throw new P.HttpError(400, `${node}: ${why}`);
   }
-  await setLocalSerial(pj, name, node, serial == null ? null : String(serial).trim());
+  const { projectDeviceParts } = await import('./device-identity.js');
+  await setLocalSerial(pj, name, node, serial == null ? null : String(serial).trim(), (await projectDeviceParts(name))[node] ?? null);
   return { node, serial: serial == null ? null : String(serial).trim() };
 }
 
-/** This computer's serial numbers of the project `name`'s devices: { serials: { node id: serial, or null: forgotten } }. */
+/** This computer's serial numbers of the project `name`'s devices: { serials: { node id: serial, or null: forgotten }, ask: [the
+ *  devices whose board is asked for again, #11362] }. */
 export async function boardSerials(name) {
   const pj = await P.readProject(name);
-  return { serials: localSerials(pj, name) };
+  return storedBoardsNow(pj, name);
 }

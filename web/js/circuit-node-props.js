@@ -182,8 +182,10 @@ function serialField(p, set, input) {
   // (this computer's, when it has one for it)
   (async () => {
     const [{ S }, api] = await Promise.all([app(), apiOf()]);
-    const { serials } = await api.boardSerials(S.project.name);
+    const { serials, ask = [] } = await api.boardSerials(S.project.name);
     if (Object.hasOwn(serials, node) && document.activeElement !== serial) { was = serials[node] ?? ''; serial.value = was; }
+    // (which board is its own not known since the devices were renamed, #11362)
+    else if (ask.includes(node) && document.activeElement !== serial) { was = ''; serial.value = ''; }
   })().catch(() => {});
   const store = async v => {
     const [{ S }, api] = await Promise.all([app(), apiOf()]);

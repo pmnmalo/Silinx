@@ -16,6 +16,8 @@ import { resolveBoard } from '../core/devices.js';
 import { usbOf } from '../core/usb-program.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { nodePs, psClocksError } from '../core/zynq-ps-clocks.js';
+import { otherDevice, otherPsBuild } from '../core/device-identity.js';
+import { projectDeviceParts } from './device-identity.js';
 import { psBuildDir, psElf, psOtherIrq, psOtherMemory, psProgramIrq, psRecordPath } from '../core/zynq-ps-compile.js';
 import { psLoadPlan, psPlLine } from '../core/zynq-ps-load.js';
 import { openocdMessages, plOf, psOpenocdScript } from '../core/zynq-ps-openocd.js';
@@ -54,6 +56,7 @@ async function elfOf(name, node, files) {
   // (compiled for the other memory, #4692: its device's setting changed since; or its map's interrupt)
   const record = await fs.readFile(P.safeJoin(P.projectDir(name), psRecordPath(node)), 'utf8').then(JSON.parse).catch(() => null);
   const other = psOtherMemory(record, prog) ?? (record && psOtherIrq(record, prog, node));
+  if (record?.part && otherDevice(record, (await projectDeviceParts(name))[node.id])) throw new P.HttpError(400, otherPsBuild(at, node.id));
   if (other) throw new P.HttpError(400, `${at} ${other}: compile the PS program again (Compile PS Program)`);
   return { at, memory: prog.memory, bytes: new Uint8Array(await fs.readFile(abs)) };
 }

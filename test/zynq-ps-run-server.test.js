@@ -147,6 +147,11 @@ test('#4687 the refusals before OpenOCD runs: no ELF, an old one, a board with n
   const later = new Date(Date.now() + 5000);
   fs.utimesSync(path.join(P.projectDir(old), 'zybo_z7/ps/main.c'), later, later);
   await refused(old, {}, 'build/nodes/zybo_z7/ps/out/zybo_z7.elf is older than zybo_z7/ps/main.c: compile the PS program again (Compile PS Program)');
+  // (compiled for the device that had its name before a pull, #11362: its record says another part of the bench)
+  const pulled = await boardProject(), rec = path.join(P.projectDir(pulled), 'build/nodes/zybo_z7/ps/built-from.json'), own = JSON.parse(fs.readFileSync(rec, 'utf8'));
+  assert.equal(typeof own.part, 'string');
+  fs.writeFileSync(rec, JSON.stringify({ ...own, part: 'other' }));
+  await refused(pulled, {}, "build/nodes/zybo_z7/ps/out/zybo_z7.elf is another device's, which had the name zybo_z7: compile the PS program again (Compile PS Program)");
   const b3 = await boardProject({ compile: false, board: 'basys3' });
   await refused(b3, {}, `the project '${b3}' is not on a Zynq board (the Zybo Z7, the Arty Z7, the PYNQ-Z1, the PYNQ-Z2, the Cora Z7): its board basys3 has no processing system`);
   const un = await boardProject();

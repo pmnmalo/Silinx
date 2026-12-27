@@ -10,8 +10,8 @@ import path from 'node:path';
 import { capture } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { projectSystemOf } from './bench-plan.js';
-import { boardLines, matchBoards, withSerials } from '../core/bench-usb.js';
-import { localSerials } from './board-serials.js';
+import { boardLines, matchBoards } from '../core/bench-usb.js';
+import { withStoredBoards } from './board-serials.js';
 import { adeptBoards, adeptsWithoutSerial, withAdeptSerials } from './adept-serials.js';
 
 const hex4 = v => {
@@ -142,6 +142,6 @@ export async function connectedBoards(name) {
   const { pj, model } = await projectSystemOf(name);
   const devices = await listUsbDevices();
   // (this computer's serial numbers of its devices in place of the project's, #8232)
-  const m = matchBoards(withSerials(model, localSerials(pj, name)), devices);
+  const m = matchBoards(await withStoredBoards(model, pj, name), devices);
   return { devices, nodes: m.nodes, lines: boardLines(m, devices) };
 }

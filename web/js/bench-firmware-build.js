@@ -7,7 +7,8 @@
 // by msp430-elf-gcc (#6648), each in WebAssembly in its worker; a Python device's checked (#6542), a micro:bit's .hex made
 // (#6646). Its .hex, its debugger's ELF, its memory report and the record of what it is built from written in the project,
 // its firmware set on the bench when it had none, or one made outside Silinx (#10453).
-import { readBenchModel, systemFileText } from '../../core/bench-doc.js';
+import { benchFileOf, readBenchModel, systemFileText } from '../../core/bench-doc.js';
+import { deviceParts } from '../../core/device-identity.js';
 import { changeNode } from '../../core/bench-edit.js';
 import { debugElfPath, elfText } from '../../core/c-debug.js';
 import { buildRecord, buildRecordPath, systemBuildPlan } from '../../core/bench-plan.js';
@@ -72,10 +73,17 @@ async function checkPythonNode({ node, files, read, write, log, signal, preferre
   return { ok: true, hex: h.path };
 }
 
+/** The part of the device `node` on the project's bench (#11362), or null: `files` the project's paths, `read(path)` their text. */
+export async function partIn(node, files, read) {
+  const circuits = {}, doc = benchFileOf(files);
+  for (const f of files.filter((x) => x === doc || (/\.circ\.json$/i.test(x) && !x.startsWith('build/')))) circuits[f] = await Promise.resolve().then(() => read(f)).catch(() => '');
+  return doc ? deviceParts(circuits[doc], circuits)[node.id] ?? null : null;
+}
+
 // the record (its text) of what the device's build is made from, its sources the plan's, as they are now (#7787)
 async function recordOf(node, files, read) {
   const e = systemBuildPlan({ nodes: [node] }, { files }).nodes[0], sources = e?.sources ?? [];
-  return JSON.stringify(buildRecord(node, sources, await textHashes(sources, read)), null, 2) + '\n';
+  return JSON.stringify(buildRecord(node, sources, await textHashes(sources, read), await partIn(node, files, read)), null, 2) + '\n';
 }
 
 /**

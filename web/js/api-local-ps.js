@@ -7,6 +7,7 @@
 // up to date (`bitEntry`); in a workspace folder, written there too.
 import { benchFileOf } from '../../core/bench-doc.js';
 import { withBenchDevices } from '../../core/bench-shape.js';
+import { otherDevice, otherPsBuild } from '../../core/device-identity.js';
 import { psBuildDir, psDoneLine, psElf, psFileOf, psNodeOfProject, psProgramIrq, psRecord, psRecordPath, psStartLine } from '../../core/zynq-ps-compile.js';
 import { nodePs } from '../../core/zynq-ps-clocks.js';
 import { CLANG_LLVM, psClangMessages, psClangSteps, psClangTree } from '../../core/zynq-ps-clang.js';
@@ -41,6 +42,21 @@ export function localPsProgram({ store, load = (name) => store().load(name), add
     });
     return { job: job.id };
   };
+}
+
+/** The boot image of the last compile of the device `id`, for Download BOOT.bin: { bytes }, or { error }: none yet, or that of
+ *  another device that had its name (#11362). `files` the project's paths, `read(path)` their text, `buildFile(path)` a build's. */
+export async function lastBootImage(id, { files, read, buildFile }) {
+  const { psBootPath } = await import('../../core/zynq-ps-boot.js'), at = psBootPath({ id }), bytes = await buildFile(at);
+  if (!bytes) return { error: 'Download BOOT.bin: no boot image yet: compile the PS program first (Compile PS Program)' };
+  const kept = await buildFile(psRecordPath({ id }));
+  let record = null;
+  try { record = JSON.parse(kept instanceof Uint8Array ? new TextDecoder().decode(kept) : kept); } catch { /* none */ }
+  if (record?.part) {
+    const { partIn } = await import('./bench-firmware-build.js');
+    if (otherDevice(record, await partIn({ id }, files, read))) return { error: `Download BOOT.bin: ${otherPsBuild(at, id)}` };
+  }
+  return { bytes };
 }
 
 // the program compiled and linked, its messages and its ELF
