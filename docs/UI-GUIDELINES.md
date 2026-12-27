@@ -458,7 +458,9 @@ viewer of its own:
   `[Verilog]`). A badge's right-click opens the module's commands, which also hold every view its badges open. The views
   a row shows depend on its device (#6157, `core/source-types.js` deviceViews): an FPGA's drawing its gate-level
   schematic and its HDL, a design project's its schematic, a microcontroller's and a part that is no device's neither (a
-  shield's circuit: `[Circuit]` alone, no Set as Top Module, View RTL Schematic, Verify nor Test Bench).
+  shield's circuit: `[Circuit]` alone, no Set as Top Module, View RTL Schematic, Verify nor Test Bench). A Library
+  drawing's row under a device follows that device, not its file's place (#11279): `[FSM] [C]` under a microcontroller,
+  `[FSM] [Schematic] [VHDL-93]` under an FPGA; its menu too.
 - A module's row names no file (#7576, the maintainer's): its badges say what it is drawn as, its path is the row's tip
   (a device's top, an instance, a Library module, a chip of one on the bench, a processor's drawn module). A row a
   meta describes keeps it: a device's (its board or part), the Library's (`lib/`). A file's row and its tab have its

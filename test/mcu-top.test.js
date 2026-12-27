@@ -39,3 +39,15 @@ test('#7197 set_top on an Arduino\'s sketch: its .hex named after it', async () 
   assert.equal((await ok('set_top', { project: 'at', top: 'uno/other.ino' })).data.firmware, 'uno/build/other.hex');
   assert.equal(firmware('at'), 'uno/build/other.hex');
 });
+
+test('#11279 set_top of a Library drawing with a microcontroller as its node: refused, no program of it; nothing written', async () => {
+  await ok('new_project_from_example', { example: 'uart-avr', name: 'lt' });
+  const d = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
+  delete d.generatedFile;
+  await ok('write_file', { project: 'lt', path: 'lib/fsm.fsm.json', text: JSON.stringify({ ...d, name: 'fsm' }) });
+  const bench = path.join(tmp, 'ws', 'lt', 'bench.circ.json'), before = fs.readFileSync(bench, 'utf8');
+  const r = await call('set_top', { project: 'lt', top: 'fsm', node: 'uno' });
+  assert.equal(r.isError, true);
+  assert.match(r.text, /^set_top: lib\/fsm\.(vhd|fsm\.json) is no program of uno \(an \.ino, a C or C\+\+ source, or an assembly program\)$/);
+  assert.equal(fs.readFileSync(bench, 'utf8'), before);
+});
