@@ -249,5 +249,8 @@ export function mountTables(ctx) {
     return { x, w: rw, s: !!f.retT?.s };
   }
 
-  return { call, romRef, tabulate };
+  /** What f() writes, with no table: a for's start, condition and step, where Yosys takes no function (#11314). */
+  const untabled = f => { tabOff++; try { return f(); } finally { tabOff--; } };
+
+  return { call, romRef, tabulate, untabled };
 }

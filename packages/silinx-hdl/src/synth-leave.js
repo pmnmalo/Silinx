@@ -51,7 +51,7 @@ export const leaveFlags = (ctx, loop) => [retFlag(ctx), loop?.brk, loop?.cont].f
 
 /** The statements of mountStatements that leave others: { forrange, vlogFor, exit, ret, procedure }. A loop is { brk, cont,
  *  label, up }: its two flags, and the loop around it. */
-export function mountLeave({ e, fail, fit, isMem, keep, localName, stmt, truth, warn, wOf }) {
+export function mountLeave({ e, fail, fit, isMem, keep, localName, stmt, truth, untabled, warn, wOf }) {
   let flagN = 0;
   const flag = (ctx, name) => { const f = `${name}${flagN++}`; ctx.flags.push(f); return f; };
   const loopOf = (s, ctx, up) => ({ brk: flag(ctx, '__brk'), cont: flag(ctx, '__cont'), label: s.label, up });
@@ -70,9 +70,8 @@ export function mountLeave({ e, fail, fit, isMem, keep, localName, stmt, truth, 
 
   // Verilog for: init / cond / step on a loop variable, unrolled by Yosys
   function vlogFor(s, ctx, ind, mode, loop) {
-    const init = stmt(s.init, ctx, '', mode).trim().replace(/;$/, '');
-    const step = stmt(s.step, ctx, '', mode).trim().replace(/;$/, '');
-    const head = `for (${init}; ${truth(s.cond, ctx)}; ${step}) begin\n`;
+    const [init, step] = [s.init, s.step].map(x => untabled(() => stmt(x, ctx, '', mode)).trim().replace(/;$/, ''));
+    const head = `for (${init}; ${untabled(() => truth(s.cond, ctx))}; ${step}) begin\n`;
     if (!leaves(s.body).size) return `${ind}${head}${stmt(s.body, ctx, `${ind}  `, mode, loop)}${ind}end\n`;
     // (its variable may be read after it: as it was when the loop was left, the turns that do nothing count too)
     const lp = loopOf(s, ctx, loop), body = stmt(s.body, ctx, `${ind}    `, mode, lp), i = step.match(/^(\S+) = /)?.[1];
