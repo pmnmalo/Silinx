@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as P from './projects.js';
-import { toolError, readProject, STR, PROJECT, cpuRefusal, viewSourcesOf } from './mcp-util.js';
+import { toolError, readProject, STR, PROJECT, cpuRefusal, viewSourcesOf, benchIds } from './mcp-util.js';
 import { NAME_RE, sourceBase, fileNameRefusal, newSourceRefusal, sourceLocation } from '../core/ident.js';
 import { CIRCUIT_TEMPLATES } from '../core/circuit-templates.js';
 import { FSM_TEMPLATES } from '../core/chart-templates.js';
@@ -21,7 +21,7 @@ import { systemOnBench } from '../core/project-devices.js';
 
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';
-import { benchLoneOf, benchNodesOf } from '../core/bench-devices.js';
+import { benchLoneOf, benchNodesOf, pathProject } from '../core/bench-devices.js';
 import { LIBRARY_NODE } from '../core/bench-layout.js';
 import { projectNames, takenMessage } from '../core/module-names.js';
 import { benchTexts } from './bench-texts.js';
@@ -193,7 +193,7 @@ export const NEW_SOURCE_TOOLS = [
         const hdl = drawnHdlPath(rel, ident(file), lang);
         if (tree.includes(hdl)) throw toolError(`${hdl} already exists: the HDL generated from the new source would be written there. Choose another name.`);
       }
-      const opts = { file, lang, pj, device: kind };
+      const doc = benchFileOf(tree), opts = { file, lang, pj: pathProject(pj, rel, { files: tree, texts: await benchTexts(name, tree, doc) }).project, device: kind };   // (its device's, #11286)
       if (type === 'module') {
         opts.entity = String(module ?? file).trim();
         if (!NAME_RE.test(opts.entity)) throw toolError('Invalid module name.');
@@ -209,7 +209,11 @@ export const NEW_SOURCE_TOOLS = [
       if (type === 'test_bench') {
         const uutName = module || pj.top;
         const same = x => x.kind !== 'package' && x.name.toLowerCase() === String(uutName || '').toLowerCase();
-        let m = mods.find(same);
+        // (of a device's folder, that device's module of the name, #11287)
+        const { deviceSources, devicesWith, twinRefusal } = await import('../core/device-sources.js'), ids = await benchIds(name, pj), at = ids.length > 1 ? nodeOfPath(rel, ids) : null;
+        const twins = ids.length > 1 && uutName ? devicesWith(hdl, uutName, ids) : [];
+        if (twins.length > 1 && !twins.includes(at)) throw toolError(twinRefusal(uutName, twins));
+        let m = (at != null && lib ? [...compile(deviceSources(hdl, at)).modules.values()] : mods).find(same);
         // (the bench that holds a circuit, a design module of the simulation, #9135: its HDL made in memory, no file)
         if (!m && uutName) {
           const benchHdl = (await viewSourcesOf(name, pj, false, null, { bench: true })).filter(s => s.path === BENCH_PATH);

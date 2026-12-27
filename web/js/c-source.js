@@ -16,6 +16,7 @@ import { checkCpuC, cpuC, cpuOfSources, isCpuSource, mcuOfSources } from '/core/
 import { hdlLanguageOf } from '/core/preferred-language.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { pathProject } from '/core/bench-devices.js';
+import { noDevice } from '/core/project-devices.js';
 import { archLangs, runsPython } from '/core/device-classes.js';
 export const isC = (p) => /\.(c|cpp|cc|cxx)$/i.test(p || '');
 /** The processor a source of the open project is for (core/cpu-c.js: pic24, avr, ps…), or null: an FPGA's, Silinx HLS's
@@ -28,6 +29,11 @@ export const mcuOfFile = (p) => (S.project ? mcuOfSources(S.project, { files: fi
 /** The open project as the device the file `path` is for has it (core/bench-devices.js pathProject, #11286). */
 export const projectAt = (path) => pathProject(S.project, path, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
 const partOf = (device) => (device && S.devices?.parts?.find((p) => p.part === device.part)) || null;
+/** The device the file `path` is for, or null: none of its own, or a project with no device (#11312). */
+export const deviceFor = (path) => (noDevice(S.project) ? null : projectAt(path).project.device);
+/** The part of that device: its record in the device database (a Device Primitives' family and count,
+ *  #791), or null. */
+export const partAt = (path) => partOf(deviceFor(path));
 // the processors whose C a Simulate run debugs by its lines (an Arduino's sketch: its Build's ELF, #6618; a PIC24's,
 // XC16's ELF, #7069; an STM32's and a Raspberry Pi Pico's, their Build's ELF, #7068, #9231), and whose MicroPython (an ESP32's, traced line by line, #6619; a Pico's, its lines hooked, #6649; a
 // micro:bit's traced, #6646)

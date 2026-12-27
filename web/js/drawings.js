@@ -7,6 +7,7 @@ import { compile, elaborate } from '/core/compile.js';
 import { viewHdl, drawnHdlPath, drawnHdlClash, modelLanguage, whyNotMade } from '/core/view-hdl.js';
 import { drawingChoice, modelLanguageId, withProjectStandard } from '/core/preferred-language.js';
 import { projectLib, topSources } from './top-sources.js';
+import { partAt } from './c-source.js';
 import { deviceScopes, inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { benchDrawingOf, fileDevices } from './design-bench.js';
@@ -462,9 +463,6 @@ export function projectGone() {
   return () => S.project?.name !== pj || projectsLeft() !== left || !designState.lib;
 }
 
-/** The project's part: its record in the device database (a Device Primitives' family and count, #791). */
-export const projectPart = () => S.devices?.parts?.find(p => p.part === S.project?.device?.part) || null;
-
 export async function openSch(path) {
   const id = `sch:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
@@ -483,7 +481,7 @@ export async function openSch(path) {
       el.append(host);
       const only = followOnly(path, doc);   // (followed, or saved by a newer Silinx, #4756)
       const ed = mountSchEditor(host, {
-        doc, modules, device: projectPart(), ...only,
+        doc, modules, device: partAt(path), ...only,
         simSources: () => sourcesAt(path),   // live simulation: bodies of the module symbols
         onChange: () => setDirty(d, true),
         // (its drawing when it has one, as its Design row's double-click, else its HDL, #2046)
