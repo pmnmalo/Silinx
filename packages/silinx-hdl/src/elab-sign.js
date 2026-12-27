@@ -252,3 +252,10 @@ export function fromArray(n, name, loc) {
   if (n.t.fields || !isBits(n.t.elem)) throw new ElabError(`a conversion to '${name}' of a value that is no array of the same elements`, loc);
   return fold({ k: 'arrbits', a: n, t: vecT(n.t.len), loc });
 }
+
+/** VHDL's < <= > >= of two arrays (#11321, IEEE 1076-1993 7.2.2): of one discrete type, or an error. */
+export function orderedArrays(o, a, b, loc) {
+  const [x, y] = [a.t, b.t], discrete = t => isBits(t) || ['int', 'integer', 'enum', 'bool'].includes(t.kind);
+  if (![x, y].every(t => t.kind === 'array' && !t.fields && discrete(t.elem)) || !sameType(x.elem, y.elem)) throw new ElabError(`operator '${o}' is not defined for these arrays: their elements are not of one discrete type`, loc);
+  return { k: 'bin', o, a, b, t: BOOL, order: true };
+}

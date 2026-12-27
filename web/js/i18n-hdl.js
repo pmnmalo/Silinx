@@ -143,6 +143,7 @@ const HDL_PT_PATTERNS = [
   [/^a conversion to '(.*)' of a value that is no array of the same elements$/, "uma conversão para '$1' de um valor que não é um array dos mesmos elementos"],
   [/^a conversion to '(.*)' of a slice of run-time bounds is not supported$/, "uma conversão para '$1' de uma fatia com limites calculados durante a execução não é suportada"],
   [/^a conversion to '(.*)', of (\S+) elements, of an array of (\S+)$/, "uma conversão para '$1', de $2 elementos, de um array de $3"],
+  [/^operator '(.*)' is not defined for these arrays: their elements are not of one discrete type$/, "o operador '$1' não está definido para estes arrays: os seus elementos não são de um mesmo tipo discreto"],
   [/^the string "(.*)" has (\S+) elements, and its array has (\S+)$/, 'a string "$1" tem $2 elementos, e o seu array tem $3'],
   [/^'(.*)' is not a value of the array's elements \(in the string "(.*)"\)$/, "'$1' não é um valor dos elementos do array (na string \"$2\")"],
   [/^alias '(.*)' has (\S+) elements, and the object it names has (\S+)$/, "o alias '$1' tem $2 elementos, e o objeto a que dá nome tem $3"],
