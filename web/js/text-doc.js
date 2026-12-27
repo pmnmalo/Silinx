@@ -192,7 +192,7 @@ export async function openFile(path, line, col) {
             ...(ed.readOnly() ? [] : functionMoves(path, ed.getValue(), at.line + 1)),   // (a Zynq's PS program's function, #9246)
             lang === 'ucf' ? '-' : null,
             lang === 'ucf' ? { label: 'Check Syntax', action: () => constraintsTargetOf(path).then(t => checkUcfFile(path, t ? { target: t } : {})) } : null,
-            lang === 'ucf' ? { label: 'I/O Pin Planning', action: () => openPinPlanner() } : null,
+            lang === 'ucf' ? { label: 'I/O Pin Planning', action: () => openPinPlanner(undefined, { file: path }) } : null,
             sch ? { label: `Open ${viewTitle(sch)}`, action: () => openView(sch) } : null,
           ].filter(Boolean), e.clientX, e.clientY);
         });

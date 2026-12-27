@@ -42,7 +42,7 @@ export function moduleContextMenu(e, mod, file) {
   const isSimView = designState.view === 'sim';
   const device = twinPlace(mod, file);   // (its place, another having one of its name, #11301: null, its name says which)
   popupMenu([
-    topMenuItem(mod, () => setTop(mod, false), file),
+    topMenuItem(mod, () => setTop(mod, false, null, file), file),
     // (what a double-click opens: its drawing, else its HDL, #2872)
     { label: 'Open', action: () => openModuleSource(mod, file) },
     // (its HDL or C in the user's editor, #4017: not a drawing's, which the drawing makes)
@@ -145,7 +145,7 @@ export function fileContextMenu(e, file, { files = false, open = null, mod = nul
     return;
   }
   popupMenu([
-    mod ? topMenuItem(mod, () => setTop(mod, false), file) : null,
+    mod ? topMenuItem(mod, () => setTop(mod, false, null, file), file) : null,
     // (a constraints file's row in the Design pane: opened in I/O Pin Planning, #8069)
     { label: open ? 'Open in I/O Pin Planning' : 'Open', action: () => (open ? open() : openFile(file)) },
     textFile(file) ? editorItem(file) : null,   // (#4017)

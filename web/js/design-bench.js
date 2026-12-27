@@ -60,6 +60,8 @@ export const devicesInFolders = () => devicesInFoldersOf(S.project, viewed());  
 
 /** The open project's nodes (core/project-device-info.js), its System document's text the view's. */
 const shownNodes = () => projectDeviceInfo(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
+/** The open project's devices, as its bench has them. */
+export const projectNodes = () => shownNodes().nodes;
 /** The open multi-device project's devices, their languages resolved (an FPGA of none of its own the project's, #7629):
  *  { nodes } for core/preferred-language.js pathDeviceLanguage (#7710, #7723), or null (a single device's language is the
  *  project's). */

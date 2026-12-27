@@ -23,8 +23,8 @@ import { checkSyntax, projectTool, runProcess, saveAll } from './processes.js';
 import { hasTask } from './tool-descriptors.js';
 import { flowOnly, noFlowReason } from './design-only.js';
 import { flowTop, noDevice } from '/core/project-devices.js';
-import { addFromFolderDialog, setTop, unsetTop } from './design.js';
-import { benchDrawingOf, isDeviceTop, systemTop } from './design-bench.js';
+import { addFromFolderDialog, selectedDevice, setTop, unsetTop } from './design.js';
+import { benchDrawingOf, devicesInFolders, isDeviceTop, systemTop } from './design-bench.js';
 import { openSchematic, runSimulation } from './viewers.js';
 import { hasGit, hookGitStatus, openFromRepositoryDialog, gitMenuItems } from './git.js';
 import { besideItems, splitState, toggleSplit } from './split-view.js';
@@ -157,7 +157,7 @@ export function setupMenus() {
       { label: 'Simulation', checked: designState.view === 'sim', action: () => setView('sim') },
       '-',
       // (a design and simulation project, #3780: no flow, no board, no HDL: their items left out, web/js/design-only.js)
-      ...flowOnly({ label: 'Design Summary', icon: icon('summary'), action: () => openSummary(), disabled: hasPj }),
+      ...flowOnly({ label: 'Design Summary', icon: icon('summary'), action: () => (devicesInFolders() ? import('./menu-device.js').then(m => m.deviceSummary()) : openSummary()), disabled: hasPj }),
       '-',
       // (two documents side by side, each side with its tabs, #1619, #1652)
       { label: 'Split Editor', checked: splitState().on, action: () => toggleSplit() },
@@ -185,9 +185,9 @@ export function setupMenus() {
       // the implementation top (the Simulation view has none: Simulate runs the selected module)
       // (the selected module the top: Unset as Top Module, #1220)
       // (a device's top in a multi-device project, #7533)
-      designState.view === 'sim' ? null : ((S.project?.top && (panes.sel?.module || (viewSel() && topOfView(viewSel()))) === S.project.top) || isDeviceTop(panes.sel?.module || (viewSel() && topOfView(viewSel())), panes.sel?.file || viewSel() || null)
-        ? { label: 'Unset as Top Module', action: () => unsetTop(panes.sel?.module || topOfView(viewSel()), panes.sel?.file || viewSel() || null) }
-        : { label: 'Set as Top Module', action: () => (panes.sel?.module ? setTop(panes.sel.module, false) : viewSel() && setViewAsTop(viewSel())), disabled: () => !panes.sel?.module && !viewSel() }),
+      designState.view === 'sim' ? null : ((S.project?.top && (panes.sel?.module || (viewSel() && topOfView(viewSel()))) === S.project.top) || isDeviceTop(panes.sel?.module || (viewSel() && topOfView(viewSel())), panes.sel?.file || viewSel() || null, selectedDevice())
+        ? { label: 'Unset as Top Module', action: () => unsetTop(panes.sel?.module || topOfView(viewSel()), panes.sel?.file || viewSel() || null, selectedDevice()) }
+        : { label: 'Set as Top Module', action: () => (panes.sel?.module ? setTop(panes.sel.module, false, selectedDevice(), panes.sel.file) : viewSel() && setViewAsTop(viewSel(), selectedDevice())), disabled: () => !panes.sel?.module && !viewSel() }),
       { label: 'Design Properties…', action: () => wiz.projectProperties(), disabled: hasPj },
       // (the project's name, #6808)
       { label: 'Project Properties…', action: () => import('./project-properties.js').then(m => m.projectPropertiesDialog()), disabled: hasPj },

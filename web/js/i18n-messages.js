@@ -18,6 +18,7 @@ export const MESSAGES_PT = {
   'Undo / Redo': 'Anular / Refazer', 'Convert to State Machine': 'Converter para Máquina de Estados',
   'Open Project Bundle': 'Abrir Pacote do Projeto', 'Replace Project': 'Substituir Projeto',
   // dialogs' messages (app.js, implement.js, project.js, tbwizard.js, viewers.js, wizards.js)
+  'Select a device, or a module of one, in the Design pane first.': 'Selecione primeiro um dispositivo, ou um módulo de um, no painel Projeto.',
   'Select a top-level module first.': 'Selecione primeiro um módulo de topo.',
   'Enter a folder path inside the project.': 'Escreva um caminho de pasta dentro do projeto.',
   'A folder cannot be moved into itself.': 'Uma pasta não pode ser movida para dentro de si mesma.',

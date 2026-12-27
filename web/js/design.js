@@ -30,7 +30,7 @@ import { openFocused } from './doc-focus.js';
 import { treeMove } from './tree-keys.js';
 import { inSelection, multiClick, paint, selectionKeys, selectionMenu, selectOne } from './design-select.js';
 import { removal } from './design-removal.js';
-import { devicesInFolders, topRow, psBranch, fileDevices, isDeviceTop, shownDevices } from './design-bench.js';
+import { devicesInFolders, topRow, projectNodes, psBranch, fileDevices, isDeviceTop, shownDevices } from './design-bench.js';
 import { deviceFamily } from '/packages/silinx-fpga/src/parts.js';
 import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
@@ -562,6 +562,15 @@ function rowContextMenu(e, menu) {
   rowNode = devicesInFolders() && menusLoaded ? menusLoaded.deviceOfRow(e?.target) : null;   // (design-menus.js's, loaded with the pane)
   try { return menu(e); } finally { rowNode = null; }
 }
+/** The device of the Design pane's selected row in a bench of several (#11302: the menu bar's and the search box's commands are its):
+ *  a device's own row, its folder's file, else the branch the row is in (a Library module's); null: none, or one device alone. */
+export function selectedDevice() {
+  const s = panes.sel;
+  if (!s || !devicesInFolders()) return null;
+  if (s.type === 'node') return s.node;
+  const own = s.file ? nodeOfPath(s.file, projectNodes().map((n) => n.id)) : null, row = own ? null : document.querySelector('#hier .row.sel');
+  return own ?? (row && (row.dataset.module ?? null) === (s.module ?? null) ? menusLoaded?.deviceOfRow(row) ?? null : null);
+}
 /** Unset as Top Module (#1220): the project's top, or a device's (web/js/project-top-ui.js, loaded on first use, #8258). */
 export const unsetTop = async (...a) => (await import('./project-top-ui.js')).unsetTop(...a);
 
@@ -572,9 +581,9 @@ export const filesPageItems = ({ free = true } = {}) => ['-', free ? { label: 'A
 
 /** Set as Top Module of the module `mod` (web/js/project-top-ui.js, loaded on first use, #8258); its row's device the
  *  one its menu's Set as Top Module chose (#8228). */
-export async function setTop(mod, sim = designState.view === 'sim', node = null) {
+export async function setTop(mod, sim = designState.view === 'sim', node = null, file = null) {   // (file: its row's, #11302)
   node ??= topNode; topNode = null;   // (its row's device, #8228)
-  return (await import('./project-top-ui.js')).setTop(mod, sim, node);
+  return (await import('./project-top-ui.js')).setTop(mod, sim, node, file);
 }
 
 // project.json saved one save at a time, in the order asked (#593): two saves in flight together (the stimuli

@@ -41,8 +41,9 @@ async function moveAsked(mod, into) {
 }
 
 /** Set as Top Module of the module `mod`: the project's top (`sim`: its simulation top), or in a multi-device project the
- *  device `node`'s (its row's, #8228), else that of the device whose folder holds it. */
-export async function setTop(mod, sim, node = null) {
+ *  device `node`'s (its row's, #8228), else that of the device whose folder holds it (`file`: the module's own, several places
+ *  having one of its name, #11302). */
+export async function setTop(mod, sim, node = null, file = null) {
   // (core/project-entries.js topRefusal, the MCP's set_top's rule, #4733: a module of the view, even one with errors; a C
   // source's module not made for now too, #2995)
   const same = n => String(n || '').toLowerCase() === String(mod).toLowerCase();
@@ -52,7 +53,7 @@ export async function setTop(mod, sim, node = null) {
   // (a module of a multi-device project: the top module of the FPGA node whose folder holds it, the System still the project's
   // top, #5583)
   if (!sim && devicesInFolders()) {
-    const r = await (await import('./bench-top-ui.js')).makeNodeTop(mod, (node == null ? null : (await import('/core/device-sources.js')).deviceModuleFile(designState.sources || [], mod, node)) ?? moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null, node);
+    const r = await (await import('./bench-top-ui.js')).makeNodeTop(mod, (node == null ? null : (await import('/core/device-sources.js')).deviceModuleFile(designState.sources || [], mod, node)) ?? file ?? moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null, node);
     return r?.into && await moveAsked(mod, r.into) ? setTop(mod, sim) : undefined;
   }
   // (a lone FPGA's: a module of its folder, or the Library's, #10770: the move into it offered)
