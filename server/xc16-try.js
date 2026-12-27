@@ -9,13 +9,14 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
+import { buildFolder } from './build-folder.js';
 import { relInNode } from '../core/bench-layout.js';
 import { isXc16, nodeProgram, pic24FileOf, xc16Messages, xc16TryCommands } from '../core/xc16-compile.js';
 import { TRY_HARNESS, TRY_PIC24_CYCLES, tryPic24Function } from '../core/try-c-pic24.js';
 
 // the node's sources (`texts`: path → text) and the caller written into a fresh build folder; its path
 async function tryDir(name, node, texts, harness) {
-  const root = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'try'));
+  const root = await buildFolder(name, `build/nodes/${node.id}/try`);
   await fs.rm(root, { recursive: true, force: true });
   for (const [f, text] of Object.entries(texts)) {
     const to = P.safeJoin(root, path.join('src', relInNode(f, node.id)));

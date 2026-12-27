@@ -7,6 +7,7 @@ import { benchFileOf } from '../core/bench-doc.js';
 import { PYNQ_NAME, pynqNode, pynqOverlay } from '../core/pynq-overlay.js';
 import { createJob } from './jobs.js';
 import { bitEntry } from './zynq-ps-compile.js';
+import { buildFolder } from './build-folder.js';
 
 /** The job; its result { node, dir, files (their names) }. `node`: a device of a bench of several; refused before it starts when there is none. */
 export async function startPynqOverlay(name, { node: id } = {}) {
@@ -19,7 +20,7 @@ export async function startPynqOverlay(name, { node: id } = {}) {
     const at = (f) => P.safeJoin(P.projectDir(name), f);
     const r = await pynqOverlay(node, { files, text, entry: await bitEntry(name, node), read: (f) => fs.readFile(at(f)) });
     if (r.error) throw new Error(r.error);   // (its line the job's own)
-    await fs.rm(at(r.dir), { recursive: true, force: true });
+    await fs.rm(await buildFolder(name, r.dir), { recursive: true, force: true });
     await fs.mkdir(at(r.dir), { recursive: true });
     for (const f of r.files) await fs.writeFile(at(`${r.dir}/${f.name}`), f.data);
     for (const l of r.lines) job.log(l);

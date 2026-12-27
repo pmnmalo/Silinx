@@ -19,6 +19,7 @@ import { bootBitstream, psBootImage, psBootLines, psBootPath } from '../core/zyn
 import { nodePs } from '../core/zynq-ps-clocks.js';
 import { ARM_GCC_IMAGE, psBuildDir, psCommand, psDoneLine, psElf, psFileOf, psLinkerScript, psMessages, psNodeOfProject, psProgramIrq, psRecord, psRecordPath, psScript, psStartLine, psStartup } from '../core/zynq-ps-compile.js';
 import { localImage, runInImage, runInLocalImage } from './image-remote.js';
+import { buildFolder } from './build-folder.js';
 
 const GCC = 'arm-none-eabi-gcc';
 // (where Homebrew puts it, besides PATH: a server started from the Dock has a short PATH; Arm's macOS installer's)
@@ -88,7 +89,7 @@ export async function psNodeOf(name, node, tool = GCC) {
 
 // the program's sources copied into its build folder's src/, Silinx's startup and linker script into silinx/
 async function buildDir(name, node, prog) {
-  const root = P.safeJoin(P.projectDir(name), psBuildDir(node));
+  const root = await buildFolder(name, psBuildDir(node));
   await fs.rm(root, { recursive: true, force: true });
   for (const f of prog.sources) {
     const to = P.safeJoin(root, path.join('src', f.slice(prog.dir.length + 1)));
