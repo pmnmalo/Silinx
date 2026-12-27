@@ -6,7 +6,7 @@ import { SimError, applyWrite, bitpos, exec, newBudget } from './interp.js';
 import * as V from './values.js';
 import { SynthError, esc, findShiftMems, lit, sgn, yosysCell } from './synth-verilog.js';
 import { mountKept } from './synth-latch.js';
-import { ownVariables } from './bound-walk.js';
+import { ownVariables, partOf } from './bound-walk.js';
 import { GOWIN_CELLS } from './gowin-prims.js';
 import { PAD_CELL, padAttrText, padCellsText, padPullText } from './pad-attrs.js';
 
@@ -57,12 +57,31 @@ function namesApart(procs, top, { apart, decls, sigName, uniq, wOf }) {
   return names;
 }
 
+// a clock or a reset that is a record's field or an array's element, or a bit of one (#11310): { sig, bit: null, name }, its bit of the
+// record's vector; a word of a memory by a wire, as no edge of one is read
+function clockParts({ decls, isMem, place, sigName, uniq }) {
+  const words = new Map();
+  return function partRef(n) {
+    const sig = n?.t?.w === 1 && n.k !== 'sig' ? partOf(n) : null, b = n?.k === 'bit' ? n.base : n;
+    if (!sig || b.k !== 'elem') return null;
+    const P = place(b, null), at = n.k === 'bit' ? bitpos(b.t, V.toNum(n.index.val)) : 0;
+    if (!isMem(sig.t)) return { sig, bit: null, name: `${P.base}[${P.off + at}]` };
+    const text = P.full === 1 ? P.base : `${P.base}[${P.off + at}]`;
+    if (!words.has(text)) {
+      const x = uniq(`${sigName.get(sig).trim().replace(/[^\w$]/g, '_')}_edge`);
+      decls.push(`  wire ${x} = ${text};`);
+      words.set(text, x);
+    }
+    return { sig, bit: null, name: words.get(text) };
+  };
+}
+
 /** The module's text and what the synthesis needs to know of it (toVerilog's result); setShiftMems: the shift-chain
  *  arrays found, for the translator's values. */
 export function writeModule(ctx) {
   const {
     apart, design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, startWords, portOf, prefix, primDriven,
-    prims, recursive, localName, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where, wiredDrv, setShiftMems
+    prims, recursive, localName, place, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where, wiredDrv, setShiftMems
   } = ctx;
 
   // an array's words at the values it starts with, an initial block (none: no known value, #10465)
@@ -71,25 +90,29 @@ export function writeModule(ctx) {
   // ---------------- processes
   // the clock condition: rising_edge(clk) / falling_edge(clk) / clk'event and clk = '1'
   // the Verilog name of a clock / reset: the signal, or its bit
-  const edgeName = r => `${sigName.get(r.sig)}${r.bit != null && (r.sig.t.w > 1 || !r.sig.t.scalar) ? `[${r.bit}]` : ''}`;
+  const edgeName = r => r.name ?? `${sigName.get(r.sig)}${r.bit != null && (r.sig.t.w > 1 || !r.sig.t.scalar) ? `[${r.bit}]` : ''}`;
+  const partRef = clockParts({ decls, isMem, place, sigName, uniq });
+  const oneBit = c => bitRef(c) ?? partRef(c);
   function edgeOf(c) {
     if (!c) return null;
+    if (c.k === 'edge' && c.part) { const r = partRef(c.part); return r && { ...r, pos: c.pos !== false }; }
     if (c.k === 'edge' && c.sig && !c.index) return { sig: c.sig, bit: c.bit ?? null, pos: c.pos !== false };
     if (c.k === 'bin' && (c.o === '&' || c.o === '&&')) {
       const ev = [c.a, c.b].find(x => x.k === 'event'), lv = [c.a, c.b].find(x => x.k === 'bin' && x.o === '==');
       if (ev && lv && !ev.index) {
-        const s = bitRef(lv.a) || bitRef(lv.b), k = lv.a.k === 'c' ? lv.a : lv.b.k === 'c' ? lv.b : null;
-        if (s && k && s.sig === ev.sig && (s.bit ?? 0) === (ev.bit ?? 0)) return { sig: s.sig, bit: s.bit, pos: V.toNum(k.val) === 1 };
+        const s = oneBit(lv.a) || oneBit(lv.b), k = lv.a.k === 'c' ? lv.a : lv.b.k === 'c' ? lv.b : null;
+        if (ev.part) return s?.name && k && s.name === partRef(ev.part)?.name ? { ...s, pos: V.toNum(k.val) === 1 } : null;
+        if (s && k && !s.name && s.sig === ev.sig && (s.bit ?? 0) === (ev.bit ?? 0)) return { sig: s.sig, bit: s.bit, pos: V.toNum(k.val) === 1 };
       }
     }
     return null;
   }
   // an asynchronous reset condition: sig = '1' / '0', sig, not sig (a bit of a vector too)
   function levelOf(c) {
-    if (bitRef(c)) return { ...bitRef(c), high: true };
-    if (c.k === 'un' && (c.o === '!' || c.o === '~') && bitRef(c.a)) return { ...bitRef(c.a), high: false };
+    if (oneBit(c)) return { ...oneBit(c), high: true };
+    if (c.k === 'un' && (c.o === '!' || c.o === '~') && oneBit(c.a)) return { ...oneBit(c.a), high: false };
     if (c.k === 'bin' && c.o === '==') {
-      const s = bitRef(c.a) || bitRef(c.b), k = c.a.k === 'c' ? c.a : c.b.k === 'c' ? c.b : null;
+      const s = oneBit(c.a) || oneBit(c.b), k = c.a.k === 'c' ? c.a : c.b.k === 'c' ? c.b : null;
       if (s && k && !k.val.x) return { ...s, high: V.toNum(k.val) === 1 };
     }
     return null;

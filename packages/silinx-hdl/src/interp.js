@@ -202,15 +202,17 @@ export function evalE(n, ctx) {
     case 'edge': {
       const s = n.sig;
       if (!ctx.sim || s.evStamp !== ctx.sim.stamp) return V.ZERO;
+      const [now, was] = n.part ? [partAt(n.part, s, s.val, ctx), s.prev && partAt(n.part, s, s.prev, ctx)] : [s.val, s.prev];   // (#11310)
       const b = BigInt(edgeBit(n, ctx) ?? 0);
       if (b < 0n) return V.ZERO;
       const one = x => !!x && !!((x.v >> b) & 1n) && !((x.x >> b) & 1n);
       const zero = x => !!x && !((x.v >> b) & 1n) && !((x.x >> b) & 1n);
       // VHDL rising_edge: '0' -> '1' only (not 'X'/'U' -> '1'); falling_edge: '1' -> '0'
-      return V.fromBool(n.pos ? (one(s.val) && zero(s.prev)) : (zero(s.val) && one(s.prev)));
+      return V.fromBool(n.pos ? (one(now) && zero(was)) : (zero(now) && one(was)));
     }
     case 'event': {
       if (!ctx.sim || n.sig.evStamp !== ctx.sim.stamp) return V.ZERO;
+      if (n.part) return V.fromBool(!n.sig.prev || !sameDeep(partAt(n.part, n.sig, n.sig.prev, ctx), partAt(n.part, n.sig, n.sig.val, ctx)));
       const bit = edgeBit(n, ctx);
       if (bit == null) return V.ONE ?? V.fromBool(true);
       if (bit < 0) return V.ZERO;
@@ -218,8 +220,8 @@ export function evalE(n, ctx) {
       return V.fromBool(!p || ['v', 'x', 'h'].some(k => (((p[k] || 0n) ^ (c[k] || 0n)) >> b) & 1n));
     }
     case 'sigattr': {   // VHDL S'last_value, S'last_event, S'stable(T)
-      const s = n.sig, sim = ctx.sim;
-      if (n.a === 'last_value') return s.prev ?? s.val;
+      const s = n.watch ?? n.sig, sim = ctx.sim;
+      if (n.a === 'last_value') return s.prev ?? (n.watch ? evalE(n.watch.part, ctx) : s.val);
       const now = sim ? sim.now : 0, lt = s.lastT;
       if (n.a === 'triggered') return V.fromBool(lt !== undefined && lt === now);   // (a SystemVerilog event's, #8814)
       if (n.a === 'last_event') return V.fromInt(lt === undefined ? 2 ** 53 - 1 : now - lt, 64, true);

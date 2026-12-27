@@ -2,6 +2,8 @@
 // in it (not into a signal, a type, a function, a value, a location or triggers), in the same order as a recursive walk
 // but with a stack of its own, as an if … elsif chain of thousands of branches nests as deep (#2577); f(node) === false
 // skips the nodes in it. skip: the keys not followed, if others (a Set).
+import * as V from './values.js';
+
 export function walk(n, f, skip = null) {
   const stack = [n];
   while (stack.length) {
@@ -57,6 +59,31 @@ export function partOf(n) {
   }
   return x?.sig ?? null;
 }
+// x'event / rising_edge(x) operand: a signal, one bit of a vector signal (constant index), or a part of one, a record's field or an
+// array's element, its value read before and after the signal's event (split, #11310)
+const posOf = (t, i) => (t.desc ? i - t.right : t.right - i);
+export function edgeOperand(node) {
+  if (node && node.k === 'sig') return { sig: node.sig };
+  if (node && node.k === 'bit' && node.base.k === 'sig' && node.index.k === 'c') return { sig: node.base.sig, bit: posOf(node.base.t, V.toNum(node.index.val)) };
+  // an element of a non-static index (a loop's parameter: falling_edge(an(d)), #6784): its bit found when evaluated
+  if (node && node.k === 'bit' && node.base.k === 'sig') return { sig: node.base.sig, index: node.index, ixt: node.base.t };
+  let root = node;
+  while (root?.base) root = root.base;
+  if (root?.k !== 'sig' || node === root) return null;
+  root.sig.split = true;
+  return { sig: root.sig, part: node };
+}
+
+// the signal of S'last_value, S'last_event and S'stable(T), or the part of one, whose own events the simulator keeps (watch, #11310)
+export function watched(node) {
+  const sig = partOf(node);
+  if (node.k === 'sig') return { sig };
+  const watch = { part: node, prev: null, lastT: undefined, evStamp: -1 };
+  sig.split = true;
+  (sig.watches ??= []).push(watch);
+  return { sig, watch };
+}
+
 /** The triggers of the expression or the statement n, each for the parts of its signal that n reads, and that what it calls reads, not for
  *  the others' changes (#11318): of, the part; split, of a signal: its value before a write is read, a new array at each. */
 export function partTriggers(triggers, n) {

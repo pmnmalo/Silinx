@@ -102,7 +102,7 @@ export function hdlToC(design, { name = design.top.name } = {}) {
   for (const p of procs) {
     if (!clockedProc(p)) continue;
     const edges = [];
-    walk(p.body, (x) => { if (x.k === 'edge') edges.push({ sig: x.sig, pos: x.pos }); if (x.k === 'event') edges.push({ sig: x.sig, pos: true }); });
+    walk(p.body, (x) => { if (x.k === 'edge') edges.push({ sig: x.sig, pos: x.pos, part: x.part }); if (x.k === 'event') edges.push({ sig: x.sig, pos: true, part: x.part }); });
     if (!edges.length) {
       const t = (p.triggers || []).filter((x) => x.edge === 'pos' || x.edge === 'neg');
       // (Verilog: the first edge of its list is the clock; the others, an asynchronous reset's, tested in its body)
@@ -110,6 +110,7 @@ export function hdlToC(design, { name = design.top.name } = {}) {
       edges.push({ sig: cl.sig, pos: cl.edge === 'pos' });
     }
     for (const e of edges) {
+      if (e.part) fail(`a clock that is a part of '${e.sig.name}': a C model has a clock of its own`, p);
       if (!e.pos) fail(`a falling edge of '${e.sig.name}': only rising edges are modelled`, p);
       if (clock && clock !== e.sig) fail(`two clocks, '${clock.name}' and '${e.sig.name}': a C model of one clock only`, p);
       clock = e.sig;

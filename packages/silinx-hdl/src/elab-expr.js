@@ -7,7 +7,7 @@
 import { bindBlock } from './elab-stmt.js';
 import * as V from './values.js';
 import { weakTold } from './interp-weak.js';
-import { walk } from './bound-walk.js';
+import { edgeOperand, partOf, walk, watched } from './bound-walk.js';
 import { evalE, strToVal, bitpos, locFrame } from './interp.js';
 import { dashBits, mapBits, weakBits } from './vhdl/parser.js';
 import { MAX_BITS, MAX_ELEMENTS, widthMessage } from './util.js';
@@ -43,15 +43,6 @@ export function lookupScoped(E, name, loc) {
   const t = E.sc.lookup(q[0]);
   const cls = t?.kind === 'type' && t.t?.kind === 'class' ? t.t.cls : null;
   for (let c = cls; c; c = c.base) { const m = c.methods.get(q[1]) ?? c.statics.get(q[1]); if (m && (m.static || m.kind === 'sprop')) return m; }
-  return null;
-}
-
-// x'event / rising_edge(x) operand: a signal, or one bit of a vector signal (constant index)
-export function edgeOperand(node) {
-  if (node && node.k === 'sig') return { sig: node.sig };
-  if (node && node.k === 'bit' && node.base.k === 'sig' && node.index.k === 'c') return { sig: node.base.sig, bit: bitpos(node.base.t, V.toNum(node.index.val)) };
-  // an element of a non-static index (a loop's parameter: falling_edge(an(d)), #6784): its bit found when evaluated
-  if (node && node.k === 'bit' && node.base.k === 'sig') return { sig: node.base.sig, index: node.index, ixt: node.base.t };
   return null;
 }
 
@@ -797,13 +788,13 @@ function bindAttr(E, e, loc) {
     case 'stable':
       if (!edgeOperand(node)) throw new ElabError("'stable requires a signal", loc);
       if (e.args.length) {   // S'stable(T): no event during the last T
-        if (node.k !== 'sig') throw new ElabError("'stable(T) requires a whole signal", loc);
-        return { k: 'sigattr', a: 'stable', sig: node.sig, T: bindExpr(E, e.args[0], TIME, loc), t: BOOL };
+        if (!partOf(node)) throw new ElabError("'stable(T) requires a whole signal", loc);
+        return { k: 'sigattr', a: 'stable', ...watched(node), T: bindExpr(E, e.args[0], TIME, loc), t: BOOL };
       }
       return { k: 'un', o: '!', a: { k: 'event', ...edgeOperand(node), t: BOOL }, t: BOOL };
     case 'last_value': case 'last_event':
-      if (!node || node.k !== 'sig') throw new ElabError(`'${at} requires a whole signal`, loc);
-      return { k: 'sigattr', a: at, sig: node.sig, t: at === 'last_event' ? TIME : node.t };
+      if (!node || !partOf(node)) throw new ElabError(`'${at} requires a whole signal`, loc);
+      return { k: 'sigattr', a: at, ...watched(node), t: at === 'last_event' ? TIME : node.t };
   }
   throw new ElabError(`attribute '${e.attr} is not supported`, loc);
 }

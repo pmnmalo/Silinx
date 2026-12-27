@@ -301,7 +301,7 @@ export function toVerilog(design, { name, tables = true, simprim = null, formal 
   unusedPads(top, warn);
   return writeModule({
     design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, startWords, portOf, prefix, primDriven,
-    prims, recursive, localName, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where,
+    prims, recursive, localName, place, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where,
     apart, wiredDrv, setShiftMems: (v) => { shiftMems = v; }
   });
 }
