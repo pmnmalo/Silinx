@@ -55,7 +55,7 @@ export async function timing(n) {
 export async function power(n) {
   if (!await marked(rowId('xpwr', n.id), () => build(n, [...FLOW_UP_TO.par, 'xpwr']))) return;
   const rep = await reportsOf(n), rel = `${rep.dir}/${rep.module}.pwr`;
-  try { await showTextDoc(`${rep.module}.pwr (${n.id})`, await readBuildFile(rel)); } catch (e) { logError(`${EXTRA_STEPS.xpwr}: cannot read ${rel}: ${e.message}`); }
+  try { await showTextDoc(`${rep.module}.pwr (${n.id})`, await readBuildFile(rel)); } catch (e) { logError(`Generate Text Power Report: cannot read ${rel}: ${e.message}`); }
 }
 
 /** View Implemented Design (FPGA): its own routed design, implemented first when there is none. */

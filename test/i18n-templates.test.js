@@ -204,7 +204,7 @@ const EXAMPLES = {
 // the console translates the message (appText, #6274), its own pattern's
 const PASSED_ON = (tpl) => /^(?:(?:ERROR|WARNING|INFO): )?\$\{[^{}]*\}(?:: \$\{[^{}]*\})*$/.test(tpl);
 const SAME = new Set(['kmap:${n}',   // (truthtable.js note()'s key, not its text: its text is the second argument)
-  "WARNING:${d.tool} - \"${d.file}\" Line ${d.line}: ${d.message}", '${b} baud', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${top})', '${filename}.png: ${p.width} × ${p.height} px',
+  "WARNING:${d.tool} - \"${d.file}\" Line ${d.line}: ${d.message}", '${b} baud', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${of})', '${filename}.png: ${p.width} × ${p.height} px',
   // (Print's summary and the Design Summary's bitstream: a file and its size; the rest of Print's line is translated with it)
   "${n} page${n > 1 ? 's' : ''} (${L.cols} across × ${L.rows} down), ${paper.value} ${L.land ? 'landscape' : 'portrait'}; ",
   'build/${built}${bitstreamExtOf(pj.device)} (${Math.round(rep.bit.size / 1024)} KB)', 'build/${built}.bit (${Math.round(rep.bit.size / 1024)} KB)',
