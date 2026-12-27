@@ -152,6 +152,92 @@ export function readBits(n, out = new Map()) {
   }, SKIP);
   return out;
 }
+// The parts of signals in a sensitivity list (#11319). A part is [from, to) in its signal's scalars, a record's fields and an array's
+// elements one after another.
+const scalars = t => (t.fields ? t.fields.reduce((a, f) => a + scalars(f.t), 0) : t.kind === 'array' ? (t.len ?? 0) * scalars(t.elem) : Math.max(t.w || 0, 1));
+const MAX_PARTS = 4096;
+/** The parts that n reads of its signal, [[from, to)…]; null when they are not known. values(index): what a changing index can be, or null. */
+function partsRead(n, values = () => null) {
+  if (n.k === 'sig') return [[0, scalars(n.sig.t)]];
+  const base = partsRead(n.base, values), t = n.base.t;
+  if (!base) return null;
+  const at = list => (base.length * list.length > MAX_PARTS ? null : base.flatMap(([a, b]) => list.map(([k, len]) => [Math.max(a, a + k), Math.min(b, a + k + len)]).filter(([x, y]) => x < y)));
+  const place = i => (t.desc ? i - t.right : t.right - i), num = x => (isC(x) && !x.val.x ? V.toNum(x.val) : null);
+  if (n.k === 'elem' || n.k === 'bit') {
+    const all = num(n.index) !== null ? [num(n.index)] : values(n.index);
+    if (!all || (n.k === 'elem' && t.kind !== 'array')) return null;
+    if (n.k === 'bit') return at(all.map(i => [place(i), 1]));
+    return at(t.fields ? all.map(i => [t.fields.slice(0, i).reduce((a, f) => a + scalars(f.t), 0), scalars(n.t)]) : all.map(i => [(i - (t.lo ?? 0)) * scalars(t.elem), scalars(t.elem)]));
+  }
+  if (n.k === 'slice' && typeof n.lo === 'number') return at([[n.lo, n.t.w]]);
+  if (n.k === 'pslice' && num(n.start) !== null) return at([[place(num(n.start)) - ((n.dir === '+') === !!t.desc ? 0 : n.t.w - 1), n.t.w]]);
+  if (n.k === 'dslice' && num(n.left) !== null && num(n.right) !== null) return at([[Math.min(place(num(n.left)), place(num(n.right))), Math.abs(num(n.left) - num(n.right)) + 1]]);
+  if (n.k === 'aslice') return at([[n.off * scalars(t.elem), n.t.len * scalars(t.elem)]]);
+  return null;
+}
+/** The values that an index of the process can be, those of a loop's constant bounds or of its own subtype or width, plus or less a constant;
+ *  null when they are not known, or when what it is of is used for more than an index (a condition may keep some of them from it). */
+function indexValues(body) {
+  const other = new Set(), loops = new Map(), key = x => (x.k === 'sig' ? x.sig : `${x.up ?? ''}.${x.i}`);
+  const look = n => walk(n, x => {
+    if (x.k === 'forrange') {
+      const [a, b] = [x.from, x.to].map(y => (isC(y) && !y.val.x ? V.toNum(y.val) : null)), id = `.${x.var}`;
+      loops.set(id, a === null || b === null || loops.has(id) ? null : [Math.min(a, b), Math.max(a, b)]);
+    }
+    if (x.k === 'sig' || x.k === 'loc') other.add(key(x));
+    if (!x.base) return true;
+    look(x.base);
+    return false;
+  }, SKIP);
+  look(body);
+  const range = n => {
+    if (isC(n)) return n.val.x ? null : [V.toNum(n.val), V.toNum(n.val)];
+    if (n.k === 'conv') { const r = range(n.a); return r && r[0] >= 0 && (n.t.kind === 'int' || r[1] < 2 ** n.t.w) ? r : null; }
+    if (n.k === 'bin' && (n.o === '+' || n.o === '-') && isC(n.b)) { const a = range(n.a), b = range(n.b); return a && b && n.t.kind === 'int' ? a.map(x => (n.o === '+' ? x + b[0] : x - b[0])) : null; }
+    if ((n.k !== 'sig' && n.k !== 'loc') || other.has(key(n))) return null;
+    if (n.loop) return loops.get(key(n)) ?? null;
+    if (n.t.kind === 'int') return n.t.rlo != null && n.t.rhi != null ? [n.t.rlo, n.t.rhi] : null;
+    return n.t.kind === 'logic' && !n.t.s && n.t.w <= 12 ? [0, 2 ** n.t.w - 1] : null;
+  };
+  return n => { const r = range(n); return r && r[1] - r[0] < MAX_PARTS ? Array.from({ length: r[1] - r[0] + 1 }, (_, k) => r[0] + k) : null; };
+}
+/** The signals of which `triggers` lists parts alone -> those parts, joined where they meet. */
+function listedParts(triggers) {
+  const parts = new Map();
+  for (const t of triggers) {
+    if (!t.sig || parts.get(t.sig) === null) continue;
+    if (t.pos == null && !t.of) { parts.set(t.sig, null); continue; }
+    const at = t.of ? partsRead(t.of) : [[t.pos, t.pos + 1]];
+    parts.set(t.sig, at && [...(parts.get(t.sig) ?? []), ...at]);
+  }
+  for (const [sig, list] of parts) {
+    if (!list) { parts.delete(sig); continue; }
+    const joined = [];
+    for (const [from, to] of list.sort((a, b) => a[0] - b[0])) {
+      const last = joined.at(-1);
+      if (last && from <= last[1]) last[1] = Math.max(last[1], to); else joined.push([from, to]);
+    }
+    parts.set(sig, joined);
+  }
+  return parts;
+}
+/** The signals of `parts` of which expression n reads what is not listed (what a function reads of them by itself is not looked at). */
+function unlistedReads(n, parts, values) {
+  const out = new Set();
+  if (!parts.size) return out;
+  const read = (x, sig) => {
+    if (partsRead(x, values)?.some(([from, to]) => !parts.get(sig).some(([a, b]) => a <= from && to <= b))) out.add(sig);
+  };
+  walk(n, x => {
+    if (x.k === 'sig') { if (parts.has(x.sig)) read(x, x.sig); return false; }
+    const sig = x.base ? rootSig(x) : null;
+    if (!sig) return true;
+    if (parts.has(sig)) read(x, sig);
+    for (let b = x; b.base; b = b.base) for (const key of ['index', 'left', 'right', 'start']) if (b[key]?.k) for (const s of unlistedReads(b[key], parts, values)) out.add(s);
+    return false;
+  }, SKIP);
+  return out;
+}
 export const sameBits = (a, b) => (a === null && b === null) || (a !== null && b !== null && a.size === b.size && [...a].every(x => b.has(x)));
 export const short = s => s.name.split('.').pop();
 /** Bit positions (0 = the rightmost) of a vector that are not in `read` -> its unused index ranges
@@ -513,9 +599,13 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
     if (p.kind !== 'process' || !Array.isArray(p.sens)) continue;
     const inf = pinfo.get(p);
     const listed = new Set((p.triggers || []).map(t => t.sig));
+    const parts = listedParts(p.triggers || []);   // (a part listed and another read: the signal is missing too, #11319)
+    const values = parts.size ? indexValues(p.body) : null;
     if (p.lang === 'verilog') {
       if ((p.triggers || []).some(t => t.edge !== 'any')) continue;
-      const missing = [...p.reads].filter(s => !listed.has(s));
+      const unlisted = new Set();
+      if (parts.size) eachStmt(p.body, s => { for (const e of exprsOf(s)) for (const x of unlistedReads(e, parts, values)) unlisted.add(x); });
+      const missing = [...p.reads].filter(s => !listed.has(s) || unlisted.has(s));
       if (missing.length) add('sensitivity', 'warning', fileOf(p), p.loc?.line, `One or more signals are missing in the sensitivity list of always block. The missing signals are: ${missing.map(s => `<${short(s)}>`).join(' ')}`, 'Silinx:905');
       continue;
     }
@@ -527,7 +617,7 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
         if (Array.isArray(s)) { s.forEach(walk); return; }
         if (s.k === 'blk') { walk(s.stmts); return; }
         if (s.k === 'if' && inf.clocked && hasEdgeOf(s.c)) { s = s.else; continue; }
-        if (STMT_KINDS.has(s.k)) for (const e of exprsOf(s)) for (const x of readsOf(e)) if (!firstRead.has(x)) firstRead.set(x, s.loc?.line);
+        if (STMT_KINDS.has(s.k)) for (const e of exprsOf(s)) for (const x of [...readsOf(e)].filter(x => !listed.has(x)).concat([...unlistedReads(e, parts, values)])) if (!firstRead.has(x)) firstRead.set(x, s.loc?.line);
         if (s.k === 'if') { walk(s.then); s = s.else; continue; }
         for (const key of ['then', 'else', 'body', 'stmt', 'def', 'init', 'step']) if (s[key]) walk(s[key]);
         if (s.k === 'case') s.items.forEach(it => walk(it.body));
@@ -535,7 +625,7 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
       }
     };
     walk(p.body);
-    for (const [sig, line] of firstRead) if (!listed.has(sig))
+    for (const [sig, line] of firstRead)
       add('sensitivity', 'warning', fileOf(p), line ?? p.loc?.line, `${short(sig)} should be on the sensitivity list of the process`, 'HDLCompiler:92');
   }
 

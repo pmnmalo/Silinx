@@ -103,6 +103,54 @@ test('sensitivity list: VHDL signal read but not listed (line of the read); full
   assert.deepEqual(ids(lint({ 't.vhd': VH('', 'process (a, b) begin\n  if b = \'1\' then\n    y <= \'0\';\n  elsif rising_edge(a) then\n    y <= c;\n  end if;\nend process;', P3) }, 't')), []);
 });
 
+test('#11319 sensitivity list: a part of a signal listed and another read: the signal is missing; the parts read listed, none', () => {
+  const at = (sens, value, decl = '') => lint({ 't.vhd': `library ieee; use ieee.std_logic_1164.all;
+entity t is port (v, w : in std_logic_vector(3 downto 0); u : in std_logic_vector(0 to 3); i : in integer range 0 to 3; j : in integer range 1 to 2; n : in integer; y : out std_logic); end;
+architecture a of t is
+type r_t is record c, d : std_logic; n : std_logic_vector(1 downto 0); end record; type m_t is array (1 to 2) of std_logic_vector(1 downto 0); type rs_t is array (0 to 1) of r_t;
+signal s : r_t; signal m : m_t; signal rs : rs_t; ${decl}
+begin
+s.c <= w(0); s.d <= w(1); s.n <= w(3 downto 2); m(1) <= w(1 downto 0); m(2) <= w(3 downto 2); rs(0) <= s; rs(1) <= s;
+process (${sens}) begin
+  y <= ${value};
+end process; end;` }, 't').filter(x => x.check === 'sensitivity').map(x => `${x.line} ${x.severity} ${x.message}`);
+  const missing = (...names) => names.map(n => `9 warning ${n} should be on the sensitivity list of the process`);
+  for (const [sens, value, names] of [
+    ['v(1)', 'v(1) and v(0)', ['v']], ['v(1)', 'v(i)', ['i', 'v']], ['v(1), i', 'v(i)', ['v']], ['v(2 downto 1)', 'v(2) xor v(3)', ['v']], ['u(0 to 1)', 'u(2)', ['u']],
+    ['s.c', 's.c and s.d', ['s']], ['s.n(1)', 's.n(0)', ['s']], ['m(1)', 'm(2)(0)', ['m']], ['m(1)(0)', 'm(1)(1)', ['m']], ['rs(0).d', 'rs(1).d', ['rs']], ['v(0), w(0)', 'v(1) and w(1)', ['v', 'w']],
+    ['v(1)', 'v(1) and w(0)', ['w']], ['m(1), j', 'm(j)(0)', ['m']], ['v(2 downto 1), j', 'v(j + 1)', ['v']],
+  ]) assert.deepEqual(at(sens, value).sort(), missing(...names).sort(), `(${sens}) ${value}`);
+  for (const [sens, value] of [
+    ['v(1), v(0)', 'v(1) and v(0)'], ['v(1)', 'v(1)'], ['v(3 downto 2), v(1 downto 0), i', 'v(i)'], ['v(2 downto 1)', 'v(2) xor v(1)'], ['u(0 to 1)', 'u(0) and u(1)'], ['v, v(1)', 'v(0)'],
+    ['s.c, s.d', 's.c and s.d'], ['s.n', 's.n(0)'], ['m(2)', 'm(2)(0)'], ['rs(1)', 'rs(1).n(0)'], ['s', 's.d'], ['v(2 downto 1), j', 'v(j)'], ['v(1), n', 'v(n)'], ['m(1), m(2)(0), j', 'm(j)(0)'], ['v(1), i', 'v((i + 1) mod 2)'],
+  ]) assert.deepEqual(at(sens, value), [], `(${sens}) ${value}`);
+  // (an asynchronous reset that is another bit of the clock's vector)
+  assert.deepEqual(lint({ 't.vhd': "library ieee; use ieee.std_logic_1164.all;\nentity t is port (v : in std_logic_vector(1 downto 0); d : in std_logic; q : out std_logic); end;\narchitecture a of t is begin process (v(0)) begin\nif v(1) = '1' then q <= '0'; elsif rising_edge(v(0)) then q <= d; end if; end process; end;" }, 't').filter(x => x.check === 'sensitivity').map(x => `${x.line} ${x.message}`), ['4 v should be on the sensitivity list of the process']);
+});
+
+test('#11319 sensitivity list: a loop over the bits, words or fields listed: none; past them: the signal is missing', () => {
+  const at = (sens, body) => lint({ 't.vhd': `library ieee; use ieee.std_logic_1164.all;
+entity t is port (v : in std_logic_vector(3 downto 0); a, b : in std_logic_vector(1 downto 0); y : out std_logic); end;
+architecture r of t is type m_t is array (0 to 3) of std_logic_vector(1 downto 0); signal m : m_t; begin
+m <= (others => a);
+process (${sens}) begin
+y <= '0';
+${body}
+end process; end;` }, 't').filter(x => x.check === 'sensitivity').map(x => `${x.line} ${x.message}`);
+  const loop = (range, value) => `for k in ${range} loop if ${value} = '1' then y <= '1'; end if; end loop;`;
+  for (const [sens, body] of [['v(1 downto 0)', loop('0 to 1', 'v(k)')], ['v(1 downto 0)', loop('1 downto 0', 'v(k)')], ['v(3 downto 2)', loop('0 to 1', 'v(k + 2)')], ['m(0), m(1)', loop('0 to 1', 'm(k)(1)')], ['m(0)(1), m(1)(1)', loop('0 to 1', 'm(k)(1)')],
+    // (which values the condition leaves is not looked at, nor two loops of one place)
+    ['v(1 downto 0)', "for k in 0 to 3 loop if k < 2 then y <= v(k); end if; end loop;"], ['v(1 downto 0)', `${loop('0 to 1', 'v(k)')} ${loop('0 to 0', 'v(k)')}`]]) assert.deepEqual(at(sens, body), [], `(${sens}) ${body}`);
+  for (const [sens, body, name] of [['v(1 downto 0)', loop('0 to 2', 'v(k)'), 'v'], ['v(1 downto 0)', loop('0 to 1', 'v(k + 1)'), 'v'], ['m(0)(1), m(1)(1)', loop('0 to 1', 'm(k)(0)'), 'm']]) assert.deepEqual(at(sens, body), [`7 ${name} should be on the sensitivity list of the process`], `(${sens}) ${body}`);
+});
+
+test('#11319 sensitivity list: Verilog @(v[1]) that reads v[0]', () => {
+  const at = (sens, value) => lint({ 't.v': `module t(input [3:0] v, input [0:3] u, input [1:0] i, output reg y);\nalways @(${sens}) y = ${value};\nendmodule\n` }, 't').filter(x => x.check === 'sensitivity').map(x => `${x.line} ${x.message}`);
+  const missing = (n) => [`2 One or more signals are missing in the sensitivity list of always block. The missing signals are: ${n}`];
+  for (const [sens, value, names] of [['v[1]', 'v[1] & v[0]', '<v>'], ['v[1] or i', 'v[i]', '<v>'], ['v[1]', 'v[1] & u[0]', '<u>'], ['v[3:2] or u[0]', '^v & u[1]', '<v> <u>'], ['v[0+:2]', 'v[2]', '<v>'], ['v[3-:2]', 'v[1]', '<v>'], ['u[0+:2]', 'u[2]', '<u>'], ['v[0]', 'v[1:0] == 1', '<v>']]) assert.deepEqual(at(sens, value), missing(names), `(${sens}) ${value}`);
+  for (const [sens, value] of [['v[1] or v[0]', 'v[1] & v[0]'], ['v[3:2] or v[1:0]', '^v'], ['v[1]', 'v[1]'], ['u[0:1]', 'u[1]'], ['v or v[1]', 'v[0]'], ['v[0+:2]', '^v[1:0]'], ['v[3-:2]', '^v[2+:2]'], ['u[2-:2]', '^u[1:2]'], ['v[1:0] or i', 'v[i + 1]']]) assert.deepEqual(at(sens, value), [], `(${sens}) ${value}`);
+});
+
 test('sensitivity list: Verilog @(a) missing b (one warning listing them); @* and posedge are fine', () => {
   const r = lint({ 't.v': 'module t(input a, b, c, output reg y);\nalways @(a) y = a & b & c;\nendmodule\n' }, 't');
   assert.deepEqual(ids(r), ['sensitivity@2']);
