@@ -3992,6 +3992,7 @@ are of SKY130, the one process tried, by the study's figures.
 | Case | Result |
 |---|---|
 | A register that the simulation starts at a known value and the reset does not set | an error |
+| An output that the simulation shows at a known value and that depends on a register no reset sets (#11229) | an error on the output, which names those registers |
 | A reset made by a register that counts from its own initial value | an error on that register, which names those it resets |
 | A written memory with first contents that nothing sets again | an error |
 | Written memories of more than 8,192 bits in all | an error |
@@ -4009,9 +4010,16 @@ A memory only read (a ROM) and an asynchronous set and reset together are accept
 its complement, with the reset held for 40 clock cycles, the other inputs at fixed values. A register is refused when the
 simulation from the initial values knows its value and the power-ups end with others. So a synchronizer, which takes its
 input's value, needs no reset; a register with no initial value that only a power-up counter resets is refused; and one
-the simulation itself leaves unknown is not reported, since the simulation shows it. The reset is the input, or the bit
+the simulation itself leaves unknown is not reported when the simulation shows it. The reset is the input, or the bit
 of one, that sets the most registers, whatever its name; the check always says which it took and its level, or that no reset was looked
 for since no register needs one.
+
+**An output that hides a register** (#11229): a register with no initial value and no reset is unknown in the simulation, but a
+comparison in VHDL, a `case`'s `others` or `default`, or a ROM's word gives a known value for it, so the simulation may show an output at
+one value where a chip's depends on its power-up. With no register to report, the outputs are compared too, from the same power-ups,
+at each clock edge of 40 cycles more with the reset still held: one that the simulation knows and another power-up changes
+refuses the design. The reset looked for is then the input that sets the registers the simulation does not know, so a design whose reset
+sets them is accepted.
 
 **Several resets:** when registers are left, the input that sets the most of them is held with the first, and so on, four at
 most. Together they set every register: the design is accepted, since a chip whose resets are all held at power-up starts, with a warning
@@ -4034,7 +4042,8 @@ are false), so that no design is accepted because the computer is slow.
 An accepted design is one where nothing was found, not a proof. The power-ups do not see:
 
 - a wrong state that few power-ups lead to (one value of a wide register where it stays): a few are drawn, always the same;
-- a register with neither an initial value nor a reset, unknown in the simulation too, and the value a latch keeps;
+- a register with neither an initial value nor a reset, when the outputs are unknown in the simulation too, or when none of those
+  power-ups shows it at an output while the reset is held (a wide counter compared with one value); and the value a latch keeps (#11230);
 - a reset held for fewer than 40 clock cycles, and inputs that change while it is held (they stay at fixed values);
 - the instant the reset ends: its setup to the clock, a metastable value, clocks not in step (all get the same edges);
 - what the design does after its reset, nor whether the values its reset sets are the right ones.

@@ -25,6 +25,8 @@ export const CHIP_PT_PATTERNS = [
   [/^The design has (\d+) clocks: (.*)\. Its project for a chip is made for one\.$/, 'O circuito tem $1 relógios: $2. O seu projeto para um chip é feito para um só.'],
   [/^The design's clock is a bit of <(.*)>: its project for a chip takes a clock input of one bit\.$/, 'O relógio do circuito é um bit de <$1>: o seu projeto para um chip precisa de uma entrada de relógio de um bit.'],
   [/^Register <(.*)> has a known value at the start of the simulation, and an unknown one on a chip: (.*)$/, (m, r, why) => `O registo <${r}> tem um valor conhecido no início da simulação e um valor desconhecido num chip: ${t(why)}`],
+  [/^Output <(.*)> has a known value in the simulation, and an unknown one on a chip: it depends on (a register|(\d+) registers) with no known value \((.*)\), and (.*)$/,
+    (m, o, one, n, names, why) => `A saída <${o}> tem um valor conhecido na simulação e um valor desconhecido num chip: depende de ${n ? `${n} registos` : 'um registo'} sem valor conhecido (${and(names)}), e ${t(why)}`],
   [/^the reset (\S+) does not set it\.$/, 'o reset $1 não o inicializa.'],
   [/^Register <(.*)> makes the reset of (a register|(\d+) registers) \((.*)\) by counting from its initial value, which a chip does not have: reset them from an input\.$/,
     (m, r, one, n, names) => `O registo <${r}> faz o reset de ${n ? `${n} registos` : 'um registo'} (${and(names)}) contando a partir do seu valor inicial, que um chip não tem: faça-lhes o reset a partir de uma entrada.`],

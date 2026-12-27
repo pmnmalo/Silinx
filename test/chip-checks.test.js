@@ -7,6 +7,7 @@ import '../core/c-hdl-ready.js';
 import { chipCheck, chipResult, MEMORY_LIMIT } from '../core/chip-checks.js';
 import { resetCheck } from '../core/chip-reset.js';
 import { compile, elaborate } from '../core/compile.js';
+import { Simulator } from '../core/simulator.js';
 import { example } from '../scripts/example-project.mjs';
 
 const vhdl = (ports, decls, body) => ({ path: 'm.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
@@ -50,6 +51,59 @@ both('#11127 a reset made by a counter from its initial value is refused, with w
 both('#11127 inputs through registers with initial values and no reset: accepted, their value is the input\'s after two clocks',
   vhdl('clk, d : in std_logic; q : out std_logic', "  signal a, b : std_logic := '0';", '  process (clk) begin if rising_edge(clk) then a <= d; b <= a; end if; end process;\n  q <= b;'),
   verilog('input clk, input d, output q', '  reg a = 0, b = 0;\n  assign q = b;\n  always @(posedge clk) begin a <= d; b <= a; end'), () => [NONE]);
+
+// ------------------------------------------------------------------ an output that hides a register the simulation does not know (#11229)
+const hides = (o, line, of, why = 'the design has no reset input that sets it.') => `error chip-output ${line}: Output <${o}> has a known value in the simulation, and an unknown one on a chip: it depends on ${of.length === 1 ? 'a register' : `${of.length} registers`} with no known value (${of.join(', ')}), and ${why}`;
+const ROM = '  type t is array (0 to 3) of std_logic_vector(3 downto 0);\n  constant rom : t := (x"A", x"6", x"3", x"C");\n  signal a : unsigned(1 downto 0);';
+const COUNT = '  process (clk) begin if rising_edge(clk) then a <= a + 1; end if; end process;\n', COUNT_RST = "  process (clk) begin if rising_edge(clk) then if rst = '1' then a <= \"00\"; else a <= a + 1; end if; end if; end process;\n";
+const OTHERS = "  with a select q <= x\"A\" when \"00\", x\"6\" when \"01\", x\"3\" when \"10\", x\"C\" when others;";
+const CASE = "  always @* case (a) 0: q = 4'hA; 1: q = 4'h6; 2: q = 4'h3; default: q = 4'hC; endcase";
+const Q4 = 'q : out std_logic_vector(3 downto 0)';
+
+both('#11229 a register with no reset and no initial value that only chooses a constant (others, default): refused, the output and the register named',
+  vhdl(`clk, rst : in std_logic; ${Q4}`, '  signal a : unsigned(1 downto 0);', COUNT + OTHERS), verilog('input clk, input rst, output reg [3:0] q', `  reg [1:0] a;\n  always @(posedge clk) a <= a + 1'b1;\n${CASE}`),
+  l => [hides('q', l === 'vhdl' ? 2 : 1, ['a'])]);
+
+both('#11229 the same register set by the reset: found, though the simulation shows no register to set; accepted',
+  vhdl(`clk, rst : in std_logic; ${Q4}`, '  signal a : unsigned(1 downto 0);', COUNT_RST + OTHERS), verilog('input clk, input rst, output reg [3:0] q', `  reg [1:0] a;\n  always @(posedge clk) if (rst) a <= 0; else a <= a + 1'b1;\n${CASE}`),
+  () => [HIGH]);
+
+both('#11229 a register the reset leaves out behind an output, others set by it: refused, the reset said',
+  vhdl(`clk, rst : in std_logic; p : out std_logic; ${Q4}`, "  signal a : unsigned(1 downto 0);\n  signal b : std_logic := '0';", `${COUNT}  process (clk) begin if rising_edge(clk) then if rst = '1' then b <= '0'; else b <= not b; end if; end if; end process;\n  p <= b;\n${OTHERS}`),
+  verilog('input clk, input rst, output p, output reg [3:0] q', `  reg [1:0] a;\n  reg b = 0;\n  assign p = b;\n  always @(posedge clk) begin a <= a + 1'b1; if (rst) b <= 0; else b <= ~b; end\n${CASE}`),
+  l => [hides('q', l === 'vhdl' ? 2 : 1, ['a'], 'the reset rst does not set it.'), HIGH]);
+
+both('#11229 two resets, each with a register that an output hides: accepted, both said',
+  vhdl(`clk, rst_a, rst_b : in std_logic; ${Q4}`, '  signal a, b : std_logic;', "  process (clk) begin if rising_edge(clk) then if rst_a = '1' then a <= '0'; else a <= not a; end if; if rst_b = '1' then b <= '0'; else b <= not b; end if; end if; end process;\n  q <= \"10\" & \"01\" when a = '1' else \"0011\" when b = '1' else \"0000\";"),
+  verilog('input clk, input rst_a, input rst_b, output reg [3:0] q', "  reg a, b;\n  always @(posedge clk) begin if (rst_a) a <= 0; else a <= ~a; if (rst_b) b <= 0; else b <= ~b; end\n  always @* case ({a, b}) 0: q = 0; 1: q = 3; default: q = 9; endcase"),
+  l => [`warning chip-resets ${l === 'vhdl' ? 2 : 1}: The design has 2 resets: rst_a, active high, sets a; rst_b, active high, sets b. Hold both at power-up; Tiny Tapeout has one reset pin.`]);
+
+both('#11229 a case on an input\'s register, with no reset: accepted, its value is the input\'s',
+  vhdl(`clk : in std_logic; d : in unsigned(1 downto 0); ${Q4}`, '  signal a : unsigned(1 downto 0);', `  process (clk) begin if rising_edge(clk) then a <= d; end if; end process;\n${OTHERS}`),
+  verilog('input clk, input [1:0] d, output reg [3:0] q', `  reg [1:0] a;\n  always @(posedge clk) a <= d;\n${CASE}`), () => [NONE]);
+
+test('#11229 a comparison with an unknown register: false in VHDL, so refused, straight to the output and through a register; unknown in Verilog, as the simulation shows', () => {
+  const A = '  signal a : unsigned(WIDTH downto 0);', eq = (w, n, reg) => vhdl('clk : in std_logic; q : out std_logic', A.replace('WIDTH', w - 1), reg
+    ? `  process (clk) begin if rising_edge(clk) then a <= a + 1; if a = ${n} then q <= '1'; else q <= '0'; end if; end if; end process;` : `${COUNT}  q <= '1' when a = ${n} else '0';`);
+  for (const src of [eq(2, 3), eq(2, 3, true), eq(6, 50)]) assert.deepEqual(check(src), [hides('q', 2, ['a'])]);
+  assert.deepEqual(check(verilog('input clk, output q', "  reg [1:0] a;\n  always @(posedge clk) a <= a + 1'b1;\n  assign q = a == 2'd3;")), [NONE]);
+});
+
+test('#11229 a ROM addressed by a register with no reset: refused where the simulation reads a word for an unknown address, accepted with a reset', () => {
+  const src = vhdl(`clk, rst : in std_logic; ${Q4}`, ROM, `${COUNT}  q <= rom(to_integer(a));`);
+  const sim = new Simulator(elaborate(compile([src]), 'm'), { maxWaveEvents: 0 });
+  sim.run(0);
+  const shown = sim.design.top.ports.find(p => p.name === 'q').sig.val.x === 0n;   // (numeric_std's to_integer of unknown bits is 0; else the word is unknown, and shown so)
+  assert.deepEqual(check(src), shown ? [hides('q', 2, ['a'])] : [NONE]);
+  assert.deepEqual(check(vhdl(`clk, rst : in std_logic; ${Q4}`, ROM, `${COUNT_RST}  q <= rom(to_integer(a));`)), shown ? [HIGH] : [NONE]);
+});
+
+test('#11229 a child\'s register that drives a signal with an initial value, hidden by a ROM\'s word: refused, by the register or by the output', () => {
+  const src = [{ path: 'c.vhd', lang: 'vhdl', text: "library ieee; use ieee.std_logic_1164.all;\nentity c is port (clk, d, e : in std_logic; o : out std_logic); end c;\narchitecture a of c is begin process (clk) begin if rising_edge(clk) then if e = '1' then o <= d; end if; end if; end process; end a;\n" },
+    vhdl('clk, e : in std_logic; q : out std_logic', "  signal s : std_logic := '0';\n  signal u : unsigned(0 downto 0);\n  type t is array (0 to 1) of std_logic;\n  constant rom : t := ('0', '1');", '  c1 : entity work.c port map (clk => clk, d => s, e => e, o => s);\n  u(0) <= s;\n  q <= rom(to_integer(u));')];
+  const r = check(src);
+  assert.ok([noReset('s', 4), hides('q', 2, ['s'])].includes(r[0]) && r.length === 1, r.join('\n'));
+});
 
 const MEM = (n, w) => `Memory <mem> (${n} x ${w}) becomes ${n * w} flip-flops on a chip, about`;
 const ram = (l, addr, init) => (l === 'vhdl'

@@ -80,7 +80,7 @@ export function chipCheck(sources, top, { reset = null, budget } = {}) {
     // (each reset on a chip's pin held at its power-up: the design starts)
     if (resets.length > 1) add('warning', 'chip-resets', { file: design.top.file, line: design.top.mod?.loc?.line }, `The design has ${resets.length} resets: ${resets.map(x => `${x.name}, active ${x.high ? 'high' : 'low'}, sets ${list(x.of)}`).join('; ')}. Hold ${resets.length > 2 ? 'them all' : 'both'} at power-up; Tiny Tapeout has one reset pin.`);
     else if (used) notes.push(`The reset is ${used.name}, active ${used.high ? 'high' : 'low'}.`);
-    else if (!r.failed && !r.dead.length && !r.causes.length) notes.push('No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.');
+    else if (!r.failed && !r.dead.length && !r.causes.length && !r.outputs.length) notes.push('No reset was looked for: no register was seen to need its initial value; one with none is unknown in the simulation too.');
   }
   if (diags.some(d => d.severity === 'error')) return result(used);
   try {
@@ -108,14 +108,15 @@ function primitivesOf(top) {
   return out;
 }
 
-/** The registers a chip starts without, the counters that make a reset, the memories whose first contents are lost. */
-function registers({ resets, dead, causes }, add) {
+/** The registers a chip starts without, the counters that make a reset, the memories whose first contents are lost, the outputs that hide an unknown register. */
+function registers({ resets, dead, causes, outputs }, add) {
   const why = resets.length > 1 ? `the resets ${resets.map(x => x.name).join(', ')} do not set it.` : resets.length ? `the reset ${resets[0].name} does not set it.` : 'the design has no reset input that sets it.';
   for (const c of causes) add('error', 'chip-power-up', c, `Register <${c.name}> makes the reset of ${c.of.length === 1 ? 'a register' : `${c.of.length} registers`} (${list(c.of)}) by counting from its initial value, which a chip does not have: reset them from an input.`);
   for (const r of dead) {
     if (r.mem) add('error', 'chip-memory-contents', r, `Memory <${r.name}> is written and has first contents, which a chip loses: make it a constant, or have the design write them after its reset.`);
     else add('error', 'chip-no-reset', r, `Register <${r.name}> has a known value at the start of the simulation, and an unknown one on a chip: ${why}`);
   }
+  for (const o of outputs) add('error', 'chip-output', o, `Output <${o.name}> has a known value in the simulation, and an unknown one on a chip: it depends on ${o.of.length === 1 ? 'a register' : `${o.of.length} registers`} with no known value (${list(o.of)}), and ${why}`);
 }
 
 // a process's branches before its clock edge: [{ body }], its asynchronous sets and resets

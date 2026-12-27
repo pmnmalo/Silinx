@@ -53,7 +53,7 @@ exercises: see [Automatic grading](grading.md).
 
 A design that works on an FPGA may not work as a chip. An FPGA starts every register at its initial value; a chip starts
 them at any value, so only a reset can set them. **Check for a Chip**, in a module's right-click menu, finds the
-registers your reset leaves out, a reset made by counting at power-up, a memory that needs its first contents, and the FPGA's own
+registers your reset leaves out, an output that looks right in the simulation only because a comparison or a `case` hides such a register, a reset made by counting at power-up, a memory that needs its first contents, and the FPGA's own
 parts (`BUFG`, block RAMs, clock managers). It also warns of latches, three-state signals, clocks made by logic and written
 memories, which become flip-flops: 1 KB takes about 0.31 mm² on SKY130, an open process.
 
