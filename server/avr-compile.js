@@ -28,6 +28,7 @@ import { buildPythonNode, isPythonNode } from '../core/python-build.js';
 import { buildMicrobitHex, isMicrobitNode } from '../core/microbit-build.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { takeBuildRecord, writeBuildRecord, emptyBuildFolder } from './bench-plan.js';
+import { buildFolder } from './build-folder.js';
 import { buildTarget, leftLine } from '../core/device-program-build.js';
 import { asmSources, sketchSources, microbitSources } from '../core/bench-plan.js';
 import { benchTexts } from './bench-texts.js';
@@ -113,7 +114,7 @@ export function nativeRefusal(name, pj, { sketch = null, xc16 = null } = {}) {
 
 // the node's folder made a sketch in build/nodes/<id>/firmware/<name>/ (arduino-cli's: its folder named as its main .ino)
 async function sketchDir(name, node, sketch) {
-  const root = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
+  const root = await buildFolder(name, `build/nodes/${node.id}/firmware`);
   await emptyBuildFolder(root);   // (its last build's record kept, #7947)
   const dir = path.join(root, sketch.name);
   for (const f of sketch.sources) {
@@ -159,7 +160,7 @@ export async function compileOne(job, name, sys, node, bin) {
     if (!r.ok) throw new Error(r.error);
     await P.writeFile(name, sketch.hex, r.hex);
     if (r.elf) await P.writeFile(name, debugElfPath(node.id), elfText(r.elf));   // (its ELF, its debugger's, #6618)
-    const dir = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
+    const dir = await buildFolder(name, `build/nodes/${node.id}/firmware`);
     await fs.rm(dir, { recursive: true, force: true });
     await fs.mkdir(dir, { recursive: true });
     await writeBuildRecord(name, node, record);
@@ -209,7 +210,7 @@ async function assembleOne(job, name, node, asm, files) {
   if (!r.ok) throw new Error(r.error);
   await P.writeFile(name, asm.hex, r.hex);
   // (its build folder, where the record of what it was built from lives: made fresh, as a sketch's is)
-  const dir = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
+  const dir = await buildFolder(name, `build/nodes/${node.id}/firmware`);
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(dir, { recursive: true });
   await writeBuildRecord(name, node, record);

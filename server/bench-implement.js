@@ -23,18 +23,18 @@ import { takeBuildRecord, writeBuildRecord } from './bench-plan.js';
 import { nodePlTop } from '../core/zynq-pl-build.js';
 import { readOwn } from './own-files.js';
 import { benchTexts } from './bench-texts.js';
+import { buildFolder } from './build-folder.js';
 import { deviceLibraryFiles, withLibraryFiles } from '../core/library-hdl.js';
 
 const running = new Map();   // project -> job id
 /** The implementation of the project `name` running, its job, or null (one build of a project at a time, #5489). */
 export const runningImplementation = name => { const j = getJob(running.get(name.toLowerCase())); return j?.status === 'running' ? j : null; };
 
-/** The folder a node is built in (its own build/ inside). */
+/** The folder a node is built in (its own build/ inside), the project's path. */
 // (a second guard, #5446: its id an identifier already, nodeRefusal; the folder inside build/nodes/, never build/nodes/ itself)
-function nodeDir(name, id) {
-  const root = path.join(P.projectDir(name), 'build', 'nodes'), dir = P.safeJoin(root, String(id));
-  if (path.resolve(dir) === path.resolve(root)) throw new P.HttpError(400, 'path escapes project');
-  return dir;
+function nodeDir(id) {
+  if (!/^\w+$/.test(String(id))) throw new P.HttpError(400, 'path escapes project');
+  return `build/nodes/${id}`;
 }
 
 // the project's System (its document read) and its FPGA nodes (core/bench-fpga-build.js, the browser edition's too, #7984);
@@ -60,7 +60,7 @@ export async function nodeReports(name, id) {
   if (!node) throw new P.HttpError(400, `no FPGA '${id}' on the bench of '${name}' (${nodes.map(n => n.id).join(', ') || 'none'})`);
   const at = { node: node.id, module: node.module, dir: `build/nodes/${node.id}/build` };
   // (no link on its way from the project's folder, #6931)
-  const root = P.projectDir(name), file = path.relative(root, path.join(nodeDir(name, node.id), 'build', 'reports.json'));
+  const root = P.projectDir(name), file = `${nodeDir(node.id)}/build/reports.json`;
   // (its reports named by the top it was built from, a Zynq's <module>_zynq, #10043; as the browser edition's localNodeReports)
   try { const r = JSON.parse(await readOwn(root, file, 'utf8')); return { ...r, ...at, module: r.top ?? node.module }; }
   catch { return { available: false, ...at }; }
@@ -94,7 +94,7 @@ export async function implementOne(job, name, pj, node, steps) {
   // (what it is built from, for the System's build plan, #5489, and its netlist models, #9827: its sources as they are now,
   // the Library's too, #9572)
   const record = await takeBuildRecord(name, node, fpgaBuildSources(await P.fileTree(name), node, modules));
-  const dir = nodeDir(name, node.id), src = P.projectDir(name);
+  const dir = await buildFolder(name, nodeDir(node.id)), src = P.projectDir(name);
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(dir, { recursive: true });
   // (the node's folder alone, #5488: its files at their paths, another node's not built with it)

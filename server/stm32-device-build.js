@@ -22,6 +22,7 @@ import { buildStm32Node } from '../core/stm32-device-build.js';
 import { buildRa4m1Node } from '../core/ra4m1-device-build.js';
 import { clangArm } from './clang-arm.js';
 import { keepFirmware, nodeSources } from './device-build.js';
+import { buildFolder } from './build-folder.js';
 
 const decoder = new TextDecoder();
 
@@ -59,7 +60,7 @@ export async function compileStm32Node(job, name, sys, node, gcc) {
   job.log(`${node.id}: its program (${build.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by arm-none-eabi-gcc ${gcc.version || ''} on this computer, in build/nodes/${node.id}/firmware/.`.replace(' gcc  on', ' gcc on'));
   const texts = Object.fromEntries(await Promise.all(own.sources.map(async f => [f, await own.read(f)])));
   const { compileStm32 } = await import('./stm32-compile.js');
-  const root = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
+  const root = await buildFolder(name, `build/nodes/${node.id}/firmware`);
   const r = await compileStm32({ gcc: gcc.path, prog: build, texts, root });
   job.checkCancelled?.();
   for (const l of [...r.errors, ...r.warnings]) job.log(l);

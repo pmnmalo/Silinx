@@ -29,14 +29,14 @@ async function project(name) {
 }
 const generate = async (dir, name) => ise.generateBuild(await P.readProject(name), dir, { steps: ise.STEPS });
 
-test('a build folder that is a link out of the project: refused, its target untouched', { skip: !POSIX }, async () => {
+test('a build folder that is a link: refused, its target untouched', { skip: !POSIX }, async () => {
   const dir = await project('LinkBuild');
   const out = path.join(tmp, 'victim');
   fs.mkdirSync(path.join(out, 'src'), { recursive: true });
   fs.writeFileSync(path.join(out, 'src', 'keep.txt'), 'keep');
   fs.rmSync(path.join(dir, 'build'), { recursive: true, force: true });
   fs.symlinkSync(out, path.join(dir, 'build'));
-  await assert.rejects(generate(dir, 'LinkBuild'), /link out of the project/);
+  await assert.rejects(generate(dir, 'LinkBuild'), { status: 400, message: "'build' is a link, not a folder of the project: remove the link, then build again" });
   assert.deepEqual(fs.readdirSync(out), ['src']);
   assert.equal(fs.readFileSync(path.join(out, 'src', 'keep.txt'), 'utf8'), 'keep');
 });

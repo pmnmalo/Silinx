@@ -212,6 +212,8 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project '(.+)' deleted( \(moved to the workspace's \.trash folder\))?\.$/, (m, p, tr) => `Projeto '${p}' apagado${tr ? ' (movido para a pasta .trash da área de trabalho)' : ''}.`],
   [/^Project '(.+)' closed, to be deleted\.$/, "Projeto '$1' fechado, para ser apagado."],
   [/^'(.+)' is not deleted while a process of it runs: stop it \(or wait for it to finish\) first\.$/, "'$1' não é apagado enquanto um processo dele corre: pare-o (ou espere que termine) primeiro."],
+  // (core/build-folder.js)
+  [/^'(build(?:\/\w+)*)' is a link, not a folder of the project: remove the link, then build again(\.?)$/, "'$1' é uma ligação, não uma pasta do projeto: remova a ligação e compile de novo$2"],
   [/^'(.+)' is not deleted while it is shared live: stop sharing it first\.$/, "'$1' não é apagado enquanto é partilhado em direto: pare de o partilhar primeiro."],
   [/^the link of '([\w-]+)' to its GitHub repository was not moved to '([\w-]+)' \((.*)\): '\2' is no clone of it, and a new project named '\1' would be\.$/, "a ligação de '$1' ao seu repositório do GitHub não foi movida para '$2' ($3): '$2' não é um clone dele, e um projeto novo com o nome '$1' seria."],
   // (an Undo's or a Redo's file that could not be removed, #10854: web/js/history.js)

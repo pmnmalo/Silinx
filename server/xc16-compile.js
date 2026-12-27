@@ -27,6 +27,7 @@ import { isPic30Elf } from '../core/pic24-c-debug.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { xc16Chip } from '../core/xc16-chip.js';
 import { takeBuildRecord, writeBuildRecord, emptyBuildFolder } from './bench-plan.js';
+import { buildFolder } from './build-folder.js';
 import { listedCode } from '../core/listed-code.js';
 import { pic24PlanSources } from '../core/bench-plan.js';
 import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-device.js';
@@ -108,7 +109,7 @@ export async function detectXc16(cfg = null, { dirs = XC16_DIRS } = {}) {
 
 // the node's sources copied into its build folder's src/ (its .hex and the compiler's outputs, out/, made there)
 async function buildDir(name, node, prog) {
-  const root = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
+  const root = await buildFolder(name, `build/nodes/${node.id}/firmware`);
   await emptyBuildFolder(root);   // (its last build's record kept, #7947)
   for (const f of prog.sources) {
     const to = P.safeJoin(root, path.join('src', f.slice(node.id.length + 1)));
@@ -135,7 +136,7 @@ async function assembleOne(job, name, node, asm, files) {
   for (const l of r.lines) job.log(l);
   if (!r.ok) throw new Error(r.error);
   await P.writeFile(name, asm.hex, r.hex);
-  const dir = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
+  const dir = await buildFolder(name, `build/nodes/${node.id}/firmware`);
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(dir, { recursive: true });
   await writeBuildRecord(name, node, record);

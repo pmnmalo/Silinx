@@ -25,6 +25,7 @@ import { blackboxesIn, blackboxModels } from '../core/c-blackbox.js';
 import { ownBench } from '../core/project-devices.js';
 import { simBench } from '../core/circuit.js';
 import { STEPS, normalizeSteps, generatePrj, generateXst, generateUt, generateRunSh } from './ise-scripts.js';
+import { ownFolder } from './build-folder.js';
 
 // a Verilog include file, copied into the build folder wherever it is in the project
 const HEADER = /\.(vh|svh|h|inc|vinc)$/i;
@@ -131,7 +132,7 @@ export async function generateBuild(project, projectDir, { steps, sourcesOnly = 
   const buildDir = path.join(projectDir, 'build');
   const srcDir = path.join(buildDir, 'src');
   // the build folder is written and emptied: never through a link a project folder brought along
-  if (!within(projectDir, buildDir)) throw Object.assign(new Error('the build folder is a link out of the project'), { status: 400 });
+  await ownFolder(projectDir, 'build');
   await dropLinks(buildDir);
   await fs.rm(srcDir, { recursive: true, force: true });
   await fs.mkdir(srcDir, { recursive: true });

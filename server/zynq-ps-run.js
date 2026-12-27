@@ -11,6 +11,7 @@ import * as P from './projects.js';
 import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { psNodeOf } from './zynq-ps-compile.js';
+import { buildFolder } from './build-folder.js';
 import { resolveBoard } from '../core/devices.js';
 import { usbOf } from '../core/usb-program.js';
 import { psOfBoard } from '../core/zynq-ps.js';
@@ -78,7 +79,7 @@ export async function startPsRun(name, { node } = {}) {
   if (was && getJob(was)?.status === 'running') throw new P.HttpError(409, `a PS program of '${name}' is already being run (job ${was}); wait for it or cancel it`);
   const who = `${n.id}`;
   const job = createJob('ps-run', async (j) => {
-    const dir = P.safeJoin(P.projectDir(name), path.join(psBuildDir(n), 'run'));
+    const dir = await buildFolder(name, `${psBuildDir(n)}/run`);
     await fs.rm(dir, { recursive: true, force: true });
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(path.join(dir, 'run.tcl'), script.tcl);

@@ -12,6 +12,7 @@ import { LONE_TOP_DIR, loneBuild, loneNode, lonePsProblems, loneToolchainRefusal
 import { psBootPath } from '../core/zynq-ps-boot.js';
 import { fileHashes } from './bench-plan.js';
 import { portsOf } from './bench-implement.js';
+import { buildFolder } from './build-folder.js';
 
 export const refusal = loneToolchainRefusal;
 
@@ -23,7 +24,7 @@ export async function prepare(job, name, project, steps) {
   const b = await loneBuild(project, { benchText: await text(name, BENCH_PATH), files, ports: () => portsOf(name, project, { module: project.top }), read: (f) => text(name, f), steps });
   if (!b) return project;
   const root = P.projectDir(name);
-  await fs.rm(P.safeJoin(root, LONE_TOP_DIR), { recursive: true, force: true });
+  await fs.rm(await buildFolder(name, LONE_TOP_DIR), { recursive: true, force: true });
   for (const [f, t] of Object.entries(b.texts)) { const to = P.safeJoin(root, f); await fs.mkdir(path.dirname(to), { recursive: true }); await fs.writeFile(to, t); }
   job.log(b.said);
   return b.project;

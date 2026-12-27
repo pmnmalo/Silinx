@@ -1490,6 +1490,9 @@ the sources' languages follow. A folder that holds a hidden file or folder (a cl
 renamed nor deleted: the error names it; in the browser's storage it is deleted, with what it holds. A file deleted leaves `silinx.json` with it; the bench that holds the project's device is not
 deleted.
 
+A build's folder (`build/`, `build/nodes/<device>/`) is a folder of the project itself: when a part of its path is a link, the build is
+refused, its message naming the link to remove (`server/build-folder.js`).
+
 A change of which a step fails (a full disk, a file another program holds) is taken back (#9761, `core/take-back.js`): the
 project is as it was before it, or as it is after it, never in between, and no file is lost. A new project not made whole
 leaves no folder; a file whose entry could not be saved has its bytes of before again, or is not there when it was new; a
