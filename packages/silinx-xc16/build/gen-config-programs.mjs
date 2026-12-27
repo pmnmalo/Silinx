@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CONFIG } from './config.mjs';
 
-const HERE = path.join(path.dirname(new URL(import.meta.url).pathname), 'oracle-config');
+const HERE = path.join(import.meta.dirname, 'oracle-config');
 const most = Math.max(...Object.values(CONFIG).flatMap(([, , s]) => s.map(([, , , v]) => Object.keys(v).length)));
 const program = (pragmas, what) => [`/* @silinx/xc16's configuration oracle (#5938, gen-config-programs.mjs): ${what} */`, '#include <xc.h>', '',
   ...pragmas.map((p) => `#pragma config ${p}`), '', 'int main(void) {', '  TRISA = 0;', '  LATA = 0xa5;', '  for (;;) { }', '}', ''].join('\n');

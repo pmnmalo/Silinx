@@ -5,11 +5,15 @@
 // dsPIC33EP512MU810's (#11044) from mu810.mjs, its data sheet's (DS70616G), the start-up code the same for both.
 //   usage: node gen-runtime.mjs <silinx repo> <out folder>
 import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { MU810 } from './mu810.mjs';
 const [repo, out] = process.argv.slice(2);
 mkdirSync(`${out}/include`, { recursive: true });
-const names = await import(`${repo}/packages/silinx-pic24/src/gb610-names.js`);
-const dev = await import(`${repo}/packages/silinx-pic24/src/device.js`);
+// (as file URLs: a Windows path, D:\…, is no URL the ESM loader takes, #11242)
+const at = (f) => pathToFileURL(path.resolve(repo, 'packages/silinx-pic24/src', f)).href;
+const names = await import(at('gb610-names.js'));
+const dev = await import(at('device.js'));
 // (#7815) the registers' bit fields, the ports' pins as the emulator implements them (its registers' masks)
 const { deviceFields, struct } = await import('./fields.mjs');
 const bits = await deviceFields(repo);

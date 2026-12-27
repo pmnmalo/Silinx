@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createXc16 } from '../src/index.js';
 import { TARGETS } from './targets.mjs';
 
-const HERE = path.join(path.dirname(new URL(import.meta.url).pathname), 'libpic30');
+const HERE = path.join(import.meta.dirname, 'libpic30');
 const dist = path.resolve(process.argv[2]);
 const xc16 = await createXc16({ read: (p) => fs.readFileSync(path.join(dist, p)), files: ['xc16/bin/c30_device.info'] });
 for (const t of TARGETS) {
