@@ -59,8 +59,12 @@ for (const order of [['n3', 'b3'], ['b3', 'n3']]) {
     await page.dialogButton('Cancel');
 
     // the C source's schedule: the Nexys3's
-    const hls = await page.eval(async () => { const { options, clockFrom, refusal } = (await import('/js/c-source.js')).hlsAt('n3/src/poly.c'); return [options.clock, options.family, clockFrom, refusal]; });
-    assert.deepEqual(hls, [10, 'spartan6', "the board's oscillator", null]);
+    const hls = (path) => page.eval(async (f) => { const { options, clockFrom, refusal } = (await import('/js/c-source.js')).hlsAt(f); return [options.clock, options.luts, clockFrom, refusal]; }, path);
+    const luts = (part) => page.eval((x) => window.SilinxApp.S.devices.parts.find((q) => q.part === x).luts, part);
+    const n = await luts('xc6slx16'), b = await luts('xc7a35t');
+    assert.ok(n > 0 && b > 0 && n !== b, `${n} ${b}`);
+    assert.deepEqual(await hls('n3/src/poly.c'), [10, n, "the board's oscillator", null]);
+    assert.deepEqual(await hls('b3/src/poly.c'), [10, b, "the board's oscillator", null]);
 
     // the test bench of `gate`, each device's its own values
     for (const [at, op] of [['n3', (a, b) => a & b], ['b3', (a, b) => a | b]]) {
