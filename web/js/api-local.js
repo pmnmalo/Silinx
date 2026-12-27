@@ -80,7 +80,7 @@ async function giveCopyLocal(name, p) {
 // (a single device's project of before moved into its device's folder as it opens, #7013, always: one layout, #7925)
 const ops = projectOps(() => store, EXAMPLES, { beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })),
   devicesMovable: async (name, moves) => (await import('./api-local-moves.js')).movable(name, moves, [...jobs.values()]),
-  devicesMoved: async (name, moves) => (await import('./api-local-moves.js')).moveLocalBuilds(name, moves, { store, build: builds.get(name) }) });
+  devicesMoved: async (name, moves) => (await import('./api-local-moves.js')).devicesMoved(name, moves, { store, build: builds.get(name), serials: { read: localBoardSerials, write: setLocalBoardSerials } }) });
 // (a project's description written over the revision the page read only, as the server edition's, #4726)
 const saves = revisionedSaves((name, body, etag) => own.send((async () => { const saved = await ops.saveProject(name, body, { ifMatch: etag }); own.rewrote(name, 'bench.circ.json', rewriteOf(saved)); return { saved, etag: ops.etagOf(saved) }; })(), name, 'bench.circ.json'));
 const own = ownTexts();   // (what this page wrote last, #9328)
@@ -361,12 +361,11 @@ const git = browserGit({ store: () => store, ops, prefix: DEV_SITE ? 'silinx.dev
 const SERIALS_KEY = 'silinx.boardSerials';
 const allBoardSerials = () => { try { const j = JSON.parse(localStorage.getItem(SERIALS_KEY) || '{}'); return j && typeof j === 'object' ? j : {}; } catch { return {}; } };
 const localBoardSerials = name => ({ ...(allBoardSerials()[name] || {}) });
-function setLocalBoardSerial(name, node, serial) {
-  const all = allBoardSerials(), own = { ...(all[name] || {}) };
-  own[node] = serial == null ? null : String(serial).trim();
-  all[name] = own;
+function setLocalBoardSerials(name, own) {
+  const all = { ...allBoardSerials(), [name]: own };
   try { localStorage.setItem(SERIALS_KEY, JSON.stringify(all)); } catch { /* storage unavailable */ }
 }
+const setLocalBoardSerial = (name, node, serial) => setLocalBoardSerials(name, { ...localBoardSerials(name), [node]: serial == null ? null : String(serial).trim() });
 
 let identifying = null;
 const identifyHere = () => (identifying ||= import('./api-local-identify.js').then(m => m.localIdentify({ load: name => ops.load(name),

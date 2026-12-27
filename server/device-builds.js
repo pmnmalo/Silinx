@@ -1,12 +1,14 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The builds of a project's devices (build/nodes/<name>/) as its bench is written (#11296, core/bench-device-moves.js): a
-// renamed device's moved with it, a removed one's gone. The browser edition's: web/js/api-local-moves.js.
+// renamed device's moved with it, a removed one's gone, and this computer's serial numbers of their boards with them
+// (#11295, server/board-serials.js). The browser edition's: web/js/api-local-moves.js.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { ownFolder } from './build-folder.js';
 import { realOf } from './paths.js';
 import { listJobs } from './jobs.js';
+import { moveLocalSerials } from './board-serials.js';
 import { REWRITTEN, busyProblem, deviceBuildDir, movingDir, namedInBuild, notMoved, rewritten } from '../core/bench-device-moves.js';
 
 const there = f => fs.lstat(f).then(() => true, () => false);
@@ -17,10 +19,17 @@ export function movable(name, moves) {
   if (why) throw new P.HttpError(409, why);
 }
 
+/** What is kept by the names of the devices of the project `name` (`pj`, in the folder `dir`) after `moves` (deviceMoves'):
+ *  their boards' serial numbers, then their builds. One that fails throws, both as they were. */
+export async function devicesMoved(dir, pj, name, moves) {
+  const back = await moveLocalSerials(pj, name, moves);
+  try { await moveDeviceBuilds(dir, moves); } catch (e) { await back?.(); throw e; }
+}
+
 /** The builds under the project's folder `dir` after `moves` (deviceMoves'), all of them or none: one that cannot be moved
  *  throws, the others back. Nothing is moved nor removed through a link: build/ and build/nodes/ are the project's own folders
  *  (server/build-folder.js, its message). */
-export async function moveDeviceBuilds(dir, { renames, drop }) {
+async function moveDeviceBuilds(dir, { renames, drop }) {
   const at = n => path.join(dir, deviceBuildDir(n)), aside = n => path.join(dir, movingDir(n));
   const all = [];
   for (const n of new Set([...renames.map(r => r.from), ...drop, ...renames.map(r => r.to)])) if (await there(at(n))) all.push(n);

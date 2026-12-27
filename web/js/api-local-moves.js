@@ -1,7 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The builds of a project's devices in the browser edition as its bench is written (#11296, as the local server's
 // server/device-builds.js): a renamed device's moved with it, a removed one's gone; in this session's build, and in the
-// project's storage (its records, and in a workspace folder its outputs). Loaded when a bench so written is.
+// project's storage (its records, and in a workspace folder its outputs). This browser's serial numbers of their boards with
+// them (#11295). Loaded when a bench so written is.
 import { REWRITTEN, busyProblem, deviceBuildDir, movedByName, movingDir, namedInBuild, notMoved, rewritten } from '../../core/bench-device-moves.js';
 
 /** Refused: devices renamed or taken off (`moves`) while one of `jobs` runs for the project `name`. */
@@ -48,4 +49,12 @@ export async function moveLocalBuilds(name, moves, { store, build = null }) {
     build.files = files;
     if (build.nodeReports) build.nodeReports = movedByName(build.nodeReports, moves);
   }
+}
+
+/** What is kept by the names of the devices of the project `name` after `moves`: this browser's serial numbers of their
+ *  boards (`serials`: { read(name), write(name, { device: serial }) }), then their builds. One that fails throws, the serial numbers as they were. */
+export async function devicesMoved(name, moves, { store, build = null, serials }) {
+  const was = serials.read(name), now = movedByName(was, moves);
+  if (Object.keys(was).length) serials.write(name, now);
+  try { await moveLocalBuilds(name, moves, { store, build }); } catch (e) { if (Object.keys(was).length) serials.write(name, was); throw e; }
 }
