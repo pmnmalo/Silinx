@@ -52,19 +52,38 @@ test('#5506 the buttons and LEDs of the board, each on its pin', () => {
   assert.deepEqual(texts(), []);
 });
 
-test('#5506 the LCD on the parallel port: a program writes its two lines, waiting for its busy flag', () => {
+// the LCD's two lines written, waiting for its busy flag, with the port so set
+const lcdProgram = (pmmode, pmcon) => {
   const send = (v, rs) => [`mov #${rs}, w1`, `mov #${v}, w0`, 'call put'];
   const text = (s) => [...s].flatMap((c) => send(c.charCodeAt(0), 1));
-  const { node, b, texts } = board([
-    'clr 0x0e4e', 'clr 0x0e1e', ...reg(0x60c, 1), ...reg(0x602, 0x0200 | (15 << 2)), ...reg(0x600, 0x8300),
+  return [
+    'clr 0x0e4e', 'clr 0x0e1e', ...reg(0x60c, 1), ...reg(0x602, pmmode), ...reg(0x600, pmcon),
     ...send(0x38, 0), ...send(0x0c, 0), ...send(6, 0), ...send(1, 0), ...text('dsPIC33EP512'), ...send(0xc0, 0), ...text('MU810'), 'l: bra l',
     // (a read gives the cycle before's byte: two, the second the flag)
     'put: clr 0x0604', 'busy: call wait', 'mov 0x0608, w2', 'call wait', 'mov 0x0608, w2', 'btsc w2, #7', 'bra busy', 'call wait',
     'mov w1, 0x0604', 'mov w0, 0x0608', 'return', 'wait: btsc 0x0603, #7', 'bra wait', 'return',
-  ]);
+  ];
+};
+const BLANK = ' '.repeat(16);
+
+test('#5506 the LCD on the parallel port: a program writes its two lines, waiting for its busy flag', () => {
+  const { node, b, texts } = board(lcdProgram(0x033c, 0x8303));
   node.run(20 * MS);
   assert.deepEqual(b.lcd.lines(), ['dsPIC33EP512    ', 'MU810           ']);
   assert.deepEqual(texts(), []);
+});
+
+test('#11227 the LCD takes nothing where its R/W and its E are not driven as its own: Master Mode 2, a strobe off or active low; said once', () => {
+  for (const [what, pmmode, pmcon] of [
+    ['Master Mode 2, active low (the examples\' before)', 0x023c, 0x8300], ['Master Mode 2, active high', 0x023c, 0x8303],
+    ['Master Mode 1, both active low', 0x033c, 0x8300], ['its E active low', 0x033c, 0x8301], ['its R/W the other way', 0x033c, 0x8302],
+    ['no R/W', 0x033c, 0x8203], ['no E', 0x033c, 0x8103],
+  ]) {
+    const { node, b, texts } = board(lcdProgram(pmmode, pmcon));
+    node.run(20 * MS);
+    assert.deepEqual(b.lcd.lines(), [BLANK, BLANK], what);
+    assert.deepEqual(texts(), ['the LCD takes nothing from the parallel port: its R/W is on PMRD and its E on PMWR, Master Mode 1 with both enabled and active high (PMMODE\'s MODE 11; PMCON\'s PTWREN, PTRDEN, WRSP and RDSP)'], what);
+  }
 });
 
 test('#5506 the EEPROM: written and read back on SPI2\'s own pins, its CS on RD12', () => {

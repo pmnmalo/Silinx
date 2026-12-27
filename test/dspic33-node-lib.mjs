@@ -16,7 +16,7 @@ const text = (s) => [...s].flatMap((c) => send(c.charCodeAt(0), 1));
 /** Its LCD written; then D4 (RA1) lit, D3 (RA0) while S3 (RD6) is pressed, D5 (RA2) as RD13 is from outside. */
 export const showHex = () => dspicHex([
   'clr 0x0e0e', 'clr 0x0e3e', 'clr 0x0e4e', 'clr 0x0e1e', 'clr 0x0e00', 'clr 0x0e04', 'bset 0x0e04, #1',
-  ...reg(0x60c, 1), ...reg(0x602, 0x0200 | (15 << 2)), ...reg(0x600, 0x8300),
+  ...reg(0x60c, 1), ...reg(0x602, 0x0300 | (15 << 2)), ...reg(0x600, 0x8303),
   ...send(0x38, 0), ...send(0x0c, 0), ...send(6, 0), ...send(1, 0), ...text('Silinx dsPIC33'), ...send(0xc0, 0), ...text('Explorer 16/32'),
   'loop: btss 0x0e32, #6', 'bset 0x0e04, #0', 'btsc 0x0e32, #6', 'bclr 0x0e04, #0',
   'btss 0x0e32, #13', 'bclr 0x0e04, #2', 'btsc 0x0e32, #13', 'bset 0x0e04, #2', 'bra loop',

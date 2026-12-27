@@ -2,12 +2,15 @@
 // a write cycle, a read of it gives the last cycle's byte and starts a read cycle (so the first one's is stale), at PMADDR's address on the
 // lines PMAEN enables, its chip selects as CSF has them, the address moved after each cycle (INCM); MODE16 two bytes a cycle, the low one
 // first; BUSY for the cycle's time (WAITB, WAITM, WAITE), IRQ 45 at its end with IRQM 01. A device on the bus (the Explorer 16/32's LCD,
-// pmp.attach, as the PIC24's pmp.js) answers its cycles, those whose strobe is enabled (PTWREN, PTRDEN).
+// pmp.attach, as the PIC24's pmp.js) answers its cycles, those whose strobe is enabled (PTWREN, PTRDEN); one with a direction
+// and an enable (`rwE`, an LCD's R/W on PMRD and E on PMWR) only those of Master Mode 1, both active high (WRSP, RDSP): in
+// Master Mode 2 PMRD, high in a write, is its R/W saying a read (#11227).
 //
 // Not modelled: the slave modes and the multiplexed addresses (ADRMUX), said; the strobes' waveforms, their polarities, PMBE.
 
 const PMCON = 0x0600, PMMODE = 0x0602, PMADDR = 0x0604, PMDOUT2 = 0x0606, PMDIN1 = 0x0608, PMDIN2 = 0x060a, PMAEN = 0x060c, PMSTAT = 0x060e, IRQ = 45;
-const PMPEN = 0x8000, PTWREN = 0x0200, PTRDEN = 0x0100, BUSY = 0x8000, MODE16 = 0x0400;
+const PMPEN = 0x8000, PTWREN = 0x0200, PTRDEN = 0x0100, WRSP = 2, RDSP = 1, BUSY = 0x8000, MODE16 = 0x0400;
+const RW_E = "the LCD takes nothing from the parallel port: its R/W is on PMRD and its E on PMWR, Master Mode 1 with both enabled and active high (PMMODE's MODE 11; PMCON's PTWREN, PTRDEN, WRSP and RDSP)";
 
 export class DspPmp {
   constructor(mcu) {
@@ -28,7 +31,8 @@ export class DspPmp {
     return (waitm ? ((m >> 6) & 3) + 1 + waitm + 1 + (m & 3) + 1 : 1) / this.mcu.fpb;
   }
 
-  /** A device on chip select cs (1, 2, or 'any': its strobe any cycle's): its write(address, byte) and read(address) -> byte. */
+  /** A device on chip select cs (1, 2, or 'any': its strobe any cycle's): its write(address, byte) and read(address) -> byte;
+   *  rwE: it has a direction (PMRD) and an enable (PMWR), active high, not two strobes. */
   attach(cs, device) { this.devices.push({ cs, ...device }); }
 
   check() {
@@ -66,11 +70,15 @@ export class DspPmp {
   // a byte on the bus: to the devices selected, by the strobe when it is enabled
   cycle(addr, v) {
     const con = this.mcu.get(PMCON), csf = (con >> 6) & 3, strobe = this.mode === 3 ? PTWREN | PTRDEN : v == null ? PTRDEN : PTWREN;
-    if ((con & strobe) !== strobe) return 0;
+    const strobed = (con & strobe) === strobe, rwE = strobed && this.mode === 3 && (con & (WRSP | RDSP)) === (WRSP | RDSP);
     const selected = (cs) => cs === 'any' || (cs === 2 && (csf === 1 || csf === 2) && addr & 0x8000) || (cs === 1 && csf === 2 && addr & 0x4000);
     const lines = csf === 2 ? 0x3fff : csf === 1 ? 0x7fff : 0xffff, at = addr & this.mcu.get(PMAEN) & lines;
     let d = 0;
-    for (const dev of this.devices) if (selected(dev.cs)) { if (v == null) d = dev.read?.(at) ?? 0; else dev.write?.(at, v); }
+    for (const dev of this.devices) if (selected(dev.cs)) {
+      if (dev.rwE && !rwE) this.mcu.cpu.say('warning', RW_E, 'pmp-lcd');
+      else if (!strobed) continue;
+      else if (v == null) d = dev.read?.(at) ?? 0; else dev.write?.(at, v);
+    }
     return d & 0xff;
   }
 

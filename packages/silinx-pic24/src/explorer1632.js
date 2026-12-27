@@ -50,9 +50,10 @@ export class Explorer1632 {
     this.connectEeprom();
   }
 
-  // the LCD on the PMP: no chip select (its E the write strobe of any cycle), RS on PMA0
+  // the LCD on the PMP: no chip select (its E the write strobe of any cycle), RS on PMA0; `rwE`: its R/W on PMRD and its E on
+  // PMWR, which a dsPIC33's port must drive so (dspic/pmp.js)
   connectLcd() {
-    this.dev.pmp.attach('any', { write: (a, v) => this.lcd.write(a & 1, v), read: (a) => this.lcd.read(a & 1) });
+    this.dev.pmp.attach('any', { rwE: true, write: (a, v) => this.lcd.write(a & 1, v), read: (a) => this.lcd.read(a & 1) });
   }
 
   // the 25LC256 on SPI: it hears an SPI module whose SCK, SDO and SDI the program maps to its pins (PPS), while CS
