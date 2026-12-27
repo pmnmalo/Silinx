@@ -219,20 +219,22 @@ function rootLayout(benchText, pj, files) {
 }
 
 // a single device's board, device and PS put on its bench part (#7892, format 5: core/device-settings.js DEVICE_FIELDS), its
-// description first (its version kept before), then its part: null (nothing to move), or its result
+// description first (its version kept before), then its part; of a project of today, its logic analyzer's
+// settings alone, in its silinx.json till #11281: null (nothing to move), or its result
 async function deviceStep(io) {
-  if ((io.version ? await io.version() : 1) >= 5 || !io.files.includes(BENCH_PATH)) return null;
+  const today = (io.version ? await io.version() : 1) >= 5;
+  if ((today && !io.project.capture) || !io.files.includes(BENCH_PATH)) return null;
   const bench = await io.read(BENCH_PATH).catch(() => null);
   // (a single device's only: a multi-device project's description in format 6, formatStep, #7925)
   let model = null;
   try { model = JSON.parse(bench ?? ''); } catch { /* none */ }
-  if (!model || !Array.isArray(model.parts) || !settingsPart(model)) return null;
-  const split = benchFromProject(io.project, bench);
-  if (!split || !DEVICE_FIELDS.some((k) => k in io.project && !(k in split.json))) return null;
+  if (!model || !Array.isArray(model.parts) || !settingsPart(model) || (today && settingsPart(model).capture)) return null;
+  const split = benchFromProject(io.project, bench), moved = today ? ['capture'] : DEVICE_FIELDS;
+  if (!split || !moved.some((k) => k in io.project && !(k in split.json))) return null;
   await io.keepVersion();
   await io.writeProject(split.json, { kept: true });
   if (split.bench) await io.writeFile(BENCH_PATH, split.bench);
-  return { migrated: [], removed: [], refused: null, moved: `Project "${io.name}": its device's settings (${DEVICE_FIELDS.filter((k) => k in io.project && !(k in split.json)).join(', ')}) on its bench's part, ${BENCH_PATH}, its version before kept.` };
+  return { migrated: [], removed: [], refused: null, moved: `Project "${io.name}": its device's settings (${moved.filter((k) => k in io.project && !(k in split.json)).join(', ')}) on its bench's part, ${BENCH_PATH}, its version before kept.` };
 }
 
 // format 6 (#7925): the project's description without what its bench says it is, its top, profile, board and device

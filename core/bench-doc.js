@@ -3,7 +3,7 @@
 // check is core/bench-check.js. Isomorphic module (browser + Node).
 //
 //   { format: 'silinx-system', version: 2, name,
-//     nodes: [ { id, kind: 'fpga', module, board, variant?, constraints?: <its constraints file, in its folder>, ps?: <a Zynq
+//     nodes: [ { id, kind: 'fpga', module, board, variant?, constraints?: <its constraints file, in its folder>, capture?: <its logic analyzer's settings, core/capture-settings.js, #11281>, ps?: <a Zynq
 //                board's PS's program, a .c of its folder's ps/, #4686>, psClocks?: { cpu, fclk0 } <its PS's clocks, Hz, #5896>, psMem?: 'ddr' <its PS's program in its board's DDR, #4692>, psFn?: <its program's function in the PL, its HLS source, #9246>, psMap?: <its PS–PL register map,
 //                an AXI4-Lite .regs.json of its folder, #4688>, psEmio?: { <line>: <a board's pin, 'led[0]'> } <its PS's GPIO over EMIO, #9245>, lang, interfaces, x, y }
 //              { id, kind: 'mcu', board: 'arduino-uno' | 'arduino-nano' | 'arduino-mega' | 'arduino-leonardo' | 'arduino-pro-mini' | 'arduino-pro-mini-3v3' | 'pro-micro' | 'pro-micro-3v3' | 'explorer-1632' | 'picdem2plus' | 'picdem4' | 'pico' | 'pico-w' | 'pico2' | 'pico2-w' | 'esp32-devkitc' | 'esp32-c3-devkitm' | 'esp32-s3-devkitc' | 'microbit-v2' | 'nucleo-f401re' | 'nucleo-f446re' | 'bluepill' | 'blackpill' | 'msp-exp430g2et' | 'msp-exp430fr2433', firmware: <a .hex / .elf of the project; a Pico's .py>, runtime?: 'circuitpython', mcu?: <the chip in its board's socket when it is not the board's own, a PICDEM 4's, #10068>, lang, usb, interfaces, x, y }
@@ -33,6 +33,7 @@ import { isName } from './ident.js';
 import { LANG_NAMES, nodeLangs, baseLang, langError } from './bench-layout.js';
 import { boardKind, mcuBoard, mcuType, MCU_BOARDS } from './boards-mcu.js';
 import { normalUsb } from './usb-id.js';
+import { captureOf } from './capture-settings.js';
 import { MCU_CHIP_BOARDS } from './mcu-chip-index.js';
 import { flattenBench } from './bench-flatten.js';
 
@@ -136,6 +137,7 @@ function normalNode(n) {
     // of before or an edit's, kept until it is saved: core/bench-constraints.js pinsToConstraints)
     if (n.constraints) out.constraints = String(n.constraints);
     if (n.pins && typeof n.pins === 'object' && Object.keys(n.pins).length) out.pins = { ...n.pins };
+    if (captureOf(n.capture)) out.capture = structuredClone(n.capture);   // (its logic analyzer's settings, #11281; none: no capture)
     // (a Zynq board's processing system's program, #4686: core/zynq-ps.js)
     if (n.ps) out.ps = String(n.ps);
     // (its PS's clocks of its own, #5896: core/zynq-ps-clocks.js)
@@ -262,7 +264,7 @@ const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
  *  language: the Pico's MicroPython). Here, as the circuit's normal form keeps a part's node settings on the page's
  *  start-up (#6440). */
 const PART_KINDS = {
-  fpga: { props: ['module', 'variant', 'speed', 'constraints', 'pins', 'ps', 'psEngine', 'psClocks', 'psMem', 'psMap', 'psFn', 'psEmio', 'lang', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
+  fpga: { props: ['module', 'variant', 'speed', 'constraints', 'pins', 'capture', 'ps', 'psEngine', 'psClocks', 'psMem', 'psMap', 'psFn', 'psEmio', 'lang', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
   mcu: { props: ['firmware', 'runtime', 'mcu', 'lang', 'modules', 'usb', 'interfaces'], board: true, mcu: true,
     interfaces: (board, mcu) => { const b = nodeMcuBoard({ board, mcu }); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
     lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },

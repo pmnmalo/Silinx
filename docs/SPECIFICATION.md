@@ -5344,7 +5344,8 @@ shows the bench's tree where it said "No top module is set":
   View RTL Schematic, View Technology Schematic, Check Syntax, View C Model (none for a C source) and View Synthesis Report;
   Implement Design, with Translate, Map, Place & Route (Generate Post-Place & Route Static Timing, Generate Text Power Report,
   Back-annotate Pin Locations, View Implemented Design (FPGA)) and View Static Timing Report; Generate Programming File; Configure Target Device, with Manage Configuration
-  Project (iMPACT), disabled there: its page is a lone FPGA's. Another family's are its toolchain's, as when it is alone. Each acts
+  Project (iMPACT), disabled there: its page is a lone FPGA's; on a family with the logic analyzer, Analyze Design Using the Logic
+  Analyzer, with Logic Analyzer Settings and View the Last Capture. Another family's are its toolchain's, as when it is alone. Each acts
   on its own device: its views open its own build's (`build/nodes/<id>/build/`), in documents of its own, though another device
   has a module of the same name; View Technology Schematic runs its Synthesize first when it is not up to date, View Implemented
   Design its Implement Design, asked first. Each has its own device's state, right after its name: this session's run, else its last
@@ -5361,7 +5362,14 @@ shows the bench's tree where it said "No top module is set":
   not: the build says the compiler's errors itself.
   Translate and Map run alone, as Place & Route does; Back-annotate Pin Locations (the Xilinx families') reads the device's own
   constraints file. A device beside others is on a board, whose build refuses a port with no pin and says which (I/O Pin Planning gives it
-  one): so there it finds every port with its pin, says it and writes nothing. Not on a bench of several yet: the logic analyzer's;
+  one): so there it finds every port with its pin, says it and writes nothing.
+  The logic analyzer is each device's own (#11281): its settings are on the bench, on the device's part beside its constraints
+  (`capture`: probes, clock, depth, pre, trigger), so they follow the device when it is renamed or taken off; its build alone has its core, and is
+  out of date when they change (`its logic analyzer changed since its last build`); its capture is read from its own board, the one
+  its USB id or its serial number says, never another of its kind taken silently, and is kept in `build/nodes/<id>/capture.json`
+  through its next builds. A device alone keeps its settings the same way, its capture in `build/capture.json`. A single
+  device's project with `capture` in its `silinx.json` has it moved to the device's part as it opens, its version before kept; in a
+  project of several devices, whose every FPGA was built with it, it is no longer read: each device's settings are its own;
 - a co-design device's (a Zynq's) logic list as any FPGA's, then its processor's, a **PS** (Cortex-A9) row with its processes: Compile PS
   Program, Run PS Program, Download BOOT.bin (the browser edition's; the local server leaves it in the build folder) and Write PYNQ
   Overlay, each with its device's state (#11281); there when it has a PS program, the same alone on the bench and beside others;

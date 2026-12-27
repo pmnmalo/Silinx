@@ -1,0 +1,92 @@
+// The logic analyzer of an FPGA of a bench of several (#11281), by the MCP: two Basys2, each its own top, its own settings (on the
+// bench, beside its constraints), its own board, found by its USB serial number (adepttool's stand-ins: each board its own core),
+// and its own capture, build/nodes/<id>/capture.json, kept by its next build; the refusals. (Python 3 needed for the capture.)
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { scratchEnv } from './server-helpers.js';
+
+const fixture = (f) => fileURLToPath(new URL(`./fixtures/${f}`, import.meta.url));
+const PY = ['python3', 'python'].map((c) => spawnSync(c, ['-c', 'import sys; print(sys.executable if sys.version_info[0] == 3 else "")'], { encoding: 'utf8' }).stdout?.trim()).find(Boolean) || '';
+const skip = (!PY && 'no Python 3 here') || (process.platform === 'win32' && 'the USB listing\'s stand-in is a script');
+const tmp = await scratchEnv('silinx-capture-node-');
+after(() => { delete process.env.SILINX_ILA_STUB; fs.rmSync(tmp, { recursive: true, force: true }); });
+fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ mode: 'silinx', paths: { adepttool: fixture('adepttool-stub'), adepttoolPython: PY,
+  'usb-devices': fixture('usb-devices-stub/usb-devices'), 'arduino-cli': path.join(tmp, 'none') } }));
+const { handle } = await import('../server/mcp.js');
+const P = await import('../server/projects.js');
+let id = 0;
+const call = async (name, args) => {
+  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  return { text: r.content[0].text, data: r.structuredContent, isError: !!r.isError };
+};
+const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, `${name}: ${r.text}`); return r; };
+const top = (n) => `module top(input clk, output led);\n  reg [${n - 1}:0] count = 0;\n  always @(posedge clk) count <= count + 1'b1;\n  assign led = count[${n - 1}];\nendmodule\n`;
+const UCF = 'NET "clk" LOC = "B8";\nNET "led" LOC = "M5";\n';
+const BENCH = 'bench.circ.json', SERIAL = { aa: '10146A2B3C4E', bb: '10146A2B3C4D' };   // (aa's board is the second adepttool lists)
+const partsOf = async (name) => Object.fromEntries(JSON.parse(await P.readFile(name, BENCH)).parts.map((p) => [p.label, p]));
+const board = { vendor: '1443', product: '0007', name: 'Digilent Basys2' };
+const connect = (n) => fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'usb-devices.json'), JSON.stringify(Array.from({ length: n }, () => board)));
+const core = (width, from) => ({ width, depth: 16, fill: 2, samples: Array.from({ length: 16 }, (_, k) => (from + k).toString(16)) });
+const CAP = { probes: ['count'], clock: 'clk', depth: 16, pre: 2 };
+
+async function two(name) {
+  await ok('new_project', { name, start: 'multi' });
+  await ok('edit_circuit', { project: name, path: BENCH, operations: ['aa', 'bb'].map((label, i) => ({ op: 'add', type: 'fpga-basys2', at: [i * 300, 0], label })) });
+  for (const [node, n] of [['aa', 4], ['bb', 5]]) {
+    await ok('write_file', { project: name, path: `${node}/constraints/top.ucf`, text: UCF });
+    await ok('write_file', { project: name, path: `${node}/top.v`, text: top(n) });
+    await ok('set_top', { project: name, node, top: 'top' });
+  }
+  await P.trustProject(name);
+}
+
+test('#11281 capture_settings with node: each device its own, on the bench; shown, changed, cleared; refused', async () => {
+  await two('set');
+  assert.equal((await call('capture_settings', { project: 'set' })).text, 'capture_settings: node: the FPGA of the bench whose logic analyzer it is (its label)');
+  assert.equal((await ok('capture_settings', { project: 'set', node: 'aa' })).text, 'set, aa: no capture (capture_settings with probes, clock and depth adds one).');
+  const r = await ok('capture_settings', { project: 'set', node: 'aa', ...CAP });
+  assert.equal(r.text.split('\n')[0], 'Capture: count (4 bits); 4 bits x 16 samples on clk, 2 before the trigger: the first sample.');
+  assert.equal((await ok('capture_settings', { project: 'set', node: 'bb', ...CAP })).data.width, 5, 'its own design');
+  await ok('capture_settings', { project: 'set', node: 'aa', depth: 32 });
+  let parts = await partsOf('set');
+  assert.deepEqual([parts.aa.capture.depth, parts.bb.capture.depth, 'capture' in await P.readProject('set')], [32, 16, false]);
+  await ok('capture_settings', { project: 'set', node: 'aa', clear: true });
+  parts = await partsOf('set');
+  assert.deepEqual(['capture' in parts.aa, parts.bb.capture.depth], [false, 16]);
+  assert.match((await call('capture_settings', { project: 'set', node: 'zz' })).text, /zz/);
+  assert.equal((await call('capture', { project: 'set', node: 'aa' })).text, 'capture: the device aa has no capture (capture_settings sets one, then Implement and program the board)');
+});
+
+test('#11281 capture with node: its own board by its USB serial number, its own file, kept by its next build', { skip, timeout: 600000 }, async () => {
+  await two('cap');
+  const bench = JSON.parse(await P.readFile('cap', BENCH));
+  for (const p of bench.parts) p.usb = { serial: SERIAL[p.label] };
+  await P.writeFile('cap', BENCH, JSON.stringify(bench));
+  for (const node of ['aa', 'bb']) await ok('capture_settings', { project: 'cap', node, ...CAP });
+  connect(2);
+  process.env.SILINX_ILA_STUB = JSON.stringify({ boards: 2, cores: [core(5, 1), core(4, 0)] });
+  const a = await ok('capture', { project: 'cap', node: 'aa', timeout_s: 5 }), b = await ok('capture', { project: 'cap', node: 'bb', timeout_s: 5 });
+  assert.match(a.text, /Saved in build\/nodes\/aa\/capture\.json\./);
+  assert.doesNotMatch(a.text + b.text, /WARNING|ERROR/);
+  assert.deepEqual([a.data.probes[0].samples.slice(0, 2), b.data.probes[0].samples.slice(0, 2)], [['0x0', '0x1'], ['0x1', '0x2']]);
+  const file = (node) => path.join(P.projectDir('cap'), 'build', 'nodes', node, 'capture.json');
+  assert.deepEqual(['aa', 'bb'].map((n) => JSON.parse(fs.readFileSync(file(n), 'utf8')).probes[0].width), [4, 5]);
+  assert.equal(fs.existsSync(path.join(P.projectDir('cap'), 'build', 'capture.json')), false);
+  // (its next build keeps its last capture, and inserts its own core alone)
+  await ok('capture_settings', { project: 'cap', node: 'bb', clear: true });
+  const kept = fs.readFileSync(file('aa'), 'utf8');
+  const built = [];
+  for (const node of ['aa', 'bb']) built.push((await ok('run_process', { project: 'cap', process: 'synthesize', node })).text);
+  assert.deepEqual(built.map((t) => t.split('\n').filter((l) => /WARNING|ERROR|Logic analyzer/.test(l))), [['Logic analyzer: count[4]; 4 bits x 16 samples on clk, 2 before the trigger (the first sample); no block RAM (distributed RAM), read over JTAG USER1 (BSCAN_SPARTAN3).'], []]);
+  assert.equal(fs.readFileSync(file('aa'), 'utf8'), kept);
+  // its board not connected: said, no other board read
+  connect(1);
+  process.env.SILINX_ILA_STUB = JSON.stringify({ boards: 1, cores: [core(5, 1)] });
+  assert.match((await call('capture', { project: 'cap', node: 'aa' })).text, /^capture: aa: no board connected for it \(Digilent Basys2, USB 1443, serial 10146A2B3C4E\)/);
+  connect(0);
+  assert.match((await call('capture', { project: 'cap', node: 'aa' })).text, /^capture: aa: no board connected for it /);
+});

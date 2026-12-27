@@ -26,7 +26,6 @@ const marks = (page, id) => page.eval((n) => Object.fromEntries([...document.que
 const run = (page, id) => page.eval((p) => document.querySelector(`#procs li[data-proc="${p}"] > .row`).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), id);
 const shown = (page, id) => page.waitFor((p) => document.querySelector(`#procs li[data-proc="${p}"]`), [id], { what: id });
 const active = (page, id, what) => page.waitFor((x) => window.Silinx.active?.id === x, [id], { what: what ?? id, timeout: 60000 });
-const OWED = ['Analyze Design Using the Logic Analyzer', 'Logic Analyzer Settings', 'View the Last Capture'];   // (#11281's part 4)
 const BUILT = { 'Synthesize - Yosys': 'ok', 'Implement Design': 'ok', Translate: 'ok', Map: 'ok', 'Place & Route': 'ok' };
 
 uiTest('#11281 two Basys2, each its own top: a device alone\'s processes under each, each its own build\'s, documents and marks; Portuguese', E, async (page) => {
@@ -47,7 +46,7 @@ uiTest('#11281 two Basys2, each its own top: a device alone\'s processes under e
     await shown(page, `impl-top-${id}`);
     const d = await under(page, `impl-top-${id}`);
     assert.deepEqual([d.name, d.bold], ['top', true], id);
-    assert.deepEqual(d.rows, alone.rows.filter((r) => !OWED.includes(r.trim())), id);
+    assert.deepEqual(d.rows, alone.rows, id);
     assert.deepEqual(await marks(page, id), {}, id);
   }
   // bb's syntax and its RTL schematic: its own module's, its mark alone
@@ -150,7 +149,7 @@ uiTest('#11281 a Zynq\'s logic and its processor\'s processes, the same alone an
     }, dev);
   };
   const alone = await list('ZynqAlone', 'gpio-zynq', null), beside = await list('ZynqBeside', 'uart-zynq', 'zybo');
-  assert.deepEqual(beside.pl, alone.pl.filter((l) => !OWED.includes(l)));
+  assert.deepEqual(beside.pl, alone.pl);
   assert.deepEqual([alone.ps, alone.row, alone.after], [['Compile PS Program', 'Run PS Program', 'Write PYNQ Overlay'], 'PS(Cortex-A9)', 'impl-top']);
   assert.deepEqual([beside.ps, beside.row, beside.after], [alone.ps, alone.row, 'impl-top-zybo']);
   // (the server's answer stood in: a run that fails, its row's state)

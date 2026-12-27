@@ -20,7 +20,7 @@ const store = {
 let TOKEN = store.get();
 // the capture's body as the server takes it (server/http-errors.js's CAPTURE_BODY, #4753): its own options only, not
 // the core's spec, probes, top and clock the page gives the browser edition's capture (web/js/api-local.js, #5128)
-export const captureBody = ({ arm, timeoutS, device } = {}) => ({ arm, timeoutS, device });
+export const captureBody = ({ arm, timeoutS, device, node } = {}) => ({ arm, timeoutS, device, ...(node == null ? {} : { node }) });
 const READY = (async () => {
   let m;
   try { m = /^#(token|code)=([\w-]+)$/.exec(location.hash); } catch { return; }

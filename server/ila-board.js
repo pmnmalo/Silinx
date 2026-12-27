@@ -19,6 +19,22 @@ import { isTrusted, untrustedMessage } from '../core/trust.js';
 
 const ILA_SCAN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'ila-scan.py');
 const CAPTURE_FILE = 'build/capture.json';
+/** Where the last capture is: a device alone's; the bench's device `node`'s, in its own build folder (#11281). */
+const captureFile = (node = null) => (node == null ? CAPTURE_FILE : `build/nodes/${node}/capture.json`);
+/** The project a capture is of: `pj` itself, or the bench's device `node` as it is built (its module the top, its settings). */
+export async function captureProjectOf(name, pj, node = null) {
+  if (node == null) return pj;
+  const { nodeBuild } = await import('./bench-implement.js'), b = await nodeBuild(name, node);
+  if (!b.module) throw new P.HttpError(400, `${node}: an FPGA with no module`);
+  return { ...b.project, boardVariant: b.variant };
+}
+/** The sources the capture's design is elaborated from: a device's own modules (#10562), the bench's device `node`'s those of its build. */
+export async function captureSources(name, pj, node = null) {
+  const { viewSourcesOf } = await import('./mcp-util.js');
+  const D = await import('../core/device-sources.js');
+  if (node == null) return D.nodeSources(pj, await viewSourcesOf(name, pj, false));
+  return D.deviceSources((await viewSourcesOf(name, await P.readProject(name), false)).filter(s => D.inBuildOf(s.path, node)), node);
+}
 
 /** The link through adepttool (its Python and modules: cfg's paths, as the programmer's). */
 export async function boardLink(spec, { cfg = null, device = 0 } = {}) {
@@ -54,15 +70,14 @@ export async function boardLink(spec, { cfg = null, device = 0 } = {}) {
 }
 
 /** The capture core's spec of a project: its capture settings on its design, as Implement inserts it. */
-async function captureSpecOf(name, pj) {
-  const { viewSourcesOf } = await import('./mcp-util.js');
+async function captureSpecOf(name, pj, node) {
   const { compile, elaborate } = await import('../core/compile.js');
   const { primitiveSources } = await import('../core/unisim.js');
   const { planInsertion } = await import('../core/ila-insert.js');
   const { findPart } = await import('./devices.js');
-  if (!pj.capture) throw new Error(`the project '${name}' has no capture (capture_settings sets one, then Implement and program the board)`);
+  if (!pj.capture) throw new Error(`${node == null ? `the project '${name}'` : `the device ${node}`} has no capture (capture_settings sets one, then Implement and program the board)`);
   if (!pj.top) throw new Error(`the project '${name}' has no top module`);
-  const srcs = (await import('../core/device-sources.js')).nodeSources(pj, await viewSourcesOf(name, pj, false));   // (its device's modules, #10562)
+  const srcs = await captureSources(name, pj, node);
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   const design = elaborate(lib, pj.top);
   const family = findPart(pj.device?.part)?.family || 'spartan3e';
@@ -73,13 +88,13 @@ async function captureSpecOf(name, pj) {
 
 /**
  * A capture of a project's design on its board: arm (unless arm is false), wait for the trigger (timeoutMs), read it,
- * save it (build/capture.json). link: one given (the tests'), else boardLink's. Returns { capture, file, spec, probes }.
+ * save it (captureFile's). node: a bench's device's, on its own board. link: one given (the tests'), else boardLink's. Returns { capture, file, spec, probes }.
  */
-export async function captureProject(name, { arm = true, timeoutMs = 10000, device = 0, log = () => {}, link = null } = {}) {
+export async function captureProject(name, { arm = true, timeoutMs = 10000, node = null, device = null, log = () => {}, link = null } = {}) {
   const { runCapture, captureRecord, captureLinkError } = await import('../core/ila-link.js');
   const { captureClockText } = await import('../core/ila-insert.js');
-  const pj = await P.readProject(name);
-  const { spec, probes } = await captureSpecOf(name, pj);
+  const pj = await captureProjectOf(name, await P.readProject(name), node), file = captureFile(node);
+  const { spec, probes } = await captureSpecOf(name, pj, node);
   const own = !link;
   if (own && captureLinkError(spec.family)) throw new Error(captureLinkError(spec.family));
   // (the cable's tool runs on the board as the programming does: a project the user trusts only, #6921)
@@ -88,10 +103,11 @@ export async function captureProject(name, { arm = true, timeoutMs = 10000, devi
     const old = oldAdepttoolWarning(adepttoolPaths(await loadConfig()).src, pj.board);
     if (old) log(old);
   }
-  link ||= await boardLink(spec, { device });
+  // (a bench's device's: the board its USB id says, #11281)
+  link ||= await boardLink(spec, { device: device ?? (node == null ? 0 : await (await import('./bench-program.js')).adeptBoardOf(name, node)) });
   let cap;
   try { cap = await runCapture(link, spec, { arm, timeoutMs, log }); } finally { if (own) await link.close(); }
   const capture = captureRecord({ top: pj.top, clock: captureClockText(pj.capture), spec, probes, cap });
-  await writeOwn(P.projectDir(name), CAPTURE_FILE, `${JSON.stringify(capture, null, 1)}\n`);   // (no link followed, #6931)
-  return { capture, file: CAPTURE_FILE, spec, probes };
+  await writeOwn(P.projectDir(name), file, `${JSON.stringify(capture, null, 1)}\n`);   // (no link followed, #6931)
+  return { capture, file, spec, probes };
 }

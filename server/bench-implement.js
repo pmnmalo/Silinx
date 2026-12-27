@@ -23,7 +23,7 @@ import { constraintsTexts } from './bench-constraints.js';
 import { takeBuildRecord, writeBuildRecord } from './bench-plan.js';
 import { builtTop, psAloneName, psTopName } from '../core/project-devices.js';
 import { nodePlTop } from '../core/zynq-pl-build.js';
-import { readOwn } from './own-files.js';
+import { readOwn, writeOwn } from './own-files.js';
 import { benchTexts } from './bench-texts.js';
 import { buildFolder } from './build-folder.js';
 import { deviceLibraryFiles, withLibraryFiles } from '../core/library-hdl.js';
@@ -62,7 +62,7 @@ const buildDirOf = node => `${nodeDir(node.id)}/build`;
  *  project's path), module (its own top, or null) }; refused as nodeReports. */
 export async function nodeBuild(name, id) {
   const { pj, node } = await nodeOf(name, id), project = nodeProject(pj, node, nodeConstraintsPath(node));
-  return { project: node.module ? project : { ...project, top: builtTop(project) || psTopName(psAloneName(node)) }, dir: buildDirOf(node), module: node.module || null };
+  return { project: node.module ? project : { ...project, top: builtTop(project) || psTopName(psAloneName(node)) }, dir: buildDirOf(node), module: node.module || null, variant: node.variant };
 }
 
 /**
@@ -111,9 +111,12 @@ export async function implementOne(job, name, pj, node, steps, { checked = false
   // (what it is built from, for the System's build plan, #5489, and its netlist models, #9827: its sources as they are now,
   // the Library's too, #9572)
   const record = await takeBuildRecord(name, node, fpgaBuildSources(await P.fileTree(name), node, modules));
-  const dir = await buildFolder(name, nodeDir(node.id)), src = P.projectDir(name);
+  const dir = await buildFolder(name, nodeDir(node.id)), src = P.projectDir(name), captured = `${nodeDir(node.id)}/capture.json`;
+  // (its last capture kept, as a device alone's is, #11281: server/ila-board.js)
+  const capture = await readOwn(src, captured, 'utf8').catch(() => null);
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(dir, { recursive: true });
+  if (capture != null) await writeOwn(src, captured, capture);
   // (the node's folder alone, #5488: its files at their paths, another node's not built with it)
   const own = P.safeJoin(src, node.id);
   if (await fs.stat(own).then(st => st.isDirectory(), () => false)) await fs.cp(own, P.safeJoin(dir, node.id), { recursive: true });

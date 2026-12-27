@@ -83,6 +83,17 @@ export async function programPlan(name, { node = '*', chosen = {} } = {}) {
   return { sys, devices, steps };
 }
 
+/** The connected board of the FPGA `node` of the bench, as adepttool picks it (its index), for its logic analyzer (#11281): the one
+ *  its USB id says, as Program finds it; refused, said why, when it is not found or not told apart. */
+export async function adeptBoardOf(name, node) {
+  const { model } = await projectSystemOf(name), n = model.nodes.find(x => x.id === node), devices = await listUsbDevices();
+  const m = matchBoards(withSerials(model, localSerials(await P.readProject(name), name)), devices).nodes.find(x => x.id === node);
+  if (!m?.device) throw new P.HttpError(400, m?.message || `${node}: no board for it`);
+  const pick = toolBoard('adepttool', m.device), why = pick ? null : firstFoundRefusal('adepttool', nodeUsbIds(n), devices);
+  if (why) throw new P.HttpError(400, `${node}: ${why}`);
+  return Number(pick?.device ?? 0);
+}
+
 // the FPGA programmer of the node `n`'s board on this computer
 async function fpgaToolOf(n) {
   const { resolveOptions } = await import('./programmer.js');

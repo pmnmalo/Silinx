@@ -282,6 +282,9 @@ Device* (the Silinx toolchain):
    reads the samples back. They open in the waveform viewer, a wave for each signal watched, the cursor on the
    trigger. **View the Last Capture** opens it again (`build/capture.json`).
 
+On a bench of several devices each FPGA has its own logic analyzer, in its own processes: its settings, its board (told by
+its USB serial number when two are of one kind: *Identify…*) and its last capture (`build/nodes/<device>/capture.json`).
+
 Implement inserts the core on the Spartan-3E, the Spartan-6 and the 7-series; reading a capture on the board works on
 the Spartan-3E's boards only for now, the **Basys2** and the **Nexys2** (their Digilent Adept USB: over WebUSB in the
 browser, through adepttool on a local server).

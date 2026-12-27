@@ -81,7 +81,7 @@ test('#4700 a node\'s fields: by its kind, its pins merged and removed, a varian
   assert.deepEqual(changeNode(s, 'mcu', { board: 'esp32' }), { error: "no microcontroller board 'esp32': " + PROCESSOR_BOARDS_TEXT });
   assert.deepEqual(changeNode(s, 'mcu', { module: 'uart' }), { error: "mcu (Microcontroller) has no field 'module' (id, board, firmware, runtime, mcu, modules, usb, x, y, lang)" });
   assert.deepEqual(changeNode(s, 'term', { board: 'basys2' }), { error: "term (Serial terminal) has no field 'board' (id, x, y)" });
-  assert.deepEqual(changeNode(s, 'fpga', { firmware: 'a.hex' }), { error: "fpga (FPGA) has no field 'firmware' (id, module, board, variant, pins, constraints, ps, psEngine, psClocks, psMem, psMap, psFn, psEmio, vhdlStandard, verilogStandard, modules, usb, x, y, lang)" });
+  assert.deepEqual(changeNode(s, 'fpga', { firmware: 'a.hex' }), { error: "fpga (FPGA) has no field 'firmware' (id, module, board, variant, pins, constraints, capture, ps, psEngine, psClocks, psMem, psMap, psFn, psEmio, vhdlStandard, verilogStandard, modules, usb, x, y, lang)" });
   assert.deepEqual(changeNode(s, 'nope', {}), { error: "no device 'nope' on the bench" });
 });
 

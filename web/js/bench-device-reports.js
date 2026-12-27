@@ -39,13 +39,16 @@ const IMPACT = (id) => `${id}: iMPACT's page is a lone FPGA's: Configure Target 
  *  `c`: its module a C source, with no C model (#1530). */
 export function deviceProcesses(n, mark, { c = false } = {}) {
   const program = async () => (await import('./bench-program-ui.js')).runProgramNodes(n.id);
+  // (its board's USB asked for at the click, before any await, #4593)
+  const analyzer = async (what, ...a) => (await import('./capture-ui.js'))[what](...a);
+  const capture = () => { if (n.capture) api.usbPick?.({ op: 'capture', serial: n.usb?.serial ?? null }); return analyzer('runCaptureOnBoard', { id: n.id }); };
   const rows = fpgaRows(nodeTool(n), {
     node: n.id, module: !!n.module, mark,
     parts: { summary: { ...nodeSummaryRow(n.id), id: 'summary' }, constraints: { ...nodeConstraintsProcs(n), id: 'pins' } },
     runFlow: (steps) => view(n, 'flow')().then((run) => run(steps)),
     report: (label, r) => openToolReport(n.id, label, r),
     actions: { rtl: view(n, 'rtl'), tech: view(n, 'tech'), check: view(n, 'check'), ...(c ? {} : { cmodel: view(n, 'cmodel') }), trce: view(n, 'timing'), xpwr: view(n, 'power'), fpgaview: view(n, 'fpga'),
-      config: program, impact: program, pin2ucf: view(n, 'pins'), capture: program, 'capture-settings': program, 'capture-view': program },
+      config: program, impact: program, pin2ucf: view(n, 'pins'), capture, 'capture-settings': () => analyzer('captureSettings', n.id), 'capture-view': () => analyzer('openCaptureView', null, n.id) },
   });
   // (iMPACT's page takes the project's one FPGA: its row there, disabled, said why)
   const impact = (r) => (r.id === `impl-impact-${n.id}` ? { ...r, run: undefined, disabled: true, title: IMPACT(n.id) } : r.children ? { ...r, children: r.children.map(impact) } : r);

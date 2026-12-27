@@ -4,18 +4,18 @@
 // and width, the core's block RAMs against the device's), shown, changed or cleared; and the capture on the board
 // (server/ila-board.js captureProject: armed, its trigger waited for, read, saved in build/capture.json).
 import * as P from './projects.js';
-import { nodeSources } from '../core/device-sources.js';
-import { toolError, readProject, viewSourcesOf, PROJECT } from './mcp-util.js';
+import { toolError, readProject, PROJECT, STR } from './mcp-util.js';
+import { captureProjectOf, captureSources } from './ila-board.js';
 import { CAPTURE_TIMEOUT_S } from './http-errors.js';
 
 const OPS = ['=', '!=', 'rise', 'fall', 'change'];
 
 // the project's design elaborated (its top, the implementation view's sources) and its device's family and block RAMs
-async function designOf(name, pj) {
+async function designOf(name, pj, node) {
   if (!pj.top) throw toolError(`the project '${name}' has no top module (set_top): the capture's signals are the top's`);
   const { compile, elaborate } = await import('../core/compile.js');
   const { primitiveSources } = await import('../core/unisim.js');
-  const srcs = nodeSources(pj, await viewSourcesOf(name, pj, false));   // (its device's modules, #10562)
+  const srcs = await captureSources(name, pj, node);
   const lib = compile([...primitiveSources(srcs), ...srcs]);
   const design = elaborate(lib, pj.top);
   const errs = [...lib.errors, ...design.diags].filter(d => d.severity === 'error');
@@ -32,10 +32,10 @@ async function designOf(name, pj) {
 }
 
 // a capture's settings on the design: the probes, the block RAMs, the errors
-async function check(name, pj, settings) {
+async function check(name, pj, settings, node) {
   const { planInsertion, captureCost } = await import('../core/ila-insert.js');
   const { triggerText } = await import('../core/ila.js');
-  const { design, family, total } = await designOf(name, pj);
+  const { design, family, total } = await designOf(name, pj, node);
   const ins = planInsertion(design, settings, { family });
   const cost = ins.errors.length ? null : captureCost(ins.plan, total);
   const errors = [...ins.errors, ...(cost?.errors || [])];
@@ -54,6 +54,29 @@ async function boardClock(name, pj) {
   const c = boardClockOf(board);
   if (!c) throw toolError(`clock board: the board ${board.name} has no oscillator of a known period`);
   return c;
+}
+
+// the project's device whose capture it is: a bench's `node`, as it is built, else the project itself (#11281)
+const NODE = STR('An FPGA\'s label, on a bench of several: its own.');
+async function deviceOf(name, node) {
+  const pj = await readProject(name);
+  if (node === undefined) {
+    const { devicesApart } = await import('../core/project-devices.js');
+    if (!pj.top && devicesApart(pj)) throw toolError('node: the FPGA of the bench whose logic analyzer it is (its label)');
+    return pj;
+  }
+  try { return await captureProjectOf(name, pj, node); } catch (e) { throw toolError(e.message); }
+}
+// its settings written: on the bench's device, beside its constraints; a device alone's on its part too (core/device-settings.js)
+async function save(name, node, capture) {
+  if (node === undefined) return P.updateProject(name, p => ({ ...p, capture }));
+  const { projectSystemOf } = await import('./bench-plan.js');
+  const { changeNode } = await import('../core/bench-edit.js');
+  const { benchFileOf, readBenchModel, systemFileText } = await import('../core/bench-doc.js');
+  const { files } = await projectSystemOf(name), file = benchFileOf(files), old = await P.readFile(name, file), r = readBenchModel(old, { path: file, project: name });
+  const c = r.error ? r : changeNode(r.system, node, { capture });
+  if (c.error) throw toolError(c.error);
+  return P.writeFile(name, file, systemFileText(file, c.system, old));
 }
 
 const summary = (settings, r) => [
@@ -82,21 +105,22 @@ export const CAPTURE_TOOLS = [
         }, required: ['probe', 'op'], additionalProperties: false } },
       }, additionalProperties: false, description: 'The trigger; none: the first sample after the samples before it.' },
       clear: { type: 'boolean', description: 'Remove the capture: Implement then adds none.' },
+      node: NODE,
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, probes, clock, depth, pre, trigger, clear }) {
-      const pj = await readProject(name);
+    async run({ project: name, probes, clock, depth, pre, trigger, clear, node }) {
+      const pj = await deviceOf(name, node), its = node === undefined ? name : `${name}, ${node}`;
       const given = [probes, clock, depth, pre, trigger].some(x => x !== undefined);
       if (clear) {
         if (given) throw toolError('clear removes the capture: give no settings with it');
-        await P.updateProject(name, ({ capture, ...p }) => p);
-        return { text: `${name}: no capture (Implement adds no logic analyzer).`, data: { project: name, capture: null } };
+        await save(name, node, null);
+        return { text: `${its}: no capture (Implement adds no logic analyzer).`, data: { project: name, capture: null } };
       }
       const old = pj.capture || null;
       if (!given) {
-        if (!old) return { text: `${name}: no capture (capture_settings with probes, clock and depth adds one).`, data: { project: name, capture: null } };
-        const r = await check(name, pj, old);
-        if (r.errors.length) return { text: [`${name}: the capture no longer fits the design:`, ...r.errors].join('\n'), data: { project: name, capture: old, errors: r.errors } };
+        if (!old) return { text: `${its}: no capture (capture_settings with probes, clock and depth adds one).`, data: { project: name, capture: null } };
+        const r = await check(name, pj, old, node);
+        if (r.errors.length) return { text: [`${its}: the capture no longer fits the design:`, ...r.errors].join('\n'), data: { project: name, capture: old, errors: r.errors } };
         return { text: summary(old, r).join('\n'), data: dataOf(name, old, r) };
       }
       for (const c of trigger?.conditions || []) if (!OPS.includes(c.op)) throw toolError(`op: one of ${OPS.join(', ')}`);
@@ -108,9 +132,9 @@ export const CAPTURE_TOOLS = [
         ...(trigger !== undefined && { trigger: { combine: trigger.combine || 'and', conditions: trigger.conditions || [] } }) };
       if (settings.pre === undefined) settings.pre = 0;
       if (!settings.trigger) settings.trigger = { combine: 'and', conditions: [] };
-      const r = await check(name, pj, settings);
+      const r = await check(name, pj, settings, node);
       if (r.errors.length) throw toolError(r.errors.join('\n'));
-      await P.updateProject(name, p => ({ ...p, capture: settings }));
+      await save(name, node, settings);
       return { text: summary(settings, r).join('\n'), data: dataOf(name, settings, r) };
     },
   },
@@ -121,16 +145,17 @@ export const CAPTURE_TOOLS = [
       project: PROJECT,
       arm: { type: 'boolean', description: 'Arm a new capture (default true); false: wait for the one armed.' },
       timeout_s: { type: 'number', minimum: 0.1, maximum: CAPTURE_TIMEOUT_S, description: `How long to wait for the trigger (seconds, default 10, at most ${CAPTURE_TIMEOUT_S}).` },
-      device: { type: 'integer', minimum: 0, description: 'The Adept board\'s index when several are connected (default 0).' },
+      device: { type: 'integer', minimum: 0, description: 'The Adept board\'s index when several are connected (default 0; with node, the one its USB id says).' },
+      node: NODE,
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
-    async run({ project: name, arm = true, timeout_s: timeout = 10, device = 0 }, { link = null } = {}) {
-      await readProject(name);
+    async run({ project: name, arm = true, timeout_s: timeout = 10, device, node }, { link = null } = {}) {
+      await deviceOf(name, node);
       if (!(timeout > 0)) throw toolError('timeout_s: a number of seconds above 0');
       const { captureProject } = await import('./ila-board.js');
       const log = [];
       let r;
-      try { r = await captureProject(name, { arm, timeoutMs: timeout * 1000, device, log: l => log.push(l), link }); } catch (e) { throw toolError(e.message); }
+      try { r = await captureProject(name, { arm, timeoutMs: timeout * 1000, device, node, log: l => log.push(l), link }); } catch (e) { throw toolError(e.message); }
       const { capture: c } = r, at = c.trigger, from = Math.max(0, at - 2), to = Math.min(c.depth, at + 3);
       const around = c.probes.map(p => `  ${p.path}: ${p.samples.slice(from, to).map(v => BigInt(v).toString(10)).join(' ')}`);
       return {

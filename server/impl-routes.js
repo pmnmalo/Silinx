@@ -352,10 +352,10 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
   // the logic analyzer's capture on the board (#3176, server/ila-board.js: adepttool, the MCP tool capture's): a job, its
   // lines the run's, its result { capture, file }
   api.post('/projects/:p/capture', checkBody(CAPTURE_BODY), wrap(async req => {
-    const name = req.params.p, { arm = true, timeoutS = 10, device = 0 } = req.body || {};   // (checked: CAPTURE_BODY, #4753)
+    const name = req.params.p, { arm = true, timeoutS = 10, device, node } = req.body || {};   // (checked: CAPTURE_BODY, #4753)
     await Projects.readProject(name);
     const { captureProject } = await import('./ila-board.js');
-    const job = createJob('capture', async j => { const r = await captureProject(name, { arm, timeoutMs: timeoutS * 1000, device, log: l => j.log(l) }); return { capture: r.capture, file: r.file }; },
+    const job = createJob('capture', async j => { const r = await captureProject(name, { arm, timeoutMs: timeoutS * 1000, device, node, log: l => j.log(l) }); return { capture: r.capture, file: r.file }; },
       { meta: { project: name } });
     return { job: job.id };
   }));

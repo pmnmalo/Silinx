@@ -27,8 +27,9 @@ export const DEVICE_SETTINGS = Object.freeze({ top: 'module', constraints: 'cons
 
 /** silinx.json's device fields a single device's part holds too (#7892, format 5): its board (its part's type's; a chip's
  *  none), its device (its board's variant's, or its chip's, its speed grade the part's `speed` when it is not the
- *  device's first), its Zynq PS's program and clocks (`ps`, `psClocks`, as a System's FPGA node's). */
-export const DEVICE_FIELDS = Object.freeze(['board', 'device', 'ps', 'psClocks']);
+ *  device's first), its Zynq PS's program and clocks (`ps`, `psClocks`, as a System's FPGA node's), its logic analyzer's settings
+ *  (`capture`, #11281). */
+export const DEVICE_FIELDS = Object.freeze(['board', 'device', 'ps', 'psClocks', 'capture']);
 
 /** A single Zynq device's fields read from its part and never written from its project (#9683): its PS–PL register map, its
  *  program's function in the PL and its PS's EMIO lines (`psMap`, `psFn`, `psEmio`), and its program's memory (`psMem`, #4692), its bench's edits' alone (core/bench-edit.js). */
@@ -133,7 +134,7 @@ function partSettings(pj, part) {
   const pd = fields.length ? partDevice(part) : null;
   for (const k of fields) {
     if (k === 'board' || k === 'device') { if (pd) out[k] = pd[k]; }
-    else if (part[k] != null) out[k] = k === 'psClocks' ? { ...part[k] } : part[k];
+    else if (part[k] != null) out[k] = structuredClone(part[k]);
   }
   for (const k of missing) {
     const v = part[DEVICE_SETTINGS[k]];
@@ -182,7 +183,7 @@ function deviceOnPart(pj, json, m, part) {
   const pd = partDevice(part), set = {};
   if (pd && 'board' in pj && (pj.board ?? null) === pd.board) delete json.board;
   if (pd && 'device' in pj && samePart(pj.device, pd.device)) { delete json.device; set.speed = pj.device.speed && pj.device.speed !== pd.speed ? String(pj.device.speed) : null; }
-  for (const k of ['ps', 'psClocks']) if (k in pj) { delete json[k]; set[k] = pj[k] ?? null; }
+  for (const k of ['ps', 'psClocks', 'capture']) if (k in pj) { delete json[k]; set[k] = pj[k] ?? null; }
   if (!('top' in pj)) {
     if (!Object.keys(set).length) return { json, bench: null };
   } else Object.assign(set, { module: pj.top || '', constraints: pj.constraints || null, lang: pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl', vhdlStandard: String(pj.vhdlStandard ?? '') === '2008' ? '2008' : null, verilogStandard: pj.verilogStandard === 'sv' ? 'sv' : null });
@@ -198,7 +199,7 @@ function deviceOnPart(pj, json, m, part) {
  *  change of the top is one of its description's; a circuit's, its top (format 6, #7925: its bench's `module`). */
 export function benchSettingsKey(benchText) {
   const m = read(benchText), part = settingsPart(m);
-  if (part) return JSON.stringify([...Object.values(DEVICE_SETTINGS), 'type', 'variant', 'speed', 'ps', 'psClocks', ...PART_FIELDS].map((k) => part[k] ?? null));
+  if (part) return JSON.stringify([...Object.values(DEVICE_SETTINGS), 'type', 'variant', 'speed', 'ps', 'psClocks', 'capture', ...PART_FIELDS].map((k) => part[k] ?? null));
   return m && typeof m.module === 'string' && m.module ? JSON.stringify({ module: m.module }) : '';
 }
 

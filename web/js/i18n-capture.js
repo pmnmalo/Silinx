@@ -28,6 +28,7 @@ export const CAPTURE_PT = {
     'A Implementação insere o núcleo de captura (a cadeia de ferramentas Silinx: o Spartan-3E, o Spartan-6, a série 7); programe a placa e depois Analisar o Projeto com o Analisador Lógico.',
 };
 export const CAPTURE_PT_PATTERNS = [
+  [/^Logic Analyzer Settings \((\S+)\)$/, 'Definições do Analisador Lógico ($1)'],
   // (the board's oscillator as the capture's clock, #3481)
   [/^the board's clock (\S+) \(([^,]+), ([\d.]+) ns\)$/, 'o relógio da placa $1 ($2, $3 ns)'],
   [/^(\d+) bits × (\d+) samples on (.+), (\d+) before the trigger$/, (m, w, d, c, n) => `${w} bits × ${d} amostras em ${c.replace(/^the board's clock (\S+) \(([^,]+), ([\d.]+) ns\)$/, 'o relógio da placa $1 ($2, $3 ns)')}, ${n} antes do disparo`],

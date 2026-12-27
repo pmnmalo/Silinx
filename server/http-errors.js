@@ -88,5 +88,6 @@ export const CAPTURE_BODY = {
     arm: { type: 'boolean' },
     timeoutS: { type: 'number', minimum: 0.1, maximum: CAPTURE_TIMEOUT_S },
     device: { type: 'integer', minimum: 0 },
+    node: { type: 'string' },
   },
 };
