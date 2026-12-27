@@ -39,12 +39,20 @@ function disabled(E, name) {
   }
   return null;
 }
+// Whether the hierarchical name goes through an instance with no module (a black box)
+function unknownBelow(E, name) {
+  const some = inst => inst.children.some(c => (c.blackbox && name.split('.').includes(c.name)) || some(c));
+  let top = E.inst;
+  while (top.parent) top = top.parent;
+  return name.includes('.') && some(top);
+}
 /** The design's disables whose block another thread may run, resolved once it is all elaborated: design.disables, of each its targets. */
 export function resolveDisables(ctx) {
   for (const { E, node, own, mine } of ctx.disables || []) {
     if (mine && !ctx.leaves) continue;   // (its own thread's block, and no fork of the design leaves a thread running: left at once)
     const to = disabled(E, node.label);
     if (to || !own) (ctx.design.disables ??= new Map()).set(node, { to: to || [], own, mine });
-    if (!to && !own) diag(E, `disable: no block or task named '${node.label}' is found: it does nothing`, node.loc, 'warning');
+    // (an error, as Icarus Verilog's and Verilator's, #11218; below an instance whose module is not known, or not elaborated, nothing can be said)
+    if (!to && !own && !ctx.tooDeep && !unknownBelow(E, node.label)) diag(E, `disable: no block or task named '${node.label}' is found`, node.loc);
   }
 }

@@ -3,7 +3,7 @@
 // (the order of the processes at one time apart; a name that is not found is an error there).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { outW } from './lang-util.js';
+import { diags, outW } from './lang-util.js';
 
 const mod = (items, warnings) => outW(`module sub;
   initial begin : sb #50 $display("sub block"); end
@@ -46,9 +46,22 @@ test('#11134 every run of a task ends, its own too; a block run again after it c
   assert.deepEqual(mod(`initial begin begin : b #5; end #10 ${over} end initial #9 disable b;`), ['over 15']);
 });
 
-test('#11134 by a hierarchical name, and in a generate; a name that is not found is a warning, and does nothing', () => {
+test('#11134 by a hierarchical name, and in a generate; a name that is not found is an error (#11218)', () => {
   assert.deepEqual(mod('sub u(); initial #14 begin disable u.sb; disable u.st; end'), ['st over 14']);
   assert.deepEqual(mod(`genvar g; generate for (g = 0; g < 2; g = g + 1) begin : G initial begin begin : b #(20 + g) $display("b%0d", g); end ${over} end initial if (g == 0) #6 disable b; end endgenerate`),
     ['over 6', 'b1', 'over 21']);
-  assert.deepEqual(mod(`initial begin disable none; ${over} end`, ["6: disable: no block or task named 'none' is found: it does nothing"]), ['over 0']);
+  for (const name of ['none', 'u.none', 'tb.none']) {
+    assert.deepEqual(diags(`module sub; initial begin : sb #1; end endmodule\nmodule tb; sub u();\ninitial disable ${name};\nendmodule`).map(d => `${d.severity} ${d.line}: ${d.message}`),
+      [`error 3: disable: no block or task named '${name}' is found`]);
+  }
+});
+
+test('#11218 a label on a loop, an if, a case or a repeat is a name for disable: the values are Verilator\'s', () => {
+  assert.deepEqual(outW(`module tb; integer v, i; initial begin v = 0;
+  L: for (i = 0; i < 5; i = i + 1) begin v = v + 1; if (i == 2) disable L; end
+  $display("v %0d i %0d", v, i);
+  M: if (1) begin v = 1; disable M; v = 2; end $display("v %0d", v);
+  N: repeat (4) begin v = v + 1; if (v == 3) disable N; end $display("v %0d", v);
+  P: case (v) 3: begin v = 9; disable P; v = 8; end endcase $display("v %0d", v);
+  end endmodule`), ['v 3 i 2', 'v 1', 'v 3', 'v 9']);
 });

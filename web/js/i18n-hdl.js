@@ -160,7 +160,7 @@ const HDL_PT_PATTERNS = [
   [/^port '(.*)' of '(.*)' has no bounds of its own, and its actual gives none: connect it to a signal or a slice$/,
     "o porto '$1' de '$2' não tem limites próprios, e o que lhe está ligado não lhe dá nenhuns: ligue-o a um sinal ou a uma fatia de um sinal"],
   [/^too many port connections for '(.*)'$/, "ligações a portos a mais em '$1'"],
-  [/^disable: no block or task named '(.*)' is found: it does nothing$/, "disable: não se encontra nenhum bloco ou tarefa com o nome '$1': não faz nada"],
+  [/^disable: no block or task named '(.*)' is found$/, "disable: não se encontra nenhum bloco ou tarefa com o nome '$1'"],
   [/^too many parameter overrides for '(.*)'$/, "valores de parâmetros a mais para '$1'"],
   [/^\$sscanf does not read '(.*)': it stops there$/, "$$sscanf não lê '$1': para aí"],
   [/^defparam '(.*)': there is no such instance, ignored$/, "defparam '$1': não há nenhuma instância com esse nome, ignorado"],
