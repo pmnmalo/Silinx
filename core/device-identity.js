@@ -76,6 +76,19 @@ export function recordWithPart(text, part) {
   return `${JSON.stringify({ ...r, part }, null, 2)}\n`;
 }
 
+/** Whether a circuit written (its text `was`, now `text`) names what may be a device or hold some in another way (#11363): its
+ *  parts of a device's kind and its sub-circuits, by id and name. False when either cannot be read. */
+export function namesChanged(was, text) {
+  const names = (t) => {
+    let m;
+    try { m = JSON.parse(String(t).replace(/^\uFEFF/, '')); } catch { return null; }
+    if (!Array.isArray(m?.parts)) return null;
+    return JSON.stringify(m.parts.filter((p) => p && (/^module:/.test(p.type) || PLAN_KINDS.includes(partNodeKind(p, benchPartDef(p.type))))).map((p) => [String(p.id), p.label ?? null]).sort());
+  };
+  const a = names(was);
+  return a !== null && ![null, a].includes(names(text));
+}
+
 /** Why the build of the record `record` is not that of the device whose part is `part`, or null: it is, or nothing says. */
 export const otherDevice = (record, part) => (record?.part && part && record.part !== part ? 'its last build is of another device, which had its name' : null);
 /** A Zynq's PS build (its file `at`) refused: the last one is another device's, that had the name `id`. */

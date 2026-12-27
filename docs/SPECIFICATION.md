@@ -5386,7 +5386,9 @@ a board connected to the computer by its USB id:
   another's name, has its board asked for again, even with one alone connected (the browser's chooser always opened), and
   another device takes none that could be its; back on the branch where it had its name, it has its board. One kept with no
   part (before #11362) is read by its name, and given its part before a git command runs; when a name kept so is no device's
-  any more, every device whose board has no part is asked for;
+  any more, every device whose board has no part is asked for. A device in a sub-circuit
+  has its placements' ids in its part (`U1/F1`, #11363): renamed there, or its placement renamed on the bench, it is asked for the
+  same way, what was kept with no part given its part before that circuit is written;
 - a device with a serial number takes its board; the others a board of their ids that no other device could take (a Nano
   that can only be the CH340 leaves the Uno its ATmega16U2);
 - a device whose stored board is not connected never takes another of its kind silently (#8232): with one other there,
