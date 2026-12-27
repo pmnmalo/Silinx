@@ -10,6 +10,8 @@
 // does not bind without them) still one error, in linear time.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
 import { synthesisInput } from '../core/synth-front.js';
@@ -136,4 +138,13 @@ test('#3508 VHDL: a chain of calls with constant arguments, bound per constant, 
   });
   const r = simulate([{ path: 't.vhd', text: `entity t is end t;\narchitecture a of t is\n${okFns.join('\n')}\n  constant C : integer := f0(4);\nbegin\n  process begin report integer'image(C); wait; end process;\nend a;\n` }], 't');
   assert.deepEqual([r.errors, r.sim.log.map(l => l.text)], [[], ['3']]);
+});
+
+// (Node's stack is 984 KB: the VHDL tests above needed 922 of it, and overflowed it now and then on macOS)
+test('#11284 VHDL: calls nested to the limit leave room on the stack: 870 KB are enough', () => {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;   // (a run of its own, not a part of this one)
+  const r = spawnSync(process.execPath, ['--stack-size=870', '--test-name-pattern=#3508 vhdl', '--test-reporter=tap', fileURLToPath(import.meta.url)], { env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /^# pass 2$/m);
 });
