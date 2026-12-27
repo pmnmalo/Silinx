@@ -58,6 +58,20 @@ test('#11163 clock-fpga on a bare chip: its four digits lit in turn and its colo
   assert.deepEqual([await lit(30), await lit(1100)], [['led[0]'], ['led[2]']], 'blinky\'s LED moves');
 });
 
+// #11256 (Pedro: clock-fpga on a bare XC6SLX4 CPG196, 01.03 read 3 0 1 0): its displays read by where they are on the bench, left to
+// right, as a person does; a minute set by BTN2, the minutes and seconds shown by BTN0
+test('#11256 clock-fpga on a bare XC6SLX4 CPG196: its displays read from left to right, minutes at the left, seconds at the right', { timeout: 120000 }, async () => {
+  const NUMBERS = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
+  await bare('clock-fpga', 'clock-order', 'xc6slx4', 'cpg196');
+  const m = await benchOf('clock-order'), id = (label) => m.parts.find((p) => p.label === label).id;
+  const press = (label, ms) => [[true, ms], [false, ms + 100]].map(([on, at]) => ({ node: 'bench', control: id(label), on, at_ns: at * 1e6 }));
+  const r = await run('clock-order', 3300, [...press('btn[2]', 100), ...press('btn[0]', 300)]);
+  assert.deepEqual([r.warnings, r.errors], [[], []]);
+  const read = m.parts.filter((p) => p.type === 'seg7-ca').sort((a, b) => a.x - b.x)
+    .map((p) => NUMBERS.indexOf([...SEG].filter((s) => r.boards.bench.lit.includes(`${p.label}_${s}`)).join('')));
+  assert.deepEqual(read, [0, 1, 0, 3], 'one minute and three seconds: 01.03');
+});
+
 const CHIPS = [['xc6slx4', 'cpg196'], ['xc3s200', 'ft256'], ['ice40up5k', 'sg48'], ['lfe5u-85f', 'cabga381'], ['gw1nr-9c', 'qn88'], ['lcmxo2-1200hc', 'mg132'],
   ['10m50da', 'f484'], ['5ceba4', 'f23'], ['ep4ce22', 'f17'], ['xc7a35t', 'cpg236'], ['xc7z010', 'clg225'], ['ccgm1a1', 'fbga324'], ['xc4vlx25', 'sf363'], ['lcmxo3l-4300c', 'bg400'], ['lifcl-40', 'bg400'], ['lfd2nx-40', 'bg196']];
 test('#11163 clock-fpga on a bare chip of each other family: the same lamps', { timeout: 300000 }, async () => {

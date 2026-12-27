@@ -98,21 +98,22 @@ export function chipCircuit(chip, ports, locs, hz = CHIP_HZ) {
     wire('black', [xR + 1, y], [xR + 3, y], [xR + 3, supR[1] + 1], [supR[0], supR[1] + 1]);
     toChip([xR, y], b.key, b.label);
   });
-  // the displays, beyond the LEDs: digit 0's segments wired to the chip, each next digit's to the one before
+  // the displays, beyond the LEDs: the leftmost's (the highest digit's) segments wired to the chip, each next one's to the one before
   if (shown.length) {
     const segBits = portBits(seg), dp = shown.find((p) => DOT.test(p.name)), names = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
     const lines = segBits.slice(0, 7).map((b, k) => ({ ...b, pin: SEG_PIN[names[k]] }));
     if (dp) lines.push({ ...portBits(dp)[0], pin: SEG_PIN.dp }); else if (segBits[7]) lines.push({ ...segBits[7], pin: SEG_PIN.dp });
     const xD = xR + 10, yB = Math.max(14, 3 * leds.length + 8);
     const pinOf = (x, n) => { const q = partPins({ type: 'seg7-ca', x, y: yB }).find((p) => p.n === n); return [q.x, q.y]; };
-    portBits(digits).forEach((b, k) => {
-      const x = xD + 7 * k;
-      parts.push({ id: id('DS'), type: 'seg7-ca', x, y: yB, label: `digit${k}` });
+    // (digit 0 the rightmost, as on a board, #11256; the parts and their ids in the digits' order, digit 0 first)
+    const row = portBits(digits).map((b, k, all) => ({ ...b, part: { id: id('DS'), type: 'seg7-ca', x: xD + 7 * (all.length - 1 - k), y: yB, label: `digit${k}` } }));
+    parts.push(...row.map((b) => b.part));
+    row.reverse().forEach((b, i) => {
       for (const l of lines) {
-        if (!k) toChip(pinOf(x, l.pin), l.key, l.label, -2 - r);
-        else for (const points of chainDigits([parts.at(-2), parts.at(-1)], [l.pin])) wire('blue', ...points);
+        if (!i) toChip(pinOf(b.part.x, l.pin), l.key, l.label, -2 - r);
+        else for (const points of chainDigits([row[i - 1].part, b.part], [l.pin])) wire('blue', ...points);
       }
-      toChip(pinOf(x, COM), b.key, b.label, -2 - r);
+      toChip(pinOf(b.part.x, COM), b.key, b.label, -2 - r);
     });
   }
   return { parts, wires, unwired };

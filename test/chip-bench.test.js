@@ -66,6 +66,9 @@ test('#6898 blinky with no board: a clock, its switches, its buttons from +5 V w
     assert.equal(on[`${id(`digit${k}`)}.5`], ucf.dp);
     assert.equal(on[`${id(`digit${k}`)}.8`], ucf[`an<${k}>`]);
   }
+  // (from left to right, the highest digit first, digit 0 the rightmost, as on a board, #11256; all on one row)
+  const shown = m.parts.filter((p) => p.type === 'seg7-ca').sort((a, b) => a.x - b.x);
+  assert.deepEqual([shown.map((p) => p.label), new Set(shown.map((p) => p.y)).size], [['digit3', 'digit2', 'digit1', 'digit0'], 1]);
   // (a button's other side on +5 V, its pull-down on the chip's; an LED's cathode on GND)
   assert.deepEqual(netOf(m, `${id('btn[0]')}.1`), ['B1.1', 'B2.1', 'P1.+']);
   assert.ok(netOf(m, `${id('btn[0]')}.2`).includes('R1.out'));

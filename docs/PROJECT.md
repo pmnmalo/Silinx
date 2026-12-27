@@ -1177,7 +1177,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   from its left side's top; a Cyclone V SE's U23 by Intel's pin-out file, 28 by 28, #8159; a package those files give
   that its count draws right, a full grid or its corners empty, not written again, #8159), the others' by their count; an FPGA example made with no board, None
   Specified in New Project, the MCP's `new_project_from_example` board `none`, gets around its chip the parts its top needs,
-  a clock, switches, buttons, LEDs, 7-segment displays, each wired to the pin the example's constraints give it when its
+  a clock, switches, buttons, LEDs, 7-segment displays (digit 0 the rightmost, as on a board, #11256), each wired to the pin the example's constraints give it when its
   package is the example's, its top's levels active high, #6898: `core/chip-bench.js`; its clock source at the frequency
   the design is written for (its generic `CLK_HZ`, else its constraints' period, else 50 MHz) and run as the chip's own
   clock (docs/SPECIFICATION.md, #11163), one of a bench made before, at 50 Hz, set to it when the project opens, its version
