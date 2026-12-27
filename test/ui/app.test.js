@@ -470,11 +470,21 @@ uiTest('at start-up the app checks for updates: a newer release opens the update
     (() => { const orig = window.fetch; window.fetch = (u, o) => (String(u).includes('raw.githubusercontent.com') ? Promise.resolve(new Response('', { status: 404 })) : String(u).includes('api.github.com')
       ? Promise.resolve(new Response(JSON.stringify({ tag_name: '${tag}', name: '${tag}', html_url: 'https://github.com/x/y/releases/tag/${tag}', assets: [] }), { status: 200, headers: { 'content-type': 'application/json' } }))
       : orig(u, o)); })();`;
-  const s1 = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: stub('v99.0.0') });
+  const counted = `(() => { const f = window.fetch; window.__gh = 0; window.fetch = (u, o) => (/api\\.github\\.com|raw\\.githubusercontent\\.com/.test(String(u)) && window.__gh++, f(u, o)); })();`;
+  const s1 = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `${stub('v99.0.0')}\n    ${counted}` });
   await page.reload();
   await page.booted();
   await page.waitDialog('Check for Updates');
   await page.waitFor(() => /A new version is available: Silinx 99\.0\.0/.test([...document.querySelectorAll('.dlg-overlay')].pop()?.innerText || ''), [], { what: 'update dialog text' });
+  assert.equal(await page.eval(() => window.__gh), 2);
+  await page.dialogButton('OK');
+  await page.waitNoDialog();
+  // reloaded within the hour: the dialog again, nothing asked of GitHub, its changelog neither (#11358)
+  await page.reload();
+  await page.booted();
+  await page.waitDialog('Check for Updates');
+  await page.waitFor(() => /A new version is available: Silinx 99\.0\.0/.test([...document.querySelectorAll('.dlg-overlay')].pop()?.innerText || ''), [], { what: 'update dialog text' });
+  assert.equal(await page.eval(() => window.__gh), 0);
   await page.dialogButton('OK');
   await page.waitNoDialog();
   // the version running is the latest: no dialog, one line in the console
@@ -488,8 +498,7 @@ uiTest('at start-up the app checks for updates: a newer release opens the update
   assert.equal(await page.dialogCount(), 0);
   // reloaded again within the hour: GitHub is not asked (its rate limit), the kept answer is used
   await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: s2.identifier });
-  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `${stub('v99.0.0')}
-    (() => { const f = window.fetch; window.__gh = 0; window.fetch = (u, o) => (String(u).includes('api.github.com') && window.__gh++, f(u, o)); })();` });
+  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `${stub('v99.0.0')}\n    ${counted}` });
   await page.reload();
   await page.booted();
   await page.waitConsole(/is up to date \(latest release on GitHub/);
