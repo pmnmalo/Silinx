@@ -230,6 +230,13 @@ export function cutInteger(v, i, { lo, hi, turn = false }) {
   }
   return [s && !own ? signedMore(v) : v, lowBits(i, w, s, { lo, hi })];
 }
+/** The integer i of a product with the vector v, as numeric_std's * takes it: cut to v's width where it may not fit it (#11313). */
+export function factorOf(v, i, { lo, hi }) {
+  if (!v.w || !i.w || v.int || !i.int) return i;
+  const s = v.s === true, top = 2 ** ((v.w.n ?? Math.max(1, more(v.w, bits(0)).least ?? 1)) - (s ? 1 : 0));
+  if (!s || i.nn) lo = Math.max(lo, 0);
+  return lo >= (s ? -top : 0) && hi < top ? i : lowBits(i, v.w, s, { lo, hi });
+}
 /** a o b, of numbers, their logical operators and shifts included; t: the result's kind. */
 export function binaryOf(o, a, b, t) {
   if (!a.w || !b.w) return { ...text(o, a, b), t };

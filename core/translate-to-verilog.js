@@ -7,7 +7,7 @@
 // packages' names, procedures, a wait in a process with a sensitivity list…). Isomorphic ES module.
 import { at, atLine, cannot, intOf, intRangeBits, reservedInVerilog, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
 import { walkItems } from './util.js';
-import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, byInteger, convertOf, cutInteger, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
+import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, byInteger, convertOf, cutInteger, factorOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
 import { arrayAssigns, arrayCompare, arrayNamed } from './translate-ver-arrays.js';
 import { chosenOf, functionsOf } from './translate-vhdl-types.js';
 import { componentOf, unmappedDefaults } from '../packages/silinx-hdl/src/vhdl-components.js';
@@ -950,6 +950,7 @@ function binary1V(cx, e, a) {
   if (/^([=!]=|[<>]=?)$/.test(e.o) && a.int !== b.int && /^ieee\.std_logic_(arith|signed|unsigned)$/.test(cx.chosen.get(e)?.overload?.pkg)) {
     if (a.int) [b, a] = cutInteger(b, a, spanOf(cx, e.a)); else [a, b] = cutInteger(a, b, spanOf(cx, e.b));
   }
+  if (e.o === '*' && a.int !== b.int) { if (a.int) a = factorOf(b, a, spanOf(cx, e.a)); else b = factorOf(a, b, spanOf(cx, e.b)); }
   // x = '1' is x, x = '0' is !x (a std_logic in a condition)
   if ((e.o === '==' || e.o === '!=') && a.t === 'bit' && e.b.op === 'lit' && e.b.scalar && /^[01]$/.test(e.b.bits)) {
     return (e.b.bits === '1') === (e.o === '==') ? { ...a, t: 'bool' } : leaf({ c: `!${wrap(a, UNARY)}`, p: UNARY, t: 'bool' }, bits(1), false);
