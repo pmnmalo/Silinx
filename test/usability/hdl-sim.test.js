@@ -147,7 +147,7 @@ uiTest('usability: hdl sim: the Test Bench Wizard\'s and the wave configuration\
   await page.openProject('UsabSimPt');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await testBenchWizard(page, 'vhdl');
-  await page.waitConsole(new RegExp(`^${esc(`Assistente de Bancada de Teste: criou ${S.tb} (${VECTORS} vetor(es)) para 'counter' (selecionada na vista Simulação). Execute Simular Modelo Comportamental para verificar o projeto.`)}$`, 'm'));
+  await page.waitConsole(new RegExp(`^${esc(`Assistente de Bancada de Teste: criou ${S.tb} (${VECTORS} vetor(es)) para 'counter' (selecionada no separador Simulação). Clique em tb_counter aí (ou em Simular no seu menu) para a simular e verificar o projeto.`)}$`, 'm'));
   await simulate(page);
   const a = waveActions(page);
   await a.addMarkerAtCursor();

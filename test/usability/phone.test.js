@@ -49,6 +49,13 @@ async function phoneProject(page, example, name) {
   return { T: touchActions(page), lines };
 }
 
+/** The run's last line said (its design compiled first: seconds on a slow computer), and the console still after it. */
+async function said(page, last) {
+  const [line] = await tr(page, [last]);
+  await page.waitFor((l) => [...document.querySelectorAll('#console-log .ln')].at(-1)?.textContent === l, [line], { what: `the console's line: ${line}`, timeout: 120000 });
+  await sleep(1500);
+}
+
 /** A Design row opened by a double tap (the Panels pane first): its document in front, the Document pane shown. */
 async function openRow(page, T, label, id) {
   if (await pane(page) !== 'side') await T.pane('side');
@@ -98,7 +105,8 @@ uiTest('usability: phone: the uart: its module read only, its bench simulated an
   await T.tap('#task-tabs .task-btn[data-task="sim"]');
   await page.waitFor(() => document.documentElement.dataset.pane === 'side' && document.querySelector('#task-sim-panel .task-sim-bench .row'), [], { what: 'Simulate\'s side panel' });
   await T.tap('#task-sim-panel .task-sim-bench .row .lbl', { text: 'tb_uart' });
-  await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running
+  // (its first run done, not before it starts)
+  await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view?.state.runTarget > 0 && !window.Silinx.active.view.state.running
     && document.documentElement.dataset.pane === 'doc', [], { what: 'the bench simulated, its waves the Document pane', timeout: 60000 });
   await sleep(300);
   await lines(UART_SIM);
@@ -132,7 +140,7 @@ uiTest('usability: phone: the uart: its module read only, its bench simulated an
   // drawing (#8503: the System Emulator's view's before)
   const art = await boardArtOf(page, await tryOwnOnBench(page));
   await page.waitFor(() => document.documentElement.dataset.pane === 'doc', [], { what: 'Try it running, the Document pane', timeout: 120000 });
-  await sleep(1500);
+  await said(page, UART_EVENT.at(-1));
   await lines(UART_EVENT);
   const BAR = '.doc:not([hidden]) .circ-simbar';
   const a0 = emuActions(page, art);
@@ -144,7 +152,7 @@ uiTest('usability: phone: the uart: its module read only, its bench simulated an
   await page.fill(`${BAR} .sysemu-engine`, 'compiled');
   await page.waitFor((b) => document.querySelector(`${b} .sysemu-engine`)?.value === 'compiled' && window.Silinx.active.circuitEditor.sim()?.time === 0, [BAR], { what: 'the compiled engine', timeout: 120000 });
   await a0.run();
-  await sleep(1500);
+  await said(page, UART_COMPILED.at(-1));
   await lines(UART_COMPILED);
   const a = emuActions(page, art);
   // (the strip of the switches and the buttons in its FPGA's box, #8520: BTN0 last)

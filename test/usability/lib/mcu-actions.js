@@ -5,11 +5,22 @@
 // program is (their every family's the same: a knight rider, the steps counted, the binary counter, SW0 reset, SW2 pause,
 // SW3 inverted).
 import { tr } from './hdl-actions.js';
+import { same } from './project-session.js';
+import { AVR_GCC } from '../../../core/avr-gcc-pin.js';
+import { MSP430_GCC } from '../../../core/msp430-gcc-pin.js';
+import { avrGccDir, avrGccPresent } from '../../../server/avr-gcc.js';
+import { msp430GccDir, msp430GccPresent } from '../../../server/msp430-gcc.js';
 
 const ED = '.doc:not([hidden]) .circuit-editor';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const count = (page) => page.eval(() => document.querySelectorAll('#console-log .ln').length);
 const linesFrom = (page, n) => page.eval((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).map((l) => l.textContent).filter((t) => t.trim()), n);
+
+/** The compilers a Build downloads the first time on a computer: the two lines it says then, after its header. */
+const COMPILERS = [['avr-gcc', AVR_GCC, avrGccPresent, avrGccDir, "Arduino's compiler for the sketches"],
+  ['msp430-gcc', MSP430_GCC, msp430GccPresent, msp430GccDir, "TI's compiler for the LaunchPads' C programs"]].map(([tool, pin, present, dir, what]) => ({
+  present, lines: () => [`${tool}: downloading ${pin.package} ${pin.version} (about ${pin.mb} MB, once: ${what}) from npm's registry…`, `${tool}: ${pin.package} ${pin.version} kept in ${dir()}.`],
+}));
 
 /** The emulation slowed down to keep up (core/emulation-load.js slowWarning): this computer's speed, not the program's
  *  (test/ui/bench-firmware-trust.test.js's SLOW); its console's line and its Warnings tab's, in English and Portuguese. */
@@ -93,10 +104,13 @@ export function mcuActions(page, a) {
       const [buildL, ok, failed] = await tr(page, ['Build', `Process "Build (${device})" completed successfully`, `Process "Build (${device})" failed`]);
       await page.leftTab('design');
       await page.treeRow('#hier', device, { exact: true });
-      const n = await count(page);
+      const n = await count(page), absent = COMPILERS.filter((c) => !c.present());
       await page.treeRow('#procs', buildL, { exact: true, dbl: true });
       await page.waitFor((k, e) => [...document.querySelectorAll('#console-log .ln')].slice(k).some((x) => e.some((l) => x.textContent.startsWith(l))), [n, [ok, failed]], { what: 'its Build done', timeout: 300000 });
-      return linesFrom(page, n);
+      const lines = await linesFrom(page, n);
+      // (its compiler downloaded by this Build, a computer's first: its two lines exactly, then the Build's as any other's)
+      for (const c of absent.filter((x) => x.present())) same(lines.splice(1, 2), await tr(page, c.lines()), 'the compiler\'s download');
+      return lines;
     },
     /** The device's row's Try it: the bench running (its time on). */
     async tryIt(device) {

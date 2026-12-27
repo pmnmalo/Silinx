@@ -36,9 +36,12 @@ uiTest('usability: processor boards: Device Languages, C++ and CircuitPython, ta
   s.quiet = [SLOW];
   await s.start();
   const m = mcuActions(page, s.a);
+  // (no project open yet: the start-up's warning still in its tab, on a computer with no programmer)
+  const found = Object.values((await env.server.api('GET', '/api/toolchain')).programmers).some((p) => p.found);
+  const atStart = found ? [] : (await s.trs(['Programmers found: none (install openFPGALoader, xc3sprog, Digilent Adept or ISE iMPACT)'])).map((l) => `WARNING:Silinx - ${l}`);
   try {
     await s.act('Device Languages…: C++, CircuitPython', { python: 'circuitpython', c: 'cpp' }, () => m.deviceLanguages({ python: 'circuitpython', c: 'cpp' }), {
-      changes: false, lines: [LANGS('CircuitPython', 'C++')],
+      changes: false, lines: [LANGS('CircuitPython', 'C++')], warnings: atStart,
     });
     // (an Arduino: C++, its starter its assembly program, Build making its .hex)
     await s.act('New Project: Single device, Arduino', { name: 'UsabUnoCpp', type: 'avr' }, () => s.a.newProject({ start: 'single', name: 'UsabUnoCpp', type: 'avr' }), {

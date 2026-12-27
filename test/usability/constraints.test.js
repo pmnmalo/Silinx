@@ -83,8 +83,8 @@ uiTest('usability: constraints: the stopwatch\'s pins given in I/O Pin Planning,
   const refused = await a.implement();
   await check('Implement Top Module refused', async () => same(refused, [null, 'err', null, null, null, null], 'the processes'));
   // (and dp, a display's point, on an LED: a part of another kind, #8356)
-  await check('Implement Top Module refused', lines([...CHECKED, `ERROR:ConstraintSystem - "basys2/constraints/stopwatch.ucf" Line 24: pin ${led0} is already assigned to NET "led<0>" (line 9)`,
-    `WARNING:ConstraintSystem - "basys2/constraints/stopwatch.ucf" Line 24: dp on ${led0}, the Digilent Basys2's LED0, not a display's point: its pins are another board's (Update Constraints, or I/O Pin Planning)`,
+  await check('Implement Top Module refused', lines([...CHECKED, asIs(`ERROR:ConstraintSystem - "basys2/constraints/stopwatch.ucf" Line 24: pin ${led0} is already assigned to NET "led<0>" (line 9)`),
+    asIs(`WARNING:ConstraintSystem - "basys2/constraints/stopwatch.ucf" Line 24: dp on ${led0}, the Digilent Basys2's LED0, not a display's point: its pins are another board's (Update Constraints, or I/O Pin Planning)`),
     'Process "Check Constraints" failed (1 error(s), 1 warning(s))', 'ERROR: fix the errors in basys2/constraints/stopwatch.ucf before implementing (see the Errors tab).',
     'Process "Generate Programming File" stopped: the constraints have errors.']));
   // dp's own pin typed; implemented to the bitstream, no warning

@@ -206,6 +206,8 @@ async function simulate(page, f, bench) {
   await page.treeRow('#hier', bench);
   await page.treeRow('#procs', procL, { dbl: true, exact: true });
   const idle = () => page.waitFor((b) => window.Silinx.active?.id === `isim:${b}` && window.Silinx.active.view && !window.Silinx.active.view.state.running, [bench], { what: 'the simulator', timeout: 60000 });
+  // (its first run done, not before it starts: Run All pressed then on a slow computer)
+  await page.waitFor((b) => window.Silinx.active?.id === `isim:${b}` && window.Silinx.active.view?.state.runTarget > 0, [bench], { what: 'the first run', timeout: 60000 });
   await idle();
   if (!(await f.ssim()).some((l) => /TEST PASSED/.test(l))) {
     await page.click(`.doc:not([hidden]) .tb-btn[title="${runL}"]`);

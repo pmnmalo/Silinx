@@ -230,10 +230,14 @@ uiTest('usability: a project open in two tabs: a change typed in one shown in th
   await s.act('Open tb_gates.vhd', {}, () => openFile(page, TB), { want: { active: `file:${TB}` }, lines: [] });
   const other = await env.newPage(undefined, { sibling: page });
   try {
+    // (a new tab reopens the last project where the user was, its file in front: nothing to open in it)
+    await other.waitFor((id) => window.Silinx.startupChecked && window.Silinx.project?.name === 'UsabTabs' && window.Silinx.active?.id === id, [`file:${TB}`], { what: 'the project reopened in the second tab', timeout: 30000 });
     const o = new BenchSession(other, env, { file: FILE, title: 'two tabs: the second' });
     await o.start();
+    same([o.docs[0].name, o.docs[0].active, o.docs[0].diags], ['UsabTabs', `file:${TB}`, { errors: [], warnings: [] }], 'the second tab');
+    const [line] = await o.trs(opened.lines);
+    same((await other.eval(() => window.__console())).split('\n').filter((l) => l === line).length, 1, 'the project opened once in the second tab');
     const f = flowActions(other, o.a);
-    await o.act('Open Project… (second tab)', {}, () => o.a.open('UsabTabs'), opened);
     const typed = async () => { await openFile(other, TB); await f.replaceTyped('ENTITY tb_gates IS', '-- two tabs\nENTITY tb_gates IS'); };
     await s.act('A comment typed in the second tab', {}, () => said(page, typed), {
       changes: false, lines: [`Changed in another tab: ${TB}.`, `${TB} reloaded: changed in another tab.`],

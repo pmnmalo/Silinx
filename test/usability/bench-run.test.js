@@ -117,9 +117,9 @@ uiTest('usability: bench: uart-two-fpga tried on its bench: the sender\'s BTN0, 
     await page.waitFor((d) => document.querySelector(d)?.querySelectorAll('.circ-bd-on').length > 0, [rx.art()], { what: 'the receiver\'s LEDs lit', timeout: 30000 });
     await sleep(1500);   // ("Hello from Silinx!" and CR LF: 20 bytes at 9600 baud, 21 ms; a display refresh)
   }, { changes: false, lines: [], expect: async () => same(await until({ leds: '00001010', display: '14.0A' }), { leds: '00001010', display: '14.0A' }, 'the receiver: 20 bytes, the last a line feed') });
-  // (its time when paused, any: the line as the page says it, its time a number of seconds)
+  // (its time when paused, any: the line as the page says it, its time in seconds, or in ms below one)
   const [paused] = await s.trs(['Try it: bench: paused at 0 s.']);
-  const PAUSED = new RegExp(`^${paused.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('0 s', '\\d+(\\.\\d+)? s')}$`);
+  const PAUSED = new RegExp(`^${paused.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('0 s', '\\d+(\\.\\d+)? m?s')}$`);
   await s.act('⏸ Pause', {}, () => b.tryButton('⏸ Pause'), { changes: false, lines: [PAUSED] });
   // (its netlists compiled again by Yosys: the run's last line waited for, which a busy computer writes seconds after, as #9179)
   await s.act('⟲ Power cycle', {}, async () => {

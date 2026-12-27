@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from '../ui/harness.js';
 import { HdlSession } from './lib/hdl-session.js';
 import { DESIGNS } from './lib/hdl-designs.js';
-import { editorState } from './lib/hdl-actions.js';
+import { editorState, tr } from './lib/hdl-actions.js';
 import { RUN } from './lib/session.js';
 
 const FILE = 'test/usability/hdl-edit.test.js';
@@ -19,14 +19,16 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-// each language: Check Syntax's lines with the mistake (not elaborated, #5332), and once fixed (the console's own, in English in any language;
+// each language: Check Syntax's lines with the mistake (not elaborated, #5332), and once fixed (translated as the page
+// shows them; the error, the design's, written out in Portuguese;
 // Verilog's one process in the singular: #5222)
+const PT = RUN.lang === 'pt';
 const CHECK = {
   vhdl: {
     failed: [
       'Started : "Check Syntax" of xc3s250e/src/counter.vhd.',
       'Parsing VHDL file "xc3s250e/src/counter.vhd" into library work',
-      'ERROR:HDLCompiler - "xc3s250e/src/counter.vhd" Line 21: expected \';\' after \'1\'',
+      `ERROR:HDLCompiler - "xc3s250e/src/counter.vhd" Line 21: ${PT ? "esperava-se ';' depois de '1'" : "expected ';' after '1'"}`,
       'Process "Check Syntax" failed (1 error(s), 0 warning(s))',
     ],
     line: 21,
@@ -41,7 +43,7 @@ const CHECK = {
     failed: [
       'Started : "Check Syntax" of xc3s250e/src/counter.v.',
       'Analyzing Verilog file "xc3s250e/src/counter.v" into library work',
-      'ERROR:HDLCompiler - "xc3s250e/src/counter.v" Line 3: expected \';\' after \'4\'d0\'',
+      `ERROR:HDLCompiler - "xc3s250e/src/counter.v" Line 3: ${PT ? "esperava-se ';' depois de '4'd0'" : "expected ';' after '4'd0'"}`,
       'Process "Check Syntax" failed (1 error(s), 0 warning(s))',
     ],
     line: 3,
@@ -67,7 +69,8 @@ async function session(page, lang, title) {
 }
 
 /** Check Syntax as a step: its lines exactly. */
-async function checkSyntax(s, want) {
+async function checkSyntax(s, lines) {
+  const want = await tr(s.page, lines);
   let got;
   await s.step('Check Syntax', {}, async () => { got = await s.a.checkSyntax(); }, { changes: false, expect: () => assert.deepEqual(got, want, `got ${JSON.stringify(got)}`) });
 }
