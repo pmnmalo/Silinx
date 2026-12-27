@@ -102,6 +102,10 @@ function ownFirst(sources, own) {
  *  modules among its files (#10562). Another project's: as they are. */
 export const nodeSources = (project, sources) => deviceSources(sources, project.otherDevices ? project[ON_BENCH][0].id : loneDevice(project));
 
+/** Whether the file `path` may be in the device `id`'s build (#11281): of its folder or the Library's, not another device's nor the
+ *  bench's own; a message of no file too. What the check before its build reads. */
+export const inBuildOf = (path, id) => !path || relInNode(path, id) != null || inLibrary(path);
+
 /** The files that declare the module `mod` among `sources` ([{ path, lang, text }]). */
 export const filesDeclaring = (sources, mod) => sources.filter((s) => declaredNames(s).has(lc(mod))).map((s) => s.path);
 

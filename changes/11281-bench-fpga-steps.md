@@ -7,6 +7,8 @@ In detail:
 
 - **Translate, Map and Back-annotate Pin Locations for a bench's FPGA (#11281)**, as alone, each with its own state; the pins go to
   the device's own constraints file, made and named on the bench when it has none.
+- **A bench's FPGA's build starts with Check Syntax (#11281)**, as alone, of that device's own files and the Library's: an error stops it
+  before anything is built, and another device's errors do not. The MCP's `run_process` with `node` too.
 - **An FPGA with no pin assigned beside other devices (#11281):** its own processes run, and say what they say of a device alone: on an
   iCE40, for one, Synthesize ends well; a Xilinx board's says which ports need a pin. They were refused whatever the family. Build All
   and Program All still leave such a device out, said why.

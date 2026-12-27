@@ -303,7 +303,7 @@ export const diagJson = d => ({ severity: d.severity, file: d.file, line: d.line
 // `srcs`, a warning saying so in its errors' place (core/top-hierarchy.js, #4421)
 // device: a device of the bench whose top it is: its own folder's modules before others of their names (#10308); none given:
 // the one whose folder has the top; one: several devices' refused, the device to be named (node)
-export async function elaborateView(name, { top, sim = false, lint = true, hierarchy = false, device = null, one = false } = {}) {
+export async function elaborateView(name, { top, sim = false, lint = true, hierarchy = false, device = null, one = false, own = false } = {}) {   // (own: what the build of `device` may read alone, #11281)
   const project = await readProject(name);
   const mod = top || (sim ? project.simTop : project.top);
   if (!mod) throw toolError(sim ? `the project '${name}' has no simulation top (a test bench): give top` : `the project '${name}' has no top module: give top`);
@@ -313,7 +313,8 @@ export async function elaborateView(name, { top, sim = false, lint = true, hiera
   const failed = [];
   const sources = await P.readSources(name);   // (once for the view and its drawings, #9842)
   const D = await import('../core/device-sources.js'), ids = await benchIds(name, project);
-  const every = await viewSourcesOf(name, project, sim, failed, { top: hierarchy ? mod : null, sources });
+  const all = await viewSourcesOf(name, project, sim, failed, { top: hierarchy ? mod : null, sources }), its = v => !own || D.inBuildOf(v.path, device), every = all.filter(its);
+  if (own) failed.splice(0, failed.length, ...failed.filter(its));
   const at = device == null && one ? D.devicesWith(every, mod, ids) : [];
   if (at.length > 1) throw toolError(`'${mod}' is a module of ${at.join(' and of ')}: say which one's it is (node)`);
   const srcs = device == null ? D.sourcesOfTop(every, mod, ids) : D.deviceSources(every, device);

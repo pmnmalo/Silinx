@@ -89,3 +89,32 @@ for (const [board, want] of [['basys2', { synthesize: [true, [LOC], []], pins: [
     assert.deepEqual([plan.state, plan.reason], ['not buildable', "its module's ports are on no pin of its board (its I/O Pin Planning)"]);
   });
 }
+
+test('#11281 a bench\'s device\'s build starts with its Check Syntax, as alone: its own errors stop it, another device\'s do not', { timeout: 300000 }, async () => {
+  // (an error of the design checks alone, which no compiler of the flow says: stopped before, as a device alone's, #9697)
+  const vhdl = (e) => `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;\nentity top is port (v : in std_logic_vector(3 downto 0); q : out std_logic_vector(3 downto 0)); end top;\narchitecture r of top is\nbegin\n  q <= ${e};\nend r;\n`;
+  const BAD = vhdl('v + 1'), GOOD = vhdl('not v');
+  await ok('new_project', { name: 'checkone', board: 'icebreaker' });
+  await ok('write_file', { project: 'checkone', path: 'icebreaker/src/top.vhd', text: BAD });
+  await ok('set_top', { project: 'checkone', top: 'top' });
+  const name = 'checktwo';
+  await ok('new_project', { name, start: 'multi' });
+  await ok('edit_circuit', { project: name, path: 'bench.circ.json', operations: ['aa', 'bb'].map((label, i) => ({ op: 'add', type: 'fpga-icebreaker', at: [i * 300, 0], label })) });
+  for (const [node, text] of [['aa', GOOD], ['bb', BAD]]) {
+    await ok('write_file', { project: name, path: `${node}/src/top.vhd`, text });
+    await ok('set_top', { project: name, node, top: 'top' });
+  }
+  const alone = await call('run_process', { project: 'checkone', process: 'synthesize' }), beside = await call('run_process', { project: name, process: 'synthesize', node: 'bb' });
+  assert.deepEqual([alone.isError, alone.data.log.length], [true, 2], alone.text);
+  const said = (r, dir) => JSON.stringify([r.isError, r.data.ok, r.data.toolchain, r.data.log, r.data.errors, r.data.warnings, r.data.locations]).replaceAll(`${dir}/`, '');
+  assert.equal(said(beside, 'bb'), said(alone, 'icebreaker'));
+  assert.equal(beside.data.log[1], 'Process "synthesize" stopped: Check Syntax found errors.');
+  assert.ok(!fs.existsSync(path.join(P.projectDir(name), 'build/nodes/bb')), 'nothing built');
+  // aa: its own files alone, with no word of bb's
+  const aa = await ok('run_process', { project: name, process: 'synthesize', node: 'aa' });
+  assert.deepEqual([aa.data.errors, aa.data.warnings, /bb/.test(aa.text)], [[], [], false], aa.text);
+  // bb corrected goes on
+  await ok('write_file', { project: name, path: 'bb/src/top.vhd', text: GOOD });
+  const bb = await ok('run_process', { project: name, process: 'synthesize', node: 'bb' });
+  assert.deepEqual([bb.data.errors, bb.data.warnings], [[], []]);
+});

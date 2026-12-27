@@ -4,16 +4,28 @@
 // its lines in the console as a run of its own; the browser edition's in the page, the same call (web/js/api-local-device.js, #7984).
 import { S } from './app.js';
 import { api, followJob } from './api.js';
-import { appText, logError, startRun } from './console.js';
+import { appText, logError, startRun, uiLog } from './console.js';
 import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { ownBuildLines } from '/core/bench-plan.js';
 import { shownSystem } from './design-bench.js';
 import { stepTracker } from './implement.js';
+import { checkSyntax, saveAll, setStatus } from './processes.js';
 import { rowId } from './tool-descriptors.js';
 import { deviceRan, deviceRunning } from './bench-implement-tree.js';
 
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
+
+// the device `node`'s Check Syntax its run `what` starts with, as a device alone's (#11281): its top's hierarchy, of the files its
+// build reads; whether the run goes on. (A Zynq with no module of its own: its files saved alone, #9657.)
+async function checkedFirst(node, what) {
+  const mod = shownSystem()?.system?.nodes.find(n => n.id === node)?.module;
+  if (!mod) return saveAll();
+  if (await checkSyntax(mod, false, { hierarchy: true, device: node, own: true })) return true;
+  setStatus(rowId('synth', node), 'err');
+  uiLog(`Process "${what}" stopped: Check Syntax found errors (see the Errors tab).`, 'err');
+  return false;
+}
 
 /** The node `node` (its id, or '*' every FPGA node) implemented up to `steps`, its process named `name`; whether it ended
  *  well. One run at a time, as the project's own implementation. */
@@ -21,6 +33,7 @@ export async function runNodeImpl(node, steps, name) {
   if (procState.busy) { logError('An implementation is already running (use Stop to cancel it)'); return false; }
   procState.busy = true;
   const what = node === '*' ? name : `${name} (${node})`;
+  try { if (node !== '*' && !await checkedFirst(node, what)) { procState.busy = false; return false; } } catch (e) { procState.busy = false; throw e; }
   const R = startRun({ process: what, source: 'impl' });
   // (its steps' marks as a device alone's, #11281; of every device, one after another, the plan's and the reports' once done)
   let track = null, ok = false;
