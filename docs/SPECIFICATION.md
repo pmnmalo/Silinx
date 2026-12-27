@@ -3002,6 +3002,36 @@ Wokwi's ESP32 engine and its service are not used: they are proprietary. Only Wo
   FPGA, in its RTL (#8051): each FPGA of the bench has its own divider, Try it's panel's timing divider and the MCP's
   `try_it` `timing` (`core/bench-engines.js`).
 
+## Wave configurations
+
+What the wave window of a behavioural simulation shows is kept in a **wave configuration**, a `.wcfg` file of the project
+in ISim's format (`core/wcfg.js`, `web/js/isim-wcfg.js`, `web/js/sim-wcfg.js`). The simulated module's own one,
+`<module>.wcfg` beside its source, is saved at each change and opened with the simulation:
+[PROJECT.md](PROJECT.md) has its rules. The rules of any of them:
+
+- **What it keeps:** the signals shown, in their order, each by its path (`/tb_clock/uut/sec`) with its radix (binary,
+  hexadecimal, octal, unsigned, two's complement, ASCII) and whether a bus is expanded; the dividers; the groups, open or
+  closed; the markers' times, in whole picoseconds. It keeps no value, no zoom and no cursor.
+- **One's complement**, a radix ISim lacks, is kept too, in an XML comment in the signal's element:
+  [PROJECT.md](PROJECT.md), *A radix ISim lacks*.
+- **When a change is saved:** 0.3 s after the last one, so a marker dragged is written once, and at once when the window
+  closes. A save that fails is an `ERROR` line; the next change saves again.
+- **Save Wave Configuration…** and **Load Wave Configuration…** are in the simulator's `⋮` menu. Save asks for a file name in
+  the project, the module's own first offered, then the one saved or loaded last. `.wcfg` is added when it is missing. A name
+  with anything but letters, digits, `_`, `.`, `-` and folders is refused; a file that exists is asked about, but the module's
+  own.
+- **Load** lists the project's `.wcfg` files, the module's own first. What it loads replaces all the rows and markers. With
+  no such file, the console says so and no dialog opens.
+- **A signal the design no longer has** is left out, each with its line (`WARNING: /tb/x is not a signal of this design: not
+  shown`); the rest is shown. The paths are compared with their case.
+- **A file of ISim's** loads too: its references to a database and the properties Silinx does not have are ignored. The wave
+  window has one level of groups: a group inside a group gives its signals to the outer one.
+- **What is not a wave configuration**, or is malformed XML, is refused, and the window stays as it was (`ERROR: the wave
+  configuration was not loaded: …`).
+- **The MCP's** `save_wave_config` and `load_wave_config` do the same on the test bench's design, without a window: the rows
+  and markers are given to the first, returned by the second. In place of the question, a file that exists is replaced only
+  with `overwrite`, but the top's own; a row whose signal is not in the design is refused.
+
 ## Coverage of a test bench's simulation
 
 A test bench's behavioural simulation (#8661, the verification roadmap's phase 1, #8659) says how much of the design it
@@ -5971,6 +6001,59 @@ What it is for, and what is planned:
 - **All devices real, with probes** (planned). The FPGA's logic analyzer captures the pins the microcontroller is wired to,
   named after the cable and decoded.
 
+## The logic analyzer
+
+The logic analyzer shows the signals inside an FPGA as the design runs on its board. A capture core is added to the design,
+samples the signals chosen on a clock, and is read over the board's JTAG cable (`core/ila.js`, `core/ila-insert.js`,
+`core/ila-link.js`, `core/ila-capture.js`, `web/js/capture-ui.js`). Its three processes are under Configure Target Device:
+Logic Analyzer Settings, Analyze Design Using the Logic Analyzer, and View the Last Capture.
+
+### The settings of a capture
+
+They are kept in the project (`silinx.json`, `capture`) and checked on the design as Implement elaborates it. Each problem is
+said in the dialog, whose Save stays disabled until there is none:
+
+- **The signals to watch** (the probes): one or more, each once, by their path below the top (`count`, `u_ctl.state`): a
+  vector, an integer, a state or a bit, never a memory. They take 256 bits at most, together.
+- **The clock**: a signal of one bit, or **the board's clock**, its oscillator, for a design with no clock. Its pin
+  then goes to the core; where the design uses that pin already, Implement refuses it and names the design's port to choose
+  instead.
+- **The samples**: a power of 2 from 16 to 16384; those before the trigger, from 0 to one less than all of them.
+- **The trigger**: conditions on the probes, all of them or any. A probe equals or differs from a value (a number, or a state's
+  name), or changes; one of a single bit rises or falls. With no condition, the first sample after those before the trigger.
+- **The memory**: the dialog says the block RAMs it takes, of the device's. One is always left for the design. A small capture
+  takes none: its samples are in distributed RAM where synthesis finds that cheaper.
+- **Clear** takes the capture off the project: Implement adds none.
+
+### What Implement adds
+
+- The Silinx toolchain adds the core and a wrapper around the top, with the top's ports. The probes are read by their names:
+  the project's sources are not changed, and nothing is added to its files.
+- It does so on the Spartan-3E, the Spartan-6 and the 7-series, through the FPGA's JTAG user register 1. On another family
+  the implementation stops with an error, until the capture is cleared.
+- AMD Vivado and Intel Quartus Prime implement the design without it, a warning saying so.
+- The Design Summary has the capture: its signals, clock, samples, trigger and block RAMs.
+- Settings that no longer fit the design (a signal renamed, say) stop Implement, each problem a `capture: …` error.
+
+### Reading a capture
+
+- **Boards**: the Spartan-3E's with a Digilent Adept USB, the Basys2 and the Nexys2: over WebUSB in the browser edition,
+  through adepttool on the local server. On the other families the core is added, but no capture is read yet (#3773).
+- The core is armed, the trigger awaited for 10 s, the samples read. The board must have the core of these settings: with
+  another number of bits or samples in it, the capture stops and says to implement and program again.
+- A trigger that does not come in that time is an error, and the capture stays armed. One that is not armed, or does not
+  end, says that its clock may not be running.
+- A project the user does not trust captures nothing, as it programs nothing.
+- The capture is saved in `build/capture.json` (each probe's samples, the trigger's place, the time it was taken) and opens in
+  the waveform viewer, a wave for each probe, the cursor and a marker on the trigger. A sample is drawn every 20 ns, whatever
+  the clock's period. View the Last Capture opens that file again.
+
+### The MCP's
+
+`capture_settings` shows, changes or clears the settings, with the same checks: a setting not given keeps its value, `clock:
+board` is the board's clock, and settings with a problem are refused and not saved. `capture` arms and reads, on the local
+server's cable: `timeout_s` is the time to wait, and `arm: false` waits again for the capture already armed.
+
 ## Example benches for a course
 
 1. **`uart-avr`** (phase 1). An Arduino sends commands over UART, the FPGA shows them on its LEDs and 7-segment
@@ -6566,6 +6649,88 @@ text again from the table. `pin_planning` writes it again too, as follows.
   - `auto` with no board; a project with no top; a project with no FPGA.
 - **`check_constraints`** checks the project's file, or `file`. It refuses another kind of file, and one that is not there.
 - **`constraints_wizard`** is deprecated: it runs `pin_planning` with `auto`, and warns.
+
+## The Clocking Wizard
+
+The Clocking Wizard (Add Source ▸ Clock Manager (DCM / PLL) ▸ Wizard) makes a module with the device's own clock manager, for
+the frequencies asked (`web/js/clock-wizard.js`, `core/clocking.js`, `core/clocking-gowin.js`, `core/clocking-intel.js`,
+`core/pll-solver-intel.js`). It has one for these families; on any other it opens no dialog, and the console says which:
+
+| Device | Primitive | Input (MHz) | Outputs |
+|---|---|---|---|
+| Spartan-3E | `DCM_SP` | 5 to 240 (speed -5: 275); divided by 2, 10 to 480 (-5: 550) | nine, of fixed kinds |
+| Spartan-6 | `PLL_BASE` | 19 to the speed's limit (-3: 400) | up to 6, 3.125 to 400 (-2: 375, -1L: 250), a phase each |
+| Gowin GW5A-25A | `PLLA` | 6.25 to 800 (from 3 it is in the PLL's range, but no VCO frequency can be made) | up to 7, 6.25 to 1600 |
+| Cyclone V (DE0-CV, DE1-SoC, DE10-Nano) | `altera_pll` | 5 to 320 | up to 9, 0.586 to 550 |
+
+- **The DCM's outputs**: CLK0, CLK90, CLK180 and CLK270 at the input's frequency, CLK2X and CLK2X180 at twice it, CLKDV at
+  the input divided by 1.5 to 7.5 in halves or by 8 to 16, CLKFX and CLKFX180 at the input × 2 to 32 / 1 to 32. Each has a
+  range of its own (DS312's). The whole module may have a fixed phase shift, −255 to 255 256ths of the period.
+- **A PLL's outputs** all come from one internal frequency, the VCO's, each by its own whole divider. The Spartan-6's phases are
+  in steps of 45° / the divider; the other two have no phase.
+
+**The frequency reached and the one asked.** The nearest the primitive can make is taken, and shown beside the one asked, with
+how it is made and, near it, the others it can make (a click asks for one):
+
+- The DCM's CLKDV and CLKFX are each the nearest to their own.
+- The Spartan-6's and the GW5A's PLL take the VCO whose worst output is the least wrong, relative to what was asked; among
+  equals, the fastest VCO. A frequency within the range is never refused for being inexact.
+- The Cyclone V's takes Quartus Prime's own settings, so every output must be within its tolerance (500 Hz; below 5 MHz,
+  100 ppm). When no whole multiplier does it, a fractional one is used and said (an input of 50 to 100 MHz). Frequencies
+  no setting makes so, or whose setting was not measured against Quartus, are refused.
+- With the Silinx toolchain, a Cyclone V PLL has as many outputs as its input's pin can route: more than the board's best pin
+  routes is an error; more than its main clock's, a note that names the clock to connect.
+
+**What it refuses**, on the page where it is: an input or an output out of its range, a DCM's input too fast (it says to divide
+it by 2), no output, a name the language does not allow or reserves, two ports with one name, a module's name
+taken by another, a device with no clock manager. A file that exists is asked about before it is replaced.
+
+**The module made:**
+
+- One file in the language chosen, with the primitive, its parameters and a comment with each output's frequency. On the
+  Xilinx devices each output is on a global buffer (BUFG), and the input comes from its pin through an IBUFG unless that is
+  turned off. The GW5A's and the Cyclone V's have neither.
+- The input's frequency is the board's oscillator's at first, or 50 MHz. The reset and LOCKED are ports, both optional.
+- Its first line keeps the wizard's settings (`silinx-wizard: {…}`). By that line the Design pane shows the module as the
+  wizard's, and opening it opens the wizard with them; its name, language and folder stay.
+- Changed by hand since, the wizard says so: Finish writes the module again from the settings, and those changes are lost. One
+  made for another family of devices does not open: a new one is to be made.
+- The module simulates at its real frequencies, in VHDL and in Verilog, LOCKED included.
+
+The MCP's `clock_manager` makes the same module with the same checks; a file that exists is refused, but the one `edit` names,
+made again from its settings with those given changed. It does not show the frequencies near the one asked: it answers with the one made, and says where it is not the
+one asked.
+
+## Quick fixes
+
+A quick fix corrects a message of a VHDL or Verilog source in one click (`core/quickfix.js`, `web/js/editor-fixes.js`). One is
+offered only when it is clear from the source what was meant; otherwise the message has none.
+
+**Where:** a `Fix: …` button in the message's tooltip in the editor and in its row of the Errors and Warnings tabs (three at
+most); on the message's line, Ctrl+. (Cmd+.), a click on its mark, or the right-click menu's Quick Fix…, which list the line's.
+On a line with none, the console says `No quick fix here.` A fix is one edit in the editor, one Undo takes it back, and
+the file is checked again. A read-only text, such as a drawing's generated HDL, has no fixes: its drawing is what is
+corrected.
+
+| The message | What the fix changes |
+|---|---|
+| a name, type, function, module or port not found | the name, to the nearest declared one of its kind; up to three when equally near |
+| an undeclared signal that is assigned | declares it, when its type is clear from the assignment (`signal`; Verilog `wire` or `reg`) |
+| a `;` missing | adds it at the end of the line |
+| an `end` missing (VHDL's, Verilog's `end`, `endcase`, `endmodule`…) | adds it where the indentation shows the construct ends; the file's first syntax error only |
+| VHDL: vectors of two widths, in `y <= a;` | extends with zeros, `resize`, or keeps the low bits |
+| VHDL: `numeric_std` or `std_logic_1164` not in use | adds the `use` clause |
+| VHDL: `=` for an assignment; `<=` to a variable | writes `<=` or `:=` |
+| VHDL-93: an output read | an internal signal, read in its place and assigned to the port |
+| VHDL: a signal missing from a process's sensitivity list | adds it |
+| VHDL: a function that is not pure | declares it `impure`, in its package too, unless a pure function calls it |
+| VHDL: a statement label with another declaration's name | renames the label to a free name, after its `end` too |
+| Verilog: a wire assigned in an `always`; a reg by an `assign` | declares it `reg`; `wire` |
+| Verilog: `=` in a clocked block; `<=` in a combinational one | writes the other, for that signal in all the block |
+| Verilog: an incomplete event list | `always @(*)` |
+
+The MCP's `check_syntax` lists each message's fixes. `quick_fix` lists those of a line, or applies the one named, writes the
+file and answers with the messages left. A drawing's generated HDL, a line with no fix and a fix that is not there are refused.
 
 ## Silinx HLS
 
