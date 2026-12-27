@@ -16,3 +16,15 @@ export function captureOf(v) {
     && optional(t, x => isObject(x) && optional(x.combine, word) && optional(x.conditions, cs => Array.isArray(cs)
       && cs.every(c => isObject(c) && typeof c.probe === 'string' && typeof c.op === 'string' && optional(c.value, y => ['string', 'number'].includes(typeof y))))) ? v : null;
 }
+
+/** The captures a session keeps in memory (the browser edition's), each project's by their file (build/capture.json, a bench's
+ *  device's build/nodes/<id>/capture.json, #11281): keep(project, file, text), read(project, file) → its text or null (a file
+ *  of any other name, `constructor` too), rename(project, to). */
+export function keptCaptures() {
+  const kept = new Map();
+  return {
+    keep(project, file, text) { if (!kept.has(project)) kept.set(project, new Map()); kept.get(project).set(file, text); },
+    read: (project, file) => kept.get(project)?.get(file) ?? null,
+    rename(project, to) { const v = kept.get(project); if (v) { kept.delete(project); kept.set(to, v); } },
+  };
+}

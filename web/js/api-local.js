@@ -10,6 +10,7 @@
 // view's model: read back from there after a reload) and the bitstream is downloaded. Configure
 // Target Device programs the FPGA of a Digilent board over WebUSB (core/adept.js; Chrome / Edge),
 // and its Platform Flash (core/xcf.js).
+import { keptCaptures } from '../../core/capture-settings.js';
 import { getDeviceDb, findPart, findBoard } from '../../core/devices.js';
 import { withoutSerials } from '../../core/usb-id.js';
 import { vendorFlashText } from '../../core/vendor-flash.js';
@@ -103,7 +104,7 @@ const LANGUAGES_KEY = 'silinx.deviceLanguages';
 const localLanguages = () => { try { return JSON.parse(localStorage.getItem(LANGUAGES_KEY) || 'null'); } catch { return null; } };
 // the logic analyzer's captures of this session (#3176), by project: { its file (a device alone's build/capture.json, a bench's
 // device's build/nodes/<id>/capture.json, #11281): its text }
-const sessionCaptures = new Map();
+const sessionCaptures = keptCaptures();
 
 // the workspace folder's handle, remembered in IndexedDB between visits (a test replaces this with
 // window.SILINX_WORKSPACE_HANDLES = { load, save }: a fake folder cannot be stored in IndexedDB)
@@ -485,14 +486,16 @@ export const api = {
     snapshotsOf(name).moveTo(to);
     const warning = await versionsSaid(v => v.rename(name, to), why => versionsNotMoved(name, to, why));   // (its versions, #5740)
     moveProjectBackup(backupKey(store, name), backupKey(store, to));   // (#4971)
-    for (const m of [builds, sessionCaptures]) if (m.has(name)) { const v = m.get(name); m.delete(name); m.set(to, v); }
+    if (builds.has(name)) { const v = builds.get(name); builds.delete(name); builds.set(to, v); }
+    sessionCaptures.rename(name, to);
     return { ...r, message: renamedMessage(name, to), ...warning };
   },
   // a file of the build (build/…: not among the project's files): this session's, else (a
   // workspace folder) the one in the project's build/ folder
   // (ifAny: null when it is not there, as the server's, #11496)
   readFile: async (name, path, { ifAny = false } = {}) => {
-    if (sessionCaptures.get(name)?.[path] != null) return sessionCaptures.get(name)[path];
+    const captured = sessionCaptures.read(name, path);
+    if (captured != null) return captured;
     try { return await own.read(name, path, () => ops.readFile(name, path)); } catch (e) {
       const t = /^build\//.test(path || '') ? await buildFileOf(name, path) : null;
       if (t == null && ifAny && e.status === 404) return null;
@@ -670,7 +673,7 @@ export const api = {
     try { cap = await runCapture(link, spec, { arm, timeoutMs: timeoutS * 1000, log }); } finally { await link.close(); }
     const capture = captureRecord({ top, clock, spec, probes, cap });
     const file = node == null ? 'build/capture.json' : `build/nodes/${node}/capture.json`;
-    sessionCaptures.set(name, { ...sessionCaptures.get(name), [file]: JSON.stringify(capture, null, 1) });
+    sessionCaptures.keep(name, file, JSON.stringify(capture, null, 1));
     return { capture, file };
   }),
   // the Platform Flash (core/xcf.js): { project, op, bitfile, bitData? (a .bit chosen from the disk),
