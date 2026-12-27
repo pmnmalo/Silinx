@@ -653,6 +653,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `ext` and `sxt` extend by their argument's sign (`ext` with zeros, `sxt` with the left bit); functions of one name are
   written `f`, `f_2`…. Refused: a call that may be of two functions, an operator the design declares, and, in a source of
   `std_logic_signed` or `std_logic_arith`, an arithmetic or a relational operation whose types are not known.
+  A vector compared with an integer that does not fit it, by one of the three packages, is compared in the Verilog as in the simulation and in the synthesis (#11274, above): the integer cut to the vector's width, in its text
+  (`i < 19` of 3 bits is `i < 3`) or, when it is no constant or the width is a generic's, by an expression.
   A function with an array (a memory) as a parameter or as its result is refused: Verilog's functions have none (#9993).
 * **SystemVerilog** (#8034, the maintainer's decisions D1, D2, D5; phase 2): a fourth Preferred Language and a fifth
   choice of a source's (`core/preferred-language.js` `LANGUAGES`: `vhdl-93`, `vhdl-2008`, `verilog`, `systemverilog`),

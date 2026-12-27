@@ -126,9 +126,9 @@ export function signed(r) {
 /** An unsigned read as the signed number of its value: one bit more, a 0 on its left (std_logic_arith's, beside a signed). */
 export function signedMore(r) {
   const x = sizedOf(readAs(r, false));
-  const w = r.w.n != null ? bits(r.w.n + 1) : { n: null, c: r.w.c && `${parens(r.w.c)}+1` };
-  return leaf({ c: `$signed({1'b0, ${x.c}})`, p: ATOM, t: 'vec' }, w, true);
+  return leaf({ c: `$signed({1'b0, ${x.c}})`, p: ATOM, t: 'vec' }, oneMore(r.w), true);
 }
+const oneMore = w => (w.n != null ? bits(w.n + 1) : { n: null, c: w.c && `${parens(w.c)}+1` });
 function unsigned(r) {
   if (!r.S) return r;
   const x = selfOf(r);
@@ -177,6 +177,37 @@ const ringInfo = (rs, w, more) => {
     tight: rs.some(r => r.tight), short, leaf: false, deep: rs.some(r => r.deep), frag: rs.some(r => r.frag) || S && rs.some(r => !atLeast(r.V, w)), ...more };
 };
 
+// an integer's low w bits, read as signed (s), or not: then one never negative
+function lowBits(i, w, s, { lo, hi }) {
+  if (lo === hi && w.n != null) {
+    const m = 2 ** w.n, u = ((lo % m) + m) % m, k = s && u >= m / 2 ? u - m : u;
+    return intLeaf({ c: String(k), p: k < 0 ? UNARY : ATOM, t: 'int' }, { nn: k >= 0 });
+  }
+  if (w.n != null) return convertOf(i, w, s);
+  if (!w.c) return cannot('a vector of a width not known compared with an integer');
+  if (!s) return leaf({ c: `(${wrap(alone(i), PREC['&'])} & {${w.c}{1'b1}})`, p: ATOM, t: 'vec' }, w, false, { V: { n: null, c: null } });
+  const x = lo === hi ? `${lo < 0 ? '-' : ''}32'd${Math.abs(lo)}` : castTo(alone(i), W32).c;
+  const all = `{{${w.c}{${lo >= 0 ? "1'b0" : hi < 0 ? "1'b1" : `(${wrap(signed(i), PREC['<'] + 1)} < 0)`}}}, ${x}} << 32`;
+  return leaf({ c: `$signed(${all}) >>> 32`, p: PREC['>>>'], t: 'vec' }, w, true, { V: { n: null, c: null }, frag: true });
+}
+/**
+ * The operands [v, i] of a comparison of a vector with an integer, by std_logic_arith, std_logic_unsigned or std_logic_signed
+ * (#11274), as the elaborator's cutInteger has them: the integer cut to the vector's width, one bit more beside an unsigned;
+ * of an unsigned, both as signed if the integer may be negative. span: the integer's least and greatest values, { lo, hi };
+ * turn: it is a constant, or a loop's variable, whose own value says if it is negative. What fits stays as it is.
+ */
+export function cutInteger(v, i, { lo, hi, turn = false }) {
+  if (!v.w || !i.w || v.int) return [v, i];
+  const own = v.s === true, w = own ? v.w : oneMore(v.w), s = own || lo < 0;
+  const top = 2 ** ((w.n ?? (own ? 1 : 2)) - (s ? 1 : 0)), fits = lo >= (s ? -top : 0) && hi < top;
+  if (fits) return [s && !own ? signedMore(v) : v, i];
+  if (!own && lo < 0 && hi >= top && turn) {
+    // (32'(i): in a concatenation, which takes no unsized parameter)
+    const [a, b] = [lowBits(w.n != null && w.n !== 32 ? i : castTo(alone(i), W32), w, false, { lo: 0, hi }), lowBits(i, w, true, { lo, hi: -1 })];
+    return [signedMore(v), leaf({ c: `(${wrap(signed(i), PREC['>='] + 1)} >= 0 ? $signed({1'b0, ${a.c}}) : ${b.c})`, p: ATOM, t: 'vec' }, oneMore(w), true, { V: w.n != null ? oneMore(w) : { n: null, c: null } })];
+  }
+  return [s && !own ? signedMore(v) : v, lowBits(i, w, s, { lo, hi })];
+}
 /** a o b, of numbers, their logical operators and shifts included; t: the result's kind. */
 export function binaryOf(o, a, b, t) {
   if (!a.w || !b.w) return { ...text(o, a, b), t };
