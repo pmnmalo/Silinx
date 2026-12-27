@@ -109,9 +109,8 @@ const FPGA_BOARDS = [
   { id: 's3e-starter', title: 'Xilinx Spartan-3E Starter Kit', pmods: ['j1_io', 'j2_io', 'j4_io'], rows: 1, at: S3E_HEADERS, names: { j1_io: 'J1_', j2_io: 'J2_', j4_io: 'J4_' } },
   { id: 's3-starter', title: 'Digilent Spartan-3 Starter Board', pmods: [] },
   { id: 'elbert-v2', title: 'Numato Elbert V2', pmods: [] },
-  // (#6612: the Mimas V2's headers P6..P9 and the Cmod S6's DIP pins drawn, their pins not placed by their descriptions)
+  // (#6612: the Mimas V2's headers P6..P9 drawn, their pins not placed by its description)
   { id: 'mimas-v2', title: 'Numato Mimas V2', pmods: [] },
-  { id: 'cmod-s6', title: 'Digilent Cmod S6', pmods: [] },
 ];
 export const PMOD_W = 9;   // (a connector's six pins and its gap: the drawings' JA1, JB1… 0.9 inch apart)
 function fpgaBoard(f) {
@@ -152,6 +151,23 @@ function cmodA7() {
     else pins.push(pin(n, `AIN${n}`, 'nc', dx, dy));
   }
   return { type: 'fpga-cmod-a7', title: 'Digilent Cmod A7', kind: 'board', board: 'cmod-a7', vio: 3.3, prefix: 'F', dip: 48, size: artSize('cmod-a7'),
+    pins, bridges: power(pins) };
+}
+
+// the Cmod S6 (#10748), a DIP-48 as the Cmod A7, its micro-USB on the left: pins 1–24 along its top row right to left, 25–48
+// back along its bottom row, each the description's pio pin but 24, its VU (a supply's input, 5 to 15 V: it gives none, so
+// not a supply here) and 25 GND. Its place is its left end's, as before its DIP had pins (BOARD_ART): pin 24 at dx 1, pin 1 at 24
+/** The DIP's pins that are the description's pio, in its order. */
+export const CMOD_S6_PIO = [...Array.from({ length: 23 }, (_, i) => i + 1), ...Array.from({ length: 23 }, (_, i) => i + 26)];
+function cmodS6() {
+  const b = BOARDS.find((x) => x.id === 'cmod-s6'), pio = b.resources.find((r) => r.name === 'pio').pins, pins = [];
+  for (let n = 1; n <= 48; n++) {
+    const at = n <= 24 ? [25 - n, 0] : [n - 24, 6];
+    if (n === 24) pins.push(pin(n, 'VU', 'nc', ...at));
+    else if (n === 25) pins.push(pin(n, 'GND', 'gnd', ...at, { supply: true }));
+    else pins.push(pin(n, `PIO${n}`, 'board', ...at, { loc: pio[CMOD_S6_PIO.indexOf(n)], volts: 3.3 }));
+  }
+  return { type: 'fpga-cmod-s6', title: 'Digilent Cmod S6', kind: 'board', board: 'cmod-s6', vio: 3.3, prefix: 'F', dip: 48, size: artSize('cmod-s6'),
     pins, bridges: power(pins) };
 }
 
@@ -503,7 +519,7 @@ export function nearestFree(x, y, taken) {
 
 /** The I/O pins of the board part `d`, each at its own standard's level (#5496; none given: the board's) (its definition, its connectors' pins in `d.pins`; `art` its drawing's BOARD_ART
  *  entry; `points` core/board-io-table.js boardIoPoints): [{ n, name (LED0, SW3, MCLK: its resource's, as Show inside names it), dir: 'board', dx, dy, loc, volts,
- *  onboard: true, grid: [x, y] (its grid point before #9079), moved: [x, y] (its place before its drawing was corrected, #10498), marked: true (when its header's pins moved with it, #10727) }], dx, dy its place on the board (in grid steps from pin 1,
+ *  onboard: true, grid: [x, y] (its grid point before #9079), moved: [x, y] (its place before its drawing was corrected, #10498), marked: true (when its header's pins moved with it, #10727), older: [x, y] (its first place, moved twice, #10748) }], dx, dy its place on the board (in grid steps from pin 1,
  *  to a hundredth), numbered after its other pins; none for a board whose drawing places no I/O. */
 export function ioPins(d, art, boardIoPoints, boardIoWas) {
   const points = boardIoPoints(d?.art ?? d?.board), before = VGA_NEW.includes(d?.board) ? null : boardIoWas?.(d?.art ?? d?.board), board = BOARDS.find((b) => b.id === d?.board);
@@ -520,15 +536,15 @@ export function ioPins(d, art, boardIoPoints, boardIoWas) {
       names.add(name);
       const x = (p[0] - art.pin1[0]) / art.pitch, y = (p[1] - art.pin1[1]) / art.pitch, grid = nearestFree(x, y, taken);
       taken.add(`${grid[0]},${grid[1]}`);
-      out.push({ n: ++n, name, dir: 'board', dx: r2(x), dy: r2(y), loc, volts: ioVolts(r.pinIostandards?.[loc] || r.iostandard) ?? d.vio ?? 3.3, onboard: true, grid, ...(w ? { moved: w.slice(0, 2).map(r2), ...(w[2] ? { marked: true } : {}) } : {}) });
+      out.push({ n: ++n, name, dir: 'board', dx: r2(x), dy: r2(y), loc, volts: ioVolts(r.pinIostandards?.[loc] || r.iostandard) ?? d.vio ?? 3.3, onboard: true, grid, ...(w ? { moved: w.slice(0, 2).map(r2), ...(w[2] ? { marked: true } : {}), ...(w[3] ? { older: w[3].map(r2) } : {}) } : {}) });
     });
   }
   return out;
 }
 
-/** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards (the Cmod A7's DIP, #6636);
+/** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards (the Cmods' DIPs, #6636, #10748);
  *  an FPGA board's own I/O pins after its connectors' (#8931, ioPins), once their table is loaded (loadBoardIo). */
-export const BOARD_PARTS = [...MCU_BOARD_PARTS, ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
+export const BOARD_PARTS = [...MCU_BOARD_PARTS, ...FPGA_BOARDS.map(fpgaBoard), cmodS6(), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 /** The FPGA boards' own I/O pins added to BOARD_PARTS, from their points' table (core/board-io-table.js). */
 function addIoPins({ boardIoPoints, boardIoWas }) {

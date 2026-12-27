@@ -91,11 +91,12 @@ export const CIRCUIT_BOARDS_PT = {
     'Os seus conectores de expansão (A1, A2, B1) desenhados, não pinos da peça (a sua descrição não os tem): uma placa da bancada, com o seu próprio projeto.',
   'Its headers (P1…P6) drawn, not pins of the part (its description does not place their pins): a board of the bench, its design its own.':
     'Os seus conectores (P1…P6) desenhados, não pinos da peça (a sua descrição não situa os seus pinos): uma placa da bancada, com o seu próprio projeto.',
-  // (the Mimas V2's and the Cmod S6's, #6612)
+  // (the Mimas V2's, #6612)
   'Its headers (P6…P9) drawn, not pins of the part (its description does not place their pins): a board of the bench, its design its own.':
     'Os seus conectores (P6…P9) desenhados, não pinos da peça (a sua descrição não situa os seus pinos): uma placa da bancada, com o seu próprio projeto.',
-  'Its DIP pins drawn, not pins of the part (its description does not have them): a board of the bench, its design its own.':
-    'Os seus pinos DIP desenhados, não pinos da peça (a sua descrição não os tem): uma placa da bancada, com o seu próprio projeto.',
+  // (the Cmod S6's DIP, #10748)
+  "Its DIP pins (PIO1…PIO48, each its FPGA's package pin) straddle a breadboard's channel; its GND joins the breadboard's; its other pins are its design's when the bench is tried (Try it). Its VU, the input of a 5 to 15 V supply, gives none: it powers no breadboard.":
+    'Os seus pinos DIP (PIO1…PIO48, cada um com o pino do encapsulamento da FPGA) atravessam o canal de uma placa de ensaio; o seu GND liga-se ao da placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar). O seu VU, a entrada de uma alimentação de 5 a 15 V, não dá nenhuma: não alimenta a placa de ensaio.',
   // (the Cmod A7's DIP, #6636)
   "Its DIP pins (PIO1…PIO48, each its FPGA's package pin; 15 and 16 its analog inputs, not simulated) straddle a breadboard's channel; its VU (the USB's 5 V) and GND power the breadboard; its other pins are its design's when the bench is tried (Try it). Its Pmod JA drawn at its right end, not pins of the part.":
     'Os seus pinos DIP (PIO1…PIO48, cada um com o pino do encapsulamento da FPGA; 15 e 16 as suas entradas analógicas, não simuladas) atravessam o canal de uma placa de ensaio; os seus VU (os 5 V do USB) e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar). O seu Pmod JA desenhado na ponta direita, não pinos da peça.',

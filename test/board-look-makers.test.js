@@ -75,10 +75,11 @@ test('#10827 #10725 a circuit saved before: its wires on BTN1, the clock, F1 and
 });
 
 test('#10827 the Cmod S6\'s description by Digilent\'s schematic 500-282: its FPGA, clock, LEDs, buttons and flash marked verified, the programmer\'s names not; the UCF of a new project as it was, no pull in it', () => {
-  const b = findBoard('cmod-s6');
+  const b = findBoard('cmod-s6'), DIP = 'P5,N5,N6,P7,P12,N12,L14,L13,K14,K13,J14,J13,H14,H13,F14,F13,G14,G13,E14,E13,D14,D13,C13,A3,B3,A2,B1,C1,D1,D2,E1,E2,F1,F2,H1,H2,G1,G2,J1,J2,K1,K2,L1,L2,M1,M2';
   assert.deepEqual([b.device, b.speedVerified], [{ family: 'spartan6', part: 'xc6slx4', package: 'cpg196', speed: '-2' }, true]);
   assert.match(b.source, /500-282/);
-  assert.deepEqual(b.resources.map((r) => [r.name, r.pins.join(), r.verified, r.pull]), [['clk', 'N8', true, undefined], ['led', 'N3,P3,N4,P4', true, undefined], ['btn', 'P8,P9', true, undefined]]);
+  assert.deepEqual(b.resources.map((r) => [r.name, r.pins.join(), r.verified, r.pull]), [['clk', 'N8', true, undefined], ['led', 'N3,P3,N4,P4', true, undefined], ['btn', 'P8,P9', true, undefined],
+    ['pio', DIP, true, undefined]]);   // (#10748)
   assert.deepEqual([b.flash.type, b.flash.part, b.flash.sizeMbit, b.flash.verified], ['spi', 'S25FL128S', 128, true]);
   assert.deepEqual([b.programmer.tools.djtgcfg.verified, b.programmer.tools.openFPGALoader.verified], [false, false]);
   const port = (name, dir, width) => ({ name, dir, width, msb: width > 1 ? width - 1 : null, lsb: width > 1 ? 0 : null });

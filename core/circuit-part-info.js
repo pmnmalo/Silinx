@@ -143,7 +143,7 @@ const ABOUT = {
   // (#6612)
   'fpga-mimas-v2': 'Its headers (P6…P9) drawn, not pins of the part (its description does not place their pins): a board of the bench, its design its own.',
   'fpga-cmod-a7': "Its DIP pins (PIO1…PIO48, each its FPGA's package pin; 15 and 16 its analog inputs, not simulated) straddle a breadboard's channel; its VU (the USB's 5 V) and GND power the breadboard; its other pins are its design's when the bench is tried (Try it). Its Pmod JA drawn at its right end, not pins of the part.",
-  'fpga-cmod-s6': 'Its DIP pins drawn, not pins of the part (its description does not have them): a board of the bench, its design its own.',
+  'fpga-cmod-s6': "Its DIP pins (PIO1…PIO48, each its FPGA's package pin) straddle a breadboard's channel; its GND joins the breadboard's; its other pins are its design's when the bench is tried (Try it). Its VU, the input of a 5 to 15 V supply, gives none: it powers no breadboard.",
   // (#6617: the boards alone, their breadboard kits the emulator's)
   'fpga-icebreaker': "Its PMOD1A and PMOD1B pins (P1A1…, P1B1…, each its FPGA's pin; PMOD2 holds the snap-off part): its 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
   'fpga-ulx3s': "Its J1's pins (GP0…GP13 on its outer column, GN0…GN13 on its inner one) and its J2's (GP14…GP27, GN14…GN27, the same, from the bottom up; GP14…GP17 and GN14…GN17 its ADC's too), each its FPGA's ball: its 3V3, its J2's 5V output and GND power the breadboard; its other pins are its design's when the bench is tried (Try it). J2's 5V input drawn, not a pin.",

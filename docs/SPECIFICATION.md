@@ -4269,8 +4269,9 @@ column beside them, GND, 2V5, 3V3, 5V by its pins 0–3 and 8–11, C's and A's 
 VGA over B0…B9 and the supplies beside them, VSYNC, HSYNC, blue, green and red from B0 on, as Gadget Factory's LogicStart MegaWing has them; the S3
 Starter and the Elbert V2 no pins, their headers drawn, not in their descriptions; the Elbert V2, 122 x 86 mm, as Numato's
 dimensions' figure and schematic have it, #10721: its headers P1, P2, P4 and P6 right-angle sockets at its lower edge, pin 1 the
-upper right one, its LED0 the leftmost, D8, its DPSwitch0 the DIP switch's top one, 8), the Mimas V2 (120 × 73 mm, #10538) and
-the Cmod S6 (#6612: no pins either; by Digilent's schematic, #10827: its connector J4's six pads, pin 1 at the top, BTN1 beside them, its USB
+upper right one, its LED0 the leftmost, D8, its DPSwitch0 the DIP switch's top one, 8), the Mimas V2 (120 × 73 mm, #10538; no pins either) and
+the Cmod S6 (#10748: a DIP-48 as the Cmod A7, its pins 1–23 and 26–48 PIO1…PIO48, its description's `pio`, 24 VU, the input of a 5 to 15 V
+supply, which powers nothing, and 25 GND: it alone of the boards with pins to wire gives the breadboard no supply; the examples' parts it has not on them; by Digilent's schematic, #10827: its connector J4's six pads, pin 1 at the top, BTN1 beside them, its USB
 controller IC3, which its 8 MHz clock comes from, its status LED LD5 by the USB), the Cmod A7 (#6636: a DIP-48 that straddles a breadboard's channel as the Nano, its
 pins 1–48 Digilent's pio, its Pmod JA past its end drawn, its pins named as its silkscreen, JA1–JA4 and JA7–JA10, #9712), the iCEBreaker (by its maker's PCB, #10724: PMOD1B 9 pitches from PMOD1A, its main board 50 x 37 mm and its snap-off part 21 x 37 mm, joined to it 2 mm from its right edge; the snap-off part's LEDs, #10723: LED1, red, in the middle on pin 26, LED2 on the left 27, LED3 on the right 25, LED4 at the top 23, LED5 at the bottom 21; `led`'s pins stay in the PCF's order, 27, 25, 21, 23, 26), the ULX3S (its LEDs D0–D7 red, orange, green, blue and again, as on the board, #10725), the STEP-MXO2, the MachXO3LF Starter Kit (by
 Lattice's guide FPGA-EB-02036, #10763: J8 four rows under J6 on the grid, 3.7 on the board, SW2's position 1 at the bottom, each
