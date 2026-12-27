@@ -43,7 +43,8 @@ import { isDeviceMark, systemImplementProcesses } from './bench-implement-tree.j
 import { isFpga } from '/core/bench-constraints.js';
 import { openToolReport } from './bench-device-reports.js';
 import { systemTop, shownSystem } from './design-bench.js';
-import { moduleKey, placeOf, twinPlace } from './place-modules.js';
+import { everyModule, moduleKey, placeOf, placeRoots, twinPlace } from './place-modules.js';
+import { inLibrary, relInNode } from '/core/bench-layout.js';
 import { quietTwins, topSources } from './top-sources.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
@@ -211,28 +212,32 @@ function drawProcesses() {
   for (const el of document.querySelectorAll('.task-sim-system')) { if (simSys) renderProcessTree(el, simSys); else el.replaceChildren(); }
 }
 
-function noTopNote() {
+// (`device`: under a bench's device's row, #11281, its own top asked for)
+function noTopNote(device = null) {
   // (a project with no device on its bench has no flow, whatever its top: the reason, as the menus' items say it, and no
   // Set Top Module…, #9162)
   const reason = noFlowReason();
   if (reason) return h('div', { class: 'task-no-top' }, h('p', {}, reason));
   return h('div', { class: 'task-no-top' },
     h('p', {}, 'No top module is set: the design is implemented from its top module, so set one to see its processes.'),
-    h('button', { class: 'btn', type: 'button', onclick: () => chooseTop() }, 'Set Top Module…'));
+    h('button', { class: 'btn', type: 'button', onclick: () => chooseTop(device) }, 'Set Top Module…'));
 }
-/** Set Top Module…: the top chosen among the design's modules, the hierarchy's roots first (#1224). */
-async function chooseTop() {
-  const roots = viewRoots(false).sort(naturalCompare);   // (in their names' order, not the files'; natural: x_2 before x_10, #3819)
-  const names = [...new Set([...roots, ...designState.modules.filter(m => m.kind !== 'package' && m.role !== 'sim').map(m => m.name).sort(naturalCompare)])];
-  if (!names.length) return logInfo('The project has no module that can be the top yet');
+/** Set Top Module…: the top chosen among the design's modules, the hierarchy's roots first (#1224); of the bench's device `device`
+ *  (#11281), among its own and the Library's. */
+async function chooseTop(device = null) {
+  const can = m => m.kind !== 'package' && m.role !== 'sim';
+  const all = device == null ? designState.modules : everyModule().filter(m => relInNode(m.file, device) != null || inLibrary(m.file));
+  const roots = (device == null ? viewRoots(false) : placeRoots(device, can)).sort(naturalCompare);   // (in their names' order, not the files'; natural: x_2 before x_10, #3819)
+  const names = [...new Set([...roots, ...all.filter(can).map(m => m.name).sort(naturalCompare)])];
+  if (!names.length) return logInfo(device == null ? 'The project has no module that can be the top yet' : `${device}: it has no module that can be the top yet`);
   const sel = h('select', { style: { width: '100%' } }, ...names.map(n => h('option', { value: n, 'data-no-i18n': true }, n)));
   const r = await dialog({
-    title: 'Set Top Module', width: 420,
+    title: device == null ? 'Set Top Module' : `Set Top Module (${device})`, width: 420,
     body: h('div', {}, h('label', {}, 'The module the design is implemented from:'), sel),
     buttons: [{ label: 'OK', primary: true, value: true }, { label: 'Cancel', value: null }],
   });
   if (!r) return;
-  await setTop(sel.value, false);
+  await setTop(sel.value, false, device);
 }
 
 /** The tree of the processes `defs` drawn in `host`: each with its state, run by a double-click, its menu. */
@@ -261,6 +266,7 @@ export function renderProcessTree(host, defs, { selected: fallback = null } = {}
   host.replaceChildren();
   const tree = h('ul', { class: 'tree', role: 'tree', tabindex: '0', 'aria-label': 'Processes', onkeydown: e => processKeys(e, host) });
   const add = (ul, p) => {
+    if (p.noTop) { ul.append(h('li', { role: 'none', 'data-proc': p.id }, noTopNote(p.noTop))); return; }   // (a bench's device with no top module, #11281)
     const li = h('li', { role: 'treeitem', id: `proc-item-${++procIds}`, 'aria-selected': 'false', ...(p.disabled ? { 'aria-disabled': 'true' } : {}), class: p.li || null, 'data-proc': p.id || null, ...(p.data || {}) });   // (the Tasks interface leaves other tasks' groups out of Implement: #923)
     const st = p.status !== undefined ? p.status : procState.status[p.id];   // (a System node's: its build plan's state, #5581)
     // collapsed groups are remembered: the panel is redrawn on every status change

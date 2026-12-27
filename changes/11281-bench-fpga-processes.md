@@ -15,5 +15,7 @@ In detail:
   bench's had.
 - **The static timing report's Paths panel for a bench's FPGA (#11281)**, its Show in FPGA View that device's.
 - **The unsaved files are saved before a bench's FPGA is built from its rows (#11281)**, as a device alone's.
+- **A bench's FPGA with no top module says so (#11281)**, with Set Top Module… for that device, as a device alone; it had two rows
+  and no word of why.
 - **MCP (#11281):** `run_process` runs `timing` and `power` with `node`; `timing_paths` takes `node`; `related_view`'s `c` is the
   file's own device's when two have a module of one name.

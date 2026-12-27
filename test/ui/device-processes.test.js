@@ -82,3 +82,37 @@ uiTest('#11281 two Basys2, each its own top: a device alone\'s processes under e
   assert.deepEqual(await problems(page), []);
   assert.deepEqual(page.console.filter((c) => ['error', 'warning', 'warn'].includes(c.type)).map((c) => c.text), []);
 }, { timeout: 480000 });
+
+uiTest('#11281 a bench\'s FPGA with no top module: the note and Set Top Module… of a device alone, for that device; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'NoTopAlone', board: 'basys2', top: '', files: { 'basys2/top.v': top(4) } });
+  await page.openProject('NoTopAlone');
+  await page.eval(async () => { window.SilinxApp.S.project.top = ''; await window.SilinxApp.saveProjectJson(); window.SilinxApp.renderProcesses(); });
+  await page.implementation();
+  const note = (host) => page.eval((s) => { const n = document.querySelector(`${s} .task-no-top`); return n?.getClientRects().length ? [n.querySelector('p').textContent, n.querySelector('button').textContent] : null; }, host);
+  const alone = await page.waitFor(() => !!document.querySelector('#procs .task-no-top'), [], { what: 'the note' }) && await note('#procs');
+  await makeProject(env, { name: 'NoTopPair', template: 'uart-two-fpga' });
+  const put = (f, text) => env.server.api('PUT', `/api/projects/NoTopPair/file?path=${encodeURIComponent(f)}`, text);
+  const { cables: _, ...own } = JSON.parse(await env.server.api('GET', '/api/projects/NoTopPair/file?path=bench.circ.json', undefined, { text: true }));
+  const part = (id, label, x) => ({ id, type: 'fpga-basys2', x, y: 0, label });
+  for (const [f, text] of Object.entries({ 'bench.circ.json': JSON.stringify({ ...own, parts: [{ ...part('N1', 'aa', 0), module: 'top' }, part('N2', 'bb', 400), part('N3', 'cc', 800)], wires: [] }, null, 2),
+    'aa/top.v': top(4), 'bb/top.v': top(9), 'bb/other.v': top(2).replace('module top', 'module other') })) await put(f, text);
+  await page.openProject('NoTopPair');
+  await page.implementation();
+  await shown(page, 'impl-no-top-bb');
+  assert.deepEqual([await note('#procs li[data-proc="impl-n-bb"]'), await note('#procs li[data-proc="impl-n-cc"]'), await note('#procs li[data-proc="impl-n-aa"]')], [alone, alone, null]);
+  assert.equal(await page.eval(() => document.querySelectorAll('#procs li[data-proc="impl-n-bb"] .row').length), 1, 'no processes');
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor(() => document.querySelector('#procs li[data-proc="impl-n-bb"] .task-no-top button')?.textContent === 'Definir Módulo de Topo…', [], { what: 'Portuguese' });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  // cc has no module of its own (the example's Library's are all it could take); bb's are its own, then the Library's
+  await page.click('#procs li[data-proc="impl-n-bb"] .task-no-top button');
+  await page.waitDialog('Set Top Module (bb)');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay select option')].map((o) => o.value).slice(0, 2)), ['other', 'top']);
+  await page.eval(() => { document.querySelector('.dlg-overlay select').value = 'top'; });
+  await page.dialogButton('OK');
+  await shown(page, 'impl-synth-bb');
+  assert.equal(await note('#procs li[data-proc="impl-n-bb"]'), null);
+  const parts = JSON.parse(await env.server.api('GET', '/api/projects/NoTopPair/file?path=bench.circ.json', undefined, { text: true })).parts;
+  assert.deepEqual(parts.map((p) => [p.label, p.module ?? null]), [['aa', 'top'], ['bb', 'top'], ['cc', null]]);
+  assert.deepEqual((await problems(page)).filter((l) => !/no constraints file/.test(l)), []);
+}, { timeout: 240000 });
