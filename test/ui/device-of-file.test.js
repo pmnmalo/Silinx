@@ -12,6 +12,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const gate = (op) => `module gate(input a, input b, output y);\n  assign y = a ${op} b;\nendmodule\n`;
+const POLY = (f) => `int ${f}(int x) {\n  return ((x * 3 + 5) * x + 7) * x + 11;\n}\n`;
 const setLang = (page, l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
 const errText = (page) => page.eval(() => document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent);
 const step = (page, title) => page.waitFor((t) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === t, [title], { what: `page ${title}` });
@@ -25,7 +26,7 @@ for (const order of [['n3', 'b3'], ['b3', 'n3']]) {
     const { cables: _, ...own } = JSON.parse(await env.server.api('GET', `${file}bench.circ.json`, undefined, { text: true }));
     const parts = [...order.map((l, k) => ({ id: `N${k + 1}`, type: type[l], x: k * 400, y: 0, label: l })), { id: 'A1', type: 'arduino-uno', x: 900, y: 0, label: 'uno' }];
     const files = { 'bench.circ.json': JSON.stringify({ ...own, parts, wires: [] }, null, 2), 'n3/src/gate.v': gate('&'), 'b3/src/gate.v': gate('|'),
-      'n3/src/poly.c': 'int poly(int x) {\n  return ((x * 3 + 5) * x + 7) * x + 11;\n}\n' };
+      'n3/src/poly.c': POLY('polyn'), 'b3/src/poly.c': POLY('polyb') };
     for (const [f, text] of Object.entries(files)) await env.server.api('PUT', file + encodeURIComponent(f), text);
     await page.openProject(name);
 
@@ -65,6 +66,9 @@ for (const order of [['n3', 'b3'], ['b3', 'n3']]) {
     assert.ok(n > 0 && b > 0 && n !== b, `${n} ${b}`);
     assert.deepEqual(await hls('n3/src/poly.c'), [10, n, "the board's oscillator", null]);
     assert.deepEqual(await hls('b3/src/poly.c'), [10, b, "the board's oscillator", null]);
+
+    // (and its Check Syntax, made with the same: no message)
+    for (const at of ['n3', 'b3']) assert.equal(await page.eval(async (f) => (await import('/js/processes.js')).checkFileSyntax(f), `${at}/src/poly.c`), true, at);
 
     // the test bench of `gate`, each device's its own values
     for (const [at, op] of [['n3', (a, b) => a & b], ['b3', (a, b) => a | b]]) {

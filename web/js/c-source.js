@@ -211,17 +211,10 @@ async function runCosimulation(path) {
  *  (#2249), room (#2454: its registers and block RAMs); no device: no limit }, clockFrom (#8150: where the clock comes from)
  *  and refusal: why its device is not known (a Library source of devices that differ), or null. (core/c-report.js, #2674) */
 export function hlsAt(path) {
-  const { project, refusal } = path == null ? { project: S.project, refusal: null } : projectAt(path);
+  const { project, refusal } = projectAt(path);
   const board = S.devices?.boards?.find((x) => x.id === project?.board), d = project?.device, part = partOf(d);
   return { options: { clock: hlsClockOf(board), family: hlsFamilyOf(d), mults: hlsMultsOf(d, part), luts: hlsLutsOf(d, part), room: hlsRoomOf(d, part) }, clockFrom: hlsClockSource(board), refusal };
 }
-// (Check Syntax's, web/js/processes.js: the project's)
-export const hlsClock = () => hlsAt(null).options.clock;
-export const hlsFamily = () => hlsAt(null).options.family;
-export const hlsMults = () => hlsAt(null).options.mults;
-export const hlsLuts = () => hlsAt(null).options.luts;
-export const hlsRoom = () => hlsAt(null).options.room;
-
 /** Whether a line of the report is a sentence of Silinx's own, in the interface's language: why local arrays of vectors are not
  *  whole (#2454, core/c-room.js); the report's others stay as they are. */
 export const cReportOwn = (line) => line.startsWith('Local arrays of vectors: ');
