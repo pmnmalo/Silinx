@@ -71,10 +71,11 @@ export function hdlActions(page) {
 
     /** Check Syntax from the editor's bar: the lines of its run, from its header to its result, the empty ones left out. */
     async checkSyntax() {
-      const [label] = await tr(page, ['Check Syntax']);
+      const [label, ok, failed] = await tr(page, ['Check Syntax', 'Process "Check Syntax" completed successfully', 'Process "Check Syntax" failed (1 error(s), 0 warning(s))']);
+      const ends = [ok, failed.replace(/ \(.*$/, '')];   // (failed: with any counts)
       const n = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
       await page.click('.doc:not([hidden]) .editor-bar .btn', { text: label });
-      await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).some((l) => /^Process "Check Syntax" (completed|failed)/.test(l.textContent)), [n], { what: 'Check Syntax done', timeout: 30000 });
+      await page.waitFor((k, e) => [...document.querySelectorAll('#console-log .ln')].slice(k).some((l) => e.some((x) => l.textContent.startsWith(x))), [n, ends], { what: 'Check Syntax done', timeout: 30000 });
       return page.eval((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).map((l) => l.textContent).filter((t) => t.trim()), n);
     },
 

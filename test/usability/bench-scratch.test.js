@@ -17,6 +17,7 @@ import { benchRunActions } from './lib/bench-actions.js';
 import { emuActions } from './lib/emu-actions.js';
 import { CED } from './lib/circ-actions.js';
 import { tr } from './lib/hdl-actions.js';
+import { SLOW } from './lib/mcu-actions.js';
 import { NOT_SIMULATED } from './lib/not-simulated.js';
 import { same } from './lib/project-session.js';
 
@@ -159,6 +160,7 @@ uiTest('usability: bench: a Basys2 and a Nexys2 from an empty Multi-device proje
   await s.act("fpga's Properties: uart1's RX port rx", {}, () => port('F2', 'rx', 'rx'), { changes: false, errors: LISTED });
   await s.act('Check Bench', {}, async () => { said = await b.checkBench(P); }, { lines: null, expect: async () => same(said, await s.trs([`Started : "Check Bench" of ${B}.`, 'Process "Check Bench" completed successfully']), 'Check Bench\'s lines') });
 
+  s.quiet = [SLOW];   // (two boards run at once: this computer's speed)
   let tx, rx;
   // (both boards' LEDs once they show `want`, within 15 s, else what they last showed)
   const leds = async (want) => {
@@ -170,7 +172,7 @@ uiTest('usability: bench: a Basys2 and a Nexys2 from an empty Multi-device proje
   await s.act('Try it', {}, async () => {
     await b.tryBench(P);
     tx = emuActions(page, await boardArtOf(page, 'basys2')); rx = emuActions(page, await boardArtOf(page, 'fpga'));
-  }, { changes: false, want: { active: `circ:${B}` }, lines: TRIED, expect: show('00000000') });
-  for (const n of [1, 2, 3]) await s.act('Click BTN0 on basys2', { press: n }, async () => { await tx.button(0); await leds(n.toString(2).padStart(8, '0')); }, { changes: false, expect: show(n.toString(2).padStart(8, '0')) });
-  await s.act('Try it ✕', {}, () => b.stopTry(), { changes: false });
+  }, { changes: false, want: { active: `circ:${B}` }, lines: TRIED, ignore: [SLOW], expect: show('00000000') });
+  for (const n of [1, 2, 3]) await s.act('Click BTN0 on basys2', { press: n }, async () => { await tx.button(0); await leds(n.toString(2).padStart(8, '0')); }, { changes: false, ignore: [SLOW], expect: show(n.toString(2).padStart(8, '0')) });
+  await s.act('Try it ✕', {}, () => b.stopTry(), { changes: false, ignore: [SLOW] });
 }, { timeout: 300000 });

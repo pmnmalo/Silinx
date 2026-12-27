@@ -48,7 +48,7 @@ async function keyProject(page, name, files) {
 // once fixed
 const D = DESIGNS.vhdl;
 const CHECKED = ['Started : "Check Syntax".', 'Parsing VHDL file "xc3s250e/src/counter.vhd" into library work'];
-const FAILED = [...CHECKED, 'ERROR:HDLCompiler - "xc3s250e/src/counter.vhd" Line 21: expected \';\' after \'1\'', 'Process "Check Syntax" failed (1 error(s), 0 warning(s))'];
+const FAILED = [...CHECKED, `ERROR:HDLCompiler - "xc3s250e/src/counter.vhd" Line 21: ${RUN.lang === 'pt' ? "esperava-se ';' depois de '1'" : "expected ';' after '1'"}`, 'Process "Check Syntax" failed (1 error(s), 0 warning(s))'];
 const CLEAN = [...CHECKED, 'Elaborating top module <counter>: 5 signals, 2 processes.', 'Process "Check Syntax" completed successfully'];
 
 uiTest('usability: keyboard: the counter typed in its file, Check Syntax from the Process menu, the mistake fixed by the arrows, Undo to the start and Redo; no mouse', E, async (page) => {
@@ -176,7 +176,8 @@ uiTest('usability: keyboard: the gates\' bench simulated from the menus, its wav
   await page.waitFor((l) => [...document.querySelectorAll('#task-sim-panel [role=button]')].some((b) => (b.getAttribute('aria-label') || b.title || b.textContent).trim() === l), [simL], { what: simL });
   await K.tabTo('#task-sim-panel [role=button]', { text: simL });
   await page.key('Enter');
-  await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'the bench simulated', timeout: 60000 });
+  // (its first run done, not before it starts)
+  await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view?.state.runTarget > 0 && !window.Silinx.active.view.state.running, [], { what: 'the bench simulated', timeout: 60000 });
   await sleep(300);
   await lines(GATES_SIM);
   const files = Object.entries(await diskFiles(env, 'UsabKeyWaves')).map(([path, text]) => ({ path, text }));
