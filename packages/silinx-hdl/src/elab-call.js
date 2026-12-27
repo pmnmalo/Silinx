@@ -8,7 +8,8 @@ import {
 } from './elaborate.js';
 import { SimError, opposed } from './interp.js';
 import * as V from './values.js';
-import { asText, bindExpr, bindTo, edgeOperand, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
+import { asText, bindExpr, bindTo, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
+import { edgeOperand } from './bound-walk.js';
 import { namedTask } from './elab-disable.js';
 import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
@@ -97,7 +98,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
   switch (name) {
     case 'rising_edge': case 'falling_edge': {
       const a = A(0);
-      if (!edgeOperand(a)) throw new ElabError(`${name} requires a signal`, loc);
+      if (!edgeOperand(a) || (edgeOperand(a).part && a.t.w !== 1)) throw new ElabError(`${name} requires a signal`, loc);
       return { k: 'edge', ...edgeOperand(a), pos: name === 'rising_edge', t: BOOL };
     }
     case 'to_unsigned': return conv(A(0), C(1), false, true);

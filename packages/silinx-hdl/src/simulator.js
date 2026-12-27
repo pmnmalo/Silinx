@@ -5,7 +5,7 @@
 // step runs), and follow the driver rules: a new assignment deletes the driver's later
 // transactions, and inertial delay also rejects pulses shorter than the reject limit.
 import * as V from './values.js';
-import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, sameDeep, samePart, locFrame, newBudget } from './interp.js';
+import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, partAt, sameDeep, samePart, locFrame, newBudget } from './interp.js';
 import { directOf, interpretAll } from './sim-direct.js';
 import { commitAll, replaceTransactions } from './sim-drivers.js';
 import { elementDrivers, firstDrivers, givenSignals, holdWrites, openPorts, portOrder, rootsOf, settlePorts, targetBits } from './sim-vhdl-drivers.js';
@@ -179,6 +179,7 @@ export class Simulator {
     for (const s of this.design.signals) {
       s.val = Array.isArray(s.init) ? s.init.map(x => x) : s.init;
       s.prev = null;
+      for (const w of s.watches ?? []) Object.assign(w, { prev: null, lastT: undefined, evStamp: -1 });
       s.evStamp = -1;
       s.queued = null;   // (the nbaQ that has a VHDL write of it, nba)
       s.lastT = undefined;   // time of the last event (VHDL 'last_event / 'stable(T))
@@ -390,8 +391,14 @@ export class Simulator {
     this.changed(sig, old, nv);
   }
 
+  // the parts of sig whose own events its process reads (S'last_value of a record's field, #11310)
+  watchParts(sig, old, nv) {
+    for (const w of sig.watches) if (!samePart(w.part, sig, old, nv)) Object.assign(w, { prev: partAt(w.part, sig, old, { probe: true }), lastT: this.now, evStamp: this.stamp });
+  }
+
   // sig changed from old to nv (already compared): record it and wake the waiting processes
   changed(sig, old, nv) {
+    if (sig.watches) this.watchParts(sig, old, nv);
     sig.prev = old;
     sig.val = nv;
     sig.evStamp = this.stamp;
