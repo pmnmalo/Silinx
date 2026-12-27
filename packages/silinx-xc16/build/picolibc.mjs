@@ -11,7 +11,7 @@ import path from 'node:path';
 import { createXc16 } from '../src/index.js';
 import { TARGETS } from './targets.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname);
+const HERE = import.meta.dirname;
 const [dist, pl] = process.argv.slice(2).map((p) => path.resolve(p));
 
 // a folder's sources, its CMakeLists.txt's picolibc_sources() lists, the branches of Silinx's options

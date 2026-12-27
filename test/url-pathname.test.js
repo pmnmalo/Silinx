@@ -62,9 +62,10 @@ test('#6794 a file URL\'s pathname in two steps or more: a name of import.meta.u
 });
 
 test('no test, research script or code uses a file URL\'s pathname as a path', () => {
-  const where = ['test', 'packages/*/test', 'packages/*/research', 'packages/*/src', 'core', 'server', 'scripts', 'web/js'];
+  // (a pattern's folder ends in /*: 'packages/*/src' alone matches no file, #11242)
+  const where = ['test', 'packages/*/test/*', 'packages/*/research/*', 'packages/*/src/*', 'packages/*/build/*', 'core', 'server', 'scripts', 'web/js'];
   const files = execFileSync('git', ['ls-files', '-z', ...where], { encoding: 'utf8', maxBuffer: 64 << 20 }).split('\0');
-  assert.ok(files.some((f) => f === 'core/py-check.js') && files.some((f) => f.startsWith('server/')), String(files.length));
+  assert.ok(files.some((f) => f === 'core/py-check.js') && files.some((f) => f.startsWith('server/')) && files.includes('packages/silinx-xc16/build/config.mjs'), String(files.length));
   const found = files.filter((f) => /\.m?js$/.test(f) && !QUOTING.has(f) && fs.existsSync(f))
     .flatMap((f) => fileUrlPathnames(fs.readFileSync(f, 'utf8')).map((l) => `${f}: ${l}`));
   assert.deepEqual(found, []);

@@ -54,7 +54,7 @@ export function trimDatabase(buf, names = Object.keys(DEVICES)) {
   return Buffer.concat([header, ...keep.map((r) => r.bytes)]);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === import.meta.filename) {
   const [from, to] = process.argv.slice(2);
   fs.writeFileSync(to, trimDatabase(fs.readFileSync(from)));
 }

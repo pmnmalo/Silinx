@@ -84,7 +84,7 @@ export function configurationData(table = CONFIG) {
   return `${lines.join('\n')}\n`;
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
+if (process.argv[1] === import.meta.filename) {
   for (const [device, table] of [['24FJ1024GB610', CONFIG], [MU810.name, MU810_CONFIG]]) {
     const dir = path.join(path.resolve(process.argv[2]), 'xc16/bin/config', device);
     fs.mkdirSync(dir, { recursive: true });

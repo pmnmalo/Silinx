@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { createXc16, LEVELS } from '../src/index.js';
 import { oracleXc16 } from './oracle-crt0.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname);
+const HERE = import.meta.dirname;
 const [dist, out] = process.argv.slice(2).map((p) => path.resolve(p));
 const write = process.argv.includes('--write');
 const sha = (b) => createHash('sha256').update(b).digest('hex');

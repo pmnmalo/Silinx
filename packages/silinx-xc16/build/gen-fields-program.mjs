@@ -20,9 +20,9 @@ export function fieldsProgram(bits) {
     '#include <xc.h>', '', 'volatile unsigned int sink;', '', 'int main(void) {', ...lines, '  for (;;);', '}', ''].join('\n');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === import.meta.filename) {
   const repo = path.resolve(process.argv[2]);
   const c = fieldsProgram(await deviceFields(repo));
-  if (process.argv.includes('--write')) writeFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'oracle-xc/fields/fields.c'), c);
+  if (process.argv.includes('--write')) writeFileSync(path.join(import.meta.dirname, 'oracle-xc/fields/fields.c'), c);
   else process.stdout.write(c);
 }
