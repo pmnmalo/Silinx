@@ -102,7 +102,7 @@ test('#4687 a single device project on the Zybo Z7: its zybo_z7/ps/ compiled to 
   assert.deepEqual(fs.readdirSync(dir).sort(), ['args.json', 'built-from.json', 'out', 'silinx', 'src']);
   const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'built-from.json'), 'utf8')),
-    { sources: { 'zybo_z7/ps/lib/util.c': hash('int util(void) { return 1; }\n'), 'zybo_z7/ps/main.c': hash(MAIN), 'zybo_z7/ps/uart.h': hash('#define X 1\n') } });
+    { sources: { 'zybo_z7/ps/lib/util.c': hash('int util(void) { return 1; }\n'), 'zybo_z7/ps/main.c': hash(MAIN), 'zybo_z7/ps/uart.h': hash('#define X 1\n') }, part: 'F1' });   // (its device's part on the bench, #11362)
 });
 
 test('#4687 a System\'s Zynq node: its zybo/ps/ compiled to build/nodes/zybo/ps/out/zybo.elf; the user\'s linker script and startup in place of Silinx\'s', { skip: WIN }, async () => {

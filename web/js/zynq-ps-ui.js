@@ -55,9 +55,9 @@ export const psProcesses = sel => {
 
 // the boot image of the last Compile PS Program downloaded (the browser edition's: its build is in the page)
 async function downloadBoot(node) {
-  const { psBootPath } = await import('/core/zynq-ps-boot.js');
-  const bytes = await api.buildFile(S.project.name, psBootPath({ id: node ?? deviceDir(S.project) ?? 'fpga' }));
-  if (!bytes) { logError('Download BOOT.bin: no boot image yet: compile the PS program first (Compile PS Program)'); return; }
+  const { lastBootImage } = await import('./api-local-ps.js'), name = S.project.name;
+  const { bytes, error } = await lastBootImage(node ?? deviceDir(S.project) ?? 'fpga', { files: filesState.fileTree || [], read: (f) => api.readFile(name, f), buildFile: (f) => api.buildFile(name, f) });
+  if (error) { logError(error); return; }
   downloadBlob('BOOT.bin', new Blob([bytes], { type: 'application/octet-stream' }));
 }
 

@@ -37,8 +37,8 @@ const said = c => (c.device.serial ? ` (serial ${c.device.serial})` : '');
 const built = new Map();
 
 /**
- * The browser edition's Identify: `load(name)` a project ({ json, files }), `serials(name)` this browser's serial numbers
- * of its devices, `job(kind, run(push))` a job of its own ({ job }), `run` the Silinx toolchain's flow (runBrowserFlow),
+ * The browser edition's Identify: `load(name)` a project ({ json, files }), `serials(name)` this browser's boards of its
+ * devices ({ serials, ask }), `job(kind, run(push))` a job of its own ({ job }), `run` the Silinx toolchain's flow (runBrowserFlow),
  * `resources(device)` its part's; `usb` and `sleep` the browser's (a test's).
  */
 export function localIdentify({ load, serials, job, run, resources = () => null, usb = () => globalThis.navigator?.usb, sleep = ms => new Promise(r => setTimeout(r, ms)) }) {
@@ -50,7 +50,7 @@ export function localIdentify({ load, serials, job, run, resources = () => null,
     const texts = Object.fromEntries(paths.filter(f => (f === doc || CIRCUIT.test(f)) && !f.startsWith('build/') && typeof p.files[f] === 'string').map(f => [f, p.files[f]]));
     const r = projectBenchModel(p.json, { files: paths, texts });
     if (r.error || !r.model) throw new Error(r.error || `the project '${name}' has no device on its bench`);
-    const model = withSerials(r.model, serials(name));
+    const model = await serials(name).then(b => withSerials(r.model, b.serials, b.ask));
     const nodes = model.nodes.filter(n => NODE_FIELDS[n.kind]?.includes('usb'));
     const n = nodes.find(x => x.id === id);
     if (!n) throw new Error(`no device '${id}' with a board in the project '${name}' (${nodes.map(x => x.id).join(', ') || 'none'})`);

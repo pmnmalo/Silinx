@@ -222,6 +222,7 @@ export function restGit({ client, projects, meta }) {
   // head, on m's branch
   async function pullFrom(name, m, head, resolve, op = 'pull') {
     const w = WORDS[op];
+    await projects.keepDeviceParts?.(name);   // (#11362)
     const held = await local(name), now = await hashes(held);
     const mine = Object.fromEntries(Object.entries(held).map(([p, d]) => [p, mergeable(p, d)]));   // (as a merge reads them)
     const theirs = Object.keys(head.blobs).filter(p => own(p) && head.blobs[p].mode !== '120000');

@@ -107,7 +107,7 @@ export async function implementOne({ name, p, paths, steps, checked = false, pus
   // (the Library's modules it lists, #7197: their files with it, at their paths)
   const modules = node.modules?.length ? await (await import('../../core/rename-module.js')).projectModules({ readSources: async () => (srcs ||= await sources(name)) }, name, { all: true }) : [], listed = listedFiles(node, modules);
   // (what it is built from, for the build plan and its netlist models, #9827: its sources as they are now, the Library's too, #9572)
-  const from = fpgaBuildSources(paths, node, modules), record = buildRecord(node, from, await textHashes(from, (f) => p.files[f])), recordAt = buildRecordPath(node);
+  const from = fpgaBuildSources(paths, node, modules), record = buildRecord(node, from, await textHashes(from, (f) => p.files[f]), (await import('./api-local-boards.js')).partsOf(p.files)[node.id]), recordAt = buildRecordPath(node);
   // (the node's folder alone, #5488: its files at their paths, another node's not built with it)
   const files = Object.fromEntries(Object.entries(p.files).filter(([f]) => relInNode(f, node.id) != null));
   if (!c.own) files[c.path] = c.text;

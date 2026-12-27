@@ -226,6 +226,8 @@ const remoteName = cwd => origin(cwd).then(r => `${r.owner}/${r.repo}`, () => nu
 export async function keepTrust(name, repo) {
   const names = repo.root === 'workspace' ? (await P.listProjects()).map(p => p.name) : [name];
   for (const n of names) {
+    // (its boards and its builds told by their devices' parts from now on, whatever names the commits bring, #11362)
+    await (await import('./device-identity.js')).keepDeviceParts(n);
     try { await P.keepTrustInRepo(n, repo.root); }
     catch (e) { throw new GitError(`the project '${n}' is untrusted and its mark could not be kept in the repository's .git (${e.code || e.message}): nothing was done`, null, 500); }
   }

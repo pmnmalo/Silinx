@@ -4891,7 +4891,8 @@ startup code, linker script and options, its messages the console's lines as gcc
   The first stage writes registers, the on-chip memory, the DDR and the PL alone, nothing that outlasts the power: not the QSPI flash, not the eFUSEs.
   The header's fields are UG585's, compared with AMD's UG1283 and with an independent tool's (zynq-mkbootimage, BSD-2-Clause, no code taken).
   The local server leaves the file in the project's build folder (the MCP's `run_process` ps the same); the browser edition
-  has a process, Download BOOT.bin, for it. The tests boot it on the Cortex-A9 emulator, with a simulated board and a simulated PL, as UG585 describes the
+  has a process, Download BOOT.bin, for it, refused when the last compile is of another device that had the name (#11362), as Run PS
+  Program is in the local server. The tests boot it on the Cortex-A9 emulator, with a simulated board and a simulated PL, as UG585 describes the
   boot ROM and the PCAP; no board has.
 
 ### A Zynq board's programmable logic from PYNQ's Python
@@ -5378,13 +5379,20 @@ a board connected to the computer by its USB id:
   (#11295, as its build does, `core/bench-device-moves.js`): a device renamed keeps its board, whatever writes the bench, two
   devices exchanging their names too, and one removed takes its serial number away, so that a device is never programmed
   on the board of another that had its name before; brought back by an Undo, it has none: its board is asked for again when
-  several of its kind are connected;
+  several of its kind are connected. It is kept with the device's part of the bench (its id, #11362,
+  `core/device-identity.js`), and is the device's only when both its name and its part are: a pull, a switch of branch or a
+  merge writes the bench itself, and may bring names that were other devices'. A device renamed that way, or that took
+  another's name, has its board asked for again, even with one alone connected (the browser's chooser always opened), and
+  another device takes none that could be its; back on the branch where it had its name, it has its board. One kept with no
+  part (before #11362) is read by its name, and given its part before a git command runs; when a name kept so is no device's
+  any more, every device whose board has no part is asked for;
 - a device with a serial number takes its board; the others a board of their ids that no other device could take (a Nano
   that can only be the CH340 leaves the Uno its ATmega16U2);
 - a device whose stored board is not connected never takes another of its kind silently (#8232): with one other there,
   Program asks **Use Another Board** (its board's serial number and the other's; **Use This Board** stores the other and
   programs it, **Identify…**, **Skip**), with several, Identify;
-- the problems are warnings in the console: `uno: no board connected for it (Arduino Uno, USB 2341:0043 or …)`, `uno:
+- the problems are warnings in the console: `d1: the bench's devices were renamed since its board was stored (connected:
+  …): identify it, or give its board's serial number again` (#11362), `uno: no board connected for it (Arduino Uno, USB 2341:0043 or …)`, `uno:
   2 connected boards could be it (…): give it its board's serial number`, `uno, nano: one connected board could be
   any of them (…): give each its board's serial number`, `uno: its board (serial C3) is not connected; another Arduino
   Uno is (…): use it, or identify it`, `uno: its board (serial C3) is not connected; 2 other boards of its kind are (…):

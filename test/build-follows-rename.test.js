@@ -38,7 +38,7 @@ test('what a bench written does to its devices\' names: renamed, swapped, remove
   // (placed: what one of before left under its name goes)
   assert.deepEqual(moves([d1], [d1, part('C', 'd3')]), { renames: [], removed: [], drop: ['d3'] });
   // (the same device made again with another part id; another board of its name is another device)
-  assert.equal(moves([d1], [part('Z', 'd1')]), null);
+  assert.deepEqual(moves([d1], [part('Z', 'd1')]), { renames: [], removed: [], drop: [], remade: [{ name: 'd1', from: 'A', to: 'Z' }] });
   assert.deepEqual(moves([d1], [part('Z', 'd1', 'fpga-basys2')]), { renames: [], removed: ['d1'], drop: ['d1'] });
   // (a part that is no device; no bench of before; one that cannot be read)
   assert.equal(moves([d1, part('L', 'led', 'led')], [d1, part('L', 'lamp', 'led')]), null);

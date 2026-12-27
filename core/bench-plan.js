@@ -21,6 +21,7 @@ import { listedFiles, nodeBoard, nodeDevice, nodeRefusal } from './bench-fpga-pr
 import { bitstreamExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
 import { builtTopName } from './zynq-ps-map.js';
+import { otherDevice } from './device-identity.js';
 import { psAlone } from './project-devices.js';
 
 export { PLAN_KINDS } from './bench-doc.js';   // (the kinds of node the plan builds or programs)
@@ -64,9 +65,10 @@ export const pic24PlanSources = (files, id) => [...new Set([...pic24Sources(file
  *  node's build/nodes/<id>/, a microcontroller's firmware/ in it. */
 export const buildRecordPath = node => `build/nodes/${node.id}/${mcuBoard(node.board) ? 'firmware/' : ''}built-from.json`;
 
-/** The record of a node's build (`hashes`: each source's hash): { node (describedNode's), sources: { path: hash } }. */
-export function buildRecord(node, sources, hashes = {}) {
-  return { node: describedNode(node), sources: Object.fromEntries(sources.map(f => [f, hashes[f] ?? null])) };
+/** The record of a node's build (`hashes`: each source's hash; `part`: its part's id on the bench, core/device-identity.js): { node
+ *  (describedNode's), part, sources: { path: hash } }. */
+export function buildRecord(node, sources, hashes = {}, part = null) {
+  return { node: describedNode(node), ...(part ? { part } : {}), sources: Object.fromEntries(sources.map(f => [f, hashes[f] ?? null])) };
 }
 
 // why a node built from `record` is out of date with `sources` (their hashes `hashes`), or null: up to date
@@ -89,7 +91,7 @@ export function staleness(node, record, sources, hashes) {
 }
 
 // an FPGA node's entry
-function fpgaEntry(n, { files, hashes, records, exists, modules }) {
+function fpgaEntry(n, { files, hashes, records, exists, modules, parts }) {
   const why = nodeRefusal(n);
   // (its family's bitstream: a .bit, the iCE40's .bin, the Gowin's .fs, the Cyclone V's .rbf, #9571; named by the top it is
   // built from: a Zynq's PL top's, <module>_zynq)
@@ -98,9 +100,9 @@ function fpgaEntry(n, { files, hashes, records, exists, modules }) {
   const way = nodeBoard(n)?.programmer?.tools?.openFPGALoader?.webusb, usb = USB_WAYS[way] ? { usb: way } : {};
   const e = { id: n.id, kind: 'fpga', board: n.board || null, build: 'silinx', image, programmer: 'jtag', ...usb, sources: why ? [] : fpgaBuildSources(files, n, modules) };
   if (why) return { ...e, build: null, image: null, state: 'not buildable', reason: why.replace(new RegExp(`^${n.id}: `), '') };
-  const s = withState(e, n, { hashes, records, exists });
+  const s = withState(e, n, { hashes, records, exists, parts });
   // (no bitstream, but a build all the same, a netlist model's, #9827: why it is out of date)
-  return s.state === 'not built' && records[n.id] !== undefined ? { ...s, changed: staleness(n, records[n.id], e.sources, hashes) } : s;
+  return s.state === 'not built' && records[n.id] !== undefined ? { ...s, changed: otherDevice(records[n.id], parts[n.id]) ?? staleness(n, records[n.id], e.sources, hashes) } : s;
 }
 
 /** Why what the last build of an FPGA node's entry `e` made is out of date, its netlist models with no bitstream too (#9827:
@@ -221,13 +223,16 @@ export function isGivenFirmware(node, record) {
 }
 
 // a built entry's state from its image and its record
-function withState(e, n, { hashes, records, exists }) {
+function withState(e, n, { hashes, records, exists, parts }) {
   // (its firmware made outside Silinx, with source beside it, #10453: Build All and a run leave it as it is; its own Build makes
   // another, core/device-program-build.js buildTarget)
   if (BUILDS[e.build]?.firmware && exists.has(n.firmware) && isGivenFirmware(n, records[n.id])) {
     return { ...e, image: n.firmware, state: 'given', reason: `its .${n.firmware.split('.').pop().toLowerCase()} ${n.firmware}, made outside Silinx` };
   }
   if (!exists.has(e.image)) return { ...e, state: 'not built', reason: `no ${e.image} yet` };
+  // (its last build another device's, that had its name, #11362: never taken for its own)
+  const other = otherDevice(records[n.id], parts[n.id]);
+  if (other) return { ...e, state: 'not built', reason: other };
   // (its firmware the image its build makes when it names none, as its record says it, #7787)
   const stale = staleness(!n.firmware && BUILDS[e.build]?.firmware ? { ...n, firmware: e.image } : n, records[n.id], e.sources, hashes);
   return stale ? { ...e, state: 'out of date', reason: stale } : { ...e, state: 'up to date', reason: null };
@@ -247,7 +252,7 @@ const withDrawings = (sources, n, files) => [...new Set([...sources, ...listedDr
 export const C_PROGRAMS = { stm32: nodeStm32, ra4m1: nodeRa4m1, msp430: nodeMsp430, pic16: nodePic16 };
 
 // a microcontroller node's entry
-function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
+function mcuEntry(n, { files, hashes, records, exists, sketch: compiler, parts }) {
   const b = mcuBoard(n.board);
   const e = { id: n.id, kind: 'mcu', board: n.board || null, build: null, image: null, programmer: null, sources: [] };
   if (!b) return { ...e, state: 'not buildable', reason: `no microcontroller board '${n.board ?? ''}'` };
@@ -255,13 +260,13 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     // (a Raspberry Pi Pico's C, #9231: built by clang-arm in WebAssembly into <id>/build/<id>.hex, on the local server and in
     // the browser alike; its Program its .uf2, which the user copies to its RPI-RP2 drive)
     const prog = nodeRp2040(n, files);
-    if (!prog.error) return withState({ ...e, build: 'rp2040', image: prog.hex, programmer: 'uf2', sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
+    if (!prog.error) return withState({ ...e, build: 'rp2040', image: prog.hex, programmer: 'uf2', sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists, parts });
     return { ...e, state: 'not buildable', reason: prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
   if (isEsp32c3C(n)) {
     // (an ESP32-C3's C, #9232: built by clang-riscv in WebAssembly, as a Pico's; its programming the next phase)
     const prog = nodeEsp32c3(n, files);
-    if (!prog.error) return withState({ ...e, build: 'esp32c3', image: prog.hex, sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
+    if (!prog.error) return withState({ ...e, build: 'esp32c3', image: prog.hex, sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists, parts });
     return { ...e, state: 'not buildable', reason: prog.error.replace(new RegExp(`^${n.id}: `), '') };
   }
   const python = runsPython(boardKind(b));
@@ -272,7 +277,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     // (a micro:bit's, #6646's phase 4: its .hex built, MicroPython's with its files, copied to its MICROBIT drive)
     if (b.port === 'microbit') {
       if (!py.length) return { ...e, state: 'not buildable', reason: `no .py in its folder ${n.id}/ yet` };
-      return withState({ ...e, build: 'microbit-hex', image: microbitHexPath(n), programmer: 'microbit', sources: withDrawings(microbitSources(n, files), n, files) }, n, { hashes, records, exists });
+      return withState({ ...e, build: 'microbit-hex', image: microbitHexPath(n), programmer: 'microbit', sources: withDrawings(microbitSources(n, files), n, files) }, n, { hashes, records, exists, parts });
     }
     // (CircuitPython's, #5697: its program copied as code.py, with its other files, to its CIRCUITPY drive)
     if (n.runtime === 'circuitpython') return { ...e, programmer: 'circuitpy', image: n.firmware || null, sources: py, state: 'nothing to build', reason: py.length ? 'a CircuitPython program runs as it is' : `no .py in its folder ${n.id}/ yet` };
@@ -285,7 +290,7 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     // #6648: by TI's msp430-elf-gcc in WebAssembly, on the local server and in the browser alike; into <id>/build/<id>.hex
     // (#7787); a PIC16's C, #10325, by Silinx's own compiler; else an .elf or a .hex made elsewhere)
     const prog = C_PROGRAMS[b.build](n, files), programmer = archProgrammer(boardKind(b));
-    if (!prog.error) return withState({ ...e, build: b.build, image: prog.hex, programmer, sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists });
+    if (!prog.error) return withState({ ...e, build: b.build, image: prog.hex, programmer, sources: withDrawings(prog.sources, n, files) }, n, { hashes, records, exists, parts });
     const fw = n.firmware;
     if (fw && exists.has(fw)) return { ...e, image: fw, programmer, state: 'given', reason: `its firmware ${fw}, no C to build` };
     return { ...e, programmer, state: 'not buildable', reason: fw ? `its firmware ${fw} is missing and there is no C to build` : prog.error.replace(new RegExp(`^${n.id}: `), '') };
@@ -302,9 +307,9 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
     // #11044; else a .hex given, made outside Silinx)
     const by = { programmer: archProgrammer(boardKind(b)), ...(b.pickit ? { pickit: b.pickit } : {}) };
     const asm = nodePic24Assembly(n, files);
-    if (asm && !asm.error) return withState({ ...e, build: 'pic24-asm', image: asm.hex, ...by, sources: asm.sources }, n, { hashes, records, exists });
+    if (asm && !asm.error) return withState({ ...e, build: 'pic24-asm', image: asm.hex, ...by, sources: asm.sources }, n, { hashes, records, exists, parts });
     const prog = nodeProgram(n, files);
-    if (!prog.error) return withState({ ...e, build: 'xc16', image: prog.hex, ...by, sources: withDrawings(pic24PlanSources(files, n.id), n, files) }, n, { hashes, records, exists });
+    if (!prog.error) return withState({ ...e, build: 'xc16', image: prog.hex, ...by, sources: withDrawings(pic24PlanSources(files, n.id), n, files) }, n, { hashes, records, exists, parts });
     const fw = /\.hex$/i.test(n.firmware || '') ? n.firmware : null;
     if (fw && exists.has(fw)) return { ...e, image: fw, ...by, state: 'given', reason: `its .hex ${fw}, made outside Silinx` };
     return { ...e, ...by, state: 'not buildable',
@@ -313,10 +318,10 @@ function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
   const refused = firmwareRefusal(n);
   // (an assembly program, its folder's .asm with no sketch: Silinx's AVR assembler, #5933)
   const asm = refused ? null : nodeAssembly(n, files);
-  if (asm) return withState({ ...e, build: 'avr-asm', image: asm.hex, programmer: 'avrdude', sources: asmSources(files, n.id) }, n, { hashes, records, exists });
+  if (asm) return withState({ ...e, build: 'avr-asm', image: asm.hex, programmer: 'avrdude', sources: asmSources(files, n.id) }, n, { hashes, records, exists, parts });
   const sketch = refused ? null : nodeSketch(n, files);
   if (sketch && !sketch.error) {
-    return withState({ ...e, build: compiler, image: sketch.hex, programmer: 'avrdude', sources: withDrawings(sketchSources(files, n.id), n, files) }, n, { hashes, records, exists });
+    return withState({ ...e, build: compiler, image: sketch.hex, programmer: 'avrdude', sources: withDrawings(sketchSources(files, n.id), n, files) }, n, { hashes, records, exists, parts });
   }
   const fw = n.firmware || null;
   if (fw && exists.has(fw)) return { ...e, image: fw, programmer: 'avrdude', state: 'given', reason: `its firmware ${fw}, no sketch to compile` };
@@ -338,10 +343,11 @@ export const listsLibrary = sys => fpgasOf(sys).some(n => n.modules?.length);
  * buildRecord of its last build (or none); `exists`: the files that are there (the images among them); `sketch`: what
  * compiles an Arduino's sketch here (#6123: server/avr-compile.js sketchCompiler's kind, 'avr-gcc' or 'arduino-cli';
  * the browser's avr-gcc); `modules`: the project's modules (core/rename-module.js projectModules's), for the files of the
- * Library's an FPGA node lists (#9572), needed only when one does (listsLibrary).
+ * Library's an FPGA node lists (#9572), needed only when one does (listsLibrary); `parts`: the devices' parts
+ * (core/device-identity.js deviceParts): a build whose record says another part is another device's (#11362).
  */
-export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, exists = null, sketch = 'avr-gcc', modules = [] } = {}) {
-  const ctx = { files, hashes, records, exists: exists instanceof Set ? exists : new Set(exists || files), sketch, modules };
+export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, exists = null, sketch = 'avr-gcc', modules = [], parts = {} } = {}) {
+  const ctx = { parts, files, hashes, records, exists: exists instanceof Set ? exists : new Set(exists || files), sketch, modules };
   const nodes = sys?.nodes || [];
   return { nodes: [
     ...fpgasOf(sys).map(n => fpgaEntry(n, ctx)),

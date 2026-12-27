@@ -70,16 +70,17 @@ export function deviceHolders(circuits = {}, { defOf = benchPartDef } = {}) {
 /**
  * The bench `m` (a circuit) with its sub-circuits' devices (#7716): { model (the bench, its sub-circuits' device parts
  * and cables added: each part's id `<placement>_<id>`, its label its node's id, at its placement's place), within ({ node
- * id, lower case: its placement's path on the bench, U1 or U1/U2 }), warnings }. `circuits`: the project's circuits ({
+ * id, lower case: its placement's path on the bench, U1 or U1/U2 }), ids ({ node id, lower case: its parts' ids down from the
+ * bench's, U3/U1 }, #11362), warnings }. `circuits`: the project's circuits ({
  * path: text or model }); `defOf(type)`: a part's definition. The bench itself when no sub-circuit holds a device.
  */
 export function flattenBench(m, circuits = {}, { defOf = benchPartDef } = {}) {
-  const byName = circuitsByName(circuits), within = {}, warnings = [], once = {};
+  const byName = circuitsByName(circuits), within = {}, ids = {}, warnings = [], once = {};
   const parts = [...(m?.parts ?? [])], cables = [...(m?.cables ?? [])];
   const taken = new Set(parts.filter((p) => isNodePart(defOf(p.type))).map((p) => lc(p.label || p.id)));
   // (a placement's devices, its sub-circuits' in turn: `path` its placement's on the bench, `pre` its devices' names'
   // prefix, `at` its place, `holding` the circuits it is inside)
-  const walk = (c, inst, path, pre, at, holding) => {
+  const walk = (c, idPath, path, pre, at, holding) => {
     const rename = (node) => (inner.has(lc(node)) ? `${pre}${node}` : node);
     const end = (e) => { const x = linkEnd(e); return x ? `${rename(x.node)}.${x.iface}` : e; };
     const inner = new Set((c.model.parts ?? []).filter((p) => isNodePart(defOf(p.type))).map((p) => lc(p.label || p.id)));
@@ -90,23 +91,24 @@ export function flattenBench(m, circuits = {}, { defOf = benchPartDef } = {}) {
         if (taken.has(lc(id))) { warnings.push(`${path}: a device named ${id} is on the bench already: ${path}'s left out`); continue; }
         taken.add(lc(id));
         within[lc(id)] = path;
+        ids[lc(id)] = `${idPath}/${p.id}`;
         parts.push({ ...p, id: `${path.replace(/\//g, '_')}_${p.id}`, label: id, x, y, ...(p.links ? { links: p.links.map((l) => ({ id: `${pre}${l.id}`, a: end(l.a), b: end(l.b) })) } : {}) });
-      } else place(p, `${path}/${p.label || p.id}`, pre, { x, y }, holding);
+      } else place(p, `${idPath}/${p.id}`, `${path}/${p.label || p.id}`, pre, { x, y }, holding);
     }
     for (const k of c.model.cables ?? []) cables.push({ ...k, id: `${pre || `${path.replace(/\//g, '_')}_`}${k.id}`, a: end(k.a), b: end(k.b) });
   };
   // (a part that is a circuit holding devices: its placement)
-  const place = (p, path, pre0, at, holding) => {
+  const place = (p, idPath, path, pre0, at, holding) => {
     if (!MODULE.test(String(p.type ?? ''))) return;
     const name = lc(String(p.type).slice(7)), c = byName[name];
     if (!c || holding.has(name) || !holdsDevices(c.model, byName, defOf, holding)) return;
     if (!c.lib && once[name]) { warnings.push(`${path}: ${c.model.name} holds devices and is placed already (${once[name]}): move it to the Library to place it again`); return; }
     if (!c.lib) once[name] = path;
-    walk(c, p, path, c.lib ? `${pre0}${p.label || p.id}_` : pre0, at, new Set([...holding, name]));
+    walk(c, idPath, path, c.lib ? `${pre0}${p.label || p.id}_` : pre0, at, new Set([...holding, name]));
   };
-  for (const p of m?.parts ?? []) place(p, String(p.label || p.id), '', { x: p.x ?? 0, y: p.y ?? 0 }, new Set([lc(m.name)]));
+  for (const p of m?.parts ?? []) place(p, String(p.id), String(p.label || p.id), '', { x: p.x ?? 0, y: p.y ?? 0 }, new Set([lc(m.name)]));
   if (!Object.keys(within).length) return { model: m, within, warnings };
-  return { model: { ...m, parts, ...(cables.length ? { cables } : {}) }, within, warnings };
+  return { model: { ...m, parts, ...(cables.length ? { cables } : {}) }, within, ids, warnings };
 }
 
 /**

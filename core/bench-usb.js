@@ -129,13 +129,15 @@ export function matchBoards(sys, devices = []) {
   }
   // (the others: a node whose one board is no other's alone takes it, until none is left to take; a Nano that can only be
   // the CH340 leaves the Uno its ATmega16U2)
-  let rest = nodes.filter(n => !n.usb?.serial && nodeUsbIds(n).length);
+  // (one asked for again, #11362, takes none, nor does another node a board that could be its)
+  const asked = nodes.filter(n => n.askBoard);
+  let rest = nodes.filter(n => !n.usb?.serial && !n.askBoard && nodeUsbIds(n).length);
   const cands = n => devices.filter(d => !taken.has(d) && nodeUsbIds(n).some(id => fits(d, id)));
   for (let more = true; more;) {
     more = false;
     for (const n of rest) {
       const mine = cands(n);
-      if (mine.length !== 1 || rest.some(o => o !== n && cands(o).length === 1 && cands(o)[0] === mine[0])) continue;
+      if (mine.length !== 1 || asked.some(o => cands(o).includes(mine[0])) || rest.some(o => o !== n && cands(o).length === 1 && cands(o)[0] === mine[0])) continue;
       out.get(n.id).device = mine[0];
       taken.add(mine[0]);
       rest = rest.filter(o => o !== n);
@@ -144,12 +146,17 @@ export function matchBoards(sys, devices = []) {
     }
   }
   for (const n of nodes.filter(x => !x.usb?.serial && !nodeUsbIds(x).length)) out.get(n.id).message = `${n.id}: Silinx knows no USB id of its board ${n.board ?? '(none)'}: give it its board's (its usb vendor and product)`;
+  for (const n of asked) {
+    const mine = cands(n);
+    out.get(n.id).message = !mine.length ? `${n.id}: ${none(n)} (${want(n)})${noBoardMore(n, devices)}`
+      : `${n.id}: the bench's devices were renamed since its board was stored (connected: ${mine.map(deviceText).join('; ')}): identify it, or give its board's serial number again`;
+  }
   for (const n of rest) {
     const r = out.get(n.id), mine = cands(n);
     if (!mine.length) r.message = `${n.id}: ${none(n)} (${want(n)})${noBoardMore(n, devices)}`;
     else if (mine.length > 1) r.message = `${n.id}: ${mine.length} connected ${viaAdapter(n) ? 'USB-serial adapters' : 'boards'} could be it${viaAdapter(n) ? 's' : ''} (${mine.map(deviceText).join('; ')}): give it its ${viaAdapter(n) ? 'adapter' : 'board'}'s serial number`;
     else {
-      const rivals = rest.filter(o => cands(o).includes(mine[0]));
+      const rivals = [...rest, ...asked].filter(o => cands(o).includes(mine[0]));
       r.message = `${rivals.map(o => o.id).join(', ')}: one connected board could be any of them (${deviceText(mine[0])}): give each its board's serial number`;
     }
   }
@@ -173,10 +180,14 @@ export function matchBoards(sys, devices = []) {
 
 /** The System `sys` with this computer's serial numbers of its devices (`serials`: { node id: serial, or null: any board
  *  of its kind }, server/board-serials.js's, #8232) in place of its nodes' own: a node this computer has none for keeps
- *  the project's. */
-export function withSerials(sys, serials = {}) {
-  if (!sys?.nodes || !Object.keys(serials).length) return sys;
+ *  the project's; one of `ask` (core/device-identity.js boardsFor's, #11362) has none, `askBoard` says so to matchBoards. */
+export function withSerials(sys, serials = {}, ask = []) {
+  if (!sys?.nodes || !(Object.keys(serials).length || ask.length)) return sys;
   const nodes = sys.nodes.map(n => {
+    if (ask.includes(n.id) && nodeUsbIds(n).length) {
+      const { serial: _, ...own } = n.usb || {};
+      return { ...n, usb: Object.keys(own).length ? own : undefined, askBoard: true };
+    }
     if (!Object.hasOwn(serials, n.id) || !nodeUsbIds(n).length) return n;
     const { serial, ...rest } = n.usb || {};
     const usb = serials[n.id] ? { ...rest, serial: serials[n.id] } : rest;

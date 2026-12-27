@@ -127,6 +127,8 @@ export const CONSOLE_PT_PATTERNS = [
   // (a microcontroller's firmware built before it runs, #7787: web/js/firmware-first.js; its plan's reason, core/bench-plan.js)
   [/^Building (\S+)'s firmware first \((.+)\)$/, (m, id, why) => `A construir primeiro o firmware de ${id} (${t(why)})`],
   [/^no (\S+) yet$/, 'ainda não há $1'],
+  [/^((?:Download BOOT\.bin|Run PS Program): )?(build\/\S+) is another device's, which had the name (\w+): compile the PS program again \(Compile PS Program\)$/, (m, p, f, id) => `${p ? `${t(p.slice(0, -2))}: ` : ''}${f} é de outro dispositivo, que tinha o nome ${id}: compile de novo o programa do PS (Compilar o Programa do PS)`],
+  [/^its last build is of another device, which had its name$/, 'a sua última construção é de outro dispositivo, que tinha o seu nome'],
   [/^its last build left no record of its sources$/, 'a sua última construção não deixou registo das suas fontes'],
   [/^(\S+) (changed|is new|was removed) since its last build$/, (m, f, w) => `${f} ${{ changed: 'mudou', 'is new': 'é novo', 'was removed': 'foi removido' }[w]} desde a sua última construção`],
   [/^its (\w+) changed since its last build$/, 'o seu $1 mudou desde a sua última construção'],

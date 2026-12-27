@@ -3,7 +3,7 @@
 // server/device-builds.js): a renamed device's moved with it, a removed one's gone; in this session's build, and in the
 // project's storage (its records, and in a workspace folder its outputs). This browser's serial numbers of their boards with
 // them (#11295). Loaded when a bench so written is.
-import { REWRITTEN, busyProblem, deviceBuildDir, movedByName, movingDir, namedInBuild, notMoved, rewritten } from '../../core/bench-device-moves.js';
+import { REWRITTEN, busyProblem, deviceBuildDir, movedByName, movingDir, namedInBuild, notMoved, remadeParts, remadeRecords, rewritten } from '../../core/bench-device-moves.js';
 
 /** Refused: devices renamed or taken off (`moves`) while one of `jobs` runs for the project `name`. */
 export function movable(name, moves, jobs) {
@@ -28,7 +28,8 @@ export async function moveLocalBuilds(name, moves, { store, build = null }) {
   for (const n of all) { await store.removePath(name, movingDir(n)); await step(n, deviceBuildDir(n), movingDir(n)); }
   for (const r of renames) await step(r.from, movingDir(r.from), deviceBuildDir(r.to));
   for (const n of all) await store.removePath(name, movingDir(n)).catch(() => {});
-  for (const r of renames) {
+  const again = remadeRecords(moves);
+  for (const r of [...renames, ...again]) {
     const dir = deviceBuildDir(r.to);
     for (const f of REWRITTEN) {
       const text = await store.readText(name, `${dir}/${f}`) ?? (await store.load(name)).files[`${dir}/${f}`];
@@ -40,7 +41,7 @@ export async function moveLocalBuilds(name, moves, { store, build = null }) {
   if (build) {
     const files = {};
     for (const [k, v] of Object.entries(build.files)) {
-      const r = renames.find((x) => k.startsWith(`${deviceBuildDir(x.from)}/`));
+      const r = [...renames, ...again].find((x) => k.startsWith(`${deviceBuildDir(x.from)}/`));
       if (r) {
         const f = k.slice(deviceBuildDir(r.from).length + 1), named = namedInBuild(r).find(([a]) => a === f)?.[1] ?? f;
         files[`${deviceBuildDir(r.to)}/${named}`] = typeof v === 'string' ? rewritten(f, v, r) : v;
@@ -55,7 +56,7 @@ export async function moveLocalBuilds(name, moves, { store, build = null }) {
 /** What is kept by the names of the devices of the project `name` after `moves`: this browser's serial numbers of their
  *  boards (`serials`: { read(name), write(name, { device: serial }) }), then their builds. One that fails throws, the serial numbers as they were. */
 export async function devicesMoved(name, moves, { store, build = null, serials }) {
-  const was = serials.read(name), now = movedByName(was, moves);
+  const was = serials.read(name), now = remadeParts(movedByName(was, moves), moves);
   if (Object.keys(was).length) serials.write(name, now);
   try { await moveLocalBuilds(name, moves, { store, build }); } catch (e) { if (Object.keys(was).length) serials.write(name, was); throw e; }
 }

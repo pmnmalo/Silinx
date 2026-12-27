@@ -7,6 +7,8 @@
 //
 // Isomorphic ES module, no DOM.
 import { buildRecordPath, listsLibrary, systemBuildPlan } from './bench-plan.js';
+import { benchFileOf } from './bench-doc.js';
+import { deviceParts } from './device-identity.js';
 import { constraintsPaths, withNodePins } from './bench-constraints.js';
 
 /** A text's hash as the local server's (server/bench-plan.js fileHashes: the first 16 hex digits of its SHA-256). */
@@ -38,5 +40,9 @@ export async function readPlan(given, { files, read, built = async () => false, 
     try { records[e.id] = t == null ? null : JSON.parse(t); } catch { records[e.id] = null; }
     if (e.image && !files.includes(e.image) && await built(e.image)) there.push(e.image);
   }
-  return systemBuildPlan(sys, { files, modules: mods, records, exists: [...files, ...there], hashes: await textHashes([...new Set(first.nodes.flatMap((e) => e.sources))], read) });
+  // (each device's part, its build's own, #11362)
+  const doc = benchFileOf(files), circuits = {};
+  for (const f of files.filter((x) => /\.circ\.json$/i.test(x) && !x.startsWith('build/'))) circuits[f] = await text(f) ?? '';
+  const parts = doc && Object.values(records).some((r) => r?.part) ? deviceParts(await text(doc), circuits) : {};
+  return systemBuildPlan(sys, { files, parts, modules: mods, records, exists: [...files, ...there], hashes: await textHashes([...new Set(first.nodes.flatMap((e) => e.sources))], read) });
 }
