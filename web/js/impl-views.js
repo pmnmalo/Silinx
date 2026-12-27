@@ -53,7 +53,8 @@ export async function openFpgaView(mod = S.project?.top, { device = null, run = 
   const id = fpgaViewId(device), old = findDoc(id);
   if (old) await closeDoc(old);
   const top = device == null ? S.project.top : mod;
-  openDoc({ id, title: device == null ? `FPGA (${top})` : `FPGA (${device}: ${top})`, icon: 'chip', printFit: 'page', tooltip: `${title}: ${m.device.part}`,
+  const of = device == null ? top : `${device}: ${top}`;
+  openDoc({ id, title: `FPGA (${of})`, icon: 'chip', printFit: 'page', tooltip: `${title}: ${m.device.part}`,
     create: el => {
       const view = mountFpgaView(el, { model: m, top, entities: hierarchyEntities(top, device), stale: par === 'stale',
         onSelectModule: path => selectHierarchyPath(path, top, device) });

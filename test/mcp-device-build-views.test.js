@@ -5,18 +5,14 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { mcpTools } from './mcp-tools.js';
 import { scratchEnv, startApp } from './server-helpers.js';
 
 const tmp = await scratchEnv('silinx-device-views-');
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
-let id = 0;
-const call = async (name, args) => {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: r.structuredContent, isError: !!r.isError };
-};
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, `${name}: ${r.text}`); return r; };
+const { call, ok } = mcpTools(handle);
 // a counter of `n` flip-flops, `count<n>`, its last one on the LED
 const top = (n) => `module top(input clk, output led);\n  reg [${n - 1}:0] count${n} = 0;\n  always @(posedge clk) count${n} <= count${n} + 1'b1;\n  assign led = count${n}[${n - 1}];\nendmodule\n`;
 const UCF = 'NET "clk" LOC = "B8";\nNET "clk" TNM_NET = "clk";\nTIMESPEC "TS_clk" = PERIOD "clk" 20 ns HIGH 50 %;\nNET "led" LOC = "M5";\n';
