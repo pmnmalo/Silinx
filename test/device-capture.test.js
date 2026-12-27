@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { normalizeCircuit } from '../core/circuit.js';
 import { normalizeSystem } from '../core/bench-doc.js';
 import { changeNode } from '../core/bench-edit.js';
-import { captureOf } from '../core/capture-settings.js';
+import { captureOf, keptCaptures } from '../core/capture-settings.js';
 import { captureOf as before } from '../core/project-json.js';
 import { benchFromProject, benchSettingsKey, projectFromBench } from '../core/device-settings.js';
 import { nodeProject } from '../core/bench-fpga-project.js';
@@ -59,4 +59,13 @@ test('#11281 each device\'s build has its own, never another\'s nor the project\
   assert.equal(staleness({ ...aa, capture: undefined }, rec, [], {}), 'its logic analyzer changed since its last build');
   // (a record of before, with none, still up to date)
   assert.equal(staleness(bb, { node: { kind: 'fpga', board: 'basys2', module: 'top' }, sources: {} }, [], {}), null);
+});
+
+test('#11281 the captures a session keeps: each project\'s by its file; a file named as what every object has is none; renamed with it', () => {
+  const k = keptCaptures();
+  k.keep('p', 'build/capture.json', 'one'); k.keep('p', 'build/nodes/aa/capture.json', 'aa');
+  assert.deepEqual(['build/capture.json', 'build/nodes/aa/capture.json', 'constructor', 'toString', '__proto__', 'top.v'].map((f) => k.read('p', f)), ['one', 'aa', null, null, null, null]);
+  assert.equal(k.read('q', 'constructor'), null);
+  k.rename('p', 'q');
+  assert.deepEqual([k.read('p', 'build/capture.json'), k.read('q', 'build/capture.json')], [null, 'one']);
 });
