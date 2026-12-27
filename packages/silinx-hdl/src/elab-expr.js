@@ -20,7 +20,7 @@ import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { ofPrefix, ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
 export { ofPrefix } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
-import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, toArray, withLength } from './elab-sign.js';
+import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, orderedArrays, toArray, withLength } from './elab-sign.js';
 import { bindAggregate } from './elab-aggregate.js';
 import { packedElem, packedSlice, partNode } from './elab-packed.js';
 export { packedElem, partNode } from './elab-packed.js';
@@ -635,6 +635,7 @@ function bindBinary1(E, e, expect, loc, a) {
   if (fp && CMP.has(o)) return { k: 'bin', o, a, b, t: E.lang === 'vhdl' ? BOOL : BIT, fp };
   if (fp && (ARITH.has(o))) return { k: 'bin', o, a, b, t: a.t.kind === 'time' || b.t.kind === 'time' ? TIME : REAL, fp };
   if (CMP.has(o)) {
+    if (E.lang === 'vhdl' && o !== '==' && o !== '!=' && (a.t.kind === 'array' || b.t.kind === 'array')) return orderedArrays(o, a, b, loc);
     if (a.t.kind === 'array' || a.t.kind === 'queue') b = turnTo(b, a.t); else if (E.lang === 'vhdl' && a.t.kind === 'enum' && b.k === 'c') b = { ...b, t: a.t };
     if (E.lang === 'vhdl') { a = strAsLogic(a, b); b = strAsLogic(b, a); [a, b] = mixedSign(a, b); }
     // std_logic_1164 '=' on std_logic_vector (no std_logic_unsigned / _signed): arrays of

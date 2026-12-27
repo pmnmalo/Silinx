@@ -446,6 +446,15 @@ function evalBin(n, ctx) {
   return v;
 }
 
+// VHDL's order of two arrays of a discrete type, their elements from the left (#11321): the first that differ, in the order of
+// their type (std_logic's values are an enumeration's), or the shorter array first
+const LOGIC_ORDER = 'UX01ZWLH-';
+function orderOf(a, b) {
+  const rank = x => (x.w === 1 && !x.s ? LOGIC_ORDER.indexOf(V.toLogic(x)) : V.toNum(x));
+  for (let k = 0; k < a.length && k < b.length; k++) { const d = rank(a[k]) - rank(b[k]); if (d) return d; }
+  return a.length - b.length;
+}
+
 // one binary operator, a the value of its left operand
 function evalBin1(n, ctx, a) {
   const o = n.o;
@@ -467,6 +476,10 @@ function evalBin1(n, ctx, a) {
   if ((a.v === undefined || b.v === undefined) && (Array.isArray(a) || Array.isArray(b))) {   // arrays / records (VHDL): element-wise equality
     // (and SystemVerilog's case equality of two unpacked arrays, queues or dynamic arrays: each element's, #9103)
     if (['==', '!=', '===', '!=='].includes(o)) return V.fromBool(sameDeep(a, b) === (o === '==' || o === '==='));
+    if (n.order) {
+      const c = orderOf(n.a.t.desc ? [...a].reverse() : a, n.b.t.desc ? [...b].reverse() : b);
+      return V.fromBool(o === '<' ? c < 0 : o === '<=' ? c <= 0 : o === '>' ? c > 0 : c >= 0);
+    }
     throw new SimError(`operator ${o} on arrays`);
   }
   if ((a.v === undefined || b.v === undefined) && (isStr(a) || isStr(b))) { // string comparison (VHDL)

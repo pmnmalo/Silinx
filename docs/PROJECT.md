@@ -625,6 +625,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   aggregate of its characters, left to right. One of another length than its array, or with a character that is no value of its elements, is an error.
 * **A VHDL conversion between arrays** (#11320; IEEE 1076-1993, 7.3.5): to an array type the design declares, from another array of the same elements or, of bits, from a vector, and `std_logic_vector(m)`, `unsigned(m)`… of
   such an array. The elements correspond left to right; a type with no bounds takes the operand's. Elements of another type, or another length than the type's, are an error; `bit` and `std_logic` count as one type here, a `'Z'` kept (#11332).
+* **VHDL's `<`, `<=`, `>` and `>=` of two arrays the design declares** (#11321; IEEE 1076-1993, 7.2.2): the first elements that differ, from the left, in the order of their type, a shorter array first; of elements that are not of one
+  discrete type, an error. The synthesis refuses a whole array compared, with its message.
 * **A process that waits for a part of a signal** (#11318; IEEE 1076-1993, 8.1; IEEE 1800-2017, 9.4.2), a record's field, an array's element, a memory's word, a bit, a slice, in its sensitivity list, a `wait on`, a `wait until`, an `@( )`, a concurrent assertion or a concurrent procedure call, runs
   when that part changes, not when another part of the signal does. At an index that is not constant, it waits for the whole signal. `rising_edge`, `falling_edge`,
   `'event`, `'stable`, `'last_value` and `'last_event` take such a part too, and speak of its own events (#11310); a clock or a reset kept in a record or in an array is synthesized as any other.
