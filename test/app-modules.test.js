@@ -43,7 +43,7 @@ const PARTS = {
     'drawnHdlClashes', 'clashItem', 'resolveHdlClash', 'syncBanner', 'refreshSyncBanner',
     'topUcfPorts', 'refreshOpenEditor',
     'convertToSchematic', 'drawingsAsBase', 'setViewAsTop', 'viewSel', 'topOfView', 'schContextMenu'],
-  'processes.js': ['STATUS_ICON', 'SUMMARY_PROC', 'openMode',
+  'processes.js': ['SUMMARY_PROC', 'openMode',
     'processDefs', 'selectionProcesses', 'renderProcesses', 'ISE_PROCS', 'runProcess',
     'setStatus', 'markStale', 'diagsFor', 'saveAll', 'checkSyntax', 'checkSyntaxInner',
     'hdlDiagnostics', 'checkFileSyntax', 'SIM_MODEL_NAMES', 'STATUS_FILE',

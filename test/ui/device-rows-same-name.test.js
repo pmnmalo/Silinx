@@ -254,12 +254,13 @@ uiTest('#11301 a module its own place does not use, another device\'s of its nam
 
 uiTest('#11301 the test bench\'s menu in an open simulation\'s tree: Open, Rename, Remove, Source Properties and Simulate are the simulated one\'s', E, async (page) => {
   await open(page, 'SimMenu', ['aa', 'bb', 'cc']);
-  const item = async (text) => {
+  // (the simulated one's row, its device's, #11282)
+  const item = async (text, d) => {
     await page.waitFor(() => !window.Silinx.actions, [], { what: 'the last command ended' });
-    await page.eval(() => {
-      const r = [...document.querySelectorAll('.isim-tree .row')].find((x) => x.getClientRects().length && x.textContent.includes('tb : top')), b = r.getBoundingClientRect();
+    await page.eval((x) => {
+      const r = document.querySelector(`#task-sim-host li[data-proc="sim-tb-${x}-tb"] > .row`), b = r.getBoundingClientRect();
       r.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.x + 20, clientY: b.y + 5 }));
-    });
+    }, d);
     const { i } = await page.waitFor((t) => { const k = [...document.querySelectorAll('.isim-menu-item')].findIndex((e) => e.querySelector('.lbl').textContent === t); return k < 0 ? null : { i: k }; }, [text], { what: text });
     await page.click('.isim-menu-item', { index: i });
   };
@@ -268,19 +269,19 @@ uiTest('#11301 the test bench\'s menu in an open simulation\'s tree: Open, Renam
     await page.eval((x) => window.SilinxApp.runSimulation('tb', undefined, { device: x }), d);
     await shown(d);
     for (const t of ['Rename…', 'Remove', 'Source Properties…']) {
-      await item(t);
+      await item(t, d);
       await page.waitFor(() => document.querySelector('.dlg-overlay'), [], { what: t });
       const said = await dialogText(page);
       assert.deepEqual(['aa', 'bb', 'cc'].filter((x) => said.includes(`${x}/sim/tb.v`)), [d], `${t}: ${said}`);
       await page.dialogButton('Cancel');
       await page.waitNoDialog();
     }
-    await item('Open');
+    await item('Open', d);
     await active(page, `file:${d}/sim/tb.v`);
     await page.eval(() => window.SilinxApp.openDoc({ id: 'isim:tb' }));
     await shown(d);
     await page.eval(() => { window.SilinxApp.findDoc('isim:tb').was = true; });
-    await item('Simulate');
+    await item('Simulate', d);
     await page.waitFor(() => window.SilinxApp.findDoc('isim:tb') && !window.SilinxApp.findDoc('isim:tb').was, [], { what: 'simulated again' });
     await shown(d);
   }

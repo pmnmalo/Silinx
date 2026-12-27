@@ -80,3 +80,15 @@ test('#8875 project_info: a bench of several devices\' test benches under each d
   assert.deepEqual(treeLines(info.text), under('mst', [`    ${ids[0]}:`, '      tb_alpha : alpha (test bench)', '        uut : alpha (unit under test)', `    ${ids[1]}:`, '      tb_beta : beta (test bench)', '        uut : beta (unit under test)']));
   assert.deepEqual(info.data.simulationTree.benches.map((b) => [b.device, b.name, b.uut?.module]), [[ids[0], 'tb_alpha', 'alpha'], [ids[1], 'tb_beta', 'beta']]);
 });
+
+test('#11282 #11308 project_info: a test bench of one name in the device, the bench and the Library, each under its own', async () => {
+  await ok('new_project', { name: 'own', board: 'basys2' });
+  for (const [dir, m] of [['basys2/', 'alpha'], ['', 'beta'], ['lib/', 'gamma']]) {
+    await ok('write_file', { project: 'own', path: `${dir}${dir === 'lib/' ? '' : 'src/'}${m}.v`, text: `module ${m}(input a, output y); assign y = a; endmodule\n` });
+    await ok('write_file', { project: 'own', path: `${dir}sim/tb.v`, text: `module tb; reg a; wire y; ${m} uut(.a(a), .y(y)); endmodule\n` });
+  }
+  const info = await ok('project_info', { project: 'own' });
+  assert.deepEqual(treeLines(info.text), under('own', ['    basys2:', '      tb : alpha (test bench)', '        uut : alpha (unit under test)',
+    '    tb : beta (test bench)', '      uut : beta (unit under test)', '    Library (lib/):', '      tb : gamma (test bench)', '        uut : gamma (unit under test)']));
+  assert.deepEqual(info.data.simulationTree.benches.map((b) => [b.device ?? b.place, b.name, b.uut?.module]), [['basys2', 'tb', 'alpha'], ['bench', 'tb', 'beta'], ['lib', 'tb', 'gamma']]);
+});

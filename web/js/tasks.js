@@ -521,7 +521,7 @@ function build() {
   // tab after Design (#8388: the Implement task's side panel before, #1160, #1207), then its Simulation tab between them
   // (#8545: the Simulate task's own side panel before, #800, #1376; its width the side panel's, #4627 before)
   mountImplTab(app, $('left-tabs'));
-  simPanel = mountSimPanel(app, { simulate: () => simulate(app), page: mountSimTab(app, $('left-tabs')) });
+  simPanel = mountSimPanel(app, { page: mountSimTab(app, $('left-tabs')) });
   // (Emulate's Processes and Files, under a tab of their own, #1399, #4609: gone with the task, #8051)
   for (const t of $('left-tabs').querySelectorAll('.tab')) t.title = PAGE_NAME[t.dataset.page];
   // (the Implementation tab holds the project's tree and its processes alone: no list of the flow's files above them, the

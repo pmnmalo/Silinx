@@ -23,7 +23,9 @@
 .lab-step:hover { background: var(--hover); }
 .lab-step.current { background: var(--hover); outline: 1px solid var(--accent); outline-offset: -1px; }
 .lab-tick { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); }
-.lab-step.done .lab-tick { background: var(--success); border-color: var(--success); color: #fff; }
+/* (its state's mark after its name, as every tree's, #11282) */
+.lab-name { min-width: 0; }
+.lab-mark { flex: none; color: var(--success); font-weight: bold; }
 @media (min-width: 1024px) {
   .lab.props-folded .lab-side { width: 24px; cursor: pointer; overflow: hidden; display: flex; flex-direction: column; }
   .lab.props-folded .lab-side > :not(.asm-cap) { display: none; }

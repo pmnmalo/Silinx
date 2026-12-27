@@ -2844,12 +2844,22 @@ texts; `max_ms`, 50 by default) in the server.
 **The Simulation tab** of a bench of several devices (#5581's part 3, the Simulate task's until #8545, `web/js/bench-simulate-ui.js`) shows the bench's tree in
 place of the test benches:
 
-- the Bench's row: **Simulation Properties…** and **Simulate Bench**;
-- each device's row: an FPGA device's test benches (its folder's `sim/`, each simulated as a lone FPGA's), one under the
-  other, each naming the module it tests (`tb_uart (uart)`) with its unit under test under it, as a single device's
-  Simulation tab (#8875: no module's row; its modules' hierarchy with each test bench under the module it tests before,
-  #8650), then **Simulate Device**; no Try it row (#8966, the maintainer's: no process tree has one, #8444; a device's Try it
-  is its row's menu's, the bench's its toolbar's and its menu's).
+- the Bench's row, its `[Add]` and its menu's New Test Bench… a test bench of the bench's own, in the root's `sim/` (#11282):
+  **Simulation Properties…** and **Simulate Bench**;
+- each device's row: an FPGA device's test benches (its folder's `sim/`), one under the other, each naming the module it
+  tests (`tb_uart : uart`) with its unit under test under it, then **Simulate Device**; no Try it row (#8966, the
+  maintainer's: no process tree has one, #8444; a device's Try it is its row's menu's, the bench's its toolbar's and its
+  menu's);
+- the bench's own test benches (the root's `sim/`), at the devices' step, then the Library's under its row (#11282).
+
+A single device's tab is the same tree (#11282, the maintainer's decision, 2026-12-27): the project's row with its
+`[Add]`, the device's row with its menu (New Test Bench…, Import Test Bench…, then the device's items, its Try it among
+them), its test benches and **Simulate Device** (an FPGA alone on the bench too), then the bench's own and the Library's. A
+test bench's row there is simulated by one click (#1378), in a bench of several devices by a double-click, as its other rows.
+
+With a test bench simulated the tree stays: the simulated one's row, in its place, opens into its instances and
+processes, SSim's, with its badges, the Objects under the tree; another test bench's row simulates it, or brings its
+simulation to the front when it is open; the devices and the bench are simulated from their rows meanwhile.
 
 Simulate Bench and Simulate Device open
 the bench's simulation view in a document of its own, `syssim:<file>`, in the document area (`web/js/bench-sim-open.js`):

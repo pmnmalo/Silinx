@@ -9,7 +9,7 @@ export function treeMove(e, tree, enter) {
   const rows = [...tree.querySelectorAll('.row')].filter(r => r.getClientRects().length);
   const cur = tree.querySelector('.row.sel');
   const i = rows.indexOf(cur);
-  const go = r => { if (!r) return; r.click(); r.scrollIntoView({ block: 'nearest' }); };
+  const go = r => { if (!r) return; if (r.pick) r.pick(); else r.click(); r.scrollIntoView({ block: 'nearest' }); };
   const tw = cur?.querySelector('.twisty');
   const sub = cur?.nextElementSibling;
   if (e.key === 'ArrowDown') go(rows[Math.min(i + 1, rows.length - 1)] || rows[0]);

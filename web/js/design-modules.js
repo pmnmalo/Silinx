@@ -50,7 +50,8 @@ export function renderModules() {
     row.querySelector('.mod-uses')?.remove();
     const meta = row.querySelector('.meta');
     const el = h('span', { class: `mod-uses${n ? '' : ' none'}`, title: tip }, `×${n}`);
-    if (meta) meta.after(el); else row.querySelector('.lbl').after(el);
+    // (among what is in brackets, after its badges, #11282)
+    (meta ?? row.querySelector('.badges') ?? row.querySelector('.status') ?? row.querySelector('.lbl')).after(el);
   }
   // (a module's row dragged: onto the bench, a device)
   for (const row of hier.querySelectorAll('.row[data-module]')) row.draggable = true;

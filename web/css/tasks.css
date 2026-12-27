@@ -145,7 +145,6 @@ html[data-layout="tasks"] #task-sim-panel:not([hidden]) { display: flex; flex: 1
 #task-sim-panel .task-sim-choice { padding: 3px 0; }
 #task-sim-panel .task-sim-choice select { flex: 1; min-width: 0; height: var(--m-tool-h); margin-right: 8px; border: 1px solid var(--m-border-strong); border-radius: 6px;
   background: var(--m-surface); color: var(--m-fg); font: inherit; padding: 0 6px; }
-#task-sim-panel .task-sim-bench > .row { cursor: pointer; }
 #task-sim-panel .tree[hidden] { display: none; }
 /* the simulation's model at the right end of its toolbar (#1353) */
 html[data-layout="tasks"] .isim-toolbar .isim-model-field { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; white-space: nowrap; }
@@ -237,9 +236,7 @@ html[data-layout="tasks"][data-task="edit"][data-side="folded"] #left { display:
 
 
 /* ------------------------------------------------------------------ the Simulation tab's simulation (#1161, #1257, #8545) */
-/* SSim's Instances and Processes (its heading none); its tree the project's test benches, the one simulated opened as its
-   instances (web/js/isim-tree.js); the other benches' rows here only */
-.task-bench { display: none; }
-html[data-layout="tasks"] .isim-tree li.task-bench { display: list-item; }
+/* SSim's Instances and Processes (its heading none); its tree the tab's own, the test bench simulated opened as its
+   instances (#11282, web/js/sim-device-tree-ui.js) */
 html[data-layout="tasks"] .isim-inst-panel > .caption { display: none; }
 html[data-layout="tasks"] .isim-left { background: var(--m-surface); }   /* (as the side panel, as with nothing simulated: #1409) */
