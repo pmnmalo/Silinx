@@ -451,6 +451,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     possible), Move to ▸, Move to Library and `move_module`: its code (the C, C++ or MicroPython made from it in its
     node) is not moved with it but removed, and its own made where it goes, an FPGA's, the bench's or the Library's HDL
     or another microcontroller's code, said in the console (`core/moved-code.js`).
+    **A Library drawing a microcontroller lists** has, on its row under that device, its own drawings' badges and menu
+    (#11279): its drawing's badge, then the device's language (`[FSM] [C]`; it opens the drawing, the code being made in
+    the build, no file of the project), never `[Schematic]` nor an HDL's; Move to ▸, Make Local Copy, and Remove for
+    that device alone; no Set as Top Module (a microcontroller's top is its program) nor the gates' commands (Check for
+    a Chip, View RTL Schematic, Verify, Eject). The same drawing under an FPGA, and on the Library's row, has a module's.
   - **The Design pane** (#7429) shows one tree: the project's row, which is the bench's (#7642: its `[Circuit]` badge,
     whatever the bench holds, a processor board alone on it too, the Explorer 16/32's examples', #8555; a double-click opening `bench.circ.json`, a bench of several devices' Implement / Check / Try it in its menu, #8051),
     each device's row (its top's tree, then its modules no top instantiates, greyed; its top's row an `[I/O Pins]` tag,

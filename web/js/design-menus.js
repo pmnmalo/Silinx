@@ -92,7 +92,7 @@ export function missingContextMenu(e, mod) {
   ], e.clientX, e.clientY);
 }
 /** A microcontroller's drawing's row's menu (#7803): its drawing's, with its module's moves, Move to ▸ and Move to Library,
- *  as an FPGA's module's (`mod` its module's name, as the moves know it: its file's). */
+ *  as an FPGA's module's; a Library drawing's it lists its Make Local Copy (#11279) (`mod` its module's name, as the moves know it: its file's). */
 export const cpuDrawingMenu = (e, file, mod) => viewContextMenu(e, file, scopeMoves(e, mod, file));
 // a module's moves (#7430, #7603): Move to ▸ the project's other places, each device and the bench (core/module-places.js),
 // beside Move to Library, the Library's (not a design project's); Make Local Copy, a Library module's, for the device whose
