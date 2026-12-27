@@ -37,7 +37,7 @@ const UNO_TIP = 'uno: given (its firmware uno/build/hello.hex, no sketch to comp
 // (a device alone's list, under its top module's row, #11281)
 const FPGA_ROWS = ['  fpga (Digilent Basys2)', '    uart', ...['Design Summary/Reports', 'I/O Pin Planning',
   'Synthesize - Yosys', '  View RTL Schematic', '  View Technology Schematic', '  Check Syntax', '  View C Model', '  View Synthesis Report',
-  'Implement Design', '  Place & Route', '    Generate Post-Place & Route Static Timing', '    Generate Text Power Report', '    View Implemented Design (FPGA)', '  View Static Timing Report',
+  'Implement Design', '  Translate', '  Map', '  Place & Route', '    Generate Post-Place & Route Static Timing', '    Generate Text Power Report', '    Back-annotate Pin Locations', '    View Implemented Design (FPGA)', '  View Static Timing Report',
   'Generate Programming File', 'Configure Target Device', '  Manage Configuration Project (iMPACT) (off)'].map((r) => `      ${r}`)];
 
 // a firmware made outside Silinx at the node's firmware path (the examples ship none since #7787)

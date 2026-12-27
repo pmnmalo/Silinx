@@ -9,11 +9,15 @@ import { api } from './api.js';
 import { EXTRA_STEPS, OPEN_SYNTH, rowId } from './tool-descriptors.js';
 import { logError } from './console.js';
 import { checkSyntax, saveAll, setStatus } from './processes.js';
-import { FLOW_UP_TO, readBuildFile, showTextDoc } from './implement.js';
+import { FLOW_UP_TO, addPins, readBuildFile, showTextDoc } from './implement.js';
 import { deviceStatus } from './bench-implement-tree.js';
 import { runNodeImpl } from './bench-implement-ui.js';
 import { procState } from './state-proc.js';
 import { runState } from './state-run.js';
+import { filesState } from './state-files.js';
+import { placeLib } from './place-modules.js';
+import { portsOf, recordConstraints } from './bench-constraints-ui.js';
+import { nodeConstraintsIn } from '/core/bench-constraints.js';
 
 /** The process a run of `steps` is said as in the console, as a device alone's. */
 const runName = (steps) => { const extra = [...steps].reverse().find((s) => EXTRA_STEPS[s] && s !== 'trce'); return extra ? EXTRA_STEPS[extra] : steps.includes('bitgen') ? 'Generate Programming File' : steps.includes('translate') ? 'Implement Design' : OPEN_SYNTH; };
@@ -56,6 +60,16 @@ export async function power(n) {
   if (!await marked(rowId('xpwr', n.id), () => build(n, [...FLOW_UP_TO.par, 'xpwr']))) return;
   const rep = await reportsOf(n), rel = `${rep.dir}/${rep.module}.pwr`;
   try { await showTextDoc(`${rep.module}.pwr (${n.id})`, await readBuildFile(rel)); } catch (e) { logError(`Generate Text Power Report: cannot read ${rel}: ${e.message}`); }
+}
+
+/** Back-annotate Pin Locations: the pads its placement chose added to its own constraints file, made when it has none (the bench
+ *  told it), for its ports with no LOC. */
+export async function pins(n) {
+  if (!await marked(rowId('pin2ucf', n.id), () => build(n, [...FLOW_UP_TO.par, 'pin2ucf']))) return;
+  const rep = await reportsOf(n), file = nodeConstraintsIn(n, filesState.fileTree || []);
+  const had = (filesState.fileTree || []).includes(file) ? await api.readFile(S.project.name, file) : '';
+  await addPins({ file, had, pins: `${rep.dir}/${rep.module}_pins.ucf`, ports: portsOf(n.module, placeLib(n.id)) ?? undefined, tool: 'Silinx toolchain',
+    written: () => recordConstraints(n.id, file, EXTRA_STEPS.pin2ucf) });
 }
 
 /** View Implemented Design (FPGA): its own routed design, implemented first when there is none. */

@@ -116,11 +116,12 @@ test('#7984 a System example\'s FPGA node: every one (*), its constraints file\'
   // (its record, a run to a netlist model or the synthesis alone too, #9827: its models out of date by it)
   assert.deepEqual(Object.keys(s.written), ['ua:build/nodes/fpga/built-from.json']);
   assert.deepEqual(Object.keys(JSON.parse(s.written['ua:build/nodes/fpga/built-from.json']).sources).filter((f) => /\.(vhd|ucf)$/.test(f)), fpgaSources(await P.fileTree('ua'), 'fpga').filter((f) => /\.(vhd|ucf)$/.test(f)));
-  // (its constraints file gone: its pins none, refused as the local server refuses it, core/bench-fpga-project.js nodeRefusal)
+  // (its constraints file gone: its pins none, run as a device alone's, its constraints made with no pin, #11281; Build All refuses it)
   const t = setup({ drop: ['fpga/uart.ucf'] });
   const k = await t.done((await t.implement('ua', { node: 'fpga' })).job);
-  assert.deepEqual([k.status, k.error, k.lines], ['error', 'the device(s) fpga failed', ['ERROR: fpga: fpga: its module\'s ports are on no pin of its board (its I/O Pin Planning)']]);
-  assert.deepEqual(t.runs, []);
+  assert.deepEqual([k.status, k.error, k.lines], ['ok', null, k.lines]);
+  assert.match(k.lines[0], /^fpga: its module uart on basys2 \(250\), its constraints fpga\.ucf from its pins, built in build\/nodes\/fpga\/\.$/);
+  assert.deepEqual([t.runs.length, Object.keys(t.runs[0].files).includes('fpga.ucf'), /^NET/m.test(t.runs[0].files['fpga.ucf'])], [1, true, false]);
 });
 
 test('#7984 refused, the local server\'s messages: no such device, no System, one already running', async () => {

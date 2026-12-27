@@ -53,6 +53,8 @@ function placeDesign(place) {
   }
   return p.at.get(place);
 }
+/** The library (core/compile.js) of the place `place`: its own modules and the Library's. */
+export const placeLib = (place) => placeDesign(place).lib;
 /** The module `name` as the place `place` uses it (its own, else the Library's): moduleInfo's, null `place` too. */
 export function moduleAt(name, place) {
   if (place == null || !places().names.has(lc(name))) return moduleInfo(name);

@@ -94,7 +94,7 @@ export async function portsOf(name, pj, node) {
 
 // one node made ready in its folder (the project's files copied, its constraints written) and implemented
 export async function implementOne(job, name, pj, node, steps) {
-  const why = nodeRefusal(node);
+  const why = nodeRefusal(node, { pins: false });
   if (why) throw new Error(why);
   const off = node.module ? benchTopError(node, topFiles(node.module, await P.readSources(name), await P.fileTree(name))) : null;   // (its top the bench's, #10770)
   if (off) throw new Error(off);

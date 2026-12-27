@@ -25,9 +25,9 @@ export const nodePinsHere = sys => withNodePins(sys, designState.viewTexts || {}
 /** The nodes' constraints files' texts of the System `sys`, as the project read them ({ path: text }). */
 export const constraintsHere = sys => Object.fromEntries(constraintsPaths(sys).filter(p => designState.viewTexts?.[p] != null).map(p => [p, designState.viewTexts[p]]));
 
-// a module's ports, as the constraints read them (null: it does not elaborate)
-function portsOf(mod) {
-  try { const d = elaborate(designState.lib, mod); return d?.top ? d.top.ports.map(ucfPort) : null; } catch { return null; }
+/** A module's ports, as the constraints read them (null: it does not elaborate); `lib`: the library it is of (a device's own). */
+export function portsOf(mod, lib = designState.lib) {
+  try { const d = elaborate(lib, mod); return d?.top ? d.top.ports.map(ucfPort) : null; } catch { return null; }
 }
 
 // the System document of the open project: { file, system, text } (its text as last read), or null
@@ -55,7 +55,7 @@ async function writeSystemDoc(file, system, title, had) {
 }
 
 // the node `id` told its constraints file `path`, when it has not been yet
-async function recordConstraints(id, path, title) {
+export async function recordConstraints(id, path, title) {
   // (as it is on the disk now, not as the project read it: another program's change just before kept, #9394)
   const at = projectSystemDoc()?.file, s = at ? readSystem(at, await api.readFile(S.project.name, at).catch(() => '')) : null;
   const n = s?.system.nodes.find(x => x.id === id);
