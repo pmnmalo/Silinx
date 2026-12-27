@@ -116,6 +116,9 @@ export function currentViewState(key = reopenKey) {
 }
 // a project opening, its kept view not read yet: a tab clicked meanwhile saves none over it (its documents would be lost)
 let viewHeld = false;
+/** The documents of a project being left closed: its view held from now on, a tab clicked before the next one is read saves
+ *  none over it either (#11270), until viewOpening(false), at the end of the opening or of the closing. */
+export const viewLeaving = () => { viewHeld = true; };
 export const viewOpening = (on) => { viewHeld = on; if (on) watchChosen(); };
 // the document the user brought to the front since the project began to open (#9965), and the first documents Silinx opens
 // itself (a new project's), never taken for the user's; held weakly, a closed document not kept in memory (#10101)

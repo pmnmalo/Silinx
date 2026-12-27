@@ -19,7 +19,7 @@ import { drawingsAsBase, adoptDrawnHdl, drawnHdlClashes } from './drawings.js';
 import { renderProcesses, restoreImplStatus, reservedNameDiags } from './processes.js';
 import { projectSaved, projectSavesCount, renderHierarchy } from './design.js';
 import { prefKey } from './prefs.js';
-import { dropLateDocs, viewOpening } from './view-state.js';
+import { dropLateDocs, viewLeaving, viewOpening } from './view-state.js';
 import { watchProject, stopWatching } from './project-watch.js';
 import { gitAvailable } from './git.js';
 import { refreshSteps } from './menus.js';
@@ -123,6 +123,7 @@ async function readyToLeave() {
   do {
     if (!await commandsDone()) return false;
     if (!await closeAllDocs()) return false;   // (the documents of the project left are kept as they were)
+    viewLeaving();   // (and stay so until the next one is read, #11270)
     await projectSaved();   // (its settings' saves asked so far: each writes the open project's, #9934)
   } while (changing(history));
   projectLeft();
@@ -131,7 +132,7 @@ async function readyToLeave() {
 // a project asked for (not the start-up's): the start-up does not reopen the last one over it (#2492)
 let requested = false;
 export const projectRequested = () => requested;
-export function closeProject() { return inOrder(closeProjectNow); }
+export function closeProject() { return inOrder(() => closeProjectNow().finally(() => viewOpening(false))); }
 
 async function openProjectNow(name, { startup = false, read = () => {}, finish = null } = {}) {
   if (blockedByRun('Open Project')) return;
