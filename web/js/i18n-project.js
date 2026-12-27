@@ -145,6 +145,9 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project "(.+)": (.+) changed outside Silinx or with no silinx-sync line: not removed from the bench, which has no HDL \(#8219\), its text being in no version\.$/,
     'Projeto "$1": $2 alterado fora do Silinx ou sem linha silinx-sync: não retirado da bancada, que não tem HDL (#8219), por o seu texto não estar em nenhuma versão.'],
   [/^Project "(.+)": its bench moved to its root, (\S+) \((\S+) before\), its version before kept\.$/, 'Projeto "$1": a sua bancada foi movida para a sua raiz, $2 ($3 antes), guardada antes a sua versão.'],
+  // (its logic analyzer's settings on its devices, #11281: core/capture-migrate.js)
+  [/^Project "(.+)": its logic analyzer's settings on its bench's (FPGAs?) \((.+)\), each its own now, its version before kept\.$/, (m, p, n, l) => `Projeto "${p}": as definições do seu analisador lógico ${n === 'FPGA' ? 'na FPGA' : 'nas FPGAs'} da sua bancada (${l}), agora próprias de cada uma, guardada antes a sua versão.`],
+  [/^ERROR: Project "(.+)": its logic analyzer's settings not put on its devices \((.+)\): (?:not all put back, (.+)|left as it was), its version before kept\.$/, (m, p, e, l) => `ERROR: Projeto "${p}": as definições do seu analisador lógico não foram postas nos seus dispositivos (${t(e)}): ${l ? `nem tudo reposto, ${l}` : 'deixado como estava'}, guardada antes a sua versão.`],
   // (its device's settings on its bench's part, format 5's, #7892)
   [/^Project "(.+)": its device's settings \((.+)\) on its bench's part, (\S+), its version before kept\.$/, 'Projeto "$1": as definições do seu dispositivo ($2) na sua peça da bancada, $3, guardada antes a sua versão.'],
   // (its description in format 6, what it is read from its bench, #7925; one that said otherwise, its bench's kept; one not written)

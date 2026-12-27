@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { mcpTools } from './mcp-tools.js';
 import { scratchEnv } from './server-helpers.js';
 
 const fixture = (f) => fileURLToPath(new URL(`./fixtures/${f}`, import.meta.url));
@@ -18,12 +19,7 @@ fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.s
   'usb-devices': fixture('usb-devices-stub/usb-devices'), 'arduino-cli': path.join(tmp, 'none') } }));
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
-let id = 0;
-const call = async (name, args) => {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: r.structuredContent, isError: !!r.isError };
-};
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, `${name}: ${r.text}`); return r; };
+const { call, ok } = mcpTools(handle);
 const top = (n) => `module top(input clk, output led);\n  reg [${n - 1}:0] count = 0;\n  always @(posedge clk) count <= count + 1'b1;\n  assign led = count[${n - 1}];\nendmodule\n`;
 const UCF = 'NET "clk" LOC = "B8";\nNET "led" LOC = "M5";\n';
 const BENCH = 'bench.circ.json', SERIAL = { aa: '10146A2B3C4E', bb: '10146A2B3C4D' };   // (aa's board is the second adepttool lists)

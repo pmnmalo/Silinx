@@ -5365,9 +5365,12 @@ shows the bench's tree where it said "No top module is set":
   (`capture`: probes, clock, depth, pre, trigger), so they follow the device when it is renamed or taken off; its build alone has its core, and is
   out of date when they change (`its logic analyzer changed since its last build`); its capture is read from its own board, the one
   its USB id or its serial number says, never another of its kind taken silently, and is kept in `build/nodes/<id>/capture.json`
-  through its next builds. A device alone keeps its settings the same way, its capture in `build/capture.json`. A single
-  device's project with `capture` in its `silinx.json` has it moved to the device's part as it opens, its version before kept; in a
-  project of several devices, whose every FPGA was built with it, it is no longer read: each device's settings are its own;
+  through its next builds. A device alone keeps its settings the same way, its capture in `build/capture.json`. A project of
+  before with `capture` in its `silinx.json` has it put on its device's part as it opens, its version before kept and a line said; of
+  several devices, whose every FPGA was built with it, on every FPGA with none of its own, so the builds are the same as before
+  (`core/capture-migrate.js`). An FPGA whose design has not a signal of them is as it was: its build stops at Synthesize, `The
+  probe 'count' is not a signal of the design`, until its settings are changed or cleared. A project not trusted is not changed as it
+  opens: each FPGA with none of its own is built with those of `silinx.json`;
 - a co-design device's (a Zynq's) logic list as any FPGA's, then its processor's, a **PS** (Cortex-A9) row with its processes: Compile PS
   Program, Run PS Program, Download BOOT.bin (the browser edition's; the local server leaves it in the build folder) and Write PYNQ
   Overlay, each with its device's state (#11281); there when it has a PS program, the same alone on the bench and beside others;

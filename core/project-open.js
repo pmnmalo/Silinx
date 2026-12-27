@@ -58,8 +58,17 @@ export async function openMigration(io) {
   return { ...r, moved: [said, r.moved?.replaceAll(', its version before kept.', ', its version before not kept.')].filter(Boolean).join('\n') };
 }
 
-// openMigration's steps, its version kept once (keepVersion() → its { error }, when it could not be)
+// openMigration's steps, its version kept once (keepVersion() → its { error }, when it could not be): its logic analyzer's
+// settings on its devices (#11281) last, in the same opening, the project read afresh after a step
 async function openingSteps(io) {
+  const r = await stepsBefore(io);
+  if (!io.project.capture || r?.refused || /^ERROR: /m.test(r?.moved ?? '') || (r && !io.refresh)) return r;
+  const c = await (await import('./capture-migrate.js')).captureStep({ ...io, ...(r ? await io.refresh() : {}) });
+  return c ? { migrated: [], removed: [], refused: null, ...r, moved: [r?.moved, c].filter(Boolean).join('\n') } : r;
+}
+
+// the opening's steps but the logic analyzer's
+async function stepsBefore(io) {
   // (its format as stored before any step writes it: one of before format 7 has its constraints files named after their
   // tops in this opening, even when a step before writes its description in the current format, #8302)
   const v0 = io.version ? await io.version() : 1;
@@ -219,22 +228,20 @@ function rootLayout(benchText, pj, files) {
 }
 
 // a single device's board, device and PS put on its bench part (#7892, format 5: core/device-settings.js DEVICE_FIELDS), its
-// description first (its version kept before), then its part; of a project of today, its logic analyzer's
-// settings alone, in its silinx.json till #11281: null (nothing to move), or its result
+// description first (its version kept before), then its part: null (nothing to move), or its result
 async function deviceStep(io) {
-  const today = (io.version ? await io.version() : 1) >= 5;
-  if ((today && !io.project.capture) || !io.files.includes(BENCH_PATH)) return null;
+  if ((io.version ? await io.version() : 1) >= 5 || !io.files.includes(BENCH_PATH)) return null;
   const bench = await io.read(BENCH_PATH).catch(() => null);
   // (a single device's only: a multi-device project's description in format 6, formatStep, #7925)
   let model = null;
   try { model = JSON.parse(bench ?? ''); } catch { /* none */ }
-  if (!model || !Array.isArray(model.parts) || !settingsPart(model) || (today && settingsPart(model).capture)) return null;
-  const split = benchFromProject(io.project, bench), moved = today ? ['capture'] : DEVICE_FIELDS;
-  if (!split || !moved.some((k) => k in io.project && !(k in split.json))) return null;
+  if (!model || !Array.isArray(model.parts) || !settingsPart(model)) return null;
+  const split = benchFromProject(io.project, bench);
+  if (!split || !DEVICE_FIELDS.some((k) => k in io.project && !(k in split.json))) return null;
   await io.keepVersion();
   await io.writeProject(split.json, { kept: true });
   if (split.bench) await io.writeFile(BENCH_PATH, split.bench);
-  return { migrated: [], removed: [], refused: null, moved: `Project "${io.name}": its device's settings (${moved.filter((k) => k in io.project && !(k in split.json)).join(', ')}) on its bench's part, ${BENCH_PATH}, its version before kept.` };
+  return { migrated: [], removed: [], refused: null, moved: `Project "${io.name}": its device's settings (${DEVICE_FIELDS.filter((k) => k in io.project && !(k in split.json)).join(', ')}) on its bench's part, ${BENCH_PATH}, its version before kept.` };
 }
 
 // format 6 (#7925): the project's description without what its bench says it is, its top, profile, board and device

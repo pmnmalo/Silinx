@@ -10,7 +10,7 @@ In detail:
   its build out of date, and no other's.
 - **Its board is the one its USB id or serial number says (#11281)**; when it is not connected, or two could be it, the capture says so
   and reads none.
-- **A single device's settings moved from silinx.json to the bench (#11281)** when the project opens, its version before kept. In a
-  project of several devices, the settings of silinx.json went into every FPGA's build: they are no longer read, and each
-  device has its own.
+- **An older project's settings put on its bench (#11281)**, from silinx.json, when it opens, its version before kept: a single device's
+  on that device; in a project of several devices, whose every FPGA was built with them, on every FPGA, each its own from then on,
+  so the builds are the same as before.
 - **MCP (#11281):** `capture_settings` and `capture` take `node`.
