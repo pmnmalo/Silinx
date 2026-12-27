@@ -5,9 +5,10 @@ import { headerPull } from './boards-family.js';
 
 const ICEBREAKER_PCF = 'icebreaker.pcf of IceStorm\'s iCEBreaker example (YosysHQ/icestorm)';
 // the iCEBreaker's own resources, its Pmods' apart: the board's (icebreaker) and with a PmodVGA (icebreaker-vga), #2517
+// (led in the order of that PCF's LED1..LED5, which are not the board's: its PCB's LED2, LED3, LED5, LED4, LED1, #10723)
 const ICEBREAKER_BOARD = [
   { name: 'clk', label: '12 MHz oscillator (CLK)', pins: ['35'], dir: 'in', iostandard: 'SB_LVCMOS', group: 'Clock', extra: { period: '83.333 ns' } },
-  { name: 'led', label: 'Pmod LEDs LED1..LED5 (the snap-off part)', pins: ['27', '25', '21', '23', '26'], dir: 'out', iostandard: 'SB_LVCMOS', group: 'LEDs', extra: { activeHigh: true } },
+  { name: 'led', label: 'Pmod LEDs LED2, LED3, LED5, LED4, LED1 (the snap-off part)', pins: ['27', '25', '21', '23', '26'], dir: 'out', iostandard: 'SB_LVCMOS', group: 'LEDs', extra: { activeHigh: true } },
   { name: 'btn', label: 'Pmod buttons BTN1..BTN3 (the snap-off part)', pins: ['20', '19', '18'], dir: 'in', iostandard: 'SB_LVCMOS', group: 'Buttons' },
   { name: 'ledr_n', label: 'Red LED LEDR_N (active low)', pins: ['11'], dir: 'out', iostandard: 'SB_LVCMOS', group: 'LEDs', extra: { activeLow: true } },
   { name: 'ledg_n', label: 'Green LED LEDG_N (active low)', pins: ['37'], dir: 'out', iostandard: 'SB_LVCMOS', group: 'LEDs', extra: { activeLow: true } },

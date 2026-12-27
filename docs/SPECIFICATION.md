@@ -4272,7 +4272,7 @@ dimensions' figure and schematic have it, #10721: its headers P1, P2, P4 and P6 
 upper right one, its LED0 the leftmost, D8, its DPSwitch0 the DIP switch's top one, 8), the Mimas V2 (120 × 73 mm, #10538) and
 the Cmod S6 (#6612: no pins either; by Digilent's schematic, #10827: its connector J4's six pads, pin 1 at the top, BTN1 beside them, its USB
 controller IC3, which its 8 MHz clock comes from, its status LED LD5 by the USB), the Cmod A7 (#6636: a DIP-48 that straddles a breadboard's channel as the Nano, its
-pins 1–48 Digilent's pio, its Pmod JA past its end drawn, its pins named as its silkscreen, JA1–JA4 and JA7–JA10, #9712), the iCEBreaker, the ULX3S (its LEDs D0–D7 red, orange, green, blue and again, as on the board, #10725), the STEP-MXO2, the MachXO3LF Starter Kit (by
+pins 1–48 Digilent's pio, its Pmod JA past its end drawn, its pins named as its silkscreen, JA1–JA4 and JA7–JA10, #9712), the iCEBreaker (its snap-off part's LEDs by its maker's PCB, #10723: LED1, red, in the middle on pin 26, LED2 on the left 27, LED3 on the right 25, LED4 at the top 23, LED5 at the bottom 21; `led`'s pins stay in the PCF's order, 27, 25, 21, 23, 26), the ULX3S (its LEDs D0–D7 red, orange, green, blue and again, as on the board, #10725), the STEP-MXO2, the MachXO3LF Starter Kit (by
 Lattice's guide FPGA-EB-02036, #10763: J8 four rows under J6 on the grid, 3.7 on the board, SW2's position 1 at the bottom, each
 header's balls printed beside it) and the
 Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, their headers' pins from
