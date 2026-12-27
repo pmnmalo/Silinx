@@ -19,7 +19,7 @@ import {
 } from './elab-expr.js';
 import { atEntry, bindBlock, cI, stringChar, writeTarget } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
-import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, newSignal, setPadAttr, setSigAttr } from './elab-instance.js';
+import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
@@ -323,6 +323,7 @@ export function bindDecl(E, d) {
     }
     case 'const': {
       const t = d.type ? elabType(E, d.type, true) : null;
+      if (d.specparam) E.ctx.specparams = true; else refuseSpecparam(E, d.value, d.loc);   // (#11232)
       let n = bindExpr(E, d.value, t, d.loc);
       if (E.entry && !isConstNode(n)) { atEntry(E, d, t && !t.unconstrained && !t.signedOnly ? t : n.t, true); return; }
       if (t?.signedOnly) n = signedOnly(n);
@@ -336,8 +337,7 @@ export function bindDecl(E, d) {
       else val = fitAny(val, t);
       if (t?.kind === 'logic' && t.unconstrained && E.lang === 'vhdl' && ft.kind === 'logic' && ft.w > 1
         && ((d.value.op === 'lit' && !d.value.scalar) || d.value.op === 'aggregate')) ft = { ...ft, left: 0, right: ft.w - 1, desc: false };
-      E.sc.def(d.name, { kind: 'const', val, t: ft });
-      return;
+      return void E.sc.def(d.name, { kind: 'const', val, t: ft, ...(d.specparam && { specparam: true }) });
     }
     case 'signal': {
       const t = elabType(E, d.type);

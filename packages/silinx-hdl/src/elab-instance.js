@@ -4,7 +4,8 @@ import { SimError, isStr, strToVal, turnVal } from './interp.js';
 import * as V from './values.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { resolveDisables } from './elab-disable.js';
-import { bindExpr } from './elab-expr.js';
+import { bindExpr, hierResolve } from './elab-expr.js';
+import { walk } from './bound-walk.js';
 import { turnTo } from './elab-call.js';
 import { nativePrimitive } from './native.js';
 import { isUnisimPrimitive } from './unisim-names.js';
@@ -39,6 +40,22 @@ function declareBefore(E, decls) {
   const { diags } = E.ctx.design, n0 = diags.length;
   for (const d of decls) if (['const', 'type', 'function'].includes(d.kind)) { try { bindDecl(E, d); } catch (e) { if (!(e instanceof ElabError || e instanceof SimError)) throw e; } }
   diags.length = n0;
+}
+
+// The specparams that the value of a Verilog parameter or localparam names, each an error (#11232, IEEE 1800-2017 6.20.5: a
+// specparam may take a parameter's value, not the other way). The value is still computed: what uses the parameter says nothing more.
+const NOT_LOC = new Set(['loc']);
+export function refuseSpecparam(E, value, loc) {
+  if (!E.ctx.specparams || E.lang !== 'verilog') return;
+  const said = new Set(), members = new Set();   // (members: the names a pattern '{a: …} gives its values by, a struct's members)
+  walk(value, e => {
+    if (e.op === 'pattern') for (const { key } of e.items) if (key?.op === 'ref') members.add(key);
+    if (e.op !== 'ref' || members.has(e) || said.has(e.name)) return;
+    const entry = E.sc.lookup(e.name) ?? (e.path || e.name.includes('.') ? hierResolve(E, e.name, e.path, e.loc || loc)?.entry : null);
+    if (!entry?.specparam) return;
+    said.add(e.name);
+    diag(E, `'${e.name}' is a specparam: the value of a parameter or a localparam cannot use it`, e.loc || loc);
+  }, NOT_LOC);
 }
 
 export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, parentInst, depth, site = null) {
@@ -80,6 +97,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
       const ov = paramOverrides.get(p.name) ?? paramOverrides.get(p.name.toLowerCase());
       // (an unconstrained array type: the actual gives the range, as light8080's OBJ_CODE : obj_code_t)
       const ptype = p.type ? elabType(E, p.type, true) : null;
+      refuseSpecparam(E, p.default, p.loc);
       if (ov && !p.local) {
         given = true;
         entry = { kind: 'const', val: ov.val, t: ov.t };
