@@ -53,7 +53,7 @@ export function stepMxo2Places(board) {
   // its K1, K2 (btn_n, active low) and LD1, LD2 (led_n, active low), then its RGB LEDs (#8363)
   for (let i = 0; i < 2; i++) {
     const k = 1 - i, [, x, y] = BTN_AT[k];
-    at('btn', x - 13, y - 13, { k, res: 'btn_n', part: `btn_n${k}`, cls: 'emu-btn stp-btn', w: 26, h: 26, look: 'grey' });
+    at('btn', x, y - 13, { k, res: 'btn_n', part: `btn_n${k}`, cls: 'emu-btn stp-btn', w: 26, h: 26, look: 'grey' });
     at('port', x + 40, y + 12, { res: 'btn_n', k });
   }
   const n = ledNumbers(board);
