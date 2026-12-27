@@ -169,7 +169,7 @@ export function build(site) {
   return written;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === import.meta.filename) {
   const site = process.argv[2];
   if (!site) { console.error('usage: node scripts/build-docs-site.mjs <site folder>'); process.exit(2); }
   const files = build(path.resolve(site));

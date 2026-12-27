@@ -129,4 +129,4 @@ async function main(argv) {
   console.log(table(results, flows, circuits));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });
+if (process.argv[1] === import.meta.filename) main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });

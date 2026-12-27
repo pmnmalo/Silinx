@@ -48,9 +48,3 @@ test('#11242 regression: config.mjs run from a folder whose path a URL writes ot
     assert.deepEqual(odd, filesOf(path.join(dir, 'own')));
   });
 });
-
-test('#11242 no build script of a package tells that it is the program run by file:// and a path', () => {
-  const files = execFileSync('git', ['ls-files', '--', 'packages/*/build/*'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => /\.m?js$/.test(f));
-  assert.ok(files.includes('packages/silinx-xc16/build/devices.mjs'), String(files.length));
-  assert.deepEqual(files.filter((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').includes('`file://${process.argv[1]}`')), []);
-});

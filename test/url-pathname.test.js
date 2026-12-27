@@ -70,3 +70,10 @@ test('no test, research script or code uses a file URL\'s pathname as a path', (
     .flatMap((f) => fileUrlPathnames(fs.readFileSync(f, 'utf8')).map((l) => `${f}: ${l}`));
   assert.deepEqual(found, []);
 });
+
+test('#11245 no script or code tells that it is the program run by file:// and its path: never so on Windows (file:///D:/…), nor with a space in it', () => {
+  const files = execFileSync('git', ['ls-files', '-z', 'packages', 'core', 'server', 'scripts', 'web/js'], { encoding: 'utf8', maxBuffer: 64 << 20 }).split('\0')
+    .filter((f) => /\.m?js$/.test(f) && fs.existsSync(f));
+  for (const f of ['scripts/build-docs-site.mjs', 'packages/silinx-xc16/build/devices.mjs']) assert.ok(files.includes(f), f);
+  assert.deepEqual(files.filter((f) => fs.readFileSync(f, 'utf8').includes('`file://${process.argv[1]}`')), []);
+});

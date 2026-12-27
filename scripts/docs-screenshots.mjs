@@ -742,4 +742,4 @@ async function main() {
   if (failed) process.exitCode = 1;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main();
+if (process.argv[1] === import.meta.filename) await main();
