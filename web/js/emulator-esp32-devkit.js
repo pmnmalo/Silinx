@@ -14,8 +14,12 @@ import { ESP32_COLOURS } from './emulator-esp32.js';
 
 // (their RGB LED's white package)
 const LED = '#f4f4f0';
-// each pin's silkscreen name: a GPIO's number, its UART0's TX and RX, GND's G
-const SILK = { GPIO21: 'TX', GPIO20: 'RX', GPIO43: 'TX', GPIO44: 'RX', GND: 'G' };
+// each pin's silkscreen name: a GPIO's number, but its UART0's TX and RX (each chip's own: GPIO21 and GPIO20 are the C3's,
+// two numbered GPIOs on the S3, #10734) and GND's G
+const SILK = {
+  'esp32-c3-devkitm': { GPIO21: 'TX', GPIO20: 'RX', GND: 'G' },
+  'esp32-s3-devkitc': { GPIO43: 'TX', GPIO44: 'RX', GND: 'G' },
+};
 // each board's parts on its drawing (pixels, 0.1 inch 24; Espressif's dimension drawings and annotated photos): where its PCB starts (its
 // module's antenna past its end) and ends, its module ([x, y, w, h], its antenna's end on the left, its marking), its USB sockets
 // (at its end: the C3's one, the S3's UART and USB), its buttons (by them), its USB-UART chip, its regulator, its RGB LED
@@ -39,7 +43,7 @@ export function esp32DevkitArt(id) {
   const pads = part.pins.map(q => { const { x, y } = xy(q.dx, q.dy); return `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="${C.metalEdge}"/>`; }).join('');
   const labels = part.pins.map(q => {
     const { x, y } = xy(q.dx, q.dy), top = q.dy < 0;
-    return svgText(x + 3, top ? y + 16 : y - 16, SILK[q.name] ?? q.name.replace(/^GPIO/, ''), { size: 8, fill: C.silk, anchor: top ? 'end' : 'start', rotate: true });
+    return svgText(x + 3, top ? y + 16 : y - 16, SILK[id][q.name] ?? q.name.replace(/^GPIO/, ''), { size: 8, fill: C.silk, anchor: top ? 'end' : 'start', rotate: true });
   }).join('');
   // the module: its antenna's end on the PCB's edge (its trace, a meander), its shield with its marking
   const [mx, my, mw, mh] = L.module, sx = mx + L.antenna + 4;
