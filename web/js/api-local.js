@@ -79,6 +79,7 @@ async function giveCopyLocal(name, p) {
 // (a version before a document's first save in a newer format, #5906)
 // (a single device's project of before moved into its device's folder as it opens, #7013, always: one layout, #7925)
 const ops = projectOps(() => store, EXAMPLES, { beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })),
+  keepParts: name => keepPartsOf(name),
   devicesMovable: async (name, moves) => (await import('./api-local-moves.js')).movable(name, moves, [...jobs.values()]),
   devicesMoved: async (name, moves) => (await import('./api-local-moves.js')).devicesMoved(name, moves, { store, build: builds.get(name), serials: { read: localBoardSerials, write: setLocalBoardSerials } }) });
 // (a project's description written over the revision the page read only, as the server edition's, #4726)
@@ -356,7 +357,7 @@ function xiseProject(name, xise, files = {}) {
 const SITE_RELAYS = typeof __SILINX_SITE_RELAYS__ !== 'undefined' ? __SILINX_SITE_RELAYS__ : [];
 
 // git through GitHub's REST API (#3196)
-const git = browserGit({ store: () => store, ops, keepDeviceParts: async name => (await boardsHere()).keepDeviceParts(name, { ...boardsAt, store, build: builds.get(name) }), prefix: DEV_SITE ? 'silinx.dev.' : 'silinx.' });
+const git = browserGit({ store: () => store, ops, keepDeviceParts: name => keepPartsOf(name), prefix: DEV_SITE ? 'silinx.dev.' : 'silinx.' });
 
 // this browser's serial numbers of a project's devices (#8232, server/board-serials.js's in the local server), by project
 const SERIALS_KEY = 'silinx.boardSerials';
@@ -368,6 +369,7 @@ function setLocalBoardSerials(name, own) {
 }
 // (each one's by its device's name and its part, #11362)
 const boardsHere = () => import('./api-local-boards.js'), boardsAt = { load: name => ops.load(name), read: localBoardSerials, write: setLocalBoardSerials };
+const keepPartsOf = async name => (await boardsHere()).keepDeviceParts(name, { ...boardsAt, store, build: builds.get(name) });
 const boardsNow = async name => (await boardsHere()).boardsNow(name, boardsAt);
 
 let identifying = null;

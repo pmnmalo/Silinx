@@ -21,6 +21,8 @@
 //                                 process of the project runs
 //   devicesMoved(moves)           (optional) its bench written with devices renamed or taken off: what is kept by their
 //                                 names, their builds, follows them (#11296, core/bench-device-moves.js)
+//   keepParts()                   (optional) before a circuit whose devices are named in another way is written (#11363): what is
+//                                 kept by a device's name says its part of the bench too (core/device-identity.js)
 // or, for its description (writeDescription):
 //   writeBench(text), writeJson(json)   the bench and silinx.json written; the bench again as it was, silinx.json not written
 // A step that fails has the ones before it taken back, and the error says so (core/take-back.js, #9761).
@@ -81,6 +83,7 @@ export async function writeOver(at, rel, data, text, { ifMatch = null } = {}) {
   const bench = rel === BENCH_PATH, before = bench ? await at.before() : null;
   const moves = bench && at.devicesMoved ? (await import('./bench-device-moves.js')).deviceMoves(was, text) : null;
   if (moves) await at.movable?.(moves);
+  if (at.keepParts && was !== null && /\.circ\.json$/i.test(rel) && !rel.startsWith('build/') && (await import('./device-identity.js')).namesChanged(was, text)) await at.keepParts();
   return takenBack(async undo => {
     const back = await at.keep?.(rel);
     const { converted } = await at.write(rel, data) ?? {};
