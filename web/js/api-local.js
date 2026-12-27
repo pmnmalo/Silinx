@@ -78,7 +78,9 @@ async function giveCopyLocal(name, p) {
 // (a new project from an example; not from a test design, not offered by New Project: #5108)
 // (a version before a document's first save in a newer format, #5906)
 // (a single device's project of before moved into its device's folder as it opens, #7013, always: one layout, #7925)
-const ops = projectOps(() => store, EXAMPLES, { beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })) });
+const ops = projectOps(() => store, EXAMPLES, { beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })),
+  devicesMovable: async (name, moves) => (await import('./api-local-moves.js')).movable(name, moves, [...jobs.values()]),
+  devicesMoved: async (name, moves) => (await import('./api-local-moves.js')).moveLocalBuilds(name, moves, { store, build: builds.get(name) }) });
 // (a project's description written over the revision the page read only, as the server edition's, #4726)
 const saves = revisionedSaves((name, body, etag) => own.send((async () => { const saved = await ops.saveProject(name, body, { ifMatch: etag }); own.rewrote(name, 'bench.circ.json', rewriteOf(saved)); return { saved, etag: ops.etagOf(saved) }; })(), name, 'bench.circ.json'));
 const own = ownTexts();   // (what this page wrote last, #9328)

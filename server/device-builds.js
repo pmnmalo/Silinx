@@ -1,0 +1,50 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The builds of a project's devices (build/nodes/<name>/) as its bench is written (#11296, core/bench-device-moves.js): a
+// renamed device's moved with it, a removed one's gone. The browser edition's: web/js/api-local-moves.js.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import * as P from './projects.js';
+import { ownFolder } from './build-folder.js';
+import { realOf } from './paths.js';
+import { listJobs } from './jobs.js';
+import { REWRITTEN, busyProblem, deviceBuildDir, movingDir, namedInBuild, notMoved, rewritten } from '../core/bench-device-moves.js';
+
+const there = f => fs.lstat(f).then(() => true, () => false);
+
+/** Refused: devices renamed or taken off (`moves`) while a process of the project `name` runs (Rename Project's rule). */
+export function movable(name, moves) {
+  const why = busyProblem(name, moves, listJobs().some(j => j.status === 'running' && String(j.meta?.project ?? '').toLowerCase() === name.toLowerCase()));
+  if (why) throw new P.HttpError(409, why);
+}
+
+/** The builds under the project's folder `dir` after `moves` (deviceMoves'), all of them or none: one that cannot be moved
+ *  throws, the others back. Nothing is moved nor removed through a link: build/ and build/nodes/ are the project's own folders
+ *  (server/build-folder.js, its message). */
+export async function moveDeviceBuilds(dir, { renames, drop }) {
+  const at = n => path.join(dir, deviceBuildDir(n)), aside = n => path.join(dir, movingDir(n));
+  const all = [];
+  for (const n of new Set([...renames.map(r => r.from), ...drop, ...renames.map(r => r.to)])) if (await there(at(n))) all.push(n);
+  if (!all.length) return;
+  await ownFolder(dir, 'build/nodes');
+  // (all aside first: two devices that swap their names, a name that changes its case alone; what is no device's removed last)
+  const done = [];
+  const step = async (id, a, b) => {
+    try { await fs.rename(a, b); done.push([a, b]); } catch (e) {
+      for (const [x, y] of done.reverse()) await fs.rename(y, x).catch(() => {});
+      throw new P.HttpError(409, notMoved(id, e.code || e.message));
+    }
+  };
+  for (const n of all) { await fs.rm(aside(n), { recursive: true, force: true }).catch(() => {}); await step(n, at(n), aside(n)); }
+  const moved = renames.filter(r => all.includes(r.from));
+  for (const r of moved) await step(r.from, aside(r.from), at(r.to));
+  for (const n of all) await fs.rm(aside(n), { recursive: true, force: true }).catch(() => {});
+  for (const r of moved) {
+    const to = at(r.to), own = f => realOf(path.join(to, f)) === path.join(realOf(dir), deviceBuildDir(r.to), f);
+    for (const f of REWRITTEN) {
+      const text = own(f) ? await fs.readFile(path.join(to, f), 'utf8').catch(() => null) : null;
+      // (one that cannot be written: gone, its device to be built again)
+      if (text !== null) await fs.writeFile(path.join(to, f), rewritten(f, text, r)).catch(() => fs.rm(path.join(to, f), { force: true }));
+    }
+    for (const [a, b] of namedInBuild(r)) if (own(a)) await fs.rename(path.join(to, a), path.join(to, b)).catch(() => {});
+  }
+}

@@ -214,6 +214,9 @@ export const PROJECT_PT_PATTERNS = [
   [/^'(.+)' is not deleted while a process of it runs: stop it \(or wait for it to finish\) first\.$/, "'$1' não é apagado enquanto um processo dele corre: pare-o (ou espere que termine) primeiro."],
   // (core/build-folder.js)
   [/^'(build(?:\/\w+)*)' is a link, not a folder of the project: remove the link, then build again(\.?)$/, "'$1' é uma ligação, não uma pasta do projeto: remova a ligação e compile de novo$2"],
+  // (a device whose build cannot follow it, #11296, core/bench-device-moves.js)
+  [/^'(\w+)' is not (renamed|removed) while a process of '(.+)' runs: stop it \(or wait for it to finish\) first(\.?)$/, (m, d, w, p, e) => `'${d}' não é ${w === 'renamed' ? 'renomeado' : 'removido'} enquanto um processo de '${p}' corre: pare-o (ou espere que termine) primeiro${e}`],
+  [/^the build of '(\w+)' \((build\/nodes\/\w+)\) could not be moved \((.+)\): close what holds its files open, then try again(\.?)$/, "a compilação de '$1' ($2) não pôde ser movida ($3): feche o que tem os seus ficheiros abertos e tente de novo$4"],
   [/^'(.+)' is not deleted while it is shared live: stop sharing it first\.$/, "'$1' não é apagado enquanto é partilhado em direto: pare de o partilhar primeiro."],
   [/^the link of '([\w-]+)' to its GitHub repository was not moved to '([\w-]+)' \((.*)\): '\2' is no clone of it, and a new project named '\1' would be\.$/, "a ligação de '$1' ao seu repositório do GitHub não foi movida para '$2' ($3): '$2' não é um clone dele, e um projeto novo com o nome '$1' seria."],
   // (an Undo's or a Redo's file that could not be removed, #10854: web/js/history.js)
