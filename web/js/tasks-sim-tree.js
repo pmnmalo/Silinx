@@ -8,18 +8,19 @@ import { removeItems } from './ui.js';   // (its one Remove, #7625; ui.js's, Nod
 const wizards = () => import('./wizards.js');
 /** Import Test Bench…: Import Source…, its association Simulation only (#1501). */
 const addCopy = () => wizards().then(w => w.addSourceDialog({ role: 'sim', title: 'Import Test Bench' }));
-const check = mod => mod && import('./processes.js').then(p => p.checkSyntax(mod, true));
+const check = (mod, device) => mod && import('./processes.js').then(p => p.checkSyntax(mod, true, { device }));
 
-/** A test bench's menu: { label, action } and '-'. */
-export function benchItems(app, name) {
+/** A test bench's menu: { label, action } and '-'. `own` { file, device }: the one simulated, its place another having one of its
+ *  name (web/js/viewers.js, #11301). */
+export function benchItems(app, name, own = null) {
   const info = () => app.S.modules.find(m => m.name === name);
-  const file = () => info()?.file;
+  const file = () => own?.file ?? info()?.file, device = own?.device ?? null;
   return [
     // (what a click on its row does, named, #9164: the test bench made the simulation's top, then Simulate Behavioral Model)
-    { label: 'Simulate', action: () => app.setTop(name, true).then(() => simulate(app)) },
-    { label: 'Open', action: () => { const i = info(); if (i) app.openFile(i.file, i.line); } },
+    { label: 'Simulate', action: () => app.setTop(name, true).then(() => (device == null ? simulate(app) : app.runSimulation(name, undefined, { device }))) },
+    { label: 'Open', action: () => { const i = info(); if (i) app.openFile(file(), device == null ? i.line : undefined); } },
     { label: 'Rename…', action: () => import('./rename.js').then(r => r.renameDialog(file(), name)) },
-    { label: 'Check Syntax', action: () => check(name) },
+    { label: 'Check Syntax', action: () => check(name, device) },
     // (no Share Module… since #5897, as the Design pane's: Share Project… chooses the test bench in its window, #2883)
     '-',
     { label: 'New Test Bench…', action: () => newBench(app) },

@@ -17,7 +17,8 @@ In detail:
   `rename_file` with `copy` the same (#11301).
 - **One FPGA alone, a module of its name in the bench or the Library too**: each has its own row and commands; the device's was
   shown as "redefined", and the Library's row was the bench's (#11301).
-- **A simulation's tab names its device** when several places have a module of its name (#11301).
+- **A simulation's tab names its device** when several places have a module of its name, and the test bench's menu in its tree
+  (Open, Simulate, Check Syntax, Rename, Remove, Source Properties) is that test bench's (#11301).
 - **The check while typing** no longer warns that a module another device has too is "redefined" (#11301).
 - **The MCP's `convert_module`, `read_symbol`, `edit_symbol`, `save_wave_config`, `load_wave_config`, `verify`, `mutation`
   and `module_spec`** ask whose a module of
