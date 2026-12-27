@@ -585,7 +585,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **What follows a Verilog `#0`** (#11135) runs once every active event of its time is done, a `fork`'s branches too, and before the nonblocking assignments (IEEE 1800-2017, 4.4.2).
 * **A Verilog gate or `assign` with two or three delays** (#11153), `#(rise, fall, turn-off)`, takes the one of its change: to 1, to 0, to `z`; the smallest to `x`, and to `z` with two (IEEE 1800-2017, 28.16). A vector takes the fall when it is all 0, the turn-off when it is all `z`, else the rise (10.3.3).
 * **Verilog's `@*`** waits for every signal its statement reads, but the variable of a loop that the loop itself assigns (#11170), as Icarus Verilog and
-  Verilator do: two blocks whose loops share one `integer i` do not wake each other. Read outside its loop, it is waited for.
+  Verilator do, in a function that the statement calls too (#11183): two blocks whose loops share one `integer i` do not wake each other. Read outside its loop, it is waited for.
 * **The type of a signal in a Verilog parameter** (#11252): `$bits`, `$size`, `$left`, `$right`, `$low`, `$high`, `$increment` and `$dimensions` of a port or a signal declared before it, of a part of one, a member, an element or an expression
   of them, are constants in the value of a parameter or a localparam, and in a `typedef`. The signal's value there is an error ("'r' is not declared"), as is one declared after it.
 * **A Verilog `disable`** (#11134) of a named block, a `fork` or a task ends every run of it, whichever process it is in and whatever it waits for, with the threads forked in it; its process goes on after it (IEEE 1800-2017, 9.6.2). The threads that its `join_any` and `join_none` left running end too, the block over or not, with
@@ -862,10 +862,15 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   write are no error. Nor is a Verilog variable that several blocks share by name alone, one `integer i` for the loops of a module (or a `reg`): where
   every block that uses it gives it a value first, on every path, each has a variable of its own in the hardware, with no warning, as XST builds it (#11183).
   A signal assigned by a task, a function or a procedure that a process calls, or that those call, counts as assigned by the process, at the line of its call (#11324); a task's own variables and arguments are no signals. A function called
-  in an expression has a variable of its own too where it gives it a value first; one read after such a call, which has changed it, keeps the error.
+  in an expression has a variable of its own too where it gives it a value first, in an `always @*` as well; one read after such a call, which has changed it, keeps the error.
+  The bits that a loop assigns are those of its turns, worked out from its bounds (#11336): two blocks whose loops have a bit or a word of a memory in common are in conflict, whatever their
+  loops' variables, and two halves (`i < 2` and `i >= 2`) are not. Where the turns cannot be worked out nothing is said of the loop, nor of those past the first
+  50,000 statements that Check Syntax follows in the loops of a design, turn by turn (500,000 in the build). At an index that is not a loop's (a variable, a task's argument,
+  a constant one too, #11341) a clocked process of the Silinx toolchain drives the whole vector, and it drives a bit that a turn left by a `next` or an `exit` does not assign (#11343): its build, not Check Syntax,
+  refuses two blocks that do.
   Anything else that reads it (an assignment, an instance, a block that reads it first or waits for it) keeps the error, where XST says nothing and leaves the reader with no driver. A `Z` that a function returns counts, one that calls itself too (#10892). Two drivers are in conflict only where they surely share a bit (#10744):
   a part's bits are worked out wherever its bounds are constant (a slice, `+:`, `-:`, at a parameter, a generic or a genvar, a part of
-  a part, a packed element or field); of a part at a loop's index, or at one too narrow to reach them all, only a driver of all the bits it may take is. A module's `inout` on a bit
+  a part, a packed element or field); of a part at a variable's index, or at one too narrow to reach them all, only a driver of all the bits it may take is. A module's `inout` on a bit
   or a slice of a bus drives it as the module drives the port, with its `Z`, and not at all when the module only reads it (#10844, #10863); on a
   concatenation, or in a VHDL port map by elements, each part as what drives its own bits of the port does (#10881). What XST builds is a warning, "Signal <s> of Unit <u> is driven twice (lines a
   and b), by the same thing: one of the two is enough." or "…, and nothing reads it.": the same constant, input, expression or

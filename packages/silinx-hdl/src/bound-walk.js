@@ -39,11 +39,11 @@ function fnRW(fn) {
   return fn._rw;
 }
 
-export function readsOf(n) {
+export function readsOf(n, but = null) {   // (but: a signal that a function gives a value first is not one it reads, #11183)
   const reads = new Set();
   walk(n, x => {
     if ((x.k === 'sig' || x.k === 'edge' || x.k === 'event') && x.sig) reads.add(x.sig);
-    if (x.k === 'call' && x.fn) for (const s of x.fn.reads || fnRW(x.fn).reads) reads.add(s);
+    if (x.k === 'call' && x.fn) for (const s of x.fn.reads || fnRW(x.fn).reads) if (s !== but || !givenFirst(x.fn, but)) reads.add(s);
   });
   return reads;
 }
@@ -59,32 +59,32 @@ export function writesOfL(L) {
   return w;
 }
 
-// loopOf: a signal whose reads in the loops `for (it = …)` are left out
+// loopOf: a signal whose reads in the loops `for (it = …)`, and in the functions that give it a value first, are left out
 export function collectRW(body, loopOf = null) {
   const reads = new Set(), writes = new Set();
   const visitL = L => {
     if (L.k === 'cat') { L.parts.forEach(visitL); return; }
     let x = L;
     while (x.base) {
-      for (const key of ['index', 'left', 'right', 'start']) if (x[key]) for (const s of readsOf(x[key])) reads.add(s);
+      for (const key of ['index', 'left', 'right', 'start']) if (x[key]) for (const s of readsOf(x[key], loopOf)) reads.add(s);
       x = x.base;
     }
     if (x.k === 'sig') writes.add(x.sig);
   };
   walk(body, x => {
     if (loopOf && x.k === 'for' && startOf(x, loopOf)) {
-      for (const s of readsOf(startOf(x, loopOf).value)) reads.add(s);
+      for (const s of readsOf(startOf(x, loopOf).value, loopOf)) reads.add(s);
       return false;
     }
     if (x.k === 'asg') {
       visitL(x.target);
-      for (const s of readsOf(x.value)) reads.add(s);
-      if (x.delay) for (const s of readsOf(x.delay)) reads.add(s);
+      for (const s of readsOf(x.value, loopOf)) reads.add(s);
+      if (x.delay) for (const s of readsOf(x.delay, loopOf)) reads.add(s);
       return false;
     }
     if (x.k === 'task') {
-      x.args.forEach(a => { if (a) for (const s of readsOf(a)) reads.add(s); });
-      x.sigReads?.forEach(a => { for (const s of readsOf(a)) reads.add(s); });
+      x.args.forEach(a => { if (a) for (const s of readsOf(a, loopOf)) reads.add(s); });
+      x.sigReads?.forEach(a => { for (const s of readsOf(a, loopOf)) reads.add(s); });
       x.outTargets.forEach(L => { if (L) visitL(L); });
       // signals the procedure assigns itself (signal parameters, outer signals)
       if (x.fn) for (const s of fnRW(x.fn).writes) writes.add(s);
@@ -92,7 +92,7 @@ export function collectRW(body, loopOf = null) {
     }
     if (x.k === 'sys' && (x.name === '$readmemh' || x.name === '$readmemb') && x.args[1]) { visitL(x.args[1]); return false; }
     if ((x.k === 'sig' || x.k === 'edge' || x.k === 'event') && x.sig) reads.add(x.sig);
-    if (x.k === 'call' && x.fn) for (const s of fnRW(x.fn).reads) reads.add(s);
+    if (x.k === 'call' && x.fn) for (const s of fnRW(x.fn).reads) if (s !== loopOf || !givenFirst(x.fn, loopOf)) reads.add(s);
   });
   return { reads, writes };
 }
@@ -102,10 +102,11 @@ const startsOf = x => (x.init?.k === 'blk' ? x.init.stmts : [x.init]).filter(a =
 const startOf = (x, sig) => startsOf(x).find(a => a.target.sig === sig);
 
 /** What Verilog's @* of the statement n waits for: the signals it reads, but a loop's own variable, which each run gives its values
- *  (#11170, as Icarus Verilog and Verilator do: two blocks whose loops share an integer would wake each other for ever). */
+ *  (#11170, as Icarus Verilog and Verilator do: two blocks whose loops share an integer would wake each other for ever),
+ *  in a function that it calls too (#11183). */
 export function triggersOfStar(n) {
   const vars = new Set();
-  if (n) walk(n, x => { if (x.k === 'for') for (const a of startsOf(x)) vars.add(a.target.sig); });
+  if (n) walk(n, x => { if (x.k === 'for') for (const a of startsOf(x)) vars.add(a.target.sig); if (x.k === 'call' && x.fn?.body) for (const v of writtenBy(x.fn)) vars.add(v); });
   return triggersOfReads(n).filter(t => !vars.has(t.sig) || collectRW(n, t.sig).reads.has(t.sig));
 }
 
