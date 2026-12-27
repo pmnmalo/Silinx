@@ -795,7 +795,16 @@ const cachedRelease = () => {
   } catch { /* no storage */ }
   return null;
 };
-const cacheRelease = rel => { try { localStorage.setItem(UPDATE_CACHE, JSON.stringify({ at: Date.now(), rel })); } catch { /* no storage */ } };
+const cacheRelease = (rel, kept = { at: Date.now() }) => { try { localStorage.setItem(UPDATE_CACHE, JSON.stringify({ ...kept, rel })); } catch { /* no storage */ } };
+// what changed in the start-up check's release, kept with it for its hour (none found, too): About's "at most once an
+// hour" is of raw.githubusercontent.com as well (#11358)
+async function keptNews(latest, rel) {
+  const c = cachedRelease();
+  if (c && c.news !== undefined) return c.news;
+  const news = await whatsNew(latest, rel);
+  if (c?.rel) cacheRelease(c.rel, { at: c.at, news });
+  return news;
+}
 
 // the setting Help ▸ Check for Updates at Start-up (#488): on unless turned off, kept in localStorage;
 // Help ▸ Check for Updates… always works by hand
@@ -874,7 +883,7 @@ export async function checkUpdatesDialog({ rel: known = null, served = undefined
   const when = rel.published_at ? new Date(rel.published_at).toLocaleDateString() : '';
   const assets = (rel.assets || []).map((a) => h('li', {}, releaseLink(a.browser_download_url, a.name), ` (${Math.max(1, Math.round(a.size / 1024))} KB)`));
   if (cmp > 0) {
-    const news = await whatsNew(latest, rel);
+    const news = await (known ? keptNews : whatsNew)(latest, rel);   // (known: the start-up check's; by hand, asked now)
     body.replaceChildren(...[
       h('p', {}, h('b', {}, `A new version is available: ${PRODUCT} ${latest}`), when ? ` (released ${when})` : ''),
       h('p', {}, `You are running ${VERSION}.`),
