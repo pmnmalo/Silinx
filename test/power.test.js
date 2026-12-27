@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import { lutActivity, designClocks, designActivity, estimatePower, powerReport, COEFFICIENTS, DEVICES, DEFAULT_CLOCK_MHZ, ESTIMATE_ERROR_PERCENT, DYNAMIC_RANGE } from '../packages/silinx-fpga/src/power.js';
 import { parseXdl } from '../packages/silinx-fpga/src/xdl.js';
 import { parsePwr } from '../server/ise.js';
-import { FIXTURE, fit, tooFew, mergeRuns, onPart, options, silinxEstimate } from '../scripts/measure-power.mjs';
+import { FIXTURE, FIXTURE_25, fit, fittedRuns, tooFew, mergeRuns, onPart, options, silinxEstimate } from '../scripts/measure-power.mjs';
 import { EXAMPLE_ORDER } from '../core/examples.js';
 import { ISE_RECORDED } from './examples-lib.mjs';
 
@@ -110,9 +110,13 @@ test('estimatePower: the static power of the device, the dynamic power by clocks
   assert.deepEqual(e.supplies.map(s => [s.name, s.volts]), [['Vccint', 1.2], ['Vccaux', 2.5], ['Vcco25', 2.5]]);
   close(e.supplies.reduce((s, x) => s + x.totalMa * x.volts, 0), e.totalMw, 'the supplies add up to the total');
   assert.deepEqual(e.warnings, []);
-  // an output of 3.3 V: (3.3 / 2.5)² the power of one of 2.5 V
+  // an output of 3.3 V: its own coefficient, XPower's (1.52 times 2.5 V's, not (3.3 / 2.5)² = 1.74, #10539); LVTTL the same;
+  // one of 1.8 V, not measured, by Vcco² from 2.5 V's
   const e33 = estimatePower(parseXdl(XDL.replace('IOATTRBOX::LVCMOS25 OMUX', 'IOATTRBOX::LVCMOS33 OMUX')), { device: 'xc3s250e', periods: [{ net: 'clk', period: 10 }] });
-  close(e33.ios.find(i => i.name === 'led').mw, K.outputPerRate25 * 12.5 * (3.3 / 2.5) ** 2, 'LVCMOS33');
+  close(e33.ios.find(i => i.name === 'led').mw, K.outputPerRate33 * 12.5, 'LVCMOS33');
+  const led = std => estimatePower(parseXdl(XDL.replace('IOATTRBOX::LVCMOS25 OMUX', `IOATTRBOX::${std} OMUX`)), { device: 'xc3s250e', periods: [{ net: 'clk', period: 10 }] }).ios.find(i => i.name === 'led').mw;
+  close(led('LVTTL'), K.outputPerRate33 * 12.5, 'LVTTL');
+  close(led('LVCMOS18'), K.outputPerRate25 * 12.5 * (1.8 / 2.5) ** 2, 'LVCMOS18');
   assert.deepEqual(e33.supplies.map(s => s.name), ['Vccint', 'Vccaux', 'Vcco33', 'Vcco25']);
   // no PERIOD, an unknown device: said
   const w = estimatePower(d, { device: 'xc3s400e' });
@@ -134,12 +138,18 @@ test('powerReport: an estimate said as such, laid out as XPower\'s text report (
   assert.match(powerReport(estimatePower(parseXdl(XDL), { device: 'xc3s250e', periods: [{ net: 'clk', period: 20 }] }), { top: 'top', part: 'p' }), /4\.  Warnings\n\(none\)\n$/);
 });
 
-test('the model\'s coefficients are the fit of XPower\'s reports of the examples (scripts/data/xpower-examples.json)', () => {
+test('the model\'s coefficients are the fit of XPower\'s reports of the examples (scripts/data/xpower-examples.json, and -25.json at 2.5 V)', () => {
   const { tool, runs } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
   assert.match(tool, /^XPower 14\.7/);
   assert.equal(runs.length, 28);   // the seven examples on the four devices
   assert.deepEqual([...new Set(runs.map(r => r.example))], ISE_RECORDED);
-  const f = fit(runs);
+  // (#10539) the boards' own standards, and the runs of before them, at 2.5 V: the same examples and devices
+  const old = JSON.parse(fs.readFileSync(FIXTURE_25, 'utf8')).runs, stds = l => [...new Set(l.flatMap(r => r.outputs.map(o => o.std)))];
+  assert.deepEqual([stds(runs), stds(old)], [['LVCMOS33_12_SLOW'], ['LVCMOS25_12_SLOW']]);
+  assert.deepEqual(old.map(r => `${r.example} ${r.part}`), runs.map(r => `${r.example} ${r.part}`));
+  assert.deepEqual(fittedRuns(), [...old, ...runs]);
+  const f = fit(fittedRuns());
+  assert.deepEqual(Object.keys(f.coefficients).sort(), Object.keys(COEFFICIENTS).filter(k => k !== 'outputVcco').sort());
   const near = (a, b, what) => assert.ok(Math.abs(a - b) <= 0.002 * Math.abs(b) + 1e-9, `${what}: ${a} vs the fit's ${b}`);
   for (const [k, v] of Object.entries(f.coefficients)) near(COEFFICIENTS[k], v, k);
   for (const [dev, c] of Object.entries(f.devices)) for (const [k, v] of Object.entries(c)) near(DEVICES[dev][k], v, `${dev} ${k}`);
@@ -154,14 +164,19 @@ test('measure-power: runs too few for the fit are said so, never a TypeError (#1
   assert.match(tooFew([]), /^0 runs: too few /);
 });
 
-// (#10539) runs measured with the boards' own I/O standards (3.3 V): their outputs' power is ∝ Vcco², the same coefficient
-test('measure-power: the fit of runs at 3.3 V, each output at its own Vcco', () => {
-  const { runs } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')), k = (3.3 / 2.5) ** 2;
-  const at33 = runs.map(r => ({ ...r, outputs: r.outputs.map(o => ({ ...o, std: o.std.replace('LVCMOS25', 'LVCMOS33'), mw: o.mw * k })) }));
-  assert.ok(at33.some(r => r.outputs.some(o => o.std === 'LVCMOS33_12_SLOW' && o.rate > 0)));
-  assert.equal(tooFew(at33), null);
-  const a = fit(runs).coefficients, b = fit(at33).coefficients;
-  assert.ok(Math.abs(b.outputPerRate25 / a.outputPerRate25 - 1) < 1e-9, `${b.outputPerRate25} vs ${a.outputPerRate25}`);
+// (#10539) XPower's outputs at 3.3 V and at 2.5 V: each Vcco its coefficient, every measured run's outputs within 1.5 % of it (by Vcco²
+// from 2.5 V's they would be 14 % over at 3.3 V)
+test('measure-power: an output\'s power at each Vcco, against every run measured', () => {
+  const read = f => JSON.parse(fs.readFileSync(f, 'utf8')).runs, k = { LVCMOS25: COEFFICIENTS.outputPerRate25, LVCMOS33: COEFFICIENTS.outputPerRate33 };
+  const outs = fittedRuns().flatMap(r => r.outputs).filter(o => o.rate > 0);
+  assert.equal(outs.length, 40);   // five examples whose outputs switch, four devices, two voltages
+  for (const o of outs) assert.ok(Math.abs(k[o.std.slice(0, 8)] * o.rate / o.mw - 1) < 0.015, `${o.std} ${o.rate}: ${o.mw}`);
+  assert.ok(outs.filter(o => /^LVCMOS33/.test(o.std)).every(o => k.LVCMOS25 * (3.3 / 2.5) ** 2 * o.rate / o.mw > 1.12));
+  // runs of one voltage only: that one's coefficient alone, never a TypeError
+  for (const [f, has, no] of [[FIXTURE, 'outputPerRate33', 'outputPerRate25'], [FIXTURE_25, 'outputPerRate25', 'outputPerRate33']]) {
+    const c = fit(read(f)).coefficients;
+    assert.ok(c[has] > 0 && !(no in c), JSON.stringify(c));
+  }
 });
 
 // scripts/measure-power.mjs --only: the fresh runs in place of the JSON's, or added, in the examples' and the targets' order
@@ -187,7 +202,7 @@ test('the estimate on the examples: the total within ESTIMATE_ERROR_PERCENT of X
   const { runs } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
   for (const example of ['traffic-fpga', 'blinky-fpga', 'pong-fpga', 'vga-fpga']) {
     const x = runs.find(r => r.example === example && r.board === 'basys2' && r.variant === '250');
-    const { estimate: e, report, log, top, text } = await silinxEstimate(example, { board: 'basys2', variant: '250' }, { placements: 1, run: x });
+    const { estimate: e, report, log, top, text } = await silinxEstimate(example, { board: 'basys2', variant: '250' }, { placements: 1 });
     const err = (100 * (e.totalMw - x.power.total)) / x.power.total;
     assert.ok(Math.abs(err) <= ESTIMATE_ERROR_PERCENT, `${example}: ${e.totalMw} mW, XPower ${x.power.total} mW (${err.toFixed(1)} %)`);
     const ratio = e.dynamicMw / (x.power.total - x.power.static);
@@ -216,6 +231,7 @@ test('measure-power --part: a die no board has, on the Nexys2-1200\'s pins, its 
   // never in the boards' JSON
   for (const a of [['--part', 'xc3s1600e'], ['--out', 'f.json'], ['--part', 'xc3s1600e', '--out'], ['--part', 'xc3s1600e', '--out', '--only', 'vga-fpga']]) assert.match(o(...a).error, /^--part and --out file go together/, a.join(' '));
   assert.equal(o('--part', 'xc3s1600e', '--out', FIXTURE).error, "--out: not scripts/data/xpower-examples.json, the boards' own".replaceAll('/', path.sep));
+  assert.equal(o('--part', 'xc3s1600e', '--out', FIXTURE_25).error, "--out: not scripts/data/xpower-examples-25.json, the boards' own".replaceAll('/', path.sep));
   // what ISE is given: the part, on the board's constraints, for each example measured
   const { exampleProject } = await import('../scripts/example-project.mjs');
   const { runImplementation } = await import('../server/ise.js');

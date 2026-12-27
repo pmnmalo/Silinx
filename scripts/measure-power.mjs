@@ -15,7 +15,8 @@
 //   ... node scripts/measure-power.mjs --part xc3s1600e --out f.json a die no board here has (#10099): the examples on
 //                                                                    the Nexys2-1200's pins (its package), the runs in
 //                                                                    f.json alone, never in the JSON
-//   node scripts/measure-power.mjs --fit [--from f.json]             the coefficients from the JSON (no ISE), or from f.json
+//   node scripts/measure-power.mjs --fit [--from f.json]             the coefficients from the JSON and the 2.5 V runs of
+//                                                                    xpower-examples-25.json (no ISE), or from f.json
 //   node scripts/measure-power.mjs --compare                         the estimate of each example (the
 //                                                                    Silinx toolchain) against the JSON's XPower
 //
@@ -27,6 +28,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const FIXTURE = path.join(ROOT, 'scripts/data/xpower-examples.json');
+// the runs of before #10539, the examples' pins with no I/O standard (2.5 V): the fit's outputs of 2.5 V, never measured again
+export const FIXTURE_25 = path.join(ROOT, 'scripts/data/xpower-examples-25.json');
+/** The runs the coefficients are fitted to: the 2.5 V ones and the boards' own. */
+export const fittedRuns = () => [FIXTURE_25, FIXTURE].flatMap(f => JSON.parse(fs.readFileSync(f, 'utf8')).runs);
 
 // (the dies measured on another's pins: the Nexys2-1200's package)
 const OTHER_PARTS = ['xc3s1600e'];
@@ -131,14 +136,15 @@ const voltsOf = std => (/^LVTTL/.test(std) ? 3.3 : +/^LVCMOS(\d\d)/.exec(std)[1]
 
 /** The model's coefficients fitted to the runs of the JSON (packages/silinx-fpga/src/power.js COEFFICIENTS and DEVICES). */
 export function fit(runs) {
-  const ok = l => l.filter(Boolean);
   const bufs = runs.flatMap(r => r.clocks);
   const k = { bufgPerMhz: leastSquares(bufs.map(c => [c.mhz]), bufs.map(c => c.bufferMw))[0] };
   [k.lutPerRate, k.ffPerRate] = leastSquares(runs.map(r => [r.logic.lutRate, r.logic.ffRate]), runs.map(r => r.power.logic));
   [k.netPerRate, k.netFanoutPerRate] = leastSquares(runs.map(r => [r.signals.rate, r.signals.rateFanout]), runs.map(r => r.power.signals));
-  // (each output at its own Vcco, its power ∝ Vcco²: the runs of before #10539 at 2.5 V, the boards' at 3.3 V)
-  const outs = ok(runs.flatMap(r => r.outputs));
-  k.outputPerRate25 = leastSquares(outs.map(o => [o.rate * (voltsOf(o.std) / 2.5) ** 2]), outs.map(o => o.mw))[0];
+  // (a coefficient for each Vcco the runs have: XPower's is not ∝ Vcco², 1.52 times from 2.5 V to 3.3 V, #10539)
+  for (const v of [2.5, 3.3]) {
+    const outs = runs.flatMap(r => r.outputs).filter(o => voltsOf(o.std) === v);
+    if (outs.length) k[`outputPerRate${v * 10}`] = leastSquares(outs.map(o => [o.rate]), outs.map(o => o.mw))[0];
+  }
   k.inputPerRate = leastSquares(runs.map(r => [r.inputs.rate]), runs.map(r => r.inputs.mw))[0];
   // each device: its global clock net by the slices it reaches; Vccint's quiescent current against
   // the junction temperature, Vccaux's and Vcco's; the package's θJA
@@ -157,11 +163,10 @@ export function fit(runs) {
 /**
  * The Silinx toolchain's estimate for an example on a target ({ board, variant }): the flow (as the
  * browser edition runs it, in memory, at the default Optimization Effort, Normal) through the estimated power;
- * placements: nextpnr's, in place of Normal's (one: the tests', #2828); run: the XPower run it is compared with, the
- * pins with no I/O standard, 2.5 V, when it was measured so (before #10539). Returns { estimate, report, log,
+ * placements: nextpnr's, in place of Normal's (one: the tests', #2828). Returns { estimate, report, log,
  * top, text (build/<top>.pwr) }.
  */
-export async function silinxEstimate(example, target, { placements, run } = {}) {
+export async function silinxEstimate(example, target, { placements } = {}) {
   const zlib = await import('node:zlib');
   const { exampleProject } = await import('./example-project.mjs');
   const { runOpenFlow } = await import('../core/flow-ide.js');
@@ -175,8 +180,7 @@ export async function silinxEstimate(example, target, { placements, run } = {}) 
     const dbDir = path.join(ROOT, 'packages/silinx-fpga/bitdb'), json = {};
     for (const [k, f] of Object.entries(dbFileNames(spec.device, spec.pkg))) { const p = path.join(dbDir, f); json[k] = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; }
     const db = makeBitDb(dbFilesFrom(json, spec.pkg), device, part);
-    const own = fs.readFileSync(path.join(dir, project.constraints), 'utf8');
-    const ucf = run?.outputs.every(o => /^LVCMOS25/.test(o.std)) ? own.replace(/ \| IOSTANDARD = \w+/g, '') : own;
+    const ucf = fs.readFileSync(path.join(dir, project.constraints), 'utf8');
     const design = project.files.filter(f => (f.role || 'design') === 'design' && /^(vhdl|verilog)$/.test(f.lang));
     const store = {}, log = [];
     let report = null;
@@ -201,7 +205,7 @@ export function options(argv, examples, parts) {
   if (unknown.length) return { error: `not an example: ${unknown.join(', ')}` };
   if (part !== null && !parts.includes(part)) return { error: `--part: ${part || 'nothing'} is not one of ${parts.join(', ')}` };
   if ((part === null) !== (out === null) || out === '' || out?.startsWith('--')) return { error: '--part and --out file go together: a part of no board is never written in the JSON' };
-  if (out !== null && path.resolve(out) === FIXTURE) return { error: `--out: not ${path.relative(ROOT, FIXTURE)}, the boards' own` };
+  if (out !== null && [FIXTURE, FIXTURE_25].includes(path.resolve(out))) return { error: `--out: not ${path.relative(ROOT, path.resolve(out))}, the boards' own` };
   return { part, out, only, from };
 }
 
@@ -256,13 +260,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     const { runs } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
     console.log('example    target          XPower mW  estimate mW  total error  dynamic: XPower  estimate');
     for (const x of runs) {
-      const { estimate: e } = await silinxEstimate(x.example, { board: x.board, variant: x.variant }, { run: x });
+      const { estimate: e } = await silinxEstimate(x.example, { board: x.board, variant: x.variant });
       const err = (100 * (e.totalMw - x.power.total)) / x.power.total;
       console.log(`${x.example.padEnd(10)} ${`${x.board}-${x.variant}`.padEnd(15)} ${x.power.total.toFixed(2).padStart(9)}  ${e.totalMw.toFixed(2).padStart(11)}  ${`${err.toFixed(1)} %`.padStart(11)}  ${(x.power.total - x.power.static).toFixed(2).padStart(15)}  ${e.dynamicMw.toFixed(2).padStart(8)}`);
     }
   } else {
     if (!process.argv.includes('--fit')) await measure();
-    const { runs } = JSON.parse(fs.readFileSync(opt(process.argv, '--fit') !== null ? opt(process.argv, '--from') || FIXTURE : opt(process.argv, '--out') || FIXTURE, 'utf8'));
+    const file = opt(process.argv, opt(process.argv, '--fit') !== null ? '--from' : '--out'), runs = file ? JSON.parse(fs.readFileSync(file, 'utf8')).runs : fittedRuns();
     const few = tooFew(runs);
     if (few) console.log(few); else console.log(JSON.stringify(fit(runs), null, 1));
   }
