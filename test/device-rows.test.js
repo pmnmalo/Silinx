@@ -7,7 +7,7 @@ import { ICE40_TARGETS, ECP5_TARGETS, GOWIN_TARGETS, GATEMATE_TARGETS, MACHXO_TA
 import { nodeDevice, nodeRefusal } from '../core/bench-fpga-project.js';
 import { nodeIdError } from '../core/bench-doc.js';
 import { isName } from '../core/ident.js';
-import { OWED_ROWS, deviceMark, fpgaRows, reportMarks, rowId, toolOf, worstMark } from '../core/tool-descriptors.js';
+import { deviceMark, fpgaRows, reportMarks, rowId, toolOf, worstMark } from '../core/tool-descriptors.js';
 
 const ALL = { TARGETS, S3E_KIT_TARGETS, ICE40_TARGETS, ECP5_TARGETS, GOWIN_TARGETS, GATEMATE_TARGETS, MACHXO_TARGETS, NEXUS_TARGETS, XC7_TARGETS, ZYNQ_TARGETS, MISTRAL_TARGETS };
 const ACTIONS = Object.fromEntries(['rtl', 'tech', 'check', 'cmodel', 'trce', 'xpwr', 'pin2ucf', 'fpgaview', 'config', 'impact', 'capture', 'capture-settings', 'capture-view'].map((id) => [id, () => `ran ${id}`]));
@@ -16,20 +16,14 @@ const rowsOf = (tool, more = {}) => fpgaRows(tool, { parts: PARTS, actions: ACTI
 // the rows as drawn: each its depth and its name
 const lines = (rows, d = 0) => rows.flatMap((r) => [`${'  '.repeat(d)}${r.label}`, ...lines(r.children || [], d + 1)]);
 const flat = (rows) => rows.flatMap((r) => [r, ...flat(r.children || [])]);
-// the rows a bench's device has not yet, by their name: #11281's part 4
-const OWED = {
-  4: ['Analyze Design Using the Logic Analyzer', 'Logic Analyzer Settings', 'View the Last Capture'],
-};
 
 test('#11281 every toolchain\'s boards: a device has the same rows, in the same order, with the same names, alone and beside another', () => {
-  assert.deepEqual([...new Set(Object.values(OWED_ROWS))], [4]);
   const seen = new Set();
   for (const [list, targets] of Object.entries(ALL)) for (const t of targets) {
     const what = `${list} ${t.board} ${t.variant ?? ''}`, tool = toolOf(nodeDevice({ id: 'aa', kind: 'fpga', ...t }), true);
     seen.add(tool.id);
     const alone = lines(rowsOf(tool)), beside = lines(rowsOf(tool, { node: 'aa' }));
-    const owed = new Set(Object.values(OWED).flat());
-    assert.deepEqual(beside, alone.filter((l) => !owed.has(l.trim())), what);
+    assert.deepEqual(beside, alone, what);
     assert.ok(beside.length >= 10, what);
   }
   assert.deepEqual([...seen].sort(), ['silinx', 'silinx-ecp5', 'silinx-gatemate', 'silinx-gowin', 'silinx-ice40', 'silinx-machxo2', 'silinx-mistral', 'silinx-nexus', 'silinx-xc7']);
@@ -39,7 +33,7 @@ test('#11281 a Basys2 beside another: its rows, its reports under their steps', 
   const tool = toolOf(nodeDevice({ id: 'aa', kind: 'fpga', board: 'basys2' }), true), rows = rowsOf(tool, { node: 'aa' });
   assert.deepEqual(lines(rows), ['Design Summary/Reports', 'I/O Pin Planning', 'Synthesize - Yosys', '  View RTL Schematic', '  View Technology Schematic', '  Check Syntax', '  View C Model', '  View Synthesis Report',
     'Implement Design', '  Translate', '  Map', '  Place & Route', '    Generate Post-Place & Route Static Timing', '    Generate Text Power Report', '    Back-annotate Pin Locations', '    View Implemented Design (FPGA)', '  View Static Timing Report',
-    'Generate Programming File', 'Configure Target Device', '  Manage Configuration Project (iMPACT)']);
+    'Generate Programming File', 'Configure Target Device', '  Manage Configuration Project (iMPACT)', '  Analyze Design Using the Logic Analyzer', '    Logic Analyzer Settings', '    View the Last Capture']);
   // (each row's id its device's: two devices' never one, a device alone's its own)
   const ids = (node) => flat(rowsOf(tool, { node })).map((r) => r.id);
   assert.ok(ids('aa').every((id) => id.startsWith('impl-') && id.endsWith('-aa')));
@@ -55,7 +49,7 @@ test('#11281 a Zynq with no module of its own, and a C source\'s module: the sam
   const tool = toolOf(nodeDevice({ id: 'z', kind: 'fpga', board: 'zybo-z7', variant: '20' }), true), { cmodel, ...c } = ACTIONS;
   for (const more of [{ module: false }, { actions: c }]) {
     const alone = lines(rowsOf(tool, more)), beside = lines(rowsOf(tool, { ...more, node: 'z' }));
-    assert.deepEqual(beside, alone.filter((l) => !Object.values(OWED).flat().includes(l.trim())));
+    assert.deepEqual(beside, alone);
     assert.ok(!beside.some((l) => /View C Model/.test(l)));
   }
   assert.ok(!lines(rowsOf(tool, { module: false })).some((l) => /I\/O Pin Planning|View RTL Schematic|Check Syntax/.test(l)));

@@ -112,7 +112,7 @@ export function normalizeProjectJson(saved, name) {
   if (plain(saved.sourceLanguage)) json.sourceLanguage = saved.sourceLanguage;
   if (plain(saved.system)) json.system = saved.system;   // (a System's Simulation and Emulation Properties, #5581, #5612, #6077)
   if (typeof saved.synthTool === 'string') json.synthTool = saved.synthTool;
-  if (captureOf(saved.capture)) json.capture = saved.capture;
+  if (captureOf(saved.capture) || saved.capture === null) json.capture = saved.capture;   // (null: cleared, its bench's part's too, #11281)
   else if (saved.capture != null) warnings.push(`${PROJECT_FILE}: capture dropped: not a logic analyzer's settings`);
   // (its profile, #5440, written whichever it is, #5907; a design and simulation project has no board, #3780; a System
   // project of before #5440, kind system, none; one since, none unless it has a top, or is a processor board's: #5756, #5883)

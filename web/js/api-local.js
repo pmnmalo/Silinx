@@ -99,7 +99,8 @@ const projectJson = async name => (await ops.load(name)).json;
 // where they are used: core/device-languages.js)
 const LANGUAGES_KEY = 'silinx.deviceLanguages';
 const localLanguages = () => { try { return JSON.parse(localStorage.getItem(LANGUAGES_KEY) || 'null'); } catch { return null; } };
-// the logic analyzer's captures of this session (#3176), as build/capture.json by project
+// the logic analyzer's captures of this session (#3176), by project: { its file (a device alone's build/capture.json, a bench's
+// device's build/nodes/<id>/capture.json, #11281): its text }
 const sessionCaptures = new Map();
 
 // the workspace folder's handle, remembered in IndexedDB between visits (a test replaces this with
@@ -481,7 +482,7 @@ export const api = {
   // workspace folder) the one in the project's build/ folder
   // (ifAny: null when it is not there, as the server's, #11496)
   readFile: async (name, path, { ifAny = false } = {}) => {
-    if (path === 'build/capture.json' && sessionCaptures.has(name)) return sessionCaptures.get(name);
+    if (sessionCaptures.get(name)?.[path] != null) return sessionCaptures.get(name)[path];
     try { return await own.read(name, path, () => ops.readFile(name, path)); } catch (e) {
       const t = /^build\//.test(path || '') ? await buildFileOf(name, path) : null;
       if (t == null && ifAny && e.status === 404) return null;
@@ -646,19 +647,21 @@ export const api = {
   scan: async ({ board } = {}) => usbJob('scan', async log => scanUsb({ board: findBoard(board), getUsb: adeptDevice, log })),
   // the logic analyzer's capture (#3176): the core's spec and probes the page made (web/js/capture-ui.js, as Implement
   // inserts it), over the board's Adept USB; the capture kept as this session's build/capture.json
-  capture: async (name, { spec, probes, top, clock, arm = true, timeoutS = 10 } = {}) => usbJob('capture', async log => {
+  capture: async (name, { spec, probes, top, clock, arm = true, timeoutS = 10, node = null, board = null, serial = null } = {}) => usbJob('capture', async log => {
     const pjc = await projectJson(name).catch(() => null);
     if (pjc && !isTrusted(pjc)) refuseFirst(log, name, pjc, 'the logic analyzer\'s capture');   // (as the local server's, #6921)
     if (!spec) fail('the capture\'s settings do not fit the design: Logic Analyzer Settings');
     if (captureLinkError(spec.family)) fail(captureLinkError(spec.family));
-    const notDriven = notDrivenText(findBoard(pjc?.board), 'capture its signals');   // (#8494)
+    const notDriven = notDrivenText(findBoard(board ?? pjc?.board), 'capture its signals');   // (#8494)
     if (notDriven) fail(notDriven);
-    const link = await adeptLink(await adeptDevice(), spec, { log });
+    // (a bench's device's board: Identify's of this browser, else its own USB id's, #11281)
+    const link = await adeptLink(await adeptDevice(undefined, undefined, localBoardSerials(name)[node] ?? serial, log), spec, { log });
     let cap;
     try { cap = await runCapture(link, spec, { arm, timeoutMs: timeoutS * 1000, log }); } finally { await link.close(); }
     const capture = captureRecord({ top, clock, spec, probes, cap });
-    sessionCaptures.set(name, JSON.stringify(capture, null, 1));
-    return { capture, file: 'build/capture.json' };
+    const file = node == null ? 'build/capture.json' : `build/nodes/${node}/capture.json`;
+    sessionCaptures.set(name, { ...sessionCaptures.get(name), [file]: JSON.stringify(capture, null, 1) });
+    return { capture, file };
   }),
   // the Platform Flash (core/xcf.js): { project, op, bitfile, bitData? (a .bit chosen from the disk),
   // verify, reconfigure }; the lines of the full application's (server/programmer.js promJob); a

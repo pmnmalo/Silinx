@@ -99,7 +99,8 @@ export function nodeProject(pj, node, constraints, listed = []) {
   const files = (pj.files || []).filter(f => (relInNode(f.path, node.id) != null && !isPsPath(relInNode(f.path, node.id))) || listed.includes(f.path));
   // (psDir: its PS's folder, whose C its build leaves to the Cortex-A9, not Silinx HLS: core/drawing-code.js inCpuNode, #4687)
   // (otherDevices: whose drawings are not its own, #10308: core/drawing-code.js deviceScopes)
+  // (capture: its own logic analyzer's, #11281, never another's nor the project's of before)
   const otherDevices = (pj[ON_BENCH] || []).map(d => d.id).filter(id => id !== node.id);
-  return { ...withLanguage({ ...pj, otherDevices, [ON_BENCH]: [{ id: node.id, kind: 'fpga', board: node.board ?? null, type: null }] }, deviceLanguage(node, pj)), top: node.module, board: node.board ?? null, device: { ...nodeDevice(node) }, constraints, files,
+  return { ...withLanguage({ ...pj, capture: node.capture ?? undefined, otherDevices, [ON_BENCH]: [{ id: node.id, kind: 'fpga', board: node.board ?? null, type: null }] }, deviceLanguage(node, pj)), top: node.module, board: node.board ?? null, device: { ...nodeDevice(node) }, constraints, files,
     ...(psOfBoard(node.board, node.variant) ? { psDir: `${node.id}/ps` } : {}) };
 }

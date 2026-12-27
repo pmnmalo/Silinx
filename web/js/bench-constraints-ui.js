@@ -54,18 +54,21 @@ async function writeSystemDoc(file, system, title, had) {
   return true;
 }
 
-// the node `id` told its constraints file `path`, when it has not been yet
-export async function recordConstraints(id, path, title) {
+/** The node `id` told its constraints file `path`, when it has not been yet. */
+export const recordConstraints = (id, path, title) => recordFields(id, { constraints: path }, title);
+/** The node `id`'s `fields` written on the bench, when they are not its already (`title`: what does it); whether it is so. */
+export async function recordFields(id, fields, title) {
   // (as it is on the disk now, not as the project read it: another program's change just before kept, #9394)
   const at = projectSystemDoc()?.file, s = at ? readSystem(at, await api.readFile(S.project.name, at).catch(() => '')) : null;
   const n = s?.system.nodes.find(x => x.id === id);
-  if (!n || n.constraints === path) return true;
-  const r = changeNode(s.system, id, { constraints: path });
+  if (!n || Object.entries(fields).every(([k, v]) => JSON.stringify(n[k] ?? null) === JSON.stringify(v))) return true;
+  const r = changeNode(s.system, id, fields);
   if (r.error) { commandError(title, r.error); return false; }
   return writeSystemDoc(s.file, r.system, title, s.text);
 }
 
 // the node `id` of the open System, as its document says it
+export const nodeNamedBy = id => nodeOf(id);
 const nodeOf = id => projectSystemDoc()?.system.nodes.find(x => x.id === id && x.kind === 'fpga') ?? null;
 
 /** I/O Pin Planning of the FPGA node `id`: its module's ports on its board, written to its constraints file, on the

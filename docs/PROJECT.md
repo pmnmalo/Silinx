@@ -1484,7 +1484,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   nothing is made of it (#11404). Every other file
   keeps its bytes, a picture or a source in another encoding than UTF-8 too; in the browser's own storage, which keeps
   text only, a binary file is left out and the console says so ("docs/logo.png: not imported: the browser's storage keeps
-  text files only", #9322). The description keeps `capture` and the fields this Silinx does not know (#9331); its paths
+  text files only", #9322). The description keeps `capture` (a project of before's: a device's is on its bench's part, #11281) and the fields this Silinx does not know (#9331); its paths
   stay checked and it never makes the project trusted. The shallowest project file is the
   project's; two of one kind side by side (two `.xise` in one folder) are refused, which one not guessed: "2 Xilinx ISE
   projects side by side (a.xise, b.xise): choose one, its .xise with its sources, or a folder that holds only it." An AMD
@@ -2120,7 +2120,7 @@ reload (#4754). With a token (`serve` makes one at every start, #2564), every re
 | GET | /projects/:p/reports | parsed utilization / timing summaries of last run (`?node=`: a bench's device's) |
 | GET | /projects/:p/bitinfo | the bitstream's header: `{ available, path, … , warning? }` |
 | GET | /projects/:p/fpga-view | the implemented design inside the FPGA (ISE's or the Silinx toolchain's routing, cached in build/), or `{ available: false, reason }` |
-| POST | /projects/:p/capture | `{ arm?, timeoutS?, device? }` -> `{ job }`: the logic analyzer's capture on the board, its result `{ capture, file }` (#3176) |
+| POST | /projects/:p/capture | `{ arm?, timeoutS?, device?, node? }` -> `{ job }`: the logic analyzer's capture on the board, its result `{ capture, file }` (#3176); `node`: a bench's FPGA's, on its own board (#11281) |
 | POST | /projects/:p/program | `{ bitfile?, tool?, cable?, board?, position? }` -> `{ job }` (`POST /program` with `project` in the body: its older form, kept, #4754) |
 | POST | /projects/:p/prom | `{ op, board?, bitfile?, verify?, reconfigure? }` -> `{ job }` (`POST /prom` with `project`: kept) |
 | GET | /projects/:p/boards | `{ devices, nodes, lines }`: the connected boards matched to the bench's devices by their USB ids (#5489) |

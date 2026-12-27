@@ -2,6 +2,7 @@
 // System editor does them and the MCP server's edit_system (one set of rules and messages, #2674); a System described,
 // as check_drawing says it on the bench before its check. Each edit takes the System and returns a new one ({ system, id }) or { error }: the System given
 // is never changed. Isomorphic module (browser + Node).
+import { captureOf } from './capture-settings.js';
 import { NODE_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, SPI_HZ, I2C_HZ, boardLangError, mcuBoard, mcuError, nodeMcuBoard, nodeArch, linkEnd, normalizeSystem, nodeModules, BENCH_PATH } from './bench-doc.js';
 import { isName } from './ident.js';
 import { runsPython } from './device-classes.js';
@@ -97,7 +98,7 @@ function renameEnds(sys, { node, to, iface = null, toIface = null }) {
 export function changeNode(sys, id, fields = {}) {
   const out = copy(sys), n = nodeOf(out, id);
   if (!n) return { error: `no device '${id}' on the bench` };
-  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psEngine', 'psClocks', 'psMem', 'psMap', 'psFn', 'psEmio', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'mcu', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
+  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'capture', 'ps', 'psEngine', 'psClocks', 'psMem', 'psMap', 'psFn', 'psEmio', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'mcu', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
     ...(nodeLangs(n.kind).length ? ['lang'] : [])];
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${id} (${NODE_KIND_NAMES[n.kind] || n.kind}) has no field '${k}' (${allowed.join(', ')})` };
   if (fields.id != null && fields.id !== n.id) {
@@ -198,6 +199,11 @@ export function changeNode(sys, id, fields = {}) {
       if (why) return { error: `${id}: ${why}` };
       n.psMem = 'ddr';
     }
+  }
+  // (its logic analyzer's settings, #11281, whole; null none)
+  if (fields.capture !== undefined) {
+    if (fields.capture && !captureOf(fields.capture)) return { error: `${id}: its capture is not a logic analyzer's settings` };
+    if (fields.capture) n.capture = structuredClone(fields.capture); else delete n.capture;
   }
   // (its PS's clocks of its own, #5896: { cpu, fclk0 } Hz, merged; null or '' removing one, or them all)
   if (fields.psClocks !== undefined) {

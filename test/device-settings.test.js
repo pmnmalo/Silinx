@@ -105,7 +105,7 @@ test('#7191 benchFromProject: a description with no top leaves its part\'s; the 
 });
 
 test('#7892 format 5: a single device\'s board and device on its part (its speed grade when not its first), its PS\'s too; read back the same', () => {
-  assert.deepEqual(DEVICE_FIELDS, ['board', 'device', 'ps', 'psClocks']);
+  assert.deepEqual(DEVICE_FIELDS, ['board', 'device', 'ps', 'psClocks', 'capture']);
   const benchOf = (part) => JSON.stringify({ name: 'bench', parts: [part], wires: [] });
   const N2 = { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' };
   const pj = { version: 4, profile: 'fpga', board: 'nexys2', device: N2, top: 'top', constraints: 'c.ucf', files: [] };

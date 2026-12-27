@@ -38,7 +38,8 @@ const UNO_TIP = 'uno: given (its firmware uno/build/hello.hex, no sketch to comp
 const FPGA_ROWS = ['  fpga (Digilent Basys2)', '    uart', ...['Design Summary/Reports', 'I/O Pin Planning',
   'Synthesize - Yosys', '  View RTL Schematic', '  View Technology Schematic', '  Check Syntax', '  View C Model', '  View Synthesis Report',
   'Implement Design', '  Translate', '  Map', '  Place & Route', '    Generate Post-Place & Route Static Timing', '    Generate Text Power Report', '    Back-annotate Pin Locations', '    View Implemented Design (FPGA)', '  View Static Timing Report',
-  'Generate Programming File', 'Configure Target Device', '  Manage Configuration Project (iMPACT) (off)'].map((r) => `      ${r}`)];
+  'Generate Programming File', 'Configure Target Device', '  Manage Configuration Project (iMPACT) (off)',
+  '  Analyze Design Using the Logic Analyzer', '    Logic Analyzer Settings', '    View the Last Capture'].map((r) => `      ${r}`)];
 
 // a firmware made outside Silinx at the node's firmware path (the examples ship none since #7787)
 const given = (f) => { const p = path.join(env.server.workspace, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, ':00000001FF\n'); };

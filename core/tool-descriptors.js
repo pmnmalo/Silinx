@@ -520,8 +520,6 @@ export function buildProcesses(tool, { parts = {}, actions = {}, runFlow }) {
 // ---- an FPGA's rows on the Implementation tab (#11281, the maintainer's rule: a device has the same list alone on the bench or
 // beside others, made by this one function)
 
-/** The rows a device of a bench of several does not have yet, by their id: the part of #11281 that brings each. */
-export const OWED_ROWS = { capture: 4, 'capture-settings': 4, 'capture-view': 4 };
 // a module's source's, ports' or models' processes, left out of a Zynq's with no module of its own (#9657)
 const MODULE_ROWS = new Set(['pins', 'rtl', 'check', 'cmodel', 'pin2ucf', 'capture', 'capture-settings', 'capture-view', 'postsynth', 'posttrans', 'postmap', 'postpar']);
 // the steps' reports, under their step (#5632): [the row, its label, its step's row, the tool's report]
@@ -542,7 +540,6 @@ export function fpgaRows(tool, { parts, actions, runFlow, report, node = null, m
   }));
   const conv = p => {
     if (!module && MODULE_ROWS.has(p.id)) return [];
-    if (node != null && OWED_ROWS[p.id]) return [];
     const own = REPORT_ROWS.filter(([id, , step]) => step === p.id && reports[id]).map(([id]) => reports[id]);
     const kids = p.children || own.length ? [...(p.children || []), ...own].flatMap(conv) : null;
     return [{ ...p, id: rowId(p.id, node), ...(kids ? { children: kids } : {}), ...(mark ? { status: mark(p.id) } : {}) }];

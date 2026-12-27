@@ -27,8 +27,8 @@ import { psAlone } from './project-devices.js';
 export { PLAN_KINDS } from './bench-doc.js';   // (the kinds of node the plan builds or programs)
 
 // what of a node's description its build depends on (its place on the canvas, its interfaces' names do not)
-const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'mcu', 'lang', 'psMap', 'psFn', 'psEmio'];   // (its pins: its constraints file's, a source of its folder, #5581; a Zynq's PL top's, #9245)
-const DESCRIBED_NAMES = { mcu: 'chip', psMap: 'PS–PL register map', psFn: 'PL function', psEmio: 'PS\'s EMIO lines' };
+const DESCRIBED = ['kind', 'board', 'variant', 'module', 'constraints', 'firmware', 'runtime', 'mcu', 'lang', 'psMap', 'psFn', 'psEmio', 'capture'];   // (its pins: its constraints file's, a source of its folder, #5581; a Zynq's PL top's, #9245)
+const DESCRIBED_NAMES = { mcu: 'chip', psMap: 'PS–PL register map', psFn: 'PL function', psEmio: 'PS\'s EMIO lines', capture: 'logic analyzer' };
 const sorted = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v);
 
 /** The node's description as its build reads it: its kind, board, variant, module, constraints file, firmware, chip and language. */

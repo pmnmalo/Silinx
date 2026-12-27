@@ -13,9 +13,11 @@ class JtagDev:
 
 
 class Spartan3(JtagDev):
-    def __init__(self):
+    def __init__(self, n=0):
         super().__init__('xc3s250e')
         c = stub_config()
+        # (several boards: the board n's own core, #11281)
+        c = c['cores'][n] if 'cores' in c else c
         self.samples = [int(s, 16) for s in c['samples']]
         self.width, self.depth, self.fill = c['width'], c['depth'], c.get('fill', 3)
         self.cmd = self.arm_t = self.ack = self.armed = self.triggered = self.done = self.raddr = self.captures = 0
@@ -69,7 +71,7 @@ class Chain:
         self.port = port
 
     def init(self):
-        self.devices = [PlatformFlashSerial(), Spartan3()]
+        self.devices = [PlatformFlashSerial(), Spartan3(self.port)]
 
     def close(self):
         pass

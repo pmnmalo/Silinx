@@ -74,6 +74,7 @@ export const CONSOLE_PT = {
   'Logic Analyzer Settings: the design has no top module that elaborates: correct it first (Check Syntax).': 'Definições do Analisador Lógico: o projeto não tem um módulo de topo que elabore: corrija-o primeiro (Verificar Sintaxe).',
   'Logic analyzer: no capture (Implement adds none).': 'Analisador lógico: nenhuma captura (Implementar não acrescenta nenhuma).',
   'Analyze Design Using the Logic Analyzer: the project has no capture: Logic Analyzer Settings first.': 'Analisar o Projeto com o Analisador Lógico: o projeto não tem captura: primeiro as Definições do Analisador Lógico.',
+  'Analyze Design Using the Logic Analyzer: the device has no capture: Logic Analyzer Settings first.': 'Analisar o Projeto com o Analisador Lógico: o dispositivo não tem captura: primeiro as Definições do Analisador Lógico.',
   'Analyze Design Using the Logic Analyzer: the design has no top module that elaborates: correct it first (Check Syntax).': 'Analisar o Projeto com o Analisador Lógico: o projeto não tem um módulo de topo que elabore: corrija-o primeiro (Verificar Sintaxe).',
   'Logic analyzer: arming the capture on the board…': 'Analisador lógico: a armar a captura na placa…',
   'View the Last Capture: no capture yet: Analyze Design Using the Logic Analyzer first.': 'Ver a Última Captura: ainda não há captura: primeiro Analisar o Projeto com o Analisador Lógico.',
@@ -415,7 +416,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Lab "(.+)" read again from (\S+): its steps as saved, the steps done kept\.$/, 'Laboratório "$1" lido de novo de $2: os seus passos como guardados, os passos feitos mantidos.'],
   // (the Test Bench Wizard's, web/js/tbwizard.js: its module's errors, three at most)
   [/^'(.+?)' cannot be elaborated: ([\s\S]*)$/, (m, mod, errs) => `'${mod}' não elabora: ${eachError(errs)}`],
-  // the logic analyzer's (web/js/capture-ui.js)
+  // the logic analyzer's (web/js/capture-ui.js); a bench's device's, its name first (#11281)
+  [/^([A-Za-z]\w*): ((?:Logic analyzer|Logic Analyzer Settings|Analyze Design Using the Logic Analyzer|View the Last Capture): [\s\S]+)$/, (m, id, w) => `${id}: ${t(w)}`],
   [/^Logic analyzer: (.+); (\d+) samples on (?:the board's clock (\S+) \((\S+), (\S+) ns\)|(\S+))\. Implement the design and program the board to capture them\.$/,
     (m, p, d, c, pin, ns, sig) => `Analisador lógico: ${p}; ${d} amostras ${c ? `no relógio da placa ${c} (${pin}, ${ns} ns)` : `em ${sig}`}. Implemente o projeto e programe a placa para as capturar.`],
   [/^Analyze Design Using the Logic Analyzer: the capture no longer fits the design: ([\s\S]*)$/, (m, e) => `Analisar o Projeto com o Analisador Lógico: a captura já não cabe no projeto: ${t(e)}`],

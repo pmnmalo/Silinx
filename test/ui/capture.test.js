@@ -69,7 +69,9 @@ uiTest('#3176 the logic analyzer: its settings (a problem beside the fields, the
   await page.waitFor(d => !document.querySelector(d), [D], { what: 'the dialog closed' });
   // (saved: the line Save logs once silinx.json is written)
   await page.waitConsole(/Logic analyzer: u_knight\.dir, u_knight\.count; 16 samples on clk\. Implement the design and program the board to capture them\./);
-  const pj = JSON.parse(await readWs(env, 'Ila', 'silinx.json'));
+  // (on the bench, on its device's part, #11281)
+  assert.equal('capture' in JSON.parse(await readWs(env, 'Ila', 'silinx.json')), false);
+  const pj = JSON.parse(await readWs(env, 'Ila', 'bench.circ.json')).parts.find(p => p.type.startsWith('fpga-'));
   assert.deepEqual(pj.capture, { probes: ['u_knight.dir', 'u_knight.count'], clock: 'clk', depth: 16, pre: 2, trigger: { combine: 'and', conditions: [{ probe: 'u_knight.dir', op: 'rise' }] } });
   // ---- the capture on the board, its window
   const before = await page.eval(() => window.__console().length);
@@ -144,7 +146,7 @@ uiTest('#3481 the logic analyzer on a design with no clock: the board\'s clock i
   await page.eval(d => document.querySelector(`${d} .dlg-buttons .btn.primary`).click(), D);
   await page.waitFor(d => !document.querySelector(d), [D], { what: 'the dialog closed' });
   await page.waitConsole(/Logic analyzer: sw, led; 16 samples on the board's clock mclk \(B8, 20 ns\)\. Implement the design and program the board to capture them\./);
-  const pj = JSON.parse(await readWs(env, 'IlaComb', 'silinx.json'));
+  const pj = JSON.parse(await readWs(env, 'IlaComb', 'bench.circ.json')).parts.find(p => p.type.startsWith('fpga-'));   // (its device's part, #11281)
   assert.deepEqual(pj.capture, { probes: ['sw', 'led'], boardClock: { name: 'mclk', label: 'MCLK oscillator (25/50/100 MHz via JP4, default 50 MHz)', pin: 'B8', period: 20, iostandard: 'LVCMOS33', dedicated: false },
     depth: 16, pre: 0, trigger: { combine: 'and', conditions: [] } });
   // opened again: the board's clock kept; in Portuguese
