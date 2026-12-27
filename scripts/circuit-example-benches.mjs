@@ -263,7 +263,7 @@ const BENCHES = { 'gates-circuit': gates, 'breadboard-circuit': breadboardCircui
 /** An example's bench's text, as the file holds it. */
 const benchText = (name) => `${JSON.stringify(normalizeCircuit(BENCHES[name]()), null, 2)}\n`;
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === import.meta.filename) {
   const write = process.argv.includes('--write');
   let stale = 0;
   for (const name of Object.keys(BENCHES)) {

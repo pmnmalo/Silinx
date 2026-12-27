@@ -383,4 +383,4 @@ async function main(argv) {
   if (opt('json', null)) fs.writeFileSync(opt('json'), JSON.stringify({ options: o, results }, null, 2) + '\n');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });
+if (process.argv[1] === import.meta.filename) main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });
