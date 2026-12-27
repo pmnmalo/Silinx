@@ -119,6 +119,7 @@ export const S = {
   get active() { return docsState.active; }, set active(v) { docsState.active = v; },
   // the processes and their results: web/js/state-proc.js's slice (#4767), its fields here as getters and setters onto it
   get status() { return procState.status; }, set status(v) { procState.status = v; },
+  get sims() { return procState.sims; }, set sims(v) { procState.sims = v; },
   get diags() { return procState.diags; }, set diags(v) { procState.diags = v; },
   get busy() { return procState.busy; }, set busy(v) { procState.busy = v; },
   get diagsCleared() { return procState.diagsCleared; }, set diagsCleared(v) { procState.diagsCleared = v; },

@@ -241,9 +241,9 @@ test('the compiled design\'s slice (state-design.js): S\'s fields are its own, b
 
 test('the processes\' slice (state-proc.js): S\'s fields are its own, both ways, nothing run at the start', async () => {
   const { procState } = await import('../web/js/state-proc.js');
-  const FIELDS = ['status', 'diags', 'busy', 'diagsCleared', 'actions'];
+  const FIELDS = ['status', 'sims', 'diags', 'busy', 'diagsCleared', 'actions'];
   assert.deepEqual(Object.keys(procState), FIELDS);
-  assert.deepEqual([procState.status, procState.diags, procState.busy, procState.diagsCleared, procState.actions], [{}, [], false, 0, 0]);
+  assert.deepEqual([procState.status, procState.sims, procState.diags, procState.busy, procState.diagsCleared, procState.actions], [{}, {}, [], false, 0, 0]);
   assert.throws(() => { procState.other = 1; }, TypeError, 'its fields only');
   const block = app.slice(app.indexOf('export const S = {'), app.indexOf('\n};', app.indexOf('export const S = {')));
   for (const k of FIELDS) assert.ok(block.includes(`get ${k}() { return procState.${k}; }, set ${k}(v) { procState.${k} = v; }`), k);
