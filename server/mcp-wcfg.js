@@ -9,7 +9,7 @@ import { toolError, elaborateView, STR, PROJECT } from './mcp-util.js';
 import { ownWcfgPath, placeWcfg, readWcfg, wcfgList, wcfgPath, wcfgSignal, writeWcfg } from '../core/wcfg.js';
 import { findSignalIn } from '../core/ssim-forces.js';
 
-const RADIXES = ['default', 'bin', 'hex', 'oct', 'udec', 'sdec', 'ascii'];
+const RADIXES = ['default', 'bin', 'hex', 'oct', 'udec', 'sdec', 'c1dec', 'ascii'];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 // the simulation's design (the test bench's by default), its Check Syntax's errors as a tool error

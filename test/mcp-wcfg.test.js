@@ -102,11 +102,16 @@ test('wcfg: a signal the design has not: said, left out (as the wave window)', a
 test('wcfg: the errors', async () => {
   await fails('save_wave_config', { project: 'b', file: '../x' }, '\'../x\' is not a valid file name (letters, digits, _ . - and folders; .wcfg).');
   await fails('save_wave_config', { project: 'b', file: 'n.wcfg', rows: ['nosuch'] }, 'rows[0]: signal \'nosuch\' not found');
-  await fails('save_wave_config', { project: 'b', file: 'n.wcfg', rows: [{ signal: 'clk', radix: 'c1dec' }] }, 'rows[0].radix: one of default, bin, hex, oct, udec, sdec, ascii');
+  await fails('save_wave_config', { project: 'b', file: 'n.wcfg', rows: [{ signal: 'clk', radix: 'real' }] }, 'rows[0].radix: one of default, bin, hex, oct, udec, sdec, c1dec, ascii');
   await fails('save_wave_config', { project: 'b', file: 'n.wcfg', rows: [{ group: 'a', rows: [{ group: 'b' }] }] }, 'rows[0].rows[0]: a group in a group (the wave window has one level)');
   await fails('save_wave_config', { project: 'b', file: 'n.wcfg', markers_ns: [-1] }, 'markers_ns: times in ns, from 0');
   await fails('load_wave_config', { project: 'b', file: 'nosuch' }, 'no wave configuration \'nosuch\' in the project (basys2/sim/tb_top.wcfg, basys2/sim/other.wcfg, basys2/src/prescaler.wcfg, waves/pre.wcfg)');
   fs.writeFileSync(path.join(P.projectDir('b'), 'basys2/sim/bad.wcfg'), '{}');
   await fails('load_wave_config', { project: 'b', file: 'basys2/sim/bad.wcfg' }, 'the wave configuration was not loaded: not a wave configuration (no <wave_config>)');
   assert.equal(fs.existsSync(path.join(P.projectDir('b'), 'n.wcfg')), false);
+});
+
+test('#11361 wcfg: a bus in one\'s complement saved and loaded back so', async () => {
+  await ok('save_wave_config', { project: 'b', file: 'ones', rows: [{ signal: 'led', radix: 'c1dec' }, 'clk'] });
+  assert.deepEqual((await ok('load_wave_config', { project: 'b', file: 'ones' })).data.rows.map((r) => [r.signal, r.radix]), [['led', 'c1dec'], ['clk', 'default']]);
 });
