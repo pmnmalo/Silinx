@@ -260,7 +260,8 @@ export function modOf(a, b, t, by) {
   const r = binaryOf('%', a, b, t);
   if (!a.w || !b.w || (a.int && b.int ? a.nn && b.nn : ![a, b].some(x => !x.int && x.s === true))) return r;
   const zero = intLeaf({ c: '0', p: ATOM, t: 'int' }, { nn: true });
-  if (by > 0) return { ...binaryOf('%', { ...binaryOf('+', r, b, t), low: false, tight: false, w: W32 }, b, t), w: r.w };
+  // (r + by fits an integer's 32 bits)
+  if (by > 0 && by <= 2 ** 30) return { ...binaryOf('%', { ...binaryOf('+', r, b, t), low: false, tight: false, w: W32 }, b, t), w: r.w };
   const other = binaryOf('!=', { ...binaryOf('<', a, zero), p: 0 }, { ...binaryOf('<', b, zero), p: 0 }, 'bool');
   const x = condOf(binaryOf('&&', binaryOf('!=', r, zero, 'bool'), other, 'bool'), binaryOf('+', r, b, t), r);
   return x;
@@ -273,7 +274,8 @@ export function modOf(a, b, t, by) {
  */
 export function byInteger(o, r, a, b, k) {
   const v = a.int ? b : a, i = a.int ? a : b, w = v.w?.n, s = v.s === true;
-  if (v.int || !i.int || w == null || !i.w || o === 'rem') return r;
+  if (v.int || !i.int || !v.w || !i.w || o === 'rem') return r;
+  if (w == null) return byIntegerGeneric(o, r, a, b, k);
   const least = 2 ** (w - 1), fits = k == null ? atLeast(v.w, i.V) && (s || i.nn) && !(s && i.nn && !i.S && i.V.n === w) : s ? k >= -least && k < least : k < 2 ** w;
   if (fits || (o === 'mod' && (!s || a.int))) return r;
   if (!s) return a.int ? { ...r, low: true } : r;
@@ -283,6 +285,31 @@ export function byInteger(o, r, a, b, k) {
   if (o !== '/' || i.nn || (k != null && !(k < 0 && Number.isInteger(Math.log2(-k))))) return cut;
   const and = (x, y) => binaryOf('&&', x, y, 'bool'), neg = unaryOf('-', i), ends = binaryOf('==', v, num(-1), 'bool');
   return condOf(k != null ? ends : and(and(ends, binaryOf('<=', i, num(-least), 'bool')), binaryOf('==', binaryOf('&', i, neg, 'int'), neg, 'bool')), lit(-least), cut);
+}
+// byInteger where the vector's width is a generic's (#11223): whether the integer fits is not known here, so the text says it for
+// every width. least: the vector's least value, 1000…, of its own width; a value is cut to its low bits under its own sign.
+function byIntegerGeneric(o, r, a, b, k) {
+  const v = a.int ? b : a, i = a.int ? a : b, W = v.w.c, vecFirst = v === a;
+  if (v.s !== true) return !vecFirst && o === '/' ? { ...r, low: true } : r;
+  // (what always fits: an integer mod the vector, which is less than it; 0 and -1, which one bit holds)
+  if (o === 'mod' ? !vecFirst : vecFirst && k <= 0 && k != null) return r;
+  // (a power of two is the one constant that a vector of some width, -8 of 4 bits, holds only the opposite of)
+  const power = x => Number.isInteger(Math.log2(x));
+  if (o === '/' && vecFirst && k != null && (!power(k) || more(v.w, bits(Math.log2(k) + 1)).least > 0)) return r;
+  if (!W) return cannot('a vector of a width not known divided by an integer, or an integer by it,');
+  const value = (c, p = ATOM) => leaf({ c, p, t: 'vec' }, v.w, true, { V: { n: null, c: null } }), num = x => intLeaf({ c: `${x}`, p: x < 0 ? UNARY : ATOM, t: 'int' }, { nn: x >= 0 });
+  const zeros = `{${W} - 1{1'b0}}`, least = `$signed({1'b1, ${zeros}})`, width = intLeaf({ c: W.replace(/^\((\w+)\)$/, '$1'), p: /^\(?\w+\)?$/.test(W) ? ATOM : 0, t: 'int' }, { nn: true });
+  const choose = (c, x, y) => value(`$signed(${condOf(c, x, y).c})`);
+  if (o === '/' && vecFirst) {
+    const fit = k != null ? binaryOf('==', width, num(Math.log2(k) + 1), 'bool') : binaryOf('==', i, intLeaf({ c: `$signed({2'b01, ${zeros}})`, p: ATOM, t: 'int' }, { V: { n: null, c: null } }), 'bool');
+    return i.nn || k == null || k > 0 ? { ...condOf(fit, value('0'), r), t: 'vec' } : r;
+  }
+  const q = wrap(r, PREC['&']), cut = i.nn && o === 'mod' ? value(`$signed(${q} & ~${least})`) : value(`$signed(${wrap(r, PREC['<'])} < 0 ? ${wrap(r, PREC['|'])} | ${least} : ${q} & ~${least})`);
+  // (-8 / -1 of 4 bits or fewer: the least value again, not 8 cut)
+  if (o !== '/' || i.nn || (k != null && !(k < 0 && power(-k)))) return cut;
+  const and = (x, y) => binaryOf('&&', x, y, 'bool'), neg = unaryOf('-', i), ends = binaryOf('==', v, num(-1), 'bool');
+  const past = k != null ? binaryOf('<=', width, num(Math.log2(-k) + 1), 'bool') : and(binaryOf('<=', i, intLeaf({ c: least, p: ATOM, t: 'int' }, { V: { n: null, c: null } }), 'bool'), binaryOf('==', binaryOf('&', i, neg, 'int'), neg, 'bool'));
+  return choose(and(ends, past), value(least), cut);
 }
 function shift(o, x, k, t) {
   const by = selfOf(k), right = o[0] === '>';

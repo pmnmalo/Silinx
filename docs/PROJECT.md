@@ -719,7 +719,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   more bits is computed at its own width first (`9'($signed(c + d))`: in the cast alone it would keep its carry, #11197); a signed value resized to a
   generic's width keeps its sign (`resize(g, N + 1)` is `g`, `resize(g(2 downto 0), N)` is `$signed(g[2:0])`), and is refused when it is made narrower (`resize(c, N - 1)`)
   or goes from a generic's width to a number (#11217); from a number of bits to a generic's width, it is taken as widened; `mod` has the divisor's
-  sign. An `integer` generic that gives a vector its width is taken as a positive one. **An array of vectors assigned or
+  sign. A `/` or a `mod` of a signed vector of a generic's width and an integer is written so that it is the package's (#11206) for every value of the generic, whether the integer fits or not (#11223). An `integer` generic that gives a vector its width is taken as a positive one. **An array of vectors assigned or
   compared whole** (#10476, `core/translate-ver-arrays.js`), a slice of it, an `&` of arrays or an aggregate, is written one element
   at a time, as Verilog has it (a variable's copy over itself in the order that keeps its values); refused where a slice's bounds are
   not constant, or where the elements of a variable change places. A process's constants and its arrays keep their values (#10480). **The operator and the function are
