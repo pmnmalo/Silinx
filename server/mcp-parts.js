@@ -33,15 +33,15 @@ const projectFor = async (into, name) => {
   return name;
 };
 // a part written into the project or the library: the result's lines
-async function put(into, name, text, replace) {
+async function put(into, name, text, opts) {
   const M = await mods();
   if (into === 'library') {
-    const r = await checked(() => M.addToLibrary(M.libraryStore(), text, { replace }));
+    const r = await checked(() => M.addToLibrary(M.libraryStore(), text, opts));
     const t = M.partTests(r.part);   // (its test vectors, #6394 phase 3)
     return { text: [`${r.part.id} ${r.replaced ? 'replaced in' : 'added to'} your library: ${r.part.number}, ${r.part.name}: ${M.partSummary(r.part)}${M.testSummary(t)}`, ...[...M.partWarnings(r.part), ...M.testWarnings(t)].map((w) => `WARNING: ${r.part.id}: ${w}`)].join('\n'),
       data: { into, id: r.part.id, replaced: r.replaced, part: M.manifestOf(r.part) }, untrusted: PART_UNTRUSTED };
   }
-  const r = await checked(() => M.importPartText(P, name, text, { replace }));
+  const r = await checked(() => M.importPartText(P, name, text, opts));
   return { text: r.lines.join('\n'), data: { into, project: name, path: r.path, id: r.part.id, replaced: r.replaced, part: M.manifestOf(r.part) }, untrusted: PART_UNTRUSTED };
 }
 
@@ -75,7 +75,7 @@ export async function importPackage({ project: name, file, userPart, link, catal
     if (st.size > M.PART_LIMITS.bytes) throw toolError(`file: '${file}' is over ${M.PART_LIMITS.bytes / 1024} KB`);
     text = await fsp.readFile(full, 'utf8');
   }
-  return put(into, name, text, replace);
+  return put(into, name, text, { replace });
 }
 
 /** export_part's package: the project's (or, no project, the library's) part `id` written into the exchange folder. */
@@ -146,7 +146,7 @@ export const PART_TOOLS = [
     async run({ project: name, into: i, package: pkg }) {
       const into = intoOf(i);
       await projectFor(into, name);
-      return put(into, name, JSON.stringify(pkg ?? null), false);
+      return put(into, name, JSON.stringify(pkg ?? null), { how: 'edit_part changes it' });   // (it has no replace, #11364)
     },
   },
   {
@@ -170,7 +170,7 @@ export const PART_TOOLS = [
         if (remove) { await P.deleteFile(name, rel); return { text: `${rel} removed`, data: { into, project: name, path: rel, removed: true } }; }
       }
       if (pkg?.id !== sid) throw toolError(`package: its id is not '${sid.slice(0, 40)}' (a part keeps its id: new_part makes another)`);
-      return put(into, name, JSON.stringify(pkg), true);
+      return put(into, name, JSON.stringify(pkg), { replace: true });
     },
   },
 ];

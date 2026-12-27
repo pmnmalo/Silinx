@@ -37,15 +37,15 @@ export async function libraryPart(store, id) {
 
 /**
  * A package's file (its text) added to the library: checked, written back. A part of that id there already is
- * replaced only with `replace`. { part, replaced }; throws PartError when it is refused, or when the library is full.
+ * replaced only with `replace`, else refused, `how` saying what does it (#11364). { part, replaced }; throws PartError when it is refused, or when the library is full.
  */
-export async function addToLibrary(store, text, { replace = false } = {}) {
+export async function addToLibrary(store, text, { replace = false, how = 'replace: true replaces it' } = {}) {
   const part = checkPartText(text);
   const why = partProblem(part);
   if (why) throw new PartError(why);
   const { parts } = await readLibrary(store);
   const had = parts.some((x) => x.part.id === part.id);
-  if (had && !replace) throw new PartError(`your library has a part ${part.id} already (replace: true replaces it)`);
+  if (had && !replace) throw new PartError(`your library has a part ${part.id} already (${how})`);
   if (!had && parts.length >= MAX_LIBRARY_PARTS) throw new PartError(`your library holds at most ${MAX_LIBRARY_PARTS} parts (remove one first)`);
   await store.write(part.id, partFile(part).text);
   return { part, replaced: had };
