@@ -20,6 +20,12 @@ const UNO_HEADERS = [[0, 9, 0], [11, 18, 0], [4, 11, 19], [13, 18, 19]];
 // mm from its bottom left corner; 1 px in, for the edge's stroke
 const UNO_OUTLINE = 'M1 1 H457.2 L467 10.8 V91.8 L485 109.8 V342 L467 360 V377 H1 Z';
 const UNO_HOLES = [[99, 360], [108, 18], [468, 324], [468, 126]];
+// its parts where Arduino's picture of it has them (docs.arduino.cc/hardware/uno-rev3, turned half a turn, #10737): its TX and RX
+// LEDs under L, its two capacitors by its jack, its USB chip's crystal, its two ICSP headers' first pins, [x, y, columns, rows]
+// (the USB chip's moved left, clear of the names of SCL and SDA)
+const UNO_LEDS = [['TX', 198, 118], ['RX', 198, 137]], UNO_CAPS = [127, 177], UNO_ICSPS = [[450, 163, 2, 3], [81, 44, 3, 2]];
+// a Nano's four holes, of 1.65 mm, and its ICSP header's, as Arduino's picture of it (docs.arduino.cc/hardware/nano, #10737)
+const NANO_HOLES = [[18.2, 15.6], [18.2, 159.6], [397, 15.6], [397, 159.6]], NANO_ICSP = [18.7, 62.6];
 
 // the Uno R4 Minima's (#10124): its outline, its holes and its parts where Arduino's full pinout of the ABX00080, drawn to
 // scale, has them; its TX and RX LEDs, L above them, its power LED on the right
@@ -64,30 +70,36 @@ export function arduinoArt(board) {
     if (nano) return svgText(x, top(q) ? y + 20 : y - 12, q.name, { size: 8, fill: C.silk });
     return svgText(x + 3, top(q) ? y + 14 : y - 14, q.name, { size: 8, fill: C.silk, anchor: top(q) ? 'end' : 'start', rotate: true });
   }).join('');
+  const hole = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="${C.metal}"/><circle cx="${x}" cy="${y}" r="3" fill="${C.black}"/>`;
   const pins = nano
-    ? part.pins.map(q => { const { x, y } = xy(q.dx, q.dy); return `<circle cx="${x}" cy="${y}" r="7" fill="${C.metal}"/><circle cx="${x}" cy="${y}" r="3" fill="${C.black}"/>`; }).join('')
+    ? part.pins.map(q => { const { x, y } = xy(q.dx, q.dy); return hole(x, y); }).join('')
     : UNO_HEADERS.map(([x0, x1, dy]) => { const s = xy(x0, dy); return `<rect x="${s.x - 9}" y="${s.y - 9}" width="${(x1 - x0 + 1) * a.pitch}" height="18" rx="2" fill="${C.black}"/>`
       + Array.from({ length: x1 - x0 + 1 }, (_, i) => `<rect x="${s.x + i * a.pitch - 3}" y="${s.y - 3}" width="6" height="6" fill="${C.metalEdge}"/>`).join(''); }).join('');
   const mhz = `${board.clockHz / 1e6} MHz`;
   const l = wifi ? UNO_R4_WIFI_L : r4 ? UNO_R4_L : nano ? { x: 137, y: 48 } : { x: at('D13').x, y: 62 }, on = wifi ? UNO_R4_WIFI_ON : r4 ? UNO_R4_ON : nano ? { x: 137, y: 75 } : { x: 405, y: 100 };
-  const art = (nano ? `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="6" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>`
+  const art = (nano ? `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="6" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>` + mountingHoles(NANO_HOLES, 7.8, 7.8)
     : `<path d="${r4 ? UNO_R4_OUTLINE : UNO_OUTLINE}" fill="${C.pcb}" stroke="${C.edge}" stroke-width="2"/>` + mountingHoles(r4 ? UNO_R4_HOLES : UNO_HOLES, 11.3, 14))
     + pins
     + (r4 ? (wifi ? unoR4WifiParts(board, C) : unoR4Parts(board)) + svgText(xy(7.5, 19).x, 322, 'POWER', { size: 8, fill: C.silk }) + svgText(xy(15.5, 19).x, 322, 'ANALOG IN', { size: 8, fill: C.silk })
       : nano
       // a Nano: its mini-USB by D12 and D13, then its microcontroller, its reset button and its four LEDs across it (L by the
-      // analog pins, ON, RX, TX), as Arduino's pinout diagram of it
+      // analog pins, ON, RX, TX), its ICSP header at the other end, as Arduino's pinout diagram of it
       ? `<rect x="${W - 44}" y="62" width="44" height="50" rx="3" fill="${C.metal}" stroke="${C.metalEdge}"/>`
         + `<rect x="166" y="72" width="26" height="30" rx="2" fill="${C.metal}"/><circle cx="179" cy="87" r="7" fill="${C.dark}"/>`
         + ic(235, 58, 56, 56, [board.mcu, mhz], 6) + svgText(335, 126, 'NANO', { size: 14, fill: C.silk })
         + [['RX', 102], ['TX', 129]].map(([t, y]) => `<rect x="131" y="${y - 4}" width="12" height="8" rx="1" fill="${C.metal}"/>` + svgText(119, y + 4, t, { size: 9, fill: C.silk })).join('')
         + `<rect x="212" y="108" width="10" height="16" rx="2" fill="${C.metal}"/>`
+        + Array.from({ length: 6 }, (_, i) => hole(NANO_ICSP[0] + (i % 2) * 24, NANO_ICSP[1] + Math.floor(i / 2) * 24)).join('') + svgText(31, 50, 'ICSP', { size: 7, fill: C.silk })
       // an Uno: its USB-B socket and its power jack on the left edge, its reset button, its USB chip, its microcontroller (a
-      // DIP-28) over the power and analog headers, its ICSP header on the right edge
+      // DIP-28) over the power and analog headers, its ICSP header on the right edge, its USB chip's by its reset button
       : `<rect x="0" y="68" width="70" height="85" rx="3" fill="${C.metal}" stroke="${C.metalEdge}"/><rect x="0" y="292" width="82" height="62" rx="4" fill="${C.dark}"/>`
         + `<rect x="30" y="14" width="22" height="22" rx="2" fill="${C.metal}"/><circle cx="41" cy="25" r="6" fill="${C.dark}"/>`
         + ic(120, 90, 34, 34, ['16U2'], 6) + ic(200, 250, 250, 46, [board.mcu, mhz])
-        + `<rect x="444" y="160" width="30" height="44" rx="2" fill="${C.black}"/>` + svgText(459, 216, 'ICSP', { size: 7, fill: C.silk })
+        + UNO_CAPS.map(x => `<rect x="${x - 22}" y="291" width="44" height="44" rx="3" fill="${C.black}"/><circle cx="${x}" cy="313" r="21" fill="${C.metal}"/>`).join('')
+        + `<rect x="101" y="176" width="81" height="32" rx="16" fill="${C.metal}" stroke="${C.metalEdge}" stroke-width="2"/>`
+        + UNO_LEDS.map(([t, x, y]) => `<rect x="${x - 6}" y="${y - 4}" width="12" height="8" rx="1" fill="${C.metal}"/>` + svgText(x + 10, y + 3, t, { size: 8, fill: C.silk, anchor: 'start' })).join('')
+        + UNO_ICSPS.map(([x, y, cols, rows]) => `<rect x="${x - 9}" y="${y - 9}" width="${cols * 18}" height="${rows * 18}" rx="2" fill="${C.black}"/>` + pinGrid(x, y, cols, rows, 18, 3.5)).join('')
+        + svgText(99, 82, 'ICSP', { size: 7, fill: C.silk }) + svgText(459, 220, 'ICSP', { size: 7, fill: C.silk })
         + svgText(320, 160, 'UNO', { size: 30, fill: C.silk })
         + svgText(xy(7.5, 19).x, 302, 'POWER', { size: 8, fill: C.silk }) + svgText(xy(15.5, 19).x, 302, 'ANALOG IN', { size: 8, fill: C.silk }))
     + svgText(l.x - 14, l.y + 4, 'L', { size: 9, fill: C.silk }) + svgText(on.x - 18, on.y + 4, 'ON', { size: 9, fill: C.silk })
