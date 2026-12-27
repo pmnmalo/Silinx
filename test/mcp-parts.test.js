@@ -112,7 +112,12 @@ test('#6394 new_part and edit_part: made, changed (its id kept), removed; each r
   const r = await ok('new_part', { project: 'pp', package: pkg });
   assert.equal(body(r), 'parts/and2.silinx-part.json written: AND2, AND of two: a truth table of 2 input(s) and 1 output(s), its delay 10 ns');
   assert.equal(r.data.untrusted.content, 'the part package\'s names and texts');
-  await fails('new_part', { project: 'pp', package: pkg }, 'parts/and2.silinx-part.json: the project has a part and2 already (replace: true replaces it)');
+  await fails('new_part', { project: 'pp', package: pkg }, 'parts/and2.silinx-part.json: the project has a part and2 already (edit_part changes it)');
+  // (your library's too, #11364)
+  await ok('new_part', { into: 'library', package: pkg });
+  await fails('new_part', { into: 'library', package: pkg }, 'your library has a part and2 already (edit_part changes it)');
+  assert.match(body(await ok('edit_part', { into: 'library', id: 'and2', package: pkg })), /^and2 replaced in your library: /);
+  await ok('edit_part', { into: 'library', id: 'and2', remove: true });
   await fails('new_part', { project: 'pp', package: { ...pkg, id: 'x2', onload: 'alert(1)' } }, 'the part has "onload", which a part may not have');
   // changed: its delay, a warning for an input it reads not
   const e = await ok('edit_part', { project: 'pp', id: 'and2', package: { ...pkg, behaviour: { ...pkg.behaviour, delay: 12, rows: [['-1', '1'], ['-0', '0']] } } });
