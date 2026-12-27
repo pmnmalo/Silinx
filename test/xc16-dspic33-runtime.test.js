@@ -193,7 +193,7 @@ test('#11044 __delay32 on the dsPIC33E: max(cycles, 21) instruction cycles from 
 test('#11044 Silinx\'s port of picolibc (build/picolibc/) compiled for the dsPIC33E with this chip\'s header, no message: as the package\'s build does', async () => {
   const { xc16 } = await toolchain(), dist = await xc16OpenFolder(), dir = path.join(ROOT, 'packages/silinx-xc16/build/picolibc'), work = {};
   const inc = path.join(dist, 'sysroot/picolibc/include');
-  for (const f of fs.readdirSync(inc, { recursive: true })) if (f.endsWith('.h')) work[`inc/${f}`] = fs.readFileSync(path.join(inc, f));
+  for (const f of fs.readdirSync(inc, { recursive: true }).map((x) => x.replaceAll('\\', '/'))) if (f.endsWith('.h')) work[`inc/${f}`] = fs.readFileSync(path.join(inc, f));
   for (const f of fs.readdirSync(dir)) work[`cfg/${f}`] = fs.readFileSync(path.join(dir, f));
   // (stdlib-free.c includes picolibc's own source: the build's)
   const sources = fs.readdirSync(dir).filter((f) => /\.[cs]$/.test(f) && f !== 'stdlib-free.c');
