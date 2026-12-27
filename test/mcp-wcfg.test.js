@@ -99,6 +99,21 @@ test('wcfg: a signal the design has not: said, left out (as the wave window)', a
   assert.deepEqual([l.data.signals, l.data.missing], [['clk'], ['/tb_top/gone']]);
 });
 
+test('#11367 the waves saved with a signal of a generate and of an instance in one: simulate returns them by default, by the names it takes', async () => {
+  await ok('new_project', { name: 'g', start: 'circuit' });
+  await ok('write_file', { project: 'g', path: 'tb.vhd', text: `library ieee; use ieee.std_logic_1164.all;
+entity s is port (i : in std_logic); end; architecture x of s is signal k : std_logic; begin k <= i; end;
+library ieee; use ieee.std_logic_1164.all;
+entity tb is end; architecture a of tb is signal c : std_logic := '0'; begin c <= '1' after 5 ns;
+g: for i in 0 to 1 generate signal t : std_logic; begin t <= c; u: entity work.s port map (i => t); end generate; end;` });
+  const names = ['c', 'g[1].t', 'g[1].u/k'], at = { project: 'g', top: 'tb' };
+  await ok('save_wave_config', { ...at, rows: names });
+  const l = await ok('load_wave_config', at);
+  assert.deepEqual([l.data.signals, l.data.rows.map((r) => r.signal), l.data.warnings], [names, names, []]);
+  const s = await ok('simulate', { ...at, time_ns: 20 });
+  assert.deepEqual([Object.keys(s.data.signals), s.data.waves], [names, 'tb.wcfg']);
+});
+
 test('wcfg: the errors', async () => {
   await fails('save_wave_config', { project: 'b', file: '../x' }, '\'../x\' is not a valid file name (letters, digits, _ . - and folders; .wcfg).');
   await fails('save_wave_config', { project: 'b', file: 'n.wcfg', rows: ['nosuch'] }, 'rows[0]: signal \'nosuch\' not found');
