@@ -303,6 +303,7 @@ const ERROR_EXAMPLES = {
   // (its run's and its check's warnings, #6428)
   '${head} is the terminal ${id} here (${baud} baud, ${frame})': 'link serial: uno is not run, its end fpga.uart is the terminal term here (9600 baud, 8N1)',
   "${head} is held at 0: its input${f.pins.length > 1 ? 's' : ''} ${f.pins.join(', ')}": 'link serial: uno is not run, its end fpga.uart is held at 0: its inputs rx, cts',
+  'circuit ${n.id}: ${boardNodeId(p)} is not run, what is wired to it is left open': 'circuit bench: uno is not run, what is wired to it is left open',
   '${head} is left open': 'link serial: uno is not run, its end fpga.uart is left open',
   "${n.id}.${f.name}: ${f.baud} baud is no standard rate (${BAUDS.join(', ')})": 'uno.Serial: 9601 baud is no standard rate (300, 1200, 9600)',
   // (a Zynq's PS's EMIO line, #9245)

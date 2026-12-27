@@ -173,7 +173,8 @@ export async function systemRun(name, top, { ms, ports: serial = null, signal = 
   // (its name: try_it's, `as`; Try it's with controls, Emulate gone, #8051 phase 5; else Simulate Bench's, Simulate Device's)
   const run = as ?? (controls ? `Try it: ${only != null ? ids.join(', ') : 'bench'}` : runName('Simulate', ids));
   if (check) await checkFpgas(name, cut.system, run);
-  const said = [...pinned.problems.map(p => p.message), ...cut.warnings].map(w => `WARNING: ${run}: ${w}`);
+  // (the pins' problems of the devices that run, as the page's: #11285)
+  const said = [...pinned.problems.filter(p => cut.system.nodes.some(n => n.id === p.node)).map(p => p.message), ...cut.warnings].map(w => `WARNING: ${run}: ${w}`);
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)
   const first = await (await import('./firmware-first.js')).buildFirmwareFirst(name, { ...cut.system, nodes: cut.system.nodes.filter(n => !n.real) }, ids);
   if (first.error) throw toolError(`${[...first.lines, ''].join('\n')}${run}: ${first.error}`);
