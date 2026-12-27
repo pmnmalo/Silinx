@@ -8,6 +8,7 @@ import { toolError, readProject, viewSourcesOf, benchIds, STR, PROJECT } from '.
 import { deviceSources, devicesWith, sourcesOfTop, twinRefusal } from '../core/device-sources.js';
 import { nodeOfPath } from '../core/bench-layout.js';
 import { severalNodes } from '../core/bench-devices.js';
+import { isFpga } from '../core/bench-constraints.js';
 import { benchFileOf } from '../core/bench-doc.js';
 import { benchTexts } from './bench-texts.js';
 import { NAME_RE } from '../core/ident.js';
@@ -62,7 +63,7 @@ export const TEST_BENCH_TOOLS = [
       const same = n => m => m.name.toLowerCase() === String(n ?? '').toLowerCase();
       // (of several devices, its place's top, else the first FPGA's: the project has none)
       const files = ids.length > 1 && a.module == null ? await P.fileTree(name) : null, nodes = files && severalNodes(pj, { files, texts: await benchTexts(name, files, benchFileOf(files)) });
-      const devTop = nodes && (at != null ? nodes.find(n => n.id === at) : nodes.find(n => n.kind === 'fpga' && n.module))?.module;
+      const devTop = nodes && (at != null ? nodes.find(n => n.id === at) : nodes.find(n => isFpga(n) && n.module))?.module;
       const uut = mods.find(same(a.module ?? devTop ?? (pj.simTop && mods.some(same(pj.simTop)) ? pj.simTop : pj.top))) || (a.module ? null : mods[0]);
       if (!uut) throw toolError(`no design module '${a.module}' in the project`);
       const twins = ids.length > 1 ? devicesWith(all, uut.name, ids) : [];
