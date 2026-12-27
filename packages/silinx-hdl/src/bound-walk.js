@@ -126,3 +126,60 @@ export function triggersOfReads(n, { calls = false } = {}) {
   if (!n) return [];
   return [...new Set([...collectRW(n).reads, ...(calls ? readsInCalls(n) : [])])].map(sig => ({ sig, edge: 'any', pos: null }));
 }
+
+// Whether each run of the process p gives the variable sig a value, all of it and at once, before anything else of it: what it holds
+// from another process, or from an earlier run, is never seen. false: not so, or not known (a wait, a task or a function that uses it)
+function givenFirst(p, sig) {
+  const uses = n => { let u = false; if (n) walk(n, x => { if (x.sig === sig || (x.fn && (fnRW(x.fn).reads.has(sig) || fnRW(x.fn).writes.has(sig)))) u = true; return !u; }); return u; };
+  let ok = true, jumps = false;
+  walk(p.body, x => {
+    if (['event', 'delay', 'wait', 'fork'].includes(x.k) || (x.k === 'asg' && !x.nb && (x.delay || x.intra)) || (x.fn && uses({ k: 'call', fn: x.fn }))) ok = false;
+    if (['exit', 'next', 'ret', 'disable'].includes(x.k)) jumps = true;
+    return ok;
+  });
+  const see = n => { if (uses(n)) ok = false; };
+  // (whether sig has its value after s, given that it has none yet before it)
+  const run = s => {
+    if (!s || !ok) return false;
+    switch (s.k) {
+      case 'blk': for (const x of s.stmts) if (run(x)) return true; else if (jumps) { see(s); return false; } return false;
+      case 'asg':
+        see(s.value);
+        if (s.target.k === 'sig' && s.target.sig === sig && !s.nb) return true;
+        see(s.target);
+        return false;
+      case 'if': {   // (a chain of thousands of branches, #2577)
+        let every = true;
+        for (; s?.k === 'if'; s = s.else) { see(s.c); if (!run(s.then)) every = false; }
+        return run(s) && every;
+      }
+      case 'case': {
+        see(s.sel);
+        for (const it of s.items) see(it.choices);
+        const each = s.items.map(it => run(it.body));
+        return run(s.def) && each.every(Boolean);
+      }
+      case 'for': if (run(s.init)) return true; see(s.cond); run(s.body); see(s.step); return false;   // (some turns, or none)
+      default: see(s); return false;
+    }
+  };
+  run(p.body);
+  return ok;
+}
+
+/** Verilog's variables that several processes share by name alone (#11183: one `integer i` for the loops of a module's blocks): each of
+ *  them that uses one gives it its value first, so each has one of its own in the hardware, as XST builds it. sig -> the processes that
+ *  write it. procs: the design's; ports: the signals of its ports. */
+export function ownVariables(procs, ports) {
+  const by = new Map(), out = new Map();
+  const listed = new Set();   // (one that a block waits for: in simulation the blocks wake each other, #11170)
+  for (const p of procs) {
+    for (const t of p.triggers || []) listed.add(t.sig);
+    if (p.kind === 'process' && p.inst?.lang !== 'vhdl' && p.mode !== 'initial' && p.mode !== 'loop') for (const s of p.writes || []) by.set(s, [...(by.get(s) || []), p]);
+  }
+  for (const [sig, ps] of by) {
+    if (ps.length < 2 || sig.wired || listed.has(sig) || ports.has(sig) || !['logic', 'int'].includes(sig.t?.kind)) continue;
+    if (procs.every(p => !(p.reads?.has(sig) || p.writes?.has(sig)) || (p.kind === 'process' && givenFirst(p, sig)))) out.set(sig, ps);
+  }
+  return out;
+}

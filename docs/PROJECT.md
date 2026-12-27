@@ -859,7 +859,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   pad, `SB_IO`, `OBZ`, `TBUF`…: a pad has one; #10696), at the lines of their instances, and one
   of them beside a tri-state driver of the language (#10838), unless that driver is always `Z`. A tri-state bus written in the language,
   each driver with its `Z`, a `wand` / `wor`, slices apart, a `PULLUP` / `PULLDOWN` beside a driver and a memory that two processes
-  write are no error. A `Z` that a function returns counts, one that calls itself too (#10892). Two drivers are in conflict only where they surely share a bit (#10744):
+  write are no error. Nor is a Verilog variable that several blocks share by name alone, one `integer i` for the loops of a module (or a `reg`): where
+  every block that uses it gives it a value first, on every path, each has a variable of its own in the hardware, with no warning, as XST builds it (#11183).
+  Anything else that reads it (an assignment, an instance, a block that reads it first or waits for it) keeps the error, where XST says nothing and leaves the reader with no driver. A `Z` that a function returns counts, one that calls itself too (#10892). Two drivers are in conflict only where they surely share a bit (#10744):
   a part's bits are worked out wherever its bounds are constant (a slice, `+:`, `-:`, at a parameter, a generic or a genvar, a part of
   a part, a packed element or field); of a part at a loop's index, or at one too narrow to reach them all, only a driver of all the bits it may take is. A module's `inout` on a bit
   or a slice of a bus drives it as the module drives the port, with its `Z`, and not at all when the module only reads it (#10844, #10863); on a
