@@ -352,8 +352,16 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     naming the place that has it ("already exists in basys2"); a circuit's ICs' modules (#4216) are taken everywhere. A
     project that has such a clash already opens and builds as it did: only a new name is refused. A module removed takes with it its own
     place's uses and constraints file, not another's of its name; an Undo of a delete puts the file back though its name was
-    taken since. A move or a copy of a module takes the one of its row's place; the MCP's `rename_module`, `move_module`, `move_to_library` and
-    `copy_module`, given a name several places have, ask whose (`node`), naming them. Two devices whose files declare one name
+    taken since. A row of the Design pane is its place's module, whatever other places have one of its name (#11301; an FPGA alone on the bench too, its folder's, the bench's and the Library's): what is opened from it, its
+    menu, its buttons, its processes and the main menu's and the toolbar's commands for it act on that module's files, a Library module's row on the
+    Library's; each device shows its own modules under it, once, and the rows marked as a module's instances are that module's. An RTL schematic of
+    one of several of a name has its device in its tab's name, as a simulation has (one tab a name: another device's replaces it), and a simulation saves its waves beside its own test bench, as Verify its
+    counterexample's test bench in its device's folder. A chip on the bench has its module's name alone, so a device's module another place has too
+    is refused when its row is dropped on the bench, with the reason. What still goes by the name alone (#11308): the stimuli drawn on a
+    module (one set for every place's of the name), Run Regression and the Simulation tab's list with its commands (the last device's test bench of
+    the name), a chip added by its module's name, and the FPGA View's names. The MCP's `rename_module`,
+    `move_module`, `move_to_library`, `copy_module`, `convert_module`, `read_symbol`, `edit_symbol`, `save_wave_config`, `load_wave_config`, `verify`, `mutation` and `module_spec`, given a
+    name several places have, ask whose (`node`), naming them. Two devices whose files declare one name
     (each its own `top`) each use their own (#10308, `core/device-sources.js`): what a device's run (Try it,
     Simulate Bench, Simulate Device, on both engines), its Check Syntax, Check Bench, I/O Pin Planning and Set as Top
     Module read is its folder's module, then the Library's, then the rest of the project's (of several there, the last read); its build reads its folder

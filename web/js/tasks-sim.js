@@ -49,8 +49,8 @@ function placeModel(d, tasks, tool) {
   sel.addEventListener('change', async () => {
     const v = sel.value;
     sel.value = model;   // (this simulation's; the other one in its own tab)
-    const { runSimulation } = await import('./viewers.js');   // (not at load: viewers.js loads the app)
-    runSimulation(mod, v || undefined);
+    const [{ runSimulation }, { simPlace }] = await Promise.all([import('./viewers.js'), import('./place-modules.js')]);   // (not at load: they load the app)
+    runSimulation(mod, v || undefined, { device: simPlace(d) });
   });
   // (its label, #1391; before the toolbar's ⋮ menu, which stays at its right end, #2839)
   tb.insertBefore(h('label', { class: 'isim-model-field' }, h('span', {}, 'Model:'), sel), tb.querySelector(':scope > .tb-more'));

@@ -13,8 +13,8 @@ const RADIXES = ['default', 'bin', 'hex', 'oct', 'udec', 'sdec', 'ascii'];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 // the simulation's design (the test bench's by default), its Check Syntax's errors as a tool error
-async function simDesign(name, top) {
-  const { design, top: mod, diags, srcs } = await elaborateView(name, { top, sim: true });
+async function simDesign(name, top, node = null) {   // (`node`: whose top, of several devices with one of its name, #11301)
+  const { design, top: mod, diags, srcs } = await elaborateView(name, { top, sim: true, device: node, one: true });
   const errors = diags.filter(d => d.severity === 'error');
   if (errors.length || !design?.top) throw toolError(`<${mod}> does not elaborate: ${errors.length} error(s) (check_syntax with simulation)`);
   return { design, mod, srcs };
@@ -67,7 +67,7 @@ export const WCFG_TOOLS = [
     name: 'save_wave_config', title: 'Save Wave Configuration',
     description: 'Save a wave configuration of the simulation (ISim\'s .wcfg, as the simulator\'s ⋮ ▸ Save Wave Configuration): the signals shown, in order, with their radix, dividers and groups, and the markers; a file of the project.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, top: STR('The simulation top (default: the project\'s test bench).'),
+      project: PROJECT, top: STR('The simulation top (default: the project\'s test bench).'), node: STR('The device whose module top is, of several.'),
       file: STR('The file in the project (default: <the top\'s folder>/<top>.wcfg; .wcfg added when missing).'),
       rows: { type: 'array', description: 'The rows, in order (default: the top\'s signals): a signal\'s name (clk, uut/count), { signal, radix, expanded }, { divider: name }, { group: name, rows: [...], expanded }.',
         items: { anyOf: [{ type: 'string' }, { type: 'object', properties: {
@@ -79,8 +79,8 @@ export const WCFG_TOOLS = [
       overwrite: { type: 'boolean', description: 'Replace the file when it exists (the interface asks first); the top\'s own, its waves, is replaced anyway.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, top, file, rows, markers_ns: markers = [], overwrite = false }) {
-      const { design, mod } = await simDesign(name, top);
+    async run({ project: name, top, node, file, rows, markers_ns: markers = [], overwrite = false }) {
+      const { design, mod } = await simDesign(name, top, node);
       const own = ownWcfgPath(design.top.file, mod);
       const v = file ?? own ?? `${mod}.wcfg`;
       const path = wcfgPath(v);
@@ -99,12 +99,12 @@ export const WCFG_TOOLS = [
     name: 'load_wave_config', title: 'Load Wave Configuration',
     description: 'Load a wave configuration (.wcfg) of the project onto the simulation\'s design, as the simulator\'s ⋮ ▸ Load Wave Configuration: its rows (signals by the names simulate takes, radix, dividers, groups) and markers; a signal the design has not is said and left out.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, top: STR('The simulation top (default: the project\'s test bench).'),
+      project: PROJECT, top: STR('The simulation top (default: the project\'s test bench).'), node: STR('The device whose module top is, of several.'),
       file: STR('The .wcfg file in the project (default: <top>.wcfg, else the first one).'),
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, top, file }) {
-      const { design, mod } = await simDesign(name, top);
+    async run({ project: name, top, node, file }) {
+      const { design, mod } = await simDesign(name, top, node);
       const files = wcfgList(await P.fileTree(name), mod);
       if (!files.length) throw toolError('The project has no wave configuration (.wcfg) yet: save one first.');
       const path = file == null ? files[0] : wcfgPath(file);

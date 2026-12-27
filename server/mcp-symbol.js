@@ -8,7 +8,7 @@
 // its pins connected to nets by name, a short wire and a net name each; its width, #3950; its shared pins, #3966), set_instance_width (a
 // module instance's Width, as its Properties' field: its copies, the range of its name, #3950; its Shared pins, #3966).
 import * as P from './projects.js';
-import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
+import { toolError, readProject, STR, PROJECT, moduleInPlace, WHOSE } from './mcp-util.js';
 import { openSchematic, saveSchematic } from './mcp-schematic.js';
 
 const OUTWARD = { W: [-1, 0], E: [1, 0], N: [0, -1], S: [0, 1] };
@@ -17,12 +17,14 @@ const newId = (list, pfx) => { const ids = new Set(list.map(o => o.id)); let i =
 const SIDES = { type: 'string', enum: ['W', 'E', 'N', 'S'], description: 'The side: W (left), E (right), N (top), S (bottom).' };
 const sideName = { W: 'left', E: 'right', N: 'top', S: 'bottom' };
 
-// the module `module` of the project, with its symbol (its file's, or none), and the symbol file's path
-async function moduleOf(name, module) {
+// the module `module` of the project (`node`'s, several places with one of that name, #11301), with its symbol (its file's, or
+// none), and the symbol file's path
+async function moduleOf(name, module, node) {
   await readProject(name);
   if (typeof module !== 'string' || !module) throw toolError('module: the name of a module of the project');
   const [{ paletteModules }, L] = await Promise.all([import('./drawing-sync.js'), import('../core/symbol-layout.js')]);
-  const mods = await paletteModules(P, name);
+  const at = await moduleInPlace(name, module, node);
+  const mods = await paletteModules(P, name, at?.place == null ? null : at.module.file);
   const m = Object.values(mods).find(x => x.name.toLowerCase() === module.toLowerCase());
   if (!m) throw toolError(`no module '${module}' in the project's sources`);
   return { m, L, path: m.symbolFile || L.symbolFileOf(m.file, m.name) };
@@ -37,10 +39,10 @@ export const SYMBOL_TOOLS = [
   {
     name: 'read_symbol', title: 'Read a module\'s symbol',
     description: 'A module\'s symbol, as the Symbol Editor shows it: its pins in order on each side (W, E, N, S) with direction and width, the spacing, the body\'s size (null: automatic) and the title\'s place; from <module>.sym.json when it has one, else the default (inputs left, outputs right).',
-    inputSchema: { type: 'object', properties: { project: PROJECT, module: STR('The module (entity) whose symbol to read.') }, required: ['project', 'module'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { project: PROJECT, module: STR('The module (entity) whose symbol to read.'), node: WHOSE }, required: ['project', 'module'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, module }) {
-      const { m, L, path } = await moduleOf(name, module);
+    async run({ project: name, module, node }) {
+      const { m, L, path } = await moduleOf(name, module, node);
       const sym = m.symbol || L.newSymbol(m);
       return { text: `${m.name}: ${m.symbol ? `its symbol ${path}` : 'the default symbol (no symbol file)'}: ${pinsText(sym)}; spacing ${sym.spacing}, width ${sym.width ?? 'auto'}, height ${sym.height ?? 'auto'}, name ${sym.title}`,
         data: { project: name, file: m.symbol ? path : null, symbol: describe(m, sym) }, untrusted: 'the module\'s names and its pins\'' };
@@ -50,7 +52,7 @@ export const SYMBOL_TOOLS = [
     name: 'edit_symbol', title: 'Edit a module\'s symbol',
     description: 'Edit a module\'s symbol, as the Symbol Editor does, and save it (<module>.sym.json beside its source): pins in their new order with their sides (those given first, the others after, as they were), spacing, size, title; reset: the default first. The schematics\' instances are then out of date: update_symbols redraws them, connections kept.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, module: STR('The module (entity) whose symbol to edit.'),
+      project: PROJECT, module: STR('The module (entity) whose symbol to edit.'), node: WHOSE,
       pins: { type: 'array', items: { type: 'object', properties: { name: STR('The pin (a port of the module).'), side: SIDES }, required: ['name'], additionalProperties: false }, description: 'Pins in their new order, with their side (left out: the side it has).' },
       spacing: { type: 'integer', description: 'The spacing between pins (20 to 100, a multiple of 10).' },
       width: { type: ['integer', 'null'], description: 'The body\'s width (40 to 2000; null: automatic).' },
@@ -59,8 +61,8 @@ export const SYMBOL_TOOLS = [
       reset: { type: 'boolean', description: 'Reset to Default first: the inputs on the left, the outputs on the right, in the module\'s order.' },
     }, required: ['project', 'module'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, module, pins, spacing, width, height, title, reset }) {
-      const { m, L, path } = await moduleOf(name, module);
+    async run({ project: name, module, node, pins, spacing, width, height, title, reset }) {
+      const { m, L, path } = await moduleOf(name, module, node);
       const base = reset || !m.symbol ? L.newSymbol(m) : m.symbol;
       const next = { ...base, pins: base.pins.map(q => ({ ...q })) };
       if (pins) {

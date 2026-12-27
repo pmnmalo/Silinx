@@ -23,6 +23,8 @@ import { inView, moduleBadges, openModuleSource, saveProjectJson } from './desig
 import { openWcfgFiles, wcfgFiles } from './sim-wcfg.js';
 import { isName } from '/core/ident.js';
 import { isHdlBadge } from './design-only.js';
+import { moduleAt, moduleKey, moduleOf, twinPlace } from './place-modules.js';
+import { quietTwins, topSources } from './top-sources.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { schMessage } from './sch-messages.js';
@@ -48,7 +50,6 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
   if (!await saveAll()) return;
   const sim = designState.view === 'sim';
   // (a bench's device's: its own modules before others of their names, #10308)
-  const { quietTwins, topSources } = await import('./top-sources.js');
   const srcs = netlist || topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, sim)), mod, device);
   const all = withPrimitives(srcs);
   const lib = quietTwins(compile(all));
@@ -66,11 +67,12 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
   // the names as written in the sources (VHDL is lower-cased by the elaborator, #131), the primitives' too (LUT4, FDRE)
   const modules = modulesFromLibrary(lib, { sources: Object.fromEntries(all.map(x => [x.path, x.text])), asWritten: true });
   const layout = await (await import('./elk.js')).elkLayout();
-  const id = `${netlist ? 'tech' : 'rtl'}:${mod}`;
+  const at = netlist ? null : twinPlace(mod, moduleAt(mod, device)?.file);   // (a tab for each place's of one name, #11301)
+  const id = `${netlist ? 'tech' : 'rtl'}:${moduleKey(mod, at)}`;
   const existing = findDoc(id);
   if (existing) await closeDoc(existing);
   openDoc({
-    id, title: `${mod} (${kindName})`, icon: 'schematic', task: task || undefined,
+    id, title: `${mod}${at == null ? '' : ` (${at})`} (${kindName})`, icon: 'schematic', task: task || undefined,
     create(el, docRef) {
       const host = h('div', { class: 'doc-body' });
       el.append(host);
@@ -89,7 +91,7 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
       let want = null;   // the instance asked for last (its drawing being laid out)
       const show = async inst => {
         want = inst;
-        const info = moduleInfo(inst.module);
+        const info = moduleAt(inst.module, device ?? at);
         try {
           const doc = await schematicFromHdl(inst, { sources, modules, layout, lang: info?.lang || 'vhdl' });
           if (want !== inst || docRef.closed) return;
@@ -154,7 +156,6 @@ async function runSimulationInner(mod, model, stale, device) {
   // (no implementation-only files; the test bench's hierarchy only, #4421)
   // (Accellera's UVM library before them, when the test bench's hierarchy uses it, #8665, #9117)
   // (a bench's device's: its own modules before others of their names, #10308)
-  const { quietTwins, topSources } = await import('./top-sources.js');
   const srcs = await withUvmSources([...hierarchySources(topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, true)), mod, device), mod).sources, ...(net || [])], R, mod);
   const lib = quietTwins(compile(withPrimitives(srcs)));
   if (model) lib.errors = lib.errors.filter(e => !/redefined/.test(e.message));
@@ -184,7 +185,9 @@ async function runSimulationInner(mod, model, stale, device) {
   const { mountISim } = await import('./isim.js');
   const { simulateSettingsOf } = await import('/core/bench-alone.js');   // (its breakpoints, #6650)
   // (the behavioural model's waves as they were left, saved at each change, #9136; a netlist's: its own, not saved)
-  const wcfg = model ? wcfgFiles(mod) : await openWcfgFiles(mod);
+  // (its place's own of its name, #11301: its waves' file, its sources, its test bench made there, itself run again)
+  const own = moduleAt(mod, device)?.file ?? null, at = twinPlace(mod, own), key = `isim:${moduleKey(mod, at)}${model ? `@${model}` : ''}`;
+  const wcfg = model ? wcfgFiles(mod, own) : await openWcfgFiles(mod, own);
   if (stale?.()) return;
   // (one document per module and model: several simulations open side by side, #1161; this one's run again replaces it)
   const id = `isim:${mod}${model ? `@${model}` : ''}`;
@@ -192,7 +195,7 @@ async function runSimulationInner(mod, model, stale, device) {
   if (old) await closeDoc(old);
   sim.onLog = simDiagnostics(id);   // (its assertions' errors and warnings in the Errors / Warnings tabs, #4746)
   openDoc({
-    id, title: `SSim (${mod}${model ? `, ${SIM_MODEL_NAMES[model]}` : ''})`, icon: 'wave', reopen: id,
+    id, title: `SSim (${mod}${at == null ? '' : ` (${at})`}${model ? `, ${SIM_MODEL_NAMES[model]}` : ''})`, icon: 'wave', reopen: key,
     create(el, doc) {
       // SSim runs 1000 ns at start-up, or the module's drawn stimuli (#336), saved in the project: of the module's
       // inputs, or (a test bench, no ports) of its unit under test's, forced over what the bench drives them with in
@@ -209,7 +212,7 @@ async function runSimulationInner(mod, model, stale, device) {
         model: bench ? null : S.project.stimuli?.[mod] || null, inst,
         ports: (inst.ports || []).map(p => ({ name: p.name, dir: p.dir, width: p.sig.t.w || 1 })),
         onChange: m => { if (bench) return; S.project.stimuli = { ...(S.project.stimuli || {}), [mod]: m }; saveProjectJson().catch(e => logError(`Cannot save the stimuli: ${e.message}`)); },
-        onSaveTestbench: m => saveStimTestbench(inst === design.top ? mod : inst.module, inst, m),
+        onSaveTestbench: m => saveStimTestbench(inst === design.top ? mod : inst.module, inst, m, own),
       };
       // (the project's test benches in its tree, another one simulated in a document of its own: #1161)
       const benches = () => designState.modules.filter(m => m.role === 'sim').map(m => m.name).sort(naturalCompare);
@@ -227,12 +230,12 @@ async function runSimulationInner(mod, model, stale, device) {
         // module's HDL, opened here in Simulation; a drawing's badge Design's, not here: #1316, #1332)
         badges: name => [{ text: 'Waveform', base: true, title: 'Show the waveform', open: () => openDoc({ id }) },
           // (the HDL drawn solid, as [Waveform]: the module's own source, #1357)
-          ...moduleBadges(name).filter(b => isHdlBadge(b.text)).map(b => ({ ...b, base: true, title: 'Open the HDL here, in Simulation',
-            open: () => { const i = moduleInfo(name); if (i) openFile(i.file, i.line); } }))],
+          ...moduleBadges(name, own).filter(b => isHdlBadge(b.text)).map(b => ({ ...b, base: true, title: 'Open the HDL here, in Simulation',
+            open: () => { const i = moduleOf(name, own); if (i) openFile(i.file, i.line); } }))],
         // (a test bench's menu, the tree's empty space's, and the commands above the tree, as Design's: #1385;
         // web/css/tasks.css shows the bar there only)
         benchMenu: name => (designState.modules.some(m => m.name === name && m.role === 'sim') ? asSsim(benchItems(app, name)) : []),
-        treeMenu: () => asSsim(treeItems(app)), goToSource: () => openModuleSource });
+        treeMenu: () => asSsim(treeItems(app)), goToSource: () => name => openModuleSource(name, own) });
       // (no bar above its tree since #5939: New Test Bench… and Import Test Bench… the hierarchy's empty space's menu; no Files
       // page of its own since #8545: the side panel's Files tab, #1395 before)
       // (brought to the front, e.g. its bench clicked in another simulation's tree: its bench shown expanded, #1267)
@@ -263,11 +266,11 @@ function markStopLine(s) {
 
 // The stimuli drawn in SSim saved as a self-checking test bench (#336, core/stimuli.js -> core/testbench.js): next
 // to the module's file, in the project's language, a simulation source
-async function saveStimTestbench(mod, inst, m) {
+async function saveStimTestbench(mod, inst, m, of = null) {
   const { tbPorts, generateTestbench } = await import('/core/testbench.js');
   const { testbenchOptions } = await import('/core/stimuli.js');
   const title = 'Save as Test Bench';
-  const info = moduleInfo(mod);
+  const info = moduleOf(mod, of);
   // (tb_<module>, or tb_<module>_2… when the project has that test bench already)
   let dft = `tb_${mod}`;
   for (let k = 2; moduleInfo(dft); k++) dft = `tb_${mod}_${k}`;

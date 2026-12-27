@@ -15,6 +15,7 @@ import { projectBenchModel } from '/core/project-bench-model.js';
 import { filesState } from './state-files.js';
 import { appLog, commandError } from './console.js';
 import { throughGate } from './project-gate.js';
+import { chipRefusal, twinPlace } from './place-modules.js';
 
 // the project's circuits, their models (their chips' uses)
 function circuits() {
@@ -54,7 +55,7 @@ export function renderModules() {
   // (a module's row dragged: onto the bench, a device)
   for (const row of hier.querySelectorAll('.row[data-module]')) row.draggable = true;
   // (its instances marked again, the tree drawn again)
-  if (marked) markInstances(marked);
+  if (marked) markInstances(marked.name, marked.file);
 }
 
 // the project's devices and their tops (#7396, #7531): a single device's, a System's FPGA nodes'
@@ -71,13 +72,17 @@ const lc = (x) => String(x ?? '').toLowerCase();
 
 // a module's instances marked in the tree, the others' marks cleared (kept across the tree's redrawing)
 let marked = null;
-function markInstances(name) {
-  marked = name || null;
-  for (const r of document.querySelectorAll('#hier .row[data-module]')) r.classList.toggle('same-mod', !!name && lc(r.dataset.module) === lc(name));
+// (of several places' of one name, the row's own file's, #11301)
+function markInstances(name, file = null) {
+  marked = name ? { name, file } : null;
+  const its = name && twinPlace(name, file) != null ? file : null;
+  for (const r of document.querySelectorAll('#hier .row[data-module]')) r.classList.toggle('same-mod', !!name && lc(r.dataset.module) === lc(name) && (its == null || r.source?.file === its));
 }
 // a module used more than once opened: how many instances its change affects, said
-function affects(name) {
-  const n = usesOf.get(lc(name))?.length ?? 0;
+function affects(name, row) {
+  // (several places with one of its name, #11301: its own rows, each an instance or a top)
+  const file = row.source?.file, twin = twinPlace(name, file) != null;
+  const n = twin ? [...document.querySelectorAll('#hier .row[data-module]')].filter((r) => r.source?.file === file && !r.matches('.row[data-key="library"] + ul > li > .row')).length : usesOf.get(lc(name))?.length ?? 0;
   if (n > 1) appLog(`${name}: this change affects ${n} instances`, 'info');
 }
 
@@ -87,8 +92,8 @@ function hierarchySide(hier) {
   if (hier.dataset.modsSide) return;
   hier.dataset.modsSide = '1';
   const target = (e) => e.target.closest?.('.row[data-key="project"], .row[data-key="device"], .row[data-key^="node:"], .row[data-key="library"]');
-  hier.addEventListener('click', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) markInstances(r.dataset.module); });
-  hier.addEventListener('dblclick', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) affects(r.dataset.module); });
+  hier.addEventListener('click', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) markInstances(r.dataset.module, r.source?.file ?? null); });
+  hier.addEventListener('dblclick', (e) => { const r = e.target.closest?.('.row[data-module]'); if (r) affects(r.dataset.module, r); });
   hier.addEventListener('dragstart', (e) => { const r = e.target.closest?.('.row[data-module]'); if (!r) return; dragRow = r; e.dataTransfer.setData(DRAG, r.dataset.module); e.dataTransfer.effectAllowed = 'copyMove'; });
   hier.addEventListener('dragover', (e) => {
     const t = e.dataTransfer?.types?.includes(DRAG) && target(e);
@@ -120,6 +125,8 @@ async function dropped(name, key, e) {
   // (a microcontroller's drawing, a module with no HDL, #7803: its drawing's place, moved as Move to ▸ moves it; no chip of
   // it, so dropped on the bench it moves there)
   const drawn = m ? null : (filesState.fileTree || []).find((f) => VIEW_RE.test(f) && lc(f.split('/').pop().replace(VIEW_RE, '')) === lc(name));
+  const refused = key === 'project' && m ? chipRefusal(m.name, m.file) : null;   // (#11301)
+  if (refused) return commandError('Drop Module', refused);
   if (key === 'project' && !drawn) return dropModule(name, key);
   const from = m ? placeOfFile(designState.hdlToSch?.[m.file] || m.file) : drawn ? placeOfFile(drawn) : null;
   const to = key === 'library' ? LIBRARY : key === 'project' ? BENCH : key === 'device' ? deviceDir(S.project) : key.split(':').pop();

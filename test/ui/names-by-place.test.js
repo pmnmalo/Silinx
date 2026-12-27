@@ -85,9 +85,12 @@ uiTest('#9242 Undo of a move with a twin in another board: that board\'s module 
 
 uiTest('#9242 the rows of two of a name: a device\'s and the bench\'s unmarked, the second\'s menu with its top and its moves, the module moved its own', E, async (page) => {
   await open(page, 'TwinRows', { 'fa/counter.v': mod('counter', 1), 'fb/counter.v': mod('counter', 2), 'src/counter.v': mod('counter', 3) });
-  const twins = await page.waitFor(() => { const r = [...document.querySelectorAll('#hier .row[data-key^="dup:"]')]; return r.length === 2 && r.map((x) => x.dataset.key); }, [], { what: 'the two other rows' });
+  // (each place's row its own module's, none a second one, #11301)
+  const rows = await page.waitFor(() => { const r = [...document.querySelectorAll('#hier .row[data-module="counter"]')]; return r.length === 3 && r.map((x) => [x.dataset.key, x.source.file]); }, [], { what: 'the three rows' });
+  assert.deepEqual(rows.map(([, f]) => f).sort(), ['fa/counter.v', 'fb/counter.v', 'src/counter.v']);
+  assert.equal(await page.eval(() => document.querySelectorAll('#hier .row[data-key^="dup:"]').length), 0);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row')].map((r) => r.textContent).filter((x) => /redefined/.test(x))), []);
-  const key = twins.find((k) => /^dup:f[ab]\//.test(k)), dev = key.slice(4, 6), n = dev === 'fa' ? 1 : 2;
+  const [key] = rows.find(([, f]) => f === 'fa/counter.v'), dev = 'fa', n = 1;
   const i = await page.eval((k) => [...document.querySelectorAll('#hier .row')].findIndex((r) => r.dataset.key === k), key);
   await page.click('#hier .row', { index: i, button: 'right' });
   const items = await page.waitFor(() => { const m = [...document.querySelectorAll('body > .menu-popup .mi')].map((x) => x.textContent.trim()); return m.length ? m : null; }, [], { what: 'the menu' });

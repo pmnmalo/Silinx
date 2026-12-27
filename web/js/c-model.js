@@ -6,17 +6,19 @@ import { closeDoc, findDoc, openDoc } from './app.js';
 import { log, showConsolePage, uiLog } from './console.js';
 import { designState } from './state-design.js';
 import { cModelOf } from '/core/c-model.js';
+import { moduleKey } from './place-modules.js';
+import { topSources } from './top-sources.js';
 
 /** View C Model: the module's C model, generated, read-only (core/c-model.js, the MCP's related_view's too, #8644). */
-export async function openCModel(mod) {
-  const r = await cModelOf(designState.sources, mod);
+export async function openCModel(mod, device = null) {   // (`device`: its place, several with one of its name, #11301)
+  const r = await cModelOf(device == null ? designState.sources : topSources(designState.sources, mod, device), mod);
   if (!r.ok) {
     uiLog(`ERROR: ${r.error}`, 'err');
     if (r.elaboration) showConsolePage('errors');
     return null;
   }
   log(r.message, 'ok');
-  const id = `cmodel:${mod}`;
+  const id = `cmodel:${moduleKey(mod, device)}`;
   const old = findDoc(id);
   if (old) await closeDoc(old);
   const { createEditor } = await import('./editor.js');   // (the editor loaded when first used, #5093)

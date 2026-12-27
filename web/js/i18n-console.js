@@ -211,6 +211,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\w+): this change affects (\d+) instances$/, '$1: esta alteração afeta $2 instâncias'],
   [/^(\w+): its virtual chip (\S+) placed on the bench$/, '$1: o seu chip virtual $2 colocado na bancada'],
   [/^Drop Module: (.+)$/, 'Largar Módulo: $1'],
+  [/^'(\S+)' is a module of (.+): a chip on the bench could not say whose it is\. Rename this one, or move it to the bench \(its row's Move to ▸\)$/,
+    (m, mod, l) => `'${mod}' é um módulo de ${l.replaceAll(' and of ', ' e de ').replaceAll('the bench', 'a bancada').replaceAll('the Library', 'a Biblioteca')}: um chip na bancada não poderia dizer de qual é. Mude o nome deste, ou mova-o para a bancada (Mover para ▸ da sua linha)`],
   [/^Used (\d+) time\(s\): (.+)$/, (m, n, l) => `Usado ${n} vez(es): ${l.replace(/ in /g, ' em ').replace(/(^|, )top of /g, '$1topo de ')}`],   // (a device's top, #7531)
   [/^(\S+) stopped at (\S+), at (.+?)\.$/, '$1 parado em $2, aos $3.'],
   // (a trigger's stop, #5497: core/bench-trigger.js sawText; its warning)

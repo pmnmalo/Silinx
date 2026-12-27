@@ -6,7 +6,7 @@
 // warnings in the console; while it is open, the lines never run are marked in their HDL editors (editor.js
 // markUncovered) and the states never reached and transitions never taken on their state diagrams and ASM charts
 // (setCoverage), the editors opened meanwhile too. The MCP's simulate says the same (coverage: summary, full).
-import { findDoc, openDoc } from './app.js';
+import { closeDoc, findDoc, openDoc } from './app.js';
 import { docsState } from './state-docs.js';
 import { uiLog } from './console.js';
 import { coverageReport, startCoverage } from '/core/coverage.js';
@@ -32,9 +32,12 @@ export function afterRun(mod, say = uiSay) {
   findDoc(`coverage:${mod}`)?.refresh?.(say);
 }
 
-/** Coverage Report: `mod`'s, its simulation run first when none is open (`simulate(mod)`: runSimulation). */
-export async function openCoverage(mod, simulate) {
-  if (!runs.has(mod) || !findDoc(`isim:${mod}`)) await simulate(mod);
+/** Coverage Report: `mod`'s, its simulation run first when none is open (`simulate(mod)`: runSimulation); `key`, the
+ *  simulation's `reopen`: another place's of its name open is not its (#11301), nor its report. */
+export async function openCoverage(mod, simulate, key = null) {
+  const open = findDoc(`isim:${mod}`), other = !!key && !!open && open.reopen !== key;
+  if (other && findDoc(`coverage:${mod}`)) await closeDoc(findDoc(`coverage:${mod}`));
+  if (!runs.has(mod) || !open || other) await simulate(mod);
   const run = runs.get(mod);
   if (!run) return null;
   const id = `coverage:${mod}`;

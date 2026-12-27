@@ -250,7 +250,12 @@ export function compileProject() {
   for (const p of designState.lib.parsed) for (const u of p.units) if (u.kind === 'module' || u.kind === 'package') fileOf.set(u.name, p);
   // (a circuit's ICs' modules, in its generated HDL, are the circuit's, not the project's: no row, no picker's, #4216)
   designState.partModules = circuitPartModules(designState.lib, designState.sources);
-  designState.modules = [...designState.lib.modules.values()].filter(m => !designState.partModules.has(m.name.toLowerCase())).map(m => ({
+  designState.modules = moduleRows(designState.lib);
+  return designState.lib;
+}
+/** The modules of the compiled library `lib` as designState.modules has them (a place's of its own: web/js/place-modules.js). */
+export function moduleRows(lib) {
+  return [...lib.modules.values()].filter(m => !designState.partModules.has(m.name.toLowerCase())).map(m => ({
     name: m.name, lang: m.lang, file: m.archFile || m.file, line: m.loc?.line || 1, kind: m.lang === 'vhdl' ? 'entity' : 'module',
     role: S.project.files.find(f => f.path === m.file)?.role || 'design',
     portList: m.ports.map(p => ({ name: p.name, dir: p.dir, type: typeText(p.type, m.lang) })),
@@ -258,7 +263,6 @@ export function compileProject() {
     ports: m.ports.map(p => `${p.dir.padEnd(5)} ${p.name} : ${typeText(p.type, m.lang)}`).join('\n'),
     mod: m,
   }));
-  return designState.lib;
 }
 
 // The project's board with the variant (pin overrides) that matches the selected part (core/devices.js, #5092).

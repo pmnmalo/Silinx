@@ -3,22 +3,24 @@
 // its own device's modules before others of their names (core/device-sources.js), a project of one FPGA's too (#10562).
 import { compile } from '/core/compile.js';
 import { designState } from './state-design.js';
-import { deviceSources, devicesWith, nodeSources, sourcesOfTop, twinRefusal, withoutTwins } from '/core/device-sources.js';
+import { devicesWith, nodeSources, placeSources, sourcesOfTop, twinRefusal, withoutTwins } from '/core/device-sources.js';
 import { PLAN_KINDS } from '/core/bench-doc.js';
 import { nodeOfPath } from '/core/bench-layout.js';
 import { shownDevices } from './design-bench.js';
 import { loneDevice } from '/core/import-source.js';
 import { S } from './app.js';
 
-const ids = () => { const alone = loneDevice(S.project); if (alone != null) return [alone]; const n = shownDevices()?.nodes.filter((x) => PLAN_KINDS.includes(x.kind)).map((x) => x.id) ?? []; return n.length < 2 ? [] : n; };
+/** The devices of the open project's bench whose modules are each their own: several's ids, an FPGA's alone, else none. */
+export const benchDevices = () => { const alone = loneDevice(S.project); if (alone != null) return [alone]; const n = shownDevices()?.nodes.filter((x) => PLAN_KINDS.includes(x.kind)).map((x) => x.id) ?? []; return n.length < 2 ? [] : n; };
 
-/** `srcs` as the module `mod` is run from them: the device `device`'s, none given its own's. */
-export const topSources = (srcs, mod, device = null) => (device == null ? sourcesOfTop(srcs, mod, ids()) : deviceSources(srcs, device));
+/** `srcs` as the module `mod` is run from them: the device `device`'s (or the place's, 'bench', 'lib', #11301), none given its
+ *  own's. */
+export const topSources = (srcs, mod, device = null) => (device == null ? sourcesOfTop(srcs, mod, benchDevices()) : placeSources(srcs, device, benchDevices()));
 /** The device of several on the bench whose folder `path` is in, or null (one alone too). */
-export const deviceAt = (path) => (ids().length > 1 ? nodeOfPath(path, ids()) ?? null : null);
+export const deviceAt = (path) => (benchDevices().length > 1 ? nodeOfPath(path, benchDevices()) ?? null : null);
 /** Why a test bench in the file `path` of the module `mod`, one of several devices each, is not made there, or null (#11287). */
 export function twinProblem(srcs, mod, path) {
-  const its = ids().length > 1 ? devicesWith(srcs, mod, ids()) : [];
+  const its = benchDevices().length > 1 ? devicesWith(srcs, mod, benchDevices()) : [];
   return its.length > 1 && !its.includes(deviceAt(path)) ? twinRefusal(mod, its) : null;
 }
 // (its last: made again when the design changed)
@@ -33,4 +35,4 @@ export function projectLib() {
   return own.lib;
 }
 /** The library `lib`, no message of a module of one name in two devices' folders: legal. */
-export const quietTwins = (lib) => { lib.errors = withoutTwins(lib.errors, ids()); return lib; };
+export const quietTwins = (lib) => { lib.errors = withoutTwins(lib.errors, benchDevices()); return lib; };

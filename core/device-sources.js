@@ -77,6 +77,11 @@ const onBench = (path, ids) => nodeOfPath(path, ids) == null && !inLibrary(path)
  *  before the devices' (`ids`) of their names. */
 const benchSources = (sources, ids) => ownFirst(sources, (s) => onBench(s.path, ids));
 
+/** The sources the place `place` runs its modules from, as deviceSources: a device's, the bench's own ('bench'), the Library's
+ *  ('lib': its modules before the others' of their names), core/module-places.js's places (#11301). */
+export const placeSources = (sources, place, ids) => (ids.includes(place) ? deviceSources(sources, place)
+  : place === 'lib' ? ownFirst(sources, (s) => inLibrary(s.path)) : place === 'bench' ? benchSources(sources, ids) : deviceSources(sources, place));
+
 function ownFirst(sources, own) {
   // (the rest of the project's: each folder of its own, another device's, the last one first)
   const rank = (s) => (own(s) ? 0 : inLibrary(s.path) ? 1 : 2);

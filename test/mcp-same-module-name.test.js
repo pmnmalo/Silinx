@@ -235,3 +235,81 @@ for (const [lang, files] of Object.entries(SHARED)) {
     }
   });
 }
+
+test('#11301 convert_module, read_symbol, edit_symbol and the wave configurations of a module two devices have: whose is asked, each its own', async () => {
+  const project = 'same_whose', op = { fa: '&', fb: '|' };
+  await ok('new_project', { name: project, start: 'multi' });
+  await ok('edit_circuit', { project, path: 'bench.circ.json', operations: ['fa', 'fb'].map((label, i) => ({ op: 'add', type: 'fpga-basys2', at: [i * 300, 0], label })) });
+  const text = (d) => `module gate(input a_${d}, input b, output y);\n  assign y = a_${d} ${op[d]} b;\nendmodule\n`;
+  const tb = (d) => `module tb;\n  reg a_${d} = 1, b = 0; wire y;\n  gate u (.a_${d}(a_${d}), .b(b), .y(y));\nendmodule\n`;
+  for (const d of ['fa', 'fb']) for (const [f, t] of [[`${d}/src/gate.v`, text(d)], [`${d}/sim/tb.v`, tb(d)]]) await ok('write_file', { project, path: f, text: t });
+  const has = (f) => fs.existsSync(path.join(P.projectDir(project), f));
+  for (const [tool, args] of [['convert_module', { module: 'gate', to: 'schematic' }], ['read_symbol', { module: 'gate' }], ['edit_symbol', { module: 'gate', spacing: 40 }]]) {
+    const r = await call(tool, { project, ...args });
+    assert.equal(r.isError, true, tool);
+    assert.match(r.text, /'gate' is a module of f[ab] and of f[ab]: say whose \(node: f[ab] or f[ab]\)/, tool);
+  }
+  const w = await call('save_wave_config', { project, top: 'tb' });
+  assert.equal(w.isError, true);
+  assert.match(w.text, /'tb' is a module of f[ab] and of f[ab]: say which one's it is \(node\)/);
+  // (the first device's too, which a library does not keep)
+  for (const d of ['fa', 'fb']) {
+    const r = await ok('read_symbol', { project, module: 'gate', node: d });
+    assert.deepEqual(r.data.symbol.pins.map((p) => p.name).sort(), [`a_${d}`, 'b', 'y'], d);
+    assert.equal((await ok('save_wave_config', { project, top: 'tb', node: d })).data.file, `${d}/sim/tb.wcfg`);
+  }
+  assert.equal((await ok('edit_symbol', { project, module: 'gate', node: 'fa', spacing: 40 })).data.file, 'fa/src/gate.sym.json');
+  assert.equal(has('fb/src/gate.sym.json'), false);
+  // (a copy's module renamed inside, whichever device's: the first one's was left with its original's name)
+  for (const d of ['fa', 'fb']) {
+    assert.deepEqual((await ok('rename_file', { project, from: `${d}/src/gate.v`, copy: true })).data.modules, [{ from: 'gate', to: 'gate_copy' }], d);
+    assert.equal(fs.readFileSync(path.join(P.projectDir(project), `${d}/src/gate_copy.v`), 'utf8'), text(d).replace('module gate(', 'module gate_copy('));
+  }
+  const c = await ok('convert_module', { project, module: 'gate', to: 'schematic', node: 'fa' });
+  assert.deepEqual([c.data.drawing, c.data.hdl, c.data.warnings], ['fa/src/gate.sch.json', 'fa/src/gate.v', []]);
+  assert.match(fs.readFileSync(path.join(P.projectDir(project), 'fa/src/gate.v'), 'utf8'), /a_fa/);
+  assert.deepEqual([fs.readFileSync(path.join(P.projectDir(project), 'fb/src/gate.v'), 'utf8'), has('fb/src/gate.sch.json')], [text('fb'), false]);
+});
+
+test('#11301 verify, mutation and module_spec of a module two devices have: whose is asked, its own proved, mutated and described', async () => {
+  const project = 'same_checked', op = { fa: '&', fb: '|' };
+  await ok('new_project', { name: project, start: 'multi' });
+  await ok('edit_circuit', { project, path: 'bench.circ.json', operations: ['fa', 'fb'].map((label, i) => ({ op: 'add', type: 'fpga-basys2', at: [i * 300, 0], label })) });
+  const text = (name, o, d) => `// the gate of ${d}\nmodule ${name}(input a, input b, output y);\n  assign y = a ${o} b;\nendmodule\n`;
+  // (each bench checks its own gate's values: the other's would fail it)
+  const tb = (o) => `module tb;\n  reg a = 0, b = 0; wire y; integer i;\n  gate u (.a(a), .b(b), .y(y));\n  initial begin\n    for (i = 0; i < 4; i = i + 1) begin {a, b} = i; #10; if (y !== (a ${o} b)) $error("wrong"); end\n    $finish;\n  end\nendmodule\n`;
+  const files = { 'src/gate_and.v': text('gate_and', '&', 'the bench') };
+  for (const d of ['fa', 'fb']) Object.assign(files, { [`${d}/src/gate.v`]: text('gate', op[d], d), [`${d}/sim/tb.v`]: tb(op[d]) });
+  for (const [f, t] of Object.entries(files)) await ok('write_file', { project, path: f, text: t });
+  for (const [tool, args] of [['verify', { module: 'gate', reference: 'gate_and' }], ['module_spec', { module: 'gate' }], ['mutation', { bench: 'tb' }]]) {
+    const r = await call(tool, { project, ...args });
+    assert.equal(r.isError, true, tool);
+    assert.match(r.text, /is a module of f[ab] and of f[ab]: say whose \(node: f[ab] or f[ab]\)/, tool);
+  }
+  const v = async (node) => (await call('verify', { project, module: 'gate', reference: 'gate_and', node })).data;
+  assert.equal((await v('fa')).status, 'proved');
+  const b = await v('fb');
+  assert.deepEqual([b.status, b.testBench], ['failed', 'fb/sim/verify_gate.v']);
+  assert.ok(b.replay.length > 0);
+  for (const d of ['fa', 'fb']) {
+    assert.match((await ok('module_spec', { project, module: 'gate', node: d })).text, new RegExp(`the gate of ${d}`));
+    const m = (await ok('mutation', { project, bench: 'tb', node: d })).data;
+    assert.deepEqual([m.file, m.module, m.counts.survived ?? 0], [`${d}/src/gate.v`, 'gate', 0], d);
+  }
+});
+
+test('#11301 a device placed on the bench again, others having modules of its names: its own top, in its own folder', async () => {
+  const project = 'same_again', add = (label, i) => ({ op: 'add', type: 'fpga-basys2', at: [i * 300, 0], label });
+  const edit = (operations) => ok('edit_circuit', { project, path: 'bench.circ.json', operations });
+  await ok('new_project', { name: project, start: 'multi' });
+  await edit(['fa', 'fb', 'fc'].map(add));
+  const parts = () => JSON.parse(fs.readFileSync(path.join(P.projectDir(project), 'bench.circ.json'), 'utf8')).parts;
+  for (const d of ['fa', 'fb', 'fc']) for (const [f, t] of [['top.v', OVER.v], ['sub.v', HDL.v('sub', 'q', 1, 1)]]) await ok('write_file', { project, path: `${d}/${f}`, text: t });
+  for (const node of ['fa', 'fb', 'fc']) await ok('set_top', { project, node, top: 'top' });
+  // (each one, whichever file a library keeps)
+  for (const [i, d] of ['fa', 'fb', 'fc'].entries()) {
+    await edit([{ op: 'delete', ids: [parts().find((p) => p.label === d).id] }]);
+    await edit([add(d, i)]);
+    assert.deepEqual(Object.fromEntries(parts().map((p) => [p.label, p.module])), { fa: 'top', fb: 'top', fc: 'top' }, d);
+  }
+});

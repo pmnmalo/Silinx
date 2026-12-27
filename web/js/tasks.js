@@ -340,9 +340,9 @@ async function runMain() {
   if (!mainEnabled()) return;
   if (simPage()) { simulate(app); return; }
   const b = stepButton(), mod = panes.sel?.module;
-  if (current() === 'edit' && mod && designState.modules.find(m => m.name === mod)?.role === 'sim') {
+  if (current() === 'edit' && mod && (await import('./place-modules.js')).moduleOf(mod, panes.sel.file)?.role === 'sim') {
     const { checkSyntax } = await import('./processes.js');   // (not at load: processes.js loads the app)
-    checkSyntax(mod, true);
+    checkSyntax(mod, true, { device: (await import('./place-modules.js')).twinPlace(mod, panes.sel.file) });
     return;
   }
   b.click();

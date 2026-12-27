@@ -4,7 +4,7 @@
 // the module's mutants, each killed or survived, the bench's score, and a weak bench warned of; module_spec gives a
 // module's specification (core/module-spec.js), what the assistant writes a bench from before the check.
 import * as P from './projects.js';
-import { toolError, readProject, viewSourcesOf, PROJECT, PROJECT_UNTRUSTED } from './mcp-util.js';
+import { toolError, readProject, viewSourcesOf, PROJECT, PROJECT_UNTRUSTED, WHOSE, moduleInPlace } from './mcp-util.js';
 
 export const MUTATION_TOOLS = [
   {
@@ -13,19 +13,20 @@ export const MUTATION_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       bench: { type: 'string', description: 'The test bench (its module) run on each mutant.' },
+      node: WHOSE,
       module: { type: 'string', description: 'The module mutated, a VHDL or Verilog module of the design (none: the one the bench tests, its unit under test).' },
       max: { type: 'integer', minimum: 1, maximum: 500, description: 'At most this many mutants, spread over the module (default 100).' },
       seed: { type: 'integer', minimum: 1, description: 'The simulation\'s random seed (a random bench\'s).' },
     }, required: ['project', 'bench'], additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false },
-    async run({ project: name, bench, module, max, seed }, { signal } = {}) {
+    async run({ project: name, bench, module, node, max, seed }, { signal } = {}) {
       const pj = await readProject(name);
       const { compile } = await import('../core/compile.js');
       const { isVerifyBench } = await import('../core/verify.js');
       const { benchesOf } = await import('../core/regression.js');
       const M = await import('../core/mutation.js');
       // the simulation view's sources, as simulate's and the regression's (a counterexample's test bench of Verify's left out)
-      const srcs = (await viewSourcesOf(name, pj, true, null, { of: bench })).filter(s => !isVerifyBench(s.text));
+      const srcs = (await viewSourcesOf(name, pj, true, null, { of: bench, place: (await moduleInPlace(name, bench, node))?.place })).filter(s => !isVerifyBench(s.text));
       const sims = new Set(srcs.filter(s => s.role === 'sim').map(s => s.path));
       const benches = benchesOf(compile(srcs), f => sims.has(f));
       const tb = benches.find(b => b.module.toLowerCase() === bench.toLowerCase());
@@ -45,13 +46,14 @@ export const MUTATION_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       module: { type: 'string', description: 'The module (of the design, not a test bench).' },
+      node: WHOSE,
     }, required: ['project', 'module'], additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false },
-    async run({ project: name, module }) {
+    async run({ project: name, module, node }) {
       const pj = await readProject(name);
       const { isVerifyBench } = await import('../core/verify.js');
       const S = await import('../core/module-spec.js');
-      const srcs = (await viewSourcesOf(name, pj, true, null, { of: module })).filter(s => !isVerifyBench(s.text));
+      const srcs = (await viewSourcesOf(name, pj, true, null, { of: module, place: (await moduleInPlace(name, module, node))?.place })).filter(s => !isVerifyBench(s.text));
       // (the project's own texts: its Markdown and text files, the build's aside)
       const paths = (await P.fileTree(name)).filter(f => /\.(md|txt)$/i.test(f) && !/^build\//.test(f));
       const texts = [];

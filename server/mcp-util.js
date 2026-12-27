@@ -243,9 +243,11 @@ async function standardsIn(name, project, sources) {
 // bench: the bench that holds a circuit among them, a design module of the simulation, #9135: the simulation view's by
 // default, the Test Bench Wizard's design; list: for a list of their modules (core/uvm-outline.js compileForList), UVM's
 // library neither added nor downloaded, #9327; sources: the project's, when the caller has read them (P.readSources, #9842)
-// of: a module run from them by its name alone: its own device's before others of their names (#10308)
-export async function viewSourcesOf(name, project, sim, failed = null, { of = null, ...opts } = {}) {
+// of: a module run from them by its name alone: its own device's before others of their names (#10308); place: the place whose
+// it is, several with one of its name (moduleInPlace's, #11301)
+export async function viewSourcesOf(name, project, sim, failed = null, { of = null, place = null, ...opts } = {}) {
   const all = await allSourcesOf(name, project, sim, failed, opts);
+  if (place != null) return (await import('../core/device-sources.js')).placeSources(all, place, await benchIds(name, project));
   return of == null ? all : (await import('../core/device-sources.js')).sourcesOfTop(all, of, await benchIds(name, project));
 }
 // the devices of a bench, each with its folder: of several, or an FPGA alone (#10562; none: a processor board alone)
@@ -254,6 +256,17 @@ export async function benchIds(name, project) {
   const files = await P.fileTree(name), bench = benchFileOf(files);
   const texts = bench ? { [bench]: await P.readFile(name, bench).catch(() => '') } : {};
   return (await import('../core/drawing-code.js')).deviceScopes(project, { files, texts }).ids;
+}
+/** The module `module` of the place `node` (core/module-names.js moduleOf): { module, place }, `place` null when one place alone
+ *  has its name; several and none given: refused, asking whose (#11301). Null: no module of that name. */
+export async function moduleInPlace(name, module, node = null) {
+  const [{ moduleOf }, { projectModules }, { placeOfFile }] = await Promise.all([import('../core/module-names.js'), import('../core/rename-module.js'), import('../core/module-places.js')]);
+  const mods = await projectModules(P, name, { all: true });
+  let m;
+  try { m = moduleOf(mods, String(module ?? ''), node); } catch (e) { throw toolError(e.message); }
+  if (!m) return null;
+  const at = placeOfFile(m.file);
+  return { module: m, place: mods.some((x) => x.kind !== 'package' && x.name.toLowerCase() === m.name.toLowerCase() && placeOfFile(x.file) !== at) ? at : null };
 }
 async function allSourcesOf(name, project, sim, failed, { top = null, bench = sim, list = false, sources = null }) {
   const { viewSources } = await import('./ise.js');
@@ -344,6 +357,8 @@ export async function elaborateView(name, { top, sim = false, lint = true, hiera
 }
 
 export const STR = (description) => ({ type: 'string', description });
+/** The argument that says whose a module is. */
+export const WHOSE = STR('Whose, when several places have the name: a device\'s name, bench or lib.');
 // (a workspace's project: its name, as list_projects lists it; no longer than a folder's name can be, #4752)
 export const PROJECT = { type: 'string', minLength: 1, maxLength: 255, description: 'The project (list_projects).' };
 export const deviceName = d => (d ? `${d.part}${d.package}${d.speed}` : 'no device');

@@ -8,7 +8,8 @@ import { ownWcfgPath, wcfgList, wcfgPath } from '/core/wcfg.js';
 import { api } from './api.js';
 import { h, confirmDlg, dialog, promptDlg } from './ui.js';
 import { commandError, commandInfo } from './console.js';
-import { S, moduleInfo } from './app.js';
+import { S } from './app.js';
+import { moduleOf } from './place-modules.js';
 import { reloadProject } from './project.js';
 import { filesState } from './state-files.js';
 
@@ -16,10 +17,10 @@ const SAVE = 'Save Wave Configuration', LOAD = 'Load Wave Configuration';
 
 const projectFiles = () => filesState.diskTree || filesState.fileTree || [];
 
-/** SSim's opts.wcfg for a simulation of `mod`: { save(text), load() }. */
-export function wcfgFiles(mod) {
+/** SSim's opts.wcfg for a simulation of `mod` (`of` its file, several places with one of its name, #11301): { save(text), load() }. */
+export function wcfgFiles(mod, of = null) {
   let last = null;   // the file saved or loaded last: offered first
-  const dir = () => { const f = moduleInfo(mod)?.file || ''; return f.includes('/') ? f.replace(/\/[^/]*$/, '/') : ''; };
+  const dir = () => { const f = moduleOf(mod, of)?.file || ''; return f.includes('/') ? f.replace(/\/[^/]*$/, '/') : ''; };
   return {
     async save(text) {
       const v = await promptDlg(SAVE, 'File name in the project:', last || `${dir()}${mod}.wcfg`);
@@ -27,7 +28,7 @@ export function wcfgFiles(mod) {
       const path = wcfgPath(v);
       if (!path) { await commandError(SAVE, `'${v}' is not a valid file name (letters, digits, _ . - and folders; .wcfg).`); return null; }
       // (the module's own, its waves saved there at each change, #9136: replaced without asking)
-      if (path !== ownWcfgPath(moduleInfo(mod)?.file, mod) && projectFiles().includes(path) && !await confirmDlg(SAVE, `${path} already exists. Overwrite it?`)) return null;
+      if (path !== ownWcfgPath(moduleOf(mod, of)?.file, mod) && projectFiles().includes(path) && !await confirmDlg(SAVE, `${path} already exists. Overwrite it?`)) return null;
       await api.writeFile(S.project.name, path, text);
       last = path;
       await reloadProject();
@@ -52,8 +53,8 @@ export function wcfgFiles(mod) {
  * wcfgFiles(mod) of the behavioural simulation (#9136): its waves saved at each change (autosave(text), the module's own
  * file written, the project read again when it is a new file) and opened with the ones saved last (`initial`).
  */
-export async function openWcfgFiles(mod) {
-  const files = wcfgFiles(mod), path = ownWcfgPath(moduleInfo(mod)?.file, mod);
+export async function openWcfgFiles(mod, of = null) {
+  const files = wcfgFiles(mod, of), path = ownWcfgPath(moduleOf(mod, of)?.file, mod);
   const project = S.project?.name;   // (a write after the project closed: still its)
   files.autosave = async (text) => {
     if (!project || !path) return null;

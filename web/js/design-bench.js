@@ -325,7 +325,9 @@ function systemRow(treeItem, select, project = null) {
   const tree = filesState.fileTree || [];
   // (a drawing's C, #5486: its drawing's row's, not one of its own)
   const sources = n => { if (n.kind !== 'mcu') return []; const ps = nodeFilesOf(tree, n.id), code = new Set(ps.map(cpuCode).filter(Boolean)); return ps.filter(p => !n.files.includes(p) && !designState.hdlToSch?.[p] && !code.has(p)); };
-  const fill = (addModule, fileRow, moduleOf, roots = [], drawingRow = null) => {
+  // (rootsOf(id): a device's own root modules where another place has one of a name of them, #11301: its rows `<device>:<module>`,
+  // each its own device's)
+  const fill = (addModule, fileRow, moduleOf, roots = [], drawingRow = null, rootsOf = null) => {
     // (a bench's row where its circuit node's would be, its devices' rows under it, #6314; a single device project's its top)
     const asmRows = new Map(assemblies.map(a => [a.node, a === singleAssembly ? item : assemblyRow(a)]));
     // (each row under its parent in the tree: the top's, a bench's)
@@ -348,12 +350,14 @@ function systemRow(treeItem, select, project = null) {
       const cpu = n.kind === 'mcu' ? (n.lang === 'micropython' ? 'Py' : LANG_NAMES[n.lang]) ?? null : null;
       // (a Library module its top, #8298: its row the device's own, `<device>:<module>` as its listings' (design.js
       // libraryUses), the same top under two devices two rows)
-      if (n.module) addModule(it.ul, n.module, null, 0, inLibrary(moduleFile(n.module)) ? `${n.id}:${n.module}` : n.module);
+      const pathOf = m => (rootsOf ? `${n.id}:${m}` : m);
+      if (n.module) addModule(it.ul, n.module, null, 0, rootsOf || inLibrary(moduleFile(n.module)) ? `${n.id}:${n.module}` : n.module);
       // (a Zynq board's processing system, its program's files, #4686)
       const ps = n.kind === 'fpga' ? psBranch(treeItem, fileRow, n, select) : null;
       if (ps) it.ul.append(ps.li);
-      const mine = roots.filter(r => r !== n.module && nodeOfPath(moduleFile(r), ids) === n.id);
-      for (const m of mine) addModule(it.ul, m, null, 0, m, cpu);
+      const isTop = r => (rootsOf ? String(r).toLowerCase() === String(n.module).toLowerCase() : r === n.module);
+      const mine = rootsOf ? rootsOf(n.id).filter(r => !isTop(r)) : roots.filter(r => !isTop(r) && nodeOfPath(moduleFile(r), ids) === n.id);
+      for (const m of mine) addModule(it.ul, m, null, 0, pathOf(m), cpu);
       // (a circuit that is a module, its HDL generated from it: its module's row, #4069; a module's file once)
       // (its drawings first, as an FPGA node's modules, then its firmware and its other files)
       // (a microcontroller's sources before the firmware made from them, #6314: the others have none)
@@ -365,7 +369,7 @@ function systemRow(treeItem, select, project = null) {
         // (a drawing: its module's row, its module's file its generated HDL: a CPU node's, a circuit node's, #6158)
         const m = moduleOf(p) ?? designState.viewModule?.[p] ?? null;
         if (!m) it.ul.append(fileRow(p).li);
-        else if (!mine.includes(m) && m !== n.module) addModule(it.ul, m, null, 0, m, cpu);
+        else if (!mine.includes(m) && !isTop(m)) addModule(it.ul, m, null, 0, pathOf(m), cpu);
       }
     }
     // (the root modules in no node's folder, none a node's own (its module, its circuit's): under the System)

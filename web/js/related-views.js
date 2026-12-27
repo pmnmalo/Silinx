@@ -10,7 +10,8 @@
 //     and the C model: their module. The Design Summary and the power report cover the whole project: none (#3310).
 // A design and simulation project's leave out the HDL (a file of the HDL side, a translation, a C source's views, #3891).
 // An entry: { label, id: its document's id, find(): that document when open, open(): makes or opens it }.
-import { S, findDoc, instancesOf, moduleInfo, openFile } from './app.js';
+import { S, findDoc, instancesOf, openFile } from './app.js';
+import { everyModule, keyModule, moduleAt, placeOf } from './place-modules.js';
 import { cSequential, isC, openCAsm, openCHdl } from './c-source.js';
 import { openTranslation } from './translation.js';
 import { openTtSchematic } from './drawings-tt.js';
@@ -62,9 +63,10 @@ function drawingViews(p) {
     ...hdlEntries(designState.schOwners?.[p]),
   ];
 }
+// (`at`: the place whose module it is, several with one of its name, #11301)
 // a module's base (its drawing, its C, its HDL file), under `label` (the kind's when not given)
-function baseEntry(name, label) {
-  const f = moduleInfo(name)?.file;
+function baseEntry(name, label, at = null) {
+  const f = moduleAt(name, at)?.file;
   if (!f) return null;
   const drawing = designState.hdlToSch?.[f];
   if (drawing) return drawingEntry(drawing, label);
@@ -72,24 +74,24 @@ function baseEntry(name, label) {
   return fileEntry(f, label);
 }
 // a module's source: its base, and its HDL (a drawing's) or its views (a C source's) or its translation
-function moduleViews(name) {
-  const f = moduleInfo(name)?.file;
+function moduleViews(name, at = null) {
+  const f = moduleAt(name, at)?.file;
   if (!f) return [];
   const drawing = designState.hdlToSch?.[f];
   if (drawing) return [drawingEntry(drawing), ...hdlEntries(f)];
-  if (isC(f)) return [baseEntry(name), ...cViews(f)];
+  if (isC(f)) return [baseEntry(name, undefined, at), ...cViews(f)];
   return hdlEntries(f);
 }
 // a test bench's unit under test: the first project module it instantiates
-function uutOf(name) {
-  const m = moduleInfo(name)?.mod;
-  const i = m && instancesOf(m).find((x) => moduleInfo(x.module));
-  return i ? moduleInfo(i.module).name : null;
+function uutOf(name, at) {
+  const m = moduleAt(name, at)?.mod;
+  const i = m && instancesOf(m).find((x) => moduleAt(x.module, at));
+  return i ? moduleAt(i.module, at).name : null;
 }
-const isBench = (name) => moduleInfo(name)?.role === 'sim';
-function benchViews(name) {
-  const uut = uutOf(name);
-  return [baseEntry(name, 'Show Test Bench Beside'), uut ? baseEntry(uut, 'Show Unit Under Test Beside') : null];
+const isBench = (name, at) => moduleAt(name, at)?.role === 'sim';
+function benchViews(name, at) {
+  const uut = uutOf(name, at);
+  return [baseEntry(name, 'Show Test Bench Beside', at), uut ? baseEntry(uut, 'Show Unit Under Test Beside', at) : null];
 }
 
 /** The views related to a document: [{ label, id, find, open }], its own left out, each once. */
@@ -105,15 +107,15 @@ export function relatedViews(doc) {
     if (cSource(rest)) list = cViews(rest);
     else if (designState.hdlToSch?.[rest]) list = [drawingEntry(designState.hdlToSch[rest]), translationEntry(rest)];
     else {
-      const mods = (designState.modules || []).filter((m) => m.file === rest && m.kind !== 'package');
+      const at = placeOf(rest), mods = (everyModule() || []).filter((m) => m.file === rest && m.kind !== 'package');
       const bench = mods.find((m) => m.role === 'sim');
-      const uut = bench && uutOf(bench.name);
-      list = [translationEntry(rest), uut ? baseEntry(uut, 'Show Unit Under Test Beside') : null];
+      const uut = bench && uutOf(bench.name, at);
+      list = [translationEntry(rest), uut ? baseEntry(uut, 'Show Unit Under Test Beside', at) : null];
     }
   } else if (kind === 'isim') {
-    const name = rest.replace(/@.*$/, '');
-    list = isBench(name) ? benchViews(name) : moduleViews(name);
-  } else if (['rtl', 'tech', 'cmodel'].includes(kind)) list = moduleViews(rest);
+    const { name, device } = keyModule(String(doc.reopen || doc.id).replace(/^isim:|@.*$/g, '')), at = device ?? placeOf(moduleAt(name)?.file);
+    list = isBench(name, at) ? benchViews(name, at) : moduleViews(name, at);
+  } else if (['rtl', 'tech', 'cmodel'].includes(kind)) { const { name, device } = keyModule(rest); list = moduleViews(name, device); }
   const seen = new Set([doc.id]);
   return list.filter((e) => e && !seen.has(e.id) && seen.add(e.id));
 }
