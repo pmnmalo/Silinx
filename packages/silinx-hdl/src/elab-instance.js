@@ -6,6 +6,7 @@ import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { resolveDisables } from './elab-disable.js';
 import { bindExpr, hierResolve } from './elab-expr.js';
 import { triggersOfStar, walk } from './bound-walk.js';
+import { rootsOf } from './sim-vhdl-drivers.js';
 import { turnTo } from './elab-call.js';
 import { nativePrimitive } from './native.js';
 import { isUnisimPrimitive } from './unisim-names.js';
@@ -124,6 +125,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   // (the unit of %t until $timeformat: the smallest precision of the design's modules, 1 ns for one with no `timescale, #11111)
   if (mod.lang === 'verilog') ctx.design.precision = Math.min(ctx.design.precision ?? Infinity, mod.timescale?.precision ?? 1000);
   (ctx.scopes ??= new Map()).set(inst, E.sc);   // (its constants by hierarchical name, u1.H: hierLookup, #11317)
+  if (mod.pathDelay) (ctx.design.pathDelays ??= new Set()).add(mod);
   E.modSc = E.sc;             // the module's scope (hierarchical names that start with the module's name)
   // Verilog: the typedefs the parameters' types may name (bound again with the other declarations,
   // once the parameters are known; one that needs a parameter fails here, silently)
@@ -318,6 +320,9 @@ function portGlue(target, value, loc) {
 /** A port's settings of a pad (#10901; used on the top's ports), with its line. */
 const padOf = p => { const pad = p.attrs ? padAttrs(p.attrs) : null; return { loc: p.loc, ...(pad ? { pad } : {}) }; };
 
+// (a Verilog variable, not a net: a port's or a declaration's)
+const variableOf = (E, p) => (E.lang === 'verilog' && p.dir !== 'in' && !p.floats && !p.wired && ['reg', 'logic', 'var'].includes(p.net) ? { variable: true } : null);
+
 function elabPort(E, p, conn) {
   let t = elabType(E, p.type, E.lang === 'vhdl' && !!conn);
   if (t.unconstrained && (conn || p.default)) t = actualBounds(E, p, t, conn);
@@ -354,7 +359,7 @@ function elabPort(E, p, conn) {
       if (E.lang === 'verilog') { sig.hasInit = true; sig.netZ = false; }
     }
     if (p.wired && !sig.wired) { sig.wired = p.wired; sig.netZ = false; }   // (input wor x: the net resolves as wired-or)
-    E.sc.def(p.name, { kind: 'sig', sig, t });
+    E.sc.def(p.name, { kind: 'sig', sig, t, ...variableOf(E, p) });
     E.inst.ports.push({ name: p.name, dir: p.dir, sig, t, alias: true, conn: conn.text, ...padOf(p), ...(conn.fromArr ? { connNode: conn.node, connLnode: conn.lnode } : {}) });
     return;
   }
@@ -369,7 +374,7 @@ function elabPort(E, p, conn) {
   if (E.lang === 'verilog' && p.floats && !p.wired && t.kind === 'logic' && (p.dir !== 'in' || (!conn && !t.two && !t.members))) { sig.netZ = true; sig.init = sig.val = V.allZ(t.w, t.s); }
   if (p.default && E.lang === 'verilog' && !lateInit) sig.hasInit = true;   // (input [3:0] d = 10, output logic q = 1)
   if (lateInit) initOnce(sig);
-  E.sc.def(p.name, { kind: 'sig', sig, t });
+  E.sc.def(p.name, { kind: 'sig', sig, t, ...variableOf(E, p) });
   E.inst.ports.push({ name: p.name, dir: p.dir, sig, t, alias: false, conn: conn?.text ?? null, ...padOf(p), ...(conn?.fromArr ? { connNode: conn.node, connLnode: conn.lnode } : {}) });
   if (!conn) return;
   const pE = conn.E;
@@ -552,6 +557,21 @@ function elabTask(E, it) {
   diag(E, `${it.name}${msg ? `: ${msg}` : ''}`, it.loc, sev);
 }
 
+// the names that a target is made of
+const namesOf = e => (e?.parts ? e.parts.flatMap(namesOf) : e?.base ? namesOf(e.base) : e?.op === 'ref' ? [e.name] : []);
+
+// Verilog's pullup and pulldown (#11221): a weak 1 or 0, always there, on a net of one bit, or on each of a vector's with an array of as many
+function elabPull(E, it, target) {
+  const { g, strong, array } = it.pull, w = target.t.w, M = V.mask(w), v = V.mk(w, g === 'pullup' ? M : 0n);
+  const r = array && evalRange(E, array), n = r ? Math.abs(r.left - r.right) + 1 : 1;
+  const variable = namesOf(it.target).find(name => E.sc.lookup(name)?.variable);
+  if (variable) return diag(E, `${g}: '${variable}' is a variable, and only a net can be pulled`, it.loc);
+  if (strong === 'supply' && rootsOf(target).some(sig => sig.t.kind !== 'logic')) return diag(E, `${g}: a supply strength is not supported on an array's element`, it.loc);
+  if (w !== 1 && w !== n) return diag(E, array ? `${g}: an array of ${n}, and this net has ${w}` : `${g}: its terminal is one bit, and this net has ${w}`, it.loc);
+  const body = { k: 'asg', target, value: { k: 'c', val: strong ? v : V.weak(v, M), t: target.t }, nb: false, delay: null, delayUnit: E.timeUnit, prec: E.timePrec, loc: it.loc };
+  addProc(E, { name: `${g}_${it.loc?.line ?? ''}`, kind: 'assign', mode: 'comb', body, triggers: [], lang: E.lang, loc: it.loc, file: E.file, item: it, pull: g, ...(strong === 'supply' ? { supply: true } : {}) });
+}
+
 function elabAssignItem(E, it) {
   // Verilog: an undeclared target of a continuous assignment is an implicit scalar net
   const target = bindLvalue(E.lang === 'verilog' ? { ...E, implicitNets: true } : E, it.target, it.loc);
@@ -559,6 +579,7 @@ function elabAssignItem(E, it) {
   const value = bindExpr(it.gate && E.lang === 'verilog' ? { ...E, implicitNets: true } : E, it.value, target.t, it.loc);
   if (E.lang === 'verilog') ctxSize(value, target.t.w);
   checkAssignable(E, target, value, it.loc);
+  if (it.pull) return elabPull(E, it, target);
   const body = { k: 'asg', target, value, nb: E.lang === 'vhdl', delay: it.delay ? vsize(E, bindExpr(E, it.delay)) : null, delayUnit: E.lang === 'vhdl' ? 1 : E.timeUnit, prec: E.timePrec, loc: it.loc };
   // (a gate's: no z but a disabled one's, #11117; an operator's result, that of and, or, xor and not, has none)
   if (it.gate && !['bin', 'un'].includes(value.k)) body.gate = it.gate;

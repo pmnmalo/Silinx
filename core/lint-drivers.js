@@ -291,7 +291,7 @@ export function driverChecks({ add, procs, all: every, clocked, fileOf, insts, r
     for (let i = 0; i < ds.length && !clash; i++) for (let j = i + 1; j < ds.length && !clash; j++) {
       const [a, b] = [ds[i], ds[j]];
       const [pa, pb] = [primitiveOf(a), primitiveOf(b)];
-      if (pa && pa === pb || [pa, pb].some(p => p && PULL.test(p.module))) continue;
+      if (pa && pa === pb || [pa, pb].some(p => p && PULL.test(p.module)) || a.proc.pull || b.proc.pull) continue;
       // (a bus: each driver its Z, in the language; a primitive's enable is the pad's own, which has no other: #10696, #10838)
       if (a.z && b.z && (simulation || !pa && !pb || [a, b].some(d => d.values.length && d.values.every(alwaysZ)))) continue;
       const at = pairOf(a.writes, b.writes) ?? loopPair(a, b);

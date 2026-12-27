@@ -260,6 +260,40 @@ export const itemMethods = {
     this.expect(';');
   },
 
+  // Verilog's pullup and pulldown (IEEE 1364-2005 7.8, #11221), with a name or not; with named connections, a cell of that name (Xilinx's PULLUP)
+  isPull() {
+    if (this.tok.v !== 'pullup' && this.tok.v !== 'pulldown') return false;
+    let k = this.i + 1;
+    if (this.toks[k]?.t === 'id') k++;
+    if (this.is('[', this.toks[k]) || this.is('#', this.peek())) return true;
+    return this.is('(', this.toks[k]) && !this.is('.', this.toks[k + 1]);
+  },
+  pullInst(items) {
+    const g = this.next().v, level = g === 'pullup' ? '1' : '0', OWN = new RegExp(`^(supply|strong|pull|weak)${level}$`);
+    let strong = false;
+    if (this.is('#')) { this.error(`${g} has no delay`); this.netDelay(); }
+    if (this.is('(') && /^(supply|strong|pull|weak|highz)[01]$/.test(this.peek().v)) {   // (its strength: the one of its level counts)
+      this.next();
+      const given = [];
+      do { given.push(this.next().v); } while (this.accept(','));
+      this.expect(')');
+      const own = given.find(s => OWN.test(s));
+      if (!own) this.error(`${g}: its strength must have one of ${level}: (pull${level}), (strong${level})…`);
+      strong = /^(strong|supply)/.test(own ?? '') && own.slice(0, -1);
+    }
+    do {
+      const loc = this.loc();
+      if (this.tok.t === 'id') this.next();
+      const array = this.optRange();   // (pullup p [3:0] (b);)
+      this.expect('(');
+      const target = this.expr();
+      if (this.is(',')) { this.error(`${g} has one terminal`); while (this.accept(',')) this.expr(); }
+      this.expect(')');
+      items.push({ kind: 'assign', target, value: { op: 'lit', bits: level, signed: false, sized: true }, delay: null, loc, gate: true, pull: { g, strong, array } });
+    } while (this.accept(','));
+    this.expect(';');
+  },
+
   instance(items) {
     const loc = this.loc(), attrs = this.tok.attrs;   // (attrs: an I/O buffer's settings, #10901)
     const module = this.ident();

@@ -131,6 +131,10 @@ export const HDL_SYNTAX_PT_PATTERNS = [
   [/^unexpected ('.*') outside module$/, (m, x) => `${unexpected(x)} fora de um módulo`],
   [/^unexpected ('.*') in class ('.*')$/, (m, x, c) => `${unexpected(x)} na classe ${c}`],
   [/^unexpected ([\s\S]*) (?:in|at) (concurrent statement part|declarative part|sequential statement|design-unit level|expression|module body)$/, (m, x, p) => `${unexpected(x)} ${PLACE[p]}`],
+  // Verilog's pullup and pulldown (verilog/parser-items.js, #11221)
+  [/^(\w+) has one terminal$/, '$1 tem um só terminal'],
+  [/^(\w+) has no delay$/, '$1 não tem atraso'],
+  [/^(\w+): its strength must have one of (\w+): (.*)$/, '$1: a sua força tem de ter uma de $2: $3'],
   // Verilog's preprocessor and tokens (verilog/lexer.js)
   [/^`include file '(.*)' not found in the project$/, "ficheiro '$1' do `include não encontrado no projeto"],
   [/^macro `(\S+) expects (\d+) argument\(s\)$/, 'a macro `$1 precisa de $2 argumento(s)'],

@@ -672,7 +672,16 @@ class Parser {
       if (this.isWord('typedef')) return this.typedef(decls);
       if (this.isWord('import') && this.peek().t === 'id' && this.is('::', this.peek(2))) return this.importDecl(this.cur.uses || (this.cur.uses = []));
       if (this.is('specify')) {   // specify blocks (path delays, timing checks): ignored by simulation
-        while (!this.is('endspecify') && this.tok.t !== 'eof') this.next();
+        let path = null, value = false;   // (the first path with a delay: said when it is simulated, #11221)
+        while (!this.is('endspecify') && this.tok.t !== 'eof') {
+          const arrow = this.is('>', this.peek()) && (this.is('=') || this.is('*'));   // (=> and *>, two tokens each)
+          if (arrow) path = this.loc();
+          else if (this.is(';')) path = null;
+          else if (path && this.is('=')) value = true;
+          else if (value && !/^([(),:>]|[0.]+)$/.test(this.tok.v)) this.cur.pathDelay ??= path;
+          if (arrow || !path) value = false;
+          this.next();
+        }
         this.expect('endspecify');
         return;
       }
@@ -764,6 +773,7 @@ class Parser {
         return;
       }
       if (t.t === 'kw' && GATES.has(t.v)) return this.gateInst(items);
+      if (t.t === 'id' && this.isPull()) return this.pullInst(items);
       if (t.t === 'id' && this.cur?.program) { this.error(`a program block instantiates no module: '${t.v}' is instantiated in a module, the program given its signals as ports`); return void this.instance([]); }
       if (t.t === 'id' || (t.t === 'sys' && !SYS_NOARG.has(t.v) && (this.is('#', this.peek()) || this.peek().t === 'id'))) return this.instance(items);
       this.error(`unexpected '${t.v || t.t}' in module body`);
