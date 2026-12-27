@@ -234,7 +234,7 @@ async function runSimulationInner(mod, model, stale, device) {
             open: () => { const i = moduleOf(name, own); if (i) openFile(i.file, i.line); } }))],
         // (a test bench's menu, the tree's empty space's, and the commands above the tree, as Design's: #1385;
         // web/css/tasks.css shows the bar there only)
-        benchMenu: name => (designState.modules.some(m => m.name === name && m.role === 'sim') ? asSsim(benchItems(app, name)) : []),
+        benchMenu: name => (designState.modules.some(m => m.name === name && m.role === 'sim') ? asSsim(benchItems(app, name, name === mod && at != null ? { file: own, device: at } : null)) : []),
         treeMenu: () => asSsim(treeItems(app)), goToSource: () => name => openModuleSource(name, own) });
       // (no bar above its tree since #5939: New Test Bench… and Import Test Bench… the hierarchy's empty space's menu; no Files
       // page of its own since #8545: the side panel's Files tab, #1395 before)

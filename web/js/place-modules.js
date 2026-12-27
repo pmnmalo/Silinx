@@ -90,11 +90,12 @@ export function keyModule(key) {
 }
 /** The place of a simulation's module by its document (web/js/viewers.js: its `reopen`, `isim:<place>/<module>`), or null. */
 export const simPlace = (d) => keyModule(String(d?.reopen ?? '').replace(/^isim:|@\w*$/g, '')).device;
-/** The root modules of the place `place`'s own (those of its files no module it runs instantiates), as viewRoots'
+/** The root modules of the place `place`'s own (those of its files no module of its files or the Library's instantiates), as viewRoots'
  *  (web/js/app.js); `visible` a module of the view. */
 export function placeRoots(place, visible) {
   const { lib, modules } = placeDesign(place), byName = new Map(modules.map((m) => [m.name, m])), { ids } = places();
-  return implRoots(lib, { visible: (n) => !byName.has(n) || visible(byName.get(n)) }).filter((n) => byName.has(n) && placeIn(ids, byName.get(n).file) === place);
+  const at = (n) => placeIn(ids, byName.get(n).file);   // (another device's module that uses its own of the name uses none of these)
+  return implRoots(lib, { visible: (n) => !byName.has(n) || ([place, LIBRARY].includes(at(n)) && visible(byName.get(n))) }).filter((n) => byName.has(n) && at(n) === place);
 }
 /** The FPGA alone on the bench whose folder, the bench and the Library have a module of one name, or null. */
 export const lonePlace = () => { const p = places(); return p.names.size && p.ids.length === 1 ? p.ids[0] : null; };

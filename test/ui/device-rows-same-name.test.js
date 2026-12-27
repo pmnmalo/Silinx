@@ -40,7 +40,7 @@ const at = (page, dev, mod) => page.waitFor((d, m) => {
 const pick = async (page, dev, mod, item) => {
   // (the last command ended, its rows drawn: an index taken before is another row's after)
   await page.waitFor(() => window.SilinxApp.history.settled() && !window.Silinx.actions, [], { what: 'the last command ended' });
-  await page.click('#hier .row', { index: await at(page, dev, mod), button: 'right' });
+  await page.click('#hier .row > .lbl', { index: await at(page, dev, mod), button: 'right' });
   await page.waitFor((t) => [...document.querySelectorAll('body > .menu-popup .mi')].some((x) => x.textContent.trim().startsWith(t)), [item], { what: item });
   await page.click('body > .menu-popup .mi', { text: item });
 };
@@ -59,11 +59,13 @@ for (const order of [['aa', 'bb', 'cc'], ['cc', 'bb', 'aa']]) {
         await active(page, `file:${d}/src/${m}.v`);
         await page.eval(async (x) => { const A = window.SilinxApp; await A.closeDoc(A.findDoc(x)); }, `file:${d}/src/${m}.v`);
       }
-      await page.click('#hier .row', { index: await at(page, d, 'gate') });
+      // (its name clicked: the row's middle is a badge with a wider font, whose click opens its file and marks nothing)
+      await page.click('#hier .row > .lbl', { index: await at(page, d, 'gate') });
       await page.eval((i) => document.querySelectorAll('#hier .row')[i].dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), await at(page, d, 'gate'));
       await active(page, `file:${d}/src/gate.v`);
       await page.eval(async (x) => { const A = window.SilinxApp; await A.closeDoc(A.findDoc(x)); }, `file:${d}/src/gate.v`);
-      // (the rows marked as its instances: its own alone)
+      // (the rows marked as its instances: its own alone; put again a moment after the pane is drawn)
+      await page.waitFor(() => document.querySelector('#hier .row.same-mod'), [], { what: 'its instances marked' });
       assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row.same-mod')].map((r) => r.source?.file)), [`${d}/src/gate.v`], d);
       for (const item of ['Rename…', 'Source Properties…']) {
         await pick(page, d, 'gate', item);
@@ -107,7 +109,12 @@ for (const order of [['aa', 'bb', 'cc'], ['cc', 'bb', 'aa']]) {
     // the waves of the first's, changed: saved beside it at once, the others' not; the project opened again: its simulation
     const has = () => page.eval(() => 1).then(() => Promise.all(order.map((d) => readWs(env, name, `${d}/sim/tb.wcfg`).then(() => d, () => null)))).then((l) => l.filter(Boolean));
     assert.deepEqual(await has(), []);
-    await page.eval(() => { const v = window.SilinxApp.findDoc('isim:tb').view; v.state.rows[0].radix = 'hex'; v.redraw(); });
+    // (once its first frames are drawn: a change is one from the waves drawn)
+    await page.eval(async () => {
+      const v = window.SilinxApp.findDoc('isim:tb').view, frame = () => new Promise((r) => requestAnimationFrame(r));
+      for (let i = 0; i < 3; i++) { v.redraw(); await frame(); }
+      v.state.rows[0].radix = 'hex'; v.redraw();
+    });
     await page.waitFor((f) => window.Silinx.project && fetch(`/api/projects/${window.Silinx.project.name}/file?path=${encodeURIComponent(f)}`).then((r) => r.ok), [`${first}/sim/tb.wcfg`], { what: 'the waves saved' });
     assert.deepEqual(await has(), [first]);
     await page.eval(() => window.SilinxApp.closeProject());
@@ -207,17 +214,21 @@ uiTest('#11301 one FPGA alone, its folder, the bench\'s src/ and the Library eac
   await put('basys2/src/esc.v', 'module \\aa/gate (input a, output y);\n  assign y = a;\nendmodule\n');
   await put('lib/counter.v', mod('lib'));
   await put('src/counter.v', mod('bench'));
+  // (the FPGA's spare, used by none of its modules; the bench's box uses the bench's own)
+  for (const f of ['basys2/src/spare.v', 'src/spare.v']) await put(f, 'module spare(input a, output y);\n  assign y = a;\nendmodule\n');
+  await put('src/box.v', 'module box(input a, output y);\n  spare u (.a(a), .y(y));\nendmodule\n');
   await page.openProject('LoneTwin');
   const files = ['basys2/src/counter.v', 'lib/counter.v', 'src/counter.v'];
   const rows = await page.waitFor(() => { const r = [...document.querySelectorAll('#hier .row')].map((x) => x.source?.file).filter((f) => /counter\.v$/.test(f ?? '')); return r.length > 1 ? r : null; }, [], { what: 'the rows of counter' });
   assert.deepEqual([...rows].sort(), files);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row[data-module="spare"]')].map((r) => `${r.dataset.key} ${r.source?.file}`).sort()), ['m:bench:box/u src/spare.v', 'm:spare basys2/src/spare.v']);
   const row = (f) => page.eval((x) => [...document.querySelectorAll('#hier .row')].findIndex((r) => r.source?.file === x), f);
   for (const f of files) {
     await page.waitFor(() => window.SilinxApp.history.settled() && !window.Silinx.actions, [], { what: 'the last command ended' });
-    await page.click('#hier .row', { index: await row(f), button: 'right' });
+    await page.click('#hier .row > .lbl', { index: await row(f), button: 'right' });
     await page.click('body > .menu-popup .mi', { text: 'Open' });
     await active(page, `file:${f}`);
-    await page.click('#hier .row', { index: await row(f), button: 'right' });
+    await page.click('#hier .row > .lbl', { index: await row(f), button: 'right' });
     await page.click('body > .menu-popup .mi', { text: 'Rename…' });
     await page.waitFor(() => document.querySelector('.dlg-overlay'), [], { what: 'Rename' });
     const said = await dialogText(page);
@@ -227,6 +238,53 @@ uiTest('#11301 one FPGA alone, its folder, the bench\'s src/ and the Library eac
   }
   assert.deepEqual(await page.eval(async () => { const { keyModule } = await import('/js/place-modules.js'); return ['aa/gate', 'basys2/counter', 'basys2/aa/gate', 'lib/counter', 'counter'].map(keyModule); }),
     [{ name: 'aa/gate', device: null }, { name: 'counter', device: 'basys2' }, { name: 'aa/gate', device: 'basys2' }, { name: 'counter', device: 'lib' }, { name: 'counter', device: null }]);
+}, { timeout: 180000 });
+
+uiTest('#11301 a module its own place does not use, another device\'s of its name used there: it has its row, the bench\'s, a device\'s', E, async (page) => {
+  const own = (w, n) => `// ${w}'s\nmodule ${n}(input a, input b, output y);\n  assign y = ~a;\nendmodule\n`;
+  const box = 'module box(input a, input b, output y);\n  spare u (.a(a), .b(b), .y(y));\nendmodule\n';
+  for (const order of [['aa', 'cc'], ['cc', 'aa'], ['cc', 'uno']]) {
+    const two = order.includes('aa'), name = `Unused${order.join('')}`;
+    await open(page, name, order, { 'src/gate.v': own('bench', 'gate'), ...(two ? { 'aa/src/spare.v': own('aa', 'spare'), 'cc/src/spare.v': own('cc', 'spare'), 'cc/src/box.v': box } : {}) });
+    const rows = await page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => /^(gate|spare)$/.test(r.dataset.module ?? '') || r.dataset.key?.startsWith('dup:')).map((r) => `${r.dataset.key} ${r.source?.file}`));
+    assert.deepEqual(rows.sort(), [...order.filter((d) => d !== 'uno').map((d) => `m:${d}:top/u ${d}/src/gate.v`), 'm:bench:gate src/gate.v',
+      ...(two ? ['m:aa:spare aa/src/spare.v', 'm:cc:box/u cc/src/spare.v'] : [])].sort(), name);
+  }
+}, { timeout: 180000 });
+
+uiTest('#11301 the test bench\'s menu in an open simulation\'s tree: Open, Rename, Remove, Source Properties and Simulate are the simulated one\'s', E, async (page) => {
+  await open(page, 'SimMenu', ['aa', 'bb', 'cc']);
+  const item = async (text) => {
+    await page.waitFor(() => !window.Silinx.actions, [], { what: 'the last command ended' });
+    await page.eval(() => {
+      const r = [...document.querySelectorAll('.isim-tree .row')].find((x) => x.getClientRects().length && x.textContent.includes('tb : top')), b = r.getBoundingClientRect();
+      r.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.x + 20, clientY: b.y + 5 }));
+    });
+    const { i } = await page.waitFor((t) => { const k = [...document.querySelectorAll('.isim-menu-item')].findIndex((e) => e.querySelector('.lbl').textContent === t); return k < 0 ? null : { i: k }; }, [text], { what: text });
+    await page.click('.isim-menu-item', { index: i });
+  };
+  const shown = (d) => page.waitFor((x) => window.SilinxApp.findDoc('isim:tb')?.title === `SSim (tb (${x}))` && [...document.querySelectorAll('.isim-tree .row')].some((r) => r.getClientRects().length && r.textContent.includes('tb : top')), [d], { what: `${d}'s simulation` });
+  for (const d of ['aa', 'cc']) {
+    await page.eval((x) => window.SilinxApp.runSimulation('tb', undefined, { device: x }), d);
+    await shown(d);
+    for (const t of ['Rename…', 'Remove', 'Source Properties…']) {
+      await item(t);
+      await page.waitFor(() => document.querySelector('.dlg-overlay'), [], { what: t });
+      const said = await dialogText(page);
+      assert.deepEqual(['aa', 'bb', 'cc'].filter((x) => said.includes(`${x}/sim/tb.v`)), [d], `${t}: ${said}`);
+      await page.dialogButton('Cancel');
+      await page.waitNoDialog();
+    }
+    await item('Open');
+    await active(page, `file:${d}/sim/tb.v`);
+    await page.eval(() => window.SilinxApp.openDoc({ id: 'isim:tb' }));
+    await shown(d);
+    await page.eval(() => { window.SilinxApp.findDoc('isim:tb').was = true; });
+    await item('Simulate');
+    await page.waitFor(() => window.SilinxApp.findDoc('isim:tb') && !window.SilinxApp.findDoc('isim:tb').was, [], { what: 'simulated again' });
+    await shown(d);
+  }
+  assert.deepEqual(await tagged(page), []);
 }, { timeout: 180000 });
 
 // (right before #11301 too: held here, not corrected)
