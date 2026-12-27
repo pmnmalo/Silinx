@@ -58,7 +58,7 @@ int main() {
 test('#1893 hls::burst_maxi: requests queued, each read or write at its cursor, the next request once one is done; co-simulated', () => {
   const sim = simulateC(BURST, { file: 'a.cpp', top: 'f' });
   assert.deepEqual([sim.ok, sim.exitCode], [true, 0]);
-  cosim(BURST, 'a.cpp', ['9 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=6 made (it accesses a memory in a branch, an access a state); #pragma HLS PIPELINE off in it turns that off'], 'f');
+  cosim(BURST, 'a.cpp', ['9 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=2 made (a dependence at this clock: the next iteration reads \'ap_burst_dst_w_l\' before this one has written it); #pragma HLS PIPELINE off in it turns that off'], 'f');
   const g = cToHdl(BURST, { file: 'a.cpp', top: 'f' });
   assert.deepEqual(g.axi.buses.map((b) => b.bundle), ['b1', 'b2']);
 });

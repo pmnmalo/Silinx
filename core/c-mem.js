@@ -151,7 +151,11 @@ export const memMethods = {
       if (mem.group) return this.hoistField(e, mem, at);   // (a member of an array of structs: its word's field, #1668)
       const i = this.hoist(e.i, at);
       if (this.hasSide(i)) this.error(e.loc, `the index of the memory '${mem.name}' must have no side effect (no ++, --, assignment or call)`);
+      // (an if's in a pipelined loop, core/c-pipeline.js's flatIf: an element read again in it, the value read, #2247)
+      const again = at.same && `${mem.name} ${JSON.stringify(i, (k, v) => (k === 'loc' || k === 'type' ? undefined : typeof v === 'bigint' ? `${v}` : v))}`;
+      if (at.same?.has(again)) return { kind: 'id', name: at.same.get(again), loc: e.loc };
       const tmp = `ap_mem_${mem.name}_${mem.reads++}`;
+      at.same?.set(again, tmp);
       this.slots.set(tmp, { kind: 'var', t: mem.t, reg: this.reg(tmp, mem.t), name: tmp });
       mem.read = true;
       // (ram_t2p: the state of the read just before, on port 1, if this address is known there, #1901)
@@ -293,7 +297,10 @@ export const memMethods = {
     const acc = { addr, ce: g, we: this.F, d: null };
     if (s.kind === 'memwrite') { acc.we = g; acc.d = this.conv(this.expr(s.v, g), mem.t).id; }
     // (ram_2p: its writes on port 1, whatever made them, a pipeline's too, #1901)
-    this.access.set(s.port || (s.kind === 'memwrite' && mem.storage === '2p') ? `${mem.name}#1` : mem.name, acc);
+    const key = s.port || (s.kind === 'memwrite' && mem.storage === '2p') ? `${mem.name}#1` : mem.name, other = this.access.get(key);
+    // (a write in each branch of an if, core/c-pipeline.js's flatIf: one access, of the branch run, #2247)
+    if (other && acc.d !== null && other.d !== null) Object.assign(acc, { addr: this.mux(g, addr, other.addr, at), ce: this.or(g, other.ce), we: this.or(g, other.we), d: this.mux(g, acc.d, other.d, mem.t) });
+    this.access.set(key, acc);
   },
   memQ(mem, k = 0) {
     const P = mem.port ?? mem.name;   // (a memory of structs': the struct's name, #1668)

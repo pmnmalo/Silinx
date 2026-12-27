@@ -3937,6 +3937,14 @@ ended, when that takes at least a tenth fewer cycles an iteration. Its copies ar
 between them, a branch, a loop or a stream in its body, or, with a warning, when they would take more multiplier blocks than the
 device has.
 
+**A branch in a pipelined loop of Silinx HLS** (#2247), pipelined by its pragma or automatically: an `if` that writes a memory in each of its
+branches makes one access of it, the address and the data those of the branch run, so the loop starts its iterations as one with
+no branch does; with `UNROLL`, its copies share the memory's ports in the same way. An element read more than once by the `if`, in its
+condition or its branches, is read once. The accesses take a state each instead, with the warning *it accesses a memory in a branch, an
+access a state*, when one way through the `if` writes a memory twice, when a branch reads a memory that the `if` writes, or an element
+whose index a branch changes, or when a branch holds a loop, a call, an array of structs or a partitioned array whose memory depends on the index.
+Its inner loops are unrolled within the limits of any other's (the device's multiplier blocks, half its LUTs), with the same warning.
+
 **A pipelined loop on a memory of structs or of whole vectors, in Silinx HLS** (#10953) takes an access of a word a state, and is
 made a pipeline of stages when the report would say that they miss the clock, when that lowers its II, or when an inner loop,
 unrolled, accesses the memory. It keeps its states when the stages would miss the clock too, at a higher II, when they would miss
