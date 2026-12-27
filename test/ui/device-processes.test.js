@@ -2,7 +2,8 @@
 // module's row in bold and the same processes as a device alone's (compared with a project of one Basys2, the rows owed left out);
 // each row its own device's: its RTL schematic, its Check Syntax, its implementation, its timing's report, its implemented design in
 // documents of their own; each step's mark its own device's, right after its name, kept when the other's source changes, read
-// from its last build when the page is loaded again. Portuguese. No warnings.
+// from its last build when the page is loaded again. Portuguese. A Zynq's list, its PS's
+// processes after its logic's, the same alone (gpio-zynq) and beside a terminal (uart-zynq). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -135,4 +136,45 @@ uiTest('#11281 a bench\'s FPGA\'s run starts with its own Check Syntax: its erro
   await page.waitConsole(/^Process "Synthesize - Yosys \(bb\)" stopped: Check Syntax found errors \(see the Errors tab\)\.$/m);
   assert.deepEqual([await marks(page, 'aa'), await marks(page, 'bb')], [{ 'Synthesize - Yosys': 'ok', 'Check Syntax': 'ok' }, { 'Synthesize - Yosys': 'err', 'Check Syntax': 'err' }]);
   assert.ok(!(await env.server.api('GET', '/api/projects/CheckPair/reports?node=bb')).available, 'nothing built');
+}, { timeout: 240000 });
+
+uiTest('#11281 a Zynq\'s logic and its processor\'s processes, the same alone and beside another; a compile\'s state its own device\'s', E, async (page) => {
+  const list = async (name, template, dev) => {
+    await makeProject(env, { name, template });
+    await page.openProject(name);
+    await page.implementation();
+    await shown(page, dev ? `impl-ps-${dev}` : 'ps');
+    return page.eval((d) => {
+      const at = (p) => document.querySelector(`#procs li[data-proc="${p}"]`), labels = (li) => [...li.querySelectorAll(':scope > ul .lbl')].map((x) => x.textContent), ps = at(d ? `impl-ps-${d}` : 'ps');
+      return { pl: labels(at(d ? `impl-top-${d}` : 'impl-top')), ps: labels(ps), row: ps.querySelector('.row').textContent.replace(/^[▾▸]/, ''), after: ps.previousElementSibling.dataset.proc };
+    }, dev);
+  };
+  const alone = await list('ZynqAlone', 'gpio-zynq', null), beside = await list('ZynqBeside', 'uart-zynq', 'zybo');
+  assert.deepEqual(beside.pl, alone.pl.filter((l) => !OWED.includes(l)));
+  assert.deepEqual([alone.ps, alone.row, alone.after], [['Compile PS Program', 'Run PS Program', 'Write PYNQ Overlay'], 'PS(Cortex-A9)', 'impl-top']);
+  assert.deepEqual([beside.ps, beside.row, beside.after], [alone.ps, alone.row, 'impl-top-zybo']);
+  // (the server's answer stood in: a run that fails, its row's state)
+  await page.eval(async () => { const { api } = await import('/js/api.js'); api.psProgram = async () => { throw new Error('stubbed'); }; });
+  await run(page, 'impl-ps-compile-zybo');
+  await page.waitConsole(/^Process "Compile PS Program \(zybo\)" failed: stubbed$/m);
+  assert.equal(await page.eval(() => document.querySelector('#procs li[data-proc="impl-ps-compile-zybo"] > .row .status')?.dataset.status), 'err');
+  // (renamed and not saved yet, #11511: the save the process starts with renames it, and it is run, and marked, under its new name; taken off: said)
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.implementation();
+  await shown(page, 'impl-ps-compile-zybo');
+  const edit = (to, row) => page.eval(async (name, r) => {
+    window.__ps = [];
+    (await import('/js/api.js')).api.psProgram = async (p, n) => { window.__ps.push(n); throw new Error('stubbed'); };
+    const d = window.SilinxApp.findDoc('circ:bench.circ.json'), m = d.circuitEditor.getModel(), zynq = (p) => p.type === 'fpga-zybo-z7';
+    d.circuitEditor.applyModel({ ...m, parts: name === null ? m.parts.filter((p) => !zynq(p)) : m.parts.map((p) => (zynq(p) ? { ...p, label: name } : p)) }, { mine: true });
+    document.querySelector(`#procs li[data-proc="${r}"] > .row`).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  }, to, row);
+  await edit('left', 'impl-ps-compile-zybo');
+  await page.waitConsole(/^Process "Compile PS Program \(left\)" failed: stubbed$/m);
+  await page.waitFor(() => document.querySelector('#procs li[data-proc="impl-ps-compile-left"] > .row .status')?.dataset.status === 'err', [], { what: 'its mark under its new name' });
+  assert.deepEqual(await page.eval(() => window.__ps), ['left']);
+  await edit(null, 'impl-ps-compile-left');
+  await page.waitConsole(/^Process "Compile PS Program \(left\)" stopped: left is no longer on the bench\.$/m);
+  assert.deepEqual(await page.eval(() => window.__ps), []);
+  assert.deepEqual((await problems(page)).filter((l) => /^WARNING/.test(l)), []);
 }, { timeout: 240000 });

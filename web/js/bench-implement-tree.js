@@ -26,6 +26,7 @@ import { designState } from './state-design.js';
 import { moduleAt } from './place-modules.js';
 import { cProcesses, isC } from './c-source.js';
 import { inLibrary, relInNode } from '/core/bench-layout.js';
+import { psTreeRows } from './zynq-ps-ui.js';
 import { psAloneName, psTopName } from '/core/project-devices.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { movedByName } from '/core/bench-device-moves.js';
@@ -81,7 +82,8 @@ const ids = () => (shownSystem()?.system?.nodes ?? []).map(n => n.id);
 const prints = new Map();
 // (the devices' names on the bench: what is kept here by them, and their open views, follow a device renamed, web/js/device-follow.js)
 const names = watchNames();
-function followNames() {
+/** What is kept by the devices' names told those of the bench as it is now (its text read again: web/js/processes.js saveAll). */
+export function followNames() {
   const moves = names.see(S.project?.name ?? null, designState.viewTexts?.[BENCH_PATH]);
   if (!moves) return;
   followHeld(moves);
@@ -171,7 +173,7 @@ function nodeProcesses(file, n, e) {
   // (a node Silinx does not program yet: its Program disabled, said why)
   const refused = unprogrammed(n, e);
   const given = e ? (e.state === 'given' && !e.build ? e.image : null) : by === 'pickit' ? n.firmware || null : null;
-  const kids = n.kind === 'fpga' ? fpgaProcesses(n) : [
+  const kids = n.kind === 'fpga' ? [...fpgaProcesses(n), ...psTreeRows(n)] : [
     // (a firmware given, made outside Silinx: nothing to build, its file said; else an Arduino's sketch compiled, a PIC24's C, #5482)
     // (a processor's Build and Program, its View Memory Report under Build, #6542)
     ...(given ? [{ id: `impl-given-${id}`, label: `Firmware: ${given.split('/').pop()}`, ico: 'process', disabled: true, title: `${id}: its firmware ${given}, made outside Silinx: nothing to build` }]

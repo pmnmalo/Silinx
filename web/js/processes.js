@@ -37,9 +37,9 @@ import { syncState } from './state-sync.js';
 import { cState } from './state-c.js';
 import { runState } from './state-run.js';
 import { systemProcesses } from './bench-processes.js';
-import { psProcesses } from './zynq-ps-ui.js';
+import { psProcesses, psTreeRows } from './zynq-ps-ui.js';
 import { systemSimulateProcesses } from './bench-simulate-ui.js';
-import { isDeviceMark, systemImplementProcesses } from './bench-implement-tree.js';
+import { followNames, isDeviceMark, systemImplementProcesses } from './bench-implement-tree.js';
 import { isFpga } from '/core/bench-constraints.js';
 import { openToolReport } from './bench-device-reports.js';
 import { systemTop, shownSystem } from './design-bench.js';
@@ -204,8 +204,9 @@ function drawProcesses() {
   const noTop = !implSys && implTop() && S.project && !flowTop(S.project);
   // (the Tasks interface's Implement: under the project, its device and its top module, #5789)
   // (its note under the device's row, as beside other devices, #11281; with no device to implement, its reason alone, #9162)
-  const noFlow = noTop && !!noFlowReason();
-  const defs = noTop ? [] : processDefs(sel, view), under = noTop ? (noFlow ? [] : [{ id: 'no-top', noTop: true }]) : defs.length ? [topDef(flowTop(S.project), defs, 'impl')] : [];
+  // (a Zynq's PS's processes after its logic's, as beside other devices, #11281; with no top module too)
+  const noFlow = noTop && !!noFlowReason(), defs = noTop ? [] : processDefs(sel, view), ps = implTop() && !implSys && S.project ? psTreeRows() : [];
+  const under = [...(noTop ? (noFlow ? [] : [{ id: 'no-top', noTop: true }]) : defs.length ? [topDef(flowTop(S.project), defs, 'impl')] : []), ...ps];
   renderProcessTree(host, implSys || (implTop() && under.length ? withMenus(hierarchyDefs(S.project, under, 'impl'), 'impl') : defs));
   if (noFlow) host.append(noTopNote());
   // (Build All and Program All, the System's, #5581's part 4: its row's menu, a bar above the tree before #5939)
@@ -373,6 +374,7 @@ export async function saveAll({ quiet = false } = {}) {
   const unsaved = [];
   for (const d of docsState.docs) if (!await flushDoc(d) && !(d.project && d.project !== S.project?.name)) unsaved.push(d.path || d.title);
   if (unsaved.length && !quiet) uiLog(`ERROR: ${unsaved.join(', ')} could not be saved: stopped, so as not to use the older ${unsaved.length > 1 ? 'files' : 'file'} on disk`, 'err');
+  followNames();   // (a device this renamed: the process asked for it goes on with its new name, before the design is read again, #11511)
   return !unsaved.length;
 }
 
