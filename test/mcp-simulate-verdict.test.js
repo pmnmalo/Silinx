@@ -5,17 +5,14 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
+import { mcpTools } from './mcp-tools.js';
 
 const tmp = await scratchEnv('silinx-mcp-simulate-verdict-');
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
-let id = 0;
-async function ok(name, args = {}) {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  assert.equal(r.isError, false, r.content[0].text);
-  return r.structuredContent;
-}
+const { ok: said } = mcpTools(handle);
+const ok = async (name, args) => (await said(name, args)).data;
 
 test('#11306 simulate and the regression give a bench the same verdict: TEST FAILED and ERROR: fail it, "0 failed" does not', async () => {
   await ok('new_project_from_example', { example: 'gates-fpga', name: 'g' });
