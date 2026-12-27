@@ -35,6 +35,7 @@ export const SYNTH_PT = {
   'indexing an array expression': 'um índice aplicado a uma expressão que é um array',
   'array slices (a part of an array of vectors) are not supported by the open synthesis': 'as fatias de um array (uma parte de um array de vetores) não são suportadas pela síntese aberta',
   'a concatenation of arrays used as a whole value': 'uma concatenação de arrays usada como um todo, não atribuída a um array',
+  'a vector converted to an array used as a whole value': 'um vetor convertido num array usado como um todo, não atribuído a um array',
   'an array of the opposite direction used as a whole value': 'um array da direção oposta usado como um todo, não elemento a elemento',
   'a constant array used as a whole value': 'um array constante usado como um todo, não elemento a elemento',
   'a constant array of strings or reals': 'um array constante de strings ou de números reais',
