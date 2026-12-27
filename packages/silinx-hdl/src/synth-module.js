@@ -42,9 +42,11 @@ const portSignals = (inst, out = new Set()) => { for (const pt of inst.ports || 
 
 // The names of a variable that several blocks share by name alone (#11183): the first one's is the signal's, each other's one of its
 // own. process -> [[signal, its name there]]
-function namesApart(procs, top, { decls, sigName, uniq, wOf }) {
+function namesApart(procs, top, { apart, decls, sigName, uniq, wOf }) {
   const names = new Map();
-  for (const [sg, ps] of ownVariables(procs, portSignals(top))) for (const p of ps.slice(1)) {
+  const own = ownVariables(procs, portSignals(top));
+  for (const sg of own.keys()) apart.add(sg);
+  for (const [sg, ps] of own) for (const p of ps.slice(1)) {
     const x = uniq(sigName.get(sg).trim().replace(/[^\w$]/g, '_'));
     decls.push(`  logic ${sgn(sg.t) ? 'signed ' : ''}[${wOf(sg.t) - 1}:0] ${x};`);
     names.set(p, [...(names.get(p) || []), [sg, x]]);
@@ -56,7 +58,7 @@ function namesApart(procs, top, { decls, sigName, uniq, wOf }) {
  *  arrays found, for the translator's values. */
 export function writeModule(ctx) {
   const {
-    design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, startWords, portOf, prefix, primDriven,
+    apart, design, name, simprim, blocks, decls, fail, funcs, isMem, isRec, nullVec, packVal, startWords, portOf, prefix, primDriven,
     prims, recursive, localName, sigName, skipProc, skipSig, stmt, tapWires, top, uniq, wOf, warnings, where, wiredDrv, setShiftMems
   } = ctx;
 
@@ -136,7 +138,7 @@ export function writeModule(ctx) {
   }
 
   const comb = mountKept({ blockOf, isMem, localName, sigName, stmt, uniq, wiredDrv });
-  const ownNames = namesApart(design.procs.filter(p => !skipProc.has(p)), top, { decls, sigName, uniq, wOf });
+  const ownNames = namesApart(design.procs.filter(p => !skipProc.has(p)), top, { apart, decls, sigName, uniq, wOf });
   let pn = 0;
   function process(p) {
     if (p.inst?.mod?.program) fail(`SystemVerilog's program '${p.inst.module}' cannot be synthesized: it belongs to a test bench`, p, p.file);   // (#8814)

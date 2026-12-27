@@ -4,6 +4,7 @@
 // functions as automatic SystemVerilog functions, or folded when they can be evaluated here. Isomorphic (no DOM, no
 // Node APIs).
 import * as V from './values.js';
+import { collectRW } from './bound-walk.js';
 import { evalE, newBudget } from './interp.js';
 import { TAB_BITS, esc, lit, sgn, signedInt } from './synth-verilog.js';
 
@@ -13,7 +14,7 @@ const SWAPPED = ['a', 'b', 'c', 'base', 'index', 'left', 'right', 'start', 'coun
 /** { call, romRef, tabulate } of toVerilog. */
 export function mountTables(ctx) {
   const {
-    name, tables, recursive, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt, uniq, wOf
+    apart, name, tables, recursive, e, e0, fail, fit, funcName, funcs, isMem, localName, packVal, sigName, startWords, stmt, uniq, wOf
   } = ctx;
 
   // ---------------- expressions of few input bits, as tables
@@ -231,7 +232,15 @@ export function mountTables(ctx) {
       const params = f.params.map(p => { fctx.locals.set(p.i, { name: `v${p.i}`, t: p.t, param: true }); return `input ${sgn(p.t) ? 'signed ' : ''}[${wOf(p.t) - 1}:0] v${p.i}`; });
       // Verilog functions return through their own name (a slot of the frame)
       if (f.retSlot != null) fctx.locals.set(f.retSlot, { name: fname, t: f.retT, param: true });
-      const body = stmt(f.body, fctx, '    ', 'fn');
+      // (a variable of the module that each block has its own of: the function's, #11324)
+      const was = new Map();
+      for (const sg of apart.size ? collectRW(f.body).writes : []) if (apart.has(sg)) {
+        was.set(sg, sigName.get(sg));
+        sigName.set(sg, `own_${was.size}`);
+        fctx.locals.set(Symbol('own'), { name: `own_${was.size}`, t: sg.t });
+      }
+      let body;
+      try { body = stmt(f.body, fctx, '    ', 'fn'); } finally { for (const [sg, x] of was) sigName.set(sg, x); }
       // the variables of the procedures inlined in the function are the function's own too
       for (const l of fctx.extraLocals || []) fctx.locals.set(Symbol('inlined'), l);
       // the local variables start at their declared values on every call
