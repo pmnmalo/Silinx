@@ -44,7 +44,13 @@ uiTest('#8225 the iCE40 boards under Show inside: each one\'s chip, a point for 
   }
   // (the iCEBreaker's chip: its I/O Pin Planning)
   await openInside(page, 'I40-pins', 'icebreaker');
-  await page.dblclick(`${ED} .circ-board-chip-body`);
+  // (a whole pixel where the chip shows between the bench's wires, the nearest to its middle: a press's place is in whole pixels,
+  // and the board is drawn small)
+  await page.dblclick(await page.eval((ed) => {
+    const b = document.querySelector(`${ed} .circ-board-chip-body`), r = b.getBoundingClientRect(), mid = [r.x + r.width / 2, r.y + r.height / 2], at = [];
+    for (let x = Math.ceil(r.left); x < r.right; x++) for (let y = Math.ceil(r.top); y < r.bottom; y++) if (document.elementFromPoint(x, y) === b) at.push({ x, y });
+    return at.sort((p, q) => Math.hypot(p.x - mid[0], p.y - mid[1]) - Math.hypot(q.x - mid[0], q.y - mid[1]))[0];
+  }, ED));
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.querySelectorAll('.doc:not([hidden]) .pp-table tr').length > 1, [], { what: 'I/O Pin Planning' });
   assert.deepEqual(await bad(page), []);
 }, { timeout: 300000 });

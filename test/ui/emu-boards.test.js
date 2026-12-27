@@ -110,7 +110,7 @@ uiTest('#2478 #8540 every board drawn on the bench by its drawing\'s module (the
 for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexys2', [826, 744], [8, 8, 4, 4]], ['s3e-starter', [860, 736], [8, 4, 5, 0]],
   ['nexys3', [900, 930], [8, 8, 5, 4]], ['atlys', [1100, 780], [8, 8, 6, 4]], ['basys3', [900, 600], [16, 16, 5, 4]], ['nexys-a7', [900, 820], [16, 16, 6, 8]],
   ['s3a-starter', [820, 890], [8, 4, 5, 0]], ['mimas-v2', [900, 548], [8, 8, 6, 3]], ['s3-starter', [900, 565], [8, 8, 4, 4]],
-  ['cmod-s6', [936, 252], [4, 0, 2, 0]], ['icebreaker-vga', [1010, 493], [7, 0, 4, 0]],
+  ['cmod-s6', [936, 252], [4, 0, 2, 0]], ['icebreaker-vga', [891, 452], [7, 0, 4, 0]],
   ['ulx3s', [940, 508], [8, 4, 7, 0]], ['ulx3s-vga', [940, 508], [8, 4, 7, 0]],
   ['tangnano9k', [1100, 380], [6, 0, 2, 0]], ['tangnano9k-vga', [1100, 380], [6, 0, 2, 0]], ['tangnano20k', [806, 340], [6, 0, 2, 0]], ['tangnano4k', [895, 341], [1, 0, 2, 0]], ['tangnano1k', [871, 318], [3, 0, 2, 0]],
   ['papilio-one', [800, 782], [0, 0, 0, 0]], ['elbert-v2', [900, 634], [8, 8, 6, 3]], ['gatemate-evb', [1120, 700], [8, 0, 1, 0]], ['certus-nx-versa', [1200, 788], [8, 4, 4, 1]], ['edge-spartan6', [928, 710], [8, 16, 5, 4]],
@@ -538,8 +538,9 @@ uiTest('#3745 the iCEBreaker + PmodVGA drawn: the iCEBreaker\'s drawing, its FPG
   await emulatorOn(page, 'icebreaker-vga', 'Emu-icevga-real');
   // (the old view's PmodVGA over PMOD1A and PMOD1B, its kit's: none on the bench, its monitor in the FPGA's box)
   const g = await geometry(page);
-  assert.deepEqual([g.W, g.H], [1010, 493]);
-  assert.ok(g.power.y < 150 && g.btn_n.y > 300 && g.led0.x > 712 && g.btn0.x > 712, JSON.stringify(g));
+  assert.deepEqual([g.W, g.H], [891, 452]);
+  // (its snap-off part, from x 634, #10724)
+  assert.ok(g.power.y < 150 && g.btn_n.y > 300 && g.led0.x > 634 && g.btn0.x > 634, JSON.stringify(g));
   const xs = await artTexts(page);
   for (const t of ['PMOD1A', 'PMOD1B', 'iCEBreaker']) assert.ok(t in xs, t);
   // (its FPGA's box there, no monitor: the design wires no VGA pin; a monitor's picture: circuit-try-fpga-io.test.js's vga-fpga)
@@ -737,10 +738,10 @@ uiTest('#6755 the DE10-Lite, the DE0-CV and the DE0-Nano drawn as the real board
 
 uiTest('#2481 the iCEBreaker drawn as the real board: its parts where they are, the snap-off part on PMOD2', E, async (page) => {
   await emulatorOn(page, 'icebreaker', 'Emu-icebreaker-real', { files: { 'src/ice.vhd': ICE }, top: 'ice' });
-  // (the main board 712 x MH, the snap-off part on its right; the old view's Pmods' display and switches over it, #2517,
+  // (the main board MW x MH, #10724, the snap-off part on its right; the old view's Pmods' display and switches over it, #2517,
   // its breadboard kit's: none on the bench, TOP 0)
-  const g = await geometry(page), MW = 712, MH = 493, TOP = 0;
-  assert.deepEqual([g.W, g.H], [1010, MH + TOP]);
+  const g = await geometry(page), MW = 610, MH = 452, TOP = 0;
+  assert.deepEqual([g.W, g.H], [891, MH + TOP]);
   assert.deepEqual(await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-btn"]', '[data-part="power"]', '[data-input="bd-sw"]'].map((x) => document.querySelectorAll(`${s} ${x}`).length), at.sel), [7, 4, 1, 0]);   // (LED1..LED5, G, R; BTN_N, Button 1..3)
   // no power switch on the board (the USB powers it): the emulator's by the USB, upright, its LED the PWR LED under it
   // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)

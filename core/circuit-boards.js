@@ -332,8 +332,9 @@ const icestickVga = () => ({ ...icestick(), type: 'fpga-icestick-vga', title: 'L
 const topPmods = (list) => list.flatMap(([J, locs, dx]) =>
   [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`${J}_${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])));
 const KIT_BOARDS = [
-  kitBoard('icebreaker', '1BitSquared iCEBreaker', [[ICEBREAKER_PMOD1A, '1A', 0], [ICEBREAKER_PMOD1B, '1B', 10]].flatMap(([locs, P, dx]) =>
-    [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`P${P}${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
+  kitBoard('icebreaker', '1BitSquared iCEBreaker', [[ICEBREAKER_PMOD1A, '1A', 0], [ICEBREAKER_PMOD1B, '1B', 9]].flatMap(([locs, P, dx]) =>   // (PMOD1B 9 pitches from PMOD1A, 10 before #10724: its pins' `was`)
+    [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`P${P}${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3', undefined, undefined,
+      dx ? pmodPlace({ dx: 10, dy: 0, dir: 'h' }, row, i) : undefined])))),
   kitBoard('ulx3s', 'Radiona ULX3S', [...ulx3sHeader('J1', 0, 0, 1, [['3V3', -2], ['GND', -1], ['3V3', 7], ['GND', 8], ['GND', 16], ['3V3', 17]]),
     ...ulx3sHeader('J2', 14, 36, 35, [['3V3', 17], ['GND', 16], ['3V3', 8], ['GND', 7], ['GND', -1]]), ['5V', 36, -2, '5V', null, 'J2']]),
   kitBoard('step-mxo2', 'STEP-MXO2 V1.1', [...STEP_P1.map(([t, b], j) => [`P1_${j + 1}`, j, 0, b ?? t]), ...STEP_P2.map(([t, b], j) => [`P2_${j + 1}`, 19 - j, 6, b ?? t])]),
@@ -411,7 +412,7 @@ const realDigital = (id) => kitBoard(id, RD_TITLE[id], Object.entries(RD_PMODS[i
 // the pins it covers (a rectangle of the base part's grid, its VGA's pins in it; or several, on headers apart, #6902) and
 // the module's name
 const VGA_BOARDS = [
-  ['icebreaker-vga', 'icebreaker', { x0: 0, x1: 15, y0: -1, y1: 0 }, 'PmodVGA'],   // (the PmodVGA over both Pmods, 1A and 1B)
+  ['icebreaker-vga', 'icebreaker', { x0: 0, x1: 14, y0: -1, y1: 0 }, 'PmodVGA'],   // (the PmodVGA over both Pmods, 1A and 1B)
   ['ulx3s-vga', 'ulx3s', { x0: 0, x1: 1, y0: 0, y1: 9 }, 'VGA'],   // (J1's rows of GP0..GP7, GN0..GN7)
   ['step-mxo2-vga', 'step-mxo2', { x0: 4, x1: 13, y0: 6, y1: 6 }, 'VGA'],   // (P2_7..P2_16)
   ['machxo3-sk-vga', 'machxo3-sk', { x0: -6, x1: -1, y0: 4, y1: 5 }, 'VGA'],   // (J8_3..J8_14)
