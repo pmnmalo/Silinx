@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkUrl, redact, nameFromRepo, URL_HINT } from '../core/github-url.js';
-import { cloneText, initText, commitText, pushText, pullText, fileLines, shortCommit, changesFirst, conflictCount } from '../core/git-messages.js';
+import { cloneText, initText, commitText, pushText, pullText, fileLines, shortCommit, changesFirst, conflictCount, someFiles, overwrittenFiles } from '../core/git-messages.js';
 
 test('checkUrl: GitHub\'s https and ssh addresses only, with their hint; a Classroom invitation', () => {
   for (const [u, owner, repo] of [['https://github.com/pmnmalo/Silinx', 'pmnmalo', 'Silinx'], ['https://github.com/ds-2026/lab1-ana.git', 'ds-2026', 'lab1-ana'],
@@ -19,6 +19,21 @@ test('redact, nameFromRepo', () => {
   assert.equal(redact('git@github.com:a/b'), 'git@github.com:a/b');
   assert.equal(redact(null), '');
   assert.deepEqual(['lab1', 'lab.1', '_x', 'a'.repeat(80)].map(nameFromRepo), ['lab1', 'lab_1', 'p_x', 'a'.repeat(64)]);
+});
+
+test('#11357 the files git would not overwrite: each of its lists, the first five files and how many more', () => {
+  assert.deepEqual([[], ['a'], ['a', 'b', 'c', 'd', 'e'], ['a', 'b', 'c', 'd', 'e', 'f']].map(someFiles), ['', 'a', 'a, b, c, d, e', 'a, b, c, d, e and 1 more']);
+  const list = (head, files) => `error: ${head}\n${files.map(f => `\t${f}\n`).join('')}`;
+  const changed = 'Your local changes to the following files would be overwritten by checkout:';
+  const fresh = 'The following untracked working tree files would be overwritten by checkout:';
+  // git's answer to a switch, whole (git 2.54)
+  const git = `${list(changed, ['src/a b.vhd', 'src/ação.vhd'])}Please commit your changes or stash them before you switch branches.\n${list(fresh, ['n.txt'])}Please move or remove them before you switch branches.\nAborting\n`;
+  assert.equal(overwrittenFiles(git), `${changed} src/a b.vhd, src/ação.vhd; ${fresh} n.txt`);
+  assert.equal(overwrittenFiles(git.replace(/\n/g, '\r\n')), `${changed} src/a b.vhd, src/ação.vhd; ${fresh} n.txt`);
+  assert.equal(overwrittenFiles(list(changed, [...'abcdefgh'])), `${changed} a, b, c, d, e and 3 more`);
+  assert.equal(overwrittenFiles(`${list('Updating the following directories would lose untracked files in them:', ['src/x'])}\nAborting\n`),
+    'Updating the following directories would lose untracked files in them: src/x');
+  for (const t of ['', null, 'fatal: not a git repository\n', 'error: pathspec \'x\' did not match any file(s) known to git\n\tx\n']) assert.equal(overwrittenFiles(t), null, String(t));
 });
 
 test('the messages', () => {

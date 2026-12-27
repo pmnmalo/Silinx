@@ -115,7 +115,8 @@ const firstLine = text => {
 /** A failed command's GitError: git's line and the hint of the known cases. */
 export function explain(op, r) {
   const t = `${r.stderr}\n${r.stdout}`;
-  const line = firstLine(r.stderr || r.stdout);
+  const kept = overwrittenFiles(r.stderr), line = kept || firstLine(r.stderr || r.stdout);
+  const again = DID[op]?.again || 'try again';
   const hint =
     /\[rejected\]|non-fast-forward|fetch first|Updates were rejected/.test(t) ? 'GitHub has commits that this project does not: Pull first, then Push again.'
     : /Authentication failed|could not read Username|terminal prompts disabled|Permission denied \(publickey|Invalid username or password|The requested URL returned error: 40[13]/.test(t)
@@ -123,7 +124,8 @@ export function explain(op, r) {
     : /Repository not found|repository '.*' does not exist|does not appear to be a git repository|returned error: 404/.test(t) ? 'Check the repository\'s address, and that your GitHub account can see it.'
     : /Could not resolve host|unable to access|Connection timed out|Network is unreachable/.test(t) ? 'GitHub could not be reached: check the network.'
     : /Please tell me who you are|Author identity unknown|empty ident name/.test(t) ? 'Tell git who you are, once: git config --global user.name "Your Name" and git config --global user.email you@example.com.'
-    : /would be overwritten by merge|Please commit your changes or stash them/.test(t) ? 'Commit your changes first, then Pull.'
+    : /Your local changes to the following files/.test(kept || '') || /Please commit your changes or stash them/.test(t) ? `Commit your changes first, then ${again}.`
+    : kept ? `Commit these files, or move or delete them, then ${again}.`   // (new ones, only in the folder)
     : /refusing to merge unrelated histories/.test(t) ? 'This project and the GitHub repository have no commit in common: open the repository with Open from GitHub Repository… instead.'
     : /couldn't find remote ref|no such ref was fetched/.test(t) ? 'The GitHub repository has nothing on this branch yet: Push first.'
     : /Not possible to fast-forward/.test(t) ? 'Pull merges GitHub\'s commits with yours; check git\'s pull.ff setting.'
@@ -182,7 +184,7 @@ export async function needRepo(name) {
 // the tools' outputs and Silinx's .gitignore (core/git-ignore.js, the browser's back end's too)
 import { GLOBS, EXCLUDE, isOutput, isOwn, isWriteTemp, WRITE_TEMP, GITIGNORE } from '../core/git-ignore.js';
 import { byPath } from '../core/git-compare.js';
-import { notText } from '../core/git-messages.js';
+import { notText, overwrittenFiles } from '../core/git-messages.js';
 import { repoConfigProblem } from './git-repo-config.js';
 import { parseDescription } from '../core/project-json.js';
 export { GITIGNORE };

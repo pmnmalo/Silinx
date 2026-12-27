@@ -53,6 +53,38 @@ test('another project\'s changes not committed refuse a switch and a merge; they
   sh(ws, 'checkout', '--', rel);
 });
 
+test('#11357 the files changed in another project: the first five named, and how many more', async () => {
+  const dir = path.join(ws, 'b', 'src'), names = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7'];
+  for (const n of names) fs.writeFileSync(path.join(dir, `${n}.txt`), `${n}\n`);
+  sh(ws, 'add', 'b/src');
+  await assert.rejects(G.gitSwitch('a', 'bad'), {
+    message: 'the repository has 7 change(s) not committed outside the project (b/src/f1.txt, b/src/f2.txt, b/src/f3.txt, b/src/f4.txt, b/src/f5.txt and 2 more)', status: 409 });
+  sh(ws, 'reset', '--quiet', '--', 'b/src');
+  for (const n of names) fs.rmSync(path.join(dir, `${n}.txt`));
+  assert.equal(sh(ws, 'status', '--porcelain'), '');
+});
+
+test('#11357 a new file of another project that the branch has too: named by a switch and by a merge, nothing changed', async () => {
+  // the branch 'notes': a file of 'b' that 'main' has not
+  sh(ws, 'switch', '--quiet', '-c', 'notes');
+  fs.writeFileSync(path.join(ws, 'b', 'notes à parte.txt'), 'theirs\n');
+  sh(ws, 'add', 'b');
+  sh(ws, 'commit', '--quiet', '-m', 'Notes');
+  sh(ws, 'switch', '--quiet', 'main');
+  const f = path.join(ws, 'b', 'notes à parte.txt'), head = sh(ws, 'rev-parse', 'HEAD');
+  fs.writeFileSync(f, 'mine\n');
+  await assert.rejects(G.gitSwitch('a', 'notes'), {
+    message: 'git switch: The following untracked working tree files would be overwritten by checkout: b/notes à parte.txt',
+    hint: 'Commit these files, or move or delete them, then Switch Branch….', status: 400 });
+  await assert.rejects(G.gitMerge('a', 'notes'), {
+    message: 'git merge: The following untracked working tree files would be overwritten by merge: b/notes à parte.txt',
+    hint: 'Commit these files, or move or delete them, then Merge Branch….', status: 400 });
+  assert.equal(sh(ws, 'symbolic-ref', '--short', 'HEAD'), 'main');
+  assert.equal(sh(ws, 'rev-parse', 'HEAD'), head);
+  assert.equal(fs.readFileSync(f, 'utf8'), 'mine\n');
+  fs.rmSync(f);
+});
+
 test('a switch the import gate refuses is undone: on its branch again, the files as they were, the other project untouched', async () => {
   const f = B_FILE(), b = fs.readFileSync(f, 'utf8');
   const head = sh(ws, 'rev-parse', 'HEAD');
