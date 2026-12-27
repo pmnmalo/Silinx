@@ -85,7 +85,7 @@ function writeElf(orig, codes, texts, line, syms) {
   return out;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === import.meta.filename) {
   const [input, source, dir] = process.argv.slice(2);
   if (!dir) { console.error('usage: node scripts/xc16-fixture.mjs <XC16\'s ELF> <its source name> <out folder>'); process.exit(2); }
   const r = xc16Fixture(new Uint8Array(fs.readFileSync(input)), source);
