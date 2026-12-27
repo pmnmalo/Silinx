@@ -69,7 +69,7 @@ A test is hidden unless it has `"visible": true`. Each test is worth `points` (1
   - Where the reference's output is X or Z, it is not compared.
   - The reference runs on its own: it is never compiled with a submission.
 - **testbench**: the teacher's test bench, simulated with the submission. It passes when all of these hold:
-  - it reports no error or failure;
+  - it reports no error or failure, and prints no line of its own that says so (`ERROR: …`, `TEST FAILED`);
   - it prints its `done` message (when it has one) from its own files;
   - the submission does not stop the simulation itself.
 - **synthesis**: the open synthesis (Yosys, then Place & Route for the slices) on the exercise's `device` (the

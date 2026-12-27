@@ -14,6 +14,7 @@ import { compile, elaborate } from './compile.js';
 import { primitiveSources, loadPrimitives } from './unisim-lazy.js';   // (#7107)
 import { Simulator } from './simulator.js';
 import { toBin } from './values.js';
+import { runFailures } from './bench-verdict.js';
 import { parseUcf } from '../packages/silinx-fpga/src/parts.js';
 import { inDevice } from './import-source.js';
 
@@ -233,7 +234,7 @@ export const CHECKS = {
       }
       const lines = log.map(e => e.text);
       for (const p of c.messages || []) if (await firstOf(p, lines, io) < 0) out.push(`the simulation printed nothing like '${p}'`);
-      if (!c.errors) for (const e of log.filter(e => e.kind === 'error' || e.kind === 'failure').slice(0, 3)) out.push(`the simulation reported an error at ${e.time / 1000} ns: ${e.text}`);
+      if (!c.errors) for (const e of runFailures(log).slice(0, 3)) out.push(`the simulation reported an error at ${e.time / 1000} ns: ${e.text}`);
       return out;
     },
   },

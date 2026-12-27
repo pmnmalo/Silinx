@@ -3826,8 +3826,18 @@ The **regression** (`core/regression.js`) runs every check of a project in one r
 random one once per seed; its proof), then every other test bench of the project once (a module with no ports of a
 simulation file), on the simulation view's sources, Accellera's UVM library before them when a test bench uses it, as Simulate's, each test
 bench compiled with it only when its hierarchy uses it (#9117) (#9113: a UVM
-test bench is a test bench as any other, its `UVM_ERROR`s its failures). A test bench **passes** when it ends with no error, no failed
-assertion and no line of its own the console shows as an error (a printed `ERROR: …` or a note saying it, #8709); it **ends** when it finishes (`$finish`, `std.env.finish` or `stop`), when nothing is left to happen, or when it
+test bench is a test bench as any other, its `UVM_ERROR`s its failures). A test bench **fails** (#11306, `core/bench-verdict.js`, the
+one judgement of a test bench's run: the regression's, the mutation check's, MCP `simulate`'s `failed`, an exercise's `testbench` test's
+and a lab's `simulate` check's) when its run has any of these:
+
+- an error or a failed assertion of the simulator (VHDL's `severity error` or `failure`, `$error`, `$fatal`);
+- a printed line or a note the console shows as an error (`ERROR: …`, #8709);
+- a printed line or a note that begins with `TEST FAILED` (the Test Bench Wizard's) or `VERIFY FAILED` (a counterexample's), in
+  capitals, after nothing but spaces or a banner's marks (`*** TEST FAILED ***`). It does not count when a count of none follows
+  (`TEST FAILED: 0`, `TEST FAILED: 0 of 8`), nor when the words come later in a line; `0 failed` and "failed" in a sentence are no failure;
+- a report of `UVM_ERROR` or `UVM_FATAL` (not its count in UVM's summary, `UVM_ERROR :    0`).
+
+A test bench **passes** when it ends with none of them; it **ends** when it finishes (`$finish`, `std.env.finish` or `stop`), when nothing is left to happen, or when it
 says its end message (its item's `end`, else "Simulation finished OK" or "TEST PASSED", the examples' and the Test Bench
 Wizard's, its clock left running). It **does not finish** when it is still running at its time (its item's `time_ns`, else
 100 ms simulated), at 60 s, or at 20 million time steps in a chunk of its run. A proof passes when it is proved or bounded
@@ -6161,7 +6171,7 @@ exercise.
 |---|---|
 | `vectors` | every compared output has its expected value in every row |
 | `reference` | the same, the rows being the reference's own outputs on `cycles` (1 to 100 000) rows of random inputs |
-| `testbench` | the teacher's test bench (`top`, `files`) reports no error nor failure, prints its `done` text, when it has one, from its own files, and the submission does not stop the simulation |
+| `testbench` | the teacher's test bench (`top`, `files`) does not fail (as the regression judges it, #11306), prints its `done` text, when it has one, from its own files, and the submission does not stop the simulation |
 | `synthesis` | the open synthesis takes the design within `luts`, `ffs` and `slices`, with no latch when `latches` is false and no warning, Check Syntax's too, when `warnings` is false |
 | `equivalence` | Verify Equivalence proves the top equivalent to the reference, or finds no difference in `depth` clock cycles (20; at most 1000); the report says which |
 | `check` | each of its `checks`, a guided lab's (`project`, `file`, `module`, `syntax`, `simulate`, `drawing`, `pins`), passes; `process` is refused, being the synthesis test's |

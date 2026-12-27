@@ -10,6 +10,7 @@ import { compile, elaborate } from './compile.js';
 import { primitiveSources } from './unisim.js';
 import { Simulator } from './simulator.js';
 import { fromBits, toBin } from './values.js';
+import { runFailures } from './bench-verdict.js';
 import { pattern } from './labs-check.js';
 import { portProblems } from './grade-design.js';
 
@@ -122,7 +123,7 @@ export function referenceRows(refSources, top, ports, vec, opts) {
 
 // ---------------------------------------------------------------- the teacher's test bench
 /** A test bench test: the submission's sources and the test bench's compiled together, its top simulated. Accepted
- *  when the test bench reports no error or failure, its `done` message (if any) comes from its own files, and the
+ *  when the test bench reports no error or failure (core/bench-verdict.js), its `done` message (if any) comes from its own files, and the
  *  submission does not stop the simulation; a submission's own error is a Runtime Error. `first(re, texts)`: the message's
  *  regular expression tried (core/labs-check.js `io`), in place without it. */
 export async function runTestbench(subSources, test, { files = new Map(), limits, first = null }) {
@@ -143,7 +144,7 @@ export async function runTestbench(subSources, test, { files = new Map(), limits
   if (theirs.length) return { verdict: 'RE', messages: theirs.slice(0, 3).map(e => `${e.text} ${at(e)}`) };
   const stop = sim.log.find(e => e.kind === 'note' && FINISH_RE.test(e.text) && !mine(e));
   if (stop) return { verdict: 'WA', messages: [`the design stopped the simulation ${at(stop)}`] };
-  const fails = errorsOf(sim, mine);
+  const fails = runFailures(sim.log).filter(mine);   // (what it prints of its own failure too, #11306)
   if (fails.length) return { verdict: 'WA', messages: fails.slice(0, 3).map(e => `${e.text} ${at(e)}`) };
   if (test.done) {
     const p = pattern(test.done);

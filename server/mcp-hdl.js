@@ -8,6 +8,7 @@ import * as P from './projects.js';
 import { toolError, clip, elaborateView, diagLine, diagJson, diagMessage, STR, PROJECT } from './mcp-util.js';
 import { makeMessage, messageData } from '../core/message.js';
 import { psTopped, systemOnBench } from '../core/project-devices.js';
+import { runFailed } from '../core/bench-verdict.js';
 import { designSize, svInVerilogFiles } from '../core/hdl-check.js';
 import { parseTime, parseValue } from '../core/ssim-values.js';
 import { findSignalIn, injectForceIn } from '../core/ssim-forces.js';
@@ -350,7 +351,7 @@ export const HDL_TOOLS = [
         const changes = w ? w.t.map((t, i) => [t / 1000, fmt(s, w.v[i])]) : [];
         sigs[n] = { width: V.isSvType(s.t) ? null : s.t?.w ?? null, final: changes.length ? changes.at(-1)[1] : null, changes: changes.slice(-Math.max(1, maxChanges)), totalChanges: (w?.dropped || 0) + changes.length };
       }
-      const failed = st.finished === 'error' || log.some(l => l.kind === 'error' || l.kind === 'failure');
+      const failed = runFailed(log, st.finished);   // (as the regression judges it, #11306)
       const stopped = `Simulation of <${mod}> stopped at ${st.now / 1000} ns${st.finished ? ` (${st.finished})` : sim.stopped ? ` (${sim.stopped.file}:${sim.stopped.line})` : ''}.`;
       const limitLine = limit === 'time' ? `WARNING: the simulation stopped at its time limit (${timeoutS} s), before ${timeNs} ns: a shorter time_ns, or a longer timeout_s (at most ${SIM_LIMITS.maxTimeoutS}).`
         : limit === 'steps' ? `WARNING: the simulation stopped at its limit of ${nth(SIM_LIMITS.steps)} time steps, before ${timeNs} ns: a shorter time_ns.` : null;
