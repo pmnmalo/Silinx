@@ -544,6 +544,19 @@ viewer of its own:
   asks at once, File Changed on Disk.
 - A toast only says an action was done, carrying its Undo when it can be undone.
 
+## Git's commands and marks
+
+What the commands do is in [PROJECT.md](PROJECT.md#git-and-github); how they show:
+
+- The same items, in the same words, in the File menu, under *Git* in the project's menu and in the Collaboration tab
+  (`gitMenuItems` of `web/js/git.js`): a new command is added there, once.
+- A row of the Design pane with a changed file has one mark, the strongest of its files': `C` in conflict, `N` new, `M` changed. A
+  deleted file (`D`) has no row: it is in *Changes…*, which lists the conflicts first and follows the changes while it is open.
+- A status that cannot be read is read again by itself, its failure said once, and only when it lasts; the commands are disabled until it is read.
+- A failure is an `ERROR` line with git's own words, then a `Hint:` line saying what to do. What is wrong in a dialog's field is
+  said beside it.
+- A question whose answer loses something (Replace Project, Sign out of GitHub) has *Cancel* as its primary button.
+
 ## The class's page
 
 A class followed (#9238, the maintainer's decision, 2026-12-23) is not a document: it is Silinx at `#class`, in a browser tab

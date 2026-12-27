@@ -632,7 +632,7 @@ a project with no repository, Store Project in a GitHub Repository… and Open f
 - **New Branch…, Switch Branch… and Merge Branch…** (the Collaboration tab, which shows the branch; the same menus):
   each person of a group works on a branch of their own, and Merge Branch… merges another person's branch into theirs
   as Pull does (a drawing by its objects, a file by its lines, the same objects or lines chosen in the merge view),
-  with a merge commit. Switch and Merge need the changes committed first.
+  with a merge commit when both have commits of their own. Switch and Merge need the changes committed first.
 - **The Design pane** marks what changed (M) or is new (N) since the last commit; **Changes…** (the Collaboration tab,
   before History…; the Git menus) lists every changed file in a window, deleted ones (D) too, the files in conflict (C)
   first, and a click compares a file with the last commit; the window follows the changes while it is open.
@@ -664,7 +664,7 @@ In the browser edition the same commands go through GitHub's API (there is no gi
   site has Silinx's sign-in relay, it gives a code to enter at github.com/login/device; elsewhere, it asks for a
   fine-grained personal access token of yours (github.com/settings/personal-access-tokens/new: the repositories to
   open, Contents read and write; Actions and Commit statuses read-only for GitHub Checks, which then reads the
-  workflows' jobs: GitHub's Checks themselves, with a Classroom test's verdict, need a classic token or the sign-in's code). The sign-in is kept in this browser only, and **Sign out of GitHub** forgets it.
+  workflows' jobs: GitHub's Checks themselves, with a Classroom test's verdict, need a classic token or the sign-in's code). The sign-in is kept in this browser, or in this tab until it closes when you untick *Remember me*, and **Sign out of GitHub** forgets it.
 - **Commit and Push…** commits and pushes in one step. A commit GitHub rejects (someone pushed meanwhile) says to
   pull first.
 - **Store Project in a GitHub Repository…** takes an empty GitHub repository (make it at github.com/new); the first commit is the

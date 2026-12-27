@@ -1514,6 +1514,27 @@ copy; when that fails too, the copy is kept and the error says where. What is in
 where holding it is a copy, a file that cannot be copied (a full disk) is deleted all the same, its bytes held in memory
 until then; a folder, or a file deleted to the `.trash`, is refused and stays.
 
+## Autosave
+
+A document with changes is saved on its own (`web/js/documents.js`): there is no Save command, and *Ctrl+S* only saves the
+document in front at once.
+
+- **When:** 0.8 seconds after its last edit, each edit starting the wait again. Its tab is marked until it is saved.
+- **One save at a time per document:** a save asked for while one is on its way waits for it, and an edit made meanwhile is
+  saved next, so the file ends with the last text.
+- **A save that fails** (a full disk, a server that does not answer) keeps the changes in the editor and is tried again every
+  3 seconds, or at the next edit's save. It is said once, not at every try, `ERROR: cannot save <file>: <why>. Your changes are
+  kept and saved as soon as it is possible again.`, and so is its end, `<file> saved.`
+- **A save that is refused** because another program or another tab changed the file is not tried again by itself: the
+  question *File Changed on Disk* is asked ([SPECIFICATION.md](SPECIFICATION.md#file-changed-on-disk)).
+- **What uses the project's files saves every open document first** (a process, a commit, a pull, an export, a rename): when one cannot be
+  saved it stops, naming it, `ERROR: <file> could not be saved: stopped, so as not to use the older file on disk`.
+- **Closing a tab** saves its document first. One that cannot be saved is asked about, *Close it and lose the unsaved
+  changes?*, and No keeps it open. Leaving a project does the same for each of its documents.
+- **Closing or reloading the page** while a document has changes not saved yet shows the browser's own question; Silinx
+  does not save as the page goes.
+- **Never into another project:** a document writes in the project it was opened in only. A project followed live saves nothing.
+
 ## Files changed outside Silinx
 
 The open project's files changed on the disk by another program (an editor, a Git command outside Silinx, a
@@ -1761,6 +1782,92 @@ its own, in the class's page (`web/js/collab-class-page.js`) or by the MCP's `fo
 - **A row's last activity:** a change of the project's files, drawings or settings, another document or line in front of
   the student, their open documents, selection or runs. What a join brings is none, since when it changed is not known;
   neither is a simulation or Try it, which run on with nobody there.
+
+## Git and GitHub
+
+A project can live in a GitHub repository. Its commands are in the File menu, under *Git* in the menu of the project's row in
+the Design pane, and in the Collaboration tab; the MCP's `git` does the same by the same functions. All but the first two below
+are disabled until the project is in a repository. Three back ends, the same commands and messages:
+
+- **the local server**, through the system's git (`server/git.js`), which signs in with its own credentials (GitHub's command
+  line, Git Credential Manager, an SSH key): Silinx never asks for, keeps or logs a password or a token;
+- **the local server with `SILINX_GIT=github`**, through GitHub's API with the token of `GH_TOKEN` (or `GITHUB_TOKEN`), for a computer with no git;
+- **the browser edition**, through GitHub's API with the user's sign-in.
+
+`SILINX_GIT=off` turns git off: no command in the interface, every route and tool refused.
+
+The repository is the project's folder, or the workspace's when that is a clone holding several projects, never one above it. Its
+address is on github.com only, by https or ssh. The system's git runs with no prompt, no hook, no submodule
+and no filter of git-lfs; a repository whose own configuration has a setting that a plain clone would not have is refused, and the
+setting named. Only the project's own files are committed: never the tools' outputs (`build/`, `*.bit`…) nor `.silinx/`,
+whatever `.gitignore` says. A hidden file of the repository (`.github`, `.vscode`) stays in it, out of the project's folder.
+
+What each command changes, asks and refuses:
+
+- **Open from GitHub Repository…** clones a repository as a new project, untrusted, and opens it. The user's repositories are
+  listed, the last pushed first, and any address can be typed. The root must hold `silinx.json`, and the files pass the
+  import gate; else nothing is made. A project of that name already there is asked about: *Open* (*Open and Pull* for a clone
+  of the same repository), *Replace*, *Keep Both* under another name, or *Cancel*. Replace names what would be lost
+  (changes not committed, commits not pushed, a project in no repository) and asks again. The old project is removed
+  only once the clone is made and checked: it goes to the workspace's `.trash`, but from the browser's own storage it is deleted.
+- **Store Project in a GitHub Repository…** makes a repository, on the branch `main`, and writes a `.gitignore` when there is none. The
+  GitHub address is optional, and can be given later; one already there is not replaced. Through GitHub's API it is required and
+  the repository must be empty: the first commit is the project's.
+- **Commit…** lists the changes and asks for a message (required, 10,000 characters at most); every change is committed. With
+  nothing changed there is nothing to commit. Through GitHub's API it is **Commit and Push…**: one step, and a commit
+  that GitHub rejects, its branch having moved, changes nothing here: Pull first.
+- **Push to GitHub** sends the branch's commits, never forced. Rejected when GitHub has commits that the project does not: Pull
+  first. The browser edition has none.
+- **Pull from GitHub** merges GitHub's commits, never a rebase. A file changed on both sides is merged by itself where the changes are apart: a drawing by
+  its objects, its HDL made again, any other text by its lines. For the same object or lines the user chooses (*Mine* or *Theirs*; for
+  lines also *Both*, or the text written) and the pull is made again with the choices. A drawing that the choices leave invalid is refused.
+  A file deleted on one side and changed on the other, or one that is not text, cannot be chosen. Until every conflict is
+  resolved nothing is pulled: the files stay as they were, with no conflict marks. With the system's git, changes not committed
+  stay when the pull does not touch their files, else it is refused, those files named (*Files changed outside Silinx*): Commit first.
+  Through GitHub's API they are merged as any change.
+- **New Branch…** makes a branch from the last commit; the project goes on it, its changes kept. Through GitHub's API the branch is
+  made on GitHub at once; with the system's git, Push sends it.
+- **Switch Branch…** makes the project's files the branch's. **Merge Branch…** merges another branch into the project's, its
+  conflicts as Pull's. Both are refused with changes not committed, in the project (how many is said) or in another of the same
+  repository (the files are named). Through GitHub's API a merge is pushed at once.
+- **Changes…** lists the files changed since the last commit, and **History…** the commits, the newest first. A file opens as it was
+  in a commit, read only. *Compare* shows a file against the last commit, a commit against its first parent, or two ticked commits, the older on the
+  left: a drawing by its objects, any other text by its lines; a binary file is neither shown nor compared.
+- **Submit as Pull Request…** hands the branch in to the repository the project's was forked from, or with no fork to its default branch.
+  Everything must be committed and pushed first, and the dialog says who can read it. A branch has one pull request open: a push
+  updates it, and none is made twice. When the sign-in cannot make it, the console gives GitHub's own page, filled in.
+  Silinx never merges, closes or edits one.
+- **GitHub Checks** says what GitHub's workflows said of the last commit pushed. A fine-grained token cannot read the checks: their jobs'
+  results are given instead, without the tests' verdicts, and it is said.
+
+An untrusted project stays untrusted, whatever a pull, a switch or a merge brings, and what they bring passes the import gate: a refused
+file undoes the command. What they do to the open documents is in *Files changed outside Silinx*.
+
+**The sign-in of the browser edition** (*Sign in with GitHub…*): a public repository opens without it. GitHub's code to enter on its page where the site
+has a sign-in relay, else a fine-grained token pasted, checked with GitHub before it is kept. The code asks for the public
+repositories and the gists, the private ones only when ticked. It is sent to GitHub only, and kept in this browser, or in this tab
+until it closes when *Remember me* is unticked; a `Silinx.html` opened from the disk always keeps it in its tab only. *Sign out of
+GitHub* asks first, forgets it here, and says where to revoke it on GitHub.
+
+**The MCP's `git`** differs in this: `init` sets only a remote that the user's settings name (`mcp.remotes`), and a project that the MCP cloned is pushed
+only to one of them. A project of the clone's name is an error unless `if_exists` says what to do, and one with changes nowhere else is replaced only
+with `discard_changes`. Conflicts are named with their ids and chosen with `resolve`. It never signs in or out.
+
+## Check for Updates
+
+*Help ▸ Check for Updates…* says whether a newer Silinx is out; it installs nothing. The MCP has no such tool.
+
+- **On the published site** (the release's and `dev/`) the page is compared with the one the site now serves, its
+  `version.json`: GitHub is not asked. When they differ, *Reload* gets the new one.
+- **In the application and a downloaded `Silinx.html`** GitHub's latest release of Silinx is asked for; the repository's other
+  releases (its packages'), drafts and prereleases do not count. A newer one is shown with what changed since the version
+  running, its page and its downloads, linked only when their addresses are GitHub's.
+- **What is sent:** the requests alone, for the latest release (`api.github.com`) and, when it is newer, its changelog
+  (`raw.githubusercontent.com`). Nothing of the user or their projects.
+- **At start-up** it is checked too, unless *Help ▸ Check for Updates at Start-up* is off (on by default, remembered by the
+  browser). The dialog opens only for a newer version, else one line in the console says it is up to date. GitHub's answer
+  is kept for an hour, and a failure for 10 minutes; a failure at start-up shows nothing.
+- **By hand** GitHub is asked each time, and *Refresh* asks again. A failure is said in the dialog, with the address of the releases.
 
 ## HTTP API (server/)
 
