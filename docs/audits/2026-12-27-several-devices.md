@@ -36,9 +36,10 @@ vários dispositivos iguais, com os mesmos nomes em tudo, não se confundem nos 
 6. **Uma placa copiada escreve no ficheiro de pinos da original** (#11299).
 7. **Duas placas iguais trocam-se ao programar**, quando um dispositivo recebe o nome que era do outro (#11295).
 
-A maior parte tem uma de três causas (secção 2). A versão 16.0.3 já tem sete das nove graves, no que
-foi visto lá, a #11301 inteira; a #11287 e a #11302 não foram vistas. O que muda na 16.1 é que dois
-dispositivos podem passar a ter módulos com o mesmo nome criados na própria aplicação: a #11301 aparece mais.
+A maior parte tem uma de três causas (secção 2). A versão 16.0.3 já tem oito das nove graves, no que
+foi visto lá, a #11301 e a #11302 incluídas; a #11287 não foi vista. O que muda na 16.1 é que dois
+dispositivos podem passar a ter módulos com o mesmo nome também pelo New Source, pelos assistentes e pelo Rename (na 16.0.3,
+pelo Import Source ou escrevendo no editor): a #11301 aparece mais.
 
 ---
 
@@ -112,8 +113,9 @@ right: only the latency shown and simulated is not.
 
 Version 16.0.3 has #11285, #11286, #11292, #11295, #11296, #11297, #11299 and #11301 too: there I/O PINS, Open, Rename, Remove,
 Source Properties, Edit Symbol and Check Syntax were run on screen, and Move to Library moves the other device's module, which
-`main` refuses. It refuses a second module of one name in New Source (tried through the MCP server), which `main` allows (#9242):
-equal names, and so #11301, are more likely in 16.1. The others were not run on it. Every command, view and tool that finds a
+`main` refuses. Both steps of #11302 do the same there, on screen. Equal names can be made in it by Import Source and by typing
+the name in the editor; New Source, Block Memory and Rename refuse them, and `main` allows them (#9242): equal names, and so
+#11301, are more likely in 16.1. The others were not run on it. Every command, view and tool that finds a
 module by its name alone, with its file and line, is listed in a comment of #11301.
 
 **To be decided**: what a copied device is (#11299), which folder a new source goes to (#11291), and one menu for an FPGA's
