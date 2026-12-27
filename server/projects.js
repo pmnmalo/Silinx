@@ -736,7 +736,7 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
       after: () => readProject(name),
       save: pj => writeProjectUnlocked(name, pj),
       movable: async moves => (await import('./device-builds.js')).movable(name, moves),
-      devicesMoved: async moves => (await import('./device-builds.js')).moveDeviceBuilds(dir, moves),
+      devicesMoved: async moves => (await import('./device-builds.js')).devicesMoved(dir, await readProject(name), name, moves),
     }, rel, data, text, { ifMatch });
   });
   if (!inBuild) changed(name);

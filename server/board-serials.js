@@ -8,6 +8,7 @@
 // device (core/bench-usb.js withSerials). A test run whose configuration folder is the user's own keeps them in memory
 // (server/config-records.js, as server/trust-store.js's).
 import { configRecords, recordsByProject } from './config-records.js';
+import { movedByName } from '../core/bench-device-moves.js';
 
 const records = configRecords('board-serials.json', recordsByProject);
 /** A project's key: its id, else its name. */
@@ -27,4 +28,15 @@ export function setLocalSerial(pj, name, node, serial) {
     if (serial === undefined) delete own[node]; else own[node] = serial === null ? null : String(serial).trim();
     if (Object.keys(own).length) s.projects[key] = own; else delete s.projects[key];
   });
+}
+
+/** The project's bench written with its devices renamed or taken off (`moves`: core/bench-device-moves.js deviceMoves'): each
+ *  serial number follows its device, a removed one's goes, so that a device is never programmed on the board of another that
+ *  had its name (#11295). Returns what puts them back as they were, or null: none to move. */
+export async function moveLocalSerials(pj, name, moves) {
+  const key = projectKey(pj, name), was = localSerials(pj, name);
+  if (![...moves.drop, ...moves.renames.flatMap(r => [r.from, r.to])].some(n => Object.hasOwn(was, n))) return null;
+  const put = own => records.change(s => { if (Object.keys(own).length) s.projects[key] = own; else delete s.projects[key]; });
+  await put(movedByName(was, moves));
+  return () => put(was);
 }

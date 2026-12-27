@@ -5365,7 +5365,11 @@ a board connected to the computer by its USB id:
   or none (**Forget**: any board of its kind). Properties' **USB serial** shows and sets it, with **Identify…** and
   **Forget**; the MCP's `program_board` `use` and `forget`. A project's own `usb.serial` (written before, or by
   `edit_circuit`) is read when this computer has none for its device (a fallback, never migrated on its own), and taken
-  off the part when Properties stores one here;
+  off the part when Properties stores one here. It follows its device
+  (#11295, as its build does, `core/bench-device-moves.js`): a device renamed keeps its board, whatever writes the bench, two
+  devices exchanging their names too, and one removed takes its serial number away, so that a device is never programmed
+  on the board of another that had its name before; brought back by an Undo, it has none: its board is asked for again when
+  several of its kind are connected;
 - a device with a serial number takes its board; the others a board of their ids that no other device could take (a Nano
   that can only be the CH340 leaves the Uno its ATmega16U2);
 - a device whose stored board is not connected never takes another of its kind silently (#8232): with one other there,
