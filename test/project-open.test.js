@@ -326,21 +326,3 @@ test('#7428 a project of format 3: the modules its devices list from outside lib
   assert.deepEqual(await openMigration(four.io), { migrated: [], removed: [], refused: null, moved: 'Project "L4": its description in format 6, what it is (its top, profile, board and device) read from its bench, bench.circ.json, its version before kept.' });
   assert.deepEqual(four.log, ['version', 'silinx.json']);
 });
-
-test('#11281 a project of today whose silinx.json has its logic analyzer\'s settings: moved to its device\'s part as it opens; once, never over the part\'s own, not of several devices', async () => {
-  const cap = { probes: ['count'], clock: 'clk', depth: 16, pre: 2 }, other = { ...cap, depth: 64 };
-  const part = (label, more = {}) => ({ id: `F_${label}`, type: 'fpga-basys2', x: 0, y: 0, label, module: 'top', ...more });
-  const open = async (...parts) => {
-    const texts = { [BENCH_PATH]: JSON.stringify({ name: 'bench', parts, wires: [] }), 'basys2/top.v': 'module top; endmodule\n' };
-    const m = memIo('p', { version: 7, files: [], capture: cap }, texts, { version: 7 });
-    const r = await openMigration(m.io);
-    return { r, ...m, parts: JSON.parse(m.files[BENCH_PATH]).parts };
-  };
-  const one = await open(part('basys2'));
-  assert.equal(one.r.moved, `Project "p": its device's settings (capture) on its bench's part, ${BENCH_PATH}, its version before kept.`);
-  assert.deepEqual([one.log[0], one.parts[0].capture, 'capture' in one.io.saved], ['version', cap, false]);
-  for (const parts of [[part('basys2', { capture: other })], [part('aa'), part('bb')]]) {
-    const x = await open(...parts);
-    assert.deepEqual([x.log, x.parts.map((p) => p.capture)], [[], parts.map((p) => p.capture)]);
-  }
-});

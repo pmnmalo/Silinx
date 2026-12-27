@@ -206,6 +206,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): hold the board's BOOTSEL button while you plug in its USB cable, then copy (\S+) to the RPI-RP2 drive that appears: the board starts the program\.$/, '$1: mantenha premido o botão BOOTSEL da placa enquanto liga o seu cabo USB, depois copie $2 para a unidade RPI-RP2 que aparece: a placa começa o programa.'],
   [/^([A-Za-z]\w*): the program takes the place of the board's MicroPython or CircuitPython, if it has one: copying that one's own \.uf2 the same way puts it back\.$/, '$1: o programa toma o lugar do MicroPython ou CircuitPython da placa, se o tiver: copiar o .uf2 desse da mesma forma repõe-no.'],
   [/^([A-Za-z]\w*): (\S+\.uf2) downloaded\.$/, '$1: $2 descarregado.'],
+  [/^([A-Za-z]\w*): its capture is not a logic analyzer's settings$/, '$1: a sua captura não são definições de um analisador lógico'],
   [/^([A-Za-z]\w*): out of date \((.+)\): its \.uf2 is its last build's$/, (m, id, w) => `${id}: desatualizado (${t(w)}): o seu .uf2 é o da sua última construção`],
   [/^([A-Za-z]\w*): its firmware (\S+): nothing to load$/, '$1: o seu firmware $2: nada para carregar'],
   [/^([A-Za-z]\w*): its firmware (\S+): its boot2's CRC-32 is wrong \((\w+)\): the bootrom would not run it$/, '$1: o seu firmware $2: o CRC-32 do seu boot2 está errado ($3): a bootrom não o executaria'],

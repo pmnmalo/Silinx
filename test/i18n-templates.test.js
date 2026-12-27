@@ -102,7 +102,7 @@ const EXAMPLES = {
   'ERROR: Serial terminal ${id}: ${missing}.': "ERROR: Serial terminal term: Web Serial is not in this browser: a real board's serial port needs Chrome or Edge (not Safari, nor the iPad).",
   'ERROR: Serial terminal ${id}: ${e.message}': "ERROR: Serial terminal term: the serial port did not close: x",
   "ERROR: Serial terminal ${id}: ${serialPortText(port.getInfo?.())} did not open: ${e.message}": 'ERROR: Serial terminal term: USB 2341:0043 did not open: x',
-  "Logic analyzer: ${pj.capture.probes.join(', ')}; ${pj.capture.depth} samples on ${captureClockText(pj.capture)}. Implement the design and program the board to capture them.":
+  "Logic analyzer: ${set.probes.join(', ')}; ${set.depth} samples on ${captureClockText(set)}. Implement the design and program the board to capture them.":
     "Logic analyzer: u_knight.count, u_knight.dir; 1024 samples on the board's clock mclk (B8, 20 ns). Implement the design and program the board to capture them.",
   "Logic analyzer: ${capture.depth} samples of ${capture.probes.map(p => p.path).join(', ')}, the trigger at sample ${capture.trigger} (${capture.takenAt}).":
     'Logic analyzer: 1024 samples of u_knight.count, the trigger at sample 512 (2026-11-29T10:00:00.000Z).',

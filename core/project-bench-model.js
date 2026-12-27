@@ -11,6 +11,7 @@ import { resolveBoard } from './devices.js';
 import { baseLang } from './bench-layout.js';
 import { deviceDir } from './import-source.js';
 import { BOARD_PARTS } from './circuit-boards.js';
+import { isFpga } from './bench-constraints.js';
 
 // the board's variant for the project's device (the Basys2's 100 or 250), none when the board has none or is not known
 function variantOf(board, device) {
@@ -67,7 +68,11 @@ export function projectBenchModel(pj, { files = [], texts = {} } = {}) {
   // (a bench-only project's System, its bench's, #6433: named after the project)
   // (its sub-circuits' devices its own, #7716: the circuits among `texts`)
   const r = readBenchModel(texts[system] ?? '', { path: system, project: p.name, circuits: circuitTexts(texts) });
-  return r.error ? { model: null, implicit: false, system, error: r.error } : { model: r.system, implicit: false, system, error: null };
+  if (r.error) return { model: null, implicit: false, system, error: r.error };
+  // (a project of before not trusted, so not migrated: its silinx.json's logic analyzer each FPGA's, as its builds had it; its
+  // opening puts it on them, core/capture-migrate.js, #11281)
+  const model = p.capture ? { ...r.system, nodes: r.system.nodes.map((n) => (isFpga(n) && !n.capture ? { ...n, capture: p.capture } : n)) } : r.system;
+  return { model, implicit: false, system, error: null };
 }
 
 /** Why a device with no board (`id` its node) has no Try it (#8049): its Try it is its chip's on its bench, with the circuit
