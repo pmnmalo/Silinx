@@ -349,6 +349,10 @@ export function mountStatements(ctx) {
       return { name: localName(fc, n.i, n.t), off: 0, len: n.t.len ?? 0 };
     }
     if (n.k === 'turn') { const b = memWords(n.a, ctx, lv); return b && !(b.words && opposed(n.a.t.elem, n.t.elem)) ? { ...b, from: n.a.t, to: n.t } : null; }
+    if (n.k === 'bitsarr' && !lv) {   // (a vector's bits, #11320)
+      const v = e(n.a, ctx), len = n.t.len;
+      return { words: Array.from({ length: len }, (_, k) => `1'((${v.x}) >> ${n.t.desc ? k : len - 1 - k})`), off: 0, len };
+    }
     if (n.k === 'acat') return catWords(n, wOf, p => { const v = e(p, ctx); return fit(v.x, v.w, v.s, wOf(n.t.elem)); }, p => memWords(p, ctx, false));
     if (n.k === 'c' && Array.isArray(n.val) && !lv) return { words: n.val.map(v => lit(packVal(v, n.t.elem), wOf(n.t.elem))), off: 0, len: n.val.length };
     if (n.k === 'aslice') { const b = memWords(n.base, ctx, lv); return b && { name: b.name, off: b.off + n.off, len: n.t.len }; }

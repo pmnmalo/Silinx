@@ -8,6 +8,14 @@ import { bitpos, psliceLo } from './interp.js';
 import { TAB_ROOT, balanced, esc, esign, lit, signedInt, synthWidth } from './synth-verilog.js';
 
 /** { S, U, e, e0, fieldOff, fit, frameCtx, isMem, isRec, localName, nullVec, packVal, sized, startWords, wOf } of toVerilog (shiftMems(): its current values). */
+// the element k, from its lowest index, of the array n, a slice of one or a conversion looked through (#11320)
+function elementOf(n, k) {
+  if (n.k === 'aslice') return elementOf(n.base, n.off + k);
+  if (n.k === 'turn') return elementOf(n.a, !!n.a.t.desc === !!n.t.desc ? k : n.t.len - 1 - k);
+  if (n.k === 'bitsarr') return { k: 'slice', base: n.a, lo: n.t.desc ? k : n.t.len - 1 - k, t: n.t.elem };
+  return { k: 'elem', base: n, index: { k: 'c', val: V.fromInt((n.t.lo ?? 0) + k, 32, true), t: { kind: 'int', w: 32, s: true } }, t: n.t.elem };
+}
+
 export function mountValues(ctx) {
   const {
     name, asSign, bin, call, constSig, decls, fail, lowBits, narrowIndex, place, placeText, posExpr, romRef, shiftMems,
@@ -221,6 +229,10 @@ export function mountValues(ctx) {
           return word(ew === 1 ? bits[0] : `{${bits.join(', ')}}`, ew, n.t);
         }
         const P = place(n, ctx, false);
+        if (!P && ['aslice', 'turn', 'bitsarr'].includes(base.k) && n.index.k === 'c' && !base.t.fields && n.t.kind !== 'array') {
+          const k = V.toNum(n.index.val) - (base.t.lo ?? 0);
+          if (k >= 0 && k < base.t.len) return e({ ...elementOf(base, k), t: n.t }, ctx);
+        }
         if (!P) fail('indexing an array expression', n);
         return word(placeText(P), wOf(t), t);
       }
@@ -267,6 +279,11 @@ export function mountValues(ctx) {
       // (an array for one of the opposite direction, #10271: whole, as its array is)
       case 'acat': fail('a concatenation of arrays used as a whole value', n); break;
       case 'turn': e(n.a, ctx); fail('an array of the opposite direction used as a whole value', n); break;
+      case 'arrbits': {   // (an array's bits as a vector, #11320: from its left)
+        const { desc, len } = n.a.t;
+        return e({ k: 'cat', parts: Array.from({ length: len }, (_, k) => elementOf(n.a, desc ? len - 1 - k : k)), t }, ctx);
+      }
+      case 'bitsarr': fail('a vector converted to an array used as a whole value', n); break;
       case 'aslice': case 'daslice': fail('array slices (a part of an array of vectors) are not supported by the open synthesis', n); break;
       // (as XST refuses an assignment inside an expression; the statement n++; is synthesized, #8809)
       case 'incdec': {

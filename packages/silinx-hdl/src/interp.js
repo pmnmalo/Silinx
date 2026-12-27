@@ -145,6 +145,9 @@ export function evalE(n, ctx) {
       });
       return n.t.desc ? out.reverse() : out;
     }
+    // (an array's bits as a vector, and back: left to right; an array is kept from its lowest index, #11320)
+    case 'arrbits': { const v = evalE(n.a, ctx); return V.withSign(V.concat(n.a.t.desc ? [...v].reverse() : v), false); }
+    case 'bitsarr': { const v = evalE(n.a, ctx); return Array.from({ length: n.t.len }, (_, k) => V.getBits(v, n.t.desc ? k : n.t.len - 1 - k, 1)); }
     case 'afill': return evalE(n.a, ctx);   // (others => v) into a slice of run-time bounds: each element
     case 'dslice': {
       const b = evalE(n.base, ctx), l = evalE(n.left, ctx), r = evalE(n.right, ctx);

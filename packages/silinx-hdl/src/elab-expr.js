@@ -19,7 +19,7 @@ import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, given
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
-import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, withLength } from './elab-sign.js';
+import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, toArray, withLength } from './elab-sign.js';
 import { bindAggregate } from './elab-aggregate.js';
 import { packedElem, packedSlice, partNode } from './elab-packed.js';
 export { packedElem, partNode } from './elab-packed.js';
@@ -790,7 +790,8 @@ function bindApply(E, e, expect, loc) {
   if (entry && entry.kind === 'func') return bindCall(E, entry, args, name, loc);
   if (entry && entry.kind === 'type') {
     const a = bindExpr(E, positional(args)[0], null, loc);
-    const t = entry.t;
+    const t = entry.t ?? (entry.unconstrained && elabType(E, { kind: 'named', name: e.name, pkg: e.pkg }, true));
+    if (t.kind === 'array' && !t.fields) return toArray(a, t, name, loc);   // (#11320)
     return fold({ k: 'conv', a, ext: a.t.s, t: t.unconstrained ? { ...a.t } : t });
   }
   if (e.pkg) throw notDeclared(name, loc);

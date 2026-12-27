@@ -15,7 +15,7 @@ import { namedTask } from './elab-disable.js';
 import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
-import { besideSigned, castSlice, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, resultType, untyped, withLength } from './elab-sign.js';
+import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
@@ -123,7 +123,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     case 'ext': return slv(arith(A(0), C(1), false, false));
     case 'sxt': { const a = A(0); return slv(arith(hasLength(a) ? castSlice(a, vecT(a.t.w, true)) : a, C(1), false, true)); }
     case 'unsigned': case 'std_logic_vector': case 'std_ulogic_vector': case 'to_stdlogicvector': case 'to_bitvector': case 'to_stdulogicvector': case 'bit_vector': {
-      const a = A(0);
+      const a = fromArray(A(0), name, loc);
       if (a.t.kind === 'int') throw new ElabError(`cannot convert an integer with ${name}(); use to_unsigned(x, n)`, loc);
       const n = conv(a, a.t.w, false);
       // (std_logic_vector(u) / bit_vector(…) keep their type mark: overloads on the type, #72)
@@ -133,7 +133,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
       if (hasLength(a)) return ofLength(n, lengthOf(a), n.t, ...(mark ? [{ ...n.t, mark }] : []));
       return mark ? { ...n, t: { ...n.t, mark } } : n;
     }
-    case 'signed': { const a = A(0); return hasLength(a) ? castSlice(a, vecT(a.t.w, true)) : conv(a, a.t.w, true); }
+    case 'signed': { const a = fromArray(A(0), name, loc); return hasLength(a) ? castSlice(a, vecT(a.t.w, true)) : conv(a, a.t.w, true); }
     case 'std_logic': case 'to_stdulogic': return A(0);
     // (strong: an L / H / W made 0 / 1 / X, #3926)
     case 'to_01': case 'to_x01': case 'to_bit': { const a = A(0), n = fold({ k: 'conv', a, ext: a.t.s, strong: true, t: a.t }); return hasLength(a) ? ofLength(n, lengthOf(a), a.t, a.t) : n; }

@@ -227,3 +227,28 @@ export function withLength(o, n, loc) {
     }
   }
 }
+
+// ---------------------------------------------------------------- conversions between arrays (#11320, IEEE 1076-1993 7.3.5)
+// whether two types are one type to a conversion's elements: bits, integers, one enumeration, one record, arrays of them
+const sameType = (a, b) => a.kind === b.kind && a.w === b.w && !!a.s === !!b.s && a.names === b.names && a.fields === b.fields &&
+  (a.kind !== 'array' || !!a.fields || (a.len === b.len && sameType(a.elem, b.elem)));
+const isBits = t => t.kind === 'logic' && !!t.scalar;
+
+/** VHDL's T(n), T (named `name`) an array type of the design: n's elements left to right, within T's bounds or, T with none, n's own.
+ *  n is an array of the same elements, or a vector where they are bits. */
+export function toArray(n, T, name, loc) {
+  const vector = n.t.kind === 'logic' && !n.t.scalar, of = n.t;
+  if (vector ? !isBits(T.elem) : of.kind !== 'array' || of.fields || !sameType(of.elem, T.elem)) throw new ElabError(`a conversion to '${name}' of a value that is no array of the same elements`, loc);
+  if (hasLength(n) || of.moving) throw new ElabError(`a conversion to '${name}' of a slice of run-time bounds is not supported`, loc);
+  const len = vector ? of.w : of.len, { left, right, desc } = of;
+  if (!T.unconstrained && T.len !== len) throw new ElabError(`a conversion to '${name}', of ${T.len} elements, of an array of ${len}`, loc);
+  const t = T.unconstrained ? { ...T, unconstrained: false, left, right, desc: !!desc, lo: Math.min(left, right), len } : T;
+  return fold({ k: vector ? 'bitsarr' : 'turn', a: n, t, loc });
+}
+
+/** The vector of the bits of n, an array of the design's, for std_logic_vector(n), unsigned(n)…; n itself if it is none. */
+export function fromArray(n, name, loc) {
+  if (n.t.kind !== 'array') return n;
+  if (n.t.fields || !isBits(n.t.elem)) throw new ElabError(`a conversion to '${name}' of a value that is no array of the same elements`, loc);
+  return fold({ k: 'arrbits', a: n, t: vecT(n.t.len), loc });
+}
