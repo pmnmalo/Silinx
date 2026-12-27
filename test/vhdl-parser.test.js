@@ -476,11 +476,14 @@ describe('concurrent statements', () => {
     assert.deepEqual(m.items[1].mech, { reject: { op: 'phys', value: 1, unit: 'ns' } });
   });
 
-  test('block statements are flattened', () => {
+  test('a block statement: a region of its own, always built (#11325)', () => {
     const m = arch(`b1 : block signal t : bit; begin t <= a; end block b1;`);
-    assert.deepEqual(m.decls.map((d) => d.name), ['t']);
-    assert.equal(m.items[0].kind, 'assign');
+    assert.deepEqual(m.decls, []);
+    assert.equal(m.items.length, 1);
+    const [b] = m.items;
+    assert.deepEqual([b.kind, b.block, b.label, noloc(b.cond), b.decls.map((d) => d.name), b.then.length, noloc(b.then[0].target), b.else], ['generate_if', true, 'b1', R('true'), ['t'], 1, R('t'), []]);
   });
+
 });
 
 // ================================================================================

@@ -6,6 +6,7 @@
 // `led[0]`). Isomorphic module.
 import { SCOPE_PROPS, scopeSettingError, scopeValue } from './circuit-scope.js';
 import * as V from './values.js';
+import { byOldName } from './util.js';
 
 /** A watched signal's value as the Watch shows it (`w` its width): a vector's bits and its hex, a bit's 0 / 1 / X; ? when
  *  unknown (#8051 phase 3d: the bench's Try it's and try_it's). */
@@ -90,10 +91,12 @@ export function withEmulatorView(pj, module, view) {
   return Object.keys(all).length ? { ...rest, emulator: all } : rest;
 }
 
-/** A saved view against the design: { watch: [choices], ch: [choice|null, choice|null], missing: [names not in it] }. */
+/** A saved view against the design: { watch: [choices], ch: [choice|null, choice|null], missing: [names not in it] }
+ *  (a VHDL block's signal by its name without the block's label too, as kept before #11325). */
 export function resolveEmulatorView(view, design) {
   const w = watchChoices(design), sc = scopeChoices(design), missing = [];
-  const watch = (view.watch || []).map((n) => w.find((c) => c.name === n) || (missing.push(n), null)).filter(Boolean);
-  const ch = ['ch1', 'ch2'].map((k) => { const n = view.scope?.[k]; if (n == null) return null; return sc.find((c) => c.name === n) || (missing.push(n), null); });
+  const find = (list, n) => list.find((c) => c.name === n) || byOldName(list, design.blocks, `${design.top?.name}.${n}`, (c) => c.full);
+  const watch = (view.watch || []).map((n) => find(w, n) || (missing.push(n), null)).filter(Boolean);
+  const ch = ['ch1', 'ch2'].map((k) => { const n = view.scope?.[k]; if (n == null) return null; return find(sc, n) || (missing.push(n), null); });
   return { watch, ch, missing };
 }

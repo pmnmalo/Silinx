@@ -21,7 +21,7 @@ async function simDesign(name, top, node = null) {   // (`node`: whose top, of s
 }
 
 // a design's signal by the name simulate takes (uut/count) and back
-// (uut/count: `/` after an instance; a generate's label is part of a name, g[0].t, g[0].u/k, #11367)
+// (uut/count: `/` after an instance; a generate's or a block's label is part of a name, g[0].t, b1.u/k, #11367)
 const simNames = new WeakMap();
 function simName(design, sig) {
   if (!simNames.has(design)) {
@@ -71,7 +71,7 @@ export async function savedWaveSignals(name, design, mod) {
   if (!path || !(await P.fileTree(name)).includes(path)) return null;
   let cfg;
   try { cfg = readWcfg(await P.readFile(name, path)); } catch { return null; }
-  const signals = placeWcfg(cfg.rows, design.signals).rows.flatMap(r => r.kind === 'group' ? r.rows : [r]).filter(r => r.kind === 'sig').map(r => simName(design, r.sig));
+  const signals = placeWcfg(cfg.rows, design.signals, design.blocks).rows.flatMap(r => r.kind === 'group' ? r.rows : [r]).filter(r => r.kind === 'sig').map(r => simName(design, r.sig));
   return signals.length ? { file: path, signals } : null;
 }
 
@@ -124,7 +124,7 @@ export const WCFG_TOOLS = [
       if (!path || !files.includes(path)) throw toolError(`no wave configuration '${file}' in the project (${files.join(', ')})`);
       let cfg;
       try { cfg = readWcfg(await P.readFile(name, path)); } catch (e) { throw toolError(`the wave configuration was not loaded: ${e.message}`); }
-      const { rows, missing } = placeWcfg(cfg.rows, design.signals);
+      const { rows, missing } = placeWcfg(cfg.rows, design.signals, design.blocks);
       const flat = rows.flatMap(r => r.kind === 'group' ? r.rows : [r]).filter(r => r.kind === 'sig');
       const warnings = missing.map(p => `WARNING: ${p} is not a signal of this design: not shown`);
       return { text: [...warnings, `Wave configuration ${path} loaded: ${plural(flat.length, 'signal')}, ${plural(cfg.markers.length, 'marker')}`].join('\n'),

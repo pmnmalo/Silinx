@@ -153,3 +153,18 @@ endmodule
   // no signals at all: none
   assert.deepEqual(w.waveSignals({ ports: [], signals: [] }), []);
 });
+
+test('#11325 the wave window\'s rows of a VHDL design whose block has a signal of the architecture\'s name: s and b1.s, each its own values', () => {
+  const text = `library ieee; use ieee.std_logic_1164.all;
+entity top is end; architecture a of top is signal s : std_logic := '0'; begin
+s <= '1' after 10 ns;
+b1: block signal s : std_logic := '1'; begin s <= '0' after 20 ns; end block;
+end;
+`;
+  const design = elaborate(compile([{ path: 'top.vhd', lang: 'vhdl', text }]), 'top'), sim = new Simulator(design), st = { rows: [], rowSeq: 1, sel: new Set() };
+  sim.start(); sim.run(30000);
+  const none = () => {}, w = mountRows({ st, sim, onOpenSource: none, updateVScroll: none, invalidate: none, renderObjects: none, forceDialog: none, isForced: none, removeForces: none, openSource: none });
+  const rows = w.addSignals(w.instSignals(design.top).map((x) => x.sig));
+  assert.deepEqual(rows.map((r) => [r.name, r.sig.path]), [['s', 'top.s'], ['b1.s', 'top.b1.s']]);
+  assert.deepEqual(w.flat().map((it) => [0, 15000, 25000].map((at) => V.toBin(w.valueOf(it, at))).join('')), ['011', '110']);
+});

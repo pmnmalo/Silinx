@@ -6,6 +6,7 @@
 // that reads the model, the bank check too, reads what the pad gets. A setting that another one replaces is said.
 import { paramInt } from './fpga/netlist.js';
 import { oneBitBusesOf } from './fpga/pack.js';
+import { instanceWithNoLabel } from './constraint-paths.js';
 import { byName, parseUcf, portAssignments, setByName, ucfPattern } from './ucf.js';
 
 const PAD_PIN = { __proto__: null, IBUF: 'I', IBUFG: 'I', OBUF: 'O', OBUFT: 'O', IOBUF: 'IO' };
@@ -66,7 +67,7 @@ const PIN = /^([A-Z]{1,2}|P)\d+$/;
 
 /** The settings that the UCF's INST statements (model.other) give the I/O buffers: [{ net, attrs, by }]; one that names none of them, nor
  *  another one of the source (placed: one with nothing to do, taken out by the synthesis), goes to `missing` (ISE stops at it, ConstraintSystem:59). */
-function fromInst(other, pads, placed, missing) {
+function fromInst(other, pads, { padCells: placed = [], labels }, missing, warnings, file) {
   const out = [], buffers = pads.map(p => ({ net: p.bit, names: namesOf(p) }));
   for (const st of other ?? []) {
     const m = /^INST\s+("[^"]*"|\S+)\s+(.*)$/i.exec(String(st).trim());
@@ -74,10 +75,15 @@ function fromInst(other, pads, placed, missing) {
     const name = m[1].replace(/^"(.*)"$/, '$1'), attrs = parseUcf(`NET "x" ${m[2]};`).netStatements[0]?.attrs;
     if (!attrs) continue;
     const re = ucfPattern(flat(name), 'i');
-    const on = buffers.filter(b => b.names.some(n => re.test(n)));
+    let on = buffers.filter(b => b.names.some(n => re.test(n)));
+    // (one in a VHDL block, with no label: #11603)
+    const inside = labels ? buffers.filter(b => b.names.some(n => re.test(instanceWithNoLabel(n, labels) ?? ''))) : [];
+    if (/[*?]/.test(name)) on = [...new Set([...on, ...inside])];
+    else if (!on.length && inside.length === 1) on = inside;
+    else if (!on.length && inside.length) { warnings.push(`${file}: "${String(st).trim()}" is not applied: ${inside.length} I/O buffers of the netlist have that name (${inside.map(b => b.names[0]).join(', ')}).`); continue; }
     for (const b of on) out.push({ net: b.net, attrs, by: `INST "${name}"` });
     const { loc, ...rest } = attrs;
-    if (!on.length && !placed.some(n => re.test(flat(n))) && (Object.keys(rest).length || PIN.test(loc))) missing.push(`INST "${name}" (${Object.entries(attrs).map(([k, v]) => said(k, v)).join(', ')})`);
+    if (!on.length && !placed.some(n => re.test(flat(n)) || (labels && re.test(instanceWithNoLabel(n, labels) ?? ''))) && (Object.keys(rest).length || PIN.test(loc))) missing.push(`INST "${name}" (${Object.entries(attrs).map(([k, v]) => said(k, v)).join(', ')})`);
   }
   return out;
 }
@@ -89,7 +95,7 @@ function fromInst(other, pads, placed, missing) {
  */
 export function withPadSettings(model, nl, { ucf = true } = {}) {
   const pads = padsOf(nl), warnings = [], missing = [];
-  const given = ucf ? [...fromSource(pads, warnings), ...fromInst(model?.other, pads, nl.padCells ?? [], missing)]
+  const given = ucf ? [...fromSource(pads, warnings), ...fromInst(model?.other, pads, nl, missing, warnings, model?.name || 'the constraints')]
     : pads.map(({ bit, k, port }) => ({ net: bit, attrs: cellPull(port, k), quiet: true })).filter(g => g.attrs.pull);
   if (!given.length) return { model, warnings, missing };
   const names = pads.map(p => p.bit);

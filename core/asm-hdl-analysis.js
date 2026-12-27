@@ -6,6 +6,7 @@
 //   analyzeModule(mod, src, lang) -> the state machine of a parsed module (throws, in user terms, when it is not one)
 import { generate } from './asm.js';
 import { lineOf, atLine, fail, stmtList, walkStmts, walkExpr, stripConv, bitsValue, lit, evalInt, vhdlCaseMap, verilogLiteralTable } from './asm-hdl-util.js';
+import { liftBlocks } from './util.js';
 import { readable } from './asm-from-hdl.js';
 import { mountLogicBodies } from './asm-hdl-bodies.js';
 import { mountSynchronisers } from './asm-hdl-sync.js';
@@ -209,7 +210,8 @@ function clockedShape(proc, lang) {
 // Module analysis: find the state register, its states, the outputs and the logic bodies
 // ---------------------------------------------------------------------------------------
 
-export function analyzeModule(mod, src, lang) {
+export function analyzeModule(unit, src, lang) {
+  const mod = liftBlocks(unit);
   const warnings = [];
   const cmap = lang === 'vhdl' ? vhdlCaseMap(src) : null;
   const orig = (n) => (cmap ? cmap.get(n) || n : n);

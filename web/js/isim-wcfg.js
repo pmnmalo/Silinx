@@ -26,7 +26,7 @@ export function mountWcfg(ctx) {
   /** A .wcfg file's configuration applied to the wave window (name: the file's, for the console). */
   function applyWcfg(text, name = 'the wave configuration') {
     const cfg = readWcfg(text);
-    const { rows: placed, missing } = placeWcfg(cfg.rows, design.signals);
+    const { rows: placed, missing } = placeWcfg(cfg.rows, design.signals, design.blocks);
     const rows = [];
     const add = (r, group) => {
       let row;

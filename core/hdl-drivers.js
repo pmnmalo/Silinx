@@ -42,28 +42,33 @@ export function signalDrivers(lib, top) {
       const map = new Map();
       // (a function's name: the items that call it, its logic made in them)
       const funcs = new Set((m.decls || []).filter(d => d.kind === 'function').map(d => d.name.toLowerCase()));
-      for (const it of m.items || []) {
-        if (it.kind === 'instance' || !it.loc) continue;
+      // (what a VHDL block has, at the block's own names, #11325: b1.s; within: the blocks around, their labels and their names)
+      const visit = (items, within) => items.forEach(it => {
+        if (it.block) { visit(it.then, [{ at: `${within[0]?.at ?? ''}${it.label}.`, names: new Set(it.decls.map(d => String(d.name).toLowerCase())) }, ...within]); return; }
+        if (it.kind === 'instance' || !it.loc) return;
         const where = { file: m.archFile || m.file, line: it.loc.line, block: it.label || `${it.kind === 'assign' ? 'assign' : 'process'}_${it.loc.line}` };
         for (const n of [...targets(it.kind === 'assign' ? { target: it.target } : it), ...(funcs.size ? calls(it, funcs) : [])]) {
-          const k = n.toLowerCase();
+          const own = n.toLowerCase(), k = `${within.find(b => b.names.has(own))?.at ?? ''}${own}`;
           if (!map.has(k)) map.set(k, []);
           if (!map.get(k).some(x => x.line === where.line)) map.get(k).push(where);
         }
-      }
+      });
+      visit(m.items || [], []);
       assigns.set(m, map);
     }
     return assigns.get(m);
   };
   return (name) => {
     const parts = String(name || '').split('.');
-    let m = mods.get(String(top || '').toLowerCase());
+    let m = mods.get(String(top || '').toLowerCase()), items = m?.items || [], at = '';
     for (const inst of parts.slice(0, -1)) {
-      const it = (m?.items || []).find(x => x.kind === 'instance' && x.name?.toLowerCase() === inst.toLowerCase());
+      const it = items.find(x => (x.kind === 'instance' ? x.name : x.block && x.label)?.toLowerCase() === inst.toLowerCase());
+      if (it?.block) { items = it.then; at += `${it.label.toLowerCase()}.`; continue; }
       m = it && instanceModule((n) => mods.get(String(n).toLowerCase()), it).mod;
       if (!m) return [];
+      items = m.items || []; at = '';
     }
-    return m ? of(m).get(parts.at(-1).toLowerCase()) || [] : [];
+    return m ? of(m).get(`${at}${parts.at(-1).toLowerCase()}`) || [] : [];
   };
 }
 

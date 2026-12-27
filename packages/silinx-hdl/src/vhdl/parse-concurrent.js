@@ -14,7 +14,7 @@ export const concurrentMethods = {
   // --- concurrent statements -------------------------------------------------
   /**
    * Parse concurrent statements until `end` / `elsif` / `else` / `when` (not consumed).
-   * Declarations found in flattened blocks are appended to `decls`.
+   * What a PSL assertion declares is appended to `decls`.
    */
   parseConcurrentItems(decls) {
     const items = [];
@@ -88,7 +88,7 @@ export const concurrentMethods = {
         case 'for': return [this.parseForGenerate(label, loc)];
         case 'if': return [this.parseIfGenerate(label, loc)];
         case 'case': return [this.parseCaseGenerate(label, loc)];
-        case 'block': return this.parseBlock(decls);
+        case 'block': return [this.parseBlock(label, loc)];
         case 'assert': return this.isPslAssert() ? this.parsePslAssert(decls, label, loc) : [this.parseConcurrentAssert(label, loc)];
         case 'with': return [this.parseSelectedAssign(label, loc)];
         case 'entity': case 'component': case 'configuration':
@@ -271,17 +271,17 @@ export const concurrentMethods = {
     }
   },
 
-  /** Block statement: flattened into the enclosing region. */
-  parseBlock(decls) {
+  /** Block statement: a region of its own (#11325), a generate that is always built (block: true, not one that a recursion may end in). */
+  parseBlock(label, loc) {
     this.expectKw('block');
     let guardExpr = null;
     if (this.acceptOp('(')) { guardExpr = this.parseExpression(); this.expectOp(')'); }
     const outerGuard = this.blockGuard;
     if (guardExpr) this.blockGuard = guardExpr;
-    try { return this.parseBlockRest(decls); } finally { this.blockGuard = outerGuard; }
+    try { return this.parseBlockRest(label, loc); } finally { this.blockGuard = outerGuard; }
   },
 
-  parseBlockRest(decls) {
+  parseBlockRest(label, loc) {
     this.acceptKw('is');
     if (this.isKw('generic') || this.isKw('port')) {
       this.warn('block generics/ports are not supported');
@@ -289,15 +289,14 @@ export const concurrentMethods = {
     }
     return this.inRegion((region) => {
       const own = this.parseDeclarativePart([]);
-      decls.push(...own);
       this.expectKw('begin');
-      const items = this.parseConcurrentItems(decls);
+      const names = declaredNames(own), items = this.parseConcurrentItems(own);
       this.expectKw('end');
       this.expectKw('block');
       if (this.isId()) this.next();
       this.expectOp(';');
-      this.checkLabels(region, declaredNames(own));
-      return items;
+      this.checkLabels(region, names);
+      return { kind: 'generate_if', block: true, label, cond: { op: 'ref', name: 'true' }, then: items, else: [], decls: own, loc };
     });
   },
 

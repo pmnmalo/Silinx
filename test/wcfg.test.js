@@ -216,3 +216,27 @@ for (const [lang, text] of [['vhdl', VHDL], ['verilog', VERILOG]]) {
     assert.deepEqual(placeWcfg([], design.signals), { rows: [], missing: [] });
   });
 }
+
+// a VHDL block's signals have its label since #11325: a configuration saved before, without it
+const BLOCKS = (body, decl = '') => elaborate(compile([{ path: 't.vhd', lang: 'vhdl', text: `library ieee; use ieee.std_logic_1164.all;
+entity s is port (i : in std_logic); end; architecture x of s is signal k : std_logic; begin k <= i; end;
+library ieee; use ieee.std_logic_1164.all;
+entity tb is end; architecture a of tb is signal c : std_logic; ${decl} begin ${body} end;` }]), 'tb');
+test('#11325 a block\'s signal by the name it had without the block\'s label: found when it is one signal\'s, else missing', () => {
+  const at = (design, ...paths) => {
+    assert.deepEqual(design.diags, []);
+    const { rows, missing } = placeWcfg(paths.map((path) => ({ kind: 'sig', path, radix: 'hex' })), design.signals, design.blocks);
+    return [rows.map((r) => [r.sig.path, r.radix]), missing];
+  };
+  const B = (l, body = '', name = 't') => `${l}: block signal ${name} : std_logic; begin ${name} <= c; ${body} end block;`;
+  const one = BLOCKS(B('b1', `u: entity work.s port map (i => t); ${B('b2', '', 'w')}`));
+  assert.deepEqual(at(one, '/tb/t', '/tb/b1/t', '/tb/w', '/tb/b1/b2/w', '/tb/u/k', '/tb/c'), [['b1.t', 'b1.t', 'b1.b2.w', 'b1.b2.w', 'b1.u.k', 'c'].map((n) => [`tb.${n}`, 'hex']), []]);
+  // (never an instance's signal by its name alone, nor one with some of its labels)
+  assert.deepEqual(at(one, '/tb/k', '/tb/b2/w', '/tb/b1/k', '/t'), [[], ['/tb/k', '/tb/b2/w', '/tb/b1/k', '/t']]);
+  assert.deepEqual(at(BLOCKS(B('b1') + B('b2')), '/tb/t', '/tb/b2/t'), [[['tb.b2.t', 'hex']], ['/tb/t']]);
+  assert.deepEqual(at(BLOCKS(B('b1'), 'signal t : std_logic;'), '/tb/t'), [[['tb.t', 'hex']], []]);
+  // in a generate: its label and index stay
+  assert.deepEqual(at(BLOCKS(`g: for i in 0 to 1 generate ${B('b1')} end generate;`), '/tb/g[1]/t', '/tb/t'), [[['tb.g[1].b1.t', 'hex']], ['/tb/t']]);
+  // no block: as before
+  assert.deepEqual(at(BLOCKS('g: if true generate signal t : std_logic; begin t <= c; end generate;'), '/tb/t'), [[], ['/tb/t']]);
+});

@@ -1,0 +1,7 @@
+In short:
+
+- **VHDL**: what a `block` declares is its own. Two blocks that declared the same name shared the last one's, with wrong values and wrong hardware, and no message. A block's signal is now `b1.s` in the waveforms.
+
+In detail:
+
+- **VHDL: a block's declarations (#11325):** signals, constants, aliases, types, functions and components of a `block` hide the architecture's in it, and are not seen by another block nor outside it, where a name that only a block declares is now an error. In the hierarchy and in the waveforms the block's signals and instances have its label, `b1.s`: a wave configuration, the Board Emulator's Watch and oscilloscope and the logic analyzer's settings saved before with its old name, `s`, still find it when one signal alone had that name; else it is missing, and said as any other. Translated to Verilog, a name of a block that is another's too has the block's label before it, `b1_s`. Converted to a schematic, a block is one HDL block, `b1`, with its declarations, where its statements were drawn one by one; two blocks with a signal of the same name were refused. In a constraints file (#11603) the Silinx toolchain finds a block's or a generate's signal by ISE's name, with no label (`s`), and by its path (`b1.s`, `b1/s`), and a block's instance by ISE's name, `b1.u`, by its path and, as before, with no label (`u`); a name that two blocks or two turns of a generate have is a warning that lists them, and none is chosen.

@@ -6,7 +6,8 @@
 // functions with a result, the numeric_std conversions. What has no translation throws Untranslatable (records,
 // packages' names, procedures, a wait in a process with a sensitivity list…). Isomorphic ES module.
 import { at, atLine, cannot, intOf, intRangeBits, reservedInVerilog, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
-import { walkItems } from './util.js';
+import { liftBlocks, walkItems } from './util.js';
+import { renameShared } from './translate-blocks.js';
 import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, byInteger, convertOf, cutInteger, factorOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
 import { arrayAssigns, arrayCompare, arrayNamed } from './translate-ver-arrays.js';
 import { chosenOf, functionsOf } from './translate-vhdl-types.js';
@@ -38,6 +39,8 @@ function typesOf(design) {
  *  architectures, its module's in Verilog (#10264; null: not known); moduleNamed(name): an entity's module, or none. */
 export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = new Map(), design = { sources: [], files: new Map() }, lastArch = () => null, moduleNamed = () => null } = {}) {
   at.line = mod.loc?.line ?? null;
+  renameShared(mod);
+  Object.assign(mod, liftBlocks(mod));   // (a unit of this translation's own; a block left with a name that is another's too is refused)
   const types = typesOf(design), used = new Set((mod.uses || []).map(u => String(u).toLowerCase()));
   const typed = [mod, ...packages.filter(p => used.has(p.name))].map(unit => ({ unit, file: design.files.get(unit) }));
   const chosen = chosenOf(typed, types);
@@ -403,6 +406,7 @@ const region = (cx, lines) => (cx.inGenerate ? lines : [`generate ${lines[0]}`, 
 // a named block (Verilog-2001 declares nothing in an unnamed one), the first one's label numbered for the others, as
 // VHDL's alternatives share it
 function generateIfV(cx, g, regs) {
+  if (g.block) cannot(`the block '${cx.spell(g.label)}' (a name that it declares is another's too)`, g);
   const base = g.label || 'gen_if';
   const out = ifGenerateBranches(g).flatMap((b, k) => {
     atLine(b);
