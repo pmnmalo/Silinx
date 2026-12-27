@@ -42,7 +42,9 @@ the code and the lessons learnt.
   Silinx toolchain, `MISTRAL_TARGETS`)
   and build with ISE with no warnings (but micro80-fpga: XST's warnings on the light8080 core's unused parts, the core kept as it is, #2544;
   and selftest-fpga on the Spartan-3E and Spartan-3A: XST's Xst:2677 on `mode_3`, the fourth state of the one-hot state machine it
-  makes of the mode register, trimmed whatever the register's attributes say, #8431). The simulation-only examples
+  makes of the mode register, trimmed whatever the register's attributes say, #8431; and isqrt-fpga, micro80-fpga and
+  selftest-fpga on the Atlys: Place:838, its switch SW7 at 1.8 V and the others at 3.3 V, as the board has them, #10539).
+  The simulation-only examples
   (`-sim`, `SIM_ORDER`: isqrt-sim, #9116) are simulated only: their test benches pass in VHDL and in Verilog, no warnings. A new
   source style or
   feature should be exercised by an example where it fits.

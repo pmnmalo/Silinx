@@ -60,6 +60,11 @@ export const S6_EXAMPLES = EXAMPLES;
 // #8028, nor fsm_extract "no", #8326, kept it from it); the Spartan-6's XST does not. Expected by test/ise/examples.test.js
 // and test/ise/xise-interop.test.js
 export const SELFTEST_S3_ISE_WARNINGS = ['WARNING:Xst:2677 - Node <mode_3> of sequential type is unconnected in block <selftest>.'];
+// ISE's one warning on the examples with the Atlys's eight switches (#10539): SW7 is on the DDR2's bank, at 1.8 V, the others
+// at 3.3 V (#10522), so their UCF gives the bus sw two I/O standards, as the board has them. The line the ISE tests read; the
+// bus's pins, which ISE lists under it, are not compared
+export const ATLYS_SW_ISE_WARNINGS = ['WARNING:Place:838 - An IO Bus with more than one IO standard is found.'];
+export const ATLYS_SW_EXAMPLES = ['isqrt-fpga', 'micro80-fpga', 'selftest-fpga'];
 // the Spartan-3E Starter Kit (#8958, its XC3S500E-FG320, the Nexys2-500's part): the seven-segment display it has not on its
 // headers J1, J2 and J4, its upper switches on its FX2 connector (#8997); built in test/examples-s3e-kit.test.js
 export const S3E_KIT_TARGETS = [{ board: 's3e-starter' }];

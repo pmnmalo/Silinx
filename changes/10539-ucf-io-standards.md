@@ -15,3 +15,5 @@ In detail:
   has no I/O standard, that it is taken as LVCMOS25, and the line to write.
 - **The examples' UCFs have them too (#10539)**, and the lab of `gates-fpga` says so in the line to add. An example on a chip
   with no board leaves out a standard the chip's family does not have.
+- **ISE's `Place:838` on the Atlys is expected (#10539)**: isqrt-fpga, micro80-fpga and selftest-fpga use its eight switches, SW7 at
+  1.8 V and the others at 3.3 V, and ISE warns of a bus with two I/O standards. The board is so; the ISE tests expect the line.
