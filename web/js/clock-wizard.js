@@ -14,6 +14,7 @@ import { resourceCount, periodNs } from '/packages/silinx-fpga/src/parts.js';
 import { clockManagerOf } from '/core/family-profile.js';
 import { identError } from '/core/modgen.js';
 import { wizard, field, replaceGuard, closeBeforeReplace, moduleElsewhere, extOfChoice, hdlOfChoice, languageNow, languageSelect } from './wizards.js';
+import { wizardDevice } from './wizard-device.js';
 import { S, app } from './app.js';
 import { cleanLoc, namedPages } from './wizard-util.js';
 import { designState } from './state-design.js';
@@ -23,16 +24,16 @@ import { takenMessage } from '/core/module-names.js';
 const mhzText = x => `${(+x).toFixed(3).replace(/\.?0+$/, '')} MHz`;
 
 // the board's oscillator (its Clock resource with a period), else 50 MHz
-function boardMHz() {
-  const b = S.devices?.boards?.find(x => x.id === S.project?.board);
+function boardMHz(pj) {
+  const b = S.devices?.boards?.find(x => x.id === pj.board);
   const r = b?.resources?.find(x => x.group === 'Clock' && x.extra?.period);
   const ns = r ? periodNs(r.extra.period) : null;
   return { mhz: ns ? Math.round(1e6 / ns) / 1000 : 50, board: r ? b.name : null };
 }
 
 // a new spec for the project's device, or the one of the module being edited
-function defaultSpec(family, manager, fin, lang) {
-  const base = { wizard: 'clock', version: 1, name: 'clkgen', lang, family, speed: S.project.device.speed, inMHz: fin, input: 'clk_in', ibufg: true, reset: 'rst', locked: 'locked' };
+function defaultSpec(family, manager, fin, lang, speed) {
+  const base = { wizard: 'clock', version: 1, name: 'clkgen', lang, family, speed, inMHz: fin, input: 'clk_in', ibufg: true, reset: 'rst', locked: 'locked' };
   if (manager === 'pll') return { ...base, outputs: [{ port: 'clk_out0', mhz: fin, phase: 0 }] };
   if (manager === 'plla' || manager === 'altera_pll') return { ...base, ibufg: false, outputs: [{ port: 'clk_out0', mhz: fin }] };
   return { ...base, div2: false, phaseShift: 0, outputs: [{ pin: 'CLK0', port: 'clk0' }] };
@@ -44,7 +45,9 @@ function defaultSpec(family, manager, fin, lang) {
  */
 export async function clockWizard({ name = '', location = 'src', lang = null, choice = null, path: editPath = null, spec: old = null, named = false, back = null } = {}) {
   if (!S.project) return;
-  const pj = S.project;
+  const dev = wizardDevice('Clocking Wizard', { type: 'clock_manager', label: 'Clock Manager (DCM / PLL)', edit: editPath, location });
+  if (!dev) return;
+  const { pj } = dev;   // (the project as its device has it, #11286)
   const family = old?.family || pj.device.family;
   const clock = clockManagerOf({ ...pj.device, family });   // (the device's clock manager, #2310; a part's, #7041)
   if (!clock) return commandError('Clocking Wizard', 'The Clocking Wizard makes a DCM for the Spartan-3E, a PLL for the Spartan-6, for the Gowin GW5A-25A and for the Cyclone V: choose one of them as the target device (Design Properties).');
@@ -60,9 +63,9 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
   const count = part ? resourceCount(part, clock.resource) : null;
   // (the outputs of a Cyclone V's PLL the Silinx toolchain routes from the board's clocks, #9614)
   const routed = { pllClocks: projectPllClocks(pj, S.devices?.boards?.find(x => x.id === pj.board), { standalone: api.standalone }) };
-  const { mhz: oscMHz, board } = boardMHz();
+  const { mhz: oscMHz, board } = boardMHz(pj);
   const L = lang || hdlLanguageOf(pj);
-  const spec = structuredClone(old || defaultSpec(family, clock.manager, oscMHz, L));
+  const spec = structuredClone(old || defaultSpec(family, clock.manager, oscMHz, L, pj.device.speed));
   if (!old && name) spec.name = name;   // the file name typed in New Source (#958)
   spec.speed = pj.device.speed;
   const guard = replaceGuard('Clocking Wizard');
@@ -101,6 +104,8 @@ export async function clockWizard({ name = '', location = 'src', lang = null, ch
       const e = identError(n, hdl());
       if (e) return `Name: ${e}.`;
       if (!/^[A-Za-z0-9_/-]+$/.test(locIn.value.trim())) return 'Invalid location.';
+      const elsewhere = dev.elsewhere(path());
+      if (elsewhere) return elsewhere;
       if (moduleElsewhere(n, path())) return takenMessage(n, moduleElsewhere(n, path()), path());
       return editPath ? null : guard(path());
     },

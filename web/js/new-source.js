@@ -40,7 +40,7 @@ const SOURCE_TYPES = [
   { id: 'clkwiz', label: 'Clock Manager (DCM / PLL)', ico: 'template', ext: null, dir: 'src', wiz: 'clock', only: true },
   { id: 'bramwiz', label: 'Block Memory', ico: 'template', ext: null, dir: 'src', wiz: 'memory', only: true },
   // (the 7-series' XADC, #5385: shown for a device that has one)
-  { id: 'xadcwiz', label: 'XADC (analog inputs)', ico: 'template', ext: null, dir: 'src', wiz: 'xadc', only: true, get hidden() { return !/^(artix7|kintex7|spartan7|zynq)/.test(S.project?.device?.family || ''); } },
+  { id: 'xadcwiz', label: 'XADC (analog inputs)', ico: 'template', ext: null, dir: 'src', wiz: 'xadc', only: true },   // (a 7-series': shown below)
   { id: 'tb', label: 'Test Bench', ico: 'vhdl', ext: null, dir: 'sim', wiz: 'testbench' },
   // (no constraints file, #5873: I/O Pin Planning makes the user's constraints, #5642)
   { id: 'mem', label: 'Memory Initialization File (.mem)', ico: 'file', ext: '.mem', dir: 'src' },
@@ -90,7 +90,8 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // (in the device's order: a microcontroller's program first)
   const listed = SOURCE_TYPES.filter(t => offered.includes(KIND_OF[t.id])).sort((a, b) => offered.indexOf(KIND_OF[a.id]) - offered.indexOf(KIND_OF[b.id]));
   let st = listed.find(t => t.id === (LEGACY[type]?.[0] || type)) || listed.find(t => t.id === (design ? 'sch' : 'hdl')) || listed.find(t => !t.hidden);   // default: Module (HDL); a microcontroller's first
-  const shown = () => listed.filter(t => !t.hidden || t === st);
+  const noXadc = !/^(artix7|kintex7|spartan7|zynq)/.test(part?.family || '');   // (its device's, #11286)
+  const shown = () => listed.filter(t => !(t.hidden || (t.id === 'xadcwiz' && noXadc)) || t === st);
   // language of HDL modules and test benches (Define Module / Associate Source pages)
   // (a multi-device project's: in the node's folder, in its base language, #5488)
   const placeOf = t => (t ? newSourcePlace(t.dir, at?.node ?? null) : null);   // (none: an import only, #6417)

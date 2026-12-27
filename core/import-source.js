@@ -8,7 +8,7 @@ import { reservedError } from './reserved.js';
 import { withBoardPs } from './zynq-ps.js';
 import { CONSTRAINTS_FORMATS } from '../packages/silinx-fpga/src/parts.js';
 import { isName } from './ident.js';
-import { inLibrary, relInNode } from './bench-layout.js';
+import { inLibrary, relInNode, RESERVED_NAMES } from './bench-layout.js';
 import { nameTaken, takenMessage } from './module-names.js';
 import { devicesOnBench, noDevice, systemOnBench } from './project-devices.js';
 import { VIEW_RE as VIEW } from './drawing-kinds.js';
@@ -135,9 +135,12 @@ export function loneDevice(pj) {
  *  stays at its root. */
 export const deviceSub = (pj, dir) => { const d = SUBS.test(String(dir)) ? deviceDir(pj) : null; return d ? `${d}/${dir}` : dir; };
 
+// the folder of a file, the root's own (src/, sim/, lib/…) not one, or null
+const folderOf = (file) => { const s = String(file ?? '').split('/'); return s.length > 1 && !RESERVED_NAMES.includes(s[0].toLowerCase()) ? s[0] : null; };
 /** Where a test bench of the module in `file` goes (#7427): a Library module's lib/sim/ (#7428); a bench's own module's (src/
- *  at the project's root, a project in its device's folder) the root's sim/, the bench's; another's, its device's (deviceSub's). */
-export const simOf = (pj, file) => (/^lib\//i.test(String(file ?? '')) ? 'lib/sim' : deviceDir(pj) && /^src\//.test(String(file ?? '')) ? 'sim' : deviceSub(pj, 'sim'));
+ *  at the project's root, a project in its device's folder) the root's sim/, the bench's; another's, its device's (deviceSub's;
+ *  of several devices, the one whose folder has it, so that it is run with its modules, #11287). */
+export const simOf = (pj, file) => (/^lib\//i.test(String(file ?? '')) ? 'lib/sim' : systemOnBench(pj) && folderOf(file) ? `${folderOf(file)}/sim` : deviceDir(pj) && /^src\//.test(String(file ?? '')) ? 'sim' : deviceSub(pj, 'sim'));
 
 /** A new file's path `path`, written for a project of before (sim/tb.vhd), in the project `pj`'s device's folder
  *  (basys2/sim/tb.vhd), else as it is. */

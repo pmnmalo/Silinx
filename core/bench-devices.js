@@ -6,10 +6,12 @@
 // never from what the project was said to be. Isomorphic module (browser + Node).
 import { readBenchModel, BENCH_PATH, isSystemFile } from './bench-doc.js';
 import { relInNode, inLibrary, baseLang } from './bench-layout.js';
-import { deviceKind, deviceOf } from './source-types.js';
+import { deviceKind, deviceOf, sourceTypeRefusal } from './source-types.js';
 import { isPsPath } from './zynq-ps.js';
 import { versionField } from './doc-envelope.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
+import { projectBenchModel } from './project-bench-model.js';
+import { nodeDevice, nodeProject } from './bench-fpga-project.js';
 
 // the circuits among a project's texts (a bench's sub-circuits' devices, #7716), or null when there is none
 const circuitTexts = (texts) => { const c = Object.entries(texts).filter(([f]) => /\.circ\.json$/i.test(f)); return c.length ? Object.fromEntries(c) : null; };
@@ -143,3 +145,37 @@ export function benchProgrammable(pj, { files = [], texts = {} } = {}) {
   const devs = benchDevicesOf(pj, { files, texts });
   return devs && devs.filter((d) => deviceKind(d)).map((d) => d.id);
 }
+
+/** The bench's devices of the project `pj` when they are several (or a processor board alone): its nodes; null: one FPGA alone,
+ *  or none, whose device is the project's own (#11286). */
+export function severalNodes(pj, { files = [], texts = {} } = {}) {
+  const { model, implicit } = projectBenchModel(pj, { files, texts });
+  return implicit ? null : model?.nodes ?? [];
+}
+
+/**
+ * The project `pj` as the device the file `path` is for has it (#11286): { project, node (its device's id), kind (its place's:
+ * core/source-types.js deviceKind's, 'bench', 'library'), refusal }. With one FPGA alone, or no device, `pj` itself. With
+ * several, silinx.json has no device of its own (`pj.device` the default's): in an FPGA's folder, that FPGA's (its board,
+ * device and language: nodeProject); in the Library, the FPGAs' that list the module (all of them when none does) while they
+ * are one board and one device, else `refusal`, why it is not known; the bench's own, a processor's: no board, no device
+ * (null, never the default's).
+ */
+export function pathProject(pj, path, at = {}) {
+  const nodes = severalNodes(pj, at);
+  if (!nodes) return { project: pj, node: null, kind: 'fpga', refusal: null };
+  const none = { ...pj, board: null, device: null }, of = (n) => nodeProject(pj, n, n.constraints ?? null);
+  const own = nodes.find((n) => relInNode(path, n.id) != null);
+  if (own) return { project: own.kind === 'fpga' ? of(own) : none, node: own.id, kind: deviceKind(own), refusal: null };
+  if (!inLibrary(path)) return { project: none, node: null, kind: 'bench', refusal: null };
+  const fpgas = nodes.filter((n) => n.kind === 'fpga'), name = String(path).split('/').pop().replace(/\..*$/, '').toLowerCase();
+  const listing = fpgas.filter((n) => (n.modules ?? []).some((m) => String(m).toLowerCase() === name)), users = listing.length ? listing : fpgas;
+  const targets = new Set(users.map((n) => JSON.stringify([n.board ?? null, nodeDevice(n)])));
+  return { project: targets.size === 1 ? of(users[0]) : none, node: null, kind: 'library', refusal: targets.size === 1 ? null
+    : users.length ? `${path}: a Library module of devices that differ (${users.map((n) => n.id).join(', ')}): the one it is for is not known; move it into that device's folder`
+      : `${path}: a Library module, and the bench has no FPGA it is for` };
+}
+
+/** Why the wizard of a device's primitives of New Source's type `type` (its name `label`) makes no module where `d`
+ *  (pathProject's) is, or null; `edit`: a module it made, written again (one moved to the Library: for the FPGAs that use it). */
+export const ipRefusal = (d, { edit = null, type, label }) => (edit && d.kind === 'library' ? d.refusal : sourceTypeRefusal(d.kind, type, label));

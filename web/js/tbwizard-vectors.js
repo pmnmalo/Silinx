@@ -5,7 +5,6 @@ import { MAX_VECTORS, expectedFromTrace, generateTestbench, parseDrive, parseVal
 import { h } from './ui.js';
 import { primitiveSources, loadPrimitives } from '/core/unisim-lazy.js';
 import { simulate } from '/core/compile.js';
-import { designSources } from './design-sources.js';
 
 const SHOWN_ROWS = 512;   // rows of the vector table shown at once (the rest is kept, not displayed)
 
@@ -13,7 +12,7 @@ const SHOWN_ROWS = 512;   // rows of the vector table shown at once (the rest is
  *  mountModelFields: tbwizard-model.js's, loaded with the wizard). */
 export function mountVectorsPage(ctx) {
   const {
-    chk, ins, ios, lang, outs, ports, rows, st, tbName, uut, mountModelFields
+    chk, ins, ios, lang, outs, ports, rows, st, tbName, uut, own, mountModelFields
   } = ctx;
 
   // ---------------------------------------------------------------- page 4: vectors and expected values
@@ -87,8 +86,8 @@ export function mountVectorsPage(ctx) {
       const name = `${tbName.value.trim()}_trace`;
       const text = generateTestbench(tbOpts(vectors, { name, trace: true }));
       const tb = { path: `${name}.${lang.value === 'vhdl' ? 'vhd' : 'v'}`, lang: lang.value, text };
-      const own = (await import('./top-sources.js')).topSources(designSources(), uut().name);   // (its device's modules, #10308)
-      const r = simulate([...primitiveSources([...own, tb]), ...own, tb], name, { until: 1e15 });
+      const srcs = own();   // (its device's modules, #10308)
+      const r = simulate([...primitiveSources([...srcs, tb]), ...srcs, tb], name, { until: 1e15 });
       if (r.errors.length) throw new Error(r.errors.slice(0, 3).map(e => `${e.file}:${e.line} ${e.message}`).join('\n'));
       const exp = expectedFromTrace(r.sim.log.map(l => l.text), chk(), rows().length);
       if (exp.some(e => !e)) throw new Error('the simulation did not reach every vector');

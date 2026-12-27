@@ -92,12 +92,11 @@ export function listedFiles(node, modules) {
  *  (#5488) and those of the modules placed in it from outside it (`listed`: listedFiles's, #7197), its language the node's
  *  (its own, else the project's: deviceLanguage, #7718: Vivado's and ISE's VHDL standard its); nothing else changed. */
 export function nodeProject(pj, node, constraints, listed = []) {
-  const board = nodeBoard(node);
   // (its PS's program not the PL's, #4686)
   const files = (pj.files || []).filter(f => (relInNode(f.path, node.id) != null && !isPsPath(relInNode(f.path, node.id))) || listed.includes(f.path));
   // (psDir: its PS's folder, whose C its build leaves to the Cortex-A9, not Silinx HLS: core/drawing-code.js inCpuNode, #4687)
   // (otherDevices: whose drawings are not its own, #10308: core/drawing-code.js deviceScopes)
   const otherDevices = (pj[ON_BENCH] || []).map(d => d.id).filter(id => id !== node.id);
-  return { ...withLanguage({ ...pj, otherDevices, [ON_BENCH]: [{ id: node.id, kind: 'fpga', board: node.board ?? null, type: null }] }, deviceLanguage(node, pj)), top: node.module, board: node.board, device: { ...board.device }, constraints, files,
+  return { ...withLanguage({ ...pj, otherDevices, [ON_BENCH]: [{ id: node.id, kind: 'fpga', board: node.board ?? null, type: null }] }, deviceLanguage(node, pj)), top: node.module, board: node.board ?? null, device: { ...nodeDevice(node) }, constraints, files,
     ...(psOfBoard(node.board, node.variant) ? { psDir: `${node.id}/ps` } : {}) };
 }

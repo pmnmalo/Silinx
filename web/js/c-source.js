@@ -15,6 +15,7 @@ import { checkCpuC, cpuC, cpuOfSources, isCpuSource, mcuOfSources } from '/core/
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
+import { pathProject } from '/core/bench-devices.js';
 import { archLangs, runsPython } from '/core/device-classes.js';
 export const isC = (p) => /\.(c|cpp|cc|cxx)$/i.test(p || '');
 /** The processor a source of the open project is for (core/cpu-c.js: pic24, avr, ps…), or null: an FPGA's, Silinx HLS's
@@ -24,6 +25,9 @@ export const cpuOf = (p) => (S.project && isCpuSource(p) ? cpuOfSources(S.projec
 export const cpuOfFile = (p) => (S.project ? cpuOfSources(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(p) : null);
 /** The device any file of the project is for ('ATmega2560'), or null (#10121). */
 export const mcuOfFile = (p) => (S.project ? mcuOfSources(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(p) : null);
+/** The open project as the device the file `path` is for has it (core/bench-devices.js pathProject, #11286). */
+export const projectAt = (path) => pathProject(S.project, path, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
+const partOf = (device) => (device && S.devices?.parts?.find((p) => p.part === device.part)) || null;
 // the processors whose C a Simulate run debugs by its lines (an Arduino's sketch: its Build's ELF, #6618; a PIC24's,
 // XC16's ELF, #7069; an STM32's and a Raspberry Pi Pico's, their Build's ELF, #7068, #9231), and whose MicroPython (an ESP32's, traced line by line, #6619; a Pico's, its lines hooked, #6649; a
 // micro:bit's traced, #6646)
@@ -55,6 +59,8 @@ export const cBadge = (p) => (/\.c$/i.test(p || '') ? 'C' : 'C++');
 
 /** The HDL made from a C source, read-only, in a document of its own (made again when it is opened again). */
 export async function openCHdl(path) {
+  const { refusal } = hlsAt(path);
+  if (refusal) { log(`ERROR:SilinxC - ${refusal}`, 'err'); return null; }
   const src = designState.sources.find((s) => s.view && s.path === path);
   const id = `chdl:${path}`;
   const old = findDoc(id);
@@ -88,7 +94,9 @@ export async function openCAsm(path) {
   const old = findDoc(id);
   if (old) await closeDoc(old);
   const { cAsm } = await import('/core/c-asm.js');
-  const r = cAsm(await text(path), { file: path, lang: hdlLang(), clock: hlsClock(), family: hlsFamily(), mults: hlsMults(), luts: hlsLuts(), room: hlsRoom(), ...(cState.hls || {}) });
+  const { options, refusal } = hlsAt(path);
+  if (refusal) { log(`ERROR:SilinxC - ${refusal}`, 'err'); return null; }
+  const r = cAsm(await text(path), { file: path, lang: hdlLang(), ...options, ...(cState.hls || {}) });
   if (!r.ok) { log(`ERROR:SilinxC - "${path}" ${r.diagnostics.filter((d) => d.severity === 'error').map((d) => `line ${d.line}: ${d.message}`).join('; ')}`, 'err'); return null; }
   const { mountAsmEditor } = await import('./asm-editor.js');
   const name = `${r.model.name}.asm`;
@@ -181,8 +189,10 @@ async function runCosimulation(path) {
   const R = startRun({ process: 'C/RTL Co-simulation', source: 'sim', of: ` of ${path} (${lang === 'vhdl' ? 'VHDL' : 'Verilog'})` });   // (its lines its own, #4749)
   showConsolePage('console');
   showCommandLines('sim');
+  const { options, refusal } = hlsAt(path);
+  if (refusal) { R.log(`ERROR:SilinxC - ${refusal}`, 'err'); R.log('\nProcess "C/RTL Co-simulation" failed', 'err', { diag: false }); return false; }
   const src = await text(path);
-  const r = cosimulate(src, { file: path, lang, files: await tbFiles(src), clock: hlsClock(), family: hlsFamily(), mults: hlsMults(), luts: hlsLuts(), room: hlsRoom(), ...(cState.hls || {}) });
+  const r = cosimulate(src, { file: path, lang, files: await tbFiles(src), ...options, ...(cState.hls || {}) });
   for (const e of r.errors) R.log(`ERROR:SilinxC - "${path}" ${e}`, 'err');
   if (!r.ok || r.errors.length) { R.log('\nProcess "C/RTL Co-simulation" failed', 'err', { diag: false }); return false; }
   R.log(`C simulation: ${r.calls} call(s) of '${r.gen.top}' replayed on its ${lang === 'vhdl' ? 'VHDL' : 'Verilog'}.`);
@@ -195,39 +205,22 @@ async function runCosimulation(path) {
   return true;
 }
 
-/** The clock Silinx HLS schedules a C function for (#1924): the period, in ns, of the project's board's oscillator, else
- *  20 ns (50 MHz). (core/c-report.js, #2674) */
-export function hlsClock() {
-  return hlsClockOf(hlsBoard());
+/** What Silinx HLS schedules the C source `path` for, its device's (#11292: the one whose folder it is in, core/bench-devices.js;
+ *  the project's when it is alone): `options` { clock (#1924: the period, in ns, of its board's oscillator, else 20 ns),
+ *  family (#2080: its delays, core/c-timing.js, else the Artix-7's), mults (#2125: the multiplier blocks a cycle may take), luts
+ *  (#2249), room (#2454: its registers and block RAMs); no device: no limit }, clockFrom (#8150: where the clock comes from)
+ *  and refusal: why its device is not known (a Library source of devices that differ), or null. (core/c-report.js, #2674) */
+export function hlsAt(path) {
+  const { project, refusal } = path == null ? { project: S.project, refusal: null } : projectAt(path);
+  const board = S.devices?.boards?.find((x) => x.id === project?.board), d = project?.device, part = partOf(d);
+  return { options: { clock: hlsClockOf(board), family: hlsFamilyOf(d), mults: hlsMultsOf(d, part), luts: hlsLutsOf(d, part), room: hlsRoomOf(d, part) }, clockFrom: hlsClockSource(board), refusal };
 }
-const hlsBoard = () => S.devices?.boards?.find((x) => x.id === S.project?.board);
-
-/** Where that clock comes from (#8150): the board's oscillator, else the default (a bench with no board). */
-export const hlsClockFrom = () => hlsClockSource(hlsBoard());
-
-/** The delays Silinx HLS schedules with (#2080): those of the project's device family (core/c-timing.js), else the
- *  Artix-7's. */
-export function hlsFamily() {
-  return hlsFamilyOf(S.project?.device);
-}
-
-/** The multiplier blocks a cycle may take (#2125): the project's device's, else no limit. */
-export function hlsMults() {
-  const d = S.project?.device;
-  return hlsMultsOf(d, d && S.devices?.parts?.find((p) => p.part === d.part));
-}
-
-/** The LUTs the hardware has (#2249): the project's device's, else no limit. */
-export function hlsLuts() {
-  const d = S.project?.device;
-  return hlsLutsOf(d, d && S.devices?.parts?.find((p) => p.part === d.part));
-}
-
-/** The registers and the block RAMs it has (#2454): the project's device's, else no limit. */
-export function hlsRoom() {
-  const d = S.project?.device;
-  return hlsRoomOf(d, d && S.devices?.parts?.find((p) => p.part === d.part));
-}
+// (Check Syntax's, web/js/processes.js: the project's)
+export const hlsClock = () => hlsAt(null).options.clock;
+export const hlsFamily = () => hlsAt(null).options.family;
+export const hlsMults = () => hlsAt(null).options.mults;
+export const hlsLuts = () => hlsAt(null).options.luts;
+export const hlsRoom = () => hlsAt(null).options.room;
 
 /** Whether a line of the report is a sentence of Silinx's own, in the interface's language: why local arrays of vectors are not
  *  whole (#2454, core/c-room.js); the report's others stay as they are. */
@@ -241,12 +234,13 @@ async function runCReport(path) {
   const R = startRun({ process: 'View C Synthesis Report', source: 'impl', of: ` of ${path}` });   // (its lines its own, #4749)
   showConsolePage('console');
   showCommandLines('impl');
-  const clock = hlsClock();
-  const r = cToHdl(await text(path), { file: path, lang, clock, family: hlsFamily(), mults: hlsMults(), luts: hlsLuts(), room: hlsRoom(), ...(cState.hls || {}) });
+  const { options, clockFrom, refusal } = hlsAt(path);
+  if (refusal) { R.log(`ERROR:SilinxC - ${refusal}`, 'err'); R.log('\nProcess "View C Synthesis Report" failed', 'err', { diag: false }); return false; }
+  const r = cToHdl(await text(path), { file: path, lang, ...options, ...(cState.hls || {}) });
   for (const d of r.diagnostics) R.log(`${d.severity === 'error' ? 'ERROR' : 'WARNING'}:SilinxC - "${path}" line ${d.line}: ${d.message}`, d.severity === 'error' ? 'err' : 'warn');
   if (!r.ok) { R.log('\nProcess "View C Synthesis Report" failed', 'err', { diag: false }); return false; }
   // (its lines and its warnings: core/c-report.js, #2674)
-  const { lines, warnings } = cReportLines(r, { path, lang, clock, clockFrom: hlsClockFrom() });
+  const { lines, warnings } = cReportLines(r, { path, lang, clock: options.clock, clockFrom });
   for (const l of lines) R.log(l, '', cReportOwn(l) ? { draw: appText } : {});
   for (const w of warnings) R.log(w, 'warn');
   R.log('\nProcess "View C Synthesis Report" completed successfully', 'ok');

@@ -4,7 +4,12 @@
 // zeros, given, or none: a skeleton), their expected outputs given or taken from a simulation of the design (Fill
 // Expected from Current Design: a regression test), the test bench reporting each mismatch and TEST PASSED / FAILED.
 import * as P from './projects.js';
-import { toolError, readProject, viewSourcesOf, STR, PROJECT } from './mcp-util.js';
+import { toolError, readProject, viewSourcesOf, benchIds, STR, PROJECT } from './mcp-util.js';
+import { deviceSources, devicesWith, sourcesOfTop, twinRefusal } from '../core/device-sources.js';
+import { nodeOfPath } from '../core/bench-layout.js';
+import { severalNodes } from '../core/bench-devices.js';
+import { benchFileOf } from '../core/bench-doc.js';
+import { benchTexts } from './bench-texts.js';
 import { NAME_RE } from '../core/ident.js';
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, sourceLanguageIn } from '../core/preferred-language.js';
 import { simOf } from '../core/import-source.js';
@@ -44,15 +49,24 @@ export const TEST_BENCH_TOOLS = [
       const { typeText } = await import('../core/type-text.js');
       // the design sources (the drawings' HDL among them), as the wizard's
       // (the bench that holds a circuit among them, #9135)
-      const design = (await viewSourcesOf(name, pj, false, null, { bench: true, of: a.module ?? null })).filter(s => (s.role || 'design') === 'design');
+      const all = (await viewSourcesOf(name, pj, false, null, { bench: true })).filter(s => (s.role || 'design') === 'design'), ids = await benchIds(name, pj);
+      // (on a bench of several devices, those of the device whose folder it goes to, as it is run there, #11287; none said, the
+      // module's)
+      const at = ids.length > 1 && a.location !== undefined ? nodeOfPath(`${String(a.location).trim()}/x`, ids) : null;
+      const design = at != null ? deviceSources(all, at) : a.module == null ? all : sourcesOfTop(all, a.module, ids);
       const lib = compile(design);
       // (a circuit's ICs' modules are the circuit's, not modules to test, #4216)
       const mods = (await import('../core/circuit-modules.js')).projectModulesOf(lib, design).filter(m => m.kind !== 'package');
       if (!mods.length) throw toolError('The project has no design modules to test.');
       // (by default the design module chosen to simulate, the bench too, as the Simulation tab's [Add], #9135, else the top)
       const same = n => m => m.name.toLowerCase() === String(n ?? '').toLowerCase();
-      const uut = mods.find(same(a.module ?? (pj.simTop && mods.some(same(pj.simTop)) ? pj.simTop : pj.top))) || (a.module ? null : mods[0]);
+      // (of several devices, its place's top, else the first FPGA's: the project has none)
+      const files = ids.length > 1 && a.module == null ? await P.fileTree(name) : null, nodes = files && severalNodes(pj, { files, texts: await benchTexts(name, files, benchFileOf(files)) });
+      const devTop = nodes && (at != null ? nodes.find(n => n.id === at) : nodes.find(n => n.kind === 'fpga' && n.module))?.module;
+      const uut = mods.find(same(a.module ?? devTop ?? (pj.simTop && mods.some(same(pj.simTop)) ? pj.simTop : pj.top))) || (a.module ? null : mods[0]);
       if (!uut) throw toolError(`no design module '${a.module}' in the project`);
+      const twins = ids.length > 1 ? devicesWith(all, uut.name, ids) : [];
+      if (twins.length > 1 && !twins.includes(at)) throw toolError(twinRefusal(uut.name, twins));
       // (a bench has no HDL test bench, #8219)
       const B = await import('../core/bench-hdl.js');
       if ((await B.benchDrawingsOf(P, name))(uut.file)) throw toolError(B.benchTestBenchRefusal(uut.name));

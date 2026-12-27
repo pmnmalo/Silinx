@@ -3,8 +3,9 @@
 // its own device's modules before others of their names (core/device-sources.js), a project of one FPGA's too (#10562).
 import { compile } from '/core/compile.js';
 import { designState } from './state-design.js';
-import { deviceSources, nodeSources, sourcesOfTop, withoutTwins } from '/core/device-sources.js';
+import { deviceSources, devicesWith, nodeSources, sourcesOfTop, twinRefusal, withoutTwins } from '/core/device-sources.js';
 import { PLAN_KINDS } from '/core/bench-doc.js';
+import { nodeOfPath } from '/core/bench-layout.js';
 import { shownDevices } from './design-bench.js';
 import { loneDevice } from '/core/import-source.js';
 import { S } from './app.js';
@@ -13,6 +14,13 @@ const ids = () => { const alone = loneDevice(S.project); if (alone != null) retu
 
 /** `srcs` as the module `mod` is run from them: the device `device`'s, none given its own's. */
 export const topSources = (srcs, mod, device = null) => (device == null ? sourcesOfTop(srcs, mod, ids()) : deviceSources(srcs, device));
+/** The device of several on the bench whose folder `path` is in, or null (one alone too). */
+export const deviceAt = (path) => (ids().length > 1 ? nodeOfPath(path, ids()) ?? null : null);
+/** Why a test bench in the file `path` of the module `mod`, one of several devices each, is not made there, or null (#11287). */
+export function twinProblem(srcs, mod, path) {
+  const its = ids().length > 1 ? devicesWith(srcs, mod, ids()) : [];
+  return its.length > 1 && !its.includes(deviceAt(path)) ? twinRefusal(mod, its) : null;
+}
 // (its last: made again when the design changed)
 let own = null;
 /** The library the project's top is read from: the project's (designState.lib), but on a bench of one FPGA with a module of

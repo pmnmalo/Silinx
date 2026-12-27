@@ -120,3 +120,42 @@ test('the bench\'s nodes: its devices and its circuits, the bench\'s own among t
   assert.deepEqual(benchNodesOf({ name: 's' }, two).map((n) => n.id).sort(), ['basys2', 'bench', 'uno']);
   assert.equal(benchNodesOf(FPGA, {}), null);
 });
+
+// ---- the device a file is for (#11286): pathProject
+{
+  const { pathProject, ipRefusal } = await import('../core/bench-devices.js');
+  const { BENCH_PATH } = await import('../core/bench-doc.js');
+  const part = (id, type, label, more = {}) => ({ id, type, label, x: 0, y: 0, ...more });
+  const project = (parts, onBench) => [{ name: 'p', device: { part: 'xc3s250e', family: 'spartan3e' }, board: null, files: [], onBench },
+    { files: [BENCH_PATH], texts: { [BENCH_PATH]: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires: [] }) } }];
+  const b3 = part('F1', 'fpga-basys3', 'b3'), n3 = part('F2', 'fpga-nexys3', 'n3'), uno = part('A1', 'arduino-uno', 'uno');
+  const on = { b3: { id: 'F1', kind: 'fpga', board: 'basys3', type: 'fpga-basys3' }, n3: { id: 'F2', kind: 'fpga', board: 'nexys3', type: 'fpga-nexys3' }, uno: { id: 'A1', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' } };
+  const seen = (d) => [d.kind, d.node, d.project.board, d.project.device?.part ?? null];
+
+  test('#11286 pathProject: each folder its device, in both orders; the bench\'s and a microcontroller\'s none', () => {
+    for (const order of [['b3', 'n3', 'uno'], ['n3', 'uno', 'b3']]) {
+      const [pj, at] = project(order.map((k) => ({ b3, n3, uno })[k]), order.map((k) => on[k]));
+      assert.deepEqual(seen(pathProject(pj, 'b3/src/x.vhd', at)), ['fpga', 'b3', 'basys3', 'xc7a35t']);
+      assert.deepEqual(seen(pathProject(pj, 'n3/x.c', at)), ['fpga', 'n3', 'nexys3', 'xc6slx16']);
+      assert.deepEqual(seen(pathProject(pj, 'uno/src/x.ino', at)).slice(1), ['uno', null, null]);
+      assert.deepEqual(seen(pathProject(pj, 'src/x.vhd', at)), ['bench', null, null, null]);
+      const lib = pathProject(pj, 'lib/x.vhd', at);
+      assert.deepEqual(seen(lib), ['library', null, null, null]);
+      assert.match(lib.refusal, /^lib\/x\.vhd: a Library module of devices that differ \((b3, n3|n3, b3)\): the one it is for is not known; move it into that device's folder$/);
+      assert.equal(ipRefusal(lib, { edit: 'lib/x.vhd', type: 'xadc', label: 'XADC' }), lib.refusal);
+    }
+  });
+
+  test('#11286 pathProject: a Library module of one FPGA, that one; of none, said; a bench not read, no device', () => {
+    const [one, at] = project([b3, uno], [on.b3, on.uno]);
+    assert.deepEqual(seen(pathProject(one, 'lib/x.vhd', at)), ['library', null, 'basys3', 'xc7a35t']);
+    const [none, at0] = project([uno, part('A2', 'arduino-uno', 'uno2')], [on.uno, { ...on.uno, id: 'A2' }]);
+    assert.equal(pathProject(none, 'lib/x.vhd', at0).refusal, 'lib/x.vhd: a Library module, and the bench has no FPGA it is for');
+    assert.equal(pathProject(one, 'b3/x.vhd', { files: at.files, texts: { [BENCH_PATH]: '{' } }).project.device, null);
+  });
+
+  test('#11286 pathProject: one device alone, the project itself, whatever the path', () => {
+    const pj = { name: 'p', device: { part: 'xc7a35t' }, board: 'basys3', files: [], onBench: [on.b3] };
+    for (const f of ['basys3/src/x.vhd', 'src/x.vhd', 'lib/x.vhd']) assert.equal(pathProject(pj, f, {}).project, pj);
+  });
+}

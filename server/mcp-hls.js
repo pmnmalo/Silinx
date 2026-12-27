@@ -4,6 +4,8 @@
 // state machine (an ASM chart) made from it; scheduled for the board's clock, the device's delays and multiplier
 // blocks, the project's RTL blackboxes, as in the interface. Their messages as the Console's.
 import { benchFileOf } from '../core/bench-doc.js';
+import { pathProject } from '../core/bench-devices.js';
+import { benchTexts } from './bench-texts.js';
 import * as P from './projects.js';
 import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
@@ -19,8 +21,7 @@ export async function cContext(name, rel) {
   const text = await projectText(name, rel, `no file '${rel}' in the project '${name}'`);
   // (a System's CPU node's C: its board's program, not Silinx HLS's, #5486)
   const [{ inCpuNode, hlsRefusal }, tree0] = await Promise.all([import('../core/drawing-code.js'), P.fileTree(name)]);
-  const texts = {};
-  for (const f of [benchFileOf(tree0)].filter(Boolean)) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
+  const texts = await benchTexts(name, tree0, benchFileOf(tree0));
   const refusal = hlsRefusal(rel, inCpuNode(pj, { files: tree0, texts }));
   if (refusal) throw toolError(refusal);
   const { hlsClockOf, hlsClockSource, hlsFamilyOf, hlsLutsOf, hlsMultsOf, hlsRoomOf } = await import('../core/c-report.js');
@@ -29,8 +30,17 @@ export async function cContext(name, rel) {
   const tree = await P.fileTree(name);
   const hls = await blackboxesIn(tree, f => P.readFile(name, f)).catch(() => null);
   const lang = hdlLanguageOf(pj);
-  const board = pj.board ? resolveBoard(pj.board)?.board : null;
-  return { pj, text, tree, lang, clock: hlsClockOf(board), clockFrom: hlsClockSource(board), family: hlsFamilyOf(pj.device), mults: hlsMultsOf(pj.device, findPart(pj.device?.part)), luts: hlsLutsOf(pj.device, findPart(pj.device?.part)), room: hlsRoomOf(pj.device, findPart(pj.device?.part)), hls: hls || {} };
+  // (the device whose folder it is in, #11292: a bench's own has none; `refusal`: a Library one of devices that differ)
+  const { project: { board: b, device }, refusal: unknown } = pathProject(pj, rel, { files: tree0, texts });
+  const board = b ? resolveBoard(b)?.board : null, part = findPart(device?.part);
+  return { pj, text, tree, lang, clock: hlsClockOf(board), clockFrom: hlsClockSource(board), family: hlsFamilyOf(device), mults: hlsMultsOf(device, part), luts: hlsLutsOf(device, part), room: hlsRoomOf(device, part), hls: hls || {}, unknown };
+}
+
+// the same, for what depends on the device: refused when it is not known (#11292)
+async function deviceContext(name, rel) {
+  const c = await cContext(name, rel);
+  if (c.unknown) throw toolError(c.unknown);
+  return c;
 }
 
 // the test bench's files (c-source.js tbFiles): the project's files its strings name
@@ -74,7 +84,7 @@ const HLS_ACTIONS = [
     inputSchema: { type: 'object', properties: { project: PROJECT, path: PATH, language: { type: 'string', enum: ['vhdl', 'verilog'], description: 'The HDL\'s language (default: the project\'s Preferred Language).' } }, required: ['project', 'path'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, path: rel, language }) {
-      const c = await cContext(name, rel);
+      const c = await deviceContext(name, rel);
       const lang = language || c.lang;
       const L = lang === 'vhdl' ? 'VHDL' : 'Verilog';
       const { cosimulate } = await import('../core/c-cosim.js');
@@ -96,7 +106,7 @@ const HLS_ACTIONS = [
     inputSchema: { type: 'object', properties: { project: PROJECT, path: PATH }, required: ['project', 'path'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, path: rel }) {
-      const c = await cContext(name, rel);
+      const c = await deviceContext(name, rel);
       const { cToHdl } = await import('../core/c-hdl.js');
       const { cReportLines } = await import('../core/c-report.js');
       const r = cToHdl(c.text, { file: rel, lang: c.lang, clock: c.clock, family: c.family, mults: c.mults, luts: c.luts, room: c.room, ...c.hls });
@@ -113,7 +123,7 @@ const HLS_ACTIONS = [
     inputSchema: { type: 'object', properties: { project: PROJECT, path: PATH, what: { type: 'string', enum: ['hdl', 'asm'], description: 'hdl (default) or asm.' } }, required: ['project', 'path'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, path: rel, what = 'hdl' }) {
-      const c = await cContext(name, rel);
+      const c = await deviceContext(name, rel);
       if (what === 'asm') {
         const { cAsm } = await import('../core/c-asm.js');
         const r = cAsm(c.text, { file: rel, lang: c.lang, clock: c.clock, family: c.family, mults: c.mults, luts: c.luts, room: c.room, ...c.hls });
