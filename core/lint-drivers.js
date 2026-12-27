@@ -5,7 +5,7 @@
 import * as V from './values.js';
 import { fold } from './elaborate.js';
 import { eachStmt, readBits, short } from './lint.js';   // (used inside functions only: the two modules import each other)
-import { walk } from './bound-walk.js';
+import { ownVariables, walk } from './bound-walk.js';
 
 const isC = n => n?.k === 'c' && n.val && typeof n.val === 'object' && 'w' in n.val;
 const SKIP = new Set(['sig', 't', 'fn', 'val', 'loc', 'triggers', 'inst']);
@@ -144,10 +144,10 @@ function placedPrimitive(inst) {
 
 /**
  * The signals driven twice of an elaborated design, `procs` its processes that drive (not the test bench's), told to `add`:
- * { add, procs, clocked(p), fileOf(p), insts, readers: Map, simulation: the top is a test bench, lint: the warnings too,
+ * { add, procs, all: all its processes, clocked(p), fileOf(p), insts, readers: Map, simulation: the top is a test bench, lint: the warnings too,
  *   spare: a Set that gets the processes the build leaves out (the second of two that are the same) }
  */
-export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simulation, lint, spare }) {
+export function driverChecks({ add, procs, all: every, clocked, fileOf, insts, readers, simulation, lint, spare }) {
   const drivers = new Map(), assigned = [];   // sig -> [{ proc, writes, line, z }]
   for (const p of procs) {
     const per = new Map(), copy = copyOf(p), written = new Set();   // (what it writes itself: a loop's variable among them)
@@ -202,6 +202,8 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
   const writtenAt = (d, line) => { const p = placedPrimitive(d.proc.inst); return p ? { file: p.instFile, line: p.loc?.line } : { file: fileOf(d.proc), line }; };
   const inouts = new Set(insts.flatMap(i => (i.ports || []).filter(pt => pt.dir === 'inout').map(pt => pt.sig)));
   const ports = new Set(insts.flatMap(i => (i.ports || []).map(pt => pt.sig)));
+  // (Verilog's variables that its blocks share by name alone, a loop's `integer i`: each block has its own, as XST has it, #11183)
+  const apart = ownVariables(every, ports);
   const key = keyer();
   // the same thing written twice in one unit: an assignment's value, or a clocked process
   const whole = (a, b) => {
@@ -223,7 +225,7 @@ export function driverChecks({ add, procs, clocked, fileOf, insts, readers, simu
   };
   for (const [sig, all] of drivers) {
     const ds = all.length < 2 ? all : all.filter(drives);
-    if (ds.length < 2 || sig.wired) continue;
+    if (ds.length < 2 || sig.wired || apart.has(sig)) continue;
     let clash = null, twin = null;
     for (let i = 0; i < ds.length && !clash; i++) for (let j = i + 1; j < ds.length && !clash; j++) {
       const [a, b] = [ds[i], ds[j]];

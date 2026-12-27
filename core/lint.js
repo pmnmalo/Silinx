@@ -433,7 +433,7 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
   // (nor does a primitive that a test bench places)
   const placedBy = (i) => { while (isPrim(i) && i.parent) i = i.parent; return i; };
   if (rules) {
-    driverChecks({ add, fileOf, insts, readers, lint, spare, simulation: isSimInst(design.top), clocked: p => pinfo.get(p).clocked,
+    driverChecks({ add, all: procs, fileOf, insts, readers, lint, spare, simulation: isSimInst(design.top), clocked: p => pinfo.get(p).clocked,
       procs: procs.filter(p => !pinfo.get(p).sim && !isSimInst(placedBy(p.inst)) && !simModel(p) && p.mode !== 'initial' && !(p.kind === 'process' && p.mode === 'loop' && !pinfo.get(p).clocked)) });
     vhdlTypeRules(lib, insts, { add, lint, sources, taken: (file, line) => out.some(d => d.file === file && d.line === line && d.severity === 'error') });   // (last: one mistake, one message)
   }

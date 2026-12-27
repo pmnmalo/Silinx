@@ -6,6 +6,7 @@ import { SimError, applyWrite, bitpos, exec, newBudget } from './interp.js';
 import * as V from './values.js';
 import { SynthError, esc, findShiftMems, lit, sgn, yosysCell } from './synth-verilog.js';
 import { mountKept } from './synth-latch.js';
+import { ownVariables } from './bound-walk.js';
 import { GOWIN_CELLS } from './gowin-prims.js';
 import { PAD_CELL, padAttrText, padCellsText, padPullText } from './pad-attrs.js';
 
@@ -29,6 +30,28 @@ function headOf(head, text, ctx, sigName) {
   return 'always_comb';
 }
 
+// a one-bit signal or a constant bit of a vector (clks(k) in a for-generate, #98): { sig, bit }
+const bitRef = n => {
+  if (n?.k === 'sig' && n.sig.t.w === 1) return { sig: n.sig, bit: null };
+  if (n?.k === 'bit' && n.base.k === 'sig' && n.index.k === 'c') return { sig: n.base.sig, bit: bitpos(n.base.t, V.toNum(n.index.val)) };
+  return null;
+};
+
+/** The signals of the ports of the instance and of those in it. */
+const portSignals = (inst, out = new Set()) => { for (const pt of inst.ports || []) out.add(pt.sig); for (const c of inst.children || []) portSignals(c, out); return out; };
+
+// The names of a variable that several blocks share by name alone (#11183): the first one's is the signal's, each other's one of its
+// own. process -> [[signal, its name there]]
+function namesApart(procs, top, { decls, sigName, uniq, wOf }) {
+  const names = new Map();
+  for (const [sg, ps] of ownVariables(procs, portSignals(top))) for (const p of ps.slice(1)) {
+    const x = uniq(sigName.get(sg).trim().replace(/[^\w$]/g, '_'));
+    decls.push(`  logic ${sgn(sg.t) ? 'signed ' : ''}[${wOf(sg.t) - 1}:0] ${x};`);
+    names.set(p, [...(names.get(p) || []), [sg, x]]);
+  }
+  return names;
+}
+
 /** The module's text and what the synthesis needs to know of it (toVerilog's result); setShiftMems: the shift-chain
  *  arrays found, for the translator's values. */
 export function writeModule(ctx) {
@@ -42,12 +65,6 @@ export function writeModule(ctx) {
 
   // ---------------- processes
   // the clock condition: rising_edge(clk) / falling_edge(clk) / clk'event and clk = '1'
-  // a one-bit signal or a constant bit of a vector (clks(k) in a for-generate, #98): { sig, bit }
-  const bitRef = n => {
-    if (n?.k === 'sig' && n.sig.t.w === 1) return { sig: n.sig, bit: null };
-    if (n?.k === 'bit' && n.base.k === 'sig' && n.index.k === 'c') return { sig: n.base.sig, bit: bitpos(n.base.t, V.toNum(n.index.val)) };
-    return null;
-  };
   // the Verilog name of a clock / reset: the signal, or its bit
   const edgeName = r => `${sigName.get(r.sig)}${r.bit != null && (r.sig.t.w > 1 || !r.sig.t.scalar) ? `[${r.bit}]` : ''}`;
   function edgeOf(c) {
@@ -119,12 +136,14 @@ export function writeModule(ctx) {
   }
 
   const comb = mountKept({ blockOf, isMem, localName, sigName, stmt, uniq, wiredDrv });
+  const ownNames = namesApart(design.procs.filter(p => !skipProc.has(p)), top, { decls, sigName, uniq, wOf });
   let pn = 0;
   function process(p) {
     if (p.inst?.mod?.program) fail(`SystemVerilog's program '${p.inst.module}' cannot be synthesized: it belongs to a test bench`, p, p.file);   // (#8814)
     if (p.mode === 'initial' || p.mode === 'loop') return initialProcess(p);
     const ctx = { proc: p, locals: new Map(), fn: null, base: `p${pn++}`, flags: [] };
-    const file = p.file;
+    const file = p.file, was = new Map();
+    for (const [sg, x] of ownNames.get(p) ?? []) { was.set(sg, sigName.get(sg)); sigName.set(sg, x); }
     try {
       let head, body;
       if (p.mode === 'wait-first' && p.triggers?.length) {
@@ -171,7 +190,7 @@ export function writeModule(ctx) {
     } catch (err) {
       if (err instanceof SynthError) { err.file ||= file; err.proc = p.name; }
       throw err;
-    }
+    } finally { for (const [sg, x] of was) sigName.set(sg, x); }
   }
 
   // ---------------- initial blocks
