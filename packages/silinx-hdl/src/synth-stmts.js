@@ -96,7 +96,7 @@ const caseAttrs = s => CASE_ATTRS[s.q] ?? '';
 export function mountStatements(ctx) {
   const {
     name, S, e, fail, firstWrites, fit, formal, frameCtx, isMem, localName, nullVec, packVal, place, startWords, placeText, posExpr,
-    sigName, truth, warn, wOf, wiredDrv
+    sigName, truth, untabled, warn, wOf, wiredDrv
   } = ctx;
 
   // ---------------- statements
@@ -171,7 +171,7 @@ export function mountStatements(ctx) {
     return out;
   }
 
-  const leave = mountLeave({ e, fail, fit, isMem, keep, localName, stmt, truth, warn, wOf });
+  const leave = mountLeave({ e, fail, fit, isMem, keep, localName, stmt, truth, untabled, warn, wOf });
   // mode: 'proc' | 'fn'; returns text. Control flow out of the middle of a block (return, exit,
   // next) becomes a flag that guards the rest of the block (synthesis needs structured code).
   function stmt(s, ctx, ind, mode, loop = null) {
