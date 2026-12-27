@@ -71,6 +71,9 @@ for (const ex of EXAMPLES) {
       assert.equal(chip.type, `chip:${part}-${pkg}`, where);
       assert.ok(placed.length > 0, where);
       assert.deepEqual(unwired.map((p) => p.label), [], where);
+      // (its displays from left to right: the highest digit first, digit 0 the rightmost, #11256)
+      const shown = m.parts.filter((p) => p.type === 'seg7-ca').sort((a, b) => a.x - b.x).map((p) => p.label);
+      assert.deepEqual(shown, shown.map((_, k) => `digit${shown.length - 1 - k}`), where);
       // (its clock source at the frequency its design is written for, #11163)
       assert.deepEqual(m.parts.filter((p) => p.type === 'clock').map((p) => p.hz), ex === 'gates-fpga' ? [] : [50e6], where);
       const c = await ok('check_drawing', { project: name, file: 'bench.circ.json' });
