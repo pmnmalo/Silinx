@@ -145,6 +145,23 @@ test('#5111 lock: Check Syntax and the simulation with no warning, the drawings\
 // (#5180) XST refused top.vhd: its signal tick redeclared its generic TICK (a VHDL name ignores case, and an entity and
 // its architecture are one declarative region; Silinx's front end did not say so). No name of top's architecture is
 // one of its entity's generics or ports.
+// #11269: typed.cpp's static has its value from a reset: without one at power-up the first digit, 2, was shown 0002
+for (const [where, given, device, control] of [
+  ['the Basys2', { board: 'basys2' }, { device: 'basys2' }, (m, port, k) => ({ node: 'basys2', control: `${{ sw: 'SW', btn: 'BTN' }[port]}${k}` })],
+  ['a bare XC3S250E CP132', { board: 'none', part: 'xc3s250e', package: 'cp132' }, { bench: true }, (m, port, k) => ({ node: 'bench', control: m.parts.find((p) => p.label === `${port}[${k}]`).id })],
+]) test(`#11269 lock on ${where}: the first digit typed, Reset never pressed: it alone on the display, no warning`, { timeout: 120000 }, async () => {
+  const name = `PowerUp-${device.device ?? 'bare'}`;
+  await tool('new_project_from_example', { example: 'lock-fpga', name, ...given });
+  const m = device.bench ? JSON.parse(await P.readFile(name, 'bench.circ.json')) : null;
+  const at = (port, k, on, ms) => ({ ...control(m, port, k), on, at_ns: ms * 1e6 });
+  const r = (await tool('try_it', { project: name, ...device, time_ns: 120e6, controls: [at('sw', 1, true, 10), at('btn', 0, true, 15), at('btn', 0, false, 50)] })).data;
+  assert.deepEqual([r.warnings, r.errors], [[], []]);
+  // the segments lit of each digit, digit 0 (the right one) first
+  const SEG = [...'abcdefg'], b = r.boards[device.device ?? 'bench'];
+  const shown = [0, 1, 2, 3].map((k) => SEG.filter((s, i) => (device.bench ? b.lit.includes(`digit${k}_${s}`) : b.digits[k].seg[i])).join(''));
+  assert.deepEqual(shown, ['abdeg', '', '', ''], 'a 2 on the right, the others blank');
+});
+
 test('#5180 lock: top.vhd declares none of its generics\' or ports\' names again, in any case', () => {
   const src = read('src/top.vhd').replace(/--.*$/gm, '');
   const entity = /\bentity\s+top\s+is([\s\S]*?)\bend\s+top\s*;/i.exec(src)[1];

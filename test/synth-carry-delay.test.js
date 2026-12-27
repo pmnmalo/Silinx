@@ -79,7 +79,8 @@ test('#5698 the estimate of paths through a carry chain: entered from a LUT, alo
 
 // lock (#5698): at Optimization Speed its comparisons on carry chains (116 MUXCY, the usual netlist) against the comparisons as
 // logic (104): by the old estimate 10.07 and 10.72 ns, the carry one kept, routed 11.68 ns (nextpnr, best of 8 seeds, the
-// Basys2-250); by this one 11.39 and 10.18, the one as logic kept, routed 9.77 ns, with fewer LUTs and slices
+// Basys2-250); by this one 11.39 and 10.18, the one as logic kept, routed 9.77 ns, with fewer LUTs and slices.
+// Its reset from two flip-flops since #11269: routed 10.12 ns (best of 8 seeds, the same board)
 test('#5698 lock at Speed: its comparisons as logic kept, the carry chains\' netlist rated slower', { timeout: 300000 }, async () => {
   const ex = example('lock-fpga');
   const fe = flowFrontEnd(ex.sources.filter(s => s.role !== 'sim' && /^(vhdl|verilog)$/.test(s.lang)), ex.project.top);
@@ -92,5 +93,5 @@ test('#5698 lock at Speed: its comparisons as logic kept, the carry chains\' net
   assert.equal(r.util.carry, 215);
   const ns = criticalDelay(r.files[`${r.top}.json`], r.top);
   assert.equal(cmp.ns, ns);
-  assert.ok(ns > 9.5 && ns < 11, `the estimate within 10 % of the routed 9.77 ns: ${ns}`);
+  assert.ok(ns > 9.12 && ns < 11.13, `the estimate within 10 % of the routed 10.12 ns: ${ns}`);
 });
