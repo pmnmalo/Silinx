@@ -5345,6 +5345,9 @@ shows the bench's tree where it said "No top module is set":
   Translate and Map run alone, as Place & Route does; Back-annotate Pin Locations (the Xilinx families') reads the device's own
   constraints file. A device beside others is on a board, whose build refuses a port with no pin and says which (I/O Pin Planning gives it
   one): so there it finds every port with its pin, says it and writes nothing. Not on a bench of several yet: the logic analyzer's;
+- a co-design device's (a Zynq's) logic list as any FPGA's, then its processor's, a **PS** (Cortex-A9) row with its processes: Compile PS
+  Program, Run PS Program, Download BOOT.bin (the browser edition's; the local server leaves it in the build folder) and Write PYNQ
+  Overlay, each with its device's state (#11281); there when it has a PS program, the same alone on the bench and beside others;
 - a processor device's Implement (#6542, `web/js/bench-implement-tree.js`, the FPGA's shape): its **Build** (an Arduino's or
   a PIC24's program to its `.hex`; a Python device's program checked by MicroPython's compiler; its firmware, when it is
   given and has no sources) with its **View Memory Report** under it, and its **Program** (a PIC24's disabled, its tip why: MPLAB

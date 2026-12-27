@@ -8,15 +8,17 @@
 // made (#4692: core/zynq-ps-boot.js), which the local server leaves in the project's build folder.
 import { S } from './app.js';
 import { api, followJob } from './api.js';
-import { logError, startRun } from './console.js';
+import { logError, startRun, uiLog } from './console.js';
 import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { filesState } from './state-files.js';
-import { saveAll } from './processes.js';
+import { saveAll, setStatus } from './processes.js';
+import { rowId } from './tool-descriptors.js';
 import { isPsPath, psOfBoard, psNodeRoot } from '/core/zynq-ps.js';
 import { deviceDir } from '/core/import-source.js';
 import { relInNode } from '/core/bench-layout.js';
 import { downloadBlob, downloadUrl } from './download.js';
+import { deviceGone, withDevice } from './device-follow.js';
 
 const RUNS = {
   // (the browser edition's: clang and lld in this browser, web/js/api-local-ps.js, #5904)
@@ -45,13 +47,20 @@ function psTarget(sel) {
 }
 
 /** Its processes (Compile PS Program…), or none. */
-export const psProcesses = sel => {
-  const t = psTarget(sel);
-  return t ? [{ id: 'ps-compile', label: RUNS.compile.name, ico: 'process', run: () => runPs(t.node, 'compile') },
-    { id: 'ps-run', label: RUNS.run.name, ico: 'board', run: () => runPs(t.node, 'run') },
-    ...(api.standalone ? [{ id: 'ps-boot', label: 'Download BOOT.bin', ico: 'process', run: () => downloadBoot(t.node) }] : []),
-    { id: 'ps-pynq', label: RUNS.pynq.name, ico: 'process', run: () => runPs(t.node, 'pynq') }] : [];
-};
+export const psProcesses = sel => { const t = psTarget(sel); return t ? rowsOf(t.node) : []; };
+/** The Implementation tab's PS row (#11281: the same alone on the bench and beside others), its processes under it, each with its
+ *  state: of the bench's Zynq device `n` (its System's node), null a device alone's; [] on another board, or with no PS program. */
+export function psTreeRows(n = null) {
+  if (!psOfBoard(n ? n.board : S.project?.board, n?.variant)) return [];
+  const of = n ? f => isPsPath(relInNode(f, n.id)) : psFileOfProject;
+  if (!(n ?? S.project).ps && !(filesState.fileTree || []).some(of)) return [];
+  const id = n?.id ?? null;
+  return [{ id: rowId('ps', id), label: 'PS', meta: '(Cortex-A9)', ico: 'mBoard', raw: true, children: rowsOf(id).map(p => ({ ...p, id: rowId(p.id, id) })) }];
+}
+const rowsOf = node => [{ id: 'ps-compile', label: RUNS.compile.name, ico: 'process', run: () => runPs(node, 'compile') },
+    { id: 'ps-run', label: RUNS.run.name, ico: 'board', run: () => runPs(node, 'run') },
+    ...(api.standalone ? [{ id: 'ps-boot', label: 'Download BOOT.bin', ico: 'process', run: () => downloadBoot(node) }] : []),
+    { id: 'ps-pynq', label: RUNS.pynq.name, ico: 'process', run: () => runPs(node, 'pynq') }];
 
 // the boot image of the last Compile PS Program downloaded (the browser edition's: its build is in the page)
 async function downloadBoot(node) {
@@ -62,9 +71,13 @@ async function downloadBoot(node) {
 }
 
 /** The PS program of the node `node` (a System's Zynq node's id; null: a single device project's) compiled ('compile'),
- *  loaded and started ('run'), or its PL written as a PYNQ overlay ('pynq'); whether it ended well. One run at a time, as an implementation. */
-async function runPs(node = null, kind = 'compile') {
-  const { name: NAME, call, browser } = RUNS[kind];
+ *  loaded and started ('run'), or its PL written as a PYNQ overlay ('pynq'); whether it ended well. One run at a time, as an implementation. A device
+ *  renamed by the save it starts with is run under its new name (#11511). */
+const runPs = (node = null, kind = 'compile') => (node === null ? runOn({ id: null }, kind) : withDevice(node, h => runOn(h, kind)));
+
+// `h`: the device ({ id }: its name now, web/js/device-follow.js withDevice; null a single device project's)
+async function runOn(h, kind) {
+  const { name: NAME, call, browser } = RUNS[kind], asked = h.id;
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   if (api.standalone && browser) {
     logError(`${NAME}: ${browser}`);
@@ -72,24 +85,31 @@ async function runPs(node = null, kind = 'compile') {
   }
   // (the program as the editor shows it: saved first)
   if (!await saveAll()) return false;
+  const node = h.id;
+  if (node === null && asked !== null) { uiLog(deviceGone(`${NAME} (${asked})`, asked), 'err'); return false; }
   procState.busy = true;
   const what = node ? `${NAME} (${node})` : NAME;
   const R = startRun({ process: what, source: 'impl' });
+  const mine = state => { if (h.id !== null || node === null) setStatus(rowId(`ps-${kind}`, h.id), state); };
+  let mark = 'err', warned = false;
+  mine('running');
   try {
     const { job } = await call(S.project.name, node);
     runState.currentJob = job;
     runState.stopRequested = false;
-    const res = await followJob(job, line => R.log(line, cls(line)));
-    if (runState.stopRequested) { R.stopped(); return false; }
+    const res = await followJob(job, line => { warned ||= /^WARNING/.test(line); R.log(line, cls(line)); });
+    if (runState.stopRequested) { mark = null; R.stopped(); return false; }
     const ok = res.status === 'ok';
     if (ok && res.download) downloadUrl(res.download.url, res.download.filename);
     if (ok) R.log(`\nProcess "${what}" completed successfully`, 'ok');
     else R.failed(res.error);
+    if (ok) mark = warned ? 'warn' : 'ok';
     return ok;
   } catch (e) {
     R.log(`Process "${what}" failed: ${e.message}`, 'err');
     return false;
   } finally {
     procState.busy = false; runState.currentJob = null;
+    mine(mark);
   }
 }
