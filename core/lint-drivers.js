@@ -6,6 +6,7 @@ import * as V from './values.js';
 import { fold } from './elaborate.js';
 import { eachStmt, readBits, short } from './lint.js';   // (used inside functions only: the two modules import each other)
 import { ownVariables, walk } from './bound-walk.js';
+import { MAX_TURNS, rangesOf, shareBit, targetsOf } from './lint-loops.js';
 
 const isC = n => n?.k === 'c' && n.val && typeof n.val === 'object' && 'w' in n.val;
 const SKIP = new Set(['sig', 't', 'fn', 'val', 'loc', 'triggers', 'inst']);
@@ -93,6 +94,8 @@ const overlap = (x, y) => {
   if (x.some || y.some) return !(x.some && y.some) && (x.some ? covers(y, x) : covers(x, y));
   return x.lo < y.lo + y.w && y.lo < x.lo + x.w;
 };
+
+const pairOf = (xs, ys) => { for (const x of xs) for (const y of ys) if (overlap(x, y)) return [x, y]; return null; };
 
 // an expression or a statement as a text, the same of two that are written alike: its signals and functions by number
 // (null: nested too deep to be written, taken as no other's)
@@ -230,6 +233,39 @@ export function driverChecks({ add, procs, all: every, clocked, fileOf, insts, r
   // (Verilog's variables that its blocks share by name alone, a loop's `integer i`: each block has its own, as XST has it, #11183)
   const apart = ownVariables(every, ports);
   const key = keyer();
+  // (a loop's bits and words, known at each of its turns, #11336. At another index that is not constant, a task's argument too, the Silinx
+  // toolchain's registers are the whole vector's, which keeps its other bits: in its build (spare) two blocks that do are two drivers of each
+  // bit, and so are two of a bit that a turn left early, by a next or an exit, does not assign. Of a block with no clock nothing is said: it
+  // is built right, or stopped as a latch;
+  // elsewhere, as when a loop's turns are not known, nothing is said)
+  const turns = new Map(), known = new Map(), budget = { left: spare ? MAX_TURNS.build : MAX_TURNS.check };
+  const loopsOf = (p) => {   // (a signal -> the known writes of p to it)
+    if (!turns.has(p)) {
+      const built = !!spare && clocked(p), at = targetsOf(p, { built, budget }) ?? [], written = new Set(at.map(x => x.target.sig)), per = new Map();
+      for (const { target, line } of at) for (const w of writesOf(target, written)) {
+        if (w.any || (w.some && !built)) continue;
+        if (!per.has(w.sig)) per.set(w.sig, []);
+        per.get(w.sig).push({ ...w, line, some: false });
+      }
+      turns.set(p, per);
+    }
+    return turns.get(p);
+  };
+  const bitsOf = (d) => {
+    if (!known.has(d)) {
+      const writes = d.writes.some(w => w.some || w.any) ? loopsOf(d.proc).get(d.sig) ?? [] : d.writes;
+      known.set(d, { writes, ranges: rangesOf(writes) });
+    }
+    return known.get(d);
+  };
+  // (their first two in common, looked for only when there are; nothing to work out: pairOf has compared them)
+  const loopPair = (a, b) => {
+    if (![a, b].some(d => d.writes.some(w => w.some || w.any))) return null;
+    const [x, y] = [bitsOf(a), bitsOf(b)];
+    if (!shareBit(x.ranges, y.ranges)) return null;
+    const first = x.writes.find(w => shareBit(rangesOf([w]), y.ranges));
+    return [first, y.writes.find(w => overlap(first, w))];
+  };
   // the same thing written twice in one unit: an assignment's value, or a clocked process
   const whole = (a, b) => {
     const as = key(a.proc.body);
@@ -258,7 +294,7 @@ export function driverChecks({ add, procs, all: every, clocked, fileOf, insts, r
       if (pa && pa === pb || [pa, pb].some(p => p && PULL.test(p.module))) continue;
       // (a bus: each driver its Z, in the language; a primitive's enable is the pad's own, which has no other: #10696, #10838)
       if (a.z && b.z && (simulation || !pa && !pb || [a, b].some(d => d.values.length && d.values.every(alwaysZ)))) continue;
-      const at = a.writes.flatMap(x => b.writes.filter(y => overlap(x, y)).map(y => [x, y]))[0];
+      const at = pairOf(a.writes, b.writes) ?? loopPair(a, b);
       if (!at) continue;
       if (same(a, b)) { twin ??= [a, b]; if (whole(a, b)) spare?.add(b.proc); continue; }
       // (resolved as the language says in a simulation; the device has no such net)

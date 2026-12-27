@@ -187,7 +187,6 @@ const APART = [
   ['a range that does not start at 0', S7('wire [11:4] q; assign z = q;\nassign q[4 +: 4] = w[3:0];\nassign q[11 -: 4] = w[7:4];')],
   ['a loop\'s bits beside others', S7(`integer i;\n${each} for (i = 0; i < 4; i = i + 1) z[i] <= w[i];\n${each} z[7:4] <= w[7:4];`, REG)],
   ['two loops of +:', S7(`integer i, j;\n${each} for (i = 0; i < 2; i = i + 1) z[2 * i +: 2] <= w[2 * i +: 2];\n${each} for (j = 2; j < 4; j = j + 1) z[2 * j +: 2] <= w[2 * j +: 2];`, REG)],
-  ['an index of 2 bits beside the upper half', S7(`${each} z[s] <= a;\n${each} z[7:4] <= w[7:4];`, REG)],
   ['parts of a packed array\'s element', S7(`${TWO}\nassign q[0][1:0] = w[1:0];\nassign q[0][2 +: 2] = w[3:2];\nassign q[1] = w[7:4];`)],
   ['a packed array\'s element in a loop', S7(`${TWO}\nalways_comb for (int i = 0; i < 1; i++) q[i] = w[3:0];\nassign q[1] = w[7:4];`)],
   ['parts of a packed structure\'s field', S7(`${PAIR}\nassign q.h = w[7:4];\nassign q.l[1:0] = w[1:0];\nassign q.l[2 +: 2] = w[3:2];`)],
@@ -219,6 +218,14 @@ test('#10744 parts of a vector apart are no net driven twice: +:, -:, a genvar\'
     assert.deepEqual(checks(src), [], what);
     assert.deepEqual(flowFrontEnd(src, 't').errors, [], `${what}: the build`);
   }
+});
+
+// (a correct design, which the Silinx toolchain does not build yet, #11343: without the refusal the build stops at its netlist, "4 nets of the
+// netlist are driven twice", with no line, and beside an inout it went on, with the upper half constant)
+test('#10744, #11336 an index of 2 bits beside the upper half: no error of the checks; clocked, the registers are of all the bits, and the build refuses it', () => {
+  const src = S7(`${each} z[s] <= a;\n${each} z[7:4] <= w[7:4];`, REG), comb = S7(`always @* begin z[3:0] = 0; z[s] = a; end\nalways @* z[7:4] = w[7:4];`, REG);
+  assert.deepEqual([checks(src), flowFrontEnd(src, 't').errors], [[], [`t.sv:4 ${multi('z', 'lines 3 and 4')}`]]);
+  assert.deepEqual([checks(comb), flowFrontEnd(comb, 't').errors], [[], []]);
 });
 
 test('#10744 those that share a bit are refused, with both lines', () => {
