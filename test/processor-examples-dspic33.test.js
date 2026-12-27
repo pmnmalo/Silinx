@@ -67,4 +67,12 @@ test('#11044 each example\'s C built by Silinx\'s XC16: no error, no warning; it
   }
 });
 
+// the LCD's R/W is on PMRD and its E on PMWR (DS70616G, registers 28-1 and 28-2): Master Mode 1, both strobes enabled, active high
+test('#11227 the examples\' parallel port drives a real LCD: Master Mode 1, its R/W and its E active high', () => {
+  for (const n of NAMES) {
+    const value = (r) => Number(new RegExp(`^ *${r} = (0x[0-9a-f]+);`, 'm').exec(text(n, 'dspic/explorer.c'))[1]);
+    assert.deepEqual([(value('PMMODE') >> 8) & 3, value('PMCON') & 0x8303, value('PMAEN') & 1], [3, 0x8303, 1], n);
+  }
+});
+
 explorerExampleTests({ issue: '#11044', suffix: 'dspic33', id: 'dspic', Node: DspicNode, Board: DspicExplorer1632, made, ok });

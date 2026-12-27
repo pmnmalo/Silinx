@@ -37,8 +37,8 @@ void explorer_init(uint16_t trisa) {
     PR1 = 36849;               /* 36850 cycles of Fcy 3.685 MHz: 10 ms */
     T1CON = 0x8000;            /* Timer1 on */
     PMAEN = 0x0001;            /* PMA0 an address line */
-    PMMODE = 0x023c;           /* master mode 2 (read and write strobes), 8 bits, the longest strobe */
-    PMCON = 0x8300;            /* the PMP on, its read and write strobes */
+    PMMODE = 0x03ff;           /* master mode 1 (the LCD's R/W and its E), 8 bits, the longest waits */
+    PMCON = 0x8303;            /* the PMP on, R/W on PMRD and E on PMWR, both active high */
     lcd_cmd(0x38);             /* function set: 8 bits, 2 rows */
     lcd_cmd(0x0c);             /* display on */
     lcd_cmd(0x06);             /* entry mode: to the right */

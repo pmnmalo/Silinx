@@ -1793,7 +1793,8 @@ phases: the core, the chip around it, its board on the bench. All three are ther
   OC1 to OC9 (the other sources are said; an output compare's 11111 is its own period, OCxRS, as the family's manual, DS70358, has it, where the data
   sheet says no source); SPI1 to SPI4 as masters, 8 or 16 bits, SPI2 on its own pins (the framed modes and the enhanced buffer are said), no word received after an overflow until SPIROV is cleared; I2C1 and I2C2 as
   masters, on the pins FPOR's ALTI2Cx chooses (I2C1's standard ones are not in the package: said; the bit rate Fcy / (I2CxBRG + 2), the
-  pins' delay of 110 to 130 ns not counted); the parallel port in its master modes, a read of PMDIN1 giving the cycle before's; its watchdog and window, on 32 kHz as the data sheet counts its periods. Not modelled: the oscillators' start-up and
+  pins' delay of 110 to 130 ns not counted); the parallel port in its master modes, a read of PMDIN1 giving the cycle before's; the Explorer 16/32's LCD, its R/W on PMRD and its E on PMWR, only in
+  Master Mode 1 with both enabled and active high: set otherwise, it takes nothing, as on the board, and the console says so; its watchdog and window, on 32 kHz as the data sheet counts its periods. Not modelled: the oscillators' start-up and
   the PLL's lock times, the fail-safe clock monitor, two-speed start-up, ROI, a timer's external clock pin, the Peripheral Module
   Disable registers.
 - **Its node and its board, in the package:** `DspicNode` runs a program's HEX file as the PIC24's node does, and `DspicExplorer1632` is the
