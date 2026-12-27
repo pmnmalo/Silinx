@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { problems } from './console-helpers.js';
 import { pickSourceType } from './new-source-helpers.js';
 
 let env;
@@ -16,7 +17,6 @@ const POLY = (f) => `int ${f}(int x) {\n  return ((x * 3 + 5) * x + 7) * x + 11;
 const setLang = (page, l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
 const errText = (page) => page.eval(() => document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent);
 const step = (page, title) => page.waitFor((t) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === t, [title], { what: `page ${title}` });
-const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 
 for (const order of [['n3', 'b3'], ['b3', 'n3']]) {
   uiTest(`a bench of a Nexys3, a Basys 3 and an Arduino Uno (${order.join(', ')}): each tool works for its folder's device`, E, async (page) => {
@@ -93,6 +93,6 @@ for (const order of [['n3', 'b3'], ['b3', 'n3']]) {
     await page.waitFor(() => /say whose/.test(document.querySelector('.dlg-overlay .wiz-main').nextElementSibling.textContent), [], { what: 'whose' });
     assert.match(await errText(page), /^'gate' is a module of (n3 and of b3|b3 and of n3): say whose the test bench is by its location \((n3|b3)\/sim\)$/);
     await page.dialogButton('Cancel');
-    assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l) && !/Clocking Wizard makes a DCM/.test(l)), []);
+    assert.deepEqual((await problems(page)).filter((l) => !/Clocking Wizard makes a DCM/.test(l)), []);
   }, { timeout: 240000 });
 }

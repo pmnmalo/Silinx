@@ -7,18 +7,14 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { dirname, join } from 'node:path';
+import { mcpTools } from './mcp-tools.js';
 import { scratchEnv } from './server-helpers.js';
 
 const tmp = await scratchEnv('silinx-device-of-file-');
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
-let id = 0;
-const call = async (name, args) => {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: r.structuredContent, isError: !!r.isError };
-};
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, `${name}: ${r.text}`); return r; };
+const { call, ok } = mcpTools(handle);
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 const add = (project, type) => ok('edit_circuit', { project, path: 'bench.circ.json', operations: [{ op: 'add', type, at: [60, 60] }] });
 const put = (project, path, text) => { const f = join(P.projectDir(project), path); fs.mkdirSync(dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
