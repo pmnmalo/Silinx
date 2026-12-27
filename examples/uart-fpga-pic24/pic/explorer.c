@@ -21,10 +21,16 @@ void lcd_digits(uint16_t n, uint8_t width) {
 void explorer_init(uint16_t trisa) {
     ANSA = 0;                  /* RA0..RA7 digital */
     ANSD = 0;                  /* RD6, RD7, RD13 (S3, S6, S4) digital */
+    ANSBbits.ANSB15 = 0;       /* RB15 digital: PMA0, the LCD's RS */
+    ANSEbits.ANSE4 = 0;        /* RE4 digital: the LCD's D4 */
     TRISA = trisa;
     PR1 = 19999;               /* 20000 cycles of Fcy 2 MHz: 10 ms */
     T1CON = 0x8000;            /* Timer1 on */
     PMCS1BS = 0x0200;          /* the LCD at EDS 0x020000 */
+    PMCS1CF = 0x0700;          /* 8 bits; R/W on PMRD and E on PMWR, both active high */
+    PMCS1MD = 0x00ff;          /* the longest waits */
+    PMCON3 = 0xc000;           /* PMRD and PMWR the port's */
+    PMCON4 = 0x0001;           /* PMA0 an address line */
     PMCON1 = 0x8300;           /* the EPMP on, master mode */
     lcd_cmd(0x38);             /* function set: 8 bits, 2 rows */
     lcd_cmd(0x0c);             /* display on */

@@ -167,4 +167,14 @@ test('#5874 every example checked: its one node and its bench, no warning', asyn
   }
 });
 
+// the LCD's RS is on PMA0, its R/W on PMRD and its E on PMWR (DS30010074E, registers 21-3 to 21-5): the three the port's, a direction
+// and an enable, active high; RB15 and RE4 digital
+test('#11228 the PIC24 examples\' parallel port drives a real LCD: its pins enabled, its R/W and its E active high', () => {
+  for (const n of [...PIC, 'uart-fpga-pic24']) {
+    const c = fs.readFileSync(path.join(ROOT, 'examples', n, 'pic/explorer.c'), 'utf8');
+    const value = (r) => Number(new RegExp(`^ *${r} = (0x[0-9a-f]+|0);`, 'm').exec(c)?.[1]);
+    assert.deepEqual([value('PMCON3') & 0xc000, value('PMCON4') & 1, value('PMCS1CF') & 0x0700, value('PMCON1') & 0x8300, value('ANSBbits.ANSB15'), value('ANSEbits.ANSE4')], [0xc000, 1, 0x0700, 0x8300, 0, 0], n);
+  }
+});
+
 explorerExampleTests({ issue: '#5874', suffix: 'pic24', id: 'pic', Node: Pic24Node, Board: Explorer1632, made, ok });
