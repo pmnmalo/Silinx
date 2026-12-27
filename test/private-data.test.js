@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import './git-env.js';   // (git's own variables taken out, #10549)
+import { brotliDevices } from '../scripts/zip-devices.mjs';
 import { scanRepo, scanHistory, scanText, scanBuffer, scanFiles, nameHash, isXilinxBitstream, publicAddress, contributorAddress, SELF } from '../scripts/check-private-data.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -350,6 +351,21 @@ test('names and logins (#3520): a tailnet\'s name, a bare .local name in quotes 
     assert.deepEqual(kinds('a.sh', line), [], line);
 });
 
+// a zip's bytes, its files given: [name, data, deflated]
+const zipOf = (entries) => {
+  const parts = [], dir = [];
+  let at = 0;
+  for (const [name, data, deflate] of entries) {
+    const body = deflate ? zlib.deflateRawSync(data) : data, n = Buffer.from(name);
+    const local = Buffer.alloc(30); local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(deflate ? 8 : 0, 8); local.writeUInt32LE(body.length, 18); local.writeUInt32LE(data.length, 22); local.writeUInt16LE(n.length, 26);
+    const cen = Buffer.alloc(46); cen.writeUInt32LE(0x02014b50, 0); cen.writeUInt16LE(deflate ? 8 : 0, 10); cen.writeUInt32LE(body.length, 20); cen.writeUInt32LE(data.length, 24); cen.writeUInt16LE(n.length, 28); cen.writeUInt32LE(at, 42);
+    parts.push(local, n, body); dir.push(cen, n); at += 30 + n.length + body.length;
+  }
+  const cd = Buffer.concat(dir), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(at, 16);
+  return Buffer.concat([...parts, cd, end]);
+};
+
 test('contents (#3520): UTF-16 text decoded; a zip\'s, a tar\'s and a tgz\'s files scanned; another archive refused unless allowed', () => {
   const secret = `write to jane${at}${dot('mail', 'pt')}`;
   const found = [`e-mail address: jane${at}mail.pt`];
@@ -360,20 +376,7 @@ test('contents (#3520): UTF-16 text decoded; a zip\'s, a tar\'s and a tgz\'s fil
     ['bom-be.txt', Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(le).swap16()])]])
     assert.deepEqual(k(name, buf), [`${name} ${found[0]}`], name);
   // a zip (stored and deflated), a tar, a tgz: each file under archive:name
-  const zip = (entries) => {
-    const parts = [], dir = [];
-    let at = 0;
-    for (const [name, data, deflate] of entries) {
-      const body = deflate ? zlib.deflateRawSync(data) : data, n = Buffer.from(name);
-      const local = Buffer.alloc(30); local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(deflate ? 8 : 0, 8); local.writeUInt32LE(body.length, 18); local.writeUInt32LE(data.length, 22); local.writeUInt16LE(n.length, 26);
-      const cen = Buffer.alloc(46); cen.writeUInt32LE(0x02014b50, 0); cen.writeUInt16LE(deflate ? 8 : 0, 10); cen.writeUInt32LE(body.length, 20); cen.writeUInt32LE(data.length, 24); cen.writeUInt16LE(n.length, 28); cen.writeUInt32LE(at, 42);
-      parts.push(local, n, body); dir.push(cen, n); at += 30 + n.length + body.length;
-    }
-    const cd = Buffer.concat(dir), end = Buffer.alloc(22);
-    end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(at, 16);
-    return Buffer.concat([...parts, cd, end]);
-  };
-  const z = zip([['a/clean.txt', Buffer.from('nothing\n'), false], ['a/notes.md', Buffer.from(secret), true], ['b.txt', Buffer.from(secret), false]]);
+  const z = zipOf([['a/clean.txt', Buffer.from('nothing\n'), false], ['a/notes.md', Buffer.from(secret), true], ['b.txt', Buffer.from(secret), false]]);
   assert.deepEqual(k('x.zip', z), [`x.zip:a/notes.md ${found[0]}`, `x.zip:b.txt ${found[0]}`]);
   assert.deepEqual(k('x.docx', z).length, 2);
   const tar = (entries) => Buffer.concat([...entries.flatMap(([name, data]) => {
@@ -384,7 +387,7 @@ test('contents (#3520): UTF-16 text decoded; a zip\'s, a tar\'s and a tgz\'s fil
   assert.deepEqual(k('x.tar', t), [`x.tar:src/notes.md ${found[0]}`]);
   assert.deepEqual(k('x.tgz', zlib.gzipSync(t)), [`x.tgz:src/notes.md ${found[0]}`]);
   assert.deepEqual(k('x.tar.gz', zlib.gzipSync(t)), [`x.tar.gz:src/notes.md ${found[0]}`]);
-  assert.deepEqual(k('clean.zip', zip([['a.txt', Buffer.from('nothing\n'), true]])), []);   // no warnings
+  assert.deepEqual(k('clean.zip', zipOf([['a.txt', Buffer.from('nothing\n'), true]])), []);   // no warnings
   // another kind of archive, or one that cannot be read: refused
   assert.deepEqual(k('x.7z', Buffer.from('7z\xbc\xaf\x27\x1c', 'latin1')), ['x.7z archive not read: x.7z']);
   assert.deepEqual(k('bad.zip', Buffer.from('PK not a zip')), ['bad.zip archive not read: bad.zip']);
@@ -632,4 +635,55 @@ test('#8899 a published folder: the pinned UVM tarball as Accellera made it not 
     fs.writeFileSync(path.join(at8899, 'notes.txt'), `see ${home}/x\n`);
     assert.ok(scanFiles([dir]).some((x) => x.text === home));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a file in Brotli (#11247): what it holds scanned, in a folder, in a zip and in the history; one that does not decompress refused, never read as text', () => {
+  const home = ['', 'Users', 'alice'].join('/'), found = `home folder with a user name: ${home}`;
+  const k = (file, buf) => scanBuffer(file, buf).map((x) => `${x.file}${x.line ? `:${x.line}` : ''} ${x.kind}: ${x.text}`);
+  // (compressed so that the name is not in its bytes, nor a zero byte, for the history below: the first length of filling that gives it)
+  const br = Array.from({ length: 200 }, (_, n) => zlib.brotliCompressSync(`{"tiles": "${'its tiles, sites and wires '.repeat(4)}${'x'.repeat(n)}",\n"from": "${home}/x.xdlrc"}`))
+    .find((b) => !b.includes(home) && !b.includes(0));
+  assert.ok(br);
+  assert.deepEqual(k('a.json.br', br), [`a.json.br:2 ${found}`]);
+  assert.deepEqual(k('x.zip', zipOf([['silinx/devices/a.json.br', br, true], ['silinx/devices/b.json.br', br, false]])),
+    [`x.zip:silinx/devices/a.json.br:2 ${found}`, `x.zip:silinx/devices/b.json.br:2 ${found}`]);
+  assert.deepEqual(k('build/top.bit.br', zlib.brotliCompressSync(BIT)), ['build/top.bit.br Xilinx bitstream (by its header): top.bit']);   // by what it holds, as a .gz's
+  assert.deepEqual(k('clean.json.br', zlib.brotliCompressSync('{"part": "a"}')), []);
+  // damaged: cut short, not Brotli at all, empty; said with its name, in a zip too, and nothing of its bytes read
+  const bad = (name, buf) => { const r = scanBuffer(name, buf); assert.equal(r.length, 1, name); assert.equal(r[0].kind, 'compressed file not read'); return r[0]; };
+  for (const buf of [br.subarray(0, 20), Buffer.from(`${home}/x is no Brotli\n`), Buffer.alloc(0)]) {
+    assert.match(bad('d/a.json.br', buf).text, /^a\.json\.br \(.+\)$/);
+    assert.equal(bad('x.zip', zipOf([['d/a.json.br', buf, true]])).file, 'x.zip:d/a.json.br');
+  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-private-'));
+  try {
+    // what a job publishes: a file, and one in the app's zip; both said, the damaged one too
+    const out = path.join(dir, 'out'), s = out.split(path.sep).join('/');
+    fs.mkdirSync(out);
+    fs.writeFileSync(path.join(out, 'a.json.br'), br);
+    fs.writeFileSync(path.join(out, 'app.zip'), zipOf([['silinx/a.json.br', br, true], ['silinx/b.json.br', br.subarray(0, 20), true]]));
+    assert.deepEqual(scanFiles([out]).map((x) => `${x.file.slice(s.length + 1)} ${x.kind}`), ['a.json.br home folder with a user name',
+      'app.zip:silinx/a.json.br home folder with a user name', 'app.zip:silinx/b.json.br compressed file not read']);
+    // the history: a .br with no zero byte, which git takes for text, by what it holds
+    const git = (...args) => execFileSync('git', ['-c', 'user.name=T', '-c', `user.email=t${at}${dot('example', 'com')}`, '-c', 'commit.gpgsign=false', ...args],
+      { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } });
+    git('init', '-q', '-b', 'main');
+    fs.writeFileSync(path.join(dir, 'h.json.br'), br);
+    git('add', 'h.json.br'); git('commit', '-q', '-m', 'a description');
+    assert.match(git('log', '-p'), /^\+\+\+ b\/h\.json\.br$/m);   // (as text)
+    git('rm', '-q', 'h.json.br'); git('commit', '-q', '-m', 'gone');
+    assert.deepEqual(scanHistory(dir).map((x) => `${x.file}:${x.line} ${x.kind}: ${x.text}`), [`h.json.br:2 ${found}`]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the shipped device descriptions in Brotli, as the release zip holds them (#11247): no private data in any', () => {
+  const app = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-private-')), from = path.join(import.meta.dirname, '../packages/silinx-fpga/devices');
+  const dir = path.join(app, 'packages/silinx-fpga/devices');
+  try {
+    fs.cpSync(from, dir, { recursive: true });
+    const { files } = brotliDevices(app);
+    assert.equal(files, fs.readdirSync(from).filter((f) => f.endsWith('.json.gz')).length);
+    assert.ok(files >= 8, `${files}`);
+    assert.deepEqual(scanFiles([app]), []);
+  } finally { fs.rmSync(app, { recursive: true, force: true }); }
 });

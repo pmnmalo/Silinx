@@ -3,7 +3,7 @@
 // and MAC addresses of a network, network paths, passwords, keys (private, SSH public) and access
 // tokens, this computer's ssh build machine and the maintainer's own names as its configuration names them (#6918), and Xilinx files (ISE's binary outputs, licences, device reports). Run by
 // test/private-data.test.js on every tracked file: the text ones line by line (a long line in chunks), UTF-16
-// ones decoded (#3520), the compressed ones (.gz) inflated, the archives' (.zip, .tar, .tgz) files each, another
+// ones decoded (#3520), the compressed ones (.gz, .br) inflated, the archives' (.zip, .tar, .tgz) files each, another
 // archive refused unless allowed, the other binary ones by their readable strings and, for a Xilinx bitstream, by
 // its header (#1441). The scanner and its test are scanned too (#3520): their own examples are allowed below.
 //
@@ -365,8 +365,12 @@ function tarFiles(buf) {
 // archives no rule reads: refused unless allowed (#3520)
 const OTHER_ARCHIVE = /\.(7z|rar|xz|txz|bz2|tbz2?|zst|lz|lzma|z|cab|iso|dmg|apk|deb|rpm)$/i;
 
+// a file in Brotli (#11247: the release zip's device descriptions), known by its name alone: the format has no signature
+const BROTLI = /\.br$/i;
+
 /** The problems of one file read as bytes (#1441): a text file by its lines (UTF-16 decoded, #3520); a compressed
- *  one (.gz, a .tgz with no tar inside: #3682) by what it holds, under its name without .gz; an archive (.zip and
+ *  one (.gz, a .tgz with no tar inside: #3682) by what it holds, under its name without .gz; a Brotli one (.br) the
+ *  same, and refused when it does not decompress ('compressed file not read', #11247); an archive (.zip and
  *  the formats built on it, .tar, .tgz) by its files, each under archive:name (#3520), another kind of archive, or one that cannot be read, refused unless
  *  allowed ('archive not read'); a binary one by its header (a Xilinx bitstream under any name) and by its readable
  *  strings (eight characters or more), on which the rules run as on lines. */
@@ -374,6 +378,15 @@ export function scanBuffer(file, buf) {
   if (/\.gz$/i.test(file)) {
     const inner = file.replace(/\.gz$/i, '');   // (an archive's file keeps its name after the archive's)
     try { return scanBuffer(inner, zlib.gunzipSync(buf)).map((x) => ({ ...x, file: file + x.file.slice(inner.length) })); } catch { /* not gzip: as bytes */ }
+  }
+  if (BROTLI.test(file)) {
+    // (its bytes are never read as text: they hold a rule's match by chance, and say nothing of what is inside)
+    const inner = file.replace(BROTLI, '');
+    let data;
+    try { data = zlib.brotliDecompressSync(buf); } catch (e) {
+      return [{ file, line: 0, kind: 'compressed file not read', text: `${path.basename(file)} (${e.message})` }];
+    }
+    return scanBuffer(inner, data).map((x) => ({ ...x, file: file + x.file.slice(inner.length) }));
   }
   if (/\.tgz$/i.test(file)) {
     // (a gzip with no tar inside scanned as what it holds, as a .gz's is, #3682)
@@ -431,7 +444,13 @@ export function scanHistory(root = ROOT, rev = 'HEAD') {
     }
     // the raw list (before the diff): each file's new blob, for a binary one
     const raw = !msg && /^:\d+ \d+ [0-9a-f]+ ([0-9a-f]+) [AMT]\t(.*)$/.exec(line);
-    if (raw) { blobs.set(unquote(raw[2]), raw[1]); continue; }
+    if (raw) {
+      const name = unquote(raw[2]);
+      blobs.set(name, raw[1]);
+      // (a .br always by its bytes: git takes one with no zero byte near its start for text, #11247)
+      if (BROTLI.test(name) && !binaries.has(raw[1])) binaries.set(raw[1], { file: name, commit });
+      continue;
+    }
     const binary = !msg && /^Binary files .* and ("?)b\/(.*)\1 differ$/.exec(line);
     if (binary) {
       binary[1] = unquote(binary[1] ? `"${binary[2]}"` : binary[2]);
@@ -449,7 +468,7 @@ export function scanHistory(root = ROOT, rev = 'HEAD') {
       continue;
     }
     if (line.startsWith('diff --git ')) { file = null; continue; }
-    if (file && line.startsWith('+') && !line.startsWith('+++')) out.push(...scanText(file, line.slice(1), { whole: false }).filter((x) => x.line).map((x) => ({ ...x, commit })));
+    if (file && !BROTLI.test(file) && line.startsWith('+') && !line.startsWith('+++')) out.push(...scanText(file, line.slice(1), { whole: false }).filter((x) => x.line).map((x) => ({ ...x, commit })));
   }
   for (const [sha, b] of binaries) out.push(...scanBuffer(b.file, readBlob(root, sha)).map((x) => ({ ...x, commit: b.commit })));
   // one report per finding
