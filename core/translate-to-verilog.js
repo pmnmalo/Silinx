@@ -7,7 +7,7 @@
 // packages' names, procedures, a wait in a process with a sensitivity list…). Isomorphic ES module.
 import { at, atLine, cannot, intOf, intRangeBits, reservedInVerilog, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
 import { walkItems } from './util.js';
-import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, byInteger, convertOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
+import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, byInteger, convertOf, cutInteger, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
 import { arrayAssigns, arrayCompare, arrayNamed } from './translate-ver-arrays.js';
 import { chosenOf, functionsOf } from './translate-vhdl-types.js';
 import { componentOf, unmappedDefaults } from '../packages/silinx-hdl/src/vhdl-components.js';
@@ -52,7 +52,7 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
   for (const g of mod.params || []) {
     const R = resolveType(cx, g.type || { kind: 'integer' });
     // (an integer that gives a vector its width is a positive one)
-    declare(cx, g.name, 'generic', R.k === 'int' && !R.bits && sizes.has(g.name) ? BUILTIN_TYPES.positive : R);
+    declare(cx, g.name, 'generic', R.k === 'int' && !R.bits && sizes.has(g.name) ? BUILTIN_TYPES.positive : R, { given: R });
   }
   for (const p of mod.ports || []) { declare(cx, p.name, 'port', resolveType(cx, p.type), { dir: p.dir }); cx.declared.add(outName(cx, p.name)); }
   const regs = assignedInProcesses(mod);
@@ -223,7 +223,7 @@ function declV(cx, d, regs) {
     }
     case 'const': {
       const R = resolveType(cx, d.type);
-      declare(cx, d.name, 'const', R);
+      declare(cx, d.name, 'const', R, { value: d.value });
       if (R.k === 'array') return tableV(cx, d, R);
       if (R.k === 'time') return [`localparam ${outName(cx, d.name)} = ${timeV(cx, d.value)};`];
       const pre = R.k === 'vec' && R.range ? `${R.signed ? 'signed ' : ''}${rangeV(cx, R.range)} ` : '';
@@ -299,7 +299,7 @@ function functionV(cx, f) {
   const decls = (f.decls || []).map(d => {
     if (d.kind !== 'signal' && d.kind !== 'const') cannot(`a declaration of kind '${d.kind}' in a function`, d);
     const T = resolveType(cx, d.type);
-    declare(cx, d.name, 'var', T);
+    declare(cx, d.name, d.kind === 'const' ? 'const' : 'var', T, { value: d.value });
     return `${declText(typeDecl(cx, T, true), outName(cx, d.name))};`;
   });
   // (an unconstrained result: the width of what it returns)
@@ -383,7 +383,7 @@ function instanceV(cx, it) {
 }
 function generateForV(cx, g, regs) {
   const v = outName(cx, g.var);
-  declare(cx, g.var, 'loop', { k: 'int', bits: null, nn: notNegative(cx, g.init, g.cond.b) });
+  declare(cx, g.var, 'loop', { k: 'int', bits: null, nn: notNegative(cx, g.init, g.cond.b), range: { left: g.init, right: g.cond.b, dir: g.cond.o === '<=' ? 'to' : 'downto' } });
   const up = g.cond?.o === '<=';
   const end = boundV(cx, g.cond.b);
   const inner = generateRegion(cx, () => [...(g.decls || []).flatMap(d => declV(cx, d, regs)), ...(g.items || []).flatMap(i => itemV(cx, i, regs))]);
@@ -427,7 +427,7 @@ function processV(cx, p) {
     for (let i = 2; cx.declared.has(as); i++) as = `${outName(cx, d.name)}_${i}`;
     cx.declared.add(as);
     const R = resolveType(cx, d.type);
-    declare(cx, d.name, 'var', R, { as });
+    declare(cx, d.name, d.kind === 'const' ? 'const' : 'var', R, { as, value: d.value });
     const init = d.init ?? d.value;
     if (R.k === 'array' && init) fillArray(cx, as, R, init, d);
     cx.extraDecls.push(`${declText(typeDecl(cx, R, true), as)}${init && R.k !== 'array' ? ` = ${givenV(cx, init, R)}` : ''};`);
@@ -539,8 +539,13 @@ function stmtV(cx, s, o) {
       const [from, to, up] = s.range.reverse ? [r.right, r.left, r.dir !== 'to'] : [r.left, r.right, r.dir === 'to'];
       // (its integer declared in the module, of another name than a generate's genvar)
       const v = cx.genvars.has(s.var) ? `${outName(cx, s.var)}_loop` : outName(cx, s.var);
-      if (!cx.names.has(s.var)) { declare(cx, s.var, 'loop', { k: 'int', bits: null, nn: notNegative(cx, from, to) }, { as: v }); cx.extraDecls.push(`integer ${v};`); }
+      const type = { k: 'int', bits: null, nn: notNegative(cx, from, to), range: { left: from, right: to, dir: up ? 'to' : 'downto' } };
+      if (!cx.names.has(s.var)) { declare(cx, s.var, 'loop', type, { as: v }); cx.extraDecls.push(`integer ${v};`); }
+      // (another loop of the same variable: its own range in it)
+      const n = cx.names.get(s.var), before = n.type;
+      if (n.kind === 'loop') n.type = type;
       const b = blockV(cx, s.body, o);
+      n.type = before;
       return [`for (${v} = ${exprV(cx, from).c}; ${v} ${up ? '<=' : '>='} ${boundV(cx, to)}; ${v} = ${v} ${up ? '+' : '-'} 1)${b.open}`, ...b.lines, ...b.close];
     }
     case 'while': { const b = blockV(cx, s.body, o); return [`while (${exprV(cx, s.cond).c})${b.open}`, ...b.lines, ...b.close]; }
@@ -884,6 +889,28 @@ function unary1V(cx, e, a) {
   }
   return cannot(`the operator '${e.o}'`, e);
 }
+// The least and the greatest value of the integer e, as the elaborator's spanOf has them (#11274): a constant's own (turn: made
+// of constants and loops' variables alone, it is one in each turn), else its subtype's, INTEGER's for an operation. end: e is
+// an end of a subtype's range, where a generic is of the type it is given, whatever the vectors it gives their width
+function spanOf(cx, e, end = false) {
+  const INTEGER = { lo: -(2 ** 31), hi: 2 ** 31 - 1 }, k = intOf(e);
+  if (k != null) return { lo: k, hi: k, turn: true };
+  const n = e.op === 'ref' && cx.names.get(e.name), R = end && n?.given || typeOfExpr(cx, e), turn = eachTurn(cx, e);
+  if (n?.kind === 'const' && n.value) return spanOf(cx, n.value, end);
+  if (turn && e.op === 'binary' && /^[+-]$/.test(e.o)) {
+    const a = spanOf(cx, e.a, end), b = spanOf(cx, e.b, end);
+    return e.o === '+' ? { lo: a.lo + b.lo, hi: a.hi + b.hi, turn } : { lo: a.lo - b.hi, hi: a.hi - b.lo, turn };
+  }
+  if (R?.k !== 'int') return { ...INTEGER, turn };
+  if (!R.range || R.busy) return { ...INTEGER, ...(R.nn && { lo: R.min ?? 0 }), turn };
+  R.busy = true;   // (a loop's variable of the name of what bounds it, `for n in 0 to N`: any integer)
+  const [low, high] = (R.range.dir === 'downto' ? [R.range.right, R.range.left] : [R.range.left, R.range.right]).map(x => spanOf(cx, x, true));
+  R.busy = false;
+  if (!turn && low.lo < 0 && low.hi >= 0) cannot('an integer whose least value is not known (a generic), compared with a vector,', e);
+  return { lo: low.lo, hi: high.hi, turn };
+}
+const eachTurn = (cx, e) => intOf(e) != null || (e.op === 'binary' ? eachTurn(cx, e.a) && eachTurn(cx, e.b) : e.op === 'unary' ? eachTurn(cx, e.a) : e.op === 'attr'
+  || (e.op === 'ref' && /^(const|generic|loop)$/.test(cx.names.get(e.name)?.kind)) || (e.op === 'apply' && !cx.names.has(e.name) && !cx.funcs.has(e.name) && e.args.every(x => eachTurn(cx, x.named !== undefined ? x.value : x))));
 const VOPS = { mod: '%', rem: '%', sll: '<<', srl: '>>', sla: '<<<', sra: '>>>' };
 // A chain of binary operators (a + b + c …, its left operands nesting as deep as it is long) in a loop (#3375): each
 // operator translates its left operand first, so the deepest one's, then each operator up with the one below it
@@ -920,6 +947,9 @@ function resultAs(cx, e, r) {
 function binary1V(cx, e, a) {
   a = operandAs(cx, e, a, 0);
   let b = operandAs(cx, e, exprV(cx, e.b), 1);
+  if (/^([=!]=|[<>]=?)$/.test(e.o) && a.int !== b.int && /^ieee\.std_logic_(arith|signed|unsigned)$/.test(cx.chosen.get(e)?.overload?.pkg)) {
+    if (a.int) [b, a] = cutInteger(b, a, spanOf(cx, e.a)); else [a, b] = cutInteger(a, b, spanOf(cx, e.b));
+  }
   // x = '1' is x, x = '0' is !x (a std_logic in a condition)
   if ((e.o === '==' || e.o === '!=') && a.t === 'bit' && e.b.op === 'lit' && e.b.scalar && /^[01]$/.test(e.b.bits)) {
     return (e.b.bits === '1') === (e.o === '==') ? { ...a, t: 'bool' } : leaf({ c: `!${wrap(a, UNARY)}`, p: UNARY, t: 'bool' }, bits(1), false);
