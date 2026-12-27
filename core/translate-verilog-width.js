@@ -62,7 +62,9 @@ function more(a, b) {
 }
 const same = (a, b) => !!a && !!b && (a.n != null && b.n != null ? a.n === b.n : a.c != null && (a.c === b.c || more(a, b).least === 0 && more(a, b).most === 0));
 const atLeast = (a, b) => same(a, b) || (a?.n != null && b?.n != null ? a.n > b.n : more(a, b).least >= 0 && more(a, b).least != null);
-const larger = ws => ws.reduce((a, b) => (atLeast(a, b) ? a : atLeast(b, a) ? b : { n: null, c: null }));
+// (two widths that the generics order: the larger of them, `of` both)
+const larger = ws => ws.reduce((a, b) => (atLeast(a, b) ? a : atLeast(b, a) ? b : { n: null, c: null, of: [a, b].flatMap(x => x?.of ?? [x]) }));
+const holds = (V, w) => atLeast(V, w) || !!V?.of?.some(x => atLeast(x, w));
 const own = rs => larger(rs.map(r => r.V));
 
 /** What a value of its own (a name, a literal, a cast) is: its VHDL width and sign, and Verilog's when they differ. */
@@ -75,23 +77,43 @@ const parens = c => (/^\w+$/.test(c) ? c : `(${c})`);
 function castTo(r, w) {
   if (w.n != null) return leaf({ c: `${w.n}'(${r.c})`, p: ATOM, t: r.t }, w, r.s, { S: r.S, int: r.int, nn: r.nn });
   if (same(r.V, w)) return leaf(r.s ? { c: `$signed(${r.c})`, p: ATOM, t: r.t } : { c: `{${r.c}}`, p: ATOM, t: r.t }, w, r.s, { int: r.int, nn: r.nn });
-  // (a mask is unsigned: what it extends by its sign would get zeros, #11217)
-  if (r.s || !w.c || r.S && !atLeast(r.V, w)) return cannot('a signed operation of a width that is a generic\'s, read at another width,');
-  return leaf({ c: `(${wrap(r, PREC['&'])} & {${w.c}{1'b1}})`, p: ATOM, t: r.t }, w, false, { V: { n: null, c: null }, int: r.int, nn: r.nn });
+  // (the ones of the mask are unsigned: what they would extend by its sign would get zeros, #11217)
+  if (!w.c || r.S && !holds(r.V, w)) return cannot('a signed operation of a width that is a generic\'s, read at another width,');
+  const low = `${r.S ? `$unsigned(${r.c})` : wrap(r, PREC['&'])} & {${w.c}{1'b1}}`, V = { n: null, c: null, of: [w] };
+  if (!r.s) return leaf({ c: `(${low})`, p: ATOM, t: r.t }, w, false, { V, int: r.int, nn: r.nn });
+  // (its low bits read as signed: their left one, turned and taken away, is their sign)
+  return leaf({ c: `$signed((${low} ^ ${leastBits(w)}) - ${leastBits(w)})`, p: ATOM, t: r.t }, w, true, { V, int: r.int, nn: r.nn });
+}
+// the least value of a signed vector of the width w, 1000…: its bits; signed, `least`
+const zerosOf = w => {
+  const m = w.c && sumOf(w.c), k = m && (m.get('') ?? 0) - 1, of = m && [...m].filter(([n, v]) => n !== '' && v);
+  if (!m || !of.length || of.some(([, v]) => v < 0)) return `{${w.c} - 1{1'b0}}`;
+  return `{${of.map(([n, v]) => (v === 1 ? n : `${v}*${n}`)).join(' + ')}${k ? ` ${k < 0 ? '-' : '+'} ${Math.abs(k)}` : ''}{1'b0}}`;
+};
+const leastBits = w => (w.n != null ? `${w.n}'b1${'0'.repeat(w.n - 1)}` : `{1'b1, ${zerosOf(w)}}`);
+const least = w => (w.n != null ? `${w.n}'sb1${'0'.repeat(w.n - 1)}` : `$signed(${leastBits(w)})`);
+/** The signed value r given w bits as numeric_std's resize does, whether it is made wider or narrower: its sign and its low bits. */
+function signAndLow(r, w) {
+  const c = r.nn ? `${wrap(r, PREC['&'])} & ~${least(w)}` : `${wrap(r, PREC['<'])} < 0 ? ${wrap(r, PREC['|'])} | ${least(w)} : ${wrap(r, PREC['&'])} & ~${least(w)}`;
+  return leaf({ c: `${w.n != null ? `${w.n}'` : '$signed'}(${c})`, p: ATOM, t: 'vec' }, w, true, w.n != null ? {} : { V: { n: null, c: null, of: [w] } });
 }
 // the same expression, its own width w (its first operand extended)
 function widen(r, w) {
   if (!r.wide && r.S && r.s === false && r.short && !r.leaf) return cannot('a signed operation of a width that is a generic\'s, read at another width,');
-  if (r.wide) return { ...r.wide(w), w: r.w, s: r.s, int: r.int, nn: r.nn, ...(w.n == null ? { V: { n: null, c: null }, short: false } : {}) };
+  if (r.wide) return { ...r.wide(w), w: r.w, s: r.s, int: r.int, nn: r.nn, ...(w.n == null ? { short: false } : {}) };
   // (an unsigned resized, then read as signed: zeros up to its own width, never signed() nor unsigned(), which come back here, #11217)
   if (r.short && !r.leaf && r.s && !r.S) {
     if (!same(w, r.w) || !r.V.c || r.w.n == null && !r.w.c) return cannot('a signed operation of a width that is a generic\'s, read at another width,');
     const x = widen({ ...r, s: false, int: false }, w);
+    if (!same(x.V, w)) return castTo({ ...x, s: true, int: r.int, nn: r.nn }, w);
     return leaf({ c: `$signed(${x.c})`, p: ATOM, t: r.t }, r.w, true, { int: r.int, nn: r.nn });
   }
   const x = r.s && !r.S ? signed(r) : r.s === false ? unsigned(r) : r;
   if (w.n != null) return { ...castTo(x, w), w: r.w };
-  if (x.S || !w.c || !x.V.c) return cannot('a signed operation of a width that is a generic\'s');
+  if (!w.c) return cannot('a signed operation of a width that is a generic\'s');
+  if (x.S) return leaf({ c: `$signed(${wrap(x, PREC['|'])} | $signed({${w.c}{1'b0}}))`, p: ATOM, t: r.t }, r.w, r.s, { S: true, V: larger([w, x.V]), low: x.low, int: r.int, nn: r.nn });
+  // (one that may be longer than w already: no zeros less than none, #11217)
+  if (!x.V.c || !atLeast(w, x.V)) return leaf({ c: `({${w.c}{1'b0}} | ${wrap(x, PREC['|'] + 1)})`, p: ATOM, t: r.t }, r.w, r.s, { V: larger([w, x.V]), low: x.low, int: r.int, nn: r.nn });
   return leaf({ c: `{{${parens(w.c)}-${parens(x.V.c)}{1'b0}}, ${x.c}}`, p: ATOM, t: r.t }, r.w, r.s, { V: w, int: r.int, nn: r.nn });
 }
 /** Its value in any wider context. */
@@ -261,7 +283,7 @@ export function modOf(a, b, t, by) {
   if (!a.w || !b.w || (a.int && b.int ? a.nn && b.nn : ![a, b].some(x => !x.int && x.s === true))) return r;
   const zero = intLeaf({ c: '0', p: ATOM, t: 'int' }, { nn: true });
   // (r + by fits an integer's 32 bits)
-  if (by > 0 && by <= 2 ** 30) return { ...binaryOf('%', { ...binaryOf('+', r, b, t), low: false, tight: false, w: W32 }, b, t), w: r.w };
+  if (by > 0 && by <= 2 ** 30) return { ...binaryOf('%', { ...binaryOf('+', r, b, t), low: false, tight: false, short: false, w: W32 }, b, t), w: r.w };
   const other = binaryOf('!=', { ...binaryOf('<', a, zero), p: 0 }, { ...binaryOf('<', b, zero), p: 0 }, 'bool');
   const x = condOf(binaryOf('&&', binaryOf('!=', r, zero, 'bool'), other, 'bool'), binaryOf('+', r, b, t), r);
   return x;
@@ -287,7 +309,7 @@ export function byInteger(o, r, a, b, k) {
   return condOf(k != null ? ends : and(and(ends, binaryOf('<=', i, num(-least), 'bool')), binaryOf('==', binaryOf('&', i, neg, 'int'), neg, 'bool')), lit(-least), cut);
 }
 // byInteger where the vector's width is a generic's (#11223): whether the integer fits is not known here, so the text says it for
-// every width. least: the vector's least value, 1000…, of its own width; a value is cut to its low bits under its own sign.
+// every width.
 function byIntegerGeneric(o, r, a, b, k) {
   const v = a.int ? b : a, i = a.int ? a : b, W = v.w.c, vecFirst = v === a;
   if (v.s !== true) return !vecFirst && o === '/' ? { ...r, low: true } : r;
@@ -297,19 +319,19 @@ function byIntegerGeneric(o, r, a, b, k) {
   const power = x => Number.isInteger(Math.log2(x));
   if (o === '/' && vecFirst && k != null && (!power(k) || more(v.w, bits(Math.log2(k) + 1)).least > 0)) return r;
   if (!W) return cannot('a vector of a width not known divided by an integer, or an integer by it,');
-  const value = (c, p = ATOM) => leaf({ c, p, t: 'vec' }, v.w, true, { V: { n: null, c: null } }), num = x => intLeaf({ c: `${x}`, p: x < 0 ? UNARY : ATOM, t: 'int' }, { nn: x >= 0 });
-  const zeros = `{${W} - 1{1'b0}}`, least = `$signed({1'b1, ${zeros}})`, width = intLeaf({ c: W.replace(/^\((\w+)\)$/, '$1'), p: /^\(?\w+\)?$/.test(W) ? ATOM : 0, t: 'int' }, { nn: true });
+  const V = { n: null, c: null, of: [v.w] }, value = c => leaf({ c, p: ATOM, t: 'vec' }, v.w, true, { V }), num = x => intLeaf({ c: `${x}`, p: x < 0 ? UNARY : ATOM, t: 'int' }, { nn: x >= 0 });
+  const width = intLeaf({ c: W.replace(/^\((\w+)\)$/, '$1'), p: /^\(?\w+\)?$/.test(W) ? ATOM : 0, t: 'int' }, { nn: true });
   const choose = (c, x, y) => value(`$signed(${condOf(c, x, y).c})`);
   if (o === '/' && vecFirst) {
-    const fit = k != null ? binaryOf('==', width, num(Math.log2(k) + 1), 'bool') : binaryOf('==', i, intLeaf({ c: `$signed({2'b01, ${zeros}})`, p: ATOM, t: 'int' }, { V: { n: null, c: null } }), 'bool');
+    const fit = k != null ? binaryOf('==', width, num(Math.log2(k) + 1), 'bool') : binaryOf('==', i, intLeaf({ c: `$signed({2'b01, ${zerosOf(v.w)}})`, p: ATOM, t: 'int' }, { V }), 'bool');
     return i.nn || k == null || k > 0 ? { ...condOf(fit, value('0'), r), t: 'vec' } : r;
   }
-  const q = wrap(r, PREC['&']), cut = i.nn && o === 'mod' ? value(`$signed(${q} & ~${least})`) : value(`$signed(${wrap(r, PREC['<'])} < 0 ? ${wrap(r, PREC['|'])} | ${least} : ${q} & ~${least})`);
+  const cut = signAndLow({ ...r, nn: o === 'mod' && i.nn }, v.w);
   // (-8 / -1 of 4 bits or fewer: the least value again, not 8 cut)
   if (o !== '/' || i.nn || (k != null && !(k < 0 && power(-k)))) return cut;
   const and = (x, y) => binaryOf('&&', x, y, 'bool'), neg = unaryOf('-', i), ends = binaryOf('==', v, num(-1), 'bool');
-  const past = k != null ? binaryOf('<=', width, num(Math.log2(-k) + 1), 'bool') : and(binaryOf('<=', i, intLeaf({ c: least, p: ATOM, t: 'int' }, { V: { n: null, c: null } }), 'bool'), binaryOf('==', binaryOf('&', i, neg, 'int'), neg, 'bool'));
-  return choose(and(ends, past), value(least), cut);
+  const past = k != null ? binaryOf('<=', width, num(Math.log2(-k) + 1), 'bool') : and(binaryOf('<=', i, intLeaf({ c: least(v.w), p: ATOM, t: 'int' }, { V }), 'bool'), binaryOf('==', binaryOf('&', i, neg, 'int'), neg, 'bool'));
+  return choose(and(ends, past), value(least(v.w)), cut);
 }
 function shift(o, x, k, t) {
   const by = selfOf(k), right = o[0] === '>';
@@ -317,7 +339,10 @@ function shift(o, x, k, t) {
   if (right) {
     // (zeros shifted into a signed value: at its own width only)
     const tight = o === '>>' && (x.S || x.s === true);
-    if (!same(x.V, x.w) && (tight || x.low)) x = x.short && !x.leaf ? widen(x, x.w) : castTo(alone(x), x.w);
+    if (!same(x.V, x.w) && (tight || x.low)) {
+      x = x.short && !x.leaf ? widen(x, x.w) : alone(x);
+      if (!same(x.V, x.w) && (tight || x.low)) x = castTo(x, x.w);   // (a generic's width: widened past it, #11217)
+    }
     return { ...text(o, x, by), t, w: x.w, V: x.V, s: x.s, S: x.S, int: x.int, nn: x.nn, low: false, tight: tight || x.low || x.tight, short: x.short, leaf: false, deep: true,
       frag: x.S || x.frag, wide: n => shift(o, alone(widen(x, n)), k, t) };
   }
@@ -360,8 +385,8 @@ export function resizeOf(x, w, name) {
   if (same(x.w, w)) return x;
   const from = x.w, s = x.s === true, vec = (c, S) => leaf({ c, p: ATOM, t: 'vec' }, w, x.s, { S });
   if (from.n == null || w.n == null) {
-    // (made narrower, or from a generic's width to a number that may be less: the sign is not in the low bits, #11217)
-    if (s && !atLeast(w, from) && (w.n != null || atLeast(from, w))) return cannot('a signed operation of a width that is a generic\'s, read at another width,');
+    // (a signed one that may be made narrower: the sign is not in the low bits, #11217)
+    if (s && !atLeast(w, from)) return w.n != null || w.c ? signAndLow(signed(alone(x)), w) : cannot('a signed operation of a width that is a generic\'s, read at another width,');
     const y = s ? signed(alone(x)) : x.s === false ? unsigned(alone(x)) : alone(x), up = atLeast(w, from);
     return { ...y, w, s: x.s, tight: false, leaf: up, low: !up, short: up, frag: y.S, wide: null };
   }
