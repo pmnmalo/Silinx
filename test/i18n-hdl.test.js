@@ -114,6 +114,7 @@ const errorsOf = (lang, text, top) => {
 test('#9788 the errors of real designs, exactly, in VHDL and in Verilog', () => {
   const cases = [
     ['verilog', 'module m(input a, output y);\nassign y = a & b2[0];\nsub u(.a(a));\nendmodule', "module/entity 'sub' not found (instance 'u')", "módulo / entidade 'sub' não encontrado (instância 'u')"],
+    ['verilog', 'module m;\nspecparam d = 1;\nparameter p = d;\nendmodule', "'d' is a specparam: the value of a parameter or a localparam cannot use it", "'d' é um specparam: o valor de um parameter ou de um localparam não o pode usar"],
     ['vhdl', 'library ieee; use ieee.std_logic_1164.all;\nentity m is port (a : in std_logic; y : out std_logic); end m;\narchitecture r of m is begin\ny <= a and nada;\nend r;', "'nada' is not declared", "'nada' não está declarado"],
   ];
   for (const [lang, text, en, pt] of cases) {

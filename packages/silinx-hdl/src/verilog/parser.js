@@ -677,7 +677,7 @@ class Parser {
           const pn = this.ident(); this.expect('=');
           let value = this.expr();
           if (this.accept(':')) { value = this.expr(); this.expect(':'); this.expr(); }   // min:typ:max: typ
-          decls.push({ kind: 'const', name: pn, type: null, value, loc });
+          decls.push({ kind: 'const', name: pn, type: null, value, specparam: true, loc });
         } while (this.accept(','));
         this.expect(';');
         return;
