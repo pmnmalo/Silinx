@@ -24,3 +24,22 @@ test('#10734 the ESP32 DevKits print TX and RX once each, at their own chip\'s U
     if (id === 'esp32-s3-devkitc') for (const n of ['21', '20']) assert.deepEqual(all.filter((q) => q.t === n).map((q) => q.x), [x(`GPIO${n}`)], n);
   }
 });
+
+test('#10735 the MSP430 LaunchPads (TI\'s SLAU772A and SLAU739, Figure 1): no name over another nor over a jumper, J1\'s at its left, the probe\'s chip, the line through J101, their supply headers', async () => {
+  const { msp430Art } = await import('../web/js/emulator-msp430.js');
+  for (const [id, headers] of [['msp-exp430g2et', ['J4', 'J5']], ['msp-exp430fr2433', ['J4', 'J5', 'J6']]]) {
+    const { art } = msp430Art(id), all = texts(art), jumpers = rects(art).filter((r) => r.fill === '#1c1c1c' && r.box[3] - r.box[1] > 30 && r.box[2] - r.box[0] < 20);
+    assert.deepEqual(all.flatMap((a, i) => all.slice(i + 1).filter((b) => over(a.box, b.box)).map((b) => `${a.t} / ${b.t}`)), [], id);
+    assert.ok(jumpers.length >= 9, `${id}: ${jumpers.length} jumpers`);
+    assert.deepEqual(all.filter((a) => jumpers.some((j) => over(a.box, j.box))).map((a) => a.t), [], id);
+    for (const q of pinsOf(id).filter((p) => p.n <= 20)) {
+      const p = place(id, q), name = q.name.replace('_', '.'), left = q.dx < 9;
+      assert.ok(all.some((a) => a.t === name && Math.abs(a.y - p.y) < 5 && (left ? a.box[2] < p.x : a.box[0] > p.x)), `${id} ${name}`);
+    }
+    assert.ok(all.some((a) => a.t === 'F5528') && !art.includes('MSP432'), id);
+    const line = Number(/<path d="M6 ([\d.]+)H/.exec(art)[1]), j101 = all.find((a) => a.t === 'SBWTDIO');
+    assert.equal(jumpers.filter((j) => j.box[1] < line && line < j.box[3]).length, 7, `${id}: the line through J101's seven jumpers`);
+    assert.ok(j101.box[1] > line);
+    assert.deepEqual(headers.filter((h) => all.filter((a) => a.t === h).length !== 1), [], id);
+  }
+});
