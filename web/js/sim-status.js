@@ -14,10 +14,12 @@ import { renderProcesses } from './processes.js';
 import { moduleAt, placeLib } from './place-modules.js';
 import { simOwner } from './bench-simulate-ui.js';
 import { projectNodes, shownSystem } from './design-bench.js';
+import { isCircuit } from '/core/circuit.js';
+import { runnableNodes } from '/core/bench-doc.js';
 import { simulateSettingsOf } from '/core/bench-alone.js';
 import { BENCH_RUN, simKey } from '/core/sim-hierarchy.js';
 import { runFailures } from '/core/bench-verdict.js';
-import { SIM_STATUS_FILE, changedSince, dpiFiles, hashes, madeRun, nodeFiles, readSimStatus, runState, simStatusText, simTip, systemFiles, usedSources, watchReads } from '/core/sim-status.js';
+import { SIM_STATUS_FILE, benchModules, changedSince, dpiFiles, hashes, madeRun, nodeFiles, readSimStatus, runState, simStatusText, simTip, systemFiles, usedSources, watchReads } from '/core/sim-status.js';
 
 let runs = {}, project = null, seq = 0;   // the project's kept runs, by key; its name; the last comparison asked
 const active = new Map();   // key -> the run going on (or its window open): the last one begun of its row
@@ -25,9 +27,10 @@ const active = new Map();   // key -> the run going on (or its window open): the
 const isHdl = s => s.lang === 'vhdl' || s.lang === 'verilog';
 const show = (key, mark) => { if (mark) procState.sims[key] = mark; else delete procState.sims[key]; };
 
-// the texts of `paths` as the project has them now (its HDL as the design reads it, any other file read): textOf(path)
+// the texts of `paths` as the project has them now (its HDL as the design reads it, any other file read, a circuit's document too, not the
+// HDL made of it): textOf(path)
 async function textsOf(paths) {
-  const name = S.project.name, texts = new Map(designState.sources.filter(isHdl).map(s => [s.path, s.text]));
+  const name = S.project.name, texts = new Map(designState.sources.filter(s => isHdl(s) && !isCircuit(s.path)).map(s => [s.path, s.text]));
   await Promise.all([...new Set(paths)].filter(p => !texts.has(p)).map(async p => {
     try { texts.set(p, await api.readFile(name, p)); } catch { /* no such file */ }
   }));
@@ -38,8 +41,9 @@ const benchSources = (name, file) => usedSources(placeLib(simOwner(file) || null
 // the files a run of the bench's devices `ids` uses
 function deviceFiles(ids) {
   const s = shownSystem(), hdl = designState.sources.filter(isHdl);
-  return systemFiles({ nodes: projectNodes().filter(n => ids.includes(n.id)), files: filesState.fileTree || [], extra: [s?.file, s?.system && simulateSettingsOf(S.project, s.system).stimulus].filter(Boolean),
-    used: n => usedSources(placeLib(n.id), n.module, hdl) });
+  const all = projectNodes().filter(n => runnableNodes({ nodes: [n] }).length);
+  return systemFiles({ nodes: all.filter(n => ids.includes(n.id)), all, chips: benchModules(designState.viewTexts?.[s?.file]), files: filesState.fileTree || [], extra: [s?.file, s?.system && simulateSettingsOf(S.project, s.system).stimulus].filter(Boolean),
+    used: (place, module) => usedSources(placeLib(place), module, hdl) });
 }
 
 // each kept run's mark again: its files compared with the project's now

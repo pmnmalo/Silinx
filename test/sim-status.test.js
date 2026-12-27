@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../core/sim-status.js';
 import { BENCH_RUN, simKey, simBenchLines } from '../core/sim-hierarchy.js';
+import { partPins } from '../core/circuit-parts.js';
 import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 
@@ -60,10 +61,32 @@ test('#11307 out of date: a source or a data file changed, gone or new; not anot
 });
 
 test('#11307 the files a device of the bench uses: an FPGA\'s module\'s and its constraints, a program\'s folder and the Library\'s; the bench\'s, its stimulus', () => {
-  const files = ['bench.circ.json', 'b.stim.json', 'f/src/g.v', 'f/src/d.fsm.json', 'f/constraints/f.ucf', 'f/sim/tb.v', 'u/main.c', 'u/sim/x.txt', 'lib/util.c', 'lib/src/h.v', 'build/u.hex'];
-  const f = { id: 'f', module: 'g' }, u = { id: 'u' }, used = () => ['f/src/g.v'];
+  const files = ['bench.circ.json', 'b.stim.json', 'f/src/g.v', 'f/src/d.fsm.json', 'f/constraints/f.ucf', 'f/sim/tb.v', 'u/main.c', 'u/sim/x.txt', 'lib/util.c', 'lib/src/h.v', 'build/u.hex', 'u/build/u.hex'];
+  const f = { id: 'f', module: 'g' }, u = { id: 'u' }, used = (place, m) => (place === 'f' ? ['f/src/g.v'] : [`src/${m}.v`]);
   assert.deepEqual(M.systemFiles({ nodes: [f], files, used, extra: ['bench.circ.json', 'gone.json'] }), ['bench.circ.json', 'f/constraints/f.ucf', 'f/src/g.v']);
   assert.deepEqual(M.systemFiles({ nodes: [u, f], files, used, extra: ['bench.circ.json', 'b.stim.json'] }), ['b.stim.json', 'bench.circ.json', 'f/constraints/f.ucf', 'f/src/g.v', 'lib/util.c', 'u/main.c']);
+  // (the bench's chips' modules when its circuit runs: every device)
+  assert.deepEqual([[f], [f, u]].map(nodes => M.systemFiles({ nodes, all: [f, u], files, used, chips: ['chip'] }).includes('src/chip.v')), [false, true]);
+  assert.deepEqual(M.benchModules('{"parts":[{"type":"module:chip"},{"type":"74xx00"},{"type":"module:chip"}]}'), ['chip']);
+  assert.deepEqual([M.benchModules('{'), M.benchModules(undefined)], [[], []]);
+});
+
+test('#11307 a bench\'s file: a move, a rerouted wire or cable, a colour, a description change nothing; a connection, a setting, a cable\'s end do', () => {
+  const doc = { format: 'silinx-circuit', name: 'b', parts: [{ id: 'S1', type: 'clock', x: 0, y: 0, hz: 2, label: 'a' }, { id: 'D1', type: 'led', x: 20, y: 0, label: 'q' }, { id: 'D3', type: 'led', x: 0, y: 20 }], wires: [], cables: [{ id: 'c1', a: 'u.Serial', b: 'f.uart' }] };
+  const pins = p => partPins(p).map(q => [q.x, q.y]);
+  // (a wire from the clock to the LED, by their pins' places, by way of `via`)
+  const wired = (d, via = [], k = 0) => ({ ...d, wires: [{ id: 'w1', points: [pins(d.parts[0])[0], ...via, pins(d.parts[1])[k]], color: 'blue' }] });
+  const h = d => M.hashes(['bench.circ.json'], () => JSON.stringify(d))['bench.circ.json'], was = h(wired(doc));
+  const part = (i, o) => ({ ...doc, parts: doc.parts.map((p, k) => (k === i ? { ...p, ...o } : p)) });
+  const same = { moved: wired(part(1, { x: 40, y: 9 })), turned: wired(part(1, { rot: 1 })), rerouted: wired(doc, [[5, 9], [9, 9]]), 'a colour': wired(part(1, { color: 'green' })), 'a description': { ...wired(doc), description: 'x' },
+    'its wire\'s colour': { ...wired(doc), wires: wired(doc).wires.map(w => ({ ...w, id: 'w7', color: 'red' })) }, 'a cable rerouted': { ...wired(doc), cables: [{ ...doc.cables[0], bend: [3, 4] }] },
+    'a breadboard': { ...wired(doc), parts: [...doc.parts, { id: 'BB1', type: 'breadboard-half', x: 100, y: 100 }] } };
+  for (const [what, d] of Object.entries(same)) assert.equal(h(d), was, what);
+  const other = { 'no wire': doc, 'another pin': wired(doc, [], 1), 'a setting': wired(part(0, { hz: 3 })), 'a label': wired(part(1, { label: 'z' })), 'a part more': { ...wired(doc), parts: [...doc.parts, { id: 'D2', type: 'led', x: 60, y: 0 }] },
+    'a cable gone': { ...wired(doc), cables: [] }, 'its end': { ...wired(doc), cables: [{ ...doc.cables[0], b: 'g.uart' }] } };
+  for (const [what, d] of Object.entries(other)) assert.notEqual(h(d), was, what);
+  // (one not read: its text)
+  assert.equal(M.circuitReads('{'), '{');
 });
 
 test('#11307 the kept file: read back; damaged, another\'s or a run of no state: none; the keys; the MCP\'s lines', () => {

@@ -9,12 +9,14 @@ import { compileForList } from '../core/uvm-outline.js';
 import { placeSources } from '../core/device-sources.js';
 import { projectDeviceInfo } from '../core/project-device-info.js';
 import { benchFileOf, runnableNodes } from '../core/bench-doc.js';
+import { isCircuit } from '../core/circuit.js';
+import { useProjectParts } from '../core/circuit-kicad.js';
 import { deviceDir } from '../core/import-source.js';
 import { noDevice } from '../core/project-devices.js';
 import { simulateSettingsOf } from '../core/bench-alone.js';
 import { BENCH_RUN, benchOwner, simKey } from '../core/sim-hierarchy.js';
 import { runFailed } from '../core/bench-verdict.js';
-import { SIM_STATUS_FILE, STATE_WORD, changedSince, dpiFiles, hashes, madeRun, readSimStatus, runState, simStatusText, simTip, systemFiles, usedSources } from '../core/sim-status.js';
+import { SIM_STATUS_FILE, STATE_WORD, benchModules, changedSince, dpiFiles, hashes, madeRun, readSimStatus, runState, simStatusText, simTip, systemFiles, usedSources } from '../core/sim-status.js';
 
 const kept = async name => readSimStatus(await P.readFile(name, SIM_STATUS_FILE).catch(() => ''));
 async function keep(name, key, run) {
@@ -32,15 +34,17 @@ async function projectOf(name, pj, { sources = null } = {}) {
   };
   const alone = ids.length || noDevice(pj) ? null : deviceDir(pj) ?? '';
   const used = (place, module, file) => usedSources(libOf(place), module, srcs, file);
-  let devices = null;   // (the bench's, read once)
+  let devices = null, parts = null;   // (the bench's, its parts' definitions, read once)
   return { srcs, files, used, owner: file => benchOwner(file, ids.length ? ids : alone ? [alone] : [], { alone: alone === '' ? '' : null }),
     async nodes() { return (devices ??= projectDeviceInfo(pj, { files, texts: await benchTexts(name, files, benchFileOf(files)) }).nodes); },
     async system(nodeIds) {
-      const bench = benchFileOf(files), nodes = await this.nodes();
-      return systemFiles({ nodes: nodes.filter(n => nodeIds.includes(n.id)), files, extra: [bench, simulateSettingsOf(pj, { nodes }).stimulus].filter(Boolean), used: n => used(n.id, n.module) });
+      const bench = benchFileOf(files), nodes = await this.nodes(), ran = runnableNodes({ nodes }), all = nodes.filter(n => ran.includes(n.id));
+      return systemFiles({ nodes: all.filter(n => nodeIds.includes(n.id)), all, chips: bench ? benchModules(await P.readFile(name, bench)) : [], files, extra: [bench, simulateSettingsOf(pj, { nodes }).stimulus].filter(Boolean), used });
     },
     async textOf(paths) {
-      const texts = new Map(srcs.map(s => [s.path, s.text]));
+      // (a circuit's document, not the HDL made of it; its connections are its parts' pins', core/sim-status.js circuitReads)
+      if (paths.some(isCircuit)) await (parts ??= useProjectParts(P, name));
+      const texts = new Map(srcs.filter(s => !isCircuit(s.path)).map(s => [s.path, s.text]));
       for (const p of new Set(paths)) if (!texts.has(p)) await P.readFile(name, p).then(t => texts.set(p, t), () => {});
       return p => texts.get(p);
     } };

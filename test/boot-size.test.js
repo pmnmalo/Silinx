@@ -140,6 +140,8 @@ test('#9988 a bench\'s run settings and its cables load with a run or its proper
   for (const k of ['RUN_KINDS', 'runnableNodes']) assert.equal(alone[k], doc[k], k);
   // (loaded after the view is open: a real board's serial port is asked for on the user's click, #9248)
   assert.match(fs.readFileSync(new URL('../web/js/bench-simulate-ui.js', import.meta.url), 'utf8'), /^async function simulate\(file, nodes\) \{\n  const view = await \(await import\('\.\/bench-sim-open\.js'\)\)\.openSystemSimulation\([^\n]*\n(?:  \/\/[^\n]*\n)*  const \{ simulateSettingsOf \} = await benchAlone\(\);\n/m);
+  // (its row's mark, #11307, loads its modules after the ports are asked for)
+  assert.match(fs.readFileSync(new URL('../web/js/bench-sim-open.js', import.meta.url), 'utf8'), /^export async function openSystemSimulation\([^\n]*\n(?:  \/\/[^\n]*\n)*  const real = await realPorts\(nodes\);\n  if \(!real\) return null;\n(?:  \/\/[^\n]*\n)*  const run = await mark\?\.\(\);\n/m);
 });
 
 test('#8992 the FPGA boards\' I/O points table loads after start-up, not with the boards', async () => {

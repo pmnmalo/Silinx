@@ -118,6 +118,16 @@ test('#11307 Simulate Device and Simulate Bench: their own states, out of date b
   const s = await states(p);
   assert.equal(s.fpga, 'done: Done: no errors up to 1 ms, not finished');
   assert.equal(s['(bench)'], `out of date: Out of date: ${uno} changed since its last run`);
+  await P.writeFile(p, uno, (await P.readFile(p, uno)).slice(0, -1));
+  // the bench's file: its boards moved and a cable rerouted change nothing; a setting does
+  const text = await P.readFile(p, 'bench.circ.json'), upTo = async () => Object.fromEntries(Object.entries(await states(p)).map(([k, v]) => [k, v.split(':')[0]]));
+  const change = async fn => { const d = JSON.parse(text); fn(d); await P.writeFile(p, 'bench.circ.json', JSON.stringify(d, null, 2)); };
+  assert.deepEqual(await upTo(), { fpga: 'done', '(bench)': 'done' });
+  await change(d => { assert.equal(d.cables.length > 0, true); for (const x of d.parts) { x.x += 30; x.y += 7; } d.cables[0].bend = [4, 6]; });
+  assert.deepEqual(await upTo(), { fpga: 'done', '(bench)': 'done' });
+  await change(d => { d.cables = []; });
+  assert.deepEqual(await upTo(), { fpga: 'out of date', '(bench)': 'out of date' });
+  await P.writeFile(p, 'bench.circ.json', text);
   // a device renamed: its run told no more, in the data nor in the text, and Simulate Bench's out of date by the bench; taken off: the same
   const bench = await P.readFile(p, 'bench.circ.json');
   const kept = Object.keys(JSON.parse(await P.readFile(p, 'build/simulation.json')).runs).sort();
@@ -134,4 +144,14 @@ test('#11307 Simulate Device and Simulate Bench: their own states, out of date b
   }
   await P.writeFile(p, 'bench.circ.json', bench);
   assert.equal((await states(p)).fpga, s.fpga);
+});
+
+test('#11307 no device on the bench: its test bench\'s state in the same place, the bench\'s own', async () => {
+  await ok('new_project', { name: 'nodev', start: 'circuit' });
+  await write('nodev', 'src/gate.v', LANGS.verilog.gate);
+  await write('nodev', 'sim/tb.v', LANGS.verilog.tb(false));
+  assert.equal((await info('nodev')).data.simulations, undefined);
+  await ok('simulate', { project: 'nodev', top: 'tb' });
+  assert.deepEqual(await states('nodev'), { 'bench/tb': 'done: Done: finished at 10 ns, no errors' });
+  assert.deepEqual((await info('nodev')).data.simulationTree.benches.map(b => [b.name, b.state]), [['tb', 'done']]);
 });

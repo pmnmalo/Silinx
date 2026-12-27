@@ -521,7 +521,8 @@ export const PROJECT_TOOLS = [
         const { instances, libNames } = tree ? await moduleViews(name, pj, nodes, tree, roots, sources) : {};
         if (instances) { r.data.instances = instances; r.text = [r.text, '  instances (the Design pane\'s Hierarchy):', ...instanceLines(instances, name, libNames)].join('\n'); }
         // (its Simulation tab's test benches, each with the module it tests, as a device's, #8875)
-        const simTree = await simTreeOf(name, pj, [], sources, await simStates(name, pj, { sources }));
+        const states = await simStates(name, pj, { sources }), simTree = await simTreeOf(name, pj, [], sources, states);
+        if (Object.keys(states).length) r.data.simulations = states;   // (as a device's, #11307)
         if (simTree) { r.data.simulationTree = simTree; r.text = [r.text, SIM_TREE_LINE, ...simBenchLines(simTree.benches, { top: simTree.top }).map(l => `    ${l}`)].join('\n'); }
         const simModules = await simModulesOf(name, pj, sources);
         if (simModules?.length) { r.data.simulationModules = simModules; r.text = [r.text, simModulesLine(simModules)].join('\n'); }

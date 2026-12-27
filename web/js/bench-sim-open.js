@@ -26,13 +26,18 @@ async function realPorts(nodes) {
   return { ports: r.ports, build: ran.filter(id => !ids.includes(id)) };
 }
 
-/** The System of `path` simulated, its nodes `nodes` (undefined: the Simulation Properties'); its view, or null. `mark`: its
- *  row's (web/js/sim-status.js beginSystem). */
+/** The System of `path` simulated, its nodes `nodes` (undefined: the Simulation Properties'); its view, or null. `mark`: makes
+ *  its row's (web/js/sim-status.js beginSystem). */
 export async function openSystemSimulation(path, { nodes, first = null, mark = null } = {}) {
-  const failed = async () => { await mark?.failed(); return null; };
   // (its real boards' serial ports first, on the click that runs it, #9248)
   const real = await realPorts(nodes);
   if (!real) return null;
+  // (after the ports are asked for, never before: what it loads would come between them and the click)
+  const run = await mark?.();
+  try { return await openRun(path, { nodes, first, real, mark: run }); } catch (e) { await run?.failed(); throw e; } finally { run?.left(); }
+}
+async function openRun(path, { nodes, first, real, mark }) {
+  const failed = async () => { await mark?.failed(); return null; };
   await first?.();
   await mark?.read();
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)

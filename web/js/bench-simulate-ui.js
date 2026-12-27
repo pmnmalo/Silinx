@@ -38,20 +38,18 @@ const benchAlone = () => import('/core/bench-alone.js');
 // the System `file` simulated in a document of its own (web/js/bench-sim-open.js), for its time: the nodes `nodes`
 // (undefined: the Simulation Properties')
 async function simulate(file, nodes) {
-  const { simulateSettingsOf } = await benchAlone(), s = shownSystem();
-  const ids = nodes ?? simulateSettingsOf(S.project, s?.system).nodes ?? runnableNodes(s?.system ?? { nodes: [] });
-  // (its row's mark, #11307: Simulate Bench's, or the device's, the first of the nodes: a board's before its shield)
-  const mark = (await import('./sim-status.js')).beginSystem(nodes ? simKey(nodes[0]) : BENCH_RUN, ids);
-  try {
-    await openAndRun(file, nodes, mark);
-  } catch (e) { await mark.failed(); throw e; } finally { mark.left(); }
-}
-async function openAndRun(file, nodes, mark) {
-  const view = await (await import('./bench-sim-open.js')).openSystemSimulation(file, { nodes, mark, first: async () => (await import('./drawing-check.js')).drawingsBeforeFlow() });   // (its drawings' missing code made first, #7708)
+  const view = await (await import('./bench-sim-open.js')).openSystemSimulation(file, { nodes, mark: () => markOf(nodes), first: async () => (await import('./drawing-check.js')).drawingsBeforeFlow() });   // (its drawings' missing code made first, #7708)
   // (after the view is open, never before it: a real board's serial port is asked for on the user's click, #9248)
   const { simulateSettingsOf } = await benchAlone();
   const s = shownSystem();
   await view?.runFor(simulateSettingsOf(S.project, s?.system).ms * 1e9);
+}
+
+// its row's mark (#11307): Simulate Bench's, or the device's, the first of the nodes (a board's before its shield)
+async function markOf(nodes) {
+  const { simulateSettingsOf } = await benchAlone(), s = shownSystem();
+  const ids = nodes ?? simulateSettingsOf(S.project, s?.system).nodes ?? runnableNodes(s?.system ?? { nodes: [] });
+  return (await import('./sim-status.js')).beginSystem(nodes ? simKey(nodes[0]) : BENCH_RUN, ids);
 }
 
 /** Simulate Device: the node `id` of the System `file`, for the Simulation Properties' time: alone, a processor board with its

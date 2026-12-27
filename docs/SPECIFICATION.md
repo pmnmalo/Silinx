@@ -2876,8 +2876,10 @@ Bench** too, a device's own row none:
   unless it had already reported an error: failed.
 - **Out of date** when a file it uses has changed since, its tip naming the file: its hierarchy's sources, those they
   include, the data files it read, the C its DPI calls; a device's, its module's hierarchy, its folder's other files (its
-  constraints, its program), the bench's file and its stimulus file. A file it does not use changes nothing, and a
-  change undone is up to date again.
+  constraints, its program), the bench's file, its chips' modules when every device runs, and its stimulus file. Of the
+  bench's file what the simulation reads counts, its parts, their settings and what is connected (`circuitReads`), not where things are
+  drawn: a part moved or turned, a wire or a cable rerouted, a colour or a description changes nothing. A file it does not use
+  changes nothing either, and a change undone is up to date again.
 - **Kept** in `build/simulation.json`, so the marks are there when the project is opened again. The MCP's `simulate` writes the
   same file, and the page shows its runs; `project_info` tells each state (`done`, `failed`, `out of date`): `simulationTree`'s
   `state` and `simulations`, of the rows the tab has now. `try_it` and Try it mark nothing.
