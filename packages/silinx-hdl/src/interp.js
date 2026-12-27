@@ -297,6 +297,16 @@ export function indexError(i, t) {
   return new SimError(`index ${i} out of range ${l} ${(t.desc ? 'downto' : 'to')} ${r}`);
 }
 
+/** What the node, a part of the signal sig, is when sig is v (its value before its event, or after). */
+export function partAt(node, sig, v, ctx) {
+  const was = sig.val;
+  sig.val = v;
+  try { return evalE(node, ctx); } finally { sig.val = was; }
+}
+const PROBE = { probe: true };
+/** Whether the part of sig a trigger waits for is the same in its values old and nv (#11318). */
+export const samePart = (of, sig, old, nv) => old != null && sameDeep(partAt(of, sig, old, PROBE), partAt(of, sig, nv, PROBE));
+
 // equality of values, arrays (and records, arrays of arrays) element by element
 const ASSOC_DFLT = Symbol.for('silinx.assoc-default');   // (sv-queue.js's DFLT)
 export function sameDeep(a, b) {

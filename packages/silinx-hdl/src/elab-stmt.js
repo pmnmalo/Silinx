@@ -8,7 +8,7 @@ import { hasLength } from './elab-sign.js';
 import { bindLengths, chooseCall, loopSpan, ownRange } from './elab-length.js';
 import { namedBlock } from './elab-disable.js';
 import { weakTold } from './interp-weak.js';
-import { triggersOfStar } from './bound-walk.js';
+import { partTriggers, triggersOfStar } from './bound-walk.js';
 import * as V from './values.js';
 import { walkItems } from './util.js';
 import {
@@ -332,7 +332,7 @@ function bindStmt0(E, s, loc) {
       const until = s.until ? vsize(E, bindExpr(E, s.until, null, loc)) : null;
       let triggers = [];
       if (s.on) triggers = s.on.flatMap(x => bindTrigger(E, x, 'any', loc));
-      else if (until) triggers = [...triggersOfReads(until), ...(containsKind(until, ['svc']) ? svClasses(ElabError, loc).vifTriggers(until, 'any') ?? [] : []), ...locTriggers(E, until)];   // (a virtual interface's signals too, #8836; a local's, #8895)
+      else if (until) triggers = [...partTriggers(triggersOfReads(until), until), ...(containsKind(until, ['svc']) ? svClasses(ElabError, loc).vifTriggers(until, 'any') ?? [] : []), ...locTriggers(E, until)];   // (a virtual interface's signals too, #8836; a local's, #8895)
       // (not a constant's: wait (0) waits for ever, on purpose, UVM's, #8665)
       if (until && !s.on && !triggers.length && !s.for && !isConstNode(until)) diag(E, 'wait until condition does not depend on any signal', loc, 'warning');
       return { k: 'wait', until, triggers, forT: s.for ? vsize(E, bindExpr(E, s.for, null, loc)) : null, level: !!s.level, loc, ...(triggers.some(t => t.dyn) ? { dyn: true } : {}) };
@@ -523,7 +523,7 @@ export function bindTrigger(E, expr, edge, loc) {
   if (n.k === 'svc' && n.op === 'prop' && n.t.event) return [{ dyn: { k: 'svc', op: 'evref', a: n }, edge: 'any', pos: null }];
   const reads = readsOf(n);
   if (edge !== 'any') diag(E, 'edge on a complex expression: treated as any change', loc, 'warning');
-  return [...[...reads].map(sig => ({ sig, edge: 'any', pos: null })), ...locTriggers(E, n)];
+  return [...partTriggers([...reads].map(sig => ({ sig, edge: 'any', pos: null })), n), ...locTriggers(E, n)];
 }
 
 // The triggers of the local variables expression n reads (Verilog's, #8895), each any change.

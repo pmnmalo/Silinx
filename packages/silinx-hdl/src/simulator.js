@@ -5,7 +5,7 @@
 // step runs), and follow the driver rules: a new assignment deletes the driver's later
 // transactions, and inertial delay also rejects pulses shorter than the reject limit.
 import * as V from './values.js';
-import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, sameDeep, locFrame, newBudget } from './interp.js';
+import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, sameDeep, samePart, locFrame, newBudget } from './interp.js';
 import { directOf, interpretAll } from './sim-direct.js';
 import { commitAll, replaceTransactions } from './sim-drivers.js';
 import { elementDrivers, firstDrivers, givenSignals, holdWrites, openPorts, portOrder, rootsOf, settlePorts, targetBits } from './sim-vhdl-drivers.js';
@@ -300,9 +300,9 @@ export class Simulator {
   write(wr, val, drv = this.curProc) {
     const sig = wr.sig;
     if (sig.res || sig.parts) { this.writeResolved(sig, wr, val, drv); return; }
-    if (wr.elem != null && !wr.path && Array.isArray(sig.val) && !V.isSvType(sig.t)) {
+    if (wr.elem != null && !wr.path && Array.isArray(sig.val) && !V.isSvType(sig.t) && !sig.split) {
       // memory element: compare and update that element only (the array is the signal's own; a queue's or a dynamic
-      // array's, its waveform's values, a new one, #8782)
+      // array's, its waveform's values, a new one, #8782; so one with a process that waits for a part of it, whose old value is read, #11318)
       const arr = sig.val;
       if (sig.forced || wr.elem < 0 || wr.elem >= arr.length) return;
       const old = arr[wr.elem], nv = applyElem(old, wr, val);
@@ -424,7 +424,7 @@ export class Simulator {
     for (const rec of [...sig.waiters]) {
       if (rec.fired) continue;
       for (const tr of rec.triggers) {
-        if (tr.sig !== sig) continue;
+        if (tr.sig !== sig || (tr.of && samePart(tr.of, sig, old, nv))) continue;   // (another part of it changed, #11318)
         if (tr.edge !== 'any' || tr.pos != null) {   // pos null: whole signal (an edge is on its LSB)
           if (Array.isArray(nv)) { if (tr.edge !== 'any') continue; }
           else {
