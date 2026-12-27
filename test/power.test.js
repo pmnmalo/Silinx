@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-import { lutActivity, designClocks, designActivity, estimatePower, powerReport, COEFFICIENTS, DEVICES, DEFAULT_CLOCK_MHZ, ESTIMATE_ERROR_PERCENT, DYNAMIC_RANGE } from '../packages/silinx-fpga/src/power.js';
+import { lutActivity, designClocks, designActivity, estimatePower, powerReport, COEFFICIENTS, DEVICES, DEFAULT_CLOCK_MHZ, ESTIMATE_ERROR_PERCENT, DYNAMIC_RANGE, EXAMPLES_ERROR } from '../packages/silinx-fpga/src/power.js';
 import { parseXdl } from '../packages/silinx-fpga/src/xdl.js';
 import { parsePwr } from '../server/ise.js';
 import { FIXTURE, FIXTURE_25, fit, fittedRuns, tooFew, mergeRuns, onPart, options, silinxEstimate } from '../scripts/measure-power.mjs';
@@ -126,10 +126,18 @@ test('estimatePower: the static power of the device, the dynamic power by clocks
 
 test('powerReport: an estimate said as such, laid out as XPower\'s text report (the Design Summary reads its summary)', () => {
   const e = estimatePower(parseXdl(XDL), { device: 'xc3s250e' });
-  const text = powerReport(e, { top: 'top', part: 'xc3s250ecp132-4', errorPercent: ESTIMATE_ERROR_PERCENT });
+  const text = powerReport(e, { top: 'top', part: 'xc3s250ecp132-4', examplesError: EXAMPLES_ERROR });
   assert.match(text, /^Silinx toolchain - estimated power \(not Xilinx XPower\)\n/);
   // (as text: in a template literal '\.' is a plain '.', which a RegExp takes for any character)
-  assert.ok(text.includes(`On the examples its total is within ${ESTIMATE_ERROR_PERCENT} % of XPower's, its dynamic power alone within\n${DYNAMIC_RANGE[0]} to ${DYNAMIC_RANGE[1]} times XPower's.`), text);
+  const { runs, within, percent, worstOver, worst, dynamic: [low, high] } = EXAMPLES_ERROR;
+  assert.ok(text.includes(`\nOn the examples (${runs} builds) its total is within ${percent} % of XPower's in ${within}, and ${worstOver} % over at worst\n(${worst}); its dynamic power alone is ${low} to ${high} times XPower's.\n`), text);
+  assert.equal(runs, JSON.parse(fs.readFileSync(FIXTURE, 'utf8')).runs.length);
+  assert.doesNotMatch(powerReport(e, { top: 'top', part: 'p' }), /On the examples \(/);
+  // (the guide says the same, #11368)
+  const guide = f => fs.readFileSync(new URL(`../docs/user/en/${f}.md`, import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  const total = `total is within ${percent} % of XPower's in ${within} of ${runs} builds, and ${worstOver} % over at worst`;
+  assert.ok(guide('verifying').includes(total));
+  assert.ok(guide('toolchains').includes(`${total}, ${worst}; its dynamic power alone is ${low} to ${high} times XPower's`));
   assert.match(text, /For a figure to rely on, measure the board\./);
   assert.deepEqual(parsePwr(text), { totalMw: e.totalMw, dynamicMw: e.dynamicMw, staticMw: e.staticMw, junctionC: e.junctionC });
   assert.match(text, /\| Supply Power \(mW\) \|\s+[\d.]+ \|\s+[\d.]+ \|\s+[\d.]+ \|/);

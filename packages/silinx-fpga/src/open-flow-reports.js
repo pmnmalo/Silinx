@@ -2,7 +2,7 @@
 // open-flow-core.js): the static timing and its report, the bitstream written, the pins back-annotated
 // (pin2ucf) and the power estimate (#123).
 import { bitBinary } from './fpga/s6/bitstream.js';
-import { ESTIMATE_ERROR_PERCENT, estimatePower, powerReport } from './power.js';
+import { EXAMPLES_ERROR, estimatePower, powerReport } from './power.js';
 import { checkCross, checkOffsets, checkPeriods, clockNamer, clockPort, parseOffsets, switchingLine, timingReport, untimedClocks } from './fpga/timing.js';
 import { boundsText } from './fpga/timing-bounds.js';
 import { metUnmeasured, unmeasuredLine, unmeasuredPads } from './fpga/timing-pads.js';
@@ -124,7 +124,7 @@ export function mountFlowReports(ctx) {
     let periods = [];
     try { periods = model()?.clocks || periods; } catch { /* checked by translate */ }
     const est = estimatePower(parseXdl(routedText()), { device: spec.device, periods });
-    io.write(`${top}.pwr`, powerReport(est, { top, part: spec.part, errorPercent: ESTIMATE_ERROR_PERCENT }));
+    io.write(`${top}.pwr`, powerReport(est, { top, part: spec.part, examplesError: EXAMPLES_ERROR }));
     report.power = { totalMw: est.totalMw, dynamicMw: est.dynamicMw, staticMw: est.staticMw, junctionC: est.junctionC, estimate: true };
     for (const w of est.warnings) log(`WARNING:Power - ${w}`);
     log(`Estimated power: ${est.totalMw.toFixed(2)} mW (dynamic ${est.dynamicMw.toFixed(2)} mW, static ${est.staticMw.toFixed(2)} mW), junction ${est.junctionC.toFixed(1)} C: build/${top}.pwr (an estimate, not Xilinx XPower)`);
