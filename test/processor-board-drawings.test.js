@@ -61,3 +61,23 @@ test('#10736 the Picos\' pins\' names: none over a mounting hole; a W\'s over it
     for (const a of on) assert.ok(a.fill === '#3a3d40' && a.box[1] >= shield[1] && a.box[3] <= shield[3], `${id} ${a.t}: ${a.fill}, ${a.box}`);
   }
 });
+
+test('#10737 the Arduino Nano\'s ICSP header and four holes, the Uno\'s crystal, capacitors, second ICSP header, TX and RX LEDs, where Arduino\'s pictures of them have them', async () => {
+  const { arduinoArt } = await import('../web/js/emulator-arduino.js');
+  const { mcuBoard } = await import('../core/bench-doc.js');
+  const draw = (id) => arduinoArt(mcuBoard(id)).art, circles = (art) => [...art.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
+  const nano = draw('arduino-nano'), W = BOARD_ART['arduino-nano'].w;
+  assert.deepEqual([...nano.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"[^>]*class="emu-hole"/g)].map((m) => [+m[1], +m[2]]), [[18.2, 15.6], [18.2, 159.6], [W - 18.2, 15.6], [W - 18.2, 159.6]]);
+  // (its 30 pins' pads and its ICSP header's six, 0.1 inch apart, at the end opposite the USB)
+  const pads = circles(nano).filter(([x, , r]) => r === 7 && x !== 179), icsp = pads.filter(([, y]) => y > 50 && y < 125);   // (179: its reset button)
+  assert.deepEqual([pads.length, icsp.map(([x, y]) => [Math.round((x - 18.7) / 24), Math.round((y - 62.6) / 24)])], [36, [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]]]);
+  const uno = draw('arduino-uno'), all = texts(uno), said = (t) => all.filter((a) => a.t === t).length;
+  assert.deepEqual(['ICSP', 'TX', 'RX'].map(said), [2, 1, 1]);
+  assert.deepEqual(circles(uno).filter(([, , r]) => r === 21).length, 2, 'its two capacitors');
+  assert.equal(circles(uno).filter(([, , r]) => r === 3.5).length, 12, 'its two ICSP headers\' pins');
+  assert.match(uno, /<rect x="101" y="176" width="81" height="32" rx="16"/, 'its crystal');
+  // (what was added is over no name and over no other part)
+  const added = [[72, 35, 126, 71], [101, 176, 182, 208], [105, 291, 149, 335], [155, 291, 199, 335]];
+  assert.deepEqual(all.filter((a) => added.some((b) => over(a.box, b))).map((a) => a.t), []);
+  assert.deepEqual(rects(uno).filter((r) => added.some((b) => over(r.box, b) && r.box.some((v, i) => Math.abs(v - b[i]) > 0.01))).map((r) => r.box), []);
+});
