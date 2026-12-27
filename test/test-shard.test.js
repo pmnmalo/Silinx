@@ -93,10 +93,10 @@ test('test shard: the repository\'s timings — measured files that exist, in se
   assertBalanced(files, t, 9);   // (CI's nine parts on Linux, #10331; eight since #7870)
   assertBalanced(files.filter(f => !HEAVY.includes(f)), t, 8);   // (macOS's and Windows's eight, #7870)
   assertBalanced(files.filter(f => !HEAVY.includes(f)), t, 3);
-  assertBalanced(uiFiles, t, 8);   // (CI's eight parts per interface, #9511; seven since #8470, six since #7149)
-  // (a part well under its step's 40 minutes: the slowest runners seen took at least 1.12 of the estimate, #9511)
-  const wUi = weights(uiFiles, t), longest = Math.max(...balance(uiFiles, wUi, 8).map(p => p.time)) / 60;
-  assert.ok(longest * 1.15 < 40, `a UI part of ${longest.toFixed(1)} min: one more part in ci.yml`);
+  assertBalanced(uiFiles, t, 10);   // (CI's ten parts per interface, #11243; eight since #9511, seven since #8470)
+  // (a part well under its step's 40 minutes: the slowest runner seen took 1.18 of the parts' average, #11243; at least 1.12, #9511)
+  const wUi = weights(uiFiles, t), longest = Math.max(...balance(uiFiles, wUi, 10).map(p => p.time)) / 60;
+  assert.ok(longest * 1.2 < 40, `a UI part of ${longest.toFixed(1)} min: one more part in ci.yml`);
   // a UI file not measured weighs the UI files' median, not the unit files'
   const w = weights([...uiFiles, 'test/ui/new.test.js'], t);
   const ui = uiFiles.map(f => t[f]).filter(v => v != null).sort((a, b) => a - b);
