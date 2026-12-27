@@ -386,6 +386,31 @@ focused (its tip says so), its width remembered for the next document opened (`w
 The main window's two (#9398), the side panel's (← →) and the messages' (↑ ↓), are the same: a `step` of 10 px, a tip that
 says the keys, a separator to a screen reader, its width or height said (`aria-valuenow`, between its limits).
 
+## The Split Editor
+
+The editor may be split in two sides (`web/js/split-view.js`), each with its own tabs and its own document in front, a divider
+between them:
+
+- **Split Editor** (the header's Split button, or View ▸ Split Editor) puts every open document on the left. The right side is
+  empty and worked in: it says how to bring a document there, and offers up to six open ones, one click each.
+- **A document opened** goes to the side worked in, the one of the document in front; a click in a side, or on one of its tabs,
+  makes it that one. Any document may be on either side; none is on both.
+- **To the other side:** a tab dragged to its tabs or its pane, or *Move to the Other Side* in the tab's menu.
+- **Show … Beside** (the tab's menu, and View) opens on the other side what belongs with the document, splitting the editor if it
+  was not, the document staying in front: a drawing's HDL and what it converts to, a C source's HDL, ASM chart and synthesis
+  report, an HDL source's translation, a test bench's unit under test, a waveform's module; from each of these, its source. Only
+  what can be made now is offered. A drawing's HDL and a C source's follow their source as it is saved. One that cannot be made
+  leaves the editor as it was.
+- **It closes** with *Close Split*, with Split Editor again, or when a side's last document closes. The documents left are on one
+  side, the one in front kept.
+- **A reload, or the project opened again**, brings back the split: each side's documents in their order and the document in
+  front. A document that cannot be opened again is left out. An empty right side is empty again. This is kept in the browser for each
+  project; the divider's place is one for all of them. Double-clicked, the divider goes back to halves.
+- **Narrower than 720 px**, the workspace stacks the sides, each with its tabs above it.
+
+It is the view alone: the MCP has no tool for it ([ai-mcp.md](user/en/ai-mcp.md)); a related view's content is
+`related_view`'s.
+
 ## From the keyboard
 
 Whatever the mouse does in a pane, the keyboard does too, and what has the focus is seen (an outline):
