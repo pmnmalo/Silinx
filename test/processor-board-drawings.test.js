@@ -43,3 +43,21 @@ test('#10735 the MSP430 LaunchPads (TI\'s SLAU772A and SLAU739, Figure 1): no na
     assert.deepEqual(headers.filter((h) => all.filter((a) => a.t === h).length !== 1), [], id);
   }
 });
+
+test('#10736 the Picos\' pins\' names: none over a mounting hole; a W\'s over its wireless module\'s shield whole on it, and dark', async () => {
+  const { picoArt } = await import('../web/js/emulator-pico.js');
+  for (const id of ['pico', 'pico2', 'pico-w', 'pico2-w']) {
+    const { art } = picoArt(id), all = texts(art), names = new Set(pinsOf(id).map((p) => p.name));
+    const labels = all.filter((a) => names.has(a.t));
+    assert.equal(labels.length, 40, id);
+    const holes = [...art.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"[^>]*class="emu-hole"/g)].map((m) => m.slice(1).map(Number));
+    assert.equal(holes.length, 4);
+    // (the nearest point of a name's box to a hole's centre)
+    const near = ([x0, y0, x1, y1], [x, y]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+    assert.deepEqual(labels.filter((a) => holes.some((h) => near(a.box, h) < h[2])).map((a) => a.t), [], id);
+    if (!id.endsWith('-w')) continue;
+    const shield = rects(art).find((r) => r.box[2] - r.box[0] === 99).box, on = labels.filter((a) => over(a.box, shield));
+    assert.deepEqual(on.map((a) => a.t).sort(), ['GP10', 'GP11', 'GP12', 'GP13', 'GP18', 'GP19', 'GP20', 'GP21'], id);
+    for (const a of on) assert.ok(a.fill === '#3a3d40' && a.box[1] >= shield[1] && a.box[3] <= shield[3], `${id} ${a.t}: ${a.fill}, ${a.box}`);
+  }
+});
