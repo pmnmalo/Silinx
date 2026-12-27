@@ -272,7 +272,7 @@ export function renderProcessTree(host, defs, { selected: fallback = null } = {}
     // web/js/tree-badges.js; every row's state, if it has one, after its name: each level one step whatever the row's kind, #11282)
     const hier = !!(p.raw || p.hier);
     const pick = () => { markProcess(tree, row); panes.selProc = p; p.select?.(); };
-    const row = treeRow({ twisty: tw, ico: p.ico || 'process', label: p.label, raw: p.raw, state: st, badges: p.badges, meta: p.meta, tags: p.tags, pick,   // (raw: a name, not translated)
+    const row = treeRow({ twisty: tw, ico: p.ico || 'process', label: p.label, raw: p.raw, state: st, stateTip: p.statusTip, badges: p.badges, meta: p.meta, tags: p.tags, pick,   // (raw: a name, not translated)
       cls: `${p.disabled ? 'disabled ' : ''}${hier ? 'proc-hier ' : ''}${p.cls ?? ''}`.trim(), attrs: p.title ? { title: p.title } : {} });
     const sub = h('ul', { role: 'group' });
     if (collapsed) sub.hidden = true;

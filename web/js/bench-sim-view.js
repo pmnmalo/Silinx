@@ -76,13 +76,15 @@ export function mountSystemSim(host, opts) {
   const wireEls = new Map();
 
   // the System made ready (once, again after Restart): its terminals' and wires' places
+  let failedToStart = false;   // (its last preparation, in error)
   async function prepare() {
     if (ready) return ready;
+    failedToStart = false;
     preparing ??= (async () => {
       setTime(''); say(`${NAME()}: compiling…`);   // (in the console; the status line empty until the time is known, #6256)
       const r = await opts.prepare(opts.system(), gone.signal);
       if (destroyed) { r.close?.(); return null; }   // (#6249: its worker closed with the view)
-      if (r.error) { say(`ERROR: ${NAME()}: ${r.error}`, 'error'); setTime(''); return null; }
+      if (r.error) { failedToStart = true; say(`ERROR: ${NAME()}: ${r.error}`, 'error'); setTime(''); return null; }
       ready = r; said = new Map(); saidDecoded = new Set();
       say(`${NAME()}: ${r.nodes.join(', ')} ready, ${r.wires.length} wire(s).`);
       for (const [id, b] of Object.entries(r.engines ?? {})) say(`${NAME()}: ${esp32EngineText(id, b)}.`);   // (#5658)
@@ -160,30 +162,33 @@ export function mountSystemSim(host, opts) {
    *  last slice before a Pause is in the worker: the same run on from there (#10668). */
   async function runFor(ps, { mode = 'continue', line = null } = {}) {
     if (timer) return;
+    opts.onRunStart?.();   // (its row's mark, #11307)
     if (landing()) { timer = true; target = report.now + ps; return; }
     if (starting) { asked = Math.max(asked, ps); return; }
     asked = ps;
     const mine = starting = {};
     let on = false;
-    try { on = await start({ mode, line }, () => starting !== mine); } finally { if (starting === mine) starting = null; }
-    if (!on) return;
+    try { on = await start({ mode, line }, () => starting !== mine); }
+    catch (e) { opts.onRunEnd?.({ errors: 0, at: null, ended: false, threw: true }); throw e; } finally { if (starting === mine) starting = null; }
+    if (!on) { if (!starting && !timer) opts.onRunEnd?.({ errors: 0, at: failedToStart ? null : report?.now ?? 0, ended: false, threw: failedToStart }); return; }
     target = report.now + asked;
     runBtn.textContent = '⏸ Pause';
     const run = looping = ready;
+    let finished = false, threw = false;
     while (timer && !destroyed && ready === run) {
       // (not seen, its When hidden Pause: held, on from where it was when seen again)
       if (seen.held()) { run.hold?.(); await new Promise(r => { wake = r; }); continue; }
       let st;
-      try { st = await run.run(Math.min(target, report.now + SLICE)); } catch (e) { say(`ERROR: ${NAME()}: ${e.message}`, 'error'); break; }
+      try { st = await run.run(Math.min(target, report.now + SLICE)); } catch (e) { threw = true; say(`ERROR: ${NAME()}: ${e.message}`, 'error'); break; }
       if (ready !== run) return;
       report = st.report;
       lag = st.lag ?? null;
       slices++;
       draw();
       if (st.stopped) { stopped = st.stopped; break; }
-      if (st.finished || report.now >= target) break;
+      if (st.finished || report.now >= target) { finished = !!st.finished; break; }
     }
-    if (ready === run) stop();
+    if (ready === run) { stop(); opts.onRunEnd?.({ errors: report.errors.length, at: report.now, ended: finished || report.now >= target, finished, threw }); }
   }
   // a step of the stopped processor ('into', 'over', 'out', 'instruction'; 'cursor': to its editor's cursor's line), then stopped again
   function step(mode = 'into') {
@@ -232,7 +237,7 @@ export function mountSystemSim(host, opts) {
   const showRegisters = rep => regs.replaceChildren(...registerSections(rep));
   function pause() { timer = starting = null; wake?.(); wake = null; }
   const setAddresses = () => [...new Set(addresses.values())].sort((a, b) => a - b);
-  async function restart() { pause(); lost = [...new Set([...lost, ...setAddresses()])]; addresses.clear(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); wireEls.clear(); regs.replaceChildren(); dbg.replaceChildren(); if (stopped) opts.onStop?.(null); stopped = null; showSteps(false); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
+  async function restart() { pause(); opts.onRunEnd?.({ errors: 0, at: 0, ended: false }); lost = [...new Set([...lost, ...setAddresses()])]; addresses.clear(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); wireEls.clear(); regs.replaceChildren(); dbg.replaceChildren(); if (stopped) opts.onStop?.(null); stopped = null; showSteps(false); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
 
   return {
     runFor, pause, restart, refresh, step,

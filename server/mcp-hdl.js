@@ -9,6 +9,7 @@ import { toolError, clip, elaborateView, diagLine, diagJson, diagMessage, STR, P
 import { makeMessage, messageData } from '../core/message.js';
 import { psTopped, systemOnBench } from '../core/project-devices.js';
 import { runFailed } from '../core/bench-verdict.js';
+import { watchReads } from '../core/sim-status.js';
 import { designSize, svInVerilogFiles } from '../core/hdl-check.js';
 import { parseTime, parseValue } from '../core/ssim-values.js';
 import { findSignalIn, injectForceIn } from '../core/ssim-forces.js';
@@ -285,6 +286,10 @@ export const HDL_TOOLS = [
       const { srcs, top: mod, diags } = view;
       let { design } = view;
       const errors = diags.filter(d => d.severity === 'error');
+      // (its last run's state, as the interface marks it, #11307: the behavioural model's)
+      const simFile = view.lib?.modules.get(mod.toLowerCase())?.file ?? null;
+      const note = async run => { if (model === 'behavioral') await (await import('./mcp-sim-status.js')).noteBenchRun(name, view.lib?.modules.get(mod.toLowerCase())?.name ?? mod, { file: simFile, ...run }).catch(() => {}); };
+      if (errors.length || !design?.top) await note({ failed: true });
       if (errors.length || !design?.top) return { untrusted: FAILED, text: [...errors.map(diagLine), `The simulation of <${mod}> did not start: ${errors.length} error(s) (check_syntax with simulation).`].join('\n'), data: { project: name, top: mod, started: false, errors: errors.map(diagJson) }, isError: true };
       // a model of the flow: the test bench against its netlist, compiled after the sources (its entity replaces the RTL one)
       const head = [];
@@ -333,7 +338,8 @@ export const HDL_TOOLS = [
       if (seed) head.push(`Random seed: ${seed}`);
       if (plusargs) head.push(`Plusargs: ${plusargs}`);
       const files = await dataFiles(name, simSrcs), dpi = dpiEngine(files);   // (the DPI's C, #8852)
-      const sim = new Simulator(design, { ...(seed ? { seed } : {}), ...(plusargs ? { plusargs: plusargList(plusargs) } : {}), files, ...(dpi ? { dpi } : {}), toolVersion: VERSION, waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
+      const { files: watched, reads } = watchReads(files);
+      const sim = new Simulator(design, { ...(seed ? { seed } : {}), ...(plusargs ? { plusargs: plusargList(plusargs) } : {}), files: watched, ...(dpi ? { dpi } : {}), toolVersion: VERSION, waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
       if (forces) for (const line of applyForces(sim, design, forces)) head.push(line);
       // (its coverage, #8661: the behavioural model's, core/coverage.js)
       const covered = model === 'behavioral' && coverage !== 'off' ? await import('../core/coverage.js') : null;
@@ -352,6 +358,9 @@ export const HDL_TOOLS = [
         sigs[n] = { width: V.isSvType(s.t) ? null : s.t?.w ?? null, final: changes.length ? changes.at(-1)[1] : null, changes: changes.slice(-Math.max(1, maxChanges)), totalChanges: (w?.dropped || 0) + changes.length };
       }
       const failed = runFailed(log, st.finished);   // (as the regression judges it, #11306)
+      const ended = !!st.finished || (sim.nextEventTime() == null && !sim.active.length && !sim.nbaQ.length);
+      // (stopped at a breakpoint or at a limit, no error said: the mark there was before, as the interface's)
+      if (failed || ended || !(sim.stopped || limit)) await note({ log, failed, finished: st.finished, at: st.now, ended, reads, files });
       const stopped = `Simulation of <${mod}> stopped at ${st.now / 1000} ns${st.finished ? ` (${st.finished})` : sim.stopped ? ` (${sim.stopped.file}:${sim.stopped.line})` : ''}.`;
       const limitLine = limit === 'time' ? `WARNING: the simulation stopped at its time limit (${timeoutS} s), before ${timeNs} ns: a shorter time_ns, or a longer timeout_s (at most ${SIM_LIMITS.maxTimeoutS}).`
         : limit === 'steps' ? `WARNING: the simulation stopped at its limit of ${nth(SIM_LIMITS.steps)} time steps, before ${timeNs} ns: a shorter time_ns.` : null;

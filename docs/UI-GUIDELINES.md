@@ -487,7 +487,8 @@ viewer of its own:
   - **The order of its parts**: its arrow, its icon, its name, **the mark of its state right after the name** (done, done
     with warnings, out of date, running, failed: `rowState`), its badges, what is in brackets (with it a
     Library module's uses, ×N), its tags. The mark is there
-    only when the row has a state; no place is kept for it, and none comes before an icon or a name, in a tree or in a list
+    only when the row has a state (a test bench's, Simulate Device's and Simulate Bench's: their last run's, #11307,
+    the mark's own tip saying more); no place is kept for it, and none comes before an icon or a name, in a tree or in a list
     (a guided lab's steps, a class's students and their last runs). Git's mark alone stays at the row's end.
   - **The indentation**: each level is one step to the right of its parent's, the same step whatever the row's kind, and a
     project's, a device's and a module's row have their arrow, icon and name at the same place in the three tabs, with one

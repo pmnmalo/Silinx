@@ -83,6 +83,11 @@ export function libSimBenches(lib, { isBench }) {
  *  whose they are then. */
 export const benchOwner = (file, ids, { alone = null } = {}) => nodeOfPath(file, ids) ?? (inLibrary(file) ? LIBRARY : alone ?? BENCH);
 
+/** The key of a run's kept state (#11307, core/sim-status.js): the test bench `module`'s of the place `place` (benchOwner's:
+ *  `aa/tb`), or a device's Simulate Device's (`aa`); BENCH_RUN: Simulate Bench's (no device's name: brackets). */
+export const simKey = (place, module = null) => (module == null ? String(place) : `${place}/${module}`);
+export const BENCH_RUN = '(bench)';
+
 /** The Simulation tab's test benches by whose they are, in its order (#11282): each device's of `ids` (`device`), the bench's
  *  own (`place` 'bench', when the project has a device), the Library's (`place` 'lib'); two places with one of a name, each
  *  its own (#11308). `sources` the project's ({ path, lang, text }), `files` the test benches' files (a Set),
@@ -108,7 +113,7 @@ export function ownedSimBenches({ sources, files, ids = [], alone = null, compil
  *  the Simulation tab's row names it, #9131; `name (test bench)`: none, #8875), each instance `inst : module` (its module's
  *  name alone when they are the same), its unit under test's `… (unit under test)`; a device's test benches (`device`)
  *  under its line `device:`, the Library's (`place` 'lib') under `Library (lib/):`; all under the project's line `top` when given (#9129),
- *  as the Simulation tab lists them. */
+ *  as the Simulation tab lists them; its last run's state (`state`, #11307) after it: `[done]`. */
 export function simBenchLines(list, { top = null } = {}) {
   const out = [];
   let device;
@@ -120,7 +125,7 @@ export function simBenchLines(list, { top = null } = {}) {
     const row = b.device ?? (b.place === LIBRARY ? 'Library (lib/)' : null);
     if (row && row !== device) out.push(`${(device = row)}:`);
     const d = row ? 1 : 0;
-    out.push(`${'  '.repeat(d)}${b.uut ? `${b.name} : ${b.uut.module}` : b.name} (test bench)`);
+    out.push(`${'  '.repeat(d)}${b.uut ? `${b.name} : ${b.uut.module}` : b.name} (test bench)${b.state ? ` [${b.state}]` : ''}`);
     for (const c of b.children) add(c, d + 1);
   }
   return top == null ? out : [top, ...out.map(l => `  ${l}`)];

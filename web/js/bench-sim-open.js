@@ -26,25 +26,30 @@ async function realPorts(nodes) {
   return { ports: r.ports, build: ran.filter(id => !ids.includes(id)) };
 }
 
-/** The System of `path` simulated, its nodes `nodes` (undefined: the Simulation Properties'); its view, or null. */
-export async function openSystemSimulation(path, { nodes, first = null } = {}) {
+/** The System of `path` simulated, its nodes `nodes` (undefined: the Simulation Properties'); its view, or null. `mark`: its
+ *  row's (web/js/sim-status.js beginSystem). */
+export async function openSystemSimulation(path, { nodes, first = null, mark = null } = {}) {
+  const failed = async () => { await mark?.failed(); return null; };
   // (its real boards' serial ports first, on the click that runs it, #9248)
   const real = await realPorts(nodes);
   if (!real) return null;
   await first?.();
+  await mark?.read();
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)
-  if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, real.build ?? nodes ?? null)) return null;
+  if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, real.build ?? nodes ?? null)) return failed();
   const id = `syssim:${path}`, pj = S.project.name;
   let r;
-  try { r = readBenchModel(await api.readFile(pj, path), { path, project: pj }); } catch (e) { logError(`${runName('Simulate', nodes)}: ${path}: ${e.message}`); return null; }
-  if (r.error) { logError(`${runName('Simulate', nodes)}: ${path}: ${r.error}`); return null; }
+  try { r = readBenchModel(await api.readFile(pj, path), { path, project: pj }); } catch (e) { logError(`${runName('Simulate', nodes)}: ${path}: ${e.message}`); return failed(); }
+  if (r.error) { logError(`${runName('Simulate', nodes)}: ${path}: ${r.error}`); return failed(); }
   const sys = r.system;
   const { mountSimulation } = await import('./bench-open.js');
   if (S.project?.name !== pj) return null;   // another project opened meanwhile (#1231)
   const mount = d => {
     const lost = d.sim?.addresses() ?? [];   // (its breakpoints by address, the run's before, #4690: said)
     d.sim?.destroy();
-    d.sim = mountSimulation(d.host, { lost, system: () => sys, nodes: () => nodes, status: d.status, ports: real.ports });
+    d.marks?.closed();
+    d.marks = mark?.opened();
+    d.sim = mountSimulation(d.host, { lost, system: () => sys, nodes: () => nodes, status: d.status, ports: real.ports, onRunStart: d.marks?.onRunStart, onRunEnd: d.marks?.onRunEnd });
     d.title = docTitle(sys, nodes);
     const label = d.tab?.querySelector('.tlabel');
     if (label) label.textContent = d.title;
@@ -60,7 +65,7 @@ export async function openSystemSimulation(path, { nodes, first = null } = {}) {
       el.append(h('div', { class: 'asm-editor system-editor sys-sim-doc' }, d.host, d.status.el));
       doc = d;
       mount(d);
-      return { destroy: () => d.sim?.destroy() };
+      return { destroy: () => { d.sim?.destroy(); d.marks?.closed(); } };
     } });
   return doc?.sim ?? findDoc(id)?.sim ?? null;
 }

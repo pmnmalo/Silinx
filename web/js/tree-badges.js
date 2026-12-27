@@ -41,18 +41,18 @@ function rowTags(tags, { pick = () => {} } = {}) {
 
 // (each state's name, for a screen reader, #9398)
 const STATE_NAME = { ok: 'Done', warn: 'Done, with warnings', err: 'Failed', running: 'Running', stale: 'Out of date' };
-/** The mark of a row's state ('ok', 'warn', 'err', 'running', 'stale'), right after its name (#11282), or null. */
-const rowState = (st) => (st ? h('span', { class: 'status', 'data-status': st, role: 'img', 'aria-label': STATE_NAME[st], html: icons[st] }) : null);
+/** The mark of a row's state ('ok', 'warn', 'err', 'running', 'stale'), right after its name (#11282), `tip` its own tip, or null. */
+const rowState = (st, tip) => (st ? h('span', { class: 'status', 'data-status': st, role: 'img', 'aria-label': STATE_NAME[st], ...(tip ? { title: tip } : {}), html: icons[st] }) : null);
 
 /** A tree's row: `twisty` its arrow's element, `ico` its icon's name or element, `label` its name (`raw`: not translated),
- *  `state` its state, `badges`, `meta`, `tags`, `end` what stays at the row's end; `pick()` selects it (its badges' and its
+ *  `state` its state (`stateTip` its tip), `badges`, `meta`, `tags`, `end` what stays at the row's end; `pick()` selects it (its badges' and its
  *  tags' click), `context(e, badge)` a badge's right-click, `cls` and `attrs` the row's own. A name cut in a narrow panel is
  *  its tip. */
-export function treeRow({ twisty, ico, label, raw = false, state = null, badges = [], meta = null, tags = [], end = null, pick, context = null, cls = '', attrs = {} }) {
+export function treeRow({ twisty, ico, label, raw = false, state = null, stateTip = null, badges = [], meta = null, tags = [], end = null, pick, context = null, cls = '', attrs = {} }) {
   // (a name shorter than the least a cut one keeps: whole, no place left after it)
   const lbl = h('span', { class: `lbl${String(label).length <= 5 ? ' short' : ''}`, ...(raw ? { 'data-no-i18n': '' } : {}) }, label);
   const row = h('div', { class: `row${cls ? ` ${cls}` : ''}`, ...attrs }, twisty, typeof ico === 'string' ? icon(ico) : ico, lbl,
-    rowState(state), rowBadges(badges, { pick, context }), rowMeta(meta), rowTags(tags, { pick }), end);
+    rowState(state, stateTip), rowBadges(badges, { pick, context }), rowMeta(meta), rowTags(tags, { pick }), end);
   row.addEventListener('pointerenter', () => { if (lbl.scrollWidth > lbl.clientWidth) lbl.title = lbl.textContent; else lbl.removeAttribute('title'); });
   return row;
 }

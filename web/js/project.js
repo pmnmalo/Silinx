@@ -50,7 +50,7 @@ const $ = id => document.getElementById(id);
 function resetProjectState() {
   setNewerProject(null);   // (#7190)
   procState.diagsCleared++;   // (the start-up checks' lines coming later: not in the tabs, #339)
-  procState.status = {}; panes.sel = null; panes.selKey = null; panes.selProc = null; procState.diags = []; filesState.ucfText = null;
+  procState.status = {}; procState.sims = {}; panes.sel = null; panes.selKey = null; panes.selProc = null; procState.diags = []; filesState.ucfText = null;
   resetSync();   // (the drawings' HDL kept in step: state-sync.js)
   resetC();   // (the C sources': state-c.js)
   renderDiagnostics();
@@ -217,6 +217,7 @@ async function openProjectNow(name, { startup = false, read = () => {}, finish =
   // used: not awaited, it drew the Processes panel again under a double-click on a process and Implement Design
   // then did not start, or synthesized again (#346)
   await restoreImplStatus();
+  import('./sim-status.js').then(m => m.loadSimStatus()).catch(() => {});   // (its test benches' last runs, #11307: loaded once the project is open)
   watchedOpen();   // (what another process changed in it meanwhile, shown now)
   // the browser edition: what Implement needs, downloaded in the background once the page is idle, kept by the browser
   // (#967; never while the page and the project load, nor on a metered connection: the first Implement's then, #4628)

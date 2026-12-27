@@ -111,12 +111,15 @@ async function mapTexts(name) {
 export async function simulateSystem(name, top, { ms, type = {}, ports = null, signal = null, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null, engines = {}, timing = {}, watch = {}, scopes = null, check = false } = {}) {
   const r = await systemRun(name, top, { ms, ports, signal, controls, debug: pause || debug.length > 0, models, as, system, engines, timing, check });   // (a Pico's program hooked to be paused, #6649)
   const { file, sys, ready } = r;
-  if (ready.error) throw toolError(`${file}: ${ready.error}`);
+  // (its last run's state, as the interface marks it, #11307: Simulate Device's and Simulate Bench's, no Try it's)
+  const only = String(top).includes('#'), mine = !controls && !as;
+  const note = async run => { if (mine) await (await import('./mcp-sim-status.js')).noteSystemRun(name, { only, ids: r.ids, sys, alone: !!system, ...run }).catch(() => {}); };
+  if (ready.error) { await note({ failed: true }); throw toolError(`${file}: ${ready.error}`); }
   try {
     const looks = watchedSignals(sys, r.designs, watch);   // (each FPGA's Watch, #8051 phase 3d)
     // (each FPGA's oscilloscope, #5383: try_it's `scopes` on an FPGA's id, the project's channels and settings under them)
     const fs = fpgaScopes(sys, r.designs, scopes, await P.readProject(name));
-    return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage, looks, scopes: fs.rest, fpgaScopes: fs.fpga, fpgaIds: fs.ids });
+    return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage, looks, scopes: fs.rest, fpgaScopes: fs.fpga, fpgaIds: fs.ids, note });
   } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495; a real board's port closed, #9248)
 }
 
@@ -282,7 +285,7 @@ async function engineGenerics(sys, designs, engines, run, said, timing = {}) {
 const triggerStop = s => ({ trigger: s.trigger, saw: s.saw, time: nsText(s.t / 1e3) });
 
 // the System built, run and said
-async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, run, pause = false, debug = [], vgaImage = null, looks = {}, scopes = null, fpgaScopes: fsc = {}, fpgaIds = [] }) {
+async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, run, pause = false, debug = [], vgaImage = null, looks = {}, scopes = null, fpgaScopes: fsc = {}, fpgaIds = [], note = async () => {} }) {
   let steps = [];   // (a step after the run's end: not reached)
   try { steps = stimulus ? stimulusSteps(stimulus, { boards: emu?.boards ?? [], terminals: [...ready.terminals.keys()], nodes: ready.sim.nodes }) : []; }
   catch (e) { throw toolError(`${set.stimulus}: ${e.message}`); }
@@ -315,7 +318,9 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
     return [id, Object.fromEntries(l.map((x, k) => [x.name, watchText(v[k], x.w)]))];
   }));
   const scoped = fpgaScopeResults(ready.sim, fsc, ready.sim.now);
-  const rep = systemReport(ready), lag = realLagText(ready.sim.nodes);
+  const rep = systemReport(ready), done = !!ready.sim.finished || ready.sim.now >= ms * 1e9;
+  if (done || rep.errors.length) await note({ errors: rep.errors.length, at: rep.now, finished: !!ready.sim.finished });   // (stopped at a breakpoint: the mark there was before)
+  const lag = realLagText(ready.sim.nodes);
   if (lag) said.push(`${run}: ${lag}.`);
   // (a Try it's run its own name: Try it: fpga, #7785)
   if (/^Try it/.test(run)) rep.lines[0] = rep.lines[0].replace(/^Simulate Bench:/, `${run}:`);
