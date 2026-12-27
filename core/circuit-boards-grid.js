@@ -140,7 +140,7 @@ export const BOARD_ART = {
   // (#9212: the Certus-NX Versa, its card about 168 x 99 mm a 7 pixels; its pin 1 J8's 1, the left of its top edge's Pmods)
   'certus-nx-versa': { w: 1200, h: 788, pitch: 17.78, pin1: [246, 91] },
   ulx3s: { w: 940, h: 508, pitch: 25.4, pin1: [13, 62.8] },
-  icebreaker: { w: 1010, h: 493, pitch: 31, pin1: [98, 50] },
+  icebreaker: { w: 891, h: 452, pitch: 31, pin1: [89, 55] },   // (73 x 37 mm with its snap-off part, by its maker's PCB, #10724)
   // (#6748: the GateMate Evaluation Board, 160 x 100 mm a 7 pixels; its pin 1 J17A's 1, the inner row of its top edge's
   // first Pmod, its Pmods 0.1 inch a 17.78 pixels)
   'gatemate-evb': { w: 1120, h: 700, pitch: 17.78, pin1: [641.2, 89.6] },
