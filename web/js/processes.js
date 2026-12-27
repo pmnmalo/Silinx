@@ -203,9 +203,11 @@ function drawProcesses() {
   const implSys = implTop() && systemTop() ? systemImplementProcesses() : null;
   const noTop = !implSys && implTop() && S.project && !flowTop(S.project);
   // (the Tasks interface's Implement: under the project, its device and its top module, #5789)
-  const defs = noTop ? [] : processDefs(sel, view);
-  renderProcessTree(host, implSys || (implTop() && defs.length ? withMenus(hierarchyDefs(S.project, [topDef(flowTop(S.project), defs, 'impl')], 'impl'), 'impl') : defs));
-  if (noTop) host.append(noTopNote());
+  // (its note under the device's row, as beside other devices, #11281; with no device to implement, its reason alone, #9162)
+  const noFlow = noTop && !!noFlowReason();
+  const defs = noTop ? [] : processDefs(sel, view), under = noTop ? (noFlow ? [] : [{ id: 'no-top', noTop: true }]) : defs.length ? [topDef(flowTop(S.project), defs, 'impl')] : [];
+  renderProcessTree(host, implSys || (implTop() && under.length ? withMenus(hierarchyDefs(S.project, under, 'impl'), 'impl') : defs));
+  if (noFlow) host.append(noTopNote());
   // (Build All and Program All, the System's, #5581's part 4: its row's menu, a bar above the tree before #5939)
   // (Emulate's list, the Tasks interface's, #1204, #5581: gone with the task, #8051)
   // (Simulate's, a multi-device project's, #5581: web/js/bench-simulate-ui.js)
@@ -267,7 +269,7 @@ export function renderProcessTree(host, defs, { selected: fallback = null } = {}
   host.replaceChildren();
   const tree = h('ul', { class: 'tree', role: 'tree', tabindex: '0', 'aria-label': 'Processes', onkeydown: e => processKeys(e, host) });
   const add = (ul, p) => {
-    if (p.noTop) { ul.append(h('li', { role: 'none', 'data-proc': p.id }, noTopNote(p.noTop))); return; }   // (a bench's device with no top module, #11281)
+    if (p.noTop) { ul.append(h('li', { role: 'none', 'data-proc': p.id }, noTopNote(p.noTop === true ? null : p.noTop))); return; }   // (a device with no top module, #11281; true: alone on the bench)
     const li = h('li', { role: 'treeitem', id: `proc-item-${++procIds}`, 'aria-selected': 'false', ...(p.disabled ? { 'aria-disabled': 'true' } : {}), class: p.li || null, 'data-proc': p.id || null, ...(p.data || {}) });   // (the Tasks interface leaves other tasks' groups out of Implement: #923)
     const st = p.status !== undefined ? p.status : procState.status[p.id];   // (a System node's: its build plan's state, #5581)
     // collapsed groups are remembered: the panel is redrawn on every status change

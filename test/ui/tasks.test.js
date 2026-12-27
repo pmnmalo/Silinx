@@ -1253,7 +1253,7 @@ uiTest('#1162 Tasks ▸ Implement: a project with no top opened after another sh
   await page.click('#task-switch .task-btn[data-task="edit"]');
   await page.implementation();
   assert.deepEqual(await page.eval(() => ({ caption: document.getElementById('proc-caption').textContent, rows: [...document.querySelectorAll('#procs .lbl')].map((e) => e.textContent), states: document.querySelectorAll('#procs .status svg').length })),
-    { caption: 'Processes: ', rows: [], states: 0 });   // (no top: no processes, no Design Summary, #1287)
+    { caption: 'Processes: ', rows: ['ImplEmpty', 'xc3s250e-4-cp132'], states: 0 });   // (no top: its project's and its device's rows alone, #11281; no processes, no Design Summary, #1287)
   // no document: Implement's page (Design's before #8872), no button (the processes from the Implementation tab, #1367, #8388)
   assert.deepEqual(await page.eval(() => [document.querySelector('#task-empty h2').textContent, document.querySelector('#task-empty .m-step').getClientRects().length, !!window.SilinxApp.findDoc('summary')]), ['Implement', 0, false]);
   await page.eval(() => localStorage.removeItem('silinx.ui'));

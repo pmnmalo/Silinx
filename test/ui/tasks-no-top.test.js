@@ -34,7 +34,9 @@ uiTest('#1224 Tasks ▸ Implement with no top module: said so, Set Top Module…
   await page.eval(async () => { window.SilinxApp.S.project.top = ''; await window.SilinxApp.saveProjectJson(); window.SilinxApp.renderProcesses(); });
   await page.implementation();
   await page.waitFor(() => !!document.querySelector('#procs .task-no-top'), [], { what: 'the note' });
-  assert.deepEqual(await rows(page), [], 'no processes, no Design Summary/Reports (#1287)');
+  const [pj, dev, ...none] = await rows(page);
+  assert.deepEqual([pj, !!dev, none], ['NoTop', true, []], 'its project\'s and its device\'s rows (#11281), no processes, no Design Summary/Reports (#1287)');
+  assert.ok(await page.eval(() => !!document.querySelector('#procs li[data-proc="impl-device"] .task-no-top')), 'the note under the device\'s row, as beside other devices (#11281)');
   // nor the Design Summary itself, opened behind with the project (#1295)
   await page.waitFor(() => !window.SilinxApp.findDoc('summary'), [], { what: 'no Design Summary' });
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].some((t) => t.getClientRects().length && /Design Summary/.test(t.textContent)))), 'no Design Summary tab');
