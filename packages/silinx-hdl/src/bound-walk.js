@@ -48,6 +48,42 @@ export function readsOf(n, but = null) {   // (but: a signal that a function giv
   return reads;
 }
 
+/** The signal that n is a fixed part of (an array's element, a record's field, a bit or a slice, at constant bounds), or null. */
+export function partOf(n) {
+  const known = x => x?.k === 'c' && !x.val.x;
+  let x = n;
+  for (; x && x.k !== 'sig'; x = x.base) {
+    if (x.k === 'elem' ? !known(x.index) || x.base.t.kind !== 'array' || x.base.t.dyn : x.k === 'bit' ? !known(x.index) : x.k === 'pslice' ? !known(x.start) : x.k === 'dslice' ? !known(x.left) || !known(x.right) || x.dyn : x.k !== 'slice' && x.k !== 'aslice') return null;
+  }
+  return x?.sig ?? null;
+}
+/** The triggers of the expression or the statement n, each for the parts of its signal that n reads, and that what it calls reads, not for
+ *  the others' changes (#11318): of, the part; split, of a signal: its value before a write is read, a new array at each. */
+export function partTriggers(triggers, n) {
+  const parts = new Map();   // (a signal -> its parts, or null: read whole, or at an index that changes)
+  const seen = new Set(), todo = [n];
+  const visit = x => {
+    if (x.k === 'asg' || x.k === 'task') {   // (what it writes is not read, but the indices of its target are)
+      todo.push(x.value, x.delay, x.args, x.sigReads);
+      for (const L of x.k === 'asg' ? [x.target] : x.outTargets ?? []) for (const p of L?.k === 'cat' ? L.parts : [L]) for (let b = p; b; b = b.base) todo.push(b.index, b.left, b.right, b.start);
+    }
+    // (a procedure's reads part by part; a function's whole, its signals known already)
+    if (x.k === 'task') { if (x.fn?.body && !seen.has(x.fn)) { seen.add(x.fn); todo.push(x.fn.body); } } else if (x.fn) for (const s of fnRW(x.fn).reads) parts.set(s, null);
+    if (x.k === 'asg' || x.k === 'task') return false;
+    if (!x.sig && !x.base) return true;
+    const sig = x.sig ?? partOf(x);
+    if (!sig) return true;
+    if (x.sig) parts.set(sig, null); else if (parts.get(sig) !== null) parts.set(sig, [...(parts.get(sig) ?? []), x]);
+    return !!x.sig;
+  };
+  while (todo.length) walk(todo.pop(), visit);
+  return triggers.flatMap(t => {
+    if (t.edge !== 'any' || t.pos != null || !parts.get(t.sig)) return [t];
+    t.sig.split = true;
+    return parts.get(t.sig).map(of => ({ ...t, of }));
+  });
+}
+
 export function writesOfL(L) {
   const w = new Set();
   const root = L => {

@@ -5,7 +5,7 @@ import * as V from './values.js';
 import { bindBlock, bindTrigger, vhdlMech } from './elab-stmt.js';
 import { resolveDisables } from './elab-disable.js';
 import { bindExpr, hierResolve } from './elab-expr.js';
-import { triggersOfStar, walk } from './bound-walk.js';
+import { partTriggers, triggersOfStar, walk } from './bound-walk.js';
 import { rootsOf } from './sim-vhdl-drivers.js';
 import { turnTo } from './elab-call.js';
 import { nativePrimitive } from './native.js';
@@ -602,7 +602,12 @@ function elabProcess(E, it) {
   let body = bindBlock(PE, it.body, it.loc);
   let mode, triggers = [];
   if (it.sens === null) mode = it.initial ? 'initial' : 'loop';
-  else if (it.sens === 'all') { mode = 'comb'; triggers = E.lang === 'vhdl' ? triggersOfReads(body, { calls: true }) : triggersOfStar(body); }
+  else if (it.sens === 'all') {
+    mode = 'comb';
+    triggers = E.lang === 'vhdl' ? triggersOfReads(body, { calls: true }) : triggersOfStar(body);
+    // (a concurrent assertion and a concurrent procedure call: for the parts that they name, #11318)
+    if (E.lang === 'vhdl' && it.body.length === 1 && ['assert', 'call'].includes(it.body[0].kind)) triggers = partTriggers(triggers, body);
+  }
   else {
     triggers = it.sens.flatMap(s => bindTrigger(PE, s.expr, s.edge, it.loc));
     const edged = triggers.some(t => t.edge !== 'any');

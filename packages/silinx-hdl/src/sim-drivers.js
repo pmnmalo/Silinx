@@ -100,8 +100,8 @@ function commit(sim, sig, q) {
   if (sig.res || sig.parts) { sim.driveAll(sig, q.flatMap(tx => (tx.cancelled ? [] : partsOf(tx).map(({ wr, val }) => ({ wr, val, drv: tx.drv }))))); return; }
   if (sig.forced) return;
   const writes = q.filter(tx => !tx.cancelled).flatMap(partsOf);
-  if (Array.isArray(sig.val) && writes.every(({ wr }) => wr.elem != null && !wr.path)) {
-    // (a memory's elements: changed in place, not the whole of it copied)
+  if (Array.isArray(sig.val) && !sig.split && writes.every(({ wr }) => wr.elem != null && !wr.path)) {
+    // (a memory's elements: changed in place, not the whole of it copied; split: bound-walk.js's partTriggers)
     const arr = sig.val, was = new Map();
     for (const { wr, val } of writes) {
       if (wr.elem < 0 || wr.elem >= arr.length) continue;
