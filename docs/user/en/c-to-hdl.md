@@ -293,7 +293,8 @@ with `ap_ctrl_none`, only the data ports. Any other function (a loop whose count
 `static` or global variable, more than 65,536 iterations or 100,000 operations to unroll, #10100) is a **sequential** module: a finite state machine with a datapath. Its code is cut
 into basic blocks (what runs with no jump, its ifs and switches with no loop in them included), one state each,
 run in one clock cycle; its variables are registers (a `static` or a global keeps its value between calls, its
-initial value set at the reset); its loops, `break`, `continue` and `return` choose the next state. The arguments
+initial value set at the reset: a design that uses the module resets it at power-up, as isqrt-fpga and lock-fpga
+do, #11269); its loops, `break`, `continue` and `return` choose the next state. The arguments
 are read when `ap_start` is 1 in the idle state; the call's last state has `ap_done` and `ap_ready` at 1 for one
 cycle, `ap_return` valid; a pointer output's `_ap_vld` is 1 for one cycle after each write, its value then valid.
 With `ap_ctrl_none` (#1900) a sequential function with a stream argument has only `ap_clk` and `ap_rst`: it runs by

@@ -7,7 +7,7 @@
 --   SW3..SW0 (sw(3 downto 0)) : the digit
 --   BTN0 (btn(0)) : Enter: the digit typed
 --   BTN1 (btn(1)) : Clear: the code started again (and the lock closed)
---   BTN2 (btn(2)) : reset
+--   BTN2 (btn(2)) : reset (made at power-up too)
 --   LD0 / LD1 / LD2 : open / alarm / locked out
 --   LD7..LD4        : the digit, as the flip-flops of the schematic sync hold it
 --   display         : the digits typed (the last on the right), or the seconds left of a lock-out
@@ -68,6 +68,7 @@ architecture Structural of top is
                dp     : out std_logic;
                an     : out std_logic_vector(3 downto 0) );
     end component;
+    signal reset               : STD_LOGIC_VECTOR (1 downto 0) := "11";   -- '1' at power-up: the reset, for 2 cycles
     signal rst, enter, clear, sec_tick : STD_LOGIC;   -- (not "tick": VHDL's names ignore case, the generic TICK)
     signal count               : integer range 0 to TICK_N - 1 := 0;
     signal digit               : STD_LOGIC_VECTOR (3 downto 0);
@@ -86,7 +87,13 @@ begin
     btnOn <= not btn when BTN_LOW else btn;
     swOn  <= not sw when SW_LOW else sw;
 
-    rst <= btnOn(2);
+    -- BTN2 synchronised to the clock (two flip-flops), a reset at power-up too: a C++ static, typed.cpp's, has its
+    -- first value from a reset
+    process (clk)
+    begin
+        if rising_edge(clk) then reset <= reset(0) & btnOn(2); end if;
+    end process;
+    rst <= reset(1);
 
     -- one clock cycle a second
     process (clk)
