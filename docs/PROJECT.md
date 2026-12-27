@@ -39,6 +39,13 @@ real folders (#9057):
 and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "F1", "type": "fpga-nexys2", "label":
 "nexys2", "variant": "500", "module": "top", "constraints": "nexys2/constraints/top.ucf", "lang": "vhdl" }`.
 
+* **A device's settings on a bench of several** (#11297): each device's settings are written on its own part, found by
+  its name and its board, or by its name and its chip when it is a device's own chip with no board (`core/bench-doc.js`
+  `benchFromSystem`): a bare FPGA has its top module, its language and its constraints as a board has, and stands in the way of no
+  other device's top module, firmware nor build. Beside other devices its own design is run (Try it) but not
+  implemented, which its build's refusal and Check Bench say (`core/bench-fpga-project.js` `chipNotRun`); alone on its
+  bench it is built as any FPGA.
+
 * **Format 6** (#7925, the maintainer's decision: the project is what its bench holds; format 7 since #8302 adds only its
   constraints files' names, below): silinx.json has no `top`,
   `profile`, `board` nor `device` (nor `kind`, a description of version 1's): they are read from its bench when it is

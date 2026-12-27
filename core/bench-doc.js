@@ -370,9 +370,11 @@ export function benchFromSystem(sys, circuits = {}, { defOf, boardType, lang = '
   const right = () => Math.ceil(Math.max(0, ...m.parts.map((p) => (p.x ?? 0) + (defOf(p.type)?.size?.x1 ?? 6) + 4)));
   const settings = (n, kind) => Object.fromEntries(NODE_PROPS[kind].filter((k) => k !== 'links' && n[k] != null).map((k) => [k, n[k]]));
   for (const n of sys.nodes.filter((x) => PART_KINDS[x.kind]?.board)) {
-    const i = m.parts.findIndex((p) => lc(p.label || p.id) === lc(n.id) && defOf(p.type)?.board === n.board);
+    // (a device's own chip, #11297: a node with no board, its part told by its type)
+    const chip = !n.board && n.chip ? `chip:${lc(n.chip)}` : null;
+    const i = m.parts.findIndex((p) => lc(p.label || p.id) === lc(n.id) && (chip ? lc(p.type) === chip : defOf(p.type)?.board === n.board));
     if (i >= 0) { m.parts[i] = { ...m.parts[i], label: n.id, ...settings(n, n.kind) }; continue; }
-    const type = n.board && boardType(n.board);
+    const type = chip && defOf(chip) ? chip : n.board && boardType(n.board);
     if (!type) return { error: `${n.id}: its board ${n.board ?? '(none)'} has no part to place on the bench` };
     const d = defOf(type);
     m.parts.push({ id: freeId(d?.prefix ?? 'X'), type, x: Math.ceil(right() - (d?.size?.x0 ?? 0)), y: Math.round(-(d?.size?.y0 ?? 0)), label: n.id, ...settings(n, n.kind) });
