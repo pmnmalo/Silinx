@@ -526,7 +526,8 @@ export const OWED_ROWS = { translate: 2, map: 2, pin2ucf: 2, capture: 4, 'captur
 const MODULE_ROWS = new Set(['pins', 'rtl', 'check', 'cmodel', 'pin2ucf', 'capture', 'capture-settings', 'capture-view', 'postsynth', 'posttrans', 'postmap', 'postpar']);
 // the steps' reports, under their step (#5632): [the row, its label, its step's row, the tool's report]
 const REPORT_ROWS = [['synrep', 'View Synthesis Report', 'synth', 'synthesis'], ['timrep', 'View Static Timing Report', 'impl', 'timing']];
-/** The id of the device `node`'s row `id` (its mark's too), the row's own for a device alone (`node` null). */
+/** The id of the device `node`'s row `id` (its mark's too), the row's own for a device alone (`node` null). A row's id may have a
+ *  hyphen, a device's has none (core/ident.js isName): what follows the last one is the device's. */
 export const rowId = (id, node = null) => (node == null ? id : `impl-${id}-${node}`);
 
 /**

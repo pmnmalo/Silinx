@@ -5264,7 +5264,7 @@ shows the bench's tree where it said "No top module is set":
   has a module of the same name; View Technology Schematic runs its Synthesize first when it is not up to date, View Implemented
   Design its Implement Design, asked first. Each has its own device's state, right after its name: this session's run, else its last
   build's reports; it goes out of date with its own sources or the Library's, never with another device's. An FPGA device with no
-  top module has I/O Pin Planning and Configure Target Device alone; a Zynq with no module of its own, the row of the top Silinx
+  top module has no processes: under its row, why, and Set Top Module…, which asks among its own modules and the Library's, as alone; a Zynq with no module of its own, the row of the top Silinx
   writes, and no process of a module's source. A device alone lacks nothing a bench's has: the two steps' reports are in both.
   Not on a bench of several yet: Translate, Map, Back-annotate Pin Locations and the logic analyzer's;
 - a processor device's Implement (#6542, `web/js/bench-implement-tree.js`, the FPGA's shape): its **Build** (an Arduino's or

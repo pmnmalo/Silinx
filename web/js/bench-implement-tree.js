@@ -12,7 +12,6 @@
 import { S, app } from './app.js';
 import { api } from './api.js';
 import { nodeNamed, shownSystem, systemTaskTree } from './design-bench.js';
-import { nodeConstraintsProcs } from './bench-constraints-ui.js';
 import { mcuBoard, nodeArch } from '/core/bench-doc.js';
 import { pickitOf } from '/core/boards-mcu.js';
 import { runsPython } from '/core/device-classes.js';
@@ -70,7 +69,7 @@ export const planEntry = id => entries()[id];
 // date with its own sources, not another device's
 /** Whether the mark kept as `id` is a bench's device's row's. */
 export const isDeviceMark = id => /^impl-/.test(id);
-const markKeys = id => Object.keys(procState.status).filter(k => isDeviceMark(k) && k.endsWith(`-${id}`));   // (an id has no '-')
+const markKeys = id => Object.keys(procState.status).filter(k => isDeviceMark(k) && k.endsWith(`-${id}`));   // (a device's id is a name, letters, digits and _: core/ident.js isName, which core/bench-doc.js nodeIdError holds it to; no '-', so no id is another's end)
 const ids = () => (shownSystem()?.system?.nodes ?? []).map(n => n.id);
 // what a device's sources were when its rows were last drawn: { of (the design's sources), text }
 const prints = new Map();
@@ -129,10 +128,10 @@ export function unprogrammed(n, e) {
 }
 
 // an FPGA's processes in Implement (#11281): its top module's row, a device alone's processes under it (its C source's first, as a
-// device alone's, #1531); with no top module, its pins and its board alone
+// device alone's, #1531); with no top module, why there are none and Set Top Module…, as alone (web/js/processes.js noTopNote)
 function fpgaProcesses(n) {
-  const id = n.id, program_ = { id: rowId('config', id), label: 'Configure Target Device', ico: 'impact', run: program(id) };
-  if (!n.module && !psAlone(n)) return [nodeConstraintsProcs(n), program_];
+  const id = n.id;
+  if (!n.module && !psAlone(n)) return [{ id: rowId('no-top', id), noTop: id }];
   const top = n.module || psTopName(psAloneName(n)), file = n.module && moduleAt(n.module, id)?.file;
   const c = file && isC(file) ? cProcesses(file).map(p => ({ ...p, id: rowId(p.id, id) })) : [];
   return [{ ...topDef(top, [...c, ...deviceProcesses(n, row => deviceStatus(n, row), { c: !!c.length })], 'impl'), id: rowId('top', id) }];

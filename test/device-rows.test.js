@@ -4,7 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ICE40_TARGETS, ECP5_TARGETS, GOWIN_TARGETS, GATEMATE_TARGETS, MACHXO_TARGETS, NEXUS_TARGETS, XC7_TARGETS, ZYNQ_TARGETS, MISTRAL_TARGETS, S3E_KIT_TARGETS, TARGETS } from './examples-lib.mjs';
-import { nodeDevice } from '../core/bench-fpga-project.js';
+import { nodeDevice, nodeRefusal } from '../core/bench-fpga-project.js';
+import { nodeIdError } from '../core/bench-doc.js';
+import { isName } from '../core/ident.js';
 import { EXTRA_STEPS, OWED_ROWS, deviceMark, fpgaRows, reportMarks, rowId, toolOf, worstMark } from '../core/tool-descriptors.js';
 
 const ALL = { TARGETS, S3E_KIT_TARGETS, ICE40_TARGETS, ECP5_TARGETS, GOWIN_TARGETS, GATEMATE_TARGETS, MACHXO_TARGETS, NEXUS_TARGETS, XC7_TARGETS, ZYNQ_TARGETS, MISTRAL_TARGETS };
@@ -74,4 +76,14 @@ test('#11281 a device\'s marks: its build\'s reports\', this session\'s first, o
   // (a row's mark drawn after its name: its status; none its own when nothing is kept)
   const rows = rowsOf(toolOf({ part: 'xc3s250e' }, true), { node: 'aa', mark: (id) => (id === 'synth' ? 'warn' : null) });
   assert.deepEqual(flat(rows).filter((r) => r.status).map((r) => r.id), ['impl-synth-aa']);
+});
+
+test('#11281 a device\'s marks are found by its id at the end of a row\'s: an id has no hyphen, a row\'s may', () => {
+  for (const id of ['a-b', 'fpga-', '-b', 'a.b', 'a b']) {
+    assert.equal(isName(id), false, id);
+    assert.equal(nodeRefusal({ id, kind: 'fpga', board: 'basys2', module: 'top', pins: { a: 'P1' } }), nodeIdError(id), id);
+  }
+  // (of ids one the end of the other, each its own rows)
+  const node = ['b', 'a_b', 'bb'], all = node.flatMap((n) => ['synth', 'capture-view', 'ps-compile'].map((r) => [n, rowId(r, n)]));
+  for (const n of node) assert.deepEqual(all.filter(([, k]) => k.endsWith(`-${n}`)).map(([x]) => x), [n, n, n]);
 });
