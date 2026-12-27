@@ -5274,6 +5274,9 @@ shows the bench's tree where it said "No top module is set":
   build's reports; it goes out of date with its own sources or the Library's, never with another device's. An FPGA device with no
   top module has no processes: under its row, why, and Set Top Module…, which asks among its own modules and the Library's, as alone; a Zynq with no module of its own, the row of the top Silinx
   writes, and no process of a module's source. A device alone lacks nothing a bench's has: the two steps' reports are in both.
+  A run of its build starts with Check Syntax, as alone, with the same messages: its top module's hierarchy, of its own folder's files
+  and the Library's alone; with an error the run stops there and nothing is built. Implement Bench, Build All and Program All do
+  not: the build says the compiler's errors itself.
   Translate and Map run alone, as Place & Route does; Back-annotate Pin Locations (the Xilinx families') writes to the device's own
   constraints file, made and named on the bench when it has none. Not on a bench of several yet: the logic analyzer's;
 - a processor device's Implement (#6542, `web/js/bench-implement-tree.js`, the FPGA's shape): its **Build** (an Arduino's or

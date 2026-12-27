@@ -109,8 +109,9 @@ export function processMessageList({ errors, warnings, head, ok, process, paths 
 // the design checks' errors of the top's Check Syntax (its hierarchy's only, #4421) before a build, as a process's result;
 // `stopped` null with none, or with one of the compiler's, which the build says itself; and the elaboration's warnings, as the
 // synthesis's log has them (#11158), for a build of Vivado's or Quartus's, which reads the sources itself and says its own (#11137)
-async function checkedFirst(name, pj, proc) {
-  const { diags } = await elaborateView(name, { top: pj.top, lint: false, hierarchy: true });
+// (`node`: a bench's device's, of what its build reads alone, #11281)
+async function checkedFirst(name, pj, proc, node = null) {
+  const { diags } = await elaborateView(name, { top: pj.top, lint: false, hierarchy: true, device: node, own: node != null });
   const bad = diags.filter(d => d.severity === 'error');
   const said = [...new Set(diags.filter(d => d.severity === 'warning' && d.source !== 'lint' && d.line > 0).map(d => `WARNING:Silinx - "${d.file}" line ${d.line}: ${d.message}`))];
   if (!bad.length || bad.some(d => d.source !== 'lint')) return { stopped: null, said };
@@ -149,6 +150,11 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
     const { stopped, said: warned } = await checkedFirst(name, pj, proc);
     said = warned;
     if (stopped) return { ...stopped, silinx, toolchain: silinx ? 'silinx' : quartusDevice(pj.device) ? 'quartus' : vivadoDevice(pj.device) ? 'vivado' : 'silinx' };
+  }
+  if (node !== undefined && node !== '*') {
+    const b = await (await import('./bench-implement.js')).nodeBuild(name, node).catch(e => { throw toolError(e.message); });
+    const stopped = b.module && (await checkedFirst(name, { ...pj, top: b.module, constraints: b.project.constraints }, proc, node)).stopped;
+    if (stopped) return { ...stopped, top: `device ${node}`, silinx: true, toolchain: 'silinx' };
   }
   const { startImplementation } = await import('./impl-routes.js');
   let job;

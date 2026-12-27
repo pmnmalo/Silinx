@@ -59,7 +59,7 @@ uiTest('#11281 two Basys2, each its own top: a device alone\'s processes under e
     await page.waitConsole(new RegExp(`^Process "Implement Design \\(${id}\\)" completed successfully$`, 'm'), { timeout: 180000 });
   }
   await page.waitFor(() => document.querySelector('#procs li[data-proc="impl-par-aa"] > .row .status')?.dataset.status === 'ok', [], { what: 'aa\'s marks' });
-  assert.deepEqual([await marks(page, 'aa'), await marks(page, 'bb')], [BUILT, { ...BUILT, 'Check Syntax': 'ok' }]);
+  assert.deepEqual([await marks(page, 'aa'), await marks(page, 'bb')], [{ ...BUILT, 'Check Syntax': 'ok' }, { ...BUILT, 'Check Syntax': 'ok' }]);
   // each its timing's report, its implemented design, in documents of their own
   for (const id of ['aa', 'bb']) {
     await run(page, `impl-timrep-${id}`);
@@ -115,4 +115,23 @@ uiTest('#11281 a bench\'s FPGA with no top module: the note and Set Top Moduleâ€
   const parts = JSON.parse(await env.server.api('GET', '/api/projects/NoTopPair/file?path=bench.circ.json', undefined, { text: true })).parts;
   assert.deepEqual(parts.map((p) => [p.label, p.module ?? null]), [['aa', 'top'], ['bb', 'top'], ['cc', null]]);
   assert.deepEqual((await problems(page)).filter((l) => !/no constraints file/.test(l)), []);
+}, { timeout: 240000 });
+
+uiTest('#11281 a bench\'s FPGA\'s run starts with its own Check Syntax: its error stops it, another device\'s does not', E, async (page) => {
+  await makeProject(env, { name: 'CheckPair', template: 'uart-two-fpga' });
+  const put = (f, text) => env.server.api('PUT', `/api/projects/CheckPair/file?path=${encodeURIComponent(f)}`, text);
+  const { cables: _, ...own } = JSON.parse(await env.server.api('GET', '/api/projects/CheckPair/file?path=bench.circ.json', undefined, { text: true }));
+  const part = (id, label, x) => ({ id, type: 'fpga-basys2', x, y: 0, label, module: 'top', constraints: `${label}/top.ucf` });
+  for (const [f, text] of Object.entries({ 'bench.circ.json': JSON.stringify({ ...own, parts: [part('N1', 'aa', 0), part('N2', 'bb', 400)], wires: [] }, null, 2),
+    'aa/top.v': top(4), 'bb/top.v': top(9).replace('assign led =', 'assign led = = '), 'aa/top.ucf': UCF, 'bb/top.ucf': UCF })) await put(f, text);
+  await page.openProject('CheckPair');
+  await page.implementation();
+  await shown(page, 'impl-synth-bb');
+  await run(page, 'impl-synth-aa');
+  await page.waitConsole(/^Process "Synthesize - Yosys \(aa\)" completed successfully$/m, { timeout: 120000 });
+  assert.deepEqual([await problems(page), await marks(page, 'aa'), await marks(page, 'bb')], [[], { 'Synthesize - Yosys': 'ok', 'Check Syntax': 'ok' }, {}]);
+  await run(page, 'impl-synth-bb');
+  await page.waitConsole(/^Process "Synthesize - Yosys \(bb\)" stopped: Check Syntax found errors \(see the Errors tab\)\.$/m);
+  assert.deepEqual([await marks(page, 'aa'), await marks(page, 'bb')], [{ 'Synthesize - Yosys': 'ok', 'Check Syntax': 'ok' }, { 'Synthesize - Yosys': 'err', 'Check Syntax': 'err' }]);
+  assert.ok(!(await env.server.api('GET', '/api/projects/CheckPair/reports?node=bb')).available, 'nothing built');
 }, { timeout: 240000 });

@@ -45,6 +45,7 @@ import { openToolReport } from './bench-device-reports.js';
 import { systemTop, shownSystem } from './design-bench.js';
 import { everyModule, moduleKey, placeOf, placeRoots, twinPlace } from './place-modules.js';
 import { inLibrary, relInNode } from '/core/bench-layout.js';
+import { inBuildOf } from '/core/device-sources.js';
 import { quietTwins, topSources } from './top-sources.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
@@ -383,12 +384,14 @@ export async function withUvmSources(srcs, R, top = null) {
   const { uvmLibrary } = await import('./uvm-load.js');
   return withUvm(srcs, () => { R?.log(`Using ${UVM_TARBALL.what}`); return uvmLibrary(); }, { top });
 }
-export async function checkSyntax(mod, sim = false, { hierarchy = false, device = null } = {}) {
+// (own: before the build of the bench's device `device`, #11281: what that build may read alone, its folder's files and the Library's)
+export async function checkSyntax(mod, sim = false, { hierarchy = false, device = null, own = false } = {}) {
   const id = sim ? 'sim-check' : markId('check', device);
-  try { return await checkSyntaxInner(mod, sim, id, hierarchy, device); }
+  try { return await checkSyntaxInner(mod, sim, id, hierarchy, device, own); }
   catch (e) { setStatus(id, 'err'); uiLog(`ERROR: ${e.message}`, 'err'); return false; }
 }
-async function checkSyntaxInner(mod, sim, id, hierarchy, device) {
+async function checkSyntaxInner(mod, sim, id, hierarchy, device, own) {
+  const its = own ? f => inBuildOf(f, device) : () => true;
   await Promise.all([loadPrimitives(), loadDesignChecks()]);   // (the primitives' libraries, #7107, and the design checks, #9697, loaded on first use)
   if (!await saveAll()) { setStatus(id, 'err'); return false; }
   // (the drawings' HDL files checked against their drawings first, #5872: never a stale or hand-edited one)
@@ -398,7 +401,7 @@ async function checkSyntaxInner(mod, sim, id, hierarchy, device) {
   const R = startRun({ process: sim ? 'Behavioral Check Syntax' : 'Check Syntax', source: 'check' });   // (its lines its own, #4749)
   // (not the HDL of a drawing with errors: its errors said instead, #5799)
   // (a bench's device's: its own modules before others of their names, #10308)
-  const srcs = topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, sim) && !(s.view && s.errors && !/\.(c|cpp|cc|cxx)$/i.test(s.path))), mod, device);
+  const srcs = topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, sim) && !(s.view && s.errors && !/\.(c|cpp|cc|cxx)$/i.test(s.path))), mod, device).filter(s => its(s.path));
   for (const s of srcs) {
     R.log(`${s.lang === 'vhdl' ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${s.path}" into library work`);
   }
@@ -407,10 +410,10 @@ async function checkSyntaxInner(mod, sim, id, hierarchy, device) {
   const uvm = await withUvmSources(srcs, R, hierarchy ? mod : null);
   const lib = quietTwins(compile(withPrimitives(uvm)));
   // (a C source whose HDL cannot be made, #2995: its errors; its module, the top, then not elaborated)
-  const cErrs = failedCDiags();
+  const cErrs = failedCDiags().filter(d => its(d.file)), cFailed = Object.entries(cState.cFailed || {}).filter(([f]) => its(f)), drawn = (designState.failedDrawings || []).filter(f => its(f.path));
   // (a drawing whose module cannot be made, #3934: its errors on it, the design needing it; its module, the top, then not
   // elaborated either)
-  const cTop = Object.values(cState.cFailed || {}).some(c => String(c.module || '').toLowerCase() === String(mod).toLowerCase()) || failedModule(designState.failedDrawings, mod);
+  const cTop = cFailed.some(([, c]) => String(c.module || '').toLowerCase() === String(mod).toLowerCase()) || failedModule(drawn, mod);
   const design = cTop ? null : elaborate(lib, mod);
   // (an HDL file its drawing could not generate again, #303: an error of the file, the drawing's errors in it)
   const stale = srcs.filter(s => syncState.staleHdl?.[s.path]).map(s => {
@@ -419,8 +422,8 @@ async function checkSyntaxInner(mod, sim, id, hierarchy, device) {
   });
   // (+ the modules named with a reserved word, #679)
   // (a design project's: its drawings named, #3891)
-  const all = withDrawingErrors(diagsFor(lib, design, [...(design ? designDiags(lib, design, withBadgeStandards(srcs)) : []), ...stale, ...cErrs, ...reservedNameDiags(), ...svInVerilogFiles(lib)]), designState.failedDrawings, { top: mod });   // + design checks (core/lint.js)
-  const owners = Object.entries(cState.cFailed || {}).map(([file, c]) => ({ file, module: c.module }));
+  const all = withDrawingErrors(diagsFor(lib, design, [...(design ? designDiags(lib, design, withBadgeStandards(srcs)) : []), ...stale, ...cErrs, ...reservedNameDiags().filter(d => its(d.file)), ...svInVerilogFiles(lib)]), drawn, { top: mod });   // + design checks (core/lint.js)
+  const owners = cFailed.map(([file, c]) => ({ file, module: c.module }));
   const diags = (hierarchy ? hierarchyDiags(all, lib, mod, owners) : all);
   const { ne, nw } = checkedLines(R, diags, 'Check Syntax', () => [`Elaborating top module <${mod}>: ${designSize(design)}.`]);
   setStatus(id, ne ? 'err' : nw ? 'warn' : 'ok');

@@ -58,10 +58,10 @@ async function nodeOf(name, id) {
 }
 const buildDirOf = node => `${nodeDir(node.id)}/build`;
 /** The FPGA node `id`'s build (#11281): { project (as it is built: its module the top, its board's device), dir (its build folder, the
- *  project's path) }; refused as nodeReports. */
+ *  project's path), module (its own top, or null) }; refused as nodeReports. */
 export async function nodeBuild(name, id) {
   const { pj, node } = await nodeOf(name, id), project = nodeProject(pj, node, nodeConstraintsPath(node));
-  return { project: node.module ? project : { ...project, top: builtTop(project) || psTopName(psAloneName(node)) }, dir: buildDirOf(node) };
+  return { project: node.module ? project : { ...project, top: builtTop(project) || psTopName(psAloneName(node)) }, dir: buildDirOf(node), module: node.module || null };
 }
 
 /**
