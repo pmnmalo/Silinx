@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { EXAMPLES, S6_EXAMPLES, S3E_TARGETS as TARGETS, S6_TARGETS, ROOT, targetName, exampleProject, SELFTEST_S3_ISE_WARNINGS } from '../examples-lib.mjs';
+import { EXAMPLES, S6_EXAMPLES, S3E_TARGETS as TARGETS, S6_TARGETS, ROOT, targetName, exampleProject, SELFTEST_S3_ISE_WARNINGS, ATLYS_SW_ISE_WARNINGS, ATLYS_SW_EXAMPLES } from '../examples-lib.mjs';
 import { iseExamplesConfig } from '../ise-examples-config.mjs';
 import { assertOpenFlowCheck } from '../ise-open-flow-check.mjs';
 import { micro80S3eWarnings, micro80S3aWarnings, MICRO80_S6_WARNINGS, MICRO80_LX9_WARNINGS } from '../ise-micro80-warnings.mjs';
@@ -52,8 +52,9 @@ const ISE_WARNINGS = {
 // on the Spartan-6, selftest's none (#8431), micro80's are fewer (XST's) and map's and par's on its register bank, as in ISE's project flow (#2679)
 const ISE_S6_WARNINGS = { 'micro80-fpga': MICRO80_S6_WARNINGS, 'selftest-fpga': [] };
 // a board's own (its part's XST, #7337): the Mimas V2's XC6SLX9, the EDGE Spartan 6's the same die (#7364); the Spartan-3A
-// Starter Kit's XC3S700A (map's, #7376)
-const ISE_BOARD_WARNINGS = { 'mimas-v2': { 'micro80-fpga': MICRO80_LX9_WARNINGS }, 'edge-spartan6': { 'micro80-fpga': MICRO80_LX9_WARNINGS }, 's3a-starter': { 'micro80-fpga': micro80S3aWarnings('/work/src/src') } };
+// Starter Kit's XC3S700A (map's, #7376); the Atlys's switches, one of them at 1.8 V (#10539)
+const ISE_BOARD_WARNINGS = { 'mimas-v2': { 'micro80-fpga': MICRO80_LX9_WARNINGS }, 'edge-spartan6': { 'micro80-fpga': MICRO80_LX9_WARNINGS }, 's3a-starter': { 'micro80-fpga': micro80S3aWarnings('/work/src/src') },
+  atlys: Object.fromEntries(ATLYS_SW_EXAMPLES.map(n => [n, [...ISE_S6_WARNINGS[n] ?? ISE_WARNINGS[n], ...ATLYS_SW_ISE_WARNINGS].sort()])) };
 // ISE's warnings on the clock on the Mimas V2 (#3709)
 const MIMAS_V2_CLOCK_WARNINGS = [];
 // ISE's warnings on the clock on the Elbert V2 (#3741, #3847)

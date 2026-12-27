@@ -204,3 +204,15 @@ test('an example on a chip with no board: its standards kept, but those the chip
   assert.deepEqual(await of('xc6vlx75t', 'ff484'), { none: 6 });
   assert.deepEqual(await of('ep4ce22', 'f17'), { none: 6 });
 });
+
+test('the examples whose UCF gives one bus two I/O standards, on the boards the ISE tests build: the Atlys\'s with eight switches, ISE\'s Place:838', async () => {
+  const { EXAMPLES, S3E_TARGETS, S6_TARGETS, ATLYS_SW_EXAMPLES, ATLYS_SW_ISE_WARNINGS, exampleUcf, targetName } = await import('./examples-lib.mjs');
+  const mixed = [];
+  for (const t of [...S3E_TARGETS, ...S6_TARGETS]) for (const name of EXAMPLES) {
+    const buses = {};
+    for (const [, bus, std] of exampleUcf(name, t).text.matchAll(/^NET "(\w+)<\d+>".*IOSTANDARD = (\w+)/gm)) (buses[bus] ??= new Set()).add(std);
+    for (const [bus, stds] of Object.entries(buses)) if (stds.size > 1) mixed.push([name, targetName(t), bus, [...stds]]);
+  }
+  assert.deepEqual(mixed, ATLYS_SW_EXAMPLES.map(n => [n, 'atlys', 'sw', ['LVCMOS33', 'LVCMOS18']]));
+  assert.deepEqual(ATLYS_SW_ISE_WARNINGS, ['WARNING:Place:838 - An IO Bus with more than one IO standard is found.']);
+});
