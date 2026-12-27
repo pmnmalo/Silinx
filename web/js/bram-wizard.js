@@ -12,6 +12,7 @@ import { resourceCount } from '/packages/silinx-fpga/src/parts.js';
 import { familyProfile } from '/core/family-profile.js';
 import { identError } from '/core/modgen.js';
 import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, extOfChoice, hdlOfChoice, languageNow, languageSelect } from './wizards.js';
+import { wizardDevice } from './wizard-device.js';
 import { S, app } from './app.js';
 import { cleanLoc, namedPages } from './wizard-util.js';
 import { filesState } from './state-files.js';
@@ -21,10 +22,10 @@ import { hdlLanguageOf } from '/core/preferred-language.js';
 import { takenMessage } from '/core/module-names.js';
 const INIT_RE = /\.(mem|coe)$/i;
 
-// the block RAMs of the project's device, in the plan's unit (the family's profile, #2310): RAMB16s (Spartan-3E), 9 Kbit
+// the block RAMs of the device, in the plan's unit (the family's profile, #2310): RAMB16s (Spartan-3E), 9 Kbit
 // halves (Spartan-6)
-function deviceBlocks(family) {
-  const part = S.devices?.parts?.find(p => p.part === S.project.device.part);
+function deviceBlocks(pj, family) {
+  const part = S.devices?.parts?.find(p => p.part === pj.device.part);
   if (!part) return null;
   return resourceCount(part, familyProfile(family).blockRam.resource);
 }
@@ -49,13 +50,15 @@ async function contentsOf(spec) {
  */
 export async function blockMemoryWizard({ name = '', location = 'src', lang = null, choice = null, path: editPath = null, spec: old = null, named = false, back = null } = {}) {
   if (!S.project) return;
-  const pj = S.project;
+  const dev = wizardDevice('Block Memory', { type: 'block_memory', label: 'Block Memory', edit: editPath, location });
+  if (!dev) return;
+  const { pj } = dev;   // (the project as its device has it, #11286)
   const family = old?.family || pj.device.family;
   if (!MEMORY_FAMILIES.includes(family)) return commandError('Block Memory', 'The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6: choose one of them as the target device (Design Properties).');
   if (old && old.family !== pj.device.family) {
     return commandError('Block Memory', `${editPath} was made for another family of devices than the project's: create a new one with Add Source ▸ Block Memory ▸ Wizard.`);
   }
-  const have = deviceBlocks(family);
+  const have = deviceBlocks(pj, family);
   const halves = familyProfile(family).blockRam.halves;
   const L = lang || hdlLanguageOf(pj);
   const spec = structuredClone(old || { wizard: 'memory', version: 1, name: 'bram', lang: L, family, kind: 'ram', ports: 'single', width: 8, depth: 1024, writeMode: 'READ_FIRST', style: 'primitive', init: '' });
@@ -92,6 +95,8 @@ export async function blockMemoryWizard({ name = '', location = 'src', lang = nu
       const e = identError(n, hdl());
       if (e) return `Name: ${e}.`;
       if (!/^[A-Za-z0-9_/-]+$/.test(locIn.value.trim())) return 'Invalid location.';
+      const elsewhere = dev.elsewhere(path());
+      if (elsewhere) return elsewhere;
       if (moduleElsewhere(n, path())) return takenMessage(n, moduleElsewhere(n, path()), path());
       return editPath ? null : guard(path());
     },

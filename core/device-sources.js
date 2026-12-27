@@ -109,6 +109,9 @@ export function deviceModuleFile(sources, mod, id) {
 /** The devices (of `ids`) whose folders have a module `mod`. */
 export const devicesWith = (sources, mod, ids) => [...new Set(filesDeclaring(sources, mod).map((f) => nodeOfPath(f, ids)).filter((x) => x != null))];
 
+/** Why a test bench of the module `mod`, one of the devices `devices` each, is not made: whose it is not said (#11287). */
+export const twinRefusal = (mod, devices) => `'${mod}' is a module of ${devices.join(' and of ')}: say whose the test bench is by its location (${devices[0]}/sim)`;
+
 /** The sources the module `mod` is run from, by its name alone (a test bench, a module simulated, checked, drawn or tried):
  *  its device's (deviceSources), a test bench of a device's running that device's modules; several devices with one of that
  *  name: the last one's, the one a library keeps; the bench's own when no device has it (benchSources). `ids` the bench's devices. */

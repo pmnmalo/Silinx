@@ -9,7 +9,27 @@ import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js
 
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub } from '../core/import-source.js';
+import { ipRefusal, pathProject, severalNodes } from '../core/bench-devices.js';
+import { benchFileOf } from '../core/bench-doc.js';
+import { benchTexts } from './bench-texts.js';
 const mhzText = x => `${(+x).toFixed(3).replace(/\.?0+$/, '')} MHz`;
+
+// the device a wizard's module is for (#11286): { pj (the project as that device has it: core/bench-devices.js pathProject),
+// location }, by its folder (`location`, or the module's written again, `edit`); on a bench of several devices with neither,
+// its one FPGA's folder, several asked. `type` New Source's, `label` its name.
+async function deviceOf(name, { location, edit, type, label }) {
+  const pj = await readProject(name), files = await P.fileTree(name), at = { files, texts: await benchTexts(name, files, benchFileOf(files)) };
+  if (edit === undefined && location === undefined) {
+    const fpgas = severalNodes(pj, at)?.filter(n => n.kind === 'fpga').map(n => n.id);
+    if (fpgas && !fpgas.length) throw toolError(`${label}: the bench of '${name}' has no FPGA`);
+    if (fpgas?.length > 1) throw toolError(`location: the bench has several FPGAs (${fpgas.join(', ')}): say whose folder it goes to (${fpgas[0]}/src)`);
+    if (fpgas) location = `${fpgas[0]}/src`;
+  }
+  const d = pathProject(pj, edit ?? `${location === undefined ? '' : String(location).trim().replace(/\/+$/, '')}/x`, at);
+  const why = ipRefusal(d, { edit, type, label });
+  if (why) throw toolError(why);
+  return { pj: d.project, location };
+}
 
 // the device's part record and its count of a resource (null: not in the database)
 async function deviceCount(pj, resource) {
@@ -76,7 +96,7 @@ export const WIZARD_TOOLS = [
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
     async run({ project: name, name: modName, location, language, edit, input_mhz: inMHz, input, ibufg, reset, locked, divide_input_by_2: div2, phase_shift: phaseShift, outputs }) {
-      const pj = await readProject(name);
+      const { pj, location: loc } = await deviceOf(name, { location, edit, type: 'clock_manager', label: 'Clock Manager (DCM / PLL)' });
       const { clockManagerOf } = await import('../core/family-profile.js');
       const { clockModule, clockPlanner, planClock, projectPllClocks } = await import('../core/clocking.js');
       const family = pj.device?.family;
@@ -87,7 +107,7 @@ export const WIZARD_TOOLS = [
       const what = clock.manager === 'plla' ? 'the GW5A-25A\'s PLL' : 'the Cyclone V\'s altera_pll';
       await clockPlanner({ family });   // (the GW5A's PLLA's, the Cyclone V's altera_pll's, loaded on first use)
       const choice = asSourceChoice(pj, language ?? ''), id = sourceLanguageIn(pj, choice), lang0 = hdlOf(id);   // (the five choices, #6801, #8034)
-      const t = await target(name, { edit, ext: hdlExtOf(id), file: modName || 'clkgen', location, pj, lang: lang0, kind: 'clock', wizardName: 'Clocking Wizard' });
+      const t = await target(name, { edit, ext: hdlExtOf(id), file: modName || 'clkgen', location: loc, pj, lang: lang0, kind: 'clock', wizardName: 'Clocking Wizard' });
       if (t.old && t.old.family !== family) throw toolError(`${edit} was made for another family of devices than the project's: make a new one.`);
       if (edit && (modName !== undefined || language !== undefined || location !== undefined)) throw toolError('edit: the module\'s name, language and location stay its own');
       if (await deviceCount(pj, clock.resource) === 0) throw toolError(pll ? 'This device has no PLL.' : 'This device has no DCM.');
@@ -132,11 +152,11 @@ export const WIZARD_TOOLS = [
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
     async run({ project: name, name: modName, location, language, edit, dclk_mhz: mhz, dclk, reset, eos, channels }) {
-      const pj = await readProject(name);
+      const { pj, location: loc } = await deviceOf(name, { location, edit, type: 'xadc', label: 'XADC (analog inputs)' });
       const { xadcModule, XADC_CHANNELS } = await import('../core/xadc-wizard.js');
       if (!/^(artix7|kintex7|spartan7|zynq)/.test(pj.device?.family || '')) throw toolError('The XADC Wizard makes a module for the XADC of the 7-series devices (Artix-7, Spartan-7, Kintex-7, Zynq-7000): choose one as the target device (set_design_properties).');
       const choice = asSourceChoice(pj, language ?? ''), id = sourceLanguageIn(pj, choice), lang0 = hdlOf(id);   // (the five choices, #6801, #8034)
-      const t = await target(name, { edit, ext: hdlExtOf(id), file: modName || 'xadc_read', location, pj, lang: lang0, kind: 'xadc', wizardName: 'XADC Wizard' });
+      const t = await target(name, { edit, ext: hdlExtOf(id), file: modName || 'xadc_read', location: loc, pj, lang: lang0, kind: 'xadc', wizardName: 'XADC Wizard' });
       if (edit && (modName !== undefined || language !== undefined || location !== undefined)) throw toolError('edit: the module\'s name, language and location stay its own');
       const base = t.old || { wizard: 'xadc', version: 1, name: modName || 'xadc_read', lang: lang0, family: pj.device.family, dclkMHz: await boardMHz(pj), dclk: 'clk', reset: 'rst', eos: 'eos', channels: [{ id: 'temp', port: 'temp' }] };
       if (channels && channels.some((c) => !XADC_CHANNELS.some((x) => x.id === c.id))) throw toolError(`channels: each id one of ${XADC_CHANNELS.map((x) => x.id).join(', ')}`);
@@ -170,13 +190,13 @@ export const WIZARD_TOOLS = [
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
     async run({ project: name, name: modName, location, language, edit, kind, ports, width, depth, write_mode: writeMode, style, init }) {
-      const pj = await readProject(name);
+      const { pj, location: loc } = await deviceOf(name, { location, edit, type: 'block_memory', label: 'Block Memory' });
       const { familyProfile } = await import('../core/family-profile.js');
       const { memoryModule, planMemory, readInitFile, MEMORY_FAMILIES } = await import('../core/blockram.js');
       const family = pj.device?.family;
       if (!MEMORY_FAMILIES.includes(family)) throw toolError('The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6: choose one of them as the target device (set_design_properties).');
       const choice = asSourceChoice(pj, language ?? ''), id = sourceLanguageIn(pj, choice), lang0 = hdlOf(id);   // (the five choices, #6801, #8034)
-      const t = await target(name, { edit, ext: hdlExtOf(id), file: modName || 'bram', location, pj, lang: lang0, kind: 'memory', wizardName: 'Block Memory wizard' });
+      const t = await target(name, { edit, ext: hdlExtOf(id), file: modName || 'bram', location: loc, pj, lang: lang0, kind: 'memory', wizardName: 'Block Memory wizard' });
       if (t.old && t.old.family !== family) throw toolError(`${edit} was made for another family of devices than the project's: make a new one.`);
       if (edit && (modName !== undefined || language !== undefined || location !== undefined)) throw toolError('edit: the module\'s name, language and location stay its own');
       const have = await deviceCount(pj, familyProfile(family).blockRam.resource);

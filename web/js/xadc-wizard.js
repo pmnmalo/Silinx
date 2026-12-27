@@ -10,6 +10,7 @@ import { xadcModule, planXadc, XADC_CHANNELS } from '/core/xadc-wizard.js';
 import { periodNs } from '/packages/silinx-fpga/src/parts.js';
 import { identError } from '/core/modgen.js';
 import { wizard, field, replaceGuard, closeBeforeReplace, moduleElsewhere, extOfChoice, hdlOfChoice, languageNow, languageSelect } from './wizards.js';
+import { wizardDevice } from './wizard-device.js';
 import { S, app } from './app.js';
 import { cleanLoc, namedPages } from './wizard-util.js';
 import { designState } from './state-design.js';
@@ -18,22 +19,24 @@ import { hdlLanguageOf } from '/core/preferred-language.js';
 import { takenMessage } from '/core/module-names.js';
 
 // the board's oscillator, else 100 MHz
-function boardMHz() {
-  const b = S.devices?.boards?.find(x => x.id === S.project?.board);
+function boardMHz(pj) {
+  const b = S.devices?.boards?.find(x => x.id === pj.board);
   const r = b?.resources?.find(x => x.group === 'Clock' && x.extra?.period);
   const ns = r ? periodNs(r.extra.period) : null;
   return ns ? Math.round(1e6 / ns) / 1000 : 100;
 }
-/** Whether the project's device has an XADC (a 7-series part's `xadc`). */
-const hasXadc = () => !!S.devices?.parts?.find(p => p.part === S.project?.device?.part)?.xadc || /^(artix7|kintex7|spartan7|zynq)/.test(S.project?.device?.family || '');
+/** Whether the device of the project `pj` has an XADC (a 7-series part's `xadc`). */
+const hasXadc = (pj) => !!S.devices?.parts?.find(p => p.part === pj.device?.part)?.xadc || /^(artix7|kintex7|spartan7|zynq)/.test(pj.device?.family || '');
 
 /** The wizard: a new module, or the module of `path` again (spec: its settings). Returns the path written, or undefined. */
 export async function xadcWizard({ name = '', location = 'src', lang = null, choice = null, path: editPath = null, spec: old = null, named = false, back = null } = {}) {
   if (!S.project) return;
-  const pj = S.project;
-  if (!hasXadc()) return commandError('XADC Wizard', 'The XADC Wizard makes a module for the XADC of the 7-series devices (Artix-7, Spartan-7, Kintex-7, Zynq-7000): choose one as the target device (Design Properties).');
+  const dev = wizardDevice('XADC Wizard', { type: 'xadc', label: 'XADC (analog inputs)', edit: editPath, location });
+  if (!dev) return;
+  const { pj } = dev;   // (the project as its device has it, #11286)
+  if (!hasXadc(pj)) return commandError('XADC Wizard', 'The XADC Wizard makes a module for the XADC of the 7-series devices (Artix-7, Spartan-7, Kintex-7, Zynq-7000): choose one as the target device (Design Properties).');
   const L = lang || hdlLanguageOf(pj);
-  const spec = structuredClone(old || { wizard: 'xadc', version: 1, name: 'xadc_read', lang: L, family: pj.device.family, dclkMHz: boardMHz(), dclk: 'clk', reset: 'rst', eos: 'eos',
+  const spec = structuredClone(old || { wizard: 'xadc', version: 1, name: 'xadc_read', lang: L, family: pj.device.family, dclkMHz: boardMHz(pj), dclk: 'clk', reset: 'rst', eos: 'eos',
     channels: [{ id: 'temp', port: 'temp' }] });
   if (!old && name) spec.name = name;
   const guard = replaceGuard('XADC Wizard');
@@ -60,6 +63,8 @@ export async function xadcWizard({ name = '', location = 'src', lang = null, cho
       const n = nameIn.value.trim(), e = identError(n, hdl());
       if (e) return `Name: ${e}.`;
       if (!/^[A-Za-z0-9_/-]+$/.test(locIn.value.trim())) return 'Invalid location.';
+      const elsewhere = dev.elsewhere(path());
+      if (elsewhere) return elsewhere;
       if (moduleElsewhere(n, path())) return takenMessage(n, moduleElsewhere(n, path()), path());
       return editPath ? null : guard(path());
     },

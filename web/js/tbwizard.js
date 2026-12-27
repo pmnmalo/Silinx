@@ -17,6 +17,7 @@ import { mountVectorsPage } from './tbwizard-vectors.js';
 import { NAME_RE } from '/core/ident.js';
 import { designState } from './state-design.js';
 import { simOf } from '/core/import-source.js';
+import { typeText } from '/core/type-text.js';
 import { takenMessage } from '/core/module-names.js';
 import { benchDrawingOf } from './design-bench.js';
 
@@ -45,12 +46,16 @@ export async function testBenchWizard({ module, name = null, location = null, la
   const { mountHandshake, HS_NOTE } = await import('./tbwizard-handshake.js');
   const hsf = mountHandshake({ ports: () => ports });
 
-  const { topSources } = await import('./top-sources.js');   // (its own device's modules, #10308)
+  const { deviceAt, topSources, twinProblem } = await import('./top-sources.js');   // (its own device's modules, #10308)
+  // (of the device whose folder the test bench goes to, as it is run there, #11287)
+  let dev = null;
+  const own = () => topSources(designSources(), uut.name, deviceAt(path()));
   const analyse = () => {
-    const lib = compile(topSources(designSources(), uut.name));
+    const lib = compile(own());
     const design = elaborate(lib, uut.name);
     if (!design.top) throw new Error(`'${uut.name}' cannot be elaborated: ${[...lib.errors, ...design.diags].filter(d => d.severity === 'error').slice(0, 3).map(d => d.message).join('; ')}`);
-    const types = Object.fromEntries((uut.portList || []).map(p => [p.name, p.type]));
+    const m = lib.modules.get(uut.name);
+    const types = Object.fromEntries(m ? m.ports.map(p => [p.name, typeText(p.type, m.lang)]) : (uut.portList || []).map(p => [p.name, p.type]));
     ports = tbPorts(design, types);
     clockSigs = new Set();
     const visit = inst => { for (const pr of inst.procs || []) for (const c of clocksOf(pr).clocks) clockSigs.add(c); (inst.children || []).forEach(visit); };
@@ -98,10 +103,12 @@ export async function testBenchWizard({ module, name = null, location = null, la
       const r = reservedError(tbName.value.trim());
       if (r) return `${r}: choose another name.`;
       if (!/^[A-Za-z0-9_/-]+$/.test(loc.value.trim())) return 'Invalid location.';
-      const path = `${loc.value.trim().replace(/\/+$/, '')}/${tbName.value.trim()}${extOfChoice(langSel.value)}`;
+      const file = path(), twin = twinProblem(designSources(), uut.name, file);
+      if (twin) return twin;
+      if (deviceAt(file) !== dev) { dev = deviceAt(file); rows = []; }   // (another device's module: its values not the last one's)
       // a module of that name in another file: refused; the file itself may be replaced
-      if (moduleElsewhere(tbName.value.trim(), path)) return takenMessage(tbName.value.trim(), moduleElsewhere(tbName.value.trim(), path), path);
-      const g = await guard(path);
+      if (moduleElsewhere(tbName.value.trim(), file)) return takenMessage(tbName.value.trim(), moduleElsewhere(tbName.value.trim(), file), file);
+      const g = await guard(file);
       if (g) return g;
       try { analyse(); } catch (e) { return e.message; }
       const bad = ports.filter(p => p.kind === 'other' || (p.dir === 'inout' && p.kind === 'int'));
@@ -220,7 +227,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
   // ---------------------------------------------------------------- page 4: vectors and expected values (tbwizard-vectors.js)
   const { p4, tbOpts, vectorsBits, model } = mountVectorsPage({ mountModelFields,
     chk, ins: () => ins, ios: () => ios, lang, outs: () => outs, ports: () => ports, rows: () => rows, st, tbName,
-    uut: () => uut
+    uut: () => uut, own
   });
 
   // ---------------------------------------------------------------- page 5: summary

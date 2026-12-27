@@ -75,14 +75,15 @@ export async function openAsmFsm(path) {
 export async function openCReportDoc(path) {
   const { cToHdl } = await import('/core/c-hdl.js');
   const { cReportLines } = await import('/core/c-report.js');
-  const { cReportOwn, hlsClock, hlsClockFrom, hlsFamily, hlsLuts, hlsMults, hlsRoom } = await import('./c-source.js');
+  const { cReportOwn, hlsAt } = await import('./c-source.js'), { options, clockFrom, refusal } = hlsAt(path), { clock } = options;
+  if (refusal) { log(`ERROR:SilinxC - ${refusal}`, 'err'); return null; }
   const d0 = findDoc(`file:${path}`);
   const text = d0?.editor ? d0.editor.getValue() : await api.readFile(S.project.name, path);
-  const lang = hdlLanguageOf(S.project), clock = hlsClock();
-  const r = cToHdl(text, { file: path, lang, clock, family: hlsFamily(), mults: hlsMults(), luts: hlsLuts(), room: hlsRoom(), ...(cState.hls || {}) });
+  const lang = hdlLanguageOf(S.project);
+  const r = cToHdl(text, { file: path, lang, ...options, ...(cState.hls || {}) });
   const errors = r.diagnostics.filter((x) => x.severity === 'error');
   if (!r.ok) { log(`ERROR:SilinxC - "${path}" ${errors.map((x) => `line ${x.line}: ${x.message}`).join('; ') || 'cannot be synthesized'}`, 'err'); return null; }
-  const { lines, warnings } = cReportLines(r, { path, lang, clock, clockFrom: hlsClockFrom() });
+  const { lines, warnings } = cReportLines(r, { path, lang, clock, clockFrom });
   for (const w of warnings) log(w, 'warn');
   const id = `crep:${path}`;
   await fresh(id);
