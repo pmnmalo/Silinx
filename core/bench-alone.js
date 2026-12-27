@@ -2,11 +2,14 @@
 // the project's Emulation Properties tick, or one node alone (its Emulate Node). The System is cut to them, and each link
 // to a node that does not run has its open end replaced: a UART's by a serial terminal (the user reads what the node sends
 // and types what it receives, at the link's baud and frame), a GPIO input's held at 0 (the cut System's `held`, its ends:
-// core/bench-build.js sets their pins at 0), a GPIO output's, an SPI's and an I²C's left open; a circuit node
-// whose boards do not all run is not run. Each replacement is said, one warning a link. Isomorphic module.
+// core/bench-build.js sets their pins at 0), a GPIO output's, an SPI's and an I²C's left open; the bench runs with the boards
+// that run (#11285), one that does not run on it still, its pins driven by nothing; another circuit node whose boards do not
+// all run is not run. Each replacement is said, one warning a link, and one a board not run that something is wired to.
+// Isomorphic module.
 import { triggersRefusal, triggerOf } from './bench-trigger-list.js';
 import { partDef, partDefOf } from './circuit-parts.js';
 import { boardNodeId } from './bench-circuit.js';
+import { circuitNets } from './circuit-net.js';
 import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
 import { isNodePart, RUN_KINDS, runnableNodes } from './bench-doc.js';
 import { DEVICE_CLASSES } from './device-classes.js';
@@ -35,10 +38,19 @@ function freeId(taken, base) {
 
 // the nodes a circuit's boards are (core/bench-circuit.js: a board's label, else its id); none when it is not known
 const boardsOf = m => (m?.parts || []).filter(p => partDefOf(p)?.kind === 'board').map(boardNodeId);
+// (a bench's devices: its boards and its devices' own chips)
+const devicePartsOf = m => (m?.parts || []).filter(p => ['board', 'chip'].includes(partDefOf(p)?.kind));
+// (the devices of `parts` something of the circuit `m` is wired to, or plugged on)
+function wiredOf(m, parts) {
+  if (!parts.length) return [];
+  const { nets } = circuitNets(m);
+  return parts.filter(p => nets.some(n => n.pins.some(q => q.part === p.id) && (n.wires.length || n.pins.some(q => q.part !== p.id))));
+}
 
 /**
  * The System `sys` with only the nodes `ids` running (null: all, the System as it is): { system, warnings: [text] }; the
- * system's `held` ('<node>.<interface>') its GPIO inputs held at 0, its link cut.
+ * system's `held` ('<node>.<interface>') its GPIO inputs held at 0, its link cut; its bench's `off` its devices not run (#11285:
+ * core/bench-circuit.js circuitNodePins, their pins driven by nothing).
  * `circuits`: { path: its circuit (normalized) } to know a circuit node's boards (a circuit not given is kept). Refused
  * (runRefusal): { error }.
  */
@@ -55,9 +67,16 @@ export function runningSystem(sys, ids = null, { circuits = {} } = {}) {
   const warnings = [];
   const run = new Set(ids);
   // (a circuit whose boards do not all run: not run, said)
-  // (a bench runs with its boards: when they all run, #6328)
-  for (const n of sys.nodes.filter(x => x.bench)) { const boards = boardsOf(circuits[n.circuit]); if (boards.length && boards.every(b => run.has(b))) run.add(n.id); }
-  for (const n of sys.nodes.filter(x => x.kind === 'circuit' && run.has(x.id))) {
+  // (a bench runs with its boards that run, #6328, #11285: what is wired to one is there whatever else is on the bench)
+  const offOf = {};
+  for (const n of sys.nodes.filter(x => x.bench)) {
+    const m = circuits[n.circuit], parts = devicePartsOf(m), off = parts.filter(p => !run.has(boardNodeId(p)));
+    if (off.length === parts.length) continue;
+    run.add(n.id);
+    if (off.length) offOf[n.id] = off.map(boardNodeId);
+    for (const p of wiredOf(m, off)) warnings.push(`circuit ${n.id}: ${boardNodeId(p)} is not run, what is wired to it is left open`);
+  }
+  for (const n of sys.nodes.filter(x => x.kind === 'circuit' && !x.bench && run.has(x.id))) {
     const boards = boardsOf(circuits[n.circuit]);
     const off = boards.filter(b => !run.has(b));
     if (off.length) { run.delete(n.id); warnings.push(`circuit ${n.id} is not run: its board${off.length > 1 ? 's' : ''} ${off.join(', ')} ${off.length > 1 ? 'are' : 'is'} not run`); }
@@ -69,7 +88,7 @@ export function runningSystem(sys, ids = null, { circuits = {} } = {}) {
     if (kind(a.node) === 'terminal' && run.has(b.node)) run.add(a.node);
     if (kind(b.node) === 'terminal' && run.has(a.node)) run.add(b.node);
   }
-  const taken = new Set(sys.nodes.map(n => n.id)), nodes = sys.nodes.filter(n => run.has(n.id)), links = [], held = [];
+  const taken = new Set(sys.nodes.map(n => n.id)), nodes = sys.nodes.filter(n => run.has(n.id)).map(n => (offOf[n.id] ? { ...n, off: offOf[n.id] } : n)), links = [], held = [];
   for (const l of sys.links) {
     const a = endOf(l.a), b = endOf(l.b);
     if (run.has(a.node) && run.has(b.node)) { links.push(l); continue; }

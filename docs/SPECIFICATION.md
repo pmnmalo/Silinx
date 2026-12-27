@@ -4474,7 +4474,7 @@ none, always), the board under it and the
 board's program under the board, the board's double-click opening the bench, its part selected (#7569; its program
 opened by its own row); the board's Try it
 and Simulate Device, and the Simulate page's, run the board with its bench (`withShield`); another device placed on the
-bench keeps it (the bench's own circuit), and so does that device taken off. The Explorer 16/32 has its
+bench keeps it (the bench's own circuit, its parts run with the board as before, #11285), and so does that device taken off. The Explorer 16/32 has its
 own buttons and display, and no part for a circuit: no shield. A real shield that plugs onto the board's headers (the
 Multi-function Shield, #6321) is a part of that circuit, placed on the board: its pins are the board's header's, joined
 with no wire ([circuits-reference.md](user/en/circuits-reference.md)).
@@ -5812,14 +5812,17 @@ for the MCP. The MCP's
 
 - The bench's **Try it** runs the devices the project's **Try it Properties** tick (`silinx.json`'s `system.emulate.nodes`,
   its key kept, #8051's D5; every device when none is ticked off), on the bench's drawing. Its lines say `Try it: bench: …`.
-- A device's **Try it** runs that device alone (a processor board with its bench, #5898), on the bench's drawing too (#8372): the
+- A device's **Try it** runs that device alone (with the bench's parts, #5898, #11285), on the bench's drawing too (#8372): the
   console says `Try it: fpga on its board`, and every line of the run, as it is prepared and as it runs, starts with the
   device's name, `Try it: fpga: fpga ready, 1 board(s).`, a lone device's as a bench's, in the page and in the MCP's
   `try_it` alike (#10766).
 - The bench is cut to those devices. A cable to a device that does not run has its open end replaced:
   - a UART's end becomes a serial terminal named after the cable, at its baud and frame;
   - a GPIO input is held at 0; a GPIO output, an SPI or an I²C end is left open;
-  - a circuit whose boards do not all run is not run;
+  - the bench's circuit runs with the devices that run (#11285): every part of it is there, so that a board run by itself
+    gives the same whatever else is on the bench; a device that does not run stays on it, its pins driven by nothing, and one that
+    something is wired to is said: `circuit bench: fpga is not run, what is wired to it is left open`;
+  - another circuit whose boards do not all run is not run;
   - a terminal runs with the devices it is cabled to.
 - Each replaced end is a warning in the console:
   `WARNING: Try it: fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)`.
