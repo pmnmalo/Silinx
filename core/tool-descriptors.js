@@ -516,3 +516,57 @@ export function buildProcesses(tool, { parts = {}, actions = {}, runFlow }) {
   };
   return tool.tree.map(conv).filter(Boolean);
 }
+
+// ---- an FPGA's rows on the Implementation tab (#11281, the maintainer's rule: a device has the same list alone on the bench or
+// beside others, made by this one function)
+
+/** The rows a device of a bench of several does not have yet, by their id: the part of #11281 that brings each. */
+export const OWED_ROWS = { translate: 2, map: 2, pin2ucf: 2, capture: 4, 'capture-settings': 4, 'capture-view': 4 };
+// a module's source's, ports' or models' processes, left out of a Zynq's with no module of its own (#9657)
+const MODULE_ROWS = new Set(['pins', 'rtl', 'check', 'cmodel', 'pin2ucf', 'capture', 'capture-settings', 'capture-view', 'postsynth', 'posttrans', 'postmap', 'postpar']);
+// the steps' reports, under their step (#5632): [the row, its label, its step's row, the tool's report]
+const REPORT_ROWS = [['synrep', 'View Synthesis Report', 'synth', 'synthesis'], ['timrep', 'View Static Timing Report', 'impl', 'timing']];
+/** The id of the device `node`'s row `id` (its mark's too), the row's own for a device alone (`node` null). */
+export const rowId = (id, node = null) => (node == null ? id : `impl-${id}-${node}`);
+
+/**
+ * An FPGA's rows on the Implementation tab: its tool's tree (buildProcesses: `parts`, `actions`, `runFlow` as there) with its
+ * steps' reports (`report(label, r)` opens the tool's report `r`). `node`: the device's id on a bench of several, null alone;
+ * `module` false: a Zynq's with no module of its own; `mark(id)`: a row's state (a bench's device's), its `status`.
+ */
+export function fpgaRows(tool, { parts, actions, runFlow, report, node = null, module = true, mark = null }) {
+  const reports = Object.fromEntries(REPORT_ROWS.flatMap(([id, label, , of]) => {
+    const r = tool.reports.find(x => x.id === of);
+    return r ? [[id, { id, label, ico: 'summary', run: () => report(label, r) }]] : [];
+  }));
+  const conv = p => {
+    if (!module && MODULE_ROWS.has(p.id)) return [];
+    if (node != null && OWED_ROWS[p.id]) return [];
+    const own = REPORT_ROWS.filter(([id, , step]) => step === p.id && reports[id]).map(([id]) => reports[id]);
+    const kids = p.children || own.length ? [...(p.children || []), ...own].flatMap(conv) : null;
+    return [{ ...p, id: rowId(p.id, node), ...(kids ? { children: kids } : {}), ...(mark ? { status: mark(p.id) } : {}) }];
+  };
+  return buildProcesses(tool, { parts, actions, runFlow }).flatMap(conv);
+}
+
+const RANK = { ok: 0, warn: 1, err: 2 };
+/** The worst of some marks ('ok', 'warn', 'err'). */
+export const worstMark = (...xs) => xs.filter(Boolean).reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'ok');
+/** The steps' marks a build's reports say (build/reports.json's shape): { synth, translate, map, par, impl, bitgen }. */
+export function reportMarks(rep) {
+  const sum = rep?.summary, out = {}, w = n => (n ? 'warn' : 'ok');
+  if (!sum) return out;
+  if (sum.synthesized) out.synth = w(rep.synthesis?.warnings);
+  if (sum.mapped) { out.translate = 'ok'; out.map = w((rep.map?.utilization || []).find(u => /warnings/i.test(u.name))?.used); }
+  if (sum.routed) { out.par = sum.timingMet === false ? 'warn' : 'ok'; out.impl = worstMark(out.translate, out.map, out.par); }
+  if (sum.bitstream) out.bitgen = 'ok';
+  return out;
+}
+/** The mark of a bench's device's row: `now` this session's, `built` its build's reports' (reportMarks), `state` its build plan's
+ *  ('up to date', 'out of date'…): a run's while it runs; an older failure gone once its build is up to date; a done one out
+ *  of date with its build. */
+export function deviceMark(now, built, state) {
+  if (now === 'running') return now;
+  const m = state === 'up to date' && built && ['err', 'stale'].includes(now) ? built : now || built;
+  return state === 'out of date' && ['ok', 'warn'].includes(m) ? 'stale' : m || null;
+}

@@ -350,8 +350,14 @@ const viewUsable = (c, version) => !!c?.model?.available && (c.key === viewKey(v
 export async function saveBuildResults(store, name, { report, view, modelVersion }) {
   if (store.kind !== 'folder') return;
   if (report) await store.writeBuild(name, BUILD_REPORTS, JSON.stringify(report, null, 2) + '\n');
-  if (view) await store.writeBuild(name, BUILD_VIEW, JSON.stringify({ key: viewKey(modelVersion), model: view }));
+  if (view) await saveBuildView(store, name, BUILD_VIEW, view, modelVersion);
   else await store.removePath(name, BUILD_VIEW);
+}
+/** The FPGA view's model `view` written as `path` (BUILD_VIEW; a bench's device's in its own build, #11281), and read back: null when
+ *  there is none of this model format. */
+export const saveBuildView = (store, name, path, view, modelVersion) => store.writeBuild(name, path, JSON.stringify({ key: viewKey(modelVersion), model: view }));
+export async function readBuildView(store, name, path, modelVersion) {
+  try { const c = JSON.parse(await store.readText(name, path)); return viewUsable(c, modelVersion) ? c.model : null; } catch { return null; }
 }
 
 /** The build's results read back from the project's build/ folder: { report, view } (null: none).
@@ -361,11 +367,7 @@ export async function readBuildResults(store, name, { modelVersion }) {
   const json = async path => { try { return JSON.parse(await store.readText(name, path)); } catch { return null; } };
   const report = await json(BUILD_REPORTS);
   if (!report || typeof report !== 'object') return { report: null, view: null };
-  let view = null;
-  if (report.source === 'open' && report.summary?.routed) {
-    const c = await json(BUILD_VIEW);
-    if (viewUsable(c, modelVersion)) view = c.model;
-  }
+  const view = report.source === 'open' && report.summary?.routed ? await readBuildView(store, name, BUILD_VIEW, modelVersion) : null;
   return { report, view };
 }
 

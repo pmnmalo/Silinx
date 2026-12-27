@@ -16,7 +16,8 @@ import { relInNode } from '../../core/bench-layout.js';
 import { buildRecord, buildRecordPath, fpgaBuildSources } from '../../core/bench-plan.js';
 import { textHashes } from '../../core/bench-plan-read.js';
 import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
-import { experimentalDevice, noFlowMessage, noOpenFlowMessage, openFlowDevice, vivadoDevice } from '../../packages/silinx-fpga/src/parts.js';
+import { MODEL_VERSION, experimentalDevice, noFlowMessage, noOpenFlowMessage, openFlowDevice, vivadoDevice } from '../../packages/silinx-fpga/src/parts.js';
+import { BUILD_VIEW, readBuildView, saveBuildView } from './project-store.js';
 
 // (the flow's worker, loaded with the first run: a test gives its own)
 const runBrowserFlow = (o) => import('./open-flow-browser.js').then((m) => m.runBrowserFlow(o));
@@ -130,6 +131,7 @@ export async function implementOne({ name, p, paths, steps, push, signal, source
   const b = buildOf(name), fold = folder();
   for (const k of Object.keys(b.files)) if (k.startsWith(`${dir}/`)) delete b.files[k];
   if (b.nodeReports) delete b.nodeReports[node.id];
+  if (b.nodeViews) delete b.nodeViews[node.id];
   if (fold) await fold.removePath(name, dir).catch(() => {});
   if (p.files[recordAt] !== undefined) await writeFile(name, recordAt, '{}\n');
   const writes = [];
@@ -148,6 +150,11 @@ export async function implementOne({ name, p, paths, steps, push, signal, source
     (b.nodeReports ||= {})[node.id] = reportsOf(project, report);
     if (fold) await fold.writeBuild(name, `${dir}/build/reports.json`, JSON.stringify(b.nodeReports[node.id], null, 2) + '\n').catch(() => {});
   }
+  // (its FPGA view's model, when the run made one, #11281)
+  if (res.view) {
+    (b.nodeViews ||= {})[node.id] = res.view;
+    if (fold) await saveBuildView(fold, name, `${dir}/${BUILD_VIEW}`, res.view, MODEL_VERSION).catch(() => {});
+  }
   if (!res.ok) throw new Error(`Silinx toolchain failed${res.error ? `: ${res.error}` : ''}`);
   await writeFile(name, recordAt, JSON.stringify(record, null, 2) + '\n');
 }
@@ -160,4 +167,11 @@ export async function localNodeReports(b, id, read) {
   let r = b?.nodeReports?.[id] || null;
   if (!r) { const t = await read(`${dir}/reports.json`); try { r = t ? JSON.parse(typeof t === 'string' ? t : new TextDecoder().decode(t)) : null; } catch { r = null; } }
   return r ? { ...r, node: id, module: r.top ?? null, dir } : { available: false, node: id, module: null, dir };
+}
+
+/** An FPGA device's implemented design (its FPGA view's model, #11281): this session's build's, else its workspace folder's (`folder`:
+ *  its store, or null), of the design its reports say routed. */
+export async function localNodeView(b, name, id, folder) {
+  const view = b?.nodeViews?.[id] ?? (folder ? await readBuildView(folder, name, `${nodeBuildDir(id)}/${BUILD_VIEW}`, MODEL_VERSION) : null);
+  return view || { available: false, reason: 'no-ncd' };
 }

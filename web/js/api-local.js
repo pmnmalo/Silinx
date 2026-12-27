@@ -33,7 +33,7 @@ import { localSnapshots } from './snapshots-local.js';
 import { readStoreWhole } from './whole-local.js';
 import { runBrowserFlow, browserOpenStatus } from './open-flow-browser.js';
 import { localPsProgram } from './api-local-ps.js';
-import { localNodeImplement, localNodeReports } from './api-local-device.js';
+import { localNodeImplement, localNodeReports, localNodeView } from './api-local-device.js';
 import { ADEPT_FILTERS, ADEPT_VENDOR, bitHeader } from '../../core/adept.js';
 import { grantedBoard, notDrivenText, programUsb, scanUsb, usbSerial, usbTarget } from '../../core/usb-program.js';
 import { adeptLink, runCapture, captureRecord, captureLinkError } from '../../core/ila-link.js';
@@ -599,7 +599,7 @@ export const api = {
   // (its PL as a PYNQ overlay, #9247: web/js/api-local-pynq.js, loaded with the first of them)
   pynqOverlay: async (name, node) => (await import('./api-local-pynq.js')).localPynqOverlay({ store, load: n => ops.load(n), addJob, jobId: () => `local-${++jobSeq}`, buildOf, buildFile: buildFileOf, bitEntry: bitEntryOf })(name, node),
   reports: async (name, node) => (node ? localNodeReports(builds.get(name), node, path => buildFileOf(name, path)) : (await savedBuild(name))?.report || { available: false }),   // (an FPGA device's, #5632, #7984)
-  fpgaView: async name => ((await savedBuild(name))?.view || { available: false, reason: 'no-ncd' }),
+  fpgaView: async (name, node) => (node ? localNodeView(builds.get(name), name, node, store.kind === 'folder' ? store : null) : (await savedBuild(name))?.view || { available: false, reason: 'no-ncd' }),
   buildFile: (name, path) => buildFileOf(name, path),
   // (Identify's serial numbers on this computer, #8232: the browser's own storage, by project and device; Identify itself
   // needs the local server in this edition)
