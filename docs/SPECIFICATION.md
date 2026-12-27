@@ -2861,6 +2861,27 @@ With a test bench simulated the tree stays: the simulated one's row, in its plac
 processes, SSim's, with its badges, the Objects under the tree; another test bench's row simulates it, or brings its
 simulation to the front when it is open; the devices and the bench are simulated from their rows meanwhile.
 
+**Each test bench's row shows its last run's state** (#11307, the maintainer's decision, 2026-12-27; `core/sim-status.js`,
+`web/js/sim-status.js`), right after its name, as the Implementation tab's processes do; **Simulate Device** and **Simulate
+Bench** too, a device's own row none:
+
+- **Each its own**: a state for each place and test bench, so two devices may each have a `tb`. The behavioural model's run
+  sets it, not a netlist's.
+- **Running** while it runs. **Done** or **failed** is the run's own result, by the regression's judgement (The verification
+  plan and the regression); one that does not compile, or does not start, has failed. A run that reached its time with no
+  error is done though the test bench has not ended: the mark's tip says which (`Done: finished at 160 ns, no errors`, `Done:
+  no errors up to 1 us, not finished`). Simulate Device and Simulate Bench fail by the run's errors, its stimulus file's
+  assertions that did not hold among them.
+- **A run the user stops** (Break, Pause, a breakpoint or a step, Restart, its window closed) leaves the mark that was there before,
+  unless it had already reported an error: failed.
+- **Out of date** when a file it uses has changed since, its tip naming the file: its hierarchy's sources, those they
+  include, the data files it read, the C its DPI calls; a device's, its module's hierarchy, its folder's other files (its
+  constraints, its program), the bench's file and its stimulus file. A file it does not use changes nothing, and a
+  change undone is up to date again.
+- **Kept** in `build/simulation.json`, so the marks are there when the project is opened again. The MCP's `simulate` writes the
+  same file, and the page shows its runs; `project_info` tells each state (`done`, `failed`, `out of date`): `simulationTree`'s
+  `state` and `simulations`. `try_it` and Try it mark nothing.
+
 Simulate Bench and Simulate Device open
 the bench's simulation view in a document of its own, `syssim:<file>`, in the document area (`web/js/bench-sim-open.js`):
 its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The run goes on for the run's time.

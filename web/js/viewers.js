@@ -135,13 +135,17 @@ async function readDataFiles() {
 // opens no window, so that the last choice's is the one shown.
 export async function runSimulation(mod, model, { stale, device = null } = {}) {
   countEvent('simulate');
-  try { return await runSimulationInner(mod, model, stale, device); }
-  catch (e) { setStatus(model ? `sim-${model}` : 'sim-run', 'err'); uiLog(`ERROR: simulation: ${e.message}`, 'err'); }
+  // (its row's mark in the Simulation tab, #11307: the behavioural model's)
+  const mark = model ? null : (await import('./sim-status.js')).beginBench(mod, device);
+  try { return await runSimulationInner(mod, model, stale, device, mark); }
+  catch (e) { await mark?.failed(); setStatus(model ? `sim-${model}` : 'sim-run', 'err'); uiLog(`ERROR: simulation: ${e.message}`, 'err'); }
+  finally { mark?.left(); }
 }
-async function runSimulationInner(mod, model, stale, device) {
+async function runSimulationInner(mod, model, stale, device, mark) {
   await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   if (!await saveAll()) return;
-  if (!await checkSyntax(mod, true, { hierarchy: true, device })) return;
+  if (!await checkSyntax(mod, true, { hierarchy: true, device })) { await mark?.failed(); return; }
+  await mark?.read();
   const net = model ? await (await import('./netlist-sources.js')).netlistSources(model) : null;
   if (model && !net) return;
   const procId = model ? `sim-${model}` : 'sim-run';
@@ -165,7 +169,7 @@ async function runSimulationInner(mod, model, stale, device) {
   // (the DPI's C, when the project has some: its engine loaded then, #8852)
   const dpi = [...files.keys()].some(p => /\.c$/i.test(p)) ? (await import('/core/sv-dpi-c.js')).dpiEngine(files) : null;
   // (Silinx's version: the tool's, as UVM's command line reads it, #9140)
-  const sim = new Simulator(design, { ...(seed ? { seed } : {}), ...(plusargs ? { plusargs: BA.plusargList(plusargs) } : {}), files, ...(dpi ? { dpi } : {}), toolVersion: VERSION });
+  const sim = new Simulator(design, { ...(seed ? { seed } : {}), ...(plusargs ? { plusargs: BA.plusargList(plusargs) } : {}), files: mark?.files(files) ?? files, ...(dpi ? { dpi } : {}), toolVersion: VERSION });
   // (its coverage, the behavioural model's, #8661: counted from its start, its Coverage report web/js/coverage-ui.js's)
   const coverage = model ? null : await import('./coverage-ui.js');
   coverage?.trackCoverage(mod, sim, srcs.filter(s => s.role !== 'library'));   // (the design's files, not UVM's, #8665)
@@ -173,9 +177,10 @@ async function runSimulationInner(mod, model, stale, device) {
     const line = `ERROR: cannot elaborate '${mod}'`, why = say => design.diags.map(say).join('; ');
     setStatus(procId, 'err');
     R.log(`${line}: ${why(d => d.message)}`, 'err', { draw: () => `${appText(line)}: ${why(drawnMessage)}` });
+    await mark?.failed();
     return;
   }
-  if (!await confirmElabErrors(title, lib, design)) { setStatus(procId, 'err'); return; }
+  if (!await confirmElabErrors(title, lib, design)) { setStatus(procId, 'err'); await mark?.failed(); return; }
   R.log(`Simulation model ready: ${designSize(design)}. Launching SSim view.`, 'ok');
   setStatus(procId, 'ok');
   const { mountISim } = await import('./isim.js');
@@ -191,6 +196,7 @@ async function runSimulationInner(mod, model, stale, device) {
   const old = findDoc(id);
   if (old) await closeDoc(old);
   sim.onLog = simDiagnostics(id);   // (its assertions' errors and warnings in the Errors / Warnings tabs, #4746)
+  const marks = mark?.opened(sim);
   openDoc({
     id, title: `SSim (${mod}${at == null ? '' : ` (${at})`}${model ? `, ${SIM_MODEL_NAMES[model]}` : ''})`, icon: 'wave', reopen: key,
     create(el, doc) {
@@ -221,7 +227,7 @@ async function runSimulationInner(mod, model, stale, device) {
         // (the debugger, #6650: the project's breakpoints, the editors' margins'; the stop's line marked in its editor, if open;
         // Run to Cursor's line, its editor's cursor's)
         breakpoints: () => simulateSettingsOf(S.project, { nodes: [] }).breakpoints, onStop: s => markStopLine(s),
-        cursor: file => cursorAt(file), onRunEnd: say => coverage?.afterRun(mod, say),
+        cursor: file => cursorAt(file), onRunStart: () => marks?.onRunStart(), onRunEnd: (say, how) => { coverage?.afterRun(mod, say); marks?.onRunEnd(how); },
         simTree: simTree({ name: mod, file: own, badges }),
         // (a test bench's menu, the tree's empty space's, and the commands above the tree, as Design's: #1385;
         // web/css/tasks.css shows the bar there only)
@@ -234,7 +240,7 @@ async function runSimulationInner(mod, model, stale, device) {
       // (its processes' states as they change, #11282)
       const drawn = () => view.drawTree?.();
       addEventListener('silinx:processes-drawn', drawn);
-      return { destroy: () => { removeEventListener('silinx:processes-drawn', drawn); view.destroy?.(); }, view, onActivate: () => setTimeout(() => { view.openBench?.(); view.refresh?.(); }, 0), onProject: () => view.refresh?.() };
+      return { destroy: () => { removeEventListener('silinx:processes-drawn', drawn); view.destroy?.(); marks?.closed(); }, view, onActivate: () => setTimeout(() => { view.openBench?.(); view.refresh?.(); }, 0), onProject: () => view.refresh?.() };
     },
   });
 }

@@ -11,6 +11,7 @@ import { benchDrawingOf, newSourcePlace, nodeNamed, projectNodes, shownSystem, s
 import { saveProjectJson } from './design.js';
 import { renderProcessTree } from './processes.js';
 import { panes } from './state-panes.js';
+import { procState } from './state-proc.js';
 import { filesState } from './state-files.js';
 import { api } from './api.js';
 import { BENCH, LIBRARY } from '/core/module-places.js';
@@ -18,7 +19,7 @@ import { noDevice } from '/core/project-devices.js';
 import { deviceDir } from '/core/import-source.js';
 import { naturalCompare } from '/core/hier-order.js';
 import { isFpga } from '/core/bench-constraints.js';
-import { benchOwner } from '/core/sim-hierarchy.js';
+import { BENCH_RUN, benchOwner, simKey } from '/core/sim-hierarchy.js';
 import { BENCH_PATH, runnableNodes } from '/core/bench-doc.js';
 import { isStimulusFile, newStimulus } from '/core/bench-stimulus-file.js';
 import { withShield } from '/core/processor-shield.js';
@@ -37,7 +38,16 @@ const benchAlone = () => import('/core/bench-alone.js');
 // the System `file` simulated in a document of its own (web/js/bench-sim-open.js), for its time: the nodes `nodes`
 // (undefined: the Simulation Properties')
 async function simulate(file, nodes) {
-  const view = await (await import('./bench-sim-open.js')).openSystemSimulation(file, { nodes, first: async () => (await import('./drawing-check.js')).drawingsBeforeFlow() });   // (its drawings' missing code made first, #7708)
+  const { simulateSettingsOf } = await benchAlone(), s = shownSystem();
+  const ids = nodes ?? simulateSettingsOf(S.project, s?.system).nodes ?? runnableNodes(s?.system ?? { nodes: [] });
+  // (its row's mark, #11307: Simulate Bench's, or the device's, the first of the nodes: a board's before its shield)
+  const mark = (await import('./sim-status.js')).beginSystem(nodes ? simKey(nodes[0]) : BENCH_RUN, ids);
+  try {
+    await openAndRun(file, nodes, mark);
+  } catch (e) { await mark.failed(); throw e; } finally { mark.left(); }
+}
+async function openAndRun(file, nodes, mark) {
+  const view = await (await import('./bench-sim-open.js')).openSystemSimulation(file, { nodes, mark, first: async () => (await import('./drawing-check.js')).drawingsBeforeFlow() });   // (its drawings' missing code made first, #7708)
   // (after the view is open, never before it: a real board's serial port is asked for on the user's click, #9248)
   const { simulateSettingsOf } = await benchAlone();
   const s = shownSystem();
@@ -68,6 +78,8 @@ const DEVICE = '';   // (the device of a project of before, its files at the roo
 export const simOwner = file => benchOwner(file, ownerIds(), { alone: !systemTop() && !noDevice(S.project) && loneId() == null ? DEVICE : null });
 /** The row's id under which the test benches of the owner `owner` are. */
 export const simOwnerRow = owner => (owner === LIBRARY ? 'sim-library' : owner === BENCH ? null : systemTop() ? `sim-n-${owner}` : 'sim-device');
+// a row's mark: its last run's (#11307, web/js/sim-status.js)
+const marked = key => ({ status: procState.sims[key]?.state ?? null, statusTip: procState.sims[key]?.tip ?? null });
 /** A test bench's row's id. */
 export const simBenchId = (owner, name) => `sim-tb-${owner}-${name}`;
 
@@ -83,7 +95,7 @@ function ownBenches(owner) {
     const id = simBenchId(owner, name), file = mine.get(name), twin = twinPlace(name, file);
     // (its file and its place in its data: the list is drawn again when its rows' data change, a file renamed or moved, a
     // second one of its name, so that its menu's commands act on the file it has now)
-    return { id, label, ico: 'sim', raw: true, title: `Simulate ${name}`, li: 'task-sim-bench',
+    return { id, label, ico: 'sim', raw: true, title: `Simulate ${name}`, li: 'task-sim-bench', ...marked(simKey(owner, name)),
       data: { 'data-bench': name, 'data-file': file, ...(twin ? { 'data-place': twin } : {}), ...(uut ? { 'data-uut': uut } : {}) },
       children: ids(children, id), menu: e => popupMenu(benchItems(app, name, { file, device: twin }), e.clientX, e.clientY),
       // (a single device's or the circuit's: one click, #1378; several devices' as their other rows, a double-click)
@@ -116,7 +128,7 @@ function nodeProcesses(file, n) {
   const kids = [
     ...(n.kind === 'fpga' ? ownBenches(n.id) : []),
     // (no Try it row: no process tree has one, #8444, #8966; the device's Try it its row's menu's and the bench's)
-    { id: `sim-node-${n.id}`, label: 'Simulate Device', ico: 'sim', run: () => simulateNode(file, n.id) },
+    { id: `sim-node-${n.id}`, label: 'Simulate Device', ico: 'sim', ...marked(simKey(n.id)), run: () => simulateNode(file, n.id) },
   ];
   // (its device's menu, an FPGA node's test benches its own: New Test Bench… and Import Test Bench… in its folder, #5939)
   return { id: `sim-n-${n.id}`, ...nodeNamed(n), ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,
@@ -133,7 +145,7 @@ export function simulateProcesses() {
   if (sys) return sys;
   const n = noDevice(S.project) ? null : projectNodes()[0], onBench = (filesState.fileTree || []).includes(BENCH_PATH);
   const device = S.project.device?.part && !noDevice(S.project) ? withMenus([deviceDef(S.project, [...ownBenches(loneId() ?? DEVICE),
-    ...(isFpga(n) && onBench ? [{ id: `sim-node-${n.id}`, label: 'Simulate Device', ico: 'sim', run: () => simulate(BENCH_PATH, [n.id]) }] : [])], 'sim')], 'sim') : [];
+    ...(isFpga(n) && onBench ? [{ id: `sim-node-${n.id}`, label: 'Simulate Device', ico: 'sim', ...marked(simKey(n.id)), run: () => simulate(BENCH_PATH, [n.id]) }] : [])], 'sim')], 'sim') : [];
   return [{ ...projectDef(S.project, [...device, ...sharedBenches()], 'sim'), li: 'task-sim-top',
     tags: addTag(() => newBench(app)), menu: e => popupMenu(treeItems(app), e.clientX, e.clientY) }];
 }
@@ -147,7 +159,7 @@ export function systemSimulateProcesses() {
   const run = runnableNodes(s.system);
   const props = { id: 'sim-props', label: 'Simulation Properties…', ico: 'process', run: () => simulationProperties() };
   // (a test bench a node's: New Test Bench… and Import Test Bench… its row's menu, #5939)
-  const defs = systemTaskTree('sim', { runs: [props, { id: 'sim-system-run', label: 'Simulate Bench', ico: 'sim', run: () => simulateSystem() }], boardRuns: [props],
+  const defs = systemTaskTree('sim', { runs: [props, { id: 'sim-system-run', label: 'Simulate Bench', ico: 'sim', ...marked(BENCH_RUN), run: () => simulateSystem() }], boardRuns: [props],
     node: n => (run.includes(n.id) ? nodeProcesses(s.file, n) : n.kind === 'terminal' ? 'runs with the devices it is linked to' : 'has nothing to simulate') });
   if (!defs || !systemTop()) return defs;
   // (its [Add] and its menu, as a single device's: a test bench of the bench's own, #11282)

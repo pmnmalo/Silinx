@@ -78,6 +78,9 @@ export function chipRefusal(name, file) {
 /** The place of the file `file` when two places have a module of one name (hasTwins), else null: the modules a source or a
  *  document of it uses are its place's. */
 export const placeOf = (file) => { const p = places(); return file && p.names.size ? placeIn(p.ids, file) : null; };
+/** The library the modules of the place `place` are run from: its own when two places have a module of one name, else the
+ *  project's (null `place` too). */
+export const placeLib = (place) => (place != null && hasTwins() ? placeDesign(place).lib : designState.lib);
 /** The path `p` (`sim/verify_gate.v`) of a file made for a module of the place `place` (twinPlace's): in its device's folder, a
  *  null place's, the bench's and the Library's the project's (core/import-source.js inDevice). */
 export const placePath = (p, place) => (place == null || place === BENCH || place === LIBRARY ? inDevice(S.project, p) : `${place}/${p}`);

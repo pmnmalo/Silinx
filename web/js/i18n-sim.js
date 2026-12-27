@@ -164,6 +164,12 @@ export const SIM_PT_PATTERNS = [
   [/^Stimuli: (\d+) cycles, the expected outputs match$/, 'Estímulos: $1 ciclos, as saídas esperadas coincidem'],
   [/^Stimuli: (\d+) mismatch\(es\) of the expected outputs$/, 'Estímulos: $1 diferença(s) nas saídas esperadas'],
   [/^(\S+) at cycle (\d+) \((.+)\): expected (\S+), got (\S+)$/, '$1 no ciclo $2 ($3): esperado $4, obtido $5'],
+  // the tips of the Simulation tab's marks (core/sim-status.js simTip, #11307)
+  [/^Done: finished at (.+), no errors$/, 'Feito: terminou aos $1, sem erros'],
+  [/^Done: no errors up to (.+), not finished$/, 'Feito: sem erros até $1, não terminou'],
+  [/^Failed \(run to (.+)\)$/, 'Falhou (correu até $1)'],
+  [/^Failed: it did not start$/, 'Falhou: não arrancou'],
+  [/^Out of date: (.+) changed since its last run$/, 'Desatualizado: $1 mudou desde a última execução'],
   // the VCD export (web/js/isim-api.js)
   [/^Waveform exported to (\S+) \(([\d.]+) KB\)$/, 'Formas de onda exportadas para $1 ($2 KB)'],
   [/^VCD export failed: ([\s\S]*)$/, (m, e) => `a exportação VCD falhou: ${t(e)}`],

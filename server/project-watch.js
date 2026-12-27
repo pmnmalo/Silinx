@@ -21,8 +21,8 @@ import { isOwnChange } from './own-writes.js';
 import { mapLimit, filesOf } from './concurrent.js';
 import { diffScans } from '../core/scan-diff.js';
 
-/** The build's files told: the Design Summary of the last run, the processes' marks the page saved. */
-export const BUILD_WATCHED = ['build/reports.json', 'build/silinx-status.json'];
+/** The build's files told: the Design Summary of the last run, the processes' marks the page saved, its simulations' (#11307). */
+export const BUILD_WATCHED = ['build/reports.json', 'build/silinx-status.json', 'build/simulation.json'];
 
 // the project's files as the Files page lists them (server/projects.js's walk, hidden files and build/ aside),
 // with the build's files above: rel -> 'size:mtime'; its folders read and its files statted a few at a time (#4775)

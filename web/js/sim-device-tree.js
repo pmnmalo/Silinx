@@ -23,7 +23,7 @@ export function withSimulated(defs, { row, under = null }) {
   const swap = list => list.map(d => {
     if (d.id !== row.id) return d.children ? { ...d, children: swap(d.children) } : d;
     placed = true;
-    return { ...row, label: d.label, ico: d.ico, li: d.li, data: d.data, status: d.status };
+    return { ...row, label: d.label, ico: d.ico, li: d.li, data: d.data, status: d.status, statusTip: d.statusTip };
   });
   const swapped = swap(defs);
   if (placed) return swapped;

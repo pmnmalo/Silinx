@@ -1009,7 +1009,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   always under it, with its other instances. With a simulation open the tree stays (`web/js/sim-device-tree.js`): the
   simulated test bench's row opens into its instances and processes in its place. The unit under test is the one SSim's
   hierarchy finds (`uutOf`: the instance named `uut` / `dut`, else the highest design module the test bench instantiates).
-  The MCP's `project_info` says it as `simulationTree: { top, benches: [{ name, uut, children, device?, place? }] }` (`top`: the
+  The MCP's `project_info` says it as `simulationTree: { top, benches: [{ name, uut, children, device?, place?, state? }] }` (`top`: the
   project's name; `device`: a device's test bench's; `place`: `bench`, the bench's own beside a device, or `lib`, the
   Library's) and its text lines (the project's line, then `tb_clock : clock (test bench)` under it, a device's under its line
   `fpga:`, the Library's under `Library (lib/):`), a Circuit project's too.

@@ -46,13 +46,14 @@ export function mountRun(ctx) {
     let endRun;
     runDone = new Promise((r) => { endRun = r; });
     debug()?.beforeRun();
+    ctx.opts?.onRunStart?.();   // (its row's mark, #11307)
     st.running = true; st.breakReq = false; st.runStart = sim.now; st.runTarget = target;
     const follow = st.fit || (!keepView && sim.now >= st.t0 && sim.now <= tOf(width()) + 1);
     setRunState('Running...');
     invalidate(false);
     let lastYield = performance.now();
     let chunk = 10_000; // ps
-    let stalled = false;
+    let stalled = false, threw = false;
     try {
       while (!sim.finished && sim.now < target && !st.breakReq && !sim.stopped) {
         if (stall && sim.started && sim.nextEventTime() == null && !sim.active.length && !sim.nbaQ.length) { stalled = true; break; }
@@ -76,6 +77,7 @@ export function mountRun(ctx) {
         }
       }
     } catch (e) {
+      threw = true;
       logLine(`ERROR: internal simulator error: ${e.message}`, 'error', APP);
       console.error(e);
     }
@@ -90,7 +92,7 @@ export function mountRun(ctx) {
     debug()?.afterRun();
     // (its coverage's report made again, #8661; its lines said in this console, after the run's own, as the application's:
     // the main console copies them in that order, #9181)
-    ctx.opts?.onRunEnd?.((text, warn) => logLine(text, warn ? 'warning' : 'info', APP));
+    ctx.opts?.onRunEnd?.((text, warn) => logLine(text, warn ? 'warning' : 'info', APP), { broke: st.breakReq || !!sim.stopped, threw });
     if (follow) followEnd();
     if (!keepView) setCursor(sim.now);
     objectsChanged();
