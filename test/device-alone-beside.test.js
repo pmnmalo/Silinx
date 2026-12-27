@@ -7,23 +7,14 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { mcpTools } from './mcp-tools.js';
 import { scratchEnv } from './server-helpers.js';
 
 const tmp = await scratchEnv('silinx-alone-beside-');
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const { handle } = await import('../server/mcp.js');
 
-let id = 0;
-async function call(name, args) {
-  const r = await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } });
-  assert.ok(!r.error, r.error?.message);
-  return { text: r.result.content[0].text, data: r.result.structuredContent, isError: !!r.result.isError };
-}
-async function ok(name, args) {
-  const r = await call(name, args);
-  assert.ok(!r.isError, `${name}: ${r.text}`);
-  return r;
-}
+const { call, ok } = mcpTools(handle);
 const place = (project, type, label, at) => ok('edit_circuit', { project, path: 'bench.circ.json', operations: [{ op: 'add', type, at, label }] });
 const root = project => path.join(process.env.SILINX_WORKSPACE, project);
 const devicesOf = async project => (await ok('project_info', { project })).data.devices.map(d => d.name);
@@ -131,4 +122,39 @@ test('a Library module changed makes every FPGA that uses it out of date, and on
   assert.match(await build(), /Build: 2 device\(s\) built \(aa, bb\), 0 failed, 1 left as they were \(uno\)/);
   await ok('write_file', { project, path: 'bb/src/top_bb.v', text: 'module top_bb(input a, output y);\n  assign y = a +;\nendmodule\n' });
   assert.match(await build(), /Build: 0 device\(s\) built, 1 failed \(bb\), 2 left as they were \(aa, uno\)/);
+});
+
+test('three FPGAs of one board with the same top, file, port and constraints names each keep their own', async () => {
+  const project = 'identical', ops = { d1: '&', d2: '|', d3: '^' }, nodes = Object.keys(ops);
+  const gate = expr => `module gate(input a, input b, output y);\n  assign y = ${expr};\nendmodule\n`;
+  await ok('new_project', { name: project, start: 'multi' });
+  await place(project, 'arduino-uno', 'uno', [0, 600]);
+  for (const [i, node] of nodes.entries()) {
+    await place(project, 'fpga-icebreaker', node, [i * 400, 0]);
+    await ok('write_file', { project, path: `${node}/src/top.v`, text: 'module top(input a, input b, output y);\n  gate u(.a(a), .b(b), .y(y));\nendmodule\n' });
+    await ok('write_file', { project, path: `${node}/src/gate.v`, text: gate(`a ${ops[node]} b`) });
+    await ok('write_file', { project, path: `${node}/sim/tb.v`, text: `module tb;
+  reg a = 0, b = 0; wire y;
+  top uut(.a(a), .b(b), .y(y));
+  initial begin
+    #10 $display("00 %b", y); a = 1; #10 $display("10 %b", y); b = 1; #10 $display("11 %b", y); $finish;
+  end
+endmodule\n` });
+    await ok('set_top', { project, top: 'top', node });
+    await ok('pin_planning', { project, node });
+  }
+  // each simulated with its own gate; without the device, asked
+  const seen = {};
+  for (const node of nodes) seen[node] = (await ok('simulate', { project, top: 'tb', node, time_ns: 100 })).text.match(/\b[01][01] [01]$/gm);
+  assert.deepEqual(seen, { d1: ['00 0', '10 0', '11 1'], d2: ['00 0', '10 1', '11 1'], d3: ['00 0', '10 1', '11 0'] });
+  assert.match((await call('simulate', { project, top: 'tb', time_ns: 100 })).text, /'tb' is a module of d1 and of d2 and of d3: say which one's it is \(node\)/);
+  // each built from its own; one changed alone is alone out of date
+  const build = async () => (await ok('run_process', { project, process: 'build', log_lines: 1000 })).text;
+  const image = node => fs.readFileSync(path.join(root(project), `build/nodes/${node}/build/top.bin`)).toString('base64');
+  assert.match(await build(), /Build: 3 device\(s\) built \(d1, d2, d3\), 0 failed/);
+  assert.equal(new Set(nodes.map(image)).size, 3, 'three designs, three images');
+  const was = Object.fromEntries(nodes.map(n => [n, image(n)]));
+  await ok('write_file', { project, path: 'd2/src/gate.v', text: gate('~a') });
+  assert.match(await build(), /Build: 1 device\(s\) built \(d2\), 0 failed/);
+  assert.deepEqual(nodes.map(n => image(n) === was[n]), [true, false, true]);
 });
