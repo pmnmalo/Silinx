@@ -11,7 +11,7 @@ import { log } from './console.js';
 import { saveAll } from './processes.js';
 import { runSimulation } from './viewers.js';
 import { writeBench, verifySources, timeLimitField, fieldError, depthOk } from './verify.js';
-import { inDevice } from '/core/import-source.js';
+import { placePath, twinPlace } from './place-modules.js';
 import { S } from './app.js';
 
 const last = {};
@@ -59,7 +59,7 @@ async function askProperty(m) {
 }
 
 /** Verify Property of a drawing (its model m, of file `path`): the property asked, proved, a counterexample simulated. */
-export async function propertyProcess(m, { property, depth, timeLimit } = {}) {
+export async function propertyProcess(m, { property, depth, timeLimit, file = null } = {}) {
   if (!property) {
     const a = await askProperty(m);
     if (!a) return null;
@@ -68,12 +68,12 @@ export async function propertyProcess(m, { property, depth, timeLimit } = {}) {
   try {
     if (!await saveAll()) return null;
     const run = await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone);
-    const { topSources } = await import('./top-sources.js');
-    const r = await verifyProperty(topSources(verifySources(), m.name), { drawing: m, property, depth: depth ?? VERIFY_DEPTH, timeLimit, run });
+    const { topSources } = await import('./top-sources.js'), device = twinPlace(m.name, file);
+    const r = await verifyProperty(topSources(verifySources(), m.name, device), { drawing: m, property, depth: depth ?? VERIFY_DEPTH, timeLimit, run });
     const b = r.status === 'failed' ? propertyBench(r) : null;
-    const bench = b ? await writeBench(b.name, inDevice(S.project, b.path), () => b.text) : null;
+    const bench = b ? await writeBench(b.name, placePath(b.path, device), () => b.text) : null;
     for (const x of propertyMessages(r, { bench })) log(x.text, x.kind === 'info' ? undefined : x.kind);
-    if (bench) await runSimulation(b.name);
+    if (bench) await runSimulation(b.name, undefined, { device });
     return r;
   } catch (e) { log(`ERROR:Verify - ${e.message}`, 'err'); return null; }
 }

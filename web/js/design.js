@@ -43,6 +43,8 @@ import { treeName } from './i18n.js';
 import { pinsTag } from './design-constraints.js';
 import { benchChipRows, circuitChips } from '/core/circuit-rows.js';
 import { chipRows, circuitModel } from './design-ics.js';
+import { everyModule, hasTwins, lonePlace, loneRoots, moduleAt, moduleOf, placeRoots } from './place-modules.js';
+import { BENCH, LIBRARY } from '/core/module-places.js';
 const $ = id => document.getElementById(id);
 // (the context menus, web/js/design-menus.js, #7198: loaded once the pane is drawn, not at the page's start-up)
 // (loaded once the Design pane is drawn, kept: a menu then opened in its right-click's own handler, as before, #7274)
@@ -106,7 +108,9 @@ export function renderHierarchy() {
   // (the Library's modules none of a device's, #7429: the Library's row's)
   // (a Library module the device's top: its row under the device, the top's, #7516)
   // (the bench's own modules none of a device's either, #7429: the bench's row's)
-  const roots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName).filter(r => !top.owned.includes(moduleInfo(r)?.file) && (!inLibrary(moduleInfo(r)?.file) || isTopName(r)) && (noDevice(S.project) || !inBench(moduleInfo(r)?.file)));
+  const inImpl = m => inView(m.role, false), lone = sysRow ? null : lonePlace();   // (lone: an FPGA alone, another place having a module of a name of its, #11301)
+  const ownRoots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName).filter(r => !top.owned.includes(moduleInfo(r)?.file) && (!inLibrary(moduleInfo(r)?.file) || isTopName(r)) && (noDevice(S.project) || !inBench(moduleInfo(r)?.file)));
+  const roots = lone == null ? ownRoots : hierarchyOrder(loneRoots(lone, ownRoots, inImpl, topName), topName).filter(r => !top.owned.includes(moduleAt(r, lone)?.file));
   // (a device's modules no top instantiates greyed, under its top's tree, #7429: a device with a top, not a design project's)
   const hasTops = !noDevice(S.project) && (!!topName || !!sysRow?.tops?.size);
   // (a source's kind of device, its node's: the views its drawing shows beside it, #6157)
@@ -121,8 +125,13 @@ export function renderHierarchy() {
   // language's badge)
   // (tags: the row's own beside the Library's, a virtual chip's Virtual, #7429; arch: the architecture its instance names,
   // whose instances are under it, #10264)
+  // (each place's own module of a name two places have, #11301: a row's place its path's, a device's `<device>:`, the bench's
+  // `bench:` and `chip:`, the Library's row's)
+  const twins = hasTwins(), everyMod = everyModule(), drawnRows = new Set();
+  const placeAt = (path, inLib) => rowDevice(path) ?? (/^(bench|chip):/.test(path) ? BENCH : inLib ? LIBRARY : lone);
   const addModule = (parentUl, modName, instName, depth, path, cpu = null, above = [], inLib = false, tags = [], arch = null) => {
-    const info = moduleInfo(modName);
+    const info = twins ? moduleAt(modName, placeAt(String(path), inLib)) : moduleInfo(modName);
+    if (twins && info) for (const f of [info.file, info.mod.file]) drawnRows.add(`${f}:${info.name}`);
     // a device primitive (#4188): the device's, a leaf, not a module missing from the project
     const families = info ? null : familiesOf(String(path)), own = families && familyPrims?.familyPrimitive(modName, families);
     const prim = !info && (!!own || isUnisimPrimitive(modName));
@@ -219,14 +228,14 @@ export function renderHierarchy() {
   if (ps) devItem.ul.append(ps.li);
   // (a multi-device project's nodes, each its branch: its module's rows, its files', #5414)
   // (grouped by node, #5488: each node's folder's root modules under it, the others' under the System)
-  sysRow?.fill(addModule, fileRow, f => designState.modules.find(m => m.file === f)?.name, sysRow ? hierarchyOrder(viewRoots(false), null).filter(r => (!inLibrary(moduleInfo(r)?.file) || isTopName(r)) && !inBench(moduleInfo(r)?.file)) : [], cpuRow);
+  sysRow?.fill(addModule, fileRow, f => everyMod.find(m => m.file === f)?.name, sysRow ? hierarchyOrder(viewRoots(false), null).filter(r => (!inLibrary(moduleInfo(r)?.file) || isTopName(r)) && !inBench(moduleInfo(r)?.file)) : [], cpuRow, twins ? id => hierarchyOrder(placeRoots(id, inImpl), null) : null);
   // (the bench's row, after the devices', #7429: its virtual chips, each its label : its module, then its own modules (src/) no chip uses)
   // (none a node's own, #7666: a System's circuit node's drawing in src/ is its node's row, not the bench's too)
-  const nodeOwn = new Set((sysRow?.owned ?? []).flatMap(p => [designState.modules.find(m => m.file === p)?.name, designState.viewModule?.[p]]).filter(Boolean));
-  if (!noDevice(S.project)) benchRows(root.ul, addModule, hierarchyOrder(viewRoots(false), null).filter(r => inBench(moduleInfo(r)?.file) && !nodeOwn.has(r)));
+  const nodeOwn = new Set((sysRow?.owned ?? []).flatMap(p => [everyMod.find(m => m.file === p)?.name, designState.viewModule?.[p]]).filter(Boolean));
+  if (!noDevice(S.project)) benchRows(root.ul, addModule, hierarchyOrder(twins ? placeRoots(BENCH, inImpl) : viewRoots(false), null).filter(r => inBench((twins ? moduleAt(r, BENCH) : moduleInfo(r))?.file) && !nodeOwn.has(r)));
   // (the Library's row, #7429: its modules, shared by the devices and the bench, each with its uses; its [Add] a Library
   // module's; last under the project's row, after the bench's and the devices' rows, #7516)
-  const libMods = (designState.modules || []).filter(m => m.kind !== 'package' && inLibrary(m.file)).map(m => m.name);
+  const libMods = (everyMod || []).filter(m => m.kind !== 'package' && inLibrary(m.file)).map(m => m.name);
   let libRow = null;
   if (libMods.length) {
     const libItem = treeItem({ label: treeName('Library'), meta: '(lib/)', ico: 'folder', open: true, key: 'library', onSelect: project.select,
@@ -246,32 +255,32 @@ export function renderHierarchy() {
     const it = treeItem({ label: p.name, meta: `(${p.file.split('/').pop()})`, ico: 'vhdl', key: `pkg:${p.name}`, source: { file: p.file, pair: false }, onSelect: () => select({ type: 'file', file: p.file }), onOpen: () => openFile(p.file, p.loc?.line), onContext: e => fileContextMenu(e, p.file) });
     it.setLeaf(); under(p.file).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => drawingKind(f) === 'sch' && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f))) {
+  for (const f of (filesState.fileTree || []).filter(f => drawingKind(f) === 'sch' && !designState.schOwners?.[f] && !everyMod.some(m => m.file === f))) {
     const owned = null;
     const it = treeItem({ label: f.split('/').pop(), meta: owned ? `(→ ${owned.split('/').pop()})` : '', ico: 'schematic', key: `sch:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'sch', file: f }), onOpen: () => openSch(f), onContext: e => schContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => drawingKind(f) === 'asm' && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
+  for (const f of (filesState.fileTree || []).filter(f => drawingKind(f) === 'asm' && !designState.schOwners?.[f] && !everyMod.some(m => m.file === f) && !top.owned.includes(f))) {
     const it = treeItem({ label: f.split('/').pop(), ico: 'asm', key: `asm:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'asm', file: f }), onOpen: () => openAsm(f), onContext: e => asmContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => isTt(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
+  for (const f of (filesState.fileTree || []).filter(f => isTt(f) && !designState.schOwners?.[f] && !everyMod.some(m => m.file === f) && !top.owned.includes(f))) {
     const it = treeItem({ label: f.split('/').pop(), ico: 'algebra', key: `tt:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'tt', file: f }), onOpen: () => openTt(f), onContext: e => ttContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => isFsm(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
+  for (const f of (filesState.fileTree || []).filter(f => isFsm(f) && !designState.schOwners?.[f] && !everyMod.some(m => m.file === f) && !top.owned.includes(f))) {
     const it = treeItem({ label: f.split('/').pop(), ico: 'fsm', key: `fsm:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'fsm', file: f }), onOpen: () => openFsm(f), onContext: e => fsmContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => isPn(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
+  for (const f of (filesState.fileTree || []).filter(f => isPn(f) && !designState.schOwners?.[f] && !everyMod.some(m => m.file === f) && !top.owned.includes(f))) {
     const it = treeItem({ label: f.split('/').pop(), ico: 'petri', key: `pn:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'pn', file: f }), onOpen: () => openPetri(f), onContext: e => petriContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => isCirc(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) under(f).append(fileRow(f).li);   // (a circuit, #3897)
+  for (const f of (filesState.fileTree || []).filter(f => isCirc(f) && !designState.schOwners?.[f] && !everyMod.some(m => m.file === f) && !top.owned.includes(f))) under(f).append(fileRow(f).li);   // (a circuit, #3897)
   // a C source whose HDL cannot be made (#2995: a C error, a blackbox refused): its row, marked, its errors in the Console;
   // [No HDL] opens the first one's file
   for (const [f, c] of Object.entries(cState.cFailed || {})) {
-    if (designState.modules.some(m => m.file === f)) continue;
+    if (everyMod.some(m => m.file === f)) continue;
     const at = c.diagnostics[0], menu = e => fileContextMenu(e, f);
     // (its file its tip, as a module's row's, #7576; a C file with no module named, its name its label)
     const it = treeItem({ label: c.module || f.split('/').pop(), meta: null, title: f, ico: 'err', cls: c.module && isTopName(c.module) ? 'top-mod' : '', key: `c:${f}`, source: { file: f, pair: false }, mark: gitMark([f]),
@@ -289,7 +298,7 @@ export function renderHierarchy() {
   // a module defined again in another file (#1303): the library uses the last one ("module … redefined", a warning); the
   // other file's row kept, marked, so that the clash is seen and its source opened; another device's of its name is no
   // clash (#10308), nor the bench's (#9242): its own row, unmarked, its menu with its module's top and moves
-  const place = f => (sysRow ? nodeOfPath(f, sysRow.ids) ?? (inLibrary(f) ? 'lib/' : 'bench/') : null);
+  const devices = sysRow?.ids ?? (lone == null ? null : [lone]), place = f => (devices ? nodeOfPath(f, devices) ?? (inLibrary(f) ? 'lib/' : 'bench/') : null);
   const isTwin = (a, b) => !!place(a) && !!place(b) && place(a) !== place(b);
   for (const p of lib.parsed) for (const u of p.units) {
     const used = u.kind === 'module' && !u.entityOnly ? lib.modules.get(u.name) : null;
@@ -297,7 +306,9 @@ export function renderHierarchy() {
     const f = S.project.files.find(x => x.path === p.file);
     if (!f) continue;
     const drawn = designState.hdlToSch?.[p.file];
-    const twin = isTwin(p.file, used.file), name = (drawn || p.file).split('/').pop();
+    const twin = isTwin(p.file, used.file);
+    if (twin && (drawnRows.has(`${p.file}:${u.name}`) || !inView(f.role, false))) continue;   // (its row its own place's; a test bench the Simulation tab's, #11301)
+    const name = (drawn || p.file).split('/').pop();
     const it = treeItem({ label: u.name, meta: twin ? `(${name})` : `(${name}, redefined in ${used.file.split('/').pop()})`, ico: twin ? (/\.vhdl?$/i.test(p.file) ? 'vhdl' : 'verilog') : 'warn', key: `dup:${p.file}:${u.name}`, source: { file: p.file, pair: false },
       onSelect: () => select({ type: 'file', file: p.file }), onOpen: () => (drawn ? openView(drawn) : openFile(p.file, u.loc?.line)), onContext: e => (twin ? rowContextMenu(e, x => fileContextMenu(x, p.file, { mod: u.name })) : fileContextMenu(e, p.file)) });
     it.setLeaf(); under(p.file).append(it.li);
@@ -394,8 +405,8 @@ function clashBadge(f) {
 // other modules of its file (a schematic's blocks, #175, are plain HDL modules, #207)
 /** A module's badges as its Design row has them ({ text, base }: the drawing's first, a truth table's schematic, a wizard's,
  *  its HDL's last; the base marked): Simulate's tree shows them too (#1316). */
-export function moduleBadges(name) {
-  const info = moduleInfo(name);
+export function moduleBadges(name, of = null) {
+  const info = moduleOf(name, of);
   if (!info) return [];
   const drawn = VIEW_RE.test(info.file) ? info.file : null;
   const sch = drawn || viewOfModule(info.name, info.file);
@@ -406,9 +417,10 @@ export function moduleBadges(name) {
     drawn || (sch && !views.hdl) ? null : { text: hdlBadge(info.lang, info.file), base: !sch && !wz }].filter(Boolean);
 }
 /** A module's source opened as its Design row's double-click opens it: its drawing, its wizard, else its HDL (SSim's Go
- *  To Source in the Tasks interface, #1385). */
-export function openModuleSource(name) {
-  const info = moduleInfo(name);
+ *  To Source in the Tasks interface, #1385); `of` its row's file, or a file of its place's (#11301: several places with one
+ *  of that name), as moduleBadges'. */
+export function openModuleSource(name, of = null) {
+  const info = moduleOf(name, of);
   if (!info) return;
   const drawn = VIEW_RE.test(info.file) ? info.file : null;
   const sch = drawn || viewOfModule(info.name, info.file);
@@ -418,7 +430,7 @@ export function openModuleSource(name) {
 export function viewOfModule(name, file) {
   const v = designState.hdlToSch?.[file];
   if (!v) return null;
-  const mods = designState.modules.filter(m => m.file === file && m.kind !== 'package').map(m => ({ name: m.name, instances: instancesOf(m.mod).map(i => i.module) }));
+  const mods = everyModule().filter(m => m.file === file && m.kind !== 'package').map(m => ({ name: m.name, instances: instancesOf(m.mod).map(i => i.module) }));
   return String(drawnModule(mods, designState.viewModule?.[v])).toLowerCase() === String(name).toLowerCase() ? v : null;
 }
 
@@ -520,9 +532,9 @@ export function select(sel) {
 }
 
 // Test Bench Wizard (loaded on first use)
-export async function testBench(mod) {
+export async function testBench(mod, file = null) {
   const { testBenchWizard } = await import('./tbwizard.js');
-  return testBenchWizard({ module: mod });
+  return testBenchWizard({ module: mod, file });
 }
 
 // is a source of association `role` part of the view? design = both views ("All"),

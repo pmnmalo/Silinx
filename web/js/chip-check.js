@@ -38,15 +38,15 @@ async function inWorker(chip, job) {
 }
 
 /** Check for a Chip of the module `mod`; with `wanted` ({ kind, period, process }), its project's files too (`files`, none with
- *  an error: web/js/chip-export.js, #11128). Its answer, or null (stopped, not started, a syntax error). */
-export async function checkForChip(mod, wanted = null) {
+ *  an error: web/js/chip-export.js, #11128); `device` its place, several with one of its name (#11301). Its answer, or null (stopped, not started, a syntax error). */
+export async function checkForChip(mod, wanted = null, device = null) {
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return null; }
-  if (!await checkSyntax(mod, false, { hierarchy: true })) return null;
+  if (!await checkSyntax(mod, false, { hierarchy: true, device })) return null;
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return null; }   // (one started meanwhile)
   const R = startRun({ process: PROCESS, source: 'check', of: ` of ${mod}` }), job = {};
   procState.busy = true; runState.currentJob = job; runState.stopRequested = false;
   try {
-    const sources = withBadgeStandards(topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, false)), mod)).map(plain);
+    const sources = withBadgeStandards(topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, false)), mod, device)).map(plain);
     const r = await inWorker({ sources, top: mod, options: { export: wanted } }, job);
     if (!r) { R.stopped(); return null; }
     const diags = r.diags.map(d => ({ ...d, draw: () => t(d.message) }));

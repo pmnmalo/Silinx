@@ -7,6 +7,7 @@ import { openSchematic, runSimulation } from './viewers.js';
 import { prefKey } from './prefs.js';
 import { restoreSplit, splitKeys } from './split-view.js';
 import { S, activateDoc, closeDoc, flushDoc, moduleInfo, openFile, openImpact, openPinPlanner, openSummary, setView, showLeftPage } from './app.js';
+import { keyModule } from './place-modules.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
 import { logError } from './console.js';
@@ -24,8 +25,8 @@ const inProject = p => filesState.fileTree?.includes(p);
 const REOPEN = [
   [/^file:(.+)$/, p => inProject(p) && openFile(p)], [/^sch:(.+)$/, p => inProject(p) && openSch(p)],
   [/^asm:(.+)$/, p => inProject(p) && openAsm(p)], [/^tt:(.+)$/, p => inProject(p) && openTt(p)], [/^ttsch:(.+)$/, p => inProject(p) && openTtSchematic(p)],
-  [/^fsm:(.+)$/, p => inProject(p) && openFsm(p)], [/^pn:(.+)$/, p => inProject(p) && openPetri(p)], [/^circ:(.+)$/, p => inProject(p) && openCircuit(p)], [/^regs:(.+)$/, p => inProject(p) && openView(p)], [/^rtl:(.+)$/, m => moduleInfo(m) && openSchematic(m, { task: null })],
-  [/^isim:([^@]+)(?:@(\w+))?$/, async (mod, model) => await reopenable(mod, model) && runSimulation(mod, model || undefined)],
+  [/^fsm:(.+)$/, p => inProject(p) && openFsm(p)], [/^pn:(.+)$/, p => inProject(p) && openPetri(p)], [/^circ:(.+)$/, p => inProject(p) && openCircuit(p)], [/^regs:(.+)$/, p => inProject(p) && openView(p)], [/^rtl:(.+)$/, k => reopenRtl(k)],
+  [/^isim:([^@]+)(?:@(\w+))?$/, (k, model) => reopenSim(k, model)],
   // (Try it's board, #8135: the project's own device's, a bench's device's, on its model; web/js/try-it.js reopenKey: the
   // System Emulator's view's, reopened there (a followed owner's, #4002), #8372; on the bench's drawing, `bench-try:…`, and
   // the bench's own, web/js/circuit-try-bench.js BENCH_REOPEN: run again there, #8465)
@@ -34,6 +35,15 @@ const REOPEN = [
   [/^chdl:(.+)$/, p => inProject(p) && openCHdl(p)],   // (a C source's HDL, beside it: #1619)
   [/^summary$/, () => openSummary()], [/^pins$/, () => S.project.top && openPinPlanner()], [/^impact$/, () => openImpact()],
 ];
+// (a schematic's and a simulation's: `<device>/<module>` of several places' of one name, #11301)
+function reopenRtl(k) {
+  const { name, device } = keyModule(k);
+  return moduleInfo(name) && openSchematic(name, { task: null, device });
+}
+async function reopenSim(k, model) {
+  const { name, device } = keyModule(k);
+  return await reopenable(name, model) && runSimulation(name, model || undefined, { device });
+}
 // a module of the project, and its netlist model when one is asked for (no message when it is gone)
 async function reopenable(mod, model) {
   if (!moduleInfo(mod)) return false;

@@ -41,6 +41,8 @@ import { psProcesses } from './zynq-ps-ui.js';
 import { systemSimulateProcesses } from './bench-simulate-ui.js';
 import { systemImplementProcesses } from './bench-implement-tree.js';
 import { systemTop, shownSystem } from './design-bench.js';
+import { moduleKey, placeOf, twinPlace } from './place-modules.js';
+import { quietTwins, topSources } from './top-sources.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
 import { throughGate } from './project-gate.js';
@@ -52,7 +54,7 @@ import { withMenus } from './device-menu-rows.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 
 // View C Model, loaded on its first use (#5093)
-const viewCModel = async mod => (await import('./c-model.js')).openCModel(mod);
+const viewCModel = async (mod, device) => (await import('./c-model.js')).openCModel(mod, device);
 
 export { EXTRA_STEPS, IMPL_IDS } from './tool-descriptors.js';
 
@@ -132,23 +134,24 @@ function selectionProcesses(sel, view) {
   if (ps.length) return ps;
   if (sel.type !== 'module') return [{ id: 'none', label: 'No processes for the selected item', ico: 'process', disabled: true }];
   const mod = sel.module;
+  const device = twinPlace(mod, sel.file);   // (its row's place, another having one of its name, #11301)
   // a C module: its C simulation, co-simulation and report first (#1531)
   const cp = isC(sel.file) ? cProcesses(sel.file) : [];
   if (view === 'sim') return [
     ...cp,
     { id: 'isim', label: 'SSim Simulator', ico: 'sim', children: [
-      { id: 'sim-check', label: 'Behavioral Check Syntax', ico: 'process', run: () => checkSyntax(mod, true) },
-      { id: 'sim-run', label: 'Simulate Behavioral Model', ico: 'wave', run: () => runSimulation(mod) },
+      { id: 'sim-check', label: 'Behavioral Check Syntax', ico: 'process', run: () => checkSyntax(mod, true, { device }) },
+      { id: 'sim-run', label: 'Simulate Behavioral Model', ico: 'wave', run: () => runSimulation(mod, undefined, { device }) },
       // (the models the project's tool generates: none in the flows with no netgen, #3707)
-      ...Object.entries(SIM_MODEL_NAMES).filter(([step]) => simModelsOf(projectTool()).includes(step)).map(([step, name]) => ({ id: `sim-${step}`, label: `Simulate ${name} Model`, ico: 'wave', run: () => runSimulation(mod, step) })),
+      ...Object.entries(SIM_MODEL_NAMES).filter(([step]) => simModelsOf(projectTool()).includes(step)).map(([step, name]) => ({ id: `sim-${step}`, label: `Simulate ${name} Model`, ico: 'wave', run: () => runSimulation(mod, step, { device }) })),
       // (the behavioural simulation's coverage, #8661: its report, the simulation run first when none is open)
-      { id: 'sim-coverage', label: 'Coverage Report', ico: 'process', run: async () => (await import('./coverage-ui.js')).openCoverage(mod, runSimulation) },
+      { id: 'sim-coverage', label: 'Coverage Report', ico: 'process', run: async () => (await import('./coverage-ui.js')).openCoverage(mod, m => runSimulation(m, undefined, { device }), `isim:${moduleKey(mod, device)}`) },
     ] },
-    { id: 'verify', label: 'Verify Equivalence…', ico: 'process', run: async () => (await import('./verify.js')).verifyProcess(mod) },   // (#3177)
-    { id: 'verify-assert', label: 'Verify Assertions…', ico: 'process', run: async () => (await import('./verify.js')).assertProcess(mod) },
-    { id: 'rtl-sim', label: 'View RTL Schematic', ico: 'schematic', run: () => openSchematic(mod) },
-    { id: 'tb-wiz', label: 'Create Test Bench (Wizard)…', ico: 'template', run: () => testBench(mod) },
-    ...(cp.length ? [] : [{ id: 'cmodel-sim', label: 'View C Model', ico: 'process', run: () => viewCModel(mod) }]),   // (#1530)
+    { id: 'verify', label: 'Verify Equivalence…', ico: 'process', run: async () => (await import('./verify.js')).verifyProcess(mod, { device }) },   // (#3177)
+    { id: 'verify-assert', label: 'Verify Assertions…', ico: 'process', run: async () => (await import('./verify.js')).assertProcess(mod, { device }) },
+    { id: 'rtl-sim', label: 'View RTL Schematic', ico: 'schematic', run: () => openSchematic(mod, { device }) },
+    { id: 'tb-wiz', label: 'Create Test Bench (Wizard)…', ico: 'template', run: () => testBench(mod, sel.file) },
+    ...(cp.length ? [] : [{ id: 'cmodel-sim', label: 'View C Model', ico: 'process', run: () => viewCModel(mod, device) }]),   // (#1530)
   ];
   // synthesis, implementation and emulation work on the project's top module (the selected one's no question since
   // #8467: the Implementation tab's tree and the device's menu run the top, its row naming it; #223 asked before)
@@ -167,8 +170,8 @@ function selectionProcesses(sel, view) {
       parts: { summary: SUMMARY_PROC, constraints: constraintsProcs(mod) },
       runFlow: steps => runImpl(top, steps),
       actions: {
-        rtl: () => openSchematic(mod), tech: () => openTechSchematic(top), check: () => checkSyntax(mod),
-        ...(cp.length ? {} : { cmodel: () => viewCModel(mod) }),   // (#1530)
+        rtl: () => openSchematic(mod, { device }), tech: () => openTechSchematic(top), check: () => checkSyntax(mod, false, { device }),
+        ...(cp.length ? {} : { cmodel: () => viewCModel(mod, device) }),   // (#1530)
         trce: () => postParTiming(top), xpwr: () => textPowerReport(top),
         pin2ucf: () => backAnnotatePins(top), fpgaview: () => openFpgaView(top), config: () => openImpact(), impact: () => openImpact(),
         // (the logic analyzer, #3176: web/js/capture-ui.js)
@@ -384,7 +387,6 @@ async function checkSyntaxInner(mod, sim, id, hierarchy, device) {
   const R = startRun({ process: sim ? 'Behavioral Check Syntax' : 'Check Syntax', source: 'check' });   // (its lines its own, #4749)
   // (not the HDL of a drawing with errors: its errors said instead, #5799)
   // (a bench's device's: its own modules before others of their names, #10308)
-  const { quietTwins, topSources } = await import('./top-sources.js');
   const srcs = topSources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, sim) && !(s.view && s.errors && !/\.(c|cpp|cc|cxx)$/i.test(s.path))), mod, device);
   for (const s of srcs) {
     R.log(`${s.lang === 'vhdl' ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${s.path}" into library work`);
@@ -454,7 +456,8 @@ function hdlJob(path, text) {
   const sim = S.project.files.find(f => f.path === path)?.role === 'sim';
   const srcs = designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && (inView(s.role, sim) || s.path === path))
     .map(s => (s.path === path && text != null ? { ...s, text } : s));
-  return { path, sources: withPrimitives(withBadgeStandards(srcs)).map(plainSource), lint: lintEnabled() };
+  const at = placeOf(path), its = at == null ? srcs : topSources(srcs, null, at);   // (its place's modules before others of their names, #11301)
+  return { path, sources: withPrimitives(withBadgeStandards(its)).map(plainSource), lint: lintEnabled() };
 }
 const plainSource = ({ path, lang, role, text, vhdl2008 }) => ({ path, lang, role, text, vhdl2008 });
 

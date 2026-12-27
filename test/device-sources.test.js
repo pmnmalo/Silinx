@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deviceScopes } from '../core/drawing-code.js';
-import { sourcesOfTop, devicesWith, withoutTwins, declaredNames, deviceSources, nodeSources, filesDeclaring, deviceModuleFile } from '../core/device-sources.js';
+import { sourcesOfTop, devicesWith, withoutTwins, declaredNames, deviceSources, nodeSources, filesDeclaring, deviceModuleFile, placeSources } from '../core/device-sources.js';
 import { listedFiles } from '../core/bench-fpga-project.js';
 import { projectModules } from '../core/rename-module.js';
 import { loneDevice } from '../core/import-source.js';
@@ -219,4 +219,17 @@ test('#10562 one FPGA alone on its bench: its folder\'s module before the bench\
   // (none: a project of before at its root, a bench of no device, of several, of a processor board)
   const none = [{ ...alone, constraints: 'constraints/top.ucf', files: files.slice(1) }, { ...alone, onBench: [] }, { ...alone, onBench: [...alone.onBench, { id: 'fb', kind: 'fpga', board: 'basys2', type: null }] }, { ...alone, onBench: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', type: null }] }, null];
   assert.deepEqual(none.map(loneDevice), none.map(() => null));
+});
+
+test('#11301 placeSources: a place runs its own module of a name several have, else the Library\'s; the others\' cut, their other modules kept', () => {
+  const v = (name, x) => `module ${name}; // ${x}\nendmodule\n`;
+  const srcs = ['aa/gate.v', 'bb/gate.v', 'src/gate.v', 'lib/gate.v'].map((path) => ({ path, lang: 'verilog', text: v('gate', path) + v(`only_${path.split('/')[0]}`, path) }));
+  const kept = (list, name) => list.filter((s) => declaredNames(s).has(name)).map((s) => s.path);
+  for (const [place, file] of [['aa', 'aa/gate.v'], ['bb', 'bb/gate.v'], ['bench', 'src/gate.v'], ['lib', 'lib/gate.v']]) {
+    const own = placeSources(srcs, place, ['aa', 'bb']);
+    assert.deepEqual(kept(own, 'gate'), [file], place);
+    assert.equal(own.find((s) => s.path === file).text, srcs.find((s) => s.path === file).text);
+    assert.deepEqual(kept(own, 'only_bb'), ['bb/gate.v'], place);
+  }
+  assert.deepEqual(kept(placeSources(srcs.slice(0, 1).concat(srcs[3]), 'bb', ['aa', 'bb']), 'gate'), ['lib/gate.v']);
 });

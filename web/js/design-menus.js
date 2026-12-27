@@ -30,6 +30,7 @@ const removeSources = (...a) => import('./design-remove.js').then(m => m.removeS
 import { inLibrary } from '/core/bench-layout.js';
 import { BENCH, LIBRARY, movePlaces, placeOfFile, placeText } from '/core/module-places.js';
 import { deviceDir } from '/core/import-source.js';
+import { twinPlace } from './place-modules.js';
 import { VIEW_RE as VIEW_FILE } from '/core/drawing-kinds.js';
 
 // the commands of a module's own drawing (its view, not a block of a drawing's HDL), or none
@@ -39,10 +40,11 @@ function ownDrawingCommands(mod, file) {
 }
 export function moduleContextMenu(e, mod, file) {
   const isSimView = designState.view === 'sim';
+  const device = twinPlace(mod, file);   // (its place, another having one of its name, #11301: null, its name says which)
   popupMenu([
     topMenuItem(mod, () => setTop(mod, false), file),
     // (what a double-click opens: its drawing, else its HDL, #2872)
-    { label: 'Open', action: () => openModuleSource(mod) },
+    { label: 'Open', action: () => openModuleSource(mod, file) },
     // (its HDL or C in the user's editor, #4017: not a drawing's, which the drawing makes)
     designState.hdlToSch?.[file] || VIEW_FILE.test(file) ? null : editorItem(file),
     { label: 'Rename…', action: () => renameDialog(file, mod) },
@@ -53,24 +55,24 @@ export function moduleContextMenu(e, mod, file) {
     // (a drawing's HDL made a source of its own, #7193: web/js/eject-ui.js)
     designState.hdlToSch?.[file] ? { label: 'Eject', action: () => import('./eject-ui.js').then(m => m.ejectFile(file)) } : null,
     ...removeItems((how, use) => removeModule(file, how, use), e),   // (after Duplicate, #5897; its row's Library use, #7625)
-    { label: 'Check Syntax', action: () => checkSyntax(mod, isSimView) },
-    isSimView ? null : { label: 'Check for a Chip', action: () => import('./chip-check.js').then(m => m.checkForChip(mod)) },   // (what a chip's flow refuses, #11127)
-    { label: 'View RTL Schematic', action: () => openSchematic(mod) },
+    { label: 'Check Syntax', action: () => checkSyntax(mod, isSimView, { device }) },
+    isSimView ? null : { label: 'Check for a Chip', action: () => import('./chip-check.js').then(m => m.checkForChip(mod, null, device)) },   // (what a chip's flow refuses, #11127)
+    { label: 'View RTL Schematic', action: () => openSchematic(mod, { device }) },
     // (its symbol in the schematics, the Symbol Editor's: its pins' order and sides, #3755)
-    { label: 'Edit Symbol', action: () => import('./symbol-doc.js').then(m => m.editSymbol(mod)) },
+    { label: 'Edit Symbol', action: () => import('./symbol-doc.js').then(m => m.editSymbol(mod, file)) },
     // (its equivalence with a reference module, #3177: the Silinx interface's way to it, the ISE style's Processes too)
-    { label: 'Verify Equivalence…', action: () => import('./verify.js').then(m => m.verifyProcess(mod)) },
-    { label: 'Verify Assertions…', action: () => import('./verify.js').then(m => m.assertProcess(mod)) },
+    { label: 'Verify Equivalence…', action: () => import('./verify.js').then(m => m.verifyProcess(mod, { device })) },
+    { label: 'Verify Assertions…', action: () => import('./verify.js').then(m => m.assertProcess(mod, { device })) },
     // (its test benches on the Test page, New; not here)
     // a plain HDL module can be drawn (the drawing then its base); a drawing's module has the drawing's commands
     // (#2872: here, on its name and on every badge alike); a block of a drawing's HDL (#175: its file is the
     // drawing's) neither
     ...(designState.hdlToSch?.[file] || VIEW_FILE.test(file) ? ownDrawingCommands(mod, file) : [
-      { label: 'Convert to Schematic (editable)…', action: () => convertToSchematic(mod) },
-      { label: 'Convert to State Machine (ASM)…', action: () => convertToAsm(mod) },
-      { label: 'Convert to State Diagram (FSM)…', action: () => convertToFsm(mod) },
+      { label: 'Convert to Schematic (editable)…', action: () => convertToSchematic(mod, file) },
+      { label: 'Convert to State Machine (ASM)…', action: () => convertToAsm(mod, file) },
+      { label: 'Convert to State Diagram (FSM)…', action: () => convertToFsm(mod, file) },
     ]),
-    isSimView ? { label: 'Simulate Behavioral Model', action: () => runSimulation(mod) } : null,
+    isSimView ? { label: 'Simulate Behavioral Model', action: () => runSimulation(mod, undefined, { device }) } : null,
     // (no Share Module… since #5897: Share Project… chooses the module and the view in its window)
     '-',
     { label: 'Add Source…', action: () => wiz.newSourceWizard() },   // (New Source and Import Source in one, #6417)

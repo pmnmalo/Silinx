@@ -15,10 +15,11 @@ import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 
-/** Edit Symbol of the module `name`: its symbol file opened, made first when it has none. */
-export async function editSymbol(name) {
+/** Edit Symbol of the module `name`: its symbol file opened, made first when it has none (`of`: its row's file, or the
+ *  schematic's it is in: its place's module, several with one of that name, #11301). */
+export async function editSymbol(name, of = null) {
   if (!S.project) return;
-  const m = findMod(await schModules(), name);
+  const m = findMod(await schModules(of), name);
   if (!m) { logError(`Edit Symbol: no module '${name}' in the project's sources`); return; }
   const path = m.symbolFile || symbolFileOf(m.file, m.name);
   if (!filesState.fileTree.includes(path)) {
@@ -46,7 +47,7 @@ export async function openSymbol(path) {
   const { symbol, errors } = readSymbol(text);
   if (!symbol) { logError(`cannot open ${path}: ${errors.join('; ')}`); return; }
   for (const e of errors) uiLog(`WARNING: ${path}: ${e}`, 'warn');
-  const [{ mountSymbolEditor }, mods] = await Promise.all([import('./symbol-editor.js'), schModules()]);
+  const [{ mountSymbolEditor }, mods] = await Promise.all([import('./symbol-editor.js'), schModules(path)]);
   if (gone()) return;
   const module = findMod(mods, symbol.module);
   if (!module) uiLog(`WARNING: ${path}: no module '${symbol.module}' in the project's sources: its pins as the symbol has them`, 'warn');

@@ -8,7 +8,7 @@
 // test bench's copy is its own module renamed: its unit under test stays the one it instantiates. A plain file
 // (constraints, C, data) is copied as it is. Isomorphic module (browser + Node).
 import { compileForList } from './uvm-outline.js';
-import { projectModulesOf } from './circuit-modules.js';
+import { projectModules } from './rename-module.js';
 import { renameModuleInSource } from './rename.js';
 import { projectNames, takenMessage } from './module-names.js';
 import { reservedError } from './reserved.js';
@@ -32,12 +32,13 @@ const fail = message => Object.assign(new Error(message), { duplicate: true });
 /** The suffix of the n-th copy: _copy, _copy2, _copy3… */
 export const copySuffix = n => (n > 1 ? `_copy${n}` : '_copy');
 
-// the project's HDL: its modules (with the file declaring each; `taken`: every name, a circuit's ICs' modules too)
+// the project's modules and packages, every file's that declares one (several devices' of one name, #11301: a library keeps
+// the last), and its names taken (a circuit's ICs' modules too)
 async function hdlOf(P, name) {
   const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
   try {
-    const lib = compileForList(hdl);
-    return { mods: projectModulesOf(lib, hdl), packages: [...(lib.packages?.values() || [])], names: await projectNames(P, name) };
+    const packages = compileForList(hdl).parsed.flatMap(p => p.units.filter(u => u.kind === 'package').map(u => ({ name: u.name, file: p.file })));
+    return { mods: await projectModules(P, name, { all: true }), packages, names: await projectNames(P, name) };
   } catch { return { mods: [], packages: [], names: { taken: () => null } }; }
 }
 

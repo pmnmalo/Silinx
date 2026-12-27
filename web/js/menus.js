@@ -33,11 +33,14 @@ import { downloadBlob } from './download.js';
 import { runState } from './state-run.js';
 import { filesState } from './state-files.js';
 import { panes } from './state-panes.js';
+import { twinPlace } from './place-modules.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 // (share-how.js's canShare: Share Project… for an open project, that module loaded on its first use, #8258)
 const canShare = () => !!S.project;
+// the selected row's device when another has a module of its name (#11301), else null
+const selPlace = () => twinPlace(panes.sel?.module, panes.sel?.file);
 
 // (Print: the document in front, whichever it is, #1509; its modules, print-doc.js and print-view.js, loaded on the first
 // print, not at start-up, #6389)
@@ -198,8 +201,8 @@ export function setupMenus() {
       ...flowOnly({ label: 'Implement Top Module', icon: icon('run'), action: () => flowTop(S.project) && runImpl(flowTop(S.project), ['synth', 'translate', 'map', 'par', 'bitgen']), disabled: () => !flowTop(S.project) || procState.busy || !toolHas('impl') }),
       { label: 'Stop', icon: icon('stop'), action: () => stopProcesses(), disabled: () => !runState.currentJob },
       { label: 'Run', action: () => panes.selProc && runProcess(panes.selProc), disabled: () => !panes.selProc?.run },
-      { label: 'Check Syntax', action: () => panes.sel?.module && checkSyntax(panes.sel.module, designState.view === 'sim'), disabled: () => !panes.sel?.module },
-      { label: 'Simulate Behavioral Model', icon: icon('wave'), action: () => panes.sel?.module && runSimulation(panes.sel.module), disabled: () => !panes.sel?.module },
+      { label: 'Check Syntax', action: () => panes.sel?.module && checkSyntax(panes.sel.module, designState.view === 'sim', { device: selPlace() }), disabled: () => !panes.sel?.module },
+      { label: 'Simulate Behavioral Model', icon: icon('wave'), action: () => panes.sel?.module && runSimulation(panes.sel.module, undefined, { device: selPlace() }), disabled: () => !panes.sel?.module },
     ] },
     { label: 'Tools', items: () => [
       { label: 'ASM State Machine Editor…', icon: icon('asm'), action: () => wiz.newSourceWizard({ type: 'asm' }), disabled: hasPj },
@@ -210,7 +213,7 @@ export function setupMenus() {
         { label: 'iMPACT (Configure Target Device)', icon: icon('impact'), action: () => openImpact() }),
       // (Board Emulator gone with Emulate, #8051 phase 5b: the device's Try it, its row's and the toolbar's)
       // (a project with no device's: its RTL schematic (#7892), no FPGA view nor toolchain, #3891)
-      { label: 'RTL Schematic', icon: icon('schematic'), action: () => panes.sel?.module && openSchematic(panes.sel.module), disabled: () => !panes.sel?.module },
+      { label: 'RTL Schematic', icon: icon('schematic'), action: () => panes.sel?.module && openSchematic(panes.sel.module, { device: selPlace() }), disabled: () => !panes.sel?.module },
       ...flowOnly({ label: 'Implemented Design (FPGA View)', icon: icon('chip'), action: () => openFpgaView(), disabled: () => !flowTop(S.project) }),
       ...(api.standalone ? [] : ['-', { label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() }]),   // (#8556)
     ] },
@@ -268,7 +271,7 @@ export function setupToolbar() {
     h('div', { class: 'tb-sep' }),
     btn('run', 'Implement Top Module', () => flowTop(S.project) && !procState.busy && runImpl(flowTop(S.project), ['synth', 'translate', 'map', 'par', 'bitgen'])),
     btn('stop', 'Stop the running process', () => stopProcesses()),
-    btn('wave', 'Simulate Behavioral Model', () => panes.sel?.module && runSimulation(panes.sel.module)),
+    btn('wave', 'Simulate Behavioral Model', () => panes.sel?.module && runSimulation(panes.sel.module, undefined, { device: selPlace() })),
     // the project's Try it (#8051 phase 5b; Emulate Behavioral Model before, #5114): its device on its board, a bench of several
     // devices' whole bench
     btn('board', 'Try it', () => tryProject(), canTry),
@@ -287,9 +290,9 @@ export function setupToolbar() {
   // only Implement waits for a running implementation (one ISE build at a time); checking,
   // simulating, emulating and programming run in the browser or independently of it
   tb.append(h('div', { class: 'm-steps', role: 'group', 'aria-label': 'Design flow' },
-    step('mCheck', 'Check', 'Check Syntax of the selected module', () => checkSyntax(mod(), designState.view === 'sim'), () => !!S.project && !!mod()),
+    step('mCheck', 'Check', 'Check Syntax of the selected module', () => checkSyntax(mod(), designState.view === 'sim', { device: selPlace() }), () => !!S.project && !!mod()),
     // (a project with no device and no module selected: its bench's circuit simulated, #8129)
-    step('mWave', 'Simulate', 'Simulate Behavioral Model of the selected module', () => (mod() ? runSimulation(mod()) : runBench()), () => !!S.project && (!!mod() || noDevice(S.project))),
+    step('mWave', 'Simulate', 'Simulate Behavioral Model of the selected module', () => (mod() ? runSimulation(mod(), undefined, { device: selPlace() }) : runBench()), () => !!S.project && (!!mod() || noDevice(S.project))),
     step('mBolt', 'Implement', 'Implement Top Module', () => runImpl(flowTop(S.project), ['synth', 'translate', 'map', 'par', 'bitgen']), () => !!flowTop(S.project) && !procState.busy && toolHas('impl') && !noDevice(S.project)),
     step('mBoard', 'Try it', 'Try it: the design on its board', () => tryProject(), canTry, 'try'),   // (the Emulate task's step before #8051)
     step('mUpload', 'Program', 'Configure Target Device (iMPACT)', () => openImpact(), () => !S.project || !!projectTool().program),

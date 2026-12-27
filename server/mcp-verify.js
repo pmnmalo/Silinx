@@ -5,8 +5,9 @@
 // Verify Assertions process proves them (core/verify-assert.js), a failure's counterexample replayed in the same way.
 // With a property: a state diagram's or an ASM chart's property, as its Verify Property… proves it (core/verify-props.js).
 import * as P from './projects.js';
-import { toolError, readProject, viewSourcesOf, STR, PROJECT } from './mcp-util.js';
+import { toolError, readProject, viewSourcesOf, STR, PROJECT, WHOSE, moduleInPlace } from './mcp-util.js';
 import { inDevice } from '../core/import-source.js';
+import { placeOfFile } from '../core/module-places.js';
 
 // a check that failed or could not run (#3681): its messages, and a counterexample's replay, quote the design's names
 // and files and what it prints: the project's own text
@@ -17,7 +18,7 @@ export const VERIFY_TOOLS = [
     name: 'verify', title: 'Verify Equivalence',
     description: 'Prove that a module gives a reference module\'s outputs for every input sequence, as Verify Equivalence: a structural proof first (Yosys, signals matched by name), else ABC side by side from the initial state up to depth cycles, then pdr. The result: proved (its method), bounded (no difference in depth cycles) or failed: the first cycle an output differs, the counterexample a test bench, sim/verify_<module>, replaying it (simulate). Both need the same ports. With no reference, the module\'s own assertions are proved (Verify Assertions), liveness (s_eventually) too; with property (a state diagram\'s or ASM chart\'s module), that property (Verify Property…).',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, module: STR('The module to verify (default: the project\'s top).'), reference: STR('The reference module: the outputs it must give (none: the module\'s own assertions are proved).'),
+      project: PROJECT, module: STR('The module to verify (default: the project\'s top).'), node: WHOSE, reference: STR('The reference module: the outputs it must give (none: the module\'s own assertions are proved).'),
       depth: { type: 'integer', description: 'How many clock cycles the check covers at most (default 20, at most 1000).' },
       time_limit: { type: 'number', description: 'Seconds the check may take at most (default 60, at most 3600), as the dialogs\' Time limit: past it, the result is timeout, with the cycles checked by then (checked).' },
       language: { type: 'string', enum: ['vhdl', 'verilog'], description: 'The counterexample\'s test bench\'s language (default: the module\'s).' },
@@ -37,17 +38,19 @@ export const VERIFY_TOOLS = [
       const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');
       const top = a.module ?? pj.top;
       if (!top) throw toolError('module: the project has no top module: name the module to verify');
+      const place = (await moduleInPlace(name, top, a.node))?.place ?? null;   // (whose, several with one of its name, #11301)
+      const inPlace = p => (place == null || place === 'bench' || place === 'lib' ? inDevice(pj, p) : `${place}/${p}`);
       const depth = a.depth ?? V.VERIFY_DEPTH;
       // (#3261: Yosys stopped after it, a worker thread of its own terminated)
       const timeLimit = a.time_limit ?? V.VERIFY_TIME_LIMIT;
       // the simulation view's sources: the design's, the drawings' HDL and the simulation-only files (a reference), but
       // an earlier counterexample's test bench (of ports that may have changed since)
-      const srcs = (await viewSourcesOf(name, pj, true, null, { of: top })).filter(s => !V.isVerifyBench(s.text));
+      const srcs = (await viewSourcesOf(name, pj, true, null, { of: top, place })).filter(s => !V.isVerifyBench(s.text));
       if (a.property && a.reference) throw toolError('give a reference or a property, not both');
       if (a.compositional && (a.property || a.reference)) throw toolError('compositional is for the module\'s own assertions: no reference nor property');
       const C = a.compositional ? await import('../core/verify-compose.js') : null;
       const Pr = await import('../core/verify-props.js');
-      const drawing = a.property ? await drawingOf(name, top) : null;
+      const drawing = a.property ? await drawingOf(name, top, place) : null;
       const r = a.property ? await Pr.verifyProperty(srcs, { drawing, property: a.property === 'exclusive' ? { kind: 'exclusive', outputs: a.outputs || [] } : { kind: a.property, state: a.state }, depth, timeLimit, run: yosysNode })
         : a.reference ? await V.verifyEquivalence(srcs, { top, reference: a.reference, depth, timeLimit, run: yosysNode })
           : C ? await C.verifyComposed(srcs, { top, depth, timeLimit, run: yosysNode }) : await A.verifyAssertions(srcs, { top, depth, timeLimit, run: yosysNode });
@@ -57,7 +60,7 @@ export const VERIFY_TOOLS = [
         // (a property's: in the drawing's language, the drawing's HDL with the property in the same file)
         const lang = pb ? r.copy.lang : a.language || r.lang;
         const tb = pb ? pb.name : benchName(r.top);
-        bench = inDevice(pj, `sim/${tb}.${lang === 'vhdl' ? 'vhd' : 'v'}`);   // (a single device's folder, #7013)
+        bench = inPlace(`sim/${tb}.${lang === 'vhdl' ? 'vhd' : 'v'}`);   // (a single device's folder, #7013)
         // (a file of that path, or a module of that name, of the user's: left as it is)
         const all = await P.readSources(name);
         const mine = all.find(s => s.path === bench);
@@ -67,7 +70,7 @@ export const VERIFY_TOOLS = [
         if (other) throw toolError(`A module named '${tb}' already exists (${other.file}): rename it, or give test_bench false`);
         const text = pb ? pb.text : counterexampleBench(r, { name: tb, lang });
         // (the earlier one in the other language: replaced by this one, two modules of one name otherwise)
-        const twin = all.find(s => s.path === inDevice(pj, `sim/${tb}.${lang === 'vhdl' ? 'v' : 'vhd'}`) && V.isVerifyBench(s.text));
+        const twin = all.find(s => s.path === inPlace(`sim/${tb}.${lang === 'vhdl' ? 'v' : 'vhd'}`) && V.isVerifyBench(s.text));
         if (twin) await P.deleteFile(name, twin.path);
         await P.writeFile(name, bench, text);
         // the replay: the test bench simulated on the sources
@@ -111,7 +114,7 @@ export const VERIFY_TOOLS = [
 ];
 
 // the state diagram or ASM chart of module `top` (its model), from the project's drawings (its folders but build/)
-export async function drawingOf(name, top) {
+export async function drawingOf(name, top, place = null) {   // (`place`: the one whose drawing it is, #11301)
   const fs = await import('node:fs/promises');
   const path = await import('node:path');
   const dir = P.projectDir(name);
@@ -125,6 +128,7 @@ export async function drawingOf(name, top) {
   };
   await walk('');
   for (const rel of found.sort()) {
+    if (place != null && placeOfFile(rel) !== place) continue;
     let m;
     try { m = JSON.parse(await P.readFile(name, rel)); } catch { continue; }
     if (String(m?.name || '').toLowerCase() === String(top).toLowerCase()) return m;

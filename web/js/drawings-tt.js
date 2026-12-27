@@ -1,6 +1,7 @@
 // The truth tables (#405: out of drawings.js): a table (.bool.json, .tt.json before #2065) opened in its editor and kept in sync with its HDL
 // module (the table its base, #1176), the module a table is read back from, a table loaded from a module, and the table's schematic
 // view (#694).
+import { everyModule } from './place-modules.js';
 import { S, activateDoc, findDoc, flushDoc, openDoc, openFile, setDirty } from './app.js';
 import { confirmDlg, dialog, h, popupMenu, removeItems } from './ui.js';   // (removeItems: its one Remove, #7625)
 import { api } from './api.js';
@@ -64,7 +65,7 @@ const ttModel = async path => { const d = findDoc(`tt:${path}`); if (d?.ttEditor
 // the table `old` made again from its HDL module (by exhaustive simulation of it, the don't cares
 // written in its comments kept); throws why it cannot be
 export async function ttFromHdl(hdlPath, old) {
-  const mods = designState.modules.filter(m => m.file === hdlPath && m.kind !== 'package');
+  const mods = everyModule().filter(m => m.file === hdlPath && m.kind !== 'package');
   const mod = mods.find(m => m.name.toLowerCase() === String(old.name || '').toLowerCase()) || mods[0];
   if (!mod) throw new Error(`${hdlPath.split('/').pop()} has no module`);
   const { truthTableFromModule, dontCaresInHdl, normalizeTable, MAX_EDIT_INPUTS } = await import('/core/logic.js');

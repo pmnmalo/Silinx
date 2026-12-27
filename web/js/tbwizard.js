@@ -25,12 +25,14 @@ import { designSources } from './design-sources.js';
 
 export { designSources };   // (moved, #8698: web/js/design-sources.js)
 
-export async function testBenchWizard({ module, name = null, location = null, lang: langPick = null, choice = null, back = null } = {}) {
+export async function testBenchWizard({ module, name = null, location = null, lang: langPick = null, choice = null, back = null, file = null } = {}) {
   if (!S.project) return;
   await app.saveAll?.();
   const guard = replaceGuard('Test Bench Wizard');
   // (a module of the bench has no HDL test bench, #8219: its simulation is Try it's)
-  const designMods = designState.modules.filter(m => m.role === 'design' && m.kind !== 'package'), onBench = await benchDrawingOf();
+  // (`file`: its row's, its place's module of several of one name, #11301)
+  const { moduleOf } = await import('./place-modules.js');
+  const designMods = designState.modules.map(m => moduleOf(m.name, file) ?? m).filter(m => m.role === 'design' && m.kind !== 'package'), onBench = await benchDrawingOf();
   const mods = designMods.filter(m => !onBench(m.file)), asked = designMods.find(m => m.name === module);
   const { benchTestBenchRefusal } = await import('/core/bench-hdl.js');
   if (asked && onBench(asked.file)) return commandError('Test Bench Wizard', benchTestBenchRefusal(asked.name));

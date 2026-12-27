@@ -4,10 +4,11 @@
 // it; a state diagram to a new ASM chart, an ASM chart to a new state diagram (not linked to it), a state diagram to
 // the Boolean algebra of its next-state and output logic. A file that exists is not replaced.
 import * as P from './projects.js';
-import { toolError, readProject, viewSourcesOf, STR, PROJECT, projectText, noGatesRefusal } from './mcp-util.js';
+import { toolError, readProject, viewSourcesOf, STR, PROJECT, projectText, noGatesRefusal, benchIds, moduleInPlace, WHOSE } from './mcp-util.js';
 import { notationSetting } from './mcp-notation.js';
 import { withProjectStandard } from '../core/preferred-language.js';
 import { VIEW_RE } from '../core/drawing-kinds.js';
+import { placeSources } from '../core/device-sources.js';
 
 // (a drawing: every kind, a circuit's and a register map's too, core/view-hdl.js's, #6159)
 const dirOf = p => (p.includes('/') ? p.replace(/\/[^/]*$/, '') : 'src');
@@ -19,10 +20,13 @@ async function allSources(name, pj) {
   return [...seen.values()];
 }
 
-// a module of an HDL file of the project that no drawing is the base of: { name, file, lang }
-async function hdlModule(name, pj, module) {
+// a module of an HDL file of the project that no drawing is the base of: { name, file, lang, its(sources) (them as its place
+// has them, `node`'s of several with one of that name, #11301) }
+async function hdlModule(name, pj, module, node) {
   const { compile } = await import('../core/compile.js');
-  const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
+  const at = (await moduleInPlace(name, module, node))?.place ?? null, ids = at == null ? [] : await benchIds(name, pj);
+  const its = srcs => (at == null ? srcs : placeSources(srcs, at, ids));
+  const hdl = its((await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog')));
   let lib;
   try { lib = compile(hdl); } catch (e) { throw toolError(e.message); }
   // (a circuit's ICs' modules are the circuit's, not the project's, #4216)
@@ -36,7 +40,7 @@ async function hdlModule(name, pj, module) {
   for (const f of (await P.fileTree(name)).filter(f => VIEW_RE.test(f) && !(pj.excluded || []).includes(f))) {
     try { const d = JSON.parse(await P.readFile(name, f)); if (d.generatedFile === m.file && d.base !== 'hdl') throw toolError(`'${m.name}' is made from ${f} already: its file ${m.file} is generated from that drawing`); } catch (e) { if (e.toolError) throw e; }
   }
-  return { name: m.name, file: m.file, lang: m.lang };
+  return { name: m.name, file: m.file, lang: m.lang, its };
 }
 
 // a file name `${dir}/${base}${ext}` (and module name) not taken in the project (drawings.js freeName)
@@ -66,12 +70,12 @@ export const CONVERT_TOOLS = [
   {
     name: 'convert_module', title: 'Convert a module to a drawing',
     description: 'Convert a module of an HDL file to a drawing, as Convert to Schematic / ASM / State Diagram do: schematic (what can be drawn is drawn, the rest kept as HDL blocks), asm or fsm of its state machine, its conditions in set_notation\'s notation. The drawing becomes the module\'s base: its HDL file is generated from it from then on. Returns the conversion\'s warnings.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, module: STR('The module (of an HDL file of the project).'), to: { type: 'string', enum: ['schematic', 'asm', 'fsm'], description: 'The drawing.' } }, required: ['project', 'module', 'to'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { project: PROJECT, module: STR('The module (of an HDL file of the project).'), to: { type: 'string', enum: ['schematic', 'asm', 'fsm'], description: 'The drawing.' }, node: WHOSE }, required: ['project', 'module', 'to'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
-    async run({ project: name, module, to }) {
+    async run({ project: name, module, to, node }) {
       const pj = await readProject(name);
       if (!['schematic', 'asm', 'fsm'].includes(to)) throw toolError('to: schematic, asm or fsm');
-      const info = await hdlModule(name, pj, module);
+      const info = await hdlModule(name, pj, module, node);
       // (a module on a device with no hardware view: a microcontroller's, a shield's, #6157)
       const refused = await noGatesRefusal(name, info.file);
       if (refused) throw toolError(refused);
@@ -80,7 +84,7 @@ export const CONVERT_TOOLS = [
         const { convertModuleToSchematic, writeConversion } = await import('../core/hdl-to-sch.js');
         const layout = await elkLayout();
         let r;
-        try { r = await convertModuleToSchematic({ sources: await allSources(name, pj), module: info.name, layout, exists: p => tree.includes(p) }); } catch (e) { throw toolError(e.message); }
+        try { r = await convertModuleToSchematic({ sources: info.its(await allSources(name, pj)), module: info.name, layout, exists: p => tree.includes(p) }); } catch (e) { throw toolError(e.message); }
         if (tree.includes(r.schPath)) throw toolError(`${r.schPath} already exists: an earlier drawing of it (delete_file it first)`);
         const doc = withProjectStandard(pj, { ...r.doc });
         delete doc.importDiagnostics;

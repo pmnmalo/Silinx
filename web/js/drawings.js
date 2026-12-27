@@ -6,14 +6,14 @@ import { h, confirmDlg, popupMenu, removeItems } from './ui.js';   // (removeIte
 import { compile, elaborate } from '/core/compile.js';
 import { viewHdl, drawnHdlPath, drawnHdlClash, modelLanguage, whyNotMade } from '/core/view-hdl.js';
 import { drawingChoice, modelLanguageId, withProjectStandard } from '/core/preferred-language.js';
-import { projectLib } from './top-sources.js';
+import { projectLib, topSources } from './top-sources.js';
 import { deviceScopes, inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { benchDrawingOf, fileDevices } from './design-bench.js';
 import { ownBench as isOwnBench } from '/core/project-devices.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { loadCircuitHdl, needsCircuitHdl } from '/core/circuit-hdl-lazy.js';   // (#9987)
-import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
+import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, openDoc,
   openFile, setDirty, circuitsReady } from './app.js';
 import { textTag } from '/core/text-tag.js';
 import { appLog, commandError, commandWarning, dropRun, log, logError, logWarning, uiLog } from './console.js';
@@ -44,6 +44,7 @@ import { phoneOnly } from './phone-readonly.js';
 import { ucfPort } from '/core/board-constraints.js';
 import { syncState } from './state-sync.js';
 import { panes } from './state-panes.js';
+import { everyModule, moduleOf, twinPlace } from './place-modules.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { TABLE_RE } from '/core/drawing-kinds.js';
@@ -100,7 +101,7 @@ export async function openAsm(path) {
         onValidate: (diags) => problems.log(diags),
         onMessage: (text) => log(`${path.split('/').pop()}: ${t(text)}`, 'info'),
         renameSignal: (from, to) => renameSignalOf(path, from, to),
-        onVerify: (m) => import('./verify-props.js').then(v => v.propertyProcess(m)),
+        onVerify: (m) => import('./verify-props.js').then(v => v.propertyProcess(m, { file: path })),
       });
       d.asmEditor = ed; d.had = text;
       return {
@@ -187,8 +188,8 @@ async function asmFromHdlFile(hdlPath, opts = {}) {
 }
 
 // HDL module -> ASM chart, linked to the HDL file (the chart becomes the base).
-export async function convertToAsm(mod) {
-  const info = moduleInfo(mod);
+export async function convertToAsm(mod, of = null) {   // (`of`: its row's file, #11301; the other conversions' too)
+  const info = moduleOf(mod, of);
   if (!info) return;
   if (!await saveAll()) return;
   let r;
@@ -249,7 +250,7 @@ export async function openFsm(path) {
         onTruthTables: () => fsmTruthTables(path),
         onToAsm: () => fsmToAsmChart(path),
         renameSignal: (from, to) => renameSignalOf(path, from, to),   // (its Properties' signal renamed everywhere, #7644)
-        onVerify: (m) => import('./verify-props.js').then(v => v.propertyProcess(m)),
+        onVerify: (m) => import('./verify-props.js').then(v => v.propertyProcess(m, { file: path })),
         onMessage: msg => log(`WARNING: ${path}: ${t(msg)} ${t('(not applied)')}`, 'warn'),   // (in the page's language, #5164)
         onProblems: (diags) => problems.set(diags),
         onCheck: (diags) => problems.log(diags),   // (Check: in the Console too, #2803)
@@ -277,7 +278,7 @@ function freeName(dir, base, ext) {
 
 // the state diagram `old` made again from its HDL module: { model, warnings }; throws why it cannot be
 async function fsmFromHdlFile(hdlPath, old) {
-  const mods = designState.modules.filter(m => m.file === hdlPath && m.kind !== 'package');
+  const mods = everyModule().filter(m => m.file === hdlPath && m.kind !== 'package');
   const mod = mods.find(m => m.name.toLowerCase() === String(old.name || '').toLowerCase()) || mods[0];
   if (!mod) throw new Error(`${hdlPath.split('/').pop()} has no module`);
   const { fsmFromHdl, normalizeFsm } = await import('/core/fsm.js');
@@ -289,8 +290,8 @@ async function fsmFromHdlFile(hdlPath, old) {
 }
 
 // HDL module -> state diagram, linked to the HDL file (the diagram becomes the base)
-export async function convertToFsm(mod) {
-  const info = moduleInfo(mod);
+export async function convertToFsm(mod, of = null) {
+  const info = moduleOf(mod, of);
   if (!info) return;
   if (!await saveAll()) return;
   const { fsmFromHdl } = await import('/core/fsm.js');
@@ -485,8 +486,8 @@ export async function openSch(path) {
         simSources: () => sourcesAt(path),   // live simulation: bodies of the module symbols
         onChange: () => setDirty(d, true),
         // (its drawing when it has one, as its Design row's double-click, else its HDL, #2046)
-        onOpenModule: name => openModuleSource(name),
-        onEditSymbol: name => import('./symbol-doc.js').then(m => m.editSymbol(name)),   // (#3755)
+        onOpenModule: name => openModuleSource(name, path),   // (its own place's, #11301)
+        onEditSymbol: name => import('./symbol-doc.js').then(m => m.editSymbol(name, path)),   // (#3755)
         // (a palette symbol built of others: its composition, its values the symbol's in a Try it, #4808)
         onOpenComposition: s => import('./sch-composition.js').then(m => m.openComposition(s, s.symId ? { editor: ed, symId: s.symId, instance: s.instance, docName: path.split('/').pop().replace(/\.sch\.json$/i, '') } : null)),
         onLiveUpdate: () => import('./sch-composition.js').then(m => m.liveUpdated(ed)),
@@ -710,15 +711,16 @@ export function refreshOpenEditor(path, text) {
 // not change (checked: the conversion is refused when the generated HDL would not compile as the
 // module did). A file that holds other design units too keeps them; the module's HDL then goes to a
 // file of its own.
-export async function convertToSchematic(mod) {
-  const info = moduleInfo(mod);
+export async function convertToSchematic(mod, of = null) {
+  const info = moduleOf(mod, of);
   if (!info) return;
   if (!await saveAll()) return;
   const { convertModuleToSchematic, writeConversion } = await import('/core/hdl-to-sch.js');
   try {
     const layout = await (await import('./elk.js')).elkLayout();
     // (the drawn sources without an HDL file of their own too: modules of the project, #177)
-    const sources = designState.sources.filter(s => s.lang === 'vhdl' || s.lang === 'verilog')
+    // (its place's, several with one of its name, #11301)
+    const sources = topSources(designState.sources.filter(s => s.lang === 'vhdl' || s.lang === 'verilog'), info.name, twinPlace(info.name, info.file))
       .map(s => ({ ...s, role: S.project.files.find(f => f.path === s.path)?.role || s.role || 'design' }));
     const r = await convertModuleToSchematic({ sources, module: info.name, layout, exists: p => (filesState.diskTree || filesState.fileTree || []).includes(p) });
     const target = r.schPath;
@@ -814,7 +816,7 @@ export async function drawingsAsBase() {
 export async function setViewAsTop(path) {
   // a drawn source without an HDL file is a module of the project by itself (its HDL made when it is
   // compiled or implemented, #177): it becomes the top as it is, no file written
-  const mod = designState.modules.find(m => m.file === path && m.kind !== 'package')?.name || topOfView(path);
+  const mod = everyModule().find(m => m.file === path && m.kind !== 'package')?.name || topOfView(path);
   if (mod) {
     await setTop(mod, false);
     log(`Top module: ${mod} (${path.split('/').pop()}${designState.schOwners?.[path] ? `, its HDL ${designState.schOwners[path].split('/').pop()} generated from it` : ', no HDL file needed'}).`, 'ok');
@@ -827,8 +829,8 @@ export async function setViewAsTop(path) {
 }
 export const viewSel = () => (['sch', 'asm', 'tt', 'fsm', 'pn', 'circ', 'regs'].includes(panes.sel?.type) ? panes.sel.file : null);
 // the module a drawing is (its HDL file's, or its own while it has none): Set or Unset as Top Module (#1220)
-export const drawnTop = path => designState.modules.find(m => m.file === path && m.kind !== 'package')?.name || topOfView(path);
-export const topOfView = path => { const gen = designState.schOwners?.[path] || path; return designState.modules.find(m => m.file === gen && m.kind !== 'package')?.name || null; };
+export const drawnTop = path => everyModule().find(m => m.file === path && m.kind !== 'package')?.name || topOfView(path);
+export const topOfView = path => { const gen = designState.schOwners?.[path] || path; return everyModule().find(m => m.file === gen && m.kind !== 'package')?.name || null; };
 
 export function schContextMenu(e, file) {
   popupMenu([
