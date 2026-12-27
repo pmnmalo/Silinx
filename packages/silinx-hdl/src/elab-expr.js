@@ -15,7 +15,7 @@ import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
   enumChar, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
 } from './elaborate.js';
-import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, given, joins, ownVector, positional, stringOf, svMethod, turnTo, vectorRule } from './elab-call.js';
+import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, given, isText, joins, openText, ownVector, positional, stringOf, svMethod, textAggregate, turnTo, vectorRule } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
@@ -81,6 +81,7 @@ export function bindExpr(E, e, expect = null, loc) {
   // (a queue's $, new[], '{…} or {…} as a queue: sv-queue.js's, loaded with the classes, #9074)
   const qn = E.lang === 'verilog' && queueHook(E, e, expect) ? svClasses(ElabError, e.loc || loc).bindQueueExpr(E, e, expect, e.loc || loc) : undefined;
   if (qn) return qn;
+  if (E.lang === 'vhdl' && isText(e, expect)) e = textAggregate(e, expect, e.loc || loc);   // (an array of std_logic's "0110", #11311)
   const n = bindExpr0(E, e, expect, loc);
   // (an integral value where a SystemVerilog string is expected, {3{"ab"}}, 8'h41: its text, #8782)
   if (expect?.kind === 'str' && E.lang === 'verilog' && (n.t.kind === 'logic' || n.t.kind === 'int')) return stringOf(n);
@@ -614,6 +615,8 @@ function bindBinary1(E, e, expect, loc, a) {
   if (a) b = bindExpr(E, e.b, a.t.kind === 'logic' || a.t.kind === 'enum' ? a.t : null, loc);
   else if (e.a.op === 'aggregate' && e.b.op !== 'aggregate') { b = bindExpr(E, e.b, null, loc); a = bindExpr(E, e.a, b.t, loc); }
   else { a = bindExpr(E, e.a, ARITH.has(o) || BITWISE.has(o) ? expect : null, loc); b = bindExpr(E, e.b, a.t.kind === 'logic' || a.t.kind === 'enum' || joins(e.b, a.t) ? a.t : null, loc); if (E.lang === 'vhdl' && a.t.kind === 'logic' && joins(e.a, b.t)) a = bindExpr(E, e.a, b.t, loc); }
+  if (E.lang === 'vhdl' && isText(e.b, a.t)) b = bindExpr(E, e.b, openText(a.t), loc);   // (m = "01", of any length)
+  else if (E.lang === 'vhdl' && isText(e.a, b.t)) a = bindExpr(E, e.a, openText(b.t), loc);
   if (CMP.has(o)) { if (a.t.kind === 'str') b = asText(E, b, e.b, loc); else if (b.t.kind === 'str') a = asText(E, a, e.a, loc); }
   if (E.lang === 'vhdl' && (BITWISE.has(o) || ARITH.has(o))) { a = strAsLogic(a, b); b = strAsLogic(b, a); }
   // (SystemVerilog's string variable compared, #8782: as text, a literal one too)

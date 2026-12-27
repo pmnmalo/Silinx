@@ -3,11 +3,12 @@
 // subprogram it calls (constant ones evaluated).
 import {
   BIT, BOOL, ElabError, FrameBuilder, INT, REAL, STR, Scope, TIME, bindBlock, bindDecl, bindLvalue, cI, collectRW, constOf,
-  containsKind, ctxSize, defaultValue, diag, dimsOf, elabType, evalRange, fitVal, fold, isConstNode, isLvalueExpr, stdTypeName, strVec,
+  containsKind, ctxSize, defaultValue, diag, dimsOf, elabType, enumChar, evalRange, fitVal, fold, isConstNode, isLvalueExpr, stdTypeName, strVec,
   vecT, walk,
 } from './elaborate.js';
 import { SimError, opposed } from './interp.js';
 import * as V from './values.js';
+import { mapBits } from './vhdl/nodes.js';
 import { asText, bindExpr, bindTo, hierResolve, lookupScoped, slvNum, strAsLogic } from './elab-expr.js';
 import { edgeOperand } from './bound-walk.js';
 import { namedTask } from './elab-disable.js';
@@ -456,9 +457,11 @@ export function pickOverload(E, entry, rawArgs, loc) {
 // if constrained (a function's or a procedure's, #4411) or, VHDL's, an unconstrained array of other than bits
 // (#10459), or VHDL's & for a parameter of an array type (#10396); null otherwise
 export function aggregateParamType(entry, k, a) {
-  if (a?.op !== 'aggregate' && a?.op !== 'pattern' && a?.op !== 'concat') return null;   // (an aggregate; a SystemVerilog '{…}, #8665)
+  const text = entry.E?.lang === 'vhdl' && (a?.op === 'str' || (a?.op === 'lit' && !a.scalar));   // (a string literal, #11311)
+  if (a?.op !== 'aggregate' && a?.op !== 'pattern' && a?.op !== 'concat' && !text) return null;   // (an aggregate; a SystemVerilog '{…}, #8665)
   let at = null;
   try { at = elabType(entry.E, entry.decl.params[k].type, true); } catch { at = null; }
+  if (text) return isText(a, at) ? at : null;
   return at && (a.op === 'concat' ? joins(a, at) : !at.unconstrained || (at.kind === 'array' && a.op === 'aggregate')) ? at : null;
 }
 
@@ -879,6 +882,27 @@ const nest = t => (t?.kind === 'array' && !t.fields ? 1 + nest(t.elem) : 0);
 /** whether e is an & that gives an array of type t, not of bits (its operands may all be vectors: elements of it). */
 export const joins = (e, t) => e?.op === 'concat' && nest(t) > 0;
 /** The node of e, VHDL's & or SystemVerilog's {…} assigned to an unpacked array (IEEE 1800-2017 10.10, #10462): its parts bound. */
+/** Is e a string literal (a bit string's too) whose characters may be elements of the VHDL array type t: std_logic, bit, character
+ *  or an enumeration of characters (#11311)? */
+export const isText = (e, t) => (e?.op === 'lit' ? !e.scalar : e?.op === 'str' && !e.char) && t?.kind === 'array' && !t.fields &&
+  (t.elem?.kind === 'logic' ? !!t.elem.scalar : t.elem?.kind === 'enum');
+/** The array type t with no bounds, those of a literal that has its own length: compared, joined by &. */
+export const openText = t => ({ ...t, unconstrained: true, ileft: t.left, idesc: t.desc });
+/** The literal e, isText(e, t), as the aggregate of its characters. */
+export function textAggregate(e, t, loc) {
+  const text = [...(e.op === 'str' ? e.value : e.text ?? e.bits)];
+  if (!t.unconstrained && text.length !== t.len) throw new ElabError(`the string "${text.join('')}" has ${text.length} elements, and its array has ${t.len}`, loc);
+  const value = c => {
+    if (t.elem.kind === 'logic') {
+      if (!/^[01uxzwlh-]$/i.test(c)) throw new ElabError(`'${c}' is not a std_logic value (in the string "${text.join('')}")`, loc);
+      return Object.defineProperty({ op: 'lit', bits: mapBits(c), signed: false, sized: true, scalar: true }, 'ch', { value: c });
+    }
+    if (!t.elem.char && !enumChar(t.elem, c)) throw new ElabError(`'${c}' is not a value of the array's elements (in the string "${text.join('')}")`, loc);
+    return { op: 'str', value: c, char: true };
+  };
+  return { op: 'aggregate', items: text.map(c => ({ value: value(c) })), loc };
+}
+
 export function arrayConcat(E, e, parts, expect, loc) {
   let T = expect;
   const vhdl = E.lang === 'vhdl', op = vhdl ? '&' : '{…}';
@@ -888,6 +912,7 @@ export function arrayConcat(E, e, parts, expect, loc) {
   }
   for (const p of parts) if (nest(p.t) > nest(T)) T = p.t;
   if (!nest(T)) return null;
+  if (vhdl) parts = parts.map((p, k) => (isText(e.parts[k], T) ? bindExpr(E, e.parts[k], openText(T), loc) : p));   // (#11311)
   const el = T.elem, rows = parts.map(p => nest(p.t) === nest(T));
   const ps = parts.map((p, k) => {
     // (a literal that is an element of another kind: an enumeration's character, a string)

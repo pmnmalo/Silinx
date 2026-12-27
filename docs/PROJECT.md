@@ -620,6 +620,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   Verilator do, in a function that the statement calls too (#11183): two blocks whose loops share one `integer i` do not wake each other. Read outside its loop, it is waited for.
 * **The type of a signal in a Verilog parameter** (#11252): `$bits`, `$size`, `$left`, `$right`, `$low`, `$high`, `$increment` and `$dimensions` of a port or a signal declared before it, of a part of one, a member, an element or an expression
   of them, are constants in the value of a parameter or a localparam, and in a `typedef`. The signal's value there is an error ("'r' is not declared"), as is one declared after it.
+* **A VHDL string literal** (#11311; IEEE 1076-1993, 7.3.1), a bit string's too, is a value of any array of `std_logic`, `bit`, `character` or of an enumeration of characters that the design declares: `m <= "0110"` is the
+  aggregate of its characters, left to right. One of another length than its array, or with a character that is no value of its elements, is an error.
 * **A process that waits for a part of a signal** (#11318; IEEE 1076-1993, 8.1; IEEE 1800-2017, 9.4.2), a record's field, an array's element, a memory's word, a bit, a slice, in its sensitivity list, a `wait on`, a `wait until`, an `@( )`, a concurrent assertion or a concurrent procedure call, runs
   when that part changes, not when another part of the signal does. At an index that is not constant, it waits for the whole signal. `rising_edge`, `falling_edge`,
   `'event`, `'stable`, `'last_value` and `'last_event` take such a part too, and speak of its own events (#11310); a clock or a reset kept in a record or in an array is synthesized as any other.

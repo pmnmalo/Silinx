@@ -140,6 +140,8 @@ const HDL_PT_PATTERNS = [
   [/^a concatenation of (\S+) elements assigned to an array of (\S+)$/, 'uma concatenação de $1 elementos atribuída a um array de $2'],
   [/^parameter '(.*)' of '(.*)' has (\S+) elements, and its actual has (\S+)$/, "o parâmetro '$1' de '$2' tem $3 elementos, e o objeto que lhe é dado tem $4"],
   [/^parameter '(.*)' of '(.*)': an array of vectors against its actual's direction \((.*), its actual's (.*)\) is not supported$/, "parâmetro '$1' de '$2': um array de vetores no sentido contrário ao do objeto que lhe é dado ($3, o dele $4) não é suportado"],
+  [/^the string "(.*)" has (\S+) elements, and its array has (\S+)$/, 'a string "$1" tem $2 elementos, e o seu array tem $3'],
+  [/^'(.*)' is not a value of the array's elements \(in the string "(.*)"\)$/, "'$1' não é um valor dos elementos do array (na string \"$2\")"],
   [/^alias '(.*)' has (\S+) elements, and the object it names has (\S+)$/, "o alias '$1' tem $2 elementos, e o objeto a que dá nome tem $3"],
   [/^alias '(.*)': an array of vectors against its object's direction \((.*), its object's (.*)\) is not supported$/, "alias '$1': um array de vetores no sentido contrário ao do seu objeto ($2, o do objeto $3) não é suportado"],
   [/^inout port '(.*)' of '(.*)' goes against the direction of its actual: not supported for an array of vectors$/, "o porto inout '$1' de '$2' tem o sentido contrário ao do que lhe está ligado: não suportado num array de vetores"],
