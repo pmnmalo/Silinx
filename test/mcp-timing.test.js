@@ -35,7 +35,7 @@ const PATHS = { top: 'top', paths: [
 test('timing_paths: listed with the read-only tools; its schema', () => {
   const t = TOOLS.find(x => x.name === 'timing_paths');
   assert.equal(t.annotations.readOnlyHint, true);
-  assert.deepEqual(Object.keys(t.inputSchema.properties), ['project', 'count', 'path', 'from', 'to']);
+  assert.deepEqual(Object.keys(t.inputSchema.properties), ['project', 'count', 'node', 'path', 'from', 'to']);
   assert.deepEqual(t.inputSchema.required, ['project']);
 });
 
