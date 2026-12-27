@@ -17,11 +17,16 @@ import { clockPort } from './fpga/timing.js';
 
 /** XPower's default activity rates, which the estimate uses too. */
 const DEFAULT_RATES = { ffToggle: 0.125, ioToggle: 0.125, outputLoadPf: 5, ffPasses: 3 };
-/** The estimate against XPower on the examples (scripts/measure-power.mjs --compare, test/power.test.js):
+/** The limits of the estimate against XPower on the examples test/power.test.js builds (four, on the Basys2-250):
  *  its total within ESTIMATE_ERROR_PERCENT %, its dynamic part within DYNAMIC_RANGE times XPower's (0.3: traffic's
  *  2.09 mW, 0.33 times, with Yosys 0.71's netlist, 0.37 with 0.70's; its total 7 % under XPower's, #5634). */
 export const ESTIMATE_ERROR_PERCENT = 10;
 export const DYNAMIC_RANGE = [0.3, 2.2];
+/** What the report says of the estimate's error, measured on every example and board (#11368): `node scripts/measure-power.mjs
+ *  --compare`, 27 December 2026. No test builds them all: measure them again when the model, its figures or the examples change.
+ *  The runs whose total is within `percent` % of XPower's; the largest error of a total, over or under it (it is over; the
+ *  lowest is 13 % under, pong-fpga's on the same board); the dynamic power's range, in times XPower's. */
+export const EXAMPLES_ERROR = { runs: 28, within: 22, percent: 10, worstOver: 32, worst: 'stopwatch-fpga on the Basys2-100', dynamic: [0.4, 3.8] };
 /** The frequency of a clock with no PERIOD constraint (the Basys2's and Nexys2's oscillator). */
 export const DEFAULT_CLOCK_MHZ = 50;
 
@@ -364,9 +369,9 @@ const f2 = x => (x == null ? '' : x.toFixed(2));
 /**
  * The text of the estimate (build/<top>.pwr), laid out as XPower's text report: its summary's "Supply
  * Power (mW)" line is the one the Design Summary reads (server/ise.js parsePwr).
- * est: estimatePower(); { top, part (xc3s250ecp132-4), errorPercent: the estimate's error on the examples }.
+ * est: estimatePower(); { top, part (xc3s250ecp132-4), examplesError: EXAMPLES_ERROR, to say it }.
  */
-export function powerReport(est, { top, part, errorPercent = null, rates = DEFAULT_RATES } = {}) {
+export function powerReport(est, { top, part, examplesError: x = null, rates = DEFAULT_RATES } = {}) {
   const used = { clocks: est.clocks.length, ios: est.ios.length };
   const out = [
     'Silinx toolchain - estimated power (not Xilinx XPower)',
@@ -374,8 +379,8 @@ export function powerReport(est, { top, part, errorPercent = null, rates = DEFAU
     `An ESTIMATE of the power of '${top}' on ${part}: the static power of the device and the dynamic`,
     'power of the routed design (its clocks, logic, signals and I/Os) at the switching rates of',
     'XPower\'s vectorless estimate (no simulation), with coefficients fitted to XPower 14.7 on the examples.',
-    ...(errorPercent != null ? [`On the examples its total is within ${errorPercent} % of XPower's, its dynamic power alone within`,
-      `${DYNAMIC_RANGE[0]} to ${DYNAMIC_RANGE[1]} times XPower's.`] : []),
+    ...(x ? [`On the examples (${x.runs} builds) its total is within ${x.percent} % of XPower's in ${x.within}, and ${x.worstOver} % over at worst`,
+      `(${x.worst}); its dynamic power alone is ${x.dynamic[0]} to ${x.dynamic[1]} times XPower's.`] : []),
     'For a figure to rely on, measure the board.',
     '',
     '1.  Settings',

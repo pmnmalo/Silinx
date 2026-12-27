@@ -62,7 +62,8 @@ checks reported as timing violations); *Generate Text Power Report* writes an es
 (`build/<top>.pwr`, laid out as XPower's report and said to be an estimate): the device's static
 power and the dynamic power of the routed design's clocks, logic, signals and I/Os at the switching
 rates of XPower's vectorless estimate, with coefficients fitted to XPower 14.7 on the examples
-(there its total is within 10 % of XPower's, its dynamic power alone within 0.3 to 2.2 times;
+(there its total is within 10 % of XPower's in 22 of 28 builds, and 32 % over at worst, stopwatch-fpga on
+the Basys2-100; its dynamic power alone is 0.4 to 3.8 times XPower's;
 `node scripts/measure-power.mjs --compare`). No process needs ISE. Besides logic, carry chains, wide multiplexers and flip-flops it takes block
 RAMs, multipliers, distributed RAMs, shift registers (SRL16) and DCMs (any DCM site, more than one
 per design, each clock output on a global buffer its dedicated path reaches; `INST "u" LOC =

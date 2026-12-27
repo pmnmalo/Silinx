@@ -249,7 +249,7 @@ through a LUT has none given.
 *Generate Text Power Report* writes an estimate of the design's power (`build/<top>.pwr`, laid out as XPower's): the
 device's static power and the dynamic power of the routed design's clocks, logic, signals and I/Os, at the switching
 rates XPower assumes with no simulation. It is an estimate, and says so: fitted to XPower 14.7 on the examples, its
-total within 10 % of XPower's. In detail: [Toolchains](toolchains.md).
+total is within 10 % of XPower's in 22 of 28 builds, and 32 % over at worst. In detail: [Toolchains](toolchains.md).
 
 ## The logic analyzer
 
