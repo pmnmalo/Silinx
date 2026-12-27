@@ -933,6 +933,9 @@ What the interface does, the MCP server does (CLAUDE.md, #2674):
   folder, a library of `part_libraries`, a catalogue's `part`: its one symbol) copied into the project's `parts/`, the Silinx
   properties given written in its symbols (a symbol's model, family and footprint; its source, author and licence),
   each symbol said;
+- `new_part` and `edit_part`: a part package made, changed (the whole package given again, its id the same) or removed, in
+  the project's `parts/` or the user's library, with the checks of New Part… and Edit Part…. An id already there is refused by
+  `new_part`;
 - `edit_circuit`: operations on a circuit: add a part (on a breadboard's hole, `bb1.f10`, or at a grid point), move,
   rotate (a breadboard with its parts; `by: -1` anticlockwise; `keep: false`, the editor's Keep connections off), mirror
   (`mirror { id, vertical, keep }`, #8554: horizontally, or top and bottom; a board, a shield, a breadboard refused), copy (the editor's Copy and
