@@ -77,7 +77,7 @@ uiTest('#5581 #5642 an FPGA\'s constraints file: a document of before moved into
   });
   await page.waitFor(() => !window.SilinxApp.S.active.tab.classList.contains('dirty'), [], { what: 'saved' });
   for (let k = 0; k < 50 && !/NET "tx" +LOC = "B4"/.test(fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8')); k++) await new Promise((r) => setTimeout(r, 100));
-  assert.match(fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8'), /^NET "tx" +LOC = "B4" ;$/m);
+  assert.match(fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8'), /^NET "tx" +LOC = "B4" \| IOSTANDARD = LVCMOS33 ;$/m);
   assert.equal(nodePinsOf(DOC.nodes[1], fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8')).pins.rx, 'J3', 'the others kept');
   // the bench: its FPGA board part names the node's file (its Properties no longer show it, #7594: I/O Pin Planning's)
   assert.equal(JSON.parse(fs.readFileSync(file('SysPins', 'bench.circ.json'), 'utf8')).parts.find((p) => p.label === 'fpga').constraints, 'fpga/uart.ucf');

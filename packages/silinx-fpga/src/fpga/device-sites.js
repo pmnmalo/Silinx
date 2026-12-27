@@ -11,6 +11,23 @@ const VCCO = [[/^(LVTTL|LVCMOS33|PCI33_3|PCI66_3)$/, 3.3], [/^(LVCMOS25|LVDS_25|
 /** The VCCO an I/O standard needs (null: unknown, no constraint). */
 export const vccoOfStandard = std => VCCO.find(([re]) => re.test(String(std || '').toUpperCase()))?.[1] ?? null;
 
+/**
+ * The I/Os on pads of one bank whose I/O standards need different VCCO: ios, [{ name, pad, bank, std }] (std: none, ISE's
+ * default LVCMOS25). Returns the messages, each I/O against its bank's first with a standard of its own (else its first): one
+ * with none is said so, with the line that gives it the bank's (#10539).
+ */
+export function bankMixes(ios) {
+  const known = ios.map(x => ({ ...x, v: vccoOfStandard(x.std || 'LVCMOS25') })).filter(x => x.v !== null && x.bank >= 0), ref = new Map();
+  for (const x of [...known.filter(k => k.std), ...known]) if (!ref.has(x.bank)) ref.set(x.bank, x);
+  return known.filter(x => x.v !== ref.get(x.bank).v).map(x => {
+    const r = ref.get(x.bank), its = r.std.toUpperCase();   // (r has a standard: two with none are both at 2.5 V)
+    const at = `place: ${x.name}: pad ${x.pad} is in bank ${x.bank}, whose other I/Os (${r.name} on ${r.pad}, ${its}) need VCCO ${r.v} V`;
+    if (x.std) return `${at}, not ${x.v} V (${x.std.toUpperCase()})`;
+    const std = /^LV(TTL|CMOS\d+)$/.test(its) ? its : `LVCMOS${Math.round(r.v * 10)}`;
+    return `${at}; it has no I/O standard, so it is taken as LVCMOS25 (2.5 V): write NET "${x.name}" IOSTANDARD = ${std}; in the constraints`;
+  });
+}
+
 // ------------------------------------------------------------------ the device
 /** Sites of the device by kind, with positions: slices by (x, y), pads by name, clock buffers.
  *  dev: parseXdlrc() of the device report, or the routing graph (fpga/device.js Device);

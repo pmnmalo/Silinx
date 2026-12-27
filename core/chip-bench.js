@@ -18,6 +18,7 @@ import { setGenericDefaults, topFileOf } from './board-generics.js';
 import { hdlLanguageOf } from './preferred-language.js';
 import { writtenHz } from './bench-own-clock.js';
 import { defaultPins, packagePins, boardClockPin } from './package-pins.js';
+import { familyOf, findFamily } from './devices.js';
 
 const CLOCK = /^(m?clk|clock|sys_?clk|clk_?in|osc)$/i;
 const BUTTON = /^(btn|buttons?|keys?|push|rst|reset)/i;
@@ -225,9 +226,11 @@ export async function chosenPins(pj, from, ports, text) {
   const { readPins, writePins } = await import('./constraints-format.js');
   let before = { assignments: {}, clocks: [] };
   try { if (text && from) before = readPins(from, text, { ports }); } catch { /* not read: its pins alone */ }
+  // (an I/O standard the chip's family does not have, not kept: a Virtex-6 has no LVCMOS33, Quartus names its own, #10539)
+  const has = findFamily(familyOf(pj.device.part))?.ioStandards;
   const assignments = Object.fromEntries(Object.entries(d.locs).map(([k, loc]) => {
-    const { loc: _, ...rest } = before.assignments?.[k] ?? {};
-    return [k, { ...rest, loc }];
+    const { loc: _, iostandard, ...rest } = before.assignments?.[k] ?? {};
+    return [k, { ...rest, ...(iostandard && (!has || has.includes(iostandard)) ? { iostandard } : {}), loc }];
   }));
   const clocks = (before.clocks ?? []).filter((c) => assignments[c.net]);
   const header = `${CHOSEN} for top '${pj.top}' on the ${String(pj.device.part).toUpperCase()} ${String(pj.device.package).toUpperCase()} with no board: the package's free I/O pins (#8049); change them in I/O Pin Planning`;

@@ -47,6 +47,8 @@ const said = async (page) => {
   return r;
 };
 const ucfLocs = (ucf) => [...ucf.matchAll(/NET "([^"]+)"\s+LOC = "([^"]+)"/g)].map(([, n, l]) => `${n}=${l}`);
+// (#10539: a new file's pins, each with its board's I/O standard)
+const ucfStandards = (ucf) => [...new Set([...ucf.matchAll(/^NET .* LOC = .*$/gm)].map(([l]) => /IOSTANDARD = (\w+)/.exec(l)?.[1] ?? 'none'))];
 const menu = (page) => page.eval(() => [...document.querySelectorAll('.menu-popup .mi .lbl')].map((e) => e.textContent));
 
 async function openBoard(page, name, board) {
@@ -150,6 +152,7 @@ uiTest('#2694 #2715 I/O Pin Planning on the Basys2: the Ports panel; ports onto 
   assert.equal(await page.eval((p) => document.querySelector(`${p} .pp-status`).textContent, P), '18/22 I/Os assigned');
   // the UCF: the pins; no period (clk taken off its pin)
   const ucf = await saved(page, 'PinBoardB2');
+  assert.deepEqual(ucfStandards(ucf), ['LVCMOS33']);
   assert.deepEqual(ucfLocs(ucf), ['sw<2>=K3', 'sw<3>=B4', 'go=P11', 'led<0>=M5', 'led<1>=N4', 'led<2>=P4',
     'seg<0>=L14', 'seg<1>=H12', 'seg<2>=N14', 'seg<3>=N11', 'seg<4>=P12', 'seg<5>=L13', 'seg<6>=M12', 'an<0>=F12', 'an<1>=J12', 'an<2>=M13', 'an<3>=K14', `y=${hsync}`]);
   assert.doesNotMatch(ucf, /PERIOD/);
@@ -207,6 +210,7 @@ uiTest('#2694 #2715 I/O Pin Planning on the Nexys2: a bus wider than its buttons
   await page.click(`${P} .pp-bar .pp-view`, { text: 'Table' });
   assert.equal(await page.eval((p) => document.querySelector(`${p} .pp-status`).textContent, P), '20/22 I/Os assigned');
   const ucf = await saved(page, 'PinBoardN2');
+  assert.deepEqual(ucfStandards(ucf), ['LVCMOS33']);
   const ja = pins('nexys2', 'ja');
   assert.deepEqual(ucfLocs(ucf), ['sw<0>=B18', 'sw<1>=D18', 'sw<2>=E18', 'sw<3>=H13', 'go=R4', 'led<0>=J14', 'led<1>=J15', 'led<2>=K15', 'led<3>=K14',
     'seg<0>=L18', 'seg<1>=F18', 'seg<2>=D17', 'seg<3>=D16', 'seg<4>=G14', 'seg<5>=J17', 'seg<6>=H14', ...ja.slice(4).map((l, i) => `an<${i}>=${l}`)]);

@@ -84,6 +84,6 @@ test('#10827 the Cmod S6\'s description by Digilent\'s schematic 500-282: its FP
   assert.deepEqual([b.programmer.tools.djtgcfg.verified, b.programmer.tools.openFPGALoader.verified], [false, false]);
   const port = (name, dir, width) => ({ name, dir, width, msb: width > 1 ? width - 1 : null, lsb: width > 1 ? 0 : null });
   const { text } = boardConstraintsFile('top', [port('clk', 'in', 1), port('led', 'out', 4), port('btn', 'in', 2)], b);
-  assert.deepEqual(text.split('\n').filter((l) => l && !l.startsWith('#')), ['NET "clk"    LOC = "N8" ;', 'NET "led<0>" LOC = "N3" ;', 'NET "led<1>" LOC = "P3" ;', 'NET "led<2>" LOC = "N4" ;',
-    'NET "led<3>" LOC = "P4" ;', 'NET "btn<0>" LOC = "P8" ;', 'NET "btn<1>" LOC = "P9" ;', 'NET "clk" TNM_NET = "clk" ;', 'TIMESPEC "TS_clk" = PERIOD "clk" 125 ns HIGH 50% ;']);
+  assert.deepEqual(text.split('\n').filter((l) => l && !l.startsWith('#')), ['NET "clk"    LOC = "N8" | IOSTANDARD = LVCMOS33 ;', 'NET "led<0>" LOC = "N3" | IOSTANDARD = LVCMOS33 ;', 'NET "led<1>" LOC = "P3" | IOSTANDARD = LVCMOS33 ;', 'NET "led<2>" LOC = "N4" | IOSTANDARD = LVCMOS33 ;',
+    'NET "led<3>" LOC = "P4" | IOSTANDARD = LVCMOS33 ;', 'NET "btn<0>" LOC = "P8" | IOSTANDARD = LVCMOS33 ;', 'NET "btn<1>" LOC = "P9" | IOSTANDARD = LVCMOS33 ;', 'NET "clk" TNM_NET = "clk" ;', 'TIMESPEC "TS_clk" = PERIOD "clk" 125 ns HIGH 50% ;']);
 });

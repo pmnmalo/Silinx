@@ -11,7 +11,7 @@
 //   sidePadsS6(phys, sites) -> phys, a pad given to the outputs without a LOC whose drive only banks 1 and 3 have (#10865)
 //   fixedSitesS6(phys, sites) -> { fixed: Map instance name -> site name, warnings }   (a PlaceError when one cannot be)
 import { PlaceError } from '../place-common.js';
-import { vccoOfStandard } from '../device-sites.js';
+import { bankMixes, vccoOfStandard } from '../device-sites.js';
 import { clockPad } from './clock-lines.js';
 import { driveBits } from './pad-drives.js';
 
@@ -55,7 +55,7 @@ export function fixedSitesS6(phys, sites) {
     const pad = sites.pads.get(inst.loc), v = vccoOfIob(inst);
     if (!pad) throw new PlaceError(`place: ${inst.name}: LOC ${inst.loc} is not a bonded pad of ${sites.part}`);
     if (owner.has(pad.name)) throw new PlaceError(`place: two ports on pad ${pad.name} (${owner.get(pad.name)}, ${inst.name})`);
-    if (!bankOk(pad, v)) throw new PlaceError(`place: ${inst.name}: pad ${pad.name} is in bank ${pad.bank}, whose other I/Os need VCCO ${bankV.get(pad.bank)} V, not ${v} V (I/O standards)`);
+    if (!bankOk(pad, v)) throw new PlaceError(bankMixes(insts.filter(i => i.kind === 'iob' && sites.pads.has(i.loc)).map(i => ({ name: i.name, pad: i.loc, bank: sites.pads.get(i.loc).bank, std: i.cons?.iostandard })))[0]);
     fixPad(inst, pad);
   }
   // the global buffers

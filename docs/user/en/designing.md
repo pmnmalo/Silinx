@@ -20,7 +20,11 @@ with it. In the Design pane, the top
 module's row has an **[I/O Pins]** tag: click it to open I/O Pin Planning for that device and module (its Table, Board
 and Text views; the Board view is the board as the bench draws it, the ports dragged from its Ports panel onto its LEDs,
 switches, buttons and digits). The first time a module is the top, its pins start from the board's, matched by its ports' names
-(clk, led, sw, btn…); saving writes the file. The Files view lists the constraints files. I/O Pin Planning always opens
+(clk, led, sw, btn…); saving writes the file. Each pin gets the board's I/O standard. A UCF whose pins have none stays so,
+and a pin added to it gets none either: a bank of the FPGA cannot mix 2.5 V, the tools' default, and 3.3 V. *Clear All*, then
+*Auto-assign from Board*, gives such a file the board's. A pin the board does not describe gets
+no standard: beside 3.3 V pins, write its own (`NET "x" IOSTANDARD = LVCMOS33;`), or Implement Design refuses the bank and
+says so. The Files view lists the constraints files. I/O Pin Planning always opens
 on the Design page, also from the Implementation tab's processes and when Try it asks for the pins.
 
 ## VHDL and Verilog

@@ -150,8 +150,18 @@ test('measure-power: runs too few for the fit are said so, never a TypeError (#1
   assert.equal(tooFew(runs), null);
   assert.equal(tooFew(of), null);
   // a pilot of one example with no clock and nothing that switches
-  assert.equal(tooFew([of.find(r => r.example === 'gates-fpga')]), '1 run: too few to fit the coefficients (needed: two different clocks, an LVCMOS25 output that switches, two junction temperatures of the xc3s1200e)');
+  assert.equal(tooFew([of.find(r => r.example === 'gates-fpga')]), '1 run: too few to fit the coefficients (needed: two different clocks, an output that switches, two junction temperatures of the xc3s1200e)');
   assert.match(tooFew([]), /^0 runs: too few /);
+});
+
+// (#10539) runs measured with the boards' own I/O standards (3.3 V): their outputs' power is ∝ Vcco², the same coefficient
+test('measure-power: the fit of runs at 3.3 V, each output at its own Vcco', () => {
+  const { runs } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')), k = (3.3 / 2.5) ** 2;
+  const at33 = runs.map(r => ({ ...r, outputs: r.outputs.map(o => ({ ...o, std: o.std.replace('LVCMOS25', 'LVCMOS33'), mw: o.mw * k })) }));
+  assert.ok(at33.some(r => r.outputs.some(o => o.std === 'LVCMOS33_12_SLOW' && o.rate > 0)));
+  assert.equal(tooFew(at33), null);
+  const a = fit(runs).coefficients, b = fit(at33).coefficients;
+  assert.ok(Math.abs(b.outputPerRate25 / a.outputPerRate25 - 1) < 1e-9, `${b.outputPerRate25} vs ${a.outputPerRate25}`);
 });
 
 // scripts/measure-power.mjs --only: the fresh runs in place of the JSON's, or added, in the examples' and the targets' order
@@ -177,7 +187,7 @@ test('the estimate on the examples: the total within ESTIMATE_ERROR_PERCENT of X
   const { runs } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
   for (const example of ['traffic-fpga', 'blinky-fpga', 'pong-fpga', 'vga-fpga']) {
     const x = runs.find(r => r.example === example && r.board === 'basys2' && r.variant === '250');
-    const { estimate: e, report, log, top, text } = await silinxEstimate(example, { board: 'basys2', variant: '250' }, { placements: 1 });
+    const { estimate: e, report, log, top, text } = await silinxEstimate(example, { board: 'basys2', variant: '250' }, { placements: 1, run: x });
     const err = (100 * (e.totalMw - x.power.total)) / x.power.total;
     assert.ok(Math.abs(err) <= ESTIMATE_ERROR_PERCENT, `${example}: ${e.totalMw} mW, XPower ${x.power.total} mW (${err.toFixed(1)} %)`);
     const ratio = e.dynamicMw / (x.power.total - x.power.static);

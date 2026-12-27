@@ -33,9 +33,9 @@ const strings = v => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap
 test('find_in_project: a source\'s line and column, a drawing\'s text where it is; no results; labelled untrusted', async () => {
   await ok('new_project_from_example', { name: 'gates', example: 'gates-fpga' });
   const m = await ok('find_in_project', { project: 'gates', text: 'M11' });
-  assert.equal(m.text, 'basys2/constraints/gates.ucf (1)\n  8:21: NET "led<1>" LOC = "M11" ;\n1 result(s) in 1 file(s)');
+  assert.equal(m.text, 'basys2/constraints/gates.ucf (1)\n  8:21: NET "led<1>" LOC = "M11" | IOSTANDARD = LVCMOS33 ;\n1 result(s) in 1 file(s)');
   assert.equal(m.note, NOTE);
-  assert.deepEqual(m.data.files, [{ path: 'basys2/constraints/gates.ucf', drawing: false, generated: false, count: 1, hits: [{ line: 8, col: 21, length: 3, text: 'NET "led<1>" LOC = "M11" ;' }] }]);
+  assert.deepEqual(m.data.files, [{ path: 'basys2/constraints/gates.ucf', drawing: false, generated: false, count: 1, hits: [{ line: 8, col: 21, length: 3, text: 'NET "led<1>" LOC = "M11" | IOSTANDARD = LVCMOS33 ;' }] }]);
   const t = await ok('find_in_project', { project: 'gates', text: 'tap_a', match_case: true });
   assert.equal(t.text, 'basys2/src/gates.sch.json (1)\n  symbols[3].name: tap_a\n1 result(s) in 1 file(s)');
   assert.deepEqual(t.data.files[0].hits, [{ where: 'symbols[3].name', col: 1, length: 5, text: 'tap_a' }]);
@@ -60,10 +60,10 @@ test('find_in_project: every match of a whole word against the reference; the ge
 
 test('find_in_project with replace: Replace All in the text sources, not in the generated HDL nor the drawing; groups; the gate', async () => {
   const sch = await read('basys2/src/gates.sch.json'), vhd = await read('basys2/src/gates.vhd'), tb = await read('basys2/sim/tb_gates.vhd');
-  const r = await ok('find_in_project', { project: 'gates', text: 'LOC = "(\\w+)"', regex: true, match_case: true, replace: 'LOC = "$1" | IOSTANDARD = LVCMOS33' });
+  const r = await ok('find_in_project', { project: 'gates', text: 'LOC = "(\\w+)" \\| IOSTANDARD = LVCMOS33', regex: true, match_case: true, replace: 'LOC = "$1" | IOSTANDARD = LVTTL' });
   assert.match(r.text, /\n6 result\(s\) in 1 file\(s\)\n6 replacement\(s\) in 1 file\(s\)$/);
   assert.deepEqual(r.data.replaced, [{ path: 'basys2/constraints/gates.ucf', count: 6 }]);
-  assert.match(await read('basys2/constraints/gates.ucf'), /^NET "led<1>" LOC = "M11" \| IOSTANDARD = LVCMOS33 ;$/m);
+  assert.match(await read('basys2/constraints/gates.ucf'), /^NET "led<1>" LOC = "M11" \| IOSTANDARD = LVTTL ;$/m);
   // a generated HDL file and the drawing found, not replaced; the test bench replaced
   const w = await ok('find_in_project', { project: 'gates', text: 'prime_sop', match_case: true, replace: 'prime_sum' });
   assert.deepEqual(w.data.files.map(f => [f.path, f.count]), [['basys2/sim/tb_gates.vhd', 2], ['basys2/src/gates.sch.json', 3], ['basys2/src/gates.vhd', 4]]);
