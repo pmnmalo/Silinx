@@ -207,16 +207,17 @@ const TABLES = {
 // counter at every step, #983; isqrt's machine, called again and again, at every step; micro80's processor too)
 // (traffic: its display's and its timer's counters, of its own generics, at every step, #3710)
 const WORK = { 'gates-fpga': 1, 'traffic-fpga': 1, 'blinky-fpga': 0.45, 'pong-fpga': 0.5, 'stopwatch-fpga': 0.2, 'clock-fpga': 1, 'vga-fpga': 1, 'isqrt-fpga': 1, 'uart-fpga': 1, 'micro80-fpga': 1, 'lock-fpga': 1, 'selftest-fpga': 1 };
-test('#650 #659 every example\'s Post-Synthesis Simulation Model at word level, its irregular logic as tables: the same outputs as bit by bit', { timeout: 600000 }, async () => {
-  for (const name of EXAMPLES) {
+// (a test per example: all of them in one took up to 875 s on CI, #11236)
+for (const name of EXAMPLES) {
+  test(`#650 #659 the example ${name}'s Post-Synthesis Simulation Model at word level, its irregular logic as tables: the same outputs as bit by bit`, { timeout: 600000 }, async () => {
     const { postsynth } = await models(name, ['postsynth']);
     const { stats, tables, chars, work } = await same(postsynth, name);
     assert.deepEqual(stats, EXPECTED[name], name);
     assert.deepEqual([tables.equalities.equalities, tables.tables, tables.registers], TABLES[name], name);
     if (stats.chains) assert.ok(chars[1] < chars[0], `${name}: ${chars}`);
     assert.ok(work.step <= WORK[name] * work.all, `${name}: ${JSON.stringify(work)}`);
-  }
-});
+  });
+}
 // (on a shared CI runner the two measurements vary with its load, #909: 6 against 5, 4 against 4 million cycles a
 // second: there the ratio is reported, not checked; the work the activity saves is checked above, deterministically)
 test('#670 speed: pong\'s Post-Synthesis Simulation Model, at least 1.4 times as fast with the activity as without it', { timeout: 300000 }, async (t) => {

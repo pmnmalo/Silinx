@@ -36,30 +36,31 @@ module tb;
   end
 endmodule`;
 
-test('the RAMs synth_lattice maps: each width\'s netlist runs as its source, its initial values, on the CrossLink-NX and the Certus-NX', { timeout: 900000 }, async () => {
-  const kinds = [
-    ['w1', { aw: 14, w: 1 }, /^PDPSC16K$/], ['w2', { aw: 13, w: 2 }, /^PDPSC16K$/], ['w4', { aw: 12, w: 4 }, /^PDPSC16K$/], ['w9', { aw: 11, w: 9 }, /^PDPSC16K$/],
-    ['w18', { aw: 10, w: 18, rst: true }, /^PDPSC16K$/], ['w36', { aw: 9, w: 36, be: 4 }, /^PDPSC16K$/], ['dist', { aw: 5, w: 6, style: 'distributed', dual: true }, /^DPR16X4$/],
-    ['huge', { aw: 14, w: 32, style: 'huge' }, /^DPSC512K$/],
-  ];
-  const seen = {};
-  for (const [name, o, cell] of kinds) {
+// (a test per memory: the eight in one took up to 600 s on CI, #11236)
+const kinds = [
+  ['w1', { aw: 14, w: 1 }, /^PDPSC16K$/], ['w2', { aw: 13, w: 2 }, /^PDPSC16K$/], ['w4', { aw: 12, w: 4 }, /^PDPSC16K$/], ['w9', { aw: 11, w: 9 }, /^PDPSC16K$/],
+  ['w18', { aw: 10, w: 18, rst: true }, /^PDPSC16K$/], ['w36', { aw: 9, w: 36, be: 4 }, /^PDPSC16K$/], ['dist', { aw: 5, w: 6, style: 'distributed', dual: true }, /^DPR16X4$/],
+  ['huge', { aw: 14, w: 32, style: 'huge' }, /^DPSC512K$/],
+];
+for (const [name, o, cell] of kinds) {
+  test(`the RAMs synth_lattice maps, ${name}: its netlist runs as its source, its initial values, on the CrossLink-NX and the Certus-NX`, { timeout: 900000 }, async () => {
     const design = [{ path: `${name}.v`, lang: 'verilog', text: memory(name, o) }], tb = { path: 'tb.v', lang: 'verilog', text: memoryBench(name, o) };
     const want = run([...design, tb], 'tb');
     assert.equal(want.length, 15, name);
     const nets = [];
+    let seen;
     for (const b of [CROSSLINKNX, CERTUSNX]) {
       const fe = flowFrontEnd(design, name, {});
       assert.deepEqual(fe.errors, [], name);
       const r = await b.synth(fe.input(), { run: yosysNode });
       nets.push(r.files[`${r.top}_yosys.v`]);
-      seen[name] = Object.keys(r.cells).filter((c) => /16K|512K|DPR/.test(c));
+      seen = Object.keys(r.cells).filter((c) => /16K|512K|DPR/.test(c));
     }
-    assert.ok(seen[name].length === 1 && cell.test(seen[name][0]), `${name}: ${seen[name]}`);
+    assert.ok(seen.length === 1 && cell.test(seen[0]), `${name}: ${seen}`);
     for (const net of new Set(nets)) {
       const netlist = { path: `${name}_net.v`, lang: 'verilog', text: net };
       assert.deepEqual(primitiveSources([netlist]).map((s) => s.path), ['<silinx>/nexus.vhd'], name);
       assert.deepEqual(run([NEXUS_SOURCE, netlist, tb], 'tb'), want, name);
     }
-  }
-});
+  });
+}

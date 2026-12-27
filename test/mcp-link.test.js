@@ -177,8 +177,9 @@ test('link: a broken or hostile link is refused, nothing made (#2829)', async ()
   assert.equal(fs.existsSync(path.join(tmp, 'escape.vhd')), false);
 });
 
-test('#2894 project_link / open_link of every example with constraints: the same .ucf, board, device and top; implemented with the same pinout and the same warnings; a module link and the project only too', { timeout: 900000 }, async () => {
-  for (const ex of ['traffic-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'uart-fpga']) {
+// (a test per example: the six in one ran into its 15 minutes on a slow machine, #11236)
+for (const ex of ['traffic-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'uart-fpga']) {
+  test(`#2894 project_link / open_link of an example with constraints, ${ex}: the same .ucf, board, device and top; implemented with the same pinout and the same warnings; a module link and the project only too`, { timeout: 900000 }, async () => {
     const o = `${ex}_2894`, l = `${ex}_2894l`;
     await ok('new_project_from_example', { name: o, example: ex });
     const src = await P.readProject(o);
@@ -199,12 +200,14 @@ test('#2894 project_link / open_link of every example with constraints: the same
     assert.deepEqual(b.warnings, a.warnings, `${ex}: no new warnings`);
     assert.equal(b.pins, a.pins, `${ex}: the same pinout`);
     assert.match(b.pins, /LOC = "B8"/, `${ex}: the clock on its pin`);
-  }
-  // to the bitstream (pong, the link's copy): no warnings
-  const bit = await ok('run_process', { project: 'pong-fpga_2894l', process: 'bitstream' });
-  assert.deepEqual(bit.data.warnings, []);
-  assert.ok(fs.existsSync(path.join(P.projectDir('pong-fpga_2894l'), 'build', 'pong.bit')) || /bit/i.test(bit.text));
-});
+    // to the bitstream (pong, the link's copy): no warnings
+    if (ex === 'pong-fpga') {
+      const bit = await ok('run_process', { project: 'pong-fpga_2894l', process: 'bitstream' });
+      assert.deepEqual(bit.data.warnings, []);
+      assert.ok(fs.existsSync(path.join(P.projectDir('pong-fpga_2894l'), 'build', 'pong.bit')) || /bit/i.test(bit.text));
+    }
+  });
+}
 
 // #3637: project_link qr, the link's QR code as an SVG (decoded back); a link longer than a QR code holds has none, a
 // warning saying so
