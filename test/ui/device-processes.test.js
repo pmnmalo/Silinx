@@ -90,6 +90,7 @@ uiTest('#11281 a bench\'s FPGA with no top module: the note and Set Top Moduleâ€
   await page.implementation();
   const note = (host) => page.eval((s) => { const n = document.querySelector(`${s} .task-no-top`); return n?.getClientRects().length ? [n.querySelector('p').textContent, n.querySelector('button').textContent] : null; }, host);
   const alone = await page.waitFor(() => !!document.querySelector('#procs .task-no-top'), [], { what: 'the note' }) && await note('#procs');
+  assert.deepEqual(await note('#procs li[data-proc="impl-device"]'), alone, 'under its device\'s row');
   await makeProject(env, { name: 'NoTopPair', template: 'uart-two-fpga' });
   const put = (f, text) => env.server.api('PUT', `/api/projects/NoTopPair/file?path=${encodeURIComponent(f)}`, text);
   const { cables: _, ...own } = JSON.parse(await env.server.api('GET', '/api/projects/NoTopPair/file?path=bench.circ.json', undefined, { text: true }));
