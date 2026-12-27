@@ -275,10 +275,10 @@ export function movedOnboard(m) {
   return out;
 }
 
-/** The version of the places of a board's pins a part is written with (`pinout`): 2 since #9710 (and #10440, #10720, #10727, #10762, more
+/** The version of the places of a board's pins a part is written with (`pinout`): 2 since #9710 (and #10440, #10720, #10723, #10727, #10762, more
  *  boards'), whose board's Pmods' pins moved (their `was`); a part without it was saved before. */
 export const PINOUT = 2;
-const movedBoard = (d) => !!d?.pins?.some((p) => p.was);
+const movedBoard = (d) => !!d?.pins?.some((p) => p.was || p.marked);   // (or its own I/O's, by the mark, #10723)
 /** The part with its board's pins where they are now (#9710): `pinout` on one whose board's pins moved, on no other (a
  *  board changed for one whose pins did not move, #10440). A part placed by the code with wires already on its pins says so. */
 export const withPinout = (part) => {

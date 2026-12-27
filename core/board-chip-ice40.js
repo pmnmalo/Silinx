@@ -15,8 +15,8 @@ export const ICE40_CHIPS = {
       // (the break-off's LEDs' left sides, past the PMOD2 connector, the middle one's and the right one's by the gaps of
       // their cross, and its buttons' left sides; UBUTTON's right side, LEDG_N's and LEDR_N's right sides beside it)
       led: { dx: -6, y: 6, exit: 'right' }, btn: { dx: -17, y: 15, exit: 'right' },
-      'led 0': { x: 842, y: 253, exit: 'right', via: [{ v: 237 }, { v: 834 }] },
-      'led 2': { x: 871, y: 253, exit: 'right', via: [{ v: 233 }, { v: 862 }] },
+      'led 4': { x: 842, y: 253, exit: 'right', via: [{ v: 237 }, { v: 834 }] },
+      'led 1': { x: 871, y: 253, exit: 'right', via: [{ v: 233 }, { v: 862 }] },
       // (Button 2's top, from a lane over the LEDs: its side faces their row)
       'btn 1': { x: 955, y: 239, exit: 'right', via: [{ v: 205 }] },
       btn_n: { dx: 17, y: 15, exit: 'left' },

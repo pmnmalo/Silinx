@@ -6,7 +6,6 @@ import { esc } from './dom.js';
 import { holes4, svgText as text, ic } from './emulator-pcb.js';
 
 const W = 1010, BH = 493, MW = 712;                      // the drawing: the main board (MW x BH), the snap-off part
-const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 // a 2 x 6 Pmod header seen from above: its 12 holes 0.1 inch apart, along the edge (`down`: upright, on the main board's
 // right edge); PMOD1A's and PMOD1B's pins 1–6 on the inner row, where the circuit's iCEBreaker has them (#6617)
 const header12 = (x, y, down = false) => `<rect x="${x}" y="${y}" width="${down ? 54 : 190}" height="${down ? 190 : 54}" rx="3" fill="#13254d" stroke="#d8c67e" stroke-width="1.5"/>`
@@ -19,8 +18,9 @@ const tact = (x, y, s = 48) => `<rect x="${x - s / 2}" y="${y - s / 2}" width="$
 
 // where the parts are (their centres)
 const POWER = [24, 95];
-// the snap-off part's LEDs in a cross, by their index in led (led[0] = LED1, the red one in the middle)
-const LED_AT = [[848, 253], [819, 253], [877, 253], [848, 221], [848, 285]];
+// the snap-off part's LEDs in a cross, by their index in led, each its number on the board (#10723, the maker's PCB): LED2 left,
+// LED3 right, LED5 bottom, LED4 top, LED1 the red one in the middle
+const LED_AT = [[819, 253, 2], [877, 253, 3], [848, 285, 5], [848, 221, 4], [848, 253, 1]];
 const BTN_Y = (i) => 162 + i * 92, BTN_X = 955;           // Button 1 (top) .. Button 3
 const UBUTTON = [32, 365];
 
@@ -54,6 +54,7 @@ export function icebreakerArt(board) {
     ${[[740, 129], [740, 353]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#d8c67e"/><circle cx="${x}" cy="${y}" r="3.5" fill="#1b1b1b"/>`).join('')}
     <rect x="756" y="141" width="44" height="190" rx="3" fill="#141414"/>${Array.from({ length: 12 }, (_, i) => `<rect x="${764 + Math.floor(i / 6) * 20}" y="${152 + (i % 6) * 31}" width="8" height="8" fill="#c9a94a"/>`).join('')}
     ${text(820, 135, 'PMOD', { size: 9 })}
+    ${LED_AT.map(([x, y, n]) => (y === 253 ? text(x, y + 16, `LED${n}`, { size: 7 }) : text(x + 10, y + 3, `LED${n}`, { size: 7, anchor: 'start' }))).join('')}
     ${[0, 1, 2].map((i) => tact(BTN_X, BTN_Y(i))).join('')}`;
 }
 
@@ -61,7 +62,6 @@ export function icebreakerArt(board) {
  *  the snap-off part's LEDs and buttons. */
 export function icebreakerPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
-  const pin = (res, k = 0) => pinsOf(board, res)[k] ?? '';
   // the power (the USB): a switch by the USB, ON up, its LED the board's PWR LED
   at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'icb-power'] });
   // the user button BTN_N
@@ -71,12 +71,11 @@ export function icebreakerPlaces(board) {
   const n = ledNumbers(board);
   at('led', 106, 342, { k: 0, num: n.ledg_n, part: 'ledg_n', cls: 'emu-led icb-led', w: 12, h: 12 });
   at('led', 106, 366, { k: 0, num: n.ledr_n, part: 'ledr_n', colour: 'red', cls: 'emu-led icb-led', w: 12, h: 12 });
-  // the snap-off part: LED1 (red) and LED2..LED5 in a cross, Button 1..3 in a column, each named with its FPGA pin
+  // the snap-off part: LED1 (red) in the middle of LED2..LED5's cross, Button 1..3 in a column
   for (let i = 0; i < 5; i++) {
     const k = 4 - i, [x, y] = LED_AT[k];
-    at('led', x, y - 6, { k, ...(k ? {} : { colour: 'red' }), cls: 'emu-led icb-led', w: 12, h: 12 });
+    at('led', x, y - 6, { k, ...(LED_AT[k][2] === 1 ? { colour: 'red' } : {}), cls: 'emu-led icb-led', w: 12, h: 12 });
   }
-  at('silk', 848, 302, { text: `LED1 (${pin('led', 0)})` });
   for (let i = 0; i < 3; i++) {
     const k = 2 - i, y = BTN_Y(k);
     at('silk', BTN_X, y - 38, { text: `Button ${k + 1}` });

@@ -505,7 +505,7 @@ export function nearestFree(x, y, taken) {
  *  onboard: true, grid: [x, y] (its grid point before #9079), moved: [x, y] (its place before its drawing was corrected, #10498), marked: true (when its header's pins moved with it, #10727) }], dx, dy its place on the board (in grid steps from pin 1,
  *  to a hundredth), numbered after its other pins; none for a board whose drawing places no I/O. */
 export function ioPins(d, art, boardIoPoints, boardIoWas) {
-  const points = boardIoPoints(d?.art ?? d?.board), before = boardIoWas?.(d?.art ?? d?.board), board = BOARDS.find((b) => b.id === d?.board);
+  const points = boardIoPoints(d?.art ?? d?.board), before = VGA_NEW.includes(d?.board) ? null : boardIoWas?.(d?.art ?? d?.board), board = BOARDS.find((b) => b.id === d?.board);
   if (!points || !board || !art) return [];
   const taken = new Set((d.pins ?? []).map((q) => `${q.dx},${q.dy}`)), seen = new Set((d.pins ?? []).filter((q) => q.loc).map((q) => upper(q.loc)));
   const names = new Set((d.pins ?? []).map((q) => upper(q.name)));

@@ -30,7 +30,7 @@ begin
 end rtl;
 `;
 
-// the iCEBreaker's (#2511): BTN_N lights LED1 and the red LED (active low) while pressed, Button 1 the green LED and LED2
+// the iCEBreaker's (#2511): BTN_N lights led0 (LED2) and the red LED (active low) while pressed, Button 1 the green LED and led1 (LED3)
 const ICE = `library ieee; use ieee.std_logic_1164.all;
 entity ice is
   port (clk, btn_n : in std_logic; btn : in std_logic_vector(2 downto 0);
@@ -748,8 +748,9 @@ uiTest('#2481 the iCEBreaker drawn as the real board: its parts where they are, 
   assert.ok(g.power.x < MW * 0.06 && g.power.y > TOP && g.power.y < TOP + MH * 0.3, JSON.stringify(g.power));
   // the user button BTN_N on the left edge, under the USB
   assert.ok(g.btn_n.x < MW * 0.1 && g.btn_n.y > TOP + MH * 0.65, JSON.stringify(g.btn_n));
-  // the snap-off part, right of the main board: LED1 in the middle of LED2..LED5 in a cross, Button 1..3 in a column right of them
-  const led = [0, 1, 2, 3, 4].map((k) => g[`led${k}`]);
+  // the snap-off part, right of the main board: LED1 (led4: pin 26) in the middle of LED2..LED5 (led0, led1, led3,
+  // led2) in a cross, #10723, Button 1..3 in a column right of them
+  const led = [4, 0, 1, 3, 2].map((k) => g[`led${k}`]);
   assert.ok(led.every((l) => l.x > MW) && led[1].x < led[0].x && led[2].x > led[0].x && led[3].y < led[0].y && led[4].y > led[0].y);
   for (const k of [1, 2]) assert.ok(Math.abs(led[k].y - led[0].y) < 1, `LED${k + 1} beside LED1`);
   for (const k of [3, 4]) assert.ok(Math.abs(led[k].x - led[0].x) < 1, `LED${k + 1} over or under LED1`);
@@ -760,7 +761,7 @@ uiTest('#2481 the iCEBreaker drawn as the real board: its parts where they are, 
   assert.ok(xs.PMOD2[0] > MW * 0.8 && xs.PMOD2[0] < MW && xs.USB[0] < MW * 0.15);
   for (const t of ['iCEBreaker', 'PWR', 'UBUTTON', 'RGBLED', 'CDONE', 'CRESET', 'FLASH', '12MHz']) assert.ok(t in xs, t);
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
-  assert.deepEqual(await silkOf(page), ['LED1 (27)', 'Button 3', 'Button 2', 'Button 1']);
+  assert.deepEqual(await silkOf(page), ['Button 3', 'Button 2', 'Button 1']);
   // each control is what is at its centre
   assert.deepEqual(await unaimedControls(page, at.sel), []);
 });
@@ -769,17 +770,17 @@ uiTest('#2511 the iCEBreaker emulated: its PCF\'s pins, BTN_N active low, the re
   await emulatorOn(page, 'icebreaker', 'Emu-icebreaker-run', { files: { 'src/ice.vhd': ICE }, top: 'ice' });
   const leds = () => benchLeds(page, at.node);
   const settled = (want) => untilBenchLeds(page, at.node, (l) => JSON.stringify(l) === JSON.stringify(want), { what: `LEDs ${want}` });
-  // at rest: BTN_N released (high), so LED1 and the red LED dark; Button 1 released, so the green LED dark
+  // at rest: BTN_N released (high), so led0 and the red LED dark; Button 1 released, so the green LED dark
   await settled([0, 0, 0, 0, 0, 0, 0]);
-  // BTN_N held: LED1 and the red LED (LEDR_N = BTN_N, low) lit
+  // BTN_N held: led0 and the red LED (LEDR_N = BTN_N, low) lit
   await clickOnBoard(page, at.sel, 'btn_n', { hold: true });
   await settled([1, 0, 0, 0, 0, 1, 0]);
-  // Button 1 too: LED2 and the green LED
+  // Button 1 too: led1 and the green LED
   await clickOnBoard(page, at.sel, 'btn0', { hold: true });
   await settled([1, 1, 0, 0, 0, 1, 1]);
-  // the LEDs drawn: LED1 and R red, the others green
+  // the LEDs drawn: R red, LED2 (led0), LED3 (led1) and G green (LED1, the red one, dark)
   const colours = await page.eval((s) => Object.fromEntries(['led0', 'led1', 'ledr_n', 'ledg_n'].map((n) => [n, document.querySelector(`${s} [data-part="${n}"]`).getAttribute('class').match(/circ-bd-(red|green)\b/)?.[1] ?? null])), at.sel);
-  assert.deepEqual(colours, { led0: 'red', led1: 'green', ledr_n: 'red', ledg_n: 'green' });
+  assert.deepEqual(colours, { led0: 'green', led1: 'green', ledr_n: 'red', ledg_n: 'green' });
   // nothing of the board is left 'not emulated' (the red and green LEDs are): its note in the console (#8496)
   assert.ok(!(await page.consoleText()).split('\n').some((l) => /not emulated/.test(l)));
   assert.deepEqual(await leds(), [1, 1, 0, 0, 0, 1, 1]);
