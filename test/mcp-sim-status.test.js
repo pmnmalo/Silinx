@@ -118,4 +118,20 @@ test('#11307 Simulate Device and Simulate Bench: their own states, out of date b
   const s = await states(p);
   assert.equal(s.fpga, 'done: Done: no errors up to 1 ms, not finished');
   assert.equal(s['(bench)'], `out of date: Out of date: ${uno} changed since its last run`);
+  // a device renamed: its run told no more, in the data nor in the text, and Simulate Bench's out of date by the bench; taken off: the same
+  const bench = await P.readFile(p, 'bench.circ.json');
+  const kept = Object.keys(JSON.parse(await P.readFile(p, 'build/simulation.json')).runs).sort();
+  assert.deepEqual(kept, ['(bench)', 'fpga']);
+  const without = JSON.parse(bench);
+  without.parts = without.parts.filter(x => x.label !== 'fpga');
+  const renamed = JSON.parse(bench);
+  renamed.parts.find(x => x.label === 'fpga').label = 'other';
+  for (const [what, doc] of [['renamed', renamed], ['taken off', without]]) {
+    await P.writeFile(p, 'bench.circ.json', JSON.stringify(doc, null, 2));
+    const i = await info(p);
+    assert.deepEqual(Object.entries(i.data.simulations ?? {}).map(([k, x]) => [k, x.state]), [['(bench)', 'out of date']], what);
+    assert.equal(i.text.includes('Simulate Device ('), false, what);
+  }
+  await P.writeFile(p, 'bench.circ.json', bench);
+  assert.equal((await states(p)).fpga, s.fpga);
 });

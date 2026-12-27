@@ -2880,7 +2880,10 @@ Bench** too, a device's own row none:
   change undone is up to date again.
 - **Kept** in `build/simulation.json`, so the marks are there when the project is opened again. The MCP's `simulate` writes the
   same file, and the page shows its runs; `project_info` tells each state (`done`, `failed`, `out of date`): `simulationTree`'s
-  `state` and `simulations`. `try_it` and Try it mark nothing.
+  `state` and `simulations`, of the rows the tab has now. `try_it` and Try it mark nothing.
+- **A device renamed** starts with no marks: its test benches' and its Simulate Device's are gone until their next run, as a
+  test bench's own when it is renamed or moved to another place; Simulate Bench's is out of date, the bench changed. A device
+  taken off the bench has no row, and `project_info` does not tell its runs.
 
 Simulate Bench and Simulate Device open
 the bench's simulation view in a document of its own, `syssim:<file>`, in the document area (`web/js/bench-sim-open.js`):
