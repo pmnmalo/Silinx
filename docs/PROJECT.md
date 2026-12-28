@@ -1715,6 +1715,10 @@ other, the last one staying open. A process (Implement, a simulation) is no such
 left, and it is said. The commands that choose, make or leave a project themselves are not
 waited for; a command chosen while one of them runs is not done once another project is open, and is said.
 
+Closing or reloading the page cannot wait: the browser asks first (its own question) while a document is not saved, a command,
+an Undo or a Redo has begun to write the project and has not ended, or a save of the project's settings waits for the one before it
+(#11446). A command whose question is not answered yet has written nothing, and does not ask.
+
 ## A file an assistant writes whole
 
 A tool of the MCP that writes a whole file the assistant gives (`write_file`, `import_source`'s `replace`, a PNML net

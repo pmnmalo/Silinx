@@ -43,7 +43,7 @@ import { freshHdl, openAsm, openFsm, openPetri, openSch, openTt, openTtSchematic
 import { markStale, openMode, renderProcesses, saveAll, projectTool } from './processes.js';
 import { simList } from './bench-simulate-ui.js';
 import { ownBench as isOwnBench } from '/core/project-devices.js';
-import { inView, renderHierarchy, saveProjectJson, select, serialOp, setTop } from './design.js';
+import { inView, projectSavesQueued, renderHierarchy, saveProjectJson, select, serialOp, setTop } from './design.js';
 import { printActive, printable, refreshSteps, settingsItems, setupMenus, setupToolbar, showPalette } from './menus.js';
 import { runSimulation } from './viewers.js';
 import { noteCopy } from './clipboard.js';
@@ -517,7 +517,7 @@ async function boot() {
   // a copy made by the browser in a text editor (Ctrl+C, its context menu): the app's clipboard follows it, for
   // Edit ▸ Paste where the system clipboard cannot be read (#677)
   for (const ev of ['copy', 'cut']) addEventListener(ev, e => { const ed = docsState.active?.editor; if (ed && e.target.closest?.('.cm-editor') && ed.somethingSelected()) noteCopy(ed.getSelection()); }, true);
-  addEventListener('beforeunload', e => { if (docsState.docs.some(d => d.dirty)) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('beforeunload', e => { if (docsState.docs.some(d => d.dirty) || history.halfDone() || projectSavesQueued()) { e.preventDefault(); e.returnValue = ''; } });
   watchStale({ logWarning, confirmDlg });   // (a server of another version: a reload offered, #4754)
 
   updateTitle();

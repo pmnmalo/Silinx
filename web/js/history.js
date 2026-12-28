@@ -398,6 +398,9 @@ export function createHistory(api, hooks) {
     ended: () => cur?.end ?? pending ?? (waiting ? lineTail : chain),
     /** a command, an Undo or a Redo is writing (its changes to the open documents are not the user's edits) */
     busy: () => !!cur || applying > 0,
+    /** a command that has begun to write, an Undo or a Redo writing: a page closed now leaves it half done (#11446); not one
+     *  whose question is not answered yet */
+    halfDone: () => applying > 0 || (!!cur && (cur.files.size > 0 || cur.moves.length > 0)),
     /** nothing running nor finishing: an Undo now undoes the last step (one clicked while a command finishes waits for
      *  it, and undoes nothing if it changed nothing: a dialog cancelled, #4817) */
     settled: () => !cur && !finishing && !pending && applying === 0,
