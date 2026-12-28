@@ -1,6 +1,6 @@
 // UI: File Changed on Disk in a project shared live (#11393): never asked for what the live sharing itself wrote (an
-// editor's change written while the owner's save reads the file, or one told late), asked for another program's change at
-// the same moment; Load from Disk loads the file as it is when it is answered, for the owner and the editors. And a file
+// editor's change written while the owner's save reads the file), asked for another program's change at the same moment, a
+// text the sharing wrote before put back by it among them; Load from Disk loads the file as it is when it is answered, for the owner and the editors. And a file
 // read before a save of the page's own that ended meanwhile is never put over what it wrote, in a project not shared
 // (#11392). The exact warnings.
 import { before, after } from 'node:test';
@@ -107,23 +107,6 @@ uiTest('#11393 the owner\'s save reads the file between two editor\'s lines the 
   });
 });
 
-uiTest('#11393 a change told when the disk has what the sharing wrote last: nothing asked, the owner\'s text not saved yet kept and saved', E, async (page) => {
-  await shared(page, 'Told', async (ep) => {
-    await type(ep, END, '-- Rui\n');
-    await same(page, ep, 'Told', `${TOP}-- Rui\n`, 'Rui\'s line');
-    await page.eval(async (p) => {
-      const { applyChanges } = await import('/js/project-watch.js'), ed = window.Silinx.active.editor;
-      ed.setCursor({ line: 0, ch: 0 });
-      ed.replaceSelection('-- Ana\n');
-      window.__told = false;
-      applyChanges({ project: window.Silinx.project.name, changes: [{ path: p, kind: 'changed' }] }).then(() => { window.__told = true; });
-    }, P);
-    await until(async () => await asked(page) || await page.eval(() => window.__told), 'the change looked at');
-    assert.equal(await asked(page), false, 'nothing asked');
-    await same(page, ep, 'Told', `-- Ana\n${TOP}-- Rui\n`, 'both lines');
-  });
-});
-
 uiTest('#11393 the sharing saves the owner\'s text while a change told reads the file: the document, clean by then, is not reloaded with the text from before; every line kept, nothing asked', E, async (page) => {
   await shared(page, 'Silent', async (ep) => {
     // the sharing's read for Rui's line held; Ana types, and a change is told, its read of the file (without either line)
@@ -171,6 +154,27 @@ uiTest('#11393 the sharing saves the owner\'s text while a change told reads the
     assert.equal(await asked(page), false);
     await same(page, ep, 'Silent', `-- Ana\n${TOP}-- Rui\n`, 'both lines');
     assert.doesNotMatch(await page.consoleText(), /reloaded: changed/);
+  });
+});
+
+uiTest('#11393 a text the sharing wrote, changed by another program, then put back by it: another program\'s change, asked about and not written over', E, async (page) => {
+  await shared(page, 'Back', async (ep) => {
+    const wrote = `${TOP}-- Rui\n`, theirs = `${TOP}-- outside\n`;
+    await type(ep, END, '-- Rui\n');
+    await same(page, ep, 'Back', wrote, 'Rui\'s line');
+    await writeWs(env, 'Back', P, theirs);
+    await same(page, ep, 'Back', theirs, 'the other program\'s');
+    for (const answer of ['Load from Disk', 'Keep the Editor\'s']) {
+      await type(page, 0, '-- Ana\n');
+      await writeWs(env, 'Back', P, wrote);
+      assert.equal(await page.waitDialog(TITLE), TITLE);
+      assert.equal(await readWs(env, 'Back', P), wrote, 'not written over');
+      await page.dialogButton(answer);
+      await page.waitNoDialog();
+      await same(page, ep, 'Back', answer === 'Load from Disk' ? wrote : `-- Ana\n${theirs}`, answer);
+      await writeWs(env, 'Back', P, theirs);
+      await same(page, ep, 'Back', theirs, 'the other program\'s again');
+    }
   });
 });
 

@@ -272,7 +272,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
     clearTimeout(d._autosave);
     const save = d.save;
     d.save = null;
-    let keep, mineOnly = false, asked = ed?.getValue();
+    let keep, asked = ed?.getValue();
     try {
       // (a project shared live, #9516: the editors' changes received are written first, with what the other program wrote:
       // what is left to choose, if anything, is asked; those that come from here on, after the answer: collab-share.js's held)
@@ -282,10 +282,6 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
         text = await readNow(d, path).catch(() => text);
         if (left()) return;
         if (ed.getValue() === text) { ed.markClean(); setDirty(d, false); return; }
-        // (what this page wrote last there, the sharing's write of an editor's change: the shared text has it, and any other
-        // program's change it was merged with; nothing to choose, #11393)
-        mineOnly = textTag(text) === api.ownTag?.(S.project.name, path);
-        if (mineOnly) return;
         asked = before;
       }
       keep = await askKeep(path, gone, where);
@@ -294,7 +290,7 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
       // (the disk's as it is at the answer, not as it was read for the question: a line written there meanwhile is in it,
       // #11393; deleted meanwhile: told next)
       if (!keep && !gone && !left()) text = await readNow(d, path).catch(() => text);
-    } finally { d.save = save; if (mineOnly) setDirty(d, d.dirty, { user: false }); }   // (its autosave asked again)
+    } finally { d.save = save; }
     if (left()) return;
     if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); d._keptOver = text; letGo(d); await keepEditors(d); return; }
     d.dirty = false;
