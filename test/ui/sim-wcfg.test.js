@@ -189,9 +189,9 @@ async function simulated(page, bench) {
 }
 
 // an object of the Objects panel (of the instance chosen in the hierarchy; null: the top's, shown first) checked or
-// unchecked: its wave added or removed
+// unchecked: its wave added or removed (an instance's row says its module too, `uut : digital_clock`, #11282)
 const objectBox = (page, inst, obj) => page.eval(async (i, o) => {
-  if (i) [...document.querySelectorAll('span.lbl')].find((x) => x.textContent.trim() === i && x.getClientRects().length).closest('.row').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+  if (i) [...document.querySelectorAll('span.lbl')].find((x) => x.textContent.trim().split(' : ')[0] === i && x.getClientRects().length).closest('.row').click();
   const row = () => [...document.querySelectorAll('table.isim-objs tr')].find((tr) => tr.querySelector('td:nth-child(2)')?.textContent.trim() === o);
   for (let k = 0; !row() && k < 40; k++) await new Promise((r) => setTimeout(r, 50));
   if (!row()) throw new Error(`no object ${o}: ${[...document.querySelectorAll('table.isim-objs tr')].map((tr) => tr.textContent.trim()).join(' | ')}`);
