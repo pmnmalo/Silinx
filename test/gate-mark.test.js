@@ -6,6 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { scratchEnv, POSIX_ONLY } from './server-helpers.js';
 import { gitAuthor } from './git-env.js';
@@ -173,5 +174,44 @@ test('two projects in the workspace\'s repository: all untrusted till the gate r
     const said = await open('B');
     assert.match(said, /Project "A": Pull stopped halfway \(.*A\/bad\.vhd.*\)/);
     assert.deepEqual([await all(), fs.existsSync(mark(many))], [{ A: false, B: false, C: false, D: true, E: true }, false]);
+  } finally { process.env.SILINX_WORKSPACE = own; }
+});
+
+test('regression: a mark of another computer, on one shared folder, is of a command that may be under way: untrusted meanwhile, never settled nor removed by an opening here, whatever has come so far; gone once that command ends', async () => {
+  const { dir } = await pair('Shared');
+  const status = createHash('sha256').update(sh(dir, 'status', '--porcelain=v1', '-z', '--untracked-files=all')).digest('hex');
+  const m = JSON.stringify({ version: 1, op: 'pull', before: sh(dir, 'rev-parse', 'HEAD').trim(), had: ['shared'], status, pid: process.pid, host: 'another-computer', time: Date.now() });
+  fs.writeFileSync(mark(dir), m);
+  // (its pull still fetching: no file has come)
+  const said = 'WARNING: Project "Shared": a Pull that another computer began may be under way: untrusted until it ends, or until you trust it again.';
+  assert.deepEqual([await trusted('Shared'), await open('Shared'), await trusted('Shared')], [false, said, false]);
+  assert.equal(fs.readFileSync(mark(dir), 'utf8'), m);
+  // (then its files come)
+  fs.writeFileSync(path.join(dir, 'bad.vhd'), 'x\0');
+  assert.deepEqual([await trusted('Shared'), await open('Shared')], [false, said]);
+  await assert.rejects(G.gitPull('Shared'), { message: 'a git command of Silinx that another computer began may be under way in this repository', status: 409 });
+  assert.equal(fs.readFileSync(mark(dir), 'utf8'), m);
+  fs.rmSync(mark(dir));
+  assert.deepEqual([await trusted('Shared'), await open('Shared')], [true, null]);
+});
+
+test('a mark of another computer that never ends: the project trusted by the user, the mark kept; the next command there runs, and leaves untrusted the others of its repository', async () => {
+  const own = process.env.SILINX_WORKSPACE, many = path.join(tmp, 'left'), bare = path.join(tmp, 'left.git');
+  fs.mkdirSync(many); fs.mkdirSync(bare);
+  process.env.SILINX_WORKSPACE = many;
+  try {
+    for (const n of ['A', 'B']) await P.createProject({ name: n, template: 'gates-fpga' });
+    sh(bare, 'init', '--quiet', '--bare', '-b', 'main');
+    sh(many, 'init', '--quiet', '-b', 'main'); sh(many, 'add', '--all', '.'); sh(many, 'commit', '--quiet', '-m', 'Two');
+    sh(many, 'remote', 'add', 'origin', bare); sh(many, 'push', '--quiet', '-u', 'origin', 'main');
+    const text = JSON.stringify({ version: 1, op: 'pull', before: sh(many, 'rev-parse', 'HEAD').trim(), had: ['a', 'b'], status: 'x', pid: 1, host: 'another-computer', time: 0 });
+    fs.writeFileSync(mark(many), text);
+    const all = async () => [await trusted('A'), await trusted('B')];
+    assert.deepEqual(await all(), [false, false]);
+    await P.trustProject('A');
+    assert.deepEqual([await all(), await open('A'), fs.readFileSync(mark(many), 'utf8')], [[true, false], null, text]);
+    await assert.rejects(G.gitPull('B'), { status: 409 });
+    assert.equal((await G.gitPull('A')).upToDate, true);
+    assert.deepEqual([await all(), fs.existsSync(mark(many))], [[true, false], false]);
   } finally { process.env.SILINX_WORKSPACE = own; }
 });

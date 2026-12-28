@@ -3,6 +3,8 @@
 // writes them, removed once the gate and the trust marks are done (server/git.js gatePulled, broughtUntrusted). A server
 // stopped in between leaves it: the repository's projects are untrusted while it is there (server/projects.js), and the next opening of one
 // runs the gate over what the command brought, and marks untrusted what the gate would have refused.
+//   A command that may be under way still (another computer's, on a shared folder; one an hour old) is not known to have
+// ended: untrusted meanwhile, its mark left to it, never settled by an opening here.
 //   A command under way, in this process or another, is no stop: nothing changes for it. The user who trusts a project whose
 //   mark is still there (one that cannot be removed) trusts it with that mark: kept in the configuration folder, for that
 //   project and that very mark only.
@@ -16,7 +18,7 @@ import crypto from 'node:crypto';
 import * as P from './projects.js';
 import { configRecords, recordsByProject } from './config-records.js';
 import { folderKey } from './trust-store.js';
-import { gateStopped, gateNote } from '../core/gate-mark.js';
+import { gateStopped, gateUnsure, gateNote } from '../core/gate-mark.js';
 
 const NAME = 'silinx-gate.json';
 const running = new Set();   // (the repositories this process has a command under way in: their marks' files)
@@ -51,12 +53,12 @@ export async function gatePending(dir) {
 }
 
 /** The user trusts the project of the folder `dir` (Trust Project): with the mark still there too, removed when no other
- *  project is in its repository. */
+ *  project is in its repository and its command has ended. */
 export async function acceptGate(dir) {
   for (const top of [dir, path.dirname(dir)]) {
     const f = await markOf(top), text = f && await fsp.readFile(f, 'utf8').catch(e => (e.code === 'ENOENT' ? null : ''));
     if (text == null || running.has(f) || underWay(parsed(text))) continue;
-    if (top === dir && await fsp.rm(f, { force: true }).then(() => true, () => false)) continue;
+    if (top === dir && stateOf(parsed(text)) === 'ended' && await fsp.rm(f, { force: true }).then(() => true, () => false)) continue;
     await accepted.change(s => { s.projects[folderKey(dir)] = hash(text); });
   }
 }
@@ -81,11 +83,18 @@ function parsed(text) {
   return ok ? m : {};
 }
 const readMark = async f => { try { return parsed(await fsp.readFile(f, 'utf8')); } catch (e) { return e.code === 'ENOENT' ? null : {}; } };
-// (another process's command, under way: git's longest one takes minutes)
-function underWay(m) {
-  if (!m || m.host !== os.hostname() || !Number.isInteger(m.pid) || m.pid === process.pid || !(Date.now() - m.time < 60 * 60 * 1000)) return false;
-  try { process.kill(m.pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+// the command of a mark: 'running' in another process, 'ended', or 'unsure': another computer's, whose processes are not
+// seen here, or one of an hour ago whose process's number is still used (git's longest one takes minutes)
+function stateOf(m) {
+  if (!m || m.version !== 1) return 'ended';
+  if (m.host !== os.hostname() || !Number.isInteger(m.pid)) return 'unsure';
+  if (m.pid === process.pid) return 'ended';
+  try { process.kill(m.pid, 0); } catch (e) { if (e.code !== 'EPERM') return 'ended'; }
+  return Date.now() - m.time < 60 * 60 * 1000 ? 'running' : 'unsure';
 }
+const underWay = m => stateOf(m) === 'running';
+// (the mark `text` only: never one another computer has made since)
+const removeMark = async (f, text) => { if (await fsp.readFile(f, 'utf8').catch(() => null) === text) await fsp.rm(f, { force: true }); };
 
 /** Before a command that writes files in the repository of the project `name`, and before its projects' trust is looked at
  *  (server/git.js keepTrust): a mark a stop left settled first; refused while another command is under way. */
@@ -94,7 +103,11 @@ export async function gateReady(name, repo) {
   if (!f) return;
   const m = await readMark(f);
   if (running.has(f) || underWay(m)) throw new (await import('./git.js')).GitError('another git command of Silinx is under way in this repository', 'Try again once it is done.', 409);
-  if (m) await settleGate(name, repo);
+  if (!m) return;
+  // (the user who trusted this project with that mark there says it has ended: what it brought to the others is not known)
+  const unsure = stateOf(m) === 'unsure', text = unsure && await fsp.readFile(f, 'utf8').catch(() => '');
+  if (unsure && !isAccepted(P.projectDir(name), text)) throw new (await import('./git.js')).GitError('a git command of Silinx that another computer began may be under way in this repository', 'Try again once it is done; if it was stopped, Trust Project first.', 409);
+  await settleGate(name, repo, { ended: true });
 }
 
 /** fn() run, a git command `op` that brings files into the repository `repo`, its gate and its trust marks (`had`: the
@@ -110,13 +123,14 @@ export async function gateMarked(repo, op, had, fn) {
   running.add(file);
   try {
     const m = { version: 1, op, before: await headOf(repo), had: [...had], status: hash(await statusOf(repo)), pid: process.pid, host: os.hostname(), time: Date.now() };
-    try { await P.writeAtomic(file, `${JSON.stringify(m)}\n`); } catch (e) { throw refused(e.code || e.message); }
+    const text = `${JSON.stringify(m)}\n`;
+    try { await P.writeAtomic(file, text); } catch (e) { throw refused(e.code || e.message); }
     let out;
     try { out = await fn(); } catch (e) {
-      if (await untouched(repo, m).catch(() => false)) await fsp.rm(file, { force: true });
+      if (await untouched(repo, m).catch(() => false)) await removeMark(file, text);
       throw e;
     }
-    await fsp.rm(file, { force: true });
+    await removeMark(file, text);
     return out;
   } finally { running.delete(file); }
 }
@@ -125,7 +139,7 @@ export async function gateMarked(repo, op, had, fn) {
 async function touched(repo, name, m) {
   if (repo.root !== 'workspace') return [name];
   const all = (await P.listProjects()).map(p => p.name);
-  if (m.before === undefined) return all;
+  if (m.before === undefined || stateOf(m) === 'unsure') return all;
   const head = await headOf(repo), files = (await statusOf(repo)).split('\0').map(l => l.replace(/^.. /, ''));
   if (head && head !== m.before) {
     const r = await git(repo, m.before ? ['diff', '-z', '--name-only', m.before, head] : ['ls-files', '-z']);
@@ -139,18 +153,22 @@ async function touched(repo, name, m) {
 /** What a command that a stop left halfway in the repository of the project `name` brought, through the gate: what the gate
  *  leaves out taken out of the folder; when it refuses a file, or what came cannot be told (a merge half made, the files half
  *  written), the projects it changed are untrusted, no commit and no file of theirs undone (the user's own may be among
- *  them). -> the lines the console says. The mark goes last: a failure on the way leaves the projects untrusted. */
-export async function settleGate(name, repo = null) {
+ *  them). One not known to have ended is left as it is, unless the user says it has (`ended`): the projects the user did
+ *  not trust with it are then untrusted. -> the lines the console says. The mark goes last: a failure on the way leaves the projects untrusted. */
+export async function settleGate(name, repo = null, { ended = false } = {}) {
   if (!repo && !await gatePending(P.projectDir(name))) return [];
   const G = await import('./git.js');
   repo ??= await G.needRepo(name);
   const file = await markOf(repo.top), text = await fsp.readFile(file, 'utf8').catch(e => { if (e.code === 'ENOENT') return null; throw e; });
   const m = text === null ? null : parsed(text);
   if (!m || running.has(file) || underWay(m)) return [];
+  const unsure = stateOf(m) === 'unsure';
+  if (unsure && !ended) return isAccepted(P.projectDir(name), text) ? [] : [gateUnsure(name, m.op)];
   running.add(file);
   try {
     let why = null, warnings = [];
-    if (m.before === undefined) why = 'its mark cannot be read';
+    if (unsure) why = 'another computer began it';
+    else if (m.before === undefined) why = 'its mark cannot be read';
     else if (await merging(repo)) why = 'its merge is not finished';
     else if (await headOf(repo) === m.before) { if (!await untouched(repo, m)) why = 'the project\'s files are not those of before it'; } else {
       let refused = false;
@@ -164,7 +182,7 @@ export async function settleGate(name, repo = null) {
     // (one whose own mark cannot be written: this one stays for it)
     let kept = true;
     for (const n of names) await P.keepTrustInRepo(n, repo.root, { fromOutside: true }).catch(() => { kept = false; });
-    if (kept) await fsp.rm(file, { force: true });
+    if (kept) await removeMark(file, text);
     return [...names.map(n => gateStopped(n, m.op ?? 'pull', why)), ...warnings.map(gateNote)];
   } finally { running.delete(file); }
 }

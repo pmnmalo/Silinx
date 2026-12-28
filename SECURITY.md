@@ -174,7 +174,9 @@ read that user's files has the server too.
   says; a project a pull brings into the workspace's repository is untrusted. On a hosted server git uses the server
   account's credentials: `SILINX_GIT=off` turns git off. A Pull, a Merge Branch… and a Switch Branch… leave a mark in the
   repository's `.git` until what they brought has passed the import gate: a server stopped in between leaves its projects
-  untrusted, and the next opening runs the gate, a project with a file it refuses staying untrusted (`server/gate-mark.js`).
+  untrusted, and the next opening runs the gate, a project with a file it refuses staying untrusted; one that
+  another computer began, on a shared folder, is never settled here: untrusted until it ends, or until the user trusts the
+  project (`server/gate-mark.js`).
 - Git in the browser edition (#3196, `core/git-rest.js`, `web/js/git-browser.js`): no git, GitHub's REST API only
   (api.github.com, which the page's Content-Security-Policy allows). The sign-in is OAuth's device flow with the public
   client ID of Silinx's GitHub OAuth App and no secret, through Silinx's relay (`relay/github-device-flow`, a Cloudflare

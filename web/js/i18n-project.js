@@ -142,6 +142,8 @@ export const PROJECT_PT_PATTERNS = [
   // (a git command stopped before its files passed the import gate: core/gate-mark.js)
   [/^WARNING: Project "([^"]+)": (Pull|Merge Branch|Switch Branch) stopped halfway \((.+)\): untrusted until you trust it again\.$/,
     (_, p, op, why) => `WARNING: Projeto "${p}": ${op} parou a meio (${why}): sem confiança até voltar a confiar nele.`],
+  [/^WARNING: Project "([^"]+)": a (Pull|Merge Branch|Switch Branch) that another computer began may be under way: untrusted until it ends, or until you trust it again\.$/,
+    (_, p, op) => `WARNING: Projeto "${p}": um ${op} que outro computador começou pode estar a decorrer: sem confiança até acabar, ou até voltar a confiar nele.`],
   // (a move that failed, undone, #7925: core/project-open.js moveIntoFolder)
   [/^ERROR: Project "(.+)": its files not moved into its device's folder, (\S+)\/ \((.+)\): left as they were, its version before kept\.$/, 'ERROR: Projeto "$1": os seus ficheiros não foram movidos para a pasta do seu dispositivo, $2/ ($3): ficaram como estavam, guardada antes a sua versão.'],
   [/^ERROR: Project "(.+)": its files not moved into its device's folder, (\S+)\/ \((.+?)\): not all put back, (.+), its version before kept\.$/, 'ERROR: Projeto "$1": os seus ficheiros não foram movidos para a pasta do seu dispositivo, $2/ ($3): nem tudo foi reposto, $4, guardada antes a sua versão.'],
