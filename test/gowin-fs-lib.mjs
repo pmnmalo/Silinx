@@ -1,7 +1,12 @@
 // A Gowin .fs read back, for the tests of where Silinx departs from Apicula 0.32 (#11453, #11455, #11456): its lines to the
 // device's fuses, written apart from Silinx's gowin_pack (of its modules only chipdb.js, which decodes Apicula 0.32's database),
 // so that a test compares what the .fs says with the database, not Silinx's writer with itself. The GW1N's and GW2A's, whose
-// lines are the fuses' rows; not the GW5A's, whose lines are the columns.
+// lines are the fuses' rows; of the GW5A's, whose lines are the columns, only the pins' fuses (#11466, at the end).
+import { ATTRIDS } from '../packages/silinx-fpga/src/fpga/gowin/attrids.js';
+import { loadChipdb } from '../packages/silinx-fpga/src/fpga/gowin/chipdb.js';
+import { installedPackageFile } from '../packages/silinx-fpga/src/nextpnr-gowin-node.js';
+import { apyculaDatabase } from '../packages/silinx-fpga/src/fpga/gowin/gowin-files.js';
+import { gowinResourcePart } from '../packages/silinx-fpga/src/nextpnr-gowin-io.js';
 
 /** A .fs's fuses: { rows: the lines after the header as arrays of 0 / 1, left to right; grid: how many of them are the tiles' }. */
 export function readFs(text, db) {
@@ -59,24 +64,68 @@ export function withoutAttribute(db, info, tables, attr, val) {
 /** A .fs with more of a tile's fuses set ("row,col"), its lines' CRC (CRC-16/ARC) and the footer's checksum (the tiles' fuses in
  *  bytes, summed as 16-bit words) made again. */
 export function withFuses(text, db, row, col, fuses) {
-  const lines = Buffer.from(text).toString('latin1').split('\n'), y0 = offset(db, 'y', row - 1), x0 = offset(db, 'x', col - 1), h = db.cmd_hdr.length;
-  const width = Math.ceil(db.width / 8) * 8;
-  for (const f of fuses) {
-    const [y, x] = f.split(',').map(Number), at = h + y0 + y, l = [...lines[at].slice(0, width)];
-    l[width - 1 - (x0 + x)] = '1';
+  const y0 = offset(db, 'y', row - 1), x0 = offset(db, 'x', col - 1);
+  return withBits(text, db.cmd_hdr.length, db.height, db.width, fuses.map(f => f.split(',').map(Number)).map(([y, x]) => [y0 + y, x0 + x]));
+}
+// the text with more bits set, [line of the grid, bit of the line] each: `count` lines of `bits` bits after the header's `h`
+function withBits(text, h, count, bits, set) {
+  const lines = Buffer.from(text).toString('latin1').split('\n'), width = Math.ceil(bits / 8) * 8, bytes = s => s.match(/.{8}/g).map(b => parseInt(b, 2));
+  const by = new Map();
+  for (const [line, bit] of set) by.set(line, [...by.get(line) ?? [], bit]);
+  for (const [line, own] of by) {
+    const l = [...lines[h + line].slice(0, width)];
+    for (const bit of own) l[width - 1 - bit] = '1';
     // (before the first line, the header's commands after its first three but D2; before another, the six bytes FF of the last)
-    const bytes = s => s.match(/.{8}/g).map(b => parseInt(b, 2)), first = lines.slice(3, h).map(bytes).filter(b => b[0] !== 0xD2).flat();
+    const before = line ? new Array(6).fill(0xFF) : lines.slice(3, h).map(bytes).filter(b => b[0] !== 0xD2).flat();
     let crc = 0;
-    for (const b of [...(at === h ? first : new Array(6).fill(0xFF)), ...bytes(l.join(''))]) {
+    for (const b of [...before, ...bytes(l.join(''))]) {
       crc ^= b;
       for (let i = 0; i < 8; i++) crc = crc & 1 ? (crc >> 1) ^ 0xA001 : crc >> 1;
     }
-    lines[at] = `${l.join('')}${[crc & 0xFF, crc >> 8].map(b => b.toString(2).padStart(8, '0')).join('')}${'1'.repeat(48)}`;
+    lines[h + line] = `${l.join('')}${[crc & 0xFF, crc >> 8].map(b => b.toString(2).padStart(8, '0')).join('')}${'1'.repeat(48)}`;
   }
-  const grid = lines.slice(h, h + db.height).map(l => l.slice(width - db.width, width)).join('');
+  const grid = lines.slice(h, h + count).map(l => l.slice(width - bits, width)).join('');
   let sum = 0;
   for (let i = 0; i < grid.length; i += 16) sum = (sum + parseInt(grid.slice(i, i + 16).padEnd(16, '0'), 2)) & 0xFFFF;
-  const at = lines.findIndex((l, i) => i > h && l.startsWith('00001010') && l.length === 64);
+  const at = lines.findLastIndex(l => l.startsWith('00001010') && l.length === 64);
   lines[at] = lines[at].slice(0, 48) + sum.toString(2).padStart(16, '0');
   return lines.join('\n');
+}
+
+/** The GW5A-25A's database. */
+export const gw5aDatabase = async () => loadChipdb(await apyculaDatabase(i => installedPackageFile('@yowasp/nextpnr-himbaechel-gowin', gowinResourcePart(i)), 'GW5A-25A'));
+
+// Apicula's numbers (attrids.py) of what its gowin_pack 0.32 gives an unused configuration pin of the GW5A at LVCMOS33: IO_TYPE,
+// BANK_VCCIO 3.3, OPENDRAIN off, DRIVE 8, DRIVE_LEVEL 8, and by the pin's functions its input buffer, its pull or its output
+const id = (k, v) => `${ATTRIDS.iob.ids[k]},${ATTRIDS.iob.vals[v]}`;
+const UNUSED = [id('IO_TYPE', 'LVCMOS33'), id('BANK_VCCIO', '3.3'), id('OPENDRAIN', 'OFF'), id('DRIVE', '8'), id('DRIVE_LEVEL', '8')];
+const INPUT = pull => [id('PADDI', 'PADDI'), id('PULLMODE', pull)];
+const unusedOf = cfg => [...UNUSED, ...(cfg.some(c => c === 'TDO' || c === 'DOUT') ? [id('TO', 'INV'), id('ODMUX_1', '1'), id('PULLMODE', 'UP')]
+  : cfg.some(c => /^(RDWR(_B)?|PUDC_B)$/.test(c)) ? INPUT('DOWN') : cfg.some(c => /^(D(0[89]|[12]\d|3[01])|INITDLY[01])$/.test(c)) ? INPUT('NONE') : INPUT('UP'))];
+
+/** The fuses the database gives a GW5A's pin ("IOT6A") for attributes by name ({ DRIVE: '8' }), in the fuses' map: [row, column] each. */
+export const pinFuses = (db, name, attrs) => fusesOf(db, name, Object.entries(attrs).map(([k, v]) => id(k, v)));
+/** Those Apicula 0.32's gowin_pack gives it when it is not used; none to a pin with no configuration function. */
+export const unusedPinFuses = (db, name) => (db.io_cfg.has(name) && db.pin_bank.has(name) && !/^IOR4[AB]$/.test(name) ? fusesOf(db, name, unusedOf(db.io_cfg.get(name))) : []);
+function fusesOf(db, name, pairs) {
+  const [, side, n, ab] = /^IO([TBLR])(\d+)([AB])$/.exec(name), k = Number(n) - 1;
+  const [row, col] = { T: [0, k], B: [db.rows - 1, k], L: [k, 0], R: [k, db.cols - 1] }[side];
+  const [dr, dc] = db.tileAt(row, col).get('bels').get(`IOB${ab}`).get('fuse_cell_offset') || [0, 0];
+  const codes = new Set(pairs.map(p => db.logicinfo.get('IOB').get(p)).filter(Boolean)), out = [];
+  for (const [key, fuses] of db.longval.get(db.grid[row + dr][col + dc]).get(`IOB${name === 'IOR3B' ? 'A' : ab}`)) {
+    if (key.split(',').map(Number).every(c => (c < 0 ? !codes.has(-c) : !c || codes.has(c)))) out.push(...fuses);
+  }
+  return out.map(([y, x]) => [offset(db, 'y', row + dr) + y, offset(db, 'x', col + dc) + x]);
+}
+
+/** The names of the pins a routed design of the GW5A uses (its JSON's text). */
+export const usedPins = (routed, db) => Object.values(JSON.parse(routed).modules.top.cells).filter(c => /^(IBUF|OBUF|TBUF|IOBUF)$/.test(c.type)).map(c => {
+  const [, x, y, ab] = /^X(\d+)Y(\d+)\/IOB([AB])$/.exec(c.attributes.NEXTPNR_BEL);
+  return `IO${+y === 0 ? `T${+x + 1}` : +y === db.rows - 1 ? `B${+x + 1}` : +x === 0 ? `L${+y + 1}` : `R${+y + 1}`}${ab}`;
+});
+
+/** A GW5A's .fs as Apicula 0.32's gowin_pack writes it: the used pins with an unused pin's fuses too (#11466). Its lines are the columns. */
+export async function asApicula032(text, routed) {
+  const db = await gw5aDatabase();
+  return withBits(text, db.cmd_hdr.length, db.width, db.height, usedPins(routed, db).flatMap(p => unusedPinFuses(db, p)).map(([y, x]) => [x, y]));
 }

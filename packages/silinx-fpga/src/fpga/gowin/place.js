@@ -247,6 +247,13 @@ function iobAttrs(ctx, iob, inBank) {
 }
 
 /** The I/O banks' standards and the I/O buffers' fuses; then the configuration pins' (place's last part). */
+// a drive asked for that the GW5A has no fuses for at its standard (24 mA at LVCMOS33, a Tang Nano's), refused, never written as none (#11466)
+function knownDrive({ db, device }, name, { IO_TYPE, DRIVE }, ttyp, table) {
+  const codeOf = (k, v) => db.logicinfo.get('IOB').get(`${ATTRIDS.iob.ids[k]},${ATTRIDS.iob.vals[v]}`), std = codeOf('IO_TYPE', IO_TYPE);
+  const records = [...db.longval.get(ttyp).get(table).keys()].map(k => k.split(',').map(Number)).filter(k => k.includes(std));
+  const has = ['2', '4', '6', '8', '12', '16', '20', '24'].filter(d => records.some(k => k.includes(codeOf('DRIVE', d))));
+  if (has.length && !has.includes(DRIVE)) throw new Error(`gowin_pack: ${name}: the ${device} has no DRIVE=${DRIVE} at ${IO_TYPE}: ${has.join(', ')} (mA)`);
+}
 function ioBanks(ctx) {
   const { db } = ctx;
   let inBank = {};
@@ -275,7 +282,7 @@ function ioBanks(ctx) {
     if (!vccio) iostd = GW5A.has(ctx.device) ? 'LVCMOS33' : 'LVCMOS12';
     if (!('BANK_VCCIO' in inBank)) inBank.BANK_VCCIO = VCC_IOS[iostd];
     ctx.banks.get(bank).iostd = iostd;
-    for (const [, iob] of ios) {
+    for (const [name, iob] of ios) {
       const [row, col, idx] = iob.pos, gw5 = GW5A.has(ctx.device);
       const [io, b, lvds] = iobAttrs(ctx, iob, inBank);
       const base = iob.flags.mode.replace(/^[TE]LVDS_/, '');
@@ -295,6 +302,7 @@ function ioBanks(ctx) {
           else if (base === 'IBUF' && iob.flags.HCLK_PAIR) addAttrVal(db, 'IOB', ioAttrs, ATTRIDS.iob.ids.IOB_UNKNOWN67, ATTRIDS.iob.vals.UNKNOWN266);
         }
         const [fr, fc, fttyp, fidx] = iobFuseCell(ctx, row, col, iobIdx);
+        if (gw5 && iob.attrs.DRIVE && ['OBUF', 'IOBUF', 'TBUF'].includes(iob.flags.mode)) knownDrive(ctx, name, atr, fttyp, `IOB${fidx}`);
         setBits(ctx.tilemap.get(`${fr},${fc}`), longvalFuses(db, fttyp, ioAttrs, `IOB${fidx}`));
         if (idx === 'B' || !lvds) break;
       }
@@ -308,10 +316,11 @@ function ioBanks(ctx) {
     setBits(ctx.tilemap.get(`${brow},${bcol}`), [...bankFuses(db, ttyp, bankAttrs, 'BANK', bank), ...bankIoFuses(db, ttyp, bankAttrs)]);
   }
   // the pins of the configuration (db.io_cfg) the design does not use: their bank's standard; a bank no I/O uses at 1.8 V
-  // (the used ones, a differential pair's B too, have their own fuses alone, #11460: Apicula 0.32's gowin_pack adds an unused pin's;
-  // the GW5A's as Apicula's still, where it is every used pin that has them)
+  // (the used ones, a differential pair's B too, have their own fuses alone, #11460, #11466: Apicula 0.32's gowin_pack adds an unused pin's;
+  // the GW5A's other input that an HCLK's clock input sets fuses of is no pin the design uses)
   const used = new Set();
-  if (!GW5A.has(ctx.device)) for (const ios of ctx.ioBels.values()) for (const { pos: [row, col, idx], flags } of ios.values()) {
+  for (const ios of ctx.ioBels.values()) for (const { pos: [row, col, idx], flags } of ios.values()) {
+    if (flags.HCLK_PAIR) continue;
     used.add(`${row},${col},${idx}`);
     if (/^[TE]LVDS_/.test(flags.mode)) used.add(`${row},${col},B`);
   }
