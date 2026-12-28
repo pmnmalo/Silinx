@@ -268,7 +268,7 @@ which runs the Silinx toolchain alone, has no Toolchain Settings; its *About Sil
 | The launcher says **Node.js is not installed** | Install it (Step 1). Then close the window and double-click the launcher again. |
 | Browser: **"This site can't be reached"** | The Silinx window was closed: double-click the launcher again. |
 | **"Port 8642 is used by another program"** | Another program uses that port. Open a terminal in the `silinx` folder and run `node bin/silinx.js serve --port 8643 --open`. |
-| Console: **"the Silinx server is not running"** | Same as above: start Silinx again. Your unsaved changes are saved as soon as it is back. |
+| Console: **"the Silinx server is not running"** | Same as above: start Silinx again. Its page opens in a new tab; a tab left open goes on by itself, and its unsaved changes are saved (if the console says that **the server was started again**, open the address it shows in this browser). |
 | macOS: the `.command` file **opens in a text editor** | Right-click it ▸ Open With ▸ Terminal. |
 | The window flashes and closes | Open a terminal in the `silinx` folder and run `node bin/silinx.js serve --open` to read the message. |
 

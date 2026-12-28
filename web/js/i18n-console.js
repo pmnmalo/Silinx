@@ -77,6 +77,8 @@ export const CONSOLE_PT = {
   'Analyze Design Using the Logic Analyzer: the design has no top module that elaborates: correct it first (Check Syntax).': 'Analisar o Projeto com o Analisador Lógico: o projeto não tem um módulo de topo que elabore: corrija-o primeiro (Verificar Sintaxe).',
   'Logic analyzer: arming the capture on the board…': 'Analisador lógico: a armar a captura na placa…',
   'View the Last Capture: no capture yet: Analyze Design Using the Logic Analyzer first.': 'Ver a Última Captura: ainda não há captura: primeiro Analisar o Projeto com o Analisador Lógico.',
+  'the Silinx server is not running (start it with: node bin/silinx.js serve)': 'o servidor do Silinx não está a correr (inicie-o com: node bin/silinx.js serve)',
+  'the Silinx server was started again: open the address it shows in this browser, in another tab, and this page goes on by itself': 'o servidor do Silinx foi iniciado de novo: abra neste navegador, noutro separador, o endereço que ele mostra, e esta página continua por si',
   'the Silinx toolchain, in the browser (no Xilinx tool)': 'o toolchain do Silinx, no navegador (nenhuma ferramenta Xilinx)',
   'Sources changed since the last implementation run: processes marked out of date.': 'As fontes mudaram desde a última implementação: processos marcados como desatualizados.',
   'the project has no UCF: the ports are not connected to the board (use I/O Pin Planning).': 'o projeto não tem UCF: os portos não estão ligados à placa (use o Planeamento de Pinos de E/S).',

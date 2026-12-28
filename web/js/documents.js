@@ -132,8 +132,11 @@ export async function flushDoc(doc, opts) {
   } catch (e) {
     // keep the changes and retry; report once until it works again
     // (its file changed outside, #9301: told at the same time, the question which to keep coming)
-    if (!doc._saveFailed && !doc._diskHeld) uiLog(`ERROR: cannot save ${doc.path || doc.title}: ${e.message}. Your changes are kept and saved as soon as it is possible again.`, 'err');
-    doc._saveFailed = true;
+    // (its first save, its module not loaded yet: the server not there, not a fault of the page's, #11445)
+    if (api.notRunning && /dynamically imported module|module script failed/i.test(e.message)) e.message = api.notRunning;
+    // (another reason: said too, #11445: the server not running, then started again)
+    if (doc._saveFailed !== e.message && !doc._diskHeld) uiLog(`ERROR: cannot save ${doc.path || doc.title}: ${e.message}. Your changes are kept and saved as soon as it is possible again.`, 'err');
+    doc._saveFailed = e.message;
     doc.dirty = true; doc.tab.classList.add('dirty');
     clearTimeout(doc._autosave);
     doc._autosave = setTimeout(() => flushDoc(doc, opts), 3000);
