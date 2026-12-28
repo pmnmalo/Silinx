@@ -6578,6 +6578,8 @@ user guide: [Silinx HLS](user/en/hls.md) and [C to HDL](user/en/c-to-hdl.md). Wh
 - The top function is the last one defined other than `main()`. `#pragma HLS TOP name=<function>` chooses another; a name
   that is not defined is an error: `the top function 'zz' is not defined`.
 - A source with no function but `main()` is an error: `no function to synthesize: …`.
+- A function's prototype may be at the top of the file or in a block (`int g(int x);`, #11418): it only declares. A function that
+  the file does not define is an error where it is called: `the function 'g' is not declared`.
 - `main()` is the test bench. It is never made into hardware, and may do what hardware cannot (files, `malloc`).
 - The module has the function's name. A project's header is read in place where it is included.
 - `__SYNTHESIS__` is defined for the hardware and not for the C simulation.
