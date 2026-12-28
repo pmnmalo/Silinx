@@ -159,6 +159,8 @@ uiTest('#9516 an editor\'s line that comes while the owner\'s page reads what an
       await same(page, ep, 'Pulled', answer === 'Load from Disk' ? theirs : mine, answer);
       await outside('Pulled', A, want);
       await same(page, ep, 'Pulled', want, 'as before');
+      // (the sharing's own read of the disk for it ended: one still going would take the next text in, and leave nothing to ask)
+      await page.eval(async () => (await import('/js/collab-state.js')).collab.settled());
     }
     assert.deepEqual(await warnings(page), [`WARNING: ${A}: what the editors of the shared project wrote meanwhile, in the same places, is not in the version loaded from the disk.`]);
   });
