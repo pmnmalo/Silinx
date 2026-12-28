@@ -405,10 +405,12 @@ test('#5697 uart-fpga-pico: uart-avr\'s System with a Pico on CircuitPython; mad
     'serial TX: pico GP0 → fpga rx (pin J3)', 'serial TX: fpga tx (pin A3) → pico GP1', SIG_UART, 'Process "Check Bench" of bench.circ.json completed successfully.']);
   const s = await ok('simulate', { project: 'upi', time_ns: 400e6 });
   const text = w => String.fromCharCode(...s.data.traffic.find(t => t.wire === w).bytes.map(b => b.byte));
-  // (the FPGA's first byte the one it read while the Pico booted, its TX held low by the RP2040's pull-down at reset:
-  // echoed, 0xFC, before the Pico's UART is on, as the boards do; the Pico's console never sees it)
-  assert.deepEqual([text('serial_pico'), text('serial_fpga')], ['Hello from the Pico!\r\n', '\xfcHello from the Pico!\r\n']);
-  assert.ok(s.data.traffic.find(t => t.wire === 'serial_fpga').bytes[0].t < 210e9);
+  // (the FPGA's first byte the one it read while the Pico booted, its GP0 held low by the RP2040's pull-down at reset until
+  // the program opens its UART: 0x00, echoed then, before the Pico's own first byte, which its program never reads.
+  // CircuitPython 10 let GP0 rise at 201 ms, in its boot: 0xFC, #11271)
+  assert.deepEqual([text('serial_pico'), text('serial_fpga')], ['Hello from the Pico!\r\n', '\x00Hello from the Pico!\r\n']);
+  const first = w => s.data.traffic.find(t => t.wire === w).bytes[0].t;
+  assert.ok(first('serial_fpga') > 300e9 && first('serial_fpga') < first('serial_pico'), `${first('serial_fpga')} ${first('serial_pico')}`);
   assert.equal(s.data.terminals['pico.repl'], 'code.py output:\r\necho: Hello from the Pico!\r\n');
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   // emulated: BTN0 held from 400 to 430 ms (debounced): the FPGA's message on the Pico's console

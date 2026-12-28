@@ -154,7 +154,7 @@ test('#9996 what an exercise in CircuitPython may ask; its new exercise, its sta
   const r = await graded(exercise('pico', [run('r', { expect: [{ pin: 'GP5', value: 1 }] })], CP), { name: 's', project: JSON.parse(files.get('silinx.json')), files });
   assert.deepEqual([r[0], r[1], r[2]], ['WA', [], []]);
   const t = await programTools(exercise('pico', text, CP));
-  assert.deepEqual([t.compilers, Object.keys(t.firmware.files).sort(), t.worker], [{}, ['circuitpython-rpi-pico-v10.3.2.uf2', 'rp2040-bootrom-b1.bin'], false]);
+  assert.deepEqual([t.compilers, Object.keys(t.firmware.files).sort(), t.worker], [{}, ['circuitpython-rpi-pico-v11.0.1.uf2', 'rp2040-bootrom-b1.bin'], false]);
   assert.deepEqual(keptFolders(exercise('pico', text, CP)), ['rp2040']);
   assert.match(readmeText(exercise('pico', text, CP), 'x.exercise.json'), /The program is a Raspberry Pi Pico's, in CircuitPython, in the project[^]*O programa é o de um Raspberry Pi Pico, em CircuitPython, no projeto/);
 });

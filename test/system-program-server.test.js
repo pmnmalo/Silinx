@@ -233,7 +233,7 @@ test('#5697 a CircuitPython node: its program as code.py and its folder\'s other
     // (no CircuitPython drive there yet: its boot_out.txt not CircuitPython's)
     const none = await run('cpy', { node: 'pico' });
     assert.deepEqual(none.lines.filter(l => /^(ERROR|WARNING)/.test(l)), ['ERROR: pico: no CIRCUITPY drive mounted: copy pico/code.py as code.py, and pico/lib/util.py at their places in its folder, to the Pico\'s CIRCUITPY drive (the Pico running CircuitPython, connected by USB)', 'ERROR: the device(s) pico not programmed']);
-    fs.writeFileSync(path.join(drive, 'boot_out.txt'), 'Adafruit CircuitPython 10.3.2 on 2026-11-11; Raspberry Pi Pico with rp2040\r\n');
+    fs.writeFileSync(path.join(drive, 'boot_out.txt'), 'Adafruit CircuitPython 11.0.1 on 2026-12-21; Raspberry Pi Pico with rp2040\r\n');
     fs.writeFileSync(path.join(drive, 'code.py'), 'print("the old program")\n');
     const j = await run('cpy', { node: 'pico' });
     assert.equal(j.status, 'ok', j.lines.join('\n'));

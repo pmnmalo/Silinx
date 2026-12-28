@@ -31,11 +31,11 @@ test('#8606 regression: simulate uart-fpga-pico for 100 ms by default: no byte, 
   const s = await ok('simulate', { project: 'u' });
   assert.deepEqual(benchLines(s.text), ['Simulate Bench: 100 ms simulated.', 'serial_pico (pico.GP0 → fpga.rx, 9600 8N1): 0 byte(s)', 'serial_fpga (fpga.tx → pico.GP1, 9600 8N1): 0 byte(s)',
     'terminal pico.repl: ""', STARTING, 'The waves: build/uart_fpga_pico.vcd.']);
-  assert.deepEqual([s.data.time, s.data.starting, s.data.warnings, s.data.errors], ['100 ms', [{ node: 'pico', firmware: 'CircuitPython', boot_ms: 266 }], [], []]);
+  assert.deepEqual([s.data.time, s.data.starting, s.data.warnings, s.data.errors], ['100 ms', [{ node: 'pico', firmware: 'CircuitPython', boot_ms: 269 }], [], []]);
   const l = await ok('simulate', { project: 'u', time_ns: 400e6 });
   assert.deepEqual([l.data.time, l.data.starting, l.data.warnings, l.data.errors], ['400 ms', undefined, [], []]);
   assert.ok(!l.text.includes('still starting'), l.text);
-  // (the Pico's line to the FPGA, the FPGA's echo after a stray byte of the Pico's GP0 set up during its boot, #8606)
-  assert.deepEqual(l.data.traffic.map(t => [t.wire, text(t)]), [['serial_pico', 'Hello from the Pico!\r\n'], ['serial_fpga', '\xfcHello from the Pico!\r\n']]);
+  // (the Pico's line to the FPGA, the FPGA's echo after the byte it read while the Pico booted, its GP0 low, #8606)
+  assert.deepEqual(l.data.traffic.map(t => [t.wire, text(t)]), [['serial_pico', 'Hello from the Pico!\r\n'], ['serial_fpga', '\x00Hello from the Pico!\r\n']]);
   assert.equal(l.data.terminals['pico.repl'], 'code.py output:\r\necho: Hello from the Pico!\r\n');
 });

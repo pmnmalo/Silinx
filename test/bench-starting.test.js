@@ -40,9 +40,9 @@ test('#8606 regression: a Pico on CircuitPython run 100 ms: still starting, said
   const r = await prepared('circuitpython', PY);
   r.sim.run(100e9);
   const pico = engineOf(r.sim.nodes.get('pico'));
-  assert.deepEqual(pico.starting(), { firmware: 'CircuitPython', ms: 266 });
+  assert.deepEqual(pico.starting(), { firmware: 'CircuitPython', ms: 269 });
   let rep = systemReport(r);
-  assert.deepEqual(rep.starting, [{ node: 'pico', firmware: 'CircuitPython', boot_ms: 266, text: TEXT }]);
+  assert.deepEqual(rep.starting, [{ node: 'pico', firmware: 'CircuitPython', boot_ms: 269, text: TEXT }]);
   assert.deepEqual(rep.lines, ['Simulate Bench: 100 ms simulated.', 'serial_pico (pico.GP0 → term.rx, 9600 8N1): 0 byte(s)', 'serial_term (term.tx → pico.GP1, 9600 8N1): 0 byte(s)', 'terminal pico.repl: ""', 'terminal term: ""', TEXT]);
   assert.deepEqual([rep.warnings, rep.errors], [[], []]);
   r.sim.run(400e9);
@@ -69,10 +69,10 @@ test('#8606 the line in Portuguese, its run\'s name too', async () => {
   assert.equal(t('Simulate Device pico: pico was still starting when the run ended at 1 s: run it for longer'), 'Simular Dispositivo pico: pico ainda estava a arrancar quando a simulação terminou aos 1 s: simule durante mais tempo');
 });
 
-test('#8606 a Pico 2 on CircuitPython, its emulator\'s boot time (about 280 ms): still starting at 100 ms, started at 400 ms', { timeout: 300000 }, async () => {
+test('#8606 a Pico 2 on CircuitPython, its emulator\'s boot time (about 285 ms): still starting at 100 ms, started at 400 ms', { timeout: 300000 }, async () => {
   const r = await prepared('circuitpython', PY, 'pico2');
   r.sim.run(100e9);
-  assert.deepEqual(systemReport(r).starting.map(({ text, ...x }) => x), [{ node: 'pico', firmware: 'CircuitPython', boot_ms: 282 }]);
+  assert.deepEqual(systemReport(r).starting.map(({ text, ...x }) => x), [{ node: 'pico', firmware: 'CircuitPython', boot_ms: 285 }]);
   r.sim.run(400e9);
   assert.deepEqual(systemReport(r).starting, []);
 });

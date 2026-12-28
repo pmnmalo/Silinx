@@ -48,7 +48,7 @@ test('#5697 board and digitalio: the LED lit, code.py\'s output its console, a m
   node.run(1200e9);
   const said = text(node);
   assert.match(said, /^code\.py output:\r\nhello lib 42\r\nTraceback \(most recent call last\):\r\n {2}File "code\.py", line 8, in <module>\r\nKeyboardInterrupt: \r\n\r\nCode done running\.\r\n/);
-  assert.ok(said.endsWith('Adafruit CircuitPython 10.3.2 on 2026-11-11; Raspberry Pi Pico with rp2040\r\n>>> print(6 * 7)\r\n42\r\n>>> '), JSON.stringify(said.slice(-200)));
+  assert.ok(said.endsWith('Adafruit CircuitPython 11.0.1 on 2026-12-21; Raspberry Pi Pico with rp2040\r\n>>> print(6 * 7)\r\n42\r\n>>> '), JSON.stringify(said.slice(-200)));
   const m = node.messages();
   assert.deepEqual(m.map(x => [x.kind, x.text]), [['error', 'its program: Traceback (most recent call last): | File "code.py", line 8, in <module> | KeyboardInterrupt:']]);
   assert.ok(m[0].time > 500e9 && m[0].time < 800e9, `said at ${m[0].time / 1e9} ms`);
