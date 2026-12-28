@@ -1690,6 +1690,9 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
   other changed, or two new parts of one id, the disk's drawing stays and the editors' is kept whole in `<name>.late.<ext>`, said.
 - **An edit of a text** replaces each part that differs on its own (`core/text-spans.js`): what another participant is
   typing between two of them stays.
+- **An editor's *Versions…*, *Save Version…* and *Restore*** (#5742, `core/collab-versions.js`) are the owner's: its page keeps or
+  restores the version and says so in everyone's console, the list of versions published just before, so that a *Versions…*
+  opened then has it (#11426).
 - **One value changed by two at the same moment** (#9379, `core/collab-both.js`): a drawing's lists (a bench's cables;
   a state diagram's, an ASM chart's and a Petri net's inputs, outputs and registers) keep what each one added, changed and
   deleted; two new parts, wires or cables of a circuit that took one id are both kept, one of them under the next free id,

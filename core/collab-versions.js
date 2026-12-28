@@ -16,7 +16,7 @@
 // Isomorphic.
 //   publishVersions(doc, rows)   docVersions(doc) -> rows   putRequest(doc, req)   watchRequests(doc, fn) -> off()
 //   requestLimits({ limits, now }) -> allow(client)
-//   handleRequest(req, { save, restore }) -> done   putDone(doc, done)   doneOf(doc)   watchDone(doc, fn) -> off()
+//   handleRequest(req, { save, restore }) -> done   answerRequest(doc, req, { save, restore, list })   putDone(doc, done)   doneOf(doc)   watchDone(doc, fn) -> off()
 import { REASONS } from './versions.js';
 import { sharedPath } from './collab-doc.js';
 
@@ -129,6 +129,13 @@ export async function handleRequest(r, { save, restore }) {
 export function putDone(doc, done) {
   const m = doc.getMap(VERSIONS_ROOT);
   doc.transact(() => { m.set('done', JSON.stringify(done)); if (m.has('request')) m.delete('request'); });
+}
+/** An editor's request done and answered: the versions published again (`list()`: their rows) before its line is said, so that
+ *  a Versions… opened at the line has them (#11426); a list that cannot be read keeps back no answer. */
+export async function answerRequest(doc, r, { save, restore, list }) {
+  const done = await handleRequest(r, { save, restore });
+  try { publishVersions(doc, await list()); } catch { /* the next one */ }
+  putDone(doc, done);
 }
 /** The last answer as the document has it (null: none, not one, or not the owner's). */
 export function doneOf(doc, { owner } = {}) {
