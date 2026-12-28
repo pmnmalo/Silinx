@@ -175,7 +175,9 @@ The ECP5 is the second (#2302, `src/open-flow-ecp5.js`, `src/lpf.js`): YoWASP's 
 The Gowin is the third (#2303, `src/open-flow-gowin.js`, `src/cst.js`): `@yowasp/nextpnr-himbaechel-gowin`, `io.nextpnr.gowin` with
 nextpnr and gowin_pack (`pack(routedJson, family)`: Silinx's port, `src/fpga/gowin/`, on Apicula's database read from the package's
 resources: Silinx ships none of Apicula's data; the rPLL and the oscillator ported, `src/fpga/gowin/pll-osc.js`, the I/O logic,
-`iologic.js`, the HCLK's dividers, DHCEN, DCS and DQCE, `hclk.js`, the DSPs, `dsp.js`, the differential, MIPI and I3C I/O, `place.js`
+`iologic.js`, the HCLK's dividers, DHCEN, DCS and DQCE, `hclk.js`, the DSPs, `dsp.js` (where Apicula 0.32 is
+wrong, not as it: a reset mode left out is synchronous and a `BSEL_MODE` 1, #11456, each register has its own clock and reset, #11457,
+#11458, and a parameter may be of any width, #11464: `test/gowin-dsp-registers.test.js`), the differential, MIPI and I3C I/O, `place.js`
 (#4333); what the GW1N-9C has not, the other PLLs, DLLDLY, the ADC…, refused by name); a port with no pin is an error (nextpnr-himbaechel-gowin places none), so is what it does not place (`src/gowin-checks.js`, #4352: a
 CLKDIV2 not a CLKDIV's only driver, TLVDS_IOBUF; a differential tristate's enable, which it drops, a warning), a
 clock's period a comment of the CST given to nextpnr in an SDC (`src/gowin-clocks.js`) and, the fastest one's, as `--freq`: nextpnr
