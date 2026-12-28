@@ -56,6 +56,9 @@ const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; }
 const kids = (el, tag) => (el?.children || []).filter(c => c.tag === tag);
 const kid = (el, tag) => (el?.children || []).find(c => c.tag === tag);
 
+// the name of an element of a schematic, which every one has (#11423: a file cut or badly merged is said to be, by what it lacks)
+const named = (name, what) => { if (typeof name !== 'string') throw new Error(`the schematic is damaged: ${what} has no name`); return name; };
+
 // .sch text (version 7 XML or legacy VERSION 6 text) -> neutral model
 export function parseIseSch(text) {
   const src = String(text ?? '').replace(/^﻿/, '');
@@ -66,10 +69,10 @@ export function parseIseSch(text) {
   const m = emptyModel(num(dr.attrs.version) || 7);
   for (const a of kids(dr, 'attr')) m.attrs[a.attrs.name] = a.attrs.value;
   const nl = kid(dr, 'netlist') || { children: [] };
-  for (const s of kids(nl, 'signal')) m.signals.push({ name: s.attrs.name, attrs: attrMap(s) });
-  for (const p of kids(nl, 'port')) m.ports.push({ name: p.attrs.name, polarity: p.attrs.polarity || 'Input' });
+  for (const s of kids(nl, 'signal')) m.signals.push({ name: named(s.attrs.name, 'a signal'), attrs: attrMap(s) });
+  for (const p of kids(nl, 'port')) m.ports.push({ name: named(p.attrs.name, 'a port'), polarity: p.attrs.polarity || 'Input' });
   for (const b of kids(nl, 'blockdef')) {
-    const def = { name: b.attrs.name, timestamp: kid(b, 'timestamp')?.text?.trim() || '', shapes: [] };
+    const def = { name: named(b.attrs.name, 'a symbol'), timestamp: kid(b, 'timestamp')?.text?.trim() || '', shapes: [] };
     for (const c of b.children) {
       const A = c.attrs;
       const bus = /linewidth\s*:\s*W/i.test(A.style || '');
@@ -82,18 +85,18 @@ export function parseIseSch(text) {
     m.blockdefs.set(def.name.toLowerCase(), def);
   }
   for (const b of kids(nl, 'block')) {
-    m.blocks.push({ symbol: b.attrs.symbolname, name: b.attrs.name, attrs: attrMap(b),
+    m.blocks.push({ symbol: named(b.attrs.symbolname, "a block's symbol"), name: named(b.attrs.name, 'a block'), attrs: attrMap(b),
       pins: kids(b, 'blockpin').map(p => ({ name: p.attrs.name, signal: p.attrs.signalname ?? null })) });
   }
   for (const sh of kids(dr, 'sheet')) {
     const S = { num: num(sh.attrs.sheetnum) || 1, width: num(sh.attrs.width) || 3520, height: num(sh.attrs.height) || 2720, instances: [], branches: [], iomarkers: [], bustaps: [], graphics: [] };
     for (const c of sh.children) {
       const A = c.attrs;
-      if (c.tag === 'instance') S.instances.push({ name: A.name, x: num(A.x), y: num(A.y), orien: A.orien || 'R0' });
+      if (c.tag === 'instance') S.instances.push({ name: named(A.name, 'an instance'), x: num(A.x), y: num(A.y), orien: A.orien || 'R0' });
       else if (c.tag === 'branch') {
-        S.branches.push({ name: A.name, wires: kids(c, 'wire').map(w => [num(w.attrs.x1), num(w.attrs.y1), num(w.attrs.x2), num(w.attrs.y2)]),
+        S.branches.push({ name: named(A.name, 'a wire'), wires: kids(c, 'wire').map(w => [num(w.attrs.x1), num(w.attrs.y1), num(w.attrs.x2), num(w.attrs.y2)]),
           labels: kids(c, 'attrtext').filter(t => !t.attrs.attrname || /^name$/i.test(t.attrs.attrname)).map(t => ({ x: num(t.attrs.x), y: num(t.attrs.y), style: t.attrs.style || '' })) });
-      } else if (c.tag === 'iomarker') S.iomarkers.push({ name: A.name, x: num(A.x), y: num(A.y), orien: A.orien || 'R0' });
+      } else if (c.tag === 'iomarker') S.iomarkers.push({ name: named(A.name, 'an I/O marker'), x: num(A.x), y: num(A.y), orien: A.orien || 'R0' });
       else if (c.tag === 'bustap') S.bustaps.push({ x1: num(A.x1), y1: num(A.y1), x2: num(A.x2), y2: num(A.y2) });
       else if (ISE_GRAPHIC_TAGS.has(c.tag)) S.graphics.push(iseGraphic(c.tag, A, c.text));
     }
@@ -141,15 +144,15 @@ function parseV6(src) {
     if (isBegin(t, 'ATTR')) { m.attrs[t[2]] = t[3] ?? ''; skipBlock(); continue; }
     if (isBegin(t, 'NETLIST')) { i++; continue; }
     if (t[0] === 'END' && (t[1] === 'NETLIST')) { i++; continue; }
-    if (t[0] === 'SIGNAL') { m.signals.push({ name: t[1], attrs: {} }); i++; continue; }
+    if (t[0] === 'SIGNAL') { m.signals.push({ name: named(t[1], 'a signal'), attrs: {} }); i++; continue; }
     if (isBegin(t, 'SIGNAL')) {
-      const s = { name: t[2], attrs: {} }; i++;
+      const s = { name: named(t[2], 'a signal'), attrs: {} }; i++;
       while (i < N && !(lines[i][0] === 'END' && lines[i][1] === 'SIGNAL')) { const u = lines[i]; if (isBegin(u, 'ATTR')) { s.attrs[u[2]] = u[3] ?? ''; skipBlock(); continue; } if (u[0] === 'BEGIN') { skipBlock(); continue; } i++; }
       i++; m.signals.push(s); continue;
     }
-    if (t[0] === 'PORT') { m.ports.push({ polarity: t[1], name: t[2] }); i++; continue; }
+    if (t[0] === 'PORT') { m.ports.push({ polarity: t[1], name: named(t[2], 'a port') }); i++; continue; }
     if (isBegin(t, 'BLOCKDEF')) {
-      const def = { name: t[2], timestamp: '', shapes: [] }; i++;
+      const def = { name: named(t[2], 'a symbol'), timestamp: '', shapes: [] }; i++;
       while (i < N && !(lines[i][0] === 'END' && lines[i][1] === 'BLOCKDEF')) {
         const u = lines[i];
         const f = u.slice(2).map(num);
@@ -165,7 +168,7 @@ function parseV6(src) {
       i++; m.blockdefs.set(def.name.toLowerCase(), def); continue;
     }
     if (isBegin(t, 'BLOCK')) {
-      const b = { name: t[2], symbol: t[3], attrs: {}, pins: [] }; i++;
+      const b = { name: named(t[2], 'a block'), symbol: named(t[3], "a block's symbol"), attrs: {}, pins: [] }; i++;
       while (i < N && !(lines[i][0] === 'END' && lines[i][1] === 'BLOCK')) {
         const u = lines[i];
         if (u[0] === 'PIN') b.pins.push({ name: u[1], signal: u[2] ?? null });
@@ -180,10 +183,10 @@ function parseV6(src) {
       i++;
       while (i < N && !(lines[i][0] === 'END' && lines[i][1] === 'SHEET')) {
         const u = lines[i];
-        if (u[0] === 'INSTANCE') { S.instances.push({ name: u[1], x: num(u[2]), y: num(u[3]), orien: u[4] || 'R0' }); i++; continue; }
-        if (isBegin(u, 'INSTANCE')) { S.instances.push({ name: u[2], x: num(u[3]), y: num(u[4]), orien: u[5] || 'R0' }); skipBlock(); continue; }
+        if (u[0] === 'INSTANCE') { S.instances.push({ name: named(u[1], 'an instance'), x: num(u[2]), y: num(u[3]), orien: u[4] || 'R0' }); i++; continue; }
+        if (isBegin(u, 'INSTANCE')) { S.instances.push({ name: named(u[2], 'an instance'), x: num(u[3]), y: num(u[4]), orien: u[5] || 'R0' }); skipBlock(); continue; }
         if (isBegin(u, 'BRANCH')) {
-          const br = { name: u[2], wires: [], labels: [] }; i++;
+          const br = { name: named(u[2], 'a wire'), wires: [], labels: [] }; i++;
           while (i < N && !(lines[i][0] === 'END' && lines[i][1] === 'BRANCH')) {
             const w = lines[i];
             if (w[0] === 'WIRE') { br.wires.push(w.slice(1, 5).map(num)); i++; continue; }
@@ -193,7 +196,7 @@ function parseV6(src) {
           }
           i++; S.branches.push(br); continue;
         }
-        if (u[0] === 'IOMARKER') { S.iomarkers.push({ x: num(u[1]), y: num(u[2]), name: u[3], orien: u[4] || 'R0' }); i++; continue; }
+        if (u[0] === 'IOMARKER') { S.iomarkers.push({ x: num(u[1]), y: num(u[2]), name: named(u[3], 'an I/O marker'), orien: u[4] || 'R0' }); i++; continue; }
         if (u[0] === 'BUSTAP') { S.bustaps.push({ x1: num(u[1]), y1: num(u[2]), x2: num(u[3]), y2: num(u[4]) }); i++; continue; }
         if (isBegin(u, 'DISPLAY') && u[4] === 'TEXT') { S.graphics.push({ kind: 'text', x: num(u[2]), y: num(u[3]), text: u.slice(5).join(' ') }); skipBlock(); continue; }
         if (u[0] === 'BEGIN') { skipBlock(); continue; }

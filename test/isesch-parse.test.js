@@ -182,3 +182,15 @@ test('import of a drawing with a project symbol (.sym): the block gets the symbo
   assert.equal(again.blocks.length, 1);
   assert.deepEqual(again.blocks[0].pins.filter(p => p.signal).map(p => p.name).sort(), ['I', 'O']);
 });
+
+test('#11423 a schematic with an element that has no name: refused with what has none, never a JavaScript error, in both formats', () => {
+  const without = (text, from, to) => { assert.ok(text.includes(from), from); return text.replace(from, to); };
+  const refused = (text, what) => assert.throws(() => importIseSch(text, { name: 'x' }), e => e.constructor === Error && e.message === `the schematic is damaged: ${what} has no name`, what);
+  refused(without(XML, '<signal name="A" />', '<signal />'), 'a signal');
+  refused(without(XML, '<port polarity="Input" name="A" />', '<port polarity="Input" />'), 'a port');
+  refused(without(XML, '<blockdef name="mysym">', '<blockdef>'), 'a symbol');
+  refused(without(XML, '<block symbolname="mysym" name="U1">', '<block name="U1">'), "a block's symbol");
+  refused(without(XML, '<block symbolname="mysym" name="U1">', '<block symbolname="mysym">'), 'a block');
+  refused('VERSION 6\nBEGIN SCHEMATIC\n BEGIN NETLIST\n  SIGNAL\n END NETLIST\nEND SCHEMATIC\n', 'a signal');
+  refused('VERSION 6\nBEGIN SCHEMATIC\n BEGIN NETLIST\n  PORT Input\n END NETLIST\nEND SCHEMATIC\n', 'a port');
+});

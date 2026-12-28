@@ -1353,7 +1353,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
      or a `.qpf` / `.qsf`.
   The import itself takes the same (`server/project-zip.js` importProjectEntries, `web/js/project-store.js`
   projectFromZip: `core/project-software.js` projectFile), and an ISE import takes a `silinx.json`'s settings whatever
-  chose it (the MCP's `format: 'xilinx'` on shape A too). ISE's own outputs are never imported, whichever the format: an
+  chose it (the MCP's `format: 'xilinx'` on shape A too). An ISE schematic with an element that has lost its name (a
+  port, a signal, a wire…) is left out and said to be damaged, by what has none (#11423); the others are read. ISE's own outputs are never imported, whichever the format: an
   ISE import leaves out `core/project-software.js` ISE_OUTPUT (the browser edition's, its binary files); a Silinx project's import only ISE's own (`.ngc`, `.ncd`,
   `_xmsgs/`, `xst/`, `_ngo/`, reports…: `core/project-software.js` ISE_ONLY_OUTPUT), not ISE_OUTPUT's other files a
   Silinx project may hold (an iCE40's `.pcf`, a `.xml`, a `.html`, a `.bin`, a `.log`); both silently. Every other file
