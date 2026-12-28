@@ -234,7 +234,7 @@ async function readWhole(d, path) {
 // the same, never the text from before a save of this page's own that ended meanwhile, which would take back what it wrote (#11392)
 const readNow = (d, path) => {
   const name = S.project.name;
-  return readSettled({ read: () => readWhole(d, path), own: () => api.ownTag?.(name, path) ?? null, sent: () => api.ownSent?.() });
+  return readSettled({ read: () => readWhole(d, path), own: () => api.ownTag?.(name, path) ?? null, sent: () => api.ownSent?.(name, path) });
 };
 
 // an open document whose file changed on disk: reloaded, or the user asked when it has changes of its own

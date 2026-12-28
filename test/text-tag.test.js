@@ -252,9 +252,9 @@ test('#11393 saveOver: a write of this page\'s own on the disk, its answer not c
     const f = fileOf('a'), own = ownTexts();
     f.text = after ?? 'a rui';
     let answer;
-    own.send(new Promise(r => { answer = r; }).then(() => own.note('P', 'a.vhd', { tag: textTag('a rui') })));
+    own.send(new Promise(r => { answer = r; }).then(() => own.note('P', 'a.vhd', { tag: textTag('a rui') })), 'P', 'a.vhd');
     setTimeout(() => answer(), 20);
-    assert.equal(await f.save('a', 'mine', { own: () => own.of('P', 'a.vhd', 'a'), sent: own.sent }), want);
+    assert.equal(await f.save('a', 'mine', { own: () => own.of('P', 'a.vhd', 'a'), sent: () => own.sent('p', 'a.vhd') }), want);
     assert.equal(f.text, left);
   }
 });
@@ -280,4 +280,36 @@ test('#11392 readSettled: read again when a write of this page\'s own ended mean
   n = 0;
   assert.equal(await readSettled({ read, own: () => tag, settled: t => t === 'text 0' }), 'text 0', 'one that needs no other look');
   await assert.rejects(readSettled({ read: async () => { throw new Error('offline'); } }), /offline/);
+});
+
+test('#11393 a write of the page\'s own that never answers, or fails, does not hold a save: another file\'s is not waited for, its own file\'s for a time', async () => {
+  const never = () => new Promise(() => {}), within = p => Promise.race([p, new Promise((_, no) => { setTimeout(() => no(new Error('held')), 2000).unref(); })]);
+  // another file's: not waited for
+  let own = ownTexts(), f = fileOf('theirs');
+  own.send(never(), 'P', 'b.vhd');
+  const o = { own: () => own.of('P', 'a.vhd', 'a'), sent: () => own.sent('P', 'a.vhd') };
+  assert.equal(await within(f.save('a', 'mine', o)), 'changed');
+  assert.equal(f.text, 'theirs');
+  // the file's own, failed: the change found all the same, the text as it was
+  own = ownTexts(); f = fileOf('theirs');
+  own.send(new Promise((_, no) => { setTimeout(() => no(new Error('offline')), 20); }), 'P', 'a.vhd').catch(() => {});
+  assert.equal(await within(f.save('a', 'mine', o)), 'changed');
+  assert.equal(f.text, 'theirs');
+  // the file's own, never answered: waited for `wait` ms, then the text read taken as it is; a save that finds none waits for nothing
+  own = ownTexts();
+  own.send(never(), 'P', 'a.vhd');
+  assert.equal(await within(readSettled({ read: async () => 'theirs', own: o.own, sent: o.sent, wait: 30 })), 'theirs');
+  assert.equal(await within((f = fileOf('a')).save('a', 'mine', o)), null);
+  assert.equal(f.text, 'mine');
+});
+
+test('#11393 saveOver: its write or its read again failing is the caller\'s error, never tried for ever', async () => {
+  for (const at of ['write', 'read']) {
+    const f = fileOf('a');
+    let writes = 0, reads = 0;
+    f.write = async () => { writes++; throw Object.assign(new Error(at === 'write' ? 'offline' : 'changed'), { status: at === 'write' ? 0 : 412 }); };
+    f.read = async () => { if (++reads === 2) throw new Error('offline'); return 'a'; };
+    await assert.rejects(f.save('a', 'mine'), /offline/);
+    assert.deepEqual([writes, reads], [1, at === 'write' ? 1 : 2]);
+  }
 });

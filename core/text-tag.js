@@ -29,15 +29,18 @@ export const changedUnder = (now, { had, text, own = null }) => shown(now) !== s
 /** A file's text (`read()`, null: none) no older than this page's own writes of it: read again when one ended meanwhile
  *  (`own()`, the tag of the last one, moved; `sent()`: those on their way answered), the text read being then the one
  *  before it, which would pass for another program's (#11393, #11392). settled(text): one that needs no such look. With no
- *  limit: each new read needs another write of this page's that ended during it. */
-export async function readSettled({ read, own = () => null, sent = async () => {}, settled = () => false }) {
+ *  limit: each new read needs another write of this page's that ended during it. One that does not answer within `wait` ms
+ *  is waited for no longer: the text read is taken as it is. */
+export async function readSettled({ read, own = () => null, sent = async () => {}, settled = () => false, wait = WRITE_WAIT }) {
   for (;;) {
     const was = own(), now = await read();
     if (settled(now)) return now;
-    await sent();
+    let timer;
+    await Promise.race([sent(), new Promise(r => { timer = setTimeout(r, wait); })]).finally(() => clearTimeout(timer));
     if (own() === was) return now;
   }
 }
+const WRITE_WAIT = 10_000;
 
 /** An open editor's save (#9328), over the text it had only: `read()` its file's text now (null: none), `write(text, opts)`,
  *  `own()` the tag this page wrote last, `sent()` its writes on their way answered. null once written, else the change
@@ -64,13 +67,13 @@ export async function saveOver({ read, write, own = () => null, sent, had, text,
  *  wrote again by itself for this page's save of the project ({ was, now }: rewriteOf's), the bench; `of` with the text an
  *  editor `had`: that rewrite's when it was made over that text, or over this page's own write, alone, so that another
  *  program's change under it is still found. send: a write on its way, its note made once it is answered; sent(): those
- *  asked so far answered (#10226). */
+ *  asked so far answered (#10226), or one file's alone (#11393). */
 export function ownTexts() {
-  const tags = new Map(), over = new Map(), sending = new Set(), key = (name, path) => `${String(name).toLowerCase()}\u0000${path}`;
+  const tags = new Map(), over = new Map(), sending = new Map(), key = (name, path) => `${String(name).toLowerCase()}\u0000${path}`;
   return {
     note: (name, path, r) => { if (r?.tag) { tags.set(key(name, path), r.tag); over.delete(key(name, path)); } return r; },
-    send: write => { const end = () => sending.delete(write); sending.add(write); write.then(end, end); return write; },
-    sent: async () => { await Promise.allSettled([...sending]); },
+    send: (write, name, path) => { const end = () => sending.delete(write); sending.set(write, key(name, path)); write.then(end, end); return write; },
+    sent: async (name = null, path = null) => { await Promise.allSettled([...sending].filter(([, k]) => name === null || k === key(name, path)).map(([w]) => w)); },
     rewrote: (name, path, w) => {
       if (!w) return;
       const k = key(name, path), o = over.get(k);

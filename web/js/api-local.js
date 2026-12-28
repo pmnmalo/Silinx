@@ -490,7 +490,7 @@ export const api = {
       return typeof t === 'string' ? new TextEncoder().encode(t) : t;
     }
   },
-  writeFile: async (name, path, text, opts = {}) => (/^build\//.test(path) ? ops.writeFile(name, path, text, opts) : changedProject(name, await own.send(ops.writeFile(name, path, text, opts).then(r => own.note(name, path, r))))),
+  writeFile: async (name, path, text, opts = {}) => (/^build\//.test(path) ? ops.writeFile(name, path, text, opts) : changedProject(name, await own.send(ops.writeFile(name, path, text, opts).then(r => own.note(name, path, r)), name, path))),
   ownTag: own.of,
   ownSent: own.sent,
   // (not there: a 404, as the server's route; the user's deletion says it; a command's own of a file it replaces or made, nothing to do: web/js/page-store.js, #9761)
