@@ -592,6 +592,8 @@ export function saveProjectJson() {
 export const projectSaved = () => projectSaves.catch(() => {});
 /** How many saves were asked so far: a reload reads the project again when one was asked while it read (#7982). */
 export const projectSavesCount = () => projectSavesAsked;
+/** Whether a save waits for the one before it: a page closed now never sends it (#11446). */
+export const projectSavesQueued = () => projectSavesWaiting > 0;
 
 // Remove from Project (design-remove.js): the file stays in the project folder (as in ISE), or is deleted too (#5720);
 // Undo / Add to Project bring it back. HDL files leave the file list; other files (diagrams, tables, UCF) are listed in
