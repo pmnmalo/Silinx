@@ -5,10 +5,10 @@
 // 0x14000000 and 0x1c000000), the SRAM (520 KB at 0x20000000), BOOTRAM; the peripherals: RESETS, CLOCKS and the
 // oscillators, PLLs and TICKS (rp2350-clocks.js), the watchdog, POWMAN, SYSINFO, TBMAN (rp2350-sys.js), IO_BANK0 and
 // PADS_BANK0 (rp2350-io.js), SIO and the GPIO coprocessor (rp2350-sio.js), UART0 and UART1 (rp2350-uart.js), SPI0 and
-// SPI1, I2C0 and I2C1, the DMA, the PWM and the ADC (rp2350-spi.js, -i2c.js, -dma.js, -pwm.js, -adc.js), TIMER0 and
+// SPI1, I2C0 and I2C1, the DMA, the PWM and the ADC (rp2350-spi.js, -i2c.js, -dma.js, -pwm.js, -adc.js), the QMI's direct mode (rp2350-qmi.js), TIMER0 and
 // TIMER1 (rp2350-timer.js), the USB controller with a computer's CDC serial port on its bus (rp2350-usb.js,
 // rp2350-usb-host.js: usbHost.onData, usbHost.write); the blocks the SDK only configures (SYSCFG, PSM, ACCESSCTRL, BUSCTRL, IO_QSPI, PADS_QSPI,
-// XIP_CTRL, QMI, the EPPB) keep what is written; the others read 0 and ignore writes, said once. Its time in ps, from
+// XIP_CTRL, the EPPB) keep what is written; the others read 0 and ignore writes, said once. Its time in ps, from
 // clk_sys; its pins GP0-GP29: what it drives (onChange), what drives them from outside (setInput), their levels
 // (onLevel), an ADC pin's voltage (setAnalog). Core 1 is not emulated.
 //
@@ -28,6 +28,7 @@ import { Uart } from './rp2350-uart.js';
 import { Spi } from './rp2350-spi.js';
 import { I2c } from './rp2350-i2c.js';
 import { Dma } from './rp2350-dma.js';
+import { Qmi } from './rp2350-qmi.js';
 import { Pwm, pwmSignal } from './rp2350-pwm.js';
 import { Adc } from './rp2350-adc.js';
 import { Timer } from './rp2350-timer.js';
@@ -41,8 +42,9 @@ const FLASH = 0x10000000, SRAM = 0x20000000, SRAM_SIZE = 0x82000;
 
 // the blocks the SDK configures and the emulator only keeps: name, base, { ones: bits that read 1 }
 const KEPT = [
-  ['SYSCFG', 0x40008000], ['IO_QSPI', 0x40030000], ['PADS_QSPI', 0x40040000],
-  ['ACCESSCTRL', 0x40060000], ['BUSCTRL', 0x40068000], ['XIP_CTRL', 0x400c8000], ['XIP_QMI', 0x400d0000],
+  // (the flash's chip select, GPIO_QSPI_SS: driven, high (STATUS's OUTTOPAD, OETOPAD, INFROMPAD), no read of it under way, #11271)
+  ['SYSCFG', 0x40008000], ['IO_QSPI', 0x40030000, { 0x18: 0x22200 }], ['PADS_QSPI', 0x40040000],
+  ['ACCESSCTRL', 0x40060000], ['BUSCTRL', 0x40068000], ['XIP_CTRL', 0x400c8000],
 ];
 // the blocks not modelled yet: name, base
 const UNMODELLED = [
@@ -101,7 +103,7 @@ export class Rp2350 {
     this.usb = new Usb(this);
     this.usbHost = new UsbCdcHost(this.usb);
     this.blocks = [this.usb, this.resets, this.xosc, this.rosc, this.pllSys, this.pllUsb, this.clockGen, this.ticks, this.watchdog,
-      this.powman, this.sio, this.io, this.pads, ...this.uarts, ...this.spis, ...this.i2cs, this.dma, this.pwm, this.adc, ...this.timers, new Sysinfo(this), new Tbman(this), new BootramRegisters(this), new Psm(this)];
+      this.powman, this.sio, this.io, this.pads, ...this.uarts, ...this.spis, ...this.i2cs, this.dma, this.pwm, this.adc, ...this.timers, new Sysinfo(this), new Tbman(this), new BootramRegisters(this), new Psm(this), new Qmi(this)];
     for (const [name, base, ones] of KEPT) this.blocks.push(new Registers(this, name, base, { ones }));
     this.blocks.push(new Registers(this, 'EPPB', 0xe0080000, { atomic: false, size: 0x1000 }));
     for (const [name, base] of UNMODELLED) new Unmodelled(this, name, base);
