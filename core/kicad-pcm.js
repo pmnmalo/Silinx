@@ -9,13 +9,13 @@ import { readZip } from './zip.js';
 
 /** The PCM's official repository. */
 export const PCM_REPOSITORY = 'https://repository.kicad.org/repository.json';
-// KiCad's own libraries (their 9.0.0 tag: one file per library, KiCad 10's split in folders), the ones whose parts
+// KiCad's own libraries (their 9.0.9.1 tag: one file per library, KiCad 10's split in folders), the ones whose parts
 // behave as Silinx's ICs
-const OFFICIAL_TAG = '9.0.0';
+const OFFICIAL_TAG = '9.0.9.1';
 const OFFICIAL = `https://gitlab.com/kicad/libraries/kicad-symbols/-/raw/${OFFICIAL_TAG}`;
 export const OFFICIAL_LIBRARIES = [
-  { identifier: 'org.kicad.libraries.symbols.74xx', name: 'KiCad 74xx symbols', library: '74xx.kicad_sym', size: 1270177,
-    sha256: 'd229bea4164b7197952f31aa6deff19d9eaa0cf0a319190424cfad3ba1b6a727', description: 'KiCad\'s own 74 series logic symbols (TTL and CMOS): its 74LS, 74HC, 74HCT…' },
+  { identifier: 'org.kicad.libraries.symbols.74xx', name: 'KiCad 74xx symbols', library: '74xx.kicad_sym', size: 1282159,
+    sha256: 'a1668cb5563b23f345da12f757282257e91036ed604f99e9bc72e02090a74b4a', description: 'KiCad\'s own 74 series logic symbols (TTL and CMOS): its 74LS, 74HC, 74HCT…' },
   { identifier: 'org.kicad.libraries.symbols.4xxx', name: 'KiCad 4xxx symbols', library: '4xxx.kicad_sym', size: 365382,
     sha256: '60cbb92571dd4a4b75b5a691817c309219dd88f42e070af556ba9ec973335888', description: 'KiCad\'s own 4000 series CMOS logic symbols' },
 ].map((x) => ({ ...x, kind: 'file', version: OFFICIAL_TAG, url: `${OFFICIAL}/${x.library}`, licence: 'CC-BY-SA-4.0', author: 'KiCad Libraries team' }));

@@ -494,7 +494,7 @@ already is replaced only when confirmed, and each symbol is said in the console.
 request) has its own project's parts (`server/parts-scope.js`, #4294).
 
 **KiCad's libraries** (#4285): **Browse KiCad Libraries…** (the Parts panel's KiCad catalogue section, on the local server) lists KiCad's own symbol
-libraries (74xx and 4xxx of KiCad 9.0.0: 242 and 47 of their parts behave as Silinx's ICs, `core/kicad-catalogue-data.js`) and the library packages of the
+libraries (74xx and 4xxx of KiCad 9.0.9.1: 242 and 47 of their parts behave as Silinx's ICs, `core/kicad-catalogue-data.js`) and the library packages of the
 KiCad Plugin and Content Manager's official index, each one's version, licence and size before it is fetched. A library
 picked is fetched, and what its symbol libraries hold is said (their parts as ICs of the library, drawn only, the symbols
 that are no part). Those ticked are imported into `parts/` with the footprints their symbols name, their source, author
@@ -507,7 +507,7 @@ CORS header), so the local server does (`server/kicad-libraries.js`):
   after a day, and the one kept is used offline.
 
 **The KiCad catalogue** (#4305): the Parts panel's last group, *KiCad catalogue*, folded at first and opened by a
-search, lists KiCad parts by their part number, not by their library. It covers KiCad 9.0.0's 74xx and 4xxx (298 on their DIPs: their 289
+search, lists KiCad parts by their part number, not by their library. It covers KiCad 9.0.9.1's 74xx and 4xxx (298 on their DIPs: their 289
 parts that behave as Silinx's ICs, and those drawn only, #4397), KiCad's own basic parts (#4385: an LED, a resistor,
 capacitors, a diode, a potentiometer, the 2N3904, 2N3906, BC547 and BC557, the 7805, a DIP switch, a 7-segment display,
 each with a through-hole footprint Silinx picks for it, written as its `Silinx.Footprint` when it is imported) and
