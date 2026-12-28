@@ -93,9 +93,9 @@ export async function readZip(bytes, codec, { maxEntry = ZIP_LIMITS.maxEntry, ma
   const out = [];
   let total = 0;
   for (let n = 0; n < count; n++) {
-    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('corrupt zip central directory');
+    if (p + 46 > b.length || dv.getUint32(p, true) !== 0x02014b50) throw new Error('corrupt zip central directory');
     const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true);
-    const csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+    const crc = dv.getUint32(p + 16, true), csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
     const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
     const madeBy = dv.getUint16(p + 4, true), attrs = dv.getUint32(p + 38, true), lho = dv.getUint32(p + 42, true);
     const nameBytes = b.subarray(p + 46, p + 46 + nlen);
@@ -106,6 +106,7 @@ export async function readZip(bytes, codec, { maxEntry = ZIP_LIMITS.maxEntry, ma
     const symlink = madeBy >> 8 === 3 && ((attrs >>> 16) & 0o170000) === 0o120000;
     if (onEntry && onEntry({ path, size: usize, symlink }) != null) continue;
     if (flags & 1) throw new Error(`encrypted zip entries are not supported (${path})`);
+    if (lho + 30 > b.length) throw new Error(`corrupt zip (${path}: its data is outside the zip)`);
     const dataStart = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
     const body = b.subarray(dataStart, dataStart + csize);
     if (usize > maxEntry) throw new Error(`zip entry too large (${path}: ${usize} bytes, at most ${maxEntry})`);
@@ -118,6 +119,8 @@ export async function readZip(bytes, codec, { maxEntry = ZIP_LIMITS.maxEntry, ma
     }
     else throw new Error(`unsupported zip compression method ${method} (${path})`);
     if (data.length !== usize) throw new Error(`zip entry size mismatch (${path})`);
+    // (its bytes changed since it was made, a bad download's or a failing disk's: never taken as they are)
+    if (crc32(data) !== crc) throw new Error(`zip entry damaged (${path}): its contents are not the ones it was made with (CRC-32)`);
     out.push({ path, data });
   }
   return out;
