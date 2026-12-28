@@ -52,17 +52,18 @@ export function formatDisplay(args, ctx, defaultRadix = 'd') {
         const ch = fmt[k];
         if (ch !== '%') { out += ch; continue; }
         let j = k + 1, width = '', prec = '';
+        const left = fmt[j] === '-';   // (%-10s: at the left of its width, #11208)
+        if (left) j++;
         while (/[0-9]/.test(fmt[j] || '')) width += fmt[j++];
         if (fmt[j] === '.') { j++; while (/[0-9]/.test(fmt[j] || '')) prec += fmt[j++]; }
         const spec = (fmt[j] || '').toLowerCase();
         k = j;
         if (spec === '%') { out += '%'; continue; }
         if (spec === 'm') { out += ctx.scopeName || ''; continue; }
-        // (a string literal under a conversion of a number: a vector, 8 bits a character, IEEE 1800-2017 5.9, #11143; its text under %s, %p and one
-        // that is not read, %-10s)
+        // (a string literal under a conversion of a number: a vector, 8 bits a character, IEEE 1800-2017 5.9, #11143; its text under %s and %p)
         const arg = args[i], literal = (arg?.k === 'str' || (arg?.k === 'c' && isStr(arg.val))) && /^[bcdefghotx]$/.test(spec);
         const { v, t } = nextVal();
-        out += literal ? fmtOne(strToVal(v.str), undefined, spec, width || (spec === 'd' ? String(Math.ceil(Math.max(8, v.str.length * 8) * Math.log10(2))) : ''), ctx, prec) : fmtOne(v, t, spec, width, ctx, prec);
+        out += literal ? fmtOne(strToVal(v.str), undefined, spec, width || (spec === 'd' ? String(Math.ceil(Math.max(8, v.str.length * 8) * Math.log10(2))) : ''), ctx, prec, left) : fmtOne(v, t, spec, width, ctx, prec, left);
       }
     } else {
       const { v, t } = nextVal();
@@ -75,8 +76,15 @@ export function formatDisplay(args, ctx, defaultRadix = 'd') {
 // (a real's value, or one of its type that was never written: 0, with no `real`)
 const isReal = (v, t) => v.real !== undefined || t?.kind === 'real';
 
-function fmtOne(v, t, spec, width, ctx, prec = '') {
-  if (isStr(v)) return v.str;
+// s in the width of its format, blanks or zeros before it (after its sign, -00007), or blanks after it (left, %-7d): #11208
+function padded(s, width, left, zeros) {
+  if (left) return s.padEnd(+width);
+  if (!zeros) return s.padStart(+width);
+  return s[0] === '-' ? `-${s.slice(1).padStart(+width - 1, '0')}` : s.padStart(+width, '0');
+}
+
+function fmtOne(v, t, spec, width, ctx, prec = '', left = false) {
+  if (isStr(v)) return spec === 's' ? padded(v.str, width, left) : v.str;
   if (V.isObj(v)) return V.svText(v);   // (a class handle, #8804: its class and object's number, or null)
   if (Array.isArray(v) || v instanceof Map) return V.svText(v, t);   // (an assignment pattern, IEEE 1800-2017 21.2.1, #10563, #11118)
   let s;
@@ -85,22 +93,22 @@ function fmtOne(v, t, spec, width, ctx, prec = '') {
     // (%d of a real: the nearest integer, a half away from 0, as Icarus rounds it; %p as %g, IEEE 1800-2017 21.2.1)
     // %e: C-style exponent with at least two digits (1.500000e+00)
     s = spec === 'e' ? V.realExp(x, p) : spec === 'g' || spec === 'p' ? V.realText(x, p) : spec === 'd' ? String(V.toBig(v)) : V.realFixed(x, p);
-    return width !== '' && width !== '0' ? s.padStart(+width, ' ') : s;
+    return padded(s, width, left, /^0\d/.test(width));
   }
+  const whole = width === '' || (left && width[0] !== '0');   // (with its leading zeros: %h, and %-7h, whose width has none before it)
   switch (spec) {
     case 'b': s = V.toBin(v); break;
-    case 'h': case 'x': s = V.toHex(v).toLowerCase(); if (width === '') s = s.padStart(Math.ceil(v.w / 4), '0'); break;
-    case 'o': s = v.x ? 'x' : v.v.toString(8); if (width === '') s = s.padStart(Math.ceil(v.w / 3), '0'); break;
+    case 'h': case 'x': s = V.toHex(v).toLowerCase(); if (whole) s = s.padStart(Math.ceil(v.w / 4), '0'); break;
+    case 'o': s = v.x ? 'x' : v.v.toString(8); if (whole) s = s.padStart(Math.ceil(v.w / 3), '0'); break;
     case 'c': s = v.x ? '?' : String.fromCharCode(Number(v.v & 255n)); break;
     case 's': { let b = v.v, str = ''; while (b > 0n) { str = String.fromCharCode(Number(b & 255n)) + str; b >>= 8n; } s = str; break; }
-    case 't': return timeText(v, t, width, ctx);
+    case 't': return timeText(v, t, width, ctx, left);
     case 'd': default:
       s = t && t.kind === 'enum' ? imageOf(v, t) : V.toDec(v, v.s);
-      if (width === '' && t && t.kind !== 'enum') s = s.padStart(Math.ceil(v.w * Math.log10(2)) + (v.s ? 1 : 0), ' ');
+      if (width === '' && t && t.kind !== 'enum') return padded(s, Math.ceil(v.w * Math.log10(2)) + (v.s ? 1 : 0), left);
   }
   // %5d pads with blanks, %05d (a leading zero) with zeros, as Icarus and the commercial simulators do
-  if (width !== '' && width !== '0') s = s.padStart(+width, spec === 'd' && !/^0\d/.test(width) ? ' ' : '0');
-  return s;
+  return padded(s, width, left, /^[bhxo]$/.test(spec) || (spec !== 's' && /^0\d/.test(width)));
 }
 
 // $timeformat(units, precision, suffix, minimum width) as %t writes a time by it, IEEE 1800-2017 20.4.3 (#11111); until it is
@@ -120,8 +128,8 @@ export function setTimeFormat(args, ctx) {
 }
 
 // a time, in the unit of the module that writes it, as %t (width: that of the format, '0' for none)
-function timeText(v, t, width, ctx) {
-  const f = timeFormatOf(ctx.sim), fs = Math.round((ctx.timeUnit || 1000) * 1000), pad = s => s.padStart(width === '' ? f.width : +width, ' ');
+function timeText(v, t, width, ctx, left) {
+  const f = timeFormatOf(ctx.sim), fs = Math.round((ctx.timeUnit || 1000) * 1000), pad = s => padded(s, width === '' ? f.width : width, left);
   if (v.x) return pad(V.toDec(v));
   const at = isReal(v, t) ? BigInt(Math.round(V.toReal(v) * fs)) : V.toBig(v) * BigInt(fs), unit = 10n ** BigInt(f.units + 15), one = 10n ** BigInt(f.decimals);
   const n = ((at < 0n ? -at : at) * one * 2n + unit) / (2n * unit);   // (the nearest, a half away from 0)
