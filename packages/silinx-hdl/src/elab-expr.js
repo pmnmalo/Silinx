@@ -15,7 +15,7 @@ import {
   BIT, BOOL, CHAR, ElabError, INT, PHYS, REAL, STR, TIME, charConst, constOf, ctxSize, defaultValue, diag, elabType,
   enumChar, evalRange, fold, isConstNode, locNode, newSignal, packageScope, probeCtx, scalarBounds, stdTypeName, strVec, vecT, vsize,
 } from './elaborate.js';
-import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, joins, ownVector, positional, stringOf, svMethod, turnTo, vectorRule } from './elab-call.js';
+import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, given, joins, ownVector, positional, stringOf, svMethod, turnTo, vectorRule } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
@@ -717,8 +717,10 @@ function unconstrainedAggregate(E, e, expect, loc) {
   return mk(lo, len, elems);
 }
 
+const NEED_ARGUMENT = new Set(['image', 'value', 'pos', 'val', 'succ', 'pred', 'leftof', 'rightof']);
 function bindAttr(E, e, loc) {
   const at = e.attr.toLowerCase();
+  if (NEED_ARGUMENT.has(at)) given(e.args, 0, `${e.prefix.name ?? ''}'${at}`, loc);   // (#11414)
   if (at === 'image' || at === 'to_string') {
     const a = bindExpr(E, e.args[0], null, loc);
     // T'image(x): formatted as a value of T (boolean / enumeration prefixes)

@@ -100,6 +100,8 @@ const HDL_PT_PATTERNS = [
   [/^'(.*)' has no parameter '(.*)'$/, "'$1' não tem nenhum parâmetro '$2'"],
   [/^parameter '(.*)' of '(.*)' is given twice$/, "o parâmetro '$1' de '$2' é dado duas vezes"],
   [/^missing argument '(.*)' in call to '(.*)'$/, "falta o argumento '$1' na chamada de '$2'"],
+  [/^procedure '(.*)' returns no value$/, "o procedimento '$1' não devolve nenhum valor"],
+  [/^a return of function '(.*)' has no value$/, "um return da função '$1' não tem valor"],
   [/^missing argument (.*) in call to '(.*)'$/, "falta o argumento $1 na chamada de '$2'"],
   [/^(.*)'s (.*)\(\) changes it: a statement, not a value$/, (m, k, f) => `o ${f}() ${ofObject(k)} altera-o: é uma instrução, não um valor`],
   [/^(.*)'s (.*)\(\) gives a value: use it in an expression$/, (m, k, f) => `o ${f}() ${ofObject(k)} dá um valor: use-o numa expressão`],
