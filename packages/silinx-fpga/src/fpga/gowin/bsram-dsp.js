@@ -78,7 +78,8 @@ export function bsramAttrs(ctx, cell, typ, params) {
  *  GW5A, each block 72 bits wide, the map's columns the blocks' (mapOffset: the block's order among the used ones). */
 export function storeBsramInit(ctx, row, col, typ, parms, attrs, mapOffset = 0) {
   const { db } = ctx, gw5 = GW5A.has(ctx.device), height = gw5 ? 72 : 256;
-  if (typ === 'BSRAM_AUX' || !('INIT_RAM_00' in parms)) return;
+  // (any INIT_RAM_xx is enough, #11453: Apicula 0.32's gowin_pack wants INIT_RAM_00; the words not given are 0)
+  if (typ === 'BSRAM_AUX' || !Object.keys(parms).some(k => k.startsWith('INIT_RAM_'))) return;
   attrsUpper(attrs);
   const subtype = attrs.BSRAM_SUBTYPE;
   if (!ctx.bsramInit) ctx.bsramInit = Array.from({ length: height * db.simplio_rows.length }, () => new Uint8Array(db.width));
