@@ -11,3 +11,5 @@ In detail:
   reads it only while no save of that file is on its way (`ownSaves`, `core/collab-files.js`): a save may write twice, its own
   text, then the shared one, and the first of the two was taken for another program's change too; also after a save whose
   second write failed.
+- **Tests: the owner's saves that `test/ui/collab-undo.test.js` makes are marked as the page's own are (#11389):** the page's
+  automatic save now waits for them, as for any other, and no longer runs in the middle of one, which failed the test now and then.

@@ -25,6 +25,18 @@ const command = (page, text) => page.eval(async (p, t) => {
   const [{ runAction }, { api }] = await Promise.all([import('/js/ui.js'), import('/js/api.js')]);
   await runAction('Rename…', () => api.writeFile(window.Silinx.project.name, p, t));
 }, P, text);
+// Ana's page saves the file open in her editor with a text read before (web/js/documents.js flushDoc's marks, _flush and
+// _saving, and its line: after a save of the page's own on its way, the page's next ones after it; else one's end would
+// clear the other's mark, and the text would be taken as a command's)
+const ownSave = (page) => page.eval(() => {
+  window.__ownSave = async (d, write) => {
+    while (d._flush) await d._flush;
+    let flushed;
+    d._flush = new Promise((r) => { flushed = r; });
+    d._saving = Promise.resolve();
+    try { await write(); } finally { d._saving = null; d._flush = null; flushed(); }
+  };
+});
 const until = async (fn, what, ms = 20000) => { for (let t = Date.now(); Date.now() - t < ms;) { if (await fn()) return; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`timed out: ${what}`); };
 
 uiTest('#5739 the owner\'s Undo of a command in a project an editor edits live: the command\'s change only, the editor\'s kept; an overlap refused, said; Portuguese', E, async (page) => {
@@ -83,11 +95,10 @@ uiTest('#5739 the owner\'s Undo of a command in a project an editor edits live: 
     await type(ep, 0, 0, '-- Rui\'s header\n');
     const last = `-- Rui's header\n${theirs}`;
     await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [last], { what: 'Rui\'s header at Ana\'s' });
+    await ownSave(page);
     await page.eval(async (p, stale) => {
       const { api } = await import('/js/api.js');
-      const d = window.Silinx.active;
-      d._saving = Promise.resolve();
-      try { await api.writeFile(window.Silinx.project.name, p, stale); } finally { d._saving = null; }
+      await window.__ownSave(window.Silinx.active, () => api.writeFile(window.Silinx.project.name, p, stale));
     }, P, theirs);
     await until(async () => await readWs(env, 'Undo', P) === last, 'the shared text written over the stale save');
     await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [last], { what: 'the shared text at Ana\'s' });
@@ -103,6 +114,7 @@ uiTest('#5739 the owner\'s Undo of a command in a project an editor edits live: 
       // the first write (the stale text's) answered only once a read of the file was made, or 1.5 s passed; that read
       // answered once the save ended
       let held = false;
+      while (d._flush) await d._flush;   // (none on its way: its read would be the one held, and wait for this save)
       window.fetch = async (u, o) => {
         const r = await was(u, o);
         if (isFile(u, o?.method) && got === null) { got = await r.clone().text(); begun(); await end; }
@@ -113,8 +125,7 @@ uiTest('#5739 the owner\'s Undo of a command in a project an editor edits live: 
         }
         return r;
       };
-      d._saving = Promise.resolve();
-      try { await api.writeFile(name, p, stale); } finally { d._saving = null; ended(); }
+      try { await window.__ownSave(d, () => api.writeFile(name, p, stale)); } finally { ended(); }
       await new Promise(r => setTimeout(r, 1500));   // (the read's end, and what it would publish and save)
       window.fetch = was;
       return got;
