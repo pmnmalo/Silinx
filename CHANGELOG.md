@@ -3,6 +3,4838 @@
 What changed in each version of Silinx ISE. The newest version is first. Each section is also
 the "What's new" text of its GitHub release.
 
+## 16.1.0
+
+New boards and many corrections: designs the Silinx toolchain built wrong with no message are now
+built right, or refused with the line to correct. Some designs should be built again: the first list says which.
+
+Build again, or check, if your project has one of these:
+
+- **A part of a record's field written** (`q.h(3) <= x;`), or of an alias of a slice, a packed struct's member or a packed
+  array's element: it could be built wrong with the Silinx toolchain, versions 15.10.1 to 16.0.3.
+- **A Verilog concatenation with a bit at a variable index assigned** (`{q[k], q[7]} <= x;`): it was built wrong.
+- **A tri-state written with more than one choice** (`s ? a : u ? b : 1'bz`, a `case` whose default is Z), or one net to two pins:
+  the pin was always driven. A tri-state net that logic also reads is now made as ISE makes it.
+- **A vector divided by an integer too large for it in VHDL** (`/`, `mod` or `rem`), a subprogram given a slice whose length changes
+  as the design runs, and a function that calls itself with other lengths: the result was wrong, in simulation and on the board.
+- **A vector compared with an integer that does not fit it**, with `std_logic_arith`, `std_logic_unsigned` or `std_logic_signed`
+  (`i < 19` with `i` of 3 bits, or an unsigned compared with a negative number): it was compared by the number's whole value; it is
+  now compared as ISE does, in simulation, on the board and in Convert to Verilog.
+- **A Verilog parameter with a range, or a SystemVerilog cast, of a sum** (`parameter [3:0] s = a + b`, `4'(a + b)`): the carry was
+  lost, in simulation and on the board.
+- **A Spartan-6 `RAMB16BWER` or `RAMB8BWER` instantiated with no `DATA_WIDTH_A` or no `DATA_WIDTH_B`**, and a Spartan-6
+  output of LVCMOS15 or LVCMOS12, or one of LVCMOS33, LVTTL or LVCMOS18 with a drive other than 12 mA (since 16.0.0): the
+  bitstream was wrong.
+- **A VHDL aggregate of named choices, qualified** (`std_logic_vector'(1 => a, 0 => b)`): its bits are now in ISE's order, the
+  reverse of before.
+- **An array or a record variable declared with an initial value** in VHDL (`variable z : words := (x"01", x"02")`): on the board it
+  started undefined.
+- **An array of integers whose range has no negative value**, with values in the range's upper half: they were read as negative on
+  the board, versions 15.10.1 to 16.0.3.
+- **A slice of an array copied to a higher slice of the same variable**: every word took the first one's value, since 15.10.2.
+- **An array given to one of another direction or other bounds**, by an assignment or a port, and a VHDL port of an unconstrained
+  array type: its elements were reversed, unknown or cut to one bit, in simulation and on the board.
+- **A subtype of part of an enumeration** (`subtype late is colour range green to blue`): it had the whole enumeration's bounds.
+- **An `hls::vector` over an AXI master:** its bus is now as wide as the vector; generate the HDL again and connect it.
+- **A Tang Nano 20K with a display wired:** in a new project its four digit enables are on J5's pins 42, 41, 56 and 54.
+- **An Arduino Uno example made on an Arduino Nano:** its wires were not on the Nano's pins, and nothing lit. Make the example
+  again: a project made before keeps its wires where they were.
+- **Your own PIC24 or dsPIC33 program that writes to the Explorer 16/32's LCD:** if it does not set the port as the real board needs,
+  the bench's LCD now stays blank, and the console says which pins and bits to set.
+- **A Papilio One, Tang or OrangeCrab board with a VGA:** its picture is now at 60 Hz (the Papilio One's ran 27 % too fast). Set the
+  board again in a project made before. The Tang Nano 4K's stays at 64.3 Hz.
+- **A design may now be refused that was built before:** a signal driven twice, two output buffers on one net, a buffer's pad on
+  no port of the top (it could drive a free pin of the board), an architecture that does not exist.
+
+In short:
+
+- **New processor boards:** the Arduino Mega 2560, Leonardo, Pro Mini, Nano ESP32, Nano 33 BLE Rev2, Uno R4 Minima and Uno R4
+  WiFi, the SparkFun Pro Micro, the ESP32 DevKit V1, the XIAO ESP32C3 and ESP32S3, the ESP32-C3 SuperMini, the LOLIN D1 mini and the
+  NodeMCU, the Nucleo-F446RE and the Black Pill, the PICDEM 4, and the Explorer 16/32 with a dsPIC33 or a PIC32.
+- **C for the PIC16, built in Silinx:** a compiler of its own, in the browser too, with nothing to install. The dsPIC33 is programmed in C
+  too, with five examples; a PIC32 runs a `.hex` made with another compiler.
+- **New FPGA boards:** the PYNQ-Z1 and Z2, and Lattice's CrossLink-NX Evaluation Board and Certus-NX Versa, of a new family of the
+  toolchain, the Nexus. The Spartan-3E XC3S1600E and its board, the Pano Logic G1, by Martijn Vervoort (Quiddle11), build with the Silinx
+  toolchain. The Papilio One, the UPduino v3 and the Tang Nano 20K have a version with a VGA.
+- **Boards as they are:** pins, headers, chips and LEDs drawn where the real boards have them, on many boards; a circuit saved
+  before keeps its connections. Their LEDs light in the boards' own colours.
+- **Examples that show something on every board:** New Project adds the parts a board lacks, wired to its headers, and marks
+  the examples that show nothing on the board alone. They build on the Spartan-3E Starter Kit, its missing display on its
+  headers J1, J2 and J4, and on the iCEBreaker + VGA they no longer start held in reset.
+- **Try it, faster and in more places:** 5 to 7 times less computing on the Arduino Uno, Raspberry Pi Pico, STM32 and ESP32
+  boards than in 16.0.3; Try it on a VHDL or Verilog module, a truth table and a Boolean algebra.
+- **Zynq boards:** a C function moved into the programmable logic and back, its software and hardware compared, new examples, and
+  Write PYNQ Overlay: the design used from Python on a PYNQ board.
+- **A chip of your own:** Check for a Chip says whether a design made for an FPGA can be made as a chip, and Export Project (.zip)…
+  makes a project that LibreLane, a free program, makes the chip's layout of.
+- **A real board in a simulated bench:** a real Arduino talks over its serial port to an FPGA that is only simulated.
+- **Teaching:** Follow a Class, exercises handed in as pull requests, the grading of Arduino programs, Zynq boards and whole
+  benches, and a hint of similar submissions for the teacher.
+- **Faster and smaller circuits:** on the Gowin boards 16 to 25 % faster on average with 26 to 32 % fewer LUTs; on the
+  Spartan-6 a period 10 to 26 % shorter, by ISE's timing of eight designs; Optimization Maximum on the iCE40,
+  ECP5 and Gowin boards.
+- **VHDL and Verilog right in more cases:** slices with moving bounds, `return` and `exit` in loops, recursive functions, arrays of
+  vectors, signed slices, several architectures, `process (all)`, an `inout` on a part of a bus. The simulator was compared with
+  Icarus Verilog, Verilator and GHDL on thousands of programs, and where it was wrong it was corrected: a design may simulate
+  differently. The HDL translations and View C Model keep the source's values.
+- **Several devices on the bench:** the Clocking, Block Memory and XADC wizards, Silinx HLS and the Test Bench Wizard work for the
+  device whose folder the file is in, no longer for a Spartan-3E or for another device's module of the same name (#11286, #11292).
+  A row of the Design pane, its menu and the search box's commands act on their own device's module when several devices have one of the
+  same name; they opened, renamed or removed the last device's, or changed its top module, in the versions before too (#11301, #11302).
+- **Silinx HLS:** arrays of `hls::vector` and partitioned arrays in far fewer cycles, streams in more places, wrong results
+  corrected in pipelined loops and structs on `m_axi`, `float` literals as in C, smaller AXI masters, and warnings of what will
+  miss the clock.
+- **Nothing lost when two things change a project:** Git, another program, an assistant or an editor of a shared project no
+  longer write over each other's changes; a command that fails halfway leaves the project as it was.
+- **Live sharing:** an editor's change is written only in the files the owner shares; another file of the project folder stays as it
+  is, and the owner is told.
+- **Real boards of a project not trusted yet:** the MCP server's `serial_terminal` and the browser edition's logic analyzer capture
+  wait for your trust in the project, as programming a board does.
+- **A build's folder is a folder of the project itself:** when `build`, or a build's folder in it, is a link, the build is refused:
+  the message names the link to remove.
+- **A pin's drive, slew rate, I/O standard, pull and `LOC` given in the source, or by a UCF `INST` line**, reach the pin on the Spartan-3E
+  and the Spartan-6 with the Silinx toolchain; they were dropped with no message. An `INST` setting for a name the design does not
+  have is now refused.
+- **On the Spartan-6 boards a tri-state or bidirectional pin, and a shift register of 64 bits or more, build with the Silinx
+  toolchain**: they gave an error and no bitstream.
+- **An FPGA chip with no board runs at the clock its design is written for**, 50 MHz if it says none, not at 50 Hz: clock-fpga shows
+  its four digits and counts the seconds. A project made before is corrected when it opens. In Try it, a clock source has a row of its
+  own with its frequency, not an input that blinks. Its displays are in a board's order, digit 0 at the right: a bench already made
+  keeps its order, so make the project again or move them.
+- **Spartan-3E:** the minimum period and the pads' times are nearer ISE's.
+- **Simulate Device and Program Device** are the names of the commands Simulate Node and Program Node.
+- **A smaller download:** the zip is 49 MB; 16.0.3's was 56.
+- **Circuits:** six examples with analog parts and an oscilloscope; analog switches, monostables, level shifters and the last of
+  KiCad's logic ICs behave in Try it.
+- **In Portuguese:** the errors of the syntax, the simulator, the synthesis, Git and Build All.
+- **For AI assistants:** the MCP server's old names `node`, `nodes` and `system`, kept beside the new ones since 16.0.0, are
+  removed: use `device`, `devices`, `deviceDetails`, `benchModel` and `bench`. Two answers keep theirs for now: a new
+  project's with a processor board (`node`, `system`) and `set_top`'s (`system`).
+
+Not there yet:
+
+- Most of the new boards were made from their makers' documents and have not been tried on a real board, nor were the corrections of
+  the PIC24's and dsPIC33's LCD, Write PYNQ Overlay and the Pano Logic G1's bitstreams, nor, on the Zynq boards,
+  a bitstream in `BOOT.bin`, Run PS Program's link to the logic, its interrupt and the PYNQ-Z2's DDR memory. None of the FPGA
+  examples fits the Pano Logic G1, which has no pin for some of their ports.
+- The PIC emulators were compared with MPLAB X's simulator, not with real chips: what differs or stays open is listed in the
+  repository. The Uno R4 boards run C on their registers, no sketches yet, and are not programmed from Silinx.
+- **In simulation,** a process that waits for a part of a signal (a record's field, an array's element, a slice, a memory's word), as
+  `process (s.c)`, `wait until v(1) = '1'` or `always @(v[3:2])`, also runs when another part of that signal changes, with no
+  message: a process that counts or toggles at each run gives a wrong value. One constant bit in a sensitivity list,
+  `process (v(1))` or `always @(v[0])`, is right. Copy the part to a signal of its own and wait for that (#11318).
+- **In simulation:** two VHDL processes that drive one element of a record or of an array are not resolved (#11176); a port that
+  nothing drives inside, on a part of a vector, reads X or Z (#11179); `disable` of a labelled `if` or `for` does nothing (#11218);
+  a register whose initial value gives only some bits may show the others otherwise in the two engines (#11225); `$bits`
+  of a signal in a `localparam` is refused (#11252). A Verilog parameter's value given at the instance is
+  still cut to its size with no message.
+- **Some warnings of the design are said by Check Syntax only** (an unconnected input, an implicit net), not when a device of the
+  bench is built: run Check Syntax first (#11158).
+- **VHDL's `/` of a signed 8 bits −128 by 128, and −1 mod 256,** give 0 and 127, as numeric_std says; XST gives −1 for both. An
+  integer divisor with no range makes a divider of about 32 bits: give it its range.
+- **In synthesis:** two `always` blocks whose loops share one `integer` are refused: give each its own (#11183).
+- **In the project's window:** a side panel's tab clicked at the very moment one project closes and another opens may leave the
+  first one's files closed the next time it is opened: nothing is lost, open them again (#11270).
+- **In live sharing over a slow connection,** Silinx may ask which version of a file to keep though no other program changed it.
+  Choose Keep the Editor's: Load from Disk may lose the last lines written by those sharing it. Not new in 16.1 (#11393).
+- **In live sharing,** when a save of the owner's fails halfway (the network, a full disk) just as an editor's change is written, that
+  change may be lost; and a line just typed and deleted may come back. Both are very rare (#11391).
+- **With several devices on the bench** (none of these is new in 16.1):
+  - A board copied and pasted keeps the first one's pins file, and an Arduino its program: planning the copy's pins changes the
+    first one's. Place a new board instead; for one already copied, first Unset as Top Module on it, give it a module of its own
+    and Set as Top Module, and plan its pins from its row of the Implementation tab (#11299).
+  - Of two identical boards, one renamed with the other's former name is programmed on the other's board, with no message: after such
+    a renaming, give both devices their USB serial numbers again (#11295), and use Build All before programming, the last build being the
+    former device's (#11296).
+  - A processor board simulated by itself (Simulate Device, Try it) runs, with no message, without the parts wired
+    to it: use Simulate Bench, each FPGA of the bench with a top module (#11285).
+  - A bare FPGA (a chip, no board) beside any other device keeps every device from being built: use an FPGA board, or a project
+    of its own (#11297).
+  - Two devices each with a module of the same name share the stimuli drawn on it in the simulator. Of test benches of the same
+    name in several devices, the Simulation tab lists one, the last device's, and Run Regression runs one and says nothing of
+    the others. Give each its own name (#11308).
+- **Run Regression** passes a Verilog test bench of the Test Bench Wizard that prints TEST FAILED: look for that line in the
+  console, or make the test bench in VHDL (#11306).
+- **lock-fpga** shows zeros where its display should be blank until Clear or Reset is first pressed: press Reset (BTN2) first (#11269).
+- **In VHDL,** a name (a signal, a constant, an alias) that two `block` statements declare, or a `block` and its architecture, is one
+  only, the last declared, in simulation and in synthesis, with no message: values are wrong and so is the circuit. Give each its
+  own name (#11325).
+  A `block`'s own generics and ports are not supported: only a warning says so, and a name the architecture has too is read in
+  their place, so the circuit is wrong. Use an entity (#11335).
+- **In VHDL,** a literal, `a & b`, `not a` or an aggregate given to a function's or a procedure's parameter with no bounds
+  (`x : std_logic_vector`) is numbered `n-1 downto 0`, not from the left upwards, with no message: `x(x'low)` and `x(0)` are the
+  right bit, not the left one, in simulation and in the circuit. Give it a signal, or a variable, with its bounds (#11339).
+- **In synthesis,** a signal assigned in two always blocks through tasks, or bit by bit in the `for` loops of two always blocks or processes, is not refused as Multi-source with its lines. The build stops
+  later, saying that nets are driven twice; in a design with an `inout`, a tri-state or a `casez` it may be built, with only warnings, and the
+  circuit gives a wrong value. Assign each signal in one block (#11324, #11336, #11344).
+- **Convert to Verilog** gives another value for some operations of a vector and an integer that does not fit it (#11207, #11223, #11313),
+  and for `resize` of a signed value in a few cases (#11217).
+- **On the Spartan-3E,** two DCMs whose clocks come from pins B8 or C8 and A10 of the XC3S100E get them by the general wires; a
+  warning says so. Place the DCMs in the `.ucf`: `INST "d1" LOC = "DCM_X0Y0";` for the one whose clock comes from B8 or C8, and
+  `INST "d2" LOC = "DCM_X0Y1";` for A10's (#11224). The routing of some
+  designs takes longer, with the same period and size (#11157). A few connections are timed 0.6 to 1.4 ns shorter than ISE's (#11100).
+- **Silinx HLS:** the report's latency of a `DATAFLOW` region leaves out its waits; C/RTL Co-simulation gives the right one (#11215).
+- **Check for a Chip** says that a register has no reset where a power-up counter does reset it (#11226), and still accepts two
+  kinds of design that depend on a register with no reset (#11230): simulate the chip's own netlist too.
+
+In detail:
+
+- **Live sharing: a read of the file older than the owner's save (#11389):** when a save of the owner's ends while the file is
+  read for an editor's change, the file is read again, for a text and a drawing (`core/collab-disk.js`): the older text passed for
+  another program's change, took the new lines out of the shared text, and another save could then write it. The owner's page
+  reads it only while no save of that file is on its way (`ownSaves`, `core/collab-files.js`): a save may write twice, its own
+  text, then the shared one, and the first of the two was taken for another program's change too; also after a save whose
+  second write failed.
+- **Tests: the owner's saves that `test/ui/collab-undo.test.js` makes are marked as the page's own are (#11389):** the page's
+  automatic save now waits for them, as for any other, and no longer runs in the middle of one, which failed the test now and then.
+- **`serial_terminal` and the browser edition's capture ask for a trusted project (#11385):** on a device of the bench,
+  `serial_terminal` is refused until the user trusts the project, with the message programming a board gives; so is the logic
+  analyzer's capture in the browser edition, as the local server's. A port given alone, without a project, is opened as before.
+- **A build's folder is a folder of the project itself (#11384):** `build/`, `build/nodes/<device>/` and a build's own folders in
+  them, on the local server and in its MCP tools. A link there is refused, one to another folder of the same project too:
+  "'build/nodes' is a link, not a folder of the project: remove the link, then build again".
+- **Live sharing: one rule for what an editor may change (#11383):** a text, a drawing and a drawing's link to its HDL or code are
+  checked by one rule, as a deletion is (#9515), on the page and in the MCP's `share_project`: a file that is not shared stays as it is, the change is
+  undone for everyone, and the console, or `share_project`'s status, says so. A drawing's new HDL or code is not made over a file
+  already there, its name in another case included (`big.vhd` for `BIG.vhd`).
+- **Set and Unset as Top Module, I/O Pin Planning and Design Summary of the menus and the search box (Ctrl+K)** are the device's whose
+  row, or whose module's row, is selected in the Design pane, as that row's own menu; with no device selected, or one that is not an
+  FPGA, the last two are refused with the reason (#11302). Earlier versions had the fault. I/O Pin Planning of a constraints file's
+  own menu is its device's.
+- **Set as Top Module of a module of the bench** that a device has too no longer takes the device's (#11302).
+- **A row of the Design pane acts on its own device's module when several devices, the bench or the Library have one of that
+  name (#11301):** Open and a double-click, I/O Pins, Rename, Duplicate, Remove, Source Properties, Move to, Edit Symbol, the
+  three Converts, Check Syntax, Check for a Chip, View RTL Schematic (a tab for each device's), View C Model, Verify, Create
+  Test Bench, Simulate and Coverage Report; the main menu's and the toolbar's for the selected row too. The simulation's waves
+  are saved beside the test bench simulated, and a page reloaded opens the same device's again.
+- **Each device's modules are under it once:** all but the last device's were shown a second time as loose files; the rows
+  marked as a module's instances are that module's alone (#11301).
+- **Duplicate of a module another device has too** renames the module inside the copy, whichever device it is; the MCP's
+  `rename_file` with `copy` the same (#11301).
+- **One FPGA alone, a module of its name in the bench or the Library too**: each has its own row and commands; the device's was
+  shown as "redefined", and the Library's row was the bench's (#11301).
+- **A simulation's tab names its device** when several places have a module of its name, and the test bench's menu in its tree
+  (Open, Simulate, Check Syntax, Rename, Remove, Source Properties) is that test bench's (#11301).
+- **The check while typing** no longer warns that a module another device has too is "redefined" (#11301).
+- **The MCP's `convert_module`, `read_symbol`, `edit_symbol`, `save_wave_config`, `load_wave_config`, `verify`, `mutation`
+  and `module_spec`** ask whose a module of
+  several devices is, and take it (`node`): they worked on the last device's (#11301).
+- **A device's module dropped on the bench when another place has one of its name** is refused, with the reason: a chip has its
+  module's name alone, and would be the last device's (#11301).
+- **The device a tool works for, on a bench of several (#11286, #11292):** the Clocking, Block Memory and XADC wizards (and
+  New Source's offer of the last) and Silinx HLS (its report, its HDL, its co-simulation, its state machine) read the project's device, which a bench of several devices does not have: a
+  Spartan-3E at 50 MHz, with no message. They take the device whose folder the file goes to, or is in (`core/bench-devices.js`,
+  `pathProject`). A Library module's is its FPGAs' while they are one device; else it is refused, naming them. The MCP's
+  wizards, given no `location`, take the bench's one FPGA, and ask which of several. One device alone is as before.
+- **A module of one name in two devices (#11287):** the Test Bench Wizard takes the module of the device whose
+  folder the test bench goes to, not the last one's, and asks whose when it goes to neither's; with no location,
+  it goes to its module's device's `sim/`.
+- **VHDL functions nested to the limit no longer overflow the stack (#11284):** a constant computed by functions that
+  call one another 32 deep, the limit, each call inside an if, a loop and a case, needed 922 KB of Node's 984 KB stack
+  and stopped now and then with "Maximum call stack size exceeded". The statements' binding is in functions of its own,
+  with the same result: it needs 756 KB, less than in 16.0.3 (825 KB), and a test keeps it under 870.
+- **The test of the dsPIC33's picolibc on Windows (#11276):** the headers it gives the compiler have their folders' names with `/`
+  there too (`sys/cdefs.h`). No change of the application.
+- **A vector of `std_logic_arith`, `std_logic_unsigned` or `std_logic_signed` compared with an integer, translated to Verilog (#11274):** the integer is cut to the vector's width as the simulation and the synthesis cut it (#11156): `i < 19`
+  of 3 bits is `i < 3`; the translation compared by its value. An unsigned compared with a negative integer (`u > -1`) is true, as in the VHDL. Constants, integers of a subtype, loops' variables and generics, and vectors of a generic's width.
+  An integer whose subtype has a generic as its lower bound, compared with such a vector, is refused with its line: its sign is not known, and it was compared by its value.
+- **The weekly Usability run's tests follow the application (#11261, #11262, #11263, #11264, #11265, #11266, #11267, #11268):** the
+  lines now in Portuguese (Check Syntax's end and its errors, the Test Bench Wizard's), a compiler's first download, a
+  computer with no programmer, and a slow one (the pause below a second, the emulation's rate, a run waited for to its
+  end); the second tab of a project is expected with the project open. No change of the application.
+- **An FPGA example made with no board had its displays the wrong way round (#11256):** digit 0 at the left, so 01.03 read
+  3 0 1 0. `core/chip-bench.js` places the highest digit at the left and digit 0 at the right; each keeps its label, its enable
+  and its pins of the chip, and Try it's outputs keep their order.
+- **The private data check opens Brotli files (#11247):** `scripts/check-private-data.mjs` reads what a `.br` holds, as it does a `.gz`, in
+  a folder, in a zip and in the history, and refuses one that does not decompress. It read the compressed bytes of the release zip's device
+  descriptions (#11182) as text, some of which looked like a home folder's name by chance, and stopped the development build. Tests: private-data.
+- **CI: the UI tests in ten parts (#11243):** one of the eight reached its step's 40 minutes on 2026-12-27, every test passed; ten are
+  about 28 minutes each by the times measured in that run.
+- **@silinx/xc16's build scripts on Windows (#11242):** `gen-runtime.mjs` imports silinx-pic24's modules by their file URLs, not by
+  a bare path (D:\…), which Node refuses there; `config.mjs`, `devices.mjs` and `gen-fields-program.mjs` know there too that they are
+  the program run, and the others find their own folder. The files they write are the same. The checks of these two faults read the
+  packages' folders too, `build/` among them: the second one's patterns matched no file of a package.
+- **A page reloaded while a project opens opens that project again (#11241):** it could show the Start page, the opening cut by
+  the reload taken for one that failed, and the project forgotten as by Close Project. Only Close Project forgets it now.
+- **The HLS corpus's recorded latency of `using-stream-of-blocks` (#11239)** is the co-simulation's own average, not one rounded to a tenth: the
+  Nightly compares them exactly, and failed though every design passed.
+- **Tests that went through every example are one test per example (#11236):** `project_link` / `open_link` of the
+  examples with constraints (it ran into its 15 minutes on a slow machine) and the post-synthesis models at word level;
+  the Nexus's memories are one test per memory. The same checks and the same limits.
+- **A Verilog `parameter` or `localparam` whose value uses a `specparam` is an error that says so (#11232)**, as the standard asks; it was accepted with no message.
+- **An output that hides an unknown register (#11229):** a register with no initial value and no reset, unknown in the simulation,
+  was not reported, and a comparison in VHDL, a `case`'s `others` or `default`, or a ROM's word could still give an output a
+  known value: the design was accepted. With no register to report, Check for a Chip, the MCP's `check_chip` and the exports for a chip
+  now compare the outputs too: one that another power-up changes is an error, with the registers it depends on. A design whose reset
+  sets those registers is accepted, and its reset is said.
+- **The enhanced parallel port's pins (#11228):** the six examples (blinky, traffic, stopwatch, clock, lock and
+  uart-fpga-pic24) only turned the port on. They now give it PMRD, PMWR and PMA0 (PMCON3, PMCON4), choose a direction and an
+  enable, active high (PMCS1CF), the longest waits (PMCS1MD), and make RB15 and RE4 digital, from the data sheet; not tried on
+  a real board.
+- **Master Mode 1 (#11227):** the board has the LCD's R/W on PMRD and its E on PMWR. The five examples used Master Mode 2,
+  whose two pins are separate read and write strobes, so a write would have told the LCD to read. They now set PMMODE's MODE
+  to 11 and both strobes active high, from the data sheet; not tried on a real board.
+- **A DCM whose clock comes from a pad with no dedicated path to it is said again on the Spartan-3E (#11219)**, with the pads that have one: `DCM u_dcm: its CLKIN comes from the pad B8 through general routing: only B9, A9, A10, C9 reach its CLKIN
+  on a dedicated path.` nextpnr 1.7.0 no longer says it where the clock's way turns at the edge of the die; Silinx reads it from the routed design.
+- **VHDL translated to Verilog: `resize` of a signed value to a generic's width keeps the sign (part of #11217):** `resize(g, N + 1)`, `resize(g(2 downto 0), N)` and the like were extended with zeros, with no message, and `resize(c, N + 1)` could end in "Maximum call stack size exceeded". More of them are translated now, `resize(c, N + 1) - resize(d, N + 1)` among them.
+- A signed value made narrower (`resize(c, N - 1)`), or resized from a generic's width to a number of bits (`resize(c, 4)`), is refused with a message where the Verilog written lost its sign. `signed(resize(a, N + 3))` of an unsigned value, once a stack overflow, is `$signed` of the value with zeros on its left.
+- **A Verilog `defparam` whose path starts at the top module (`defparam top.u.P = 5;`), or at its own module's name, is applied inside the module it is written in (#11210)**;
+  it was ignored. One that names another part of the design, or a parameter of its own module, is a warning that says so.
+- **numeric_std's `/`, `mod` and `rem` of a vector and an integer that does not fit it (#11206):** the integer was cut to the
+  vector's width, with no message. The division is done at the wider width and its result resized to the vector's,
+  unsigned and signed, with the integer on either side, a constant or not: in the simulator, the synthesis, the C model
+  and Convert to Verilog, checked against GHDL's values. A divisor whose range is not declared (`natural`,
+  `integer`) now makes a divider of its whole width: declare its range.
+- **A Verilog `assign m = n;` of a net that is only pulled drives `m` strongly in the simulation (#11202)**, as the language says: with another driver that disagrees `m` is `x`.
+  The pull was passed on as weak, and the conflict did not show. An `always` block's and a gate's too.
+- **A netlist's `OBUFT` and `IOBUF`, and the other families' tri-state buffers, drive a pulled input's value strongly in the simulation (#11199)**: a conflict on the pin is `x`, and a pull on the pin gives way.
+- **VHDL translated to Verilog: `resize` of a signed sum, difference or shift to more bits (#11197)** drops the carry that VHDL drops: `resize(c + d, 9)` is `9'($signed(c + d))`, not `9'(c + d)`, which every Verilog tool computes with 9 bits.
+- **VHDL translated to Verilog: `not (not a)` is `~(~a)` (#11198)**, and `abs (not a)` has `-(~a)`; `~~a` and `-~a` are not valid Verilog, and other tools refuse them.
+- **Simulation of a netlist: a primitive on a net that something else drives too (#11193)**, two pins' buffers on one net or a buffer and an `assign`, drives its new value also when the net already shows it; the net could go on to a wrong 0 or 1 where the two drivers are in conflict. A flip-flop on such a net drives its INIT from the start.
+- **Simulation: a process that waits for one bit of a vector (#11190)**, `@(a[0])` or `process (v(0))`, wakes when the bit goes from x to z or back, and in VHDL from `'1'` to `'H'` too, as one that waits for the whole vector. It missed those changes.
+- **VHDL's weak values compared (#11184):** `'H'` equals only `'H'`, and `'L'` only `'L'`, for a `std_logic` and a `std_logic_vector`; the simulation took their level, and said nothing.
+  `rising_edge`, `to_X01` and the comparisons of `numeric_std` and of Synopsys's packages read the level, as before. The synthesis is as it was.
+- `to_X01` of a `'Z'` is `'X'`, as the package has it; it was `'Z'`.
+- The i2c-avr example's FPGA, and the I²C module generated from a register map, read SCL and SDA with `to_X01`. The IOBUF's model gives a pulled-up pin as a strong 1.
+- Try it runs a design with weak values by the event-driven engine: the compiled one has 0 and 1 alone.
+- The Test Bench Wizard's VHDL benches and Verify's counterexample bench write a pulled-up line's level, `1`; the wizard keeps it as an expected value, and Verify's bench compares the two modules' outputs by level.
+- **The release's zip is smaller (#11182):** `scripts/package-release.mjs` writes the FPGAs' device descriptions in Brotli
+  (`scripts/zip-devices.mjs`), 40 % of their size in gzip, and checks that each gives the same description. The zip's local server and
+  command line read them. The repository, the site and the npm package keep gzip, which every browser decompresses. Tests: zip-devices, the
+  release's.
+- **The XC4VLX15 FF676's pins (#11180):** Xilinx publishes no package file of it, so an example's parts were placed and not wired.
+  Its 320 user I/O and 32 global clock pins are read from Xilinx's Virtex-4 pinout guide, UG075, Table 2-4
+  (`scripts/gen-package-io-ug075.mjs`), whose SF363 and FF668 tables are first checked against those packages' files. Every package Silinx
+  offers has its pins now.
+- **VHDL simulation: `'H'`, `'L'` and `'W'` are kept (#11178)** by `&`, an aggregate, a sign extended by `resize`, and `numeric_std`'s shifts and rotations, as GHDL keeps them. They became `'1'`, `'0'` and `'X'` with no message, so two drivers of a line, or `report` and the waveform, said another value.
+- **A test that builds on the "+ VGA" boards is its family's (#11167):** `scripts/related-tests.mjs` knew a family's boards by their plain
+  names only, so `test/examples-pixel-clock.test.js`, on four Gowin boards with their VGA connector, was of no family:
+  `test/related-tests.test.js` failed on `main`, and a change to the Gowin's flow did not select it.
+- **A Verilog `parameter` may use a `localparam`, a type or a function declared before it in the module (#11166),** in its value and in its range; it was refused as not declared. One declared after it is still an error.
+- **The expression in a cast is computed as wide as the cast when that is wider (#11165, IEEE 1800-2017 6.24.1),** as one assigned to a variable of its type: an enumeration's, a structure's, a size, an integer type's. `signed'` and `unsigned'` keep the expression's width.
+- **A bare FPGA chip's bench gave its design 50 Hz where it is written for 50 MHz (#11163):** one digit lit, the clock stopped.
+  Its clock source is now at the top's `CLK_HZ`, else at its constraints' period, else at 50 MHz, in every family. Beside an FPGA a
+  clock source goes up to 200 MHz; above 50 Hz it is the clock of the FPGA it is wired to, run by the FPGA's engine as a board's
+  oscillator (`core/bench-own-clock.js`), not an event of the circuit at each edge.
+- Check and Try it warn when a clock source is not at the frequency the design is written for, and when a fast one has
+  another part on its wire. A bench made before, its source at 50 Hz, is set to its design's frequency when its project opens, its
+  version before kept; one the user set to 50 Hz, or wired to another part, is left.
+- Try it's panel says each clock source's name and frequency, with no level, on the row Clocks; the bench's lamps are its
+  Outputs (it said "No outputs"), and its rate counts the FPGAs and processors with no board (it said "0 devices").
+- **`output y; wire y = a & b;` in a Verilog module drives `y` continuously (#11161)**, in simulation, synthesis and the C model. It was assigned once, at time 0,
+  and the synthesis refused it.
+- **A vector of `std_logic_arith`, `std_logic_unsigned` or `std_logic_signed` compared with an integer that does not fit it (#11156)** is compared as ISE's XST builds it, in the simulation and in the synthesis: the integer cut to the
+  vector's width, one bit more beside an unsigned (4 bits: `u = 32` is `u = 0`, `s = 15` is `s = -1`). It was compared by its value. A constant that the vector cannot hold has a warning, with the value it is taken as.
+- **An unsigned compared with a negative integer (#11152):** `u > -1` is true; the integer was taken as a large number.
+- **An operand with an unknown bit, beside a wider vector or an integer (#11156):** the orders are GHDL's (`x <= "00001111"` is false for an unknown `x` of 4 bits).
+- `numeric_std` compares by value, as before.
+- **The delay by the change (#11153, IEEE 1800-2017 28.16):** to 1 the rise, to 0 the fall, to `z` the turn-off, the smallest to `x`, and to `z` with two; a vector's (10.3.3) the fall when it is all 0, the turn-off when it is all `z`, else the rise.
+- **VHDL simulation: `conv_unsigned`, `conv_signed`, `conv_std_logic_vector`, `ext` and `sxt` of a value with an unknown bit give all `'X'` (#11150),** no longer a copy of its bits. Their `abs` of a value that starts with a 0 gives it as it is.
+- **VHDL: `shl` and `shr` (#11149)** of `std_logic_arith`, `std_logic_unsigned` and `std_logic_signed`, refused before as not declared: in the simulation, the synthesis and the Verilog translation. An unknown bit in the count gives all `'X'`; one in the value is moved as it is.
+- **VHDL: a process is a driver of the signals it assigns from the start of the simulation, at their initial value (#11148),** as the standard says and GHDL does. The signal showed the other driver's value alone until the first assignment.
+- **VHDL: two output ports, or a port and a process, on the same bit of a vector give it one change a delta (#11145),** and no event when its resolved value stays the same.
+- **VHDL: an input port connected to a bit or a slice has its new value before the processes that read it run (#11175):** a flip-flop read the old data when its clock changed in the same delta.
+- **A Verilog string literal's `\x42`, `\101`, `\v`, `\f` and `\a` are the characters they name, and a line that ends in a backslash goes on in the next (#11143)**,
+  in simulation and in the circuit, whose registers and memories held other characters;
+  `$display("%0d", "A")` writes 65, not A.
+- **`$sscanf` reads reals (`%f`, `%e`, `%g`), `z` digits as `z`, widths (`%2d`) and `%*d` (#11142)**; a conversion it does not read is a warning.
+- **A `real` in a condition (#11141, IEEE 1800-2017 12.4):** `if`, `while`, `?:`, `!`, `&&` and `||` take any `real` but 0.0 as true; one under a half, and an infinity, were false, by their rounded integer.
+- **SystemVerilog: `s[0] = "J"` writes the string's first character (#11140)**. It wrote the wrong one, or stopped the simulation.
+- **A Verilog port whose variable is declared before its direction (`byte x; output x;`) has that variable's type (#11139)**, in simulation,
+  synthesis and the C model. It was 1 bit wide, with no message.
+- **A Verilog `defparam` of one instance of an array of instances (`defparam b[1].P = 5;`) is applied (#11138)**, one inside a generate block too; both were
+  ignored with no message, in simulation and in the circuit, which was built with the module's own value. A `defparam` that names no instance is a warning.
+- **The default of a parameter with a range or a type is computed as wide as the parameter (#11137):** `3'd4 + 3'd5` in a `[3:0]` is 9, not 1. One with neither takes the width of its value, as before.
+- **A signed value's `z` sign (#11136, IEEE 1800-2017 11.8.4):** a signed vector or literal whose top bit is `z` is widened with `z`; with `x`, as before, when it is `x`.
+- **What follows a `#0` runs once every active event of its time is done (#11135, IEEE 1800-2017 4.4.2),** a `fork`'s branches too, and before the nonblocking assignments.
+- **`disable` of a block, a `fork` or a task (#11134, IEEE 1800-2017 9.6.2):** every run of it ends, whichever process it is in and whatever it waits for, with the threads forked in it; by its name or a hierarchical one. A name that is not found is a warning.
+- **A part of a packed array takes consecutive elements of its first dimension (#11133):** `x[2:1]`, `x[i+:2]` and `x[i-:2]`, read and written, up or down, of an element of three dimensions and of packed structures too, in the
+  simulation, the synthesis and the C model. A part outside the elements is a warning, and one against their order an error, with the range they are declared with.
+- **A VHDL driver's transactions (#11131):** an assignment replaces those its process has given the same elements at its time or later, and with an inertial delay those in its reject window, as the
+  standard says: element by element, also a slice's with a variable index, or an assignment with no delay followed by one with a delay. A signal that several processes drive is resolved once a delta.
+- **A module exported for LibreLane (#11128):** Export Project (.zip)…'s Software row has LibreLane (chip), with the top module, the clock's
+  period and the process (SKY130), and the MCP has `export_chip` (the `verify` set). Check Syntax and Check for a Chip run first; an
+  error, a reset not checked to the end, several clocks, a clock in a bus, or a module's or a clock's name that is not of letters,
+  digits and _ alone make no file. The .zip has the design as one flat Verilog module, LibreLane's settings, timing constraints with the reason of each, and a README with the command, the reset and the check's messages. A project with no device has the
+  row too, with Silinx and LibreLane (chip).
+- **A design checked for a chip (#11127):** Check for a Chip, after Check Syntax in a module's menu, and the MCP's `check_chip`
+  (the `verify` set). Refused: a register or a memory whose initial value the reset does not set (found by simulating the
+  design from several power-ups with its reset held), a reset made by a counter from its own initial value, a vendor's
+  primitive, an asynchronous load of a value that is not constant, an output with no driver, written memories of more than
+  8,192 bits. Warned of: several resets that set every register only together, a written memory, with its area on SKY130, a
+  latch, a three-state signal, a clock made by logic. A reset not checked to the end (20 s at most) is no verdict: the design is
+  neither accepted nor refused. The reset found and the multipliers' areas are said. It runs in a Worker
+  (the MCP's, in a thread), and Stop ends it.
+- **A test no longer writes in the repository's examples (#11121):** the one of an example's hidden files (a Mac's `.DS_Store`)
+  puts them in a copy of the server and of the example, in a temporary folder. `project-system`'s, which compares the examples
+  before and after its run, failed when the two ran at once.
+- **SystemVerilog's `%p` writes a queue, an array and a structure as the standard's assignment pattern (#11118)**: `'{5, 8}` and `'{x:3, s:"ab"}`, no longer `(5, 8)` and `(3, ab)`.
+- **Verilog simulation: a `buf`, and any other gate, takes a `z` on an input as an `x` (#11117)**, as the standard's truth tables say; `buf` copied it to its output. The synthesis is the same.
+- **Verilog simulation: each module's delays are in the unit of the `` `timescale `` before it (#11116)**. A file's last one was given to all its modules, those before it too.
+- **The flat Verilog of a design (#11115)**: a block that reads only constants is written `always_comb`, no longer `always @*`, whose signals stayed unknown in other simulators (Icarus Verilog).
+  The synthesis makes the same netlist.
+- **The start of a signal that an output port drives (#11113):** the port's value, its default or `'U'`, replaces the signal's own initial value, as the standard says, in the simulation and in
+  the synthesis alike; of a port connected to another, the innermost's.
+- **Verilog simulation: an input port left unconnected and an implicit net that nothing drives read `z` (#11112)**, not `x`, as a declared net with no driver does and as the standard says.
+- **`%t` and `$timeformat` (#11111):** a time is written in the smallest precision of the design's `` `timescale ``s, in 20 characters (`%0t`: with no blanks), until `$timeformat` gives its unit,
+  decimals, suffix and width, which was ignored. A time between two units is no longer rounded away: `%0t` of `$realtime` at 26.5 ns is `26500`. A design with no `` `timescale `` is in ns, as before.
+- **The VCD written keeps a 0 before an `x` or a `z` (#11110)**: `4'b00xx` is `b0xx`, no longer `bxx`, which other programs read as `xxxx`.
+- **`numeric_std` and the unknown bits (#11109):** `x = x` was true and `x < n` was neither true nor false, so that neither branch of an `if … elsif` on it and on its `not` was taken; `to_integer`
+  gave an integer that was no number, and a memory read there an unknown word: its element 0 now. `std_logic_vector`'s own `=` is as it was.
+- **`std_logic_arith`'s `unsigned` and `signed`, and the vectors of `std_logic_unsigned` and `std_logic_signed`,** keep their own rule: two operands with an unknown bit are equal, and one is not equal to
+  a known one. Their orders are now always true or false, as GHDL's, and `conv_integer` takes an unknown bit as a 0.
+- **The micro80 example's program sets its count of ticks with `MVI A,0`**, no longer `XRA A`, which leaves an unknown A unknown in the simulation: its LEDs were unknown, and its test
+  bench compared them with themselves. On the board it does the same.
+- **The Cable tool reads a board's interfaces from the bench as it is drawn (Fixes #11102):** an interface added and saved, then taken off by Undo, stayed in the
+  tool's menu until the bench was saved again, and a board with none left was not refused. The MCP's `edit_circuit` reads them the same way.
+- **The oscilloscope's UI test (#11092):** it waits for both channels' frequency before it reads the measurements; it read them
+  from the run's first microseconds, before a period was recorded, and failed now and then.
+- **Try it's clock sources on a slow computer (#11090):** in a circuit that keeps time (an oscilloscope, an analog part, a sensor
+  that measures time) a clock source flips at its own instants of the simulated time, not when the page's timer is served: a
+  50 Hz clock whose timer came every 11 ms read 45 Hz. The circuit as a whole runs slower instead.
+- **The turns of a function that calls itself (#11083):** told also when its last one returns from inside an `if`, a `case` or a loop
+  with nothing after it, when it is chosen by a `case`, and by a condition of the turn and of a signal (`n = 0 and e = '1'`).
+- **A shift register of 64 bits or more on the Spartan-6 (#11082).** Two SRLC32Es in a chain share a slice, the first one's last stage
+  leaving by DMUX and entering the next one by DX. nextpnr's timing took DMUX as DX's bypass, a combinational loop, and stopped; it is
+  now the clock's, as in Silinx's timing report, and an SRLC32E's data on the bypass is timed before the clock.
+  Test: s6-srl-cascade (64, 96 and 128 bits, and 32 beside other logic, on the four boards, in Verilog and in VHDL, the routed design simulated as its netlist).
+- **Tasks and channels across calls (#11079)**: in the C simulation a task kept the streams of its first call, so a second call failed ("the
+  stream 's_out_0' is read while empty") when the channel, or the test bench's streams, were made again. A `hls_thread_local` stream of
+  a struct lived across calls in its first member only.
+- **A stream's read that may not run (#11078)**: `c ? s.read() : 0` read the stream whatever `c`. The read is now made in an `if` of
+  its condition, before its statement. In a loop's header, or beside another side effect of its statement, it is refused with a message.
+- **A pipelined loop that never ends (#11077)**: cut in stages to fit the clock, it held every stage while its stream was empty, those
+  with a value to write too, and the call that waited for them never ended. An iteration with nothing to read is now not started, and
+  the ones before it go on. A loop that reads a stream in a later stage keeps its states.
+- **A PIC24's variables told from its constants by the ELF (#11074):** the debugger listed a program's constants among its variables,
+  and Try it left out a variable placed by `address()`. Both now take what is in a section the program writes.
+- **nextpnr routes with the LUT RAMs' delays on the Spartan-6 (part of #11073).** Their slices were given to it without any delay but the
+  clock's, since the delays were not measured ones (#9905); they are since #10450. Measured before and after on 14 designs with LUT RAMs,
+  33 cases of a design on a board, 2 to 15 seeds each: the minimum period is 2.7 % shorter on average, from 13 % shorter to 2.5 % longer;
+  on the best of the first three seeds, as the flow keeps, 1.3 % shorter (17 cases shorter, 11 the same, 5 longer, by up to 9.5 %). All route, and the
+  step that moves the critical connections to faster pins (#10332) takes a quarter less time. A design without LUT RAMs or shift registers gives
+  nextpnr the same input as before. The placement does not count them yet: it is the engine's.
+  Tests: s6-timing-flow.
+- **A port's name without its bit (#11071):** the bare boards' marks take it by a split at `<`, no more by a replacement; the same names. Tests:
+  bare-board, bare-boards.
+- **The families' primitives in the Design pane (#11069):** an instance of a primitive of the device's family is named as its maker writes it, with the
+  chip's icon, as Xilinx's are; the names are those of Silinx's simulation models, loaded when a design has one. Another family's stays "(missing)".
+  Tests: family-primitives, design-primitives.
+- **The pixels' clock of the Tang boards and the OrangeCrab (#11068):** 25.2 MHz from the board's 27 or 48 MHz by an rPLL or an EHXPLLL, in the project's
+  `vga_clock.vhd`, as on the boards of a slower clock (#10609). A project already made keeps its picture until its board is set
+  again (Design Properties). The Tang Nano 4K + VGA keeps its 27 MHz: its PLL, the PLLVR, is not in Silinx's gowin_pack. Not tried on a
+  board. Tests: example-clock, examples-pixel-clock, examples-ecp5.
+- **The compiled engine (#11068)** has models of EHXPLLL and rPLL (`core/compiled-prims-pll.js`); a PLL's or a DCM's output whose phase and duty
+  cycle hid its period's fraction was refused ("the DCMs' clocks repeat only every … cycles") and runs now. Tests: compiled-pll-ecp5-gowin.
+- **The monitor's samples (#11056):** where a DCM's or a PLL's clock rises at different moments of the board's cycle (11/14 of it),
+  the monitor looks at each step of the cycle, as for a faster clock (#10609); it saw some pixels up to a cycle late. A clock
+  divided by a whole number is sampled once a cycle, as before. Tests: example-clock.
+- **The Papilio One's pixels' clock (#11055):** 25.143 MHz from the board's 32 MHz by a DCM_SP (11/14), HSYNC at 31.43 kHz, in the
+  project's `vga_clock.vhd`, as on the boards of a slower clock (#10609). A project already made keeps its picture 27 % too
+  fast until its board is set again (Design Properties). Built with ISE, no warning. Not tried on a board. Tests: example-clock.
+- **The PIC24's and the dsPIC33's emulators (#11054):** what a REPEAT has done is kept when an interrupt is taken and given back by its
+  RETFIE, as the chip's registers do.
+- **The dsPIC33's and the PIC24's emulators, by the family's manuals (#11050, #11051, #11052, #11053):** a timer with PRx 0 has no
+  interrupt; on the dsPIC33, a timer's flag with a prescaler comes as the count reaches PRx, EDT set in a DO loop's last two
+  instructions gives one more turn, and RA is 0 in a REPEAT's last turn.
+- **The dsPIC33EP512MU810's C built in Silinx (#11044):** its Build, Build All, Try it of a C function, the debugger's lines and
+  variables, the grading and the MCP's tools go by the PIC24's own steps with this chip's registers and memory. Its new project has a
+  firmware that its first run builds. A computer's own Microchip XC16 without the dsPIC33E's support is refused, saying so. A drawing
+  makes no C for it yet.
+- **Its examples:** the PIC24's five programs with this chip's registers and pins, built with no warning; for a second each,
+  their LEDs and variables are those of MPLAB X's simulator (which has no LCD: its wait left out).
+- **Its messages (#10939):** what XC16's Build and Try it a C function refuse says "device", not "node", and is in Portuguese too.
+- **@silinx/xc16 0.2.0 pinned (#11044, #11034):** its start-up code sets DSWPAG for each initial data record, and makes a PIC24
+  program two words longer; it has the dsPIC33EP512MU810 too. The third-party notices name the new version. The PIC24 oracle's
+  programs are built and their traces made again with MPLAB X 6.35.1: the same known differences, in other rows. Tests:
+  check-pins, xc16-compile-server, firmware-trust, firmware-first, firmware-failed-build, pic24-mplab-oracle,
+  xc16-pic24-trace-programs, bench-firmware-trust.
+- **The PIC24's and the dsPIC33's repeated traps and resets (#11038):** said the first time, then at the 10th, the 100th, the 1000th…, with
+  their count, in English and Portuguese; the program's address, which a line gave twice, once.
+- **The bench's Try it has a board's parts on other parts' pins (Fixes #11036):** with the STEP-MXO2, the Tang Nano 4K or the Tang Nano 1K alone on
+  the bench, isqrt-fpga's switches SW4 to SW7 could not be turned on, and the Tang Nano 1K had no serial port in uart-fpga.
+- **One firmware build for the processor boards built by clang (#11032):** the STM32's, the Arduino Uno R4's, the Raspberry
+  Pi Pico's and the ESP32-C3's were near copies; `core/clang-device-build.js` builds them, each board's module saying only what is
+  its own. On the local server, `server/device-build.js` gathers a program's sources and keeps what its build made, for these, the
+  MSP430's and the PIC16's. No change of behaviour.
+- **The old paths in `core/` of the HDL front end's modules that nothing imported are gone (#11032):** 63 of 111, each only a
+  re-export of its module of the package `silinx-hdl`. Code outside this repository that used one imports the module from
+  `packages/silinx-hdl/src/`. A new module of the package needs no old path; the test asks that each one left is imported.
+- **One run for Quartus and Vivado (#11032):** the job of an implementation (the build folder, `run.sh` in its mode, the
+  reports) was written twice; it is in `server/vendor-run.js`, each tool keeping its own configuration, environment and
+  reports. No change of behaviour.
+- **The PIC24's page registers, UART and SPI (#11028, #11029, #11030):** corrected in silinx-pic24, whose fragments say how.
+- **The delay of a wire that crosses a block RAM's or the DCMs' column, turns at the die's edge, or is long (#11024):** nearer ISE's, in the
+  timing report and in the post-route simulation (silinx-fpga's changelog has the figures). Of the examples on four boards, three
+  periods change: uart-fpga's on the Basys2-100 (6.261 to 6.345 ns, ISE 6.612) and on the XC3S500E (by 3 ps), and micro80-fpga's on the
+  Basys2-100 (11.500 to 11.613, ISE 11.364).
+- **The test of the flow scripts' own words reads every module of the server (#11022):** it read four files by name and
+  failed once ISE's script was in `server/ise-scripts.js`; it now names the four tools whose message it expects, wherever
+  their scripts are.
+- **Two tests that look for a text that must not be there read every module, not one by name (#11022):** a copy of the
+  flows' progress reader is looked for in all of `server/`, and the removed status bar's `status()` in all of `web/js/`,
+  so code moved to another module is still checked.
+- **The test of why a tool cannot be used runs on every pull request (#11022):** `test/tool-reasons.test.js` reads whole
+  folders, so no changed file selected it; it is one of the repository-wide tests now (1.3 s).
+- **The delay into a carry chain from a LUT pin the LUT does not read (#11021):** ISE's, no longer that through the LUT, in the timing
+  report and in the post-route simulation (silinx-fpga's changelog has the figures).
+- **A redraw that comes by itself leaves the circuit editor's Properties under the user's hands (#11009):** the panel was
+  made again at every drawing: a button pressed was gone at its release (+ SPI added nothing), and 19200 being typed as a
+  baud rate was saved as 1920, nothing said. Showing the same, it is now left as it is; changed, it waits for a press to
+  end, and keeps the row of the field being edited while the rest is drawn (`web/js/panel-keep.js`).
+- **An instantiated `OBUF` and `IBUF` on one pin (#11002)** build with the Silinx toolchain on the Spartan-3E, as a bidirectional pad that is always on, as ISE makes it: they stopped in
+  Place & Route. An `IBUF` beside an `IOBUF` is an error at the `IBUF`'s line that says to read the `IOBUF`'s `O`, in Portuguese too; it stopped with "the routing check failed".
+- **A test of Set as Top red on Windows (#11000):** the renames it makes fail are found by their path with `/`, which Windows
+  gives with `\`.
+- **The Cora Z7-07S's test of 51 block RAMs passes on Windows** (#10999): it made its project's folder as a path with both
+  separators, which the build refuses there ("file path escapes project"); made with `path.join` now, as the other tests'.
+- **The server's `server/xise.js` brings the C to HDL compiler (#10998).** Since the compiler loads on first use (#10589), the C
+  sources of a project were not made HDL by a module that imported `server/xise.js` alone: its own test. Export Project
+  (.zip)… to Xilinx ISE brought the compiler already. The check of what must load it now sees a module that hands such a function on too.
+- **Two tests the nightly found red (#10992, #10993):** the lone FPGA's top test looks for its bitstream by a name with `/` on
+  Windows too, and says which bitstreams there are and what the run said when it is not there; the test of the editors
+  with no device asks for the ASM chart's Generics table, no longer for the paragraph #10766 moved to the guide.
+- **Conditional accesses of a stream (#10988)**: in a pipelined loop, an `if` that reads or writes a stream was put in the state before it, even
+  when that state accessed the same stream: one of the two was lost, with no message. Each is in a cycle of its own now, and the loop's II counts them.
+- **Three corrections of the PIC32's emulator, found by comparing it with MPLAB X's simulator and settled by the family manual:**
+  a program writes Config's KU field (#10983); it clears AD1CON1's DONE and cannot set it (#10984); BMXCON's BMXERRDS and
+  BMXERRIS at 0 turn off the bus errors of an address with nothing there, said in English and Portuguese (#10985).
+- **The site's build takes the pinned firmwares from GitHub's cache (#10981)**: the Pico's and the Pico 2's firmware and boot ROM and
+  the UVM library, as the tests do since #10693, each still checked against its SHA-256. A Pages run failed because their server
+  answered HTTP 503.
+- **The nightly's Petri nets saved as soon as they are downloaded (#10968)**: they were kept only when the whole job passed, so a
+  failure in its other steps made the next night download them again.
+- **`process (all)` and the procedures it calls (#10963):** the signals that a procedure reads in its own body, and those of the procedures and functions it calls, are
+  in the process's sensitivity list, as VHDL-2008 says; only a function's were. The synthesis was right. Verilog's `always @*` is as it was: the language leaves a
+  task's body out.
+- **A changed board description runs the tests that check every board (#10962):** a pull request that changes `core/boards*.js` also
+  runs 18 quick unit tests that read the boards through the device database (`BOARD_TESTS` in `scripts/related-tests.mjs`: the
+  drawings' parts, the pins, the levels, the examples' LEDs…), about 20 s in all. A change of the ULX3S's switches had passed
+  without them and would have failed in the nightly run.
+- **Four corrections of the dsPIC33's emulator, found with MPLAB X's simulator and settled by the data sheet:** a pointer that
+  leaves its page turns DSRPAG or DSWPAG (#10958); the traps have the dsPIC33E's own levels, the address error's 14 (#10957);
+  INTCON3 keeps its three bits alone (#10955); XMODEND and YMODEND are 0x0001 after a reset (#10954).
+- **The test corpora's downloads try again (#10956)**: on a 5xx or a 429 answer, or a network error, three tries, 5 and 15 seconds
+  apart, for the design and HLS corpora, Yosys's tests, the LEKO / LEKU and EPFL circuits and AMD's `ap_int.h`, by the function
+  that the Petri nets' download had (`scripts/download.mjs`). A 404 or a wrong SHA-256 is still an error at once.
+- **Loops on a memory of structs or of whole vectors (#10953)**: they kept the whole computation of an iteration in one cycle, however
+  long: 135 ns for a division, at a clock of 10 ns. They are now made pipelines of stages when their path does not fit the clock,
+  still an element a cycle, their first result some cycles later (16 elements in 35 cycles, not 19). An inner loop on
+  such a memory, or on a reshaped array whose element's place in the word is not known, is unrolled in them where the device has
+  room: 8 rows of 4 in 36 cycles, not 99. A loop keeps
+  its states where stages would not make it fit, or would take more multipliers than the device has.
+- **MPLAB IPE's `ipecmd` found in `mplab_platform/mplab_ipe` (#10951):** Silinx looked for it in MPLAB X's `mplab_platform/bin`
+  alone, where 6.35.1 has none, and said it was not installed; it looks in both, the newest version's first.
+- **ngspice after a potentiometer turned (#10950):** a node with only the resistors that changed had no conductance at ngspice's
+  first iteration ("singular matrix"). The netlist now has 1 TΩ from each node to the ground, as Silinx's own solver.
+- **Two analog Circuit examples (#10947):** rc-circuit, a function generator, 10 kΩ and 100 nF, its time constant a
+  division of the oscilloscope; oscillator-circuit, a 7414 with 330 Ω and 1000 µF, its hysteresis and its period of
+  0.436 s, an LED sunk by a second inverter (6 mA, within a 74LS14's 8 mA). Their figures by formula are checked against
+  Silinx's solver and ngspice. The MCP server's `new_project_from_example` says "a circuit alone", not "a circuit of ICs alone".
+- **Four more analog Circuit examples (#10947):** debounce-circuit, a function generator standing for the bouncing contact (Try
+  it's button does not bounce), a 40106 and a 4520; pwm-circuit, 1 kHz into 10 kΩ and 1 µF; ladder-circuit, a 4520 on 10 kΩ and
+  20 kΩ; nightlight-circuit, a light-dependent resistor and an LM393. The LEDs' currents are within what the real parts give. Their figures by formula are checked against Silinx's
+  solver and ngspice.
+- **A memory's second port (#10945)**: a sub-module's was not connected by its caller, nor a process's to the array between two
+  processes: what it read was undefined, what it wrote lost. The caller's array has two ports then too. Where it is `ram_1p` or
+  `ram_2p`, the module accesses it on one; a `ram_2p` array written by a sub-module lost the writes. In a module with an AXI
+  master, a two-port array lost what was read on its second port while the bus made the module wait. Co-simulation showed
+  the three; the C simulation was right.
+- **The tests' helpers in one place (#10944):** the function that calls a tool of the MCP server is `test/mcp-tools.js`'s,
+  the console's lines and its warnings and errors are read by `test/ui/console-helpers.js`, no longer copied from file to
+  file; a test refuses a new copy. Nothing changes in use.
+- **Set as Top Module that cannot be written leaves the constraints file as it was (#10942):** a device's constraints file
+  renamed after its new top has its old name again when the bench or the project's settings cannot then be written (a full
+  disk, a change by another program), in the interface and in the MCP's `set_top`, and the error says that nothing was
+  changed, or what could not be put back.
+- **Simulate Device and Program Device, and device in every message (#10939):** the two commands of a bench's device have
+  these names in the processes, the tooltips, the console, the MCP server's texts, the specification and the guide. Check
+  Bench, the bench's edits, a device's build, simulation and programming, and the MCP server's answers say device where they
+  said node ("link it to a serial terminal (uno.Serial is an mcu device's)"; `check_drawing`'s "device uno: Arduino Uno, …",
+  `project_info`'s `devices:` line). The files' formats, the MCP's argument `node` and the fields of its data are as they were.
+- Portuguese: Check Bench's messages on a circuit's board that is not its device's are translated, and a device's kind in
+  the bench's messages is too ("de um dispositivo microcontrolador", where it said mcu).
+- **The Papilio One + VGA (part of #10936):** a VGA connector on wing B's pins B0 to B9, as on Gadget Factory's LogicStart MegaWing, 3/3/2 bits of colour; the
+  38 other wing pins take the examples' LEDs, switches, buttons and display. The Papilio One itself is unchanged.
+  vga-fpga and selftest-fpga built with ISE, with no new warning. Not tried on a board. Tests: papilio-one-vga.
+- **The UPduino v3 + VGA (Fixes #10936):** the VGA connector on J2's 19 to 24 and J3's 9 to 12, where the display was; the pixels' clock by the iCE40's
+  PLL, 25.125 MHz. Its LEDs, switches, buttons and serial port are as before; it has no display.
+- **The Tang Nano 20K + VGA (Fixes #10936):** the VGA connector on J6's 1 to 5 and 8 to 10 and J5's 5 and 6. Its LEDs are the board's own six, then LD6 and
+  LD7 on J5; it has no display. The LCD connector, the HDMI and the memory card's slot stay empty with it. Neither was tried on a board. Tests: vga-boards.
+- **The Papilio One's wings are free pins for what an example uses and the board has not (Fixes #10935):** the board has a clock and a serial port alone; every
+  example now has every port on a pin, and its bench the parts, as on the Spartan-3E Starter Kit's headers. A part is on another pin from one example to
+  the next: the bench, the constraints file and the board's Part info say so. A design that uses `wing_a`, `wing_b` or `wing_c` keeps their pins, and a pin given twice is an
+  error that names it. A project made before stays as it was. Not tried on a board.
+- **Eight LEDs on the OrangeCrab + VGA (part of #10934):** `led<3..7>`, active low, on the Feather header's 1, 6, 5, SCL and SDA, which
+  nothing else of the board has, after its RGB LED's three. New Project's bench has the five LEDs, and blinky's light goes over the
+  eight. The pins by the maker's schematic and pinout, not tried on a board. A project made before keeps its constraints and its bench.
+- **LEDs, buttons, switches and a serial port on pins another part has, while the design leaves them free (part of #10934):** the iCEBreaker's LEDs 5 to 7
+  on the pins of its switches 1 to 3; the OrangeCrab's serial port, buttons 2 and 3, LEDs 3 to 7 and switches 4 to 7 on the Feather header, and the OrangeCrab + VGA's
+  switches 1 to 3. By #10932's rule: listed with their condition, given last, whole or not at all, a design with two on a pin an error that names them, now
+  by its own ports where a pin has more than two parts. A project made before stays as it was. The pins by the makers' documents, not tried on a board.
+- **The UPduino v3's display (part of #10933):** `seg` on J2's pins 19 to 24 and J3's 6, `an` on J3's 9 to 12, active low: the header pins its LEDs, switches and
+  buttons leave. The examples with a display build, and New Project's bench has the four digits. `dp` is on J2's 11, the header's pin for LD0, while the
+  design leaves it free: the examples do, their first LEDs the board's RGB LED; a design without `LED_LOW` has LD0 there, and its point is warned as with no pin. The
+  pins by the maker's constraints file and board drawing, not tried on a board. A project made before keeps its constraints and its bench.
+- **A display on three boards + VGA (part of #10933):** `seg`, `dp` and `an` (active low, at 3.3 V) on the Tang Nano 9K + VGA's J7 and pin 37
+  of its J6, the Tang Primer 25K + VGA's J3 and the CrossLink-NX Evaluation Board + VGA's PMOD2 and JP5; New Project's bench has the four
+  digits. On the two Tang boards the examples with a display now build, where nextpnr stopped at the ports with no pin. The Tang Nano 9K's
+  pins are lines of its HDMI, its LCD connectors and its memory card too, which stay empty with the display; the Board Resources say
+  it. The pins by the makers' documents, not tried on a board. A project made before keeps its constraints and its bench.
+- **Switches 4 to 7 and a serial port on header pins nothing else has (part of #10932):** `sw[4..7]` on the ULX3S's J1 (gp8, gn8, gp9,
+  gn9, with and without VGA) and on the Tang Nano 1K + VGA's P5; `rx` and `tx`, a USB-UART adapter's, on the Tang Nano 1K + VGA's P5
+  and the Tang Nano 4K + VGA's P7 (at 3.3 V); New Project's bench has the switches. On the two Tang Nano + VGA boards the
+  examples that use them run in the Board Emulator and do not build still: their display has no pin. The pins by the makers'
+  documents, not tried on a board. A project made before keeps its constraints and its bench.
+- **A part on pins another part of the board has, while the design leaves them free (part of #10932):** switches 4 to 7 of the STEP-MXO2 (with
+  and without VGA) on the header's LD0, LD1, BTN0 and BTN1, of the Tang Nano 1K and the Tang Nano 4K on their LD4 to LD7, and the
+  Tang Nano 1K's serial port on its SW2 and SW3. Board Resources and the MCP's `list_devices` say the condition, in English
+  and, on the page, in Portuguese; *Auto-assign from Board* and New Project give such a part last, all of it or none, and
+  never on a pin that the design uses; a design with both on a pin gets an error that names the pin and the two parts
+  (Check Constraints, `pin_planning`, I/O Pin Planning's console). A project made before stays as it was. The pins by
+  the makers' documents, not tried on a board.
+- **The tablet's usability test of the stopwatch no longer fails now and then (#10928):** it read the display at a pause, and a
+  digit caught as it changes shows the numbers it blends: a 3 and a 4 look a 9, so 0.83 was read as 0.89, the time it then
+  stopped at. The test compares with the earliest number the digits can be. Try it is as it was.
+- **A header's SCL and SDA are the board's own I²C's pins (#10917):** on a Leonardo and a Mega 2560 they were simulated as the Uno's A5 and
+  A4. A Leonardo's A4, the examples' display's D7, was so joined to its D2, BTN0's; a Mega 2560's A4 and A5 to its D20 and D21.
+- **The VHDL of an AXI master's write buffer (#10903):** the memory of its strobes, one bit wide when an element is as wide as the bus, was
+  read into a `std_logic` as a vector, which other tools refuse. The Verilog was right.
+- **The tri-states before the synthesis (#10902, #10895):** the front end gives each driver of such a net a value and an enable of its own, so that any
+  form is read: `if` and `case`, loops, functions, variables, registers, a record's field, an array's word, a task or a procedure, an inout of a module. The net is the OR of the
+  drivers that are on, 1 when none is (as XST: Xst:2039, Xst:2041); each pin gets a tri-state buffer; what reads an `inout` port of the design reads the pin.
+- Two new warnings, "a tri-state net that logic reads is made of logic: it reads 1 when nothing drives it" and "its tri-state drivers are made one, in logic: the OR of
+  those that are on, 1 when none is", in place of Yosys's "multiple conflicting drivers" for these nets; and one for a Z
+  that is not followed (given by a function that calls itself a number of times that is not known, or that assigns a signal and is called in one choice alone). A design whose tri-states were right gives the same netlist.
+- **A pad's settings from every place that ISE takes them from (#10901):** `LOC`, `IOSTANDARD`, `DRIVE`, `SLEW`, `PULLUP`, `PULLDOWN` and `KEEPER` as the attributes of the top's ports, as
+  the parameters, generics or attributes of an I/O buffer, in Verilog and in VHDL, and by the UCF's `INST`, by the name of a buffer that the synthesis adds too (`io_OBUF`). The UCF's
+  `NET` wins over `INST`, which wins over the source, an instance over its port, as in ISE; a different value that is replaced is a warning, and so are the
+  attributes of an inner module's port, which is no pad. An `INST` that gives a setting to no I/O buffer of the design stops Translate, as in ISE. The check of a bank's one VCCO reads the result. In Portuguese too.
+- **The two halves of a pad (#10900):** in the finished netlist the `OBUFT` takes the `IBUF` (or `IBUFG`) of its pin and becomes one `IOBUF`, as ISE's Map makes them, with its own name
+  and settings, and the `IBUF`'s that it does not give. Of two different `IOSTANDARD`s the `OBUFT`'s is kept, with a warning
+  (ISE keeps the first written); two different `LOC`s are an error, as in ISE. Both say it at the `IBUF`'s line, in Portuguese too.
+- **A pad whose I/O standard has no measured delay is named (#10898)**, in the console, `open/timing.txt`, the Design Summary and the MCP
+  server's report. It is timed with LVCMOS25's delay, which may be shorter, and nothing said so: on the Spartan-6 any standard but LVCMOS12 to
+  LVCMOS33 and LVTTL, on the Spartan-3E those too and an output at LVCMOS18, LVCMOS15 or LVCMOS12. When an OFFSET counts one, its own pad
+  or its clock's, the verdict says how many do. Tests: timing-pads, ui/summary.
+- **A net driven in part (#10896):** each bit starts at `x` when a driver may write it and at `z` when none can, for assignments, instances' outputs and `inout`s, on a bit, a
+  slice or a concatenation; a variable's bits that nothing writes stay `x`.
+- **A generic not mapped takes the component's default (#10893),** as in XST, in the simulation, the synthesis and the checks; the component
+  may be the architecture's or a package's. The translation to Verilog and *Convert to Schematic*, which have no component, write
+  the generic in the instance. A generic that the component names with no default, and the instance does not map, is an error, as in XST,
+  whatever its entity gives.
+- **The design checks on a recursive function (#10892):** the check of the nets driven twice reads each function's body once for a
+  `Z`; it followed a function's call of itself without end.
+- **vga-fpga's mark on the boards chosen with their VGA (#10891):** New Project and the MCP said "(shows nothing on this board alone)" of it on the thirteen "+ VGA"
+  boards where it gives a picture: the rule takes their VGA as there now (`core/bare-board.js` showsNothing). The
+  CrossLink-NX + VGA's "no picture" and every other mark stay as they were.
+- **The VHDL simulation models' entity has the top's vectors of one element as vectors (#10888):** the Post-Synthesis,
+  Post-Translate, Post-Map and Post-Place & Route models of the Silinx toolchain declared a port `std_logic_vector(0 downto 0)`
+  as a `STD_LOGIC` (the `btn` of traffic-fpga, the `sw` of stopwatch-fpga), so the test bench's port map was wrong on them;
+  the Technology Schematic, drawn from the same netlist, shows it as a bus of one too.
+- **Block Memory: a pin of one bit that is a vector is given "0" (#10883):** the parity inputs of a RAMB16_S9 and a
+  RAMB16_S9_S9 that hold no data, and the data inputs of a ROM's RAMB16_S1 and RAMB16_S1_S1, are
+  `std_logic_vector(0 downto 0)`; the VHDL gave them `'0'`, a `std_logic`, which XST refuses (HDLParsers:800). The
+  Verilog was right. Tests connect every pin of every block, of each family, kind, width and depth, to its port's type.
+- **The readers of a pad's pin (#10882):** a step on the finished netlist, only when it has such a pin: an `OBUFT` becomes an `IOBUF` of
+  the same name, parameters and attributes, the readers take the `IOBUF`'s `O`, used by the design or not, and an output that copies the pin
+  gets its `OBUF`; the reports and the post-synthesis model are of that netlist. ISE leaves the reader with no source when the `IOBUF`'s
+  `O` is used too. The Spartan-6's netlist is corrected too.
+- "Port \<a\> has illegal connections. This port is connected to an input buffer (x, IBUF) and other components: read the output of the buffer (line 2)", in Portuguese too, for
+  a second reader or a second input buffer on the pin; nextpnr's "Top-level port 'a' driving illegal port …" before.
+- **An `inout` on a concatenation in the simulation (#10881):** it is connected both ways, part by part, as one bit or a slice of a bus is, in Verilog, in VHDL's
+  port maps by elements and by slices, and in an array of instances. The check on a net driven twice looks only at what drives that net's own bit of the port.
+- **An `inout` on a part of a bus in the simulation (#10880):** its two copies (#4360) run when a driver of the bus changes, though its resolved value does not.
+- **A known limit of the synthesis said (#10874):** the specification and the user guide say that the Silinx toolchain does not
+  synthesize an instance's `inout` connected to one bit or a slice of a bus, an `IOBUF`'s too, and what builds in its place.
+- **An `inout` on a part of a bus in the synthesis (#10874):** the simulation's two copies of it (#4360) are one connection in the synthesis's input, in VHDL and in
+  Verilog, in a generate loop and at any depth.
+- **New names in three of the MCP's answers (#10872):** `new_project` and `new_project_from_example` for a processor board say
+  its device in `devices`, as `project_info` does, and its bench's document in `bench`; `set_top` says it in `bench` too, when
+  the bench is the top. Their old names, `node` and `system`, stay beside the new ones for one release, then go. A client
+  that reads them takes `devices[0].name` and `bench`.
+- **A pull on any Spartan-6 pad is in the bitstream (#10866).** It was read for an input only. On a plain output, which always drives, the design worked
+  the same; the warning is ISE's (`y: PULLUP on an output that always drives has no effect (PhysDesignRules:781)`). The bits of a pull, and of the
+  input's standard, on a bidirectional or tri-state pin are ISE's too, and a tri-state output's own setting is no longer an unknown one:
+  such a pin builds since #10755. Measured on every pad of the XC6SLX16. The Spartan-3E had them all.
+  Tests: s6-pad-drives.
+- **A Spartan-6 output's drive by its I/O standard (#10865).** The bitstream writer added the change of the drive to that of the standard, each
+  measured alone; ISE has bits of its own for each pair. Since 16.0.0, with a clean DRC and no warning, wrong: outputs of LVCMOS33, LVTTL and
+  LVCMOS18 at 2, 4, 6, 8 and 16 mA, and of LVCMOS15 and LVCMOS12 at any drive (at the default 12 mA, the bits of 6 mA). Right: LVCMOS25
+  at any drive, LVCMOS33, LVTTL and LVCMOS18 at 12 mA (the default), the slews, the inputs. What the pad did: an LVCMOS33 output of 2 to 8 mA pulled high about as hard as one
+  of 12 to 16 mA (faster edges, more current; the logic level the same), one of 16 mA less hard than asked. That is read from the values of the two
+  strength fields, which grow with the drive, not from a document of Xilinx's. No example has such an output. The table is ISE's, read in its
+  bitstreams (`fpga/s6/pad-drives.js`).
+- Measured too, and so in the bitstream: 24 mA (LVCMOS33, LVTTL, LVCMOS25, LVCMOS18), LVCMOS15 at 12 and 16 mA, LVCMOS12 at 12 mA.
+- **What ISE has not is refused before the placement**, by the port, the drive and the pad's bank, with what works: ISE's bitgen has less in the top
+  and bottom banks (0 and 2): LVCMOS15 up to 8 mA and LVCMOS12 up to 6 mA, so not their default of 12 mA, LVCMOS25 and LVCMOS18 up to 16 mA
+  (`y: DRIVE = 12 (the default) at LVCMOS15 in bank 0: 2, 4, 6 or 8 mA only there, as in ISE; 12 mA in bank 1 or 3`). As on the Spartan-3E, a
+  warning when the run makes no bitstream; a standard not measured the same way. An output without a LOC is given a pad of bank 1 or 3, as ISE's
+  map gives it.
+  Tests: s6-pad-drives, s6-iob.
+- **A module that always drives its `inout`, on a bit of a bus beside a tri-state driver, is refused (#10863):** "Multi-source" at both lines. The `Z` of the other driver, copied into the module, was taken
+  for its own.
+- **A device renamed while its bench is saved is renamed once (#10857):** a bench saved just after a device was placed on it
+  could be saved a second time beside the next save, and both asked for the renamed device's folder to be moved: the second
+  said in the console that the folder was not found, though all was right. A bench's saves are now made one after the other, and
+  one that does not end holds the next for 30 s at most.
+- **Rename Project whose GitHub record cannot be moved says so (#10855):** with `SILINX_GIT=github`, the project was renamed and no
+  longer a clone, with no message; now a warning, in the console and in the MCP's answer (`warning`). The record is left whole
+  under the old name, whichever step of its move failed.
+- **An Undo or a Redo that cannot remove a file says so (#10854):** "WARNING: New Source: src/new.vhd could not be removed (…): it
+  stays in the project's folder."; the rest of the step is done. A file gone already is said nothing of.
+- **web/js/app.js in four modules (#10853):** Cut, Copy, Paste and Delete (`web/js/edit-clip.js`), the open documents
+  (`web/js/documents.js`) and a text file's document (`web/js/text-doc.js`) out of `web/js/app.js`, which still exports
+  them: 600 lines instead of 994. Moved as they were: nothing changes in use.
+- **One reader of a flow's progress (#10853):** the steps begun, completed and failed of an ISE, Quartus, Vivado or Silinx
+  toolchain run are read from its lines by `server/flow-progress.js`, no longer by a copy in each. Nothing changes in use.
+- **The modules' import cycles kept from growing (#10853):** a test holds the size of the largest group of modules that
+  import each other, in the interface, the core, the server and the packages, and how many groups there are: they may go
+  down, not up. Nothing changes in use.
+- **server/ise.js in four modules (#10853):** ISE's scripts (`server/ise-scripts.js`), the build folder
+  (`server/ise-build.js`) and the runs, here, in Docker or on an ssh host (`server/ise-run.js`) out of `server/ise.js`,
+  which keeps the flow's job and the reports. Moved as they were: nothing changes in use.
+- **A register map keeps the newline at its file's end (#10852)** when a command rewrites its link to its HDL file (that file
+  or its folder renamed, Move to Library, Duplicate): git no longer shows its last line changed.
+- **An `inout` on a part of a signal (#10844):** a module's `inout` connected to one bit or a slice of a bus (`pad u (a, en, q, y[0]);`)
+  passes the design checks again. It does not build yet: the synthesis refuses that connection (#10874). It is two copies inside
+  Silinx, one each way (#4360), which the rule on a net driven twice (#10415) counted as drivers. The copy into
+  the module is no driver now, and the one out of it is one only when something inside drives the port, with its `Z`. Two that clash on a bit are refused once, on the net,
+  at the lines that drive it.
+- **A primitive with an enable beside a tri-state driver of the language (#10838):** the "Multi-source" error (XST's Xst:528), in either order, in VHDL and in Verilog. A driver
+  that is always `Z`, a pull, two drivers in the language and a test bench's stay accepted.
+- **A pad primitive on an internal net (#10835):** Place & Route stops before nextpnr with "a pad cell is on no port of <t>: u (TRELLIS_IO)…", the first three instances named, on
+  the ECP5, the MachXO2, the MachXO3 and the iCE40. The other families stopped already.
+- **The Start, Collaboration and Teaching pages in Portuguese (#10832):** a page drawn again with nothing changed is kept, as in
+  English. The page shown, already translated, was compared with the new one, not translated yet: never the same, it was
+  replaced at every event (git's status, read after every write of a file), and a click whose press came before and whose
+  release came after did nothing. Now the pages are compared as each was drawn.
+- **A Zynq alone on its bench, in the browser edition (#10830):** Compile PS Program refused it, its board said to be none. It now takes the board from
+  the project's bench, as the local server does.
+- **The Cmod S6's description by Digilent's schematic (#10827):** its FPGA and speed grade, its 8 MHz clock (the USB controller's
+  output, not an oscillator of its own), its LEDs, its buttons and its flash (Spansion S25FL128S, 128 Mbit) are checked against
+  the schematic 500-282, rev. A.0, and it is the source named. No pin, level or pull changes; a new project's UCF is as it was.
+- **The Cmod S6's drawing by its maker's documents (#10827):** its connector J4 has six pads, not four, pin 1 at the top; the
+  chip by the USB connector is IC3, the USB controller, not IC5; the flash and the crystal, which are not on the board's top,
+  are gone; "REV A" is between the FPGA and the LEDs; the status LED LD5 is by the USB connector; BTN1 is beside J4. Show inside
+  has the 8 MHz clock from the USB controller, as the schematic. A circuit saved before keeps its wires on BTN1 and the clock.
+- **A Petri net with too many invariants to compute (#10826):** its Analysis, in the panel and in the MCP server's
+  `related_view`, says that Conservative is unknown; it said no.
+- **Run PS Program no longer takes a cleared PL for a configured one (#10825):** the PL's DONE that it reads
+  (`devcfg.INT_STS`, bit 2) is a flag that stays set once the PL is cleared, so the PS-PL level shifters could be turned on, and the resets
+  released, on an empty PL. The load now writes a 1 to that flag alone, which clears it unless the PL is configured
+  (UG585), then reads it, in OpenOCD's script and in Silinx's own engine; the plan's bounds take that one value of that register and
+  no other. From the manual, not seen on a board.
+- **An XOR or a `|` beside an AND with no parentheses (#10820):** in a state diagram's condition, an ASM chart's decision or
+  action and a Petri net's guard, an XOR (`^`, `xor`, `⊕`) or a `|` that is an operand of an AND of the Boolean notation (`.`,
+  `·`, `∧`, `and`) with no parentheses is a warning of the check, the MCP server's `check_drawing` too: how it is read, how a
+  truth table reads it, and to write the parentheses. The meaning and the HDL are as before; nothing is said for `&&` and `&`.
+- **The specification has Silinx HLS (#10812):** the C and C++ made and refused, the types, the block protocols, the arguments'
+  ports, the pragmas, the schedule and its report, the C simulation, the co-simulation and the MCP's `hls`.
+- **The specification has I/O Pin Planning (#10809):** the constraints format of each family, the ports' names, each pin's
+  properties, placing and moving, Auto-assign, what a rewrite keeps, what Check Constraints reports and the MCP tools.
+- **The specification has the drawing editors (#10800):** `docs/DRAWINGS.md` says what schematics, symbols, state diagrams, ASM
+  charts, truth tables, Boolean expressions, Petri nets and the handwritten input accept, refuse, save, check and generate.
+- **The user guide's drawings as the editors are (#10799):** a drawing's generated HDL is read-only and always made from the
+  drawing; the schematic's live run is *Try it*; the tri-state buffers are in *Buffers*; an ASM chart's HDL has three processes;
+  the encoded table takes user-defined codes; the 3D Karnaugh map takes 5 and 6 inputs too.
+- **User-defined codes and an ASM chart (#10798):** Convert to ASM chart, and the MCP server's `convert_drawing`, warn that the
+  user-defined state codes are not kept, a chart having none of its own: it encodes the states in binary. Nothing is said when
+  the codes typed are the binary ones.
+- **A look that is not valid is a warning (#10797):** a colour, width or font of a diagram's file that is not one is drawn as
+  the default look, and Check State Diagram warns of it; the HDL, which never depended on it, is made.
+- **The names a state diagram's ports cannot have (#10796):** `S_<state>` is taken by the constant of the state, so a port of
+  that name is refused, as in an ASM chart: its VHDL did not compile and nothing said it. The message for a name already
+  taken says what has it: the module, the clock, the reset, another port, a state's constant or a name of the generated HDL.
+- **A Petri net's partial Analysis says what it knows (#10795):** stopped at 20,000 markings, its Bounded, Deadlocks, each
+  place's most tokens and bits, and each transition are said of the markings explored, or unknown, in the panel and in the
+  MCP server's `related_view`; a marking whose successors were not explored is no deadlock in its reachability graph. A
+  bound that the places' capacities settle is still said. A net with no transitions: Live, no.
+- **A Petri net's reset follows its `reset.sync` (#10794):** `false` makes an asynchronous reset in the module, VHDL and
+  Verilog, and in the net's chip on the bench; its Properties and the module's header say which it is. A net with no
+  field, or with `true`, keeps its synchronous reset, its module the same as before.
+- **A Petri net's guards, doubled arcs and output values checked (#10793):** a guard's name that is no input of the net, an
+  output in a guard, an otherwise (`else`, `@else`, `others`, `default`, `otherwise`) and two arcs of the same direction
+  between the same place and transition are errors, with the transition's name, in the editor, its Check and the MCP
+  server's `check_drawing`; a value that does not fit in its output's width is the state diagram's warning, and Try it cuts
+  it as the module does. The guard `always` makes HDL that compiles.
+- **The wires of a handwritten schematic (#10792):** the warning that a wire could not be routed clear of the others, made
+  but never shown, is in the console after Create Schematic, in the interface's language.
+- **An instance's name checked (#10791):** Properties refuses an instance name that is not valid, or that another instance
+  or an I/O marker has, with Rename…'s message (only reserved words before). Check Schematic and the MCP server's
+  `check_drawing` report an instance name that is not an identifier of the HDL's language (an error where the HDL writes
+  it, a warning for a gate's, which is only in the comments) and one that a copy of an array has too: `r_1` beside
+  `r(1:0)`. An escaped name from a Verilog source is written whole in VHDL, `\a.b\`.
+- **`silinx grade --annotations` follows the report's rule for hidden tests (#10785):** a hidden test's annotation is its verdict
+  and its points, whether the run is of every test or of the visible ones.
+- **The specification describes grading and the class (#10784):** the exercise's file and its limits, a module's kinds of test, the
+  verdicts, what a submission may be, what a student sees, `silinx grade`, the Exercise document, the Classroom template, the
+  teacher's run, the class's results and the MCP's `grade`, beside the programs, the benches, the pull requests and the similar
+  submissions it had.
+- **The Spartan-6's wires over the block RAM and clock columns at -2 (#10782)** are fitted again with seven designs made for it, routed by us and timed
+  by ISE. Judged by fits without the design judged, the nets over a block RAM column more than 0.1 ns under ISE's delay go from 13.3 to 0.6 %; the rest hold.
+- A wire that turns back at the device's edge is no longer charged for columns it does not pass over (up to 0.6 ns too long), at -2 and -3.
+  Tests: s6-wire-columns.
+- **The Spartan-6's wires to and from the pads (#10781)** have their own delays by the device's edge, measured on designs timed by ISE. On designs
+  kept out of the measurement the connections to a pad are 0.01 ns off on average at -2 (0.45 too short before), and those more than 0.1 ns under ISE's
+  go from 100 % to none; at -3, from 27.7 to 0.9 %. From a pad at -2 they were 0.16 ns too short, up to 0.55 where both pads of a pair are inputs: now 0.01 off,
+  1 % of them more than 0.1 ns under.
+  Tests: s6-pads-ise.
+- **The Spartan-6's pads timed by their I/O standard, drive and slew (#10777)**, as ISE's trce times them, at speed grades -3 and -2: LVCMOS12 to
+  LVCMOS33 and LVTTL, 2 to 16 mA, slow, fast and quiet. Every pad had LVCMOS25's delay at 12 mA, slow; another standard still has. The clock's own pad
+  counts too: 0.52 ns more for LVCMOS33. On two designs kept out of the measurement, with the wires' correction (#10781), OFFSET OUT's mean error
+  against trce goes from -1.89 to -0.02 ns at -2 and from -1.55 to -0.02 at -3, OFFSET IN's from -0.16 to 0.03 and from -0.09 to 0.02.
+  Tests: s6-pads-ise.
+- **An imported module's lines timed (#10772):** they took no time, so a module's SPI driver called twice in one line of the
+  program raised and lowered SS at the same moment, the FPGA saw one transaction, and the second value read was wrong. Each line of
+  the device's own `.py` files takes 1 µs now, a `while` loop's each check of its condition, and a Timer's callback due meanwhile
+  runs. MicroPython's own modules still take none, and the debugger still stops in the program alone.
+- **Supply and ground pins of the MachXO3LF Starter Kit (#10771):** its headers J6 and J8 had their FPGA pins alone, so a
+  circuit on its breadboard had nothing to power it. They have their 3V3 and GND too, where the maker's document puts
+  them, its + VGA board those the VGA leaves free.
+- **Supply and ground pins of the ULX3S (#10771):** its header J1 had its FPGA pins alone, so a circuit on its breadboard had
+  nothing to power it. It has its 3V3 and GND too, where its makers' schematic puts them, its + VGA board those the VGA
+  leaves free. Every board with pins to wire is tested to have both.
+- **A lone FPGA's top is a module of its folder, or of the Library (#10770):** a module only the bench has was accepted,
+  though refused with several devices. Set as Top Module and the MCP's `set_top` refuse it, naming the move into the FPGA; the
+  Design pane offers that move, then makes it the top. A project saved with such a top opens as it was, still built; the
+  console offers the move once, *Move to basys2* or *Not Now* (remembered in the browser, not in the project), and
+  `project_info` says it; for a circuit, which no FPGA
+  takes, both name its Convert to Schematic instead; with a second device placed beside it, its build says why
+  it stops, before only that the project had no design files. The move is offered with several devices too. The MCP's
+  `new_project` and `write_file` name the device's folder as the place of its sources.
+- **A register map's Python module (#10769):** the `.py` in place of the `.h`, from the same map, by the Header button and the MCP's
+  `related_view` `header`: the addresses, a read and a write for each register, over SPI or I²C, through MicroPython's `machine`,
+  CircuitPython's `busio` or a micro:bit's `microbit`. A map whose name a Python program cannot import is refused, with the
+  reason. A map on AXI4-Lite keeps its C header. The file written, a `.h` too, is in the Design pane at once.
+- **Silinx HLS: a struct or an `hls::vector` read from a stream as a `for`'s only statement (#10768)**, with no braces
+  (`for (…) c[i] = s.read();`), is compiled, as it was with them. It was refused with "an expression expected, not '{'".
+- **The MCP's old names removed (#10767):** `program_board`'s and `serial_terminal`'s argument `node` is `device` (`node` is
+  refused, as any unknown argument), and so is `node` in their results; `program_board`'s `nodes` is `devices`;
+  `project_info`'s `nodes` is `deviceDetails` and its `system` is `benchModel`; `new_project`'s `system`, for a project
+  started `multi`, is `bench`. Not every old name is gone: the answers of `new_project` and `new_project_from_example` for a
+  processor board keep `node` and `system`, and `set_top`'s keeps `system`, having no new names beside them yet (#10872).
+  The other tools' `node` (`run_process`, `set_top`, `new_source`…) is no old name and stays. Projects and files saved with
+  16.0.x open as before.
+- **The lines of a device's own Try it start with its name (#10766):** `Try it: basys2: basys2 ready, 1 board(s).`, no longer
+  `Try it: bench: …`, a lone device's too, in English and in Portuguese, as the MCP's `try_it` said them. The bench's own Try it
+  is still `Try it: bench`.
+- **No hint in a side panel, only a note on a field's format (#10766):** the ASM chart's paragraphs on outputs, registers and
+  every-cycle blocks are in the user guide (Designing), what a field is for is its tip, and the schematic's status line has no
+  tip while it is tried out.
+- **Answers of the compliance audit written (#10765):** the specification says that the bench's FPGAs are configured first and its
+  microcontrollers then start one after another, as decided; a sentence on two questions to Microchip is deleted; the documents'
+  index names the circuits' specification, and the audit's questions have their answers.
+- **The MachXO3LF Starter Kit's drawing by Lattice's guide FPGA-EB-02036 1.4 (#10763):** the DIP switch SW2 is black at the
+  board's edge, its position 4 at the top and 1 at the bottom (ours was upside down). J8 is four rows under J6 on the circuit's
+  grid (3.7 on the board, two before), and J4 as far under J3. The names of the balls are printed by the pins of J3, J4, J6 and
+  J8. The LEDs D9 to D2 are close together in the upper right corner, the prototype area has its 4 x 10 holes 0.1 inch apart, and
+  the FPGA, the FTDI chip, the crystal and the USB connector are in their places. No FPGA pin changes. A circuit saved before has
+  its wires kept on their pins.
+- **The CrossLink-NX Evaluation Board's looks by Lattice's guide FPGA-EB-02028 1.7 (#10762):** the board is about 149 x 99 mm (150 x 108
+  before). Its power LEDs and its status LEDs are columns, the DIP switch SW1 is black and beside the header JP5, the four buttons
+  are small, blue and right under the row of LEDs, the prototype area is 7 columns wide under SW1, J26 has two columns of 10, and
+  the potentiometer's shaft hangs over the lower edge. The other headers, the chips, the USB, power and camera connectors and the
+  FMC connector are where the board has them, and the maker's name is no longer drawn (#8956). No FPGA pin changes and its headers'
+  pins stay in their places. A circuit saved before has its wires to the LEDs, the switches, the buttons and the clock kept.
+- **The CrossLink-NX Evaluation Board's Pmods' pins in their places (#10762):** J17, J18 and J19 had their pins 1–6 in the column
+  by the board's edge; the board has them in the inner one, pin 1 at the top, by Lattice's guide (FPGA-EB-02028, Figures 1.1 and
+  1.3), and the Pmods 9 pitches apart, not 8. Each pin's FPGA pin is as it was; the + VGA board's module follows. A circuit saved
+  before has its wires' ends moved with their pins as it is read, once.
+- **A struct argument on an AXI master laid out as C's (#10760):** when its members are memories of their own (a struct with
+  a `float`, or `DISAGGREGATE`), each is at its `offsetof`, a member array's elements one after the other inside the struct,
+  the structs `sizeof` apart. An array's elements were a struct apart, over the other members', in hardware only: the
+  co-simulation's memory had the same addresses, and now has C's.
+- **A board's own SCK pin with nothing wired to it no longer makes its bench step at 20 ns (#10759, `core/bench-circuit.js`):**
+  the wires of a circuit answer in 20 ns, not in 1 µs, for an SPI clock, and any pin named SCK or SCLK counted, also that of
+  the Leonardo's ICSP header and of the OrangeCrab. It counts now only when something is wired to it, other than a probe or
+  a meter: an SPI part by any pin of a device, or another device or a chip on a board's own SCK. The console then names the
+  board (`for the SCK wired on leo`), which it called an SPI part.
+- **Run PS Program does ps7_init's post-configuration (#10758):** the load wrote ps7_init's first half alone, so the
+  PS-PL level shifters stayed off and the PL's resets asserted, their state out of reset (UG585): a program with a register
+  map, a function in the PL or EMIO lines should not have reached the PL. Once the PL is configured (its DONE, read), the
+  load now writes `LVL_SHFTR_EN` and `FPGA_RST_CTRL`, in OpenOCD's script and in Silinx's own engine, and the plan's bounds
+  take these two registers more. On a PL that is not configured they stay as they are and the program still starts; the
+  console says so, as a warning when the program uses the PL. After configuring the PL, run the program again. Read in the
+  code and in UG585, not seen on a board.
+- **An instantiated pull is its pad's (#10757):** it goes to the pin that its net reaches, on a bit of a bus or through a module too; the constraints' pull is taken over it. Two different ones on a pin are an
+  error at the second one's line, as in ISE. On a net inside the device, which has no pull, the net is 1 when nothing drives it; a `PULLDOWN` there is a warning. In Portuguese too.
+- **`KEEPER` has a model (#10864):** a design with one stopped with "module/entity 'KEEPER' not found". Its net keeps its last value, weakly, while nothing drives it.
+- **The Spartan-6's timing report has the paths to a pad's output enable (part of #10755).** A path that ends at a tri-state or bidirectional
+  pin's enable was left out; it is reported as an output's, with ISE's delays: the pad's own is its data's (trce's Tiotp and Tioop are the same on
+  all 884 pads measured), and the wires to it were fitted to ISE's (on pads kept out of the fit, those over 0.1 ns too fast fall from 87 to 2 of
+  228 at -3, and from 70 to 4 of 98 at -2). An LVCMOS33 output at 24 mA has its own delay, up to 0.18 ns shorter than 16 mA's, which it had.
+  Tests: s6-pads-ise.
+- **The Spartan-6's way to a pad's T has its bits (#10755).** A tri-state output or a bidirectional pin did not route on the Spartan-6:
+  the four switches to a pad's T were unknown to the bit database, on every pad, and so left out of nextpnr's chip database. They are ISE's now,
+  read in its bitstreams of tri-state outputs on every pad of the XC6SLX9, XC6SLX16 and XC6SLX45, and the routing check takes a pad's data and its
+  enable as two nets through one OLOGIC2. nextpnr-himbaechel-spartan6 0.8.0 (pmnmalo/nextpnr-spartan#81) has chip databases made with them, and
+  with the delays of Silinx's timing model as it is now: a design without such pins may be placed and routed otherwise. The 12 examples keep
+  their size on the four boards, their periods 0.6 % shorter on average, from 8.4 % shorter to 5.5 % longer. THIRD-PARTY-NOTICES follows.
+  Tests: s6-tristate, s6-tristate-flow (on the four boards, in Verilog and in VHDL, the routed design simulated as its netlist).
+- **The latency of a `PIPELINE` loop whose inner loop is not unrolled (#10752)**, for lack of room in the device or as its
+  count is not a constant, is its states' paths, the inner loop's iterations with them, as the co-simulation measures; it was
+  the outer loop's II times its iterations. One with an inner count that is not known is not known. A loop pipelined
+  and made in several states, left from its last one, takes its II a turn: the report had a cycle more each time it runs.
+- **Silinx HLS's report: the cycles of a loop with others in it (#10752):** the inner loops' turns are counted. It gave the
+  states of one turn, each once, times the turns: 36 cycles for a loop of 161. The function's latency was right,
+  but for a loop that copies a struct's member array of more than 64 elements: a cycle a copy too many, now not counted.
+- **Silinx HLS's report: the shortest latency of a function with loops (#10752)** counts the turns of a loop of a constant count: it
+  was the way round the loop, never taken (2 to 19 cycles for a loop of 16 turns, now 19). A loop that a `break` or a `return` may
+  leave early has a shorter one. The hardware is the same.
+- **An Arduino Uno R4's circuit sleeps while it has nothing to do (#10749):** the R4's engine tells when a pin of its begins
+  or ceases to be only pulled, as the STM32's does (#10395); now tested, by its header's pins' names, with its UART's TX too.
+- **Two quick clicks on a board's − or + both count (#10746):** on the bench's Try it, a potentiometer or a temperature of the
+  PICDEM 4, the PICDEM 2 Plus or the Explorer 16/32 is stepped from where its last click set it, not from the run's last
+  state, where a second click before the next one was lost.
+- **A latched variable read in its own process (#10745):** the synthesis writes the value it keeps in a block of its own, as
+  Yosys wires what else reads it in the process to the latch's data. Every other process is written as before.
+- **Parts of a vector driven apart are not refused (#10744):** the check of a net driven twice (#10415) took a Verilog part written
+  with `+:` or `-:`, a part of a part (a slice of a packed array's element, of a structure's field, of a VHDL alias) and the bits that a
+  `for` loop writes as the whole vector, so a valid design stopped at the build. Their bits are worked out now, and where they are not
+  known the two drivers are in conflict only if one of them drives all that the other may.
+- New Source's PIC24 assembly: its UI test expects the line that turns the watchdog off (part of #10685).
+- **Programming a bench's boards loaded with the first Program, not at the page's start-up (#10741):** nine modules fewer at the
+  start; nothing else changes.
+- **A return in a loop (#10732), VHDL's and SystemVerilog's:** nothing after it is done, nor in the loop's later turns.
+- **An exit or a next (#10742)** has its condition and its label, in processes and in functions.
+- **Procedures and tasks with a `return`, `break` and `continue`,** which the synthesis refused, are synthesized. XST refuses a
+  `return` in a procedure (Xst:822): these are checked against the simulator alone.
+- **An `out` parameter that a path through its procedure does not assign (#10732)** kept in the synthesis the variable's value
+  before the call; it has its type's first value, as in the simulation, and the synthesis warns of it, at the call's line.
+- **The DE10-Nano by Terasic's mechanical drawing and top view (#10731):** the board is about 106.9 x 68.6 mm (103.6 x 65.4 before).
+  Its header JP7 is 24 rows under JP1 on the circuit's grid (23.8 on the board, 22 before). HPS_RST and WARM_RST, swapped before,
+  are in their order, the buttons have light caps, the MSEL switch SW10 is black, the board's name is under the HDMI chip, and
+  the unpopulated headers at the top left (J14) and by the FPGA are drawn. The other connectors, chips, switches, buttons and LEDs
+  are where the board has them. No FPGA pin changes. A circuit saved before has its wires to JP7, the LEDs, the switches, the
+  buttons and the clocks kept.
+- **The DE0-Nano's JP2 the right way round (#10730):** the header along the bottom edge was drawn, and wired, from left to right as
+  JP1. By Terasic's user manual (Figure 3-9) its pin 1 is at the right end of the inner row, so each hole now reaches the
+  FPGA pin, the 5 V, the 3.3 V or the GND that the board has there. A wire saved on one of JP2's pins moves with it.
+- **The GateMate Evaluation Board's reset button SW2 has its red cap (#10729),** by table 2.3 of the board's data sheet; the user
+  button SW3 is black, as it was.
+- **The Tang Primer 25K's FPGA and crystal as in its maker's picture (#10728):** the FPGA is drawn turned 45 degrees on its
+  module, and the crystal by the debugger is 26.000 MHz, not 24.
+- **The Tang Primer 20K Dock's Pmods and DIP switch in their places (#10727):** the four Pmods were drawn in the opposite order,
+  each turned end for end, so a wire placed by the drawing reached another pin of the real board. By Sipeed's schematic and
+  board map of the Dock, PMOD3 is at the left, under DISPLAY, and PMOD0 at the right, under GPIO; each has its 3V3 and GND at its
+  left end, and each signal is in the row the board has it in. The DIP switch has SW5 at the top and SW1 at the bottom. Each
+  pin's name and FPGA pin are as they were; the + VGA board's module is over the same pins. A circuit saved before has its
+  wires' ends moved with their pins as it is read, once.
+- **The ULX3S's J2 (#10726):** the header on the board's right edge was drawn, with no pins. It has its 28 FPGA pins, its
+  3V3, its GND and its 5V output, where its maker's board file puts them, on the ULX3S + VGA too. GP14 to GP17 and GN14 to GN17
+  are its ADC's too, as Part info says; its 5V input is drawn, not a pin. No other pin moves.
+- **The ULX3S's LEDs in their colours (#10725):** D0 to D7 were all green; the maker's PCB has them red, orange, green, blue,
+  red, orange, green, blue. The buttons F1 and F2 are where that PCB has them, 11.4 and 22.9 mm from the left edge; a circuit
+  saved before keeps its wires on them.
+- **The UPduino v3's J3 pins 7 and 8 (#10722):** GND and the oscillator's 12 MHz output were exchanged, as the first boards'
+  silkscreen has them: a breadboard wired by Silinx had its ground on the oscillator's output. They are now as the maker's
+  documentation, its errata and its board files v3.0 and v3.01 have them, on the drawing, in Part info and in the circuit. A circuit saved before has
+  the wires on that GND, and in its column of the breadboard, moved one column with it; where another part has a pin in either
+  column, or a wire ends in the new one, those in the column stay, and that GND is to be wired again.
+- **The Elbert V2's drawing by Numato's schematic and dimensions' figure (#10721):** the board is 122 x 86 mm, not 104 x 75. Its
+  headers P1, P2, P4 and P6 are right-angle sockets at its lower edge, pin 1 the upper right one, and P5 is a pin header, pin 1
+  the lower left one; Show inside wires each header's signals to those pins. Its LEDs follow the schematic: `led<0>` (P46) is D8,
+  the leftmost, and `led<7>` (P55) is D1. Its buttons are round with white caps, and its DIP switch has 8 at the top, where
+  DPSwitch0 is. No FPGA pin changes. A circuit saved before has its wires kept on their pins. Its display's segments are as they
+  were: Numato's schematic and demo give them differently, and a real board has to decide it.
+- **The Papilio One's wings' pins in their places (#10720):** each wing had its supplies in its signals' column, and A and B
+  were apart and ran the same way. By Gadget Factory's own MegaWings, which plug into the board, each wing's 16 signals are in
+  one column, its supplies in a column beside them; A and B are next to each other and run in opposite directions, B0 beside
+  A15; C is 21 pitches from B. The drawing has them there. Each pin's FPGA pin is as it was. A circuit saved before has its
+  wires' ends moved with their pins as it is read, once.
+- **The designs corpus drives each design's reset, and says when a comparison tells nothing (#10717):** the netlist's comparison with the RTL knew a reset by a list of names, so
+  `i_rst`, `i_Rst_L`, `rst_i`… were driven at random and an active-low `rst` was held; these designs hardly ran, and passed. The reset is now the manifest's, or the input that
+  clears the netlist's flip-flops, at its level. A comparison whose outputs never change is `idle`, no longer `pass`. The designs concerned (serv, the nandland SPI, sha1,
+  the IWLS SPIs, I2C, PCM and USB PHY, Femtorv32, light8080) pass, compared while they run.
+- **A slice whose bounds are two signals, variables or parameters (#10716):** it has its run-time length, where it was taken
+  for one of a constant width, 1: the bounds were tried with the same value for both.
+- **View C Model** models a `signed` slice whose length is known at run time only, which it refused.
+- **The Collaboration tab's console lines translated (#10710):** they were in English whatever the interface's language. They are
+  drawn as the application's own lines are, those already in the console too when the language changes. Merge
+  Contribution's warnings and Undo Merge's lines and errors included. Git's errors, with their hints, and live sharing's
+  lines are still in English (#10714).
+- **A drawing's file is known in any case, by one rule (#10707):** the commands and the MCP server took `X.FSM.JSON` for a drawing, the
+  page did not: no row, no HDL, nothing said, and it opened as text. The page uses `core/drawing-kinds.js` too.
+- **Static Timing Report, Paths panel: at most 5000 pairs of registers kept (#10706).** The Spartan-3E's and the Spartan-6's
+  timing analysis wrote the worst path between every two registers, hundreds of megabytes for a large design, and the build
+  failed when they were longer than a string can be. Of a design with more than 5000 pairs, each register's slowest paths
+  are kept. Every register is still listed, and the panel and the MCP server's `timing_paths` say when paths were left out.
+- **Every kind of drawing's tab is kept (#10705):** a copied link's view (`core/design-link.js`) left out the tabs of a
+  circuit and of a register map, saying nothing, and the page (`web/js/view-state.js`) did not reopen a register map's
+  with its project; who follows another participant's tabs has them too.
+- **A drawing keeps its indentation when a command rewrites it (#10704):** a command that changes only a drawing's link to
+  its HDL file (a rename, a folder's rename, Move to Library, Duplicate) wrote a Petri net and a circuit indented by 1, their
+  editors by 2: git showed every line changed. The indentation is now each editor's, in the kinds' one table
+  (`core/drawing-kinds.js`), Rename Module's too.
+- **One table of the drawings' kinds (#10703):** `core/drawing-kinds.js` has a row for each kind (schematic, ASM chart, state
+  diagram, truth table, Boolean function, Petri net, circuit, register map), and the patterns written by hand in
+  `core/`, `web/js/` and `server/` are made from it (what is left on purpose is listed, with its reason). A test refuses a new list written by hand. Nothing changes in use.
+- **Silinx HLS reads the drawings' kinds from their one table (#10703)**, `core/drawing-kinds.js`, to leave the drawings out of
+  a project's RTL blackbox descriptions; it had a list of its own, the last whole one written by hand. Nothing changes in use.
+- **The clock's uncertainty in the Spartan-6's timing (#10699).** ISE's trce adds 0.035 ns to each path between registers (so twice to the
+  period of a path between the clock's two edges) and 0.025 ns to an OFFSET IN or OUT, the same in 413 reports of the XC6SLX9, LX16 and LX45 at -3
+  and -2; none to a component's own limit (a DSP48A1's least period) nor to a hold check. Silinx counted none. Over 141 designs routed the same, the
+  median period goes from 0.3 % under ISE's to 0.2 % over, and OFFSET IN from 0.025 ns under on average to 0.000. The
+  timing report has a line for it under each clock's path. The Spartan-3E has none, by ISE either.
+  Tests: s6-clock-uncertainty, timing-paths.
+- **Primitives that drive one net twice (#10696):** the "Multi-source" error is said of instances of primitives too, whatever their order, at their lines in the design's source;
+  it was lost when the second driver was in Silinx's model of a primitive. Two primitives with an output enable on one net are refused in every family: the ECP5's and
+  the MachXO2's build put them on pads of their own. A pull, an `IOBUF` read by the design and the primitives of a test bench are no second driver. Translate's "net … has two
+  drivers" names the net, no longer "null".
+- **A function that calls itself (#10695):** made once for each value of its integer arguments, up to 128, in the simulation and
+  in the synthesis, which now takes one whose number of turns is a signal's. When the number cannot be told, a warning
+  where the value may be wrong; and if Yosys crashes on it, the function's name and line.
+- **One whose last turn returns from an `if` with no `else` (#10811):** synthesized, as with an `else`.
+- **A subprogram's parameter given a slice of a run-time length (#10694)** has the slice's length and bounds: its
+  attributes, its indexes, loops over its range, comparisons, concatenations and what the function returns of it. Where the
+  body needs the length as a constant, the synthesis makes it once for each length.
+- **An elaboration error in Portuguese (#10694):** "range is not constant", said of the range of a parameter whose
+  length is known at run time only, where a constant one is needed, had no translation: `test/i18n-hdl.test.js` failed.
+- CI keeps the pinned firmwares its tests download (the Pico's, the micro:bit's, the UVM library's) from one run to the next,
+  each checked against its SHA-256 when it is taken: a server that does not answer (HTTP 503) no longer fails a pull request
+  that changes nothing of them (#10693).
+- The micro:bit's firmware and the ESP32's MicroPython build, on the local server, are asked for three times when their server
+  refuses for a while (HTTP 429 or 5xx), as the Pico's were (#10693).
+- **The ISE post-place & route test reads blinky-fpga's generics from the example (#10686):** it listed all of them, so
+  `LED_COUNT` (#10321) made it fail before ISE ran, as `LED_LOW` had (#8691). It now checks only the three that make the
+  design quick to simulate (`DIV`, `DEBOUNCE`, `REFRESH`) and gives ISE all that the test bench gives.
+- **PIC24 assembly: the linker's names of the stack (#10685):** Silinx's assembler, which builds a device's folder of
+  assembly alone, did not know `__SP_init` and `__SPLIM_init`, which New Source's Assembly uses. It now gives them as XC16's
+  linker does, and refuses a program whose data leaves the stack less than 32 bytes. The code editor's completion and hover
+  have the two names, and New Source's Assembly has `config __FWDT, FWDTEN_OFF`, as its main.c turns the watchdog off. The
+  starter is built and run by a test of its own on every PIC24 board, and compared with XC16's words in the ISE runs.
+- **The boards' LCD read in 4-bit mode (#10684):** the LCD's address moves after a character's second nibble, not between the two.
+- Try it of a design of many values: the compiled engine's code runs in calls of 400 clock cycles, not 10,000, when the design
+  has more than 160 values (pong, micro80, lock and clock among the examples), too short for Chrome to replace the code while it
+  runs and refuse it for its stack frame; the code is compiled for its next call instead, with all its values in registers
+  (#10683). The results are the same. In the page, on a Mac: micro80 at 0.35 to 0.45 of real time (0.26 to 0.29 before); pong,
+  lock, clock, stopwatch, blinky and vga at real time as before, pong with less to spare.
+- Compiling a submission has the exercise's time limit; it had its first test's own, so that a short one there (3 s) could give the
+  whole submission Time Limit Exceeded on a slow computer (#10670).
+- A grading process killed at a test's time limit counts against that test alone: what the process had said before it is kept,
+  and a test it was starting then runs in the new process, where it was given Time Limit Exceeded; a process that ends badly
+  between two tests is put on neither (#10670).
+- The new process makes the submission ready again in a time of its own, no test's; when that alone does not end, the tests left
+  are Grading Errors (`making the submission ready again took more than 20 s`), in Portuguese too (#10670).
+- **Simulate Bench's Pause (#10668):** the run is running until the slice being run has landed, then said paused; it was said to be
+  over at once, and a second click on Pause, or a line typed in a terminal, in between started a second run of the same bench beside
+  the first, its end said twice. A run asked in between is the same run, on from there.
+- **Silinx HLS: a pipelined loop's condition is worked out once (#10666):** a loop whose condition has an effect (`k--`,
+  `--k`, a call that writes) made it once more in the hardware after a `break` (`#pragma HLS UNROLL factor=` adds one), and a
+  `while` or a `for` with a `return` in it, or a stream and a memory, twice a turn. The hardware is now what a C compiler's
+  program does, at the same II; a loop whose condition has no effect is made as before.
+- **A `do … while`'s condition is evaluated once a turn (#10664).** The C interpreter evaluated it twice, at the turn's end and before
+  the next one: `do { n++; } while (--k);` with k at 5 ran 3 times, not 5, with no message, and a register read in the condition was
+  read twice. It reached the C simulation and the co-simulation of Silinx HLS, and a Zynq's PS program with the default engine,
+  whose times change a little where it has such a loop (a turn takes fewer steps). The ARM engine and the PIC16's compiler were
+  right: the same loops are now compared on the three.
+- **The test of the launcher's page no longer fails by chance (#10659):** the mark of its one-time code holds a character that
+  the page's random name cannot.
+- **The selection of a Gowin single-port block RAM decoded with no open input (Fixes #10658):** nextpnr makes a LUT of BLKSEL and CE that is
+  right only with its unused inputs at 0, and left them open; the netlist Silinx gives it has the LUT made, whole (silinx-fpga's
+  `gowin-block-select.js`), in every width. Checked on the routed design and in its simulation.
+- **The models of the Gowin's block RAMs (silinx-hdl's `gowin-bsram.js`, #10658):** a RAM that is not selected no longer holds its output
+  register nor ignores its reset in simulation: BLKSEL is of CE alone, as in Gowin's own models.
+- Chrome refuses, since October 2026, to optimize a function whose stack frame is over 4 KB, and for good. It met that limit on
+  the compiled engine's code of pong-fpga (273 values, all in registers since #10520) when it replaced it while it ran, as the
+  frame then holds the interpreter's registers too; the code stayed two times slower (#10655). Corrected with #10683.
+- **+ EMIO Line's pin with a later read under way (#10654):** the module's pins it reads at the click are those of its own read,
+  also when a save or a change on disk starts another one before it ends; it had answered with none, and the line went on
+  the board's first pin.
+- **A processor's pins on the bench (#10653):** a circuit asks at every window, a thousand times for each simulated ms, whether each pin is pulled
+  or driven; a Pico's and an MSP430's answer is worked out from its pull resistor and its direction first, not from the pin's whole state. The
+  same run, change by change: blinky-pico from 0.26 to 0.56 of the board's real speed, blinky-fr2433 from 0.52 to 1.05.
+- **Deleting a path inside a file refused on Windows too (#10652):** the local server says `'src/a.vhd' is a file, not a
+  folder`, as on the other systems; on Windows, which says of such a path that it is not there, it was taken as nothing to
+  do. A test that compared names with Windows's separator is corrected.
+- **The nightly's Petri nets no longer fail on one lost download (#10651):** the Model Checking Contest's nets are kept in
+  a cache of `nightly.yml`, each checked against its SHA-256 when it is taken from there, and
+  `scripts/fetch-diagram-corpus.mjs` tries a download four times, with pauses, on a network error or a 5xx answer.
+- **The designs corpus's expectations (#10650):** itc99-b15 is recorded at 1331 slices, 86 more. The start values of its array (#10465) cost none of them, its plain mapping is as
+  small as before; they moved the choice between its mappings, and the one now chosen is 4.4 % faster routed, the mean of three seeds. The start values are a third place in
+  Yosys's "Replacing memory" of itc99-b12, b15 and b17. neorv32's "Drivers conflicting with a constant" is gone with #10399's fault, which it told of: its byte stores wrote nothing.
+- **neorv32's comparison runs a program (#10650):** it stores a byte at each of a word's four offsets and shows them on its outputs, out of reset; #10399's fault fails it.
+- **Paths through the Spartan-6's wide multiplexers (#10647):** each was timed from every LUT of its slice, not from its own two. The
+  traffic example went from 7.051 to 6.183 ns on the Mimas V2 and from 5.326 to 5.158 ns on the Nexys3; the other examples' periods on
+  the two boards are the same.
+- **A Verilog file that includes itself is refused with one error (#10643):** one that included itself more than once
+  compiled without end. A source includes at most 32 768 files, 16 777 216 characters in all, each limit with its error, far
+  above a real design's (UVM's library includes 168 files).
+- **A hierarchy that doubles at each level is refused with one error (#10643):** modules and entities that each hold two of
+  the next compiled without end. A design has at most 131 072 instances, and 16 more for each one its source writes: a
+  netlist, which writes each of its cells, is not limited by it, whatever its device.
+- **Silinx HLS: a bracket that matches none is an error, not a check that never ends (#10641):** a C++ source with a
+  bracket not closed yet, or a C one with a struct's, was checked for ever; a `}` too many, or a file ending at `namespace`
+  or `template<typename T`, threw a JavaScript error. Each has its error at its place now ("'{' is never closed: '}' expected
+  before the end of the file"). A long source (nested parentheses, many statements) is read in a time in proportion to its
+  length: 40 000 nested parentheses, refused past 256 levels, take 0.06 s, not 6 s.
+- **The PIC24's SPI turned off in the middle of a word (#10639):** its edges to come no longer drive SCK and SDO after SPIEN is cleared
+  (`packages/silinx-pic24`).
+- **Every pull request checks that the emulators' warnings are in Portuguese (#10637):** `test/i18n-engine-warnings.test.js`,
+  which reads the packages' source files from their folders, is one of the repository-wide tests (`REPO_WIDE`): a new
+  module's warning with no translation no longer passes its pull request's check.
+- **The PIC18F452's warnings in Portuguese (#10634):** what its core says of a running program and of its `.hex` (the
+  31-level stack full or empty, MOVFF's restrictions, a program past its memory, bytes outside the memories, no
+  configuration bytes) is translated, as the other engines' warnings are.
+- **A slice whose length changes with a loop's variable (#10633):** read and assigned, it has each turn's length, where it
+  had the first one's.
+- **Restore in Versions… of a live shared project is asked of its owner again (#10631):** since #10532, in no release, an
+  editor's page restored the project of that name on its own server, and the owner's was left as it was. The calls the page's
+  history wraps are now the shared project's own while it is followed: a pull, a branch switched or merged, a contribution
+  merged, a KiCad import and an ISE project's update are refused there, as before.
+- **Block RAMs of two widths on the GW5A (Fixes #10630):** a memory written in 32 or 36 bits and read in fewer is made of two block RAMs of
+  half the width, a flip-flop and a LUT for each bit read choosing between them (silinx-fpga's `gowin-mixed-widths.js`), where nextpnr stopped
+  with "The fix for SDP when ports A and B have different bit widths has not yet been implemented". An SDPB of the source with signals on its
+  BLKSELB is an error that names it and says what to do.
+- **A target slice whose length is known at run time only (#10628):** the synthesis writes the slice's bits alone, where it
+  wrote the whole vector's length from the slice's first bit; among the targets of an aggregate it is refused, with its line.
+  Such an assignment no longer warns of a width mismatch: its lengths are not known before it runs.
+- **Slices of ascending vectors (#10632):** with bounds that are not constants, a loop's too, the synthesis read and wrote
+  them from the left bound's bit instead of the right one's.
+- **A bit repeated 32 times in the compiled engine (#10627)** is 4294967295 when it is 1, where it was JavaScript's -1.
+- **A test run never uses the user's own workspace (#10624):** a test that sets no workspace of its own is refused, with what
+  to set, as it is the user's own configuration (#3420); before, it made its projects in the user's folder. The tests of
+  Change Folder…, which read the projects there, have a home of their own.
+- **The records of the configuration folder kept whole when Silinx and its MCP server run together (#10617):** the projects
+  trusted, their last back-ups and the boards' serial numbers are read, changed and written under a lock across processes,
+  as a project is; two changes at the same moment could lose one. One module for the three, `server/config-records.js`.
+- **The version kept when a project of an older format opens is the project as it was (#10610):** it was taken after the
+  first folder had moved into the device's folder, so it held the project half moved; a first move that failed left no
+  version, though the message said one was kept. One version is kept, before anything moves, on the local server and in the
+  browser edition.
+- **A failed move says what could not be put back (#10610):** when the files' move into the device's folder, the naming of the
+  constraints files or the description's new format fails and something cannot be put back, the console's error names it,
+  with why; it said that everything was left as it was.
+- **The PLLs' models (#10609):** functional, from the makers' guides, each output checked against their formulas and against the
+  frequency nextpnr works out; what is not modelled is a warning. Tests: pll-models, pll-models-flow.
+- **vga-fpga's pixels' clock (#10609):** a project of the example on these boards has one more source, `vga_clock.vhd`, its
+  family's PLL (SB_PLL40_PAD, SB_PLL40_CORE, CC_PLL, EHXPLLJ), MMCM (MMCME2_BASE) or DCM (DCM_SP): 25.125 or 25.2 MHz, HSYNC at 31.4 or 31.5 kHz, where it was
+  at 15 or 12.5 kHz. The design is in reset until that clock is locked. The other boards' projects are unchanged. Changing a project's board puts it in or takes it away, and the
+  console says so (`core/example-clock.js`). Tests: example-clock, examples-gatemate,
+  examples-machxo2, open-flow-cmod-a7-server, open-flow-spartan7-server, ise/examples (the Elbert V2's).
+- **The compiled engine (#10609)** has models of SB_PLL40_CORE, SB_PLL40_PAD, CC_PLL, EHXPLLJ and MMCME2_BASE (`core/compiled-prims-pll.js`), and in a
+  design with a PLL's or a DCM's clock faster than the board's its VGA monitor samples at each step of the clocks, not once a
+  cycle of the board's; in any other it is as it was. Tests:
+  compiled-sim, example-clock.
+- **GateMate primitives in a design (#10692):** a CC_PLL, a CC_BUFG… instantiated in a design is synthesized: it was refused as a
+  netlist's.
+- **The parts on a board's header at the design's level (#10608):** the buttons, switches, LEDs and digit enables that
+  *Try it* makes on a board's header pins are active low or high as the design's top is given (`BTN_LOW`, `SW_LOW`,
+  `LED_LOW`, `AN_LOW`), as the bench's parts are. They were always at one level, so the buttons read as pressed at rest
+  on a board whose own buttons are active low.
+- **The iCEBreaker + VGA's switches at one level (#10607):** the board has no switches, so New Project puts an example's on
+  the buttons it leaves free. Where the first is BTN_N, active low, the top now gets `SW_LOW` true; it was false, and the
+  switch read as on with nothing pressed. Where BTN1..BTN3 come first (gates, blinky, isqrt and micro80-fpga), BTN_N is no
+  longer the next switch: that one is left with no pin. In *Try it*, a switch or a button with no pin rests off also where
+  the design takes them active low. On a real board a switch with no pin reads whatever the pin nextpnr puts it on does, as
+  before: its warning says so. An existing project keeps its pins and its levels until its constraints are made again.
+- **`rename_symbol` (#10605):** a name of a VHDL or Verilog source renamed everywhere it means the same object, a port in its
+  module's instances and a package's declaration in the files that use it too, with the editor's refusals; a version of the
+  project is kept first. The HDL editor's F2 and the tool use one function (`core/rename-symbol.js`). The text editor's right-click
+  menu is in the table of what the interface and the MCP server both do, and its test walks it.
+- **SystemVerilog: a refused signal of an interface (#10599):** when a clocking block names it and a class uses it through a virtual
+  interface, its refusal is the only error, with no "internal error elaborating" after it.
+- **The write data of a Gowin block RAM read in a narrower width (Fixes #10597):** nextpnr numbers an SDPB's write data pins by the read
+  port's width, and so did not pass over every ninth pin as the chip does; the netlist Silinx gives it has the data in the right places
+  (silinx-fpga's `gowin-write-data.js`). Checked on the routed design's pins, for each pair of widths, and in its simulation.
+- **A source deleted or removed through the MCP server, the tops set, a module converted (#10596):** the project's sources are read once for
+  the design's view and the simulation's, not once for each.
+- **A compliance audit (#10595):** the product read against its specification and the specification against the product, in
+  docs/audits/2026-12-25-compliance-audit.md: what does not conform and what became of it, the earlier audits' findings, the
+  texts still to write and the questions for the maintainer.
+- **The specification says what the product does (#10593):** its engines', build plan's and cables' tables have every device the
+  bench runs and no cable that does not exist; a device's Try it, the MCP's `try_it` controls, the memory report's sizes, the
+  values 2-state types start at and the routes' answers are as they are. The guide's grading page has a synthesis test's
+  limits, and the SystemVerilog page says when the Coverage Report warns.
+- **Five unused modules removed, one function written once (#10591):** `server/`'s old paths of the ULX3S's and the Tang
+  Nanos' boards and of the iCE40, ECP5 and Gowin devices (moved to `core/`, #3541), which nothing imported; the tags of a
+  row of the task trees drawn by `web/js/tree-badges.js` alone. No change in what Silinx does.
+- **The compiled ARM program's delays are passed (part of #10589).** A loop that only adds the same to its registers and to words of
+  the program's memory at each turn, as `for (volatile int i = 0; i < n; i++) { }`, is no longer run turn by turn: the engine works out how
+  many turns go the same way, adds what they add and runs the last one. The registers, the memory, the flags and the time are those of
+  every turn run. Over 0.17 s simulated the engine's work goes from about 3.4 s to 0.8 s for uart-zynq and from 3.6 s to 1.1 s for
+  regs-zynq, with the same results. A loop in the Thumb state, or one that does more than count, is run whole, as with a debugger.
+- **The compiled ARM program's waits are passed (part of #10589).** With a device's PS program simulated as its compiled ARM code, a
+  loop that leaves everything as it was is no longer run turn by turn: one turn is run and looked at, and those after it are passed
+  up to the first clock at which what it read can change, never past the scheduler's window. gpio-zynq's program takes about 25 times
+  less work, with the same results. A breakpoint, a step, or the program's variables or registers in the waves run every instruction,
+  as before. A loop that counts, a delay, is still run whole.
+- The pass of a Zynq program's delays is loaded by the engine that uses it, not by the C interpreter as the page starts: the page's
+  start-up is within its 636 modules again (part of #10589).
+- **A Zynq program's delay that only counts is passed (part of #10589).** The PS's default engine, the C interpreter, ran each turn of a
+  `for` or a `while` whose body, step and condition do nothing but count one variable. It now works out how many turns nobody would
+  notice and passes them at once (`core/c-interp-count.js`), leaving the variable and the time as those turns would. It stops short of
+  the scheduler's next window, and never passes the first turn, the last condition or the count's wrap. The engine's own work for
+  0.17 s simulated goes from about 9 s to 0.6 s for uart-zynq and regs-zynq, with the same results. The C simulation of Silinx HLS
+  runs every turn, as before.
+- **The C to HDL compiler of Silinx HLS loads on first use (part of #10589).** `core/c-hdl.js` and what only it needs, 46 modules, were part
+  of the page's start-up through `core/view-hdl.js`: 636 modules, the limit itself. They are now loaded by the first thing that makes a
+  C source's HDL (a project with a C source opened, Check Syntax, a build, a link, an export to ISE), as the circuits' generator is
+  (`core/c-hdl-lazy.js`): the start-up is 591 modules. A load that fails says why on the C source and is tried again.
+- **A Zynq program's waits are passed (part of #10589).** The PS's default engine, the C interpreter, ran each turn of a loop as
+  `while (SR & TXFULL) { }`, `for (;;) { }` or the one of gpio-zynq, a pin read and another written. When a turn changed no register and what
+  it read holds its value, the turns after it are now passed (`core/c-interp-wait.js`), as a delay's are. The engine's work for
+  0.17 s of gpio-zynq goes from about 9.6 s to 0.6 s, with the same results. A loop that changes a variable, calls a function or
+  reads the PL's registers is run whole.
+- **A Zynq program's reads of an input are asked once a window (part of #10589).** The PS's default engine, the C interpreter in its
+  Worker, stopped and waited for the bench at every read of an EMIO line or of a register of the PS–PL map. An input's line and an
+  `ro` register change only between two of the scheduler's windows, so their value is now kept for the rest of the window; a line both
+  ways, an `rw` register and the function in the PL are still asked for each time. gpio-zynq's 20 ms simulated go from about 23 s
+  of work to 1.4 s, with the same results.
+- **A performance audit (#10586):** `docs/audits/2026-12-25-performance-audit.md`: Try it of the examples on their boards, the test benches,
+  large projects, the page's start-up and the repository's tests, each measured, with its cause and its issue; Try it's speeds in the page
+  after the fixes.
+- **The Gowin's Post-Place & Route model with every block RAM nextpnr makes (Fixes #10585):** the routed SDP and ROM are the SDPB and pROM
+  again; the data pins of 16 and 32 bits, of which nextpnr passes over every ninth, and the high byte enables of a single port of 32 or 36
+  bits, on its port B, are read from their places; the GW5A's PINCFG and the GW1NZ's BANDGAP, which only configure the chip, are left out.
+- **Show Path on the Spartan-6 (#10584):** the registers were listed by names of the synthesis's own (`$auto$ff.cc:337:slice$2150`), and
+  over a third of the steps of the slowest paths had no source line. A register at the end of a carry chain, too, is listed by its name.
+- **Try it on the bench keeps a bounded number of each link's changes, and no node's inputs (#10577):** the last 50,000 to 100,000 changes of
+  each link; an SPI or I²C link between two devices keeps them all, its transfers read from the run's start. The inputs given to each node,
+  kept to save its state, which Try it never does, are not kept. Simulate keeps all of it, as before. The bytes, the counts and the messages
+  are the same.
+- **A run of Try it's bench always goes on (#10576):** its budget of engine time ends it after a window, never before the first, as when a
+  slow start took the whole of it.
+- **A circuit's change works out the nodes it touches (#10571):** the levels of the nodes whose drivers changed are worked out again, not
+  every node's; every one's after a contact opens or closes, or with a chip that holds switches. The levels are the same.
+- **A status line in the text reports (#10568):** the power report and a C source's synthesis report end with the status line
+  every viewer has: their number of lines, and the C report's clock.
+- **The texts say devices, and name no kind of project (#10567):** the console lines of Program Bench, Build All and the
+  Build Plan, and Simulation Properties, count devices, where they said nodes; a new project of a processor board is "Project
+  '…' made for the …"; About, New Project and the MCP server's answers no longer speak of design and simulation projects, an
+  emulator, or a synthesis tool chosen in Toolchain Settings (it is the device's default, or the project's own).
+- **The Explorer 16/32 programmed by its PKOB4 (#10566):** its build plan and its Build named a PICkit, which the board does not
+  need: its own programmer, the PKOB4, is on it.
+- **The MCP's `run_process` names every compiled microcontroller (#10566):** `node: *` was said to be every Arduino and PIC24,
+  and a refused `toolchain` left out the PIC16's compiler.
+- **Messages that name the right thing (#10566):** Identify on an Arduino Leonardo is refused, saying so, where it told the
+  user to watch for a restart that opening its serial port does not make; a bench with an Arduino Nano 33 BLE whose state
+  cannot be saved names that board, not an ESP32.
+- **+ SPI and + I²C on the MSP430 LaunchPads (#10565):** their buses were simulated but never offered, in the Properties nor by
+  the Cable tool. The MSP-EXP430FR2433's SPI is on the module of its second UART, which gives way to it when it has no cable and is
+  back when the bus is removed; the MSP-EXP430G2ET's SPI and I²C are one module's, one at a time, said.
+- **Their tips give the board's own pins (#10565):** those of a Mega 2560 and a Leonardo gave the Uno's, those of the ESP32-C3,
+  ESP32-S3 and ESP8266 boards the ESP32 DevKitC's.
+- **A drawing's MicroPython on its board's own GPIOs (#10564):** every ESP32 board but the DevKitC had the DevKitC's free pins,
+  some of which it does not have; the XIAO ESP32C3 and ESP32S3, the Nano ESP32, the D1 mini and the NodeMCU were also said
+  not to run MicroPython. Each now has its own, without its strapping pins, its USB's and its serial port's. A design that
+  needs more pins than its board has free is refused, saying how many there are. For a micro:bit and a Nano 33 BLE, whose
+  program was the DevKitC's, it is said not to be made yet.
+- **A drawing's C on a Mega 2560 and a Leonardo (#10564):** a port on `A0` was written as pin 14, the Uno's number; it is 54
+  and 18. The Mega's D14 to D53 and A6 to A15 can be given to a port, and `D0` on a Leonardo is not warned as its USB's.
+- **SystemVerilog, an associative array printed whole (#10563):** `$display`, `$write`, `$strobe`, `$monitor` and `$sformatf`, with `%p` or no
+  format, write its keys and values in the keys' order, `'{"add":3, "sub":1}`; they stopped the simulation with an internal error.
+- **One FPGA alone with a module of a name the bench has too (#10562):** Synthesize and Simulate compiled both files and kept
+  the one read last, while Try it ran the device's. The device's folder's module is now the one taken, then the Library's,
+  then the bench's, as with several devices (#10308): in the build, on the server and in the browser, in the simulation,
+  Check Syntax (which no longer says "redefined"), I/O Pin Planning, Capture on Board, Change Device, the modules a
+  schematic sees and the grading of an exercise. A test bench of the bench's
+  own runs the bench's module of the name, whichever was written last, with several devices too.
+- **The bench's windows with nothing changed cost less (#10560):** a circuit's pins are driven again only when a processor's pull of them
+  changes; a Pico's UART TX pin is looked for only when a bit is due, each pin's name read once; an Arduino's output is known not to
+  be pulled up without its level worked out. The runs are the same, change by change.
+- **Verilog, a real printed (#10558):** with no format of its own, or with `%p`, it is written as `%g`, in `$display`, `$write`,
+  `$strobe`, `$monitor` and `$sformatf`; it was rounded, as with `%d`. `%g` is C's: six significant digits, an exponent for a very
+  large or small value (`123456.789` is `123457`). In `%f`, `%e` and `%g` a value just between two goes to the even one, as in C (0.25
+  with `%0.1f` is `0.2`). The Objects panel and the waves show the reals of a queue with their fraction.
+- **A project's versions no longer pass to the next project of its name (#10557):** in the browser edition, when the
+  versions' storage refused the change (full, blocked), Rename Project left the versions under the old name and Delete
+  Project left them there too, with nothing said, and the next project of that name got them. The versions are now a
+  key's, which a rename gives to the new name with nothing to copy, and which a deleted project's name loses. Versions the
+  storage still refuses to delete are said in the console, with why.
+- **Implement in… knows a register map's chip as a drawing's (#10556):** into a microcontroller it was refused as "a
+  hand-written VHDL or Verilog module"; it now says what the other ways into a device say, that a register map is not a
+  source of it and what it takes. Into an FPGA it moves the map, its HDL made in the FPGA's language, as before.
+- **Register maps merged by their registers (#10555):** `.regs.json` files were merged as lines of text. A register both
+  sides changed differently is a conflict of that register, Mine or Theirs; one added there over one here (every byte
+  counted) moves to the next free address, with a warning (`rui: 0x10 → 0x14`), in Portuguese too, and in the MCP's
+  `git` and `contribution` (`moved`); an old register moved onto one the other side added or moved is a conflict; with no
+  free address left nothing is written. A register moved once is not moved again by the next merge.
+- **The README and the user guide say what the product does (#10554):** the 7-series boards the Silinx toolchain builds (the
+  Cmod A7-35T, the Arty S7-50, the Boolean Board and the Urbana too), the processor boards of the bench, the PYNQ-Z2,
+  Check Circuit's messages and Show inside's boards in the circuits' reference, and the processor boards' and the
+  multi-device examples in the examples' page.
+- **The Xilinx ISE export leaves out every file only Silinx reads (#10553):** a Petri net, a circuit, a stimulus file, a
+  System document of before, a lab and an exercise went into the zip, and the bench too in the browser edition, which had a
+  list of its own; one list now (`core/project-software.js` `SILINX_ONLY`), for the server and the browser edition. The HDL
+  the drawings generate is exported as before.
+- **A narrow Gowin block RAM's OCE joined to its CE (#10551):** nextpnr's packer tied it to 1, and by its authors' tests some chips then lose
+  the word read while the enable is 0; corrected in nextpnr after the version Silinx uses, and done meanwhile in the netlist Silinx gives it
+  (silinx-fpga's `gowin-read-enable.js`), as the output register of a narrow SDPB or pROM made of flip-flops. The simulations were right
+  before and are the same now; no real board was tried.
+- **The Gowin block RAMs' unused address bits at 1 (Fixes #10551):** AD2 and AD3 of a port of 16 or 18 bits, and ADA4 of an SDPB's write port
+  of 32 or 36, on every Gowin board; corrected in nextpnr after the version Silinx uses, and done meanwhile in the netlist Silinx gives it
+  (silinx-fpga's `gowin-unused-address.js`). The design is the same in simulation; no real board was tried.
+- **Tests: a throwaway repository is the test's own (#10549):** with `GIT_DIR` or `GIT_WORK_TREE` set, as in a git hook, a test's
+  `git init` and its commits went to the repository they name, the developer's own. `test/git-env.js` takes git's variables out as it
+  loads, every test that makes a repository imports it, and a check refuses a new one that does not.
+- **A function's slices whose bounds are its parameters (#10547):** `return v(n downto 0)`, `r(n downto 0) := v(n downto 0)`,
+  `to_integer(unsigned(v(n downto 0)))` and the like took the slice's length with the parameter at its initial value, 0. They
+  now have their own length, and the function's result has the length of what it returns, for its caller's comparisons,
+  concatenations and conversions; a constant argument gives it a constant one. In the simulator, the synthesis and View C
+  Model.
+- **The processor boards' LEDs lit in their own colours (#10541):** the Arduino Uno's, Nano's, Mega 2560's and
+  Leonardo's (their power LEDs green too), the Arduino Pro Minis' and the SparkFun Pro Micros', the Arduino Uno R4 Minima's and WiFi's, the Nucleos', the Black Pill's, the LOLIN D1 mini's, the XIAO
+  ESP32S3's, the ESP32-C3 SuperMini's, the Arduino Nano ESP32's and Nano 33 BLE Rev2's and the MSP430 LaunchPads', from their
+  makers' documents; a LED whose colour no document read gives stays red.
+- **The Spartan-6's wires timed by the columns they pass over (#10540).** A wire over a column of block RAMs, of DSP48A1s or of the
+  clocks is longer than the same wire over slices: 0.06 to 0.13 ns over block RAMs, 0.11 to 0.23 over the clocks and 0.01 to 0.03 over DSP48A1s at
+  speed grade -3, by the wire's length. The analysis now counts it, at -3 and at -2, and the wires' own delays, which had
+  shared it, are corrected. On 58 designs kept out of the measurement the nets more than 0.1 ns under ISE's go from 4.0 % to 0.2 %. The
+  periods of 42 designs are 1.35 % off ISE's on average (2.10 % before), from 3.7 % under to 3.8 % over (7.9 % under to 6.7 % over).
+- **The critical connections routed again on faster LUT pins (#10332) count them too:** the search adds a column's delay at the step from
+  one wire to the next, so the routes it picks change; nextpnr's own routing does not. The 44 examples and boards all meet their clocks, their
+  periods 18.0 % shorter on average with that step: micro80-fpga's is 8.15 ns on the Nexys3, 7.43 on the Atlys and 8.83 on the Mimas V2.
+  By ISE's trce, three of them (micro80-fpga on the Mimas V2 and the Nexys3, clock-fpga on the Atlys) are 2.1 to 2.5 % faster than by the routes picked before.
+  Tests: s6-wire-columns, s6-faster-pins, s6-timing-flow.
+- **The Mimas V2's drawing (#10538):** by Numato's figure of its dimensions, the board is 120 x 73 mm, its parts where that figure
+  has them. On the headers P6 to P9, 3V3 and GND name the two left columns (pins 11 and 12, 9 and 10), not the rows, pin 1 is
+  at the upper right and pin 2 under it, and Show inside's wires go to those pins. The two-pin header P3, FW UP, and the crystal
+  are drawn. A circuit saved before keeps its wires on the board's own I/O.
+- **The Spartan-3A Starter Kit's PS/2 pins with their pull-ups (#10537):** the constraints written for its two PS/2 ports' clock and
+  data have PULLUP, which Xilinx's guide (UG334) asks for always; a project's own constraints file stays as it is.
+- **The Spartan-3A Starter Kit's drawing (#10536):** by Xilinx's guide (UG334), its headers J2 and J15 have 34 pins, not 40; the
+  converters are under the Ethernet connector with their headers J21 and J22, the NOR flash on the right, the two SPI flashes
+  over J2, the Platform Flash by the power supplies; the INIT, DONE and AWAKE LEDs are in a row under PROG_B; the mode header J26
+  shows its M0, M1 and M2 rows; the name on the board is SPARTAN-3.
+- **The Spartan-3E Starter Kit's drawing (#10535):** by Xilinx's guide (UG230), the Ethernet PHY is beside its connector, and the
+  SPI flash, the Platform Flash and the DONE LED are in their places; the large chip over the buttons is named IC4, as on the board.
+- **The Spartan-3 Starter Board's drawing (#10530):** J8 is the name of the mode header, which has six pins, not nine.
+- **`core/circuit-boards.js` split (#10534):** the processor boards' parts of a circuit are in a module of their own,
+  `core/circuit-boards-mcu.js`, and what every board's part is made with in `core/circuit-boards-grid.js`; nothing changes for
+  users.
+- **Undo and another writer's source (#10532):** the project's history held every change of the list of files between a
+  command's start and its end to be the command's own, so that Undo took off the project a source added by another writer
+  meanwhile (its file stayed in the folder). Now only the paths the command itself wrote, renamed, deleted, added or
+  dropped are its own; a command that has the server do it (a KiCad import, a pull) is as before.
+- **SystemVerilog: a 2-state member of a struct that has a 4-state one, `int k` beside `logic v`, starts at 0 (#10529)**, at any depth, in simulation and in the register's start
+  value in synthesis. It started at x, and `k + 1` stayed x. A packed struct still starts at x as a whole (IEEE 1800-2017 7.2.1), its 2-state members read as 0, and an x
+  or z written to one is 0.
+- **SystemVerilog: a struct's member is written through two indices or more, `m[1][0].n = 9` (#10528)**, simulated and synthesized, as it was read: it was a syntax error,
+  `expected '=' but found '.'`.
+- **SystemVerilog: a write just after a queue's last element, `q[$+1] = x`, appends it (#10527)**, as IEEE 1800-2017 7.10.1 says. It changed nothing, with no message. One
+  further out still changes nothing, and a dynamic array does not grow.
+- **Rename Symbol loaded with the HDL editor, not at the page's start-up (#10526):** six modules fewer at the start (636 to
+  630, 3,594 to 3,567 KiB); nothing else changes.
+- **micro80-fpga's size and speed on the 7-series and Zynq boards, measured again (#10524):** the figures its tests are held
+  to were from before its DAA instruction's correction (#9952). Its 12 builds now take 149 to 154 LUTs and, by nextpnr's
+  estimate, every board with a 12 or 100 MHz clock still meets it (102.79 MHz at the least, on the Nexys A7); on the Zybo Z7 it
+  reaches 113–114 MHz, not 106–109, still below that board's 125 MHz, as its warnings say.
+- **The Atlys's switch SW7 is at 1.8 V (#10522)**, as Digilent's schematic has it: I/O Pin Planning gives its pin LVCMOS18, as
+  the buttons of the same bank, not LVCMOS33. The constraints files of the examples are as they were.
+- An FPGA wired to parts on the bench runs a microsecond at a time (its wires' delay), and each of these short runs cost more
+  than the design's own clock cycles in it (#10520). The compiled engine's oscilloscope probes no longer slow a run when none is
+  on, and the time each LED and digit is lit is added up when it changes or is read, not at the end of every run. The bench's
+  scheduler and a circuit with nothing changing do no needless work in a microsecond. The results are the same, on every board.
+- **The MCP's `try_it` on a bench's circuit (#10511):** `glow`, how bright a lamp is (0 to 1), is reported for the parts with a
+  lamp lit part of the time alone, which `leds` says on or off; before, for every lamp. The bench's drawing is as it was.
+- **A UI test corrected (#10507):** `test/ui/import-zip-bytes.test.js` waits for the import's own line in the console
+  before it reads the warnings written after it; on a slow machine it read them too early. No change in what Silinx does.
+- **The HLS corpus's 2-D stencil recorded again (#10506):** 37434 cycles, two fewer, since a multiplication's delay is its
+  operands' own widths' (#10197).
+- **The Nexys2's drawing (#10498):** its chips, clock oscillator and socket, display, buttons, switches with their LEDs, RESET,
+  headers and connectors are where the board's layout has them (the last page of Digilent's schematic, rev. C.0); the PCB is
+  narrower, its D-subs and FX2 connector standing out of it. The chip above the FPGA is the flash; the RAM, drawn there
+  before, is on the board's back, and so no longer drawn. The second clock's socket is named IC12, as on the board, not IC7,
+  in the drawing and in the board's clocks.
+  A circuit saved before keeps its wires on the board's own LEDs, switches, buttons and other I/O: their ends move with the
+  I/O as it is read.
+- **The Basys2's JP4 jumper and IC6 socket (#10499):** at their real size, their holes 0.1 inch apart, by the manual's photo.
+- **The Nexys2's Pmods' pins in their places (#10497):** JA, JB and JC had their pins 1–6 in the row by the board's edge; the
+  board has them in the row away from it, pin 1 at the left, where the photo in its reference manual (figure 5) shows a 1
+  printed by the sockets. Each pin's FPGA pin is as it was. A circuit saved before has its wires' ends moved with their
+  pins as it is read, once, as the other Digilent boards' (#9710, #10440).
+- **The usability test of Change… in a project of two devices (#10496):** it expects the console's line of the new board's
+  clock (`CLK_HZ`), said since #9804, and that restoring the version kept before puts back the file it is written in.
+- **Cyclone V, the Silinx toolchain: a small array whose start values are all 0 goes into the memory blocks (MLABs) (#10492)**, not into flip-flops: an MLAB starts at 0. One
+  that starts otherwise is made of flip-flops, as before, with a warning now that says so and how to avoid it.
+- **Seven Portuguese patterns in linear time (#10490):** patterns of `web/js/i18n.js` with several free parts (a pin's line in
+  the emulator, a project's file taken over another, a module the project already has…) read a very long line again from
+  each separator, in the square of its length: 5 s for 240,000 characters. Each part now stops at the next separator, with
+  the same translations.
+- **A DSP48A1's timing on the Spartan-6 (#10488)**: its delays by its registers and by its operation (the multiplier, the pre-adder,
+  both inputs of the post-adder, by `OPMODE`'s constant bits; the slowest one where a bit is a signal), measured by ISE at -3
+  and -2, in place of a few of the `MREG`'s alone; and the least period between two registers inside it, ISE's component
+  switching limits, which the period and its lower bounds take in. Within 4.0% of ISE's period on the 19 designs kept out of
+  the fit, whose error went to 87%; no delay of a DSP48A1 in ISE's reports is longer than Silinx's. nextpnr gets the pins' delays too. Module: fpga/s6/dsp-arcs.js.
+  Tests: s6-dsp-timing, s6-sta.
+- A bench's circuit reads its lamps and its shorts again only when one of its levels changed, not at every window of the run: blinky-fpga on the Tang Nano 20K, its display and switches on the bench, ran at about 0.09 of real time, now at about 0.6 (#10482).
+- The bench's LEDs, bars and 7-segment displays are shown by the time they were lit since the last frame, a display's digit for 25 ms after it was last lit, drawn and in the MCP's `try_it`: only the digit lit at the end of the frame was shown (#10483).
+- **VHDL to Verilog: the values a process declares (#10480)**, its constants' and the initial ones of its variables that are arrays, were left out of the translation with no
+  message: they were undefined in the Verilog. They are written now.
+- **VHDL: an overloaded function or procedure given an expression of `std_logic_vector`s (#10477)**, `f(x and y)`, `f(not x)`, `f(x & y)` or `f(g(x))`, called the alternative for
+  `unsigned` when there was one, with no message; with `std_logic_signed`, `f(x + y)` the one for `signed`. It calls the one for `std_logic_vector`.
+- **VHDL to Verilog: an array of vectors assigned or compared whole (#10476)**, `q <= x & q(0 to 2)`, `v(1 to 3) := v(0 to 2)`, `q <= (others => (others => '0'))`, is written
+  one element at a time, as Verilog has it: it was SystemVerilog, `q <= {x, q[0:2]}`, in a `.v` that other Verilog tools refuse, or was not translated. A slice whose bounds
+  are not constant is refused with a message.
+- **A step at a loop of one instruction (#10474):** a program stopped at an instruction that branches to itself, as
+  `for (;;) { }` is compiled, went on without end at Step Into and Step Over: its debugger told a step by the PC's change. It
+  stops at the loop's next turn now. On an STM32 and an MSP430 since 16.0.0; on a Raspberry Pi Pico's and an ESP32-C3's C too,
+  not in a release yet. An AVR's and a PIC24's stopped already.
+- **One object per pin (#10473):** on the boards whose MicroPython is behavioural, `Pin(5) is Pin(5)` was False and
+  `print(Pin(5))` showed `<Pin object at …>`. `Pin` now gives the pin's one object, by its number, its name or itself, as
+  MicroPython v1.29.0's esp32, esp8266, rp2 and nrf ports do, and prints it as each port does. The Pico 2's `Pin` takes a
+  `Pin` too.
+- **VHDL: a subtype of an enumeration, of boolean or of character keeps its range (#10472)**: with `subtype late is colour range green to blue`, a signal with no initial
+  value starts at `green`, `late'left` is `green`, `for c in late loop` goes from `green` to `blue`, and an array indexed by `late` has 3 elements. The whole enumeration's
+  bounds were taken, with no message, in the simulation and in the synthesis.
+- **An operator declared by the design is an error where it is used (#10469),** in Check Syntax, a simulation's start, the
+  builds, the labs, the grader and the MCP server: it names the operator and where it is declared. One declared and never used
+  is no error, and IEEE's packages are as they were. An operator that arrays or records do not have, `K1 and K2`, is an error at
+  its line too, no longer the simulation's stop. The message and its help are in English and Portuguese.
+- **VHDL: an overloaded function or procedure given an aggregate (#10468)**, `f((1, 2))`, called the last one declared, whatever the aggregate's elements, with no message: it was
+  taken as a vector of bits. The one whose parameter the aggregate fits is called: by its elements' types, their number, and a record's fields.
+- **SystemVerilog: a part of an element of a queue, of a dynamic or of an associative array is written (#10467).** A struct's member, `q[0].n = 9`, stopped the simulation
+  with `invalid assignment target svq`; the bits of an associative array's vector, `m[3][3:0] = 9`, changed nothing, with no message.
+- **The initial value declared for an array or a record variable (#10465)**, of a process, a function or a procedure, was left out of the synthesis with no message:
+  `variable z : words := (x"01", x"02")` started undefined. The simulation was right, and so were signals and single variables. Every version since 15.10.1.
+- **An array or a record with no initial value (#10465)** starts in the FPGA at the first value of each element's type, as in the simulation and as a single signal did: an
+  array of `integer range 5 to 12` at 5, not at 0. Elements that start unknown, as `std_logic_vector`'s, still have none.
+- **SystemVerilog's concatenation assigned to an unpacked array (#10462)**, `q <= {x, q[0:2]}`, a shift register of vectors, was taken as a concatenation of bits: the
+  simulation ended in an internal error and the synthesis refused it. It gives the array now, its parts' elements left to right, simulated and synthesized, as VHDL's `&`
+  does. A wrong number of elements, or an unpacked array in a concatenation of bits, is an error at its line.
+- **The initial values of a subprogram's variables and constants (#10460)** may read its parameters and what is declared before them, and are evaluated at each call: of
+  any type, simulated and synthesized as an assignment before the first statement is. They were taken only in a call whose arguments were constant. A constant's bounds or
+  a variable's that depend on a parameter's value stay refused.
+- **VHDL: an aggregate given to a parameter of an unconstrained array (#10459)**, `sum((1, 2, 3))` with `type ints is array (natural range <>) of integer`, was taken as a
+  vector of bits: a wrong value, often with no message. It is an array of the parameter's type now, its bounds those of an unconstrained constant's aggregate; the same for
+  an aggregate that a function returns and for a qualified one, `words'(a, b)`. The synthesis refuses it with a message, as for a parameter of a fixed size, unless it is constant.
+- **The simulation of an aggregate with a record in it (#10458)**: `i <= (e, i(0), i(1))`, with `e` a record signal or variable, kept the record itself in the array, so that
+  a later write to one of `e`'s fields changed the array too. The array has a copy now, as an array in an aggregate and in SystemVerilog's assignment pattern (`'{h, h}`).
+- **An array of integers whose range has no negative value (#10457)**, a signal's or a constant's, was built with signed words, with no message: a value that used
+  their top bit was read as a negative one. The simulation was right, and so were variables, records' fields, and single integers. Its words have the sign that the range
+  needs now, as a single integer has. A design with such an array, built with version 15.10.1 to 16.0.3 and values in the range's upper half, is worth building again.
+- **A microcontroller's Firmware made outside Silinx, with source beside it, is never written over (#10453):** the build plan says it
+  "given", and Build All, Program, Try it and Simulate use it as it is, where Build and Build All wrote the build of the source over
+  it. The device's own Build makes the `.hex` of the folder's `build/`, makes it the Firmware and says in the console that the other
+  is left. An `.elf` is treated the same: Build makes its `.hex` the Firmware, where the `.elf` stayed and the `.hex` was not run.
+  For every board Silinx builds for, in the browser, on the local server and by the MCP. A `.hex` that Silinx's last build made
+  is written again as before.
+- **A Raspberry Pi Pico's `.uf2` made outside Silinx is kept too (#10453):** Program of its C program, with the local server or the MCP,
+  writes its `.uf2` in the folder's `build/`, where it wrote it beside the `.hex`, over one already there; and a Build no longer takes
+  away a `.uf2` beside a `.hex` outside `build/`.
+- **Change…, `change_device` (#10451):** the pins of a resource whose board's own parts come first (`first`) are those Auto-assign
+  from Board gives, not the header's of the same number, which the top's `LED_LOW` did not fit (blinky-fpga changed from the
+  Basys2 to the Colorlight i5). Test: device-change.
+- **A LUT RAM's write address timed by its pin on the Spartan-6 (#10450).** Every pin had a LUT's setup before the clock, 0.29 to 0.34 ns
+  at speed grade -3. Each now has its own, from -0.23 ns on D2 to 0.28 on D6, as have the bypasses that carry the address's high
+  bits, at speed grades -3 and -2; the data's setups are all measured too, none scaled from the other grade. Two designs kept out of
+  the fit, all of whose address pins are used: over 66 setups the shortest is 0.010 ns under ISE's, the address pins' the same as ISE's,
+  and the minimum period is 1.2 % above ISE's at -3 and 0.9 % under it at -2. The data of a 32-word RAM through a bypass stays
+  up to 0.37 ns long, never short. No example's period changes; nothing in the bitstream does.
+  Tests: s6-srl-timing, s6-inverted-clocks.
+- **An example made on another board of its type (#10449):** its wires go to that board's pins of the same names. The Uno's six
+  examples on a Nano kept them where the Uno's pins are, so most were loose, with no warning; on a Mega 2560 or a Leonardo, and
+  the Pico's on the other Picos, the pins are in the same places and the bench is as it was. **Change…** does not correct a
+  project made before: make the example again.
+- **The test of the boards' pins on their drawings knows those loaded on first use (#10446):** the PICDEM 2 Plus drawn by its own
+  module, its PCB in the board's units. A test only; its drawing was right.
+- **Six more Digilent boards' Pmods' pins in their places (#10440):** the pins 1–6 were in the row by the edge, and on
+  a bottom edge pin 1 was at the left; each board's reference manual shows them in the upper row of the socket, pin 1
+  at the right seen from outside: the row away from the edge. Each pin's FPGA pin is as it was. A circuit saved before
+  has its wires' ends moved with their pins as it is read, once, as the Basys 3's (#9710). A board changed for one
+  whose pins did not move no longer keeps the mark of it (`pinout`) in the bench's file. On the Arty A7's drawing, the
+  Pmods' GND and VCC are written under their pins, 5 and 6, as its manual's photo has them: they were one pin to the
+  left.
+- **The carry chain timed with ISE's delays on the Spartan-6 (#10432).** The carry into a flip-flop was 0.15 to 0.17 ns at speed
+  grade -3; it is 0.21 to 0.34, by the stage and the slice's kind. The other ways through the chain (a LUT's input or a bypass to each stage's flip-flop, to
+  the carry out, or out of the slice) have their own delays too, at speed grades -3 and -2, and so does the chain's first carry taken
+  from AX, which was in no path. Three designs were kept out of the fit: their 469 delays through a chain are at most 0.007 ns under
+  ISE's and 0.062 over, and their periods 0.1 % above ISE's, 0.8 % and 3.2 % under, the last by its wires. The design that showed the
+  fault was 6.9 % under.
+- nextpnr's routing step is given these delays, so the examples route otherwise: over 44 examples and boards, three placements each, 64
+  periods are longer, 63 shorter and 5 the same (0.2 % longer on average, within chance). micro80-fpga's best of three is 9.41 ns on
+  the Nexys3 (9.37 before), 9.42 on the Atlys (9.20), 10.66 on the EDGE Spartan 6 (10.90) and 10.69 on the Mimas V2 (10.84).
+  Tests: s6-carry-timing, s6-sta.
+- **Two UI tests no longer fail when a folder is renamed as they read it (#10431):** the tests of a device renamed or changed that
+  fails halfway list the project's files and read them while the server moves their folder; a file gone in between is now waited
+  for, only where they wait. No change of the product.
+- **The Arduino Pro Mini at 3.3 V and 8 MHz (#10430):** the Pro Mini's pins and drawing, its VCC and its pins at 3.3 V, its ATmega328P at
+  8 MHz. The Arduino core is compiled for 8 MHz on its first build, from the sources @silinx/avr-gcc 0.3.0 has, the same `.hex` as
+  arduino-cli's with no link-time optimization. The guide says what a program built for the other Pro Mini does on it. Not tried on a real board.
+- **An AVR's clock from its board's description (#10430):** the simulated ATmega takes its clock from its board's row in place of a
+  constant of 16 MHz: its instructions, timers, serial ports and ADC follow it; its watchdog and its EEPROM keep their own times, set by
+  oscillators of their own. The first step to the Arduino Pro Mini and the SparkFun Pro Micro at 3.3 V and 8 MHz; the boards there
+  are, all at 16 MHz, run as before.
+- **The SparkFun Pro Micro at 3.3 V and 8 MHz (#10430):** the Pro Micro's pins and drawing, its VCC and its pins at 3.3 V, its ATmega32U4 at
+  8 MHz. Its sketches are built as a Leonardo's at that clock, by Silinx's avr-gcc and by arduino-cli. A program built for the other Pro
+  Micro leaves the USB dead, as on the real board: the console says it. Not tried on a real board.
+- **The test of two Pico Ws through the broker (#10427)** sets GP15, a pin the board has on its headers, no longer GP25, which goes to its
+  wireless chip alone (#9711).
+- **Paths between two registers (#10426):** on the Spartan-3E, the register a path ends in is the one the timing analysis timed. Some were
+  listed by their slice's name, or as the other register of the slice, with its path's delay. Test: timing-paths.
+- **Delay lines on the Spartan-6 (#10423):** Place & Route ties the constants of shift registers side by side as ISE does, where they do not
+  fit in their switch box's wires. A routing that would never end is stopped after 300 rounds, with a message that says what to try.
+- **Where the source code of elkjs is, said for the version shipped (part of #10422):** THIRD-PARTY-NOTICES.md and NOTICE
+  name elkjs's tag and that of the Eclipse Layout Kernel, from whose Java code its layout worker is generated.
+- **The libraries inside elkjs's layout worker, named (part of #10422):** GWT compiles Eclipse EMF (EPL-1.0) with Apache Xerces's
+  regular expressions (Apache-1.1), Guava, GWT's own (Apache-2.0) and Xbase's library (EPL-2.0) into it, which elkjs's package does not
+  say: THIRD-PARTY-NOTICES.md, and Silinx.html with it, now have each one's version, copyright, source and licence, and NOTICE names
+  them. An elkjs update stops until they are checked again, and a test fails on a package of the worker that no library named has.
+- **elkjs's worker not minified left out of the release zip (part of #10422):** `elk-worker.js`, generated code the app
+  never loads (it loads `elk-worker.min.js`), stays in the npm package only. The zip goes from 58,409,300 to 57,650,315
+  bytes (55.7 to 55.0 MB), unzipped from 169.6 to 164.9 MB.
+- **NOTICE's additional permission for elkjs (part of #10422)** says that it covers the libraries compiled into its layout worker too,
+  each under its own licence, among them the Eclipse Public License 1.0 and the Apache Software License 1.1.
+- **Three folders the app never reads left out of the release zip (part of #10422):** `docs/research/`, `docs/audits/` and
+  `scripts/licences/` (whose texts are all in THIRD-PARTY-NOTICES.md, which stays) stay in the repository only. The zip is
+  0.8 MB smaller, within its 56 MB again.
+- **A submission's Zynq without the module the exercise's device has (#10419):** with its PS program and its EMIO lines it is graded
+  by what its pins do, where it was refused with "no top module". One that is not complete without a module is refused with what it
+  lacks: the program, the EMIO lines, or the module its register map needs. An FPGA that is no Zynq needs its module, as before.
+- **An example's copy in a function of its own (#10417):** New Project's from an example, in the browser edition's store
+  (`web/js/project-store.js`), moved out of `projectOps`, which two changes merged together had taken past the 300 lines a
+  function may have. No change of behaviour.
+- **A net driven twice, in the build and in the design checks (#10415):** the build of the Silinx toolchain gives the design checks'
+  "Multi-source" error itself; it went on when Check Syntax had not been run. Now refused, as XST does: a record's field or an array's
+  element driven twice, an `inout` driven twice with no `Z`, a tri-state beside a driver with none (simulated as before
+  under a test bench), and a Verilog input driven from inside its module. From error to warning, as XST builds them: the same constant, input,
+  expression or clocked process written twice in one unit, and a net that nothing reads. A net that only the netlist drives twice,
+  in a design with no tri-state, stops the synthesis with its name; Yosys warned and the build went on.
+  A branch that only the simulation compiles (an `ifdef` whose macro is defined between `translate_off` and `translate_on`, as in a
+  circuit's Verilog) drives nothing here.
+- **An instantiated `DSP48A1` on the Spartan-6 (#10414)**: `PCIN` and `CARRYIN` left open or at 0 get no net; they were tied to 0,
+  which no wire of the device can do, and Place & Route refused the design. The registers left out are written with Xilinx's
+  defaults (`A1REG`, `B1REG`, `CARRYINREG`, `CARRYOUTREG`, `CREG`, `DREG`, `MREG`, `OPMODEREG` and `PREG` 1); all but
+  `CARRYOUTREG` were taken as 0. Map refuses, saying what to use instead, a cascade between two DSP48A1s (#10487), a `PCIN` or a
+  `CARRYIN` driven by the logic or read with nothing on it, and `PCOUT`, `CARRYOUT` or `BCOUT` taken to the logic. The multipliers
+  the synthesis infers are as they were.
+  Tests: s6-dsp-netlist.
+- **An instantiated block RAM's parameters left out on the Spartan-6 (#10413)** take Xilinx's defaults, all of them written in the
+  XDL. A width left out (`DATA_WIDTH_A`, `DATA_WIDTH_B`) was taken as 36 bits (RAMB16BWER) or 18 (RAMB8BWER), and the bitstream was
+  that block's, in the released versions too. The reset's and the write's settings left out had the right bits, but ISE refused the
+  XDL without them.
+  Tests: s6-bram-defaults.
+- **A concatenation assigned with a part at a variable position (#10406)**, `{q[k], q[7]} <= …`, `{q[k +: 2], r} = …`, a memory's word at a variable index: Yosys builds it wrong, so its parts are given to
+  it one by one, in the concatenation's order, the value of a blocking one kept first (it may read what it writes: `{q[k], r[0]} = {r[0], q[k]}`). One of constant parts is written as
+  before. A blocking one with an index that an earlier part of it assigns is refused by a message.
+- **Try it's Run or Step pressed as the bench has just compiled (#10403):** they wait for the run's first state, at time 0,
+  as they wait for its compilation. Pressed before it came, or started by the owner of a shared project followed, the
+  console said "Cannot read properties of null (reading 'now')", and after Run the bench said it ran and stood still.
+  Step pressed while the bench compiles makes its step once it is ready and leaves it paused: it stood still too, said to run.
+- **A bit or a part-select written past its packed member (#10400)**, a struct's or a packed array's element, landed in the next member in the simulation. Its bits out of the member's
+  range now change nothing, and those in range are written (IEEE 1800-2017), as a vector's own were; `$sformat`'s and `$swrite`'s variable too. The synthesis does the same, a part-select at a variable position partly past its
+  member included.
+- **A write to a part of a part is synthesized as it is written (#10399):** the description given to Yosys selected a part of a part (`q[7:4][3]`), which Yosys does not take: at a
+  constant index the write was lost, with Yosys's warning "used but has no driver" in the log; at a variable one it landed in other bits, with no message. It is now one select of the
+  whole signal, in VHDL (a record's field, a nested one's, an array of records', an alias, an alias of an alias) and in SystemVerilog (a struct's member, an array of structs', a packed
+  array's element). An index past its part writes nothing, never the next field.
+- **VHDL's `&` of arrays that are not of bits (#10396)**, arrays and elements of one type, was taken as a concatenation of bits: the simulation ended in an internal
+  error ("Cannot mix BigInt and other types") and the synthesis refused it. It gives the array now, its elements left to right; the synthesis takes it where it is assigned to
+  an array or to a slice of one. An operand that is neither an array of the type nor an element of it is an error at its line.
+- **A slice of an array copied to a higher slice of the same variable (#10456)** was synthesized with its first word in all of them, with no message (since version 15.10.2;
+  15.10.1 left the copy out): each word was read after it had been written. They are all read first now.
+- **The busy waits of a Raspberry Pi Pico's C (#10395):** a delay's loop on the timer, or one that waits for a pin, a
+  variable an interrupt changes or a UART, is passed to its end, or to the next event, with the same registers, flags,
+  memory, pins and times as if each of its turns had run, as the ESP32-C3's are (#10385). 750 ms of the starter's blink run
+  some 4 thousand instructions, not 44 million. Its call stack is kept only while it is debugged.
+- **The bench's scheduler lets a device with nothing to do sleep (#10395):** a settled circuit and a silent terminal were
+  woken a thousand times per simulated millisecond; now the windows go on, at the same edges, for the other devices alone
+  until something changes. Every change, message and time of a run is the same as before.
+- **A shift register timed with its own delays on the Spartan-6 (#10392).** Its output came 0.46 ns after the clock (0.54 at speed grade
+  -2), a second flip-flop's delay; it is 1.06 to 1.16 ns (1.46 to 1.55), by its place in the slice. Its cascade output (Q31), its data
+  through the slice's bypass, its address and its write enable were in no path. Two cascaded SRLC32E on the same routing: 1.96 ns
+  reported before, 3.30 now, 3.25 by ISE. The delays are ISE's, on seven designs; three designs of shift registers kept out of the
+  fit have the same delays, and periods 1.4 to 2.9 % above ISE's.
+- **A LUT RAM's delays (#10392)** after a write, through its F7 and F8 and for the data before the clock, by the way it comes in, are
+  ISE's in place of a LUT's and a flip-flop's. Two LUT RAM designs measured were both in the fit; a third, kept out, has periods 1.7
+  and 0.6 % above ISE's at the two speed grades. Five data setups were measured at one speed grade only, the other's scaled from it.
+  The write address keeps the setup it had, a LUT's, never shorter than ISE's: its own, by pin, are #10450's.
+- **A second flip-flop's output** through the slice's multiplexer has its own delay, 0.46 ns, not the first's 0.41.
+- nextpnr's routing step is given the shift registers' and the second flip-flops' delays, so the examples that have them route
+  otherwise: over 24 examples and boards, three placements each, 22 periods are longer, 22 shorter and 28 the same (0.9 % longer on
+  average, within chance). micro80-fpga's best of three is 10.84 ns on
+  the Mimas V2 (10.39 before), 9.20 on the Atlys, 9.37 on the Nexys3 and 10.90 on the EDGE Spartan 6.
+  Tests: s6-srl-timing, s6-inverted-clocks; examples-nextpnr-s6-pack and s6-nextpnr-parity (an example's best of three seeds beyond
+  the limit is judged on nine seeds).
+- **The carry out of a slice (#10388):** on the Spartan-3E's SLICEL, its delays to XB and YB are ISE's, no longer the SLICEM's: the one from the
+  chain to YB was 0.077 ns short, the others long. Of the examples, three change on one board each: blinky, vga (shorter) and lock (longer).
+- **The test of a class of 30 on the relay no longer depends on the machine's speed (#10386):** the connections' first messages
+  are held until all of them are open, so exactly 14 are refused. Two new tests follow the refused ones, as a class joins and as all its
+  connections are made again at once: all 30 end in, by themselves.
+- **The busy waits of an ESP32-C3's C (#10385):** a delay's loop on the system timer, or one that waits for a pin or for a
+  UART, is passed to its end, or to the next event, with the same registers, memory, pins and times as if each of its
+  turns had run. 750 ms of the starter's blink run some 11 thousand instructions, not 104 million.
+- **A source saved by another program and Try it pressed at once (#10378):** Try it reads the project's sources and drawings
+  first, together with its check of the drawings, and the project again when one is not as the page has it. The page is told of such a change up to half a second later: Try
+  it ran the source of before, then again with the change (its boards' switches off again), and on a netlist model, made
+  with the change, warned that "the model tried is the one before". A change saved once it runs is one, as before.
+- **A Petri net's Verilog: a place's working signals as wide as its register (#10375)**: `v_<place>` and `add_<place>` were
+  9 bits whatever the place's capacity, and Vivado said it trimmed them (`Synth 8-3936`, lock-fpga in SystemVerilog). They
+  have the capacity's bits now (1 for a capacity of 1); lock's alarm in Verilog takes 11 LUTs on a Spartan-3E, 19 before. The VHDL, whose arithmetic needs the wider variables, stays as it was.
+- **The Vivado test expects stopwatch-fpga's removed registers on every board (#10373)**: `to_decimal` registers its value
+  once per multiplier, as ISE's XST needs (#5654); the three are equal, so Vivado keeps one and says it removed the other
+  two (`Synth 8-6014`). Expected on the Basys 3, the Nexys A7, the Arty S7 and the Zynq-7000's boards too.
+- **The Vivado test's design rule check on stopwatch-fpga (#10374)**: `DPOP-2` alone on the Artix-7's and the Zynq-7000's
+  boards (the multipliers' input registers are used since #5654, so no `DPIP-1`), none on the Spartan-7's.
+- **The tests press the bench's Try it once (#10369):** `tryBenchItself` (`test/ui/try-device.js`) waits for the project
+  and for the drawing's first view, its components', then presses Try it once. It pressed it again every half second until
+  it ran: a press that landed as the run appeared, still compiling, stopped it, and the next one compiled it again, which
+  failed a test now and then. The product is not changed: pressed once while the view loads, Try it runs, tested too.
+- **Three CodeQL alerts corrected, with the same results (#10365, #10367, #10368):** the Portuguese pattern of a top made
+  for its board (`web/js/i18n-project.js`) could match a line of many `000 = ` two ways each and backtrack exponentially
+  (js/redos, alert #278): its generics are now separated by `, ` always, with the same translations. A plain Verilog case's
+  item with x or z bits is translated to VHDL with no replacement, where `-` was replaced by itself
+  (`core/translate-vhdl-case.js`, alert #279). The MCP server's "(the bench not written)" is put after an error's first line
+  by its lines rather than by a first replacement (`server/command-store.js`, alert #281).
+- **Paths through the wide multiplexers (#10364):** a stage through a slice's F5 or F6 multiplexer takes the LUT its path enters by, and
+  the multiplexer's signal; a register set up through one is listed by its name. Test: timing-paths.
+- **The source of a LUT (#10364):** looked for up to twelve cells on, not four, in every family with source paths; past the fourth not
+  through a register or a memory.
+- **The boards' Portuguese in a module of its own (#10363):** `web/js/i18n-circuit-boards.js`, split from `web/js/i18n-circuit.js`,
+  which was at the limit of 1000 lines; every text and the order as they were, no module more at the start-up.
+- **The 7-series' Post-Place & Route model of a flip-flop on the falling edge (#10362):** nextpnr makes an `FDRE_1`, `FDSE_1`,
+  `FDCE_1` or `FDPE_1` a flip-flop with its clock inverted, which the model refused ("has its pin C inverted, which its model
+  does not take"). The flip-flop's model is now the one of the edge the routed design has.
+- **A Zynq with no module of its own in automatic grading (#10358):** an exercise whose Zynq has a PS program and EMIO lines and no
+  HDL module is graded by them, and by its function in the PL if it has one, where it was refused with "no top module". Its
+  starter project has an empty program and the exercise's EMIO lines.
+- **The elaborator's aggregates and cases (#10356):** `silinx-hdl` goes through their elements and choices with loops, not as
+  a call's arguments. Test: `test/elab-large.test.js`.
+- **Long shift registers on the 7-series (#10354):** the Silinx toolchain now places and routes them, whether read at the end, at
+  several places or at a variable address. A register read at a variable address takes one LUT more for each 32 bits after the first,
+  and Place & Route's log says how many.
+- **No list as long as the design is passed as a call's arguments (#10352):** a call takes about 110,000 of them. Loops
+  instead in Silinx HLS (the tokens of a structure's, a union's, a designated or a template's source, a memory's initial
+  lines), the C model (`hdl-c.js`), the translators between VHDL and Verilog, the word-level simulation, the pads and the
+  routed cells of the simulation models, and the technology schematic; the same output on the repository's sources. Tests:
+  `test/large-lists.test.js`.
+- **Silinx HLS: the path of an `m_axi` master counted in View C Synthesis Report's warnings (#10350):** the warning of a pipelined
+  loop too slow for the clock (#10292) left the AXI master's own logic out. It is estimated the same way now and said when it is
+  over the clock by a quarter or more, as an estimate that is often too low. The hardware made is the same.
+- **Silinx HLS: an `m_axi` master tested over a bus that makes it wait (#10350):** twelve loops, in VHDL and in Verilog, over a slave
+  that holds back every channel at random and writes a burst only when it answers it: bursts at a 4 KB boundary, a beat short
+  of it and a beat past it, a full write buffer, reads of what is still in it, elements narrower than the bus. The memory
+  against a model, AXI's rules at each clock edge; and the corpus designs' latency held to the one recorded.
+- **Silinx HLS: an `m_axi` master's read window chosen by a tree (#10350):** which bytes of a beat a write of the function has
+  changed was read through a chain of one multiplexer a beat of the window, 256 of them with `max_read_burst_length=256`;
+  it is a tree now, a level a bit of the beat's place. The same function, the same cycles.
+- **A Zynq PS's bytes each at the baud it was sent at (#10347):** on the bench, the bytes a program sent just before it set another baud were framed at the
+  new one; each frame now takes its byte's own time.
+- **Outputs on input-only pins (#10335):** Check Constraints and the MCP's `check_constraints` give an error for an output, and a
+  warning for an inout, on an input-only pin of a Spartan-3, -3E or -3A package or a dedicated clock input of an Intel device
+  (`core/input-only-pins.js`, its table loaded on first use); the Silinx toolchain refuses it on the Spartan-3E before Place & Route.
+- **The Spartan-6's critical connections on faster LUT pins (#10332):** the packer gives a LUT's nets to its pins in order and
+  nextpnr routes to the pins it is given. After each seed's routing (`fpga/s6/faster-pins.js`), with every site where it is, the
+  connections of each clock's slowest path take the pin of their LUT, and the route on free switches, that make the period the
+  shortest; the net on that pin takes the one left, and the LUT's equations are rewritten for its pins. No clock's period, path
+  between clocks, path at a pad or hold time is made worse. The seed kept is the fastest after it. The console gives the
+  period before and after. By ISE's trce, eight designs (clock and micro80 on the Nexys3 and
+  the Atlys, stopwatch on the Nexys3, one with LUT RAMs, one with shift registers, one of LUTs with both outputs) are 10 to 26 %
+  shorter (micro80 on the Atlys counted against the placement kept without the step), their DRC clean and their bitstreams ISE's
+  byte for byte; by Silinx's timing the 44 examples and boards are 7.9 to 32.2 % shorter, 18.6 % on average.
+- **micro80-fpga meets the Mimas V2's 10 ns clock (#9940):** 9.07 ns by ISE's trce, 9.01 by Silinx's timing
+  (10.69 before); its warning is gone.
+  Tests: s6-faster-pins, nextpnr-s6, examples-nextpnr-s6.
+- **CI's unit tests in nine parts on Linux (#10331):** eight reached the job's 90 minutes on a slow runner, one of them cut with
+  every test passing. Windows and macOS stay at eight.
+- **CI's unit tests in parts of about the same time again (#10331):** a part was cut at its 90 minutes, every test of it passing,
+  on a slow runner with the most of the builds that take several cores. The files' recorded times are refreshed from that run
+  (the new files counted for a second or two, some took minutes), and the files past 15 minutes are divided: the examples on
+  the Nexys2-500 and on the -1200, the open flow's IOBs and its clocks, and one example more in the first of the Atlys's two
+  files. Every test stays.
+- An FPGA board's switches and buttons in Try it are its description's Switches and Buttons, whatever their names. The MachXO3 Starter Kit's and the CrossLink-NX Evaluation Board's `sw_n` and the Elbert V2's `dip`, whose names were not known, read as on and had no control, in the interface and in the MCP's `try_it` (#10328).
+- **Build (#10325):** every `.c` file of the board's folder, its errors and warnings in the console by file and line, the
+  program words and the RAM used; Build All, the browser edition, the local server and the MCP server alike. Not taken, each an
+  error on its line: `float`, `printf`, recursion, pointers to functions, assembly.
+- **A `.hex` made elsewhere (#10325)** and named as the board's Firmware is not written over by Try it, Simulate or Build All, even
+  with C beside it, nor by the board's own Build, which makes its own in the folder's `build/` and makes that one the Firmware.
+- **The starter (#10325)** of a new PICDEM project builds and runs at once.
+- **Grading (#10325):** an exercise's `program.board` can be `picdem2plus` or `picdem4`, in C, graded by its pins.
+- **The examples (#10325):** `blinky`, `traffic`, `stopwatch`, `clock` and `lock` with the suffix `-picdem2plus`; `blinky`, `traffic`
+  and `lock` with `-picdem4`, whose LCD is not simulated.
+- **`printf` and `sprintf` for the PIC16 (#10325):** `#include <stdio.h>`; `%d %u %x %o %c %s` with their flags, widths and precisions,
+  and `l` for a `long`. `printf` sends its characters by the program's own `putch`. A value of another type than the format says is an
+  error on its line, and so is `%f`.
+- **The parts an example uses and the board lacks, on its bench (#10324):** `core/board-example-bench.js`, New Project's (the
+  local server's, the browser edition's, the MCP's `new_project_from_example`): each on the header pin the board's constraints
+  give its port, at the level the top reads, powered from the board's 3V3 and GND pins (from a supply where its headers have no
+  3V3); the console and the MCP say which. The project's board changed (Design Properties, Change…, `set_design_properties`,
+  `change_device`), that bench is made again for the new board with its constraints, unless the user has changed it. A board with all of them keeps its bench, the board alone; a project made before too.
+- **blinky-fpga's moving light keeps to the board's LEDs (#10321):** a generic of its top, `LED_COUNT`, written for the board as
+  its clock is (`core/board-generics.js` `boardLedCount`): the board's own when they are four or more, eight where a header takes
+  the others; a change of board writes it again. A project made before keeps its files.
+- **The Design pane's UI tests wait for a Library module's uses in one call (#10319):** the tree drawn again has its rows at
+  once, and their uses' count and their drag a moment later. Tests that waited for them and then read them in a second call to
+  the page failed now and then on a slow machine. Tests: design-modules, module-uses-tops, mcu-drawing-drag.
+- **The Portuguese of the line of KiCad's libraries fetched took quadratic time on a long line of brackets (#10312):** 1.4 s for one of
+  140,000 characters; it is linear now, and the same lines are translated. `test/i18n-project.test.js`, which failed on a slow
+  Windows machine with no pattern at fault, compares lines 16 times as long, and runs every dictionary, those loaded after
+  start-up too.
+- **The Portuguese messages of `test/ui/hints.test.js` waited for (#10311):** a design check's message is drawn in
+  Portuguese when its dictionary has come, a moment after its help; the test read it at once and failed on a slow machine.
+- **A schematic still opening when its project is opened again (#10310):** right after Convert to Schematic, opening the
+  same project again said "ERROR: Cannot read properties of null (reading 'modules')": the schematic, or a module's symbol,
+  took the project opened again, of the same name, for the one it was opened in, and read its modules before they were
+  compiled. It is not opened in the project that follows, whichever it is, and nothing is said.
+- **A new project's board constraints are written before any process runs (#10309):** in the browser edition an example on a
+  board of another constraints format than its own (a CST, an LPF, a PCF, an XDC…) has the board's file written as the
+  project opens, and a process double-clicked before that built the design with no pins at all. The page's commands now
+  wait for that file too, and the processes run from their rows (a double-click, Enter) wait as the menus' commands do
+  while a project opens.
+- **Two FPGAs of a bench whose modules have the same name (#10308):** a run compiled every HDL file of the project together
+  and kept each FPGA's design by its module's name, so of two devices' `top`, or two submodules, VHDL packages or
+  architectures of one name, the one read last ran on both. Each device now runs its own folder's module, then the
+  Library's, then the rest of the project's: Try it, Simulate Bench and Simulate Device, on the compiled engine and on the
+  event-driven one, in Verilog and in VHDL. Its Check Syntax, Check Bench, I/O Pin Planning and Set as Top Module read the
+  same module; a device was refused its own `top`. The MCP's `set_top`, `simulate` and `check_syntax` of a name two devices
+  have ask which device's (`node`).
+- **A device's own test bench runs its own modules (#10308):** Simulate Behavioral Model, Run Regression, Verify, Mutation
+  Check, the Test Bench Wizard, View RTL Schematic and Try it of a file took another device's module of the name when it was
+  read last. "module redefined" is no longer said of two devices' modules, nor their rows marked in the Design pane.
+- **Two devices' drawings of one name (#10308):** the second had no HDL file ("Rename one of them"); each now has its own,
+  and a schematic's symbols are its own device's modules.
+- **An exercise's bench of two FPGAs (#10308)** with a top of one name was refused, or graded with the Library's module in
+  place of the device's own.
+- **A Library module left out of a board's build (#10308):** a board that lists a Library module was built without it, with a
+  warning, when another device had a module of its name read after it. The Library's is now found.
+- **A Library file of several modules, one of a name the device has too (#10308):** the board was built with both, the one
+  read last kept; now with the device's own and the file's other modules, as its run.
+- **Two UI tests expect the Teaching tab of the development build (#10307):** `test/ui/tasks-sim.test.js` and
+  `test/ui/tasks.test.js` run as the development build, which shows the tab since #10119, and listed the side panel's tabs
+  without it.
+- **A short over a cable, by the bench (#10305):** only an STM32 said it. The bench's scheduler says it now, in place of the
+  STM32's own message, for every processor board and FPGA: both ends driving the wire to 0 and to 1 for 1 ms in all without
+  either letting it go. A pull, an open drain (I²C), a line that changes hands and two outputs that differ for an instant
+  are none. An STM32's pin heard at 1 over a cable from the other board's pull-up alone is no longer called a short.
+- **An FPGA board's LEDs between two clock cycles (#10301):** a frame in which the FPGA ran no clock cycle showed every
+  LED dark, and a display with no anodes (`HEX0`…) blank. It now shows each at its present level, on the compiled engine
+  and, when no time went by, on the event-driven one; a multiplexed display's digits stay as they were.
+- **The Tang Nano 4K's LED (#10299):** `led_board`, pin 10, active high (the maker's schematic: the pin on its anode). An example's
+  `led<0>` is on it where the design has no display's point, whose pin it is: gates only, the other
+  examples' constraints the same, byte for byte; on the Tang Nano 4K + VGA every example's. No board but these two and their
+  + VGA boards changes.
+- **The Tang Nano 1K's RGB LED (#10299):** `rgb_n`, pins 9, 11 and 10, active low; the display's AN0 to AN2 on the same pins, as
+  before. On the Tang Nano 1K + VGA, which has no other LEDs, an example's `led<0..2>` is on it: blinky's light moves
+  on its three, and gates' drawing has its LEDs' inverter there.
+- **On the bench and in the MCP's `try_it` (#10299):** each lights by its pin's level, whatever the port is called, a display's
+  digits and points as before.
+- **Program's own lines in the interface's language (Fixes #10298):** the plan, each device's lines, why one is not programmed, the
+  summary and the count, for every board, on the local server and in the browser edition; Connected Boards' lines; a bench's
+  Implement's own lines. A programmer's or a toolchain's output stays as it wrote it.
+- **The Arduino Uno's headers 0.1 inch to the left on its drawing (#10296):** SCL to D8 are where Arduino's pinout drawing has
+  them; D7 to D0 and the power and analog headers are 0.04 inch to the right, as every pin is on the 0.1 inch grid. A
+  bench's Uno keeps its pins where they were, so nothing wired moves; its board is drawn 0.1 inch further right under them.
+- **A false short circuit on a Cortex-M board (Fixes #10295):** a pin its part pulls up at reset (the Nucleo's PB4, its D5), then
+  driven to 0 by the program with a circuit on it, was warned of as a short circuit; no longer. A real short on a circuit is
+  said once, by the circuit.
+- **The designs corpus recorded again after the resynthesis through the MUXF5s (#10293):** spi-fpga-slave 24 -> 27 LUTs, 15 -> 14
+  slices, and itc99-b05 411 -> 435 LUTs, 212 -> 223 slices (most of its LUTs more are the packer's copies). With and without the
+  pass, routed with forty seeds each, the mean period is 4.8 % shorter for the first (4.78 -> 4.55 ns) and 4.0 % for the second
+  (11.50 -> 11.04 ns).
+- **The corpus's expected warnings no longer name lines of the generated Verilog (#10293):** neorv32's had moved by 72 lines
+  since a slice given to a function keeps its own bounds (#9733), a copy of the function for each: the warnings were the same.
+- **Silinx HLS: a second schedule with room for the wires, kept where it is cheap (#10292):** on a device scheduled with the
+  Artix-7's own delays, a function is scheduled again with half the period left for its wires, instead of 27 %. That design is
+  made when it has the same ports and the same II, no warning more, at most 3 % more cycles, a quarter more register bits (or 128
+  more) and a tenth more LUTs. The other families, and a function with no device given, are as they were.
+- **Silinx HLS: a pipelined loop's period once placed and routed (#10292):** its longest path counted in LUTs, carry chains,
+  multiplier blocks and their wires, with delays fitted to designs routed on the Artix-7 (nextpnr's estimate) and on the
+  Spartan-3E (Silinx's timing analysis), and a warning of View C Synthesis Report when it is over the clock; it takes the
+  place, on these devices, of the warning by the schedule's own delays, which said it of a loop that meets its clock. No
+  HDL, schedule or cycle count changes.
+- **`test/related-tests.test.js` failed on `main` for one more test of the HDL translator (#10288):** it counted the tests that a
+  change of `core/translate-to-verilog.js` selects, and failed at 55, which the translator's own new test made. They are not
+  counted any more: the four circuits' tests that only a climb through the circuits' modules brings are the check, by name.
+- **The MCP server's parity with the interface (#10281):** Submit as Pull Request… in the Git menu of the Processes tree's and the Design
+  pane's project rows has its MCP tool listed (`git` `pull_request`), as in the menu bar.
+- **The browser edition: a project made with a board and no device has the board's own device (#10276),** as the local
+  server's: an empty project's and an example's copy on another board, in the browser's storage and in a picked folder. It
+  had the default chip, the Basys2's. No user could reach it from the interface: New Project gives the device with the
+  board. The rule is written once, `core/project-defaults.js` boardsDevice.
+- **A signal parameter has the bounds its declaration gives (#10272)**: in `procedure p(signal s : out std_logic_vector(0 to 3))` called with a signal of `3 downto 0`, `s(0)` was the signal's bit
+  0; it is its leftmost element, as in XST. An array of vectors against its signal's direction, and one of another length, are refused by a message.
+- **The synthesis of a procedure with a signal parameter** ended with "Cannot read properties of null (reading 't')". It is built now, the procedure's statements written on the signal itself.
+- **An array assigned whole to one of the opposite direction (#10271)**, VHDL or SystemVerilog, had its elements reversed with no message, in the
+  simulation and in the synthesis. They now correspond left to right, as the languages say: signals, variables, initial values, slices,
+  parameters, results, generics and comparisons; SystemVerilog's arrays of arrays, classes, dynamic arrays and queues too.
+- **An array port with bounds of its own (#10268)**, VHDL or SystemVerilog, was read wrong with no message when they were not its actual's: x in the
+  synthesis, and the elements reversed when the directions differed. Its elements are now its actual's, left to right, simulated, synthesized
+  and in the C model. An inout port against its actual's direction is refused.
+- **An alias of an array of vectors** under other bounds, refused since #10265, is taken when its direction is its object's.
+- **A circuit's analog side takes the steps it needs (#10266):** a step that arrived a rounding short of its size counted
+  as cut short, and the next one did not grow: an RC on a 100 Hz square took some 15 times too many, and 15 times more
+  again past 8 simulated seconds. A square wave's period takes 200 steps at least, none asked under 1 µs, so that an
+  oscilloscope measures a small ripple as before.
+- **A VHDL alias with a subtype of its own (#10265)** was indexed with the bounds of the object it names ("index 3 out of range for 'x'", and the
+  simulation stopped): it has its own bounds and direction, simulated and synthesized. One of another length is refused, and so is an array
+  of vectors under other bounds, which was read wrong.
+- **The architecture an instance names (#10264):** the simulation, Check Syntax, what the synthesis reads, the files a top needs and the
+  Design pane's instances take it; with none named, the last one analysed, as before. One that the entity has not is an error with its line,
+  where nothing was said: a project with a wrong name there, which simulated before, is refused now. An architecture that instantiates
+  another of its own entity elaborates. The translation to Verilog and Convert to Schematic, which have one module of each name, refuse an
+  instance of another architecture than the last.
+- **VHDL's configurations (#10264):** a configuration specification (`for u1 : t use entity work.t(rtl);`) is applied; it was ignored. A
+  configuration declaration is not: one that chooses another architecture or entity than the one taken is an error with its line, never
+  ignored. The messages are in Portuguese too.
+- **A VHDL architecture's constant, subtype or type that reads a port's attribute (#10259):** `constant N : integer := x'length;` was refused,
+  "'x' is not declared": the ports are now elaborated before the declarations.
+- **A VHDL port of an unconstrained array type (#10263)** was simulated and synthesized as one bit, with no message; it has the bounds of its
+  actual. One associated bit by bit is refused with a message.
+- **The least period in the Spartan-6's timing report too (#10258):** with this placement and with this logic as packed, by the
+  Spartan-6's own delays, as on the Spartan-3E (#10235).
+- **Verilog translated to VHDL, a case on a condition (#10254)** with constant items was refused ("a case on a vector of a width not known"). It is
+  an `if` / `else` now; with both 1 and 0 given, the second is the `else`, so that no latch is made. `~` of a condition in an expression of more
+  than one bit (`case (~(a > 2)) 1: …`, whose `1` has 32) is refused with its own message.
+- **The usability tests of the processor boards expect the blinky examples' sizes of now (#10248):** each program blinks its
+  board's own LED too since #9790.
+- **A module that contains itself (#10244):** two instances of it at each level kept Check Syntax and the synthesis busy for ever, with no
+  message; one was refused with its ports' errors, once per level. With no generate on the way, directly or through others, it is refused
+  at its first instance with one error that names it; a module named as the Xilinx primitive it instantiates is told to be renamed; one whose
+  generate never ends it is refused once, at the limit of 64 levels. A recursion that a generate ends works as before. The messages are
+  in Portuguese too.
+- **Verilog translated to VHDL, initial values (#10243):** the one of an output the module does not read was lost with no message;
+  one that was not a plain literal (a localparam, a bit, a memory filled by a loop) became a second process that drove the
+  signal together with its own, X in simulation. They are the declarations' values now; a signal that an initial block and
+  another block both drive in another way is refused with its line.
+- **VHDL translated to Verilog, initial values (#10243):** an out port's default, and the value of a signal that nothing drives,
+  were lost; a memory that is only read was a wire that an initial block wrote.
+- **The values of VHDL's choices are checked (#10242):** a choice of a `case` or of a `with … select` that is a signal, a
+  variable or a loop's parameter is an error, and so is a choice of an aggregate with `others` outside the range of what it is
+  given to (an assignment's target, a start value, an array's element, a record's field, a qualified expression). Both are
+  said where the types of the expressions are (#9697), with their help, in English and Portuguese. Two are warnings
+  (`literal-choice`): a choice of a `with … select` computed from a generic, a function call, an array's element or a deferred
+  constant, whose assignment ISE's XST loses with no error, and one of a `case` with a deferred constant in it, where it
+  stops. The other generics and computed constants have nothing said.
+- **Verilog translated to VHDL, a constant case (#10241):** a selector of `~` or `-` is taken at the width of the case's widest
+  expression (`case (~a)` with items of more bits than `a`), and an item with x or z bits wider than its selector is no longer
+  cut to it, where it matched.
+- Silinx HLS: the LUTs a module takes, by which a loop is unrolled over its partitioned arrays or not, are estimated from the bits
+  that take hardware (not the constants, the copies of a sign or the bits nothing reads), with the operations one LUT
+  holds together, for the device's LUTs, of 4 inputs or of 6. A `float` addition was estimated at about 5 times its LUTs on an
+  Artix-7 and 2.2 times on a Spartan-3E: now about 2.3 and 1.7 times. The estimate stays on the high side, and the figures in the warnings
+  change with it (#10238).
+- **The least period in the Spartan-3E's timing report (#10235):** two bounds by the period's own delays: with this placement, each
+  connection on its fastest route; with this logic as packed, each connection the shortest of its kind on the device. In the MCP
+  server's timing report too.
+- **Silinx's own save said "Changed outside Silinx" (#10226):** a save already on its way when the page began to listen to
+  the project's changes was told back to that page as another program's; so was one not answered yet when the page looked
+  for what had changed while it did not listen. It is the page's own now, and another tab's in the project's other tabs;
+  what another program changes meanwhile is told as before. `test/ui/git-clone-exists.test.js` failed now and then by it.
+- **An STM32's software reset resets the whole part (#10223):** a program that resets itself (`NVIC_SystemReset`) finds its
+  peripherals, clocks and pins at their reset values, where only the core was reset. RCC_CSR's reset flags are kept, with
+  SFTRSTF and PINRSTF set, and so are the Backup domain (RCC_BDCR, the F401's PWR_CSR BRE), DBGMCU_CR and the SRAM. A probe's
+  reset does the same, by AIRCR or by NRST. The F401's PWR_CR reads its reset value, 0x8000.
+- **No engine's notes dropped by a run (#10220):** the line of what a device's engine does not simulate (#5499) is said for
+  the Raspberry Pi Pico and Pico 2, the STM32, the MSP430 and the PIC24 boards too, in the console and in the MCP's
+  `simulate` and `try_it`; Check Bench and Part Info said it already.
+- **A connector on a wire of the run is emulated (#10218):** an FPGA board's line at Try it, and `try_it`'s `notes`, listed
+  `ja` though a cable's bytes arrived through it, or a Pmod AD1's of the bench's circuit. The parts of the board
+  whose ports a cable's wire or the bench's circuit's joins are left out; a connector with only some of its ports wired
+  is named by the pins that are not (`JA3`).
+- **The weekly usability tests expect the "not simulated" lines (#10217):** every session that runs a bench (Simulate Bench,
+  Try it of a board, on a phone and a tablet too) checks the console's line of what its devices' engines do not simulate
+  (#5499), in English and in Portuguese.
+- **A pull request's check runs the timed simulations when the timing changes (#10211):** a change to the Spartan-3E's static
+  timing (`timing.js`, `timing-arcs.js`, `timing-checks.js`, `timing-clocks.js`) or to the post-place & route model
+  (`core/sim-model.js`, `core/sdf.js`) runs `test/sim-model-par.test.js` and vga-fpga's timed simulations, in VHDL and in
+  Verilog; the longer examples' stay in the nightly run.
+- Silinx HLS: an array, a pointer, a reference or a stream given to a parameter whose elements are of another type is an error that
+  names both types, in the C simulation and in the hardware: *'g': 'a' takes elements of type float, not int*. It was taken with no message,
+  each value converted, and the hardware could differ from the C simulation. In a C source, integers that differ in their sign alone
+  (`int *` to `unsigned *`) are a warning, as a compiler's (#10205).
+- **Silinx HLS: an array or a stream of `float` or `ap_fixed`, or an `ap_fixed` value, given to a function that is a module of its own (`INLINE off`) (#10202)** goes to it
+  as it is: its bits were taken as an integer and converted, wrong hardware with no message. Of `double`, refused before, it is made too.
+- **Simulate Bench and Simulate Device run again (#10201):** the document's status line kept the time of the run before
+  until the new one started to compile: it is cleared as the new run takes its place. Run or Run 100 ms clicked before
+  the bench was ready, or twice at a breakpoint, started two loops on the same run, its end said twice: it is one run
+  now, the longer of the two asked for. Restart clicked before the bench was ready no longer lets it run by itself. A
+  check of a real board's bench (`test/ui/bench-real.test.js`) failed once by both.
+- **The post-place & route simulation of a carry that leaves a slice by `YB` (#10200):** since #10132 the static timing counted it
+  later than the model's delays (SDF) did, so the simulated vga-fpga had a longest path 0.15 ns shorter than its minimum period.
+  Both have the same delay again from every pin of the slice.
+- **A Zynq's PS program run ahead of its bench (#10198):** the C interpreter runs up to 100 µs ahead of the bench and waits for
+  it only where the program reads the PL (a register, an EMIO input), instead of stopping about 1800 times in each millisecond; and
+  the interpreter's integers are cut to their widths faster. The pins, the serial output, the messages and their times are the
+  same. A program that reads the PL in a tight loop gains little.
+- Silinx HLS: the delay of a multiplication in a schedule is that of its operands' own widths (by the 17-bit limbs of the wider, and on the
+  Artix-7 one block more when both are over 25 bits), not of the type C computes it in: a `float`'s 24 x 24 bits were counted as 128, twice
+  the delay. Some designs take fewer cycles, none of the corpus more. Whether a function is combinational or sequential is chosen as
+  before, so its ports stay those Vitis HLS makes (Fixes #10197).
+- Silinx HLS: a multiplication's operand masked to its low bits (`x & 0xffffff`), or an unsigned value's high ones (`x >> 32`), is taken as
+  those bits, through the pipelines' registers too, where the synthesis no longer sees that the others are zero; a `float`'s two significands
+  said to be 24 bits. A `double` multiplication on the Basys2's 4 multipliers: 72 cycles at 10 ns, not 86; 37 at 20 ns, not 50. Its
+  multiplier blocks are counted 16, as the synthesis makes them, not 64 (part of #10197).
+- Silinx HLS: whether any stage of a pipeline is busy is a tree of ORs of the stages' valid bits, as the synthesis makes it, not a chain of one a
+  stage, whose estimated delay grew with the stages: 43 ns for a loop of `float` operations on an Artix-7 at 5 ns. The cycles are the
+  same (part of #10197).
+- **The git tests' repositories (#10195):** a push or a commit starts git's maintenance in the background, which removed the
+  objects that the test's next clone was copying, so the clone failed once in a while. The tests' git now has it off, in one
+  helper (`test/git-env.js`), and a test checks that every test that clones or pushes a repository of its own uses it.
+- **Silinx HLS: a `DATAFLOW` region's processes and the tasks scheduled for the clock and the family of the board (#10194)**, as the rest of the
+  design: they were always scheduled for 10 ns, so took more cycles than needed on a slower clock, and on a faster one could miss its timing.
+- **An Arduino's warnings in Portuguese (#10192):** its serial port's framing error, parity error and byte lost, an edge that
+  does not wake it from a deep sleep, and a UART cable's framing and parity errors stayed in English in the console.
+- **Silinx HLS: an array given to a pointer to one value (#10190)**, `f(3, b)` with `int b[4]`, is its first element, as in C: `*b` stopped the
+  C simulation, and with `b[0]` the co-simulation said a mismatch that was not one.
+- **Silinx HLS: a path exactly as long as the clock's period allows fits it (#10188):** the sum of its delays could come out a
+  rounding over (14.600000000000001 ns for 14.6), and its last operation then went to the next cycle: a cycle, a pipeline's II or
+  registers more than needed. One comparison, with a tolerance of a billionth of a ns, everywhere the clock is compared.
+- **Silinx HLS's proof of the least II compares a path with the clock as the schedulers do (#10188):** the same function,
+  `over` of `core/c-timing.js`, in place of a tolerance of its own; the same claims.
+- **A pipelined loop's value taken a cycle before it is there (#10187):** two reads of an element in an iteration are made one;
+  when a second `break` or `continue` between them depended on a value read from a memory, that one read waited for a
+  value that comes after it, and the loop's hardware returned another value than the C, with no warning. The first read's condition is
+  now enough. Every pipeline's schedule is also checked before its HDL is written: one that uses a value too early is an error,
+  never hardware.
+- **Silinx HLS: a pointer passed to a function whose parameter is written `int a[]` or `int a[8]` (#10183)** is taken, as with `int *a`: it was
+  refused ("a pointer to one value").
+- **Pins left on an FPGA's part no longer written over its constraints file's (#10178):** a part that names its constraints
+  file has that file's pins; the older ones on the part are taken off as the project opens, and the console names those
+  that differ. The benches of regs-zynq, uart-zynq and gpio-zynq, which had them, no
+  longer do.
+- **A device alone on its bench has its older pins moved too (#10178):** pins on its part with no constraints file named are
+  put in its file and the file named, as on a bench of several devices; its build failed without them.
+- **The unzipped app's size budget raised to 172 MB (#10177):** the release test's `appMB` 166 → 172, Pedro's decision:
+  the repository's own files, 6.4 MB more since 2026-12-08, had taken the unzipped app to 166.7 MB (the zip 54.5 MB,
+  within its 56 MB).
+- **A project's processes drawn once it is read (#10174):** since #10093 they were drawn only as its opening began, still
+  empty. A project with no module to select and no top module, such as `blinky-arduino`, had nothing else to draw them
+  again: its Simulation tab stayed empty, with no Simulate Device.
+- **Check Bench chosen just before another project is opened (#10173):** it checked the project just opened, its files not
+  read yet, and said errors that were not its own. It is not done now, and the console says that another project was
+  opened meanwhile.
+- **The synthesis report says what is proved the least possible (#10171):** under each pipelined loop, that no lower II can be
+  made of its operations, why, and whether only at this clock; that its iteration takes the fewest cycles; and how many of the
+  states whose operations take several cycles take the fewest. What is not proved is not said. The MCP's
+  `c_synthesis_report` gives the same lines, and `least` and `chains` in its data.
+- **The registers in the IOBs (#10164):** the Silinx toolchain's timing report and the post-place & route simulation take ISE's delays for
+  them, and the paths to their enables and synchronous set / resets, which were not timed. A design with none keeps its figures.
+  Test: s3e-ioregs-trce.
+- **The wires to the registers in the IOBs (#10164):** the Spartan-3E's timing counts the wires into a second output register and into the
+  set / resets and enables as long as ISE does on average; minimum periods they set were up to 0.35 ns shorter. A design with no
+  register in an IOB keeps its figures. Test: s3e-ioregs-trce.
+- **Pad times by standard, drive and slew (#10164):** the Silinx toolchain's timing report, its OFFSET checks and the post-place & route
+  simulation take the delays ISE gives each; the hold into a block RAM has margins of its own. No minimum period changes.
+  Test: s3e-pads-trce.
+- **The open bench follows the pins' move out of it (#10155):** as a project of before opens, its FPGAs' pins go from the
+  bench into their constraints files; the bench's document, open already, now takes that change in place, its edits not
+  saved yet and its Undo kept, and its next save is written. It was refused, "changed meanwhile (by another window, tab or
+  tool)", and lost if the page was left. A change of another program is still found and not written over.
+- **`silinx classroom grade --pulls` (#10154):** one submission per student, from their fork's pull request: the last one opened that was not
+  closed without merging, its last commit before `--before`. The CSV, the JSON and `--similarity` are those of an organization's run.
+- **`--comments` (#10154):** the report as a comment on each student's pull request, only when asked, with a hidden test's verdict and points alone.
+- **The reports on GitHub (#10154):** a student's design that prints ``` no longer ends the report's block, in an issue or a comment.
+- **Two tests of the multiplier blocks' estimate (#10152)** have today's figures: 4 blocks for a product of `short`s and 233 for the corpus's
+  `Filter2DKernel`, since a widened value is kept at its own width (#2249). No code changed.
+- **The address of an `m_axi` array (#10149)** had only the bits `depth=` needs: with `depth=4`, `a[4]` reached `a[0]`. It now has the index's
+  whole value and sign, for arrays of structs and `DATAFLOW` processes too. The co-simulation's memory is as long as the C's array. The cycles
+  are the same; a loop's address takes some more LUTs and flip-flops, and one
+  made by a multiplication more multiplier blocks. An `ap_memory` keeps the address of its depth.
+- **A UI test corrected (#10144):** `test/ui/circuit-board-thumbnails.test.js` keeps each board's row of the Parts panel in
+  view until its thumbnail is drawn. It scrolled past them all at once: on a slow machine rows passed between two frames
+  were never drawn, and waited for in vain. No change in what Silinx does.
+- **The keypad encoder's test (#10141):** it loads the VHDL to Verilog translator before it makes its circuit's Verilog, as the
+  other chips' tests do since the translator is loaded on first use (#10009).
+- **A run's console sent as the lines added (#10139):** the owner sends the lines added since the last second, and the Design
+  Summary only when it changes. Measured with a console of 1000 lines, 20 more a second: one follower receives 0.02 Mbit/s
+  instead of 1.1, and a teacher following 30 running projects 0.7 instead of 32 (with a Design Summary of 52 KB, instead of 1.5 and 44).
+  Who joins or comes back gets the whole console; a follower that misses lines adds none and asks for the whole one. The
+  limits and the checks are the same. With a follower of an earlier Silinx in, whole consoles are sent as before.
+- **Try it started on a bench not saved yet runs once (#10135):** Try it noted the design it runs, then saved the bench's
+  edit itself, and took that save for a change of the design: it ran again less than a second after it started, saying
+  "the design changed: run again.", the boards' switches off. It now saves the documents and makes the drawings' missing
+  code before it notes the design. A change saved later still runs it again. Test: `test/ui/emu-refresh.test.js`.
+- **A side panel's tab clicked as a design's link opens its project (#10131):** the tab stays in front once the project is
+  open, as when it is opened any other way (#9915); the Design page came over it.
+- **An `m_axi` master's burst buffers in distributed memory (#10129):** they were registers with multiplexers, 16 beats of the bus's width for
+  each array's reads and as many for its writes. A buffer of 4 beats or more is now a memory; one of fewer stays in registers, and a bus
+  with single elements or a few has no more beats than its arrays. The cycles are the same.
+  An iCE40 and a GateMate have no distributed memory: there a loop that reads and writes one array in place over one bus takes more flip-flops
+  (2,406 to 3,073 and 3,549) and fewer LUTs.
+- **An `m_axi` read just past `depth=` (#10148):** it asked for a burst of 256 beats, and with two arrays on one bus the values were wrong. A
+  burst is now never longer than the buffer.
+- **Convert to Schematic leaves out a contact to nothing (#10126):** a slide switch's throw, or a button's side, with nothing else
+  on its net joins nothing. Contacts truly in series are still refused, through a keypad's open column too.
+- **The Arduino Nano 33 BLE Rev2 (#10124):** its nRF52840's `machine` as MicroPython's nrf port has it, behavioural. MicroPython
+  only: no Arduino sketches and no C. Its pins are at 3.3 V, and its 5V pin is not connected, as it is made. Its Bluetooth, its
+  motion sensors and its RGB LED are not simulated. Show inside draws its module, wired as Arduino's schematic. Not tried on a real board.
+- **An example refused on a board (#10124)** names that board's own one also when the board is an Arduino Uno, and an ESP32's
+  starter program says "an ESP32".
+- **C for the RA4M1 (#10124):** the Arduino Uno R4's part gets Silinx's own header (`ra4m1.h`, from its hardware manual), its
+  startup, its clocks at 48 MHz and its linker script (a program after the bootloader, at 0x4000), built by clang as an
+  STM32's. No board uses it yet.
+- **The Uno R4s' ADC (#10124):** the RA4M1's A/D converter, by its hardware manual: 14 or 12 bits of 5 V, a scan of several
+  channels, once or for ever, its time, sums and means, the temperature sensor and the internal reference, its interrupt.
+  `ra4m1.h` has its registers (`R_ADC0`), their bits and its event. What each header pin can do marks its ADC as run. A program
+  that asks for a start by a trigger, the group scan, the double trigger, the windows' comparison or the disconnection
+  detection is told that it is not simulated.
+- **The Uno R4s' I²C (#10124):** the RA4M1's IIC1 (IIC0 is on no pin of the header), by its hardware manual: a master or a slave, its
+  conditions, acknowledges, low-holds and rate, a slave's 7- or 10-bit addresses, clock stretching, arbitration, the timeout, its
+  interrupts. The board's **+ I²C** gives it its interface, and Check Bench its pins. `ra4m1.h` has its registers (`R_IIC0`,
+  `R_IIC1`), their bits and events. A line with no pull-up, a byte the program loses or a setting the manual prohibits is said once.
+- **The Arduino Uno R4 Minima on the bench (#10124):** its row (`core/boards-mcu.js`), a kind of its own (`ra4m1`) under New
+  Project's Arduino, its Build by clang-arm, its memory report after the bootloader's 16 KB, its starter, Try it of a C function or an
+  assembly routine, its debugger, and grading. Its drawing has its parts where Arduino's full pinout has them, its LEDs L, TX and RX live.
+- **An example on another Arduino (#10124):** an Uno's example on the Uno R4, or the Uno R4's on the Uno, is refused with the
+  name of the board's own example.
+- **Change… on a processor board (#10124):** a program in C is kept only on a board of the same architecture: an Uno is not changed
+  for an Uno R4, nor the other way.
+- **A board Silinx does not program yet (#10124):** Program says so and names its firmware (the Uno R4's, the ESP32-C3's C),
+  instead of "nothing to program".
+- **The Uno R4 Minima's pins and levels (#10124):** what each header pin can do (`core/board-functions.js`), from the RA4M1's
+  data sheet; its inputs need 4 V to read a 1, so Check Bench warns of a
+  3.3 V board's output on any of them.
+- **The Uno R4s' GPT timers and PWM (#10124):** the RA4M1's eight general PWM timers, by its hardware manual: periods, duties,
+  saw and triangle waves, one-shot pulses, buffers and interrupts. `ra4m1.h` has their registers (`R_GPT0` to `R_GPT7`), their bits
+  and their events. What each header pin can do marks its PWM as run. A program that asks for the input capture, the dead
+  time or a start by a pin is told that it is not simulated.
+- **The Uno R4s' SPI (#10124):** the RA4M1's SPI1 (the Minima) and SPI0 (the WiFi), by its hardware manual: a master or a slave, the
+  four modes, 8 to 32 bits, its rate and delays, the parity, the loopbacks, its errors and interrupts. The board's **+ SPI** gives it
+  its interface, and Check Bench its pins. `ra4m1.h` has its registers (`R_SPI0`, `R_SPI1`), their bits and events. A frame the
+  program loses (SPDR written while the transmit buffer is full), or a setting the manual prohibits, is said once.
+- **The Arduino Uno R4 WiFi on the bench (#10124):** its row (`core/boards-mcu.js`), its header's pins (`core/uno-r4-pins.js`), its
+  starter, its Build, its examples, grading and the MCP server's tools, as the Minima's. Its USB serial port is the UART SCI9, its
+  ESP32-S3 taken as a plain wire; a cable from SCI9 to another device is an error of Check Bench. Its drawing has its parts
+  where Arduino's full pinout has them.
+- **Its LED matrix (#10124):** `core/uno-r4-matrix.js` shows each LED's share of the last 50 ms against 1/96, that of an LED scanned
+  alone. A program that leaves the matrix's pins alone runs as fast as before. The MCP server's `try_it` gives the picture
+  in digits, 0 to 9, a row at a time.
+- **Show inside, the Uno R4s (#10124):** the Minima's and the WiFi's RA4M1 in its LQFP64, wired to the board.
+- **A UART's RX with nothing on it, on an Uno R4 (#10124):** a program that drives it to 0 is no longer told of a short circuit.
+- **Portuguese (#10124):** Check Bench's error on a UART that only its board's USB reaches, a Zynq's PS's too.
+- **The Uno R4 WiFi's pins and levels (#10124):** what each header pin can do (`core/board-functions.js`), its SPI's on other port pins
+  than the Minima's; its inputs need 4 V to read a 1, as the Minima's.
+- **The ESP8266 and the LOLIN D1 mini (#10123):** MicroPython alone, behavioural, on the ESP32's node with the `machine` of
+  MicroPython's esp8266 port: one PWM frequency for all pins, one analog input, 0 to 3.2 V, its pins' errors. No C and no
+  Arduino sketches. Show inside draws its bare ESP8266EX, wired as WEMOS's schematic. Not tried on a real board.
+- **The pins it starts by (#10123):** Check warns when a circuit holds GPIO0 or GPIO2 at 0, or GPIO15 at 1.
+- **The ESP32 DevKit V1 (#10123):** its pins, its LED (GPIO2, on at 1) and its module's wiring (Show inside) from DOIT's
+  schematic; its size, its rows 25.4 mm apart and its parts' places measured on a photograph of one board. Some copies have
+  their rows 22.86 mm apart. None of its pins 5 V tolerant. Not tried on a real board.
+- **The ESP32-C3 SuperMini (#10123):** Nologo Tech's, its pads, its LED (GPIO8, on at 0) and its chip's wiring (Show inside) from its
+  maker's pin map, schematic and dimension drawing, its buses MicroPython's own for its chip; none of its pins 5 V tolerant.
+  In C its `printf` is on GPIO21, not on its USB socket. Not tried on a real board.
+- **Show inside of an ESP32-C3's bare chip:** GPIO0 and GPIO1 wired, whose pins the data sheet calls XTAL_32K_P and XTAL_32K_N.
+- **The Arduino Nano ESP32 (#10123):** its pins, its LED (D13, on at 1) and its module's wiring (Show inside) from Arduino's data
+  sheet and schematic, its buses and names MicroPython's own build's for it; a number is the chip's GPIO, `Pin(5)` D2; none of its
+  pins 5 V tolerant. No Arduino sketches. Not tried on a real board.
+- **The NodeMCU DevKit v1.0 (#10123):** the D1 mini's ESP8266 on the NodeMCU's own pins, D0 to D8 with their GPIOs in its Part
+  info. No C and no Arduino sketches. Its second LED and its buttons are not simulated. Show inside draws
+  its ESP-12E module, wired as its project's schematic. Not tried on a real board.
+- **The XIAO ESP32C3 (#10123):** its 14 pads and its buses from Seeed's documents and MicroPython's build for it; a pin
+  by its number or its name on the board (`Pin('D0')`, `Pin.board.D0`); its drawing, its part, its examples and its
+  fidelity notes, in the interface and in the MCP; Show inside draws its chip, wired as its schematic; its pins at 3.3 V,
+  none 5 V tolerant. In C its `printf` is on its pads D6 and D7 (UART0), not on its USB socket: a Terminal cabled there
+  shows it. Not tried on a real board.
+- **The first line of blinky-esp32c3 and blinky-esp32s3 (#10123)** names their own board, no longer the ESP32 DevKitC.
+- **The XIAO ESP32S3 (#10123):** its pads, buses and names from Seeed's documents and MicroPython's build for it (240 MHz,
+  its PSRAM's GPIO33 to GPIO37 no pins); its LED on GPIO21, lit at 0; its drawing, Show inside, examples and fidelity
+  notes, in the interface and in the MCP. Its PSRAM and its expansion connector are not simulated. Not tried on a real
+  board.
+- **The Black Pill (#10122):** WeAct Studio's MiniSTM32F4x1 V3.1, from its maker's schematic and board shape. Its STM32F411CE runs
+  on Silinx's Cortex-M emulator at up to 100 MHz, with its own `stm32.h`, its debugger, and its program written by an ST-Link or
+  its serial bootloader. Its USB, SPI2 to SPI5 and DMA are not simulated. Show inside draws its chip, wired as its
+  schematic. Not tried on a real board.
+- **The Nucleo-F446RE (#10122):** the Nucleo-F401RE's board with an STM32F446RE, from ST's manuals. Its chip runs on Silinx's
+  Cortex-M emulator at up to 180 MHz, with its over-drive, its timers TIM8 and TIM12 to TIM14, its USART3, UART4 and UART5, and
+  its own `stm32.h`. Its other SPIs, I²Cs and ADCs, its DAC, DMA, CAN and USB are not simulated. Not tried on a real board.
+- **The regulator's voltage scale (#10122):** a program that runs the Black Pill or the Nucleo-F446RE faster than the scale set in
+  `PWR->CR` allows is told so.
+- **The Arduino Leonardo (#10121):** its ATmega32U4 instruction by instruction; its USB controller, with a computer that reads its
+  descriptors and opens its serial port; its fast timer 4 with its PLL and dead times, timers 0, 1 and 3, `Serial1`, SPI on the ICSP
+  header, I²C, its 12 analog channels, EEPROM, sleep modes and watchdog; the board drawn with its real headers, its ICSP header
+  and its holes, the Multi-function Shield on them, its chip under Show inside. The assembler and the code editor know its registers.
+  Its real board is programmed by arduino-cli on the local server; Web Serial says it is not for it.
+- **The Arduino Mega 2560 (#10121):** its ATmega2560 instruction by instruction, its 256 KB of flash and its 22-bit program
+  counter, its six timers, four USARTs, ADC of 16 channels and their differences, 4 KB of EEPROM, sleep modes and watchdog, with
+  its bootloader's time; the board drawn with its real headers and holes, the Multi-function Shield on them, its chip under Show
+  inside; its SDA and SCL pulled up as on the board. The assembler and the code editor know its registers and its instructions
+  (`elpm`, `eicall`, `eijmp`). Its real board is programmed by arduino-cli on the local server; Web Serial says it is not for it.
+- **Change… from an Uno or a Nano to a Mega 2560, or back:** the firmware built for the old chip goes to the trash and the next
+  build makes the new one's; a `.hex` of your own is kept, with a warning to build it again.
+- **The Arduino Pro Mini (#10121):** its ATmega328P instruction by instruction; its two rows across a breadboard's channel, its A4 to A7
+  inside the board, each for a wire; the board drawn with its silkscreen's names and its chip turned, its chip under Show inside. It
+  has no USB: where it is programmed the console says that an adapter goes on its serial header, and that it does not tell which
+  board is on it. Its bootloader leaves the watchdog on
+  after a watchdog reset, so its program does not start again until its power is cut: the bench does the same, with a
+  warning that says what to do. The Pro Mini at 3.3 V and 8 MHz is another board.
+- **Messages on an Arduino's circuit:** "an Arduino Mega 2560" and "an Arduino Leonardo", which said "a Arduino…".
+- **Change… to a board whose supply is called VCC (#10121):** the wires of an Uno's 5V go to a Pro Mini's VCC, and back; so do those of
+  an example made on it.
+- **The AVR engine general over its chip (#10121):** what the bench's engine took as the ATmega328P's (its memories, its
+  ports, its timers, the pins of its USART, SPI, TWI and ADC, INT0 and INT1, its watchdog's vector, its return address) is
+  the description of a chip and of its boards, `core/avr-chips.js`, which the engine reads; its USART is a module of its own,
+  `core/bench-sim-avr-usart.js`. An Uno and a Nano run as before.
+- **Arduino's toolchain, `@silinx/avr-gcc` 0.3.0 (#10121):** the version pinned, which builds for the ATmega2560 and the ATmega32U4 too
+  (the Arduino Mega 2560's and Leonardo's chips). The next sketch built downloads it once.
+- **The SparkFun Pro Micro (#10121):** the Leonardo's ATmega32U4 on a board of two rows across a breadboard's channel: `Serial` its own USB,
+  `Serial1`, SPI on D14 to D16, I²C, nine analog channels, its RX LED on D17 its program's (it has none on D13); the board drawn with
+  its silkscreen's names and its chip turned, its chip under Show inside. Its sketches are built as a Leonardo's. Its real board is
+  programmed by arduino-cli on the local server; Web Serial says it is not for it.
+- **An example wired to another board's pins (#10121):** a board with no examples of its own that fit it, as the Pro Micro, is told to start
+  its project empty, never that the example refused is its own.
+- **The tests of Verify's time limit no longer depend on the machine's speed (#10120):** a proof stopped after 3 s with no
+  clock cycle checked yet, on a slow machine, is a right answer, said in its own words; some cycles checked are proved
+  through the MCP tool with a Yosys that stands in.
+- **The Teaching tab, in the development build alone (#10119):** the side panel's Teaching tab is shown in the site's
+  `dev/`, the development single file and zip, and Silinx run from a checkout, and stays hidden in a release. Besides
+  Guided Labs… and Exercise… it lists the class's tools: Export Student Copy, Classroom Template… and Class Results… of
+  the project's exercise. Every other feature is in every build, as before. In a side panel
+  drawn narrow, a project's tabs narrow with it: before, the last ones were out of the row.
+- **Files changed outside Silinx, none missed for good (#10113):** a file another program changed while Silinx answered Implement,
+  Build, Program or Save Version was taken for Silinx's own change, and the page kept showing the old one; it is told now.
+  - The `.uf2` Program makes for a Raspberry Pi Pico, and the next build takes away, was said "Changed outside Silinx": it is
+    Silinx's own.
+  - One changed just after the project's files were read, or while the connection to the server was broken, is shown too.
+  - A document whose file changed while it was being opened shows the file as it is on the disk.
+  - A drawing read while another program was writing it was closed and not opened again; its document is now kept, and shown
+    once the file is whole.
+- **gates-fpga's switches' inverter within the sheet's frame (#10112):** on the Mimas V2, the Elbert V2 and the Certus-NX
+  Versa the port's name, `sw(3:0)`, was drawn over the frame: the inverter is now upright on the bus, the port at the
+  example's column. The circuit is the same. Test: example-levels.
+- **A pipelined function's `ap_idle` (#10108):** at a II over 1 it rose as soon as no call was in the pipeline, before the module could
+  take the next one: a circuit that starts a call for one cycle when `ap_idle` is 1 lost it. It rises now when a call is taken at once.
+  Silinx HLS's co-simulation did so and said "a call did not end" for a function of few stages; it waits for `ap_idle`. A circuit that
+  holds `ap_start` until `ap_ready`, as the protocol says and as Silinx's AXI4-Lite slave does, was right already.
+- **The registers between a pipeline's stages (#10107):** a value read several stages after it is made was copied into a register at every stage,
+  whatever the II. It is held in one register for each II stages it crosses, and a value widened is kept at its narrow width. A loop of
+  three 64-bit divisions by a variable (II=64, 64 stages) keeps 7,903 register bits, not 153,070. In the HLS corpus 15 of the 73 designs
+  change: 187,923 bits, not 373,471, their cycles, II and warnings the same.
+- **The memory UI test measures what the page keeps, not V8's compiled code (#10102):** its Chrome runs without the
+  optimising compilers, whose machine code was most of what an ISim run left in the heap (16 of 20 KB) and took the
+  test past its 40 KB once; the limits are as they were.
+- **The document last in front let go of once closed (#10101):** what puts the user's document back in front when a new
+  project's first one opens (#9965) holds it weakly: its editor and its nodes go with it.
+- **A function too large for one combinational module (#10100):** the compiler unrolled all its loops before it found that the module does not
+  fit the clock and made a state machine: about 1,900 operations an iteration for three 64-bit divisions by a variable, out of memory in a
+  loop of 100,000. It stops now at 100,000 operations (a million with the constants) and makes the state machine at once, the same one.
+  A loop of more than 65,536 iterations, refused before as "too large for a combinational module", is made a state machine too.
+- **The README names who contributes to Silinx (#10099):** a Contributors section, with Martijn Vervoort (Quiddle11), who
+  proposed the Spartan-3E XC3S1600E and the Pano Logic G1 board and wrote the first version of both. The Silinx
+  toolchain builds the board's bitstreams.
+- **The power of a die no board has can be measured (#10099):** `scripts/measure-power.mjs --part xc3s1600e --out file` has ISE
+  implement the examples for it on the Nexys2-1200's pins (the same package) and writes XPower's figures in that file alone;
+  `--fit --from file` gives the die's coefficients, and says so when the runs are too few for them. `SILINX_ISE_REMOTE_DIR` names the folder on the ISE machine. The shipped
+  figures are unchanged.
+- **The Spartan-3E's nextpnr at 1.7.0 (part of #10099):** its chip databases have the delays and the DCM switches Silinx has
+  measured since 1.6.0, and it has the XC3S1600E's, the Pano Logic G1's chip. A design may be placed and routed otherwise than
+  before; the examples' speed is the same on the mean (the toolchain's changelog has the measures).
+- **The Pano Logic G1 (#10099):** `panologic-g1` (`core/boards.js`), Quiddle11's entry, its three LEDs one resource as the
+  other boards' are. No drawing of it on the bench yet (#10667); its clock pin, U10, and its 10 ns are not confirmed.
+- **The XC3S1600E in the Silinx toolchain (#10099):** in its FG320 package, in the local server and the browser edition. The 12
+  examples, placed and routed by Silinx for it with the Nexys2-1200's pins, then given to ISE, pass its DRC with no warning, and its
+  bitstreams are Silinx's, the headers apart.
+- **I/O Pin Planning on a board with no drawing (#10099):** its Board view is disabled, its tip saying why, in place of an empty view.
+- **A contributor's own address on their own commits (#10099):** the private-data check allows an address that its contributor
+  confirmed in public, by its hash, as a commit's author alone: not as a committer, nor in a message or a file.
+- **The logic analyzer's wrapper has nets of its own names (#10097):** its nets of the JTAG block were named `tck`, `sel`,
+  `capture`, `shift`, `tdi` and `tdo`, and a port of the design with one of those names became the same net, with two drivers:
+  Implement stopped on it. They are `silinx_tck`, `silinx_sel`… now (core/ila-insert.js), and so `timing.txt` names JTAG's clock.
+  The console leaves out that clock's pair alone: a design's own clock named `tck` is said as any other when it is not timed
+  against another.
+- **The side panel's tabs as a project opens (#10093):** they take their places in one step as it begins to open, with
+  Design in front, in place of appearing one after another and moving when Design came to the front at the end. The tab
+  the project was left on no longer shows for a moment before Design.
+- **A unit test corrected (#10089):** `test/source-types.test.js` expects the kinds of device in the order of the
+  classes' registry, the PIC24 after the AVR since #7899. No change in what Silinx does.
+- **The server's Git through GitHub's API carries a file's bytes (#10088):** a file that was not UTF-8 text was skipped, so
+  one GitHub already had counted as deleted and a commit removed it from the branch, and a new one was left out with no
+  word. Each file is now compared, committed, cloned and pulled as its bytes, as in the browser edition (#10085). A file
+  that cannot be read is named in a warning, in the console and by the MCP's git tools, and its version on GitHub is left
+  as it is; a pull then changes nothing.
+- **A pull that turns a Latin-1 file into UTF-8 says so**, as saving it does, when a merge brings a character Latin-1 does
+  not have; in the browser edition too.
+- **The browser edition's Git carries a file's bytes (#10085):** with the projects in a workspace folder, a commit sent
+  each file as its text, so a picture arrived damaged on GitHub and a source in Latin-1 in UTF-8. A file that is not UTF-8
+  text is now compared, committed, cloned, pulled and merged as its bytes. A Latin-1 source changed on both sides is still
+  merged by its lines, and stays in Latin-1. A repository's pictures, left on GitHub before, now come with a clone, and
+  with the next pull that brings commits. The browser's own storage, which keeps text only, is as before.
+- **A test's compiled program read through `lf` (#10081):** `test/lang-vhdl-synopsys-conv.test.js` reads its C program's output as the
+  other tests do, so `test/c-interp.test.js`, which checks it, passes again.
+- **`web/js/drawings.js` split (#10079):** the digital circuits (a circuit opened in its editor, saved, its modules' parts and
+  its row's menu) are in a module of their own, `web/js/drawings-circ.js`; nothing changes for users.
+- **The times at the pads (#10075):** the setup and hold of an input and the clock-to-pad delay of an output (`OFFSET IN`,
+  `OFFSET OUT` and the timing report) use ISE's own delays of the pads and the clock buffer, for LVCMOS33 and for LVCMOS25; the other
+  standards take LVCMOS25's. An input's hold was about 0.5 ns too short, so one that ISE says fails could be said met. The
+  delays from an input pad to an output pad through logic alone are 0.2 to 0.4 ns longer than before. The minimum period does not
+  change.
+- **The simulation after place and route** delays its pads by their I/O standard too.
+- **The timing of a signal that branches many times (#10074):** the wires of a net that leaves a LUT by many branches were up
+  to 0.5 ns too long. pong-fpga's period was 5 % longer than ISE's, and is now within 1 %; micro80-fpga's goes from 5.7 to 4.5 %.
+- **The timing of a carry that ends in logic (#10132):** a carry that leaves a slice by its `YB` output was up to 0.34 ns too short:
+  the periods of isqrt-fpga and vga-fpga, 1 to 2 % shorter than ISE's, are now 1 % longer.
+- **The timing of a block RAM's address (#10069):** the wires to it were counted 0.18 ns too short: a small design's period came
+  out 4 % shorter than ISE's, and is now 1 % longer. Other designs keep their period.
+- **The PIC12F675 and PIC12F629 on the PICDEM 4 (#10068):** drawn in the board's socket U5. The holes of J15 that their six pins are on
+  carry them, and a wire in another is a warning of Check Bench. They have no serial port. They follow their data sheet and the
+  board's schematic, not a real board.
+- **The PIC16F676 and PIC16F630 on the PICDEM 4 (#10068):** drawn in the board's socket U5, their pins on the holes of J15 that the
+  board's schematic gives. They have no serial port. They follow their data sheet and the schematic, not a real board.
+- **The PIC16F684 on the PICDEM 4 (#10068):** in the board's socket U5, on the PIC16F676's pins; no serial port. It follows its data
+  sheet (DS41202F) and the board's schematic, not a real board. Its PWM on two or four outputs is not simulated, and is said so.
+- **The PIC16F819 and PIC16F818 on the PICDEM 4 (#10068):** where the PIC16F628A goes, on the same pins; no serial port. They
+  follow their data sheet (DS39598F), not a real board.
+- **The PICDEM 4's chip (#10068):** Chip, in the device's Properties, or `mcu` in the MCP's `edit_circuit`; `list_devices` gives a
+  board's chips. A program built for another chip is built again, and what the new one has not is an error on its line; a
+  `.hex` made elsewhere stays. Check Bench takes the levels of the chip chosen. An exercise is graded with the PIC16F628A alone.
+- **The PIC16F88 (#10068):** its A/D converter reads the board's potentiometers, its own oscillator runs from 31.25 kHz to
+  8 MHz, its serial port is on RB5 and RB2. It is checked against its data sheet, not a real board.
+- **The PICDEM 4 and its PIC16F628A (#10068):** New Project and the Parts panel have the board (`picdem4`), its wires on its
+  prototype area's column J15. As the PICDEM 2 Plus's, its C is written in the project and built with Microchip's XC8, and the
+  `.hex` given as the device's Firmware. Silinx does not program the real board.
+- **Its parts (#10068):** S1 to S3 held and the potentiometers R33, R34, R15 and R12 set, for the comparators on RA0 to RA3. The
+  same by the MCP's `simulate` (`controls`).
+- **A pull request's check runs the closest MCP tests of a widely used module (#10065):** when the tools that reach a changed
+  module have more than 50 MCP tests, those named after a tool of the nearest modules, or after the module itself, are
+  still run, at most 12 (`server/own-model.js`: `test/mcp-try-it.test.js`); before, none was.
+- **A test of the MCP's try_it on a netlist model runs the model it writes (#10064):** it writes the build's record too, so
+  that the model with a cell that has no model is up to date, not made again before the run (#9827).
+- **A chip's switch that changes no longer stops Try it (#10062):** with the 4016, 4066, 4051, 4052, 4053, 14529 and
+  74CBT3861, a switch that closed or opened stopped the simulation with an error, since a net's voltage is read only when
+  it can have changed (#10021).
+- **The co-simulation of a function with no output (#10060):** a combinational C function with no output, as `void none(uint8_t a) { }`,
+  stopped the co-simulation with an error of its own test bench ("unexpected ')' in expression"). Its calls are now made, with nothing
+  to compare.
+- **The depth of a pointer to structs with an array member (#10056):** `V *a`, V a struct with an array (`hls::vector<T, N>` is one),
+  was made a memory of one struct whatever its `depth`. It is now a memory of `depth` structs, as `V a[N]` is, or of 1024 with a warning
+  when no depth is given, as a struct of scalars is (#1684). The co-simulation now fails when the C writes an element past the memory made, naming it: it
+  compared only the elements the memory has. Two designs of the HLS corpus pass vectors
+  by a pointer, and their recorded cycles were those of a module that reached one vector only: modeling-using-vectors 5765 cycles (5372 recorded) and
+  control-driven-channels-using-fifos 1719 (1160 recorded). The other 71 designs' hardware is the same.
+- **`std_logic_arith`'s conversions (#10049):** `conv_unsigned` and `conv_signed` extend an `unsigned` and a `std_logic` with zeros
+  and a `signed` with its sign, by the text of Synopsys's package. The result of `sxt` is a `std_logic_vector`: `g = sxt(e, 6)` was
+  false for a negative `e`. With `std_logic_signed`, the results of `ext` and `conv_std_logic_vector` are read as signed numbers, as
+  any `std_logic_vector`.
+- **The lengths of a VHDL port map are checked (#10048):** a vector longer or shorter than its port, connected whole or in
+  parts, and a component whose port has another length than its entity's, are errors, each at its place in the port map with
+  the two lengths, its help, and in Portuguese. For an instance of a component, what is connected is measured against the
+  component's port, as XST does. The lengths are those of each instance, its generics given. A length that is
+  not known has nothing said, and Verilog's connections stay as they are.
+- **The types of a primitive's ports are checked (#10048):** a `'0'` given to `DIP` of a `RAMB16_S9`, a vector of one bit, is an
+  error, as in ISE.
+- **A DECODER of one select bit with bus pins (#10047):** its HDL took `A(0)` (`A[0]` in Verilog) of its one-bit pin `A`, a
+  `std_logic`, which other tools refuse; it reads `A`.
+- **A Zynq device's synthesis report (#10043):** on a bench of several devices, one with EMIO lines, a register map or a function in
+  the PL has its synthesis report opened by the name of the top it is built from, in the interface and by the MCP's
+  `get_report`; it was said not to exist.
+- **The emulated ATmega328P's CPU kept fast (#10039):** a write to ADCSRA or EECR gave the CPU object a method of its own
+  and deleted it, which left the object in V8's slow properties for the rest of the run, every sketch's since Arduino's
+  core sets up the ADC at its start. The method is put back instead; what the program does, and when, is the same.
+- **The length of a `signed` with a string literal (#10037):** in VHDL `y <= v + "0001"` gave a false "width mismatch" warning, the
+  literal counted with one bit more; the result has the length the package gives it. With `std_logic_signed` the literal is
+  signed in a `report`'s text too.
+- **Verilog translated to VHDL, a negated literal compared (#10034):** `(1 & a) < -(8'shff)`, with `a` of 8 bits, is compared at
+  32 bits, the width of the comparison; it was compared at 8.
+- **Verilog translated to VHDL, a reduction of a single bit (#10033):** `&e`, `|e` and `^e` are the bit and `~&e`, `~|e`, `~^e` its
+  negation; `&` and `^` were written as a vector's, `e'range` and `e(0)`, which VHDL does not have for a bit. `^` of a bit of a
+  vector, `^c[1]`, is no longer refused.
+- **Verilog translated to VHDL, a literal connected to a wider port (#10028):** a signed one is extended with its sign, `2'sb10` to
+  `11111110` for a port of 8 bits, and an operation of constants is computed at the port's width, `4'd9 * 4'd9` 81; the one was
+  extended with zeros, the other cut to its own width.
+- **Verilog translated to VHDL, a name connected to a port of another width (#10027):** it goes through a signal of the port's
+  width, extended or cut as Verilog does; the port map gave the port a vector of another length, which VHDL does not allow. An
+  inout of another width is refused, with its line.
+- **Verilog translated to VHDL, an expression in a `for` generate (#10026):** the signal made for an expression connected to a port, or
+  for a `?:` inside an expression, is declared in the generate, one for each time round; it was one for all of them, `X` where
+  their values differ.
+- **Verilog translated to VHDL, a port connected to something of another type (#10025):** an expression, a vector or a bit
+  connected to a signed port, a signed vector to an unsigned one, and an output the same way go through a signal of the port's
+  type; the VHDL did not compile in tools other than Silinx. An inout of another type is refused, with its line. The low bit of a
+  signed vector given to a bit is no longer refused.
+- **Verilog translated to VHDL, two numbers beside a signed value (#10025):** `c + (1 & 1)`, with `c` signed, adds a number; it
+  added an unsigned to a signed, which VHDL does not have. Compared with a signed value it is no longer refused.
+- **Seven unit test files past 15 minutes, each split in two (#10022):** the ESP32-S3's and the ESP32-C3's examples, the
+  Spartan-3E's and the Spartan-6's by nextpnr, the Nexys3's and the EDGE Spartan 6's routed designs simulated, and the
+  post-place & route models of the Arty Z7-10 (vga's apart) and of the Artix-7 (a file a board). The tests are the same.
+  The processor boards' examples' files that share a helper (the ESP32-S3's and C3's, the MSP430's, the Pico's) name the
+  MCP tools they call themselves, so that a pull request that changes one of the tools runs them.
+- **A circuit's voltage on an ADC pin read only when it can have changed (#10021):** the circuit's node read the
+  voltage of every pin wired to an ADC channel at each update and at each window's end, computing its net's drivers
+  each time; a net of digital parts is now read again only once one of its drivers, or a contact, changed. A net
+  solved as a circuit (a potentiometer's, a capacitor's), whose voltage moves in time, is read as before. The voltages
+  sent, and their times, are the same.
+- **A renamed device's stimulus files still named it by its old name (#10016):** a `.stim.json` names the devices and the
+  terminals of its steps, and nothing renamed them: the next run was refused (`no terminal 'uno.usb' on the bench`). They
+  follow now (`core/bench-stimulus-rename.js`), a board's own terminal too (`uno.usb`, `microbit.repl`), in the interface,
+  the MCP's `edit_circuit` and `change_device`, a board change that renames the device and a reserved name corrected as the
+  project opens. The rest of the file is left as it was written; a rename that fails takes them back.
+- **A pull request's check runs the tests of the whole parts library when an IC is added (#10010):** a change to a list that
+  `core/circuit-parts.js` spreads into `PARTS` (`core/circuit-msi.js`) runs the tests that read the whole library and the
+  UI tests of the lists' names; a changed `core/<name>.js` runs `test/ui/<name>.test.js` when there is one.
+- **The VHDL to Verilog translator loaded on first use (#10009):** a circuit's Verilog holds the library's chips, translated
+  from their VHDL, so the page loaded the translator at every start. It now loads when a project is opened, after the
+  page's start, as the primitives' libraries do (#7107): `core/translate-lazy.js`, awaited by every path that makes a
+  circuit's HDL (the interface, the MCP server, the grader, the browser edition). The HDL made is the same. The start-up
+  goes from 3,591 to 3,555 KiB, which leaves room for the types of the VHDL expressions (#9759). When the load fails (no
+  network, or a page left open while a new version was published), the project opens all the same: a warning says why the
+  circuit's Verilog cannot be made, its HDL file is left as it is, and the circuit is never said to have errors.
+- **Verilog translated to VHDL, a division by a constant 0 (#10008):** `4 / 0` and `a % 4'd0`, x in Verilog, are refused with their
+  line; they were written as they are, which VHDL does not compile. What is refused in the value of a parameter, a localparam or a
+  reg's initial value is said with the line of its declaration, not the module's.
+- **A refresh with the projects in a workspace folder no longer looks as if the project had been closed (#9997):** when the
+  browser asks for its permission to the folder again, answers late or does not answer, the work area says which project was
+  open, in which folder and why it is not open now, with a *Reopen <project>* button: it asks for the permission and reopens
+  the project where it was. What could leave an empty Start page with no reason is now said in the console: a folder that
+  cannot be listed, a project no longer in it, a folder the browser no longer remembers. A project whose `silinx.json` the
+  disk does not give is listed, with why, as a damaged one. The start-up's lines about the folder's permission are
+  in Portuguese too.
+- **Programs in CircuitPython in automatic grading (part of #9996):** an exercise's `program` has a `runtime`,
+  `circuitpython`, written by New Exercise and the MCP server's `grade` for a Pico on that firmware and changed in the
+  exercise's properties (Python firmware). `code.py` and its folder's files run on the board's own firmware; a submission on
+  the other firmware is an Interface Error. The starter project, the Classroom template and a bench of several devices take it too.
+- **A device on no board stays not graded (#9996):** the message and the guide say to grade its top module instead.
+- **A function moved into the PL in automatic grading (#9996):** a submission whose Zynq's program has a function in the PL (Move
+  Function to the PL) is graded, where it was an Interface Error: the function runs as the hardware Silinx HLS makes of its source.
+  A source missing or refused is a Compile Error at its line, and a test that fails while the program waits for its function says
+  so. New Exercise, Expected from the Reference and the MCP server's `grade` take such a project too.
+- **The guide says a Zynq's grading's other limits (#9996):** its starter project has no register map nor EMIO lines, the
+  processors' own buttons cannot be pressed, and interrupts are not simulated.
+- **A Zynq whose processors run in automatic grading (part of #9996):** a bench's exercise takes a Zynq board with its PS
+  program, its register map and its EMIO lines, alone on the bench or with other devices. Its tests read the board's LEDs, the
+  processors' own LED and what the program prints on a terminal. New Exercise, the MCP server's `grade`, Expected from the
+  Reference and the starter project take it too. A function moved into the PL is not graded yet.
+- **A run test past its time limit says how far it got (#9996):** a program's or a bench's, how many milliseconds of its run had
+  been simulated by then.
+- **The syntax errors and the design checks in Portuguese (#9995):** as the elaboration's and the simulator's errors
+  (#9788), the VHDL and Verilog parsers' errors and warnings and the design checks' messages are drawn in the interface's
+  language in the console, the Errors / Warnings tabs and the editor's tooltips, each one's help giving the English original
+  (*Em inglês*). A line that says such an error (the Test Bench Wizard's, an exercise's ports, the I/O Pin Planning's, a bench's
+  run) has it in Portuguese too. The messages themselves stay English for the MCP server, a shared project's followers, the
+  exercises' results and the quick fixes; the tools' lines (XST, Yosys, Vivado…) stay as written. The translations load only
+  when the interface is in Portuguese.
+- **The logic analyzer's block RAMs (#9994):** a small capture was said to take a block RAM, and the implemented design had
+  none: synthesis keeps its samples in distributed RAM. The figure now follows the prices synthesis chooses by, on the
+  Spartan-3E, the Spartan-6 and the 7-series, in the settings' dialog, Implement's log, the Design Summary and the MCP server's
+  `capture_settings`, and a capture is no longer refused for block RAMs it would not take. On the Spartan-6 the blocks are
+  RAMB16BWERs, counted whole against the device's (they were said to be RAMB8BWERs, half a block each).
+- **A function's array parameter or result, VHDL to Verilog (#9993):** refused with the function's name and line, as
+  Verilog's functions have no arrays. A parameter of an unconstrained array type stopped the translation with an
+  exception (`Cannot read properties of null`); one of a constrained type, or an array result, was written as one
+  element, with no message.
+- **VHDL translated to Verilog by the declaration each operator and call is (#9992, #9759, step 2):** the translator asks
+  the type pass (`core/translate-vhdl-types.js`) which operator or function VHDL chooses, and gives its operands their
+  sign and length: `std_logic_signed`'s `std_logic_vector`s signed, `std_logic_arith`'s `unsigned` one bit longer beside
+  a `signed`, its `std_logic` 0 or 1. Functions of one name are written `f`, `f_2`…; `conv_unsigned`, `conv_signed`,
+  `ext` and `sxt` are written; `resize(u, W + 1) + K`, of a generic's width, is no longer refused.
+- **Refused with a message, where the Verilog could be wrong (#9992):** a call that may be of two functions, an operator
+  the design declares itself, and an operation whose types are not known in a source of `std_logic_signed` or
+  `std_logic_arith`.
+- **A bench's run settings load when they are needed (#9988):** `core/bench-alone.js`, with `core/bench-trigger-list.js` and
+  `core/circuit-cables.js`, is no longer part of the page's start-up (three modules, 14 KiB): Simulate Bench, Simulate Device
+  and Simulation Properties… load it. What the Simulate task's tree reads, the nodes that can run, is in
+  `core/bench-doc.js`.
+- **The circuits' HDL generator loaded on first use (#9987):** the page loaded it at every start, in projects without a
+  circuit too. It now loads before the first circuit whose HDL is made, with the VHDL to Verilog translator (#10009):
+  `core/circuit-hdl-lazy.js`, awaited by every path that makes one (the interface, the MCP server, the grader, the browser
+  edition); a bench of a board alone does not load it. The HDL made is the same. The start-up goes from 646 to 632 modules
+  and from 3,629 to 3,532 KiB. Its budget is lowered from 646 to 636 modules, four above what loads, as with no room any
+  change that adds one module to the start-up fails, and two that pass alone go over it together; its 3,636 KiB stay for
+  now, for the boards already on their way. When the load fails, a warning says why and the next need of it tries again
+  (`test/circuit-hdl-lazy.test.js`).
+- **The top module kept when a circuit's HDL could not be loaded (#9987):** a project opened while the translator of its
+  Verilog circuit could not be loaded (#10009) took the circuit's module for one no longer in the project: its top module,
+  or its simulation's, was replaced and saved. It stays as it is. Regression test: `test/ui/circuit-hdl-lazy.test.js`.
+- **An old project's circuit kept with its HDL file in the same case (#9987):** a circuit whose base was its HDL file (a
+  project of before #220) was unlinked from it and left out of the project, its HDL not made taken for a different one. It
+  is left as it is until the next opening. Regression test: `test/ui/circuit-hdl-lazy.test.js`.
+- **UI tests** that take the browser edition's path use one helper, which gives the page the GitHub sign-in that edition has
+  (#9983): without it, the Collaboration tab drawn meanwhile failed the test now and then. A check refuses another one.
+- **Verilog translated to VHDL, a case item that VHDL has no choice for (#9982):** an item that is not a constant, or a `casez` or
+  `casex` item with don't-care bits, was refused; such a case is now an `if` / `elsif` chain in the items' order, `default` its
+  last `else`, each comparison at the width and the sign of all the case's expressions and, for vectors, x and z compared as
+  they are. A case whose items are all constant stays a `case`.
+- **Two of Try it's UI tests follow what it does now (#9969):** the "Run anyway?" test writes the build's record with the
+  model that has a cell with no model, so that it is up to date, not made again before the run (#9827); the narrow screen's
+  test expects the console's line on what the FPGA's engine leaves out (#5499).
+- **Verilog translated to VHDL, the value of a localparam, a parameter or a reg's initial value (#9966):** it is computed at the
+  width it is declared with: `localparam [5:0] P = ~4'd1` is 111110, not 001110.
+- **New Project's first document no longer covers what the user opened meanwhile** (#9965): the example's bench, or a
+  processor board's program and bench, opens behind a document opened while the project was still opening (iMPACT, a
+  source), and in front only when none was. A click there was lost before.
+- **A latch on the 7-series (#9964):** the Silinx toolchain cannot place one yet, and Place & Route stopped on nextpnr's "no BELs
+  remaining to implement cell type 'LDCE'". It now stops before nextpnr, says that the design has a latch, for which signal and
+  at which line of the sources, and how a latch is avoided.
+- **What is made of a slice whose length is known at run time only (#9963)** has its own length: `not`, `-`, `abs`, the shifts,
+  the bitwise and arithmetic operators, a concatenation (`x(k + 1 downto 0) <= a & c(k downto 0)` had `a` at the wrong bit) and
+  the casts (`signed(c(k downto 0))` has the sign of the slice's own first bit), in the simulation, the synthesis and View C Model.
+- **A rotation of such a slice (#9963)** is refused, with its line: "'rotate_left' of a slice whose length is known at run
+  time only is not supported (give the slice bounds a constant apart)".
+- **The bitwise operators of signed bits (#9962):** their result is signed, as with a signal declared `signed [0:0]`, and is
+  extended with its sign (IEEE 1364-2005 5.5) by the simulation, the synthesis and View C Model.
+- **Verilog translated to VHDL, a `?:` connected to a wider port (#9961):** its signal has the port's width: `e ? c + d : c` keeps
+  its carry, and a signed value its sign.
+- **Verilog translated to VHDL, a `signed` signal of one bit (#9960):** its sign is kept in a wider signed expression, where 1 is
+  -1: a wire or a reg, a function's argument or result, a memory's element, a port, a localparam (`4'shc` too).
+- **A slice whose length is known at run time only (#9956):** `=` between `std_logic_vector`s is true only when the lengths
+  are the same, as VHDL has it; the shorter one was extended with zeros. The synthesis cuts the slice to its length where it
+  is an operand (`unsigned(c(k downto 0)) > 4`): it gave the bits above it too.
+- **`std_logic_signed` on vectors made of others (#9955):** a concatenation, a slice whose bounds are signals, `not`, `-`,
+  `and`, `or`, `xor`… of `std_logic_vector`s, and the result of a function that returns one, are `std_logic_vector`s, which
+  its operators read as signed; `abs` is the signed one's.
+- **`=` between vectors of different lengths (#9955):** without `std_logic_signed` or `std_logic_unsigned`, `(a & b) = "1000"`
+  or `(a and b) = "1000"` of another length is false, as for a signal: it was extended with zeros. A vector made of a slice
+  whose length is known at run time only (`'0' & c(k downto 0)`) is compared, and read, as before.
+- **The sign of a function's result (#10516):** the type it declares gives it, not its first argument's.
+- **The sign of VHDL's literals, slices and concatenations (#9952):** beside a `signed`, a string literal is a `signed`, as
+  numeric_std has it: it was read as unsigned, so that `=` was never true for one starting with 1, `<` and `>` compared
+  with a positive number, and `+`, `-`, `*`, `/`, `rem`, `and` and `maximum` lost the sign. A slice of a `signed` whose
+  bounds are signals (`c(i + 3 downto i)`) and a concatenation with a `signed` in it keep the sign too.
+- **`micro80-fpga` (#9952):** its light8080's `DAA` gave A0 to A5 for an accumulator of 9A to 9F; it gives 00 to 05.
+- **References made again (#9952):** micro80's netlist changes with its `DAA`: its Gowin bitstreams on the Tang Nano 9K and
+  the Tang Primer 20K (Apicula 0.32's, the same as Silinx's), where the block ROM's hold warning no longer comes, 150
+  slices on the Spartan-3E (147 before), 59 on the Spartan-6 (60), and its model's cells.
+- **Verilog translated to VHDL, a `?:` inside an operation inside another (#9951):** it takes the sign and the width of the whole
+  expression; the signal made for it had those of the inner one alone.
+- **Verilog translated to VHDL, a constant shifted by a variable amount (#9950):** `((8'shff << 2) << h) >> h` is computed on a
+  vector of the expression's width: the bits shifted out at the left are lost, as in Verilog.
+- **Verilog translated to VHDL, a concatenation of one `?:` (#9949):** `{(e ? c : d)}` of signed values is unsigned, as Verilog
+  has it: extended with zeros, not with the sign.
+- **The C simulation's `%g` and `%e` take the exponent from the value's own digits (#9948):** it came from a rounded
+  logarithm, so a value just below a power of ten was printed as that power (`1e+35`) even when the precision asked shows
+  the difference. `%#g` keeps the point when no digit follows it (`123456.`), as C's does. The value itself was right.
+- **Open collector lines joined by closed contacts (#9945):** a net that two of them reach, each through a contact of its own, is
+  their wired AND in the circuit's simulation model, in its digital model (synthesis's) and in Convert to Schematic, as Try it
+  had it. The simulation copied each line's pulled level, so that a released line's 1 fought another's 0 (X); the digital
+  model and the schematic took the first closed contact's.
+- **Verilog translated to VHDL, a shift's amount (#9942):** it is the unsigned number Verilog reads, at its own width: a product
+  (`a << (h * 2'd3)`) is cut to its low bits, and a signed amount below 0 (`2'sd3 + 1'sd1`, in Verilog 2) is no longer a
+  shift by a negative number.
+- **A project is left once its commands have ended (#9938):** opening another project, or Close Project, waits for the
+  command that still changes the open one, those chosen after it and an Undo or a Redo. Before, Remove's question answered
+  once another project was open deleted that one's file of the same name. The console names the command waited for; after 30
+  seconds the project stays open, and the message says the way out: reload the page. A command chosen while Import Project, or another that opens a project itself, still runs is not
+  done in the project it opens, and is said.
+- **A project exported as it is at one moment (#9937):** the zip's files were listed, then read one at a time: one moved
+  into a folder already listed was left out with no word, one deleted failed the export ("internal server error"). The
+  project is read as for its versions (#9931): again, a few times, when its files or its description changed meanwhile,
+  then refused, saying what changed; a file that is there and cannot be read is said by its name. So do the MCP's
+  `export_project`, `link` and `share_project`; a file `share_project` cannot read is left out as before, now with a warning.
+- **The browser edition's export of a workspace folder (#10084):** it reads the folder again, no longer giving a file as it was when
+  last read, and writes each file byte for byte, as the local server does: a picture, a source in Latin-1 or a byte order
+  mark went out changed.
+- **The capture core's flags cross to the JTAG clock in order (#9936):** arming again changed the acknowledge and cleared the
+  done flag on one clock edge, each crossing on its own: with the done flag's route the slower, the PC could read the new
+  acknowledge with the old done, and the old samples as new. The acknowledge is now read two JTAG clocks after the flags
+  (core/ila.js), and an arm sent before the last one is acknowledged changes nothing (two within a clock of the capture read
+  as none). The PC's side and the status word are as they were; a design has the new core once implemented again. That order holds
+  while the flags' routes differ by less than two JTAG clocks. The console no longer names the analyzer's clock and JTAG's as not
+  timed against each other: timing.txt does. Tests:
+  ila-crossing (simulated in VHDL and Verilog, each flag's route the slower; its synchronizers' stages flip-flops, none a
+  LUT's shift register, on the 7-series, the Spartan-3E and the Spartan-6; not tried on a board).
+- **The page's commands wait while a project opens (#9934):** the new project was the open one before its files were read, the
+  Design pane still the project before's: Remove and Delete File on one of its rows deleted the new project's file of that
+  name, and Add Source replaced one without asking. The menus', the toolbar's, the palette's, the panes' menus, keys, tags
+  and drops now go through one gate (`web/js/project-gate.js`): done once the project is read, or not done, and said, when
+  chosen in the project before. The panes are emptied as the new project takes its place; an opening that fails then is
+  said and leaves no project open, the Start page shown. A device placed on the bench just before another project is opened is
+  waited for, in its own project; so are the sources and the top of one placed again, and the project's settings still
+  being saved.
+- **A circuit with an SN74LV8154 converts to a schematic (#9932):** its outputs are on while any of their enables is, and its
+  module reads those enables: the conversion took them all as needed and stopped with an error. The 4033, 4060, 74293 and
+  74LV8154 converted are compared with their circuits by simulation, in VHDL and in Verilog.
+- **A project read whole for its versions and Merge Contribution (#9931):** a file that went away between the project's
+  list of files and its own read failed the whole version ("internal server error"), and one moved into a folder already
+  listed was left out of it with no word. The project is read again, a few times, when its files (their sizes and dates)
+  or its description are not the same after the read as before it, a build's outputs apart, then refused, saying what
+  changed; a file that is there and cannot be read is said by its name. A version saved on its own that is refused so is
+  tried again later, and a project of before is migrated at its next opening, never without its version. The browser
+  edition's workspace folder the same, where a file that is not UTF-8 text whose bytes could not be read was kept as its
+  text decoded.
+- **Two clocks on the Gowin (#9929):** nextpnr keeps a port's clock on its pad's net, not past its input buffer, so the flip-flops'
+  clock had the fastest frequency asked, and a slow clock could be reported as not met. Each clock is now constrained at the output
+  of each buffer it passes through (`IBUF`, `BUFG`, `DHCEN`, `DQCE`). The examples' routed designs are the same. Test: gowin-clocks.
+- **A clock on a bus's bit (#9929):** a CST's `create_clock` of `ck[0]` is read (it was taken for a comment, with no warning), and the
+  reports name each clock by its port.
+- **The browser edition's test of an import over a project waits for the new project (#9928):** it read the list of the
+  project's files as soon as the project was the open one, before its opening had read it, and failed on a slow machine; it
+  now waits for the New Project wizard's last message.
+- **Verilog translated to VHDL, the width of a part of a concatenation (#9924):** a part, or a replicated value, whose VHDL is
+  narrower than Verilog's (`a % 6'd9` with an `a` of four bits, six bits in Verilog) moved the parts to its left; it is now resized
+  to its Verilog width. `~^` of such a remainder and a condition, which was made an equality, is refused with its line.
+- **Verilog translated to VHDL, a shift of constants beside a bit (#9923):** in `a % ((1 << 5) | 1'b1)` the shift was cut to the
+  bit's width, so the divisor was 1; it is now the number it is in Verilog, at its width: the divisor is 33.
+- **The blocks nextpnr does not time in full on the 7-series (#9916, #9958):** its timing leaves out paths of shift registers and
+  RAMs made of LUTs, of the 36 Kbit block RAMs (RAMB36E1), of the DSP48E1s with registers of their own, and of the pins' DDR
+  registers and SERDES. The console, the Static Timing Report, the Design Summary and the MCP server's Place & Route report now
+  say how many of each the design has, and that the constraints were met on the paths timed. A design with nothing but a shift
+  register no longer says that no clock is constrained.
+- **A side panel's tab clicked as a project opens (#9915):** the tab stays in front once the project is open, in place of
+  the Design page, and the click no longer saves an empty view over the project's kept one, which left its documents
+  closed.
+- **The tests' own git on Windows (#9913):** an empty configuration file of the test's own (`test/git-env.js`) instead of
+  `os.devNull`, which git does not open there: five tests of the project's watch failed at `git init`.
+- The test of `external-reports.yml`'s script gives it a HOME and a PATH of its own, not the machine's: on GitHub's macOS
+  a program in the PATH wrote that brew needs a HOME, and the test failed (#9911).
+- **The level of an FPGA board's pin in the bench's check (#9910):** a pin with an I/O standard of its own is read at it (the
+  Nexys A7's SW8 and SW9 at 1.8 V, said 3.3 V), and Quartus's `2.5 V` and the ECP5's `SSTL135_I` at 2.5 V and 1.35 V. A pin
+  whose standard is not given (the GateMate evaluation board's) has no level and is not compared, where 3.3 V was guessed.
+  The warning of a 5 V output on such an input is in Portuguese too.
+- **How an FPGA board is programmed, in the bench's lines (#9909):** Build Plan, Build All, `check_drawing` and Program said
+  "over JTAG" of every FPGA board. The iCEBreaker's, the iCEstick's, the UPduino's and the OrangeCrab's lines now say their
+  own way, in English and in Portuguese; the programming itself is the same. A GateMate evaluation board on a bench is
+  refused with the same message as in a project of its own, with the `openFPGALoader` command to run.
+- **A processor with nothing to run (#9907):** Simulate asked for "a .hex or an .elf of the project" for a micro:bit, which
+  takes only a `.py`; it now asks for a `.py` of the project (MicroPython), as an ESP32's does. An STM32's and an MSP430's
+  message is in Portuguese too, as the other boards' were.
+- **The falling edge of a RAM's clock on the Spartan-6 (#9905):** a LUT RAM, a shift register and a block RAM's port invert their clock
+  in their own site, no LUT (Place & Route stopped: the clock had no route to one).
+- **A LUT RAM's paths timed on the Spartan-6 (#9905):** its read and its write, on either edge, were in no path: the minimum period
+  reported was too short, and a constraint could be said met when it was not. micro80-fpga on the Atlys: 8.38 ns reported, 10.92 by
+  ISE on the same routing, 11.16 with the RAM's paths. The fastest of the three placements is now chosen with them: 8.68 ns there,
+  9.49 on the Nexys3 (8.22 reported before), 10.72 on the Mimas V2 (10.13), 11.06 on the EDGE Spartan 6 (10.08).
+- **A clock read as data (#9905)**, by a LUT or a pin, is read before its global buffer.
+- **Two clocks (#9905):** a clock input without a pin in the constraints file takes a clock pin whose global line reaches the whole
+  device in Silinx's bit database, not the first one.
+- **A clock made by the logic, or on a pad that is no clock pin (#9905),** is refused at the first placement, saying which and why.
+  Tests: s6-inverted-clocks, s6-clock-lines, s6-hard.
+- **A block RAM on the falling edge (#9904):** on the Spartan-3E the block inverts its own clock (a 512x16 one needs 11.4 ns
+  instead of 17.5). The timing of a dual-port block RAM, on the Spartans, judges each port by its own clock and its own edge.
+- **Clocks not timed against each other (#9903):** on the families placed and routed by nextpnr (iCE40, ECP5, Gowin, 7-series
+  and the others) the console and the Static Timing Report name each pair of clocks with paths between them that no
+  constraint covers; the Design Summary says "Met on the paths timed" and lists the pairs, on the Spartans too, as does the
+  MCP server's Place & Route report.
+- **Open and Pull: the files it brings are the pull's (#9901):** the console could say them "Changed outside Silinx", when
+  the page began to listen to the project's changes with the pull already running. A pull, a branch switch or a merge is
+  now known by its project from its start, watched yet or not; a project closed and opened again meanwhile too.
+- **selftest's Gowin references (#9898):** the routed design's made again on the Tang Nano 9K, Tang Nano 20K, Tang Primer
+  20K and Tang Primer 25K: since #9735 its Verilog has the function `hex` twice, one for each range of its argument, which
+  moves the line numbers the routed design carries. The design and its `.fs`, Apicula 0.32's, are the same.
+- **An operation refused under a Web Lock, in Firefox (#9897):** the browser edition's operations on a project, and its
+  versions' changes, carry their error out of the lock's callback and throw it once the lock is let go: Firefox said a
+  callback that fails as an uncaught error, though the page handled it.
+- **The timing of an inverted clock, and of unrelated ones (#9892):** a clock inverted in a LUT (as for a RAM written on the
+  falling edge) is timed as the same clock half a period later, with its delay; the console names each pair of clocks with
+  paths between them that were not timed, instead of saying that all constraints were met.
+- **A LUT RAM written on the falling edge (#9892):** on the Spartan-3E its slice inverts the clock, as for the flip-flops: no
+  LUT, no delay on its clock (5.38 ns instead of 11.6 for a 16x1 RAM), and a dual-port one, which failed to route, is implemented.
+- **A Spartan block RAM with one port unused (#9892):** its paths are checked against its clock, not against the constant on
+  the unused port. micro80-fpga on the Mimas V2, said to meet its 100 MHz, does not (10.128 ns): the warning says so (#9940).
+- **Verilog translated to VHDL, a bit given to a part-select that does not end at 0 (#9891):** `y[7:4] = e` was written as an aggregate
+  whose element 0 is outside the part, and the bit was lost; it is `y(7 downto 4) <= "000" & e`.
+- **The C model's values of more than 64 bits (#9888):** only the signals' widths were checked, not the expressions'. A part of a
+  concatenation or repetition from bit 64 on was shifted by more than its 64 bits (undefined in C), and a bit from 64 on
+  read back (`>>`, a reduction, a comparison, a division, a VHDL signed `resize`) gave a wrong value, with no message. Now
+  the parts from bit 64 on are left out when no such bit is read, and the model is refused when one is (`a value of 100
+  bits: a C model's values have at most 64`). Shifts of 64 or more, constants and groups of targets of more than 64 bits are
+  corrected too. Found by the random comparison of #9760. `core/hdl-c-wide.js`; tests: `test/hdl-c.test.js`.
+- **Verilog translated to VHDL, a part-select of a signed vector (#9886):** `h != c[3:1]` was written `h /= c(3 downto 1)`, a
+  `signed` where VHDL needs a `std_logic_vector`, which compared other values; it is converted where it is not a target nor a
+  conversion's argument.
+- **The UI tests wait for the project's git status before a Git command (#9884):** one helper, `test/ui/git-open.js`,
+  used by the ten test files that open a repository and then choose a Git command; some asked for the command before it
+  was enabled and failed on a slow machine.
+- **A pipelined loop's multiplications and the device's multiplier blocks (#9882):** a loop pipelined automatically around others,
+  over the device's blocks, has the loops in it pipelined instead, a warning at the loop with the count, when that comes within the
+  blocks and takes no more registers or LUTs, by the estimates. Otherwise, and with the loop's own `#pragma HLS PIPELINE`, the
+  hardware is as before, and a warning gives the blocks the function takes, by an estimate, and the device's. A function's sub-modules and a region's
+  processes count together.
+- **The blocks are estimated as the Silinx toolchain's synthesis makes them** (`core/c-mul-blocks.js`), for these limits and for the inner
+  loops' over partitioned arrays (#2249): a `short` widened to an `int` is 16 bits, an `int`'s product its low 32, and a
+  multiplication by few bits (`x * 3`) takes blocks too, so `sin` and `pow` of `double` are over a Basys2-100's.
+- **A vector's low bits by its own range (#9878):** the translator to VHDL takes a narrower value's bits, one bit and a
+  reduction's bits from the range's right end: `b(6 downto 3)` for `b[7:3]`, `u(7 downto 4)` for a `[11:4]` vector, `r(4 to 7)`
+  for a `[0:7]` one, an element of a memory too. They were `b(7 downto 3)(3 downto 0)`, `u(3 downto 0)` and `r(3 downto 0)`.
+- **A guided lab's regular expression that backtracks without end is stopped (#9874):** the patterns of one check (a file's
+  `contains`, the expected `warnings`, the simulation's `messages`) have 5 seconds together, apart from its simulation's 60. Past
+  them the step is not done, with its reason, in English and in Portuguese. The page tries them in a Worker, the MCP server's
+  `lab` in a thread, and both answer meanwhile.
+- **Verilog translated to VHDL, `$signed(1 | e)` (#9871):** a bit whose expression is wider in Verilog, by an unsized number, gave VHDL
+  that does not compile, an aggregate with `others` and no length; it is resized to that width.
+- **A Gowin dual-port block RAM with both output registers on routes (Fixes #9864):** in words under 16 bits nextpnr stopped with "user
+  port 'D' missing on cell 'ram_cache_dff$'", its packer giving both ports' flip-flops the same names; Silinx now makes port B's itself
+  in the netlist it gives nextpnr (silinx-fpga's `gowin-dual-port.js`), the design's behaviour the same.
+- **The git status read again after a failure (#9863):** a request for the project's git status that failed left the Git
+  commands disabled until a file was saved or the project reopened, with nothing said. It is made again by itself; a
+  failure that lasts is an ERROR in the console, said once and dropped from the Errors tab when the status is read
+  or the project closed. A project followed, which has no Git here, is not asked for it.
+- **The lock's state diagram laid out again (#9862):** in lock-fpga and lock-circuit, seven pairs of transitions' labels were
+  drawn over each other and the arrows from D2 and D3 back to D0 went through the states between; the states and the
+  arcs were moved, the machine and its HDL the same. A UI test checks every example's state diagram.
+- **The drawing editors' Properties, their fields named (#9861):** a signal's width, default and reset value by its signal
+  ("Width of enter"), in the state diagram, the ASM chart and the Petri net; the Schematic editor's labels tied to their
+  fields (a click on a label goes to its field), its sheet's width and height, a module's generics, a drawing's points and
+  the palette's Categories. In Portuguese too.
+- **Console lines left in English in the Portuguese interface (#9860):** the browser edition's offer of a workspace folder, its
+  answers, the projects copied or moved into it and the storage the browser refuses to keep; a project made from an
+  example in another language, its HDL written by hand, its drawings' HDL made again; an example's bench on a chip with no
+  board, with its parts not wired and its pins chosen by Silinx. Three of them were written as a tool's lines, never
+  translated: they are the application's now.
+- **A check test's regular expression, or a test bench's end message, that backtracks without end no longer freezes the Exercise
+  document (#9856):** Run Visible Tests and Run All Tests try them in a Worker too, ended when the test's time is over: Time Limit
+  Exceeded, and the next test graded.
+- **MCP parity: the truth table's Try it (#9853):** its toolbar's Try it, Reset and panel buttons, there since #9564,
+  are in the table of the interface's actions and their MCP tools (`core/mcp-parity-surfaces.js`): `try_it`, as the
+  other drawings'.
+- **The Rename Symbol and quick fixes' UI test waits for the console's fix (#9850):** it is drawn once `core/quickfix.js` is
+  loaded, a moment after its message's row (#9828); the test read the row at once.
+- **The layout of generated schematics (#9847):** a bus join whose inputs come from one symbol in the other order (a decoder's
+  outputs from D0 down) is turned upside down where a schematic is laid out automatically (Convert to Schematic, View RTL
+  Schematic, Rearrange Schematic): `blinky-circuit`'s, converted, goes from 33 crossings to 5. A bus's name, in every
+  schematic, is written over the first part of its wire that no other wire goes through; with none, the wire at the bus's
+  own marker goes without it. Only the text moves: the symbols and wires of a drawing stay where they are.
+- **The micro:bit's P19 and P20 (#9845):** with nothing wired the emulator reads them 1, whatever pull the program asks
+  for, as the board's 4.7 kΩ pull-ups make them; before, 0. The six examples' shield has LD6 and LD7 there, and SW2 and
+  SW3 on P13 and P14, and their benches are drawn again, no wire over a part it is not wired to (#10006). A project made
+  before keeps its own program and wiring and runs as it did with its shield; with only the board its SW2 and SW3 now
+  read on, as they do on a real one. Tests: system-sim-nrf52, processor-examples-microbit, bare-processor-boards,
+  mcp-microbit.
+- **The circuits' live models load when a circuit is opened (#9844):** `core/circuit-live-model.js`, which runs a project's
+  modules in Try it, with `core/sch-chip.js` and `core/schlive.js`, is no longer part of the page's start-up. A circuit's
+  editor opens once they are there, so its Check says what it said before; the MCP server's and a guided lab's checks bring
+  their own. The code of a composition's levels placed as parts, which nothing made since #7488, is removed.
+- **A Blue Pill's LED, PC13, was lit in Try it and `try_it` when no program drove its pin (#9843):** it lights at 0, and its
+  brightness was taken as the time the pin was not at 1, a floating pin's too. It is now the time the pin is at 0. Tests:
+  stm32-boards.
+- **A project's sources read in one pass (#9842):** the local server lists each folder once for the whole reading
+  and resolves the project's folder once, instead of again for every file; `project_info` and `check_syntax` read each
+  source once in a call, not five times and twice. With 2000 files in one folder, `project_info` lists 90 folders instead
+  of 30 116 and opens 2 014 files instead of 10 022. Every file is still checked on its own (a hidden one, a link out of
+  the project, the file once open), and nothing is kept between two calls.
+- **Verify and the simulation-only lines (#9837):** Verify Equivalence and Verify Assertions read what is between
+  `synthesis translate_off` and `translate_on` as logic. A register with a second always block there, as the generated
+  Verilog has for asynchronous controls (#9692, #9741), gave "Latch inferred" warnings; a constant shortened there for the
+  simulation gave the verdict of the shortened design. Both now read the sources as synthesis does, the reference's, the
+  grading's and the regression's proofs with them. Assertions between those lines, or in a checker's instance there, are still proved; when
+  other lines there change the design, a warning says from which line.
+- The test of the tests a pull request chooses lets a change of the translator to Verilog (`core/translate-to-verilog.js`)
+  choose up to 39 test files, no longer 29: main was at 29 since #9732, so the translator's next test file failed it. A climb
+  through the circuits' modules (75) still fails (#9833).
+- **The engines' own warnings have their Portuguese (#9830):** some 250 texts of `silinx-cortexm`, `silinx-pic24` and
+  `silinx-msp430` (a peripheral with its clock off, a lost character, a mode not modelled, a HardFault, a trap, a lockup, a
+  watchdog's reset), the reasons and words inside them too (`web/js/i18n-fidelity.js`). `test/i18n-engine-warnings.test.js`
+  reads them from the engines' code: a new one with no Portuguese fails.
+- **A soft reset at the REPL (#9829; `machine.soft_reset()`, Ctrl-D):** the simulated flash has no file system, so MicroPython's `_boot.py` stopped with
+  `OSError: 28` and no `main.py` ran. The device's files are now written and its program typed again, as at its start; the
+  console keeps what was said before and goes on after `MPY: soft reboot`. What is typed while it restarts goes to the
+  program. On the Pico 2, whose MicroPython resets the RP2350's second core then, the engine now answers as that core's
+  boot ROM does. A program that starts the second core (`_thread`), which stopped there in
+  silence, is now warned that it is not emulated.
+- **A bench's FPGA's netlist model out of date is made again (#9827):** Try it ran the model as it was after an edit, with
+  nothing said. It is made again when a source of the device changed, is new or was removed since its build, or its board or
+  its module changed, and the console says so.
+- **The MCP's `try_it` makes a bench's FPGA's model (#9827):** first when it is not made yet, which it refused before, and
+  again when it is out of date, its line in the result.
+- **A source removed counts as a change (#9827):** a single device's model is made again too when a source was removed and
+  nothing else changed, in the interface and in the MCP.
+- **A bench's FPGA's netlist model in the browser edition (#9827):** Try it finds the model it has just made. With the
+  projects in the browser's storage, it said that the flow made none.
+- **A device renamed lost its settings (#9826):** silinx.json keeps the Try it Properties' ticks and models and the
+  Simulation Properties' ticks, real boards and triggers by the devices' names, and nothing renamed them: a renamed FPGA
+  ran on its behavioral model again, and a renamed device was no longer ticked, with nothing said. They follow its new name
+  now (`core/project-entries.js` renameDeviceSettings), in the interface, the MCP's `edit_circuit` and `change_device`, a
+  board change that renames the device, a lone device's folder renamed and a reserved name corrected as the project opens;
+  a rename that fails takes them back. The breakpoints' files and the stimulus file follow a file or a folder renamed or
+  moved.
+- **A commit's own Compare is with its first parent (#9812):** History… compared it with the next commit of its list,
+  the other side's after a merge (what that side changed shown reversed), and none for the oldest of the 200 listed (its
+  files shown as new). The log now gives each commit's first parent, from git or GitHub's API; the MCP server's `git`
+  `log` gives it too (`parent`).
+- **A pull request that changes a family's flow runs its test in the browser's worker (#9808):** a change to a module of
+  the Silinx toolchain that the browser edition's flow worker loads selects `test/ui/flow-worker-<family>.test.js` of its
+  family (the Gowin, the ECP5, the iCE40, the GateMate and the MachXO have one), or of the two families that share it; a
+  module that more of them share selects `flow-worker-backend` alone.
+- **Change… of an FPGA in a project with several devices writes its top's clock and levels for the new board (#9804):**
+  `CLK_HZ`, `BTN_LOW`, `SW_LOW`, `LED_LOW` and `AN_LOW`, as a single device's, and gates-fpga's inverter (#9753), said in
+  the console; before, a design kept the old board's clock, its serial port at another rate. The MCP's `change_device` the
+  same, with a warning for a value the user wrote that is overwritten or kept; that line in Portuguese too. Tests: mcp-device-change, device-change-apply, board-generics.
+- **A damaged `silinx.json` said in a workspace folder of the browser edition (#9800):** the project was not listed and was
+  "not found", though its files were there, and one that was a JSON list was opened as a project. It is listed as damaged and
+  its opening says why, in the local server's words (`core/project-json.js`: `readDescription`, `damagedMessage`, used by
+  both). In the browser's storage a damaged entry is listed too, and can be deleted; neither is copied into a folder, nor
+  recorded as trusted.
+- **A folder that is no project never deleted as one (#9801):** in a workspace folder of the browser edition, deleting a
+  name whose folder has no `silinx.json` moved that folder to the `.trash`; now it is refused, as in the local server. A new
+  project that cannot be written whole there leaves no folder with its name.
+- **A file renamed in its case alone put back when its second move fails (#9798):** it stayed as `<name>.renaming-<time>`,
+  out of the project's list; if it cannot be put back either, the error says the name it has. In a workspace folder, a
+  rename whose copy fails no longer leaves an empty file under the new name.
+- **A project renamed in the browser's storage whose old entry is not removed (#9799):** the new entry is taken back and
+  the error said; before, the project was there under both names, with no error.
+- **The browser edition's operations on a project one at a time (#9795, #9796):** a file written, renamed or deleted, a
+  project saved, trusted, renamed or deleted, runs whole before the next one on that project, in the page and, by the
+  browser's Web Locks, in its other tabs, as under the local server's project lock. Two at once lost an entry of
+  `silinx.json`; two saves over one revision were both taken in the browser's storage, the first one lost, and the
+  workspace folder's refusal named the bench's file.
+- **New Project under its name's lock in the local server (#9797):** two at once were both made, one over the other; the
+  second is refused, "project 'n' already exists".
+- **A pipeline's iterations in the C's order on a memory (#9794):** a read and a write through one index were taken as never meeting across
+  iterations, whatever the index: one the loop does not change, one read from a memory, a narrow variable that wraps. Now only an
+  index proved to move by a constant at every iteration is, or one of a counter set back by its own value, for its cycle's
+  iterations (`core/c-iter-apart.js`). A later iteration's write is also ordered
+  after this one's read and after this one's write, which were not checked. `#pragma HLS DEPENDENCE … inter false` frees them as
+  before (its `WAW` too), and the exact scheduler (`core/c-ilp-modulo.js`) has the same rules.
+- **Verilog translated to VHDL, a negated literal of 32 bits or more (#9793):** in a wider expression, `(-32'd511) + f` with `f` of
+  33 bits, it is computed at the expression's width; the bits above its own were lost.
+- **An audit of the examples on every board (part of #9792):** `docs/audits/2026-12-25-examples-audit.md`: each FPGA example
+  run on each of 62 boards in the Board Emulator, what works in full, reduced or not at all, the three causes of what was
+  wrong, corrected (#10607, #10608, #10609), and the parts proposed for the boards that lack some.
+  On the processor boards, all 169 pairs work in full, the Arduino Nano's and Leonardo's with their corrections (#10449, #10917).
+- **New Project's examples marked (#9792):** with an FPGA board chosen, the Example list says "(shows nothing on this board alone)"
+  after an example none of whose outputs is on a part of the board's own (every one on the Tang Nano 1K, every one but gates-fpga on the Tang Nano 4K, all but
+  uart-fpga on the Tang Primer 25K and the Papilio One, vga-fpga where there is no VGA connector). One rule computed from the
+  board's table, `core/bare-board.js`, loaded when New Project is open. The MCP's `list_examples` takes a `board` and says
+  the same (`showsNothing`, `mark`), and so does `new_project_from_example`. vga-fpga on the CrossLink-NX Evaluation
+  Board + VGA, whose clock is slower than a pixel's 25 MHz and which makes no other for the pixels, says "(no picture: its 12 MHz clock is slower than a pixel's)" instead. Tests: bare-board, mcp-example-marks, ui/new-project-marks.
+- **The board's own LEDs first (#9792):** a new project's `led<0..5>` on the Tang Nano 9K's LED1 to LED6 (at 1.8 V),
+  `led<0..2>` on the UPduino's and the OrangeCrab's RGB LEDs, by the same `first` as the Tang Nano 20K's (#8770); the display
+  stays on the header. blinky-fpga's light crosses the OrangeCrab's three, whose header has no room for the others. A project
+  made before keeps its pins. Tests: own-leds, bare-boards, board-example-bench, tangnano9k; the Gowin references made again
+  with Apicula's gowin_pack.
+- **gates-fpga's LEDs' inverter (#9753, #9792)** on every board whose own LEDs come first and light at '0' (the Tang Nano 9K
+  and 20K, the Tang Primer 20K, the MachXO3LF Starter Kit, the Certus-NX Versa…), its test bench and its Try it stimuli with
+  it. `topGenerics` (core/board-constraints.js) says it to what gives the pins. Test: example-levels.
+- **The processor boards' examples on a board with no shield (#9790):** blinky lights the board's own LED too, on, off at
+  each step, where the board has one the shield leaves free: not the MSP-EXP430FR2433's nor the ESP32 boards'. All of them
+  pull their switches and buttons down in the chip, so that they read off with nothing wired, but where the chip has no
+  pull-down (the Arduino Uno, the ESP32's GPIO34, 35, 36 and 39). With the shield they do as before. Tests:
+  bare-processor-boards, processor-examples-*.
+- **The elaboration's and the simulator's errors in Portuguese (#9788):** Check Syntax, the editor's tooltips, a simulation's
+  start and its run draw Silinx's own errors and warnings (VHDL, Verilog and SystemVerilog) in the interface's language, in
+  the console, the Errors / Warnings tabs and SSim's console. The help of each in the Errors / Warnings tabs and in the
+  tooltip gives the English original (*Em inglês*), after the explanation and the fix when it has them. The messages
+  themselves stay English for the MCP server, a shared project's followers and the quick fixes; a design's own messages (an
+  assertion's, `$error`'s) and the tools' lines stay as written. The translations load only when the interface is in Portuguese.
+- **VHDL-2008's `case?` and `with … select?` (#9785):** an `X` was a wildcard, in the expression and in the choices: an
+  unknown value took the first branch. A choice is taken when `expression ?= choice` is `'1'`; one with an `X`, a `Z`, a `W`
+  or a `U` only by a `-`, and never in synthesis, whose hardware has none.
+- **`std_match` of operands of different lengths, or of none:** false, as numeric_std's.
+  Tests: `test/lang-vhdl-match.test.js`, `test/hdl-c.test.js`.
+- **A literal with the suffix `f` rounded to `float` (#9784):** beside a `double`, returned as one, or converted to an integer or an
+  `ap_fixed`, it kept the double's value of its text; it is now rounded to `float` first, as in C and in the C simulation.
+- **A floating-point literal's sign changed more than once (#9813):** `- -2.25f` had its bits negated as an integer (1.875); each `-`
+  now changes the sign alone, and `+` leaves the literal a `float`.
+- **Verilog translated to VHDL, an expression of constants (#9782):** `16'd1 - 16'd2` was written as VHDL's integer -1; it is now
+  the number it is in Verilog, at its width and sign (65535), in a comparison, a quotient, a shift, a sum or a product. One that
+  is no VHDL integer (`16'hbeef * 16'hbeef`) is written with its bits. `~` of a signed literal keeps its sign (#9880), and
+  `~^` of a condition in an expression of more than one bit is refused with its line (#9690): its high bits were lost.
+- **Verilog translated to VHDL, a case item of another width than its selector (#9781):** `-1` or `9` with a selector of 3 bits was
+  cut to them and matched; items are compared at Verilog's width and sign, one that cannot match, or is given twice, left out, and
+  one that is not a constant, which VHDL does not have, is refused with its line.
+- **Verilog translated to VHDL, a combinational block that reads again what it assigned (#9780):** `y = a; y = y + 1;` was
+  written with signals, which do not have the new value yet, and computed others with no message; such a reg is a variable of the
+  block, given to its signal at the end.
+- **Verilog translated to VHDL, a vector and a parameter (#9779):** `h * P`, `h / (P + 1)`, `h | P` or `h * (5 << 5)` were
+  computed at `h`'s width, with a wrong result and no message; the vector is resized first, as with a plain number.
+- **Named choices given to a `(0 to n)` vector (#9777):** translated to Verilog, `y <= (0 => a, 1 => b)` came out
+  reversed; each choice now gives its own bit.
+- **The Blue Pill's parts in their places (#9775):** its BOOT jumpers and reset button by the USB socket, its crystals past the
+  chip (the 32.768 kHz one drawn too), its LEDs by the SWD header, whose pins are GND, CLK, IO, 3.3 from the top, as two
+  independent photos of the board (no maker's document of it was found).
+- **A warning on the Nucleo's PA2 and PA3 wired on CN10 (#9774):** on the board as shipped they reach only its ST-LINK's serial
+  port (ST's UM1724, 7.10): the solder bridges SB62 and SB63 are to be closed, and SB13 and SB14 opened, for them to reach the
+  header. Once a pin, in Check Circuit, Check Bench and the MCP server; they stay wireable, and simulated as before.
+- **The Nucleo-F401RE's parts in their places (#9769):** B1 and B2 just under the ST-LINK's part, CN4 and CN2 on its left, CN1 and
+  LD1 on its right, the chip lower, X2 at the bottom left, as ST's UM1724.
+- **The Arduino Nano's and Uno's parts in their places (#9768):** from its USB socket, the Nano's chip, its reset button and its
+  four LEDs across the board (RX and TX drawn too); the Uno's power jack lower, as Arduino's drawings of them.
+- **The ESP32 DevKits' parts in their places (#9767):** the DevKitC's EN button on J2's side and BOOT on J3's, its power LED by
+  EN; its module's antenna and the ESP32-S3-DevKitC-1's past the PCB's end; the regulators, power LEDs and RGB LEDs of the C3's
+  and the S3's, as Espressif's photos and pin layouts.
+- **The four Picos' parts in their places (#9766):** the LED by the pins 1 and 2 (a W's too), the flash between BOOTSEL and the
+  chip, the crystal past it, the regulator by the pins 36 to 39, a W's module past the chip and its DEBUG pads between them, as
+  Raspberry Pi's photos; SWCLK the DEBUG pad on the pins 1–20's side.
+- **A run test's regular expression that backtracks without end no longer freezes the Exercise document (#9764):** Run Visible Tests, Run
+  All Tests and Expected from the Reference try an expected text's `/…/` in a Worker (`core/pattern-worker.js`), ended when the test's
+  time is over: Time Limit Exceeded, as `silinx grade` says, and the page answers meanwhile.
+- **A file's byte order mark left out of its text, and kept in the file, in every place (#9761, difference 15):** the server
+  and the browser's storage gave it as the text's first character, and the picked folder left it out but lost it from the
+  file when it was saved. Now a text is read without it everywhere, and a file that has one still has it once written.
+- **A file is deleted for good on a full disk too, in the folder picked in the browser edition (#9761):** since a change that
+  fails is taken back (difference 22), the file was copied to the `.trash` first, and with no room for the copy the delete was
+  refused. Now its bytes are held in memory until `silinx.json` is written, and put back when it cannot be.
+- **A change that fails halfway is taken back, wherever the project is kept (#9761, difference 22):** a new source stayed
+  without its entry, a bench stayed changed when `silinx.json` was not, a file or a folder renamed or deleted stayed so with
+  its entries as before, and New Project left a folder with no project. Now each is undone, on the server, in the browser's
+  storage and in the picked folder. In the picked folder a file's original is removed only when its copy reads back the same,
+  and a folder half removed is made whole again from its copy.
+- **A hidden file refused in every place (#9761, difference 10):** the server never reads, renames nor deletes one (`.git`,
+  `.env`), but the browser edition deleted it, in its storage and in the picked folder, and read it in its storage: a clone's
+  `.git` could go. Now all refuse it, by name, in the server's words. Its
+  refusals name the path as it was asked for, as the server's do.
+  One that a project of before has in the browser's own storage can still be deleted, as nothing else could remove it there.
+- **A folder that holds a hidden file is neither renamed nor deleted in any place (#9761, difference 11):** the server
+  refused it, the browser edition took the hidden file with the folder, in its storage and in the picked folder: a clone's
+  `.git` inside it was lost. Now all refuse, naming the file; a Mac's `.DS_Store` does not count.
+  In the browser's own storage such a folder of a project of before can still be deleted.
+- **A file written at a folder's name or inside a file refused in every place (#9761, difference 9):** the browser's storage
+  took both, which a folder on the disk cannot hold, so the project could not be exported to one or opened there whole; and
+  the picked folder's error was the browser's own. Now all say `'src' is a folder, not a file` and `'notes.txt' is a file,
+  not a folder`, as the server. A project that already has such a file opens, and the file can be moved out. The picked folder looks for
+  what it renames on the disk, as the server does: a file of `build/` is found.
+- **A list of projects and a project's sources say the same in every place (#9761, difference 21):** the list of the browser
+  edition has each project's constraints file too, and a source says `missing`, true or false, on the local server too.
+- **A file of `build/` is never listed and always read back, in every place (#9761, difference 14):** the browser's storage
+  listed it among the project's files, and the picked folder no longer found it once the project was opened again.
+- **A project of before opened in the picked folder is moved into its device's folder when that folder is there, empty (#9761,
+  difference 23):** it was left as it was, with the same error at each opening; the server had it corrected (#7298).
+- **A project is listed by what its bench holds in the browser edition too (#9761):** its list left the bench's devices out,
+  so a circuit was shown with the default FPGA part, and a project of format 3 not opened yet, its bench still in `bench/`,
+  with no board.
+- **A source that `silinx.json` spells in another case than its file is found in the browser edition too (#9761):** a check
+  or a simulation took `SRC/a.vhd` for missing when the file is `src/a.vhd`. The exact name wins where two files' names
+  differ only in case.
+- **A new project made by one module (#9761, step 2, the creation):** what a project is made of, an empty one or an example's
+  copy on its board, on another or on none, was written in `server/project-create.js` and again in
+  `web/js/project-store.js`; it is in `core/project-create.js`, each place giving only how the example is read and how the
+  project is written. The same files and the same answers for every example, in the three places, an import's and the MCP's
+  included. Two things change on the local server: a project is listed once its board's pins are written too, its
+  `silinx.json` being the last file made; and a folder of its name that another program makes meanwhile is left as it is, the
+  name said as taken.
+- **A project's files renamed and deleted by one module (#9761, step 2, the renaming and the deleting):** what a rename or a
+  delete refuses, the order of its steps and what the project's description says after it were written in
+  `server/projects.js` and again in `web/js/project-store.js`; they are in `core/project-move.js`, each place giving only
+  how a file is moved or removed, its trash and the checks that are its own. Nothing changes: the same files and the same
+  answers on every example, in the three places, refusals and steps that fail half-way included.
+- **A project's files read by one module (#9761, step 2, the reading):** a file's path spelled as the project spells it, a
+  file read as text or as bytes, the sources with their texts and what a list says of a project were written in
+  `server/projects.js` and again in `web/js/project-store.js`; they are in `core/project-read.js`, each place giving only
+  where its bytes come from and the checks that are its own. Each folder's names are listed once in a call in both
+  editions (#9842). Nothing they answer changes: the same results on every example, in the three places. One difference
+  more in the table: a source its description spells in another case than its file is missing in the browser edition alone.
+- **A project's files written by one module (#9761, step 2, the writing):** what a file's write refuses, keeps first and
+  registers, and what a save of the project's description keeps, were written in `server/projects.js` and again in
+  `web/js/project-store.js`; they are in `core/project-write.js`, each place giving only how its bytes are written and the
+  checks that are its own. Nothing changes: the same files and the same answers, refusals included, on every example, in
+  the three places.
+- **What is refused is refused the same way wherever a project is kept (#9761, differences 1, 7, 8, 12, 13, 16 and 20):**
+  - the browser edition's refusals have the local server's status (404: not there, 409: a name taken…);
+  - `silinx.json` renamed or deleted: `silinx.json cannot be renamed`, `… cannot be deleted` in the browser edition too;
+  - a file written with neither text nor bytes: `text: the whole text of the file`;
+  - a project opened by what is no project's name: `invalid project name …`, not `not found`, in the browser's storage;
+  - a project saved that is not there (deleted meanwhile): `project 'x' not found`, where the server said the file system's
+    error;
+  - a file deleted that is not there (another tab's or program's deletion): `no file or folder 'x' in the project 'p'` in the
+    browser edition too, which said nothing; its row leaves the list, and Remove no longer says after it that the file is
+    kept in the project folder. For a command's own steps such a file is nothing to do;
+  - a project saved with a top module, or a simulation top, that is no identifier: refused in the browser edition too; one
+    of before that has such a top opens and is changed as before.
+- **The table of the project stores (#9761), two rows more:** the last instrument taken off a bench keeps its FPGA's top,
+  constraints and PS program (#9757), the same in the three stores; and a project of an older format whose bench is still in
+  `bench/`, listed or read before it is opened: its device read by the local server alone, a difference to decide.
+- **One table of tests for the places a project is kept in (#9761, step 1):** creating, opening, saving, renaming and
+  deleting a project or its files, a name in another case, bytes that are not UTF-8, two writers and a step that fails
+  halfway are tried on the local server's disk, the browser's storage and the folder the user picks
+  (`test/stores-table.test.js`). The 23 differences between them are listed there, each with what every place gives
+  today; nothing of the product changes.
+- **The translators, View C Model and Silinx HLS compared on random designs, in the nightly (#9760):** a random module and
+  its translation, both simulated; a random module simulated and its C model compiled with the undefined-behaviour
+  sanitizer; a random C function compiled, in the C simulation and as hardware. New seeds every run; a failing design is
+  reduced and printed, a refusal counted apart, a fault of an open issue listed with its number. `npm run test:writers`
+  runs one by hand, from any seed.
+- **The type of each VHDL expression, worked out once for any tool that asks (#9759, step 1):** `vhdlTypes(sources)`
+  (`core/vhdl-types-of.js`) reads a design with the pass Check Syntax uses and answers for an expression at its place:
+  its type, its sign, its length and its bounds (a number, or an expression where they are a generic's), and the
+  declaration its operator or its function is (`numeric_std`'s, Synopsys's, the design's own); what is not known is
+  answered as not known. No tool reads it yet: nothing the product does changes, and nothing is added to the page's
+  start-up.
+- **Random designs of Synopsys's packages for the VHDL to Verilog translator (#9759):** `npm run test:writers -- synopsys`
+  translates random entities of `std_logic_arith`, `std_logic_unsigned` and `std_logic_signed` and simulates both, every
+  night with new seeds; the packages' comparisons have cases worked out by hand.
+- **The last instrument taken off a bench (#9757):** in a project kept in the browser's storage, its one FPGA keeps its top module, its constraints
+  file, its language and its Zynq PS program, which the save erased. A project that lost them has them again from a version
+  kept before it (**Versions…**, `bench.circ.json`), or set again by hand: its files were never touched.
+- **gates-fpga's LEDs were inverted on the boards whose LEDs light at '0' (#9753):** the OrangeCrab + VGA, whose LEDs are
+  its RGB LED. A schematic has no `LED_LOW`: its drawing now has a 2-bit inverter before the LEDs there, its test bench and
+  its Try it stimuli expecting them inverted, in New Project, Design Properties and Change… (the MCP's
+  `new_project_from_example`, `set_design_properties` and `change_device`), and taken away on another board; as the
+  switches' inverter, each on its own. Tests: example-levels.
+- **gates-fpga read its switches inverted on the boards whose switches read '0' when on (#9753):** the Mimas V2, the
+  Elbert V2 and the Certus-NX Versa. A schematic has no `SW_LOW`: its drawing now has a 4-bit inverter after the
+  switches on those boards, its test bench and its Try it stimuli inverted with it, in New Project, Design Properties and
+  Change… (the MCP's `new_project_from_example`, `set_design_properties` and `change_device`), and taken away on another
+  board; a drawing the user changed there is left as it is. Tests: example-levels.
+- **What the examples show on a bare board recorded by a test (#9752, #9753):** every FPGA board New Project offers the
+  examples on, a letter an example: complete on the board itself, part of it, or nothing without parts wired by the user;
+  and no pin given twice, no port on another kind's part, no part at the wrong level, but the known ones. A new board or
+  example, or a pin or a level changed, has to say it there. Tests: bare-boards.
+- **The examples' inputs on a header pulled to off (#9752):** the switches, the buttons and the serial `rx` a Gowin board
+  or the GateMate Evaluation Board has on its headers or Pmods are pulled by their level in the board's
+  table, down when active high, up when active low: a Gowin's input asked for no pull was pulled up, a GateMate's floated. A
+  project made before keeps its constraints until I/O Pin Planning's Auto-assign from Board (the MCP's `set_top` with
+  `update_constraints`). Tests: header-pulls; the Gowin references made again
+  with Apicula's gowin_pack.
+- **The iCEstick's and the UPduino's switches and buttons active low, wired to GND, with the FPGA's pull-up (#9752):** an
+  iCE40's input has a weak pull-up or none (Lattice's FPGA-DS-02029 and FPGA-DS-02008), so wired to the supply they floated
+  with nothing on the header. gates-fpga, a schematic with no level generic, has its switches' inverter (#9753) there. The parts New Project puts on the
+  bench for them (#10324) are at the same level: slide switches and buttons to GND on the iCEstick and the UPduino. In Try it a
+  switch or a button not wired now starts at 1 on these two boards, which a design made before reads as on: Auto-assign from
+  Board and its top's levels (`SW_LOW`, `BTN_LOW`) set to true make it as a new one. Tests:
+  header-pulls, board-example-bench, icestick, upduino, example-levels.
+- **asyncio on a behavioural ESP32 and Pico 2 (#9743):** `asyncio.run(main())` stopped with "module 'asyncio' has no
+  attribute 'run'"; MicroPython's own asyncio runs now on the node's virtual time, its streams aside. The micro:bit's
+  firmware has none: `import asyncio` there is an ImportError, as on the board.
+- **The micro:bit's `scale()` (#9744):** an integer when both numbers of `to` are integers, as on the board; it was always
+  a float, which `display.set_pixel` and a list's index refused.
+- **What a simulated MicroPython board lacks says so (#9745):** a documented call that is not simulated (`machine.RTC`,
+  `UART.flush`, `run_every`…) stops the program with its name, a module of the board's firmware (`onewire`, `neopixel`…)
+  with a line that says the node does not have it; the guide lists them. `Pin.toggle` and `UART.readinto` work on the ESP32.
+- **The ESP32's input-only pins (#9746):** `Pin(34, Pin.OUT)` is `ValueError: pin can only be input` on GPIO34 to GPIO39,
+  as MicroPython says.
+- **An out port read in VHDL-2008 (#9742):** Check Syntax said `Object <q> of mode OUT can not be read.` in every project;
+  VHDL-2008 lets an `out` port be read (IEEE 1076-2008 6.5.2). The design checks (Check Syntax, the check as one types, the
+  labs, the grading, the MCP's `check_syntax`) now take each VHDL file in its standard: its own, its drawing's, its
+  device's, else the project's. In VHDL-93 the error stays, in the same words.
+- **The asynchronous controls of the ICs whose Verilog is written by hand (#9741):** the always blocks of the 7474, 7476,
+  74112, 7490, 74165, 74191 and 74193 run at their controls' edges only; a second one, between `// synthesis
+  translate_off` and `translate_on`, follows the controls while they are held, in simulation, as the translator writes
+  (#9692). The synthesis reads what it read.
+- **A schematic's 1-bit counter (#9738):** its `Q`, a `std_logic`, was assigned the count converted to a vector
+  (`Q <= std_logic_vector(U1_cnt);`), illegal VHDL that Silinx's own front end took; it is now `Q <= U1_cnt(0);`. Wider
+  counters and the Verilog are unchanged.
+- **Names renamed in the instances too (#9737):** a port, a parameter or a module named as a reserved word of VHDL,
+  renamed in its entity (`next_v`), keeps that name in the port maps, the generic maps and the instances of the other
+  modules; the translation's header says each renamed name once.
+- **A concatenation used as a number (#9736):** with a vector in it, it is converted (`unsigned(a(2 downto 0) & '0')`),
+  where it was qualified (`unsigned'(…)`), illegal VHDL that Silinx's own front end took; one of bits and literals only
+  is still qualified, and now so is its `$signed` (`signed'(x & z)`), whose conversion has no type to start from.
+- **The C model's ports (#9733):** a record's or an array's port is an array of its elements, a record's fields listed in its
+  comment (it was a number, used as an array); a name C keeps for itself has a `_` after it; a vector of no bits shifts
+  nothing. Every model given of the designs corpus and the examples compiles: 378, of which 28 did not.
+- **The C model's indexed part selects (#9783):** `x[i +: n]` past the vector shifted by more than its field's width.
+- **VHDL slices of a width known at run time (#9734):** their width was the one of the signals' first values, a bit when
+  they had none: wrong in the simulation and in the C model. Probed as a variable's is; one that changes keeps its own.
+- **VHDL slices of slices (#9735):** `a(11 downto 4)(7 downto 4)` is bits 7 to 4 of `a`: it was 11 to 8. Tests:
+  `test/lang-vhdl-slices.test.js`, `test/hdl-c.test.js`.
+- **A pull request's check runs the tests that name their files from `import.meta.dirname` (#9732):**
+  `scripts/related-tests.mjs` reads it as the file's own folder, as it does `path.dirname(fileURLToPath(import.meta.url))`,
+  so a script such a test starts, and the examples and fixtures it reads, select the test: a change to
+  `core/circuit-assemblies.js` now runs `test/mcp-circuit-example-bench.test.js`.
+- **It also follows the scripts the tests start (#9732):** a change to a module that a program of `scripts/` reaches, at
+  any depth, runs the tests that start that program, even when the module has tests of its own (`core/circuit.js` and
+  `core/circuit-templates.js`, the same test). The programs of `bin/` and `server/`, which reach most of the core, are not
+  followed.
+- **`c ? x : y` between two unpacked structs or arrays (#9730):** a struct with a string or a real beside an integral
+  member, or an array, stopped the simulation with an internal error; it is the one chosen now, in a struct of structs and
+  in a function too, and with an unknown condition the two are combined element by element (IEEE 1800-2017 11.4.11).
+- **Verilog translated to VHDL, an instance's escaped names (#9728):** a port, a parameter or a module whose name VHDL cannot write
+  (`.\B[0] (b[0])`) is refused with its line, the message naming it and the module to rename it in; it was written as it is, which
+  does not compile.
+- **A qualified aggregate with several named choices (#9727):** in VHDL `std_logic_vector'(1 => a, 0 => b)` has its least
+  choice on the left, as the standard says and ISE's XST does, in the simulation, the synthesis and the translation to
+  Verilog; it had the greatest there, so a design written this way changes its result, in simulation and on the board, to
+  ISE's. The same choices given to a vector with no type mark, `d <= (1 => a, 0 => b)`, take the vector's own range, as before.
+- **The MCP's `grade` answers its report in Portuguese with `language: pt` (#9726):** the verdicts' names, the grader's messages and the
+  tests' titles, a submission's report and the class's `results` alike (`core/grade-text.js`). The verdicts' codes, the results' JSON, the
+  CSV, the page's console and the Classroom's issue are as they were.
+- **The C model of a part written (#9721):** part of an array's element (`m[i][3:0] <= v`, `m(i)(3 downto 0) <= v`), which
+  stopped it with an internal error, a part of a part, and a Verilog part-select of a variable position (`y[k +: 4] <= v`)
+  are modelled as the simulator writes them: only the bits inside the element, none with an index out of the array.
+  A VHDL slice whose bounds come from signals (`q(to_integer(k) + 3 downto to_integer(k)) <= v`) writes as many bits as
+  its bounds say, and a record's fields have each their own width: both gave wrong values.
+  Tests: `test/hdl-c.test.js`, the C compiled and compared with the simulator, in Verilog and VHDL.
+- **The Spartan-3E's I/O standards and drives checked before the placement (#9718):** an output at LVCMOS18, LVCMOS15 or LVCMOS12, a drive
+  of 16 mA at LVCMOS25, a PCI, SSTL or HSTL pin was refused by Generate Programming File only, by its pad. Place & Route refuses it at its
+  start when the run makes the bitstream, and gives a warning when it does not.
+- **`check_constraints` of a project with no constraints file yet (#9717):** it says that there is none and that I/O Pin Planning
+  (`pin_planning`) makes it, instead of "cannot be read"; a file given that is not in the project is said so.
+- **A Pico's `uart_putc` and `uart_puts` send what they are given (#9716):** `pico.h` sent a CR before each line feed, which the Pico
+  SDK does by default in its stdio only. `printf` does it itself now, and leaves a line feed after the program's own CR as it is.
+- **An Arduino's exercise's starter project (#9713)** is its sketch again: since the Arduinos list their languages (#9619), it was
+  made a `main.c`, which their build does not take, and a right solution graded with it got no points.
+- **The Cmod A7's Pmod JA's pins named as its silkscreen (#9712):** JA1–JA4 and JA7–JA10 on the bench and in Show inside, as
+  Digilent's constraints file; they were JA0–JA7.
+- **GP25 no pin of a Pico W nor of a Pico 2 W (#9711):** their GPIO25 is the wireless chip's chip select, their LED that
+  chip's; the bench offered it as one of their pins.
+- **The Basys 3's and the Nexys A7's Pmods' pins in their places (#9710):** the pins 1–6 were in the column by the edge and
+  the left edge's sockets had pin 1 at the top; Digilent's photos show the pins 1–6 in the other column and, on the left
+  edge, pin 1 at the bottom. A circuit saved before has its wires' ends moved with their pins as it is read, once (`pinout`,
+  written on the board's part). The `adc-xadc` example's bench is drawn again.
+- **The Tang Nano 9K's J7 pins of bank 3 at 1.8 V (#9709):** Sipeed's pinout diagram has the pins 79 to 86 in the bank its
+  LEDs and buttons are in, at 1.8 V; the board's description had the breadboard's display and VGA on them at 3.3 V. The
+  resources' I/O standards (LVCMOS18, a pin's own where its resource has both) and the bench's part follow each pin's bank.
+  The guide says which of the display's and the VGA's signals are at 1.8 V.
+- **VHDL's `-`, a value of its own (#9708):** `?=`, `?/=` and `std_match` took a `-` as a wildcard only in an operand that is
+  wholly a constant, and a constant's `X` as one too. A `-` of a signal, a variable, a slice, a concatenation, an aggregate
+  or a line read by textio is one now, and an `X` is none: `?=` gives `'X'` for it (`h ?= "1X0"`), unless another bit differs,
+  and `std_match` false. `'-' = 'X'` is false; an operator on a `-` gives an `X`, and so does a `-` driven beside another
+  driver, as IEEE 1164's tables say. `std_logic'image`, `to_string` and textio's `write` write it `-` (it was `X`), and
+  `write` an `L`, an `H` and a `W` as such.
+  The C model (View C Model) follows it. Tests: `test/lang-vhdl-match.test.js`, every pair of std_logic values against the
+  standard's tables, and `test/hdl-c.test.js`.
+- **The C model's x and z (#9703):** a comparison, an operation, a condition, an index or a shift amount on an x or a z has
+  no meaning in C: refused, with its line. A z is given as 0, as the model's header says of every unknown bit (it was 1).
+- **The C model's products and shifts (#9703):** those of 8 and 16-bit values are made in 64 bits: `g * g` of 16 bits
+  overflowed the `int` C promotes them to. Tests: `test/hdl-c.test.js`, the C compiled with the undefined-behaviour
+  sanitizer and compared with the simulator.
+- **A project's own chips in the server's flows (#9701):** a circuit holding a chip of a module of the project, or one of
+  its KiCad parts, no longer makes synthesis warn that the part is not in the library: the flows load the project's parts
+  before they make the circuits' HDL, as Check Circuit does.
+- **The types of VHDL's expressions, measured first (#9697):** Silinx takes some illegal VHDL with no message (`if v` of a
+  vector, `v + 1` with numeric_std alone, `a and b or c`, `to_integer(v)` of a `std_logic_vector`). A new pass,
+  `core/vhdl-types.js`, finds it: conditions, operators' operands, arguments, conversions, port and generic maps, choices,
+  indexes, ranges, aggregates' elements and assigned values, with the overloads of the packages a unit uses, in VHDL-93 and
+  VHDL-2008; what it does not know it says nothing about. `scripts/vhdl-types-measure.mjs` runs it on the examples, the test
+  designs, the corpora and the generated VHDL.
+- **The types of VHDL's expressions, in every check (#9697):** Check Syntax, the check as one types, a simulation's start,
+  the builds (a bench's devices' too), the labs, the grader, `silinx check` and `silinx sim`, and the MCP's `check_syntax`,
+  `simulate` and `run_process` refuse them, each file in its own standard: `if a then` of a `std_logic` is an error in
+  VHDL-93 and legal in VHDL-2008. `and` and `or` mixed and the conversion of a string literal are errors, as in ISE's XST,
+  and so is the conversion of an aggregate, `unsigned(('0', '1', '0', '1'))`, which is written `unsigned'(…)`. An index of what is no array (`e(0)` of a `std_logic`) is an error too.
+  The messages and their help are in English and Portuguese.
+- **The MCP's `run_process` checks the design first (#9697):** it runs Check Syntax before an FPGA's build, as the
+  interface's Synthesize and Implement do, and builds nothing when it has errors.
+- **`silinx check` and `silinx sim` give the design checks' errors too (#9697):** a signal driven twice, a missing
+  library, the types; they printed the compiler's and the elaboration's only.
+- **The guide and the specification brought up to the product (#9696):** a Zynq's processing system as it is now (its C
+  program compiled, the browser edition's by clang, run over JTAG by the local server, simulated with the programmable
+  logic; the DDR, a boot image, the programmable logic's interrupts and debugging still to come); multi-device projects in
+  every release; SystemVerilog's virtual interfaces and DPI-C simulated, `foreach` in a constraint; SystemVerilog among the
+  languages a Library circuit and the MCP's Preferred Language take; Try it in the device's row's menu and the toolbar, not
+  in the Processes; Web Serial in Chrome and Edge; the retired ISE style's menu and a stale count of board parts gone.
+- **The drawings with no HDL file are made in memory to any depth (#9695):** a chain of circuits or of schematics was made
+  four levels deep only, those above no part of the Parts panel's nor of the MCP's `circuit_parts` and `edit_circuit`; they
+  are now made level by level until nothing new appears, a cycle or a drawing with errors ending it, by one rule for the
+  page and the server (`core/drawing-rounds.js`).
+- **The parts' list reads the project's circuits once (#9695),** not once for each circuit with no port.
+- **The C model's `casez`, `casex` and `case?` (#9694):** their wildcards were read as ones or zeros, with no message
+  (`3'b1??` as `== 0x7`). The C now takes the branch the simulator takes: `?` and `z` match any value in `casez`, `x` too in
+  `casex`, in the items and in the expression, the first item that matches first; an item with an x or a z that is no
+  wildcard matches nothing, a plain `case`'s too. The MCP's `related_view` gives the same C.
+- **The C model's comparisons with an x, a z or a `-` (#9694):** VHDL's `?=`, `?/=` and `std_match` take a constant's `-` as
+  a wildcard; Verilog's `===` and `!==`, and VHDL's `=` and `/=`, find no value equal to one. What is known only at run time
+  is refused, with its line. Tests: `test/hdl-c.test.js`, the C compiled and compared with the simulator on every value.
+- **A qualified aggregate whose choices are ranges (#9693):** `std_logic_vector'(7 downto 0 => a(0))` as an operand or a
+  conversion's argument was refused ("cannot determine the type of the aggregate"): its width was found from single
+  literal choices only. It is its choices' span: ranges, generics and constants too (`N - 1 downto 0 => x`); a single
+  choice other than 0 (`std_logic_vector'(4 => x)`) is one bit, no longer five.
+- **A flip-flop's asynchronous controls translated from VHDL to Verilog (#9692):** the always block runs at the controls'
+  edges, so a load's data changed while it was held, and a control released while another was still held, were missed in
+  simulation. A second always block, on the process's own sensitivity list, follows them between `// synthesis
+  translate_off` and `translate_on`: the synthesis reads what it read. One control that gives a constant has none.
+- **The design checks and `translate_off` (#9692):** a process between `synthesis translate_off` and `translate_on` gives no
+  latch, multiple driver or assignment warning: it is not synthesized.
+- **`$unsigned` of one bit translated to VHDL (#9691):** `$unsigned(e)` was `unsigned((0 => e))`, a conversion of an
+  aggregate, which VHDL refuses ("cannot determine the type of the aggregate"); it is the qualified `unsigned'(0 => e)`, as
+  `$signed`'s is.
+- **A shift's amount and an index read on their own, as Verilog does (#9690):** `h + 1` was h's width in VHDL, its carry
+  lost; it is resized to the bits its greatest value has: `to_integer(resize(unsigned(h), 4) + 1)`. The same for the
+  other expressions Verilog reads on their own (a concatenation's parts, `$signed`'s argument, a condition), a
+  function's arguments (at their parameter's width), a `case`'s selector (at the widest choice's), and the two values
+  of a `?:` (at one width and one sign). `~^`, `~` and `-` of a bit or a literal set the bits up to their context's
+  width; a number shifted by a signal is a vector of that width; a signed literal with its first bit set is negative
+  (`8'shff` is -1); a condition beside a vector in `^` or `==` is refused, with its line.
+- **A `?:` whose last value is a condition (#9720):** `s ? e : (b && d)` lost `s` and `e`.
+- **A VHDL source translated to Verilog, each expression at its VHDL width and sign (#9688):** Verilog reads an operand at
+  its context's width, an integer at 32 bits, and one unsigned operand makes the whole expression unsigned; a cast
+  (`8'(a + 1) == 0`, `$signed({1'b0, i})`) is written where the value would change, and only there. `mod` of a value that
+  may be negative takes the divisor's sign, a signed `resize` to fewer bits keeps the sign, an integer of a few bits is
+  computed at 32. The parts' logic written in VHDL has its Verilog from the same translation. Tests:
+  `test/translate-widths.test.js` (values worked out by hand, random expressions against numeric_std's rules, Yosys).
+- **The translator's VHDL writer loaded with the first translation opened (#9688, #5093):** the page starts with the
+  Verilog one only, a circuit's chips' (`core/translate-source.js`): 3,640 → 3,604 KiB, the budget kept as it was.
+- **A Zynq's PS programs compiled with `-mno-unaligned-access` (#9686):** Silinx's startup leaves the MMU off, where the
+  architecture allows no unaligned access, and GCC and clang made some for a packed structure's fields. Both editions'
+  compilers take the option (`PS_CFLAGS`, `core/zynq-ps-compile.js`). The PS programs of uart-zynq and regs-zynq
+  compile to the same bytes as before with the browser edition's clang. Not tried on a board, nor with GCC.
+- **The netlist models' code and the quick fixes loaded on their first use (part of #9683):** the simulation of a model after
+  synthesis and the Silinx toolchain's Technology Schematic moved as they were from `web/js/viewers.js` to
+  `web/js/netlist-sources.js`, and the console loads `core/quickfix.js` with its first message of a source: 25 KiB less at the
+  page's start-up, back within its budget.
+- **A Zynq device alone on its bench (#9683):** its Implement builds the top Silinx writes (the PS, its register map's
+  registers, its EMIO lines, the module) with the Silinx toolchain, on the local server and in the browser edition;
+  Check Circuit says its PS's problems; Program, the reports and the timing read the new bitstream, `<module>_zynq.bit`. A project
+  that chose AMD Vivado is built by the Silinx toolchain when its device has a register map or EMIO lines, and its Toolchain list
+  is locked. The MCP server's `simulate` runs the bench of a device alone too (`top`: `bench.circ.json`).
+- Silinx HLS no longer reads the PS's program of a Zynq device whose other files are at its folder's root (`zybo/ps/main.c`
+  beside `zybo/counter.vhd`): Check Syntax and Implement warned of it.
+- **An integer beside a `float` in the C simulation (#9674):** rounded to `float` before the arithmetic and the comparisons
+  (`4294967295u == 4294967296.0f` is 1, `0.1f * 16777217` is 1677721.62), and a `long long` rounded once, not first to a double.
+- **`ALLOCATION` of a floating-point operation, by its operands' real types (#9673):** the type of every `math.h` function, `a++`,
+  `(b, a)`, a member function and a shared unit's result is known; an operation with an operand whose type is not known (a name
+  declared a `double` in one block and a `float` in another) is not given to a `float` unit: it is inlined, as without the pragma.
+- **A `float` or `double` converted to an integer wider than 32 bits, at its own width (#9672):** the hardware went through a 32-bit
+  conversion with no message (`(long long)5e9` gave 705032704). The soft-float library now makes the conversion for each
+  width a design uses (`toWide`, `core/c-softfloat.js`), C's integers and `ap_int` / `ap_uint` alike.
+- **A circuit's digital model: resistors and vector outputs (#9671, #9678):** what synthesis builds of a circuit reads a
+  series resistor as a wire from its driven side, a chain of them too (an LED behind one was never lit there), and a
+  resistor from the supply as a pull, as the simulation does; a module chip's vector output is a signal a bit, where one
+  name was declared for all of its bits.
+- **An FPGA device's HDL language changed whatever C is in its folder (#9670):** the change was refused, naming the PS's
+  program (`ps/main.c`) or a Silinx HLS source, as if they had to be in the new language. The PS's program is no HDL, and
+  Silinx HLS makes a C source in VHDL or in Verilog. A microcontroller's change is still refused when its sources cannot run in it.
+- **A Zynq alone with no module of its own (#9657):** Implement, Try it, its Design Summary, its reports and programming its board
+  work from the top Silinx writes, `<device>_zynq`, in the interface, in the browser edition and by the MCP; they asked for a
+  top module. A device named `cpu_` or `a__b`, on any bench, has a top VHDL accepts: `cpu_zynq`, `a_b_zynq`.
+- **A Zynq device with no module of its own (part of #9657):** with a PS program and EMIO lines, its PL is the top Silinx writes,
+  `<device>_zynq`, with the PS7, the lines and its PL function, if any, in VHDL and in Verilog; its constraints are its lines'.
+- **The synthesis's refusals in Portuguese (#9654):** every reason the Silinx toolchain's synthesis refuses a design with
+  ("a process with waits cannot be synthesized (line 4)") has its Portuguese, its names, numbers and keywords kept; the
+  console's line that carries it (`ERROR:Silinx - synthesis failed: …`), its entry of the Errors tab, the process's result
+  and a bench's device's line are drawn in the interface's language, Yosys's own errors as it wrote them. A new refusal
+  with no translation fails a test.
+- Cyclone V: Place & Route said of a port with no pin that nextpnr places it anywhere, then nextpnr-mistral stopped on it, naming its
+  buffer. It is now an error before nextpnr-mistral runs, naming every port with no pin, the ones the design does not use too
+  (nextpnr-mistral stops on those as well), and saying to give each its pin in the QSF or I/O Pin Planning (#9652).
+- **Contributions from outside are issues (#9651):** bug reports, ideas and proposed corrections, described or linked in
+  the issue; only the project's collaborators (and Dependabot) open pull requests. CONTRIBUTING.md, ONBOARDING.md,
+  SECURITY.md and the history say so. `external-reports.yml` no longer runs on `pull_request_target`, which GitHub blocks on a
+  public repository by default: every run of it failed at its start; a comment from outside on a pull request is still
+  noticed. A test keeps that event out of every workflow.
+- **The ESP32's `sys.stdin` whatever its interfaces (#9643):** the console's `sys.stdin` and `select.poll` were given only to
+  an ESP32 with a network (#9038). Every ESP32 board has them now, the DevKitC, the C3 and the S3; `input()` is unchanged.
+- **A pin the program drives reads what it drives (#9642):** the bench holds a UART's RX at 1 from outside (idle, or its USB
+  serial port's), and the scheduler's adapter of a node of the contract (`NodeEngine`, `core/bench-contract.js`) said that
+  1 for good, whatever the program drove on the pin. It asks the node now; a pin the node only pulls up or down still
+  reads what reaches it. The Picos, the Explorer 16/32, the STM32 and the MSP430 boards were wrong; the Arduinos, the
+  ESP32s and the micro:bit were right.
+- **A Pico's pin driven to the level it was pulled to is said (#9642):** its reset pulls its pins down, so driving one to 0
+  was no change, and the bench went on drawing the 1 the pin was held at. Both engines (the Pico's, the Pico 2's) report it
+  for a pin held from outside.
+- **A VHDL report or assert message that compares a vector with concatenated literals (#9640):** `report boolean'image(v =
+  "1" & "0")` said false for an equal vector, and a logic or arithmetic operator on such literals there stopped the simulation;
+  they are a vector there now, as in the rest of the code, and text beside a string.
+- **A VHDL string compared with a literal of std_logic characters (#9637):** `if s = "10"` was false for the string
+  `"10"`, the literal taken as a logic vector; also inside a function or a procedure given such a literal. It is compared
+  as text now, in the simulation and in the elaboration of a generic.
+- **A Raspberry Pi Pico's times on the bench the same whatever the bench's windows (#9631):** a byte received on its UART
+  was given to its program at the end of the window the bench ran it in, up to 100 µs late, and a core asleep could wake up
+  to a cycle late; so the same run changed its pins at other times when only the windows' width changed (the
+  `uart-fpga-pico` example's LED by up to 1.3 µs). Each byte is now given as its last bit is read and a sleep ends at its
+  alarm, in C, MicroPython and CircuitPython.
+- **A pull request that changes a family's flow runs the MCP tests of that flow (#9628):** a change to a module of the
+  Silinx toolchain that is one family's (`open-flow-gowin.js`) selects the `test/mcp*.test.js` that run a process of the
+  flow on one of the family's boards, as it selects the examples' tests of those boards. The MCP tests reach the module
+  through the server, by no import, and a change of the Gowin's synthesis had broken two of them unseen.
+- **Two tests of the Gowin's blinky follow its netlist with no wide-LUT multiplexers (#9625, #9541):** its models'
+  cells on the Tang Nano 9K (233 and 257), its utilization with no MUX2_LUT5, the sinks of nextpnr's dedicated-routing
+  warnings and its critical path, all in the prescaler.
+- **An Arduino's languages are C and C++ (#9619):** an Uno's or a Nano's MicroPython is refused as another board's
+  language is, by its Properties and by the MCP's `edit_circuit`. On a bench that has it already, nothing is changed:
+  Check Bench gives an error, and the build plan says it is not buildable, where it said it was programmed over a REPL
+  the board has not.
+- **A processor's breakpoint on the bench changed the resumed run (#9617, #5497):** the stopped processor waits up to
+  1 µs behind the bench's time, and its cables' changes were delivered to it before it caught up, so early by as much; in
+  a short loop it fell further behind at each stop (the `uart-avr` example stopped in `loop:`: 8 of its 68 signals
+  differed). It now catches up first (`core/bench-sim.js`), and a stimulus's step due at the stop is set after it. Two
+  processors that stopped in one window: only the first one's stop was taken, the second stayed stopped to the run's end;
+  each has its stop now. Tests on benches of two devices for the Arduino, the ESP32, the micro:bit, the Pico (CircuitPython
+  and C), the PIC24, the STM32 and the MSP430: every signal as with no stop.
+- **Issues and pull requests from outside reach the maintainer (#9616):** a workflow (`external-reports.yml`) gives
+  what somebody outside opens (neither the repository's owner nor a bot) the label `external` and assigns it to the
+  owner, whom GitHub then notifies, on the phone too; a comment from outside on an issue not assigned to the owner yet
+  does the same. It comments nothing, checks out and runs nothing of a pull request, and can be run by hand on a number.
+- **The outputs of a Cyclone V PLL the Silinx toolchain routes (#9614):** four from the DE10-Nano's `clk` (PIN_V11) and
+  `fpga_clk3_50` (PIN_E11), eight from `fpga_clk2_50` (PIN_Y13), of the nine Quartus Prime takes. The Clocking Wizard and the MCP's
+  `clock_manager` say which clock to connect above four and refuse nine, when the project's toolchain is Silinx's; Place & Route
+  stops before it starts when more are used than the reference's pin takes, naming the PLL, the pin and the number, where
+  nextpnr-mistral said only "no FPLL left with clock buffers for its outputs".
+- **An FPGA device's Implement in Portuguese (#9611):** why it is refused or failed, and its lines, in both editions: no such
+  FPGA on the bench, one already running, a module that does not elaborate, the toolchain's failure, a Zynq's register map and
+  its module's ports, a Library drawing made in the device's language, a run cancelled. A test reads these texts from the
+  code: a new one with no Portuguese fails.
+- **Build All's refusals in Portuguese (#9610):** a device that is not on the bench (`no device '…' to build on the bench of
+  '…'`) and a processor with no program in its folder are now said in Portuguese too.
+- **An `always` on a named event waits for its trigger (#9609):** `always @(e)` ran once at time 0 though nothing had
+  triggered `e`; a sensitivity list with a named event, alone or with signals (`always @(e or s)`), now waits first, as
+  one with an edge. A list of signals alone runs at the start as before. Synthesis and the compiled simulator, which read
+  such a block as combinational logic, refuse it by the event's name.
+- **The user guide's gain of Optimization Speed (#9606):** 5 to 8 % over Fast on the iCE40, the ECP5 and the Gowin, the Gowin's
+  measured again with its new synthesis (5.2 %; it said 6 to 8 %).
+- **Try it of an STM32's C function or assembly routine on the local server (#9603):** the code editor's Try it could
+  not load clang ("Failed to fetch dynamically imported module"): it looked for it where only the browser edition has
+  it. The page now reads it from the server, the installed package or the copy the server downloads once for its own
+  builds.
+- **A Raspberry Pi Pico's SysTick on the bench: its first interrupt a whole period after it is enabled (#9600):** it came
+  at once, as rp2040js counts it, in a C program and in MicroPython and CircuitPython. SysTick is now the Cortex-M0+'s
+  counter (`core/rp2040-systick.js`): its reload loaded at the clock after 0, a new reload taken when it is next loaded, a
+  write to its current value clearing it and COUNTFLAG with no interrupt, its value kept while it is disabled. It still
+  counts `clk_sys`'s cycles whatever its CLKSOURCE says.
+- **The tests' fake editor and fake browser opener write their log whole (#9593):** in a file apart, then renamed. The tests
+  read it as soon as it exists, and once in a pull request's check read it still empty.
+- **The side panel's tab after a build (#9591):** Build All, a processor's Build and the other commands that write the
+  bench open its document again, which brought the Design tab forward as if the user had chosen it. The tab in front now
+  stays; the bench's document chosen by the user brings the Design tab forward as before.
+- **The bench's error texts in Portuguese (#9590):** why a System document (`.sys.json`) was not made a bench, each reason when
+  there are several, a part no longer in the circuit, and the implementation of a project with no device on its bench. The
+  test of the bench's texts reads five more modules, so that a new text there with no Portuguese fails.
+- **A zero-delay loop in Verilog stopped (#9586):** continuous and blocking assignments that wake each other for ever
+  (`assign a = en & ~b; assign b = a;`) never ended the time step: their writes start no delta cycle, the only thing the delta
+  cycle limit counted. The rounds of processes woken in one delta cycle now have a limit too, 1,000,000 (a hundred times
+  the delta cycles', so that a long chain of gates or a test bench's many messages at one time are no loop), with the same
+  error: `delta cycle limit (1000000) exceeded at 5 ns: combinational loop?`. An exercise's submission with such a loop is
+  graded Time Limit Exceeded by it. VHDL's loops and those of non-blocking assignments stop after 10,000 delta cycles, as before.
+- **The iCE40's boards in a module of their own (#9580):** `core/boards-ice40.js`, out of `core/boards.js`, which was at the
+  limit of 1000 lines and still exports what moved. No change of behaviour.
+- **The old names of the bench's modules removed (#9578):** the 110 modules renamed in #7926 (`core/system-doc.js`, now
+  `core/bench-doc.js`, and the others of `core/`, `server/` and `web/js/`) were kept for one release as re-exports, which
+  nothing imports any more. A repository-wide test checks that every module imported by its path exists.
+- **ELK loaded at its first use (#9577, the audit's C8, #9330):** the local server's page no longer loads `elk.bundled.js` with
+  every start. Convert to Schematic, a circuit's schematic, the RTL and Technology Schematics and Rearrange Schematic wait for
+  it (`web/js/elk.js`), and draw what they drew before. The standalone Silinx.html has it inside, as before. The start-up
+  budget's test counts the scripts of `index.html` too, so that a library put back there fails it.
+- **The site's page without ELK (#9577):** the published site's page loads ELK from its assets
+  (`assets/vendor/elk/<its version>/`, checked by its SHA-256) at the first drawing that needs it. The site's service worker
+  downloads it when it is installed and keeps it with the page, so a first drawing can be made offline; an update with the same
+  ELK does not download it again. The downloaded Silinx.html, which has no server to ask, keeps it inside.
+- **A drawing's constants below 0 and its large shift amounts in the generated HDL (#9575):** a value of a drawing has no
+  sign; `(N - 5) < 3` with a generic N = 1 was compared with one in the VHDL and in the Verilog (`$unsigned` now), and so was
+  `(3 >> k) - 5 < 3` in the Verilog, in a state diagram too. An amount of 2^31 or more (a wide register's, `m - 1` of m = 0)
+  did not fit the VHDL's `integer`: it shifts everything out now, as in the drawing. The other expressions' HDL is as it
+  was, and the new one is read back as the same chart. Test: drawing-constants-shifts.
+- **The Library modules in the build plan (#9572):** the modules a device lists are among its plan's sources and in its
+  build's record, on the local server and in the browser edition. A processor's record had them and its plan did not ("lib/…
+  was removed since its last build", after every build); an FPGA device had them in neither, so an edit left its bitstream
+  "up to date". An FPGA device that lists Library modules, built before this change, is built once more.
+- **VHDL's shifts and rotations by any amount in the synthesis (#9560, #9561):** rotations by a variable amount, shifts by a
+  negative constant and those of a `bit_vector` were refused; a variable amount below 0 gave zeros in the circuit, with no
+  message, where the simulation shifts the other way. Test: synth-shifts.
+- **The bits of a register beside a multiplier's DSP start at 0 as written, on the 7-series and the Spartan-6 (#9553):**
+  when a DSP takes some of a register's bits, those left in flip-flops keep their initial value 0. They had lost it: one
+  loaded with a constant 1 was 1 from the start, before the first clock edge. The DSPs take the same registers as before, and
+  the twelve examples' netlists are the same, byte for byte. Test: synth-dsp.
+- **adepttool's USB endpoints taken from the board (#9550):** the patch Silinx applies to adepttool had it use the
+  Basys2's endpoint numbers on every Digilent board. It now reads them from the board's USB descriptor and refuses a board
+  with others before any command is sent, with a message that names them, in English and in Portuguese. An adepttool
+  installed before still works with a Basys2; with another board, Silinx warns that it must be installed again. The Basys2's
+  USB traffic is unchanged.
+- **The GitHub back end's record named from the workspace's real folder (#9546):** it was named from the folder as given, so
+  that the same project reached the other way was "not in a git repository", its Commit and Push refused. A record kept under
+  the old name is read still, and moved to the new one; of two, the last written is kept (`server/git-github.js`).
+- **The files a Git command changed said with its name (#9544):** "Changed by Pull from GitHub: …", "Changed by Switch Branch:
+  …" and "Changed by Merge Branch: …", in English and in Portuguese, in the local server and in the browser edition; the lines
+  of a document reloaded or closed and the question *File Changed on Disk* too. What another program changes at the same
+  moment is still said as changed outside Silinx.
+- **The reasons given when a tool is not found, in Portuguese (#9542):** in Toolchain Settings (with how to set the tool up), in a
+  process's lines, in the Errors tab and in why a process failed. What a tool itself says stays as it wrote it, and the MCP's
+  lines stay in English. A test reads these messages from the code, so a new one with no Portuguese fails.
+- **The Gowin's synthesis no longer uses the wide-LUT multiplexers (#9541):** wide functions are made of LUT4s, at every
+  Optimization. Most examples are faster; vga is slower (its 25 MHz still met), as is a design whose slowest path is a
+  very wide multiplexer. stopwatch, too big for the Tang Nano 1K's GW1NZ-1 before, is built for it.
+- **The Clocking Wizard in Portuguese (#9540):** the summary's outputs and the plan's notes (the VCO's frequency and range, the
+  phase shift, the input divided by 2) are in Portuguese, on its last page and under its outputs, on every clock manager.
+- **Try it takes the design once the project is read (#9537):** started while the page read the project again (a file
+  changed outside Silinx a moment before), it noted the design with its sources read and its drawings' HDL not made yet,
+  took the rest for a change and ran again ("the design changed: run again."), its switches and buttons as at reset. It
+  now waits for the reload, as it starts and before it says that the design changed; a real change still runs again.
+- **Optimization Speed tries several seeds on the iCE40, the ECP5 and the Gowin (#9536):** Place & Route runs nextpnr with ten
+  seeds (four for a design of over 2000 cells, two over 8000) and keeps the fastest routed design, the console and the
+  timing report giving each seed's frequency. Fast and Area are unchanged.
+- **The UI tests of New Project's summary (#9533)** expect it in the interface's language, Portuguese too, since it is translated
+  (#9399): three of them failed on main, still reading it in English.
+- **An editor's change of a drawing over another program's (#9532):** the owner's side wrote the shared drawing without
+  reading its file, so a change just made on the disk was lost, unsaid. It reads the file first now, and merges the two by
+  the drawing's objects; where both changed the same field, the disk's drawing stays, the editor's is kept whole in
+  `<name>.late.<ext>`, and it is said. A read of the folder that ends just before the write no longer puts the disk's
+  drawing over the editor's change. `share_project` does the same.
+- **The scan for release switches runs on every pull request (#9527):** the test that no build's channel nor release switch
+  is left in the sources is a file of its own, `test/release-switches.test.js`, among the repository-wide ones.
+- **A Worker's late wake-up taken for a new command (#9525):** the scheduler's wake-up of a command, coming after the
+  Worker had answered it, made the Worker take the same command again and write an empty answer over the one not read
+  yet: the pin changes of that window were lost. `core/esp32-link.js` now waits until the command's number changes.
+- **An answer missed until the time limit (#9525):** an answer that came between the scheduler's two looks at its number
+  was waited for up to 30 s, the simulation still meanwhile, then read. It looks once a turn now.
+- **The test of an answer that comes just as the scheduler looks for it (#9525):** the engine's Worker holds each
+  answer until the scheduler has looked for it, so that the order it checks is certain on a machine where the Worker
+  answers first (CI's Windows run found two looks of three).
+- **Browser edition: a file deleted by Pull from GitHub stayed open, said as changed (#9524):** it is said deleted and its
+  document closed, as in the server editions (`web/js/git.js` `rereadFiles`, shared with Switch Branch… and Merge
+  Branch…); one with typing not saved yet asks which to keep.
+- **Browser edition: a file edited and saved while a pull, a switch or a merge downloads GitHub's files (#9524):** the
+  command wrote or deleted it over the edit. The files are compared again after the download (`core/git-rest.js`): one
+  edited meanwhile is a conflict, and nothing is pulled. Tests: `test/git-rest.test.js`, `test/ui/git-browser.test.js`.
+- **Optimization Maximum's limit is five minutes (#9522):** two left a design of over 2000 cells few seeds more than
+  Speed's. On three processors of 2300 to 5600 cells it is about 1.7 % faster than Speed, against 0.7 % in two minutes.
+- **Optimization Maximum (#9522):** beside Fast, Area and Speed, on the iCE40, the ECP5 and the Gowin: Speed's synthesis,
+  and Place & Route with up to 40 of nextpnr's seeds within five minutes, never fewer than Speed's. Saved as `impl.maximum`
+  with Speed's properties, so an earlier Silinx, ISE and another device read it as Speed; the MCP tool
+  `set_process_properties` takes `optimization: maximum`.
+- **Research: the critical path's windows and swaps against more seeds in the same time (#9521):** in a minute on
+  eleven examples, swaps routed by nextpnr give +0.2 % on the iCE40, -0.4 % on the ECP5 and -0.7 % on the Gowin
+  against seeds alone, and exact windows -0.5 % on the iCE40: the toolchain stays as it is. The scripts
+  (`critical-swaps.mjs`, `critical-swaps-families.mjs`), their tests, and the optimality-gaps report's placement section.
+- **The test of the bench's name (#9518)** takes "em assembly", in Portuguese, as the assembly language, as "in assembly" in English:
+  it refused a correct message of a device's build. An "Assembly" that is a bench is still refused.
+- **A pull request's check runs every quick test that reads the sources by folder (#9518):** 23 test files more in `REPO_WIDE`
+  (`scripts/related-tests.mjs`), about 12 s in all. A change of a file they read did not select them, and what they refuse
+  reached main.
+- **An editor's change over another program's (#9516):** the owner's side wrote the shared text of the file whole,
+  without the change just made on the disk when it had not read it yet. It reads the file first now, and merges the two
+  by their lines; where both changed the same lines, the disk's text stays, the editor's is kept in
+  `<name>.late.<ext>`, and it is said. An editor's rename of a file keeps the other program's change too. After Load from
+  Disk, an editor's line that came while the file was read is in the documents as on the disk. `share_project` does the same.
+- **Only a shared file is deleted by an editor (#9515).** The owner's side did not check, before it deleted a file for an
+  editor, that the file is one the owner shares: that check was missing, and is made now, in the page and in
+  `share_project`. Another file of the project's folder stays where it is, and the owner is told, in the console or
+  `share_project`'s status.
+- **The tests' timings no longer take a runner's speed for their files' weight (#9513):** `scripts/update-test-timings.mjs`
+  corrects each part's times by the median of its files' times over those of before, back to the run's own factor (the
+  median of its parts'), so a change that makes every file slower still shows; it prints the factors.
+- **CI: the UI tests in eight parts (#9511):** one of the seven reached its step's 40 minutes on 2026-12-22; eight are about
+  31 minutes each. A test says when the parts are again too long for the step.
+- **A second change made while the editor's version is being saved is not lost (#9497).** After *Keep the Editor's* in *File
+  Changed on Disk*, the save wrote over whatever the file held by then: a source, a drawing, a bench of devices. It writes
+  over the version the question was about; a newer one, a file deleted since or made again is asked about in its turn.
+- **"Process failed: …" in Portuguese (#9493):** Implement Design, Synthesize, Generate Programming File, a bench's
+  Implement and Program, Identify and a Zynq's PS programs still said it in English. Every process says it by one function
+  now, a run's `failed()` (`web/js/console.js`), and Silinx's own reasons are translated (the step that failed, the devices
+  not programmed, a PS program that did not compile or start); a tool's message stays as the tool wrote it. "Process
+  stopped by the user." is said the same way (`stopped()`). Identify's failure with no reason of its own lists no entry
+  in the Errors tab, as the other processes'.
+- **SSim's Run All and Step leave out what will do nothing (#9492):** a transaction its driver deleted, a `wait … for`'s
+  timeout after its event came, a thread's delay after `disable fork`. A clock stopped at 100 ns by its enable ends the run
+  at 100 ns, not at 105 ns, its next edge's time. The waves, the VCD and the coverage are as before.
+- **The owner's typing and a read of the folder (#9491):** told that the folder changed, the owner's page put every file
+  of the disk into the shared document, over the text just typed and not saved yet. A file whose editor has such text is
+  left as it is now, the others published. The same file written by another program: which version to keep is asked, as
+  in a project not shared; what an editor writes meanwhile is kept with either answer, or said when it is in the same
+  lines as the disk's.
+- **A save of the owner's and a read of the folder at once (#9489):** the read, which could have the save's older text,
+  was put into the shared document over an editor's change, and the owner's next save wrote it on the disk. The queue of
+  the editors' changes (`core/collab-files.js` `editQueue`) now knows the owner's saves (`own()`): no read is published
+  while one is on its way, nor one begun before its end; the folder is read again after it. The same for an editor's
+  change of a drawing, taken back when it changed no HDL (a state moved).
+- **Tests (#9487):** the Parts panel's Boards and Chips are compared with the parts' own lists, by name, instead of a count that each new
+  board put out of date.
+- **The Portuguese of the Move messages takes linear time on any line (#9482):** two patterns took quadratic time on a line
+  of thousands of modules with no full stop at its end; the test compares two lengths, not a time with a limit.
+- **Tests (#9481):** the list of the constraints formats that keep attributes of their own (LPF, PDC, CST, CCF, `nextpnr-ports.js`) is a
+  subset on purpose in `test/constraints-ext-lists.test.js`, and a test checks it is all of them; every pull request runs that file now
+  (`REPO_WIDE`).
+- **The shared project's latency test counts the hops (#9479):** a relay takes one more than p2p, told by the delay's holds
+  that followed one another, not by comparing two times measured at two moments, which a loaded machine turned round.
+- **The release zip's test reads the list of the downloaded packages (#9478):** it kept a copy of its own, which lacked the
+  Lattice Nexus's nextpnr, and failed in the full CI only; the list is now `scripts/downloaded-packages.mjs`'s alone.
+- **`server/projects.js` split (#9476):** making a project (New Project, an example's copy, the MCP server's) and writing its
+  board's constraints and generics are in a module of their own, `server/project-create.js`; nothing changes for users.
+- **The bench written with the project's save is this page's own write (#9474):** a single device's settings (its top, its
+  constraints file, its language) are kept on its bench, so saving the project writes `bench.circ.json` too. Since #9329
+  the open bench's next save took that for another program's change: "bench.circ.json could not be saved" and "File
+  Changed on Disk", as after two changes of the device's language. The save now says which text it wrote over and which it
+  wrote (the local server and the browser edition alike), and the bench's save waits for the project's. Another program's
+  change, even between two of the page's own, is still asked about.
+- **A core change selects the tests that reach it through a page module's wrapper (#9472):** `core/constraints-check.js` now
+  selects `test/constraints-format.test.js`, which imports `web/js/constraints-format.js`, whose functions only call it.
+- **A Git command refused because Silinx was reading the status (#9470):** the status the page reads by itself took git's
+  `.git/index.lock`, so a commit, a merge or a switch chosen at that moment stopped with "Unable to create
+  '…/index.lock': File exists"; Silinx's git now takes no optional lock (`GIT_OPTIONAL_LOCKS=0`, `server/git.js`). Test:
+  `test/git.test.js`.
+- **Check Constraints (#9469):** a PCF's `set_io` on a whole bus or a pattern (`led`, `led[*]`) says again that the top has no such port, as
+  nextpnr-ice40 takes only each bit's name.
+- **Open documents left on the previous branch's content after Switch Branch… and Merge Branch… (#9468):** the server took
+  their writes for the page's own and did not tell it (`server/server.js` `TOLD`); told now, as a pull's: an open document
+  with no changes of its own reads its file again, with no question at its next edit. In the browser edition, the document
+  of a file the branch does not have is closed. In a project shared live, the editors' documents follow too. Tests:
+  `test/project-watch.test.js`, `test/ui/git-branch.test.js`, `test/ui/git-browser.test.js`,
+  `test/ui/git-branch-shared.test.js` (shared live).
+- **The tests of a bench's refused chips follow traffic-circuit's new bench (#9465):** its 7474 (#9276) is U2, so the chip they
+  add is U3, and the bench settles at 20 ns. Tests only.
+- **A single device's Build in Portuguese (#9463):** Silinx's own lines (its program, its firmware, its memory, its
+  failure, a Python device's check, a micro:bit's `.hex`, its Library modules and its drawings' pins) and the process's
+  name, in the local server's build and in the browser edition's (`web/js/bench-firmware-ui.js`,
+  `web/js/i18n-build.js`). The line that names the devices that
+  failed too, Build All's as well. The compilers' own messages stay as they wrote them.
+- **traffic-circuit's and lock-circuit's notes describe their own projects (#9457):** the notes of their drawings were the
+  FPGA versions'. The crossing's state diagram gave its phases 5, 2, 1 and 3 seconds, not the 4 each lasts here, and named
+  `timer.vhd` and a board's button and switch; the lock's named the C function of its penalty (here a constant, 3 seconds)
+  and a board's clock. Test: the notes name only files of their project, no board, and its times.
+- **The corpora and the compilers' tests that no workflow ran (#9451, #9444):** the nightly takes the committed schematics
+  to a bitstream on each Spartan-3E (their other stages are unit tests), the public Petri nets, and the HLS corpus, in
+  four parts, when the HLS or the simulator changed; the ISE runner's compiler tests take New Source's PIC24 programs and
+  the server's builds by the real XC16 and arm-none-eabi-gcc.
+- **The HLS corpus runs in parts (#9451):** `npm run test:hls -- --shard 1/4` runs the first of four parts of its designs, so
+  that they can run in parallel; the parts cover every design once.
+- **Three unit tests no longer depend on a timer being on time (#9449):** the interval held while not seen and the automatic
+  versions run on node's mock timers, and the relay's limits wait for its count of connections.
+- **Documentation brought up to date (#9447):** the user guide's page on AI assistants names every tool of the MCP server
+  (`set_project_properties`, `new_part`, `edit_part`, `part_info`, `copy_module` and `format_file` were missing), and a test
+  checks it; TOOLCHAIN.md says the GateMate is a family of the Silinx toolchain; NOTICE credits SparkFun's KiCad libraries.
+- **A page script split out of an editor selects a UI test (#9446):** a changed page script with no UI test of its name
+  selects the nearest by name (`petri-pointer.js`: `test/ui/petri.test.js`); 123 of the 271 page scripts that selected none
+  now select one (37 of the others are the label files, checked by a unit test).
+- **A renamed file's old name selects its tests (#9445):** `scripts/related-tests.mjs` counts a renamed file as changed under
+  both its names, so a test that still imports or names the old one runs before the merge.
+- **The real compilers' tests that never ran (#9444):** New Source's C program for a PIC24 and the server's build of a C
+  program are tested with Silinx's XC16 everywhere, and with Microchip's when asked for; the first one failed, its
+  program linked with the example's own. The STM32 build's test can use arm-none-eabi-gcc's Docker image.
+- **The diagram corpus's synthesis runs with the unit tests (#9443):** the ten state machines' netlists by Yosys, against
+  their HDL and the cells recorded (`test/diagram-corpus-synth.test.js`, from `npm run test:diagrams`, which no workflow
+  ran). The cells are recorded again: since October no machine's netlist became larger or slower, and five are better
+  (a combination lock's 34 slices are 18).
+- **A condition written in a notation (#9438):** `&`, `|` and `~` on more than a bit are written as themselves; they came out
+  as the logical AND, OR and NOT (in Verilog's notation, `&&`, `||` and `!` as the bitwise ones). On signals of one bit the
+  notation's signs as before.
+- **An AND in an XOR (#9441)** is written in parentheses, `(a.b) ⊕ c`: without them it read back as `a.(b ⊕ c)`.
+- **The VHDL of a state diagram or an ASM chart (#9439):** `~4'd1` and `4'd9 + 4'd9` are worked out at the width of what they
+  are combined or compared with, as in the Verilog and in Try it.
+- **A VHDL module made a drawing (#9440):** a comparison in an `xor`, `((not c) = "000") xor (a = '1')`, keeps its literal's
+  width.
+- **The MCP's `write_file` over a file changed since the assistant read it (#9426):** it replaced the file whatever was in
+  it, and answered "Wrote" as if nothing had happened. It now writes only over the text this MCP session last read or
+  wrote (`server/mcp-known.js`); a file there already that it never read is refused too. A new file and the same text
+  pass, and what the assistant's own other tools write makes no refusal. `import_source` with `replace` and a PNML net's
+  import have the same rule.
+- **`read_file` gives a long file in parts (#9426):** its answer says where the next part starts (`start`), where it only said
+  how many characters were left out. `write_file` takes a long file once the assistant has read it to its end.
+- **A multiplier's register that starts at a value other than 0, on the 7-series and the Spartan-6 (#9416):** the
+  synthesis no longer stops ("Assert `it->second[i] == State::S0 …' failed", in Yosys's `xilinx_dsp.cc`): the register
+  stays in flip-flops, its initial value kept, and the multiplier in its DSP. Any of the DSP's registers
+  (A, B, C, D, AD, M, P) did it when the bit that starts at 1 was not among those the DSP takes: a 32-bit product, on three
+  DSPs, or a register wider than the product. The other designs' netlists are the same, byte for byte (the twelve examples).
+- **A multiplier's output register reset to a value other than 0 (#9551):** its bits reset to 1 are flip-flops; it was
+  packed into the DSP, whose reset gives 0, with no message.
+- **The DSP48E1's simulation model (#9552):** its registers take their inputs on the clock's rising edge; they did on the
+  falling one, a clock early in a post-synthesis simulation when a flip-flop feeds them. Tests: synth-dsp, unisim-xc7.
+- **XDC (#9400):** a command Silinx does not read is a warning of Place & Route quoting it (it vanished); a `set_property -dict` with a
+  property it does not know keeps the others, the pin among them; a line ending in a backslash goes on in the next.
+- **Nexus, `ldc_set_port` (#9401):** DRIVE, OPENDRAIN and the other keys nextpnr-nexus does not write are warnings, port by port.
+- **Nexus, two clocks (#9402):** each is judged against its own period, not the fastest one asked.
+- **UCF, PERIOD (#9403):** one with an INPUT_JITTER, a PRIORITY or a HIGH / LOW time in ns is read (it was lost, and the log said 0 PERIOD
+  constraints); the jitter, which the timing analysis does not count, and a PERIOD derived from another are warnings of Translate.
+- **Nexus, Gowin, GateMate (#9404):** a clock on a name that is no port of the design is a warning, and constrains nothing.
+- **7-series (#9405):** one pin given to several ports is an error naming the pin and the ports.
+- **I/O Pin Planning (#9401):** no DRIVE is offered on the Nexus boards.
+- **Check Constraints (#9403):** a PERIOD with a HIGH or LOW time in ns is no longer "invalid".
+- **The interface in Portuguese (#9399):** the last page of every wizard (New Project, state diagram, ASM chart, Petri net,
+  circuit, module, schematic, Boolean algebra, test bench, Block Memory, Clocking, XADC) was in English, as were messages made
+  from pieces: Configure Target Device's, the test bench wizard's hints, a real board's serial terminal, Run to Cursor, the call
+  stack, a file changed on disk, what is generated from a drawing… Some were half translated ("Simular a Bancada: the project
+  has no device on its bench").
+- **One word for the browser** in Portuguese, "navegador": some twenty messages said "browser".
+- **A test finds them** (`test/web-i18n-made.test.js`): it reads the templates, the joined strings and the choices, which the
+  scan of plain strings did not, and refuses an English word left in a translation.
+- **The panes from the keyboard (#9398):** the process trees (Implementation, Simulate) take the keys of the Design tree
+  (↑ ↓, → ←, Enter, Shift+F10) and say their states to a screen reader; the Errors and Warnings tabs are reached by Tab,
+  their messages gone through by ↑ ↓, Home and End and opened by Enter, each one's explanation, fixes and button by Tab; the
+  side panel's and the messages' dividers move by the arrows, 10 px a key, their size said. A pane drawn again keeps the
+  focus. The selected row of a tree that has the keyboard is outlined in the interface's colour (it was white on pale).
+- **Build All on a micro:bit (#9397):** `server/bench-build-all.js` took a micro:bit for an Arduino ("no sketch in its
+  folder"), though the plan said its `.hex` was to be built; it now goes through its own Build's `pythonOne`
+  (`server/avr-compile.js`), the MCP's `run_process` build the same. Test: `test/mcp-microbit-hex.test.js`.
+- **Two missing tests (#9396):** a bench save refused because its change cannot be planned (still to save, a process does not
+  start, closing asks), and programming when the list of USB devices is not read: the user's own command's, refused with why;
+  the system's own, programming goes on.
+- **The Explorer 16/32's serial port (#9395):** the board is two USB devices, its PKOB4 programmer and its MCP2221A USB-UART:
+  the local server's `serial_terminal` takes the second one's port, refused and said when none is connected, or when several,
+  or two boards of the bench, leave it unknown. In the browser, **Real Board…** offers that port alone, not every Microchip
+  device's.
+- **A Blue Pill's Real Board…** offers every serial port, as an FPGA board's: only its ST-Link, which has none, was offered.
+- **Commands that rewrite a drawing's file write over its text as it is on the disk (#9394):** a device's Set / Unset as Top
+  Module, its Delete and its Change… (an FPGA's, a processor board's), I/O Pin Planning's file recorded on the bench and the
+  browser edition's Build, which sets a device's firmware, wrote the bench from the copy the page held: a change another
+  program had just made was lost. They read it again now; Delete and Change… are refused, saying so, when the device is not
+  there any more or is another one.
+- **What Silinx puts right itself as it reads a project (#9394)** (a drawing's link to its HDL file made or removed, the old
+  pins of a bench moved into its constraints files) leaves a drawing changed meanwhile as it is, for the next reading, or
+  keeps the change.
+- **The ATmega328P's watchdog (#9393):** its ten time-outs, its timed change sequence, `wdr`, and its interrupt, reset and
+  interrupt-then-reset modes, running in every sleep mode, as the datasheet describes them. Its reset puts the I/O
+  registers, the peripherals and the pins back as at the start, keeps the SRAM and the EEPROM, and starts the program
+  again after the board's 65 ms. On an Uno and a Nano the program then finds MCUSR at 0 and the watchdog off, as their
+  bootloader (Optiboot) leaves them after any reset; on an ATmega328P chip on its own, WDRF set (PORF at power-on) and the
+  watchdog on at 16 ms. The warning that it was not modelled is gone; one says the first reset of a run.
+- **An Undo still reopening its documents when another project is opened (#9391):** the bench of the project left could be
+  opened again in the new one, and the next command there saved it over the new project's own; an Undo ending later closed
+  the new project's document of the same path, its unsaved edits lost. A document of the project left is now never open in
+  the next one, and an Undo or a Redo touches the documents of its own project only; so do Restore a version, Merge
+  Contribution, a Git pull, Rename Signal and the reload of files changed on the disk.
+- **A partly initialized local array (#9389)**, in a sequential module: the elements with no value given kept what the
+  call before had left in their registers.
+- **`sizeof` is a `size_t` (#9390)**, 64 bits and unsigned, in the generated HDL as in the C simulation: `b / sizeof(int)`
+  of a negative `b` differed. The HDL of a loop bounded by `sizeof a / sizeof a[0]` is the same.
+- **An inner loop of a constant count, after a `continue`, a `break` or a `return` of a pipelined loop or with a `return`
+  in it (#9388),** is unrolled as any other: it was refused as one whose count depends on the inputs.
+- **The C simulation's `c ? a : b` has the common type of both (#9387)**, whatever the expression of the one not taken:
+  the co-simulation no longer reports a mismatch against right hardware.
+- **Silinx HLS evaluates a constant in C's types (#9386)**: a `static`'s, a ROM's, a named constant's, a `case`'s and a
+  loop's bound: `static bool keep = 16;` starts at 1, `(unsigned char)300` is 44, `-1 > 0u` is true, and `case -1:` of
+  an `unsigned` is its 4294967295, in the C simulation too. A `static float` takes any constant expression.
+- **7-series, LVCMOS33 at its own drive (#9385):** nextpnr's fork 0.8.0 (pmnmalo/nextpnr-spartan#74) writes LVCMOS33 at 12 mA, the
+  default, and at 16 with their own bits, no longer those of 8 and 12: the bitstream of every 7-series design with such an output
+  changes. A port that asks for 12 or 16 mA no longer has a warning, and 24 mA on LVTTL and LVCMOS18 is applied.
+- **The 7-series' drive strengths checked against Vivado's bitstream (#9385):** `test/vivado/drives.test.js`, first of the
+  weekly Vivado tests: a small design on the Basys 3 with outputs at each drive of LVCMOS33 (4, 8, 12, 16 mA) and LVTTL (4, 8,
+  12, 16, 24) and with none asked, built by Vivado, its `.bit` read back, each pin's drive feature held to the one nextpnr's
+  fork is to write (pmnmalo/nextpnr-spartan#74); a difference is named by its pin, the drive asked and the feature found.
+- **The drives' Vivado test expects Vivado's warning on its design (#9385):** the design is buffers alone, which Vivado's
+  synthesis says (Synth 8-3330, an empty top module); the warnings and the DRC's findings are compared together, so that one
+  does not hide the other. The first scheduled run read every drive as expected: LVCMOS33 at 4, 8, 12 and 16 mA, LVTTL at 4,
+  8, 12, 16 and 24, and both with none asked.
+- **An attribute given to a whole bus or a pattern (#9384):** `led` or `led[*]` is each of its bits', the last statement on a port
+  winning, on the 7-series, ECP5, MachXO2 / MachXO3, Nexus, Gowin and GateMate (it was dropped in silence; on the GateMate nextpnr
+  stopped). A pin given to several ports, and a pattern that matches no port, are warnings of Place & Route.
+- **7-series, PULLTYPE, DRIVE and SLEW (#9383):** a port's are written in the XDC nextpnr reads, so they reach the bitstream. A drive
+  nextpnr does not write is a warning naming the port.
+- **Check Constraints (#9384):** a bus's name or a pattern that matches its bits is no longer "the top has no such port".
+- **A `switch` after a `continue` or a `break` of its loop (#9381)** ran anyway in the generated HDL; so did a `while` or a
+  `do … while` in a combinational module, a `switch` after the `break` of the `switch` around it, and the rest of an
+  iteration after a `continue` inside two `switch`es. The C simulation was right.
+- **A `break` or a `continue` of an inner loop that accesses a memory, in a pipelined loop or function (#9382),** was made
+  the outer loop's. The loop around it is no longer pipelined, and a warning says why.
+- **A negative constant divided by a variable (#9380):** `-100 / b` and `-100 % b` gave wrong results in the generated
+  VHDL and Verilog (3681400554 for `-100 / 7`): the constant was taken as unsigned.
+- **Two changes of one value at the same moment, both kept (#9379):** a drawing's cables, inputs, outputs and registers were
+  each one value of the shared document, and two new parts or wires of a circuit took the same next id: of two changes
+  made at once only one stayed. The owner's side now sees that they were made without knowing of each other and puts back
+  what was left out (`core/collab-both.js`): the lists' objects added, changed and deleted by each, and a part, wire or
+  cable under the next free id, its author's cables following it. An editor with an older page is covered too.
+- **An emoji replaced by another in a shared file (#9378):** two emojis often share half of their code, and the shared text
+  was changed by cutting the character in two, which corrupted it for everyone and in the owner's file. A character is now
+  replaced whole.
+- **An editor's rename of a drawing's generated HDL (#9377):** through a live share (`follow_project`'s `source` rename),
+  the drawing stayed linked to the old path, so its next HDL went there and the renamed file, now old, was the one
+  compiled. The owner's side makes an editor's rename as `rename_file` does: the drawings' links follow, and the file
+  keeps its encoding.
+- **An editor's change that comes after its file is gone (#9376):** a file of the shared document is a text under its
+  path, so a change made in it offline, or still on its way, was dropped without a word once the owner, another editor or
+  a program had renamed or deleted the file. The owner now keeps the document as it was before each removal for 10
+  minutes (`core/collab-late.js`) and merges the change into the renamed file: a text by its lines, a drawing by its
+  objects' fields; a change received but not yet on the disk as well. With no such file, or the same part changed by both,
+  the editor's version is kept in `<name>.late.<ext>`, a warning naming it; one that comes too late is said. It works for
+  the page's shares, a page loaded again included, and for `share_project`.
+- **A Latin-1 source shared by `share_project` (#9375):** read as UTF-8, each accent became the replacement character,
+  written so on the owner's disk at an editor's first edit. It is read as the project's other readers do
+  (`core/file-bytes.js`) and written in the encoding it has; a character Latin-1 does not have makes it UTF-8, its
+  accents kept, a warning of `share_project`'s status.
+- **`follow_project`'s write from an older reading (#9374):** the whole text it writes was compared with the file as it
+  is now, so what the owner or another editor had changed since the assistant read it was deleted, the answer saying
+  "merged". Now what it changed is taken against the text it last read (`core/collab-write.js`): a text merged by its
+  lines, a drawing by its objects' fields (`core/collab-model.js` drawingClashes), the others' changes kept, said. The
+  same part changed by both, or a file it did not read (`path`): refused, nothing written. An edit of a text replaces each
+  part that differs on its own (`core/text-spans.js`), not all from the first to the last, so what another types between
+  them stays, and one the owner refuses is refused whole.
+- **nextpnr's families, the timing verdict (#9372):** a clock nextpnr derives keeps its constraint in the timing step, `open/timing.txt`
+  and the Design Summary as in Place & Route's log (it was dropped, so a PLL's clock at 140 of 200 MHz was "all constraints met").
+  A design with no clock constraint is "no clock constraint" (`report.timing.met` null), no longer "all constraints met".
+- **7-series, a clock constraint that is lost (#9373):** nextpnr's 12 MHz default is no longer taken as the user's ("met, 12 MHz
+  asked"): the clock has "no constraint"; a `create_clock` on a name that is no port of the design is a warning of Place & Route.
+- **Convert to Schematic and Implement in… are done whole or not at all (#9369):** when one of its writes failed, Convert to
+  Schematic of a module in a file with others left the module's code in no file, and Implement in… left the chip off the
+  bench with its pins not written, not to be tried again. What was done before the error is now taken back, the error says
+  so, and the command can be tried again; the MCP's `convert_module` and `implement_in` too. The bench of a single device
+  is put back with its text exactly as it was.
+- **A device's change is done whole or not at all (#9369):** when one of its writes failed, its bench, its folder's name,
+  its constraints, its drawings' HDL and `silinx.json` could be left disagreeing, and the change could not be tried again.
+  What was done before the error is now taken back, a renamed folder's name too, the error says so, no Undo step is left,
+  and the command can be tried again; the MCP's `change_device` and `set_design_properties` too.
+- **A file or a folder sent to the trash whose removal could not be written in `silinx.json` (#9369)** is back in its place.
+- **A device's rename and removal are done whole or not at all (#9369):** when one of their writes failed, the bench, the
+  folder's name, the drawings' links and `silinx.json` could be left disagreeing. What was done before the error is now
+  taken back (a folder renamed back, one sent to the trash moved back from it), the error says so, and the command can be
+  tried again; Rename Folder… and the MCP's `edit_circuit` too.
+- **A folder's rename still under way when another project is opened (#9391)** writes its drawings' links in its own project
+  only, never in the one opened.
+- **A `silinx.json` that could not be saved (#9369)** no longer makes every reload of the project fail until the next save.
+- **A module's move or rename is done whole or not at all (#9367):** when one of its writes failed, Rename Module left the
+  module's users with its old name (the project no longer built), and Move to Library, Move to ▸ and Make Local Copy left a
+  drawing whose edits no longer reached its HDL file, or a module half moved that could not be moved again. What was done
+  before the error is now taken back, the error says so, and the command can be tried again; the MCP's tools too.
+- **A change to a family's flow runs that family's examples before the merge (#9363):** `scripts/related-tests.mjs`
+  selects, for a changed module of `packages/silinx-fpga/src/` that is a family's (`open-flow-mistral.js`) or that only
+  that family's modules import (`qsf.js`), the test files that build the examples on the family's boards (read from the
+  targets each file builds, not from its name), whether or not a unit test imports the module: #9336's new warning broke uart-fpga on the Cyclone V's boards, and its check had not
+  built it. A module several families share selects one file of each of them, the rest the nightly's.
+- **Latin-1 sources imported (#9361):** the import gate replaced each accent of a text file that is not UTF-8, with a warning,
+  and Add Source, the MCP's `import_source` and an import into the browser's own storage kept that text. It now reads the file
+  with its accents, and the warning says that it was read as Latin-1.
+- **The workspace folder's store a module of its own (#9360):** `web/js/project-store.js`, at 999 lines, split: `folderStore` in
+  `web/js/folder-store.js`, the paths both stores take in `web/js/store-paths.js`, the code moved as it was and exported by
+  `project-store.js` still.
+- **Programming refused when the board is not told apart (#9356):** *Configure Target Device*, the PROM's and the EDGE Spartan 6
+  SPI flash's operations and the MCP's `program_board` (with no `device`) and `program_prom` refuse, before anything is sent,
+  when several connected devices could be the one the programmer takes, for every FPGA board programmed from the local server
+  (the Nexus boards' rule until now, #9212). What counts is each programmer's own choice (`server/several-boards.js`):
+  openFPGALoader's by its cable's USB id, xc3sprog's by its cable's id and product name, djtgcfg's by the board's name (a Nexys2
+  beside a Basys2 is still programmed), adepttool's any Adept board, iMPACT's its Platform Cable or the board's own USB. With one
+  board, or one already picked, nothing changes. Checked with stand-in programmers, not on real boards.
+- **A project whose bench is missing or cannot be read opens whole (#9355):** with no `device` in its `silinx.json`
+  (format 5 or later), its opening stopped at the console's line ("Cannot read properties of undefined (reading 'part')"):
+  an import's warnings, the trust notice and its Trust Project button were never shown. It opens saying that it has no
+  device on its bench.
+- **Joining a shared project as its owner changes it (#9350):** a follower who joined between an owner's frame and its
+  signature got the signature alone and was refused, though nothing was forged. A signature that comes first on a
+  connection is now left. A frame with no signature, or with another's, is still refused.
+- VHDL: `numeric_std`'s `/` has its dividend's width, `rem` and `mod` their divisor's, no longer the wider operand's
+  (#9345): `z8 <= a8 / b12` compiles. A quotient given to a signal of the divisor's width (`z12 <= a8 / b12`), accepted
+  until now though an error in VHDL, is reported as a width mismatch, and so is a remainder given to one of the dividend's.
+- Verilog translated to VHDL: a sum, a difference or a product compared keeps its carry and its borrow, at the width
+  Verilog compares at (`u + v > 255`, #9344), and `~` of one bit given to a vector sets the bits above it.
+- **Errors of the Git commands left in the Errors tab after they succeeded (#9342):** each command's errors and warnings are
+  of a run of its own (`gitRun`, `web/js/git.js`), dropped when it is made again; another command's stay (a pull does not
+  clear a push's rejection). Commit…, Push, Pull, GitHub Checks, Store Project in a GitHub Repository…, New Branch…,
+  Switch Branch…, Merge Branch…, the branches' list, History…, a file of a commit opened or compared, Sign in with
+  GitHub…. Test: `test/ui/git-errors-replaced.test.js`.
+- **The scripts' line names its toolchain (#9339):** `Scripts generated in <project>/build (AMD Vivado not run).`, or
+  `(Intel Quartus Prime not run).`, in the console and the Warnings tab; in Portuguese too.
+- **SSim's Run All ends at the last event's time (#9338):** its line, the cursor and the waves' end were the end of the
+  chunk the run was in, whose length follows the computer's speed. A debugger's step that runs out of events ends there
+  too; Run for still goes on for the time it is given.
+- Verilog translated to VHDL: an operator's operands are read at the width and with the sign of the whole expression, as
+  Verilog does (#9334): `>>` of a signed value shifts zeros in, `>>>` of an unsigned one too, `%` of signed values is `rem`,
+  the result of a bitwise operation on signed values is signed (`(x | y) / 3`), a signed operand beside an unsigned one
+  is unsigned, and the bits above an operand are kept where the operator brings them down (`(x + y) / 2`, `~x / 3`,
+  `x / 300`, `x << 2` given to a wider vector).
+- **Messages left in the Errors and Warnings tabs after a pull, a lab's step or an exercise succeeded (#9332):** each now
+  writes them as a run of its own (`web/js/console.js`), dropped when it is done again: Pull from GitHub (`web/js/git.js`),
+  Check Step, one run a step (`web/js/lab-view.js`), Run Visible Tests and Run All Tests, one run for the two
+  (`web/js/exercise-view.js`). Tests: `test/ui/git-pull-merge.test.js`, `test/ui/labs.test.js`, `test/ui/exercise.test.js`.
+- **The saves of drawings, symbols, exercises and I/O Pin Planning written over the text they had only (#9329):** they
+  were sent with no precondition, so a change made outside that the page was not told of yet was replaced, unasked. They
+  now go through a text editor's save (#9328): the file found changed or deleted is not written and "File Changed on
+  Disk" asks, the editor's version or the disk's, whole. A drawing told changed with the text it last read or wrote is no
+  longer opened again nor asked about, whatever its kind (a circuit's only, #6707). I/O Pin Planning's Check no longer
+  goes on when its first save is refused.
+- **A text editor's save written over the text its editor had only (#9328):** it was sent with no precondition, so a
+  change made outside that the page was not told of yet (the autosave coming first, the events' stream broken) was
+  replaced, unasked. It is now sent with its `If-Match`, as a bench's, and a file found changed or deleted is not written:
+  "File Changed on Disk" asks, once. The page's own writes, CRLF line ends and a byte order mark raise no question. A
+  shared project's wrapper of `api.writeFile` no longer drops the `If-Match`: a bench's reaches the server too.
+- **Two tabs saving a text file at once (#9328):** the second save asks which version to keep when the two texts differ,
+  instead of replacing the first one's unasked (#4859); no question when they are the same.
+- **A UVM test bench listed as any other (#9327):** the Design pane, the Simulation tab, Rename, Duplicate and the MCP's
+  `project_info` and `set_top` read its modules, ports and instances without Accellera's library
+  (`core/uvm-outline.js` `compileForList`): UVM's macros blanked, its classes' names declared empty. Opening a project,
+  or `project_info`, no longer needs the library: it is downloaded by the first check or run that uses it.
+- **Mutation Check of a UVM test bench (#9327):** run with the library in the interface too, as the MCP's `mutation`.
+- **Undo and Redo of a project's description (#9325):** they wrote the whole earlier `silinx.json` back, and a source, a
+  stimulus or a property that the MCP server or another tab had added since left the project without a word. They now take
+  back, or make again, what the command itself changed, and keep the rest, as a page's save does.
+- **A write made while a version is being restored is no longer lost (#9324):** the restore read the project before it took
+  its lock, so a file written meanwhile (by the MCP server, another tab) was in neither the project nor the version kept
+  before the restore. It now reads, keeps and writes under the lock; the browser edition reads the project again before
+  writing it, and begins again when it changed.
+- **Undo Merge of an unfinished merge (#9323):** after a merge that stopped halfway (a file that could not be written), it
+  removed every file made since and wrote over those changed since. It now puts back what the merge itself wrote, renamed
+  or removed, and keeps a file made, changed or deleted since, naming it in the console; `silinx.json` the same, field by
+  field. An undo that stopped, done again, does the same. In the MCP too (`undo_merge`).
+- **Browser edition: an imported zip's binary files and sources not in UTF-8 keep their bytes (#9322):** they were written
+  as text, a picture destroyed with no warning. In a workspace folder they are now what the zip has, as with the local
+  server; in the browser's own storage, which keeps text only, a binary file is left out and the console says so.
+- **Browser edition: an imported project keeps its `capture` and the fields of a newer Silinx (#9331):** both were dropped,
+  unsaid. A `capture` that is not a logic analyzer's settings is dropped with a warning; the paths and the trust stay checked.
+- **Latin-1 sources in the editor (#9321):** a source that is not UTF-8 was shown with each accent replaced, and the first
+  save wrote it so. It is now read with its accents and saved in the encoding it has. A character that Latin-1 does not have
+  makes the file UTF-8, its accents kept, and the console says so. The MCP's `read_file` and `write_file` do the same.
+- **Latin-1 sources rewritten by a command (#9326):** Rename Module, a drawing's signal renamed, Duplicate, Make Local Copy
+  and another board's values in the top's generics wrote such a source back as UTF-8 with each accent replaced. They now
+  change only what they rename or set, every other byte as it was, in the MCP's tools too.
+- **Cyclone V, a pin's I/O settings from the QSF (#9320):** `@silinx/nextpnr-mistral` 0.3.0 applies `WEAK_PULL_UP_RESISTOR`,
+  `IO_STANDARD` at 3.3-V LVTTL or 3.3-V LVCMOS and `CURRENT_STRENGTH_NEW` at them, given to a pin, a bus or a pattern; Place & Route
+  warns only of another standard, current or assignment. The bits are those Quartus wrote in seven published projects. uart-fpga's `rx` has its weak pull-up, and its warning is gone.
+- **Cyclone V, the QSF's I/O assignments (#9310):** an `IO_STANDARD` other than 3.3-V LVTTL, a `WEAK_PULL_UP_RESISTOR ON`
+  and any other instance assignment to a port (`CURRENT_STRENGTH_NEW`, `SLEW_RATE`…) are a warning of Place & Route naming
+  the port and the assignment, since nextpnr-mistral writes every pin as 3.3-V LVTTL with its weak pull-up off.
+- **Cyclone V, an assignment to a whole bus or a pattern (#9311):** `-to led` and `-to led[*]` are each bit's.
+- **Cyclone V, the lines the QSF reader does not understand (#9312):** a warning each, but `set_global_assignment`.
+- **Cyclone V, each clock judged against its own period (#9313):** not against nextpnr's target, the fastest clock's.
+- **Cyclone V, a clock on a name that is no port (#9314):** a warning, and it constrains nothing (no longer in the SDC nor in
+  `--freq`).
+- Verilog translated to VHDL: a negated literal after an operator is written as VHDL allows it: `x + -1` as `x - 1`, the
+  other operators' with the number at Verilog's width (`to_signed`, a bit string when it does not fit), for `+ - * /`,
+  the bitwise operators and the comparisons, signed and unsigned (#9304).
+- Verilog translated to VHDL: a signed product, or a wider signed value, given to a narrower vector is cut to its low bits,
+  as Verilog does, no longer with the sign bit kept (#9333).
+- **A workspace folder's files changed outside Silinx, in the browser edition (#9301):** the folder store compared a
+  write with the text it kept in memory only, and the page was told of no outside change, so a save, a rename onto a new
+  file and a save of `silinx.json` replaced what another program had written. The store now looks at the open project's
+  folder as the local server's watcher does and tells the page ("Changed outside Silinx", "File Changed on Disk"); a write
+  compares the disk's text first and is refused (412) when it is not the one its writer knew; `silinx.json` is merged, one
+  that is no longer valid JSON never written over; a rename does not replace a file made meanwhile; a file is read as it is
+  on the disk. In both editions, a document whose file's change is told is not saved until the change is shown or the
+  question answered. The Open Project list's sorting no longer brings the browser edition's store into the start-up.
+- **The AVR assembler's register names (#9299):** TCCR0A, TCCR0B, TCNT0, OCR0A, OCR0B, SPCR, SPSR, SPDR, EEDR, EEAR,
+  EEARL, EEARH, GTCCR, GPIOR1, GPIOR2, ACSR, SMCR, MCUSR, MCUCR and SPMCSR were 0x20 too low (`out TCCR0A, r16` wrote
+  DDRB) and OSCCAL was missing: `scripts/avr-symbols.mjs` corrected, every name tested against the datasheet's table.
+- **The ATmega328P's sleep modes (#9299):** `sleep` did nothing in the emulator; the six modes are modelled, with what
+  wakes each and its start-up time, and the instruction after `sei` runs before a pending interrupt. The watchdog's
+  warning says that it wakes nothing either.
+- **Its timers (#9299):** a fast PWM output is high OCRnx + 1 timer clocks of its period (OCRnx 0 was a 100 % duty, the
+  others one clock short); in CTC a TOP lowered below the count is missed, the count wrapping at MAX; timer 1's input
+  capture (ICR1, ICF1, its interrupt, its noise canceler); a flag of TIFRn cleared no longer clears the others.
+- **No backup, nothing deleted (#9298):** an import that replaces a project deleted it even when its backup had failed;
+  with no `.trash` folder (the browser's storage), an import that then failed left nothing. It now stops before deleting.
+- **Run Regression keeps to its project (#9297):** it read the open project when it ended: another one opened meanwhile had its
+  `build/regression.json` overwritten, and a closed one ended it in an error. It is now a process as an implementation:
+  one at a time, Open Project and Close Project refused while it runs ("A process is running: stop it (or wait for it to
+  finish) first.", which said an implementation before), and Stop ends it after the check (or the mutant of
+  an item's mutation check) going on, with nothing kept.
+- **A refused save is an unsaved document (#9296):** a bench changed on disk meanwhile, or whose change cannot be planned,
+  made `flushDoc` answer that it was saved: Close lost the edits without asking, and a process, a commit or an export went
+  on with the older file. The newer file is now written over only when the user says so (Ctrl+S once the refusal was said,
+  Keep the Editor's); before, any save after the refusal, an autosave's too, wrote over it. The autosaves say it once.
+- **Enter in a dialog presses the focused button or link (#9295):** `dialog()` (`web/js/ui.js`) pressed the primary button
+  for Enter wherever the focus was but in a text of several lines or a list of choices: Delete Device, Tab to Cancel,
+  Enter deleted the device. In a text field Enter still presses the primary button. In Change Workspace Folder's folder
+  browser, Enter on a folder's row goes to it, the focus then on its first folder, instead of choosing the folder listed.
+- **The STM32's USART, ADC and timers (#9293):** as RM0008 and RM0368 give them: with parity, DR's most significant bit
+  is the received parity bit; in scan mode EOC and its interrupt come at the end of the sequence (after each conversion
+  with the F4's EOCS); with ARPE 0, an ARR lowered below the count lets the counter go on to its maximum and wrap
+  before it overflows at ARR, and an ARR of 0 blocks it; a 32-bit timer's ARR of 0x80000000 or more is right.
+- **The PIC24's UART (#9294):** PERR is that of the character at the top of the receive buffer, as FERR, and a parity
+  error raises the error interrupt.
+- **Versions hold every file (#9292):** a file that is not UTF-8 text (a picture, a firmware, a source in Latin-1) was
+  left out of a version without a word; it is now kept as its bytes, restored byte for byte, listed and compared, on the
+  local server and in a workspace folder. A file of more than 8 MB, or past 16 MB of such files in a version, is not
+  kept: Save Version…, the versions' list and the MCP say so, and a restore neither writes over a file that a version
+  does not hold nor removes it. Versions already saved still open and restore; what they left out stays as it is.
+- **Sources in Latin-1 in a merge (#9316):** a file that is not UTF-8 text in the project or in the contribution is not
+  merged: the project's stays as it is, and Merge Contribution says so. Undo Merge keeps it too.
+- **Undo and Redo byte for byte (#9291):** a file that a command deleted or wrote over, and whose text does not give its
+  bytes back (a picture, a firmware, a source in Latin-1, one with a byte order mark), is kept as its bytes and written
+  back as them, on the local server and in a workspace folder. In a project shared live, such a file comes back whole, or
+  the Undo is refused if someone changed it since; it is never merged as text.
+- **Case-only renames in merges, restores and pulls (#9290):** Merge Contribution, Undo Merge, a version's Restore and
+  a pull through GitHub's API compare files by the project's spelling and make such a change a rename, of a file or of
+  a folder, instead of a file written and then removed; both sides' changes to the file are merged under its new name.
+  A pull whose new file would be written over one of the project's own, its name in another case, is refused as a
+  conflict. The files these commands remove go to the workspace's `.trash`.
+- **A rename undone by renaming back (#9289):** the project's Undo and Redo rename a file or a folder back and again,
+  instead of writing its files again from their text and removing the others: a change of case alone no longer deletes
+  the files on a disk that takes both names for one (macOS, Windows, the browser edition), `silinx.json` and the disk
+  keep the same spelling, and a renamed folder's pictures, firmware and Latin-1 sources keep their bytes. A file that
+  an Undo or a Redo removes goes to the workspace's `.trash`.
+- **Damaged firmware files (#9288):** an Intel HEX with no end-of-file record is refused for the AVR
+  (`core/avr-firmware.js`), the STM32 (silinx-cortexm's `readHex`) and the micro:bit's firmware (`core/microbit-hex.js`), as
+  it was for the MSP430 and the PIC24. The STM32's reader no longer takes `ZZ` as 0, nor a record longer than its count. A
+  UF2 with blocks missing is refused for the Pico and the Pico 2. The local server reads an Arduino's and an MSP430's
+  `.hex` before its programmer writes it.
+- **A programmer that cannot pick a board, with several connected (#9287):** Program All, Program Device and the MCP's
+  `program_board` refuse the device (`firstFoundRefusal`, `core/bench-program.js`) and ask for no board. This covers
+  mspdebug and MSP430Flasher, and an FPGA programmer for which `toolBoard()` gives nothing: xc3sprog, iMPACT,
+  openFPGALoader with a cable that is not FTDI's. mspdebug's `-s` is not read by its `tilib` driver, and its `-d` takes a
+  serial port that does not say which of the eZ-FET's two it is, so neither selects a LaunchPad. With one board connected
+  nothing changes.
+- **A negated decimal literal takes the width of its context (#9285):** `-1` in an unsigned expression wider than 32 bits
+  is extended, then negated (IEEE 1364-2005 5.5.2), in both simulators and the synthesis. A constant expression, an
+  index, a part-select's bounds, a delay and an assertion's condition are sized by their own operands too
+  (`localparam W = 64'd100 + -1;`, `wire [64'd8 + -1:0] r;`, `8'h13 & ~4'd0`), and a value given to a task's or a class
+  method's argument, a class's property or parameter, a queue, an associative array, a mailbox or an assignment pattern by
+  its target's width.
+- **Check Circuit: a resistor to the supply's + pulls an I²C line up (#9283):** "has no pull-up" is no longer said of a
+  graphic OLED's or an LM75's SCL or SDA that reaches the supply's + (or a Pull-up part) through a resistor or a chain
+  of them, as an open collector's output (#9274); with no such path it is, as before.
+- **Synthesis: the sign of an expression on a slice of a wider bus (#9280):** Yosys sizes an operation on size casts
+  (`16'(a >> 0) ^ k`) at the width of the casts' operands, so `$signed(…)` around it took a zero as its sign, in every
+  family of the Silinx toolchain and in the compiled Try it: sign extensions, arithmetic shifts, products, quotients,
+  comparisons. A logical shift right or a rotation of a signed slice brought copies of its sign in. The operand is now cast
+  to its own width, and shifted as unsigned. Tests: `test/synth-signed-slices.test.js` (the simulator and the netlist
+  against a reference, 34 forms in VHDL and Verilog).
+- **Portuguese: "RV1 (Potentiometer) não liga a nada" (#9278):** Check Circuit's warning of a part that joins nothing left
+  the resistor's, the capacitor's and the potentiometer's names in English; it now takes a part's name as the parts panel
+  does (`web/js/i18n-circuit.js`). Test: every part's title in the warning, the names the same in Portuguese listed
+  (`test/i18n-late-circuit.test.js`).
+- **Implement in…'s refusal stayed in the Errors tab after the chip was implemented (#9277):** a chip's errors are now of a
+  run of its own (`commandError`'s `run`, `web/js/console.js`), dropped when Implement is clicked again for that chip, as
+  a process run again replaces its own; another chip's stay. Test: `test/ui/implement-in.test.js`.
+- **A Circuit example's `tick` is a pulse of one clock cycle a second (#9276):** the bench made for a module
+  (`core/circuit-module-bench.js`) drove its `tick` (or `step`) with a 2 Hz square wave, high for about 12 cycles of the
+  50 Hz `clk`, and the design counted each of them; the clock is now 1 Hz and goes through a 7474, its two flip-flops cleared
+  while it is low, which gives one cycle of `clk` a period. A design with no clock input keeps the slow clock itself. A
+  module whose displays do not fit the breadboard is refused with the columns it takes. Tests: the phases' and the
+  lock-out's lengths in simulated time, by the drawings' engines, their VHDL and their Verilog.
+- **Check Circuit: a resistor to the supply's + pulls an open collector up (#9274):** "open collector with no pull-up" is
+  no longer said of an output whose net reaches the supply's + (or a Pull-up part) through a resistor, a potentiometer
+  or a chain of them, not past the supply's − or another output; with no such path it is, as before.
+- **Try it: an LM393's inputs exactly equal give low (#9275):** the two solved voltages differed by rounding (4e-16 V),
+  whose sign changed each time the output switched and the circuit was solved again, so the output flipped every
+  300 ns. Inputs within 10 µV are now equal, far below an LM393's own offset (some mV).
+- **The adc-xadc example (#9273, part of #5385):** `examples/adc-xadc`, listed after adc-pmod: `fpga/adc_xadc.vhd`
+  instantiates the XADC (VAUX6 converted continuously, its code read on the DRP at each end of conversion), the code in
+  hexadecimal on the four displays and a bar of its top 4 bits on LD0–LD14; its bench a 10 kΩ potentiometer under a 24 kΩ
+  resistor from the header's 3V3 (its wiper under 0.97 V, inside the XADC's 0 to 1 V), its wiper on JXADC1 (VAUXP6),
+  JXADC7 (VAUXN6) on GND, read through the analog/digital boundary (#9268) on either engine. It needs Vivado to be built (the Silinx
+  toolchain refuses the XADC, #9252). Tests: `test/system-xadc-example.test.js` (checked with no warning, run on both
+  engines from its own files, the displays decoded at three positions, the MCP's `list_examples`, `check_drawing` and
+  `try_it` with the potentiometer turned), the examples' lists.
+- **What a bench's parts sense, set while its Try it runs (#9270):** a part's − and + step from the value last set in the
+  run; they stepped from its saved value every time, so a second click did nothing, and an analog part kept showing the
+  saved one. The part shows the value set, paused too (`core/bench-sensed.js`). Power cycle or Try it stopped, the saved
+  value again. The MCP server's `try_it` sets a value itself and was not affected.
+- **The analog/digital boundary (#9268, part of #5385, roadmap #5387):** `core/bench-analog.js` lists each board's ADC pins.
+  A circuit's pin on one also has a voltage pin, `~<pin>`: an output of the circuit's node and an analog port of the
+  device's, wired by the plan beside the pin's digital wires.
+  - The circuit's node (`core/bench-sim-circuit.js`) sends the net's voltage, to the millivolt, when it moves by 1 mV or
+    more, at most once a microsecond.
+  - Each family converts it. The AVR uses AVCC in 10 bits (a Nano's A6 and A7 too). The RP2040's rp2040js and the
+    RP2350's silinx-cortexm use 3.3 V in 12 bits. The STM32 uses `setAnalog` and the MSP430 its ADC's input. The PIC24
+    uses AN0…AN15. The ESP32's, the micro:bit's and the behavioural Pico 2's MicroPython use their full scale.
+  - The FPGA's XADC, on either engine, reads VAUXP − VAUXN from 0 to 1 V (`XadcHeader`, `core/emulate-xadc.js`). A VAUX
+    input that a cable sets is the circuit's: the Analog inputs box and `try_it`'s `xadc` control are refused on it.
+  - With no voltage given, an ADC reads its pin's level as before.
+  - Tests: `test/bench-analog.test.js`, `test/bench-analog-fpga.test.js`, and each family's own test file.
+- **Build All's and Build Plan's lines in Portuguese (#9265):** the plan's every state, reason, toolchain and
+  programmer, Build All's own lines, each device's program, firmware and memory, and `Process failed: …`
+  (`web/js/i18n-build.js`, loaded after start-up). The console
+  tells Build's own lines from the toolchains' output (`core/bench-plan.js` `ownBuildLines`), draws them in the
+  interface's language and again when it changes; the compilers' own messages stay as they wrote them. A
+  micro:bit's plan line says how its `.hex` is made, not `undefined`.
+- **A netlist's connections simulated directly (#9262):** the processes that only connect a netlist's cells to its nets
+  (a signal, a constant bit or a constant slice copied to another), half of a gate-level simulation's time, run without the
+  interpreter, with the same events in the same delta cycles and order (`packages/silinx-hdl/src/sim-direct.js`); the
+  debugger's breakpoints and steps and the coverage are as they were. The ECP5 micro80 netlist's whole test bench: 81 and
+  87 s instead of 114 and 134 s (two runs each); the examples' own simulations take the same time as before. `SILINX_SIM_INTERPRET=1`
+  runs everything by the interpreter, to tell whether a problem is the direct run's.
+- **No unit test file is exempt from the 15 minutes any more (#9262):** `test/timings.json` is refreshed from the
+  nightly run of 2026-12-23, where micro80's netlist simulation on the ECP5 takes 527 s (957 s before it was sped
+  up), and its exemption is removed from `test/test-shard.test.js`. The files split in two since that run (#10022)
+  have the times of their own tests in it. A pull request's tests in up to 36 parts (`MAX_PARTS`, 32 before): the whole
+  suite's 963 minutes by these timings made parts of just over 30 minutes in 32, past half the job's 60.
+- **A device placed on the bench is one Undo (#9261):** its label, its device's name, is given in the same edit as its
+  placement. Before, the first Undo only took the label off (`its boards and cables follow term → T1`) and left the part on
+  the bench; Redo puts it back labelled.
+- **Check Bench says a board of the bench that joins nothing (#9258):** a board no cable, wire nor part reaches is a
+  warning, `uno joins nothing: no link reaches it` (every board of a bench was counted as joined), the MCP's
+  `check_drawing` too; the bench's only device is not said to.
+- **Check Bench right after an edit (#9259):** the open documents are saved first, so it checks the bench as it is shown,
+  not the older file on disk.
+- **Check Bench's messages in the Errors and Warnings tabs (#9260):** they are listed there until it runs again, and the
+  bench editor's own warnings stay beside them (they were emptied); a device both say joins nothing is listed once. They are
+  in the interface's language where they have a translation.
+- **The test timings refreshed, no test file past 15 minutes (#9257):** `test/timings.json` from 16.0.3's CI run (every
+  unit test file's time but the newest, above the 80 % `test/test-shard.test.js` asks for), and the nine unit test files that
+  took 15 to 23 minutes in it split in two by example or by board, their tests moved as they were: the Cyclone V's
+  examples (the DE1-SoC apart), the Arty Z7-20's routed models, the Mimas V2's and the Atlys's examples by nextpnr's Map and
+  simulated, the examples in SystemVerilog on the Basys2-250, on the 7-series' and on the Spartan-3E's and Spartan-6's
+  boards, the open synthesis (its script and the mappings for depth; the rest in `synth-open-2.test.js`) and the MSP430
+  LaunchPads' examples (a file a LaunchPad); their helpers in shared modules (`examples-cyclone5-lib.mjs`,
+  `examples-sv-basys2-lib.mjs`, `processor-examples-msp430-lib.mjs`). The Arty Z7-20's second part checks its own
+  examples' cells. The Cyclone V's, the SystemVerilog examples' and the Mimas V2's builds join `HEAVY`, with every heavy
+  file's parts, the heavy share back above 40 %. `ecp5-netlist-micro80.test.js`, one
+  test of 16 minutes (micro80's ECP5 netlist simulated), cannot be split: `test-shard.test.js` exempts it by name for now,
+  #9262 to make it shorter. A pull request's tests in up to 32 parts
+  (`MAX_PARTS`, 24 before): the whole suite's 879 minutes by these timings made parts of 37 minutes in 24, past half the
+  job's 60.
+- **A restore's writes are the page's own (#9255):** the local server told the page that restored a version its writes as
+  another program's: the console said "Changed outside Silinx: … (deleted)", "… reloaded" and "… closed". The restore's
+  request holds the project as a save's does (`server/server.js` `KNOWN`), so another program's change made meanwhile is
+  still told as one, and the project's other tabs are told "Changed in another tab: …". The restore's answer lists every
+  file it touched (`changes`: the renamed ones, `silinx.json` and a drawing's HDL made again too), which the page's open
+  documents are read again by, those of a removed file closed; an editor's restore done at a shared project's owner the
+  same; both editions.
+- **In Portuguese too (#9255):** the console's lines of the files changed outside Silinx, in another tab or by the owner of
+  a project followed ("Alterado fora do Silinx: …"), and the question on a document edited while its version is restored.
+  Tests: `test/server-versions.test.js`, `test/versions.test.js`, `test/i18n-disk-changes.test.js`; UI
+  `test/ui/versions.test.js`.
+- **A single processor device's Name in its Properties (#9254):** it was left out, its folder looked for in the
+  project's constraints and HDL sources only, which a processor board has none of; its folder is its part's name
+  on the bench (`core/device-folder.js` deviceRename). Its program's path and its folder follow it.
+- **Usability: analog circuits (#9253, area D):** a new session, `test/usability/circuit-analog.test.js`.
+  - On a Circuit project's bench, a function generator, a resistor, a capacitor and an oscilloscope are placed and wired
+    with the Wire tool, each part's "joins nothing" warning gone with its first wire; the generator is set to 100 Hz in
+    its Properties; Check Circuit; Try it.
+  - The capacitor's trace is read off the scope's screen, and its time constant is the RC's within 3 %: (1 kΩ + the
+    generator's 50 Ω) × 1 µF. The scope's measurements are checked too.
+  - The run is simulated again by ngspice, and the capacitor's range is the built-in solver's within 0.1 V.
+  - The adc-pmod example's Try it: its potentiometer read by the Pmod AD1 on the Basys2's displays and LEDs, 0x800 at
+    50 %, then 0x666 after its + (⌊VIN × 4096 / VCC⌋). A second + is a to-do, for a known bug (#9270).
+  - Every step checks the project's state, the Errors and Warnings tabs and the console's lines, in English and in
+    Portuguese (`test/usability/lib/analog-actions.js`).
+- **Usability: benches of several devices (#9253, area C):** two new sessions.
+  - `test/usability/bench-build.test.js` works on the uart-avr example's bench in its components view: its UART cable
+    deleted and drawn again with the Cable tool (each device's menu its interfaces; Undo, Redo), and a Terminal placed
+    from the Instruments and deleted (Undo, Redo).
+  - `test/usability/bench-run.test.js` builds uart-avr with Build All (its plan and each node's steps), simulates it with
+    Simulate Bench (the link inspector's bytes both ways, Run 100 ms, its waves), and tries the uart-two-fpga example on
+    its bench: the sender's BTN0 clicked, the receiver's display and LEDs read, then Pause, Power cycle and Max speed.
+  - After every step they check the project's state, the Errors and Warnings tabs and the console's lines exactly, in
+    English and in Portuguese (`test/usability/lib/bench-actions.js`). A step waits for the open bench's autosave
+    before it reads the project.
+  - Three known bugs have scenarios of their own, as to-dos: Check Bench's warnings in the Warnings tab (#9260), a
+    board that joins nothing in Check Bench (#9258), and a Terminal's placement undone in one step (#9261).
+  - The weekly Usability workflow runs in three parts a configuration instead of two (`.github/workflows/usability.yml`),
+    each part about 7 minutes.
+- **Usability: a comparator, a module as a chip, Implement in… and an FPGA's oscilloscope (#9253, area D):**
+  - `test/usability/circuit-analog.test.js` draws two potentiometers into an LM393, its output pulled up into a 7404 that
+    lights an LED: the parts placed, their values set in the Properties, fifteen wires, Check Circuit, then Try it, the
+    LED followed as each potentiometer is turned to the other's voltage and past it (#9274, #9275).
+  - `test/usability/circuit-chips.test.js`, a new session:
+    - a Circuit project made from traffic-circuit, its crossing a chip on the breadboard: in Try it the lamps are always
+      the truth table's for the phase shown, with a request and at night (the phases' length is left out: #9276);
+    - Implement in… of a bench module's chip into a Basys2: refused while two pins are unwired, then done, its ports in
+      the constraints file (the refusal stays in the Errors tab: #9277);
+    - the oscilloscope of the FPGA's box in blinky-fpga's Try it: the display's anode at 250 Hz, 75 % high.
+  - Every step checks the project's state, the Errors and Warnings tabs and the console's lines, in English and in
+    Portuguese.
+- **Usability: C made into hardware, and verification (#9253, area E):**
+  - `test/usability/hls.test.js`: isqrt-fpga's C function simulated, co-simulated, its report and its generated VHDL; a C
+    function added to a Basys2 project, a forgotten semicolon found by C Simulation, corrected, simulated and co-simulated.
+  - `test/usability/verify.test.js`: a counter against a decade counter (the difference found, its counterexample
+    simulated) and a hexadecimal one (proved); isqrt-sim's regression, its random test bench run until every bin of its
+    covergroup is hit, and its Coverage Report.
+  - Every step checks the project's state, the Errors and Warnings tabs and the console's lines, in English and in
+    Portuguese.
+- **Usability: the wizards of a device's own blocks, the logic analyzer's settings (#9253, area E):**
+  - `test/usability/hw-wizards.test.js`: a Basys2 design completed by the Clocking Wizard's and Block Memory's modules,
+    simulated and implemented to its bitstream; a Basys 3 design completed by the XADC Wizard's and a register map's on
+    I²C, simulated (a register written over I²C, the die's temperature read), synthesized, and refused at Place & Route,
+    where the Silinx toolchain has no XADC; the logic analyzer's settings and its trigger, saved.
+  - Every step checks the project's state, the Errors and Warnings tabs and the console's lines, in English and in
+    Portuguese, Run All's last time too (#9338): the same on every computer.
+- **Usability: a guided lab, an exercise, a project shared (#9253, area E):**
+  - `test/usability/labs.test.js`: gates-fpga's First steps followed to its end, its output drawn in the schematic from a
+    wrong net and then from the right one, its pin typed in the constraints; the counter4 exercise graded on a wrong
+    design and on the right one.
+  - `test/usability/collab-git.test.js`: a project opened from a (local) GitHub repository, committed, pushed, pulled, a
+    branch, a conflict in its state diagram resolved; a student's copy merged into the teacher's project and the merge
+    undone; a project open in two tabs.
+  - Every step checks the project's state, the Errors and Warnings tabs and the console's lines, in English and in
+    Portuguese. A pull, a lab's step and an exercise's tests run again leave none of their earlier messages in the tabs
+    (#9332); the open state diagram is main's after Switch Branch (#9468).
+  - The weekly job runs in four parts a language, of about 8 minutes each (`.github/workflows/usability.yml`).
+- **Usability: a processor board's bench, its languages and a random run (#9253, area B):** three new sessions.
+  - `test/usability/mcu-bench.test.js`: Settings ▸ Device Languages… set to C++ and CircuitPython, then New Project's
+    single devices: an Arduino takes C++, a Pico CircuitPython (its starter code.py), a Nucleo keeps C (a board of C
+    alone); set back. An Arduino Uno's new project: Add Bench, an LED and a push button placed and wired to its pins with
+    the Wire tool (each part's "joins nothing" warning gone with its first wire), Check Circuit, an Arduino Sketch added
+    from its row and typed in the code editor, Build, Try it: the LED lit only while the button is held.
+  - `test/usability/mcu-random.test.js`: the blinky-arduino example paused by SW2, then a seeded random sequence of
+    switches, button presses and short runs, the shield's LCD and LEDs checked against the program's model after every
+    step (a fixed seed and the week's).
+  - Every step checks the project's state, the Errors and Warnings tabs and the console's lines, in English and in
+    Portuguese.
+- **Usability: the processor boards (#9253, area B):** a new session, `test/usability/mcu-boards.test.js`, opens each
+  family's blinky example once (Arduino Uno, Raspberry Pi Pico, ESP32 DevKitC, BBC micro:bit v2, Nucleo-F401RE,
+  MSP-EXP430G2ET, Explorer 16/32 with its PIC24), changes its program's LCD title, builds it and tries it on its bench.
+  - Build's lines are checked exactly (its compiler, its firmware, its memory), and its firmware added to the project's
+    files.
+  - On Try it, the shield's LCD and LEDs are read once the program has counted a few steps and compared with the
+    program's own model (`test/usability/lib/mcu-actions.js`): SW2 pauses the knight at the LCD's count, SW1 the binary
+    counter, SW3 inverted, SW0 the reset; the micro:bit, which has no LCD, its count from the binary counter. The PIC24
+    is read on its board's own LCD and LEDs, paused by Try it's ⏸ Pause, S3 for the binary counter.
+  - Every step checks the project's state, the Errors and Warnings tabs and the console's lines, in English and in
+    Portuguese; the warning that the emulation is slowed down to keep up, this computer's speed, is left out.
+- **Usability: today's project model (#9253, area A):** a new session, `test/usability/project-model.test.js`, goes
+  through New Project's three starts (a Circuit, a Raspberry Pi Pico as a single device, its device renamed in its
+  Properties, and Multi-device, with an FPGA board and an Arduino placed on its bench, one deleted, Undo, Redo). It then
+  works on the uart-two-fpga example's Library and devices: a version saved, a module moved to the Library (Undo, Redo),
+  a local copy of a Library module, a board changed for a Spartan-6's, and the version restored. After every step it
+  checks the Design pane's rows, the project's files and sources, the bench's devices and cables, and the console's lines
+  exactly (`test/usability/lib/bench-project.js`).
+- **A model of the XADC in the compiled engine (#9252, part of #5385):** `core/compiled-prims-xadc.js` writes the event-driven
+  engine's model again in Verilog: its DRP, UG480's codes, a conversion every 26 ADCCLK cycles, the sequencer's modes,
+  EOC / EOS / BUSY / CHANNEL. Its analog values are kept registers of the netlist, which a run sets with `CompiledSim.poke`
+  (`model.pokes`; `xadcNets` finds each XADC's), kept through a power cycle. `test/compiled-xadc.test.js` compares it with
+  the event-driven model cycle by cycle, every net, the sequencer's modes, the DRP's reads and writes, RESET, the inputs
+  moved while it runs, the XADC Wizard's module in VHDL and in Verilog.
+- **The Silinx toolchain refuses an XADC design at Place & Route (#9252):** the 7-series bit database and nextpnr's chip
+  databases have no XADC site, so the step says so and names the cell, before nextpnr is looked for; such a design is
+  implemented by Vivado.
+- Research: LUT circuits rebuilt from their truth tables, the strategy chosen by the circuit's size (#9250, the
+  research line #6091): `scripts/lut-decompose.mjs` takes the EPFL suite's cavlc from 114 to 69 6-LUTs and int2float
+  from 43 to 31. On Silinx's twelve examples (`scripts/lut-decompose-examples.mjs`) it saves 1.1 % of the 4-LUTs, often
+  with more logic levels, so the synthesis is unchanged. The review's logic section reports it.
+- **Hardware in the loop over UART (#9248):** the Simulation Properties' `real` (`system.simulate.real`, the MCP's
+  `set_process_properties` `simulation: { real }`) names the devices that are their real boards: `simulate` opens each
+  one's serial port on the local server (`server/serial-monitor.js` `serialChannel`; `ports` gives it) and joins it to the
+  bench (`core/bench-real.js`), which runs in real time (`core/bench-realtime.js`). One UART cable a board; its other pins
+  are left out with a warning, its other cables refused. Tested with the test rig's simulated Arduino, not on real hardware.
+- **Hardware in the loop in the interface (#9248):** In Simulate Bench (Simulated, Real board) in a device's Properties;
+  the Web Serial port asked for on the click that runs the bench, opened when it is ready (`web/js/bench-real-ports.js`),
+  its bytes passed to the run's worker (`core/bench-host.js`); the lag said when the run stops, a pause not counted. A
+  project not trusted is refused before a port is asked for. An exercise's bench is graded with every device simulated. Tested with a simulated port, not on real hardware.
+- **Write PYNQ Overlay (#9247):** a process of a Zynq device (the MCP's `run_process` `pynq`; in the browser edition, a zip to
+  download): the up-to-date bitstream, the least `.hwh` PYNQ's `Overlay` reads, a driver with `read_<register>()` and
+  `write_<register>(value)` for each register of the PS–PL register map, and a notebook. FCLK0 never starts faster than the
+  design was built for. Refused with no AXI4-Lite register map, or with a bitstream missing, out of date or another device's.
+  A map's interrupt is not described to PYNQ, and the run says so.
+- **Compare Function in the PS and the PL (#9246, step 4):** in the text editor's right-click menu, and the MCP's
+  `compare_function`. The calls the program makes on the simulated PS run again on the function's hardware. The console says the
+  steps a call takes in the PS (of Silinx's C interpreter, not Cortex-A9 cycles), the clock cycles it takes in the PL, the
+  hardware's latency and size as Silinx HLS reports them, and any call with another result. No speed-up is given, as the two
+  counts are not of one unit.
+- **The crc-zynq example (#9246, step 5):** the PS's program prints the CRC-32 of a text on the USB serial port; its function
+  `crc_byte` can be moved into the PL and back, and the terminal shows the same line. The user guide goes through it step by
+  step.
+- **Move Function to the PL, Move Function Back to the PS (#9246, step 3):** in the text editor's right-click menu, on a
+  function of a Zynq device's PS program, on its driver and on its HLS source; the MCP's `move_function`. The HLS source, the
+  program's driver and the device's PL function are written in one step: a refusal changes nothing and says its file and
+  line, a failure halfway is taken back, one Undo undoes it, and a version of the project is kept first. The arguments and the
+  result are integers of 8 to 64 bits by value; one function a device, for now.
+- **A function of a Zynq's PS program moved into the PL and back, its texts and checks (#9246, step 1):**
+  `core/zynq-partition.js` makes the function's HLS source (its C, the macros, typedefs and enums it uses, `s_axilite` on
+  its arguments and result) and the driver that takes its body's place in the program, or says why it stays in the PS;
+  moved back, the program has the HLS source's function again,
+  byte for byte when it was not edited. A run that ends while the program still waits for the function says so. Nothing in the interface uses it yet.
+- **A Zynq device's PL function (#9246, step 2, its second part):** a new setting in the device's Properties (the MCP's
+  `edit_circuit`), the Silinx HLS source of a function its PS program calls through its registers. Simulate Bench runs the
+  function's hardware clock by clock at FCLK0, beside the PS–PL register map or alone, and says a call that had not
+  finished when the run ended. Implement builds the function's HDL into Silinx's top, in the local server and in the
+  browser, for a Zynq device alone on its bench too. Moving the function itself has no command yet.
+- **A function of a Zynq's PS program in the PL's top (#9246, step 2, its first part):** the generated top holds the module
+  Silinx HLS makes of the function, its registers on M_AXI_GP0 in a 4 KB window of their own, alone or beside the PS–PL
+  register map's, in VHDL and in Verilog; built by the Silinx toolchain with no warning. A function that uses an enum's type
+  stays in the PS, said: its size is not the same on both sides. Nothing in the interface uses it yet.
+- **A Zynq's PS GPIO over EMIO, its model and the PL's top (part of #9245):** the simulated PS has GPIO banks 2 and 3
+  (`DATA`, `DATA_RO`, the masked writes, `DIRM`, `OEN`, as UG585's register pages), so a program that uses them runs on;
+  the generated PL top can bring any of their 64 lines to a pin: an output, an input, or both ways with `EMIOGPIOTN`,
+  with a PS–PL register map or without one. Built by the Silinx toolchain in VHDL and in Verilog. The device's setting
+  for its lines comes next.
+- **A Zynq device's EMIO lines in its Properties (part of #9245):** each line's number, its board's pin and its ✕; **+ EMIO
+  Line** adds the lowest free line on the first free pin; what the device's check refuses is said in the console.
+- **A Zynq device's EMIO lines (part of #9245):** `psEmio`, `{ "0": "led[0]", "1": "sw[0]" }`, puts lines of the PS's GPIO banks 2
+  and 3 on its board's pins, each in its pin's direction. Check Bench says what is wrong with one; Implement builds them
+  with the Silinx toolchain, on the local server and in the browser edition, with a PS–PL register map or without one; Simulate and
+  Try it join them to the board's LEDs, switches and buttons and to the parts wired to its headers. The MCP server's
+  `edit_circuit` sets them; Properties comes next.
+- **A Zynq device with a register map found by the build plan (#9668):** its bitstream is `<module>_zynq.bit`, and the plan
+  looked for `<module>.bit`: the device was always "not built". A register map chosen or changed now makes it out of date.
+- **The gpio-zynq example (#9245):** LD0 follows SW0, by the PS's program over two EMIO lines; the logic's own module blinks LD3. The
+  user guide says how a program uses the lines; the specification, why there is no AXI GPIO.
+- **The submissions' similarity (#9244):** `silinx grade --similarity`, `silinx classroom grade --similarity` and the MCP's
+  `grade` (`similarity`) list the pairs that are 60% similar or more, with the files to compare. They read VHDL, Verilog, C, C++,
+  MicroPython, assembly, schematics, circuits, state diagrams, ASM charts and Petri nets. The starter project (`--starter`)
+  and what most of a class has do not count, and a design with too little of its own is said to be too small to tell.
+- **In the class's results (#9244):** the Results document shows the pairs, and Export Similarity CSV saves them in a file apart
+  from the results' CSV.
+- **For the teacher only (#9244):** none of it is in a student's report, copy, issue or GitHub check, and nothing leaves the
+  teacher's computer.
+- **A truth table's and a Boolean algebra's Try it in their own editor (#9243):** the green Try it panel below the table,
+  as every editor's: a button per input, the outputs by the table's own model (the one its virtual chip runs: a don't
+  care the value its expression gives, named under Don't cares), the row they come from, marked in the table. The table
+  is edited meanwhile, the outputs following; Reset, ⇆, ✕ and Esc as elsewhere; a follower of a shared project sees the
+  owner's. Before, a table was tried only on its schematic (`web/js/tt-try.js`, `core/table-try.js`).
+- **An HDL module's Try it in the code editor (#9243):** the RTL schematic of the module at the cursor (else the one named
+  as the file, else its last) opened with Try it on, the sources saved first, in VHDL and in Verilog. A file with no
+  module, a test bench and a module that cannot be drawn or simulated say why in the console (`core/hdl-try.js`,
+  `web/js/try-hdl.js`).
+- **The MCP's `try_it` on a truth table, a Boolean algebra, a Petri net and an HDL module (#9243):** `file` one of them and
+  `cycles` its inputs per step, through the functions of the interface's Try it: a table's row, outputs and don't cares; a
+  Petri net's transitions fired, marking and outputs, a deadlock said; a VHDL or Verilog source's `module` as its RTL
+  schematic. One with errors, a package or a test bench is refused, saying why (`server/mcp-try-model.js`).
+- **Three UI tests follow what they check:** the bar of an HDL file generated from a drawing has Try it too (#9243),
+  tried in the test; a Raspberry Pi Pico's Import Files offers its C program's files as well (#9231); the Cloudflare
+  Relay's (#4574) waits for the new project's tabs before it clicks Collaboration, which moves as they come.
+- **A module's name is unique in its place, no longer in the whole project (Fixes #9242):** New Source, the wizards, Rename,
+  Duplicate, Import Source, the moves and copies between places and their MCP tools refuse a name its own device (or the
+  bench) has, or a Library module's, naming the place; a new Library module takes no name a device or the bench has.
+  Moving or copying a module two places have takes the one of its row; the MCP's `move_module`, `move_to_library` and
+  `copy_module` ask whose (`node`). An import into `lib/` of a file declaring a name another Library file declares is now
+  refused too (#7732, #7428); over the same file it is not. A project that has a clash already opens and builds as before.
+- **Remove follows the module's own place (#9242):** with a module of one name in two devices, Remove and Delete File of one
+  could delete the other's constraints file, or leave its own; a bench module's could unset a device's top. Now each takes
+  its own alone.
+- **Rename Module follows its own device (part of #9242):** with a `counter` in two devices, renaming one also renamed the
+  other's module or its instances, its top and its constraints file, so that device no longer built. Now the module's file,
+  drawing, symbol, constraints, instances and top are those of its own device; a Library module's, those of the Library and
+  of the devices with none of their own by that name. A Library module that uses a name each device has its own of is left
+  as it is, with a warning. The MCP's `rename_module` asks whose module (`node`) when several places have one of the name.
+- **Submit as Pull Request… (#9241):** in the Git menu and the Collaboration tab, it submits the project's branch to the
+  repository it was forked from, with a title and a message, once everything is committed and pushed. The dialog says who can
+  read it. A pull request already open is said and never made twice. Where the sign-in cannot make it, the console gives GitHub's own page, filled in.
+- **GitHub Checks (#9241):** a fork's checks include those of its open pull request, run in the teacher's repository.
+- **The template's workflow (#9241):** the visible tests run on a pull request from a fork too, read-only and with no secret.
+- **The MCP server (#9241):** `git` has the action `pull_request`: the state of a project's pull request, or its submission, only to
+  a repository of `mcp.remotes`.
+- **The guide (#9241):** `docs/user/en/classroom.md` has the steps of a class by pull request, for the teacher and the students, and what is
+  public in it.
+- **A file compared between any two commits (#9240):** in Git ▸ History…, two commits ticked list the files that differ
+  between them (changed, new, deleted, renamed), each with Compare, the older commit on the left whichever was ticked
+  first; a file renamed between the two is compared with what it was, in a commit's own Compare too. With the system's
+  git and, in the browser edition, through GitHub's API. The MCP server's `git` does the same: `diff` with `from` and
+  `to`, and with no `path` the files that differ between the two commits.
+- **A binary file of a commit (#9240):** opened or compared from History…, it is said not to be a text file, in the
+  console; it was shown as garbled text (the system's git) or said not to be in the commit (GitHub's API).
+- **Several shared projects followed at once, the core (#9238):** `core/collab-class.js` follows a class's rooms, each a
+  read-only session of its own, and gives a row for each: the project, the file open, the last activity, the runs' marks and
+  who is in it. The joins are paced, 8 at a time: all 30 of a class at once, a relay refused 14 (it lets 16 connections of one
+  address wait). A room lost is joined again on its own, and one that ended or has a wrong key leaves the others as they are.
+  `core/collab-class-list.js` reads and writes the list of the students' links. The page and the MCP tool come next.
+- **`follow_project`'s `links_file` and `save_list` (#9238):** the MCP server's *Open List…* and *Save List…*: a `.txt` or `.csv`
+  of the exchange folder, a line a student, read instead of `links`; the class followed written to a new file, never over one
+  that is there. The answer names the lines not taken by their numbers and quotes none.
+- **Two links on one line of a class's list (#9238):** refused, on the page too. The start of the second link could be shown
+  as the student's name. No released version has this fault, only development builds of 2026-12-23 and after.
+- **`follow_project`'s `links` (#9238):** the MCP server's side of *Follow a Class…*. The class is followed between the calls:
+  `links: []` says how it is now, a link given again is tried again, and `stop` leaves some or all. A line that is no link, or
+  whose address the server may not reach, is said with its number and the others are followed. No answer nor error has a
+  link, a key or a room's id, and what a student wrote is untrusted text on that student's own line. `link` is no longer required
+  by the tool's schema: a call has `link` or `links`.
+- **The class's page (#9238):** Silinx opened at `#class`, in a tab of its own, with no project. The students' links are pasted
+  (*Add Links…*) or read from a text file (*Open List…*) and written only to the file *Save List…* saves; the page reloaded
+  follows them again. A line that is not a link is said with its number and the others are followed. The rows that need a
+  look come first: a failed run, a student not followed, the longest without a change. The students always see the teacher's
+  name, and the teacher only reads. No link is in the console, an address or the browser's kept storage: a student's project
+  opened from its row gets it from the page. On a phone a row is a card. In Portuguese too.
+- **The MM74C923, 20-key encoder (#9237):** it scans its four columns, a step each period of OSC, and a key that stays down
+  for four periods gives its code, kept until the next, with DA high while it is held; two keys roll over. Its rows are
+  pulled up inside the chip, so that Check Circuit does not call them floating. Its clock comes from outside and its
+  debounce time is fixed: the capacitors of OSC and KBM are not simulated, which its Part info says. KiCad's MM74C923
+  behaves as it. Convert to Schematic takes it, its keypad too.
+- **The monostables (#9237):** the 74121 and 74221 (not retriggerable), the 74122, 74123, 74HC123, 74AHCT123, 4098, 4528 and
+  4538 (retriggerable) behave in Try it, in Simulate and in the circuit's HDL, in VHDL and in Verilog. Each pulse lasts what
+  the circuit's own resistor and capacitor give by the chip's data sheet's formula, which its Part info says with the values
+  it takes; a potentiometer turned while the circuit runs changes the next pulse, and one turned outside those values and
+  back leaves no pulse without an end. A resistor or a capacitor missing, or
+  outside those values, is said by Check Circuit, and the outputs read X. In a device, which has neither, the pulse never
+  starts: Check Circuit says it; Convert to Schematic refuses a circuit whose logic reads one.
+- **KiCad's 74LS121, 74LS122, 74LS123, 74LS221, 74HC123, 74HCT123, 74AHCT123, 4098, 4528, 4538, 14528 and 14538 behave (#9237)**
+  as them; only their oscillators, the 4047 and the 74LS629, and the 4046, a phase-locked loop, stay drawn only.
+- **A circuit's live simulation in smaller parts (#9237):** what an IC drives from its inputs is in a module of its own,
+  `core/circuit-sim-ics.js`; no change in behaviour.
+- **Seven chips of logic-controlled switches (#9237):** the 4016 and 4066 (four switches), the 4051, 4052 and 4053 (analog
+  multiplexers), the 14529 (two selectors) and the 74CBT3861 (ten bus switches), each switch checked against its
+  datasheet. A switch is ideal, joined while on, either way and in series, with no on-resistance, which its Part info
+  says with each switch's terminals and controls. All off, a net floats or keeps its pull; two driven nets joined are a
+  short circuit whenever they differ, which Check Circuit warns of. The circuit's HDL, in VHDL and in Verilog, simulated
+  and synthesised, gives each net its level through the closed switches. In the Parts panel, the multiplexers have a
+  multiplexer's symbol, the 4016, 4066 and 74CBT3861 a contact's.
+- **KiCad's parts (#9237):** the 74HC4051, 74HCT4051, 74CBTD3861 and 74CBTLV3861 behave as those chips too; its 4046, 4047
+  and 74LS629 stay drawn only, and their Part info says why.
+- **Four more counters, each checked against its datasheet, in VHDL and in Verilog (#9236):** the 4033, with its lamp test
+  and ripple blanking; the 74LV8154, its register read a byte at a time on three-state outputs, one 32-bit counter with
+  RCOA̅ to CLKBEN̅; the 4060, clocked at φI̅ (an RC or a crystal does not oscillate); the 74293. KiCad's CD4033B and
+  74LV8154 behave as them.
+- **The KiCad catalogue's 4060 and 74HC4060 behave (#9236):** KiCad gives their oscillator's outputs (pins 9 and 10) as
+  inputs; the catalogue corrects those two types as it imports one (a property, `Silinx.Pins`, KiCad's own pins as they
+  are).
+- **KiCad's 74LS293 stays drawn only (#9236), and its Part info says why:** its symbol has set inputs on pins 1 and 3,
+  which the datasheet has not connected.
+- **A KiCad pin named with a subscript (`V_{SS}`) reads as VSS (#9236).**
+- **The start-up is 6 KiB lighter (#9236):** the KiCad symbols' reader is no longer loaded with every start (its `pinText`
+  a module of its own, `core/kicad-pin-text.js`).
+- **KiCad's buffers and level shifters behave (#9236):** the 4009, 4010 and 4504, each with two supplies (it works while
+  both are on the supply's +; Check Circuit names the one that is not, and its outputs are released in Try it and in the
+  HDL), and the 40106 (six Schmitt-trigger inverters) are new ICs of the library; the 74LCX07 is the 7407 and the
+  SN74LV4T125 the 74125. Each was checked against its datasheet, in VHDL and in Verilog.
+- **Why a KiCad logic IC is drawn only (#9236):** its Part info says it, in English and in Portuguese. KiCad's plain 7454
+  stays drawn only: its symbol has the output on pin 6, TI's datasheet on pin 8.
+- **Exported to KiCad (#9236):** the 4504's symbol has its SELECT, on its first unit; an IC's several supply pins are side
+  by side.
+- **Five more ICs, each checked against its datasheet, in VHDL and in Verilog (#9236):** the 74399 and the 74398 (with Q
+  and Q̅) store the word S selects on the rising edge of CP; the 74249 is the 74248 with open-collector segments; the 4056
+  latches its digit, shows L, H, P, A, − and nothing for 10 to 15 and inverts its segments with DF IN, its VSS and its VEE
+  both on the supply's −; the 74469 loads, counts up or down and holds, its CBO̅ low at the last count while its CBI̅ is.
+- **KiCad's 74LS385 stays drawn only (#9236), and its Part info says why:** its symbol gives two of its adders' sums as
+  inputs and two as outputs.
+- **Oscilloscope probes in the compiled engine (#9235, #5383):** `compileNetlist`'s `watch.probes` compiles two probes into
+  the design's code. Each probe is set on a net while the design runs (`CompiledSim.probe`), without recompiling and kept
+  through a reset. It is sampled after each rising edge of the main clock, as the pins are, and each change is recorded
+  with its cycle. `CompiledNode.probeWaves` turns the samples into waveforms, so `core/bench-emu-watch.js` `scopeWaves`
+  reads an FPGA's channels on both engines. The box's channels are no longer disabled on the compiled engine, and their
+  tips say how it samples. A behavioural design's netlist keeps its own signals' names (`prepCommands`' `opt_clean` without
+  `-purge`), so the compiled engine's Watch and probes read internal signals too, an alias such as `tick <= cnt(2)` included;
+  before, only the ports and a few registers were there. The screen is computed in one place, `core/scope.js`
+  `scopeScreen`, for the page and the MCP.
+- **try_it's `scopes` on an FPGA (#9235):** `server/mcp-bench-scope.js` handles an FPGA's id in `scopes` (`{ id: { ch1,
+  ch2, …settings } }`). The project's channels and settings apply under those given. Recording starts with the run, and
+  at its end each channel's measurements go on a line "<id>'s oscilloscope: …" and into `data.scope`.
+- **The ISE workflow is valid YAML again (#9233):** the `vivado` input's description (#9222) held an unquoted ": ", which
+  YAML refuses, so GitHub rejected `ise.yml` and started none of its runs; it is quoted now. `test/workflows.test.js`
+  checks that no plain scalar of the YAML files GitHub reads holds ": ", and parses every workflow and action with a real
+  YAML parser (Ruby's Psych, where Ruby is there).
+- **A chip's own row in the devices' registry (#9232):** a microcontroller's board takes its languages, its sources, its
+  builds and its programmers by its kind, `mcuKind`: its architecture, or its chip's when the registry gives the chip a row
+  of its own in its architecture's (`core/device-classes.js` `chips`). No chip has one yet: no change in what Silinx does.
+- **C on the ESP32-C3 (#9232, phase 4):** an ESP32-C3-DevKitM-1's node takes `lang: 'c'`, its firmware the `.hex` its Build
+  makes with Silinx's startup, linker script and `silinx.h`, which has the Pico's names for the GPIOs, the timer and the
+  UARTs. New Project's C starter blinks an LED on GPIO2 and prints a hello. MicroPython stays the default; the ESP32 and the
+  ESP32-S3 stay in MicroPython.
+- **Its run (#9232):** Try it, Simulate Bench and an exercise's grading run it on Silinx's own RISC-V emulator. `printf` is on
+  UART0, the board's USB serial port: the terminal `<id>.usb`. UART1 takes a cable on the pins the program gives it by
+  `uart_set_pins`.
+- **Its debugger and its functions (#9232):** breakpoints, steps, the call stack (an interrupt's handler and a crash's place in
+  it), the registers and the global variables in the waves; Try it and the MCP's `try_it` call one C function.
+- **What its simulation leaves out (#9232, part of #5499):** a run in C says it in the console, and the board's Part Info has the
+  notes of its two engines, MicroPython's and C's.
+  Every warning of the run is in Portuguese too.
+- **Not yet (#9232):** nothing writes its C on a board, and nothing of it was tried on a real one.
+- **The ESP32-C3 in Silinx's RISC-V emulator (#9232, phase 2):** its pins, two UARTs, system timer, interrupt matrix,
+  clocks and watchdogs, from Espressif's manual, behind the bench's device contract (`core/bench-sim-esp32c3.js`) with
+  its fidelity notes. It is for the ESP32-C3's programs in C: no board uses it yet, the ESP32-C3 stays in MicroPython,
+  and nothing changes in the interface. Not compared with a real board.
+- **The files of an ESP32-C3's C program (#9232, phase 3):** its startup (the watchdogs off first), its linker script (the
+  program all in the SRAM), its registers' header, a small library with the Raspberry Pi Pico's names where they fit
+  (`gpio_put`, `sleep_ms`, `uart_puts`, `printf` on UART0…), and the image the chip's ROM loads, in Espressif's documented
+  format. No compiler makes them a program yet: the ESP32-C3 stays in MicroPython, and nothing changes in the interface.
+  Its C was compiled for the RISC-V by the build of clang prepared for it (pmnmalo/clang-riscv, not published yet) and run
+  on Silinx's own ESP32-C3 emulator; not tried on a real board.
+- **A RISC-V emulator of Silinx's own, `packages/silinx-riscv` (MIT) (#9232, phase 1):** RV32IMC and RV32IMAC, with the
+  machine and user modes, the traps and the interrupts, and the ESP32-C3's core as Espressif's manual gives it. It is
+  for the ESP32-C3's programs in C: no board uses it yet, the ESP32-C3 stays in MicroPython, and nothing changes in the
+  interface. Checked against the RISC-V project's own test programs and the encodings of LLVM's assembler tests.
+- **The C programs' common parts take another processor than ARM (#9232):** the debugger's reading of an ELF, Try it's
+  globals and the messages of a program that does not fit take the machine, the RAM and the memory's name they are given,
+  an STM32's and a Raspberry Pi Pico's staying as they were. It is for the ESP32-C3's programs in C, not offered yet.
+- **C on the Raspberry Pi Pico, its build (#9231):** a Pico's or a Pico W's node takes `lang: 'c'`, its firmware the
+  `.hex` its Build makes. Silinx gives the files the Pico SDK's runtime would: boot2 with its CRC, the vector table,
+  the startup, `SystemInit` (125 MHz from the crystal), the linker script, and `pico.h` with the SDK's names for the
+  GPIOs, the timer, the UARTs and `printf`. Its ELF is checked and written as the
+  project's `.hex`. New Project's C starter blinks the LED
+  and prints a hello. `test/rp2040-compile.test.js` builds it and runs it on rp2040js (its UART's text, its LED's
+  timing); `test/pico-c-bench.test.js` covers its plan, check, memory and language switch.
+- **C on the Raspberry Pi Pico, its debugger (#9231, phase 3):** the editor of a Pico's `.c` has the breakpoint gutter;
+  Simulate Device, Simulate Bench and the MCP's `simulate` stop there, step, pause, and show its call stack (an interrupt's
+  handler in it), its registers and its SRAM; its globals and registers are in the waves. It reads its Build's ELF as an
+  STM32's debugger does. Its Build gives every line a place to stop, those that call `gpio_put` or `sleep_ms` too, its
+  machine code unchanged (a program built before: build it again).
+- **A Pico's C program that sleeps until SysTick (`wfi`) wakes on the bench (#9231):** rp2040js wakes it for its other
+  interrupts only, so it slept for ever.
+- **C on the Raspberry Pi Pico, its run on the bench (#9231, phase 3):** a Pico's or a Pico W's node in C is rp2040js
+  with its Build's `.hex` in the flash, run from boot2 at the clocks the program sets (`core/bench-sim-rp2040-c.js`);
+  only the bootrom is read, no MicroPython firmware. Its UARTs' TX FIFOs fill, so a program that waits for room or for
+  the last bit takes the board's time, and a byte written with one full is lost, with a warning. It has no USB serial
+  port, so no console of its own. A Pico W's MQTT link is refused in C, which has no Wi-Fi yet.
+- **A Pico whose node says no language (#9231)** is read as MicroPython, its board's first language, not as C.
+- **C on the Raspberry Pi Pico, Try it of one function (#9231, phase 3):** the editor of a Pico's or a Pico W's `.c` has
+  **Try it**, as an STM32's: the program is built by clang with a caller in place of its `main()`, nothing written in the
+  project, and the function runs on the bench's RP2040 (`core/try-c-rp2040.js`). The MCP's `try_it` does the same with the
+  file, its `routine` and `arguments`. A routine of its assembly is not tried alone yet.
+- **The Raspberry Pi Pico's C compiler, its first step (#9231):** `@silinx/clang-arm` 22.1.0-6 adds two Thumb libraries:
+  picolibc and compiler-rt's builtins for the RP2040's Cortex-M0+ (`thumb/v6-m/nofp`) and for the RP2350's Cortex-M33
+  (`thumb/v8-m.main/nofp`). `test/pico-clang.test.js` compiles and links a C program for each core with no warning and
+  checks its ELF's build attributes. It also runs the program: its 64-bit divisions match BigInt's, and its `sqrtf` and
+  soft-float operations match JavaScript's. The STM32's and the Zynq's libraries are unchanged.
+- **The `.uf2` of a Pico's C program (#9231):** Program Device and Program All build the firmware if needed, check its `.hex`
+  (the flash, boot2 and its CRC) and make its `.uf2`, on the local server and in the browser edition alike. The page
+  downloads it and the console says how to copy it to the board; the local server also writes it beside the `.hex`. The
+  MCP's `program_board` does the same and names the file in `data.given`. Silinx does not write the drive itself yet.
+- The `.uf2` has no page missing inside a 4 KB flash sector, as the Pico SDK's elf2uf2 writes it: the RP2040's bootrom may
+  lose part of a sector that is not written whole.
+- **The Vivado timing script's --placement and --routed run nextpnr again (#9229):** `scripts/xc7-timing-vivado.mjs`
+  added `--write routed.json` to the open flow's arguments, which write it already; nextpnr refused the option given twice
+  before printing a line, and the script said only "nextpnr stopped on an error", Vivado never reached. Its arguments are
+  now the open flow's alone (`placementArgs`), and a failed run says nextpnr's last lines, or its arguments when it printed
+  none (`nextpnrFailure`). Tests in `test/xc7-timing-routed.test.js`.
+- **The Vivado scripts reach the ISE runner's machine with the config's ssh settings (#9226):**
+  `scripts/xc7-vivado-compare.mjs`, `xc7-timing-vivado.mjs` and `zynq-pl-vivado.mjs` took only the config's ssh user and
+  host (the Zynq script its identity and port too) and wrote their own ssh options. A key the config names but the ssh
+  agent does not offer was refused (publickey) where ISE's builds got in. They now take their host and ssh from
+  `server/ise-ssh.js`'s `scriptHost` (`batchSsh` on `sshSettingsFor`, as `check-open-flow.mjs` since #6689): the
+  identity, the port and `sshArgs` reach ssh and rsync. `test/vivado-scripts-ssh.test.js` runs both comparison scripts
+  against a stand-in ssh that records its arguments.
+- **The Vivado tests run every week (#9222):** Wednesday's run of the ISE workflow (`ise.yml`) runs
+  `test/vivado/*.test.js` too, after the ISE tests, on the same self-hosted runner with Vivado's Docker image, one
+  test file at a time, when the examples, the HDL and XDC Silinx writes for them or the tests changed in the week (and
+  by hand, with the workflow's "The Vivado tests too"); a job of the ISE workflow, so the runner's guards and its
+  window (#482) stay as they are. A failure is an issue, as the ISE tests'.
+- **The PIC24 board's server test renamed out of the silinx-pic24 package's tests (#9220):** `test/pic24-program-server.test.js`
+  (#8492) tested the IDE's server, but its name fell under the package's own tests (`test/pic24-*.test.js`), so the package's
+  release test failed on it; it is now `test/program-pic24-server.test.js`.
+- **The Clocking Wizard's Cyclone V PLL (#9219):** on the 5CSEBA6 (the DE10-Nano's part) the wizard writes an `altera_pll` with the parameters Quartus Prime's IP generator writes for a "General" PLL
+  (VHDL `library altera_lnsim`, or Verilog), up to nine outputs from one VCO of 300 to 1600 MHz, each 0.586 to 550 MHz, no
+  phase, no IBUFG. `core/pll-solver-intel.js` ports DeanoC's solver of Quartus Prime 17.0.2's settings (ISC; NOTICE,
+  THIRD-PARTY-NOTICES), the one @silinx/nextpnr-mistral 0.2.0 programs: the frequencies each output gets are the ones the
+  board makes, and those whose settings were not measured against Quartus are refused. `core/clocking-intel.js` plans and
+  writes the module; the family profile's clock manager, the resources model's Cyclone V PLLs (six on the 5CSEBA6); the
+  MCP's `clock_manager` makes it too, with the same refusals. Checked against the 218 PLLs Quartus compiled that the place
+  and route's solver is checked against (`test/pll-solver-intel.test.js`), simulated in VHDL and Verilog, synthesized by the
+  Silinx toolchain (`test/clocking-intel.test.js`), `test/mcp-intel.test.js` and the UI test.
+- **A Cyclone V PLL's bits checked in the `.rbf` (#9219):** a test reads back the `.rbf` the Silinx toolchain writes for the
+  Clocking Wizard's `altera_pll` and compares each of the PLL's settings with Quartus Prime 17.0.2's and with the wizard's.
+- **A Cyclone V PLL on the DE1-SoC's 5CSEMA5 and the DE0-CV's 5CEBA4 (#9219):** `@silinx/nextpnr-mistral` 0.4.0 programs an
+  `altera_pll` on them, their settings compared with those of bitstreams Quartus Prime made; the Clocking Wizard and the MCP's
+  `clock_manager` make it. Of a PLL's outputs the Silinx toolchain routes eight from each clock of the DE0-CV, eight from the
+  DE1-SoC's `clock2_50` and `clock3_50`, four from its `clk` and `clock4_50`, each measured; the wizard says which clock to connect.
+  The tests read the PLL's bits back from the three boards' `.rbf`. Not yet run on a board.
+- **A Cyclone V PLL built by the Silinx toolchain (#9219):** the Clocking Wizard's `altera_pll` goes through synthesis and
+  Place & Route to the `.rbf` on the DE10-Nano's 5CSEBA6; on another Cyclone V part Place & Route stops with
+  nextpnr-mistral's message and says what to do (the wizard, or Intel Quartus Prime).
+- **A Cyclone V PLL's phase shifts and duty cycles in simulation (#9219):** an `altera_pll` written by hand is simulated with them;
+  they were ignored, with no message. The Silinx toolchain still refuses them (Quartus Prime takes them).
+- **A Cyclone V PLL checked without a board (#9219):** the wizard's module in VHDL built to its `.rbf` and the PLL's bits read back,
+  the 25 / 40 / 100 MHz case and the fractional-N audio clocks planned, simulated in both languages and built.
+- **The timing of a Cyclone V PLL's outputs (#9219):** the reports judge each output's clock against the frequency the PLL
+  makes, no longer as a clock nothing asks for.
+- **Mistral's LAB clock fields on the Cyclone V (#9218):** `@silinx/nextpnr-mistral` 0.2.0, built on DeanoC/mistral's Mistral
+  (upstream's with the LAB and MLAB tables' clock select and clock inversion fields put back where they are,
+  Ravenslofty/mistral#24): a LAB's clock inverted by nextpnr would have set its clock select instead and left its flip-flops
+  with no clock. No design of the Silinx toolchain met it (Yosys inverts a falling-edge clock ahead of its clock buffer, so
+  nextpnr never inverts it in a LAB); the fork's CI checks the tables' fields (pmnmalo/nextpnr-spartan#72). `PINNED`
+  follows DeanoC/mistral.
+- **The MCP's `place_instance` finds a drawing's module on the bench (#9217):** a truth table, a Boolean algebra, a
+  state diagram, an ASM chart, a Petri net or another schematic with no HDL file has its module read from the
+  HDL made in memory, as the Symbols palette does; `read_symbol`, `edit_symbol`, `update_symbols` and
+  `symbol_info` find it too, and `check_drawing` of a schematic that holds it.
+- **The 7-series' timing on nextpnr's own routed design, by Vivado (#9216):** `scripts/xc7-timing-vivado.mjs --routed`
+  fixes nextpnr's placement and routing in Vivado (each net's PIPs as `FIXED_ROUTE`, `scripts/xc7-timing-routed.mjs`) and
+  times the same design nextpnr estimated: Vivado's Fmax and nextpnr's critical paths between the same cells, against that
+  run's estimate; the nets Vivado routes instead (constants, route-throughs, refused routes) counted, a route Vivado
+  changed found by its nodes. The Arty A7's -35 and -100, the Cmod A7-35T, the Zybo Z7's and the Arty Z7's -10 and -20
+  join the boards the script measures. `test/xc7-timing-routed.test.js` checks it without Vivado (the routes read, the
+  Tcl run on Vivado's commands stubbed) and the recorded comparison, which it skips until its numbers are committed.
+- **The 7-series' timing estimate measured by the weekly Vivado tests (part of #9216):** `test/vivado/estimate.test.js`, in
+  Wednesday's run: nextpnr's routed designs (the examples, a board of each part of `scripts/xc7-timing-vivado.mjs` first)
+  timed by Vivado, blinky on the Basys 3 first and the others only when it is timed on nextpnr's routes, no board started
+  after 90 minutes. Vivado refusing the routes is a result in the log; a script or a Vivado that breaks fails the test. The script's `--out`
+  writes the numbers to a file (the run's artifact `xc7-routed-timing`), the recorded measurement left as it is, with the
+  connections' delays on nextpnr's routes, and says why a net was not fixed or Vivado failed. No estimate changes.
+- **The 7-series' timing on nextpnr's routed design: Vivado is given nextpnr's own cells (#9216):** the scheduled run's
+  Vivado refused nextpnr's routes. `scripts/xc7-timing-vivado.mjs --routed` gave it the synthesis's netlist, which nextpnr's
+  placement and routes do not fit: nextpnr cuts a carry chain and packs it again at other bits, adds LUTs that pass a signal
+  to it, and permutes the LUTs' inputs. It now gives nextpnr's cells (as its Post-Place & Route model has them), each LUT's
+  input pins locked where its routes end; a carry chain's nets from slice to slice and a LUT RAM's are left to Vivado and
+  counted, a net is fixed only when it is its driver's and all its cells are in place, and one with an antenna or a conflict
+  is given back to Vivado. The run prints what Vivado says of the cells not placed and, when `route_design` fails, its errors.
+- **The Certus-NX Versa (#9212, phase 2):** its description (its LFD2NX-40-8BG256C, its 25 MHz on F16, its eight LEDs, its
+  seven-segment digit as `hex0`, its DIP switch, its four buttons and its USB's UART, each pin at its bank's standard,
+  LVCMOS33, LVCMOS18 or LVCMOS15H); the examples' LEDs, display and switches SW4..SW7 on its Pmods; its drawing after Lattice's
+  user guide FPGA-EB-02032, its part in the circuit editor's library (J8_1…J6_12), under Show inside too. Every example builds
+  on it with no warning, its 25 MHz met (`test/examples-nexus.test.js`), and through the MCP (`test/mcp-nexus.test.js`).
+- **A board's own digit beside a display on its header (#9212):** a `hexN` digit's place among the board's digits is its
+  resource's `digit0` on, so that the Versa's own digit does not light with the header display's first.
+- **Check Constraints on the high-performance banks (#9212):** a pin given LVCMOS33 in a bank at LVCMOS15H or LVCMOS18H is an
+  error, as in any other bank: the `H` standards' voltages were not read.
+- **The CrossLink-NX and the Certus-NX (#9212, phase 1):** two families of the Silinx toolchain, their parts and packages
+  from the data sheets (FPGA-DS-02049, FPGA-DS-02078), their flow Yosys's `synth_lattice`, nextpnr-nexus (by router1:
+  router2 fails the board's 12 MHz pad's arc to its clock buffer) and prjoxide pack, YoWASP's `@yowasp/nextpnr-nexus`
+  0.11.825 downloaded on first use (the local server's and the browser's), its timing report and utilization in the
+  reports. Their constraints are a PDC (Lattice Radiant's `ldc_set_location`, `ldc_set_port -iobuf`, `create_clock`): I/O
+  Pin Planning, Check Constraints and the editor's check read and write it (nextpnr-nexus's I/O types, DRIVE, SLEWRATE,
+  PULLMODE). No simulation models, no power step.
+- **The CrossLink-NX Evaluation Board (#9212):** its description (its LIFCL-40-9BG400C, its 12 MHz on L13, its 14 LEDs, DIP
+  switch and three buttons, active low, first for a top with the level generics; the examples' LEDs, switches and buttons on
+  its Raspberry Pi header, their display and UART on its Pmods; a + VGA board, its VGA on PMOD0 and PMOD1); its drawing, as
+  faithful to the real one as Lattice's user guide shows it (its black PCB, every part where it is, its silkscreen's names),
+  in the Board Emulator, on the bench and under Show inside; its part in the circuit editor's library (JP5_1…JP5_40,
+  J17_1…J19_12). Every example builds on it with no warning, its 12 MHz met (`test/examples-nexus.test.js`), and through
+  the MCP (`test/mcp-nexus.test.js`).
+- **The Nexus's package pins (#9212):** every CrossLink-NX and Certus-NX package's user I/O from Project Oxide's database
+  (`scripts/gen-package-io-oxide.mjs`, `core/package-io-nexus.js`: its pads with a PIO, the configuration's last, its primary
+  clocks' pins), so that an example on a bare chip gets a free pin for each port; the LIFCL-40 BG400 and the LFD2NX-40
+  BG196 among the bare chips of `test/examples-bare-chips.test.js`.
+- **The Lattice Nexus measured (#9212, phase 0):** `scripts/nexus-measure.mjs` builds each example on a CrossLink-NX
+  (LIFCL) or Certus-NX (LFD2NX) part with the open tools, outside the IDE: the Silinx toolchain's flat Verilog (as a
+  ULX3S project) through Yosys's `synth_nexus`, nextpnr-nexus and Project Oxide's prjoxide, YoWASP's
+  `@yowasp/nextpnr-nexus` 0.11.825 (a development dependency), each bitstream read back by `prjoxide unpack` and packed
+  again the same, and prints a table per part. Every example builds on the LIFCL-40-9BG400C, the LIFCL-17-8BG256C and the
+  LFD2NX-40-8BG256C with no warning, seeds 1 to 5, the board's 25 MHz met; the oscillator (OSCA) and the block RAM too.
+  Each port gets a pin from Project Oxide's database (nextpnr-nexus places none itself), a carry chain's feed-in CIN is
+  cut as upstream nextpnr does since August 2026 (Yosys 0.71 ties it to 0, which 0.11.825 refuses), and the clock is
+  given as `--freq` (nextpnr-nexus leaves a PDC's clock on the port's net). `test/nexus-measure.test.js` (the script's
+  parts; nextpnr-nexus's parts; gates, blinky, OSCA and a block RAM built on the LIFCL-40); the results in
+  docs/TOOLCHAIN.md; `@yowasp/nextpnr-nexus` in Dependabot's group of YoWASP's packages; NOTICE. The Nexus is not a
+  family of Silinx yet.
+- **The Lattice Nexus primitives' models, phase 4 (#9212):** `packages/silinx-hdl/src/nexus-prims.js`, `nexus-bram.js` and
+  `nexus-dsp.js`, Silinx's own functional models of the cells `synth_lattice` maps the CrossLink-NX and the Certus-NX onto, written
+  from the ports, defaults and behaviour of Yosys's cell library: LUT4, WIDEFN9, INV, VLO, VHI, CCU2, FD1P3BX / DX / IX / JX, DPR16X4,
+  DP16K, PDP16K, PDPSC16K, DPSC512K, the multipliers MULT9X9 to MULT36X36, MULTPREADD9X9 / 18X18, MULTADDSUB18X18 / 36X36 / 9X9WIDE,
+  IB, OB, OBZ, BB, DCC and OSCA; `native-nexus.js` evaluates the logic and the flip-flops natively. A design gets them by its
+  cells (a LUT4 by its "0x…" INIT, a multiplier by its Z, the oscillator by its pins: names the ECP5, Gowin and UNISIM have too)
+  or its VHDL library (`library lifcl;`, `library lfd2nx;`). The flow's `postsynth` step on both families and the MCP server's
+  `post_synthesis_model`; no Post-Place & Route model. A cell with no model (PLL, DCS…) and an option not modelled (a block RAM's
+  output register, its ECC) are errors that name them.
+- **The Nexus boards programmed (#9212, phase 3):** their `.bit` loaded into the FPGA's SRAM through the board's FT2232H, by the
+  local server's openFPGALoader (`-b crosslinknx_evn -m`, `-b certusnx_versa_evn -m`), Program All and Program Device (the board
+  picked by its serial number), the MCP's `program_board` and the browser edition over WebUSB (`core/nexus-sram.js`:
+  openFPGALoader 1.2.0's steps, at its 1 MHz). Checked on simulated boards only. The SPI flash is not written.
+- **A damaged Nexus `.bit` refused before anything is sent (#9212):** the file read whole, the CRC of each of its frames and its
+  end checked (`core/nexus-bitstream.js`), then its IDCODE against the project's device; one cut short or damaged is refused
+  even forced. The first LIFCL-40 boards' engineering samples have another IDCODE and are refused.
+- **Two Nexus boards connected (#9212):** Configure Target Device, which picks no board, refuses to program with several devices
+  of the board's USB kind connected, as #9287 does on the bench.
+- **Tests: the pace of an owner's views (#9209):** `test/collab-pace.test.js` runs on mocked timers, so each view's time
+  is the pacer's own and the pace is checked exactly, with no tolerance. By the machine's clock, read a little after the
+  pacer's, two views 150 ms apart measured 147 ms on a loaded runner.
+- **Tests: the watcher's two events (#9209):** a source and the project that lists it are written one after the other,
+  and a look of the watcher's timer between the two writes tells them apart, the source first.
+  `test/project-watch.test.js` compares what the other page was told by path, whichever event told it.
+- **An FPGA board's button clicked as a run starts (#9207):** a button let go is held for 100 ms of the board's time, a
+  second of the user's at most. That second was foreseen from the run's rate, measured many times too low while the
+  engine warms up, so the click ended early (0.6 s on an engine ten times slower) and a 20 ms debouncer could miss it.
+  The second is now counted as it passes, while the board runs (`core/emulate-press.js`).
+- **Tests: nothing of a sign-in in the browser's storage (#9206):** `test/ui/standalone.test.js` reads the storage's keys
+  once the project's opening is over and its own two keys (its back-up record, its view) are written. In WebKit they
+  could come after, and passed for the sign-in's.
+- **The toolbar's Undo / Redo follow the project's history as it changes (#9202):** the history's `changed` hook
+  refreshes the toolbar, so Redo is enabled as soon as an Undo moves its step to the redo stack, while that Undo
+  still writes its files and reloads the project, as Ctrl+Y and Edit ▸ Redo already were; a click then waits for the
+  Undo and redoes. Before, the button stayed disabled until the Undo ended and a click in between was lost (an Undo
+  clicked while its command was still ending: the release v16.0.2's CI, `test/ui/projects.test.js`).
+- **An edit that reaches a newcomer before the whole document (#9154):** the room sends it at once, while the owner's
+  answer to the join, made before it, is still on its way. With no list of the editors yet to check it with, the
+  newcomer dropped it, and nothing sent it again: that change, and all that editor wrote after it, never showed there. It
+  is now kept (`core/collab-early.js`) and checked once the document is here.
+- **Tests: a button pressed twice on a bench's run (#9153):** the run holds a button let go until the design had a real
+  press. `test/ui/system-emu-fpga.test.js` counts the pause before the next press from when the run lets it go, not from
+  the call: on a slow runner the design saw one long press, and sent its message once.
+- **The workspace folder's checks (#9057, #9058):** a project already in the folder chosen, with no trust record, waits
+  for Trust Project; Silinx's records of the projects are of their real folders; a hidden folder, an
+  application's data and a Windows network folder are chosen in the interface only (Change Folder…). Tests: `test/workspace-folder-records.test.js`.
+- **The Spartan-3E Starter Kit's headers (#8997):** its board data has the 6-pin accessory headers J1, J2 and J4 and the free
+  pins of its FX2 connector, from Xilinx's UG230 (chapter 15); they were not tried on a board. The examples' ports the kit has
+  no part for go on them, each with its warning, so that all twelve build where gates-fpga alone did: the display on J1, J2 and
+  J4, isqrt's, micro80's and selftest's switches 4 to 7 on the FX2 connector, pulled to off, vga's colours past their first bit on J1
+  and J2 (its VGA connector stays one bit a colour). A new project's bench has the display wired to the headers. The bench's
+  part has the three headers' pins, its 3V3 and GND too; a project made before keeps its pins and its bench.
+- **PIC24 assembler: a byte's literal from -128, a bit's odd file register (#8910, #8911):** MOV.B, the arithmetic and logic
+  instructions' .B and RETLW.B take -128 to 255, and BSET, BCLR, BTG, BTST, BTSTS, BTSC and BTSS an odd file register with
+  no suffix or .W, each with XC16's words; both were refused.
+- **The Tang Nano 20K's LED0..LED5 (#8770):** its `led_n` has the six pins, active low; a top with LED_LOW
+  has `led<0..5>` on them and `led<6..7>` on J5's 51 and 48. The display's anodes were on LED2..LED5's lines, so a moving light
+  crossed two LEDs and the digits lit the other four: they are on J5 now. A top without LED_LOW has its eight LEDs on J5, active
+  high, as before, and with a display too its anodes stay on the old pins (`shares`, `before` in the board's data). Never a pin
+  twice; every other board's constraints are the same, byte for byte.
+- **A project made before (#8770):** its constraints file is not touched, and its anodes on the old pins are still a display's on
+  the bench, in the MCP's `try_it`, in Check Constraints and when its board is changed.
+- **The LEDs of a header or a Pmod (#8770):** Board Resources' heading says where they are and that they are a breadboard's
+  (`groupTitle`, `place`), in Portuguese too: the Tang Nanos and Tang Primers, the UPduino, the OrangeCrab, the Colorlight i5,
+  the STEP-MXO2, the MachXO3LF Starter Kit, the CrossLink-NX, the Certus-NX Versa and the GateMate.
+- **A PIC24 programmed by MPLAB IPE's ipecmd (#8492):** `core/pic24-program.js` (ipecmd's arguments: the PKOB4 picked by
+  its USB serial number, `-TPPKOB4 -TS<serial> -P24FJ1024GB610 -M -F<hex> -Y -OL`; its lines read back, its errors said
+  with what to do), `server/pic24-program.js` (config.json's `paths.ipecmd`, the PATH's, or the newest MPLAB X install
+  folder's; never installed by Silinx), Program All, Program and the MCP's `program_board` with `device`; the refusal "a
+  PIC24 is not programmed by Silinx yet" lifted, the Implement tree's Program enabled; `toolchain_info` says whether ipecmd
+  is there. The Explorer's board is matched by its PKOB4: Microchip's vendor id, any product but its MCP2221A USB-UART's
+  (00dd). Tests: `test/program-pic24-server.test.js` (an ipecmd stand-in that logs its arguments), UI
+  `test/ui/pic24-program.test.js`, in Portuguese too.
+- **The Explorer 16/32's Identify sign (#8492):** its PKOB4, picked by its serial number, holds the PIC24 in reset while
+  ipecmd reads its id, then releases it (`-OL`): its program starts again, its LEDs and LCD with it; its flash untouched;
+  the dialog says so; the MCP's `program_board` `identify`. No ipecmd: refused, said.
+- **No PKOB4 from a browser (#8492):** its protocol is Microchip's own and not published (its CMSIS-DAP mode serves AVR
+  and SAM parts, not a PIC24's ICSP), so the browser edition refuses its Program and Identify, said, and offers the
+  `.hex` for MPLAB IPE.
+- **The USB ids still missing (#8486):** the micro:bit v2's DAPLink (0d28:0204, its serial port's chooser too), and the
+  boards openFPGALoader programs by a cable of its own: the Colorlight i5's DAPLink (0d28:0204), the Tang Nano 4K's and 1K's
+  BL702 and the GateMate board's FT2232H (0403:6010). A Raspberry Pi board in BOOTSEL mode (2e8a:0003, 2e8a:000f) is no
+  device's board, but the message of a Pico with none connected says it is there.
+- Research: exact resynthesis of large windows (#8180, the research line #6091): `scripts/exact-resynth.mjs` takes
+  windows of up to 6 LUTs and 10 inputs (`--largest`), uses the patterns that never occur as don't-cares (`--dc`),
+  lowers a window's LUTs as far as it can (`--fewest`) and proves the result equal by SAT. Deep netlists no longer
+  overflow it and its time limit covers the whole search.
+- **A single device's netlist models in Try it (#8118):** Try it Properties…, in a lone FPGA's row's menu, chooses the
+  model its Try it, the toolbar's and its bench's run on, as a bench's FPGA's; the model is made first when it is not made
+  yet, and made again when the design changed since. A device whose toolchain makes no model does not offer it.
+- **The MCP's `try_it` and `set_process_properties` do the same (#8118):** `model` and `try_nodes` are taken for a single
+  device's FPGA too.
+- **An out-of-date simulation model is known so after a reload (#8118):** its process's mark is kept with the others.
+- **A run's lines on a netlist model in Portuguese (#8118):** the model not made yet, out of date, with errors or not made
+  has its Portuguese name (Pós-Síntese), as in the choices.
+- **A UI test waits for New Project to end (#8118):** the browser edition's test of Try it on a Post-Synthesis model
+  opened the device's row's menu while the new project was still opening: its tree is drawn before the Design page is
+  shown, so the row was there but hidden.
+- **The Digilent Adept's USB endpoints taken from the board (#8000):** the browser's driver used the Basys2's endpoint
+  numbers on every Digilent board, and an Atlys has others (`The specified endpoint is not part of a claimed and selected
+  alternate interface`). It now reads them from the board's USB descriptor, and recognises the Nexys3's and the Atlys's
+  Spartan-6 on the JTAG chain. A board with endpoints it does not know is refused with a message that names them, before
+  anything is sent to it. The Basys2's USB traffic is unchanged.
+- **A bench's Build All and its build plan in the browser edition (#7988):** the plan, its order, its lines and its marks
+  in the Implementation tab's tree are the local server's, made in the page: the FPGA devices by the Silinx toolchain, then
+  the processors' programs by their toolchains in WebAssembly, one device after another. A device the page cannot build is
+  said, with why, and the others go on; Stop ends the one being built. The marks follow an edit, a build, a failed build
+  and a reload. A micro:bit's build in the page now keeps its record, so that its mark is right.
+- **The build plan of an iCE40, a Gowin or a Cyclone V device (#9571):** it looked for a `.bit` its toolchain never makes, and
+  the device stayed "not built" once built, on the local server too; it now looks for its `.bin`, `.fs` or `.rbf`.
+- **Two UI tests click a side panel's tab once it is there:** a bench's Build All after a reload (#7988) waits for the
+  page to be shown, hidden while the last project reopens, and the browser edition's Try it for the new project's tabs;
+  CI's runs clicked a moment too early.
+- **An empty state diagram's and ASM chart's C for the PIC24 compiled in the tests (#7938):** `test/empty-machine.test.js`
+  builds it with its node's `main.c` by Silinx's XC16, by Build's steps, asserts no warning, and reads its outputs' default
+  values on the emulated PIC24's pins.
+- **What Silinx says it is (#7900):** the MCP server's instructions open with the lab, "an open digital and embedded
+  systems lab in the browser", its circuits and its FPGA, microcontroller and co-design boards, no longer with FPGA design
+  on the Spartan-3E's boards; the installed app's description (its manifest) says the same, where it said an ISE-like
+  FPGA IDE for Spartan-3E boards.
+- **A firmware's build chosen in one place (#7899):** the firmware made before a run and Build All's each chose a device's
+  build by a chain of their own; they read one table now, and so do the compilers of a program (`core/device-program-build.js`) and
+  the bench check's word on a firmware not built yet. A test keeps a new one from testing a build by its name. Nothing changes for
+  the user.
+- **The devices' builds and programmers in the classes' registry (#7899, its fourth part):** what makes each kind of
+  device's image, what programs it and each one's words are in `core/device-classes.js`; the build plan and the
+  programming steps read them. No change in what Silinx does.
+- **A firmware's compiler by its build's name (#7899):** Build All and a node's Build on the local server take what makes
+  a firmware from the build plan's own `build` (`core/device-classes.js` BUILDS), where they asked again for the node's
+  architecture; whether a board's program is compiled at all is the registry's too. No change in what Silinx does.
+- **The devices' languages in the classes' registry (#7899, its second part):** the base languages of each device class,
+  and those each microcontroller's architecture takes, are in `core/device-classes.js`; the node kinds' list, the
+  processor boards' `langs`, the build plan, the debugger's C and MicroPython lines and the default languages read them
+  there, instead of lists of architectures written out in each. No change in what Silinx does.
+- **The device classes in one registry (#7899, its first part):** `core/device-classes.js` holds the FPGA,
+  microcontroller and co-design classes with their families and architectures, and the places that are no device (the
+  bench, the Library). The tests of what a node is (a PIC24's, an STM32's, an MSP430's, a Pico's C, a node's kind of
+  device) read it, and a Zynq's PS UART is offered by its board's processing system, no longer by its board's name. No
+  change in what Silinx does: the same answers for every board and every example's bench.
+- **The rest by architecture in the classes' registry (#7899):** a microcontroller board's buses, the UART of its USB
+  serial port, its Board Type in New Project and what the bench says it lacks with no firmware are in its architecture's
+  row of `core/device-classes.js`, in place of four tables in four modules. No change in what Silinx does.
+- **The devices' sources in the classes' registry (#7899, its third part):** what New Source makes, what Import Source
+  takes, a source's own extension, a drawing's views and each kind's words are in its row of `core/device-classes.js`,
+  a microcontroller's in its architecture's; `core/source-types.js` answers from them. No change in what Silinx does.
+- **The device classes in the documents and in the MCP server (#7899):** `docs/SPECIFICATION.md` has a table of every
+  family and architecture, with its boards, its languages, what builds it and what programs it, made from
+  `core/device-classes.js` by `scripts/device-classes-table.mjs` (a test fails when it is not today's); `list_devices`
+  gives each board's and family's `class` (`fpga`, `codesign`, `mcu`), and its text marks a co-design device.
+- **The families' toolchain in the classes' registry (#7899, its fifth part):** the Silinx toolchain's back end of each
+  FPGA family is in its row of `core/device-classes.js`; `core/tool-descriptors.js` chooses a device's tool by it. No
+  change in what Silinx does.
+- **A device's own Build chooses as Build All does (#7899):** on the local server it had a chain of tests of its own on the
+  device's architecture. It reads Build All's table now, so a new architecture is one row there. Nothing changes for the user.
+- **The processor boards' starters in one table (#7899):** a board's starter program was chosen by a chain of tests on its
+  architecture and its build. It is looked up by the board's kind in one table (`core/processor-starters.js`), and a test
+  checks that every kind has its own. Every board starts with the same program as before.
+- **A device's program compiled in `core/` (#7894):** the page's module that finds a microcontroller's program and
+  compiles it by its toolchain (`web/js/bench-firmware-build.js`) keeps the page's own part, and the rest is
+  `core/device-program-build.js`, moved as it was, for the automatic grading of the processors' programs to build them too.
+- **An exercise of a microcontroller's program (#7894):** `"program": { "board", "baud" }` in place of `top` and `ports`,
+  and `run` tests that drive the board's pins (`controls`), send texts to its serial port (`type`) and check its pins and what
+  it sent (`expect`), written as a bench's stimulus file with times in ms; `allow.languages` takes `cpp`, `c` and `asm`. The
+  compiler's errors and warnings are in the report. In `silinx grade`, the Exercise document (New Exercise on an
+  Arduino's project, the tests' lines in its Properties) and the MCP server's `grade`; `exercises/lamp-arduino` is an example.
+- **Expected from the Reference for a program (#7894):** in the Exercise document and in the MCP's `grade` (`expected`), a run
+  test's pin checks get the levels the project's program gives at their times. Its texts stay as written; one the program
+  does not send is a warning.
+- **The Classroom's workflow (#7894)** keeps a processor board's compiler and firmware between the pushes, in GitHub's cache,
+  so that only the first one downloads them.
+- **The starter project of a bench's exercise (#7894):** an empty program for each processor, a top module without ports and an
+  empty constraints file for each FPGA, and the exercise's wiring, or none when the wiring is graded. The template's README
+  names the devices, and its workflow keeps the compilers of all the bench's boards between the pushes.
+- **An exercise of a bench (#7894):** `"bench": { "circuit" }` in place of `program`, or of `top` and `ports`. Every device
+  of the submission is built from its own sources and all run together, the same way each time. The exercise's wiring is the
+  one run, or the submission's own with `"wiring": "graded"`: the student's copy then has none of the teacher's.
+- **Its run tests (#7894)** name the device or the terminal of each entry, an FPGA's pins by their board's names (`LED0`,
+  `JA2`). A device missing, on another board or not in the exercise is an Interface Error.
+- **Made and filled (#7894)** in the Exercise document and in the MCP's `grade`: New Exercise in a project whose bench has
+  several devices, Ports from the Top for its bench, Expected from the Reference for its levels.
+- **The actions of the Classroom template's workflow (#7894)** are followed by the monthly check of the pinned sources, which
+  says when one has a newer version.
+- **Every processor board's program graded (#7894):** `program.board` takes any processor board and `allow.languages` its
+  board's languages, `micropython` among them. Each program is built by its board's compiler, or checked by MicroPython's,
+  and run on its emulator; a MicroPython program's texts are its console's, and an exception that stops it is a Runtime Error.
+  A drawing's code is made again from the drawing, so a change by hand in it does not count. A Pico's program in C has no
+  USB serial port, so its tests read its pins alone. CircuitPython is not graded.
+- **The grading process (#7894)** is given its board's compiler and firmware alone, and may start a Worker only for an
+  ESP32's or a micro:bit's MicroPython.
+- **A circuit with no port whose devices are all inside its sub-circuits is offered as a part (#7772):** the parts' list
+  reads the project's circuits as they are, at any depth, instead of the `Devices` line of their generated HDL's header,
+  which names a circuit's own devices alone: the Parts panel and the MCP's `circuit_parts` and `edit_circuit` have it, in
+  projects made before too, and a sub-circuit changed later counts at once. A circuit with no device at any level is
+  still no part (*it has no port*).
+- **A ROM in LUTs mapped apart from the logic around it on the 7-series and the Spartan-6 (#7179):** see the toolchain's changelog.
+- **The MCP's git through GitHub's API (`SILINX_GIT=github`) follows `mcp.remotes` (#6982):** a commit, a new branch and
+  a merge of a project the MCP cloned are checked as its push is; the interface's, and the system git's, are unchanged.
+  Tests: `test/mcp-git-github.test.js`, `test/mcp-git.test.js`.
+- **micro80 back on the Tang Nano 20K and the Tang Primer 25K (Fixes #6847):** nextpnr's chip databases for the Gowin are corrected
+  in memory as Silinx runs it (silinx-fpga's `chipdb-timing.js`), without waiting for a YoWASP package with nextpnr's 538fd34; the
+  warning of false hold checks, which a wide single-port block RAM could give, is gone with them.
+- **The Gowin examples' references without line numbers (#9898, part of #6847):** the routed design's SHA-256 leaves out the lines
+  of the Verilog its cells come from, so that a change that only moves them asks for no new reference.
+- **The hidden title of the retired ISE style interface removed (#6593):** the header's `<project> - [<document>]`, never
+  shown in the Silinx interface, with what wrote it and its translations; the window's title and the logo's tooltip stay.
+- **The registers before the bits in an assembly's completion (#6572):** where an instruction takes a register's address, the
+  registers it takes there come first (`out DD` gives DDRB, DDRC, DDRD, then DDB0…): an AVR's `in`, `out`, `sbi`, `cbi`,
+  `sbic`, `sbis`, `lds` and `sts`, and a PIC24's instructions with a file register operand.
+- **The dsPIC33, a new kind of microcontroller (#5506):** New Project and the Parts panel have the Explorer 16/32 (dsPIC33EP512MU810)
+  (`explorer-1632-dspic33`). Its C can be written in the project, but Silinx has no dsPIC33 compiler: build it with Microchip's
+  XC16 and give the `.hex` as the device's Firmware. Silinx does not program the real board: load the `.hex` with MPLAB IPE.
+- **Its mikroBUS sockets (#5506):** this module leaves both without I²C and socket B without SPI; Check Bench gives an error, with
+  the reason.
+- **A board whose name has its chip (#5506)** is listed with the chip said once.
+- **The dsPIC33's core (#5506):** the PIC24 emulator's package has the dsPIC33's DSP engine, an entry of its own
+  (`silinx-pic24/dspic`), its first phase; no board uses it yet.
+- **The Explorer 16/32 by its processor module (part of #5506):** its part on the bench, its chip inside, its parts' tips, its drawing and its
+  run read one table by the board's id (`core/explorer-boards.js`), no longer the PIC24's, for the boards with other modules to come. The
+  PIC24's board is the same.
+- **The PIC16F877A's data EEPROM (#5506):** it starts with the `.hex`'s bytes; a write takes 4 ms, as the data sheet's typical
+  one. What a program does wrong with it (no WREN, not the data sheet's sequence) is said once in the console.
+- **The PIC32, a new kind of microcontroller (#5506):** New Project and the Parts panel have the Explorer 16/32 (PIC32MX360F512L)
+  (`explorer-1632-pic32`). Its C can be written in the project, but Silinx has no PIC32 compiler: build it with Microchip's XC32
+  and give the `.hex` as the device's Firmware. Silinx does not program the real board: load the `.hex` with MPLAB IPE.
+- **Its mikroBUS sockets (#5506):** both have SPI. Their I²C is not emulated yet; Check Bench gives an error, with the reason.
+- **The Explorer 16/32's LED D10 (#5506)** says in its tip why it is lit at rest: it is on S5's pin, which has a pull-up.
+- **The PIC16, a new kind of microcontroller (#5506):** New Project and the Parts panel have the PICDEM 2 Plus
+  (`picdem2plus`). Its C can be written in the project, but Silinx has no PIC16 compiler: build it with Microchip's XC8 and
+  give the `.hex` as the device's Firmware. Silinx does not program the real board: load the `.hex` with MPLAB IPE.
+- **Its parts (#5506):** S1 to S3 held, the potentiometer (RA0) and the temperature set, the buzzer's frequency (RC2) shown; a
+  24LC256 and a TC74 on RC3 and RC4. The same by the MCP's `simulate` (`controls`: `S1`, `R16`, `TC74`).
+- **A QEMU as a device of the bench's scheduler (#5501), on the local server:** the user's QEMU behind the device contract,
+  joined by its serial port and run in real time beside the bench, stopped with it at a breakpoint or a pause. What a
+  program floods its serial port with, or does not read, is bounded and said. No device of the bench offers it yet:
+  nothing changes in the interface.
+- **The local server's part for bench devices whose engine is QEMU (#5501):** a QEMU the user installed (Espressif's for
+  the ESP32) is found, started for a trusted project's device with arguments of a fixed table, its serial port's bytes
+  carried both ways, its state read and changed over QMP, and ended with the bench or with the server, however that ends.
+  No network, no TCP port, images never written. No device offers it yet: nothing changes in the interface. Tested with a
+  small program that speaks QEMU's protocol, not with a real QEMU.
+- **The bench's real-time boundary (#5501, for #9248 too):** the part a bench needs for a device outside the simulation (a
+  real board on a serial port, a QEMU on the local server), joined by its UART: the simulation paced to the wall clock, how
+  far it falls behind measured, said in the console and read by a program, the bytes carried both ways at the UART's baud.
+  No device uses it yet: nothing changes in the interface.
+- **Each engine's notes reach the user (#5499):** what it models, approximates and leaves out, kept beside the engine and by
+  kind of device (`core/bench-kinds.js`). Simulate Bench, Simulate Device and Try it say what is not simulated, one line for
+  the devices that share an engine, once a project while the page is open; a board's, a chip's and an instrument's Part Info
+  has a section, Simulation, with every note; the MCP's `check_drawing` of a bench, `simulate` and `try_it` say the lines
+  (`notSimulated` in their data), and `part_info` the notes. The Zybo Z7's, the Arty Z7's and the
+  PYNQ-Z1's say too which of the board's own parts are not simulated (HDMI, audio, Ethernet…).
+- **A use of what an engine leaves out warned, once a run (#5499),** where nothing said it: an Arduino's SPI and TWI as a
+  peripheral, its analog comparator, timer 2's own crystal; a Pico's SPI and I²C as a peripheral, its second core, a C
+  program's USB; what an MQTT client asks the broker for (QoS 1 and 2, a last will, authentication, TLS, a session kept);
+  an FPGA module's input on a second clock of its board, which a run does not drive. umqtt's `set_last_will` no longer fails.
+- **The micro:bit's notes put right (#5499):** they had its compass, sound, microphone, radio, UART, I²C and SPI as left out,
+  and they are simulated. The PIC16F877A's data EEPROM is left out whole, its reads too.
+- An output on an input of a lower level is a warning for every pair of levels, not 5 V alone, an FPGA's and a processor's
+  pins on either end; on the bench's circuit once a net, two processors' pins, an IC's output (at the level its VCC is on)
+  and a supply's rail included; a processor's pin the way its interfaces say, the condition said where nothing does. It
+  says that the real board may be damaged and to use a level shifter or a divider (part of #5498).
+- An output of a lower supply than its input whose high is under what the input needs: a warning with the two voltages, on
+  a cable and on the circuit's nets, an IC's inputs among them; the Spartan-3E's, the ATmega328P's, the
+  ATmega2560's, the ATmega32U4's, the PIC16F877A's and the PIC16F628A's (pin by pin), the ESP32-C3's, the ESP32-S3's, the ESP8266's, the
+  nRF52840's, the STM32F411CE's and the STM32F446RE's from their data sheets, one not known not compared; a processor's at its board's voltage, an ATmega328P's
+  input 3 V at 5 V and 1.98 V at 3.3 V (part of #5498).
+- A cable's `shifter` in the bench's circuit, its Properties' Level shifter and `edit_circuit`'s `set` (part of #5498).
+- **The triggers of a Simulate run set in the interface (#5497):** the simulation view's **Triggers…** lists them on the
+  run's own pins and cables, a value written as `0x41`, `65` or `'A'`; kept in the Simulation Properties, watched from the
+  run's time on (`web/js/bench-triggers-ui.js`, the run's worker `core/bench-host.js`). A stop at one is said in the console,
+  with no step offered: no processor is stopped with it. In Portuguese too.
+- **Triggers of a Simulate run (#5497):** conditions on the bench's signals kept in the Simulation Properties
+  (`system.simulate.triggers`) and set by the MCP's `set_process_properties` (`simulation: { triggers }`): `simulate` stops
+  at the first match, says what it saw and when, and goes on to the next with `debug: ['continue']`. They are read at each
+  window's end of the scheduler (`core/bench-trigger.js`), which does not narrow its windows for them, so the run is the
+  same; a run with none reads nothing. One on a signal the run does not have is left out, with a warning. The SPI and I²C
+  decoders (`core/bench-decode.js`) read their lines as they grow. Tested on the `uart-avr`, `spi-avr` and `i2c-avr`
+  examples against the runs with no trigger.
+- Each board's description has its connectors, from its drawing: a Pmod, a Nucleo's CN7 and CN10, a Terasic board's JP1, each
+  pin with its number there and what it is; a connector with no name or numbering in its sources is left so. No change of
+  behaviour (part of #5496).
+- **One description of each board (#5496, its first part):** `core/board-description.js` describes an FPGA board and a
+  processor board in one shape (its name, class, clocks and pins, each with its I/O standard and level), from today's
+  tables; the bench's check reads its boards' pins there. No change in what Silinx does.
+- The processor boards' table is a module of its own, `core/boards-mcu.js`, beside the FPGA boards' files; no change of
+  behaviour (part of #5496).
+- The names of a Pico's Python firmwares are kept with that table: the page loads the firmware's own module, its files'
+  addresses and checksums, on first use, not as it starts (part of #5496).
+- **`list_devices` describes one board (#5496):** `board` (with an FPGA board's `variant`, or the chip `mcu` in a socket) gives
+  that board alone, read from its one description, each source named; what is not known is said so.
+- What each pin of a processor board can do (GPIO, ADC, PWM, the UARTs', SPIs' and I²Cs' signals), told once in
+  `core/board-functions.js` from the tables the bench's engines run by, each chip's its own, and what the bench's run
+  does not do said. The PICDEM 4's RA5 is an input only, by its PIC16F628A's data sheet: a GPIO's output on it is an error
+  of Check Bench (part of #5496).
+- Which pins of a 3.3 V processor board take 5 V, pin by pin from each chip's data sheet with its condition and its source
+  (`core/board-description.js`); none of the ESP32s', the ESP8266's, the nRF52840's and
+  the MSP430s'; not known where no source was read (the RP2040, the nRF52833, the FPGAs). The switches,
+  buttons and LEDs of a board are drawn at their own pin's level (the Nexys A7's SW8 and SW9 at 1.8 V, the DE2-115's at
+  2.5 V), not all at 3.3 V (part of #5496).
+- **A usability test makes a bench of two devices from nothing (#5333):** an empty Multi-device project, a Basys2 and a
+  Nexys2 placed, their sources imported and their tops set, a cable drawn with a UART added on each, Check Bench failed
+  then passed once the ports are typed, Try it read on both boards' LEDs; in English and in Portuguese.
+- **A usability test changes a file outside Silinx while it is open (#5333):** the file reloaded in its editor; changed in
+  the editor and on disk, the question answered with Keep the Editor's, then with Load from Disk, the editor and the disk
+  holding the same text each time; in English and in Portuguese.
+- **A usability test takes a register map to its bitstream (#5333):** a Basys2 design's register map on SPI, made by Add
+  Source, a register added, renamed and made read-only, its test bench writing one register and reading the other,
+  implemented by the Silinx toolchain; in English and in Portuguese.
+- **The PYNQ-Z1 and the PYNQ-Z2 in the tests' lists of boards (#4692):** the three UI tests that read the boards offered by
+  New Project and Design Properties expect them too, as do the tests of the boards' RGB LEDs and of Vivado's builds of the
+  examples (their parts, without which each of the two boards' builds would have failed its last checks). The UI tests'
+  check of untranslated text knows TUL's name, the same in Portuguese.
+- **The boards' test takes the Cora Z7's missing flash (part of #4692):** the board has no configuration flash (it boots from
+  its microSD card), and the test of the boards' data asked every board for one. It names the Cora Z7 as the one without, and
+  still asks every other board for its flash's type.
+- **The Cora Z7-07S and its XC7Z007S (#4692):** the board's variant `07s`, its pins from Digilent's Cora-Z7-07S-Master.xdc and
+  its processing system from Digilent's board files, both the Z7-10's. The XC7Z007S, AMD Vivado's alone before, is built by the
+  Silinx toolchain with the XC7Z010's databases, whose die it is, with its own ID code: nothing more to download. A design that takes more
+  than its 14,400 LUTs, 28,800 registers, 50 block RAMs or 66 DSPs is refused, saying so ("the design takes more than the
+  xc7z007s has: 51 block RAMs of 50"). iMPACT knows its ID code. That the two are one die rests on openXC7's comparison and
+  U-Boot's bitstream length; the weekly Vivado tests now compare Vivado's bitstream of it with Silinx's, and have not run yet.
+- **The Cora Z7-10, a Zynq board (#4692):** its pins from Digilent's Cora-Z7-10-Master.xdc, its parts from its reference
+  manual; its processing system set up as the Arty Z7's (the program in the on-chip memory, no DDR), drawn from its photo
+  (its Pmods' pins 1–6 the inner column, by Digilent's Pmod diagram and its photo of the board, which names pin 1, GND and VCC),
+  with Show inside; loaded over its FT2232H. It has two RGB LEDs and two buttons, no plain LEDs or switches: the examples'
+  go on its Pmods and its shield header, every one of them. Its unloaded header J1 is not used: its constraints file and
+  its manual name its pins differently.
+- **A Zynq's PL's interrupt at the same clock whatever the windows (#4692, #10589):** the compiled program's engine run in windows longer
+  than the interrupt's way there and back (over 2 µs, longer than a bench's) could take it late, more so with its waits
+  passed. It now runs in stretches no longer than that. A bench's runs are as before: its windows are 1 µs at most, now tested.
+- **The interrupt in the simulation (#4692):** the PS's model has its interrupt controller's registers for IRQ_F2P[0], and the module's
+  output reaches it 1 µs late. A request answered calls the function once; one never answered, over and over. The C interpreter
+  refuses such a map, and names the setting to change.
+- **The example irq-zynq (#4692):** a counter on a Zybo Z7 that interrupts the program at each step; the program sleeps until then and
+  prints the count.
+- **The PL's interrupt, IRQ_F2P[0] (#4692):** the map's `irq` (its editor's **Interrupt**) names a 1-bit output of the module. The PL's
+  top wires it to the PS7, the map's header has the functions that turn it on and off, and Silinx's startup code calls the
+  program's `<name>_irq` for it. A compiled program is out of date once its map's interrupt changes. The Silinx toolchain routes the line; the handler was run on Silinx's Cortex-A9 emulator.
+- **The PYNQ-Z1, a Zynq board (#4692):** its pins from Digilent's PYNQ-Z1_C.xdc, its processing system set up as the PYNQ
+  base design's (a 50 MHz PS_CLK, the Cortex-A9 at 650 MHz, UART0 on MIO 14 and 15, FCLK0 at 100 MHz; the program in the
+  on-chip memory, no DDR), drawn from its photo (its Pmods' pins 1–6 the inner row, by Digilent's Pmod diagram), with Show inside; its `.bit` and its PS program loaded over its plain
+  FT2232H (openFPGALoader's `pynq_z1`, the browser's WebUSB, OpenOCD's layout for that cable). uart-zynq and regs-zynq
+  moved to it run on Silinx's simulator and build with no warning. The messages that name the Zynq boards take them from
+  the boards' descriptions.
+- **The PYNQ-Z2's DDR described (part of #4692):** 16 bits at 525 MHz, with the board's own delays, by TUL's board file in
+  Xilinx's board store. The PYNQ-Z1's is still refused: its manual names another memory, whose datasheet was not read.
+- **The Zynq boards' notes corrected (part of #4692):** those of the Zybo Z7, the Arty Z7, the Cora Z7 and the two PYNQ boards say that
+  a program starts from an SD card too, and the Arty Z7's and the Cora Z7's that it can run in the DDR.
+- **The guide's list of what a Zynq board lacks (part of #4692):** no longer names the programmable logic's interrupts, which exist.
+- **The PYNQ-Z2, a Zynq board (#4692):** its pins from the PYNQ base design's constraints (v3.0.1), its clock and its
+  Raspberry Pi header's from TUL's reference manual (v1.1); its processing system set up as the PYNQ-Z1's (the program in
+  the on-chip memory, no DDR), drawn from its photo (its Pmods' pins 1–6 the inner column, by TUL's Pmod diagram), with Show inside; loaded over its FT2232H (openFPGALoader's
+  `pynq_z2`). Every example's build is the Arty Z7-20's: the same part, pins and clock.
+- **The bitstream in a Zynq's boot image (part of #4692):** Compile PS Program puts the device's bitstream, packed (micro80's 2 MB in
+  14 KB), in `BOOT.bin`, and
+  the first stage configures the PL through the PCAP before the program starts, its resets held and its level shifters closed
+  until it is done. Only a bitstream made from the sources of now: a Zynq alone on its bench now keeps the record of what it
+  was built from (`build/built-from.json`), as a device of several did, and its Generate Programming File takes the `BOOT.bin` of
+  before away. A bitstream missing, out of date, of another device, encrypted or too large is left out, a warning
+  when the program uses the PL. In the local server, the MCP's `run_process` ps and the browser edition alike.
+- **A Zynq's PS program as a boot image (part of #4692):** `BOOT.bin` beside the program's ELF, made by Silinx alone: the boot
+  ROM's header (AMD's UG585), the program and a first stage of 34 instructions that does what Run PS Program does over JTAG (the
+  clocks, the pins, for a program in the DDR its set-up, its test and the copy), then starts it. A program too large for the
+  boot ROM's 192 KB has none, said. The browser edition has Download BOOT.bin, in Portuguese too. The SD card only.
+- **A Zynq's PS program linked, loaded and simulated in the DDR (part of #4692):** the device's `psMem: 'ddr'` (Properties, PS
+  program's memory; the MCP's `edit_circuit`), refused on a board whose DDR is not described. The program is linked from
+  0x00100000, its vectors there too; Run PS Program sets the DDR up after ps7_init, waits for its training, writes and reads
+  back words that try each data and address bit, and only then loads the program; a failure is said, with nothing started.
+  Both of Simulate's engines have the DDR's bytes. A program compiled for the other memory is not run.
+- **Three more of the DDR's settings Xilinx's (part of #4692):** the PHY's read write-enable delay, its own termination and its
+  DLL's lock tolerance, for which AMD's manual gives no rule, are now those of Xilinx's embeddedsw (MIT), named in NOTICE,
+  in place of the manual's reset values. No real board has run them.
+- **The Zynq's DDR set-up worked out (part of #4692):** `core/zynq-ps-ddr.js` makes the register writes that bring up the
+  DDR3 of the Arty Z7 and the Cora Z7 (512 MB, 16 bits, 525 MHz) from AMD's manual, the memory's datasheet and Digilent's
+  board files, with four drive strengths from Xilinx's embeddedsw (MIT). Nothing runs them yet, a PS program still runs in the
+  on-chip memory, and they were not tried on a board.
+- **A Cortex-A9 emulator of Silinx's own, `packages/silinx-cortexa` (MIT) (part of #4690):** the A32 instructions but the
+  floating-point and NEON ones, the modes, the exceptions and the interrupts a bare-metal program uses. It is for the
+  programs of a Zynq's processing system: nothing uses it yet, they are still simulated by the C interpreter, and nothing
+  changes in the interface. An instruction it does not have stops the run, named with its address. Checked against a
+  separate model of the instructions and against C programs' results on another computer.
+- **The Cortex-A9 emulator's Thumb state, `packages/silinx-cortexa` (part of #4690):** the 16-bit and the 32-bit Thumb
+  instructions but the floating-point and NEON ones, the IT blocks, the changes of state and the exceptions taken from it.
+  Nothing uses the emulator yet, and nothing changes in the interface. The compiler's C library has its `strlen` and
+  `memchr` in that state, so a program that prints a string runs to its end. Checked on every 16-bit encoding, and on
+  thousands of 32-bit ones, against the Cortex-M4's emulator and LLVM's disassembler.
+- **A Zynq's compiled PS program run on the Cortex-A9 emulator (part of #4690):** `core/zynq-ps-arm.js` loads its ELF in the
+  on-chip memory and runs it on the registers the C interpreter's run has: the UART, the GPIO banks 0, 2 and 3 and
+  M_AXI_GP0's window. The examples uart-zynq and regs-zynq, compiled as the browser edition does, give the interpreter's
+  console, baud, GPIO changes and accesses to the PL. No run of the interface uses it yet.
+- **The debugger of a Zynq's PS program (part of #4690):** with PS program simulated as Compiled ARM code, a Simulate run stops at
+  the breakpoints of the `ps/` folder's C and assembly, and steps (Step Into, Over, Out, Run to Cursor, Pause), with its call
+  stack, its exceptions' handlers in it, its registers and its globals, in the waves too; the MCP server's `simulate` does the
+  same. A stop changes nothing of the run. With the C interpreter the breakpoints are not used, said in a warning.
+- **A Zynq's compiled PS program in Simulate and Try it (part of #4690):** the device's `psEngine: 'arm'`, set in its Properties or by the
+  MCP server's `edit_circuit`, runs the ELF of Compile PS Program on the Cortex-A9 emulator, on the bench with the other devices; the C
+  interpreter stays the default. regs-zynq gives the same lines on both. A function of the program in the PL runs with either. Compile PS Program now keeps what it compiled
+  (`built-from.json`): a run with a program not compiled, or compiled from other sources, is refused, said with the file.
+  Automatic grading runs the C interpreter, whatever the device's `psEngine`.
+  One clock an instruction, assumed; no floating point, NEON, caches, MMU or interrupts.
+- **The instructions of a Zynq's PS program (part of #4690):** with PS program simulated as Compiled ARM code, a stopped run shows
+  the ARM and Thumb instructions around the one about to run, with their addresses, bytes, routines and source lines. Step
+  Instruction runs one; a click left of an instruction sets a breakpoint there, for that run only (the console says so when
+  the bench is run again). The MCP server's `simulate` has the same: `debug: ["instruction", "address:0x5c"]`.
+- **A simulated Zynq PS's pins and registers apart from what runs its program (part of #4690):** `core/bench-sim-zynq.js`'s `ZynqPsNode`
+  keeps the C interpreter's Worker; its pins, its registers and its messages are a class of their own, `PsNode`, for another
+  engine to use. Nothing changes in a run.
+- **Convert to Schematic of a circuit (#3901):** in the menu of its row (the project's, for the bench of a project with no
+  device) and the MCP's `convert_drawing` to `schematic`: a gate IC's gates, flip-flops, decoders, multiplexers and adders
+  are palette symbols, any other IC a module symbol with its HDL written from its model, a contact, a pull or a floating
+  input the level it gives. What is not converted is a warning, and what the logic needs and a schematic cannot say
+  refuses the conversion, nothing written. The schematics of the digital `-circuit` examples are proved equivalent to
+  their circuits, in VHDL and in Verilog.
+- **A lab's step that checks a circuit (#3901):** the check `drawing` takes a `.circ.json`: it passes when the circuit has no
+  error and exactly the warnings the step expects, its project's KiCad parts and modules read as its editor's Check reads
+  them. The interface's Check Step and the MCP's `lab` give the same reasons.
+- **The Spartan-3E's nextpnr at 1.6.0 (part of #2982):** its timing analysis agrees with Silinx's, and it routes the critical
+  path again after the routing (the toolchain's changelog has the measures: the
+  designs' speed is about the same).
+- **The co-simulation's AXI4 memory a beat a cycle (part of #2613):** it took two cycles or more a beat, and random waits, so that
+  most of the latency of a design with `m_axi` was the model's. It is now in the test bench, on its memories (`core/c-axi-bfm.js`),
+  with a queue of four bursts for the reads and one for the writes. The tests run it with the random waits too
+  (`busDelays`), which find a module that does not wait for a handshake.
+- **The corpus's 22 designs with `m_axi`, recorded again (part of #2613):** the figures change with the model of the memory, not with
+  the hardware, which is the same: `interface-memory-burst-rw` 16531 cycles before and 10334 now, `interface-memory-lmem-2rw` 41388 and
+  22836, `array-array-partition-block-cyclic` 8050 and 6894, `array-array-partition-complete` 7838 and 6654. Vitis HLS's figures are the recorded ones.
+- **The `m_axi` master's reads and writes at once (part of #2613):** its reads and its writes were one state machine, one burst at a
+  time, the module waiting while a buffer was written out. The read and the write channels now run by themselves
+  (`core/c-axi-master.js`): the next half of a read buffer asked when the reads come within half a buffer of the last element asked,
+  half a write buffer written out while the next writes come, up to four bursts not answered. A read waits for the writes of its
+  beats, and a write for a beat on its way, so the C's order stays. The buffers are the same size.
+- **What it costs:** 150 to 190 register bits more a bus read and written, about 40 a bus only written, 30 a bus only read: a real cost on
+  a small board. A bus with nothing to do at once (single elements, `*p`, or a few elements only read or only written) keeps the
+  master of one burst at a time, with not a register more.
+- **The corpus's 22 designs with `m_axi`, recorded again:** 16 take fewer cycles, 6 the same, none more: `interface-memory-lmem-2rw` 22836 to
+  16483, `modeling-using-array-stencil-1d` 32927 to 10087, `modeling-using-array-stencil-2d` 57388 to 37436, `interface-memory-burst-rw`
+  10334 to 8394. Four other
+  designs' figures, older than their hardware, are recorded again too: they are not gains of this change.
+- **Arrays made FIFOs (#2455)**: a local array one process writes and another reads an element an iteration, in order, no longer
+  makes the reader wait for the writer's end. Its FIFO is as deep as the processes need, 2 words in a chain; past 32 it stays a
+  buffer. `#pragma HLS STREAM variable= depth=` gives an array's depth (it was a warning), `type=pipo` keeps the buffer.
+- **What it takes (#2455)**: `simple_fifos` takes 330 LUTs on the Spartan-3E, not 274, and no block RAM, not 4; on the Artix-7 329
+  LUTs, not 260. Where processes are joined by two ways, the FIFOs' words are LUTs: 617, not 456, and 380 more for the words, for 3
+  block RAMs less, in a region of four processes of 24 elements (60 cycles, not 88).
+- **A pipelined loop with a stream and a memory (#2455)** meets the II asked where it took a state an access: a loop that writes
+  two streams from one array's element takes 1 cycle an iteration, not 2. AMD's `struct_ii_issue` takes 568 cycles, not 1048, and
+  7370 LUTs on the Artix-7, not 7248.
+- **Vectors in a region's processes (#2455)**: a process took an element an access, 16 cycles a vector of 16 `int`, though the bus
+  brings the vector in one beat. It is one word now, of integers or of floating point numbers, under the rule of any other function: where the
+  design takes a tenth fewer cycles, with the same ports. A vector written in part stays by its elements.
+- A run that accesses no vector may take one cycle more for it.
+- **The channels of `hls_np_channel.h` (part of #2455)**: their task is one pipelined loop, a value read and written in the same cycle,
+  where it was started again for each value. The corpus's merge of 64 values takes 92 cycles, not 530, and its split of 16
+  30, not 120, on fewer LUTs and registers.
+- **Several accesses of a stream an iteration (#2455)**: a loop with a `PIPELINE` pragma whose inner loops read or wrote a stream was not
+  pipelined. Its inner loops are unrolled in it now, up to 64 accesses of a stream, where that is a tenth faster: one access a cycle, in the
+  C's order. When the II asked is less than their number, the warning says how many times the stream is accessed.
+- An inner loop with a name (`SUM: for (…)`) that accesses a memory is unrolled in a pipelined loop as one without: that loop was not pipelined.
+- **Silinx HLS's AXI master takes fewer LUTs (#2454)**, 2 to 7 % of a design with a bus of 32 bits on an Artix-7, in the same
+  cycles and with the same ports: an element is taken from its place in the beat, and put there, by a multiplexer of the few
+  places C aligns it to, not by a shifter of any byte; a write buffer's memories are an element wide, not a byte; one array's
+  written data has no gate.
+- **An `m_axi` argument's address must be a multiple of its element's size (#2454)**, as C and Vitis HLS ask: at another, the
+  elements at the multiple below it are read and written. View C Synthesis Report lists each bus's width and the multiple.
+- **A local array of `hls::vector` (#2454)**, of any element type, is one memory of whole vectors when the design made so takes a
+  tenth fewer cycles, with no longer path in a cycle and no more than half as many LUTs again. Its loops then start an iteration a
+  cycle, as asked, and the messages of an II of 16 or of inner loops not unrolled are gone. It may take more block RAMs, so with a
+  device chosen it is made so only up to half the device's block RAMs, LUTs and registers, or where it takes no more than by its
+  elements; View C Synthesis Report says when it is not, in Portuguese too. The rest of the project is not counted. One over 1024
+  bits a vector, named by an `ARRAY_PARTITION` or an `ARRAY_RESHAPE`, or in a `DATAFLOW` region stays by its elements.
+- **The shortest latency of a pipelined loop that accesses memories a state at a time (#11146)** counts its iterations: the report
+  said 5 to 1029 cycles of a design that always takes 1029.
+- Silinx HLS: a loop on which the source writes `PIPELINE` is unrolled over its partitioned arrays' memories as far as half the
+  device's LUTs, the whole module's (its sub-modules and its region's processes with it), no longer only to twice the LUTs it takes
+  without. Over that half, or over the device's multiplier blocks, every loop goes back to the limit of twice the LUTs, with a warning that
+  gives the figures. The loops pipelined automatically, and a source with no device known, keep that limit (#2454).
+- **An `m_axi` argument of `hls::vector` whose elements are a memory of their own (#2454)**, floating point ones and those
+  a `DATAFLOW` process reads or writes: the bus takes the vector's width, rounded up to a power of 2, 1024 bits at most; it
+  had one element's. A design may take up to 3 cycles more, and most take fewer; it takes more LUTs (on an Artix-7, 20 %
+  more for AMD's `using_fifos`, 4 to 16 % for a small design with 4 `float`, 58 to 65 % with 16). An argument declared an
+  array of the elements (`float a[N * 16]`) keeps 32 bits. Vectors of integers in one memory of wide words had this width
+  already.
+- **An `m_axi` argument of `hls::vector` of floating point numbers (#2454)** is one memory of whole vectors when the design made so
+  takes a tenth fewer cycles, with no longer path in a cycle; it was a memory of elements, each access one or two of them. An
+  argument written in part only, or whose vector is not a power of 2 bytes, or is over 1024 bits, stays by its elements; so do
+  those of a `DATAFLOW` process, and a loop that sums a vector's elements. It takes more LUTs: on an Artix-7, 16 vectors copied,
+  9 % more with 4 `float`, 26 % with 16.
+- **A pipelined loop's accesses to one wide word made one (part of #2454):** `#pragma HLS ARRAY_RESHAPE type=cyclic factor=N` made the
+  memory of wide words, and a pipelined loop still accessed it an element at a time. The inner loop is now unrolled when each
+  element's place in the word is proved (`core/c-bank-proof.js`, as a partitioned array's memory is, #2249), and the elements of one word are
+  one read or one write; a word written in part is read first, its others kept. Over `m_axi` 39 cycles, from 135. An element not
+  proved, or `type=block`, is accessed as before. On a Spartan-3E the loop over two memories takes 191 LUTs and 306 flip-flops, from 348 and 106. The limit
+  of multiplier blocks and LUTs of #2249 holds here too.
+- **An inner loop unrolled over a partitioned array's memories (#2249):** in a pipelined loop each access of an array partitioned
+  `cyclic`, `block` or `complete` is proved to be in one memory when it is made (`core/c-bank-proof.js`): the inner loop's counter has
+  its value in each iteration, and a block's index the range its accesses inside the array say. The loop is then a pipeline of
+  stages, each memory's port apart, and the loop pipelined automatically is the one around the inner loop when that gains. One
+  access not proved, and the loop is made as before. `DEPENDENCE variable=` of the array frees its memories.
+  The hardware grows with the inner loop's iterations, each its own multiplier: the two examples have 72
+  multiplier blocks each by the report, from 12, and fewer LUTs by the estimate (2,193 from 3,034, and 3,895 from 4,276). It is made only where the device has room: with more multipliers than the device's, over twice the LUTs, or
+  over half the device's LUTs and more than before, by an estimate, the loop is made as before, with a warning that says so. For a Basys2-100, all
+  73 designs of the HLS corpus give the same hardware as before. `#pragma HLS PIPELINE off` in the loop around the inner one keeps the smaller on any device.
+- **Unrolled loops not pipelined (#2247)**: their copies took their states one after another, the memories' second port idle. An
+  iteration's copies are now scheduled together, and the next iteration starts once it has ended: 32 elements with `factor=4` take 26
+  cycles. For a count that is a multiple of the factor and a body with no branch. It takes more LUTs and multipliers
+  (`using_template_function` 2065 LUTs on the Artix-7, not 1482); where the device has too few multiplier blocks, the copies are made
+  one after another, with a warning.
+- **Unrolled loops (#2247)**: the copies' accesses are shared between a two-port memory's ports when the II is lower so, where they
+  all took the first. The writes of different elements by two iterations, `c[i]` and `c[i + 1]` of a loop stepped by two, no longer
+  hold the II. A loop whose count is a constant multiple of the factor has no exit between its copies: fewer LUTs, and shorter
+  paths. Constants added one after another (`i + 1 + 1`) are one adder.
+- **What it takes (#2247)**: at a lower II an unrolled loop's multiplications share fewer multiplier blocks (`c[i] = a[i] * k` by two: 6
+  DSPs, not 3), and a memory used on both ports may be made of block RAM instead of distributed RAM.
+- On a device with too few multiplier blocks for that, the loop is made on one port as before, with a warning (#9882).
+- **A template function's loop** has its own count in the report for each of its values (#10952): `g<8>` and `g<11>` both said 8.
+- The warning of an II over the one asked says `two ports` when both are taken, and names the dependence when it is what holds
+  the II.
+- **The HLS's report as text, a module of its own (#1862):** `cReportLines` (View C Synthesis Report's lines and warnings)
+  moves as it is from `core/c-report.js` to `core/c-report-text.js`, which imports nothing; the old module still exports it
+  and keeps what reads the board and the device. The first of the moves toward the HLS's package; no change in behaviour.
+- **The HLS's comparison says how far it is and goes on (#1862):** `scripts/hls-compare.mjs` prints each source and its
+  time as it ends and keeps its results; `--continue` goes on from those of the same two commits, sources and options. A
+  source over `--limit` seconds (600), or one a stopped run did not reach, is listed as not compared, and the exit code is
+  then 3.
+- The HLS's comparison (`scripts/hls-compare.mjs`) finds a checkout's commit whatever way its path is written: on Windows a folder given by
+  its short name was not taken as a checkout, so its kept results were never gone on from (#1862).
+- **Silinx HLS of two checkouts compared (#1862):** `node scripts/hls-compare.mjs <base>` runs the HLS of two folders of
+  the repository on the same C and C++ sources (`--corpus`: AMD's examples too) and prints every difference: the VHDL and
+  the Verilog byte for byte, the ports, the errors and warnings, the C simulation, the co-simulation, the latency, the
+  report, and the names `core/`'s HLS paths export. It is the check of the HLS's move into a package of its own; no module
+  has moved yet.
+- **The test rig reads the logic analyzer (#1830):** `scripts/rig.mjs` builds `vga-fpga` and `stopwatch-fpga` for a Basys2 or a
+  Nexys2 with a capture, reads it on the board and compares its samples with the simulation of the same design. The dry run
+  has simulated FPGA boards whose captures are right, wrong or never triggered. Tried on simulated boards only, no real one
+  yet.
+- **Simulated boards for tests (#1830):** `scripts/rig/simulated.mjs` puts Arduinos, MicroPython Picos and ESP32s, and the Basys2
+  and Nexys2 behind the programs the local server runs (the USB listing, arduino-cli, djtgcfg, adepttool's Python), so that
+  Program All and the serial terminal's own code run with no hardware. A processor board runs what it was programmed with
+  on Silinx's emulator; a board can answer wrong, answer nothing, be absent or hang. A serial session
+  (`server/serial-monitor.js`) can end once it has what it waits for.
+- **The test rig's runner (#1830):** `scripts/rig.mjs` builds each example, programs it on a board of the rig by its serial
+  number and compares its serial output with Try it's run of the same text, through the functions of Build All, Try it, Program
+  All and the serial terminal. The rig is described on its own computer (`~/.silinx/rig.json`, never committed), and the
+  report has no serial number, port or folder. A dry run uses simulated boards (right, wrong, silent, absent, hanging).
+  Tried on simulated boards only, no real one yet. `docs/TEST-RIG.md` describes it.
+- **A programming audit, after #1242's of October:** `docs/audits/2026-12-25-programming-audit.md`, `main` at `15810217f`:
+  what became of the earlier audits' recommendations, what is worth refactoring today with its evidence (the kinds of
+  drawing written by hand in 45 files, a processor board described in many places, the tests' copied helpers, near copies
+  of the compilers and the vendor tools' runs, silent failures), and a proposed order in six phases of small pull requests.
+- **Shorter critical paths on the Spartan-3 at Optimization Speed (#652):** see the toolchain's changelog.
+
 ## 16.0.3
 
 The fixes of the usability and functionality audit of 16.0.0: the console's process lines in Portuguese, the bench's texts said right, Simulate Node's stops shown, a test bench's Simulate in its menu, and the Petri net editor's names clear of the arcs.
