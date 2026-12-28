@@ -316,3 +316,29 @@ export function editQueue(apply, publish) {
     busy: () => waiting > 0,
   };
 }
+
+/** The owner's saves on their way, by file, and the reads of a file for an editor's change (#11389). A save may write the file
+ *  twice, its own text, then the shared one with the change that came meanwhile, and is noted only then: a text read during
+ *  one would pass for another program's change. save(path, fn): `fn()`, a save of it. read(path, get): `get()`'s text, read
+ *  while no save of that file was on its way: after those there are, and again when one began meanwhile. It ends at the
+ *  owner's first pause; a save waits for no read. */
+export function ownSaves() {
+  const begun = new Map(), going = new Map();
+  return {
+    save(path, fn) {
+      begun.set(path, (begun.get(path) ?? 0) + 1);
+      const p = fn();
+      going.set(path, Promise.allSettled([going.get(path), p]));
+      return p;
+    },
+    async read(path, get) {
+      for (;;) {
+        const n = begun.get(path);
+        await going.get(path);
+        if (begun.get(path) !== n) continue;
+        const text = await get();
+        if (begun.get(path) === n) return text;
+      }
+    },
+  };
+}
