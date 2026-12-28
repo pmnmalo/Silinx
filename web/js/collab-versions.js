@@ -10,14 +10,15 @@ import { S } from './app.js';
 import { collabLog } from './collab-log.js';
 import { saveAll } from './processes.js';
 import { showRestored } from './project-watch.js';
-import { publishVersions, watchRequests, handleRequest, putDone, watchDone } from '/core/collab-versions.js';
+import { publishVersions, watchRequests, answerRequest, watchDone } from '/core/collab-versions.js';
 
 const PUBLISH_MS = 30e3;
 
 /** The share's versions kept in its document, its editors' requests done: stop(). */
 export function shareVersions(s, { untrust = async () => {} } = {}) {
   let chain = Promise.resolve(), stopped = false;
-  const publish = () => { chain = chain.then(async () => { if (!stopped) publishVersions(s.doc, (await api.listVersions(s.project)).versions); }).catch(() => { /* the next one */ }); return chain; };
+  const list = async () => (await api.listVersions(s.project)).versions;
+  const publish = () => { chain = chain.then(async () => { if (!stopped) publishVersions(s.doc, await list()); }).catch(() => { /* the next one */ }); return chain; };
   // (a restore asked by an editor: as this page's own Restore, the page's documents saved first and read again after)
   const restore = async (id, path, author) => {
     await untrust();
@@ -28,8 +29,7 @@ export function shareVersions(s, { untrust = async () => {} } = {}) {
   };
   const save = (label, author) => api.saveVersion(s.project, { label, author, reason: 'manual', editor: true });   // (#6933: an editor's, dropped first)
   const offReq = watchRequests(s.doc, r => {
-    chain = chain.then(async () => { if (!stopped) putDone(s.doc, await handleRequest(r, { save, restore })); }).catch(() => {});
-    publish();
+    chain = chain.then(async () => { if (!stopped) await answerRequest(s.doc, r, { save, restore, list }); }).catch(() => {});
   }, {
     // (the owner's parts written by another participant: its own again)
     fix: () => publish(),

@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as Y from 'yjs';
-import { publishVersions, docVersions, putRequest, requestOf, watchRequests, handleRequest, putDone, doneOf, watchDone, requestLimits, REQUEST_LIMITS, REQUESTS_REFUSED } from '../core/collab-versions.js';
+import { publishVersions, docVersions, putRequest, requestOf, watchRequests, handleRequest, answerRequest, putDone, doneOf, watchDone, requestLimits, REQUEST_LIMITS, REQUESTS_REFUSED } from '../core/collab-versions.js';
 
 function pair() {
   const owner = new Y.Doc(), editor = new Y.Doc();
@@ -133,4 +133,17 @@ test('#6933 an editor\'s many Save Version requests: past the limits answered re
   assert.equal(answers[10].result, null);
   // (refused is the owner's word, never the request's: a request that says it is taken as any)
   assert.equal(requestOf({ nonce: 'z', kind: 'save', by: 'R', refused: true }).refused, undefined);
+});
+
+test('#11426 answerRequest: at the line an editor reads, the owner\'s list has the version saved already, however late it was read; a list that cannot be read keeps back no answer', async () => {
+  const { owner, editor } = pair(), kept = [row('1')], at = [];
+  watchDone(editor, d => at.push([d.line, docVersions(editor).map(v => v.id)]));
+  publishVersions(owner, kept);
+  const save = async (label, author) => { const version = row(String(kept.length + 1), { label, author }); kept.unshift(version); return { version, saved: true }; };
+  const list = async () => { await new Promise(r => setTimeout(r, 20)); return kept; };
+  const ask = nonce => requestOf({ nonce, kind: 'save', by: 'Rui', label: 'mine' });
+  await answerRequest(owner, ask('n-1'), { save, list });
+  assert.deepEqual(at, [['Rui saved version 2: mine.', ['2', '1']]]);
+  await answerRequest(owner, ask('n-2'), { save, list: async () => { throw new Error('offline'); } });
+  assert.deepEqual(at[1], ['Rui saved version 3: mine.', ['2', '1']]);
 });
