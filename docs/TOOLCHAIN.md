@@ -763,7 +763,8 @@ Vendor tools (ISE, Vivado, Quartus) are another kind of back end: they run a who
 
   Left out: Project X-Ray's `fasm2bels` (the placement rebuilt as a Vivado design, its DRC) and the board test (#1830).
   **Apicula is Gowin's**: every
-  example's `.fs` is Apicula 0.32's byte for byte (`test/examples-gowin.test.js`).
+  example's `.fs` is Apicula 0.32's byte for byte (`test/examples-gowin.test.js`). A block RAM's initial values are written
+  whichever `INIT_RAM_xx` are given, where Apicula 0.32 writes none without `INIT_RAM_00` (#11453, `test/gowin-bsram-init.test.js`).
 - **The iCE40 and the ECP5 are proved by three checks** (#2301, `npm run check:lattice-flow`, `scripts/check-lattice-flow.mjs`), each
   example built on the family's board (the iCEBreaker, the ULX3S) as the application builds it:
   - the timing: nextpnr's static timing of the routed design meets the board's clock. IceStorm's `icetime` is not in YoWASP's
