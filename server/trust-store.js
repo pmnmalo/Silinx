@@ -44,6 +44,9 @@ export function isRecorded(dir, id = null) {
   return s.projects.some(r => r.dir === key && (r.id === null || r.id === (id ?? null)));
 }
 
+/** Whether there is a record of the folder of this key (folderKey). */
+export const hasKey = key => !!read()?.projects.some(r => r.dir === key);
+
 /** A record of the project's folder made with no id given the project's (`id`), when it has one now (#6931): matched
  *  with that id only from then on. */
 export function claim(dir, id) {

@@ -16,9 +16,12 @@ export async function renameProjectChecked(from, to, { shared = () => false } = 
   P.projectDir(from);   // (a name that is no project's: its message first)
   if (listJobs().some(j => j.status === 'running' && same(j.meta?.project, from))) throw new P.HttpError(409, runningProblem(from));
   if (shared(from)) throw new P.HttpError(409, sharedProblem(from));
-  const out = await P.renameProject(from, to);
+  let warning = null;
+  // (what else goes by its name, while the rename is noted still: a stop before it leaves it to be done, #11407)
+  const out = await P.renameProject(from, to, { after: async () => {
+    warning = await moveGithubMeta(from, to).then(() => null, e => githubNotMoved(from, to, e.message));   // (#10855)
+    await moveMcpClone(from, to);   // (a clone the MCP made stays one, #6982)
+  } });
   moved(P.projectDir(from), P.projectDir(to));   // (its files known to the MCP's assistant still, #9426)
-  const warning = await moveGithubMeta(from, to).then(() => null, e => githubNotMoved(from, to, e.message));   // (#10855)
-  await moveMcpClone(from, to);   // (a clone the MCP made stays one, #6982)
   return { ...out, message: renamedMessage(from, to), ...(warning && { warning }) };
 }

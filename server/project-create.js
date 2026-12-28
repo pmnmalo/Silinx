@@ -23,7 +23,7 @@ import * as trustStore from './trust-store.js';
 import { parseDescription } from '../core/project-json.js';
 import { madeAside } from './new-project-dir.js';
 import { workspaceDir, projectDir, projectPlace, safeJoin, HttpError, PROJECT_FILE, isProjectFile, EXAMPLES_DIR, TEST_DESIGNS_DIR,
-  exists, recordedTrust, writeProject, writeAtomic, lockProject } from './projects.js';
+  exists, recordedTrust, writeProject, writeAtomic, lockProject, settleRenames } from './projects.js';
 
 // an example (examples/, else a test design, test-designs/, #1746) as core/project-create.js takes one: its description and
 // its files by path, texts (the bytes of one that is none), without its hidden files (a Mac's .DS_Store): not part of it
@@ -58,6 +58,7 @@ export async function createProject(o) {
 async function create({ name, template: given = 'empty', device, board, start = null, fromOutside = false, madeBy = null }) {
   const template = exampleName(given);   // (an example's old name, #5894)
   // (a circuit starts empty or from a Circuit or simulation-only example, multi-device empty or from a System example: core/project-start.js, #4702)
+  await settleRenames().catch(() => {});   // (a project's old name, its rename left halfway, is not taken over by a new one, #11407)
   const refused = createRefusal(start, template);
   if (refused) throw new HttpError(400, refused);
   const dir = projectPlace(name);
