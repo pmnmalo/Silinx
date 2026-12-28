@@ -380,6 +380,7 @@ function hookApi(project, doc, s) {
     const done = s.queue.own();
     try {
       const r = await orig.writeFile(name, path, text, opts);
+      noteDisk(doc, path, text);   // (#11389: the disk's from now on, also when the write below fails)
       // (#5739: a bound text editor's save, its text read before an editor's change arrived: the document's text, which
       // has both, kept and written, never the save's over it)
       const now = [...s.bound.keys()].some(d => d.path === path && d._saving) ? docFile(doc, path) : null;
