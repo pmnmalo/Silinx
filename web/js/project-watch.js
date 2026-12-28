@@ -13,7 +13,7 @@ import { restoreImplStatus, saveImplStatus } from './processes.js';
 import { collab, editsDrawingHere } from './collab-state.js';
 import { editorOf, modelOf } from './collab-editor.js';
 import { withView, VIEW_RE } from '/core/drawing-kinds.js';
-import { changedUnder, textTag } from '/core/text-tag.js';
+import { changedUnder, readSettled, textTag } from '/core/text-tag.js';
 import { runState } from './state-run.js';
 import { designState } from './state-design.js';
 import { docsState } from './state-docs.js';
@@ -231,6 +231,12 @@ async function readWhole(d, path) {
   }
 }
 
+// the same, never the text from before a save of this page's own that ended meanwhile, which would take back what it wrote (#11392)
+const readNow = (d, path) => {
+  const name = S.project.name;
+  return readSettled({ read: () => readWhole(d, path), own: () => api.ownTag?.(name, path) ?? null, sent: () => api.ownSent?.() });
+};
+
 // an open document whose file changed on disk: reloaded, or the user asked when it has changes of its own
 async function reloadDoc(d, { path, kind }, by = null, where = null, own = false) {
   const gone = kind === 'deleted';
@@ -244,14 +250,14 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
   if (!gone) {
     try {
       let seen;
-      do { seen = ed?.getValue(); text = await readWhole(d, path); } while (ed && !d.dirty && collab.role === 'owner' && ed.getValue() !== seen && !left());
+      do { seen = ed?.getValue(); text = await readNow(d, path); } while (ed && !d.dirty && collab.role === 'owner' && ed.getValue() !== seen && !left());
     } catch { return; }
   }
   // its own save on its way (two tabs saving at once, #4859: the server told this one the other's write first): waited
   // for, and the disk read again; its write the later one, nothing left to reload or ask
   if (d._saving && !gone && !(ed && ed.getValue() === text)) {
     await d._saving.catch(() => {});
-    try { text = await api.readFile(S.project.name, path); } catch { return; }
+    try { text = await readNow(d, path); } catch { return; }
   }
   if (left()) return;
   if (ed && !gone && ed.getValue() === text) { if (d.dirty) { ed.markClean(); setDirty(d, false); } return; }
@@ -266,22 +272,29 @@ async function reloadDoc(d, { path, kind }, by = null, where = null, own = false
     clearTimeout(d._autosave);
     const save = d.save;
     d.save = null;
-    let keep, asked = ed?.getValue();
+    let keep, mineOnly = false, asked = ed?.getValue();
     try {
       // (a project shared live, #9516: the editors' changes received are written first, with what the other program wrote:
       // what is left to choose, if anything, is asked; those that come from here on, after the answer: collab-share.js's held)
       if (collab.role === 'owner' && ed && !gone && !by) {
         await collab.settled?.();
         d._asking = true;
-        text = await api.readFile(S.project.name, path).catch(() => text);
+        text = await readNow(d, path).catch(() => text);
         if (left()) return;
         if (ed.getValue() === text) { ed.markClean(); setDirty(d, false); return; }
+        // (what this page wrote last there, the sharing's write of an editor's change: the shared text has it, and any other
+        // program's change it was merged with; nothing to choose, #11393)
+        mineOnly = textTag(text) === api.ownTag?.(S.project.name, path);
+        if (mineOnly) return;
         asked = before;
       }
       keep = await askKeep(path, gone, where);
       // (those that came meanwhile looked at before the answer is carried out: held, never merged with what was not chosen)
       if (d._asking) await collab.settled?.();
-    } finally { d.save = save; }
+      // (the disk's as it is at the answer, not as it was read for the question: a line written there meanwhile is in it,
+      // #11393; deleted meanwhile: told next)
+      if (!keep && !gone && !left()) text = await readNow(d, path).catch(() => text);
+    } finally { d.save = save; if (mineOnly) setDirty(d, d.dirty, { user: false }); }   // (its autosave asked again)
     if (left()) return;
     if (keep) { log(`${path}: the editor's version kept${gone ? ', written again' : ', written over the disk\'s'}.`, 'warn'); d._keptOver = text; letGo(d); await keepEditors(d); return; }
     d.dirty = false;
