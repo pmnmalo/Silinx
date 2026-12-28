@@ -1001,7 +1001,9 @@ at its wrap, and each wrap is an interrupt and a DREQ of the DMA. Its ADC (#9139
 `machine.ADC`, CircuitPython's `analogio` and `analogbufio`) converts GP26–GP29 and the temperature sensor in 96
 cycles of clk_adc, one at a time or by START_MANY (its sampling period DIV, round robin) into its FIFO, whose level is
 its interrupt and the DMA's DREQ; on the bench an ADC pin's voltage is its circuit's (#9268), else its level, 0 V or 3.3 V, and the sensor reads
-27 °C. The DMA's four pacing timers (#9144) pace a channel at X / Y of clk_sys's rate, as CircuitPython's
+27 °C. Its QMI's direct mode (#11271, `src/rp2350-qmi.js`), in which a firmware sends the flash its own commands,
+answers the Pico SDK's start-up (the flash's status registers, its JEDEC ID); another command, an erase or a program sent
+this way too, is said and changes nothing: the boot ROM's functions, which MicroPython and CircuitPython call, write the flash. The DMA's four pacing timers (#9144) pace a channel at X / Y of clk_sys's rate, as CircuitPython's
 `audiopwmio` moves its samples to the PWM. PIO, the DMA's other DREQs (PIO's, HSTX's…) and the second core are not
 modelled yet: a program that reaches one is told so (a warning).
 

@@ -112,6 +112,8 @@ phase 2) is core 0 of the RP2350, a Cortex-M33, on its memory map, from the RP23
 - SPI0 and SPI1 (Arm's PL022 as a master: its frames on SCK, TX and CSn in each mode, RX read, the FIFOs, the
   overrun, the interrupts) and I2C0 and I2C1 (Synopsys's DW_apb_i2c as a master: its commands as START, address, byte,
   ACK and STOP on SCL and SDA, open drain; the NACK's abort and its source, the FIFOs, the interrupts), since #9095;
+- the QMI's direct mode (DIRECT_CSR, DIRECT_TX, DIRECT_RX, their FIFOs at CLKDIV's clock), the flash on it answering its
+  status registers, their write enable and its JEDEC ID, since #11271;
 - TIMER0 and TIMER1 (the µs count from TICKS or clk_sys, the alarms and their interrupts), the watchdog (its reboot),
   POWMAN, SYSINFO;
 - the USB controller in device mode (since phase 3 of #7038: its DPRAM's buffers, SETUP, the bus reset, the

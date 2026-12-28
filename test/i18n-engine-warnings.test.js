@@ -200,6 +200,7 @@ test('#9830 the console\'s lines, exactly: a value, a word chosen, a fault\'s re
     'SCKSCR selects no clock, which does not run: the clock is kept': 'SCKSCR escolhe um relógio que não existe, que não está a funcionar: o relógio mantém-se',
     "the core's register at 0xE000E008 is not modelled: it reads as 0": 'o registo do núcleo em 0xE000E008 não é modelado: lê-se como 0',
     "the core's register at 0xE000E008 is not modelled: it reads as 0, the write ignored": 'o registo do núcleo em 0xE000E008 não é modelado: lê-se como 0, a escrita ignorada',
+    "XIP_QMI: the flash's command 0x20 in direct mode is not emulated: it answers 0xFF, the flash is as it was": 'XIP_QMI: o comando 0x20 da flash em modo direto não é emulado: responde 0xFF, a flash fica como estava', // (#11271)
     'BusFault at 0x08000102: bus error: read of 0x30000000: no memory or device there': 'BusFault em 0x08000102: erro de barramento: leitura de 0x30000000: não há aí memória nem dispositivo',
     'lockup: a fault where a HardFault cannot be taken (BKPT #0 with no debugger)': 'bloqueio (lockup): uma falha onde não se pode entrar num HardFault (BKPT #0 sem depurador)',
     'PC 0x000200: a divide by zero: math error trap (PC 0x200)': 'PC 0x000200: uma divisão por zero: trap de erro aritmético (PC 0x200)',
