@@ -6,7 +6,7 @@ import * as V from './values.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { locAssign, locWrite } from './interp-locals.js';
 import { toStr } from './interp-format.js';
-import { SimError, bitpos, dasliceRange, evalE, indexError, isStr, locFrame, nullSlice, psliceLo } from './interp.js';
+import { SimError, bitpos, checkSlice, dasliceRange, evalE, indexError, isStr, locFrame, nullSlice, psliceLo } from './interp.js';
 
 // ---------------- assignment targets ----------------
 // Resolve an L-target to a list of writes { sig | loc (in the frame fr), elem, lo, w, t }
@@ -86,6 +86,7 @@ function resolve(L, ctx, out) {
       } else {
         const l = evalE(L.left, ctx), r = evalE(L.right, ctx);
         if (L.dir && !l.x && !r.x && nullSlice(L.dir, V.toNum(l), V.toNum(r))) return;   // (a VHDL null slice: nothing written)
+        if (!l.x && !r.x) checkSlice(L, V.toNum(l), V.toNum(r), ctx);
         const p1 = bitpos(L.base.t, V.toNum(l)), p2 = bitpos(L.base.t, V.toNum(r));
         lo = Math.min(p1, p2); w = Math.abs(p1 - p2) + 1;
       }

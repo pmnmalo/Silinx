@@ -25,6 +25,7 @@ export function dasliceRange(n, ctx) {
   if (l.x || r.x) return null;
   const a = V.toNum(l), b = V.toNum(r);
   if (n.dir && nullSlice(n.dir, a, b)) return { off: 0, len: 0 };
+  checkSlice(n, a, b, ctx);
   // (its elements, each a value or a write of its own, within MAX_ELEMENTS: #3555)
   if (Math.abs(a - b) >= MAX_ELEMENTS) throw new SimError(`array too large (${Math.abs(a - b) + 1} elements)`);
   return { off: Math.min(a, b) - (n.base.t.lo ?? 0), len: Math.abs(a - b) + 1 };
@@ -149,6 +150,7 @@ export function evalE(n, ctx) {
       const b = evalE(n.base, ctx), l = evalE(n.left, ctx), r = evalE(n.right, ctx);
       if (l.x || r.x) return V.allX(n.t.w);
       if (n.dir && nullSlice(n.dir, V.toNum(l), V.toNum(r))) return V.resize(V.mk(0, 0n, 0n), n.t.w);   // (VHDL null slice)
+      checkSlice(n, V.toNum(l), V.toNum(r), ctx);
       const p1 = bitpos(n.base.t, V.toNum(l)), p2 = bitpos(n.base.t, V.toNum(r));
       const lo = Math.min(p1, p2), w = Math.abs(p1 - p2) + 1;
       const bits = V.withSign(V.getBits(b, lo, w), !!n.t.s);
@@ -278,6 +280,15 @@ const joined = (n, v) => (n.vl && v.h ? V.weak(v, 0n, v.d) : v);
 function fitOp(v, w, s) { return V.resize(V.withSign(v, s), w); }
 // the sign an operator evaluates with: the context's (Verilog, elaborate.js ctxSize), else its own
 const esign = n => n.es ?? n.t.s;
+
+// VHDL: a slice n, not a null one, whose bounds l and r are not all in the range of its array or vector is an error, said before any of its
+// bits is made (#11432); one read or written, as an index outside it is
+export function checkSlice(n, l, r, ctx) {
+  if (!n.dir || ctx.probe) return;
+  const { t } = n.base, size = t.kind === 'array' ? t.len : t.w, at = i => (t.kind === 'array' ? i - t.lo : bitpos(t, i));
+  if ([l, r].every(i => at(i) >= 0 && at(i) < size)) return;
+  throw new SimError(`slice ${l} ${n.dir} ${r} out of range ${t.left} ${t.desc ? 'downto' : 'to'} ${t.right}`);
+}
 
 // VHDL: index outside the range of an array / vector
 export function indexError(i, t) {
