@@ -242,7 +242,12 @@ export function bindVlogCall(E, e, expect, loc) {
         }
         return fold(sum);
       }
-      case '$bits': { const t = T(0); return cI(t.kind === 'array' && !t.fields ? t.len * t.elem.w : t.w); }
+      case '$bits': {   // (a string literal's: 8 for each character, 5.9; a string's, 8 for each it holds then, 20.6.2; each dimension of an array counted, #11209)
+        const t = T(0), bits = u => (u.kind === 'array' && !u.fields ? u.len * bits(u.elem) : u.w);
+        if (t.kind !== 'str') return cI(bits(t));
+        const a = A(0), v = strVec(E, a);
+        return v.t.kind === 'str' ? fold({ k: 'bin', o: '*', a: { k: 'svs', op: 'len', args: [a], t: INT }, b: cI(8), t: INT }) : cI(v.t.w);
+      }
       case '$sscanf': return svClasses(ElabError, loc).bindScan(E, e.args, loc);
       // (the run's plusargs, Simulate's Simulation Properties, #9118)
       case '$test$plusargs': case '$value$plusargs': return svClasses(ElabError, loc).bindPlusargs(E, name, e.args, loc);

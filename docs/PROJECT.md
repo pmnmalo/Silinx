@@ -570,6 +570,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A Verilog `disable`** (#11134) of a named block, a `fork` or a task ends every run of it, whichever process it is in and whatever it waits for, with the threads forked in it; its process goes on after it (IEEE 1800-2017, 9.6.2). A name that is not found is a warning, and does nothing.
 * **A width in a Verilog format** (#11208; IEEE 1800-2017, 21.2.1), in every task that takes one: `%-10s` and `%-4d` put the value at the left of its width, blanks after it; `%10s` has its blanks before it, of a string,
   a literal and a vector alike; `%06d` and `%08.2f` fill with zeros, after the sign (`-00007`). `%-4h`, `%-4b` and `%-4o` keep the value's leading zeros, as `%h` does; `%-04h` does not.
+* **SystemVerilog's `$bits`** (#11209; IEEE 1800-2017, 5.9, 20.6.2) of a string literal is 8 for each character (8 for `""`), that of a string 8 for each character it holds then, that of an array all its dimensions'.
 * **SystemVerilog's `%p`** (#11118), and a queue, an array or a structure printed with no format, write an assignment pattern (IEEE 1800-2017, 21.2.1): `'{5, 8}`, a structure's with its members' names
   (`'{x:3, s:"ab"}`), an array's elements from its left index, numbers in decimal, strings quoted, an enumeration's values inside it by their names.
 * **Unknown bits in `numeric_std`'s `unsigned` or `signed`** (`'U'`, `'X'`, `'Z'`, `'W'`, `'-'`; #11109) are in the simulation as `numeric_std` says (IEEE 1076-2008, 16.8): with one in
