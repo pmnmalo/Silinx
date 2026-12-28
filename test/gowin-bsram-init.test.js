@@ -53,3 +53,19 @@ test('#11453 no INIT_RAM_xx at all: no lines of initial values, as before', { ti
   assert.deepEqual(out, { u: words({}) });
   assert.equal(readFs(text, await database()).rows.length, (await database()).height);
 });
+
+// (#10551's gowin-unused-address.js gives nextpnr such a RAM as two of 16 bits, each with all the INIT_RAM_xx: the word's halves by AD4)
+test('#11453 a RAM of 32 bits divided in two on the GW1NS-4, with no INIT_RAM_00: both halves have the words', { timeout: 120000 }, async () => {
+  const u = { '01': word(10), '2B': word(11) };
+  const text = `module init_half(input clk, output reg led);\n  reg [8:0] c = 0;\n  wire [31:0] p;\n  always @(posedge clk) begin c <= c + 1; led <= ^p; end\n  SP #(.BIT_WIDTH(32), .READ_MODE(1'b0), .WRITE_MODE(2'b00), .BLK_SEL(3'b000), .RESET_MODE("SYNC")${inits(u)}) u (.DO(p), .DI(32'b0), .BLKSEL(3'b0), .AD({c, 5'b01111}), .WRE(1'b0), .CLK(clk), .CE(1'b1), .OCE(1'b1), .RESET(1'b0));\nendmodule\n`;
+  const { r, log, files } = await build('init_half', { text, cst: 'IO_LOC "clk" 45;\nIO_LOC "led" 10;\n' }, { device: 'gw1nsr-4c', pkg: 'qn48', speed: '-6' });
+  assert.ok(r.ok, r.error);
+  assert.deepEqual(log.filter(l => /warning/i.test(l)), []);
+  const db = await database('GW1NS-4'), fs = readFs(files['init_half.fs'], db), out = {};
+  for (const [name, c] of Object.entries(JSON.parse(files['open/routed.json']).modules.top.cells)) {
+    if (c.type !== 'SP') continue;
+    const [, x, y] = /^X(\d+)Y(\d+)\//.exec(c.attributes.NEXTPNR_BEL).map(Number);
+    out[name] = initWords(fs, db, y + 1, x + 1);
+  }
+  assert.deepEqual(out, { u: words(u), u_AUX: words(u) });
+});
