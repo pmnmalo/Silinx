@@ -54,6 +54,8 @@ const ALLOW = [
   [/./, /^(127\.\d+\.\d+\.\d+|0\.0\.0\.0|255\.255\.255\.255)$/, 'loopback / any address / broadcast'],
   [/./, /^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d+$/, 'documentation addresses (RFC 5737)'],
   [/^core\/micropython-net\.js$/, '255.255.255.0', 'the behavioural network\'s netmask (#5500), beside its documentation addresses'],
+  [/^(core\/kicad-(pcm|catalogue-data)\.js|scripts\/kicad-catalogue\.mjs|docs\/user\/en\/circuits-reference\.md|test\/(ui\/|mcp-)?[\w-]*kicad[\w-]*\.test\.js|changes\/11271-kicad-9091\.md|CHANGELOG\.md|\(message of [0-9a-f]+\))$/, '9.0.9.1',
+    'KiCad\'s libraries\' version (#11271), four numbers as an address\'s: in the files that name it, the changelog and commit messages'],
   [/./, /^(::1|::|::[fF]{4}:(127|0)|2001:0?[dD][bB]8:.*)$/, 'IPv6 loopback / any address (also mapped), the documentation prefix (RFC 3849)'],
   [/./, /^(00[:-]00[:-]00[:-]00[:-]00[:-]00|[fF]{2}([:-][fF]{2}){5})$/, 'the MAC address of no card, the broadcast address'],
   [/./, /@(example\.(com|org|net)|[\w.-]+\.(example|test|invalid))$/, 'example domains (RFC 2606)'],
