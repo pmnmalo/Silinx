@@ -49,11 +49,13 @@ export function staleCheck(r) {
 const call = async (url, opts) => staleCheck(await again(await fetch(url, opts), url, opts));
 // the server started again (#11445): it refuses the token it had before, whatever is asked (403, nothing done). Its new
 // address opened in this browser has kept the new one: this page goes on with it, the request sent once more
+const NEEDS_TOKEN = /^this Silinx server needs its token:/;
 async function again(r, url, opts) {
   const sent = opts?.headers?.['X-Silinx-Token'];
   if (r.status !== 403 || !sent) return r;
   const kept = store.get();
-  if (!kept || kept === sent) return r;
+  // (its token refused, before anything is done: no other 403, a file that cannot be written may come after others were)
+  if (!kept || kept === sent || !NEEDS_TOKEN.test((await r.clone().json().catch(() => null))?.error)) return r;
   const r2 = await fetch(url, { ...opts, headers: { ...opts.headers, 'X-Silinx-Token': kept } });
   if (r2.status !== 403) TOKEN = kept;
   return r2;
@@ -104,7 +106,7 @@ async function req(method, url, body, { text = false, bytes = false, headers = {
     let msg = `${r.status} ${r.statusText}`, more = {};
     // (git's failures carry a hint for the console, and a conflict its files: #3195)
     try { const j = await r.json(); if (j.error) msg = j.error; if (j.hint) more.hint = j.hint; if (j.files) more.files = j.files; if (j.drawings) more.drawings = j.drawings; if (j.texts) more.texts = j.texts; if (j.resolvable !== undefined) more.resolvable = j.resolvable; if (j.existing) more.existing = j.existing; if (j.project && j.etag) Object.assign(more, { project: j.project, etag: j.etag }); if (j.tag !== undefined) more.tag = j.tag; } catch { /* not json */ }
-    if (r.status === 403 && answered && /needs its token/.test(msg)) msg = RESTARTED;
+    if (r.status === 403 && answered && NEEDS_TOKEN.test(msg)) msg = RESTARTED;
     throw Object.assign(new Error(msg), { status: r.status }, more);
   }
   if (TOKEN) answered = true;
