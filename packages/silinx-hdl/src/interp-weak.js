@@ -2,7 +2,7 @@
 // equality of an enumeration's values, and to <, their order, as GHDL. The hardware reads such a line's level, so the first time that a weak
 // value makes a comparison go another way than its level would, a warning says so and names to_X01. Without a simulation (a constant, the
 // synthesis): the level.
-import { caseHit } from './interp.js';
+import { SimError, caseHit } from './interp.js';
 import * as V from './values.js';
 
 // What a comparison of std_logic's values one by one (VHDL's own =, /= and case) has: exact, its place. None in Silinx's own models of the
@@ -53,4 +53,14 @@ export function weakCase(s, sel, ctx) {
   if (!ctx.sim) return;
   const arm = v => s.items.findIndex(it => it.choices.some(ch => caseHit(s, v, ch, ctx)));
   if (arm(sel) !== arm(V.weak(sel, 0n, sel.d))) tell(s.exact, s.sel, sel, 'case', ctx.sim);
+}
+
+// The position of a std_ulogic's value (std.pos), or the value of a position (std.val, 0 to std.last), by its nine values (#11438): v, the one given
+const STD_VALUES = [V.X1, V.X1, V.ZERO, V.ONE, V.allZ(1), V.weak(V.X1, 1n), V.weak(V.ZERO, 1n), V.weak(V.ONE, 1n), V.weak(V.X1, 0n, 1n)];
+export function stdPosition(std, v) {
+  if (std.pos) return V.fromInt('UX01ZWLH-'.indexOf(V.toLogic(v)));
+  if (v.x) return V.X1;
+  const i = V.toNum(v);
+  if (i < 0 || i > std.last) throw new SimError(`value ${i} out of range 0 to ${std.last}`);
+  return std.last === 1 ? V.fromBool(i === 1) : STD_VALUES[i];
 }

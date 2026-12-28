@@ -21,6 +21,7 @@ import { ofPrefix, ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js
 export { ofPrefix } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
 import { noteBounds } from './elab-bounds.js';
+import { positionAttr } from './elab-position.js';
 import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, openSigned, orderedArrays, toArray, withLength } from './elab-sign.js';
 import { bindAggregate } from './elab-aggregate.js';
 import { packedElem, packedSlice, partNode } from './elab-packed.js';
@@ -719,6 +720,8 @@ function bindAttr(E, e, loc) {
   if (!t) { node = bindExpr(E, e.prefix, null, loc); t = node.t; }
   const cint = n => ({ k: 'c', val: V.fromInt(n, 32, true), t: INT }), own = ownAttr(node, at);
   if (own) return own;
+  const ofBit = !node && E.lang === 'vhdl' && t.kind === 'logic' && t.scalar && positionAttr(at, t, as => bindExpr(E, e.args[0], as, loc), { BIT, BOOL, INT, fold });   // (#11438)
+  if (ofBit) return ofBit;
   // A'length(N) ... of a multi-dimensional array (an array of arrays): dimension N
   if (e.args.length && t.kind === 'array' && ['length', 'left', 'right', 'high', 'low', 'ascending'].includes(at)) {
     const dim = V.toNum(constOf(E, bindExpr(E, e.args[0], null, loc), loc));

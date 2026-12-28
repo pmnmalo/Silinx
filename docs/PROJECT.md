@@ -605,6 +605,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     simulation top runs its bench by Try it for `time_ns` (its inputs as they are), as the interface's Simulate runs it
     (#8129): `The bench has no HDL test bench: its circuit run by Try it for <n> ns, its inputs as they are (#8219).`;
     what only an HDL test bench takes (signals, model, pause, forces…) refused.
+* **The positions of `std_logic`, `std_ulogic` and `bit`** (#11438, `packages/silinx-hdl/src/elab-position.js`): `'pos`, `'val`, `'succ`, `'pred`, `'leftof`, `'rightof` and the type's bounds are those of its values,
+  U X 0 1 Z W L H - from 0 to 8 (IEEE 1164), and 0 and 1 for `bit`; past the type's ends, an error that stops the simulation. A U is an X here, of position 1. The synthesis has the values 0 and 1 alone.
 * **numeric_std's `/`, `mod` and `rem` of a vector and an integer** (#11206, `packages/silinx-hdl/src/elab-division.js`)
   are the package's when the integer does not fit the vector: computed at the wider of the two widths, the result then
   of the vector's (a signed one keeps its sign bit, as `resize`), so `e(1 downto 0) mod 5` is `e(1 downto 0)`, not 0.
