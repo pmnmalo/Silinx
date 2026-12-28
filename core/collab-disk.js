@@ -15,6 +15,16 @@ import { shown, textTag } from './text-tag.js';
 
 const TRIES = 5;   // (the file changed again between its read and its write)
 
+// the file read (`read()`), its text no older than the one the document was last made from (`base()`): a save of the owner's
+// that ended during the read may have written it after, and the older text would pass for another program's change; read again (#11389),
+// with no limit: each new read needs another save that ended during it, so it ends at the owner's first pause, the change only waiting
+async function readSince(base, read) {
+  for (;;) {
+    const was = base(), raw = await read();
+    if (base() === was) return raw;
+  }
+}
+
 /** `mine`, the document's text of `path`, with what another program changed in the file since the document had it (`now`,
  *  the disk's text): `mine` itself where nothing did; null: both in the same lines, or a drawing. */
 export function withDisk(doc, path, mine, now) {
@@ -32,7 +42,7 @@ export function withDisk(doc, path, mine, now) {
 export async function overDisk(doc, path, store, { warn = () => {}, has = () => false } = {}) {
   for (let n = 1; ; n++) {
     let raw;
-    try { raw = await store.text(path); } catch (e) { if (e.status === 404) return { gone: true }; throw e; }
+    try { raw = await readSince(() => diskText(doc, path), () => store.text(path)); } catch (e) { if (e.status === 404) return { gone: true }; throw e; }
     const mine = docFile(doc, path), now = withoutSerials(path, raw);
     if (mine === null) return { gone: true };   // (deleted since: its own change)
     gateEdit(path, mine);   // (refused: undone, before the owner's own save, which has no gate, may take it)
@@ -66,7 +76,7 @@ const parsed = t => { try { const m = JSON.parse(t); return m && typeof m === 'o
  *  editors' drawing in the document under that path, still to be written; or { gone }: no such file. */
 export async function drawingFromDisk(doc, path, store, bases, { warn = () => {}, has = () => false } = {}) {
   let raw;
-  try { raw = await store.text(path); } catch (e) { if (e.status === 404) return { gone: true }; throw e; }
+  try { raw = await readSince(() => bases.get(path), () => store.text(path)); } catch (e) { if (e.status === 404) return { gone: true }; throw e; }
   const mine = drawingModel(doc, path)?.model, now = withoutSerials(path, raw), base = withoutSerials(path, bases.get(path)), ifMatch = textTag(raw);
   if (!mine || base === undefined || now === base || sameDrawing(now, base)) return { ifMatch };
   const theirs = parsed(now), was = parsed(base);
