@@ -23,7 +23,7 @@ test('#5697 a drive told by its boot_out.txt; the files written at their places;
   const d = path.join(tmp, 'CIRCUITPY');
   fs.mkdirSync(d);
   assert.equal(isCircuitpyDrive(d), false);
-  fs.writeFileSync(path.join(d, 'boot_out.txt'), 'Adafruit CircuitPython 10.3.2 on 2026-11-11; Raspberry Pi Pico with rp2040\r\n');
+  fs.writeFileSync(path.join(d, 'boot_out.txt'), 'Adafruit CircuitPython 11.0.1 on 2026-12-21; Raspberry Pi Pico with rp2040\r\n');
   assert.equal(isCircuitpyDrive(d), true);
   process.env.SILINX_CIRCUITPY = d;
   try { assert.deepEqual(circuitpyDrives(), [d]); } finally { delete process.env.SILINX_CIRCUITPY; }

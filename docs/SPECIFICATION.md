@@ -556,7 +556,7 @@ A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/bench-sim-rp2040.js`) is a mi
   (`server/rp2040-firmware.js`); the page reads them at `/vendor/rp2040/`. The browser edition's site publishes them with
   its assets (#8581): the Pico's and the Pico 2's MicroPython and CircuitPython `.uf2` (MIT) and the RP2040's bootrom
   (BSD-3-Clause; its float library, mufplib, under the GPL-2.0 its author also gives it), in a folder named by their
-  releases, `assets/vendor/rp2040/micropython-v1.24.1-circuitpython-10.3.2/` (`RP2040_FIRMWARE_RELEASE`), the build's copies
+  releases, `assets/vendor/rp2040/micropython-v1.24.1-circuitpython-11.0.1/` (`RP2040_FIRMWARE_RELEASE`), the build's copies
   of the local server's (about 5 MB, read only by a Pico's run, never at the page's start), with a `NOTICE.txt` of each
   file's origin and licence, the licences' texts and mufplib's source (pico-bootrom-rp2040's tag `b1`). So a Pico runs in
   the browser edition as with the local server. The page gives the bench's Web Worker the folder's address
@@ -605,7 +605,7 @@ A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/bench-sim-rp2040.js`) is a mi
 #### CircuitPython (#5697)
 
 A Pico's **firmware** (`runtime`, its Properties' Firmware, MCP `edit_circuit`'s `set` of its part) is MicroPython (the default, not
-written) or `circuitpython`: Adafruit's CircuitPython (10.3.2, MIT), pinned and downloaded as MicroPython's is (its
+written) or `circuitpython`: Adafruit's CircuitPython (11.0.1, MIT), pinned and downloaded as MicroPython's is (its
 `.uf2` in `RP2040_FILES`; both followed by the Pins workflow, `PINNED`: their tags and SHA-256).
 
 - **Its program is code.py on its CIRCUITPY drive** (`core/circuitpython-drive.js`, `core/fat-image.js`): Silinx makes the
@@ -613,8 +613,8 @@ written) or `circuitpython`: Adafruit's CircuitPython (10.3.2, MIT), pinned and 
   NVM) with the device's program as `code.py` and its folder's other files at their places (`lib/x.py`, `settings.toml`),
   read by `systemInputs`'s `nodeFiles`. It adds what makes the run start at once, as on a board already connected:
   `CIRCUITPY_SAFE_MODE_DELAY = 0` in `settings.toml` (no second's wait for the reset button), the `boot_out.txt` the
-  firmware writes (else it waits a second before writing it: `bootOut` in `RP2040_FILES`, its version, board and the UID
-  rp2040js's flash gives), and a `boot.py` that sets the first run to `silinx_wait.py`, which waits for the USB serial
+  firmware writes (else it waits a second before writing it: `bootOut` in `RP2040_FILES`, its version, board, architecture (`armv6m`, the Pico 2's
+  `armv7emsp`: CircuitPython 11's native `.mpy` files, #11271) and the UID rp2040js's flash gives), and a `boot.py` that sets the first run to `silinx_wait.py`, which waits for the USB serial
   port's host and reloads (CircuitPython drops what is printed before its host sets DTR). `code.py` then starts about
   280 ms into the bench's time.
 - **rp2040js for it:** its USB host sets DTR with a request to the CDC interface (TinyUSB takes no class request to the
@@ -1012,7 +1012,7 @@ this way too, is said and changes nothing: the boot ROM's functions, which Micro
 modelled yet: a program that reaches one is told so (a warning).
 
 Its Python firmware is the Pico's choice (`runtime`, New Project's and its Properties' **Python Firmware**, the MCP's
-`new_project` `runtime`): MicroPython, its default, or **CircuitPython** (#7038, phase 5: Adafruit's 10.3.2 for the
+`new_project` `runtime`): MicroPython, its default, or **CircuitPython** (#7038, phase 5: Adafruit's 11.0.1 for the
 Pico 2, MIT, pinned and downloaded as MicroPython's), run as the Pico's: its program `code.py` on its CIRCUITPY drive
 (1 MiB from 1 MiB into its flash, as the Pico's, with its folder's other files, `lib/`), its console its serial output
 from `code.py output:` on, a traceback its error; its starter `code.py` blinks its LED with `digitalio`. CircuitPython

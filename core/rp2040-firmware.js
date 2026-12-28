@@ -12,7 +12,7 @@
 import { RP2040_RUNTIMES, RUNTIME_NAMES } from './boards-mcu.js';
 
 // (the releases pinned: PINNED's tags, and the site's folder of the files, #8581)
-const MICROPYTHON_TAG = 'v1.24.1', CIRCUITPYTHON_TAG = '10.3.2';
+const MICROPYTHON_TAG = 'v1.24.1', CIRCUITPYTHON_TAG = '11.0.1';
 /** The name of the browser edition's folder of the files (#8581: assets/vendor/rp2040/<it>/): a new release's files a new
  *  folder, which the browser's cache keeps apart. */
 export const RP2040_FIRMWARE_RELEASE = `micropython-${MICROPYTHON_TAG}-circuitpython-${CIRCUITPYTHON_TAG}`;
@@ -29,9 +29,9 @@ export { RP2040_RUNTIMES, RUNTIME_NAMES };
 export const RP2040_FILES = [
   { file: 'micropython-rpi-pico-v1.24.1.uf2', url: 'https://micropython.org/resources/firmware/RPI_PICO-20241129-v1.24.1.uf2', runtime: 'micropython',
     sha256: 'a41b7dbadfe4f399a10bd344002b365427ad033de993cf372c29c884b33a4cdf', what: 'MicroPython v1.24.1 for the Raspberry Pi Pico', licence: 'MIT (MicroPython, with the Pico SDK\'s BSD-3-Clause and TinyUSB\'s MIT)' },
-  { file: 'circuitpython-rpi-pico-v10.3.2.uf2', url: 'https://downloads.circuitpython.org/bin/raspberry_pi_pico/en_US/adafruit-circuitpython-raspberry_pi_pico-en_US-10.3.2.uf2', runtime: 'circuitpython',
-    sha256: 'e62df4b66a4f2f68c5920dbca151e1a2caccb66bd1de7545e8d3fe19cfc7b913', what: 'CircuitPython 10.3.2 for the Raspberry Pi Pico', licence: 'MIT (CircuitPython, Adafruit\'s, with MicroPython\'s MIT, the Pico SDK\'s BSD-3-Clause and TinyUSB\'s MIT)',
-    bootOut: 'Adafruit CircuitPython 10.3.2 on 2026-11-11; Raspberry Pi Pico with rp2040\r\nBoard ID:raspberry_pi_pico\r\nUID:0000000000000000\r\n' },
+  { file: 'circuitpython-rpi-pico-v11.0.1.uf2', url: 'https://downloads.circuitpython.org/bin/raspberry_pi_pico/en_US/adafruit-circuitpython-raspberry_pi_pico-en_US-11.0.1.uf2', runtime: 'circuitpython',
+    sha256: 'ce8943f41f8e04aee73f86dc36ffe707f2886f83a80959442b1c24a09fae2765', what: 'CircuitPython 11.0.1 for the Raspberry Pi Pico', licence: 'MIT (CircuitPython, Adafruit\'s, with MicroPython\'s MIT, the Pico SDK\'s BSD-3-Clause and TinyUSB\'s MIT)',
+    bootOut: 'Adafruit CircuitPython 11.0.1 on 2026-12-21; Raspberry Pi Pico with rp2040\r\nBoard ID:raspberry_pi_pico\r\narchitecture:armv6m\r\nUID:0000000000000000\r\n' },
   { file: 'rp2040-bootrom-b1.bin', url: 'https://raw.githubusercontent.com/wokwi/rp2040js/f9becba867f6d7afbf99551270cc9a2e841742eb/demo/bootrom.ts',
     sha256: '99f8a1f813ce3aa9415884de3fb6c5b962d3c6fa0394b05413ad3c7b3c39ec62', what: 'the RP2040\'s bootrom, revision B1 (Raspberry Pi\'s pico-bootrom)', licence: 'BSD-3-Clause; its mufplib for the RP2040 alone or GPL-2.0', words: true },
 ];
@@ -41,9 +41,9 @@ export const RP2040_FILES = [
 export const RP2350_FILES = [
   { file: 'micropython-rpi-pico2-v1.24.1.uf2', url: 'https://micropython.org/resources/firmware/RPI_PICO2-20241129-v1.24.1.uf2', runtime: 'micropython',
     sha256: '74c701cf706f5690e9d0ea94c49e124207f7a96faab39d72527bfc4625914f8f', what: 'MicroPython v1.24.1 for the Raspberry Pi Pico 2', licence: 'MIT (MicroPython, with the Pico SDK\'s BSD-3-Clause and TinyUSB\'s MIT)' },
-  { file: 'circuitpython-rpi-pico2-v10.3.2.uf2', url: 'https://downloads.circuitpython.org/bin/raspberry_pi_pico2/en_US/adafruit-circuitpython-raspberry_pi_pico2-en_US-10.3.2.uf2', runtime: 'circuitpython',
-    sha256: '9d3372b23115977950769363390f2f97dac8b8cc3eb6853be47d5911c988e875', what: 'CircuitPython 10.3.2 for the Raspberry Pi Pico 2', licence: 'MIT (CircuitPython, Adafruit\'s, with MicroPython\'s MIT, the Pico SDK\'s BSD-3-Clause and TinyUSB\'s MIT)',
-    bootOut: 'Adafruit CircuitPython 10.3.2 on 2026-11-11; Raspberry Pi Pico 2 with rp2350a\r\nBoard ID:raspberry_pi_pico2\r\nUID:0000235000000001\r\n' },
+  { file: 'circuitpython-rpi-pico2-v11.0.1.uf2', url: 'https://downloads.circuitpython.org/bin/raspberry_pi_pico2/en_US/adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.1.uf2', runtime: 'circuitpython',
+    sha256: '83b2d85a2356b36fa1d3bf836f73b465dfeddcd883cff919825858fb9bdfc2aa', what: 'CircuitPython 11.0.1 for the Raspberry Pi Pico 2', licence: 'MIT (CircuitPython, Adafruit\'s, with MicroPython\'s MIT, the Pico SDK\'s BSD-3-Clause and TinyUSB\'s MIT)',
+    bootOut: 'Adafruit CircuitPython 11.0.1 on 2026-12-21; Raspberry Pi Pico 2 with rp2350a\r\nBoard ID:raspberry_pi_pico2\r\narchitecture:armv7emsp\r\nUID:0000235000000001\r\n' },
 ];
 
 /** The Pico 2's firmware file of a runtime (one of RP2040_RUNTIMES, MicroPython's when none); throws for another. */

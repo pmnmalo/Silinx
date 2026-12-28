@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { driveFiles, driveImage, DRIVE_OFFSET, DRIVE_SIZE, ConsoleFilter, tracebackOf, WAIT_FILE } from '../core/circuitpython-drive.js';
 import { runtimeFiles, RP2040_RUNTIMES, PINNED, RP2040_FILES, RP2350_FILES } from '../core/rp2040-firmware.js';
 
-const BOOT_OUT = 'Adafruit CircuitPython 10.3.2 on 2026-11-11; Raspberry Pi Pico with rp2040\r\nBoard ID:raspberry_pi_pico\r\nUID:0000000000000000\r\n';
+const BOOT_OUT = 'Adafruit CircuitPython 11.0.1 on 2026-12-21; Raspberry Pi Pico with rp2040\r\nBoard ID:raspberry_pi_pico\r\narchitecture:armv6m\r\nUID:0000000000000000\r\n';
 
 test('#5697 the drive\'s files: the program as code.py, the node\'s others, Silinx\'s after the node\'s own', () => {
   const f = driveFiles({ program: { name: 'pico/main.py', data: 'print(1)\n' }, files: [{ name: 'lib/x.py', data: 'X = 1\n' }], bootOut: BOOT_OUT });
@@ -36,7 +36,7 @@ test('#5697 the drive\'s image: 1 MB for 0x100000 in the flash, a FAT12 drive na
 
 test('#5697 the console: its status bar\'s escapes out, one split between two chunks too', () => {
   const f = new ConsoleFilter();
-  assert.equal(f.push('\x1b]0;\xf0\x9f\x90\x8dcode.py | 10.3.2\x1b\\hello\r\n'), 'hello\r\n');
+  assert.equal(f.push('\x1b]0;\xf0\x9f\x90\x8dcode.py | 11.0.1\x1b\\hello\r\n'), 'hello\r\n');
   assert.equal(f.push('a\x1b]0;tit'), 'a');
   assert.equal(f.push('le\x1b'), '');
   assert.equal(f.push('\\b\x1b[2K\x1b[0Gc\x1b]2;x\x07d'), 'bcd');
@@ -52,7 +52,7 @@ test('#5697 the firmwares: MicroPython\'s the default, CircuitPython\'s pinned w
   assert.deepEqual(RP2040_RUNTIMES, ['micropython', 'circuitpython']);
   assert.equal(runtimeFiles().uf2.file, 'micropython-rpi-pico-v1.24.1.uf2');
   const cp = runtimeFiles('circuitpython');
-  assert.deepEqual([cp.uf2.file, cp.uf2.bootOut, cp.bootrom.file], ['circuitpython-rpi-pico-v10.3.2.uf2', BOOT_OUT, 'rp2040-bootrom-b1.bin']);
+  assert.deepEqual([cp.uf2.file, cp.uf2.bootOut, cp.bootrom.file], ['circuitpython-rpi-pico-v11.0.1.uf2', BOOT_OUT, 'rp2040-bootrom-b1.bin']);
   assert.throws(() => runtimeFiles('lua'), { message: 'no RP2040 firmware \'lua\' (micropython, circuitpython)' });
-  assert.deepEqual(PINNED.map(p => [p.kind, p.tag ?? p.sha256]), [['tag', 'v1.24.1'], ['tag', '10.3.2'], ...RP2040_FILES.map(f => ['sha256', f.sha256]), ...RP2350_FILES.map(f => ['sha256', f.sha256])]);
+  assert.deepEqual(PINNED.map(p => [p.kind, p.tag ?? p.sha256]), [['tag', 'v1.24.1'], ['tag', '11.0.1'], ...RP2040_FILES.map(f => ['sha256', f.sha256]), ...RP2350_FILES.map(f => ['sha256', f.sha256])]);
 });

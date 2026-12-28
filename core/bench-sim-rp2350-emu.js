@@ -223,7 +223,7 @@ for (const m of ['heard', 'restarting', 'softReset', 'heardCp', 'recordByte', 'w
   Rp2350EmuNode.prototype[m] = Rp2040Node.prototype[m];
 }
 // (its firmware's boot time on its emulator, measured, #8606)
-Rp2350EmuNode.prototype.bootMs = { micropython: 27, circuitpython: 282 };
+Rp2350EmuNode.prototype.bootMs = { micropython: 27, circuitpython: 285 };
 
 /** What the emulated Pico 2 models and what it does not (the node contract's fidelity notes, #5499). */
 export const RP2350_EMU_FIDELITY = [
@@ -234,7 +234,7 @@ export const RP2350_EMU_FIDELITY = [
 
 /** The same on CircuitPython's firmware (#7038, phase 5). */
 export const RP2350_CP_FIDELITY = [
-  { kind: 'models', text: 'the RP2350\'s core 0, its Cortex-M33 at 150 MHz, instruction by instruction (silinx-cortexm), running CircuitPython\'s own firmware (10.3.2): GPIO (digitalio), timers (time), UARTs (busio.UART), SPI and I²C masters (busio.SPI, busio.I2C) as their pins\' waveforms and the DMA that moves a long transfer, PWM (pwmio) on its pins and its audio (audiopwmio, by the DMA\'s pacing timers), the ADC (analogio, analogbufio) and its temperature sensor, the USB serial port of its console and REPL, its CIRCUITPY drive with code.py' },
+  { kind: 'models', text: 'the RP2350\'s core 0, its Cortex-M33 at 150 MHz, instruction by instruction (silinx-cortexm), running CircuitPython\'s own firmware (11.0.1): GPIO (digitalio), timers (time), UARTs (busio.UART), SPI and I²C masters (busio.SPI, busio.I2C) as their pins\' waveforms and the DMA that moves a long transfer, PWM (pwmio) on its pins and its audio (audiopwmio, by the DMA\'s pacing timers), the ADC (analogio, analogbufio) and its temperature sensor, the USB serial port of its console and REPL, its CIRCUITPY drive with code.py' },
   { kind: 'approximates', text: 'its boot ROM (emulated, not run), its drive made anew for each run, with its folder\'s other files; an ADC input at its circuit\'s voltage, else its pin\'s level, 0 V or 3.3 V, the temperature sensor at 27 °C; a debugged program with a hook on each line, each some µs more' },
   { kind: 'omits', text: 'the second core and PIO (each said when the program reaches it), the DMA\'s other requests (PIO\'s, HSTX\'s…), the SPI\'s and I²C\'s peripheral modes and clock stretching, the drive\'s USB mass storage, the RISC-V cores' },
 ];

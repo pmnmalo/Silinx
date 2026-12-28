@@ -2068,7 +2068,7 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
   const picoBytes = (await Promise.all(picoFiles.map((f) => fs.stat(path.join(site, picoDir, f.file))))).reduce((n, st) => n + st.size, 0);
   assert.ok(picoBytes < 8 * 1024 * 1024, `${picoBytes} bytes`);
   const picoNotice = await fs.readFile(path.join(site, picoDir, 'NOTICE.txt'), 'utf8');
-  for (const k of ['## micropython v1.24.1 ', '## circuitpython 10.3.2 ', '## pico-bootrom-rp2040 b1 ', 'Mark Owen']) assert.ok(picoNotice.includes(k), k);
+  for (const k of ['## micropython v1.24.1 ', '## circuitpython 11.0.1 ', '## pico-bootrom-rp2040 b1 ', 'Mark Owen']) assert.ok(picoNotice.includes(k), k);
   // (ELK, with its licence, #9577)
   assert.deepEqual(await ls(`assets/vendor/elk/${elkVersion}`), ['LICENSE.md', 'elk.bundled.js']);
   // #1237: each published asset's SHA-256 in the page (the cache checks it), and no other

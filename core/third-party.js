@@ -329,7 +329,7 @@ export const THIRD_PARTY = [
   },
   {
     "name": "circuitpython",
-    "version": "10.3.2",
+    "version": "11.0.1",
     "license": "MIT",
     "url": "https://github.com/adafruit/circuitpython",
     "ported": true

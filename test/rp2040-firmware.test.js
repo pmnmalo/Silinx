@@ -7,9 +7,9 @@ import fs from 'node:fs';
 import { RP2040_FILES, RP2350_FILES, RP2040_FIRMWARE_RELEASE, RP2040_NOTICE_SECTIONS, PINNED, rp2040Notice } from '../core/rp2040-firmware.js';
 
 test('#8581 the site\'s folder of the Pico\'s firmware: named by the releases pinned', () => {
-  assert.equal(RP2040_FIRMWARE_RELEASE, 'micropython-v1.24.1-circuitpython-10.3.2');
+  assert.equal(RP2040_FIRMWARE_RELEASE, 'micropython-v1.24.1-circuitpython-11.0.1');
   const tags = PINNED.filter((p) => p.kind === 'tag').map((p) => p.tag);
-  assert.deepEqual(tags, ['v1.24.1', '10.3.2']);
+  assert.deepEqual(tags, ['v1.24.1', '11.0.1']);
   // (each firmware's file named by its release: a new release, a new file and a new folder)
   for (const f of [...RP2040_FILES, ...RP2350_FILES].filter((x) => x.runtime)) assert.ok(f.file.includes(f.runtime === 'micropython' ? tags[0] : tags[1]), f.file);
   assert.match(RP2040_FIRMWARE_RELEASE, /^[\w.-]+$/, 'a path segment');
