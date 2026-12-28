@@ -6,6 +6,7 @@ import * as V from './values.js';
 import { hasLength, lengthOf, ofLength } from './elab-sign.js';
 import { BOOL, INT, fold, vecT } from './elaborate.js';
 
+const cint = v => ({ k: 'c', val: V.fromInt(v), t: INT });
 const bitsOf = (v) => (v < 0 ? (-v - 1).toString(2).replace(/^0$/, '').length : v.toString(2).replace(/^0$/, '').length);
 
 /** The least and the greatest value an integer node may have: a constant's, its subtype's, those of the vector it is made of. */
@@ -19,6 +20,24 @@ function spanOf(n) {
   return of ? [Math.max(of[0], Number(rlo)), Math.min(of[1], Number(rhi))] : [Number(rlo), Number(rhi)];
 }
 
+// The operation of a signed vector whose length is known only at run time (g(h downto 0)) and an integer, first: the vector's
+// before it; done at w bits, which hold both and the result (#11214). Its length says which integers fit it, and it is what the
+// result is resized to: the sign and the length - 1 low bits, as numeric_std's resize. negative: the integer may be one.
+function bySliceLength(o, vec, int, first, w, negative) {
+  const t = vecT(w, true), len = lengthOf(vec), bin = (o, a, b, t) => fold({ k: 'bin', o, a, b, t }), num = v => ({ k: 'c', val: V.fromInt(v, w, true), t });
+  const at = n => fold({ k: 'conv', a: n, ext: true, t }), cond = (c, a, b) => ({ k: 'cond', c, a, b, t, vh: true });
+  const v = at(vec), i = at(int), res = fold({ k: 'bin', o, a: first ? v : i, b: first ? i : v, t });
+  const least = bin('<<', num(-1), bin('-', len, cint(1), INT), t), rest = { k: 'un', o: '~', a: least, t };   // (-2 ** (length - 1), and the bits under its sign)
+  const own = n => ofLength({ k: 'conv', a: n, ext: true, t: vecT(vec.t.w, true) }, len, vecT(vec.t.w, true));
+  // (divided by an integer that does not fit it: 0; -8 / -1 in 4 bits is cut)
+  if (o === '/' && first) return own(cond(bin('&&', bin('>=', i, least, BOOL), bin('<=', i, rest, BOOL), BOOL), res, num(0)));
+  const cut = cond(bin('<', res, num(0), BOOL), bin('|', res, least, t), bin('&', res, rest, t));
+  if (o !== '/' || !negative) return own(cut);
+  // (-2 ** n / -1 does not fit the integer's own length: its sign and low bits are the vector's least value)
+  const neg = { k: 'un', o: '-', a: i, t }, power = bin('==', bin('&', i, neg, t), neg, BOOL);
+  return own(cond(bin('&&', bin('==', v, num(-1), BOOL), bin('&&', power, bin('<=', i, least, BOOL), BOOL), BOOL), least, cut));
+}
+
 /** The operation o ('/', 'mod' or 'rem') of a, b, a vector and an integer that may not fit it, bound; null for others. */
 export function divisionByInteger(E, o, a, b) {
   const vec = a.t.kind === 'logic' ? a : b, int = vec === a ? b : a;
@@ -28,6 +47,7 @@ export function divisionByInteger(E, o, a, b) {
   const s = !!vec.t.s, w = vec.t.w, [lo, hi] = spanOf(int);
   // (a negative one beside an unsigned is no natural: an error of the design, not counted)
   const need = s ? 1 + Math.max(bitsOf(lo), bitsOf(hi)) : hi < 0 ? 0 : bitsOf(hi);
+  if (s && hasLength(vec)) return bySliceLength(o, vec, int, vec === a, Math.max(need, w) + 1, lo < 0);
   if (need <= w) return null;
   const t = vecT(w, s), wide = n => fold({ k: 'conv', a: n, ext: !!n.t.s, t: vecT(need, s) });
   const zero = { k: 'c', val: V.mk(w, 0n, 0n, s), t }, own = n => (hasLength(vec) ? ofLength(n, lengthOf(vec), t, ...(s ? [] : [vec.t])) : n);
