@@ -188,6 +188,8 @@ another cell (#11455), and a differential input has no fuse of an unused pin's (
 checks to the SPX9, four times over (nextpnr's 538fd34, after that package); the dual-port ones have them back and the SPX9 has none.
 With another version of the package, or a database without exactly that fault, nextpnr runs on the package's own, and
 `test/gowin-chipdb-timing.test.js` fails, so that whoever updates the package sees it: the module goes when the package has 538fd34.
+The GW5A's PLLA (#11459): an output from the input clock (`CLKn_OUT_SEL`), or from it through its divider (`CLKn_IN_SEL`), is so in the
+`.fs` (Apicula 0.32 ignores both), in the SDC and in the simulation; output 4's cascade is in the `.fs` alone.
 A dual-port block RAM (DPB, DPX9B) with both ports' output registers on, in words under 16 bits, is given to nextpnr with port B's
 register made of flip-flops of the fabric (`src/gowin-dual-port.js`, #9864; the GW1N-9C and the GW2A-18C): nextpnr makes them itself there,
 port A's too, but gave both ports' the same names and stopped (corrected in its 6458893, after that package; the module goes with it).

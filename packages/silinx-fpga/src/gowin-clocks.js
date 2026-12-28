@@ -7,14 +7,15 @@
 //   OSC: f_osc / FREQ_DIV, f_osc 210 MHz on the GW1N(R)-4s, 250 MHz on the others (UG286's 6.1.1); the GW5A's OSCA: 210 MHz /
 //   FREQ_DIV (UG306, Arora V Clock User Guide); the other oscillators: none.
 //   PLLA (the GW5A's, #7041; UG306), its feedback internal: VCO = FCLKIN / IDIV_SEL x FBDIV_SEL x MDIV_SEL, CLKOUTn = VCO / ODIVn_SEL,
-//   each output on when its CLKOUTn_EN is (gowin_pack's default: on); FCLKIN out of its range 100 MHz, as gowin_pack takes it; a
+//   each output on when its CLKOUTn_EN is (gowin_pack's default: on); FCLKIN out of its range 100 MHz, as gowin_pack takes it;
+//   CLKn_OUT_SEL 1, FCLKIN itself, and CLKn_IN_SEL 1 (output 4's 2), FCLKIN / ODIVn_SEL (#11459); output 4's cascade (1), a
 //   fractional MDIV or ODIV0 (MDIV_FRAC_SEL, ODIV0_FRAC_SEL) or an external feedback: not known, no constraint.
 //   CLKDIV (#7133): CLKOUT = HCLKIN / DIV_MODE (2, 3.5, 4, 5, 8; 2 by default), CLKDIV2's by 2, their HCLKIN's clock the CST's, a
 //   PLL's, an oscillator's or another divider's, through its input buffer (IBUF), a BUFG or a DHCEN, DQCE: as nextpnr derives a
 //   divider's output where it knows it (an ECP5's CLKDIVF), here written, nextpnr-himbaechel-gowin deriving none.
 //   Buffers (#9929): nextpnr keeps a port's clock on the pad's net, never past its IBUF, so the flip-flops' clock had --freq, the
 //   fastest of the CST's; a clock is written at each buffer's output it passes through (IBUF, BUFG, DHCEN, DQCE) too.
-import { PERMITTED_FREQS, PLL_DEFAULTS } from './fpga/gowin/pll-osc.js';
+import { PERMITTED_FREQS, PLL_DEFAULTS, PLLA_CASCADE, pllaSelect } from './fpga/gowin/pll-osc.js';
 import { portBits } from './nextpnr-ports.js';
 
 const bin = v => parseInt(String(v).trim(), 2);
@@ -44,7 +45,11 @@ export function pllaFrequencies(parms) {
   const idiv = bin(p.IDIV_SEL ?? '1'), vco = fclkin / idiv * bin(p.FBDIV_SEL ?? '1') * bin(p.MDIV_SEL ?? '1000');
   if (!(vco > 0) || !Number.isFinite(vco)) return null;
   const f = {};
-  for (let i = 0; i < 7; i++) if ((p[`CLKOUT${i}_EN`] ?? 'TRUE') === 'TRUE') f[`CLKOUT${i}`] = vco / bin(p[`ODIV${i}_SEL`] ?? '1000');
+  for (let i = 0; i < 7; i++) if ((p[`CLKOUT${i}_EN`] ?? 'TRUE') === 'TRUE') {
+    const [from, out] = ['IN', 'OUT'].map(k => pllaSelect(`CLK${i}_${k}_SEL`, p[`CLK${i}_${k}_SEL`] ?? '0'));
+    if (!out && from === PLLA_CASCADE) continue;
+    f[`CLKOUT${i}`] = out ? fclkin : (from ? fclkin : vco) / bin(p[`ODIV${i}_SEL`] ?? '1000');
+  }
   return f;
 }
 
