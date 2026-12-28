@@ -292,7 +292,7 @@ export function gowinPack(netlist, db, device = 'GW1N-9C', opts = {}) {
   const gnd = nets('$PACKER_GND'), vcc = nets('$PACKER_VCC');
   // (the GW5A-25A's SSPI pins always as GPIO, as gowin_pack forces them)
   if (device === 'GW5A-25A') opts = { ...opts, sspi: true };
-  const ctx = { db, device, opts, cells: top.cells, netnames: top.netnames, tilemap: tileMap(db), slices: new Map(), banks: new Map(), ioBels: new Map(), bsramInit: null, lastMode: '', ihclk: new Set(),
+  const ctx = { db, device, opts, cells: top.cells, netnames: top.netnames, tilemap: tileMap(db), slices: new Map(), banks: new Map(), ioBels: new Map(), bsramInit: null, ihclk: new Set(),
     isConst: w => gnd.has(w) || vcc.has(w), gw5Bsrams: [], slots: new Map() };
   const passLuts = [];
   route(ctx, pipsOf(top, passLuts));

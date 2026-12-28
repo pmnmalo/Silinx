@@ -179,7 +179,8 @@ resources: Silinx ships none of Apicula's data; the rPLL and the oscillator port
 CLKDIV2 not a CLKDIV's only driver, TLVDS_IOBUF; a differential tristate's enable, which it drops, a warning), a
 clock's period a comment of the CST given to nextpnr in an SDC (`src/gowin-clocks.js`) and, the fastest one's, as `--freq`: nextpnr
 keeps a port's clock on its pad's net, so the SDC names each buffer's output it passes through too (`IBUF`, `BUFG`, `DHCEN`, `DQCE`,
-#9929), and each clock is judged at its own period. nextpnr's own chip database is given to it corrected, in memory
+#9929), and each clock is judged at its own period. The I/O departs from Apicula 0.32 in two things: a pin's drive never depends on
+another cell (#11455), and a differential input has no fuse of an unused pin's (#11460, not on the GW5A). nextpnr's own chip database is given to it corrected, in memory
 (`--chipdb`; `src/fpga/gowin/chipdb-timing.js`, #6847): the generator of YoWASP's 0.11.825 gave the dual-port block RAMs' port B address
 checks to the SPX9, four times over (nextpnr's 538fd34, after that package); the dual-port ones have them back and the SPX9 has none.
 With another version of the package, or a database without exactly that fault, nextpnr runs on the package's own, and
