@@ -4834,6 +4834,9 @@ In detail:
   drawing written by hand in 45 files, a processor board described in many places, the tests' copied helpers, near copies
   of the compilers and the vendor tools' runs, silent failures), and a proposed order in six phases of small pull requests.
 - **Shorter critical paths on the Spartan-3 at Optimization Speed (#652):** see the toolchain's changelog.
+- **Tests: the browser edition's tabs at a release's tag (#11400):** `test/ui/collab-no-project.test.js` and
+  `test/ui/left-tabs-no-project.test.js` expect the Teaching tab of the site they build, a development build's always
+  (`test/ui/site-lib.js`), no longer by the checkout they run in: they failed at the tag alone.
 
 ## 16.0.3
 
