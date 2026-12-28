@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { textTag, changedMeanwhile, changedUnder, ownTexts, saveOver } from '../core/text-tag.js';
+import { textTag, changedMeanwhile, changedUnder, ownTexts, readSettled, saveOver } from '../core/text-tag.js';
 import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
 import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';
@@ -228,4 +228,56 @@ test('#9497 saveOver: the editor\'s kept over the version the user was asked abo
   f.between = () => { f.text = 'newer\n'; };
   assert.equal(await f.save('a\n', 'mine\n', { keep: { over: null } }), 'changed');
   assert.equal(f.text, 'newer\n');
+});
+
+// the live sharing's writes of the editors' changes, this page's own, around a save's read: what it read is the one before
+// the last (#11393)
+test('#11393 saveOver: the text of a write of this page\'s own, another one ended while it was read: read again, nothing to ask; another program\'s is found', async () => {
+  for (const [last, want, left] of [['a rui 2', null, 'mine'], ['theirs', 'changed', 'theirs']]) {
+    const f = fileOf('a rui 1'), own = ownTexts();
+    own.note('P', 'a.vhd', { tag: textTag('a rui 1') });
+    let reads = 0;
+    f.read = async () => {
+      const text = f.text;
+      if (++reads === 1) { own.note('P', 'a.vhd', { tag: textTag('a rui 2') }); f.text = last; }
+      return text;
+    };
+    assert.equal(await f.save('a', 'mine', { own: () => own.of('P', 'a.vhd', 'a'), sent: own.sent }), want, last);
+    assert.deepEqual([f.text, reads], [left, 2]);
+  }
+});
+
+test('#11393 saveOver: a write of this page\'s own on the disk, its answer not come yet: waited for, nothing to ask; another program\'s after it is found', async () => {
+  for (const [after, want, left] of [[null, null, 'mine'], ['theirs', 'changed', 'theirs']]) {
+    const f = fileOf('a'), own = ownTexts();
+    f.text = after ?? 'a rui';
+    let answer;
+    own.send(new Promise(r => { answer = r; }).then(() => own.note('P', 'a.vhd', { tag: textTag('a rui') })));
+    setTimeout(() => answer(), 20);
+    assert.equal(await f.save('a', 'mine', { own: () => own.of('P', 'a.vhd', 'a'), sent: own.sent }), want);
+    assert.equal(f.text, left);
+  }
+});
+
+test('#11393 saveOver: refused by this page\'s own writes, one after another: saved after the last; a file refused with none is not tried for ever', async () => {
+  let f = fileOf('a'), n = 0;
+  const own = ownTexts(), o = { own: () => own.of('P', 'a.vhd', 'a'), sent: own.sent };
+  f.between = () => { if (n < 9) { f.text = `a rui ${++n}`; own.note('P', 'a.vhd', { tag: textTag(f.text) }); } };
+  assert.equal(await f.save('a', 'mine', o), null);
+  assert.deepEqual([f.text, f.writes, n], ['mine', 1, 9]);
+  f = fileOf('a');
+  let tries = 0;
+  f.write = async () => { tries++; throw Object.assign(new Error('no'), { status: 412 }); };
+  assert.equal(await f.save('a', 'mine', o), 'changed');
+  assert.equal(tries, 4);
+});
+
+test('#11392 readSettled: read again when a write of this page\'s own ended meanwhile, as many times as it takes; an error is the caller\'s', async () => {
+  let n = 0, tag = 0;
+  const read = async () => { const t = `text ${n}`; if (n < 3) { n++; tag++; } return t; };
+  assert.equal(await readSettled({ read, own: () => tag }), 'text 3');
+  assert.equal(await readSettled({ read: async () => null }), null, 'no file');
+  n = 0;
+  assert.equal(await readSettled({ read, own: () => tag, settled: t => t === 'text 0' }), 'text 0', 'one that needs no other look');
+  await assert.rejects(readSettled({ read: async () => { throw new Error('offline'); } }), /offline/);
 });
