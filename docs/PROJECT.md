@@ -1656,11 +1656,14 @@ second is refused (412, #9796). Two New Projects of one name at once: the second
 An operation refused is refused to its caller alone: its error leaves the Web Lock's callback as an answer, and is thrown
 once the lock is let go (Firefox says a callback that fails as an uncaught error, #9897).
 
-A project whose `silinx.json` is no description (no JSON, a merge's marks in it, or JSON that is no object) is damaged, in
-both editions: listed as such, its name taken, never opened, written nor renamed; it opens again once corrected in a text
-editor, and it can be deleted (#4755, #9800). In the browser's storage its entry is what is damaged; it is not copied into
-a workspace folder. A folder of the workspace with no `silinx.json` is no project: not listed, and never deleted as one
-(#9801). A new project whose files cannot all be written in a workspace folder of the browser edition leaves no folder.
+A project whose `silinx.json` is no description (no JSON, a merge's marks in it, JSON that is no object, or, in a
+folder, one whose `files` or `excluded` is no list, #11410) is damaged, in both editions: listed as such, its name
+taken, never opened, written nor renamed; it opens again once corrected in a text editor, and it can be deleted (#4755,
+#9800). In the browser's storage its entry is what is damaged; it is not copied into a workspace folder. A part of the
+bench that is none (`null`) is passed over: the project opens. One project that cannot be read never keeps the others
+from being listed (#11410). A folder of the workspace with no `silinx.json` is no project: not listed, and never deleted
+as one (#9801). A new project whose files cannot all be written in a workspace folder of the browser edition leaves no
+folder.
 
 While a project opens, the page's commands wait until its files are read (#9934, `web/js/project-gate.js`): the menus',
 the toolbar's, the palette's, the panes' menus, keys, tags and drops, and the processes run from their rows. In a

@@ -45,7 +45,7 @@ function benchKind(m) {
 }
 // the bench `m` (its model) with its sub-circuits' devices (#7716: `circuits`, the project's, { path: text }), as what the
 // project is counts them: a device in a circuit placed on the bench is on it
-const withCircuits = (m, circuits) => (circuits && m.parts.some((p) => /^module:/.test(String(p.type ?? ''))) ? flattenBench(m, circuits).model : m);
+const withCircuits = (m, circuits) => (circuits && m.parts.some((p) => /^module:/.test(String(p?.type ?? ''))) ? flattenBench(m, circuits).model : m);
 
 // the project `pj` with what its silinx.json has not (format 6) read from its bench `m`: but a single device's (its part's:
 // settingsFromBench) its board, device and top
@@ -78,7 +78,7 @@ const read = (text) => { try { const m = JSON.parse(String(text ?? '')); return 
 export function settingsPart(m) {
   const devs = m ? benchDevices(m) : [];
   if (devs.length !== 1 || !['fpga', 'chip'].includes(devs[0].kind)) return null;
-  const p = m.parts.find((x) => x.id === devs[0].id);
+  const p = m.parts.find((x) => x?.id === devs[0].id);   // (a part of a damaged bench may be null, #11410)
   return p && partNodeKind(p, partDefOf(p)) === 'fpga' ? p : null;
 }
 

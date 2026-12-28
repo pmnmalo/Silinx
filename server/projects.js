@@ -136,7 +136,10 @@ export async function listProjects() {
     let pj;
     try { pj = readDescription(text); }
     catch (e) { return listedDamaged(ent.name, damagedText(e), await lastChange(dir)); }
-    pj = await readWithBench(dir, pj, await benchText(dir));   // (a single device's top on its bench part, #7191)
+    // (a single device's top on its bench part, #7191; a bench that cannot be read is its own project's trouble, never
+    // the list's, #11410)
+    try { pj = await readWithBench(dir, pj, await benchText(dir)); }
+    catch (e) { return listedDamaged(ent.name, `its ${BENCH_PATH} cannot be read: ${e.message}`, await lastChange(dir)); }
     return listedProject(ent.name, pj, await lastChange(dir));
   });
   return out.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
