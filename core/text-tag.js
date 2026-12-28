@@ -30,14 +30,16 @@ export const changedUnder = (now, { had, text, own = null }) => shown(now) !== s
  *  (`own()`, the tag of the last one, moved; `sent()`: those on their way answered), the text read being then the one
  *  before it, which would pass for another program's (#11393, #11392). settled(text): one that needs no such look. With no
  *  limit: each new read needs another write of this page's that ended during it. One that does not answer within `wait` ms
- *  is waited for no longer: the text read is taken as it is. */
+ *  is waited for no longer: the text read is taken as it is. A `sent()` that fails counts as answered, an `own()` that is an
+ *  object, a promise, as none (#11412). */
 export async function readSettled({ read, own = () => null, sent = async () => {}, settled = () => false, wait = WRITE_WAIT }) {
+  const last = () => { const t = own(); return t && typeof t === 'object' ? null : t; };
   for (;;) {
-    const was = own(), now = await read();
+    const was = last(), now = await read();
     if (settled(now)) return now;
     let timer;
-    await Promise.race([sent(), new Promise(r => { timer = setTimeout(r, wait); })]).finally(() => clearTimeout(timer));
-    if (own() === was) return now;
+    await Promise.race([(async () => sent())().catch(() => {}), new Promise(r => { timer = setTimeout(r, wait); })]).finally(() => clearTimeout(timer));
+    if (last() === was) return now;
   }
 }
 const WRITE_WAIT = 10_000;

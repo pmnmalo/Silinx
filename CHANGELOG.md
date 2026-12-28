@@ -4845,6 +4845,9 @@ In detail:
   editor and, in a project shared live, in everyone's.
 - **A line just typed kept when its file is told changed (#11392):** the file read before a save of the page's own that ended
   meanwhile is read again, in any project, and no longer put over what the save wrote.
+- **Live sharing: a change of the owner's in an open drawing reaches everyone who follows (#11412):** a participant's page has no
+  write of its own on a disk to wait for before it reads the drawing again (`ownTag`, `ownSent`: `web/js/collab-follow-api.js`),
+  and a read is no longer given up when that wait fails (`readSettled`).
 
 ## 16.0.3
 
