@@ -29,7 +29,9 @@ mid-range core, the PIC18F452's core and peripherals, a C compiler for the mid-r
 core), is Copyright 2026 Pedro Maló too, under the MIT License (its LICENSE).
 
 Its Cortex-M emulator, silinx-cortexm (packages/silinx-cortexm: the ARMv7-M core of the Cortex-M3 and Cortex-M4),
-is Copyright 2026 Pedro Maló too, under the MIT License (its LICENSE).
+is Copyright 2026 Pedro Maló too, under the MIT License (its LICENSE). Its tests, not shipped with Silinx, use the
+Raspberry Pi Pico SDK's sequences for the RP2350's double-precision coprocessor (Copyright 2020 Raspberry Pi (Trading)
+Ltd., BSD-3-Clause): test/fixtures/pico-sdk-dcp/README.md.
 
 Its MSP430 emulator, silinx-msp430 (packages/silinx-msp430: the MSP430G2553's and the MSP430FR2433's CPUs), is
 Copyright 2026 Pedro Maló too, under the MIT License (its LICENSE).

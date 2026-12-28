@@ -480,7 +480,7 @@ const WARNINGS = {
   '{}: SSPDR written with the transmit FIFO full: the frame is lost': '{1}: SSPDR escrito com o FIFO de transmissão cheio: a trama perde-se',
   "ADC: a conversion started with clk_adc stopped (CLOCKS' CLK_ADC_CTRL): it never ends": 'ADC: uma conversão iniciada com clk_adc parado (CLK_ADC_CTRL de CLOCKS): nunca acaba',
   "ADC: input {} is the RP2350B's (GPIO {}), not on the RP2350A: it reads 0": 'ADC: a entrada {1} é do RP2350B (GPIO {2}), não existe no RP2350A: lê-se 0',
-  "the double-precision coprocessor's (DCP, CP4) instruction 0x{} 0x{} is not emulated yet": 'a instrução 0x{1} 0x{2} do coprocessador de precisão dupla (DCP, CP4) ainda não é emulada',
+  "the double-precision coprocessor's (DCP, CP{}) instruction 0x{} 0x{} does not exist": 'a instrução 0x{2} 0x{3} do coprocessador de precisão dupla (DCP, CP{1}) não existe',
   "GP{}'s function {} is not modelled yet: the pin is not driven by it": 'a função {2} do GP{1} ainda não é modelada: não põe nenhum nível no pino',
   "DMA: channel {}'s TRANS_COUNT mode {} (trigger self, endless) is not modelled: a normal count": 'DMA: o modo {2} do TRANS_COUNT do canal {1} (dispara-se a si próprio, sem fim) não é modelado: uma contagem normal',
   'DMA: the DREQ {} (TREQ_SEL) is not modelled: the channel waits': 'DMA: o DREQ {1} (TREQ_SEL) não é modelado: o canal espera',

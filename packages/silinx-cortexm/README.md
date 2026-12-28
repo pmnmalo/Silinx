@@ -119,11 +119,14 @@ phase 2) is core 0 of the RP2350, a Cortex-M33, on its memory map, from the RP23
 - the USB controller in device mode (since phase 3 of #7038: its DPRAM's buffers, SETUP, the bus reset, the
   interrupts), with a computer on its bus (`usbHost`): it enumerates the device as a CDC serial port (SET_ADDRESS, the
   configuration descriptor, SET_CONFIGURATION, DTR) and reads and writes it (`usbHost.onData`, `usbHost.write`);
-- the double-precision coprocessor (CP4)'s initialisation, as the Pico SDK runs it.
+- the double-precision coprocessor (CP4, and CP5, its Non-secure instance): every instruction of the datasheet's tables, a
+  cycle each, so that the Pico SDK's sequences give IEEE 754's results to nearest even, denormals flushed to 0. What the
+  datasheet leaves out is chosen: the save and restore words' layout, `RXVD`'s version (0), a NaN to an integer (0), and
+  the first approximations of 1 / y and 1 / √x, which only the SDK's fast division and square root show, in their last bit.
 
 MicroPython's own firmware for the Pico 2 (RPI_PICO2 v1.24.1's .uf2) runs on it to its REPL on that serial port.
 
-Core 1, PIO, the DMA's other DREQs (PIO's, HSTX's…), the SPI's and I²C's slave modes, the DCP's arithmetic and the redundancy coprocessor are not modelled yet (each
+Core 1, PIO, the DMA's other DREQs (PIO's, HSTX's…), the SPI's and I²C's slave modes, and the redundancy coprocessor are not modelled yet (each
 said once when a program reaches it). Its pins are GP0-GP29, as the STM32's are named by their ports.
 
 A peripheral with its clock off reads 0 and ignores writes, and the console says so once. The others the part has
