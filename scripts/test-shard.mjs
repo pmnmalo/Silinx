@@ -9,6 +9,8 @@
 //     tests, test/ui/*.test.js, #912; with --usability the usability tests, test/usability/*.test.js, #5148); --dry-run
 //     prints the parts and their estimated times instead (--list: each part's files too, #5295)
 //     (--light: the unit tests but the toolchain's heaviest, HEAVY, which CI runs on Linux only, #3124)
+//   node scripts/test-shard.mjs --matrix
+//   → prints CI's unit jobs' matrix, by UNIT_PARTS, as a job's outputs (#11452): parts, shards and exclude, JSON
 //
 // The options go before the files: after them node --test takes no option (CI's UI tests were given
 // --test-concurrency=1 after their files, and ran three files at a time, #912). The UI tests' timings are in
@@ -29,6 +31,19 @@ export const TIMINGS = 'test/timings.json';
 export const UNIT_DIRS = ['test', 'packages/silinx-fpga/test'];
 /** A unit test file's path. */
 export const UNIT_TESTS = /^(?:test|packages\/silinx-fpga\/test)\/[^/]+\.test\.js$/;
+
+/** The parts of CI's unit tests on each system: the one place that says how many (#11452; ci.yml's `parts` job makes the unit
+ *  jobs' matrix of it). For a part of about 60 minutes at most on the slowest runners seen, of its job's 90: measured on
+ *  2026-12-28, a Linux runner takes up to 1.38 times the recorded times and a Windows one up to 2, three files at a time.
+ *  (macOS: 65 minutes a part, 85 at most; its machines are few, and a part more waits for one longer than it saves.) */
+export const UNIT_PARTS = { 'ubuntu-latest': 14, 'macos-latest': 8, 'windows-latest': 12 };
+
+/** The matrix of CI's unit jobs, whose systems ci.yml names itself (its runners, #482): each system's `parts`, the `shards`
+ *  from 1 to the most of them, and the ones a system does not have (`exclude`: [{ os, shard }]). */
+export function unitMatrix(parts = UNIT_PARTS) {
+  const shards = Array.from({ length: Math.max(...Object.values(parts)) }, (_, k) => k + 1);
+  return { parts, shards, exclude: Object.entries(parts).flatMap(([os, n]) => shards.filter(s => s > n).map(shard => ({ os, shard }))) };
+}
 
 /** The toolchain's heaviest unit tests (#3124): the whole open flow on every feature, device and example, the
  *  post-place & route and the Spartan-6 models of the examples, the synthesis compared on the corpus, nextpnr's engine,
@@ -115,6 +130,7 @@ export function readTimings(root = ROOT) {
 
 function main() {
   const [arg, ...args] = process.argv.slice(2);
+  if (arg === '--matrix') { for (const [k, v] of Object.entries(unitMatrix())) console.log(`${k}=${JSON.stringify(v)}`); return; }
   let shard;
   try { shard = parseShard(arg); } catch (e) { console.error(e.message); process.exit(2); }
   const ui = args.includes('--ui'), light = args.includes('--light'), usability = args.includes('--usability');

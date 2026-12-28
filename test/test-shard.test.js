@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { testFiles, unitFiles, UNIT_DIRS, UNIT_TESTS, HEAVY, weights, balance, parseShard, readTimings, TIMINGS } from '../scripts/test-shard.mjs';
+import { testFiles, unitFiles, UNIT_DIRS, UNIT_TESTS, HEAVY, weights, balance, parseShard, readTimings, unitMatrix, UNIT_PARTS, TIMINGS } from '../scripts/test-shard.mjs';
 import { merge, readParts, sameSpeed } from '../scripts/update-test-timings.mjs';
 import { addFileTime } from '../scripts/test-times-reporter.mjs';
 
@@ -52,7 +52,9 @@ test('test shard: the heaviest unit tests (HEAVY): existing files, about half th
   for (const f of ['test/open-flow.test.js', 'test/s6-devices.test.js', 'test/ice40.test.js', 'test/mcp-link.test.js']) assert.ok(!HEAVY.includes(f), f);
   const w = weights(files, t), sum = l => l.reduce((s, f) => s + w[f], 0);
   const share = sum(HEAVY) / sum(files);
-  assert.ok(share > 0.4 && share < 0.7, `${Math.round(share * 100)}% of the time`);
+  // (the least was 40%: they are 39% by the times refreshed in #11452, the others having grown, and about 38% once the Spartan-6's builds,
+  // most of them here, take less, #11467; to move more files here would take their tests off macOS and Windows)
+  assert.ok(share > 0.35 && share < 0.7, `${Math.round(share * 100)}% of the time`);
   // every file within a fifteen minutes' budget (#566, scripts/test-file-times.mjs; every one since #6991)
   assert.deepEqual(files.filter(f => w[f] >= 15 * 60).map(f => `${f}: ${w[f]} s, split it (#3124, #6991)`), []);
 });
@@ -67,7 +69,7 @@ function assertBalanced(files, t, n) {
   assert.ok(hi <= Math.max(lo * 1.2, longest + lo * 0.2), `parts ${parts.map(p => Math.round(p.time)).join(' / ')} s`);
 }
 
-test('test shard: the repository\'s timings — measured files that exist, in seconds; the unit tests\' parts (five on Linux, three but the heaviest on macOS and Windows) and each interface\'s three UI parts within a fifth of each other or one file long', () => {
+test('test shard: the repository\'s timings — measured files that exist, in seconds; the unit tests\' parts (UNIT_PARTS on each system, #11452) and each interface\'s three UI parts within a fifth of each other or one file long', () => {
   // the unit tests: the IDE's and the toolchain package's (#1680)
   const files = unitFiles(), uiFiles = testFiles(ROOT, 'test/ui');
   assert.deepEqual(UNIT_DIRS, ['test', 'packages/silinx-fpga/test']);
@@ -90,9 +92,9 @@ test('test shard: the repository\'s timings — measured files that exist, in se
     assert.ok(typeof t[f] === 'number' && t[f] >= 0, `${f}: ${t[f]}`);
   }
   assert.deepEqual(keys, [...keys].sort(), 'sorted (a refresh changes only the times)');
-  assertBalanced(files, t, 9);   // (CI's nine parts on Linux, #10331; eight since #7870)
-  assertBalanced(files.filter(f => !HEAVY.includes(f)), t, 8);   // (macOS's and Windows's eight, #7870)
-  assertBalanced(files.filter(f => !HEAVY.includes(f)), t, 3);
+  const light = files.filter(f => !HEAVY.includes(f));
+  for (const [os, n] of Object.entries(UNIT_PARTS)) assertBalanced(os === 'ubuntu-latest' ? files : light, t, n);
+  assertBalanced(light, t, 3);
   assertBalanced(uiFiles, t, 10);   // (CI's ten parts per interface, #11243; eight since #9511, seven since #8470)
   // (a part well under its step's 40 minutes: the slowest runner seen took 1.18 of the parts' average, #11243; at least 1.12, #9511)
   const wUi = weights(uiFiles, t), longest = Math.max(...balance(uiFiles, wUi, 10).map(p => p.time)) / 60;
@@ -101,6 +103,33 @@ test('test shard: the repository\'s timings — measured files that exist, in se
   const w = weights([...uiFiles, 'test/ui/new.test.js'], t);
   const ui = uiFiles.map(f => t[f]).filter(v => v != null).sort((a, b) => a - b);
   assert.equal(w['test/ui/new.test.js'], ui[Math.floor((ui.length - 1) / 2)]);
+});
+
+// #11452: a part's minutes on the slowest runner seen: its files' recorded minutes, three files at a time (2.8 on average), by how
+// much slower than the recorded times that runner is (Linux 1.38, Windows 1.95, macOS 1.72 with two at a time: CI's four runs of
+// 2026-12-28); well under the job's 90, so that the timings refreshed, or a test's time grown, say it here and not at a release
+const SLOWEST = { 'ubuntu-latest': 1.38 / 2.82, 'windows-latest': 1.95 / 2.82, 'macos-latest': 0.612 };
+test('test shard: a unit part well under its job\'s 90 minutes on the slowest runner seen (#11452)', () => {
+  const files = unitFiles(), t = readTimings(), light = files.filter(f => !HEAVY.includes(f));
+  assert.deepEqual(Object.keys(SLOWEST).sort(), Object.keys(UNIT_PARTS).sort());
+  const longest = (os, n) => { const l = os === 'ubuntu-latest' ? files : light; return Math.max(...balance(l, weights(l, t), n).map(p => p.time)) / 60 * SLOWEST[os]; };
+  for (const [os, n] of Object.entries(UNIT_PARTS)) assert.ok(longest(os, n) < 75, `${os}: a part of ${longest(os, n).toFixed(0)} min on a slow runner: one more in UNIT_PARTS`);
+  // the parts of before, nine and eight: what was cancelled at 90 minutes is told
+  for (const [os, n] of [['ubuntu-latest', 9], ['windows-latest', 8]]) assert.ok(longest(os, n) > 75, `${os}, ${n} parts: ${longest(os, n).toFixed(0)} min`);
+});
+
+test('test shard: the matrix of CI\'s unit jobs (#11452): each system\'s parts once, the ones past its number excluded', () => {
+  assert.deepEqual(unitMatrix({ a: 3, b: 1 }), { parts: { a: 3, b: 1 }, shards: [1, 2, 3], exclude: [{ os: 'b', shard: 2 }, { os: 'b', shard: 3 }] });
+  assert.deepEqual(unitMatrix({ a: 2, b: 2 }).exclude, []);
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/test-shard.mjs'), '--matrix'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stderr, '', 'no warnings');
+  // (a job's outputs, a line each)
+  const out = Object.fromEntries(r.stdout.trimEnd().split('\n').map(l => [l.slice(0, l.indexOf('=')), JSON.parse(l.slice(l.indexOf('=') + 1))]));
+  assert.deepEqual(out, unitMatrix());
+  // GitHub's product of the systems and the shards, less the excluded: as many jobs as parts
+  const jobs = Object.keys(out.parts).flatMap(os => out.shards.map(shard => ({ os, shard }))).filter(j => !out.exclude.some(e => e.os === j.os && e.shard === j.shard));
+  for (const [os, n] of Object.entries(UNIT_PARTS)) assert.deepEqual(jobs.filter(j => j.os === os).map(j => j.shard), Array.from({ length: n }, (_, k) => k + 1), os);
 });
 
 test('test shard: the command line — the dry run lists the parts, a part runs its files with node --test, a bad part refused', (t) => {
