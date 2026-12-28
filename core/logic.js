@@ -34,7 +34,7 @@ export { FORM_NAMES, formName, formOf, setOutputLogic, solutionOf } from './logi
 
 const TT_VERSION = 1;
 export const MAX_INPUTS = 16;         // a table's inputs (the editor's, a module's: 2^16 rows, #3939); outputs: any number, within MAX_VALUES
-export const MAX_VALUES = 2 ** 21;    // a table's values in all, outputs × 2^inputs: 32 outputs of 16 inputs (its HDL took all the memory, #11424)
+const MAX_VALUES = 2 ** 21;    // a table's values in all, outputs × 2^inputs: 32 outputs of 16 inputs (its HDL took all the memory, #11424)
 export const MAX_EDIT_INPUTS = MAX_INPUTS, MAX_KMAP_INPUTS = 6;   // (Karnaugh maps: 1 to 6; more, Quine-McCluskey's)
 
 export class LogicError extends Error {
@@ -601,7 +601,7 @@ export function normalizeTable(d) {
 }
 
 /** Why a table of so many inputs and outputs is refused, or null: more values than MAX_VALUES (#11424). */
-export const valuesError = (nIn, nOut) => {
+const valuesError = (nIn, nOut) => {
   const n = nOut * 2 ** nIn;
   return n > MAX_VALUES ? `the truth table has ${n} values (outputs × 2^inputs), more than the limit of ${MAX_VALUES}` : null;
 };
