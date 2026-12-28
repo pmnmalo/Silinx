@@ -503,7 +503,7 @@ function typeOf(E, ts, allowUnconstrained) {
       if (!ts.range && ts.signedOnly) return { ...BIT, s: true, signedOnly: true };
       if (!ts.range) {
         if (ts.unconstrained) return { ...vecT(1, ts.signed), unconstrained: true, ...mk };
-        return { ...BIT, s: !!ts.signed, ...(ts.event ? { event: true } : {}), ...(ts.bit ? { bit: true } : {}), ...two };   // (a named event's, its .triggered, #8814; VHDL's bit, #10775)
+        return { ...BIT, s: !!ts.signed, ...(ts.event ? { event: true } : {}), ...(ts.bit ? { bit: true } : {}), ...two };   // (a named event's, its .triggered, #8814; VHDL's bit, #10775, #11438)
       }
       const r = evalRange(E, ts.range), { left, right, desc } = r;
       const w = rangeLen(r);
@@ -585,7 +585,7 @@ function indexStart(E, name) {
 
 export function stdTypeName(n) {
   switch (n.toLowerCase()) {
-    case 'std_logic': case 'std_ulogic': case 'bit': return { kind: 'logic', range: null, signed: false };
+    case 'std_logic': case 'std_ulogic': case 'bit': return { kind: 'logic', range: null, signed: false, ...(/^bit$/i.test(n) && { bit: true }) };
     case 'std_logic_vector': case 'std_ulogic_vector': return { kind: 'logic', range: null, signed: false, unconstrained: true, mark: 'std_logic_vector' };
     // std.textio's TEXT (a file of lines) and LINE: names only (reading / writing files is not
     // modelled: textio calls are ignored with a warning)

@@ -3,7 +3,7 @@
 //
 // Bound expression nodes (produced by elaborate.js) all carry `t` (ElType) and optionally `ew`
 // (evaluation width from Verilog context sizing). See elaborate.js for the node catalogue.
-import { weakApart, weakCase, weakOrder } from './interp-weak.js';
+import { stdPosition, weakApart, weakCase, weakOrder } from './interp-weak.js';
 import * as V from './values.js';
 import { ITERATIONS_MESSAGE, MAX_ELEMENTS, MAX_ITERATIONS } from './util.js';
 import { mathReal, textFile, textio } from './interp-textio.js';
@@ -186,6 +186,7 @@ export function evalE(n, ctx) {
       return V.withSign(joined(n, V.repl(V.toNum(c), V.resize(evalE(n.a, ctx), n.a.t.w))), !!n.t.s);
     }
     case 'conv': { // resize/sign conversion; ext = signedness used for extension
+      if (n.std && !ctx.hardware) return stdPosition(n.std, evalE(n.std.pos ?? n.std.val, ctx));
       const a = evalE(n.a, ctx);
       if (n.t.kind === 'real') return a.real !== undefined ? a : V.real(V.toNum(V.withSign(a, n.ext)));
       // (round: a real assigned to an integer rounds, halves away from zero; $rtoi truncates)

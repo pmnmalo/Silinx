@@ -140,7 +140,7 @@ export function mountTables(ctx) {
         return of(root);
       };
       let v;
-      try { v = evalE(swap(n), { frame, probe: true }); } catch { v = V.allX(r.w); }
+      try { v = evalE(swap(n), { frame, probe: true, hardware: true }); } catch { v = V.allX(r.w); }
       if (!v || Array.isArray(v) || v.w !== r.w) return null;
       vals.push(v);
     }
