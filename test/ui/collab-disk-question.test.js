@@ -124,6 +124,48 @@ uiTest('#11393 a change told when the disk has what the sharing wrote last: noth
   });
 });
 
+uiTest('#11393 the sharing saves the owner\'s text while a change told reads the file: the document, clean by then, is not reloaded with the text from before; every line kept, nothing asked', E, async (page) => {
+  await shared(page, 'Silent', async (ep) => {
+    // the sharing's read for Rui's line held; Ana types, and a change is told, its read of the file (without either line)
+    // held too; then the sharing writes both lines, and that read is answered
+    await page.eval((p) => {
+      const d = window.Silinx.active, was = window.fetch, gate = () => { let open; const g = new Promise((r) => { open = r; }); return { g, open }; };
+      const gates = [gate(), gate()], w = window.__silent = { reads: 0, saving: null, told: false };
+      const isFile = (u) => String(u?.url ?? u).includes(`/file?path=${encodeURIComponent(p)}`);
+      const tell = async () => {
+        const { applyChanges } = await import('/js/project-watch.js');
+        d.editor.setCursor({ line: 0, ch: 0 });
+        d.editor.replaceSelection('-- Ana\n');
+        clearTimeout(d._autosave);   // (the sharing's write is what saves it)
+        const shown = applyChanges({ project: window.Silinx.project.name, changes: [{ path: p, kind: 'changed' }] });
+        while (w.reads < 2) await new Promise((r) => setTimeout(r, 10));
+        gates[0].open();
+        while (d.dirty) await new Promise((r) => setTimeout(r, 10));
+        w.saving = !!d._saving;
+        gates[1].open();
+        await shown;
+        window.fetch = was;
+        w.told = true;
+      };
+      window.fetch = async (u, o) => {
+        const r = await was(u, o);
+        if (!isFile(u) || (o?.method || 'GET') !== 'GET' || w.reads >= 2) return r;
+        const text = await r.clone().text(), g = gates[w.reads++];
+        if (w.reads === 1) tell();
+        await g.g;
+        return new Response(text, { status: r.status, headers: r.headers });
+      };
+    }, P);
+    await type(ep, END, '-- Rui\n');
+    await page.waitFor(() => window.__silent.told, [], { what: 'the change shown' });
+    assert.equal(await page.eval(() => window.__silent.saving), false, 'saved by the sharing, not by the owner\'s own save');
+    assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), `-- Ana\n${TOP}-- Rui\n`);
+    assert.equal(await asked(page), false);
+    await same(page, ep, 'Silent', `-- Ana\n${TOP}-- Rui\n`, 'both lines');
+    assert.doesNotMatch(await page.consoleText(), /reloaded: changed/);
+  });
+});
+
 uiTest('#11393 Load from Disk loads the file as it is at the answer, at the owner\'s and the editor\'s: a line written while the question is open is not lost', E, async (page) => {
   await shared(page, 'Answer', async (ep) => {
     // (its events not listened to, as with the stream broken: what is loaded is the answer's own read)
