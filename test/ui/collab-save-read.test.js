@@ -1,6 +1,7 @@
 // UI: in a project shared live, an editor's change that arrives between the two writes of one save of the owner's (#11389):
 // the save's own text, which has not the editor's last line, then the shared text. The file is read for that change once
-// the save has ended, never between the two, and every line stays: on the disk, at the owner's and at the editor's.
+// the save has ended, never between the two, and every line stays, also when the second write fails: on the disk, at the
+// owner's and at the editor's.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
@@ -57,6 +58,23 @@ uiTest('#11389 an editor\'s change between the two writes of a save of the owner
     await new Promise((r) => setTimeout(r, 1500));   // (what is still on its way)
     assert.deepEqual({ disk: await readWs(env, 'Between', P), ana: await text(page), rui: await text(ep) }, { disk: both, ana: both, rui: both });
     assert.equal(await page.eval(() => window.__between.reads), 0, 'the file not read between the two writes');
+    // the same save, its second write refused: the disk has its own text, with neither line; Rui's next change is written
+    // with both
+    const failed = await page.eval(async (p, stale) => {
+      const d = window.Silinx.active, was = window.fetch, { api } = await import('/js/api.js');
+      let puts = 0;
+      window.fetch = (u, o) => (o?.method === 'PUT' && String(u?.url ?? u).includes(`/file?path=${encodeURIComponent(p)}`) && ++puts === 2 ? Promise.reject(new TypeError('the connection broken')) : was(u, o));
+      const saving = api.writeFile(window.Silinx.project.name, p, stale);
+      d._flush = d._saving = saving.catch(() => {});
+      try { await saving; return { puts }; } catch (e) { return { puts, error: true }; } finally { window.fetch = was; d._flush = d._saving = null; }
+    }, P, TOP);
+    assert.deepEqual(failed, { puts: 2, error: true });
+    // (away from the first two: next to them it would clash with their deletion, not merge with it)
+    const all = `${both}-- Rui's third\n`;
+    await type(ep, both.split('\n').length - 1, "-- Rui's third\n");
+    await until(async () => await readWs(env, 'Between', P) === all, 'the three lines on the disk');
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.deepEqual({ disk: await readWs(env, 'Between', P), ana: await text(page), rui: await text(ep) }, { disk: all, ana: all, rui: all });
     const said = await warnings(page);
     assert.equal(said.length, 1, said.join('\n'));
     assert.match(said[0], /^WARNING: Project "Between" was changed by an editor of its shared link: /);
