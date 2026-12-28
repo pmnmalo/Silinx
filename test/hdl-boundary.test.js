@@ -21,7 +21,7 @@ const FRONT_END = new Set([
   'bound-walk.js', 'compile.js',   // (bound-walk.js: #2577)
   'instance-count.js',   // (#10643)
   'pad-attrs.js',   // (a pad's settings given in the source: #10901)
-  'elab-call.js', 'elab-expr.js', 'elab-instance.js', 'elab-stmt.js', 'elaborate.js',
+  'elab-call.js', 'elab-defparam.js', 'elab-expr.js', 'elab-instance.js', 'elab-stmt.js', 'elaborate.js',
   'elab-sign.js', 'elab-length.js',   // (the sign of VHDL's vectors, out of elab-expr.js: #9952)
   'elab-division.js',   // (numeric_std's division by an integer that does not fit the vector, out of elab-expr.js: #11206)
   'elab-disable.js',   // (the blocks and tasks a disable reaches: #11134)

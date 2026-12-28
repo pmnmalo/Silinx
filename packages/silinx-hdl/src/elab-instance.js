@@ -15,6 +15,7 @@ import { countInstance } from './instance-count.js';
 import { PAD_ATTRS, padAttrs } from './pad-attrs.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { actualProblem } from './vhdl/actual.js';
+export { settleDefparams } from './elab-defparam.js';
 import {
   ElabError, FrameBuilder, INT, STR, Scope, bindDecl, bindLvalue, checkAssignable, collectRW, constOf, ctxSize,
   defaultValue, diag, elabType, evalRange, exprText, findModule, fitAny, fitVal, isConstNode, isLvalueExpr, packageScope, rangeCheck,
@@ -28,9 +29,10 @@ const sizes = t => !!t && ['logic', 'int', 'enum'].includes(t.kind) && !t.uncons
 const sizedValue = (E, e, loc) => ({ E, loc, at: t => { const n = strVec(E, bindExpr(E, e, null, loc)); ctxSize(n, t.w); return constOf(E, n, loc); } });
 
 /** What the instance gives (ov) the parameter `name` of the module mod, of the type t, wider than the expression: computed as wide as t.
- *  Where the expression's own width gives another value, which ISE builds, a warning at the override (#11137), once a parameter and line. */
-function overSized(ov, t, name, mod) {
-  const { E, loc, at } = ov.sized, val = at(t), here = v => fitVal(turnVal(v, ov.t, t), t), a = here(val), b = here(ov.val);
+ *  Where the expression's own width gives another value, which ISE builds, a warning at the override (#11137), once a parameter and line,
+ *  in the design of ctx (a defparam by a path has the scope of the elaboration before, #11210). */
+function overSized(ov, t, name, mod, ctx) {
+  const { loc, at } = ov.sized, E = { ...ov.sized.E, ctx }, val = at(t), here = v => fitVal(turnVal(v, ov.t, t), t), a = here(val), b = here(ov.val);
   if (!V.same(a, b)) {
     const said = d => d.line === loc?.line && d.file === (loc?.file || E.file) && d.message.startsWith(`parameter '${name}' of '${mod.name}' is `);
     if (!E.ctx.design.diags.some(said)) {
@@ -146,7 +148,7 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
       refuseSpecparam(E, p.default, p.loc);
       if (ov && !p.local) {
         given = true;
-        if (ov.sized && sizes(ptype) && sizes(ov.t) && ptype.w > ov.t.w) ov = overSized(ov, ptype, p.name, mod);
+        if (ov.sized && sizes(ptype) && sizes(ov.t) && ptype.w > ov.t.w) ov = overSized(ov, ptype, p.name, mod, ctx);
         entry = { kind: 'const', val: ov.val, t: ov.t };
         // a VHDL boolean generic set from Verilog: "TRUE" / "FALSE", as Xilinx writes boolean attributes
         if (ptype?.kind === 'bool' && /^(true|false)$/i.test(ov.val?.str ?? '')) entry = { kind: 'const', val: V.fromBool(/^true$/i.test(ov.val.str)), t: ptype };
@@ -218,8 +220,8 @@ export function elabInstance(ctx, mod, name, path, paramOverrides, portConns, pa
   E.deferred.done = true;
   for (const [GE, it] of deferred) elabItems(GE, [it]);
   if (!parentInst) resolveDisables(ctx);
-  // (a defparam of this module, or of its generate blocks, that named no instance: said, #11138)
-  if (!ctx.tooDeep && !inst.children.some(c => c.blackbox)) for (const dp of E.defparams.slice(passed)) if (!dp.used.yes) diag(E, unusedDefparam(dp), dp.it.loc, 'warning');
+  // (a defparam of this module, or of its generate blocks, that named no instance below it: of another part of the design, or none, elab-defparam.js)
+  if (!ctx.tooDeep) for (const dp of E.defparams.slice(passed)) if (!dp.used.yes) (ctx.design.openDefparams ??= []).push(dp);
   return inst;
 }
 
@@ -483,8 +485,8 @@ function addDefparams(E, items) {
       const n = bindExpr(E, it.value, null, it.loc);
       // (an index that is an expression, b[N] or c[g]: its value here, #11138)
       const names = it.segs ? it.segs.map(s => (s.index ? `${s.name}[${V.toDec(constOf(E, bindExpr(E, s.index, null, it.loc), it.loc), true)}]` : s.name)) : it.path.split('.');
-      const own = ownPath(E, items, names), far = !own && names[0] === E.inst.path.split('.')[0];
-      E.defparams.push({ own: (own || names).length === 1, far, path: own || [...E.prefix.split('.').slice(0, -1), ...names], val: constOf(E, n, it.loc), t: n.t, sized: sizedValue(E, it.value, it.loc), it, used: {} });
+      const own = ownPath(E, items, names);
+      E.defparams.push({ names, inst: E.inst, prefix: E.prefix, file: E.file, path: own || [...E.prefix.split('.').slice(0, -1), ...names], val: constOf(E, n, it.loc), t: n.t, sized: sizedValue(E, it.value, it.loc), it, used: {} });
     });
   }
 }
@@ -497,8 +499,6 @@ function ownPath(E, items, names) {
   if (names.length > at.length + 1 && at.every((s, i) => s === names[i])) return names.slice(at.length);
   return names[0] === E.inst.mod?.name ? names.slice(1) : null;
 }
-// (one that names no instance here: a path to another part of the design, or a parameter of the module it is in, is not applied)
-const unusedDefparam = ({ it, own, far }) => `defparam '${it.path}': ${own ? 'a parameter of its own module is not applied' : far ? 'a path from the top module to outside this module is not applied' : 'there is no such instance, ignored'}`;
 
 // (the clocking blocks first: the processes and initializers before them name them too, #8836)
 const declareClockings = (E, items) => { for (const it of items) if (it.kind === 'clocking') safe(E, it.loc, () => svClasses(ElabError, it.loc).declareClocking(E, it)); };
@@ -782,8 +782,9 @@ function elabChild(E, it) {
 // its own parameters, and the ones further down (passed on). An instance in generate blocks is named by them: foo.mod_a, bar[0].mod_b
 function withDefparams(E, it, mod, iname, ov, ci) {
   const segs = iname.split('.'), own = (E.defparams || []).filter(dp => dp.path.length > segs.length && segs.every((s, i) => s === dp.path[i]));
-  if (!own.length) return ov;
-  const out = Object.assign(new Map(ov), { defparams: [] });
+  const given = E.ctx.defparams?.get(`${E.inst.path}.${iname}`);   // (by a path from elsewhere, or its own module's: #11210)
+  if (!own.length && !given) return ov;
+  const out = Object.assign(new Map([...ov, ...given || []]), { defparams: [] });
   for (const dp of own) {
     const rest = dp.path.slice(segs.length);
     if (rest.length > 1) { out.defparams.push({ ...dp, path: rest }); continue; }

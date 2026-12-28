@@ -19,7 +19,7 @@ import {
 } from './elab-expr.js';
 import { atEntry, bindBlock, cI, stringChar, writeTarget } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
-import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
+import { aliasBounds, MEM_STYLES, addProc, attrText, elabInstance, settleDefparams, newSignal, refuseSpecparam, setPadAttr, setSigAttr } from './elab-instance.js';
 import { PAD_ATTRS } from './pad-attrs.js';
 export { bindBlock, cI } from './elab-stmt.js';
 export { newSignal } from './elab-instance.js';
@@ -208,17 +208,17 @@ export function elaborate(lib, topName, opts = {}) {
     design.diags.push({ file: '', line: 1, col: 1, severity: 'error', message: `top module '${topName}' not found` });
     return design;
   }
-  const ctx = { design, lib, pkgScopes: new Map() };
+  const ctx = { design, lib, pkgScopes: new Map(), defparams: opts.defparams };
   try {
     // opts.generics: { NAME: integer | boolean } overrides the top module's generics / parameters (a boolean: a VHDL
     // boolean generic's, a test bench's levels given its top, #8122)
     const ov = new Map(Object.entries(opts.generics || {}).flatMap(([k, v]) => { const e = typeof v === 'boolean' ? { val: v ? V.ONE : V.ZERO, t: BOOL } : { val: V.fromInt(v, 32, true), t: INT }; return [[k, e], [k.toLowerCase(), e]]; }));
-    design.top = elabInstance(ctx, top, top.name, top.name, ov, new Map(), null, 0);
+    design.top = elabInstance(ctx, top, top.name, top.name, new Map([...opts.defparams?.get(top.name) || [], ...ov]), new Map(), null, 0);
   } catch (e) {
     if (!(e instanceof ElabError)) throw e;
     design.diags.push({ file: top.file, line: e.loc?.line || 1, col: e.loc?.col || 1, severity: 'error', message: e.message });
   }
-  return design;
+  return settleDefparams(design, opts, o => elaborate(lib, topName, o));   // (#11210)
 }
 
 export function diag(E, msg, loc, sev = 'error', tool) {
