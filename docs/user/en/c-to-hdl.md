@@ -404,7 +404,8 @@ as Vitis HLS's `Loop_…_proc`), and a process may give a value back through an 
 `out` and `out_ap_vld`) (#1706). A region's process that is itself a region (a function template's instances, Vitis HLS's unique task regions) has its
 processes and channels in its caller's region; a region the top calls among other statements is a module of its own,
 called each time (its tasks' state kept). The report gives each process's latency, and the region's latency and interval
-(their streams' waits are the co-simulation's). Not yet: a process's result (`return`) or an output to another process, an argument
+as the least they take, *at least N cycles, the waits on the FIFOs and buffers not counted*, and so the latency of a function that
+calls the region and of a loop around that call: C/RTL Co-simulation measures the real one. Not yet: a process's result (`return`) or an output to another process, an argument
 of the top shared by two processes, a channel with two writers or readers.
 
 **`hls::stream_of_blocks`** (`hls_streamofblocks.h`, #1891): `hls::stream_of_blocks<B> s;` with `typedef T B[N];`,

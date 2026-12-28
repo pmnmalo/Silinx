@@ -290,7 +290,7 @@ export function cProcesses(source, checked, opts) {
   const net = { outer, stall, name, src, procs, use, locals: rg.locals, params, ports, rn, fn, free, ties, inner, words };
   const top = lang === 'vhdl' ? vhdlTop(net) : verilogTop(net);
   const hdl = [...reg.modules().map((m) => m.gen.hdl), ...top].join('\n');
-  const report = { sequential: true, dataflow: true, tasks: procs.some((p) => p.task), ...regionTiming(procs), processes: procs.map((p) => ({ name: p.call.callee, module: p.mod.module, instance: p.inst, states: p.mod.gen.report.states, registerBits: p.mod.gen.report.registerBits, latency: p.mod.gen.report.latency ?? null, ...(p.mod.gen.report.blackbox ? { blackbox: p.mod.gen.report.blackbox } : {}), after: [...p.deps].map((d) => d.call.callee), ...(p.task ? { task: p.call.task } : {}) })),
+  const report = { sequential: true, dataflow: true, tasks: procs.some((p) => p.task), ...regionTiming(procs), ...(waitsLeftOut(rg, procs) ? { atLeast: true } : {}), processes: procs.map((p) => ({ name: p.call.callee, module: p.mod.module, instance: p.inst, states: p.mod.gen.report.states, registerBits: p.mod.gen.report.registerBits, latency: p.mod.gen.report.latency ?? null, ...(p.mod.gen.report.atLeast ? { atLeast: true } : {}), ...(p.mod.gen.report.blackbox ? { blackbox: p.mod.gen.report.blackbox } : {}), after: [...p.deps].map((d) => d.call.callee), ...(p.task ? { task: p.call.task } : {}) })),
     memories: [...memories.map((x) => ({ name: x.name, words: x.n, bits: x.w, kind: 'ap_memory' })), ...[...rg.locals].filter(([, l]) => l.kind === 'array').map(([n, l]) => ({ name: n, words: Number(l.type.length), bits: typeOf(l.type.of)?.w ?? 0, kind: 'RAM (PIPO)' }))],
     fifos: [...rg.locals].filter(([, l]) => l.kind === 'stream').map(([n, l]) => ({ name: n, depth: l.depth })), waits, loops: [] };
   // (the RTL blackboxes, a process's or in one, #2340: their files the co-simulation's)
@@ -298,6 +298,10 @@ export function cProcesses(source, checked, opts) {
   return { ok: true, ...(may.size && !asWords ? { wholes: [...may].map(([param, g]) => ({ name: g.name, param })) } : {}), ...(bbs.length ? { blackboxes: bbs } : {}), hdl, top: name, ports, diagnostics: diagnostics.sort(byLine), sequential: true, states: 0, memories, fifos, report, dataflow: true,
     ...inside(procs.map((p) => p.mod.gen)) };
 }
+
+/** Whether the region's latency and interval are only the least it takes (the report's `atLeast`, #11215): a process waits on
+ *  a FIFO, and a buffer takes cycles to change hands, neither counted; the same in a process that holds such a region. */
+const waitsLeftOut = (rg, procs) => [...rg.locals.values()].some((l) => l.kind === 'stream' || l.kind === 'array') || procs.some((p) => p.mod.gen.report.atLeast);
 
 /** The report's region (#1706): its latency, the longest chain of processes one waiting for another's buffers (streams
  *  add their waits in the co-simulation), its interval, its longest process's; a task runs by itself, not counted;
