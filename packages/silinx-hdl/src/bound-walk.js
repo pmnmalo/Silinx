@@ -129,7 +129,7 @@ export function collectRW(body, loopOf = null) {
     if (L.k === 'cat') { L.parts.forEach(visitL); return; }
     let x = L;
     while (x.base) {
-      for (const key of ['index', 'left', 'right', 'start']) if (x[key]) for (const s of readsOf(x[key], loopOf)) reads.add(s);
+      for (const key of ['index', 'left', 'right', 'start', 'inRange']) if (x[key]) for (const s of readsOf(x[key], loopOf)) reads.add(s);
       x = x.base;
     }
     if (x.k === 'sig') writes.add(x.sig);

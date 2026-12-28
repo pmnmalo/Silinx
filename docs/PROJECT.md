@@ -708,6 +708,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   run-time length does not warn of a width mismatch.
   A slice, read or written, whose run-time bounds are not all in the range of its vector or array stops the simulation with an error, as an index outside it
   (`slice 5 downto 0 out of range 3 downto 0`, #11432); a null one does not, whatever its bounds.
+  A slice or an index of such a slice (`g(h downto l)(5 downto 3)`, #11434), read or written, keeps the indexes of its prefix, as one of constant bounds does; it is in the bounds of the slice it is of,
+  and a parameter's slice in the parameter's own (#11435), or the simulation stops with that error.
   **What is made of a slice whose length is known at run time only** (#9963) has the length VHDL gives it: `not`, `-`,
   `abs`, a shift, a cast and a bitwise operator the slice's, a concatenation its parts' together, a sum its longer
   operand's, a product both operands', a quotient the dividend's, a remainder the divisor's; a comparison, `resize` and

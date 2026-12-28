@@ -6,7 +6,7 @@ import * as V from './values.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 import { locAssign, locWrite } from './interp-locals.js';
 import { toStr } from './interp-format.js';
-import { SimError, bitpos, checkSlice, dasliceRange, evalE, indexError, isStr, locFrame, nullSlice, psliceLo } from './interp.js';
+import { SimError, bitpos, checkSlice, checkWithin, dasliceRange, evalE, indexError, isStr, locFrame, nullSlice, psliceLo } from './interp.js';
 
 // ---------------- assignment targets ----------------
 // Resolve an L-target to a list of writes { sig | loc (in the frame fr), elem, lo, w, t }
@@ -69,6 +69,7 @@ function resolve(L, ctx, out) {
       return;
     }
     case 'bit': case 'slice': case 'dslice': case 'pslice': {
+      if (L.inRange) checkWithin(L.inRange, ctx);
       const base = [];
       resolve(L.base, ctx, base);
       const b = base[0];

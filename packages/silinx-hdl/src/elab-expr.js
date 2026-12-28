@@ -17,7 +17,8 @@ import {
 } from './elaborate.js';
 import { arrayConcat, bindBuiltin, bindCall, bindVlogCall, compareStrings, given, joins, ownVector, positional, stringOf, svMethod, turnTo, vectorRule } from './elab-call.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
-import { ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
+import { ofPrefix, ownAttr, ownIndex, ownSlice, withOwn } from './elab-length.js';
+export { ofPrefix } from './elab-length.js';
 import { divisionByInteger } from './elab-division.js';
 import { besideSigned, bitOf, castSlice, concatNode, cutInteger, equalLengths, hasLength, lengthOf, lengthsDiffer, markOf, mixedSign, oneMoving, withLength } from './elab-sign.js';
 import { bindAggregate } from './elab-aggregate.js';
@@ -398,6 +399,8 @@ function indexNode(E, base, idxExpr, loc) {
   if (base.t.kind === 'queue' || base.t.kind === 'assoc') return svClasses(ElabError, loc).queueElem(E, base, idxExpr, loc);   // (#8782)
   const index = vsize(E, bindExpr(E, idxExpr, null, loc));
   if (base.own) return ownIndex(base, index);
+  const inPrefix = ofPrefix(base, b => ({ k: 'bit', base: b, index, t: BIT, chk: true }), index);
+  if (inPrefix) return inPrefix;
   if (base.t.packed) return packedElem(base, index);
   // (chk: VHDL, an index outside the range of the array is a run-time error)
   if (base.t.kind === 'array') return { k: 'elem', base, index, t: base.t.elem, ...(E.lang === 'vhdl' ? { chk: true } : {}) };
@@ -447,6 +450,8 @@ export function sliceNode(E, base, leftE, rightE, loc, dir) {
   if (base.t.kind === 'str') return { k: 'strslice', base, left, right, ...(dir ? { dir } : {}), t: STR };
   if (base.t.kind === 'array') return arraySliceNode(E, base, left, right, loc, dir);
   if (base.own) return ownSlice(E, base, left, right, loc, dir);
+  const inPrefix = ofPrefix(base, b => sliceNode(E, b, leftE, rightE, loc, dir), left, right, dir);
+  if (inPrefix) return inPrefix;
   if (base.t.packed) return packedSlice(E, base, left, right, loc);
   if (left.k === 'c' && right.k === 'c') {
     // a VHDL null slice (`v(-1 downto 0)`, `v(0 to -1)`): no element
