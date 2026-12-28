@@ -136,7 +136,7 @@ Not there yet:
 - **In the project's window:** a side panel's tab clicked at the very moment one project closes and another opens may leave the
   first one's files closed the next time it is opened: nothing is lost, open them again (#11270).
 - **In live sharing over a slow connection,** Silinx may ask which version of a file to keep though no other program changed it.
-  Choose Keep the Editor's: Load from Disk may lose the last lines written by those sharing it. Not new in 16.1 (#11393).
+  Choose Keep the Editor's: Load from Disk may lose the last lines written by those sharing it (#11393).
 - **In live sharing,** when a save of the owner's fails halfway (the network, a full disk) just as an editor's change is written, that
   change may be lost; and a line just typed and deleted may come back. Both are very rare (#11391).
 - **With several devices on the bench** (none of these is new in 16.1):
