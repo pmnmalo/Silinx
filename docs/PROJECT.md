@@ -605,7 +605,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **A Verilog localparam by its hierarchical name** (#11317; IEEE 1800-2017, 23.6), `u1.H`, `u1.g[1].H`, is read as a parameter (`u1.W`) and a signal (`u1.q`) of the instance are.
 * **A Verilog `defparam`** names an instance by its hierarchical name (IEEE 1800-2017, 23.10.1), one of an array of instances (`defparam b[1].P = 5;`, a constant expression as its index) and one in the generate block it is
   written in too (#11138). One that names no instance is a warning, and is ignored.
-  Its path may start at the top module or at its own module's name (`defparam top.u.P = 5;`), inside the module it is written in (#11210); to another part of the design, or a parameter of its own module, it is not applied, a warning.
+  It may name an instance anywhere in the design, by its path from the top module (`defparam top.v.P = 5;`) or upwards (IEEE 1800-2017, 23.8), and a parameter of its own module (`defparam A = 3;`), which wins over the instance's
+  `#(…)`; the `defparam` of a module nearer the top wins over both (#11210, `packages/silinx-hdl/src/elab-defparam.js`: the design is elaborated again with these values, until none changes). In a generate block it reaches
+  that block's instances only: another one is a warning. A value that depends on itself is an error.
 * **A Verilog net's value in its declaration** (`wire y = a & b;`) is a continuous assignment (IEEE 1800-2017, 10.3.1), a non-ANSI output's too (`output y; wire y = a & b;`, #11161).
   A delay in the declaration (`wire #5 w = a;`, #11154) is that assignment's, for each net of the declaration (10.3.3), one, two or three as an `assign`'s; a delay with no value (`wire #5 w;`) is an error that says where to give it.
 * **A Verilog string literal** (#11143) has the escapes of IEEE 1800-2017's table 5-1 (`\n`, `\t`, `\v`, `\f`, `\a`, `\\`, `\"`, `\101` octal, `\x42` hexadecimal; a line that ends in `\` goes on in the next). Under a conversion other
