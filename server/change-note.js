@@ -18,7 +18,6 @@ import * as P from './projects.js';
 import { configRecords } from './config-records.js';
 import { readOwn, removeOwn, writeOwn } from './own-files.js';
 import { renameEntries, deleteEntries } from '../core/project-entries.js';
-import { NOTHING } from '../core/take-back.js';
 import { changeFinished, changeTakenBack } from '../core/change-note.js';
 
 const FILE = '.silinx/change.json';
@@ -27,10 +26,14 @@ const FILE = '.silinx/change.json';
 export async function noteChange(name, note) {
   try { await writeOwn(P.projectDir(name), FILE, `${JSON.stringify({ version: 1, ...note })}\n`); return true; } catch { return false; }
 }
-const clear = name => removeOwn(P.projectDir(name), FILE).catch(() => {});
+// (its folder with it when it holds nothing else: rmdir removes no other)
+const clear = async name => {
+  await removeOwn(P.projectDir(name), FILE).catch(() => {});
+  await fsp.rmdir(path.join(P.projectDir(name), path.dirname(FILE))).catch(() => {});
+};
 
 /** fn(note) run, a file's change under the project's lock: `note({ op, … })` writes its note just before its first step. The
- *  note removed once it is done, or all taken back; kept when some of it could not be, for the project's next opening. */
+ *  note removed once it is done, or nothing of it is left done; kept when some of it could not be, for the project's next opening. */
 export async function noted(name, fn) {
   await settleChange(name);   // (one left by a stop: before another takes its place)
   let written = false;
@@ -39,7 +42,7 @@ export async function noted(name, fn) {
     if (written) await clear(name);
     return out;
   } catch (e) {
-    if (written && String(e?.message).endsWith(NOTHING)) await clear(name);
+    if (written && !e?.notBack?.length) await clear(name);   // (its first step refused, or all taken back)
     throw e;
   }
 }

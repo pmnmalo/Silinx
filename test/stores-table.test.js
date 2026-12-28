@@ -409,15 +409,20 @@ failing('a new project', ({ ops }) => ops.create({ name: 'n', board: 'basys2' })
 failing('a new file written', ({ ops }) => ops.write('p', 'src/n.vhd', 'new'), WHOLE);
 failing('a file written over', ({ ops }) => ops.write('p', 'notes.txt', 'new'), WHOLE);
 failing('a project saved, its top on its bench', async ({ ops }) => ops.save('p', { ...await ops.project('p'), top: 'tt' }), WHOLE);
-failing('a file renamed', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/z.vhd'), WHOLE);
+// (the server's: its note, .silinx/change.json, written before the first step and removed after the last, #11406: either
+// one refused, the change is made all the same, and the note left says only what is so already)
+const NOTE = '+p/.silinx/change.json';
+const byPath = (a, b) => (a.slice(1) < b.slice(1) ? -1 : 1), done = (left) => `NO ERROR ${left}`;
+const noted = (left) => ({ ...WHOLE, server: [done(left), '', done([...left.split(' '), NOTE].sort(byPath).join(' '))] });
+failing('a file renamed', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/z.vhd'), noted('~p/silinx.json -p/src/a.vhd +p/src/z.vhd'));
 // (#9798: never left under the name it goes through)
-failing('a file renamed in its case alone', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/A.vhd'), WHOLE);
-failing('a folder renamed', ({ ops }) => ops.rename('p', 'src', 'rtl'), WHOLE);
+failing('a file renamed in its case alone', ({ ops }) => ops.rename('p', 'src/a.vhd', 'src/A.vhd'), noted('~p/silinx.json +p/src/A.vhd -p/src/a.vhd'));
+failing('a folder renamed', ({ ops }) => ops.rename('p', 'src', 'rtl'), noted('+p/rtl/a.vhd +p/rtl/sub/b.vhd ~p/silinx.json -p/src/a.vhd -p/src/sub/b.vhd'));
 // (deleted, what was held aside for it in the .trash not removed: it goes with the trash's old ones; in the picked folder,
 // where it could not be held there, its bytes held in memory: deleted, nothing left)
-const GONE = ['', 'NO ERROR +.trash/p-TIME/src/a.vhd ~p/silinx.json -p/src/a.vhd'], HELD = { server: GONE, browser: [''], folder: ['NO ERROR ~p/silinx.json -p/src/a.vhd', ...GONE] };
+const GONE = ['', 'NO ERROR +.trash/p-TIME/src/a.vhd ~p/silinx.json -p/src/a.vhd'], HELD = { server: ['NO ERROR ~p/silinx.json -p/src/a.vhd', ...GONE, `NO ERROR ${NOTE} ~p/silinx.json -p/src/a.vhd`], browser: [''], folder: ['NO ERROR ~p/silinx.json -p/src/a.vhd', ...GONE] };
 failing('a file deleted', ({ ops }) => ops.remove('p', 'src/a.vhd'), HELD, { loses: true });
-failing('a folder deleted to the trash', ({ ops }) => ops.remove('p', 'src', { trash: true }), WHOLE, { loses: true });
+failing('a folder deleted to the trash', ({ ops }) => ops.remove('p', 'src', { trash: true }), noted('+.trash/p-TIME/src/a.vhd +.trash/p-TIME/src/sub/b.vhd ~p/silinx.json -p/src/a.vhd -p/src/sub/b.vhd'), { loses: true });
 failing('a project renamed', ({ ops }) => ops.renameProject('p', 'q'), {
   server: [''],
   browser: [''],   // (never there twice, #9799)
