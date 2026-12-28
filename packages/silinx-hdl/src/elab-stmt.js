@@ -354,7 +354,7 @@ export function vhdlMech(E, s) {
 
 function evalRangeDyn(E, r, loc) {
   if (r.of) {
-    const own = E.lang === 'vhdl' && !(r.of.op === 'ref' && E.sc.lookup(r.of.name)?.kind === 'type') && !stdTypeName(r.of.name) && ownRange(bindExpr(E, r.of, null, loc), r.reverse);
+    const own = E.lang === 'vhdl' && !(r.of.op === 'ref' && E.sc.lookup(r.of.name)?.kind === 'type') && !(r.of.name && stdTypeName(r.of.name)) && ownRange(bindExpr(E, r.of, null, loc), r.reverse);
     if (own) return own;   // (a parameter's of a run-time length, #10694)
     const er = evalRange(E, r);
     return { from: cI(er.left), to: cI(er.right), down: er.desc };

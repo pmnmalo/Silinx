@@ -80,9 +80,15 @@ export function bindTextio(E, name, rawArgs, loc) {
   throw new ElabError(`textio procedure '${name}' is not supported`, loc);
 }
 
+// the argument i of a call of a built-in one, which has to be there (#11414: to_unsigned(3), $clog2(), an `open`)
+function given(args, i, name, loc) {
+  if (args[i] == null) throw new ElabError(`missing argument ${i + 1} in call to '${name}'`, loc);
+  return args[i];
+}
+
 export function bindBuiltin(E, name, rawArgs, expect, loc) {
   const args = positional(rawArgs);
-  const A = i => bindExpr(E, args[i], null, loc);
+  const A = i => bindExpr(E, given(args, i, name, loc), null, loc);
   const C = i => V.toNum(constOf(E, A(i), loc));
   const conv = (a, w, s, ext = a.t.s, kind) => fold({ k: 'conv', a, ext, t: kind === 'int' ? INT : vecT(w, s) });
   // (std_logic_arith's conversions: an unknown bit makes the whole result X, #11150)
@@ -198,7 +204,7 @@ export function bindVlogCall(E, e, expect, loc) {
   if (sm) return sm.node;
   if (name[0] === '$') {
     if (E.shapes && SHAPE_OF.has(name) && e.args[0]) E = E.shapes.within(E, e.args[0]);   // (#11252)
-    const A = i => bindTo(E, e.args[i], null, loc);   // (each self-determined)
+    const A = i => bindTo(E, given(e.args, i, name, loc), null, loc);   // (each self-determined)
     // the type of an argument that may be a type's name ($bits(my_t))
     const T = i => { const a = e.args[i]; if (a?.op === 'type') return elabType(E, a.type); const te = a?.op === 'ref' ? E.sc.lookup(a.name) : null; return te?.kind === 'type' ? te.t : A(i).t; };
     switch (name) {
@@ -271,6 +277,7 @@ export function bindVlogCall(E, e, expect, loc) {
       // $countbits(e, c…): the number of bits of e equal (===) to one of the control bits (20.9)
       case '$countbits': case '$countones': case '$onehot': case '$onehot0': {
         const a = A(0);
+        if (name === '$countbits') given(e.args, 1, name, loc);
         const ctl = name === '$countbits'
           ? [...new Set(e.args.slice(1).map((_, k) => { const v = constOf(E, A(k + 1), loc); return V.toBin(V.resize(v, Math.max(1, v.w))).slice(-1); }))]
           : ['1'];

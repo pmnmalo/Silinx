@@ -95,3 +95,13 @@ export function walkItems(items, f) {
     for (const k of ['else', 'then', 'items']) if (Array.isArray(x[k]) && x[k].length) stack.push([x[k], 0]);
   }
 }
+
+/** What the error `e` of the constant expression `n` (bound) says: a character in it that is no std_logic value
+ *  ((others => '2'), #11414), else its own message. */
+export function constMessage(e, n) {
+  if (!(e instanceof TypeError)) return e.message;
+  const wrong = x => (x?.k === 'str' ? (x.value.length === 1 && !/[01uxzwlh-]/i.test(x.value) ? x.value : null)
+    : x?.k === 'repl' ? wrong(x.a) : x?.k === 'cat' ? x.parts.map(wrong).find(c => c != null) ?? null : null);
+  const c = wrong(n);
+  return c == null ? e.message : `'${c}' is not a std_logic value`;
+}

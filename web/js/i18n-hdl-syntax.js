@@ -48,6 +48,7 @@ const skipped = (why) => { for (const [re, rep] of SKIPPED) if (re.test(why)) re
 const NOT_CHECKED = 'não verificada pela simulação nem por Verificar';
 
 export const HDL_SYNTAX_PT = {
+  'a package has no ports: they are declared in a module': 'um package não tem portos: declaram-se num módulo',
   // Verilog's preprocessor and tokens (verilog/lexer.js)
   '`elsif without `ifdef': '`elsif sem `ifdef', '`else without `ifdef': '`else sem `ifdef', '`endif without `ifdef': '`endif sem `ifdef', 'missing `endif': 'falta `endif',
   'bad `define': '`define inválido', 'bad `timescale': '`timescale inválido', 'bad `include': '`include inválido',

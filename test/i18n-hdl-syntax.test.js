@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import './ui/core-hooks.js';
 import { expression, textsOf } from './tool-reasons.js';
 import { compile } from '../core/compile.js';
-import { NESTING_MESSAGE, STMT_NESTING_MESSAGE } from '../packages/silinx-hdl/src/util.js';
+import { NESTING_MESSAGE, STMT_NESTING_MESSAGE, widthMessage } from '../packages/silinx-hdl/src/util.js';
 import { refusedMessage } from '../packages/silinx-hdl/src/verilog/parser-refuse.js';
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'packages', 'silinx-hdl', 'src');
@@ -57,7 +57,7 @@ const VALUES = {
 };
 // the calls whose text is all made elsewhere, checked there: a message passed on, the limits', a refusal's, a pure function's
 // (none: a skip() with no reason, an assertion's node)
-const PASSED = new Set(['', 'null', 'message', 'b.unsupported', 'msg', 'm', 'e.message', 'NESTING_MESSAGE', 'STMT_NESTING_MESSAGE', 'includesMessage(m[1])', 'includeTextMessage(m[1])', "refusedMessage(word, word === 'import' || word === 'export' ? `${word} \"${this.peek().v}\"` : word)"]);
+const PASSED = new Set(['', 'null', 'message', 'b.unsupported', 'msg', 'm', 'e.message', 'NESTING_MESSAGE', 'STMT_NESTING_MESSAGE', "widthMessage('the number', t.size)", 'includesMessage(m[1])', 'includeTextMessage(m[1])', "refusedMessage(word, word === 'import' || word === 'export' ? `${word} \"${this.peek().v}\"` : word)"]);
 // (a declaration's word: never the end of the file, nor a literal)
 const NEVER = /^declaration (?!')/;
 const NUMBERS = /^(?:MAX_\w+|n \+ 1|mac\.params\.length|base)$/;
@@ -112,7 +112,7 @@ test('#9995 the check itself: a new error is found, its branches apart, and fail
 });
 
 test('#9995 the texts made elsewhere: the limits, the constructs refused, a PSL property\'s own error', () => {
-  for (const x of [NESTING_MESSAGE, STMT_NESTING_MESSAGE, ...['rand', 'randc', 'constraint', 'import', 'export'].map((w) => refusedMessage(w))]) translated(x);
+  for (const x of [NESTING_MESSAGE, STMT_NESTING_MESSAGE, widthMessage('the number', 1e9), ...['rand', 'randc', 'constraint', 'import', 'export'].map((w) => refusedMessage(w))]) translated(x);
   assert.equal(hdlText("PSL property not checked by the simulation nor by Verify: expected ')' but found ';'"), "propriedade PSL não verificada pela simulação nem por Verificar: esperava-se ')' mas encontrou-se ';'");
 });
 
