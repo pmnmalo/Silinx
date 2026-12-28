@@ -103,8 +103,8 @@ test('openKicadLibrary: a package fetched once, its SHA-256 checked, kept; what 
   assert.deepEqual(K.kicadOrigin(o.library), { source: 'org.example.logic-parts 1.2.0 (KiCad PCM)', author: 'Test Author', licence: 'CC-BY-4.0' });
   await assert.rejects(K.openKicadLibrary('org.example.none'), { message: 'no library \'org.example.none\' (part_libraries lists them)' });
   // KiCad's own: its file's SHA-256 is pinned; another file refused
-  web['https://gitlab.com/kicad/libraries/kicad-symbols/-/raw/9.0.0/4xxx.kicad_sym'] = () => res(LIB);
-  await assert.rejects(K.openKicadLibrary('org.kicad.libraries.symbols.4xxx'), { message: `KiCad 4xxx symbols 9.0.0's SHA-256 is ${sha(LIB)}, not the 60cbb92571dd4a4b75b5a691817c309219dd88f42e070af556ba9ec973335888 it should be: not read` });
+  web['https://gitlab.com/kicad/libraries/kicad-symbols/-/raw/9.0.9.1/4xxx.kicad_sym'] = () => res(LIB);
+  await assert.rejects(K.openKicadLibrary('org.kicad.libraries.symbols.4xxx'), { message: `KiCad 4xxx symbols 9.0.9.1's SHA-256 is ${sha(LIB)}, not the 60cbb92571dd4a4b75b5a691817c309219dd88f42e070af556ba9ec973335888 it should be: not read` });
   // a package whose zip is not the index's: refused, not kept
   fs.rmSync(path.join(tmp, 'kicad', `${sha(ZIP)}.zip`));
   web['https://release-assets.githubusercontent.com/x/logic-parts.zip'] = () => res(new Uint8Array([1, 2, 3]));

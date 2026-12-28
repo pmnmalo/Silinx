@@ -37,7 +37,7 @@ uiTest('Browse KiCad Libraries…: the server\'s libraries, a search, a package\
   await page.click(`${ED} .circ-browse-kicad`);
   await page.waitFor(() => document.querySelectorAll('.dlg-overlay .kicad-lib').length === 4, [], { what: 'the libraries' });
   const libs = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay .kicad-lib')].map((r) => [...r.cells].map((c) => c.textContent)));
-  assert.deepEqual(await libs(), [['KiCad 74xx symbols', '9.0.0', 'CC-BY-SA-4.0', '1.2 MB'], ['KiCad 4xxx symbols', '9.0.0', 'CC-BY-SA-4.0', '0.35 MB'],
+  assert.deepEqual(await libs(), [['KiCad 74xx symbols', '9.0.9.1', 'CC-BY-SA-4.0', '1.2 MB'], ['KiCad 4xxx symbols', '9.0.9.1', 'CC-BY-SA-4.0', '0.35 MB'],
     ['Alpha footprints', '0.3', 'CC0-1.0', '0.00 MB'], ['Example logic parts', '1.2.0', 'CC-BY-4.0', '0.00 MB']]);
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .dlg-buttons .primary').disabled), true, 'none picked: no Import');
   await page.click('.dlg-overlay input[data-field=kicad-search]');
