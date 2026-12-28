@@ -87,7 +87,8 @@ In short:
 - **Nothing lost when two things change a project:** Git, another program, an assistant or an editor of a shared project no
   longer write over each other's changes; a command that fails halfway leaves the project as it was.
 - **Live sharing:** an editor's change is written only in the files the owner shares; another file of the project folder stays as it
-  is, and the owner is told.
+  is, and the owner is told. On a slow connection, lines just written by those sharing a file are no longer lost when it is
+  saved or read again.
 - **Real boards of a project not trusted yet:** the MCP server's `serial_terminal` and the browser edition's logic analyzer capture
   wait for your trust in the project, as programming a board does.
 - **A build's folder is a folder of the project itself:** when `build`, or a build's folder in it, is a link, the build is refused:
@@ -135,8 +136,8 @@ Not there yet:
 - **In synthesis:** two `always` blocks whose loops share one `integer` are refused: give each its own (#11183).
 - **In the project's window:** a side panel's tab clicked at the very moment one project closes and another opens may leave the
   first one's files closed the next time it is opened: nothing is lost, open them again (#11270).
-- **In live sharing over a slow connection,** Silinx may ask which version of a file to keep though no other program changed it.
-  Choose Keep the Editor's: Load from Disk may lose the last lines written by those sharing it (#11393).
+- **In live sharing over a slow connection,** Silinx may still ask, now and then, which version of a file to keep though no other
+  program changed it. Choose Keep the Editor's: Load from Disk leaves out the owner's own changes not saved yet (#11393).
 - **In live sharing,** when a save of the owner's fails halfway (the network, a full disk) just as an editor's change is written, that
   change may be lost; and a line just typed and deleted may come back. Both are very rare (#11391).
 - **With several devices on the bench** (none of these is new in 16.1):
@@ -4837,6 +4838,13 @@ In detail:
 - **Tests: the browser edition's tabs at a release's tag (#11400):** `test/ui/collab-no-project.test.js` and
   `test/ui/left-tabs-no-project.test.js` expect the Teaching tab of the site they build, a development build's always
   (`test/ui/site-lib.js`), no longer by the checkout they run in: they failed at the tag alone.
+- **A save asks File Changed on Disk for another program's change only (#11393):** a save that finds the file changed waits for the
+  page's own writes of it on their way, 10 s at most, and reads it again when one ended meanwhile (`readSettled`,
+  `core/text-tag.js`); refused because of them, it is tried again after the last. The browser edition the same way.
+- **Load from Disk loads the disk's text at the answer (#11393):** it loaded the one read before the question, in the owner's
+  editor and, in a project shared live, in everyone's.
+- **A line just typed kept when its file is told changed (#11392):** the file read before a save of the page's own that ended
+  meanwhile is read again, in any project, and no longer put over what the save wrote.
 
 ## 16.0.3
 
