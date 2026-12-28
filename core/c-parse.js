@@ -385,7 +385,7 @@ function stmtParser(T, E, typedefs) {
           out.push(fn);
           return out;
         }
-        out.push(fn);
+        if (top) out.push(fn);   // (in a block, int g(int); only declares: the file's function is what is called, #11418)
       } else {
         const v = { kind: 'var', name: d.name, type: d.type, init: null, static: s.static, const: !!s.type.const, loc: d.loc };
         if (at('=')) { S.p++; v.init = initializer(); text(v); }
