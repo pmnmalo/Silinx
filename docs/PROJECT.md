@@ -1356,7 +1356,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   chose it (the MCP's `format: 'xilinx'` on shape A too). ISE's own outputs are never imported, whichever the format: an
   ISE import leaves out `core/project-software.js` ISE_OUTPUT (the browser edition's, its binary files); a Silinx project's import only ISE's own (`.ngc`, `.ncd`,
   `_xmsgs/`, `xst/`, `_ngo/`, reports…: `core/project-software.js` ISE_ONLY_OUTPUT), not ISE_OUTPUT's other files a
-  Silinx project may hold (an iCE40's `.pcf`, a `.xml`, a `.html`, a `.bin`, a `.log`); both silently. Every other file
+  Silinx project may hold (an iCE40's `.pcf`, a `.xml`, a `.html`, a `.bin`, a `.log`); both silently. A zip one of whose
+  files is not the one it was made with (its CRC-32: a bad download, a failing disk) is refused whole, the file named, and
+  nothing is made of it (#11404). Every other file
   keeps its bytes, a picture or a source in another encoding than UTF-8 too; in the browser's own storage, which keeps
   text only, a binary file is left out and the console says so ("docs/logo.png: not imported: the browser's storage keeps
   text files only", #9322). The description keeps `capture` and the fields this Silinx does not know (#9331); its paths
