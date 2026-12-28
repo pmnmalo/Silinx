@@ -245,9 +245,12 @@ ${files.map(f => `<file xil_pn:name="${f}" xil_pn:type="FILE_VHDL"><association 
 <property xil_pn:name="Implementation Top" xil_pn:value="${top}" xil_pn:valueState="non-default"/>
 </properties></project>`;
 
-test('#2956 an ISE project whose import stops halfway leaves no trusted project', async () => {
+test('#2956 an ISE project whose import stops halfway leaves no project, nor a trusted one of its name later (#11405)', async () => {
   const r = await app.call('POST', '/projects/import-xise', { name: 'XiseHalf', xise: xise(['src/top.vhd'], 'Module|../../x'), files: { 'src/top.vhd': VHD } });
   assert.equal(r.status, 400);
+  await assert.rejects(P.readProject('XiseHalf'), { message: "project 'XiseHalf' not found", status: 404 });
+  fs.mkdirSync(path.join(process.env.SILINX_WORKSPACE, 'XiseHalf'));
+  fs.writeFileSync(path.join(process.env.SILINX_WORKSPACE, 'XiseHalf', 'silinx.json'), '{"name":"XiseHalf","files":[]}');
   assert.equal((await P.readProject('XiseHalf')).trusted, false);
 });
 
