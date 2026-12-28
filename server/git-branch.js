@@ -8,6 +8,7 @@
 import * as G from './git.js';
 import { someFiles } from '../core/git-messages.js';
 import { checkBranchName as checkName, BRANCH_HINT } from '../core/git-branch-name.js';
+import { gateMarked } from './gate-mark.js';
 
 const at = repo => ({ cwd: repo.dir });
 
@@ -93,20 +94,22 @@ export async function gitSwitch(name, branch) {
   const before = await G.headOf(repo.dir);
   const kept = await G.keptOut(repo);
   const had = await G.keepTrust(name, repo);
-  try {
-    const r = await G.git(['switch', '--quiet', ...(known.local ? [b] : ['-c', b, '--track', `origin/${b}`])], at(repo));
-    if (r.code) throw G.explain('switch', r);
-    const after = await G.headOf(repo.dir);
-    // (refused by the gate: back on the branch it was on, the one made for it removed; forced, for the files the gate took
-    // out, which needClean's clean repository makes safe: nothing of the user's to lose)
-    const undo = async () => {
-      await G.git(['switch', '--quiet', '--force', ...(from ? [from] : ['--detach', before])], at(repo));
-      if (!known.local) await G.git(['branch', '-D', b], at(repo));
-    };
-    const gated = before === after || !after ? { out: [], warnings: [] } : await G.gatePulled(repo, before, after, kept, {}, { op: 'switch', undo });
-    const files = await G.changedBetween(repo, before, after, gated.out);
-    return { project: name, branch: b, from, switched: true, files, ...(gated.warnings.length ? { warnings: gated.warnings } : {}) };
-  } finally { await G.broughtUntrusted(repo, had); }
+  return gateMarked(repo, 'switch', had, async () => {
+    try {
+      const r = await G.git(['switch', '--quiet', ...(known.local ? [b] : ['-c', b, '--track', `origin/${b}`])], at(repo));
+      if (r.code) throw G.explain('switch', r);
+      const after = await G.headOf(repo.dir);
+      // (refused by the gate: back on the branch it was on, the one made for it removed; forced, for the files the gate took
+      // out, which needClean's clean repository makes safe: nothing of the user's to lose)
+      const undo = async () => {
+        await G.git(['switch', '--quiet', '--force', ...(from ? [from] : ['--detach', before])], at(repo));
+        if (!known.local) await G.git(['branch', '-D', b], at(repo));
+      };
+      const gated = before === after || !after ? { out: [], warnings: [] } : await G.gatePulled(repo, before, after, kept, {}, { op: 'switch', undo });
+      const files = await G.changedBetween(repo, before, after, gated.out);
+      return { project: name, branch: b, from, switched: true, files, ...(gated.warnings.length ? { warnings: gated.warnings } : {}) };
+    } finally { await G.broughtUntrusted(repo, had); }
+  });
 }
 
 /** Merge Branch…: another branch merged into the project's (GitHub's version of it when it is ahead of this
@@ -127,8 +130,10 @@ export async function gitMerge(name, branch, { resolve = null } = {}) {
   const ref = known.local && !behind ? `refs/heads/${b}` : `refs/remotes/origin/${b}`;
   await needClean(name, repo, 'Merge Branch…');
   const had = await G.keepTrust(name, repo);
-  try {
-    const r = await G.mergeCommits(name, repo, { op: 'merge', args: ['merge', '--no-edit', '--ff', '-m', `Merge branch '${b}' into ${cur}`, ref], resolve });
-    return { project: name, branch: cur, from: b, ...r };
-  } finally { await G.broughtUntrusted(repo, had); }
+  return gateMarked(repo, 'merge', had, async () => {
+    try {
+      const r = await G.mergeCommits(name, repo, { op: 'merge', args: ['merge', '--no-edit', '--ff', '-m', `Merge branch '${b}' into ${cur}`, ref], resolve });
+      return { project: name, branch: cur, from: b, ...r };
+    } finally { await G.broughtUntrusted(repo, had); }
+  });
 }

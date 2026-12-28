@@ -19,6 +19,7 @@ import { intoNewProjectDir } from './new-project-dir.js';
 import { checkUrl as checkGithubUrl, redact, nameFromRepo } from '../core/github-url.js';
 import { foldName } from '../core/fold-name.js';
 import { commandPath } from './exe-path.js';
+import { gateMarked, gateReady } from './gate-mark.js';
 // the branches (#4213): listed, made, switched, merged (git-branch.js, which reads this module's names only in its functions)
 export { gitBranches, gitNewBranch, gitSwitch, gitMerge } from './git-branch.js';
 
@@ -224,6 +225,7 @@ const remoteName = cwd => origin(cwd).then(r => `${r.owner}/${r.repo}`, () => nu
 // repository's .git first (P.keepTrustInRepo), so that no commit checked out (a pull, a merge) trusts it, whatever its
 // silinx.json says; the workspace's repository: every project of it. -> the projects' names, for broughtUntrusted
 export async function keepTrust(name, repo) {
+  if (repo.top) await gateReady(name, repo);
   const names = repo.root === 'workspace' ? (await P.listProjects()).map(p => p.name) : [name];
   for (const n of names) {
     // (its boards and its builds told by their devices' parts from now on, whatever names the commits bring, #11362)
@@ -372,8 +374,10 @@ export async function gitPull(name, { resolve = null } = {}) {
   const up = (await git(['for-each-ref', '--format=%(upstream:remotename)%00%(upstream:remoteref)', `refs/heads/${branch}`], { cwd: repo.dir })).stdout.trim().split('\0');
   const upstream = up[0] ? { ref: up[0] === 'origin' && up[1] ? up[1] : branch } : null;
   const had = await keepTrust(name, repo);
-  try { return await pull(name, repo, branch, upstream, resolve); }
-  finally { await broughtUntrusted(repo, had); }
+  return gateMarked(repo, 'pull', had, async () => {
+    try { return await pull(name, repo, branch, upstream, resolve); }
+    finally { await broughtUntrusted(repo, had); }
+  });
 }
 // (the pull itself, the trust kept around it)
 async function pull(name, repo, branch, upstream, resolve) {

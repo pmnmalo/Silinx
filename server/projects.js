@@ -39,6 +39,7 @@ import * as backupStore from './backup-store.js';
 import { forgetProjectSerials, moveProjectSerials } from './board-serials.js';
 import { noted, notedRenames, noteRename, forgetRename, renameLeft, sayAtOpening } from './change-note.js';
 import { projectRenameFinished, projectRenameTakenBack, projectRenameUnsettled } from '../core/change-note.js';
+import { acceptGate, gatePending } from './gate-mark.js';
 import { parseDescription, damagedMessage, damagedText, readDescription } from '../core/project-json.js';
 import { currentWorkspace, refuseUserWorkspaceInTests } from './workspace-folder.js';
 
@@ -163,6 +164,11 @@ export const CLONE_TRUST = path.join('.git', 'silinx-trust.json');
 const trustMarks = dir => [path.join(dir, CLONE_TRUST), path.join(path.dirname(dir), '.git', 'silinx-trust', `${path.basename(dir)}.json`)];
 // (read without holding the server's thread, #4775)
 const cloneTrust = async dir => {
+  const mark = await ownMark(dir);
+  // (what a git command brought has not passed the import gate, the server stopped before it: untrusted till then)
+  return mark ?? (await gatePending(dir) ? { trusted: false } : null);
+};
+const ownMark = async dir => {
   for (const f of trustMarks(dir)) {
     let text;
     try { text = await fs.readFile(f, 'utf8'); } catch { continue; }
@@ -395,7 +401,9 @@ export function writeProject(name, pj, { ifMatch = null, kept: versionKept = fal
 /** The user trusts a project from outside (#2830): the vendor tools and programming may run for it. */
 export async function trustProject(name) {
   const out = await updateProject(name, pj => { const { trusted, madeBy, ...rest } = pj; return rest; });   // eslint-disable-line no-unused-vars
-  for (const f of trustMarks(projectDir(name))) await fs.rm(f, { force: true });
+  // (none in a git worktree's .git, a file)
+  for (const f of trustMarks(projectDir(name))) await fs.rm(f, { force: true }).catch(e => { if (e.code !== 'ENOTDIR') throw e; });
+  await acceptGate(projectDir(name));
   await trustStore.record(projectDir(name), out.id);   // (#4735: its record, outside it)
   return out;
 }
