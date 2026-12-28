@@ -80,7 +80,7 @@ async function giveCopyLocal(name, p) {
 // (a single device's project of before moved into its device's folder as it opens, #7013, always: one layout, #7925)
 const ops = projectOps(() => store, EXAMPLES, { beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })) });
 // (a project's description written over the revision the page read only, as the server edition's, #4726)
-const saves = revisionedSaves(async (name, body, etag) => { const saved = await ops.saveProject(name, body, { ifMatch: etag }); own.rewrote(name, 'bench.circ.json', rewriteOf(saved)); return { saved, etag: ops.etagOf(saved) }; });
+const saves = revisionedSaves((name, body, etag) => own.send((async () => { const saved = await ops.saveProject(name, body, { ifMatch: etag }); own.rewrote(name, 'bench.circ.json', rewriteOf(saved)); return { saved, etag: ops.etagOf(saved) }; })(), name, 'bench.circ.json'));
 const own = ownTexts();   // (what this page wrote last, #9328)
 // the projects' versions (#5740: web/js/versions-local.js, loaded when first used; a write's automatic version too)
 let versionsMod = null;
@@ -475,7 +475,7 @@ export const api = {
   // workspace folder) the one in the project's build/ folder
   readFile: async (name, path) => {
     if (path === 'build/capture.json' && sessionCaptures.has(name)) return sessionCaptures.get(name);
-    try { return await ops.readFile(name, path); } catch (e) {
+    try { return await own.read(name, path, () => ops.readFile(name, path)); } catch (e) {
       if (!/^build\//.test(path || '')) throw e;
       const t = await buildFileOf(name, path);
       if (t == null) throw e;
@@ -495,7 +495,7 @@ export const api = {
   ownSent: own.sent,
   // (not there: a 404, as the server's route; the user's deletion says it; a command's own of a file it replaces or made, nothing to do: web/js/page-store.js, #9761)
   deleteFile: async (name, path, opts) => changedProject(name, await ops.deleteFile(name, path, { mustExist: true, ...opts })),
-  sources: name => ops.sources(name),
+  sources: name => own.readAll(name, () => ops.sources(name)),
   devices: async () => getDeviceDb(),
   toolchain: async () => ({
     platform: 'browser', configPath: '(browser edition)',
