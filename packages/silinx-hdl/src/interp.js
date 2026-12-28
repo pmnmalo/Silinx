@@ -106,6 +106,7 @@ export function evalE(n, ctx) {
       return p?.frameInit ? p.frameInit()[n.i] : V.allX(n.t.w, n.t.s);
     }
     case 'bit': {
+      if (n.inRange) checkWithin(n.inRange, ctx);
       const b = evalE(n.base, ctx), i = evalE(n.index, ctx);
       if (i.x) return V.X1;
       const p = bitpos(n.base.t, V.toNum(i));
@@ -124,6 +125,7 @@ export function evalE(n, ctx) {
       return arr[k];
     }
     case 'slice': {
+      if (n.inRange) checkWithin(n.inRange, ctx);
       const v = V.getBits(evalE(n.base, ctx), n.lo, n.t.w);
       return { ...(n.t.two && v.x ? V.twoState(v) : v), s: n.t.s };   // (a 2-state member of a 4-state struct, IEEE 1800-2017 7.2.1, #10529)
     }
@@ -147,6 +149,7 @@ export function evalE(n, ctx) {
     }
     case 'afill': return evalE(n.a, ctx);   // (others => v) into a slice of run-time bounds: each element
     case 'dslice': {
+      if (n.inRange) checkWithin(n.inRange, ctx);
       const b = evalE(n.base, ctx), l = evalE(n.left, ctx), r = evalE(n.right, ctx);
       if (l.x || r.x) return V.allX(n.t.w);
       if (n.dir && nullSlice(n.dir, V.toNum(l), V.toNum(r))) return V.resize(V.mk(0, 0n, 0n), n.t.w);   // (VHDL null slice)
@@ -288,7 +291,21 @@ export function checkSlice(n, l, r, ctx) {
   if (!n.dir || ctx.probe) return;
   const { t } = n.base, size = t.kind === 'array' ? t.len : t.w, at = i => (t.kind === 'array' ? i - t.lo : bitpos(t, i));
   if ([l, r].every(i => at(i) >= 0 && at(i) < size)) return;
-  throw new SimError(`slice ${l} ${n.dir} ${r} out of range ${t.left} ${t.desc ? 'downto' : 'to'} ${t.right}`);
+  throw sliceError(l, r, n.dir, t);
+}
+const sliceError = (l, r, dir, t) => new SimError(`slice ${l} ${dir} ${r} out of range ${t.left} ${t.desc ? 'downto' : 'to'} ${t.right}`);
+
+// the bounds (or the index) w of a part of a vector of a run-time length, in that vector's own ones (elab-length.js's within, #11434, #11435)
+export function checkWithin(w, ctx) {
+  if (ctx.probe) return;
+  if (w.outer) checkWithin(w.outer, ctx);
+  const at = [w.left, w.right, w.l, w.r].map(x => evalE(x, ctx));
+  if (at.some(x => x.x)) return;
+  const [l, r, left, right] = at.map(x => V.toNum(x));
+  if (w.dir && nullSlice(w.dir, l, r)) return;
+  const [lo, hi] = w.desc ? [right, left] : [left, right];
+  if ([l, r].every(i => i >= lo && i <= hi)) return;
+  throw w.dir ? sliceError(l, r, w.dir, { left, right, desc: w.desc }) : indexError(l, { left, right, desc: w.desc });
 }
 
 // VHDL: index outside the range of an array / vector

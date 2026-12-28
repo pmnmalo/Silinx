@@ -93,6 +93,19 @@ export function ownRange(n, reverse) {
 const plain = ({ own, len, ...n }) => n;
 const place = ({ own }, i) => op('-', ...(own.desc ? [int(i), own.right] : [own.right, int(i)]));
 
+// The check that the bounds left and right (dir null: an index) of a part of the vector `of`, of a run-time length, are in that vector's own
+// ({ l, r, desc }); outer: that of the part `of` is of itself. The interpreter's, as its part is read or written (#11434, #11435)
+const within = (of, left, right, dir) => ({ left, right, dir, l: ownAttr(of, 'left'), r: ownAttr(of, 'right'), desc: boundsOf(of).desc, ...(of.inRange && { outer: of.inRange }) });
+
+/** The slice (dir) or the index (left alone) of a slice of run-time bounds, which keeps its prefix's indexes: make(prefix) is that of the
+ *  prefix, `g(h downto l)(5 downto 3)` g(5 downto 3), checked against the slice's bounds (#11434). null for any other base. */
+export function ofPrefix(base, make, left, right = left, dir = null) {
+  if (!isSlice(base) || base.own) return null;
+  // (and the slice's own bounds in its vector's: it is not made)
+  const { t, inRange: outer } = base.base, of = { left: base.left, right: base.right, dir: base.dir, l: cint(t.left ?? t.w - 1), r: cint(t.right ?? 0), desc: t.desc !== false, ...(outer && { outer }) };
+  return { ...make(base.base), inRange: within({ ...base, inRange: base.inRange ?? of }, left, right, dir) };
+}
+
 /** v(i), v such a parameter (own: the index and the bounds an error names). */
 export const ownIndex = (base, index) => ({ k: 'bit', base: plain(base), index: place(base, index), t: BIT, chk: true,
   own: { index, left: ownAttr(base, 'left'), right: ownAttr(base, 'right'), desc: base.own.desc } });
@@ -101,7 +114,7 @@ export const ownIndex = (base, index) => ({ k: 'bit', base: plain(base), index: 
 export function ownSlice(E, base, left, right, loc, dir) {
   const [h, l] = (base.own.desc ? [left, right] : [right, left]).map(x => ({ op: 'bound', node: place(base, x) }));
   // (against its direction: null, as any slice)
-  const n = sliceNode(E, plain(base), ...(dir === 'downto' === base.own.desc ? [h, l] : [l, h]), loc, 'downto');
+  const n = { ...sliceNode(E, plain(base), ...(dir === 'downto' === base.own.desc ? [h, l] : [l, h]), loc, 'downto'), inRange: within(base, left, right, dir) };
   if (hasLength(n)) return { ...n, own: { right: int(right), desc: dir === 'downto' } };
   if (left.k !== 'c' || right.k !== 'c') return n;
   return { ...n, t: { ...n.t, left: V.toNum(left.val), right: V.toNum(right.val), desc: dir === 'downto' } };

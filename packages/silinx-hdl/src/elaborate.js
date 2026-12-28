@@ -15,7 +15,7 @@ import { addArchitecture, configurationErrors, usedArchitectures } from './archi
 import { purityErrors } from './vhdl/purity.js';
 import { declaredNames, interfaceNames, labelErrors, declarationErrors } from './vhdl/labels.js';
 import {
-  BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, packedElem, partNode, positional, sliceNode,
+  BUILTIN_SUBPROGRAMS, bindExpr, defSubAlias, fieldNode, hierResolve, lookupScoped, notDeclared, ofPrefix, packedElem, partNode, positional, sliceNode,
 } from './elab-expr.js';
 import { atEntry, bindBlock, cI, stringChar, writeTarget } from './elab-stmt.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
@@ -904,7 +904,7 @@ export function bindLvalue(E, e, loc) {
       if (base.t.packed) return packedElem(base, index);
       if (base.t.kind === 'array' || base.t.kind === 'queue') return { k: 'elem', base, index, t: base.t.elem, ...chk };
       if (base.t.kind === 'str') return E.lang === 'verilog' ? stringChar(E, e, base, index, loc) : { k: 'chr', base, index, t: CHAR };   // (#11140)
-      return { k: 'bit', base, index, t: BIT, ...chk };
+      return ofPrefix(base, b => ({ k: 'bit', base: b, index, t: BIT, ...chk }), index) ?? { k: 'bit', base, index, t: BIT, ...chk };
     }
     case 'slice': {
       const base = bindLvalue(E, e.base, loc);
