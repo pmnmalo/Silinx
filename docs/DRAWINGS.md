@@ -34,7 +34,7 @@ A JSON object, version 7. Coordinates are on a grid of 10.
 - Reading is tolerant. A missing or repeated `id` gets a new one; a rotation, direction or language that is not one takes the
   default (0, `in`, `vhdl`). A wire with fewer than two different points, a symbol with no type, a net name with no text, a
   marker with no name and a graphic with no size are dropped.
-- A symbol of an unknown type is an empty box; the HDL skips it, with a warning.
+- A symbol of an unknown type, whatever its name (`constructor` too, #11419), is an empty box; the HDL skips it, with a warning.
 - A document of versions 1 to 6 is converted when it opens: its symbols take their present shape and its wires follow their
   pins, so the nets and the HDL stay the same. One of version 1 or 2 whose modules are not known waits for them.
 - Graphics and the wire style are the look only: the netlist, the checks and the HDL ignore them.

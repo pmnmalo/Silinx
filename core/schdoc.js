@@ -87,7 +87,7 @@ export function newDoc(name = 'schematic', lang = 'vhdl') {
 
 // (modules: the project's modules, the pins of its module symbols, to convert a document of version 2;
 // without them, a document with module symbols stays at version 2, converted when they are known)
-const PIN_LISTS = { module: ['ports'], hdlblock: ['inputs', 'outputs'] };
+const PIN_LISTS = { __proto__: null, module: ['ports'], hdlblock: ['inputs', 'outputs'] };
 // (a symbol's parameters not an object: none; a parameter read as text (its default is) that is not text: a number or
 // a truth value as its text, a list of them joined by commas, anything else its default; a module's generics: those
 // whose value is text, a number or a truth value; so a hand-made schematic opens, #3532)
