@@ -1,0 +1,176 @@
+// UI: File Changed on Disk in a project shared live (#11393): never asked for what the live sharing itself wrote (an
+// editor's change written while the owner's save reads the file, or one told late), asked for another program's change at
+// the same moment; Load from Disk loads the file as it is when it is answered, for the owner and the editors. And a file
+// read before a save of the page's own that ended meanwhile is never put over what it wrote, in a project not shared
+// (#11392). The exact warnings.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+
+const P = 'xc3s250e/src/top.vhd';
+const TOP = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity top is\n  port (a : in std_logic; y : out std_logic);\nend top;\n\narchitecture rtl of top is\nbegin\n  y <= not a;\nend rtl;\n';
+const END = TOP.split('\n').length - 1;
+const TITLE = 'File Changed on Disk';
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, what, ms = 20000) => { for (const t = Date.now(); !(await fn());) { if (Date.now() - t > ms) assert.fail(`timed out: ${what}`); await pause(50); } };
+const type = (pg, line, s) => pg.eval((l, t) => { const ed = window.Silinx.active.editor; ed.setCursor({ line: l, ch: 0 }); ed.replaceSelection(t); }, line, s);
+const has = (pg, s, what) => pg.waitFor((t) => window.Silinx.active.editor.getValue().includes(t), [s], { what });
+const asked = (pg) => pg.eval(() => !!document.querySelector('.dlg-overlay'));
+const warnings = async (pg) => (await pg.consoleText()).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|ERROR)/.test(l) && !/^WARNING: Project "\w+" was changed by an editor/.test(l));
+
+// the project shared by Ana, followed by Rui, an editor; the file open and bound at both
+async function shared(page, name, fn) {
+  await makeProject(env, { name, top: 'top', files: { [P]: TOP } });
+  await page.openProject(name);
+  const edit = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); });
+  const ep = await env.newPage(env.server.url);
+  try {
+    await ep.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
+    await ep.goto(`${new URL(edit).origin}/?f=1${new URL(edit).hash}`);
+    await ep.waitDialog('Follow a Shared Project');
+    await ep.fill('.dlg-overlay input[data-field=name]', 'Rui');
+    await ep.dialogButton('Follow');
+    await ep.waitFor((n) => window.Silinx?.project?.name === n && window.Silinx.startupChecked, [name], { what: 'the project open', timeout: 30000 });
+    await page.eval((p) => window.SilinxApp.openFile(p), P);
+    await waitBound(page);
+    await ep.waitFor((p) => window.Silinx.active?.path === p && window.Silinx.active.liveBound, [P], { what: 'the file at Rui\'s, bound', timeout: 30000 });
+    await fn(ep);
+    assert.deepEqual([await warnings(page), await warnings(ep), ep.errors], [[], [], []]);
+  } finally { await ep.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
+}
+const same = async (page, ep, name, text, what) => {
+  await until(async () => await readWs(env, name, P) === text, `${what}: on the disk`);
+  for (const pg of [page, ep]) await pg.waitFor((x) => window.Silinx.active?.editor?.getValue() === x, [text], { what, timeout: 15000 });
+  await page.waitFor(() => { const d = window.Silinx.active; return !d.dirty && !d._saving && !d._flush && !d._diskHeld; }, [], { what: `${what}: saved` });
+};
+
+// Ana's next save: its read of the file sent when __save.read() is called, its answer given at __save.answer() (slow lines)
+const holdSave = (page) => page.eval((p) => {
+  const was = window.fetch, gate = () => { let open; const g = new Promise((r) => { open = r; }); return { g, open }; };
+  const send = gate(), back = gate(), w = window.__save = { begun: false, got: false, read: send.open, answer: () => { window.fetch = was; back.open(); } };
+  window.fetch = async (u, o) => {
+    if (w.begun || !window.Silinx.active._saving || (o?.method || 'GET') !== 'GET' || !String(u?.url ?? u).includes(`/file?path=${encodeURIComponent(p)}`)) return was(u, o);
+    w.begun = true;
+    await send.g;
+    const r = await was(u, o), text = await r.clone().text();
+    w.got = true;
+    await back.g;
+    return new Response(text, { status: r.status, headers: r.headers });
+  };
+}, P);
+
+uiTest('#11393 the owner\'s save reads the file between two editor\'s lines the sharing writes: nothing asked, every line kept; another program\'s change at that moment is asked about', E, async (page) => {
+  await shared(page, 'Needless', async (ep) => {
+    let want = TOP;
+    for (const other of [false, true]) {
+      const k = other ? 2 : 1, end = want.split('\n').length - 1;
+      await holdSave(page);
+      await type(page, 0, `-- Ana ${k}\n`);
+      await page.waitFor(() => window.__save.begun, [], { what: 'Ana\'s save' });
+      await type(ep, end + 1, `-- Rui ${k}a\n`);
+      const first = `-- Ana ${k}\n${want}-- Rui ${k}a\n`;
+      await until(async () => await readWs(env, 'Needless', P) === first, 'Rui\'s first line on the disk');
+      await page.eval(() => window.__save.read());
+      await page.waitFor(() => window.__save.got, [], { what: 'the file read' });
+      if (!other) {
+        want = `${first}-- Rui ${k}b\n`;
+        await type(ep, end + 2, `-- Rui ${k}b\n`);
+        await until(async () => await readWs(env, 'Needless', P) === want, 'Rui\'s second line on the disk');
+        await pause(300);   // (its answer at Ana's)
+        await page.eval(() => window.__save.answer());
+        await page.waitFor(() => !window.Silinx.active._saving, [], { what: 'the save\'s end' });
+        await type(page, 0, '-- Ana goes on\n');
+        want = `-- Ana goes on\n${want}`;
+        await pause(3000);   // (past the 1.5 s a change found by a save waits to be told)
+        assert.equal(await asked(page), false, 'nothing asked');
+        await same(page, ep, 'Needless', want, 'every line');
+        assert.doesNotMatch(await page.consoleText(), /Changed outside Silinx/);
+      } else {
+        // (in the place of Ana's line: nothing merges the two)
+        const theirs = first.replace('-- Ana 2\n', '-- outside\n');
+        await type(page, 0, '-- Ana 3\n');
+        await writeWs(env, 'Needless', P, theirs);
+        await page.eval(() => window.__save.answer());
+        assert.equal(await page.waitDialog(TITLE), TITLE);
+        assert.equal(await readWs(env, 'Needless', P), theirs, 'not written over');
+        await page.dialogButton('Load from Disk');
+        await page.waitNoDialog();
+        await same(page, ep, 'Needless', theirs, 'the other program\'s');
+      }
+    }
+  });
+});
+
+uiTest('#11393 a change told when the disk has what the sharing wrote last: nothing asked, the owner\'s text not saved yet kept and saved', E, async (page) => {
+  await shared(page, 'Told', async (ep) => {
+    await type(ep, END, '-- Rui\n');
+    await same(page, ep, 'Told', `${TOP}-- Rui\n`, 'Rui\'s line');
+    await page.eval(async (p) => {
+      const { applyChanges } = await import('/js/project-watch.js'), ed = window.Silinx.active.editor;
+      ed.setCursor({ line: 0, ch: 0 });
+      ed.replaceSelection('-- Ana\n');
+      window.__told = false;
+      applyChanges({ project: window.Silinx.project.name, changes: [{ path: p, kind: 'changed' }] }).then(() => { window.__told = true; });
+    }, P);
+    await until(async () => await asked(page) || await page.eval(() => window.__told), 'the change looked at');
+    assert.equal(await asked(page), false, 'nothing asked');
+    await same(page, ep, 'Told', `-- Ana\n${TOP}-- Rui\n`, 'both lines');
+  });
+});
+
+uiTest('#11393 Load from Disk loads the file as it is at the answer, at the owner\'s and the editor\'s: a line written while the question is open is not lost', E, async (page) => {
+  await shared(page, 'Answer', async (ep) => {
+    // (its events not listened to, as with the stream broken: what is loaded is the answer's own read)
+    await page.eval(async () => (await import('/js/project-watch.js')).stopWatching());
+    await writeWs(env, 'Answer', P, `-- outside\n${TOP}`);
+    await type(page, 0, '-- Ana\n');
+    assert.equal(await page.waitDialog(TITLE), TITLE);
+    const now = `-- outside\n${TOP}-- written meanwhile\n`;
+    await writeWs(env, 'Answer', P, now);
+    await type(ep, 5, '  -- Rui\n');   // (a line of Rui's too, not on the disk yet)
+    await has(page, '  -- Rui\n', 'Rui\'s line at Ana\'s');
+    await page.dialogButton('Load from Disk');
+    await page.waitNoDialog();
+    await until(async () => (await readWs(env, 'Answer', P)).includes('  -- Rui\n'), 'Rui\'s line on the disk');
+    const disk = await readWs(env, 'Answer', P);
+    assert.equal(disk.replace('  -- Rui\n', ''), now);
+    await same(page, ep, 'Answer', disk, 'the disk\'s, with Rui\'s line');
+    assert.equal(await asked(page), false);
+  });
+});
+
+uiTest('#11392 a project not shared: the file read, for a change told, before the page\'s own save wrote it: the line just typed kept, in the editor and on the disk, nothing asked', E, async (page) => {
+  await makeProject(env, { name: 'Plain', top: 'top', files: { [P]: TOP } });
+  await page.openProject('Plain');
+  await page.eval((p) => window.SilinxApp.openFile(p), P);
+  await page.waitFor(() => !!window.Silinx.active?.editor, [], { what: 'the editor' });
+  await page.eval(async (p) => {
+    const { applyChanges } = await import('/js/project-watch.js');
+    const d = window.Silinx.active, was = window.fetch, isFile = (u) => String(u?.url ?? u).includes(`/file?path=${encodeURIComponent(p)}`);
+    let read, end, reload, reads = 0;
+    const got = new Promise((r) => { read = r; }), ended = new Promise((r) => { end = r; });
+    window.__reloaded = false;
+    window.fetch = async (u, o) => {
+      const put = isFile(u) && o?.method === 'PUT';
+      if (put && !reload) { reload = applyChanges({ project: 'Plain', changes: [{ path: p, kind: 'changed' }] }); await got; }
+      const r = await was(u, o);
+      if (reload && isFile(u) && !put && reads++ === 0) { read(); await ended; }   // (read before the save wrote, answered after its end)
+      return r;
+    };
+    d.editor.setCursor({ line: 0, ch: 0 });
+    d.editor.replaceSelection('-- mine\n');
+    const saved = async () => { while (!reload || d._saving || d.dirty) await new Promise((r) => setTimeout(r, 20)); };
+    saved().then(async () => { end(); await reload; window.fetch = was; window.__reloaded = true; });
+  }, P);
+  await page.waitFor(() => window.__reloaded, [], { what: 'the change shown' });
+  assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), `-- mine\n${TOP}`);
+  assert.equal(await readWs(env, 'Plain', P), `-- mine\n${TOP}`);
+  assert.equal(await asked(page), false);
+  assert.deepEqual(await warnings(page), []);
+});

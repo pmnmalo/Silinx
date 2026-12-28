@@ -27,6 +27,7 @@ export async function saveText(d, path, text, { keep = null } = {}) {
     read: () => projectSaved().catch(() => {}).then(() => api.readFile(name, path)).catch(e => { if (e.status === 404 || /^file '.*' not found$/.test(e.message)) return null; throw e; }),
     write: (t, opts) => api.writeFile(name, path, t, opts),
     own: () => api.ownTag?.(name, path, had) ?? null,
+    sent: () => api.ownSent?.(),   // (#11393)
     had, text, keep,
   });
   if (found) noticed(name, path, found); else if (!d.editor) d.had = text;

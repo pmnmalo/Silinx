@@ -1522,14 +1522,16 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - the change is said in the console ("Changed outside Silinx: …"), the Design pane read again, an open document with no
   changes of its own reloaded, one whose file was deleted closed;
 - a document with changes not saved yet asks *File Changed on Disk*: *Keep the Editor's* or *Load from Disk*; it is not
-  saved from the moment the change is told until it is answered;
+  saved from the moment the change is told until it is answered; *Load from Disk* loads the file as it is at the answer
+  (#11393; the whole question: [SPECIFICATION.md](SPECIFICATION.md#file-changed-on-disk));
 - *Keep the Editor's* writes over the version of the file it was asked about only (#9497): written again by the other
   program since, even while that save is on its way, the file is left as it is and the question comes again, for the new
   version;
 - a text editor's save is written over the text its editor had only (#9328, `core/text-tag.js` saveOver, an `If-Match`):
   a change the page was not told of yet is not written over, the same question comes, once; a page's own writes (a
   command's, a rename's, a live shared project's, the bench's with the project's own save, #9474), CRLF line ends and a
-  byte order mark are no such change;
+  byte order mark are no such change; the file is read again when a write of the page's own ended while it was read, which
+  would pass for one (#11393, #11392);
 - the save of a drawing (schematic, ASM chart, state diagram, truth table and Boolean algebra, Petri net, register map, a
   circuit), a symbol, an exercise and I/O Pin Planning's constraints file the same way (#9329): its editor's version or
   the disk's, whole, never merged; a bench of devices' save is refused and said instead (#5915, #9296);

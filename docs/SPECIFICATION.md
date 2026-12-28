@@ -6402,6 +6402,25 @@ are the teacher's: beside the results in the run's JSON (`{ results, similarity 
 in a CSV of their own, never in a result, so in no student's report, copy, issue or check, and a run of the visible tests refuses the
 comparison. Each submission is read in a grading process of its own, and nothing leaves the teacher's computer.
 
+## File Changed on Disk
+
+The question says that another program (an editor, Git, the MCP server, another tab) changed or deleted a file that has
+changes not saved yet in its editor here, and asks which of the two versions to keep. Where it comes among the project's
+changes made outside is in [PROJECT.md](PROJECT.md).
+
+- **It is asked** when the change is told, or when a save finds it first. The file is not written until it is answered.
+- **It is not asked** when the disk has what this page wrote there last: its own save, a command's, or, in a project shared
+  live, an editor's change that the sharing writes on the owner's disk (#11393). That holds while the write is on its way,
+  and when the file was read just before it: the file is read again. Another program's change made at the same moment is
+  asked about.
+- ***Keep the Editor's*** writes the editor's version over the version asked about, never over a newer one: that one is asked
+  about in its turn.
+- ***Load from Disk*** loads the file as it is when the question is answered (#11393), not as it was when it was asked: what was
+  written there meanwhile is in it. The changes not saved in the editor are left out. In a project shared live, what the
+  editors wrote since it was asked is put into the version loaded, and everyone gets that version.
+- A document with no changes of its own is reloaded with no question, never with a text read before a save of the page's own
+  that ended meanwhile (#11392): the line just typed stays.
+
 ## I/O Pin Planning
 
 I/O Pin Planning puts the ports of an FPGA's top module on the pins of its package, and keeps them in one constraints file.
