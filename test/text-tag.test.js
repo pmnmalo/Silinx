@@ -313,3 +313,12 @@ test('#11393 saveOver: its write or its read again failing is the caller\'s erro
     assert.deepEqual([writes, reads], [1, at === 'write' ? 1 : 2]);
   }
 });
+
+test('#11412 readSettled: a wait for the page\'s own writes that fails counts as answered; an own() that is an object as none, never read again for it', async () => {
+  let reads = 0;
+  const read = async () => { reads++; return 'theirs'; };
+  for (const sent of [async () => { throw new Error('read only'); }, () => { throw new Error('read only'); }, () => undefined]) assert.equal(await readSettled({ read, sent }), 'theirs');
+  assert.equal(reads, 3);
+  for (const own of [() => ({}), () => Promise.resolve('t-1'), () => undefined, () => null]) assert.equal(await Promise.race([readSettled({ read, own }), new Promise(r => setTimeout(r, 500, 'read again and again'))]), 'theirs');
+  assert.equal(reads, 7);
+});
