@@ -4,7 +4,7 @@
 // Pico 2's W25Q32: read-only to the program, written by the ROM's flash functions; again at its no-cache aliases
 // 0x14000000 and 0x1c000000), the SRAM (520 KB at 0x20000000), BOOTRAM; the peripherals: RESETS, CLOCKS and the
 // oscillators, PLLs and TICKS (rp2350-clocks.js), the watchdog, POWMAN, SYSINFO, TBMAN (rp2350-sys.js), IO_BANK0 and
-// PADS_BANK0 (rp2350-io.js), SIO and the GPIO coprocessor (rp2350-sio.js), UART0 and UART1 (rp2350-uart.js), SPI0 and
+// PADS_BANK0 (rp2350-io.js), SIO and the GPIO coprocessor (rp2350-sio.js), the double-precision coprocessor (rp2350-dcp.js), UART0 and UART1 (rp2350-uart.js), SPI0 and
 // SPI1, I2C0 and I2C1, the DMA, the PWM and the ADC (rp2350-spi.js, -i2c.js, -dma.js, -pwm.js, -adc.js), the QMI's direct mode (rp2350-qmi.js), TIMER0 and
 // TIMER1 (rp2350-timer.js), the USB controller with a computer's CDC serial port on its bus (rp2350-usb.js,
 // rp2350-usb-host.js: usbHost.onData, usbHost.write); the blocks the SDK only configures (SYSCFG, PSM, ACCESSCTRL, BUSCTRL, IO_QSPI, PADS_QSPI,
@@ -34,7 +34,7 @@ import { Adc } from './rp2350-adc.js';
 import { Timer } from './rp2350-timer.js';
 import { Usb } from './rp2350-usb.js';
 import { UsbCdcHost } from './rp2350-usb-host.js';
-import { dcp } from './rp2350-dcp.js';
+import { dcp, DcpState } from './rp2350-dcp.js';
 import { BootRom, romImage, ROM_SIZE } from './rp2350-bootrom.js';
 
 export const RP2350_PINS = Array.from({ length: GPIOS }, (_, n) => `GP${n}`);
@@ -108,7 +108,8 @@ export class Rp2350 {
     this.blocks.push(new Registers(this, 'EPPB', 0xe0080000, { atomic: false, size: 0x1000 }));
     for (const [name, base] of UNMODELLED) new Unmodelled(this, name, base);
     this.byName = new Map(this.blocks.map((b) => [b.name, b]));
-    this.cpu.coprocessors = { 0: (cpu, hw1, hw2) => gpioCoprocessor(cpu, this.sio, hw1, hw2), 4: dcp };
+    this.dcps = [new DcpState(), new DcpState()];   // the Secure state's (CP4), the Non-secure state's (CP5 from Secure code)
+    this.cpu.coprocessors = { 0: (cpu, hw1, hw2) => gpioCoprocessor(cpu, this.sio, hw1, hw2), 4: (cpu, hw1, hw2) => dcp(this.dcps[0], cpu, hw1, hw2), 5: (cpu, hw1, hw2) => dcp(this.dcps[1], cpu, hw1, hw2) };
     this.bootRom = new BootRom(this);
     this.cpu.tickers.push(this);
     this.cpu.clock = () => this.time;
@@ -140,6 +141,7 @@ export class Rp2350 {
     this.watchdog.scratch.fill(0);
     this.watchdog.reason = 0;
     this.rebootAt = null;
+    for (const d of this.dcps) d.init();
     this.cpu.reset();
     this.clocksChanged();
     this.outputsChanged();
@@ -154,6 +156,7 @@ export class Rp2350 {
     this.watchdog.scratch.set(scratch);
     this.watchdog.reason = source === 'watchdog' ? reason : 0;
     this.rebootAt = null;
+    for (const d of this.dcps) d.init();
     this.cpu.resetRequest = true;
     this.clocksChanged();
     this.outputsChanged();

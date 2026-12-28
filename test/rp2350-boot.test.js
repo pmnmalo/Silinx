@@ -212,7 +212,7 @@ test('#7038 the UF2 reader: picotool\'s RP2350-E10 block with no extension (an o
   assert.deepEqual(soc.cpu.log, [], 'nothing left out of the flash');
 });
 
-test('#7038 the boot ROM as the Pico SDK 2.0 finds it: rom_table_lookup at 0x18 too; USBCTRL out of reset (SIE_CTRL\'s PULLDOWN_EN); a write to the ROM without effect; the DCP\'s init, its arithmetic said not emulated', async () => {
+test('#7038 the boot ROM as the Pico SDK 2.0 finds it: rom_table_lookup at 0x18 too; USBCTRL out of reset (SIE_CTRL\'s PULLDOWN_EN); a write to the ROM without effect; the DCP\'s init', async () => {
   const c = `${RP2350_H}
 typedef void *(*lookup_fn)(uint32_t code, uint32_t mask);
 uint32_t r[6];
@@ -226,15 +226,11 @@ int main(void) {
   uint32_t v = 1;
   __asm volatile ("mrc p4, #0, %0, c0, c0, #1" : "=r"(v));
   r[4] = v;
-  __asm volatile ("mcrr p4, #1, %0, %0, c0" :: "r"(v));
   return 0;
 }`;
   const soc = run(boot(await build({ c })));
   const r = Array.from({ length: 5 }, (_, i) => soc.bus.read(soc.sym('r') + 4 * i, 4));
   assert.ok(r[0] && r[0] === r[1] && (r[0] & 1), 'the same function\'s address, Thumb');
   assert.deepEqual(r.slice(2), [0x8000, 0xf0000000, 0]);
-  const [said, fault] = soc.cpu.log.map((m) => m.message);
-  assert.match(said, /^the double-precision coprocessor's \(DCP, CP4\) instruction 0xEC4(\w) 0x(\w)410 is not emulated yet$/);
-  assert.match(fault, /^UsageFault at 0x100[0-9A-F]{5}: an instruction CP4 has not 0xEC4\w 0x\w410$/);
-  assert.equal(soc.cpu.log.length, 2);
+  assert.deepEqual(soc.cpu.log.map((m) => m.message), []);
 });

@@ -1008,7 +1008,9 @@ its interrupt and the DMA's DREQ; on the bench an ADC pin's voltage is its circu
 27 °C. Its QMI's direct mode (#11271, `src/rp2350-qmi.js`), in which a firmware sends the flash its own commands,
 answers the Pico SDK's start-up (the flash's status registers, its JEDEC ID); another command, an erase or a program sent
 this way too, is said and changes nothing: the boot ROM's functions, which MicroPython and CircuitPython call, write the flash. The DMA's four pacing timers (#9144) pace a channel at X / Y of clk_sys's rate, as CircuitPython's
-`audiopwmio` moves its samples to the PWM. PIO, the DMA's other DREQs (PIO's, HSTX's…) and the second core are not
+`audiopwmio` moves its samples to the PWM. Its double-precision coprocessor (#11444, `src/rp2350-dcp.js`) runs every
+instruction the datasheet lists, a cycle each: the Pico SDK's sequences give IEEE 754's results to nearest even, denormals
+flushed to 0 (CircuitPython's `2**0.5` uses it; MicroPython 1.24.1 only starts it); an encoding it has not is said, a UsageFault. PIO, the DMA's other DREQs (PIO's, HSTX's…) and the second core are not
 modelled yet: a program that reaches one is told so (a warning).
 
 Its Python firmware is the Pico's choice (`runtime`, New Project's and its Properties' **Python Firmware**, the MCP's
