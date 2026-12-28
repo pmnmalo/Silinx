@@ -98,12 +98,13 @@ export function wizard(title, pages, { width = 720, finishLabel = 'Finish', extr
       err.textContent = '';
     };
     bind?.(refresh);
+    // (a check that fails, the server stopped or the storage refused: said here too, #11465)
+    const said = async (fn) => { try { return await fn(); } catch (e) { return e.message; } };
     const next = async () => {
-      const msg = await now()[idx].validate?.();
+      const msg = await said(() => now()[idx].validate?.());
       if (msg) { err.textContent = msg; return false; }
       if (idx === now().length - 1) {
-        let fail = null;
-        try { fail = await finish?.(); } catch (e) { fail = e.message; }
+        const fail = await said(() => finish?.());
         if (fail) { err.textContent = fail; return false; }
         return true;
       }
@@ -113,7 +114,7 @@ export function wizard(title, pages, { width = 720, finishLabel = 'Finish', extr
     dialog({
       title, width, body, className,
       buttons: [
-        ...(extra ? [{ label: extra.label, value: extra.value, validate: async () => { const msg = await extra.validate?.(); err.textContent = msg || ''; return !msg; } }] : []),
+        ...(extra ? [{ label: extra.label, value: extra.value, validate: async () => { const msg = await said(() => extra.validate?.()); err.textContent = msg || ''; return !msg; } }] : []),
         { label: '< Back', value: 'back', validate: () => { if (idx > 0) { idx--; render(); return false; } return !!back; } },
         { label: 'Next >', primary: true, value: true, validate: next },
         { label: 'Cancel', value: false },

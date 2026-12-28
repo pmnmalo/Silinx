@@ -540,7 +540,8 @@ viewer of its own:
 - **An implementation whose vendor's toolchain is not there names it** (#9339): after why it is not available, its last line is
   the warning `Scripts generated in <project>/build (AMD Vivado not run).`, or `(Intel Quartus Prime not run).`, never
   another toolchain's name.
-- A dialog says what is wrong with its own fields beside them, as long as it is open.
+- A dialog says what is wrong with its own fields beside them, as long as it is open; a wizard, there too, why a page could
+  not be checked (the server not running, the browser's storage refused), and stays on it (#11465).
 - **Enter in a dialog** (#9295) presses the button or the link that has the focus (Cancel, No, ✕ too); anywhere else but in a
   text of several lines or a list of choices, a text field included, it presses the primary button.
 - **A document whose save is refused is not saved** (#9296): it stays marked, closing it asks, and what saves the documents
