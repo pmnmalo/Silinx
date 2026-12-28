@@ -139,6 +139,9 @@ export const PROJECT_PT_PATTERNS = [
   [/^WARNING: Silinx's file (.+) could not be read \((.+)\): what it held is not known\. It was kept as (.+), beside it\.$/, (_, f, w, k) => `WARNING: o ficheiro ${f} do Silinx não pôde ser lido (${w === 'damaged' ? 'danificado' : w}): o que guardava não é conhecido. Foi guardado como ${k}, ao lado.`],
   [/^Project "([^"]+)": its rename from "([^"]+)", stopped halfway, was finished\.$/, 'Projeto "$1": a mudança do seu nome, antes "$2", parada a meio, foi terminada.'],
   [/^WARNING: Project "([^"]+)": its rename to "([^"]+)", stopped halfway, could not be finished \((.+)\): taken back\.$/, 'WARNING: Projeto "$1": a mudança do seu nome para "$2", parada a meio, não pôde ser terminada ($3): foi desfeita.'],
+  // (a git command stopped before its files passed the import gate: core/gate-mark.js)
+  [/^WARNING: Project "([^"]+)": (Pull|Merge Branch|Switch Branch) stopped halfway \((.+)\): untrusted until you trust it again\.$/,
+    (_, p, op, why) => `WARNING: Projeto "${p}": ${op} parou a meio (${why}): sem confiança até voltar a confiar nele.`],
   // (a move that failed, undone, #7925: core/project-open.js moveIntoFolder)
   [/^ERROR: Project "(.+)": its files not moved into its device's folder, (\S+)\/ \((.+)\): left as they were, its version before kept\.$/, 'ERROR: Projeto "$1": os seus ficheiros não foram movidos para a pasta do seu dispositivo, $2/ ($3): ficaram como estavam, guardada antes a sua versão.'],
   [/^ERROR: Project "(.+)": its files not moved into its device's folder, (\S+)\/ \((.+?)\): not all put back, (.+), its version before kept\.$/, 'ERROR: Projeto "$1": os seus ficheiros não foram movidos para a pasta do seu dispositivo, $2/ ($3): nem tudo foi reposto, $4, guardada antes a sua versão.'],

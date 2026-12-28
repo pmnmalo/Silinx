@@ -1,0 +1,177 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A Pull whose server is stopped after git wrote its files and before they passed the import gate (server/gate-mark.js): the project
+// is untrusted at once, and its next opening runs the gate: what it refuses leaves the project untrusted, what it leaves
+// out is taken out, a pull it lets pass leaves the project trusted. Against local bare repositories (no network).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFile, execFileSync, spawn } from 'node:child_process';
+import { scratchEnv, POSIX_ONLY } from './server-helpers.js';
+import { gitAuthor } from './git-env.js';
+
+let tmp, ws, P, G, open;
+const sh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+before(async () => {
+  tmp = fs.realpathSync(await scratchEnv('silinx-gate-mark-'));
+  ws = process.env.SILINX_WORKSPACE;
+  gitAuthor(tmp, { HOME: tmp });
+  P = await import('../server/projects.js');
+  G = await import('../server/git.js');
+  G.GIT_TESTING.localRemotes = true;
+  const { migrateOnOpen } = await import('../server/bench-migrate.js');
+  open = async name => (await migrateOnOpen(P, name))?.moved ?? null;
+});
+after(() => { G.GIT_TESTING.localRemotes = false; fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
+
+// the pull in a process of its own, ended (SIGKILL) as the gate looks at the first file that came
+const CHILD = `
+import fsp from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
+const [server, name, last] = process.argv.slice(1), was = fsp.lstat;
+fsp.lstat = async (p, ...a) => { if (String(p).endsWith(last)) { process.kill(process.pid, 'SIGKILL'); for (;;); } return was.call(fsp, p, ...a); };
+syncBuiltinESMExports();
+const G = await import(server + 'git.js');
+G.GIT_TESTING.localRemotes = true;
+await G.gitPull(name);
+`;
+const pullStopped = (name, last) => new Promise(done => execFile(process.execPath, ['--input-type=module', '-e', CHILD, new URL('../server/', import.meta.url).href, name, last],
+  { env: process.env }, (x, out, err) => done(x?.signal === 'SIGKILL' ? 'stopped' : `not stopped: ${err}`)));
+
+// a trusted project `name` with its repository, and another's clone of it: push(files) commits them there
+async function pair(name) {
+  const bare = path.join(tmp, `${name}.git`), theirs = path.join(tmp, `${name}-theirs`);
+  fs.mkdirSync(bare);
+  sh(bare, 'init', '--quiet', '--bare', '-b', 'main');
+  await P.createProject({ name, template: 'gates-fpga' });
+  await G.gitInit(name, { remote: bare });
+  const dir = path.join(ws, name);
+  sh(dir, 'add', '--all', '.'); sh(dir, 'commit', '--quiet', '-m', 'Gates'); sh(dir, 'push', '--quiet', '-u', 'origin', 'HEAD');
+  sh(tmp, 'clone', '--quiet', bare, theirs);
+  return { dir, push: files => {
+    for (const [f, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(theirs, f)), { recursive: true }); fs.writeFileSync(path.join(theirs, f), text); }
+    sh(theirs, 'add', '--all', '--force', '.'); sh(theirs, 'commit', '--quiet', '-m', 'More'); sh(theirs, 'push', '--quiet');
+  } };
+}
+const trusted = async name => (await P.readProject(name)).trusted !== false;
+const mark = dir => path.join(dir, '.git', 'silinx-gate.json');
+
+test('regression: a file the gate refuses, the server stopped before the gate: untrusted at once and after the opening, until the user trusts it', { skip: POSIX_ONLY }, async () => {
+  const { dir, push } = await pair('Refused');
+  push({ 'src/bad.vhd': 'entity bad is\0 end;\n' });
+  assert.equal(await trusted('Refused'), true);
+  assert.equal(await pullStopped('Refused', 'bad.vhd'), 'stopped');
+  assert.equal(fs.existsSync(path.join(dir, 'src', 'bad.vhd')), true, 'git had written it');
+  assert.equal(await trusted('Refused'), false, 'before it opens');
+  assert.match(await open('Refused'), /^WARNING: Project "Refused": Pull stopped halfway \(.*src\/bad\.vhd.*\): untrusted until you trust it again\.$/);
+  assert.deepEqual([await trusted('Refused'), fs.existsSync(mark(dir)), await open('Refused')], [false, false, null]);
+  await P.trustProject('Refused');
+  assert.equal(await trusted('Refused'), true);
+});
+
+test('a hidden file that came is taken out at the opening, said; a pull the gate lets pass leaves the project trusted, nothing said', { skip: POSIX_ONLY }, async () => {
+  const { dir, push } = await pair('Hidden');
+  push({ '.vscode/tasks.json': '{}\n', 'src/more.vhd': '-- more\n' });
+  assert.equal(await pullStopped('Hidden', 'more.vhd'), 'stopped');
+  assert.equal(fs.existsSync(path.join(dir, '.vscode', 'tasks.json')), true);
+  assert.match(await open('Hidden'), /^WARNING: \.vscode\/tasks\.json: not pulled into the project: .+$/);
+  assert.deepEqual([fs.existsSync(path.join(dir, '.vscode')), fs.existsSync(path.join(dir, 'src', 'more.vhd')), await trusted('Hidden'), fs.existsSync(mark(dir))], [false, true, true, false]);
+  push({ 'src/again.vhd': '-- again\n' });
+  assert.equal(await pullStopped('Hidden', 'again.vhd'), 'stopped');
+  assert.equal(await trusted('Hidden'), false);
+  assert.deepEqual([await open('Hidden'), await trusted('Hidden')], [null, true]);
+});
+
+test('a pull that ends leaves no mark, one the gate refuses neither; a mark damaged, or of a merge not finished: untrusted, no file touched', async () => {
+  const { dir, push } = await pair('Ends');
+  push({ 'src/good.vhd': '-- good\n' });
+  await G.gitPull('Ends');
+  assert.deepEqual([fs.existsSync(mark(dir)), await trusted('Ends')], [false, true]);
+  push({ 'src/bad.vhd': 'x\0' });
+  await assert.rejects(G.gitPull('Ends'), /nothing was pulled/);
+  assert.deepEqual([fs.existsSync(mark(dir)), fs.existsSync(path.join(dir, 'src', 'bad.vhd')), await trusted('Ends')], [false, false, true]);
+  const head = sh(dir, 'rev-parse', 'HEAD');
+  fs.writeFileSync(mark(dir), '{');
+  assert.equal(await open('Ends'), 'WARNING: Project "Ends": Pull stopped halfway (its mark cannot be read): untrusted until you trust it again.');
+  assert.deepEqual([await trusted('Ends'), fs.existsSync(mark(dir)), sh(dir, 'rev-parse', 'HEAD')], [false, false, head]);
+});
+
+test('a git worktree, whose .git is a file: the mark in the folder it names, the stop seen, the user\'s trust taken; one that cannot be written refuses the pull', { skip: POSIX_ONLY }, async () => {
+  const { push } = await pair('Whole');
+  const main = path.join(tmp, 'Whole-main'), dir = path.join(ws, 'Tree');
+  sh(tmp, 'clone', '--quiet', path.join(tmp, 'Whole.git'), main);
+  sh(main, 'switch', '--quiet', '-c', 'aside');
+  sh(main, 'worktree', 'add', '--quiet', dir, 'main');
+  assert.equal(fs.statSync(path.join(dir, '.git')).isFile(), true);
+  await P.trustProject('Tree');
+  assert.equal(await trusted('Tree'), true);
+  const at = path.join(sh(dir, 'rev-parse', '--absolute-git-dir').trim(), 'silinx-gate.json');
+  push({ 'src/bad.vhd': 'x\0' });
+  assert.equal(await pullStopped('Tree', 'bad.vhd'), 'stopped');
+  assert.deepEqual([fs.existsSync(at), await trusted('Tree')], [true, false]);
+  assert.match(await open('Tree'), /^WARNING: Project "Tree": Pull stopped halfway \(.*bad\.vhd.*\): untrusted until you trust it again\.$/);
+  assert.equal(await trusted('Tree'), false);
+  await P.trustProject('Tree');
+  assert.deepEqual([await trusted('Tree'), await open('Tree'), await trusted('Tree')], [true, null, true]);
+  push({ 'src/bad.vhd': '-- good now\n' });
+  const folder = path.dirname(at), head = sh(dir, 'rev-parse', 'HEAD');
+  fs.chmodSync(folder, 0o555);
+  try { await assert.rejects(G.gitPull('Tree'), { message: "git pull: the mark of a command under way could not be written in the repository's git folder (EACCES): nothing was done" }); } finally { fs.chmodSync(folder, 0o755); }
+  assert.deepEqual([sh(dir, 'rev-parse', 'HEAD'), await trusted('Tree')], [head, true]);
+});
+
+test('a mark nobody can remove: untrusted until the user trusts the project, then trusted for good; another mark is another question', { skip: POSIX_ONLY }, async () => {
+  const { dir, push } = await pair('Stuck');
+  push({ 'src/bad.vhd': 'x\0' });
+  assert.equal(await pullStopped('Stuck', 'bad.vhd'), 'stopped');
+  fs.chmodSync(path.join(dir, '.git'), 0o555);
+  try {
+    assert.match(await open('Stuck'), /untrusted until you trust it again\.$/);
+    assert.deepEqual([await trusted('Stuck'), fs.existsSync(mark(dir))], [false, true]);
+    await P.trustProject('Stuck');
+    assert.deepEqual([await trusted('Stuck'), await open('Stuck'), await trusted('Stuck'), fs.existsSync(mark(dir))], [true, null, true, true]);
+  } finally { fs.chmodSync(path.join(dir, '.git'), 0o755); }
+  fs.writeFileSync(mark(dir), fs.readFileSync(mark(dir), 'utf8').replace(/"time":\d+/, '"time":1'));
+  assert.equal(await trusted('Stuck'), false);
+});
+
+test('the mark of a command under way in another process is no stop: trusted as before, left there, another command refused, nothing made untrusted; once that process is gone it is one', { skip: POSIX_ONLY }, async () => {
+  const { dir, push } = await pair('Live');
+  push({ 'src/bad.vhd': 'x\0' });
+  assert.equal(await pullStopped('Live', 'bad.vhd'), 'stopped');
+  const other = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' }), gone = new Promise(r => other.on('exit', r));
+  try {
+    const m = { ...JSON.parse(fs.readFileSync(mark(dir), 'utf8')), pid: other.pid, time: Date.now() };
+    fs.writeFileSync(mark(dir), JSON.stringify(m));
+    assert.deepEqual([await trusted('Live'), await open('Live'), fs.existsSync(mark(dir))], [true, null, true]);
+    await assert.rejects(G.gitPull('Live'), { message: 'another git command of Silinx is under way in this repository', status: 409 });
+    assert.deepEqual([await trusted('Live'), fs.existsSync(path.join(dir, P.CLONE_TRUST)), JSON.parse(fs.readFileSync(mark(dir), 'utf8'))], [true, false, m]);
+  } finally { other.kill('SIGKILL'); await gone; }
+  assert.equal(await trusted('Live'), false);
+  assert.match(await open('Live'), /untrusted until you trust it again\.$/);
+});
+
+test('two projects in the workspace\'s repository: all untrusted till the gate runs, then those a refused pull changed or brought; one it did not change trusted again; one trusted alone', { skip: POSIX_ONLY }, async () => {
+  const own = process.env.SILINX_WORKSPACE, many = path.join(tmp, 'many'), bare = path.join(tmp, 'many.git'), theirs = path.join(tmp, 'many-theirs');
+  fs.mkdirSync(many); fs.mkdirSync(bare);
+  process.env.SILINX_WORKSPACE = many;
+  try {
+    for (const n of ['A', 'B', 'D', 'E']) await P.createProject({ name: n, template: 'gates-fpga' });
+    sh(bare, 'init', '--quiet', '--bare', '-b', 'main');
+    sh(many, 'init', '--quiet', '-b', 'main'); sh(many, 'add', '--all', '.'); sh(many, 'commit', '--quiet', '-m', 'Two');
+    sh(many, 'remote', 'add', 'origin', bare); sh(many, 'push', '--quiet', '-u', 'origin', 'main');
+    sh(tmp, 'clone', '--quiet', bare, theirs);
+    fs.writeFileSync(path.join(theirs, 'A', 'bad.vhd'), 'x\0');
+    fs.writeFileSync(path.join(theirs, 'B', 'good.vhd'), '-- good\n');
+    fs.cpSync(path.join(theirs, 'B'), path.join(theirs, 'C'), { recursive: true });
+    sh(theirs, 'add', '--all', '.'); sh(theirs, 'commit', '--quiet', '-m', 'More'); sh(theirs, 'push', '--quiet');
+    assert.equal(await pullStopped('B', 'bad.vhd'), 'stopped');
+    const all = async () => Object.fromEntries(await Promise.all(['A', 'B', 'C', 'D', 'E'].map(async n => [n, await trusted(n)])));
+    assert.deepEqual(await all(), { A: false, B: false, C: false, D: false, E: false });
+    await P.trustProject('D');   // (it alone, the mark there for the others)
+    assert.deepEqual(await all(), { A: false, B: false, C: false, D: true, E: false });
+    const said = await open('B');
+    assert.match(said, /Project "A": Pull stopped halfway \(.*A\/bad\.vhd.*\)/);
+    assert.deepEqual([await all(), fs.existsSync(mark(many))], [{ A: false, B: false, C: false, D: true, E: true }, false]);
+  } finally { process.env.SILINX_WORKSPACE = own; }
+});

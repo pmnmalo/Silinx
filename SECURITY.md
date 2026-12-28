@@ -172,7 +172,9 @@ read that user's files has the server too.
   (one file on a case-insensitive file system, #3524). An untrusted project in a repository keeps its mark in
   the repository's `.git`, never in what git tracks, so that no pull or merge trusts it whatever the pulled `silinx.json`
   says; a project a pull brings into the workspace's repository is untrusted. On a hosted server git uses the server
-  account's credentials: `SILINX_GIT=off` turns git off.
+  account's credentials: `SILINX_GIT=off` turns git off. A Pull, a Merge Branch… and a Switch Branch… leave a mark in the
+  repository's `.git` until what they brought has passed the import gate: a server stopped in between leaves its projects
+  untrusted, and the next opening runs the gate, a project with a file it refuses staying untrusted (`server/gate-mark.js`).
 - Git in the browser edition (#3196, `core/git-rest.js`, `web/js/git-browser.js`): no git, GitHub's REST API only
   (api.github.com, which the page's Content-Security-Policy allows). The sign-in is OAuth's device flow with the public
   client ID of Silinx's GitHub OAuth App and no secret, through Silinx's relay (`relay/github-device-flow`, a Cloudflare
