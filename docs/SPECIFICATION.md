@@ -7006,6 +7006,9 @@ the hardware and the co-simulation the module, one instance a call. A wrong desc
 - A pipelined loop of N iterations takes (N − 1) × II + its depth.
 - **Latency** is in cycles, a bound from the shortest to the longest path, so its minimum can be one no call takes. It
   leaves out the waits on streams and on an `m_axi` bus. A loop whose iterations are not known gives a warning.
+- A `DATAFLOW` region's latency and interval are the least it takes: the report says `at least N cycles, the waits on the FIFOs
+  and buffers not counted`, of the region, of a module or a loop that calls it, and in the warning of a `LATENCY max=` passed. The
+  co-simulation's latency is the measured one.
 - A warning that a loop `may not reach` the clock comes from an estimate of the delay once placed and routed.
 - View C Synthesis Report lists the module, its protocol, states and register bits, the target clock, the ports, and, where
   there are any, the loops, the sub-modules with their calls, the processes and the AXI masters: each bus's width, the
