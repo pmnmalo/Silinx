@@ -211,6 +211,16 @@ test('the allow-list (#5009, #5142): the made-up home folders of two tests, in t
   assert.deepEqual(kinds('test/other.test.js', `at ${someone}`), [`home folder with a user name: ${someone}`]);
 });
 
+test('the allow-list (#11271): KiCad\'s libraries\' version, read as an address, in the files that name it and any commit\'s message only', () => {
+  const v = dot(9, 0, 9, 1), other = dot(9, 0, 9, 2);
+  for (const f of ['core/kicad-pcm.js', 'core/kicad-catalogue-data.js', 'scripts/kicad-catalogue.mjs', 'docs/user/en/circuits-reference.md', 'test/kicad-pcm.test.js', 'test/mcp-kicad-libraries.test.js',
+    'test/ui/circuit-kicad-browse.test.js', 'changes/11271-kicad-9091.md', 'CHANGELOG.md', '(message of 0000000)']) {
+    assert.deepEqual(kinds(f, `KiCad ${v}`), [], f);
+    assert.deepEqual(kinds(f, `KiCad ${other}`), [`IP address: ${other}`], f);
+  }
+  for (const f of ['core/other.js', 'test/other.test.js', 'docs/user/en/circuits.md']) assert.deepEqual(kinds(f, `at ${v}`), [`IP address: ${v}`], f);
+});
+
 test("the allow-list (#6648): TI's MSP430-GCC versions, read as addresses, in its package's files and any commit's message only", () => {
   const ti = `TI's MSP430-GCC ${dot(9, 3, 1, 2)}, its GCC ${dot(9, 3, 1, 11)}`;
   for (const f of ['packages/silinx-msp430-gcc/build/build.sh', 'test/silinx-msp430-gcc-package.test.js', 'test/check-pins.test.js',
