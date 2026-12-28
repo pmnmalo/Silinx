@@ -581,19 +581,11 @@ test('#8117 pages.yml: a stuck deployment tried once more, both within the deplo
   assert.match(deploy, /url: \$\{\{ steps\.deployment\.outputs\.page_url \|\| steps\.again\.outputs\.page_url \}\}/);
 });
 
-// (#8474) ci.yml's comment on the unit tests' parts says as many as its matrix runs
-test('#8474 ci.yml: the unit tests\' parts its comment says, its matrix\'s', () => {
-  const yml = read('ci.yml');
-  const unit = /\n  unit:\n[\s\S]*?\n    steps:\n/.exec(yml)[0];
-  const n = /\n        shard: \[([\d, ]+)\]\n/.exec(unit)[1].split(',').length;
-  // (#10331: the parts more that a system has alone, the matrix's include)
-  const more = os => [...unit.matchAll(/\n {10}- \{ os: ([\w-]+), shard: \d+ \}/g)].filter(m => m[1] === os).length;
-  const words = { 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten' };
-  const said = /on Linux all of them in (\w+) parts/.exec(yml)[1];
-  assert.equal(said, words[n + more('ubuntu-latest')]);
-  for (const os of ['Windows', 'macOS']) assert.match(yml, new RegExp(`on ${os} in ${words[n + more(`${os.toLowerCase()}-latest`)]} \\(`), os);
-  // and the parts each system divides its files into (PARTS, the job's name) are as many as run
-  for (const at of ['PARTS: ', '/']) assert.ok(yml.includes(`${at}\${{ matrix.os == 'ubuntu-latest' && ${n + more('ubuntu-latest')} || ${n} }}`), at);
+// (#8474) ci.yml's comment on the unit tests' parts said as many as its matrix ran; since #11452 it says no number: UNIT_PARTS does
+test('#8474, #11452 ci.yml: no number of the unit tests\' parts in it, but UNIT_PARTS, where it is said', () => {
+  const unit = /\n  # how many parts the unit tests have[\s\S]*?\n  unit:\n[\s\S]*?\n  # the UI tests in headless Chrome/.exec(read('ci.yml'))[0];
+  assert.equal(unit.match(/UNIT_PARTS in scripts\/test-shard\.mjs/g).length, 1);
+  assert.doesNotMatch(unit, /\bin (?:\w+ )?(?:six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|\d+) parts|shard: \[|&& \d+ \|\| \d+/);
 });
 
 test('workflows: the nightly runs the schematic, Petri net and HLS corpora, the HLS one in four parts and only when the HLS or the simulator changed; a failed one is reported (#9451)', () => {

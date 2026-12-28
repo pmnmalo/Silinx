@@ -59,7 +59,7 @@ function figures(lines) {
 }
 
 /** The tests of every example on target t (S6_TARGETS'), in a file of its own (each board's within 15 minutes), or of those
- *  named (the Atlys's in two files, #6991: their periods' average checked in each). */
+ *  named (the Atlys's, the Mimas V2's and the Nexys3's in two files, #6991: their periods' average checked in each). */
 export function packTests(t, examples = S6_EXAMPLES) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `silinx-nextpnr-s6-pack-${targetName(t)}-`));
   // the shipped device descriptions, never ones built in the user's ~/.silinx/devices

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { UNIT_PARTS } from '../scripts/test-shard.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -34,24 +35,27 @@ test('CI: at a release (a tag v*, or the toolchain package\'s silinx-fpga-v*, #1
   assert.match(ci, /a third tag pushed while one runs and one waits cancels the waiting one[\s\S]*?Re-run all jobs/);
   assert.match(ci, /^concurrency:\n  group: \$\{\{ github\.event_name == 'push' && 'ci-tags' \|\| github\.event_name == 'schedule' && 'ci-schedule' \|\| format\('ci-\{0\}-\{1\}', github\.ref, github\.sha\) \}\}\n  cancel-in-progress: false\n/m);
   const j = jobs(ci);
-  assert.deepEqual(Object.keys(j), ['changes', 'unit', 'ui', 'webkit-standalone', 'release-zip', 'browsers', 'os', 'private-data-history', 'ci-ok', 'report']);
+  assert.deepEqual(Object.keys(j), ['changes', 'parts', 'unit', 'ui', 'webkit-standalone', 'release-zip', 'browsers', 'os', 'private-data-history', 'ci-ok', 'report']);
   const TESTS = Object.keys(j).filter(n => !['changes', 'ci-ok', 'report'].includes(n));
   // gated only by the change check (#3423), which never skips a tag's run or one by hand (scripts/changed-since-last-run.mjs)
   for (const name of TESTS)
-    assert.deepEqual(j[name].filter(l => /^    (needs|if):/.test(l)), ['    needs: changes', "    if: needs.changes.outputs.run == 'true'"], `${name}: gated by the change check only`);
+    assert.deepEqual(j[name].filter(l => /^    (needs|if):/.test(l)), [name === 'unit' ? '    needs: [changes, parts]' : '    needs: changes', "    if: needs.changes.outputs.run == 'true'"], `${name}: gated by the change check only`);
   // the unit tests on every system in parts of about the same time (#573), each Linux part's file times uploaded: on
-  // Linux all of them in nine parts (eight until one was cut at its 90 minutes, 2026-12-24, #10331; five until they took 57 to 85 of their 90 minutes, 2026-11-27; six until they took
-  // 62 to over 90, 2026-12-08, #7870), on Windows and macOS in eight (four until a part reached its 90 minutes,
-  // 2026-11-30, #6456, and 2026-12-03, #7118; then six), but the toolchain's heaviest (--light, #3124)
-  const unit = j.unit.join('\n');
-  // (#5314: four parts on macOS until they reached 90 minutes, 2026-12-03, #7118: six there too; Windows's six, #6456)
-  assert.match(unit, /^        os: \[ubuntu-latest, macos-latest, windows-latest\]\n        shard: \[1, 2, 3, 4, 5, 6, 7, 8\]\n {8}include:\n {10}- \{ os: ubuntu-latest, shard: 9 \} {3}# .*\n {4}runs-on: /m, 'a ninth part on Linux alone');
-  assert.ok(!unit.includes('exclude:'), 'every part of every system');
-  assert.match(unit, /^    name: unit \(\$\{\{ matrix\.os \}\}, \$\{\{ matrix\.shard \}\}\/\$\{\{ matrix\.os == 'ubuntu-latest' && 9 \|\| 8 \}\}\)$/m);
-  assert.match(unit, /^ {10}SHARD: \$\{\{ matrix\.shard \}\}\n {10}PARTS: \$\{\{ matrix\.os == 'ubuntu-latest' && 9 \|\| 8 \}\}\n {10}LIGHT: \$\{\{ matrix\.os != 'ubuntu-latest' && '--light' \|\| '' \}\}$/m);
+  // Linux all of them, on macOS and Windows but the toolchain's heaviest (--light, #3124); how many parts each system has is
+  // said in one place, UNIT_PARTS (#11452): the parts job gives the unit jobs their matrix, no number of them here
+  const parts = j.parts.join('\n'), unit = j.unit.join('\n');
+  assert.match(parts, /^    outputs:\n      parts: \$\{\{ steps\.parts\.outputs\.parts \}\}\n      shards: \$\{\{ steps\.parts\.outputs\.shards \}\}\n      exclude: \$\{\{ steps\.parts\.outputs\.exclude \}\}$/m);
+  assert.match(parts, /^      - id: parts\n        run: node scripts\/test-shard\.mjs --matrix >> "\$GITHUB_OUTPUT"$/m);
+  assert.doesNotMatch(parts, /npm ci|actions\/setup$/m, 'only node built-ins');
+  assert.match(unit, /^        os: \[ubuntu-latest, macos-latest, windows-latest\]\n        shard: \$\{\{ fromJSON\(needs\.parts\.outputs\.shards \|\| '\[1\]'\) \}\}\n        exclude: \$\{\{ fromJSON\(needs\.parts\.outputs\.exclude \|\| '\[\]'\) \}\} {3}# .*\n {4}runs-on: /m);
+  // (a night with nothing to run: the parts job skipped, its outputs empty, which fromJSON refuses)
+  for (const [, , instead] of unit.matchAll(/fromJSON\(needs\.parts\.outputs\.(\w+)([^)]*)\)/g)) assert.doesNotThrow(() => JSON.parse(/^ \|\| '(.+)'$/.exec(instead)[1]), instead);
+  assert.deepEqual(/^        os: \[(.*)\]$/m.exec(unit)[1].split(', '), Object.keys(UNIT_PARTS), 'the systems of UNIT_PARTS');
+  assert.match(unit, /^    name: unit \(\$\{\{ matrix\.os \}\}, \$\{\{ matrix\.shard \}\}\/\$\{\{ fromJSON\(needs\.parts\.outputs\.parts \|\| '\{\}'\)\[matrix\.os\] \}\}\)$/m);
+  assert.match(unit, /^ {10}SHARD: \$\{\{ matrix\.shard \}\}\n {10}PARTS: \$\{\{ fromJSON\(needs\.parts\.outputs\.parts \|\| '\{\}'\)\[matrix\.os\] \}\}\n {10}LIGHT: \$\{\{ matrix\.os != 'ubuntu-latest' && '--light' \|\| '' \}\}$/m);
   assert.match(unit, /node scripts\/test-shard\.mjs "\$SHARD\/\$PARTS" \$LIGHT\n\s+--test-reporter=tap --test-reporter-destination=stdout\n\s+--test-reporter=\.\/scripts\/test-file-times\.mjs --test-reporter-destination=stdout\n\s+--test-reporter=\.\/scripts\/test-times-reporter\.mjs --test-reporter-destination=test-times\.json\n\s+shell: bash/);
   assert.match(unit, /- if: always\(\) && matrix\.os == 'ubuntu-latest'\n\s+uses: actions\/upload-artifact@.+\n\s+with:\n\s+name: unit-times-\$\{\{ matrix\.shard \}\}\n\s+path: test-times\.json\n/);
-  assert.match(unit, /^    timeout-minutes: 90$/m, 'a part about 40 minutes since #3124 (before, up to 80 on macOS and Windows, #2665)');
+  assert.match(unit, /^    timeout-minutes: 90$/m, 'one part more, or the timings refreshed, never a longer limit (#11452)');
   assert.doesNotMatch(unit, /--test-shard=/, "node's own shards split by order, not time");
   for (const t of ['docs', 'changelog', 'quality-page']) assert.ok(fs.existsSync(path.join(ROOT, `test/${t}.test.js`)), t);
   // the UI tests in each interface (the Silinx one alone since #6331), each in ten parts of about the same time, one file at a time (#912; four since #4463: a part of three reached 40 minutes;
