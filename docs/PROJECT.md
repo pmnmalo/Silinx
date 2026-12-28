@@ -1536,7 +1536,7 @@ refused, its message naming the link to remove (`server/build-folder.js`).
 
 A change of which a step fails (a full disk, a file another program holds) is taken back (#9761, `core/take-back.js`): the
 project is as it was before it, or as it is after it, never in between, and no file is lost. A new project not made whole
-leaves no folder; a file whose entry could not be saved has its bytes of before again, or is not there when it was new; a
+leaves no folder, nor does an import; a file whose entry could not be saved has its bytes of before again, or is not there when it was new; a
 bench is as it was when `silinx.json` could not be written; what was renamed or deleted is back at its place. The error says
 that nothing was changed, or names what could not be taken back. In the folder the user picks a move is a copy and a removal:
 the original is removed only when its copy was written and read back the same; one half removed is made whole again from its
@@ -1545,6 +1545,14 @@ copy; when that fails too, the copy is kept and the error says where. What is in
 `silinx.json` is written; one that cannot be removed from there goes with the trash's old ones. In the folder the user picks,
 where holding it is a copy, a file that cannot be copied (a full disk) is deleted all the same, its bytes held in memory
 until then; a folder, or a file deleted to the `.trash`, is refused and stays.
+
+**A server stopped while it makes a project** (#11405; the local server ended by a crash or by hand, `server/new-project-dir.js`):
+New Project, the imports (a zip's, a folder's, an ISE project's) and Open from GitHub Repository write the project in a hidden
+folder of the workspace, `.new-<name>-<time>` (a clone's `.silinx-clone-…`), moved into its place by one rename once it is
+whole. After a stop the project is there whole or not at all, its name free; the hidden folder left goes to the workspace's
+`.trash` when it is an hour old, at the server's next start or the next deletion. The user's own project is recorded as
+trusted just before the move, so it is never there without its trust; the record of one whose move did not come goes when the
+projects are next listed.
 
 ## Autosave
 

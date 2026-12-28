@@ -20,6 +20,7 @@ import { programJob, scanJob, promJob, readBitInfo, checkBitPart, expectedDevice
 import { importXise, importIseSchematics, iseModuleSymbols } from './xise.js';
 import { within, nativeRealOf } from './paths.js';
 import { readOwn, writeOwn } from './own-files.js';
+import { madeAside } from './new-project-dir.js';
 import { fpgaViewModel } from './fpga-view.js';
 import { ownerSecrets } from './owner-secrets.js';
 import * as Projects from './projects.js';
@@ -438,7 +439,9 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
 }
 
 /** Map an .xise file path into the project: keep safe relative paths, else <dir>/<basename>. */
-export async function importXiseProject(P, name, xiseText, provided) {
+// (made whole or not at all, as every new project, #11405)
+export const importXiseProject = (P, name, xiseText, provided) => madeAside(name, () => importXiseInto(P, name, xiseText, provided));
+async function importXiseInto(P, name, xiseText, provided) {
   let parsed;
   try { parsed = importXise(xiseText); } catch (e) { throw Object.assign(new Error(e.message), { status: 400 }); }
   const lookup = p => provided[p] ?? provided[path.posix.basename(p)];

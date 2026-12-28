@@ -94,7 +94,7 @@ test('#9761 its silinx.json is written last: listed once it is whole, never befo
 test('#9761 regression: a folder of its name made by another program meanwhile: refused, that folder left as it was', async () => {
   for (const o of [{}, { template: 'blinky-fpga' }]) {
     const name = o.template ? 'Meanwhile2' : 'Meanwhile', dir = P.projectDir(name), mkdir = fs.mkdir;
-    fs.mkdir = async (f, ...a) => { if (String(f) === dir) { fs.mkdir = mkdir; await mkdir(dir); await fs.writeFile(path.join(dir, 'theirs.txt'), 'theirs'); } return mkdir(f, ...a); };
+    fs.mkdir = async (f, ...a) => { if (path.basename(String(f)).startsWith('.new-')) { fs.mkdir = mkdir; await mkdir(dir); await fs.writeFile(path.join(dir, 'theirs.txt'), 'theirs'); } return mkdir(f, ...a); };
     try { await assert.rejects(C.createProject({ name, ...o }), status(409, new RegExp(`^project '${name}' already exists$`))); } finally { fs.mkdir = mkdir; }
     assert.deepEqual(await fs.readdir(dir), ['theirs.txt']);
   }
