@@ -184,7 +184,7 @@ export async function applyChanges({ project, changes = [], by = null, tab = fal
     // is quiet, the drawing winning, #5872; after the open editors were reloaded or the user chose theirs)
     if (!by && files.some(c => c.kind !== 'deleted' && (VIEW_RE.test(c.path) || /\.sym\.json$|\.(vhdl?|s?v)$/i.test(c.path)))) (await import('./drawing-check.js')).checkWhenQuiet();
   }
-  if (files.length || changes.some(c => c.path === SIMS)) (await import('./sim-status.js')).loadSimStatus();   // (a simulation run by the MCP server, a source changed: the test benches' marks, #11307)
+  if (files.length || changes.some(c => c.path === SIMS)) import('./sim-status.js').then(m => m.loadSimStatus()).catch(() => {});   // (a simulation run by the MCP server, a source changed: the test benches' marks, #11307)
   if (by || left()) return;   // (a project followed: its runs are its owner's, not shared)
   if (procState.busy || runState.currentJob) return;   // (a run of the page's own: its marks are its own)
   if (files.length || run || changes.some(c => c.path === STATUS)) {
