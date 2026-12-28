@@ -4,6 +4,7 @@
 // periods, packages/silinx-hdl/src/gowin-prims.js PLLA, the frequencies gowin-clocks.js gives the timing); built in both on the
 // Tang Primer 25K, each output met at its own frequency, no warning, the same routed design, its .fs Apicula 0.32's byte for
 // byte (test/fixtures/gowin-pack/apicula-0.32-gw5a-25a.json primitives clkwiz). clockManagerOf: the GW5A-25A's alone.
+// (the pins a design uses have their own fuses alone, #11466: its .fs is Apicula 0.32's once an unused pin's are put back, asApicula032)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,6 +17,7 @@ import { runOpenFlow } from '../core/flow-ide.js';
 import { nextpnrGowinNode, yosysNode } from '../packages/silinx-fpga/src/node.js';
 import { pllaFrequencies } from '../packages/silinx-fpga/src/gowin-clocks.js';
 import { pllPump } from '../packages/silinx-fpga/src/fpga/gowin/pll-osc.js';
+import { asApicula032 } from './gowin-fs-lib.mjs';
 
 const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32-gw5a-25a.json', import.meta.url), 'utf8')).primitives;
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
@@ -135,6 +137,6 @@ test('the PLLA\'s module built on the Tang Primer 25K, in VHDL and in Verilog: e
     assert.deepEqual(log.filter(l => /warning/i.test(l)), [], lang);
     assert.equal(sha(files['open/routed.json']), REF.clkwiz.routed, `${lang}: the routed design is not the reference's`);
     assert.equal(files['top.fs'].length, REF.clkwiz.fsBytes);
-    assert.equal(sha(files['top.fs']), REF.clkwiz.fs, `${lang}: the .fs is not Apicula's`);
+    assert.equal(sha(await asApicula032(files['top.fs'], files['open/routed.json'])), REF.clkwiz.fs, `${lang}: the .fs is not Apicula's`);
   }
 });

@@ -1,10 +1,11 @@
 // The examples on the Tang Primer 25K (#6642, its GW5A-25A): each example's CST made from the board's pins (its LEDs on J4, its
 // switches on J5, its buttons on J6, its display on J6 and J3; vga on the tangprimer25k-vga), built by the Silinx toolchain
 // through nextpnr-himbaechel-gowin and gowin_pack (Silinx's port, #6864) to its .fs, the board's 50 MHz met; the .fs byte for
-// byte Apicula 0.32's (test/fixtures/gowin-pack/apicula-0.32-gw5a-25a.json: its SHA-256, and the routed design's it was made
+// byte Apicula 0.32's but for the used pins' fuses (test/fixtures/gowin-pack/apicula-0.32-gw5a-25a.json: its SHA-256, and the routed design's it was made
 // from; Apicula's gowin_pack given the board's --ready_as_gpio and --done_as_gpio, its LEDs on the READY and DONE pins). Their
 // warnings: nextpnr's nets routed through the general routing where its dedicated routing did not reach, as many as listed
 // here; nothing else (micro80's ROM, a 36-bit block SRAM, with no hold violation since #6847).
+// (the pins a design uses have their own fuses alone, #11466: its .fs is Apicula 0.32's once an unused pin's are put back, asApicula032)
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,6 +14,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { EXAMPLES, GOWIN_TARGETS, targetsFor, exampleBoard, exampleUcf, exampleProject, silinxFlow } from './examples-lib.mjs';
 import { routedSha } from './gowin-routed-sha.mjs';
+import { asApicula032 } from './gowin-fs-lib.mjs';
 
 const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32-gw5a-25a.json', import.meta.url), 'utf8')).examples;
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
@@ -60,7 +62,7 @@ describe('the examples on the Tang Primer 25K', { concurrency: 2 }, () => {
       assert.ok(job.lines.includes('Device: gw5a-25a-1mg121: nextpnr-himbaechel-gowin and gowin_pack.'), log.slice(0, 2000));
       // (the routed design Apicula's .fs was made from: when nextpnr or Yosys changes it, the reference is to be made again)
       assert.equal(routedSha(fs.readFileSync(path.join(dir, 'build', 'open', 'routed.json'))), REF[name].routed, `${name}: the routed design is not the reference's`);
-      assert.equal(sha(fs.readFileSync(path.join(dir, 'build', `${project.top}.fs`))), REF[name].fs, `${name}: the .fs is not Apicula's`);
+      assert.equal(sha(await asApicula032(fs.readFileSync(path.join(dir, 'build', `${project.top}.fs`)), fs.readFileSync(path.join(dir, 'build', 'open', 'routed.json'), 'utf8'))), REF[name].fs, `${name}: the .fs is not Apicula's`);
       assert.match(log, new RegExp(`Bitstream: build/${project.top}\\.fs \\(${REF[name].fsBytes} bytes, gowin_pack in `));
       const clocked = /create_clock -name clk -period 20\.000 \[get_ports \{clk\}\]/.test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'));
       assert.equal(clocked, name !== 'gates-fpga');

@@ -5,6 +5,7 @@
 // over 1400 MHz, another reference, a phase and a duty, two PLLs (two slots), a PLL and an initialized block SRAM (the slot's
 // CRC going on into the block SRAMs' lines); the OSCA by 10, 3 and 128. Each clock checked at its own frequency
 // (gowin-clocks.js). The charge pump against Apicula's calc_pll_pump's values; a PLLA's parameters refused as gowin_pack fails.
+// (the pins a design uses have their own fuses alone, #11466: its .fs is Apicula 0.32's once an unused pin's are put back, asApicula032)
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,6 +20,7 @@ import { installedPackageFile } from '../packages/silinx-fpga/src/nextpnr-gowin-
 import { apyculaDatabase } from '../packages/silinx-fpga/src/fpga/gowin/gowin-files.js';
 import { gowinResourcePart } from '../packages/silinx-fpga/src/nextpnr-gowin-io.js';
 import { GW5A_CLOCKS } from './fixtures/gowin-pack/designs-gw5a.mjs';
+import { asApicula032 } from './gowin-fs-lib.mjs';
 
 const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32-gw5a-25a.json', import.meta.url), 'utf8')).primitives;
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
@@ -54,7 +56,7 @@ describe('the PLLA and the OSCA from HDL to the .fs on the GW5A-25A: Apicula\'s 
       assert.equal(sha(routed), REF[name].routed, `${name}: the routed design is not the reference's`);
       const fsText = files[`${name}.fs`];
       assert.equal(fsText.length, REF[name].fsBytes);
-      assert.equal(sha(fsText), REF[name].fs, `${name}: the .fs is not Apicula's`);
+      assert.equal(sha(await asApicula032(fsText, routed)), REF[name].fs, `${name}: the .fs is not Apicula's`);
       // (a PLL's slot after the grid: its preamble, then each slot's header, slot_idx 6 the PLL at X0Y27's)
       const lines = Buffer.from(fsText).toString().split('\n'), pre = lines.indexOf('0110101000000000000000000000000000000000000000000000000011111111');
       assert.equal(pre >= 0, name.startsWith('plla'));

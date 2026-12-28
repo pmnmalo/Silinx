@@ -4,6 +4,7 @@
 // routed by the flow on the Tang Primer 25K (apicula-0.32-gw5a-25a.json, primitives: the SHA-256 of their routed designs and of
 // Apicula's .fs): ODDR, ODDRC, IDDR, IDDRC; OSER4 / 8 / 10, OVIDEO, IDES4 / 8 / 10, IVIDEO with a PLLA's 200 MHz and their
 // CLKDIV by 2, 4, 5, 3.5 (the 10s' and the videos' aux cells by their main cell's mode). CLKDIV2's attributes: none on the GW5A.
+// (the pins a design uses have their own fuses alone, #11466: its .fs is Apicula 0.32's once an unused pin's are put back, asApicula032)
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,6 +16,7 @@ import { installedPackageFile } from '../packages/silinx-fpga/src/nextpnr-gowin-
 import { apyculaDatabase } from '../packages/silinx-fpga/src/fpga/gowin/gowin-files.js';
 import { gowinResourcePart } from '../packages/silinx-fpga/src/nextpnr-gowin-io.js';
 import { GW5A_IOLOGIC } from './fixtures/gowin-pack/designs-gw5a.mjs';
+import { asApicula032 } from './gowin-fs-lib.mjs';
 
 const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32-gw5a-25a.json', import.meta.url), 'utf8')).primitives;
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
@@ -51,7 +53,7 @@ describe('the I/O logic and CLKDIV from HDL to the .fs on the GW5A-25A: Apicula\
       assert.equal(sha(routed), REF[name].routed, `${name}: the routed design is not the reference's`);
       const fsText = files[`${name}.fs`];
       assert.equal(fsText.length, REF[name].fsBytes);
-      assert.equal(sha(fsText), REF[name].fs, `${name}: the .fs is not Apicula's`);
+      assert.equal(sha(await asApicula032(fsText, routed)), REF[name].fs, `${name}: the .fs is not Apicula's`);
     });
   }
 });

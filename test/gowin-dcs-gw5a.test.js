@@ -5,6 +5,7 @@
 // apicula-0.32-gw5a-25a.json primitives): each of the four places gowin_pack packs, with four modes, and the four together; the
 // other four refused as gowin_pack fails on them. On the GW5A, no DHCEN (no cell of its own) and no DQCE (nextpnr routes none):
 // refused by name.
+// (the pins a design uses have their own fuses alone, #11466: its .fs is Apicula 0.32's once an unused pin's are put back, asApicula032)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,6 +17,7 @@ import { installedPackageFile } from '../packages/silinx-fpga/src/nextpnr-gowin-
 import { apyculaDatabase } from '../packages/silinx-fpga/src/fpga/gowin/gowin-files.js';
 import { gowinResourcePart } from '../packages/silinx-fpga/src/nextpnr-gowin-io.js';
 import { GW5A_DCS, GW5A_DCS_REFUSED, dcsNetlist } from './fixtures/gowin-pack/designs-gw5a.mjs';
+import { asApicula032 } from './gowin-fs-lib.mjs';
 
 const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32-gw5a-25a.json', import.meta.url), 'utf8')).primitives;
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
@@ -31,7 +33,7 @@ test('the DCS on the GW5A-25A: each of the four places gowin_pack packs and the 
     assert.equal(sha(text), REF[name].routed, name);
     const fsText = gowinPack(JSON.parse(text), await database(), 'GW5A-25A', OPTS);
     assert.equal(fsText.length, REF[name].fsBytes, name);
-    assert.equal(sha(fsText), REF[name].fs, `${name}: the .fs is not Apicula's`);
+    assert.equal(sha(await asApicula032(fsText, text)), REF[name].fs, `${name}: the .fs is not Apicula's`);
     seen.add(sha(fsText));
   }
   // (each mode and place its own bits, none the counter's alone)

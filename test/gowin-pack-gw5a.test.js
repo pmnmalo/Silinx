@@ -5,6 +5,7 @@
 // LVCMOS33 with their fuses in another cell, the transposed frames and the footer's extra command) and twelve initialized ROMs
 // (the block SRAMs' initial values, written after the grid by runs of neighbouring blocks, two in a column); the clock wires'
 // numbers (wirenames.clknumbers), is_clock_pip, gw5_hclk_idx; the primitives not ported refused (the PLLA, OSCA, I/O logic, CLKDIV and DCS ported: #7041).
+// (the pins a design uses have their own fuses alone, #11466: its .fs is Apicula 0.32's once an unused pin's are put back, asApicula032)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,6 +18,7 @@ import { nextpnrGowinNode, installedPackageFile } from '../packages/silinx-fpga/
 import { apyculaDatabase } from '../packages/silinx-fpga/src/fpga/gowin/gowin-files.js';
 import { gowinResourcePart } from '../packages/silinx-fpga/src/nextpnr-gowin-io.js';
 import { GOWIN_DEVICES } from '../packages/silinx-fpga/src/open-flow-steps.js';
+import { asApicula032 } from './gowin-fs-lib.mjs';
 
 const FIX = new URL('./fixtures/gowin-pack/', import.meta.url);
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
@@ -54,9 +56,9 @@ test('gowin_pack on the GW5A-25A: a counter on E2, Apicula 0.32\'s .fs byte for 
   assert.deepEqual([db.rows, db.cols], [37, 92]);
   const fsText = gowinPack(JSON.parse(routed), db, 'GW5A-25A', { sspi: true, cpu: true });
   assert.equal(fsText.length, 5946754);
-  assert.equal(sha(fsText), '8960d462a65824a0c14c60d3b974d44b74cfe8975a24b969371b2e0454f792db');
+  assert.equal(sha(await asApicula032(fsText, routed)), '8960d462a65824a0c14c60d3b974d44b74cfe8975a24b969371b2e0454f792db');
   // (gowin_pack --sspi_as_gpio alone; the SSPI's as GPIO always on the GW5A-25A, as gowin_pack forces it)
-  assert.equal(sha(gowinPack(JSON.parse(routed), await database(), 'GW5A-25A')), '89885fae406ffdfd2a2f928a142cf849f46a96f964579a720480e644449f78c6');
+  assert.equal(sha(await asApicula032(gowinPack(JSON.parse(routed), await database(), 'GW5A-25A'), routed)), '89885fae406ffdfd2a2f928a142cf849f46a96f964579a720480e644449f78c6');
   // (its frames the map's columns: 92 cells' widths, the footer's 0x68 command before its checksum's)
   const lines = fsText.trimEnd().split('\n'), again = await database();
   assert.equal(lines.length, again.cmd_hdr.length + again.width + again.cmd_ftr.length + 1);
@@ -74,14 +76,14 @@ test('gowin_pack on the GW5A-25A: twelve initialized ROMs, their initial values 
   assert.deepEqual(blocks.filter(b => /Y27\//.test(b)).length, 4);
   const fsText = gowinPack(json, await database(), 'GW5A-25A', { sspi: true, cpu: true });
   assert.equal(fsText.length, 6375062);
-  assert.equal(sha(fsText), 'bdde0be46eb9bd9aa053e68a6b4674e241bed3d827698d4b77d6c3bfcee075dd');
+  assert.equal(sha(await asApicula032(fsText, routed)), 'bdde0be46eb9bd9aa053e68a6b4674e241bed3d827698d4b77d6c3bfcee075dd');
   // (each run: its address command, its empty columns, its count, 256 rows per block, then its end)
   assert.equal(fsText.split('\n').filter(l => /^00010010000000000000000000000000$/.test(l)).length, 2);
 });
 
 test('io.nextpnr.gowin\'s pack with gowin_pack\'s options; the GW5A\'s primitives not ported refused, not written as the GW1N\'s', async () => {
   const routed = routedOf('count').toString('utf8');
-  assert.equal(sha(await nextpnrGowinNode().pack(routed, 'GW5A-25A', { sspi: true, cpu: true })), '8960d462a65824a0c14c60d3b974d44b74cfe8975a24b969371b2e0454f792db');
+  assert.equal(sha(await asApicula032(await nextpnrGowinNode().pack(routed, 'GW5A-25A', { sspi: true, cpu: true }), routed)), '8960d462a65824a0c14c60d3b974d44b74cfe8975a24b969371b2e0454f792db');
   // (ported since #7041: the OSCA and the PLLA, test/gowin-pll-osc-gw5a.test.js; the I/O logic and CLKDIV, gowin-iologic-gw5a.test.js;
   // the DCS, gowin-dcs-gw5a.test.js)
   for (const [type, bel] of [['RAM16SDP4', 'X10Y10/RAM16SDP4'], ['DQCE', 'X10Y0/DQCE0']]) {

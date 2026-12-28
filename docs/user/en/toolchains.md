@@ -240,8 +240,8 @@ It takes **the Sipeed Tang Primer 20K** too (Gowin GW2A-18C, its SoM on its Dock
 for byte on the examples), loaded by openFPGALoader -b tangprimer20k or the browser over WebUSB (the Dock's BL702). The examples run
 on it with their LEDs, switches, buttons and display on the Dock's four Pmods; vga on the **Sipeed Tang Primer 20K + VGA**.
 
-And **the Sipeed Tang Primer 25K** (Gowin GW5A-25A, its SoM on its Dock, #6642): the same tools (its `.fs` Apicula's byte for byte
-on the examples, gowin_pack's port of the GW5A, #6864), loaded by openFPGALoader -b tangprimer25k (the Dock's BL616; not from the
+And **the Sipeed Tang Primer 25K** (Gowin GW5A-25A, its SoM on its Dock, #6642): the same tools (its `.fs` Apicula 0.32's
+on the examples but for the used pins, which have their own settings alone, #11466; gowin_pack's port of the GW5A, #6864), loaded by openFPGALoader -b tangprimer25k (the Dock's BL616; not from the
 browser). The examples run on it with their LEDs on the Dock's Pmod J4, their switches on J5, their buttons and display on J6 and
 its header J3; vga on the **Sipeed Tang Primer 25K + VGA**, where the other examples' display is on
 J3's pins 7 to 10 and 15 to 22 (#10933; no SDRAM module on J3 with it). The Dock's
