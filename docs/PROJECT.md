@@ -681,6 +681,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   others kept, and nothing when it is null; the synthesis refuses one among the targets of an aggregate (#10628). A slice of
   an ascending vector (`z(k to k + 3)`) is at its own bits whatever its bounds (#10632). An assignment with a slice of a
   run-time length does not warn of a width mismatch.
+  A slice, read or written, whose run-time bounds are not all in the range of its vector or array stops the simulation with an error, as an index outside it
+  (`slice 5 downto 0 out of range 3 downto 0`, #11432); a null one does not, whatever its bounds.
   **What is made of a slice whose length is known at run time only** (#9963) has the length VHDL gives it: `not`, `-`,
   `abs`, a shift, a cast and a bitwise operator the slice's, a concatenation its parts' together, a sum its longer
   operand's, a product both operands', a quotient the dividend's, a remainder the divisor's; a comparison, `resize` and

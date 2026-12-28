@@ -196,6 +196,7 @@ const HDL_PT_PATTERNS = [
   [/^delta cycle limit \((.*)\) exceeded at (.*): combinational loop\?$/, 'limite de ciclos delta ($1) excedido em $2: ciclo combinatório?'],
   [/^invalid assignment target (.+)$/, 'destino de atribuição $1 inválido'],
   [/^value (.*) out of range (.*) to (.*)$/, 'valor $1 fora dos limites $2 a $3'],
+  [/^slice (\S+ \S+ \S+) out of range (\S+ \S+ \S+)$/, 'fatia $1 fora dos limites $2'],
   [/^index (.*) out of range (\S+ \S+ \S+)$/, 'índice $1 fora dos limites $2'],
   [/^cannot assign signal '(.*)' in a constant expression$/, "não é possível atribuir um valor ao sinal '$1' numa expressão constante"],
   [/^writeline to '(.*)', a file opened for reading$/, "writeline para '$1', um ficheiro aberto para leitura"],

@@ -114,7 +114,7 @@ test('#3555 VHDL: a function\'s result and a slice past the limits: the error at
   assert.deepEqual(checkSyntax('t.vhd', arr(`  signal m : m_t(0 to 3);\nbegin\n  process begin report integer'image(m(0 to 2**30)'length); wait; end process;`)), [`8:17 error: array too large (${2 ** 30 + 1} elements)`]);
   const run = n => arr(`  function f(n : integer) return integer is variable br : m_t(0 to 3); begin br(0 to n) := (others => x"00"); return 1; end function;\n  signal k : integer := ${n};\nbegin\n  process begin wait for 1 ns; report integer'image(f(k)); wait; end process;`);
   const r = simulate([{ path: 't.vhd', text: run(2 ** 30) }], 't');
-  assert.deepEqual(r.sim.log.map(l => `${l.kind}: ${l.text}`).slice(0, 1), [`error: array too large (${2 ** 30 + 1} elements) (in t/process_9)`]);
+  assert.deepEqual(r.sim.log.map(l => `${l.kind}: ${l.text}`).slice(0, 1), [`error: slice 0 to ${2 ** 30} out of range 0 to 3 (in t/process_9)`]);
   assert.equal(r.status.finished, 'error');
   assert.deepEqual(simulate([{ path: 't.vhd', text: run(3) }], 't').sim.log.map(l => l.text), ['1']);
 });
