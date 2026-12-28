@@ -44,11 +44,11 @@ uiTest('#3891 #7892 a project with no device: its Toolchain Settings (#8129), th
   const menu = await page.waitFor(() => { const l = [...document.querySelectorAll('body > .menu-popup .mi')].map((i) => i.textContent.trim()); return l.length ? l : null; }, [], { what: 'the module\'s menu' });
   assert.ok(menu.includes('Rename…') && menu.some((l) => /RTL/.test(l)), menu.join(' | '));
   await page.closeMenus();
-  // Export Project: Silinx's, or a module's for a chip's flow (#11128); no Xilinx ISE
+  // Export Project: Silinx's, or a module's for a chip's flow (#11128, #11129); no Xilinx ISE
   page.eval(async () => (await import('/js/project-zip-dialogs.js')).exportProjectDialog()).catch(() => {});
   await page.waitDialog('Export Project');
   const exp = await page.eval(() => ({ radios: [...document.querySelectorAll('.dlg-overlay .software-row label')].map((l) => l.textContent + (l.querySelector('input').checked ? ' (checked)' : '') + (l.querySelector('input').disabled ? ' (off)' : '')), hint: document.querySelector('.dlg-overlay .form-grid + .chip-fields + .hint').textContent }));
-  assert.deepEqual(exp, { radios: ['Silinx (checked)', 'LibreLane (chip)'], hint: 'The whole Silinx project: silinx.json and every project file (sources, ASM charts, schematics, constraints, simulation files). It opens in Silinx.' });
+  assert.deepEqual(exp, { radios: ['Silinx (checked)', 'LibreLane (chip)', 'Tiny Tapeout (chip)'], hint: 'The whole Silinx project: silinx.json and every project file (sources, ASM charts, schematics, constraints, simulation files). It opens in Silinx.' });
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // a flip-flop's Symbol Info: no Xilinx library equivalents

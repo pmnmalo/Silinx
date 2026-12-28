@@ -942,7 +942,7 @@ uiTest('#3703 #8837 Export Project (.zip)…\'s Software row, the choice kept; I
   // the export: Silinx by default, its hint following the choice
   await page.menu('File', 'Export Project (.zip)…');
   await page.waitDialog('Export Project');
-  assert.deepEqual(await row(), ['Silinx (checked)', 'Xilinx ISE', 'LibreLane (chip)', VIVADO, QUARTUS]);
+  assert.deepEqual(await row(), ['Silinx (checked)', 'Xilinx ISE', 'LibreLane (chip)', 'Tiny Tapeout (chip)', VIVADO, QUARTUS]);
   assert.match(await hint(), /^The whole Silinx project: silinx\.json and every project file/);
   await page.click('.dlg-overlay input[data-field=software-xilinx]');
   assert.match(await hint(), /^A Xilinx ISE 14\.7 project: its \.xise and its sources/);
@@ -952,7 +952,7 @@ uiTest('#3703 #8837 Export Project (.zip)…\'s Software row, the choice kept; I
   // …kept: Xilinx ISE checked the next time
   await page.menu('File', 'Export Project (.zip)…');
   await page.waitDialog('Export Project');
-  assert.deepEqual(await row(), ['Silinx', 'Xilinx ISE (checked)', 'LibreLane (chip)', VIVADO, QUARTUS]);
+  assert.deepEqual(await row(), ['Silinx', 'Xilinx ISE (checked)', 'LibreLane (chip)', 'Tiny Tapeout (chip)', VIVADO, QUARTUS]);
   await page.click('.dlg-overlay input[data-field=software-silinx]');
   await page.dialogButton('Export');
   const silinxZip = await waitDownload(page, 'SoftSrc-silinx.zip');
