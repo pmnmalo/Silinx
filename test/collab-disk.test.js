@@ -3,10 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as Y from 'yjs';
-import { projectDoc, publishProject, watchDoc, docFile, editFile, diskText } from '../core/collab-doc.js';
+import { projectDoc, publishProject, watchDoc, docFile, editFile, diskText, noteDisk } from '../core/collab-doc.js';
 import { applyEdits, renameFile } from '../core/collab-files.js';
-import { withDisk, drawingFromDisk, overRead } from '../core/collab-disk.js';
-import { drawingModel, putDrawing } from '../core/collab-model.js';
+import { withDisk, overDisk, drawingFromDisk, overRead } from '../core/collab-disk.js';
+import { drawingModel, putDrawing, drawingText, syncDrawing } from '../core/collab-model.js';
 import { textTag } from '../core/text-tag.js';
 
 const F = 'src/timer.vhd', T = 'entity timer is\n  constant CARS_S : integer := 5;\n  signal a : bit;\n  signal b : bit;\nend timer;\n';
@@ -186,4 +186,40 @@ test('#9532 drawingFromDisk: a file gone is told so, another error thrown; overR
   await assert.rejects(overRead(read, async () => { throw changed; }), changed);
   assert.equal(n, 5);
   assert.deepEqual(await overRead(async () => ({ apart: 'x' }), async () => assert.fail('not written')), { apart: 'x' });
+});
+
+// the owner's save of the file open in their editor (web/js/collab-share.js, its write hooked): the text written, then the
+// document's when an editor's line came meanwhile, and noted as the disk's
+for (const [what, second] of [['one save', false], ['another save ended before the change is written', true]]) {
+  test(`#11389 an editor's line received during the owner's save, the file read before it and answered after it, ${what}: both lines on the disk and in the document, which never goes back`, async () => {
+    const doc = projectDoc(), OWN = `-- the owner's\n${T}`, BOTH = LINE(OWN), disk = { [F]: T }, texts = [], wrote = [];
+    publishProject(doc, { project: { id: 'p', name: 'p', files: [] }, files: disk, owner: 'Ana' });
+    editFile(doc, F, OWN);
+    editFile(doc, F, BOTH);
+    doc.on('update', () => texts.push(docFile(doc, F)));
+    const save = text => { disk[F] = text; const now = docFile(doc, F); if (now !== text) disk[F] = now; noteDisk(doc, F, now); };
+    let reads = 0;
+    const r = await overDisk(doc, F, {
+      text: async () => { const raw = disk[F]; if (++reads === 1) save(OWN); return raw; },
+      untrust: async () => {},
+      write: async (p, t, { ifMatch }) => {
+        if (second && !wrote.length) save(BOTH);
+        wrote.push(t);
+        if (ifMatch !== textTag(disk[p])) throw Object.assign(new Error('changed meanwhile'), { status: 412 });
+        disk[p] = t;
+      },
+    }, { warn: assert.fail });
+    assert.deepEqual([disk[F], docFile(doc, F), diskText(doc, F), r], [BOTH, BOTH, BOTH, { text: BOTH }]);
+    assert.deepEqual([texts, wrote, reads], [[], [BOTH], 2]);
+  });
+}
+
+test('#11389 drawingFromDisk: the file read before the owner\'s save of the drawing and answered after it: read again, the drawing as it was', async () => {
+  const doc = projectDoc(), text = m => drawingText(FSM, m), bases = new Map(), was = text(FM);
+  publishProject(doc, { project: { id: 'p', name: 'p', files: [] }, files: { [FSM]: was }, owner: 'Ana', bases });
+  const mine = structuredClone(FM); mine.states[0].name = 'OWN';
+  putDrawing(doc, FSM, mine);
+  let disk = bases.get(FSM), reads = 0;
+  const r = await drawingFromDisk(doc, FSM, { text: async () => { const raw = disk; if (++reads === 1) { disk = text(mine); syncDrawing(doc, FSM, disk, bases); } return raw; } }, bases, { warn: assert.fail });
+  assert.deepEqual([r, reads, drawingModel(doc, FSM).model.states[0].name], [{ ifMatch: textTag(disk) }, 2, 'OWN']);
 });
