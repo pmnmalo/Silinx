@@ -46,7 +46,22 @@ export function staleCheck(r) {
   }
   return r;
 }
-const call = async (url, opts) => staleCheck(await fetch(url, opts));
+const call = async (url, opts) => staleCheck(await again(await fetch(url, opts), url, opts));
+// the server started again (#11445): it refuses the token it had before, whatever is asked (403, nothing done). Its new
+// address opened in this browser has kept the new one: this page goes on with it, the request sent once more
+async function again(r, url, opts) {
+  const sent = opts?.headers?.['X-Silinx-Token'];
+  if (r.status !== 403 || !sent) return r;
+  const kept = store.get();
+  if (!kept || kept === sent) return r;
+  const r2 = await fetch(url, { ...opts, headers: { ...opts.headers, 'X-Silinx-Token': kept } });
+  if (r2.status !== 403) TOKEN = kept;
+  return r2;
+}
+const NOT_RUNNING = 'the Silinx server is not running (start it with: node bin/silinx.js serve)';
+/** The server's refusal of a page it had answered before, said as what it is (#11445). */
+const RESTARTED = 'the Silinx server was started again: open the address it shows in this browser, in another tab, and this page goes on by itself';
+let answered = false;   // (this page's token was the server's)
 
 /** A zip (a Blob or bytes) in base64, for a JSON body. */
 async function base64Of(zip) {
@@ -84,13 +99,15 @@ async function req(method, url, body, { text = false, bytes = false, headers = {
   }
   let r;
   try { r = await call(url, opts); }
-  catch { throw Object.assign(new Error('the Silinx server is not running (start it with: node bin/silinx.js serve)'), { offline: true }); }
+  catch { throw Object.assign(new Error(NOT_RUNNING), { offline: true }); }
   if (!r.ok) {
     let msg = `${r.status} ${r.statusText}`, more = {};
     // (git's failures carry a hint for the console, and a conflict its files: #3195)
     try { const j = await r.json(); if (j.error) msg = j.error; if (j.hint) more.hint = j.hint; if (j.files) more.files = j.files; if (j.drawings) more.drawings = j.drawings; if (j.texts) more.texts = j.texts; if (j.resolvable !== undefined) more.resolvable = j.resolvable; if (j.existing) more.existing = j.existing; if (j.project && j.etag) Object.assign(more, { project: j.project, etag: j.etag }); if (j.tag !== undefined) more.tag = j.tag; } catch { /* not json */ }
+    if (r.status === 403 && answered && /needs its token/.test(msg)) msg = RESTARTED;
     throw Object.assign(new Error(msg), { status: r.status }, more);
   }
+  if (TOKEN) answered = true;
   if (text) return r.status === 204 ? null : r.text();   // (no such file, asked with ifAny)
   if (bytes) return new Uint8Array(await r.arrayBuffer());
   const ct = r.headers.get('content-type') || '';
@@ -118,6 +135,7 @@ const own = ownTexts();   // (what this page wrote last, #9328)
 const enc = encodeURIComponent;
 
 export const api = {
+  notRunning: NOT_RUNNING,   // (what a page's module that cannot be fetched means, #11445: web/js/documents.js)
   // shared projects (#3181): this server's relay (server/collab-relay.js) opens a room with the token
   collab: true,
   collabToken: async () => { await READY; return TOKEN; },

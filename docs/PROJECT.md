@@ -1588,6 +1588,9 @@ storage, which no other program writes, tells nothing). The folder is looked at 
 - the project is listened to before its files are read, and what changes while it opens is shown once it is open; listened to
   late, or again (the server restarted, the connection broken), the project is read again and what another program changed
   meanwhile is told as any change (#10113); an opening waits 100 ms at most to be listened to, a big folder's looked back at;
+- the server started again has another token, and refuses the page left open (#11445): once its new address is open in the same
+  browser (the launcher opens it), that page goes on by itself with the token kept there, its unsaved changes saved ("… saved.") and
+  the project listened to again. Till then its save's ERROR says that the server was started again, and what to open;
 - what the page itself saves while it starts to listen, or while it looks back, is its own, never told to it (#10226); the
   project's other tabs are told it as another tab's;
 - a document whose file changes while it is being opened shows the disk's version once it is open (#10113);
