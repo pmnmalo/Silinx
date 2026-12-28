@@ -182,3 +182,10 @@ test('set_output_logic, inputs and outputs: refused as the editor does, nothing 
   await refused(['a'], [], 'xc3s250e/src/m.bool.json: At least 1 output');
   await refused(['a'], ['f'], 'xc3s250e/src/m.vhd: a truth table (.bool.json, .tt.json) has outputs', 'xc3s250e/src/m.vhd');
 });
+
+test('set_output_logic: a change that makes a table of more than 2^21 values refused, nothing written (#11424)', async () => {
+  await call('new_project_from_example', { name: 'big', example: 'traffic-fpga' });
+  const path = 'basys2/src/lamps.bool.json', before = read('big', path), names = (c, n) => Array.from({ length: n }, (_, i) => `${c}${i}`);
+  await fails({ project: 'big', path, inputs: names('a', 16), outputs: names('o', 33) }, `${path}: the truth table has 2162688 values (outputs × 2^inputs), more than the limit of 2097152`);
+  assert.equal(read('big', path), before);
+});
