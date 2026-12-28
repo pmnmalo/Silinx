@@ -488,4 +488,5 @@ test('#11389 ownSaves: a file is read while no save of the owner\'s is on its wa
   assert.equal(await read, 'two');
   assert.deepEqual(log, ['read one', 'read two']);
   await assert.rejects(saves.read('a', async () => { throw new Error('gone'); }), /gone/);
+  assert.deepEqual([saves.begun('a'), saves.begun('b')], [2, 0]);   // (#11391)
 });

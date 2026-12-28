@@ -321,7 +321,7 @@ export function editQueue(apply, publish) {
  *  twice, its own text, then the shared one with the change that came meanwhile, and is noted only then: a text read during
  *  one would pass for another program's change. save(path, fn): `fn()`, a save of it. read(path, get): `get()`'s text, read
  *  while no save of that file was on its way: after those there are, and again when one began meanwhile. It ends at the
- *  owner's first pause; a save waits for no read. */
+ *  owner's first pause; a save waits for no read. begun(path): how many saves of it have begun (#11391). */
 export function ownSaves() {
   const begun = new Map(), going = new Map();
   return {
@@ -331,6 +331,7 @@ export function ownSaves() {
       going.set(path, Promise.allSettled([going.get(path), p]));
       return p;
     },
+    begun: path => begun.get(path) ?? 0,
     async read(path, get) {
       for (;;) {
         const n = begun.get(path);

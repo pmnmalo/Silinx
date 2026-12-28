@@ -1682,7 +1682,9 @@ editor's goes unsaid: what cannot be merged is refused, or both are kept, and it
 - **An editor's change and another program's of the same file** (#9516, `core/collab-disk.js`): the owner's side reads the
   file before it writes an editor's change of a text, while no save of it by the owner is on its way, and again when one
   began or ended during the read (#11389): an older text, or a save's own not yet merged with the shared one, is no other
-  program's change. What another program (a Git pull) wrote there that the shared
+  program's change. When a save of the owner's began since that read, the file is read once more after the change is written, whichever
+  is answered first: the text it has is the one the next change is compared with (#11391), a drawing's too, whose shared one is
+  then written over the save's. What another program (a Git pull) wrote there that the shared
   text does not have yet is merged with it by its lines, on the disk and for everyone. Where both changed the same lines, the disk's
   text stays and the editors' is kept whole in `<name>.late.<ext>`, as below, and it is said; an editor's rename of such a file is
   refused, and said. While the owner is asked which version to keep, or has text not saved in the same lines, nothing is written: the answer decides. The owner is not asked when the merge left nothing to choose. After the owner's answer to which version to keep, the disk and the documents have the same text.
