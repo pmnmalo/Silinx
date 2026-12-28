@@ -4,7 +4,7 @@
 // (MULT12X12, MULTALU27X18, MULTADDALU12X12; #7041) in dsp-gw5a.js, their table 5A_DSP.
 import { ATTRIDS } from './attrids.js';
 import { addAttrVal, setBits, shortvalFuses } from './chipdb.js';
-import { attrsUpper, regs0, ctlVals, ctl, multalu18x18, multaddalu18x18, multalu36x18, alu54d } from './dsp-multalu.js';
+import { attrsUpper, isSync, regs0, ctlVals, ctl, multalu18x18, multaddalu18x18, multalu36x18, alu54d } from './dsp-multalu.js';
 
 import { GW5A_DSPS, gw5aDspAttrs } from './dsp-gw5a.js';
 
@@ -12,7 +12,7 @@ import { GW5A_DSPS, gw5aDspAttrs } from './dsp-gw5a.js';
 function mult9x9(params, attrs, a, pairIdx, idx, evenOdd) {
   attrsUpper(attrs);
   const c = ctlVals(attrs);
-  const sync = params.MULT_RESET_MODE === 'SYNC';
+  const sync = isSync(params, 'MULT_RESET_MODE');
   const p = pairIdx, HL = evenOdd ? 'H' : 'L';
   a[`IRASHFEN_${p}`] = '1'; a[`IRBSHFEN_${p}`] = '1';
   if (p) a.MATCH_SHFEN = 'ENABLE';
@@ -66,21 +66,19 @@ function padd9(params, attrs, a, pairIdx, idx, evenOdd) {
   a[`PRAD_MUXA0EN_${p}`] = 'ENABLE';
   if (attrs.NET_ASEL === 'VCC') a[`PRAD_MUXA1_${p * 2}`] = 'ENABLE';
   else if (attrs.NET_ASEL && attrs.NET_ASEL !== 'GND') { a[`PRAD_MUXA1_${p * 2}`] = 'ENABLE'; a[`PRAD_MUXA1_${p * 2 + 1}`] = 'ENABLE'; }
-  const c = ctlVals(attrs), sync = params.PADD_RESET_MODE === 'SYNC';
+  const c = ctlVals(attrs), sync = isSync(params, 'PADD_RESET_MODE');
   if (p) { a.MATCH = 'ENABLE'; a.MATCH_SHFEN = 'ENABLE'; }
   a[`OR2CIB_EN${p}L_${p * 2}`] = 'ENABLE';
   regs0(params, ['AREG', 'BREG']);
+  if (!('BSEL_MODE' in params)) params.BSEL_MODE = '1';   // (the primitive's default, #11456)
   for (const [parm, val] of Object.entries(params)) {
     if (parm === 'AREG' || parm === 'BREG') {
       const ab = parm[0], n = p * 4 + (ab === 'A' ? 0 : 2) + (evenOdd ? 1 : 0);
       if (val === '0') { a[`IRNS_PRAD${p}${ab}${HL}_${n}`] = 'ENABLE'; a[`IRBY_PRAD${p}${ab}${HL}_${n}`] = 'ENABLE'; }
-      else if (evenOdd) {
-        ctl(a, `HMUX_REG${ab}${p}`, c);
-        if (sync) a[`RSTGENHMUX_REG${ab}${p}`] = 'SYNC';
-      } else {
-        // (the low half's B register through REGMA's: gowin_pack's)
-        ctl(a, `LMUX_REGMA${p}`, c);
-        if (sync) a[`RSTGENLMUX_REG${ab}${p}`] = 'SYNC';
+      else {
+        // (the low half's clock, enable and reset its own too, #11457: Apicula 0.32's gowin_pack gives them to the multiplier's REGMA)
+        ctl(a, `${HL}MUX_REG${ab}${p}`, c);
+        if (sync) a[`RSTGEN${HL}MUX_REG${ab}${p}`] = 'SYNC';
       }
     }
     if (parm === 'SOREG' && p) {
@@ -163,6 +161,8 @@ export function placeDsp(ctx, t, tile, typ, parms, num, attrs) {
   const { db } = ctx, ttyp = t.get('ttyp'), tables = db.shortval.get(ttyp);
   // (the GW5A's: its table 5A_DSP, in the cell and its two aux cells, dsp-gw5a.js, #7041)
   if (GW5A_DSPS.has(typ)) { if (tables?.has('5A_DSP')) setBits(tile, shortvalFuses(db, ttyp, gw5aDspAttrs(db, typ, parms, num, attrs), '5A_DSP')); return; }
+  // (a number as wide as Verilog makes it, AREG(0) 32 bits: its leading zeros off, for the codes compare it with 0 and 1, #11464)
+  for (const [k, v] of Object.entries(parms)) if (/^[01]+$/.test(v)) parms[k] = v.replace(/^0+(?=.)/, '');
   // (the ALUs' bels are named by their macro alone: its number twice)
   if (['MULTADDALU18X18', 'MULTALU36X18', 'MULTALU18X18', 'ALU54D'].includes(typ)) num = num.at(-1) + num.at(-1);
   if (typ === 'MULT36X36') {

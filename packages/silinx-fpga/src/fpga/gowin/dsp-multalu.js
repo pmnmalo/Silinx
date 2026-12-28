@@ -16,7 +16,9 @@ export function ctlVals(attrs) {
 }
 /** A register's clock enable, clock and reset: CE<s>, CLK<s>, RST<s>. */
 export const ctl = (a, s, [ce, clk, rst]) => { a[`CE${s}`] = ce; a[`CLK${s}`] = clk; a[`RST${s}`] = rst; };
-const sync = params => params.MULT_RESET_MODE === 'SYNC';
+// (a reset mode left out is synchronous, the primitives' default, #11456: Apicula 0.32's gowin_pack takes it as asynchronous)
+export const isSync = (params, name) => (params[name] ?? 'SYNC') === 'SYNC';
+const sync = params => isSync(params, 'MULT_RESET_MODE');
 const enable = (a, ...names) => { for (const n of names) a[n] = 'ENABLE'; };
 
 // the ALU's common part of the MULTALU18X18, MULTADDALU18X18 and MULTALU36X18: the outputs to the fabric, the cascade
@@ -222,14 +224,7 @@ export function multalu36x18(typ, params, attrs, a, mac) {
     if (parm === 'ASIGN_REG') multalu36Both(a, params, 'A', val, c, signReg);
     if (parm === 'BSIGN_REG') multalu36Both(a, params, 'B', val, c, signReg);
     if (parm === 'PIPE_REG') {
-      // (gowin_pack's order: each multiplier's registers, then their synchronous resets)
-      if (val === '0') for (let k = 0; k < 2; k++) pipeReg(a, {}, k, val, c);
-      else {
-        for (let k = 0; k < 2; k++) pipeReg(a, {}, k, val, c);
-        if (sync(params)) for (let k = 0; k < 2; k++) {
-          a[`RSTGENMUX_ASIGN${k}2`] = 'SYNC'; a[`RSTGENMUX_BSIGN${k}2`] = 'SYNC'; a[`RSTGENLMUX_REGP${k}`] = 'SYNC'; a[`RSTGENHMUX_REGP${k}`] = 'SYNC';
-        }
-      }
+      for (let k = 0; k < 2; k++) pipeReg(a, params, k, val, c);
     }
     if (parm === 'OUT_REG') {
       // (the output register the MULT36X36's first macro uses, its low half only)
@@ -246,13 +241,9 @@ export function multalu36x18(typ, params, attrs, a, mac) {
     if (parm === 'ACCLOAD_REG1') accloadReg(a, params, 2, val, c);
   }
 }
-// a register of both multipliers (k 0 and 1), their synchronous resets after both (gowin_pack's order)
+// a register of both multipliers (k 0 and 1)
 function multalu36Both(a, params, ab, val, c, f) {
-  for (let k = 0; k < 2; k++) f(a, {}, ab, k, val, c);
-  if (val !== '0' && sync(params)) {
-    if (f === inReg) for (let k = 0; k < 2; k++) for (const h of 'LH') a[`RSTGEN${h}MUX_REGM${ab}${k}`] = 'SYNC';
-    else for (let k = 0; k < 2; k++) a[`RSTGENMUX_${ab}SIGN${k}1`] = 'SYNC';
-  }
+  for (let k = 0; k < 2; k++) f(a, params, ab, k, val, c);
 }
 
 /** set_alu54d_attrs: the ALU alone, A and B its 54-bit operands. */
@@ -266,7 +257,7 @@ export function alu54d(params, attrs, a) {
   a.OPCD_3 = '1'; a.OPCD_9 = '1';
   if (need(params, 'B_ADD_SUB') === '1') a.OPCD_7 = '1';
   cascade(a, attrs);
-  const c = ctlVals(attrs), sy = params.ALU_RESET_MODE === 'SYNC';
+  const c = ctlVals(attrs), sy = isSync(params, 'ALU_RESET_MODE');
   const each = f => { for (const i of 'AB') for (const h of 'LH') f(i, h); };
   regs0(params, ['AREG', 'BREG', 'OUT_REG', 'ACCLOAD_REG']);
   for (const [parm, val] of Object.entries(params)) {
@@ -302,8 +293,8 @@ export function alu54d(params, attrs, a) {
       } else {
         ctl(a, `${HL}MUX_CREG`, c);
         each((i, h) => ctl(a, `${h}MUX_REGM${i}${k}`, c));
-        // (BREG's synchronous resets the same as AREG's: gowin_pack's)
-        if (sy) { a.RSTGENLMUX_REGC0 = 'SYNC'; each((i, h) => { a[`RSTGEN${h}MUX_REGM${i}0`] = 'SYNC'; }); }
+        // (each operand's own synchronous resets, #11458: Apicula 0.32's gowin_pack sets A's for both)
+        if (sy) { a[`RSTGEN${HL}MUX_REGC0`] = 'SYNC'; each((i, h) => { a[`RSTGEN${h}MUX_REGM${i}${k}`] = 'SYNC'; }); }
       }
     }
     if (parm === 'ASIGN_REG' || parm === 'BSIGN_REG') {
