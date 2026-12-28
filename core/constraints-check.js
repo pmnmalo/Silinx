@@ -104,9 +104,14 @@ export function constraintsDiagnostics(id, text, { ports = [], top = null, devic
   try { model = format.read(text); } catch (e) {
     return [{ severity: 'error', line: +(/^line (\d+)/.exec(e.message)?.[1] || 1), message: e.message.replace(/^line \d+: /, '') }];
   }
-  const out = [], lines = String(text).split(/\r?\n/), command = PIN_COMMAND[id];
-  const lineOf = net => lines.findIndex(l => namesIn(l).includes(net)) + 1;
-  if (id !== 'xdc') out.push(...pinDiagnostics(id, model, { device, board, lineOf, iostandards }));
+  const lines = String(text).split(/\r?\n/), command = PIN_COMMAND[id];
+  // (each name's first line, looked up in the text once for them all, #11417: read again for every net, a file of 5000 lines took 11 s)
+  let firstLines = null;
+  const lineOf = net => {
+    if (!firstLines) { firstLines = new Map(); lines.forEach((l, i) => { for (const w of namesIn(l)) if (!firstLines.has(w)) firstLines.set(w, i + 1); }); }
+    return firstLines.get(net) ?? 0;
+  };
+  const out = id === 'xdc' ? [] : pinDiagnostics(id, model, { device, board, lineOf, iostandards });
   if (ports.length) {
     const known = new Set(bitsOf(ports));
     const nets = id === 'xdc' ? [...model.netStatements.map(n => n.net), ...model.clocks.map(c => c.net)] : Object.keys(model.assignments);

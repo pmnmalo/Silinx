@@ -6768,6 +6768,7 @@ text again from the table. `pin_planning` writes it again too, as follows.
 - One pin given to two ports, where two parts of the board are on it (#10932), says which: *the pin 20 is given to led[4] too (line 1): LED4 and
   SW4 are both on it, and a design uses only one of them*; `pin_planning` refuses it in the same words.
 - An XDC's first syntax error and a slew the family does not have are errors; a name that is no port, a warning.
+- The time of the check grows with the file's length, not with its square (#11417): a file of 5000 lines takes under 0.1 s.
 - A UCF also reports a whole bus given a pin with no bit, a bit out of the bus's range, a missing `;`, a timing group nothing
   defines and a wildcard that matches no port (errors), and an attribute it does not know (warning).
 
