@@ -187,6 +187,24 @@ uiTest('#11393 Load from Disk loads the file as it is at the answer, at the owne
   });
 });
 
+uiTest('#11393 an editor\'s line that is on the disk too by the time Load from Disk is answered: in the text once, for everyone', E, async (page) => {
+  await shared(page, 'Once', async (ep) => {
+    const line = '  -- Rui\n', at = TOP.replace('  port (', `${line}  port (`);
+    await page.eval(async () => (await import('/js/project-watch.js')).stopWatching());
+    await writeWs(env, 'Once', P, `-- outside\n${TOP}`);
+    await type(page, 0, '-- Ana\n');
+    assert.equal(await page.waitDialog(TITLE), TITLE);
+    await type(ep, 5, line);
+    await has(page, line, 'Rui\'s line at Ana\'s');
+    const disk = `-- outside\n${at}`;
+    await writeWs(env, 'Once', P, disk);
+    await page.dialogButton('Load from Disk');
+    await page.waitNoDialog();
+    await same(page, ep, 'Once', disk, 'the disk\'s, Rui\'s line once');
+    assert.equal(await asked(page), false);
+  });
+});
+
 uiTest('#11392 a project not shared: the file read, for a change told, before the page\'s own save wrote it: the line just typed kept, in the editor and on the disk, nothing asked', E, async (page) => {
   await makeProject(env, { name: 'Plain', top: 'top', files: { [P]: TOP } });
   await page.openProject('Plain');
