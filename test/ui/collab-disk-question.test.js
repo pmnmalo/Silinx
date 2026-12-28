@@ -130,7 +130,7 @@ uiTest('#11393 the sharing saves the owner\'s text while a change told reads the
     // held too; then the sharing writes both lines, and that read is answered
     await page.eval((p) => {
       const d = window.Silinx.active, was = window.fetch, gate = () => { let open; const g = new Promise((r) => { open = r; }); return { g, open }; };
-      const gates = [gate(), gate()], w = window.__silent = { reads: 0, saving: null, told: false };
+      const gates = [gate(), gate()], w = window.__silent = { reads: 0, saving: null, told: false, lost: [] };
       const isFile = (u) => String(u?.url ?? u).includes(`/file?path=${encodeURIComponent(p)}`);
       const tell = async () => {
         const { applyChanges } = await import('/js/project-watch.js');
@@ -142,6 +142,13 @@ uiTest('#11393 the sharing saves the owner\'s text while a change told reads the
         gates[0].open();
         while (d.dirty) await new Promise((r) => setTimeout(r, 10));
         w.saving = !!d._saving;
+        // (the shared text from here on, everyone's: whether a line leaves it, also for a moment)
+        const doc = (await import('/js/collab-state.js')).collab.session.doc, look = () => {
+          const t = doc.getMap('files').get(p).toString();
+          for (const l of ['-- Ana', '-- Rui']) if (!t.includes(l) && !w.lost.includes(l)) w.lost.push(l);
+        };
+        look();
+        doc.on('update', look);
         gates[1].open();
         await shown;
         window.fetch = was;
@@ -159,6 +166,7 @@ uiTest('#11393 the sharing saves the owner\'s text while a change told reads the
     await type(ep, END, '-- Rui\n');
     await page.waitFor(() => window.__silent.told, [], { what: 'the change shown' });
     assert.equal(await page.eval(() => window.__silent.saving), false, 'saved by the sharing, not by the owner\'s own save');
+    assert.deepEqual(await page.eval(() => window.__silent.lost), [], 'no line taken out of the shared text');
     assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), `-- Ana\n${TOP}-- Rui\n`);
     assert.equal(await asked(page), false);
     await same(page, ep, 'Silent', `-- Ana\n${TOP}-- Rui\n`, 'both lines');
