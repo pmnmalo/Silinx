@@ -322,3 +322,55 @@ test('#11412 readSettled: a wait for the page\'s own writes that fails counts as
   for (const own of [() => ({}), () => Promise.resolve('t-1'), () => undefined, () => null]) assert.equal(await Promise.race([readSettled({ read, own }), new Promise(r => setTimeout(r, 500, 'read again and again'))]), 'theirs');
   assert.equal(reads, 7);
 });
+
+test('#11403 ownTexts: a text of this page\'s, another program\'s read there since, is no longer its own when it is put back; a read a write of its own ended during tells nothing', async () => {
+  const own = ownTexts(), note = t => own.note('P', 'a.vhd', { tag: textTag(t) }), read = t => own.read('P', 'a.vhd', async () => t), of = (had = null) => own.of('P', 'a.vhd', had);
+  assert.equal(await read('B'), 'B', 'nothing written: nothing to forget');
+  note('A');
+  assert.equal(await read('A'), 'A');
+  assert.equal(of(), textTag('A'), 'its own read');
+  await read('B');
+  assert.equal(of(), null);
+  // the save after it: A put back is asked about
+  const f = fileOf('A');
+  assert.equal(await f.save('B', 'mine', { own: of }), 'changed');
+  assert.equal(f.text, 'A');
+  // a read sent before a write of its own, answered after it; one while a write is on its way
+  note('A');
+  assert.equal(await own.read('P', 'a.vhd', async () => { note('A2'); return 'A'; }), 'A');
+  assert.equal(of(), textTag('A2'));
+  let end;
+  const write = own.send(new Promise(r => { end = r; }), 'P', 'a.vhd');
+  await read('A3');
+  assert.equal(of(), textTag('A2'));
+  end(); await write;
+  // another file's write on its way does not matter; the store's own rewrite of the bench is its own too, until another's is read
+  own.send(new Promise(() => {}), 'P', 'b.vhd');
+  own.rewrote('P', 'a.vhd', { was: textTag('A2'), now: textTag('A2+top') });
+  await read('A2+top');
+  assert.equal(of('A2'), textTag('A2+top'));
+  await read('B');
+  assert.equal(of('A2'), null);
+  await assert.rejects(own.read('P', 'a.vhd', async () => { throw new Error('offline'); }), /offline/);
+});
+
+test('#11403 ownTexts: a project\'s files read at once tell the same; the bench read while the project\'s save rewrites it, nothing', async () => {
+  const own = ownTexts(), of = (p, had = null) => own.of('P', p, had);
+  for (const p of ['a.vhd', 'b.vhd', 'c.vhd', 'd.vhd']) own.note('P', p, { tag: textTag('A') });
+  own.note('Q', 'a.vhd', { tag: textTag('A') });
+  const files = [{ path: 'a.vhd', text: 'A' }, { path: 'b.vhd', text: 'B' }, { path: 'c.vhd', text: '', missing: true }, { path: 'd.vhd', text: 'A' }, { path: 'e.vhd', text: 'E' }];
+  assert.equal(await own.readAll('p', async () => { own.note('P', 'd.vhd', { tag: textTag('A2') }); return files; }), files);
+  assert.deepEqual(['a.vhd', 'b.vhd', 'c.vhd', 'd.vhd', 'e.vhd'].map(p => of(p)), [textTag('A'), null, textTag('A'), textTag('A2'), null]);
+  assert.equal(own.of('Q', 'a.vhd'), textTag('A'), 'another project\'s');
+  // a command wrote the bench, its editor has the text before it; the project's save writes the bench again, read before its answer
+  const bench = 'bench.circ.json';
+  own.note('P', bench, { tag: textTag('command') });
+  let answer;
+  const save = own.send((async () => { await new Promise(r => { answer = r; }); own.rewrote('P', bench, { was: textTag('command'), now: textTag('command+top') }); })(), 'P', bench);
+  await own.read('P', bench, async () => 'command+top');
+  assert.equal(of(bench, 'editor'), textTag('command'));
+  answer(); await save;
+  assert.equal(of(bench, 'editor'), textTag('command+top'));
+  await own.read('P', bench, async () => 'theirs');
+  assert.equal(of(bench, 'editor'), null);
+});

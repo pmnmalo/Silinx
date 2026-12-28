@@ -6524,8 +6524,8 @@ changes made outside is in [PROJECT.md](PROJECT.md).
 - **It is not asked** when a save finds on the disk what this page wrote there last: its own save, a command's, or, in a project
   shared live, an editor's change that the sharing writes on the owner's disk (#11393). That holds while the write is on its
   way, and when the file was read just before it: the file is read again. A write that does not answer is waited for 10 s, no
-  longer. Another program's change made at the same moment is asked about; so is a change told, when the program puts back a
-  text the sharing wrote before.
+  longer. Another program's change made at the same moment is asked about; so is a text this page wrote before that another
+  program puts back, once the page has read something else there (#11403).
 - ***Keep the Editor's*** writes the editor's version over the version asked about, never over a newer one: that one is asked
   about in its turn.
 - ***Load from Disk*** loads the file as it is when the question is answered (#11393), not as it was when it was asked: what was

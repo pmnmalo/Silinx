@@ -178,6 +178,25 @@ uiTest('#11393 a text the sharing wrote, changed by another program, then put ba
   });
 });
 
+uiTest('#11403 another program writes the file again, the sharing\'s own read takes it in, and an editor types: both lines kept, for everyone and on the disk, nothing asked', E, async (page) => {
+  await shared(page, 'Order', async (ep) => {
+    let want = TOP;
+    for (const n of [1, 2, 3]) {
+      const theirs = `-- outside ${n}\n${want}`;
+      await writeWs(env, 'Order', P, theirs);
+      await page.eval(async () => (await import('/js/collab-state.js')).collab.settled());   // (its read of the disk)
+      await has(ep, `-- outside ${n}\n`, 'the other program\'s line at Rui\'s');
+      await type(ep, 0, `-- Rui ${n}\n`);
+      want = `-- Rui ${n}\n${theirs}`;
+      await same(page, ep, 'Order', want, `both lines (${n})`);
+      // (told or not: the page's own write of Rui's line, made meanwhile, may be all that the server's watch sees)
+      await new Promise((r) => setTimeout(r, 1500));
+      await same(page, ep, 'Order', want, `both lines still (${n})`);
+      assert.equal(await asked(page), false, 'nothing asked');
+    }
+  });
+});
+
 uiTest('#11393 Load from Disk loads the file as it is at the answer, at the owner\'s and the editor\'s: a line written while the question is open is not lost', E, async (page) => {
   await shared(page, 'Answer', async (ep) => {
     // (its events not listened to, as with the stream broken: what is loaded is the answer's own read)
@@ -244,5 +263,31 @@ uiTest('#11392 a project not shared: the file read, for a change told, before th
   assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), `-- mine\n${TOP}`);
   assert.equal(await readWs(env, 'Plain', P), `-- mine\n${TOP}`);
   assert.equal(await asked(page), false);
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#11403 a text the page wrote, changed by another program and loaded, then put back by it: another program\'s change, asked about and not written over', E, async (page) => {
+  await makeProject(env, { name: 'PutBack', top: 'top', files: { [P]: TOP } });
+  await page.openProject('PutBack');
+  // (its events not listened to: the save finds each change)
+  await page.eval(async () => (await import('/js/project-watch.js')).stopWatching());
+  await page.eval((p) => window.SilinxApp.openFile(p), P);
+  await page.waitFor(() => !!window.Silinx.active?.editor, [], { what: 'the editor' });
+  const mine = `-- mine\n${TOP}`, theirs = `-- theirs\n${TOP}`;
+  await type(page, 0, '-- mine\n');
+  await until(async () => await readWs(env, 'PutBack', P) === mine, 'the page\'s text on the disk');
+  await writeWs(env, 'PutBack', P, theirs);
+  await type(page, 0, '-- more\n');
+  assert.equal(await page.waitDialog(TITLE), TITLE);
+  await page.dialogButton('Load from Disk');
+  await page.waitNoDialog();
+  await page.waitFor((t) => { const d = window.Silinx.active; return d.editor.getValue() === t && !d.dirty && !d._diskHeld; }, [theirs], { what: 'the other program\'s text' });
+  await writeWs(env, 'PutBack', P, mine);
+  await type(page, 0, '-- again\n');
+  assert.equal(await page.waitDialog(TITLE), TITLE);
+  assert.equal(await readWs(env, 'PutBack', P), mine, 'not written over');
+  await page.dialogButton('Load from Disk');
+  await page.waitNoDialog();
+  await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [mine], { what: 'the text put back' });
   assert.deepEqual(await warnings(page), []);
 });
