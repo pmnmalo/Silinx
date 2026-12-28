@@ -33,7 +33,8 @@
 //   - the GW5A's PLLA (#7041): CLKOUTn at CLKIN × FBDIV_SEL × MDIV_SEL / (IDIV_SEL × ODIVn_SEL), high half its period, re-aligned
 //     to CLKIN's rising edges, an output whose CLKOUTn_EN is "FALSE" low (each on by default, as gowin_pack writes it: not
 //     Gowin's model's, CLKOUT0 alone); LOCK after 3 of them (RESET and PLLPWD restart it);
-//     its phases, duty cycles, fractional dividers, spread spectrum, external feedback and dynamic ports not modelled;
+//     CLKn_OUT_SEL '1' the input clock itself, CLKn_IN_SEL '1' (CLK4's "10") the input clock through its divider (#11459), CLK4's
+//     cascade ("01") a warning; its phases, duty cycles, fractional dividers, spread spectrum, external feedback and dynamic ports not modelled;
 //     gowin-clocks.js pllaFrequencies the same frequencies;
 //   - the oscillators OSC (250 MHz, the GW1N(R)-4s' 210 MHz, DEVICE: gowin-clocks.js oscFrequency), OSCZ (250 MHz, OSCEN),
 //     OSCH (240 MHz) and the GW5A's OSCA (210 MHz, OSCEN): OSCOUT at that frequency / FREQ_DIV;
@@ -330,7 +331,8 @@ const PLLA = entity('PLLA', `CLKOUT0, CLKOUT1, CLKOUT2, CLKOUT3, CLKOUT4, CLKOUT
         MDRDO : out std_logic_vector(7 downto 0);
         CLKIN : in std_ulogic; CLKFB, RESET, PLLPWD, RESET_I, RESET_O, PSDIR, PSPULSE, SSCPOL, SSCON, MDCLK, MDAINC : in std_ulogic := '0';
         PSSEL, SSCMDSEL_FRAC : in std_logic_vector(2 downto 0) := (others => '0'); SSCMDSEL : in std_logic_vector(6 downto 0) := (others => '0');
-        MDOPC : in std_logic_vector(1 downto 0) := (others => '0'); MDWDI : in std_logic_vector(7 downto 0) := (others => '0')`, `  rst <= RESET = '1' or PLLPWD = '1';
+        MDOPC : in std_logic_vector(1 downto 0) := (others => '0'); MDWDI : in std_logic_vector(7 downto 0) := (others => '0')`, `  assert CLK4_IN_SEL /= "01" report "PLLA: its cascade (CLK4_IN_SEL 1) is not modelled: CLKOUT4 comes from the VCO" severity warning;
+  rst <= RESET = '1' or PLLPWD = '1';
   process (CLKIN, rst)
     variable last : time := 0 ns;
     variable n : integer := 0;
@@ -343,13 +345,20 @@ const PLLA = entity('PLLA', `CLKOUT0, CLKOUT1, CLKOUT2, CLKOUT3, CLKOUT4, CLKOUT
       lk <= n >= ${PLL_LOCK_CYCLES};
     end if;
   end process;
-${n7.map((i) => pllOut(`c${i}`, 'FBDIV_SEL * MDIV_SEL', `IDIV_SEL * ODIV${i}_SEL`, '500', '0')).join('\n')}
-${n7.map((i) => `  CLKOUT${i} <= c${i} when yes(CLKOUT${i}_EN) else '0';`).join('\n')}
+${n7.map((i) => pllOut(`c${i}`, `m${i}`, `d${i} * ODIV${i}_SEL`, '500', '0')).join('\n')}
+${n7.map((i) => `  CLKOUT${i} <= '0' when not yes(CLKOUT${i}_EN) else CLKIN when CLK${i}_OUT_SEL = '1' else c${i};`).join('\n')}
   CLKFBOUT <= '0';
   MDRDO <= (others => '0');
   LOCK <= '1' when lk else '0';`, {
   gens: PLLA_GENS.join(';\n           '),
-  decls: `${STR_FUNCS}  signal p : time := 0 ns;
+  decls: `${STR_FUNCS}  function pick(direct : boolean; divided : integer) return integer is
+  begin
+    if direct then return 1; end if;
+    return divided;
+  end function;
+${n7.map((i) => { const direct = `CLK${i}_IN_SEL = ${i === 4 ? '"10"' : "'1'"}`; return `  constant m${i} : integer := pick(${direct}, FBDIV_SEL * MDIV_SEL);
+  constant d${i} : integer := pick(${direct}, IDIV_SEL);`; }).join('\n')}
+  signal p : time := 0 ns;
   signal lk, rst : boolean := false;
   signal c0, c1, c2, c3, c4, c5, c6 : std_ulogic := '0';
 `,

@@ -137,6 +137,17 @@ const PLLA_AS_IS = /^A_(CLKOUT\d_EN|DYN_PE\d_SEL|DE\d_EN)$/;
 const PLLA_NUMBERS = new Set(['A_IDIV_SEL', 'A_FBDIV_SEL', 'A_MDIV_SEL', 'A_MDIV_FRAC_SEL', 'A_ODIV0_FRAC_SEL', ...n7(i => `A_ODIV${i}_SEL`),
   ...n4(i => [`A_CLKOUT${i}_DT_DIR`, `A_CLKOUT${i}_DT_STEP`]).flat(), ...n7(i => [`A_CLKIN${i}_SEL`, `A_CLKOUT${i}_SEL`]).flat(),
   ...n7(i => [`A_CLKOUT${i}_PE_COARSE`, `A_CLKOUT${i}_PE_FINE`]).flat()]);
+// where an output's clock comes from (#11459, which gowin_pack 0.32 ignores): CLKn_OUT_SEL 1, the input clock itself; CLKn_IN_SEL 1, its
+// divider's input the input clock, not the VCO (output 4's, two bits: 2 the input clock, 1 the cascade); 0 has no fuse
+const PLLA_SELECT = /^A_CLK(\d)_(IN|OUT)_SEL$/;
+export const PLLA_CASCADE = 'CASCADE';
+const PLLA_INPUT = 'A_BYPASS';
+/** A PLLA's select's value by its name ('CLK4_IN_SEL'), from its binary text: undefined for the VCO's divider. */
+export function pllaSelect(name, val) {
+  const n = binary(val, `A_${name}`), values = name === 'CLK4_IN_SEL' ? [undefined, PLLA_CASCADE, PLLA_INPUT] : [undefined, PLLA_INPUT];
+  if (n >= values.length) throw new Error(`gowin_pack: the PLLA's ${name} = ${n} has no code`);
+  return values[n];
+}
 // Python's int(val, 2): a binary number, or gowin_pack's ValueError
 function binary(val, attr) {
   const v = String(val).trim();
@@ -160,7 +171,8 @@ export function pllaAttrs(db, parms) {
       if (attr === 'A_IDIV_SEL') idiv = a[attr];
       else if (attr === 'A_FBDIV_SEL') fbdiv = a[attr];
       else if (attr === 'A_MDIV_SEL') mdiv = a[attr];
-    } else if (attr === 'FCLKIN') {
+    } else if (PLLA_SELECT.test(attr)) { const from = pllaSelect(attr.slice(2), val); if (from) a[attr] = from; }
+    else if (attr === 'FCLKIN') {
       fclkin = parseFloat(val);
       if (!(fclkin >= 3 && fclkin <= freqs[0])) fclkin = 100.0;   // (gowin_pack says the frequency is out of range and takes 100 MHz)
     }
