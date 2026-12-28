@@ -25,6 +25,15 @@ async function readSince(base, read) {
   }
 }
 
+/** Whether `text`, an editor's change just written in `path` over the text read, is what the file has last (#11391): the answer
+ *  to that write may come after that to a save of the owner's written over it. store { saves(path) (how many of the owner's saves of the
+ *  file have begun, where it has it: core/collab-files.js ownSaves), text(path) }; `n`: saves(path) before the text was read. None begun since:
+ *  it is; else the file is read again, those saves ended. */
+export async function wroteLast(path, text, n, store) {
+  if (!store.saves || store.saves(path) === n) return true;
+  try { return withoutSerials(path, await store.text(path)) === text; } catch { return false; }
+}
+
 /** `mine`, the document's text of `path`, with what another program changed in the file since the document had it (`now`,
  *  the disk's text): `mine` itself where nothing did; null: both in the same lines, or a drawing. */
 export function withDisk(doc, path, mine, now) {
@@ -35,12 +44,13 @@ export function withDisk(doc, path, mine, now) {
 }
 
 /** The document's text of `path` onto the disk. store { text(path), write(path, text, { ifMatch }) (a 412 when the file is
- *  no longer the text of that tag), untrust(), held(path, clash) (where it has it: whether the owner chooses, now or next,
+ *  no longer the text of that tag), saves(path) (wroteLast's), untrust(), held(path, clash) (where it has it: whether the owner chooses, now or next,
  *  which version of the file to keep; clash: both in the same lines) }; has(path): a path taken. Returns { text } (the
  *  disk's now), with { apart }: the document's text put in the document under that path, still to be written; or
  *  { gone }: no such file; or { held }: not written, the owner's choice writes it. */
 export async function overDisk(doc, path, store, { warn = () => {}, has = () => false } = {}) {
   for (let n = 1; ; n++) {
+    const n0 = store.saves?.(path);
     let raw;
     try { raw = await readSince(() => diskText(doc, path), () => store.text(path)); } catch (e) { if (e.status === 404) return { gone: true }; throw e; }
     const mine = docFile(doc, path), now = withoutSerials(path, raw);
@@ -63,7 +73,7 @@ export async function overDisk(doc, path, store, { warn = () => {}, has = () => 
       if (e.status === 412 && n < TRIES) continue;
       throw e;
     }
-    noteDisk(doc, path, gated);
+    if (await wroteLast(path, gated, n0, store)) noteDisk(doc, path, gated);   // (else as the owner's save noted it)
     return { text: gated };
   }
 }
