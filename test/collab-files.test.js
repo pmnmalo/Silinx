@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as Y from 'yjs';
 import { projectDoc, publishProject, putFile, docFile, docProject, watchDoc, FILE_MAX } from '../core/collab-doc.js';
-import { createFile, deleteFile, renameFile, setDescription, sourceChange, editorDescription, applyEdits, textEditable, editQueue, OWNER_FIELDS } from '../core/collab-files.js';
+import { createFile, deleteFile, renameFile, setDescription, sourceChange, editorDescription, applyEdits, textEditable, editQueue, ownSaves, OWNER_FIELDS } from '../core/collab-files.js';
 
 const PROJECT = { name: 'traffic', version: 1, id: 'p-1', top: 'top', trusted: false, madeBy: 'editor', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }], constraints: 'src/top.ucf', device: { part: 'xc3s250e' } };
 const FILES = { 'src/top.vhd': 'entity top is end;\n', 'src/top.ucf': 'NET "clk" LOC = "B8";\n', 'src/top.fsm.json': '{"states":[],"generatedFile":"src/top_fsm.vhd"}\n', 'src/top_fsm.vhd': '-- generated\n' };
@@ -466,4 +466,26 @@ test('#6240 applyEdits: a new file another spelling of one on the disk is that f
   assert.equal(d.files['src/top.vhd'], FILES['src/top.vhd'], 'the renamed file\'s text, as the owner\'s document has it');
   assert.deepEqual(calls, [['untrust'], ['write', 'src/top.vhd']]);
   assert.deepEqual(warned, []);
+});
+
+test('#11389 ownSaves: a file is read while no save of the owner\'s is on its way: after those begun, again when one began during the read; another file\'s not waited for; a save that failed ends too; a save waits for no read', async () => {
+  const saves = ownSaves(), log = [], gate = () => { let open; const p = new Promise(r => { open = r; }); return [p, open]; };
+  const [first, end1] = gate(), [second, end2] = gate(), [slow, answer] = gate();
+  let disk = 'old';
+  const save1 = saves.save('a', async () => { disk = 'half'; await first; disk = 'one'; return 1; });
+  const read = saves.read('a', async () => { const t = disk; log.push(`read ${t}`); if (log.length === 1) await slow; return t; });
+  assert.equal(await saves.read('b', async () => 'other'), 'other');
+  await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(log, [], 'not read during the save');
+  end1(); assert.equal(await save1, 1);
+  await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(log, ['read one']);
+  // a second save, begun during the read, which fails, and ends before the read's answer is used
+  const save2 = saves.save('a', async () => { disk = 'half'; await second; disk = 'two'; throw new Error('full'); });
+  answer(); await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(log, ['read one'], 'waits for the second save');
+  end2(); await assert.rejects(save2, /full/);
+  assert.equal(await read, 'two');
+  assert.deepEqual(log, ['read one', 'read two']);
+  await assert.rejects(saves.read('a', async () => { throw new Error('gone'); }), /gone/);
 });

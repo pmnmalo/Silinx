@@ -26,7 +26,7 @@ import { collab } from './collab-state.js';
 import { renderPresence, setPresenceCommands, setPresenceRoles } from './collab-presence.js';
 import { projectDoc, publishProject, putFile, docFile, putProject, sharedPath, watchDoc, editablePath, gateEdit, noteDisk, isShared } from '/core/collab-doc.js';
 import { whyNotWritten } from '/core/collab-shared.js';
-import { applyEdits, editQueue } from '/core/collab-files.js';
+import { applyEdits, editQueue, ownSaves } from '/core/collab-files.js';
 import { lateEdits } from '/core/collab-late.js';
 import { isTrusted, markEditedByEditor, untrustedNotice } from '/core/trust.js';
 import { trustAction } from './console.js';
@@ -196,6 +196,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   const mode = shareMode({ hosted: !!host, relay: other, cloudflare: !!other && (!!host || workersRelay(other)) });
   share = { name, project, session, doc, made: resumed ? { ...resumed.made } : {}, base, via, mode, other, pub, relay, hostText: hostKey?.text ?? null, meetAt: host && other ? { address: other, key: relay.key || '' } : null, link: followLink(base, session.room, session.key, via, null, other, pub, session.ownerKey), editLink: followLink(base, session.room, session.key, via, session.editKey, other, pub, session.ownerKey), known: resumed ? new Map(resumed.known) : new Map(), seen: new Set(), settleUntil: resumed ? Date.now() + RESUME_SETTLE_MS : 0, view: null, hosted: host?.hosted || null, bound: new Map(), bases, drawn: new Map(), drawing: Promise.resolve(), late };
   Object.assign(collab, { role: 'owner', owner: name, project, session, settled: () => share?.queue?.again(), took: (path, text) => noteDisk(doc, path, text) });
+  share.saves = ownSaves();   // (#11389)
   ({ restore: share.restore, orig: share.orig } = hookApi(project, doc, share));
   const s0 = share;
   share.queue = editQueue(ev => onEdits(s0, ev), fresh => publishDisk(s0, fresh));   // (#4110, #4418)
@@ -373,8 +374,7 @@ function hookApi(project, doc, s) {
   const orig = { writeFile: api.writeFile, renameFile: api.renameFile, deleteFile: api.deleteFile, saveProject: api.saveProject };
   const mine = name => name === project;
   const drawn = path => [...s.drawn.keys()].some(d => d.path === path);
-  api.writeFile = async (name, path, text, opts) => {
-    if (!mine(name)) return orig.writeFile(name, path, text, opts);
+  const save = async (name, path, text, opts) => {
     // (#9489: a read of the disk meanwhile may have this save's text, or the one before it: never published over the
     // document's)
     const done = s.queue.own();
@@ -393,6 +393,8 @@ function hookApi(project, doc, s) {
       return r;
     } finally { done(); }
   };
+  // (#11389: an editor's change reads the file before a save or after it, never during one)
+  api.writeFile = (name, path, text, opts) => (mine(name) ? s.saves.save(path, () => save(name, path, text, opts)) : orig.writeFile(name, path, text, opts));
   api.saveProject = async (name, pj) => { const r = await orig.saveProject(name, pj); if (mine(name)) { putProject(doc, pj); resync(); } return r; };
   api.renameFile = async (name, from, to) => { const r = await orig.renameFile(name, from, to); if (mine(name)) resync(); return r; };
   api.deleteFile = async (name, path, opts) => { const r = await orig.deleteFile(name, path, opts); if (mine(name)) resync(); return r; };
@@ -434,7 +436,7 @@ async function onEdits(s, ev) {
     untrust: () => untrustEdited(s),
     // (an editor's rename, as the owner's own Rename, #9377)
     rename: (from, to) => quietly(() => s.orig.renameFile(s.project, from, to)),
-    text: path => api.readFile(s.project, path),
+    text: path => s.saves.read(path, () => api.readFile(s.project, path)),   // (#11389)
     // (#9516: the owner asked which version to keep, or with text not saved in the same lines, to be asked: that answer's)
     held: (path, clash) => docsState.docs.some(d => d.path === path && (d._asking || (clash && d.dirty))),
     drawing: path => writeMerged(s, path, { edited: true }),
@@ -506,7 +508,7 @@ async function writeMerged(s, path, opts) {
   // (what another program changed in it meanwhile first, #9532; a read of the disk meanwhile not published, #9489)
   const done = s.queue.own();
   try {
-    const r = await overRead(() => drawingFromDisk(s.doc, path, { text: p => api.readFile(s.project, p) }, s.bases, { warn: text => collabLog(`WARNING: ${text}.`, 'warn'), has: p => docFile(s.doc, p) !== null || !!filesState.fileTree?.includes(p) }), ifMatch => writeDrawing(s, path, { ...opts, ifMatch }));
+    const r = await overRead(() => drawingFromDisk(s.doc, path, { text: p => s.saves.read(p, () => api.readFile(s.project, p)) }, s.bases, { warn: text => collabLog(`WARNING: ${text}.`, 'warn'), has: p => docFile(s.doc, p) !== null || !!filesState.fileTree?.includes(p) }), ifMatch => writeDrawing(s, path, { ...opts, ifMatch }));
     if (r.apart) { s.late.written(path); s.queue.push({ changes: [{ path: r.apart, kind: 'created' }], project: false }); }
     if (r.gone) s.queue.again();   // (core/collab-late.js puts the change where the file is, #9376)
     return r !== false;
