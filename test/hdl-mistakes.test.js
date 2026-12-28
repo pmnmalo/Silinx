@@ -42,6 +42,37 @@ test('#11414 Verilog: a system function without an argument it needs, at its lin
   for (const f of ['$signed(a)', '$clog2(a)', "$countbits(a, 1'b1)", '$size(a)']) assert.deepEqual(at(f), [], f);
 });
 
+test('#11414 VHDL: a mistake in the body of a function or a procedure is told, called with a constant first and a signal after', () => {
+  const f = 'function f(x : integer) return integer is begin return nosuch; end f; signal m : integer := 0;';
+  const p = body => `process is variable k : integer := 0; procedure q(x : integer) is begin nosuch := x; end q; begin ${body} wait; end process;`;
+  for (const [body, decl] of [['n <= f(1); m <= f(n);', f], ['m <= f(n); n <= f(1);', f], [p('q(1); q(k); q(2);'), ''], [p('q(k); q(1);'), '']]) {
+    const e = thrown('vhdl', vhdl(body, decl));
+    assert.ok(e.length > 0 && e.every(m => /^\d+: .*'nosuch'/.test(m)), `${body}: ${e}`);
+  }
+  // (and one with no mistake, both ways)
+  assert.deepEqual(thrown('vhdl', vhdl('n <= f(1); m <= f(n);', f.replace('nosuch', 'x + 1'))), []);
+});
+
+test('#11414 VHDL: a return with no value in a function, with one in a procedure', () => {
+  const f = 'function f(x : integer) return integer is begin return; end f; signal m : integer := 0;';
+  for (const body of ['n <= f(1);', 'n <= f(m);']) assert.deepEqual(thrown('vhdl', vhdl(body, f)), ["7: a return of function 'f' has no value"], body);
+  const q = v => `process is procedure q(x : integer) is begin return${v}; end q; begin q(1); wait; end process;`;
+  assert.deepEqual(thrown('vhdl', vhdl(q(' 1'))), ["9: procedure 'q' returns no value"]);
+  assert.deepEqual(thrown('vhdl', vhdl(q(''))), []);
+});
+
+test('#11414 an attribute without its argument; a Verilog value alone, r[0];', () => {
+  for (const at of ['image', 'value', 'pos', 'val', 'succ', 'pred', 'leftof', 'rightof'])
+    assert.deepEqual(thrown('vhdl', vhdl(`n <= integer'${at};`)), [`9: missing argument 1 in call to 'integer'${at}'`]);
+  assert.deepEqual(thrown('vhdl', vhdl("n <= integer'succ(3);")), []);
+  const lib = text => compile([{ path: 't.v', lang: 'verilog', text }]);
+  for (const s of ['r[0];', 'r[3:0];']) {
+    const l = lib(`module t;\n  reg [7:0] r;\n  initial begin\n    ${s}\n    r = 1;\n  end\nendmodule\n`);
+    assert.deepEqual(l.errors.map(e => `${e.line}: ${e.message}`), ['4: expected a call']);
+    assert.deepEqual(elaborate(l, 't').diags, []);   // (the rest of the module still elaborates)
+  }
+});
+
 test("#11414 a character that is no std_logic value in a constant is said so", () => {
   assert.deepEqual(thrown('vhdl', vhdl('', "signal w : std_logic_vector(3 downto 0) := (others => '2');")), ["7: '2' is not a std_logic value"]);
   assert.deepEqual(thrown('vhdl', vhdl('', "signal w : std_logic_vector(3 downto 0) := (0 => 'a', others => '0');")), ["7: 'a' is not a std_logic value"]);

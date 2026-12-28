@@ -3499,11 +3499,13 @@ including file's messages name the including file.
 - **A design's instances** (#10643), in VHDL and in Verilog: at most 131 072, and 16 more for each instance its source
   writes, so a netlist, which writes each of its cells, has no limit of its own; the one past it is refused with one error
   ("more than 131600 instances in the design's hierarchy, at t.a.b").
-- **A built-in function called without an argument it needs** (#11414), `to_unsigned(3)`, `$clog2()`, one given as `open`, is an
+- **A built-in function called without an argument it needs** (#11414), `to_unsigned(3)`, `$clog2()`, one given as `open`, an attribute's (`integer'image`) too, is an
   error at the call: "missing argument 2 in call to 'to_unsigned'". A Verilog number wider than 16 777 216 bits
   (`1000000000'd1`) is an error at the number, a port declared in a SystemVerilog package one at the port ("a package has no
   ports: they are declared in a module"), and a character that is no std_logic value in a constant, `(others => '2')`, is
-  said so ("'2' is not a std_logic value"). A power is worked out at its result's width.
+  said so ("'2' is not a std_logic value"). In VHDL a function's `return;` with no value is an error ("a return of function 'f'
+  has no value"), and a procedure's with one ("procedure 'p' returns no value"). A mistake in a function's body is told
+  whether it is called with constants, with signals or with both. A power is worked out at its result's width.
 - **Calls and constants** (#9055, #8665): a call whose function is pure (it reads and writes no signal, delays and
   waits for nothing, and calls no system task, no class's operation and no impure function) and whose arguments are
   constants is worked out once, at elaboration; any other runs each time it is called. A Verilog subprogram's body is

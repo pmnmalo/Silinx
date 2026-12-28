@@ -81,7 +81,7 @@ export function bindTextio(E, name, rawArgs, loc) {
 }
 
 // the argument i of a call of a built-in one, which has to be there (#11414: to_unsigned(3), $clog2(), an `open`)
-function given(args, i, name, loc) {
+export function given(args, i, name, loc) {
   if (args[i] == null) throw new ElabError(`missing argument ${i + 1} in call to '${name}'`, loc);
   return args[i];
 }
@@ -565,7 +565,11 @@ export function boundFunction(entry, args, loc, sigActuals = null, exact = false
   } else if (!exact) {
     return bindSubprogram(entry, args, key, sigActuals, null);
   }
-  if (!consts.size) return entry.cache.get(key);
+  if (!consts.size) {
+    // (bound with constants alone until now, its body in error without them: bound again, its own errors told, #11414)
+    const fn = entry.cache.get(key);
+    return fn?.needsConsts ? bindSubprogram(entry, args, key, sigActuals, null) : fn;
+  }
   const ckey = key + '|' + [...consts].map(([k, v]) => `${k}=${V.toDec(v, true)}`).join(',');
   if (!sigActuals && entry.cache.has(ckey)) {
     const fn = entry.cache.get(ckey);

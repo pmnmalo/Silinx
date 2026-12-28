@@ -205,7 +205,7 @@ export const stmtMethods = {
       if (t.t === 'id' && ((this.typeNames.has(t.v) && this.is('#', this.peek()) && this.is('(', this.peek(2))) || this.callThenDot())) {
         const e = this.expr(), at = this.tok;
         this.expect(';');
-        if (e.op !== 'call') this.error('expected a call', at);
+        if (e.op !== 'call') { this.error('expected a call', at); return { kind: 'null' }; }
         return { kind: 'call', name: e.name, args: e.args, ...(e.recv ? { recv: e.recv } : {}), ...(e.spec ? { spec: e.spec } : {}) };
       }
       if (t.t === 'id' && (this.endsCall(this.i + 1) || (this.peek().v === '(' && this.isTaskCall()) || ((this.peek().v === '.' || this.peek().v === '[' || this.peek().v === '::') && this.isHierTaskCall()))) {   // (q[i].m(…): a class's method, #8804)
@@ -214,7 +214,7 @@ export const stmtMethods = {
           this.i = at;
           const e = this.expr(), end = this.tok;
           this.expect(';');
-          if (e.op !== 'call' || !e.recv) this.error('expected a call', end);
+          if (e.op !== 'call' || !e.recv) { this.error('expected a call', end); return { kind: 'null' }; }   // (r[0]; #11414)
           return { kind: 'call', name: e.name, args: e.args, recv: e.recv };
         }
         if (this.accept('(')) args.push(...this.callArgs());
