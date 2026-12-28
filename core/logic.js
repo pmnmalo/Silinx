@@ -33,7 +33,8 @@ export { gateForm, schematicErrors, schematicFromTable } from './logic-sch.js';
 export { FORM_NAMES, formName, formOf, setOutputLogic, solutionOf } from './logic-choice.js';
 
 const TT_VERSION = 1;
-export const MAX_INPUTS = 16;         // a table's inputs (the editor's, a module's: 2^16 rows, #3939); outputs: any number
+export const MAX_INPUTS = 16;         // a table's inputs (the editor's, a module's: 2^16 rows, #3939); outputs: any number, within MAX_VALUES
+export const MAX_VALUES = 2 ** 21;    // a table's values in all, outputs × 2^inputs: 32 outputs of 16 inputs (its HDL took all the memory, #11424)
 export const MAX_EDIT_INPUTS = MAX_INPUTS, MAX_KMAP_INPUTS = 6;   // (Karnaugh maps: 1 to 6; more, Quine-McCluskey's)
 
 export class LogicError extends Error {
@@ -599,6 +600,12 @@ export function normalizeTable(d) {
   return normalizeChoices(doc);   // (each output's form and minimal solution, #2950, #2951)
 }
 
+/** Why a table of so many inputs and outputs is refused, or null: more values than MAX_VALUES (#11424). */
+export const valuesError = (nIn, nOut) => {
+  const n = nOut * 2 ** nIn;
+  return n > MAX_VALUES ? `the truth table has ${n} values (outputs × 2^inputs), more than the limit of ${MAX_VALUES}` : null;
+};
+
 /** Problems of a table document: [{ severity: 'error' | 'warning', message }] (names, sizes; a warning: a
  *  name that is a reserved word in another letter case or of SystemVerilog, #679). */
 export function validateTable(doc, { maxInputs = MAX_INPUTS } = {}) {
@@ -608,6 +615,8 @@ export function validateTable(doc, { maxInputs = MAX_INPUTS } = {}) {
   else if (reservedWarning(doc.name)) errs.push({ severity: 'warning', message: reservedWarning(doc.name) });
   if (doc.inputs.length < 1 || doc.inputs.length > maxInputs) e(`a truth table has 1 to ${maxInputs} inputs`);
   if (doc.outputs.length < 1) e('a truth table has at least 1 output');
+  const many = valuesError(doc.inputs.length, doc.outputs.length);
+  if (many) e(many);
   const seen = new Set([doc.name.toLowerCase()]);
   for (const v of [...doc.inputs, ...doc.outputs]) {
     if (!NAME_RE.test(v) || /__|_$/.test(v) || RESERVED.has(v.toLowerCase())) e(`'${v}' is not a valid name (a letter, then letters, digits and single _; not a VHDL/Verilog keyword)`);
@@ -676,6 +685,8 @@ export function shapeTable(docIn, inputs, outputs) {
   const doc = normalizeTable(docIn);
   if (inputs.length < 1 || inputs.length > MAX_EDIT_INPUTS) throw new LogicError(`1 to ${MAX_EDIT_INPUTS} inputs`);
   if (outputs.length < 1) throw new LogicError('At least 1 output');
+  const many = valuesError(inputs.length, outputs.length);   // (before its columns are made)
+  if (many) throw new LogicError(many);
   // a new name: not a reserved word of VHDL or Verilog, in any letter case (#679)
   const bad = [...inputs, ...outputs].filter(n => !doc.inputs.includes(n) && !doc.outputs.includes(n)).map(n => reservedError(n)).find(Boolean);
   if (bad) throw new LogicError(`${bad}: choose another name.`);
@@ -818,7 +829,7 @@ export function dontCaresInHdl(text) {
  * Truth table of a combinational module of the project, by exhaustive simulation of the elaborated
  * module. sources: [{ path, text, lang? }]. Vector ports give one input/output per bit (a(1) -> a_1).
  * Throws when the module is sequential (clocked processes or latches), has more than `maxInputs`
- * input bits, or ports of other types. Any number of output bits.
+ * input bits, more values in all than MAX_VALUES, or ports of other types.
  * Returns { name, inputs, outputs, table, lang, warnings }.
  */
 export function truthTableFromModule(sources, moduleName, { maxInputs = MAX_INPUTS } = {}) {
@@ -845,6 +856,8 @@ export function truthTableFromModule(sources, moduleName, { maxInputs = MAX_INPU
   if (!nIn) throw new Error(`'${moduleName}' has no inputs`);
   if (nIn > maxInputs) throw new Error(`'${moduleName}' has ${nIn} input bits: a truth table takes at most ${maxInputs}`);
   if (!nOut) throw new Error(`'${moduleName}' has no outputs`);
+  const many = valuesError(nIn, nOut);   // (before it is simulated)
+  if (many) throw new Error(`'${moduleName}': ${many}`);
   const bitNames = p => {
     if (!p.bus) return [p.name];
     const idx = p.desc ? Array.from({ length: p.width }, (_, i) => p.left - i) : Array.from({ length: p.width }, (_, i) => p.left + i);

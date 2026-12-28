@@ -6,7 +6,7 @@ import * as L from '../core/logic.js';
 import assert from 'node:assert/strict';
 import {
   parseExpr, formatExpr, exprVars, exprColumn, canonical, canonicalAsts, minimize, minimalAst, gateCount, primeImplicants,
-  cubeMinterms, kmapLayout, kmapRects, KMAP_ORDERS, gray, newTable, normalizeTable, validateTable, reshapeTable, analyzeOutput,
+  cubeMinterms, kmapLayout, kmapRects, KMAP_ORDERS, gray, newTable, normalizeTable, validateTable, reshapeTable, shapeTable, analyzeOutput,
   generateTableHdl, dontCaresInHdl, truthTableFromModule, schematicFromTable, schematicErrors, LogicError,
   minimizeXor, exprCost, MAX_XOR_INPUTS, gateForm, outputForm, FORMS,
 } from '../core/logic.js';
@@ -602,7 +602,7 @@ const SIX = () => ({ ...newTable('six', ['a', 'b', 'c'], ['y0', 'y1', 'y2', 'y3'
 test('tables of more than 4 outputs: validated, saved and loaded, reshaped, K-map and SOP of each output (#176)', () => {
   const doc = normalizeTable(SIX());
   assert.deepEqual(validateTable(doc), []);
-  // 40 outputs: no limit
+  // 40 outputs: no limit of their own
   const wide = newTable('wide', ['a', 'b'], Array.from({ length: 40 }, (_, i) => `o${i}`));
   assert.deepEqual(validateTable(normalizeTable(wide)), []);
   assert.deepEqual(validateTable({ ...doc, outputs: [] }).map(e => e.message), ['a truth table has at least 1 output']);
@@ -1096,4 +1096,25 @@ test('the schematic of a table is drawn in its HDL logic form (#694): the same g
   assert.deepEqual(schematicFromTable(nd).symbols.map(s => s.type).sort(), ['nand2', 'nand2']);
   // the form given overrides the table's (/c an inverted input of the OR, #3786)
   assert.deepEqual(schematicFromTable(nd, { form: 'sop' }).symbols.map(s => s.type).sort(), ['and2', 'or2b1']);
+});
+
+test('#11424 a table of more than 2^21 values in all: read, with its error, no HDL made of it; a change that makes one refused', async () => {
+  const names = (c, n) => Array.from({ length: n }, (_, i) => `${c}${i}`);
+  const table = (nIn, nOut) => ({ version: 1, name: 'big', inputs: names('a', nIn), outputs: names('o', nOut), table: {}, exprs: {}, form: 'sop', lang: 'vhdl' });
+  const said = (nIn, nOut) => validateTable(normalizeTable(table(nIn, nOut))).map(e => e.message);
+  const over = n => `the truth table has ${n} values (outputs × 2^inputs), more than the limit of 2097152`;
+  // (at the limit, and one output past it)
+  assert.deepEqual(said(16, 32), []);
+  assert.deepEqual(said(16, 33), [over(33 * 65536)]);
+  assert.deepEqual(said(10, 2048), []);
+  assert.deepEqual(said(10, 2049), [over(2049 * 1024)]);
+  // its HDL, asked for by every flow: the error at once, where 1000 outputs took all the memory
+  const { viewHdl } = await import('../core/view-hdl.js');
+  const v = viewHdl('src/big.bool.json', JSON.stringify(table(16, 1000)));
+  assert.deepEqual(v.errors, [`src/big.bool.json: ${over(65536000)}`]);
+  // the editor's boxes and the MCP's set_output_logic
+  assert.throws(() => shapeTable(table(2, 1), names('a', 16), names('o', 33)), { message: over(33 * 65536) });
+  // Algebra from Module: before its simulation
+  const text = 'module big(input [15:0] a, output [39:0] y);\n  assign y = {24\'d0, a};\nendmodule\n';
+  assert.throws(() => truthTableFromModule([{ path: 'big.v', lang: 'verilog', text }], 'big'), { message: `'big': ${over(40 * 65536)}` });
 });

@@ -82,6 +82,7 @@ export const TT_PT = {
 export const TT_PT_PATTERNS = [
   [/^Input names \(1 to (\d+)\), separated by commas or spaces; the first is the most significant bit of a row$/, 'Nomes das entradas (1 a $1), separados por vírgulas ou espaços; a primeira é o bit mais significativo de cada linha'],   // (#3939)
   [/^1 to (\d+) inputs$/, '1 a $1 entradas'],
+  [/^(?:'(.*)': )?the truth table has (\d+) values \(outputs × 2\^inputs\), more than the limit of (\d+)$/, (m, mod, n, max) => `${mod ? `'${mod}': ` : ''}a tabela de verdade tem ${n} valores (saídas × 2^entradas), mais do que o limite de ${max}`],   // (#11424)
   [/^Combinational module \(at most (\d+) input bits\): its truth table is computed by simulating every input combination\.$/, 'Módulo combinatório (no máximo $1 bits de entrada): a tabela de verdade é calculada simulando todas as combinações das entradas.'],   // (#4117)
   // the table's notation in its ⋮ menu (a notation's name: the Settings', i18n.js; #3939)
   [/^(Electronics \/ Engineering|Text only|Logic \/ Set theory|VHDL|Verilog): (.+)$/, (m, n, ex) => `${{ 'Electronics / Engineering': 'Eletrónica / Engenharia', 'Text only': 'Só texto', 'Logic / Set theory': 'Lógica / Teoria de conjuntos' }[n] || n}: ${ex}`],
