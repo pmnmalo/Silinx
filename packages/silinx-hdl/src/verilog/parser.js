@@ -260,6 +260,12 @@ class Parser {
     this.portExprDecls = new Map(); this.portNames = new Map();   // (a package has no ports: none of a module before it)
     while (!this.isWord('endpackage') && this.tok.t !== 'eof') {
       if (this.isWord('import') && !this.isDpiImport()) { this.importDecl(pkg.uses); continue; }   // (import "DPI-C": a package's C function, #9140)
+      if (this.isAny('input', 'output', 'inout')) {   // (#11414)
+        this.error('a package has no ports: they are declared in a module');
+        while (!this.is(';') && !this.isWord('endpackage') && this.tok.t !== 'eof') this.next();
+        this.accept(';');
+        continue;
+      }
       this.moduleItem(items, pkg.decls, false);
     }
     this.expectWord('endpackage');

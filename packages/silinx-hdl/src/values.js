@@ -144,7 +144,10 @@ export function pow(a, b, w, s) {
     if (base === -1n && s) return mk(w, BigInt.asUintN(w, e % 2n === 0n ? 1n : -1n), 0n, s);
     return mk(w, 0n, 0n, s);
   }
-  return mk(w, BigInt.asUintN(w, toBig(resize(a, w, s)) ** e), 0n, s);
+  // (by squaring, each product kept to the result's width: 2**(2**30) is a number of 2**30 bits, #11414)
+  let r = 1n, b2 = BigInt.asUintN(w, toBig(resize(a, w, s)));
+  for (let k = e; k > 0n && r !== 0n; k >>= 1n) { if (k & 1n) r = BigInt.asUintN(w, r * b2); if (k > 1n) b2 = BigInt.asUintN(w, b2 * b2); }
+  return mk(w, BigInt.asUintN(w, r), 0n, s);
 }
 export function neg(a, w, s) { return sub(mk(w, 0n, 0n, s), a, w, s); }
 

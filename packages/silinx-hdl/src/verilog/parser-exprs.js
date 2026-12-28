@@ -2,7 +2,7 @@
 // unary ones, primaries (literals, names, concatenations, calls, the conditional operator) and their postfixes.
 import { BIN_PREC, SYS_NOARG, Sync, UNARY } from './parser-defs.js';
 import { basedToBits } from './lexer.js';
-import { MAX_NESTING, NESTING_MESSAGE } from '../util.js';
+import { MAX_BITS, MAX_NESTING, NESTING_MESSAGE, widthMessage } from '../util.js';
 
 const bin = (o, a, b) => ({ op: 'binary', o, a, b });
 const SYS_TYPE_WORDS = new Set(['byte', 'shortint', 'int', 'longint', 'bit', 'logic', 'reg', 'integer', 'time', 'real', 'realtime', 'shortreal', 'string']);
@@ -109,6 +109,10 @@ export const exprMethods = {
       } while (this.accept(','));
       this.expect('}');
       return { op: 'pattern', items };
+    }
+    if (t.t === 'based' && t.size > MAX_BITS) {   // (its bits would be written out one by one, #11414)
+      this.next(); this.error(widthMessage('the number', t.size), t);
+      return { op: 'lit', bits: '0', signed: t.signed, sized: false };
     }
     if (t.t === 'based') { this.next(); const { bits, sized } = basedToBits(t); return { op: 'lit', bits, signed: t.signed, sized }; }
     if (t.t === 'fill') { this.next(); return { op: 'fill', bit: t.v }; }

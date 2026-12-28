@@ -9,7 +9,7 @@
 // Bound statements: blk asg if case for forrange while repeat forever exit next ret null delay event wait task sys report assert
 import * as V from './values.js';
 import { walk } from './bound-walk.js';
-import { MAX_BITS, MAX_ELEMENTS, walkItems, widthMessage } from './util.js';
+import { MAX_BITS, MAX_ELEMENTS, constMessage, walkItems, widthMessage } from './util.js';
 import { evalE, newBudget, runSync, exec, strToVal } from './interp.js';
 import { addArchitecture, configurationErrors, usedArchitectures } from './architectures.js';
 import { purityErrors } from './vhdl/purity.js';
@@ -734,7 +734,7 @@ export function constOf(E, n, loc) {
   if (n.k === 'c') return n.val;
   if (!isConstNode(n)) throw new ElabError('expression is not constant', loc);
   try { return evalE(n, constCtx()); }
-  catch (e) { throw e.budget ? budgetError(e, loc) : new ElabError(e.message, loc); }
+  catch (e) { throw e.budget ? budgetError(e, loc) : new ElabError(constMessage(e, n), loc); }
 }
 
 // (a node's own answer: true or false, or the nodes it depends on)
