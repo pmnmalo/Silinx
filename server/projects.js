@@ -32,6 +32,8 @@ import { noteWritten, noteRemoved, noteMoving } from './own-writes.js';
 import { UNRECORDED } from '../core/trust.js';
 import * as trustStore from './trust-store.js';
 import * as backupStore from './backup-store.js';
+import { noted, notedRenames, noteRename, forgetRename, sayAtOpening } from './change-note.js';
+import { projectRenameFinished, projectRenameTakenBack } from '../core/change-note.js';
 import { parseDescription, damagedMessage, damagedText, readDescription } from '../core/project-json.js';
 import { currentWorkspace, refuseUserWorkspaceInTests } from './workspace-folder.js';
 
@@ -123,7 +125,9 @@ const STATS = 32;   // (the file-system calls waiting at once)
 export async function listProjects() {
   const ws = workspaceDir();
   await fs.mkdir(ws, { recursive: true });
-  if (!renaming) await trustStore.prune(ws);   // (the records of folders deleted outside Silinx, #6931; none while one moves)
+  await settleRenames().catch(() => {});   // (one that a stop left halfway, #11407: before the records of folders gone go)
+  // (the records of folders deleted outside Silinx, #6931; none while one moves, in this process or another)
+  if (!renaming && !notedRenames(trustStore.folderKey(ws)).length) await trustStore.prune(ws);
   // (a folder whose name is no project's is none, whatever it holds: no route opens it, #3522)
   const ents = (await fs.readdir(ws, { withFileTypes: true })).filter(ent => ent.isDirectory() && !ent.name.startsWith('.') && NAME_RE.test(ent.name));
   // (the projects looked at a few at a time, #4775)
@@ -257,6 +261,7 @@ async function requireWritable(name, rel = null) {
 // writeFile, writeProject… under it, which take it again: they run at once, as the holder's, never wait for it. What
 // the holder started and that runs after it released the lock waits as any other
 const holding = new AsyncLocalStorage();   // -> { key, held, parent }: the locks the current call holds
+const holdsAny = () => { for (let h = holding.getStore(); h; h = h.parent) if (h.held) return true; return false; };
 const holds = key => { for (let h = holding.getStore(); h; h = h.parent) if (h.key === key && h.held) return true; return false; };
 function withProjectLock(name, fn) {
   name = String(name).toLowerCase();   // case-insensitive file systems: Foo and foo are one folder
@@ -468,8 +473,9 @@ export async function deleteProject(name) {
  *  whole, to be moved back by hand), a new project's or an import's (.new-<name>-<time>) and a clone's
  *  (.silinx-clone-<name>, its time the folder's), a part of one (#11405). Its failures are not the caller's (a file another program holds: left for the next time). */
 export async function emptyTrash(now = Date.now()) {
-  const ws = workspaceDir(), trash = path.join(ws, '.trash');
+  const ws = workspaceDir(), trash = path.join(ws, '.trash'), going = new Set(notedRenames(trustStore.folderKey(ws)).map(r => r.via));
   for (const ent of await fs.readdir(ws).catch(() => [])) {
+    if (going.has(ent)) continue;   // (a rename's still to be finished, #11407)
     const left = /^\.(?:rename-|new-|silinx-(?=clone-))(.+)$/.exec(ent)?.[1];
     if (!left) continue;
     const clone = left.startsWith('clone-') && !ent.startsWith('.new-') && !ent.startsWith('.rename-');
@@ -496,54 +502,111 @@ let renaming = 0;   // (this process's renames under way: a folder moved before 
 /** fn() run with a project's folder moving: its trust record, made or moved apart from it, is not taken for one of a folder
  *  that is gone. */
 export async function whileMoving(fn) { renaming++; try { return await fn(); } finally { renaming--; } }
-export async function renameProject(from, to) {
+/** `after(from, to)`: what else follows the project's name (server/project-rename.js), run last, its answer in `after`. */
+export async function renameProject(from, to, { after = null } = {}) {
+  await settleRenames().catch(() => {});
   const dir = projectDir(from);
   if (!await exists(dir) || !await exists(await projectFile(dir))) throw new HttpError(404, `project '${from}' not found`);
-  const problem = renameProblem(from, to, await fs.readdir(workspaceDir()).catch(() => []));
+  const names = await fs.readdir(workspaceDir()).catch(() => []), problem = renameProblem(from, to, names);
   if (problem) throw new HttpError(problem.status, problem.message);
   const dst = projectDir(to), caseOnly = from.toLowerCase() === to.toLowerCase();
   const key = trustStore.folderKey(dir);   // (#4735: its trust record, moved last)
-  const run = async () => {
+  return withProjectLocks([from, to], async () => {
     await requireProject(from);   // (deleted or renamed meanwhile)
     if (!caseOnly && await exists(dst)) throw new HttpError(409, `a project named '${to}' already exists: choose another name`);
-    const undo = [];
-    renaming++;
-    // (each undone step named by its place in the workspace, for a failure to undo it, #4760)
-    const rel = p => path.relative(workspaceDir(), p).split(path.sep).join('/');
-    const back = (a, b) => RENAME_TESTING.failUndo ? Promise.reject(Object.assign(new Error('undo failed (test)'), { code: 'EPERM' })) : renameOver(b, a);
-    const move = async (a, b) => { await renameOver(a, b); undo.unshift({ what: `${rel(b)} → ${rel(a)}`, run: () => back(a, b) }); };
-    const failAt = at => { if (RENAME_TESTING.failAt === at) throw new Error('rename failed (test)'); };
+    // (noted first, #11407: a server stopped on the way leaves it to be finished, settleRenames)
+    const note = { ws: trustStore.folderKey(workspaceDir()), from: names.includes(from) ? from : names.find(n => n.toLowerCase() === from.toLowerCase()) ?? from, to,
+      via: caseOnly ? `.rename-${to}-${Date.now()}` : null, ...await folderMarks(dir), key };
+    await noteRename(note);
     try {
-      if (caseOnly) {
-        const tmp = path.join(workspaceDir(), `.rename-${to}-${Date.now()}`);
-        await move(dir, tmp);
-        await move(tmp, dst);
-      } else await move(dir, dst);
-      failAt('moved');
-      const [mark, newMark] = [trustMarks(dir)[1], trustMarks(dst)[1]];
-      if (await exists(mark)) await move(mark, newMark);
-      failAt('mark');
-      for (const f of await fs.readdir(dst)) {
-        const n = renamedFile(f, from, to);
-        if (n && !await exists(path.join(dst, n))) await move(path.join(dst, f), path.join(dst, n));
+      await moveProject({ ...note, from }, 'start');
+      const more = await after?.(from, to);
+      await forgetRename(note);
+      return { name: to, ...(more && { after: more }) };
+    } catch (e) { if (!e.halfway) await forgetRename(note); throw e; }
+  });
+}
+// a project's folder known again under another name: its number on the disk, and its project's id
+async function folderMarks(dir) {
+  let id = null;
+  try { id = parseDescription(await fs.readFile(path.join(dir, PROJECT_FILE), 'utf8'), { migrate: false })?.id; } catch { /* damaged: none */ }
+  return { ino: String((await fs.stat(dir, { bigint: true })).ino), id: typeof id === 'string' ? id : null };
+}
+
+/** The projects' renames that a stop left halfway finished, or taken back when one of their steps fails (#11407): each told
+ *  when its project opens (server/change-note.js). One whose folder is under its old name was not begun; one whose new name
+ *  is another folder's is none: its note goes, and no trust with it. Not inside a project's lock (it takes two). */
+export async function settleRenames() {
+  const ws = trustStore.folderKey(workspaceDir());
+  if (holdsAny()) return;
+  for (const { from, to } of notedRenames(ws)) await withProjectLocks([from, to], async () => {
+    const r = notedRenames(ws).find(x => x.from === from && x.to === to);   // (one under way when it was looked at: done now)
+    if (!r) return;
+    const names = await fs.readdir(workspaceDir()).catch(() => []);
+    const at = names.includes(from) ? null : names.includes(to) ? 'moved' : r.via && names.includes(r.via) ? 'hidden' : null;
+    const now = at && await folderMarks(at === 'moved' ? projectDir(to) : path.join(workspaceDir(), r.via)).catch(() => null);
+    if (now && now.ino === r.ino && now.id === r.id) {
+      try {
+        if (await moveProject(r, at)) sayAtOpening(to, projectRenameFinished(from, to));
+        // (as server/project-rename.js: nothing where there is no record of the old name)
+        await (await import('./git-github.js')).moveGithubMeta(from, to).catch(() => {});
+        await (await import('./mcp-clones.js')).moveMcpClone(from, to);
+      } catch (e) {
+        if (e.halfway) throw e;   // (its note stays)
+        sayAtOpening(from, projectRenameTakenBack(from, to, e.code || e.message));
       }
-      failAt('files');
-      const file = path.join(dst, PROJECT_FILE), text = await fs.readFile(file, 'utf8');
-      await writeAtomic(file, JSON.stringify({ ...parseDescription(text, { migrate: false }), name: to }, null, 2) + '\n');   // (its name only: migrated on its next save, #5907)
-      undo.unshift({ what: `${rel(file)}'s name`, run: () => writeAtomic(file, text) });
-      failAt('json');
+    }
+    await forgetRename(r);
+  });
+}
+
+// the project's folder and all that goes by its name moved, under both names' locks; `at`: where its folder is, 'start' under
+// its old name, 'hidden' under a change of case's hidden one, 'moved' under its new one (a rename that a stop left, #11407:
+// each step done if it was not) -> whether anything was done. A failure moves all of it back, else its error is `halfway`
+async function moveProject({ from, to, via, key }, at) {
+  const dir = projectDir(from), dst = projectDir(to), undo = [], tmp = via && path.join(workspaceDir(), via);
+  let did = false;
+  renaming++;
+  // (each undone step named by its place in the workspace, for a failure to undo it, #4760)
+  const rel = p => path.relative(workspaceDir(), p).split(path.sep).join('/');
+  const back = (a, b) => RENAME_TESTING.failUndo ? Promise.reject(Object.assign(new Error('undo failed (test)'), { code: 'EPERM' })) : renameOver(b, a);
+  const undone = (a, b) => undo.unshift({ what: `${rel(b)} → ${rel(a)}`, run: () => back(a, b) });
+  const move = async (a, b) => { await renameOver(a, b); did = true; undone(a, b); };
+  const failAt = at => { if (RENAME_TESTING.failAt === at) throw new Error('rename failed (test)'); };
+  try {
+    if (at === 'moved') undone(dir, dst);
+    else if (at === 'hidden') { undone(dir, tmp); await move(tmp, dst); }
+    else if (tmp) { await move(dir, tmp); await move(tmp, dst); } else await move(dir, dst);
+    failAt('moved');
+    const [mark, newMark] = [trustMarks(dir)[1], trustMarks(dst)[1]];
+    if (await exists(mark)) await move(mark, newMark); else if (at !== 'start' && await exists(newMark)) undone(mark, newMark);
+    failAt('mark');
+    for (const f of await fs.readdir(dst)) {
+      const n = renamedFile(f, from, to), was = at === 'start' ? null : renamedFile(f, to, from);
+      if (n && n !== f && !await exists(path.join(dst, n))) await move(path.join(dst, f), path.join(dst, n));
+      else if (was && was !== f) undone(path.join(dst, was), path.join(dst, f));
+    }
+    failAt('files');
+    const file = path.join(dst, PROJECT_FILE), text = await fs.readFile(file, 'utf8'), pj = parseDescription(text, { migrate: false });
+    const named = n => writeAtomic(file, JSON.stringify({ ...pj, name: n }, null, 2) + '\n');   // (its name only: migrated on its next save, #5907)
+    if (at === 'start' || pj.name !== to) { await named(to); did = true; }
+    undo.unshift({ what: `${rel(file)}'s name`, run: () => (at === 'start' ? writeAtomic(file, text) : named(from)) });
+    failAt('json');
+    if (trustStore.hasKey(key)) {
       await trustStore.move(key, dst);
-      await backupStore.move(key, dst);   // (#4971)
-    } catch (e) {
-      // (an undo that failed said, with what it left, never swallowed, #4760: its file system's code, not its paths)
-      const left = [];
-      for (const u of undo) await u.run().catch(x => left.push(`${u.what} (${x.code || 'failed'})`));
-      if (left.length) throw new HttpError(500, `could not rename the project '${from}' to '${to}' (${e.status ? e.message : e.code || e.message}), and putting it back failed too: ${left.join(', ')}. Look at the workspace's folders '${from}' and '${to}'.`);
-      throw e;
-    } finally { renaming--; }
-    return { name: to };
-  };
-  return withProjectLocks([from, to], run);
+      did = true;
+      const now = trustStore.folderKey(dst);
+      undo.push({ what: `${from}'s trust record`, run: () => trustStore.move(now, dir) });   // (last: its folder back)
+    }
+    await backupStore.move(key, dst);   // (#4971)
+    return did;
+  } catch (e) {
+    // (an undo that failed said, with what it left, never swallowed, #4760: its file system's code, not its paths)
+    const left = [];
+    for (const u of undo) await u.run().catch(x => left.push(`${u.what} (${x.code || 'failed'})`));
+    if (left.length) throw Object.assign(new HttpError(500, `could not rename the project '${from}' to '${to}' (${e.status ? e.message : e.code || e.message}), and putting it back failed too: ${left.join(', ')}. Look at the workspace's folders '${from}' and '${to}'.`), { halfway: true });
+    throw e;
+  } finally { renaming--; }
 }
 
 // project-relative path normalised to forward slashes, without './' or a trailing '/'
@@ -698,7 +761,7 @@ export async function renameFile(name, from, to, { checkName = true, kept = fals
     await requireProject(name);   // (deleted or renamed meanwhile: its folder never made again, #4755)
     await requireWritable(name, fromKey);
     // (core/project-move.js, as the browser edition's)
-    return renameIn({
+    return noted(name, note => renameIn({
       fail,
       kind: kindIn(dir),
       hiddenInside: () => hiddenInside(dir, src),
@@ -706,6 +769,7 @@ export async function renameFile(name, from, to, { checkName = true, kept = fals
       move: async a => {
         const [was, now] = a === fromKey ? [src, dst] : [dst, src];   // (or back)
         try {
+          if (a === fromKey) await note({ op: 'rename', from: fromKey, to: toKey });   // (#11406)
           await fs.mkdir(path.dirname(now), { recursive: true });
           await noteMoving(was, now);
           await renameOver(was, now);
@@ -713,7 +777,7 @@ export async function renameFile(name, from, to, { checkName = true, kept = fals
       },
       project: () => readProject(name),
       save: pj => writeProjectUnlocked(name, pj, { kept }),
-    }, fromKey, toKey, { from, to });
+    }, fromKey, toKey, { from, to }));
   });
 }
 
@@ -734,15 +798,17 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
     // (core/project-move.js, as the browser edition's)
     const there = () => fs.lstat(full).then(() => true, () => false);
     let aside = null;   // (where it is in the trash, there for good or until its description is saved, #9761)
-    return deleteIn({
+    return noted(name, note => deleteIn({
       fail, there,
       hiddenInside: () => hiddenInside(dir, full),
       text: () => fs.readFile(full, 'utf8').catch(() => null),
       remove: async () => {
         noteRemoved(full);
         try {
-          if (await there()) aside = await toTrash(dir, full, key);
-          else {
+          if (await there()) {
+            await note({ op: 'delete', path: key });   // (#11406)
+            aside = await toTrash(dir, full, key);
+          } else {
             // (inside a file: refused here, `force` passing over it on Windows, whose error is ENOENT, #10652)
             const file = await fileOnTheWay(dir, full);
             if (file) fail(400, `'${file}' is a file, not a folder`);
@@ -761,7 +827,7 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
       },
       // (one that stays there goes with the trash's old ones)
       removed: () => (trash || !aside ? null : fs.rm(asideRoot(aside), { recursive: true, force: true }).catch(() => {})),
-    }, name, key, { trash, mustExist, asked: rel });
+    }, name, key, { trash, mustExist, asked: rel }));
   });
   changed(name);
   return { trashed };

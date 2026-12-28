@@ -1,0 +1,130 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The note of a change that takes several steps on the disk (#11406, #11407): written before the first one, removed after
+// the last, so that a server stopped in between leaves it, and the change is finished, or taken back, the next time.
+//   A file or a folder of a project renamed, moved or deleted: .silinx/change.json in the project,
+//     { version: 1, op: 'rename', from, to } or { version: 1, op: 'delete', path }
+//     settled when the project opens (server/bench-migrate.js migrateOnOpen, the MCP's too) or before its next such change.
+//     It changes the project's description only: what a note names is never moved nor deleted because of it, but a rename
+//     whose description cannot be saved, moved back.
+//   A project renamed: project-renames.json in the configuration folder, out of the workspace as the trust records are (a
+//     folder put in the workspace can bring no such note), { version: 1, renames: [{ ws, from, to, via, ino, id, key }] }:
+//     the workspace, both names, the hidden folder a change of case goes through, the folder's own number on the disk, the
+//     project's id and its trust record's key; settled when the projects are listed or one opens (server/projects.js
+//     settleRenames).
+// Not written (a full disk, a link at its place): the change is made all the same, as before it.
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import * as P from './projects.js';
+import { configRecords } from './config-records.js';
+import { readOwn, removeOwn, writeOwn } from './own-files.js';
+import { renameEntries, deleteEntries } from '../core/project-entries.js';
+import { NOTHING } from '../core/take-back.js';
+import { changeFinished, changeTakenBack } from '../core/change-note.js';
+
+const FILE = '.silinx/change.json';
+
+/** The note of a file's change written; whether it was. Called under the project's lock. */
+export async function noteChange(name, note) {
+  try { await writeOwn(P.projectDir(name), FILE, `${JSON.stringify({ version: 1, ...note })}\n`); return true; } catch { return false; }
+}
+const clear = name => removeOwn(P.projectDir(name), FILE).catch(() => {});
+
+/** fn(note) run, a file's change under the project's lock: `note({ op, … })` writes its note just before its first step. The
+ *  note removed once it is done, or all taken back; kept when some of it could not be, for the project's next opening. */
+export async function noted(name, fn) {
+  await settleChange(name);   // (one left by a stop: before another takes its place)
+  let written = false;
+  try {
+    const out = await fn(async n => { written = await noteChange(name, n); });
+    if (written) await clear(name);
+    return out;
+  } catch (e) {
+    if (written && String(e?.message).endsWith(NOTHING)) await clear(name);
+    throw e;
+  }
+}
+
+async function readNote(name) {
+  let n;
+  try { n = JSON.parse(await readOwn(P.projectDir(name), FILE, 'utf8')); } catch (e) { return e instanceof SyntaxError ? {} : null; }
+  const text = x => typeof x === 'string' && x !== '';
+  return n?.version === 1 && ((n.op === 'rename' && text(n.from) && text(n.to)) || (n.op === 'delete' && text(n.path))) ? n : {};
+}
+
+// a path of the note, the project's, no hidden one: { full, there: whether it is there, by its very name }, else null
+async function placeOf(dir, rel) {
+  try {
+    const full = P.safeJoin(dir, rel), key = P.relKey(dir, full);
+    P.refuseHidden(dir, rel, full, 'read');
+    if (key !== rel || P.isProjectFile(key)) return null;
+    const names = await fsp.readdir(path.dirname(full)).catch(() => []);
+    return { full, there: names.includes(path.basename(full)) };
+  } catch { return null; }
+}
+
+// the description changed by fn, written when that changes it -> whether it did
+async function described(name, fn) {
+  const pj = await P.readProject(name), was = JSON.stringify(pj);
+  fn(pj);
+  if (JSON.stringify(pj) === was) return false;
+  await P.updateProject(name, now => { fn(now); });
+  return true;
+}
+// (a description half taken back: its names of after, the file under its name of before; none listed twice)
+const backTo = ({ from, to }) => pj => {
+  renameEntries(pj, to, from);
+  pj.files = pj.files.filter((f, i, all) => all.findIndex(x => x.path === f.path) === i);
+};
+
+/** The change of a file that a stop left halfway in the project `name` finished: its description says what is on the disk.
+ *  -> the line that says it, or null (none, or nothing left to do). */
+export async function settleChange(name) {
+  if (!await readNote(name)) return null;
+  return P.lockProject(name, async () => {
+    const n = await readNote(name);   // (one under way when it was looked at: done now)
+    if (!n) return null;
+    let line = null;
+    if (n.op === 'delete') {
+      const at = await placeOf(P.projectDir(name), n.path);
+      if (at && !at.there && await described(name, pj => { deleteEntries(pj, n.path); })) line = changeFinished(name, n);
+    } else if (n.op === 'rename') {
+      const [a, b] = [await placeOf(P.projectDir(name), n.from), await placeOf(P.projectDir(name), n.to)];
+      if (a && b && !a.there && b.there) {
+        try { if (await described(name, pj => { renameEntries(pj, n.from, n.to); })) line = changeFinished(name, n); } catch (e) {
+          await fsp.mkdir(path.dirname(a.full), { recursive: true });
+          await P.renameOver(b.full, a.full);   // (its failure thrown: the note stays, for the next time)
+          line = changeTakenBack(name, n, e.code || e.message);
+        }
+      } else if (a && b && a.there && !b.there) await described(name, backTo(n));
+    }
+    await clear(name);
+    return line;
+  });
+}
+
+// ----- a project's rename
+const records = configRecords('project-renames.json', text => {
+  let j = null;
+  try { j = JSON.parse(text); } catch { /* none known */ }
+  const ok = r => r && ['ws', 'from', 'to', 'key', 'ino'].every(k => typeof r[k] === 'string') && [r.via, r.id].every(x => x === null || typeof x === 'string');
+  return { version: 1, renames: (Array.isArray(j?.renames) ? j.renames : []).filter(ok) };
+});
+const same = (a, b) => ['ws', 'from', 'to', 'ino'].every(k => a[k] === b[k]);
+
+/** The notes of the renames of the workspace `ws` (its real folder). */
+export const notedRenames = ws => records.read().renames.filter(r => r.ws === ws);
+export const noteRename = r => records.change(s => { s.renames = [...s.renames.filter(x => !same(x, r)), r]; }).then(() => true, () => false);
+export const forgetRename = r => records.change(s => { s.renames = s.renames.filter(x => !same(x, r)); }).catch(() => {});
+
+// what the settling of a project's rename says, until that project opens: its name -> [lines]
+const said = new Map();
+export const sayAtOpening = (name, line) => { const k = name.toLowerCase(); said.set(k, [...(said.get(k) ?? []), line]); };
+
+/** What a stop left halfway settled as the project `name` opens: the workspace's renames, then its own note -> the lines
+ *  the console says. */
+export async function settleOnOpen(name) {
+  await P.settleRenames().catch(() => {});
+  const own = await settleChange(name).catch(() => null), k = String(name).toLowerCase(), lines = [...(said.get(k) ?? []), ...(own ? [own] : [])];
+  said.delete(k);
+  return lines;
+}

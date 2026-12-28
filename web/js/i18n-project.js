@@ -9,6 +9,7 @@ import { t } from './i18n.js';
 const counts = (s) => s.replace(/(\d+) source file\(s\)/g, '$1 ficheiro(s) de fonte').replace(/(\d+) other file\(s\)/g, '$1 outro(s) ficheiro(s)')
   .replace(/(\d+) file\(s\)/g, '$1 ficheiro(s)');
 // a part of Rename's line: a module renamed, or a file moved (core/rename-module.js, web/js/rename.js)
+const halfway = (kind, what) => (kind === 'deletion' ? `a eliminação de ${what}` : `a mudança de nome de ${what.replace(' to ', ' para ')}`);
 const renamed = (p) => p.replace(/^module '(.+)' renamed to '(.+)' \((\d+) file\(s\) updated\)$/, "módulo '$1' passou a chamar-se '$2' ($3 ficheiro(s) atualizado(s))");
 
 // the kinds of source a device takes (#7863, core/source-guard.js): a file's kind, a kind of device, the kinds it takes
@@ -76,6 +77,11 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\S+): on its bench now: (.+)\.$/, (_, n, d) => `${n}: na sua bancada agora: ${d === 'no device' ? 'nenhum dispositivo' : d}.`],
   // (its files moved into its device's folder as it opened, #7013: core/device-folder.js deviceFolderLine)
   [/^Project "(.+)": its files moved into its device's folder, (\S+)\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os seus ficheiros foram movidos para a pasta do seu dispositivo, $2/ ($3), guardada antes a sua versão.'],
+  // (a change that a stop left halfway, #11406, #11407: core/change-note.js)
+  [/^Project "([^"]+)": the (rename|deletion) of (.+), stopped halfway, was finished\.$/, (_, p, k, w) => `Projeto "${p}": ${halfway(k, w)}, parada a meio, foi terminada.`],
+  [/^WARNING: Project "([^"]+)": the rename of (.+), stopped halfway, could not be finished \((.+)\): taken back\.$/, (_, p, w, why) => `WARNING: Projeto "${p}": ${halfway('rename', w)}, parada a meio, não pôde ser terminada (${why}): foi desfeita.`],
+  [/^Project "([^"]+)": its rename from "([^"]+)", stopped halfway, was finished\.$/, 'Projeto "$1": a mudança do seu nome, antes "$2", parada a meio, foi terminada.'],
+  [/^WARNING: Project "([^"]+)": its rename to "([^"]+)", stopped halfway, could not be finished \((.+)\): taken back\.$/, 'WARNING: Projeto "$1": a mudança do seu nome para "$2", parada a meio, não pôde ser terminada ($3): foi desfeita.'],
   // (a move that failed, undone, #7925: core/project-open.js moveIntoFolder)
   [/^ERROR: Project "(.+)": its files not moved into its device's folder, (\S+)\/ \((.+)\): left as they were, its version before kept\.$/, 'ERROR: Projeto "$1": os seus ficheiros não foram movidos para a pasta do seu dispositivo, $2/ ($3): ficaram como estavam, guardada antes a sua versão.'],
   [/^ERROR: Project "(.+)": its files not moved into its device's folder, (\S+)\/ \((.+?)\): not all put back, (.+), its version before kept\.$/, 'ERROR: Projeto "$1": os seus ficheiros não foram movidos para a pasta do seu dispositivo, $2/ ($3): nem tudo foi reposto, $4, guardada antes a sua versão.'],

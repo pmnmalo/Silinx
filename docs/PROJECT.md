@@ -1472,6 +1472,26 @@ file renamed in its case alone, which goes through another name, has its name ag
 cannot be removed from the browser's storage is there under its old name only (#9799). When it cannot be taken back, the
 error says which name holds the complete file or project.
 
+**A change that a stop leaves halfway** (#11406, #11407; the local server ended by a crash or by hand, `server/change-note.js`): a
+rename, a move or a deletion moves the file or the folder first and saves the description after, so it is noted before its first step
+and the note removed after its last. A note that is still there is settled the next time, and the console says so ("Project "A": the
+rename of src/a.vhd to src/b.vhd, stopped halfway, was finished."):
+
+* a file's or a folder's: `.silinx/change.json` in the project, `{ "version": 1, "op": "rename", "from", "to" }` or `{ "version": 1,
+  "op": "delete", "path" }`, settled when the project opens (the MCP's tools too) or before its next such change. The file under its
+  new name only, or gone: the description is made to say so; the file still at its place: nothing was done, and the description (its
+  bench's device too) names it as before. When the description cannot be saved, a rename is moved back, with a WARNING. A note deletes
+  no file, and touches none out of the project nor a hidden one; a deleted file is in the workspace's `.trash`.
+* a project's: `project-renames.json` in Silinx's configuration folder, never in the workspace, `{ "version": 1, "renames": [{ "ws",
+  "from", "to", "via", "ino", "id", "key" }] }`: the workspace, the two names, the hidden folder a change of case goes through, the
+  folder's number on the disk, the project's id and the key of its trust record. It is settled when the projects are listed, one opens,
+  or before another is made or renamed: what is not done yet (the folder's name, `silinx.json`'s, the trust record, the back-ups', GitHub's) is
+  done, and when a step fails all of it is taken back, with a WARNING. **A note gives no trust**: it moves the record that
+  the project's old folder has, if it has one, and only to that very folder (its number and its project's id); another folder at the new name, or
+  one at the old name again, ends the note with nothing done.
+
+A note that cannot be written (a full disk) does not stop the change.
+
 **Undo and Redo of the project's commands** (`web/js/history.js`): a command that changes the project is one step. A
 file or a folder it renamed is renamed back by Undo, and again by Redo (#9289), never written again from its text, so
 that its bytes stay as they are; a folder that has got other files since leaves them where they are, and its own go

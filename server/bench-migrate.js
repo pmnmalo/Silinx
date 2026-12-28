@@ -18,8 +18,16 @@ const running = new Map();
  *  [its bench's path], removed: [its document's], refused (why not, or null), moved (a single device's files moved into
  *  its folder: the line that says it, #7013) }, or null (nothing to do). Once at a time. */
 export function migrateOnOpen(P, name) {
-  if (!running.has(name)) running.set(name, migrate(P, name).finally(() => running.delete(name)));
+  if (!running.has(name)) running.set(name, open(P, name).finally(() => running.delete(name)));
   return running.get(name);
+}
+
+// (a change that a stop left halfway finished first, #11406, #11407: said with the opening's other lines)
+async function open(P, name) {
+  const lines = await (await import('./change-note.js')).settleOnOpen(name);
+  if (!lines.length) return migrate(P, name);
+  const m = await migrate(P, name).catch(() => null);
+  return { migrated: [], removed: [], refused: null, ...m, moved: [...lines, ...(m?.moved ? [m.moved] : [])].join('\n') };
 }
 
 async function migrate(P, name) {

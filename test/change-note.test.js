@@ -1,0 +1,205 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A change of several steps that a stop of the local server leaves halfway (#11406, #11407, server/change-note.js): a file
+// and a folder renamed, a file deleted, a project renamed (its case alone too), the process ended (SIGKILL) before each change of the disk,
+// then another server on the same workspace: the project as before or as after, trusted as it was, said when it opens. And what a
+// note cannot do: give a trust, reach a file that is not the project's.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { scratchEnv, POSIX_ONLY } from './server-helpers.js';
+
+let tmp, P, trust, N, open;
+before(async () => {
+  tmp = await scratchEnv('silinx-change-note-');
+  P = await import('../server/projects.js');
+  trust = await import('../server/trust-store.js');
+  N = await import('../server/change-note.js');
+  const { migrateOnOpen } = await import('../server/bench-migrate.js');
+  open = async name => (await migrateOnOpen(P, name))?.moved ?? null;
+});
+after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+
+const CHILD = `
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import { syncBuiltinESMExports } from 'node:module';
+const [server, command, at] = process.argv.slice(1), root = path.dirname(process.env.SILINX_WORKSPACE);
+let armed = false, n = 0;
+const change = p => { if (armed && typeof p === 'string' && path.resolve(p).startsWith(root) && ++n === Number(at)) { process.kill(process.pid, 'SIGKILL'); for (;;); } };
+for (const f of ['writeFile', 'rename', 'mkdir', 'rm', 'unlink', 'rmdir']) { const was = fsp[f]; fsp[f] = async (...a) => { change(a[0]); return was.apply(fsp, a); }; }
+const open = fsp.open;
+fsp.open = async (p, flags = 'r', ...rest) => { if (/[wa+]/.test(flags)) change(p); return open.call(fsp, p, flags, ...rest); };
+syncBuiltinESMExports();
+const P = await import(server + 'projects.js');
+const COMMANDS = {
+  make: () => P.createProject({ name: 'A', template: 'gates-fpga' }),
+  file: async () => { const f = (await P.readProject('A')).files[0].path; await P.renameFile('A', f, f.replace(/[^/]+$/, 'moved.vhd')); },
+  folder: async () => { const f = path.posix.dirname((await P.readProject('A')).files[0].path); await P.renameFile('A', f, path.posix.join(path.posix.dirname(f), 'other')); },
+  remove: async () => P.deleteFile('A', (await P.readProject('A')).files[0].path, { trash: true }),
+  project: () => P.renameProject('A', 'B'),
+  case: () => P.renameProject('A', 'a'),
+  look: async () => {
+    const { migrateOnOpen } = await import(server + 'bench-migrate.js'), out = [];
+    await P.emptyTrash();
+    for (const { name } of await P.listProjects()) {
+      const said = (await migrateOnOpen(P, name))?.moved ?? null, pj = await P.readProject(name);
+      out.push({ name, said, trusted: pj.trusted !== false, missing: (await P.readSources(name)).filter(s => s.missing).map(s => s.path), again: (await migrateOnOpen(P, name))?.moved ?? null });
+    }
+    console.log(JSON.stringify(out));
+  },
+};
+armed = command !== 'look' && command !== 'make';
+await COMMANDS[command]();
+armed = false;
+if (command !== 'look') console.log('done ' + n);
+process.exit(0);
+`;
+const SERVER = new URL('../server/', import.meta.url).href;
+const run = (command, at, c) => new Promise(done => {
+  const e = { ...process.env, SILINX_WORKSPACE: path.join(c, 'ws'), SILINX_CONFIG_DIR: path.join(c, 'cfg') };
+  for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete e[k];
+  execFile(process.execPath, ['--input-type=module', '-e', CHILD, SERVER, command, String(at)], { env: e },
+    (x, out, err) => done(x ? (x.signal === 'SIGKILL' ? 'stopped' : `failed ${err}`) : out.trim()));
+});
+const place = name => { const c = path.join(tmp, name); for (const d of ['ws', 'cfg']) fs.mkdirSync(path.join(c, d), { recursive: true }); return c; };
+// what the workspace shows, the hidden files apart
+const shown = c => {
+  const ws = path.join(c, 'ws');
+  return Object.fromEntries(fs.readdirSync(ws, { recursive: true }).map(String).sort()
+    .filter(f => !f.split(path.sep).some(p => p.startsWith('.')) && fs.statSync(path.join(ws, f)).isFile()).map(f => [f, fs.readFileSync(path.join(ws, f), 'latin1')]));
+};
+
+for (const [command, names, line] of [
+  ['file', ['A', 'A'], /^Project "A": the rename of \S+ to \S+moved\.vhd, stopped halfway, was finished\.$/],
+  ['folder', ['A', 'A'], /^Project "A": the rename of \S+ to \S*other, stopped halfway, was finished\.$/],
+  ['remove', ['A', 'A'], /^Project "A": the deletion of \S+, stopped halfway, was finished\.$/],
+  ['project', ['A', 'B'], /^Project "B": its rename from "A", stopped halfway, was finished\.$/],
+  ['case', ['A', 'a'], /^Project "a": its rename from "A", stopped halfway, was finished\.$/],
+]) test(`the server stopped at each change of the disk: ${command}: the project as before or as after, trusted, its files there; said once`, { skip: POSIX_ONLY, timeout: 300_000 }, async () => {
+  const whole = place(`${command}-0`);
+  assert.match(await run('make', 0, whole), /^done/);
+  const base = place(`${command}-base`), copy = (from, to) => {
+    fs.rmSync(to, { recursive: true, force: true });
+    fs.cpSync(from, to, { recursive: true });
+    const f = path.join(to, 'cfg', 'trusted-projects.json');   // (the records name the folders: the copy's)
+    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replaceAll(`${path.sep}${path.basename(from)}${path.sep}ws`, `${path.sep}${path.basename(to)}${path.sep}ws`));
+  };
+  copy(whole, base);
+  const was = shown(whole), n = Number(/^done (\d+)$/.exec(await run(command, 0, whole))?.[1]);
+  assert.ok(n >= 4, `${n} changes`);
+  const now = shown(whole);
+  assert.deepEqual(JSON.parse(await run('look', 0, whole)), [{ name: names[1], said: null, trusted: true, missing: [], again: null }]);
+  const points = Array.from({ length: n }, (_, i) => i + 1);
+  let finished = 0;
+  await Promise.all([0, 1, 2].map(async () => {
+    for (let k; (k = points.shift());) {
+      const c = path.join(tmp, `${command}-${k}`), what = `stopped before change ${k} of ${n}`;
+      copy(base, c);
+      assert.equal(await run(command, k, c), 'stopped', what);
+      const [p, ...more] = JSON.parse(await run('look', 0, c)), at = JSON.stringify(shown(c));
+      assert.deepEqual([more, p.trusted, p.missing, p.again], [[], true, [], null], what);
+      const done = at === JSON.stringify(now);
+      assert.ok(done || at === JSON.stringify(was), `${what}: neither the project of before nor the one of after`);
+      assert.equal(p.name, names[done ? 1 : 0], what);
+      if (p.said) { finished++; assert.match(p.said, line, what); assert.ok(done, what); }
+      fs.rmSync(c, { recursive: true, force: true });
+    }
+  }));
+  assert.ok(finished > 0, 'one of them finished at the opening');
+});
+
+const ws = () => process.env.SILINX_WORKSPACE;
+const noteOf = name => path.join(ws(), name, '.silinx', 'change.json');
+const put = (name, note) => { fs.mkdirSync(path.dirname(noteOf(name)), { recursive: true }); fs.writeFileSync(noteOf(name), typeof note === 'string' ? note : JSON.stringify(note)); };
+
+test('#11406 a note deletes nothing and reaches no other file: one that says so by hand, damaged, of what is still there', async () => {
+  await P.createProject({ name: 'Hand', template: 'gates-fpga' });
+  fs.writeFileSync(path.join(ws(), 'outside.txt'), 'x');
+  const files = () => fs.readdirSync(ws(), { recursive: true }).map(String).filter(f => !f.endsWith('change.json')).sort(), pj = await P.readProject('Hand'), first = pj.files[0].path;
+  put('Hand', 'x');
+  await open('Hand');
+  const was = files(), text = fs.readFileSync(path.join(ws(), 'Hand', 'silinx.json'), 'utf8');
+  for (const note of ['{', 'null', '[]', {}, { version: 2, op: 'delete', path: first }, { version: 1, op: 'delete', path: first }, { version: 1, op: 'delete', path: '../outside.txt' }, { version: 1, op: 'delete', path: 'silinx.json' },
+    { version: 1, op: 'rename', from: '../gone', to: '../outside.txt' }, { version: 1, op: 'rename', from: first, to: '.silinx/change.json' }, { version: 1, op: 'rename', from: first, to: 7 }]) {
+    put('Hand', note);
+    assert.equal(await open('Hand'), null, JSON.stringify(note));
+    assert.deepEqual([files(), fs.readFileSync(path.join(ws(), 'Hand', 'silinx.json'), 'utf8'), fs.existsSync(noteOf('Hand'))], [was, text, false], JSON.stringify(note));
+  }
+});
+
+test('#11406 a rename whose description cannot be saved at the opening: moved back, a warning; a change done keeps no note', async () => {
+  await P.createProject({ name: 'Back', template: 'gates-fpga' });
+  const from = (await P.readProject('Back')).files[0].path, to = from.replace(/[^/]+$/, 'new.vhd'), at = p => path.join(ws(), 'Back', p);
+  await P.renameFile('Back', from, to);
+  assert.equal(fs.existsSync(noteOf('Back')), false);
+  await P.renameFile('Back', to, from);
+  fs.renameSync(at(from), at(to));
+  put('Back', { version: 1, op: 'rename', from, to });
+  const text = fs.readFileSync(at('silinx.json'), 'utf8');
+  fs.writeFileSync(at('silinx.json'), '<<<<<<< a conflict');   // (no description: nothing is saved over it)
+  const line = (await N.settleOnOpen('Back')).join('\n');
+  assert.match(line, /^WARNING: Project "Back": the rename of \S+ to \S+new\.vhd, stopped halfway, could not be finished \([\s\S]+\): taken back\.$/);
+  assert.deepEqual([fs.existsSync(at(from)), fs.existsSync(at(to)), fs.existsSync(noteOf('Back'))], [true, false, false]);
+  fs.writeFileSync(at('silinx.json'), text);
+  assert.deepEqual((await P.readSources('Back')).filter(s => s.missing), []);
+});
+
+// the state a stop leaves after the folder of `from` moved to `to`: its note, its trust record still the old folder's
+async function halfway(from, to) {
+  const dir = path.join(ws(), from), id = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')).id ?? null;
+  const note = { ws: trust.folderKey(ws()), from, to, via: null, ino: String(fs.statSync(dir, { bigint: true }).ino), id, key: trust.folderKey(dir) };
+  fs.renameSync(dir, path.join(ws(), to));
+  assert.equal(await N.noteRename(note), true);
+  return note;
+}
+
+test('#11407 a note gives no trust: an untrusted project stays so, another folder at the new name gets none, nor one beside the old name again', async () => {
+  await P.createProject({ name: 'Theirs', template: 'gates-fpga', fromOutside: true });
+  await halfway('Theirs', 'Theirs2');
+  await P.listProjects();
+  assert.deepEqual([(await P.readProject('Theirs2')).trusted, trust.isRecorded(path.join(ws(), 'Theirs2'))], [false, false]);
+  // (another folder, the project's own copy, at the new name)
+  await P.createProject({ name: 'Mine', template: 'gates-fpga' });
+  await halfway('Mine', 'Mine2');
+  fs.cpSync(path.join(ws(), 'Mine2'), path.join(ws(), 'copy'), { recursive: true });
+  fs.renameSync(path.join(ws(), 'Mine2'), path.join(tmp, 'away'));
+  fs.renameSync(path.join(ws(), 'copy'), path.join(ws(), 'Mine2'));
+  await P.listProjects();
+  assert.equal((await P.readProject('Mine2')).trusted, false);
+  assert.equal(N.notedRenames(trust.folderKey(ws())).length, 0);
+  // (a folder at the old name again: neither touched)
+  await P.createProject({ name: 'Two', template: 'gates-fpga' });
+  await halfway('Two', 'Two2');
+  fs.cpSync(path.join(ws(), 'Two2'), path.join(ws(), 'Two'), { recursive: true });
+  await P.listProjects();
+  assert.equal((await P.readProject('Two2')).trusted, false);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(ws(), 'Two2', 'silinx.json'), 'utf8')).name, 'Two');
+});
+
+test('#11407 a step that fails at the settling: all taken back, the old name, trusted, a warning', async () => {
+  for (const at of ['mark', 'files', 'json']) {
+    const from = `Old-${at}`, to = `New-${at}`;
+    await P.createProject({ name: from, template: 'gates-fpga' });
+    await halfway(from, to);
+    P.RENAME_TESTING.failAt = at;
+    try { await P.settleRenames(); } finally { P.RENAME_TESTING.failAt = null; }
+    assert.deepEqual([fs.existsSync(path.join(ws(), from)), fs.existsSync(path.join(ws(), to))], [true, false], at);
+    assert.equal(await open(from), `WARNING: Project "${from}": its rename to "${to}", stopped halfway, could not be finished (rename failed (test)): taken back.`);
+    const pj = await P.readProject(from);
+    assert.deepEqual([pj.trusted !== false, JSON.parse(fs.readFileSync(path.join(ws(), from, 'silinx.json'), 'utf8')).name], [true, from], at);
+  }
+});
+
+test('its lines in Portuguese', async () => {
+  const M = await import('../core/change-note.js');
+  // (the module takes the language from localStorage when it loads)
+  Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
+  const { t } = await import('../web/js/i18n.js');
+  assert.equal(t(M.changeFinished('A', { op: 'rename', from: 'src/a.vhd', to: 'src/b.vhd' })), 'Projeto "A": a mudança de nome de src/a.vhd para src/b.vhd, parada a meio, foi terminada.');
+  assert.equal(t(M.changeFinished('A', { op: 'delete', path: 'src/a.vhd' })), 'Projeto "A": a eliminação de src/a.vhd, parada a meio, foi terminada.');
+  assert.equal(t(M.changeTakenBack('A', { op: 'rename', from: 'a.vhd', to: 'b.vhd' }, 'ENOSPC')), 'WARNING: Projeto "A": a mudança de nome de a.vhd para b.vhd, parada a meio, não pôde ser terminada (ENOSPC): foi desfeita.');
+  assert.equal(t(M.projectRenameFinished('A', 'B')), 'Projeto "B": a mudança do seu nome, antes "A", parada a meio, foi terminada.');
+  assert.equal(t(M.projectRenameTakenBack('A', 'B', 'EPERM')), 'WARNING: Projeto "A": a mudança do seu nome para "B", parada a meio, não pôde ser terminada (EPERM): foi desfeita.');
+});
