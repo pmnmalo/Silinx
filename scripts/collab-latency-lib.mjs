@@ -14,7 +14,9 @@
 // The delay's holds are timers, which a platform's clock (Windows' 15.6 ms) or a loaded machine fires late: each case
 // also says how late they fired (`late`, their 95th percentile), so the latency can be told from the delay (#6460), and
 // how many held a sample one after the other (`hops`, their median: the hops it took, counted, not timed, #9479).
-//   measure({ path, rtt, cases, n, pace, timer }) -> { [case]: { n, median, p95, max, late, hops } }   stages() -> { [case]: {…} }
+// A slow machine makes the work itself longer: with `work`, a case also says how long a fixed piece of work that is none of
+// Silinx's took meanwhile (fixedWork), so a bound can follow the machine and not the product (#11451).
+//   measure({ path, rtt, cases, n, pace, timer, work }) -> { [case]: { n, median, p95, max, late, hops, work } }   stages() -> { [case]: {…} }
 import http from 'node:http';
 import { WebSocket } from 'ws';
 import * as Y from 'yjs';
@@ -50,6 +52,21 @@ export function summary(xs, digits = 1) {
   const at = q => s[Math.min(s.length - 1, Math.max(0, Math.ceil(q * s.length) - 1))];
   const r = x => Math.round(x * 10 ** digits) / 10 ** digits;
   return { n: s.length, median: r(at(0.5)), p95: r(at(0.95)), max: r(s[s.length - 1]) };
+}
+
+/** The time (ms) of a fixed piece of work, Node's own and none of Silinx's: half a megabyte of text encoded, encrypted,
+ *  decrypted and decoded, and 33 turns of the event loop (a large file's parts), four times. About 5 ms on a developer's machine. */
+export async function fixedWork() {
+  const text = 'x'.repeat(FILE);
+  fixedWork.key ??= crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const key = await fixedWork.key, iv = new Uint8Array(12);
+  const t0 = now();
+  for (let i = 0; i < 4; i++) {
+    const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
+    new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, c));
+    for (let k = 0; k < 33; k++) await new Promise(r => setImmediate(r));
+  }
+  return now() - t0;
 }
 
 // ---- the delay: `f` held `ms`, by `timer` (setTimeout's; another for the tests); `held` told how late it fired, and from
@@ -237,8 +254,9 @@ const PACED = {
 /** The latency of each case on `path` with `rtt` ms added: { [case]: summary and `late` }. `pace`: PACES' (the page's);
  *  `late`: how late the delay's holds fired meanwhile (ms, their 95th percentile; 0 with no delay); `hops`: how many held a
  *  sample one after the other (their median, hopsOf; not of the paced cases, whose samples overlap). `timer`: the holds'
- *  (setTimeout's; a late one for the tests). */
-export async function measure({ path = 'node', rtt = 0, cases = CASES, n = 30, pace = PACES.now, timer = setTimeout } = {}) {
+ *  (setTimeout's; a late one for the tests). `work`: true adds each case's `work`, fixedWork's median before and after
+ *  each sample (not of the paced cases). */
+export async function measure({ path = 'node', rtt = 0, cases = CASES, n = 30, pace = PACES.now, timer = setTimeout, work = false } = {}) {
   let lates = [], holds = [];
   const p = await pathOf(path, rtt, { timer, held: (x, from, to) => { lates.push(x); holds.push({ from, to }); } });
   const events = new Set();
@@ -255,15 +273,16 @@ export async function measure({ path = 'node', rtt = 0, cases = CASES, n = 30, p
       late();
       if (PACED[c]) { out[c] = { ...summary(await PACED[c](ctx, n, pace, events)), late: late() }; continue; }
       const k = ['paste', 'file'].includes(c) ? Math.max(3, Math.round(n / 5)) : n;
-      const xs = [], hops = [];
+      const xs = [], hops = [], works = work ? [await fixedWork()] : [];
       for (let i = 0; i < k; i++) {
         holds = [];
         const from = now();
         xs.push(await CASE[c](ctx, i));
         hops.push(hopsOf(holds, from, now()));
         await sleep(5);
+        if (work) works.push(await fixedWork());
       }
-      out[c] = { ...summary(xs), late: late(), hops: summary(hops).median };
+      out[c] = { ...summary(xs), late: late(), hops: summary(hops).median, ...(work && { work: summary(works).median }) };
     }
   } finally {
     await ed?.close();
