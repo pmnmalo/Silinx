@@ -8,7 +8,10 @@ import { bitstreamS6, knownPipS6 } from '../packages/silinx-fpga/src/fpga/s6/bit
 import { loadBitDbS6 } from '../packages/silinx-fpga/src/fpga/s6/bitdb-node.js';
 import { placedXdlS6 } from '../packages/silinx-fpga/src/fpga/s6/xdl.js';
 import { checkRoutingS6 } from '../packages/silinx-fpga/src/fpga/s6/route-check.js';
-import { analyzeTimingS6, pathCounts, speedModelS6 } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
+import { CLASSES6, analyzeTimingS6, nodeType, nodeWire, pathCounts, speedModelS6, wireClass6 } from '../packages/silinx-fpga/src/fpga/s6/timing.js';
+import { routeBound } from '../packages/silinx-fpga/src/fpga/s6/route-bound.js';
+import { routingResources } from '../packages/silinx-fpga/src/fpga/s6/route-nets.js';
+import { columnDelay } from '../packages/silinx-fpga/src/fpga/s6/wire-columns.js';
 import { netTree, treePath } from '../packages/silinx-fpga/src/fpga/timing.js';
 import { periodBoundsS6 } from '../packages/silinx-fpga/src/fpga/s6/timing-bounds.js';
 import { parseXdl, writeXdl, evalLut } from '../packages/silinx-fpga/src/xdl.js';
@@ -189,6 +192,42 @@ endmodule`);
   // (what the terms are for: ten times as long, the routes chosen without them are slower than those chosen with them)
   const period = d => analyzeTimingS6(d, device, { model: times(10) }).period;
   assert.ok(period(kept[10].design) < period(x) && period(kept[10].design) < period(plain.design), `${period(x)}; ${period(plain.design)} chosen without the terms, ${period(kept[10].design)} with them`);
+});
+
+test('the routes searched towards their pin (#11467): the design of the search by delay alone, a fifth of the nodes at most; what is left to a pin is never more than what a route takes', { timeout: 600000 }, async () => {
+  // (stopwatch-fpga and vga-fpga: more moved than blinky-fpga's; the two agree connection by connection)
+  for (const example of ['stopwatch-fpga', 'vga-fpga']) {
+    const x = await routed(await s6Example(example, 'nexys3')), all = r => JSON.stringify([writeXdl(r.design), r.moved, r.pins, [...r.before], [...r.after], [...r.delays()]]);
+    const r = fasterPinsS6(x, device, { allow: known }), blind = fasterPinsS6(x, device, { allow: known, blind: true });
+    assert.ok(r.moved > 0, example);
+    assert.equal(all(r), all(blind), example);
+    assert.ok(r.visited > 0 && r.visited < blind.visited / 5, `${example}: ${r.visited} nodes, ${blind.visited} by the delay alone`);
+    // every routed connection, from each of its nodes on: the bound against the delays the search counts
+    const w = speedModelS6(LX16).wires, { general } = routingResources(device), column = columnDelay(device, w);
+    const classOf = n => CLASSES6[wireClass6(nodeWire(device, n)[1])], cost = n => (w.classes[classOf(n)] ?? 0) + (w.types[nodeType(device, n)] ?? w.other), over = (n, from) => (from < 0 ? null : column.of(classOf(n), from));
+    const bound = routeBound(device, { general, cost, over, columnX: column.x }), insts = new Map(x.insts.map(i => [i.name, i])), node = q => device.sitePinNode(insts.get(q.inst).site, q.pin);
+    let checked = 0, near = 0;
+    for (const n of x.nets) {
+      if (!n.pips.length || !n.outpins.length) continue;
+      const tree = netTree(n.pips, [node(n.outpins[0])], device), by = new Map();   // node -> the tile of the switch that drives it
+      for (const p of n.pips) { const k = device.tile(p.tile), [a, b] = device.pipNodes(k, device.findPip(k, p.from, p.to)); by.set(tree.parent.get(b) === a ? b : a, k); }
+      for (const p of n.inpins) {
+        const path = treePath(tree, node(p)), pin = path && bound.toPin(path.at(-1));
+        // (the general interconnect's: the clocks' lines are not searched)
+        if (!path || path.length < 3 || !path.slice(1, -1).every(q => general[q])) continue;
+        let rest = 0;
+        for (let i = path.length - 2; i > 0; i--) {
+          const from = over(path[i], by.get(path[i])), to = column.x(by.get(path[i + 1]));
+          rest += Math.max(0, cost(path[i + 1])) + (from && to >= 0 ? from[to] : 0);
+          const least = bound.left(path[i], pin);
+          assert.ok(least <= rest + 1e-9, `${n.name} to ${p.inst}.${p.pin}: ${least} ns at least, ${rest} taken`);
+          checked++; if (least > rest / 2) near++;
+        }
+      }
+    }
+    // (and it is worth something: over half of the delay left, on most)
+    assert.ok(checked > 500 && near > checked / 2, `${near} of ${checked}`);
+  }
 });
 
 test('a design with no clock: nothing to make faster', { timeout: 300000 }, async () => {

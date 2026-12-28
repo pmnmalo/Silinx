@@ -82,7 +82,8 @@ order), and a LUT's inputs are interchangeable, some reached sooner than others.
 takes the pin of its LUT, and the route on switches no other net has and the bit database knows, that make the period the
 shortest by Silinx's timing; the net that was on the pin takes the one left; the LUT's O6 and O5 equations are rewritten by the
 same permutation. A RAM's, a shift register's and a route-through's pins stay, and A6 under an O5. A change is kept only when no clock's
-period, path between clocks, path at a pad or hold time is worse than nextpnr's routing left it. The seed kept is the
+period, path between clocks, path at a pad or hold time is worse than nextpnr's routing left it. Each route is searched towards its
+pin, by the least that is left to it from each tile (`fpga/s6/route-bound.js`, #11467), which finds the route a search by delay alone does. The seed kept is the
 fastest after this step; the routing check, the timing, the bitstream and the models read its routed design. The figures, by Silinx's
 timing and by ISE's trce: [research/s6](../packages/silinx-fpga/research/s6/README.md).
 
