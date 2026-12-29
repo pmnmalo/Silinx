@@ -94,7 +94,7 @@ The Design pane shows the project as its bench holds it:
   Project…;
 - **a row per device** under it (its name, its language, its board, or a bare chip's part and package; a device inside a
   circuit the bench holds says where it is, `U1_uno (Arduino Uno, in U1)`): a double-click opens the bench with that device
-  selected, in the middle of the view, its Properties shown. Its menu: **Open** (the bench; not on a processor board alone), **Try it**, an FPGA's **Try it Properties…** (the model it runs on), **Add
+  selected, in the middle of the view, its Properties shown. Its menu: **Open** (the bench), **Try it**, an FPGA's **Try it Properties…** (the model it runs on), **Add
   Source…**, **Properties…**, **Change…** (another board, see [A bench of several devices](bench-devices.md)), **Delete**, then
   an FPGA's **Check Syntax** (its top module and everything under it) and **View RTL Schematic**, a processor board's reports and
   **Add Bench**. An FPGA alone has **Design Properties…** too: its toolchain is the project's.

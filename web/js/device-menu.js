@@ -91,8 +91,8 @@ export async function deviceItems({ node = null, extra = [], open = null, proces
   // (a bench with no device's: its circuit run, #8129)
   // (an FPGA's Try it Properties…, its model: a lone one's, #8118; a bench's, all its devices', #11304; an FPGA with a top
   // module, as its pins' item)
-  // (the Design pane's Open, the bench: a lone FPGA's as one's beside other devices, #11304)
-  const opened = open ?? (!node && remove && bench && isFpga(n) ? { label: 'Open', action: async () => (await import('./drawings.js')).openCircuit(BENCH_PATH) } : null);
+  // (the Design pane's Open, the bench: a lone device's as one's beside other devices, an FPGA's, #11304, a microcontroller's, #11682)
+  const opened = open ?? (remove && bench ? { label: 'Open', action: async () => (await import('./drawings.js')).openCircuit(BENCH_PATH) } : null);
   return groups(extra, [opened], [noDevice(S.project) ? (node ? null : benchTryItem()) : deviceTryItem(node), isFpga(n) && pinsItem({ node }) ? await deviceTryPropsItem(node) : null], [
     // (New Source… and Import Source… in one, #6417: its New Source tab first, else its Import Files')
     sourceTypesOf(kind).length || importsOf(kind).length ? { label: 'Add Source…', action: wizard('newSourceWizard', { node: at }) } : null,

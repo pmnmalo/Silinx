@@ -495,7 +495,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     of it, #8069's gone: one per device and top module, the Files view lists them (the Implementation tab no more, #8444: a list above its processes
     before, #8388; the tab holds the project's tree and its processes alone); the MCP's
     `project_info` gives the top's row in `instances` its `pins`, the device's constraints file, said
-    `[I/O Pins: <file>]`); its menu Open (the bench), Try it, Add Source…,
+    `[I/O Pins: <file>]`); its menu Open (the bench, a device's alone on it too, an FPGA's, #11304, a microcontroller's, #11682), Try it, Add Source…,
     Properties… with Change… beside it, Delete, then its processes, each group separated, #7606. **An FPGA's menu is one
     list, alone on its bench or beside other devices** (#11304): Open; Try it and Try it Properties… (none when its toolchain makes
     no model; beside other devices the bench's, the devices its Try it runs and each FPGA's model); Add Source…, Properties…, Change…,

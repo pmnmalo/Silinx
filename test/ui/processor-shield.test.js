@@ -72,12 +72,12 @@ const closeMenu = async (page) => {
 
 uiTest('#6423 an Arduino\'s new single device project: its board row\'s menu offers Add Bench (Portuguese too), which makes it; then gone', E, async (page) => {
   await made(page, 'UnoMenu', 'arduino-uno');
-  assert.deepEqual(await rowMenu(page, 'uno'), ['Try it', 'Add Source…', 'Properties…', 'Change…', 'Delete', 'Design Summary/Reports', 'Add Bench']);   // (its Properties…, #7522: its board on its bench; its Change…, #7669; its Delete, #7588; its processes last, #7606)
+  assert.deepEqual(await rowMenu(page, 'uno'), ['Open', 'Try it', 'Add Source…', 'Properties…', 'Change…', 'Delete', 'Design Summary/Reports', 'Add Bench']);   // (its Properties…, #7522: its board on its bench; its Change…, #7669; its Delete, #7588; its processes last, #7606)
   await closeMenu(page);
   // (in Portuguese)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    assert.deepEqual(await rowMenu(page, 'uno'), ['Experimentar', 'Adicionar Fonte…', 'Propriedades…', 'Alterar…', 'Apagar', 'Resumo do Projeto/Relatórios', 'Criar Bancada']);
+    assert.deepEqual(await rowMenu(page, 'uno'), ['Abrir', 'Experimentar', 'Adicionar Fonte…', 'Propriedades…', 'Alterar…', 'Apagar', 'Resumo do Projeto/Relatórios', 'Criar Bancada']);
     await closeMenu(page);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   await rowMenu(page, 'uno');
@@ -86,8 +86,24 @@ uiTest('#6423 an Arduino\'s new single device project: its board row\'s menu off
   await page.waitConsole(/UnoMenu: a bench for its Arduino Uno, bench\.circ\.json: place parts and shields on it and wire them to the board's pins; its Try it runs the board with it\./);
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the project row its bench' });
   // (no second one)
-  assert.deepEqual(await rowMenu(page, 'uno'), ['Try it', 'Add Source…', 'Properties…', 'Change…', 'Delete', 'Design Summary/Reports']);   // (its bench made: its Properties…, #7522, its Change…, #7669, its Delete, #7588)
+  assert.deepEqual(await rowMenu(page, 'uno'), ['Open', 'Try it', 'Add Source…', 'Properties…', 'Change…', 'Delete', 'Design Summary/Reports']);   // (its bench made: its Properties…, #7522, its Change…, #7669, its Delete, #7588)
   await closeMenu(page);
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#11682 a microcontroller alone on its bench: its row\'s menu\'s Open opens the bench, before Add Bench and after it', E, async (page) => {
+  await made(page, 'UnoOpen', 'arduino-uno');
+  const open = async (what) => {
+    await runRowItem(page, '#hier', 'uno', 'Open');
+    await page.waitFor(() => window.Silinx.active?.id === 'circ:bench.circ.json', [], { what });
+  };
+  await open('the bench opened');
+  await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
+  await runRowItem(page, '#hier', 'uno', 'Add Bench');
+  await page.waitConsole(/UnoOpen: a bench for its Arduino Uno, bench\.circ\.json/);
+  await page.waitFor(() => window.Silinx.active?.id === 'circ:bench.circ.json', [], { what: 'Add Bench\'s bench open' });
+  await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
+  await open('the bench opened again');
   assert.deepEqual(await warnings(page), []);
 });
 
