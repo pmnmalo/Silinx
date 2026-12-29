@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+import { mcpTools } from './mcp-tools.js';
 import { moveToLibrary } from '../core/library-moves.js';
 import { moveModule } from '../core/module-moves.js';
 import { plannedChange, readChange, settleWhole } from '../core/whole-change.js';
@@ -100,14 +101,14 @@ test('#11608 a note of the Library names it alone, and the project\'s own files'
 
 test('#11608 the MCP\'s move_to_library and move_module: noted, one a stop left settled before the next', async () => {
   const { handle } = await import('../server/mcp.js');
-  const call = async (name, args) => (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).result;
+  const { ok } = mcpTools(handle);
   for (const [tool, args] of [['move_to_library', {}], ['move_module', { to: 'lib' }]]) {
     const name = await project('pong-fpga'), c = await change(name, 'debounce');
     // (its note as a stop leaves it, before its first step)
     fs.mkdirSync(path.dirname(noteAt(name)), { recursive: true });
     fs.writeFileSync(noteAt(name), await N.noteText(name, { change: c }, '.silinx/command.json'));
-    const r = await call(tool, { project: name, module: 'sevenseg', ...args });
-    assert.equal(r.isError, false, r.content[0].text);
+    const r = await ok(tool, { project: name, module: 'sevenseg', ...args });
+    assert.doesNotMatch(r.text, /WARNING|ERROR/);
     const tree = await P.fileTree(name);
     assert.deepEqual([tree.includes('lib/debounce.v'), tree.includes('lib/sevenseg.v'), fs.existsSync(noteAt(name))], [true, true, false], tool);
     assert.deepEqual(JSON.parse(await P.readFile(name, 'bench.circ.json')).parts.find(p => p.label === 'basys2').modules, ['debounce', 'sevenseg']);

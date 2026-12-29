@@ -26,7 +26,7 @@ const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !A
 const copyOf = pj => Object.assign(structuredClone(pj), Object.fromEntries(Object.getOwnPropertySymbols(pj).map(s => [s, pj[s]])));
 /** The most a change noted holds, in characters of its JSON: a larger one is made step by step, not noted (a request's limit). */
 const MOST = 8_000_000;
-export const fitsNote = change => !!readChange(change) && JSON.stringify(change).length <= MOST;
+const fitsNote = change => !!readChange(change) && JSON.stringify(change).length <= MOST;
 
 /** `fn(store)` run on a copy in memory of the project `name` of the store `P`, nothing of it written: { result, change }. */
 export async function plannedChange(P, name, what, fn) {
