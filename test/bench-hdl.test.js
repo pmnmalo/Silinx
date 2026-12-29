@@ -27,7 +27,6 @@ function memIo(name, project, texts) {
   const io = {
     name, project, files: Object.keys(files),
     read: async (f) => { if (!(f in files)) throw new Error('none'); return files[f]; },
-    older: async () => false,
     version: async () => project.version,   // (its format as stored)
     keepVersion: async () => { log.push('version'); },
     writeProject: async (j) => { log.push('silinx.json'); io.saved = j; const sp = benchFromProject(j, files[BENCH_PATH] ?? null); if (sp?.bench) files[BENCH_PATH] = sp.bench; },
@@ -104,6 +103,27 @@ test('#8219 a Circuit project of before opened: its bench\'s HDL files removed, 
   const again = memIo('B', run.io.saved, run.files);
   assert.equal(await openMigration(again.io), null);
   assert.deepEqual(again.log, []);
+});
+
+test('#10853 a bench drawing\'s HDL file changed by hand, no version of the project kept: the file stays, said each time; removed once a version is', async () => {
+  const { pj, files } = await circuitProject('K', DRAWINGS), f = 'src/lamps.bool.json', hdl = 'src/lamps.vhd', text = `-- edited\n${await hdlOf(f)}`;
+  const old = { ...files, [f]: JSON.stringify({ ...JSON.parse(DRAWINGS[f]), generatedFile: hdl }, null, 2), [hdl]: text };
+  const before = { ...pj, files: [{ path: hdl, lang: 'vhdl', role: 'design' }] };
+  const run = memIo('K', before, old);
+  run.io.keepVersion = async () => ({ error: 'disk full' });
+  for (let i = 0; i < 2; i++) assert.deepEqual(await openMigration(run.io), { migrated: [], removed: [], refused: null, moved: [
+    'WARNING: Project "K": its version before this opening\'s changes could not be kept (disk full).',
+    'WARNING: Project "K": src/lamps.vhd changed outside Silinx or with no silinx-sync line: not removed from the bench, which has no HDL (#8219), its text being in no version.'].join('\n') });
+  assert.deepEqual([run.log, run.files], [[], old], 'nothing written, nothing deleted');
+  const kept = memIo('K', before, old);
+  assert.match((await openMigration(kept.io)).moved, /^WARNING: Project "K": src\/lamps\.vhd removed: /);
+  assert.ok(!(hdl in kept.files));
+  // (one Silinx made, nothing of the user's in it: removed all the same)
+  const made = memIo('K', before, { ...old, [hdl]: await hdlOf(f) });
+  made.io.keepVersion = async () => ({ error: 'disk full' });
+  assert.equal((await openMigration(made.io)).moved, ['WARNING: Project "K": its version before this opening\'s changes could not be kept (disk full).',
+    'Project "K": src/lamps.vhd removed: src/lamps.bool.json is a module of the bench, which has no HDL (#8219).'].join('\n'));
+  assert.ok(!(hdl in made.files));
 });
 
 test('#8219 benchHdlPlan: nothing to do for a bench with no HDL, a drawing made from its HDL (its base the HDL), a single device\'s drawings', async () => {

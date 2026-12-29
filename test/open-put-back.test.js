@@ -1,7 +1,8 @@
 // #10610 A project of before whose opening moves its files, on the local server's store: its version kept is the project as it
 // was, before anything moves, once, its description of an older format too, whether the move succeeds, fails at its first
 // folder or later; and a move that fails names what could not be put back, with why, in English and in Portuguese (the
-// files' move into the device's folder, the constraints files named after their tops, the description in format 6).
+// files' move into the device's folder, the constraints files named after their tops, the description in format 6). A version
+// that cannot be kept is said, and no line says that it was (#10853).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -86,6 +87,48 @@ test('#10610 the description in format 6: a bench that cannot be put back is nam
   assert.equal(r.moved, 'ERROR: Project "P": its description not written in format 6 (disk full): not all put back, bench.circ.json (disk full), its version before kept.');
 });
 
+const NOT_KEPT = (name, why) => `WARNING: Project "${name}": its version before this opening's changes could not be kept (${why}).`;
+
+test('#10853 the version before that cannot be kept: said with why, no line saying it was, the project moved, or put back, all the same', async () => {
+  for (const [name, nth, rest] of [['NoV', [], 'Project "NoV": its files moved into its device\'s folder, basys2/ (constraints, sim, src)'], ['NoVBack', [1], `${NOT_MOVED('NoVBack')}left as they were`]]) {
+    const { dir } = await before(name);
+    // (a file where the versions' texts go)
+    fs.mkdirSync(path.join(dir, '.silinx', 'versions'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.silinx', 'versions', 'texts'), '');
+    const [first, ...lines] = (await migrateOnOpen(refusing(...nth), name)).moved.split('\n');
+    const why = first.slice(NOT_KEPT(name, '').indexOf('()') + 1, -2);
+    assert.equal(first, NOT_KEPT(name, why));
+    assert.match(why, /^E[A-Z]+: /);
+    assert.deepEqual(lines, [`${rest}, its version before not kept.`]);
+    assert.deepEqual(await V.serverVersions(P).list(name), []);
+  }
+});
+
+test('#10853 the browser edition: the same, a version its storage has no room for', async () => {
+  const { browserStore, projectOps } = await import('../web/js/project-store.js');
+  const { version, ...json } = JSON.parse(fs.readFileSync(path.join(EX, 'silinx.json'), 'utf8'));   // eslint-disable-line no-unused-vars
+  const files = Object.fromEntries(filesOf(EX).filter((f) => f !== BENCH_PATH).map((f) => [f, fs.readFileSync(path.join(EX, f), 'utf8')]));
+  const store = browserStore(memStorage()), tried = [];
+  await store.create('Br', { ...json, name: 'Br' }, files);
+  const ops = projectOps(() => store, {}, { beforeMigrate: async (name) => { tried.push(name); throw new Error('no room'); } });
+  assert.equal((await ops.project('Br')).moved, `${NOT_KEPT('Br', 'no room')}\nProject "Br": its files moved into its device's folder, basys2/ (constraints, sim, src), its version before not kept.`);
+  assert.deepEqual(tried, ['Br'], 'tried once');
+  assert.equal((await ops.project('Br')).moved, undefined);
+});
+
+test('#10853 a single device\'s settings put on its bench\'s part, an older description: its version kept before, once, by the opening, which knows whether it was', async () => {
+  const bench = JSON.stringify({ format: 'silinx-circuit', parts: [{ id: 'fpga', type: 'fpga-basys2', label: 'basys2', x: 0, y: 0 }], wires: [] });
+  for (const [r, last] of [[{ id: '1' }, 'kept'], [{ error: 'disk full' }, 'not kept']]) {
+    const io = refusingIo({ [BENCH_PATH]: bench }, 4, () => false), log = [];
+    io.keepVersion = async () => { log.push('version'); return r; };
+    io.writeProject = async (j, o) => { log.push(o?.kept ? 'silinx.json' : 'silinx.json, its own version'); };
+    const { moved } = await openMigration(io);
+    assert.deepEqual(log.slice(0, 2), ['version', 'silinx.json']);
+    assert.ok(moved.endsWith(`its version before ${last}.`), moved);
+    assert.equal(moved.startsWith(NOT_KEPT('P', 'disk full')), last === 'not kept');
+  }
+});
+
 test('#10610 the lines in Portuguese', async () => {
   globalThis.localStorage ??= memStorage();
   localStorage.setItem('silinx.lang', 'pt');
@@ -96,5 +139,11 @@ test('#10610 the lines in Portuguese', async () => {
     [`${NOT_MOVED('P')}${rest}`, `ERROR: Projeto "P": os seus ficheiros não foram movidos para a pasta do seu dispositivo, basys2/ (busy): ${said}`],
     [`Project "P": its constraints files not named after their tops (busy): ${rest}`, `Projeto "P": os seus ficheiros de restrições não ficaram com o nome dos seus topos (busy): ${said}`],
     [`ERROR: Project "P": its description not written in format 6 (busy): ${rest}`, `ERROR: Projeto "P": a sua descrição não foi escrita no formato 6 (busy): ${said}`],
+    // (no version kept, #10853: any of those lines)
+    [`${NOT_MOVED('P')}left as they were, its version before not kept.`, 'ERROR: Projeto "P": os seus ficheiros não foram movidos para a pasta do seu dispositivo, basys2/ (busy): ficaram como estavam, sem ficar guardada antes a sua versão.'],
+    ['Project "P": the modules its devices list moved into its Library, lib/ (a), its version before not kept.', 'Projeto "P": os módulos que os seus dispositivos listam foram movidos para a sua Biblioteca, lib/ (a), sem ficar guardada antes a sua versão.'],
+    [NOT_KEPT('P', 'disk full').replace('WARNING: ', ''), 'Projeto "P": a sua versão anterior às alterações desta abertura não pôde ser guardada (disk full).'],
+    ['Project "P": src/a.vhd, src/b.vhd changed outside Silinx or with no silinx-sync line: not removed from the bench, which has no HDL (#8219), its text being in no version.',
+      'Projeto "P": src/a.vhd, src/b.vhd alterado fora do Silinx ou sem linha silinx-sync: não retirado da bancada, que não tem HDL (#8219), por o seu texto não estar em nenhuma versão.'],
   ]) assert.equal(pt(en), out);
 });

@@ -39,8 +39,8 @@ const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|
  * The project `io.project` (its silinx.json; `io.files` its paths) migrated when it opens: { migrated: [its bench's path],
  * removed: [its System document's], refused (why not, or null), moved (a single device's files moved into its folder: the
  * line that says it, #7013; an ERROR line when they could not be, the project left as it was) }, or null (nothing to do).
- * `io`: { name, project, files, read(path) → its text, older() → whether its silinx.json is in an older format
- * (its own version kept by its first write then, when that is its description's), keepVersion() (a version of it as it is, 'before-migrate'),
+ * `io`: { name, project, files, read(path) → its text, keepVersion() (a version of it as it is, 'before-migrate';
+ * { error } when it could not be kept: the project migrated all the same, its lines saying so, #10853),
  * writeProject(pj, { kept }) (kept: its version kept already, none by the write), writeFile(path, text), renameFile(from,
  * to) (none kept by it), deleteFile(path), migrated?({ from, to }) (the System documents removed, recorded) }.
  */
@@ -50,8 +50,16 @@ export async function openMigration(io) {
   if (pj?.trusted === false || newerProject(pj)) return null;
   // (its version kept once, whichever steps run)
   const keep = io.keepVersion;
-  let kept = false;
-  io = { ...io, keepVersion: async () => { if (!kept) { kept = true; await keep(); } } };
+  let kept = null;
+  const r = await openingSteps({ ...io, keepVersion: () => (kept ??= Promise.resolve(keep())) });
+  const { error } = (await kept) ?? {};
+  if (!error || !r || r.refused) return r;
+  const said = `WARNING: Project "${io.name}": its version before this opening's changes could not be kept (${error}).`;
+  return { ...r, moved: [said, r.moved?.replaceAll(', its version before kept.', ', its version before not kept.')].filter(Boolean).join('\n') };
+}
+
+// openMigration's steps, its version kept once (keepVersion() → its { error }, when it could not be)
+async function openingSteps(io) {
   // (its format as stored before any step writes it: one of before format 7 has its constraints files named after their
   // tops in this opening, even when a step before writes its description in the current format, #8302)
   const v0 = io.version ? await io.version() : 1;
@@ -211,7 +219,7 @@ function rootLayout(benchText, pj, files) {
 }
 
 // a single device's board, device and PS put on its bench part (#7892, format 5: core/device-settings.js DEVICE_FIELDS), its
-// description first (the store's write keeping its version as it was), then its part: null (nothing to move), or its result
+// description first (its version kept before), then its part: null (nothing to move), or its result
 async function deviceStep(io) {
   if ((io.version ? await io.version() : 1) >= 5 || !io.files.includes(BENCH_PATH)) return null;
   const bench = await io.read(BENCH_PATH).catch(() => null);
@@ -221,8 +229,8 @@ async function deviceStep(io) {
   if (!model || !Array.isArray(model.parts) || !settingsPart(model)) return null;
   const split = benchFromProject(io.project, bench);
   if (!split || !DEVICE_FIELDS.some((k) => k in io.project && !(k in split.json))) return null;
-  if (!await io.older()) await io.keepVersion();
-  await io.writeProject(split.json);
+  await io.keepVersion();
+  await io.writeProject(split.json, { kept: true });
   if (split.bench) await io.writeFile(BENCH_PATH, split.bench);
   return { migrated: [], removed: [], refused: null, moved: `Project "${io.name}": its device's settings (${DEVICE_FIELDS.filter((k) => k in io.project && !(k in split.json)).join(', ')}) on its bench's part, ${BENCH_PATH}, its version before kept.` };
 }

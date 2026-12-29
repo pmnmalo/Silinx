@@ -39,10 +39,11 @@ async function migrate(P, name) {
   const versionBefore = async () => {
     const v = await (await import('./versions.js')).versionBefore(P, name, 'before-migrate', { json: await olderStored(P, name) });
     if (v?.unsettled) throw Object.assign(new Error(v.error), { unsettled: true });
+    return v;
   };
   return openMigration({
     name, project: pj, files: await P.fileTree(name),
-    read: (f) => P.readFile(name, f), older: () => olderDescription(P, name), version: () => storedVersion(P, name), keepVersion: versionBefore,
+    read: (f) => P.readFile(name, f), version: () => storedVersion(P, name), keepVersion: versionBefore,
     // (the project as it is now, after a step of the opening: #8302's constraints step in the same opening)
     refresh: async () => ({ project: await P.readProject(name), files: await P.fileTree(name) }),
     writeProject: (j, o) => P.writeProject(name, j, o), writeFile: (f, t) => P.writeFile(name, f, t),
@@ -82,7 +83,6 @@ async function olderStored(P, name) {
   const { parseDescription, olderProject } = await import('../core/project-json.js');
   try { const pj = parseDescription(await fsp.readFile(path.join(P.projectDir(name), 'silinx.json'), 'utf8'), { migrate: false }); return olderProject(pj) ? pj : null; } catch { return null; }
 }
-const olderDescription = async (P, name) => !!await olderStored(P, name);
 
 // where a migration's record is kept: never a project file (as .silinx/merges/last.json, server/merge-projects.js), read
 // and written as the project's other own files (server/own-files.js, #6948): no symbolic link followed, written atomically

@@ -545,14 +545,13 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
         const r = await (await import('../../core/project-open.js')).openMigration({
           name, project: p.json, files: treeOf(p.files),
           read: async (f) => p.files[f] ?? '',
-          older: async () => olderProject((await S().load(name).catch(() => null))?.json),
           // (its format as stored, #7426: its layout's migration by it)
           version: async () => versionField((await S().load(name).catch(() => null))?.json) ?? 1,
           // (its description as stored when it is of an older format, as saveJson's first save keeps it, #5907, #7925)
           keepVersion: async () => {
-            if (!beforeMigrate) return;
+            if (!beforeMigrate) return null;
             const was = await S().load(name).catch(() => null);
-            await Promise.resolve().then(() => beforeMigrate(name, olderProject(was?.json) ? { json: was.json } : undefined)).catch(e => { if (e?.unsettled) throw e; });
+            return Promise.resolve().then(() => beforeMigrate(name, olderProject(was?.json) ? { json: was.json } : undefined)).catch(e => { if (e?.unsettled) throw e; return { error: e?.message || String(e) }; });
           },
           writeProject: (j, o) => saveJson(name, j, o), writeFile: (f, t) => S().writeFile(name, f, t),
           // (onto its empty place, the device's folder's src/ a new project made: that place removed first, as the server's,

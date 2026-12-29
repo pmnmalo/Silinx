@@ -121,7 +121,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   project of before, its files at its root, moves into it when it opens (`server/bench-migrate.js`, the browser
   edition's store, the MCP's first tool on it: `core/project-open.js`, `core/device-folder.js` singleDeviceLayout; its
   list, constraints and drawings' links following, its bench's part named by the folder), one version of it as it was
-  kept before anything moves (`before-migrate`, #10610), the console saying it once; a move that fails is put back, its ERROR
+  kept before anything moves (`before-migrate`, #10610), the console saying it once; one that cannot be kept (no room, a
+  folder that cannot be written) stops none of an opening's changes: a WARNING line says why, and their lines `its version before not
+  kept` (#10853); a move that fails is put back, its ERROR
   line naming what could not be (as when naming the constraints files or writing format 6 fails); a project not trusted is left as it is. That is a project
   of before format 4, or one of any format whose one FPGA's constraints file is at its root, outside its folder (made
   where the device folders were off, before #7925); a root `src/` alone, with the FPGA's files in its folder, stays the
@@ -542,7 +544,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     `core/project-open.js`, once no step before it changed the project; its version kept first): each bench drawing's HDL
     file Silinx made is removed, its drawing unlinked (`generatedFile`), `Project "<name>": <file> removed: <drawing> is a
     module of the bench, which has no HDL (#8219).`; one changed outside Silinx or with no silinx-sync line removed too,
-    with a `WARNING: …` saying its text is in the project's version before; an HDL test bench of the bench that instantiates
+    with a `WARNING: …` saying its text is in the project's version before (when no version can be kept, nothing is removed,
+    a `WARNING: …` saying so, until an opening that keeps one, #10853); an HDL test bench of the bench that instantiates
     one of those drawings' modules left out of the project, its file kept and the simulation top unset when it is that
     test bench, with a `WARNING: …`; a drawing made from its HDL file (its base the HDL) and a hand-written module, with
     its test bench, left as they are. A drawing of the bench moved into a device or the Library (Move to ▸, a row
