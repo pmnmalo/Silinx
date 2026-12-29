@@ -16,7 +16,7 @@ import { aliasBounds } from './elab-instance.js';
 import { CALL_NESTING_MESSAGE, MAX_CALL_NESTING, MAX_VLOG_CALL_NESTING, callNestingMessage } from './util.js';
 import { bindLengths, bindTurns, chooseLength, ownKey, ownSlots } from './elab-length.js';
 import { commonBounds, withBounds } from './elab-bounds.js';
-import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, resultType, untyped, withLength } from './elab-sign.js';
+import { besideSigned, castSlice, fromArray, hasLength, lengthOf, markOf, movingResult, noLength, ofLength, openSigned, resultType, untyped, withLength } from './elab-sign.js';
 import { svClasses } from './verilog/sv-interfaces-lazy.js';
 
 // Calls nested in calls (#3508): the subprograms being bound, one inside another's body. A call past MAX_CALL_NESTING is
@@ -142,7 +142,7 @@ export function bindBuiltin(E, name, rawArgs, expect, loc) {
     // value, or of a std_logic_vector in std_logic_signed, brings in its leftmost bit
     case 'shl': case 'shr': {
       if (!E.arith && !E.slvArith) throw new ElabError(`'${name}' is not declared`, loc);
-      const a = A(0), b = A(1), s = a.t.s || (!!a.t.mark && E.slvArith === 'signed'), t = { ...vecT(a.t.w, s), ...(a.t.mark ? { mark: a.t.mark } : {}) };
+      const a = A(0), b = A(1), s = a.t.s || ((!!a.t.mark || openSigned(a)) && E.slvArith === 'signed'), t = { ...vecT(a.t.w, s), ...(a.t.mark ? { mark: a.t.mark } : {}) };
       if (a.t.kind !== 'logic' || b.t.kind !== 'logic') throw new ElabError(`${name}: the value and the count are vectors`, loc);
       if (hasLength(a) || hasLength(b)) noLength(name, loc);
       const x = s === !!a.t.s ? a : { k: 'conv', a, ext: s, t: vecT(a.t.w, s) };
@@ -376,6 +376,7 @@ function argType(n) {
  *  std_logic_vector with std_logic_unsigned / _signed); true, numeric_std's; null: VHDL's own, value by value. */
 export function vectorRule(E, a, b) {
   const t = [a, b].filter(x => x.t.kind === 'logic' && !untyped(x)).map(argType).find(Boolean);
+  if (!t && E.slvArith === 'signed' && [a, b].some(x => x.t.kind === 'logic' && x.t.s)) return 'arith';   // (a literal beside an integer, #11670)
   return !t || (t.mark && !E.slvArith) ? null : t.mark || E.arith ? 'arith' : true;
 }
 

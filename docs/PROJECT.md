@@ -724,6 +724,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   whatever its bounds, and a concatenation with a `signed` among its parts are `signed`.
   With `std_logic_signed`, the same holds of a `std_logic_vector`, whatever it is made of: `(a & b) < 0`, `(not a) < 0`, `g(a) < 0`
   (#9955), a slice whose length is known at run time only among them (`c(k downto 0)`, #9963).
+  A literal, bits joined and a logic operator of them alone, which name no type, are read as signed by its operators too, as GHDL has them
+  (#11670): `abs "1010"` is 6, `"1010" * "0010"` is -12, `"1010" < 1` is true, `shr("1010", "01")` is `"1101"` and `conv_integer("1010")`
+  is -6. The result of its `-v` and `abs v` has v's bounds.
   A function's result has the sign of the type it declares, whatever its arguments' (#10516).
   Without it, `std_logic_vector`s of different lengths are never equal, a slice's whose length is known at run time only
   (`c(k downto 0) = "111"`) too (#9956).
