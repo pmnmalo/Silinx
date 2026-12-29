@@ -77,3 +77,65 @@ uiTest('#11281 two Basys2: each its own logic analyzer, its settings on the benc
     await close(page);
   } finally { await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); }); }
 }, { timeout: 180000, skip: !PY && 'no Python 3 here' });
+
+uiTest('#11281 a capture left armed is its device\'s, not its name\'s: asked of it once renamed, never of another given that name; its window follows; a board asked for again chosen in a question; Portuguese', E, async (page) => {
+  const conf = env.server.configDir, stub = (fill) => fs.writeFileSync(path.join(conf, 'ila-stub.json'), JSON.stringify({ boards: 2, cores: [core(9, 100, fill), core(4, 0, fill)] }));
+  const core = (width, from, fill) => ({ width, depth: 16, fill, samples: Array.from({ length: 16 }, (_, k) => (from + k).toString(16)) });
+  await makeProject(env, { name: 'Armed', template: 'uart-two-fpga' });
+  const put = (f, text) => env.server.api('PUT', `/api/projects/Armed/file?path=${encodeURIComponent(f)}`, text);
+  const { cables: _, ...own } = JSON.parse(await env.server.api('GET', '/api/projects/Armed/file?path=bench.circ.json', undefined, { text: true }));
+  const capture = { probes: ['count'], clock: 'clk', depth: 16, pre: 2 };
+  const part = (id, label, x, serial) => ({ id, type: 'fpga-basys2', x, y: 0, label, module: 'top', constraints: `${label}/top.ucf`, capture, usb: { serial } });
+  for (const [f, text] of Object.entries({ 'bench.circ.json': JSON.stringify({ ...own, parts: [part('N1', 'aa', 0, '10146A2B3C4E'), part('N2', 'bb', 400, '10146A2B3C4D')], wires: [] }, null, 2),
+    'aa/top.v': top(4), 'bb/top.v': top(9), 'aa/top.ucf': UCF, 'bb/top.ucf': UCF })) await put(f, text);
+  await page.openProject('Armed');
+  await page.implementation();
+  const row = (id) => page.waitFor((p) => document.querySelector(`#procs li[data-proc="${p}"]`), [`impl-capture-${id}`], { what: id });
+  const rename = (names) => page.eval(async (to) => {
+    await window.SilinxApp.openFile('bench.circ.json');
+    const d = window.Silinx.active, m = d.circuitEditor.getModel();
+    d.circuitEditor.applyModel({ ...m, parts: m.parts.map((p) => (to[p.id] ? { ...p, label: to[p.id], constraints: `${to[p.id]}/top.ucf` } : p)) }, { mine: true });
+    await (await import('/js/documents.js')).flushDoc(d);
+  }, names).then(() => page.implementation());
+  const button = (text) => page.eval((x) => [...document.querySelectorAll('.dlg .dlg-buttons .btn')].find((b) => b.textContent === x).click(), text);
+  const asked = () => page.waitFor(() => document.querySelector('.dlg .dlg-buttons'), [], { what: 'the question' });
+  const said = () => page.eval(() => document.querySelector('.dlg p').textContent);
+  // aa's trigger does not come: armed; aa renamed, bb given its name
+  await row('aa');
+  stub(1e9);
+  await run(page, 'impl-capture-aa');
+  await page.waitConsole(/aa: Logic analyzer: run Analyze Design Using the Logic Analyzer again to wait/, { timeout: 40000 });
+  await rename({ N1: 'left' });
+  await row('left');
+  await rename({ N2: 'aa' });
+  await row('aa');
+  await run(page, 'impl-capture-left'); await asked();
+  assert.match(await said(), /^The last capture is still armed on the board/);
+  await button('Cancel');
+  stub(2);
+  await run(page, 'impl-capture-aa');   // (nothing asked: bb's part has none armed)
+  await page.waitFor(() => window.SilinxApp.findDoc('capture:aa'), [], { what: 'its capture', timeout: 60000 });
+  assert.equal(await page.eval(() => !!document.querySelector('.dlg')), false);
+  assert.equal(JSON.parse(await readWs(env, 'Armed', 'build/nodes/aa/capture.json')).probes[0].width, 9);
+  // its window under its new name
+  await rename({ N2: 'right' });
+  await page.waitFor(() => window.SilinxApp.findDoc('capture:right')?.title === 'Capture (right: top)' && !window.SilinxApp.findDoc('capture:aa'), [], { what: 'the window\'s new name' });
+  // a browser that reads the board itself, its board asked for again (the api's answers stood in): asked, its click opens the list
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js');
+    window.__picks = [];
+    api.usbPick = (o) => { window.__picks.push(o); return false; };
+    api.boardSerials = async () => ({ serials: {}, ask: ['right'] });
+  });
+  await run(page, 'impl-capture-right'); await asked();
+  assert.equal(await said(), 'right: which board is its own is not known any more: choose it in the browser\'s list.');
+  await button('Cancel');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  try {
+    await run(page, 'impl-capture-right'); await asked();
+    assert.equal(await said(), 'right: já não se sabe qual é a sua placa: escolha-a na lista do navegador.');
+    await button('Escolher a Placa…');
+    await page.waitFor(() => window.__picks.some((o) => o.ask), [], { what: 'the browser\'s list' });
+    await page.waitFor(() => !document.querySelector('.dlg'), [], { what: 'the question closed' });
+  } finally { await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); }); }
+}, { timeout: 240000, skip: !PY && 'no Python 3 here' });

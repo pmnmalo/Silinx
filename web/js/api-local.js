@@ -198,18 +198,19 @@ refreshGranted();
 const fits = (vendor, filters) => d => d.vendorId === vendor && filters.some(f => f.vendorId === d.vendorId && (f.productId == null || f.productId === d.productId));
 const sameTarget = (a, vendor, filters) => a && a.vendor === vendor && JSON.stringify(a.filters) === JSON.stringify(filters);
 /** At a click, before any await (#4593): the board's USB asked for now, when no device granted before fits; op and file as
- *  core/usb-program.js usbTarget's. Synchronous: it only opens the browser's chooser, whose choice the job takes. */
+ *  core/usb-program.js usbTarget's. Synchronous: it only opens the browser's chooser, whose choice the job takes; whether it did. */
 function usbPick({ board, device = null, file = '', op = 'program', serial = null, ask = false } = {}) {
   picked = null;
   const usb = globalThis.navigator?.usb, t = usb && usbTarget({ board: findBoard(board), device, file, op });
   // (its board stored by Identify, or the only one this browser may use: no chooser; else the chooser, never another board
   // taken silently, #8232)
   // (`ask`: which board is the device's is not known, #11362: the chooser always)
-  if (!t || (!ask && grantedBoard(granted, fits(t.vendor, t.filters), serial))) return;
+  if (!t || (!ask && grantedBoard(granted, fits(t.vendor, t.filters), serial))) return false;
   let request;
   try { request = Promise.resolve(usb.requestDevice({ filters: t.filters })); } catch (e) { request = Promise.reject(e); }
   picked = { ...t, device: request.then(d => { refreshGranted(); return d; }) };
   picked.device.catch(() => {});   // (read by the job; a click that ends before it, unread)
+  return true;
 }
 async function adeptDevice(vendor = ADEPT_VENDOR, filters = ADEPT_FILTERS, serial = null, log = () => {}, ask = false) {
   const usb = globalThis.navigator?.usb;
@@ -667,8 +668,11 @@ export const api = {
     if (captureLinkError(spec.family)) fail(captureLinkError(spec.family));
     const notDriven = notDrivenText(findBoard(board ?? pjc?.board), 'capture its signals');   // (#8494)
     if (notDriven) fail(notDriven);
-    // (a bench's device's board: Identify's of this browser, else its own USB id's, #11281)
-    const link = await adeptLink(await adeptDevice(undefined, undefined, localBoardSerials(name)[node] ?? serial, log), spec, { log });
+    // (a bench's device's board: Identify's of this browser, else its own USB id's, #11281; one asked for again, #11362: the one chosen
+    // now, never the project's serial's nor the only one this browser may use)
+    const { serials, ask } = node == null ? { serials: {}, ask: [] } : await boardsNow(name), again = ask.includes(node);
+    const own = again ? null : Object.hasOwn(serials, node ?? '') ? serials[node] : serial;
+    const link = await adeptLink(await adeptDevice(undefined, undefined, own, log, again), spec, { log });
     let cap;
     try { cap = await runCapture(link, spec, { arm, timeoutMs: timeoutS * 1000, log }); } finally { await link.close(); }
     const capture = captureRecord({ top, clock, spec, probes, cap });

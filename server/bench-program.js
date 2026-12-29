@@ -87,7 +87,7 @@ export async function programPlan(name, { node = '*', chosen = {} } = {}) {
  *  its USB id says, as Program finds it; refused, said why, when it is not found or not told apart. */
 export async function adeptBoardOf(name, node) {
   const { model } = await projectSystemOf(name), n = model.nodes.find(x => x.id === node), devices = await listUsbDevices();
-  const m = matchBoards(withSerials(model, localSerials(await P.readProject(name), name)), devices).nodes.find(x => x.id === node);
+  const m = matchBoards(await withStoredBoards(model, await P.readProject(name), name), devices).nodes.find(x => x.id === node);
   if (!m?.device) throw new P.HttpError(400, m?.message || `${node}: no board for it`);
   const pick = toolBoard('adepttool', m.device), why = pick ? null : firstFoundRefusal('adepttool', nodeUsbIds(n), devices);
   if (why) throw new P.HttpError(400, `${node}: ${why}`);

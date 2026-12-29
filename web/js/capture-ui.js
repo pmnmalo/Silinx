@@ -27,13 +27,15 @@ import { inBuildOf, nodeSources } from '/core/device-sources.js';
 import { nodeBoard, nodeDevice } from '/core/bench-fpga-project.js';
 import { nodeNamedBy, recordFields } from './bench-constraints-ui.js';
 import { topSources } from './top-sources.js';
+import { deviceGone, withDevice } from './device-follow.js';
 
 // the logic analyzer's lines: the board's, Implementation's (#4729), whatever process ran last
 const uiLog = (text, cls = '', opts = {}) => consoleUiLog(text, cls, { ...opts, src: 'impl' });   // (in the interface's language, #6274)
 
 const DEPTHS = [16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384];
 const OPS = [['=', '='], ['!=', '≠'], ['rise', 'rises'], ['fall', 'falls'], ['change', 'changes']];
-// the captures this page left armed on their boards, their trigger not come (#11360): { its project and device: what it is of }
+// the captures this page left armed on their boards, their trigger not come (#11360): { its project and its device's part on the bench, which
+// a new name keeps: what it is of }
 const armedOnes = new Map();
 const PERIOD = 20000;   // (ps: a sample a period in the capture's view)
 
@@ -147,10 +149,22 @@ export async function captureSettings(id = null) {
   if (await save_(set)) say(`Logic analyzer: ${set.probes.join(', ')}; ${set.depth} samples on ${captureClockText(set)}. Implement the design and program the board to capture them.`);
 }
 
-/** Analyze Design Using the Logic Analyzer: the capture on the board, then its window. */
-export async function runCaptureOnBoard({ timeoutS = 10, id = null } = {}) {
-  const say = sayAs(id);
+/** Analyze Design Using the Logic Analyzer: the capture on the board, then its window. `chosen`: the click has already opened the browser's
+ *  list of boards. A device renamed meanwhile is captured by its new name (web/js/device-follow.js). */
+export const runCaptureOnBoard = ({ id = null, ...o } = {}) => (id == null ? captureOn({ id }, o) : withDevice(id, h => captureOn(h, o)));
+
+// the board of the device `id` to be asked for again (#11362: which is its own is not known), in a browser that reads it itself: chosen
+// in the browser's list, which only a click opens (#4593); whether it goes on
+async function boardAgain(pj, id, chosen) {
+  if (id == null || chosen || !api.usbPick) return true;
+  if (!(await api.boardSerials(pj.name)).ask?.includes(id)) return true;
+  return dialog({ title: 'Analyze Design Using the Logic Analyzer', body: h('p', {}, `${id}: which board is its own is not known any more: choose it in the browser's list.`),
+    buttons: [{ label: 'Choose the Board…', primary: true, value: () => { api.usbPick({ op: 'capture', ask: true }); return true; } }, { label: 'Cancel', value: null }] });
+}
+
+async function captureOn(dev, { timeoutS = 10, chosen = false }) {
   await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
+  const id = dev.id, say = sayAs(id);
   const pj = deviceOf(id);
   if (!pj?.capture) { say(`Analyze Design Using the Logic Analyzer: the ${id == null ? 'project' : 'device'} has no capture: Logic Analyzer Settings first.`, true); return null; }
   // (the core's spec as Implement inserts it: the browser edition's capture reads the board with it; the server makes
@@ -162,13 +176,21 @@ export async function runCaptureOnBoard({ timeoutS = 10, id = null } = {}) {
   const ins = planInsertion(design, pj.capture, { family });
   if (ins.errors.length) { say(`Analyze Design Using the Logic Analyzer: the capture no longer fits the design: ${ins.errors.join(' ')}`, true); return null; }
   // (its trigger had not come: waited for again, or a new one armed, the user's choice, #11360; other settings: a new one)
-  const key = JSON.stringify([pj.name, id]), what = JSON.stringify([pj.top, pj.capture]);
+  const part = id == null ? null : (await import('./api-local-boards.js')).partsOf(designState.viewTexts ?? {})[id] ?? id;
+  const key = JSON.stringify([pj.name, part]), what = JSON.stringify([pj.top, pj.capture]);
   let arm = true;
   if (armedOnes.get(key) === what) {
     const r = await dialog({ title: 'Analyze Design Using the Logic Analyzer', body: h('p', {}, 'The last capture is still armed on the board: wait for its trigger again, or arm a new capture?'),
       buttons: [{ label: 'Wait Again', primary: true, value: 'wait' }, { label: 'Arm a New Capture', value: 'arm' }, { label: 'Cancel', value: null }] });
     if (!r) return null;
     arm = r === 'arm';
+  }
+  if (!await boardAgain(pj, id, chosen)) return null;
+  // (renamed or taken off while it was asked: read again by its name of now, never another's that took this one)
+  if (dev.id !== id) {
+    if (dev.id !== null) return captureOn(dev, { timeoutS });
+    consoleUiLog(deviceGone(`Analyze Design Using the Logic Analyzer (${id})`, id), 'err', { src: 'impl' });
+    return null;
   }
   armedOnes.delete(key);
   say(arm ? 'Logic analyzer: arming the capture on the board…' : 'Logic analyzer: waiting again for the capture armed on the board…');
@@ -181,7 +203,7 @@ export async function runCaptureOnBoard({ timeoutS = 10, id = null } = {}) {
       say('Logic analyzer: run Analyze Design Using the Logic Analyzer again to wait for its trigger again, or to arm a new capture.');
     }
     if (j.status !== 'ok' || !j.result?.capture) return null;
-    await openCaptureView(j.result.capture, id);
+    await openCaptureView(j.result.capture, dev.id ?? id);
     return j.result.capture;
   } catch (e) { uiLog(`ERROR: ${e.message}`); return null; }
 }
