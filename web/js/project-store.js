@@ -17,7 +17,7 @@ import { PROJECT_NAME_RE, projectNameError } from '../../core/project-name.js';
 import { renameProblem, renamedFile } from '../../core/project-rename.js';
 import { gateMessages, hiddenPath, requireGated } from '../../core/import-gate.js';
 import { deleteIn, newNameRefusal, renameIn } from '../../core/project-move.js';
-import { nameRefusal, savedOver, writeDescription, writeOver, writeRefusal } from '../../core/project-write.js';
+import { nameRefusal, savedOver, versionNotKept, writeDescription, writeOver, writeRefusal } from '../../core/project-write.js';
 import { markUntrusted } from '../../core/trust.js';
 import * as trustRecords from './trust-records.js';
 import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js';
@@ -427,8 +427,9 @@ function oneAtATime(ops, S) {
   };
 }
 /** The API's project calls on the store `getStore()` returns (the one in use). */
-export function projectOps(getStore, examples = {}, { beforeMigrate = null, devicesMovable = null, devicesMoved = null, keepParts = null, notes = null } = {}) {
+export function projectOps(getStore, examples = {}, { beforeMigrate = null, devicesMovable = null, devicesMoved = null, keepParts = null, notes = null, say = null } = {}) {
   const S = () => getStore();
+  const notKept = name => (path, why) => say?.(versionNotKept(name, path, why));   // (said with the write, #10853)
   // silinx.json read through its migrations (#5907: in memory) and written in this Silinx's version, a version of the
   // project kept before its first save in it (beforeMigrate, as a document's, #5906)
   // (a single device's settings on its bench part, #7191: read into the project as the local server's)
@@ -446,7 +447,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
   // the first hidden file or folder in the folder `f`, as the local server finds it (difference 11, #9761)
   const hiddenIn = (name, p) => async f => (S().hiddenInside ? S().hiddenInside(name, f) : Object.keys(p.files).map(k => (k.startsWith(`${f}/`) ? hiddenPath(k, f) : null)).find(Boolean) ?? null);
   // (kept: its version kept already, core/project-open.js's format 6, #7925)
-  const saveJson = async (name, json0, { kept = false, rewrote = null } = {}) => {
+  const saveJson = async (name, json0, { kept = false, rewrote = null, opening = false } = {}) => {
     const { [ON_BENCH]: _devs, ...json } = json0;   // eslint-disable-line no-unused-vars (its bench's devices: read, never written, #7892)
     const was = await S().load(name).catch(() => null);
     // (core/project-write.js, as the local server's)
@@ -457,7 +458,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
     let there = over;   // (the bench's text now: written, and again as it was when silinx.json is not, #9761)
     return writeDescription({
       fail: refusal,
-      keepVersion: json_ => beforeMigrate && Promise.resolve().then(() => beforeMigrate(name, { json: json_ })).catch(() => {}),
+      keepVersion: json_ => beforeMigrate && Promise.resolve().then(() => beforeMigrate(name, { json: json_ })),
+      notKept: opening ? null : notKept(name),   // (the opening says its own, #10853)
       writeBench: async text => { await S().writeFile(name, BENCH_PATH, text, { over: there }); there = text; if (text !== over) rewrote?.(over, text); },
       writeJson: j => S().saveJson(name, j),
     }, name, migrateProject(json), { was: was?.json ?? null, next: json, bench: over, kept, held });
@@ -563,7 +565,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
             const was = await S().load(name).catch(() => null);
             return Promise.resolve().then(() => beforeMigrate(name, olderProject(was?.json) ? { json: was.json } : undefined)).catch(e => { if (e?.unsettled) throw e; return { error: e?.message || String(e) }; });
           },
-          writeProject: (j, o) => saveJson(name, j, o), writeFile: (f, t) => S().writeFile(name, f, t),
+          writeProject: (j, o) => saveJson(name, j, { ...o, opening: true }), writeFile: (f, t) => S().writeFile(name, f, t),
           // (onto its empty place, the device's folder's src/ a new project made: that place removed first, as the server's,
           // server/bench-migrate.js, #7298; difference 23, #9761)
           renameFile: async (from, to) => { await S().removeIfEmpty?.(name, to); return ops.renameFile(name, from, to, { kept: true }); }, deleteFile: (f) => S().removePath(name, f),
@@ -609,7 +611,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
         fail: refusal,
         kind: kindOf(name, p), tagged: () => known, stored: () => known,
         named: rel => { const misnamed = nameRefusal(rel); if (misnamed) fail(misnamed); },
-        keepVersion: () => beforeMigrate && Promise.resolve().then(() => beforeMigrate(name)).catch(() => {}),
+        keepVersion: () => beforeMigrate && Promise.resolve().then(() => beforeMigrate(name)), notKept: notKept(name),
         before: () => p.json, after: () => clone(p.json),
         keep: async rel => { const was = await S().readBinary(name, rel) ?? known; return () => (was === null ? S().removePath(name, rel) : S().writeFile(name, rel, was, { over: text })); },
         write: (rel, d) => S().writeFile(name, rel, d, { over: known }),

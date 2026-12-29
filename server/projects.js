@@ -10,7 +10,7 @@ import { realOf, nativeRealOf, hiddenName, within, readWithin, createWithin } fr
 import { foldName } from '../core/fold-name.js';
 import { listedDamaged, listedProject, onceListed, readBytes, readText, sourcesOf, spelledPath } from '../core/project-read.js';
 import { deleteIn, newNameRefusal, renameIn } from '../core/project-move.js';
-import { nameRefusal, savedOver, writeDescription, writeOver, writeRefusal } from '../core/project-write.js';
+import { nameRefusal, savedOver, versionNotKept, writeDescription, writeOver, writeRefusal } from '../core/project-write.js';
 import { fileOnTheWay, fsFailure } from './fs-error.js';
 import { mapLimit, filesOf } from './concurrent.js';
 import { moveFlushed, renameOver, replaceFlushed, writeFlushed } from './flushed.js';
@@ -22,6 +22,7 @@ import { projectWithBench, benchSettingsKey } from '../core/device-settings.js';
 import { ON_BENCH } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { projectJsonText } from '../core/project-defaults.js';
+import { say } from './said.js';
 import { githubNotMoved, renameProblem, renamedFile } from '../core/project-rename.js';
 import { withFileLock } from './project-lock.js';
 import { beingMade, making } from './project-making.js';
@@ -329,6 +330,8 @@ async function benchCircuits(dir, bench) {
   return out;
 }
 
+const notKept = name => (rel, why) => say(name, versionNotKept(name, rel, why));   // (#10853)
+
 // kept: the project's version kept already (core/project-open.js's format 6, #7925: kept before its bench was written), none
 // kept by this write
 async function writeProjectUnlocked(name, pj, { kept: versionKept = false } = {}) {
@@ -352,6 +355,7 @@ async function writeProjectUnlocked(name, pj, { kept: versionKept = false } = {}
   const done = await writeDescription({
     fail,
     keepVersion: async json => (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate', { json }),
+    notKept: notKept(name),
     writeBench: t => writeAtomic(safeJoin(dir, BENCH_PATH), t, dir),
     writeJson: async json => {
       text = JSON.stringify(json, null, 2) + '\n';
@@ -697,6 +701,7 @@ export async function writeFile(name, rel0, data, { ifMatch = null } = {}) {
       tagged: () => fs.readFile(full).then(textOfBytes, () => null),
       stored: () => (formatVersion(rel) !== null || rel === BENCH_PATH ? fs.readFile(full, 'utf8').catch(() => null) : null),
       keepVersion: async () => (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate'),
+      notKept: notKept(name),
       before: () => readProject(name).catch(() => null),
       keep: async () => {
         if (inBuild) return null;

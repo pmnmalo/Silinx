@@ -82,6 +82,7 @@ async function giveCopyLocal(name, p) {
 const ops = projectOps(() => store, EXAMPLES, { notes: localNotes(() => globalThis.localStorage, () => `${store.kind}:${store.label || ''}`),
   beforeMigrate: (name, { json } = {}) => versionsOf().then(v => v.save(name, { reason: 'before-migrate', json })),
   keepParts: name => keepPartsOf(name),
+  say: line => globalThis.dispatchEvent?.(new CustomEvent('silinx-said', { detail: [line] })),   // (as web/js/api.js's, #10853)
   devicesMovable: async (name, moves) => (await import('./api-local-moves.js')).movable(name, moves, [...jobs.values()]),
   devicesMoved: async (name, moves) => (await import('./api-local-moves.js')).devicesMoved(name, moves, { store, build: builds.get(name), serials: { read: localBoardSerials, write: setLocalBoardSerials } }) });
 // (a project's description written over the revision the page read only, as the server edition's, #4726)

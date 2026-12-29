@@ -519,6 +519,7 @@ async function boot() {
   for (const ev of ['copy', 'cut']) addEventListener(ev, e => { const ed = docsState.active?.editor; if (ed && e.target.closest?.('.cm-editor') && ed.somethingSelected()) noteCopy(ed.getSelection()); }, true);
   addEventListener('beforeunload', e => { if (docsState.docs.some(d => d.dirty) || history.halfDone() || projectSavesQueued()) { e.preventDefault(); e.returnValue = ''; } });
   saveWhenHidden();   // (#11575)
+  addEventListener('silinx-said', e => { for (const l of e.detail) logWarning(l.replace(/^WARNING: /, '')); });   // (a version not kept before a save, #10853)
   watchStale({ logWarning, confirmDlg });   // (a server of another version: a reload offered, #4754)
 
   updateTitle();

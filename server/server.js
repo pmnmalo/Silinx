@@ -25,6 +25,7 @@ import { partsScope } from './parts-scope.js';
 import { sendError } from './http-errors.js';
 import { VERSION } from '../core/version.js';
 import { ISOLATION_HEADERS } from '../core/cross-origin.js';
+import { takeSaid } from './said.js';
 import { rewriteOf, textTag } from '../core/text-tag.js';
 import { isBytes, textOfBytes } from '../core/file-bytes.js';
 import { browseFolders, fromThisComputer, setWorkspaceFolder, workspaceInfo } from './workspace-folder.js';
@@ -34,9 +35,14 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // (an error with no status that is the system's or Node's own, whose message names the server's paths: "internal server
 // error", as the final handler answers, #3537; the envelope every router answers with, its hint and details, #4753)
 const wrap = fn => (req, res) => Promise.resolve().then(() => fn(req, res)).then(
-  out => { if (out !== undefined && !res.headersSent) res.json(out); },
-  err => sendError(res, err),
+  out => { if (out !== undefined && !res.headersSent) { tellSaid(req, res); res.json(out); } },
+  err => { if (!res.headersSent) tellSaid(req, res); sendError(res, err); },
 );
+// (what a write of the project has to say besides its result, #10853: to the page that writes, never to one that reads)
+function tellSaid(req, res) {
+  const said = req.method !== 'GET' && req.params.p ? takeSaid(req.params.p) : [];
+  if (said.length) res.set('X-Silinx-Said', encodeURIComponent(JSON.stringify(said)));
+}
 
 const cspCache = new Map();
 /** The Content-Security-Policy of a page of web/ (null if it is not one): its inline scripts by hash. */

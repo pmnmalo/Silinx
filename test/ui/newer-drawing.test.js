@@ -103,6 +103,14 @@ uiTest('#5906 a schematic in an older format: said, not written on open; its fir
     await page.eval(() => window.SilinxApp.openSch('xc3s250e/src/old.sch.json'));
     await page.waitFor(() => /old\.sch\.json está num formato antigo/.test(document.getElementById('console-log').textContent));
     assert.match(await logText(page), /old\.sch\.json está num formato antigo \(4; este Silinx escreve o 7\): é lido no novo e escrito assim ao guardá-lo, guardada antes uma versão do projeto/);
+    // (#10853: its version before that cannot be kept, a file where the versions go: saved all the same, and said)
+    const versions = path.dirname(index);
+    fs.rmSync(versions, { recursive: true, force: true });
+    fs.writeFileSync(versions, '');
+    await page.eval(() => { const d = window.Silinx.active, m = d.schEditor.getDoc(); m.name = 'old'; d.schEditor.setDoc(m); window.SilinxApp.setDirty(d, true); return window.SilinxApp.saveAll(); });
+    await page.waitFor(() => /a sua versão anterior à primeira gravação de/.test(document.getElementById('console-log').textContent));
+    assert.equal(count(await logText(page), /Projeto "Older": a sua versão anterior à primeira gravação de xc3s250e\/src\/old\.sch\.json no formato mais recente não pôde ser guardada \(/g), 1);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).version, 7);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

@@ -9,6 +9,7 @@
 // said by the project's opening (its `moved` line). The project's opening (GET /projects/:p) and the MCP's tools run it; its
 // steps are core/project-open.js's, the browser's store's too (#7201).
 import { readOwn, writeOwn } from './own-files.js';
+import { openingSays } from './said.js';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
@@ -18,7 +19,7 @@ const running = new Map();
  *  [its bench's path], removed: [its document's], refused (why not, or null), moved (a single device's files moved into
  *  its folder: the line that says it, #7013) }, or null (nothing to do). Once at a time. */
 export function migrateOnOpen(P, name) {
-  if (!running.has(name)) running.set(name, open(P, name).finally(() => running.delete(name)));
+  if (!running.has(name)) running.set(name, openingSays(name, () => open(P, name)).finally(() => running.delete(name)));
   return running.get(name);
 }
 

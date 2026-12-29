@@ -46,7 +46,13 @@ export function staleCheck(r) {
   }
   return r;
 }
-const call = async (url, opts) => staleCheck(await again(await fetch(url, opts), url, opts));
+// what a write has to say besides its result (#10853, server/said.js): told to the app's console, a 'silinx-said' event
+export function saidCheck(r) {
+  const said = r?.headers?.get?.('X-Silinx-Said');
+  if (said) globalThis.dispatchEvent?.(new CustomEvent('silinx-said', { detail: JSON.parse(decodeURIComponent(said)) }));
+  return r;
+}
+const call = async (url, opts) => saidCheck(staleCheck(await again(await fetch(url, opts), url, opts)));
 // the server started again (#11445): it refuses the token it had before, whatever is asked (403, nothing done). Its new
 // address opened in this browser has kept the new one: this page goes on with it, the request sent once more
 const NEEDS_TOKEN = /^this Silinx server needs its token:/;
