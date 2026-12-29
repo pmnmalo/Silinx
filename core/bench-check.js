@@ -13,7 +13,7 @@
 // Each node's resolved pins are its typed ports (#5485, core/bench-ports.js: a direction, a kind, a level), each wire's
 // ends checked against its link's kind (core/bench-links.js endsProblem: the port kinds it joins, a driver and a driven
 // end); the levels are there for the 3.3 V / 5 V check (#5498).
-import { topElsewhereText } from './device-sources.js';
+import { topElsewhereText, topStrayText } from './device-sources.js';
 import { NODE_KINDS, LINK_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, boardKind, boardLangError, mcuBoard, nodeMcuBoard, linkEnd, nodeIdError } from './bench-doc.js';
 import { compiles, runsPython } from './device-classes.js';
 import { isName } from './ident.js';
@@ -68,7 +68,7 @@ export const checkSystem = (sys, ctx = {}) => analyzeSystem(sys, ctx).diags;
  * their pins read from them, core/bench-constraints.js; null: the nodes' pins as the model has them). `texts`: the FPGA
  * nodes' PS–PL register maps read ({ path: text }, #4688: their bus checked; null: their places only). `nodePorts`: the
  * FPGA nodes' own modules' ports ({ id: ports }, #10308: two devices' modules of one name), before `modules`'. `elsewhere`: the
- * files of the FPGA nodes' tops that are not theirs ({ id: path }, #11645).
+ * files of the FPGA nodes' tops that are not theirs ({ id: core/device-sources.js topAway's }, #11645, #11655).
  */
 export function analyzeSystem(sys, { modules = null, nodePorts: ownPorts = {}, written = {}, elsewhere = {}, files = null, circuits = null, constraints = null, texts = null } = {}) {
   const out = [], wires = [];
@@ -186,7 +186,8 @@ function checkFpga(n, at, { modules, ownPorts, elsewhere, files, texts }, { err,
   const entry = n.module && modules ? Object.entries(modules).find(([k]) => lc(k) === lc(n.module)) : null;
   const ports = ownPorts[n.id] ?? entry?.[1] ?? null;   // (null: a module whose ports are not known, not elaborated: not checked)
   if (n.module && modules && !entry) err(`${n.id}: no module '${n.module}' in the project`, ref);
-  else if (elsewhere[n.id]) err(topElsewhereText(n, elsewhere[n.id]), ref);
+  else if (elsewhere[n.id]?.other) err(topElsewhereText(n, elsewhere[n.id].file), ref);
+  else if (elsewhere[n.id]) warn(topStrayText(n, elsewhere[n.id].file), ref);   // (run, not built, #11655)
   const board = fpgaBoardOf(n);
   // (a device's own chip, #7189, has no board, and is run and built as one that has, #8049, #11630)
   if (!n.board && !n.chip) err(`${n.id}: an FPGA with no board`, ref);

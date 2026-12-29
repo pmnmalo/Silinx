@@ -43,6 +43,7 @@ const FPGA_OMITS = { ids: ['fpga'], omits: ['the gates\' and wires\' delays; clo
 const UNO_OMITS = { ids: ['uno'], omits: ['SPI and TWI as a peripheral (master only); the rest of the board\'s bootloader (its registers, its stack, its uploads); the analog comparator; timer 2\'s own crystal'] };
 test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V, its warning; the module\'s ports and the firmware checked', async () => {
   await ok('new_project_from_example', { name: 'u', example: 'uart-fpga' });
+  await ok('rename_file', { project: 'u', from: 'basys2', to: 'fpga' });   // (its FPGA's name on this bench: its folder's, #11655)
   writeBench(system());
   const v = await ok('check_drawing', { project: 'u', file: BENCH_PATH });
   const { untrusted: u0, system: sys0, ...data0 } = v.data;

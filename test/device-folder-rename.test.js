@@ -103,3 +103,21 @@ test('#11666 the folder of a device alone renamed: the device with it, as edit_c
   assert.equal((await ok('rename_file', { project: 'drawn', from: 'basys2', to: 'lab3' })).text, said('basys2', 'lab3', ' (the link of lab3/src/lamps.bool.json, lab3/src/traffic.fsm.json updated)'));
   assert.equal(JSON.parse(await P.readFile('drawn', 'lab3/src/traffic.fsm.json')).generatedFile, 'lab3/src/traffic.vhd');
 });
+
+test('#11655 a device\'s sources in a folder of no device: Check Bench warns, Try it runs them, its build does not find them; back in its folder, no warning', async () => {
+  await make('stray', ['d1', 'd2']);
+  const warned = async () => (await call('check_drawing', { project: 'stray', file: BENCH })).text.split('\n').filter(l => /^(ERROR|WARNING)/.test(l) && !/joins nothing|no constraints file/.test(l));
+  assert.deepEqual(await warned(), []);
+  // (each its own top; the folder renamed on the disk, and in the project's description, by another program)
+  await ok('write_file', { project: 'stray', path: 'd2/src/top.v', text: top('~').replace('module top', 'module other') });
+  await ok('set_top', { project: 'stray', top: 'other', node: 'd2' });
+  const dir = P.projectDir('stray'), list = path.join(dir, 'silinx.json');
+  const move = (from, to) => { fs.renameSync(path.join(dir, from), path.join(dir, to)); fs.writeFileSync(list, fs.readFileSync(list, 'utf8').replaceAll(`"${from}/`, `"${to}/`)); };
+  move('d2', 'two');
+  assert.deepEqual(await warned(), ["WARNING: d2: its top module 'other' is in two/src/top.v, in no device's folder: its build does not find it; put it in d2/"]);
+  assert.equal((await call('try_it', { project: 'stray', device: 'd2', time_ns: 1000 })).isError, false);
+  const b = await call('run_process', { project: 'stray', process: 'bitstream', node: 'd2' });
+  assert.deepEqual([b.isError, b.text.includes("d2: the module 'other' does not elaborate: top module 'other' not found")], [true, true], b.text);
+  move('two', 'd2');
+  assert.deepEqual(await warned(), []);
+});
