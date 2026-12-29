@@ -17,6 +17,7 @@
 //     files alone, as its requests could, and only a file that is as the change had it before or left it.
 // Not written (a full disk, a link at its place): the change is made all the same, as before it.
 import fsp from 'node:fs/promises';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import * as P from './projects.js';
 import { configRecords } from './config-records.js';
@@ -28,9 +29,36 @@ import { untrash } from './command-store.js';
 
 const FILE = '.silinx/change.json', COMMAND = '.silinx/command.json';
 
+// A note is this computer's and this folder's: signed with a key of the configuration folder's, for the project's folder by its
+// number on the disk. One that came with a folder (copied, pulled, a branch's) is no note: it does nothing.
+const keys = configRecords('note-key.json', text => {
+  let j = null;
+  try { j = JSON.parse(text); } catch { /* none: made anew */ }
+  return { version: 1, key: /^[0-9a-f]{64}$/.test(j?.key) ? j.key : null };
+});
+async function signature(name, file, body) {
+  const { key } = keys.read();
+  if (!key) return null;
+  const { ino } = await fsp.stat(P.projectDir(name), { bigint: true });
+  return crypto.createHmac('sha256', key).update(`${ino}\n${file}\n${body}`).digest('hex');
+}
+/** The text of the note `note` of the project `name`, in its file `file`. */
+export async function noteText(name, note, file = FILE) {
+  if (!keys.read().key) await keys.change(k => { k.key ??= crypto.randomBytes(32).toString('hex'); });
+  const body = JSON.stringify({ version: 1, ...note });
+  return `${JSON.stringify({ ...JSON.parse(body), signed: await signature(name, file, body) })}\n`;
+}
+// the note in `text`, or null: damaged, of another version, or not one this computer wrote for this folder
+async function ownNote(name, text, file) {
+  try {
+    const { signed, ...n } = JSON.parse(text);
+    return n.version === 1 && typeof signed === 'string' && signed === await signature(name, file, JSON.stringify(n)) ? n : null;
+  } catch { return null; }
+}
+
 /** The note of a file's change written; whether it was. Called under the project's lock. */
 async function noteChange(name, note, file = FILE) {
-  try { await writeOwn(P.projectDir(name), file, `${JSON.stringify({ version: 1, ...note })}\n`); return true; } catch { return false; }
+  try { await writeOwn(P.projectDir(name), file, await noteText(name, note, file)); return true; } catch { return false; }
 }
 // (its folder with it when it holds nothing else: rmdir removes no other)
 const clear = async (name, file = FILE) => {
@@ -54,10 +82,11 @@ export async function noted(name, fn) {
 }
 
 async function readNote(name) {
-  let n;
-  try { n = JSON.parse(await readOwn(P.projectDir(name), FILE, 'utf8')); } catch (e) { return e instanceof SyntaxError ? {} : null; }
+  let t;
+  try { t = await readOwn(P.projectDir(name), FILE, 'utf8'); } catch { return null; }
+  const n = await ownNote(name, t, FILE);
   const text = x => typeof x === 'string' && x !== '';
-  return n?.version === 1 && ((n.op === 'rename' && text(n.from) && text(n.to)) || (['delete', 'add'].includes(n.op) && text(n.path))) ? n : {};
+  return n && ((n.op === 'rename' && text(n.from) && text(n.to)) || (['delete', 'add'].includes(n.op) && text(n.path))) ? n : {};
 }
 
 // a path of the note, the project's, no hidden one: { full, there: whether it is there, by its very name }, else null
@@ -141,8 +170,7 @@ async function settleCommand(name) {
   return P.lockProject(name, async () => {
     const text = await read();   // (one under way when it was looked at: done now)
     if (text === null) return null;
-    let c = null;
-    try { const n = JSON.parse(text); c = n?.version === 1 ? readChange(n.change) : null; } catch { /* damaged: none */ }
+    const c = readChange((await ownNote(name, text, COMMAND))?.change);
     if (!c) { await clear(name, COMMAND); return null; }
     let r;
     try { r = await settleWhole(store(), name, c); } catch (e) { return changeUnsettled(name, c, e.code || e.message); }

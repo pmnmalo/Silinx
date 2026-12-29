@@ -1587,6 +1587,10 @@ A file that another program changed is never written over: not at the settling, 
 refused with nothing done. In a project shared live the rename is made step by step, into the shared document, and is not noted; nor is one of
 more than 8 million characters, its texts of before and after together.
 
+A note is settled only on the computer that wrote it, in the folder it wrote it for: it is signed with a key of the configuration folder
+(`note-key.json`), for the project's folder by its number on the disk. One that came with a folder copied into the workspace, a pull or
+a branch does nothing, and is removed.
+
 A note that cannot be written (a full disk) does not stop the change.
 
 **A power cut** (#4758, #11552; `server/flushed.js`) loses what was written and not flushed to the disk yet. So a project's file, its

@@ -58,9 +58,12 @@ uiTest('#11544 a rename that a stop left halfway: finished as the project opens,
   const dir = path.join(env.server.workspace, 'Half');
   // the state a stop leaves after the file moved: the note, the file under its new name, the description naming the old one
   const halfway = async () => {
+    // (signed as the server's own: its configuration folder's key)
+    process.env.SILINX_WORKSPACE = env.server.workspace; process.env.SILINX_CONFIG_DIR = env.server.configDir;
+    const { noteText } = await import('../../server/change-note.js');
     await fs.mkdir(path.join(dir, '.silinx'), { recursive: true });
-    await fs.writeFile(path.join(dir, '.silinx', 'command.json'), JSON.stringify({ version: 1, change: { op: 'module', from: 'inv', to: 'neg', moves: [[`${D}inv.v`, `${D}neg.v`]],
-      writes: [{ path: `${D}neg.v`, was: INV, text: now(INV) }, { path: `${D}top.v`, was: TOP, text: now(TOP) }], removes: [], settings: {} } }));
+    await fs.writeFile(path.join(dir, '.silinx', 'command.json'), await noteText('Half', { change: { op: 'module', from: 'inv', to: 'neg', moves: [[`${D}inv.v`, `${D}neg.v`]],
+      writes: [{ path: `${D}neg.v`, was: INV, text: now(INV) }, { path: `${D}top.v`, was: TOP, text: now(TOP) }], removes: [], settings: {} } }, '.silinx/command.json'));
     await fs.rename(path.join(dir, `${D}inv.v`), path.join(dir, `${D}neg.v`));
   };
   await halfway();

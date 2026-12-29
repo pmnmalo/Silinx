@@ -31,6 +31,8 @@ const USER = n => `module ${n}(input a, output y);\n  wire t;\n  inv u0(.a(a), .
 const FILES = { 'src/inv.v': INV, 'src/one.v': USER('one'), 'src/two.v': USER('two') };
 const now = t => t.replace(/\binv\b/g, 'neg');
 const RENAMED = { 'src/neg.v': now(INV), 'src/one.v': now(USER('one')), 'src/two.v': now(USER('two')) };
+// the stimuli drawn on the module, which follow it (moved once, whether its rename is finished once or again)
+const STIMULI = { inv: { signals: { a: [[0, '0'], [10, '1']] } } };
 const FINISHED = 'Project "p": the rename of the module inv to neg, stopped halfway, was finished.';
 const run = P_ => renameModule(P_, 'p', 'inv', 'neg', { to: 'src/neg.v' });
 
@@ -61,10 +63,11 @@ async function made(kind) {
   const ops = projectOps(() => store, {}, { notes });
   await ops.create({ name: 'p' });
   for (const [f, t] of Object.entries(FILES)) await ops.writeFile('p', f, t);
-  await ops.saveProject('p', { ...await ops.project('p', { asIs: true }), top: 'inv', simTop: 'one' });
+  await ops.saveProject('p', { ...await ops.project('p', { asIs: true }), top: 'inv', simTop: 'one', stimuli: STIMULI });
   return { store, kept, notes, ops };
 }
 const textsOf = async ops => { const { fileTree } = await ops.project('p', { asIs: true }); return Object.fromEntries(await Promise.all(fileTree.filter(f => /\.v$/.test(f)).map(async f => [f, await ops.readFile('p', f)]))); };
+const stimuliAt = async ops => (await ops.project('p', { asIs: true })).stimuli;
 const listOf = async ops => (await ops.project('p', { asIs: true })).files.map(f => f.path).filter(f => /\.v$/.test(f)).sort();
 
 for (const kind of ['browser', 'folder']) {
@@ -81,7 +84,8 @@ for (const kind of ['browser', 'folder']) {
       assert.equal(m.kept.m.size, 1, what);
       // (another page, its own operations: the one that ended holds this one's lock for ever)
       const again = projectOps((s => () => s)(own(m.store)), {}, { notes: m.notes }), opened = await again.project('p');
-      assert.deepEqual([await textsOf(again), await listOf(again), opened.top, opened.moved], [RENAMED, Object.keys(RENAMED), 'neg', k === n ? undefined : FINISHED], what);   // (the last one changes nothing)
+      assert.deepEqual([await textsOf(again), await listOf(again), opened.top, opened.moved], [RENAMED, Object.keys(RENAMED), 'neg', FINISHED], what);
+      assert.deepEqual(await stimuliAt(again), { neg: STIMULI.inv }, what);
       assert.deepEqual([(await again.project('p')).moved, m.kept.m.size], [undefined, 0], what);
     }
   });
@@ -122,6 +126,7 @@ test('#11544 a file changed since that has the old name: not written over, the r
     const pj = await m.ops.project('p');
     assert.equal(pj.moved, 'WARNING: Project "p": the rename of the module inv to neg, stopped halfway, could not be finished (src/two.v changed since by another program): taken back.');
     assert.deepEqual([await textsOf(m.ops), await listOf(m.ops), pj.top, m.kept.m.size], [{ ...FILES, 'src/two.v': theirs }, Object.keys(FILES), 'inv', 0]);
+    assert.deepEqual(await stimuliAt(m.ops), STIMULI);
   }
 });
 
@@ -172,7 +177,7 @@ test('#11544 a file renamed, its module\'s name kept: finished, said as a file\'
 
 test('#11544 all done but the note\'s removal: nothing said, nothing written', async () => {
   const m = await halfway(3);
-  await m.ops.saveProject('p', { ...await m.ops.project('p', { asIs: true }), top: 'neg' });
+  await m.ops.saveProject('p', { ...await m.ops.project('p', { asIs: true }), top: 'neg', stimuli: { neg: STIMULI.inv } });
   assert.deepEqual([(await m.ops.project('p')).moved, await textsOf(m.ops), m.kept.m.size], [undefined, RENAMED, 0]);
 });
 
@@ -216,7 +221,9 @@ test('#11544 a note reaches the project\'s own files alone; one that is none doe
   assert.ok(readChange(CHANGE));
   const bad = ['../x.v', '/x.v', '.git/config', 'src/.x', 'silinx.json', 'SILINX.JSON', 'build/x', 'a\\b.v', '', 7, null, './a.v'];
   for (const p of bad) for (const c of [{ moves: [[p, 'x.v']] }, { moves: [['x.v', p]] }, { writes: [{ path: p, was: null, text: '' }] }, { removes: [{ path: p, was: '' }] }]) assert.equal(readChange({ ...CHANGE, ...c }), null, JSON.stringify(c));
-  for (const c of [null, 7, [], {}, { ...CHANGE, op: 'x' }, { ...CHANGE, from: '' }, { ...CHANGE, moves: null }, { ...CHANGE, moves: [['a.v']] }, { ...CHANGE, writes: [{ path: 'a.v', was: 1, text: '' }] }, { ...CHANGE, settings: [] }, { ...CHANGE, settings: { top: 1 } }]) assert.equal(readChange(c), null, JSON.stringify(c));
+  for (const c of [null, 7, [], {}, { ...CHANGE, op: 'x' }, { ...CHANGE, from: '' }, { ...CHANGE, moves: null }, { ...CHANGE, moves: [['a.v']] }, { ...CHANGE, writes: [{ path: 'a.v', was: 1, text: '' }] }, { ...CHANGE, settings: [] }, { ...CHANGE, settings: { top: 1 } },
+    ...['trusted', 'madeBy', 'id', 'files', 'constructor', 'toString'].map(k => ({ ...CHANGE, settings: { [k]: { was: 'a', now: 'b' } } })), JSON.parse('{"op":"module","from":"a","to":"b","moves":[],"writes":[],"removes":[],"settings":{"__proto__":{"was":"a","now":"b"}}}'),
+    { ...CHANGE, settings: { top: { was: 'a', now: 7 } } }, { ...CHANGE, settings: { stimuli: { was: {}, now: [] } } }]) assert.equal(readChange(c), null, JSON.stringify(c));
   await P.createProject({ name: 'Hand', template: 'gates-fpga' });
   fs.writeFileSync(path.join(process.env.SILINX_WORKSPACE, 'outside.v'), 'x');
   const at = path.join(P.projectDir('Hand'), '.silinx', 'command.json'), look = () => fs.readFileSync(path.join(P.projectDir('Hand'), 'silinx.json'), 'utf8');
@@ -224,9 +231,45 @@ test('#11544 a note reaches the project\'s own files alone; one that is none doe
   const was = look();
   for (const note of ['{', 'null', { version: 2, change: CHANGE }, { version: 1 }, { version: 1, change: { ...CHANGE, writes: [{ path: '../outside.v', was: 'x', text: 'y' }] } }, { version: 1, change: CHANGE }]) {
     fs.mkdirSync(path.dirname(at), { recursive: true });
-    fs.writeFileSync(at, typeof note === 'string' ? note : JSON.stringify(note));
+    const { version, ...n } = note;
+    fs.writeFileSync(at, typeof note === 'string' ? note : await N.noteText('Hand', { ...n, ...(version === 1 ? {} : { version }) }, '.silinx/command.json'));
     assert.deepEqual([await open('Hand'), look(), fs.existsSync(at), fs.readFileSync(path.join(process.env.SILINX_WORKSPACE, 'outside.v'), 'utf8')], [null, was, false, 'x'], JSON.stringify(note));
   }
+});
+
+test('#11544 a note that came with the folder does nothing: a copy of a project stopped halfway, one written by hand, another computer\'s', async () => {
+  const inv = 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n';
+  await P.createProject({ name: 'From', template: 'empty', board: 'basys2' });
+  await P.writeFile('From', 'src/inv.v', inv);
+  const change = { ...CHANGE, from: 'inv', to: 'neg', writes: [{ path: 'src/inv.v', was: inv, text: now(inv) }] };
+  const at = (name, file) => path.join(P.projectDir(name), '.silinx', file), del = { op: 'delete', path: 'src/inv.v' };
+  const put = (name, file, text) => { fs.mkdirSync(path.dirname(at(name, file)), { recursive: true }); fs.writeFileSync(at(name, file), text); };
+  const own = await N.noteText('From', { change }, '.silinx/command.json'), file = await N.noteText('From', del);
+  // (the folder copied into the workspace, its notes with it)
+  fs.cpSync(P.projectDir('From'), path.join(process.env.SILINX_WORKSPACE, 'Copy'), { recursive: true });
+  const other = { ...JSON.parse(own), signed: '0'.repeat(64) }, { signed, ...bare } = JSON.parse(own);   // eslint-disable-line no-unused-vars
+  for (const [what, text] of [['a copy', own], ['by hand', JSON.stringify(bare)], ['another computer\'s', JSON.stringify(other)], ['one note as the other', file]]) {
+    put('Copy', 'command.json', text);
+    assert.deepEqual([await open('Copy'), await P.readFile('Copy', 'src/inv.v'), fs.existsSync(at('Copy', 'command.json'))], [null, inv, false], what);
+  }
+  // (a file's note, of a source gone: a copy's description is left as it is)
+  const gone = async name => { fs.rmSync(path.join(P.projectDir(name), 'src/inv.v')); put(name, 'change.json', file); const said = await open(name); return [said !== null, (await P.readProject(name)).files.some(f => f.path === 'src/inv.v')]; };
+  assert.deepEqual(await gone('Copy'), [false, true]);
+  // the folder it was written for: settled
+  put('From', 'command.json', own);
+  assert.match(await open('From'), /inv to neg, stopped halfway, was finished/);
+  assert.equal(await P.readFile('From', 'src/inv.v'), now(inv));
+  assert.deepEqual(await gone('From'), [true, false]);
+});
+
+test('#11544 a change\'s fields pass the checks of the project\'s own save: a top that is no name refused, all taken back', async () => {
+  await P.createProject({ name: 'Fields', template: 'empty', board: 'basys2' });
+  await P.writeFile('Fields', 'src/inv.v', 'module inv; endmodule\n');
+  const pj = await P.readProject('Fields'), bad = 'x; rm', save = await P.writeProject('Fields', { ...pj, top: bad }).then(() => null, e => e);
+  assert.equal(save?.status, 400);
+  const change = { ...CHANGE, moves: [['src/inv.v', 'src/neg.v']], settings: { top: { was: pj.top, now: bad } } };
+  await assert.rejects(N.commitChange('Fields', change), e => e.status === 400 && e.message.startsWith(save.message));
+  assert.deepEqual([await P.readFile('Fields', 'src/inv.v'), (await P.readProject('Fields')).top, fs.existsSync(path.join(P.projectDir('Fields'), '.silinx', 'command.json'))], ['module inv; endmodule\n', pj.top, false]);
 });
 
 test('#11544 the server\'s request: the change made, its files\' tags; one that is none refused', async () => {

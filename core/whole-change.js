@@ -76,12 +76,15 @@ export async function plannedChange(P, name, what, fn) {
 const ownPath = p => normalizePath(p).path === p && !foldsToProjectFile(p);
 const list = (v, ok) => Array.isArray(v) && v.every(ok);
 const isText = v => typeof v === 'string';
+// the description's fields a command's change may set, with what each may hold: Rename Module's (any other is the moves' own)
+const isName = v => v === undefined || v === null || isText(v);
+const FIELDS = new Map([['top', isName], ['simTop', isName], ['constraints', isName], ['stimuli', v => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v))]]);
 /** The change `c`, from a request or a note, or null when it is none. */
 export function readChange(c) {
   const ok = c && c.op === 'module' && isText(c.from) && isText(c.to) && c.from && c.to
     && list(c.moves, m => list(m, ownPath) && m.length === 2) && list(c.writes, w => w && ownPath(w.path) && isText(w.text) && (w.was === null || isText(w.was)))
     && list(c.removes, r => r && ownPath(r.path) && isText(r.was)) && c.settings && typeof c.settings === 'object' && !Array.isArray(c.settings)
-    && Object.values(c.settings).every(s => s && typeof s === 'object');
+    && Object.entries(c.settings).every(([k, s]) => s && typeof s === 'object' && FIELDS.get(k)?.(s.was) && FIELDS.get(k)(s.now));
   if (!ok) return null;
   const { op, from, to, moves, writes, removes, settings } = c;
   return { op, from, to, moves, writes, removes, settings };
