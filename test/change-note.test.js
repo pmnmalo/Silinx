@@ -9,7 +9,8 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
-import { scratchEnv, POSIX_ONLY } from './server-helpers.js';
+import { scratchEnv } from './server-helpers.js';
+import { endOf, trustMoved } from './stopped-helpers.js';
 
 let tmp, P, trust, N, open;
 before(async () => {
@@ -25,14 +26,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retry
 const CHILD = `
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { syncBuiltinESMExports } from 'node:module';
-const [server, command, at] = process.argv.slice(1), root = path.dirname(process.env.SILINX_WORKSPACE);
-let armed = false, n = 0;
-const change = p => { if (armed && typeof p === 'string' && path.resolve(p).startsWith(root) && ++n === Number(at)) { process.kill(process.pid, 'SIGKILL'); for (;;); } };
-for (const f of ['writeFile', 'rename', 'mkdir', 'rm', 'unlink', 'rmdir']) { const was = fsp[f]; fsp[f] = async (...a) => { change(a[0]); return was.apply(fsp, a); }; }
-const open = fsp.open;
-fsp.open = async (p, flags = 'r', ...rest) => { if (/[wa+]/.test(flags)) change(p); return open.call(fsp, p, flags, ...rest); };
-syncBuiltinESMExports();
+const [server, command, at] = process.argv.slice(1), { stopBefore } = await import(server + '../test/fixtures/stopped/stop.mjs'), stop = stopBefore(at);
 const P = await import(server + 'projects.js');
 const COMMANDS = {
   make: () => P.createProject({ name: 'A', template: process.env.STOP_TEMPLATE }),
@@ -56,10 +50,10 @@ const COMMANDS = {
     console.log(JSON.stringify(out));
   },
 };
-armed = command !== 'look' && command !== 'make';
+if (command !== 'look' && command !== 'make') stop.arm();
 await COMMANDS[command]();
-armed = false;
-if (command !== 'look') console.log('done ' + n);
+stop.disarm();
+if (command !== 'look') console.log('done ' + stop.count());
 process.exit(0);
 `;
 const SERVER = new URL('../server/', import.meta.url).href;
@@ -67,7 +61,7 @@ const run = (command, at, c, { template = 'gates-fpga', module = '' } = {}) => n
   const e = { ...process.env, STOP_TEMPLATE: template, STOP_MODULE: module, SILINX_WORKSPACE: path.join(c, 'ws'), SILINX_CONFIG_DIR: path.join(c, 'cfg') };
   for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete e[k];
   execFile(process.execPath, ['--input-type=module', '-e', CHILD, SERVER, command, String(at)], { env: e },
-    (x, out, err) => done(x ? (x.signal === 'SIGKILL' ? 'stopped' : `failed ${err}`) : out.trim()));
+    (...r) => done(endOf(...r)));
 });
 const place = name => { const c = path.join(tmp, name); for (const d of ['ws', 'cfg']) fs.mkdirSync(path.join(c, d), { recursive: true }); return c; };
 // what the workspace shows, the hidden files apart
@@ -87,14 +81,13 @@ for (const [command, names, line, opts = {}, dir = command] of [
   ['module', ['A', 'A'], /^Project "A": the rename of the module speed_ctrl to pace, stopped halfway, was finished\.$/, { template: 'blinky-fpga', module: 'speed_ctrl pace basys2/src/pace.vhd' }, 'drawn'],
   ['project', ['A', 'B'], /^Project "B": its rename from "A", stopped halfway, was finished\.$/],
   ['case', ['A', 'a'], /^Project "a": its rename from "A", stopped halfway, was finished\.$/],
-]) test(`the server stopped at each change of the disk: ${command}${opts.module ? ` ${opts.module}` : ''}: the project as before or as after, trusted, its files there; said once`, { skip: POSIX_ONLY, timeout: 300_000 }, async () => {
+]) test(`the server stopped at each change of the disk: ${command}${opts.module ? ` ${opts.module}` : ''}: the project as before or as after, trusted, its files there; said once`, { timeout: 300_000 }, async () => {
   const whole = place(`${dir}-0`);
   assert.match(await run('make', 0, whole, opts), /^done/);
   const base = place(`${dir}-base`), copy = (from, to) => {
     fs.rmSync(to, { recursive: true, force: true });
     fs.cpSync(from, to, { recursive: true });
-    const f = path.join(to, 'cfg', 'trusted-projects.json');   // (the records name the folders: the copy's)
-    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replaceAll(`${path.sep}${path.basename(from)}${path.sep}ws`, `${path.sep}${path.basename(to)}${path.sep}ws`));
+    trustMoved(path.join(to, 'cfg'), path.join(from, 'ws'), path.join(to, 'ws'));
   };
   copy(whole, base);
   const was = shown(whole), n = Number(/^done (\d+)$/.exec(await run(command, 0, whole, opts))?.[1]);

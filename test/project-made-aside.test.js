@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
-import { scratchEnv, POSIX_ONLY } from './server-helpers.js';
+import { scratchEnv } from './server-helpers.js';
+import { endOf } from './stopped-helpers.js';
 
 let tmp, P, D, zip;
 before(async () => {
@@ -27,22 +28,15 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retry
 const CHILD = `
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { syncBuiltinESMExports } from 'node:module';
-const [server, command, at, zip] = process.argv.slice(1), root = path.dirname(process.env.SILINX_WORKSPACE);
-let armed = false, n = 0;
-const change = p => { if (armed && typeof p === 'string' && path.resolve(p).startsWith(root) && ++n === Number(at)) { process.kill(process.pid, 'SIGKILL'); for (;;); } };
-for (const f of ['writeFile', 'rename', 'mkdir', 'rm', 'unlink', 'rmdir']) { const was = fsp[f]; fsp[f] = async (...a) => { change(a[0]); return was.apply(fsp, a); }; }
-const open = fsp.open;
-fsp.open = async (p, flags = 'r', ...rest) => { if (/[wa+]/.test(flags)) change(p); return open.call(fsp, p, flags, ...rest); };
-syncBuiltinESMExports();
+const [server, command, at, zip] = process.argv.slice(1), { stopBefore } = await import(server + '../test/fixtures/stopped/stop.mjs'), stop = stopBefore(at);
 const P = await import(server + 'projects.js'), Z = await import(server + 'project-zip.js'), { NODE_CODEC } = await import(server + 'impl-routes.js');
 const { gateZip } = await import(server + '../core/import-gate.js');
 const gated = zip ? await gateZip(new Uint8Array(await fsp.readFile(zip)), NODE_CODEC) : null;
-armed = true;
+stop.arm();
 if (command === 'create') await P.createProject({ name: 'N', template: 'gates-fpga' });
 else await Z.importProjectEntries(P, 'N', gated, m => new Error(m));
-armed = false;
-console.log('done ' + n);
+stop.disarm();
+console.log('done ' + stop.count());
 process.exit(0);
 `;
 const SERVER = new URL('../server/', import.meta.url).href;
@@ -50,7 +44,7 @@ const run = (command, at, env, zipFile) => new Promise(done => {
   const e = { ...process.env, ...env };
   for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete e[k];
   execFile(process.execPath, ['--input-type=module', '-e', CHILD, SERVER, command, String(at), zipFile ?? ''], { env: e },
-    (x, out, err) => done(x ? (x.signal === 'SIGKILL' ? 'stopped' : `failed ${err}`) : out.trim()));
+    (...r) => done(endOf(...r)));
 });
 // a workspace of its own
 const place = name => { const at = path.join(tmp, name), env = { SILINX_WORKSPACE: path.join(at, 'ws'), SILINX_CONFIG_DIR: path.join(at, 'cfg') }; for (const d of Object.values(env)) fs.mkdirSync(d, { recursive: true }); return { at, env, ws: env.SILINX_WORKSPACE }; };
@@ -62,7 +56,7 @@ const files = dir => Object.fromEntries(fs.readdirSync(dir, { recursive: true })
 const recorded = c => { try { return JSON.parse(fs.readFileSync(path.join(c.env.SILINX_CONFIG_DIR, 'trusted-projects.json'), 'utf8')).projects.length; } catch { return 0; } };
 
 for (const [command, zipOf, trusted] of [['create', () => null, 1], ['import', () => zip, 0], ['import-ise', () => path.join(tmp, 'from-ise.zip'), 0]]) {
-  test(`#11405 the server stopped at each change of the disk: ${command}: the project whole, or not there and its name free`, { skip: POSIX_ONLY, timeout: 300_000 }, async () => {
+  test(`#11405 the server stopped at each change of the disk: ${command}: the project whole, or not there and its name free`, { timeout: 300_000 }, async () => {
     const whole = place(`${command}-0`), n = Number(/^done (\d+)$/.exec(await run(command, 0, whole.env, zipOf()))?.[1]);
     assert.ok(n > 5, `${n} changes`);
     const want = files(path.join(whole.ws, 'N')), seen = new Set(), points = Array.from({ length: n }, (_, i) => i + 1);

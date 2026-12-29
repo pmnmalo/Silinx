@@ -9,7 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
-import { scratchEnv, HERE, POSIX_ONLY } from './server-helpers.js';
+import { scratchEnv, HERE } from './server-helpers.js';
+import { endOf, trustMoved } from './stopped-helpers.js';
 import './git-env.js';   // (a git hook's variables taken out: the clone's remote is the test's own, #10549)
 
 const run = promisify(execFile);
@@ -18,7 +19,6 @@ const TOGETHER = 3;   // (the stops tried at once, each on a copy of the workspa
 let tmp, env;
 
 before(async () => {
-  if (POSIX_ONLY) return;
   tmp = await scratchEnv('silinx-stopped-');
   const P = await import('../server/projects.js'), V = await import('../server/versions.js');
   await P.createProject({ name: 'A', template: 'gates-fpga' });
@@ -39,9 +39,7 @@ after(() => { if (tmp) fs.rmSync(tmp, { recursive: true, force: true, maxRetries
 function copyOf(name) {
   const at = path.join(tmp, name);
   for (const d of ['ws', 'cfg']) fs.cpSync(path.join(tmp, d), path.join(at, d), { recursive: true });
-  // (the trust records name the folders: the copy's)
-  const trust = path.join(at, 'cfg', 'trusted-projects.json');
-  if (fs.existsSync(trust)) fs.writeFileSync(trust, fs.readFileSync(trust, 'utf8').replaceAll(`${path.sep}${path.basename(tmp)}${path.sep}ws`, `${path.sep}${path.basename(tmp)}${path.sep}${name}${path.sep}ws`));
+  trustMoved(path.join(at, 'cfg'), path.join(tmp, 'ws'), path.join(at, 'ws'));
   return { at, env: { ...env, SILINX_WORKSPACE: path.join(at, 'ws'), SILINX_CONFIG_DIR: path.join(at, 'cfg') } };
 }
 
@@ -70,11 +68,11 @@ const LOOK = `import(process.argv[1]).then(async P => {
   console.log(JSON.stringify(out));
 })`;
 const look = async e => JSON.parse((await run(process.execPath, ['--input-type=module', '-e', LOOK, new URL('../server/projects.js', import.meta.url).href], { env: e })).stdout);
-const stopped = (command, at, e) => run(process.execPath, [CHILD, command, String(at)], { env: e }).then(r => r.stdout.trim(), x => (x.signal === 'SIGKILL' ? 'stopped' : `failed ${x.message}`));
+const stopped = (command, at, e) => new Promise(done => execFile(process.execPath, [CHILD, command, String(at)], { env: e }, (...r) => done(endOf(...r))));
 
 const OPENED = { deleteProject: [['Other', true, []]], clone: [['A', true, []], ['Cloned', false, []], ['Other', true, []]] };
 for (const command of ['write', 'save', 'version', 'restore', 'deleteProject', 'clone']) {
-  test(`#11260 the server stopped at each change of the disk: ${command}`, { skip: POSIX_ONLY }, async () => {
+  test(`#11260 the server stopped at each change of the disk: ${command}`, async () => {
     const whole = copyOf(`${command}-0`), was = shown(whole.env.SILINX_WORKSPACE);
     const n = Number(/^done (\d+)$/.exec(await stopped(command, 0, whole.env))?.[1]);
     assert.ok(n >= 2, `${command}: ${n} changes`);
