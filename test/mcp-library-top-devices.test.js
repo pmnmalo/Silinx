@@ -61,15 +61,15 @@ test('#8300 #8301 a device naming no constraints file: its folder\'s listed once
   assert.match(await P.readFile('b2', 'basys2/constraints/top.ucf'), /^NET\s+"?led<0>"?\s+LOC/im);   // (basys2's as it was)
 });
 
-test('#8301 pin_planning node: a device with no file gets <id>/<module>.ucf; its refusals (no such device, no top module), the file unchanged', async () => {
+test('#8301 pin_planning node: a device with no file gets <id>/constraints/<module>.ucf; its refusals (no such device, no top module), the file unchanged', async () => {
   await twoDevices('b3');
   fs.rmSync(path.join(P.projectDir('b3'), 'fpga'), { recursive: true, force: true });
   const r = await ok('pin_planning', { project: 'b3', node: 'fpga', auto: true });
-  assert.equal(r.text, 'I/O Pin Planning: created fpga/top.ucf for top: 27 of 27 net(s) on a pin of the Digilent Basys2.\nAuto-assign: 27 I/Os assigned from Digilent Basys2.\nfpga/top.ucf is fpga\'s constraints file.');
+  assert.equal(r.text, 'I/O Pin Planning: created fpga/constraints/top.ucf for top: 27 of 27 net(s) on a pin of the Digilent Basys2.\nAuto-assign: 27 I/Os assigned from Digilent Basys2.\nfpga/constraints/top.ucf is fpga\'s constraints file.');
   await fails('pin_planning', { project: 'b3', node: 'nexys9' }, "node: no FPGA device 'nexys9' on the bench (basys2, fpga)");
   // (its top unset: the interface's message, its file as it was)
   await ok('unset_top', { project: 'b3', top: 'top', node: 'fpga' });
-  const before = await P.readFile('b3', 'fpga/top.ucf');
+  const before = await P.readFile('b3', 'fpga/constraints/top.ucf');
   await fails('pin_planning', { project: 'b3', node: 'fpga', auto: true }, 'fpga: an FPGA with no module');
-  assert.equal(await P.readFile('b3', 'fpga/top.ucf'), before);
+  assert.equal(await P.readFile('b3', 'fpga/constraints/top.ucf'), before);
 });

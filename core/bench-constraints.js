@@ -1,6 +1,6 @@
 // Silinx - a System's FPGA node's constraints file (#5581's part 2, docs/SPECIFICATION.md): each FPGA node's pins are in a
-// constraints file of its folder, in its board's family's format (`fpga/uart.ucf`; a 7-series' .xdc, an iCE40's .pcf…),
-// as an FPGA project's are, named by the node's `constraints` (else `<id>/<module><ext>`). I/O Pin Planning and Edit
+// constraints file of its folder, in its board's family's format (`fpga/constraints/uart.ucf`; a 7-series' .xdc, an iCE40's
+// .pcf…), as an FPGA project's are, named by the node's `constraints` (else nodeConstraintsPath's, #11660). I/O Pin Planning and Edit
 // Constraints (Text) edit it; the System's check, its runs (Simulate, Emulate) and its builds (Implement) read the
 // node's pins from it (withNodePins: each node's `pins` filled, the engines as before). A System document's `pins` (a
 // document written before, an edit_system's `pins`) are moved into the file when it is saved (pinsToConstraints).
@@ -15,29 +15,41 @@ import { CONSTRAINTS_FILE } from './flow-files.js';
 /** Whether the bench node `n` is an FPGA device (#8301: the devices with a constraints file). */
 export const isFpga = n => n?.kind === 'fpga';
 
-/** The path of the FPGA node `n`'s constraints file: its `constraints`, else `<id>/<module><its board's format's ext>`. */
-export function nodeConstraintsPath(n) {
-  if (n.constraints) return n.constraints;
-  const d = nodeDevice(n);
-  return `${n.id}/${n.module || n.id}${d ? constraintsExtOf(d) : '.ucf'}`;
+// the places of the FPGA node `n`'s constraints file: its `constraints` alone; naming none, its top's in its folder, where a
+// bench of before #8302 has it, then in its constraints/, where a new one is made (#11660)
+function constraintsPlaces(n) {
+  if (n.constraints) return [n.constraints];
+  const d = nodeDevice(n), file = `${n.module || n.id}${d ? constraintsExtOf(d) : '.ucf'}`;
+  return [`${n.id}/${file}`, `${n.id}/constraints/${file}`];
 }
+
+/** The path of the FPGA node `n`'s constraints file, among the project's paths `files`: its `constraints`, else the file
+ *  `<id>/<module><its board's format's ext>` that is there (a bench's of before), else `<id>/constraints/<module><ext>`
+ *  (#8302), there or to be made (#11660). */
+export function nodeConstraintsPath(n, files = []) {
+  const places = constraintsPlaces(n);
+  return places.find(p => files.includes(p)) ?? places.at(-1);
+}
+
+// the paths of the `texts` ({ path: text }) that are there (null: a file that is not)
+const readPaths = texts => Object.keys(texts).filter(f => texts[f] != null);
 
 /** The FPGA node of `sys` (readBenchModel's) whose constraints file is `path` (#8301): the one whose file it is
  *  (nodeConstraintsPath), else the one whose folder holds it and that names none (its `constraints`: a device placed on a
  *  bench of several devices names none), or null. */
 export function constraintsNodeOf(sys, path) {
   const fpgas = (sys?.nodes || []).filter(isFpga);
-  const exact = fpgas.find(n => nodeConstraintsPath(n) === path);
+  const exact = fpgas.find(n => constraintsPlaces(n).includes(path));
   if (exact) return exact;
   const head = String(path ?? '').split('/')[0].toLowerCase();
   return String(path ?? '').includes('/') ? fpgas.find(n => !n.constraints && String(n.id).toLowerCase() === head) ?? null : null;
 }
 
 /** The constraints file of the FPGA node `n` among the project's paths `tree` (#8301): its `constraints`; naming none,
- *  its file there (`<id>/<module><ext>`), else the one of its folder (`<id>/constraints/top<ext>` first, a device's folder's
- *  as a single device's), else `<id>/<module><ext>`, to be made. */
+ *  its top's there (nodeConstraintsPath), else the one of its folder (`<id>/constraints/top<ext>` first, a device's folder's
+ *  as a single device's), else `<id>/constraints/<module><ext>`, to be made. */
 export function nodeConstraintsIn(n, tree = []) {
-  const path = nodeConstraintsPath(n);
+  const path = nodeConstraintsPath(n, tree);
   if (n.constraints) return path;
   const d = nodeDevice(n), ext = d ? constraintsExtOf(d) : '.ucf', id = String(n.id).toLowerCase();
   const mine = tree.filter(p => CONSTRAINTS_FILE.test(p) && !/^build\//i.test(p) && String(p).split('/')[0].toLowerCase() === id);
@@ -75,7 +87,7 @@ export function withNodePins(sys, texts = {}) {
   const nodes = sys.nodes.map(n => {
     // (a document of before: its own pins, a removed one's '' left out)
     if (!isFpga(n) || (!n.constraints && Object.keys(n.pins || {}).length)) return isFpga(n) ? { ...n, pins: Object.fromEntries(Object.entries(n.pins || {}).filter(([, v]) => v)) } : n;
-    const path = nodeConstraintsPath(n), text = texts[path];
+    const path = nodeConstraintsPath(n, readPaths(texts)), text = texts[path];
     if (text == null) {
       problems.push({ node: n.id, severity: 'warning', message: `${n.id}: no constraints file ${path} yet: its module's ports are on no pin of its board (its I/O Pin Planning)` });
       return { ...n, pins: {} };
@@ -126,8 +138,9 @@ export function interfacePorts(n, pins) {
   return { interfaces, problems };
 }
 
-/** The paths of the FPGA nodes' constraints files of `sys` (the texts withNodePins reads). */
-export const constraintsPaths = sys => (sys?.nodes || []).filter(isFpga).map(nodeConstraintsPath);
+/** The paths of the FPGA nodes' constraints files of `sys` (the texts withNodePins reads), there or not: a node naming none,
+ *  both its places. */
+export const constraintsPaths = sys => (sys?.nodes || []).filter(isFpga).flatMap(constraintsPlaces);
 
 /**
  * The constraints text of the FPGA node `n` (`text` its file's, null: none yet) with its pins `pins` ({ port: package pin,
@@ -164,7 +177,7 @@ export function pinsToConstraints(sys, { texts = {}, portsOf = () => null } = {}
   const writes = [], lines = [], left = [];
   const nodes = sys.nodes.map(n => {
     if (!isFpga(n) || !n.pins || !Object.keys(n.pins).length) return n;
-    const path = nodeConstraintsPath(n), { pins, ...rest } = n;
+    const path = nodeConstraintsPath(n, readPaths(texts)), { pins, ...rest } = n;
     if (!nodeBoard(n)) return n;   // (no board: its pins kept, its check says why)
     // (its file named and there: its pins are the file's, as withNodePins reads them, #10178; one of before names none)
     if (n.constraints && texts[path] != null) {

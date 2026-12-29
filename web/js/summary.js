@@ -8,6 +8,7 @@ import { builtTop, psAlone, psAloneName, psTopName } from '/core/project-devices
 import { toolOf } from './tool-descriptors.js';
 import { h } from './ui.js';
 import { S, app } from './app.js';
+import { filesState } from './state-files.js';
 import { procState } from './state-proc.js';
 import { shownSystem } from './design-bench.js';
 import { nodeProject } from '/core/bench-fpga-project.js';
@@ -19,7 +20,7 @@ import { statusLine } from './status-line.js';
 // node's (core/bench-fpga-project.js nodeProject); null when the System shown has no such node
 function nodeView(id) {
   const s = shownSystem(), n = s?.system?.nodes.find(x => x.id === id && x.kind === 'fpga');
-  return n ? { ...nodeProject(S.project, n, nodeConstraintsPath(n)), system: s.file, alone: psAlone(n), ps: n.ps, psMap: n.psMap, psFn: n.psFn, psEmio: n.psEmio } : null;   // (the top it is built from, #9245)
+  return n ? { ...nodeProject(S.project, n, nodeConstraintsPath(n, filesState.fileTree || [])), system: s.file, alone: psAlone(n), ps: n.ps, psMap: n.psMap, psFn: n.psFn, psEmio: n.psEmio } : null;   // (the top it is built from, #9245)
 }
 
 /** The Design Summary in `el`: the project's, or a System's FPGA node's (`of()`, its id now: its build folder's

@@ -2346,10 +2346,11 @@ interfaces as its part's above and its `x`, `y` on the old canvas, each link a c
 **An FPGA device's pins are in its constraints file** (#5581's part 2, `core/bench-constraints.js`), as a lone FPGA's
 are:
 
-- The file is in the device's folder, in its board's family's format: `fpga/uart.ucf`, a 7-series' `.xdc`, an iCE40's
+- The file is in the device's folder, in its board's family's format: `fpga/constraints/uart.ucf`, a 7-series' `.xdc`, an iCE40's
   `.pcf`. The device's `constraints` names it; without one (a second device placed on a bench names none), it is the
-  constraints file of its folder (`<id>/<module><ext>` if there, else `<id>/constraints/top<ext>`, else the first; none:
-  `<id>/<module><ext>`, to be made), recorded as its `constraints` once its I/O Pin Planning saves it (#8301:
+  constraints file of its folder (its top's if there, `<id>/<module><ext>`, where a bench of before #8302 has it, or
+  `<id>/constraints/<module><ext>`; else `<id>/constraints/top<ext>`, else the first; none: `<id>/constraints/<module><ext>`, to be
+  made, #11660; a file that is there is never moved, nor a second one made for its top), recorded as its `constraints` once its I/O Pin Planning saves it (#8301:
   `core/bench-constraints.js` constraintsNodeOf, nodeConstraintsIn). A bench may have several FPGA devices, each with its
   own file; its top may be a Library module (#8228).
 - Its **I/O Pin Planning** edits it: from its row in the Design pane, its device's menu, and the Implementation

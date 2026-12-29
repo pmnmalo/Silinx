@@ -15,7 +15,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const file = (f) => path.join(env.server.workspace, 'BareChip', f);
 const PART = (id, type, label, x, more = {}) => ({ id, type, x, y: 0, label, ...more });
-const UCF = 'c/top.ucf';   // (none yet: the one its device is given)
+const UCF = 'c/constraints/top.ucf';   // (none yet: its top's, made there, #11660)
 const NO_LOC = 'WARNING: 3 port bit(s) have no LOC constraint (a, b, y): Silinx assigns free I/O pins automatically - do NOT program real hardware with this bitstream';
 const annotate = (page) => page.eval(async () => {
   const { projectNodes } = await import('/js/design-bench.js');
@@ -43,7 +43,7 @@ uiTest('#11630 a bare chip beside an Uno: I/O Pin Planning, Back-annotate\'s que
     assert.match(asked, /3 /);
     await page.eval(() => document.querySelector('.dlg .dlg-buttons button.primary, .dlg .dlg-buttons button').click());
     await page.waitNoDialog();
-    await page.waitConsole(/Back-annotated 3 pin location\(s\) into c\/top\.ucf\.|Anotada\(s\) 3 localização\(ões\) de pinos em c\/top\.ucf\./);
+    await page.waitConsole(/Back-annotated 3 pin location\(s\) into c\/constraints\/top\.ucf\.|Anotada\(s\) 3 localização\(ões\) de pinos em c\/constraints\/top\.ucf\./);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

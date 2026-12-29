@@ -101,13 +101,13 @@ test('#7196 #7724 the MCP\'s implement_in in a multi-device project: the bench\'
     assert.deepEqual([uno.isError, uno.text], [true, 'implement_in: U1 (g): a hand-written VHDL or Verilog module cannot be implemented in a microcontroller (uno)']);
     const r = await ok('implement_in', { project: 'mm', chip: 'U1', device: 'fpga' });
     assert.deepEqual(r.text.split('\n'), ['U1 (g) implemented in fpga: removed from the bench with 2 wire(s); instantiate g in fpga\'s top to use it',
-      'Move to fpga: g (src/g.vhd → fpga/src/g.vhd).', 'fpga/fpga.ucf: a on B2, y on A3']);
+      'Move to fpga: g (src/g.vhd → fpga/src/g.vhd).', 'fpga/constraints/fpga.ucf: a on B2, y on A3']);
     assert.deepEqual(r.data.moved, [['src/g.vhd', 'fpga/src/g.vhd']], 'moved into the device (#7724): no listing of a module the build leaves out');
     const bench = JSON.parse((await fs.readFile(`${tmp}/ws/mm/${B}`, 'utf8')));
-    assert.deepEqual(bench.parts.map((p) => [p.id, p.constraints ?? null, p.modules ?? null]), [['F1', 'fpga/fpga.ucf', null], ['A1', null, null]]);
+    assert.deepEqual(bench.parts.map((p) => [p.id, p.constraints ?? null, p.modules ?? null]), [['F1', 'fpga/constraints/fpga.ucf', null], ['A1', null, null]]);
     await fs.access(`${tmp}/ws/mm/fpga/src/g.vhd`);
     await assert.rejects(fs.access(`${tmp}/ws/mm/src/g.vhd`));
-    assert.match(await fs.readFile(`${tmp}/ws/mm/fpga/fpga.ucf`, 'utf8'), /NET "y"\s+LOC = "A3"/);
+    assert.match(await fs.readFile(`${tmp}/ws/mm/fpga/constraints/fpga.ucf`, 'utf8'), /NET "y"\s+LOC = "A3"/);
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
 });
 
@@ -184,7 +184,7 @@ test('#10556 the MCP\'s implement_in of a register map\'s chip: refused by the A
     const r = await ok('implement_in', { project: 'rr', chip: 'U1', device: 'fpga' });
     assert.deepEqual(r.text.split('\n'), ['U1 (m) implemented in fpga: removed from the bench with 7 wire(s); instantiate m in fpga\'s top to use it',
       'Move to fpga: m (src/m.regs.json → fpga/src/m.regs.json); its HDL now in VHDL, fpga\'s language; fpga/src/m.vhd generated from fpga/src/m.regs.json.',
-      'fpga/fpga.ucf: clk on B2, sck on A3, mosi on J3, ss on B5, ctrl<0> on C6, ctrl<1> on B6, miso on C5']);
+      'fpga/constraints/fpga.ucf: clk on B2, sck on A3, mosi on J3, ss on B5, ctrl<0> on C6, ctrl<1> on B6, miso on C5']);
     assert.equal(JSON.parse(await fs.readFile(`${ws}/fpga/src/m.regs.json`, 'utf8')).lang, 'vhdl');
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
 });

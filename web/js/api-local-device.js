@@ -106,7 +106,7 @@ export async function implementOne({ name, p, paths, steps, checked = false, pus
   const ports = async () => portsOf(node, srcs ||= await sources(name));
   // (its constraints file as it is, #5581; a document of before, its pins in it: a file made from them, as before)
   // (no module, a Zynq's EMIO lines alone, #9657: a file of its own, of theirs, one left of a module not read)
-  const file = nodeConstraintsPath(node), has = !!node.module && typeof p.files[file] === 'string';
+  const file = nodeConstraintsPath(node, paths), has = !!node.module && typeof p.files[file] === 'string';
   const c = has ? { path: file, own: true } : noConstraints(node) ? { path: null, own: true } : nodeConstraints(node, node.module ? await ports() : []);
   // (the Library's modules it lists, #7197: their files with it, at their paths)
   const modules = node.modules?.length ? await (await import('../../core/rename-module.js')).projectModules({ readSources: async () => (srcs ||= await sources(name)) }, name, { all: true }) : [], listed = listedFiles(node, modules);

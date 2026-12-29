@@ -98,7 +98,7 @@ test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V,
     { message: 'uno: no firmware fw/none.hex in the project', item: 'uno' },
     { message: 'f2: no module \'nothing\' in the project', item: 'f2' }]);
   // (two boards on the bench no cable nor wire reaches, #9258; a node with no constraints file yet: no pin, #5581)
-  assert.deepEqual(e.data.warnings, [...['uno', 'f2'].map(item => ({ message: `${item} joins nothing: no link reaches it`, item })), { message: 'f2: no constraints file f2/nothing.ucf yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)', item: 'f2' }]);
+  assert.deepEqual(e.data.warnings, [...['uno', 'f2'].map(item => ({ message: `${item} joins nothing: no link reaches it`, item })), { message: 'f2: no constraints file f2/constraints/nothing.ucf yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)', item: 'f2' }]);
   assert.equal(e.data.ok, false);
   assert.equal(e.text, [...desc(e.text), ...e.data.errors.map(w => `ERROR: ${w.message}`), ...e.data.warnings.map(w => `WARNING: ${w.message}`),
     'Process "Check Bench" of bench.circ.json failed (4 error(s), 3 warning(s)).'].join('\n'));
