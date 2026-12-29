@@ -33,6 +33,7 @@ import { simulationBranch, synthesisSkips } from './translate-off.js';
 import { mountDesignRules } from './lint-design.js';
 import { driverChecks } from './lint-drivers.js';
 import { vhdlTypeRules } from './lint-vhdl-types.js';
+import { outPortPlaces, waitsOnPort } from './lint-out-port.js';
 
 export const LINT_CHECKS = ['latch', 'sensitivity', 'comb-loop', 'unassigned-output', 'unused-input', 'unused-inout', 'unused-signal',
   'unassigned-signal', 'clock-as-data', 'data-as-clock', 'blocking', 'nonblocking', 'case-default', 'name-case', 'integer-range', 'literal-choice'];
@@ -403,12 +404,11 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
     pinfo.set(p, { ...ck, clocked, sim, logic, comb: logic && !clocked });
   }
   const fileOf = p => p.file || p.inst?.file;
+  const firstStmt = (p, pred) => { let f = null; eachStmt(p.body, (s) => { if (!f && pred(s)) f = s; }); return f; };
   // (none: the process's line; `none` instead when given, no statement matching)
   const lineOfStmt = (p, pred, none) => {
-    let line = null, found = false;
-    eachStmt(p.body, (s) => { if (!found && pred(s)) { found = true; line = s.loc?.line ?? null; } });
-    if (!found && none !== undefined) return none;
-    return line ?? p.loc?.line ?? 1;
+    const s = firstStmt(p, pred);
+    return !s && none !== undefined ? none : s?.loc?.line ?? p.loc?.line ?? 1;
   };
   // reads of a statement; `q <= d when g = '1';` is bound with the target as its last else (the
   // value it keeps): that is not a read written by the user
@@ -473,8 +473,10 @@ export function designChecks(lib, design, { lint = true, rules = true, sources =
               add('mode-in', 'error', fileOf(p), lineOfStmt(p, s => writesPort(s, port)), `Object <${port.name}> of mode IN can not be updated.`, 'HDLCompiler');
             }
           } else if (port.dir === 'out') {
-            for (const p of own) if (!vhdl2008.has(fileOf(p)) && p.reads.has(port.sig) && lineOfStmt(p, s => readsPort(s, port), null) != null) {
-              add('mode-out', 'error', fileOf(p), lineOfStmt(p, s => readsPort(s, port)), `Object <${port.name}> of mode OUT can not be read.`, 'HDLCompiler');
+            for (const p of own) if (!vhdl2008.has(fileOf(p))) {
+              const text = texts.get(fileOf(p)), reads = p.reads.has(port.sig);
+              const stmt = reads || p.mode === 'loop' ? firstStmt(p, s => (reads && readsPort(s, port)) || waitsOnPort(s, port, text)) : null;
+              for (const at of outPortPlaces(p, port, stmt, text)) add('mode-out', 'error', fileOf(p), at.line, `Object <${port.name}> of mode OUT can not be read.`, 'HDLCompiler', at.col);
             }
           }
         }

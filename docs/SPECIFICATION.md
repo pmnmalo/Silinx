@@ -1986,8 +1986,9 @@ project's devices (#5414, #5416's phase 2).
   VHDL standard, VHDL-93 too (#7710, #7727: pathDeviceLanguage, the interface and the MCP's `new_source` alike). The
   design checks (Check Syntax, the check as one types, the labs, the grading) take each VHDL file in its standard (its
   own, its drawing's, its device's, else the project's: `core/preferred-language.js` withStandards): an `out` port read,
-  by a statement or by an instance's input it is connected to (#11584), is an error in VHDL-93 (`Object <q> of mode OUT can not be
-  read.`) and legal in VHDL-2008 (#9742), as a condition of a `std_logic` is (#9697, PROJECT.md: the types of VHDL's expressions); a
+  by a statement, by a process's or a wait's sensitivity list that names it (#11591) or by an instance's input it is connected
+  to (#11584), is an error in VHDL-93 (`Object <q> of mode OUT can not be read.`, at the line that names it: for a process,
+  its list's and the first of its statements') and legal in VHDL-2008 (#9742), as a condition of a `std_logic` is (#9697, PROJECT.md: the types of VHDL's expressions); a
   microcontroller with none is C. Its folder is named by its id (`core/bench-layout.js`: the device's paths, the traversals
   refused, what mixes in a device: VHDL with Verilog, C with C++ and assembly).
 - **A device is a folder** (#5488): its files (an FPGA device's modules, a microcontroller's firmware) in `<id>/`, the

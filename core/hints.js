@@ -199,9 +199,9 @@ export const HINTS = [
   },
   {
     id: 'mode-out', check: 'mode-out', re: /^Object <([^>]+)> of mode OUT can not be read/,
-    en: { explain: "'$1' is an output port (mode out). In VHDL-93, the version ISE uses, an output can only be assigned inside the module, not read (for example in 'count <= count + 1' or 'if q = …'), nor connected to an instance's input ('port map (a => $1)').",
+    en: { explain: "'$1' is an output port (mode out). In VHDL-93, the version ISE uses, an output can only be assigned inside the module, not read (for example in 'count <= count + 1', 'if q = …' or a process's sensitivity list), nor connected to an instance's input ('port map (a => $1)').",
       fix: "Use an internal signal: declare 'signal $1_reg : …;', do all the logic with $1_reg (read and assign it), and add the concurrent assignment '$1 <= $1_reg;' after begin." },
-    pt: { explain: "'$1' é um porto de saída (modo out). Em VHDL-93, a versão que o ISE usa, uma saída só pode ser atribuída dentro do módulo, não lida (por exemplo em 'count <= count + 1' ou 'if q = …'), nem ligada a uma entrada de uma instância ('port map (a => $1)').",
+    pt: { explain: "'$1' é um porto de saída (modo out). Em VHDL-93, a versão que o ISE usa, uma saída só pode ser atribuída dentro do módulo, não lida (por exemplo em 'count <= count + 1', 'if q = …' ou na lista de sensibilidade de um processo), nem ligada a uma entrada de uma instância ('port map (a => $1)').",
       fix: "Use um sinal interno: declare 'signal $1_reg : …;', faça toda a lógica com $1_reg (leia-o e atribua-o) e acrescente a atribuição concorrente '$1 <= $1_reg;' depois de begin." },
   },
   {
