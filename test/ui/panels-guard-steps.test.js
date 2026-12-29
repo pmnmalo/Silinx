@@ -27,23 +27,26 @@ uiTest('#4764 the Schematic editor\'s Properties: plain sections with their head
 
 uiTest('#4764 an exercise and a results file read while another project opens: not opened in it', E, async (page) => {
   const EX = JSON.stringify({ title: 'Ex', statement: '', top: 'top', tests: [] });
-  await makeProject(env, { name: 'GuardA', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, 'a.exercise.json': EX, 'r.results.json': '[]' } });
+  // (a file taken as results: it would open)
+  const RES = JSON.stringify([{ submission: 'ana', points: 1, max: 1, verdict: 'AC', tests: [] }]);
+  await makeProject(env, { name: 'GuardA', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP, 'a.exercise.json': EX, 'r.results.json': RES } });
   await makeProject(env, { name: 'GuardB', top: 'top', files: { 'xc3s250e/src/top.vhd': TOP } });
   await page.openProject('GuardA');
-  // (the file's reading held until the other project is open)
+  // (every reading held until the other project is open: the two files', and the first project's own still to come, its
+  // simulations' state read once it is open, #11307)
   await page.eval(async () => {
     const { api } = await import('/js/api.js');
     const read = api.readFile;
     window.__held = [];
-    api.readFile = (...a) => new Promise((ok, ko) => window.__held.push(() => read.apply(api, a).then(ok, ko)));
+    api.readFile = (...a) => new Promise((ok, ko) => window.__held.push({ path: a[1], go: () => read.apply(api, a).then(ok, ko) }));
     window.__restore = () => { api.readFile = read; };
     const ex = await import('/js/exercise-view.js'), res = await import('/js/grade-results-view.js');
     window.__opened = Promise.all([ex.openExercise('a.exercise.json'), res.openResultsFile('r.results.json')]);
   });
-  await page.waitFor(() => window.__held.length === 2, [], { what: 'the two reads started' });
+  await page.waitFor(() => ['a.exercise.json', 'r.results.json'].every((p) => window.__held.filter((h) => h.path === p).length === 1), [], { what: 'the two reads started' });
   await page.eval(() => window.__restore());
   await page.openProject('GuardB');
-  assert.deepEqual(await page.eval(async () => { for (const f of window.__held) f(); return (await window.__opened).map((d) => d ?? null); }), [null, null]);
+  assert.deepEqual(await page.eval(async () => { for (const h of window.__held) h.go(); return (await window.__opened).map((d) => d ?? null); }), [null, null]);
   assert.deepEqual(await page.eval(() => [window.Silinx.project.name, window.Silinx.docs.map((d) => d.id).filter((id) => /^(exercise|results):/.test(id))]), ['GuardB', []]);
   noProblems(page);
 });
