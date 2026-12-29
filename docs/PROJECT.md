@@ -922,6 +922,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   lines. A module's interface port takes the interface's parameters' defaults. A file read alone (the editor's lint)
   skips an interface's definition and reads an interface port as a port. AMD Vivado reads the sources as they are
   (`read_verilog -sv`).
+* **What a translated function declares** (#11615, `core/translate-starts.js`): a VHDL function's variables start at their values in each call, and a
+  Verilog function keeps the last call's, so they are given as its first statements: the value declared, or the type's left (0 of `integer range
+  0 to 255`), or unknown for a `std_logic`; none for a variable surely assigned before it is read. A loop's integer is declared in its function, and one
+  whose variable hides another name has a name of its own, `i_loop`.
 * **A flip-flop's asynchronous controls translated to Verilog** (#9692: a preset, a clear, a load) act on their level, as in
   the VHDL: the always block on their edges, which the synthesis reads, and, for several controls or a load, a second one
   between `// synthesis translate_off` and `translate_on` that follows, in simulation, the data of a load held and a
