@@ -8,7 +8,9 @@
 import { at, atLine, cannot, intOf, intRangeBits, reservedInVerilog, walk, targetName, indent, ifGenerateBranches } from './translate-util.js';
 import { asRange, boundsOf, down, readsBounds, sameBounds } from './translate-bounds.js';
 import { liftBlocks, walkItems } from './util.js';
-import { assignedFirst, loopInteger, startOf } from './translate-starts.js';
+import { assignedInProcesses, heldAtInitial, signalsRead } from './translate-reads.js';
+import { driversOf } from './translate-drivers.js';
+import { assignedFirst, loopInteger, startOf, writes } from './translate-starts.js';
 import { renameShared } from './translate-blocks.js';
 import { ATOM, PREC, UNARY, absOf, alone, binaryOf, bits, condOf, byInteger, convertOf, cutInteger, factorOf, givenTo, intLeaf, leaf, modOf, readAs, resizeOf, selfOf, signed, signedMore, sizedOf, unaryOf, wrap } from './translate-verilog-width.js';
 import { arrayAssigns, arrayCompare, arrayNamed } from './translate-ver-arrays.js';
@@ -60,8 +62,9 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
     declare(cx, g.name, 'generic', R.k === 'int' && !R.bits && sizes.has(g.name) ? BUILTIN_TYPES.positive : R, { given: R });
   }
   for (const p of mod.ports || []) { declare(cx, p.name, 'port', resolveType(cx, p.type), { dir: p.dir }); cx.declared.add(outName(cx, p.name)); }
-  const regs = assignedInProcesses(mod);
-  for (const n of heldAtInitial(mod, [...design.files.keys()])) regs.add(n);
+  cx.drivers = driversOf(cx, typeBefore(cx), it => (componentIn(cx, it)?.component ?? moduleNamed(it.module))?.ports || []);
+  const regs = assignedInProcesses(mod, cx.drivers);
+  for (const n of heldAtInitial(mod, [...design.files.keys()])) if (!cx.drivers.noStart.has(n)) regs.add(n);
   // (the functions after the other declarations: an unconstrained parameter's width is its arguments', any signal's)
   const decls = (mod.decls || []).map(d => (d.kind === 'function' ? (cx.funcs.set(d, { k: 'vec' }), cx.funcs.set(d.name, { k: 'vec' }), null) : declV(cx, d, regs)));
   const body = (mod.decls || []).flatMap((d, i) => decls[i] || functionV(cx, d));
@@ -77,6 +80,15 @@ export function moduleToVerilog(mod, { spell = n => n, packages = [], pragmas = 
 }
 
 // ------------------------------------------------------------------ names and types
+// a signal's type, before the declarations are written: the types they declare are read first
+function typeBefore(cx) {
+  let read = false;
+  return t => {
+    const types = decls => { for (const d of decls || []) if (d.kind === 'type' || d.kind === 'subtype') { atLine(d); cx.types.set(d.name, resolveType(cx, d.type)); } };
+    if (!read) { read = true; types(cx.mod.decls); walkItems(cx.mod.items, it => { if (it.kind !== 'process') types(it.decls); }); }
+    return resolveType(cx, t);
+  };
+}
 function outName(cx, n) {
   const s = cx.spell(n);
   if (!reservedInVerilog(s)) return s;
@@ -147,17 +159,6 @@ function widthOf(cx, R) {
   if (intOf(lo) === 0 && hi.op === 'binary' && hi.o === '-' && intOf(hi.b) === 1) return { c: exprV(cx, hi.a).c, n: null };
   return { c: `(${exprV(cx, hi).c})-(${exprV(cx, lo).c})+1`, n: null };
 }
-// the signals (and variables) a process assigns: Verilog's regs
-function assignedInProcesses(mod) {
-  const regs = new Set();
-  // (the generates' items too, walked in a loop: an elsif chain thousands long, #3500)
-  walkItems(mod.items, it => {
-    if (it.kind === 'assign' && it.delay) regs.add(targetName(it.target));
-    if (it.kind === 'process') walk(it.body, n => { if (n.kind === 'assign') { const t = targetName(n.target); if (t) regs.add(t); } });
-  });
-  return regs;
-}
-
 // ------------------------------------------------------------------ declarations
 // the declarations of the packages the unit uses (use work.p.all): Verilog has none, the ones it names are copied in
 function packageDecls(cx, mod, packages) {
@@ -182,23 +183,6 @@ function paramV(cx, g) {
   const pre = R.k === 'vec' && R.range ? `${R.signed ? 'signed ' : ''}${rangeV(cx, R.range)} ` : '';
   return `${pre}${outName(cx, g.name)} = ${g.default ? givenV(cx, g.default, R) : '0'}`;
 }
-// The signals and the out ports with an initial value that nothing drives (a constant one, a ROM): regs too, a wire having
-// none (#10243). An instance drives what is connected to it, but for the inputs of a module of the design or a component
-// declared here (units: the design's).
-function heldAtInitial(mod, units) {
-  const known = [...units.filter(u => u.kind === 'module'), ...(mod.components || [])], driven = new Set(), held = [];
-  const signals = (decls) => { for (const d of decls || []) if (d.kind === 'signal' && d.init) held.push(d.name); };
-  signals(mod.decls);
-  for (const p of mod.ports || []) if (p.dir === 'out' && p.default) held.push(p.name);
-  walkItems(mod.items, it => {
-    signals(it.decls);
-    if (it.kind === 'assign') driven.add(targetName(it.target));
-    if (it.kind !== 'instance') return;
-    const c = known.find(d => d.name === it.module);
-    (it.conns || []).forEach((x, i) => { if ((c?.ports?.find((p, k) => (x.port ? p.name === x.port : k === i)))?.dir !== 'in') walk(x.expr, n => { if (n.name) driven.add(n.name); }); });
-  });
-  return held.filter(n => !driven.has(n));
-}
 function portV(cx, p, regs) {
   const R = cx.names.get(p.name).type;
   if (R.k === 'array') cannot(`the port '${cx.spell(p.name)}' of an array type`, p);
@@ -222,8 +206,9 @@ function declV(cx, d, regs) {
       declare(cx, d.name, d.net === 'variable' ? 'var' : 'signal', R);
       cx.declared.add(outName(cx, d.name));
       const reg = regs.has(d.name) || d.net === 'variable';
-      if (R.k === 'array' && d.init) fillArray(cx, outName(cx, d.name), R, d.init, d);
-      const init = reg && d.init && R.k !== 'array' ? ` = ${givenV(cx, d.init, R)}` : '';
+      const first = cx.drivers?.noStart.has(d.name) ? null : d.init;   // (given by what drives it)
+      if (R.k === 'array' && first) fillArray(cx, outName(cx, d.name), R, first, d);
+      const init = reg && first && R.k !== 'array' ? ` = ${givenV(cx, first, R)}` : '';
       return [`${declText(typeDecl(cx, R, reg), outName(cx, d.name))}${init};`];
     }
     case 'const': {
@@ -384,17 +369,16 @@ function itemV(cx, it, regs) {
 }
 // a concurrent assignment with a delay (a test bench's clock): an always block on what it reads
 function delayedV(cx, it) {
-  const reads = new Set();
-  walk([it.value, it.target.op === 'ref' ? null : it.target], n => { if (n.op === 'ref' && /^(signal|port)$/.test(cx.names.get(n.name)?.kind)) reads.add(outName(cx, n.name)); });
-  if (it.target.op === 'ref') reads.add(outName(cx, it.target.name));
-  return [`always @(${[...reads].join(' or ')})`, `    ${exprV(cx, it.target).c} <= #${timeV(cx, it.delay)} ${givenV(cx, it.value, typeOfTarget(cx, it.target))};`];
+  const reads = [...signalsRead(cx, { kind: 'assign', target: it.target, value: it.value })].map(n => outName(cx, n));
+  return [reads.length ? `always @(${reads.join(' or ')})` : 'initial', `    ${exprV(cx, it.target).c} <= #${timeV(cx, it.delay)} ${givenV(cx, it.value, typeOfTarget(cx, it.target))};`];
 }
+const componentIn = (cx, it) => componentOf(cx.mod, it, n => cx.packages.find(p => p.name === String(n).toLowerCase()));
 function instanceV(cx, it) {
   const last = it.arch && cx.lastArch(it.module);
   if (last && last !== it.arch) cannot(`the architecture '${cx.spell(it.arch)}' of '${cx.spell(it.module)}' (a module has one in Verilog: the last, '${cx.spell(last)}')`, it);
   const params = (it.params || []).map(p => `.${p.name ? cx.spell(p.name) : cannot('a positional generic map', it)}(${selfV(cx, p.value)})`);
   // (Verilog has no components: a default of the instance's, another than the entity's, is given, #10893)
-  const of = componentOf(cx.mod, it, n => cx.packages.find(p => p.name === String(n).toLowerCase())), generics = cx.moduleNamed(it.module)?.params || [];
+  const of = componentIn(cx, it), generics = cx.moduleNamed(it.module)?.params || [];
   for (const g of of ? unmappedDefaults(of.component, it) : []) {
     if (exprText(g.default) !== exprText(generics.find(x => x.name === g.name)?.default)) params.push(`.${cx.spell(g.name)}(${selfV(cx, g.default)})`);
   }
@@ -458,7 +442,21 @@ function processV(cx, p) {
   if (out.length) out[0] += pragmaOf(cx, p);
   return out;
 }
+// one that reads no signal runs once, at the start: an always @* would wait for ever (#11671); a variable it keeps would change at each event
+function onceV(cx, p) {
+  for (const d of p.decls || []) if (d.kind === 'signal' && writes(p, d.name) && !assignedFirst(p, d.name)) cannot(`a process that reads no signal and keeps the value of its variable '${d.name}'`, p);
+  return ['initial begin', ...indent(stmtsV(cx, p.body, { mode: 'comb' })), 'end'];
+}
 function processBody(cx, p) {
+  const assigns = list => list.flatMap(s => { atLine(s); return assignsV(cx, s, '=').map(l => `assign ${l}`); });
+  if (cx.drivers.plain.has(p)) return assigns(p.body);
+  const own = cx.drivers.own.get(p);
+  if (own) {   // (its regs, and what is assigned from them: core/translate-drivers.js)
+    cx.drivers.own.delete(p);
+    const decls = own.decls.flatMap(d => declV(cx, d, new Set([d.name])));
+    if (!cx.inGenerate) cx.extraDecls.push(...decls);
+    return [...(cx.inGenerate ? decls : []), ...processBody(cx, p), '', ...assigns(own.assigns)];
+  }
   let waits = false;
   walk(p.body, n => { if (n.kind === 'wait') waits = true; });
   if (waits) {
@@ -486,6 +484,7 @@ function processBody(cx, p) {
     }
   }
   walk(p.body, n => { if (n.op === 'apply' && /^(rising|falling)_edge$/.test(n.name) || n.op === 'attr' && n.attr === 'event') cannot('a clock edge in a process of another form (one if rising_edge(clk), or an asynchronous reset first)', p); });
+  if (cx.drivers.once.has(p)) return onceV(cx, p);
   return ['always @* begin', ...indent(stmtsV(cx, p.body, { mode: 'comb' })), 'end'];
 }
 // The asynchronous controls while they are held (#9692): the always block above runs at their edges only, so it misses the
@@ -493,10 +492,9 @@ function processBody(cx, p) {
 // other signals gives them, in simulation; the synthesis, whose flip-flops follow their controls' levels, skips it. None
 // for one control that gives a constant.
 function heldV(cx, p, ctls, chain, clk) {
-  const names = new Set(ctls.map(c => c.name)), read = new Set();
-  walk(ctls.map(c => c.then), n => { if (n.op === 'ref' && !names.has(n.name)) read.add(n.name); });
+  const names = new Set(ctls.map(c => c.name)), read = new Set([...signalsRead(cx, ctls.map(c => c.then))].filter(n => !names.has(n)));
   const sens = p.sens === 'all' || !Array.isArray(p.sens) ? null : p.sens.map(x => x.expr ?? x).filter(x => x.op === 'ref' && x.name !== clk);
-  const loads = sens ? sens.some(x => read.has(x.name)) : [...read].some(n => /^(signal|port)$/.test(cx.names.get(n)?.kind));
+  const loads = sens ? sens.some(x => read.has(x.name)) : read.size > 0;
   if (names.size < 2 && !loads) return [];
   return ['// synthesis translate_off', `always @${sens ? `(${sens.map(x => outName(cx, x.name)).join(' or ')})` : '*'} begin`, ...indent([...chain, 'end']), 'end', '// synthesis translate_on'];
 }
