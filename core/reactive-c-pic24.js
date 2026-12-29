@@ -5,7 +5,8 @@
 // interfaces give, else the board's: the inputs on the buttons first (S3 RD6, S4 RD13, S6 RD7, S5 RA7; a press reads
 // 0), the outputs on the LEDs (D3-D10, RA0-RA7, lit by a 1), then the pins the board leaves free. The node's program,
 // `<id>/main.c` (pic24Main), calls each unit's <module>_init(), then its <module>_tick() at every tick of Timer1.
-// Compiled by XC16 (server/xc16-compile.js, #5482) and run on silinx-pic24.
+// Compiled by XC16 (server/xc16-compile.js, #5482) and run on silinx-pic24. The same board with the dsPIC33EP512MU810's
+// module (#11169) has its C the same way, by this chip's registers (ANSELx) and its module's pins (CHIPS).
 // Isomorphic ES module: no DOM and no Node APIs.
 import { C_TAKEN, generateUnit } from './reactive-c.js';
 import { mcuBoard } from './bench-doc.js';
@@ -23,44 +24,58 @@ const USED = { RF4: 'the USB-UART\'s RX', RF5: 'the USB-UART\'s TX', RB0: 'the P
   RB5: 'the potentiometer\'s', RB15: 'the LCD\'s RS', RD4: 'the LCD\'s E', RD5: 'the LCD\'s R/W', RG0: 'the EEPROM\'s CS', RG6: 'the EEPROM\'s SCK', RG7: 'the EEPROM\'s SO',
   RG8: 'the EEPROM\'s SI', RC12: 'the 8 MHz crystal\'s', RC15: 'the 8 MHz crystal\'s', RC13: 'the 32 kHz crystal\'s', RC14: 'the 32 kHz crystal\'s',
   ...Object.fromEntries(['RE0', 'RE1', 'RE2', 'RE3', 'RE4', 'RE5', 'RE6', 'RE7'].map((p, i) => [p, `the LCD's D${i}`])) };
+// the dsPIC33's module (MA330025-1, #11169): the EEPROM's CS on RD12, RG0 free; no RF7; RG2 and RG3 inputs only; RB6 and
+// RB7 left with RB0 and RB1 (which of the two pairs its module programs by is not known here): these are a port's only when it is given them
+const NOT_FREE_DSPIC = ['RD12', 'RF7', 'RG2', 'RG3', 'RB6', 'RB7'];
+const USED_DSPIC = { ...Object.fromEntries(Object.entries(USED).filter(([p]) => !['RG0', 'RB0', 'RB1'].includes(p))), RD12: USED.RG0 };
+const PORTS = 'ABCDEFG'.split('');
 // XC16's names a unit uses or that its header declares and a port could take
 const XC16 = ['main', 'FCY', 'Nop', 'ClrWdt', 'Sleep', 'Idle', 'T1CON', 'PR1', 'TMR1', 'IFS0', 'IEC0', 'CLKDIV', 'OSCCON', 'RCON', 'WREG', 'SPLIM',
-  ...'ABCDEFG'.split('').flatMap((p) => ['PORT', 'TRIS', 'LAT', 'ANS', 'ODC'].map((r) => `${r}${p}`)), 'uint8_t', 'uint16_t', 'uint32_t', 'int8_t', 'int16_t', 'int32_t', 'bool', 'true', 'false'];
+  ...PORTS.flatMap((p) => ['PORT', 'TRIS', 'LAT', 'ANS', 'ODC'].map((r) => `${r}${p}`)), 'uint8_t', 'uint16_t', 'uint32_t', 'int8_t', 'int16_t', 'int32_t', 'bool', 'true', 'false'];
+// the Explorer 16/32's chips by their board: `ans` its analog registers' name before the port's letter, the pins it leaves
+// `free`, those the board has a use for (`used`), its header's other names (`taken`)
+const CHIPS = {
+  'explorer-1632': { ans: 'ANS', free: FREE, used: USED, taken: [] },
+  'explorer-1632-dspic33': { ans: 'ANSEL', free: ['RG0', ...FREE.filter((p) => !NOT_FREE_DSPIC.includes(p))], used: USED_DSPIC, taken: PORTS.map((p) => `ANSEL${p}`) },
+};
 const PIN = /^R([A-G])(\d{1,2})$/;
 const pinOf = (pin) => { const m = PIN.exec(pin); return { port: m[1], bit: Number(m[2]) }; };
 
-/** A pin's name as the device writes it (RA0, RD13), or null when the board's PIC24FJ1024GB610 has no such pin. */
-export function pic24Pin(name) {
+/** A pin's name as the device writes it (RA0, RD13), or null when the chip of the board `board` has no such pin. */
+export function pic24Pin(name, board = 'explorer-1632') {
   const m = /^\s*R([A-G])(\d{1,2})\s*$/i.exec(String(name));
   const pin = m ? `R${m[1].toUpperCase()}${Number(m[2])}` : null;
-  return pin && mcuBoard('explorer-1632').pins.includes(pin) ? pin : null;
+  return pin && mcuBoard(board).pins.includes(pin) ? pin : null;
 }
 
 /**
  * The ports' pins on the Explorer 16/32: { pins: { name: [pin of bit 0, …] }, errors, warnings }. The inputs then the
  * outputs, `given` the user's ({ name: [pins] | 'RA0' }); the others the buttons' (inputs), the LEDs' (outputs), then the
- * free pins.
+ * free pins. `board` the Explorer 16/32 with its chip's module.
  */
-export function assignPic24Pins(inputs, outputs, given = {}) {
+export function assignPic24Pins(inputs, outputs, given = {}, board = 'explorer-1632') {
+  const b = mcuBoard(board), { free: FREE_PINS, used: taken } = CHIPS[board];
   const errors = [], warnings = [], pins = {}, used = new Map();
   const ports = [...inputs.map((p) => ({ ...p, out: false })), ...outputs.map((p) => ({ ...p, out: true }))];
   for (const p of ports) {
     const g = given[p.name];
     if (g == null) continue;
-    const list = (Array.isArray(g) ? g : [g]).map((x) => ({ raw: x, pin: pic24Pin(x) }));
+    const list = (Array.isArray(g) ? g : [g]).map((x) => ({ raw: x, pin: pic24Pin(x, board) }));
     if (list.length !== p.width) { errors.push(`'${p.name}' is ${p.width} bit${p.width === 1 ? '' : 's'} wide: it needs ${p.width} pin${p.width === 1 ? '' : 's'}, not ${list.length}`); continue; }
     const bad = list.find((x) => !x.pin);
-    if (bad) { errors.push(`'${bad.raw}' is not a pin of the PIC24FJ1024GB610 (RA0 to RG15)`); continue; }
+    if (bad) { errors.push(`'${bad.raw}' is not a pin of the ${b.mcu} (RA0 to RG15)`); continue; }
+    const fixed = p.out && list.find((x) => b.inputOnly?.includes(x.pin));
+    if (fixed) { errors.push(`${fixed.pin} is an input only: '${p.name}' is an output`); continue; }
     const twice = list.find((x) => used.has(x.pin));
     if (twice) { errors.push(`${twice.pin} is given to '${used.get(twice.pin)}' and to '${p.name}'`); continue; }
     for (const x of list) {
       used.set(x.pin, p.name);
-      if (USED[x.pin]) warnings.push(`${x.pin} is ${USED[x.pin]} on the Explorer 16/32: '${p.name}' on it disturbs it`);
+      if (taken[x.pin]) warnings.push(`${x.pin} is ${taken[x.pin]} on the ${b.name}: '${p.name}' on it disturbs it`);
     }
     pins[p.name] = list.map((x) => x.pin);
   }
   const left = ports.filter((p) => !pins[p.name] && !errors.some((m) => m.includes(`'${p.name}'`)));
-  const pool = (out) => [...(out ? LEDS : BUTTONS), ...FREE].filter((x) => !used.has(x));
+  const pool = (out) => [...(out ? LEDS : BUTTONS), ...FREE_PINS].filter((x) => !used.has(x));
   const need = left.reduce((n, p) => n + p.width, 0), room = new Set([...pool(false), ...pool(true)]).size;
   if (need > room) { errors.push(`The ports need ${need} more pin${need === 1 ? '' : 's'}: the board has ${room} free`); return { pins, errors, warnings }; }
   for (const p of left) {
@@ -75,24 +90,24 @@ export function assignPic24Pins(inputs, outputs, given = {}) {
 // a port's bits by pin, as C: `(PORTD >> 6) & 1`, `LATA |= 1u << 0`
 const bitOf = (pin) => { const { port, bit } = pinOf(pin); return { port, bit, mask: `1u << ${bit}` }; };
 
-/** The PIC24's HAL (core/reactive-c.js ARDUINO_HAL's members): its pins its port registers' bits. */
-const PIC24_HAL = {
-  taken: new Set([...C_TAKEN, ...XC16]), api: 'XC16\'s device header', init: 'main()\'s',
+/** The HAL of the chip of the board `board` (core/reactive-c.js ARDUINO_HAL's members): its pins its port registers' bits. */
+const halOf = (board) => ({
+  taken: new Set([...C_TAKEN, ...XC16, ...CHIPS[board].taken]), api: 'XC16\'s device header', init: 'main()\'s',
   caller: (name) => `the node's main.c calls it every tick, its main() ${name}_init() first`,
-  assign: (model, given) => assignPic24Pins(model.inputs, model.outputs, given),
+  assign: (model, given) => assignPic24Pins(model.inputs, model.outputs, given, board),
   include: ['#include <xc.h>', '#include <stdint.h>'],
   declare: () => [],
   helpers: () => [],
-  // (a bit at 15 or above shifted in uint32_t: the PIC24's int is 16 bits)
+  // (a bit at 15 or above shifted in uint32_t: the PIC24's and the dsPIC33's int is 16 bits)
   read: (i, c, name, pins) => [`  ${c} = ${pins.map((p, k) => { const b = bitOf(p); const r = `((PORT${b.port} >> ${b.bit}) & 1)`; return !k ? r : k < 15 ? `(${r} << ${k})` : `((uint32_t)${r} << ${k})`; }).join(' | ')};`
     + `   // ${pins.join(' ')}`],
   write: (o, c, name, pins) => pins.map((p, k) => { const b = bitOf(p); const v = o.width === 1 ? c : `(${c} >> ${k}) & 1`; return `  if (${v}) LAT${b.port} |= ${b.mask}; else LAT${b.port} &= ~(${b.mask});   // ${p}`; }),
-  // (a digital pin: its ANSx bit cleared, PORTF having none; TRISx's bit 1 an input, 0 an output)
-  mode: (p, out, name, pins) => pins.flatMap((x) => { const b = bitOf(x); return [...(b.port === 'F' ? [] : [`  ANS${b.port} &= ~(${b.mask});`]), out ? `  TRIS${b.port} &= ~(${b.mask});   // ${x} an output` : `  TRIS${b.port} |= ${b.mask};   // ${x} an input`]; }),
-};
+  // (a digital pin: its ANSx bit cleared, the dsPIC33's ANSELx, PORTF having none; TRISx's bit 1 an input, 0 an output)
+  mode: (p, out, name, pins) => pins.flatMap((x) => { const b = bitOf(x); return [...(b.port === 'F' ? [] : [`  ${CHIPS[board].ans}${b.port} &= ~(${b.mask});`]), out ? `  TRIS${b.port} &= ~(${b.mask});   // ${x} an output` : `  TRIS${b.port} |= ${b.mask};   // ${x} an input`]; }),
+});
 
-/** The model as a unit of a PIC24 node's program: generateUnit's, on the PIC24's HAL (C only: XC16 compiles C). */
-export function generatePic24Unit(model, { pins = {} } = {}) { return generateUnit(model, { pins, lang: 'c', hal: PIC24_HAL }); }
+/** The model as a unit of the program of a PIC24 or a dsPIC33 (`board` its Explorer 16/32): generateUnit's, on its HAL (C only: XC16 compiles C). */
+export function generatePic24Unit(model, { pins = {}, board = 'explorer-1632' } = {}) { return generateUnit(model, { pins, lang: 'c', hal: halOf(board) }); }
 
 /** The instruction clock of a program with no configuration words (XC16's, with no #pragma config): the FRC through its
  *  divider at reset, Fosc 4 MHz, Fcy = Fosc / 2 (DS30010074 section 9; silinx-pic24's oscillator). */

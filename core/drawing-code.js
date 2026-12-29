@@ -1,7 +1,7 @@
 // Silinx - a drawing's generated code by its node's base language (#5486, roadmap #5479): in a System's microcontroller
 // node whose base language is C or C++ (core/bench-layout.js baseLang, #5488), a drawing's file is a unit of its node's
 // Arduino program made through the synchronous reactive model (core/reactive-from.js, core/reactive-c.js generateUnit; a
-// PIC24's on its registers, core/reactive-c-pic24.js, #5552; an STM32's and an MSP430's on theirs, core/reactive-c-stm32.js,
+// PIC24's and a dsPIC33's on their registers, core/reactive-c-pic24.js, #5552, #11169; an STM32's and an MSP430's on theirs, core/reactive-c-stm32.js,
 // core/reactive-c-msp430.js, #7842),
 // next to it as `<module>.c` (`.cpp` in C++), its <module>_init() and <module>_tick() called by the node's program,
 // the user's (#7197); in one of MicroPython a MicroPython program (core/reactive-py.js, #5487), `<module>.py`; elsewhere its
@@ -149,7 +149,8 @@ const UNO_VOLTS = 5;   // the Arduino Uno's and Nano's I/O level
 
 // the boards whose C is on their registers (#5552, #7842): a unit's generator by its board's engine, its compiler (C, not C++)
 const REGISTER_C = {
-  pic24: { unit: (model, pins) => generatePic24Unit(model, { pins }), compiler: 'XC16\'s' },
+  pic24: { unit: (model, pins, board) => generatePic24Unit(model, { pins, board }), compiler: 'XC16\'s' },
+  dspic33: { unit: (model, pins, board) => generatePic24Unit(model, { pins, board }), compiler: 'XC16\'s' },   // (#11169)
   stm32: { unit: (model, pins, board) => generateStm32Unit(model, { pins, board }), compiler: 'arm-none-eabi-gcc\'s or clang\'s' },
   msp430: { unit: (model, pins, board) => generateMsp430Unit(model, { pins, board }), compiler: 'msp430-elf-gcc\'s' },
 };
@@ -170,11 +171,11 @@ export const pyNotMade = (board) => { const b = pyBoardOf(board) ? null : mcuBoa
 export function drawingC(path, text, { lang = 'c', pins = {}, board = null, mcu, tickMs } = {}) {
   // (notMade: no generator yet for the node's board, said when the drawing is adopted, not an error of the drawing)
   const fail = (module, messages, notMade = false) => ({ path, lang, text: '', module, target: null, errors: messages.map((m) => `${path}: ${m}`), warnings: [], pins: {}, ports: [], ...(notMade ? { notMade } : {}) });
-  // (the generated C is the Arduino's, or on its registers a PIC24's, #5552, an STM32's or an MSP430's, #7842: their
+  // (the generated C is the Arduino's, or on its registers a PIC24's, #5552, a dsPIC33's, #11169, an STM32's or an MSP430's, #7842: their
   // compilers' C, not C++)
   const b = board && lang !== 'micropython' ? nodeMcuBoard({ board, mcu }) : null;
   const reg = b ? REGISTER_C[b.arch] : null;
-  if (b && b.arch !== 'avr' && !reg) return fail(null, [`a drawing's C for the ${b.name}'s ${b.mcu} is not made yet: only an Arduino's, a PIC24's, an STM32's and an MSP430's are`], true);
+  if (b && b.arch !== 'avr' && !reg) return fail(null, [`a drawing's C for the ${b.name}'s ${b.mcu} is not made yet: only an Arduino's, a PIC24's, a dsPIC33's, an STM32's and an MSP430's are`], true);
   if (reg && lang === 'cpp') return fail(null, [`the ${b.name}'s ${b.mcu} runs C (${reg.compiler}): its device's language is C, not C++`], true);
   if (lang === 'micropython' && pyNotMade(board)) return fail(null, [pyNotMade(board)], true);
   const r = reactiveFromFile(path, text);

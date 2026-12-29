@@ -64,6 +64,20 @@ export function pic24Main(id, units, { tickMs = TICK_MS, mark = '' } = {}) {
   ].join('\n');
 }
 
+/** The dsPIC33EP512MU810's instruction clock with FNOSC = FRC: the FRC, 7.37 MHz, over 2. */
+export const DSPIC33_FCY = 3685000;
+/** The dsPIC33 node's program (#11169), as the PIC24's: Timer1 counts Fcy itself, a tick a whole number of its cycles. */
+export function dspic33Main(id, units, { tickMs = TICK_MS, mark = '' } = {}) {
+  return [
+    `// ${id}: its program, ${mark} (${units.map((u) => u.file.split('/').pop()).join(', ')}).`,
+    '', '#include <xc.h>', '', '#pragma config FNOSC = FRC', '#pragma config JTAGEN = OFF   // RA0, RA1, RA4, RA5 free for the LEDs D3, D4, D7, D8',
+    '', ...units.flatMap((u) => [`void ${u.module}_init(void);`, `void ${u.module}_tick(void);`]),
+    '', 'int main(void) {', ...units.map((u) => `  ${u.module}_init();`),
+    `  PR1 = ${DSPIC33_FCY / 1000 * tickMs - 1};   // FCY / 1000 * ${tickMs} ms - 1`, '  TMR1 = 0;', '  IFS0bits.T1IF = 0;', '  T1CON = 0x8000;   // TON, no prescaler, Fcy',
+    '  for (;;) {', '    ClrWdt();', '    if (IFS0bits.T1IF) {', '      IFS0bits.T1IF = 0;', ...units.map((u) => `      ${u.module}_tick();`), '    }', '  }', '}', '',
+  ].join('\n');
+}
+
 /**
  * An STM32 node's program calling its drawings' units ([{ module, file }]), as a student writes it (#7842): its main.c,
  * each unit's init, then every TICK_MS milliseconds of SysTick (the core's clock, SystemCoreClock: the internal

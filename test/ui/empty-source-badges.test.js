@@ -76,10 +76,10 @@ uiTest('#7839 every empty drawing of a microcontroller\'s New Source: its [C] ba
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 300000 });
 
-// #7842: an STM32's and an MSP430's drawings have their C too (once "not made yet", their rows with no language badge): the
+// #7842: an STM32's and an MSP430's drawings have their C too, and a dsPIC33's (#11169) (once "not made yet", their rows with no language badge): the
 // [C] badge from the start, its C on the board's registers, no warning in Silinx's console
-uiTest('#7842 every empty drawing of an STM32\'s and an MSP430\'s New Source: its [C] badge from the start, its C made, no warning', E, async (page) => {
-  for (const [template, dir, inc] of [['traffic-nucleo', 'nucleo', '#include "stm32.h"'], ['traffic-g2et', 'g2et', '#include <msp430.h>']]) {
+uiTest('#7842 #11169 every empty drawing of an STM32\'s, an MSP430\'s and a dsPIC33\'s New Source: its [C] badge from the start, its C made, no warning', E, async (page) => {
+  for (const [template, dir, inc] of [['traffic-nucleo', 'nucleo', '#include "stm32.h"'], ['traffic-g2et', 'g2et', '#include <msp430.h>'], ['traffic-dspic33', 'dspic', '#include <xc.h>']]) {
     const pj = `Empty_${dir}`;
     await makeProject(env, { name: pj, template });
     await page.openProject(pj);

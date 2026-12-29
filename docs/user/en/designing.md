@@ -139,7 +139,7 @@ Circuit editor opens its module, its drawing or else its HDL file, its row selec
 device's row to add it to that device's modules. An FPGA builds a listed module's HDL as it is, a Library drawing's
 in its own language and VHDL standard (a VHDL-93 Basys2 in VHDL-93, a VHDL-2008 board in VHDL-2008, a Verilog one in
 Verilog, the console saying so; the file in `lib/` stays as it is); a microcontroller lists drawn modules, each drawing's code made for that device's pins in its build, beside its own
-sources, nothing written beside the drawing, its row there showing the drawing and the device's language, `[FSM] [C]` (an Arduino's and a PIC24's in C, an ESP32's and a Pico's in MicroPython; an
+sources, nothing written beside the drawing, its row there showing the drawing and the device's language, `[FSM] [C]` (an Arduino's, a PIC24's and a dsPIC33's in C, an ESP32's and a Pico's in MicroPython; an
 STM32's, a micro:bit's and CircuitPython's are not made yet, said by the build). A device's or the bench's module cannot
 take a Library module's name. **Make Local Copy**, on a Library module's row under a device, gives that device a copy
 of its own, `<module>_<device>` in its folder, its instances there renamed and its listing dropped, and, when it was
