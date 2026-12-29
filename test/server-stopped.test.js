@@ -1,7 +1,8 @@
 // The local server stopped in the middle of a command (#11260): its process ended (SIGKILL) just before each change it
 // makes to the disk. What a new server finds is the workspace of before the command or the one of after it, never a part;
-// every project opens and can be written. The commands not whole yet: an import and a new project (#11405), a file
-// renamed or deleted (#11406), a project renamed (#11407).
+// every project opens and can be written. The others have tests of their own: an import and a new project
+// (project-made-aside.test.js, #11405), a file renamed or deleted and a project renamed (change-note.test.js, #11406, #11407);
+// a new file is not whole yet (#11517).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
