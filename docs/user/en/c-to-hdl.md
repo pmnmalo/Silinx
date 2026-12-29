@@ -223,6 +223,8 @@ structs is an array per member; a member array of an array of structs is one arr
 3. Fixed sizes: no dynamic memory, no recursion (direct or through other functions). A loop whose count depends on
    its inputs is made, as Vitis HLS makes it (#1699): a state machine that runs until its condition is false, its
    latency unknown (a warning; `#pragma HLS LOOP_TRIPCOUNT max=` gives the report a bound).
+   The iterations are counted as the counter's type holds it: `for (unsigned char i = 236; i != 0; i++)` has 20; one that never
+   ends, `for (unsigned i = 10; i >= 0; i--)`, has no count, with the same warning (#11541).
 4. Unambiguous: a pointer only to an argument, an array or a variable, no function pointers, no `goto`. Pointer
    arithmetic (#1599) as Vitis HLS takes it: `*(p + e)` is `p[e]`; a local pointer is set to an array, `&x`,
    `&a[i]` or `a + i` (`p = sel ? a : b` in an `if`), read as `*p` or `p[i]` and moved with `p += n` or `p++`:

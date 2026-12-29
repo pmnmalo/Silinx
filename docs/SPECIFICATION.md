@@ -3975,7 +3975,9 @@ around it or without them, where it is the only statement of a `for`, a `while`,
 
 **The latency Silinx HLS's report gives a function** (#10752) is a shortest and a longest, in cycles, an AXI master's waits left out. A loop
 of a constant count runs all its turns in both; one that a `break` or a `return` may leave runs one turn at least in the shortest;
-one whose count depends on the inputs may run none, and has no longest without `LOOP_TRIPCOUNT max=`.
+one whose count depends on the inputs may run none, and has no longest without `LOOP_TRIPCOUNT max=`. A `for` loop of constants is counted
+as its counter's type holds it (#11541): one that wraps up to its bound has the iterations it runs, one that wraps past it, which may never
+end, no count.
 Where a loop's end is known later, its test not fitting the clock with the rest, the cycles it takes to stop are counted each time it runs.
 A loop's own cycles are counted as the function's, those of the loops in it included.
 

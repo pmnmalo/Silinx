@@ -394,15 +394,19 @@ function checkFunction(f, ctx) {
     return hit;
   };
   /** The trip count of a canonical for loop (i from a constant, compared with a constant, stepped by a constant, not
-   *  changed in its body), else null. */
+   *  changed in its body), else null: one whose counter wraps past its bound, which may never end (#11541). */
   function tripCount(st) {
     let v = null, start = null;
     const init = st.init;
     if (init?.kind === 'decl' && init.vars.length === 1) { v = init.vars[0].name; start = value(init.vars[0].init); }
     else if (init?.kind === 'expr' && init.e.kind === 'assign' && init.e.op === '=' && init.e.l.kind === 'id') { v = init.e.l.name; start = value(init.e.r); }
     if (v === null || start === null || !st.cond || st.cond.kind !== 'binary' || st.cond.l.kind !== 'id' || st.cond.l.name !== v) return null;
-    const end = value(st.cond.r);
+    let end = value(st.cond.r);
     if (end === null) return null;
+    // (an integer counter of w bits: its start as it holds it; a bound of 32 bits or more compared unsigned)
+    const t = lookup(v)?.type, w = t?.kind === 'int' && t.ibits === undefined && t.bits ? t.bits : 0;
+    const held = (x) => (t.signed ? BigInt.asIntN(w, x) : BigInt.asUintN(w, x));
+    if (w) { start = held(start); if (w >= 32 && !t.signed) end = held(end); }
     let step = null;
     const s = st.step;
     if (s && (s.kind === 'postfix' || s.kind === 'unary') && s.e?.kind === 'id' && s.e.name === v) step = s.op === '++' ? 1n : s.op === '--' ? -1n : null;
@@ -415,11 +419,19 @@ function checkFunction(f, ctx) {
     let n = 0n;
     const ok = (x) => ({ '<': x < end, '<=': x <= end, '>': x > end, '>=': x >= end, '!=': x !== end })[st.cond.op];
     if (ok(start) === undefined) return null;
+    if (!ok(start)) return 0;
+    // (until equal: the way round, modulo what the counter holds)
+    if (w && st.cond.op === '!=') {
+      if (held(end) !== end) return null;
+      const by = step > 0n ? step : -step, way = BigInt.asUintN(w, step > 0n ? end - start : start - end);
+      return way % by ? null : Number(way / by);
+    }
     // the count by arithmetic: (end - start) / step, rounded as the comparison says
     const span = st.cond.op === '<=' || st.cond.op === '>=' ? end - start + (step > 0n ? 1n : -1n) : end - start;
-    if ((span > 0n) !== (step > 0n)) return 0;
+    if ((st.cond.op === '!=' ? span > 0n : st.cond.op[0] === '<') !== (step > 0n)) return null;   // (away from its bound)
     if (st.cond.op === '!=' && span % step) return null;   // (never equal: an endless loop)
     n = (span + step - (step > 0n ? 1n : -1n)) / step;
+    if (w && n > 0n && held(start + n * step) !== start + n * step) return null;   // (it wraps, below its bound again)
     return n > 0n ? Number(n) : 0;
   }
   // (min=, max=, avg=: constant expressions of the constants known, `max=c_dim*c_dim`, as Vitis HLS's examples, #1921)
