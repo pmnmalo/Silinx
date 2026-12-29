@@ -8,7 +8,7 @@ import * as V from './values.js';
 import { exec, evalE, applyWrite, applyElem, formatDisplay, SimError, formatTime, sameDeep, locFrame, newBudget } from './interp.js';
 import { directOf, interpretAll } from './sim-direct.js';
 import { commitAll, replaceTransactions } from './sim-drivers.js';
-import { elementDrivers, firstDrivers, givenSignals, holdWrites, portOrder, settlePorts, targetBits } from './sim-vhdl-drivers.js';
+import { elementDrivers, firstDrivers, givenSignals, holdWrites, openPorts, portOrder, settlePorts, targetBits } from './sim-vhdl-drivers.js';
 import { driveElements, elementsExcept } from './sim-elements.js';
 
 class Heap {
@@ -198,8 +198,9 @@ export class Simulator {
     }
     // (a netlist's flip-flop drives its INIT from the start, on a net of several drivers too, #11193)
     for (const p of this.design.procs) for (const [sig, val] of p.nativeInit ?? []) sig.res?.set(driverKey(p), { val, m: V.mask(sig.t.w) });
-    this.driversStart = firstDrivers(this.design.procs, driverKey);
     elementDrivers(this.design.procs, drivers, driverKey);
+    openPorts(this.design);
+    this.driversStart = firstDrivers(this.design, driverKey);
     this.ports = portOrder(this.design.procs);
     this.held = new Map();   // (a VHDL design's writes of this delta to the signals that ports' parts drive: settlePorts)
   }
@@ -316,7 +317,7 @@ export class Simulator {
     if (!d) { d = { val: V.allX(w, sig.t.s), m: 0n }; sig.res.set(key, d); }
     const was = d.val, m = d.m;
     d.val = applyWrite(d.val, wr, val);
-    d.m |= wr.whole ? V.mask(w) : (V.mask(Math.min(wr.lo + wr.w, w)) & ~V.mask(Math.max(wr.lo, 0)));
+    d.m |= (wr.whole ? V.mask(w) : (V.mask(Math.min(wr.lo + wr.w, w)) & ~V.mask(Math.max(wr.lo, 0)))) & ~(drv?.open?.of(sig, []) ?? 0n);
     return d.m !== m || !V.same(was, d.val);
   }
   // vhdl: a VHDL signal assignment's (its driver's transactions, sim-drivers.js); several: a signal has two in this delta
