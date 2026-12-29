@@ -15,9 +15,9 @@ const sum = (w, list) => Object.entries(w).map(([id, k]) => `${k > 1 ? `${k}·` 
 export function analysisText(model, a) {
   const states = a.states.length;
   const maxB = Math.max(0, ...Object.values(a.bounds)), part = a.truncated;   // (part: what was not found is not said absent, #10795)
-  const nameOf = id => model.transitions.find(t => t.id === id)?.name;
+  const nameOf = ids => [ids].flat().map(id => model.transitions.find(t => t.id === id)?.name).join('+');   // (a clock step's several, #10818)
   return {
-    summary: `The token game, whatever the inputs (the guards are not taken into account): ${states}${a.truncated ? '+' : ''} reachable marking${states === 1 ? '' : 's'}${a.truncated ? ` (stopped at ${a.maxStates}: the results are partial)` : ''}.`,
+    summary: `The token game${a.clockSteps ? ' and the clock step' : ''}, whatever the inputs (the guards are not taken into account): ${states}${a.truncated ? '+' : ''} reachable marking${states === 1 ? '' : 's'}${a.truncated ? ` (stopped at ${states}: the results are partial)` : ''}.`,
     props: [
       { name: 'Bounded', ...(a.mostKnown ? { ok: true, text: a.safe ? 'safe (at most 1 token in each place)' : `${maxB}-bounded` } : { ok: null, text: `unknown (partial graph): at most ${maxB} token${maxB === 1 ? '' : 's'} in a place in the markings explored` }) },
       { name: 'Deadlocks', ...(part && !a.deadlockCount ? { ok: null, text: 'none in the markings explored (partial graph)' } : a.deadlockCount ? { ok: false, text: `${part ? 'at least ' : ''}${a.deadlockCount} reachable marking${a.deadlockCount === 1 ? '' : 's'} where no transition can fire` } : { ok: true, text: 'none' }) },
@@ -33,12 +33,12 @@ export function analysisText(model, a) {
       const l = a.liveness[t.id];
       return { id: t.id, name: t.name, ...(l === 'unknown' ? { ok: null, text: 'did not fire in the markings explored' } : l === 'dead' ? { ok: false, text: 'never fires' } : l === 'live' ? { ok: true, text: 'live' } : { ok: null, text: part ? 'can fire; always again: unknown' : 'can fire, but not always again' }) };
     }),
-    deadlocks: a.deadlocks.map(d => ({ marking: d.marking, text: markingText(model, d.marking), after: d.path.length ? d.path.map(nameOf).join(', ') : 'nothing (the initial marking)' })),
+    deadlocks: a.deadlocks.map(d => ({ marking: d.marking, text: markingText(model, d.marking), after: d.path.length ? `${d.path.map(nameOf).join(', ')}${d.gameOnly ? ' (in the token game, not by the clock step)' : ''}` : 'nothing (the initial marking)' })),
     pInvariants: a.pInvariants == null ? null : a.pInvariants.map(v => `${sum(v.weights, model.places)} = ${v.tokens}`),
     tInvariants: a.tInvariants == null ? null : a.tInvariants.map(v => sum(v, model.transitions)),
     graph: {
       title: `Reachability graph${states > 200 ? ' (the first 200 markings)' : ''}`,
-      lines: a.states.slice(0, 200).map(st => markingText(model, st.marking) + (st.succ.length ? `  →  ${st.succ.map(e => `${nameOf(e.transition)}: M${e.to}`).join(', ')}${st.partial ? ', …' : ''}` : st.partial ? '  →  …' : '  (deadlock)')),
+      lines: a.states.slice(0, 200).map(st => markingText(model, st.marking) + (st.succ.length ? `  →  ${st.succ.map(e => `${nameOf(e.step || e.transition)}: M${e.to}`).join(', ')}${st.partial ? ', …' : ''}` : st.partial ? '  →  …' : '  (deadlock)')),
     },
   };
 }

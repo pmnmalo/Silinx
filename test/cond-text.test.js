@@ -106,3 +106,11 @@ test('#4417 an ASM chart\'s decision saved with overbars read back as text', () 
   // typed decisions kept as they are
   assert.deepEqual(decisions(normalizeModel(asm)).map((n) => n.cond), decisions(asm).map((n) => n.cond));
 });
+
+test('#10816 a literal not expected in a condition is said as it was written', () => {
+  const why = (c) => { const r = parseCond(c); return `${r.column}: ${r.error}`; };
+  assert.deepEqual(['a 5', "a 4'hF", 'a "01"', 'a 0x1f', '(a 5', 'a b'].map(why), [
+    "3: unexpected '5' (an operator missing before it: a && b, a.b)", "3: unexpected '4'hF' (an operator missing before it: a && b, a.b)",
+    `3: unexpected '"01"' (an operator missing before it: a && b, a.b)`, "3: unexpected '0x1f' (an operator missing before it: a && b, a.b)",
+    "4: expected ')' near '5'", "3: unexpected 'b' (an operator missing before it: a && b, a.b)"]);
+});

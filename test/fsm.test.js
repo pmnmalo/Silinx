@@ -538,3 +538,40 @@ test('autoLayout: every state placed, no two circles overlap', () => {
     }
   }
 });
+
+// #10814: conditions on more than 16 bits, tried on random combinations: nothing said never true, or unreachable, from them
+test('#10814 a condition true for one value of 17 bits: not said never taken, nor its state unreachable; one false for all its few inputs is', () => {
+  const m = (conds) => ({ name: 'wide', inputs: [{ name: 'a', width: 17 }, { name: 'b', width: 2 }], outputs: [], initial: 's0',
+    states: [{ id: 's0', name: 'S0' }, ...conds.map((_, i) => ({ id: `d${i}`, name: `D${i}` }))],
+    transitions: conds.flatMap((cond, i) => [{ id: `t${i}`, from: 's0', to: `d${i}`, cond }, { id: `r${i}`, from: `d${i}`, to: 's0', cond: '' }]) });
+  const warnings = (x) => validateFsm(x).filter((d) => d.severity !== 'info').map((d) => `${d.severity}: ${d.message}`);
+  const one = m(['a==1']);
+  assert.deepEqual(warnings(one), []);
+  assert.deepEqual([...analyzeFsm(one).never], []);
+  assert.deepEqual(validateFsm(one).filter((d) => d.severity === 'info').map((d) => d.message).filter((x) => /random/.test(x)), ['State S0: the conditions use 17 input bits; they were checked on 4098 random combinations, not on all of them']);
+  for (const lang of ['vhdl', 'verilog']) {
+    const code = generateFsm(normalizeFsm({ ...one, lang }), lang).code;
+    assert.doesNotMatch(code, /never taken/, lang);
+    // the hardware takes it
+    const vs = [{ rst: 1, a: 0, b: 0 }, { rst: 0, a: 0, b: 0 }, { rst: 0, a: 1, b: 0 }];
+    assert.equal(stepFsm(one, 's0', vs[2]).next, 'd0');
+  }
+  // b alone has 2 bits, all its values tried: never true, whatever a
+  assert.deepEqual(warnings(m(['a==1', 'b==1 && b==2'])), ["warning: State D1 cannot be reached from the initial state S0", "warning: Transition S0 → D1 is never taken: its condition 'b==1 && b==2' is never true"]);
+  // 16 bits: all tried, as before
+  const x16 = m(['a==1 && a==2']); x16.inputs[0].width = 16;
+  assert.deepEqual(warnings(x16), ['warning: State D0 cannot be reached from the initial state S0', "warning: Transition S0 → D0 is never taken: its condition 'a==1 && a==2' is never true"]);
+});
+
+// #10815: a chart with errors became a diagram with no message
+test('#10815 asmToFsm refuses a chart with errors, said, and one with a port of more than 32 bits; the chart corrected converts', () => {
+  const edges = [{ id: 'e1', from: 's0', to: 'd' }, { id: 'e2', from: 'd', port: '1', to: 's1' }, { id: 'e3', from: 's1', to: 's0' }];
+  const chart = { name: 'c', lang: 'vhdl', clock: 'clk', reset: { name: 'rst' }, inputs: [{ name: 'x', width: 1 }], outputs: [{ name: 'z', width: 1, default: '0' }], initial: 's0',
+    nodes: [{ id: 's0', type: 'state', name: 'S0', actions: [] }, { id: 's1', type: 'state', name: 'S1', actions: ['z = 1'] }, { id: 'd', type: 'decision', cond: 'x' }], edges };
+  const whole = { ...chart, edges: [...edges, { id: 'e4', from: 'd', port: '0', to: 's0' }] };
+  assert.throws(() => asmToFsm(chart), { message: "the chart has 1 error: Decision 'x' has no 0 (false) branch" });
+  assert.throws(() => asmToFsm({ ...chart, nodes: chart.nodes.map((n) => (n.id === 's1' ? { ...n, actions: ['q = 1'] } : n)) }), (e) => /^the chart has 2 errors: /.test(e.message) && /; /.test(e.message));
+  assert.throws(() => asmToFsm({ ...whole, inputs: [{ name: 'x', width: 1 }, { name: 'w', width: 40 }] }), { message: "a state diagram's inputs and outputs have at most 32 bits (w: 40)" });
+  const f = asmToFsm(whole);
+  assert.deepEqual([f.transitions.map((x) => x.cond), fsmErrors(f)], [['x', ''], []]);
+});

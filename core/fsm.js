@@ -57,7 +57,7 @@ export const FSM_ENCODINGS = ['binary', 'gray', 'onehot', 'enum'];
 /** Every encoding, the user's too (its codes typed per state, #4908): the Properties' choice. */
 export const FSM_ALL_ENCODINGS = [...FSM_ENCODINGS, USER_ENCODING];
 export const FSM_STYLES = ['3process', '2process'];
-const MAX_WIDTH = 32;
+export const MAX_WIDTH = 32;
 export const STATE_R = 34;            // radius of a state circle (drawing units)
 
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -566,6 +566,8 @@ export function analyzeFsm(model, { parsed = null, widthOf = null } = {}) {
   const astOf = (t) => (parsed ? parsed.get(t.id) : parseCond(t.cond).ast);
   const never = new Set();
   const states = [];
+  // whether a condition is false for every value of the inputs it reads, all of them tried (false: too many to try)
+  const neverTrue = (ast) => { const c = inputCombos(m, condNames(ast, new Set()), { samples: 0 }); return c.exhaustive && !c.envs.some((env) => evalCond(ast, env, W)); };
   for (const s of m.states) {
     const ts = transitionsFrom(m, s.id).filter((t) => stateById(m, t.to));
     const asts = ts.map(astOf);
@@ -594,7 +596,8 @@ export function analyzeFsm(model, { parsed = null, widthOf = null } = {}) {
     const nv = [];
     ts.forEach((t, i) => {
       if (taken[i]) return;
-      if (!exhaustive && trueCount[i]) return;
+      // (combinations tried at random prove nothing never true, #10814: only a condition whose own inputs are few is said so)
+      if (!exhaustive && (trueCount[i] || !neverTrue(asts[i]))) return;
       nv.push({ id: t.id, why: trueCount[i] ? 'shadowed' : 'false' });
       never.add(t.id);
     });

@@ -2,8 +2,8 @@
 // deadlocks and the shortest way to each, liveness, reversibility, P- and T-invariants (Farkas).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newPetri, normalizePetri } from '../core/petri.js';
-import { analyzePetri, incidence, semiflows } from '../core/petri-analysis.js';
+import { clockStep, newPetri, normalizePetri } from '../core/petri.js';
+import { analyzePetri, checkPetri, incidence, semiflows } from '../core/petri-analysis.js';
 
 const net = (places, transitions, arcs) => normalizePetri({ name: 'n', places: places.map(p => (typeof p === 'string' ? { id: p, name: p } : { name: p.id, ...p })),
   transitions: transitions.map(t => ({ id: t, name: t })), arcs: arcs.map(([from, to, weight = 1, inhibitor = false], i) => ({ id: `a${i}`, from, to, weight, ...(inhibitor ? { inhibitor } : {}) })) });
@@ -84,4 +84,73 @@ test('#10795 a graph explored in part: what was not found is unknown, what was f
 test('#10795 a net with no transitions: its marking a deadlock, not live', () => {
   const a = analyzePetri(net([{ id: 'p', tokens: 1 }], [], []));
   assert.deepEqual([a.states.length, a.deadlockCount, a.live, a.reversible, a.safe], [1, 1, false, true, true]);
+});
+
+// #10818: with inhibitor arcs, the hardware's clock step reaches markings the token game does not
+const crossed = (guard = '') => ({ ...net([{ id: 'A', tokens: 1 }, { id: 'B', tokens: 1 }, 'X', 'Y'], ['t1', 't2', 't3'],
+  [['A', 't1'], ['t1', 'X'], ['Y', 't1', 1, true], ['B', 't2'], ['t2', 'Y'], ['X', 't2', 1, true], ['X', 't3'], ['Y', 't3']]), ...(guard ? { inputs: [{ name: 'g', width: 1 }] } : {}) });
+const warned = m => checkPetri(m).map(d => `${d.severity}: ${d.message}`);
+
+test('#10818 two transitions, each inhibited by the place the other fills: they fire at one clock step, and the one after them fires', () => {
+  const m = crossed(), a = analyzePetri(m);
+  assert.deepEqual(clockStep(m, { A: 1, B: 1, X: 0, Y: 0 }).fired, ['t1', 't2']);
+  assert.deepEqual(a.liveness, { t1: 'fires', t2: 'fires', t3: 'fires' });
+  assert.deepEqual(a.states[0].succ, [{ transition: 't1', to: 1 }, { transition: 't2', to: 2 }, { step: ['t1', 't2'], to: 3 }]);
+  assert.deepEqual(a.deadlocks, [{ marking: { A: 0, B: 0, X: 0, Y: 0 }, path: [['t1', 't2'], 't3'] }, { marking: { A: 0, B: 1, X: 1, Y: 0 }, path: ['t1'], gameOnly: true }, { marking: { A: 1, B: 0, X: 0, Y: 1 }, path: ['t2'], gameOnly: true }]);
+  assert.deepEqual(warned(m), ['warning: the net can reach a deadlock, no transition able to fire: after t1+t2, t3']);
+  // its last transition puts the tokens back: the hardware has no deadlock, the token game has
+  const round = { ...m, arcs: [...m.arcs, { id: 'r1', from: 't3', to: 'A', weight: 1 }, { id: 'r2', from: 't3', to: 'B', weight: 1 }] };
+  assert.deepEqual(warned(round), ['warning: the net can reach a deadlock, no transition able to fire: after t1 (in the token game, not by the clock step)']);
+  // t2 with a guard: t1 may fire alone in the hardware too
+  const g = crossed('g'); g.transitions = g.transitions.map(t => (t.id === 't2' ? { ...t, guard: 'g' } : t));
+  assert.deepEqual(warned(g), ['warning: the net can reach a deadlock, no transition able to fire: after t1']);
+  // a transition that neither fires is still said
+  const never = { ...m, places: [...m.places, { ...m.places[2], id: 'Z', name: 'Z' }], arcs: [...m.arcs, { id: 'z', from: 'Z', to: 't3', weight: 1 }] };
+  assert.ok(warned(never).includes('warning: transition t3 never fires: no reachable marking enables it'));
+});
+
+test('#10818 random nets with inhibitor arcs: every marking the clock step reaches, whatever the guards, is in the analysis, and what it fires is not said dead', () => {
+  let s = 7, beyond = 0;
+  const r = n => { s = (s * 1103515245 + 12345) & 0x7fffffff; return (s >> 8) % n; };
+  const P = ['a', 'b', 'c', 'd', 'e', 'f'], T = ['t', 'u', 'v', 'w'];
+  for (let k = 0; k < 1500; k++) {
+    // each transition fills a place, takes from one or two, and is inhibited by places that others fill (as crossed's)
+    const arcs = [], fills = T.map(() => P[r(6)]);
+    T.forEach((t, i) => {
+      const used = new Set([fills[i]]);
+      const add = (p, arc) => { if (!used.has(p)) { used.add(p); arcs.push(arc); } };
+      arcs.push([t, fills[i]]);
+      for (let n = 1 + r(2); n--;) { const p = P[r(6)]; add(p, [p, t]); }
+      for (const j of [r(4), r(4)]) if (j !== i) add(fills[j], [fills[j], t, 1, true]);
+    });
+    const m = net(P.map(id => ({ id, tokens: r(2), capacity: 1 + r(2) })), T, arcs);
+    m.inputs = T.map(t => ({ name: `g${t}`, width: 1 }));
+    m.transitions = m.transitions.map(t => ({ ...t, guard: r(2) ? `g${t.id}` : '' }));
+    const a = analyzePetri(m), key = mk => P.map(p => mk[p]).join(), known = new Set(a.states.map(x => key(x.marking)));
+    assert.equal(a.truncated, false);
+    // the markings that firing one transition at a time reaches: the token game's
+    const game = new Set([0]);
+    for (const x of game) for (const e of a.states[x].succ) if (e.transition) game.add(e.to);
+    const played = new Set([...game].map(x => key(a.states[x].marking)));
+    let mk = Object.fromEntries(m.places.map(p => [p.id, p.tokens])), out = false;
+    for (let i = 0; i < 40; i++) {
+      const x = clockStep(m, mk, Object.fromEntries(T.map(t => [`g${t}`, BigInt(r(2))])));
+      for (const t of x.fired) assert.notEqual(a.liveness[t], 'dead', `net ${k}: ${t}`);
+      mk = x.marking;
+      assert.ok(known.has(key(mk)), `net ${k}: ${key(mk)}`);
+      out ||= !played.has(key(mk));
+    }
+    beyond += out;
+  }
+  assert.ok(beyond >= 20, `${beyond} nets whose clock steps leave the token game's markings`);
+});
+
+test('#10818 too many clock steps at a marking: the results are partial, nothing said absent', () => {
+  const ids = [...Array(11).keys()], ps = ids.flatMap(i => [{ id: `p${i}`, tokens: 1 }, `q${i}`]);
+  const m = net(ps, [...ids.map(i => `t${i}`), 'z'], [...ids.flatMap(i => [[`p${i}`, `t${i}`], [`t${i}`, `q${i}`]]), ['q0', 'z', 1, true], ['q1', 'z'], ['q2', 'z', 1, true], ['q3', 'z']]);
+  m.inputs = [{ name: 'g', width: 11 }];
+  m.transitions = m.transitions.map((t, i) => (i < 11 ? { ...t, guard: `g[${i}]` } : t));
+  const a = analyzePetri(m, { maxStates: 100 });
+  assert.deepEqual([a.truncated, a.live, a.reversible, a.states[0].partial], [true, null, null, true]);
+  assert.deepEqual(warned({ ...m }).filter(x => /never fires|deadlock/.test(x)), []);
 });

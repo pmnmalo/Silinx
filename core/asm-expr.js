@@ -121,7 +121,7 @@ function tokenize(src, cond = false) {
       m = [op];
     }
     i += m[0].length;
-    toks[toks.length - 1].end = i;
+    Object.assign(toks[toks.length - 1], { end: i, text: m[0] });
   }
   toks.push({ t: 'eof', v: '', pos: src.length });
   if (cond) boolPlus(toks);
@@ -172,9 +172,11 @@ function makeParser(toks, condMode) {
     if (tk.v === '/=') return '!=';
     return tk.v;
   };
+  // a token as it is said: a literal as it was written (its v is its value, #10816)
+  const said = (tk) => (tk.t === 'lit' ? tk.text : tk.v);
   const expect = (v) => {
     const tk = toks[p];
-    if (opv(tk) !== v) throw new ExprError(`expected '${v}' ${tk.t === 'eof' ? 'at end' : `near '${tk.v}'`}`, tk.pos);
+    if (opv(tk) !== v) throw new ExprError(`expected '${v}' ${tk.t === 'eof' ? 'at end' : `near '${said(tk)}'`}`, tk.pos);
     p++;
   };
   // an operand and its postfix NOTs (a', a'': #3907)
@@ -218,7 +220,7 @@ function makeParser(toks, condMode) {
     throw new ExprError(unexpected(tk), tk.pos);
   }
   const unexpected = (tk) => (tk.v === '/' ? "unexpected '/' (a condition has no division: '/' before an operand is NOT, /a)"
-    : tk.v === "'" ? "unexpected ' (NOT after an operand: a')" : `unexpected '${tk.v}'`);
+    : tk.v === "'" ? "unexpected ' (NOT after an operand: a')" : `unexpected '${said(tk)}'`);
   function binary(level) {
     if (level >= BIN_LEVELS.length) return primary();
     let a = binary(level + 1);
@@ -235,7 +237,7 @@ function makeParser(toks, condMode) {
       if (peek().t !== 'eof') {
         const tk = peek();
         // two operands side by side (a b, a'b): not an AND, names having several letters (#3907)
-        throw new ExprError(tk.t === 'id' || tk.t === 'lit' || opv(tk) === '(' ? `unexpected '${tk.v}' (an operator missing before it: a && b, a.b)` : unexpected(tk), tk.pos);
+        throw new ExprError(tk.t === 'id' || tk.t === 'lit' || opv(tk) === '(' ? `unexpected '${said(tk)}' (an operator missing before it: a && b, a.b)` : unexpected(tk), tk.pos);
       }
       if (deeperThanLimit(e, operands)) throw new ExprError(DRAWING_NESTING_MESSAGE);
       return e;

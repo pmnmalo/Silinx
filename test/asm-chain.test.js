@@ -155,7 +155,7 @@ test('the paths listed one by one: extractTransitions and the conversion to a st
   // a loop is still a loop
   const loop = chain(30);
   loop.edges.find((e) => e.from === 't29').to = 'd0';
-  assert.throws(() => asmToFsm(loop), { message: 'the chart has a loop without a state' });
+  assert.throws(() => asmToFsm(loop), { message: "the chart has 1 error: Loop through decision/output boxes without a state (in the block of state 'A')" });   // (its check's, #10815)
 });
 
 test('a chain of 30 decisions that loops back: its loop reported, in a bounded time', () => {

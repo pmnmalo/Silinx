@@ -340,7 +340,9 @@ parentheses (above, under Conditions); a state that cannot be reached from the i
 transitions both true for some input, with an example; an output that always keeps its default value.
 
 **Information**: input combinations no transition covers, for which the machine stays, in a state with a transition to
-another state; conditions on more than 16 input bits, checked on random combinations instead of all.
+another state; conditions on more than 16 input bits, checked on random combinations instead of all. Combinations tried at
+random never make a transition said never taken, nor a state said unreachable: over 16 bits, only a condition whose own
+inputs have 16 bits or fewer, all their values tried, is said never true.
 
 Transitions never taken, overlaps and uncovered cases are analysed only when the other checks find no error. Two transitions
 to the same state with the same outputs are no overlap.
@@ -380,8 +382,8 @@ to the same state with the same outputs are no overlap.
 - An HDL module or a chart is also refused, with the reason, when, among others, it has internal registers, generics,
   registered outputs, synchronised inputs or logic that runs on every cycle, or gives an output a value that is not constant.
 - **An ASM chart to a state diagram** makes a new module, `<name>_fsm`, and **a state diagram to an ASM chart** makes
-  `<name>_asm`. Neither stays linked to its source. A diagram with errors is refused, and so is a chart with more
-  than 4096 paths from a state.
+  `<name>_asm`. Neither stays linked to its source. A diagram or a chart with errors is refused, with them, and so is
+  a chart with an input or an output of more than 32 bits, a diagram's limit, or with more than 4096 paths from a state.
 - In the chart each condition is a decision, in priority order, and each transition's outputs a conditional output box. A
   user-defined encoding becomes binary, a chart having no codes of its own, with a warning when its codes are not those
   that binary gives.
@@ -675,7 +677,8 @@ The console has the errors and warnings after every change. **Check** adds the t
   parentheses, as in a state diagram's condition; a module's, clock's, reset's or port's name reserved only in a later
   VHDL, as `context`.
 - **From the token game**, warnings: a transition that no reachable marking enables; a deadlock that can be reached,
-  with a shortest firing sequence to it. Past 20 000 markings, or in a net with no transitions, Check says nothing of
+  with a shortest firing sequence to it. In a net with inhibitor arcs the clock step's markings count too, as in the
+  Analysis, and a deadlock that only the token game reaches is said so. Past 20 000 markings, or in a net with no transitions, Check says nothing of
   either.
 
 ### Analysis
@@ -683,7 +686,9 @@ The console has the errors and warnings after every change. **Check** adds the t
 The analysis explores the token game from the initial marking and ignores the guards, so a deadlock it reports may be one
 that the guards never allow. With no inhibitor arc, the hardware's markings are among those it finds. With inhibitor
 arcs they may not be: two transitions, each inhibited by the place the other fills, fire in one clock step but never one
-after the other in the token game.
+after the other in the token game. So in a net with inhibitor arcs it explores the clock step too, from each marking: a
+transition with a guard fires or not, one with none fires. A step of several transitions is written `t1+t2`, and a deadlock
+that the clock step does not reach is said to be the token game's.
 
 | It says | Meaning |
 |---|---|
@@ -695,7 +700,7 @@ after the other in the token game.
 | Invariants | the minimal P-invariants with their sum, and the minimal T-invariants |
 | Reachability graph | the first 200 markings |
 
-- It stops at 20 000 markings and says that its results are partial. Live and Reversible are then unknown. Bounded is
+- It stops at 20 000 markings, or past 1024 clock steps at a marking or 200 000 in all, and says that its results are partial. Live and Reversible are then unknown. Bounded is
   unknown, with the most tokens found, unless a place has reached the net's greatest capacity, which settles it. With no
   deadlock found, it says none in the markings explored; with some, at least that many. A place below its capacity may
   hold more than was found, and a transition not seen firing did not fire in the markings explored. In the graph, a

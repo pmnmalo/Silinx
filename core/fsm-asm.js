@@ -2,9 +2,9 @@
 // condition, in priority order) and an ASM chart as a diagram (its paths from each state, their conditions and
 // outputs), as the ASM editor and the diagram's conversions use them.
 import { asmLayout } from './asm-from-hdl.js';
-import { MAX_PATHS, exprToString, normalizeModel as normalizeAsm, parseAction, parseCaseChoices } from './asm.js';
+import { MAX_PATHS, exprToString, normalizeModel as normalizeAsm, parseAction, parseCaseChoices, validate as validateAsm } from './asm.js';
 import {
-  clone, condNames, constValue, evalCond, fsmEncoding, fsmKind, inputCombos, isOtherwise, nameOf, normalizeFsm, parseCond, placeNew, stateById,
+  MAX_WIDTH, clone, condNames, constValue, evalCond, fsmEncoding, fsmKind, inputCombos, isOtherwise, nameOf, normalizeFsm, parseCond, placeNew, stateById,
   transitionsFrom
 } from './fsm.js';
 import { sortedOutputs } from './fsm-hdl.js';
@@ -176,7 +176,7 @@ function outputsOfActions(acts, m, prevOuts = {}) {
  * The diagram of an ASM chart (or of a chart read from HDL): conditions of the decision paths of
  * each state, conditional outputs as Mealy outputs. `previous`: an earlier diagram of the same
  * machine (positions, ids, spelling of conditions and the transitions of every state whose
- * behaviour did not change are kept). Throws if the chart is not a plain state machine.
+ * behaviour did not change are kept). Throws if the chart is not a plain state machine, has errors (#10815, said) or a port wider than a diagram's.
  */
 export function asmToFsm(asmModel, { previous = null, notation = null } = {}) {
   const asm = normalizeAsm(asmModel);
@@ -187,6 +187,10 @@ export function asmToFsm(asmModel, { previous = null, notation = null } = {}) {
   if (asm.inputs.some((i) => i.sync)) why.push('it synchronises inputs');
   if (asm.nodes.some((n) => n.type === 'always')) why.push('it has logic that runs on every cycle besides the states');
   if (why.length) throw new Error(`it is not a plain state machine: ${why.join('; ')}`);
+  const errs = validateAsm(asm).filter((d) => d.severity === 'error');
+  if (errs.length) throw new Error(`the chart has ${errs.length} error${errs.length > 1 ? 's' : ''}: ${errs.map((d) => d.message).join('; ')}`);
+  const wide = [...asm.inputs, ...asm.outputs].filter((p) => p.width > MAX_WIDTH);
+  if (wide.length) throw new Error(`a state diagram's inputs and outputs have at most ${MAX_WIDTH} bits (${wide.map((p) => `${p.name}: ${p.width}`).join(', ')})`);
   const prev = previous ? normalizeFsm(previous) : null;
   const pState = (name) => prev?.states.find((s) => s.name.toLowerCase() === name.toLowerCase());
   const m = normalizeFsm({

@@ -92,3 +92,14 @@ test('#10826 the invariants too many to compute: conservative unknown', () => {
   assert.deepEqual([a.truncated, a.pInvariants, a.conservative, t.pInvariants], [false, null, null, null]);
   assert.deepEqual(t.props.at(-1), { name: 'Conservative', ok: null, text: 'unknown (too many invariants to compute)' });
 });
+
+test('#10818 a net with inhibitor arcs: its clock steps in the summary, the deadlocks and the graph', () => {
+  const arc = ([from, to, inhibitor], i) => ({ id: `x${i}`, from, to, weight: 1, ...(inhibitor ? { inhibitor } : {}) });
+  const m = normalizePetri({ name: 'n', places: ['A', 'B', 'X', 'Y'].map((id, i) => ({ id, name: id, tokens: i < 2 ? 1 : 0 })), transitions: ['t1', 't2', 't3'].map(id => ({ id, name: id })),
+    arcs: [['A', 't1'], ['t1', 'X'], ['Y', 't1', true], ['B', 't2'], ['t2', 'Y'], ['X', 't2', true], ['X', 't3'], ['Y', 't3']].map(arc) });
+  const x = analysisText(m, analyzePetri(m));
+  assert.equal(x.summary, 'The token game and the clock step, whatever the inputs (the guards are not taken into account): 5 reachable markings.');
+  assert.deepEqual(x.transitions.map(v => v.text), Array(3).fill('can fire, but not always again'));
+  assert.deepEqual(x.deadlocks.map(d => d.after), ['t1+t2, t3', 't1 (in the token game, not by the clock step)', 't2 (in the token game, not by the clock step)']);
+  assert.equal(x.graph.lines[0], 'A=1  B=1  X=0  Y=0  →  t1: M1, t2: M2, t1+t2: M3');
+});
