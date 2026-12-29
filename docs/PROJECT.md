@@ -368,7 +368,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     place's uses and constraints file, not another's of its name; an Undo of a delete puts the file back though its name was
     taken since. A row of the Design pane is its place's module, whatever other places have one of its name (#11301; an FPGA alone on the bench too, its folder's, the bench's and the Library's): what is opened from it, its
     menu, its buttons, its processes and the main menu's and the toolbar's commands for it act on that module's files, a Library module's row on the
-    Library's; each device shows its own modules under it, once, and the rows marked as a module's instances are that module's. An RTL schematic of
+    Library's; each device shows its own modules under it, once, and the rows marked as a module's instances are that module's, the selected row's, by its name, a badge or a tag clicked alike (#11331). An RTL schematic of
     one of several of a name has its device in its tab's name, as a simulation has (one tab a name: another device's replaces it), and a simulation saves its waves beside its own test bench, as Verify its
     counterexample's test bench in its device's folder. A chip on the bench has its module's name alone, so a device's module another place has too
     is refused when its row is dropped on the bench, with the reason. The menu bar's and the search box's Set / Unset as Top Module,
