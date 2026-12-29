@@ -2,7 +2,8 @@
 // The logic analyzer's settings of a device as they are stored (#3176, #11281): on the bench's FPGA (`capture`, beside its
 // constraints: core/bench-doc.js), alone or of several; in silinx.json in a project of before. Isomorphic module.
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
-const texts = v => Array.isArray(v) && v.every(x => typeof x === 'string');
+/** Whether `v` is a list of texts. */
+export const texts = v => Array.isArray(v) && v.every(x => typeof x === 'string');
 const whole = v => Number.isInteger(v) && v >= 0;
 const word = v => typeof v === 'string' && /^\w+$/.test(v);
 const optional = (v, is) => v == null || is(v);
