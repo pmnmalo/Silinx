@@ -79,6 +79,18 @@ export function nodeDelay(graph, n, family = 'artix7', typed = false) {
   return d ? d(n.w, args.length ? graph.nodes[args[0]].w : n.w, constAmount) : 0;
 }
 
+/** The delay, in ns, that each access of a pipeline's memories adds after its operations where a port has several, of which the stage
+ *  chooses one (#11011): ops: { mem, write }, in order, as core/c-pipe-sched.js's pipeMachine puts them together. -> [{ addr, d, en }]. */
+export function portDelays(ops, family = 'artix7') {
+  const { mux, and, or } = FAMILIES[family];
+  // (the last chosen first: it goes through one multiplexer, the first through all)
+  const levels = (k, on) => { const its = on.indexOf(k); return its < 0 || on.length < 2 ? 0 : on.length - 1 - its + (its ? 1 : 0); };
+  return ops.map((op, k) => {
+    const on = ops.flatMap((o, j) => (o.mem === op.mem ? [j] : [])), writes = on.filter((j) => ops[j].write), n = levels(k, on);
+    return { addr: n * mux(), d: levels(k, writes) * mux(), en: n ? and() + n * or() : 0 };
+  });
+}
+
 /** The estimated delay, in ns, of the graph's longest path from an input or a constant to any node, a multiplication's by its
  *  type: a function that Vitis HLS makes sequential for one is made so (its ports), however narrow its operands (#10197). */
 export function pathDelay(graph, family = 'artix7') {

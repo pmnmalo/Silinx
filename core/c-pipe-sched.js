@@ -22,7 +22,7 @@
 import { balanceSums } from './c-balance.js';
 import { bottomUp } from './c-graph.js';
 import { BOOL } from './c-types.js';
-import { nodeDelay, over } from './c-timing.js';
+import { nodeDelay, over, portDelays } from './c-timing.js';
 import { dependenceOf, loopPragma } from './c-pragma.js';
 import { iterationsApart } from './c-iter-apart.js';
 import { leastII } from './c-least.js';
@@ -34,6 +34,8 @@ const walk = (x, f) => {
   if (f(x) === false) return;
   for (const [k, v] of Object.entries(x)) if (k !== 'loc' && k !== 'type') walk(v, f);
 };
+// (a loop's key: its place in the source, as core/c-fsmd.js's)
+const loopKey = (s) => `${s.loc.file ?? ''}:${s.loc.line}:${s.loc.col}`;
 const isLoop = (s) => s && (s.kind === 'for' || s.kind === 'while' || s.kind === 'do');
 const extraOf = ({ id, op, args, w, s, ...extra }) => extra;
 // (an access's memory, from its key: `a`, or `a#1` on its second port, each port an access a cycle of its own, #1901)
@@ -52,7 +54,8 @@ const MAX_RAISE = 64;
  *   core/c-iter-apart.js); together: [[register's node, register's node]]
  *   written in one stage (a pointer output and its _ap_vld); budget, family: the clock's; dep(mem, 'inter' | 'intra', 'raw' | 'war' | 'waw'):
  *   whether a #pragma HLS DEPENDENCE says that dependence of the memory false (#1961); free: registers whose next value
- *   no other iteration reads (an array's at the loop's counter, #2182).
+ *   no other iteration reads (an array's at the loop's counter, #2182); chosen: the multiplexers and gates of a port with several
+ *   accesses counted after what each gives it (#11011).
  * -> { stage: Map node -> stage, opStage: [stage], read: Map register's node -> its stage, written: Map -> its stage, depth }
  */
 export function moduloSchedule(problem, ii) {
@@ -61,6 +64,8 @@ export function moduloSchedule(problem, ii) {
   const from = new Map(), sides = streamEnds(problem.ops);
   for (let k = 0; k < TURNS; k++) {
     const plan = stagesAt(problem, ii, from);
+    // (an access put later for its port's multiplexer: the next iteration's that must come after it later too, #11011)
+    if (problem.chosen && plan.fail?.after && k < TURNS - 1) { const [op, s] = plan.fail.after; from.set(op, s); continue; }
     if (plan.fail) return plan;
     const late = sides.filter(([a, b]) => plan.opStage[b] - plan.opStage[a] >= ii);
     if (!late.length) return plan;
@@ -76,7 +81,7 @@ function streamEnds(ops) {
   ops.forEach((op, k) => { if (op.stream) ends.set(op.mem, [ends.get(op.mem)?.[0] ?? k, k]); });
   return [...ends.values()].filter(([a, b]) => a !== b);
 }
-function stagesAt({ g, ops, updates, exit, pinned = [], own = new Set(), free = new Set(), sameIndex = () => false, together = [], budget = Infinity, family = 'artix7', dep = () => false, floor = null }, ii, from) {
+function stagesAt({ g, ops, updates, exit, pinned = [], own = new Set(), free = new Set(), sameIndex = () => false, together = [], budget = Infinity, family = 'artix7', dep = () => false, floor = null, chosen = false }, ii, from) {
   const stage = new Map(), at = new Map();
   const ensure = (roots) => {
     for (const n of g.needed(roots)) {
@@ -94,10 +99,13 @@ function stagesAt({ g, ops, updates, exit, pinned = [], own = new Set(), free = 
       at.set(n.id, t + d);
     }
   };
+  const after = chosen ? portDelays(ops, family) : null;
   const ports = new Map(), last = new Map(), lastRead = new Map(), lastWrite = new Map(), opStage = [], apart = neverSame(g);
   for (const [k, op] of ops.entries()) {
     ensure(op.roots);
-    let s = op.roots.reduce((m, r) => Math.max(m, stage.get(r)), from.get(k) ?? 0);
+    // (a value with no time left in its stage for its port's multiplexer: from a register, a stage later)
+    const extra = (j) => (!after || op.stream ? 0 : after[k][['addr', 'en', 'en', 'd'][j]]);
+    let s = op.roots.reduce((m, r, j) => Math.max(m, stage.get(r) + (at.get(r) > 0 && extra(j) > 0 && over(at.get(r) + extra(j), budget) ? 1 : 0)), from.get(k) ?? 0);
     if (last.has(op.mem)) s = Math.max(s, last.get(op.mem) + 1);
     // (the other port's, in the C's order: a read after a write sees it, a write is not before a read, #1901)
     const m = memOf(op.mem);
@@ -180,7 +188,7 @@ function stagesAt({ g, ops, updates, exit, pinned = [], own = new Set(), free = 
       const way = !ops[x].write ? 'war' : ops[y].write ? 'waw' : 'raw';
       if (opStage[x] + (way === 'war' ? 0 : 1) <= opStage[y] + ii || dep(m, 'inter', way)) continue;
       const far = sameIndex(ops[x], ops[y]);
-      if (far !== true && opStage[x] + (way === 'war' ? 0 : 1) > opStage[y] + ii * (far || 1)) return { fail: { kind: 'mem', mem: m, way } };
+      if (far !== true && opStage[x] + (way === 'war' ? 0 : 1) > opStage[y] + ii * (far || 1)) return { fail: { kind: 'mem', mem: m, way, after: [y, opStage[x] + (way === 'war' ? 0 : 1) - ii * (far || 1)] } };
     }
   }
   let depth = 1;
@@ -452,7 +460,7 @@ export const pipelineSchedMethods = {
       const ups = updates.filter(([r]) => regs.includes(r));
       if (ups.every(([r, v]) => g.get(v).op === 'mux' && g.get(v).args[2] === r)) regs.forEach((r) => free.add(r));
     }
-    const once = (n, budget, floor, freed = free) => moduloSchedule({ g, ops, updates, exit: exitNode, pinned: latched.map((r) => this.regNode(r)), own, free: freed, sameIndex, together, budget, family: this.pipeTiming?.family, dep, floor }, n);
+    const once = (n, budget, floor, freed = free) => moduloSchedule({ g, ops, updates, exit: exitNode, pinned: latched.map((r) => this.regNode(r)), own, free: freed, sameIndex, together, budget, family: this.pipeTiming?.family, dep, floor, chosen: !!p.src && !!this.chosen?.has(loopKey(p.src)) }, n);
     // (a variable read before the previous iteration has written it: again, each written where its next value is made,
     // its readers no earlier, until none is, #2503; by the clock only when the II needed it)
     const sched = (n, budget, retry = true, freed = free) => {

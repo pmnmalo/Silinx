@@ -2,7 +2,7 @@
 // them: gates and multiplexers packed in LUTs, comparisons and wide gates in trees of them, additions on carry chains, shifts
 // in levels of multiplexers, products in the multiplier blocks; each level's wires in its delay, the bits known not counted
 // (core/c-area.js). It schedules nothing (core/c-timing.js's delays do, on the Artix-7 those of Vitis HLS's order): it says
-// which pipelined loops will not reach the clock. Fitted on operations, short chains and loops routed by the open flow
+// which pipelined loops will not reach the clock, those to schedule again (#10953, #11011). Fitted on operations, short chains and loops routed by the open flow
 // (test/c-routed.test.js has their periods). Isomorphic ES module: no DOM and no Node APIs.
 import { liveBits, ones, span } from './c-area.js';
 import { over } from './c-timing.js';

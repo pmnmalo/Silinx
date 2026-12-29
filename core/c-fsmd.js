@@ -38,9 +38,9 @@ import { balances } from './c-balance.js';
 // (split: core/c-schedule.js's, the states split by the clock; spare: the states it adds, room for them in the state's
 // register, #2080; subs, sub: the design's modules, whether a call of a function is a sub-module's, core/c-submodule.js, #1960)
 // (deep: the keys of the pipelined loops of one state an iteration made a pipeline of stages instead, their iteration over
-// the clock, #2182; banks: false, no inner loop unrolled over a partitioned array's memories, 'pragma', only those of a loop with its own PIPELINE, core/c-bank-proof.js, #2249, #2454; nests: false, no loop with loops in it pipelined
+// the clock, #2182; chosen: those whose memories' ports are counted with their multiplexers, #11011; banks: false, no inner loop unrolled over a partitioned array's memories, 'pragma', only those of a loop with its own PIPELINE, core/c-bank-proof.js, #2249, #2454; nests: false, no loop with loops in it pipelined
 // automatically, those inside it instead, #9882; pairs: false, no accesses of a pipeline shared between a memory's two ports, no copies of an unrolled loop together, #2247; rolled: key -> why, the loops not unrolled whole, over the device, #2247)
-export function fsmd(checked, { groups = [], pipelineLoops = PIPELINE_LOOPS, spare = 0, split = null, timing = null, subs = null, sub = () => false, wait = 0, deep = null, rolled = null, banks = true, nests = true, pairs = true } = {}) {
+export function fsmd(checked, { groups = [], pipelineLoops = PIPELINE_LOOPS, spare = 0, split = null, timing = null, subs = null, sub = () => false, wait = 0, deep = null, chosen = null, rolled = null, banks = true, nests = true, pairs = true } = {}) {
   const f = new SeqFlow(checked);
   f.banksApart = banks;
   f.nestsWhole = nests;
@@ -48,6 +48,7 @@ export function fsmd(checked, { groups = [], pipelineLoops = PIPELINE_LOOPS, spa
   f.g.steps = true;
   f.deep = deep;
   f.rolled = rolled;
+  f.chosen = chosen;
   f.groups = groups;
   f.pipelineLoops = pipelineLoops;
   f.spare = spare;
@@ -734,6 +735,8 @@ class SeqFlow extends Flow {
         const loops = this.loopReport || [], late = (l) => l.blocks.some((b) => r.late.has(b.num));
         this.wordLoops = new Map(loops.filter((l) => l.words).map((l) => [l.deepKey, { ii: l.blocks.filter((b) => b.num).length, late: late(l) }]));
         this.lateLoops = new Set(loops.filter((l) => l.pipeline && late(l)).map(loopKey));
+        // (and those in stages: their II and stages, #11011)
+        this.staged = new Map(loops.filter((l) => l.pipeline && l.blocks.some((b) => b.pipe)).map((l) => [loopKey(l), l.pipeII]));
       }
     }
     this.mems = this.memPorts(this.states);
@@ -819,7 +822,7 @@ class SeqFlow extends Flow {
       instances: this.instances || [], stateT: this.stateT, ports, outputs, ctrl: this.ctrl ?? 'ap_ctrl_hs', diagnostics: this.diags, mems: (this.mems || []).filter((x) => !x.ext),
       ...(this.freeRun ? { freeRun: this.freeRun, fnPipe: { ii: this.fnPipe.pipeII, depth: this.fnPipe.depth, ...(this.fnPipe.memII ? { why: this.fnPipe.memII } : {}) } } : {}),
       ...(this.statesAdded ? { overflow: this.statesAdded } : {}), ...(this.subStates ? { subStates: this.subStates, units: this.units, unitsNs: this.unitsNs, chains: this.chains } : {}), slowLoops: this.slowLoops || [],
-      ...(this.deepen?.length ? { deepen: this.deepen } : {}), crowded: this.crowdedLoops(), holds: new Set((this.loopReport || []).filter((l) => l.holds).map(loopKey)), wordLoops: this.wordLoops, lateLoops: this.lateLoops, ...(this.banked ? { banked: [...this.banked.values()] } : {}), ...(this.nested ? { nested: [...this.nested.values()] } : {}), ...(this.whole ? { whole: [...this.whole.values()] } : {}), ...(this.paired ? { paired: [...this.paired.values()] } : {}),
+      ...(this.deepen?.length ? { deepen: this.deepen } : {}), crowded: this.crowdedLoops(), holds: new Set((this.loopReport || []).filter((l) => l.holds).map(loopKey)), wordLoops: this.wordLoops, lateLoops: this.lateLoops, staged: this.staged, ...(this.banked ? { banked: [...this.banked.values()] } : {}), ...(this.nested ? { nested: [...this.nested.values()] } : {}), ...(this.whole ? { whole: [...this.whole.values()] } : {}), ...(this.paired ? { paired: [...this.paired.values()] } : {}),
       loops: this.loops || [], blocks: this.reached || [], loopStates: (this.loopReport || []).map((l) => l.blocks.filter((b) => b.num).map((b) => b.num)), loopLeft: (this.loopReport || []).map((l) => l.leaves), loopLate: (this.loopReport || []).map((l) => !!l.late), fifos: (this.fifos || []).filter((x) => x.used).map((x) => ({ name: x.port ?? x.name, dir: x.dir, w: x.t.w, s: x.t.s, ...(x.polled ? { polled: true } : {}), ...(x.ptr ? { ptr: x.ptr } : {}), ...(x.hs ? { hs: true } : {}), ...(x.fields ? { fields: x.fields } : {}) })),
       extMems: (this.mems || []).filter((x) => x.ext).map((x) => ({ name: x.port ?? x.name, n: x.n, w: x.t.w, s: x.t.s, aw: x.aw, read: x.read, written: x.written, ...(x.fields ? { fields: x.fields } : {}), ...(x.cut ? { cut: x.cut } : {}), ...(x.bram ? { bram: x.bram } : {}), ...(x.part ? { part: x.part } : {}), ...(x.storage ? { storage: x.storage } : {}) })),
     };
