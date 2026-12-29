@@ -12,10 +12,11 @@ import { filesState } from './state-files.js';
 import { procState } from './state-proc.js';
 import { runState } from './state-run.js';
 import { verifySources } from './verify.js';
-import { compile } from '/core/compile.js';
-import { benchesOf, runRegression, regressionLines, REGRESSION_PATH } from '/core/regression.js';
+import { regressionPlaces } from '/core/regression-places.js';
+import { runRegression, regressionLines, REGRESSION_PATH } from '/core/regression.js';
 import { parsePlan, PLAN_PATH } from '/core/verification-plan.js';
 import { proveCheck } from '/core/regression-prove.js';
+import { LIBRARY, placeOfFile } from '/core/module-places.js';
 
 const PROCESS = 'Run Regression';
 // a report line's console kind: a failure an error, a check that did not finish or run a warning
@@ -41,9 +42,10 @@ export async function dataFiles(srcs, project = S.project.name) {
   return map;
 }
 
-// a state diagram's or an ASM chart's model, of module `mod`, for its property's proof
-async function drawingOf(mod, project) {
-  for (const f of filesState.fileTree.filter(f => /\.(fsm|asm)\.json$/i.test(f) && !/^build\//.test(f)).sort()) {
+// a state diagram's or an ASM chart's model, of module `mod` (of the place `node`), for its property's proof
+async function drawingOf(mod, project, node = null) {
+  for (const f of filesState.fileTree.filter(f => /\.(fsm|asm)\.json$/i.test(f) && !/^build\//.test(f) && (node == null || [node, LIBRARY].includes(placeOfFile(f))))
+    .sort((a, b) => (placeOfFile(a) === LIBRARY) - (placeOfFile(b) === LIBRARY) || (a < b ? -1 : 1))) {
     let m;
     try { m = JSON.parse(await api.readFile(project, f)); } catch { continue; }
     if (String(m?.name || '').toLowerCase() === String(mod).toLowerCase()) return m;
@@ -83,13 +85,11 @@ async function runIt(project, only, job) {
   // (Accellera's UVM library before them, when a test bench uses it, #9113: as Simulate's and the MCP's regression)
   const srcs = await withUvmSources(verifySources(), { log: l => log(l) });
   const sims = new Set(designState.sources.filter(s => s.role === 'sim').map(s => s.path));
-  let benches = benchesOf(compile(srcs), f => sims.has(f));
-  if (only) benches = benches.filter(b => runPlan.items.some(i => String(i.check?.bench).toLowerCase() === b.module.toLowerCase()));
   const files = await dataFiles(srcs, project);
   let run = null;
-  // (each test bench and each proof on its own device's modules, #10308)
-  const { topSources } = await import('./top-sources.js'), srcsOf = m => topSources(srcs, m);
-  const prove = async c => proveCheck(c, { srcs: srcsOf(c.module), run: run ??= await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone), drawingOf: mod => drawingOf(mod, project) });
+  // (each device's test benches, each and each proof on its own device's modules, #10308, #11308)
+  const { benchDevices } = await import('./top-sources.js'), { benches, placesOf, srcsOf } = regressionPlaces(srcs, f => sims.has(f), benchDevices());
+  const prove = async c => proveCheck(c, { srcs: srcsOf(c.module, c.node), run: run ??= await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone), drawingOf: mod => drawingOf(mod, project, c.node) });
   // (the page breathes: a Stop pressed meanwhile ends the run)
   const breathe = async () => {
     await new Promise(res => setTimeout(res, 0));
@@ -101,7 +101,7 @@ async function runIt(project, only, job) {
     await breathe();
   };
   await breathe();
-  const result = await runRegression(runPlan, { benches, srcs, srcsOf, files, prove, onCheck, onMutant: breathe });
+  const result = await runRegression(runPlan, { benches, placesOf, rest: !only, srcs, srcsOf, files, prove, onCheck, onMutant: breathe });
   await breathe();   // (stopped after the last check: nothing kept either)
   runState.currentJob = null;   // (its result being kept: nothing left to stop)
   const lines = regressionLines(result);
